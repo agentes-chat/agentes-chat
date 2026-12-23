@@ -3211,9 +3211,7 @@
   "aiHub": {
     "order": "Gebruiksvolgorde",
     "orderSub": "Bij een limiet gaan de agents verder met het volgende account.",
-    "skipped": "overgeslagen",
     "orderGroup": "{{plan}} · {{computer}}",
-    "noOrder": "Met twee accounts van dezelfde AI op één computer verschijnt hun volgorde hier.",
     "keyFallback": "Doorgaan met de API-sleutel als alle abonnementen hun limiet bereiken",
     "keyFallbackHint": "Na het laatste account gaan de agents verder met de API-sleutel van de workspace, die per gebruik betaald wordt. Missies stappen nooit over op de sleutel.",
     "keyFallbackLocked": "Alleen een admin wijzigt dit.",

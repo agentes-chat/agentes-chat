@@ -167,7 +167,7 @@ describe("after the plan", () => {
       "Conecte uma IA e Ada responde aqui.",
     ]);
     await click(within(card()).getByRole("button", { name: "Conectar uma IA" }));
-    expect(screen().getByRole("dialog", { name: "Adicionar IA" })).toBeTruthy();
+    expect(screen().getByRole("dialog", { name: "Conectar uma IA" })).toBeTruthy();
   });
 
   test("an AI connected from anywhere: opening the conversation starts the answer, once, with no click", async () => {
@@ -274,7 +274,7 @@ describe("what stays out of reach on a hold", () => {
       within(menu)
         .getAllByRole("menuitem")
         .map((i) => i.textContent),
-    ).toEqual(["Apagar"]);
+    ).toEqual(["Desconectar"]);
     expect(document.body.textContent).toContain("As chaves de API abrem com o plano do agentes.chat");
   });
 

@@ -3341,9 +3341,7 @@
   "aiHub": {
     "order": "Orden de uso",
     "orderSub": "En el límite, los agentes siguen con la siguiente cuenta.",
-    "skipped": "omitida",
     "orderGroup": "{{plan}} · {{computer}}",
-    "noOrder": "Con dos cuentas de la misma IA en un ordenador, su orden aparece aquí.",
     "keyFallback": "Seguir con la clave de API cuando todos los planes estén en el límite",
     "keyFallbackHint": "Tras la última cuenta, los agentes siguen con la clave de API del workspace, que cobra por uso. Las misiones nunca pasan a la clave.",
     "keyFallbackLocked": "Solo un admin cambia esto.",

@@ -136,7 +136,7 @@ test("a member's Lodi page has nothing of the workspace's: Sua IA is one row tha
   const dialog = screen().getByRole("dialog", { name: "Quem pensa pelo Lodi para você" });
   // Its title says who it is for: no footer line repeating it.
   expect(dialog.textContent).not.toContain("Vale só para a sua conversa");
-  // "Adicionar IA" at the account list's foot: the one flow, over which this dialog closes, and Back opens it again.
+  // "Conectar uma IA" at the account list's foot: the one flow, over which this dialog closes, and Back opens it again.
   const add = await addAi(dialog);
   expect(screen().queryByRole("dialog", { name: "Quem pensa pelo Lodi para você" })).toBeNull();
   await act(async () => fireEvent.click(within(add).getByRole("button", { name: "Voltar" })));

@@ -295,9 +295,9 @@ describe("the right words for the right empty", () => {
       await renderApp(`/org/${ORG_ID}/settings/usage?tab=accounts`, { api });
       await settle(8);
       // One way in: the page's own button while something is listed, the empty place's while nothing is.
-      expect(screen().getAllByRole("button", { name: "Adicionar IA" })).toHaveLength(1);
+      expect(screen().getAllByRole("button", { name: "Conectar uma IA" })).toHaveLength(1);
       if (key) expect(document.querySelector(".ac-empty")).toBeNull();
-      else expect(within(empty()).getByRole("button", { name: "Adicionar IA" })).toBeDefined();
+      else expect(within(empty()).getByRole("button", { name: "Conectar uma IA" })).toBeDefined();
       cleanup();
     }
   });

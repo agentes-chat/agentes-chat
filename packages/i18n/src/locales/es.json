@@ -4067,7 +4067,7 @@
       "gemini": "Conecta tu plan de Gemini",
       "devin": "Conecta tu plan de Devin",
       "zen": "Conectar OpenCode",
-      "api_key": "Agrega una clave de API"
+      "api_key": "Conecta una clave de API"
     },
     "cliFetch": {
       "preparing": "Preparando {{program}} en {{computer}}…",
@@ -4136,14 +4136,12 @@
       "choose": "Elegir",
       "perAgent": "Un inicio de sesión por agente",
       "pickTitle": "Para qué agentes",
-      "marked": "{{n}} de {{total}} marcados.",
       "useThese_one": "Usar este agente",
       "useThese_many": "Usar estos {{count}}",
       "useThese_other": "Usar estos {{count}}",
       "progress": "{{n}} de {{total}}",
-      "turn": "Inicia sesión en {{plan}} para {{name}}",
+      "turn": "Inicia sesión con {{plan}} para {{name}}",
       "turnHelp": "Es la misma cuenta. {{plan}} solo te pide iniciar sesión otra vez para cada agente.",
-      "signIn": "Iniciar sesión en {{plan}}",
       "failed": "El inicio de sesión de {{name}} no terminó",
       "skip": "Omitir a {{name}}",
       "state": {
@@ -4164,9 +4162,9 @@
       "again": "Conectar a {{name}}",
       "againMany": "Conectar a los {{n}}",
       "audience": {
-        "offAll": "Con tu suscripción, solo te responden a ti.",
+        "offAll": "Con tu plan, solo te responden a ti.",
         "onAll": "Responden a quien pueda hablar con ellos.",
-        "off": "Con tu suscripción, {{name}} solo te responde a ti.",
+        "off": "Con tu plan, {{name}} solo te responde a ti.",
         "on": "{{name}} responde a quien pueda hablarle.",
         "share": "Abrir al equipo",
         "unshare": "Solo para mí"
@@ -4311,7 +4309,7 @@
     },
     "reuse": {
       "active": "Ya tienes {{label}} aquí. Vuelve a iniciar sesión en ella o usa otra cuenta.",
-      "signedOut": "{{label}} está desconectada aquí. Vuelve a iniciar sesión y sus agentes la siguen usando."
+      "signedOut": "{{label}} cerró sesión aquí. Vuelve a iniciar sesión y sus agentes la siguen usando."
     },
     "doneAll": "{{names}} ahora piensan con {{label}}.",
     "otherAccount": {
@@ -4438,7 +4436,7 @@
     "changeModel": "Cambiar modelo",
     "changeAccount": "Elegir otra cuenta",
     "chooseTools": "Elegir herramientas",
-    "addAccount": "Agregar IA",
+    "addAccount": "Conectar una IA",
     "chooseBrain": "Elegir quién piensa",
     "raiseBudget": "Aumentar el presupuesto",
     "lineUnknown": "Retoma en cuanto el plan se renueve. Las respuestas rápidas siguen.",
@@ -5635,7 +5633,7 @@
       "close": "Listo"
     },
     "env": {
-      "open": "Importar .env",
+      "open": "Importar claves",
       "title": "Importar claves",
       "text": "Un archivo .env con un NOMBRE=valor por línea, o un JSON de nombres y valores.",
       "paste": "O pega el contenido aquí",
@@ -6547,7 +6545,7 @@
     "stoppedAt": "Se detuvo en el paso {{step}} de {{total}}",
     "hide": "Ocultar",
     "failedCause": {
-      "not_logged_in": "la cuenta de {{plan}} se desconectó",
+      "not_logged_in": "se cerró la sesión de la cuenta de {{plan}}",
       "plan_limit": "el plan de {{plan}} llegó a su límite",
       "machine_offline": "la computadora se quedó sin conexión",
       "machine_paused": "la computadora está en pausa",
@@ -7008,7 +7006,7 @@
         "planModel": "Modelo",
         "account": "Cuenta",
         "accountWho": "Solo cuentas de {{owner}}, responsable de {{name}}: un plan solo piensa para los agentes de su dueño.",
-        "accountSignedOut": "Desconectada, vuelve a iniciar sesión",
+        "accountSignedOut": "Sesión cerrada, vuelve a iniciar sesión",
         "accountUnknown": "Inicio de sesión sin confirmar, se vuelve a comprobar pronto",
         "thisComputer": "Cuenta de {{computer}}",
         "accountMove": "En uso por {{agents}} · Moverla aquí",
@@ -7151,13 +7149,13 @@
             "opencode": "Agregar una clave de OpenCode"
           },
           "stepOne": {
-            "claude_code": "La cuenta con tu plan",
-            "codex": "La cuenta con tu plan",
-            "cursor": "La cuenta con tu plan",
-            "grok": "La cuenta con tu plan",
-            "devin": "La cuenta con tu plan",
-            "antigravity": "La cuenta de Google con tu plan",
-            "antigravityEnterprise": "Tu cuenta de Gemini Enterprise"
+            "claude_code": "Inicia sesión con la cuenta que tiene tu plan",
+            "codex": "Inicia sesión con la cuenta que tiene tu plan",
+            "cursor": "Inicia sesión con la cuenta que tiene tu plan",
+            "grok": "Inicia sesión con la cuenta que tiene tu plan",
+            "devin": "Inicia sesión con la cuenta que tiene tu plan",
+            "antigravity": "Inicia sesión con la cuenta de Google que tiene tu plan",
+            "antigravityEnterprise": "Inicia sesión con tu cuenta de Gemini Enterprise"
           },
           "stepOneHint": "¿Cuenta equivocada? Cierra sesión allí e inténtalo de nuevo. La cuenta queda solo en {{computer}}. Escribes tu contraseña en la página de {{brand}}.",
           "open": {
@@ -12426,12 +12424,12 @@
       }
     },
     "remove": {
-      "title": "¿Borrar la clave de Jev?",
+      "title": "¿Desconectar Jev?",
       "text": "Los agentes siguen trabajando sin ella."
     }
   },
   "aiFlow": {
-    "title": "Agregar IA",
+    "title": "Conectar una IA",
     "who": "¿Quién usa {{name}}?",
     "selectAll": "Seleccionar todos",
     "of": "{{count}} de {{total}}",
@@ -12441,12 +12439,11 @@
     "onlyAi": "No hay otra IA para usar",
     "yours": "Tu IA",
     "onKey": "Para quien no tiene su propia IA",
-    "spare": "Dejar de reserva",
     "spareSaved": "{{name}} quedó de reserva.",
     "connected": "{{name}} está conectada.",
-    "choose": "Conecta una IA",
+    "choose": "Elige una IA",
     "use": "Usar",
-    "useIt": "Usar {{name}}",
+    "addAgents": "Agregar agentes",
     "more": "Usar en más agentes",
     "agents_one": "{{count}} agente",
     "agents_many": "{{count}} agentes",
@@ -12457,13 +12454,15 @@
       "usage": "Uso"
     },
     "limit": {
-      "title": "Cuando una cuenta llega a su límite",
-      "next": "Pasar a la siguiente cuenta"
+      "title": "Cuando una cuenta llega a su límite"
     },
     "pass_one": "Pasar {{count}} agente a {{name}}",
     "pass_many": "Pasar {{count}} agentes a {{name}}",
     "pass_other": "Pasar {{count}} agentes a {{name}}",
     "noAgents": "Todavía no hay ningún agente.",
+    "move_one": "Pasar {{count}} agente",
+    "move_many": "Pasar {{count}} agentes",
+    "move_other": "Pasar {{count}} agentes",
     "eachOwner": "Con esta IA, cada uno responde solo a su propio dueño.",
     "changeOf": "Cambiar la IA de {{name}}, ahora {{ai}}"
   },
@@ -12493,8 +12492,10 @@
       "title": "Orden de uso",
       "sub": "Al llegar al límite, los agentes pasan a la siguiente cuenta.",
       "group": "{{maker}} · {{computer}}",
-      "signedOut": "Desconectada · se omite",
-      "skipped": "Se omite",
+      "signedOut": "Sesión cerrada · se omite",
+      "held": "En espera · se omite",
+      "oneAgents": "Solo la usa un agente · se omite",
+      "none": "Con dos cuentas de la misma IA en un ordenador, su orden aparece aquí.",
       "fallback": "Seguir con la clave de API cuando todos los planes lleguen al límite",
       "fallbackHint": "Apagado: los agentes esperan a que se renueve el primer plan. Encendido: siguen con la clave de API del espacio de trabajo, que se paga por uso. Una misión nunca."
     },
@@ -12528,7 +12529,7 @@
       "manageHint": "Quién puede renombrar esta cuenta, volver a entrar, eliminarla y cambiar estos permisos.",
       "use": "Quién puede poner agentes",
       "useHint": "De quién son los agentes que pueden pensar con esta cuenta.",
-      "reply": "A quién atienden sus agentes",
+      "reply": "A quién responden",
       "replyHint": "A quién atiende un agente en esta cuenta además de su propio dueño.",
       "claudeTerms": "Según los términos de Claude, un plan personal es de una persona. Compartirlo es una zona gris.",
       "pickRoles": "Las personas con estos roles.",
@@ -12552,7 +12553,7 @@
   "aiAccounts": {
     "addFlow": {
       "done": "{{label}} está conectada",
-      "another": "Añadir otra cuenta de {{brand}}"
+      "another": "Conectar otra cuenta de {{brand}}"
     },
     "held": {
       "state": "En espera",
@@ -12562,7 +12563,7 @@
       "retried": "El próximo mensaje vuelve a probar esta cuenta."
     },
     "useReason": {
-      "signed_out": "Desconectada",
+      "signed_out": "Sesión cerrada",
       "held": "En espera",
       "owner_left": "{{owner}} salió del workspace",
       "owner_only": "Solo {{owner}} la usa",
@@ -12663,8 +12664,8 @@
       "usedBy_other": "{{agents}} piensan con él",
       "noAgent": "Todavía sin agente",
       "ownOn": "Sesión iniciada en {{computer}} · sus agentes piensan con él",
-      "signedOut": "Desconectada. Vuelve a iniciar sesión para que tus agentes puedan usarla.",
-      "signedOutWhy": "Desconectada {{when}}: {{reason}}. Vuelve a iniciar sesión para que tus agentes puedan usarla.",
+      "signedOut": "Sesión cerrada. Vuelve a iniciar sesión para que tus agentes puedan usarla.",
+      "signedOutWhy": "Sesión cerrada {{when}}: {{reason}}. Vuelve a iniciar sesión para que tus agentes puedan usarla.",
       "refusedReason": "el inicio de sesión fue rechazado",
       "refusedReasonHttp": "el inicio de sesión fue rechazado (HTTP {{status}})",
       "signedOutFor_one": "{{agents}} quedó sin sesión.",
@@ -12683,21 +12684,21 @@
       "copiesRemoved_one": "{{count}} inicio de sesión sin uso quitado.",
       "copiesRemoved_many": "{{count}} inicios de sesión sin uso quitados.",
       "copiesRemoved_other": "{{count}} inicios de sesión sin uso quitados.",
-      "removeAllGrok": "Quitar todos los inicios de sesión de Grok",
-      "removeAllTitle": "¿Quitar los {{n}} inicios de sesión de Grok?",
-      "removeAllText": "Sus agentes en {{computers}} dejan de usar Grok. Los inicios de sesión de otras personas se quedan.",
-      "removeAllDone": "{{n}} inicios de sesión de Grok quitados.",
+      "removeAllGrok": "Desconectar todos los inicios de sesión de Grok",
+      "removeAllTitle": "¿Desconectar los {{n}} inicios de sesión de Grok?",
+      "removeAllText": "Tus agentes en {{computers}} dejan de usar Grok. Los inicios de sesión de otras personas se quedan.",
+      "removeAllDone": "{{n}} inicios de sesión de Grok desconectados.",
       "disconnect": "Desconectar",
       "renameTitle": "Cambiar el nombre de {{label}}",
       "nameLabel": "Nombre",
       "disconnectTitle": "¿Desconectar {{label}}?",
-      "disconnectAgents_one": "{{agents}} deja de pensar con ella. {{computer}} cierra la sesión y borra los datos de acceso guardados.",
-      "disconnectAgents_many": "{{agents}} dejan de pensar con ella. {{computer}} cierra la sesión y borra los datos de acceso guardados.",
-      "disconnectAgents_other": "{{agents}} dejan de pensar con ella. {{computer}} cierra la sesión y borra los datos de acceso guardados.",
-      "disconnectNone": "{{computer}} cierra la sesión y borra los datos de acceso guardados.",
-      "disconnectMoves_one": "{{agents}} pasa a {{next}}. {{computer}} cierra la sesión y borra los datos de acceso guardados.",
-      "disconnectMoves_many": "{{agents}} pasan a {{next}}. {{computer}} cierra la sesión y borra los datos de acceso guardados.",
-      "disconnectMoves_other": "{{agents}} pasan a {{next}}. {{computer}} cierra la sesión y borra los datos de acceso guardados.",
+      "disconnectAgents_one": "{{agents}} deja de pensar con ella. {{computer}} cierra la sesión.",
+      "disconnectAgents_many": "{{agents}} dejan de pensar con ella. {{computer}} cierra la sesión.",
+      "disconnectAgents_other": "{{agents}} dejan de pensar con ella. {{computer}} cierra la sesión.",
+      "disconnectNone": "{{computer}} cierra la sesión.",
+      "disconnectMoves_one": "{{agents}} pasa a {{next}}. {{computer}} cierra la sesión.",
+      "disconnectMoves_many": "{{agents}} pasan a {{next}}. {{computer}} cierra la sesión.",
+      "disconnectMoves_other": "{{agents}} pasan a {{next}}. {{computer}} cierra la sesión.",
       "disconnected": "{{label}} desconectado.",
       "useFor": "Usar también para {{name}}",
       "useAll": "Usar en todos los agentes",
@@ -13257,7 +13258,7 @@
     "maestriSetup": "Conecta Maestri en la tienda de apps desde una computadora que hayas vinculado y en la que hayas permitido ejecutar comandos.",
     "maestriCode": "Código de vinculación",
     "maestriPair": "En Maestri, abre Settings → Wire. Activa Wire e ingresa los seis dígitos que aparecen en Pairing. Elige Full control sin acceso a la pantalla.",
-    "maestriAccess": "Los permisos para compartir la computadora y ejecutar código determinan quién puede usar esta conexión.",
+    "maestriAccess": "Solo pueden usarla las personas y los agentes que pueden ejecutar código en este ordenador.",
     "maestriHost": "Dirección IPv4 de Tailscale (opcional)",
     "maestriKey": "Clave de seguridad",
     "maestriKeyHint": "Si usas otra computadora, ingresa su dirección IP de Tailscale y copia la clave de seguridad de Settings → Wire → Manual en Maestri.",
@@ -17572,16 +17573,9 @@
     },
     "asksKey": "{{host}} pide una clave de API.",
     "nameFromServer": "Viene del servidor si lo dejas vacío.",
-    "forMe": "Solo yo",
     "addAccountOf": "Agregar otra cuenta de {{name}}"
   },
   "connectFlow": {
-    "steps": "Pasos",
-    "step": {
-      "0": "Conectar",
-      "1": "Qué hace",
-      "2": "Quién puede usarlo"
-    },
     "connectTitle": "Conectar {{name}}",
     "toolsTitle": "Qué hace {{name}}",
     "whoTitle": "Quién puede usar {{name}}",
@@ -17917,7 +17911,6 @@
     },
     "readOnly": "Los agentes solo leen: no se cambia nada en la base de datos.",
     "whoLead": "Las reglas de cada agente (tablas, columnas ocultas, límites) también están en la página del agente.",
-    "rulesStep": "Reglas",
     "rulesTitle": "Reglas en {{name}}",
     "rulesLead": "Opcional. Elige qué lee cada agente en {{name}}. Sin reglas, lee todas las tablas, salvo las columnas ocultas.",
     "readOnlyChip": "Solo lectura",
@@ -18019,7 +18012,7 @@
       "3": "Copia la contraseña y pégala aquí."
     },
     "openPage": "Abrir la página de {{name}}",
-    "advanced": "Avanzado",
+    "advanced": "Ajustes avanzados",
     "username": "Nombre de usuario",
     "usernameHelp": "Solo si tu proveedor pide algo distinto del correo.",
     "imapHost": "Servidor entrante (IMAP)",
@@ -18042,7 +18035,6 @@
       "unknown": "No se pudo conectar ahora. Inténtalo de nuevo en un momento."
     },
     "actionsError": "No se pudo guardar. Inténtalo de nuevo.",
-    "rulesStep": "Reglas",
     "rulesTitle": "Reglas en {{name}}",
     "rulesLead": "Opcional. Elige qué lee cada agente y a quién le escribe en {{name}}. Sin reglas ve todas las carpetas y cada envío pide permiso.",
     "rulesAgent": "Agente",
@@ -21146,7 +21138,6 @@
     "rotated": "Clave reemplazada.",
     "revoke": "Revocar",
     "remove": "Borrar",
-    "removeTitle": "¿Borrar {{label}}?",
     "removeUnused": "La clave desaparece para siempre. Ningún agente piensa con ella.",
     "removeUsedOther_one": "{{agents}} piensa con esta clave. Sin ella, pasa a otra clave o pide una IA si ninguna sirve para su modelo.",
     "removeUsedOther_many": "{{agents}} piensan con esta clave. Sin ella, pasan a otra clave o piden una IA si ninguna sirve para su modelo.",
@@ -21320,7 +21311,7 @@
       "date": "el {{date}}"
     },
     "daysHours": "{{days}} y {{hours}}",
-    "connect": "Agregar IA",
+    "connect": "Conectar una IA",
     "chart": {
       "label": "{{name}} hasta ahora y al ritmo de hoy",
       "apiLabel": "El gasto del mes por la API, hasta ahora y al ritmo de hoy",
@@ -21636,7 +21627,7 @@
     }
   },
   "usageViews": {
-    "signedOut": "Desconectada",
+    "signedOut": "Sesión cerrada",
     "whose": "De {{name}}",
     "order": {
       "title": "{{plan}} · Orden de uso",
@@ -22621,7 +22612,7 @@
       "work_end_canceledBy": "Detenido por {{name}} después de {{minutes}} min.",
       "no_ai": "Todavía no puedo responder: no tengo una IA conectada.",
       "person_limit": "Quien pidió llegó a su límite de uso de este mes.",
-      "no_ai_signed_out": "Todavía no puedo responder: mi IA está desconectada.",
+      "no_ai_signed_out": "Todavía no puedo responder: mi IA tiene la sesión cerrada.",
       "no_ai_not_signed_in": "Todavía no puedo responder: {{brain}} no tiene la sesión iniciada en mi computadora.",
       "no_ai_computer_away": "Ahora no puedo responder: la computadora de mi plan no está disponible.",
       "no_ai_computer_failed": "Ahora no puedo responder: la computadora de mi plan tuvo un problema.",
@@ -25739,7 +25730,6 @@
       }
     },
     "connect": {
-      "title": "Conecta una IA para que tu equipo piense",
       "others": "Otro plan",
       "free": "Empezar gratis",
       "later": "Ahora no"

@@ -458,7 +458,7 @@ describe("Configurações do workspace", () => {
     await settle(4);
     expect(within(add).getByRole("heading", { name: "A chave não funcionou" })).toBeTruthy();
     expect(add.textContent).toContain("OpenAI diz que esta chave está sem crédito");
-    expect(add.textContent).toContain(said);
+    expect(add.textContent).not.toContain(said);
     expect(within(add).getByRole("link", { name: "Abrir platform.openai.com" }).getAttribute("href")).toBe(
       "https://platform.openai.com/settings/organization/billing/overview",
     );
@@ -515,7 +515,7 @@ describe("Configurações do workspace", () => {
       within(menu)
         .getAllByRole("menuitem")
         .map((i) => i.textContent),
-    ).toEqual(["Trocar a chave", "Apagar"]);
+    ).toEqual(["Trocar a chave", "Desconectar"]);
     await click(within(menu).getByRole("menuitem", { name: "Trocar a chave" }));
     const rotate = screen().getByRole("dialog", { name: "Trocar Claude da Acme" });
     expect(rotate.textContent).toContain("Os agentes que usam esta chave passam para a nova na hora.");
@@ -536,16 +536,18 @@ describe("Configurações do workspace", () => {
       label: "OpenAI",
     });
     // Who uses it: nobody for now, it stays on the list.
-    await click(within(add).getByRole("button", { name: "Deixar de reserva" }));
+    await click(within(add).getByRole("button", { name: "Agora não" }));
     await settle(4);
     await click(within(await keyMenu("OpenAI")).getByRole("menuitem", { name: "Tornar padrão" }));
     await settle(4);
     expect(state.calls.filter((c) => c.method === "orgs.updateSettings").at(-1)?.args[1]).toEqual({
       defaultCredentialId: state.credentials[1]?.id,
     });
-    await click(within(await keyMenu("Claude da Acme")).getByRole("menuitem", { name: "Apagar" }));
+    await click(within(await keyMenu("Claude da Acme")).getByRole("menuitem", { name: "Desconectar" }));
     await click(
-      within(screen().getByRole("dialog", { name: "Apagar Claude da Acme?" })).getByRole("button", { name: "Apagar" }),
+      within(screen().getByRole("dialog", { name: "Desconectar Claude da Acme?" })).getByRole("button", {
+        name: "Desconectar",
+      }),
     );
     await settle(4);
     expect(state.calls.find((c) => c.method === "agents.removeCredential")?.args).toEqual([
@@ -566,7 +568,7 @@ describe("Configurações do workspace", () => {
     expect([rowTitle(own), rowSub(own), rowState(own)]).toEqual([
       "A conta que os seus agentes dividem",
       "Max",
-      "5h 62%",
+      "5 horas 62% usado",
     ]);
     expect(within(own).getAllByRole("meter")).toHaveLength(1);
     await click(head);
@@ -1002,7 +1004,7 @@ describe("the same key saved more than once", () => {
   test("a key with no copies offers no Remover cópias", async () => {
     await go(seedState({ credentials: [key("cred-a")] }), "settings/keys");
     const items = within(await keyMenu("Gateway")).getAllByRole("menuitem");
-    expect(items.map((i) => i.textContent)).toEqual(["Modelos", "Trocar a chave", "Apagar"]);
+    expect(items.map((i) => i.textContent)).toEqual(["Modelos", "Trocar a chave", "Desconectar"]);
   });
 
   test("saving a key the workspace already has says it was updated, and adds no row", async () => {

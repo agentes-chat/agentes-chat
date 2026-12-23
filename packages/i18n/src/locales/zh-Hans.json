@@ -3750,7 +3750,7 @@
       "gemini": "连接你的 Gemini 套餐",
       "devin": "连接你的 Devin 套餐",
       "zen": "连接 OpenCode",
-      "api_key": "添加 API 密钥"
+      "api_key": "连接 API 密钥"
     },
     "cliFetch": {
       "preparing": "正在 {{computer}} 上准备 {{program}}…",
@@ -3813,12 +3813,10 @@
       "choose": "选择",
       "perAgent": "每个智能体单独登录",
       "pickTitle": "用于哪些智能体",
-      "marked": "已勾选 {{n}}/{{total}}。",
       "useThese_other": "用于这 {{count}} 个",
       "progress": "{{n}} / {{total}}",
-      "turn": "为 {{name}} 登录 {{plan}}",
+      "turn": "为 {{name}} 使用 {{plan}} 登录",
       "turnHelp": "是同一个账号。{{plan}} 只是要求每个智能体再登录一次。",
-      "signIn": "登录 {{plan}}",
       "failed": "{{name}} 的登录没有完成",
       "skip": "跳过 {{name}}",
       "state": {
@@ -3837,9 +3835,9 @@
       "again": "为 {{name}} 连接",
       "againMany": "为这 {{n}} 个连接",
       "audience": {
-        "offAll": "用你的订阅，他们只回复你。",
+        "offAll": "用你的套餐，他们只回复你。",
         "onAll": "他们会回复所有能与之对话的人。",
-        "off": "用你的订阅，{{name}} 只回复你。",
+        "off": "用你的套餐，{{name}} 只回复你。",
         "on": "{{name}} 会回复所有能与之对话的人。",
         "share": "向团队开放",
         "unshare": "仅我自己"
@@ -3982,7 +3980,7 @@
     },
     "reuse": {
       "active": "你在这里已经有 {{label}}。重新登录它，或使用其他账号。",
-      "signedOut": "{{label}} 在这里已断开连接。重新登录后，它的智能体会继续使用它。"
+      "signedOut": "{{label}} 在这里已退出登录。重新登录后，它的智能体会继续使用它。"
     },
     "doneAll": "{{names}} 现在用 {{label}} 思考。",
     "otherAccount": {
@@ -4107,7 +4105,7 @@
     "changeModel": "更换模型",
     "changeAccount": "选择其他账号",
     "chooseTools": "选择工具",
-    "addAccount": "添加 AI",
+    "addAccount": "连接 AI",
     "chooseBrain": "选择由谁思考",
     "raiseBudget": "提高预算",
     "lineUnknown": "套餐一重置就会继续。快速回复不受影响。",
@@ -5245,7 +5243,7 @@
       "close": "完成"
     },
     "env": {
-      "open": "导入 .env",
+      "open": "导入密钥",
       "title": "导入密钥",
       "text": "每行一个“名称=值”的 .env 文件，或由名称和值组成的 JSON。",
       "paste": "或将内容粘贴到这里",
@@ -6060,7 +6058,7 @@
     "stoppedAt": "停在第 {{step}} 步，共 {{total}} 步",
     "hide": "隐藏",
     "failedCause": {
-      "not_logged_in": "{{plan}} 账号已断开",
+      "not_logged_in": "{{plan}} 账号已退出登录",
       "plan_limit": "{{plan}} 套餐已达上限",
       "machine_offline": "电脑已离线",
       "machine_paused": "电脑已暂停",
@@ -6532,7 +6530,7 @@
         "planModel": "模型",
         "account": "账号",
         "accountWho": "只有 {{name}} 的负责人 {{owner}} 的账号：套餐只为其所有者的智能体思考。",
-        "accountSignedOut": "已断开，请重新登录",
+        "accountSignedOut": "已退出登录，请重新登录",
         "accountUnknown": "登录未确认，稍后会再次检查",
         "thisComputer": "{{computer}} 的账号",
         "accountMove": "{{agents}} 正在使用 · 移到这里",
@@ -6665,13 +6663,13 @@
             "opencode": "添加 OpenCode 密钥"
           },
           "stepOne": {
-            "claude_code": "有你套餐的那个账号",
-            "codex": "有你套餐的那个账号",
-            "cursor": "有你套餐的那个账号",
-            "grok": "有你套餐的那个账号",
-            "devin": "有你套餐的那个账号",
-            "antigravity": "有你套餐的 Google 账号",
-            "antigravityEnterprise": "你的 Gemini Enterprise 账号"
+            "claude_code": "用有你套餐的账号登录",
+            "codex": "用有你套餐的账号登录",
+            "cursor": "用有你套餐的账号登录",
+            "grok": "用有你套餐的账号登录",
+            "devin": "用有你套餐的账号登录",
+            "antigravity": "用有你套餐的 Google 账号登录",
+            "antigravityEnterprise": "用你的 Gemini Enterprise 账号登录"
           },
           "stepOneHint": "账号不对？在那边退出登录后重试。账号只保存在 {{computer}} 上。密码是在 {{brand}} 的页面上输入的。",
           "open": {
@@ -11593,12 +11591,12 @@
       }
     },
     "remove": {
-      "title": "删除 Jev 密钥？",
+      "title": "断开 Jev？",
       "text": "没有它，智能体也会继续工作。"
     }
   },
   "aiFlow": {
-    "title": "添加 AI",
+    "title": "连接 AI",
     "who": "谁使用 {{name}}？",
     "selectAll": "全选",
     "of": "{{count}} / {{total}}",
@@ -11608,12 +11606,11 @@
     "onlyAi": "没有其他可用的 AI",
     "yours": "你的 AI",
     "onKey": "供没有自己 AI 的人使用",
-    "spare": "留作后备",
     "spareSaved": "{{name}} 已留作后备。",
     "connected": "{{name}} 已连接。",
-    "choose": "连接 AI",
+    "choose": "选择 AI",
     "use": "使用",
-    "useIt": "使用 {{name}}",
+    "addAgents": "添加智能体",
     "more": "用于更多智能体",
     "agents_other": "{{count}} 个智能体",
     "tabs": {
@@ -11622,11 +11619,11 @@
       "usage": "用量"
     },
     "limit": {
-      "title": "当账号达到上限时",
-      "next": "换到下一个账号"
+      "title": "当账号达到上限时"
     },
     "pass_other": "把 {{count}} 个智能体换到 {{name}}",
     "noAgents": "还没有智能体。",
+    "move_other": "转移 {{count}} 个智能体",
     "eachOwner": "使用此 AI 时，每个智能体只回复自己的所有者。",
     "changeOf": "更换 {{name}} 的 AI，目前为 {{ai}}"
   },
@@ -11656,8 +11653,10 @@
       "title": "使用顺序",
       "sub": "达到上限时，智能体会换到下一个账号。",
       "group": "{{maker}} · {{computer}}",
-      "signedOut": "已断开 · 跳过",
-      "skipped": "跳过",
+      "signedOut": "已退出登录 · 跳过",
+      "held": "已暂停 · 跳过",
+      "oneAgents": "仅一个智能体使用 · 跳过",
+      "none": "一台电脑上有同一 AI 的两个账号时，它们的顺序会显示在这里。",
       "fallback": "所有套餐都达到上限时继续使用 API 密钥",
       "fallbackHint": "关闭：智能体等待第一个套餐恢复。开启：它们继续使用工作区按用量付费的 API 密钥。任务从不继续。"
     },
@@ -11687,7 +11686,7 @@
       "manageHint": "谁可以重命名此账号、重新登录、移除它并更改这些权限。",
       "use": "谁可以添加智能体",
       "useHint": "谁的智能体可以用此账号思考。",
-      "reply": "智能体回复谁",
+      "reply": "他们回复谁",
       "replyHint": "此账号上的智能体除了自己的所有者之外还回复谁。",
       "claudeTerms": "根据 Claude 的条款，个人套餐归一个人所有。共享属于灰色地带。",
       "pickRoles": "拥有这些角色的人。",
@@ -11711,7 +11710,7 @@
   "aiAccounts": {
     "addFlow": {
       "done": "{{label}} 已连接",
-      "another": "再添加一个 {{brand}} 账号"
+      "another": "再连接一个 {{brand}} 账号"
     },
     "held": {
       "state": "已暂停",
@@ -11721,7 +11720,7 @@
       "retried": "下一条消息会再试这个账号。"
     },
     "useReason": {
-      "signed_out": "已断开",
+      "signed_out": "已退出登录",
       "held": "已暂停",
       "owner_left": "{{owner}} 已离开工作区",
       "owner_only": "只有 {{owner}} 使用",
@@ -11827,8 +11826,8 @@
       "usedBy_other": "{{agents}} 用它思考",
       "noAgent": "还没有智能体",
       "ownOn": "已在 {{computer}} 上登录 · 那台电脑上的智能体用它思考",
-      "signedOut": "已断开连接。请重新登录，让你的智能体可以使用它。",
-      "signedOutWhy": "{{when}}已断开连接：{{reason}}。请重新登录，让你的智能体可以使用它。",
+      "signedOut": "已退出登录。请重新登录，让你的智能体可以使用它。",
+      "signedOutWhy": "{{when}}已退出登录：{{reason}}。请重新登录，让你的智能体可以使用它。",
       "refusedReason": "登录被拒绝",
       "refusedReasonHttp": "登录被拒绝（HTTP {{status}}）",
       "signedOutFor_other": "{{agents}} 已退出登录。",
@@ -11841,17 +11840,17 @@
       "copies_other": "这个账号还有 {{count}} 个登录，没有任何智能体使用。",
       "removeCopies": "移除",
       "copiesRemoved_other": "已移除 {{count}} 个未使用的登录。",
-      "removeAllGrok": "移除所有 Grok 登录",
-      "removeAllTitle": "要移除全部 {{n}} 个 Grok 登录吗？",
-      "removeAllText": "它们在 {{computers}} 上的智能体将不再使用 Grok。其他人的登录会保留。",
-      "removeAllDone": "已移除 {{n}} 个 Grok 登录。",
+      "removeAllGrok": "断开所有 Grok 登录",
+      "removeAllTitle": "要断开全部 {{n}} 个 Grok 登录吗？",
+      "removeAllText": "你在 {{computers}} 上的智能体将不再使用 Grok。其他人的登录会保留。",
+      "removeAllDone": "已断开 {{n}} 个 Grok 登录。",
       "disconnect": "断开连接",
       "renameTitle": "重命名 {{label}}",
       "nameLabel": "名称",
       "disconnectTitle": "断开 {{label}}？",
-      "disconnectAgents_other": "{{agents}} 将不再用它思考。{{computer}} 会退出该账号并删除保存的登录。",
-      "disconnectNone": "{{computer}} 会退出该账号并删除保存的登录。",
-      "disconnectMoves_other": "{{agents}} 将改用 {{next}}。{{computer}} 会退出该账号并删除保存的登录。",
+      "disconnectAgents_other": "{{agents}} 将不再用它思考。{{computer}} 会退出该账号。",
+      "disconnectNone": "{{computer}} 会退出该账号。",
+      "disconnectMoves_other": "{{agents}} 将改用 {{next}}。{{computer}} 会退出该账号。",
       "disconnected": "{{label}} 已断开。",
       "useFor": "也用于 {{name}}",
       "useFor_female": "也用于 {{name}}",
@@ -12423,7 +12422,7 @@
     "maestriSetup": "在应用商店中，使用已配对且允许运行命令的电脑连接 Maestri。",
     "maestriCode": "配对码",
     "maestriPair": "在 Maestri 中打开 Settings → Wire。启用 Wire，输入 Pairing 中显示的六位数字。选择 Full control，不要授予屏幕访问权限。",
-    "maestriAccess": "电脑共享设置和代码执行权限决定了谁能使用此连接。",
+    "maestriAccess": "只有获准在这台电脑上运行代码的人和智能体才能使用它。",
     "maestriHost": "Tailscale IPv4 地址（可选）",
     "maestriKey": "安全密钥",
     "maestriKeyHint": "如果要使用另一台电脑，请输入那台电脑的 Tailscale IP 地址，然后从 Maestri 的 Settings → Wire → Manual 中复制安全密钥。",
@@ -16504,16 +16503,9 @@
     },
     "asksKey": "{{host}}需要 API 密钥。",
     "nameFromServer": "留空时由服务器提供。",
-    "forMe": "仅我自己",
     "addAccountOf": "添加另一个{{name}}账号"
   },
   "connectFlow": {
-    "steps": "步骤",
-    "step": {
-      "0": "连接",
-      "1": "能做什么",
-      "2": "谁可以使用"
-    },
     "connectTitle": "连接 {{name}}",
     "toolsTitle": "{{name}} 能做什么",
     "whoTitle": "谁可以使用 {{name}}",
@@ -16831,7 +16823,6 @@
     },
     "readOnly": "智能体只读取，不会更改数据库中的任何内容。",
     "whoLead": "每个智能体的规则（数据表、隐藏列、限制）也显示在该智能体的页面上。",
-    "rulesStep": "规则",
     "rulesTitle": "{{name}} 中的规则",
     "rulesLead": "可选。选择每个智能体可以在 {{name}} 中读取什么。没有规则时，它会读取所有数据表，隐藏列除外。",
     "readOnlyChip": "只读",
@@ -16929,7 +16920,7 @@
       "3": "复制密码并粘贴到这里。"
     },
     "openPage": "打开 {{name}} 页面",
-    "advanced": "高级",
+    "advanced": "高级设置",
     "username": "用户名",
     "usernameHelp": "仅当服务商要求填写邮箱以外的内容时才需要。",
     "imapHost": "收件服务器（IMAP）",
@@ -16952,7 +16943,6 @@
       "unknown": "暂时无法连接。请稍后再试。"
     },
     "actionsError": "无法保存。请重试。",
-    "rulesStep": "规则",
     "rulesTitle": "{{name}} 中的规则",
     "rulesLead": "可选。选择每个智能体在 {{name}} 中能读取哪些内容、能发给谁。没有规则时，它能看到所有文件夹，每次发送都需要审批。",
     "rulesAgent": "智能体",
@@ -19968,7 +19958,6 @@
     "rotated": "密钥已替换。",
     "revoke": "撤销",
     "remove": "删除",
-    "removeTitle": "删除 {{label}}？",
     "removeUnused": "密钥将被永久删除。没有智能体在用它思考。",
     "removeUsedOther_other": "{{agents}} 正在用这个密钥思考。删除后会改用其他密钥。如果没有适合其模型的密钥，则会请求连接 AI。",
     "removeUsedNone_other": "{{agents}} 正在用这个密钥思考，且没有其他方式。删除后将停止回复，直到你连接其他 AI。",
@@ -20132,7 +20121,7 @@
       "date": "{{date}}"
     },
     "daysHours": "{{days}}{{hours}}",
-    "connect": "添加 AI",
+    "connect": "连接 AI",
     "chart": {
       "label": "{{name}}目前的用量和按今天速度的预计",
       "apiLabel": "本月 API 花费：目前和按今天速度的预计",
@@ -20430,7 +20419,7 @@
     }
   },
   "usageViews": {
-    "signedOut": "已断开",
+    "signedOut": "已退出登录",
     "whose": "{{name}} 的",
     "order": {
       "title": "{{plan}} · 使用顺序",
@@ -21398,7 +21387,7 @@
       "work_end_canceledBy": "{{minutes}} 分钟后由 {{name}} 停止。",
       "no_ai": "我暂时无法回答：我还没有连接 AI。",
       "person_limit": "提出请求的人已达到本月的使用额度。",
-      "no_ai_signed_out": "我暂时无法回答：我的 AI 已断开连接。",
+      "no_ai_signed_out": "我暂时无法回答：我的 AI 已退出登录。",
       "no_ai_not_signed_in": "我暂时无法回答：{{brain}} 还没有在我的电脑上登录。",
       "no_ai_computer_away": "我现在无法回答：我的套餐所在的电脑不可用。",
       "no_ai_computer_failed": "我现在无法回答：我的套餐所在的电脑出了问题。",
@@ -24479,7 +24468,6 @@
       }
     },
     "connect": {
-      "title": "连接一个 AI，让你的团队开始思考",
       "others": "其他套餐",
       "free": "免费开始",
       "later": "暂时不用"

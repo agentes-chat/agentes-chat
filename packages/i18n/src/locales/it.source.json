@@ -9639,7 +9639,7 @@
     "value": "Connect OpenCode"
   },
   "connectAi.title.api_key": {
-    "value": "Add an API key"
+    "value": "Connect an API key"
   },
   "connectAi.cliFetch.preparing": {
     "value": "Preparing {{program}} on {{computer}}…"
@@ -9797,9 +9797,6 @@
   "connectAi.team.pickTitle": {
     "value": "For which agents"
   },
-  "connectAi.team.marked": {
-    "value": "{{n}} of {{total}} checked."
-  },
   "connectAi.team.useThese": {
     "value": {
       "one": "Use this agent",
@@ -9810,13 +9807,10 @@
     "value": "{{n}} of {{total}}"
   },
   "connectAi.team.turn": {
-    "value": "Sign in to {{plan}} for {{name}}"
+    "value": "Sign in with {{plan}} for {{name}}"
   },
   "connectAi.team.turnHelp": {
     "value": "It's the same account. {{plan}} just asks you to sign in again for each agent."
-  },
-  "connectAi.team.signIn": {
-    "value": "Sign in to {{plan}}"
   },
   "connectAi.team.failed": {
     "value": "{{name}}'s sign-in didn't finish"
@@ -9867,13 +9861,13 @@
     "value": "Connect the {{n}}"
   },
   "connectAi.team.audience.offAll": {
-    "value": "On your subscription, they answer only you."
+    "value": "On your plan, they answer only you."
   },
   "connectAi.team.audience.onAll": {
     "value": "They answer anyone who can talk to them."
   },
   "connectAi.team.audience.off": {
-    "value": "On your subscription, {{name}} answers only you."
+    "value": "On your plan, {{name}} answers only you."
   },
   "connectAi.team.audience.on": {
     "value": "{{name}} answers anyone who can talk to them."
@@ -10153,7 +10147,7 @@
     "value": "You already have {{label}} here. Sign in to it again, or use another account."
   },
   "connectAi.reuse.signedOut": {
-    "value": "{{label}} is disconnected here. Sign in to it again and its agents keep it."
+    "value": "{{label}} is signed out here. Sign in to it again and its agents keep it."
   },
   "connectAi.doneAll": {
     "value": "{{names}} now think with {{label}}."
@@ -10450,7 +10444,7 @@
     "value": "Choose tools"
   },
   "usageCard.addAccount": {
-    "value": "Add AI"
+    "value": "Connect an AI"
   },
   "usageCard.chooseBrain": {
     "value": "Choose who thinks"
@@ -13392,7 +13386,7 @@
     "value": "Done"
   },
   "vault.env.open": {
-    "value": "Import .env"
+    "value": "Import keys"
   },
   "vault.env.title": {
     "value": "Import keys"
@@ -15516,7 +15510,7 @@
     "value": "Hide"
   },
   "notifications.failedCause.not_logged_in": {
-    "value": "the {{plan}} account was disconnected"
+    "value": "the {{plan}} account was signed out"
   },
   "notifications.failedCause.plan_limit": {
     "value": "the {{plan}} plan hit its limit"
@@ -16722,7 +16716,7 @@
     "value": "Only accounts of {{owner}}, who is responsible for {{name}}: a plan thinks only for its owner's agents."
   },
   "agentPage.work.brain.accountSignedOut": {
-    "value": "Disconnected, sign in again"
+    "value": "Signed out, sign in again"
   },
   "agentPage.work.brain.accountUnknown": {
     "value": "Sign-in not confirmed, checked again soon"
@@ -17058,25 +17052,25 @@
     "value": "Add an OpenCode key"
   },
   "agentPage.work.brain.add.stepOne.claude_code": {
-    "value": "The account with your plan"
+    "value": "Sign in with the account that has your plan"
   },
   "agentPage.work.brain.add.stepOne.codex": {
-    "value": "The account with your plan"
+    "value": "Sign in with the account that has your plan"
   },
   "agentPage.work.brain.add.stepOne.cursor": {
-    "value": "The account with your plan"
+    "value": "Sign in with the account that has your plan"
   },
   "agentPage.work.brain.add.stepOne.grok": {
-    "value": "The account with your plan"
+    "value": "Sign in with the account that has your plan"
   },
   "agentPage.work.brain.add.stepOne.devin": {
-    "value": "The account with your plan"
+    "value": "Sign in with the account that has your plan"
   },
   "agentPage.work.brain.add.stepOne.antigravity": {
-    "value": "The Google account with your plan"
+    "value": "Sign in with the Google account that has your plan"
   },
   "agentPage.work.brain.add.stepOne.antigravityEnterprise": {
-    "value": "Your Gemini Enterprise account"
+    "value": "Sign in with your Gemini Enterprise account"
   },
   "agentPage.work.brain.add.stepOneHint": {
     "value": "Wrong account? Sign out there and try again. The account stays only on {{computer}}. You type your password on {{brand}}'s page."
@@ -29250,13 +29244,13 @@
     "value": "OpenRouter didn't accept this key. Change it in this server's settings (`TYPESAFE_API_KEY`)."
   },
   "jev.remove.title": {
-    "value": "Delete the Jev key?"
+    "value": "Disconnect Jev?"
   },
   "jev.remove.text": {
     "value": "Agents keep working without it."
   },
   "aiFlow.title": {
-    "value": "Add AI"
+    "value": "Connect an AI"
   },
   "aiFlow.who": {
     "value": "Who uses {{name}}?"
@@ -29285,9 +29279,6 @@
   "aiFlow.onKey": {
     "value": "For whoever has no AI of their own"
   },
-  "aiFlow.spare": {
-    "value": "Keep as backup"
-  },
   "aiFlow.spareSaved": {
     "value": "{{name}} is ready as backup."
   },
@@ -29295,13 +29286,13 @@
     "value": "{{name}} is connected."
   },
   "aiFlow.choose": {
-    "value": "Connect an AI"
+    "value": "Choose an AI"
   },
   "aiFlow.use": {
     "value": "Use"
   },
-  "aiFlow.useIt": {
-    "value": "Use {{name}}"
+  "aiFlow.addAgents": {
+    "value": "Add agents"
   },
   "aiFlow.more": {
     "value": "Use on more agents"
@@ -29324,9 +29315,6 @@
   "aiFlow.limit.title": {
     "value": "When an account hits its limit"
   },
-  "aiFlow.limit.next": {
-    "value": "Move on to the next account"
-  },
   "aiFlow.pass": {
     "value": {
       "one": "Move {{count}} agent to {{name}}",
@@ -29335,6 +29323,12 @@
   },
   "aiFlow.noAgents": {
     "value": "No agent yet."
+  },
+  "aiFlow.move": {
+    "value": {
+      "one": "Move {{count}} agent",
+      "other": "Move {{count}} agents"
+    }
   },
   "aiFlow.eachOwner": {
     "value": "With this AI, each one answers only its own owner."
@@ -29397,10 +29391,16 @@
     "value": "{{maker}} · {{computer}}"
   },
   "aiHub.order.signedOut": {
-    "value": "Disconnected · skipped"
+    "value": "Signed out · skipped"
   },
-  "aiHub.order.skipped": {
-    "value": "Skipped"
+  "aiHub.order.held": {
+    "value": "On hold · skipped"
+  },
+  "aiHub.order.oneAgents": {
+    "value": "Only one agent uses it · skipped"
+  },
+  "aiHub.order.none": {
+    "value": "With two accounts of the same AI on one computer, their order shows here."
   },
   "aiHub.order.fallback": {
     "value": "Continue with the API key when every plan is at its limit"
@@ -29484,7 +29484,7 @@
     "value": "Whose agents may think with this account."
   },
   "aiHub.detail.reply": {
-    "value": "Whom its agents answer"
+    "value": "Who they answer"
   },
   "aiHub.detail.replyHint": {
     "value": "Who an agent on this account answers besides its own owner."
@@ -29538,7 +29538,7 @@
     "value": "{{label}} is connected"
   },
   "aiAccounts.addFlow.another": {
-    "value": "Add another {{brand}} account"
+    "value": "Connect another {{brand}} account"
   },
   "aiAccounts.held.state": {
     "value": "On hold"
@@ -29556,7 +29556,7 @@
     "value": "The next message tries this account again."
   },
   "aiAccounts.useReason.signed_out": {
-    "value": "Disconnected"
+    "value": "Signed out"
   },
   "aiAccounts.useReason.held": {
     "value": "On hold"
@@ -29780,10 +29780,10 @@
     "value": "Signed in on {{computer}} · its agents think with it"
   },
   "aiAccounts.page.signedOut": {
-    "value": "Disconnected. Sign in again so your agents can use it."
+    "value": "Signed out. Sign in again so your agents can use it."
   },
   "aiAccounts.page.signedOutWhy": {
-    "value": "Disconnected {{when}}: {{reason}}. Sign in again so your agents can use it."
+    "value": "Signed out {{when}}: {{reason}}. Sign in again so your agents can use it."
   },
   "aiAccounts.page.refusedReason": {
     "value": "the sign-in was refused"
@@ -29831,16 +29831,16 @@
     }
   },
   "aiAccounts.page.removeAllGrok": {
-    "value": "Remove all Grok logins"
+    "value": "Disconnect all Grok logins"
   },
   "aiAccounts.page.removeAllTitle": {
-    "value": "Remove all {{n}} Grok logins?"
+    "value": "Disconnect all {{n}} Grok logins?"
   },
   "aiAccounts.page.removeAllText": {
-    "value": "Their agents on {{computers}} stop using Grok. Other people's logins stay."
+    "value": "Your agents on {{computers}} stop using Grok. Other people's logins stay."
   },
   "aiAccounts.page.removeAllDone": {
-    "value": "{{n}} Grok logins removed."
+    "value": "{{n}} Grok logins disconnected."
   },
   "aiAccounts.page.disconnect": {
     "value": "Disconnect"
@@ -29856,17 +29856,17 @@
   },
   "aiAccounts.page.disconnectAgents": {
     "value": {
-      "one": "{{agents}} stops thinking with it. {{computer}} signs out of it and deletes its sign-in.",
-      "other": "{{agents}} stop thinking with it. {{computer}} signs out of it and deletes its sign-in."
+      "one": "{{agents}} stops thinking with it. {{computer}} signs out of it.",
+      "other": "{{agents}} stop thinking with it. {{computer}} signs out of it."
     }
   },
   "aiAccounts.page.disconnectNone": {
-    "value": "{{computer}} signs out of it and deletes its sign-in."
+    "value": "{{computer}} signs out of it."
   },
   "aiAccounts.page.disconnectMoves": {
     "value": {
-      "one": "{{agents}} moves to {{next}}. {{computer}} signs out of it and deletes its sign-in.",
-      "other": "{{agents}} move to {{next}}. {{computer}} signs out of it and deletes its sign-in."
+      "one": "{{agents}} moves to {{next}}. {{computer}} signs out of it.",
+      "other": "{{agents}} move to {{next}}. {{computer}} signs out of it."
     }
   },
   "aiAccounts.page.disconnected": {
@@ -31236,7 +31236,7 @@
     "value": "In Maestri, open Settings → Wire. Turn on Wire and enter the six digits shown in Pairing. Choose Full control without screen access."
   },
   "coding.maestriAccess": {
-    "value": "Computer sharing and code execution permissions determine who can use this connection."
+    "value": "Only people and agents allowed to run code on this computer can use it."
   },
   "coding.maestriHost": {
     "value": "Tailscale IPv4 address (optional)"
@@ -41621,23 +41621,8 @@
   "connectorUse.nameFromServer": {
     "value": "Comes from the server when left empty."
   },
-  "connectorUse.forMe": {
-    "value": "Only me"
-  },
   "connectorUse.addAccountOf": {
     "value": "Add another {{name}} account"
-  },
-  "connectFlow.steps": {
-    "value": "Steps"
-  },
-  "connectFlow.step.0": {
-    "value": "Connect"
-  },
-  "connectFlow.step.1": {
-    "value": "What it does"
-  },
-  "connectFlow.step.2": {
-    "value": "Who can use it"
   },
   "connectFlow.connectTitle": {
     "value": "Connect {{name}}"
@@ -42416,9 +42401,6 @@
   "database.whoLead": {
     "value": "Each agent's rules (tables, hidden columns, limits) are also on the agent's page."
   },
-  "database.rulesStep": {
-    "value": "Rules"
-  },
   "database.rulesTitle": {
     "value": "Rules in {{name}}"
   },
@@ -42639,7 +42621,7 @@
     "value": "Open the {{name}} page"
   },
   "mail.advanced": {
-    "value": "Advanced"
+    "value": "Advanced settings"
   },
   "mail.username": {
     "value": "Username"
@@ -42694,9 +42676,6 @@
   },
   "mail.actionsError": {
     "value": "Couldn't save. Try again."
-  },
-  "mail.rulesStep": {
-    "value": "Rules"
   },
   "mail.rulesTitle": {
     "value": "Rules in {{name}}"
@@ -50320,9 +50299,6 @@
   "settings.remove": {
     "value": "Delete"
   },
-  "settings.removeTitle": {
-    "value": "Delete {{label}}?"
-  },
   "settings.removeUnused": {
     "value": "The key is gone for good. No agent thinks with it."
   },
@@ -50708,7 +50684,7 @@
     "value": "{{days}} and {{hours}}"
   },
   "usageOverview.connect": {
-    "value": "Add AI"
+    "value": "Connect an AI"
   },
   "usageOverview.chart.label": {
     "value": "{{name}} so far and at today's pace"
@@ -51425,7 +51401,7 @@
     "value": "Message {{name}}"
   },
   "usageViews.signedOut": {
-    "value": "Disconnected"
+    "value": "Signed out"
   },
   "usageViews.whose": {
     "value": "{{name}}'s"
@@ -53995,7 +53971,7 @@
     "value": "The person who asked reached their usage limit for this month."
   },
   "chat.body.no_ai_signed_out": {
-    "value": "I can't answer yet: my AI is disconnected."
+    "value": "I can't answer yet: my AI is signed out."
   },
   "chat.body.no_ai_not_signed_in": {
     "value": "I can't answer yet: {{brain}} isn't signed in on my computer."
@@ -60740,9 +60716,6 @@
   },
   "arrival.welcome.ready.rows.appsAction": {
     "value": "Choose"
-  },
-  "arrival.connect.title": {
-    "value": "Connect an AI for your team to think"
   },
   "arrival.connect.others": {
     "value": "Another plan"

@@ -3765,7 +3765,7 @@
       "gemini": "Hubungkan paket Gemini-mu",
       "devin": "Hubungkan paket Devin-mu",
       "zen": "Hubungkan OpenCode",
-      "api_key": "Tambahkan kunci API"
+      "api_key": "Hubungkan kunci API"
     },
     "cliFetch": {
       "preparing": "Menyiapkan {{program}} di {{computer}}…",
@@ -3828,12 +3828,10 @@
       "choose": "Pilih",
       "perAgent": "Satu proses masuk per agen",
       "pickTitle": "Untuk agen yang mana",
-      "marked": "{{n}} dari {{total}} dicentang.",
       "useThese_other": "Pakai untuk {{count}} agen ini",
       "progress": "{{n}} dari {{total}}",
-      "turn": "Masuk ke {{plan}} untuk {{name}}",
+      "turn": "Masuk dengan {{plan}} untuk {{name}}",
       "turnHelp": "Akunnya sama. {{plan}} hanya memintamu masuk lagi untuk setiap agen.",
-      "signIn": "Masuk ke {{plan}}",
       "failed": "Proses masuk untuk {{name}} belum selesai",
       "skip": "Lewati {{name}}",
       "state": {
@@ -3852,9 +3850,9 @@
       "again": "Hubungkan {{name}}",
       "againMany": "Hubungkan {{n}} agen itu",
       "audience": {
-        "offAll": "Dengan langgananmu, mereka hanya menjawabmu.",
+        "offAll": "Dengan paketmu, mereka hanya menjawabmu.",
         "onAll": "Mereka menjawab siapa pun yang bisa bicara dengan mereka.",
-        "off": "Dengan langgananmu, {{name}} hanya menjawabmu.",
+        "off": "Dengan paketmu, {{name}} hanya menjawabmu.",
         "on": "{{name}} menjawab siapa pun yang bisa bicara dengannya.",
         "share": "Buka untuk tim",
         "unshare": "Hanya untukku"
@@ -3997,7 +3995,7 @@
     },
     "reuse": {
       "active": "Kamu sudah punya {{label}} di sini. Masuk lagi ke akun itu, atau pakai akun lain.",
-      "signedOut": "{{label}} terputus di sini. Masuk lagi dan agennya tetap memakainya."
+      "signedOut": "{{label}} sudah keluar di sini. Masuk lagi dan agennya tetap memakainya."
     },
     "doneAll": "{{names}} sekarang berpikir dengan {{label}}.",
     "otherAccount": {
@@ -4122,7 +4120,7 @@
     "changeModel": "Ganti model",
     "changeAccount": "Pilih akun lain",
     "chooseTools": "Pilih alat",
-    "addAccount": "Tambah AI",
+    "addAccount": "Hubungkan AI",
     "chooseBrain": "Pilih siapa yang berpikir",
     "raiseBudget": "Naikkan anggaran",
     "lineUnknown": "Lanjut begitu paket diatur ulang. Balasan singkat tetap jalan.",
@@ -5263,7 +5261,7 @@
       "close": "Selesai"
     },
     "env": {
-      "open": "Impor .env",
+      "open": "Impor kunci",
       "title": "Impor kunci",
       "text": "File .env dengan satu NAMA=nilai per baris, atau JSON berisi nama dan nilai.",
       "paste": "Atau tempel isinya di sini",
@@ -6079,7 +6077,7 @@
     "stoppedAt": "Berhenti di langkah {{step}} dari {{total}}",
     "hide": "Sembunyikan",
     "failedCause": {
-      "not_logged_in": "akun {{plan}} terputus",
+      "not_logged_in": "akun {{plan}} keluar",
       "plan_limit": "paket {{plan}} mencapai batasnya",
       "machine_offline": "komputer offline",
       "machine_paused": "komputer sedang dijeda",
@@ -6533,7 +6531,7 @@
         "planModel": "Model",
         "account": "Akun",
         "accountWho": "Hanya akun {{owner}}, penanggung jawab {{name}}: paket hanya berpikir untuk agen milik pemiliknya.",
-        "accountSignedOut": "Terputus, masuk lagi",
+        "accountSignedOut": "Sudah keluar, masuk lagi",
         "accountUnknown": "Login belum dipastikan, segera dicek lagi",
         "thisComputer": "Akun {{computer}}",
         "accountMove": "Dipakai oleh {{agents}} · Pindahkan ke sini",
@@ -6666,13 +6664,13 @@
             "opencode": "Tambah kunci OpenCode"
           },
           "stepOne": {
-            "claude_code": "Akun dengan paketmu",
-            "codex": "Akun dengan paketmu",
-            "cursor": "Akun dengan paketmu",
-            "grok": "Akun dengan paketmu",
-            "devin": "Akun dengan paketmu",
-            "antigravity": "Akun Google dengan paketmu",
-            "antigravityEnterprise": "Akun Gemini Enterprise-mu"
+            "claude_code": "Masuk dengan akun yang punya paketmu",
+            "codex": "Masuk dengan akun yang punya paketmu",
+            "cursor": "Masuk dengan akun yang punya paketmu",
+            "grok": "Masuk dengan akun yang punya paketmu",
+            "devin": "Masuk dengan akun yang punya paketmu",
+            "antigravity": "Masuk dengan akun Google yang punya paketmu",
+            "antigravityEnterprise": "Masuk dengan akun Gemini Enterprise-mu"
           },
           "stepOneHint": "Akun yang salah? Keluar di sana lalu coba lagi. Akun hanya tersimpan di {{computer}}. Kamu mengetik kata sandi di halaman {{brand}}.",
           "open": {
@@ -11603,12 +11601,12 @@
       }
     },
     "remove": {
-      "title": "Hapus kunci Jev?",
+      "title": "Putuskan Jev?",
       "text": "Agen tetap bekerja tanpanya."
     }
   },
   "aiFlow": {
-    "title": "Tambah AI",
+    "title": "Hubungkan AI",
     "who": "Siapa yang memakai {{name}}?",
     "selectAll": "Pilih semua",
     "of": "{{count}} dari {{total}}",
@@ -11618,12 +11616,11 @@
     "onlyAi": "Tidak ada AI lain untuk dipakai",
     "yours": "AI milikmu",
     "onKey": "Untuk yang tidak punya AI sendiri",
-    "spare": "Jadikan cadangan",
     "spareSaved": "{{name}} siap sebagai cadangan.",
     "connected": "{{name}} sudah terhubung.",
-    "choose": "Hubungkan AI",
+    "choose": "Pilih AI",
     "use": "Pakai",
-    "useIt": "Pakai {{name}}",
+    "addAgents": "Tambah agen",
     "more": "Pakai di lebih banyak agen",
     "agents_other": "{{count}} agen",
     "tabs": {
@@ -11632,11 +11629,11 @@
       "usage": "Pemakaian"
     },
     "limit": {
-      "title": "Saat sebuah akun mencapai batasnya",
-      "next": "Pindah ke akun berikutnya"
+      "title": "Saat sebuah akun mencapai batasnya"
     },
     "pass_other": "Pindahkan {{count}} agen ke {{name}}",
     "noAgents": "Belum ada agen.",
+    "move_other": "Pindahkan {{count}} agen",
     "eachOwner": "Dengan AI ini, masing-masing hanya menjawab pemiliknya sendiri.",
     "changeOf": "Ganti AI {{name}}, sekarang {{ai}}"
   },
@@ -11666,8 +11663,10 @@
       "title": "Urutan pemakaian",
       "sub": "Saat mencapai batas, agen pindah ke akun berikutnya.",
       "group": "{{maker}} · {{computer}}",
-      "signedOut": "Terputus · dilewati",
-      "skipped": "Dilewati",
+      "signedOut": "Sudah keluar · dilewati",
+      "held": "Ditangguhkan · dilewati",
+      "oneAgents": "Hanya dipakai satu agen · dilewati",
+      "none": "Jika ada dua akun dari AI yang sama di satu komputer, urutannya muncul di sini.",
       "fallback": "Lanjut dengan kunci API saat semua paket mencapai batas",
       "fallbackHint": "Mati: agen menunggu paket pertama diperbarui. Nyala: agen lanjut dengan kunci API ruang kerja, yang dibayar per pemakaian. Misi tidak pernah."
     },
@@ -11697,7 +11696,7 @@
       "manageHint": "Siapa yang boleh mengganti nama akun ini, masuk lagi, menghapusnya, dan mengubah izin ini.",
       "use": "Siapa yang bisa memasang agen",
       "useHint": "Agen milik siapa yang boleh berpikir dengan akun ini.",
-      "reply": "Siapa yang dilayani agennya",
+      "reply": "Siapa yang mereka jawab",
       "replyHint": "Siapa yang dilayani agen di akun ini selain pemiliknya sendiri.",
       "claudeTerms": "Menurut ketentuan Claude, paket pribadi milik satu orang. Membaginya adalah wilayah abu-abu.",
       "pickRoles": "Orang yang memegang peran ini.",
@@ -11721,7 +11720,7 @@
   "aiAccounts": {
     "addFlow": {
       "done": "{{label}} sudah terhubung",
-      "another": "Tambahkan akun {{brand}} lain"
+      "another": "Hubungkan akun {{brand}} lain"
     },
     "held": {
       "state": "Ditangguhkan",
@@ -11731,7 +11730,7 @@
       "retried": "Pesan berikutnya mencoba akun ini lagi."
     },
     "useReason": {
-      "signed_out": "Terputus",
+      "signed_out": "Sudah keluar",
       "held": "Ditangguhkan",
       "owner_left": "{{owner}} sudah keluar dari workspace",
       "owner_only": "Hanya {{owner}} yang memakainya",
@@ -11829,8 +11828,8 @@
       "usedBy_other": "{{agents}} berpikir dengannya",
       "noAgent": "Belum ada agen",
       "ownOn": "Masuk di {{computer}} · agennya berpikir dengan akun ini",
-      "signedOut": "Terputus. Masuk lagi agar agenmu bisa memakainya.",
-      "signedOutWhy": "Terputus {{when}}: {{reason}}. Masuk lagi agar agenmu bisa memakainya.",
+      "signedOut": "Sudah keluar. Masuk lagi agar agenmu bisa memakainya.",
+      "signedOutWhy": "Keluar {{when}}: {{reason}}. Masuk lagi agar agenmu bisa memakainya.",
       "refusedReason": "login ditolak",
       "refusedReasonHttp": "login ditolak (HTTP {{status}})",
       "signedOutFor_other": "{{agents}} sudah keluar.",
@@ -11843,17 +11842,17 @@
       "copies_other": "{{count}} login lain dari akun ini, tanpa agen.",
       "removeCopies": "Hapus",
       "copiesRemoved_other": "{{count}} login yang tidak dipakai dihapus.",
-      "removeAllGrok": "Hapus semua login Grok",
-      "removeAllTitle": "Hapus semua {{n}} login Grok?",
-      "removeAllText": "Agen mereka di {{computers}} berhenti memakai Grok. Login orang lain tetap ada.",
-      "removeAllDone": "{{n}} login Grok dihapus.",
+      "removeAllGrok": "Putuskan semua login Grok",
+      "removeAllTitle": "Putuskan semua {{n}} login Grok?",
+      "removeAllText": "Agenmu di {{computers}} berhenti memakai Grok. Login orang lain tetap ada.",
+      "removeAllDone": "{{n}} login Grok diputuskan.",
       "disconnect": "Putuskan",
       "renameTitle": "Ganti nama {{label}}",
       "nameLabel": "Nama",
       "disconnectTitle": "Putuskan {{label}}?",
-      "disconnectAgents_other": "{{agents}} berhenti berpikir dengannya. {{computer}} keluar dari akun ini dan menghapus login yang tersimpan.",
-      "disconnectNone": "{{computer}} keluar dari akun ini dan menghapus login yang tersimpan.",
-      "disconnectMoves_other": "{{agents}} pindah ke {{next}}. {{computer}} keluar dari akun ini dan menghapus login yang tersimpan.",
+      "disconnectAgents_other": "{{agents}} berhenti berpikir dengannya. {{computer}} keluar dari akun ini.",
+      "disconnectNone": "{{computer}} keluar dari akun ini.",
+      "disconnectMoves_other": "{{agents}} pindah ke {{next}}. {{computer}} keluar dari akun ini.",
       "disconnected": "{{label}} diputuskan.",
       "useFor": "Pakai untuk {{name}} juga",
       "useAll": "Pakai di semua agen",
@@ -12407,7 +12406,7 @@
     "maestriSetup": "Di toko aplikasi, hubungkan Maestri lewat komputer yang sudah dipasangkan dan diizinkan menjalankan perintah.",
     "maestriCode": "Kode penyambungan",
     "maestriPair": "Di Maestri, buka Settings → Wire. Aktifkan Wire, lalu masukkan enam angka yang muncul di Pairing. Pilih Full control tanpa akses ke layar.",
-    "maestriAccess": "Pengaturan berbagi komputer dan izin menjalankan kode menentukan siapa yang bisa memakai koneksi ini.",
+    "maestriAccess": "Hanya orang dan agen yang boleh menjalankan kode di komputer ini yang bisa memakainya.",
     "maestriHost": "Alamat IPv4 Tailscale (opsional)",
     "maestriKey": "Kunci keamanan",
     "maestriKeyHint": "Untuk memakai komputer lain, masukkan alamat IP Tailscale komputer tersebut dan salin kunci keamanan dari Settings → Wire → Manual di Maestri.",
@@ -16492,16 +16491,9 @@
     },
     "asksKey": "{{host}} meminta kunci API.",
     "nameFromServer": "Diambil dari server kalau dibiarkan kosong.",
-    "forMe": "Hanya saya",
     "addAccountOf": "Tambah akun {{name}} lain"
   },
   "connectFlow": {
-    "steps": "Langkah",
-    "step": {
-      "0": "Hubungkan",
-      "1": "Apa fungsinya",
-      "2": "Siapa yang bisa memakai"
-    },
     "connectTitle": "Hubungkan {{name}}",
     "toolsTitle": "Apa yang dilakukan {{name}}",
     "whoTitle": "Siapa yang bisa memakai {{name}}",
@@ -16819,7 +16811,6 @@
     },
     "readOnly": "Agen hanya membaca: tidak ada yang diubah di database.",
     "whoLead": "Aturan tiap agen (tabel, kolom tersembunyi, batas) juga ada di halaman agen.",
-    "rulesStep": "Aturan",
     "rulesTitle": "Aturan di {{name}}",
     "rulesLead": "Opsional. Pilih apa yang dibaca tiap agen di {{name}}. Tanpa aturan, agen membaca semua tabel, kecuali kolom tersembunyi.",
     "readOnlyChip": "Hanya baca",
@@ -16917,7 +16908,7 @@
       "3": "Salin kata sandinya lalu tempel di sini."
     },
     "openPage": "Buka halaman {{name}}",
-    "advanced": "Lanjutan",
+    "advanced": "Pengaturan lanjutan",
     "username": "Nama pengguna",
     "usernameHelp": "Hanya jika penyediamu meminta sesuatu selain email.",
     "imapHost": "Server masuk (IMAP)",
@@ -16940,7 +16931,6 @@
       "unknown": "Tidak bisa terhubung saat ini. Coba lagi sebentar lagi."
     },
     "actionsError": "Tidak bisa menyimpan. Coba lagi.",
-    "rulesStep": "Aturan",
     "rulesTitle": "Aturan di {{name}}",
     "rulesLead": "Opsional. Pilih apa yang dibaca tiap agen dan ke siapa ia mengirim di {{name}}. Tanpa aturan, agen melihat semua folder dan setiap pengiriman perlu persetujuan.",
     "rulesAgent": "Agen",
@@ -19956,7 +19946,6 @@
     "rotated": "Kunci diganti.",
     "revoke": "Cabut",
     "remove": "Hapus",
-    "removeTitle": "Hapus {{label}}?",
     "removeUnused": "Kunci hilang untuk selamanya. Tidak ada agen yang berpikir dengannya.",
     "removeUsedOther_other": "{{agents}} berpikir dengan kunci ini. Setelah kunci hilang, mereka pindah ke kunci lain, atau meminta AI jika tidak ada yang cocok dengan modelnya.",
     "removeUsedNone_other": "{{agents}} berpikir dengan kunci ini dan tidak punya yang lain. Setelah kunci hilang, mereka berhenti menjawab sampai kamu menghubungkan AI lain.",
@@ -20120,7 +20109,7 @@
       "date": "pada {{date}}"
     },
     "daysHours": "{{days}} dan {{hours}}",
-    "connect": "Tambah AI",
+    "connect": "Hubungkan AI",
     "chart": {
       "label": "{{name}} sejauh ini dan dengan laju hari ini",
       "apiLabel": "Pengeluaran API bulan ini sejauh ini dan dengan laju hari ini",
@@ -20418,7 +20407,7 @@
     }
   },
   "usageViews": {
-    "signedOut": "Terputus",
+    "signedOut": "Sudah keluar",
     "whose": "Milik {{name}}",
     "order": {
       "title": "{{plan}} · Urutan pemakaian",
@@ -21377,7 +21366,7 @@
       "work_end_canceledBy": "Dihentikan oleh {{name}} setelah {{minutes}} menit.",
       "no_ai": "Aku belum bisa menjawab: aku belum punya AI yang terhubung.",
       "person_limit": "Orang yang meminta sudah mencapai batas pemakaiannya bulan ini.",
-      "no_ai_signed_out": "Aku belum bisa menjawab: AI-ku terputus.",
+      "no_ai_signed_out": "Aku belum bisa menjawab: AI-ku sudah keluar.",
       "no_ai_not_signed_in": "Aku belum bisa menjawab: {{brain}} belum masuk di komputerku.",
       "no_ai_computer_away": "Aku tidak bisa menjawab sekarang: komputer paketku sedang tidak tersedia.",
       "no_ai_computer_failed": "Aku tidak bisa menjawab sekarang: komputer paketku mengalami masalah.",
@@ -24398,7 +24387,6 @@
       }
     },
     "connect": {
-      "title": "Hubungkan AI supaya timmu bisa berpikir",
       "others": "Paket lain",
       "free": "Mulai gratis",
       "later": "Nanti saja"

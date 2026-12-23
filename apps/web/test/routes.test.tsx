@@ -88,7 +88,7 @@ describe("route guards", () => {
     await settle();
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/home`);
     // Nobody waits for one: it adds an AI.
-    expect(screen().getByRole("dialog", { name: "Adicionar IA" })).toBeTruthy();
+    expect(screen().getByRole("dialog", { name: "Conectar uma IA" })).toBeTruthy();
     expect(router.state.location.search).toEqual({});
   });
 

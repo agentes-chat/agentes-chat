@@ -77,7 +77,7 @@ describe("IA e uso › Contas: who may use each account", () => {
     expect([mine, joao].map(rowTitle)).toEqual(["Conta sem nome", "Claude"]);
     expect([mine, joao].map(rowState)).toEqual(["", "Só João usa"]);
     // Only an account the viewer may use asks who uses it.
-    expect(rowUses(mine).textContent).toBe("Usar");
+    expect(rowUses(mine).textContent).toBe("Adicionar agentes");
     expect(rowUses(joao)).toBeNull();
     // Inside a sentence the unnamed one goes by its maker.
     await click(rowUses(mine));

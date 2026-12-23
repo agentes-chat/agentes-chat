@@ -110,12 +110,12 @@ export function useKeyRows({ theirs, uses }: { theirs: readonly AiHubKey[]; uses
     );
   const remove = (k: Credential) =>
     Alert.alert(
-      t("settings.removeTitle", { label: k.label }),
+      t("aiAccounts.page.disconnectTitle", { label: k.label }),
       keyRemovalText(t, { ...k, usedBy: usersOf(k) }, all, platform.data === true),
       [
         { text: t("common.cancel"), style: "cancel" },
         {
-          text: t("settings.remove"),
+          text: t("aiAccounts.page.disconnect"),
           style: "destructive",
           onPress: () =>
             api.agents.removeCredential(orgId, k.id, true, true).then(() => {
@@ -156,7 +156,7 @@ export function useKeyRows({ theirs, uses }: { theirs: readonly AiHubKey[]; uses
             ]),
         ...(held ? [] : [{ label: t("settings.rotate"), onPress: () => rotate(k) }]),
         ...(k.copies ? [{ label: t("settings.removeCopies"), onPress: () => removeCopies(k) }] : []),
-        { label: t("settings.remove"), destructive: true, onPress: () => remove(k) },
+        { label: t("aiAccounts.page.disconnect"), destructive: true, onPress: () => remove(k) },
       ],
       t("common.cancel"),
     );

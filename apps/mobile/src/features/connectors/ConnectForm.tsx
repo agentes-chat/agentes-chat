@@ -528,7 +528,7 @@ function Form({
                 wide
                 items={[
                   { key: "team", label: t(modeKey(org, "vault.tab.team")) },
-                  { key: "me", label: t("connectorUse.forMe") },
+                  { key: "me", label: t("vault.tab.personal") },
                 ]}
                 value={mine ? "me" : "team"}
                 onChange={(k) => setMine(k === "me")}

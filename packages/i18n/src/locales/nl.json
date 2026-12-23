@@ -3924,7 +3924,7 @@
       "gemini": "Koppel je Gemini-abonnement",
       "devin": "Koppel je Devin-abonnement",
       "zen": "Koppel OpenCode",
-      "api_key": "Een API-sleutel toevoegen"
+      "api_key": "Een API-sleutel koppelen"
     },
     "cliFetch": {
       "preparing": "{{program}} wordt klaargezet op {{computer}}…",
@@ -3990,13 +3990,11 @@
       "choose": "Kiezen",
       "perAgent": "Eén login per agent",
       "pickTitle": "Voor welke agents",
-      "marked": "{{n}} van {{total}} aangevinkt.",
       "useThese_one": "Deze agent gebruiken",
       "useThese_other": "Deze {{count}} gebruiken",
       "progress": "{{n}} van {{total}}",
-      "turn": "Log in bij {{plan}} voor {{name}}",
+      "turn": "Log in met {{plan}} voor {{name}}",
       "turnHelp": "Het is hetzelfde account. {{plan}} vraagt alleen voor elke agent opnieuw om in te loggen.",
-      "signIn": "Inloggen bij {{plan}}",
       "failed": "De login van {{name}} is niet afgerond",
       "skip": "{{name}} overslaan",
       "state": {
@@ -4163,7 +4161,7 @@
     },
     "reuse": {
       "active": "Je hebt {{label}} hier al. Log er opnieuw op in, of gebruik een ander account.",
-      "signedOut": "{{label}} is hier losgekoppeld. Log opnieuw in en de agents ervan houden het."
+      "signedOut": "{{label}} is hier uitgelogd. Log opnieuw in en de agents ervan houden het."
     },
     "doneAll": "{{names}} denken nu met {{label}}.",
     "otherAccount": {
@@ -4289,7 +4287,7 @@
     "changeModel": "Model wijzigen",
     "changeAccount": "Ander account kiezen",
     "chooseTools": "Tools kiezen",
-    "addAccount": "AI toevoegen",
+    "addAccount": "AI koppelen",
     "chooseBrain": "Kiezen wie denkt",
     "raiseBudget": "Budget verhogen",
     "lineUnknown": "Gaat verder zodra het abonnement opnieuw begint. Snelle antwoorden gaan door.",
@@ -5464,7 +5462,7 @@
       "close": "Klaar"
     },
     "env": {
-      "open": ".env importeren",
+      "open": "Sleutels importeren",
       "title": "Sleutels importeren",
       "text": "Een .env-bestand met één NAAM=waarde per regel, of een JSON met namen en waarden.",
       "paste": "Of plak de inhoud hier",
@@ -6332,7 +6330,7 @@
     "stoppedAt": "Gestopt bij stap {{step}} van {{total}}",
     "hide": "Verbergen",
     "failedCause": {
-      "not_logged_in": "het {{plan}}-account is losgekoppeld",
+      "not_logged_in": "het {{plan}}-account werd uitgelogd",
       "plan_limit": "het {{plan}}-abonnement heeft zijn limiet bereikt",
       "machine_offline": "de computer ging offline",
       "machine_paused": "de computer is gepauzeerd",
@@ -6809,7 +6807,7 @@
         "planModel": "Model",
         "account": "Account",
         "accountWho": "Alleen accounts van {{owner}}, verantwoordelijk voor {{name}}: een abonnement denkt alleen voor de agents van de eigenaar.",
-        "accountSignedOut": "Losgekoppeld, log opnieuw in",
+        "accountSignedOut": "Uitgelogd, log opnieuw in",
         "accountUnknown": "Login niet bevestigd, wordt binnenkort opnieuw gecontroleerd",
         "thisComputer": "Account van {{computer}}",
         "accountMove": "In gebruik door {{agents}} · Hierheen verplaatsen",
@@ -6947,13 +6945,13 @@
             "opencode": "Een OpenCode-sleutel toevoegen"
           },
           "stepOne": {
-            "claude_code": "Het account met je abonnement",
-            "codex": "Het account met je abonnement",
-            "cursor": "Het account met je abonnement",
-            "grok": "Het account met je abonnement",
-            "devin": "Het account met je abonnement",
-            "antigravity": "Het Google-account met je abonnement",
-            "antigravityEnterprise": "Je Gemini Enterprise-account"
+            "claude_code": "Log in met het account met je abonnement",
+            "codex": "Log in met het account met je abonnement",
+            "cursor": "Log in met het account met je abonnement",
+            "grok": "Log in met het account met je abonnement",
+            "devin": "Log in met het account met je abonnement",
+            "antigravity": "Log in met het Google-account met je abonnement",
+            "antigravityEnterprise": "Log in met je Gemini Enterprise-account"
           },
           "stepOneHint": "Verkeerd account? Log daar uit en probeer het opnieuw. Het account blijft alleen op {{computer}}. Je typt je wachtwoord op de pagina van {{brand}}.",
           "open": {
@@ -12082,12 +12080,12 @@
       }
     },
     "remove": {
-      "title": "De Jev-sleutel verwijderen?",
+      "title": "Jev ontkoppelen?",
       "text": "Agents blijven ook zonder werken."
     }
   },
   "aiFlow": {
-    "title": "AI toevoegen",
+    "title": "AI koppelen",
     "who": "Wie gebruikt {{name}}?",
     "selectAll": "Alles selecteren",
     "of": "{{count}} van {{total}}",
@@ -12097,12 +12095,11 @@
     "onlyAi": "Er is geen andere AI om te gebruiken",
     "yours": "Jouw AI",
     "onKey": "Voor wie geen eigen AI heeft",
-    "spare": "Als reserve houden",
     "spareSaved": "{{name}} staat klaar als reserve.",
     "connected": "{{name}} is verbonden.",
-    "choose": "Een AI koppelen",
+    "choose": "Een AI kiezen",
     "use": "Gebruiken",
-    "useIt": "{{name}} gebruiken",
+    "addAgents": "Agents toevoegen",
     "more": "Gebruiken bij meer agents",
     "agents_one": "{{count}} agent",
     "agents_other": "{{count}} agents",
@@ -12112,12 +12109,13 @@
       "usage": "Gebruik"
     },
     "limit": {
-      "title": "Als een account de limiet bereikt",
-      "next": "Doorgaan met het volgende account"
+      "title": "Als een account de limiet bereikt"
     },
     "pass_one": "{{count}} agent overzetten naar {{name}}",
     "pass_other": "{{count}} agents overzetten naar {{name}}",
     "noAgents": "Nog geen agent.",
+    "move_one": "{{count}} agent overzetten",
+    "move_other": "{{count}} agents overzetten",
     "eachOwner": "Met deze AI antwoordt elke agent alleen de eigen eigenaar.",
     "changeOf": "AI van {{name}} wijzigen, nu {{ai}}"
   },
@@ -12147,8 +12145,10 @@
       "title": "Gebruiksvolgorde",
       "sub": "Bij een limiet gaan agents door naar het volgende account.",
       "group": "{{maker}} · {{computer}}",
-      "signedOut": "Losgekoppeld · overgeslagen",
-      "skipped": "Overgeslagen",
+      "signedOut": "Uitgelogd · overgeslagen",
+      "held": "Geblokkeerd · overgeslagen",
+      "oneAgents": "Maar één agent gebruikt het · overgeslagen",
+      "none": "Met twee accounts van dezelfde AI op één computer verschijnt hun volgorde hier.",
       "fallback": "Doorgaan met de API-sleutel als alle abonnementen hun limiet bereiken",
       "fallbackHint": "Uit: agents wachten tot het eerste abonnement vernieuwt. Aan: ze gaan door met de API-sleutel van de werkruimte, die per gebruik wordt betaald. Een missie nooit."
     },
@@ -12180,7 +12180,7 @@
       "manageHint": "Wie dit account mag hernoemen, er opnieuw op aanmelden, het verwijderen en deze machtigingen wijzigen.",
       "use": "Wie er agents op mag zetten",
       "useHint": "Wiens agents met dit account mogen denken.",
-      "reply": "Wie de agents antwoorden",
+      "reply": "Wie ze antwoorden",
       "replyHint": "Wie een agent op dit account antwoordt naast zijn eigen eigenaar.",
       "claudeTerms": "Volgens de voorwaarden van Claude is een persoonlijk abonnement van één persoon. Delen is een grijs gebied.",
       "pickRoles": "De mensen met deze rollen.",
@@ -12204,7 +12204,7 @@
   "aiAccounts": {
     "addFlow": {
       "done": "{{label}} is verbonden",
-      "another": "Nog een {{brand}}-account toevoegen"
+      "another": "Nog een {{brand}}-account koppelen"
     },
     "held": {
       "state": "Geblokkeerd",
@@ -12214,7 +12214,7 @@
       "retried": "Het volgende bericht probeert dit account opnieuw."
     },
     "useReason": {
-      "signed_out": "Losgekoppeld",
+      "signed_out": "Uitgelogd",
       "held": "Geblokkeerd",
       "owner_left": "{{owner}} heeft de workspace verlaten",
       "owner_only": "Alleen {{owner}} gebruikt het",
@@ -12321,8 +12321,8 @@
       "usedBy_other": "{{agents}} denken ermee",
       "noAgent": "Nog geen agent",
       "ownOn": "Ingelogd op {{computer}} · de agents daar denken ermee",
-      "signedOut": "Losgekoppeld. Log opnieuw in zodat je agents het kunnen gebruiken.",
-      "signedOutWhy": "Losgekoppeld {{when}}: {{reason}}. Log opnieuw in zodat je agents het kunnen gebruiken.",
+      "signedOut": "Uitgelogd. Log opnieuw in zodat je agents het kunnen gebruiken.",
+      "signedOutWhy": "Uitgelogd {{when}}: {{reason}}. Log opnieuw in zodat je agents het kunnen gebruiken.",
       "refusedReason": "de aanmelding is geweigerd",
       "refusedReasonHttp": "de aanmelding is geweigerd (HTTP {{status}})",
       "signedOutFor_one": "{{agents}} is uitgelogd.",
@@ -12338,19 +12338,19 @@
       "removeCopies": "Verwijderen",
       "copiesRemoved_one": "{{count}} ongebruikte login verwijderd.",
       "copiesRemoved_other": "{{count}} ongebruikte logins verwijderd.",
-      "removeAllGrok": "Alle Grok-aanmeldingen verwijderen",
-      "removeAllTitle": "Alle {{n}} Grok-aanmeldingen verwijderen?",
-      "removeAllText": "Hun agenten op {{computers}} gebruiken Grok niet meer. Aanmeldingen van anderen blijven.",
-      "removeAllDone": "{{n}} Grok-aanmeldingen verwijderd.",
+      "removeAllGrok": "Alle Grok-aanmeldingen ontkoppelen",
+      "removeAllTitle": "Alle {{n}} Grok-aanmeldingen ontkoppelen?",
+      "removeAllText": "Je agents op {{computers}} gebruiken Grok niet meer. Aanmeldingen van anderen blijven.",
+      "removeAllDone": "{{n}} Grok-aanmeldingen ontkoppeld.",
       "disconnect": "Ontkoppelen",
       "renameTitle": "{{label}} hernoemen",
       "nameLabel": "Naam",
       "disconnectTitle": "{{label}} ontkoppelen?",
-      "disconnectAgents_one": "{{agents}} denkt er niet meer mee. {{computer}} logt ervan uit en wist de opgeslagen aanmelding.",
-      "disconnectAgents_other": "{{agents}} denken er niet meer mee. {{computer}} logt ervan uit en wist de opgeslagen aanmelding.",
-      "disconnectNone": "{{computer}} logt ervan uit en wist de opgeslagen aanmelding.",
-      "disconnectMoves_one": "{{agents}} gaat over naar {{next}}. {{computer}} logt ervan uit en wist de opgeslagen aanmelding.",
-      "disconnectMoves_other": "{{agents}} gaan over naar {{next}}. {{computer}} logt ervan uit en wist de opgeslagen aanmelding.",
+      "disconnectAgents_one": "{{agents}} denkt er niet meer mee. {{computer}} logt ervan uit.",
+      "disconnectAgents_other": "{{agents}} denken er niet meer mee. {{computer}} logt ervan uit.",
+      "disconnectNone": "{{computer}} logt ervan uit.",
+      "disconnectMoves_one": "{{agents}} gaat over naar {{next}}. {{computer}} logt ervan uit.",
+      "disconnectMoves_other": "{{agents}} gaan over naar {{next}}. {{computer}} logt ervan uit.",
       "disconnected": "{{label}} ontkoppeld.",
       "useFor": "Ook gebruiken voor {{name}}",
       "useFor_female": "Ook gebruiken voor {{name}}",
@@ -12926,7 +12926,7 @@
     "maestriSetup": "Verbind Maestri in de appwinkel via een computer die je hebt gekoppeld en waarop je opdrachten hebt toegestaan.",
     "maestriCode": "Koppelcode",
     "maestriPair": "Open in Maestri Settings → Wire. Schakel Wire in en voer de zes cijfers in die je onder ‘Pairing’ ziet. Kies ‘Full control’ zonder toegang tot het scherm.",
-    "maestriAccess": "Wie deze verbinding kan gebruiken, hangt af van de instellingen voor het delen van de computer en de rechten om code uit te voeren.",
+    "maestriAccess": "Alleen mensen en agents die code mogen uitvoeren op deze computer kunnen hem gebruiken.",
     "maestriHost": "IPv4-adres van Tailscale (optioneel)",
     "maestriKey": "Beveiligingssleutel",
     "maestriKeyHint": "Voer voor een andere computer het Tailscale-IP-adres van die computer in en kopieer de beveiligingssleutel uit Settings → Wire → Manual in Maestri.",
@@ -17136,16 +17136,9 @@
     },
     "asksKey": "{{host}} vraagt om een API-sleutel.",
     "nameFromServer": "Komt van de server als je het leeg laat.",
-    "forMe": "Alleen ik",
     "addAccountOf": "Nog een {{name}}-account toevoegen"
   },
   "connectFlow": {
-    "steps": "Stappen",
-    "step": {
-      "0": "Koppelen",
-      "1": "Wat het doet",
-      "2": "Wie het mag gebruiken"
-    },
     "connectTitle": "{{name}} koppelen",
     "toolsTitle": "Wat {{name}} doet",
     "whoTitle": "Wie {{name}} mag gebruiken",
@@ -17473,7 +17466,6 @@
     },
     "readOnly": "Agents lezen alleen: er wordt niets gewijzigd in de database.",
     "whoLead": "De regels van elke agent (tabellen, verborgen kolommen, limieten) staan ook op de pagina van de agent.",
-    "rulesStep": "Regels",
     "rulesTitle": "Regels in {{name}}",
     "rulesLead": "Optioneel. Kies wat elke agent leest in {{name}}. Zonder regels leest hij elke tabel, behalve de verborgen kolommen.",
     "readOnlyChip": "Alleen lezen",
@@ -17573,7 +17565,7 @@
       "3": "Kopieer het wachtwoord en plak het hier."
     },
     "openPage": "De pagina van {{name}} openen",
-    "advanced": "Geavanceerd",
+    "advanced": "Geavanceerde instellingen",
     "username": "Gebruikersnaam",
     "usernameHelp": "Alleen als je provider om iets anders dan het e-mailadres vraagt.",
     "imapHost": "Inkomende server (IMAP)",
@@ -17596,7 +17588,6 @@
       "unknown": "Kon nu geen verbinding maken. Probeer het zo opnieuw."
     },
     "actionsError": "Kon niet opslaan. Probeer het opnieuw.",
-    "rulesStep": "Regels",
     "rulesTitle": "Regels in {{name}}",
     "rulesLead": "Optioneel. Kies wat elke agent leest en naar wie hij verstuurt in {{name}}. Zonder regels ziet hij elke map en vraagt elke verzending om goedkeuring.",
     "rulesAgent": "Agent",
@@ -20656,7 +20647,6 @@
     "rotated": "Sleutel vervangen.",
     "revoke": "Intrekken",
     "remove": "Verwijderen",
-    "removeTitle": "{{label}} verwijderen?",
     "removeUnused": "De sleutel is voorgoed weg. Geen enkele agent denkt ermee.",
     "removeUsedOther_one": "{{agents}} denkt met deze sleutel. Zonder hem gaat de agent naar een andere sleutel, of vraagt om een AI als er geen bij zijn model past.",
     "removeUsedOther_other": "{{agents}} denken met deze sleutel. Zonder hem gaan ze naar een andere sleutel, of vragen om een AI als er geen bij hun model past.",
@@ -20825,7 +20815,7 @@
       "date": "op {{date}}"
     },
     "daysHours": "{{days}} en {{hours}}",
-    "connect": "AI toevoegen",
+    "connect": "AI koppelen",
     "chart": {
       "label": "{{name}} tot nu toe en in het tempo van vandaag",
       "apiLabel": "De uitgaven van deze maand via de API tot nu toe en in het tempo van vandaag",
@@ -21132,7 +21122,7 @@
     }
   },
   "usageViews": {
-    "signedOut": "Losgekoppeld",
+    "signedOut": "Uitgelogd",
     "whose": "Van {{name}}",
     "order": {
       "title": "{{plan}} · Gebruiksvolgorde",
@@ -22114,7 +22104,7 @@
       "work_end_canceledBy": "Gestopt door {{name}} na {{minutes}} min.",
       "no_ai": "Ik kan nog niet antwoorden: ik heb geen AI gekoppeld.",
       "person_limit": "Wie het vroeg, heeft de gebruikslimiet voor deze maand bereikt.",
-      "no_ai_signed_out": "Ik kan nog niet antwoorden: mijn AI is losgekoppeld.",
+      "no_ai_signed_out": "Ik kan nog niet antwoorden: mijn AI is uitgelogd.",
       "no_ai_not_signed_in": "Ik kan nog niet antwoorden: {{brain}} is niet ingelogd op mijn computer.",
       "no_ai_computer_away": "Ik kan nu niet antwoorden: de computer van mijn abonnement is niet bereikbaar.",
       "no_ai_computer_failed": "Ik kan nu niet antwoorden: de computer van mijn abonnement had een probleem.",
@@ -25248,7 +25238,6 @@
       }
     },
     "connect": {
-      "title": "Koppel een AI zodat je team kan denken",
       "others": "Ander abonnement",
       "free": "Gratis beginnen",
       "later": "Niet nu"

@@ -3905,7 +3905,7 @@
       "gemini": "Gemini planınızı bağlayın",
       "devin": "Devin planınızı bağlayın",
       "zen": "OpenCode'u bağlayın",
-      "api_key": "API anahtarı ekleyin"
+      "api_key": "API anahtarı bağlayın"
     },
     "cliFetch": {
       "preparing": "{{program}}, {{computer}} üzerinde hazırlanıyor…",
@@ -3970,13 +3970,11 @@
       "choose": "Seç",
       "perAgent": "Her ajan için ayrı giriş",
       "pickTitle": "Hangi ajanlar için",
-      "marked": "{{total}} ajandan {{n}} tanesi işaretli.",
       "useThese_one": "Bu ajanı kullan",
       "useThese_other": "Bu {{count}} ajanı kullan",
       "progress": "{{n}}/{{total}}",
-      "turn": "{{name}} için {{plan}} hesabına giriş yapın",
+      "turn": "{{name}} için {{plan}} ile giriş yapın",
       "turnHelp": "Aynı hesap. {{plan}} yalnızca her ajan için yeniden giriş yapmanızı istiyor.",
-      "signIn": "{{plan}} hesabına giriş yap",
       "failed": "{{name}} için giriş tamamlanmadı",
       "skip": "Atla: {{name}}",
       "state": {
@@ -3996,9 +3994,9 @@
       "again": "{{name}} için bağla",
       "againMany": "Kalan {{n}} ajanı bağla",
       "audience": {
-        "offAll": "Aboneliğinizle yalnızca size yanıt verirler.",
+        "offAll": "Planınızla yalnızca size yanıt verirler.",
         "onAll": "Onlarla konuşabilen herkese yanıt verirler.",
-        "off": "Aboneliğinizle {{name}} yalnızca size yanıt verir.",
+        "off": "Planınızla {{name}} yalnızca size yanıt verir.",
         "on": "{{name}} onunla konuşabilen herkese yanıt verir.",
         "share": "Ekibe aç",
         "unshare": "Yalnızca ben"
@@ -4141,7 +4139,7 @@
     },
     "reuse": {
       "active": "{{label}} burada zaten var. Ona yeniden giriş yapın ya da başka bir hesap kullanın.",
-      "signedOut": "{{label}} burada bağlı değil. Yeniden giriş yapın, ajanları onu kullanmaya devam eder."
+      "signedOut": "{{label}} burada oturumu kapattı. Yeniden giriş yapın, ajanları onu kullanmaya devam eder."
     },
     "doneAll": "{{names}} artık {{label}} ile düşünüyor.",
     "otherAccount": {
@@ -4267,7 +4265,7 @@
     "changeModel": "Modeli değiştir",
     "changeAccount": "Başka hesap seç",
     "chooseTools": "Araçları seç",
-    "addAccount": "Yapay zeka ekle",
+    "addAccount": "Yapay zeka bağla",
     "chooseBrain": "Kimin düşüneceğini seç",
     "raiseBudget": "Bütçeyi artır",
     "lineUnknown": "Plan sıfırlanır sıfırlanmaz devam eder. Hızlı yanıtlar sürer.",
@@ -5440,7 +5438,7 @@
       "close": "Bitti"
     },
     "env": {
-      "open": ".env içe aktar",
+      "open": "Anahtarları içe aktar",
       "title": "Anahtarları içe aktar",
       "text": "Her satırda bir AD=değer olan bir .env dosyası veya adlardan ve değerlerden oluşan bir JSON.",
       "paste": "Ya da içeriği buraya yapıştırın",
@@ -6304,7 +6302,7 @@
     "stoppedAt": "{{step}}/{{total}}. adımda durdu",
     "hide": "Gizle",
     "failedCause": {
-      "not_logged_in": "{{plan}} hesabının bağlantısı kesildi",
+      "not_logged_in": "{{plan}} hesabının oturumu kapandı",
       "plan_limit": "{{plan}} planı sınırına ulaştı",
       "machine_offline": "bilgisayar çevrimdışı oldu",
       "machine_paused": "bilgisayar duraklatıldı",
@@ -6761,7 +6759,7 @@
         "planModel": "Model",
         "account": "Hesap",
         "accountWho": "Yalnızca {{name}} sorumlusu {{owner}} hesapları: bir plan yalnızca sahibinin ajanları için düşünür.",
-        "accountSignedOut": "Bağlı değil, yeniden giriş yapın",
+        "accountSignedOut": "Oturum kapandı, yeniden giriş yapın",
         "accountUnknown": "Giriş doğrulanmadı, yakında yeniden kontrol edilecek",
         "thisComputer": "{{computer}} hesabı",
         "accountMove": "{{agents}} kullanıyor · Buraya taşı",
@@ -6899,13 +6897,13 @@
             "opencode": "OpenCode anahtarı ekleyin"
           },
           "stepOne": {
-            "claude_code": "Planınızın olduğu hesap",
-            "codex": "Planınızın olduğu hesap",
-            "cursor": "Planınızın olduğu hesap",
-            "grok": "Planınızın olduğu hesap",
-            "devin": "Planınızın olduğu hesap",
-            "antigravity": "Planınızın olduğu Google hesabı",
-            "antigravityEnterprise": "Gemini Enterprise hesabınız"
+            "claude_code": "Planınızın olduğu hesapla giriş yapın",
+            "codex": "Planınızın olduğu hesapla giriş yapın",
+            "cursor": "Planınızın olduğu hesapla giriş yapın",
+            "grok": "Planınızın olduğu hesapla giriş yapın",
+            "devin": "Planınızın olduğu hesapla giriş yapın",
+            "antigravity": "Planınızın olduğu Google hesabıyla giriş yapın",
+            "antigravityEnterprise": "Gemini Enterprise hesabınızla giriş yapın"
           },
           "stepOneHint": "Yanlış hesap mı? Oradan çıkış yapıp tekrar deneyin. Hesap yalnızca {{computer}} üzerinde kalır. Şifrenizi {{brand}} sayfasında yazarsınız.",
           "open": {
@@ -11975,12 +11973,12 @@
       }
     },
     "remove": {
-      "title": "Jev anahtarı silinsin mi?",
+      "title": "Jev bağlantısı kesilsin mi?",
       "text": "Ajanlar onsuz da çalışmaya devam eder."
     }
   },
   "aiFlow": {
-    "title": "Yapay zeka ekle",
+    "title": "Yapay zeka bağla",
     "who": "{{name}} kullanan ajanlar",
     "selectAll": "Tümünü seç",
     "of": "{{count}}/{{total}}",
@@ -11990,12 +11988,11 @@
     "onlyAi": "Kullanılacak başka yapay zeka yok",
     "yours": "Yapay zekanız",
     "onKey": "Kendi yapay zekası olmayanlar için",
-    "spare": "Yedek olarak tut",
     "spareSaved": "{{name}} yedek olarak hazır.",
     "connected": "{{name}} bağlandı.",
-    "choose": "Bir yapay zeka bağlayın",
+    "choose": "Bir yapay zeka seçin",
     "use": "Kullan",
-    "useIt": "{{name}} kullan",
+    "addAgents": "Ajan ekle",
     "more": "Daha fazla ajanda kullan",
     "agents_one": "{{count}} ajan",
     "agents_other": "{{count}} ajan",
@@ -12005,12 +12002,13 @@
       "usage": "Kullanım"
     },
     "limit": {
-      "title": "Bir hesap sınırına ulaştığında",
-      "next": "Sonraki hesaba geç"
+      "title": "Bir hesap sınırına ulaştığında"
     },
     "pass_one": "{{count}} ajanı {{name}} hesabına geçir",
     "pass_other": "{{count}} ajanı {{name}} hesabına geçir",
     "noAgents": "Henüz ajan yok.",
+    "move_one": "{{count}} ajanı geçir",
+    "move_other": "{{count}} ajanı geçir",
     "eachOwner": "Bu yapay zekayla her biri yalnızca kendi sahibine yanıt verir.",
     "changeOf": "{{name}} için yapay zekayı değiştir, şu an {{ai}}"
   },
@@ -12040,8 +12038,10 @@
       "title": "Kullanım sırası",
       "sub": "Sınıra gelince ajanlar sonraki hesaba geçer.",
       "group": "{{maker}} · {{computer}}",
-      "signedOut": "Bağlı değil · atlandı",
-      "skipped": "Atlandı",
+      "signedOut": "Oturum kapalı · atlandı",
+      "held": "Askıda · atlandı",
+      "oneAgents": "Yalnızca bir ajan kullanıyor · atlandı",
+      "none": "Bir bilgisayarda aynı yapay zekanın iki hesabı olduğunda sıraları burada görünür.",
       "fallback": "Tüm planlar sınıra gelince API anahtarıyla devam et",
       "fallbackHint": "Kapalı: ajanlar ilk planın yenilenmesini bekler. Açık: kullanım başına ödenen çalışma alanı API anahtarıyla devam ederler. Bir görev asla devam etmez."
     },
@@ -12073,7 +12073,7 @@
       "manageHint": "Bu hesabı kimin yeniden adlandırabileceği, yeniden giriş yapabileceği, kaldırabileceği ve bu izinleri değiştirebileceği.",
       "use": "Kim ajan ekleyebilir",
       "useHint": "Kimin ajanlarının bu hesapla düşünebileceği.",
-      "reply": "Ajanları kime yanıt verir",
+      "reply": "Kime yanıt verirler",
       "replyHint": "Bu hesaptaki bir ajanın kendi sahibi dışında kime yanıt verdiği.",
       "claudeTerms": "Claude koşullarına göre kişisel plan tek bir kişiye aittir. Paylaşmak gri bir alandır.",
       "pickRoles": "Bu rollere sahip kişiler.",
@@ -12097,7 +12097,7 @@
   "aiAccounts": {
     "addFlow": {
       "done": "{{label}} bağlandı",
-      "another": "Başka bir {{brand}} hesabı ekle"
+      "another": "Başka bir {{brand}} hesabı bağla"
     },
     "held": {
       "state": "Askıda",
@@ -12107,7 +12107,7 @@
       "retried": "Sonraki mesaj bu hesabı yeniden dener."
     },
     "useReason": {
-      "signed_out": "Bağlı değil",
+      "signed_out": "Oturum kapalı",
       "held": "Askıda",
       "owner_left": "{{owner}} workspace'ten ayrıldı",
       "owner_only": "Yalnızca {{owner}} kullanıyor",
@@ -12206,8 +12206,8 @@
       "usedBy_other": "{{agents}} bununla düşünür",
       "noAgent": "Henüz ajan yok",
       "ownOn": "{{computer}} üzerinde oturum açık · oradaki ajanlar bununla düşünür",
-      "signedOut": "Bağlı değil. Ajanlarınızın kullanabilmesi için yeniden giriş yapın.",
-      "signedOutWhy": "Bağlantı kesildi ({{when}}): {{reason}}. Ajanlarınızın kullanabilmesi için yeniden giriş yapın.",
+      "signedOut": "Oturum kapandı. Ajanlarınızın kullanabilmesi için yeniden giriş yapın.",
+      "signedOutWhy": "Oturum kapandı ({{when}}): {{reason}}. Ajanlarınızın kullanabilmesi için yeniden giriş yapın.",
       "refusedReason": "giriş reddedildi",
       "refusedReasonHttp": "giriş reddedildi (HTTP {{status}})",
       "signedOutFor_one": "{{agents}} oturumu kapalı.",
@@ -12223,19 +12223,19 @@
       "removeCopies": "Kaldır",
       "copiesRemoved_one": "Kullanılmayan {{count}} giriş kaldırıldı.",
       "copiesRemoved_other": "Kullanılmayan {{count}} giriş kaldırıldı.",
-      "removeAllGrok": "Tüm Grok oturumlarını kaldır",
-      "removeAllTitle": "{{n}} Grok oturumunun tümü kaldırılsın mı?",
-      "removeAllText": "{{computers}} üzerindeki ajanları artık Grok kullanmaz. Başkalarının oturumları kalır.",
-      "removeAllDone": "{{n}} Grok oturumu kaldırıldı.",
+      "removeAllGrok": "Tüm Grok oturumlarının bağlantısını kes",
+      "removeAllTitle": "{{n}} Grok oturumunun tümünün bağlantısı kesilsin mi?",
+      "removeAllText": "{{computers}} üzerindeki ajanlarınız artık Grok kullanmaz. Başkalarının oturumları kalır.",
+      "removeAllDone": "{{n}} Grok oturumunun bağlantısı kesildi.",
       "disconnect": "Bağlantıyı kes",
       "renameTitle": "{{label}} adını değiştir",
       "nameLabel": "Ad",
       "disconnectTitle": "{{label}} bağlantısı kesilsin mi?",
-      "disconnectAgents_one": "{{agents}} artık bununla düşünmez. {{computer}} bu hesaptan çıkar ve kayıtlı oturumu siler.",
-      "disconnectAgents_other": "{{agents}} artık bununla düşünmez. {{computer}} bu hesaptan çıkar ve kayıtlı oturumu siler.",
-      "disconnectNone": "{{computer}} bu hesaptan çıkar ve kayıtlı oturumu siler.",
-      "disconnectMoves_one": "{{agents}} {{next}} hesabına geçer. {{computer}} bu hesaptan çıkar ve kayıtlı oturumu siler.",
-      "disconnectMoves_other": "{{agents}} {{next}} hesabına geçer. {{computer}} bu hesaptan çıkar ve kayıtlı oturumu siler.",
+      "disconnectAgents_one": "{{agents}} artık bununla düşünmez. {{computer}} bu hesaptan çıkar.",
+      "disconnectAgents_other": "{{agents}} artık bununla düşünmez. {{computer}} bu hesaptan çıkar.",
+      "disconnectNone": "{{computer}} bu hesaptan çıkar.",
+      "disconnectMoves_one": "{{agents}} {{next}} hesabına geçer. {{computer}} bu hesaptan çıkar.",
+      "disconnectMoves_other": "{{agents}} {{next}} hesabına geçer. {{computer}} bu hesaptan çıkar.",
       "disconnected": "{{label}} bağlantısı kesildi.",
       "useFor": "{{name}} için de kullan",
       "useAll": "Tüm ajanlarda kullan",
@@ -12789,7 +12789,7 @@
     "maestriSetup": "Maestri’yi uygulama mağazasından bağlamak için eşleştirdiğiniz ve komut çalıştırmaya izin verdiğiniz bir bilgisayar kullanın.",
     "maestriCode": "Eşleştirme kodu",
     "maestriPair": "Maestri’de Settings → Wire bölümünü açın. Wire’ı etkinleştirin ve Pairing bölümünde gösterilen altı rakamı girin. Ekran erişimi olmadan Full control seçeneğini belirleyin.",
-    "maestriAccess": "Bu bağlantıyı kimlerin kullanabileceğini bilgisayar paylaşımı ve kod çalıştırma izinleri belirler.",
+    "maestriAccess": "Yalnızca bu bilgisayarda kod çalıştırma izni olan kişiler ve ajanlar kullanabilir.",
     "maestriHost": "Tailscale IPv4 adresi (isteğe bağlı)",
     "maestriKey": "Güvenlik anahtarı",
     "maestriKeyHint": "Başka bir bilgisayar için o bilgisayarın Tailscale IP adresini girin ve Maestri’de Settings → Wire → Manual bölümündeki güvenlik anahtarını kopyalayın.",
@@ -16996,16 +16996,9 @@
     },
     "asksKey": "{{host}} bir API anahtarı istiyor.",
     "nameFromServer": "Boş bırakırsanız sunucudan gelir.",
-    "forMe": "Yalnızca ben",
     "addAccountOf": "Başka bir {{name}} hesabı ekle"
   },
   "connectFlow": {
-    "steps": "Adımlar",
-    "step": {
-      "0": "Bağla",
-      "1": "Ne yapar",
-      "2": "Kim kullanabilir"
-    },
     "connectTitle": "{{name}} bağla",
     "toolsTitle": "{{name}} ne yapar",
     "whoTitle": "{{name}} kimler kullanabilir",
@@ -17333,7 +17326,6 @@
     },
     "readOnly": "Ajanlar yalnızca okur: veritabanında hiçbir şey değişmez.",
     "whoLead": "Her ajanın kuralları (tablolar, gizli sütunlar, limitler) ajanın sayfasında da bulunur.",
-    "rulesStep": "Kurallar",
     "rulesTitle": "{{name}} kuralları",
     "rulesLead": "İsteğe bağlı. Her ajanın {{name}} içinde neyi okuyacağını seçin. Kural yoksa gizli sütunlar dışında her tabloyu okur.",
     "readOnlyChip": "Salt okunur",
@@ -17433,7 +17425,7 @@
       "3": "Şifreyi kopyalayıp buraya yapıştırın."
     },
     "openPage": "{{name}} sayfasını aç",
-    "advanced": "Gelişmiş",
+    "advanced": "Gelişmiş ayarlar",
     "username": "Kullanıcı adı",
     "usernameHelp": "Yalnızca sağlayıcınız e-posta dışında bir şey isterse.",
     "imapHost": "Gelen sunucusu (IMAP)",
@@ -17456,7 +17448,6 @@
       "unknown": "Şu an bağlanılamadı. Biraz sonra tekrar deneyin."
     },
     "actionsError": "Kaydedilemedi. Tekrar deneyin.",
-    "rulesStep": "Kurallar",
     "rulesTitle": "Kurallar: {{name}}",
     "rulesLead": "İsteğe bağlı. {{name}} içinde her ajanın neyi okuyacağını ve kime göndereceğini seçin. Kural yoksa her klasörü görür ve her gönderimde onay ister.",
     "rulesAgent": "Ajan",
@@ -20516,7 +20507,6 @@
     "rotated": "Anahtar değiştirildi.",
     "revoke": "İptal et",
     "remove": "Sil",
-    "removeTitle": "{{label}} silinsin mi?",
     "removeUnused": "Anahtar kalıcı olarak silinir. Bu anahtarla düşünen ajan yok.",
     "removeUsedOther_one": "{{agents}} bu anahtarla düşünüyor. Anahtar gidince başka bir anahtara geçer veya modeline uyan yoksa yapay zekâ ister.",
     "removeUsedOther_other": "{{agents}} bu anahtarla düşünüyor. Anahtar gidince başka bir anahtara geçerler veya modellerine uyan yoksa yapay zekâ isterler.",
@@ -20685,7 +20675,7 @@
       "date": "{{date}} tarihinde"
     },
     "daysHours": "{{days}} {{hours}}",
-    "connect": "Yapay zeka ekle",
+    "connect": "Yapay zeka bağla",
     "chart": {
       "label": "{{name}}: şimdiye kadar ve bugünkü hızla",
       "apiLabel": "Bu ay API'de yapılan harcama: şimdiye kadar ve bugünkü hızla",
@@ -20992,7 +20982,7 @@
     }
   },
   "usageViews": {
-    "signedOut": "Bağlı değil",
+    "signedOut": "Oturum kapalı",
     "whose": "{{name}} hesabı",
     "order": {
       "title": "{{plan}} · Kullanım sırası",
@@ -21959,7 +21949,7 @@
       "work_end_canceledBy": "{{minutes}} dk sonra {{name}} durdurdu.",
       "no_ai": "Henüz yanıt veremiyorum: bağlı bir yapay zekam yok.",
       "person_limit": "İsteyen kişi bu ayki kullanım limitine ulaştı.",
-      "no_ai_signed_out": "Henüz yanıt veremiyorum: yapay zekamın bağlantısı kesik.",
+      "no_ai_signed_out": "Henüz yanıt veremiyorum: yapay zekamın oturumu kapalı.",
       "no_ai_not_signed_in": "Henüz yanıt veremiyorum: bilgisayarımda {{brain}} oturumu açık değil.",
       "no_ai_computer_away": "Şu an yanıt veremiyorum: planımın bilgisayarına ulaşılamıyor.",
       "no_ai_computer_failed": "Şu an yanıt veremiyorum: planımın bilgisayarında bir sorun oldu.",
@@ -24986,7 +24976,6 @@
       }
     },
     "connect": {
-      "title": "Ekibiniz düşünebilsin diye bir yapay zeka bağlayın",
       "others": "Başka bir plan",
       "free": "Ücretsiz başlayın",
       "later": "Şimdi değil"

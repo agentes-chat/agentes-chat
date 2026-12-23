@@ -361,37 +361,6 @@
   margin-inline-start: auto;
   font-size: var(--text-sm);
 }
-/* Whom of them: one row each, a long name whole (it wraps, never cut; ADR 0160 addendum) with the box and the face on
-   its first line. No box of its own: the dialog's body scrolls it, only when the window can't hold it, the foot in
-   sight. */
-.arrival-picks {
-  display: flex;
-  flex-direction: column;
-}
-.arrival-pick {
-  display: grid;
-  grid-template-columns: 18px 24px minmax(0, 1fr);
-  gap: 12px;
-  align-items: start;
-  min-height: 44px;
-  padding: 10px 2px;
-  font-size: var(--text-base);
-  line-height: 24px;
-  border-top: 1px solid var(--line);
-  cursor: pointer;
-}
-.arrival-pick:first-child {
-  border-top: 0;
-}
-/* The box on the name's first line (`.ac-iconline` centres it on the row's 24px line): none of the kit's own nudge, and
-   that line as its own, which the centring measures. */
-.arrival-pick > .ac-check {
-  margin: 0;
-  line-height: inherit;
-}
-.arrival-pick__name {
-  overflow-wrap: anywhere;
-}
 /* One instruction at a time (one login per agent in turn, and who woke): how far along, what to do, the help under
    it, then every agent's face in order. Left on the title's edge. */
 .ai-turn,

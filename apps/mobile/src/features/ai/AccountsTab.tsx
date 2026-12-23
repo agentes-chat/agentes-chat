@@ -285,13 +285,7 @@ function AtTheLimit({ hub }: { hub: AiHub }) {
       <GroupedHeader>{t("aiFlow.limit.title")}</GroupedHeader>
       <GroupedList>
         {hub.order.length > 0 ? (
-          <GroupedRow
-            label={t("aiFlow.limit.next")}
-            labelLines={0}
-            sub={t("mobile.aiHub.order")}
-            chevron
-            onPress={openAccountOrder}
-          />
+          <GroupedRow label={t("mobile.aiHub.order")} labelLines={0} chevron onPress={openAccountOrder} />
         ) : null}
         <GroupedRow
           label={label}

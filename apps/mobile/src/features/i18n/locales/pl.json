@@ -3491,9 +3491,7 @@
   "aiHub": {
     "order": "Kolejność użycia",
     "orderSub": "Po osiągnięciu limitu agenci przechodzą na następne konto.",
-    "skipped": "pominięte",
     "orderGroup": "{{plan}} · {{computer}}",
-    "noOrder": "Gdy na jednym komputerze są dwa konta tej samej AI, ich kolejność pojawi się tutaj.",
     "keyFallback": "Kontynuuj z kluczem API, gdy wszystkie plany osiągną limit",
     "keyFallbackHint": "Po ostatnim koncie agenci korzystają z klucza API workspace'u, rozliczanego za użycie. Misje nigdy nie przechodzą na klucz.",
     "keyFallbackLocked": "Tylko admin może to zmienić.",

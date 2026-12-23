@@ -4072,7 +4072,7 @@
       "gemini": "Connecter votre abonnement Gemini",
       "devin": "Connecter votre abonnement Devin",
       "zen": "Connecter OpenCode",
-      "api_key": "Ajouter une clé API"
+      "api_key": "Connecter une clé API"
     },
     "cliFetch": {
       "preparing": "Préparation de {{program}} sur {{computer}}…",
@@ -4141,14 +4141,12 @@
       "choose": "Choisir",
       "perAgent": "Une connexion par agent",
       "pickTitle": "Pour quels agents",
-      "marked": "{{n}} sur {{total}} cochés.",
       "useThese_one": "Utiliser cet agent",
       "useThese_many": "Utiliser ces {{count}}",
       "useThese_other": "Utiliser ces {{count}}",
       "progress": "{{n}} sur {{total}}",
-      "turn": "Connectez-vous à {{plan}} pour {{name}}",
+      "turn": "Connectez-vous avec {{plan}} pour {{name}}",
       "turnHelp": "C'est le même compte. {{plan}} demande simplement une nouvelle connexion pour chaque agent.",
-      "signIn": "Se connecter à {{plan}}",
       "failed": "La connexion de {{name}} n'a pas abouti",
       "skip": "Passer {{name}}",
       "state": {
@@ -4443,7 +4441,7 @@
     "changeModel": "Changer de modèle",
     "changeAccount": "Choisir un autre compte",
     "chooseTools": "Choisir les outils",
-    "addAccount": "Ajouter une IA",
+    "addAccount": "Connecter une IA",
     "chooseBrain": "Choisir qui réfléchit",
     "raiseBudget": "Augmenter le budget",
     "lineUnknown": "Reprend dès le renouvellement de l'abonnement. Les réponses rapides continuent.",
@@ -5640,7 +5638,7 @@
       "close": "Terminé"
     },
     "env": {
-      "open": "Importer un .env",
+      "open": "Importer des clés",
       "title": "Importer des clés",
       "text": "Un fichier .env avec un NOM=valeur par ligne, ou un JSON de noms et de valeurs.",
       "paste": "Ou collez son contenu ici",
@@ -7176,13 +7174,13 @@
             "opencode": "Ajouter une clé OpenCode"
           },
           "stepOne": {
-            "claude_code": "Le compte avec votre abonnement",
-            "codex": "Le compte avec votre abonnement",
-            "cursor": "Le compte avec votre abonnement",
-            "grok": "Le compte avec votre abonnement",
-            "devin": "Le compte avec votre abonnement",
-            "antigravity": "Le compte Google avec votre abonnement",
-            "antigravityEnterprise": "Votre compte Gemini Enterprise"
+            "claude_code": "Connectez-vous avec le compte qui a votre abonnement",
+            "codex": "Connectez-vous avec le compte qui a votre abonnement",
+            "cursor": "Connectez-vous avec le compte qui a votre abonnement",
+            "grok": "Connectez-vous avec le compte qui a votre abonnement",
+            "devin": "Connectez-vous avec le compte qui a votre abonnement",
+            "antigravity": "Connectez-vous avec le compte Google qui a votre abonnement",
+            "antigravityEnterprise": "Connectez-vous avec votre compte Gemini Enterprise"
           },
           "stepOneHint": "Mauvais compte ? Déconnectez-vous là-bas et réessayez. Le compte reste uniquement sur {{computer}}. Vous saisissez votre mot de passe sur la page de {{brand}}.",
           "open": {
@@ -12475,12 +12473,12 @@
       }
     },
     "remove": {
-      "title": "Supprimer la clé Jev ?",
+      "title": "Déconnecter Jev ?",
       "text": "Les agents continuent de travailler sans elle."
     }
   },
   "aiFlow": {
-    "title": "Ajouter une IA",
+    "title": "Connecter une IA",
     "who": "Qui utilise {{name}} ?",
     "selectAll": "Tout sélectionner",
     "of": "{{count}} sur {{total}}",
@@ -12490,12 +12488,11 @@
     "onlyAi": "Il n'y a pas d'autre IA à utiliser",
     "yours": "Votre IA",
     "onKey": "Pour ceux qui n'ont pas leur propre IA",
-    "spare": "Garder en réserve",
     "spareSaved": "{{name}} reste en réserve.",
     "connected": "{{name}} est connecté.",
-    "choose": "Connecter une IA",
+    "choose": "Choisir une IA",
     "use": "Utiliser",
-    "useIt": "Utiliser {{name}}",
+    "addAgents": "Ajouter des agents",
     "more": "Utiliser sur plus d'agents",
     "agents_one": "{{count}} agent",
     "agents_many": "{{count}} agents",
@@ -12506,13 +12503,15 @@
       "usage": "Usage"
     },
     "limit": {
-      "title": "Quand un compte atteint sa limite",
-      "next": "Passer au compte suivant"
+      "title": "Quand un compte atteint sa limite"
     },
     "pass_one": "Passer {{count}} agent sur {{name}}",
     "pass_many": "Passer {{count}} agents sur {{name}}",
     "pass_other": "Passer {{count}} agents sur {{name}}",
     "noAgents": "Aucun agent pour l'instant.",
+    "move_one": "Passer {{count}} agent",
+    "move_many": "Passer {{count}} agents",
+    "move_other": "Passer {{count}} agents",
     "eachOwner": "Avec cette IA, chacun ne répond qu'à son propre propriétaire.",
     "changeOf": "Changer l'IA de {{name}}, actuellement {{ai}}"
   },
@@ -12543,7 +12542,9 @@
       "sub": "À la limite, les agents passent au compte suivant.",
       "group": "{{maker}} · {{computer}}",
       "signedOut": "Déconnecté · ignoré",
-      "skipped": "Ignoré",
+      "held": "Suspendu · ignoré",
+      "oneAgents": "Un seul agent l'utilise · ignoré",
+      "none": "Avec deux comptes de la même IA sur un ordinateur, leur ordre apparaît ici.",
       "fallback": "Continuer avec la clé d'API quand tous les forfaits sont à leur limite",
       "fallbackHint": "Désactivé : les agents attendent que le premier forfait se renouvelle. Activé : ils continuent avec la clé d'API de l'espace de travail, payée à l'usage. Jamais pour une mission."
     },
@@ -12577,7 +12578,7 @@
       "manageHint": "Qui peut renommer ce compte, s'y reconnecter, le supprimer et changer ces autorisations.",
       "use": "Qui peut y mettre des agents",
       "useHint": "Les agents de qui peuvent penser avec ce compte.",
-      "reply": "À qui ses agents répondent",
+      "reply": "À qui ils répondent",
       "replyHint": "À qui un agent sur ce compte répond en plus de son propriétaire.",
       "claudeTerms": "Selon les conditions de Claude, un forfait personnel appartient à une personne. Le partager est une zone grise.",
       "pickRoles": "Les personnes qui ont ces rôles.",
@@ -12601,7 +12602,7 @@
   "aiAccounts": {
     "addFlow": {
       "done": "{{label}} est connecté",
-      "another": "Ajouter un autre compte {{brand}}"
+      "another": "Connecter un autre compte {{brand}}"
     },
     "held": {
       "state": "Suspendu",
@@ -12738,21 +12739,21 @@
       "copiesRemoved_one": "{{count}} connexion inutilisée supprimée.",
       "copiesRemoved_many": "{{count}} connexions inutilisées supprimées.",
       "copiesRemoved_other": "{{count}} connexions inutilisées supprimées.",
-      "removeAllGrok": "Supprimer toutes les connexions Grok",
-      "removeAllTitle": "Supprimer les {{n}} connexions Grok ?",
-      "removeAllText": "Leurs agents sur {{computers}} cessent d'utiliser Grok. Les connexions des autres personnes restent.",
-      "removeAllDone": "{{n}} connexions Grok supprimées.",
+      "removeAllGrok": "Déconnecter toutes les connexions Grok",
+      "removeAllTitle": "Déconnecter les {{n}} connexions Grok ?",
+      "removeAllText": "Vos agents sur {{computers}} cessent d'utiliser Grok. Les connexions des autres personnes restent.",
+      "removeAllDone": "{{n}} connexions Grok déconnectées.",
       "disconnect": "Déconnecter",
       "renameTitle": "Renommer {{label}}",
       "nameLabel": "Nom",
       "disconnectTitle": "Déconnecter {{label}} ?",
-      "disconnectAgents_one": "{{agents}} cesse de l'utiliser pour réfléchir. {{computer}} s'en déconnecte et supprime la connexion enregistrée.",
-      "disconnectAgents_many": "{{agents}} cessent de l'utiliser pour réfléchir. {{computer}} s'en déconnecte et supprime la connexion enregistrée.",
-      "disconnectAgents_other": "{{agents}} cessent de l'utiliser pour réfléchir. {{computer}} s'en déconnecte et supprime la connexion enregistrée.",
-      "disconnectNone": "{{computer}} s'en déconnecte et supprime la connexion enregistrée.",
-      "disconnectMoves_one": "{{agents}} passe à {{next}}. {{computer}} s'en déconnecte et supprime la connexion enregistrée.",
-      "disconnectMoves_many": "{{agents}} passent à {{next}}. {{computer}} s'en déconnecte et supprime la connexion enregistrée.",
-      "disconnectMoves_other": "{{agents}} passent à {{next}}. {{computer}} s'en déconnecte et supprime la connexion enregistrée.",
+      "disconnectAgents_one": "{{agents}} cesse de l'utiliser pour réfléchir. {{computer}} s'en déconnecte.",
+      "disconnectAgents_many": "{{agents}} cessent de l'utiliser pour réfléchir. {{computer}} s'en déconnecte.",
+      "disconnectAgents_other": "{{agents}} cessent de l'utiliser pour réfléchir. {{computer}} s'en déconnecte.",
+      "disconnectNone": "{{computer}} s'en déconnecte.",
+      "disconnectMoves_one": "{{agents}} passe à {{next}}. {{computer}} s'en déconnecte.",
+      "disconnectMoves_many": "{{agents}} passent à {{next}}. {{computer}} s'en déconnecte.",
+      "disconnectMoves_other": "{{agents}} passent à {{next}}. {{computer}} s'en déconnecte.",
       "disconnected": "{{label}} déconnecté.",
       "useFor": "Utiliser aussi pour {{name}}",
       "useFor_female": "Utiliser aussi pour {{name}}",
@@ -13330,7 +13331,7 @@
     "maestriSetup": "Connectez Maestri dans la boutique d’apps via un ordinateur que vous avez associé et sur lequel vous avez autorisé les commandes.",
     "maestriCode": "Code d’association",
     "maestriPair": "Dans Maestri, ouvrez Settings → Wire. Activez Wire et saisissez les six chiffres affichés sous « Pairing ». Choisissez « Full control » sans accès à l’écran.",
-    "maestriAccess": "Le partage de l’ordinateur et les autorisations d’exécution de code déterminent qui peut utiliser cette connexion.",
+    "maestriAccess": "Seuls les personnes et les agents autorisés à exécuter du code sur cet ordinateur peuvent l'utiliser.",
     "maestriHost": "Adresse IPv4 Tailscale (facultatif)",
     "maestriKey": "Clé de sécurité",
     "maestriKeyHint": "Pour un autre ordinateur, saisissez son adresse IP Tailscale et copiez la clé de sécurité dans Maestri sous Settings → Wire → Manual.",
@@ -17647,16 +17648,9 @@
     },
     "asksKey": "{{host}} demande une clé API.",
     "nameFromServer": "Fourni par le serveur si vous le laissez vide.",
-    "forMe": "Moi seul",
     "addAccountOf": "Ajouter un autre compte {{name}}"
   },
   "connectFlow": {
-    "steps": "Étapes",
-    "step": {
-      "0": "Connexion",
-      "1": "Ce qu'il fait",
-      "2": "Qui peut l'utiliser"
-    },
     "connectTitle": "Connecter {{name}}",
     "toolsTitle": "Ce que fait {{name}}",
     "whoTitle": "Qui peut utiliser {{name}}",
@@ -17992,7 +17986,6 @@
     },
     "readOnly": "Les agents ne font que lire : rien n'est modifié dans la base de données.",
     "whoLead": "Les règles de chaque agent (tables, colonnes masquées, limites) se trouvent aussi sur la page de l'agent.",
-    "rulesStep": "Règles",
     "rulesTitle": "Règles dans {{name}}",
     "rulesLead": "Facultatif. Choisissez ce que chaque agent lit dans {{name}}. Sans règles, il lit toutes les tables, sauf les colonnes masquées.",
     "readOnlyChip": "Lecture seule",
@@ -18094,7 +18087,7 @@
       "3": "Copiez le mot de passe et collez-le ici."
     },
     "openPage": "Ouvrir la page {{name}}",
-    "advanced": "Avancé",
+    "advanced": "Paramètres avancés",
     "username": "Nom d'utilisateur",
     "usernameHelp": "Seulement si votre fournisseur demande autre chose que l'e-mail.",
     "imapHost": "Serveur entrant (IMAP)",
@@ -18117,7 +18110,6 @@
       "unknown": "Connexion impossible pour le moment. Réessayez dans un instant."
     },
     "actionsError": "Impossible d'enregistrer. Réessayez.",
-    "rulesStep": "Règles",
     "rulesTitle": "Règles dans {{name}}",
     "rulesLead": "Facultatif. Choisissez ce que chaque agent lit et à qui il écrit dans {{name}}. Sans règles, il voit tous les dossiers et chaque envoi demande une approbation.",
     "rulesAgent": "Agent",
@@ -21221,7 +21213,6 @@
     "rotated": "Clé remplacée.",
     "revoke": "Révoquer",
     "remove": "Supprimer",
-    "removeTitle": "Supprimer {{label}} ?",
     "removeUnused": "La clé disparaît pour de bon. Aucun agent ne réfléchit avec elle.",
     "removeUsedOther_one": "{{agents}} réfléchit avec cette clé. Sans elle, il passe à une autre clé, ou demande une IA si aucune ne convient à son modèle.",
     "removeUsedOther_many": "{{agents}} réfléchissent avec cette clé. Sans elle, ils passent à une autre clé, ou demandent une IA si aucune ne convient à leur modèle.",
@@ -21395,7 +21386,7 @@
       "date": "le {{date}}"
     },
     "daysHours": "{{days}} et {{hours}}",
-    "connect": "Ajouter une IA",
+    "connect": "Connecter une IA",
     "chart": {
       "label": "{{name}} jusqu'ici et au rythme actuel",
       "apiLabel": "Les dépenses du mois via l'API, jusqu'ici et au rythme actuel",
@@ -22711,7 +22702,7 @@
       "work_end_canceledBy": "Arrêté par {{name}} au bout de {{minutes}} min.",
       "no_ai": "Je ne peux pas encore répondre : je n'ai aucune IA connectée.",
       "person_limit": "La personne qui a demandé a atteint sa limite d'utilisation ce mois-ci.",
-      "no_ai_signed_out": "Je ne peux pas encore répondre : mon IA est déconnectée.",
+      "no_ai_signed_out": "Je ne peux pas encore répondre : mon IA est déconnectée.",
       "no_ai_not_signed_in": "Je ne peux pas encore répondre : {{brain}} n'est pas connecté sur mon ordinateur.",
       "no_ai_computer_away": "Je ne peux pas répondre maintenant : l'ordinateur de mon abonnement n'est pas disponible.",
       "no_ai_computer_failed": "Je ne peux pas répondre maintenant : l'ordinateur de mon abonnement a eu un problème.",
@@ -25890,7 +25881,6 @@
       }
     },
     "connect": {
-      "title": "Connectez une IA pour que votre équipe réfléchisse",
       "others": "Autre abonnement",
       "free": "Commencer gratuitement",
       "later": "Pas maintenant"

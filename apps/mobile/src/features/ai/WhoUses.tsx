@@ -184,20 +184,22 @@ export function WhoList({ who, locked }: { who: WhoListState; locked: boolean })
               onChange={(on) => who.setAll(shown, on)}
             />
           ) : null}
-          {shown.map((r) => (
-            <GroupedRow
-              key={r.agent.id}
-              leading={<AgentLead agent={r.agent} />}
-              label={r.agent.name}
-              labelLines={0}
-              sub={line(r)}
-              subLines={0}
-              checked={r.checked}
-              many
-              disabled={r.fixed}
-              onPress={() => who.toggle(r.agent.id, !r.checked)}
-            />
-          ))}
+          {shown.map((r) => {
+            const under = line(r);
+            return (
+              <GroupedRow
+                key={r.agent.id}
+                leading={<AgentLead agent={r.agent} />}
+                label={r.agent.name}
+                labelLines={0}
+                {...(under ? { sub: under, subLines: 0 } : {})}
+                checked={r.checked}
+                many
+                disabled={r.fixed}
+                onPress={() => who.toggle(r.agent.id, !r.checked)}
+              />
+            );
+          })}
         </GroupedList>
       )}
     </Locked>
@@ -302,7 +304,9 @@ function WhoUsesStep({
                 variant="primary"
                 wide
                 label={
-                  !added || who.loading || who.count > 0 ? who.action : t(used ? "connectAi.done" : "aiFlow.spare")
+                  !added || who.loading || who.count > 0
+                    ? who.action
+                    : t(used ? "connectAi.done" : "arrival.connect.later")
                 }
                 loading={ending}
                 disabled={who.loading || ending || (!added && who.count === 0)}

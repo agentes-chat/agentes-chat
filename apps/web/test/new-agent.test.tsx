@@ -670,7 +670,7 @@ describe("Criar agente: what gets created", () => {
     await click(screen().getByRole("button", { name: "Conectar uma IA" }));
     await settle(6);
     // The one flow, over the draft: a plan with no computer yet opens connecting one in place.
-    const box = screen().getByRole("dialog", { name: "Adicionar IA" });
+    const box = screen().getByRole("dialog", { name: "Conectar uma IA" });
     await click(within(box).getByRole("button", { name: "Claude" }));
     await click(within(box).getByRole("button", { name: "Conectar um computador" }));
     const pairing = screen().getByRole("dialog", { name: "Conectar um dispositivo" });
@@ -721,7 +721,7 @@ describe("Criar agente: what gets created", () => {
     await proceed(4);
     await click(screen().getByRole("button", { name: "Conectar uma IA" }));
     await settle(6);
-    const box = screen().getByRole("dialog", { name: "Adicionar IA" });
+    const box = screen().getByRole("dialog", { name: "Conectar uma IA" });
     await click(within(box).getByRole("button", { name: "Claude" }));
     fakeMachinesOf.get(api)?.endLogin("login_1", {
       state: "done",
@@ -794,8 +794,8 @@ describe("Criar agente: what gets created", () => {
     await chooseBrain(/^GPT-5 US/);
     await click(screen().getByRole("button", { name: "Conectar uma IA" }));
     await settle(6);
-    // The same choices as Adicionar IA in Settings.
-    const box = screen().getByRole("dialog", { name: "Adicionar IA" });
+    // The same choices as Conectar uma IA in Settings.
+    const box = screen().getByRole("dialog", { name: "Conectar uma IA" });
     for (const name of ["Claude", "ChatGPT", "Chave de API"])
       expect(within(box).getByRole("button", { name })).toBeTruthy();
     await act(async () => fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" }));
@@ -858,7 +858,7 @@ describe("Criar agente: what gets created", () => {
     await chooseBrain(/^GPT-5 US/);
     await click(screen().getByRole("button", { name: "Conectar uma IA" }));
     await settle(6);
-    const box = screen().getByRole("dialog", { name: "Adicionar IA" });
+    const box = screen().getByRole("dialog", { name: "Conectar uma IA" });
     await click(within(box).getByRole("button", { name: "Chave de API" }));
     await act(async () =>
       fireEvent.change(within(box).getByLabelText("Cole aqui"), {

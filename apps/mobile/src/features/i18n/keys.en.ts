@@ -3566,11 +3566,8 @@ export const featureKeysEn = {
     /** The header's button to the order of use, and that screen's title. */
     order: "Order of use",
     orderSub: "At a limit, agents go on with the next account.",
-    /** After a signed-out account in the order: runs skip it. */
-    skipped: "skipped",
     /** The order's group of a computer: its maker and the computer ("Claude · Walter's MacBook"). */
     orderGroup: "{{plan}} · {{computer}}",
-    noOrder: "With two accounts of the same AI on one computer, their order shows here.",
     keyFallback: "Go on with the API key when every plan is at its limit",
     keyFallbackHint:
       "After the last account, agents go on with the workspace's API key, which is paid per use. Missions never move to the key.",

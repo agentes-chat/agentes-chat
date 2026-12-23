@@ -4653,15 +4653,6 @@ html:not([data-pointer]) .settings__link:focus-visible {
 .connected-others > button {
   align-self: flex-start;
 }
-/* Pessoal's note under Equipe | Pessoal, in the settings panel's own stack: no browser margins of its own. */
-/* A list's tabs at their own width, the personal list's lock beside them. */
-.owner-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
 /* "Pessoal de <name>": one run of words that wraps, the name isolated in its own direction (`bdi`). */
 .owner-of {
   min-width: 0;
@@ -4737,22 +4728,6 @@ html:not([data-pointer]) .settings__link:focus-visible {
 }
 .cflow__title:has(> .ac-captop) > :first-child {
   translate: none;
-}
-.cflow__steps {
-  display: flex;
-  gap: 6px;
-  list-style: none;
-  margin: 0;
-  padding: 0 var(--dialog-pad) 12px;
-}
-.cflow__steps li {
-  flex: 1;
-  height: 4px;
-  border-radius: 4px;
-  background: var(--tray, var(--sunken));
-}
-.cflow__steps li[data-on] {
-  background: var(--ink);
 }
 .cflow__body {
   padding-bottom: 16px;
@@ -12961,9 +12936,9 @@ html:not([data-pointer]) .ac-typing__see:focus-visible {
 .jev__body > .ac-btn {
   align-self: flex-start;
 }
-/* On a phone its lone main button takes the card's width (rule 23). */
+/* On a phone its lone button takes the card's width. */
 @media (max-width: 640px) {
-  .jev__body > .ac-btn:not(.ac-btn--ghost) {
+  .jev__body > .ac-btn {
     align-self: stretch;
   }
 }

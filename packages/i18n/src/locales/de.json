@@ -3928,7 +3928,7 @@
       "gemini": "Dein Gemini-Abo verbinden",
       "devin": "Dein Devin-Abo verbinden",
       "zen": "OpenCode verbinden",
-      "api_key": "API-Schlüssel hinzufügen"
+      "api_key": "API-Schlüssel verbinden"
     },
     "cliFetch": {
       "preparing": "{{program}} wird auf {{computer}} vorbereitet…",
@@ -3993,13 +3993,11 @@
       "choose": "Auswählen",
       "perAgent": "Eine Anmeldung pro Agent",
       "pickTitle": "Für welche Agenten",
-      "marked": "{{n}} von {{total}} ausgewählt.",
       "useThese_one": "Diesen Agenten nutzen",
       "useThese_other": "Diese {{count}} nutzen",
       "progress": "{{n}} von {{total}}",
-      "turn": "Bei {{plan}} für {{name}} anmelden",
+      "turn": "Mit {{plan}} für {{name}} anmelden",
       "turnHelp": "Es ist dasselbe Konto. {{plan}} will nur für jeden Agenten eine eigene Anmeldung.",
-      "signIn": "Bei {{plan}} anmelden",
       "failed": "Die Anmeldung für {{name}} wurde nicht abgeschlossen",
       "skip": "{{name}} überspringen",
       "state": {
@@ -4019,9 +4017,9 @@
       "again": "{{name}} verbinden",
       "againMany": "Die {{n}} verbinden",
       "audience": {
-        "offAll": "Mit deinem Abo antworten sie nur dir.",
+        "offAll": "Mit deinem Plan antworten sie nur dir.",
         "onAll": "Sie antworten allen, die mit ihnen sprechen können.",
-        "off": "Mit deinem Abo antwortet {{name}} nur dir.",
+        "off": "Mit deinem Plan antwortet {{name}} nur dir.",
         "on": "{{name}} antwortet allen, die mit ihm sprechen können.",
         "on_female": "{{name}} antwortet allen, die mit ihr sprechen können.",
         "share": "Für das Team freigeben",
@@ -4165,7 +4163,7 @@
     },
     "reuse": {
       "active": "Du hast {{label}} hier schon. Melde dich erneut an oder nimm ein anderes Konto.",
-      "signedOut": "{{label}} ist hier getrennt. Melde dich erneut an, und seine Agenten behalten es."
+      "signedOut": "{{label}} ist hier abgemeldet. Melde dich erneut an, und seine Agenten behalten es."
     },
     "doneAll": "{{names}} denken jetzt mit {{label}}.",
     "otherAccount": {
@@ -4291,7 +4289,7 @@
     "changeModel": "Modell wechseln",
     "changeAccount": "Anderes Konto wählen",
     "chooseTools": "Tools auswählen",
-    "addAccount": "KI hinzufügen",
+    "addAccount": "KI verbinden",
     "chooseBrain": "Wählen, wer denkt",
     "raiseBudget": "Budget erhöhen",
     "lineUnknown": "Geht weiter, sobald sich das Abo zurücksetzt. Schnelle Antworten laufen weiter.",
@@ -5468,7 +5466,7 @@
       "close": "Fertig"
     },
     "env": {
-      "open": ".env importieren",
+      "open": "Schlüssel importieren",
       "title": "Schlüssel importieren",
       "text": "Eine .env-Datei mit einem NAME=Wert pro Zeile oder ein JSON mit Namen und Werten.",
       "paste": "Oder füg den Inhalt hier ein",
@@ -6334,7 +6332,7 @@
     "stoppedAt": "Bei Schritt {{step}} von {{total}} gestoppt",
     "hide": "Ausblenden",
     "failedCause": {
-      "not_logged_in": "das {{plan}}-Konto wurde getrennt",
+      "not_logged_in": "das {{plan}}-Konto wurde abgemeldet",
       "plan_limit": "der {{plan}}-Plan hat sein Limit erreicht",
       "machine_offline": "der Computer ist offline gegangen",
       "machine_paused": "der Computer ist pausiert",
@@ -6792,7 +6790,7 @@
         "planModel": "Modell",
         "account": "Konto",
         "accountWho": "Nur Konten von {{owner}}, verantwortlich für {{name}}: Ein Plan denkt nur für die Agenten seines Inhabers.",
-        "accountSignedOut": "Getrennt, melde dich erneut an",
+        "accountSignedOut": "Abgemeldet, melde dich erneut an",
         "accountUnknown": "Anmeldung nicht bestätigt, wird bald erneut geprüft",
         "thisComputer": "Konto von {{computer}}",
         "accountMove": "Genutzt von {{agents}} · Hierher verschieben",
@@ -6930,13 +6928,13 @@
             "opencode": "OpenCode-Schlüssel hinzufügen"
           },
           "stepOne": {
-            "claude_code": "Das Konto mit deinem Abo",
-            "codex": "Das Konto mit deinem Abo",
-            "cursor": "Das Konto mit deinem Abo",
-            "grok": "Das Konto mit deinem Abo",
-            "devin": "Das Konto mit deinem Abo",
-            "antigravity": "Das Google-Konto mit deinem Abo",
-            "antigravityEnterprise": "Dein Gemini-Enterprise-Konto"
+            "claude_code": "Melde dich mit dem Konto an, das deinen Plan hat",
+            "codex": "Melde dich mit dem Konto an, das deinen Plan hat",
+            "cursor": "Melde dich mit dem Konto an, das deinen Plan hat",
+            "grok": "Melde dich mit dem Konto an, das deinen Plan hat",
+            "devin": "Melde dich mit dem Konto an, das deinen Plan hat",
+            "antigravity": "Melde dich mit dem Google-Konto an, das deinen Plan hat",
+            "antigravityEnterprise": "Melde dich mit deinem Gemini Enterprise-Konto an"
           },
           "stepOneHint": "Falsches Konto? Melde dich dort ab und versuch es noch einmal. Das Konto bleibt nur auf {{computer}}. Dein Passwort gibst du auf der Seite von {{brand}} ein.",
           "open": {
@@ -12043,12 +12041,12 @@
       }
     },
     "remove": {
-      "title": "Jev-Schlüssel löschen?",
+      "title": "Jev trennen?",
       "text": "Die Agenten arbeiten ohne ihn weiter."
     }
   },
   "aiFlow": {
-    "title": "KI hinzufügen",
+    "title": "KI verbinden",
     "who": "Wer nutzt {{name}}?",
     "selectAll": "Alle auswählen",
     "of": "{{count}} von {{total}}",
@@ -12058,12 +12056,11 @@
     "onlyAi": "Es gibt keine andere KI",
     "yours": "Deine KI",
     "onKey": "Für alle, die keine eigene KI haben",
-    "spare": "Als Reserve behalten",
     "spareSaved": "{{name}} steht als Reserve bereit.",
     "connected": "{{name}} ist verbunden.",
-    "choose": "Eine KI verbinden",
+    "choose": "Eine KI wählen",
     "use": "Nutzen",
-    "useIt": "{{name}} nutzen",
+    "addAgents": "Agenten hinzufügen",
     "more": "Für weitere Agenten nutzen",
     "agents_one": "{{count}} Agent",
     "agents_other": "{{count}} Agenten",
@@ -12073,12 +12070,13 @@
       "usage": "Verbrauch"
     },
     "limit": {
-      "title": "Wenn ein Konto sein Limit erreicht",
-      "next": "Zum nächsten Konto wechseln"
+      "title": "Wenn ein Konto sein Limit erreicht"
     },
     "pass_one": "{{count}} Agenten auf {{name}} umstellen",
     "pass_other": "{{count}} Agenten auf {{name}} umstellen",
     "noAgents": "Noch kein Agent.",
+    "move_one": "{{count}} Agenten umstellen",
+    "move_other": "{{count}} Agenten umstellen",
     "eachOwner": "Mit dieser KI antwortet jeder nur dem eigenen Inhaber.",
     "changeOf": "KI von {{name}} ändern, jetzt {{ai}}"
   },
@@ -12108,8 +12106,10 @@
       "title": "Nutzungsreihenfolge",
       "sub": "Am Limit wechseln die Agenten zum nächsten Konto.",
       "group": "{{maker}} · {{computer}}",
-      "signedOut": "Getrennt · übersprungen",
-      "skipped": "Übersprungen",
+      "signedOut": "Abgemeldet · übersprungen",
+      "held": "Gesperrt · übersprungen",
+      "oneAgents": "Nur ein Agent nutzt es · übersprungen",
+      "none": "Mit zwei Konten derselben KI auf einem Computer erscheint ihre Reihenfolge hier.",
       "fallback": "Mit dem API-Schlüssel weitermachen, wenn alle Abos am Limit sind",
       "fallbackHint": "Aus: Die Agenten warten, bis sich das erste Abo erneuert. An: Sie machen mit dem API-Schlüssel des Workspace weiter, der pro Nutzung bezahlt wird. Eine Mission nie."
     },
@@ -12141,7 +12141,7 @@
       "manageHint": "Wer dieses Konto umbenennen, neu anmelden, entfernen und diese Berechtigungen ändern darf.",
       "use": "Wer Agenten darauf setzen darf",
       "useHint": "Wessen Agenten mit diesem Konto denken dürfen.",
-      "reply": "Wem seine Agenten antworten",
+      "reply": "Wem sie antworten",
       "replyHint": "Wem ein Agent auf diesem Konto außer seinem eigenen Besitzer antwortet.",
       "claudeTerms": "Nach den Bedingungen von Claude gehört ein persönliches Abo einer Person. Teilen ist eine Grauzone.",
       "pickRoles": "Die Personen mit diesen Rollen.",
@@ -12165,7 +12165,7 @@
   "aiAccounts": {
     "addFlow": {
       "done": "{{label}} ist verbunden",
-      "another": "Weiteres {{brand}}-Konto hinzufügen"
+      "another": "Weiteres {{brand}}-Konto verbinden"
     },
     "held": {
       "state": "Gesperrt",
@@ -12175,7 +12175,7 @@
       "retried": "Die nächste Nachricht probiert dieses Konto erneut."
     },
     "useReason": {
-      "signed_out": "Getrennt",
+      "signed_out": "Abgemeldet",
       "held": "Gesperrt",
       "owner_left": "{{owner}} hat den Workspace verlassen",
       "owner_only": "Nur {{owner}} nutzt es",
@@ -12275,8 +12275,8 @@
       "usedBy_other": "{{agents}} denken damit",
       "noAgent": "Noch kein Agent",
       "ownOn": "Angemeldet auf {{computer}} · seine Agenten denken damit",
-      "signedOut": "Getrennt. Melde dich erneut an, damit deine Agenten es nutzen können.",
-      "signedOutWhy": "Getrennt {{when}}: {{reason}}. Melde dich erneut an, damit deine Agenten es nutzen können.",
+      "signedOut": "Abgemeldet. Melde dich erneut an, damit deine Agenten es nutzen können.",
+      "signedOutWhy": "Abgemeldet {{when}}: {{reason}}. Melde dich erneut an, damit deine Agenten es nutzen können.",
       "refusedReason": "die Anmeldung wurde abgelehnt",
       "refusedReasonHttp": "die Anmeldung wurde abgelehnt (HTTP {{status}})",
       "signedOutFor_one": "{{agents}} ist abgemeldet.",
@@ -12292,19 +12292,19 @@
       "removeCopies": "Entfernen",
       "copiesRemoved_one": "{{count}} ungenutzte Anmeldung entfernt.",
       "copiesRemoved_other": "{{count}} ungenutzte Anmeldungen entfernt.",
-      "removeAllGrok": "Alle Grok-Anmeldungen entfernen",
-      "removeAllTitle": "Alle {{n}} Grok-Anmeldungen entfernen?",
-      "removeAllText": "Ihre Agenten auf {{computers}} verwenden Grok nicht mehr. Anmeldungen anderer Personen bleiben.",
-      "removeAllDone": "{{n}} Grok-Anmeldungen entfernt.",
+      "removeAllGrok": "Alle Grok-Anmeldungen trennen",
+      "removeAllTitle": "Alle {{n}} Grok-Anmeldungen trennen?",
+      "removeAllText": "Deine Agenten auf {{computers}} verwenden Grok nicht mehr. Anmeldungen anderer Personen bleiben.",
+      "removeAllDone": "{{n}} Grok-Anmeldungen getrennt.",
       "disconnect": "Trennen",
       "renameTitle": "{{label}} umbenennen",
       "nameLabel": "Name",
       "disconnectTitle": "{{label}} trennen?",
-      "disconnectAgents_one": "{{agents}} denkt nicht mehr damit. {{computer}} meldet sich davon ab und löscht die gespeicherte Anmeldung.",
-      "disconnectAgents_other": "{{agents}} denken nicht mehr damit. {{computer}} meldet sich davon ab und löscht die gespeicherte Anmeldung.",
-      "disconnectNone": "{{computer}} meldet sich davon ab und löscht die gespeicherte Anmeldung.",
-      "disconnectMoves_one": "{{agents}} wechselt zu {{next}}. {{computer}} meldet sich davon ab und löscht die gespeicherte Anmeldung.",
-      "disconnectMoves_other": "{{agents}} wechseln zu {{next}}. {{computer}} meldet sich davon ab und löscht die gespeicherte Anmeldung.",
+      "disconnectAgents_one": "{{agents}} denkt nicht mehr damit. {{computer}} meldet sich davon ab.",
+      "disconnectAgents_other": "{{agents}} denken nicht mehr damit. {{computer}} meldet sich davon ab.",
+      "disconnectNone": "{{computer}} meldet sich davon ab.",
+      "disconnectMoves_one": "{{agents}} wechselt zu {{next}}. {{computer}} meldet sich davon ab.",
+      "disconnectMoves_other": "{{agents}} wechseln zu {{next}}. {{computer}} meldet sich davon ab.",
       "disconnected": "{{label}} getrennt.",
       "useFor": "Auch für {{name}} verwenden",
       "useAll": "Für alle Agenten verwenden",
@@ -12860,7 +12860,7 @@
     "maestriSetup": "Verbinde Maestri im App-Store über einen Computer, den du gekoppelt und für Befehle freigegeben hast.",
     "maestriCode": "Kopplungscode",
     "maestriPair": "Öffne in Maestri Settings → Wire. Aktiviere Wire und gib die sechs Ziffern aus dem Bereich „Pairing“ ein. Wähle „Full control“ ohne Bildschirmzugriff.",
-    "maestriAccess": "Wer diese Verbindung nutzen kann, hängt von der Computerfreigabe und den Berechtigungen zur Codeausführung ab.",
+    "maestriAccess": "Nur Personen und Agenten, die auf diesem Computer Code ausführen dürfen, können sie nutzen.",
     "maestriHost": "Tailscale-IPv4-Adresse (optional)",
     "maestriKey": "Sicherheitsschlüssel",
     "maestriKeyHint": "Gib für einen anderen Computer seine Tailscale-IP-Adresse ein und kopiere den Sicherheitsschlüssel in Maestri unter Settings → Wire → Manual.",
@@ -17073,16 +17073,9 @@
     },
     "asksKey": "{{host}} verlangt einen API-Schlüssel.",
     "nameFromServer": "Kommt vom Server, wenn du es leer lässt.",
-    "forMe": "Nur ich",
     "addAccountOf": "Weiteres {{name}}-Konto hinzufügen"
   },
   "connectFlow": {
-    "steps": "Schritte",
-    "step": {
-      "0": "Verbinden",
-      "1": "Was er macht",
-      "2": "Wer ihn nutzen darf"
-    },
     "connectTitle": "{{name}} verbinden",
     "toolsTitle": "Was {{name}} macht",
     "whoTitle": "Wer {{name}} nutzen darf",
@@ -17410,7 +17403,6 @@
     },
     "readOnly": "Agenten lesen nur: In der Datenbank wird nichts geändert.",
     "whoLead": "Die Regeln jedes Agenten (Tabellen, versteckte Spalten, Limits) stehen auch auf der Seite des Agenten.",
-    "rulesStep": "Regeln",
     "rulesTitle": "Regeln in {{name}}",
     "rulesLead": "Optional. Wähl, was jeder Agent in {{name}} liest. Ohne Regeln liest er jede Tabelle, außer den versteckten Spalten.",
     "readOnlyChip": "Nur lesen",
@@ -17510,7 +17502,7 @@
       "3": "Kopiere das Passwort und füge es hier ein."
     },
     "openPage": "Seite von {{name}} öffnen",
-    "advanced": "Erweitert",
+    "advanced": "Erweiterte Einstellungen",
     "username": "Benutzername",
     "usernameHelp": "Nur wenn dein Anbieter etwas anderes als die E-Mail-Adresse verlangt.",
     "imapHost": "Posteingangsserver (IMAP)",
@@ -17533,7 +17525,6 @@
       "unknown": "Verbindung gerade nicht möglich. Versuch es gleich noch einmal."
     },
     "actionsError": "Speichern fehlgeschlagen. Versuch es noch einmal.",
-    "rulesStep": "Regeln",
     "rulesTitle": "Regeln in {{name}}",
     "rulesLead": "Optional. Wähle, was jeder Agent in {{name}} liest und an wen er sendet. Ohne Regeln sieht er alle Ordner und fragt bei jedem Versand nach.",
     "rulesAgent": "Agent",
@@ -20593,7 +20584,6 @@
     "rotated": "Schlüssel ersetzt.",
     "revoke": "Widerrufen",
     "remove": "Löschen",
-    "removeTitle": "{{label}} löschen?",
     "removeUnused": "Der Schlüssel ist endgültig weg. Kein Agent denkt damit.",
     "removeUsedOther_one": "{{agents}} denkt mit diesem Schlüssel. Ohne ihn wechselt der Agent zu einem anderen Schlüssel oder bittet um eine KI, wenn keiner zu seinem Modell passt.",
     "removeUsedOther_other": "{{agents}} denken mit diesem Schlüssel. Ohne ihn wechseln sie zu einem anderen Schlüssel oder bitten um eine KI, wenn keiner zu ihrem Modell passt.",
@@ -20762,7 +20752,7 @@
       "date": "am {{date}}"
     },
     "daysHours": "{{days}} und {{hours}}",
-    "connect": "KI hinzufügen",
+    "connect": "KI verbinden",
     "chart": {
       "label": "{{name}} bisher und im heutigen Tempo",
       "apiLabel": "Die Ausgaben des Monats über die API, bisher und im heutigen Tempo",
@@ -21069,7 +21059,7 @@
     }
   },
   "usageViews": {
-    "signedOut": "Getrennt",
+    "signedOut": "Abgemeldet",
     "whose": "von {{name}}",
     "order": {
       "title": "{{plan}} · Nutzungsreihenfolge",
@@ -22042,7 +22032,7 @@
       "work_end_canceledBy": "Von {{name}} nach {{minutes}} Min. gestoppt.",
       "no_ai": "Ich kann noch nicht antworten: Ich habe keine KI verbunden.",
       "person_limit": "Die anfragende Person hat ihr Nutzungslimit für diesen Monat erreicht.",
-      "no_ai_signed_out": "Ich kann noch nicht antworten: Meine KI ist getrennt.",
+      "no_ai_signed_out": "Ich kann noch nicht antworten: Meine KI ist abgemeldet.",
       "no_ai_not_signed_in": "Ich kann noch nicht antworten: {{brain}} ist auf meinem Computer nicht angemeldet.",
       "no_ai_computer_away": "Ich kann gerade nicht antworten: Der Computer, auf dem mein Abo angemeldet ist, ist nicht erreichbar.",
       "no_ai_computer_failed": "Ich kann gerade nicht antworten: Der Computer meines Abos hatte ein Problem.",
@@ -25070,7 +25060,6 @@
       }
     },
     "connect": {
-      "title": "Verbinde eine KI, damit dein Team denken kann",
       "others": "Anderes Abo",
       "free": "Kostenlos starten",
       "later": "Nicht jetzt"

@@ -3211,9 +3211,7 @@
   "aiHub": {
     "order": "Kullanım sırası",
     "orderSub": "Sınıra gelince ajanlar sıradaki hesapla devam eder.",
-    "skipped": "atlandı",
     "orderGroup": "{{plan}} · {{computer}}",
-    "noOrder": "Bir bilgisayarda aynı yapay zekanın iki hesabı olduğunda sıraları burada görünür.",
     "keyFallback": "Tüm planlar sınırdayken API anahtarıyla devam et",
     "keyFallbackHint": "Son hesaptan sonra ajanlar, kullanım başına ücretlendirilen çalışma alanı API anahtarıyla devam eder. Görevler hiçbir zaman anahtara geçmez.",
     "keyFallbackLocked": "Bunu yalnızca bir yönetici değiştirir.",

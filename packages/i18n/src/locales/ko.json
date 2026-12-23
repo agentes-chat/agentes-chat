@@ -3749,7 +3749,7 @@
       "gemini": "Gemini 요금제 연결",
       "devin": "Devin 요금제 연결",
       "zen": "OpenCode 연결",
-      "api_key": "API 키 추가"
+      "api_key": "API 키 연결"
     },
     "cliFetch": {
       "preparing": "{{computer}}에서 {{program}}을(를) 준비하는 중…",
@@ -3811,12 +3811,10 @@
       "choose": "선택",
       "perAgent": "에이전트마다 로그인",
       "pickTitle": "대상 에이전트 선택",
-      "marked": "{{total}}개 중 {{n}}개 선택됨.",
       "useThese_other": "이 {{count}}개에 사용",
       "progress": "{{n}} / {{total}}",
-      "turn": "{{name}}용으로 {{plan}}에 로그인하세요",
+      "turn": "{{name}}용으로 {{plan}}(으)로 로그인하세요",
       "turnHelp": "같은 계정이에요. {{plan}}이(가) 에이전트마다 다시 로그인하라고 할 뿐이에요.",
-      "signIn": "{{plan}}에 로그인",
       "failed": "{{name}}의 로그인이 끝나지 않았어요",
       "skip": "{{name}} 건너뛰기",
       "state": {
@@ -3835,9 +3833,9 @@
       "again": "{{name}} 연결",
       "againMany": "{{n}}개 연결",
       "audience": {
-        "offAll": "내 구독이라서 나에게만 답해요.",
+        "offAll": "내 요금제라서 나에게만 답해요.",
         "onAll": "대화할 수 있는 사람 누구에게나 답해요.",
-        "off": "내 구독이라서 {{name}}은(는) 나에게만 답해요.",
+        "off": "내 요금제라서 {{name}}은(는) 나에게만 답해요.",
         "on": "{{name}}은(는) 대화할 수 있는 사람 누구에게나 답해요.",
         "share": "팀에 공개",
         "unshare": "나만"
@@ -3979,7 +3977,7 @@
     },
     "reuse": {
       "active": "여기에 이미 {{label}}이(가) 있어요. 그 계정에 다시 로그인하거나 다른 계정을 쓰세요.",
-      "signedOut": "여기서 {{label}}의 연결이 끊겼어요. 다시 로그인하면 에이전트가 계속 써요."
+      "signedOut": "여기서 {{label}}이(가) 로그아웃됐어요. 다시 로그인하면 에이전트가 계속 써요."
     },
     "doneAll": "이제 {{names}}은(는) {{label}}(으)로 생각해요.",
     "otherAccount": {
@@ -4104,7 +4102,7 @@
     "changeModel": "모델 변경",
     "changeAccount": "다른 계정 선택",
     "chooseTools": "도구 선택",
-    "addAccount": "AI 추가",
+    "addAccount": "AI 연결",
     "chooseBrain": "생각할 대상 선택",
     "raiseBudget": "예산 늘리기",
     "lineUnknown": "요금제가 초기화되면 바로 이어서 해요. 간단한 답변은 계속돼요.",
@@ -5244,7 +5242,7 @@
       "close": "완료"
     },
     "env": {
-      "open": ".env 가져오기",
+      "open": "키 가져오기",
       "title": "키 가져오기",
       "text": "한 줄에 이름=값 하나씩 적은 .env 파일이나, 이름과 값으로 된 JSON.",
       "paste": "또는 내용을 여기에 붙여넣기",
@@ -6057,7 +6055,7 @@
     "stoppedAt": "{{total}}단계 중 {{step}}단계에서 멈춤",
     "hide": "숨기기",
     "failedCause": {
-      "not_logged_in": "{{plan}} 계정 연결이 끊겼어요",
+      "not_logged_in": "{{plan}} 계정이 로그아웃됐어요",
       "plan_limit": "{{plan}} 요금제가 한도에 도달했어요",
       "machine_offline": "컴퓨터가 오프라인이 됐어요",
       "machine_paused": "컴퓨터가 일시 중지됐어요",
@@ -6510,7 +6508,7 @@
         "planModel": "모델",
         "account": "계정",
         "accountWho": "{{name}} 담당자인 {{owner}}님의 계정만 있어요. 플랜은 주인의 에이전트를 위해서만 생각해요.",
-        "accountSignedOut": "연결 끊김, 다시 로그인하세요",
+        "accountSignedOut": "로그아웃됨, 다시 로그인하세요",
         "accountUnknown": "로그인 확인 안 됨, 곧 다시 확인해요",
         "thisComputer": "{{computer}}의 계정",
         "accountMove": "{{agents}}이(가) 사용 중 · 여기로 옮기기",
@@ -6643,13 +6641,13 @@
             "opencode": "OpenCode 키 추가"
           },
           "stepOne": {
-            "claude_code": "요금제가 있는 계정",
-            "codex": "요금제가 있는 계정",
-            "cursor": "요금제가 있는 계정",
-            "grok": "요금제가 있는 계정",
-            "devin": "요금제가 있는 계정",
-            "antigravity": "요금제가 있는 Google 계정",
-            "antigravityEnterprise": "내 Gemini Enterprise 계정"
+            "claude_code": "요금제가 있는 계정으로 로그인하세요",
+            "codex": "요금제가 있는 계정으로 로그인하세요",
+            "cursor": "요금제가 있는 계정으로 로그인하세요",
+            "grok": "요금제가 있는 계정으로 로그인하세요",
+            "devin": "요금제가 있는 계정으로 로그인하세요",
+            "antigravity": "요금제가 있는 Google 계정으로 로그인하세요",
+            "antigravityEnterprise": "Gemini Enterprise 계정으로 로그인하세요"
           },
           "stepOneHint": "다른 계정인가요? 그쪽에서 로그아웃하고 다시 시도하세요. 계정은 {{computer}}에만 남아요. 비밀번호는 {{brand}} 페이지에서 입력해요.",
           "open": {
@@ -11545,12 +11543,12 @@
       }
     },
     "remove": {
-      "title": "Jev 키를 삭제할까요?",
+      "title": "Jev 연결을 해제할까요?",
       "text": "키가 없어도 에이전트는 계속 일해요."
     }
   },
   "aiFlow": {
-    "title": "AI 추가",
+    "title": "AI 연결",
     "who": "누가 {{name}}을(를) 사용하나요?",
     "selectAll": "모두 선택",
     "of": "{{count}} / {{total}}",
@@ -11560,12 +11558,11 @@
     "onlyAi": "사용할 다른 AI가 없음",
     "yours": "내 AI",
     "onKey": "자기 AI가 없는 사람용",
-    "spare": "예비로 두기",
     "spareSaved": "{{name}}을(를) 예비로 두었어요.",
     "connected": "{{name}}이(가) 연결됐어요.",
-    "choose": "AI 연결",
+    "choose": "AI 선택",
     "use": "사용",
-    "useIt": "{{name}} 사용",
+    "addAgents": "에이전트 추가",
     "more": "더 많은 에이전트에 사용",
     "agents_other": "에이전트 {{count}}개",
     "tabs": {
@@ -11574,11 +11571,11 @@
       "usage": "사용량"
     },
     "limit": {
-      "title": "계정이 한도에 도달하면",
-      "next": "다음 계정으로 넘어가기"
+      "title": "계정이 한도에 도달하면"
     },
     "pass_other": "에이전트 {{count}}개를 {{name}}(으)로 옮기기",
     "noAgents": "아직 에이전트가 없어요.",
+    "move_other": "에이전트 {{count}}개 옮기기",
     "eachOwner": "이 AI에서는 각자 자기 소유자에게만 답해요.",
     "changeOf": "{{name}}의 AI 변경, 현재 {{ai}}"
   },
@@ -11608,8 +11605,10 @@
       "title": "사용 순서",
       "sub": "한도에 이르면 에이전트는 다음 계정으로 넘어갑니다.",
       "group": "{{maker}} · {{computer}}",
-      "signedOut": "연결 끊김 · 건너뜀",
-      "skipped": "건너뜀",
+      "signedOut": "로그아웃됨 · 건너뜀",
+      "held": "보류됨 · 건너뜀",
+      "oneAgents": "에이전트 하나만 사용 · 건너뜀",
+      "none": "한 컴퓨터에 같은 AI 계정이 두 개 있으면 순서가 여기에 표시됩니다.",
       "fallback": "모든 플랜이 한도에 이르면 API 키로 계속하기",
       "fallbackHint": "끄기: 에이전트는 첫 플랜이 갱신될 때까지 기다립니다. 켜기: 사용한 만큼 비용을 내는 워크스페이스의 API 키로 계속합니다. 미션은 계속하지 않습니다."
     },
@@ -11663,7 +11662,7 @@
   "aiAccounts": {
     "addFlow": {
       "done": "{{label}} 연결됨",
-      "another": "다른 {{brand}} 계정 추가"
+      "another": "다른 {{brand}} 계정 연결"
     },
     "held": {
       "state": "보류됨",
@@ -11673,7 +11672,7 @@
       "retried": "다음 메시지에서 이 계정을 다시 시도해요."
     },
     "useReason": {
-      "signed_out": "연결 끊김",
+      "signed_out": "로그아웃됨",
       "held": "보류됨",
       "owner_left": "{{owner}} 님이 워크스페이스를 떠났어요",
       "owner_only": "{{owner}} 님만 사용해요",
@@ -11771,8 +11770,8 @@
       "usedBy_other": "{{agents}}이(가) 이걸로 생각해요",
       "noAgent": "아직 에이전트 없음",
       "ownOn": "{{computer}}에 로그인됨 · 그 컴퓨터의 에이전트가 이걸로 생각해요",
-      "signedOut": "연결이 끊겼어요. 에이전트가 쓸 수 있도록 다시 로그인하세요.",
-      "signedOutWhy": "{{when}}에 연결이 끊겼어요: {{reason}}. 에이전트가 쓸 수 있도록 다시 로그인하세요.",
+      "signedOut": "로그아웃됐어요. 에이전트가 쓸 수 있도록 다시 로그인하세요.",
+      "signedOutWhy": "{{when}}에 로그아웃됐어요: {{reason}}. 에이전트가 쓸 수 있도록 다시 로그인하세요.",
       "refusedReason": "로그인이 거부됐어요",
       "refusedReasonHttp": "로그인이 거부됐어요 (HTTP {{status}})",
       "signedOutFor_other": "{{agents}}이(가) 로그아웃됐어요.",
@@ -11785,17 +11784,17 @@
       "copies_other": "에이전트가 없는 이 계정의 로그인이 {{count}}개 더 있어요.",
       "removeCopies": "삭제",
       "copiesRemoved_other": "쓰지 않는 로그인 {{count}}개를 삭제했어요.",
-      "removeAllGrok": "Grok 로그인 모두 제거",
-      "removeAllTitle": "Grok 로그인 {{n}}개를 모두 제거할까요?",
-      "removeAllText": "{{computers}}에 있는 각자의 에이전트는 더 이상 Grok을 쓰지 않아요. 다른 사람의 로그인은 그대로 남아요.",
-      "removeAllDone": "Grok 로그인 {{n}}개를 제거했습니다.",
+      "removeAllGrok": "Grok 로그인 모두 연결 해제",
+      "removeAllTitle": "Grok 로그인 {{n}}개를 모두 연결 해제할까요?",
+      "removeAllText": "{{computers}}에 있는 내 에이전트는 더 이상 Grok을 쓰지 않아요. 다른 사람의 로그인은 그대로 남아요.",
+      "removeAllDone": "Grok 로그인 {{n}}개의 연결을 해제했어요.",
       "disconnect": "연결 해제",
       "renameTitle": "{{label}} 이름 바꾸기",
       "nameLabel": "이름",
       "disconnectTitle": "{{label}} 연결을 해제할까요?",
-      "disconnectAgents_other": "{{agents}}은(는) 더 이상 이걸로 생각하지 않아요. {{computer}}은(는) 로그아웃하고 저장된 로그인을 삭제해요.",
-      "disconnectNone": "{{computer}}은(는) 로그아웃하고 저장된 로그인을 삭제해요.",
-      "disconnectMoves_other": "{{agents}}은(는) {{next}}(으)로 옮겨가요. {{computer}}은(는) 로그아웃하고 저장된 로그인을 삭제해요.",
+      "disconnectAgents_other": "{{agents}}은(는) 더 이상 이걸로 생각하지 않아요. {{computer}}은(는) 로그아웃해요.",
+      "disconnectNone": "{{computer}}은(는) 로그아웃해요.",
+      "disconnectMoves_other": "{{agents}}은(는) {{next}}(으)로 옮겨가요. {{computer}}은(는) 로그아웃해요.",
       "disconnected": "{{label}} 연결을 해제했어요.",
       "useFor": "{{name}}에도 사용",
       "useAll": "모든 에이전트에 사용",
@@ -12346,7 +12345,7 @@
     "maestriSetup": "앱 스토어에서 명령 실행을 허용한 페어링된 컴퓨터로 Maestri에 연결하세요.",
     "maestriCode": "페어링 코드",
     "maestriPair": "Maestri에서 Settings → Wire를 여세요. Wire를 켜고 Pairing에 표시된 숫자 6자리를 입력하세요. 화면 접근 권한 없이 Full control을 선택하세요.",
-    "maestriAccess": "컴퓨터 공유 설정과 코드 실행 권한에 따라 이 연결을 사용할 수 있는 사람이 결정돼요.",
+    "maestriAccess": "이 컴퓨터에서 코드를 실행할 수 있는 사람과 에이전트만 쓸 수 있어요.",
     "maestriHost": "Tailscale IPv4 주소(선택 사항)",
     "maestriKey": "보안 키",
     "maestriKeyHint": "다른 컴퓨터를 사용하려면 해당 컴퓨터의 Tailscale IP 주소를 입력하고 Maestri의 Settings → Wire → Manual에서 보안 키를 복사하세요.",
@@ -16430,16 +16429,9 @@
     },
     "asksKey": "{{host}}에서 API 키를 요청해요.",
     "nameFromServer": "비워 두면 서버에서 가져와요.",
-    "forMe": "나만",
     "addAccountOf": "다른 {{name}} 계정 추가"
   },
   "connectFlow": {
-    "steps": "단계",
-    "step": {
-      "0": "연결",
-      "1": "하는 일",
-      "2": "사용할 수 있는 대상"
-    },
     "connectTitle": "{{name}} 연결",
     "toolsTitle": "{{name}}이(가) 하는 일",
     "whoTitle": "{{name}}을(를) 사용할 수 있는 대상",
@@ -16757,7 +16749,6 @@
     },
     "readOnly": "에이전트는 읽기만 해요. 데이터베이스에서 아무것도 변경하지 않아요.",
     "whoLead": "에이전트별 규칙(테이블, 숨긴 열, 한도)은 에이전트 페이지에도 있어요.",
-    "rulesStep": "규칙",
     "rulesTitle": "{{name}}의 규칙",
     "rulesLead": "선택 사항이에요. 에이전트마다 {{name}}에서 읽을 내용을 정하세요. 규칙이 없으면 숨긴 열을 빼고 모든 테이블을 읽어요.",
     "readOnlyChip": "읽기 전용",
@@ -16855,7 +16846,7 @@
       "3": "비밀번호를 복사해서 여기에 붙여넣으세요."
     },
     "openPage": "{{name}} 페이지 열기",
-    "advanced": "고급",
+    "advanced": "고급 설정",
     "username": "사용자 이름",
     "usernameHelp": "제공업체가 이메일 외에 다른 것을 요구할 때만 입력하세요.",
     "imapHost": "수신 서버(IMAP)",
@@ -16878,7 +16869,6 @@
       "unknown": "지금은 연결할 수 없어요. 잠시 후 다시 시도하세요."
     },
     "actionsError": "저장하지 못했어요. 다시 시도하세요.",
-    "rulesStep": "규칙",
     "rulesTitle": "{{name}}의 규칙",
     "rulesLead": "선택 사항이에요. {{name}}에서 각 에이전트가 무엇을 읽고 누구에게 보낼지 고르세요. 규칙이 없으면 모든 폴더를 보고, 보낼 때마다 승인을 요청해요.",
     "rulesAgent": "에이전트",
@@ -19892,7 +19882,6 @@
     "rotated": "키를 교체했어요.",
     "revoke": "취소",
     "remove": "삭제",
-    "removeTitle": "{{label}}을(를) 삭제할까요?",
     "removeUnused": "키가 완전히 사라져요. 이 키로 생각하는 에이전트는 없어요.",
     "removeUsedOther_other": "{{agents}}은(는) 이 키로 생각해요. 키가 사라지면 다른 키로 옮기거나, 모델에 맞는 키가 없으면 AI를 요청해요.",
     "removeUsedNone_other": "{{agents}}은(는) 이 키로 생각하고 다른 것이 없어요. 키가 사라지면 다른 AI를 연결할 때까지 답하지 않아요.",
@@ -20056,7 +20045,7 @@
       "date": "{{date}}"
     },
     "daysHours": "{{days}} {{hours}}",
-    "connect": "AI 추가",
+    "connect": "AI 연결",
     "chart": {
       "label": "{{name}}: 지금까지와 오늘 속도로 본 예상",
       "apiLabel": "이번 달 API 지출: 지금까지와 오늘 속도로 본 예상",
@@ -20354,7 +20343,7 @@
     }
   },
   "usageViews": {
-    "signedOut": "연결 끊김",
+    "signedOut": "로그아웃됨",
     "whose": "{{name}}의 계정",
     "order": {
       "title": "{{plan}} · 사용 순서",
@@ -21313,7 +21302,7 @@
       "work_end_canceledBy": "{{name}}님이 {{minutes}}분 후 중지했어요.",
       "no_ai": "아직 답할 수 없어요: 연결된 AI가 없어요.",
       "person_limit": "요청한 사람이 이번 달 사용 한도에 도달했어요.",
-      "no_ai_signed_out": "아직 답할 수 없어요: AI 연결이 끊겼어요.",
+      "no_ai_signed_out": "아직 답할 수 없어요: AI가 로그아웃됐어요.",
       "no_ai_not_signed_in": "아직 답할 수 없어요: 제 컴퓨터에서 {{brain}}에 로그인되어 있지 않아요.",
       "no_ai_computer_away": "지금은 답할 수 없어요: 내 요금제의 컴퓨터를 쓸 수 없어요.",
       "no_ai_computer_failed": "지금은 답할 수 없어요: 내 요금제 컴퓨터에 문제가 생겼어요.",
@@ -24288,7 +24277,6 @@
       }
     },
     "connect": {
-      "title": "팀이 생각할 수 있게 AI를 연결하세요",
       "others": "다른 요금제",
       "free": "무료로 시작",
       "later": "나중에"

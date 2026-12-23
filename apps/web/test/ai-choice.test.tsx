@@ -129,8 +129,8 @@ describe("Quem pensa: the one picker", () => {
     // The one in use: its plate and a check at its end.
     expect(rows[0]?.getAttribute("aria-selected")).toBe("true");
     expect(rows.map((o) => o.querySelector(".ac-tz__check")?.childElementCount ?? 0)).toEqual([1, 0, 0, 0, 0]);
-    // Under the list, whatever is typed: Adicionar IA and Gerenciar contas.
-    expect(screen().getByRole("button", { name: /^Adicionar IA/ })).toBeTruthy();
+    // Under the list, whatever is typed: Conectar uma IA and Gerenciar contas.
+    expect(screen().getByRole("button", { name: /^Conectar uma IA/ })).toBeTruthy();
     expect(screen().getByRole("button", { name: "Gerenciar contas" })).toBeTruthy();
   });
 
@@ -435,7 +435,7 @@ describe("Contas de IA: an account's permissions and the order's switch", () => 
     return screen().getByRole("dialog", { name: title });
   };
 
-  const PERMISSIONS = ["Quem gerencia", "Quem pode colocar agentes", "Quem os agentes atendem"];
+  const PERMISSIONS = ["Quem gerencia", "Quem pode colocar agentes", "Quem eles atendem"];
   const rowOf = (d: HTMLElement, name: string) => within(d).queryByRole("button", { name: new RegExp(`^${name}`) });
 
   test("its limits, then a row for its agents and each permission, each opening its page", async () => {

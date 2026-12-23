@@ -3751,7 +3751,7 @@
       "gemini": "Geminiのプランを接続",
       "devin": "Devinのプランを接続",
       "zen": "OpenCodeを接続",
-      "api_key": "APIキーを追加"
+      "api_key": "APIキーを接続"
     },
     "cliFetch": {
       "preparing": "{{computer}}で{{program}}を準備しています…",
@@ -3813,12 +3813,10 @@
       "choose": "選ぶ",
       "perAgent": "エージェントごとにログイン",
       "pickTitle": "どのエージェントに使うか",
-      "marked": "{{total}}体中{{n}}体を選択中。",
       "useThese_other": "この{{count}}体に使う",
       "progress": "{{n}} / {{total}}",
-      "turn": "{{name}}用に{{plan}}にログインしてください",
+      "turn": "{{name}}用に{{plan}}でログインしてください",
       "turnHelp": "同じアカウントです。{{plan}}がエージェントごとにもう一度ログインを求めるだけです。",
-      "signIn": "{{plan}}にログイン",
       "failed": "{{name}}のログインが完了しませんでした",
       "skip": "{{name}}をスキップ",
       "state": {
@@ -3837,9 +3835,9 @@
       "again": "{{name}}のAIを接続",
       "againMany": "{{n}}体のAIを接続",
       "audience": {
-        "offAll": "あなたのサブスクリプションなので、あなたにだけ返信します。",
+        "offAll": "あなたのプランなので、あなたにだけ返信します。",
         "onAll": "話しかけられる人なら誰にでも返信します。",
-        "off": "あなたのサブスクリプションなので、{{name}}はあなたにだけ返信します。",
+        "off": "あなたのプランなので、{{name}}はあなたにだけ返信します。",
         "on": "{{name}}は、話しかけられる人なら誰にでも返信します。",
         "share": "チームに開放",
         "unshare": "自分だけ"
@@ -3981,7 +3979,7 @@
     },
     "reuse": {
       "active": "{{label}}はすでにここにあります。もう一度ログインするか、別のアカウントを使ってください。",
-      "signedOut": "{{label}}はここで接続が切れています。もう一度ログインすると、エージェントはそのまま使えます。"
+      "signedOut": "{{label}}はここでログアウトしています。もう一度ログインすると、エージェントはそのまま使えます。"
     },
     "doneAll": "{{names}}は{{label}}で動くようになりました。",
     "otherAccount": {
@@ -4106,7 +4104,7 @@
     "changeModel": "モデルを変更",
     "changeAccount": "別のアカウントを選ぶ",
     "chooseTools": "ツールを選ぶ",
-    "addAccount": "AIを追加",
+    "addAccount": "AIを接続",
     "chooseBrain": "考える人を選ぶ",
     "raiseBudget": "予算を増やす",
     "lineUnknown": "プランがリセットされしだい再開します。簡単な返信は引き続き行えます。",
@@ -5246,7 +5244,7 @@
       "close": "完了"
     },
     "env": {
-      "open": ".envを読み込む",
+      "open": "キーを読み込む",
       "title": "キーを読み込む",
       "text": "1行に1つの「名前=値」を書いた.envファイル、または名前と値のJSON。",
       "paste": "または内容をここに貼り付け",
@@ -6059,7 +6057,7 @@
     "stoppedAt": "ステップ {{step}}/{{total}}で停止",
     "hide": "隠す",
     "failedCause": {
-      "not_logged_in": "{{plan}}のアカウントの接続が切れました",
+      "not_logged_in": "{{plan}}のアカウントがログアウトされました",
       "plan_limit": "{{plan}}のプランが上限に達しました",
       "machine_offline": "コンピューターがオフラインになりました",
       "machine_paused": "コンピューターが一時停止中です",
@@ -6512,7 +6510,7 @@
         "planModel": "モデル",
         "account": "アカウント",
         "accountWho": "{{name}}の担当者である{{owner}}さんのアカウントだけです。プランはその持ち主のエージェントのためにだけ考えます。",
-        "accountSignedOut": "接続が切れています。もう一度ログインしてください",
+        "accountSignedOut": "ログアウトされています。もう一度ログインしてください",
         "accountUnknown": "ログインを確認できていません。まもなくもう一度確認します",
         "thisComputer": "{{computer}}のアカウント",
         "accountMove": "{{agents}}が使用中 · ここに移動",
@@ -6645,13 +6643,13 @@
             "opencode": "OpenCodeのキーを追加"
           },
           "stepOne": {
-            "claude_code": "プランを契約しているアカウント",
-            "codex": "プランを契約しているアカウント",
-            "cursor": "プランを契約しているアカウント",
-            "grok": "プランを契約しているアカウント",
-            "devin": "プランを契約しているアカウント",
-            "antigravity": "プランを契約しているGoogleアカウント",
-            "antigravityEnterprise": "あなたのGemini Enterpriseアカウント"
+            "claude_code": "プランを契約しているアカウントでログインします",
+            "codex": "プランを契約しているアカウントでログインします",
+            "cursor": "プランを契約しているアカウントでログインします",
+            "grok": "プランを契約しているアカウントでログインします",
+            "devin": "プランを契約しているアカウントでログインします",
+            "antigravity": "プランを契約しているGoogleアカウントでログインします",
+            "antigravityEnterprise": "Gemini Enterpriseアカウントでログインします"
           },
           "stepOneHint": "アカウントが違いますか？ そちらでログアウトしてからもう一度お試しください。アカウントは{{computer}}にだけ保存されます。パスワードは{{brand}}のページで入力します。",
           "open": {
@@ -11551,12 +11549,12 @@
       }
     },
     "remove": {
-      "title": "Jevのキーを削除しますか？",
+      "title": "Jevの接続を解除しますか？",
       "text": "キーがなくてもエージェントは動き続けます。"
     }
   },
   "aiFlow": {
-    "title": "AIを追加",
+    "title": "AIを接続",
     "who": "{{name}}を使うエージェント",
     "selectAll": "すべて選択",
     "of": "{{count}} / {{total}}",
@@ -11566,12 +11564,11 @@
     "onlyAi": "ほかに使えるAIがありません",
     "yours": "あなたのAI",
     "onKey": "自分のAIがない人向け",
-    "spare": "予備にする",
     "spareSaved": "{{name}}を予備にしました。",
     "connected": "{{name}}を接続しました。",
-    "choose": "AIを接続",
+    "choose": "AIを選ぶ",
     "use": "使う",
-    "useIt": "{{name}}を使う",
+    "addAgents": "エージェントを追加",
     "more": "もっと多くのエージェントに使う",
     "agents_other": "{{count}}体のエージェント",
     "tabs": {
@@ -11580,11 +11577,11 @@
       "usage": "使用量"
     },
     "limit": {
-      "title": "アカウントが上限に達したとき",
-      "next": "次のアカウントに移る"
+      "title": "アカウントが上限に達したとき"
     },
     "pass_other": "{{count}}体のエージェントを{{name}}に移す",
     "noAgents": "エージェントはまだいません。",
+    "move_other": "{{count}}体のエージェントを移す",
     "eachOwner": "このAIでは、それぞれが自分のオーナーにだけ返信します。",
     "changeOf": "{{name}}のAIを変更、現在は{{ai}}"
   },
@@ -11614,8 +11611,10 @@
       "title": "使用順",
       "sub": "上限に達すると、エージェントは次のアカウントに移ります。",
       "group": "{{maker}} · {{computer}}",
-      "signedOut": "接続切れ · スキップ",
-      "skipped": "スキップ",
+      "signedOut": "ログアウト済み · スキップ",
+      "held": "保留中 · スキップ",
+      "oneAgents": "1体のエージェント専用 · スキップ",
+      "none": "1台のコンピューターに同じAIのアカウントが2つあると、その順番がここに表示されます。",
       "fallback": "すべてのプランが上限に達したらAPIキーで続ける",
       "fallbackHint": "オフ: エージェントは最初のプランの更新を待ちます。オン: 従量課金のワークスペースのAPIキーで続けます。ミッションでは続けません。"
     },
@@ -11669,7 +11668,7 @@
   "aiAccounts": {
     "addFlow": {
       "done": "{{label}} を接続しました",
-      "another": "別の {{brand}} アカウントを追加"
+      "another": "別の {{brand}} アカウントを接続"
     },
     "held": {
       "state": "保留中",
@@ -11679,7 +11678,7 @@
       "retried": "次のメッセージでこのアカウントをもう一度試します。"
     },
     "useReason": {
-      "signed_out": "接続切れ",
+      "signed_out": "ログアウト済み",
       "held": "保留中",
       "owner_left": "{{owner}} さんはワークスペースを退出しました",
       "owner_only": "{{owner}} さんだけが使います",
@@ -11777,8 +11776,8 @@
       "usedBy_other": "{{agents}}がこれで考えています",
       "noAgent": "まだエージェントはいません",
       "ownOn": "{{computer}}でログイン済み · そのエージェントがこれで考えます",
-      "signedOut": "接続が切れています。エージェントが使えるよう、もう一度ログインしてください。",
-      "signedOutWhy": "{{when}}に接続が切れました：{{reason}}。エージェントが使えるよう、もう一度ログインしてください。",
+      "signedOut": "ログアウトされています。エージェントが使えるよう、もう一度ログインしてください。",
+      "signedOutWhy": "{{when}}にログアウトされました：{{reason}}。エージェントが使えるよう、もう一度ログインしてください。",
       "refusedReason": "ログインが拒否されました",
       "refusedReasonHttp": "ログインが拒否されました（HTTP {{status}}）",
       "signedOutFor_other": "{{agents}}はログアウトされています。",
@@ -11791,17 +11790,17 @@
       "copies_other": "エージェントのいない、このアカウントのログインがあと{{count}}件あります。",
       "removeCopies": "削除",
       "copiesRemoved_other": "使われていないログインを{{count}}件削除しました。",
-      "removeAllGrok": "Grok のログインをすべて削除",
-      "removeAllTitle": "Grok のログイン {{n}} 件をすべて削除しますか？",
-      "removeAllText": "{{computers}}のそれぞれのエージェントはGrokを使わなくなります。他の人のログインはそのまま残ります。",
-      "removeAllDone": "Grok のログインを {{n}} 件削除しました。",
+      "removeAllGrok": "Grok のログインをすべて接続解除",
+      "removeAllTitle": "Grok のログイン {{n}} 件をすべて接続解除しますか？",
+      "removeAllText": "{{computers}}のあなたのエージェントはGrokを使わなくなります。他の人のログインはそのまま残ります。",
+      "removeAllDone": "Grok のログインを {{n}} 件接続解除しました。",
       "disconnect": "接続を解除",
       "renameTitle": "{{label}}の名前を変更",
       "nameLabel": "名前",
       "disconnectTitle": "{{label}}の接続を解除しますか？",
-      "disconnectAgents_other": "{{agents}}はこれで考えなくなります。{{computer}}はログアウトし、保存したログイン情報を削除します。",
-      "disconnectNone": "{{computer}}はログアウトし、保存したログイン情報を削除します。",
-      "disconnectMoves_other": "{{agents}}は{{next}}に切り替わります。{{computer}}はログアウトし、保存したログイン情報を削除します。",
+      "disconnectAgents_other": "{{agents}}はこれで考えなくなります。{{computer}}はログアウトします。",
+      "disconnectNone": "{{computer}}はログアウトします。",
+      "disconnectMoves_other": "{{agents}}は{{next}}に切り替わります。{{computer}}はログアウトします。",
       "disconnected": "{{label}}の接続を解除しました。",
       "useFor": "{{name}}にも使う",
       "useAll": "すべてのエージェントで使う",
@@ -12352,7 +12351,7 @@
     "maestriSetup": "ペアリング済みでコマンドの実行を許可したコンピュータを使って、アプリストアから Maestri に接続してください。",
     "maestriCode": "ペアリングコード",
     "maestriPair": "Maestri で Settings → Wire を開きます。Wire を有効にし、Pairing に表示される 6 桁のコードを入力してください。画面へのアクセスを許可せずに Full control を選択します。",
-    "maestriAccess": "この接続を利用できる人は、コンピュータの共有設定とコードの実行権限で決まります。",
+    "maestriAccess": "このコンピューターでコードを実行できる人とエージェントだけが使えます。",
     "maestriHost": "Tailscale の IPv4 アドレス（任意）",
     "maestriKey": "セキュリティキー",
     "maestriKeyHint": "別のコンピュータを使う場合は、そのコンピュータの Tailscale IP アドレスを入力し、Maestri の Settings → Wire → Manual からセキュリティキーをコピーしてください。",
@@ -16436,16 +16435,9 @@
     },
     "asksKey": "{{host}}がAPIキーを求めています。",
     "nameFromServer": "空欄ならサーバーから取得します。",
-    "forMe": "自分だけ",
     "addAccountOf": "別の{{name}}アカウントを追加"
   },
   "connectFlow": {
-    "steps": "ステップ",
-    "step": {
-      "0": "接続",
-      "1": "できること",
-      "2": "使える人"
-    },
     "connectTitle": "{{name}}を接続",
     "toolsTitle": "{{name}}でできること",
     "whoTitle": "{{name}}を使える人",
@@ -16763,7 +16755,6 @@
     },
     "readOnly": "エージェントは読むだけで、データベースは何も変更されません。",
     "whoLead": "各エージェントのルール（テーブル、非表示の列、上限）は、エージェントのページにもあります。",
-    "rulesStep": "ルール",
     "rulesTitle": "{{name}}のルール",
     "rulesLead": "任意です。{{name}}で各エージェントが読む範囲を選びます。ルールがなければ、非表示の列を除くすべてのテーブルを読みます。",
     "readOnlyChip": "読み取り専用",
@@ -16884,7 +16875,6 @@
       "unknown": "今は接続できませんでした。しばらくしてからもう一度お試しください。"
     },
     "actionsError": "保存できませんでした。もう一度お試しください。",
-    "rulesStep": "ルール",
     "rulesTitle": "{{name}}のルール",
     "rulesLead": "任意です。{{name}}で各エージェントが何を読み、誰に送るかを選びます。ルールがなければ、すべてのフォルダが見え、送信のたびに承認を求めます。",
     "rulesAgent": "エージェント",
@@ -19900,7 +19890,6 @@
     "rotated": "キーを置き換えました。",
     "revoke": "無効化",
     "remove": "削除",
-    "removeTitle": "{{label}}を削除しますか？",
     "removeUnused": "キーは完全に削除されます。このキーで動くエージェントはありません。",
     "removeUsedOther_other": "{{agents}}はこのキーで動いています。削除すると別のキーに移るか、モデルに合うキーがなければAIを求めます。",
     "removeUsedNone_other": "{{agents}}はこのキーで動いていて、ほかに何もありません。削除すると、別のAIを接続するまで応答しなくなります。",
@@ -20064,7 +20053,7 @@
       "date": "{{date}}"
     },
     "daysHours": "{{days}}と{{hours}}",
-    "connect": "AIを追加",
+    "connect": "AIを接続",
     "chart": {
       "label": "{{name}}のこれまでと今日のペースでの見込み",
       "apiLabel": "今月のAPIの支出：これまでと今日のペースでの見込み",
@@ -20362,7 +20351,7 @@
     }
   },
   "usageViews": {
-    "signedOut": "接続切れ",
+    "signedOut": "ログアウト済み",
     "whose": "{{name}}の",
     "order": {
       "title": "{{plan}} · 使用順",
@@ -21321,7 +21310,7 @@
       "work_end_canceledBy": "{{minutes}}分後に{{name}}が停止しました。",
       "no_ai": "まだ返信できません。AIが接続されていません。",
       "person_limit": "依頼した人が今月の利用上限に達しました。",
-      "no_ai_signed_out": "まだ返信できません。AIの接続が切れています。",
+      "no_ai_signed_out": "まだ返信できません。AIがログアウトされています。",
       "no_ai_not_signed_in": "まだ返信できません。私のコンピューターで{{brain}}にログインしていません。",
       "no_ai_computer_away": "今は返信できません。私のプランのコンピューターが使えません。",
       "no_ai_computer_failed": "今は返信できません。私のプランのコンピューターで問題が起きました。",
@@ -24296,7 +24285,6 @@
       }
     },
     "connect": {
-      "title": "チームが考えられるようにAIを接続しましょう",
       "others": "ほかのプラン",
       "free": "無料で始める",
       "later": "あとで"

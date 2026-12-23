@@ -81,6 +81,7 @@ import {
   DialogBody,
   Disclosure,
   Field,
+  HintLine,
   Icon,
   InfoHint,
   Input,
@@ -1123,17 +1124,25 @@ function PlanSteps({
         : a.id === turn?.id
           ? "now"
           : "next";
+  const turnTitle = turn ? t("connectAi.team.turn", { ...agentGrammar(turn.name), plan: brand }) : "";
   const turnHead = turn && (
     <div className="ai-turn">
       {/* The words change with each turn and slide in; the faces stay, so the ring moves and a check appears. */}
       <div key={`${turn.id}:${endWhy ? "end" : "on"}`} className="ai-turn__words arrival-swap" data-dir="fwd">
         <small className="ai-turn__count">{t("connectAi.team.progress", { n: turnAt, total: todo.length })}</small>
-        <p className="ai-turn__title" role="status">
-          {endWhy
-            ? t("connectAi.team.failed", agentGrammar(turn.name))
-            : t("connectAi.team.turn", { ...agentGrammar(turn.name), plan: brand })}
-        </p>
-        <span className="ai-turn__help">{endWhy ?? t("connectAi.team.turnHelp", { plan: brand })}</span>
+        <div className="ai-turn__title" role="status">
+          {endWhy ? (
+            t("connectAi.team.failed", agentGrammar(turn.name))
+          ) : (
+            <HintLine
+              name={t("common.about", { label: turnTitle })}
+              hint={t("connectAi.team.turnHelp", { plan: brand })}
+            >
+              {turnTitle}
+            </HintLine>
+          )}
+        </div>
+        {endWhy && <span className="ai-turn__help">{endWhy}</span>}
       </div>
       <FaceStrip agents={forWhom} stateOf={faceOf} />
     </div>
@@ -1256,7 +1265,7 @@ function PlanSteps({
           email={turn && sameAs ? sameAs : login ? login.email : signedOut?.email}
           ready={ready}
           loading={gates.catching}
-          {...(turn ? { signInLabel: t("connectAi.team.signIn", { plan: brand }), quiet: true, onEnd: setEndWhy } : {})}
+          {...(turn ? { quiet: true, onEnd: setEndWhy } : {})}
           {...(turn && maySkip ? { endActions: skip } : {})}
           {...(everyone && coding && !once ? { fanOut: todo.map((a) => ({ id: a.id })) } : {})}
           onSent={() => onStart?.()}

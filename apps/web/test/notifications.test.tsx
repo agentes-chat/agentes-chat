@@ -1157,7 +1157,7 @@ describe("agents that failed for one cause (ADR 0097)", () => {
     });
     const { router } = await go(seed([grouped, lone]));
     expect(row("n-fails").querySelector(".nt-what")?.textContent).toBe(
-      "2 agentes não conseguiram continuar: a conta do Claude foi desconectada",
+      "2 agentes não conseguiram continuar: a sessão da conta do Claude acabou",
     );
     // A lone failure reads as it always did.
     expect(row("n-fail").querySelector(".nt-what")?.textContent).toBe("Ada não conseguiu terminar");

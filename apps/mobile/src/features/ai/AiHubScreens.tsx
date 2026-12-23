@@ -10,7 +10,7 @@ import {
   useRoles,
   useSetAccountPermissions,
 } from "@agenteschat/client";
-import { orderDrop, orderStep, signInNote } from "@agenteschat/client/lib/ai-accounts";
+import { hasOrder, orderDrop, orderSkipText, orderStep, signInNote } from "@agenteschat/client/lib/ai-accounts";
 import { accountFacts } from "@agenteschat/client/lib/ai-choice";
 import { accountAgentIds } from "@agenteschat/client/lib/ai-hub";
 import { errorText } from "@agenteschat/client/lib/errors";
@@ -490,7 +490,7 @@ export function AccountOrderScreen() {
       <GroupedFooter>{t("mobile.aiHub.orderSub")}</GroupedFooter>
       {order.isPending ? <SkeletonList rows={3} /> : null}
       {order.isError && !order.data ? <LoadFailed onRetry={() => void order.refetch()} /> : null}
-      {order.isSuccess && groups.length === 0 ? <GroupedFooter>{t("mobile.aiHub.noOrder")}</GroupedFooter> : null}
+      {order.isSuccess && !hasOrder(groups) ? <GroupedFooter>{t("aiHub.order.none")}</GroupedFooter> : null}
       {groups.map((g) => {
         const rows = draft?.group === groupKey(g) ? draft.rows : orderRows(g);
         const placed = rows.filter((r) => r.place !== null).length;
@@ -582,9 +582,7 @@ function OrderAccountRow({
   const a = row.account;
   const state = hubState(t, locale, a);
   const skipped = row.place === null;
-  const stateText = skipped
-    ? [state?.text ?? t("usageViews.signedOut"), t("mobile.aiHub.skipped")].join(" · ")
-    : state?.text;
+  const stateText = skipped ? orderSkipText(t, a) : state?.text;
   return (
     <GroupedRow
       {...(numbered

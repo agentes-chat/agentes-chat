@@ -828,7 +828,7 @@ function KeyRows() {
                 </MenuItem>
               ) : null}
               <MenuItem icon="trash" danger onSelect={() => setDialog({ type: "remove", cred: c })}>
-                {t("settings.remove")}
+                {t("aiAccounts.page.disconnect")}
               </MenuItem>
             </MoreMenu>
           </AiRow>
@@ -853,7 +853,7 @@ function KeyRows() {
       <Dialog
         open={dialog?.type === "remove"}
         onOpenChange={(o) => !o && setDialog(null)}
-        title={t("settings.removeTitle", { label: dialog?.type === "remove" ? dialog.cred.label : "" })}
+        title={t("aiAccounts.page.disconnectTitle", { label: dialog?.type === "remove" ? dialog.cred.label : "" })}
         description={
           dialog?.type === "remove"
             ? keyRemovalText(t, { ...dialog.cred, usedBy: usersOf(dialog.cred) }, all, platform.data === true)
@@ -873,7 +873,7 @@ function KeyRows() {
               remove.mutate({ id: dialog.cred.id, purge: true, release: true }, { onSuccess: () => setDialog(null) });
             }}
           >
-            {t("settings.remove")}
+            {t("aiAccounts.page.disconnect")}
           </Button>
         </DialogFooter>
       </Dialog>

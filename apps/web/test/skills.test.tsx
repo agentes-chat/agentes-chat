@@ -249,7 +249,7 @@ describe("Skills, a page of its own", () => {
     expect(strip().textContent).toContain("Ada");
   });
 
-  test("Ensinar algo novo with no AI in the workspace: says so, and Conectar uma IA opens Adicionar IA", async () => {
+  test("Ensinar algo novo with no AI in the workspace: says so, and Conectar uma IA opens Conectar uma IA", async () => {
     const state = seedState();
     const api = createFakeApi(state);
     api.skills.draft = async () => {
@@ -273,7 +273,7 @@ describe("Skills, a page of its own", () => {
     );
     await click(within(dialog()).getByRole("button", { name: "Conectar uma IA" }));
     await settle(8);
-    expect(screen().getByRole("dialog", { name: "Adicionar IA" })).toBeTruthy();
+    expect(screen().getByRole("dialog", { name: "Conectar uma IA" })).toBeTruthy();
   });
 
   test("a member: their own skills only, written for them; the team's read only", async () => {

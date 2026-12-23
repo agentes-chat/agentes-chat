@@ -137,7 +137,7 @@ describe("Connect an AI, after the first agent", () => {
     await settle(16);
     await click(within(body()).getByRole("button", { name: /^Chave de API/ }), 12);
     // For the right hand alone, on the card's own steps.
-    expect(screen().getByRole("dialog", { name: "Adicionar uma chave de API" })).toBeTruthy();
+    expect(screen().getByRole("dialog", { name: "Conectar uma chave de API" })).toBeTruthy();
     expect(heading()).toBe(CONNECT);
   });
 
@@ -326,7 +326,7 @@ describe("each card opens Connect for the whole team on its own steps (ADR 0162)
     ["Claude", "Seu plano do Claude"],
     ["ChatGPT", "Seu plano do ChatGPT"],
     ["Cursor", "Seu plano do Cursor"],
-    ["Chave de API", "Adicionar uma chave de API"],
+    ["Chave de API", "Conectar uma chave de API"],
   ] as const) {
     test(`${card}: straight to its steps in the team's dialog, never the plain one nor the team's first screen`, async () => {
       const state = ownTeam();

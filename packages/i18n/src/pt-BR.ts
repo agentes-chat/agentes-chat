@@ -4261,7 +4261,7 @@ export const ptBR = {
       gemini: "Conectar o seu plano do Gemini",
       devin: "Conectar o seu plano do Devin",
       zen: "Conectar o OpenCode",
-      api_key: "Adicionar uma chave de API",
+      api_key: "Conectar uma chave de API",
     },
     /**
      * A coding CLI that isn't on a computer someone connected (`program`: "Claude Code" or "Codex"), and installing it
@@ -4351,16 +4351,13 @@ export const ptBR = {
       /** A quiet tag at the end of a plan's card: that plan asks for one sign-in per agent. */
       perAgent: "Um login por agente",
       pickTitle: "Para quais agentes",
-      marked: "{{n}} de {{total}} marcados.",
       useThese_one: "Usar este agente",
       useThese_other: "Usar estes {{count}}",
       /** The step counter while each agent signs in on its own. */
       progress: "{{n}} de {{total}}",
-      turn: "Entre no {{plan}} para o {{name}}",
-      turn_female: "Entre no {{plan}} para a {{name}}",
+      turn: "Entre com {{plan}} para o {{name}}",
+      turn_female: "Entre com {{plan}} para a {{name}}",
       turnHelp: "É a mesma conta. O {{plan}} só pede o login de novo para cada agente.",
-      /** The footer's main button during an agent's turn. */
-      signIn: "Entrar no {{plan}}",
       failed: "O login do {{name}} não terminou",
       failed_female: "O login da {{name}} não terminou",
       skip: "Pular o {{name}}",
@@ -4391,10 +4388,10 @@ export const ptBR = {
       againMany: "Conectar os {{n}}",
       /** Whom they answer on the person's own subscription (ADR 0059 §5), and the link that opens them to the team. */
       audience: {
-        offAll: "Com a sua assinatura, eles respondem só a você.",
+        offAll: "Com o seu plano, eles respondem só a você.",
         onAll: "Eles respondem a quem pode falar com eles.",
-        off: "Com a sua assinatura, o {{name}} responde só a você.",
-        off_female: "Com a sua assinatura, a {{name}} responde só a você.",
+        off: "Com o seu plano, o {{name}} responde só a você.",
+        off_female: "Com o seu plano, a {{name}} responde só a você.",
         on: "O {{name}} responde a quem pode falar com ele.",
         on_female: "A {{name}} responde a quem pode falar com ela.",
         share: "Liberar para o time",
@@ -4530,7 +4527,7 @@ export const ptBR = {
     /** Before a new sign-in, where the person already has an account of that plan on that computer (`reusableAccount`). */
     reuse: {
       active: "Você já tem {{label}} aqui. Entre de novo nela, ou use outra conta.",
-      signedOut: "{{label}} está desconectada aqui. Entre de novo nela e os agentes dela continuam com ela.",
+      signedOut: "A sessão de {{label}} acabou aqui. Entre de novo nela e os agentes dela continuam com ela.",
     },
     doneAll: "{{names}} agora pensam com {{label}}.",
     otherAccount: {
@@ -4681,7 +4678,7 @@ export const ptBR = {
     changeModel: "Trocar modelo",
     changeAccount: "Escolher outra conta",
     chooseTools: "Escolher ferramentas",
-    addAccount: "Adicionar IA",
+    addAccount: "Conectar uma IA",
     /** An agent left without what it thought with (a plan not saved, its owner's plan gone): its "Quem pensa". */
     chooseBrain: "Escolher quem pensa",
     raiseBudget: "Aumentar orçamento",
@@ -5916,7 +5913,7 @@ export const ptBR = {
       close: "Pronto",
     },
     env: {
-      open: "Importar .env",
+      open: "Importar chaves",
       title: "Importar chaves",
       text: "Um arquivo .env com um NOME=valor por linha, ou um JSON de nomes e valores.",
       paste: "Ou cole o conteúdo aqui",
@@ -6872,7 +6869,7 @@ export const ptBR = {
     hide: "Esconder",
     /** Why agents couldn't go on, after "15 agents couldn't go on:". `plan` is the plan's name (Claude, ChatGPT). */
     failedCause: {
-      not_logged_in: "a conta do {{plan}} foi desconectada",
+      not_logged_in: "a sessão da conta do {{plan}} acabou",
       plan_limit: "o plano do {{plan}} chegou ao limite",
       machine_offline: "o computador ficou offline",
       machine_paused: "o computador está pausado",
@@ -7358,7 +7355,7 @@ export const ptBR = {
         accountWho: "Só contas de {{owner}}, responsável pelo {{name}}: um plano só pensa pelos agentes do seu dono.",
         accountWho_female:
           "Só contas de {{owner}}, responsável pela {{name}}: um plano só pensa pelos agentes do seu dono.",
-        accountSignedOut: "Desconectado, entre de novo",
+        accountSignedOut: "Sessão encerrada, entre de novo",
         accountUnknown: "Login não confirmado, confere de novo em breve",
         thisComputer: "Conta deste {{computer}}",
         accountMove: "Em uso por {{agents}} · Mover para cá",
@@ -7509,13 +7506,13 @@ export const ptBR = {
             opencode: "Adicionar chave do OpenCode",
           },
           stepOne: {
-            claude_code: "A conta com o seu plano",
-            codex: "A conta com o seu plano",
-            cursor: "A conta com o seu plano",
-            grok: "A conta com o seu plano",
-            devin: "A conta com o seu plano",
-            antigravity: "A conta do Google com o seu plano",
-            antigravityEnterprise: "A sua conta do Gemini Enterprise",
+            claude_code: "Entre com a conta que tem o seu plano",
+            codex: "Entre com a conta que tem o seu plano",
+            cursor: "Entre com a conta que tem o seu plano",
+            grok: "Entre com a conta que tem o seu plano",
+            devin: "Entre com a conta que tem o seu plano",
+            antigravity: "Entre com a conta do Google que tem o seu plano",
+            antigravityEnterprise: "Entre com a sua conta do Gemini Enterprise",
           },
           /** The sign-in step's ⓘ, for Claude and ChatGPT, where the steps have a head of their own. */
           stepOneHint:
@@ -12776,13 +12773,13 @@ export const ptBR = {
       },
     },
     remove: {
-      title: "Apagar a chave do Jev?",
+      title: "Desconectar o Jev?",
       text: "Os agentes continuam trabalhando sem ele.",
     },
   },
   /** One flow to add an AI, choose who uses it and change it. */
   aiFlow: {
-    title: "Adicionar IA",
+    title: "Conectar uma IA",
     who: "Quem usa {{name}}?",
     selectAll: "Selecionar todos",
     of: "{{count}} de {{total}}",
@@ -12793,12 +12790,12 @@ export const ptBR = {
     yours: "Sua IA",
     /** The right hand on an API key: the workspace's AI for it. */
     onKey: "Para quem não tem a própria IA",
-    spare: "Deixar de reserva",
     spareSaved: "{{name}} ficou de reserva.",
     connected: "{{name}} está conectada.",
-    choose: "Conectar uma IA",
+    choose: "Escolher uma IA",
     use: "Usar",
-    useIt: "Usar {{name}}",
+    /** At the end of an AI's row that no agent uses yet: opens who uses it. */
+    addAgents: "Adicionar agentes",
     more: "Usar em mais agentes",
     agents_one: "{{count}} agente",
     agents_other: "{{count}} agentes",
@@ -12809,11 +12806,13 @@ export const ptBR = {
     },
     limit: {
       title: "Quando uma conta chega no limite",
-      next: "Passar para a próxima conta",
     },
     pass_one: "Passar {{count}} agente para {{name}}",
     pass_other: "Passar {{count}} agentes para {{name}}",
     noAgents: "Nenhum agente ainda.",
+    /** The same on the full account's own row: where they go is the next step's title. */
+    move_one: "Passar {{count}} agente",
+    move_other: "Passar {{count}} agentes",
     eachOwner: "Com esta IA, cada um responde só ao próprio dono.",
     changeOf: "Mudar a IA de {{name}}, hoje {{ai}}",
   },
@@ -12845,8 +12844,12 @@ export const ptBR = {
       title: "Ordem de uso",
       sub: "No limite, os agentes passam para a próxima conta.",
       group: "{{maker}} · {{computer}}",
-      signedOut: "Desconectado · pulada",
-      skipped: "Pulada",
+      signedOut: "Sessão encerrada · pulada",
+      /** Its provider put it on hold. */
+      held: "Em espera · pulada",
+      /** A sign-in made for one agent alone, which no other agent's runs may move to. */
+      oneAgents: "Só um agente usa · pulada",
+      none: "Com duas contas da mesma IA num computador, a ordem delas aparece aqui.",
       fallback: "Continuar com a chave de API quando todos os planos estiverem no limite",
       fallbackHint:
         "Desligado: os agentes esperam o primeiro plano renovar. Ligado: eles seguem com a chave de API do workspace, paga por uso. Uma missão nunca segue.",
@@ -12883,7 +12886,7 @@ export const ptBR = {
       manageHint: "Quem pode renomear esta conta, entrar de novo, excluir e mudar estas permissões.",
       use: "Quem pode colocar agentes",
       useHint: "De quem os agentes podem pensar com esta conta.",
-      reply: "Quem os agentes atendem",
+      reply: "Quem eles atendem",
       replyHint: "Quem um agente nesta conta atende além do próprio dono.",
       claudeTerms: "Nos termos do Claude, um plano pessoal é de uma pessoa. Dividir é uma área cinzenta.",
       pickRoles: "Quem tem estes cargos.",
@@ -12908,7 +12911,7 @@ export const ptBR = {
   aiAccounts: {
     addFlow: {
       done: "{{label}} está conectada",
-      another: "Adicionar outra conta {{brand}}",
+      another: "Conectar outra conta {{brand}}",
     },
     /** Its provider put the account on hold or refused it (`MachineAccount.hold`): no turn goes to it until it's back. */
     held: {
@@ -12924,7 +12927,7 @@ export const ptBR = {
     },
     /** Why an account can't think for these agents (`AccountUseReason`): the picker shows it dimmed, with this. */
     useReason: {
-      signed_out: "Desconectado",
+      signed_out: "Sessão encerrada",
       /** Claude put it on hold or restricted it (`MachineAccount.hold`). */
       held: "Em espera",
       owner_left: "{{owner}} saiu do workspace",
@@ -13054,8 +13057,8 @@ export const ptBR = {
       usedBy_other: "{{agents}} pensam com ela",
       noAgent: "Nenhum agente ainda",
       ownOn: "Login no {{computer}} · os agentes de lá pensam com ela",
-      signedOut: "Desconectado. Entre de novo para os agentes voltarem a usá-la.",
-      signedOutWhy: "Desconectado {{when}}: {{reason}}. Entre de novo para os agentes voltarem a usá-la.",
+      signedOut: "Sessão encerrada. Entre de novo para os agentes voltarem a usá-la.",
+      signedOutWhy: "Sessão encerrada {{when}}: {{reason}}. Entre de novo para os agentes voltarem a usá-la.",
       refusedReason: "o login foi recusado",
       refusedReasonHttp: "o login foi recusado (HTTP {{status}})",
       signedOutFor_one: "{{agents}} ficou sem login.",
@@ -13073,20 +13076,19 @@ export const ptBR = {
       copiesRemoved_one: "{{count}} login sem uso removido.",
       copiesRemoved_other: "{{count}} logins sem uso removidos.",
       /** Every Grok login the viewer owns at once (issue #319): one sign-in per agent, removed together. */
-      removeAllGrok: "Remover todos os logins do Grok",
-      removeAllTitle: "Remover todos os {{n}} logins do Grok?",
-      removeAllText: "Os agentes deles em {{computers}} param de usar o Grok. Os logins de outras pessoas ficam.",
-      removeAllDone: "{{n}} logins do Grok removidos.",
+      removeAllGrok: "Desconectar todos os logins do Grok",
+      removeAllTitle: "Desconectar todos os {{n}} logins do Grok?",
+      removeAllText: "Seus agentes em {{computers}} param de usar o Grok. Os logins de outras pessoas ficam.",
+      removeAllDone: "{{n}} logins do Grok desconectados.",
       disconnect: "Desconectar",
       renameTitle: "Renomear {{label}}",
       nameLabel: "Nome",
       disconnectTitle: "Desconectar {{label}}?",
-      disconnectAgents_one: "{{agents}} deixa de pensar com ela. O {{computer}} sai da conta e apaga o login salvo.",
-      disconnectAgents_other: "{{agents}} deixam de pensar com ela. O {{computer}} sai da conta e apaga o login salvo.",
-      disconnectNone: "O {{computer}} sai da conta e apaga o login salvo.",
-      disconnectMoves_one: "{{agents}} passa a pensar com {{next}}. O {{computer}} sai da conta e apaga o login salvo.",
-      disconnectMoves_other:
-        "{{agents}} passam a pensar com {{next}}. O {{computer}} sai da conta e apaga o login salvo.",
+      disconnectAgents_one: "{{agents}} deixa de pensar com ela. O {{computer}} sai da conta.",
+      disconnectAgents_other: "{{agents}} deixam de pensar com ela. O {{computer}} sai da conta.",
+      disconnectNone: "O {{computer}} sai da conta.",
+      disconnectMoves_one: "{{agents}} passa a pensar com {{next}}. O {{computer}} sai da conta.",
+      disconnectMoves_other: "{{agents}} passam a pensar com {{next}}. O {{computer}} sai da conta.",
       disconnected: "{{label}} desconectada.",
       useFor: "Usar também para o {{name}}",
       useFor_female: "Usar também para a {{name}}",
@@ -13722,8 +13724,7 @@ export const ptBR = {
     maestriCode: "Código de pareamento",
     maestriPair:
       "No Maestri, abra Settings → Wire. Ative o Wire e digite os seis números de Pairing. Escolha Full control sem acesso à tela.",
-    maestriAccess:
-      "O compartilhamento do computador e as permissões de execução de código definem quem pode usar esta conexão.",
+    maestriAccess: "Só pessoas e agentes que podem rodar código neste computador usam esta conexão.",
     maestriHost: "Endereço IPv4 do Tailscale (opcional)",
     maestriKey: "Chave de segurança",
     maestriKeyHint:
@@ -17874,13 +17875,9 @@ export const ptBR = {
     asksKey: "{{host}} pede uma chave de API.",
     /** Under the name field of a server by address. */
     nameFromServer: "Vem do servidor quando vazio.",
-    /** "Para quem", beside the team's. */
-    forMe: "Só eu",
     addAccountOf: "Adicionar outra conta do {{name}}",
   },
   connectFlow: {
-    steps: "Passos",
-    step: { "0": "Conectar", "1": "O que faz", "2": "Quem pode usar" },
     connectTitle: "Conectar {{name}}",
     toolsTitle: "O que {{name}} faz",
     whoTitle: "Quem pode usar {{name}}",
@@ -18235,7 +18232,6 @@ export const ptBR = {
     },
     readOnly: "Os agentes só leem: nada é alterado no banco.",
     whoLead: "As regras de cada agente (tabelas, colunas escondidas, limites) também ficam na página do agente.",
-    rulesStep: "Regras",
     rulesTitle: "Regras em {{name}}",
     rulesLead:
       "Opcional. Escolha o que cada agente lê em {{name}}. Sem regras, ele lê todas as tabelas, menos as colunas escondidas.",
@@ -18322,7 +18318,7 @@ export const ptBR = {
       "3": "Copie a senha e cole aqui.",
     },
     openPage: "Abrir a página de {{name}}",
-    advanced: "Avançado",
+    advanced: "Configurações avançadas",
     username: "Usuário",
     usernameHelp: "Só se o provedor pedir algo diferente do email.",
     imapHost: "Servidor de entrada (IMAP)",
@@ -18346,7 +18342,6 @@ export const ptBR = {
       unknown: "Não deu para conectar agora. Tente de novo em instantes.",
     },
     actionsError: "Não deu para salvar. Tente de novo.",
-    rulesStep: "Regras",
     rulesTitle: "Regras em {{name}}",
     rulesLead:
       "Opcional. Escolha o que cada agente lê e para quem envia em {{name}}. Sem regras, ele vê todas as pastas e todo envio pede aprovação.",
@@ -21534,7 +21529,6 @@ export const ptBR = {
     rotated: "Chave trocada.",
     revoke: "Revogar",
     remove: "Apagar",
-    removeTitle: "Apagar {{label}}?",
     removeUnused: "A chave some de vez. Nenhum agente pensa com ela.",
     removeUsedOther_one:
       "{{agents}} pensa com esta chave. Sem ela, passa para outra chave, ou pede uma IA se nenhuma servir para o modelo.",
@@ -21695,7 +21689,7 @@ export const ptBR = {
     },
     day: { today: "hoje", tomorrow: "amanhã", weekday: "{{day}}", date: "em {{date}}" },
     daysHours: "{{days}} e {{hours}}",
-    connect: "Adicionar IA",
+    connect: "Conectar uma IA",
     chart: {
       label: "{{name}} até agora e no ritmo de hoje",
       apiLabel: "O gasto do mês na API até agora e no ritmo de hoje",
@@ -21992,7 +21986,7 @@ export const ptBR = {
     },
   },
   usageViews: {
-    signedOut: "Desconectado",
+    signedOut: "Sessão encerrada",
     whose: "de {{name}}",
     /** The order of use of a plan's accounts at a limit (ADR 0041 §6). */
     order: {
@@ -23164,7 +23158,7 @@ export const ptBR = {
       work_end_canceledBy: "Parado por {{name}} aos {{minutes}} min.",
       no_ai: "Ainda não consigo responder: não tenho uma IA conectada.",
       person_limit: "Quem pediu chegou ao limite de uso deste mês.",
-      no_ai_signed_out: "Ainda não consigo responder: minha IA está desconectada.",
+      no_ai_signed_out: "Ainda não consigo responder: a sessão da minha IA acabou.",
       /** The computer's own sign-in of that CLI isn't there (`meta.noAi.own`); `brain`: Codex or Claude Code. */
       no_ai_not_signed_in: "Ainda não consigo responder: o {{brain}} está sem login no meu computador.",
       no_ai_computer_away: "Agora não consigo responder: o computador do meu plano está fora do ar.",
@@ -26467,7 +26461,6 @@ export const ptBR = {
       },
     },
     connect: {
-      title: "Conecte uma IA para o seu time pensar",
       others: "Outro plano",
       free: "Começar grátis",
       later: "Agora não",

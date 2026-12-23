@@ -99,11 +99,11 @@ describe("an API key in a message: nothing goes out until the person chooses", (
     expect(posts(state)).toEqual([]);
   });
 
-  test("an admin can use an AI key as the organization's instead: Adicionar IA opens on the key, with it, then who uses it", async () => {
+  test("an admin can use an AI key as the organization's instead: Conectar uma IA opens on the key, with it, then who uses it", async () => {
     const { state } = await open();
     await send(`minha chave ${KEY}`);
     await click(within(guard() as HTMLElement).getByRole("button", { name: "Usar como chave de IA" }));
-    const add = screen().getByRole("dialog", { name: "Adicionar uma chave de API" });
+    const add = screen().getByRole("dialog", { name: "Conectar uma chave de API" });
     expect((within(add).getByLabelText("Cole aqui") as HTMLInputElement).value).toBe(KEY);
     expect(within(add).getByRole("combobox", { name: "Provedor" }).textContent).toBe("Claude");
     await click(within(add).getByRole("button", { name: "Salvar chave" }));

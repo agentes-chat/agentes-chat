@@ -43,7 +43,7 @@ export const isAgentSection = (v: unknown): v is AgentSection => AGENT_SECTIONS.
 /**
  * What a link to "Quem pensa" can ask for (ADR 0032 §5, addenda 2026-11-10 and 2026-12-21): `model` its first screen,
  * `switch` that screen with the account list open, `more` "Mais opções". `add` and `key` ask for an AI that isn't here
- * yet: the apps open "Adicionar IA" for the agent, on its choices or on the API key.
+ * yet: the apps open "Conectar uma IA" for the agent, on its choices or on the API key.
  */
 export const BRAIN_SCREENS = ["model", "more", "switch", "add", "key"] as const;
 export type BrainScreen = (typeof BRAIN_SCREENS)[number];

@@ -4080,7 +4080,7 @@
       "gemini": "Collega il tuo piano Gemini",
       "devin": "Collega il tuo piano Devin",
       "zen": "Collega OpenCode",
-      "api_key": "Aggiungi una chiave API"
+      "api_key": "Collega una chiave API"
     },
     "cliFetch": {
       "preparing": "Preparazione di {{program}} su {{computer}}…",
@@ -4149,14 +4149,12 @@
       "choose": "Scegli",
       "perAgent": "Un accesso per agente",
       "pickTitle": "Per quali agenti",
-      "marked": "{{n}} su {{total}} selezionati.",
       "useThese_one": "Usa questo agente",
       "useThese_many": "Usa questi {{count}}",
       "useThese_other": "Usa questi {{count}}",
       "progress": "{{n}} di {{total}}",
-      "turn": "Accedi a {{plan}} per {{name}}",
+      "turn": "Accedi con {{plan}} per {{name}}",
       "turnHelp": "È lo stesso account. {{plan}} chiede solo di accedere di nuovo per ogni agente.",
-      "signIn": "Accedi a {{plan}}",
       "failed": "L'accesso per {{name}} non si è concluso",
       "skip": "Salta {{name}}",
       "state": {
@@ -4177,9 +4175,9 @@
       "again": "Collega {{name}}",
       "againMany": "Collega tutti e {{n}}",
       "audience": {
-        "offAll": "Con il tuo abbonamento, rispondono solo a te.",
+        "offAll": "Con il tuo piano, rispondono solo a te.",
         "onAll": "Rispondono a chiunque possa parlare con loro.",
-        "off": "Con il tuo abbonamento, {{name}} risponde solo a te.",
+        "off": "Con il tuo piano, {{name}} risponde solo a te.",
         "on": "{{name}} risponde a chiunque possa parlargli.",
         "on_female": "{{name}} risponde a chiunque possa parlarle.",
         "share": "Apri al team",
@@ -4452,7 +4450,7 @@
     "changeModel": "Cambia modello",
     "changeAccount": "Scegli un altro account",
     "chooseTools": "Scegli gli strumenti",
-    "addAccount": "Aggiungi IA",
+    "addAccount": "Collega un'IA",
     "chooseBrain": "Scegli chi pensa",
     "raiseBudget": "Aumenta il budget",
     "lineUnknown": "Riprende appena il piano si rinnova. Le risposte rapide continuano.",
@@ -5648,7 +5646,7 @@
       "close": "Fatto"
     },
     "env": {
-      "open": "Importa .env",
+      "open": "Importa chiavi",
       "title": "Importa chiavi",
       "text": "Un file .env con un NOME=valore per riga, o un JSON di nomi e valori.",
       "paste": "Oppure incolla qui il contenuto",
@@ -6561,7 +6559,7 @@
     "stoppedAt": "Fermata al passaggio {{step}} di {{total}}",
     "hide": "Nascondi",
     "failedCause": {
-      "not_logged_in": "l'account {{plan}} è stato scollegato",
+      "not_logged_in": "l'account {{plan}} è stato disconnesso",
       "plan_limit": "il piano {{plan}} ha raggiunto il limite",
       "machine_offline": "il computer è andato offline",
       "machine_paused": "il computer è in pausa",
@@ -7185,13 +7183,13 @@
             "opencode": "Aggiungi una chiave OpenCode"
           },
           "stepOne": {
-            "claude_code": "L'account con il tuo piano",
-            "codex": "L'account con il tuo piano",
-            "cursor": "L'account con il tuo piano",
-            "grok": "L'account con il tuo piano",
-            "devin": "L'account con il tuo piano",
-            "antigravity": "L'account Google con il tuo piano",
-            "antigravityEnterprise": "Il tuo account Gemini Enterprise"
+            "claude_code": "Accedi con l'account che ha il tuo piano",
+            "codex": "Accedi con l'account che ha il tuo piano",
+            "cursor": "Accedi con l'account che ha il tuo piano",
+            "grok": "Accedi con l'account che ha il tuo piano",
+            "devin": "Accedi con l'account che ha il tuo piano",
+            "antigravity": "Accedi con l'account Google che ha il tuo piano",
+            "antigravityEnterprise": "Accedi con il tuo account Gemini Enterprise"
           },
           "stepOneHint": "Account sbagliato? Esci da lì e riprova. L'account resta solo su {{computer}}. La password la inserisci sulla pagina di {{brand}}.",
           "open": {
@@ -12503,12 +12501,12 @@
       }
     },
     "remove": {
-      "title": "Eliminare la chiave di Jev?",
+      "title": "Scollegare Jev?",
       "text": "Gli agenti continuano a lavorare anche senza."
     }
   },
   "aiFlow": {
-    "title": "Aggiungi IA",
+    "title": "Collega un'IA",
     "who": "Chi usa {{name}}?",
     "selectAll": "Seleziona tutti",
     "of": "{{count}} di {{total}}",
@@ -12518,12 +12516,11 @@
     "onlyAi": "Non c'è un'altra IA da usare",
     "yours": "La tua IA",
     "onKey": "Per chi non ha una propria IA",
-    "spare": "Tieni di riserva",
     "spareSaved": "{{name}} resta di riserva.",
     "connected": "{{name}} è collegato.",
-    "choose": "Collega un'IA",
+    "choose": "Scegli un'IA",
     "use": "Usa",
-    "useIt": "Usa {{name}}",
+    "addAgents": "Aggiungi agenti",
     "more": "Usa su più agenti",
     "agents_one": "{{count}} agente",
     "agents_many": "{{count}} agenti",
@@ -12534,13 +12531,15 @@
       "usage": "Consumi"
     },
     "limit": {
-      "title": "Quando un account raggiunge il limite",
-      "next": "Passa all'account successivo"
+      "title": "Quando un account raggiunge il limite"
     },
     "pass_one": "Passa {{count}} agente a {{name}}",
     "pass_many": "Passa {{count}} agenti a {{name}}",
     "pass_other": "Passa {{count}} agenti a {{name}}",
     "noAgents": "Ancora nessun agente.",
+    "move_one": "Passa {{count}} agente",
+    "move_many": "Passa {{count}} agenti",
+    "move_other": "Passa {{count}} agenti",
     "eachOwner": "Con questa IA, ognuno risponde solo al proprio proprietario.",
     "changeOf": "Cambia l'IA di {{name}}, ora {{ai}}"
   },
@@ -12571,7 +12570,9 @@
       "sub": "Al limite, gli agenti passano all'account successivo.",
       "group": "{{maker}} · {{computer}}",
       "signedOut": "Disconnesso · saltato",
-      "skipped": "Saltato",
+      "held": "Sospeso · saltato",
+      "oneAgents": "Lo usa un solo agente · saltato",
+      "none": "Con due account della stessa IA su un computer, il loro ordine compare qui.",
       "fallback": "Continuare con la chiave API quando tutti i piani sono al limite",
       "fallbackHint": "Spento: gli agenti aspettano il rinnovo del primo piano. Acceso: continuano con la chiave API dello spazio di lavoro, pagata a consumo. Mai per una missione."
     },
@@ -12605,7 +12606,7 @@
       "manageHint": "Chi può rinominare questo account, accedervi di nuovo, rimuoverlo e cambiare queste autorizzazioni.",
       "use": "Chi può metterci agenti",
       "useHint": "Gli agenti di chi possono pensare con questo account.",
-      "reply": "A chi rispondono i suoi agenti",
+      "reply": "A chi rispondono",
       "replyHint": "A chi risponde un agente su questo account oltre al suo proprietario.",
       "claudeTerms": "Secondo i termini di Claude, un piano personale è di una persona. Condividerlo è una zona grigia.",
       "pickRoles": "Le persone che hanno questi ruoli.",
@@ -12629,7 +12630,7 @@
   "aiAccounts": {
     "addFlow": {
       "done": "{{label}} è collegato",
-      "another": "Aggiungi un altro account {{brand}}"
+      "another": "Collega un altro account {{brand}}"
     },
     "held": {
       "state": "Sospeso",
@@ -12767,21 +12768,21 @@
       "copiesRemoved_one": "{{count}} accesso inutilizzato rimosso.",
       "copiesRemoved_many": "{{count}} accessi inutilizzati rimossi.",
       "copiesRemoved_other": "{{count}} accessi inutilizzati rimossi.",
-      "removeAllGrok": "Rimuovi tutti gli accessi a Grok",
-      "removeAllTitle": "Rimuovere tutti i {{n}} accessi a Grok?",
-      "removeAllText": "I loro agenti su {{computers}} smettono di usare Grok. Gli accessi di altre persone restano.",
-      "removeAllDone": "{{n}} accessi a Grok rimossi.",
+      "removeAllGrok": "Scollega tutti gli accessi a Grok",
+      "removeAllTitle": "Scollegare tutti i {{n}} accessi a Grok?",
+      "removeAllText": "I tuoi agenti su {{computers}} smettono di usare Grok. Gli accessi di altre persone restano.",
+      "removeAllDone": "{{n}} accessi a Grok scollegati.",
       "disconnect": "Scollega",
       "renameTitle": "Rinomina {{label}}",
       "nameLabel": "Nome",
       "disconnectTitle": "Scollegare {{label}}?",
-      "disconnectAgents_one": "{{agents}} smette di pensare con questo. {{computer}} ne esce ed elimina l'accesso salvato.",
-      "disconnectAgents_many": "{{agents}} smettono di pensare con questo. {{computer}} ne esce ed elimina l'accesso salvato.",
-      "disconnectAgents_other": "{{agents}} smettono di pensare con questo. {{computer}} ne esce ed elimina l'accesso salvato.",
-      "disconnectNone": "{{computer}} ne esce ed elimina l'accesso salvato.",
-      "disconnectMoves_one": "{{agents}} passa a {{next}}. {{computer}} ne esce ed elimina l'accesso salvato.",
-      "disconnectMoves_many": "{{agents}} passano a {{next}}. {{computer}} ne esce ed elimina l'accesso salvato.",
-      "disconnectMoves_other": "{{agents}} passano a {{next}}. {{computer}} ne esce ed elimina l'accesso salvato.",
+      "disconnectAgents_one": "{{agents}} smette di pensare con questo. {{computer}} ne esce.",
+      "disconnectAgents_many": "{{agents}} smettono di pensare con questo. {{computer}} ne esce.",
+      "disconnectAgents_other": "{{agents}} smettono di pensare con questo. {{computer}} ne esce.",
+      "disconnectNone": "{{computer}} ne esce.",
+      "disconnectMoves_one": "{{agents}} passa a {{next}}. {{computer}} ne esce.",
+      "disconnectMoves_many": "{{agents}} passano a {{next}}. {{computer}} ne esce.",
+      "disconnectMoves_other": "{{agents}} passano a {{next}}. {{computer}} ne esce.",
       "disconnected": "{{label}} scollegato.",
       "useFor": "Usa anche per {{name}}",
       "useFor_female": "Usa anche per {{name}}",
@@ -13360,7 +13361,7 @@
     "maestriSetup": "Collega Maestri nello store di app tramite un computer che hai abbinato e su cui hai autorizzato l’esecuzione dei comandi.",
     "maestriCode": "Codice di abbinamento",
     "maestriPair": "In Maestri, apri Settings → Wire. Attiva Wire e inserisci le sei cifre che vedi in “Pairing”. Scegli “Full control” senza accesso allo schermo.",
-    "maestriAccess": "La condivisione del computer e le autorizzazioni per l’esecuzione del codice determinano chi può usare questa connessione.",
+    "maestriAccess": "Possono usarla solo le persone e gli agenti autorizzati a eseguire codice su questo computer.",
     "maestriHost": "Indirizzo IPv4 di Tailscale (facoltativo)",
     "maestriKey": "Chiave di sicurezza",
     "maestriKeyHint": "Per un altro computer, inserisci il suo indirizzo IP di Tailscale e copia la chiave di sicurezza da Settings → Wire → Manual in Maestri.",
@@ -17671,16 +17672,9 @@
     },
     "asksKey": "{{host}} chiede una chiave API.",
     "nameFromServer": "Arriva dal server se lo lasci vuoto.",
-    "forMe": "Solo io",
     "addAccountOf": "Aggiungi un altro account {{name}}"
   },
   "connectFlow": {
-    "steps": "Passaggi",
-    "step": {
-      "0": "Collega",
-      "1": "Cosa fa",
-      "2": "Chi può usarlo"
-    },
     "connectTitle": "Collega {{name}}",
     "toolsTitle": "Cosa fa {{name}}",
     "whoTitle": "Chi può usare {{name}}",
@@ -18016,7 +18010,6 @@
     },
     "readOnly": "Gli agenti leggono soltanto: nel database non viene modificato nulla.",
     "whoLead": "Le regole di ogni agente (tabelle, colonne nascoste, limiti) sono anche nella pagina dell'agente.",
-    "rulesStep": "Regole",
     "rulesTitle": "Regole in {{name}}",
     "rulesLead": "Facoltativo. Scegli cosa legge ogni agente in {{name}}. Senza regole legge tutte le tabelle, tranne le colonne nascoste.",
     "readOnlyChip": "Sola lettura",
@@ -18118,7 +18111,7 @@
       "3": "Copia la password e incollala qui."
     },
     "openPage": "Apri la pagina di {{name}}",
-    "advanced": "Avanzate",
+    "advanced": "Impostazioni avanzate",
     "username": "Nome utente",
     "usernameHelp": "Solo se il tuo provider chiede qualcosa di diverso dall'email.",
     "imapHost": "Server in entrata (IMAP)",
@@ -18141,7 +18134,6 @@
       "unknown": "Impossibile collegarsi adesso. Riprova tra un attimo."
     },
     "actionsError": "Impossibile salvare. Riprova.",
-    "rulesStep": "Regole",
     "rulesTitle": "Regole in {{name}}",
     "rulesLead": "Facoltativo. Scegli cosa legge ogni agente e a chi invia in {{name}}. Senza regole vede tutte le cartelle e ogni invio chiede conferma.",
     "rulesAgent": "Agente",
@@ -21245,7 +21237,6 @@
     "rotated": "Chiave sostituita.",
     "revoke": "Revoca",
     "remove": "Elimina",
-    "removeTitle": "Eliminare {{label}}?",
     "removeUnused": "La chiave sparisce per sempre. Nessun agente ragiona con essa.",
     "removeUsedOther_one": "{{agents}} ragiona con questa chiave. Senza, passa a un'altra chiave, o chiede un'IA se nessuna va bene per il suo modello.",
     "removeUsedOther_many": "{{agents}} ragionano con questa chiave. Senza, passano a un'altra chiave, o chiedono un'IA se nessuna va bene per il loro modello.",
@@ -21419,7 +21410,7 @@
       "date": "il {{date}}"
     },
     "daysHours": "{{days}} e {{hours}}",
-    "connect": "Aggiungi IA",
+    "connect": "Collega un'IA",
     "chart": {
       "label": "{{name}} finora e al ritmo di oggi",
       "apiLabel": "La spesa del mese tramite API, finora e al ritmo di oggi",
@@ -25909,7 +25900,6 @@
       }
     },
     "connect": {
-      "title": "Collega un'IA per far ragionare il tuo team",
       "others": "Un altro piano",
       "free": "Inizia gratis",
       "later": "Non ora"

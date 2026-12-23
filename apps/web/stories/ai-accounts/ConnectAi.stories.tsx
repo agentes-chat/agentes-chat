@@ -95,7 +95,7 @@ export const WhatTheyHave: StoryObj = withPlans(shown);
 /** Choose, on the line that says for whom: the agents it is for. */
 export const ChooseAgents: StoryObj = withPlans(async () => {
   await step("Choose");
-  await onPage(".arrival-picks");
+  await onPage(".who-list");
 });
 
 /** The team on that plan: the day is up, who thinks with what, and whom they answer. */

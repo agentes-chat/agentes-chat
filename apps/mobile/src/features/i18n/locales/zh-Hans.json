@@ -3071,9 +3071,7 @@
   "aiHub": {
     "order": "使用顺序",
     "orderSub": "达到限额时,智能体会换用下一个账号继续。",
-    "skipped": "已跳过",
     "orderGroup": "{{plan}} · {{computer}}",
-    "noOrder": "一台电脑上有同一 AI 的两个账号时,它们的顺序会显示在这里。",
     "keyFallback": "所有套餐都达到限额时,改用 API 密钥继续",
     "keyFallbackHint": "最后一个账号之后,智能体改用工作区的 API 密钥继续,按用量计费。任务永远不会换到密钥。",
     "keyFallbackLocked": "只有管理员可以更改。",
