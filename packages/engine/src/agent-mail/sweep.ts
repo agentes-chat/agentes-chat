@@ -1,4 +1,5 @@
 import { and, asc, type Database, eq, inArray, isNull, lt, or, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
+import { openOrg } from "../standing";
 import { type AgentAddress, agentMailServer, giveAddress, provisionAgain } from "./addresses";
 
 const { agentAddresses } = schema;
@@ -66,10 +67,10 @@ async function agentsAfter(
     from (select id, org_id, deleted_at, archived_at from agents
       where id > ${after}::uuid order by id limit ${BACKFILL_PAGE}) a
     left join lateral (
-      select true as lacks from organizations o
-      left join organization_settings s on s.org_id = o.id
-      where o.id = a.org_id and a.deleted_at is null and a.archived_at is null and ${has}
-        and o.standing = 'active' and o.deletion_due_at is null and o.reset_requested_at is null
+      select true as lacks from organizations
+      left join organization_settings s on s.org_id = organizations.id
+      where organizations.id = a.org_id and a.deleted_at is null and a.archived_at is null and ${has}
+        and ${openOrg} and organizations.reset_requested_at is null
         and s.mail_new_agents is not false
         and not exists (select 1 from agent_addresses x where x.agent_id = a.id and x.is_current)
         and ${activeOnly ? atWork : sql`true`}
