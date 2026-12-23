@@ -81,6 +81,7 @@ export * from "./calls/meeting-invites";
 export * from "./calls/meeting-tools";
 export * from "./calls/meetings";
 export * from "./calls/now";
+export { tellPace } from "./calls/pace";
 export * from "./calls/recap";
 export * from "./calls/recordings";
 export * from "./calls/tools";

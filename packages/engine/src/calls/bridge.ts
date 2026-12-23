@@ -1,3 +1,4 @@
+import type { CallPace } from "@agenteschat/adapters";
 import {
   and,
   type Database,
@@ -79,6 +80,7 @@ import { agentCamera, officeLinks } from "./camera";
 import { controlNote, waitsForHandBack } from "./control";
 import type { MeetingSettings } from "./meetings";
 import { forgetCallRun, pausedWork, tellNow } from "./now";
+import { keepPace } from "./pace";
 import { markedLine } from "./recap";
 import { applyRecordingEvent, liveRecordingOf, startRecording, stopRecording } from "./recordings";
 import {
@@ -1184,10 +1186,7 @@ export async function voiceControl(
   deps: BridgeDeps,
   input: { callId: string; agentId: string; speaker: string; action: VoiceControlAction; name?: string | undefined },
 ) {
-  const { call } = await liveCallWith(deps, input.callId, input.agentId);
-  await refuseInMeeting(deps, call);
-  const who = identityOf(input.speaker);
-  if (who?.kind !== "person") throw new ForbiddenError("Only a person's ask moves the call's controls", "call.speaker");
+  const { call, who } = await askedControl(deps, input);
   if (input.action === "record") {
     const options = { captions: true, theme: "dark", agentId: input.agentId } as const;
     await startRecording(deps, who.id, call.orgId, call.id, options).catch((error) => {
@@ -1202,6 +1201,26 @@ export async function voiceControl(
   }
   if (input.action === "stop_work") return stopCallWork(deps, call, input.agentId, who.id);
   await inviteByName(deps, who.id, call, input.name ?? "");
+}
+
+async function askedControl(deps: BridgeDeps, input: { callId: string; agentId: string; speaker: string }) {
+  const { call } = await liveCallWith(deps, input.callId, input.agentId);
+  await refuseInMeeting(deps, call);
+  const who = identityOf(input.speaker);
+  if (who?.kind !== "person") throw new ForbiddenError("Only a person's ask moves the call's controls", "call.speaker");
+  return { call, who };
+}
+
+/**
+ * Someone in the call asked the agent to speak slower or faster, which it does there already: kept for every call when
+ * they may change the agent. Whether it was.
+ */
+export async function voicePace(
+  deps: BridgeDeps,
+  input: { callId: string; agentId: string; speaker: string; pace: CallPace },
+): Promise<boolean> {
+  const { call, who } = await askedControl(deps, input);
+  return keepPace(deps, who.id, { orgId: call.orgId, agentId: input.agentId, pace: input.pace }, call.id);
 }
 
 /**

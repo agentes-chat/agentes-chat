@@ -397,6 +397,22 @@ Lodi answers 409 `meeting.off` and no tool is listed. Whoever sends it needs the
   end; after an end nobody decided (nobody answered, the connection dropped) it is kept an hour, for its sender to ask
   again. The message it was sent in and the stored request of a yes it waited for keep it as sent.
 
+**Guests of a direct call.** Anyone of the workspace who may post can be rung into a DM's live call by the people of that
+DM, and joins as its guest (`call_participants.guest`). They get the call itself and nothing of the conversation, then or
+after: `callFor` stays the rule of whoever reads the conversation, so a route nobody thought of refuses them, and only what
+the call needs takes `callHere`. They never subscribe to the conversation: the call's events reach them on their own topic,
+as a view with no file they can't open and nobody who didn't come. Bringing people or agents, removing an agent and
+recording stay with the conversation's people, any of whom takes a guest out.
+
+An agent can't be asked to be discreet, so it isn't given what it shouldn't say. As a guest comes in, `calls.fresh_at` is
+set and the voice service makes every agent there forget what it knew, before the join is answered; one that can't
+(`guests` absent from its config) takes no guests. While a guest is there, the agent's context and notes hold no chat, title or
+parked work. What a guest asks runs in their own DM with that agent, by the rules of writing to it there, and so with
+their reach. Work asked before they came answers in the conversation, and the call hears only that it did.
+
+**Pace.** `agents.call_pace` (slower, normal, faster) is how fast an agent speaks, changed by whoever edits it, on its page or
+by asking it. Asked by someone who may not, it holds for that call alone.
+
 **Realtime.** A call's roster goes only on its conversation's topic (`call.started`, `call.updated`, `call.ended`),
 where every subscriber passed the access check; rings on the callee's own topic; and the sidebar's lists hear an
 id-free `calls.changed`.

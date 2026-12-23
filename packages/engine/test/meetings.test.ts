@@ -604,6 +604,7 @@ test("outside it is always the original Lodi, with the sender's words and files 
       instructions: "SECRET-PERSONA",
       appearance: { color: "red", eyes: "round", accessory: "none" },
       callLook: "expressive",
+      callPace: "faster",
       voiceId: "v9",
       voiceSource: "chosen",
     })

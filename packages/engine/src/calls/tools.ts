@@ -1,4 +1,4 @@
-import { type VoiceService, VoiceServiceError, type VoiceWord } from "@agenteschat/adapters";
+import { type CallPace, type VoiceService, VoiceServiceError, type VoiceWord } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, isNull, ne, schema } from "@agenteschat/db";
 import { getAgentCached } from "../agents";
 import { agentUsesScreen, browserOnDesktop, endCallControls, openHandoffOn } from "../browser/handoff";
@@ -28,6 +28,7 @@ import {
 } from "./calls";
 import { callControls, requireInCallWith } from "./control";
 import { tellNow } from "./now";
+import { changedAs, keepPace } from "./pace";
 import { callChannel, callTranscript, markedLine } from "./recap";
 
 const { agents, agentRuns, calls, callParticipants } = schema;
@@ -378,23 +379,35 @@ export const INVITE_TO_CALL_TOOL = "invite_to_call";
 export const SET_CALL_VOICE_TOOL = "set_call_voice";
 
 const VOICE_KINDS = new Set(["feminine", "masculine"]);
+const PACES = ["slower", "normal", "faster"] as const satisfies CallPace[];
 
 /**
  * `set_call_voice` (ADR 0298): the agent changes its own voice in calls when someone asks ("fala com outra voz", "a
- * deeper voice"), saved as chosen, so no automatic pick takes it back. Listed only in a run in a conversation whose live
- * call the agent is in: its answer is then spoken in the new voice (`sayRunAnswer`).
+ * deeper voice"), saved as chosen, so no automatic pick takes it back, or how fast it speaks, saved when who asked may
+ * change the agent and else for this call alone. Listed only in a run whose live call the agent is in (`callAt`): its
+ * answer is then spoken in the new voice (`sayRunAnswer`).
  */
 export function createCallVoiceToolSource(deps: CallsDeps): ToolSource {
   const { voice } = deps;
+  /** Speaks at `pace` in this call from now on, and in every call when who asked may change the agent. */
+  const setPace = async (ctx: ToolContext, callId: string | undefined, pace: CallPace) => {
+    const asker = await typedPersonBehindCall(ctx);
+    if (asker && (await keepPace(deps, asker, { orgId: ctx.orgId, agentId: ctx.agentId, pace })))
+      return `Your pace in calls is now ${pace}.`;
+    if (callId) await voice.agentNow(ctx.orgId, callId, ctx.agentId, { pace });
+    return `You speak at the ${pace} pace in this call only: who asked can't change your settings.`;
+  };
   const tool: ToolDefinition = {
     name: SET_CALL_VOICE_TOOL,
     description:
-      "Change your own voice in calls, when someone asks ('fala com outra voz', 'change your voice', 'a deeper voice'). `like`: other (any voice but yours), feminine, masculine, or a word for how it should sound (clear, warm, bright, soft, steady, calm, crisp, deep, light, lively, gentle, bold). Your reply after it is spoken in the new voice: ask them in a few words how it sounds.",
+      "Change your own voice in calls, when someone asks ('fala com outra voz', 'change your voice', 'a deeper voice'). `like`: other (any voice but yours), feminine, masculine, or a word for how it should sound (clear, warm, bright, soft, steady, calm, crisp, deep, light, lively, gentle, bold). `pace`: how fast you speak, when they ask you to slow down or speed up. Give one of the two or both. Your reply after it is spoken in the new voice: ask them in a few words how it sounds.",
     scope: "",
     inputSchema: {
       type: "object",
-      properties: { like: { type: "string", maxLength: 20 } },
-      required: ["like"],
+      properties: {
+        like: { type: "string", maxLength: 20 },
+        pace: { type: "string", enum: [...PACES] },
+      },
       additionalProperties: false,
     },
     describe: () => ({ title: "Change voice" }),
@@ -402,6 +415,11 @@ export function createCallVoiceToolSource(deps: CallsDeps): ToolSource {
       const like = String(input.like ?? "")
         .trim()
         .toLowerCase();
+      const pace = PACES.find((p) => p === input.pace);
+      if (!like && !pace) return { content: "Give `like`, `pace` or both.", isError: true };
+      const live = await callAt(ctx);
+      const paced = pace && (await setPace(ctx, live?.id, pace));
+      if (paced && !like) return { content: paced };
       const [me] = await ctx.db
         .select({ voiceId: agents.voiceId })
         .from(agents)
@@ -423,11 +441,26 @@ export function createCallVoiceToolSource(deps: CallsDeps): ToolSource {
       );
       // A voice no other agent here has, while there is one.
       const pick = pool.find((v) => !taken.has(v.id)) ?? (pool[0] as VoiceWord);
-      await ctx.db
-        .update(agents)
-        .set({ voiceId: pick.id, voiceSource: "chosen" })
-        .where(and(eq(agents.orgId, ctx.orgId), eq(agents.id, ctx.agentId)));
-      return { content: `Your voice in calls is now the ${pick.word} one. Ask them in a few words how it sounds.` };
+      // Asked by a guest of the call, it is theirs to change only when the agent is.
+      if (live && live.channelId !== ctx.channelId) {
+        const asker = await typedPersonBehindCall(ctx);
+        if (!asker || !(await changedAs(deps, asker, ctx, { voiceId: pick.id })))
+          return {
+            content: [paced, "Your voice wasn't changed: who asked can't change your settings. Say so in a few words."]
+              .filter(Boolean)
+              .join(" "),
+            isError: true,
+          };
+      } else
+        await ctx.db
+          .update(agents)
+          .set({ voiceId: pick.id, voiceSource: "chosen" })
+          .where(and(eq(agents.orgId, ctx.orgId), eq(agents.id, ctx.agentId)));
+      return {
+        content: [paced, `Your voice in calls is now the ${pick.word} one. Ask them in a few words how it sounds.`]
+          .filter(Boolean)
+          .join(" "),
+      };
     },
   };
   // `share_call_screen`: its computer on its tile, or off it when someone asks it to stop sharing or close it all.

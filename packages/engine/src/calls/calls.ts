@@ -142,6 +142,11 @@ export async function recordingAvailable(deps: Pick<CallsDeps, "voice" | "now" |
   return !!deps.recordings && (await voiceConfig(deps)).recording === "on";
 }
 
+/** Whether anyone of the workspace can be brought into a direct call: the voice service makes its agents forget first. */
+export async function guestsAvailable(deps: Pick<CallsDeps, "voice" | "now">) {
+  return (await voiceConfig(deps)).guests === true;
+}
+
 /** Whether people of this workspace may start calls now: the service lists it, and the workspace may work. */
 export async function callsAvailable(deps: Pick<CallsDeps, "db" | "voice" | "now">, orgId: string): Promise<boolean> {
   const config = await voiceConfig(deps);

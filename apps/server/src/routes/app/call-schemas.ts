@@ -4,6 +4,9 @@ import { z } from "@hono/zod-openapi";
 const Iso = z.string().max(40);
 const Who = z.enum(["person", "agent"]);
 
+/** How fast an agent speaks in calls. */
+export const CallPace = z.enum(["slower", "normal", "faster"]);
+
 export const CallMedia = z
   .object({
     micOn: z.boolean().nullable(),
@@ -46,7 +49,12 @@ export const CallParticipant = z
           "Agents only: why its AI can't answer in the call now; null while it can. `people`: the only ones it can't answer (absent: everyone).",
       }),
   })
-  .extend(CallMedia.shape)
+  .extend({
+    ...CallMedia.shape,
+    guest: z.literal(true).optional().openapi({
+      description: "A person brought into a direct conversation's call who isn't in the conversation.",
+    }),
+  })
   .openapi("CallParticipant");
 
 export const CallView = z
@@ -74,6 +82,10 @@ export const CallView = z
     meetingId: z.uuid().nullable().openapi({
       description:
         "The call is this outside meeting (`GET /meetings/{meetingId}`), which people only watch; null: none.",
+    }),
+    guest: z.literal(true).optional().openapi({
+      description:
+        "You are a guest in this direct conversation's call: `channelId` opens nothing for you, and the call is gone for you once it ends.",
     }),
   })
   .openapi("Call");
@@ -256,6 +268,9 @@ export const CallsAvailable = z
       description: "Calls can be started in this workspace now. False: hide every call button.",
     }),
     recording: z.boolean().openapi({ description: "Calls here can be recorded. False: hide Record." }),
+    guests: z.boolean().openapi({
+      description: "Anyone in the workspace can be brought into a direct call. False: only its conversation's people.",
+    }),
   })
   .openapi("CallsAvailable");
 
