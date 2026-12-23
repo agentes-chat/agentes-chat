@@ -5,7 +5,7 @@ import { runAuthorityById } from "./authority";
 import { NotFoundError } from "./errors";
 import { cutText } from "./format";
 import { can, getMembership } from "./organizations";
-import { chosenAudience, personBehindCall, routineCreatorOfCall, visibleToField, wikiActorOfCall } from "./requester";
+import { callAuthority, chosenAudience, routineCreatorOfCall, visibleToField, wikiActorOfCall } from "./requester";
 import { isRightHand } from "./right-hand";
 import { audienceOfConversation } from "./task-access";
 import { REFUSALS } from "./tools/run-policy";
@@ -93,13 +93,15 @@ export function createWikiToolSource(deps: Omit<WikiDeps, "db">): ToolSource {
     // A routine's instructions are its creator's request, in a room no person reads: a run its report woke sits in a
     // conversation, whose private text is no routine's to publish. An agent's own message is nobody's.
     const inRoom = await agentRoom(ctx.db, ctx.orgId, ctx.channelId);
-    const userId = (await personBehindCall(ctx)) ?? (inRoom ? await routineCreatorOfCall(ctx) : null);
+    const asked = await callAuthority(ctx);
+    const userId = asked?.personId ?? (inRoom ? await routineCreatorOfCall(ctx) : null);
     // A run stays its person's for good: someone who left asks for nothing.
     const membership = userId ? await getMembership(ctx.db, userId, ctx.orgId) : null;
     if (!userId || !membership) return null;
     // The right hand writes as its person could (ADR 0137 amendment of 2026-11-07): never past their `edit_wiki`.
     if (!can(membership, "edit_wiki") && isRightHand(await getAgentCached(ctx.db, ctx.orgId, ctx.agentId))) return null;
-    return { type: "agent", agentId: ctx.agentId, requestedByUserId: userId, channelId: ctx.channelId };
+    const byName = asked?.byName === true;
+    return { type: "agent", agentId: ctx.agentId, requestedByUserId: userId, byName, channelId: ctx.channelId };
   }
 
   const pageFailed = async (error: unknown, ctx: ToolContext, ref: string): Promise<ToolOutput> =>
