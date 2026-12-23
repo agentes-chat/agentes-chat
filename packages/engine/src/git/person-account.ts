@@ -20,8 +20,8 @@ const { agentRuns, channels, codeSessions, users } = schema;
  *   (`open_pull_request`, `githubCallAuth`).
  *
  * Their token stays on the server, as the workspace's does: the agent's computer gets a name and an address. A run
- * nobody asked for (a routine, a check that woke the agent), or that only a name says who asked for, another conversation, another repository, a person who
- * left or who connected no account: the workspace's connection, as before. In a session with several people it
+ * nobody asked for (a routine, a check that woke the agent), or that only a name says who asked for, another
+ * conversation, another repository, a person who left or who connected no account: the workspace's connection, as before. In a session with several people it
  * follows who asked that turn, so nobody acts as someone else.
  */
 export interface PersonAccount {

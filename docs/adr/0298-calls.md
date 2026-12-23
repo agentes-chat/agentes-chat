@@ -348,9 +348,9 @@ Lodi answers 409 `meeting.off` and no tool is listed. Whoever sends it needs the
 - **Who is ours.** A meeting is one member of the call (`u:meet_<id>`) that sends sound and hears agents; the people in
   it are its tiles (`seat_people`, `call_meetings.people`), and a line names the one that was lit (`by`). This server
   alone says who each is (`meeting-people.ts`): a member by what they told Lodi in the app, else by their Google picture,
-  else by their exact full name when no other tile has it. Anyone else, and a line nobody can place, is an outsider, even with one
-  member alone there: a line typed in the meeting's chat, or said by someone who left as it was heard, comes with no
-  tile. A name said aloud changes nothing. No permission of the page, and none of Lodi's sender, stands in for the
+  else by their exact full name when no other tile has it. Anyone else, and a line nobody can place, is an outsider,
+  even with one member alone there: a line typed in the meeting's chat, or said by someone who left as it was heard,
+  comes with no tile. A name said aloud changes nothing. No permission of the page, and none of Lodi's sender, stands in for the
   speaker's.
 - **Each speaker's own rights.** A member gets there what they would in the app: they hear the workspace's own context
   (`memberSystem`), and the conversation Lodi was sent from only when they read it. What they ask starts work as them, with
@@ -359,8 +359,8 @@ Lodi answers 409 `meeting.off` and no tool is listed. Whoever sends it needs the
   (`refs.apart`). With a name alone (`refs.byName`) what is only theirs stays out: their mailbox, their Vault, what they
   connected for themselves (their own git account included), direct messages, what is remembered for them, their
   reminders and devices, and the files, tasks and pages that are in a direct message, theirs or given to them by name
-  (`fileByNameSql`, `taskByNameSql`); and nothing is taught. What a role of theirs or a channel they read gives stays. They say in the app
-  which tile is theirs to have it (`that_is_me_in_meeting`), until that tile leaves.
+  (`fileByNameSql`, `taskByNameSql`); and nothing is taught. What a role of theirs or a channel they read gives stays.
+  They say in the app which tile is theirs to have it (`that_is_me_in_meeting`), until that tile leaves.
 - **An outsider has nothing.** A line of theirs that asks for work, a screen, a file or a camera is refused with the
   words to say (`refuseOutsider`) before anything is looked up, so the answer never tells whether there is any. Told to
   nobody else, and no one is asked to allow it. A member's turn and an outsider's never share a process: one remembers
