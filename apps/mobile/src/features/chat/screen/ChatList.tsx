@@ -13,12 +13,14 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 import {
   ActivityIndicator,
+  Dimensions,
   Platform,
   Text as RNText,
   type ScrollEvent,
@@ -97,6 +99,7 @@ import { ENTER } from "./constants";
 import { createValueStore, useLatest, useValueOf, type ValueStore } from "./hooks";
 import { type ListBox, placingEnd, REACH_LAST, REACH_SETTLED, reachOf, showsBar, whenIdle } from "./reach";
 import {
+  asksOverEnd,
   DIVIDER_KEY,
   dividerInPlace,
   openingDivider,
@@ -229,7 +232,7 @@ export function useListPlacement({
     | "touched"
     | "unreadAtOpening"
   >;
-  data: Pick<ChatData, "channel" | "channelThreads" | "dm" | "dmAgentId" | "list" | "top">;
+  data: Pick<ChatData, "channel" | "channelThreads" | "dm" | "dmAgentId" | "list" | "rowLook" | "top">;
 }) {
   // Measuring builds only: the opening is timed from the list's first render (`perf-bench`).
   useState(noteChatOpening);
@@ -262,7 +265,7 @@ export function useListPlacement({
     touched,
     unreadAtOpening,
   } = follow;
-  const { channel, channelThreads, dm, dmAgentId, list, top } = data;
+  const { channel, channelThreads, dm, dmAgentId, list, rowLook, top } = data;
   // ── Requests out of view ──
   // A waiting request shows while 40 points of its card do in the list's band: below the floating header (a pinned
   // card already holds that room) and above the composer, which rides the keyboard less `lift` (its dock's offset).
@@ -411,10 +414,11 @@ export function useListPlacement({
       });
     atEnd(() => {
       // A request out of view there brings its pill over the field, and the pill takes room from the list: both before
-      // anything shows, or the conversation opened and moved up a moment later.
+      // anything shows, or the conversation opened and moved up a moment later. One foreseen has its room already.
       inPlace.current = true;
+      const foreseen = asks.getAway();
       lookNow();
-      if (asks.getAway()) requestAnimationFrame(() => atEnd(show));
+      if (asks.getAway() !== foreseen) requestAnimationFrame(() => atEnd(show));
       else show();
     });
   }, [asks, listShown, listPlaced, watchList, lookNow, listRef, revealDuration]);
@@ -452,6 +456,21 @@ export function useListPlacement({
     initial.current = openingDivider(shownRows, readHold ? openingKey : null, band.current.top + BAND_GAP);
   const openingLine = initial.current ?? null;
   opensAtEnd.current = openFrom === null && !focusId;
+  // A request sure to be out of view at that end (`asksOverEnd`) has its pill over the field, and the pill its room,
+  // before the list first places itself. Found only by the look at the placed list (`revealList`), it sent the list to
+  // its end a second time with the conversation still hidden.
+  const foresee = useLatest(() => {
+    if (inPlace.current || !asks.hasWaiting()) return;
+    // The whole display, never less than this list has: what stands over the end there does here.
+    const { width, height, fontScale } = Dimensions.get("screen");
+    const room = height - (hasPin ? 0 : headerHeight) - dock.get();
+    asks.setHidden(asksOverEnd(asks.waiting(), shownRows, { room, width, fontScale, meId, look: rowLook }));
+  });
+  useLayoutEffect(() => {
+    if (!showList || openFrom !== null || focusId) return;
+    foresee();
+    return asks.watch(foresee);
+  }, [showList, openFrom, focusId, asks, foresee]);
   // The list laid out (`onReady`) shows only once where it opens is settled: placed at its end and taken to the line
   // after, it showed its end and then jumped. `SHOW_LIST_LATE_MS` still shows it whatever happens.
   const checkInitialLine = useRef<(() => void) | null>(null);

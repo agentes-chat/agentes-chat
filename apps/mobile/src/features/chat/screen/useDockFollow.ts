@@ -86,7 +86,7 @@ export function useDockFollow({
     (height: number) => {
       if (height === dock.get()) return;
       boxHeight.set(height);
-      rememberDockHeight(height, asks.getDock().entries.length);
+      rememberDockHeight(height, asks.getDock().entries.length + (asks.getAway() ? 1 : 0));
       // Only what is drawn from it redraws (`DockHeight`); the waiting requests look again at their band's new bottom.
       dock.set(height);
       watchList();

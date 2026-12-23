@@ -2,10 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { keys } from "@agenteschat/client";
 import { QueryClient } from "@tanstack/react-query";
 import { createFrameClock } from "../../src/agent/clock";
-import { BLOCKS_KEPT, BLOCKS_KEPT_CHARS, blocksOf, CHAT_TEXT } from "../../src/features/chat/logic";
+import { BLOCKS_KEPT, BLOCKS_KEPT_CHARS, blocksOf, CHAT_TEXT, PAGE_TEXT } from "../../src/features/chat/logic";
 import { betweenGestures, idleModules, prepareRecent } from "../../src/features/chat/prepare-screen";
 import { prepareOpenings, prepareRows } from "../../src/features/chat/row-text";
 import {
+  asksOverEnd,
   DIVIDER_KEY,
   dividerInPlace,
   openingDivider,
@@ -116,6 +117,59 @@ describe("opening directly on the unread line", () => {
     expect(dividerInPlace(target, "2", 112, { ...state, start: 3 })).toBe(false);
     expect(dividerInPlace(target, "2", 112, { ...state, end: 1 })).toBe(false);
     expect(dividerInPlace(target, "2", 112, { ...state, indexByKey: () => undefined })).toBe(false);
+  });
+});
+
+describe("a request sure to be out of view as a conversation opens at its end", () => {
+  const look = {
+    style: "comfortable" as const,
+    tone: "light" as const,
+    fill: null,
+    names: true,
+    faces: true,
+    text: PAGE_TEXT.md,
+  };
+  const at = { room: 600, width: 390, fontScale: 1, meId: "me", look };
+  const said = (id: string, body: string, over: Partial<Row> = {}): Row =>
+    ({ kind: "message", key: id, message: message({ id, body }), grouped: false, ...over }) as Row;
+  const ask = (id: string, messageId: string) => ({ id, messageId });
+  // Two lines each on a phone, a name over them and the air of a turn.
+  const after = (n: number, over?: Partial<Row>) =>
+    Array.from({ length: n }, (_, i) => said(`after${i}`, "Ficou pronto agora. ".repeat(4), over));
+
+  test("what came after it fills the room by itself, or the look at the placed list says", () => {
+    const asked = said("asks", "Posso fazer o merge?");
+    expect(asksOverEnd([ask("a1", "asks")], [asked, ...after(8)], at)).toEqual(["a1"]);
+    expect(asksOverEnd([ask("a1", "asks")], [asked, ...after(3)], at)).toEqual([]);
+    expect(asksOverEnd([ask("a1", "asks")], [...after(8), asked], at)).toEqual([]);
+    // A larger room or smaller words show more of the conversation.
+    expect(asksOverEnd([ask("a1", "asks")], [asked, ...after(8)], { ...at, room: 1200 })).toEqual([]);
+    expect(asksOverEnd([ask("a1", "asks")], [asked, ...after(3)], { ...at, fontScale: 2 })).toEqual(["a1"]);
+  });
+
+  test("each request by its own message, and one with no message here is never said", () => {
+    const rows = [said("one", "Pode?"), ...after(8), said("two", "E este?")];
+    expect(asksOverEnd([ask("a1", "one"), ask("a2", "one"), ask("b", "two"), ask("c", "gone")], rows, at)).toEqual([
+      "a1",
+      "a2",
+    ]);
+    expect(asksOverEnd([], rows, at)).toEqual([]);
+  });
+
+  test("a row counts for the least it can take: what isn't drawn as words counts for nothing", () => {
+    const asked = said("asks", "Posso fazer o merge?");
+    const link = Array.from({ length: 6 }, (_, i) => said(`l${i}`, `[nota](https://example.com/${"x".repeat(900)})`));
+    expect(asksOverEnd([ask("a1", "asks")], [asked, ...link], at)).toEqual([]);
+    // Lines of a report and events are short whatever they hold, and what an agent is doing comes and goes.
+    expect(asksOverEnd([ask("a1", "asks")], [asked, ...after(20, { stack: "line" } as Partial<Row>)], at)).toEqual([]);
+    const events = after(20).map((r) =>
+      r.kind === "message" ? { ...r, message: { ...r.message, meta: { bodyCode: "call_recap" } } } : r,
+    );
+    expect(asksOverEnd([ask("a1", "asks")], [asked, ...events], at)).toEqual([]);
+    const live = Array.from({ length: 20 }, (_, i) => ({ kind: "wait", key: `w${i}` }) as unknown as Row);
+    expect(asksOverEnd([ask("a1", "asks")], [asked, ...live], at)).toEqual([]);
+    // One endless message may show only its start.
+    expect(asksOverEnd([ask("a1", "asks")], [asked, said("long", "a ".repeat(20_000))], at)).toEqual([]);
   });
 });
 

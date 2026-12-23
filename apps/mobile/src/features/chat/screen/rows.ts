@@ -14,6 +14,7 @@ import { messageMediaOf } from "@agenteschat/client/lib/media";
 import { isEventLine } from "@agenteschat/client/lib/notices";
 import { routineReplyOf } from "@agenteschat/client/lib/routines";
 import { voiceOf } from "@agenteschat/client/lib/voice";
+import type { PendingAsk } from "../ask-store";
 import {
   CHAT_TEXT,
   CHAT_TEXT_MAX_SCALE,
@@ -24,6 +25,7 @@ import {
   PAGE_FACE,
   REPORT_LINE_H,
   rhythmOf,
+  rowGapOf,
 } from "../logic";
 import type { RowLook } from "../look";
 import { isOnlyWords, reportedAt, reportPartsOf, sameRoutine } from "../routine-report";
@@ -178,6 +180,49 @@ export function openingRowSize(
     count++;
   }
   return Math.round(sum / count);
+}
+
+/** An average letter at its narrowest, in ems: a line of a message never holds more letters than this lets in. */
+const NARROW = 0.42;
+/** How much of a long message counts for the least it takes: past it the row may show only its start. */
+const LEAST_LINES = 8;
+
+/** The least a row takes. One whose height hangs on more than a message's words counts as nothing. */
+function leastRow(row: Row, columns: number, lineHeight: number, meId: string | null, look: RowLook): number {
+  if (row.kind !== "message" || row.stack || row.standIn || row.talk || isEventLine(row.message.meta)) return 0;
+  const { author, body } = row.message;
+  const mine = author.type === "person" && author.id === meId;
+  // What a link or a mention points at isn't drawn.
+  const words = body.replace(/\]\([^)]*\)|<[@#][^>]*>/g, "").split("\n");
+  const lines = words.reduce((n, line) => n + Math.ceil(line.trim().length / columns), 0);
+  const named = look.names && isPage(look.style) && !row.grouped && !mine;
+  const gap = rowGapOf(look.style, { grouped: row.grouped, card: false, mine });
+  return gap + (named ? PAGE_FACE : 0) + Math.min(lines, LEAST_LINES) * lineHeight;
+}
+
+/**
+ * The waiting requests sure to be out of view once a conversation opens at its end, before its list has measured a
+ * row: what came after each one's message fills the `room` by itself, every row taken at the least it can be. One
+ * nearer the end is left to the look at the placed list (`useAskWatch`).
+ */
+export function asksOverEnd(
+  asks: readonly Pick<PendingAsk, "id" | "messageId">[],
+  rows: readonly Row[],
+  at: { room: number; width: number; fontScale: number; meId: string | null; look: RowLook },
+): string[] {
+  const { fontSize, lineHeight } = at.look.text ?? CHAT_TEXT.md;
+  const scale = Math.min(CHAT_TEXT_MAX_SCALE, Math.max(1, at.fontScale));
+  const columns = Math.max(1, Math.floor(at.width / (fontSize * scale * NARROW)));
+  const left = new Set(asks.map((a) => a.messageId));
+  const over = new Set<string>();
+  let under = 0;
+  for (let i = rows.length - 1; i >= 0 && left.size > 0; i--) {
+    const row = rows[i];
+    if (!row) continue;
+    if (row.kind === "message" && left.delete(row.message.id) && under > at.room) over.add(row.message.id);
+    under += leastRow(row, columns, lineHeight * scale, at.meId, at.look);
+  }
+  return asks.flatMap((a) => (over.has(a.messageId) ? [a.id] : []));
 }
 
 /**
