@@ -195,7 +195,7 @@ const switched: Run = {
 };
 
 /** Taking a secret off the agent's computer asks first. */
-export const RemoveSecret: StoryObj = screen(page("?tab=settings"), {
+export const RemoveSecret: StoryObj = screen(page("?tab=settings&sec=computer"), {
   state: (s) => {
     s.agentSecrets = {
       [ADA_ID]: [
