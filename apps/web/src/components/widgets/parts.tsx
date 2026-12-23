@@ -21,12 +21,12 @@ import type { TFunction } from "i18next";
 import { type MouseEvent, type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
-import { useAgentBrainOpener } from "@/components/agent-brain-opener";
 import { usePlanHold } from "@/components/ai/plan-hold";
 import { useOpenComputer } from "@/components/computer/open";
 import { useConnectAi } from "@/components/connect-ai-context";
 import { useOrg } from "@/components/org-context";
 import { colorOf } from "@/components/Sky";
+import { useWhoThinks } from "@/components/who-thinks-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useCustomHandlers } from "./custom-actions";
 
@@ -131,12 +131,12 @@ export function useWidgetCardParts(
 }
 
 /**
- * A failed widget's word in its agent's balloon (ADR 0135 §22), short as the phone's: "I couldn't update this" (or
- * that it needs an AI), never the reason's paragraph; the reason on hover (never built yet for the lack of an AI, that
- * it builds by itself once there is one, `useBuildOnceAi`; with no way to connect one here, who can) and in the
- * panel's history; beside the balloon, the way out: Connect while its agent has no AI (`useWidgetLacksAi`,
- * `useWidgetAiWay`), never Resolve then; else Resolve (an update asked now) for whoever may. Undefined unless it
- * failed (`failed`: not while a refresh waits or one was just asked).
+ * A failed widget's word in its agent's balloon (ADR 0135 §22): "I couldn't update this" (or that it needs an AI),
+ * and under it why, a few lines of it (never built yet for the lack of an AI, that it builds by itself once there is
+ * one, `useBuildOnceAi`; with no way to connect one here, who can), whole in the panel's history; beside the
+ * balloon, the way out: Connect while its agent has no AI (`useWidgetLacksAi`, `useWidgetAiWay`), never Resolve
+ * then; else Resolve (an update asked now) for whoever may. Undefined unless it failed (`failed`: not while a
+ * refresh waits or one was just asked).
  */
 function useFailureSaid(
   widget: Widget,
@@ -168,7 +168,7 @@ function useFailureSaid(
           press();
         }}
       >
-        {needsAi ? t("noAi.action") : t("widgets.failure.resolve")}
+        {needsAi ? t("connectAi.title.any") : t("widgets.failure.resolve")}
       </button>
     ),
   };
@@ -197,26 +197,19 @@ export const failureText = widgetFailureText;
  * What a widget waiting for an AI offers the viewer (the board, its panel, its notice, New widget's test): Connect to
  * whoever may set its agent's AI (for the right hand the workspace's, which a build falls back to when the AI of
  * whoever made the widget can't think; on a plan that can't take it, `reason` a plan line, a key: `planKeyIntent`),
- * else who can. Nothing on a billing hold (an AI comes after the plan, which the hold's own banner says). `overDialog`:
- * asked inside a modal dialog (New widget), where the agent's panel can't open (it leaves the page inert behind it and
- * the modal takes the clicks): Connect there, a dialog of its own stacked on top.
+ * else who can. Nothing on a billing hold (an AI comes after the plan, which the hold's own banner says).
  */
 export function useWidgetAiWay(
   agentId: string | null | undefined,
   reason?: string | null,
-  { overDialog = false }: { overDialog?: boolean } = {},
 ): { connect: () => void } | { locked: string } | null {
   const { t } = useTranslation();
   const { org, me } = useOrg();
   const dir = useDirectory(org.id);
   const connect = useConnectAi();
-  const brainOf = useAgentBrainOpener();
   const held = usePlanHold() !== null;
   const agent = agentId ? dir.agentById.get(agentId) : undefined;
   if (!agent || !connect || held) return null;
-  // Who owns or manages it: its own "Who thinks", where an account or a key is added (the right hand: Connect).
-  const toBrain = overDialog ? null : brainOf(agent.id, "switch");
-  if (toBrain) return { connect: toBrain };
   if (maySetAgentAi(agent, me.user.id, org))
     return { connect: () => connect.open({ agentId: agent.id, ...planKeyIntent(agent, reason) }) };
   return { locked: noAiLockedLine(t, agent, dir.ownerName(agent)) };
@@ -292,14 +285,15 @@ export function WidgetFoot({
 }
 
 /**
- * What ends a widget's wait sooner, beside its words, for who may do it (`widgetWaitFix`): the agent's budget or model
- * on its page, or its computer opened in place for whoever may watch it.
+ * What ends a widget's wait sooner, beside its words, for who may do it (`widgetWaitFix`): the agent's budget on
+ * its page, its "Who thinks" or its computer opened in place for whoever may watch it.
  */
 function WaitFix({ agentId, wait }: { agentId: string; wait: WidgetWait }) {
   const { t } = useTranslation();
   const { org, me } = useOrg();
   const dir = useDirectory(org.id);
   const openComputer = useOpenComputer();
+  const thinks = useWhoThinks();
   const agent = dir.anyAgent(agentId);
   // Its owner: the person, or whoever holds the role that answers for it (ADR 0085, addendum of 2026-11-21).
   const owner = !!agent && ownsAgentAs(agent, me.user.id, dir.rolesOf(me.user.id));
@@ -320,11 +314,24 @@ function WaitFix({ agentId, wait }: { agentId: string; wait: WidgetWait }) {
       </button>
     ) : null;
   if (!fix) return null;
+  if (fix === "changeModel")
+    return (
+      <Button
+        variant="bare"
+        className="wg__resolve"
+        onClick={(e) => {
+          stop(e);
+          thinks?.open(agentId);
+        }}
+      >
+        {t("usageCard.changeModel")}
+      </Button>
+    );
   return (
     <Link
       to="/org/$orgId/agents/$agentId"
       params={{ orgId: org.id, agentId }}
-      search={{ tab: "settings", sec: fix === "raiseBudget" ? "budget" : "brain" }}
+      search={{ tab: "settings", sec: "budget" }}
       className="wg__resolve"
       onClick={stop}
     >

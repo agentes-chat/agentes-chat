@@ -142,7 +142,6 @@ function ShareBody({ board, onClose }: { board: DashboardSummary; onClose: () =>
         add: t("dashboards.share.addRole"),
         addList: t("dashboards.share.addRole"),
         addSearch: t("aiHub.detail.searchRoles"),
-        noResults: t("dashboards.audience.noRoles"),
         removeOf: (name) => t("share.remove", { name }),
         levelOf: (name) => t("share.levelOf", { name }),
         close: t("common.close"),

@@ -3,21 +3,12 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  overflow: hidden;
-  border-radius: var(--radius-section);
-  background: var(--raised);
-  box-shadow: var(--e1), var(--top);
   /* A narrow list puts a row's buttons under its words. */
   container-type: inline-size;
 }
 .trash-list__row {
-  display: flex;
+  flex-wrap: nowrap;
   align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--row-py) var(--space-4);
-}
-.trash-list__row + .trash-list__row {
-  border-top: 1px solid var(--line);
 }
 /* On the axis of the row's first line, which its buttons set. */
 .trash-list__pick {

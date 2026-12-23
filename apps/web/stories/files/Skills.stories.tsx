@@ -11,6 +11,7 @@ const meta = {
       route: "/org/$orgId/skills/",
       files: [
         "components/skills/SkillsPage.tsx",
+        "components/skills/SkillAgentsDialog.tsx",
         "components/skills/SkillPage.tsx",
         "components/skills/TeachSkillDialog.tsx",
         "components/Skills.tsx",
@@ -41,7 +42,7 @@ export const NoResults: StoryObj = screen(skills, {
   play: async () => {
     const [search] = await page().findAllByRole("searchbox", { name: "Search skills" }, { timeout: 5000 });
     await userEvent.type(search as HTMLElement, "zzzz-nothing");
-    await page().findByText(/No skill matches/, {}, { timeout: 5000 });
+    await page().findByText(/Nothing found for/, {}, { timeout: 5000 });
   },
 });
 

@@ -295,7 +295,7 @@ export function SkillsPage({
     items.length === 0 ? (
       <EmptyState
         size="panel"
-        title={q ? t("skills.noResults", { q }) : t("skills.page.noneHere")}
+        title={q ? t("common.noMatch", { q }) : t("skills.page.noneHere")}
         actions={q ? <Button onClick={() => setQ("")}>{t("filters.clearSearch")}</Button> : undefined}
       />
     ) : (

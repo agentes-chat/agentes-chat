@@ -37,9 +37,9 @@ export function TrashList({
   const picked = [...picks.picked];
   return (
     <>
-      <ul className="trash-list ac-bulkbar-room">
+      <ul className="ac-list trash-list ac-bulkbar-room">
         {items.map((item) => (
-          <li key={item.id} className="trash-list__row">
+          <li key={item.id} className="ac-list__row trash-list__row">
             {onRestore && (
               <span className="trash-list__pick">
                 <Checkbox
