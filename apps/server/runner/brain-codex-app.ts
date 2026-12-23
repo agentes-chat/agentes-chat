@@ -111,8 +111,8 @@ import type { Spawn } from "./scope-gate";
  * - `codex exec` instead (its turns answer steering with `unsupported`): an
  *   HTTP bridge (its token is per run), a Codex older than
  *   `CODEX_APP_MIN_VERSION`, all processes busy, an app-server that fails to
- *   start or to `initialize` (for that binary and version, `BROKEN_MS`), or one
- *   that dies mid-turn (that turn runs again with exec, resuming the thread).
+ *   start or to `initialize` for a turn (no other starts for that binary and
+ *   version during `BROKEN_MS`; the open ones go on), or one that dies mid-turn (that turn runs again with exec, resuming the thread).
  *   A turn where Codex would load someone's own rules runs on exec as well,
  *   which leaves them out (`codexRulesNear` in `runCodexTurn`): an allow there
  *   would run a command outside the sandbox and never ask the runner.
@@ -946,6 +946,8 @@ export class CodexAppServers implements CodexAppRunner {
   private readonly turns = new Map<string, string | null>();
   /** `<bin>@<version>` whose app-server didn't start, and until when its turns run on exec. */
   private readonly broken = new Map<string, number>();
+  /** Early starts under way that no turn waits for (by key). */
+  private readonly unasked = new Set<string>();
   /** The folder each conversation's and each agent's last turn ran in (by key and by agent), oldest first. */
   private readonly folders = new Map<string, string>();
   private closed = false;
@@ -1037,10 +1039,11 @@ export class CodexAppServers implements CodexAppRunner {
         this.execRuns.delete(input.runId);
       }
     };
-    if (!this.serves(input, opts)) return viaExec();
+    if (!this.serves(input)) return viaExec();
     const threadKey = codexThreadKey(input.sessionId, input.account?.id);
     const key = `${input.agentId}:${threadKey}`;
     const prev = this.chains.get(key) ?? Promise.resolve();
+    this.unasked.delete(key);
     const run = prev.catch(() => undefined).then(() => this.runTurn(key, threadKey, input, opts));
     this.chains.set(key, run);
     let handled = false;
@@ -1054,10 +1057,14 @@ export class CodexAppServers implements CodexAppRunner {
     if (!handled) await viaExec();
   }
 
-  /** Whether this input runs on an app-server here, rather than on `codex exec`. */
-  private serves(input: CodexTurnInput & { version: string }, opts: CodexTurnOptions) {
-    if (this.closed || input.mcp.url || !input.agentId || !codexAtLeast(input.version)) return false;
-    return (this.broken.get(`${opts.bin ?? "codex"}@${input.version}`) ?? 0) <= Date.now();
+  /** Whether this input may run on an app-server here, rather than on `codex exec`. */
+  private serves(input: CodexTurnInput & { version: string }) {
+    return !this.closed && !input.mcp.url && !!input.agentId && codexAtLeast(input.version);
+  }
+
+  /** Whether that Codex missed a start lately: none is tried again yet, but a process already open keeps its turns. */
+  private isBroken(input: { version: string }, opts: CodexTurnOptions) {
+    return (this.broken.get(`${opts.bin ?? "codex"}@${input.version}`) ?? 0) > Date.now();
   }
 
   lastFolder(agentId: string, sessionId: string, account?: string) {
@@ -1078,7 +1085,9 @@ export class CodexAppServers implements CodexAppRunner {
   async prewarm(input: CodexTurnInput & { version: string }, opts: CodexTurnOptions): Promise<BrainWarmReply> {
     const key = `${input.agentId}:${codexThreadKey(input.sessionId, input.account?.id)}`;
     // A turn of the session, or another early start: the process is its to start.
-    if (!this.serves(input, opts) || this.chains.has(key)) return { open: this.isOpen(key), started: false };
+    if (!this.serves(input) || this.isBroken(input, opts) || this.chains.has(key))
+      return { open: this.isOpen(key), started: false };
+    this.unasked.add(key);
     const run = this.startAhead(key, input, opts);
     this.chains.set(key, run);
     // Held like a turn, so no route of that sign-in starts beside it.
@@ -1088,6 +1097,7 @@ export class CodexAppServers implements CodexAppRunner {
       return { open: this.isOpen(key), started };
     } finally {
       this.turns.delete(input.runId);
+      this.unasked.delete(key);
       if (this.chains.get(key) === run) this.chains.delete(key);
     }
   }
@@ -1187,6 +1197,8 @@ export class CodexAppServers implements CodexAppRunner {
     const warm = live !== undefined;
     opts.warm?.(warm);
     if (!live) {
+      // Read here, past the wait for an early start: one that just failed isn't tried a second time for this turn.
+      if (this.isBroken(input, opts)) return false;
       const agent = input.agentId ?? "";
       const lru = this.alive(agent) >= this.max ? this.lruIdle(agent) : undefined;
       if (lru) this.drop(lru);
@@ -1282,7 +1294,8 @@ export class CodexAppServers implements CodexAppRunner {
       this.log(
         `codex app-server handshake failed (${err instanceof Error ? err.message : String(err)}${tail ? `: ${tail}` : ""}); using codex exec`,
       );
-      this.broken.set(brokenKey, Date.now() + BROKEN_MS);
+      // A guess that failed with no turn waiting for it takes nobody's app-server away.
+      if (!this.unasked.has(key)) this.broken.set(brokenKey, Date.now() + BROKEN_MS);
       client.close(0);
       return null;
     }

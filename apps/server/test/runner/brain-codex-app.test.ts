@@ -41,7 +41,7 @@ import { removeDirs, tempDir, waitFor } from "./helpers";
 
 const dirs: string[] = [];
 const servers: CodexAppServers[] = [];
-const ENV = ["FAKE_CODEX_LOG", "FAKE_CODEX_NO_APP", "FAKE_CODEX_EXEC_MS", "FAKE_CODEX_LISTS"];
+const ENV = ["FAKE_CODEX_LOG", "FAKE_CODEX_NO_APP", "FAKE_CODEX_HANG", "FAKE_CODEX_EXEC_MS", "FAKE_CODEX_LISTS"];
 const CODEX_HOME = process.env.CODEX_HOME;
 afterEach(() => {
   setSystemTime();
@@ -68,6 +68,7 @@ async function setup(
     ask?: CodexAppServersOptions["ask"];
     onRateLimits?: CodexAppServersOptions["onRateLimits"];
     maxProcesses?: number;
+    startTimeoutMs?: number;
   } = {},
 ) {
   const root = tempDir("brain-codex-app-");
@@ -89,6 +90,7 @@ async function setup(
     runs,
     deltaMs: 5,
     ...(opts.maxProcesses ? { maxProcesses: opts.maxProcesses } : {}),
+    ...(opts.startTimeoutMs ? { startTimeoutMs: opts.startTimeoutMs } : {}),
     ...(opts.ask ? { ask: opts.ask } : {}),
     ...(opts.onRateLimits ? { onRateLimits: opts.onRateLimits } : {}),
   });
@@ -728,6 +730,54 @@ test.skipIf(!posix)(
     expect(turn.events.at(-1)).toMatchObject({ type: "done", text: "pong" });
     expect(t.starts()).toHaveLength(1);
     expect(t.rpcs("thread/start")).toEqual([expect.objectContaining({ developerInstructions: "You are Dev." })]);
+  },
+  20_000,
+);
+
+test.skipIf(!posix)(
+  "a turn that waits for an early start that fails goes to exec at once, and so does the next one",
+  async () => {
+    const t = await setup({ startTimeoutMs: 600 });
+    process.env.FAKE_CODEX_HANG = "1";
+    const early = warmUp(t, { cwd: "app" });
+    await waitFor(() => t.starts().length === 1, 10_000);
+    const turn = start(t.ctx, request(1, "hi"));
+    expect(await early).toEqual({ open: false, started: false });
+    await turn.done;
+    expect(turn.events.at(-1)).toMatchObject({ type: "done", text: "exec: hi" });
+    await start(t.ctx, request(2, "again")).done;
+    expect(t.starts().map((s) => s.start)).toEqual(["app-server", "exec", "exec"]);
+  },
+  20_000,
+);
+
+test.skipIf(!posix)(
+  "an early start that fails with no turn waiting for it leaves the next turn its app-server",
+  async () => {
+    const t = await setup({ startTimeoutMs: 600 });
+    process.env.FAKE_CODEX_HANG = "1";
+    expect(await warmUp(t, { cwd: "app" })).toEqual({ open: false, started: false });
+    delete process.env.FAKE_CODEX_HANG;
+    const turn = start(t.ctx, request(1, "hi"));
+    await turn.done;
+    expect(turn.events.at(-1)).toMatchObject({ type: "done", text: "pong" });
+    expect(t.starts().map((s) => s.start)).toEqual(["app-server", "app-server"]);
+  },
+  20_000,
+);
+
+test.skipIf(!posix)(
+  "a conversation whose app-server is open stays on it when another one's fails to start: exec's turns would be missing from its thread",
+  async () => {
+    const t = await setup();
+    await start(t.ctx, request(1, "hi")).done;
+    process.env.FAKE_CODEX_NO_APP = "1";
+    const other = { id: "0193cccc-0000-7000-8000-000000000002", resume: false };
+    await start(t.ctx, request(2, "hi", { session: other })).done;
+    const next = start(t.ctx, request(3, "hi"));
+    await next.done;
+    expect(next.events.at(-1)).toMatchObject({ type: "done", text: "pong" });
+    expect(t.starts().map((s) => s.start)).toEqual(["app-server", "app-server", "exec"]);
   },
   20_000,
 );

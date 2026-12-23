@@ -4,6 +4,7 @@
 // line, no `jsonrpc` field).
 // Each start and each request is appended to $FAKE_CODEX_LOG (JSON lines).
 // $FAKE_CODEX_NO_APP: `app-server` is an unknown subcommand (an older CLI).
+// $FAKE_CODEX_HANG: `app-server` starts and never answers (a computer under load).
 // The turn's prompt drives the app-server: "TOOLS" (a command, an edit, our
 // bridge's call, a message whole and one streamed), "WAIT" (stays in progress
 // until steered or interrupted), "WAIT_END" (ends the turn when steered, then
@@ -77,7 +78,8 @@ if (args.includes("sandbox")) {
     process.stderr.write("error: unrecognized subcommand 'app-server'\n");
     process.exit(2);
   }
-  appServer();
+  if (process.env.FAKE_CODEX_HANG) process.stdin.resume();
+  else appServer();
 } else {
   process.exit(2);
 }
