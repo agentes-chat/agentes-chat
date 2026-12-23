@@ -4365,7 +4365,8 @@
     "value": "Your first agent"
   },
   "onboarding.meet.apps": {
-    "value": "Connect the apps it works in"
+    "value": "Connect the apps he works in",
+    "female": "Connect the apps she works in"
   },
   "onboarding.meet.connect": {
     "value": "Connect"
@@ -9402,7 +9403,8 @@
     "value": "You can also ask in the chat, like “use my Claude plan”."
   },
   "noAi.agent": {
-    "value": "{{name}} won't reply because it has no AI connected."
+    "value": "{{name}} won't reply because he has no AI connected.",
+    "female": "{{name}} won't reply because she has no AI connected."
   },
   "noAi.cliMissing": {
     "value": "{{name}} won't reply: the AI's program isn't installed on the computer."
@@ -9411,7 +9413,8 @@
     "value": "{{name}} won't reply: the AI needs a computer and there is none."
   },
   "noAi.signedOut": {
-    "value": "{{name}} won't reply because its AI is signed out."
+    "value": "{{name}} won't reply because his AI is signed out.",
+    "female": "{{name}} won't reply because her AI is signed out."
   },
   "noAi.signedOutAccount": {
     "value": "{{name}} can't think: {{account}} is signed out."
@@ -10753,7 +10756,8 @@
     "value": "{{role}} · owned by the admins"
   },
   "dm.emptyAgent": {
-    "value": "Ask it to remember, forget or work differently."
+    "value": "Ask him to remember, forget or work differently.",
+    "female": "Ask her to remember, forget or work differently."
   },
   "dm.opening": {
     "value": "Opening the conversation…"
@@ -10786,16 +10790,20 @@
     "value": "Who the message didn't call directly"
   },
   "reach.handed": {
-    "value": "Handed to <b>{{name}}</b> by direct message, it isn't {{place}}"
+    "value": "Handed to <b>{{name}}</b> by direct message, he isn't {{place}}",
+    "female": "Handed to <b>{{name}}</b> by direct message, she isn't {{place}}"
   },
   "reach.consulted": {
-    "value": "Asked <b>{{name}}</b> privately: it answers me, not here directly"
+    "value": "Asked <b>{{name}}</b> privately: he answers me, not here directly",
+    "female": "Asked <b>{{name}}</b> privately: she answers me, not here directly"
   },
   "reach.private": {
-    "value": "Didn't pass this on to <b>{{name}}</b>: it isn't {{place}}, and what's said here stays here"
+    "value": "Didn't pass this on to <b>{{name}}</b>: he isn't {{place}}, and what's said here stays here",
+    "female": "Didn't pass this on to <b>{{name}}</b>: she isn't {{place}}, and what's said here stays here"
   },
   "reach.noAi": {
-    "value": "Couldn't hand this to <b>{{name}}</b>: it isn't {{place}} and has no AI connected yet"
+    "value": "Couldn't hand this to <b>{{name}}</b>: he isn't {{place}} and has no AI connected yet",
+    "female": "Couldn't hand this to <b>{{name}}</b>: she isn't {{place}} and has no AI connected yet"
   },
   "reach.inChannel": {
     "value": "in #{{name}}"
@@ -10804,7 +10812,8 @@
     "value": "in this conversation"
   },
   "reach.blocked": {
-    "value": "Couldn't call <b>{{name}}</b>: only the people who look after it can"
+    "value": "Couldn't call <b>{{name}}</b>: only the people who look after him can",
+    "female": "Couldn't call <b>{{name}}</b>: only the people who look after her can"
   },
   "reach.routineRead": {
     "value": "Couldn't call <b>{{name}}</b>: this routine only looks and tells"
@@ -10825,13 +10834,15 @@
     "value": "{{name}} joined the channel."
   },
   "reach.allow": {
-    "value": "Let {{person}} talk to it"
+    "value": "Let {{person}} talk to him",
+    "female": "Let {{person}} talk to her"
   },
   "reach.allowed": {
     "value": "{{person}} can now talk to {{name}}."
   },
   "reach.allowMe": {
-    "value": "Let me talk to it"
+    "value": "Let me talk to him",
+    "female": "Let me talk to her"
   },
   "reach.allowedMe": {
     "value": "You can now talk to {{name}}."
@@ -10840,7 +10851,8 @@
     "value": "Remove mailbox access?"
   },
   "reach.mailLoss": {
-    "value": "{{name}} has access to the mailbox of {{owners}}. With more people talking to it, they could reach those emails through it, so that access is removed. Whoever connected the mailbox can give it again."
+    "value": "{{name}} has access to the mailbox of {{owners}}. With more people talking to him, they could reach those emails through him, so that access is removed. Whoever connected the mailbox can give it again.",
+    "female": "{{name}} has access to the mailbox of {{owners}}. With more people talking to her, they could reach those emails through her, so that access is removed. Whoever connected the mailbox can give it again."
   },
   "reach.planTitle": {
     "value": "Use {{owner}}'s plan?"
@@ -11860,16 +11872,19 @@
     "value": "They stop seeing the channel and getting its messages. You can add them back later."
   },
   "channelMembers.removeAgentBody": {
-    "value": "It stops reading and answering in this channel. You can add it back later."
+    "value": "He stops reading and answering in this channel. You can add him back later.",
+    "female": "She stops reading and answering in this channel. You can add her back later."
   },
   "channelMembers.removeConfirm": {
     "value": "Remove from channel"
   },
   "channelMembers.replyHeading": {
-    "value": "When it answers"
+    "value": "When he answers",
+    "female": "When she answers"
   },
   "channelMembers.replyAlone": {
-    "value": "On its own"
+    "value": "On his own",
+    "female": "On her own"
   },
   "channelMembers.replyAloneHelp": {
     "value": "Answers when the topic calls for it, no @ needed"
@@ -11878,7 +11893,8 @@
     "value": "Also answers replies and follow-ups"
   },
   "channelMembers.replyAloneOff": {
-    "value": "For now it answers only when mentioned"
+    "value": "For now he answers only when mentioned",
+    "female": "For now she answers only when mentioned"
   },
   "channelMembers.replyMention": {
     "value": "When mentioned"
@@ -11887,7 +11903,8 @@
     "value": "Only answers when someone writes @{{handle}}"
   },
   "channelMembers.aloneLine": {
-    "value": "Joins the conversation on its own"
+    "value": "Joins the conversation on his own",
+    "female": "Joins the conversation on her own"
   },
   "channelMembers.mentionLine": {
     "value": "Waits for someone to write @{{handle}}"
@@ -16087,7 +16104,8 @@
     "value": "its own key"
   },
   "agent.noInstructions": {
-    "value": "{{name}} has no instructions yet. Say how it should work."
+    "value": "{{name}} has no instructions yet. Say how he should work.",
+    "female": "{{name}} has no instructions yet. Say how she should work."
   },
   "agent.savedToast": {
     "value": "{{name}}'s changes saved."
@@ -17284,7 +17302,8 @@
     "value": "Where does {{name}} work?"
   },
   "agentPage.work.computer.sub": {
-    "value": "Where it runs programs and keeps its files."
+    "value": "Where he runs programs and keeps his files.",
+    "female": "Where she runs programs and keeps her files."
   },
   "agentPage.work.computer.online": {
     "value": "On"
@@ -17642,10 +17661,10 @@
     "value": "What it does"
   },
   "agentPage.facts.locked": {
-    "value": "{{name}}'s instructions, memory, tools, conversations, routines and files stay with {{owner}}, whoever they ask to edit it and the admins."
+    "value": "{{name}}'s instructions, memory, tools, conversations, routines and files stay with {{owner}}, the people {{owner}} asks to edit them and the admins."
   },
   "agentPage.facts.lockedNoOwner": {
-    "value": "{{name}}'s instructions, memory, tools, conversations, routines and files stay with whoever edits it and the admins."
+    "value": "{{name}}'s instructions, memory, tools, conversations, routines and files stay with the people who edit them and the admins."
   },
   "agentPage.facts.ask": {
     "value": "Ask {{owner}}"
@@ -17675,13 +17694,15 @@
     "value": "See access"
   },
   "agentPage.overview.who": {
-    "value": "Who answers for it"
+    "value": "Who answers for him",
+    "female": "Who answers for her"
   },
   "agentPage.overview.ownerRole": {
     "value": "Owner · gets approvals and budget alerts"
   },
   "agentPage.overview.where": {
-    "value": "Where it works"
+    "value": "Where he works",
+    "female": "Where she works"
   },
   "agentPage.overview.noChannels": {
     "value": "No channels: call @{{handle}} or send a direct message."
@@ -17886,7 +17907,7 @@
     "value": "Notebook"
   },
   "agentPage.memory.notebook.hint": {
-    "value": "What {{name}} writes down to pick up where it left off. Every conversation of {{name}} reads this page."
+    "value": "What {{name}} writes down to pick up from the same point later. Every conversation of {{name}} reads this page."
   },
   "agentPage.memory.notebook.fromYourDm": {
     "value": "From your DM, only you see it"
@@ -18258,10 +18279,12 @@
     "value": "Folders on the computer"
   },
   "agentPage.computer.foldersOwn": {
-    "value": "Only uses its own folder."
+    "value": "Only uses his own folder.",
+    "female": "Only uses her own folder."
   },
   "agentPage.computer.foldersMore": {
-    "value": "Besides its own folder, it uses these:"
+    "value": "Besides his own folder, he uses these:",
+    "female": "Besides her own folder, she uses these:"
   },
   "agentPage.computer.foldersUnknown": {
     "value": "{{machine}} hasn't reported its allowed folders yet."
@@ -18462,10 +18485,10 @@
     "value": "{{name}} was archived."
   },
   "agentPage.archive.intro": {
-    "value": "{{name}} leaves the team. Choose what happens to what depends on it."
+    "value": "{{name}} leaves the team. Choose what happens to the work this agent leaves behind."
   },
   "agentPage.archive.alone": {
-    "value": "{{name}} leaves the team. Nothing depends on it."
+    "value": "{{name}} leaves the team. No work is left behind."
   },
   "agentPage.archive.kept": {
     "value": "Kept: memory, conversations, apps, keys, its computer and sign-in. Unarchiving brings it all back."
@@ -18552,7 +18575,7 @@
     "value": "Delete"
   },
   "agentPage.delete.help": {
-    "value": "For good. Its messages stay, with its name and face."
+    "value": "For good. The messages stay, with the agent's name and face."
   },
   "agentPage.delete.title": {
     "value": "Delete {{name}} for good?"
@@ -18561,7 +18584,7 @@
     "value": "Goes now: instructions, memory, routines, access, budget, channels and its sign-in on the computer."
   },
   "agentPage.delete.stays": {
-    "value": "Stays: its messages and threads, with its name and face, and its usage in the reports."
+    "value": "Stays: the messages and threads, with the agent's name and face, and the usage in the reports."
   },
   "agentPage.delete.typeName": {
     "value": "Type {{name}} to confirm"
@@ -20089,7 +20112,8 @@
     "value": "With a plan, on a computer"
   },
   "newAgent.planOnlyOwner": {
-    "value": "On a plan, {{name}} starts answering only {{owner}}. On {{name}}'s page, {{owner}} can choose whether it answers other people."
+    "value": "On a plan, {{name}} starts answering only {{owner}}. On {{name}}'s page, {{owner}} can choose whether he answers other people.",
+    "female": "On a plan, {{name}} starts answering only {{owner}}. On {{name}}'s page, {{owner}} can choose whether she answers other people."
   },
   "newAgent.partly": {
     "value": "{{name}} is ready, but part of what you chose wasn't saved. {{reason}}"
@@ -22770,7 +22794,8 @@
     "value": "Ask to continue"
   },
   "issues.work.resumed": {
-    "value": "Asked. {{name}} picks up where it left off."
+    "value": "Asked. {{name}} picks up where he left off.",
+    "female": "Asked. {{name}} picks up where she left off."
   },
   "issues.work.reason.failed": {
     "value": "The last run failed."
@@ -24690,7 +24715,8 @@
     "value": "{{cost}} on the API"
   },
   "routines.reachWarning.blocked": {
-    "value": "This routine won't be able to call <b>{{name}}</b>: only the people who look after it can. The rest of the routine runs as usual."
+    "value": "This routine won't be able to call <b>{{name}}</b>: only the people who look after him can. The rest of the routine runs as usual.",
+    "female": "This routine won't be able to call <b>{{name}}</b>: only the people who look after her can. The rest of the routine runs as usual."
   },
   "routines.report.always": {
     "value": "Every time"
@@ -25182,7 +25208,8 @@
     "value": "{{name}} (the agent itself)"
   },
   "missions.executor.agentText": {
-    "value": "{{name}} codes straight on the computer, with its own tools."
+    "value": "{{name}} codes straight on the computer, with his own tools.",
+    "female": "{{name}} codes straight on the computer, with her own tools."
   },
   "missions.readOnlyNote": {
     "value": "You can read along. To ask for something, ask to take part."
@@ -26331,7 +26358,8 @@
     "value": "DM with {{name}}"
   },
   "missions.new.homeHint": {
-    "value": "The mission gets a thread: that's where {{name}} talks, asks for decisions and shows its work."
+    "value": "The mission gets a thread: that's where {{name}} talks, asks for decisions and shows his work.",
+    "female": "The mission gets a thread: that's where {{name}} talks, asks for decisions and shows her work."
   },
   "missions.new.offline": {
     "value": "{{name}} is offline. The plan starts when it's back."
@@ -26505,7 +26533,8 @@
     "value": "Does it on the computer."
   },
   "missions.settings.executor.agentText": {
-    "value": "{{name}} does it, with its own tools."
+    "value": "{{name}} does it, with his own tools.",
+    "female": "{{name}} does it, with her own tools."
   },
   "missions.settings.executor.locked": {
     "value": "It can't change once the mission has started."
@@ -29461,7 +29490,8 @@
     "value": "{{name}} answers only you, on your {{plan}}."
   },
   "aiAccounts.share.line.on": {
-    "value": "{{name}} answers anyone who can talk to it, on your {{plan}}."
+    "value": "{{name}} answers anyone who can talk to him, on your {{plan}}.",
+    "female": "{{name}} answers anyone who can talk to her, on your {{plan}}."
   },
   "aiAccounts.share.line.offAll": {
     "value": "They answer only you, on your {{plan}}."
@@ -29473,7 +29503,8 @@
     "value": "{{name}} answers only {{owner}}, on {{owner}}'s {{plan}}."
   },
   "aiAccounts.share.lineOf.on": {
-    "value": "{{name}} answers anyone who can talk to it, on {{owner}}'s {{plan}}."
+    "value": "{{name}} answers anyone who can talk to him, on {{owner}}'s {{plan}}.",
+    "female": "{{name}} answers anyone who can talk to her, on {{owner}}'s {{plan}}."
   },
   "aiAccounts.share.plan.own": {
     "value": "{{provider}} plan"
@@ -29881,7 +29912,8 @@
     "value": "Other agents can consult {{name}}"
   },
   "audience.consultableHint": {
-    "value": "For people not on the list, it answers only the agent that asked, never them directly. Sensitive actions still need approval from the people who look after it."
+    "value": "For people not on the list, he answers only the agent that asked, never them directly. Sensitive actions still need approval from the people who look after him.",
+    "female": "For people not on the list, she answers only the agent that asked, never them directly. Sensitive actions still need approval from the people who look after her."
   },
   "audience.agents.consulted": {
     "value": "This covers people only. Other agents can still consult {{name}} for anyone not on the list."
@@ -34815,7 +34847,8 @@
     "value": "Searches messages, summaries and facts in the channels."
   },
   "access.areaText.context.write": {
-    "value": "Searches the context and keeps its own notes."
+    "value": "Searches the context and keeps his own notes.",
+    "female": "Searches the context and keeps her own notes."
   },
   "access.areaText.drive.read": {
     "value": "Reads Drive files."
@@ -34854,13 +34887,15 @@
     "value": "Runs code on the agent's computer."
   },
   "access.areaText.browser.write": {
-    "value": "Browses websites in its own browser, on its computer. Logins are kept per agent. Can also use tabs someone explicitly shares through the extension."
+    "value": "Browses websites in his own browser, on his computer. Logins are kept per agent. Can also use tabs someone explicitly shares through the extension.",
+    "female": "Browses websites in her own browser, on her computer. Logins are kept per agent. Can also use tabs someone explicitly shares through the extension."
   },
   "access.areaText.setup.write": {
     "value": "Offers to connect an AI and creates channels for whoever asked."
   },
   "access.areaText.desktop.write": {
-    "value": "Uses any app on its own desktop on its computer, while people watch or take control. Needs Run code too."
+    "value": "Uses any app on his own desktop on his computer, while people watch or take control. Needs Run code too.",
+    "female": "Uses any app on her own desktop on her computer, while people watch or take control. Needs Run code too."
   },
   "access.areaText.vault.read": {
     "value": "Sees and uses what the Vault shares with it, without seeing passwords or keys."
@@ -36813,7 +36848,8 @@
     "value": "The repositories are enforced."
   },
   "repos.realText": {
-    "value": "Outside the list, {{name}} doesn't download or send code or open PRs. It says so in the chat and shows who can allow it."
+    "value": "Outside the list, {{name}} doesn't download or send code or open PRs. He says so in the chat and shows who can allow it.",
+    "female": "Outside the list, {{name}} doesn't download or send code or open PRs. She says so in the chat and shows who can allow it."
   },
   "repos.allow": {
     "value": "Allow {{repo}}"
@@ -45444,10 +45480,12 @@
     "value": "Agents that use this computer"
   },
   "machines.page.agentFolders": {
-    "value": "Uses {{folders}} and its own folder"
+    "value": "Uses {{folders}} and his own folder",
+    "female": "Uses {{folders}} and her own folder"
   },
   "machines.page.agentOwnFolder": {
-    "value": "Only its own folder"
+    "value": "Only his own folder",
+    "female": "Only her own folder"
   },
   "machines.shared.title": {
     "value": "Shared folder"
@@ -52386,7 +52424,8 @@
     "value": "joined in"
   },
   "chat.joined.tip": {
-    "value": "Nobody called {{name}}. It joined to help."
+    "value": "Nobody called {{name}}. He joined to help.",
+    "female": "Nobody called {{name}}. She joined to help."
   },
   "chat.work.steps": {
     "value": {
@@ -52398,7 +52437,8 @@
     "value": "Couldn't load the steps."
   },
   "chat.work.block": {
-    "value": "What it did"
+    "value": "What he did",
+    "female": "What she did"
   },
   "chat.work.used": {
     "value": {
@@ -54807,7 +54847,8 @@
     "value": "Couldn't save. Try again."
   },
   "browser.agent.signedIn": {
-    "value": "{{name}} stays signed in to the sites it enters, on this computer."
+    "value": "{{name}} stays signed in to the sites he enters, on this computer.",
+    "female": "{{name}} stays signed in to the sites she enters, on this computer."
   },
   "browser.profiles.title": {
     "value": "Browser profiles"
@@ -54924,7 +54965,7 @@
     "value": "{{name}}'s profile"
   },
   "browser.profiles.ownText": {
-    "value": "Only for this agent, with the sign-ins it makes"
+    "value": "Only this agent's sign-ins"
   },
   "browser.profiles.default": {
     "value": "Default"
@@ -54945,8 +54986,8 @@
     "value": "{{person}} is using {{profile}}"
   },
   "browser.profiles.waitingNext": {
-    "value": "<who/> goes on by itself when {{holder}} is done",
-    "female": "<who/> goes on by itself when {{holder}} is done"
+    "value": "<who/> goes on by himself when {{holder}} is done",
+    "female": "<who/> goes on by herself when {{holder}} is done"
   },
   "browser.profiles.controlSub": {
     "value": "Browser profile · you're in control · the agents wait"
@@ -55051,7 +55092,8 @@
     "value": "Stop"
   },
   "browser.machine.stopConfirm": {
-    "value": "Close {{name}}'s browser now? What it was doing stops here."
+    "value": "Close {{name}}'s browser now? What he was doing stops here.",
+    "female": "Close {{name}}'s browser now? What she was doing stops here."
   },
   "browser.machine.stopped": {
     "value": "{{name}}'s browser closed."
@@ -56746,7 +56788,8 @@
     "value": "This computer needs both the screen and commands on."
   },
   "desktop.use.agent": {
-    "value": "{{name}} can't use apps on its screen on {{computer}} yet."
+    "value": "{{name}} can't use apps on his screen on {{computer}} yet.",
+    "female": "{{name}} can't use apps on her screen on {{computer}} yet."
   },
   "desktop.browserOnly.title": {
     "value": "You're in the browser, not the whole computer"
@@ -59776,7 +59819,7 @@
     "value": "Customer service"
   },
   "teamTemplates.agents.iara.line": {
-    "value": "Answers customers on WhatsApp and email. Calls you when it doesn't know."
+    "value": "Answers customers on WhatsApp and email. Calls you when she doesn't know."
   },
   "teamTemplates.agents.iara.routine": {
     "value": "Sum up what was left unanswered"
@@ -60391,7 +60434,8 @@
     "value": "{{name}} is still working"
   },
   "arrival.welcome.ready.delivery.workingLine": {
-    "value": "It says so in this conversation when it's done."
+    "value": "He says so in this conversation when he's done.",
+    "female": "She says so in this conversation when she's done."
   },
   "arrival.welcome.ready.delivery.see": {
     "value": "See the delivery"
