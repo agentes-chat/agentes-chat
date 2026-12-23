@@ -47,6 +47,7 @@ import {
   connectorMediaLinks,
   connectorsInReview,
   createAgentGifPoster,
+  createAgentMailToolSource,
   createAgentStyleToolSource,
   createApprovalRequestToolSource,
   createArtifactToolSource,

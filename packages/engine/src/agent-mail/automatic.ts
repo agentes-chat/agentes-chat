@@ -26,7 +26,7 @@ const MARKED = [
 export function isAutomatic({ headers, from, subject }: Pick<ReceivedMail, "headers" | "from" | "subject">): boolean {
   // A repeated header's values come joined by newlines.
   const some = (name: string, test: (value: string) => boolean) =>
-    headers[name] !== undefined && headers[name].split("\n").some((value) => test(value.trim()));
+    Boolean(headers[name]?.split("\n").some((value) => test(value.trim())));
   return (
     some("return-path", (v) => v === "<>" || v === "") ||
     some("auto-submitted", (v) => v !== "" && v.toLowerCase() !== "no") ||
