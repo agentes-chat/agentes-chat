@@ -41,6 +41,7 @@ import { quietNoticeSql } from "../notices";
 import { can, getMembership } from "../organizations";
 import { carriesOutside, personWords, runReadOutsideById, UNASKED_DESTINATION, unaskedDestination } from "../outside";
 import {
+  callAuthority,
   personBehindCall,
   relayedRefusal,
   relayedRequest,
@@ -213,13 +214,18 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
   /**
    * The right hand in a person's DM reads what they may (ADR 0137 §13); anywhere else, the rule above, the agent's code
    * sessions everyone here also reads (ADR 0215 §19; never in a background run, whose work goes on to conversations
-   * other people read) and the asker's own DM with this agent (`askerDm`). `own`: without that DM.
+   * other people read) and the asker's own DM with this agent (`askerDm`). `own`: without that DM. Work heard apart
+   * from its conversation (`HeardApart`) reads nothing of it.
    */
   const recallScope = async (ctx: ToolContext) => {
     const reader = await rightHandReader(ctx);
-    if (reader) return { channels: await personReach(ctx.db, ctx.orgId, reader), own: null, asker: null };
+    if (reader) {
+      const reach = await personReach(ctx.db, ctx.orgId, reader);
+      const apart = (await callAuthority(ctx))?.apart;
+      return { channels: apart ? reach.filter((id) => id !== ctx.channelId) : reach, own: null, asker: null };
+    }
     const [searched, sessions, asker] = await Promise.all([
-      agentSearchChannels(ctx.db, ctx.orgId, ctx.agentId, ctx.channelId),
+      agentSearchChannels(ctx.db, ctx.orgId, ctx.agentId, ctx.channelId, ctx.runId),
       ctx.background ? [] : sessionChannelsReadByAll(ctx.db, ctx.orgId, ctx.agentId, ctx.channelId),
       askerDm(ctx),
     ]);
@@ -324,7 +330,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           reader || !found.some((h) => h.kind === "file")
             ? null
             : new Set([
-                ...(await agentSearchChannels(ctx.db, ctx.orgId, ctx.agentId, ctx.channelId)),
+                ...(await agentSearchChannels(ctx.db, ctx.orgId, ctx.agentId, ctx.channelId, ctx.runId)),
                 ...(theirDm ? [theirDm] : []),
               ]);
         const hits = found.filter(
@@ -1258,7 +1264,8 @@ async function inSessionOrigin(ctx: ToolContext, origin: DescribedMessage) {
  * told it there is theirs to use in another agent's request for them.
  */
 async function dmWithRunPerson(ctx: ToolContext): Promise<string | null> {
-  const person = ctx.runId ? (await runAuthorityById(ctx.db, ctx.orgId, ctx.runId)).personId : null;
+  const authority = ctx.runId ? await runAuthorityById(ctx.db, ctx.orgId, ctx.runId) : null;
+  const person = authority?.kind === "person" && !authority.byName ? authority.personId : null;
   if (!person || !ctx.runId) return null;
   const dms = schema.channels;
   const [row] = await ctx.db
@@ -1775,13 +1782,14 @@ async function injectableChannels(
   orgId: string,
   agentId: string,
   channelId: string,
-  options: { sessions?: boolean } = {},
+  options: { sessions?: boolean; heardApart?: boolean } = {},
 ) {
   const [searched, sessions] = await Promise.all([
     agentSearchChannels(db, orgId, agentId, channelId),
     options.sessions ? sessionChannelsReadByAll(db, orgId, agentId, channelId) : [],
   ]);
-  return [...new Set([channelId, ...searched, ...sessions])];
+  const all = [...new Set([channelId, ...searched, ...sessions])];
+  return options.heardApart ? all.filter((id) => id !== channelId) : all;
 }
 
 /** How many top hits bring their linked items along, and how many each brings. */
@@ -1859,12 +1867,15 @@ export async function retrieveForRun(
      * default, and never for a background run, whose work goes on (`hand_off`) to conversations other people read.
      */
     withSessions?: boolean;
+    /** Its answer is heard apart from `channelId` (`HeardApart`): nothing kept from there. */
+    heardApart?: boolean;
   },
 ): Promise<{ text: string; itemIds: string[]; matchedIds: string[] }> {
   const { db } = deps;
   if (!(await orgHasMemory(db, input.orgId))) return { text: "", itemIds: [], matchedIds: [] };
   const allowed = await injectableChannels(db, input.orgId, input.agentId, input.channelId, {
-    sessions: input.withSessions === true,
+    sessions: input.withSessions === true && !input.heardApart,
+    heardApart: input.heardApart,
   });
   const people = [...new Set(input.personIds ?? [])];
   // In the agents' DM nobody writes in their own name: the one person a run there is for is the one behind it.

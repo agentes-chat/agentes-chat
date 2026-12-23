@@ -1,9 +1,11 @@
 import { and, type Database, desc, type Executor, eq, isNull, or, schema, sql } from "@agenteschat/db";
 import { getAgent } from "./agents";
+import { heardByName } from "./artifacts";
 import { editsAgent } from "./audience";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { requirePermission } from "./organizations";
 import { runReadOutsideById } from "./outside";
+import { relayedRefusal } from "./requester";
 import { soleReader } from "./right-hand";
 import type { ToolDefinition, ToolSource } from "./tools/types";
 import { neutralizeUntrusted, untrustedBlock } from "./untrusted";
@@ -121,7 +123,8 @@ const pageText = (page: NotebookPage) =>
 /** "# Your notebook" for a run's prompt: the shared page, and in a person's own DM their page too. Null when empty. */
 export async function notebookPrompt(
   db: Executor,
-  run: { orgId: string; agentId: string; channelId: string },
+  /** `channelId` null: the shared page alone. */
+  run: { orgId: string; agentId: string; channelId: string | null },
 ): Promise<string | null> {
   // One statement on the run's hot path: `soleReader` as a subquery, then the newest version of each page it reads.
   const { channelMembers: m, channels: c } = schema;
@@ -185,6 +188,7 @@ export function createNotebookToolSource(): ToolSource {
       describe: () => ({ title: "Update its notebook" }),
       async execute(input, ctx) {
         const userId = await notebookPersonOf(ctx.db, ctx.channelId, ctx.agentId);
+        if (userId && (await heardByName(ctx.db, ctx.orgId, ctx.runId))) return relayedRefusal();
         // A confidential thread's words never leave it (ADR 0190): the shared page is read everywhere.
         if (!userId && ctx.confidential)
           return {

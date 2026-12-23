@@ -54,10 +54,18 @@ export function callTranscriptTool(readable: (ctx: ToolContext) => Promise<{ cha
       const callId = typeof input.call_id === "string" ? input.call_id.trim() : "";
       if (!/^[0-9a-f-]{36}$/i.test(callId)) return notFound;
       const channelId = await callChannel(ctx.db, ctx.orgId, callId);
-      if (!channelId || !(await readable(ctx)).channels.includes(channelId)) return notFound;
+      // Whoever asked for this run in the call itself heard it, wherever the run is.
+      const asked = await callAskBehind(ctx.db, ctx);
+      if (!channelId || (asked?.callId !== callId && !(await readable(ctx)).channels.includes(channelId)))
+        return notFound;
       const lines = await callTranscript(ctx.db, ctx.orgId, callId);
       if (lines.length === 0) return { content: "Nothing was heard in this call." };
-      const text = lines.map((l) => `[${clockOf(l.startMs / 1000)}] ${l.speaker}: ${markedLine(l)}`).join("\n");
+      const text = lines
+        .map((l) => {
+          const who = l.name ? `${l.name}${l.outside ? " (from outside)" : ""}` : l.speaker;
+          return `[${clockOf(l.startMs / 1000)}] ${who}: ${markedLine(l)}`;
+        })
+        .join("\n");
       return { content: untrustedBlock("call transcript", text, 60_000) };
     },
   };

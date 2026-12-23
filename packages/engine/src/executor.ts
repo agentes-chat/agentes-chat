@@ -3432,12 +3432,20 @@ async function executeRunInner(
         ? // A person's own message already names who is behind the run: no read for it. A routine's brief names its
           // creator, whose preferences a webhook's calls never get (`fedByWebhook`).
           (trigger?.authorUserId && !run.background
-            ? Promise.resolve(trigger.authorUserId)
+            ? Promise.resolve({ personId: trigger.authorUserId, heardApart: false })
             : authority()
-                .then((a) => (fedByWebhook(a) ? null : (trigger?.authorUserId ?? a.personId)))
-                .catch(() => null)
+                .then((a) => {
+                  const person = a.kind === "person" ? a : null;
+                  const none = fedByWebhook(a) || person?.byName;
+                  return {
+                    personId: none ? null : (trigger?.authorUserId ?? a.personId),
+                    heardApart: Boolean(person?.apart),
+                  };
+                })
+                // Nobody can be told: nothing of the conversation's either.
+                .catch(() => ({ personId: null, heardApart: true }))
           )
-            .then(async (personId) =>
+            .then(async ({ personId, heardApart }) =>
               retrieveForRun(contextDeps, {
                 orgId: run.orgId,
                 agentId: agent.id,
@@ -3452,6 +3460,7 @@ async function executeRunInner(
                 // What its code sessions keep comes where everyone here reads the session too, never in background
                 // work (ADR 0215 §19).
                 withSessions: !run.background,
+                heardApart,
               }),
             )
             .catch(() => ({ text: "", itemIds: [] as string[], matchedIds: [] as string[] }))

@@ -148,6 +148,7 @@ export async function personalUseCheck(
     const reader = await rightHandReader(ctx);
     return (ownerId) => (ownerId ? reader !== null && ownerId === reader : options.rightHandTeam);
   }
+  if (authority?.kind === "person" && authority.byName) return (ownerId) => !ownerId;
   const person = personOfRun(authority);
   if (!person) return (ownerId) => !ownerId || options.nobody;
   const agent = await getAgent(ctx.db, ctx.orgId, ctx.agentId);

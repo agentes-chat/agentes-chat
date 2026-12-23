@@ -10,18 +10,20 @@ const { messages } = schema;
 /**
  * Whom a run in the agents' DM works for, as its reads there are keyed: the person behind it, else the creator of
  * the routine it runs for (`routine:<id>`: never their own person, so a routine's work and its creator's
- * consultations stay apart), else null (nobody).
+ * consultations stay apart), else null (nobody). Who a name alone says is them (`byName`) reads none of theirs.
  */
 export const readerOf = (authority: RunAuthority): string | null => {
-  if (authority.personId) return authority.personId;
+  if (authority.kind === "person") return readerFor(authority);
   const creator = routineCreatorOf(authority);
   return creator ? `routine:${creator}` : null;
 };
 
+const readerFor = (of: { personId: string; byName?: true }) => (of.byName ? `named:${of.personId}` : of.personId);
+
 /** `readerOf` for the run that made a message (`messageRoot`). */
 export async function readerOfMessage(db: Executor, orgId: string, messageId: string): Promise<string | null> {
   const root = await messageRoot(db, orgId, messageId);
-  if (root.kind === "person") return root.personId;
+  if (root.kind === "person") return readerFor(root);
   if (root.kind === "agent" || root.kind === "app") return null;
   const creator = (await feedingBrief(db, orgId, root))?.creatorUserId;
   return creator ? `routine:${creator}` : null;

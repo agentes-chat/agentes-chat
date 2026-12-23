@@ -1273,10 +1273,10 @@ async function agentReaches(
     if (a.share === "everyone" || (a.createdByType === "agent" && a.createdById === actor.agentId)) return true;
     return namedWhereSeen(db, actor, orgId, a);
   }
-  if (!(await agentSearchChannels(db, orgId, actor.agentId, actor.channelId)).includes(a.channelId)) {
+  if (!(await agentSearchChannels(db, orgId, actor.agentId, actor.channelId, actor.runId)).includes(a.channelId)) {
     const person = await runPerson(db, orgId, actor.runId ?? undefined);
-    if (person !== null && (await requesterSharedChannels(db, orgId, actor.agentId, person)).includes(a.channelId))
-      return true;
+    const shared = person && (await requesterSharedChannels(db, orgId, actor.agentId, person, actor.runId));
+    if (shared?.includes(a.channelId)) return true;
     return (await ownRoomFile(db, actor, orgId, a.id)) || namedWhereSeen(db, actor, orgId, a);
   }
   const dm = await agentsDmReads(db, orgId, a.channelId, () => readerOfRun(db, orgId, actor.runId));
@@ -2499,7 +2499,7 @@ export async function mediaFileOf(
 ): Promise<{ artifact: ArtifactRow; kind: MediaKind; version: number; contentType: string } | null> {
   if (!UUID.test(fileId) || !UUID.test(orgId)) return null;
   const a = await readable(deps, actor, orgId, fileId).catch(() => null);
-  if (!a || a.kind !== "file" || a.deletedAt) return null;
+  if (a?.kind !== "file" || a.deletedAt) return null;
   const v = await versionRow(deps.db, a).catch(() => null);
   const kind = mediaOfType(v?.contentType);
   return v && kind ? { artifact: a, kind, version: v.version, contentType: v.contentType } : null;
@@ -2842,12 +2842,14 @@ async function artifactScope(db: Database, actor: ArtifactActor, orgId: string, 
       eq(artifacts.conversationChannelId, actor.channelId),
     );
     dm = await agentsDmReads(db, orgId, actor.channelId, () => readerOfRun(db, orgId, actor.runId));
-    visible = await agentSearchChannels(db, orgId, actor.agentId, actor.channelId);
+    visible = await agentSearchChannels(db, orgId, actor.agentId, actor.channelId, actor.runId);
     if (await agentRoom(db, orgId, actor.channelId)) ownRoom = madeInRoomSql(actor.channelId);
     if (filters.requesterUserId) {
-      const shared = await requesterSharedChannels(db, orgId, actor.agentId, filters.requesterUserId);
+      const shared = await requesterSharedChannels(db, orgId, actor.agentId, filters.requesterUserId, actor.runId);
+      const byName = await heardByName(db, orgId, actor.runId);
       // A run where the agent isn't a member (the right hand, called by name) still lists that conversation.
       const here =
+        !byName &&
         (await getMembership(db, filters.requesterUserId, orgId)) &&
         (await readsWhereItLives(db, filters.requesterUserId, orgId, actor.channelId));
       visible = [...new Set([...visible, ...shared, ...(here ? [actor.channelId] : [])])];
@@ -2856,6 +2858,7 @@ async function artifactScope(db: Database, actor: ArtifactActor, orgId: string, 
       own = and(
         eq(artifacts.createdByType, "agent"),
         eq(artifacts.createdById, actor.agentId),
+        byName ? inArray(artifacts.channelId, visible) : undefined,
         sql`exists (select 1 from ${channelMembers} om where om.channel_id = ${artifacts.channelId}
           and om.user_id = ${filters.requesterUserId})`,
       );
@@ -2978,15 +2981,28 @@ export async function countArtifacts(
   return Object.fromEntries(rows.map((r) => [r.kind, r.n]));
 }
 
+/** Whether a name on an outside meeting's page is all that puts a person behind the run (`HeardApart`). */
+export async function heardByName(db: Database, orgId: string, runId: string | null | undefined) {
+  const authority = runId ? await runAuthorityById(db, orgId, runId) : null;
+  return authority?.kind === "person" && authority.byName === true;
+}
+
 /**
  * Conversations (channels and DMs, not archived) where both the agent and
  * this person are members: what the agent may look at on that person's
- * behalf, never more.
+ * behalf, never more. In a run only a name puts them behind (`HeardApart`), none of their DMs.
  */
-export async function requesterSharedChannels(db: Database, orgId: string, agentId: string, userId: string) {
+export async function requesterSharedChannels(
+  db: Database,
+  orgId: string,
+  agentId: string,
+  userId: string,
+  runId?: string | null,
+) {
+  const byName = await heardByName(db, orgId, runId);
   const rows = rowsOf<{ id: string }>(
     await db.execute(sql`select c.id from channels c
-      where c.org_id = ${orgId}::uuid and c.archived_at is null
+      where c.org_id = ${orgId}::uuid and c.archived_at is null ${byName ? sql`and c.kind <> 'dm'` : sql``}
         and exists (select 1 from channel_members m where m.channel_id = c.id and m.agent_id = ${agentId}::uuid)
         and exists (select 1 from channel_members m where m.channel_id = c.id and m.user_id = ${userId})`),
   );
@@ -3236,7 +3252,7 @@ export async function shareArtifact(
     const theirs =
       requester !== null &&
       (where
-        ? (await requesterSharedChannels(db, orgId, actor.agentId, requester)).includes(where)
+        ? (await requesterSharedChannels(db, orgId, actor.agentId, requester, actor.runId)).includes(where)
         : madeByPerson(a, requester));
     const allowed =
       (input.alsoFrom != null && (where === input.alsoFrom || (await madeInRoom(db, a.id, input.alsoFrom)))) ||

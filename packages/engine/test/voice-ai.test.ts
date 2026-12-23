@@ -31,6 +31,7 @@ import {
   MachineOfflineError,
   MachineRequestError,
   type MachineStatus,
+  meetPeople,
   openDm,
   RIGHT_HAND,
   setPersonLimits,
@@ -466,6 +467,32 @@ test("in an outside meeting it thinks on who sent it, and the meeting never hear
     say: "I can't answer right now.",
     forYou: false,
   });
+});
+
+test("in an outside meeting a member's turn and a stranger's never share a process, nor what only the member may hear", async () => {
+  const w = await world({ lodi: true });
+  await w.agentSet({ brain: "claude_code", brainAccountId: OWNS }, w.agentId);
+  await sentOut(w, w.fx.owner.id);
+  await w.fx.db.update(schema.organizations).set({ context: "ORG-CONTEXT" });
+  const [row] = await w.fx.db.select().from(schema.callMeetings);
+  await w.fx.db.update(schema.users).set({ name: "Ana Prado" }).where(eq(schema.users.id, w.fx.owner.id));
+  const items = ["Ana Prado", "Rui Dias"].map((name, i) => ({ key: `p${i + 1}`, name }));
+  const seen = { type: "seat_people" as const, callId: w.call.id, seatId: row?.id ?? "", total: 2, items };
+  await meetPeople(w.calls, seen);
+  const ask = (by?: string) =>
+    w.ask(null, { speaker: `u:meet_${row?.id}`, memberNotes: "MEMBER-NOTES", ...(by ? { by } : {}) });
+  await ask("p1");
+  await ask("p2");
+  await ask();
+  await ask("p1");
+  const [member, stranger, unknown, again] = w.turns.map((t) => [t.session?.id, JSON.stringify(t.voice)] as const);
+  const has = (sent = "") => ["ORG-CONTEXT", "MEMBER-NOTES"].filter((x) => sent.includes(x));
+  expect(has(member?.[1])).toEqual(["ORG-CONTEXT", "MEMBER-NOTES"]);
+  expect([has(stranger?.[1]), has(unknown?.[1])]).toEqual([[], []]);
+  // A process remembers what it was told: the strangers' is one of its own, all call long.
+  expect(stranger?.[0]).not.toBe(member?.[0]);
+  expect([unknown?.[0], again?.[0]]).toEqual([stranger?.[0], member?.[0]]);
+  expect(w.turns.every((t) => t.permissions.mode === "chat" && t.mcp.token === "")).toBe(true);
 });
 
 test("who sent it hears the reason, once a cause, where they sent it from", async () => {

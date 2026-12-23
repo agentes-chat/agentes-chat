@@ -3,6 +3,7 @@ import { appLocale } from "@agenteschat/i18n/locale";
 import {
   accountablePerson,
   fedByRoutine,
+  type HeardApart,
   messageRoot,
   personOfMessage,
   type RunAuthority,
@@ -57,9 +58,10 @@ export const relayedRefusal = () => ({
   data: { code: "request.relayed" },
 });
 
-async function callAuthority(
+/** `personBehindCall` with how their request came. */
+export async function callAuthority(
   ctx: Pick<ToolContext, "orgId" | "runId" | "triggerMessageId"> & { db: Executor },
-): Promise<{ personId: string; relayed?: true } | null> {
+): Promise<({ personId: string; relayed?: true } & HeardApart) | null> {
   const [run] = ctx.runId
     ? await ctx.db
         .select({

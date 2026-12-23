@@ -16,6 +16,7 @@ import {
 } from "@agenteschat/db";
 import { plainLine, plainLines } from "@agenteschat/ui/markdown";
 import { getAgent } from "./agents";
+import { heardByName } from "./artifacts";
 import { audienceError, canTalkTo, speakerFor } from "./audience";
 import { recordAudit } from "./audit";
 import { runAuthorityById, runPerson, UUID } from "./authority";
@@ -423,7 +424,7 @@ async function agentReaches(db: Database, actor: AgentActor, orgId: string, t: T
   if (t.conversationChannelId && actor.channelId === t.conversationChannelId) return true;
   const assigned = async () => !!t.id && (await isAssigned(db, t.id, { type: "agent", id: actor.agentId }));
   if (t.restricted) {
-    if (!(await assigned())) return false;
+    if (!(await assigned()) || (await heardByName(db, orgId, actor.runId))) return false;
     const [row] = rowsOf<{ yes: boolean | string }>(
       await db.execute(sql`select exists (select 1
         from ${channelMembers} dm_m join ${channels} dm on dm.id = dm_m.channel_id and dm.kind = 'dm'
@@ -433,7 +434,8 @@ async function agentReaches(db: Database, actor: AgentActor, orgId: string, t: T
     return row?.yes === true || row?.yes === "t";
   }
   const channelId = t.channelId as string;
-  if ((await agentSearchChannels(db, orgId, actor.agentId, actor.channelId)).includes(channelId)) return true;
+  if ((await agentSearchChannels(db, orgId, actor.agentId, actor.channelId, actor.runId)).includes(channelId))
+    return true;
   // In a task's conversation, an agent of the place it's tied to reads what's tied there (a step made here). One
   // assigned from outside reaches its own task only.
   const [sibling] = await db

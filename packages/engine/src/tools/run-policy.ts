@@ -217,8 +217,10 @@ const HERE = new Set([
   "say_in_meeting",
   // Shows there what who writes here named, with that person's rights (`meeting-tools.ts`).
   "show_in_meeting",
-  // Their own yes or no to something asked there (`meeting-tools.ts`).
-  "answer_meeting_ask",
+  // Writes in its chat what they asked for (`meeting-tools.ts`).
+  "write_in_meeting",
+  // Says which name there is theirs (`meeting-tools.ts`).
+  "that_is_me_in_meeting",
   // Lets another agent's wait here go, with a note here (`parked-asks.ts`).
   "release_waiting_agent",
 ]);

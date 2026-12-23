@@ -7,7 +7,7 @@ import { ForbiddenError, NotFoundError } from "./errors";
 import type { MachineCaller } from "./machine-hub";
 import { can, getMembership } from "./organizations";
 import { place } from "./places";
-import { personBehindCall } from "./requester";
+import { callAuthority } from "./requester";
 import { isRightHand, isRightHandId, RIGHT_HAND, rightHandReader, soleReader } from "./right-hand";
 import { SANDBOX_SCOPE } from "./sandbox-scope";
 import { grantedScopeKeys, grantKey } from "./tools/scopes";
@@ -410,7 +410,8 @@ type SeatRun = Pick<ToolContext, "orgId" | "agentId" | "channelId" | "runId" | "
  *   outside is behind it; and a routine's own run that only they read (`rightHandReader`).
  * - The shared seat for everything others read: a channel and any thread in one, a widget, a routine that reports where
  *   others read, a run another person is behind in someone's DM, and one fed by someone outside the workspace (a
- *   webhook's calls, an integration app's message: ADR 0251), who writes what it reads and may read what it says.
+ *   webhook's calls, an integration app's message: ADR 0251), who writes what it reads and may read what it says, or
+ *   asked for in an outside meeting by who only a name says is that person (`HeardApart`).
  *
  * So what one person's seat holds is never worked on where another person reads or by a run another person is behind,
  * and a run in the shared seat is never given a person's.
@@ -425,8 +426,8 @@ export async function runSeat(ctx: SeatRun): Promise<string> {
   };
   const reader = await soleReader(ctx.db, ctx.channelId, ctx.agentId);
   if (reader) {
-    const behind = await personBehindCall(run);
-    if (behind) return behind === reader ? reader : SHARED_SEAT;
+    const asked = await callAuthority(run);
+    if (asked) return asked.personId === reader && !asked.byName ? reader : SHARED_SEAT;
     const authority = run.runId ? await runAuthorityById(ctx.db, ctx.orgId, run.runId) : null;
     return fedByWebhook(authority) || fromApp(authority) ? SHARED_SEAT : reader;
   }
