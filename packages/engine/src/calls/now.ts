@@ -142,9 +142,8 @@ const PAUSE_CHARS = 300;
 async function pauseOf(
   db: Executor,
   callId: string,
-  run: { id: string; status: string; calls: { waitId?: string; secretRequestId?: string; result?: unknown }[] | null },
+  run: { id: string; calls: { waitId?: string; secretRequestId?: string; result?: unknown }[] | null },
 ): Promise<VoiceAgentPause | null> {
-  if (run.status === "waiting_approval") return { on: "approval", text: null };
   const [handoffs, [question], [approval]] = await Promise.all([
     db
       .select({
@@ -199,7 +198,6 @@ export async function pausedWork(
   const waiting = await db
     .select({
       id: agentRuns.id,
-      status: agentRuns.status,
       calls: sql<Parameters<typeof pauseOf>[2]["calls"]>`${agentRuns.transcript}->'pending'->'calls'`,
     })
     .from(agentRuns)

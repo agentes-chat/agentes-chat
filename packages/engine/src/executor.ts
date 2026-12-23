@@ -1778,7 +1778,11 @@ async function executeRunInner(
       if (stored?.pending?.calls.some((c) => c.inTurn) && (await runJobElsewhere(db, run.id, options.jobId))) return;
       // Its approved actions go in the order they were asked on their card: behind another run's request still
       // waiting or not done yet, it keeps waiting, and that request settling wakes it (`approval-order.ts`).
-      if (await heldBehind(db, run.id)) return;
+      if (await heldBehind(db, run.id)) {
+        // Its own request is answered: a call no longer hears that it waits for one.
+        if (deps.calls) await callPauseChanged(deps.calls, run).catch(() => {});
+        return;
+      }
       const resumed = await transitionRun(
         db,
         run.id,

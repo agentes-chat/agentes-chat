@@ -24,6 +24,7 @@ import {
   desktopTarget,
   drainOutbox,
   endCall,
+  executeRun,
   finishHandoff,
   forgetVoiceConfig,
   grantScopes,
@@ -745,8 +746,49 @@ test("the call hears on whom work stopped and why, and that it goes on, from wha
     await sayRunAnswer(calls, { callId: call.id, agentId: f.agent.id, runId: run.id, status });
     return [voice.nows.at(-1)?.paused, voice.said.at(-1)?.text] as const;
   };
-  await park([{ toolUseId: "t1", name: "x", approvalId: crypto.randomUUID() }], "waiting_approval");
+  const approval = async (runId: string, afterIds: string[] = []) => {
+    const [row] = await f.db
+      .insert(schema.approvals)
+      .values({
+        orgId: f.org.id,
+        runId,
+        agentId: f.agent.id,
+        channelId: call.channelId,
+        threadRootId: run.threadRootId,
+        toolUseId: "t1",
+        tool: "x",
+        scope: "",
+        params: {},
+        actionHash: "hash",
+        title: "Send the report",
+        ownerUserId: f.owner.id,
+        requestedByUserId: f.owner.id,
+        expiresAt: new Date(Date.now() + 3600_000),
+        afterIds,
+      })
+      .returning();
+    if (!row) throw new Error("no approval");
+    return row;
+  };
+  const [other] = await f.db
+    .insert(schema.agentRuns)
+    .values({ ...run, id: undefined, triggerMessageId: crypto.randomUUID(), status: "waiting_approval" })
+    .returning();
+  if (!other) throw new Error("no other run");
+  const earlier = await approval(other.id);
+  const own = await approval(run.id, [earlier.id]);
+  await park([{ toolUseId: "t1", name: "x", approvalId: own.id }], "waiting_approval");
   expect((await stops("waiting_approval"))[0]).toEqual({ on: "approval", text: null });
+  // Approved, but held behind the request asked before it: the person has nothing left to say to this one.
+  await f.db
+    .update(schema.approvals)
+    .set({ status: "approved", decidedAt: new Date() })
+    .where(eq(schema.approvals.id, own.id));
+  await executeRun({ ...f.jobDeps, calls }, run.id, { finalAttempt: false });
+  const [kept] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, run.id));
+  expect(kept?.status).toBe("waiting_approval");
+  expect(voice.nows.at(-1)).toEqual({ paused: null });
+  await f.db.delete(schema.agentRuns).where(eq(schema.agentRuns.id, other.id));
 
   const [machine] = await f.db
     .insert(schema.machines)
