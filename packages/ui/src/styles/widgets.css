@@ -123,7 +123,7 @@
 }
 /* Two lines before anything is cut, and never inside a word: the time beside it wraps first. */
 .wg__title {
-  flex: 1;
+  flex: 1 0 60%;
   min-width: min-content;
   max-width: calc(100% - var(--space-6));
   margin: 0;
@@ -280,15 +280,6 @@ html:not([data-pointer]) button.wg__title:focus-visible {
   min-width: 0;
   overflow: hidden;
   overflow-wrap: anywhere;
-}
-/* A failure, and under it why, quieter. */
-.wg__line:has(> .wg__why) {
-  -webkit-line-clamp: 4;
-  color: var(--ink2);
-}
-.wg__why {
-  display: block;
-  color: var(--ink-muted);
 }
 /* After a failure, the way out beside the balloon (Resolve, Connect) on its words' baseline and in their type, never
    wrapping: the balloon gives way first. */
