@@ -997,6 +997,11 @@ function ReducedMotionConfig({ mode }: Props) {
   }, [mode]);
   return null;
 }
+/** As the library's: with several children each gets a wrapper of its own, so the last one left is drawn all over. */
+function LayoutAnimationConfig({ skipExiting, children }: Props): ReactNode {
+  if (!skipExiting || React.Children.count(children) < 2) return children;
+  return React.Children.map(children, (child) => <LayoutAnimationConfig skipExiting>{child}</LayoutAnimationConfig>);
+}
 /**
  * An animated part is its own plain one. One that comes in with an entrance while nothing is to move isn't drawn:
  * Android can leave it at the opacity of 0 its fade starts from. The app gives none then (`src/ui/entrances.ts`).
@@ -1048,7 +1053,7 @@ standIn("react-native-reanimated", () => ({
   useScrollOffset: () => useShared(0),
   useReducedMotion: () => motion.less,
   ReducedMotionConfig,
-  LayoutAnimationConfig: ({ children }: Props) => <>{children}</>,
+  LayoutAnimationConfig,
   withTiming: ends,
   withSpring: ends,
   withDecay: () => 0,

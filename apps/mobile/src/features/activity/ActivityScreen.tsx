@@ -203,7 +203,8 @@ export function ActivityScreen() {
   const header = { ...tabHeader, actions: [filters, ...tabHeader.actions] };
   const reduced = useReducedMotion();
   // A card decided while the page shows leaves and the rest close up; a new one fades in. Rows and the days under
-  // them likewise, so nothing on the page jumps.
+  // them likewise, so nothing on the page jumps. Each list in one view: `LayoutAnimationConfig` wraps several
+  // children one by one, and then none leaves with its own animation, the last one left drawn all over.
   const cardMotion = reduced ? {} : { entering: CARD_IN, exiting: LEAVE, layout: MOVE };
   const rowMotion = reduced ? {} : { exiting: LEAVE, layout: MOVE };
   // The clear page cheers only when the person saw something waiting here and it is gone now, not when the tab
@@ -261,18 +262,20 @@ export function ActivityScreen() {
             />
             <ApproveAllByAgent />
             <LayoutAnimationConfig skipEntering skipExiting>
-              {waiting.map((n, i) => (
-                <Animated.View key={n.id} {...cardMotion}>
-                  {isDeviceNotice(n.kind) ? (
-                    // A device's notice is decided on its own card (allow once, always, no): it keeps it.
-                    <View style={styles.cards}>
-                      <DeviceNoticeCard item={n} first={i === 0} />
-                    </View>
-                  ) : (
-                    <WaitingRow item={n} divider={i > 0 && !isDeviceNotice(waiting[i - 1]?.kind ?? "")} />
-                  )}
-                </Animated.View>
-              ))}
+              <View collapsable={false}>
+                {waiting.map((n, i) => (
+                  <Animated.View key={n.id} {...cardMotion}>
+                    {isDeviceNotice(n.kind) ? (
+                      // A device's notice is decided on its own card (allow once, always, no): it keeps it.
+                      <View style={styles.cards}>
+                        <DeviceNoticeCard item={n} first={i === 0} />
+                      </View>
+                    ) : (
+                      <WaitingRow item={n} divider={i > 0 && !isDeviceNotice(waiting[i - 1]?.kind ?? "")} />
+                    )}
+                  </Animated.View>
+                ))}
+              </View>
             </LayoutAnimationConfig>
           </>
         ) : list.isLoading ? (
@@ -300,34 +303,36 @@ export function ActivityScreen() {
         {list.isError && list.data && !list.isLoading ? <RetryLine onRetry={() => void list.refetch()} /> : null}
         {/* Another filter is another list: it comes whole, with no row of the last one leaving through it. */}
         <LayoutAnimationConfig key={filter} skipEntering skipExiting>
-          {days.map(([group, groupItems]) => (
-            <Animated.View key={group} {...rowMotion}>
-              <SectionHeader
-                title={
-                  brief && group === "today"
-                    ? t("notifications.brief.follow")
-                    : t(`mobile.activity.day.${group satisfies DayGroup}`)
-                }
-              />
-              {/* Loose rows on the page, as Conversas' (no card around them). */}
-              {groupItems.map((n, i) => (
-                <Animated.View key={n.id} {...rowMotion}>
-                  <ActivityRow
-                    item={n}
-                    approval={
-                      n.kind === "approval" && n.source.approvalId ? approvalById.get(n.source.approvalId) : undefined
-                    }
-                    divider={i > 0}
-                    href={notificationHref(n, ai)}
-                    busy={busy}
-                    act={act}
-                    warm={warm}
-                    clock={group === "yesterday"}
-                  />
-                </Animated.View>
-              ))}
-            </Animated.View>
-          ))}
+          <View collapsable={false}>
+            {days.map(([group, groupItems]) => (
+              <Animated.View key={group} {...rowMotion}>
+                <SectionHeader
+                  title={
+                    brief && group === "today"
+                      ? t("notifications.brief.follow")
+                      : t(`mobile.activity.day.${group satisfies DayGroup}`)
+                  }
+                />
+                {/* Loose rows on the page, as Conversas' (no card around them). */}
+                {groupItems.map((n, i) => (
+                  <Animated.View key={n.id} {...rowMotion}>
+                    <ActivityRow
+                      item={n}
+                      approval={
+                        n.kind === "approval" && n.source.approvalId ? approvalById.get(n.source.approvalId) : undefined
+                      }
+                      divider={i > 0}
+                      href={notificationHref(n, ai)}
+                      busy={busy}
+                      act={act}
+                      warm={warm}
+                      clock={group === "yesterday"}
+                    />
+                  </Animated.View>
+                ))}
+              </Animated.View>
+            ))}
+          </View>
         </LayoutAnimationConfig>
       </Refreshing>
       {/* The next page, as Drive's "Mostrar mais": the kit's button, centered, its wheel while the page comes. */}
