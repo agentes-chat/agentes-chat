@@ -12,6 +12,7 @@ import { os } from "@/ui/Text";
 import { weightOn, weights } from "@/ui/type-scale";
 import { useColors, useOrgId } from "../shared/hooks";
 import { successHaptic } from "../shared/parts";
+import { useInDock } from "./ask-dock-parts";
 import { type AskAnswer, AskButtons, AskCard, AskFoot, useAskStore } from "./asks";
 import { cacheQuestion } from "./live";
 import { accuracyMeters, addressLine, isApproximate, locationOutcome } from "./location-place";
@@ -48,9 +49,11 @@ export function LocationCard({ question }: { question: AgentQuestion }) {
   const toast = useToast();
   const qc = useQueryClient();
   const asks = useAskStore();
+  const inDock = useInDock();
   // What this phone did to it.
   const [answered, setAnswered] = useState<AgentQuestion | null>(null);
-  // Refused because it ended meanwhile (answered in words, its run stopped): the card closes here, even with no event.
+  // Refused because it ended meanwhile (answered in words, its run stopped): the card closes here, even with no event,
+  // and over the field the message's own closes with it.
   const [taken, setTaken] = useState(false);
   const [busy, setBusy] = useState<"share" | "decline" | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -66,7 +69,15 @@ export function LocationCard({ question }: { question: AgentQuestion }) {
     if ((err as { status?: number }).status !== 409) return toast({ title: failed, icon: "x" });
     asks?.settle(q.id);
     setTaken(true);
-    setAnswered({ ...q, status: "answered", answer: null, answeredByUserId: null, sharedLocation: null });
+    const over: AgentQuestion = {
+      ...q,
+      status: "answered",
+      answer: null,
+      answeredByUserId: null,
+      sharedLocation: null,
+    };
+    setAnswered(over);
+    if (inDock) cacheQuestion(qc, orgId, q.channelId, over);
   };
 
   const share = async () => {

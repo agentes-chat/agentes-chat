@@ -1692,7 +1692,7 @@ function RowBody({
                         secret.items ? (
                           <SecretItemsCard key={`${secret.id}:${secret.status}`} request={secret} />
                         ) : (
-                          <SecretCard key={`${secret.id}:${secret.status}`} request={secret} />
+                          <SecretCard key={secret.id} request={secret} />
                         ),
                         cardCount - 1,
                       )

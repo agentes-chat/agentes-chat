@@ -1,14 +1,15 @@
 import { describe, expect, test } from "bun:test";
+import { generateSecretKeyPair } from "@agenteschat/adapters/secret-box";
 import type { SecretRequest } from "@agenteschat/client";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { meAsAdmin, withChatPrefs } from "../../../web/test/fake-api";
 import { above, drag, message, openChat, pass } from "../chat";
 import { chatList, styleOf } from "../native";
-import { ADA_ID, asked, controls, ENG_ID, field, on, press, seedState, toPress, type, words } from "../render";
+import { ADA_ID, asked, controls, ENG_ID, field, on, press, seedState, toPress, type, until, words } from "../render";
 import { approval } from "./fixtures";
 
 /** Ada asks me for a secret in this message of #eng. */
-const asks = (id: string, label: string) =>
+const asks = (id: string, label: string, publicKey = "k") =>
   message({
     id,
     author: { type: "agent", id: ADA_ID },
@@ -25,7 +26,7 @@ const asks = (id: string, label: string) =>
         purpose: "to publish the site",
         target: { kind: "env" },
         machineId: null,
-        publicKey: "k",
+        publicKey,
         status: "pending",
         expiresAt: new Date(Date.now() + 900_000).toISOString(),
         deliveredAt: null,
@@ -86,6 +87,40 @@ describe("the requests over the field", () => {
     await pass(1_600);
     expect(controls()).not.toContain("Skip");
     expect(words()).toContain("You answered: Blue");
+  });
+
+  test("refused over the field because it had ended, a question stops asking in the conversation too", async () => {
+    const state = withChatPrefs(seedState(), { dockRequests: true });
+    const at = { channelId: ENG_ID, threadId: null, messageId: "m-q" };
+    const question = { id: "q1", agentId: ADA_ID, text: "Which color?", choices: ["Blue"], status: "open", ...at };
+    state.messages = [message({ id: "m-q", author: { type: "agent", id: ADA_ID }, meta: { question } as never })];
+    state.answeredElsewhere = new Set(["q1"]);
+    await openChat({ state });
+    await press(/Blue$/);
+    await pass(1_600);
+    expect(controls()).not.toContain("Skip");
+    expect(words()).toContain("Closed without an answer.");
+  });
+
+  test("a secret sent in its message is still the same card while the Vault keeps it, and says so then", async () => {
+    const { publicKey } = await generateSecretKeyPair();
+    const state = seedState();
+    state.messages = [asks("m-key", "Pages", publicKey)];
+    const kept = Promise.withResolvers<never>();
+    await openChat({
+      state,
+      server: (api) => {
+        api.secrets.saveToVault = () => kept.promise;
+      },
+    });
+    await type("Pages", "correct horse");
+    await press("Send");
+    await until(() => expect(asked(state, "secrets.deliver")).toHaveLength(1));
+    await pass(100);
+    expect(words()).not.toContain("Saved to the Vault");
+    kept.resolve({} as never);
+    await pass(100);
+    expect(words()).toContain("Saved to the Vault");
   });
 
   test("an administrator who reads a channel they aren't in decides in the message: no field stands there", async () => {

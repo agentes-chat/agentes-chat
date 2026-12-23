@@ -69,7 +69,8 @@ export function SecretCard({ request }: { request: SecretRequest }) {
   const [username, setUsername] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"send" | "share" | "decline" | null>(null);
-  const r = answered ?? request;
+  // The conversation's word of it once it ended: the card stays the same one through that, saving it to the Vault.
+  const r = request.status === "pending" ? (answered ?? request) : request;
   const code = codeLength(r);
   const offered = vaultSaveOffered(r);
   const [save, setSave] = useState(true);

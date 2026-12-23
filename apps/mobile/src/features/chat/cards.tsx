@@ -776,6 +776,7 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
   const sheet = useSheet();
   const qc = useQueryClient();
   const asks = useAskStore();
+  const inDock = useInDock();
   const [answered, setAnswered] = useState<AgentQuestion | null>(null);
   const [picking, setPicking] = useState<string | null>(null);
   const q = answered ?? question;
@@ -785,7 +786,8 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
     setAnswered(res);
     cacheQuestion(qc, orgId, q.channelId, res);
   };
-  // Refused because it ended (someone answered, its run stopped): the card closes here, even if no event came.
+  // Refused because it ended (someone answered, its run stopped): the card closes here, even if no event came. Over the
+  // field it leaves, and the message's own closes with it.
   const [ended, setEnded] = useState(false);
   const refused = (err: unknown, failed: string): boolean => {
     if ((err as { status?: number }).status !== 409) {
@@ -794,7 +796,9 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
     }
     asks?.settle(q.id);
     setEnded(true);
-    setAnswered({ ...q, status: "answered", answer: null, answeredByUserId: null });
+    const over: AgentQuestion = { ...q, status: "answered", answer: null, answeredByUserId: null };
+    setAnswered(over);
+    if (inDock) cacheQuestion(qc, orgId, q.channelId, over);
     return true;
   };
 
