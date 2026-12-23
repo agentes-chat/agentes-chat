@@ -138,7 +138,7 @@ index 4c3bc01..45fe0be 100644
      listenToPosition: (key: string, callback: (value: number) => void) => () => void;
      positionAtIndex: (index: number) => number;
 diff --git a/react-native.js b/react-native.js
-index 87720de..72d4203 100644
+index 87720de..64176a7 100644
 --- a/react-native.js
 +++ b/react-native.js
 @@ -1949,6 +1949,19 @@ function prepareMVCP(ctx, dataChanged, adjustmentSource) {
@@ -226,7 +226,34 @@ index 87720de..72d4203 100644
      return false;
    }
    state.pendingMaintainScrollAtEnd = false;
-@@ -4960,6 +5008,8 @@ function schedulePendingDataChangeLayout(ctx) {
+@@ -2924,7 +2972,7 @@ function getTargetViewportRenderRange(ctx, targetOffset, targetIndex) {
+   return { end, start };
+ }
+ function scrollTo(ctx, params) {
+-  var _a3, _b, _c;
++  var _a3, _b, _c, _d;
+   const state = ctx.state;
+   cancelNativeScrollToStart(ctx);
+   const { noScrollingTo, forceScroll, ...scrollTarget } = params;
+@@ -2937,6 +2985,9 @@ function scrollTo(ctx, params) {
+   const shouldPreserveRawInitialOffsetRequest = !!isInitialScroll && ((_a3 = state.initialScrollSession) == null ? void 0 : _a3.kind) === "offset";
+   const targetOffset = (_b = getMaintainedWebEndOffset(ctx, scrollTarget)) != null ? _b : clampScrollOffset(ctx, requestedOffset, scrollTarget);
+   const offset = shouldPreserveRawInitialOffsetRequest ? requestedOffset : targetOffset;
++  // agentes: already where it is asked to go, no native scroll comes to say it got there. It ends on the next frame, as an
++  // animated one does, and not after the silent checks (0.6 s or more, with whatever waits for it held back).
++  const staysPut = !animated && !isInitialScroll && !noScrollingTo && state.didFinishInitialScroll && Math.abs(state.scroll - targetOffset) <= 1 && Math.abs(((_d = state.lastNativeScroll) != null ? _d : state.scroll) - targetOffset) <= 1;
+   state.scrollHistory.length = 0;
+   if (!noScrollingTo) {
+     if (isInitialScroll) {
+@@ -2971,6 +3022,7 @@ function scrollTo(ctx, params) {
+   }
+   if (forceScroll || !isInitialScroll || Platform.OS === "android") {
+     doScrollTo(ctx, { animated, horizontal, isInitialScroll, offset });
++    if (staysPut) checkFinishedScroll(ctx);
+   } else {
+     state.scroll = targetOffset;
+   }
+@@ -4960,6 +5012,8 @@ function schedulePendingDataChangeLayout(ctx) {
      }
    }, "dataChangeLayout");
  }
@@ -235,7 +262,7 @@ index 87720de..72d4203 100644
  function calculateItemsInView(ctx, params = {}) {
    const state = ctx.state;
    if (state.didDataChange && !state.isFirst && !params.dataChanged && state.previousIndexByKey !== state.indexByKey) {
-@@ -5289,6 +5339,38 @@ function calculateItemsInView(ctx, params = {}) {
+@@ -5289,6 +5343,38 @@ function calculateItemsInView(ctx, params = {}) {
            needNewContainers.push(i);
          }
        }
@@ -274,7 +301,7 @@ index 87720de..72d4203 100644
        for (const index of alwaysRenderIndicesArr) {
          addPinnedIndex(index);
        }
-@@ -7912,7 +7994,9 @@ var ScrollAdjustHandler = class {
+@@ -7912,7 +7998,9 @@ var ScrollAdjustHandler = class {
    }
    requestAdjust(add) {
      const scrollingTo = this.ctx.state.scrollingTo;
@@ -285,7 +312,7 @@ index 87720de..72d4203 100644
        this.pendingAdjust += add;
        set$(this.ctx, "scrollAdjustPending", this.pendingAdjust);
      } else {
-@@ -7920,6 +8004,7 @@ var ScrollAdjustHandler = class {
+@@ -7920,6 +8008,7 @@ var ScrollAdjustHandler = class {
        if (Platform.OS === "web") this.webAdjustSignal = this.appliedAdjust;
        set$(this.ctx, "scrollAdjust", this.appliedAdjust);
      }
@@ -293,7 +320,7 @@ index 87720de..72d4203 100644
      if (this.ctx.state.scrollingTo) {
        checkFinishedScroll(this.ctx);
      }
-@@ -7979,6 +8064,9 @@ function scrollToEnd(ctx, options) {
+@@ -7979,6 +8068,9 @@ function scrollToEnd(ctx, options) {
    if (index === -1) {
      return false;
    }
@@ -303,7 +330,7 @@ index 87720de..72d4203 100644
    const paddingBottom = getStylePaddingEnd(state.props);
    const footerSize = peek$(ctx, "footerSize") || 0;
    scrollToIndex(ctx, {
-@@ -8357,9 +8445,17 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
+@@ -8357,9 +8449,17 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
      (_b = state.triggerCalculateItemsInView) == null ? void 0 : _b.call(state, { doMVCP: mode === "sizes", forceFullItemPositions: true });
    };
    const reportContentInset = (inset, follow = true) => {
@@ -321,7 +348,7 @@ index 87720de..72d4203 100644
        const didRetargetInitial = retargetActiveInitialScrollAtEnd(ctx);
        if (!didRetargetInitial) doMaintainScrollAtEnd(ctx);
      }
-@@ -8412,6 +8508,8 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
+@@ -8412,6 +8512,8 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
        isAtStart: peek$(ctx, "isAtStart"),
        isEndReached: state.isEndReached,
        isFollowingEnd: !!peek$(ctx, "isFollowingEnd"),
@@ -330,7 +357,7 @@ index 87720de..72d4203 100644
        isNearEnd: peek$(ctx, "isNearEnd"),
        isNearStart: peek$(ctx, "isNearStart"),
        isStartReached: state.isStartReached,
-@@ -8433,6 +8531,12 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
+@@ -8433,6 +8535,12 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
      }),
      reportContentInset,
      reportContentInsetForScrollInternal: (inset) => reportContentInset(inset, false),
@@ -343,7 +370,7 @@ index 87720de..72d4203 100644
      reportViewabilityInsetEndInternal: (inset) => {
        var _a3;
        const next = Number.isFinite(inset) ? Math.max(0, inset) : 0;
-@@ -9151,10 +9255,14 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
+@@ -9151,10 +9259,14 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
      set$(ctx, "lastItemKeys", memoizedLastItemKeys);
      set$(ctx, "numColumns", numColumnsProp);
      const prevPaddingTop = peek$(ctx, "stylePaddingTop");
@@ -358,7 +385,7 @@ index 87720de..72d4203 100644
      if (shouldAdjustPadding && maintainVisibleContentPositionConfig.size && paddingDiff && prevPaddingTop !== void 0 && Platform.OS === "ios") {
        const distanceFromStart = state.scroll + getContentInsetTop(ctx);
        if (distanceFromStart < 0) {
-@@ -9410,6 +9518,11 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
+@@ -9410,6 +9522,11 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
        if ((_b2 = state.props.maintainScrollAtEnd) == null ? void 0 : _b2.onItemLayout) doMaintainScrollAtEnd(ctx);
      }
    }, [!!getFixedItemSize, extraData]);
@@ -371,7 +398,7 @@ index 87720de..72d4203 100644
      var _a4;
      set$(ctx, "extraData", extraData);
 diff --git a/react-native.mjs b/react-native.mjs
-index 90faccd..c6e321c 100644
+index 90faccd..94ea21b 100644
 --- a/react-native.mjs
 +++ b/react-native.mjs
 @@ -1928,6 +1928,19 @@ function prepareMVCP(ctx, dataChanged, adjustmentSource) {
@@ -459,7 +486,34 @@ index 90faccd..c6e321c 100644
      return false;
    }
    state.pendingMaintainScrollAtEnd = false;
-@@ -4939,6 +4987,8 @@ function schedulePendingDataChangeLayout(ctx) {
+@@ -2903,7 +2951,7 @@ function getTargetViewportRenderRange(ctx, targetOffset, targetIndex) {
+   return { end, start };
+ }
+ function scrollTo(ctx, params) {
+-  var _a3, _b, _c;
++  var _a3, _b, _c, _d;
+   const state = ctx.state;
+   cancelNativeScrollToStart(ctx);
+   const { noScrollingTo, forceScroll, ...scrollTarget } = params;
+@@ -2916,6 +2964,9 @@ function scrollTo(ctx, params) {
+   const shouldPreserveRawInitialOffsetRequest = !!isInitialScroll && ((_a3 = state.initialScrollSession) == null ? void 0 : _a3.kind) === "offset";
+   const targetOffset = (_b = getMaintainedWebEndOffset(ctx, scrollTarget)) != null ? _b : clampScrollOffset(ctx, requestedOffset, scrollTarget);
+   const offset = shouldPreserveRawInitialOffsetRequest ? requestedOffset : targetOffset;
++  // agentes: already where it is asked to go, no native scroll comes to say it got there. It ends on the next frame, as an
++  // animated one does, and not after the silent checks (0.6 s or more, with whatever waits for it held back).
++  const staysPut = !animated && !isInitialScroll && !noScrollingTo && state.didFinishInitialScroll && Math.abs(state.scroll - targetOffset) <= 1 && Math.abs(((_d = state.lastNativeScroll) != null ? _d : state.scroll) - targetOffset) <= 1;
+   state.scrollHistory.length = 0;
+   if (!noScrollingTo) {
+     if (isInitialScroll) {
+@@ -2950,6 +3001,7 @@ function scrollTo(ctx, params) {
+   }
+   if (forceScroll || !isInitialScroll || Platform.OS === "android") {
+     doScrollTo(ctx, { animated, horizontal, isInitialScroll, offset });
++    if (staysPut) checkFinishedScroll(ctx);
+   } else {
+     state.scroll = targetOffset;
+   }
+@@ -4939,6 +4991,8 @@ function schedulePendingDataChangeLayout(ctx) {
      }
    }, "dataChangeLayout");
  }
@@ -468,7 +522,7 @@ index 90faccd..c6e321c 100644
  function calculateItemsInView(ctx, params = {}) {
    const state = ctx.state;
    if (state.didDataChange && !state.isFirst && !params.dataChanged && state.previousIndexByKey !== state.indexByKey) {
-@@ -5268,6 +5318,38 @@ function calculateItemsInView(ctx, params = {}) {
+@@ -5268,6 +5322,38 @@ function calculateItemsInView(ctx, params = {}) {
            needNewContainers.push(i);
          }
        }
@@ -507,7 +561,7 @@ index 90faccd..c6e321c 100644
        for (const index of alwaysRenderIndicesArr) {
          addPinnedIndex(index);
        }
-@@ -7891,7 +7973,9 @@ var ScrollAdjustHandler = class {
+@@ -7891,7 +7977,9 @@ var ScrollAdjustHandler = class {
    }
    requestAdjust(add) {
      const scrollingTo = this.ctx.state.scrollingTo;
@@ -518,7 +572,7 @@ index 90faccd..c6e321c 100644
        this.pendingAdjust += add;
        set$(this.ctx, "scrollAdjustPending", this.pendingAdjust);
      } else {
-@@ -7899,6 +7983,7 @@ var ScrollAdjustHandler = class {
+@@ -7899,6 +7987,7 @@ var ScrollAdjustHandler = class {
        if (Platform.OS === "web") this.webAdjustSignal = this.appliedAdjust;
        set$(this.ctx, "scrollAdjust", this.appliedAdjust);
      }
@@ -526,7 +580,7 @@ index 90faccd..c6e321c 100644
      if (this.ctx.state.scrollingTo) {
        checkFinishedScroll(this.ctx);
      }
-@@ -7958,6 +8043,9 @@ function scrollToEnd(ctx, options) {
+@@ -7958,6 +8047,9 @@ function scrollToEnd(ctx, options) {
    if (index === -1) {
      return false;
    }
@@ -536,7 +590,7 @@ index 90faccd..c6e321c 100644
    const paddingBottom = getStylePaddingEnd(state.props);
    const footerSize = peek$(ctx, "footerSize") || 0;
    scrollToIndex(ctx, {
-@@ -8336,9 +8424,17 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
+@@ -8336,9 +8428,17 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
      (_b = state.triggerCalculateItemsInView) == null ? void 0 : _b.call(state, { doMVCP: mode === "sizes", forceFullItemPositions: true });
    };
    const reportContentInset = (inset, follow = true) => {
@@ -554,7 +608,7 @@ index 90faccd..c6e321c 100644
        const didRetargetInitial = retargetActiveInitialScrollAtEnd(ctx);
        if (!didRetargetInitial) doMaintainScrollAtEnd(ctx);
      }
-@@ -8391,6 +8487,8 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
+@@ -8391,6 +8491,8 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
        isAtStart: peek$(ctx, "isAtStart"),
        isEndReached: state.isEndReached,
        isFollowingEnd: !!peek$(ctx, "isFollowingEnd"),
@@ -563,7 +617,7 @@ index 90faccd..c6e321c 100644
        isNearEnd: peek$(ctx, "isNearEnd"),
        isNearStart: peek$(ctx, "isNearStart"),
        isStartReached: state.isStartReached,
-@@ -8412,6 +8510,12 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
+@@ -8412,6 +8514,12 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
      }),
      reportContentInset,
      reportContentInsetForScrollInternal: (inset) => reportContentInset(inset, false),
@@ -576,7 +630,7 @@ index 90faccd..c6e321c 100644
      reportViewabilityInsetEndInternal: (inset) => {
        var _a3;
        const next = Number.isFinite(inset) ? Math.max(0, inset) : 0;
-@@ -9130,10 +9234,14 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
+@@ -9130,10 +9238,14 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
      set$(ctx, "lastItemKeys", memoizedLastItemKeys);
      set$(ctx, "numColumns", numColumnsProp);
      const prevPaddingTop = peek$(ctx, "stylePaddingTop");
@@ -591,7 +645,7 @@ index 90faccd..c6e321c 100644
      if (shouldAdjustPadding && maintainVisibleContentPositionConfig.size && paddingDiff && prevPaddingTop !== void 0 && Platform.OS === "ios") {
        const distanceFromStart = state.scroll + getContentInsetTop(ctx);
        if (distanceFromStart < 0) {
-@@ -9389,6 +9497,11 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
+@@ -9389,6 +9501,11 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
        if ((_b2 = state.props.maintainScrollAtEnd) == null ? void 0 : _b2.onItemLayout) doMaintainScrollAtEnd(ctx);
      }
    }, [!!getFixedItemSize, extraData]);
