@@ -134,6 +134,21 @@ function exportsPlain(path: string, name: string, member: string | null): boolea
 
 const isFactory = (node: t.Node) => node.type === "CallExpression" && node.callee.type === "FunctionExpression";
 
+/** Whether it is a callback of a gesture that asks for the app's thread (`runOnJS: true`): compiled as a worklet all the same. */
+const staysOnApp = (path: NodePath) =>
+  path.findParent(
+    ({ node }) =>
+      node.type === "ObjectExpression" &&
+      node.properties.some(
+        (one) =>
+          one.type === "ObjectProperty" &&
+          "name" in one.key &&
+          one.key.name === "runOnJS" &&
+          one.value.type === "BooleanLiteral" &&
+          one.value.value,
+      ),
+  ) !== null;
+
 /** The plain functions a file's worklets call or pass on, save those they send back to the app's thread. */
 function strays(path: string, program = file(path)) {
   const found = new Set<string>();
@@ -142,7 +157,7 @@ function strays(path: string, program = file(path)) {
       const { left, right } = assigned.node;
       if (left.type !== "MemberExpression" || !("name" in left.property) || left.property.name !== "__closure") return;
       const factory = assigned.getFunctionParent();
-      if (!factory || right.type !== "ArrayExpression") return;
+      if (!factory || right.type !== "ArrayExpression" || staysOnApp(assigned)) return;
       for (const held of right.elements) {
         if (held?.type !== "Identifier") continue;
         for (const use of factory.scope.getBinding(held.name)?.referencePaths ?? []) {
@@ -171,7 +186,9 @@ function strays(path: string, program = file(path)) {
 }
 
 test("what runs on the UI thread calls only worklets: a plain function of the app's crashes it there", () => {
-  const moving = SOURCES.filter(({ text }) => /worklet|useAnimated|useDerived|with(Timing|Spring|Decay)/.test(text));
+  const moving = SOURCES.filter(({ text }) =>
+    /worklet|useAnimated|useDerived|useFrameCallback|Gesture|with(Timing|Spring|Decay)/.test(text),
+  );
   // It reads the app.
   expect(moving.length).toBeGreaterThan(100);
   expect(moving.flatMap(({ path }) => strays(path))).toEqual([]);
@@ -216,6 +233,7 @@ test.each([
   ["one an animation calls as it ends", DRAG("withTiming(1, {}, () => inside(1));"), ["inside"]],
   ["one the builder's gestures call", DRAG("Gesture.Pan().minDistance(4).onUpdate((e) => kept(e.x));"), ["kept"]],
   ["one a reaction calls", DRAG("useAnimatedReaction(() => 1, (n) => plain(n));"), ["plain"]],
+  ["one a frame's callback calls", DRAG("useFrameCallback(() => plain(1));"), ["plain"]],
   ["one sent to the UI thread", DRAG("scheduleOnUI(() => { plain(1); });"), ["plain"]],
   ["a state's setter", PAN("setOpen(true)"), ["setOpen"]],
   ["a reducer's dispatch", PAN("send(1)"), ["send"]],
@@ -229,6 +247,8 @@ test.each([
   ["a setter sent back to the app's thread", PAN("scheduleOnRN(setOpen, true); scheduleOnRN(rest.onDrop)"), []],
   ["one sent back to the app's thread", PAN("scheduleOnRN(plain, e.x); scheduleOnRN(moved.settle)"), []],
   ["a worklet", PAN("fine(e.x); moved.ease(e.x); withTiming(1, {}, () => { scheduleOnRN(plain, 1); })"), []],
+  ["a gesture kept on the app's thread", DRAG("usePanGesture({ runOnJS: true, onUpdate: () => plain(1) });"), []],
+  ["a gesture that may leave it", DRAG("usePanGesture({ runOnJS: false, onUpdate: () => plain(1) });"), ["plain"]],
   ["a plain function on the app's own thread", DRAG("onDone(); plain(1);"), []],
 ])("%s", (_, code, found) => {
   const path = "apps/mobile/src/ui/Toast.tsx";
