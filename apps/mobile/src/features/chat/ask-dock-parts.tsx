@@ -2,7 +2,7 @@ import { askKindWords } from "@agenteschat/client/lib/approval-words";
 import { createContext, useContext, useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
-import { InlineIcon, PressScale, Text } from "@/ui";
+import { CHROME_MAX_SCALE, InlineIcon, PressScale, Text, useFontScale } from "@/ui";
 import { BUBBLE_X, SPACE, TOUCH } from "@/ui/rhythm";
 import { useBubblePart } from "../shared/bubble-part";
 import { useColors } from "../shared/hooks";
@@ -90,6 +90,7 @@ export function AskStub({ store, ids }: { store: AskStore; ids: readonly string[
   const { text } = useRowLook();
   const page = useIsPage();
   const size = text ? chatQuietOf(text, page) : null;
+  const large = useFontScale() > CHROME_MAX_SCALE;
   const ask = store.waitingOf(ids);
   if (!ask) return null;
   const kind = askKindWords(t, ask.kind, true);
@@ -105,7 +106,14 @@ export function AskStub({ store, ids }: { store: AskStore; ids: readonly string[
       style={styles.stub}
       contentStyle={[styles.stubRow, bubbled ? styles.stubInBubbles : null]}
     >
-      <Text variant="footnote" tone="muted" numberOfLines={2} maxFontSizeMultiplier={CHAT_TEXT_MAX_SCALE} style={size}>
+      {/* The arrow stands after the last word: at the larger text sizes two lines cut both. */}
+      <Text
+        variant="footnote"
+        tone="muted"
+        numberOfLines={large ? 4 : 2}
+        maxFontSizeMultiplier={CHAT_TEXT_MAX_SCALE}
+        style={size}
+      >
         {[kind, ask.what].filter(Boolean).join(" · ")}
         <InlineIcon
           name="down"
