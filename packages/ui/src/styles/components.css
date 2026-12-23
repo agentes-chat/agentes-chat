@@ -2597,7 +2597,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
    fits there whole. If the action needs its own line, keep it at the trailing edge. */
 .ac-msg[data-look="bubbles"] .ac-eventpill--waiting:has(.ac-eventpill__actions > :only-child) .ac-eventpill__main {
   flex: 1 1 min-content;
-  min-width: min(16ch, 100%);
+  min-width: min(20ch, 100%);
 }
 /* "anywhere" would count a word cut at any letter as fitting. */
 .ac-msg[data-look="bubbles"] .ac-eventpill--waiting:has(.ac-eventpill__actions > :only-child) .ac-eventpill__text {
