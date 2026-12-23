@@ -1,7 +1,8 @@
 import { memo, useDeferredValue, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
-import { SectionHeader } from "@/ui";
+import Animated from "react-native-reanimated";
+import { FADE_IN, SectionHeader, useReducedMotion } from "@/ui";
 import { RecentPlaceRow } from "../chats/RecentPlaceRow";
 import { ConversationRows } from "./ConversationRows";
 import { talksOf } from "./logic";
@@ -19,16 +20,23 @@ const RECENT = 6;
  * (`GET …/recents`; an older server: the recent conversations).
  *
  * All of it follows the field a beat behind: a letter shows in the field first, and those typed on its heels come in
- * before anything is drawn for it, so what stood here stays until what the words find takes its place whole.
+ * before anything is drawn for it, so what stood here stays until what the words find takes its place whole. As the
+ * search opens too: its page and the bar answer the tap at once, then this fades in on the page. Drawn with them, its
+ * rows held that answer back on a slow phone.
  */
 export function SearchBody({ model }: { model: SearchModel }) {
-  const shown = useDeferredValue(model);
+  const reduced = useReducedMotion();
+  const shown = useDeferredValue<SearchModel | null>(model, null);
   // Of the words before: it takes no tap.
-  const stale = shown.q !== model.q || shown.chips !== model.chips;
+  const stale = shown === null || shown.q !== model.q || shown.chips !== model.chips;
   // A native view at all times (`collapsable`): else each letter typed moved every row out of its parent and back.
   return (
     <View collapsable={false} pointerEvents={stale ? "none" : "auto"} aria-hidden={stale}>
-      <Body model={shown} />
+      {shown ? (
+        <Animated.View entering={reduced ? undefined : FADE_IN}>
+          <Body model={shown} />
+        </Animated.View>
+      ) : null}
     </View>
   );
 }
