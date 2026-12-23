@@ -60,14 +60,23 @@ const watchMoves = (then = () => {}) => {
   };
 };
 
-/** The app's long timers wait for the test to let `ms` go by. */
+/** The app's long timers wait for the test to let `ms` go by; one it clears meanwhile never runs. */
 const timers: { run: () => void; ms: number }[] = [];
-const real = globalThis.setTimeout;
+const { setTimeout: real, clearTimeout: realClear } = globalThis;
 const holdTimers = () => holdFrom(150);
 function holdFrom(least: number) {
   timers.length = 0;
-  globalThis.setTimeout = ((run: () => void, ms = 0) =>
-    ms >= least ? timers.push({ run, ms }) : real(run, ms)) as unknown as typeof setTimeout;
+  globalThis.setTimeout = ((run: () => void, ms = 0) => {
+    if (ms < least) return real(run, ms);
+    const timer = { run, ms };
+    timers.push(timer);
+    return timer;
+  }) as unknown as typeof setTimeout;
+  globalThis.clearTimeout = ((timer: (typeof timers)[number]) => {
+    const at = timers.indexOf(timer);
+    if (at < 0) realClear(timer as never);
+    else timers.splice(at, 1);
+  }) as unknown as typeof clearTimeout;
 }
 async function goBy(ms: number) {
   await act(async () => {
@@ -76,7 +85,7 @@ async function goBy(ms: number) {
   await pass();
 }
 afterEach(() => {
-  globalThis.setTimeout = real;
+  Object.assign(globalThis, { setTimeout: real, clearTimeout: realClear });
 });
 
 /** The conversation's push ends: what is on screen starts counting as read. */
@@ -448,20 +457,50 @@ describe("opening", () => {
     expect(shown()).toBe(1);
   });
 
-  test("the shapes of one that takes its time stand until its words are in, then go", async () => {
+  describe("the shapes of one that takes its time", () => {
+    const shapes = () => Boolean(on().queryByLabelText("Loading"));
     const mute = () => {
       // The time the words take to come in is the test's too.
       holdFrom(80);
       chatList.ready = false;
     };
-    const shapes = () => Boolean(on().queryByLabelText("Loading"));
-    await openChat({ over: <Before set={mute} /> });
-    await goBy(1000);
-    expect([shown(), shapes()]).toEqual([HIDDEN, true]);
-    await goBy(2000);
-    expect([shown(), shapes()]).toEqual([1, true]);
-    await goBy(200);
-    expect([shown(), shapes()]).toEqual([1, false]);
+
+    test("stand until its words are in, then go; words already here, only slow to be drawn, get longer without them", async () => {
+      await openChat({ over: <Before set={mute} /> });
+      await goBy(1000);
+      expect([shown(), shapes()]).toEqual([HIDDEN, false]);
+      await goBy(1300);
+      expect([shown(), shapes()]).toEqual([HIDDEN, true]);
+      await goBy(2000);
+      expect([shown(), shapes()]).toEqual([1, true]);
+      await goBy(200);
+      expect([shown(), shapes()]).toEqual([1, false]);
+    });
+
+    test("come while its words are on their way, and stay as those are drawn; not for words that came first", async () => {
+      const opened = async (waited: number) => {
+        let answer = () => {};
+        const came = new Promise<void>((r) => {
+          answer = r;
+        });
+        await openChat({
+          over: <Before set={mute} />,
+          server: (api) => {
+            const read = api.chat.messages;
+            api.chat.messages = async (...asks) => came.then(() => read(...asks));
+          },
+        });
+        await goBy(waited);
+        const before = shapes();
+        await act(async () => answer());
+        await pass();
+        // The wait for words on their way is over, whichever came first.
+        await goBy(500);
+        return [before, shown(), shapes()];
+      };
+      expect(await opened(500)).toEqual([true, HIDDEN, true]);
+      expect(await opened(300)).toEqual([false, HIDDEN, false]);
+    });
   });
 
   test("where nobody wrote yet there is nothing to place: who works there shows at once, and faces at rest move", async () => {

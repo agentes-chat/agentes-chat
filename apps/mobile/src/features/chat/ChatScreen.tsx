@@ -1095,6 +1095,7 @@ function Chat({
                 {(dockHeight) => (
                   <ChatSkeleton
                     up={skeleton}
+                    drawing={!loading}
                     look={rowLook}
                     top={hasPin ? 0 : headerHeight}
                     bottom={dockHeight}

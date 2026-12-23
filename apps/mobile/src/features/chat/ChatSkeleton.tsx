@@ -28,6 +28,12 @@ import { LIST_REVEAL_MS } from "./scroll";
  */
 export const SKELETON_AFTER_MS = 450;
 
+/**
+ * The same once its messages are here and only drawing them is left: more than a slow phone takes. At the wait above,
+ * the shapes came up there over words already on their way in.
+ */
+export const SKELETON_DRAWING_MS = 1200;
+
 interface SkeletonProps {
   look: RowLook;
   top: number;
@@ -39,18 +45,22 @@ interface SkeletonProps {
 /**
  * Only a slow opening shows the shapes of the last messages, in this conversation's own look. They stay while it is
  * `up`, until the list reaches its reading position, and for as long as the list takes to come in: taken away as it
- * started to, they left the page empty for a moment.
+ * started to, they left the page empty for a moment. `drawing`: its messages are here, on their way to the screen.
  */
-export function ChatSkeleton({ up = true, ...props }: SkeletonProps & { up?: boolean }) {
+export function ChatSkeleton({
+  up = true,
+  drawing = false,
+  ...props
+}: SkeletonProps & { up?: boolean; drawing?: boolean }) {
   const [late, setLate] = useState(false);
   useEffect(() => {
     if (!up) {
       setLate(false);
       return;
     }
-    const timer = setTimeout(() => setLate(true), SKELETON_AFTER_MS);
+    const timer = setTimeout(() => setLate(true), drawing ? SKELETON_DRAWING_MS : SKELETON_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [up]);
+  }, [up, drawing]);
   const { shown: drawn } = useLeaving(up && late ? true : null, props.shown ? LIST_REVEAL_MS : 0);
   return drawn ? <Bones {...props} /> : null;
 }
