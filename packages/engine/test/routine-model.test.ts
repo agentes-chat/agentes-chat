@@ -186,7 +186,9 @@ test("the lighter models are read against the one an agent really runs, a coding
       agentModel,
       provider,
       endpointKey: null,
-      options: brainOptions(statusOf("m")).filter((o) => o.kind === brain && brain !== "model"),
+      options: brainOptions({ ...statusOf("m"), lastSeenAt: null, deletedAt: null }).filter(
+        (o) => o.kind === brain && brain !== "model",
+      ),
     });
   const names = async (...of: Parameters<typeof offers>) => lighterModels(await offers(...of)).map((m) => m.label);
   // GLM Coding runs GLM-5.3 for `opus`: itself is no lighter model.
