@@ -572,6 +572,9 @@ async function selfTest(tab: Tab, reverse: Tab) {
   await tab.run('document.querySelector("pre").tabIndex = 0');
   await tab.run('document.querySelector("pre").focus()');
   await thumbs("with the focus in it", false);
+  // Off the page, which goes on to lay screens out: over one, it gave this tab hover styles its twin doesn't have.
+  await pointAt(-1, -1);
+  if (await tab.run<boolean>('!!document.querySelector(":hover")')) wrong.push("the pointer was left on the page");
   if (wrong.length) throw new Error(`Self-test: ${wrong.join(", ")}`);
 }
 
