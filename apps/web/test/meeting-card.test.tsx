@@ -80,7 +80,7 @@ async function open(
     await act(async () => r.sockets.last().open());
     await settle(4);
   };
-  return { state, api, change, drop };
+  return { state, api, change, drop, router: r.router };
 }
 const cards = () => screen().getAllByRole("region", { name: /^Lodi · / });
 const only = () => screen().getByRole("region", { name: /^Lodi · / });
@@ -248,6 +248,68 @@ describe("an outside meeting's card", () => {
     expect(file?.querySelector(".call-meeting__shown")?.textContent).toBe(`A reunião está vendo ${title}`);
     expect(screenOf?.querySelector(".call-meeting__shown")?.textContent).toBe("A reunião está vendo Tela de Ada");
     expect(names(screenOf)).toEqual(["Parar de mostrar", "Sair"]);
+  });
+
+  const ask = (id: string, text: string) => ({ id, text, at: ago(1) });
+
+  test("something asked there is quoted whole, and only its sender says do it or not now, once", async () => {
+    const short = "Quanto custa <b>o plano</b> {{words}}?";
+    const long = `Mostra ${"tudo ".repeat(40)}`.trim();
+    const meeting = inside({ asks: [ask("one", short), ask("two", long)] });
+    const { state, api, change } = await open([meeting], (s) => {
+      if (s.me) s.me.user.id = "u-joao";
+    });
+    const quoted = () => [...only().querySelectorAll(".call-meeting__ask > p:first-child")].map((p) => p.textContent);
+    expect(quoted()).toEqual([`Alguém na reunião pediu: “${short}”`, `Alguém na reunião pediu: “${long}”`]);
+    // The long one has no yes: it says who writes what to do.
+    expect(names()).toEqual(["Fazer", "Agora não", "Agora não", "Sair"]);
+    expect(only().textContent).toContain("Escreva ao Lodi");
+
+    const answer = api.calls.decideMeetingAsk;
+    let go = () => {};
+    api.calls.decideMeetingAsk = async (...args) => {
+      await new Promise<void>((done) => {
+        go = done;
+      });
+      return answer(...args);
+    };
+    await press("Fazer");
+    const buttons = () => within(only()).getAllByRole("button") as HTMLButtonElement[];
+    expect(buttons().every((b) => b.disabled)).toBe(true);
+    go();
+    await settle(4);
+    expect(asked(state).at(-1)).toMatchObject({ method: "calls.decideMeetingAsk", args: ["meet-1", "one", true] });
+    expect(quoted()).toHaveLength(1);
+    await press("Agora não");
+    go();
+    await settle(4);
+    expect(asked(state).at(-1)).toMatchObject({ method: "calls.decideMeetingAsk", args: ["meet-1", "two", false] });
+
+    await change({ ...meeting, byUserId: "someone-else" });
+    expect(quoted()).toHaveLength(2);
+    expect(names()).toEqual(["Sair"]);
+  });
+
+  test("a refusal that has a way on leads there: what Lodi is busy with, or the plans for who pays", async () => {
+    const later = new Date(Date.now() + 3_600_000).toISOString();
+    const { state, router } = await open([ended("not_admitted", { againUntil: later })], (s) => {
+      if (s.me) s.me.user.id = "u-joao";
+      s.authConfig = { ...s.authConfig, billingUrl: "https://billing.example.com" };
+    });
+    const calls = state.voiceCalls;
+    if (!calls) throw new Error("no calls");
+    calls.meetingRefuses = "meeting.already_there";
+    await press("Pedir de novo");
+    // Someone who doesn't read where it is: nothing to open.
+    expect(names()).toEqual(["Pedir de novo"]);
+    calls.meetingRefuses = "meeting.voice_capped";
+    await press("Pedir de novo");
+    expect(names()).toEqual(["Ver planos", "Pedir de novo"]);
+    calls.meetingRefuses = "meeting.already_there";
+    calls.meetingRefusal = { channelId: ENG_ID, messageId: "m-elsewhere" };
+    await press("Pedir de novo");
+    await press("Abrir");
+    expect(router.state.location.href).toContain("m-elsewhere");
   });
 
   test("someone whose role doesn't write here reads the card and presses nothing", async () => {

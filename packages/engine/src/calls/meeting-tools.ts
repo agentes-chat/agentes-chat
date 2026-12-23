@@ -12,7 +12,6 @@ import { replyInApp, surfaceById } from "../surfaces/config";
 import { noAgentText } from "../team";
 import type { ToolContext, ToolDefinition, ToolSource } from "../tools/types";
 import type { CallsEngine } from "./bridge";
-import { callOfRun } from "./tools";
 import {
   decideMeetingAsk,
   endMeeting,
@@ -26,6 +25,7 @@ import {
   showInMeeting,
   startMeeting,
 } from "./meetings";
+import { callOfRun } from "./tools";
 
 const { messages } = schema;
 
@@ -90,7 +90,9 @@ export function createMeetingToolSource(calls: () => CallsEngine | undefined): T
         brief,
         titles.length ? `Files: ${titles.join(", ")}` : "",
         screens.length ? `Screens people there may see: ${screens.join(", ")}` : "",
-      ].filter(Boolean).join("\n\n");
+      ]
+        .filter(Boolean)
+        .join("\n\n");
     },
     async execute(input, ctx) {
       const authority = await runAuthorityById(ctx.db, ctx.orgId, ctx.runId);
@@ -168,7 +170,8 @@ export function createMeetingToolSource(calls: () => CallsEngine | undefined): T
   const showsFor = async (ctx: ToolContext, meeting: MeetingRow | null): Promise<string | null> => {
     if (meeting?.state !== "in") return null;
     return (
-      (await typedPersonBehindCall(ctx)) ?? ((await callOfRun(ctx.db, ctx)) === meeting.callId ? meeting.byUserId : null)
+      (await typedPersonBehindCall(ctx)) ??
+      ((await callOfRun(ctx.db, ctx)) === meeting.callId ? meeting.byUserId : null)
     );
   };
   const show = (deps: CallsEngine): ToolDefinition => ({

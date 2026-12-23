@@ -3,9 +3,9 @@ import type { Config } from "@agenteschat/config";
 import type { Database } from "@agenteschat/db";
 import {
   ForbiddenError,
+  meetingAgentViewer,
   NotFoundError,
   type RunnerLink,
-  meetingAgentViewer,
   recorderAgentViewer,
   requireCodeSession,
   SHARED_SEAT,

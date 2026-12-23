@@ -8,7 +8,6 @@ import {
 } from "@agenteschat/adapters";
 import {
   and,
-  type Database,
   type Executor,
   eq,
   gt,
@@ -138,11 +137,7 @@ export type CallMeetingCard = {
 };
 
 const shownThing = (m: Pick<MeetingRow, "shownFileId" | "shownAgentId">): MeetingThing | null =>
-  m.shownAgentId
-    ? { kind: "screen", id: m.shownAgentId }
-    : m.shownFileId
-      ? { kind: "file", id: m.shownFileId }
-      : null;
+  m.shownAgentId ? { kind: "screen", id: m.shownAgentId } : m.shownFileId ? { kind: "file", id: m.shownFileId } : null;
 
 export const meetingCard = (m: MeetingRow): CallMeetingCard => ({
   v: 1,
@@ -545,7 +540,12 @@ export async function leaveMeeting(deps: CallsEngine, userId: string, orgId: str
  * Whether this person may show `thing` to people from outside: a file only as who could give it a public link, a
  * screen only as who may watch it. A file in the meeting is a live one: the page draws no other.
  */
-async function requireShowable(deps: Pick<CallsEngine, "db" | "files">, userId: string, orgId: string, t: MeetingThing) {
+async function requireShowable(
+  deps: Pick<CallsEngine, "db" | "files">,
+  userId: string,
+  orgId: string,
+  t: MeetingThing,
+) {
   if (t.kind === "screen") {
     await requireDesktopAccess(deps.db, userId, orgId, t.id);
     if (!(await showsDesktop(deps.db, orgId, t.id)))
@@ -655,7 +655,8 @@ async function showAsked(deps: CallsEngine, meeting: MeetingRow, words: string):
           instructions: "What `said`, spoken in a meeting, asks to see now.",
           criteria: {
             ...Object.fromEntries(options.map((o) => [o.key, o.name])),
-            other: "Anything else: something not listed, a question, or one of these with anything more to do or change.",
+            other:
+              "Anything else: something not listed, a question, or one of these with anything more to do or change.",
           },
         },
       },
@@ -871,7 +872,10 @@ export async function decideMeetingAsk(
   }
   const ask = meeting.asks.find((a) => a.id === askId);
   if (yes && ask && !meetingAskTakesYes(ask.text)) {
-    throw new ValidationError("That's too long to do with a yes. Write to Lodi what you want done.", "meeting.ask_long");
+    throw new ValidationError(
+      "That's too long to do with a yes. Write to Lodi what you want done.",
+      "meeting.ask_long",
+    );
   }
   const from = (await personName(deps.db, userId)) || "Someone";
   const deliver = async (tx: Executor, text: string) =>

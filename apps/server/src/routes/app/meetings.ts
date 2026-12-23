@@ -221,7 +221,10 @@ export function meetingRoutes(deps: AppDeps) {
       const user = c.get("user");
       if (!(await allowed("act", user.id, ACTIONS))) return slow(c);
       const { fileId } = c.req.valid("json");
-      return c.json(await showInMeeting(engine(), user.id, orgId, meetingId, fileId ? { kind: "file", id: fileId } : null), 200);
+      return c.json(
+        await showInMeeting(engine(), user.id, orgId, meetingId, fileId ? { kind: "file", id: fileId } : null),
+        200,
+      );
     },
   );
 

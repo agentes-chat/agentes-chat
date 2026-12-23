@@ -176,10 +176,10 @@ function Ways({
       ask
         ? api.calls.decideMeetingAsk(org.id, card.meetingId, ask, what === "do")
         : what === "leave"
-        ? api.calls.leaveMeeting(org.id, card.meetingId)
-        : what === "again"
-          ? api.calls.meetingAgain(org.id, card.meetingId)
-          : api.calls.showInMeeting(org.id, card.meetingId, null),
+          ? api.calls.leaveMeeting(org.id, card.meetingId)
+          : what === "again"
+            ? api.calls.meetingAgain(org.id, card.meetingId)
+            : api.calls.showInMeeting(org.id, card.meetingId, null),
     onSuccess: (next) => {
       // Asked again is a meeting of its own, with a card of its own.
       if (next.meetingId === card.meetingId)
@@ -241,11 +241,7 @@ function Ways({
           </div>
         ))}
       {act.isError && act.variables.state === card.state && (
-        <Notice
-          tone="warn"
-          icon="alert"
-          action={<WayOut error={act.error} channelId={message.channelId} />}
-        >
+        <Notice tone="warn" icon="alert" action={<WayOut error={act.error} channelId={message.channelId} />}>
           {errorText(t, act.error)}
         </Notice>
       )}
@@ -278,10 +274,7 @@ function WayOut({ error, channelId }: { error: unknown; channelId: string }) {
   const card = typeof there === "string" && typeof messageId === "string" ? { channelId: there, id: messageId } : null;
   if (!card && error.code !== "meeting.call_live") return null;
   return (
-    <Button
-      size="sm"
-      onClick={() => (card ? void navigate({ href: messagePath(org.id, card) }) : openCall(channelId))}
-    >
+    <Button size="sm" onClick={() => (card ? void navigate({ href: messagePath(org.id, card) }) : openCall(channelId))}>
       {t("callMeeting.openIt")}
     </Button>
   );

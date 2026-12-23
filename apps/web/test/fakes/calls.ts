@@ -102,6 +102,8 @@ export interface FakeVoiceCalls {
   /** Outside meetings by id, on a server that offers them; `meetingRefuses` refuses what is asked with this code. */
   meetings?: Record<string, CallMeetingCard>;
   meetingRefuses?: `meeting.${string}`;
+  /** What that refusal says with it (`params`). */
+  meetingRefusal?: Record<string, unknown>;
 }
 
 export const fakeVoiceCalls = (patch: Partial<FakeVoiceCalls> = {}): FakeVoiceCalls => ({
@@ -142,7 +144,7 @@ export function createFakeCalls(
   const meeting = (id: string, patch: Partial<CallMeetingCard> = {}) => {
     const card = calls().meetings?.[id];
     const code = calls().meetingRefuses ?? "meeting.off";
-    if (!card || calls().meetingRefuses) throw new ApiError(409, code, "Refused");
+    if (!card || calls().meetingRefuses) throw new ApiError(409, code, "Refused", calls().meetingRefusal);
     return { ...card, ...patch };
   };
   const client: CallsApi = {

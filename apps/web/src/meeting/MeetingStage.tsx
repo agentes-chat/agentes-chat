@@ -161,7 +161,7 @@ function ShownScreen({
   const { name, color } = usePeerLooks()(user);
   const { org } = useOrg();
   // The screen closes by itself as its agent turns to what strangers may not see: asked again, it comes back after.
-  const status = useDesktopStatus(org.id, agentId, { poll: SCREEN_POLL_MS }).data;
+  const status = useDesktopStatus(org.id, agentId, { poll: SCREEN_POLL_MS, wake: true }).data;
   const busy = status?.reason === "busy_elsewhere";
   useEffect(() => {
     if (busy) onReady(true);

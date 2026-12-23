@@ -254,6 +254,8 @@ describe("the camera", () => {
 });
 
 describe("the stage", () => {
+  /** An agent's screen on its way: its socket never opens. */
+  const opening = () => Object.assign(new EventTarget(), { readyState: 0, send() {}, close() {} }) as never;
   async function stage() {
     const live = new FakeLiveServer();
     live.addFile(FILE, { kind: "spreadsheet", mode: "view" });
@@ -270,16 +272,19 @@ describe("the stage", () => {
       if (url === file) return Response.json(artifact);
       if (url === `${file}/live`) return Response.json(live.state(FILE));
       if (url === `${file}/fonts`) return Response.json({ fonts: [] });
+      if (url.startsWith(`/api/meeting/v1/desktop/${NORA}`)) return Response.json(screen);
       if (url === `/api/meeting/v1/agents/${NORA}`) return Response.json({ id: NORA, name: "Nora" });
       return null;
     });
     window.__agentesMeeting = { token: "secret", title: "Shown" };
-    page(<MeetingStageRoot session={session()} client={{ ...s.client, socket: live.socketFactory() }} />);
+    // The agent's screen as the server says it is now.
+    const screen = { available: false, reason: "busy_elsewhere", running: true, held: false, controllerUserId: null };
+    page(<MeetingStageRoot session={session()} client={{ ...s.client, socket: live.socketFactory(opening) }} />);
     await settle(4);
     const show = (shown: CallMeetingCard["shown"]) => s.say({ type: "meeting.changed", meeting: card(shown) });
     const view = document.querySelector<HTMLElement>('[data-meeting-view="stage"]');
     if (!view) throw new Error("no stage");
-    return { ...s, live, view, show };
+    return { ...s, live, view, show, screen };
   }
 
   test("a file shown fills the page under its title and who works in it, with nothing to press, until it stops", async () => {
@@ -316,5 +321,22 @@ describe("the stage", () => {
 
     await s.say({ type: "ended" });
     await waitFor(() => expect(window.__agentesMeeting?.ended).toBe(true));
+  });
+
+  test("an agent's screen is covered, saying so, while it works on something else, and is its live view otherwise", async () => {
+    const s = await stage();
+    const shown = { kind: "screen", id: NORA } as const;
+    await s.show(shown);
+    await waitFor(() => expect(s.view.textContent).toBe("Nora's screenNora is busy with something else"));
+    await frames();
+    // Still shared: what people there see is the window saying it, not a share that comes and goes.
+    expect(window.__agentesMeeting?.showing).toBe(true);
+    expect(s.view.querySelector(".call-agent-screen")).toBeNull();
+
+    await s.show(null);
+    Object.assign(s.screen, { available: true, reason: null });
+    await s.show(shown);
+    await waitFor(() => expect(s.view.querySelector(".call-agent-screen")).not.toBeNull());
+    expect(s.view.textContent).not.toContain("busy");
   });
 });

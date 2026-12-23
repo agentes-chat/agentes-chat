@@ -53,6 +53,7 @@ import {
   rightHandId,
   type SeatEvent,
   sayRunAnswer,
+  setSurface,
   showInMeeting,
   stageNote,
   startMeeting,
@@ -343,7 +344,8 @@ test("a file is shown only by who could make it public, only a live one, and sto
   const doc = await make({ kind: "document", markdown: "x" });
   const page = await make({ kind: "html", html: "<p>x</p>" });
   const m = await start();
-  const show = (userId: string, id: string | null) => showInMeeting(deps, userId, f.org.id, m.meetingId, id ? { kind: "file", id } : null);
+  const show = (userId: string, id: string | null) =>
+    showInMeeting(deps, userId, f.org.id, m.meetingId, id ? { kind: "file", id } : null);
   expect((await show(f.owner.id, doc.id)).shown).toEqual({ kind: "file", id: doc.id });
   expect(await code(show(f.owner.id, page.id))).toBe("meeting.file_kind");
   const caio = await addMember(f.db, f.org.id, "member", `caio-${rooms}`);
@@ -1218,10 +1220,7 @@ test("whoever writes there shows a screen by its agent's handle; its sender's ye
   expect(await tool(await runOn(here, "show it", { meta: { readOutside: true } }))).toBeUndefined();
   expect(await tool(await runOn(here, "show it", { by: "agent" }))).toBeUndefined();
 
-  await f.db
-    .update(schema.callParticipants)
-    .set({ state: "in" })
-    .where(eq(schema.callParticipants.callId, m.callId));
+  await f.db.update(schema.callParticipants).set({ state: "in" }).where(eq(schema.callParticipants.callId, m.callId));
   await askIn(m, "one", "Can we see Dev's screen?");
   await decideMeetingAsk(deps, f.owner.id, f.org.id, m.meetingId, "one", true);
   const [asked] = await noticesIn(here);
@@ -1232,4 +1231,66 @@ test("whoever writes there shows a screen by its agent's handle; its sender's ye
   const relayed: ToolContext = { ...typed, agentId: lodi, runId: run?.id ?? "", triggerMessageId: asked?.id ?? "" };
   await (await tool(relayed))?.execute({ screen: "@dev" }, relayed);
   expect(await shown()).toBe(f.agent.id);
+});
+
+test("its sender's own words here answer what was asked there, never a long one, and nobody else's do", async () => {
+  const { m, here } = await withScreen();
+  const tool = async (ctx: ToolContext) =>
+    (await createMeetingToolSource(() => deps).tools(ctx)).find((t) => t.name === "answer_meeting_ask");
+  const typed = await runOn(here, "do it");
+  expect(await tool(typed)).toBeUndefined();
+  await askIn(m, "one", "How many red chairs are left?");
+  await askIn(m, "long", "Send the list. ".repeat(20));
+  expect(await tool(await runOn(here, "do it", { meta: { readOutside: true } }))).toBeUndefined();
+  const answer = async (asked: string, yes: boolean) => (await tool(typed))?.execute({ asked, do: yes }, typed);
+  expect(await answer("something never asked", true)).toMatchObject({ isError: true });
+  expect(await answer("Send the list.", true)).toMatchObject({ isError: true, data: { code: "meeting.ask_long" } });
+  expect(await noticesIn(here)).toEqual([]);
+  await answer("red chairs", true);
+  expect(await noticesIn(here)).toHaveLength(1);
+  await answer("Send the list.", false);
+  expect((await row(m.meetingId)).asks).toEqual([]);
+});
+
+test("sent from the outside chat, its sender hears each change there, and none they made themselves", async () => {
+  setSurface({ id: "example chat", name: "Example Chat", openUrl: "https://chat.example.com/{text}", only: null });
+  try {
+    const [link] = await f.db
+      .insert(schema.surfaceLinks)
+      .values({
+        userId: f.owner.id,
+        orgId: f.org.id,
+        externalId: "sender-1",
+        status: "active",
+        surface: "example chat",
+      })
+      .returning();
+    const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: lodi }, { pubsub: f.pubsub });
+    await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: dm.id,
+      author: { type: "person", userId: f.owner.id },
+      body: "join this",
+      meta: { via: { kind: "surface", surface: "example chat", linkId: link?.id } },
+    });
+    const said = async () =>
+      (await f.db.select().from(schema.messages).where(eq(schema.messages.channelId, dm.id)))
+        .filter((x) => x.meta.bodyCode === "surfaceMeeting")
+        .map((x) => x.body);
+    const m = await start({}, dm.id);
+    await seat(m, "waiting");
+    await seat(m, "waiting");
+    await seat(m, "in");
+    await askIn(m, "one", "How many red chairs are left?");
+    await seat(m, "ended", "removed");
+    const lines = await said();
+    expect(lines).toHaveLength(4);
+    expect(lines[0]).toContain("Lodi AI");
+    expect(lines[2]).toContain("How many red chairs are left?");
+    const left = await start({}, dm.id);
+    await leaveMeeting(deps, f.owner.id, f.org.id, left.meetingId);
+    expect(await said()).toHaveLength(4);
+  } finally {
+    setSurface(null);
+  }
 });
