@@ -19,9 +19,9 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { everyoneOf, sortRoles } from "@agenteschat/client/lib/roles";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
+  confirmAction,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
@@ -54,6 +54,7 @@ import {
   requestLine,
 } from "./logic";
 import { MembersFullNote } from "./MembersFullNote";
+import { NoInvites } from "./NoInvites";
 
 /**
  * Convites (ADR 0068, 0090, 0184), Configurações › Workspace › Pessoas: who waits on an answer, the links (each with
@@ -93,7 +94,7 @@ function Invites() {
   if (!allowed)
     return (
       <SettingsPage title={title}>
-        <GroupedFooter>{t("common.notAllowed")}</GroupedFooter>
+        <NoInvites />
       </SettingsPage>
     );
 
@@ -283,10 +284,12 @@ function LinkSheet({ link }: { link: InviteLink }) {
     }
   };
   const confirmOff = () =>
-    Alert.alert(t("members.link.turnOffTitle"), t("members.link.turnOffText", { count: link.waiting }), [
-      { text: t("mobile.common.cancel"), style: "cancel" },
-      { text: t("members.link.turnOff"), style: "destructive", onPress: () => void off() },
-    ]);
+    confirmAction({
+      title: t("members.link.turnOffTitle"),
+      text: t("members.link.turnOffText", { count: link.waiting }),
+      action: t("members.link.turnOff"),
+      onConfirm: () => void off(),
+    });
   return (
     <>
       <SheetTitle title={t("members.link.title")} subtitle={linkLine(t, i18n.language, link, meId)} />

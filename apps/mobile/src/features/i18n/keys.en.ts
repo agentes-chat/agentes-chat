@@ -907,7 +907,6 @@ export const featureKeysEn = {
     discardTitle: "Discard your changes?",
     discardText: "What you changed hasn't been saved yet.",
     discard: "Discard",
-    keepEditing: "Keep editing",
   },
   newAgent: {
     planHint: "Or connect your AI plan: {{name}} then thinks with it, without spending the key.",
@@ -1341,7 +1340,6 @@ export const featureKeysEn = {
     },
     account: {
       title: "Account",
-      save: "OK",
       changePhoto: "Change photo",
       fromLibrary: "Choose from library",
       fromCamera: "Take photo",
@@ -1653,7 +1651,6 @@ export const featureKeysEn = {
     discardTitle: "Leave without saving?",
     discardText: "What you wrote here will be lost.",
     discard: "Discard",
-    keepWriting: "Keep writing",
     conflictText: "The saved version is now v{{version}}. See the difference and choose which one stays.",
     conflictDiff: "Difference: saved → yours",
     createAndWrite: "Create and write",
@@ -2500,6 +2497,7 @@ export const featureKeysEn = {
   },
   /** Convidar pessoas and the sent invitations' sheet (ADR 0090); the other words are the shared `members.*`. */
   invitePeople: {
+    noChannels: "No channels yet.",
     optional: "Optional",
     ok: "OK",
     noteHelp: "It shows in the email with your name. Up to {{max}} characters.",
@@ -3019,9 +3017,7 @@ export const featureKeysEn = {
       everyone: "Everyone in the workspace",
       everyoneText: "Anyone here sees it, and agents use it for them.",
       everyoneIn: "Yes",
-      everyoneOut: "No",
       levelIn: "Has access",
-      levelOut: "No access",
       managersHelp: "People who manage the workspace's keys always see team items.",
       managersOnly: "Only who manages keys",
       inRole: "people in {{role}}",

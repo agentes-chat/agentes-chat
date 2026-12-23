@@ -17,9 +17,9 @@ import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { useQueryClient } from "@tanstack/react-query";
 import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
+  confirmAction,
   GroupedHeader,
   GroupedList,
   GroupedRow,
@@ -268,22 +268,14 @@ export function useRemoveFlow() {
         failed(e);
       }
     };
-    Alert.alert(
-      mine
+    confirmAction({
+      title: mine
         ? t("members.remove.leaveTitle", { org: orgName })
         : t("members.remove.title", { name: m.name, org: orgName }),
-      lines.join("\n\n"),
-      [
-        { text: t("mobile.common.back"), style: "cancel" },
-        {
-          text: mine
-            ? t("members.remove.confirmLeave", { org: orgName })
-            : t("members.remove.confirm", { name: m.name }),
-          style: "destructive",
-          onPress: () => void go(),
-        },
-      ],
-    );
+      text: lines.join("\n\n"),
+      action: mine ? t("members.remove.confirmLeave", { org: orgName }) : t("members.remove.confirm", { name: m.name }),
+      onConfirm: () => void go(),
+    });
   };
 }
 
@@ -309,10 +301,11 @@ function Suggestions() {
     }
   };
   const confirmCancel = (id: string, email: string) =>
-    Alert.alert(t("members.suggest.cancelOf", { email }), undefined, [
-      { text: t("mobile.common.back"), style: "cancel" },
-      { text: t("common.cancel"), style: "destructive", onPress: () => void cancelIt(id) },
-    ]);
+    confirmAction({
+      title: t("members.suggest.cancelOf", { email }),
+      action: t("members.suggest.cancel"),
+      onConfirm: () => void cancelIt(id),
+    });
 
   return (
     <>

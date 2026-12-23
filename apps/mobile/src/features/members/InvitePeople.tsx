@@ -56,7 +56,7 @@ import {
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
-import { Note, usePlanHold } from "../ai/parts";
+import { usePlanHold } from "../ai/parts";
 import { Page } from "../me/parts";
 import { Gap } from "../settings/parts";
 import { useHoldWhileBusy } from "../shared/hold-screen";
@@ -86,6 +86,7 @@ import {
   withAddresses,
 } from "./logic";
 import { MembersFullNote } from "./MembersFullNote";
+import { NoInvites } from "./NoInvites";
 
 /** Convidar pessoas' form, for the choices pushed over it. */
 const KEY = "invite";
@@ -110,17 +111,7 @@ export function InvitePeopleScreen() {
   if (!allowed)
     return (
       <Page title={t("members.inviteTitle")}>
-        <Note icon="lock" inset>
-          {t("common.notAllowed")}
-        </Note>
-        <Gap />
-        <GroupedList>
-          <GroupedRow
-            icon="plus"
-            label={t("members.suggest.button")}
-            onPress={() => router.replace("/suggest-person")}
-          />
-        </GroupedList>
+        <NoInvites replace />
       </Page>
     );
   if (held)

@@ -16,9 +16,19 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, Locked, RowBones, Text, useToast } from "@/ui";
+import {
+  confirmAction,
+  GroupedFooter,
+  GroupedHeader,
+  GroupedList,
+  GroupedRow,
+  Locked,
+  RowBones,
+  Text,
+  useToast,
+} from "@/ui";
 import { Note } from "../ai/parts";
 import { Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
@@ -121,10 +131,12 @@ export function EditLinkScreen() {
     }
   };
   const confirmOff = () =>
-    Alert.alert(t("members.link.turnOffTitle"), t("members.link.turnOffText", { count: link?.waiting ?? 0 }), [
-      { text: t("mobile.common.cancel"), style: "cancel" },
-      { text: t("members.link.turnOff"), style: "destructive", onPress: () => void off() },
-    ]);
+    confirmAction({
+      title: t("members.link.turnOffTitle"),
+      text: t("members.link.turnOffText", { count: link?.waiting ?? 0 }),
+      action: t("members.link.turnOff"),
+      onConfirm: () => void off(),
+    });
   const title = t("invites.editLink");
   if (!link || !draft)
     return (

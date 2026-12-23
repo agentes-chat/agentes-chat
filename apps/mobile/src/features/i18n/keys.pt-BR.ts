@@ -864,7 +864,6 @@ export const featureKeysPtBR = {
     discardTitle: "Descartar as alterações?",
     discardText: "O que você mudou ainda não foi salvo.",
     discard: "Descartar",
-    keepEditing: "Continuar editando",
   },
   newAgent: {
     planHint: "Ou conecte o seu plano de IA: o {{name}} passa a pensar por ele, sem gastar a chave.",
@@ -1277,7 +1276,6 @@ export const featureKeysPtBR = {
     },
     account: {
       title: "Conta",
-      save: "OK",
       changePhoto: "Alterar foto",
       fromLibrary: "Escolher da galeria",
       fromCamera: "Tirar foto",
@@ -1558,7 +1556,6 @@ export const featureKeysPtBR = {
     discardTitle: "Sair sem salvar?",
     discardText: "O que você escreveu aqui se perde.",
     discard: "Descartar",
-    keepWriting: "Continuar escrevendo",
     conflictText: "A versão salva agora é a v{{version}}. Veja a diferença e escolha qual fica.",
     conflictDiff: "Diferença: salva → sua",
     createAndWrite: "Criar e escrever",
@@ -2345,6 +2342,7 @@ export const featureKeysPtBR = {
   },
   /** Convidar pessoas and the sent invitations' sheet (ADR 0090); the other words are the shared `members.*`. */
   invitePeople: {
+    noChannels: "Nenhum canal ainda.",
     optional: "Opcional",
     ok: "OK",
     noteHelp: "Aparece no e-mail com o seu nome. Até {{max}} letras.",
@@ -2824,9 +2822,7 @@ export const featureKeysPtBR = {
       everyone: "Todos do workspace",
       everyoneText: "Qualquer pessoa daqui vê, e os agentes usam para ela.",
       everyoneIn: "Sim",
-      everyoneOut: "Não",
       levelIn: "Tem acesso",
-      levelOut: "Sem acesso",
       managersHelp: "Quem cuida das chaves do workspace sempre vê os itens da equipe.",
       managersOnly: "Só quem cuida das chaves",
       inRole: "pessoas de {{role}}",
