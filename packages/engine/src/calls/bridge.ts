@@ -58,23 +58,18 @@ import {
   type CallsDeps,
   callRoomTitle,
   endCall,
-  guestHere,
   guestRefusal,
-  guestsHere,
   inviteAgent,
   invitePerson,
-  JOIN_GRACE_MS,
   lookAtAis,
   meetingIdentity,
   outsideMeetingOf,
   personLeft,
-  present,
   publishCall,
   screenStopped,
   setCallMedia,
   setScreenBy,
   workChannel,
-  workChannels,
 } from "./calls";
 import { agentCamera, officeLinks } from "./camera";
 import { controlNote, waitsForHandBack } from "./control";
@@ -83,6 +78,7 @@ import { forgetCallRun, pausedWork, tellNow } from "./now";
 import { keepPace } from "./pace";
 import { markedLine } from "./recap";
 import { applyRecordingEvent, liveRecordingOf, startRecording, stopRecording } from "./recordings";
+import { guestHere, guestsHere, JOIN_GRACE_MS, present, workChannels } from "./seats";
 import {
   CALL_SCREEN_EMPTY_NOTE,
   CALL_SCREEN_OFF_NOTE,

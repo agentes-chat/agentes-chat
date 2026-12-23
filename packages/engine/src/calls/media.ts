@@ -4,7 +4,6 @@ import { ConflictError, ForbiddenError, ValidationError } from "../errors";
 import {
   type CallsDeps,
   callHere,
-  JOIN_GRACE_MS,
   MEETING_NAME,
   meetingIdentity,
   outsideMeetingOf,
@@ -16,6 +15,7 @@ import {
 } from "./calls";
 import { MEETING_PUBLISH, type MeetingRow, meetingAuth } from "./meetings";
 import { recorderAuth } from "./recordings";
+import { JOIN_GRACE_MS } from "./seats";
 import type { CallMediaList, MediaRequest, MediaResponse } from "./types";
 
 const { callParticipants } = schema;

@@ -84,6 +84,7 @@ export * from "./calls/now";
 export { tellPace } from "./calls/pace";
 export * from "./calls/recap";
 export * from "./calls/recordings";
+export { JOIN_GRACE_MS, REJOIN_GRACE_MS } from "./calls/seats";
 export * from "./calls/tools";
 export * from "./calls/types";
 export * from "./calls/view-files";

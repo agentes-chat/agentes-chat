@@ -9,7 +9,8 @@ import { runState } from "../run-state";
 import { type AgentRun, type LongWait, longWaitOf } from "../runs";
 import { renewalWhen } from "../usage-pause";
 import { callAskBehind } from "./asked";
-import { CALL_WAIT_JOB, workChannels } from "./calls";
+import { CALL_WAIT_JOB } from "./calls";
+import { workChannels } from "./seats";
 import { callScreenOffJob } from "./tools";
 
 const { agentRuns, agentRunSteps, messages, organizationMembers } = schema;
