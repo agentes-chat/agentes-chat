@@ -150,15 +150,11 @@ export function parseShard(spec?: string): { index: number; count: number } | nu
 }
 
 /**
- * The screens one slice measures, dealt from the first slice to the last and back, so each gets as many as the others
- * and, of a list in order of weight, its share of the heavy ones. Together the slices are the whole list, once.
+ * The screens one slice measures: every `count`-th from its own, so each slice gets as many as the others and, of a list
+ * in order of weight, its share of the heavy ones. Together the slices are the whole list, once.
  */
 export function sliceOf<T>(items: T[], shard: { index: number; count: number } | null) {
-  if (!shard) return items;
-  return items.filter((_, i) => {
-    const turn = i % (2 * shard.count);
-    return Math.min(turn, 2 * shard.count - 1 - turn) === shard.index - 1;
-  });
+  return shard ? items.filter((_, i) => i % shard.count === shard.index - 1) : items;
 }
 
 /** A Chromium Playwright installed, newest first: a Mac without Chrome may still have one. */
@@ -456,6 +452,7 @@ export const SELF_TESTED = [
   "band",
   "optheight",
   "tilefill",
+  "tilerow",
 ];
 
 /** Rules about a desktop layout only (panes floating beside the conversation, a toolbar's one row): a phone has none. */
