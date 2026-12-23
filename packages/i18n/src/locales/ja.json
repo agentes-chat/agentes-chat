@@ -4394,6 +4394,15 @@
       "merged": "<b>{{repo}}</b>のPR <b>#{{number}}</b>をマージしました",
       "merged_branch": "<b>{{repo}}</b>に<b>{{ref}}</b>をマージしました"
     },
+    "approval": {
+      "unasked": "確認せずに実行しました: <b>{{summary}}</b>",
+      "undo": "元に戻す",
+      "undoMessage": "これを元に戻してください: {{summary}}",
+      "undoSent": "元に戻すよう依頼しました",
+      "askNext": "次回は確認する",
+      "askNextOn": "このような承認は今後カードで届きます。",
+      "dontAsk": "確認しない"
+    },
     "workspace": {
       "changed": "ワークスペースを変更しました",
       "changed_create_role": "ロール<b>{{name}}</b>を作成しました",
@@ -20954,6 +20963,7 @@
         "settingReplyStyle": "返信のしかたを調整しました",
         "settingVoice": "声を変えました",
         "sharingScreen": "通話の画面共有を切り替えました",
+        "invitingToCall": "通話に人を招待しました",
         "settingCommitLine": "コミットのエージェントの行を調整しました",
         "sendingFeedback": "フィードバックの送信を依頼しました",
         "offeringFeedback": "問題の報告を提案しました",
@@ -21088,6 +21098,7 @@
       "settingReplyStyle": "返信のしかたを調整中",
       "settingVoice": "声を変えています",
       "sharingScreen": "通話の画面共有を切り替えています",
+      "invitingToCall": "通話に人を招待しています",
       "settingCommitLine": "コミットのエージェントの行を調整中",
       "sendingFeedback": "フィードバックを準備中",
       "offeringFeedback": "報告を準備中",
@@ -26225,7 +26236,6 @@
     "joiningSoon": "{{name}}はまもなく参加します",
     "capped": "今月の音声時間を使い切りました。{{name}}は引き続き聞いてメモを取り、チャットで返答します。音声は{{date}}に戻ります。",
     "micOff": "マイクオフ",
-    "sharing": "{{name}}が画面を共有しています",
     "cameraOffFor": "{{name}}のカメラをオフにする",
     "cameraOnFor": "{{name}}のカメラをオンにする",
     "cameraOf": "{{name}}のカメラ: {{scene}}",
@@ -26238,6 +26248,7 @@
       "quiet": "発言を停止中"
     },
     "captions": "字幕",
+    "captionsHeight": "字幕の高さ",
     "ring": {
       "title": "{{name}}から着信",
       "place": "{{place}}の音声通話",
