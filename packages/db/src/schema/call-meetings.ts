@@ -6,10 +6,23 @@ import { calls } from "./calls";
 import { artifacts } from "./storage";
 import { organizations } from "./tenancy";
 
-/** Something asked in the meeting that Lodi doesn't answer by itself, as said there: its sender decides. */
-export type MeetingAsk = { id: string; text: string; at: string };
-/** A file, or the screen of the agent `id`, that people in a meeting may be shown; `by`: whose rights it is shown with. */
-export type MeetingShowable = { kind: "file" | "screen"; id: string; by: string };
+/**
+ * Someone the meeting's page shows, one per tile: `key` is the tile's own all meeting long, `userId` the member of the
+ * workspace it was matched to (null: from outside) and `sure` what says so. `twice`: another tile has the same name.
+ */
+export type MeetingPerson = {
+  key: string;
+  name: string;
+  userId: string | null;
+  sure: "app" | "picture" | "name" | null;
+  here: boolean;
+  twice?: true;
+};
+/**
+ * A file, or the screen of the agent `id`, that people in a meeting were shown; `by`: whose rights it is shown with; `at`:
+ * where the agent worked for them, absent for the call's own conversation.
+ */
+export type MeetingShowable = { kind: "file" | "screen"; id: string; by: string; at?: string };
 export type MeetingPlatform = "meet" | "teams";
 export type MeetingState = "starting" | "waiting" | "in" | "ended";
 export type MeetingReason =
@@ -63,13 +76,17 @@ export const callMeetings = pgTable(
     /** The agent whose screen the meeting sees; null: none. At most one of the two is set. */
     shownAgentId: uuid().references(() => agents.id, { onDelete: "set null" }),
     /**
-     * What anyone there may ask to see: named as Lodi was sent, or shown since by someone of the workspace, and not
-     * stopped by one. What is shown now is always in it.
+     * What it was shown, and with whose rights (`by`). What is shown now is always in it.
      */
     mayShow: jsonb().$type<MeetingShowable[]>().notNull().default([]),
-    /** What waits for its sender's yes or no, oldest first; none once it ended. */
-    asks: jsonb().$type<MeetingAsk[]>().notNull().default([]),
-    /** Every ask taken in this meeting, decided ones too: the voice service may send one twice. */
+    /**
+     * Who the meeting's page shows, those who left too; `total`: how many it says are in. `askedWho`: Lodi asked who
+     * was speaking, and no line was told apart since. Null until the page says.
+     */
+    people: jsonb().$type<{ total: number; items: MeetingPerson[]; askedWho?: true }>(),
+    /** No longer written. */
+    asks: jsonb().$type<unknown[]>().notNull().default([]),
+    /** No longer written. */
     askIds: text().array().notNull().default(sql`'{}'::text[]`),
     /** Its card in the call's conversation. */
     messageId: uuid(),
