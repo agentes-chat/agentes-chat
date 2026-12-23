@@ -5,10 +5,9 @@ import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, TextInput } from "react-native";
-import { fieldText, GROUPED_ROW, GroupedFooter, GroupedHeader, GroupedList, GroupedRow } from "@/ui";
+import { confirmAction, fieldText, GROUPED_ROW, GroupedFooter, GroupedHeader, GroupedList, GroupedRow } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useFailed } from "../routines/hooks";
-import { confirmAction } from "../settings/parts";
 import { useColors, useDirectory, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { closeAgentChoose, openAgentChoose } from "./agent-choose";
@@ -53,7 +52,6 @@ export function BrakesSection({ agent }: { agent: Agent }) {
       title: t("mobile.agent.brakes.forgetTitle"),
       text: t("mobile.agent.brakes.forgetText", agentGrammar(agent.name)),
       action: t("mobile.intentAgents.knows.forget"),
-      cancel: t("common.cancel"),
       onConfirm: () => save({ go: [], never: [] }),
     });
   const others = dir.agents.filter((a) => !a.former && a.id !== agent.id);

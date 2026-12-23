@@ -16,6 +16,7 @@ import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  confirmAction,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
@@ -27,7 +28,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
-import { confirmAction, moreAction, ReadOnlyNote, SettingsPage, useUnsavedGuard } from "../settings/parts";
+import { moreAction, ReadOnlyNote, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
@@ -277,7 +278,6 @@ function Status({
             title: t("wiki.gitSync.disconnect"),
             text: t("wiki.gitSync.disconnectHint"),
             action: t("wiki.gitSync.disconnect"),
-            cancel: t("common.cancel"),
             onConfirm: () => submit({ type: "disconnect" }),
           }),
       },
@@ -384,7 +384,6 @@ function Resolve({ conflict, busy, submit, back }: ReviewControls & { conflict: 
       ? confirmAction({
           title: t("common.discardChanges"),
           action: t("common.discard"),
-          cancel: t("common.keepEditing"),
           onConfirm: back,
         })
       : back();
@@ -409,7 +408,6 @@ function Resolve({ conflict, busy, submit, back }: ReviewControls & { conflict: 
         title: t("wiki.gitSync.acceptDeletion"),
         text: conflict.path,
         action: t("wiki.gitSync.acceptDeletion"),
-        cancel: t("common.cancel"),
         onConfirm: send,
       });
     else send();

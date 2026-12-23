@@ -41,6 +41,7 @@ import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  confirmAction,
   Disclosure,
   EmptyState,
   GroupedFooter,
@@ -62,7 +63,7 @@ import type { HeaderAction } from "@/ui/headerActions";
 import { router } from "@/ui/navigation";
 import { openComputer } from "../devices/DevicesScreen";
 import { useDevices } from "../devices/queries";
-import { chooseAction, confirmAction } from "../settings/parts";
+import { chooseAction } from "../settings/parts";
 import { FirstUse, LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useErrorToast, useMeId, useOrgId, usePullRefresh } from "../shared/hooks";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
@@ -572,7 +573,6 @@ function OthersPersonal({
     confirmAction({
       title: t("connectors.personal.removeTitle", { name }),
       action: t("connectors.personal.remove"),
-      cancel: t("common.cancel"),
       onConfirm: () =>
         run({
           onSuccess: () => toast({ title: t("mobile.connectors.disconnected", { name }), icon: "check" }),

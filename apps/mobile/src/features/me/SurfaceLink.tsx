@@ -43,6 +43,7 @@ import { useAppActive } from "@/lib/useAppActive";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  confirmAction,
   GroupedList,
   GroupedRow,
   haptics,
@@ -55,7 +56,6 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { iconUri } from "../connectors/logic";
-import { confirmAction } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useNow } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
@@ -146,7 +146,6 @@ function SurfaceLinkRow({ entry }: { entry: SurfaceEntry }) {
         { surface: row.surface },
       ),
       action: t("surface.row.unlink"),
-      cancel: t("mobile.common.cancel"),
       onConfirm: () =>
         remove.mutate(link.id, {
           onSuccess: () => haptics.success(),

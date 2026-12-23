@@ -51,6 +51,7 @@ import Animated, { FadeIn, FadeOut, LayoutAnimationConfig, LinearTransition } fr
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOrg } from "@/providers/org";
 import {
+  confirmAction,
   GROUPED_ROW,
   GroupedFooter,
   GroupedHeader,
@@ -72,7 +73,7 @@ import { MissingScreen } from "../dashboards/parts";
 import { chatHref, widgetHref } from "../links/logic";
 import { openSwitchComputer } from "../outages/OutageNotice";
 import { useMachineOutages } from "../outages/queries";
-import { CommandBlock, confirmAction } from "../settings/parts";
+import { CommandBlock } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import {
@@ -312,7 +313,6 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
                               ? t("usageCard.dontRunHint")
                               : t("mobile.taskManager.stopBody", agentGrammar(agentName)),
                           action: t(stopWordsKey(r)),
-                          cancel: t("common.cancel"),
                           onConfirm: controls.stop,
                         })
                       }

@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  confirmAction,
   EmptyState,
   Filters,
   GroupedList,
@@ -43,7 +44,7 @@ import { canEditMemories } from "../agents/logic";
 import { useMemoryOriginText } from "../agents/useMemoryOriginText";
 import { useOpenDm } from "../new/useOpenDm";
 import { useFailed } from "../routines/hooks";
-import { confirmAction, Gap, moreAction } from "../settings/parts";
+import { Gap, moreAction } from "../settings/parts";
 import { Face } from "../shared/Face";
 import { FirstUse, LoadFailed, NoResults } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useOrgId, usePullRefresh } from "../shared/hooks";
@@ -244,7 +245,6 @@ function RightHandLearning({ agentId }: { agentId: string }) {
               title: t("agentPage.memory.learning.forgetTitle"),
               text: t("agentPage.memory.learning.forgetText"),
               action: forgetAll,
-              cancel: t("common.cancel"),
               onConfirm: () =>
                 forget.mutate(undefined, {
                   onSuccess: () => toast({ title: t("agentPage.memory.learning.forgotten"), icon: "check" }),

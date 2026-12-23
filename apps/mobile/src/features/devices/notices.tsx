@@ -15,11 +15,10 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { ComputerIcon } from "@/computer/ComputerPortrait";
 import { useOrg } from "@/providers/org";
-import { Button, Text, useToast } from "@/ui";
+import { Button, confirmAction, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { AskButtons } from "../chat/asks";
 import { useRowDirectory } from "../chat/row-data";
-import { confirmAction } from "../settings/parts";
 import { useColors, useDirectory, useOrgId, useWhen } from "../shared/hooks";
 import { Tile } from "../shared/parts";
 import { WaitingCard } from "../shared/WaitingCard";
@@ -355,7 +354,6 @@ export function DeviceNoticeActions({ item: n }: { item: AppNotification }) {
             title: t("mobile.devices.notice.stopTitle", { device: d.device }),
             text: t("mobile.devices.page.stopText"),
             action: t("taskManager.confirm.stop", { count: 1 }),
-            cancel: t("common.cancel"),
             onConfirm: () =>
               stop.mutate(phoneId, {
                 onSuccess: done,

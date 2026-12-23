@@ -74,6 +74,7 @@ import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  confirmAction,
   DiffView,
   EmptyState,
   Filters,
@@ -103,7 +104,7 @@ import { SheetHostProvider } from "../shared/SheetHost";
 import { TextArea } from "../shared/TextArea";
 import { useStepText } from "./hooks";
 import { isGithubSkillLink, SKILLS_INLINE, searchSkills, skillLine, skillSourceKey } from "./logic";
-import { confirmAction, Gap, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "./parts";
+import { Gap, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "./parts";
 
 /** Opens a skill of the library (its page). */
 const openSkill = (id: string) => router.push(`/settings/skills/${id}`);
@@ -165,7 +166,6 @@ export function SkillsScreen() {
       title: t("skills.removeTitle", { name }),
       text: skillRemovalText(t, []),
       action: t("skills.remove"),
-      cancel: t("common.cancel"),
       onConfirm: () => action.mutate({ type: "remove", id }, { onSuccess: successHaptic, onError: failed }),
     });
   // The search shows by the whole library's size, not the shown scope's, so switching Equipe | Pessoal never moves it.
@@ -422,7 +422,6 @@ export function SkillScreen({ id }: { id: string }) {
       title: t("skills.removeTitle", { name: item.name }),
       text: skillRemovalText(t, users),
       action: t("skills.remove"),
-      cancel: t("common.cancel"),
       onConfirm: () =>
         action.mutate(
           { type: "remove", id: item.id },

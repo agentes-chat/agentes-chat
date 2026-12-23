@@ -7,11 +7,20 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { serverUrl } from "@/lib/server";
 import { useOrg } from "@/providers/org";
-import { AppMark, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
+import {
+  AppMark,
+  confirmAction,
+  GroupedFooter,
+  GroupedHeader,
+  GroupedList,
+  GroupedRow,
+  SkeletonList,
+  useToast,
+} from "@/ui";
 import { openPage } from "../ai/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { errorHaptic, Loaded, successHaptic } from "../shared/parts";
-import { CommandBlock, chooseAction, confirmAction, Gap, SettingsPage } from "./parts";
+import { CommandBlock, chooseAction, Gap, SettingsPage } from "./parts";
 
 /**
  * Configurações › Integrações (ADR 0251), as the web's: where apps call, the apps with their facts, a new token shown
@@ -51,7 +60,6 @@ export function IntegrationsScreen() {
               title: t("integrations.newTokenTitle", { name: app.name }),
               text: t("integrations.newTokenText"),
               action: t("integrations.newToken"),
-              cancel: t("common.cancel"),
               destructive: false,
               onConfirm: () =>
                 actions.newToken.mutate(app.id, {
@@ -73,7 +81,6 @@ export function IntegrationsScreen() {
                     title: t("integrations.revokeTitle", { name: app.name }),
                     text: t("integrations.revokeText"),
                     action: t("integrations.revoke"),
-                    cancel: t("common.cancel"),
                     onConfirm: () =>
                       actions.revokeToken.mutate(app.id, {
                         onSuccess: () => {
@@ -94,7 +101,6 @@ export function IntegrationsScreen() {
               title: t("integrations.removeTitle", { name: app.name }),
               text: t("integrations.removeText"),
               action: t("integrations.remove"),
-              cancel: t("common.cancel"),
               onConfirm: () =>
                 actions.remove.mutate(app.id, {
                   onSuccess: () => {

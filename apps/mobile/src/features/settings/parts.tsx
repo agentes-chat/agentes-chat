@@ -416,28 +416,6 @@ export function moreAction(
   };
 }
 
-/** The system's confirmation before something that can't be undone here (the web's confirm dialogs). */
-export function confirmAction({
-  title,
-  text,
-  action,
-  cancel,
-  destructive = true,
-  onConfirm,
-}: {
-  title: string;
-  text?: string | undefined;
-  action: string;
-  cancel: string;
-  destructive?: boolean;
-  onConfirm: () => void;
-}) {
-  Alert.alert(title, text, [
-    { text: cancel, style: "cancel" },
-    { text: action, style: destructive ? "destructive" : "default", onPress: onConfirm },
-  ]);
-}
-
 /**
  * "Prefiro no Terminal" under a one-click button (the web's fold): the same switch as a command, shown on a tap.
  * `label` names the fold where the command is the way without the app ("Sem o app lá? Use o Terminal").

@@ -5,9 +5,9 @@ import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { EmptyState, GroupedFooter, GroupedList, GroupedRow, RowBones, Text, useToast } from "@/ui";
+import { confirmAction, EmptyState, GroupedFooter, GroupedList, GroupedRow, RowBones, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
-import { confirmAction, Gap, SettingsPage } from "../settings/parts";
+import { Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useMeId } from "../shared/hooks";
 import { goBack } from "../shared/parts";
@@ -91,7 +91,6 @@ export function PhoneScreen({ phoneId }: { phoneId: string }) {
         : t("mobile.devices.page.forgetTitle", { name: p.name }),
       text: wifi ? t("mobile.devices.iphone.wifi.stopText", { host }) : t("mobile.devices.page.forgetText", { host }),
       action: wifi ? t("mobile.devices.iphone.wifi.stop") : t("mobile.devices.page.forget"),
-      cancel: t("common.cancel"),
       onConfirm: () =>
         forget.mutate(p.id, {
           onSuccess: () => {
@@ -178,7 +177,6 @@ export function PhoneScreen({ phoneId }: { phoneId: string }) {
                     }),
                     text: t("mobile.devices.page.stopText"),
                     action: t("taskManager.confirm.stop", { count: 1 }),
-                    cancel: t("common.cancel"),
                     onConfirm: () =>
                       stop.mutate(p.id, {
                         onSuccess: () =>

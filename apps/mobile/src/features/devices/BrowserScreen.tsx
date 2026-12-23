@@ -18,6 +18,7 @@ import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  confirmAction,
   EmptyState,
   GroupedFooter,
   GroupedHeader,
@@ -29,7 +30,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { Note } from "../ai/parts";
-import { CommandBlock, chooseAction, confirmAction, Gap, SettingsPage } from "../settings/parts";
+import { CommandBlock, chooseAction, Gap, SettingsPage } from "../settings/parts";
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useMeId, useNow } from "../shared/hooks";
@@ -257,7 +258,6 @@ function Profile({ browser, list }: { browser: PersonalBrowser; list: DevicesLis
               title: t("devices.removeTitle", { name: saved }),
               text: t("devices.browser.remove"),
               action: t("devices.remove"),
-              cancel: t("common.cancel"),
               onConfirm: () => remove.mutate(undefined, done),
             })
           }

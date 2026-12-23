@@ -81,6 +81,7 @@ import { serverUrl } from "@/lib/server";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  confirmAction,
   EmptyState,
   GroupedFooter,
   GroupedHeader,
@@ -111,15 +112,7 @@ import { useColors, useDirectory, useMeId, useOrgId, useWhen } from "../shared/h
 import { FocusLive, goBack, successHaptic } from "../shared/parts";
 import { TextArea } from "../shared/TextArea";
 import { DESKTOP_TURN_ON, grantCommand, osOf, pauseText, type Reduce, reduceTexts } from "./logic";
-import {
-  CommandBlock,
-  chooseAction,
-  confirmAction,
-  Gap,
-  SettingsPage,
-  TerminalFallback,
-  useUnsavedGuard,
-} from "./parts";
+import { CommandBlock, chooseAction, Gap, SettingsPage, TerminalFallback, useUnsavedGuard } from "./parts";
 
 /**
  * One computer, as the system Settings' pages: its name as the large title; the computer itself as the first row (its
@@ -199,7 +192,6 @@ function MachinePage({ machineId }: { machineId: string }) {
       title: host ? t("machines.host.stopTitle") : t("machines.removeTitle", { name }),
       text: host ? t("machines.host.stopText") : t("machines.removeText"),
       action: host ? t("machines.host.stop") : t("machines.remove"),
-      cancel: t("common.cancel"),
       onConfirm: () =>
         action.mutate(
           { machineId: m.id, action: "remove" },
@@ -700,7 +692,6 @@ function useAskReduce(machineId: string) {
       title: r.title,
       text: r.text,
       action: r.action,
-      cancel: t("common.cancel"),
       onConfirm: () =>
         reduceAccess.mutate(
           { machineId, ...r.input },
@@ -1062,7 +1053,6 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
     confirmAction({
       title: t("browser.machine.stopConfirm", g),
       action: t("browser.machine.stop"),
-      cancel: t("common.cancel"),
       onConfirm: () =>
         actions.stop.mutate(agentId, {
           onSuccess: () => toast({ title: t("browser.machine.stopped", g), icon: "check" }),

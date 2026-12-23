@@ -44,6 +44,7 @@ import { useOrg } from "@/providers/org";
 import {
   AfterTransition,
   Button,
+  confirmAction,
   Disclosure,
   EmptyState,
   FacePile,
@@ -68,7 +69,7 @@ import { openConnectAi } from "../ai/NoAiCard";
 import { IssueWorkLine, useShareWork } from "../chat/WorkLine";
 import { openFile } from "../files/open";
 import { chatHref } from "../links/logic";
-import { type ActionChoice, chooseAction, confirmAction } from "../settings/parts";
+import { type ActionChoice, chooseAction } from "../settings/parts";
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useNow, useOrgId, usePullRefresh } from "../shared/hooks";
@@ -855,7 +856,6 @@ function useRemoveFile(i: Issue) {
         title: t("issues.files.remove", { name: file.title }),
         text: t("mobile.issues.removeFileText"),
         action: t("issues.files.removeShort"),
-        cancel: t("common.cancel"),
         onConfirm: () =>
           action.mutate(
             { type: "update", id: i.id, patch: { removeFiles: [file.id] } },
@@ -1208,7 +1208,6 @@ function useIssueMenu(i: Issue): HeaderMenuItem[] {
           title: t("mobile.taskManager.stopTitle", { title: i.title }),
           text: t("mobile.taskManager.stopBody", agentGrammar(agentName)),
           action: t("taskManager.confirm.stop", { count: 1 }),
-          cancel: t("common.cancel"),
           onConfirm: () => stop.mutate(runId, { onError: failed }),
         }),
     });
@@ -1225,7 +1224,6 @@ function useIssueMenu(i: Issue): HeaderMenuItem[] {
           title: t("mobile.issues.actions.cancelTitle", { number: i.number }),
           text: t("mobile.issues.actions.cancelText"),
           action: t("mobile.issues.actions.cancel"),
-          cancel: t("mobile.common.back"),
           onConfirm: () =>
             action.mutate(
               { type: "update", id: i.id, patch: { status: "canceled" } },
@@ -1248,7 +1246,6 @@ function useIssueMenu(i: Issue): HeaderMenuItem[] {
           title: t("issues.delete.title", { number: i.number }),
           text: deleteIssueText(t, i, working),
           action: t("issues.delete.confirm"),
-          cancel: t("common.cancel"),
           onConfirm: () =>
             action.mutate(
               { type: "delete", id: i.id },

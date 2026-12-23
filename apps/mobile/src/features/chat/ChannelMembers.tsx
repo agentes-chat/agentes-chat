@@ -31,6 +31,7 @@ import { LayoutAnimationConfig } from "react-native-reanimated";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  confirmAction,
   EmptyState,
   GroupedFooter,
   GroupedHeader,
@@ -46,7 +47,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useCallPresence } from "../calls/queries";
-import { chooseAction, confirmAction, Gap, SettingsPage } from "../settings/parts";
+import { chooseAction, Gap, SettingsPage } from "../settings/parts";
 import { AgentFace, Face, OpensAgent } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useNow, useOrgId, useOwnsAgent, usePullRefresh } from "../shared/hooks";
@@ -134,7 +135,6 @@ function useRemoveMember(channelId: string, channelName: string) {
         agentGrammar(w.name),
       ),
       action: t("channelMembers.removeConfirm"),
-      cancel: t("common.cancel"),
       onConfirm: () => remove.mutate(w, after ? { onSuccess: () => after() } : {}),
     });
   return { ask, pending: remove.isPending };
@@ -451,7 +451,6 @@ function ChannelOwnActions({ channel }: { channel: Channel }) {
       title: t("channel.leaveTitle", { channel: channel.name }),
       text: t(alone ? "channel.leaveLast" : "channel.leavePrivate"),
       action: t(alone ? "channel.leaveLastConfirm" : "channel.leaveConfirm"),
-      cancel: t("common.cancel"),
       onConfirm: go,
     });
   };

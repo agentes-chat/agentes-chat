@@ -21,6 +21,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, TextInput, View } from "react-native";
 import {
+  confirmAction,
   fieldText,
   GROUPED_ROW,
   GroupedFooter,
@@ -32,7 +33,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { chatHref } from "../links/logic";
-import { CommandBlock, confirmAction } from "../settings/parts";
+import { CommandBlock } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useMeId, useOrgId } from "../shared/hooks";
 import { useFailed } from "./hooks";
@@ -108,7 +109,6 @@ export function WebhookCard({ routine: r, runs }: { routine: Routine; runs: Rout
       title: t(QUESTIONS[what].title),
       text: t(QUESTIONS[what].text),
       action: t(QUESTIONS[what].action),
-      cancel: t("mobile.common.cancel"),
       onConfirm: () => run(what),
     });
   return (
