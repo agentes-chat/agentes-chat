@@ -59,7 +59,7 @@ export const NoResults: StoryObj = screen(path, {
         if (said.some((line) => line?.includes("zzqx unmatched words"))) return;
         const now = page().queryByRole<HTMLInputElement>("combobox");
         throw new Error(
-          `the list says ${said.join(" | ")}; the field says "${now?.value}", ${now === field ? "the same" : "another"} field, focus on ${document.activeElement?.tagName}`,
+          `the field says "${now?.value}", ${now === field ? "the same" : "another"} field, focus on ${document.activeElement?.tagName}; the list says ${said.join(" | ")}`,
         );
       },
       { timeout: 15_000 },

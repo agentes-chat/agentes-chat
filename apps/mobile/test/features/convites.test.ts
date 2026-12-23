@@ -498,8 +498,9 @@ describe("the arrival card (#general for a newcomer's first day)", () => {
     });
     const card = src("features/chat/ChannelWelcome.tsx");
     expect(card).toContain('t("members.arrival.alsoIn", { channels: namesText(t, arrival.alsoIn, 3) })');
-    // Three buttons as wide as the card: say hi here, talk to the first agent, meet the team.
-    expect(card.match(/variant="(primary|ghost)"\s+wide/g)?.length).toBe(3);
+    // Three buttons as wide as the card, each quieter than the one before: say hi here, talk to the first agent, meet
+    // the team.
+    expect([...card.matchAll(/variant="(\w+)"\s+wide/g)].map(([, look]) => look)).toEqual(["primary", "ghost", "text"]);
     expect(card).toContain('requestComposerText(channelId, "");');
   });
 });

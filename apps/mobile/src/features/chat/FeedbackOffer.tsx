@@ -6,9 +6,10 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { SUPPORT_CHAT_ROUTE } from "@/features/me/support-chat";
 import { useOrg } from "@/providers/org";
-import { Icon, LineIcon, PressScale, ROW_CARD_INSET, RowAction, Text, useTheme, useToast } from "@/ui";
+import { Button, Icon, LineIcon, PressScale, ROW_CARD_INSET, RowAction, Text, useTheme, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { boldRuns } from "./actions";
+import { AskButtons } from "./asks";
 import { useRowGrows } from "./ClippedMessage";
 import { CUT_CARD, useCardTop, useMessageCardFrame } from "./look";
 import { useRowMeId } from "./row-data";
@@ -16,9 +17,8 @@ import { useRowMeId } from "./row-data";
 /**
  * A report about the app the agent offered on its own (`meta.feedbackOffer`, ADR 0160 §12) on the phone: under its
  * reply, only for the person it goes in the name of. The receipts' card: the problem in a few words, where it goes,
- * and its actions in a row under the words (Send, Not now, See the report, which opens the agent's text in the card).
- * Sent, the same card says so, with View and Always send; one that went with the reply holds Ask before sending. Put
- * away, it is gone.
+ * and Send and Not now, a card's own buttons; a press on the words opens the agent's text in the card. Sent, the same
+ * card says so, with Always send; one that went with the reply holds Ask before sending. Put away, it is gone.
  */
 export function FeedbackOfferRow({ message: m }: { message: Message }) {
   const { t } = useTranslation();
@@ -73,7 +73,7 @@ export function FeedbackOfferRow({ message: m }: { message: Message }) {
           contentStyle={styles.words}
         >
           <View style={styles.body}>
-            <Text variant="small" tone="ink2">
+            <Text variant="small" tone={sent ? "ink2" : "ink"}>
               {boldRuns(words as string).map((r, i) =>
                 r.bold ? (
                   <Text key={String(i)} variant="small" tone="ink" style={styles.bold}>
@@ -102,31 +102,40 @@ export function FeedbackOfferRow({ message: m }: { message: Message }) {
             </Text>
           </View>
         ) : null}
-        {/* The actions in a row under the words, from their edge: beside them they would squeeze the sentence. */}
-        <View style={styles.acts}>
-          {sent ? null : (
-            <>
+        {sent ? (
+          org && (
+            <View style={styles.acts}>
               <RowAction
-                strong
-                label={t("feedback.offer.send")}
-                disabled={decide.isPending}
-                onPress={() => decide.mutate("send", { onError: failed })}
+                label={t(always ? "feedback.offer.askFirst" : "feedback.offer.always")}
+                disabled={prefs.isPending}
+                onPress={() => prefs.mutate({ feedbackAuto: !always }, { onError: failed })}
               />
-              <RowAction
-                label={t("feedback.offer.notNow")}
-                disabled={decide.isPending}
-                onPress={() => decide.mutate("dismiss", { onError: failed })}
-              />
-            </>
-          )}
-          {sent && org ? (
-            <RowAction
-              label={t(always ? "feedback.offer.askFirst" : "feedback.offer.always")}
-              disabled={prefs.isPending}
-              onPress={() => prefs.mutate({ feedbackAuto: !always }, { onError: failed })}
+            </View>
+          )
+        ) : (
+          <View style={styles.ask}>
+            <AskButtons
+              primary={
+                <Button
+                  variant="primary"
+                  size="ask"
+                  label={t("feedback.offer.send")}
+                  disabled={decide.isPending}
+                  onPress={() => decide.mutate("send", { onError: failed })}
+                />
+              }
+              secondary={
+                <Button
+                  variant="secondary"
+                  size="ask"
+                  label={t("feedback.offer.notNow")}
+                  disabled={decide.isPending}
+                  onPress={() => decide.mutate("dismiss", { onError: failed })}
+                />
+              }
             />
-          ) : null}
-        </View>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -185,4 +194,5 @@ const styles = StyleSheet.create({
   report: { marginTop: 10, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
   // The words of the actions start on the sentence's edge: the first one's own padding taken back.
   acts: { flexDirection: "row", flexWrap: "wrap", columnGap: 12, marginTop: 2, marginLeft: -4 },
+  ask: { marginTop: 10, marginBottom: 6 },
 });

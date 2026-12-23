@@ -215,7 +215,7 @@ describe("Notificações", () => {
     expect(meta?.textContent).toBe("1 coisa esperando você");
   });
 
-  test("a compact header: the title and Marcar tudo como lido on one row, the count and the filter on the next", async () => {
+  test("a compact header: the title alone on its row; the count, Marcar tudo como lido and the filter on the next", async () => {
     await go();
     const head = document.querySelector(".ib-head") as HTMLElement;
     // Two rows, no third one for the filter alone.
@@ -223,17 +223,18 @@ describe("Notificações", () => {
     expect(head.querySelector(".ac-pagehead__bar")).toBeNull();
     const titleRow = head.querySelector(".ac-pagehead__row") as HTMLElement;
     expect(titleRow.querySelector("h1")?.textContent).toBe("Caixa de entrada");
-    expect(titleRow.querySelector(".ac-pagehead__actions .ib-readall")).not.toBeNull();
+    // On the title's row its box would reach over the filter's, right under it.
+    expect(titleRow.querySelector("button")).toBeNull();
     const line = head.querySelector(".ac-pagehead__metaline") as HTMLElement;
     expect(line.firstElementChild?.textContent).toBe("3 não lidas");
+    expect(line.querySelector(".ac-pagehead__metaacts > .ib-readall")).not.toBeNull();
     expect(line.querySelector(".ac-pagehead__metaacts .ib-filter")?.textContent).toBe("Tudo");
     const css = (await Bun.file(new URL("../src/pages/notifications.css", import.meta.url).pathname).text()).replace(
       /\/\*[\s\S]*?\*\//g,
       "",
     );
-    // The title row wraps as every page's does (the kit's rule); Marcar tudo como lido stays beside it on a phone.
+    // The title row wraps as every page's does (the kit's rule).
     expect(css).not.toMatch(/\.ib-head \.ac-pagehead__(row|text|bar) \{/);
-    expect(css).toMatch(/\.ib-head \.ac-pagehead__actions \{[^}]*flex-basis: auto;/);
   });
 
   test("E on the last unread item: the filter keeps its words beside it, never alone under the title", async () => {
@@ -358,7 +359,6 @@ describe("Notificações", () => {
     const filter = () => document.querySelector(".ib-head .ac-pagehead__metaline .ib-filter") as HTMLElement;
     expect(filter().textContent).toBe("Tudo");
     expect(document.querySelector(".ac-pagehead__actions .ib-filter")).toBeNull();
-    expect(document.querySelector(".ac-pagehead__actions .ib-readall")).not.toBeNull();
     const menu = await filterMenu();
     const names = [
       /Tudo/,
