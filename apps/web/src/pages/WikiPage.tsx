@@ -6,6 +6,7 @@ import { helpUrl } from "@agenteschat/client/lib/server";
 import { isImportedPage, outlineOf, type WikiFolder, wikiSlug, wikiTree } from "@agenteschat/client/lib/wiki";
 import {
   AvatarStack,
+  BulkBar,
   Button,
   Checkbox,
   EmptyState,
@@ -40,6 +41,7 @@ import { entityMenu } from "@/lib/entity-menu";
 import type { VaultFile } from "@/lib/obsidian";
 import { usePageTitle } from "@/lib/page-title";
 import { useToast } from "@/lib/toast";
+import { workArea } from "@/lib/work-area";
 import "./wiki.css";
 import { typingInField } from "@/lib/keys";
 
@@ -218,6 +220,8 @@ export function WikiPage({ slug, newTitle }: { slug?: string; newTitle?: string 
         onNew={() => startNew()}
         onImport={() => setImporting({})}
         onGitSync={openGitSync}
+        // The home's own head has New page and the menu.
+        acts={Boolean(slug || writing) || view !== "home"}
         onClose={() => setNavOpen(false)}
       />
       {navOpen && (
@@ -260,6 +264,7 @@ function WikiNav({
   onNew,
   onImport,
   onGitSync,
+  acts,
   onClose,
 }: {
   pages: WikiPageSummary[];
@@ -276,6 +281,8 @@ function WikiNav({
   onNew: () => void;
   onImport: () => void;
   onGitSync: () => void;
+  /** New page and the menu in its head. */
+  acts: boolean;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -455,7 +462,7 @@ function WikiNav({
       )}
       <div className="wiki-nav__head">
         <b>{t("wiki.title")}</b>
-        {can(org, "edit_wiki") && (
+        {acts && writes && (
           <Button
             size="sm"
             variant="ghost"
@@ -466,7 +473,7 @@ function WikiNav({
             onClick={onNew}
           />
         )}
-        {can(org, "edit_wiki") && (
+        {acts && writes && (
           <MoreMenu label={moreLabel}>
             <MenuItem icon="upload" onSelect={onImport}>
               {t("wiki.import.cta")}
@@ -506,7 +513,6 @@ function WikiNav({
         >
           <Icon name="diagram" size={14} />
           <span className="wiki-row__t">{t("wiki.graph")}</span>
-          <span className="wiki-row__n ac-num">{pages.length}</span>
         </button>
         {writes && (
           <button
@@ -568,42 +574,34 @@ function WikiNav({
         </nav>
       )}
       {selecting && (
-        <div
-          className="wiki-pickbar ac-tailrow"
-          role="toolbar"
-          aria-label={t("wiki.bulk.selected", { count: selected.size })}
+        <BulkBar
+          label={t("drive.selection")}
+          count={t("wiki.bulk.selected", { count: selected.size })}
+          selectAll={{
+            label: t("wiki.bulk.selectAll"),
+            checked:
+              shown.length > 0 && shown.every((p) => selected.has(p.id))
+                ? true
+                : selected.size > 0
+                  ? "indeterminate"
+                  : false,
+            onToggle: () =>
+              setSelected(shown.every((p) => selected.has(p.id)) ? new Set() : new Set(shown.map((p) => p.id))),
+          }}
+          clear={{ label: t("drive.clearSelection"), onClear: stopSelecting }}
+          container={workArea()}
         >
-          <label className="wiki-pickbar__all" htmlFor={`${uid}-all`}>
-            <Checkbox
-              id={`${uid}-all`}
-              checked={
-                shown.length > 0 && shown.every((p) => selected.has(p.id))
-                  ? true
-                  : selected.size > 0
-                    ? "indeterminate"
-                    : false
-              }
-              onCheckedChange={(on) => setSelected(on ? new Set(shown.map((p) => p.id)) : new Set())}
-            />
-            <span>{selected.size ? t("wiki.bulk.selected", { count: selected.size }) : t("wiki.bulk.selectAll")}</span>
-          </label>
-          <span className="wiki-pickbar__acts ac-tail">
-            {choosesAudience && (
-              <Button size="sm" icon="agent" disabled={selected.size === 0} onClick={() => setBulk("agents")}>
-                {t("wiki.bulk.agents")}
-              </Button>
-            )}
-            <Button
-              size="sm"
-              variant="danger"
-              icon="trash"
-              disabled={selected.size === 0}
-              onClick={() => setBulk("delete")}
-            >
-              {t("wiki.bulk.delete")}
+          {selected.size > 0 && choosesAudience && (
+            <Button size="sm" variant="ghost" icon="agent" onClick={() => setBulk("agents")}>
+              {t("wiki.bulk.agents")}
             </Button>
-          </span>
-        </div>
+          )}
+          {selected.size > 0 && (
+            <Button size="sm" variant="ghost" icon="trash" className="ac-btn--danger" onClick={() => setBulk("delete")}>
+              {t("drive.moveToTrash")}
+            </Button>
+          )}
+        </BulkBar>
       )}
       {tags.length > 0 && (
         <section className="wiki-nav__section" aria-label={t("wiki.tags")}>
@@ -659,7 +657,7 @@ function HomeHead({
           )}
           {/* Importing and the help page: what nobody needs at a glance. */}
           <MoreMenu plain>
-            {can(org, "edit_wiki") && !empty && (
+            {can(org, "edit_wiki") && (
               <MenuItem icon="upload" onSelect={onImport}>
                 {t("wiki.import.short")}
               </MenuItem>
@@ -835,7 +833,7 @@ function WikiHome({
   );
 }
 
-/** No pages yet: import a vault, the suggested start, or a blank page. */
+/** No pages yet: the suggested start, or a blank page (importing is in the head's ⋯). */
 function WikiEmpty({
   onNew,
   onImport,
@@ -890,10 +888,7 @@ function WikiEmpty({
               >
                 {t("wiki.useStarter")}
               </Button>
-              <Button icon="upload" onClick={onImport}>
-                {t("wiki.import.cta")}
-              </Button>
-              <Button variant="ghost" icon="plus" onClick={onNew}>
+              <Button icon="plus" onClick={onNew}>
                 {t("wiki.blankPage")}
               </Button>
             </div>
@@ -902,16 +897,6 @@ function WikiEmpty({
       >
         {t(edits ? "wiki.emptyText" : "wiki.emptyViewer")}
       </EmptyState>
-      {edits && (
-        <ul className="wiki-starter" aria-label={t("wiki.starter")}>
-          {starterPages(t).map((p) => (
-            <li key={p.title}>
-              <Icon name="document" size={14} />
-              {p.folder ? `${p.folder} / ${p.title}` : p.title}
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }

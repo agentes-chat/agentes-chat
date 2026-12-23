@@ -123,7 +123,7 @@ describe("Compartilhar (ADR 0157, 0202)", () => {
     expect(levelOf(dialog, "Todos no workspace")).toBe("Sem acesso");
     expect(levelOf(dialog, "Agentes desta conversa")).toBe("Editar");
     expect(dialog.textContent).toContain("Quem não está nesta conversa não vai abrir o link.");
-    await click(within(dialog).getByRole("button", { name: "Copiar link interno" }));
+    await click(within(dialog).getByRole("button", { name: "Copiar link" }));
     await settle(2);
     expect(copied).toEqual([`http://localhost:3000${filePath(ORG_ID, report.id)}`]);
     expect(copied[0]).not.toContain("/api/");
@@ -360,7 +360,7 @@ describe("Compartilhar (ADR 0157, 0202)", () => {
     cleanup();
     await renderApp(`/org/${ORG_ID}/drive`, { api });
     await settle(8);
-    await fromDetails("Manual do time", "Copiar link interno");
+    await fromDetails("Manual do time", "Copiar link");
     expect(copied).toEqual([]);
     expect(shareDialog("Manual do time").textContent).toContain("Só você abre este link.");
   });
@@ -416,12 +416,12 @@ describe("Compartilhar (ADR 0157, 0202)", () => {
 
   test("Copiar link of a file only its conversation sees opens the dialog; of an open one, copies the app's address", async () => {
     await drive();
-    await fromDetails("Relatório de visitas", "Copiar link interno");
+    await fromDetails("Relatório de visitas", "Copiar link");
     expect(copied).toEqual([]);
     expect(shareDialog("Relatório de visitas").textContent).toContain("não vai abrir o link");
     cleanup();
     const again = await drive();
-    await fromDetails("Manual do time", "Copiar link interno");
+    await fromDetails("Manual do time", "Copiar link");
     expect(copied).toEqual([`http://localhost:3000${filePath(ORG_ID, again.manual.id)}`]);
   });
 
@@ -517,7 +517,7 @@ describe("Compartilhar (ADR 0157, 0202)", () => {
       "Agentes desta conversa",
       "Walter (você)",
     ]);
-    expect(dialog.textContent).toContain("Só quem está na conversa muda quem vê.");
+    expect(dialog.textContent).toContain("Só quem está nesta conversa pode mudar quem vê.");
     expect(within(dialog).queryAllByRole("combobox")).toEqual([]);
     // Who may only look closes it: Fechar is the footer's only button.
     const close = within(dialog).getAllByRole("button", { name: "Fechar" });
@@ -532,7 +532,7 @@ describe("Compartilhar (ADR 0157, 0202)", () => {
     });
     await act(() => new Promise((r) => setTimeout(r, 0)));
     const menu = screen().getByRole("menu");
-    expect(within(menu).queryByRole("menuitem", { name: "Copiar link interno" })).toBeTruthy();
+    expect(within(menu).queryByRole("menuitem", { name: "Copiar link" })).toBeTruthy();
     expect(within(menu).queryByRole("menuitem", { name: "Abrir a conversa" })).toBeNull();
   });
 });
