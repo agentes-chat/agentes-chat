@@ -79,6 +79,7 @@ import {
 
 const {
   calls,
+  callMeetings,
   callParticipants,
   callRecordings,
   callUtterances,
@@ -225,13 +226,16 @@ async function applyOne(deps: BridgeDeps, call: CallRow, event: VoiceEvent): Pro
     }
     case "media": {
       if (call.state !== "live") return false;
-      // An `sfu` call's media list: passed on to the people in it and its recording's viewer, never stored.
+      // An `sfu` call's media list: passed on to the people in it and its hidden view (a recording's, an outside
+      // meeting's page), never stored.
       if ("list" in event) {
         const push: CallMediaEvent = { type: "call.media", callId: call.id, list: event.list };
         for (const userId of await peopleInCall(deps, call.id)) {
           await publishUserEvent(deps.pubsub, call.orgId, userId, push);
         }
-        if (await liveRecordingOf(db, call.id)) await publishRecorderEvent(deps.pubsub, call.id, push);
+        if ((await liveRecordingOf(db, call.id)) || (await outsideMeetingOf(db, call))) {
+          await publishRecorderEvent(deps.pubsub, call.id, push);
+        }
         return false;
       }
       // What a seat's microphone, camera and screen do now.
@@ -333,14 +337,15 @@ async function peopleInCall(deps: Pick<CallsDeps, "db">, callId: string) {
 
 /**
  * What the agents in a call show live (`POST /api/voice/v1/room`): faces, captions and what they are doing, passed
- * on to each person in the call and to its recording's viewer, and never stored. An event from anyone but an agent in
+ * on to each person in the call and to its hidden view (a recording's, an outside meeting's page), and never stored. An event from anyone but an agent in
  * the call is dropped.
  */
 export async function relayRoomEvents(deps: BridgeDeps, callId: string, events: CallRoomEvent[]) {
   // ponytail: one roster read per batch (the service batches every 30 ms); cache it per call if it shows in the load.
   const [call] = await deps.db
-    .select({ orgId: calls.orgId, state: calls.state, recordingId: callRecordings.id })
+    .select({ orgId: calls.orgId, state: calls.state, recordingId: callRecordings.id, meetingId: callMeetings.id })
     .from(calls)
+    .leftJoin(callMeetings, and(eq(callMeetings.orgId, calls.orgId), eq(callMeetings.callId, calls.id)))
     .leftJoin(
       callRecordings,
       and(eq(callRecordings.callId, calls.id), inArray(callRecordings.state, ["starting", "recording"])),
@@ -358,7 +363,7 @@ export async function relayRoomEvents(deps: BridgeDeps, callId: string, events: 
   for (const r of rows) {
     if (r.userId) await publishUserEvent(deps.pubsub, call.orgId, r.userId, push);
   }
-  if (call.recordingId) await publishRecorderEvent(deps.pubsub, callId, push);
+  if (call.recordingId || call.meetingId) await publishRecorderEvent(deps.pubsub, callId, push);
 }
 
 /** The right hand's one line in a call whose workspace used its voice time for the month. */

@@ -13,7 +13,7 @@ import {
 } from "./calls";
 import { MEETING_PUBLISH, type MeetingRow, meetingAuth } from "./meetings";
 import { recorderAuth } from "./recordings";
-import type { MediaRequest, MediaResponse } from "./types";
+import type { CallMediaList, MediaRequest, MediaResponse } from "./types";
 
 const { callParticipants } = schema;
 
@@ -56,7 +56,22 @@ export async function guestMediaStep(deps: CallsDeps, token: string, request: Me
   return meetingStep(deps, call, meeting, request);
 }
 
-const agentsOnly = <T extends { identity: string }>(list: T[]) => list.filter((x) => x.identity.startsWith("a:"));
+const isAgent = (identity: string) => identity.startsWith("a:");
+const agentsOnly = <T extends { identity: string }>(list: T[]) => list.filter((x) => isAgent(x.identity));
+
+/**
+ * A media list as a meeting's page gets it: the agents and itself, never who of the workspace watches. Without itself
+ * it would take its own microphone as unheard after a reconnect, and send it a second time.
+ */
+export function meetingMediaList<L extends CallMediaList>(list: L, meetingId: string): L {
+  const shown = (who: string) => isAgent(who) || who === meetingIdentity(meetingId);
+  return {
+    ...list,
+    members: list.members.filter(shown),
+    tracks: list.tracks.filter((t) => shown(t.identity)),
+    marks: Object.fromEntries(Object.entries(list.marks ?? {}).filter(([who]) => shown(who))),
+  };
+}
 
 /**
  * The meeting's session sends the meeting's sound and hears agents alone: what people of the workspace say in the call
@@ -79,12 +94,7 @@ async function meetingStep(
     request,
   });
   if (answer.op !== "open" && answer.op !== "state") return answer;
-  return {
-    ...answer,
-    members: answer.members.filter((m) => m.startsWith("a:")),
-    tracks: agentsOnly(answer.tracks),
-    marks: Object.fromEntries(Object.entries(answer.marks ?? {}).filter(([who]) => who.startsWith("a:"))),
-  };
+  return meetingMediaList(answer, meeting.id);
 }
 
 /** The hidden recording view's media steps: receive-only, opened by the recording's secret while it is live. */

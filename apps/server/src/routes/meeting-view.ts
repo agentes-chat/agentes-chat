@@ -1,25 +1,27 @@
 import { channelTopic, recorderTopic } from "@agenteschat/adapters";
 import {
+  type CallMediaList,
   type CallsEngine,
   guestMediaStep,
   MEETING_CHANGED,
+  meetingAgent,
   meetingAuth,
   meetingCard,
+  meetingFile,
+  meetingMediaList,
   meetingSession,
   NotFoundError,
 } from "@agenteschat/engine";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import type { Context } from "hono";
 import { streamSSE } from "hono/streaming";
 import { apiError, issueParams } from "../http/errors";
 import { CallMediaRequest } from "./app/call-schemas";
 import type { AppDeps } from "./app/context";
+import { bearer, registerViewFiles } from "./view-files";
 
 const PING_MS = 15_000;
 const SESSIONS = { limit: 30, windowMs: 60_000 };
 const MEDIA_STEPS = { limit: 20, windowMs: 1000 };
-
-const bearer = (c: Context) => /^Bearer\s+(\S+)$/i.exec(c.req.header("authorization") ?? "")?.[1] ?? "";
 
 /**
  * The page a guest in an outside meeting plays into it (`/meeting/<id>` in the web app, opened by the voice service):
@@ -58,11 +60,23 @@ export function registerMeetingRoutes(api: OpenAPIHono, deps: AppDeps) {
     return c.json(await guestMediaStep(engine(), token, parsed.data), 200);
   });
 
-  // `ready`, then `meeting` each time it changes (a file shown, its end), and `ended` last.
+  // The file people in the meeting see now, for its page alone (`meetingFile`), and the agents at work in it.
+  registerViewFiles(api, deps, "meeting", async (token, fileId) => {
+    const { call, file } = await meetingFile(engine(), token, fileId);
+    return { orgId: call.orgId, file };
+  });
+  api.get("/meeting/v1/agents/:agentId", async (c) => {
+    const token = bearer(c);
+    if (!(await allowed("agent", token, SESSIONS))) return apiError(c, 429, "rate_limited", "Slow down");
+    return c.json(await meetingAgent(engine(), token, c.req.param("agentId")), 200);
+  });
+
+  // `ready`, then `meeting` each time it changes (a file shown, its end), what its agent's voice and face do (`call`),
+  // and `ended` last. Each one's data says its `type`, as the recording view's do.
   api.get("/meeting/v1/events", async (c) => {
     const token = bearer(c);
     if (!(await allowed("session", token, SESSIONS))) return apiError(c, 429, "rate_limited", "Slow down");
-    const { call } = await meetingAuth(engine(), token);
+    const { call, meeting } = await meetingAuth(engine(), token);
     return streamSSE(c, async (stream) => {
       const ended = Promise.withResolvers<void>();
       let written = Promise.resolve();
@@ -70,12 +84,16 @@ export function registerMeetingRoutes(api: OpenAPIHono, deps: AppDeps) {
         written = written.then(() => stream.writeSSE({ event, data: JSON.stringify(data) })).catch(ended.resolve);
       };
       const end = () => {
-        send("ended", {});
+        send("ended", { type: "ended" });
         void written.finally(ended.resolve);
       };
       const offMeeting = deps.adapters.pubsub.subscribe(recorderTopic(call.id), (e) => {
+        if (e.type === "call.media") {
+          return send("call", { ...e, list: meetingMediaList(e.list as CallMediaList, meeting.id) });
+        }
+        if (e.type === "call.room") return send("call", e);
         if (e.type !== MEETING_CHANGED) return;
-        send("meeting", e.meeting);
+        send("meeting", e);
         if ((e.meeting as { state?: string }).state === "ended") end();
       });
       const offCall = deps.adapters.pubsub.subscribe(channelTopic(call.channelId), (e) => {
@@ -87,7 +105,7 @@ export function registerMeetingRoutes(api: OpenAPIHono, deps: AppDeps) {
       stream.onAbort(ended.resolve);
       // Read again now that it listens: a change just before that is in it, and an end just before it isn't missed.
       const now = await meetingAuth(engine(), token).catch(() => null);
-      if (now) send("ready", meetingCard(now.meeting));
+      if (now) send("ready", { type: MEETING_CHANGED, meeting: meetingCard(now.meeting) });
       else end();
       await ended.promise;
       clearInterval(ping);

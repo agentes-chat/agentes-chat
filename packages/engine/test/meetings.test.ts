@@ -209,6 +209,8 @@ test("the meeting hears agents only, and people of the workspace only watch it",
   // The person in the call is on the media server's list, and not on the one the meeting's page gets.
   expect(voice.mediaLists.get(m.callId)?.members).toContain(`u:${f.owner.id}`);
   expect(JSON.stringify(opened)).not.toContain(f.owner.id);
+  // Itself it finds there, or after a reconnect it would send its sound twice.
+  expect(opened.members).toContain(`u:meet_${m.meetingId}`);
   const person = { identity: `u:${f.owner.id}`, name: "mic" as const };
   const { sessionId } = opened;
   expect(await code(guestMediaStep(deps, token, { op: "subscribe", sessionId, tracks: [person] }))).toBe(

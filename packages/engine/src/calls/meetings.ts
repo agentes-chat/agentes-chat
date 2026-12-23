@@ -39,7 +39,7 @@ import {
   voiceConfig,
 } from "./calls";
 
-const { calls, callMeetings, callParticipants, channels, messages } = schema;
+const { agents, calls, callMeetings, callParticipants, channels, messages } = schema;
 
 export type MeetingRow = typeof callMeetings.$inferSelect;
 type CallRow = typeof calls.$inferSelect;
@@ -513,6 +513,8 @@ export async function meetingSession(deps: CallsEngine, token: string) {
   const lodi = outsideLodi();
   return {
     orgId: call.orgId,
+    /** Who the page is in the call's media. */
+    identity: meetingIdentity(meeting.id),
     meeting: meetingCard(meeting),
     locale: await personLocale(deps.db, meeting.byUserId),
     agent: {
@@ -524,6 +526,23 @@ export async function meetingSession(deps: CallsEngine, token: string) {
     },
     join,
   };
+}
+
+/**
+ * An agent of the workspace as people in the meeting see it at work: named on the strip over what is shown, its cursor
+ * in the file. Only while something is shown, and by an id the page learned from what it shows.
+ */
+export async function meetingAgent(deps: Pick<CallsEngine, "db" | "now">, token: string, agentId: string) {
+  const { meeting } = await meetingAuth(deps, token);
+  const [agent] =
+    meeting.shownFileId && UUID.test(agentId)
+      ? await deps.db
+          .select({ id: agents.id, name: agents.name, appearance: agents.appearance })
+          .from(agents)
+          .where(and(eq(agents.orgId, meeting.orgId), eq(agents.id, agentId)))
+      : [];
+  if (!agent) throw new NotFoundError("Agent not found", "agent.not_found");
+  return agent;
 }
 
 /** The meeting sends its sound into the call and nothing else. */
