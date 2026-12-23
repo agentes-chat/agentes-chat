@@ -66,6 +66,11 @@ export const REJOIN_GRACE_MS = 120_000;
 export const JOIN_GRACE_MS = 60_000;
 /** A join handed this recently may still be connecting: the media server not seeing it yet proves nothing. */
 const CONNECTING_MS = 10_000;
+/**
+ * An agent rings this long at most. Longer than the voice service gives one to start (three minutes) before it says it
+ * let it go: only one the service says nothing more of (a lost word, no place freed for it) gets here.
+ */
+export const AGENT_RING_MS = 4 * 60_000;
 const CONFIG_TTL_MS = 60_000;
 
 export interface CallsDeps {
@@ -1413,6 +1418,26 @@ export async function sweepCalls(deps: CallsDeps): Promise<number> {
       ),
     )
     .returning({ callId: callParticipants.callId });
+  const unanswered = await deps.db
+    .select({ call: calls, agentId: callParticipants.agentId })
+    .from(callParticipants)
+    .innerJoin(calls, eq(calls.id, callParticipants.callId))
+    .where(
+      and(
+        eq(calls.state, "live"),
+        eq(callParticipants.kind, "agent"),
+        eq(callParticipants.state, "joining"),
+        isNull(callParticipants.joinedAt),
+        sql`${callParticipants.updatedAt} <= ${new Date(now - AGENT_RING_MS).toISOString()}::timestamptz`,
+        // An outside meeting has its own ends (`sweepMeetings`).
+        sql`not exists (select 1 from call_meetings m where m.org_id = ${calls.orgId} and m.call_id = ${calls.id})`,
+      ),
+    );
+  for (const { call, agentId } of unanswered) {
+    if (!agentId) continue;
+    await agentGone(deps, call, agentId, at);
+    await deps.voice.removeAgent(call.orgId, call.id, agentId).catch(() => {});
+  }
   const rows = await deps.db
     .select({
       call: calls,

@@ -696,6 +696,15 @@ test("nobody picked up: who it was, with Call again", async () => {
   expect(started).toEqual(["channel"]);
 });
 
+test("hung up while it still rang: the call has no length", async () => {
+  const { says } = await placed("dm", [ada("joining", null)]);
+  await act(async () => void leaveCall("left"));
+  await says([ada("missed", null)], undefined, { state: "ended" });
+  expect(words()).toContain("Call ended");
+  expect(words()).not.toContain("It lasted");
+  expect(words()).not.toContain("didn't pick up");
+});
+
 test("a server from before joinedAt: the agent rings, its clock is this phone's own", async () => {
   const { says } = await placed("dm", [ada("joining")], { startedBy: undefined });
   expect(on().getAllByText("Ringing")).toHaveLength(1);

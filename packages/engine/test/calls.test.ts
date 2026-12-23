@@ -8,6 +8,7 @@ import {
 } from "@agenteschat/adapters";
 import { and, eq, schema, sql } from "@agenteschat/db";
 import {
+  AGENT_RING_MS,
   applyVoiceEvents,
   type CallAgentAi,
   type CallRecapCard,
@@ -1496,6 +1497,49 @@ test("an agent's seat says when it first came in, kept as it comes back, and a l
   expect((await callPresence(calls, f.owner.id, f.org.id)).some((p) => p.id === f.agent.id)).toBe(false);
   await says("left");
   expect((await seat())?.state).toBe("missed");
+  await endCall(calls, call.id, "empty");
+});
+
+test("an agent nothing is heard of stops ringing: a direct call ends, a channel's goes on without it", async () => {
+  voice.setAgentAnswer({ state: "joining" });
+  const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id }, { pubsub: f.pubsub });
+  const room = await channel("standup-silent");
+  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: room.id, agentId: f.agent.id });
+  const seat = async (callId: string) => (await participants(callId)).find((p) => p.agentId === f.agent.id)?.state;
+  const removed: string[] = [];
+  voice.removeAgent = async (_orgId, callId) => {
+    removed.push(callId);
+    throw new Error("voice service down");
+  };
+  for (const [channelId, state] of [
+    [dm.id, "ended"],
+    [room.id, "live"],
+  ] as const) {
+    const { call } = await startOrJoinCall(calls, f.owner.id, f.org.id, channelId);
+    if (state === "live") await inviteAgent(calls, f.owner.id, f.org.id, call.id, f.agent.id);
+    else await until(() => voice.agentsIn.get(call.id)?.has(f.agent.id) === true);
+    await arrive(call.id, f.owner.id);
+    later(AGENT_RING_MS - 1000);
+    await sweepCalls(calls);
+    expect(await seat(call.id)).toBe("joining");
+    later(2000);
+    await sweepCalls(calls);
+    expect(await seat(call.id)).toBe("missed");
+    expect((await getCall(calls, f.owner.id, f.org.id, call.id)).state).toBe(state);
+    expect(removed).toContain(call.id);
+    await endCall(calls, call.id, "empty");
+  }
+  // One that was in and is coming back never rings, however long it takes.
+  const { call } = await startOrJoinCall(calls, f.owner.id, f.org.id, room.id);
+  await inviteAgent(calls, f.owner.id, f.org.id, call.id, f.agent.id);
+  await arrive(call.id, f.owner.id);
+  for (const state of ["joined", "joining"] as const)
+    await applyVoiceEvents(calls, [
+      { id: `silent-${state}`, type: "agent_state", callId: call.id, agentId: f.agent.id, state, voice: "on" },
+    ]);
+  later(AGENT_RING_MS + 1000);
+  await sweepCalls(calls);
+  expect(await seat(call.id)).toBe("joining");
   await endCall(calls, call.id, "empty");
 });
 

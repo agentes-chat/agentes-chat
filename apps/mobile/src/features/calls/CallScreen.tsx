@@ -245,7 +245,8 @@ function Ended({ session, call }: { session: CallSession | null; call: CallView 
   const { since } = callSeats(call, null, meId);
   const length = session ? callClock(Date.now() - (since ? Date.parse(since) : session.startedAt)) : null;
   /** Who a direct call placed here rang and never got. */
-  const noAnswer = session?.end === "ended" ? whoDidNotPickUp(call, meId) : null;
+  const rang = whoDidNotPickUp(call, meId);
+  const noAnswer = session?.end === "ended" ? rang : null;
   return (
     <SheetSurface>
       <View style={styles.centre}>
@@ -260,7 +261,8 @@ function Ended({ session, call }: { session: CallSession | null; call: CallView 
                     : "mobile.phoneCall.endedTitle",
               )}
         </Text>
-        {noAnswer ? null : (
+        {/* Hung up while it rang: it had no length to tell. */}
+        {noAnswer || (rang && session?.end === "left") ? null : (
           <Text variant="callout" tone="muted" style={styles.centred}>
             {failed
               ? t("mobile.phoneCall.failedText")

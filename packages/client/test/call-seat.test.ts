@@ -57,6 +57,13 @@ describe("a seat in a call", () => {
     expect(seat(call("dm", [me, agent("in")]), room())).toBe("back");
   });
 
+  test("one the server says is in, before this device is, reconnects when the room doesn't have it", () => {
+    // A tab opened later, or reloaded: its own connection comes up while the agent's is being made again.
+    expect(seat(call("dm", [me, agent("in", T6)]), null)).toBe("in");
+    expect(callSeats(call("dm", [me, agent("in", T6)]), room(), ME)).toMatchObject({ ringing: false, since: T6 });
+    expect(seat(call("dm", [me, agent("in", T6)]), room())).toBe("back");
+  });
+
   test("one that left and is called again rings again", () => {
     expect(seat(call("channel", [me, agent("in", T6)]), room("a:ada"))).toBe("in");
     expect(seat(call("channel", [me, agent("left", T6)]), room())).toBeUndefined();
@@ -110,6 +117,11 @@ describe("a direct call's line and tone", () => {
       call("dm", [me, agent("joining", null)]),
     ])
       expect(callSeats(next, room(), ME)).toMatchObject({ ringing: false, tone: false, since: T6 });
+  });
+
+  test("a device that opens the call after who picked up has left keeps the same clock", () => {
+    const left = call("dm", [me, agent("left", T6)]);
+    expect(callSeats(left, room(), ME)).toMatchObject({ ringing: false, tone: false, since: T6 });
   });
 
   test("someone who answers me starts it, and so do I when I answer", () => {

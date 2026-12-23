@@ -434,6 +434,8 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
           ...(list ?? []).filter((c) => c.id !== call.id),
           call,
         ]);
+        // Over before its answer came (its agent refused at once), no word of it is left to come: the list says so.
+        void qc.invalidateQueries({ queryKey: callKeys.live(orgId) });
         store.set({ callId: call.id, kind: call.kind, startedAt: call.startedAt });
         idle.current = callIdleStart(Date.now());
         const handle = await connectMedia(join, call.id, signal, early);

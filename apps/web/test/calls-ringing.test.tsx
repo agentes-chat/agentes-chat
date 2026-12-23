@@ -7,6 +7,7 @@ import type { CallParticipant, CallView } from "@agenteschat/client";
 import type { CallMember } from "@agenteschat/client/lib/call-store";
 import { type SoundName, setSoundPlayer } from "@agenteschat/client/lib/sounds";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { STALE_MS } from "../src/app/query-client";
 import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedDm, seedState } from "./fake-api";
 import { fakeMediaRooms, fakeVoiceCalls } from "./fakes/calls";
 import { renderApp, screen, settle } from "./render";
@@ -260,4 +261,30 @@ test("a server from before joinedAt: the tile rings, the clock is the call's own
   expect(tile(ADA).dataset.state).toBe("listening");
   await says([seat("agent", ADA_ID, "joining", "unsaid")], [], older);
   expect(tile(ADA).hasAttribute("data-dropped")).toBe(true);
+});
+
+test("a call that ended before this tab was in it leaves no conversation ringing", async () => {
+  const state = seedState();
+  const channelId = seedDm(state, { type: "agent", id: ADA_ID });
+  state.voiceCalls = fakeVoiceCalls({ room: { fail: "connect" } });
+  const api = createFakeApi(state);
+  const { start, leave } = api.calls;
+  api.calls.start = async (...args) => {
+    const answer = await start(...args);
+    const call: CallView = { ...answer.call, kind: "dm", participants: [seat("agent", ADA_ID, "joining")] };
+    // Its agent was refused at once: it is over on the server, whose word came before this answer.
+    if (state.voiceCalls) state.voiceCalls.live = [];
+    return { ...answer, call: { ...call, startedBy: { kind: "person", id: ME } } };
+  };
+  api.calls.leave = async (...args) => leave(...args).catch(() => {});
+  const { services } = await renderApp(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, { api });
+  // A list just read is not read again as a page shows it, as in the app.
+  services.queryClient.setDefaultOptions({ queries: { retry: false, staleTime: STALE_MS } });
+  await settle(8);
+  await click(screen().getByRole("button", { name: "Ligar para Ada" }), 16);
+  expect(state.calls.some((c) => c.method === "calls.start" && c.args[0] === channelId)).toBe(true);
+  const notice = document.querySelector<HTMLElement>(".call-notice");
+  if (!notice) throw new Error("the failed call says nothing");
+  await click(within(notice).getByRole("button", { name: "Fechar" }));
+  expect(document.querySelectorAll(".call-strip")).toHaveLength(0);
 });

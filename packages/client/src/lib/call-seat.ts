@@ -72,22 +72,26 @@ export function callSeats(call: Call | null | undefined, room: ReadonlySet<strin
   const dm = call.kind === "dm";
   const me = callIdentity("person", meId);
   const caller = call.startedBy ? callIdentity(call.startedBy.kind, call.startedBy.id) : me;
+  /** Whoever was in it and left picked it up all the same, on a device that comes to the call later too. */
+  let met = false;
   for (const p of call.participants) {
     const id = callIdentity(p.kind, p.id);
     const here = room?.has(id) ?? null;
     if (GONE.has(p.state)) {
+      if (p.joinedAt && id !== caller) met = true;
       seen.in.delete(id);
       if (here) seats.set(id, "in");
       continue;
     }
     const seat = seatOf(p, { dm, here, seen: seen.in.has(id), placed: id === caller });
-    if (seat === "in" && here) seen.in.add(id);
+    // Away from the room too: what the server said of it holds as this device's own connection comes up.
+    if (seat === "in" && here !== false) seen.in.add(id);
     seats.set(id, seat);
   }
   for (const id of room ?? []) if (!seats.has(id)) seats.set(id, "in");
   if (!dm) return { seats, ringing: false, tone: false, since: null };
 
-  const met = [...seats].some(([id, seat]) => id !== caller && (seat === "in" || seat === "back"));
+  met ||= [...seats].some(([id, seat]) => id !== caller && (seat === "in" || seat === "back"));
   if (met && !seen.since) {
     const times = call.participants.flatMap((p) =>
       p.joinedAt && callIdentity(p.kind, p.id) !== caller ? [p.joinedAt] : [],

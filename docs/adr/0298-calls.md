@@ -60,7 +60,8 @@ the media room has: `calling`, `connecting` (an agent that placed the call itsel
 coming back: Reconnecting, never ringing) or `in`. `joinedAt` is when someone was first in it, kept over a new
 connection and cleared when they are called anew; `startedBy` is who placed the call. A direct call says Ringing where
 its clock goes, and its clock runs from the first pickup; a channel's runs from its start. An agent the service gives up
-on before it was ever in is `missed`, and a direct call left with nobody to answer ends there.
+on before it was ever in is `missed`, and a direct call left with nobody to answer ends there. One the service says
+nothing more of is given up on by the calls' sweep after `AGENT_RING_MS`, so nobody rings for ever.
 
 **Agents.** Bringing an agent into a call follows the rules of talking to it there: its audience, `talk_to_agents`,
 and `dm_agents` in a DM. An agent that isn't in the channel joins it only for someone who may place it there (else
