@@ -71,10 +71,14 @@ export interface ReadPage {
   document: { body: PageNode; querySelectorAll(selector: string): ArrayLike<PageNode> };
 }
 
+/** A value as JavaScript source, whatever it holds: nothing in it can end the script it is put in. */
+const literal = (value: unknown) =>
+  JSON.stringify(value).replace(/[<>\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+
 /** The page script that runs `readInPage` (`agent-browser eval`): its source, standalone, its answer as one string. */
 export const pageReadScript = (query: PageQuery) =>
-  `JSON.stringify((${readInPage.toString()})(window, ${JSON.stringify(query)}))`;
+  `JSON.stringify((${readInPage.toString()})(window, ${literal(query)}))`;
 
 /** Resolves once `css` matches something, or after `ms`: a script's `page.waitFor`. */
 export const pageWaitScript = (css: string, ms: number) =>
-  `new Promise((resolve) => { const until = Date.now() + ${ms}; const look = () => { let hit = null; try { hit = document.querySelector(${JSON.stringify(css)}); } catch { return resolve(false); } if (hit) resolve(true); else if (Date.now() >= until) resolve(false); else setTimeout(look, 100); }; look(); })`;
+  `new Promise((resolve) => { const until = Date.now() + ${ms}; const look = () => { let hit = null; try { hit = document.querySelector(${literal(css)}); } catch { return resolve(false); } if (hit) resolve(true); else if (Date.now() >= until) resolve(false); else setTimeout(look, 100); }; look(); })`;

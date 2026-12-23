@@ -730,7 +730,12 @@ export function rankTools(tools: ToolDefinition[], prefix: string, query: string
   const avg = docs.reduce((n, d) => n + d.length, 0) / Math.max(docs.length, 1);
   const df = new Map<string, number>();
   for (const d of docs) for (const w of new Set(d)) df.set(w, (df.get(w) ?? 0) + 1);
-  const named = new Set(query.toLowerCase().match(/[a-z0-9]+(?:_[a-z0-9]+)+/g) ?? []);
+  const named = new Set(
+    query
+      .toLowerCase()
+      .split(/[^a-z0-9_]+/)
+      .filter((w) => w.includes("_")),
+  );
   const k1 = 1.2;
   const b = 0.75;
   const scored = docs.map((d, i) => {

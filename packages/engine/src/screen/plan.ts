@@ -635,7 +635,7 @@ export async function runPlan(deps: PlanDeps, steps: ScreenStep[]): Promise<Plan
           }
           hit.add(name);
           did.missed = did.missed.filter((m) => m !== name);
-          if (/\[[^\]]*\bdisabled\b/.test(e.line.slice(e.line.lastIndexOf('"') + 1))) return false;
+          if (/\[[^[\]]*\bdisabled\b/.test(e.line.slice(e.line.lastIndexOf('"') + 1))) return false;
           await mayClick(e);
           try {
             await run({ do: "click", target: e.ref });

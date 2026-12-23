@@ -198,6 +198,14 @@ describe("a script step", () => {
     expect(c.acts).toHaveLength(3);
   });
 
+  test("a page can't hold the server up with a control's text", async () => {
+    const c = carousel(`: ${"[".repeat(80_000)}`);
+    const started = performance.now();
+    await plan(c.surface, [script(`return await page.click("Next");`)]);
+    expect(c.clicks()).toBe(1);
+    expect(performance.now() - started).toBeLessThan(2000);
+  });
+
   test("doesn't start late in a long plan, which its agent may have stopped waiting for", async () => {
     const c = carousel();
     let clock = 0;
