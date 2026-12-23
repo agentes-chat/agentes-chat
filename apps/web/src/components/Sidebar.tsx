@@ -194,7 +194,6 @@ import { useLocalServerHere } from "./ThisMac";
 // the open conversation before showing Drive or Calendar. Both pages' code stays lazy.
 import "./view-options.css";
 import "../pages/drive.css";
-import "./calendar/agenda.css";
 import "../pages/calendar.css";
 
 // The account's dialogs come when one first opens: every workspace page holds the sidebar, and these bring the profile

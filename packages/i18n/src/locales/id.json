@@ -9328,8 +9328,6 @@
     }
   },
   "routines": {
-    "filters": "Saring rutinitas",
-    "agentFilter": "Agen",
     "resume": "Lanjutkan",
     "pause": "Jeda",
     "edit": "Ubah",
@@ -9495,15 +9493,12 @@
       "skipped": "tidak jalan"
     },
     "search": "Cari rutinitas",
-    "statusLabel": "Tampilkan",
     "status": {
       "all": "Semua",
       "active": "Aktif",
       "paused": "Dijeda",
       "event": "Saat ada peristiwa"
     },
-    "groupLive": "Berjalan",
-    "groupPaused": "Dijeda",
     "noResults": "Tidak ada rutinitas yang cocok dengan filter ini.",
     "emptyTitle": "Serahkan pekerjaan berulang ke agenmu",
     "empty": "Rutinitas berjalan sendiri pada waktu yang ditentukan dan mengirim hasil ke tempat yang kamu minta.",
@@ -9530,7 +9525,6 @@
     "pausedToast": "Rutinitas dijeda. Tidak akan jalan sampai kamu mengaktifkannya lagi.",
     "resumedToast": "Rutinitas dilanjutkan.",
     "horizon": {
-      "label": "Beberapa jam ke depan",
       "title": "{{count}} jam ke depan",
       "lanes_other": "{{count}} rutinitas terjadwal",
       "later_other": "{{count}} setelahnya",
@@ -9539,16 +9533,9 @@
       "laneNone": "{{name}}: tidak ada dalam beberapa jam ke depan",
       "agentRoutines_other": "{{count}} rutinitas",
       "andMore": "{{name}} dan {{count}} lainnya",
-      "pick": "Lihat rutinitas {{name}}",
       "restLater_other": "{{count}} agen lagi berjalan nanti",
       "restIdle_other": "{{count}} tanpa jadwal dalam {{hours}} jam ke depan",
-      "showAll": "Tampilkan semua",
-      "legend": {
-        "ok": "menjawab",
-        "silent": "tidak ada yang baru",
-        "failed": "gagal",
-        "next": "akan jalan"
-      }
+      "showAll": "Tampilkan semua"
     },
     "panel": {
       "label": "Detail: {{name}}",
@@ -10014,7 +10001,6 @@
     },
     "openInChat": "Buka di percakapan",
     "stop": "Hentikan",
-    "stopName": "Hentikan {{name}}",
     "stoppedToast": "Proses dihentikan.",
     "usagePause": {
       "line": "Dia lanjut sendiri saat batasnya diatur ulang. Tidak ada yang diposting di percakapan.",
@@ -11077,54 +11063,47 @@
   },
   "calendar": {
     "title": "Kalender",
+    "timeRange": "{{from}} sampai {{to}}",
+    "callIn": "Panggilan di #{{channel}}",
+    "mark": {
+      "call": "Panggilan",
+      "event": "Acara",
+      "reminder": "Pengingat",
+      "task": "Tenggat tugas"
+    },
+    "inCall_other": "{{count}} dalam panggilan",
+    "whoIsIn_other": "{{names}} ada di panggilan",
+    "nothing": "Belum ada rencana.",
+    "half": "Kalender atau rutinitas",
+    "people": "Orang",
+    "agents": "Agen",
+    "joins": "{{name}} ikut",
+    "proposedBy": "Usulan dari {{name}}",
     "create": "Buat",
-    "dayRoutines": "Rutinitas pada hari tersebut",
-    "todayRoutines": "Rutinitas hari ini",
     "allRoutines": "Lihat semua rutinitas",
     "seeDayRoutines": "Lihat {{total}} rutinitas pada hari tersebut",
-    "next30": "30 hari ke depan",
-    "emptyDay": "Tidak ada jadwal pada hari tersebut.",
     "prev": {
-      "day": "Hari sebelumnya",
       "week": "Minggu sebelumnya",
-      "month": "Bulan sebelumnya",
-      "agenda": "Periode sebelumnya"
+      "month": "Bulan sebelumnya"
     },
     "next": {
-      "day": "Hari berikutnya",
       "week": "Minggu berikutnya",
-      "month": "Bulan berikutnya",
-      "agenda": "Periode berikutnya"
+      "month": "Bulan berikutnya"
     },
     "today": "Hari ini",
     "nav": "Jelajahi kalender",
     "view": "Tampilan",
     "views": {
-      "day": "Hari",
       "week": "Minggu",
       "month": "Bulan",
       "agenda": "Agenda"
     },
-    "businessDays": "Hari kerja",
-    "showPanel": "Tampilkan panel",
-    "hidePanel": "Sembunyikan panel",
-    "panel": "Panel kalender",
-    "filters": "Filter",
     "filter": {
       "person": "Orang",
-      "agent": "Agen",
-      "reminder": "Pengingat",
-      "deadline": "Tenggat tugas"
+      "agent": "Agen"
     },
-    "upcoming": "Mendatang",
-    "upcomingEmpty": "Tidak ada yang akan datang.",
-    "owners": "Agen dan orang",
-    "showOwner": "Tampilkan {{name}}",
-    "viewZone": "Zona waktu kalender",
     "miniMonth": "Pilih hari",
     "new": "Acara baru",
-    "eventAria": "{{title}}, {{time}}",
-    "allDayAria": "{{title}}, sepanjang hari",
     "deadline": "#{{number}} {{title}}",
     "proposal": "Usulan acara",
     "proposes": "<0>{{name}}</0> menyarankan waktu",
@@ -11143,26 +11122,15 @@
       "accept": "Hadir",
       "decline": "Tidak hadir",
       "accepted": "hadir",
-      "declined": "tidak hadir",
-      "mine": {
-        "needs_action": "Kamu termasuk yang diundang ke acara ini.",
-        "accepted": "Kamu hadir.",
-        "declined": "Kamu tidak hadir."
-      }
+      "declined": "tidak hadir"
     },
-    "deadlineDetail": "Tugas ini jatuh tempo.",
     "reminderBy": "Dibuat oleh {{name}}",
-    "reminderPosted": "Pengingat · diposting di {{target}}",
+    "reminderPosted": "Diposting di {{target}}",
     "cancelReminder": "Batalkan pengingat",
     "reminderCancelled": "Pengingat dibatalkan",
     "openIssue": "Buka tugas",
-    "runHint": "{{name}} · {{agent}} · {{time}}",
     "upcomingMeta": "{{day}} · {{time}}",
-    "emptyHint": "Tidak ada jadwal. Seret untuk membuat atau tekan N",
-    "agendaEmpty": "Acara dan pengingat 30 hari ke depan muncul di sini.",
-    "agendaEmptyTitle": "Agenda kosong 30 hari ke depan",
-    "noResults": "Tidak ada apa pun dengan filter ini.",
-    "more": "+{{count}} lainnya",
+    "more": "{{count}} lagi",
     "allDay": "Sepanjang hari",
     "now": "Sekarang",
     "recurring": "Acara berulang",
@@ -11182,7 +11150,6 @@
     },
     "form": {
       "title": "Judul",
-      "titlePlaceholder": "Misalnya Perencanaan sprint",
       "editTitle": "Ubah acara",
       "allDay": "Sepanjang hari",
       "startDate": "Tanggal mulai",
@@ -11200,11 +11167,12 @@
       "addDescription": "Tambahkan deskripsi",
       "participantsSearch": "Cari orang dan agen",
       "participantsEmpty": "Tidak ada yang bernama itu.",
+      "callIn": "Panggilan di kanal",
+      "noCall": "Hapus panggilan",
+      "noChannel": "Tidak ada kanal dengan nama itu.",
       "location": "Lokasi atau tautan",
       "locationPlaceholder": "Ruangan, alamat, atau tautan panggilan",
       "description": "Deskripsi",
-      "cancel": "Batal",
-      "create": "Buat acara",
       "created": "Acara dibuat.",
       "save": "Simpan"
     }

@@ -13,12 +13,12 @@ export default meta;
 const path = `/org/${ORG_ID}/routines`;
 const page = () => within(document.body);
 
-/** Scheduled, event-driven and paused routines in one list. */
+/** Scheduled, event-driven and paused routines in one list, the calendar page's other half. */
 export const List: StoryObj = screen(path);
 
 /**
- * A member whose roles give no extra rights, on routines others made: no New routine, and each row read only (no
- * switch, no Run now), as the server says with `canManage`.
+ * A member whose roles give no extra rights, on routines others made: no Create, and each one's details read only, as
+ * the server says with `canManage`.
  */
 export const MemberWithoutExtraRights: StoryObj = screen(path, {
   state: (s) => {
@@ -35,7 +35,7 @@ type Context = { loaded: Record<string, unknown> };
 
 async function openNew(context: Context) {
   const { t } = storyI18n(context);
-  const [button] = await page().findAllByRole("button", { name: t("routines.new") }, { timeout: 5000 });
+  const [button] = await page().findAllByRole("button", { name: t("calendar.create") }, { timeout: 5000 });
   await userEvent.click(button as HTMLElement);
   await expect(await page().findByRole("dialog", {}, { timeout: 5000 })).toBeVisible();
 }

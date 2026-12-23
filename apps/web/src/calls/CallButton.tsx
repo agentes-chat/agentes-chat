@@ -5,16 +5,34 @@ import { useOrg } from "@/components/org-context";
 import { useCallState, useCalls } from "./CallProvider";
 import { useOpenCall } from "./conversation";
 
+/**
+ * The conversation's call as a button acts on it: `press` starts, joins or opens it. `here`, this tab is in it;
+ * `outside`, Lodi is in a meeting elsewhere from here, which its card in the conversation follows and stops. Null where
+ * calls are off.
+ */
+export function useCallPress(channelId: string) {
+  const calls = useCalls();
+  const openCall = useOpenCall();
+  const { org } = useOrg();
+  const here = useCallState((s) => s.channelId === channelId && (s.callId !== null || s.status === "connecting"));
+  const outside = Boolean(useChannelCall(org.id, channelId, Boolean(calls?.available))?.meetingId) && !here;
+  if (!calls?.available) return null;
+  return {
+    here,
+    outside,
+    press: () => {
+      openCall(channelId);
+      if (!here) void calls.start(channelId);
+    },
+  };
+}
+
 /** The header's call glyph: starts or joins the conversation's call; pressed while this tab is in it (opens it). */
 export function CallButton({ channelId, name }: { channelId: string; name?: string }) {
   const { t } = useTranslation();
-  const calls = useCalls();
-  const openCall = useOpenCall();
-  const here = useCallState((s) => s.channelId === channelId && (s.callId !== null || s.status === "connecting"));
-  const { org } = useOrg();
-  // Lodi is in a meeting elsewhere from here: its card in the conversation is where that is followed and stopped.
-  const outside = Boolean(useChannelCall(org.id, channelId, Boolean(calls?.available))?.meetingId) && !here;
-  if (!calls?.available) return null;
+  const call = useCallPress(channelId);
+  if (!call) return null;
+  const { here, outside, press } = call;
   const label = outside
     ? t("callMeeting.busy")
     : here
@@ -33,10 +51,7 @@ export function CallButton({ channelId, name }: { channelId: string; name?: stri
       title={label}
       aria-pressed={here}
       disabled={outside}
-      onClick={() => {
-        openCall(channelId);
-        if (!here) void calls.start(channelId);
-      }}
+      onClick={press}
     />
   );
 }

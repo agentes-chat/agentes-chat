@@ -10325,8 +10325,6 @@
     }
   },
   "routines": {
-    "filters": "Filtruj rutyny",
-    "agentFilter": "Agent",
     "resume": "Wznów",
     "pause": "Wstrzymaj",
     "edit": "Edytuj",
@@ -10491,15 +10489,12 @@
       "skipped": "nie uruchomiono"
     },
     "search": "Szukaj rutyn",
-    "statusLabel": "Pokaż",
     "status": {
       "all": "Wszystkie",
       "active": "Aktywne",
       "paused": "Wstrzymane",
       "event": "Na zdarzenia"
     },
-    "groupLive": "Działające",
-    "groupPaused": "Wstrzymane",
     "noResults": "Żadna rutyna nie pasuje do tych filtrów.",
     "emptyTitle": "Zostaw powtarzalną pracę agentom",
     "empty": "Rutyna uruchamia się sama o ustalonej porze i dostarcza wynik tam, gdzie chcesz.",
@@ -10526,7 +10521,6 @@
     "pausedToast": "Rutyna wstrzymana. Nie uruchomi się, dopóki jej znowu nie włączysz.",
     "resumedToast": "Rutyna wznowiona.",
     "horizon": {
-      "label": "Najbliższe godziny",
       "title": "Najbliższe {{count}} godz.",
       "lanes_one": "{{count}} zaplanowana rutyna",
       "lanes_few": "{{count}} zaplanowane rutyny",
@@ -10544,7 +10538,6 @@
       "agentRoutines_many": "{{count}} rutyn",
       "agentRoutines_other": "{{count}} rutyny",
       "andMore": "{{name}} i jeszcze {{count}}",
-      "pick": "Zobacz rutyny: {{name}}",
       "restLater_one": "jeszcze {{count}} agent uruchomi się później",
       "restLater_few": "jeszcze {{count}} agentów uruchomi się później",
       "restLater_many": "jeszcze {{count}} agentów uruchomi się później",
@@ -10553,13 +10546,7 @@
       "restIdle_few": "{{count}} bez niczego w najbliższych {{hours}} godz.",
       "restIdle_many": "{{count}} bez niczego w najbliższych {{hours}} godz.",
       "restIdle_other": "{{count}} bez niczego w najbliższych {{hours}} godz.",
-      "showAll": "Pokaż wszystkich",
-      "legend": {
-        "ok": "odpowiedź wysłana",
-        "silent": "nic nowego",
-        "failed": "błąd",
-        "next": "uruchomi się"
-      }
+      "showAll": "Pokaż wszystkich"
     },
     "panel": {
       "label": "Szczegóły: {{name}}",
@@ -11042,7 +11029,6 @@
     },
     "openInChat": "Otwórz w rozmowie",
     "stop": "Zatrzymaj",
-    "stopName": "Zatrzymaj {{name}}",
     "stoppedToast": "Uruchomienie zatrzymane.",
     "usagePause": {
       "line": "Wznowi się samo, gdy limit się odnowi. W rozmowie nic się nie pojawi.",
@@ -12345,54 +12331,53 @@
   },
   "calendar": {
     "title": "Kalendarz",
+    "timeRange": "{{from}} do {{to}}",
+    "callIn": "Rozmowa w #{{channel}}",
+    "mark": {
+      "call": "Rozmowa",
+      "event": "Wydarzenie",
+      "reminder": "Przypomnienie",
+      "task": "Termin zadania"
+    },
+    "inCall_one": "{{count}} w rozmowie",
+    "inCall_few": "{{count}} w rozmowie",
+    "inCall_many": "{{count}} w rozmowie",
+    "inCall_other": "{{count}} w rozmowie",
+    "whoIsIn_one": "{{names}} jest w rozmowie",
+    "whoIsIn_few": "{{names}} są w rozmowie",
+    "whoIsIn_many": "{{names}} są w rozmowie",
+    "whoIsIn_other": "{{names}} są w rozmowie",
+    "nothing": "Nic nie zaplanowano.",
+    "half": "Kalendarz lub rutyny",
+    "people": "Osoby",
+    "agents": "Agenci",
+    "joins": "{{name}} dołącza",
+    "proposedBy": "Propozycja: {{name}}",
     "create": "Utwórz",
-    "dayRoutines": "Rutyny na ten dzień",
-    "todayRoutines": "Dzisiejsze rutyny",
     "allRoutines": "Zobacz wszystkie rutyny",
     "seeDayRoutines": "Zobacz wszystkie na ten dzień ({{total}})",
-    "next30": "Następne 30 dni",
-    "emptyDay": "Nic nie zaplanowano na ten dzień.",
     "prev": {
-      "day": "Poprzedni dzień",
       "week": "Poprzedni tydzień",
-      "month": "Poprzedni miesiąc",
-      "agenda": "Poprzedni okres"
+      "month": "Poprzedni miesiąc"
     },
     "next": {
-      "day": "Następny dzień",
       "week": "Następny tydzień",
-      "month": "Następny miesiąc",
-      "agenda": "Następny okres"
+      "month": "Następny miesiąc"
     },
     "today": "Dzisiaj",
     "nav": "Poruszaj się po kalendarzu",
     "view": "Widok",
     "views": {
-      "day": "Dzień",
       "week": "Tydzień",
       "month": "Miesiąc",
       "agenda": "Agenda"
     },
-    "businessDays": "Dni robocze",
-    "showPanel": "Pokaż panel",
-    "hidePanel": "Ukryj panel",
-    "panel": "Panel kalendarza",
-    "filters": "Filtry",
     "filter": {
       "person": "Osoby",
-      "agent": "Agenci",
-      "reminder": "Przypomnienia",
-      "deadline": "Terminy zadań"
+      "agent": "Agenci"
     },
-    "upcoming": "Nadchodzące",
-    "upcomingEmpty": "Nic nie nadchodzi.",
-    "owners": "Agenci i osoby",
-    "showOwner": "Pokaż: {{name}}",
-    "viewZone": "Strefa czasowa kalendarza",
     "miniMonth": "Wybierz dzień",
     "new": "Nowe wydarzenie",
-    "eventAria": "{{title}}, {{time}}",
-    "allDayAria": "{{title}}, cały dzień",
     "deadline": "#{{number}} {{title}}",
     "proposal": "Propozycja wydarzenia",
     "proposes": "<0>{{name}}</0> proponuje termin",
@@ -12411,26 +12396,15 @@
       "accept": "Będę",
       "decline": "Nie będę",
       "accepted": "będzie",
-      "declined": "nie będzie",
-      "mine": {
-        "needs_action": "Jesteś wśród zaproszonych na to wydarzenie.",
-        "accepted": "Będziesz.",
-        "declined": "Nie będziesz."
-      }
+      "declined": "nie będzie"
     },
-    "deadlineDetail": "Termin zadania.",
     "reminderBy": "Ustawione przez: {{name}}",
-    "reminderPosted": "Przypomnienie · trafi do: {{target}}",
+    "reminderPosted": "Trafi do: {{target}}",
     "cancelReminder": "Anuluj przypomnienie",
     "reminderCancelled": "Przypomnienie anulowane",
     "openIssue": "Otwórz zadanie",
-    "runHint": "{{name}} · {{agent}} · {{time}}",
     "upcomingMeta": "{{day}} · {{time}}",
-    "emptyHint": "Nic nie zaplanowano. Przeciągnij, żeby utworzyć, albo naciśnij N",
-    "agendaEmpty": "Tu pojawią się wydarzenia i przypomnienia z najbliższych 30 dni.",
-    "agendaEmptyTitle": "Wolny kalendarz na najbliższe 30 dni",
-    "noResults": "Nic dla tego filtra.",
-    "more": "+{{count}} więcej",
+    "more": "Jeszcze {{count}}",
     "allDay": "Cały dzień",
     "now": "Teraz",
     "recurring": "Wydarzenie cykliczne",
@@ -12450,7 +12424,6 @@
     },
     "form": {
       "title": "Tytuł",
-      "titlePlaceholder": "Np. Planowanie sprintu",
       "editTitle": "Edytuj wydarzenie",
       "allDay": "Cały dzień",
       "startDate": "Data rozpoczęcia",
@@ -12468,11 +12441,12 @@
       "addDescription": "Dodaj opis",
       "participantsSearch": "Szukaj osób i agentów",
       "participantsEmpty": "Nikt o tej nazwie.",
+      "callIn": "Rozmowa na kanale",
+      "noCall": "Usuń rozmowę",
+      "noChannel": "Brak kanału o tej nazwie.",
       "location": "Miejsce lub link",
       "locationPlaceholder": "Sala, adres lub link do rozmowy",
       "description": "Opis",
-      "cancel": "Anuluj",
-      "create": "Utwórz wydarzenie",
       "created": "Utworzono wydarzenie.",
       "save": "Zapisz"
     }
