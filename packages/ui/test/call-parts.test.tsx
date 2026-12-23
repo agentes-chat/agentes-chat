@@ -175,6 +175,7 @@ describe("VoiceConnection's bars", () => {
     const color = (quality: "good" | "fair" | "poor", state: "connected" | "reconnecting" = "connected") => {
       const { container } = render(
         <VoiceConnection
+          card
           label="In the call"
           state={state}
           stateText="Connected"
