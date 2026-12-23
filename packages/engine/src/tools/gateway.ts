@@ -96,7 +96,7 @@ import {
   summarizeCall,
   type TeamCheck,
 } from "../team-actions";
-import { carriesCredential, promptAnswer, promptRefused, toolCommand, toolDetail } from "../tool-detail";
+import { carriesCredential, promptAnswer, promptRefused, shownInput, toolCommand, toolDetail } from "../tool-detail";
 import { untrustedBlock } from "../untrusted";
 import { isPersonalWorkspace } from "../workspace-mode";
 import { checkToolCall } from "./checks";
@@ -1790,7 +1790,7 @@ export function createToolGateway(deps: {
           : {}),
         toolUseId: call.toolUseId,
         name: call.name,
-        input: call.input,
+        input: shownInput(call.name, call.input),
         ...(detail ? { detail } : {}),
         ...(command ? { command } : {}),
         // What the name was resolved to, kept with the call: the same name may be a connected server's another day.

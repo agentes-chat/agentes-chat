@@ -1,11 +1,12 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "bun:test";
-import { createFakeVoiceService, type FakeVoiceService } from "@agenteschat/adapters";
+import { channelTopic, createFakeVoiceService, type FakeVoiceService } from "@agenteschat/adapters";
 import { eq, schema, sql } from "@agenteschat/db";
 import { LOCALES } from "@agenteschat/i18n/locale";
 import {
   type ApprovalsLevel,
   applySeatEvent,
   applyVoiceEvents,
+  approvalView,
   askAgain,
   type CallMediaList,
   type CallMeetingCard,
@@ -51,6 +52,7 @@ import {
   openDm,
   outsideContext,
   postCallRecap,
+  publishApproval,
   RIGHT_HAND_AUTO,
   RIGHT_HAND_DEFAULTS,
   removeAgent,
@@ -821,6 +823,29 @@ test("a link the person typed takes Lodi there at once; one from anywhere else a
   const always = await room();
   expect(await joinWith(await runOn(always.id, LINK), LINK, "always")).toBe("asks");
   expect(voice.seats.length).toBe(sent);
+});
+
+test("the address of a meeting asked for is on no card, event, step or audit row, and a yes still joins with it", async () => {
+  const here = await room();
+  const events: unknown[] = [];
+  const off = f.pubsub.subscribe(channelTopic(here.id), (e) => events.push(e));
+  const ctx = await runOn(here.id, "look at this", { meta: { readOutside: true } });
+  expect(await joinWith(ctx)).toBe("asks");
+  const [asked] = await f.db.select().from(schema.approvals);
+  if (!asked) throw new Error("no approval");
+  await publishApproval({ db: f.db, pubsub: f.pubsub }, asked, "approval.created");
+  off();
+  const steps = await f.db.select().from(schema.agentRunSteps).where(eq(schema.agentRunSteps.runId, ctx.runId));
+  const audit = await f.db.select().from(schema.auditLog).where(eq(schema.auditLog.runId, ctx.runId));
+  expect([events.length, steps.length, audit.length].every((n) => n > 0)).toBe(true);
+  for (const kept of [approvalView(asked), events, steps, audit]) {
+    expect(JSON.stringify(kept)).toContain("spring catalog");
+    expect(JSON.stringify(kept)).not.toContain("abc-defg");
+  }
+  const [approved] = await f.db.update(schema.approvals).set({ status: "approved" }).returning();
+  const tools = createToolGateway({ sources: [createMeetingToolSource(() => deps)] });
+  if (approved) await tools.executeApproved({ ...ctx, approvedBy: f.owner.id }, approved);
+  expect(voice.seats.at(-1)?.link).toBe(LINK);
 });
 
 test("a routine joins at its hour, in the conversation it reports to, unless outsiders write what feeds it", async () => {
