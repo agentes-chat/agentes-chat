@@ -97,6 +97,7 @@ import { useConnectNow } from "../connectors/connect";
 import { AgentFace } from "../shared/Face";
 import { FirstUse, LoadFailed, NoResults } from "../shared/FirstUse";
 import { useColors, useDirectory, useErrorToast } from "../shared/hooks";
+import { useKeptText } from "../shared/kept-text";
 import { goBack, successHaptic } from "../shared/parts";
 import { SheetHostProvider } from "../shared/SheetHost";
 import { TextArea } from "../shared/TextArea";
@@ -645,7 +646,7 @@ function AskLodi({
   const propose = useProposeSkillChange(orgId, s.id);
   const lodiName = rightHandOf(useDirectory().agents)?.name ?? RIGHT_HAND_DEFAULT.name;
   const grammar = agentGrammar(lodiName);
-  const [ask, setAsk] = useState("");
+  const { text: ask, write: setAsk } = useKeptText(`skill-ask:${s.id}`);
   const [error, setError] = useState<string | null>(null);
   const [proposal, setProposal] = useState<(VersionedText & { words: string }) | null>(null);
   const send = () => {

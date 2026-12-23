@@ -28,6 +28,8 @@ import {
 const { QuestionScreen } = await import("../../src/features/activity/QuestionScreen");
 const { AgentEditScreen } = await import("../../src/features/agents/AgentEditScreen");
 const { AgentProfileScreen, MemoryFix } = await import("../../src/features/agents/AgentProfileScreen");
+const { NewAgentImportPreviewScreen, NewAgentImportScreen } = await import("../../src/features/agents/NewAgentScreen");
+const { useAgentImport } = await import("../../src/features/agents/useAgentImport");
 const { AgentEditorsScreen } = await import("../../src/features/agents/AgentEditorsScreen");
 const { SetupStepScreen } = await import("../../src/features/agents/setup/SetupStepScreen");
 const { EndpointForm } = await import("../../src/features/ai/EndpointForm");
@@ -161,6 +163,8 @@ const fillLogin = async () => {
   await type("Password", "correct horse");
 };
 
+const PASTE_FIELD = /paste/i;
+
 /** Each form, what a person changes on it, and Save's name when saving leaves it. */
 const FORMS: [string, ComponentType, () => Promise<void>, string?][] = [
   ["an agent", () => <AgentEditScreen id={ADA_ID} />, () => type("Name", "Grace"), "Save"],
@@ -191,6 +195,7 @@ const FORMS: [string, ComponentType, () => Promise<void>, string?][] = [
   ["an AI provider of one's own", () => <EndpointForm orgId={ORG_ID} onDone={() => {}} />, () => type("Name", "Lab")],
   ["a password app's token", () => <VaultConnectScreen kind="passwords" />, () => type("Token", "made-up"), "Connect"],
   ["a new task", NewIssueForm, () => type("Title", "Ship it"), "Create"],
+  ["agents pasted to import", NewAgentImportScreen, () => type(PASTE_FIELD, "Nina, sales")],
   ["the files' own bucket", StorageScreen, () => press("Your own storage").then(() => type("Bucket", "files"))],
 ];
 
@@ -232,6 +237,22 @@ test("the files' own bucket: turned on, there is nothing left to discard", async
   await type("Secret", "made-up-secret");
   await press("Test connection");
   await press("Activate");
+  await swipeBack();
+  expect(phone.back).toBe(1);
+});
+
+test("agents pasted and imported: there is nothing left to discard", async () => {
+  const Flow = () => (
+    <>
+      <NewAgentImportScreen />
+      {useAgentImport(ORG_ID).planned ? <NewAgentImportPreviewScreen /> : null}
+    </>
+  );
+  await open(Flow);
+  const nina = { key: "nina", name: "Nina", handle: "nina", role: "Sales", instructions: "Answer the leads." };
+  await type(PASTE_FIELD, JSON.stringify({ format: "agenteschat.bundle", version: 1, agents: [nina] }));
+  await press("Read");
+  await press(/^Import/);
   await swipeBack();
   expect(phone.back).toBe(1);
 });
