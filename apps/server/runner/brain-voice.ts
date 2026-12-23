@@ -152,13 +152,20 @@ export function voicePrompt(memory: VoiceMemory, voice: VoiceTurn): { text: stri
   const fresh = newLines(memory.read, lines);
   if (!fresh) return null;
   const written = memory.written.map((w) => ({ ...w, text: spoken(w.text) })).filter((w) => w.text);
-  const cut = (line: string) => {
-    const heard = spoken(line);
-    return heard !== "" && written.some((w) => w.text.startsWith(heard) && (w.cut || w.text !== heard));
+  // What was heard so far of the answer a line is of: one of several lines comes as many.
+  let heard = "";
+  const goesOn = (line: string) => written.some((w) => w.text.startsWith(heard + line));
+  const cut = (i: number) => {
+    const line = spoken(fresh[i]?.text ?? "");
+    if (!line) return false;
+    heard = goesOn(line) ? heard + line : line;
+    const after = fresh[i + 1]?.mine ? spoken(fresh[i + 1]?.text ?? "") : "";
+    if (after && goesOn(after)) return false;
+    return written.some((w) => w.text.startsWith(heard) && (w.cut || w.text !== heard));
   };
-  const said = fresh.map(({ mine, text }) =>
+  const said = fresh.map(({ mine, text }, i) =>
     mine
-      ? cut(text)
+      ? cut(i)
         ? `You, cut off by people talking, heard only up to: "${inBlock(text)}"`
         : `You: ${inBlock(text)}`
       : inBlock(text),
@@ -394,6 +401,8 @@ interface Seat {
   last: Promise<unknown>;
   lastUsed: number;
   idle?: ReturnType<typeof setTimeout>;
+  /** Its agent left the call: what still waits here opens nothing, unless it is an answer or its coming back. */
+  ended?: boolean;
 }
 
 /** What a process starts with; another `sig` needs another process. */
@@ -445,6 +454,7 @@ export class VoiceBrains implements RouteHolder {
     const voice = voiceOf(req);
     const seat = this.seat(req, ctx);
     return this.queue(seat, async () => {
+      seat.ended = false;
       const before = seat.cur;
       const final = await this.speak(seat, voice, req, ctx);
       // Behind this answer, so the one after it finds a process open: this one is worn, or didn't stop when asked.
@@ -527,7 +537,7 @@ export class VoiceBrains implements RouteHolder {
   }
 
   private async startNext(seat: Seat, voice: VoiceTurn, req: BrainTurnRequest, ctx: BrainTurnContext) {
-    if (seat.next || this.left(seat) || this.count(seat.agentId) >= VOICE_MAX_PROCESSES) return;
+    if (seat.ended || seat.next || this.left(seat) || this.count(seat.agentId) >= VOICE_MAX_PROCESSES) return;
     const launch = await this.launch(voice.system, req, ctx);
     if (!("type" in launch)) seat.next = await this.start(seat, launch);
   }
@@ -539,8 +549,9 @@ export class VoiceBrains implements RouteHolder {
     const none: BrainWarmReply = { open: false, started: false };
     const seat = this.seat(req, ctx);
     return this.queue(seat, async () => {
+      seat.ended = voice.end === true;
       if (voice.end) {
-        this.leave(seat);
+        this.shut(seat);
         return none;
       }
       const launch = await this.launch(voice.system, req, ctx);
@@ -728,12 +739,16 @@ export class VoiceBrains implements RouteHolder {
     seat.cur = null;
   }
 
-  /** The seat is over: its processes close. */
-  private leave(seat: Seat) {
-    clearTimeout(seat.idle);
+  private shut(seat: Seat) {
     this.drop(seat);
     seat.next?.proc.close();
     seat.next = null;
+  }
+
+  /** The seat is over: its processes close. */
+  private leave(seat: Seat) {
+    clearTimeout(seat.idle);
+    this.shut(seat);
     if (this.seats.get(seat.key) === seat) this.seats.delete(seat.key);
   }
 

@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { PassThrough } from "node:stream";
 import {
@@ -12,7 +12,7 @@ import {
 import { AccountBrains, type AgentWorkers } from "../../runner/account-brains";
 import type { AccountManager } from "../../runner/accounts";
 import { AGENT_USERS_FILE, type AgentUser } from "../../runner/agent-users";
-import { brainKey } from "../../runner/brain";
+import { BrainManager, brainKey } from "../../runner/brain";
 import { VoiceBrains } from "../../runner/brain-voice";
 import { MIN_FREE_BYTES } from "../../runner/desktop-session";
 import { RunnerError } from "../../runner/errors";
@@ -409,4 +409,34 @@ test.if(posix)("a computer with one user: the same, on its own sign-in", async (
   });
   const out = (await handleRequest(ctx, answer("Answer.", { account: undefined }), scope().scope)) as Reply;
   expect(out.final).toMatchObject({ type: "done", text: "answer 1" });
+});
+
+test.if(posix)("an agent that never speaks in a call never starts a process for one, nor keeps a file", async () => {
+  const home = tempDir("voice-none-");
+  dirs.push(home);
+  const log = path.join(home, "spawns.log");
+  process.env.FAKE_CLAUDE_LOG = log;
+  const claudeCommand = [process.execPath, FAKE];
+  const brains = new BrainManager({
+    root: path.join(home, "brains"),
+    claudeCommand,
+    claudeHome: path.join(home, "no-claude-home"),
+    mcp: { socketPath: path.join(home, "mcp.sock"), command: ["node", "runner.mjs"] },
+    deltaMs: 5,
+  });
+  const root = path.join(home, "voice");
+  const voice = new VoiceBrains({ root, claudeCommand });
+  closing.push(
+    () => voice.close(),
+    () => brains.close(),
+  );
+  const ctx = { workspaceReal: home, exec: true, token: "agm_x", brains, voice } as unknown as HandlerContext;
+  const ordinary = { voice: undefined, account: undefined, inCall: undefined, prompt: "hi" };
+  await handleRequest(ctx, { ...warm(), voice: undefined, account: undefined } as MachineRequest, scope().scope);
+  const out = (await handleRequest(ctx, answer("", ordinary), scope().scope)) as Reply;
+  expect(out.final.type).toBe("done");
+  expect(startsIn(log).length).toBeGreaterThan(0);
+  expect(startsIn(log).filter((s) => s.args.includes("--no-session-persistence"))).toEqual([]);
+  expect(voice.holds(null)).toBe(false);
+  expect(existsSync(root)).toBe(false);
 });
