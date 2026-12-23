@@ -27,6 +27,7 @@ import {
   micSenseStep,
   mutedSpeechLoud,
   mutedSpeechStep,
+  RAW_SOUND,
   rttOfStats,
   STUCK_READINGS,
   speakingThreshold,
@@ -124,6 +125,7 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
   /** "Mute for me": how loud each one plays on this device, kept for a voice that comes back. */
   const volumes = new Map<string, number>();
   let { input, output, noise } = savedAudio();
+  if (options.rawSound) noise = "off";
   /** The newest peer connection, for the round trip. */
   let pc: RTCPeerConnection | null = null;
   let ctx: AudioContext | null = null;
@@ -302,7 +304,7 @@ export async function connectSfu(join: CallJoinSfu, options: CallMediaOptions): 
     try {
       // The kept microphone if it is still there, else the system's.
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { ...micConstraints(noise), ...(deviceId ? { deviceId } : {}) },
+        audio: { ...(options.rawSound ? RAW_SOUND : micConstraints(noise)), ...(deviceId ? { deviceId } : {}) },
       });
       const track = stream.getAudioTracks()[0];
       if (!track) throw new CallMediaError("mic_blocked");

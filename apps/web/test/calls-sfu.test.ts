@@ -193,7 +193,7 @@ const until = async (done: () => boolean) => {
 const ME = "u:me";
 const mic = (identity: string, gen = 1): CallTrack => ({ identity, name: "mic", gen, muted: false, layers: [] });
 
-async function join(tracks: CallTrack[]) {
+async function join(tracks: CallTrack[], extra: { rawSound?: boolean } = {}) {
   const server = fakeSfuServer(tracks);
   const seen = {
     members: [] as CallMember[],
@@ -237,6 +237,7 @@ async function join(tracks: CallTrack[]) {
       callId: "call-1",
       identity: ME,
       media: server.media,
+      ...extra,
       events: (listener) => {
         push = listener;
         return () => {
@@ -276,6 +277,16 @@ describe("call media through the forwarding unit (web)", () => {
     await media.setDevice?.("audioinput", "desk-mic");
     const all = { echoCancellation: true, autoGainControl: true, noiseSuppression: true, voiceIsolation: true };
     expect(micAsked).toEqual([all, { ...all, deviceId: "desk-mic" }]);
+    media.disconnect();
+  });
+
+  test("another meeting's sound goes out as it is, whatever suppression this device keeps for a person", async () => {
+    localStorage.setItem("agentes.call.audio", JSON.stringify({ noise: "strong" }));
+    const { media } = await join([mic(ME)], { rawSound: true });
+    expect(micAsked).toEqual([
+      { echoCancellation: false, autoGainControl: false, noiseSuppression: false, voiceIsolation: false },
+    ]);
+    expect(filtered).toEqual([]);
     media.disconnect();
   });
 

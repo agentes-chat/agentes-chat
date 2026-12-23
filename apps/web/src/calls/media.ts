@@ -93,6 +93,8 @@ export interface CallMediaOptions {
   callId: string;
   /** Me, `u:<userId>`. */
   identity: string;
+  /** What the microphone gives is another meeting's sound, not a person: sent unprocessed (`RAW_SOUND`). */
+  rawSound?: boolean;
   /** `POST …/calls/{callId}/media` (signaling for an `sfu` join). */
   media(request: MediaRequest): Promise<MediaResponse>;
   /** A new join for this call (`POST …/calls/{callId}/token`): fresh ICE servers. */

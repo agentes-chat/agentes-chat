@@ -17888,6 +17888,20 @@
         "off": "Arama kaydı burada açık değil."
       }
     },
+    "meeting": {
+      "forbidden": "Rolünüz Lodi'yi dış toplantılara gönderemiyor. Bir yönetici bunu Roller bölümünde açabilir.",
+      "off": "Lodi burada henüz dış toplantılara katılamıyor.",
+      "platformOff": "Lodi şu anda bu tür bir toplantıya giremiyor. Daha sonra tekrar deneyin.",
+      "alreadyThere": "Lodi zaten bu toplantıda.",
+      "otherWorkspace": "Lodi başka bir çalışma alanından gönderildi ve zaten bu toplantıda. Özet, onu gönderen kişiye gider.",
+      "busy": "Lodi'nin tüm yerleri şu anda dolu. Birkaç dakika sonra tekrar deneyin.",
+      "workspaceFull": "Lodi, bu çalışma alanının aynı anda yapabileceği kadar toplantıda zaten bulunuyor. Lodi'yi buraya göndermek için birini bitirin.",
+      "callLive": "Lodi bu konuşmada zaten meşgul. O toplantıyı bitirin veya bağlantıyı başka bir kanalda gönderin.",
+      "dailyLimit": "Lodi bugün bu çalışma alanı için çok fazla toplantıya katılmak istedi. Yarın tekrar deneyin.",
+      "voiceCapped": "Bu çalışma alanı bu ayki ses süresini kullandı.",
+      "linkGone": "Toplantının bağlantısını yeniden gönderin.",
+      "notSender": "Yalnızca Lodi'yi bu toplantıya gönderen kişi yeniden isteyebilir."
+    },
     "surface": {
       "off": "Sohbet uygulamalarını bağlama kapatıldı. Ayarlarınızın şu anki halini görmek için sayfayı yenileyin.",
       "notAllowed": "Sohbet uygulaması bağlama hesabınıza henüz açık değil. Açılana kadar buradaki uygulamayı kullanmaya devam edin.",
@@ -27064,6 +27078,47 @@
       "disk": "Video kaydedilmeden önce kayıt sunucusunda yer kalmadı.",
       "storage": "Bu workspace'in dosya depolaması videoyu reddetti.",
       "other": "Video kaydedilemedi."
+    }
+  },
+  "callMeeting": {
+    "starting": "Lodi yolda",
+    "waiting": "Lodi katılmak istiyor. Toplantı sahibinin Lodi'yi içeri alması gerekiyor.",
+    "admitMeet": "Meet'te kişi listesini açın. Lodi AI olası riskler grubunda: yanındaki ⋮ düğmesine basın ve girişe izin verin.",
+    "admitTeams": "Teams'de Lodi AI'ı bekleme odasından içeri alın. Şüpheli katılımcılar listesine de bakın.",
+    "in": "Lodi toplantıda",
+    "sees": "Toplantıda görünen: <b>{{what}}</b>",
+    "screenOf": "{{name}} ekranı",
+    "aFile": "bir dosya",
+    "stopShowing": "Göstermeyi bırak",
+    "askAgain": "Yeniden iste",
+    "anotherLink": "Başka bağlantı gönder",
+    "seeRecap": "Özeti gör",
+    "copySetting": "Ayarın adını kopyala",
+    "otherWorks": "{{platform}} bağlantısı çalışıyor.",
+    "ended": {
+      "not_admitted": "Kimse Lodi'yi içeri almadı",
+      "refused_by_host": "Toplantı sahibi kabul etmedi",
+      "refused_by_platform": "{{platform}}, toplantı sahibi bir şey görmeden Lodi'yi geri çevirdi",
+      "sign_in_needed": "Bu toplantı yalnızca oturum açmış kişileri alıyor, bu yüzden Lodi katılamadı",
+      "check_needed": "Bu toplantı yalnızca bir insanın yapabileceği bir doğrulama istedi, bu yüzden Lodi ayrıldı",
+      "bots_blocked": "Bu şirket yapay zekâ konukları almıyor. Teams yöneticileri bunu değiştirebilir.",
+      "removed": "Lodi toplantıdan çıkarıldı",
+      "meeting_ended": "Toplantı bitti",
+      "asked_to_leave": "Lodi'den ayrılması istendi",
+      "alone": "Herkes ayrıldı, Lodi de ayrıldı",
+      "quiet": "Bir süre kimse konuşmadı, bu yüzden Lodi ayrıldı",
+      "time_limit": "Lodi 3 saat sonra ayrıldı",
+      "lost": "Lodi'nin bağlantısı koptu",
+      "page_changed": "Lodi şu anda {{platform}} içine giremiyor. Üzerinde çalışıyoruz.",
+      "left": "Lodi toplantıdan ayrıldı",
+      "canceled": "Lodi girmeden iptal edildi",
+      "other": "Lodi artık toplantıda değil"
+    },
+    "outside": "Dış toplantı",
+    "busy": "Lodi buradan gönderildiği bir dış toplantıda",
+    "view": {
+      "camera": "{{name}} · YZ · dinliyor",
+      "editing": "{{name}} düzenliyor"
     }
   },
   "callRecap": {

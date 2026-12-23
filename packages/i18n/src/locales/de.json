@@ -17965,6 +17965,20 @@
         "off": "Die Aufzeichnung von Anrufen ist hier nicht eingeschaltet."
       }
     },
+    "meeting": {
+      "forbidden": "Deine Rolle darf Lodi nicht in externe Meetings schicken. Ein Admin kann es unter Rollen erlauben.",
+      "off": "Lodi kann hier noch nicht an externen Meetings teilnehmen.",
+      "platformOff": "Lodi kommt gerade nicht in diese Art von Meeting. Versuch es später noch einmal.",
+      "alreadyThere": "Lodi ist schon in diesem Meeting.",
+      "otherWorkspace": "Lodi ist schon in diesem Meeting, geschickt aus einem anderen Workspace. Die Zusammenfassung geht an die Person, die Lodi geschickt hat.",
+      "busy": "Alle Plätze von Lodi sind gerade belegt. Versuch es in ein paar Minuten noch einmal.",
+      "workspaceFull": "Lodi ist schon in so vielen Meetings, wie dieser Workspace gleichzeitig haben kann. Beende eins, um Lodi hierher zu schicken.",
+      "callLive": "Lodi ist in dieser Unterhaltung schon beschäftigt. Beende das andere Meeting oder schick den Link in einem anderen Kanal.",
+      "dailyLimit": "Lodi hat heute für diesen Workspace um Einlass in zu viele Meetings gebeten. Versuch es morgen noch einmal.",
+      "voiceCapped": "Dieser Workspace hat seine Sprachzeit für diesen Monat verbraucht.",
+      "linkGone": "Schick den Link des Meetings noch einmal.",
+      "notSender": "Nur wer Lodi in dieses Meeting geschickt hat, kann noch einmal anfragen."
+    },
     "surface": {
       "off": "Das Verknüpfen von Chat-Apps wurde ausgeschaltet. Lade neu, um deine Einstellungen im aktuellen Stand zu sehen.",
       "notAllowed": "Das Verknüpfen einer Chat-App ist für dein Konto noch nicht freigegeben. Nutze bis dahin die App hier.",
@@ -27149,6 +27163,47 @@
       "disk": "Der Aufzeichnungsserver hatte keinen Platz mehr, bevor das Video gespeichert war.",
       "storage": "Der Dateispeicher dieses Workspace hat das Video abgelehnt.",
       "other": "Das Video konnte nicht gespeichert werden."
+    }
+  },
+  "callMeeting": {
+    "starting": "Lodi ist unterwegs",
+    "waiting": "Lodi bittet um Einlass. Der Host muss Lodi hereinlassen.",
+    "admitMeet": "Öffne in Meet die Liste der Personen. Lodi AI steht dort bei den möglichen Risiken: Drück auf ⋮ daneben und lass den Beitritt zu.",
+    "admitTeams": "Lass Lodi AI in Teams aus dem Wartebereich herein. Sieh auch bei den verdächtigen Personen nach.",
+    "in": "Lodi ist im Meeting",
+    "sees": "Das Meeting sieht: <b>{{what}}</b>",
+    "screenOf": "Bildschirm von {{name}}",
+    "aFile": "eine Datei",
+    "stopShowing": "Nicht mehr zeigen",
+    "askAgain": "Noch einmal fragen",
+    "anotherLink": "Anderen Link schicken",
+    "seeRecap": "Zusammenfassung ansehen",
+    "copySetting": "Namen der Einstellung kopieren",
+    "otherWorks": "Ein Link von {{platform}} funktioniert.",
+    "ended": {
+      "not_admitted": "Niemand hat Lodi hereingelassen",
+      "refused_by_host": "Der Host hat abgelehnt",
+      "refused_by_platform": "{{platform}} hat Lodi abgewiesen, bevor der Host etwas gesehen hat",
+      "sign_in_needed": "Dieses Meeting lässt nur angemeldete Personen herein, daher konnte Lodi nicht teilnehmen",
+      "check_needed": "Dieses Meeting verlangte eine Prüfung, die nur ein Mensch bestehen kann, daher ist Lodi gegangen",
+      "bots_blocked": "Diese Firma lässt keine KI-Gäste herein. Der Teams-Admin dort kann das ändern.",
+      "removed": "Lodi wurde entfernt",
+      "meeting_ended": "Das Meeting ist zu Ende",
+      "asked_to_leave": "Lodi wurde gebeten zu gehen",
+      "alone": "Alle sind gegangen, also ist Lodi auch gegangen",
+      "quiet": "Eine Weile hat niemand gesprochen, daher ist Lodi gegangen",
+      "time_limit": "Lodi ist nach 3 Stunden gegangen",
+      "lost": "Lodi hat die Verbindung verloren",
+      "page_changed": "Lodi kommt gerade nicht in {{platform}} hinein. Wir kümmern uns darum.",
+      "left": "Lodi hat das Meeting verlassen",
+      "canceled": "Abgebrochen, bevor Lodi drin war",
+      "other": "Lodi ist nicht mehr im Meeting"
+    },
+    "outside": "Externes Meeting",
+    "busy": "Lodi ist von hier aus in einem externen Meeting",
+    "view": {
+      "camera": "{{name}} · KI · hört zu",
+      "editing": "{{name}} bearbeitet gerade"
     }
   },
   "callRecap": {

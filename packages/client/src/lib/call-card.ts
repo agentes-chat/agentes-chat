@@ -11,6 +11,7 @@ import {
   type CallTranscriptItem,
   MEETING_REASONS,
   MEETING_STATES,
+  type MeetingPlatform,
 } from "../calls/types";
 import { toCsv } from "./artifacts";
 import { taskClock } from "./task-manager";
@@ -157,6 +158,45 @@ export function callMeetingOf(meta: unknown): CallMeetingCard | null {
     endedAt: str(c.endedAt),
     againUntil: str(c.againUntil),
   };
+}
+
+/** The services an outside meeting is held on: the name people know each by, and its own mark. */
+export const MEETING_PLATFORMS = {
+  meet: { name: "Google Meet", mark: "/brands/googlemeet.svg" },
+  teams: { name: "Teams", mark: "/brands/microsoftteams.svg" },
+} as const satisfies Record<MeetingPlatform, { name: string; mark: string }>;
+
+/** The option of a company's Teams that keeps AI guests out, as its admin finds it (and in PowerShell). */
+export const TEAMS_BOTS_SETTING = "Manage external bots and their access to meetings (ExternalBotAccessMode)";
+
+/** What a meeting's card says of it now: where Lodi is, or why Lodi is out of it. */
+export function meetingLine(t: TFunction, card: CallMeetingCard): string {
+  if (card.state !== "ended") return t(`callMeeting.${card.state}`);
+  const platform = MEETING_PLATFORMS[card.platform].name;
+  const reason =
+    card.reason === "left" && !card.joinedAt
+      ? "canceled"
+      : // The words for a company's own rule name Teams' admin, the only service with that rule.
+        card.reason === "bots_blocked" && card.platform !== "teams"
+        ? "refused_by_platform"
+        : (card.reason ?? "other");
+  return t(`callMeeting.ended.${reason}`, { platform });
+}
+
+/** Since when the card's clock runs: the way there, the wait at the door, the meeting; null once it is over. */
+export const meetingClock = (card: CallMeetingCard): string | null =>
+  card.state === "ended" ? null : ((card.state === "in" ? card.joinedAt : null) ?? card.stateAt);
+
+/**
+ * The card's way on from where it is: stop the asking or the meeting, ask again with the link kept (`againUntil`, for
+ * who sent Lodi), copy what a company's admin must change, read the recap (`recap`: there is one), or send a link.
+ */
+export type MeetingWay = "cancel" | "leave" | "again" | "setting" | "recap" | "link";
+export function meetingWay(card: CallMeetingCard, at: { me: string; now: number; recap: boolean }): MeetingWay {
+  if (card.state !== "ended") return card.state === "in" ? "leave" : "cancel";
+  if (card.byUserId === at.me && card.againUntil && Date.parse(card.againUntil) > at.now) return "again";
+  if (card.reason === "bots_blocked" && card.platform === "teams") return "setting";
+  return at.recap ? "recap" : "link";
 }
 
 /** A recording's length as the recap and the phone's card say it: seconds under a minute, else whole minutes. */

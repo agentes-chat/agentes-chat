@@ -18586,6 +18586,20 @@
         "off": "La registrazione delle chiamate non è attiva qui."
       }
     },
+    "meeting": {
+      "forbidden": "Il tuo ruolo non può mandare Lodi a riunioni esterne. Un admin può permetterlo in Ruoli.",
+      "off": "Lodi non può ancora partecipare a riunioni esterne da qui.",
+      "platformOff": "Lodi non riesce a entrare in questo tipo di riunione adesso. Riprova più tardi.",
+      "alreadyThere": "Lodi è già in questa riunione.",
+      "otherWorkspace": "Lodi è già in questa riunione, mandato da un altro spazio di lavoro. Il riepilogo va a chi lo ha mandato.",
+      "busy": "Tutti i posti di Lodi sono occupati adesso. Riprova tra qualche minuto.",
+      "workspaceFull": "Lodi è già in tante riunioni quante questo spazio di lavoro può averne insieme. Chiudine una per mandare Lodi qui.",
+      "callLive": "Lodi è già occupato in questa conversazione. Chiudi quella riunione oppure manda il link in un altro canale.",
+      "dailyLimit": "Oggi Lodi ha chiesto di entrare in troppe riunioni per questo spazio di lavoro. Riprova domani.",
+      "voiceCapped": "Questo spazio di lavoro ha usato tutto il tempo di voce del mese.",
+      "linkGone": "Manda di nuovo il link della riunione.",
+      "notSender": "Solo chi ha mandato Lodi a questa riunione può chiedere di nuovo."
+    },
     "surface": {
       "off": "Il collegamento delle app di chat è stato disattivato. Ricarica per vedere le impostazioni come sono ora.",
       "notAllowed": "Collegare un'app di chat non è ancora disponibile per il tuo account. Continua a usare l'app qui finché non si apre.",
@@ -28014,6 +28028,47 @@
       "disk": "Il server di registrazione ha finito lo spazio prima che il video fosse salvato.",
       "storage": "L'archivio di file di questo workspace ha rifiutato il video.",
       "other": "Non è stato possibile salvare il video."
+    }
+  },
+  "callMeeting": {
+    "starting": "Lodi sta arrivando",
+    "waiting": "Lodi sta chiedendo di entrare. Chi organizza deve far entrare Lodi.",
+    "admitMeet": "In Meet, apri l'elenco delle persone. Lodi AI è nel gruppo dei possibili rischi: premi ⋮ accanto e consenti l'ingresso.",
+    "admitTeams": "In Teams, fai entrare Lodi AI dalla sala d'attesa. Guarda anche tra i partecipanti sospetti.",
+    "in": "Lodi è nella riunione",
+    "sees": "La riunione vede <b>{{what}}</b>",
+    "screenOf": "Schermo di {{name}}",
+    "aFile": "un file",
+    "stopShowing": "Smetti di mostrare",
+    "askAgain": "Chiedi di nuovo",
+    "anotherLink": "Manda un altro link",
+    "seeRecap": "Vedi il riepilogo",
+    "copySetting": "Copia il nome dell'impostazione",
+    "otherWorks": "Un link di {{platform}} funziona.",
+    "ended": {
+      "not_admitted": "Nessuno ha fatto entrare Lodi",
+      "refused_by_host": "Chi organizza ha detto di no",
+      "refused_by_platform": "{{platform}} ha respinto Lodi prima che chi organizza vedesse qualcosa",
+      "sign_in_needed": "Questa riunione fa entrare solo chi ha eseguito l'accesso, quindi Lodi non è potuto entrare",
+      "check_needed": "Questa riunione ha chiesto una verifica che solo una persona può fare, quindi Lodi è uscito",
+      "bots_blocked": "Questa azienda non fa entrare ospiti IA. Il suo admin di Teams può cambiarlo.",
+      "removed": "Lodi è stato rimosso",
+      "meeting_ended": "La riunione è finita",
+      "asked_to_leave": "A Lodi è stato chiesto di uscire",
+      "alone": "Sono usciti tutti, quindi anche Lodi",
+      "quiet": "Nessuno ha parlato per un po', quindi Lodi è uscito",
+      "time_limit": "Lodi è uscito dopo 3 ore",
+      "lost": "Lodi ha perso la connessione",
+      "page_changed": "Lodi non riesce a entrare in {{platform}} adesso. Ce ne stiamo occupando.",
+      "left": "Lodi è uscito dalla riunione",
+      "canceled": "Annullato prima che Lodi entrasse",
+      "other": "Lodi non è più nella riunione"
+    },
+    "outside": "Riunione esterna",
+    "busy": "Lodi è in una riunione esterna, mandato da qui",
+    "view": {
+      "camera": "{{name}} · IA · in ascolto",
+      "editing": "{{name}} sta modificando"
     }
   },
   "callRecap": {

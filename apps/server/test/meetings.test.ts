@@ -4,8 +4,10 @@ import { schema } from "@agenteschat/db";
 import { forgetVoiceConfig, rightHandId, type ToolContext } from "@agenteschat/engine";
 import { createLogger } from "../src/logger";
 import { operatorFetch } from "../src/operator/app";
+import { RECORDER_PROTOCOL } from "../src/realtime/streams";
 import { VOICE_PREFIX } from "../src/voice-bridge/app";
-import { browser, createTestServer, seedOrg, signUp, type TestServer } from "./harness";
+import { browser, createTestServer, listen, ORIGIN, seedOrg, signUp, type TestServer, upgradeStatus } from "./harness";
+import { livePeer } from "./live-files-peer";
 
 /** Sending Lodi to an outside meeting: Agentes Cloud alone, its page's secret, and the voice service's word. */
 
@@ -13,7 +15,11 @@ const VOICE = "voice-bridge-test-token-".padEnd(48, "z");
 const LINK = "https://meet.google.com/abc-defg-hij";
 
 let t: TestServer | undefined;
+let http: ReturnType<typeof listen> | undefined;
 afterEach(async () => {
+  // Bun never resolves stop(true) after the server itself closed a socket whose client lives in the same process.
+  await Promise.race([http?.stop(true), Bun.sleep(500)]);
+  http = undefined;
   await t?.close();
   t = undefined;
   forgetVoiceConfig();
@@ -188,6 +194,50 @@ test("asking again is the sender's one press, for a meeting nobody let Lodi into
   // Its call says which meeting it is, so the apps never draw it as an ordinary one.
   const live = (await (await s.owner(`${s.base}/calls/live`)).json()) as { meetingId: string | null }[];
   expect(live.map((c) => c.meetingId)).toEqual([expect.any(String)]);
+});
+
+test("the page opens the file the meeting is shown, live, and nothing else of the workspace", async () => {
+  const s = await start();
+  s.on();
+  http = listen(s.server);
+  const makeFile = async (title: string) =>
+    ((await (await s.owner(`${s.base}/live-files`, { json: { kind: "spreadsheet", title } })).json()) as { id: string })
+      .id;
+  const plan = await makeFile("Plan");
+  const other = await makeFile("Salaries");
+  const { meetingId } = (await (await s.bring()).json()) as { meetingId: string };
+  const token = s.voice.seats.at(-1)?.token ?? "";
+  const show = (fileId: string | null) =>
+    s.owner(`${s.base}/meetings/${meetingId}/file`, { method: "PUT", json: { fileId } });
+  const status = async (path: string) => (await s.page(`/api/meeting/v1/${path}`, token)).status;
+  const socket = (fileId: string) => `ws://127.0.0.1:${http?.port}/api/live?orgId=${s.orgId}&fileId=${fileId}`;
+  const view = { origin: ORIGIN, "sec-websocket-protocol": `${RECORDER_PROTOCOL}, ${token}` };
+
+  // Nothing shown: no file, and no agent's name.
+  expect(await status(`files/${plan}`)).toBe(404);
+  expect(await status(`agents/${s.agentId}`)).toBe(404);
+  expect(await upgradeStatus(socket(plan), view)).toBe(404);
+
+  expect((await show(plan)).status).toBe(200);
+  const file = await s.page(`/api/meeting/v1/files/${plan}`, token);
+  expect(await file.json()).toMatchObject({ id: plan, title: "Plan", channelId: null, canEdit: false });
+  expect(file.headers.get("set-cookie")).toContain("Path=/api/meeting/v1/files;");
+  expect(await status(`files/${plan}/live`)).toBe(200);
+  const agent = await (await s.page(`/api/meeting/v1/agents/${s.agentId}`, token)).json();
+  expect(Object.keys(agent as object).sort()).toEqual(["appearance", "id", "name"]);
+  for (const path of [`files/${other}`, `files/${other}/live`, `agents/${crypto.randomUUID()}`]) {
+    expect([path, await status(path)]).toEqual([path, 404]);
+  }
+  expect(await upgradeStatus(socket(other), view)).toBe(404);
+  // The recording's routes don't take the meeting's secret.
+  expect((await s.page(`/api/recorder/v1/files/${plan}`, token)).status).toBe(401);
+
+  const shown = livePeer(socket(plan), view);
+  expect((await shown.ready()).mode).toBe("view");
+  // Stopped: gone at once, not a while later.
+  await show(null);
+  expect((await shown.closed).code).toBe(4404);
+  expect(await status(`files/${plan}`)).toBe(404);
 });
 
 test("the page hears its agent's voice and face as they happen, and never who watches", async () => {

@@ -43736,6 +43736,42 @@
   "errors.call.recording.off": {
     "value": "Call recording isn't turned on here."
   },
+  "errors.meeting.forbidden": {
+    "value": "Your role can't send Lodi to outside meetings. An admin can allow it in Roles."
+  },
+  "errors.meeting.off": {
+    "value": "Lodi can't join outside meetings here yet."
+  },
+  "errors.meeting.platformOff": {
+    "value": "Lodi can't get into this kind of meeting right now. Try again later."
+  },
+  "errors.meeting.alreadyThere": {
+    "value": "Lodi is already in this meeting."
+  },
+  "errors.meeting.otherWorkspace": {
+    "value": "Lodi is already in this meeting, sent from another workspace. The recap goes to whoever sent it."
+  },
+  "errors.meeting.busy": {
+    "value": "Every seat Lodi has is taken right now. Try again in a few minutes."
+  },
+  "errors.meeting.workspaceFull": {
+    "value": "Lodi is in as many meetings as this workspace can have at once. End one to send Lodi here."
+  },
+  "errors.meeting.callLive": {
+    "value": "Lodi is already busy in this conversation. End that one, or send the link in another channel."
+  },
+  "errors.meeting.dailyLimit": {
+    "value": "Lodi asked to join too many meetings for this workspace today. Try again tomorrow."
+  },
+  "errors.meeting.voiceCapped": {
+    "value": "This workspace used its voice time for the month."
+  },
+  "errors.meeting.linkGone": {
+    "value": "Send the meeting's link again."
+  },
+  "errors.meeting.notSender": {
+    "value": "Only who sent Lodi to this meeting can ask again."
+  },
   "errors.surface.off": {
     "value": "Linking chat apps was turned off. Reload to see your settings as they are now."
   },
@@ -66008,6 +66044,111 @@
   },
   "callRecording.failed.other": {
     "value": "The video couldn't be saved."
+  },
+  "callMeeting.starting": {
+    "value": "Lodi is on the way"
+  },
+  "callMeeting.waiting": {
+    "value": "Lodi is asking to join. The host has to let Lodi in."
+  },
+  "callMeeting.admitMeet": {
+    "value": "In Meet, open People. Under “With potential risks”, press ⋮ beside Lodi AI, then Admit entry."
+  },
+  "callMeeting.admitTeams": {
+    "value": "In Teams, admit Lodi AI from the lobby. Look under “Suspected threats” too."
+  },
+  "callMeeting.in": {
+    "value": "Lodi is in the meeting"
+  },
+  "callMeeting.sees": {
+    "value": "The meeting sees <b>{{what}}</b>"
+  },
+  "callMeeting.screenOf": {
+    "value": "{{name}}'s screen"
+  },
+  "callMeeting.aFile": {
+    "value": "a file"
+  },
+  "callMeeting.stopShowing": {
+    "value": "Stop showing"
+  },
+  "callMeeting.askAgain": {
+    "value": "Ask again"
+  },
+  "callMeeting.anotherLink": {
+    "value": "Send another link"
+  },
+  "callMeeting.seeRecap": {
+    "value": "See the recap"
+  },
+  "callMeeting.copySetting": {
+    "value": "Copy the setting's name"
+  },
+  "callMeeting.otherWorks": {
+    "value": "A {{platform}} link works."
+  },
+  "callMeeting.ended.not_admitted": {
+    "value": "Nobody let Lodi in"
+  },
+  "callMeeting.ended.refused_by_host": {
+    "value": "The host said no"
+  },
+  "callMeeting.ended.refused_by_platform": {
+    "value": "{{platform}} turned Lodi away before the host saw anything"
+  },
+  "callMeeting.ended.sign_in_needed": {
+    "value": "This meeting only lets in people who are signed in, so Lodi couldn't join"
+  },
+  "callMeeting.ended.check_needed": {
+    "value": "This meeting asked for a check only a person can do, so Lodi left"
+  },
+  "callMeeting.ended.bots_blocked": {
+    "value": "This company doesn't let AI guests in. Their Teams admin can change that."
+  },
+  "callMeeting.ended.removed": {
+    "value": "Lodi was removed"
+  },
+  "callMeeting.ended.meeting_ended": {
+    "value": "The meeting ended"
+  },
+  "callMeeting.ended.asked_to_leave": {
+    "value": "Lodi was asked to leave"
+  },
+  "callMeeting.ended.alone": {
+    "value": "Everyone left, so Lodi did too"
+  },
+  "callMeeting.ended.quiet": {
+    "value": "Nobody spoke for a while, so Lodi left"
+  },
+  "callMeeting.ended.time_limit": {
+    "value": "Lodi left after 3 hours"
+  },
+  "callMeeting.ended.lost": {
+    "value": "Lodi lost the connection"
+  },
+  "callMeeting.ended.page_changed": {
+    "value": "Lodi can't get into {{platform}} right now. We're on it."
+  },
+  "callMeeting.ended.left": {
+    "value": "Lodi left the meeting"
+  },
+  "callMeeting.ended.canceled": {
+    "value": "Canceled before Lodi got in"
+  },
+  "callMeeting.ended.other": {
+    "value": "Lodi is out of the meeting"
+  },
+  "callMeeting.outside": {
+    "value": "Outside meeting"
+  },
+  "callMeeting.busy": {
+    "value": "Lodi is in an outside meeting from here"
+  },
+  "callMeeting.view.camera": {
+    "value": "{{name}} · AI · listening"
+  },
+  "callMeeting.view.editing": {
+    "value": "{{name}} is editing"
   },
   "callRecap.title": {
     "value": "{{title}} ended"
