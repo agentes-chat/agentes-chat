@@ -119,7 +119,7 @@ test.each([
     await form();
     await type("Title", "Ship it");
     await follow();
-    await press("Keep editing");
+    await press("Cancel");
     expect([asking(), workspace(), field("Title").value]).toEqual([0, "Acme", "Ship it"]);
     await type("Title", "");
     await sheetGone(true);
@@ -147,7 +147,7 @@ test("a form in a section's sheet and one under it are each asked about, the one
   await tapNotification();
   await press("Discard");
   expect([asking(), workspace(), chats()]).toEqual([1, "Acme", []]);
-  await press("Keep editing");
+  await press("Cancel");
   await sheetGone();
   expect([asking(), workspace(), chats(), field("Title").value]).toEqual([0, "Acme", [], "In front"]);
 
@@ -220,7 +220,7 @@ test("a notification from another server over a form not saved asks before the a
   await pushedForm();
   await type("Title", "Ship it");
   await tapNotification(there);
-  await press("Keep editing");
+  await press("Cancel");
   await act(() => new Promise((r) => setTimeout(r, 500)));
   expect([placeKey(), field("Title").value]).toEqual([here, "Ship it"]);
   await tapNotification(there);
@@ -240,7 +240,7 @@ test("a link that is looked up first, to this workspace, leaves what isn't saved
   await sheetForm();
   await type("Title", "Ship it");
   await followLink(ORG_ID);
-  await press("Keep editing");
+  await press("Cancel");
   expect([asking(), field("Title").value, chats()]).toEqual([0, "Ship it", []]);
   await followLink(ORG_ID);
   await press("Discard");
@@ -268,7 +268,7 @@ test("a link from outside to this workspace asks before it takes a section's she
   expect(await follow()).toBe(`/(main)/chat/${ENG_ID}`);
   await type("Title", "Ship it");
   expect(await follow()).toBe("");
-  await press("Keep editing");
+  await press("Cancel");
   expect(phone.opened).toEqual([]);
   await follow();
   await press("Discard");

@@ -245,7 +245,7 @@ describe("a return an agent set", () => {
     await show(<SheetHostProvider>{sheet}</SheetHostProvider>, { state });
     await press(/^Cancel/);
     expect(asked(state, "chat.cancelFollowUp")).toEqual([]);
-    await press(/^Cancel/);
+    await press("Cancel follow-up");
     expect(asked(state, "chat.cancelFollowUp")).toHaveLength(1);
   });
 });
