@@ -26432,7 +26432,7 @@ export const ptBR = {
     another: "Enviar outro",
     offer: {
       group: "Relato sobre o app",
-      ready: "<b>Relato pronto</b>: {{summary}}",
+      ready: "Relato pronto: {{summary}}",
       goesCloud: "Vai no seu nome para o time do agentes.chat",
       goesServer: "Vai no seu nome para quem administra este servidor",
       see: "Ver o relato",

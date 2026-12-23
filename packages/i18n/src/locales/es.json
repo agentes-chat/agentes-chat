@@ -25694,7 +25694,7 @@
     "another": "Enviar otro",
     "offer": {
       "group": "Informe sobre la app",
-      "ready": "<b>Informe listo</b>: {{summary}}",
+      "ready": "Informe listo: {{summary}}",
       "goesCloud": "Va a tu nombre al equipo de agentes.chat",
       "goesServer": "Va a tu nombre a quien administra este servidor",
       "see": "Ver el informe",

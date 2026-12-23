@@ -25211,7 +25211,7 @@
     "another": "Nog een sturen",
     "offer": {
       "group": "Melding over de app",
-      "ready": "<b>Melding klaar</b>: {{summary}}",
+      "ready": "Melding klaar: {{summary}}",
       "goesCloud": "Gaat op jouw naam naar het team van agentes.chat",
       "goesServer": "Gaat op jouw naam naar degene die deze server beheert",
       "see": "Melding bekijken",
