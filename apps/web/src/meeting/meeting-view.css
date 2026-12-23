@@ -50,6 +50,17 @@
   min-height: 0;
 }
 
+/* The whole screen, as large as its shape fits. */
+.meeting-stage__screen {
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+.meeting-stage__screen > .call-agent-screen {
+  width: min(100cqw, 100cqh * (var(--shape)));
+  aspect-ratio: var(--shape);
+}
+
 /* A document's "who made it, when": the page knows no person of the workspace, so a maker has no name here. */
 .meeting-stage .lf-meta {
   display: none;

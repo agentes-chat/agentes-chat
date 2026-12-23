@@ -971,17 +971,13 @@
 .call-meeting__screen {
   position: relative;
   width: min(320px, 100%);
-  aspect-ratio: 16 / 9;
+  aspect-ratio: var(--screen-shape, 1280 / 900);
   overflow: hidden;
   border-radius: var(--radius-md);
   background: var(--sunken);
 }
-/* What a meeting is shown, on its card and on its page: the whole screen, however the box is shaped. */
-:is(.call-meeting__screen, .meeting-stage .call-work__file) > .call-agent-screen {
+.call-meeting__screen > .call-agent-screen {
   height: 100%;
-}
-:is(.call-meeting__screen, .meeting-stage .call-work__file) .dsk-stage > .dsk-screen {
-  width: min(100cqw, 100cqh * (var(--shape)));
 }
 
 /* A recording's card: the recap's width, a 16:9 box held in every state (saving, the video, why it failed). */
