@@ -21,6 +21,7 @@ import {
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BrowserSky } from "./BrowserSky";
 import { type Chat, type ChatApproval, type ChatMessage, requestOf, useChats, waitsFor, workingRun } from "./chat";
+import { Knows, useKnows } from "./Knows";
 import type { Controls } from "./panel";
 import type { Activity, Credential, Profile, SharedTab, View } from "./protocol";
 import { Approval } from "./Sharing";
@@ -339,6 +340,7 @@ export function ChatPanel({
     credential,
     to.map((a) => a.id),
   );
+  const known = useKnows(credential, page);
   useEffect(() => {
     void chrome.storage.local
       .get<{ picked?: string[] }>("picked")
@@ -528,13 +530,16 @@ export function ChatPanel({
               <Team talk={talk} since={teamAt} />
             )
           ) : page ? (
-            <div className="ideas">
-              {ideas.map((idea) => (
-                <Button key={idea.text} icon={idea.icon} disabled={busy} onClick={() => void say(idea.text)}>
-                  {idea.text}
-                </Button>
-              ))}
-            </div>
+            <>
+              {!!known?.length && <Knows items={known} server={view.server ?? ""} />}
+              <div className="ideas">
+                {ideas.map((idea) => (
+                  <Button key={idea.text} icon={idea.icon} disabled={busy} onClick={() => void say(idea.text)}>
+                    {idea.text}
+                  </Button>
+                ))}
+              </div>
+            </>
           ) : (
             <Hello agent={first}>
               <Now agents={agents} view={view} watch={(tab) => void run({ type: "watch", handle: tab.handle })} />

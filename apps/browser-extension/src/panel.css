@@ -311,7 +311,7 @@ main:has(> .chat) > .ac-notice {
 .log > :first-child {
   margin-top: auto;
 }
-.log > .ideas:first-child,
+.log > :is(.ideas, .group):first-child,
 .log > .hello:first-child {
   margin-top: 0;
 }
@@ -557,6 +557,27 @@ main:has(> .chat) > .ac-notice {
 .rows span:last-child {
   display: grid;
   min-width: 0;
+}
+.plate {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--plate);
+}
+.rows button:hover .plate {
+  background: var(--raised);
+}
+.rows :is(b, small) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.group + .ideas {
+  margin-top: var(--space-4);
 }
 .group h2 {
   margin: 0 0 var(--space-1);

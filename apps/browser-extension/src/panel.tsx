@@ -20,6 +20,7 @@ import {
   SettingRow,
   SettingRows,
   Stack,
+  Switch,
   setGaze,
   switchTheme,
   trackInput,
@@ -28,6 +29,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserSky } from "./BrowserSky";
 import { ChatPanel } from "./Chat";
+import { type Pref, usePref } from "./prefs";
 import {
   appAddress,
   appServer,
@@ -275,6 +277,15 @@ function Recent({ view, profile }: { view: View; profile: Profile }) {
   );
 }
 
+function PrefRow({ pref, title }: { pref: Pref; title: string }) {
+  const [on, set] = usePref(pref);
+  return (
+    <SettingRow title={title}>
+      <Switch checked={on !== false} onCheckedChange={set} aria-label={title} />
+    </SettingRow>
+  );
+}
+
 function DeviceSettings({
   view,
   server,
@@ -325,6 +336,12 @@ function DeviceSettings({
         </div>
       )}
       {profile && <Recent view={view} profile={profile} />}
+      {profile && (
+        <SettingRows>
+          <PrefRow pref="knows" title={t("knowsSetting")} />
+          <PrefRow pref="bar" title={t("barSetting")} />
+        </SettingRows>
+      )}
       <SettingRows>
         {profile && <SettingRow title={<bdi>{profile.name}</bdi>} status={<bdi>{profile.workspace}</bdi>} />}
         <SettingRow title={t("server")} status={<bdi>{server}</bdi>} />

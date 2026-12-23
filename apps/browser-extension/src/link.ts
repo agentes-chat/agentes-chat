@@ -7,6 +7,7 @@ import {
   type PairedBrowser,
 } from "@agenteschat/adapters/browser-device";
 import type { ChatMessage, ChatPage } from "./chat";
+import type { Known } from "./Knows";
 import { type Credential, Problem, type Profile } from "./protocol";
 
 async function request<T>(
@@ -74,6 +75,7 @@ export function deviceApi({ server, token }: Credential, signal: AbortSignal) {
     begin: (id: string) => call<{ domains: string[] | null }>("begin", { id }),
     answer: (id: string, answer: BrowserAnswer) => call<void>("answer", { id, answer }),
     pause: (paused: boolean) => call<void>("pause", { paused }),
+    page: (page: { url: string; title: string }) => call<{ items: Known[] }>("page", page),
     chat: (agent: string) => call<ChatPage>(`chat/${agent}?limit=40`),
     say: (
       agent: string,

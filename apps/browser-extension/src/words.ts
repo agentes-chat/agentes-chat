@@ -1,3 +1,4 @@
+import type { Known } from "./Knows";
 import type { Activity, Issue } from "./protocol";
 
 const pt = navigator.language.toLowerCase().startsWith("pt");
@@ -81,6 +82,9 @@ const words = {
   refused: ["refused", "recusado"],
   canceled: ["canceled", "cancelado"],
   hello: ["What are we doing?", "O que vamos fazer?"],
+  teamKnows: ["The team already knows", "O time já sabe"],
+  knowsSetting: ["Show what the team knows about the page", "Mostrar o que o time sabe da página"],
+  barSetting: ["Show buttons when I select text", "Mostrar botões ao selecionar um texto"],
   inBrowser: ["In your browser now", "No seu navegador agora"],
   summarize: ["Summarize this page", "Resumir esta página"],
   fillForm: ["Fill in this form", "Preencher este formulário"],
@@ -219,6 +223,26 @@ export function doing(action: string, state: Activity["state"], target?: string)
   const words = act[(pt ? 2 : 0) + (state === "done" ? 1 : 0)];
   const said = target ? `${words} ${target}` : (words ?? "").replace(/ (em|in|para|to|for)$/, "");
   return state === "failed" || state === "denied" || state === "stopped" ? `${said} · ${t(state).toLowerCase()}` : said;
+}
+/** `ontem`, `sexta`, `18 de dezembro`: how a day is said, seen from today. */
+export function dayName(day: Date, now = new Date()) {
+  const start = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const away = Math.round((start(day) - start(now)) / 86_400_000);
+  const lang = pt ? "pt-BR" : "en";
+  if (Math.abs(away) < 2) return new Intl.RelativeTimeFormat(lang, { numeric: "auto" }).format(away, "day");
+  if (away > 1 && away < 7)
+    return new Intl.DateTimeFormat(lang, { weekday: "long" }).format(day).replace(/-feira$/, "");
+  const year = day.getFullYear() === now.getFullYear() ? undefined : "numeric";
+  return new Intl.DateTimeFormat(lang, { day: "numeric", month: "long", year }).format(day);
+}
+/** Whose it is and when: `Rui em #comercial, ontem`, `Sua, para sexta`. */
+export function byline({ kind, by, mine, channel, at, due }: Omit<Known, "id" | "title" | "path">) {
+  const who = mine ? (kind === "issue" ? (pt ? "Sua" : "Yours") : pt ? "Você" : "You") : by;
+  const place = channel && `${pt ? "em" : "in"} #${channel}`;
+  const said = [who, place].filter(Boolean).join(" ");
+  // A task's day is a date alone: at noon here, it is that same day anywhere.
+  const day = due ? `${pt ? "para" : "for"} ${dayName(new Date(`${due}T12:00:00`))}` : dayName(new Date(at));
+  return said ? `${said}, ${day}` : day;
 }
 export const together = (n: number) =>
   n ? `${n} ${pt ? "trabalhando juntos" : "working together"}` : pt ? "Cada um faz a sua parte" : "Each takes a part";
