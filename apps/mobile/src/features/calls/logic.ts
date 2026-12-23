@@ -88,9 +88,11 @@ export interface RoomMember {
   attributes: Readonly<Record<string, string>>;
   /** A raised hand, an agent quieted or showing its screen. */
   marks: CallMarks;
+  /** A person whose voice stopped coming: their connection dropped, and is coming back or leaving. */
+  reconnecting?: boolean;
 }
 
-export type TileChip = "thinking" | "working" | "joining" | "ringing" | "sharing";
+export type TileChip = "thinking" | "working" | "joining" | "ringing" | "sharing" | "reconnecting";
 
 export interface Tile {
   identity: string;
@@ -142,6 +144,13 @@ function agentChip(p: CallParticipant | undefined, member: RoomMember | undefine
   return null;
 }
 
+/** A person still ringing, or in the call with their connection down. */
+function personChip(p: CallParticipant | undefined, member: RoomMember | undefined, me: boolean): TileChip | null {
+  if (me) return null;
+  if (!member) return p?.state === "ringing" ? "ringing" : null;
+  return member.reconnecting ? "reconnecting" : null;
+}
+
 /**
  * The call's tiles: the server's roster (who rings, who joins, an agent's voice) met with the room's (who is connected,
  * speaking, on camera). Everyone in the room shows, and so do agents still joining and people still ringing; who left,
@@ -164,7 +173,7 @@ export function tilesOf(call: CallView | undefined, room: readonly RoomMember[],
       kind,
       id,
       me,
-      chip: kind === "agent" ? agentChip(p, member) : p?.state === "ringing" && !member && !me ? "ringing" : null,
+      chip: kind === "agent" ? agentChip(p, member) : personChip(p, member, me),
       speaking: Boolean(member?.speaking),
       muted: kind === "person" && Boolean(member) && !member?.mic,
       camera: kind === "person" && Boolean(member?.camera),
@@ -652,6 +661,8 @@ export function sfuMembers(o: {
   hand: number | null;
   speaking: ReadonlySet<string>;
   activity: Readonly<Record<string, string>>;
+  /** Whose voice stopped coming. */
+  away?: ReadonlySet<string>;
 }): RoomMember[] {
   const ids = new Set([o.me, ...o.list.members, ...o.list.tracks.map((t) => t.identity)]);
   const on = (identity: string, name: CallTrack["name"]) =>
@@ -674,6 +685,7 @@ export function sfuMembers(o: {
       camera: on(identity, "camera"),
       attributes: state ? { state } : NO_ATTRIBUTES,
       marks: marksOf(o.list.marks?.[identity]),
+      ...(o.away?.has(identity) ? { reconnecting: true } : {}),
     };
   });
 }

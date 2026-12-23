@@ -80,6 +80,7 @@ const member = (
   camera: o.camera ?? false,
   attributes: o.attributes ?? {},
   marks: { ...NO_MARKS, ...o.marks },
+  ...(o.reconnecting ? { reconnecting: true } : {}),
 });
 
 describe("how a call ends here", () => {
@@ -198,6 +199,16 @@ describe("tiles", () => {
       ["a:ada", "sharing", true],
       ["a:rex", "thinking", true],
       ["u:ana", null, false],
+    ]);
+  });
+
+  test("another person whose connection dropped says so on their tile; never my own", () => {
+    const view = call([]);
+    const room = [member("u:me", { reconnecting: true }), member("u:ana", { reconnecting: true }), member("u:bo")];
+    expect(tilesOf(view, room, "me").map((x) => [x.identity, x.chip])).toEqual([
+      ["u:me", null],
+      ["u:ana", "reconnecting"],
+      ["u:bo", null],
     ]);
   });
 

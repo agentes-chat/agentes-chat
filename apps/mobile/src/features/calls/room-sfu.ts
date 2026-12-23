@@ -7,6 +7,9 @@ import {
   linkWarningStep,
   STUCK_READINGS,
   stuckStep,
+  VOICES_GONE_START,
+  voiceGone,
+  voicesGoneStep,
 } from "@agenteschat/client/lib/call-audio";
 import { MediaStream, mediaDevices, RTCPeerConnection, registerGlobals } from "@livekit/react-native-webrtc";
 import { AppState } from "react-native";
@@ -16,6 +19,7 @@ import {
   callEndedIn,
   callIsOver,
   callMediaListOf,
+  identityOf,
   JOIN_LIMIT_MS,
   LEVEL_EVERY_MS,
   type RoomMember,
@@ -199,6 +203,8 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
   let hand: number | null = null;
   let speaking = new Set<string>();
   let activity: Record<string, string> = {};
+  /** Whose voice stopped coming: their connection dropped. */
+  let away: ReadonlySet<string> = new Set();
   const loudAt = new Map<string, number>();
   /** `identity/name` → the track it arrives on. */
   const remote = new Map<string, Track>();
@@ -234,7 +240,7 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
 
   const members = () => {
     if (!closed && joined)
-      h.onMembers(sfuMembers({ list, me: o.me, mic, camera: camera !== null, hand, speaking, activity }));
+      h.onMembers(sfuMembers({ list, me: o.me, mic, camera: camera !== null, hand, speaking, activity, away }));
   };
   const state = () => sfu.setState({ mic, camera: camera !== null, screen: false, hand });
 
@@ -322,7 +328,8 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
 
   /**
    * The connection read every couple of seconds: a lasting bad link warns, my camera that sends nothing says so to me,
-   * and someone's camera that stopped bringing frames is asked for again once.
+   * someone's camera that stopped bringing frames is asked for again once, and a person whose voice stopped coming shows
+   * as reconnecting.
    */
   let linkAt: LinkReading | null = null;
   let readFrom: RTCPeerConnection | null = null;
@@ -330,6 +337,7 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
   let sentStuck: Record<string, number> = {};
   let seenStuck: Record<string, number> = {};
   const askedAgain = new Set<string>();
+  let voices = VOICES_GONE_START;
   let told = { poor: false, cameraStuck: false };
   const link = setInterval(() => {
     const peer = pc;
@@ -341,6 +349,7 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
         if (peer !== readFrom) {
           readFrom = peer;
           linkAt = null;
+          voices = VOICES_GONE_START;
         }
         const all: Record<string, unknown>[] = [];
         report.forEach((s) => {
@@ -350,6 +359,15 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
         warning = linkWarningStep(warning, linkAt, next);
         sentStuck = stuckStep(sentStuck, linkAt, next, "sent");
         seenStuck = stuckStep(seenStuck, linkAt, next, "decoded");
+        // An agent's voice comes only while it speaks.
+        const people = [...owners].filter(([, who]) => identityOf(who)?.kind === "person");
+        const micOff = (who: string) => list.tracks.some((t) => t.identity === who && t.name === "mic" && t.muted);
+        voices = voicesGoneStep(voices, linkAt, next, Object.fromEntries(people.map(([id, who]) => [id, micOff(who)])));
+        const gone = new Set(people.flatMap(([id, who]) => (voiceGone(voices, id) ? [who] : [])));
+        if (gone.size !== away.size || [...gone].some((who) => !away.has(who))) {
+          away = gone;
+          members();
+        }
         linkAt = next;
         const cameraStuck = !!camera && (sentStuck[camera.id] ?? 0) >= STUCK_READINGS;
         if (warning.poor !== told.poor || cameraStuck !== told.cameraStuck) {

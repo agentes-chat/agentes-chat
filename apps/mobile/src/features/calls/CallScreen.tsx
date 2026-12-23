@@ -472,6 +472,7 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
         place ? t("call.roster.handPlace", { place }) : null,
         tile.kind === "agent" ? t("call.page.agent") : null,
         tile.muted ? t("call.micOff") : null,
+        tile.chip === "reconnecting" ? t("call.reconnecting") : null,
       ]
         .filter(Boolean)
         .join(", ");

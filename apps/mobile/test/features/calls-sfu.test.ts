@@ -568,6 +568,41 @@ describe("the phone's call over our own media signaling", () => {
     { timeout: 15_000 },
   );
 
+  test(
+    "a person whose voice stops coming shows as reconnecting until it is back; an agent that stops talking never does",
+    async () => {
+      const { engine, rt, out, room } = await connect();
+      rt.user({ type: "call.media", callId: "call-1", list });
+      engine.track("u:ana", "mic", new FakeTrack("ana-mic"));
+      engine.track("a:ada", "mic", new FakeTrack("ada-mic"));
+      let packets = 0;
+      let silent = false;
+      let ana = 0;
+      const coming = setInterval(() => {
+        packets += 10;
+        if (!silent) ana = packets;
+        stats = [
+          { type: "candidate-pair", bytesReceived: packets * 100 },
+          { type: "inbound-rtp", kind: "audio", id: "a", trackIdentifier: "ana-mic", packetsReceived: ana },
+          { type: "inbound-rtp", kind: "audio", id: "b", trackIdentifier: "ada-mic", packetsReceived: 10 },
+        ];
+      }, 100);
+      const down = () => out.members.filter((m) => m.reconnecting).map((m) => m.identity);
+      await new Promise((r) => setTimeout(r, 2000 * 2 + 300));
+      expect(down()).toEqual([]);
+      silent = true;
+      await new Promise((r) => setTimeout(r, 2000 * 3));
+      expect(down()).toEqual(["u:ana"]);
+      silent = false;
+      await new Promise((r) => setTimeout(r, 2000));
+      expect(down()).toEqual([]);
+      clearInterval(coming);
+      stats = [];
+      await room.disconnect();
+    },
+    { timeout: 20_000 },
+  );
+
   test("leaving closes the session, stops the tracks and hands the audio session back", async () => {
     audio.length = 0;
     const { engine, room } = await connect();

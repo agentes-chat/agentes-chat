@@ -71,6 +71,7 @@ function CallVideo({ identity, mirror, width }: { identity: string; mirror: bool
 export function chipText(t: TFunction, tile: Tile, name: string): string | null {
   if (!tile.chip) return null;
   if (tile.chip === "joining") return t("mobile.phoneCall.chip.joining", { name });
+  if (tile.chip === "reconnecting") return t("call.reconnecting");
   return t(`mobile.phoneCall.chip.${tile.chip}`);
 }
 
@@ -125,6 +126,7 @@ export function CallTile({
     ? t("mobile.phoneCall.you")
     : (tile.kind === "agent" ? agent?.name : dir.memberById.get(tile.id)?.name) || t("channel.unknownPerson");
   const chip = chipText(t, tile, name);
+  const down = dropped ?? (tile.chip === "reconnecting" ? "trying" : undefined);
   const look = agent ? agentLook(agent) : null;
   // The agent's own tone: its colour's name ("sky", "violet") is no colour React Native draws as ours.
   const ring = tileRing(tile.speaking, tile.hand !== null, look?.color, scheme === "dark", colors);
@@ -180,7 +182,7 @@ export function CallTile({
       ) : look && !tile.camera ? (
         <RippleSky color={look.color} mode={rippleModeOf(tile)} style={StyleSheet.absoluteFill} />
       ) : null}
-      <View style={[styles.faceRoom, (tile.chip === "joining" || dropped) && styles.joining]}>
+      <View style={[styles.faceRoom, (tile.chip === "joining" || down) && styles.joining]}>
         {tile.camera ? (
           <CallVideo identity={tile.identity} mirror={tile.me && !backCamera} width={width} />
         ) : onCamera ? null : tile.kind === "agent" ? (
@@ -199,9 +201,9 @@ export function CallTile({
           <Face who={{ type: "person", id: tile.id }} size={size} />
         )}
       </View>
-      {dropped ? (
+      {down ? (
         <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
-          {dropped === "trying" ? <InkOrbit size={24} /> : <Icon name="wifi" size={24} color={colors.muted} />}
+          {down === "trying" ? <InkOrbit size={24} /> : <Icon name="wifi" size={24} color={colors.muted} />}
         </View>
       ) : null}
       <View style={[styles.words, onCamera && [styles.wordsOnCamera, { backgroundColor: withAlpha(colors.bg, 0.86) }]]}>
