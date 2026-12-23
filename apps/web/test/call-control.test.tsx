@@ -236,6 +236,8 @@ describe("control of an agent's computer in a call", () => {
     await click(button("Assumir o controle") as HTMLElement);
     expect(calls(t, "browser.takeover")).toEqual([[ORG_ID, ADA_ID, "desktop", "call-eng"]]);
     await t.controlledBy(ME);
+    // While the screen opens again to be driven, then to be watched, the tile never goes back to the face.
+    expect(tile().hasAttribute("data-sharing")).toBe(true);
     await connected();
     expect(t.screens.at(-1)?.url).toContain("mode=control");
     expect(rfb().viewOnly).toBe(false);
@@ -251,6 +253,7 @@ describe("control of an agent's computer in a call", () => {
     expect(offers("Devolver")).toBe(true);
     await click(button("Devolver") as HTMLElement);
     await t.controlledBy(null);
+    expect(tile().hasAttribute("data-sharing")).toBe(true);
     await connected();
     expect(calls(t, "browser.done")).toHaveLength(1);
     expect(t.screens.at(-1)?.url).toContain("preview=1&mode=watch");
