@@ -109,6 +109,7 @@
   gap: 8px;
   min-height: 30px;
   padding: 16px 20px 0;
+  container-type: inline-size;
 }
 .wg__head:has(> .wg__arr) {
   align-items: center;
@@ -121,11 +122,10 @@
   align-items: center;
   min-height: 20px;
 }
-/* Two lines before anything is cut, and never inside a word: the time beside it wraps first. */
+/* Two lines before anything is cut. */
 .wg__title {
-  flex: 1 0 60%;
-  min-width: min-content;
-  max-width: calc(100% - var(--space-6));
+  flex: 1;
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
@@ -142,9 +142,6 @@
   -webkit-line-clamp: 2;
   overflow: hidden;
   overflow-wrap: break-word;
-}
-.wg__title:only-child {
-  max-width: 100%;
 }
 button.wg__title {
   cursor: pointer;
@@ -164,12 +161,18 @@ html:not([data-pointer]) button.wg__title:focus-visible {
 }
 /* When its data was read, in the head's corner: it goes at once under the pointer, the buttons come in its place. */
 .wg__time {
-  flex: 0 1 auto;
-  max-width: 50%;
+  flex: none;
   font-size: var(--text-xs);
   line-height: 20px;
   color: var(--faint);
   text-align: end;
+  white-space: nowrap;
+}
+/* A narrow card's corner is the title's: beside a time it would run a word a line. */
+@container (max-width: 260px) {
+  .wg__time {
+    display: none;
+  }
 }
 /* The corner is as wide as the two buttons that take the time's place, so the title never wraps anew under the
    pointer. */
@@ -1292,6 +1295,7 @@ html:not([data-pointer]) .wg__resolve:focus-visible {
 .wg__arr {
   display: flex;
   align-items: center;
+  flex: none;
   gap: 4px;
   animation: wg-arr-in 0.16s ease-out both;
 }
@@ -1425,8 +1429,6 @@ html:not([data-pointer]) :is(.wg__size, .wg__grip):focus-visible {
 .wg--fixed .wg__title {
   display: flex;
   flex: 1 1 auto;
-  min-width: 0;
-  max-width: 100%;
   align-items: center;
   gap: var(--space-2);
   overflow: visible;
