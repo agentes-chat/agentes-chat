@@ -10469,7 +10469,6 @@
       "paused": "Wstrzymane",
       "event": "Na zdarzenia"
     },
-    "groupLive": "Działające",
     "groupPaused": "Wstrzymane",
     "noResults": "Żadna rutyna nie pasuje do tych filtrów.",
     "emptyTitle": "Zostaw powtarzalną pracę agentom",
@@ -10544,7 +10543,6 @@
       "firstRun": "Pierwsze: {{when}}.",
       "eventEvery": "Uruchamia się za każdym razem, gdy przyjdzie zdarzenie.",
       "state": {
-        "live": "Działa",
         "paused": "Wstrzymana",
         "done": "Gotowe",
         "running": "Działa teraz"
@@ -10823,8 +10821,6 @@
       "keepUtc": "Zostaw UTC",
       "adjust": "Dostosuj",
       "next": "Następne",
-      "agent": "Agent",
-      "target": "Dokąd dostarczyć",
       "what": "Co zrobić",
       "whatPlaceholder": "Np.: Podsumuj, co wydarzyło się w tym tygodniu na #eng i #product.",
       "name": "Nazwa (opcjonalnie)",
@@ -10852,12 +10848,10 @@
       "timezone": "Strefa czasowa",
       "event": "Zdarzenie",
       "eventHelp": "Przychodzi przez aplikacje {{org}}. Agent dostaje zdarzenie jako kontekst.",
-      "cancel": "Anuluj",
       "create": "Utwórz rutynę",
       "created": "Rutyna utworzona.",
       "required": "Napisz, co agent ma zrobić.",
       "noAgents": "Utwórz agenta, zanim utworzysz rutynę.",
-      "report": "Kiedy publikuje",
       "parseError": {
         "schedule_unreadable": "Nie udało się odczytać okresu. Spróbuj „co 2 tygodnie w poniedziałek o 9:00”.",
         "schedule_never": "Ten harmonogram nigdy nie wypada.",
@@ -18905,9 +18899,8 @@
   },
   "searchPage": {
     "title": "Szukaj w przestrzeni roboczej",
-    "subtitle": "Wiadomości, kontekst i działania zespołu w twoich kanałach.",
     "label": "Szukaj",
-    "placeholder": "Wiadomości, decyzje, podsumowania…",
+    "placeholder": "Szukaj wiadomości, decyzji, działań",
     "filter": "Typ",
     "all": "Wszystko",
     "kinds": {

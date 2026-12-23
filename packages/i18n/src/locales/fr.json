@@ -10136,7 +10136,6 @@
       "paused": "En pause",
       "event": "Sur événement"
     },
-    "groupLive": "Actives",
     "groupPaused": "En pause",
     "noResults": "Aucune routine ne correspond à ces filtres.",
     "emptyTitle": "Confiez le travail répétitif à vos agents",
@@ -10207,7 +10206,6 @@
       "firstRun": "La première a lieu {{when}}.",
       "eventEvery": "S'exécute à chaque arrivée de l'événement.",
       "state": {
-        "live": "Active",
         "paused": "En pause",
         "done": "Terminée",
         "running": "En cours"
@@ -10486,8 +10484,6 @@
       "keepUtc": "Garder UTC",
       "adjust": "Ajuster",
       "next": "Suivant",
-      "agent": "Agent",
-      "target": "Où livrer",
       "what": "Quoi faire",
       "whatPlaceholder": "Ex. : Résume ce qui s'est passé cette semaine dans #eng et #product.",
       "name": "Nom (facultatif)",
@@ -10515,12 +10511,10 @@
       "timezone": "Fuseau horaire",
       "event": "Événement",
       "eventHelp": "Arrive par les apps de {{org}}. L'agent reçoit l'événement comme contexte.",
-      "cancel": "Annuler",
       "create": "Créer la routine",
       "created": "Routine créée.",
       "required": "Dites ce que l'agent doit faire.",
       "noAgents": "Créez un agent avant de créer une routine.",
-      "report": "Quand elle publie",
       "parseError": {
         "schedule_unreadable": "Impossible de lire la période. Essayez « toutes les 2 semaines le lundi à 9 h ».",
         "schedule_never": "Cet horaire n'arrive jamais.",
@@ -18281,9 +18275,8 @@
   },
   "searchPage": {
     "title": "Rechercher dans l'espace de travail",
-    "subtitle": "Messages, contexte et actions de l'équipe dans vos canaux.",
     "label": "Rechercher",
-    "placeholder": "Messages, décisions, résumés…",
+    "placeholder": "Rechercher messages, décisions, actions",
     "filter": "Type",
     "all": "Tout",
     "kinds": {

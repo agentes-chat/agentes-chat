@@ -9750,7 +9750,6 @@
       "paused": "Duraklatılmış",
       "event": "Olaylarda"
     },
-    "groupLive": "Yayında",
     "groupPaused": "Duraklatılmış",
     "noResults": "Bu filtrelere uyan rutin yok.",
     "emptyTitle": "Tekrarlanan işleri ajanlarınıza bırakın",
@@ -9815,7 +9814,6 @@
       "firstRun": "İlki {{when}}.",
       "eventEvery": "Olay her geldiğinde çalışır.",
       "state": {
-        "live": "Yayında",
         "paused": "Duraklatıldı",
         "done": "Tamamlandı",
         "running": "Çalışıyor"
@@ -10094,8 +10092,6 @@
       "keepUtc": "UTC'de kalsın",
       "adjust": "Ayarla",
       "next": "Sonrakiler",
-      "agent": "Ajan",
-      "target": "Nereye gönderilsin",
       "what": "Ne yapılsın",
       "whatPlaceholder": "Örn.: Bu hafta #eng ve #product kanallarında olanları özetle.",
       "name": "Ad (isteğe bağlı)",
@@ -10123,12 +10119,10 @@
       "timezone": "Saat dilimi",
       "event": "Olay",
       "eventHelp": "{{org}} uygulamaları üzerinden gelir. Ajan olayı bağlam olarak alır.",
-      "cancel": "İptal",
       "create": "Rutin oluştur",
       "created": "Rutin oluşturuldu.",
       "required": "Ajanın ne yapması gerektiğini yazın.",
       "noAgents": "Rutin oluşturmadan önce bir ajan oluşturun.",
-      "report": "Ne zaman paylaşır",
       "parseError": {
         "schedule_unreadable": "Süre okunamadı. “2 haftada bir pazartesi saat 9'da” gibi deneyin.",
         "schedule_never": "Bu zamanlama hiçbir zaman gerçekleşmiyor.",
@@ -17619,9 +17613,8 @@
   },
   "searchPage": {
     "title": "Çalışma alanında ara",
-    "subtitle": "Kanallarınızdaki mesajlar, bağlam ve ekip işlemleri.",
     "label": "Ara",
-    "placeholder": "Mesajlar, kararlar, özetler…",
+    "placeholder": "Mesaj, karar ve eylem ara",
     "filter": "Tür",
     "all": "Tümü",
     "kinds": {

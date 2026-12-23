@@ -9436,7 +9436,6 @@
       "paused": "일시 중지됨",
       "event": "이벤트 기반"
     },
-    "groupLive": "실행 중",
     "groupPaused": "일시 중지됨",
     "noResults": "이 필터에 맞는 루틴이 없어요.",
     "emptyTitle": "반복되는 일은 에이전트에게 맡겨 보세요",
@@ -9497,7 +9496,6 @@
       "firstRun": "첫 실행은 {{when}}이에요.",
       "eventEvery": "이벤트가 들어올 때마다 실행돼요.",
       "state": {
-        "live": "실행 중",
         "paused": "일시 중지됨",
         "done": "완료",
         "running": "실행 중"
@@ -9776,8 +9774,6 @@
       "keepUtc": "UTC 유지",
       "adjust": "조정",
       "next": "다음",
-      "agent": "에이전트",
-      "target": "전달 위치",
       "what": "할 일",
       "whatPlaceholder": "예: 이번 주 #eng와 #product에서 있었던 일을 요약하세요.",
       "name": "이름(선택 사항)",
@@ -9805,12 +9801,10 @@
       "timezone": "시간대",
       "event": "이벤트",
       "eventHelp": "{{org}}의 앱을 통해 들어와요. 에이전트는 이벤트를 컨텍스트로 받아요.",
-      "cancel": "취소",
       "create": "루틴 만들기",
       "created": "루틴을 만들었어요.",
       "required": "에이전트가 할 일을 적어 주세요.",
       "noAgents": "루틴을 만들기 전에 에이전트를 먼저 만드세요.",
-      "report": "게시 조건",
       "parseError": {
         "schedule_unreadable": "기간을 이해하지 못했어요. “2주마다 월요일 오전 9시”처럼 입력해 보세요.",
         "schedule_never": "이 일정은 절대 실행되지 않아요.",
@@ -17040,9 +17034,8 @@
   },
   "searchPage": {
     "title": "워크스페이스 검색",
-    "subtitle": "참여한 채널의 메시지, 컨텍스트, 팀 작업이에요.",
     "label": "검색",
-    "placeholder": "메시지, 결정 사항, 요약…",
+    "placeholder": "메시지, 결정 사항, 작업 검색",
     "filter": "유형",
     "all": "전체",
     "kinds": {

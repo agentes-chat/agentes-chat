@@ -3,6 +3,7 @@ import { useRoutineScript } from "@agenteschat/client";
 import { highlightCode } from "@agenteschat/client/lib/code";
 import { formatShortDate } from "@agenteschat/client/lib/format";
 import { habitShown, habitStatus, routineScriptWords, runScriptLine } from "@agenteschat/client/lib/routine-script";
+import { toolWords } from "@agenteschat/client/lib/work";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
@@ -144,7 +145,7 @@ function ScriptCode({
   open: boolean;
   onClose: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const code = useRoutineScript(useOrgId(), r.id, open);
   const text = code.data?.code ?? null;
   const lines = useMemo(() => (text === null ? [] : highlightCode(text, "js")), [text]);
@@ -167,7 +168,9 @@ function ScriptCode({
         <>
           {code.data.tools.length > 0 ? (
             <Text variant="footnote" tone="muted">
-              {t("routines.script.reads", { tools: code.data.tools.join(", ") })}
+              {t("routines.script.reads", {
+                tools: code.data.tools.map((tool) => toolWords(t, tool, i18n.language)).join(", "),
+              })}
             </Text>
           ) : null}
           <GroupedList>

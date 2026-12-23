@@ -9482,7 +9482,6 @@
       "paused": "已暂停",
       "event": "事件触发"
     },
-    "groupLive": "运行中",
     "groupPaused": "已暂停",
     "noResults": "没有符合筛选条件的例行工作。",
     "emptyTitle": "把重复的工作交给智能体",
@@ -9542,7 +9541,6 @@
       "firstRun": "第一次在{{when}}。",
       "eventEvery": "每次事件到来时运行。",
       "state": {
-        "live": "运行中",
         "paused": "已暂停",
         "done": "已完成",
         "running": "运行中"
@@ -9821,8 +9819,6 @@
       "keepUtc": "保留 UTC",
       "adjust": "调整",
       "next": "下次",
-      "agent": "智能体",
-      "target": "发送到哪里",
       "what": "做什么",
       "whatPlaceholder": "例如：总结本周 #eng 和 #product 中发生的事。",
       "name": "名称（可选）",
@@ -9850,12 +9846,10 @@
       "timezone": "时区",
       "event": "事件",
       "eventHelp": "通过 {{org}} 的应用传入。智能体会把事件作为上下文。",
-      "cancel": "取消",
       "create": "创建例行工作",
       "created": "例行工作已创建。",
       "required": "请说明智能体要做什么。",
       "noAgents": "请先创建智能体，再创建例行工作。",
-      "report": "何时发布",
       "parseError": {
         "schedule_unreadable": "无法识别这个周期。试试“每 2 周的周一上午 9 点”。",
         "schedule_never": "这个时间安排永远不会发生。",
@@ -17114,9 +17108,8 @@
   },
   "searchPage": {
     "title": "搜索工作区",
-    "subtitle": "你所在频道中的消息、上下文和团队操作。",
     "label": "搜索",
-    "placeholder": "消息、决定、摘要…",
+    "placeholder": "搜索消息、决定、操作",
     "filter": "类型",
     "all": "全部",
     "kinds": {

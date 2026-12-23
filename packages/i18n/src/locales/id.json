@@ -9479,7 +9479,6 @@
       "paused": "Dijeda",
       "event": "Saat ada peristiwa"
     },
-    "groupLive": "Berjalan",
     "groupPaused": "Dijeda",
     "noResults": "Tidak ada rutinitas yang cocok dengan filter ini.",
     "emptyTitle": "Serahkan pekerjaan berulang ke agenmu",
@@ -9540,7 +9539,6 @@
       "firstRun": "Yang pertama {{when}}.",
       "eventEvery": "Berjalan setiap kali peristiwanya datang.",
       "state": {
-        "live": "Berjalan",
         "paused": "Dijeda",
         "done": "Selesai",
         "running": "Sedang berjalan"
@@ -9819,8 +9817,6 @@
       "keepUtc": "Tetap UTC",
       "adjust": "Sesuaikan",
       "next": "Berikutnya",
-      "agent": "Agen",
-      "target": "Kirim ke mana",
       "what": "Apa yang dikerjakan",
       "whatPlaceholder": "Misalnya: Ringkas apa yang terjadi minggu ini di #eng dan #product.",
       "name": "Nama (opsional)",
@@ -9848,12 +9844,10 @@
       "timezone": "Zona waktu",
       "event": "Peristiwa",
       "eventHelp": "Datang lewat aplikasi {{org}}. Agen menerima peristiwa itu sebagai konteks.",
-      "cancel": "Batal",
       "create": "Buat rutinitas",
       "created": "Rutinitas dibuat.",
       "required": "Sebutkan apa yang harus dikerjakan agen.",
       "noAgents": "Buat agen dulu sebelum membuat rutinitas.",
-      "report": "Kapan dia memposting",
       "parseError": {
         "schedule_unreadable": "Periodenya tidak terbaca. Coba “setiap 2 minggu hari Senin pukul 9 pagi”.",
         "schedule_never": "Jadwal ini tidak pernah terjadi.",
@@ -17101,9 +17095,8 @@
   },
   "searchPage": {
     "title": "Cari di ruang kerja",
-    "subtitle": "Pesan, konteks, dan tindakan tim di kanal-kanalmu.",
     "label": "Cari",
-    "placeholder": "Pesan, keputusan, ringkasan…",
+    "placeholder": "Cari pesan, keputusan, tindakan",
     "filter": "Jenis",
     "all": "Semua",
     "kinds": {

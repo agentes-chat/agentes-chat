@@ -9845,7 +9845,6 @@
       "paused": "Gepauzeerd",
       "event": "Bij gebeurtenissen"
     },
-    "groupLive": "Live",
     "groupPaused": "Gepauzeerd",
     "noResults": "Geen routines die bij deze filters passen.",
     "emptyTitle": "Laat terugkerend werk aan je agents over",
@@ -9910,7 +9909,6 @@
       "firstRun": "De eerste is {{when}}.",
       "eventEvery": "Draait elke keer dat de gebeurtenis binnenkomt.",
       "state": {
-        "live": "Live",
         "paused": "Gepauzeerd",
         "done": "Klaar",
         "running": "Bezig"
@@ -10189,8 +10187,6 @@
       "keepUtc": "UTC houden",
       "adjust": "Aanpassen",
       "next": "Volgende",
-      "agent": "Agent",
-      "target": "Waar leveren",
       "what": "Wat te doen",
       "whatPlaceholder": "Bijv.: Vat samen wat er deze week in #eng en #product gebeurde.",
       "name": "Naam (optioneel)",
@@ -10218,12 +10214,10 @@
       "timezone": "Tijdzone",
       "event": "Gebeurtenis",
       "eventHelp": "Komt binnen via de apps van {{org}}. De agent krijgt de gebeurtenis als context.",
-      "cancel": "Annuleren",
       "create": "Routine maken",
       "created": "Routine gemaakt.",
       "required": "Zeg wat de agent moet doen.",
       "noAgents": "Maak een agent voordat je een routine maakt.",
-      "report": "Wanneer hij post",
       "parseError": {
         "schedule_unreadable": "Kon de periode niet lezen. Probeer “om de 2 weken op maandag om 9:00”.",
         "schedule_never": "Dit schema komt nooit voor.",
@@ -17758,9 +17752,8 @@
   },
   "searchPage": {
     "title": "De werkruimte doorzoeken",
-    "subtitle": "Berichten, context en teamacties in je kanalen.",
     "label": "Zoeken",
-    "placeholder": "Berichten, besluiten, samenvattingen…",
+    "placeholder": "Zoek berichten, besluiten, acties",
     "filter": "Type",
     "all": "Alle",
     "kinds": {

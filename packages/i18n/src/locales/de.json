@@ -9805,7 +9805,6 @@
       "paused": "Pausiert",
       "event": "Bei Ereignissen"
     },
-    "groupLive": "Aktiv",
     "groupPaused": "Pausiert",
     "noResults": "Keine Routinen passen zu diesen Filtern.",
     "emptyTitle": "Überlass wiederkehrende Arbeit deinen Agenten",
@@ -9871,7 +9870,6 @@
       "firstRun": "Die erste ist {{when}}.",
       "eventEvery": "Läuft jedes Mal, wenn das Ereignis eintrifft.",
       "state": {
-        "live": "Aktiv",
         "paused": "Pausiert",
         "done": "Erledigt",
         "running": "Läuft"
@@ -10150,8 +10148,6 @@
       "keepUtc": "UTC behalten",
       "adjust": "Anpassen",
       "next": "Weiter",
-      "agent": "Agent",
-      "target": "Wohin liefern",
       "what": "Was zu tun ist",
       "whatPlaceholder": "Z. B.: Fasse zusammen, was diese Woche in #eng und #product passiert ist.",
       "name": "Name (optional)",
@@ -10179,12 +10175,10 @@
       "timezone": "Zeitzone",
       "event": "Ereignis",
       "eventHelp": "Kommt über die Apps von {{org}}. Der Agent bekommt das Ereignis als Kontext.",
-      "cancel": "Abbrechen",
       "create": "Routine erstellen",
       "created": "Routine erstellt.",
       "required": "Sag, was der Agent tun soll.",
       "noAgents": "Erstelle einen Agenten, bevor du eine Routine erstellst.",
-      "report": "Wann sie postet",
       "parseError": {
         "schedule_unreadable": "Der Zeitraum ließ sich nicht lesen. Versuch „alle 2 Wochen montags um 9 Uhr“.",
         "schedule_never": "Dieser Zeitplan tritt nie ein.",
@@ -17695,9 +17689,8 @@
   },
   "searchPage": {
     "title": "Workspace durchsuchen",
-    "subtitle": "Nachrichten, Kontext und Team-Aktionen in deinen Kanälen.",
     "label": "Suche",
-    "placeholder": "Nachrichten, Entscheidungen, Zusammenfassungen…",
+    "placeholder": "Nachrichten, Entscheidungen, Aktionen suchen",
     "filter": "Typ",
     "all": "Alle",
     "kinds": {

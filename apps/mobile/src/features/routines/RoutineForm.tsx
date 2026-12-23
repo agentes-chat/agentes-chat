@@ -579,7 +579,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
     openAgentPick({
       agentId: d.agentId || null,
       apply: (agentId) => set({ agentId }),
-      title: t("routines.form.agent"),
+      title: t("routines.panel.who"),
       note: "",
       everyone: true,
       ids: agents.map((a) => a.id),
@@ -605,7 +605,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
     },
   ];
   const target = targets.find((o) => o.key === d.target);
-  const pickTarget = () => pickFrom(t("routines.form.target"), d.target, targets, (key) => set({ target: key }));
+  const pickTarget = () => pickFrom(t("routines.panel.where"), d.target, targets, (key) => set({ target: key }));
   const pickReport = () =>
     void pickOne({
       title: t("routines.panel.report"),
