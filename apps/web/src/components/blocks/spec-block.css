@@ -343,11 +343,11 @@ html:not([data-pointer]) .spec-block__card:focus-visible {
   color: var(--muted);
   text-wrap: pretty;
 }
-@media (max-width: 440px) {
+@media (max-width: 640px) {
   .live-block__gate {
     flex-direction: column;
     align-items: stretch;
-    padding-right: 16px;
+    padding-right: var(--space-4);
   }
 }
 
