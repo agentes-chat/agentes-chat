@@ -31,9 +31,9 @@ import { can } from "@agenteschat/client/lib/permissions";
 import * as WebBrowser from "expo-web-browser";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
+import { confirmAction, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
 import { openPage } from "../ai/parts";
-import { type ActionChoice, chooseAction, confirmAction } from "../settings/parts";
+import { type ActionChoice, chooseAction } from "../settings/parts";
 import { useOrgId } from "../shared/hooks";
 import { copyText, errorHaptic, successHaptic } from "../shared/parts";
 import { ConnectorIcon } from "./ConnectorIcon";
@@ -210,7 +210,6 @@ export function ServerAppStep({ def }: { def: ConnectorDef | null }) {
       title: t("githubApp.server.removeTitle"),
       text: t("githubApp.server.removeText"),
       action: t("githubApp.server.remove"),
-      cancel: t("common.cancel"),
       onConfirm: () =>
         remove.mutate(undefined, {
           onSuccess: () => {
@@ -311,7 +310,6 @@ export function GitHubAppGroup({ onConnectAccount }: { onConnectAccount: () => v
       title: t("githubApp.removeTitle", { account: i.accountLogin }),
       text: removeInstallationText(t, i.accountLogin, alone),
       action: t("githubApp.remove"),
-      cancel: t("common.cancel"),
       onConfirm: () =>
         remove.mutate(i.id, {
           onSuccess: ({ uninstalled }) => {
@@ -323,7 +321,6 @@ export function GitHubAppGroup({ onConnectAccount }: { onConnectAccount: () => v
             confirmAction({
               title: said,
               action: t("githubApp.manage"),
-              cancel: t("common.close"),
               destructive: false,
               onConfirm: () => openPage(page),
             });

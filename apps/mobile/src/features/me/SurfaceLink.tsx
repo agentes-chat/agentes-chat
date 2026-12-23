@@ -41,10 +41,20 @@ import { ActivityIndicator, Linking, StyleSheet, TextInput, View } from "react-n
 import { serverUrl } from "@/lib/server";
 import { useAppActive } from "@/lib/useAppActive";
 import { useOrg } from "@/providers/org";
-import { Button, GroupedList, GroupedRow, haptics, PersonAvatar, rowFace, Sheet, Text, useToast } from "@/ui";
+import {
+  Button,
+  confirmAction,
+  GroupedList,
+  GroupedRow,
+  haptics,
+  PersonAvatar,
+  rowFace,
+  Sheet,
+  Text,
+  useToast,
+} from "@/ui";
 import { router } from "@/ui/navigation";
 import { iconUri } from "../connectors/logic";
-import { confirmAction } from "../settings/parts";
 import { useColors, useNow } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { MONO } from "../shared/parts";
@@ -130,7 +140,6 @@ function SurfaceLinkRow({ entry }: { entry: SurfaceEntry }) {
         { surface: row.surface },
       ),
       action: t("surface.row.unlink"),
-      cancel: t("mobile.common.cancel"),
       onConfirm: () =>
         remove.mutate(link.id, {
           onSuccess: () => haptics.success(),

@@ -11,6 +11,7 @@ import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  confirmAction,
   EmptyState,
   GroupedFooter,
   GroupedHeader,
@@ -26,7 +27,7 @@ import {
 import { router } from "@/ui/navigation";
 import { Note } from "../ai/parts";
 import { RowBones } from "../roles/parts";
-import { chooseAction, confirmAction, SettingsPage, useUnsavedGuard } from "../settings/parts";
+import { chooseAction, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useErrorToast, useMeId, useOrgId } from "../shared/hooks";
 import { errorHaptic, goBack, successHaptic } from "../shared/parts";
@@ -108,7 +109,6 @@ function Connection({ id }: { id: string }) {
       title: t("connectors.personal.moveTitle", { name }),
       text: t("connectors.personal.moveText"),
       action: t("connectors.personal.moveToTeam"),
-      cancel: t("common.cancel"),
       destructive: false,
       onConfirm: () =>
         item &&

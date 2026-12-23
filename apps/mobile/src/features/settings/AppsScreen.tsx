@@ -6,11 +6,11 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import { useTranslation } from "react-i18next";
 import { serverUrl } from "@/lib/server";
 import { useOrg } from "@/providers/org";
-import { GroupedHeader, GroupedList, GroupedRow, ProviderLogo, SkeletonList, useToast } from "@/ui";
+import { confirmAction, GroupedHeader, GroupedList, GroupedRow, ProviderLogo, SkeletonList, useToast } from "@/ui";
 import { openPage } from "../ai/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { errorHaptic, Loaded, successHaptic } from "../shared/parts";
-import { CommandBlock, chooseAction, confirmAction, Gap, SettingsPage } from "./parts";
+import { CommandBlock, chooseAction, Gap, SettingsPage } from "./parts";
 
 /**
  * Configurações › Apps de IA (ADR 0119), as the web's: this server's address, the apps connected here and the personal
@@ -47,7 +47,6 @@ export function AppsScreen() {
               title: t(app ? "apps.disconnectTitle" : "apps.tokens.revokeTitle", { name: item.name }),
               text: t(app ? "apps.disconnectText" : "apps.tokens.revokeText"),
               action: app ? t("apps.disconnect") : t("apps.tokens.revoke"),
-              cancel: t("common.cancel"),
               onConfirm: () =>
                 mutation.mutate(item.id, {
                   onSuccess: () => {

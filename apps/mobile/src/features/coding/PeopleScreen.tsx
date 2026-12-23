@@ -4,9 +4,17 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet } from "react-native";
 import { useOrg } from "@/providers/org";
-import { GROUPED_ROW, GroupedFooter, GroupedList, GroupedRow, SCREEN_X, SkeletonList, useTheme } from "@/ui";
+import {
+  confirmAction,
+  GROUPED_ROW,
+  GroupedFooter,
+  GroupedList,
+  GroupedRow,
+  SCREEN_X,
+  SkeletonList,
+  useTheme,
+} from "@/ui";
 import { router } from "@/ui/navigation";
-import { confirmAction } from "../settings/parts";
 import { Face } from "../shared/Face";
 import { useDirectory, useErrorToast, useMeId, useOrgId } from "../shared/hooks";
 import { PushedHeader } from "../shared/parts";
@@ -81,7 +89,6 @@ export function PeopleScreen({ sessionId }: { sessionId: string }) {
                                 title: self ? t("mobile.coding.leaveTitle") : t("mobile.coding.removeTitle", { name }),
                                 text: self ? t("mobile.coding.leaveText") : t("mobile.coding.removeText"),
                                 action: self ? t("codeSessions.who.leave") : t("mobile.coding.removeConfirm"),
-                                cancel: t("common.cancel"),
                                 onConfirm: () => remove.mutate(p),
                               }),
                           },

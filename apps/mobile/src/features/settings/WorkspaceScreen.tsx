@@ -16,7 +16,7 @@ import type { TFunction } from "i18next";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, haptics } from "@/ui";
+import { confirmAction, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, haptics } from "@/ui";
 import { ROW_TILE } from "@/ui/IconTile";
 import { router } from "@/ui/navigation";
 import { OrgAvatar } from "../shared/OrgAvatar";
@@ -34,7 +34,7 @@ import {
   type SettingsGroup,
   visibleSections,
 } from "./logic";
-import { confirmAction, Gap, SettingsPage } from "./parts";
+import { Gap, SettingsPage } from "./parts";
 
 /**
  * The workspace's settings, a screen pushed from Você on the grouped gray, as the phone's own settings: the web's
@@ -189,7 +189,6 @@ export function confirmDeleteWorkspace(t: TFunction, name: string) {
     title: t("deleteOrg.title", { name }),
     text: t("mobile.settings.deleteAlert"),
     action: t("mobile.settings.deleteAction"),
-    cancel: t("common.cancel"),
     onConfirm: () => {
       // One firm tap as the destructive step is taken, in the same moment the next screen comes.
       haptics.medium();
@@ -204,7 +203,6 @@ export function confirmResetWorkspace(t: TFunction, name: string) {
     title: t("resetOrg.title", { name }),
     text: t("resetOrg.now"),
     action: t("resetOrg.submit"),
-    cancel: t("common.cancel"),
     onConfirm: () => {
       haptics.medium();
       router.push("/settings/reset");

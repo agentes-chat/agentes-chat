@@ -31,6 +31,7 @@ import { serverUrl } from "@/lib/server";
 import { useOrg, useOrgMaybe } from "@/providers/org";
 import {
   Button,
+  confirmAction,
   fieldText,
   GROUPED_ROW,
   GroupedField,
@@ -56,7 +57,7 @@ import { ThemeColorsOverride } from "@/ui/theme";
 import { openOwnPage } from "../ai/parts";
 import { useLinkGitHubHere } from "../connectors/GitHubApp";
 import { SheetHeader } from "../new/parts";
-import { confirmAction, ResendCode, Uploading, useUnsavedGuard } from "../settings/parts";
+import { ResendCode, Uploading, useUnsavedGuard } from "../settings/parts";
 import { useColors, useDirectory, useMeId } from "../shared/hooks";
 import { goBack, PushedHeader } from "../shared/parts";
 import { usePersonPhoto } from "../shared/photo";
@@ -331,7 +332,6 @@ function SignInRows() {
                   ? confirmAction({
                       title: t("signIns.unlinkName", { provider }),
                       action: t("signIns.unlink"),
-                      cancel: t("common.cancel"),
                       onConfirm: drop,
                     })
                   : link.run()

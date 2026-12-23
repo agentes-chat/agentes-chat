@@ -24,6 +24,7 @@ import { Platform, StyleSheet, TextInput, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  confirmAction,
   fieldText,
   GroupedField,
   GroupedFooter,
@@ -44,7 +45,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useEdition } from "../shared/hooks";
 import { successHaptic } from "../shared/parts";
 import { platformText, type S3Form, s3FormOf, s3Missing, storageKey, toS3Input } from "./logic";
-import { confirmAction, Gap, Meter, NEXT_FIELD, ReadOnlyNote, SettingsPage, useUnsavedGuard } from "./parts";
+import { Gap, Meter, NEXT_FIELD, ReadOnlyNote, SettingsPage, useUnsavedGuard } from "./parts";
 
 type Choice = "agentes" | "s3";
 
@@ -290,7 +291,6 @@ function InUse({ config, place }: { config: StorageConfig; place: string }) {
       title: t("storage.backTitle", { place }),
       text: t("storage.backText", { place }),
       action: t("storage.back", { place }),
-      cancel: t("common.cancel"),
       destructive: false,
       onConfirm: () =>
         save.mutate(

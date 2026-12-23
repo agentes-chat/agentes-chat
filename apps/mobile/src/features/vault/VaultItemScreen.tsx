@@ -14,10 +14,10 @@ import { canMoveVaultItem } from "@agenteschat/client/lib/vault";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
+import { confirmAction, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { Note } from "../ai/parts";
-import { confirmAction, Gap, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/parts";
+import { Gap, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useNow, useOrgId } from "../shared/hooks";
@@ -127,7 +127,6 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
       title: t("vault.move.title", { title: item.title }),
       text: t(moveTo === "team" ? "vault.move.toTeamText" : "vault.move.toPersonalText"),
       action: moveLabel,
-      cancel: t("mobile.common.cancel"),
       destructive: false,
       onConfirm: () =>
         move.mutate(
@@ -148,7 +147,6 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
         ? t("mobile.vault.item.deleteExternal", { name: item.sourceName ?? "" })
         : t("mobile.vault.item.deleteText"),
       action: t("mobile.vault.item.delete"),
-      cancel: t("mobile.common.cancel"),
       onConfirm: () =>
         remove.mutate(item.id, {
           onSuccess: () => {
