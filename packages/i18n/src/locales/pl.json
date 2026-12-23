@@ -7140,6 +7140,12 @@
         "calm": "Spokojnie",
         "natural": "Naturalnie",
         "expressive": "Ekspresyjnie"
+      },
+      "pace": "Tempo mówienia",
+      "paces": {
+        "slower": "Wolniej",
+        "normal": "Normalnie",
+        "faster": "Szybciej"
       }
     },
     "camera": {
@@ -28643,6 +28649,10 @@
     "invitePeople": "Osoby",
     "inviteAgents": "Agenci",
     "inviteJoins": "Jeszcze nie w tym kanale",
+    "inviteGuest": "Spoza tej rozmowy, dołącza tylko do połączenia",
+    "guestName": "Połączenie bezpośrednie",
+    "guestMark": "Spoza tej rozmowy",
+    "guestChat": "Ten czat, transkrypcja i nagranie zostają w rozmowie bezpośredniej.",
     "inviteIn": "Już w rozmowie",
     "ringing": "Dzwoni",
     "inProgress": "Trwa rozmowa",

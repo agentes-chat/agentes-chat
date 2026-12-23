@@ -6379,6 +6379,12 @@
         "calm": "Tenang",
         "natural": "Alami",
         "expressive": "Ekspresif"
+      },
+      "pace": "Tempo bicara",
+      "paces": {
+        "slower": "Lebih lambat",
+        "normal": "Normal",
+        "faster": "Lebih cepat"
       }
     },
     "camera": {
@@ -26355,6 +26361,10 @@
     "invitePeople": "Orang",
     "inviteAgents": "Agen",
     "inviteJoins": "Belum ada di kanal ini",
+    "inviteGuest": "Tidak ada di percakapan ini, hanya ikut panggilan",
+    "guestName": "Panggilan langsung",
+    "guestMark": "Tidak ada di percakapan ini",
+    "guestChat": "Chat ini, transkrip, dan rekaman tetap di percakapan langsung.",
     "inviteIn": "Sudah dalam panggilan",
     "ringing": "Berdering",
     "inProgress": "Panggilan berlangsung",

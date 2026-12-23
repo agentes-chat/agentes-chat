@@ -6868,6 +6868,12 @@
         "calm": "Calme",
         "natural": "Naturel",
         "expressive": "Expressif"
+      },
+      "pace": "Rythme de parole",
+      "paces": {
+        "slower": "Plus lent",
+        "normal": "Normal",
+        "faster": "Plus rapide"
       }
     },
     "camera": {
@@ -27896,6 +27902,10 @@
     "invitePeople": "Personnes",
     "inviteAgents": "Agents",
     "inviteJoins": "Pas encore dans ce canal",
+    "inviteGuest": "Hors de cette conversation, rejoint seulement l'appel",
+    "guestName": "Appel direct",
+    "guestMark": "Hors de cette conversation",
+    "guestChat": "Ce chat, la transcription et l'enregistrement restent dans la conversation directe.",
     "inviteIn": "Déjà dans l'appel",
     "ringing": "Ça sonne",
     "inProgress": "Appel en cours",

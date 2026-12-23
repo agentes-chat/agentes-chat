@@ -6367,6 +6367,12 @@
         "calm": "沉稳",
         "natural": "自然",
         "expressive": "生动"
+      },
+      "pace": "语速",
+      "paces": {
+        "slower": "慢一些",
+        "normal": "正常",
+        "faster": "快一些"
       }
     },
     "camera": {
@@ -26436,6 +26442,10 @@
     "invitePeople": "成员",
     "inviteAgents": "智能体",
     "inviteJoins": "还不在这个频道",
+    "inviteGuest": "不在此对话中，仅加入通话",
+    "guestName": "私聊通话",
+    "guestMark": "不在此对话中",
+    "guestChat": "此聊天、文字记录和录制内容都保留在私聊中。",
     "inviteIn": "已在通话中",
     "ringing": "正在呼叫",
     "inProgress": "通话进行中",

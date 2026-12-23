@@ -6358,6 +6358,12 @@
         "calm": "控えめ",
         "natural": "自然",
         "expressive": "豊か"
+      },
+      "pace": "話す速さ",
+      "paces": {
+        "slower": "ゆっくり",
+        "normal": "標準",
+        "faster": "速め"
       }
     },
     "camera": {
@@ -26252,6 +26258,10 @@
     "invitePeople": "メンバー",
     "inviteAgents": "エージェント",
     "inviteJoins": "まだこのチャンネルにいません",
+    "inviteGuest": "この会話のメンバーではなく、通話だけに参加します",
+    "guestName": "ダイレクト通話",
+    "guestMark": "この会話のメンバーではありません",
+    "guestChat": "このチャット、文字起こし、録画はダイレクト会話に残ります。",
     "inviteIn": "すでに通話中",
     "ringing": "呼び出し中",
     "inProgress": "通話中",

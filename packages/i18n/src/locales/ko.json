@@ -6356,6 +6356,12 @@
         "calm": "차분하게",
         "natural": "자연스럽게",
         "expressive": "풍부하게"
+      },
+      "pace": "말하는 속도",
+      "paces": {
+        "slower": "느리게",
+        "normal": "보통",
+        "faster": "빠르게"
       }
     },
     "camera": {
@@ -26244,6 +26250,10 @@
     "invitePeople": "사람",
     "inviteAgents": "에이전트",
     "inviteJoins": "아직 이 채널에 없음",
+    "inviteGuest": "이 대화에 없는 사람, 통화에만 참여해요",
+    "guestName": "다이렉트 통화",
+    "guestMark": "이 대화에 없는 사람",
+    "guestChat": "이 채팅과 대화록, 녹화는 다이렉트 대화에 남아요.",
     "inviteIn": "이미 통화 중",
     "ringing": "전화 거는 중",
     "inProgress": "통화 중",

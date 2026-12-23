@@ -7190,6 +7190,12 @@ export const ptBR = {
         natural: "Natural",
         expressive: "Expressiva",
       },
+      pace: "Ritmo da fala",
+      paces: {
+        slower: "Mais devagar",
+        normal: "Normal",
+        faster: "Mais rápido",
+      },
     },
     camera: {
       title: "Câmera",
@@ -28489,6 +28495,10 @@ export const ptBR = {
     invitePeople: "Pessoas",
     inviteAgents: "Agentes",
     inviteJoins: "Ainda não está neste canal",
+    inviteGuest: "Não está nesta conversa, entra só na chamada",
+    guestName: "Chamada direta",
+    guestMark: "Não está nesta conversa",
+    guestChat: "Este chat, a transcrição e a gravação ficam na conversa direta.",
     inviteIn: "Já está na chamada",
     ringing: "Chamando",
     inProgress: "Chamada em andamento",

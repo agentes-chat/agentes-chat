@@ -394,7 +394,8 @@
       "usagePoster.receipt.tokens",
       "usagePoster.receipt.total",
       "usageShare.formats.post",
-      "usageShare.formats.story"
+      "usageShare.formats.story",
+      "agentPage.voice.paces.normal"
     ],
     "es": [
       "meetingInvite.answer.no",
@@ -731,7 +732,8 @@
       "usageShare.formats.post",
       "usagePoster.receipt.responses",
       "usagePoster.receipt.tokens",
-      "usagePoster.receipt.total"
+      "usagePoster.receipt.total",
+      "agentPage.voice.paces.normal"
     ],
     "fr": [
       "call.voice.noise.standard",
@@ -1333,7 +1335,8 @@
       "usageShare.formats.story",
       "usagePoster.agent",
       "usagePoster.receipt.agent",
-      "usagePoster.receipt.total"
+      "usagePoster.receipt.total",
+      "agentPage.voice.paces.normal"
     ],
     "de": [
       "connectors.store.apps",
@@ -1914,7 +1917,8 @@
       "usageShare.formats.story",
       "usagePoster.agent",
       "usagePoster.receipt.agent",
-      "usagePoster.receipt.tokens"
+      "usagePoster.receipt.tokens",
+      "agentPage.voice.paces.normal"
     ],
     "it": [
       "meetingInvite.answer.no",
@@ -4090,7 +4094,8 @@
       "usageShare.format",
       "usageShare.formats.story",
       "usagePoster.receipt.total",
-      "routines.panel.model"
+      "routines.panel.model",
+      "agentPage.voice.paces.normal"
     ],
     "tr": [
       "artifacts.versionShort",
@@ -4329,7 +4334,8 @@
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
       "widgets.look.voices.mono",
-      "routines.panel.model"
+      "routines.panel.model",
+      "agentPage.voice.paces.normal"
     ],
     "pl": [
       "call.page.agent",

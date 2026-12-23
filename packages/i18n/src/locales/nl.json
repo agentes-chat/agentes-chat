@@ -6644,6 +6644,12 @@
         "calm": "Rustig",
         "natural": "Natuurlijk",
         "expressive": "Expressief"
+      },
+      "pace": "Spreektempo",
+      "paces": {
+        "slower": "Langzamer",
+        "normal": "Normaal",
+        "faster": "Sneller"
       }
     },
     "camera": {
@@ -27230,6 +27236,10 @@
     "invitePeople": "Mensen",
     "inviteAgents": "Agents",
     "inviteJoins": "Nog niet in dit kanaal",
+    "inviteGuest": "Niet in dit gesprek, doet alleen mee aan de call",
+    "guestName": "Directe call",
+    "guestMark": "Niet in dit gesprek",
+    "guestChat": "Deze chat, het transcript en de opname blijven in het directe gesprek.",
     "inviteIn": "Al in het gesprek",
     "ringing": "Gaat over",
     "inProgress": "Gesprek bezig",

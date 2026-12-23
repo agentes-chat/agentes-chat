@@ -16317,6 +16317,18 @@
   "agentPage.voice.looks.expressive": {
     "value": "Expressive"
   },
+  "agentPage.voice.pace": {
+    "value": "Speaking pace"
+  },
+  "agentPage.voice.paces.slower": {
+    "value": "Slower"
+  },
+  "agentPage.voice.paces.normal": {
+    "value": "Normal"
+  },
+  "agentPage.voice.paces.faster": {
+    "value": "Faster"
+  },
   "agentPage.camera.title": {
     "value": "Camera"
   },
@@ -65768,6 +65780,18 @@
   },
   "call.inviteJoins": {
     "value": "Not in this channel yet"
+  },
+  "call.inviteGuest": {
+    "value": "Not in this conversation, joins the call only"
+  },
+  "call.guestName": {
+    "value": "Direct call"
+  },
+  "call.guestMark": {
+    "value": "Not in this conversation"
+  },
+  "call.guestChat": {
+    "value": "This chat, the transcript and any recording stay in the direct conversation."
   },
   "call.inviteIn": {
     "value": "Already in the call"

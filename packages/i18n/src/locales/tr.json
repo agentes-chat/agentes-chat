@@ -6607,6 +6607,12 @@
         "calm": "Sakin",
         "natural": "Doğal",
         "expressive": "Canlı"
+      },
+      "pace": "Konuşma hızı",
+      "paces": {
+        "slower": "Daha yavaş",
+        "normal": "Normal",
+        "faster": "Daha hızlı"
       }
     },
     "camera": {
@@ -26967,6 +26973,10 @@
     "invitePeople": "Kişiler",
     "inviteAgents": "Ajanlar",
     "inviteJoins": "Henüz bu kanalda değil",
+    "inviteGuest": "Bu sohbette değil, yalnızca aramaya katılır",
+    "guestName": "Doğrudan arama",
+    "guestMark": "Bu sohbette değil",
+    "guestChat": "Bu sohbet, döküm ve kayıt doğrudan sohbette kalır.",
     "inviteIn": "Zaten aramada",
     "ringing": "Çalıyor",
     "inProgress": "Arama sürüyor",
