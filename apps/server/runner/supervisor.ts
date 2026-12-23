@@ -430,6 +430,8 @@ export interface SupervisorOptions {
   accounts?: (agentId: string) => string[];
   /** The language of the agent's person (`MachineAgent.locale`). */
   locale?: (agentId: string) => string | undefined;
+  /** Is the agent on this computer now? `agents.json` keeps the users of the deleted, archived and moved ones. */
+  here?: (agentId: string) => boolean;
   /** Root's shared git cache (`systemGitCache`); without it a worker's clones get none. */
   gitCache?: (input: { connection: string; repo: string; github: string; uid: number }) => Promise<string | null>;
   /** Tests: the memory available now (`freeMemoryNow`). */
@@ -606,12 +608,15 @@ export class Supervisor {
   private async startRecent(users: AgentUser[]) {
     const { signal } = this.preparing;
     const since = Date.now() - RECENT_AGENT_MS;
+    const here = this.opts.here ?? (() => true);
     for (const [agentId, at] of [...this.recent].reverse()) {
       const user = users.find((u) => u.id === agentId);
-      if (!user || at < since) continue;
+      if (!user || at < since || !here(agentId)) continue;
       await this.prepared?.(agentId);
       await new Promise((r) => setTimeout(r, RECENT_AGENT_PAUSE_MS));
       if (this.closed || ((this.opts.memAvailable ?? freeMemoryNow)() ?? 0) < MIN_FREE_BYTES) return;
+      // The server's list of the agents here may have come meanwhile.
+      if (!here(agentId)) continue;
       // One that can't start is in the log; its next request tries again.
       await this.ready(this.entry(user, false), signal).catch(() => {});
     }

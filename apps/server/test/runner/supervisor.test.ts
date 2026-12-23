@@ -396,13 +396,22 @@ test("a runner that starts brings up the workers of the agents that last had a t
   await waitFor(() => next.logs.filter((l) => /worker up in \d+ms/.test(l)).length === 2);
   await next.sup.close(100);
 
+  // The latest one left this computer, and the server says so during the pause: its place goes to the next.
+  let here = [ANA.id, BIA.id];
+  const left = setup({ memAvailable: () => free, here: (id) => here.includes(id) }, home);
+  left.sup.boot();
+  here = [ANA.id];
+  await waitFor(() => left.workers.length === 1, 4000);
+  expect(left.workers.map((w) => w.user.id)).toEqual([ANA.id]);
+  await left.sup.close(100);
+
   // Last used more than a day ago: left to its next request.
   writeFileSync(path.join(home, RECENT_AGENTS_FILE), JSON.stringify({ [ANA.id]: Date.now() - 25 * 3600_000 }));
   const late = setup({ memAvailable: () => free }, home);
   late.sup.boot();
   await sleep(1300);
   expect(late.workers).toHaveLength(0);
-}, 15_000);
+}, 20_000);
 
 test("a worker that can't start fails what waits for it at once, saying why; another agent's still serves", async () => {
   const why =
