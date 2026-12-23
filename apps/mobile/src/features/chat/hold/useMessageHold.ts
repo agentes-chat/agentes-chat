@@ -264,7 +264,8 @@ export function useMessageHold({
         if (!e.canceled) return;
         pressTurn.value = 0;
         cancelAnimation(pressRest);
-        if (shown.value > 1) shown.value = withTiming(1, PRESS_OUT);
+        // From its first frame on, when it still reads 1.
+        if (shown.value >= 1) shown.value = withTiming(1, PRESS_OUT);
       },
     }),
     [on, presses, lift, press, shown],
