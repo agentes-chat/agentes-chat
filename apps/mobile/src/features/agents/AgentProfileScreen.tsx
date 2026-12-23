@@ -137,6 +137,7 @@ import {
   usePushEnded,
   useWhen,
 } from "../shared/hooks";
+import { useKeptText } from "../shared/kept-text";
 import { agentLook, genderOf } from "../shared/logic";
 import { ownerNameIn, ownerRoleOf } from "../shared/owner";
 import { SheetTitle } from "../shared/PromptForm";
@@ -1489,13 +1490,13 @@ function NotebookEdit({
   const toast = useToast();
   const failed = useErrorToast();
   const save = useSaveNotebook(orgId, agentId);
-  const [text, setText] = useState(page.content);
+  const { text, write, kept, forget } = useKeptText(`notebook:${agentId}:${which}`, page.content);
   const changed = text.trim() !== page.content.trim() && !overLimit(text, NOTEBOOK_LIMIT);
   return (
     <>
       <SheetTitle title={title} />
       <Locked when={save.isPending}>
-        <TextArea value={text} onChangeText={setText} accessibilityLabel={title} autoFocus limit={NOTEBOOK_LIMIT} />
+        <TextArea value={text} onChangeText={write} accessibilityLabel={title} autoFocus limit={NOTEBOOK_LIMIT} />
       </Locked>
       <Button
         variant="primary"
@@ -1509,6 +1510,7 @@ function NotebookEdit({
             {
               onSuccess: () => {
                 toast({ title: t("agentPage.memory.notebook.saved"), agentId });
+                forget();
                 onDone();
               },
               onError: failed,
@@ -1516,6 +1518,18 @@ function NotebookEdit({
           )
         }
       />
+      {kept ? (
+        <Button
+          variant="ghost"
+          wide
+          label={t("mobile.agentEdit.discard")}
+          disabled={save.isPending}
+          onPress={() => {
+            forget();
+            onDone();
+          }}
+        />
+      ) : null}
     </>
   );
 }
@@ -1546,7 +1560,7 @@ export function MemoryFix({
   const c = useColors();
   const toast = useToast();
   const action = useMemoryAction(orgId, agentId);
-  const [text, setText] = useState(m.text);
+  const { text, write, kept, forget: drop } = useKeptText(`memory:${m.id}`, m.text);
   const heading = title ?? t(`mobile.intentAgents.fix.title${g}`, { name: agentName });
   const changed = text.trim() !== "" && text.trim() !== m.text.trim() && !overLimit(text, MEMORY_LIMIT);
   const failed = useErrorToast();
@@ -1556,6 +1570,7 @@ export function MemoryFix({
       {
         onSuccess: () => {
           toast({ title: t("mobile.intentAgents.fix.saved"), agentId });
+          drop();
           onDone();
         },
         onError: failed,
@@ -1589,7 +1604,7 @@ export function MemoryFix({
     <>
       <SheetTitle title={heading} />
       <Locked when={action.isPending}>
-        <TextArea value={text} onChangeText={setText} accessibilityLabel={heading} autoFocus limit={MEMORY_LIMIT} />
+        <TextArea value={text} onChangeText={write} accessibilityLabel={heading} autoFocus limit={MEMORY_LIMIT} />
       </Locked>
       <View style={styles.src}>
         <Icon name="chat" size={15} color={c.muted} />
@@ -1617,6 +1632,18 @@ export function MemoryFix({
         disabled={!changed || action.isPending}
         onPress={save}
       />
+      {kept ? (
+        <Button
+          variant="ghost"
+          wide
+          label={t("mobile.agentEdit.discard")}
+          disabled={action.isPending}
+          onPress={() => {
+            drop();
+            onDone();
+          }}
+        />
+      ) : null}
       <Button
         variant="ghost"
         wide

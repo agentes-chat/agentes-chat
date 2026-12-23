@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import {
   type AgentGroup,
   type Machine,
+  type Memory,
   type TeamAgentDraft,
   useSkills,
   type VaultItemDetail,
@@ -11,6 +12,7 @@ import { notification } from "../../../web/test/fakes/notifications";
 import {
   ADA_ID,
   ATLAS_ID,
+  asked,
   ENG_ID,
   field,
   ORG_ID,
@@ -25,6 +27,7 @@ import {
 
 const { QuestionScreen } = await import("../../src/features/activity/QuestionScreen");
 const { AgentEditScreen } = await import("../../src/features/agents/AgentEditScreen");
+const { AgentProfileScreen, MemoryFix } = await import("../../src/features/agents/AgentProfileScreen");
 const { AgentEditorsScreen } = await import("../../src/features/agents/AgentEditorsScreen");
 const { SetupStepScreen } = await import("../../src/features/agents/setup/SetupStepScreen");
 const { EndpointForm } = await import("../../src/features/ai/EndpointForm");
@@ -295,3 +298,55 @@ test("a personal workspace's sentence about its person is asked about too, and s
   await press("Save");
   expect(phone.back).toBe(1);
 });
+
+const notebookPage = (content: string) => ({ content, updatedAt: null, by: null, fromOutside: false, editable: true });
+const memoryOf = (text: string) => ({ id: "k1", agentId: ADA_ID, text }) as Memory;
+
+/** The sheets over a text the workspace already holds: what opens each on the text it holds, and what its Save sends. */
+const SHEETS = [
+  [
+    "an agent's notebook",
+    "Notebook",
+    async (saved: string, state = seedState()) => {
+      state.notebooks = { [ADA_ID]: { shared: notebookPage(saved), mine: notebookPage("") } } as never;
+      await show(<AgentProfileScreen id={ADA_ID} view="memory" />, { state });
+      await press(saved);
+      return state;
+    },
+    "memory.saveNotebook",
+  ],
+  [
+    "an agent's memory",
+    "Ada's memory",
+    async (saved: string, state = seedState()) => {
+      state.memories = [memoryOf(saved)];
+      const props = { agentId: ADA_ID, agentName: "Ada", g: "", source: "", onSee: undefined, title: "Ada's memory" };
+      await show(<MemoryFix {...props} memory={memoryOf(saved)} onDone={() => {}} />, { state });
+      return state;
+    },
+    "memory.patch",
+  ],
+] as const;
+
+test.each(SHEETS)(
+  "%s: what was typed is there again after a flick, until it is discarded, saved, or the saved text changes",
+  async (_, name, openOn, method) => {
+    await openOn("Old text");
+    expect(pressable("Discard")).toBeNull();
+    await type(name, "A long rewritten text");
+    await openOn("Old text");
+    expect(field(name).value).toBe("A long rewritten text");
+    await press("Discard");
+    await openOn("Old text");
+    expect(field(name).value).toBe("Old text");
+    await type(name, "Another try");
+    await openOn("Someone's newer text");
+    expect(field(name).value).toBe("Someone's newer text");
+    await type(name, "The last try");
+    const state = await openOn("Someone's newer text");
+    await press("Save");
+    expect(asked(state, method)).toHaveLength(1);
+    await openOn("Someone's newer text");
+    expect(field(name).value).toBe("Someone's newer text");
+  },
+);

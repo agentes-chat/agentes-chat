@@ -9,14 +9,12 @@ import { useOrgMaybe } from "@/providers/org";
 import { Button, SheetScreen, Text, useTheme, useToast } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { SheetHeader } from "../new/parts";
+import { useKeptText } from "../shared/kept-text";
 import { goBack } from "../shared/parts";
 import { TextArea, type TextLimit } from "../shared/TextArea";
 import { FEEDBACK_MAX, feedbackReady, phoneFeedbackFacts } from "./logic";
 
 const LIMIT: TextLimit = { max: FEEDBACK_MAX };
-
-/** What each person wrote and hasn't sent: a flick takes the sheet away with no question, and opened again it is there. */
-const unsent = new Map<string, string>();
 
 /**
  * Send feedback (ADR 0160) on the phone: the web's form in words alone, by email to whoever reads this server's
@@ -32,8 +30,7 @@ export function FeedbackSheet() {
   const { scheme } = useTheme();
   const config = useAuthConfig().data;
   const team = config?.cloud === true || config?.feedbackRelay === true;
-  const meId = me?.user.id ?? "";
-  const [text, setText] = useState(() => unsent.get(meId) ?? "");
+  const { text, write, forget } = useKeptText("feedback");
   const [sent, setSent] = useState(false);
   // One id per feedback: sent again after a failure, the server sends it once.
   const id = useRef(newClientId());
@@ -57,7 +54,7 @@ export function FeedbackSheet() {
     onError: (error) => toast({ title: errorText(t, error, i18n.language), icon: "x" }),
     onSuccess: () => {
       id.current = newClientId();
-      unsent.delete(meId);
+      forget();
       setSent(true);
     },
   });
@@ -80,7 +77,7 @@ export function FeedbackSheet() {
             wide
             label={t("feedback.another")}
             onPress={() => {
-              setText("");
+              write("");
               setSent(false);
             }}
           />
@@ -94,10 +91,7 @@ export function FeedbackSheet() {
       <View>
         <TextArea
           value={text}
-          onChangeText={(next) => {
-            unsent.set(meId, next);
-            setText(next);
-          }}
+          onChangeText={write}
           placeholder={t("feedback.ask")}
           accessibilityLabel={t("feedback.ask")}
           editable={!send.isPending}
