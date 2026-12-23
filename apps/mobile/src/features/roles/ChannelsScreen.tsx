@@ -177,7 +177,7 @@ export function RoleChannelsScreen({ roleId }: { roleId: string }) {
                     <GroupedRow
                       key={c.id}
                       icon={c.visibility === "public" ? "hash" : "lock"}
-                      label={`#${c.name}`}
+                      label={c.name}
                       labelLines={0}
                       // #general can't be taken off: its line says why, where the others say who sees them.
                       sub={isGeneral(c) ? t("mobile.roles.channels.general") : channelAudienceLine(t, c, data.roles)}
@@ -289,7 +289,7 @@ export function ChannelWhoScreen({ roleId, channelId }: { roleId: string; channe
           <Note icon="x">{errorText(t, error, i18n.language)}</Note>
         </View>
       ) : null}
-      <GroupedHeader>{`#${channel.name}`}</GroupedHeader>
+      <GroupedHeader>{channel.name}</GroupedHeader>
       <GroupedList>
         {choice("public", t("rolesPage.everyoneName"))}
         {choice("roles", t("mobile.roles.someRoles"))}

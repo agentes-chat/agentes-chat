@@ -13,6 +13,7 @@ import {
   GroupedRow,
   RowBones,
   SearchField,
+  useRevealCount,
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
@@ -89,6 +90,7 @@ export function MergeReposScreen({ agentId }: { agentId: string }) {
   const list = (save.isPending ? save.variables : undefined) ?? merge.data ?? [];
   const choices = mergeChoices(listing.data, reach.data ?? []);
   const shown = choices.filter((repo) => !q.trim() || matchesWords(repo, q));
+  const reveal = useRevealCount();
   const toggle = (repo: string) => {
     if (flipping.has(repo)) return;
     setFlipping((now) => new Set(now).add(repo));
@@ -140,7 +142,7 @@ export function MergeReposScreen({ agentId }: { agentId: string }) {
             </View>
           ) : null}
           <GroupedList>
-            {shown.map((repo) => (
+            {shown.slice(0, reveal).map((repo) => (
               <GroupedRow
                 key={repo}
                 icon="code"

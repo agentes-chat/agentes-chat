@@ -122,6 +122,7 @@ import { chatHref } from "../links/logic";
 import { UsageQueueSheet } from "../queue/UsageQueueSheet";
 import { openRightHandSettings, RightHandMine } from "../right-hand/SettingsScreen";
 import { useConnectedById } from "../settings/hooks";
+import { Gap } from "../settings/parts";
 import { agentBadgeInset, Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import {
@@ -1639,8 +1640,10 @@ export function MemoryFix({
           }}
         />
       ) : null}
+      <Gap />
       <Button
         variant="ghost"
+        danger
         wide
         label={t("mobile.intentAgents.fix.forget")}
         disabled={action.isPending}
@@ -1778,7 +1781,6 @@ const styles = StyleSheet.create({
   beforeAct: { marginBottom: 8 },
   apart: { marginTop: 24 },
   src: { flexDirection: "row", alignItems: "center", gap: 6 },
-  shrink: { flexShrink: 1 },
   // A grouped header's room (20 above its 18 line, 8 under), the bar in the line's middle.
   boneHead: { height: 46, paddingTop: 24, paddingHorizontal: GROUPED_ROW.padX },
   boneBar: { width: 96, height: 10, borderRadius: 5 },

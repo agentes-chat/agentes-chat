@@ -119,7 +119,7 @@ export function VaultConnectionScreen({ id }: { id: string }) {
   const more: HeaderAction = {
     icon: "more",
     sf: "ellipsis",
-    label: conn.name,
+    label: t("common.more"),
     disabled: remove.isPending,
     onPress: () => chooseAction(conn.name, choices, t("common.cancel")),
     menu: choices,

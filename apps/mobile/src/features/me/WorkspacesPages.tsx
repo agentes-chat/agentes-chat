@@ -267,13 +267,7 @@ export function AddWorkspacePage() {
             }}
           />
         ) : null}
-        <GroupedRow
-          icon="plus"
-          label={t("mobile.me.addWorkspaceCreate")}
-          sub={t("mobile.me.addWorkspaceCreateSub")}
-          chevron
-          onPress={create}
-        />
+        <GroupedRow icon="plus" label={t("mobile.me.addWorkspaceCreate")} chevron onPress={create} />
         <GroupedRow
           icon="person"
           label={t("mobile.me.addAccount")}

@@ -7,9 +7,10 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { GroupedHeader, GroupedList, GroupedRow, RoleMark, RowBones, Text, useToast } from "@/ui";
+import { GroupedHeader, GroupedList, RoleMark, RowBones, Text, useToast } from "@/ui";
 import { Note } from "../ai/parts";
 import { SettingsPage } from "../settings/parts";
+import { LoadFailed } from "../shared/FirstUse";
 import { useMeId } from "../shared/hooks";
 import { errorHaptic } from "../shared/parts";
 import { mailLossQuestion, OWNER_MARK, OWNER_ROLE, type Viewer } from "./logic";
@@ -166,18 +167,11 @@ export function Waiting({
   error?: unknown;
   retry: () => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   return (
     <SettingsPage title={title}>
       {failed ? (
-        <>
-          <View style={styles.note}>
-            <Note icon="x">{t("mobile.roles.loadFailed", { cause: errorText(t, error, i18n.language) })}</Note>
-          </View>
-          <GroupedList>
-            <GroupedRow icon="replay" label={t("common.retry")} onPress={retry} />
-          </GroupedList>
-        </>
+        <LoadFailed error={error} onRetry={retry} size="page" />
       ) : (
         <>
           <GroupedHeader>{t("rolesPage.base")}</GroupedHeader>

@@ -185,7 +185,17 @@ export function TeamTemplateScreen({ id }: { id: string }) {
         <LoadFailed error={list.error} onRetry={() => void list.refetch()} size="page" />
       ) : !chosen ? (
         // A template this server no longer offers (an old link): said, never an empty page.
-        <EmptyState icon="agent" title={t("common.loadFailed")} />
+        <EmptyState
+          icon="agent"
+          title={t("common.gone")}
+          action={
+            <Button
+              variant="secondary"
+              label={t(modeKey(org, "teamPlan.templates.title"))}
+              onPress={() => router.replace("/team-templates")}
+            />
+          }
+        />
       ) : (
         <>
           <GroupedFooter>{chosen.description}</GroupedFooter>

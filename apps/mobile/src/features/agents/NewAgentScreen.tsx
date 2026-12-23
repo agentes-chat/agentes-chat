@@ -1113,7 +1113,8 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
         {myChannels.map((ch) => (
           <GroupedRow
             key={ch.id}
-            label={`#${ch.name}`}
+            icon={ch.visibility === "public" ? "hash" : "lock"}
+            label={ch.name}
             toggle={channelIds.has(ch.id)}
             onPress={() => toggleChannel(ch.id)}
           />

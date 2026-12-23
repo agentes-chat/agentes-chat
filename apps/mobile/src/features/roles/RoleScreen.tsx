@@ -146,7 +146,7 @@ function CargoPage({ role, people }: { role: OrgRole; people: Person[] }) {
   const more: HeaderAction = {
     icon: "more",
     sf: "ellipsis",
-    label: name,
+    label: t("common.more"),
     disabled: busy,
     onPress: () => chooseAction(name, choices, t("common.cancel")),
     menu: choices,

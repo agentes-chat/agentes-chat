@@ -140,6 +140,11 @@ export function MediaSettingsScreen() {
             <AgentMediaRow key={agent.id} agent={agent} />
           ))}
         </GroupedList>
+        {agents.data ? null : agents.isError ? (
+          <LoadFailed error={agents.error} onRetry={() => void agents.refetch()} />
+        ) : (
+          <SkeletonList rows={2} />
+        )}
         {agentsNote ? <GroupedFooter>{agentsNote}</GroupedFooter> : null}
       </Loaded>
     </SettingsPage>

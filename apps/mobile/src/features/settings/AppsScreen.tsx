@@ -80,7 +80,7 @@ export function AppsScreen() {
             line over it, its own title and a third sentence. */}
         <Gap />
         <GroupedList>
-          <GroupedRow icon="plus" label={t("apps.connect")} chevron onPress={connect} />
+          <GroupedRow icon="plus" label={t("apps.connect")} sub={t("mobile.settings.onWebsite")} onPress={connect} />
         </GroupedList>
         {data.apps.length > 0 ? (
           <>
@@ -122,7 +122,12 @@ export function AppsScreen() {
               onPress={() => drop("token", token)}
             />
           ))}
-          <GroupedRow icon="plus" label={t("apps.tokens.create")} chevron onPress={connect} />
+          <GroupedRow
+            icon="plus"
+            label={t("apps.tokens.create")}
+            sub={t("mobile.settings.onWebsite")}
+            onPress={connect}
+          />
         </GroupedList>
       </Loaded>
     </SettingsPage>

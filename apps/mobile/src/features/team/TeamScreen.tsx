@@ -344,7 +344,7 @@ function OrgChart({
           >
             <AgentFace agentId={lodi.id} size={LEAD} live={false} />
             <View style={styles.grow}>
-              <Text variant="title" numberOfLines={1}>
+              <Text variant="title" numberOfLines={2}>
                 {lodi.name}
               </Text>
               <Text variant="footnote" tone="muted" numberOfLines={1}>
@@ -381,7 +381,7 @@ function OrgChart({
                   {i > 0 ? <View style={[styles.nodeLine, stem, { left: rail + depth * INDENT + AGENT + 8 }]} /> : null}
                   <AgentFace agentId={a.id} size={AGENT} mode={a.busy ? "run" : "idle"} live={false} />
                   <View style={styles.grow}>
-                    <Text variant="footnote" tone="ink" style={styles.semibold} numberOfLines={1}>
+                    <Text variant="footnote" tone="ink" style={styles.semibold} numberOfLines={2}>
                       {a.name}
                     </Text>
                     {a.role.trim() ? (
@@ -455,7 +455,7 @@ function ColumnHead({
   ) : (
     <View style={styles.person}>
       {mark}
-      <Text variant="footnote" tone="ink" style={styles.semibold} numberOfLines={1}>
+      <Text variant="footnote" tone="ink" style={styles.semibold} numberOfLines={2}>
         {name}
       </Text>
       <Text variant="footnote" tone="faint" numberOfLines={1}>
@@ -497,7 +497,7 @@ function ChannelCard({
     <PressScale
       onPress={() => router.push(chatHref(channelId))}
       accessibilityRole="button"
-      accessibilityLabel={`#${name}, ${agents.map((a) => a.name).join(", ")}`}
+      accessibilityLabel={`${name}, ${agents.map((a) => a.name).join(", ")}`}
       fill={false}
       style={[
         styles.card,
@@ -507,8 +507,8 @@ function ChannelCard({
       ]}
       contentStyle={styles.cardIn}
     >
-      <Text variant="title" numberOfLines={1}>
-        {`#${name}`}
+      <Text variant="title" numberOfLines={2}>
+        {name}
       </Text>
       <FacePile size={AGENT} ground={c.raised} more={more}>
         {agents.slice(0, CHANNEL_FACES).map((a) => (

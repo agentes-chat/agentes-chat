@@ -495,7 +495,7 @@ function WhereStep({ agent }: { agent: Agent }) {
             return (
               <GroupedRow
                 key={ch.id}
-                icon="hash"
+                icon={ch.visibility === "public" ? "hash" : "lock"}
                 label={ch.name}
                 {...(sub ? { sub } : {})}
                 checked={picked.has(ch.id)}

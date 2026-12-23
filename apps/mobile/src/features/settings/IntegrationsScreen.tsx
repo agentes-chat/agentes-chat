@@ -142,7 +142,12 @@ export function IntegrationsScreen() {
         <CommandBlock command={addresses.mcp} copiedTitle={t("integrations.apiCopied")} />
         <Gap />
         <GroupedList>
-          <GroupedRow icon="plus" label={t("integrations.connect")} chevron onPress={onWeb} />
+          <GroupedRow
+            icon="plus"
+            label={t("integrations.connect")}
+            sub={t("mobile.settings.onWebsite")}
+            onPress={onWeb}
+          />
         </GroupedList>
         {apps.length === 0 ? null : (
           <>

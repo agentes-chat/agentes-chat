@@ -16,7 +16,7 @@ import { memoryLine } from "@agenteschat/client/lib/proposals";
 import { memoryAudienceGroups, rightHandOf } from "@agenteschat/client/lib/right-hand";
 import { useDeferredValue, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOrg } from "@/providers/org";
@@ -395,16 +395,14 @@ function MemoryDetail({ id }: { id: string }) {
             {m.summary ?? memoryLine(t, m)}
           </Text>
           {m.summary ? (
-            <Pressable
-              onPress={() => setDetails((v) => !v)}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: details }}
-              hitSlop={12}
-              style={({ pressed }) => [styles.details, pressed && styles.pressed]}
-            >
-              <Text variant="subhead" tone="ink2" style={styles.bold}>
-                {t("mobile.memory.details")}
-              </Text>
+            <View style={styles.details}>
+              <Button
+                variant="text"
+                size="sm"
+                label={t("mobile.memory.details")}
+                expanded={details}
+                onPress={() => setDetails((v) => !v)}
+              />
               {details ? (
                 <Animated.View entering={reduced ? undefined : FadeIn.duration(160)}>
                   <Text variant="subhead" tone="muted" selectable>
@@ -412,7 +410,7 @@ function MemoryDetail({ id }: { id: string }) {
                   </Text>
                 </Animated.View>
               ) : null}
-            </Pressable>
+            </View>
           ) : null}
           {/* Its facts on one faint line: confirmed only when a person did (ADR 0219), how often used, where from. */}
           <Text variant="subhead" tone="muted">
@@ -446,6 +444,4 @@ const styles = StyleSheet.create({
   who: { flexDirection: "row", alignItems: "center", gap: 6 },
   before: { borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12 },
   details: { gap: 6 },
-  pressed: { opacity: 0.6 },
-  bold: { fontWeight: "600" },
 });

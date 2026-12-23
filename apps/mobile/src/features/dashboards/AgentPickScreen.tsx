@@ -91,8 +91,9 @@ export function AgentPickScreen() {
 function AgentRow({ agent, checked, onPress }: { agent: Agent; checked: boolean; onPress: () => void }) {
   const { t } = useTranslation();
   const apps = useAgentApps(agent.id);
-  const reads =
-    apps.length > 0
+  const reads = !apps
+    ? ""
+    : apps.length > 0
       ? t("mobile.dashboards.agentPick.reads", { apps: apps.map((a) => a.label).join(", ") })
       : t("mobile.dashboards.agentPick.noApps");
   return (
@@ -107,12 +108,15 @@ function AgentRow({ agent, checked, onPress }: { agent: Agent; checked: boolean;
   );
 }
 
-/** The connected apps an agent may use (its connector grants), as the agent's page lists them. */
+/**
+ * The connected apps an agent may use (its connector grants), as the agent's page lists them. Undefined until they are
+ * read: "no apps" is only said once it is known.
+ */
 function useAgentApps(agentId: string) {
   const orgId = useOrgId();
   const access = useAgentAccess(orgId, agentId);
   return useMemo(() => {
-    if (!access.data) return [];
+    if (!access.data) return undefined;
     return resourcesOf(access.data)
       .filter((r) => r.kind === "connector" && levelOf(r) !== "none")
       .map((r) => ({ key: r.id, label: r.label }));

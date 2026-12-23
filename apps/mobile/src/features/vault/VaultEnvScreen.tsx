@@ -195,6 +195,7 @@ function EnvReview({ draft }: { draft: EnvDraft }) {
           />
         ))}
       </GroupedList>
+      <GroupedFooter>{t("mobile.vault.env.tapToSee")}</GroupedFooter>
       {draft.file.duplicates.length > 0 ? (
         <GroupedFooter>{t("vault.env.duplicates", { names: draft.file.duplicates.join(", ") })}</GroupedFooter>
       ) : null}
