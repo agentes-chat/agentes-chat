@@ -229,13 +229,15 @@ answer 409 `meeting.off` and no tool is listed. Whoever sends it needs the role'
   meeting (`outsideContext`): anyone there can ask for all it holds.
 - **Silent by default.** It comes in with its microphone and camera off, writes one line in the meeting's own chat
   (`call.outside.hello`, in the sender's language: an AI, who sent it, that it hears and sums up, how to call it and send
-  it away) and speaks only when someone there calls it. Told to go (`agent_state` with `asked_to_leave`), it leaves the
-  meeting, not only the call.
+  it away) and speaks only when someone there calls it. Its camera goes on when someone there asks for it, or its sender
+  turns it on from the call; anyone else who watches only turns it off. Told to go (`agent_state` with
+  `asked_to_leave`), it leaves the meeting, not only the call.
 - **Asks.** What someone there wants that it can't answer from what it holds waits on the card for its sender alone
   (`seat_ask`, `call_meetings.asks`, the newest five). Their yes, once, starts a run of Lodi's as them, with the words
   marked as a stranger's: they teach it nothing and approve nothing. The meeting hears that run's answer, only while Lodi
-  is in, and the conversation keeps it; what the run waits on or why it failed stays in the conversation. Words the
-  sender types for it to say there are said (`say_in_meeting`). No run shows a computer's screen there.
+  is in, and the conversation keeps it; what the run waits on, what stopped it short or why it failed stays in the
+  conversation. Words the sender types for it to say there are said (`say_in_meeting`). No run shows a computer's screen
+  there.
 - **What is said there** stays in the transcript as that member's, and the recap is marked as outside content.
 - **Limits.** One Lodi a meeting, across workspaces (the voice service compares the link's `key`), three meetings at once
   and twenty a day for a workspace.

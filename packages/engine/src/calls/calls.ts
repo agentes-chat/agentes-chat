@@ -75,7 +75,12 @@ type CallRow = typeof calls.$inferSelect;
 /** The outside meeting this call is, or null: people who aren't of the workspace hear and speak in it. */
 export async function outsideMeetingOf(db: Executor, call: Pick<CallRow, "id" | "orgId">) {
   const [row] = await db
-    .select({ id: callMeetings.id, agentId: callMeetings.agentId, state: callMeetings.state })
+    .select({
+      id: callMeetings.id,
+      agentId: callMeetings.agentId,
+      byUserId: callMeetings.byUserId,
+      state: callMeetings.state,
+    })
     .from(callMeetings)
     .where(and(eq(callMeetings.orgId, call.orgId), eq(callMeetings.callId, call.id)));
   return row ?? null;

@@ -216,7 +216,7 @@ test("the meeting hears agents only, and people of the workspace only watch it",
   await startOrJoinCall(deps, f.owner.id, f.org.id, here.id);
   const sdp = { type: "offer" as const, sdp: "v=0" };
   const mic = { op: "open" as const, offer: sdp, tracks: [{ mid: "0", name: "mic" as const }] };
-  await callMediaStep(deps, f.owner.id, f.org.id, m.callId, mic);
+  const mine = await callMediaStep(deps, f.owner.id, f.org.id, m.callId, mic);
   const opened = await guestMediaStep(deps, token, mic);
   if (opened.op !== "open") throw new Error("expected open");
   expect(sends).toEqual([
@@ -234,6 +234,18 @@ test("the meeting hears agents only, and people of the workspace only watch it",
     meetingMediaList({ version: 1, members: [`a:${lodi}`], tracks: [], marks }, m.meetingId).marks?.[`a:${lodi}`];
   expect(lodiIn({})).toEqual({ camera: false });
   expect(lodiIn({ [`a:${lodi}`]: { camera: true, scene: "attic" } })).toEqual({ camera: true, scene: "attic" });
+  // Its sender turns its camera on; anyone else who watches only turns it off.
+  const bia = await addMember(f.db, f.org.id, "admin", `camera-${rooms}`);
+  await startOrJoinCall(deps, bia.id, f.org.id, here.id);
+  const theirs = await callMediaStep(deps, bia.id, f.org.id, m.callId, mic);
+  if (mine.op !== "open" || theirs.op !== "open") throw new Error("expected open");
+  const camera = (userId: string, on: boolean) => {
+    const { sessionId } = userId === bia.id ? theirs : mine;
+    return callMediaStep(deps, userId, f.org.id, m.callId, { op: "agent_camera", sessionId, agentId: lodi, on });
+  };
+  expect(await code(camera(bia.id, true))).toBe("meeting.not_sender");
+  expect(await camera(bia.id, false)).toEqual({ op: "agent_camera" });
+  expect(await camera(f.owner.id, true)).toEqual({ op: "agent_camera" });
   const person = { identity: `u:${f.owner.id}`, name: "mic" as const };
   const { sessionId } = opened;
   expect(await code(guestMediaStep(deps, token, { op: "subscribe", sessionId, tracks: [person] }))).toBe(
