@@ -15778,6 +15778,10 @@ label.ac-setrow__title {
 .ac-setrow--lead > .ac-setrow__text {
   flex-basis: 180px;
 }
+/* A name with its ⓘ has that much less of it for the name. */
+.ac-setrow--lead > .ac-setrow__text:has(> .ac-setrow__head > .ac-hintline) {
+  flex-basis: 200px;
+}
 /* A switch or a chevron is small: it keeps the words' line down to 160px of words, at 320 too, instead of a line of its
    own under them. */
 .ac-setrow:is(.ac-setrow--toggle, .ac-setrow--open) > .ac-setrow__text {

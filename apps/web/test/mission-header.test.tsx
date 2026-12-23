@@ -129,7 +129,7 @@ describe("a mission's thread: the header is the mission's", () => {
     const line = header.querySelector(".mh__row > .mh__main.ac-actline") as HTMLElement;
     expect(line).not.toBeNull();
     expect(line.firstElementChild?.matches(".mh__text")).toBe(true);
-    expect(line.lastElementChild?.matches(".mh__end")).toBe(true);
+    expect(line.lastElementChild?.matches(".ac-acts")).toBe(true);
     // The title is the heading's whole name: no tooltip stands in for words cut short.
     expect(header.querySelector(".mh__title")?.hasAttribute("title")).toBe(false);
   });

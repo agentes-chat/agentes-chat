@@ -485,11 +485,6 @@ a.mi-ref:hover code {
 .mh__meta b[data-need] {
   color: var(--warn);
 }
-.mh__end {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
 /* The words and their icon (an `.ac-iconline`) sit in the middle of the owner's button beside them. */
 .mh__note {
   grid-column: 2 / -1;
