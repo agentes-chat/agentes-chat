@@ -1,13 +1,11 @@
 import { useLocalSearchParams } from "expo-router";
 import { AgentProfileScreen } from "@/features/agents/AgentProfileScreen";
-import { usePeek } from "@/features/chats/usePeek";
 import { FocusLive } from "@/features/shared/parts";
 import { PeekPlate } from "@/ui/PeekPlate";
 
 /** An agent's profile. */
 export default function AgentRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  usePeek();
   return (
     <FocusLive>
       <PeekPlate>

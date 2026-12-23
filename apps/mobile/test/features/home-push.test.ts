@@ -1,11 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  conversationSlide,
-  holdChatsHome,
-  openFromChatsHome,
-  PEEK_CLOSES_MS,
-  peekShown,
-} from "../../src/features/chats/home-push";
+import { conversationSlide, holdChatsHome, openFromChatsHome } from "../../src/features/chats/home-push";
 
 describe("the native conversation slide", () => {
   const dm = { channelId: "dm-ada" };
@@ -46,7 +40,6 @@ function tab() {
     getParent: () => undefined,
     getState: () => state,
     dispatchSync: (action: unknown) => actions.push(action),
-    dispatch: (action: unknown) => actions.push(action),
   };
   const tabs = { ...base, getParent: () => base };
   const home = { ...base, getParent: () => tabs };
@@ -138,47 +131,6 @@ describe("opening a conversation directly from Chats", () => {
       expect(openFromChatsHome("channel")).toBe(true);
       expect(current.actions).toHaveLength(1);
       expect(old.actions).toHaveLength(0);
-    } finally {
-      leave();
-    }
-  });
-});
-
-describe("an iPhone's preview that closes", () => {
-  const closed = () => new Promise((done) => setTimeout(done, PEEK_CLOSES_MS + 30));
-  const kept = { name: "chat/[channelId]", params: { channelId: "dm" } };
-
-  test("with no tap on it, the conversation kept ready for that tap goes too", async () => {
-    const { home, state, actions } = tab();
-    const leave = holdChatsHome(home);
-    try {
-      const hide = peekShown();
-      state.routes.push(kept);
-      hide();
-      await closed();
-      expect(actions).toEqual([
-        { type: "REMOVE_ROUTES", target: "main", payload: { routeNames: ["chat/[channelId]"] } },
-      ]);
-    } finally {
-      leave();
-    }
-  });
-
-  test("tapped, or with another row held right after, nothing on screen is taken away", async () => {
-    const { home, state, actions } = tab();
-    const leave = holdChatsHome(home);
-    try {
-      state.routes.push(kept);
-      // The next row's preview shows before the first one's screen would go.
-      peekShown()();
-      const hide = peekShown();
-      await closed();
-      expect(actions).toEqual([]);
-      // Tapped: the conversation is the screen in front by the time its preview is gone.
-      state.index = 1;
-      hide();
-      await closed();
-      expect(actions).toEqual([]);
     } finally {
       leave();
     }
