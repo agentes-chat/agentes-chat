@@ -2334,7 +2334,11 @@ export function createToolGateway(deps: {
         const [ran] = await ctx.db.select().from(approvals).where(eq(approvals.id, ahead.id));
         return { type: "result", output, ...(ran ? { ran } : {}) };
       }
-      const askPerson = async (why: string, remember: RememberedKind | null): Promise<InvokeResult> => {
+      const askPerson = async (
+        why: string,
+        remember: RememberedKind | null,
+        held?: Record<string, unknown>,
+      ): Promise<InvokeResult> => {
         // A background task's call (ADR 0032 addendum 2026-12-21): no run waits on a card, so nothing is asked or done.
         if (!ctx.runId && ctx.bridge?.taskId) {
           return finish({ content: TASK_CANT_ASK, isError: true, data: { code: "task.needs_person" } }, "refused");
@@ -2363,7 +2367,8 @@ export function createToolGateway(deps: {
             )
           : null;
         if (asked && !asked.ok) return finish({ content: asked.message, isError: true }, "refused");
-        const params = asked?.snapshot ? { ...call.input, snapshot: asked.snapshot } : call.input;
+        const snapshot = held ?? asked?.snapshot;
+        const params = snapshot ? { ...call.input, snapshot } : call.input;
         const described = tool.describe?.(params) ?? { title: `${tool.name}`, detail: canonicalJson(params) };
         // A card that can't name what it takes still asks: the detail is only words.
         const detail = tool.cardDetail
@@ -2486,6 +2491,12 @@ export function createToolGateway(deps: {
               data: { code: "tool.why_missing" },
             });
         }
+      }
+      // Ours alone, and for an agent that never asks too: the person's own accounts are at stake, not the workspace's.
+      if (!tool.connectionId && output.held && !ctx.approved && ctx.runId) {
+        const { why: _said, ...input } = call.input;
+        call = { ...call, input };
+        return askPerson(why || onCard(output.held.why), null, output.held.snapshot);
       }
       const merged = mergeAlone ?? (tool.whyAsks ? (output.data?.merge as MergeDone | undefined) : null);
       if (merged && !output.isError) await recordMergeDone(ctx, merged, tool.name).catch(() => {});

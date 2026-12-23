@@ -1,51 +1,18 @@
 import { afterEach, expect, test } from "bun:test";
-import type { PairedBrowser } from "@agenteschat/adapters/browser-device";
 import { and, eq, schema } from "@agenteschat/db";
-import { attachedLine, grantScopes, type MessageView, type PanelChatView } from "@agenteschat/engine";
-import { browser, createTestServer, seedOrg, signUp, type TestServer } from "./harness";
+import { attachedLine, type MessageView } from "@agenteschat/engine";
+import { browserFixture, read } from "./browser-fixture";
+import type { TestServer } from "./harness";
 
 let t: TestServer;
 afterEach(async () => {
   await t.close();
 });
-
-async function read<T>(r: Response, status = 200): Promise<T> {
-  if (r.status !== status) throw new Error(`Unexpected ${r.status}: ${await r.text()}`);
-  return (await r.json()) as T;
-}
-
-/** A paired browser with one agent, and the bearer client of its extension. */
-async function setup() {
-  t = await createTestServer({ env: { ALLOW_SIGNUP: "true" } });
-  const owner = browser(t);
-  await signUp(owner, "ada@example.com");
-  const { orgId, agentId, channelId } = await seedOrg(owner);
-  await grantScopes(t.db, orgId, agentId, [{ connectionId: null, scope: "browser:use" }]);
-  const api = `/api/app/organizations/${orgId}`;
-  const { code } = await read<{ code: string }>(
-    await owner(`${api}/devices/browsers`, { json: { agentIds: [agentId] } }),
-    201,
-  );
-  const call = (path: string, input?: unknown, token = "", signal?: AbortSignal) =>
-    t.app.request(`/api/browser-devices/${path}`, {
-      method: input ? "POST" : "GET",
-      headers: {
-        authorization: `Bearer ${token}`,
-        "content-type": "application/json",
-        origin: "chrome-extension://example",
-      },
-      body: input ? JSON.stringify(input) : undefined,
-      signal,
-    });
-  const { token, browser: paired } = await read<{ token: string; browser: PairedBrowser }>(
-    await call("pair", { code, name: "Work" }),
-  );
-  const extension = (path: string, input?: unknown, signal?: AbortSignal) => call(path, input, token, signal);
-  const chat = async () => read<PanelChatView>(await extension(`chat/${agentId}`));
-  const say = async (body: string, extra: object = {}) =>
-    read<MessageView>(await extension(`chat/${agentId}`, { body, ...extra }), 201);
-  return { owner, orgId, agentId, channelId, api, paired, extension, chat, say };
-}
+const setup = async () => {
+  const fixture = await browserFixture();
+  ({ t } = fixture);
+  return fixture;
+};
 
 test("the panel and the app hold the same conversation, and a page travels apart from the person's words", async () => {
   const { owner, api, agentId, chat, say, extension } = await setup();

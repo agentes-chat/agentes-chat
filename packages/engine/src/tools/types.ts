@@ -171,6 +171,11 @@ export interface ToolOutput {
       };
   /** `request_secret` only: suspend the run until the person answers this request (ADR 0027). */
   waitForSecret?: { requestId: string };
+  /**
+   * `personal_browser` only: it stopped before an action a person decides (ADR 0335 §5), whatever the agent's approvals
+   * say. `snapshot` is what the card shows and what approving binds: the approved call gets it back in `input.snapshot`.
+   */
+  held?: { why: string; snapshot: Record<string, unknown> };
   /** `schedule_action` only: suspend the run until a person decides this approval (`prepareAhead` made it). */
   waitForApproval?: ApprovalRow;
   /**

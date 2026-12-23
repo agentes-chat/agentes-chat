@@ -1,0 +1,84 @@
+import {
+  type BrowserAnswer,
+  type BrowserCommand,
+  type PlanDriver,
+  type PlanStep,
+  stepCommand,
+} from "@agenteschat/adapters/browser-device";
+
+/**
+ * A plan on an extension from before plans: the server sends its steps one command at a time and finds each control
+ * that a step names, or the words it waits for, by reading the page. Slower, with the same rules and answers.
+ */
+const FIND_MS = 6_000;
+const AGAIN_MS = 300;
+
+type Send = (command: BrowserCommand) => Promise<BrowserAnswer>;
+type Page = { controls: { ref: string; label: string }[]; text: string };
+
+const plain = (s: string) => s.normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
+function parsed<T>(answer: BrowserAnswer): T | undefined {
+  try {
+    return answer.ok ? (JSON.parse(answer.text) as T) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function steppedDriver(send: Send, deadline: number): PlanDriver {
+  const left = () => deadline - Date.now();
+  /** Reads until `found` answers. */
+  async function until<T>(tab: string, found: (page: Page) => T | undefined): Promise<T | BrowserAnswer> {
+    const end = Math.min(deadline, Date.now() + FIND_MS);
+    while (true) {
+      const answer = await send({ action: "read", tab });
+      const page = parsed<Page>(answer);
+      if (!page) return answer.ok ? { ok: false, text: "The page couldn't be read." } : answer;
+      const value = found(page);
+      if (value !== undefined) return value;
+      if (Date.now() > end) return { ok: false, text: "It isn't on the page. Read it for the names it uses." };
+      await new Promise((resolve) => setTimeout(resolve, AGAIN_MS));
+    }
+  }
+  const only = async () => {
+    const tabs = parsed<{ tab: string }[]>(await send({ action: "tabs" }));
+    return tabs?.length === 1 ? tabs[0]?.tab : undefined;
+  };
+  return {
+    left,
+    look: (tab) => send({ action: "read", tab }),
+    async step(step: PlanStep, on: string | undefined) {
+      let tab = typeof step.tab === "string" ? step.tab : on;
+      if (!tab && step.action !== "open" && step.action !== "tabs") tab = await only();
+      const wanted = stepCommand(step, tab);
+      if (!wanted) return { answer: { ok: false, text: "Say which tab: list them with tabs." } };
+      let { command } = wanted;
+      const name = wanted.on;
+      if (command.action === "wait") {
+        const words = plain(command.text);
+        const there = (page: Page) =>
+          [page.text, ...page.controls.map((c) => c.label)].some((s) => plain(s).includes(words)) || undefined;
+        const seen = await until(command.tab, there);
+        return { answer: seen === true ? { ok: true, text: "It is there." } : seen, tab };
+      }
+      if (name && "ref" in command) {
+        const found = await until(command.tab, ({ controls }) => {
+          const named = controls.filter((c) => plain(c.label) === plain(name));
+          return named.length ? named : undefined;
+        });
+        if (!Array.isArray(found)) return { answer: found, tab };
+        const [one, other] = found;
+        if (!one || other)
+          return {
+            answer: { ok: false, text: "Several controls have that name. Use the ref of the one you mean." },
+            tab,
+          };
+        command = { ...command, ref: one.ref };
+      }
+      const answer = await send(command);
+      if (command.action === "close" && answer.ok) return { answer, tab: null };
+      const opened = command.action === "open" || command.action === "navigate";
+      return { answer, tab: opened ? (parsed<{ tab?: string }>(answer)?.tab ?? tab) : tab };
+    },
+  };
+}

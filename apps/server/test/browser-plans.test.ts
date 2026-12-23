@@ -1,0 +1,134 @@
+import { afterEach, expect, test } from "bun:test";
+import type { BrowserOffer, BrowserPlan } from "@agenteschat/adapters/browser-device";
+import { eq, schema } from "@agenteschat/db";
+import { browserFixture } from "./browser-fixture";
+import type { TestServer } from "./harness";
+
+let t: TestServer;
+afterEach(async () => {
+  await t.close();
+});
+async function setup(agents?: string[]) {
+  const fixture = await browserFixture(agents);
+  ({ t } = fixture);
+  // It says how it takes work before the first command.
+  await fixture.poll();
+  return fixture;
+}
+const planOf = (offer?: BrowserOffer) => offer?.command as BrowserPlan;
+
+test("several agents work in the browser at once, each getting its own answer in whatever order they come", async () => {
+  const { agentIds, working, poll, answer } = await setup(["Mel", "Nina"]);
+  const agents = await Promise.all(agentIds.map((id) => working(id)));
+  const results = agents.map(({ invoke }, i) =>
+    invoke({ steps: [{ action: "fill", on: `Field ${i}`, text: `${i}` }], tab: "shared" }),
+  );
+  const offers: BrowserOffer[] = [];
+  while (offers.length < agentIds.length) offers.push(...(await poll({ wait: true })).offers);
+  expect(offers.map((o) => o.agentId).sort()).toEqual([...agentIds].sort());
+  for (const offer of offers.reverse()) {
+    const [step] = planOf(offer).steps;
+    expect((await answer(offer.id, { ok: true, text: `Filled ${step?.text}` })).status).toBe(204);
+  }
+  const said = await Promise.all(results);
+  for (const [i, r] of said.entries()) {
+    if (r.type !== "result") throw new Error(r.type);
+    expect(r.output.content).toContain(`Filled ${i}`);
+  }
+}, 30_000);
+
+test("a step a person decides becomes their card, and the approval goes on from that step", async () => {
+  const { working, poll, answer, agentId, extension } = await setup();
+  const { ctx, invoke } = await working();
+  // Even an agent told to never ask: this is the person's own session and money.
+  await t.db.update(schema.agents).set({ approvalsLevel: "never" }).where(eq(schema.agents.id, agentId));
+  const steps = [
+    { action: "fill", on: "Name", text: "Ada" },
+    { action: "click", on: "Pay now" },
+    { action: "wait", text: "Thank you" },
+  ];
+  const asked = invoke({ steps, tab: "shop" });
+  const [offer] = (await poll({ wait: true })).offers;
+  if (!offer) throw new Error("no work");
+  const hold = { id: "h1", risk: "payment", site: "https://shop.example.com", target: "Pay now", step: 1, tab: "shop" };
+  expect((await answer(offer.id, { ok: false, text: "1. Filled “Name”.", hold })).status).toBe(204);
+  expect((await asked).type).toBe("approval");
+  const cards = () => t.db.select().from(schema.approvals);
+  const [card] = await cards();
+  expect(card).toMatchObject({ status: "pending", title: "Pay or commit money: “Pay now”" });
+  expect(card?.detail).toContain("https://shop.example.com");
+
+  expect((await extension(`chat/${agentId}/decide`, { approvalId: card?.id, decision: "approve" })).status).toBe(200);
+  const [approval] = await cards();
+  if (!approval) throw new Error("no approval");
+  await t.db.update(schema.agentRuns).set({ status: "running" }).where(eq(schema.agentRuns.id, ctx.runId));
+  const resumed = t.engine.tools.executeApproved(ctx, approval);
+  const [next] = (await poll({ wait: true })).offers;
+  if (!next) throw new Error("the approval sent nothing");
+  expect(planOf(next)).toEqual({
+    action: "plan",
+    tab: "shop",
+    resume: "h1",
+    steps: [{ action: "wait", text: "Thank you" }],
+  });
+  await answer(next.id, { ok: true, text: "Paid" });
+  expect(await resumed).toMatchObject({ isError: false });
+}, 30_000);
+
+test("a plan called off is one the extension hears about, so it stops between two steps", async () => {
+  const { working, poll, answer } = await setup();
+  const { invoke } = await working();
+  const stop = new AbortController();
+  const asked = invoke({ action: "read", tab: "shop" }, stop.signal);
+  const [offer] = (await poll({ wait: true })).offers;
+  if (!offer) throw new Error("no work");
+  const listening = poll({ wait: true, running: [offer.id] });
+  stop.abort();
+  expect((await listening).ended).toEqual([offer.id]);
+  expect((await answer(offer.id, { ok: true, text: "Late" })).status).toBe(409);
+  await asked;
+}, 30_000);
+
+test("an extension from before plans gets the same steps one command at a time", async () => {
+  const { working, poll, answer, extension, agentIds } = await setup(["Mel"]);
+  await poll({ protocol: 1 });
+  const [dev, mel] = await Promise.all(agentIds.map((id) => working(id)));
+  const steps = [
+    { action: "click", on: "Save" },
+    { action: "press", on: "Search", key: "Enter" },
+  ];
+  const asked = dev?.invoke({ steps, tab: "shop" });
+  const page = (label: string) =>
+    JSON.stringify({ controls: [{ ref: `r-${label}`, kind: "button", label }], text: "" });
+  const did: unknown[] = [];
+  const serve = async (text: string) => {
+    const { offers } = await poll({ wait: true, protocol: 1 });
+    const [offer] = offers;
+    if (!offer) throw new Error("no work");
+    did.push(offer.command);
+    // Another agent's command waits for its turn: that extension would refuse it.
+    expect((await poll({ protocol: 1 })).offers).toEqual([]);
+    expect((await extension("begin", { id: offer.id })).status).toBe(200);
+    expect((await answer(offer.id, { ok: true, text })).status).toBe(204);
+  };
+  await serve(page("Save"));
+  await serve("Clicked.");
+  await serve(page("Search"));
+  await serve("Key sent.");
+  await serve(page("After"));
+  const result = await asked;
+  if (result?.type !== "result") throw new Error("no result");
+  expect(result.output.isError).toBe(false);
+  expect(result.output.content).toContain("After");
+  expect(did).toEqual([
+    { action: "read", tab: "shop" },
+    { action: "click", tab: "shop", ref: "r-Save" },
+    { action: "read", tab: "shop" },
+    { action: "press", tab: "shop", ref: "r-Search", key: "Enter" },
+    { action: "read", tab: "shop" },
+  ]);
+  const both = [dev?.invoke({ action: "tabs" }), mel?.invoke({ action: "tabs" })];
+  await serve("[]");
+  await serve("[]");
+  await Promise.all(both);
+}, 30_000);

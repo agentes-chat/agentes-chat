@@ -1,9 +1,10 @@
 import type { PubSub } from "@agenteschat/adapters";
 import {
+  BROWSER_PROTOCOL,
   type BrowserAnswer,
-  type BrowserCommand,
   type BrowserOffer,
   browserSite,
+  DEVICE_LIMITS,
 } from "@agenteschat/adapters/browser-device";
 import { and, type Database, eq, gt, inArray, isNotNull, isNull, lt, schema, sql } from "@agenteschat/db";
 import { UUID } from "../authority";
@@ -37,12 +38,14 @@ export interface BrowserLinkDeps extends BrowserDeviceDeps {
   secret: string;
 }
 
+type Request = BrowserOffer["command"];
+
 /** Keep the waiting command and its answer opaque even to a database dump. Each direction has its own binding. */
 function box(secret: string, c: Pick<Call, "id" | "orgId" | "deviceId" | "runId" | "agentId">) {
   const key = Buffer.from(deriveSecret(secret, "browser-device-calls"), "hex");
   const aad = [c.orgId, c.deviceId, c.agentId, c.runId, c.id].join("/");
   return {
-    seal: (kind: "request" | "reply", data: BrowserAnswer | BrowserCommand) =>
+    seal: (kind: "request" | "reply", data: BrowserAnswer | Request) =>
       aesGcmEncrypt(key, Buffer.from(JSON.stringify(data)), `${aad}/${kind}`),
     open: <T>(kind: "request" | "reply", data: string): T =>
       JSON.parse(aesGcmDecrypt(key, data, `${aad}/${kind}`).toString("utf8")),
@@ -95,31 +98,53 @@ const gone = () => new ConflictError("This browser request is no longer active")
 
 /** Rechecked when offering the action and again after any local permission prompt. */
 async function permit(deps: BrowserLinkDeps, call: Call) {
-  const [target] = await browsersForRun(deps.db, call, call.deviceId);
+  const [[target]] = await Promise.all([
+    browsersForRun(deps.db, call, call.deviceId),
+    assertCanWork(deps.db, call.orgId, call.agentId),
+  ]);
   if (!target || target.device.paused) throw gone();
-  await assertCanWork(deps.db, call.orgId, call.agentId);
   const browser = await pairedBrowser(deps.db, target.device);
   if (!browser.agents.some((a) => a.id === call.agentId)) throw new ForbiddenError();
-  const command = box(deps.secret, call).open<BrowserCommand>("request", call.command);
+  const command = box(deps.secret, call).open<Request>("request", call.command);
   const { domains, agentName } = target;
-  if ("url" in command && !browserSite(command.url, domains)) throw new ForbiddenError("This site isn't allowed");
+  if (!sitesAllowed(command, domains)) throw new ForbiddenError("This site isn't allowed");
   return { command, domains, agentName };
 }
 
-/** Subscribe before reading, so even an answer between the read and the wait wakes the caller. */
-function wakeOnChange(pubsub: PubSub, deviceId: string, waitingFor: "call" | "answer", signal?: AbortSignal) {
+/** Every address in it, a plan's steps included. The extension checks each again where it leads. */
+const sitesAllowed = (command: Request, domains: string[] | null) =>
+  (command.action === "plan" ? command.steps : [command]).every(
+    (step) => !("url" in step) || (typeof step.url === "string" && !!browserSite(step.url, domains)),
+  );
+
+/** Subscribe before reading, so even an answer between the read and the wait wakes the caller. `id`: only its answer. */
+function wakeOnChange(
+  pubsub: PubSub,
+  deviceId: string,
+  waitingFor: "call" | "answer",
+  signal?: AbortSignal,
+  id?: string,
+) {
   let wake: (() => void) | undefined;
   let changed = false;
+  let regranted = false;
   const notify = () => {
     changed = true;
     wake?.();
   };
   // A reply wakes the agent, never the extension's next poll. Grant changes must wake both.
-  const off = pubsub.subscribe(browserDeviceTopic(deviceId), ({ type }) => {
-    if (type === waitingFor || type === "changed") notify();
+  const off = pubsub.subscribe(browserDeviceTopic(deviceId), ({ type, call }) => {
+    if ((type === waitingFor && (!id || call === undefined || call === id)) || type === "changed") {
+      regranted ||= type === "changed";
+      notify();
+    }
   });
   signal?.addEventListener("abort", notify);
   return {
+    /** Who may use the browser changed meanwhile. */
+    get regranted() {
+      return regranted;
+    },
     async wait(ms: number) {
       if (!changed && !signal?.aborted && ms > 0) {
         await new Promise<void>((resolve) => {
@@ -140,47 +165,42 @@ function wakeOnChange(pubsub: PubSub, deviceId: string, waitingFor: "call" | "an
   };
 }
 
-const signalDevice = ({ pubsub }: BrowserDeviceDeps, deviceId: string, type: "call" | "answer") =>
-  pubsub.publish(browserDeviceTopic(deviceId), { type }).catch(() => {});
+const signalDevice = ({ pubsub }: BrowserDeviceDeps, deviceId: string, type: "call" | "answer", call?: string) =>
+  pubsub.publish(browserDeviceTopic(deviceId), { type, ...(call ? { call } : {}) }).catch(() => {});
 
 const expired = { ok: false, text: "This browser action stopped or expired. Check the tab before trying it again." };
 
-/** One command in flight per browser, even when two different server replicas have work for it. */
+/** Work for a person's browser, answered. Any number at once, from one agent or several (ADR 0335 §7). */
 export async function callPersonalBrowser(
   deps: BrowserLinkDeps,
   ctx: Run & { signal?: AbortSignal },
   deviceId: string,
-  command: BrowserCommand,
+  command: Request,
 ): Promise<BrowserAnswer> {
   if (ctx.signal?.aborted) return expired;
   const [target] = await browsersForRun(deps.db, ctx, deviceId);
   if (!target) return { ok: false, text: "This browser isn't shared with you here." };
   if (target.device.paused || !browserDeviceView(target.device, []).online)
     return { ok: false, text: "The person's browser is paused or offline. Ask them to reconnect or resume it." };
-  if ("url" in command && !browserSite(command.url, target.domains))
-    return { ok: false, text: "This site isn't allowed." };
+  if (!sitesAllowed(command, target.domains)) return { ok: false, text: "This site isn't allowed." };
 
   const { orgId, agentId, runId } = ctx;
   const id = Bun.randomUUIDv7();
   const ids = { orgId, agentId, runId, id, deviceId };
   const crypt = box(deps.secret, ids);
-  const expiresAt = new Date(Date.now() + 120_000);
   const { db } = deps;
-  await db
-    .delete(calls)
-    .where(and(eq(calls.orgId, orgId), eq(calls.deviceId, deviceId), lt(calls.expiresAt, new Date())));
-  const [placed] = await db
-    .insert(calls)
-    .values({ ...ids, command: crypt.seal("request", command), expiresAt })
-    .onConflictDoNothing()
-    .returning({ id: calls.id });
-  if (!placed) return { ok: false, text: "This browser is busy with another action. Wait for it to finish." };
   const onCall = and(eq(calls.orgId, orgId), eq(calls.id, id));
-  const waiter = wakeOnChange(deps.pubsub, deviceId, "answer", ctx.signal);
+  const waiter = wakeOnChange(deps.pubsub, deviceId, "answer", ctx.signal, id);
+  let answered = false;
   try {
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 120_000);
+    await db.delete(calls).where(and(eq(calls.orgId, orgId), eq(calls.deviceId, deviceId), lt(calls.expiresAt, now)));
+    await db.insert(calls).values({ ...ids, command: crypt.seal("request", command), expiresAt });
     void signalDevice(deps, deviceId, "call");
     while (!ctx.signal?.aborted && Date.now() < expiresAt.getTime()) {
       const [row] = await db.select({ reply: calls.reply }).from(calls).where(onCall);
+      answered = !row || !!row.reply;
       if (!row) return expired;
       if (row.reply) return crypt.open<BrowserAnswer>("reply", row.reply);
       // If an instance missed a NOTIFY it can still recover the result.
@@ -190,64 +210,121 @@ export async function callPersonalBrowser(
   } finally {
     waiter.dispose();
     await db.delete(calls).where(onCall);
+    // The extension hears that a plan under way was called off, and stops it between two steps.
+    if (!answered) void signalDevice(deps, deviceId, "call");
   }
 }
 
 const forDevice = (device: BrowserDeviceRow) =>
   and(eq(calls.orgId, device.orgId), eq(calls.deviceId, device.id), gt(calls.expiresAt, new Date()));
 
+export interface BrowserPoll {
+  wait?: boolean;
+  /** What the extension speaks (`BROWSER_PROTOCOL`). Absent: a version before plans. */
+  protocol?: number;
+  /** The plans it is on now, so the answer says which of them were called off. */
+  running?: string[];
+}
+export interface BrowserWork {
+  offers: BrowserOffer[];
+  ended: string[];
+}
+
 /** The extension polls below Chromium's worker idle limit. Neither end replays a command after a lost reply. */
 export async function pollPersonalBrowser(
   deps: BrowserLinkDeps,
   device: BrowserDeviceRow,
+  { wait = true, protocol = 1, running = [] }: BrowserPoll = {},
   signal?: AbortSignal,
-  wait = true,
-): Promise<BrowserOffer | null> {
+): Promise<BrowserWork> {
   const { db } = deps;
+  const plans = protocol >= BROWSER_PROTOCOL;
   const waiter = wakeOnChange(deps.pubsub, device.id, "call", signal);
   try {
     const [live] = await db
       .update(devices)
-      .set({ lastSeenAt: new Date() })
+      .set({ lastSeenAt: new Date(), protocol: Math.min(protocol, BROWSER_PROTOCOL) })
       .where(and(eq(devices.id, device.id), eq(devices.orgId, device.orgId), eq(devices.tokenHash, device.tokenHash)))
       .returning();
     if (!live) throw new UnauthorizedError();
     if (!device.lastSeenAt || device.lastSeenAt.getTime() < Date.now() - BROWSER_STALE_MS)
       void notifyBrowser(deps, live);
-    const take = async () => {
-      const [call] = await db
+    const mine = forDevice(live);
+    const look = async () => {
+      const [taken, ended] = await Promise.all([
+        live.paused ? [] : plans ? takeAll() : takeOne(),
+        running.length
+          ? db
+              .select({ id: calls.id })
+              .from(calls)
+              .where(and(mine, inArray(calls.id, running)))
+              .then((rows) => running.filter((id) => !rows.some((r) => r.id === id)))
+          : [],
+      ]);
+      return { taken, ended };
+    };
+    const takeAll = () =>
+      db
+        .update(calls)
+        .set({ state: "started" })
+        .where(and(mine, eq(calls.state, "pending")))
+        .returning();
+    /** An extension from before plans refuses a second command while it is on one, so the others wait here. */
+    const takeOne = async () => {
+      const [busy] = await db
+        .select({ id: calls.id })
+        .from(calls)
+        .where(and(mine, inArray(calls.state, ["offered", "started"])))
+        .limit(1);
+      if (busy) return [];
+      const next = db
+        .select({ id: calls.id })
+        .from(calls)
+        .where(and(mine, eq(calls.state, "pending")))
+        .orderBy(calls.id)
+        .limit(1);
+      return db
         .update(calls)
         .set({ state: "offered" })
-        .where(and(forDevice(live), eq(calls.state, "pending")))
+        .where(and(mine, eq(calls.state, "pending"), inArray(calls.id, next)))
         .returning();
-      return call;
     };
-    let call = live.paused ? undefined : await take();
-    if (!call && wait) {
-      await waiter.wait(18_000);
-      if (!signal?.aborted && !live.paused) call = await take();
+    let { taken, ended } = await look();
+    const end = Date.now() + 18_000;
+    while (wait && !taken.length && !ended.length && !waiter.regranted && !signal?.aborted && Date.now() < end) {
+      await waiter.wait(end - Date.now());
+      if (!signal?.aborted) ({ taken, ended } = await look());
     }
-    if (!call) return null;
-    try {
-      return { id: call.id, agentId: call.agentId, expiresAt: call.expiresAt.getTime(), ...(await permit(deps, call)) };
-    } catch {
-      await db.delete(calls).where(and(eq(calls.orgId, device.orgId), eq(calls.id, call.id)));
-      void signalDevice(deps, live.id, "answer");
-      return null;
-    }
+    const offers = await Promise.all(
+      taken.map(async (call): Promise<BrowserOffer | null> => {
+        try {
+          const { id, agentId, expiresAt } = call;
+          return { id, agentId, expiresAt: expiresAt.getTime(), ...(await permit(deps, call)) };
+        } catch {
+          await db.delete(calls).where(and(eq(calls.orgId, device.orgId), eq(calls.id, call.id)));
+          void signalDevice(deps, live.id, "answer", call.id);
+          return null;
+        }
+      }),
+    );
+    return { offers: offers.filter((o) => o !== null), ended };
   } finally {
     waiter.dispose();
   }
 }
 
-/** A one-use go-ahead, requested by the extension immediately before acting. */
+/**
+ * The go-ahead again, right before acting: once for a command from before plans, and for a plan after a person was
+ * asked something in the panel.
+ */
 export async function beginBrowserAction(deps: BrowserLinkDeps, device: BrowserDeviceRow, id: string) {
   const [call] = await deps.db
     .select()
     .from(calls)
-    .where(and(forDevice(device), eq(calls.id, id), eq(calls.state, "offered")));
+    .where(and(forDevice(device), eq(calls.id, id), inArray(calls.state, ["offered", "started"])));
   if (!call) throw gone();
-  const { domains } = await permit(deps, call);
+  const { domains, command } = await permit(deps, call);
+  if (command.action === "plan") return { domains };
   const [started] = await deps.db
     .update(calls)
     .set({ state: "started" })
@@ -270,9 +347,13 @@ export async function answerBrowserAction(
     .where(and(forDevice(device), eq(calls.id, id), state));
   if (!call) throw gone();
   const crypt = box(deps.secret, call);
-  const command = crypt.open<BrowserCommand>("request", call.command);
-  if (answer.image !== undefined && (!answer.ok || command.action !== "screenshot"))
-    throw new ValidationError("Unexpected image");
+  const command = crypt.open<Request>("request", call.command);
+  const plan = command.action === "plan" ? command : null;
+  const { hold } = answer;
+  if (hold && (answer.ok || !plan || hold.step >= plan.steps.length)) throw new ValidationError("Unexpected decision");
+  const pictures = plan ? plan.steps.some((s) => s.action === "screenshot") : command.action === "screenshot";
+  if (answer.image !== undefined && (!answer.ok || !pictures)) throw new ValidationError("Unexpected image");
+  if (answer.text.length > DEVICE_LIMITS.text) throw new ValidationError("The answer is too long");
   if (answer.ok) await permit(deps, call);
   const [done] = await deps.db
     .update(calls)
@@ -280,5 +361,7 @@ export async function answerBrowserAction(
     .where(and(forDevice(device), eq(calls.id, id), state))
     .returning({ id: calls.id });
   if (!done) throw gone();
-  await signalDevice(deps, device.id, "answer");
+  await signalDevice(deps, device.id, "answer", id);
+  // The next one waits for this one there (`takeOne`).
+  if (!plan) await signalDevice(deps, device.id, "call");
 }

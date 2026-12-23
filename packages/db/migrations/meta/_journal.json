@@ -3396,6 +3396,13 @@
       "when": 1798047394144,
       "tag": "0525_push_devices_elsewhere",
       "breakpoints": true
+    },
+    {
+      "idx": 526,
+      "version": "7",
+      "when": 1798067897015,
+      "tag": "0526_browser_plans",
+      "breakpoints": true
     }
   ]
 }

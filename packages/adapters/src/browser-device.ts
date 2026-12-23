@@ -10,6 +10,7 @@ export const DEVICE_ACTIONS = [
   "fill",
   "select",
   "press",
+  "wait",
   "screenshot",
   "close",
 ] as const;
@@ -37,7 +38,27 @@ type BrowserStep =
   | { action: "click"; tab: string; ref: string }
   | { action: "fill" | "select"; tab: string; ref: string; text: string }
   | { action: "press"; tab: string; ref: string; key: (typeof DEVICE_KEYS)[number] }
-  | { action: "scroll"; tab: string; pixels: number };
+  | { action: "scroll"; tab: string; pixels: number }
+  /** Until these words are on the page, or a few seconds went by. */
+  | { action: "wait"; tab: string; text: string };
+
+/**
+ * How an extension takes work. From 2 on it says so as it polls, and gets whole plans, several at once, each already
+ * started (ADR 0335 §7). Before that: one command at a time, begun by a request of its own.
+ */
+export const BROWSER_PROTOCOL = 2;
+export const PLAN_STEPS = 20;
+
+/** One step of a plan: a command whose tab may be the plan's own and whose control may be named by its words (`on`). */
+export type PlanStep = { action: BrowserAction; on?: string } & Record<string, unknown>;
+export interface BrowserPlan {
+  action: "plan";
+  /** The tab of the steps that name none. Left out: the one this agent used last. */
+  tab?: string;
+  steps: PlanStep[];
+  /** The `BrowserHold` a person approved: do exactly that action first, if the page still shows what they saw. */
+  resume?: string;
+}
 
 export interface BrowserOffer {
   id: string;
@@ -45,7 +66,25 @@ export interface BrowserOffer {
   agentName: string;
   expiresAt: number;
   domains: string[] | null;
-  command: BrowserCommand;
+  command: BrowserCommand | BrowserPlan;
+}
+
+/** An action the extension stopped at for a person (ADR 0335 §5): what their card shows. Written by the page. */
+export interface BrowserHold {
+  id: string;
+  risk: BrowserRisk;
+  /** The page it is on. */
+  site: string;
+  /** The control's own name. */
+  target?: string;
+  /** What would be typed or chosen. */
+  value?: string;
+  /** Where the control leads, when that is another site. */
+  link?: string;
+  /** Its place among the plan's steps. Those after it haven't run. */
+  step: number;
+  /** The tab it is on, for the steps after it. */
+  tab?: string;
 }
 
 export interface BrowserAnswer {
@@ -53,6 +92,8 @@ export interface BrowserAnswer {
   text: string;
   /** Only the answer to a screenshot. A JPEG, base64, without a data URL header. */
   image?: string;
+  /** With `ok` false: the plan stopped before this action, which a person decides. */
+  hold?: BrowserHold;
 }
 
 export interface BrowserAgent {
@@ -135,6 +176,8 @@ function browserStep(input: unknown): BrowserStep | null {
       return { action, tab };
     case "navigate":
       return typeof url === "string" && browserSite(url) ? { action, tab, url } : null;
+    case "wait":
+      return typeof text === "string" && text.trim() && text.length <= 200 ? { action, tab, text } : null;
     case "scroll":
       return typeof pixels === "number" && Number.isInteger(pixels) && Math.abs(pixels) <= 4000
         ? { action, tab, pixels }
@@ -151,4 +194,93 @@ function browserStep(input: unknown): BrowserStep | null {
     default:
       return null;
   }
+}
+
+const named = (step: PlanStep) => typeof step.on === "string" && !!step.on.trim() && step.ref === undefined;
+
+/** A step as the command it stands for, on this tab. `on` is still to be found: until then its ref is a placeholder. */
+export function stepCommand(step: PlanStep, tab: string | undefined): { command: BrowserCommand; on?: string } | null {
+  const { on, ...rest } = step;
+  if (on !== undefined && (typeof on !== "string" || on.length > 120)) return null;
+  const input = { ...rest, tab: rest.tab ?? tab };
+  if (!named(step)) {
+    const command = browserCommand(input);
+    return command && { command };
+  }
+  const command = browserCommand({ ...input, ref: "named" });
+  return command && "ref" in command ? { command, on } : null;
+}
+
+/** The first step that can't be sent as written, before any runs. Half a plan is never the agent's slip. */
+export const badStep = (steps: PlanStep[]) => steps.findIndex((step) => !stepCommand(step, "tab"));
+
+/** The same narrowing for a whole plan, on both sides of the link. */
+export function browserPlan(input: unknown): BrowserPlan | null {
+  if (!input || typeof input !== "object") return null;
+  const { action, tab, steps, resume } = input as Record<string, unknown>;
+  if (action !== "plan" || !Array.isArray(steps) || steps.length > PLAN_STEPS || (!steps.length && !resume))
+    return null;
+  if ((tab !== undefined && !handle(tab)) || (resume !== undefined && !handle(resume))) return null;
+  if (steps.some((s) => !s || typeof s !== "object") || badStep(steps) >= 0) return null;
+  return { action, steps, ...(tab === undefined ? {} : { tab }), ...(resume === undefined ? {} : { resume }) };
+}
+
+/** What a step leaves behind for the next: its answer and the tab the agent is on now (null: it closed it). */
+export type StepResult = { answer: BrowserAnswer; tab?: string | null };
+export interface PlanDriver {
+  step(step: PlanStep, tab: string | undefined, resume?: string): Promise<StepResult>;
+  /** The page as it is after what the plan did, in at most `room` characters. */
+  look(tab: string, room: number): Promise<BrowserAnswer>;
+  /** Milliseconds this plan still has. */
+  left(): number;
+}
+const LOOKS = new Set<BrowserAction>(["tabs", "read", "screenshot", "wait", "focus", "scroll", "close"]);
+const STEP_TEXT = 6_000;
+
+/**
+ * Runs a plan's steps in order. It stops at the first that fails or that a person must decide, says what was done, and
+ * ends with the page after a change, so the agent never spends a turn asking for it.
+ */
+export async function runSteps(driver: PlanDriver, plan: BrowserPlan): Promise<BrowserAnswer> {
+  const queue: { step: PlanStep; resume?: string }[] = plan.steps.map((step) => ({ step }));
+  if (plan.resume) queue.unshift({ step: { action: "click" }, resume: plan.resume });
+  const single = queue.length === 1;
+  const lines: string[] = [];
+  let { tab } = plan;
+  let image: string | undefined;
+  let changed = false;
+  let ok = true;
+  let hold: BrowserHold | undefined;
+  for (const [i, { step, resume }] of queue.entries()) {
+    const { answer, tab: next }: StepResult =
+      driver.left() > 0
+        ? await driver.step(step, tab, resume)
+        : { answer: { ok: false, text: "Out of time. Send the steps that are left." } };
+    const read = answer.ok && (step.action === "read" || step.action === "tabs");
+    const text = read ? answer.text : answer.text.slice(0, STEP_TEXT);
+    if (!answer.hold) lines.push(single ? text : `${i + 1}. ${text}`);
+    if (next !== undefined) tab = next ?? undefined;
+    image = answer.image ?? image;
+    if (answer.ok) {
+      changed = read ? false : changed || !LOOKS.has(step.action);
+      continue;
+    }
+    ok = false;
+    hold = answer.hold && { ...answer.hold, step: i - (plan.resume ? 1 : 0), ...(tab ? { tab } : {}) };
+    const rest = queue.length - i - 1;
+    if (rest && !hold) lines.push(`Stopped here. ${rest} more ${rest === 1 ? "step" : "steps"} didn't run.`);
+    break;
+  }
+  const said = lines.join("\n");
+  // After a failure too: the page as it is is what the agent needs to go on.
+  if (tab && !hold && (changed || !ok) && driver.left() > 0) {
+    const page = await driver.look(tab, DEVICE_LIMITS.text - Math.min(said.length, DEVICE_LIMITS.text / 2) - 2);
+    if (page.ok) lines.push(page.text);
+  }
+  return {
+    ok,
+    text: lines.join("\n").slice(0, DEVICE_LIMITS.text),
+    ...(image && ok ? { image } : {}),
+    ...(hold ? { hold } : {}),
+  };
 }
