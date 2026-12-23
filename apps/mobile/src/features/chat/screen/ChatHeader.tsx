@@ -361,6 +361,7 @@ export function ChatHeader({
         <ThreadPill
           coding={coding}
           readOnly={readOnly}
+          state={info?.state}
           title={pillTitle}
           subtitle={pillSubtitle}
           onPress={codeId ? pressCode : pressOptions}
@@ -421,6 +422,7 @@ export function ChatHeader({
       pillSubtitle,
       coding,
       readOnly,
+      info?.state,
       codeId,
       pressCode,
       threadExtra,
