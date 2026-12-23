@@ -1167,8 +1167,12 @@ export async function buildRunContext(
     workspaceMode(db, run.orgId),
   ]);
   const personal = mode === "personal";
-  if (options.stranger && org && channel && triggerRows[0])
-    return strangerContext(db, run, agent, options, { org, channel, trigger: triggerRows[0], personal });
+  if (options.stranger) {
+    const trigger = triggerRows[0];
+    // Never the full prompt below in its place.
+    if (!org || !channel || !trigger) throw new Error("The email's conversation is gone");
+    return strangerContext(db, run, agent, options, { org, channel, trigger, personal });
+  }
   // A range from another channel counts only while everyone here can still see it (re-checked, cached).
   const rawRange = threadInfo?.range ?? null;
   const range =

@@ -98,6 +98,8 @@ const READS = [
   tool("read_wiki_page", "wiki:read"),
   tool("list_issues", "issues:read"),
   tool("read_file", "sandbox:files"),
+  tool("read_artifact", "drive:read"),
+  tool("pg_shop_query", "database:read", { connectionId: APP, connectorLabel: "Shop" }),
   appTool("desk_read", "read"),
 ];
 const SEND = tool("mail_own_send", "", { sensitive: true });
