@@ -1,6 +1,6 @@
 import { expect, spyOn, test } from "bun:test";
 import { manyUsageRows, usageFirstDay, usageRunsOut } from "../../../web/test/fakes/usage-overview";
-import { spokenActions } from "../native";
+import { motion, spokenActions } from "../native";
 import {
   controls,
   type FakeState,
@@ -136,4 +136,31 @@ test("Recap: its pictures turn, and the one on screen goes to be shared", async 
   expect(picture().getAttribute("aria-label")).toMatch(/^Night shift: \d+ /);
   await press("Share this one");
   expect(on().getByRole("radio", { name: "Night shift" }).getAttribute("aria-checked")).toBe("true");
+});
+
+test("Recap: a picture's time runs only once it is drawn, and the last one stays", async () => {
+  const { small } = posterPicture;
+  const { less } = motion;
+  motion.less = false;
+  let draw = () => {};
+  const drawing = new Promise<void>((done) => {
+    draw = done;
+  });
+  posterPicture.small = async (...shot) => {
+    await drawing;
+    return await small(...shot);
+  };
+  try {
+    await show(<UsageRecap period="last30" />);
+    const said = () => on().getByRole("slider").getAttribute("aria-label");
+    expect(said()).toStartWith("City: ");
+    draw();
+    // Here an animation is over as it starts: every picture's time passes, and the story stops on its last.
+    for (let i = 0; i < 8; i++) await settle();
+    expect(said()).not.toStartWith("City: ");
+    expect(pressable("Play")).not.toBeNull();
+  } finally {
+    motion.less = less;
+    posterPicture.small = small;
+  }
 });

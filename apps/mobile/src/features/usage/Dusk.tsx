@@ -47,8 +47,9 @@ export function Dusk({
   height,
   style,
 }: {
-  before: SkImage | null;
-  after: SkImage | null;
+  /** Without one, the other stands alone. */
+  before: SkImage | null | undefined;
+  after: SkImage | null | undefined;
   /** 0: `before`; 1: `after`. */
   k: SharedValue<number>;
   /** From the ground up; without it, from the top down. */

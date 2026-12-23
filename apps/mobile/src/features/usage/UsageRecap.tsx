@@ -74,7 +74,11 @@ function Story({
   const window = useWindowDimensions();
   const scenes = useMemo(() => postersOf(data), [data]);
   const last = scenes.length - 1;
-  const [at, setAt] = useState(0);
+  // A new one on every turn, the first picture's own again too: its time starts over.
+  const [turn, setTurn] = useState({ at: 0 });
+  const { at } = turn;
+  // The picture on screen is drawn, or couldn't be: only then its time runs.
+  const [drawn, setDrawn] = useState<PosterId | null>(null);
   // Without motion nothing turns by itself.
   const [paused, setPaused] = useState(reduced);
   const played = useSharedValue(0);
@@ -86,16 +90,18 @@ function Story({
       cancelAnimation(played);
       played.value = 0;
       ended.current = false;
-      setAt(Math.max(0, Math.min(last, to)));
+      const next = Math.max(0, Math.min(last, to));
+      if (next !== at) setDrawn(null);
+      setTurn({ at: next });
     },
-    [last, played],
+    [at, last, played],
   );
   const over = useCallback(() => {
-    if (at < last) return go(at + 1);
+    if (turn.at < last) return go(turn.at + 1);
     ended.current = true;
     setPaused(true);
-  }, [at, last, go]);
-  const waits = paused || still;
+  }, [turn, last, go]);
+  const waits = paused || still || drawn !== id;
   useEffect(() => {
     if (waits) return;
     played.value = withTiming(1, { duration: HOLD_MS * (1 - played.value), easing: Easing.linear }, (done) => {
@@ -123,7 +129,19 @@ function Story({
         accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
         onAccessibilityAction={(e) => go(at + (e.nativeEvent.actionName === "increment" ? 1 : -1))}
       >
-        <Scene key={id} id={id} data={data} format={format} box={box} />
+        {/* The next one is drawn while this one plays. */}
+        {scenes.slice(at, at + 2).map((scene) => (
+          <Scene
+            key={scene}
+            id={scene}
+            now={scene === id}
+            draws={scene === id || drawn === id}
+            onDrawn={setDrawn}
+            data={data}
+            format={format}
+            box={box}
+          />
+        ))}
       </View>
       <Pressable style={[styles.side, styles.before]} onPress={() => go(at - 1)} aria-hidden />
       <Pressable style={[styles.side, styles.after]} onPress={() => go(at + 1)} aria-hidden />
@@ -150,14 +168,21 @@ function Story({
   );
 }
 
-/** One picture, rising from its own empty ground. */
+/** One picture, rising from its own empty ground once it is on screen. */
 function Scene({
   id,
+  now,
+  draws,
+  onDrawn,
   data,
   format,
   box,
 }: {
   id: PosterId;
+  /** On screen. */
+  now: boolean;
+  draws: boolean;
+  onDrawn: (id: PosterId) => void;
   data: PosterData;
   format: "tall" | "story";
   box: { width: number; height: number };
@@ -165,15 +190,17 @@ function Scene({
   const reduced = useReducedMotion();
   const look = { night: true, workspace: true, names: true, cost: false };
   const wide = Math.min(POSTER_SIZES[format].w, box.width * 3);
-  const ground = usePosterImage(reduced ? null : { id, format, data, look: { ...look, reveal: 0 } }, wide);
-  const whole = usePosterImage({ id, format, data, look }, wide);
+  const ground = usePosterImage(draws && !reduced ? { id, format, data, look: { ...look, reveal: 0 } } : null, wide);
+  const whole = usePosterImage(draws ? { id, format, data, look } : null, wide);
   const k = useSharedValue(reduced ? 1 : 0);
-  const ready = ground !== null && whole !== null;
+  const ready = whole !== undefined && (reduced || ground !== undefined);
   useEffect(() => {
-    if (ready) k.value = withTiming(1, { duration: DRAW_MS, easing: EASE_OUT });
-  }, [ready, k]);
+    if (!now || !ready) return;
+    k.value = withTiming(1, { duration: DRAW_MS, easing: EASE_OUT });
+    onDrawn(id);
+  }, [now, ready, k, id, onDrawn]);
   // Until both are there the empty ground alone stands: the whole picture never flashes before it rises.
-  return <Dusk before={ground} after={ready || reduced ? whole : null} k={k} up {...box} />;
+  return now ? <Dusk before={ground} after={ready ? whole : null} k={k} up {...box} /> : null;
 }
 
 function Bar({ state, played }: { state: "done" | "now" | "next"; played: SharedValue<number> }) {

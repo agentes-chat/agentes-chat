@@ -193,6 +193,7 @@ function Choices({
 /** The picture picked, as large as the sheet has room for. The night falls over it, and lifts from it. */
 function Stage({ shot, night }: { shot: PosterShot; night: boolean }) {
   const { t } = useTranslation();
+  const { colors: c } = useTheme();
   const reduced = useReducedMotion();
   const window = useWindowDimensions();
   const { width, height } = fitPoster(POSTER_SIZES[shot.format], window.width - 2 * SHEET_X, STAGE);
@@ -200,7 +201,7 @@ function Stage({ shot, night }: { shot: PosterShot; night: boolean }) {
   const dark = usePosterImage({ ...shot, look: { ...shot.look, night: true } }, width * SHARP);
   const k = useSharedValue(reduced && night ? 1 : 0);
   const opened = useRef(false);
-  const ready = day !== null && dark !== null;
+  const ready = day && dark;
   useEffect(() => {
     if (!ready) return;
     const to = night ? 1 : 0;
@@ -215,7 +216,7 @@ function Stage({ shot, night }: { shot: PosterShot; night: boolean }) {
       accessibilityRole="image"
       accessibilityLabel={posterAlt(t, shot.data, shot.id)}
     >
-      <View style={[styles.poster, { width, height }]}>
+      <View style={[styles.poster, { width, height, backgroundColor: c.plate }]}>
         <Dusk before={day} after={dark} k={k} width={width} height={height} />
       </View>
     </View>
@@ -239,7 +240,7 @@ function Small({ shot, picked, onPick }: { shot: PosterShot; picked: boolean; on
       }}
       style={[styles.small, picked ? { backgroundColor: c.plate } : null]}
     >
-      <View style={styles.thumb}>
+      <View style={[styles.thumb, { backgroundColor: c.plate }]}>
         <Dusk before={null} after={image} k={still} {...SMALL} />
       </View>
       <Text variant="caption" tone={picked ? "ink" : "muted"} style={picked ? styles.picked : null}>
