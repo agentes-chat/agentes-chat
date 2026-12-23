@@ -23597,7 +23597,7 @@ export const en = {
       call_recap: "Call recap: {{name}}",
       /** The right hand's card for a call's recording (its video, when saved, is under it); also the video file's title. */
       call_recording: "Call recording: {{name}}",
-      /** The agent's own card as it goes to a Google Meet, Teams or Zoom meeting: the card under it says how it is going. */
+      /** Lodi's own card as it goes to a Google Meet or Teams meeting: the card under it says how it is going. */
       call_meeting: "{{name}}: outside meeting",
       /** The right hand, once per call, when the workspace used its voice time for the month (ADR 0298). */
       call_voice_capped:
