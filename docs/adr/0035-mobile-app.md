@@ -566,8 +566,10 @@ Slack and Discord all keep what you switch between under the same pull from the 
 - **One menu, under the home** (`features/menu`): the workspaces, the places of the one you are in, and you at the foot.
   The home lies over it and slides off to the right. A strip of 78 stays in sight, the column its rows' faces stand in,
   and a tap on it, a pull to the left or Android's back brings the home over again.
-- **Two doors**: a pull to the right anywhere on Conversas and a tap on the workspace's name. Holding the name opens the
-  workspaces as a sheet, which is also what a tap does in a wide window, where there is no menu.
+- **Two doors**: a pull to the right anywhere on Conversas and a tap on the title, whose menu glyph stands first, at the
+  side the menu comes from. An arrow down after the name promised a list under it and opened a panel at the left.
+  Holding the title opens the workspaces as a sheet, which is also what a tap does in a wide window: there is no menu
+  there, and there the arrow is what the title carries.
 - **The pull.** The home is under the finger point for point, takes the screen's own corners over its first 20 points,
   and gives a little past its place. What is in the menu follows it, each row a little behind the one above. Past 104
   points letting go carries it through, said by one light tap (Android's segment tick) and by the mark of the workspace
@@ -588,7 +590,7 @@ Slack and Discord all keep what you switch between under the same pull from the 
   personal workspace is your name alone. Your photo ends the bar of every tab and opens Você. On the iPhone the rows
   dissolve under it as a conversation's do (`BarFade`, in over the first 16 points of scroll): iOS 26's own edge there is
   a gray box on a black page and ends in a hairline that cut them.
-- **Something unread in another workspace is a dot over the title's arrow**, in the ink: that arrow leads to them. The
+- **Something unread in another workspace is a dot over the menu's glyph**, in the ink: that is what leads to them. The
   counts are asked once the launch is over and again, when they are old, as a finger comes near the menu.
 - **It costs the home nothing.** The tabs keep their elements while the menu opens and closes: only the panel draws, and
   what moves is a transform on the UI thread. The panel is made half a second after the launch, hidden, and reads what

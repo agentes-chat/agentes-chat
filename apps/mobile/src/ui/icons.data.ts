@@ -63,6 +63,8 @@ export const ICONS = {
   target: [c(12, 12, 8), c(12, 12, 4), c(12, 12, 0.8, true)],
   list: [p("M9 6.5h11M9 12h11M9 17.5h11"), p("M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01", 2.6)],
   filter: [p("M4 7h16M7 12h10M10 17h4")],
+  /** The menu at the screen's left: two lines from that side, the lower one shorter. */
+  menu: [p("M4 8.5h16M4 15.5h10", 2)],
   reply: [p("M4 5h16v9H11l-4 3.5V14H4Z"), p("M9 9h6")],
   copy: [r(8, 8, 11.5, 11.5, 2.5), p("M5 15.5V6.5A1.5 1.5 0 0 1 6.5 5h9")],
   link: [

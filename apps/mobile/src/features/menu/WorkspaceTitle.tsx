@@ -20,7 +20,10 @@ import { TITLE, titleScale } from "./logic";
 const ANDROID = Platform.OS === "android";
 const MARK = 32;
 const ARROW = 20;
-/** What waits past the arrow: a dot as the lists' own. */
+/** The menu's glyph: its box, and the air its drawing leaves at the box's side. */
+const GLYPH = 24;
+const GLYPH_AIR = 4;
+/** What waits past the menu's glyph, or past the arrow: a dot as the lists' own. */
 const DOT = 8;
 /** What the bar's end takes of its width, with the air before it: you, and beside you the "+" of a wide window. */
 const YOU = 68;
@@ -48,10 +51,12 @@ const NAME_IN = new Keyframe({
 
 /**
  * The workspace you are in, as Conversas' title (ADR 0035, addendum of 2026-12-22): its mark and its name, in the bar
- * itself, and the door to the menu under the home, where the others are. Where there is no menu (a wide window) it
- * opens the workspaces as a sheet, as holding it does anywhere. A personal workspace of yours is your name alone: your
- * photo already ends the bar. As the list goes under the bar it folds to about the size of a bar's own title. A dot
- * over the arrow says that something is unread in a workspace it leads to; asked once the launch is over.
+ * itself, and the door to the menu under the home, where the others are. The menu is at the screen's left, so its glyph
+ * stands there, before the mark. Where there is no menu (a wide window) the title opens the workspaces as a sheet, as
+ * holding it does anywhere, and an arrow down after the name says so. A personal workspace of yours is your name alone:
+ * your photo already ends the bar. As the list goes under the bar the mark and the name fold to about the size of a
+ * bar's own title. A dot over the glyph says that something is unread in a workspace it leads to; asked once the launch
+ * is over.
  */
 export const WorkspaceTitle = memo(function WorkspaceTitle({ y }: { y: SharedValue<number> }) {
   const { t } = useTranslation();
@@ -70,6 +75,9 @@ export const WorkspaceTitle = memo(function WorkspaceTitle({ y }: { y: SharedVal
   if (!org) return null;
   const name = workspaceLabel(org, orgs, face.name);
   const openSheet = () => router.push("/workspaces-sheet");
+  const dot = elsewhere ? (
+    <Animated.View entering={POP_IN} exiting={FADE_OUT} style={[styles.dot, { backgroundColor: colors.ink }]} />
+  ) : null;
   return (
     <PressScale
       fill={false}
@@ -85,24 +93,32 @@ export const WorkspaceTitle = memo(function WorkspaceTitle({ y }: { y: SharedVal
       accessibilityHint={t("mobile.me.workspacesHoldHint")}
       style={[styles.press, { maxWidth: room }]}
     >
-      <Animated.View style={[styles.row, folds]}>
-        {isMine(org) ? null : (
-          <Animated.View key={`mark ${orgId}`} {...(comes ? { entering: MARK_IN } : {})}>
-            <WorkspaceMark org={org} size={MARK} />
+      <View style={styles.row}>
+        {menu ? (
+          <View style={styles.glyph}>
+            <Icon name="menu" size={GLYPH} color={colors.ink} />
+            {dot}
+          </View>
+        ) : null}
+        <Animated.View style={[styles.place, folds]}>
+          {isMine(org) ? null : (
+            <Animated.View key={`mark ${orgId}`} {...(comes ? { entering: MARK_IN } : {})}>
+              <WorkspaceMark org={org} size={MARK} />
+            </Animated.View>
+          )}
+          <Animated.View key={`name ${orgId}`} style={styles.words} {...(comes ? { entering: NAME_IN } : {})}>
+            <Text variant="display2" numberOfLines={1} style={NAME}>
+              {name}
+            </Text>
           </Animated.View>
-        )}
-        <Animated.View key={`name ${orgId}`} style={styles.words} {...(comes ? { entering: NAME_IN } : {})}>
-          <Text variant="display2" numberOfLines={1} style={NAME}>
-            {name}
-          </Text>
+          {menu ? null : (
+            <View style={styles.arrow}>
+              <Icon name="chev" size={ARROW} weight="semibold" color={colors.muted} />
+              {dot}
+            </View>
+          )}
         </Animated.View>
-        <View style={styles.arrow}>
-          <Icon name="chev" size={ARROW} weight="semibold" color={colors.muted} />
-          {elsewhere ? (
-            <Animated.View entering={POP_IN} exiting={FADE_OUT} style={[styles.dot, { backgroundColor: colors.ink }]} />
-          ) : null}
-        </View>
-      </Animated.View>
+      </View>
     </PressScale>
   );
 });
@@ -110,8 +126,11 @@ export const WorkspaceTitle = memo(function WorkspaceTitle({ y }: { y: SharedVal
 const styles = StyleSheet.create({
   // The bar holds a view 16 in: 4 more, and the mark stands over the list's pictures.
   press: { marginLeft: PAGE_X - SCREEN_X, borderRadius: SPACE[3] },
-  row: {
-    minHeight: TOUCH,
+  row: { minHeight: TOUCH, flexDirection: "row", alignItems: "center", gap: SPACE[3] },
+  // Its lines, not its box, stand over the list's pictures.
+  glyph: { marginLeft: -GLYPH_AIR },
+  place: {
+    flexShrink: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: SPACE[3],
@@ -122,6 +141,6 @@ const styles = StyleSheet.create({
   words: { flexShrink: 1 },
   // The arrow belongs to the name: 4 from its last letter.
   arrow: { marginLeft: -SPACE[2] },
-  // Its middle on the arrow's upper right corner, clear of its glyph.
+  // Its middle on the upper right corner of the glyph's box, or the arrow's, clear of the drawing.
   dot: { position: "absolute", top: 0, right: -DOT / 2, width: DOT, height: DOT, borderRadius: DOT / 2 },
 });

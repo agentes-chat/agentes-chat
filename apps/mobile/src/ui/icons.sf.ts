@@ -38,6 +38,7 @@ export const SF_SYMBOLS: Record<IconName, { sf: SFSymbolName; fill?: SFSymbolNam
   target: { sf: "scope" },
   list: { sf: "list.bullet" },
   filter: { sf: "line.3.horizontal.decrease" },
+  menu: null,
   reply: { sf: "text.bubble", fill: "text.bubble.fill" },
   copy: { sf: "doc.on.doc", fill: "doc.on.doc.fill" },
   link: { sf: "link" },
