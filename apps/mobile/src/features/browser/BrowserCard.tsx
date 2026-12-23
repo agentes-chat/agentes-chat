@@ -274,7 +274,6 @@ export const BrowserCard = memo(function BrowserCard({
   useEffect(() => {
     if (mine && live.lost) toast({ title: t(live.lost.words), icon: "x" });
   }, [live.lost]);
-  const doneLabel = handoff?.kind === "takeover" ? t("browser.inCard.handBack") : t("browser.inCard.done");
   // Stop here: the card says so until a new page comes, which only its frames tell (the browser is closed meanwhile).
   const [stoppedAt, setStoppedAt] = useState<string | null>(null);
   useEffect(() => {
@@ -399,7 +398,13 @@ export const BrowserCard = memo(function BrowserCard({
       failedToast,
     );
   };
-  const finishing = useFinishHandoff(handoff, name, doneLabel, undefined, profile ? undefined : pageTyping.onText);
+  const finishing = useFinishHandoff(
+    handoff,
+    name,
+    t("browser.inCard.handBack"),
+    undefined,
+    profile ? undefined : pageTyping.onText,
+  );
   const couldnt = finishing.couldnt;
   // A profile's control has no task to report on: Hand back just hands it back.
   const handBack = () => {
@@ -576,7 +581,13 @@ export const BrowserCard = memo(function BrowserCard({
               ) : null}
             </View>
             {mine && handoff ? (
-              <Button variant="primary" size="sm" label={doneLabel} loading={finishing.finishing} onPress={handBack} />
+              <Button
+                variant="primary"
+                size="sm"
+                label={t("browser.inCard.handBack")}
+                loading={finishing.finishing}
+                onPress={handBack}
+              />
             ) : null}
           </View>
         </EndBand>
@@ -822,11 +833,6 @@ export const BrowserCard = memo(function BrowserCard({
               {typeHint}
               {/* The way back to the agent, as the web's: a word for it, Give up on a request, the main one last. */}
               <View style={styles.back}>
-                {profile ? null : (
-                  <Text variant="footnote" tone="ink" numberOfLines={1} style={styles.semibold}>
-                    {t("browser.inCard.backTitle", grammar)}
-                  </Text>
-                )}
                 <View style={styles.ways}>
                   {profile ? null : (
                     <Button
@@ -843,7 +849,7 @@ export const BrowserCard = memo(function BrowserCard({
                   <Button
                     variant="primary"
                     size="sm"
-                    label={profile ? t("browser.profiles.handBack") : doneLabel}
+                    label={profile ? t("browser.profiles.handBack") : t("browser.inCard.handBack")}
                     loading={finishing.finishing}
                     onPress={handBack}
                   />
@@ -888,7 +894,7 @@ export const BrowserCard = memo(function BrowserCard({
               variant="secondary"
               size="sm"
               icon="check"
-              label={doneLabel}
+              label={t("browser.inCard.handBack")}
               loading={finishing.finishing}
               onPress={handBack}
             />

@@ -40,6 +40,7 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useActors } from "@/components/actors";
 import { ModelPickerButton } from "@/components/ai/ModelPicker";
+import { AppStoreLink } from "@/components/app-store-context";
 import { ScreenPanelContext } from "@/components/browser/screen-panel";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -599,6 +600,7 @@ function FailedBar({ session }: { session: CodeSession }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const retry = useRetryCodeSession(org.id, session.id);
+  const noAccess = session.worktree.errorCode === "github_access";
   return (
     <Notice
       tone="danger"
@@ -606,12 +608,19 @@ function FailedBar({ session }: { session: CodeSession }) {
       className="code-failed"
       title={t("codeSessions.view.failed")}
       action={
-        <Button size="sm" loading={retry.isPending} onClick={() => retry.mutate()}>
-          {t("codeSessions.view.retry")}
-        </Button>
+        <>
+          {noAccess && (
+            <Button size="sm" asChild>
+              <AppStoreLink>{t("mail.routine.openConnectors")}</AppStoreLink>
+            </Button>
+          )}
+          <Button size="sm" loading={retry.isPending} onClick={() => retry.mutate()}>
+            {t("codeSessions.view.retry")}
+          </Button>
+        </>
       }
     >
-      {session.worktree.errorCode === "github_access" ? t("codeSessions.view.githubAccess") : session.worktree.error}
+      {noAccess ? t("codeSessions.view.githubAccess") : session.worktree.error}
     </Notice>
   );
 }
