@@ -155,7 +155,9 @@ Each of those answers still pinged the person and marked the conversation unread
    their devices as a line with `counts: false`) and the "New" line. Anyone else in the conversation hears and counts it
    as before. The message, the list's last line and its order don't change.
 3. **What is never marked.** A message that mentions the person; anything they have to act on (a question, an approval,
-   a secret request, a screen handed to them, a card with buttons, why an agent can't answer); a DM an agent sends for
-   someone; a routine's result; an answer to a message from an outside chat (`via.kind` `surface`). Nor is an answer
-   once the person themselves wrote, since the app's message, in the conversation it goes to or into its run: it answers
-   them too.
+   a secret request, a screen handed to them, a card with buttons, a tool switched off, why an agent can't answer); a DM
+   an agent sends for someone; a routine's result; an answer to a message from an outside chat (`via.kind` `surface`).
+   Nor is an answer once the person themselves took part (`tookPart`), since it answers them too: they wrote, since the
+   app's message, in the conversation it goes to or into a run of the app's request, they answered a question of one, or
+   what they wrote waited on the same run as the app's message (a run that ends unread hands both on to one that answers
+   them together).
