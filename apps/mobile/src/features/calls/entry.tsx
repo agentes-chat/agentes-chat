@@ -1,4 +1,4 @@
-import { keys, useChannels, useDms } from "@agenteschat/client";
+import { keys, useChannels, useControlTakenOver, useDms } from "@agenteschat/client";
 import { inCallWords } from "@agenteschat/client/lib/call-card";
 import { answerWithin, errorText } from "@agenteschat/client/lib/errors";
 import { useQueryClient } from "@tanstack/react-query";
@@ -15,6 +15,7 @@ import { SPACE } from "@/ui/rhythm";
 import { Face } from "../shared/Face";
 import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { useSurface } from "../shared/parts";
+import { useCallAiBefore } from "./CallAi";
 import {
   homeCalls,
   inCall,
@@ -25,11 +26,34 @@ import {
   ringEventOf,
   stripFaces,
 } from "./logic";
-import { callKeys, useCallPresence, useCalls, useCallsAvailable, useLiveCalls } from "./queries";
+import { callKeys, useCall, useCallPresence, useCalls, useCallsAvailable, useLiveCalls } from "./queries";
 import { RecordingDotSaid } from "./RecordingMark";
 import { isCapturing, liveRecordingOf } from "./recording";
 import { callLeft, callNow, joinCall, useCallSession } from "./session";
 import type { CallView } from "./types";
+
+/**
+ * Tells whoever had control of an agent's computer in the call that someone else there took it over, and who. Mounted
+ * once, in the signed-in app, in a leaf of its own: the call's session changes several times a second.
+ */
+export function ControlTakenOver() {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const dir = useDirectory();
+  const session = useCallSession();
+  const call = useCall(session && session.status !== "ended" ? session.callId : null).data;
+  useControlTakenOver(call, useMeId() ?? "", (agentId, userId) =>
+    toast({
+      title: t("call.control.takenOver", {
+        person: dir.nameOf({ type: "person", id: userId }) || t("channel.unknownPerson"),
+        agent: dir.anyAgent(agentId)?.name ?? t("channel.unknownAgent"),
+      }),
+      icon: "person",
+      face: <Face who={{ type: "person", id: userId }} size={24} live={false} />,
+    }),
+  );
+  return null;
+}
 
 /** Where a call happens, in words: a channel's name, or who a DM is with. */
 export function useCallPlace(channelId: string | undefined): string {
@@ -145,16 +169,20 @@ export function useCallEntry(o: {
   thread: boolean;
   dm: boolean;
   voice: boolean;
+  /** A DM's agent: its AI not answering now shows under the choice, which starts the call all the same. */
+  agentId?: string | null | undefined;
 }): HeaderMenuItem | null {
   const { t } = useTranslation();
   const available = useCallsAvailable();
   const { start } = useStartCall();
   const shown = offersCall({ available, thread: o.thread, dm: o.dm, voice: o.voice });
   const live = liveCallIn(useLiveCalls(shown).data, o.channelId);
+  const cantAnswer = useCallAiBefore(shown && Boolean(o.agentId));
   // Lodi is in an outside meeting from here: its card has the way out, and nobody joins that call.
   if (!shown || live?.meetingId) return null;
   return {
     label: t(live ? "mobile.phoneCall.joinCall" : "mobile.phoneCall.call"),
+    sub: (o.agentId && cantAnswer(o.agentId)) || undefined,
     icon: "call",
     sf: "phone",
     section: "work",

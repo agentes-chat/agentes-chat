@@ -102,15 +102,19 @@ function ShownIsland({ items, snap }: { items: IslandItem[]; snap: IslandSnapsho
   const moveFocus = useRef(false);
   const hover = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
+  const overCall = useRouterState({
+    select: (s) => s.matches.some((m) => m.routeId === "/org/$orgId/call/$channelId"),
+  });
+  const { lead, small, others } = islandLead(items, overCall);
+  // Nothing drawn: it can neither stay open nor hear the pointer leave, which would stop its time for good.
+  const none = !snap.items.length || !lead;
   useEffect(() => {
-    if (!snap.items.length) {
-      setOpen(false);
-      clearTimeout(hover.current);
-      island.pause("hover", false);
-    }
-  }, [snap.items.length]);
+    if (!none) return;
+    setOpen(false);
+    clearTimeout(hover.current);
+    island.pause("hover", false);
+  }, [none]);
 
-  const { lead, small, others } = islandLead(items);
   // Under the conversation's header: its name and controls stay readable and free.
   const href = useRouterState({ select: (s) => s.location.href });
   const [headBottom, setHeadBottom] = useState<number | null>(null);

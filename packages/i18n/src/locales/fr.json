@@ -3244,7 +3244,7 @@
     "typing_one": "{{names}} écrit…",
     "typing_many": "{{names}} écrivent…",
     "typing_other": "{{names}} écrivent…",
-    "callAgent": "Appeler un agent",
+    "callAgent": "Mentionner un agent",
     "callAgentMenu": "Agents de ce canal",
     "toLatest": "Aller aux derniers messages",
     "newPill": {
@@ -4873,7 +4873,8 @@
       "schedule": "la planification",
       "active": "l'état",
       "access": "ce qu'elle peut faire seule",
-      "report": "quand elle publie"
+      "report": "quand elle publie",
+      "model": "le modèle"
     },
     "someFields": "certains champs",
     "someone": "quelqu'un",
@@ -10237,7 +10238,12 @@
         "always": "Même sans rien de nouveau",
         "when_new": "Silencieuse quand il n'y a rien de nouveau"
       },
-      "ownActions": "Fait seule"
+      "ownActions": "Fait seule",
+      "model": "Modèle"
+    },
+    "model": {
+      "agents": "Le même que {{name}}",
+      "hint": "Seules les exécutions de cette routine l'utilisent. Un modèle plus léger consomme moins et suffit pour les vérifications simples."
     },
     "ownActions": {
       "hint": "Chaque exécution fait cela dans tes apps connectées sans demander, ainsi que les autres modifications courantes. Les autres envois, suppressions, paiements et invitations demandent d’abord l’accord d’une personne. Si l’agent demande toujours, tout demande l’accord. S’il ne demande jamais, rien ne le demande.",
@@ -11818,8 +11824,8 @@
         "long": "dimanche"
       }
     },
-    "onDay": "Le jour",
-    "onThe": "Le",
+    "onDay": "Une date",
+    "onThe": "Jour de la semaine",
     "nth": {
       "one": "{{n}}er",
       "two": "{{n}}e",
@@ -11827,12 +11833,12 @@
       "other": "{{n}}e"
     },
     "last": "dernier",
-    "lastBusinessDay": "Le dernier jour ouvré",
+    "lastBusinessDay": "Dernier jour ouvré",
     "yearlyOn": "Chaque année le {{date}}",
     "times": "Heure",
     "addTime": "Heure",
     "removeTime": "Retirer l'heure",
-    "from": "À partir de",
+    "from": "Première exécution à",
     "period": "Période",
     "starts": "Commence le",
     "ends": "Se termine",
@@ -12932,7 +12938,7 @@
       "tipEmoji": "emoji",
       "tipAgent": "agent",
       "tipCommand": "commande",
-      "mention": "Appeler un agent"
+      "mention": "Mentionner un agent"
     },
     "format": {
       "toolbar": "Mise en forme",
@@ -13134,6 +13140,7 @@
       "sticker": "Sticker"
     },
     "gifMark": "GIF",
+    "gifGone": "Ce GIF n'est plus disponible",
     "giphy": "GIPHY",
     "gifTitled": "GIF : {{title}}",
     "stickerOf": "Sticker de {{name}} : {{mood}}",
@@ -13172,7 +13179,7 @@
       "results": "GIFs",
       "loading": "Chargement des GIFs",
       "empty": "Aucun GIF trouvé. Essayez un autre mot.",
-      "error": "Impossible de chercher des GIFs pour le moment.",
+      "error": "Impossible de charger les GIFs. Vérifiez votre connexion.",
       "retry": "Réessayer",
       "attribution": "Propulsé par GIPHY",
       "categories": {
@@ -13192,7 +13199,8 @@
     "stickers": {
       "search": "Chercher des stickers",
       "clear": "Effacer la recherche",
-      "empty": "Aucun sticker trouvé."
+      "empty": "Aucun sticker trouvé.",
+      "noAgents": "Ajoutez un agent pour avoir ses stickers."
     }
   },
   "correctionAsk": {
@@ -21385,10 +21393,8 @@
       "renews": "se renouvelle {{when}}",
       "added": "{{when}} : +{{value}}"
     },
-    "others": "Autres comptes",
     "parts": "Qui l'a utilisé jusqu'ici",
     "otherAgents": "autres agents",
-    "idle": "Sans agent pour l'instant",
     "usedBy": "utilisé par {{names}}",
     "usedByCount_one": "utilisé par {{count}} agent",
     "usedByCount_many": "utilisé par {{count}} agents",
@@ -21398,12 +21404,6 @@
     "apiSpent": "{{spent}} sur {{budget}}",
     "apiPace": "~{{value}} à la fin du mois",
     "apiPaceShort": "dépasse le budget {{day}}",
-    "total": {
-      "month": "jetons en {{month}}",
-      "last7": "jetons sur les 7 derniers jours",
-      "last30": "jetons sur les 30 derniers jours",
-      "lastMonth": "jetons en {{month}}"
-    },
     "responses_one": "{{n}} réponse",
     "responses_many": "{{n}} réponses",
     "responses_other": "{{n}} réponses",
@@ -21418,16 +21418,10 @@
       "last30": "que les 30 jours précédents",
       "lastMonth": "qu'en {{month}}"
     },
-    "cost": {
-      "mixed": "{{total}} au prix de l'API : {{billed}} payés via la clé, les abonnements couvrent le reste.",
-      "billed": "{{billed}} facturés via la clé API.",
-      "plans": "{{total}} au prix de l'API, couverts par les abonnements."
-    },
     "days": {
       "label": "Jetons par jour et par modèle",
       "byAccount": "Jetons par jour et par compte",
-      "average": "moyenne des jours ouvrés · {{value}}",
-      "ahead": "les jours restants, au rythme actuel",
+      "byAgent": "Jetons par jour et par agent",
       "today": "aujourd'hui",
       "soFar": "jusqu'ici"
     },
@@ -21444,15 +21438,105 @@
     "kinds": {
       "label": "Jetons par type",
       "input": "Entrée",
-      "inputHint": "ce que les modèles ont lu pour la première fois",
       "cacheRead": "Lu depuis le cache",
-      "cacheReadHint": "{{percent}} de tout ce qu'ils ont lu",
       "cacheWrite": "Écrit dans le cache",
-      "cacheWriteHint": "à réutiliser plus tard",
-      "output": "Sortie",
-      "outputHint": "ce que les modèles ont écrit"
+      "output": "Sortie"
+    },
+    "soFar": "{{month}} jusqu'ici",
+    "tokensIn": "jetons en {{responses}}",
+    "tokensOnly": "jetons",
+    "shareOf": "{{percent}} de l'utilisation de l'équipe",
+    "shareOfAccount": "{{percent}} de l'utilisation de ce compte",
+    "renewsOnly": "Il ne se réinitialise que {{day}}.",
+    "by": {
+      "label": "Voir par",
+      "agents": "Agents",
+      "models": "Modèles",
+      "accounts": "Comptes"
+    },
+    "first": {
+      "title": "Premier jour",
+      "note": "Chaque carré vaut {{tokens}} jetons. Le mois gagne une colonne chaque jour."
+    },
+    "facts": {
+      "label": "En chiffres",
+      "record": "Jour record",
+      "night": "De minuit à 7 h",
+      "each": "Par réponse",
+      "tokens": "{{n}} jetons",
+      "price": "Prix de l'API",
+      "billed": "Facturé par l'API",
+      "keys": "{{billed}} payés avec la clé"
+    },
+    "when": {
+      "title": "Quand l'équipe travaille",
+      "titleOf": "Quand {{name}} travaille",
+      "line": "Pic : {{peak}}. {{percent}} des réponses arrivent hors des heures de bureau.",
+      "label": "Réponses par jour de la semaine et par heure"
+    },
+    "inside": {
+      "title": "Au cœur des jetons",
+      "saved": "Au prix de l'API, le cache a économisé environ {{usd}}.",
+      "cached": "{{percent}} de ce que les modèles ont lu venait du cache."
     },
     "empty": "Aucune utilisation de l'IA sur cette période."
+  },
+  "usageShare": {
+    "title": "Partager",
+    "picture": "Image",
+    "pictures": {
+      "city": "Ville",
+      "team": "Équipe",
+      "night": "Nuit",
+      "receipt": "Ticket"
+    },
+    "format": "Format",
+    "formats": {
+      "post": "Post",
+      "story": "Story",
+      "wide": "Paysage"
+    },
+    "light": "Lumière",
+    "day": "Jour",
+    "dark": "Nuit",
+    "workspace": "Nom de l'espace de travail",
+    "names": "Noms des agents",
+    "cost": "Montant en dollars",
+    "toChat": "Envoyer dans une conversation",
+    "search": "Rechercher une conversation",
+    "sent": "Image envoyée.",
+    "failed": "L'image n'a pas pu être créée. Réessayez.",
+    "recap": "Rétrospective",
+    "shareThis": "Partager celle-ci",
+    "previous": "Précédente",
+    "next": "Suivante",
+    "pause": "Mettre en pause",
+    "play": "Lire"
+  },
+  "usagePoster": {
+    "unit": "jetons sur l'ardoise de notre équipe d'IA",
+    "line_one": "{{responses}} en {{count}} jour",
+    "line_many": "{{responses}} en {{count}} jours",
+    "line_other": "{{responses}} en {{count}} jours",
+    "lead": "{{name}} a porté l'équipe.",
+    "leadAnonymous": "Un agent a porté l'équipe.",
+    "leadLine": "{{n}} des {{total}} réponses de l'équipe",
+    "agent": "Agent {{n}}",
+    "others": "Autres",
+    "night_one": "réponse pendant qu'on dormait.",
+    "night_many": "réponses pendant qu'on dormait.",
+    "night_other": "réponses pendant qu'on dormait.",
+    "receipt": {
+      "title": "TICKET",
+      "bill": "L'ardoise de notre équipe d'IA.",
+      "agent": "AGENT",
+      "responses": "RÉP.",
+      "tokens": "JETONS",
+      "night": "Pendant la nuit",
+      "sleep": "Heures de sommeil",
+      "total": "TOTAL",
+      "thanks": "merci, à bientôt"
+    }
   },
   "peopleUsage": {
     "tabs": {
@@ -27729,6 +27813,7 @@
     "invitePeople": "Personnes",
     "inviteAgents": "Agents",
     "inviteJoins": "Pas encore dans ce canal",
+    "inviteIn": "Déjà dans l'appel",
     "ringing": "Ça sonne",
     "inProgress": "Appel en cours",
     "nobody": "Personne n'est dans l'appel",
@@ -27805,7 +27890,8 @@
     "raiseHand": "Lever la main",
     "control": {
       "shared": "Vous avez la main. Tous les participants voient cet écran.",
-      "alone": "Vous avez la main. Vous seul voyez cet écran."
+      "alone": "Vous avez la main. Vous seul voyez cet écran.",
+      "takenOver": "{{person}} contrôle maintenant l'ordinateur de {{agent}}"
     },
     "popOut": "Ouvrir dans une fenêtre",
     "backToApp": "Revenir à l'app",
@@ -27827,10 +27913,21 @@
       "unpinName": "Désépingler {{name}}",
       "muteForAll": "Couper le micro pour tous",
       "mutedForYou": "Son coupé pour vous",
+      "stopScreen": "Arrêter le partage de l'écran de {{name}}",
       "poorLink": "Connexion instable",
       "weakLink": "La connexion de {{name}} est instable",
       "cameraStuck": "Les autres ne voient pas votre caméra",
       "remove": "Retirer de l'appel"
+    },
+    "ai": {
+      "notYou": "Ne peut pas vous répondre",
+      "gettingReady": "En préparation",
+      "failing": "L'IA ne répond pas",
+      "gettingReadyLine": "L'ordinateur de {{name}} se prépare. Reposez la question dans un instant.",
+      "failingLine": "L'IA de {{name}} n'a pas répondu à temps. Reposez la question dans un instant.",
+      "fixOwner": "{{owner}} ou un admin peut régler ça.",
+      "fixAdmins": "Seul un admin peut régler ça.",
+      "details": "{{status}}. Pourquoi {{name}} ne répond pas"
     },
     "joiningSoon": "{{name}} arrive dans un instant",
     "capped": "Le temps de voix de ce mois est épuisé. {{name}} continue d'écouter, prend des notes et répond dans le chat. La voix revient le {{date}}.",
@@ -27899,6 +27996,7 @@
       "input": "J'ai besoin de quelque chose de ta part dans le chat avant de continuer.",
       "failed": "Je n'ai pas pu terminer. Redemande-moi dans un instant.",
       "noAi": "Je n'ai pas d'IA pour travailler en ce moment, je ne peux donc pas encore le faire. Le chat indique ce qui manque.",
+      "inTurn": "Je termine d'abord autre chose. Je fais ça juste après.",
       "wait": {
         "plan": "Mon abonnement a atteint sa limite. Je le ferai dès qu'elle se réinitialisera.",
         "planAt": "Mon abonnement a atteint sa limite. Je le ferai {{when}}, quand elle se réinitialisera.",
