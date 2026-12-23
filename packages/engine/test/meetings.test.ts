@@ -17,13 +17,16 @@ import {
   createArtifact,
   createCallVoiceToolSource,
   createChannel,
+  createJobHandlers,
   createLocalKeyWrapper,
   createMeetingToolSource,
   createToolGateway,
   decideMeetingAsk,
   declineCall,
+  drainOutbox,
   endCall,
   forgetVoiceConfig,
+  grantScopes,
   guestMediaStep,
   insertMessage,
   inviteAgent,
@@ -54,6 +57,7 @@ import {
   startRecording,
   sweepCalls,
   sweepMeetings,
+  ToolOffError,
   toldToLeave,
   voiceChat,
   voiceControl,
@@ -77,7 +81,14 @@ let rooms = 0;
 let lodi = "";
 
 beforeAll(async () => {
-  f = await setup({ rightHand: true });
+  f = await setup({
+    rightHand: true,
+    reply: ({ messages }) => {
+      const last = JSON.stringify(messages.at(-1)?.content);
+      if (last.includes("open the catalog")) return { chunks: [], toolUses: [{ name: "open_catalog", input: {} }] };
+      return { chunks: [last.includes("The browser is off") ? "The browser is off on my computer." : "Forty."] };
+    },
+  });
   lodi = (await rightHandId(f.db, f.org.id)) ?? "";
 });
 afterAll(() => f.close());
@@ -995,6 +1006,36 @@ test("the meeting hears an answer and nothing else: no question, approval or fai
   await leaveMeeting(deps, f.owner.id, f.org.id, m.meetingId);
   await end("done", "Too late.");
   expect(voice.said).toHaveLength(1);
+});
+
+test("a run its sender said yes to is heard there only when it has an answer, not what stopped it", async () => {
+  const here = await room();
+  const m = await start({}, here.id);
+  await seat(m, "in");
+  const catalog = {
+    name: "open_catalog",
+    description: "Opens the catalog.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    scope: "context:read",
+    sensitive: false,
+    execute: async () => {
+      throw new ToolOffError("The browser is off", { machineId: crypto.randomUUID(), tool: "browser" });
+    },
+  };
+  await grantScopes(f.db, f.org.id, lodi, [{ connectionId: null, scope: catalog.scope }]);
+  const tools = createToolGateway({ sources: [{ name: "catalog", tools: async () => [catalog] }] });
+  const heard = () => voice.said.flatMap((x) => (x.callId === m.callId ? [x.text] : []));
+  const work = async (id: string, text: string) => {
+    await askIn(m, id, text);
+    await decideMeetingAsk(deps, f.owner.id, f.org.id, m.meetingId, id, true);
+    await drainOutbox(f.db, createJobHandlers({ ...f.jobDeps, tools, calls: deps }));
+  };
+  await work("off", "Can you open the catalog?");
+  const posted = await f.db.select().from(schema.messages).where(eq(schema.messages.channelId, here.id));
+  expect(posted.find((x) => x.meta.toolOff)?.body).toBe("The browser is off on my computer.");
+  expect(heard()).toEqual([]);
+  await work("count", "How many red chairs are left?");
+  expect(heard()).toEqual(["Forty."]);
 });
 
 test("words its sender types are said there; nobody else's, and nothing before it is in", async () => {

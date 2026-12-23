@@ -1157,11 +1157,18 @@ export function saidWhole(body: string, meta: Record<string, unknown>) {
  * can't say those lines or they are confidential, and `keep` posts one with no `---` too (it carries what people must
  * see: files, receipts, a run that stopped short). What the voice then fails to say is posted by the `call.say` job or
  * the voice service. In an outside meeting all of it is posted, for who sent the agent there to read what was said: they
- * need not be in it.
+ * need not be in it. `unanswered` (what stopped the run, not an answer) is never said there.
  */
 export async function callAnswer(
   db: Executor,
-  input: { callId: string; agentId: string; text: string; confidential: boolean; keep: boolean },
+  input: {
+    callId: string;
+    agentId: string;
+    text: string;
+    confidential: boolean;
+    keep: boolean;
+    unanswered?: boolean;
+  },
 ): Promise<{ say: string | null; post: string }> {
   const line = /^[ \t]*-{3,}[ \t]*$/m.exec(input.text);
   // A `---` inside a code block is the code's own.
@@ -1170,7 +1177,7 @@ export async function callAnswer(
   const chat = cut ? input.text.slice(cut.index + cut[0].length).trim() : "";
   const post = [said, chat].filter(Boolean).join("\n\n");
   if (await outsideCall(db, input.callId))
-    return { say: input.confidential ? null : spokenPart(said, {}) || null, post };
+    return { say: input.confidential || input.unanswered ? null : spokenPart(said, {}) || null, post };
   const spoken = said && saidWhole(said, {}) && !input.confidential && (chat || !input.keep);
   if (spoken && (await callHears(db, input.callId, input.agentId))) return { say: said, post: chat };
   return { say: null, post };
