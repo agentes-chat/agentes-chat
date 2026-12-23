@@ -85,6 +85,8 @@ export function SearchLayer({ control, motion, parts }: { control: BarControl; m
       <LivePause paused={!focused}>
         <Animated.ScrollView
           style={styles.list}
+          // Android shows a list's bar as the list is born: here, down the edge at every search.
+          showsVerticalScrollIndicator={IOS}
           keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
           contentInsetAdjustmentBehavior="never"
