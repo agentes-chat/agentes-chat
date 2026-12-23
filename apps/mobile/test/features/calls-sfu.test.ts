@@ -1,4 +1,5 @@
 import { describe, expect, mock, test } from "bun:test";
+import { LINK_EVERY_MS } from "@agenteschat/client/lib/call-audio";
 import type { RoomMember } from "../../src/features/calls/logic";
 import type { SfuSession } from "../../src/features/calls/sfu";
 import type { CallJoin, CallMediaList, MediaRequest } from "../../src/features/calls/types";
@@ -76,6 +77,8 @@ mock.module("@livekit/react-native-webrtc", () => ({
 const { connectSfuRoom } = await import("../../src/features/calls/room-sfu");
 
 type Listener = (e: unknown) => void;
+/** One of the person's events: what a call reads of it. */
+type Said = { type: string } & Record<string, unknown>;
 
 function fakeEngine() {
   const calls: unknown[][] = [];
@@ -142,17 +145,17 @@ let engineMedia: (r: MediaRequest) => Promise<unknown> = async () => undefined;
 let engineDeps: Record<string, unknown> = {};
 
 function fakeRealtime() {
-  const user: Listener[] = [];
+  const user: ((e: Said) => void)[] = [];
   const channel = new Map<string, Listener[]>();
   return {
-    user: (e: unknown) => {
+    user: (e: Said) => {
       for (const l of user) l(e);
     },
     channel: (id: string, e: unknown) => {
       for (const l of channel.get(id) ?? []) l(e);
     },
     realtime: {
-      onUserEvent: (l: Listener) => {
+      onUserEvent: (l: (typeof user)[number]) => {
         user.push(l);
         return () => void user.splice(user.indexOf(l), 1);
       },
@@ -187,7 +190,7 @@ function handlers() {
         out.spoke += 1;
       },
       onData: (topic: string, from: string, text: string) => void out.data.push([topic, from, text]),
-      onStatus: (s: "connected" | "reconnecting" | "ended") => void out.status.push(s),
+      onStatus: (s: string) => void out.status.push(s),
       onMicOff: () => {
         out.micOff += 1;
       },
@@ -248,7 +251,10 @@ describe("the phone's call over our own media signaling", () => {
     expect(peers.at(-1)).toEqual({ iceServers: join.iceServers });
     expect((engine.first() as { mic: FakeTrack }).mic.id).toBe("my-mic");
     expect(out.status).toEqual(["connected"]);
-    expect(engine.calls).toContainEqual(["state", { mic: true, camera: false, screen: false, hand: null }]);
+    expect(engine.calls).toContainEqual([
+      "state",
+      { mic: true, camera: false, screen: false, hand: null, weak: false },
+    ]);
     expect(out.members.map((m) => m.identity)).toEqual(["u:me"]);
   });
 
@@ -346,7 +352,10 @@ describe("the phone's call over our own media signaling", () => {
     await room.setMic(false);
     expect(mic.enabled).toBe(false);
     expect(mic.stopped).toBe(false);
-    expect(engine.calls.at(-1)).toEqual(["state", { mic: false, camera: false, screen: false, hand: null }]);
+    expect(engine.calls.at(-1)).toEqual([
+      "state",
+      { mic: false, camera: false, screen: false, hand: null, weak: false },
+    ]);
     expect(out.members[0]?.mic).toBe(false);
   });
 
@@ -362,7 +371,10 @@ describe("the phone's call over our own media signaling", () => {
     rt.user({ type: "call.media", callId: "call-1", list: mine(true, 3) });
     expect(out.micOff).toBe(1);
     expect((engine.first() as { mic: FakeTrack }).mic.enabled).toBe(false);
-    expect(engine.calls.at(-1)).toEqual(["state", { mic: false, camera: false, screen: false, hand: null }]);
+    expect(engine.calls.at(-1)).toEqual([
+      "state",
+      { mic: false, camera: false, screen: false, hand: null, weak: false },
+    ]);
     expect(out.members.find((m) => m.identity === "u:me")?.mic).toBe(false);
     rt.user({ type: "call.media", callId: "call-1", list: mine(true, 4) });
     expect(out.micOff).toBe(1);
@@ -390,7 +402,10 @@ describe("the phone's call over our own media signaling", () => {
     expect(typeof up[1].hand).toBe("number");
     expect(out.members[0]?.marks.hand).toBe(up[1].hand);
     await room.setHand(false);
-    expect(engine.calls.at(-1)).toEqual(["state", { mic: true, camera: false, screen: false, hand: null }]);
+    expect(engine.calls.at(-1)).toEqual([
+      "state",
+      { mic: true, camera: false, screen: false, hand: null, weak: false },
+    ]);
     expect(out.members[0]?.marks.hand).toBeNull();
   });
 
@@ -429,7 +444,7 @@ describe("the phone's call over our own media signaling", () => {
         { rid: "q", scaleResolutionDownBy: 4 },
       ],
     ]);
-    expect(engine.calls.at(-1)).toEqual(["state", { mic: true, camera: true, screen: false, hand: null }]);
+    expect(engine.calls.at(-1)).toEqual(["state", { mic: true, camera: true, screen: false, hand: null, weak: false }]);
     expect(room.videoOf("u:me")).toEqual({ streamURL: expect.stringMatching(/^stream-/) });
     await room.setCamera(false);
     expect(engine.calls).toContainEqual(["unpublish", "camera"]);
@@ -548,6 +563,51 @@ describe("the phone's call over our own media signaling", () => {
     },
     { timeout: 15_000 },
   );
+
+  test("a weak connection: mine goes out beside my hand, someone's broken voice marks them here", async () => {
+    // The connection is read every couple of seconds: here at once.
+    const every = globalThis.setInterval;
+    globalThis.setInterval = ((run: () => void, ms: number) =>
+      every(run, ms === LINK_EVERY_MS ? 10 : ms)) as typeof setInterval;
+    try {
+      const { engine, rt, out, room } = await connect();
+      rt.user({ type: "call.media", callId: "call-1", list });
+      for (const [who, id] of [
+        ["u:ana", "ana-mic"],
+        ["a:ada", "ada-mic"],
+      ] as const)
+        engine.track(who, "mic", new FakeTrack(id));
+      await room.setHand(true);
+      const run = async (rtt: number, anaLost: number, done: () => boolean) => {
+        for (let i = 0; !done() && i < 100; i++) {
+          const voice = (id: string, lost: number) => {
+            const was = stats.find((s) => s.id === id) as { packetsReceived: number; packetsLost: number } | undefined;
+            const packetsReceived = (was?.packetsReceived ?? 0) + 100 - lost;
+            const packetsLost = (was?.packetsLost ?? 0) + lost;
+            return { type: "inbound-rtp", id, kind: "audio", trackIdentifier: id, packetsReceived, packetsLost };
+          };
+          stats = [
+            voice("ana-mic", anaLost),
+            voice("ada-mic", 0),
+            { type: "candidate-pair", id: "cp", nominated: true, state: "succeeded", currentRoundTripTime: rtt },
+          ];
+          await new Promise((r) => setTimeout(r, 15));
+        }
+      };
+      const weak = () => out.members.filter((m) => m.marks.weak).map((m) => m.identity);
+      await run(0.05, 25, () => weak().length > 0);
+      expect(weak()).toEqual(["u:ana"]);
+      await run(0.7, 25, () => out.link.at(-1)?.poor === true);
+      expect(weak()).toEqual([]);
+      expect(engine.calls.at(-1)).toMatchObject(["state", { hand: expect.any(Number), weak: true }]);
+      await run(0.05, 0, () => out.link.at(-1)?.poor === false);
+      expect(engine.calls.at(-1)).toMatchObject(["state", { hand: expect.any(Number), weak: false }]);
+      await room.disconnect();
+    } finally {
+      stats = [];
+      globalThis.setInterval = every;
+    }
+  });
 
   test("leaving closes the session, stops the tracks and hands the audio session back", async () => {
     audio.length = 0;

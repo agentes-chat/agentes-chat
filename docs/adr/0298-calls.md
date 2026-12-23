@@ -167,6 +167,15 @@ ends. One its own work opened (`work`) leaves a minute after that work ends (`ca
 whatever the agent works on, until someone asks for it again. A screen the voice service turned on by itself is not
 core's to take down. The call's view tells the apps which screens someone asked for (`screenAsked`).
 
+**Never an empty desktop.** Work shows a screen only once it left something to see there: a browser step that ran on
+the desktop, or a window its computer reports (`desktop.session.status` with `windows`). Asked for a screen with
+nothing on it, the agent's browser opens first; when it doesn't, the screen stays off (`empty`) and the agent reads why.
+
+**What an agent is doing, for its voice.** The step and the page of the work asked in the call go to
+`POST /v1/calls/{id}/agents/{agentId}/now` (`VoiceAgentNow`): only what changed, at most every 2 seconds, the page as
+its title and host, never its address. The first line of `/reply` says whether the agent's screen can show now
+(`screen`), since a person may have allowed it after the agent joined. An older service ignores both.
+
 **What an agent needs to show its screen.** Its tile shows its desktop, so its browser has to run there. For an agent
 in a live call `browser:use` is enough: `showsDesktop` puts its browser on its desktop and lets who may watch the
 desktop do so, with no desktop tools for the agent and nobody's control of it; after the call its browser is out of
@@ -177,10 +186,12 @@ the reply's `meta.toolOff`); the talker's notes say the same, so it hands the as
 **Long work asked in a call** never moves to the background while the agent is in the live call (`workEligible`): the
 people there wait to hear it, and the move posts lines in the call's chat.
 
-**Marks.** What a tile shows beyond its tracks (a raised hand; an agent quieted, showing its computer's screen, its
-camera off or moved to another room) is one shape on every device, `CallMarks` in
+**Marks.** What a tile shows beyond its tracks (a raised hand; a person's weak connection; an agent quieted, showing its
+computer's screen, its camera off or moved to another room) is one shape on every device, `CallMarks` in
 `packages/client/src/lib/call-room.ts`. The voice service keeps them in the call's media list (`marks`, by
-identity): a person's hand from their own `state` step (also the heartbeat), an agent's from its worker. A device that
+identity): a person's hand and weak connection from their own `state` step (also the heartbeat; late with it, the
+service marks them weak itself), an agent's from its worker. A device also marks, for itself alone, a voice that
+arrives broken while its own connection is fine (`weakVoicesStep`). A device that
 joins late or rebuilds its connection reads them with the list. Faces, reactions, captions and an agent's activity are
 moments, passed on as `call.room`: to each person in the call and, while it is filmed, to the recording's viewer
 (`recorderTopic`), as the media list is, so the film has the captions and "thinking" everyone saw.

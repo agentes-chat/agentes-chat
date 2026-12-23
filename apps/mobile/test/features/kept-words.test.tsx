@@ -58,7 +58,7 @@ const handoff: BrowserHandoff = {
   machineId: "machine-1",
   kind: "ask",
   instructions: "Sign in to the shop",
-  status: "waiting",
+  status: "pending",
   requestedForUserId: null,
   controllerUserId: null,
   note: null,

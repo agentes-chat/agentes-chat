@@ -18,6 +18,7 @@ import {
   field,
   flickSheet,
   ORG_ID,
+  on,
   phone,
   press,
   pressable,
@@ -35,6 +36,7 @@ const { useAgentImport } = await import("../../src/features/agents/useAgentImpor
 const { AgentEditorsScreen } = await import("../../src/features/agents/AgentEditorsScreen");
 const { SetupStepScreen } = await import("../../src/features/agents/setup/SetupStepScreen");
 const { EndpointForm } = await import("../../src/features/ai/EndpointForm");
+const { handKeyToVault } = await import("../../src/features/chat/key-guard");
 const { NewMissionScreen } = await import("../../src/features/chat/NewMissionScreen");
 const { NewCodingScreen } = await import("../../src/features/coding/NewCodingScreen");
 const { RenameConnectionScreen } = await import("../../src/features/connectors/ConnectionScreen");
@@ -232,6 +234,14 @@ test.each(FORMS)(
 test.each(FORMS)("%s: with nothing changed, back asks nothing", async (_, Screen) => {
   await open(Screen);
   await swipeBack();
+  expect(phone.back).toBe(1);
+});
+
+test("a key the chat held back, saved in the Vault: back to the conversation, with nothing asked", async () => {
+  handKeyToVault({ name: "DEPLOY_TOKEN", key: "made-up-token", ai: false });
+  await open(() => <VaultNewScreen scope="personal" />);
+  await press("Save");
+  expect(on().queryByRole("alertdialog")).toBeNull();
   expect(phone.back).toBe(1);
 });
 

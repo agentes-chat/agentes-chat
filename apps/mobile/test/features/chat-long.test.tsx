@@ -14,9 +14,9 @@ import {
   on,
   phone,
   press,
-  pressable,
   seedState,
   show,
+  toPress,
   words,
 } from "../render";
 import { approval } from "./fixtures";
@@ -62,7 +62,7 @@ describe("a message taller than a phone's two screens", () => {
       expect(folded()).toBe(1);
       // Cut by a fade, never by a count of lines, and what opens it stands on the fade's clear end.
       expect(given.get(text)?.numberOfLines).toBeUndefined();
-      const more = pressable(MORE);
+      const more = toPress(MORE);
       const fade = [...(more.parentElement?.parentElement?.querySelectorAll("*") ?? [])].find(
         (at) => given.get(at)?.colors,
       );
