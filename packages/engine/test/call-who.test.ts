@@ -44,6 +44,20 @@ test("the reply model's prompt: the call's agents and people in the cached part,
   expect(turn).not.toContain("Possibly said");
 });
 
+test("a line right after the speaker's own line to one agent is said to go on with it", () => {
+  const after = (from: string, text: string) =>
+    whoPrompt({ ...input, turn: "Just tell me the total.", recent: [...input.recent, { from, text }] }).turn;
+  expect(after("Walter Demo", "Ada, forget it.")).toContain("still talking: their line right before was to Ada");
+  // Someone else spoke since, the line before called nobody or two of them, or only held the name inside a word.
+  for (const [from, text] of [
+    ["Maya Demo", "Ada, forget it."],
+    ["Walter Demo", "Never mind."],
+    ["Walter Demo", "Ada and Bruno, forget it."],
+    ["Walter Demo", "Adaptamos tudo."],
+  ] as const)
+    expect(after(from, text)).not.toContain("still talking");
+});
+
 test("a name the service heard in the turn, misheard or not, is a hint in the turn and in the judge's state", () => {
   const misheard = { ...input, turn: "Hada onde você anotou?", possiblySaid: "Ada" };
   expect(whoPrompt(misheard).turn).toContain(
