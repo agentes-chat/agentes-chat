@@ -1787,6 +1787,13 @@ describe("text and faces that are never cut", () => {
     ).toEqual([true, false]);
     // At work, a face is cut out past its aura: no light runs over the face before it.
     expect(rule(".ac-avatar-stack > .ac-avatar--running")).toContain("calc(2px + var(--aura-width))");
+    // Its aura is part of it in the overlap, and so is the aura of the one before.
+    expect(rule(".ac-avatar-stack > .ac-avatar + .ac-avatar--running")).toContain(
+      "calc(var(--aura-width) - var(--stack-overlap))",
+    );
+    expect(rule(".ac-avatar-stack > .ac-avatar--running + .ac-avatar--running")).toContain(
+      "calc(2 * var(--aura-width) - var(--stack-overlap))",
+    );
     const alone = render(<Avatar name="Marina Alves" size="sm" />).container;
     expect(alone.querySelector(".ac-avatar")?.textContent).toBe("MA");
   });

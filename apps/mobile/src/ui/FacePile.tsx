@@ -8,8 +8,8 @@ import { Text } from "./Text";
 /**
  * A group of faces (each a `Face` or an avatar of `size`), each over the one before it and cut out of it by a thin ring
  * of `ground`, the surface under them: every row of faces in the app goes through it, as the web's `AvatarStack`.
- * `more`: how many it had no room for, as "+N" after them. `atWork`: agents in it wear their aura, which the ring
- * clears. `entering`: how a face comes in, its ring with it. Decorative: the words beside it name who they are.
+ * `more`: how many it had no room for, as "+N" after them. `atWork`: its agents wear their aura, which the
+ * ring clears. `entering`: how a face comes in, its ring with it. Decorative: the words beside it name who they are.
  */
 export function FacePile({
   size,

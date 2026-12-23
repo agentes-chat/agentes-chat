@@ -1498,7 +1498,8 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
 }
 /* Each ringed in the surface under it (`--stack-ring` where that isn't the page's), and a layer of its own, so the next
    face covers it whole: a tile's hairline (`.ac-avatar--framed::before`, raised) was drawn over the face after it. A
-   face at work is cut out past its aura, so its light keeps the ring's 2px from the face before it. */
+   face at work is cut out past its aura, so its light keeps the ring's 2px from the face before it, and its aura is part
+   of it: the overlap is measured from there, or the light took the eyes of the face before. */
 .ac-avatar-stack > .ac-avatar {
   --stack-overlap: 6px;
   isolation: isolate;
@@ -1526,6 +1527,12 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
    in a stack (Avatar), centred in the part that shows. */
 .ac-avatar-stack > .ac-avatar + .ac-avatar {
   margin-inline-start: calc(-1 * var(--stack-overlap));
+}
+.ac-avatar-stack > .ac-avatar + .ac-avatar--running {
+  margin-inline-start: calc(var(--aura-width) - var(--stack-overlap));
+}
+.ac-avatar-stack > .ac-avatar--running + .ac-avatar--running {
+  margin-inline-start: calc(2 * var(--aura-width) - var(--stack-overlap));
 }
 .ac-avatar-stack > .ac-avatar:has(+ .ac-avatar) > .ac-avatar__initials {
   padding-inline-end: var(--stack-overlap);

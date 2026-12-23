@@ -1080,7 +1080,7 @@ export function ThreadLink({ thread }: { thread: ThreadInfo }) {
       style={[styles.tlinkBox, surface, cardCorners]}
       contentStyle={styles.tlink}
     >
-      <FacePile size={20} ground={surface.backgroundColor} atWork={Boolean(worker)} style={styles.faces}>
+      <FacePile size={20} ground={surface.backgroundColor} style={styles.faces}>
         {faces.map((f) => (
           <Face
             key={`${f.type}:${f.id}`}
