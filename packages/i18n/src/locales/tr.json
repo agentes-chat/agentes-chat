@@ -4284,6 +4284,7 @@
     "line": "{{when}}, plan sıfırlanınca devam eder. Hızlı yanıtlar sürer.",
     "changeModel": "Modeli değiştir",
     "changeAccount": "Başka hesap seç",
+    "chooseTools": "Araçları seç",
     "addAccount": "Başka hesap ekle",
     "chooseBrain": "Kimin düşüneceğini seç",
     "raiseBudget": "Bütçeyi artır",
@@ -5863,6 +5864,10 @@
       "other": "Onayla"
     },
     "refuse": "Reddet",
+    "allow": "İzin ver",
+    "onlyCanAllow": "Buna yalnızca {{name}} izin verebilir",
+    "personalBrowser": "tarayıcın “{{name}}”",
+    "personalBrowserLasts": "Hesaplarında oturumu açık kendi Chrome’un, bu ajanla yaptığın sohbetlerde onun için. İstediğin zaman Cihazlar’dan kaldır.",
     "viewDiff": "Farkları gör",
     "viewInChannel": "Kanalda gör",
     "group": "Onay isteği",
@@ -6153,6 +6158,7 @@
       "stoppedForF": "{{time}} süredir durdu",
       "stoppedForM": "{{time}} süredir durdu",
       "openThread": "Sohbeti aç",
+      "whole": "Mesajın tamamını gör",
       "approval": "onay istiyor",
       "decide": "Onaylar bölümünde karar verin",
       "wants": "<b>{{name}}</b> şunu yapmak istiyor: <b>{{action}}</b>",
@@ -7361,6 +7367,7 @@
         "provider_timeout": "{{provider}} zamanında yanıt vermedi. Birazdan yeniden isteyin.",
         "provider_unreachable": "Sunucumuzun {{provider}} bağlantısı başarısız oldu. Birazdan yeniden isteyin.",
         "provider_said": "{{provider}} yanıtı: {{detail}}",
+        "provider_too_many_tools": "{{provider}}, geri kalanlar aramaya bırakıldıktan sonra bile çok fazla araç olduğu için isteği reddetti. Bu ajanın ihtiyaç duymadığı araçları kapatın.",
         "canceled": "Biri görevi durdurdu.",
         "interrupted": "Sunucu yeniden başlatıldığı için kesildi.",
         "captcha_budget_mismatch": "CAPTCHA bütçesi beklenmedik şekilde değişti. Başka ücret alınmadı. Denemenin incelenmesi gerekiyor.",
@@ -11282,6 +11289,9 @@
     "priceUnit": "Milyon token başına US$",
     "priceBoth": "Girişi ve çıkışı doldurun ya da ikisini de boş bırakın.",
     "priceInvalid": "0.50 gibi bir sayı kullanın",
+    "images": "Görselleri okur",
+    "imagesFor": "{{model}} görselleri okur",
+    "imagesHelp": "Ajanın açtığı görseller, örneğin ekran görüntüleri ve fotoğraflar, bu modele gider. Yalnızca görsel okuyan bir model için açın: okuyamayan bir model isteği reddedebilir.",
     "unpriced": "Fiyatı olmayan bir model bütçelerde bir şey tutmaz: yalnızca token'ları sayılır.",
     "save": "Kaydet ve test et",
     "saveModels": "Kaydet ve yeniden test et",
@@ -14004,8 +14014,6 @@
     "stopAgent": "{{name}} durdur",
     "stopped": "Burada durdu",
     "continueRun": "Devam et",
-    "stepLimit": "Adım sınırında",
-    "stuck": "Takıldığı için durdu",
     "steer": {
       "waiting": "{{name}} bir sonraki arada okuyacak",
       "computer": "{{name}} bilgisayarı alınca okuyacak",
@@ -14754,7 +14762,9 @@
       },
       "full": "Neredeyse dolu, {{free}} kaldı. Bir ajan önbellekleri ve geçici dosyaları temizleyebilir, kimsenin artık kullanmadığını silebilir.",
       "ask": "Çalışma alanının bilgisayarında yer aç: önbellekleri ve geçici dosyaları (paket yöneticileri, tarayıcılar, derleme araçları), kimsenin kullanmadığı node_modules klasörlerini ve kapsayıcı imajlarını temizle, sonra başka neyin en çok yer kapladığını söyle.",
-      "bigger": "Başka bir plan {{gb}} GB depolama ile gelir."
+      "bigger": "Başka bir plan {{gb}} GB depolama ile gelir.",
+      "agents": "Ajana göre depolama",
+      "agentsAll": "{{count}} tanesini gör"
     },
     "usage": {
       "files": "{{size}} dosya",
@@ -19436,6 +19446,7 @@
         "movedOn": "Onsuz devam edildi",
         "allowed": "{{owner}}, {{deviceName}} için evet dedi",
         "allowedAny": "{{deviceName}} kullanımına izin verildi",
+        "permissionAllowed": "İzin verildi: {{deviceName}} üzerinde {{permission}}",
         "denied": "{{owner}}, {{deviceName}} için hayır dedi",
         "deniedAny": "{{deviceName}} kullanımına izin verilmedi",
         "gaveUp": "{{deviceName}} için bekleme bir gün sonra bırakıldı",
@@ -21444,6 +21455,11 @@
           "vault": "Ayarlar, Vault bölümünde anahtarın bu ajanla paylaşıldığını kontrol edin."
         }
       },
+      "toolsCapped": {
+        "line": "Bu yapay zekâ istek başına en fazla {{max}} araç alır: bu ajanın {{total}} aracından {{max}} tanesini gördü, diğerlerini gerektiğinde arar.",
+        "lineNoTotal": "Bu yapay zekâ istek başına en fazla {{max}} araç alır: ajanın diğer araçlarını gerektiğinde arar.",
+        "choose": "Araçları seç"
+      },
       "error": "hata",
       "seconds": "{{n}} sn",
       "step": {
@@ -21920,8 +21936,6 @@
       "stretch_paused_runs_other": "{{agents}} devam etmeden önce size danışmak için durdu",
       "stretch_paused_spend_one": "{{agents}} size danışmak için durdu · aylık bütçenin %{{percent}} kadarını kullandı",
       "stretch_paused_spend_other": "{{agents}} size danışmak için durdu · her biri aylık bütçenin %{{percent}} kadarını kullandı",
-      "stretch_paused_spend_cost_one": "{{agents}} size danışmak için durdu · {{amount}} kullandı (aylık bütçenin %{{percent}} kadarı)",
-      "stretch_paused_spend_cost_other": "{{agents}} size danışmak için durdu · her biri {{amount}} kullandı (aylık bütçenin %{{percent}} kadarı)",
       "memory": {
         "proposed": "Öneri oluşturuldu: {{text}}",
         "forgot": "Bellek güncellendi: \"{{text}}\" unutuldu.",

@@ -520,8 +520,8 @@ export type ChannelEvent =
     }
   /**
    * A person pressed "Continuar" under a stopped reply (`messageId`): `newRunId` picks up where
-   * `runId` stopped (its reply's `meta.canceled.continuedRunId`, or `meta.stepLimit.continuedRunId` after
-   * its step limit), so every app hides the button.
+   * `runId` stopped (its reply's `meta.canceled.continuedRunId`, or `meta.workEnd.continuedRunId` on a long work's
+   * end), so every app hides the button.
    */
   | {
       type: "run.continued";
@@ -1101,11 +1101,11 @@ export async function publishUserEvent(pubsub: PubSub | undefined, orgId: string
   } catch {}
 }
 
-/** An event for a call's hidden recording viewer (its event stream forwards it by `type`). */
 /** What the recording view's events say when it should stop filming: the recording stopped. */
 export const RECORDER_STOP = "recorder.stop";
 export type RecorderEvent = { type: string; [key: string]: unknown };
 
+/** An event for a call's hidden recording viewer (its event stream forwards it by `type`). */
 export async function publishRecorderEvent(pubsub: PubSub | undefined, callId: string, event: RecorderEvent) {
   if (!pubsub) return;
   try {
