@@ -6515,6 +6515,16 @@ export const ptBR = {
         draft: "Salvar um rascunho",
       },
       deleteNamed: "Apagar {{target}}",
+      personal_browser: {
+        payment: "Confirmo este pagamento?",
+        paymentNamed: "Confirmo “{{target}}”?",
+        access: "Mudo quem tem acesso?",
+        accessNamed: "Mudo o acesso em “{{target}}”?",
+        destruction: "Apago de vez?",
+        destructionNamed: "Sigo com “{{target}}”? Não dá para desfazer",
+        disclosure: "Envio dados privados?",
+        disclosureNamed: "Envio dados privados em “{{target}}”?",
+      },
       vault_make_password: "Criar uma senha",
       /** A plan ask (`answer_with_plan`): the agent's plan doesn't answer `person` yet; `owner`: the plan's owner. */
       answer_with_plan: "Responder {{person}} com o plano de {{owner}}",

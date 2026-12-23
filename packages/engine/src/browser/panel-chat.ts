@@ -1,6 +1,8 @@
 import { channelTopic, type PubSub } from "@agenteschat/adapters";
 import type { PageRef } from "@agenteschat/adapters/browser-device";
 import { and, type Database, eq, inArray, schema } from "@agenteschat/db";
+import type { AppLocale } from "@agenteschat/i18n/locale";
+import { approvalTitleIn } from "../approval-wording";
 import { type ApprovalView, decideApproval, listApprovals } from "../approvals";
 import { UUID } from "../authority";
 import { cancelRun } from "../cancel";
@@ -23,16 +25,17 @@ export interface PanelChatView {
   /** Null until the first message: the panel opens no conversation by looking. */
   channelId: string | null;
   messages: MessageView[];
-  /** What the cards on these messages ask, as this person may decide them. */
-  approvals: ApprovalView[];
+  /** What the cards on these messages ask, as this person may decide them. `words`: the title in their language. */
+  approvals: (ApprovalView & { words: string })[];
   /** Work this conversation shows, never a routine's in the background. */
   runs: { runId: string; status: string; startedAt: string | null; pendingMessageIds: string[] }[];
 }
 
 /** The agent must be one this browser has now: taking it off the browser ends the conversation here at once. */
 async function requireGranted(db: Database, device: BrowserDeviceRow, agentId: string) {
-  if (!UUID.test(agentId) || !(await pairedBrowser(db, device)).agents.some((a) => a.id === agentId))
-    throw new NotFoundError("Agent not found");
+  const agents = UUID.test(agentId) ? (await pairedBrowser(db, device)).agents : [];
+  if (!agents.some((a) => a.id === agentId)) throw new NotFoundError("Agent not found");
+  return agents;
 }
 
 async function findDm(db: Database, { orgId, ownerUserId }: BrowserDeviceRow, agentId: string) {
@@ -55,7 +58,7 @@ export async function readPanelChat(
   db: Database,
   device: BrowserDeviceRow,
   agentId: string,
-  options: { before?: Date; limit?: number } = {},
+  options: { before?: Date; limit?: number; locale?: AppLocale } = {},
 ): Promise<PanelChatView> {
   await requireGranted(db, device, agentId);
   const { orgId, ownerUserId } = device;
@@ -77,7 +80,8 @@ export async function readPanelChat(
   const runs = active
     .filter((r) => !r.background && r.agentId === agentId)
     .map(({ runId, status, startedAt, pendingMessageIds }) => ({ runId, status, startedAt, pendingMessageIds }));
-  return { channelId, messages, approvals: asks, runs };
+  const worded = asks.map((a) => ({ ...a, words: approvalTitleIn(options.locale ?? "en", a) }));
+  return { channelId, messages, approvals: worded, runs };
 }
 
 /**
@@ -88,9 +92,20 @@ export async function postPanelMessage(
   deps: Parameters<typeof postPersonMessage>[0],
   device: BrowserDeviceRow,
   agentId: string,
-  input: { body: string; clientId?: string; pages?: PageRef[]; attachments?: string[]; steer?: "now" },
+  input: {
+    body: string;
+    clientId?: string;
+    pages?: PageRef[];
+    attachments?: string[];
+    steer?: "now";
+    /** The others the same request went to, each in their own conversation (ADR 0335 §7). */
+    team?: string[];
+  },
 ): Promise<MessageView> {
-  await requireGranted(deps.db, device, agentId);
+  const agents = await requireGranted(deps.db, device, agentId);
+  const team = agents
+    .filter((a) => a.id !== agentId && input.team?.includes(a.id))
+    .map(({ id, name, role }) => ({ id, name, role }));
   const { orgId, ownerUserId } = device;
   const dm = await openDm(deps.db, ownerUserId, orgId, { agentId }, { pubsub: deps.pubsub });
   const pages = cleanPages(input.pages);
@@ -100,7 +115,9 @@ export async function postPanelMessage(
     attachments: input.attachments,
     steer: input.steer,
     origin: "app",
-    ...(pages.length ? { meta: { pages } } : {}),
+    ...(pages.length || team.length
+      ? { meta: { ...(pages.length ? { pages } : {}), ...(team.length ? { team } : {}) } }
+      : {}),
   });
 }
 
@@ -164,28 +181,38 @@ const PANEL_EVENTS = new Set<ChannelEvent["type"]>([
 ]);
 
 /**
- * This conversation's events while the panel is open. `ended` fires when the browser's grants or its connection
- * changed: the panel asks again, and that request is checked from the start.
+ * What happens in the conversations of this browser's agents while the panel is open, over one connection: a browser
+ * keeps few to one server, and several agents can be at work at once. `ended` fires when the browser's grants or its
+ * connection changed: the panel asks again, and that request is checked from the start.
  */
-export async function followPanelChat(
+export async function followPanelChats(
   { db, pubsub }: { db: Database; pubsub: PubSub },
   device: BrowserDeviceRow,
-  agentId: string,
-  listener: { event: (event: ChannelEvent) => void; ended: () => void },
+  listener: { event: (agentId: string, event: ChannelEvent) => void; ended: () => void },
 ): Promise<() => void> {
-  await requireGranted(db, device, agentId);
-  const channelId = await findDm(db, device, agentId);
-  const offDevice = pubsub.subscribe(browserDeviceTopic(device.id), ({ type }) => {
-    if (type === "changed") listener.ended();
-  });
-  const offChat = channelId
-    ? pubsub.subscribe(channelTopic(channelId), (raw) => {
-        const event = raw as unknown as ChannelEvent;
-        if (PANEL_EVENTS.has(event.type) && !("background" in event && event.background)) listener.event(event);
-      })
-    : () => {};
+  const { orgId, ownerUserId, id } = device;
+  const { agents } = await pairedBrowser(db, device);
+  const agentOf = new Map(agents.map((a) => [personAgentDmKey(ownerUserId, a.id), a.id]));
+  const rows = agentOf.size
+    ? await db
+        .select({ id: channels.id, key: channels.dmKey })
+        .from(channels)
+        .where(and(eq(channels.orgId, orgId), inArray(channels.dmKey, [...agentOf.keys()])))
+    : [];
+  const offs = rows.map((dm) =>
+    pubsub.subscribe(channelTopic(dm.id), (raw) => {
+      const event = raw as unknown as ChannelEvent;
+      const agentId = agentOf.get(dm.key ?? "");
+      if (agentId && PANEL_EVENTS.has(event.type) && !("background" in event && event.background))
+        listener.event(agentId, event);
+    }),
+  );
+  offs.push(
+    pubsub.subscribe(browserDeviceTopic(id), ({ type }) => {
+      if (type === "changed") listener.ended();
+    }),
+  );
   return () => {
-    offDevice();
-    offChat();
+    for (const off of offs) off();
   };
 }

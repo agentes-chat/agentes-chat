@@ -6858,6 +6858,17 @@ export const en = {
       },
       /** A deletion whose call names what goes (a key, a file, a page). */
       deleteNamed: "Delete {{target}}",
+      /** What an agent is about to do in the person's own browser. `target`: the button's name on the page. */
+      personal_browser: {
+        payment: "Confirm this payment?",
+        paymentNamed: "Confirm “{{target}}”?",
+        access: "Change who has access?",
+        accessNamed: "Change access with “{{target}}”?",
+        destruction: "Delete for good?",
+        destructionNamed: "Go on with “{{target}}”? It can't be undone",
+        disclosure: "Send private data?",
+        disclosureNamed: "Send private data with “{{target}}”?",
+      },
       vault_make_password: "Make a password",
       /** A plan ask (`answer_with_plan`): the agent's plan doesn't answer `person` yet; `owner`: the plan's owner. */
       answer_with_plan: "Answer {{person}} with {{owner}}'s plan",

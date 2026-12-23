@@ -8,8 +8,8 @@ let t: TestServer;
 afterEach(async () => {
   await t.close();
 });
-const setup = async () => {
-  const fixture = await browserFixture();
+const setup = async (alsoAgents: string[] = []) => {
+  const fixture = await browserFixture(alsoAgents);
   ({ t } = fixture);
   return fixture;
 };
@@ -58,7 +58,6 @@ test("a browser reaches only its own agents' conversations, never another one's 
   const mel = await read<{ id: string }>(await owner(`${api}/agents`, { json: { name: "Mel", handle: "mel" } }), 201);
   expect((await extension(`chat/${mel.id}`)).status).toBe(404);
   expect((await extension(`chat/${mel.id}`, { body: "Hi" })).status).toBe(404);
-  expect((await extension(`chat/${mel.id}/events`)).status).toBe(404);
   // The agent's work in a channel isn't this conversation's to stop, nor a card there to decide.
   await owner(`${api}/channels/${channelId}/messages`, { json: { body: "@dev look at this" } });
   const [run] = await t.db
@@ -88,10 +87,27 @@ test("a browser reaches only its own agents' conversations, never another one's 
   expect((await extension(`chat/${agentId}/decide`, { approvalId: ask?.id, decision: "approve" })).status).toBe(404);
 });
 
-test("what happens in the conversation reaches the open panel, and it ends when the agent leaves the browser", async () => {
-  const { owner, api, agentId, paired, extension, say } = await setup();
+test("one request goes to several agents, and each is told who has the rest", async () => {
+  const { agentIds, api, owner, say, chat } = await setup(["Nina", "Otto"]);
+  const [dev = "", nina = "", otto = ""] = agentIds;
+  await owner(`${api}/agents/${nina}`, { method: "PATCH", json: { role: "Copy and photos" } });
+  const stranger = crypto.randomUUID();
+  for (const id of agentIds) await say("Finish this product", { team: [...agentIds, stranger] }, id);
+  expect((await chat(otto)).messages).toHaveLength(1);
+  const [message] = (await chat(dev)).messages;
+  if (!message) throw new Error("no message");
+  const told = attachedLine(message);
+  expect(told).toContain("Nina (Copy and photos)");
+  expect(told).toContain("Otto");
+  expect(told).not.toContain(stranger);
+});
+
+test("what happens in every conversation reaches the open panel at once, until the browser's agents change", async () => {
+  const { owner, api, agentIds, paired, extension, say } = await setup(["Nina"]);
+  const [dev = "", nina = ""] = agentIds;
   await say("Hello");
-  const response = await extension(`chat/${agentId}/events`);
+  await say("Hello", {}, nina);
+  const response = await extension("events");
   expect(response.headers.get("content-type")).toContain("text/event-stream");
   const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader();
   if (!reader) throw new Error("no stream");
@@ -105,8 +121,11 @@ test("what happens in the conversation reaches the open panel, and it ends when 
   };
   await until("event: ready");
   await say("And this one");
+  await say("And that one", {}, nina);
   await until("And this one");
+  await until("And that one");
+  expect(text).toContain(`{"agentId":"${dev}","event":{"type":"message.created"`);
+  expect(text).toContain(`{"agentId":"${nina}","event":{"type":"message.created"`);
   await owner(`${api}/devices/browsers/${paired.id}`, { method: "PATCH", json: { agentIds: [] } });
   while (!(await reader.read()).done);
-  expect((await extension(`chat/${agentId}/events`)).status).toBe(404);
 }, 15_000);

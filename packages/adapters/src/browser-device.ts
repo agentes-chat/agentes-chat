@@ -99,6 +99,8 @@ export interface BrowserAnswer {
 export interface BrowserAgent {
   id: string;
   name: string;
+  /** What it does, in the workspace's words. Absent from a server older than ADR 0335. */
+  role?: string;
   appearance?: { color: string; eyes: string; accessory: string };
 }
 

@@ -34,6 +34,19 @@ export const cleanPages = (raw: unknown): PageRef[] =>
     : [];
 
 /**
+ * One request the person sent to several agents at once from the panel (`meta.team`, ADR 0335 §7), each in their own
+ * conversation: without this line all of them would do all of it.
+ */
+export function teamLine(meta: Record<string, unknown> | null | undefined): string {
+  if (!Array.isArray(meta?.team) || !meta.team.length) return "";
+  const names = (meta.team as { name?: unknown; role?: unknown }[]).map(({ name, role }) => {
+    const does = plain(role, 120);
+    return `${plain(name, 80)}${does ? ` (${does})` : ""}`;
+  });
+  return `\n(the person sent this same request, at the same time, to you and to ${names.join(", ")}, each in their own conversation. Do the part that fits you best and leave the others theirs: in a tab you share, the browser tells you what they did. When no part is clearly yours, take one nobody has started. Answer for your part alone, in a line or two.)`;
+}
+
+/**
  * The pages a message is about (`meta.pages`, ADR 0335 §1), under it in the agent's context. Everything a page wrote
  * (its title, the selected words, the markup) is outside text. The person's request is the message alone.
  */

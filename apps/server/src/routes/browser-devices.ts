@@ -8,7 +8,7 @@ import {
   browserPlatformOs,
   createBrowserPairing,
   decidePanelApproval,
-  followPanelChat,
+  followPanelChats,
   MAX_MESSAGE_LENGTH,
   memoryJudging,
   pairBrowser,
@@ -19,6 +19,7 @@ import {
   readPanelChat,
   readUpPanelChat,
   removePersonalBrowser,
+  requestLocale,
   stopPanelRun,
   updatePersonalBrowser,
 } from "@agenteschat/engine";
@@ -46,6 +47,7 @@ const Name = z.string().trim().min(1).max(DEVICE_LIMITS.name);
 const Agent = z.object({
   id: z.uuid(),
   name: z.string(),
+  role: z.string().optional(),
   appearance: z.object({ color: z.string(), eyes: z.string(), accessory: z.string() }).optional(),
 });
 export const BrowserFields = {
@@ -356,7 +358,9 @@ export function browserDeviceRoutes(deps: AppDeps) {
           z.object({
             channelId: z.uuid().nullable().openapi({ description: "Null: nothing was said yet." }),
             messages: z.array(Message),
-            approvals: z.array(Approval),
+            approvals: z.array(
+              Approval.extend({ words: z.string().openapi({ description: "Its title in the caller's language." }) }),
+            ),
             runs: z.array(
               z.object({
                 runId: z.uuid(),
@@ -372,7 +376,8 @@ export function browserDeviceRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { before, limit } = c.req.valid("query");
-      const options = { limit, before: before ? new Date(before) : undefined };
+      const locale = requestLocale(c.req.header("accept-language")) ?? "en";
+      const options = { limit, before: before ? new Date(before) : undefined, locale };
       return c.json(await readPanelChat(db, c.get("device"), c.req.valid("param").agentId, options), 200);
     },
   );
@@ -395,6 +400,10 @@ export function browserDeviceRoutes(deps: AppDeps) {
               }),
               attachments: z.array(z.uuid()).max(10).optional(),
               steer: z.literal("now").optional(),
+              team: z.array(z.uuid()).max(50).optional().openapi({
+                description:
+                  "The browser's other agents this same request went to: each agent learns who has the rest of it.",
+              }),
             })
             .strict(),
         ),
@@ -484,13 +493,12 @@ export function browserDeviceRoutes(deps: AppDeps) {
   app.openapi(
     createRoute({
       method: "get",
-      path: "/chat/{agentId}/events",
+      path: "/events",
       tags,
       security,
-      summary: "This conversation as it happens",
+      summary: "My conversations with this browser's agents as they happen",
       description:
-        "Server-sent events: `ready`, then each of the conversation's own (`message.created`, `agent.run`, `agent.tool`, `approval.created`…). It ends when the browser's agents change, and after ten minutes: ask again.",
-      request: { params: ChatParams },
+        "Server-sent events: `ready`, then `{ agentId, event }` for each of a conversation's own (`message.created`, `agent.run`, `agent.tool`, `approval.created`…). It ends when the browser's agents change, and after ten minutes: ask again.",
       responses: {
         200: { description: "A stream", content: { "text/event-stream": { schema: z.string() } } },
         ...refused,
@@ -502,8 +510,8 @@ export function browserDeviceRoutes(deps: AppDeps) {
       let close: () => void = () => {
         over = true;
       };
-      const off = await followPanelChat({ db, pubsub }, c.get("device"), c.req.valid("param").agentId, {
-        event: (event) => send(event.type, event),
+      const off = await followPanelChats({ db, pubsub }, c.get("device"), {
+        event: (agentId, event) => send(event.type, { agentId, event }),
         ended: () => close(),
       });
       return streamSSE(c, async (stream) => {
