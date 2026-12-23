@@ -43688,45 +43688,6 @@
   "errors.call.recording.off": {
     "value": "Call recording isn't turned on here."
   },
-  "errors.call.meeting.alreadyThere": {
-    "value": "Lodi is already in this meeting."
-  },
-  "errors.call.meeting.otherWorkspace": {
-    "value": "Lodi is already in this meeting, sent from another workspace. The recap goes to whoever sent it."
-  },
-  "errors.call.meeting.busy": {
-    "value": "Every seat Lodi has is taken right now. Try again in a few minutes."
-  },
-  "errors.call.meeting.workspaceFull": {
-    "value": "Lodi is in 3 meetings for this workspace already. End one to send Lodi here."
-  },
-  "errors.call.meeting.callLive": {
-    "value": "Lodi is already busy in this conversation. End that one, or send the link in another channel."
-  },
-  "errors.call.meeting.dailyLimit": {
-    "value": "Lodi asked to join 20 meetings for this workspace in the last day. Try again tomorrow."
-  },
-  "errors.call.meeting.voiceCapped": {
-    "value": "This workspace used its voice time for the month."
-  },
-  "errors.call.meeting.platformOff": {
-    "value": "Lodi can't get into {{place}} right now. We're on it."
-  },
-  "errors.call.meeting.off": {
-    "value": "Lodi can't join outside meetings right now."
-  },
-  "errors.call.meeting.forbidden": {
-    "value": "Your role can't send Lodi to outside meetings. An admin can allow it in Roles."
-  },
-  "errors.call.meeting.notSender": {
-    "value": "Only the person who sent Lodi to this meeting can ask again."
-  },
-  "errors.call.meeting.linkGone": {
-    "value": "Send the meeting's link again."
-  },
-  "errors.call.meeting.ended": {
-    "value": "The meeting has already ended."
-  },
   "errors.surface.off": {
     "value": "Linking chat apps was turned off. Reload to see your settings as they are now."
   },

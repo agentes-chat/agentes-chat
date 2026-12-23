@@ -1,5 +1,5 @@
 import { type CallMeetingCard, cacheMessageMeta, type Message, useApi, useMessages } from "@agenteschat/client";
-import { MEETING_PLACE, recapStateOf, recordingLength } from "@agenteschat/client/lib/call-card";
+import { recapStateOf, recordingLength } from "@agenteschat/client/lib/call-card";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -12,7 +12,14 @@ import { Face } from "../shared/Face";
 import { useDirectory, useMeId, useNow, useOrgId } from "../shared/hooks";
 import { copyText } from "../shared/parts";
 import { callClock, callRecapOf } from "./logic";
-import { type MeetingAct, meetingActs, meetingClockFrom, meetingWords, TEAMS_BOTS_SETTING } from "./meeting";
+import {
+  MEETING_PLACE,
+  type MeetingAct,
+  meetingActs,
+  meetingClockFrom,
+  meetingWords,
+  TEAMS_BOTS_SETTING,
+} from "./meeting";
 import { callKeys } from "./queries";
 import { openRecap } from "./RecapCard";
 

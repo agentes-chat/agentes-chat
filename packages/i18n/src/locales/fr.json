@@ -18539,21 +18539,6 @@
         "storageUnsupported": "L'enregistrement a besoin d'un stockage de fichiers qui accepte les envois directs. Un admin peut le changer dans Paramètres, Stockage.",
         "storageFull": "Il n'y a plus de place dans les fichiers de ce workspace pour un enregistrement. Libère de l'espace dans le Drive.",
         "off": "L'enregistrement des appels n'est pas activé ici."
-      },
-      "meeting": {
-        "alreadyThere": "Lodi est déjà dans cette réunion.",
-        "otherWorkspace": "Lodi est déjà dans cette réunion, envoyé depuis un autre espace de travail. Le compte rendu va à la personne qui l'a envoyé.",
-        "busy": "Toutes les places de Lodi sont prises pour le moment. Réessaie dans quelques minutes.",
-        "workspaceFull": "Lodi est déjà dans 3 réunions pour cet espace de travail. Termine-en une pour envoyer Lodi ici.",
-        "callLive": "Lodi est déjà occupé dans cette conversation. Termine ce qui est en cours ou envoie le lien dans un autre canal.",
-        "dailyLimit": "Lodi a demandé à rejoindre 20 réunions pour cet espace de travail depuis hier. Réessaie demain.",
-        "voiceCapped": "Cet espace de travail a utilisé son temps de voix du mois.",
-        "platformOff": "Lodi ne peut pas entrer dans {{place}} pour le moment. Nous nous en occupons.",
-        "off": "Lodi ne peut pas rejoindre de réunions externes pour le moment.",
-        "forbidden": "Ton rôle ne permet pas d'envoyer Lodi à des réunions externes. Un admin peut l'autoriser dans Rôles.",
-        "notSender": "Seule la personne qui a envoyé Lodi à cette réunion peut redemander.",
-        "linkGone": "Renvoie le lien de la réunion.",
-        "ended": "La réunion est déjà terminée."
       }
     },
     "surface": {

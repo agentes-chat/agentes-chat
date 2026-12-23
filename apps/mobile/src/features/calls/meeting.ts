@@ -1,7 +1,10 @@
 import type { CallMeetingCard } from "@agenteschat/client";
 
-/** What a Teams admin looks for to let AI guests in, as Microsoft's own page names it. */
-export const TEAMS_BOTS_SETTING = "Manage external bots and their access to meetings";
+/** Where a meeting is held, by the name people know, the same in every language. */
+export const MEETING_PLACE = { meet: "Google Meet", teams: "Teams" } as const;
+
+/** What a Teams admin looks for to let AI guests in, as Microsoft's own page names it (and in PowerShell). */
+export const TEAMS_BOTS_SETTING = "Manage external bots and their access to meetings (ExternalBotAccessMode)";
 
 /**
  * A meeting card's way out. `again`: asks to join once more. `link`, `sameLink`: the person sends a link, another or

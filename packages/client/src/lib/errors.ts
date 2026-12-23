@@ -4,7 +4,6 @@ import type { AuthConfig, OrgStanding } from "../api/types";
 import { widgetWaitOf, widgetWaitText } from "../dashboards/lib";
 import { refusalText } from "./audience";
 import { billingHoldOf } from "./billing";
-import { MEETING_PLACE } from "./call-card";
 import { formatBytes, MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from "./files";
 import { joinNames, lowerFirst } from "./format";
 import { agentGrammar } from "./grammar";
@@ -84,21 +83,6 @@ const KNOWN = {
   "recording.storage_unsupported": "errors.call.recording.storageUnsupported",
   "recording.storage_full": "errors.call.recording.storageFull",
   "recording.off": "errors.call.recording.off",
-  // Lodi in a meeting held elsewhere (`platform_off` names the place, below).
-  "meeting.already_there": "errors.call.meeting.alreadyThere",
-  "meeting.other_workspace": "errors.call.meeting.otherWorkspace",
-  "meeting.busy": "errors.call.meeting.busy",
-  "meeting.workspace_full": "errors.call.meeting.workspaceFull",
-  "meeting.call_live": "errors.call.meeting.callLive",
-  "meeting.daily_limit": "errors.call.meeting.dailyLimit",
-  "meeting.voice_capped": "errors.call.meeting.voiceCapped",
-  "meeting.platform_off": "errors.call.meeting.platformOff",
-  "meeting.off": "errors.call.meeting.off",
-  "meeting.forbidden": "errors.call.meeting.forbidden",
-  "meeting.not_sender": "errors.call.meeting.notSender",
-  "meeting.link_gone": "errors.call.meeting.linkGone",
-  "meeting.ended": "errors.call.meeting.ended",
-  "meeting.not_found": "errors.said.gone",
   // A plan's sign-in on a page opened from the outside chat, with no computer to sign in on.
   "view.no_computer": "aiAccounts.connect.noComputer",
   // Linking an outside chat surface (ADR 0187). The lines name no surface: the server's errors carry no name.
@@ -1247,10 +1231,6 @@ export function knownErrorText(t: TFunction, error: unknown, locale = "en"): str
     const max = typeof maxMb === "number" ? maxMb * 1024 * 1024 : MAX_UPLOAD_BYTES;
     return t("errors.artifact.fileTooLarge", { max: formatBytes(locale, max) });
   }
-  if (error.code === "meeting.platform_off")
-    return t("errors.call.meeting.platformOff", {
-      place: MEETING_PLACE[error.params?.platform === "teams" ? "teams" : "meet"],
-    });
   // Own keys only: a code from an address (`/login?error=toString`) names no line of Object's.
   const key = Object.hasOwn(KNOWN, error.code) ? KNOWN[error.code as keyof typeof KNOWN] : undefined;
   if (key) return t(key, { max: MAX_UPLOAD_MB, ...error.params });

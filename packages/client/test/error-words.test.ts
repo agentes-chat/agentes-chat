@@ -498,20 +498,6 @@ test("the right hand refused a place: its own line, never ask an admin", () => {
   expect(errorText(t, computer)).toBe("errors.rightHand.computer");
 });
 
-test("a meeting Lodi can't join is named by its place, and every seat taken says when to try again", () => {
-  const { t } = i18next.createInstance(
-    { lng: "en", resources, initAsync: false, interpolation: { escapeValue: false } },
-    () => {},
-  );
-  const place = (platform: string) =>
-    errorText(t, new ApiError(503, "meeting.platform_off", "Lodi can't join it", { platform }));
-  expect(place("meet")).toBe("Lodi can't get into Google Meet right now. We're on it.");
-  expect(place("teams")).toBe("Lodi can't get into Teams right now. We're on it.");
-  expect(errorText(t, new ApiError(429, "meeting.busy", "Busy"))).toBe(
-    "Every seat Lodi has is taken right now. Try again in a few minutes.",
-  );
-});
-
 test("an AI choice the server refused says which part: the model, the effort or the AI", () => {
   const t = ((key: string) => key) as unknown as TFunction;
   const said = (code: string) => errorText(t, new ApiError(400, code, "Choose another"));
@@ -591,15 +577,28 @@ const PLAIN_LINE = new Set([
   "recording.not_uploading",
   "recording.token",
   "recording.too_large",
-  // Outside meetings (ADR 0298): no screen of the apps sends a link or a file there (an agent does, and says the refusal
-  // in its own words), and the rest are the meeting's own page's or the voice service's.
+  // Outside meetings (ADR 0298): no screen of the app asks for one yet; an agent says the refusal in its own words.
+  "meeting.already_there",
+  "meeting.busy",
+  "meeting.call_live",
+  "meeting.daily_limit",
+  "meeting.ended",
   "meeting.file_kind",
+  "meeting.forbidden",
   "meeting.link",
+  "meeting.link_gone",
   "meeting.media",
   "meeting.no_controls",
+  "meeting.not_found",
   "meeting.not_recorded",
+  "meeting.not_sender",
+  "meeting.off",
   "meeting.one_agent",
+  "meeting.other_workspace",
+  "meeting.platform_off",
   "meeting.token",
+  "meeting.voice_capped",
+  "meeting.workspace_full",
   "meeting.zoom",
   // Calls' media signaling (`sfu` joins): the device's media engine acts on these (rebuilds, stops, or says the call
   // moved to the person's other device), and a failed join is worded by the apps' own media errors.

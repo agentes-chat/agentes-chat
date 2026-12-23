@@ -123,9 +123,6 @@ export function callRecordingOf(meta: unknown): CallRecordingCard | null {
   };
 }
 
-/** Where an outside meeting is held, by the name people know, the same in every language. */
-export const MEETING_PLACE = { meet: "Google Meet", teams: "Teams" } as const;
-
 /** An outside meeting's card from its message's `meta.callMeeting`, checked like the recap (null when broken). */
 export function callMeetingOf(meta: unknown): CallMeetingCard | null {
   if (!isObj(meta) || !isObj(meta.callMeeting)) return null;

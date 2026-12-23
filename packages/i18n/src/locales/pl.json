@@ -19171,21 +19171,6 @@
         "storageUnsupported": "Nagrywanie wymaga miejsca na pliki, które przyjmuje bezpośrednie przesyłanie. Admin może to zmienić w Ustawienia, Miejsce na dane.",
         "storageFull": "W plikach tego workspace nie ma już miejsca na nagranie. Zwolnij trochę miejsca w Drive.",
         "off": "Nagrywanie rozmów nie jest tu włączone."
-      },
-      "meeting": {
-        "alreadyThere": "Lodi jest już na tym spotkaniu.",
-        "otherWorkspace": "Lodi jest już na tym spotkaniu, wysłany z innej przestrzeni roboczej. Podsumowanie trafi do osoby, która wysłała Lodi.",
-        "busy": "Wszystkie miejsca Lodi są teraz zajęte. Spróbuj ponownie za kilka minut.",
-        "workspaceFull": "Lodi jest już na 3 spotkaniach dla tej przestrzeni roboczej. Zakończ jedno, aby wysłać Lodi tutaj.",
-        "callLive": "Lodi jest już zajęty w tej rozmowie. Zakończ to, co trwa, albo wyślij link na innym kanale.",
-        "dailyLimit": "W ciągu ostatniej doby Lodi prosił o dołączenie do 20 spotkań dla tej przestrzeni roboczej. Spróbuj ponownie jutro.",
-        "voiceCapped": "Ta przestrzeń robocza wykorzystała czas głosu na ten miesiąc.",
-        "platformOff": "Lodi nie może teraz wejść do {{place}}. Zajmujemy się tym.",
-        "off": "Lodi nie może teraz dołączać do spotkań zewnętrznych.",
-        "forbidden": "Twoja rola nie pozwala wysyłać Lodi na spotkania zewnętrzne. Administrator może na to zezwolić w sekcji Role.",
-        "notSender": "Tylko osoba, która wysłała Lodi na to spotkanie, może poprosić ponownie.",
-        "linkGone": "Wyślij link do spotkania ponownie.",
-        "ended": "Spotkanie już się skończyło."
       }
     },
     "surface": {

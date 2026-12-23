@@ -19117,23 +19117,6 @@ export const en = {
         storageFull: "There's no room left in this workspace's files for a recording. Free some space in the Drive.",
         off: "Call recording isn't turned on here.",
       },
-      /** Lodi in meetings held elsewhere (Google Meet, Teams): why it can't go, or go again. */
-      meeting: {
-        alreadyThere: "Lodi is already in this meeting.",
-        otherWorkspace:
-          "Lodi is already in this meeting, sent from another workspace. The recap goes to whoever sent it.",
-        busy: "Every seat Lodi has is taken right now. Try again in a few minutes.",
-        workspaceFull: "Lodi is in 3 meetings for this workspace already. End one to send Lodi here.",
-        callLive: "Lodi is already busy in this conversation. End that one, or send the link in another channel.",
-        dailyLimit: "Lodi asked to join 20 meetings for this workspace in the last day. Try again tomorrow.",
-        voiceCapped: "This workspace used its voice time for the month.",
-        platformOff: "Lodi can't get into {{place}} right now. We're on it.",
-        off: "Lodi can't join outside meetings right now.",
-        forbidden: "Your role can't send Lodi to outside meetings. An admin can allow it in Roles.",
-        notSender: "Only the person who sent Lodi to this meeting can ask again.",
-        linkGone: "Send the meeting's link again.",
-        ended: "The meeting has already ended.",
-      },
     },
     /** Linking an outside chat app (ADR 0187). The server's refusals carry no app name, so none is said. */
     surface: {

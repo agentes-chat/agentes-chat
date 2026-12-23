@@ -160,7 +160,7 @@ test("each end says its cause and offers its one way out", async () => {
   expect(wrote).toBe(1);
   await draw(cases[6]?.[0] as CallMeetingCard);
   await press("Copy the setting's name");
-  expect(phone.copied).toEqual(["Manage external bots and their access to meetings"]);
+  expect(phone.copied).toEqual(["Manage external bots and their access to meetings (ExternalBotAccessMode)"]);
 });
 
 test("Ask again asks once; refused, it says why and can be pressed again", async () => {
@@ -168,7 +168,12 @@ test("Ask again asks once; refused, it says why and can be pressed again", async
   await draw(ended("not_admitted", again), {
     server: (api) => {
       api.calls.meetingAgain = async () => {
-        if (refuse) throw new ApiError(409, "meeting.busy", "Every seat is taken");
+        if (refuse)
+          throw new ApiError(
+            409,
+            "meeting.busy",
+            "Every seat Lodi has is taken right now. Try again in a few minutes.",
+          );
         return cardOf({ meetingId: "m2" });
       };
     },

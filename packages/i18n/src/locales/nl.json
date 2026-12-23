@@ -18008,21 +18008,6 @@
         "storageUnsupported": "Opnemen heeft bestandsopslag nodig die directe uploads aanneemt. Een admin kan dat wijzigen bij Instellingen, Opslag.",
         "storageFull": "Er is geen ruimte meer in de bestanden van deze workspace voor een opname. Maak wat ruimte vrij in de Drive.",
         "off": "Gesprekken opnemen staat hier niet aan."
-      },
-      "meeting": {
-        "alreadyThere": "Lodi is al in deze vergadering.",
-        "otherWorkspace": "Lodi is al in deze vergadering, gestuurd vanuit een andere werkruimte. De samenvatting gaat naar wie Lodi stuurde.",
-        "busy": "Alle plekken van Lodi zijn nu bezet. Probeer het over een paar minuten opnieuw.",
-        "workspaceFull": "Lodi is al in 3 vergaderingen voor deze werkruimte. Beëindig er een om Lodi hierheen te sturen.",
-        "callLive": "Lodi is al bezig in dit gesprek. Beëindig dat, of stuur de link in een ander kanaal.",
-        "dailyLimit": "Lodi vroeg het afgelopen etmaal om mee te doen aan 20 vergaderingen voor deze werkruimte. Probeer het morgen opnieuw.",
-        "voiceCapped": "Deze werkruimte heeft de spraaktijd van deze maand gebruikt.",
-        "platformOff": "Lodi komt nu niet binnen in {{place}}. We zijn ermee bezig.",
-        "off": "Lodi kan nu niet meedoen aan externe vergaderingen.",
-        "forbidden": "Met je rol kun je Lodi niet naar externe vergaderingen sturen. Een beheerder kan dit toestaan bij Rollen.",
-        "notSender": "Alleen wie Lodi naar deze vergadering stuurde, kan het opnieuw vragen.",
-        "linkGone": "Stuur de link van de vergadering opnieuw.",
-        "ended": "De vergadering is al afgelopen."
       }
     },
     "surface": {

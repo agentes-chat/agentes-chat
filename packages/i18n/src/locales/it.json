@@ -18563,21 +18563,6 @@
         "storageUnsupported": "Per registrare serve un archivio di file che accetti caricamenti diretti. Un admin può cambiarlo in Impostazioni, Archiviazione.",
         "storageFull": "Non c'è più spazio nei file di questo workspace per una registrazione. Libera un po' di spazio nel Drive.",
         "off": "La registrazione delle chiamate non è attiva qui."
-      },
-      "meeting": {
-        "alreadyThere": "Lodi è già in questa riunione.",
-        "otherWorkspace": "Lodi è già in questa riunione, mandato da un altro spazio di lavoro. Il riepilogo va a chi lo ha mandato.",
-        "busy": "Tutti i posti di Lodi sono occupati in questo momento. Riprova tra qualche minuto.",
-        "workspaceFull": "Lodi è già in 3 riunioni per questo spazio di lavoro. Terminane una per mandare Lodi qui.",
-        "callLive": "Lodi è già occupato in questa conversazione. Termina quella in corso o invia il link in un altro canale.",
-        "dailyLimit": "Lodi ha chiesto di entrare in 20 riunioni per questo spazio di lavoro nell'ultimo giorno. Riprova domani.",
-        "voiceCapped": "Questo spazio di lavoro ha usato il suo tempo di voce del mese.",
-        "platformOff": "Lodi non riesce a entrare in {{place}} in questo momento. Ce ne stiamo occupando.",
-        "off": "Lodi non può partecipare a riunioni esterne in questo momento.",
-        "forbidden": "Il tuo ruolo non può mandare Lodi a riunioni esterne. Un admin può consentirlo in Ruoli.",
-        "notSender": "Solo chi ha mandato Lodi a questa riunione può chiedere di nuovo.",
-        "linkGone": "Invia di nuovo il link della riunione.",
-        "ended": "La riunione è già finita."
       }
     },
     "surface": {
