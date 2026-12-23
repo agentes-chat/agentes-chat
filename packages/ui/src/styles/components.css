@@ -17905,8 +17905,9 @@ html:not([data-pointer]) .ac-call-tile__pick:focus-visible {
   }
 }
 /* A narrow tile (the phone-sized grid, a mini window) keeps the name: the chip's words would cover the face. The
-   joining face still shows it waiting. */
+   joining face still shows it waiting. With a button, the button has the room and the mark stays as its icon. */
 @container (max-width: 279px) {
+  .ac-call-tile[data-foot-action] .ac-call-tile__name,
   .ac-call-tile__chip:not([data-control]),
   .ac-call-tile__chip[data-control] > span {
     position: absolute;

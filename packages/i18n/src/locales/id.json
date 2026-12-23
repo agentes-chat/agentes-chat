@@ -26314,8 +26314,8 @@
     },
     "raiseHand": "Angkat tangan",
     "control": {
-      "shared": "Kamu yang mengendalikan. Semua orang di panggilan melihat layar ini.",
-      "alone": "Kamu yang mengendalikan. Hanya kamu yang melihat layar ini."
+      "shared": "Kamu mengendalikan. Semua di panggilan melihat layar ini.",
+      "alone": "Kamu mengendalikan. Hanya kamu yang melihat layar ini."
     },
     "popOut": "Buka di jendela",
     "backToApp": "Kembali ke aplikasi",
