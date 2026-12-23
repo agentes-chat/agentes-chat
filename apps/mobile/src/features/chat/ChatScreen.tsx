@@ -60,8 +60,9 @@ import { LIST_END_AIR, openingDockHeight } from "./dock-height";
 import { FirstDay } from "./FirstDay";
 import { GroupCover, useGroupConversation } from "./GroupCover";
 import { PEEK_BAR } from "./HeaderPill";
+import { useStillWhileHeld } from "./hold/store";
 import { useListEnd } from "./list-end";
-import { CHAT_TEXT_MAX_SCALE, isPage, PAGE_X, replyTalkFile } from "./logic";
+import { CHAT_TEXT_MAX_SCALE, isPage, orderPins, PAGE_X, replyTalkFile } from "./logic";
 import { endsOnNoAiCard, noAiBanner } from "./no-ai-banner";
 import { placeKey, placeMessage, takeHandedPlace, useReadingPlace } from "./reading-place";
 import { ConversationRowData } from "./row-data";
@@ -544,7 +545,8 @@ function Chat({
   // A code session's plan stands where an open mission's card does (ADR 0215 §14).
   const codeSession = useCodeSession(orgId, codeId).data;
   const codePlan = codeSession?.plan?.items.length ? codeSession : null;
-  const hasPins = useMemo(() => pinsIn(pinsData ?? [], threadId).length > 0, [pinsData, threadId]);
+  // In a thread, the thread's; the latest pin first.
+  const pins = useStillWhileHeld(useMemo(() => pinsIn(orderPins(pinsData ?? []), threadId), [pinsData, threadId]));
 
   const { receiptId, receipt, markAt, receipts } = useRowReceipts({
     orgId,
@@ -942,7 +944,6 @@ function Chat({
                       canReply={canReply}
                       flashId={flashId}
                       channelId={channelId}
-                      threadId={threadId}
                       orgId={orgId}
                       connectInline={connectInline}
                       hands={hands}
@@ -980,7 +981,7 @@ function Chat({
                       releaseAtEnd={releaseAtEnd}
                       openPinsHere={openPinsHere}
                       goToPinHere={goToPinHere}
-                      hasPins={hasPins}
+                      pins={pins}
                       stickers={stickers}
                       placed={placed}
                       settled={settled}

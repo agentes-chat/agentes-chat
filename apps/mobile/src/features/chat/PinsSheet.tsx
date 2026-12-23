@@ -22,18 +22,11 @@ import {
 } from "@/ui";
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
-import { useColors, useDirectory, useOrgId, useWhen } from "../shared/hooks";
+import { useColors, useDirectory, useWhen } from "../shared/hooks";
 import { previewOf } from "../shared/logic";
 import { SheetTitle } from "../shared/PromptForm";
 import { Tile } from "../shared/parts";
 import { orderPins } from "./logic";
-
-/** A conversation's pins (in a thread, the thread's), the latest pin first. */
-function usePinsHere(channelId: string, threadId: string | null) {
-  const pins = usePins(useOrgId(), channelId);
-  const list = useMemo(() => pinsIn(orderPins(pins.data ?? []), threadId), [pins.data, threadId]);
-  return { pins, list };
-}
 
 /** How many pinned lines the pull reveals; the rest live in "Fixadas". */
 const PEEK_ROWS = 3;
@@ -45,22 +38,18 @@ const PEEK_ROWS = 3;
  * title opens "Fixadas".
  */
 export function PinnedLines({
-  channelId,
-  threadId,
+  pins,
   onOpen,
   onPick,
 }: {
-  channelId: string;
-  threadId: string | null;
+  pins: MessagePin[];
   onOpen: () => void;
   onPick: (pin: MessagePin) => void;
 }) {
   const { t } = useTranslation();
   const c = useColors();
-  const { list } = usePinsHere(channelId, threadId);
-  if (list.length === 0) return null;
   return (
-    <View style={styles.peek} accessibilityLabel={t("mobile.pins.bar", { count: list.length })}>
+    <View style={styles.peek} accessibilityLabel={t("mobile.pins.bar", { count: pins.length })}>
       <Pressable
         onPress={onOpen}
         accessibilityRole="button"
@@ -71,9 +60,9 @@ export function PinnedLines({
         <Text variant="subhead" tone="ink" style={styles.bold}>
           {t("mobile.pins.peek")}
         </Text>
-        <Count value={list.length} size={15} />
+        <Count value={pins.length} size={15} />
       </Pressable>
-      {list.slice(0, PEEK_ROWS).map((pin) => (
+      {pins.slice(0, PEEK_ROWS).map((pin) => (
         <RowPressable
           key={pin.message.id}
           onPress={() => onPick(pin)}
@@ -114,7 +103,9 @@ export function PinsSheet({
   const when = useWhen();
   const qc = useQueryClient();
   const pin = usePinMessage(orgId);
-  const { pins, list } = usePinsHere(channelId, threadId);
+  const pins = usePins(orgId, channelId);
+  // In a thread, the thread's; the latest pin first.
+  const list = useMemo(() => pinsIn(orderPins(pins.data ?? []), threadId), [pins.data, threadId]);
   const unpin = (p: MessagePin) => {
     cachePinned(qc, orgId, channelId, p.messageId, false);
     pin.mutate(

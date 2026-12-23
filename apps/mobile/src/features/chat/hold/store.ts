@@ -5,6 +5,8 @@ import {
   type RefObject,
   useContext,
   useEffect,
+  useLayoutEffect,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -164,6 +166,16 @@ export function dropHold(owner: object) {
 
 export function useHeld(): Held | null {
   return useSyncExternalStore(subscribe, () => held);
+}
+
+/** `value` as it was when a message was lifted, until its menu is gone: what would move the rows while it lands waits. */
+export function useStillWhileHeld<T>(value: T): T {
+  const kept = useRef(value);
+  const now = useSyncExternalStore(subscribe, () => (held ? kept.current : value));
+  useLayoutEffect(() => {
+    kept.current = now;
+  }, [now]);
+  return now;
 }
 
 /** Sends a picked reaction to its pill: a second one picked meanwhile takes the first one's place. */

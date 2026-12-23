@@ -768,7 +768,6 @@ export function ChatList({
   canReply,
   flashId,
   channelId,
-  threadId,
   orgId,
   connectInline,
   hands,
@@ -806,7 +805,7 @@ export function ChatList({
   releaseAtEnd,
   openPinsHere,
   goToPinHere,
-  hasPins,
+  pins,
   stickers,
   focused,
   placed,
@@ -896,7 +895,6 @@ export function ChatList({
     dir: Directory;
     meId: string | null;
     channelId: string;
-    threadId: string | null;
     orgId: string;
     connectInline: boolean;
     hands: RowHands;
@@ -909,7 +907,7 @@ export function ChatList({
     keyboardDragSettled: () => void;
     openPinsHere: () => void;
     goToPinHere: (pin: MessagePin) => void;
-    hasPins: boolean;
+    pins: MessagePin[];
     settled: boolean;
     workLine: WorkLine | null;
     openingSize: ListBox | null;
@@ -1285,12 +1283,10 @@ export function ChatList({
         {chatScrollAnchor}
         {!atStart ? (
           <OlderRow loading={loadingOlder} failed={olderFailed} onRetry={fetchOlder} />
-        ) : startCover || hasPins || (dmAgent && (rightHand || setupIntro)) ? (
+        ) : startCover || pins.length > 0 || (dmAgent && (rightHand || setupIntro)) ? (
           <>
             {startCover ?? null}
-            {hasPins ? (
-              <PinnedLines channelId={channelId} threadId={threadId} onOpen={openPinsHere} onPick={goToPinHere} />
-            ) : null}
+            {pins.length > 0 ? <PinnedLines pins={pins} onOpen={openPinsHere} onPick={goToPinHere} /> : null}
             {dmAgent && rightHand ? (
               <RightHandIntro agent={dmAgent} channelId={channelId} waveFrom={waveFrom} />
             ) : dmAgent && setupIntro ? (
@@ -1310,12 +1306,11 @@ export function ChatList({
       loadingOlder,
       olderFailed,
       fetchOlder,
-      hasPins,
+      pins,
       dmAgent,
       rightHand,
       setupIntro,
       channelId,
-      threadId,
       openPinsHere,
       goToPinHere,
       waveFrom,

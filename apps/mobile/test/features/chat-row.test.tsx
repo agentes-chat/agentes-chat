@@ -38,7 +38,11 @@ const pinning = (state: FakeState, asked?: () => Promise<void>) => (api: ApiClie
     pins.push({ messageId, channelId, threadId: null, pinnedByUserId: null, pinnedAt: m.createdAt, message: m });
     return pins[0] as MessagePin;
   };
-  api.pins = { list: async () => [...pins], pin, unpin: async () => {} };
+  const unpin = async (_orgId: string, _channelId: string, messageId: string) => {
+    for (const m of state.messages) if (m.id === messageId) m.pinned = false;
+    pins.splice(0, pins.length, ...pins.filter((x) => x.messageId !== messageId));
+  };
+  api.pins = { list: async () => [...pins], pin, unpin };
 };
 const mine = (state: FakeState) => ({ type: "person" as const, id: state.me?.user.id ?? "" });
 const said = (text: string) => on().getAllByText(text)[0] as HTMLElement;
@@ -443,6 +447,36 @@ describe("a finger on a message", () => {
     await act(async () => answer());
     await until(() => expect(words()).toContain(says));
     expect(marked()).toBe(yes);
+  });
+
+  test("the pinned lines over the first message come and go once the menu is gone, never while the message lands", async () => {
+    const state = seedState();
+    state.messages = [message({ body: "words of João" })];
+    await openChat({ state, server: pinning(state), over: <HoldMenu /> });
+    /** Whether the menu is there, and the lines. */
+    const now = () => ["Close", "Pinned messages (1)"].map((name) => on().queryByLabelText(name) !== null);
+    const { requestAnimationFrame } = globalThis;
+    const frames: (() => void)[] = [];
+    for (const [pick, lines] of [
+      ["Pin", true],
+      ["Unpin", false],
+    ] as const) {
+      const row = on().getAllByText("words of João").at(-1) as HTMLElement;
+      await act(async () => holdOf(row)?.onActivate({ absoluteX: 0, absoluteY: 0 }));
+      await pass();
+      await act(async () => layOut(sized(toPress("Close")), { width: 390, height: 844 }));
+      await pass();
+      globalThis.requestAnimationFrame = ((draw: () => void) => frames.push(draw)) as never;
+      try {
+        await press(pick);
+        await pass();
+        expect(now()).toEqual([true, !lines]);
+      } finally {
+        globalThis.requestAnimationFrame = requestAnimationFrame;
+        await act(async () => frames.splice(0).forEach((draw) => void draw()));
+      }
+      await until(() => expect(now()).toEqual([false, lines]));
+    }
   });
 
   test("on an approval's hold, the row's own waits: until it lifts, or the card leaves under it", async () => {
