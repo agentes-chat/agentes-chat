@@ -50,7 +50,7 @@ export interface GlassTab<K extends string = string> {
 }
 
 export interface GlassTabsProps<K extends string = string> {
-  /** What they choose, for screen readers ("Which chats to show"). */
+  /** What they choose, for TalkBack ("Which chats to show"): VoiceOver reads nothing of what only holds others. */
   label: string;
   items: readonly GlassTab<K>[];
   value: K;
@@ -72,19 +72,19 @@ export function GlassTabs<K extends string>({ label, items, value, onChange, end
   const at = boxes[value];
   return (
     <View style={styles.row}>
-      <Glass
-        liquid={glass}
-        solid={!glass}
-        style={[styles.capsule, glass ? styles.clear : liftedSurface(colors, fieldEdges)]}
-      >
-        <SideScroll
-          fade={null}
-          alwaysBounceHorizontal={false}
-          style={styles.strip}
-          contentContainerStyle={styles.words}
+      <LayoutAnimationConfig skipEntering skipExiting>
+        <Glass
+          liquid={glass}
+          solid={!glass}
+          style={[styles.capsule, glass ? styles.clear : liftedSurface(colors, fieldEdges)]}
         >
-          <LayoutAnimationConfig skipEntering skipExiting>
-            <View style={styles.tabs} accessibilityRole="tablist" accessibilityLabel={label}>
+          <SideScroll
+            fade={null}
+            alwaysBounceHorizontal={false}
+            style={styles.strip}
+            contentContainerStyle={styles.words}
+          >
+            <View style={styles.tabs} {...(ANDROID ? { accessibilityRole: "tablist", accessibilityLabel: label } : {})}>
               {at ? <Plate at={at} color={colors.tonal} /> : null}
               {items.map((item) => {
                 const on = item.key === value;
@@ -150,9 +150,9 @@ export function GlassTabs<K extends string>({ label, items, value, onChange, end
                 );
               })}
             </View>
-          </LayoutAnimationConfig>
-        </SideScroll>
-      </Glass>
+          </SideScroll>
+        </Glass>
+      </LayoutAnimationConfig>
       {end}
     </View>
   );
