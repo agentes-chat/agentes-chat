@@ -79,7 +79,7 @@ export async function normalizeRoutineModel(
     return chosen ? { brain, model: chosen } : null;
   }
   if (!(await keyCalls(db, thinker, model)))
-    throw new ValidationError("Choose auto or one of the models the agent's key calls", "routine.invalid_model");
+    throw new ValidationError("Choose auto or one of the models the agent's key calls", "brain.invalid_model");
   return { brain, model };
 }
 

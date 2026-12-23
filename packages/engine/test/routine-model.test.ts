@@ -118,7 +118,7 @@ test("the agent moved to another brain: the routine's model means nothing there,
 test("on an API key it takes the models that key calls, and lets one go once the key can't call it", async () => {
   f = await setup({ reply: () => ({ chunks: ["Nada novo."] }) });
   const routine = await channelRoutine(f);
-  expect(await codeOf(edit(routine.id, { model: "gpt-6.1-sol" }))).toBe("routine.invalid_model");
+  expect(await codeOf(edit(routine.id, { model: "gpt-6.1-sol" }))).toBe("brain.invalid_model");
   await edit(routine.id, { model: "claude-haiku-5-5" });
 
   await runRoutineNow(routineDeps(f), f.owner.id, f.org.id, routine.id);
