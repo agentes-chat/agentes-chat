@@ -6518,6 +6518,8 @@ export interface Machine {
    * `antigravity`), so one not installed or too old is no reason to refuse it; absent or empty from an older runner.
    */
   cliFetchable?: string[];
+  /** Whether you may read how busy it is now (`machines.usage`). Absent from an older server: no. */
+  saysUsage?: boolean;
   /** Where each fetch of a coding CLI stands there (`CliFetch`), by CLI; live as `machine.updated` with `cliFetch`. */
   cliFetch?: Partial<Record<string, CliFetch>> | null;
   /**
@@ -6675,6 +6677,13 @@ export interface MachineAccess {
     desktop?: boolean;
     terminal?: boolean;
   };
+}
+
+/** How busy a computer is now (ADR 0329): shares from 0 to 1, by everything on it, and the memory it has. */
+export interface ComputerUsage {
+  cpu: number;
+  memory: number;
+  memoryBytes: number;
 }
 
 /** `POST …/machines/{id}/access/reduce`: the site can only take away, never grant. */

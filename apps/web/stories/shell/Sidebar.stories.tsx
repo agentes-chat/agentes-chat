@@ -16,6 +16,7 @@ const meta = {
         "components/GroupFace.tsx",
         "components/Sidebar.tsx",
         "components/SidebarSetup.tsx",
+        "components/SidebarUsage.tsx",
         "components/StatusDialog.tsx",
       ],
     },
@@ -29,6 +30,15 @@ const page = () => within(document.body);
 
 /** The sidebar of a team workspace: tools column, channels, agents, people. */
 export const Team: StoryObj = screen(path, { play: openNav });
+
+/** The foot's two bars: how much of the agents' computer is in use now (ADR 0329). */
+export const ComputerUsage: StoryObj = screen(path, {
+  prepare: (api) => {
+    fakeMachinesOf.get(api)?.pair({ name: "Studio", saysUsage: true });
+  },
+  play: openNav,
+});
+ComputerUsage.name = "Computer usage";
 
 const personal = edited((s: FakeState) => {
   const org = s.me?.organizations[0];

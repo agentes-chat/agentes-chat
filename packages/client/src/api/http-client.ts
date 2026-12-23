@@ -122,6 +122,7 @@ import type {
   ComputerQueue,
   ComputerSetup,
   ComputerTarget,
+  ComputerUsage,
   Connection,
   ConnectLink,
   ConnectLinkState,
@@ -1662,6 +1663,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       confirmDevice: (orgId, userCode, input) =>
         request<Machine>(`${org(orgId)}/machines/device/${enc(userCode)}/confirm`, { json: input }),
       denyDevice: (userCode) => request<void>(`/api/app/machines/device/${enc(userCode)}/deny`, { json: {} }),
+      usage: async (orgId, machineId) =>
+        (await request<{ usage: ComputerUsage | null }>(`${org(orgId)}/machines/${enc(machineId)}/usage`)).usage,
       reduceAccess: async (orgId, machineId, input) => {
         const out = await request<MachineAccess | { access: MachineAccess }>(
           `${org(orgId)}/machines/${enc(machineId)}/access/reduce`,

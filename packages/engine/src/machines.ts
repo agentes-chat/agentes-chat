@@ -4,6 +4,7 @@ import {
   AGENTS_CLI_PROTOCOL,
   BROWSER_PROFILE_PROTOCOL,
   CLI_INSTALL_PROTOCOL,
+  COMPUTER_USAGE_PROTOCOL,
   DESKTOP_PROTOCOL,
   EGRESS_SHARE_PROTOCOL,
   HEARTBEAT_MS,
@@ -1092,6 +1093,8 @@ async function machineViews(db: Database, actorId: string, orgId: string, only?:
                 : null,
             }
           : null,
+      /** ADR 0329: this person may see how busy it is now (`GET …/machines/{id}/usage`), and its runner can say. */
+      saysUsage: (admin || mine) && !managed && m.protocol >= COMPUTER_USAGE_PROTOCOL,
       /** Whether the agent browser can run there (protocol 12, ADR 0040); null when its runner doesn't say. */
       browser: m.executors?.browser
         ? {

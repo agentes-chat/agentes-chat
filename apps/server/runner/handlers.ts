@@ -3,6 +3,7 @@ import { lstat, mkdir, readdir, realpath, stat, writeFile } from "node:fs/promis
 import os from "node:os";
 import path from "node:path";
 import { ASK_AGAIN, inBrowserProfile } from "@agenteschat/adapters/command-policy";
+import { UsageReader } from "@agenteschat/adapters/host-stats";
 import {
   type AgentScope,
   browserSetupOf,
@@ -179,6 +180,7 @@ export const PAST_FLOOR_NOTE = "This computer is short of memory, so this may be
  * `terminal.end`). Each is short, and the streams are capped per agent on both sides.
  */
 const PEOPLE_OPS: ReadonlySet<string> = new Set([
+  "computer.usage",
   "stream.open",
   "terminal.list",
   "terminal.end",
@@ -188,6 +190,9 @@ const PEOPLE_OPS: ReadonlySet<string> = new Set([
   "desktop.text",
 ]);
 export const MAX_LIST_ENTRIES = 5000;
+
+/** One for the process: what it answers is the whole computer's. */
+const usageReader = new UsageReader();
 
 /** Ops that start new work: refused while the owner paused the computer (protocol 9). Reads of status, output and cancel still go. */
 export const NEW_WORK_OPS: ReadonlySet<string> = new Set([
@@ -265,6 +270,7 @@ export const OP_ROUTES: Readonly<Record<MachineOp, "machine" | "agent">> = {
   "access.reduce": "machine",
   "access.allow": "machine",
   "access.pick": "machine",
+  "computer.usage": "machine",
   "browser.act": "agent",
   "browser.stop": "agent",
   "browser.stream.start": "agent",
@@ -1009,6 +1015,7 @@ async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: Req
   ) {
     return handleAccess(ctx, req);
   }
+  if (req.op === "computer.usage") return usageReader.read();
   if (req.op === "keep.start" || req.op === "keep.end") {
     if (!ctx.keep) throw new RunnerError("unsupported", KEEP_UNSUPPORTED);
     if (req.op === "keep.end") return ctx.keep.end(req);

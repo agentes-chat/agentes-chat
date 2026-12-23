@@ -2631,6 +2631,13 @@ export const ptBR = {
     noMessages: "Nenhuma mensagem ainda",
   },
   /** A coluna de ferramentas da barra lateral (ADR 0260): o que a contagem de um botão diz ao leitor de tela. */
+  /** O pé da barra lateral: o quanto o computador dos agentes está ocupado agora, duas barras curtas. `region` é para leitores de tela. */
+  sidebarUsage: {
+    region: "{{name}}: CPU e memória em uso agora",
+    cpu: "CPU",
+    memory: "Memória",
+    memoryOf: "{{used}} de {{total}} GB",
+  },
   sidebarColumn: {
     label: "Ferramentas",
     /** O pé da coluna, sob o Agora: no app desktop abre um menu com as configurações do workspace e as deste computador. */

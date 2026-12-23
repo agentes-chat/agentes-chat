@@ -2769,6 +2769,13 @@ export const en = {
     noMessages: "No messages yet",
   },
   /** The sidebar's tool column (ADR 0260): what a tile's count says to a screen reader. */
+  /** The sidebar's foot: how busy the computer the agents work on is now, two short bars. `region` is for screen readers. */
+  sidebarUsage: {
+    region: "{{name}}: CPU and memory in use now",
+    cpu: "CPU",
+    memory: "Memory",
+    memoryOf: "{{used}} of {{total}} GB",
+  },
   sidebarColumn: {
     label: "Tools",
     /** The column's foot, under Agora: in the desktop app a menu with the workspace's settings and this computer's. */

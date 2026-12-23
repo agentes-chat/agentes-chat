@@ -2642,6 +2642,12 @@
     "agentTag": "ИИ",
     "noMessages": "Сообщений пока нет"
   },
+  "sidebarUsage": {
+    "region": "{{name}}: сейчас занято процессора и памяти",
+    "cpu": "ЦП",
+    "memory": "Память",
+    "memoryOf": "{{used}} из {{total}} ГБ"
+  },
   "sidebarColumn": {
     "label": "Инструменты",
     "settings": "Настройки",

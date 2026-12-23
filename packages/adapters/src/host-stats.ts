@@ -9,7 +9,14 @@ import { statfs } from "node:fs/promises";
 import os from "node:os";
 import { dirname, resolve } from "node:path";
 import { promisify } from "node:util";
-import { type BrowserTraffic, halfGb, LOAD_SAMPLE_MS, type MachineLoad, type MachineSize } from "./machine-protocol";
+import {
+  type BrowserTraffic,
+  type ComputerUsage,
+  halfGb,
+  LOAD_SAMPLE_MS,
+  type MachineLoad,
+  type MachineSize,
+} from "./machine-protocol";
 
 const GIB = 2 ** 30;
 const DAY_MS = 24 * 3600_000;
@@ -217,6 +224,69 @@ export async function sampleLoad(): Promise<Omit<LoadSample, "at"> | null> {
   if (process.platform === "win32") return null;
   const [, fiveMinutes = 0] = os.loadavg();
   return { load: fiveMinutes / machineCpus(), memory: await memoryInUse() };
+}
+
+/** The processors' time so far, busy and in all, summed over every one of them. */
+function cpuTicks(cpus = os.cpus()): { busy: number; total: number } {
+  let busy = 0;
+  let total = 0;
+  for (const { times } of cpus) {
+    const all = times.user + times.nice + times.sys + times.idle + times.irq;
+    busy += all - times.idle;
+    total += all;
+  }
+  return { busy, total };
+}
+
+/** Answers this young are given again: several apps asking at once cost one reading. */
+const USAGE_FRESH_MS = 1000;
+/** A reading older than this says nothing about now: the processors are measured over `USAGE_SAMPLE_MS` instead. */
+const USAGE_STALE_MS = 30_000;
+const USAGE_SAMPLE_MS = 500;
+
+/**
+ * How busy the whole computer is now, on every system (`computer.usage`). The processors' share is what they did since
+ * the last answer, so someone who keeps asking costs two readings of counters the system already keeps.
+ */
+export class UsageReader {
+  private before: { at: number; ticks: { busy: number; total: number } } | null = null;
+  private last: { at: number; usage: ComputerUsage } | null = null;
+  private reading: Promise<ComputerUsage> | null = null;
+
+  constructor(
+    private readonly io: {
+      now?: () => number;
+      ticks?: () => { busy: number; total: number };
+      memory?: () => Promise<number>;
+      sleep?: (ms: number) => Promise<void>;
+    } = {},
+  ) {}
+
+  read(): Promise<ComputerUsage> {
+    const now = (this.io.now ?? Date.now)();
+    if (this.last && now - this.last.at < USAGE_FRESH_MS) return Promise.resolve(this.last.usage);
+    this.reading ??= this.measure().finally(() => {
+      this.reading = null;
+    });
+    return this.reading;
+  }
+
+  private async measure(): Promise<ComputerUsage> {
+    const { now = Date.now, ticks = cpuTicks, memory = memoryInUse } = this.io;
+    const sleep = this.io.sleep ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
+    let before = this.before;
+    if (!before || now() - before.at > USAGE_STALE_MS) {
+      before = { at: now(), ticks: ticks() };
+      await sleep(USAGE_SAMPLE_MS);
+    }
+    const after = { at: now(), ticks: ticks() };
+    this.before = after;
+    const total = after.ticks.total - before.ticks.total;
+    const cpu = total > 0 ? Math.min(1, Math.max(0, (after.ticks.busy - before.ticks.busy) / total)) : 0;
+    const usage = { cpu: round2(cpu), memory: round2(await memory()), memoryBytes: os.totalmem() };
+    this.last = { at: now(), usage };
+    return usage;
+  }
 }
 
 type DiskFigures = Pick<

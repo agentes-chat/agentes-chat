@@ -8333,6 +8333,22 @@ export function useMachinePause(orgId: string) {
   });
 }
 
+/** How often a computer is asked how busy it is while someone looks (ADR 0329). */
+export const COMPUTER_USAGE_POLL_MS = 5000;
+
+/** How busy a computer is now, asked again while `looking`; off without a computer that can say (`saysUsage`). */
+export function useComputerUsage(orgId: string, machineId: string | null, looking: boolean) {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.computerUsage(orgId, machineId ?? ""),
+    queryFn: () => api.machines.usage(orgId, machineId ?? ""),
+    enabled: machineId !== null && looking,
+    refetchInterval: COMPUTER_USAGE_POLL_MS,
+    retry: false,
+    meta: { quiet: true },
+  });
+}
+
 /** A computer's tool switch set in the machines list (a computer that reports none keeps none). */
 function machineToolSet(machineId: string, tool: MachineTool, on: boolean) {
   return patchIn<Machine>(machineId, (m) =>

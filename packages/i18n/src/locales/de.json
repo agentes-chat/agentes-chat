@@ -2479,6 +2479,12 @@
     "agentTag": "KI",
     "noMessages": "Noch keine Nachrichten"
   },
+  "sidebarUsage": {
+    "region": "{{name}}: CPU und Arbeitsspeicher, die gerade genutzt werden",
+    "cpu": "CPU",
+    "memory": "Speicher",
+    "memoryOf": "{{used}} von {{total}} GB"
+  },
   "sidebarColumn": {
     "label": "Werkzeuge",
     "settings": "Einstellungen",

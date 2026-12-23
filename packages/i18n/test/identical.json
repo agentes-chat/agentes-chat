@@ -387,7 +387,8 @@
       "widgets.look.layout",
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
-      "widgets.look.voices.mono"
+      "widgets.look.voices.mono",
+      "sidebarUsage.cpu"
     ],
     "es": [
       "approval.planAsk.no",
@@ -717,7 +718,8 @@
       "widgets.look.layouts.simple",
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
-      "widgets.look.voices.mono"
+      "widgets.look.voices.mono",
+      "sidebarUsage.cpu"
     ],
     "fr": [
       "call.voice.noise.standard",
@@ -1308,7 +1310,8 @@
       "widgets.look.layouts.simple",
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
-      "widgets.look.voices.mono"
+      "widgets.look.voices.mono",
+      "sidebarUsage.cpu"
     ],
     "de": [
       "connectors.store.apps",
@@ -1883,7 +1886,8 @@
       "widgets.look.layouts.agent",
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
-      "widgets.look.voices.mono"
+      "widgets.look.voices.mono",
+      "sidebarUsage.cpu"
     ],
     "it": [
       "call.voice.noise.standard",
@@ -2341,7 +2345,8 @@
       "widgets.look.grounds.lime",
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
-      "widgets.look.voices.mono"
+      "widgets.look.voices.mono",
+      "sidebarUsage.cpu"
     ],
     "nl": [
       "call.voice.camera",
@@ -3100,7 +3105,8 @@
       "widgets.look.layouts.agent",
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
-      "widgets.look.voices.mono"
+      "widgets.look.voices.mono",
+      "sidebarUsage.cpu"
     ],
     "ja": [
       "artifacts.versionShort",
@@ -3296,7 +3302,8 @@
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
       "plugins.heygen.name",
-      "format.tokensBillions"
+      "format.tokensBillions",
+      "sidebarUsage.cpu"
     ],
     "ko": [
       "artifacts.versionShort",
@@ -3486,7 +3493,8 @@
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
       "plugins.heygen.name",
-      "format.tokensBillions"
+      "format.tokensBillions",
+      "sidebarUsage.cpu"
     ],
     "zh-Hans": [
       "artifacts.versionShort",
@@ -3666,7 +3674,8 @@
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
       "plugins.heygen.name",
-      "format.tokensBillions"
+      "format.tokensBillions",
+      "sidebarUsage.cpu"
     ],
     "id": [
       "call.page.chat",
@@ -4039,7 +4048,8 @@
       "agentPackage.edit",
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
-      "widgets.look.voices.mono"
+      "widgets.look.voices.mono",
+      "sidebarUsage.cpu"
     ],
     "tr": [
       "artifacts.versionShort",
@@ -4277,7 +4287,8 @@
       "settings.sounds.volumeNormal",
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
-      "widgets.look.voices.mono"
+      "widgets.look.voices.mono",
+      "sidebarUsage.cpu"
     ],
     "pl": [
       "call.page.agent",
@@ -4643,7 +4654,8 @@
       "widgets.look.layouts.agent",
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
-      "widgets.look.voices.mono"
+      "widgets.look.voices.mono",
+      "sidebarUsage.cpu"
     ],
     "ru": [
       "artifacts.versionShort",

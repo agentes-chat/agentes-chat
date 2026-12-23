@@ -18,6 +18,7 @@ import {
   checkMachineClis,
   computerQueue,
   computerSetup,
+  computerUsage,
   confirmDeviceCode,
   currentOrgLogo,
   DeviceCodeLimitError,
@@ -213,6 +214,9 @@ export const Machine = z
     cliInstall: z.boolean().openapi({
       description:
         "Its coding CLIs can be looked for again from here (`POST …/clis/check`) and installed by the person who paired it (`…/cli-install`); `false`: its app is too old, or it is the workspace's own computer.",
+    }),
+    saysUsage: z.boolean().openapi({
+      description: "Whether you may read how busy it is now (`GET …/usage`): admins and whoever connected it",
     }),
     cliFetchable: z.array(z.enum(FETCH_NAMES)).openapi({
       description:
@@ -777,6 +781,34 @@ export function machineAppRoutes(deps: AppDeps) {
       });
       if (!denied) return tooManyCodes(c);
       return c.body(null, 204);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/machines/{machineId}/usage",
+      tags,
+      security,
+      summary:
+        "How busy the computer is now: its processors' and memory's share in use, by everything on it (admins or the person who connected it); null while it can't say",
+      request: { params: MachineParams },
+      responses: {
+        200: json(
+          z.object({
+            usage: z
+              .object({ cpu: z.number(), memory: z.number(), memoryBytes: z.number() })
+              .nullable()
+              .openapi({ description: "Shares from 0 to 1, and the memory it has in bytes" }),
+          }),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, machineId } = c.req.valid("param");
+      const usage = await computerUsage({ db, hub: hub() }, c.get("user").id, orgId, machineId);
+      return c.json({ usage }, 200);
     },
   );
 

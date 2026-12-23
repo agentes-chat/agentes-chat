@@ -2475,6 +2475,12 @@
     "agentTag": "YZ",
     "noMessages": "Henüz mesaj yok"
   },
+  "sidebarUsage": {
+    "region": "{{name}}: şu anda kullanılan CPU ve bellek",
+    "cpu": "CPU",
+    "memory": "Bellek",
+    "memoryOf": "{{used}} / {{total}} GB"
+  },
   "sidebarColumn": {
     "label": "Araçlar",
     "settings": "Ayarlar",

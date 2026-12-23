@@ -1,0 +1,22 @@
+/* The sidebar's foot: how busy the agents' computer is (SidebarUsage.tsx). One grid, so both bars start and end alike. */
+.sidebar-usage {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-2);
+  padding-inline: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.sidebar-usage__row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+/* As wide as "100%", so a bar keeps its length from one reading to the next. */
+.sidebar-usage__value {
+  min-width: 4ch;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}

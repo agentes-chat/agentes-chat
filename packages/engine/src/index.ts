@@ -284,6 +284,7 @@ export * from "./machine-pause";
 export * from "./machine-provider";
 export * from "./machine-provisioning";
 export * from "./machine-tasks";
+export * from "./machine-usage";
 export * from "./machine-wake";
 export * from "./machines";
 export * from "./mail/accounts";

@@ -164,6 +164,7 @@ import type {
   ComputerQueue,
   ComputerSetup,
   ComputerTarget,
+  ComputerUsage,
   Connection,
   ConnectLink,
   ConnectLinkState,
@@ -1598,6 +1599,8 @@ export interface ApiClient {
     confirmDevice(orgId: string, userCode: string, input: { name?: string }): Promise<Machine>;
     /** "Não fui eu": the computer gets `access_denied`. */
     denyDevice(userCode: string): Promise<void>;
+    /** How busy it is now; null while it can't say (offline, or too slow to answer). */
+    usage(orgId: string, machineId: string): Promise<ComputerUsage | null>;
     /** ADR 0036 §8: the site only takes away (a folder, for everyone or one agent; a tool). The new access. */
     reduceAccess(orgId: string, machineId: string, input: MachineAccessReduce): Promise<MachineAccess>;
     /** Only the person who paired it: turns `tool` on there (the computer says so, with Undo). The new access. */

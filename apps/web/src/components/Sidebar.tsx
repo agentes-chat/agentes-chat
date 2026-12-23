@@ -186,6 +186,7 @@ import { ListLines, RowLabel, RowName } from "./SidebarLines";
 import { sectionName, useSectionOrder } from "./SidebarOrder";
 import { SIDEBAR_TOOLS, SidebarSetupDialog, ToolList } from "./SidebarSetup";
 import { SidebarUnreadHint } from "./SidebarUnreadHint";
+import { SidebarUsage } from "./SidebarUsage";
 import { MenuSky, SidebarHorizon, WorkspaceSky } from "./Sky";
 import { SetStatusDialog, useSaveStatus } from "./StatusDialog";
 import { closeTabletSidebar, NEW_CHANNEL_EVENT, TABLET_QUERY, useSidebarCollapsed } from "./sidebar-state";
@@ -1055,6 +1056,7 @@ export const Sidebar = memo(function Sidebar() {
           while in one, its microphone and sound in it. On the rail, More's end has Help and the person's menu Settings. */}
       {!rail && personal && (
         <div className="sidebar__gearline">
+          <SidebarUsage orgId={orgId} />
           <VoiceConnectionPanel />
           <div className="sidebar__voice-row">
             <HelpMenu inline />
@@ -1065,6 +1067,7 @@ export const Sidebar = memo(function Sidebar() {
       {/* A team's foot under the list, only while in a call: the call, its microphone and sound in it. You and Help are
           at the tool column's foot. */}
       {!personal && !rail && <VoiceConnectionPanel />}
+      {!personal && !rail && <SidebarUsage orgId={orgId} />}
     </>
   );
 

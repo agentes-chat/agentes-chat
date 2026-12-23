@@ -2392,6 +2392,12 @@
     "agentTag": "AI",
     "noMessages": "まだメッセージはありません"
   },
+  "sidebarUsage": {
+    "region": "{{name}}: 現在使用中のCPUとメモリ",
+    "cpu": "CPU",
+    "memory": "メモリ",
+    "memoryOf": "{{total}} GB中{{used}} GB"
+  },
   "sidebarColumn": {
     "label": "ツール",
     "settings": "設定",

@@ -2560,6 +2560,12 @@
     "agentTag": "IA",
     "noMessages": "Ancora nessun messaggio"
   },
+  "sidebarUsage": {
+    "region": "{{name}}: CPU e memoria in uso adesso",
+    "cpu": "CPU",
+    "memory": "Memoria",
+    "memoryOf": "{{used}} di {{total}} GB"
+  },
   "sidebarColumn": {
     "label": "Strumenti",
     "settings": "Impostazioni",
