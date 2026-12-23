@@ -15,7 +15,6 @@ const labels: TimezoneSelectLabels = {
     Antarctica: "Antarctica",
     Other: "Other",
   },
-  noResults: "No time zone found",
   list: "Time zones",
 };
 

@@ -57,7 +57,7 @@ test("Consumo: the answer, then how much was used by account, model and agent", 
   expect(within(answer).queryByRole("img")).toBeNull();
   expect(within(answer).getByRole("button", { name: "Ver detalhes" })).toBeTruthy();
   // Nothing runs out: no way to connect another account here.
-  expect(within(answer).queryByRole("button", { name: "Adicionar outra conta" })).toBeNull();
+  expect(within(answer).queryByRole("button", { name: "Adicionar IA" })).toBeNull();
 
   const used = screen().getByRole("region", { name: "Quanto foi usado" });
   expect(text(used)).toMatch(/tokens em \S+/);
@@ -296,7 +296,7 @@ test("a plan that runs out says when, and offers another account", async () => {
   const answer = screen().getByRole("region", { name: "Situação" });
   expect(text(answer)).toContain("Vai faltar");
   expect(within(answer).getByRole("heading", { level: 2 }).textContent).toMatch(/chega ao limite .+, por volta das/);
-  expect(within(answer).getByRole("button", { name: "Adicionar outra conta" })).toBeTruthy();
+  expect(within(answer).getByRole("button", { name: "Adicionar IA" })).toBeTruthy();
   const used = screen().getByRole("region", { name: "Quanto foi usado" });
   expect(text(used)).toContain("≈ US$ 77,00 pelo preço da API, que os planos já cobrem.");
 });
