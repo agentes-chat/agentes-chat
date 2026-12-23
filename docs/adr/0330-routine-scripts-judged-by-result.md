@@ -8,11 +8,12 @@
 
 ## Context
 
-A script goes active after three firings beside its agent that came to the same. On an hourly widget, the script read both of its sources in three seconds and worked out its data. The agent then did the same
-firing and ran one command on its computer along the way. Every call of a computer's own tools counted as an action
-the script had missed, so the script was retired and its data were never compared with the agent's. An agent on a
-computer runs such commands (the date, a sum, a page read with curl) as a matter of course, so its routines could
-hardly get a script through the proof.
+A script goes active after three firings beside its agent that came to the same. On an hourly widget, the script read
+both of its sources in three seconds and worked out its data. The agent then did the same firing and ran one command
+on its computer along the way. Every call of a computer's own tools counted as an action the script had missed, so the
+script was retired and its data were never compared with the agent's. An agent on a computer runs such commands (the
+date, a sum, a page read with curl) as a matter of course, so its routines could hardly get a script through the
+proof.
 
 Three other rules ended good scripts for the wrong reason:
 
