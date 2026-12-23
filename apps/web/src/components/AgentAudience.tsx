@@ -12,7 +12,7 @@ import {
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { aiStateOf, onlyOwnerReplies } from "@agenteschat/client/lib/no-ai";
 import { rolePicksInSight } from "@agenteschat/client/lib/personal-view";
-import { isEveryone, sortRoles } from "@agenteschat/client/lib/roles";
+import { isEveryone, PEOPLE_SEARCH_FROM, sortRoles } from "@agenteschat/client/lib/roles";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import {
   Avatar,
@@ -401,7 +401,8 @@ export function AudiencePeoplePicker({
           </span>
         )
       )}
-      {(picked.size > 0 || pickedRoles.size > 0) && (
+      {/* Who is picked, on top only where the list is too long to see its own checks at a glance. */}
+      {candidates.length + roleCandidates.length > PEOPLE_SEARCH_FROM && (picked.size > 0 || pickedRoles.size > 0) && (
         <TokenList label={t("audience.picked")}>
           {roleCandidates
             .filter((r) => pickedRoles.has(r.id))
