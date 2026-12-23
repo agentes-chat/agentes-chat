@@ -1,5 +1,5 @@
 {
-  "id": "6a8adaf4-d833-4eee-8c01-f08ab36af461",
+  "id": "23e85602-a5a2-42a3-8adc-2c457826abe0",
   "prevId": "fd671d69-7591-4110-95ff-7f81c091e3a0",
   "version": "7",
   "dialect": "postgresql",
@@ -16203,12 +16203,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "missing_since": {
-          "name": "missing_since",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -18600,6 +18594,252 @@
       },
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.meeting_invites": {
+      "name": "meeting_invites",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "agent_id": {
+          "name": "agent_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "message_id": {
+          "name": "message_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "event_id": {
+          "name": "event_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ical_uid": {
+          "name": "ical_uid",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "organizer": {
+          "name": "organizer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "link_hash": {
+          "name": "link_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "platform": {
+          "name": "platform",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "starts_at": {
+          "name": "starts_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ends_at": {
+          "name": "ends_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "repeats": {
+          "name": "repeats",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'asked'"
+        },
+        "by": {
+          "name": "by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "error": {
+          "name": "error",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "soon_for": {
+          "name": "soon_for",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "joined_for": {
+          "name": "joined_for",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "meeting_id": {
+          "name": "meeting_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "asked_at": {
+          "name": "asked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "meeting_invites_event_id_index": {
+          "name": "meeting_invites_event_id_index",
+          "columns": [
+            {
+              "expression": "event_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "meeting_invites_org_id_organizations_id_fk": {
+          "name": "meeting_invites_org_id_organizations_id_fk",
+          "tableFrom": "meeting_invites",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "meeting_invites_user_id_users_id_fk": {
+          "name": "meeting_invites_user_id_users_id_fk",
+          "tableFrom": "meeting_invites",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "meeting_invites_agent_id_agents_id_fk": {
+          "name": "meeting_invites_agent_id_agents_id_fk",
+          "tableFrom": "meeting_invites",
+          "tableTo": "agents",
+          "columnsFrom": [
+            "agent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "meeting_invites_orgId_userId_icalUid_organizer_unique": {
+          "name": "meeting_invites_orgId_userId_icalUid_organizer_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "org_id",
+            "user_id",
+            "ical_uid",
+            "organizer"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "meeting_invites_platform": {
+          "name": "meeting_invites_platform",
+          "value": "\"meeting_invites\".\"platform\" in ('meet', 'teams')"
+        },
+        "meeting_invites_role": {
+          "name": "meeting_invites_role",
+          "value": "\"meeting_invites\".\"role\" in ('organizer', 'guest')"
+        },
+        "meeting_invites_state": {
+          "name": "meeting_invites_state",
+          "value": "\"meeting_invites\".\"state\" in ('asked', 'going', 'no', 'skipped', 'changed', 'off', 'failed', 'past')"
+        },
+        "meeting_invites_by": {
+          "name": "meeting_invites_by",
+          "value": "\"meeting_invites\".\"by\" in ('yes', 'always')"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.mission_decisions": {
@@ -32923,6 +33163,12 @@
         "outside_of": {
           "name": "outside_of",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "always_meetings_at": {
+          "name": "always_meetings_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
