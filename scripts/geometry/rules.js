@@ -2175,7 +2175,7 @@
         const b = root.getBoundingClientRect();
         const s = style(root);
         const at = {
-          Top: a.top - b.top - parseFloat(s.borderTopWidth),
+          Top: a.top - b.top - parseFloat(s.borderTopWidth) + root.scrollTop,
           Left: a.left - b.left - parseFloat(s.borderLeftWidth),
         };
         const reach = line.matches(".ac-btn--ghost") ? parseFloat(style(line).paddingLeft) : 0;

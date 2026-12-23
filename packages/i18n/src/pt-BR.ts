@@ -217,15 +217,8 @@ export const ptBR = {
     loadError: "Não consegui carregar os cargos. {{cause}}",
     move: "Mover {{name}}",
     moveHint: "Arraste, ou use Espaço e as setas.",
-    /** What a cargo adds, in its row and its glance line: "+3 permissões · +2 canais · +1 agente". */
+    /** What a cargo adds, in its row and its glance line: "3 permissões · 2 canais · 1 agente além de Todos". */
     reach: {
-      permissions_one: "+{{count}} permissão",
-      permissions_other: "+{{count}} permissões",
-      channels_one: "+{{count}} canal",
-      channels_other: "+{{count}} canais",
-      agents_one: "+{{count}} agente",
-      agents_other: "+{{count}} agentes",
-      /** Todos: what everyone has, with no "+". */
       basePermissions_one: "{{count}} permissão",
       basePermissions_other: "{{count}} permissões",
       baseChannels_one: "{{count}} canal",
@@ -235,6 +228,7 @@ export const ptBR = {
       owner: "Pode tudo, sempre",
       admin: "Pode tudo",
       none: "Só o que Todos podem",
+      beyond: "{{what}} além de Todos",
       /** In the tip that names a cargo's channels: the ones the viewer doesn't see, counted. */
       hidden_one: "{{count}} que você não vê",
       hidden_other: "{{count}} que você não vê",
@@ -335,6 +329,8 @@ export const ptBR = {
       undo: "Desfazer",
       selfTitle: "Tirar você de {{name}}?",
       selfText: "Você deixa de poder o que só {{name}} dá. Só alguém acima de você devolve.",
+      title: "Tirar {{person}} de {{name}}?",
+      text: "A pessoa deixa de poder o que só {{name}} dá.",
     },
     /** Giving a cargo that takes a mailbox from an agent asks first. */
     mail: {
@@ -1115,8 +1111,8 @@ export const ptBR = {
         title: "Trazer o time do {{app}}",
         otherTitle: "Trazer de outro app",
         workspaceTitle: "Trazer de outro workspace",
-        fileTitle: "Trazer de um arquivo ou link",
-        fileLead: "O arquivo de qualquer app que a gente conhece. Ele é reconhecido sozinho.",
+        fileTitle: "Importar agentes de um arquivo ou link",
+        fileLead: "A gente reconhece o formato.",
         paths: {
           lead: "Escolha como trazer. Você confere tudo antes de criar.",
           best: "O mais completo",
@@ -2265,8 +2261,8 @@ export const ptBR = {
   /** Configurações › Avançado › Aprovações: who approves for me, and whom I approve for (ADR 0139). */
   approvalCover: {
     title: "Quem aprova por mim",
-    subtitle: "Decide em seu nome o que pedem a você, e nunca o que essa pessoa mesma pediu.",
-    person: "Pessoa",
+    subtitle: "Pode aprovar o que pedem a você, menos os pedidos da própria pessoa.",
+    person: "Aprova por mim",
     nobody: "Ninguém",
     when: "Quando",
     whenHelp: "Fora: quando o seu status diz que você está fora.",
@@ -2325,14 +2321,9 @@ export const ptBR = {
     whereTitle: "Onde chegam",
     whatTitle: "O que avisa",
     browser: "Este navegador",
-    phone: "Celular",
     phoneOn: "No app do celular, com o aparelho bloqueado também",
-    phoneOff: "Ative no app do celular",
-    phoneOpen: "Abrir",
     mac: "App do Mac",
     macHelp: "Enquanto o app estiver aberto, mesmo em segundo plano",
-    macGet: "Baixar",
-    on: "Ligado",
     failed: "Não deu para salvar. Tente de novo.",
     loadFailed: "Não deu para carregar suas escolhas agora.",
     category: {
@@ -2399,6 +2390,7 @@ export const ptBR = {
     sidebarSetup: {
       always: "Sempre",
       more: "Em Mais",
+      inCalendar: "No Calendário",
       auto: "Com novidade",
       autoHint: "Aparece quando tiver algo esperando você",
       reset: "Restaurar o padrão",
@@ -2429,7 +2421,6 @@ export const ptBR = {
       signInInstead: "Entre de novo e troque sem o código. Você volta para cá.",
       useCode: "Usar o código",
     },
-    openOnPhone: "Abrir no celular",
     addPassword: "Adicionar uma senha",
     addPasswordHint: "Para entrar por outros navegadores e aparelhos",
     addPasswordLabel: "Nova senha",
@@ -2507,6 +2498,8 @@ export const ptBR = {
     agents: "Agentes",
     directMessages: "Mensagens diretas",
     createAgent: "Criar agente",
+    moreNotices: "+{{count}}",
+    fewerNotices: "Mostrar menos",
     importAgents: "Trazer agentes de outro app",
     account: "Conta",
     theme: "Tema",
@@ -2627,7 +2620,6 @@ export const ptBR = {
     invite: "Convidar pessoas",
     invited: "Convite enviado",
     agentTag: "IA",
-    noMessages: "Nenhuma mensagem ainda",
   },
   /** A coluna de ferramentas da barra lateral (ADR 0260): o que a contagem de um botão diz ao leitor de tela. */
   sidebarColumn: {
@@ -2822,12 +2814,12 @@ export const ptBR = {
       link: "Vincular",
       none: "{{assistant}} pode mandar mensagens para você lá",
       pending: "Um remetente espera a sua confirmação",
-      unlink: "Desvincular",
-      unlinkTitle: "Desvincular o {{surface}}?",
+      unlink: "Desconectar",
+      unlinkTitle: "Desconectar o {{surface}}?",
       unlinkText: "{{assistant}} para de responder você por lá. Você pode vincular de novo quando quiser.",
       unlinkTextShared:
         "{{assistant}} para de responder você por lá nesta conta. A outra conta vinculada ao mesmo remetente continua vinculada.",
-      unlinked: "{{surface}} desvinculado",
+      unlinked: "{{surface}} desconectado",
     },
     app: {
       /** A recorded consent: keep the meaning. */
@@ -4598,11 +4590,12 @@ export const ptBR = {
     },
     never: {
       title: "Nunca perguntar",
-      text: "Não pergunta nada, nem em merge, deploy e pagamentos. Exceção: numa execução iniciada pelo webhook de uma rotina ou por um app integrado, não roda comandos no computador nem muda apps conectados além das ações da rotina, a menos que o webhook venha de um sistema nosso.",
+      text: "Não pergunta nada, nem em merge, deploy e pagamentos. Exceção: numa execução iniciada pelo webhook de uma rotina ou por uma integração, não roda comandos no computador nem muda apps conectados além das ações da rotina, a menos que o webhook venha de um sistema nosso.",
       when: "Nunca",
       short: "Não pergunta nada, nem em merge, deploy e pagamentos.",
+      exceptionLine: "Nunca perguntar tem uma exceção",
       exception:
-        "Exceção: numa execução iniciada pelo webhook de uma rotina ou por um app integrado, não roda comandos no computador nem muda apps conectados além das ações da rotina, a menos que o webhook venha de um sistema nosso.",
+        "Exceção: numa execução iniciada pelo webhook de uma rotina ou por uma integração, não roda comandos no computador nem muda apps conectados além das ações da rotina, a menos que o webhook venha de um sistema nosso.",
     },
     /** The quiet link on a waiting approval that opens its agent's three choices in place. */
     change: "Mudar quando perguntar",
@@ -5227,7 +5220,7 @@ export const ptBR = {
     nameTakenPersonal: "Já existe uma conversa em grupo chamada “{{name}}”.",
     topic: "Descrição",
     topicPlaceholder: "Do que se fala aqui",
-    visibility: "Quem pode entrar",
+    visibility: "Quem vê",
     public: "Público",
     publicPersonal: "Todos daqui podem entrar",
     publicDesc: "Qualquer pessoa do workspace vê e entra.",
@@ -9360,7 +9353,6 @@ export const ptBR = {
       lead: "Funciona uma vez, por 1 hora. Mande por onde vocês conversam.",
       label: "Link",
       making: "Gerando o link…",
-      copy: "Copiar link",
     },
     everyoneNotePersonal: "Sem cargo, a pessoa usa os agentes. Com {{role}}, ajuda você a cuidar daqui.",
     noRolesToGive: "Nenhum cargo abaixo do seu para dar.",
@@ -9716,7 +9708,7 @@ export const ptBR = {
     /** A request's link gives a cargo above the approver's: approving leaves it out (ADR 0184 §8). */
     roleLeftOut_one: "{{roles}} fica de fora: está acima do seu cargo.",
     roleLeftOut_other: "{{roles}} ficam de fora: estão acima do seu cargo.",
-    linkLabel: "Link {{name}}",
+    linkTitle: "Link de {{name}}",
     linkMore: "Mais ações para o link {{name}}",
     usesOf_one: "{{uses}} de {{count}} pessoa",
     usesOf_other: "{{uses}} de {{count}} pessoas",
@@ -13628,7 +13620,7 @@ export const ptBR = {
     person: "mensagem direta",
     page: "página",
     newConversation: "nova conversa",
-    askLabel: "{{name}}, {{text}}",
+    askLabel: "Pedir a {{name}}: {{text}}",
     agents: "Agentes",
     settingsGroup: "Configurações",
     agentOption: "{{name}} · {{what}}",
@@ -14396,10 +14388,6 @@ export const ptBR = {
     change: "Trocar cor",
     useDefault: "Usar a padrão",
     suggested: "Cores sugeridas",
-    sampleMention: "@Agente",
-    sampleLink: "Um link",
-    save: "Salvar cor",
-    saved: "Cor de destaque atualizada.",
     reset: "De volta à cor padrão.",
   },
   look: {
@@ -15346,8 +15334,7 @@ export const ptBR = {
     levelNow: "{{agent}} em {{resource}}: {{level}}",
     /** What asks at this level, in one line: the actions, comma-separated. */
     asksList: "Pede aprovação: {{tools}}",
-    asksMore_one: "e mais {{count}}",
-    asksMore_other: "e mais {{count}}",
+    asksOf: "O que pede aprovação em {{name}}",
     asksLegend: "pede aprovação",
     customText: "Liberado ferramenta por ferramenta. Escolha um nível para simplificar.",
     /** Under "Rodar código" for an agent that thinks with a coding CLI on its computer: what turning it off does. */
@@ -16277,7 +16264,6 @@ export const ptBR = {
       howLabel: "Como conecta",
       whoAll: "Todos os agentes",
       whoChoose: "Você escolhe depois",
-      asksLabel: "Aprovação",
       afterTitle: "Depois de conectar",
       agents_one: "{{count}} agente",
       agents_other: "{{count}} agentes",
@@ -16319,8 +16305,7 @@ export const ptBR = {
       /** Over one connection's own screen on the phone. */
       noteOne: "Só você abre esta conexão. Seus agentes só usam quando você pede.",
       emptyTitle: "Conecte suas próprias contas",
-      emptyText:
-        "Só você abre suas conexões, e seus agentes só usam quando você pede. Caixas de email seguem a regra delas.",
+      emptyText: "Só você abre suas conexões, e seus agentes só usam quando você pede.",
       /** Over the person's own mailboxes on Pessoal: their rule (ADR 0038), not the connections' one. */
       mailTitle: "Suas caixas de email",
       mailNote:
@@ -20597,17 +20582,17 @@ export const ptBR = {
   /** Integration apps (ADR 0251): programs an admin connects that post in channels as themselves, never as a person. */
   integrations: {
     /** The tag beside an app's name on its messages. */
-    badge: "App",
-    unknownApp: "Um app",
-    appTip: "{{name}} é um app conectado a este workspace. Ele posta como ele mesmo, nunca como uma pessoa.",
+    badge: "Integração",
+    unknownApp: "Uma integração",
+    appTip: "{{name}} é uma integração conectada a este workspace. Ela posta como ela mesma, nunca como uma pessoa.",
     /** The outside person an app passed a message on for (a customer on Discord, say). */
     sender: "de {{sender}}",
     senderTip: "Escrito por {{sender}} fora do agentes.chat. {{name}} repassou.",
-    connect: "Conectar um app",
-    emptyTitle: "Nenhum app ainda",
+    connect: "Conectar uma integração",
+    emptyTitle: "Nenhuma integração ainda",
     empty: "Um bot de atendimento, um formulário ou um monitor posta aqui como ele mesmo, com o próprio token.",
-    api: "Onde os apps chamam",
-    apiHelp: "A API e o endereço MCP, com o token do app como Bearer.",
+    api: "Onde as integrações chamam",
+    apiHelp: "O endereço da API, com o token da integração como Bearer.",
     apiCopied: "Endereço copiado",
     help: "Como conectar um bot de atendimento",
     name: "Nome",
@@ -20618,7 +20603,7 @@ export const ptBR = {
     channelsEmpty: "O workspace ainda não tem canais.",
     access: { none: "Sem acesso", read: "Lê", post: "Lê e posta" },
     webhook: "Endereço do webhook",
-    webhookHelp: "As respostas dos agentes aqui vão para este endereço, assinadas. Vazio: o app lê pela API.",
+    webhookHelp: "As respostas dos agentes aqui vão para este endereço, assinadas. Vazio: a integração lê pela API.",
     save: "Salvar",
     create: "Conectar",
     edit: "Editar",
@@ -20631,14 +20616,14 @@ export const ptBR = {
     secretTitle: "Segredo do webhook de {{name}}",
     secretUse: "Confira com ele o cabeçalho webhook-signature de cada entrega (Standard Webhooks).",
     secretCopied: "Segredo copiado",
-    tokenUse: "O app manda o token como Authorization: Bearer em toda chamada.",
+    tokenUse: "A integração manda o token como Authorization: Bearer em toda chamada.",
     revokeTitle: "Revogar o token de {{name}}?",
     revokeText: "Ele para de postar e ler na hora, até você criar um token novo.",
     newTokenTitle: "Criar um token novo para {{name}}?",
     newTokenText: "O token atual para de funcionar na hora.",
     newSecretTitle: "Criar um segredo novo do webhook para {{name}}?",
     newSecretText:
-      "As entregas passam a ser assinadas com o segredo novo na hora. Coloque-o no app, senão a conferência da assinatura falha.",
+      "As entregas passam a ser assinadas com o segredo novo na hora. Coloque-o na integração, senão a conferência da assinatura falha.",
     removeTitle: "Remover {{name}}?",
     removeText: "As mensagens dele ficam. Ele não posta nem lê mais.",
     removed: "{{name}} removido",
@@ -20652,7 +20637,7 @@ export const ptBR = {
     },
   },
   apps: {
-    connect: "Conectar um app",
+    connect: "Conectar um app de IA",
     server: "Endereço do servidor",
     serverHelp: "Cole no app que vai se conectar.",
     serverCopied: "Endereço copiado",
@@ -20943,6 +20928,9 @@ export const ptBR = {
       used: "Usou o {{app}}",
       consulted: "Consultou o {{app}}",
       computer: "Usou o computador",
+      tried: "Tentou usar o {{app}}",
+      triedComputer: "Tentou usar o computador",
+      triedTool: "Tentou usar a ferramenta {{tool}}",
     },
     behind: {
       person: "pedido por {{name}}",
@@ -21160,6 +21148,7 @@ export const ptBR = {
     nav: "Seções das configurações",
     sounds: {
       title: "Sons",
+      which: "Quais sons",
       style: "Estilo",
       volume: "Volume",
       volumeQuiet: "Baixo",
@@ -21216,7 +21205,7 @@ export const ptBR = {
       voice: "Voz",
       integrations: "Integrações",
       apps: "Apps de IA",
-      approvals: "Aprovações",
+      approvals: "Quem aprova por mim",
       about: "Sobre o agentes.chat",
       generalPersonal: "Sobre você",
       membersPersonal: "Pessoas",
@@ -21567,7 +21556,7 @@ export const ptBR = {
       stickers: "Figurinhas dos agentes",
       stickersHelp: "Feitas do visual de cada agente, sem upload.",
       agentsTitle: "Agentes",
-      level: "Agentes mandam por conta própria",
+      level: "Agentes mandam GIFs e figurinhas por conta própria",
       levelHelp: "Só em conversa leve. Se alguém pedir, mandam mesmo em Nunca.",
       levelUnavailable: "Ainda não disponível aqui.",
       levels: { never: "Nunca", sometimes: "Às vezes", often: "Bastante" },
@@ -22587,7 +22576,7 @@ export const ptBR = {
         lineFix: "Ficou de fora: {{name}} ({{why}}). {{fix}}",
         every: "os servidores MCP do dono do computador",
         why: {
-          app: "uma mensagem de um app integrado iniciou esta execução",
+          app: "uma mensagem de uma integração iniciou esta execução",
           webhook: "uma chamada de webhook iniciou esta execução",
           notLent: "a rotina não empresta {{keys}}",
           computer: "o computador não recebeu as chaves do Cofre",
@@ -28017,7 +28006,6 @@ export const ptBR = {
       plugin: "Plugin",
       mcp: "MCP",
     },
-    whoOne: "Só o agente escolhido",
     canTitle: "O que o {{name}} poderá fazer",
     canTitle_female: "O que a {{name}} poderá fazer",
     needsTitle: "Você vai precisar",
@@ -28029,8 +28017,6 @@ export const ptBR = {
     whatsapp: {
       name: "WhatsApp",
       text: "Um agente lê, busca e responde as suas conversas do WhatsApp, e só envia com o seu ok.",
-      how: "Lendo um código, em 1 minuto",
-      asks: "Enviar pede você",
       can: {
         "1": "Ler e buscar as suas conversas e grupos",
         "2": "Baixar fotos, áudios e arquivos que chegaram",
@@ -28049,8 +28035,6 @@ export const ptBR = {
     xApi: {
       name: "X API",
       text: "Tudo do X para um agente: posts, DMs, listas, favoritos e métricas.",
-      how: "Com o app de vocês no X",
-      asks: "Publicar pede você",
       can: {
         "1": "Ler posts, menções, listas e favoritos",
         "2": "Buscar posts e perfis",
@@ -28069,8 +28053,6 @@ export const ptBR = {
     telegram: {
       name: "Telegram",
       text: "Um bot seu no Telegram: quem escreve para ele fala com o agente.",
-      how: "Com um bot seu",
-      asks: "Responder pede você",
       can: {
         "1": "Ler o que chega no bot, de pessoas e dos grupos onde ele está",
         "2": "Ver fotos, áudios e arquivos que mandarem",
@@ -28084,8 +28066,6 @@ export const ptBR = {
     appStoreConnect: {
       name: "App Store Connect",
       text: "Um agente cuida dos seus apps da Apple: builds, TestFlight, avaliações e envio para revisão.",
-      how: "Com uma chave da API da Apple",
-      asks: "Enviar e publicar pedem você",
       can: {
         "1": "Ver apps, builds, TestFlight e como está a revisão",
         "2": "Ler notas, avaliações e o que os testadores mandam",
@@ -28098,8 +28078,6 @@ export const ptBR = {
     googlePlay: {
       name: "Google Play Console",
       text: "Um agente cuida dos seus apps Android: versões, testes, avaliações e lançamentos.",
-      how: "Com uma conta de serviço",
-      asks: "Toda versão pede você",
       can: {
         "1": "Ver versões, faixas de teste, avaliações, crashes e travamentos",
         "2": "Ler e buscar avaliações",
@@ -28112,8 +28090,6 @@ export const ptBR = {
     heygen: {
       name: "HeyGen",
       text: "Um agente cria vídeos com avatares de IA na sua conta do HeyGen, a partir de um roteiro ou de uma ideia.",
-      how: "Entrando com um código, em um minuto",
-      asks: "Todo vídeo pede você",
       can: {
         "1": "Criar vídeos com avatar a partir de um roteiro ou de uma ideia",
         "2": "Usar os seus avatares, vozes, estilos e modelos",

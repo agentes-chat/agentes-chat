@@ -34,7 +34,7 @@ describe("Configurações › Conectores › Integrações", () => {
     await settle(6);
     expect(section().getByRole("tab", { name: "Integrações" }).getAttribute("aria-selected")).toBe("true");
     expect(section().getByText("Nenhum app ainda")).toBeTruthy();
-    await click(section().getByRole("button", { name: "Conectar um app" }));
+    await click(section().getByRole("button", { name: "Conectar uma integração" }));
     // Each channel starts with no access, said as such.
     expect(screen().getByRole("dialog").textContent).toContain("Sem acesso");
     await act(async () => fireEvent.change(dialog().getByLabelText("Nome"), { target: { value: "Bot de suporte" } }));
@@ -60,7 +60,7 @@ describe("a new webhook secret", () => {
     const api = createFakeApi(state);
     await renderApp(`/org/${ORG_ID}/settings/integrations`, { api });
     await settle(6);
-    await click(section().getByRole("button", { name: "Conectar um app" }));
+    await click(section().getByRole("button", { name: "Conectar uma integração" }));
     await act(async () => fireEvent.change(dialog().getByLabelText("Nome"), { target: { value: "Bot de suporte" } }));
     await act(async () =>
       fireEvent.change(dialog().getByPlaceholderText("https://relay.example.com/agentes"), {

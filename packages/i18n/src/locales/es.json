@@ -202,15 +202,6 @@
     "move": "Mover {{name}}",
     "moveHint": "Arrástralo, o usa la barra espaciadora y las flechas.",
     "reach": {
-      "permissions_one": "+{{count}} permiso",
-      "permissions_many": "+{{count}} permisos",
-      "permissions_other": "+{{count}} permisos",
-      "channels_one": "+{{count}} canal",
-      "channels_many": "+{{count}} canales",
-      "channels_other": "+{{count}} canales",
-      "agents_one": "+{{count}} agente",
-      "agents_many": "+{{count}} agentes",
-      "agents_other": "+{{count}} agentes",
       "basePermissions_one": "{{count}} permiso",
       "basePermissions_many": "{{count}} permisos",
       "basePermissions_other": "{{count}} permisos",
@@ -223,6 +214,7 @@
       "owner": "Puede todo, siempre",
       "admin": "Puede todo",
       "none": "Solo lo que Todos pueden",
+      "beyond": "{{what}} más que Todos",
       "hidden_one": "{{count}} que no ves",
       "hidden_many": "{{count}} que no ves",
       "hidden_other": "{{count}} que no ves"
@@ -312,7 +304,9 @@
       "removed": "{{person}} ya no tiene {{name}}",
       "undo": "Deshacer",
       "selfTitle": "¿Quitarte de {{name}}?",
-      "selfText": "Dejas de poder lo que solo {{name}} da. Solo alguien por encima de ti lo devuelve."
+      "selfText": "Dejas de poder lo que solo {{name}} da. Solo alguien por encima de ti lo devuelve.",
+      "title": "¿Quitar a {{person}} de {{name}}?",
+      "text": "Esta persona deja de poder lo que solo {{name}} da."
     },
     "mail": {
       "title": "{{agent}} pierde el buzón de {{owner}}",
@@ -1080,8 +1074,8 @@
         "title": "Traer el equipo de {{app}}",
         "otherTitle": "Traerlos de otra app",
         "workspaceTitle": "Traerlos de otro espacio de trabajo",
-        "fileTitle": "Traerlos de un archivo o enlace",
-        "fileLead": "El archivo de cualquier app que conocemos. Se reconoce solo.",
+        "fileTitle": "Importar agentes de un archivo o enlace",
+        "fileLead": "Reconocemos el formato.",
         "paths": {
           "lead": "Elige cómo traerlos. Revisas todo antes de que se cree nada.",
           "best": "El más completo",
@@ -2187,8 +2181,8 @@
   },
   "approvalCover": {
     "title": "Quién aprueba por mí",
-    "subtitle": "Decide en tu nombre lo que te piden a ti, y nunca lo que esa persona pidió.",
-    "person": "Persona",
+    "subtitle": "Puede aprobar lo que te piden a ti, salvo sus propias solicitudes.",
+    "person": "Aprueba por mí",
     "nobody": "Nadie",
     "when": "Cuándo",
     "whenHelp": "Fuera: cuando tu estado dice que estás fuera de la oficina.",
@@ -2244,14 +2238,9 @@
     "whereTitle": "Dónde llegan",
     "whatTitle": "Qué te notifica",
     "browser": "Este navegador",
-    "phone": "Teléfono",
     "phoneOn": "En la app del teléfono, incluso con el teléfono bloqueado",
-    "phoneOff": "Actívalas en la app del teléfono",
-    "phoneOpen": "Abrir",
     "mac": "App de Mac",
     "macHelp": "Mientras la app está abierta, incluso en segundo plano",
-    "macGet": "Descargar",
-    "on": "Activado",
     "failed": "No se pudo guardar. Inténtalo de nuevo.",
     "loadFailed": "No se pudieron cargar tus opciones ahora.",
     "category": {
@@ -2333,6 +2322,7 @@
     "sidebarSetup": {
       "always": "Siempre",
       "more": "En Más",
+      "inCalendar": "En Calendario",
       "auto": "Con novedades",
       "autoHint": "Aparece cuando algo te espera",
       "reset": "Restablecer",
@@ -2360,7 +2350,6 @@
       "signInInstead": "Vuelve a iniciar sesión y cámbialo sin el código. Vuelves aquí después.",
       "useCode": "Usar el código"
     },
-    "openOnPhone": "Abrir en tu teléfono",
     "addPassword": "Agregar una contraseña",
     "addPasswordHint": "Para iniciar sesión desde otros navegadores y dispositivos",
     "addPasswordLabel": "Nueva contraseña",
@@ -2436,6 +2425,8 @@
     "agents": "Agentes",
     "directMessages": "Mensajes directos",
     "createAgent": "Crear agente",
+    "moreNotices": "+{{count}} más",
+    "fewerNotices": "Mostrar menos",
     "importAgents": "Traer agentes de otra app",
     "account": "Cuenta",
     "theme": "Tema",
@@ -2556,8 +2547,7 @@
     },
     "invite": "Invitar personas",
     "invited": "Invitación enviada",
-    "agentTag": "IA",
-    "noMessages": "Aún no hay mensajes"
+    "agentTag": "IA"
   },
   "sidebarColumn": {
     "label": "Herramientas",
@@ -2746,11 +2736,11 @@
       "link": "Vincular",
       "none": "{{assistant}} puede escribirte ahí",
       "pending": "Un remitente espera que confirmes",
-      "unlink": "Desvincular",
-      "unlinkTitle": "¿Desvincular {{surface}}?",
+      "unlink": "Desconectar",
+      "unlinkTitle": "¿Desconectar {{surface}}?",
       "unlinkText": "{{assistant}} deja de responderte allí. Puedes vincularlo de nuevo cuando quieras.",
       "unlinkTextShared": "{{assistant}} deja de responderte allí para esta cuenta. La otra cuenta vinculada al mismo remitente sigue vinculada.",
-      "unlinked": "{{surface}} desvinculado"
+      "unlinked": "{{surface}} desconectado"
     },
     "app": {
       "consent": "Cuando mencionas nuestra cuenta en una publicación en {{surface}}, {{assistant}} de agentes.chat la recibe aquí y actúa en tu espacio de trabajo. Sus respuestas se quedan en agentes.chat. En {{surface}} nuestra cuenta solo responde a tu publicación con una línea corta diciendo que la recibió, nunca con nada de tu espacio de trabajo.",
@@ -4370,10 +4360,11 @@
     },
     "never": {
       "title": "No preguntar nunca",
-      "text": "No pregunta nada, tampoco en merge, deploy y pagos. Excepción: en una ejecución iniciada por el webhook de una rutina o por una app integrada, no ejecuta comandos en la computadora ni cambia apps conectadas más allá de las acciones de la rutina, salvo que el webhook venga de un sistema nuestro.",
+      "text": "No pregunta nada, tampoco en merge, deploy y pagos. Excepción: en una ejecución iniciada por el webhook de una rutina o por una integración, no ejecuta comandos en la computadora ni cambia apps conectadas más allá de las acciones de la rutina, salvo que el webhook venga de un sistema nuestro.",
       "when": "Nunca",
       "short": "No pregunta nada, tampoco en merge, deploy y pagos.",
-      "exception": "Excepción: en una ejecución iniciada por el webhook de una rutina o por una app integrada, no ejecuta comandos en la computadora ni cambia apps conectadas más allá de las acciones de la rutina, salvo que el webhook venga de un sistema nuestro."
+      "exceptionLine": "Nunca preguntar tiene una excepción",
+      "exception": "Excepción: en una ejecución iniciada por el webhook de una rutina o por una integración, no ejecuta comandos en la computadora ni cambia apps conectadas más allá de las acciones de la rutina, salvo que el webhook venga de un sistema nuestro."
     },
     "change": "Cambiar cuándo pregunta",
     "whenAsks": "Preguntar antes de actuar",
@@ -4966,7 +4957,7 @@
     "nameTakenPersonal": "Ya existe una conversación en grupo llamada “{{name}}”.",
     "topic": "Descripción",
     "topicPlaceholder": "De qué se habla aquí",
-    "visibility": "Quién puede unirse",
+    "visibility": "Quién lo ve",
     "public": "Público",
     "publicPersonal": "Todos aquí pueden entrar",
     "publicDesc": "Cualquiera del espacio de trabajo lo ve y puede unirse.",
@@ -8832,8 +8823,7 @@
       "title": "Enlace de contraseña nueva para {{name}}",
       "lead": "Funciona una vez, durante 1 hora. Envíalo por donde hablan.",
       "label": "Enlace",
-      "making": "Generando el enlace…",
-      "copy": "Copiar enlace"
+      "making": "Generando el enlace…"
     },
     "everyoneNotePersonal": "Sin rol, usa los agentes. Con {{role}}, te ayuda a administrarlo.",
     "noRolesToGive": "No hay roles por debajo del tuyo para dar.",
@@ -9184,7 +9174,7 @@
     "roleLeftOut_one": "{{roles}} queda fuera: está por encima de tu rol.",
     "roleLeftOut_many": "{{roles}} quedan fuera: están por encima de tu rol.",
     "roleLeftOut_other": "{{roles}} quedan fuera: están por encima de tu rol.",
-    "linkLabel": "Enlace {{name}}",
+    "linkTitle": "Enlace de {{name}}",
     "linkMore": "Más acciones para el enlace {{name}}",
     "usesOf_one": "{{uses}} de {{count}} persona",
     "usesOf_many": "{{uses}} de {{count}} personas",
@@ -13170,7 +13160,7 @@
     "person": "mensaje directo",
     "page": "página",
     "newConversation": "nueva conversación",
-    "askLabel": "{{name}}, {{text}}",
+    "askLabel": "Pedir a {{name}}: {{text}}",
     "agents": "Agentes",
     "settingsGroup": "Configuración",
     "agentOption": "{{name}} · {{what}}",
@@ -13842,10 +13832,6 @@
     "change": "Cambiar color",
     "useDefault": "Usar el predeterminado",
     "suggested": "Colores sugeridos",
-    "sampleMention": "@Agente",
-    "sampleLink": "Un enlace",
-    "save": "Guardar color",
-    "saved": "Color de acento actualizado.",
     "reset": "De vuelta al color predeterminado."
   },
   "look": {
@@ -14803,9 +14789,7 @@
     "levelOf": "Nivel en {{name}}",
     "levelNow": "{{agent}} en {{resource}}: {{level}}",
     "asksList": "Pide aprobación: {{tools}}",
-    "asksMore_one": "y {{count}} más",
-    "asksMore_many": "y {{count}} más",
-    "asksMore_other": "y {{count}} más",
+    "asksOf": "Qué pide aprobación en {{name}}",
     "asksLegend": "pide aprobación",
     "customText": "Concedido herramienta por herramienta. Elige un nivel para simplificarlo.",
     "lockedShell": "Desactivado: piensa en su computadora, pero actúa solo con las herramientas de agentes.chat, sin terminal ni archivos.",
@@ -15693,7 +15677,6 @@
       "howLabel": "Cómo se conecta",
       "whoAll": "Todos los agentes",
       "whoChoose": "Lo eliges después",
-      "asksLabel": "Aprobación",
       "afterTitle": "Después de conectar",
       "agents_one": "{{count}} agente",
       "agents_many": "{{count}} agentes",
@@ -15738,7 +15721,7 @@
       "note": "Solo tú abres estas conexiones. Tus agentes las usan solo cuando se lo pides.",
       "noteOne": "Solo tú abres esta conexión. Tus agentes la usan solo cuando se lo pides.",
       "emptyTitle": "Conecta tus propias cuentas",
-      "emptyText": "Solo tú abres tus conexiones, y tus agentes las usan solo cuando se lo pides. Los buzones siguen su propia regla.",
+      "emptyText": "Solo tú abres tus conexiones, y tus agentes las usan solo cuando se lo pides.",
       "mailTitle": "Tus buzones",
       "mailNote": "Los agentes a los que diste permiso usan tus buzones como lo configuraste, también para quien habla directamente con ellos. Cuando otra persona pide algo que necesita aprobación, quien aprueba eres tú.",
       "others": "Conexiones personales de otras personas",
@@ -20225,16 +20208,16 @@
     "home": "Ir a agentes"
   },
   "integrations": {
-    "badge": "App",
-    "unknownApp": "Una app",
-    "appTip": "{{name}} es una app conectada a este espacio de trabajo. Publica como sí misma, nunca como una persona.",
+    "badge": "Integración",
+    "unknownApp": "Una integración",
+    "appTip": "{{name}} es una integración conectada a este espacio de trabajo. Publica como sí misma, nunca como una persona.",
     "sender": "de {{sender}}",
     "senderTip": "Lo escribió {{sender}} fuera de agentes.chat. {{name}} lo reenvió.",
-    "connect": "Conectar una app",
-    "emptyTitle": "Todavía no hay apps",
+    "connect": "Conectar una integración",
+    "emptyTitle": "Todavía no hay integraciones",
     "empty": "Un bot de atención, un formulario o un monitor publica aquí como sí mismo, con su propio token.",
-    "api": "Dónde llaman las apps",
-    "apiHelp": "La API y la dirección MCP, con el token de la app como Bearer.",
+    "api": "Dónde llaman las integraciones",
+    "apiHelp": "La dirección de la API, con el token de la integración como Bearer.",
     "apiCopied": "Dirección copiada",
     "help": "Cómo conectar un bot de atención",
     "name": "Nombre",
@@ -20249,7 +20232,7 @@
       "post": "Lee y publica"
     },
     "webhook": "Dirección del webhook",
-    "webhookHelp": "Las respuestas de los agentes de aquí van a esta dirección, firmadas. Vacía: la app las lee por la API.",
+    "webhookHelp": "Las respuestas de los agentes de aquí van a esta dirección, firmadas. Vacía: la integración las lee por la API.",
     "save": "Guardar",
     "create": "Conectar",
     "edit": "Editar",
@@ -20262,13 +20245,13 @@
     "secretTitle": "Secreto del webhook de {{name}}",
     "secretUse": "Con él comprueba la cabecera webhook-signature de cada entrega (Standard Webhooks).",
     "secretCopied": "Secreto copiado",
-    "tokenUse": "La app lo envía como Authorization: Bearer en cada llamada.",
+    "tokenUse": "La integración lo envía como Authorization: Bearer en cada llamada.",
     "revokeTitle": "¿Revocar el token de {{name}}?",
     "revokeText": "Deja de publicar y leer al instante, hasta que crees un token nuevo.",
     "newTokenTitle": "¿Crear un token nuevo para {{name}}?",
     "newTokenText": "El token actual deja de funcionar al instante.",
     "newSecretTitle": "¿Crear un secreto nuevo del webhook para {{name}}?",
-    "newSecretText": "Las entregas se firman con el secreto nuevo al instante. Ponlo en la app o fallará su verificación de la firma.",
+    "newSecretText": "Las entregas se firman con el secreto nuevo al instante. Ponlo en la integración o fallará su verificación de la firma.",
     "removeTitle": "¿Quitar {{name}}?",
     "removeText": "Sus mensajes se quedan. Ya no puede publicar ni leer.",
     "removed": "{{name}} quitada",
@@ -20283,7 +20266,7 @@
     }
   },
   "apps": {
-    "connect": "Conectar una app",
+    "connect": "Conectar una app de IA",
     "server": "Dirección del servidor",
     "serverHelp": "Pégala en la app que estás conectando.",
     "serverCopied": "Dirección copiada",
@@ -20568,7 +20551,10 @@
     "call": {
       "used": "Usó {{app}}",
       "consulted": "Consultó {{app}}",
-      "computer": "Usó la computadora"
+      "computer": "Usó la computadora",
+      "tried": "Intentó usar {{app}}",
+      "triedComputer": "Intentó usar la computadora",
+      "triedTool": "Intentó usar la herramienta {{tool}}"
     },
     "behind": {
       "person": "pedido por {{name}}",
@@ -20787,6 +20773,7 @@
     "nav": "Secciones de la configuración",
     "sounds": {
       "title": "Sonidos",
+      "which": "Qué sonidos",
       "style": "Estilo",
       "volume": "Volumen",
       "volumeQuiet": "Bajo",
@@ -20843,7 +20830,7 @@
       "voice": "Voz",
       "integrations": "Integraciones",
       "apps": "Apps de IA",
-      "approvals": "Aprobaciones",
+      "approvals": "Quién aprueba por mí",
       "about": "Acerca de agentes.chat",
       "generalPersonal": "Sobre ti",
       "membersPersonal": "Personas"
@@ -21181,7 +21168,7 @@
       "stickers": "Stickers de los agentes",
       "stickersHelp": "Hechos a partir del aspecto de cada agente, sin nada que subir.",
       "agentsTitle": "Agentes",
-      "level": "Los agentes envían uno por su cuenta",
+      "level": "Los agentes envían GIF y stickers por su cuenta",
       "levelHelp": "Solo en una conversación distendida. Si alguien lo pide, envían uno incluso con Nunca.",
       "levelUnavailable": "Aún no está disponible aquí.",
       "levels": {
@@ -22095,7 +22082,7 @@
         "lineFix": "Quedó fuera: {{name}} ({{why}}). {{fix}}",
         "every": "los servidores MCP del dueño de la computadora",
         "why": {
-          "app": "un mensaje de una app integrada inició esta ejecución",
+          "app": "un mensaje de una integración inició esta ejecución",
           "webhook": "una llamada de webhook inició esta ejecución",
           "notLent": "la rutina no presta {{keys}}",
           "computer": "la computadora no pudo recibir sus claves del Vault",
@@ -27303,7 +27290,6 @@
       "plugin": "Plugin",
       "mcp": "MCP"
     },
-    "whoOne": "Solo el agente que elijas",
     "canTitle": "Lo que podrá hacer {{name}}",
     "needsTitle": "Vas a necesitar",
     "on": "En",
@@ -27313,8 +27299,6 @@
     "whatsapp": {
       "name": "WhatsApp",
       "text": "Un agente lee, busca y responde tus chats de WhatsApp, y solo envía con tu aprobación.",
-      "how": "Escaneando un código, en un minuto",
-      "asks": "Enviar te pregunta",
       "can": {
         "1": "Leer y buscar tus chats y grupos",
         "2": "Descargar las fotos, audios y archivos que llegaron",
@@ -27332,8 +27316,6 @@
     "xApi": {
       "name": "X API",
       "text": "Todo X para un agente: posts, mensajes directos, listas, guardados y métricas.",
-      "how": "Con la app de tu equipo en X",
-      "asks": "Publicar te pregunta",
       "can": {
         "1": "Leer posts, menciones, listas y guardados",
         "2": "Buscar posts y perfiles",
@@ -27351,8 +27333,6 @@
     "telegram": {
       "name": "Telegram",
       "text": "Un bot tuyo en Telegram: quien le escribe habla con el agente.",
-      "how": "Con un bot tuyo",
-      "asks": "Responder te pregunta",
       "can": {
         "1": "Leer lo que le llega al bot, de personas y de los grupos donde está",
         "2": "Ver las fotos, audios y archivos que le envían",
@@ -27364,8 +27344,6 @@
     "appStoreConnect": {
       "name": "App Store Connect",
       "text": "Un agente se encarga de tus apps de Apple: builds, TestFlight, reseñas y envíos a revisión.",
-      "how": "Con una clave de API de Apple",
-      "asks": "Enviar y publicar te preguntan",
       "can": {
         "1": "Ver apps, builds, TestFlight y cómo va la revisión",
         "2": "Leer calificaciones, reseñas y lo que envían los testers",
@@ -27377,8 +27355,6 @@
     "googlePlay": {
       "name": "Google Play Console",
       "text": "Un agente se encarga de tus apps de Android: versiones, pruebas, reseñas y lanzamientos.",
-      "how": "Con una cuenta de servicio",
-      "asks": "Cada versión te pregunta",
       "can": {
         "1": "Ver versiones, segmentos de prueba, reseñas, fallos y ANR",
         "2": "Leer y buscar reseñas",
@@ -27390,8 +27366,6 @@
     "heygen": {
       "name": "HeyGen",
       "text": "Un agente crea videos con avatares de IA en tu cuenta de HeyGen, a partir de un guion o de una idea breve.",
-      "how": "Iniciando sesión con un código, en un minuto",
-      "asks": "Cada video te pregunta",
       "can": {
         "1": "Crear videos con avatar a partir de un guion o de una idea breve",
         "2": "Usar tus avatares, voces, estilos y plantillas",

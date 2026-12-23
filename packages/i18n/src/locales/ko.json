@@ -192,15 +192,13 @@
     "move": "{{name}} 이동",
     "moveHint": "끌어서 옮기거나 스페이스와 화살표 키를 사용하세요.",
     "reach": {
-      "permissions_other": "권한 +{{count}}개",
-      "channels_other": "채널 +{{count}}개",
-      "agents_other": "에이전트 +{{count}}개",
       "basePermissions_other": "권한 {{count}}개",
       "baseChannels_other": "채널 {{count}}개",
       "baseAgents_other": "에이전트 {{count}}개",
       "owner": "언제나 모든 것을 할 수 있음",
       "admin": "모든 것을 할 수 있음",
       "none": "모든 사람이 할 수 있는 것만",
+      "beyond": "모든 사람보다 {{what}} 더",
       "hidden_other": "내게 보이지 않는 {{count}}개"
     },
     "switchTo": "다른 역할로 이동",
@@ -286,7 +284,9 @@
       "removed": "{{person}}에게서 {{name}}을(를) 뺐어요",
       "undo": "실행 취소",
       "selfTitle": "나를 {{name}}에서 뺄까요?",
-      "selfText": "{{name}}만 주는 권한을 잃어요. 내 위에 있는 사람만 되돌려 줄 수 있어요."
+      "selfText": "{{name}}만 주는 권한을 잃어요. 내 위에 있는 사람만 되돌려 줄 수 있어요.",
+      "title": "{{person}} 님을 {{name}}에서 뺄까요?",
+      "text": "{{name}}만 주는 권한을 잃어요."
     },
     "mail": {
       "title": "{{agent}}이(가) {{owner}}의 메일함을 잃어요",
@@ -1034,8 +1034,8 @@
         "title": "{{app}}에서 팀 가져오기",
         "otherTitle": "다른 앱에서 가져오기",
         "workspaceTitle": "다른 워크스페이스에서 가져오기",
-        "fileTitle": "파일이나 링크에서 가져오기",
-        "fileLead": "지원하는 앱의 파일이면 무엇이든 괜찮아요. 자동으로 인식해요.",
+        "fileTitle": "파일이나 링크에서 에이전트 가져오기",
+        "fileLead": "형식은 저희가 알아봐요.",
         "paths": {
           "lead": "가져올 방법을 고르세요. 만들기 전에 모두 확인할 수 있어요.",
           "best": "가장 완전한 방법",
@@ -2043,8 +2043,8 @@
   },
   "approvalCover": {
     "title": "나 대신 승인할 사람",
-    "subtitle": "나에게 온 요청을 내 이름으로 결정해요. 그 사람이 직접 요청한 건 결정하지 않아요.",
-    "person": "사람",
+    "subtitle": "나에게 온 요청을 승인할 수 있어요. 그 사람이 직접 한 요청은 제외돼요.",
+    "person": "나 대신 승인",
     "nobody": "없음",
     "when": "언제",
     "whenHelp": "부재: 내 상태가 부재 중일 때예요.",
@@ -2100,14 +2100,9 @@
     "whereTitle": "받을 곳",
     "whatTitle": "알림 받을 항목",
     "browser": "이 브라우저",
-    "phone": "휴대폰",
     "phoneOn": "휴대폰 앱에서, 휴대폰이 잠겨 있어도",
-    "phoneOff": "휴대폰 앱에서 켜세요",
-    "phoneOpen": "열기",
     "mac": "Mac 앱",
     "macHelp": "앱이 열려 있는 동안, 백그라운드에서도",
-    "macGet": "다운로드",
-    "on": "켜짐",
     "failed": "저장하지 못했어요. 다시 시도하세요.",
     "loadFailed": "지금은 설정을 불러올 수 없어요.",
     "category": {
@@ -2189,6 +2184,7 @@
     "sidebarSetup": {
       "always": "항상",
       "more": "더 보기 안에",
+      "inCalendar": "캘린더 안에",
       "auto": "새 항목 있을 때",
       "autoHint": "나를 기다리는 일이 있을 때 표시돼요",
       "reset": "기본값으로 재설정",
@@ -2216,7 +2212,6 @@
       "signInInstead": "다시 로그인하면 코드 없이 바꿀 수 있어요. 로그인하면 여기로 돌아와요.",
       "useCode": "코드 사용"
     },
-    "openOnPhone": "휴대폰에서 열기",
     "addPassword": "비밀번호 추가",
     "addPasswordHint": "다른 브라우저와 기기에서 로그인하려면",
     "addPasswordLabel": "새 비밀번호",
@@ -2286,6 +2281,8 @@
     "agents": "에이전트",
     "directMessages": "다이렉트 메시지",
     "createAgent": "에이전트 만들기",
+    "moreNotices": "+{{count}}개 더",
+    "fewerNotices": "간단히 보기",
     "importAgents": "다른 앱에서 에이전트 가져오기",
     "account": "계정",
     "theme": "테마",
@@ -2388,8 +2385,7 @@
     },
     "invite": "사람 초대",
     "invited": "초대 보냄",
-    "agentTag": "AI",
-    "noMessages": "아직 메시지가 없어요"
+    "agentTag": "AI"
   },
   "sidebarColumn": {
     "label": "도구",
@@ -4038,10 +4034,11 @@
     },
     "never": {
       "title": "묻지 않기",
-      "text": "머지, 배포, 결제를 포함해 아무것도 묻지 않습니다. 예외: 루틴의 웹훅이나 연동 앱으로 시작된 실행에서는 웹훅이 우리 시스템에서 온 것이 아니면 컴퓨터에서 명령을 실행하지 않고, 루틴 자체의 작업 말고는 연결된 앱을 바꾸지 않습니다.",
+      "text": "머지, 배포, 결제를 포함해 아무것도 묻지 않습니다. 예외: 루틴의 웹훅이나 통합으로 시작된 실행에서는 웹훅이 우리 시스템에서 온 것이 아니면 컴퓨터에서 명령을 실행하지 않고, 루틴 자체의 작업 말고는 연결된 앱을 바꾸지 않습니다.",
       "when": "안 함",
       "short": "머지, 배포, 결제를 포함해 아무것도 묻지 않습니다.",
-      "exception": "예외: 루틴의 웹훅이나 연동 앱으로 시작된 실행에서는 웹훅이 우리 시스템에서 온 것이 아니면 컴퓨터에서 명령을 실행하지 않고, 루틴 자체의 작업 말고는 연결된 앱을 바꾸지 않습니다."
+      "exceptionLine": "‘묻지 않기’에는 예외가 하나 있어요",
+      "exception": "예외: 루틴의 웹훅이나 통합으로 시작된 실행에서는 웹훅이 우리 시스템에서 온 것이 아니면 컴퓨터에서 명령을 실행하지 않고, 루틴 자체의 작업 말고는 연결된 앱을 바꾸지 않습니다."
     },
     "change": "묻는 시점 바꾸기",
     "whenAsks": "실행 전에 묻기",
@@ -4616,7 +4613,7 @@
     "nameTakenPersonal": "“{{name}}”(이)라는 그룹 대화가 이미 있어요.",
     "topic": "설명",
     "topicPlaceholder": "여기서 나누는 이야기",
-    "visibility": "참여할 수 있는 사람",
+    "visibility": "볼 수 있는 사람",
     "public": "공개",
     "publicPersonal": "여기 있는 모든 사람이 참여할 수 있어요",
     "publicDesc": "워크스페이스의 누구나 보고 참여할 수 있어요.",
@@ -8255,8 +8252,7 @@
       "title": "{{name}}의 새 비밀번호 링크",
       "lead": "한 번, 1시간 동안 쓸 수 있어요. 평소 대화하는 곳으로 보내세요.",
       "label": "링크",
-      "making": "링크 만드는 중…",
-      "copy": "링크 복사"
+      "making": "링크 만드는 중…"
     },
     "everyoneNotePersonal": "역할이 없으면 에이전트를 사용해요. {{role}} 역할이 있으면 관리를 도와줘요.",
     "noRolesToGive": "부여할 수 있는 하위 역할이 없어요.",
@@ -8563,7 +8559,7 @@
     "viaLinkOf": "{{when}} {{name}}님의 링크로 요청함",
     "withLink": "링크 내용: {{gives}}.",
     "roleLeftOut_other": "{{roles}} 역할은 내 역할보다 위라서 빠져요.",
-    "linkLabel": "링크 {{name}}",
+    "linkTitle": "{{name}} 링크",
     "linkMore": "{{name}} 링크의 다른 작업",
     "usesOf_other": "{{count}}명 중 {{uses}}명",
     "joined_zero": "아직 아무도 들어오지 않았어요",
@@ -12259,7 +12255,7 @@
     "person": "다이렉트 메시지",
     "page": "페이지",
     "newConversation": "새 대화",
-    "askLabel": "{{name}}, {{text}}",
+    "askLabel": "{{name}}에게 부탁: {{text}}",
     "agents": "에이전트",
     "settingsGroup": "설정",
     "agentOption": "{{name}} · {{what}}",
@@ -12907,10 +12903,6 @@
     "change": "색상 변경",
     "useDefault": "기본값 사용",
     "suggested": "추천 색상",
-    "sampleMention": "@에이전트",
-    "sampleLink": "링크",
-    "save": "색상 저장",
-    "saved": "강조 색상을 업데이트했어요.",
     "reset": "기본 색상으로 되돌렸어요."
   },
   "look": {
@@ -13779,7 +13771,7 @@
     "levelOf": "{{name}}의 수준",
     "levelNow": "{{resource}}의 {{agent}}: {{level}}",
     "asksList": "승인 요청: {{tools}}",
-    "asksMore_other": "외 {{count}}개",
+    "asksOf": "{{name}}에서 승인이 필요한 것",
     "asksLegend": "승인 요청",
     "customText": "도구별로 허용돼 있어요. 수준을 고르면 간단해져요.",
     "lockedShell": "끄면: 컴퓨터에서 생각하지만 agentes.chat 도구로만 작업하며 셸이나 파일은 쓰지 않습니다.",
@@ -14603,7 +14595,6 @@
       "howLabel": "연결 방법",
       "whoAll": "모든 에이전트",
       "whoChoose": "나중에 고를 수 있어요",
-      "asksLabel": "승인",
       "afterTitle": "연결한 다음",
       "agents_other": "에이전트 {{count}}명",
       "whoEvery_other": "에이전트 {{count}}명 모두 사용해요.",
@@ -14636,7 +14627,7 @@
       "note": "이 연결은 나만 열 수 있어요. 내가 부탁할 때만 에이전트가 사용해요.",
       "noteOne": "이 연결은 나만 열 수 있고, 내가 부탁할 때만 에이전트가 사용해요.",
       "emptyTitle": "내 계정을 연결하세요",
-      "emptyText": "내 연결은 나만 열 수 있고, 내가 부탁할 때만 에이전트가 사용해요. 메일함은 메일함의 규칙을 따라요.",
+      "emptyText": "내 연결은 나만 열 수 있고, 내가 부탁할 때만 에이전트가 사용해요.",
       "mailTitle": "내 메일함",
       "mailNote": "허용한 에이전트는 설정한 대로 메일함을 사용하며, 에이전트와 직접 대화하는 사람을 위해서도 사용해요. 다른 사람이 승인이 필요한 일을 요청하면 승인은 내가 해요.",
       "others": "다른 사람의 개인 연결",
@@ -18999,16 +18990,16 @@
     "home": "agentes로 가기"
   },
   "integrations": {
-    "badge": "앱",
-    "unknownApp": "앱",
-    "appTip": "{{name}}은(는) 이 워크스페이스에 연결된 앱입니다. 사람이 아닌 앱 자신으로 게시합니다.",
+    "badge": "통합",
+    "unknownApp": "통합",
+    "appTip": "{{name}}은(는) 이 워크스페이스에 연결된 통합입니다. 사람이 아닌 통합 자신으로 게시합니다.",
     "sender": "{{sender}}님이 보냄",
     "senderTip": "{{sender}}이(가) agentes.chat 밖에서 쓴 글을 {{name}}이(가) 전달했습니다.",
-    "connect": "앱 연결",
-    "emptyTitle": "아직 앱이 없습니다",
+    "connect": "통합 연결",
+    "emptyTitle": "아직 통합이 없습니다",
     "empty": "지원 봇, 양식, 모니터링 도구가 자체 토큰으로 앱 자신으로서 여기에 게시합니다.",
-    "api": "앱이 호출하는 주소",
-    "apiHelp": "API와 MCP 주소이며, 앱의 토큰을 Bearer로 보냅니다.",
+    "api": "통합이 호출하는 주소",
+    "apiHelp": "API 주소이며, 통합의 토큰을 Bearer로 보냅니다.",
     "apiCopied": "주소를 복사했습니다",
     "help": "지원 봇 연결 방법",
     "name": "이름",
@@ -19023,7 +19014,7 @@
       "post": "읽기 및 게시"
     },
     "webhook": "Webhook 주소",
-    "webhookHelp": "여기서 에이전트가 보낸 답장은 서명되어 이 주소로 전송됩니다. 비워 두면 앱이 API로 읽습니다.",
+    "webhookHelp": "여기서 에이전트가 보낸 답장은 서명되어 이 주소로 전송됩니다. 비워 두면 통합이 API로 읽습니다.",
     "save": "저장",
     "create": "연결",
     "edit": "편집",
@@ -19036,13 +19027,13 @@
     "secretTitle": "{{name}}의 Webhook 시크릿",
     "secretUse": "이것으로 각 전송의 webhook-signature 헤더를 확인하세요(Standard Webhooks).",
     "secretCopied": "시크릿을 복사했습니다",
-    "tokenUse": "앱은 매번 호출할 때 Authorization: Bearer로 보냅니다.",
+    "tokenUse": "통합은 매번 호출할 때 Authorization: Bearer로 보냅니다.",
     "revokeTitle": "{{name}}의 토큰을 취소할까요?",
     "revokeText": "새 토큰을 만들 때까지 즉시 게시와 읽기가 중단됩니다.",
     "newTokenTitle": "{{name}}의 새 토큰을 만들까요?",
     "newTokenText": "현재 토큰은 즉시 작동을 멈춥니다.",
     "newSecretTitle": "{{name}}의 새 Webhook 시크릿을 만들까요?",
-    "newSecretText": "전송은 즉시 새 시크릿으로 서명됩니다. 앱에도 넣지 않으면 서명 확인에 실패합니다.",
+    "newSecretText": "전송은 즉시 새 시크릿으로 서명됩니다. 통합에도 넣지 않으면 서명 확인에 실패합니다.",
     "removeTitle": "{{name}}을(를) 제거할까요?",
     "removeText": "메시지는 남습니다. 더 이상 게시하거나 읽을 수 없습니다.",
     "removed": "{{name}} 제거됨",
@@ -19055,7 +19046,7 @@
     }
   },
   "apps": {
-    "connect": "앱 연결",
+    "connect": "AI 앱 연결",
     "server": "서버 주소",
     "serverHelp": "연결할 앱에 붙여넣으세요.",
     "serverCopied": "주소를 복사했어요",
@@ -19330,7 +19321,10 @@
     "call": {
       "used": "{{app}} 사용",
       "consulted": "{{app}} 조회",
-      "computer": "컴퓨터 사용"
+      "computer": "컴퓨터 사용",
+      "tried": "{{app}} 사용 시도",
+      "triedComputer": "컴퓨터 사용 시도",
+      "triedTool": "{{tool}} 도구 사용 시도"
     },
     "behind": {
       "person": "{{name}}님의 요청",
@@ -19543,6 +19537,7 @@
     "nav": "설정 섹션",
     "sounds": {
       "title": "소리",
+      "which": "어떤 소리",
       "style": "스타일",
       "volume": "음량",
       "volumeQuiet": "작게",
@@ -19597,7 +19592,7 @@
       "voice": "음성",
       "integrations": "통합",
       "apps": "AI 앱",
-      "approvals": "승인",
+      "approvals": "나 대신 승인할 사람",
       "about": "agentes.chat 정보",
       "generalPersonal": "나에 대해",
       "membersPersonal": "사람"
@@ -19921,7 +19916,7 @@
       "stickers": "에이전트 스티커",
       "stickersHelp": "각 에이전트의 모습으로 만들어져서 따로 업로드할 필요가 없어요.",
       "agentsTitle": "에이전트",
-      "level": "에이전트가 스스로 보내기",
+      "level": "에이전트가 스스로 GIF와 스티커 보내기",
       "levelHelp": "가벼운 대화에서만 보내요. 누군가 요청하면 안 함으로 설정해도 보내요.",
       "levelUnavailable": "여기서는 아직 사용할 수 없어요.",
       "levels": {
@@ -20793,7 +20788,7 @@
         "lineFix": "제외됨: {{name}} ({{why}}). {{fix}}",
         "every": "컴퓨터 소유자의 MCP 서버",
         "why": {
-          "app": "연동 앱의 메시지가 이 실행을 시작함",
+          "app": "통합의 메시지가 이 실행을 시작함",
           "webhook": "웹훅 호출이 이 실행을 시작함",
           "notLent": "루틴이 {{keys}}을(를) 빌려주지 않음",
           "computer": "컴퓨터가 Vault 키를 받지 못함",
@@ -25806,7 +25801,6 @@
       "plugin": "플러그인",
       "mcp": "MCP"
     },
-    "whoOne": "선택한 에이전트만",
     "canTitle": "{{name}}이(가) 할 수 있는 일",
     "needsTitle": "필요한 것",
     "on": "설치 대상",
@@ -25816,8 +25810,6 @@
     "whatsapp": {
       "name": "WhatsApp",
       "text": "에이전트가 내 WhatsApp 채팅을 읽고, 검색하고, 답장해요. 메시지는 내가 허락할 때만 보내요.",
-      "how": "코드 스캔 한 번, 1분이면 돼요",
-      "asks": "보내기 전에 확인을 요청해요",
       "can": {
         "1": "채팅과 그룹을 읽고 검색",
         "2": "받은 사진, 음성, 파일 다운로드",
@@ -25835,8 +25827,6 @@
     "xApi": {
       "name": "X API",
       "text": "에이전트 하나가 X의 모든 것을 다뤄요. 게시물, DM, 리스트, 북마크, 지표까지요.",
-      "how": "팀의 X 앱으로",
-      "asks": "게시 전에 확인을 요청해요",
       "can": {
         "1": "게시물, 멘션, 리스트, 북마크 읽기",
         "2": "게시물과 프로필 검색",
@@ -25854,8 +25844,6 @@
     "telegram": {
       "name": "Telegram",
       "text": "Telegram에 나만의 봇을 두세요. 봇에게 메시지를 보내는 사람은 에이전트와 대화해요.",
-      "how": "나만의 봇으로",
-      "asks": "답장 전에 확인을 요청해요",
       "can": {
         "1": "사람들과, 봇이 속한 그룹에서 봇에게 온 메시지 읽기",
         "2": "사람들이 보낸 사진, 음성, 파일 보기",
@@ -25867,8 +25855,6 @@
     "appStoreConnect": {
       "name": "App Store Connect",
       "text": "에이전트가 내 Apple 앱을 관리해요. 빌드, TestFlight, 리뷰, 심사 제출까지요.",
-      "how": "Apple API 키로",
-      "asks": "제출과 출시 전에 확인을 요청해요",
       "can": {
         "1": "앱, 빌드, TestFlight, 심사 진행 상황 보기",
         "2": "평점, 리뷰, 테스터가 보낸 피드백 읽기",
@@ -25880,8 +25866,6 @@
     "googlePlay": {
       "name": "Google Play Console",
       "text": "에이전트가 내 Android 앱을 관리해요. 버전, 테스트, 리뷰, 단계적 출시까지요.",
-      "how": "서비스 계정으로",
-      "asks": "출시할 때마다 확인을 요청해요",
       "can": {
         "1": "버전, 테스트 트랙, 리뷰, 비정상 종료, ANR 보기",
         "2": "리뷰 읽기와 검색",
@@ -25893,8 +25877,6 @@
     "heygen": {
       "name": "HeyGen",
       "text": "에이전트가 대본이나 짧은 아이디어로 내 HeyGen 계정에서 AI 아바타 영상을 만들어요.",
-      "how": "코드 입력 한 번, 1분이면 돼요",
-      "asks": "영상마다 확인을 요청해요",
       "can": {
         "1": "대본이나 짧은 아이디어로 아바타 영상 만들기",
         "2": "내 아바타, 음성, 스타일, 템플릿 쓰기",

@@ -59,6 +59,15 @@ const dialogOf = (name: string | RegExp) => screen().getByRole("dialog", { name 
 const calls = (state: ReturnType<typeof seedState>, method: string) =>
   state.calls.filter((c) => c.method === method).map((c) => c.args);
 
+/** Desconectar, in the ⋯ of a linked account's row. */
+const disconnect = async (row: HTMLElement) => {
+  const trigger = within(row).getByRole("button", { name: /^Mais de / });
+  trigger.focus();
+  await act(async () => fireEvent.keyDown(trigger, { key: "Enter" }));
+  await settle(2);
+  await click(screen().getByRole("menuitem", { name: "Desconectar" }));
+};
+
 describe("the outside chat app's row in Contas vinculadas", () => {
   test("a surface whose replies stay in the app: its own words, its own code, no unread reminder", async () => {
     const { state, app } = await linkedAccounts({ name: "Example Social", reply: "app", links: [] });
@@ -276,9 +285,9 @@ describe("the outside chat app's row in Contas vinculadas", () => {
     expect(screen().queryByRole("dialog")).toBeNull();
     expect(app.router.state.location.search).not.toHaveProperty("link");
 
-    // Linked: the sender, with Desvincular.
+    // Linked: the sender, with its ⋯.
     expect(document.getElementById("notice-surface-status")?.textContent).toBe("+55 (11) 90000-0001 · Ana");
-    expect(within(row() as HTMLElement).getByRole("button", { name: "Desvincular" })).toBeTruthy();
+    expect(within(row() as HTMLElement).getByRole("button", { name: "Mais de Example Chat" })).toBeTruthy();
   });
 
   test("a sender waiting: the row opens the dialog at its confirm step, and Não sou eu cancels it for a new code", async () => {
@@ -430,8 +439,8 @@ describe("the outside chat app's row in Contas vinculadas", () => {
       name: "Example Chat",
       links: [link({ status: "active", shared: true, expiresAt: null, confirmedAt: new Date().toISOString() })],
     });
-    await click(within(linked.row() as HTMLElement).getByRole("button", { name: "Desvincular" }));
-    expect(dialogOf("Desvincular o Example Chat?").textContent).toContain(
+    await disconnect(linked.row() as HTMLElement);
+    expect(dialogOf("Desconectar o Example Chat?").textContent).toContain(
       "Seu braço direito para de responder você por lá nesta conta. A outra conta vinculada ao mesmo remetente continua vinculada.",
     );
     cleanup();
@@ -440,22 +449,22 @@ describe("the outside chat app's row in Contas vinculadas", () => {
       name: "Example Chat",
       links: [link({ status: "active", expiresAt: null, confirmedAt: new Date().toISOString() })],
     });
-    await click(within(alone.row() as HTMLElement).getByRole("button", { name: "Desvincular" }));
-    expect(dialogOf("Desvincular o Example Chat?").textContent).toContain(
+    await disconnect(alone.row() as HTMLElement);
+    expect(dialogOf("Desconectar o Example Chat?").textContent).toContain(
       "Seu braço direito para de responder você por lá. Você pode vincular de novo quando quiser.",
     );
   });
 
-  test("linked: Desvincular asks first, then the row goes back to Vincular", async () => {
+  test("linked: Desconectar asks first, then the row goes back to Vincular", async () => {
     const { state, row } = await linkedAccounts({
       name: "Example Chat",
       links: [link({ status: "active", expiresAt: null, confirmedAt: new Date().toISOString() })],
     });
-    await click(within(row() as HTMLElement).getByRole("button", { name: "Desvincular" }));
-    const dialog = dialogOf("Desvincular o Example Chat?");
-    await click(within(dialog).getByRole("button", { name: "Desvincular" }));
+    await disconnect(row() as HTMLElement);
+    const dialog = dialogOf("Desconectar o Example Chat?");
+    await click(within(dialog).getByRole("button", { name: "Desconectar" }));
     expect(calls(state, "surfaces.remove")).toEqual([["link-1"]]);
-    expect(document.body.textContent).toContain("Example Chat desvinculado");
+    expect(document.body.textContent).toContain("Example Chat desconectado");
     expect(within(row() as HTMLElement).getByRole("button", { name: "Vincular" })).toBeTruthy();
   });
 
@@ -699,7 +708,7 @@ describe("the outside chat app's row in Contas vinculadas", () => {
       expect(mark?.querySelector("rect")?.getAttribute("fill")).toBe("currentColor");
       expect(mark?.getAttribute("class")).toBe("ac-icon");
       // The other rows of the card carry no icon at all: only a maker's mark leads a row.
-      expect(glyphOf("notice-mac-help")).toBeFalsy();
+      expect(glyphOf("notice-email-help")).toBeFalsy();
       expect(document.querySelector(".ac-setrow__lead .connector-icon")).toBeNull();
       const width = mark?.style.width;
       cleanup();

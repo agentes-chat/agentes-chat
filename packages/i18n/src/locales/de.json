@@ -197,12 +197,6 @@
     "move": "{{name}} verschieben",
     "moveHint": "Zieh sie, oder nutze die Leertaste und die Pfeiltasten.",
     "reach": {
-      "permissions_one": "+{{count}} Berechtigung",
-      "permissions_other": "+{{count}} Berechtigungen",
-      "channels_one": "+{{count}} Kanal",
-      "channels_other": "+{{count}} Kanäle",
-      "agents_one": "+{{count}} Agent",
-      "agents_other": "+{{count}} Agenten",
       "basePermissions_one": "{{count}} Berechtigung",
       "basePermissions_other": "{{count}} Berechtigungen",
       "baseChannels_one": "{{count}} Kanal",
@@ -212,6 +206,7 @@
       "owner": "Darf alles, immer",
       "admin": "Darf alles",
       "none": "Nur, was Alle dürfen",
+      "beyond": "{{what}} mehr als Alle",
       "hidden_one": "{{count}}, den du nicht siehst",
       "hidden_other": "{{count}}, die du nicht siehst"
     },
@@ -299,7 +294,9 @@
       "removed": "{{person}} hat {{name}} nicht mehr",
       "undo": "Rückgängig",
       "selfTitle": "Dich aus {{name}} nehmen?",
-      "selfText": "Du verlierst, was nur {{name}} gibt. Nur jemand über dir gibt es zurück."
+      "selfText": "Du verlierst, was nur {{name}} gibt. Nur jemand über dir gibt es zurück.",
+      "title": "{{person}} aus {{name}} nehmen?",
+      "text": "Die Person verliert, was nur {{name}} gibt."
     },
     "mail": {
       "title": "{{agent}} verliert das Postfach von {{owner}}",
@@ -1057,8 +1054,8 @@
         "title": "Das Team aus {{app}} holen",
         "otherTitle": "Aus einer anderen App holen",
         "workspaceTitle": "Aus einem anderen Workspace holen",
-        "fileTitle": "Aus einer Datei oder einem Link holen",
-        "fileLead": "Die Datei aus jeder App, die wir kennen. Sie wird von selbst erkannt.",
+        "fileTitle": "Agenten aus einer Datei oder einem Link importieren",
+        "fileLead": "Wir erkennen das Format.",
         "paths": {
           "lead": "Wähle, wie du sie holst. Du prüfst alles, bevor etwas angelegt wird.",
           "best": "Am vollständigsten",
@@ -2118,8 +2115,8 @@
   },
   "approvalCover": {
     "title": "Wer für mich freigibt",
-    "subtitle": "Entscheidet in deinem Namen, was von dir erbeten wird, und nie, was diese Person selbst angefragt hat.",
-    "person": "Person",
+    "subtitle": "Kann freigeben, was von dir erbeten wird, außer eigene Anfragen.",
+    "person": "Gibt für mich frei",
     "nobody": "Niemand",
     "when": "Wann",
     "whenHelp": "Abwesend: wenn dein Status sagt, dass du nicht da bist.",
@@ -2175,14 +2172,9 @@
     "whereTitle": "Wo sie ankommen",
     "whatTitle": "Worüber du benachrichtigt wirst",
     "browser": "Dieser Browser",
-    "phone": "Handy",
     "phoneOn": "In der Handy-App, auch bei gesperrtem Handy",
-    "phoneOff": "Schalte sie in der Handy-App ein",
-    "phoneOpen": "Öffnen",
     "mac": "Mac-App",
     "macHelp": "Solange die App offen ist, auch im Hintergrund",
-    "macGet": "Herunterladen",
-    "on": "An",
     "failed": "Das konnte nicht gespeichert werden. Versuch es noch einmal.",
     "loadFailed": "Deine Auswahl konnte gerade nicht geladen werden.",
     "category": {
@@ -2264,6 +2256,7 @@
     "sidebarSetup": {
       "always": "Immer",
       "more": "Unter Mehr",
+      "inCalendar": "Im Kalender",
       "auto": "Bei Neuem",
       "autoHint": "Erscheint, wenn etwas auf dich wartet",
       "reset": "Auf Standard zurücksetzen",
@@ -2291,7 +2284,6 @@
       "signInInstead": "Melde dich erneut an und ändere sie ohne den Code. Danach kommst du hierher zurück.",
       "useCode": "Code verwenden"
     },
-    "openOnPhone": "Auf dem Handy öffnen",
     "addPassword": "Passwort festlegen",
     "addPasswordHint": "Um dich in anderen Browsern und auf anderen Geräten anzumelden",
     "addPasswordLabel": "Neues Passwort",
@@ -2364,6 +2356,8 @@
     "agents": "Agenten",
     "directMessages": "Direktnachrichten",
     "createAgent": "Agent erstellen",
+    "moreNotices": "+{{count}} weitere",
+    "fewerNotices": "Weniger anzeigen",
     "importAgents": "Agenten aus einer anderen App holen",
     "account": "Konto",
     "theme": "Design",
@@ -2475,8 +2469,7 @@
     },
     "invite": "Personen einladen",
     "invited": "Einladung gesendet",
-    "agentTag": "KI",
-    "noMessages": "Noch keine Nachrichten"
+    "agentTag": "KI"
   },
   "sidebarColumn": {
     "label": "Werkzeuge",
@@ -4224,10 +4217,11 @@
     },
     "never": {
       "title": "Nie fragen",
-      "text": "Fragt nie, auch nicht bei Merge, Deploy und Zahlungen. Ausnahme: In einem Lauf, den der Webhook einer Routine oder eine verbundene App gestartet hat, führt er keine Befehle auf dem Computer aus und ändert verbundene Apps nur mit den eigenen Aktionen der Routine, außer der Webhook kommt von einem eurer Systeme.",
+      "text": "Fragt nie, auch nicht bei Merge, Deploy und Zahlungen. Ausnahme: In einem Lauf, den der Webhook einer Routine oder eine Integration gestartet hat, führt er keine Befehle auf dem Computer aus und ändert verbundene Apps nur mit den eigenen Aktionen der Routine, außer der Webhook kommt von einem eurer Systeme.",
       "when": "Nie",
       "short": "Fragt nie, auch nicht bei Merge, Deploy und Zahlungen.",
-      "exception": "Ausnahme: In einem Lauf, den der Webhook einer Routine oder eine verbundene App gestartet hat, führt er keine Befehle auf dem Computer aus und ändert verbundene Apps nur mit den eigenen Aktionen der Routine, außer der Webhook kommt von einem eurer Systeme."
+      "exceptionLine": "„Nie fragen“ hat eine Ausnahme",
+      "exception": "Ausnahme: In einem Lauf, den der Webhook einer Routine oder eine Integration gestartet hat, führt er keine Befehle auf dem Computer aus und ändert verbundene Apps nur mit den eigenen Aktionen der Routine, außer der Webhook kommt von einem eurer Systeme."
     },
     "change": "Ändern, wann gefragt wird",
     "whenAsks": "Vor dem Handeln fragen",
@@ -4812,7 +4806,7 @@
     "nameTakenPersonal": "Es gibt schon eine Gruppenunterhaltung namens „{{name}}“.",
     "topic": "Beschreibung",
     "topicPlaceholder": "Worum es hier geht",
-    "visibility": "Wer beitreten kann",
+    "visibility": "Wer ihn sieht",
     "public": "Öffentlich",
     "publicPersonal": "Alle hier können beitreten",
     "publicDesc": "Alle im Workspace sehen ihn und können beitreten.",
@@ -8590,8 +8584,7 @@
       "title": "Link für ein neues Passwort für {{name}}",
       "lead": "Er funktioniert einmal, 1 Stunde lang. Schick ihn dorthin, wo ihr euch schreibt.",
       "label": "Link",
-      "making": "Link wird erstellt…",
-      "copy": "Link kopieren"
+      "making": "Link wird erstellt…"
     },
     "everyoneNotePersonal": "Ohne Rolle nutzt die Person die Agenten. Mit {{role}} hilft sie dir, alles zu verwalten.",
     "noRolesToGive": "Keine Rollen unter deiner, die du vergeben kannst.",
@@ -8921,7 +8914,7 @@
     "withLink": "Mit dem Link: {{gives}}.",
     "roleLeftOut_one": "{{roles}} bleibt außen vor: Sie steht über deiner Rolle.",
     "roleLeftOut_other": "{{roles}} bleiben außen vor, weil sie über deiner Rolle stehen.",
-    "linkLabel": "Link {{name}}",
+    "linkTitle": "{{name}}-Link",
     "linkMore": "Mehr Aktionen für den Link {{name}}",
     "usesOf_one": "{{uses}} von {{count}} Person",
     "usesOf_other": "{{uses}} von {{count}} Personen",
@@ -12773,7 +12766,7 @@
     "person": "Direktnachricht",
     "page": "Seite",
     "newConversation": "neue Unterhaltung",
-    "askLabel": "{{name}}, {{text}}",
+    "askLabel": "{{name}} fragen: {{text}}",
     "agents": "Agenten",
     "settingsGroup": "Einstellungen",
     "agentOption": "{{name}} · {{what}}",
@@ -13433,10 +13426,6 @@
     "change": "Farbe ändern",
     "useDefault": "Standard verwenden",
     "suggested": "Vorgeschlagene Farben",
-    "sampleMention": "@Agent",
-    "sampleLink": "Ein Link",
-    "save": "Farbe speichern",
-    "saved": "Akzentfarbe aktualisiert.",
     "reset": "Wieder die Standardfarbe."
   },
   "look": {
@@ -14363,8 +14352,7 @@
     "levelOf": "Stufe in {{name}}",
     "levelNow": "{{agent}} in {{resource}}: {{level}}",
     "asksList": "Fragt nach einer Freigabe: {{tools}}",
-    "asksMore_one": "und {{count}} weiteres",
-    "asksMore_other": "und {{count}} weitere",
+    "asksOf": "Was in {{name}} eine Freigabe braucht",
     "asksLegend": "fragt nach einer Freigabe",
     "customText": "Pro Tool vergeben. Wähle eine Stufe, um es zu vereinfachen.",
     "lockedShell": "Aus: Er denkt auf seinem Computer, handelt aber nur über die Tools von agentes.chat, ohne Shell und ohne Dateien.",
@@ -15220,7 +15208,6 @@
       "howLabel": "So wird verbunden",
       "whoAll": "Alle Agenten",
       "whoChoose": "Wählst du später",
-      "asksLabel": "Freigabe",
       "afterTitle": "Nach dem Verbinden",
       "agents_one": "{{count}} Agent",
       "agents_other": "{{count}} Agenten",
@@ -15259,7 +15246,7 @@
       "note": "Nur du öffnest diese Verbindungen. Deine Agenten verwenden sie nur, wenn du sie darum bittest.",
       "noteOne": "Nur du öffnest diese Verbindung. Deine Agenten verwenden sie nur, wenn du sie darum bittest.",
       "emptyTitle": "Verbinde deine eigenen Konten",
-      "emptyText": "Nur du öffnest deine Verbindungen, und deine Agenten verwenden sie nur, wenn du sie darum bittest. Für Postfächer gilt ihre eigene Regel.",
+      "emptyText": "Nur du öffnest deine Verbindungen, und deine Agenten verwenden sie nur, wenn du sie darum bittest.",
       "mailTitle": "Deine Postfächer",
       "mailNote": "Agenten, denen du es erlaubt hast, nutzen deine Postfächer so, wie du es eingestellt hast, auch für Personen, die direkt mit ihnen sprechen. Wenn jemand anderes um etwas bittet, das eine Freigabe braucht, gibst du es frei.",
       "others": "Persönliche Verbindungen anderer",
@@ -19686,16 +19673,16 @@
     "home": "Zu agentes"
   },
   "integrations": {
-    "badge": "App",
-    "unknownApp": "Eine App",
-    "appTip": "{{name}} ist eine mit diesem Workspace verbundene App. Sie postet als sie selbst, nie als eine Person.",
+    "badge": "Integration",
+    "unknownApp": "Eine Integration",
+    "appTip": "{{name}} ist eine mit diesem Workspace verbundene Integration. Sie postet als sie selbst, nie als eine Person.",
     "sender": "von {{sender}}",
     "senderTip": "Von {{sender}} außerhalb von agentes.chat geschrieben. {{name}} hat es weitergegeben.",
-    "connect": "App verbinden",
-    "emptyTitle": "Noch keine Apps",
+    "connect": "Integration verbinden",
+    "emptyTitle": "Noch keine Integrationen",
     "empty": "Ein Support-Bot, ein Formular oder ein Monitoring postet hier als es selbst, mit eigenem Token.",
-    "api": "Wo Apps aufrufen",
-    "apiHelp": "Die API und die MCP-Adresse, mit dem Token der App als Bearer.",
+    "api": "Wo Integrationen aufrufen",
+    "apiHelp": "Die API-Adresse, mit dem Token der Integration als Bearer.",
     "apiCopied": "Adresse kopiert",
     "help": "Einen Support-Bot verbinden",
     "name": "Name",
@@ -19710,7 +19697,7 @@
       "post": "Liest und postet"
     },
     "webhook": "Webhook-Adresse",
-    "webhookHelp": "Antworten der Agenten hier gehen signiert an diese Adresse. Leer: Die App liest sie über die API.",
+    "webhookHelp": "Antworten der Agenten hier gehen signiert an diese Adresse. Leer: Die Integration liest sie über die API.",
     "save": "Speichern",
     "create": "Verbinden",
     "edit": "Bearbeiten",
@@ -19723,13 +19710,13 @@
     "secretTitle": "Webhook-Secret von {{name}}",
     "secretUse": "Prüfe damit den Header webhook-signature jeder Zustellung (Standard Webhooks).",
     "secretCopied": "Secret kopiert",
-    "tokenUse": "Die App sendet ihn bei jedem Aufruf als Authorization: Bearer.",
+    "tokenUse": "Die Integration sendet ihn bei jedem Aufruf als Authorization: Bearer.",
     "revokeTitle": "Token von {{name}} widerrufen?",
     "revokeText": "Sie hört sofort auf zu posten und zu lesen, bis du einen neuen Token erstellst.",
     "newTokenTitle": "Neuen Token für {{name}} erstellen?",
     "newTokenText": "Der aktuelle Token funktioniert sofort nicht mehr.",
     "newSecretTitle": "Neues Webhook-Secret für {{name}} erstellen?",
-    "newSecretText": "Zustellungen werden sofort mit dem neuen Secret signiert. Hinterlege es in der App, sonst schlägt ihre Signaturprüfung fehl.",
+    "newSecretText": "Zustellungen werden sofort mit dem neuen Secret signiert. Hinterlege es in der Integration, sonst schlägt ihre Signaturprüfung fehl.",
     "removeTitle": "{{name}} entfernen?",
     "removeText": "Ihre Nachrichten bleiben. Sie kann nicht mehr posten oder lesen.",
     "removed": "{{name}} entfernt",
@@ -19743,7 +19730,7 @@
     }
   },
   "apps": {
-    "connect": "App verbinden",
+    "connect": "KI-App verbinden",
     "server": "Serveradresse",
     "serverHelp": "Füge sie in die App ein, die du verbindest.",
     "serverCopied": "Adresse kopiert",
@@ -20023,7 +20010,10 @@
     "call": {
       "used": "Hat {{app}} genutzt",
       "consulted": "Hat in {{app}} nachgesehen",
-      "computer": "Hat den Computer genutzt"
+      "computer": "Hat den Computer genutzt",
+      "tried": "Wollte {{app}} nutzen",
+      "triedComputer": "Wollte den Computer nutzen",
+      "triedTool": "Wollte das Tool {{tool}} nutzen"
     },
     "behind": {
       "person": "angefragt von {{name}}",
@@ -20239,6 +20229,7 @@
     "nav": "Bereiche der Einstellungen",
     "sounds": {
       "title": "Töne",
+      "which": "Welche Töne",
       "style": "Stil",
       "volume": "Lautstärke",
       "volumeQuiet": "Leise",
@@ -20294,7 +20285,7 @@
       "voice": "Sprachnachrichten",
       "integrations": "Integrationen",
       "apps": "KI-Apps",
-      "approvals": "Freigaben",
+      "approvals": "Wer für mich freigibt",
       "about": "Über agentes.chat",
       "generalPersonal": "Über dich",
       "membersPersonal": "Personen"
@@ -20625,7 +20616,7 @@
       "stickers": "Sticker der Agenten",
       "stickersHelp": "Aus dem Aussehen jedes Agenten gemacht, nichts hochzuladen.",
       "agentsTitle": "Agenten",
-      "level": "Agenten senden von selbst einen",
+      "level": "Agenten senden von selbst GIFs und Sticker",
       "levelHelp": "Nur in einer lockeren Unterhaltung. Wenn jemand darum bittet, senden sie auch bei Nie einen.",
       "levelUnavailable": "Hier noch nicht verfügbar.",
       "levels": {
@@ -21519,7 +21510,7 @@
         "lineFix": "Ausgelassen: {{name}} ({{why}}). {{fix}}",
         "every": "die MCP-Server des Computerbesitzers",
         "why": {
-          "app": "eine Nachricht einer Integrations-App hat diesen Lauf gestartet",
+          "app": "eine Nachricht einer Integration hat diesen Lauf gestartet",
           "webhook": "ein Webhook-Aufruf hat diesen Lauf gestartet",
           "notLent": "die Routine leiht {{keys}} nicht aus",
           "computer": "der Computer konnte seine Vault-Schlüssel nicht annehmen",
@@ -26612,7 +26603,6 @@
       "plugin": "Plugin",
       "mcp": "MCP"
     },
-    "whoOne": "Nur der Agent, den du wählst",
     "canTitle": "Was {{name}} tun kann",
     "needsTitle": "Du brauchst",
     "on": "Für",
@@ -26622,8 +26612,6 @@
     "whatsapp": {
       "name": "WhatsApp",
       "text": "Ein Agent liest, durchsucht und beantwortet deine WhatsApp-Chats und sendet nur mit deinem OK.",
-      "how": "Mit einem Code-Scan, in einer Minute",
-      "asks": "Senden fragt dich",
       "can": {
         "1": "Deine Chats und Gruppen lesen und durchsuchen",
         "2": "Eingegangene Fotos, Audios und Dateien herunterladen",
@@ -26641,8 +26629,6 @@
     "xApi": {
       "name": "X API",
       "text": "Ganz X für einen Agenten: Posts, Direktnachrichten, Listen, Lesezeichen und Statistiken.",
-      "how": "Mit der eigenen X-App deines Teams",
-      "asks": "Posten fragt dich",
       "can": {
         "1": "Posts, Erwähnungen, Listen und Lesezeichen lesen",
         "2": "Posts und Profile durchsuchen",
@@ -26660,8 +26646,6 @@
     "telegram": {
       "name": "Telegram",
       "text": "Ein eigener Bot auf Telegram: Wer ihm schreibt, spricht mit dem Agenten.",
-      "how": "Mit einem eigenen Bot",
-      "asks": "Antworten fragt dich",
       "can": {
         "1": "Lesen, was beim Bot ankommt, von Personen und aus den Gruppen, in denen er ist",
         "2": "Die Fotos, Audios und Dateien sehen, die Leute schicken",
@@ -26673,8 +26657,6 @@
     "appStoreConnect": {
       "name": "App Store Connect",
       "text": "Ein Agent kümmert sich um deine Apple-Apps: Builds, TestFlight, Rezensionen und Einreichungen.",
-      "how": "Mit einem API-Schlüssel von Apple",
-      "asks": "Einreichen und Veröffentlichen fragen dich",
       "can": {
         "1": "Apps, Builds, TestFlight und den Stand der Prüfung sehen",
         "2": "Bewertungen, Rezensionen und das Feedback der Tester lesen",
@@ -26686,8 +26668,6 @@
     "googlePlay": {
       "name": "Google Play Console",
       "text": "Ein Agent kümmert sich um deine Android-Apps: Releases, Tests, Rezensionen und Rollouts.",
-      "how": "Mit einem Dienstkonto",
-      "asks": "Jedes Release fragt dich",
       "can": {
         "1": "Releases, Test-Tracks, Rezensionen, Abstürze und ANRs sehen",
         "2": "Rezensionen lesen und durchsuchen",
@@ -26699,8 +26679,6 @@
     "heygen": {
       "name": "HeyGen",
       "text": "Ein Agent erstellt KI-Avatar-Videos in deinem HeyGen-Konto, aus einem Skript oder einer kurzen Idee.",
-      "how": "Anmeldung mit einem Code, in einer Minute",
-      "asks": "Jedes Video fragt dich",
       "can": {
         "1": "Avatar-Videos aus einem Skript oder einer kurzen Idee erstellen",
         "2": "Deine Avatare, Stimmen, Stile und Vorlagen nutzen",

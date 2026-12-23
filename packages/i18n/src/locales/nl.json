@@ -197,12 +197,6 @@
     "move": "{{name}} verplaatsen",
     "moveHint": "Sleep hem, of gebruik de spatiebalk en de pijltjes.",
     "reach": {
-      "permissions_one": "+{{count}} recht",
-      "permissions_other": "+{{count}} rechten",
-      "channels_one": "+{{count}} kanaal",
-      "channels_other": "+{{count}} kanalen",
-      "agents_one": "+{{count}} agent",
-      "agents_other": "+{{count}} agents",
       "basePermissions_one": "{{count}} recht",
       "basePermissions_other": "{{count}} rechten",
       "baseChannels_one": "{{count}} kanaal",
@@ -212,6 +206,7 @@
       "owner": "Mag alles, altijd",
       "admin": "Mag alles",
       "none": "Alleen wat Iedereen mag",
+      "beyond": "{{what}} meer dan Iedereen",
       "hidden_one": "{{count}} die je niet ziet",
       "hidden_other": "{{count}} die je niet ziet"
     },
@@ -299,7 +294,9 @@
       "removed": "{{person}} heeft {{name}} niet meer",
       "undo": "Ongedaan maken",
       "selfTitle": "Jezelf uit {{name}} halen?",
-      "selfText": "Je verliest wat alleen {{name}} geeft. Alleen iemand boven je geeft het terug."
+      "selfText": "Je verliest wat alleen {{name}} geeft. Alleen iemand boven je geeft het terug.",
+      "title": "{{person}} uit {{name}} halen?",
+      "text": "Deze persoon verliest wat alleen {{name}} geeft."
     },
     "mail": {
       "title": "{{agent}} verliest de mailbox van {{owner}}",
@@ -1057,8 +1054,8 @@
         "title": "Haal het team op uit {{app}}",
         "otherTitle": "Haal ze op uit een andere app",
         "workspaceTitle": "Haal ze op uit een andere werkruimte",
-        "fileTitle": "Haal ze op uit een bestand of link",
-        "fileLead": "Het bestand uit elke app die we kennen. Het wordt vanzelf herkend.",
+        "fileTitle": "Agents importeren uit een bestand of link",
+        "fileLead": "Wij herkennen het formaat.",
         "paths": {
           "lead": "Kies hoe je ze ophaalt. Je controleert alles voordat er iets wordt aangemaakt.",
           "best": "Het meest volledig",
@@ -2115,8 +2112,8 @@
   },
   "approvalCover": {
     "title": "Wie keurt voor mij goed",
-    "subtitle": "Beslist namens jou wat aan jou gevraagd wordt, en nooit wat die persoon zelf vroeg.",
-    "person": "Persoon",
+    "subtitle": "Kan goedkeuren wat aan jou gevraagd wordt, behalve eigen verzoeken.",
+    "person": "Keurt voor mij goed",
     "nobody": "Niemand",
     "when": "Wanneer",
     "whenHelp": "Afwezig: als je status zegt dat je er niet bent.",
@@ -2172,14 +2169,9 @@
     "whereTitle": "Waar ze binnenkomen",
     "whatTitle": "Waarover je meldingen krijgt",
     "browser": "Deze browser",
-    "phone": "Telefoon",
     "phoneOn": "In de telefoonapp, ook als je telefoon vergrendeld is",
-    "phoneOff": "Zet ze aan in de telefoonapp",
-    "phoneOpen": "Openen",
     "mac": "Mac-app",
     "macHelp": "Zolang de app open is, ook op de achtergrond",
-    "macGet": "Downloaden",
-    "on": "Aan",
     "failed": "Kon dat niet opslaan. Probeer het opnieuw.",
     "loadFailed": "Kon je keuzes nu niet laden.",
     "category": {
@@ -2261,6 +2253,7 @@
     "sidebarSetup": {
       "always": "Altijd",
       "more": "Onder Meer",
+      "inCalendar": "In Agenda",
       "auto": "Bij nieuws",
       "autoHint": "Verschijnt als er iets op je wacht",
       "reset": "Standaard herstellen",
@@ -2288,7 +2281,6 @@
       "signInInstead": "Log opnieuw in en wijzig het zonder de code. Daarna kom je hier terug.",
       "useCode": "De code gebruiken"
     },
-    "openOnPhone": "Openen op je telefoon",
     "addPassword": "Een wachtwoord toevoegen",
     "addPasswordHint": "Om in te loggen vanuit andere browsers en apparaten",
     "addPasswordLabel": "Nieuw wachtwoord",
@@ -2361,6 +2353,8 @@
     "agents": "Agents",
     "directMessages": "Directe berichten",
     "createAgent": "Agent maken",
+    "moreNotices": "+{{count}} meer",
+    "fewerNotices": "Minder tonen",
     "importAgents": "Agents uit een andere app halen",
     "account": "Account",
     "theme": "Thema",
@@ -2472,8 +2466,7 @@
     },
     "invite": "Mensen uitnodigen",
     "invited": "Uitnodiging verstuurd",
-    "agentTag": "AI",
-    "noMessages": "Nog geen berichten"
+    "agentTag": "AI"
   },
   "sidebarColumn": {
     "label": "Tools",
@@ -4222,10 +4215,11 @@
     },
     "never": {
       "title": "Nooit vragen",
-      "text": "Vraagt nooit, ook niet bij merge, deploy en betalingen. Uitzondering: in een run die de webhook van een routine of een gekoppelde app startte, voert hij geen opdrachten uit op de computer en verandert hij gekoppelde apps alleen met de eigen acties van de routine, tenzij de webhook van een eigen systeem komt.",
+      "text": "Vraagt nooit, ook niet bij merge, deploy en betalingen. Uitzondering: in een run die de webhook van een routine of een integratie startte, voert hij geen opdrachten uit op de computer en verandert hij gekoppelde apps alleen met de eigen acties van de routine, tenzij de webhook van een eigen systeem komt.",
       "when": "Nooit",
       "short": "Vraagt nooit, ook niet bij merge, deploy en betalingen.",
-      "exception": "Uitzondering: in een run die de webhook van een routine of een gekoppelde app startte, voert hij geen opdrachten uit op de computer en verandert hij gekoppelde apps alleen met de eigen acties van de routine, tenzij de webhook van een eigen systeem komt."
+      "exceptionLine": "Nooit vragen heeft één uitzondering",
+      "exception": "Uitzondering: in een run die de webhook van een routine of een integratie startte, voert hij geen opdrachten uit op de computer en verandert hij gekoppelde apps alleen met de eigen acties van de routine, tenzij de webhook van een eigen systeem komt."
     },
     "change": "Wijzigen wanneer hij vraagt",
     "whenAsks": "Vragen voordat er iets gebeurt",
@@ -4808,7 +4802,7 @@
     "nameTakenPersonal": "Er is al een groepsgesprek met de naam ‘{{name}}’.",
     "topic": "Beschrijving",
     "topicPlaceholder": "Waar het hier over gaat",
-    "visibility": "Wie mag meedoen",
+    "visibility": "Wie het ziet",
     "public": "Openbaar",
     "publicPersonal": "Iedereen hier kan meedoen",
     "publicDesc": "Iedereen in de werkruimte ziet het en kan meedoen.",
@@ -8623,8 +8617,7 @@
       "title": "Link voor een nieuw wachtwoord voor {{name}}",
       "lead": "Hij werkt één keer, 1 uur lang. Stuur hem waar jullie praten.",
       "label": "Link",
-      "making": "Link maken…",
-      "copy": "Link kopiëren"
+      "making": "Link maken…"
     },
     "everyoneNotePersonal": "Zonder rol gebruikt iemand de agents. Met {{role}} helpt iemand je het te beheren.",
     "noRolesToGive": "Geen rollen onder de jouwe om toe te kennen.",
@@ -8954,7 +8947,7 @@
     "withLink": "Met de link: {{gives}}.",
     "roleLeftOut_one": "{{roles}} valt erbuiten: die staat boven je rol.",
     "roleLeftOut_other": "{{roles}} vallen erbuiten: die staan boven je rol.",
-    "linkLabel": "Link {{name}}",
+    "linkTitle": "{{name}}-link",
     "linkMore": "Meer acties voor de link {{name}}",
     "usesOf_one": "{{uses}} van {{count}} persoon",
     "usesOf_other": "{{uses}} van {{count}} mensen",
@@ -12839,7 +12832,7 @@
     "person": "direct bericht",
     "page": "pagina",
     "newConversation": "nieuw gesprek",
-    "askLabel": "{{name}}, {{text}}",
+    "askLabel": "Vraag {{name}}: {{text}}",
     "agents": "Agents",
     "settingsGroup": "Instellingen",
     "agentOption": "{{name}} · {{what}}",
@@ -13499,10 +13492,6 @@
     "change": "Kleur wijzigen",
     "useDefault": "Standaard gebruiken",
     "suggested": "Voorgestelde kleuren",
-    "sampleMention": "@Agent",
-    "sampleLink": "Een link",
-    "save": "Kleur opslaan",
-    "saved": "Accentkleur bijgewerkt.",
     "reset": "Terug naar de standaardkleur."
   },
   "look": {
@@ -14430,8 +14419,7 @@
     "levelOf": "Niveau in {{name}}",
     "levelNow": "{{agent}} in {{resource}}: {{level}}",
     "asksList": "Vraagt om goedkeuring: {{tools}}",
-    "asksMore_one": "en nog {{count}}",
-    "asksMore_other": "en nog {{count}}",
+    "asksOf": "Wat in {{name}} om goedkeuring vraagt",
     "asksLegend": "vraagt om goedkeuring",
     "customText": "Per tool toegekend. Kies een niveau om het te vereenvoudigen.",
     "lockedShell": "Uit: het denkt op zijn computer, maar handelt alleen via de tools van agentes.chat, zonder shell of bestanden.",
@@ -15283,7 +15271,6 @@
       "howLabel": "Zo koppel je",
       "whoAll": "Alle agents",
       "whoChoose": "Kies je later",
-      "asksLabel": "Goedkeuring",
       "afterTitle": "Na het koppelen",
       "agents_one": "{{count}} agent",
       "agents_other": "{{count}} agents",
@@ -15322,7 +15309,7 @@
       "note": "Alleen jij opent deze verbindingen. Je agenten gebruiken ze alleen als je erom vraagt.",
       "noteOne": "Alleen jij opent deze verbinding. Je agenten gebruiken ze alleen als je erom vraagt.",
       "emptyTitle": "Verbind je eigen accounts",
-      "emptyText": "Alleen jij opent je verbindingen, en je agenten gebruiken ze alleen als je erom vraagt. Voor mailboxen geldt hun eigen regel.",
+      "emptyText": "Alleen jij opent je verbindingen, en je agenten gebruiken ze alleen als je erom vraagt.",
       "mailTitle": "Je mailboxen",
       "mailNote": "Agenten die je toestemming gaf gebruiken je mailboxen zoals je het instelde, ook voor mensen die rechtstreeks met ze praten. Vraagt iemand anders iets waarvoor goedkeuring nodig is, dan keur jij het goed.",
       "others": "Persoonlijke verbindingen van anderen",
@@ -19749,16 +19736,16 @@
     "home": "Naar agentes"
   },
   "integrations": {
-    "badge": "App",
-    "unknownApp": "Een app",
-    "appTip": "{{name}} is een app die met deze werkruimte is verbonden. Hij post als zichzelf, nooit als een persoon.",
+    "badge": "Integratie",
+    "unknownApp": "Een integratie",
+    "appTip": "{{name}} is een integratie die met deze werkruimte is verbonden. Die post als zichzelf, nooit als een persoon.",
     "sender": "van {{sender}}",
     "senderTip": "Geschreven door {{sender}} buiten agentes.chat. {{name}} heeft het doorgegeven.",
-    "connect": "App verbinden",
-    "emptyTitle": "Nog geen apps",
+    "connect": "Integratie verbinden",
+    "emptyTitle": "Nog geen integraties",
     "empty": "Een supportbot, een formulier of een monitor post hier als zichzelf, met een eigen token.",
-    "api": "Waar apps aanroepen",
-    "apiHelp": "De API en het MCP-adres, met het token van de app als Bearer.",
+    "api": "Waar integraties aanroepen",
+    "apiHelp": "Het adres van de API, met het token van de integratie als Bearer.",
     "apiCopied": "Adres gekopieerd",
     "help": "Een supportbot verbinden",
     "name": "Naam",
@@ -19773,7 +19760,7 @@
       "post": "Leest en post"
     },
     "webhook": "Webhookadres",
-    "webhookHelp": "Antwoorden van agents hier gaan ondertekend naar dit adres. Leeg: de app leest ze via de API.",
+    "webhookHelp": "Antwoorden van agents hier gaan ondertekend naar dit adres. Leeg: de integratie leest ze via de API.",
     "save": "Opslaan",
     "create": "Verbinden",
     "edit": "Bewerken",
@@ -19786,13 +19773,13 @@
     "secretTitle": "Webhookgeheim van {{name}}",
     "secretUse": "Controleer er de header webhook-signature van elke levering mee (Standard Webhooks).",
     "secretCopied": "Geheim gekopieerd",
-    "tokenUse": "De app stuurt het bij elke aanroep als Authorization: Bearer.",
+    "tokenUse": "De integratie stuurt het bij elke aanroep als Authorization: Bearer.",
     "revokeTitle": "Token van {{name}} intrekken?",
     "revokeText": "Hij stopt meteen met posten en lezen, tot je een nieuw token maakt.",
     "newTokenTitle": "Nieuw token maken voor {{name}}?",
     "newTokenText": "Het huidige token werkt meteen niet meer.",
     "newSecretTitle": "Nieuw webhookgeheim maken voor {{name}}?",
-    "newSecretText": "Leveringen worden meteen met het nieuwe geheim ondertekend. Zet het in de app, anders mislukt de controle van de handtekening.",
+    "newSecretText": "Leveringen worden meteen met het nieuwe geheim ondertekend. Zet het in de integratie, anders mislukt de controle van de handtekening.",
     "removeTitle": "{{name}} verwijderen?",
     "removeText": "Zijn berichten blijven staan. Hij kan niet meer posten of lezen.",
     "removed": "{{name}} verwijderd",
@@ -19806,7 +19793,7 @@
     }
   },
   "apps": {
-    "connect": "App koppelen",
+    "connect": "AI-app koppelen",
     "server": "Serveradres",
     "serverHelp": "Plak het in de app die je koppelt.",
     "serverCopied": "Adres gekopieerd",
@@ -20086,7 +20073,10 @@
     "call": {
       "used": "{{app}} gebruikt",
       "consulted": "{{app}} bekeken",
-      "computer": "De computer gebruikt"
+      "computer": "De computer gebruikt",
+      "tried": "Probeerde {{app}} te gebruiken",
+      "triedComputer": "Probeerde de computer te gebruiken",
+      "triedTool": "Probeerde de tool {{tool}} te gebruiken"
     },
     "behind": {
       "person": "gevraagd door {{name}}",
@@ -20302,6 +20292,7 @@
     "nav": "Onderdelen van de instellingen",
     "sounds": {
       "title": "Geluiden",
+      "which": "Welke geluiden",
       "style": "Stijl",
       "volume": "Volume",
       "volumeQuiet": "Zacht",
@@ -20357,7 +20348,7 @@
       "voice": "Spraak",
       "integrations": "Integraties",
       "apps": "AI-apps",
-      "approvals": "Goedkeuringen",
+      "approvals": "Wie keurt voor mij goed",
       "about": "Over agentes.chat",
       "generalPersonal": "Over jou",
       "membersPersonal": "Mensen"
@@ -20688,7 +20679,7 @@
       "stickers": "Stickers van agents",
       "stickersHelp": "Gemaakt van het uiterlijk van elke agent, niets te uploaden.",
       "agentsTitle": "Agents",
-      "level": "Agents sturen er zelf een",
+      "level": "Agents sturen zelf gifs en stickers",
       "levelHelp": "Alleen in een luchtig gesprek. Als iemand erom vraagt, sturen ze er een, ook bij Nooit.",
       "levelUnavailable": "Hier nog niet beschikbaar.",
       "levels": {
@@ -21590,7 +21581,7 @@
         "lineFix": "Weggelaten: {{name}} ({{why}}). {{fix}}",
         "every": "de MCP-servers van de eigenaar van de computer",
         "why": {
-          "app": "een bericht van een integratie-app startte deze run",
+          "app": "een bericht van een integratie startte deze run",
           "webhook": "een webhook-aanroep startte deze run",
           "notLent": "de routine leent {{keys}} niet uit",
           "computer": "de computer kon zijn Vault-sleutels niet ontvangen",
@@ -26790,7 +26781,6 @@
       "plugin": "Plugin",
       "mcp": "MCP"
     },
-    "whoOne": "Alleen de agent die je kiest",
     "canTitle": "Wat {{name}} kan doen",
     "needsTitle": "Wat je nodig hebt",
     "on": "Op",
@@ -26800,8 +26790,6 @@
     "whatsapp": {
       "name": "WhatsApp",
       "text": "Een agent leest, doorzoekt en beantwoordt je WhatsApp-chats, en verstuurt alleen met jouw akkoord.",
-      "how": "Door een code te scannen, in een minuut",
-      "asks": "Versturen gaat via jou",
       "can": {
         "1": "Je chats en groepen lezen en doorzoeken",
         "2": "Binnengekomen foto's, audio en bestanden downloaden",
@@ -26819,8 +26807,6 @@
     "xApi": {
       "name": "X API",
       "text": "Heel X voor één agent: posts, DM's, lijsten, bladwijzers en statistieken.",
-      "how": "Met de eigen X-app van je team",
-      "asks": "Plaatsen gaat via jou",
       "can": {
         "1": "Posts, vermeldingen, lijsten en bladwijzers lezen",
         "2": "Posts en profielen zoeken",
@@ -26838,8 +26824,6 @@
     "telegram": {
       "name": "Telegram",
       "text": "Je eigen bot op Telegram: wie hem een bericht stuurt, praat met de agent.",
-      "how": "Met je eigen bot",
-      "asks": "Antwoorden gaat via jou",
       "can": {
         "1": "Lezen wat bij de bot binnenkomt, van mensen en uit de groepen waar hij in zit",
         "2": "De foto's, audio en bestanden zien die mensen sturen",
@@ -26851,8 +26835,6 @@
     "appStoreConnect": {
       "name": "App Store Connect",
       "text": "Een agent zorgt voor je Apple-apps: builds, TestFlight, reviews en inzendingen.",
-      "how": "Met een Apple API-sleutel",
-      "asks": "Indienen en publiceren gaan via jou",
       "can": {
         "1": "Apps, builds, TestFlight en de stand van de review bekijken",
         "2": "Beoordelingen, reviews en feedback van testers lezen",
@@ -26864,8 +26846,6 @@
     "googlePlay": {
       "name": "Google Play Console",
       "text": "Een agent zorgt voor je Android-apps: releases, tests, reviews en uitrol.",
-      "how": "Met een serviceaccount",
-      "asks": "Elke release gaat via jou",
       "can": {
         "1": "Releases, testtracks, reviews, crashes en ANR's bekijken",
         "2": "Reviews lezen en doorzoeken",
@@ -26877,8 +26857,6 @@
     "heygen": {
       "name": "HeyGen",
       "text": "Een agent maakt AI-avatarvideo's in je HeyGen-account, op basis van een script of een kort idee.",
-      "how": "Inloggen met een code, in een minuut",
-      "asks": "Elke video gaat via jou",
       "can": {
         "1": "Avatarvideo's maken op basis van een script of een kort idee",
         "2": "Je avatars, stemmen, stijlen en sjablonen gebruiken",
