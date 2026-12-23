@@ -11389,8 +11389,8 @@
         "long": "Pazar"
       }
     },
-    "onDay": "Ayın şu günü",
-    "onThe": "Ayın",
+    "onDay": "Tarih",
+    "onThe": "Haftanın günü",
     "nth": {
       "one": "{{n}}.",
       "two": "{{n}}.",
@@ -11398,12 +11398,12 @@
       "other": "{{n}}."
     },
     "last": "son",
-    "lastBusinessDay": "Son iş gününde",
+    "lastBusinessDay": "Son iş günü",
     "yearlyOn": "Her yıl {{date}} tarihinde",
     "times": "Saat",
     "addTime": "Saat",
     "removeTime": "Saati kaldır",
-    "from": "Başlangıç saati",
+    "from": "İlk çalışma saati",
     "period": "Dönem",
     "starts": "Başlangıç tarihi",
     "ends": "Bitiş",

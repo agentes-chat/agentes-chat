@@ -12288,8 +12288,8 @@
         "long": "Niedziela"
       }
     },
-    "onDay": "Dnia",
-    "onThe": "W",
+    "onDay": "Data",
+    "onThe": "Dzień tygodnia",
     "nth": {
       "one": "{{n}}.",
       "two": "{{n}}.",
@@ -12297,12 +12297,12 @@
       "other": "{{n}}."
     },
     "last": "ostatni",
-    "lastBusinessDay": "W ostatni dzień roboczy",
+    "lastBusinessDay": "Ostatni dzień roboczy",
     "yearlyOn": "Co roku {{date}}",
     "times": "Godzina",
     "addTime": "Godzina",
     "removeTime": "Usuń godzinę",
-    "from": "Od",
+    "from": "Pierwsze uruchomienie o",
     "period": "Okres",
     "starts": "Początek",
     "ends": "Koniec",

@@ -11866,8 +11866,8 @@
         "long": "dimanche"
       }
     },
-    "onDay": "Le jour",
-    "onThe": "Le",
+    "onDay": "Une date",
+    "onThe": "Jour de la semaine",
     "nth": {
       "one": "{{n}}er",
       "two": "{{n}}e",
@@ -11875,12 +11875,12 @@
       "other": "{{n}}e"
     },
     "last": "dernier",
-    "lastBusinessDay": "Le dernier jour ouvré",
+    "lastBusinessDay": "Dernier jour ouvré",
     "yearlyOn": "Chaque année le {{date}}",
     "times": "Heure",
     "addTime": "Heure",
     "removeTime": "Retirer l'heure",
-    "from": "À partir de",
+    "from": "Première exécution à",
     "period": "Période",
     "starts": "Commence le",
     "ends": "Se termine",

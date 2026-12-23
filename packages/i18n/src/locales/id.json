@@ -11041,8 +11041,8 @@
         "long": "Minggu"
       }
     },
-    "onDay": "Pada tanggal",
-    "onThe": "Pada",
+    "onDay": "Tanggal",
+    "onThe": "Hari",
     "nth": {
       "one": "ke-{{n}}",
       "two": "ke-{{n}}",
@@ -11050,12 +11050,12 @@
       "other": "ke-{{n}}"
     },
     "last": "terakhir",
-    "lastBusinessDay": "Pada hari kerja terakhir",
+    "lastBusinessDay": "Hari kerja terakhir",
     "yearlyOn": "Setiap tahun pada {{date}}",
     "times": "Waktu",
     "addTime": "Waktu",
     "removeTime": "Hapus waktu",
-    "from": "Mulai pukul",
+    "from": "Pertama berjalan pukul",
     "period": "Periode",
     "starts": "Mulai pada",
     "ends": "Berakhir",

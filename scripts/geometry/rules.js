@@ -2343,7 +2343,11 @@
           (x) => seen(x) && !x.contains(first) && follows(x, first) && (visibleText(x) || x.matches(CONTROL)),
         );
         if (Number.isFinite(pad) && !before) {
+          // Where it lies with the list at its start: one opened on its chosen row, far down, is scrolled past the first.
+          let scrolled = 0;
+          for (let p = first.parentElement; p && menu.contains(p); p = p.parentElement) scrolled += p.scrollTop;
           const top =
+            scrolled +
             first.getBoundingClientRect().top -
             menu.getBoundingClientRect().top -
             parseFloat(style(menu).borderTopWidth);

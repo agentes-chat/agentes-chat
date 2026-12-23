@@ -11894,8 +11894,8 @@
         "long": "domenica"
       }
     },
-    "onDay": "Il giorno",
-    "onThe": "Il",
+    "onDay": "Data",
+    "onThe": "Giorno della settimana",
     "nth": {
       "one": "{{n}}º",
       "two": "{{n}}º",
@@ -11903,12 +11903,12 @@
       "other": "{{n}}º"
     },
     "last": "ultimo",
-    "lastBusinessDay": "L'ultimo giorno feriale",
+    "lastBusinessDay": "Ultimo giorno feriale",
     "yearlyOn": "Ogni anno il {{date}}",
     "times": "Orario",
     "addTime": "Orario",
     "removeTime": "Rimuovi orario",
-    "from": "A partire dalle",
+    "from": "Prima esecuzione alle",
     "period": "Periodo",
     "starts": "Inizia il",
     "ends": "Termina",

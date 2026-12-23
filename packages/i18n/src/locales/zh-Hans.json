@@ -11031,8 +11031,8 @@
         "long": "星期日"
       }
     },
-    "onDay": "在第几天",
-    "onThe": "在",
+    "onDay": "日期",
+    "onThe": "星期",
     "nth": {
       "one": "第 {{n}} 个",
       "two": "第 {{n}} 个",
@@ -11040,12 +11040,12 @@
       "other": "第 {{n}} 个"
     },
     "last": "最后一个",
-    "lastBusinessDay": "在最后一个工作日",
+    "lastBusinessDay": "最后一个工作日",
     "yearlyOn": "每年 {{date}}",
     "times": "时间",
     "addTime": "时间",
     "removeTime": "移除时间",
-    "from": "开始于",
+    "from": "首次运行时间",
     "period": "时段",
     "starts": "开始日期",
     "ends": "结束",
