@@ -267,8 +267,9 @@ function aria(p: Props): Props {
   };
 }
 
-const press = () => ({
-  nativeEvent: { locationX: 0, locationY: 0, pageX: 0, pageY: 0 },
+/** A finger's event, this far down the page. */
+const press = (y = 0) => ({
+  nativeEvent: { locationX: 0, locationY: 0, pageX: 0, pageY: y },
   stopPropagation: noop,
   preventDefault: noop,
 });
@@ -365,9 +366,9 @@ function Pressable({ ref, children, onPress, onPressIn, onPressOut, onLongPress,
   const saidOff = p["aria-disabled"] ?? p.accessibilityState?.disabled;
   if (saidOff && p.disabled == null && (onPress || onPressIn || onLongPress))
     throw new Error(`"${p["aria-label"] ?? p.accessibilityLabel}" is said to be off and can be pressed: set disabled`);
-  const finger = (run?: (e: unknown) => void) => (e: { stopPropagation: () => void }) => {
+  const finger = (run?: (e: unknown) => void) => (e: { stopPropagation: () => void; clientY: number }) => {
     e.stopPropagation();
-    if (!p.disabled) run?.(press());
+    if (!p.disabled) run?.(press(e.clientY));
   };
   useSpokenActions(own, p);
   return (
@@ -375,6 +376,7 @@ function Pressable({ ref, children, onPress, onPressIn, onPressOut, onLongPress,
     <div
       ref={own}
       {...aria(p)}
+      onTouchStart={p.onTouchStart ? () => p.onTouchStart(press()) : undefined}
       onMouseDown={finger(onPressIn)}
       onMouseUp={finger(onPressOut)}
       onClick={finger(onPress)}

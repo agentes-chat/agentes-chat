@@ -199,9 +199,9 @@ const isOff = (el: HTMLElement) =>
 
 /**
  * Presses what has this name (or this element), as a finger does; one that is missing or off fails. `hold`: the finger
- * stays down for this long (ms), a long press.
+ * stays down for this long (ms), a long press. `slides`: it lifts this far down from where it landed (points).
  */
-export async function press(target: string | RegExp | HTMLElement, { hold = 0 } = {}) {
+export async function press(target: string | RegExp | HTMLElement, { hold = 0, slides = 0 } = {}) {
   const el = typeof target === "string" || target instanceof RegExp ? toPress(target) : target;
   if (isOff(el)) throw new Error(`${target} is off. On screen: ${controls().join(" | ")}`);
   await act(async () => {
@@ -211,8 +211,8 @@ export async function press(target: string | RegExp | HTMLElement, { hold = 0 } 
   if (hold) await act(() => new Promise((r) => setTimeout(r, hold)));
   await act(async () => {
     if (hold) fireEvent.contextMenu(el);
-    fireEvent.mouseUp(el);
-    if (!hold) fireEvent.click(el);
+    fireEvent.mouseUp(el, { clientY: slides });
+    if (!hold) fireEvent.click(el, { clientY: slides });
   });
   await settle();
 }

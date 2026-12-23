@@ -130,6 +130,12 @@ describe("deciding a request", () => {
     expect(asked(state, "approvals.approve").map((args) => args[1])).toEqual(["merge"]);
   });
 
+  test("a finger that moved the conversation approves nothing with the button it began on", async () => {
+    const { state } = await show(<Card />, { state: withApprovals(merge()) });
+    await press("Approve", { slides: 40 });
+    expect(asked(state, "approvals.approve")).toEqual([]);
+  });
+
   test("Always approve goes with the approval only when it is turned on", async () => {
     const always = async (turnOn: boolean) => {
       const request = merge({ approveAlways: { tool: "github_merge_pull_request", actions: [] } });

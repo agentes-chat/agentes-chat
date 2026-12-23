@@ -158,6 +158,7 @@ const PinnedFace = memo(function PinnedFace({
       {({ press, warm, hold }) => (
         <PressScale
           haptic={false}
+          tapOnly
           fill={false}
           onPress={press}
           onTouchStart={warm}

@@ -155,6 +155,8 @@ export function Button({
     <PressScale
       onPress={onPress}
       disabled={disabled || loading}
+      // A request's buttons stand in the conversation: a flick that begins on one decides nothing.
+      tapOnly={size === "ask"}
       sink
       fill={false}
       accessibilityRole="button"
