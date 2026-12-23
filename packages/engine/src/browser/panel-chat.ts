@@ -1,0 +1,191 @@
+import { channelTopic, type PubSub } from "@agenteschat/adapters";
+import type { PageRef } from "@agenteschat/adapters/browser-device";
+import { and, type Database, eq, inArray, schema } from "@agenteschat/db";
+import { type ApprovalView, decideApproval, listApprovals } from "../approvals";
+import { UUID } from "../authority";
+import { cancelRun } from "../cancel";
+import { markChannelRead, openDm, personAgentDmKey } from "../dms";
+import { NotFoundError } from "../errors";
+import type { ChannelEvent } from "../events";
+import { listMessages, type MessageView, postPersonMessage } from "../messages";
+import { activeRunsIn } from "../recovery";
+import { type BrowserDeviceRow, browserDeviceTopic, pairedBrowser } from "./devices";
+import { cleanPages } from "./page-ref";
+
+/**
+ * The extension's panel as the direct conversation (ADR 0335 §1): the DM between the browser's owner and an agent they
+ * gave this browser, the same one the app shows. Every call here checks that grant again, and reaches nothing else: no
+ * channel, no other DM, no thread of another conversation.
+ */
+const { agentRuns, approvals, channels } = schema;
+
+export interface PanelChatView {
+  /** Null until the first message: the panel opens no conversation by looking. */
+  channelId: string | null;
+  messages: MessageView[];
+  /** What the cards on these messages ask, as this person may decide them. */
+  approvals: ApprovalView[];
+  /** Work this conversation shows, never a routine's in the background. */
+  runs: { runId: string; status: string; startedAt: string | null; pendingMessageIds: string[] }[];
+}
+
+/** The agent must be one this browser has now: taking it off the browser ends the conversation here at once. */
+async function requireGranted(db: Database, device: BrowserDeviceRow, agentId: string) {
+  if (!UUID.test(agentId) || !(await pairedBrowser(db, device)).agents.some((a) => a.id === agentId))
+    throw new NotFoundError("Agent not found");
+}
+
+async function findDm(db: Database, { orgId, ownerUserId }: BrowserDeviceRow, agentId: string) {
+  const [dm] = await db
+    .select({ id: channels.id })
+    .from(channels)
+    .where(and(eq(channels.orgId, orgId), eq(channels.dmKey, personAgentDmKey(ownerUserId, agentId))));
+  return dm?.id ?? null;
+}
+
+async function requireDm(db: Database, device: BrowserDeviceRow, agentId: string) {
+  await requireGranted(db, device, agentId);
+  const id = await findDm(db, device, agentId);
+  if (!id) throw new NotFoundError("Conversation not found");
+  return id;
+}
+
+/** One page of the conversation's main timeline, newest last. */
+export async function readPanelChat(
+  db: Database,
+  device: BrowserDeviceRow,
+  agentId: string,
+  options: { before?: Date; limit?: number } = {},
+): Promise<PanelChatView> {
+  await requireGranted(db, device, agentId);
+  const { orgId, ownerUserId } = device;
+  const channelId = await findDm(db, device, agentId);
+  if (!channelId) return { channelId, messages: [], approvals: [], runs: [] };
+  const [messages, active] = await Promise.all([
+    listMessages(db, ownerUserId, orgId, channelId, { before: options.before, limit: options.limit ?? 40 }),
+    activeRunsIn(db, orgId, channelId),
+  ]);
+  // By the card's message: a request made while a card waits joins it (`openApprovalCard`).
+  const cards = messages.filter((m) => typeof m.meta?.approvalId === "string").map((m) => m.id);
+  const asked = cards.length
+    ? await db
+        .select({ id: approvals.id })
+        .from(approvals)
+        .where(and(eq(approvals.orgId, orgId), inArray(approvals.messageId, cards)))
+    : [];
+  const asks = await listApprovals(db, ownerUserId, orgId, { ids: asked.map((a) => a.id) });
+  const runs = active
+    .filter((r) => !r.background && r.agentId === agentId)
+    .map(({ runId, status, startedAt, pendingMessageIds }) => ({ runId, status, startedAt, pendingMessageIds }));
+  return { channelId, messages, approvals: asks, runs };
+}
+
+/**
+ * What the person typed in the panel, which is our own interface on a browser they paired: their own words
+ * (`origin` `app`, ADR 0250). The pages it is about go apart from them, as outside text.
+ */
+export async function postPanelMessage(
+  deps: Parameters<typeof postPersonMessage>[0],
+  device: BrowserDeviceRow,
+  agentId: string,
+  input: { body: string; clientId?: string; pages?: PageRef[]; attachments?: string[]; steer?: "now" },
+): Promise<MessageView> {
+  await requireGranted(deps.db, device, agentId);
+  const { orgId, ownerUserId } = device;
+  const dm = await openDm(deps.db, ownerUserId, orgId, { agentId }, { pubsub: deps.pubsub });
+  const pages = cleanPages(input.pages);
+  return postPersonMessage(deps, ownerUserId, orgId, dm.id, {
+    body: input.body,
+    clientId: input.clientId,
+    attachments: input.attachments,
+    steer: input.steer,
+    origin: "app",
+    ...(pages.length ? { meta: { pages } } : {}),
+  });
+}
+
+export async function readUpPanelChat(
+  { db, pubsub }: { db: Database; pubsub: PubSub },
+  device: BrowserDeviceRow,
+  agentId: string,
+) {
+  const channelId = await requireDm(db, device, agentId);
+  await markChannelRead(db, device.ownerUserId, device.orgId, channelId, new Date(), pubsub);
+}
+
+/** Stop: a run of this conversation, by the app's own rule for who may stop it. */
+export async function stopPanelRun(
+  deps: { db: Database; pubsub: PubSub },
+  device: BrowserDeviceRow,
+  agentId: string,
+  runId: string,
+) {
+  const channelId = await requireDm(deps.db, device, agentId);
+  const [run] = await deps.db
+    .select({ id: agentRuns.id })
+    .from(agentRuns)
+    .where(and(eq(agentRuns.orgId, device.orgId), eq(agentRuns.id, runId), eq(agentRuns.channelId, channelId)));
+  if (!run) throw new NotFoundError("Run not found");
+  await cancelRun(deps, device.ownerUserId, device.orgId, runId, { chain: true });
+}
+
+/** A card of this conversation, decided as in the app: `decideApproval` says who may. */
+export async function decidePanelApproval(
+  deps: Parameters<typeof decideApproval>[0],
+  device: BrowserDeviceRow,
+  agentId: string,
+  approvalId: string,
+  input: { decision: "approve" | "refuse"; reason?: string },
+) {
+  const channelId = await requireDm(deps.db, device, agentId);
+  const [asked] = await deps.db
+    .select({ id: approvals.id })
+    .from(approvals)
+    .where(and(eq(approvals.orgId, device.orgId), eq(approvals.id, approvalId), eq(approvals.channelId, channelId)));
+  if (!asked) throw new NotFoundError("Approval not found");
+  return decideApproval(deps, device.ownerUserId, device.orgId, approvalId, input);
+}
+
+/** What the panel draws live. The rest of a conversation's events are the app's. */
+const PANEL_EVENTS = new Set<ChannelEvent["type"]>([
+  "message.created",
+  "message.handled",
+  "agent.run",
+  "agent.thinking",
+  "agent.tool",
+  "agent.step",
+  "agent.intent",
+  "agent.typing",
+  "agent.idle",
+  "run.finished",
+  "run.canceled",
+  "approval.created",
+  "approval.decided",
+]);
+
+/**
+ * This conversation's events while the panel is open. `ended` fires when the browser's grants or its connection
+ * changed: the panel asks again, and that request is checked from the start.
+ */
+export async function followPanelChat(
+  { db, pubsub }: { db: Database; pubsub: PubSub },
+  device: BrowserDeviceRow,
+  agentId: string,
+  listener: { event: (event: ChannelEvent) => void; ended: () => void },
+): Promise<() => void> {
+  await requireGranted(db, device, agentId);
+  const channelId = await findDm(db, device, agentId);
+  const offDevice = pubsub.subscribe(browserDeviceTopic(device.id), ({ type }) => {
+    if (type === "changed") listener.ended();
+  });
+  const offChat = channelId
+    ? pubsub.subscribe(channelTopic(channelId), (raw) => {
+        const event = raw as unknown as ChannelEvent;
+        if (PANEL_EVENTS.has(event.type) && !("background" in event && event.background)) listener.event(event);
+      })
+    : () => {};
+  return () => {
+    offDevice();
+    offChat();
+  };
+}

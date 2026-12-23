@@ -64,6 +64,8 @@ export * from "./browser/device-tool";
 export * from "./browser/devices";
 export * from "./browser/handoff";
 export * from "./browser/live";
+export * from "./browser/page-ref";
+export * from "./browser/panel-chat";
 export * from "./browser/pictures";
 export * from "./browser/profiles";
 export * from "./browser/settings";

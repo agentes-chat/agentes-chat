@@ -1,21 +1,32 @@
-import { DEVICE_LIMITS } from "@agenteschat/adapters/browser-device";
+import { DEVICE_LIMITS, PAGE_LIMITS } from "@agenteschat/adapters/browser-device";
 import {
+  APPROVAL_REASON_MAX,
   answerBrowserAction,
   authenticateBrowser,
   type BrowserDeviceRow,
   beginBrowserAction,
   browserPlatformOs,
   createBrowserPairing,
+  decidePanelApproval,
+  followPanelChat,
+  MAX_MESSAGE_LENGTH,
+  memoryJudging,
   pairBrowser,
   pairedBrowser,
   pausePersonalBrowser,
   pollPersonalBrowser,
+  postPanelMessage,
+  readPanelChat,
+  readUpPanelChat,
   removePersonalBrowser,
+  stopPanelRun,
   updatePersonalBrowser,
 } from "@agenteschat/engine";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
+import { streamSSE } from "hono/streaming";
 import { requestLimitIp } from "../http/client-ip";
 import { apiError, errorResponse, validationHook } from "../http/errors";
+import { Approval } from "./app/approvals";
 import {
   type AppDeps,
   body,
@@ -28,6 +39,7 @@ import {
   requireSession,
   security,
 } from "./app/context";
+import { Message } from "./app/schemas";
 
 const tags = ["Browsers"];
 const Name = z.string().trim().min(1).max(DEVICE_LIMITS.name);
@@ -172,7 +184,22 @@ const Answer = z
   .strict();
 type ExtensionEnv = { Variables: { device: BrowserDeviceRow } };
 
-/** Browser credentials are only for presence and control. Messages stay in the signed-in app. */
+const ChatParams = z.object({ agentId: z.uuid() });
+const Page = z.object({
+  url: z.string().max(DEVICE_LIMITS.url),
+  title: z.string().max(1000),
+  tab: z.string().max(64).optional(),
+  selection: z.string().max(PAGE_LIMITS.selection).optional(),
+  element: z.object({ label: z.string().max(1000), html: z.string().max(PAGE_LIMITS.html) }).optional(),
+});
+const PING_MS = 15_000;
+/** The panel dials again: a longer stream would outlive the checks made when it opened. */
+const FOLLOW_MS = 10 * 60_000;
+
+/**
+ * A browser credential reports presence, takes commands, and holds one conversation per agent its owner gave it: their
+ * own DM with that agent (ADR 0335 §1). It opens nothing else of the app.
+ */
 export function browserDeviceRoutes(deps: AppDeps) {
   const { db, config, adapters } = deps;
   const { pubsub, rateLimiter } = adapters;
@@ -282,6 +309,199 @@ export function browserDeviceRoutes(deps: AppDeps) {
     async (c) => {
       await pausePersonalBrowser(link, c.get("device"), c.req.valid("json").paused);
       return c.body(null, 204);
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/chat/{agentId}",
+      tags,
+      security,
+      summary: "My conversation with one of this browser's agents",
+      description:
+        "The same direct conversation the app shows: its newest messages, their approvals and the work in it.",
+      request: {
+        params: ChatParams,
+        query: z.object({
+          before: z.iso.datetime().optional(),
+          limit: z.coerce.number().int().min(1).max(100).optional(),
+        }),
+      },
+      responses: {
+        200: json(
+          z.object({
+            channelId: z.uuid().nullable().openapi({ description: "Null: nothing was said yet." }),
+            messages: z.array(Message),
+            approvals: z.array(Approval),
+            runs: z.array(
+              z.object({
+                runId: z.uuid(),
+                status: z.string(),
+                startedAt: z.string().nullable(),
+                pendingMessageIds: z.array(z.uuid()),
+              }),
+            ),
+          }),
+        ),
+        ...refused,
+      },
+    }),
+    async (c) => {
+      const { before, limit } = c.req.valid("query");
+      const options = { limit, before: before ? new Date(before) : undefined };
+      return c.json(await readPanelChat(db, c.get("device"), c.req.valid("param").agentId, options), 200);
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/chat/{agentId}",
+      tags,
+      security,
+      summary: "Say something to one of this browser's agents",
+      request: {
+        params: ChatParams,
+        body: body(
+          z
+            .object({
+              body: z.string().max(MAX_MESSAGE_LENGTH * 10),
+              clientId: z.string().max(64).optional(),
+              pages: z.array(Page).max(PAGE_LIMITS.pages).optional().openapi({
+                description: "The pages it is about, kept as `meta.pages` and read by the agent as outside text.",
+              }),
+              attachments: z.array(z.uuid()).max(10).optional(),
+              steer: z.literal("now").optional(),
+            })
+            .strict(),
+        ),
+      },
+      responses: { 201: json(Message, "Created"), ...refused },
+    }),
+    async (c) => {
+      const device = c.get("device");
+      // The app's own limit, shared with it: the panel is one more place the same person writes from.
+      const allowed = await rateLimiter.consume(`post:${device.ownerUserId}`, { limit: 30, windowMs: 10_000 });
+      if (!allowed.allowed) return apiError(c, 429, "rate_limited", "Slow down");
+      const message = await postPanelMessage(
+        {
+          db,
+          pubsub,
+          judge: deps.extras?.context?.judge,
+          talker: deps.extras?.talker,
+          gifs: adapters.gifs,
+          packageFiles: deps.extras?.artifacts,
+        },
+        device,
+        c.req.valid("param").agentId,
+        c.req.valid("json"),
+      );
+      deps.wakeWorkers?.();
+      return c.json(message, 201);
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/chat/{agentId}/read",
+      tags,
+      security,
+      summary: "I have this conversation in front of me",
+      request: { params: ChatParams },
+      responses: { ...noContent, ...refused },
+    }),
+    async (c) => {
+      await readUpPanelChat({ db, pubsub }, c.get("device"), c.req.valid("param").agentId);
+      return c.body(null, 204);
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/chat/{agentId}/stop",
+      tags,
+      security,
+      summary: "Stop the agent's work in this conversation",
+      request: { params: ChatParams, body: body(z.object({ runId: z.uuid() })) },
+      responses: { ...noContent, ...refused },
+    }),
+    async (c) => {
+      await stopPanelRun({ db, pubsub }, c.get("device"), c.req.valid("param").agentId, c.req.valid("json").runId);
+      return c.body(null, 204);
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/chat/{agentId}/decide",
+      tags,
+      security,
+      summary: "Decide a request on a card of this conversation",
+      request: {
+        params: ChatParams,
+        body: body(
+          z.object({
+            approvalId: z.uuid(),
+            decision: z.enum(["approve", "refuse"]),
+            reason: z.string().max(APPROVAL_REASON_MAX).optional(),
+          }),
+        ),
+      },
+      responses: { 200: json(Approval), ...refused },
+    }),
+    async (c) => {
+      const { approvalId, ...input } = c.req.valid("json");
+      const memory = deps.extras?.context ? memoryJudging(deps.extras.context) : undefined;
+      const { agentId } = c.req.valid("param");
+      const view = await decidePanelApproval({ db, pubsub, memory }, c.get("device"), agentId, approvalId, input);
+      deps.wakeWorkers?.();
+      return c.json(view, 200);
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/chat/{agentId}/events",
+      tags,
+      security,
+      summary: "This conversation as it happens",
+      description:
+        "Server-sent events: `ready`, then each of the conversation's own (`message.created`, `agent.run`, `agent.tool`, `approval.created`…). It ends when the browser's agents change, and after ten minutes: ask again.",
+      request: { params: ChatParams },
+      responses: {
+        200: { description: "A stream", content: { "text/event-stream": { schema: z.string() } } },
+        ...refused,
+      },
+    }),
+    async (c) => {
+      let send: (event: string, data: unknown) => void = () => {};
+      let over = false;
+      let close: () => void = () => {
+        over = true;
+      };
+      const off = await followPanelChat({ db, pubsub }, c.get("device"), c.req.valid("param").agentId, {
+        event: (event) => send(event.type, event),
+        ended: () => close(),
+      });
+      return streamSSE(c, async (stream) => {
+        const ended = new Promise<void>((resolve) => {
+          if (over) resolve();
+          close = resolve;
+        });
+        let written = Promise.resolve();
+        const write = (next: () => Promise<unknown>) => {
+          written = written.then(next).then(() => {}, close);
+        };
+        send = (event, data) => write(() => stream.writeSSE({ event, data: JSON.stringify(data) }));
+        const ping = setInterval(() => write(() => stream.write(": ping\n\n")), PING_MS);
+        const last = setTimeout(close, FOLLOW_MS);
+        stream.onAbort(close);
+        send("ready", {});
+        await ended;
+        clearInterval(ping);
+        clearTimeout(last);
+        off();
+        await written;
+      }) as never;
     },
   );
   app.openapi(

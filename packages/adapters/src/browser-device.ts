@@ -74,6 +74,19 @@ export interface PairedBrowser {
   desktopApp?: boolean;
 }
 
+/** A page a person sends with a message from the extension's panel (ADR 0335 §1), kept as `meta.pages`. */
+export interface PageRef {
+  url: string;
+  title: string;
+  /** The tab's handle, when sending shared it with the agent. */
+  tab?: string;
+  /** The words the person had selected on it. */
+  selection?: string;
+  /** The one element they pointed at: its name and its markup. */
+  element?: { label: string; html: string };
+}
+export const PAGE_LIMITS = { pages: 5, title: 160, selection: 6_000, html: 3_000, context: 16_000 };
+
 export const BROWSER_DEVICE_PATH = "/api/browser-devices";
 
 /** No credentials embedded in URLs. Check again at the document, including after every redirect. */
