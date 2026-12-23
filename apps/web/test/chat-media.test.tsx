@@ -289,6 +289,7 @@ describe("in Bolhas, what someone sent with no words", () => {
     send("gif", "u-joao", { media: GIF_MEDIA });
     send("sticker", "u-joao", { media: { kind: "sticker", agentId: ADA_ID, mood: "celebrate" } });
     send("file", "u-joao", file);
+    send("both", "u-joao", file, "Com o orçamento.");
     send("mine", "u-walter", file);
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
     await settle(10);
@@ -299,6 +300,9 @@ describe("in Bolhas, what someone sent with no words", () => {
       // Said once, and nowhere it has to be looked for.
       expect(row(key).querySelectorAll(".ac-msg__time time")).toHaveLength(1);
     }
+    // Sent with words, the bubble has it, and the file under it none of its own.
+    expect(row("both").querySelectorAll("time")).toHaveLength(1);
+    expect(row("both").querySelector(".ac-msg__text > .ac-msg__in-time time")?.textContent).toBe(time as string);
     expect(row("mine").querySelector(".ac-msg__in-time")).toBeNull();
     expect(row("mine").querySelector(".ac-msg__bubble-time time")?.textContent).toBe(time as string);
   });

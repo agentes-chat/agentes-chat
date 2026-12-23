@@ -84,9 +84,13 @@ describe("the time of each message", () => {
     ["a GIF", GIF],
     ["a sticker", { media: { kind: "sticker", agentId: ADA_ID, mood: "wave" } }],
     ["a file", { artifacts: [{ id: "file-1", version: 1, title: "plan.pdf", kind: "file" }] }],
-  ])("in bubbles, %s someone sent with no words holds its time, like their words", async (_what, meta) => {
+  ])("in bubbles, %s someone sent holds its time once, with words and without", async (_what, meta) => {
     const state = withChatPrefs(seedState(), { channelStyle: "bubbles" });
-    state.messages = [message({ body: "words of João" }), message({ body: "", meta })];
+    state.messages = [
+      message({ body: "words of João" }),
+      message({ body: "", meta }),
+      message({ body: "both at once", meta }),
+    ];
     const all = state.messages.map(timeOf);
     await openChat({ state });
     expect(times()).toEqual(all);
