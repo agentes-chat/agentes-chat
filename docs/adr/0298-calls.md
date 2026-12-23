@@ -259,8 +259,8 @@ sees the agents' cursors, never the people's, and nobody sees it in the file. An
 its own in that conversation, with Lodi as one guest the meeting's host lets in, in a seat of the voice service, which
 plays `/meeting/<id>` into it. Always Lodi, whichever agent was asked: outside, it has the name, look, role and voice
 every workspace starts with, not the workspace's own (`outsideLodi`). Agentes Cloud alone sets `CallsEngine.meetings`; on
-any other server, and wherever the voice service offers no platform (`meetings.guest` in its configuration), the routes
-answer 409 `meeting.off` and no tool is listed. Whoever sends it needs the role's `bring_agents_out`, on by default.
+any other server, and wherever the voice service offers no platform (`meetings.guest` in its configuration), sending
+Lodi answers 409 `meeting.off` and no tool is listed. Whoever sends it needs the role's `bring_agents_out`, on by default.
 
 - **One yes.** A link the person typed is the yes, in a conversation (`join_meeting`) or in a routine of theirs. A link
   that came in a forwarded or quoted message, or from text outsiders write, waits for one.
@@ -297,9 +297,11 @@ answer 409 `meeting.off` and no tool is listed. Whoever sends it needs the role'
   the moment anyone takes that control, from a call too. No run shows one by itself.
 - **What is said there** stays in the transcript as that member's, and the recap is marked as outside content.
 - **Limits.** One Lodi a meeting, across workspaces (the voice service compares the link's `key`), three meetings at once
-  and twenty a day for a workspace.
-- **The address** is stored encrypted, never in a card, an event, an error or a log, and erased at the end; after an end
-  nobody decided (nobody answered, the connection dropped) it is kept an hour, for its sender to ask again.
+  and twenty a day for a workspace. A Meet link Lodi was let into for one workspace is refused to every other for 90 days
+  (`other_workspace_before`): its host's yes was not for them.
+- **The address** is stored encrypted with the meeting, never in a card, an event, an error or a log, and erased at the
+  end; after an end nobody decided (nobody answered, the connection dropped) it is kept an hour, for its sender to ask
+  again. The message it was sent in and the stored request of a yes it waited for keep it as sent.
 
 **Realtime.** A call's roster goes only on its conversation's topic (`call.started`, `call.updated`, `call.ended`),
 where every subscriber passed the access check; rings on the callee's own topic; and the sidebar's lists hear an
