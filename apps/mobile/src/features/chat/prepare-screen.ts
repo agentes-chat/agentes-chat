@@ -6,13 +6,21 @@ import { prepareOpenings, type RowReads } from "./row-text";
 /**
  * Metro evaluates imports on first use. The app layout already loads ChatHeader and MessageRow after
  * launch, but the code inside them still runs for the first time on tap. Load those leaves one idle
- * turn at a time. No mounted route, requests, read receipts or preview to get in the way of a tap.
+ * turn at a time, then a held message's menu and the search's page, each of which answers a finger. No
+ * mounted route, requests, read receipts or preview to get in the way of a tap.
  */
 export const prepareScreen = idleModules([
   () => require("./screen/pills"),
   () => require("./sheets"),
   () => require("./MessageText"),
   () => require("./SwipeReply"),
+  () => require("./hold/HoldView"),
+  () => require("../tabs/SearchLayer"),
+  () => require("../search/model"),
+  () => require("../search/SearchBody"),
+  () => require("../search/SearchFilters"),
+  () => require("../search/ConversationRows"),
+  () => require("../search/SearchResults"),
 ]);
 
 type Idle = (run: () => void) => () => void;

@@ -3,7 +3,7 @@ import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { holdBehindOf, holdBlurAt } from "./logic";
 import { holdIn, useFlight, useHeld, useHoldHost } from "./store";
 
-/** The lifted message's views, read the first time they are asked for. */
+/** The lifted message's views, read after the app's start (`prepareScreen`) or the first time they are asked for. */
 const views = () => require("./HoldView") as typeof import("./HoldView");
 
 /** A finger rests on a message: its menu's views are read while it presses in, not once it lifts. */
@@ -13,9 +13,8 @@ export const warmHold = () => {
 
 /**
  * Where a held message is lifted (ADR 0310), over every screen like the lightbox. Nothing is drawn while no message
- * is held, and its views load for the first hold: the app's start doesn't evaluate them. The app's screens under it
- * stand in a `HoldBehind`. A reaction picked there is still on its way to its pill once the menu is gone
- * (`ReactionFlight`).
+ * is held, and the app's start doesn't evaluate its views. The app's screens under it stand in a `HoldBehind`. A
+ * reaction picked there is still on its way to its pill once the menu is gone (`ReactionFlight`).
  */
 export function HoldMenu() {
   const host = useHoldHost();
