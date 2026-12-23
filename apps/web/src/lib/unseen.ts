@@ -1,5 +1,5 @@
-import { onSight, outOfSight } from "@agenteschat/ui";
-import { recorderHandle } from "@/recorder/handle";
+import { onSight, outOfSight } from "@agenteschat/ui/sight";
+import { recorderHandle } from "../recorder/handle";
 
 /** A quick look at another window loses nothing. */
 export const UNSEEN_MS = 10_000;

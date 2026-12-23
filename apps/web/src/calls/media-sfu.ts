@@ -42,7 +42,7 @@ import { activityOf, type CallAgentActivity, marksOf } from "@agenteschat/client
 import type { CallMember } from "@agenteschat/client/lib/call-store";
 import { sameSet } from "@agenteschat/client/lib/sets";
 import { followLevel } from "@agenteschat/ui/agent/engine";
-import { onUnseen } from "@/lib/unseen";
+import { onUnseen } from "../lib/unseen";
 import type { Cutout } from "./backgrounds";
 import type { CameraPreview } from "./camera-preview";
 import {

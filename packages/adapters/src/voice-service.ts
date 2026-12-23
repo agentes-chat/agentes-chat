@@ -63,7 +63,15 @@ export type MediaRequest =
   | { op: "answer"; sessionId: string; answer: Sdp }
   | { op: "unsubscribe"; sessionId: string; mids: string[] }
   | { op: "layer"; sessionId: string; mid: string; layer: Layer }
-  | { op: "state"; sessionId: string; mic: boolean; camera: boolean; screen: boolean; hand?: number | null }
+  | {
+      op: "state";
+      sessionId: string;
+      mic: boolean;
+      camera: boolean;
+      screen: boolean;
+      hand?: number | null;
+      weak?: boolean;
+    }
   /** Turns an agent's camera on or off for everyone in the call. */
   | { op: "agent_camera"; sessionId: string; agentId: string; on: boolean }
   | { op: "close"; sessionId?: string };

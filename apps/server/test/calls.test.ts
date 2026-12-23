@@ -166,7 +166,7 @@ test("an sfu call's media steps: open with the device's offer, bounded SDP, and 
   // My raised hand rides my state, and the list everyone follows carries it.
   const state = { op: "state", sessionId: body.sessionId, mic: true, camera: false, screen: false };
   const up = await media(owner, { ...state, hand: 1_765_000_000_000 });
-  const upList = (await up.json()) as { marks: Record<string, { hand: number | null }> };
+  const upList = (await up.json()) as { marks: Record<string, { hand: number | null; weak?: boolean }> };
   expect(Object.values(upList.marks)).toEqual([{ hand: 1_765_000_000_000 }]);
   // A weak connection beside it: neither takes the other away.
   const slow = (await (await media(owner, { ...state, hand: 1_765_000_000_000, weak: true })).json()) as typeof upList;
