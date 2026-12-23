@@ -43,8 +43,220 @@ index 935bc71..b87b7cc 100644
  
      // Scroll indicator inset = keyboard + extraContentPadding (excludes blankSpace).
      // Apps that render into the unsafe area can supply a negative
+diff --git a/src/components/KeyboardChatScrollView/useChatKeyboard/index.ios.ts b/src/components/KeyboardChatScrollView/useChatKeyboard/index.ios.ts
+index f67fc0d..4db275f 100644
+--- a/src/components/KeyboardChatScrollView/useChatKeyboard/index.ios.ts
++++ b/src/components/KeyboardChatScrollView/useChatKeyboard/index.ios.ts
+@@ -1,3 +1,5 @@
++import { useCallback, useMemo } from "react";
++import { PixelRatio } from "react-native";
+ import { useSharedValue } from "react-native-reanimated";
+ 
+ import { useKeyboardHandler } from "../../../hooks";
+@@ -11,11 +13,15 @@ import {
+   isScrollAtEnd,
+   shouldShiftContent,
+ } from "./helpers";
++import { nearOf, onItsWay, stillOnItsWay } from "./moves";
+ 
++import type { ScrollOnItsWay } from "./moves";
+ import type { UseChatKeyboardOptions, UseChatKeyboardReturn } from "./types";
+ import type { AnimatedRef } from "react-native-reanimated";
+ import type Reanimated from "react-native-reanimated";
+ 
++const NEAR = nearOf(PixelRatio.get());
++
+ /**
+  * Hook that manages keyboard-driven scrolling for chat-style scroll views.
+  * Calculates padding (extra scrollable space) and content shift values,
+@@ -61,6 +67,39 @@ function useChatKeyboard(
+     onLayout,
+     onContentSizeChange,
+   } = useScrollState(scrollViewRef, options.initialContentOffsetY);
++  // agentes: where the list was last sent, until it says it is there. A command waits while a React commit is being
++  // mounted, and the list says nothing meanwhile: a field growing as its keyboard came (a message answered from its
++  // menu) was reckoned from where the list was before the keyboard, and took it back there.
++  const way = useSharedValue<ScrollOnItsWay | null>(null);
++  const shifting = useSharedValue(false);
++  const roomTaken = useSharedValue(0);
++  const position = useCallback(() => {
++    "worklet";
++
++    way.value = stillOnItsWay(way.value, scroll.value, performance.now(), NEAR);
++
++    return way.value === null ? scroll.value : way.value.to;
++  }, [scroll, way]);
++  const command = useCallback(
++    (to: number) => {
++      "worklet";
++
++      const now = performance.now();
++
++      way.value = onItsWay(
++        stillOnItsWay(way.value, scroll.value, now, NEAR),
++        scroll.value,
++        to,
++        now,
++      );
++      contentOffsetY.value = to;
++    },
++    [scroll, way, contentOffsetY],
++  );
++  const chatScroll = useMemo(
++    () => ({ shifting, roomTaken, position, command }),
++    [shifting, roomTaken, position, command],
++  );
+ 
+   useKeyboardHandler(
+     {
+@@ -84,6 +123,7 @@ function useChatKeyboard(
+           prevAbsorption.value = padding.value;
+         }
+ 
++        const at = position();
+         const effective = getEffectiveHeight(
+           e.height,
+           targetKeyboardHeight.value,
+@@ -91,7 +131,7 @@ function useChatKeyboard(
+         );
+ 
+         const atEnd = isScrollAtEnd(
+-          scroll.value,
++          at,
+           layout.value.height,
+           size.value.height,
+           inverted,
+@@ -100,7 +140,7 @@ function useChatKeyboard(
+         // Scale minimum padding absorption by how much of it is visible.
+         // Fully visible → full absorption; fully off-screen → no absorption.
+         const visibleFraction = getVisibleMinimumPaddingFraction(
+-          scroll.value,
++          at,
+           layout.value.height,
+           size.value.height,
+           blankSpace.value,
+@@ -145,9 +185,8 @@ function useChatKeyboard(
+               0,
+             );
+ 
+-            contentOffsetY.value = Math.max(
+-              -actualTotalPadding,
+-              Math.min(scroll.value, maxScroll),
++            command(
++              Math.max(-actualTotalPadding, Math.min(at, maxScroll)),
+             );
+           } else {
+             const maxScroll = Math.max(
+@@ -155,9 +194,8 @@ function useChatKeyboard(
+               0,
+             );
+ 
+-            contentOffsetY.value = Math.max(
+-              0,
+-              Math.min(scroll.value, maxScroll),
++            command(
++              Math.max(0, Math.min(at, maxScroll)),
+             );
+           }
+ 
+@@ -180,9 +218,8 @@ function useChatKeyboard(
+               0,
+             );
+ 
+-            contentOffsetY.value = Math.max(
+-              -actualTotalPadding,
+-              Math.min(scroll.value, maxScroll),
++            command(
++              Math.max(-actualTotalPadding, Math.min(at, maxScroll)),
+             );
+           } else {
+             const maxScroll = Math.max(
+@@ -190,9 +227,8 @@ function useChatKeyboard(
+               0,
+             );
+ 
+-            contentOffsetY.value = Math.max(
+-              0,
+-              Math.min(scroll.value, maxScroll),
++            command(
++              Math.max(0, Math.min(at, maxScroll)),
+             );
+           }
+ 
+@@ -208,8 +244,8 @@ function useChatKeyboard(
+           prevAbsorption.value,
+         );
+         const relativeScroll = inverted
+-          ? scroll.value + prevScrollEffective
+-          : scroll.value - prevScrollEffective;
++          ? at + prevScrollEffective
++          : at - prevScrollEffective;
+ 
+         padding.value = effective;
+         prevAbsorption.value = minimumPaddingAbsorbed;
+@@ -217,7 +253,7 @@ function useChatKeyboard(
+         if (!shouldShiftContent(keyboardLiftBehavior, atEnd)) {
+           // Preserve current scroll position so animated props
+           // don't re-apply a stale contentOffset when padding changes
+-          contentOffsetY.value = scroll.value;
++          command(at);
+ 
+           return;
+         }
+@@ -229,18 +265,20 @@ function useChatKeyboard(
+           minimumPaddingAbsorbed > 0 &&
+           effective > 0
+         ) {
+-          contentOffsetY.value = scroll.value;
++          command(at);
+ 
+           return;
+         }
+ 
+-        contentOffsetY.value = computeIOSContentOffset(
+-          relativeScroll,
+-          scrollEffective,
+-          size.value.height,
+-          layout.value.height,
+-          inverted,
+-          actualTotalPadding,
++        command(
++          computeIOSContentOffset(
++            relativeScroll,
++            scrollEffective,
++            size.value.height,
++            layout.value.height,
++            inverted,
++            actualTotalPadding,
++          ),
+         );
+       },
+       onInteractive: () => {
+@@ -269,13 +307,21 @@ function useChatKeyboard(
+         padding.value = effective;
+       },
+     },
+-    [inverted, keyboardLiftBehavior, offset, extraContentPadding],
++    [
++      inverted,
++      keyboardLiftBehavior,
++      offset,
++      extraContentPadding,
++      position,
++      command,
++    ],
+   );
+ 
+   return {
+     padding,
+     currentHeight,
+     contentOffsetY,
++    chatScroll,
+     scroll,
+     layout,
+     size,
 diff --git a/src/components/KeyboardChatScrollView/useChatKeyboard/index.ts b/src/components/KeyboardChatScrollView/useChatKeyboard/index.ts
-index 314eb35..1ff5433 100644
+index 314eb35..87fdcc6 100644
 --- a/src/components/KeyboardChatScrollView/useChatKeyboard/index.ts
 +++ b/src/components/KeyboardChatScrollView/useChatKeyboard/index.ts
 @@ -1,4 +1,5 @@
@@ -54,24 +266,23 @@ index 314eb35..1ff5433 100644
  import { useSharedValue } from "react-native-reanimated";
  
  import { useKeyboardHandler } from "../../../hooks";
-@@ -14,11 +15,16 @@ import {
+@@ -14,11 +15,15 @@ import {
    isScrollAtEnd,
    shouldShiftContent,
  } from "./helpers";
-+import { onItsWay, roomShift, stillOnItsWay } from "./moves";
++import { nearOf, onItsWay, roomShift, stillOnItsWay } from "./moves";
  
 +import type { ScrollOnItsWay } from "./moves";
  import type { UseChatKeyboardOptions, UseChatKeyboardReturn } from "./types";
  import type { AnimatedRef } from "react-native-reanimated";
  import type Reanimated from "react-native-reanimated";
  
-+// agentes: a pixel and a half, and less than the whole point an animated room moves the list by at a time.
-+const NEAR = Math.min(1.6 / PixelRatio.get(), 0.9);
++const NEAR = nearOf(PixelRatio.get());
 +
  /**
   * Hook that manages keyboard-driven scrolling for chat-style scroll views.
   * Calculates padding (extra scrollable space) and content shift values,
-@@ -59,6 +65,103 @@ function useChatKeyboard(
+@@ -59,6 +64,103 @@ function useChatKeyboard(
      onLayout,
      onContentSizeChange,
    } = useScrollState(scrollViewRef);
@@ -175,7 +386,7 @@ index 314eb35..1ff5433 100644
    const clampScrollIfNeeded = useCallback(
      (effective: number, totalPaddingForMaxScroll?: number) => {
        "worklet";
-@@ -92,6 +195,8 @@ function useChatKeyboard(
+@@ -92,6 +194,8 @@ function useChatKeyboard(
              offsetBeforeScroll.value = -1;
            }
  
@@ -184,7 +395,7 @@ index 314eb35..1ff5433 100644
            return;
          }
  
-@@ -145,7 +250,7 @@ function useChatKeyboard(
+@@ -145,7 +249,7 @@ function useChatKeyboard(
            // Android: keyboard opening — set padding + capture scroll position
            minimumPaddingFractionOnOpen.value = visibleFraction >= 1 ? 1 : 0;
            padding.value = effective;
@@ -193,7 +404,7 @@ index 314eb35..1ff5433 100644
  
            if (!inverted && keyboardLiftBehavior === "whenAtEnd" && !atEnd) {
              // Sentinel: don't scroll in onMove (non-inverted only)
-@@ -166,10 +271,17 @@ function useChatKeyboard(
+@@ -166,10 +270,17 @@ function useChatKeyboard(
              if (offsetBeforeScroll.value !== -1) {
                // Use the actual displacement recorded at end of open animation
                // (not the theoretical value) so close is symmetric with open
@@ -212,7 +423,7 @@ index 314eb35..1ff5433 100644
        },
        onMove: (e) => {
          "worklet";
-@@ -316,6 +428,16 @@ function useChatKeyboard(
+@@ -316,6 +427,16 @@ function useChatKeyboard(
              return;
            }
  
@@ -229,7 +440,7 @@ index 314eb35..1ff5433 100644
            // "persistent" closing: maintain position, clamped to valid range
            if (keyboardLiftBehavior === "persistent" && closing.value) {
              const keepAt = offsetBeforeScroll.value + padding.value;
-@@ -348,6 +470,10 @@ function useChatKeyboard(
+@@ -348,6 +469,10 @@ function useChatKeyboard(
        onEnd: (e) => {
          "worklet";
  
@@ -240,7 +451,7 @@ index 314eb35..1ff5433 100644
          if (freeze.value) {
            return;
          }
-@@ -360,6 +486,18 @@ function useChatKeyboard(
+@@ -360,6 +485,18 @@ function useChatKeyboard(
  
          padding.value = effective;
  
@@ -259,7 +470,7 @@ index 314eb35..1ff5433 100644
          // Record actual scroll displacement so close can be symmetric
          if (effective > 0 && offsetBeforeScroll.value !== -1) {
            actualOpenShift.value = scroll.value - offsetBeforeScroll.value;
-@@ -377,6 +515,7 @@ function useChatKeyboard(
+@@ -377,6 +514,7 @@ function useChatKeyboard(
      padding,
      currentHeight,
      contentOffsetY: undefined,
@@ -269,15 +480,16 @@ index 314eb35..1ff5433 100644
      size,
 diff --git a/src/components/KeyboardChatScrollView/useChatKeyboard/moves.ts b/src/components/KeyboardChatScrollView/useChatKeyboard/moves.ts
 new file mode 100644
-index 0000000..f004276
+index 0000000..b736db3
 --- /dev/null
 +++ b/src/components/KeyboardChatScrollView/useChatKeyboard/moves.ts
-@@ -0,0 +1,83 @@
-+// agentes: the sums behind one thing moving a chat list at a time on Android. No imports, so they are tested by value.
+@@ -0,0 +1,90 @@
++// agentes: the sums behind one thing moving a chat list at a time. No imports, so they are tested by value.
 +
 +/**
-+ * A scroll the list was sent on and has not said it reached. On Android it says where it is a frame or more after each
-+ * command, so whatever moves it next starts from where it is going (`to`), not from where it was.
++ * A scroll the list was sent on and has not said it reached. It says where it is a frame or more after each command (on
++ * Android always, on iOS while a React commit is being mounted), so whatever moves it next starts from where it is going
++ * (`to`), not from where it was.
 + */
 +export type ScrollOnItsWay = {
 +  /** The lowest and the highest offsets the list may still say on its way there. */
@@ -292,13 +504,19 @@ index 0000000..f004276
 +const ARRIVES_MS = 500;
 +
 +/**
++ * How far from `to` a list counts as there: a pixel and a half (native offsets and insets are whole pixels), and less
++ * than the whole point an animated room moves it by at a time.
++ */
++export const nearOf = (density: number): number => Math.min(1.6 / density, 0.9);
++
++/**
 + * What is left of `way` once the list says it is at `scroll`: nothing when it got there, when something else moved it
 + * (a finger, a glide), or when it has long stopped.
 + *
 + * @param way - The last scroll it was sent on.
 + * @param scroll - Where the list says it is.
 + * @param now - The time (ms).
-+ * @param near - How far from `to` it counts as there: native offsets and insets are whole pixels.
++ * @param near - How far from `to` it counts as there (`nearOf`).
 + */
 +export const stillOnItsWay = (
 +  way: ScrollOnItsWay | null,
@@ -357,22 +575,22 @@ index 0000000..f004276
 +  return Math.max(floor, now) - Math.max(floor, before);
 +};
 diff --git a/src/components/KeyboardChatScrollView/useChatKeyboard/types.ts b/src/components/KeyboardChatScrollView/useChatKeyboard/types.ts
-index f89b7c8..c5a0c79 100644
+index f89b7c8..a0257de 100644
 --- a/src/components/KeyboardChatScrollView/useChatKeyboard/types.ts
 +++ b/src/components/KeyboardChatScrollView/useChatKeyboard/types.ts
 @@ -15,6 +15,18 @@ type UseChatKeyboardOptions = {
    extraContentPadding: SharedValue<number>;
  };
  
-+/** agentes: how the list is moved on Android, shared by everything here that moves it. */
++/** agentes: how the list is moved, shared by everything here that moves it. */
 +type ChatScroll = {
-+  /** The keyboard is moving and the list moves with it: its targets count the room under the content. */
++  /** Android: the keyboard is moving and the list moves with it, its targets count the room under the content. */
 +  shifting: SharedValue<boolean>;
 +  /** The room under the content (`extraContentPadding`) the last command counted. */
 +  roomTaken: SharedValue<number>;
 +  /** Where the list is, or where the last command is taking it. */
 +  position: () => number;
-+  /** Takes the list there: now, or on the next frame, once the range that changed with it is mounted. */
++  /** Takes the list there: now, or (Android) on the next frame, once the range that changed with it is mounted. */
 +  command: (to: number, next: boolean) => void;
 +};
 +
@@ -383,7 +601,7 @@ index f89b7c8..c5a0c79 100644
    currentHeight: SharedValue<number>;
    /** Absolute Y content offset for iOS (set once in onStart). `undefined` on Android. */
    contentOffsetY: SharedValue<number> | undefined;
-+  /** agentes: Android only, for a list that isn't inverted. */
++  /** agentes: none on Android for an inverted list. */
 +  chatScroll?: ChatScroll;
    /** Current vertical scroll offset. */
    scroll: SharedValue<number>;
@@ -397,7 +615,7 @@ index f89b7c8..c5a0c79 100644
    UseChatKeyboardOptions,
    UseChatKeyboardReturn,
 diff --git a/src/components/KeyboardChatScrollView/useExtraContentPadding/index.ts b/src/components/KeyboardChatScrollView/useExtraContentPadding/index.ts
-index 78fe7cf..1041088 100644
+index 78fe7cf..a234764 100644
 --- a/src/components/KeyboardChatScrollView/useExtraContentPadding/index.ts
 +++ b/src/components/KeyboardChatScrollView/useExtraContentPadding/index.ts
 @@ -7,7 +7,10 @@ import { useAnimatedReaction } from "../../../reanimated";
@@ -416,7 +634,7 @@ index 78fe7cf..1041088 100644
    size: SharedValue<{ width: number; height: number }>;
    /** IOS only — when provided, sets contentOffset atomically with contentInset. */
    contentOffsetY?: SharedValue<number>;
-+  /** agentes: Android only, what moves the list there. */
++  /** agentes: what moves the list. */
 +  chatScroll?: ChatScroll;
    inverted: boolean;
    keyboardLiftBehavior: KeyboardLiftBehavior;
@@ -484,7 +702,7 @@ index 78fe7cf..1041088 100644
 -      const base =
 -        lastCommanded.value !== null &&
 -        scroll.value === lastObservedScroll.value
-+      // agentes: on Android that older word is told from a real move (`stillOnItsWay`).
++      // agentes: that older word is told from a real move by `stillOnItsWay`.
 +      const base = chatScroll
 +        ? chatScroll.position()
 +        : lastCommanded.value !== null &&
