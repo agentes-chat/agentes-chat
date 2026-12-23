@@ -714,10 +714,11 @@ html:not([data-pointer]) .wiki-minigraph:focus-visible {
   inset: calc(-1 * var(--page-top)) 0 0 calc(-2 * var(--ring-room));
   background: var(--bg);
 }
-/* A long path takes a second line; it never pushes the page's actions or gets cut. */
+/* A long path takes another line, never cut: beside a reader's two buttons there is room for it. */
 .wiki-top .wiki-crumbs {
   flex: 1;
   min-width: 0;
+  row-gap: 0;
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -726,6 +727,35 @@ html:not([data-pointer]) .wiki-minigraph:focus-visible {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+/* While editing the actions take most of the bar, and the editor's toolbar sticks right under it: the path stands on a
+   row of its own that scrolls away, and the actions alone stick, always `--wiki-top-h` tall. */
+.wiki-doc[data-editing] .wiki-top {
+  display: contents;
+}
+.wiki-doc[data-editing] .wiki-top::before {
+  content: none;
+}
+/* Above the actions' ground, which reaches over the page's top padding where the path stands. */
+.wiki-doc[data-editing] .wiki-crumbs {
+  position: relative;
+  z-index: 5;
+  margin-bottom: var(--space-1);
+}
+.wiki-doc[data-editing] .wiki-top__acts {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  justify-content: safe flex-end;
+  min-height: 40px;
+  padding-bottom: 10px;
+}
+.wiki-doc[data-editing] .wiki-top__acts::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--page-top)) 0 0 calc(-2 * var(--ring-room));
+  background: var(--bg);
 }
 .wiki-top__status {
   display: inline-flex;
