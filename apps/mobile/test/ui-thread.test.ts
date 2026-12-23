@@ -134,20 +134,21 @@ function exportsPlain(path: string, name: string, member: string | null): boolea
 
 const isFactory = (node: t.Node) => node.type === "CallExpression" && node.callee.type === "FunctionExpression";
 
-/** Whether it is a callback of a gesture that asks for the app's thread (`runOnJS: true`): compiled as a worklet all the same. */
-const staysOnApp = (path: NodePath) =>
-  path.findParent(
-    ({ node }) =>
-      node.type === "ObjectExpression" &&
-      node.properties.some(
-        (one) =>
-          one.type === "ObjectProperty" &&
-          "name" in one.key &&
-          one.key.name === "runOnJS" &&
-          one.value.type === "BooleanLiteral" &&
-          one.value.value,
-      ),
-  ) !== null;
+/** Whether a worklet is a callback of a gesture that asks for the app's thread (`runOnJS: true`): compiled as one all the same. */
+const staysOnApp = (factory: NodePath) => {
+  const gesture = factory.parentPath?.parentPath?.parentPath?.node;
+  return (
+    gesture?.type === "ObjectExpression" &&
+    gesture.properties.some(
+      (one) =>
+        one.type === "ObjectProperty" &&
+        "name" in one.key &&
+        one.key.name === "runOnJS" &&
+        one.value.type === "BooleanLiteral" &&
+        one.value.value,
+    )
+  );
+};
 
 /** The plain functions a file's worklets call or pass on, save those they send back to the app's thread. */
 function strays(path: string, program = file(path)) {
@@ -157,7 +158,7 @@ function strays(path: string, program = file(path)) {
       const { left, right } = assigned.node;
       if (left.type !== "MemberExpression" || !("name" in left.property) || left.property.name !== "__closure") return;
       const factory = assigned.getFunctionParent();
-      if (!factory || right.type !== "ArrayExpression" || staysOnApp(assigned)) return;
+      if (!factory || right.type !== "ArrayExpression" || staysOnApp(factory)) return;
       for (const held of right.elements) {
         if (held?.type !== "Identifier") continue;
         for (const use of factory.scope.getBinding(held.name)?.referencePaths ?? []) {
@@ -248,6 +249,11 @@ test.each([
   ["one sent back to the app's thread", PAN("scheduleOnRN(plain, e.x); scheduleOnRN(moved.settle)"), []],
   ["a worklet", PAN("fine(e.x); moved.ease(e.x); withTiming(1, {}, () => { scheduleOnRN(plain, 1); })"), []],
   ["a gesture kept on the app's thread", DRAG("usePanGesture({ runOnJS: true, onUpdate: () => plain(1) });"), []],
+  [
+    "an animation's end in a gesture kept there",
+    DRAG("usePanGesture({ runOnJS: true, onUpdate: () => { withTiming(1, {}, () => plain(1)); } });"),
+    ["plain"],
+  ],
   ["a gesture that may leave it", DRAG("usePanGesture({ runOnJS: false, onUpdate: () => plain(1) });"), ["plain"]],
   ["a plain function on the app's own thread", DRAG("onDone(); plain(1);"), []],
 ])("%s", (_, code, found) => {

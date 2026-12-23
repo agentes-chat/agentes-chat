@@ -1,9 +1,22 @@
 import { expect, test } from "bun:test";
 import { playSound } from "@agenteschat/client/lib/sounds";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
-import { letGo, lockTake, message, openChat, pansOf, pass, record, touchMic, voiceUploads, withVoice } from "../chat";
+import {
+  holdMic,
+  letGo,
+  lockTake,
+  message,
+  moveTo,
+  openChat,
+  pansOf,
+  pass,
+  record,
+  touchMic,
+  voiceUploads,
+  withVoice,
+} from "../chat";
 import { audio, files, given, styleOf, tell } from "../native";
-import { controls, phone, press, pressable, seedState, words } from "../render";
+import { controls, leave, phone, press, pressable, seedState, words } from "../render";
 
 const { noteLaunched } = await import("../../src/lib/after-launch");
 const { useSounds } = await import("../../src/lib/sounds");
@@ -153,6 +166,45 @@ test("a paused recording whose microphone won't open says so and stays; deleted 
   expect(controls()).toContain("Hold to record");
   expect(controls()).not.toContain("Delete recording");
 });
+
+/** What opens the microphone: what comes before, the press itself (the recorder is still to start), and what the bar holds without it. */
+const OPENS: [string, () => Promise<unknown>, () => void, string][] = [
+  ["a hold", () => withVoice().then(touchMic), holdMic, "Hold to record"],
+  [
+    "going on with a paused recording",
+    () => pauseAt(3000),
+    () => act(() => pressable("Keep recording")?.click()),
+    "Listen to your recording",
+  ],
+];
+test.each(OPENS)(
+  "%s, and the conversation left before the microphone opens: it never does",
+  async (_, before, open) => {
+    await before();
+    since();
+    open();
+    leave();
+    await pass(400);
+    const after = since();
+    expect(after).not.toContain("records");
+    // Nor a recorder made for nobody, and the app's sounds have the session back.
+    expect(after).not.toContain("recorder made");
+    expect(after.at(-1)).toEqual(BEEPS);
+  },
+);
+test.each(OPENS)(
+  "%s, and the app put away before the microphone opens: it never does",
+  async (_, before, open, back) => {
+    await before();
+    since();
+    open();
+    await moveTo({ app: "background" });
+    await pass(400);
+    expect(since()).not.toContain("records");
+    await moveTo({ app: "active" });
+    expect(controls()).toContain(back);
+  },
+);
 
 test("on a 320-point screen a paused recording's bar holds its longest time, each control its finger's room", async () => {
   await pauseAt(299_000);
