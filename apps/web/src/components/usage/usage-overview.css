@@ -330,7 +330,7 @@ p.uso-status,
   top: -3px;
   bottom: -3px;
   width: 2px;
-  margin-left: -1px;
+  transform: translateX(-1px);
   background: var(--ink);
   box-shadow: 0 0 0 2px var(--uso-ground);
 }
@@ -407,13 +407,12 @@ p.uso-status,
 .uso-week {
   position: relative;
   display: grid;
-  gap: 3px;
 }
 .uso-week__row {
   display: grid;
   grid-template-columns: 40px repeat(24, minmax(0, 1fr));
   align-items: center;
-  gap: 3px;
+  min-height: 22px;
 }
 .uso-week__day,
 .uso-week__hours > span {
@@ -422,7 +421,9 @@ p.uso-status,
   color: var(--muted);
   white-space: nowrap;
 }
+/* Each hour keeps 3px free of the next one, down and across. */
 .uso-week__row > i {
+  width: calc(100% - 3px);
   height: 19px;
   background: color-mix(in srgb, var(--tone) calc(var(--k) * 100%), var(--uso-ground));
 }
@@ -438,7 +439,7 @@ p.uso-status,
   --across: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 5px);
   --down: repeating-linear-gradient(#000 0 4px, transparent 4px 5px);
   display: flex;
-  gap: 3px;
+  gap: var(--space-1);
   height: 14px;
 }
 .uso-kinds__bar > i {
@@ -499,12 +500,11 @@ p.uso-status,
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: var(--space-4);
   }
-  .uso-week,
-  .uso-week__row {
-    gap: 2px;
-  }
   .uso-week__row {
     grid-template-columns: 32px repeat(24, minmax(0, 1fr));
+  }
+  .uso-week__row > i {
+    width: calc(100% - 2px);
   }
   .uso-week__row > i {
     height: 13px;

@@ -27,7 +27,7 @@
   width: min(100%, calc(var(--tall) * var(--w) / var(--h)));
 }
 .uso-share__stage canvas {
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
 }
 .uso-share__side {
   display: flex;
