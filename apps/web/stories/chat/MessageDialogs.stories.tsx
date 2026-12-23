@@ -255,7 +255,7 @@ export const PlanLimitNote: StoryObj = screen(ENG, {
     s.messages.push(waitingNote);
   }),
   play: async () => {
-    await expect(await page().findByRole("button", { name: "Add another account" }, { timeout: 5000 })).toBeVisible();
+    await expect(await page().findByRole("button", { name: "Add AI" }, { timeout: 5000 })).toBeVisible();
   },
 });
 

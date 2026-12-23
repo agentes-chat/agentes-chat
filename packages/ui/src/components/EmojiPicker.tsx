@@ -10,6 +10,7 @@ import {
   searchEmoji,
 } from "../emoji-data";
 import { Icon } from "../icons/Icon";
+import { ENGLISH_NO_MATCH, useKitWords } from "./KitWords";
 import { Tabs } from "./Tabs";
 
 export interface EmojiPickerLabels {
@@ -18,7 +19,6 @@ export interface EmojiPickerLabels {
   /** Search box label and placeholder ("Buscar emoji"). */
   search: string;
   /** "Nenhum emoji encontrado". */
-  noResults: string;
   /** "Usados recentemente". */
   recent: string;
   /** "Resultados". */
@@ -79,6 +79,7 @@ export function EmojiPicker({
   autoFocus?: boolean;
   className?: string;
 }) {
+  const { noMatch = ENGLISH_NO_MATCH } = useKitWords();
   const id = useId();
   const [query, setQuery] = useState("");
   const [recent] = useState(readRecentEmoji);
@@ -212,7 +213,7 @@ export function EmojiPicker({
       <div className="ac-emoji__scroll" ref={grid} onKeyDown={onGridKey}>
         {layout.count === 0 && (
           <p className="ac-emoji__empty" role="status">
-            {labels.noResults}
+            {noMatch(query.trim())}
           </p>
         )}
         {sections.map((s) =>
