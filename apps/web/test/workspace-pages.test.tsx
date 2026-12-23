@@ -590,7 +590,7 @@ describe("Equipe (ADR 0148)", () => {
   };
   const rows = () =>
     [...document.querySelectorAll(".team-table tbody tr.team-table__row")].map(
-      (r) => r.querySelector(".team-who b")?.textContent,
+      (r) => r.querySelector(".ac-mediarow__head b")?.textContent,
     );
 
   test("Lista: each agent with its role, who looks after it, where it is and what it does now", async () => {
