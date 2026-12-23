@@ -60,6 +60,9 @@ A confidential conversation refuses it with the rest of the browser (ADR 0190). 
 300 moves, 10 s for one wait, 40,000 characters returned and 16,000 of code, with the interpreter's own 120 s in all
 and one second of computing. A script that fails stops the plan, says the line, and says what it had already done.
 
+No script starts once its plan has run 120 s: the agent is told to send it in a new call. Codex waits 300 s for a call,
+and past that its agent would go on while the script still moved the page.
+
 ### 4. The agent has to know what `page` is
 
 An agent whose browser tools aren't loaded ahead (no judge, or the judge didn't expect them) finds `browser_do` with

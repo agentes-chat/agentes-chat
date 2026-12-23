@@ -337,6 +337,11 @@ const EXPECT_QUIET_MS = 1000;
  * button, a letter is a web app's shortcut), which a step of its own does.
  */
 const SCRIPT_KEYS = /^(?:arrow(?:up|down|left|right)|page(?:up|down)|home|end|tab|escape)$/i;
+/**
+ * No script starts once its plan has run this long. A computer's brain waits 300 s for one call: past that the agent
+ * goes on, with the script (120 s at most) still moving its page.
+ */
+export const SCRIPT_START_MS = 120_000;
 const EXPECT_POLL_MS = 300;
 
 /** The plan stops here, for this reason (said to the agent). */
@@ -497,6 +502,9 @@ export async function runPlan(deps: PlanDeps, steps: ScreenStep[]): Promise<Plan
     if (!code) throw new Stop("give the script (`code`)");
     const { read, waitFor } = deps.surface;
     if (!read || !waitFor) throw new Stop(`scripts don't run on the ${noun}`);
+    if (now() - started > SCRIPT_START_MS) {
+      throw new Stop("this plan has run long already: send the script and what follows in a new call");
+    }
     const did = { opened: [] as string[], clicks: 0, missed: [] as string[] };
     const hit = new Set<string>();
     report.script = did;

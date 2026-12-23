@@ -179,6 +179,23 @@ describe("a script step", () => {
     expect(f.summary).not.toContain("Próximo");
   });
 
+  test("doesn't start late in a long plan, which its agent may have stopped waiting for", async () => {
+    const c = carousel();
+    let clock = 0;
+    const surface: ScreenSurface = {
+      ...c.surface,
+      perform(action, options) {
+        clock += 70_000;
+        return c.surface.perform(action, options);
+      },
+    };
+    const next = script(`return await page.click("Next");`);
+    const report = await plan(surface, [next, next, next], { now: () => clock });
+    expect(report.steps.map((s) => s.status)).toEqual(["done", "done", "failed"]);
+    expect(formatPlanReport(report).summary).toContain("send the script and what follows in a new call");
+    expect(c.clicks()).toBe(2);
+  });
+
   test("a control that went stale as the page redrew is found again, once", async () => {
     const c = carousel();
     const perform = c.surface.perform;
