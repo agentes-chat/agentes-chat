@@ -40,7 +40,7 @@ const RECORD_ROOM = 96;
 export function useDayPlan(view: UsageOverview) {
   const [width, setWidth] = useState(0);
   const first = firstDay(view);
-  const { days } = useMemo(() => overviewDays(view), [view]);
+  const days = useMemo(() => overviewDays(view), [view]);
   const totals = useMemo(() => days.map((d) => d.total), [days]);
   const plan = useMemo(() => planDays({ width, height: HEIGHT }, totals, first), [width, totals, first]);
   const actual = view.days.length;

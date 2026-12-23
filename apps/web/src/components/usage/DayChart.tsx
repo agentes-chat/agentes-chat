@@ -85,7 +85,7 @@ export function DayChart({
   const [box, width, height] = useElementSize<HTMLDivElement>();
   const canvas = useRef<HTMLCanvasElement>(null);
   const first = firstDay(view);
-  const { days } = useMemo(() => overviewDays(view), [view]);
+  const days = useMemo(() => overviewDays(view), [view]);
   const totals = useMemo(() => days.map((d) => d.total), [days]);
   const plan = useMemo(() => planDays({ width, height }, totals, first), [width, height, totals, first]);
   const axis = useMemo(() => dayAxis(t, locale, days), [t, locale, days]);

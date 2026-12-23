@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import { keys } from "@agenteschat/client";
-import { OTHER_MODELS, overviewDays } from "@agenteschat/client/lib/usage-overview";
 import { axisOffsets } from "@agenteschat/ui/sky/chart";
 import { planDays } from "@agenteschat/ui/usage/days";
 import { QueryClient } from "@tanstack/react-query";
@@ -98,29 +97,21 @@ describe("reading a usage chart on the phone", () => {
     expect(stepReading(6, 7, 1)).toBe(6);
   });
 
-  test("today's reading includes all tokens and the three largest displayed series, grouping the smaller models", async () => {
+  test("today's reading includes all of it and the three largest parts, and a day to come has none", async () => {
     const t = await translator("pt-BR");
-    const series = ["a", "b", "c", "d", OTHER_MODELS].map((key) => ({ key, name: key.toUpperCase(), color: key }));
-    const keys = series.map((m) => m.key).filter((k) => k !== OTHER_MODELS);
-    const { days } = overviewDays(
-      {
-        period: "month",
-        today: "2026-12-08",
-        to: "2026-12-09",
-        days: [
-          { date: "2026-12-07", tokens: { a: 20 } },
-          { date: "2026-12-08", tokens: { a: 1, b: 4, c: 0, d: 8, e: 3, f: 2 } },
-        ],
-      },
-      keys,
-    );
+    const series = ["a", "b", "c", "d"].map((key) => ({ key, name: key.toUpperCase(), color: key }));
+    const amounts = new Map<string, Record<string, number>>([
+      ["2026-02-26", { a: 20 }],
+      ["2026-02-27", { a: 1, b: 4, c: 0, d: 8 }],
+    ]);
+    const days = monthDays("2026-02", "2026-02-27", amounts).slice(-3);
     const readings = days.map((day) => dayReading(t, "pt-BR", day, series, String));
     expect(readings[0]?.title).not.toContain("até agora");
-    expect(readings[1]?.title).toContain("até agora: 18");
+    expect(readings[1]?.title).toContain("até agora: 13");
     expect(readings[1]?.parts.map((part) => [part.key, part.value])).toEqual([
       ["d", 8],
-      [OTHER_MODELS, 5],
       ["b", 4],
+      ["a", 1],
     ]);
     expect(readings[1]?.spoken).toContain("D · 8");
     expect(readings[2]).toBeNull();

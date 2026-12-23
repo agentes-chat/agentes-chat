@@ -9,7 +9,7 @@ import {
   formatUsd,
 } from "@agenteschat/client/lib/format";
 import { personAmount } from "@agenteschat/client/lib/person-usage";
-import { burnValue, type OverviewDay } from "@agenteschat/client/lib/usage-overview";
+import { burnValue } from "@agenteschat/client/lib/usage-overview";
 import { colorTones } from "@agenteschat/ui/sky/chart";
 import { type DayPlan, dayAt as dayOf, WEEK_ROWS } from "@agenteschat/ui/usage/days";
 import type { TFunction } from "i18next";
@@ -130,7 +130,14 @@ export function peopleMonthLine(
 export const visiblePerson = (id: string, me: string | null, money: boolean) =>
   isSafeId(id) && (money || id === me) ? id : null;
 
-export type UsageDay = Pick<OverviewDay, "date" | "total" | "parts" | "ahead" | "today">;
+/** A day of a person's or an agent's month, by who (or which account) used it. */
+export interface UsageDay {
+  date: string;
+  parts: Record<string, number>;
+  total: number;
+  ahead: boolean;
+  today: boolean;
+}
 export type UsageSeries = { key: string; name: string; color: string };
 
 /** Agents often share the default blue. Use separate chart shades within each agent color (the kit's `colorTones`). */
