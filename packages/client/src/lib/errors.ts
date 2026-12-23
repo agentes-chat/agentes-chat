@@ -83,6 +83,25 @@ const KNOWN = {
   "recording.storage_unsupported": "errors.call.recording.storageUnsupported",
   "recording.storage_full": "errors.call.recording.storageFull",
   "recording.off": "errors.call.recording.off",
+  // Sending Lodi to an outside meeting, again from its card; `meeting.ended`: someone else stopped it meanwhile.
+  "meeting.forbidden": "errors.meeting.forbidden",
+  "meeting.off": "errors.meeting.off",
+  "meeting.platform_off": "errors.meeting.platformOff",
+  "meeting.already_there": "errors.meeting.alreadyThere",
+  "meeting.other_workspace": "errors.meeting.otherWorkspace",
+  "meeting.not_from_here": "errors.meeting.notFromHere",
+  "meeting.busy": "errors.meeting.busy",
+  "meeting.workspace_full": "errors.meeting.workspaceFull",
+  "meeting.call_live": "errors.meeting.callLive",
+  "meeting.daily_limit": "errors.meeting.dailyLimit",
+  "meeting.voice_capped": "errors.meeting.voiceCapped",
+  "meeting.link_gone": "errors.meeting.linkGone",
+  "meeting.not_sender": "errors.meeting.notSender",
+  "meeting.ask_long": "callMeeting.askLong",
+  "meeting.ask_gone": "errors.said.changed",
+  "meeting.not_found": "errors.said.gone",
+  "meeting.ended": "errors.said.changed",
+  "meeting.invite_changed": "errors.said.changed",
   // A plan's sign-in on a page opened from the outside chat, with no computer to sign in on.
   "view.no_computer": "aiAccounts.connect.noComputer",
   // Linking an outside chat surface (ADR 0187). The lines name no surface: the server's errors carry no name.
@@ -119,6 +138,7 @@ const KNOWN = {
   "agent.handle_taken": "newAgent.errors.handleTaken",
   "agent.right_hand_permanent": "errors.rightHand.permanent",
   "agent.right_hand_computer": "errors.rightHand.computer",
+  "agent.right_hand_name": "errors.rightHand.name",
   "agent.not_owner": "errors.agent.ownerOrAdmin",
   "usage_queue.cancel_forbidden": "errors.agent.ownerOrAdmin",
   "agent.details_hidden": "errors.agent.detailsHidden",
@@ -1572,14 +1592,16 @@ export const planLinkOf = (failure: { code?: string | null; params?: Record<stri
 
 /**
  * The one thing to do about a failed run, by its code, for someone who can: another key (`keys`: who manages them),
- * another model or another account (the agent's owner or who manages agents). Null when nothing fixes it or it's
- * someone else's to do.
+ * another model, another account or fewer tools (the agent's owner or who manages agents). Null when nothing fixes it
+ * or it's someone else's to do.
  */
 export function failedRunFix(
   code: string | null | undefined,
   who: { keys: boolean; admin: boolean; owner: boolean },
-): "useKey" | "changeModel" | "changeAccount" | null {
+): "useKey" | "changeModel" | "changeAccount" | "chooseTools" | null {
   if (CHANGE_MODEL_FAILURES.has(code ?? "")) return who.admin || who.owner ? "changeModel" : null;
+  // Its AI refused even the tools left after the rest moved behind tool search: fewer connectors or tools fix it.
+  if (code === "run.provider_too_many_tools") return who.admin || who.owner ? "chooseTools" : null;
   if (code === "run.account_missing" || code === "run.plan_not_shared" || code === PLAN_NO_ACCESS)
     return who.admin || who.owner ? "changeAccount" : null;
   return code && KEY_FAILURES.has(code) && who.keys ? "useKey" : null;

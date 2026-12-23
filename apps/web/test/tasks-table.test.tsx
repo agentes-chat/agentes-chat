@@ -5,12 +5,13 @@ setupDom();
 
 import type { Issue, IssuesView } from "@agenteschat/client";
 import { ISSUE_COLUMN_WIDTHS, ISSUES_VIEW_DEFAULT } from "@agenteschat/client/lib/issues-view";
+import { applyStyles, styleOf } from "@agenteschat/ui/testing";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { appCss } from "./app-css";
 import { atRule, declarations } from "./built-css";
 import { createFakeApi, ORG_ID, seedState } from "./fake-api";
 import { read } from "./ratchet";
 import { renderApp, screen, settle } from "./render";
-import { styleOf, withStyles } from "./styles";
 
 afterEach(() => cleanup());
 
@@ -278,14 +279,14 @@ describe("Tarefas' list as a table", () => {
 
 describe("the table's CSS", () => {
   test("every column of the table has a track of its own width", () => {
-    const css = atRule(read("apps/web/src/pages/issues.css"), "@media (min-width: 721px)");
+    const css = atRule(read("apps/web/src/pages/issues.css"), "@media (min-width: 761px)");
     const grid = declarations(css, ".issue-table").findLast(([p]) => p === "grid-template-columns")?.[1] ?? "";
     for (const column of Object.keys(ISSUE_COLUMN_WIDTHS)) expect(grid).toContain(`[${column}] var(--col-${column})`);
   });
 
   test("a finger on a column's handle drags it: the browser never takes the touch to scroll", async () => {
     await go();
-    const unstyle = withStyles("packages/ui/src/styles/components.css", "apps/web/src/pages/issues.css");
+    const unstyle = applyStyles(await appCss("pages/issues.css"), { touch: true });
     expect(styleOf(grip("Rótulo"), "touch-action")).toBe("none");
     unstyle();
   });

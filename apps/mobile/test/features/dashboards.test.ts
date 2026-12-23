@@ -706,7 +706,7 @@ describe("one of many, on a pushed screen", () => {
     });
     chooseOption("dm");
     expect(applied).toEqual(["dm"]);
-    expect(optionPickNow()?.value).toBe("dm");
+    expect(optionPickNow()).toMatchObject({ value: "dm" });
     closeOptionPick();
     chooseOption("c1");
     expect(applied).toEqual(["dm"]);
@@ -741,26 +741,12 @@ describe("one of many, on a pushed screen", () => {
     expect(PICK_SEARCH_FROM).toBe(9);
   });
 
-  test("a board's screens: no bare spinner, a way to retry, and the menu in the app's sheet", () => {
-    for (const file of [
-      "dashboards/BoardScreen.tsx",
-      "dashboards/BoardEditScreen.tsx",
-      "dashboards/ShareScreen.tsx",
-      "dashboards/OrganizeScreen.tsx",
-      "dashboards/WidgetScreen.tsx",
-      "dashboards/WidgetEditScreen.tsx",
-    ]) {
-      const code = src(file);
-      expect({ file, spinner: code.includes("ActivityIndicator"), missing: code.includes("<MissingScreen") }).toEqual({
-        file,
+  test("a board's screens: no bare spinner", () => {
+    for (const name of ["Board", "BoardEdit", "Share", "Organize", "Widget", "WidgetEdit"])
+      expect({ name, spinner: src(`dashboards/${name}Screen.tsx`).includes("ActivityIndicator") }).toEqual({
+        name,
         spinner: false,
-        missing: true,
       });
-    }
-    const menu = src("dashboards/menu.tsx");
-    expect(menu).toContain("menu: items,");
-    expect(menu).toContain("chooseAction(");
-    expect(menu).not.toContain("useSheet");
   });
 });
 

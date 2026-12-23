@@ -134,6 +134,7 @@ import {
   shownMoving,
   shownStandby,
   usesOnlyLent,
+  withDevice,
   withTaskLimit,
 } from "./machines";
 import { DISK_LAST_USE, diskWarnLevel, notifyComputerDiskFull, notifyComputerNoChrome } from "./notification-producers";
@@ -1130,8 +1131,11 @@ export function createMachineHub(deps: MachineHubDeps) {
         pausedByUserId: conn.pause?.by ?? null,
         // Protocol 10: what the machine allows (an older runner reports nothing: unknown).
         access: frame.access ?? null,
-        // Protocol 22: its size (an older runner says nothing: kept, unknown if it never did).
-        ...(frame.size ? { size: frame.size } : {}),
+        // Protocol 22: its size (an older runner says nothing: kept, unknown if it never did). Its model and kind of
+        // box are read in the background there, so a hello sent before they land keeps the last ones said.
+        ...(frame.size
+          ? { size: { model: machine.size?.model, formFactor: machine.size?.formFactor, ...frame.size } }
+          : {}),
         updatedAt: now,
       })
       .where(eq(machines.id, machine.id));
@@ -1160,10 +1164,12 @@ export function createMachineHub(deps: MachineHubDeps) {
     // and must land after this older list, never under it.
     const removed =
       frame.protocol >= ACCOUNTS_PROTOCOL && frame.accounts
-        ? await syncMachineAccounts({ db, pubsub }, machine.orgId, machine.id, frame.accounts).catch((error) => {
-            deps.log?.warn("account sync failed", { machineId: machine.id, error: String(error) });
-            return [];
-          })
+        ? await syncMachineAccounts({ db, pubsub }, machine.orgId, machine.id, frame.accounts, { hello: true }).catch(
+            (error) => {
+              deps.log?.warn("account sync failed", { machineId: machine.id, error: String(error) });
+              return [];
+            },
+          )
         : [];
     conn.lastSeenWrite = Date.now();
     conn.lastPong = Date.now();
@@ -1304,12 +1310,14 @@ export function createMachineHub(deps: MachineHubDeps) {
 
   /**
    * `runner.state` (protocol 9): paused, resumed or a new `until`; stored and told to the org. `TASK_LIMIT_PROTOCOL`:
-   * or its task limit changed (kept with its size, as `hello` said it).
+   * or its task limit changed (kept with its size, as `hello` said it), or its model was read after `hello`.
    */
   async function runnerState(conn: MachineConnection, frame: Extract<RunnerFrame, { type: "runner.state" }>) {
     const machineId = conn.machineId as string;
     const wasPaused = pauseActive(conn.pause);
     const said = pauseOf(frame.paused);
+    const limit = frame.maxTasks ? withTaskLimit(frame.maxTasks, frame.room) : undefined;
+    const size = frame.device ? withDevice(frame.device, limit) : limit;
     conn.pause = conn.orgId ? await memberPause(db, conn.orgId, said) : said && { ...said, by: null };
     const [row] = await db
       .update(machines)
@@ -1317,13 +1325,13 @@ export function createMachineHub(deps: MachineHubDeps) {
         paused: conn.pause !== null,
         pausedUntil: conn.pause?.until ? new Date(conn.pause.until) : null,
         pausedByUserId: conn.pause?.by ?? null,
-        ...(frame.maxTasks ? { size: withTaskLimit(frame.maxTasks, frame.room) } : {}),
+        ...(size ? { size } : {}),
         updatedAt: new Date(),
       })
       .where(eq(machines.id, machineId))
       .returning({ orgId: machines.orgId });
     if (!row) return;
-    if (frame.maxTasks) await publishDevicesChanged(pubsub, row.orgId);
+    if (size) await publishDevicesChanged(pubsub, row.orgId);
     await publishMachineUpdated(pubsub, row.orgId, machineId, {
       paused: await pauseForApps(db, row.orgId, conn.pause),
     });
@@ -1751,6 +1759,7 @@ export function createMachineHub(deps: MachineHubDeps) {
             ...(prev.sharedGb === undefined ? {} : { sharedGb: prev.sharedGb }),
             ...(prev.diskGb === undefined ? {} : { diskGb: prev.diskGb }),
             ...(prev.diskParts === undefined ? {} : { diskParts: prev.diskParts }),
+            ...(prev.diskAgents === undefined ? {} : { diskAgents: prev.diskAgents }),
           }
         : load;
     const wasWarned = diskWarnLevel(prev?.diskWarned, undefined);

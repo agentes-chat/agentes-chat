@@ -6,16 +6,17 @@ setupDom();
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ApiError, type InvitationPreview, NetworkError, type SignInOptions } from "@agenteschat/client";
+import { applyStyles, seen, styleOf } from "@agenteschat/ui/testing";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { createBetterAuthClient } from "@/auth/better-auth";
 import { rememberSignIn } from "@/components/SocialButtons";
 import { setNavigateAway } from "@/lib/navigate";
 import { STORAGE_KEYS, storage } from "@/lib/storage";
+import { appCss } from "./app-css";
 import { ADA_ID, createFakeApi, fakeMachinesOf, ORG_ID, seedState } from "./fake-api";
 import { createFakeAuth } from "./fake-auth";
 import { installTurnstile, removeTurnstile } from "./fake-turnstile";
 import { renderApp, screen, settle, showIn } from "./render";
-import { isShown, styleOf, withStyles } from "./styles";
 
 afterEach(() => {
   cleanup();
@@ -302,10 +303,12 @@ describe("Entrar (e-mail primeiro)", () => {
     await press(/^Entrar/, 10);
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/home`);
     expect(router.state.location.search).toEqual({});
-    // Asked for no agent in particular: Connect for the team (ADR 0160, addendum), whose Claude says it's ready.
-    const dialog = screen().getByRole("dialog", { name: "Conectar uma IA para o time" });
-    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: /^Claude/ })));
-    await settle(4);
+    // Asked for no agent in particular, and Ada alone waits: hers, whose Claude says it's ready.
+    const dialog = screen().getByRole("dialog", { name: "Conectar uma IA para a Ada" });
+    for (const next of ["Conectar outra IA", /^Claude/]) {
+      await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: next })));
+      await settle(4);
+    }
     const panel = within(dialog).getByRole("region", { name: "Seu plano do Claude" });
     expect(panel.textContent).toContain("O computador está pronto.");
   });
@@ -1797,7 +1800,7 @@ describe("Onboarding: the first question, then a team's name, which make the wor
 
   test("the onboarding clears the desktop app's title bar: its top bar under the window's buttons, no strip under the system's", async () => {
     await start();
-    const unstyle = withStyles("apps/web/src/pages/onboarding/shell.css", "apps/web/src/desktop.css");
+    const unstyle = applyStyles(await appCss("desktop.css", "pages/onboarding/shell.css"));
     const html = document.documentElement;
     const bar = document.querySelector(".onbw__top") as HTMLElement;
     const add = (className: string) => {
@@ -1812,7 +1815,10 @@ describe("Onboarding: the first question, then a team's name, which make the wor
         html.removeAttribute(`data-${name}`);
       for (const said of window) html.setAttribute(`data-${said.split("=")[0]}`, said.split("=")[1] ?? "");
       const [height, padding] = [styleOf(bar, "height"), styleOf(bar, "padding-top")];
-      return { height, padding, rail: styleOf(rail, "padding-top"), strip: isShown(strip) };
+      // Faded out it would still take the clicks; there, nothing around it may hide it.
+      const drags = styleOf(strip, "display") !== "none";
+      expect(seen(strip)).toBe(drags);
+      return { height, padding, rail: styleOf(rail, "padding-top"), strip: drags };
     };
     const browser = at();
     const title = styleOf(html, "--titlebar-h");

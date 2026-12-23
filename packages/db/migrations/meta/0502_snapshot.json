@@ -1,5 +1,5 @@
 {
-  "id": "8a3f512d-ef00-472e-b47a-0a45a6a251d8",
+  "id": "31380e26-430b-435b-b9af-f54644da242d",
   "prevId": "539f6e64-d5a7-4ec5-99a3-38bf96a2a66b",
   "version": "7",
   "dialect": "postgresql",
@@ -1029,7 +1029,7 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "'never'"
+          "default": "'risky'"
         },
         "devices_help": {
           "name": "devices_help",
@@ -3651,6 +3651,13 @@
         },
         "paused": {
           "name": "paused",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "desktop_app": {
+          "name": "desktop_app",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,

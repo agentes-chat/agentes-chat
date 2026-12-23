@@ -56,7 +56,7 @@ import {
   workerHome,
 } from "../../runner/supervisor";
 import { runWorker, WorkerLink } from "../../runner/worker";
-import { errorCode, removeDirs, tempDir, waitFor } from "./helpers";
+import { chromeWindow, errorCode, removeDirs, tempDir, waitFor } from "./helpers";
 
 const dirs: string[] = [];
 const supervisors: Supervisor[] = [];
@@ -758,6 +758,72 @@ test("a cancel reaches only the worker that runs that request", async () => {
   const pending = handleRequest(t.ctx, exec(ANA, "late"), c.scope);
   c.ac.abort();
   expect(await errorCode(() => pending)).toBe("internal");
+});
+
+test("room for a turn: once a worker has an idle CLI to close, one slow to answer holds it only briefly", async () => {
+  const t = setup({ reclaimMs: 5_000 });
+  t.sup.boot();
+  t.sup.attach();
+  const runs = [ANA, BIA].map((a) => handleRequest(t.ctx, exec(a, "sleep 100"), scope().scope));
+  await waitFor(() => t.workers.length === 2);
+  for (const w of t.workers) w.hello();
+  const ana = t.last(ANA.id);
+  const bia = t.last(BIA.id);
+  const asks = (w: FakeWorker) => w.of("brain.reclaim");
+  const from = Date.now();
+  const closed = t.sup.reclaimBrains();
+  await waitFor(() => asks(ana).length === 1 && asks(bia).length === 1);
+  ana.send({
+    type: "brain.reclaimed",
+    reclaimId: asks(ana)[0]?.reclaimId,
+    closed: false,
+    idle: { since: 1, spare: false },
+  });
+  await waitFor(() => asks(ana).length === 2);
+  ana.send({ type: "brain.reclaimed", reclaimId: asks(ana)[1]?.reclaimId, closed: true });
+  expect(await closed).toBe(true);
+  expect(Date.now() - from).toBeLessThan(2_000);
+
+  // Several to close: one of each worker's at the same time, the second asked before the first one answers.
+  const several = t.sup.reclaimBrains(undefined, 4);
+  await waitFor(() => asks(ana).length === 3 && asks(bia).length === 2);
+  for (const [w, n] of [
+    [ana, 2],
+    [bia, 1],
+  ] as const) {
+    const idle = { since: n, spare: false };
+    w.send({ type: "brain.reclaimed", reclaimId: asks(w)[n]?.reclaimId, closed: false, idle });
+  }
+  await waitFor(() => asks(ana).length === 4 && asks(bia).length === 3);
+  ana.send({ type: "brain.reclaimed", reclaimId: asks(ana)[3]?.reclaimId, closed: true });
+  bia.send({ type: "brain.reclaimed", reclaimId: asks(bia)[2]?.reclaimId, closed: true });
+  expect(await several).toBe(true);
+
+  // Beside another that closes, the waiting turn's own session stays open.
+  const own = t.sup.reclaimBrains("ana:s1", 4);
+  await waitFor(() => asks(ana).length === 5 && asks(bia).length === 4);
+  ana.send({
+    type: "brain.reclaimed",
+    reclaimId: asks(ana)[4]?.reclaimId,
+    closed: false,
+    idle: { since: 1, spare: true },
+  });
+  bia.send({
+    type: "brain.reclaimed",
+    reclaimId: asks(bia)[3]?.reclaimId,
+    closed: false,
+    idle: { since: 2, spare: false },
+  });
+  await waitFor(() => asks(bia).length === 5);
+  bia.send({ type: "brain.reclaimed", reclaimId: asks(bia)[4]?.reclaimId, closed: true });
+  expect(await own).toBe(true);
+  expect(asks(ana)).toHaveLength(5);
+  for (const [w, q] of [
+    [ana, await requestOn(ana)],
+    [bia, await requestOn(bia)],
+  ] as const)
+    w.send({ type: "result", id: q.id, ok: true, data: execDone });
+  await Promise.all(runs);
 });
 
 test("room for a turn: root closes one idle CLI, the least recently used across workers, the waiting session's last; a silent worker doesn't hold it", async () => {
@@ -2454,7 +2520,10 @@ test.if(posix)(
     const chromes: { args: string[]; env?: Record<string, string>; killed: boolean }[] = [];
     const asked: [string, string][] = [];
     let viewers = 0;
+    let inCall = false;
     let refusal: string | null = null;
+    /** What each Chrome was asked on its DevTools socket about its window. */
+    const windows: unknown[] = [];
     const xauthority = path.join(dir, "Xauthority");
     const clock = { now: 1_000_000 };
     const t = setup({
@@ -2484,8 +2553,10 @@ test.if(posix)(
                 c.killed = true;
                 quit();
               };
-              return { pid: 50_000 + chromes.length, port: 9400 + chromes.length, exited, kill };
+              const pid = 50_000 + chromes.length;
+              return { pid, port: 9400 + chromes.length, wsPath: "/devtools/browser/w", exited, kill };
             },
+            connectDevtools: () => chromeWindow(windows),
             // Its debugging endpoint lists the page of its window: a click on Browser waits for that.
             fetch: (async () =>
               new Response(
@@ -2504,6 +2575,7 @@ test.if(posix)(
         return { display: 21, width: 1280, height: 900, startedAt, started: true, xauthority, home: agentHome };
       },
       desktopViewers: () => viewers,
+      desktopInCall: () => inCall,
       now: () => clock.now,
     });
     t.setState({ ...STATE, access: { ...STATE.access, tools: { ...STATE.access.tools, desktop: true } } });
@@ -2532,6 +2604,15 @@ test.if(posix)(
     // Someone on that desktop: the worker hears it before its next request, and never moves Chrome off under them.
     viewers = 1;
     t.sup.stateChanged();
+    // A live call shows it: its window goes full screen meanwhile, its tabs out of sight.
+    expect(windows).toEqual([]);
+    inCall = true;
+    t.sup.stateChanged();
+    await waitFor(() => windows.length === 1);
+    inCall = false;
+    t.sup.stateChanged();
+    await waitFor(() => windows.length === 3);
+    expect(windows).toEqual(["fullscreen", "normal", "maximized"]);
     expect(await act("click", false)).toMatchObject({ success: true });
     expect(chromes).toHaveLength(2);
     viewers = 0;
@@ -4175,12 +4256,10 @@ test.if(posix)("three idle samples clear the exit IP until an agent context resu
     await sample();
     await sample();
     expect(socket.of("pong")).toHaveLength(observed);
-    // Nothing the pages show changed: not written again.
-    expect(pageUpdates.mock.calls).toHaveLength(written);
-    const updated = pageUpdates.mock.calls.length;
     await sample();
     expect(socket.of("pong").at(-1)?.egress).toEqual({ ip: null });
-    expect(pageUpdates.mock.calls.length).toBeGreaterThan(updated);
+    // The pages never show the address: none is written again for it.
+    expect(pageUpdates.mock.calls).toHaveLength(written);
     expect(probes).toBe(sampled);
     expect(workers).toBe(0);
     await sample();
