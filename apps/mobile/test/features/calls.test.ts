@@ -213,8 +213,8 @@ describe("tiles", () => {
     ]);
     const ada = tiles[0];
     if (!ada) throw new Error("no tile");
-    expect(tileActions(ada, { talk: true, manage: false })[0]).toBe("why");
-    expect(tileActions({ ...ada, chip: null }, { talk: true, manage: false })).not.toContain("why");
+    expect(tileActions(ada, { talk: true, manage: false, guest: false })[0]).toBe("why");
+    expect(tileActions({ ...ada, chip: null }, { talk: true, manage: false, guest: false })).not.toContain("why");
   });
 
   test("an agent showing its computer's screen says so; a person's mark for one never counts", () => {
@@ -398,9 +398,9 @@ describe("tiles", () => {
   });
 
   test("a tile's long press offers what the web's ⋯ does, by what the person may do", () => {
-    const may = { talk: true, manage: false };
-    const person = { kind: "person", me: false, muted: false, chip: null, screen: false } as const;
-    const agent = { kind: "agent", me: false, muted: false, chip: null, screen: false } as const;
+    const may = { talk: true, manage: false, guest: false };
+    const person = { kind: "person", me: false, muted: false, chip: null, screen: false, guest: false } as const;
+    const agent = { kind: "agent", me: false, muted: false, chip: null, screen: false, guest: false } as const;
     expect(tileActions({ ...person, me: true }, may)).toEqual(["hand"]);
     expect(tileActions(agent, may)).toEqual(["quiet", "camera", "silence", "profile", "remove"]);
     expect(tileActions(agent, { ...may, talk: false })).toEqual(["camera", "silence", "profile"]);
@@ -415,6 +415,11 @@ describe("tiles", () => {
     // Owners and admins turn a person's microphone off for everyone, while it is on.
     expect(tileActions(person, { ...may, manage: true })).toEqual(["mute", "silence", "remove"]);
     expect(tileActions({ ...person, muted: true }, { ...may, manage: true })).toEqual(["silence", "remove"]);
+    // Whoever is in a direct conversation takes out a guest of its call; a guest takes out neither its agents nor another.
+    const guest = { ...person, guest: true };
+    expect(tileActions(guest, may)).toEqual(["silence", "remove"]);
+    expect(tileActions(guest, { ...may, guest: true })).toEqual(["silence"]);
+    expect(tileActions(agent, { ...may, guest: true })).toEqual(["quiet", "camera", "silence", "profile"]);
   });
 
   test("the stage shows six at most: past it raised hands first, then whoever speaks, the last place a +N", () => {
@@ -677,6 +682,9 @@ describe("words and places", () => {
       { call: mine, elsewhere: true },
       { call: theirs, elsewhere: false },
     ]);
+    // A direct call I am a guest in: nothing else leads back to it.
+    const invited = { ...dm, id: "call-7", guest: true as const };
+    expect(homeCalls([theirs, dm, invited], "u-me", null).map((c) => c.call.id)).toEqual(["call-2", "call-7"]);
     // An outside meeting is nobody's to join: its card in the conversation has its state and its way out.
     expect(homeCalls([{ ...theirs, meetingId: "m1" }], "u-me", null)).toEqual([]);
     // This phone is in it: the bar over the tabs leads back, the home shows the rest.

@@ -31,7 +31,7 @@ export function CallLine({ session, inline = false }: { session: CallSession; in
   const { t } = useTranslation();
   const { colors } = useTheme();
   const dir = useDirectory();
-  const place = useCallPlace(session.channelId);
+  const place = useCallPlace(session.channelId, session.guest);
   const [, tick] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => tick((n) => n + 1), 1000);

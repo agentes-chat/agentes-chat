@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, test } from "bun:test";
-import type { ApiClient, DesktopStatus, DesktopViewState } from "@agenteschat/client";
+import type { Agent, ApiClient, DesktopStatus, DesktopViewState } from "@agenteschat/client";
 import { NO_MARKS } from "@agenteschat/client/lib/call-room";
 import { useSeat } from "@agenteschat/client/lib/seat-context";
 import { environmentManager, type QueryClient, useQueryClient } from "@tanstack/react-query";
@@ -74,6 +74,7 @@ mock.module("../../src/features/calls/hand", () => ({
 }));
 const { callLeft, callNow, forgetCall, joinCall, leaveCall, setMic } = await import("../../src/features/calls/session");
 const { CallScreen } = await import("../../src/features/calls/CallScreen");
+const { VoiceSection } = await import("../../src/features/calls/VoiceSection");
 const { ControlTakenOver } = await import("../../src/features/calls/entry");
 const { callKeys } = await import("../../src/features/calls/queries");
 /** The person signed in. */
@@ -96,10 +97,11 @@ function server(state: "in" | "joining") {
   } as unknown as CallsApi;
   return { asked, calls, answer: () => answered() };
 }
-const join = (calls: CallsApi, kind?: string) =>
+const join = (calls: CallsApi, kind?: string, guest?: true) =>
   joinCall({
     calls,
     ...(kind ? { kind } : {}),
+    ...(guest ? { guest } : {}),
     orgId: "org",
     callId: "call",
     channelId: "channel",
@@ -553,4 +555,101 @@ test("Invite says which agent has no AI, in place of its role, and still offers 
   const atlas = controls().find((row) => row.startsWith("Atlas"));
   expect(atlas).toContain("No AI");
   expect(atlas).not.toContain("(off)");
+});
+
+/** In a direct call as `people` say, me a guest in it or not. */
+async function direct(o: { guest?: true; people?: CallParticipant[]; guests?: boolean; role?: "member" }) {
+  connects = async () => ({ disconnect: async () => undefined });
+  const s = server("in");
+  screenCalls = {
+    available: async () => ({ available: true, recording: true, ...(o.guests ? { guests: true } : {}) }),
+    get: async () =>
+      ({
+        id: "call",
+        channelId: "channel",
+        kind: "dm",
+        state: "live",
+        ...(o.guest ? { guest: true } : {}),
+        participants: [
+          { kind: "person", id: "me", state: "in", voice: null },
+          { kind: "agent", id: ADA_ID, state: "in", voice: "on" },
+          ...(o.people ?? []),
+        ],
+      }) as never,
+  };
+  await join(s.calls, undefined, o.guest);
+  room?.onStatus("connected");
+  room?.onMembers([there("u:me"), there(`a:${ADA_ID}`), ...(o.people ?? []).map((p) => there(`u:${p.id}`))]);
+  const state = seedState();
+  const org = state.me?.organizations[0];
+  if (org && o.role) org.role = o.role;
+  await show(<CallScreen callId="call" />, { state });
+  await settle(4);
+}
+
+test("a guest's call says Direct call, has nothing to invite, record or take out, and one line for its chat", async () => {
+  await direct({ guest: true });
+  expect(words()).toContain("Direct call");
+  await press("More");
+  await settle(4);
+  const more = controls();
+  expect(more.some((c) => c.startsWith("Invite"))).toBe(false);
+  expect(more.some((c) => c.startsWith("Record"))).toBe(false);
+  phone.opened.length = 0;
+  await press(/^Chat|chat$/i);
+  await settle(4);
+  expect(words()).toContain("This chat, the transcript and any recording stay in the direct conversation.");
+  expect(phone.opened).toEqual([]);
+  await press("Close");
+  expect(words()).not.toContain("stay in the direct conversation");
+  await press("People");
+  await settle(4);
+  await press(/^Ada/);
+  await settle(4);
+  expect(pressable("Mute for me") === null).toBe(false);
+  expect(pressable("Remove from the call") === null).toBe(true);
+});
+
+test("a guest is marked in the people list, and anyone of the conversation takes them out", async () => {
+  await direct({
+    people: [{ kind: "person", id: "u-joao", state: "in", voice: null, guest: true }],
+    role: "member",
+  });
+  await press("People");
+  await settle(4);
+  expect(words()).toMatch(/João\s*Not in this conversation/);
+  await press(/^João/);
+  await settle(4);
+  expect(pressable("Mute for everyone") === null).toBe(true);
+  expect(pressable("Remove from the call") === null).toBe(false);
+});
+
+test("Invite in a direct call offers everyone else for the call alone, from a server that takes guests", async () => {
+  await direct({ guests: true });
+  await press("More");
+  await press("Invite");
+  await settle(4);
+  expect(controls().find((row) => row.startsWith("João"))).toContain("Not in this conversation, joins the call only");
+  await direct({});
+  await press("More");
+  await press("Invite");
+  await settle(4);
+  expect(controls().find((row) => row.startsWith("João"))).toBeUndefined();
+});
+
+test("an agent's speaking pace shows and changes beside its voice", async () => {
+  const saved: unknown[] = [];
+  screenCalls = {
+    available: async () => ({ available: true }),
+    voices: async () => [],
+    setAgentVoice: async (_, __, patch) => void saved.push(patch),
+  };
+  const ada = { ...seedState().agents.find((a) => a.id === ADA_ID), canManage: true } as Agent;
+  await show(<VoiceSection agent={ada} />);
+  await settle(4);
+  await press(/^Speaking pace/);
+  await settle(4);
+  await press("Slower");
+  await settle(4);
+  expect(saved).toEqual([{ callPace: "slower" }]);
 });

@@ -131,6 +131,8 @@ export interface Tile {
   screenAsked: boolean;
   /** Who is in control of that computer from the call, if anyone. */
   controlledBy: string | null;
+  /** Someone brought into a direct call without being in its conversation. */
+  guest: boolean;
   /** An agent's office group from the server: with others of it on office rooms, they share an office on camera. */
   office: string | null;
 }
@@ -240,6 +242,7 @@ export function tilesOf(call: CallView | undefined, room: readonly RoomMember[],
       screen,
       screenAsked: screen && (kind === "person" || p?.screenAsked === true),
       controlledBy: (member?.marks.screen && p?.controlledBy) || null,
+      guest: kind === "person" && p?.guest === true,
       office: kind === "agent" ? (p?.office ?? null) : null,
     });
   };
@@ -268,11 +271,12 @@ export type TileAction = "why" | "hand" | "quiet" | "camera" | "screen" | "mute"
  * tile showing its screen opens that on a tap); an agent I may talk to stopped
  * from speaking (or let speak), its camera off or on for everyone (once it is in), the screen it shows off for everyone,
  * muted for me, its profile and out of the call; a person muted for me, and for owners and admins their microphone off
- * for everyone (while it is on) and out of the call (the phone has no person's profile to open).
+ * for everyone (while it is on) and out of the call (the phone has no person's profile to open). In a direct call its
+ * people take out a guest too, and a guest (`may.guest`: I am one) takes out nobody of theirs.
  */
 export function tileActions(
-  tile: Pick<Tile, "kind" | "me" | "muted" | "chip" | "screen">,
-  may: { talk: boolean; manage: boolean },
+  tile: Pick<Tile, "kind" | "me" | "muted" | "chip" | "screen" | "guest">,
+  may: { talk: boolean; manage: boolean; guest: boolean },
 ): TileAction[] {
   if (tile.me) return ["hand"];
   if (tile.kind === "agent") {
@@ -282,10 +286,10 @@ export function tileActions(
       ...(tile.screen ? (["screen"] as const) : []),
     ];
     return may.talk
-      ? [...why, "quiet", ...shown, "silence", "profile", "remove"]
+      ? [...why, "quiet", ...shown, "silence", "profile", ...(may.guest ? [] : (["remove"] as const))]
       : [...why, ...shown, "silence", "profile"];
   }
-  if (!may.manage) return ["silence"];
+  if (!may.manage) return tile.guest && !may.guest ? ["silence", "remove"] : ["silence"];
   return tile.muted ? ["silence", "remove"] : ["mute", "silence", "remove"];
 }
 
@@ -368,7 +372,8 @@ export const inElsewhere = (call: CallView, meId: string, hereCallId: string | n
 
 /**
  * The home's live calls: the ones I'm in on another device first, then the other channels' calls with someone in; never
- * this phone's, nor a DM's I'm not in (it rang me), nor an outside meeting, which nobody joins.
+ * this phone's, nor a DM's I'm not in (it rang me), nor an outside meeting, which nobody joins. A DM's I am a guest in
+ * stays: its conversation is on no list of mine, so this is the way back in.
  */
 export const HOME_CALLS = 3;
 export function homeCalls(
@@ -381,7 +386,7 @@ export function homeCalls(
   );
   return live
     .map((call) => ({ call, elsewhere: inElsewhere(call, meId, hereCallId) }))
-    .filter((c) => c.elsewhere || c.call.kind !== "dm")
+    .filter((c) => c.elsewhere || c.call.kind !== "dm" || c.call.guest)
     .sort((a, b) => Number(b.elsewhere) - Number(a.elsewhere))
     .slice(0, HOME_CALLS);
 }

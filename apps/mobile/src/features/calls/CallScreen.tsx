@@ -58,7 +58,7 @@ import {
   walksKey,
 } from "./logic";
 import { CallTile, RoundControl } from "./parts";
-import { useCall, useCalls } from "./queries";
+import { useCall, useCalls, useCallsTakeGuests } from "./queries";
 import { RecordingMark, useRecordingControl, useRecordingJoinNotice } from "./RecordingMark";
 import { isCapturing, liveRecordingOf } from "./recording";
 import { ScreenAgain, SharedScreen } from "./SharedScreen";
@@ -136,7 +136,7 @@ function Ring({ call, meId, answer }: { call: CallView; meId: string; answer: bo
   const [declining, setDeclining] = useState(false);
   const caller = callerOf(call, meId);
   const name = caller ? dir.nameOf({ type: caller.kind, id: caller.id }) : "";
-  const place = useCallPlace(call.channelId);
+  const place = useCallPlace(call.channelId, call.guest);
   // Answer pressed on the notification: answered once, as the screen opens.
   const answered = useRef(false);
   useEffect(() => {
@@ -181,7 +181,11 @@ function Ring({ call, meId, answer }: { call: CallView; meId: string; answer: bo
           {name || place}
         </Text>
         <Text variant="callout" tone="muted" style={styles.centred}>
-          {call.kind === "dm" ? t("mobile.phoneCall.ringing") : t("mobile.phoneCall.ringingIn", { place })}
+          {call.guest
+            ? t("call.guestName")
+            : call.kind === "dm"
+              ? t("mobile.phoneCall.ringing")
+              : t("mobile.phoneCall.ringingIn", { place })}
         </Text>
       </View>
       <View style={styles.ringActions}>
@@ -248,7 +252,7 @@ function RingOut({ delay, color, agent }: { delay: number; color: string; agent:
 
 function Join({ call }: { call: CallView }) {
   const { t } = useTranslation();
-  const place = useCallPlace(call.channelId);
+  const place = useCallPlace(call.channelId, call.guest);
   const { join, pending } = useJoinCall();
   const count = call.participants.filter(inCall).length;
   const recording = liveRecordingOf(call);
@@ -337,9 +341,10 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
   const orgId = useOrgId();
   const toast = useToast();
   const meId = useMeId() ?? "";
-  const place = useCallPlace(session.channelId);
-  const members = useChannelMembers(orgId, session.channelId);
+  const place = useCallPlace(session.channelId, session.guest);
+  const members = useChannelMembers(orgId, session.channelId, !session.guest);
   const channel = useChannels(orgId).data?.find((c) => c.id === session.channelId);
+  const guests = useCallsTakeGuests();
   const record = useRecordingControl(session, call);
   useRecordingJoinNotice(session, call);
   const recording = liveRecordingOf(call);
@@ -415,7 +420,13 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
     if (session.idle === "prompt") playSound("attention");
   }, [session.idle]);
 
-  const openChat = () => router.push(`/chat/${session.channelId}?end=1`);
+  /** The line in place of the chat, for a guest, whose the conversation isn't. */
+  const [chatNote, setChatNote] = useState(false);
+  const openChat = () => {
+    if (!session.guest) return router.push(`/chat/${session.channelId}?end=1`);
+    setTipFor(null);
+    setChatNote(true);
+  };
   // As the web's dialog: the conversation's people, then the agents, under one search; a person rings on every device
   // of theirs, an agent joins. Who is in the call already, or on their way, comes last, off, with why: left out, they
   // would read as missing.
@@ -426,6 +437,8 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
       agents: dir.agents.filter((a) => !a.former),
       members: members.data,
       mayAdd: channel?.can?.manage === true,
+      dm: call?.kind === "dm",
+      guests,
       participants: call?.participants ?? [],
       present: new Set(
         session.members.flatMap((m) => {
@@ -449,7 +462,7 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
       ...choices.people.map((p) => ({
         key: `person:${p.userId}`,
         label: p.name,
-        ...(p.joins ? { sub: t("call.inviteJoins") } : {}),
+        ...(p.guest ? { sub: t("call.inviteGuest"), subLines: 0 } : p.joins ? { sub: t("call.inviteJoins") } : {}),
         leading: { kind: "person" as const, userId: p.userId },
         section: t("call.invitePeople"),
       })),
@@ -495,7 +508,11 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
       tile.kind === "agent" ? (dir.anyAgent(tile.id)?.name ?? "") : dir.nameOf({ type: "person", id: tile.id });
     const silenced = session.silenced.includes(tile.identity);
     const failed = (error: unknown) => toast({ title: errorText(t, error, i18n.language), icon: "x" });
-    const may = { talk: dir.anyAgent(tile.id)?.canTalk !== false, manage: can(org, "manage_members") };
+    const may = {
+      talk: dir.anyAgent(tile.id)?.canTalk !== false,
+      manage: can(org, "manage_members"),
+      guest: session.guest,
+    };
     const offer: Record<TileAction, Parameters<typeof showActionSheet>[1][number]> = {
       why: {
         label: tile.ai ? callAiShort(t, tile.ai, i18n.language) : "",
@@ -547,7 +564,7 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
       },
     };
     const actions = tileActions(tile, may).map((action) => offer[action]);
-    showActionSheet(name || t("mobile.phoneCall.more"), actions);
+    showActionSheet(name || t("mobile.phoneCall.more"), actions, tile.guest ? t("call.guestMark") : undefined);
   };
   /** Who is in the call, raised hands first in the order raised; a pick opens what can be done to them. */
   const people = async () => {
@@ -556,6 +573,7 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
       const place = key.startsWith("hand:") ? hands.indexOf(tile.identity) + 1 : 0;
       const sub = [
         place ? t("call.roster.handPlace", { place }) : null,
+        tile.guest ? t("call.guestMark") : null,
         tile.kind !== "agent" ? null : tile.ai ? callAiShort(t, tile.ai, i18n.language) : t("call.page.agent"),
         tile.muted ? t("call.micOff") : null,
         tile.chip === "reconnecting" ? t("call.reconnecting") : null,
@@ -602,7 +620,15 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
           label: session.deafened ? t("call.voice.undeafen") : t("call.voice.deafen"),
           leading: { kind: "icon", name: session.deafened ? "sound" : "mute" },
         },
-        { key: "invite", label: t("mobile.phoneCall.inviteAgent"), leading: { kind: "icon", name: "plus" } },
+        ...(session.guest
+          ? []
+          : [
+              {
+                key: "invite",
+                label: t("mobile.phoneCall.inviteAgent"),
+                leading: { kind: "icon" as const, name: "plus" as const },
+              },
+            ]),
         // The phone's side of the web's camera panel: which camera, while it is on (its own tile is the preview).
         ...(session.camera
           ? [{ key: "flip", label: t("mobile.plus.flip"), leading: { kind: "icon" as const, name: "replay" as const } }]
@@ -874,6 +900,14 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
               <Button variant="secondary" label={t("mobile.phoneCall.close")} onPress={() => setTipFor(null)} />
               <Button variant="primary" label={t("mobile.phoneCall.openChat")} onPress={openChat} />
             </View>
+          </View>
+        ) : chatNote ? (
+          <View style={[styles.card, { backgroundColor: colors.raised, boxShadow: shadows.e2 }]}>
+            <Text variant="title">{t("call.page.chat")}</Text>
+            <Text variant="subhead" tone="muted">
+              {t("call.guestChat")}
+            </Text>
+            <Button variant="secondary" wide label={t("mobile.phoneCall.close")} onPress={() => setChatNote(false)} />
           </View>
         ) : session.idle === "prompt" ? (
           <View style={[styles.card, { backgroundColor: colors.raised, boxShadow: shadows.e2 }]}>

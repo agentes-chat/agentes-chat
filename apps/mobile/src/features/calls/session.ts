@@ -84,6 +84,8 @@ export interface CallSession {
   orgId: string;
   callId: string;
   channelId: string;
+  /** I am a guest in it: in the call alone, never in the conversation it is of. */
+  guest: boolean;
   /** This person's own identity in the room (`u:<id>`). */
   me: string;
   startedAt: number;
@@ -276,6 +278,8 @@ export async function joinCall(input: {
   join: CallJoin;
   /** The call's kind, when this phone started it. */
   kind?: string;
+  /** I am a guest in it (`CallView.guest`). */
+  guest?: boolean | undefined;
   /** The workspace's realtime connection: the call's media list and room events come over it. */
   realtime?: CallRealtime | null;
 }) {
@@ -295,6 +299,7 @@ export async function joinCall(input: {
     orgId: input.orgId,
     callId: input.callId,
     channelId: input.channelId,
+    guest: input.guest === true,
     me: `u:${input.meId}`,
     startedAt: now,
     started: input.kind !== undefined,
@@ -400,6 +405,7 @@ function connectMedia(join: CallJoin, mic: boolean, muted = false): Promise<Room
       join,
       callId: call.callId,
       channelId: call.channelId,
+      guest: call.guest,
       me: call.me,
       mic,
       muted,

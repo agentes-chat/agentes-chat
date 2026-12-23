@@ -108,6 +108,8 @@ export interface SfuRoomInput {
   join: SfuJoin;
   callId: string;
   channelId: string;
+  /** I am a guest in the call: its conversation's topic refuses me, and its end comes with my own events. */
+  guest?: boolean;
   /** This person's identity (`u:<id>`). */
   me: string;
   /** Whether this person allowed the microphone. Refused, the call is listen-only. */
@@ -324,11 +326,15 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
             members();
           } else h.onData(r.kind, r.from, r.text);
         }
-      }),
-      o.realtime.subscribe(o.channelId, (event) => {
         if (callEndedIn(event, o.callId)) end();
       }),
     );
+    if (!o.guest)
+      offs.push(
+        o.realtime.subscribe(o.channelId, (event) => {
+          if (callEndedIn(event, o.callId)) end();
+        }),
+      );
   }
 
   /** Whether my microphone brings anything while it is on, by the web's rules (`micSenseStep`). */

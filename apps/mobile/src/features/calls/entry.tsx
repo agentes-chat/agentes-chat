@@ -55,8 +55,9 @@ export function ControlTakenOver() {
   return null;
 }
 
-/** Where a call happens, in words: a channel's name, or who a DM is with. */
-export function useCallPlace(channelId: string | undefined): string {
+/** Where a call happens, in words: a channel's name, who a DM is with, or "Direct call" for a guest in it. */
+export function useCallPlace(channelId: string | undefined, guest = false): string {
+  const { t } = useTranslation();
   const orgId = useOrgId();
   const channels = useChannels(orgId);
   const dms = useDms(orgId);
@@ -64,7 +65,7 @@ export function useCallPlace(channelId: string | undefined): string {
   const dm = dms.data?.find((d) => d.channelId === channelId);
   if (dm) return dm.with.name;
   const channel = channels.data?.find((c) => c.id === channelId);
-  return channel ? `#${channel.name}` : "";
+  return channel ? `#${channel.name}` : guest ? t("call.guestName") : "";
 }
 
 /** "In a call" (or "In a call in #standup" where that channel is mine to see) for a profile; null when not in one. */
@@ -119,6 +120,7 @@ export function useStartCall() {
           meId,
           join: answer.join,
           kind: answer.call.kind,
+          guest: answer.call.guest,
           realtime: connection,
         });
       } catch (error) {
@@ -138,6 +140,7 @@ export function useJoinCall() {
   const { connection } = useRealtime();
   const orgId = useOrgId();
   const meId = useMeId();
+  const qc = useQueryClient();
   const toast = useToast();
   const { t, i18n } = useTranslation();
   const [pending, setPending] = useState(false);
@@ -148,14 +151,15 @@ export function useJoinCall() {
       try {
         await callLeft();
         const answer = await answerWithin(calls.token(orgId, callId), JOIN_LIMIT_MS);
-        await joinCall({ calls, orgId, callId, channelId, meId, join: answer, realtime: connection });
+        const guest = qc.getQueryData<CallView>(callKeys.call(orgId, callId))?.guest;
+        await joinCall({ calls, orgId, callId, channelId, meId, join: answer, guest, realtime: connection });
       } catch (error) {
         toast({ title: errorText(t, error, i18n.language), icon: "x" });
       } finally {
         setPending(false);
       }
     },
-    [calls, orgId, meId, toast, t, i18n.language, pending, connection],
+    [calls, orgId, meId, qc, toast, t, i18n.language, pending, connection],
   );
   return { join, pending };
 }
@@ -265,7 +269,7 @@ function LiveCallNotice({ call, elsewhere }: { call: CallView; elsewhere: boolea
   const { t } = useTranslation();
   const { colors } = useTheme();
   const surface = useSurface();
-  const place = useCallPlace(call.channelId);
+  const place = useCallPlace(call.channelId, call.guest);
   const { start, pending } = useStartCall();
   const count = call.participants.filter(inCall).length;
   const title = elsewhere ? t("mobile.phoneCall.inElsewhereHome") : t("mobile.phoneCall.liveIn", { count });
