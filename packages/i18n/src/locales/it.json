@@ -6090,6 +6090,10 @@
       "other": "Approva"
     },
     "refuse": "Rifiuta",
+    "allow": "Consenti",
+    "onlyCanAllow": "Solo {{name}} può consentirlo",
+    "personalBrowser": "il tuo browser “{{name}}”",
+    "personalBrowserLasts": "Il tuo Chrome, con i tuoi account già aperti, per questo agente nelle tue chat con lui. Toglilo quando vuoi in Dispositivi.",
     "viewDiff": "Vedi diff",
     "viewInChannel": "Vedi nel canale",
     "group": "Richiesta di approvazione",
@@ -6406,6 +6410,7 @@
       "stoppedForF": "Ferma da {{time}}",
       "stoppedForM": "Fermo da {{time}}",
       "openThread": "Apri la conversazione",
+      "whole": "Vedi il messaggio completo",
       "approval": "chiede l'approvazione",
       "decide": "Decidi in Approvazioni",
       "wants": "<b>{{name}}</b> vuole <b>{{action}}</b>",
@@ -15409,7 +15414,9 @@
       },
       "full": "Quasi pieno, restano {{free}}. Un agente può svuotare cache e file temporanei ed eliminare ciò che nessuno usa più.",
       "ask": "Libera spazio sul computer dello spazio di lavoro: svuota cache e file temporanei (gestori di pacchetti, browser, strumenti di build), cartelle node_modules e immagini di container che nessuno usa, poi dimmi cos'altro occupa più spazio.",
-      "bigger": "Un altro piano include {{gb}} GB di archiviazione."
+      "bigger": "Un altro piano include {{gb}} GB di archiviazione.",
+      "agents": "Archiviazione per agente",
+      "agentsAll": "Vedi tutti e {{count}}"
     },
     "usage": {
       "files": "{{size}} di file",
@@ -20152,6 +20159,7 @@
         "movedOn": "Proseguito senza",
         "allowed": "{{owner}} ha detto sì per {{deviceName}}",
         "allowedAny": "Può usare {{deviceName}}",
+        "permissionAllowed": "Consentito: {{permission}} su {{deviceName}}",
         "denied": "{{owner}} ha detto no per {{deviceName}}",
         "deniedAny": "Non può usare {{deviceName}}",
         "gaveUp": "Attesa di {{deviceName}} interrotta dopo un giorno",

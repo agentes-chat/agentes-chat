@@ -378,6 +378,11 @@ export interface MachineLoad {
    */
   diskParts?: DiskParts;
   /**
+   * What each agent's home holds, all kinds together (GB by agent id, one decimal, the largest `DISK_AGENTS_MAX`),
+   * measured with `diskParts`. Absent where it is, and from an older runner, as `oomKills`.
+   */
+  diskAgents?: Record<string, number>;
+  /**
    * What the agents' temporary folders hold in memory now (GB), ADR 0243: system mode on Linux. Absent from an older
    * runner: no protocol number, as `oomKills`.
    */
@@ -388,6 +393,9 @@ export interface MachineLoad {
 export const DISK_PARTS = ["projects", "apps", "agents", "caches", "system"] as const;
 export type DiskPart = (typeof DISK_PARTS)[number];
 export type DiskParts = Record<DiskPart, number>;
+
+/** The most agents `MachineLoad.diskAgents` names: the largest homes. */
+export const DISK_AGENTS_MAX = 200;
 
 /** How often the runner measures `diskParts`: `du` walks the whole disk. */
 export const DISK_PARTS_MS = 6 * 3600_000;
@@ -4599,6 +4607,8 @@ export interface MachineReplies {
     /** Protocol 52: the page size its browser emulates (`agentes:viewport`) after the command; absent at its own. */
     emulated?: NonNullable<BrowserViewport>;
     tabs?: BrowserTabs;
+    /** Asked on the agent's desktop, its browser runs without a window for now: nobody who watches that desktop sees it. */
+    offDesktop?: true;
   };
   /** `false`: there was no session. */
   "browser.stop": { stopped: boolean };
@@ -4618,6 +4628,7 @@ export interface MachineReplies {
     /** As `browser.act`'s, after the batch. */
     emulated?: NonNullable<BrowserViewport>;
     tabs?: BrowserTabs;
+    offDesktop?: true;
   };
   /** `false`: nothing was started (it runs or starts already, a person has the browser, or no room). */
   "browser.warm": { started: boolean; setup?: BrowserSetup };
@@ -6558,8 +6569,14 @@ export function parseMachineLoad(v: unknown): MachineLoad | null {
     ...(between(v.agentTmpRamGb, 0, 1e6) ? { agentTmpRamGb: v.agentTmpRamGb } : {}),
     ...(between(v.diskGb, 0, 1e6) ? { diskGb: v.diskGb } : {}),
     ...(isDiskParts(v.diskParts) ? { diskParts: pickDiskParts(v.diskParts) } : {}),
+    ...(isDiskAgents(v.diskAgents) ? { diskAgents: v.diskAgents } : {}),
   };
 }
+
+const isDiskAgents = (v: unknown): v is Record<string, number> =>
+  isObject(v) &&
+  Object.keys(v).length <= DISK_AGENTS_MAX &&
+  Object.entries(v).every(([id, gb]) => isAccountId(id) && between(gb, 0, 1e6));
 
 const isDiskParts = (v: unknown): v is DiskParts => isObject(v) && DISK_PARTS.every((k) => between(v[k], 0, 1e6));
 const pickDiskParts = (v: DiskParts) => Object.fromEntries(DISK_PARTS.map((k) => [k, v[k]])) as DiskParts;

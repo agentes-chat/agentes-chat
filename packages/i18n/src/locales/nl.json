@@ -5898,6 +5898,10 @@
       "other": "Goedkeuren"
     },
     "refuse": "Weigeren",
+    "allow": "Toestaan",
+    "onlyCanAllow": "Alleen {{name}} kan dit toestaan",
+    "personalBrowser": "je browser ‘{{name}}’",
+    "personalBrowserLasts": "Je eigen Chrome, ingelogd op je accounts, voor deze agent in je chats met hem. Haal hem altijd weg via Apparaten.",
     "viewDiff": "Diff bekijken",
     "viewInChannel": "Bekijken in kanaal",
     "group": "Goedkeuringsverzoek",
@@ -6190,6 +6194,7 @@
       "stoppedForF": "{{time}} gestopt",
       "stoppedForM": "{{time}} gestopt",
       "openThread": "Het gesprek openen",
+      "whole": "Het hele bericht bekijken",
       "approval": "vraagt om goedkeuring",
       "decide": "Beslissen bij Goedkeuringen",
       "wants": "<b>{{name}}</b> wil <b>{{action}}</b>",
@@ -14906,7 +14911,9 @@
       },
       "full": "Bijna vol, nog {{free}} over. Een agent kan caches en tijdelijke bestanden legen en verwijderen wat niemand meer gebruikt.",
       "ask": "Maak ruimte vrij op de computer van de werkruimte: leeg caches en tijdelijke bestanden (pakketbeheerders, browsers, buildtools), node_modules-mappen en container-images die niemand gebruikt, en vertel me daarna wat verder de meeste ruimte inneemt.",
-      "bigger": "Een ander abonnement heeft {{gb}} GB opslag."
+      "bigger": "Een ander abonnement heeft {{gb}} GB opslag.",
+      "agents": "Opslag per agent",
+      "agentsAll": "Alle {{count}} bekijken"
     },
     "usage": {
       "files": "{{size}} aan bestanden",
@@ -19588,6 +19595,7 @@
         "movedOn": "Zonder verder gegaan",
         "allowed": "{{owner}} zei ja tegen {{deviceName}}",
         "allowedAny": "Mag {{deviceName}} gebruiken",
+        "permissionAllowed": "Toegestaan: {{permission}} op {{deviceName}}",
         "denied": "{{owner}} zei nee tegen {{deviceName}}",
         "deniedAny": "Mag {{deviceName}} niet gebruiken",
         "gaveUp": "Na een dag gestopt met wachten op {{deviceName}}",

@@ -5873,6 +5873,10 @@
       "other": "Onayla"
     },
     "refuse": "Reddet",
+    "allow": "İzin ver",
+    "onlyCanAllow": "Buna yalnızca {{name}} izin verebilir",
+    "personalBrowser": "tarayıcın “{{name}}”",
+    "personalBrowserLasts": "Hesaplarında oturumu açık kendi Chrome’un, bu ajanla yaptığın sohbetlerde onun için. İstediğin zaman Cihazlar’dan kaldır.",
     "viewDiff": "Farkları gör",
     "viewInChannel": "Kanalda gör",
     "group": "Onay isteği",
@@ -6163,6 +6167,7 @@
       "stoppedForF": "{{time}} süredir durdu",
       "stoppedForM": "{{time}} süredir durdu",
       "openThread": "Sohbeti aç",
+      "whole": "Mesajın tamamını gör",
       "approval": "onay istiyor",
       "decide": "Onaylar bölümünde karar verin",
       "wants": "<b>{{name}}</b> şunu yapmak istiyor: <b>{{action}}</b>",
@@ -14766,7 +14771,9 @@
       },
       "full": "Neredeyse dolu, {{free}} kaldı. Bir ajan önbellekleri ve geçici dosyaları temizleyebilir, kimsenin artık kullanmadığını silebilir.",
       "ask": "Çalışma alanının bilgisayarında yer aç: önbellekleri ve geçici dosyaları (paket yöneticileri, tarayıcılar, derleme araçları), kimsenin kullanmadığı node_modules klasörlerini ve kapsayıcı imajlarını temizle, sonra başka neyin en çok yer kapladığını söyle.",
-      "bigger": "Başka bir plan {{gb}} GB depolama ile gelir."
+      "bigger": "Başka bir plan {{gb}} GB depolama ile gelir.",
+      "agents": "Ajana göre depolama",
+      "agentsAll": "{{count}} tanesini gör"
     },
     "usage": {
       "files": "{{size}} dosya",
@@ -19448,6 +19455,7 @@
         "movedOn": "Onsuz devam edildi",
         "allowed": "{{owner}}, {{deviceName}} için evet dedi",
         "allowedAny": "{{deviceName}} kullanımına izin verildi",
+        "permissionAllowed": "İzin verildi: {{deviceName}} üzerinde {{permission}}",
         "denied": "{{owner}}, {{deviceName}} için hayır dedi",
         "deniedAny": "{{deviceName}} kullanımına izin verilmedi",
         "gaveUp": "{{deviceName}} için bekleme bir gün sonra bırakıldı",

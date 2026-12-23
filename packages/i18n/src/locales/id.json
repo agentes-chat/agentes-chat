@@ -5684,6 +5684,10 @@
       "other": "Setujui"
     },
     "refuse": "Tolak",
+    "allow": "Izinkan",
+    "onlyCanAllow": "Hanya {{name}} yang bisa mengizinkan",
+    "personalBrowser": "browser kamu “{{name}}”",
+    "personalBrowserLasts": "Chrome milikmu sendiri, sudah masuk ke akun-akunmu, untuk agen ini di obrolanmu dengannya. Hapus kapan saja di Perangkat.",
     "viewDiff": "Lihat diff",
     "viewInChannel": "Lihat di kanal",
     "group": "Permintaan persetujuan",
@@ -5951,6 +5955,7 @@
       "stoppedForF": "Berhenti selama {{time}}",
       "stoppedForM": "Berhenti selama {{time}}",
       "openThread": "Buka percakapan",
+      "whole": "Lihat seluruh pesan",
       "approval": "meminta persetujuan",
       "decide": "Putuskan di Persetujuan",
       "wants": "<b>{{name}}</b> ingin <b>{{action}}</b>",
@@ -14291,7 +14296,9 @@
       },
       "full": "Hampir penuh, tersisa {{free}}. Agen bisa membersihkan cache dan file sementara serta menghapus yang tidak dipakai lagi.",
       "ask": "Kosongkan ruang di komputer ruang kerja: bersihkan cache dan file sementara (manajer paket, browser, alat build), folder node_modules, dan image kontainer yang tidak dipakai siapa pun, lalu beri tahu saya apa lagi yang paling banyak memakai ruang.",
-      "bigger": "Paket lain punya penyimpanan {{gb}} GB."
+      "bigger": "Paket lain punya penyimpanan {{gb}} GB.",
+      "agents": "Penyimpanan per agen",
+      "agentsAll": "Lihat semua {{count}}"
     },
     "usage": {
       "files": "{{size}} file",
@@ -18914,6 +18921,7 @@
         "movedOn": "Lanjut tanpa perangkat itu",
         "allowed": "{{owner}} mengizinkan {{deviceName}}",
         "allowedAny": "Diizinkan memakai {{deviceName}}",
+        "permissionAllowed": "Diizinkan: {{permission}} di {{deviceName}}",
         "denied": "{{owner}} tidak mengizinkan {{deviceName}}",
         "deniedAny": "Tidak diizinkan memakai {{deviceName}}",
         "gaveUp": "Berhenti menunggu {{deviceName}} setelah sehari",

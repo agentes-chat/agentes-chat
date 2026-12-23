@@ -20,14 +20,12 @@ import {
   type AgentScope,
   ALL_AGENTS,
   DISK_PARTS_MS,
-  type DiskParts,
   isAccountId,
   isAccountKind,
   isOsPermission,
   LOAD_SAMPLE_MS,
   MACHINE_PROTOCOL_VERSION,
   type MachineAgent,
-  type MachineEgress,
   type MachineOs,
   type MachineReplies,
   type MachineRequest,
@@ -150,7 +148,7 @@ import {
 import { type ConnectionOutcome, type Dial, RunnerConnection } from "./connection";
 import { DesktopManager } from "./desktop";
 import { DesktopSessions, type DesktopUser, runnerUser, systemDesktopUser } from "./desktop-session";
-import { agentsDisk, diskLayout, keepDiskParts, keptDiskParts, measureDiskParts } from "./disk-parts";
+import { agentsDisk, type DiskMeasure, diskLayout, keepDiskParts, keptDiskParts, measureDiskParts } from "./disk-parts";
 import { EgressObservation, probeEgress } from "./egress";
 import {
   EGRESS_RELAY_SOCKET,
@@ -566,8 +564,8 @@ export class RunnerDaemon implements RequestObserver {
   private refused: { token: string; reason: ConnectionOutcome["reason"] } | null = null;
   private agents: MachineAgent[] = [];
   private egress = new EgressObservation();
-  /** The address every start page was last written with; undefined after a write that failed. */
-  private startPagesEgress: MachineEgress | null | undefined = null;
+  /** The start pages couldn't be written: the next look at the network tries again. */
+  private startPagesFailed = false;
   private probingEgress = false;
   /** The agent and network last looked through, and the regular looks passed over since (`EGRESS_IDLE_SKIPS`). */
   private egressLook = { through: "", skipped: 0 };
@@ -615,8 +613,8 @@ export class RunnerDaemon implements RequestObserver {
   /** The computer's shared folder (ADR 0115) once the session made it, and its last measured size. */
   private shared: string | null = null;
   private sharedGb: number | undefined;
-  /** What takes the workspace disk by kind (`disk-parts.ts`), once measured or kept from before a restart. */
-  private diskParts: DiskParts | null = null;
+  /** What takes the workspace disk by kind and by agent (`disk-parts.ts`), once measured or kept from before a restart. */
+  private diskParts: DiskMeasure | null = null;
   private measuringDisk = false;
   /** System mode's folder (real path) and group, for `shareFiles`; null elsewhere. */
   private sharedGroup: Required<SharedSpec> | null = null;
@@ -1187,7 +1185,7 @@ export class RunnerDaemon implements RequestObserver {
             this.load.add(l && oomKills !== undefined ? { ...l, oomKills } : l, undefined, {
               ...diskFigures(d),
               ...(this.sharedGb === undefined ? {} : { sharedGb: this.sharedGb }),
-              ...(this.diskParts ? { diskParts: this.diskParts } : {}),
+              ...(this.diskParts ? { diskParts: this.diskParts.parts, diskAgents: this.diskParts.agents } : {}),
               ...(this.stored?.mode === "system" && process.platform === "linux"
                 ? { agentTmpRamGb: Math.round((agentTmpMemoryBytes() / 2 ** 30) * 10) / 10 }
                 : {}),
@@ -2478,14 +2476,14 @@ export class RunnerDaemon implements RequestObserver {
       if (this.session === session && generation === this.egressGeneration) {
         const egress = this.egress.current;
         if (egress && egress !== before) session.connection.send({ type: "pong", at: this.now(), egress });
-        if (egress !== this.startPagesEgress) this.updateStartPages();
+        if (this.startPagesFailed) this.updateStartPages();
       } else if (this.session && !this.stopped) void this.sampleEgress();
     }
   }
 
   private startPageData(agentId: string): StartPageData {
     const { locale, look, accent } = this.agents.find((a) => a.id === agentId) ?? {};
-    return { locale, look, accent, egress: this.egress.current };
+    return { locale, look, accent };
   }
 
   private updateStartPages() {
@@ -2497,9 +2495,9 @@ export class RunnerDaemon implements RequestObserver {
           if (agent) prepareSystemStartPage(user, agent, this.startPageData(agent.id));
         }
       } else this.session.browser.updateStartPages();
-      this.startPagesEgress = this.egress.current;
+      this.startPagesFailed = false;
     } catch {
-      this.startPagesEgress = undefined;
+      this.startPagesFailed = true;
       this.opts.log("Could not update the browser start page");
     }
   }
@@ -2629,7 +2627,7 @@ export class RunnerDaemon implements RequestObserver {
     if (kept) this.diskParts ??= keptDiskParts(this.opts.home, DISK_PARTS_MS);
     if (kept && this.diskParts) return;
     this.measuringDisk = true;
-    void measureDiskParts(diskLayout(workspace))
+    void measureDiskParts(diskLayout(workspace, readAgentUsers(this.opts.home)))
       .then((parts) => {
         if (!parts) return;
         this.diskParts = parts;

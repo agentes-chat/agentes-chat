@@ -44,6 +44,7 @@ import {
 } from "../authority";
 import { type CostKind, costlyGate, costlyKind, LONG_STEPS, unrequested } from "../brakes";
 import { browserProfilesFor } from "../browser/profiles";
+import { runBrowserMachine } from "../browser/status";
 import { SEND_DM_TOOL } from "../chat-tools";
 import { CODE_SESSION_HIDDEN_TOOLS } from "../code-session-tools";
 import {
@@ -836,6 +837,7 @@ export function createToolGateway(deps: {
     let sandbox: ReturnType<typeof getSandboxSettings> | undefined;
     let profiles: ReturnType<typeof browserProfilesFor> | undefined;
     let computer: ReturnType<typeof toolMachineId> | undefined;
+    let browserMachine: Promise<string | null> | undefined;
     const run: ListedFor | undefined = authority
       ? {
           authority,
@@ -845,6 +847,10 @@ export function createToolGateway(deps: {
           profiles: () => (profiles ??= browserProfilesFor(ctx.db, ctx.orgId, ctx.agentId)),
           computer: () =>
             (computer ??= getAgentCached(ctx.db, ctx.orgId, ctx.agentId).then((a) => toolMachineId(ctx.db, a, ctx))),
+          browserMachine: () =>
+            (browserMachine ??= claimed
+              ? Promise.resolve(claimed.browserMachineId)
+              : runBrowserMachine(ctx.db, ctx.runId)),
         }
       : undefined;
     // Sources are independent reads: all run at once, and the merge below keeps their order.
