@@ -155,12 +155,13 @@ export const ArchivedChannels: StoryObj = {
   tags: ["narrow"],
 };
 
-/** Edit profile from the account menu, then Change photo there: the face to build or a picture to upload. */
+/** The profile from the account menu's first line, then Change photo there: the face to build or a picture to upload. */
 export const ChangePhoto: StoryObj = screen(HOME, {
   play: async () => {
     await openNav();
     await userEvent.click(await visible(/^Account: /));
-    await userEvent.click(await page().findByRole("menuitem", { name: "Edit profile" }, { timeout: 5000 }));
+    const [me] = await page().findAllByRole("menuitem", {}, { timeout: 5000 });
+    await userEvent.click(me as HTMLElement);
     const profile = await dialogOpen("Your profile in this workspace");
     await userEvent.click(within(profile).getByRole("button", { name: "Change photo" }));
     await dialogOpen("How do you want to appear?");

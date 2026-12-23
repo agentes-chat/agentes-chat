@@ -263,7 +263,7 @@ function CommandMenuOpen({
       if (!listsAgent(org, a)) continue;
       const mark = <AgentAvatar agentId={a.id} size="sm" name={a.name} />;
       const keywords = [a.handle, t("palette.agentKeywords")].join(" ");
-      // The agent's name alone finds its page; a word past it finds the rest, never a dozen "Ada ·" rows for "ada".
+      // The agent's name alone finds its conversation; a word past it finds the rest, never a dozen "Ada ·" rows.
       const subject = `${a.name} ${a.handle}`;
       const params = { orgId, agentId: a.id };
       // Who manages the agent changes everything; its owner who thinks, its look, audience and computer (the server's
@@ -293,7 +293,8 @@ function CommandMenuOpen({
           keywords,
           mark,
           searchOnly: true,
-          subject: tab === "overview" ? undefined : subject,
+          // Someone it can't be written to has no conversation row: the page is then what its name finds.
+          subject: tab === "overview" && !startsDm(org, a) ? undefined : subject,
           onSelect: () =>
             void navigate({
               to: "/org/$orgId/agents/$agentId",
@@ -419,19 +420,20 @@ function CommandMenuOpen({
     (q: string): PaletteItem[] => {
       const text = q.trim();
       if (!text) return [];
-      // "theo, resume a semana" → just Theo; otherwise the first three.
+      // "theo, resume a semana" → just Theo, whose name alone is its conversation's row; otherwise the first three.
       const named = askable.filter((a) => text.toLowerCase().startsWith(a.name.toLowerCase()));
       const targets = (named.length > 0 ? named : askable).slice(0, 3);
-      return targets.map((a) => {
+      return targets.flatMap((a) => {
         const body = named.length > 0 ? text.slice(a.name.length).replace(/^[\s,:]+/, "") : text;
+        if (!body) return [];
         return {
           key: `ask:${a.id}`,
           group: t("palette.ask"),
-          label: t("palette.askLabel", { name: a.name, text: body || text }),
+          label: t("palette.askLabel", { name: a.name, text: body }),
           sub: t("palette.newConversation"),
           mark: <AgentAvatar agentId={a.id} size="sm" name={a.name} />,
           onSelect: () => {
-            setDraftFor(`agent:${a.id}`, body || text);
+            setDraftFor(`agent:${a.id}`, body);
             void navigate({ to: "/org/$orgId/dm/agent/$agentId", params: { orgId: org.id, agentId: a.id } });
           },
         };

@@ -177,7 +177,7 @@ describe("finding the settings", () => {
     if (state.me?.organizations[0]) state.me.organizations[0].role = "member";
     await go("issues", state);
     const menu = await openMenu(screen().getByRole("button", { name: "Menu do workspace Acme" }));
-    expect(options(menu)).toEqual(["Membros", "Aplicativos", "Skills", "Configurações do workspace"]);
+    expect(options(menu)).toEqual(["Pessoas", "Aplicativos", "Skills", "Configurações do workspace"]);
   });
 
   test("no gear in a team's sidebar: Configurações is in my face's menu", async () => {
