@@ -8445,12 +8445,14 @@ html:not([data-pointer]) .machine-page__agent:focus-visible {
   grid-column: 2 / -1;
   gap: 0;
 }
+/* Led by an icon, not a face: its slot is a line of the words, so the row's room above them is the room under them. */
 .machine-folder {
+  --mediarow-face: 20px;
   row-gap: 0;
 }
-/* Words and an icon alone, nothing ending the line: the line is the words', so the row keeps its room above too. */
-.machine-folder:not(:has(> .ac-mediarow__end > *)) {
-  --mediarow-axis: 20px;
+/* Who uses it ends the line, a face tall. */
+.machine-folder:not(.ac-mediarow--control):has(> .ac-mediarow__end > .machine-folder__agents) {
+  --mediarow-axis: 24px;
 }
 .machine-folder__name {
   font-weight: 600;
