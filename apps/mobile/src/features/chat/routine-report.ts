@@ -50,8 +50,10 @@ const START_ITEMS = 3;
 
 const LETTER = /[\p{L}\p{N}]/u;
 /** A sentence in bold that opens a text, after an emoji at most, and what follows it on its line. */
-const BOLD_OPENING = /^([^\p{L}\p{N}*]*)\*\*((?:(?!\*\*).)+)\*\*(.*)$/u;
-const unbold = (text: string) => text.replace(/\*\*/g, "").trim();
+const BOLD_OPENING = /^([^\p{L}\p{N}*]*)\*\*((?:`[^`]*`|(?!\*\*)[^`])+)\*\*(.*)$/u;
+/** Without the marks of what is in bold, which a title is already; code keeps its own ("`2 ** 3`"). */
+const unbold = (text: string) =>
+  text.replace(/(`[^`]*`)|\*\*((?:`[^`]*`|(?!\*\*)[^`])+)\*\*/g, (all, code, bold) => (code ? all : bold)).trim();
 /** The emoji a line ends on, and the space before it. */
 const LAST_EMOJI = /\s+(?=[^\p{L}\p{N}\s]*\p{Extended_Pictographic}[^\p{L}\p{N}\s]*$)/u;
 /**
@@ -72,9 +74,9 @@ function titleOf(line: string, alone: boolean): { title: string; after: string }
     // Nothing but an emoji or a mark after it: the whole line is the title.
     if (!LETTER.test(more)) return fits(`${lead}${said}${more}`);
     // A whole sentence, then the rest of its paragraph. A label ("**Impact:** ...") or a name in bold is no title.
-    const ended = /[.!?…]$/.test(said.trim());
-    const point = more.match(/^\s*[.!?…]+\s+/);
-    if (ended || point) return fits(`${lead}${said}`, more.slice(ended ? 0 : (point?.[0].length ?? 0)).trim());
+    if (/[.!?…]$/.test(said.trim())) return fits(`${lead}${said}`, more.trim());
+    const point = more.match(/^\s*([.!?…]+)\s+/);
+    if (point) return fits(`${lead}${said}${point[1]}`, more.slice(point[0].length).trim());
   }
   // A short line that something follows: agents often open a report with its news on a line, in no bold.
   return !alone && wordsIn(line) <= REPORT_LINE_MAX ? fits(line) : null;

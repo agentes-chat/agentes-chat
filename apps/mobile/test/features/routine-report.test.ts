@@ -42,8 +42,9 @@ describe("what a report says first", () => {
     expect(report?.title).toBe("O deploy das 14:02 derrubou o login");
     expect(report?.lines).toEqual([]);
     expect(report?.rest).toBe(`${LONG}\n\n**Já voltou.** ${LATER}`);
-    // The period may stand outside the marks.
-    expect(readReport(`**Tudo no ar**. ${LONG}`)?.rest).toBe(LONG);
+    // The period may stand outside the marks, and anything else that ends the sentence stays with it.
+    expect(readReport(`**Tudo no ar**. ${LONG}`)).toMatchObject({ title: "Tudo no ar", rest: LONG });
+    expect(readReport(`**O que mudou**? ${LONG}`)).toMatchObject({ title: "O que mudou?", rest: LONG });
     // An emoji before or after it stays with it.
     expect(readReport(`🎉 **Mais uma assinatura!** ${LONG}`)?.title).toBe("🎉 Mais uma assinatura!");
     // One it ends on wraps with its last word, never alone on a line of its own.
@@ -53,6 +54,19 @@ describe("what a report says first", () => {
 
   test("a heading is the title", () => {
     expect(readReport(`## Resumo da semana\n\n${LONG}`)?.title).toBe("Resumo da semana");
+    expect(readReport(`## **Novidades** do C#\n\n${LONG}`)?.title).toBe("Novidades do C#");
+  });
+
+  test("what code says stays as it was written", () => {
+    expect(readReport(`**Troquei \`x ** 2\` por \`x * x\`.** ${LONG}`)).toMatchObject({
+      title: "Troquei `x ** 2` por `x * x`",
+      rest: LONG,
+    });
+    const facts = "- Fórmula: `x ** 2`\n- **Ganho:** **12%**";
+    expect(readReport(`Conta mais rápida\n\n${facts}`)?.facts).toEqual([
+      { label: "Fórmula", value: "`x ** 2`" },
+      { label: "Ganho", value: "12%" },
+    ]);
   });
 
   test("prose, a label, a name in bold and a lone line are no title: the words are drawn as any message's", () => {
