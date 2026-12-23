@@ -230,7 +230,6 @@ const LODI_APP_ONLY: Record<string, string> = {
   "POST /channels/:channelId/meetings": AT_THE_SCREEN,
   "POST /meetings/:meetingId/leave": AT_THE_SCREEN,
   "POST /meetings/:meetingId/again": CARD_TAP,
-  "POST /meetings/:meetingId/asks/:askId": CARD_TAP,
   "PUT /meetings/:meetingId/file": AT_THE_SCREEN,
   "POST /meeting-invites/:inviteId": CARD_TAP,
   "POST /calls/:callId/recap/tasks": CARD_TAP,

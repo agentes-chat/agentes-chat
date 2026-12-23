@@ -752,7 +752,6 @@ const APP_ONLY: Record<string, string> = {
   "POST /channels/:channelId/meetings": AT_THE_DEVICE,
   "POST /meetings/:meetingId/leave": AT_THE_DEVICE,
   "POST /meetings/:meetingId/again": AT_THE_DEVICE,
-  "POST /meetings/:meetingId/asks/:askId": AT_THE_DEVICE,
   "PUT /meetings/:meetingId/file": AT_THE_DEVICE,
   "POST /meeting-invites/:inviteId": AT_THE_DEVICE,
   "POST /calls/:callId/recap/tasks": GAP_STEP,

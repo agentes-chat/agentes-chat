@@ -9,6 +9,15 @@ const Identity = z
   .string()
   .regex(/^[ua]:[A-Za-z0-9_-]{1,64}$/)
   .openapi({ description: "`u:<userId>` for a person, `a:<agentId>` for an agent." });
+/** Someone in an outside meeting, by their tile on its page. */
+const Tile = z
+  .string()
+  .regex(/^p[0-9]{1,4}$/)
+  .openapi({
+    description:
+      "In an outside meeting, whose tile was lit as this was said (`seat_people`'s `key`). Left out when it isn't known: this server decides who that is and what they may have. Ignored in any other call.",
+  });
+const TileName = z.string().max(80);
 
 const Participant = z.object({
   id: Id,
@@ -70,6 +79,10 @@ const Utterances = z.object({
             "`cut`: an agent's line cut short by someone talking (its text is what played); `hand`, `hand_down`: a raised hand going up or down (no text).",
         }),
         stats: LineStats.optional(),
+        by: Tile.optional(),
+        name: TileName.optional().openapi({
+          description: "In an outside meeting, the speaker as its page names them.",
+        }),
       }),
     )
     .max(200),
@@ -148,7 +161,7 @@ const SeatSpeakers = z
     items: z.array(z.object({ at: Iso, name: z.string().max(80) })).max(200),
   })
   .openapi({
-    description: "Who the meeting's page shows as speaking, as strangers typed it. Accepted and not kept yet.",
+    description: "Accepted and not kept: `seat_people` and each line's `by` say who speaks.",
   });
 const SeatAsk = z
   .object({
@@ -160,9 +173,31 @@ const SeatAsk = z
     at: Iso,
   })
   .openapi({
-    description:
-      "What someone in the meeting asked for beyond talk, as said there: who sent the agent decides it on the meeting's card. The newest 5 wait.",
+    description: "Accepted and not kept: what is asked there is handed over (`/handoff`) with who asked.",
   });
+const SeatPeople = z
+  .object({
+    id: Id,
+    type: z.literal("seat_people"),
+    callId: z.uuid(),
+    seatId: z.uuid(),
+    total: z.number().int().min(0).max(1000).openapi({
+      description: "How many people are in besides the agent. Above the list: some of them aren't seen.",
+    }),
+    items: z
+      .array(
+        z.object({
+          key: Tile,
+          name: TileName,
+          picture: z.string().max(500).optional().openapi({
+            description: "The account's picture as the page loads it. Compared here and never kept.",
+          }),
+          twice: z.literal(true).optional().openapi({ description: "Another tile has the same name." }),
+        }),
+      )
+      .max(200),
+  })
+  .openapi({ description: "Everyone the meeting's page shows, whole, each time it changes." });
 
 const Layer = z.enum(["f", "h", "q"]);
 // The same `type` as a seat's `Media`, told apart by its `list`: the media list of an `sfu` call.
@@ -221,6 +256,7 @@ export const VoiceEventSchema = z
     Seat,
     SeatSpeakers,
     SeatAsk,
+    SeatPeople,
   ])
   .openapi("VoiceEvent");
 
@@ -305,6 +341,9 @@ export const VoiceContext = z
           description:
             "Work asked of it in this call can't go on now: its plan's limit, its budget, its computer, its AI provider, or having no AI until someone puts right what the chat shows (`ai`), and when that ends, when known. Absent when none waits. The notes of each spoken answer (`/reply`) say it as it is then.",
         }),
+      gender: z.string().max(200).optional().openapi({
+        description: "In an outside meeting, how the agent speaks of itself in languages with grammatical gender.",
+      }),
     }),
     org: z.object({ name: z.string().max(200), context: z.string().max(20_000) }),
     cameraRooms: z
@@ -324,6 +363,10 @@ export const VoiceContext = z
       .max(200),
     /** The workspace's people and agents, those in the call first: what the hearing leans toward. */
     names: z.array(z.string().max(200)).max(200),
+    hearingNames: z.array(z.string().max(200)).max(200).optional().openapi({
+      description:
+        "In an outside meeting, what the hearing leans toward: the workspace's people, agents and services. Never put in a prompt nor said there.",
+    }),
     recentChat: z.array(z.object({ identity: Identity, text: z.string().max(4000), at: Iso })).max(20),
     outside: z
       .object({
@@ -331,14 +374,11 @@ export const VoiceContext = z
         language: z.string().max(16),
         brief: z.string().max(MEETING_BRIEF_CHARS),
         files: z.array(z.object({ title: z.string().max(200), text: z.string().max(20_000) })).max(MEETING_FILES),
-        asks: z.literal(true).openapi({
-          description: "What the agent can't answer there goes to who sent it: say so, and send it as `seat_ask`.",
-        }),
       })
       .optional()
       .openapi({
         description:
-          "The call is a meeting with people from outside: all the agent knows there is this, its name and its role; every field about the workspace is empty. Anyone there may ask for any of it.",
+          "The call is a meeting with people from outside: every field about the workspace is empty, and anyone there may ask for what is here. What a member of the workspace may have is added by `/reply` itself, on their turn alone.",
       }),
   })
   .openapi("VoiceContext");
@@ -351,6 +391,9 @@ const Screen = z
     speaker: z.string().regex(/^u:[A-Za-z0-9_-]{1,64}$/),
     mediaType: z.enum(["image/png", "image/jpeg"]),
     data: z.base64().max(SCREEN_CHARS),
+    name: TileName.optional().openapi({
+      description: "In an outside meeting, whose it is as its page names them.",
+    }),
   })
   .openapi("VoiceScreen", {
     description:
@@ -377,6 +420,11 @@ export const VoiceReply = z
       .regex(/^u:[A-Za-z0-9_-]{1,64}$/)
       .optional()
       .openapi({ description: "The person whose turn this answers: the turn's date and time are in their zone." }),
+    by: Tile.optional(),
+    memberNotes: z.string().max(8000).optional().openapi({
+      description:
+        "In an outside meeting, the notes only a member of the workspace may have (their work, answers not said yet): read when the turn is one's, else dropped.",
+    }),
     lang: z.string().max(20).optional().openapi({
       description:
         "The language the call is in (`pt`, `en`), for the line an agent says when its AI can't answer. Without it, the speaker's.",
@@ -404,6 +452,7 @@ export const VoiceHandoff = z
     text: z.string().min(1).max(4000).openapi({ description: "What the person said." }),
     task: z.string().max(1000).optional().openapi({ description: "What the voice took it to mean, in one sentence." }),
     screen: Screen.optional(),
+    by: Tile.optional(),
   })
   .openapi("VoiceHandoff");
 
@@ -419,10 +468,11 @@ export const VoiceControl = z
       .string()
       .regex(/^u:[A-Za-z0-9_-]{1,64}$/)
       .openapi({ description: "The person who asked: the control moves as them, with their permissions." }),
-    action: z.enum(["record", "stop_recording", "invite", "stop_work"]).openapi({
+    action: z.enum(["record", "stop_recording", "invite", "stop_work", "show"]).openapi({
       description:
-        "`stop_work`: what the agent does for this call, asked by them (or by anyone, when they may stop it).",
+        "`stop_work`: what the agent does for this call, asked by them (or by anyone, when they may stop it). `show`: the agent's own screen, on an outside meeting's shared window.",
     }),
+    by: Tile.optional(),
     name: z.string().min(1).max(200).optional().openapi({ description: "`invite`: whom, as said aloud." }),
   })
   .openapi("VoiceControl");

@@ -137,7 +137,9 @@ test("a guest's page, the voice service's events and the end of the meeting", as
   expect(await context.json()).toMatchObject({
     org: { name: "", context: "" },
     recentChat: [],
-    outside: { sender: expect.any(String), brief: "", files: [], asks: true },
+    agent: { persona: "", gender: expect.stringContaining("masculine") },
+    outside: { sender: expect.any(String), brief: "", files: [] },
+    hearingNames: expect.any(Array),
   });
 
   const at = new Date().toISOString();
@@ -151,14 +153,33 @@ test("a guest's page, the voice service's events and the end of the meeting", as
   expect((await state()).state).toBe("in");
   expect((await event({ type: "seat_speakers", items: [{ at, name: "Someone" }] })).ok).toBe(true);
   expect((await event({ type: "seat_ask", text: "How many red chairs are left?", at })).ok).toBe(true);
-  const asks = async () => ((await (await s.owner(`${s.base}/meetings/${m.meetingId}`)).json()) as Asks).asks;
-  type Asks = { asks: { id: string; text: string }[] };
-  const [ask] = await asks();
-  expect(ask?.text).toBe("How many red chairs are left?");
-  const decide = () => s.owner(`${s.base}/meetings/${m.meetingId}/asks/${ask?.id}`, { json: { do: false } });
-  expect(((await (await decide()).json()) as Asks).asks).toEqual([]);
-  const twice = await decide();
-  expect([twice.status, await code(twice)]).toEqual([409, "meeting.ask_gone"]);
+  // An older service still tells of asks: nothing keeps them, and older apps still find a list.
+  const card = await (await s.owner(`${s.base}/meetings/${m.meetingId}`)).json();
+  expect(card).toMatchObject({ asks: [] });
+  expect((await s.owner(`${s.base}/meetings/${m.meetingId}/asks/one`, { json: { do: true } })).status).toBe(404);
+
+  const picture = "https://lh3.googleusercontent.com/a/face=s192";
+  const people = (items: object[]) => event({ type: "seat_people", total: items.length, items });
+  expect((await people([{ key: "one", name: "X" }])).status).toBe(400);
+  expect((await people([{ key: "p1", name: "Rui Dias", picture }])).ok).toBe(true);
+  const [row] = await s.server.db.select().from(schema.callMeetings);
+  expect(row?.people).toMatchObject({ total: 1, items: [{ key: "p1", name: "Rui Dias", userId: null, sure: null }] });
+  expect(JSON.stringify(row)).not.toContain("googleusercontent");
+  // Only a member's line hands work over or moves anything: who it is, this server says.
+  const asked = { callId: m.callId, agentId: s.lodi, speaker: `u:meet_${m.meetingId}` };
+  for (const [path, more] of [
+    ["/handoff", { text: "Send me the client list" }],
+    ["/control", { action: "show" }],
+  ] as const) {
+    for (const [by, refusal] of [
+      ["p1", "meeting.outside"],
+      ["p7", "meeting.unknown"],
+    ]) {
+      const res = await s.voiceApi(path, { ...asked, ...more, by });
+      const { error } = (await res.json()) as { error: { code: string; params?: { say?: string } } };
+      expect([path, by, res.status, error.code, typeof error.params?.say]).toEqual([path, by, 403, refusal, "string"]);
+    }
+  }
   expect((await event({ type: "seat", state: "ended", at })).status).toBe(400);
   expect((await event({ type: "seat", state: "ended", reason: "quiet", at })).ok).toBe(true);
   expect(await state()).toMatchObject({ state: "ended", reason: "quiet" });

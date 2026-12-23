@@ -3,7 +3,7 @@ import {
   applyVoiceEvents,
   type CallRoomEvent,
   type CallsEngine,
-  keepMeetingAsk,
+  meetPeople,
   outsideContext,
   recordingUpload,
   relayRoomEvents,
@@ -98,7 +98,9 @@ export function createVoiceBridgeApp(calls: CallsEngine, token: string, version:
       // After what was said: a meeting's end closes its call, which its last words come before.
       for (const event of events) {
         if (event.type === "seat") await applySeatEvent(calls, event);
-        else if (event.type === "seat_ask") await keepMeetingAsk(calls, event);
+        else if (event.type === "seat_people")
+          // Whether a tile's picture matched a member's, never whose or what: it says if the match works out there.
+          for (const picture of await meetPeople(calls, event)) log?.info("meeting picture", picture);
         else if (event.type === "agent_state" && event.state === "left" && event.reason === "asked_to_leave")
           await toldToLeave(calls, event);
         else if (event.type === "media" && "identity" in event && event.screenAsked && event.screenOn === false)
