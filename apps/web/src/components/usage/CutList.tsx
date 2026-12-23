@@ -24,6 +24,9 @@ const LIST_TITLE = {
   accounts: "usageOverview.byAccount",
 } as const satisfies Record<UsageBy, string>;
 
+/** A model's raw id past these letters takes its row's width on a phone, its numbers under it. */
+const RAW_LONG = 24;
+
 /**
  * Who used the period, beside its chart (ADR 0296, addendum of 2026-12-23): the pointer on one shows it alone on the
  * whole page, a press keeps it there. An account's press opens its own view.
@@ -97,6 +100,7 @@ function CutWords({ cut: c, by, tone, money }: { cut: UsageCut; by: UsageBy; ton
   const locale = i18n.language;
   const other = c.key === "other";
   const limit = c.source ? accountLimit(t, locale, c.source) : null;
+  const raw = by === "models" && !/\s/.test(c.name);
   // An agent's face is its colour; anything else says its own.
   const swatch = tone && <i className="uso-cut__tone" style={{ background: tone }} aria-hidden="true" />;
   return (
@@ -112,7 +116,7 @@ function CutWords({ cut: c, by, tone, money }: { cut: UsageCut; by: UsageBy; ton
           <ProviderLogo id={c.provider ?? ""} size="chip" />
         )}
       </span>
-      <span className="uso-cut__name" data-raw={(by === "models" && !/\s/.test(c.name)) || undefined}>
+      <span className="uso-cut__name" data-raw={raw ? (c.name.length > RAW_LONG ? "long" : "") : undefined}>
         {softBreaks(c.name, "@")}
       </span>
       <b className="uso-cut__value tabular">{formatTokensShort(t, locale, c.tokens)}</b>

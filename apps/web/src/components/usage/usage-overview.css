@@ -300,6 +300,20 @@ html:not([data-pointer]) .uso-cut:focus-visible {
 .uso-cut__share .uso-cut__tone {
   margin-inline-end: var(--space-2);
 }
+@media (max-width: 640px) {
+  .uso-cut__name[data-raw="long"] {
+    grid-column: 2 / -1;
+  }
+  .uso-cut__name[data-raw="long"] ~ .uso-cut__value {
+    grid-area: 2 / 3;
+  }
+  .uso-cut__name[data-raw="long"] ~ .uso-cut__sub {
+    grid-area: 2 / 2;
+  }
+  .uso-cut__name[data-raw="long"] ~ .uso-cut__share {
+    grid-area: 3 / 3;
+  }
+}
 /* An account's tightest limit now: what is left of it, in the page's squares, and where the time left stands. */
 .uso-limit {
   grid-column: 2 / -1;
