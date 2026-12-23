@@ -19,13 +19,16 @@ import { compare, type Finding, findChrome, keyOf, launch, parseShard, sliceOf }
 const HERE = import.meta.dir;
 const BASELINE = join(HERE, "stories-baseline.json");
 /**
- * A desktop, then a phone at its common width and at the narrowest, in light (the layout is the same in dark). A story is
+ * A desktop, then a phone at its common width and at the narrowest, in light (the layout is the same in dark, `contrast` runs in both). A story is
  * loaded once per device and measured at each of its widths.
  */
 const DEVICES = [MODES.filter((m) => m.id === "light-1280"), [...MODES.filter((m) => m.id === "light-390"), NARROW]];
 const WIDTHS = DEVICES.flat().map((m) => m.width);
 /** Rules that compare the two orders of the app's own sheets, or ask for a screen of its own size: `check.ts` runs them. */
 const ELSEWHERE = new Set(["cascadeorder", "sliver"]);
+
+/** `contrast` in the dark theme, a rule of its own in the baseline. */
+const DARK = "contrastdark";
 
 type Hit = { key: string; story: string; finding: Finding };
 
@@ -56,6 +59,12 @@ async function measure(tab: Tab, rules: string, url: string, modes: (typeof DEVI
     }
     for (const finding of await tab.run<Finding[]>("geometry.detect()"))
       if (!ELSEWHERE.has(finding.rule)) found.push({ width, finding });
+    // The one rule about colour, once more in dark: the theme is an attribute, the story stays as it is.
+    if (width >= 640) {
+      await tab.run("document.documentElement.dataset.theme = 'dark'");
+      for (const finding of await tab.run<Finding[]>('geometry.detect(["contrast"])'))
+        found.push({ width, finding: { ...finding, rule: DARK } });
+    }
   }
   return found;
 }

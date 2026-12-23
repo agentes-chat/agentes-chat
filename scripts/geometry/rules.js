@@ -203,6 +203,68 @@
     return false;
   };
 
+  /** A computed colour as [r, g, b, alpha], whatever its notation (`color-mix` computes to `color(srgb …)`). */
+  let pen;
+  const colors = new Map();
+  const rgba = (color) => {
+    let c = colors.get(color);
+    if (!c) {
+      pen ??= Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", {
+        willReadFrequently: true,
+      });
+      pen.clearRect(0, 0, 1, 1);
+      pen.fillStyle = color;
+      pen.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = pen.getImageData(0, 0, 1, 1).data;
+      c = [r, g, b, a / 255];
+      colors.set(color, c);
+    }
+    return c;
+  };
+  const over = ([r, g, b, a], [x, y, z]) => [r * a + x * (1 - a), g * a + y * (1 - a), b * a + z * (1 - a)];
+  const luminance = (rgb) => {
+    const [r, g, b] = rgb.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratioOf = (one, two) => {
+    const [x, y] = [luminance(one), luminance(two)];
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  };
+  /**
+   * The solid colours that may be behind the words of `el`: every tint from them down to the first opaque ground, laid
+   * over it. Null when a picture, a canvas or a blur is in between.
+   */
+  const groundsOf = (el) => {
+    const tints = [];
+    for (let p = el; p; p = p.parentElement) {
+      const s = style(p);
+      if (s.backdropFilter !== "none" && s.backdropFilter) return null;
+      if (/url\(|image-set|cross-fade/.test(s.backgroundImage)) return null;
+      if (
+        p !== el &&
+        [...p.children].some(
+          (c) => !c.contains(el) && c.matches("canvas,img,video,picture") && style(c).position === "absolute",
+        )
+      )
+        return null;
+      const stops =
+        s.backgroundImage === "none"
+          ? []
+          : (s.backgroundImage.match(/(?:rgba?|color|oklab|oklch|hsla?)\([^()]*\)/g) ?? []);
+      const flat = rgba(s.backgroundColor);
+      const layers = stops.length ? stops.map(rgba) : [[0, 0, 0, 0]];
+      const solid = flat[3] > 0.99 || (stops.length > 0 && layers.every((l) => l[3] > 0.99));
+      if (solid) {
+        let grounds = layers.map((l) => over(l, flat[3] > 0.99 ? flat : l));
+        for (const tint of tints.reverse()) grounds = grounds.flatMap((g) => tint.map((t) => over(t, g)));
+        return grounds;
+      }
+      if (stops.length) tints.push(layers);
+      if (flat[3] > 0) tints.push([flat]);
+    }
+    return null;
+  };
+
   /** The kit's gaps between an icon and the words it leads, by the control's size (`--icon-gap`, `-sm`, `-lg`). */
   const iconGaps = () =>
     ["--icon-gap", "--icon-gap-sm", "--icon-gap-lg"]
@@ -3357,6 +3419,46 @@
         const p = parent?.getBoundingClientRect();
         if (!p || p.width < 2) continue;
         out.push({ rule: "imgsize", node: img, el: sig(img), box: parent ? sig(parent) : undefined });
+      }
+    },
+    /**
+     * Words 4.5:1 on what is behind them (3:1 from 24px, or 18.66px bold), as they are drawn: every tint and every
+     * opacity between the words and the first solid ground counted. The tokens' own pairs are `theme-contrast.test.ts`'s;
+     * this reads the pairs a screen makes. A gradient counts by its kindest stop, and a picture, a canvas or a blur
+     * behind the words has no one colour to measure: left out. So is what is off, which may fade. Once per theme, on the
+     * desktop: a width changes no colour.
+     */
+    contrast(out) {
+      if (innerWidth < 640) return;
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const done = new Set();
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const el = n.parentElement;
+        if (done.has(el) || !/[\p{L}\p{N}]/u.test(n.textContent)) continue;
+        done.add(el);
+        if (
+          !seen(el) ||
+          el.closest("script,style,svg,[aria-hidden=true],:disabled,[aria-disabled=true],[data-disabled]")
+        )
+          continue;
+        const s = style(el);
+        const size = parseFloat(s.fontSize);
+        const [r, g, b, a] = rgba(s.color);
+        const grounds = groundsOf(el);
+        if (!grounds || !a) continue;
+        let shown = a;
+        for (let p = el; p !== document.documentElement; p = p.parentElement) shown *= Number(style(p).opacity);
+        const ratio = Math.max(...grounds.map((ground) => ratioOf(over([r, g, b, shown], ground), ground)));
+        const want = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700) ? 3 : 4.5;
+        if (ratio < want - 0.05)
+          out.push({
+            rule: "contrast",
+            node: el,
+            el: sig(el),
+            box: el.parentElement ? sig(el.parentElement) : undefined,
+            ratio: +ratio.toFixed(2),
+            text: words(el),
+          });
       }
     },
     /**

@@ -87,6 +87,8 @@ if (import.meta.main) {
   const show = (path: string) => git("show", `${base}:${path}`);
   const baseRules = rulesIn(show("scripts/geometry/rules.js"));
   baseRules.add("cascadeorder");
+  // `contrast` run in dark, by stories.ts.
+  if (baseRules.has("contrast")) baseRules.add("contrastdark");
   const accepted = acceptedIn(git("log", "--format=%B", `${base}..${headRef}`));
   const known = git("ls-tree", "-r", "--name-only", base, "scripts/geometry/").split("\n");
   let failed = 0;
