@@ -104,6 +104,10 @@ On a bench where all 153 tools are listed whole, the judge simulated at 250 ms a
 | JavaScript in the page (rejected) | 47.9 s | 3 | 159k | 22 of 22 |
 | This decision | 38.0 s | 3 | 162k | 22 of 22 |
 
+What a script refuses doesn't stop an agent. Asked to find an order across four pages, confirm it and leave a note, the
+same agent read the pages in a script and did the rest in steps, once in a direct message and once as a routine. It
+asked nobody.
+
 Runs of one version vary by 10 to 15 seconds, so the difference between the bench's last two rows says nothing. One
 click costs about 0.4 s, 0.3 s of it the page settling.
 

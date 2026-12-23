@@ -179,6 +179,25 @@ describe("a script step", () => {
     expect(f.summary).not.toContain("Próximo");
   });
 
+  test("a run that is stopped ends it at its next move, and nothing after it runs", async () => {
+    const c = carousel();
+    const stop = new AbortController();
+    const surface: ScreenSurface = {
+      ...c.surface,
+      async perform(action, options) {
+        if (c.acts.length === 2) stop.abort();
+        return c.surface.perform(action, options);
+      },
+    };
+    const report = await plan(
+      surface,
+      [script(`for (;;) { try { await page.scroll(100); } catch {} }`), { do: "press", key: "End" }],
+      { signal: stop.signal },
+    );
+    expect(report.steps.map((s) => s.status)).toEqual(["failed", "skipped"]);
+    expect(c.acts).toHaveLength(3);
+  });
+
   test("doesn't start late in a long plan, which its agent may have stopped waiting for", async () => {
     const c = carousel();
     let clock = 0;
