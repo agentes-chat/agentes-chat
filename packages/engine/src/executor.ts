@@ -1894,8 +1894,7 @@ async function executeRunInner(
   // back, its plan reset) passes here: the agent's status stops saying it waits now, not at the apps' next refetch,
   // and the conversations that asked a consulted one (ADR 0034) stop showing it held.
   if (backFromWait) await announceAgentStatus(deps.pubsub, run.orgId, run.agentId).catch(() => {});
-  if (backFromWait && deps.calls && callAskOf(claimedTrigger?.meta))
-    void callPauseChanged(deps.calls, run).catch(() => {});
+  if (backFromWait && deps.calls) void callPauseChanged(deps.calls, run).catch(() => {});
   // At work now (its start, or back from a wait): the phone of the person behind it shows it (ADR 0210).
   if (fresh || backFromWait) await queueLiveActivityRun(db, run).catch(() => {});
   if (waitedOn && USAGE_WAIT_CODES.has(waitedOn)) await usageWaitNoteEnded(deps, run, true).catch(() => {});

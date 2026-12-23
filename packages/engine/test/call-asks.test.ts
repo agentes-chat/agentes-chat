@@ -1611,6 +1611,16 @@ test("a run another agent's reply woke speaks in the call its work began in, onl
   await setRun(last.id, { status: "waiting_input", transcript: waits });
   expect(await pausedWork(f.db, { id: call.id, orgId: f.org.id }, asked)).toEqual({ on: "other", text: null });
   await setRun(last.id, { status: "done", transcript: null });
+  // Its question answered, one goes on, and the call hears so.
+  const asking = await reply(asked.id);
+  const answered = { system: [], messages: [], pending: { calls: [{ toolUseId: "t1", name: "ask_user" }] } };
+  await setRun(asking.id, { status: "waiting_input", transcript: answered });
+  const { brain } = scriptedComputerBrain(() => [{ type: "done", text: "Done." }]);
+  const machines = { status: async (id: string) => statusOf(id) };
+  await executeRun({ ...f.jobDeps, calls, brains: { claude_code: () => brain }, machines }, asking.id, {
+    finalAttempt: false,
+  });
+  expect(voice.nows.at(-1)).toEqual({ paused: null });
   // A reply to work no call asked for says nothing there.
   const elsewhere = await post(f, "@dev any news?");
   const [typed] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.triggerMessageId, elsewhere.id));
