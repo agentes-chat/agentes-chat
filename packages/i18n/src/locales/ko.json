@@ -23031,7 +23031,7 @@
       "computers": "컴퓨터"
     },
     "capacity": {
-      "label": "작업을 막고 있는 것",
+      "label": "대기 중",
       "today_other": "오늘: {{count}}개 완료 · {{waiting}}개 대기 중",
       "usage": "사용량 보기",
       "computers": "컴퓨터 보기"

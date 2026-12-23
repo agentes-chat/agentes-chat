@@ -24618,7 +24618,7 @@
       "computers": "Computer"
     },
     "capacity": {
-      "label": "Cosa trattiene le attività",
+      "label": "In attesa",
       "today_one": "Oggi: {{count}} attività completata · {{waiting}} in attesa",
       "today_many": "Oggi: {{count}} attività completate · {{waiting}} in attesa",
       "today_other": "Oggi: {{count}} attività completate · {{waiting}} in attesa",

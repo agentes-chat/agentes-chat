@@ -24449,7 +24449,7 @@
       "computers": "Computadoras"
     },
     "capacity": {
-      "label": "Qué frena las tareas",
+      "label": "En espera",
       "today_one": "Hoy: {{count}} tarea terminada · {{waiting}} esperando",
       "today_many": "Hoy: {{count}} tareas terminadas · {{waiting}} esperando",
       "today_other": "Hoy: {{count}} tareas terminadas · {{waiting}} esperando",

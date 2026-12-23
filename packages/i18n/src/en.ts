@@ -25886,7 +25886,7 @@ export const en = {
     },
     /** Above the cards: what holds the waiting tasks now, each cause with its way out. Hidden when nothing waits. */
     capacity: {
-      label: "What holds the tasks",
+      label: "Waiting",
       today_one: "Today: {{count}} task done · {{waiting}} waiting",
       today_other: "Today: {{count}} tasks done · {{waiting}} waiting",
       usage: "See usage",

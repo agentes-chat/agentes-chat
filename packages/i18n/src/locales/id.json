@@ -23140,7 +23140,7 @@
       "computers": "Komputer"
     },
     "capacity": {
-      "label": "Yang menahan tugas",
+      "label": "Menunggu",
       "today_other": "Hari ini: {{count}} tugas selesai · {{waiting}} menunggu",
       "usage": "Lihat penggunaan",
       "computers": "Lihat komputer"

@@ -23791,7 +23791,7 @@
       "computers": "Computer"
     },
     "capacity": {
-      "label": "Was die Aufgaben aufhält",
+      "label": "Wartend",
       "today_one": "Heute: {{count}} Aufgabe erledigt · {{waiting}} warten",
       "today_other": "Heute: {{count}} Aufgaben erledigt · {{waiting}} warten",
       "usage": "Nutzung ansehen",

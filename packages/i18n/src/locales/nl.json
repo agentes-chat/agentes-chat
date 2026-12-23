@@ -23969,7 +23969,7 @@
       "computers": "Computers"
     },
     "capacity": {
-      "label": "Wat de taken ophoudt",
+      "label": "Wachtend",
       "today_one": "Vandaag: {{count}} taak klaar · {{waiting}} wachtend",
       "today_other": "Vandaag: {{count}} taken klaar · {{waiting}} wachtend",
       "usage": "Gebruik bekijken",

@@ -24599,7 +24599,7 @@
       "computers": "Ordinateurs"
     },
     "capacity": {
-      "label": "Ce qui retient les tâches",
+      "label": "En attente",
       "today_one": "Aujourd’hui : {{count}} tâche terminée · {{waiting}} en attente",
       "today_many": "Aujourd’hui : {{count}} tâches terminées · {{waiting}} en attente",
       "today_other": "Aujourd’hui : {{count}} tâches terminées · {{waiting}} en attente",

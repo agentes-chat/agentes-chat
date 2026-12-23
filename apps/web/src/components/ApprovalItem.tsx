@@ -222,11 +222,7 @@ export function ApprovalGroupMore({
   if (!own && !children) return null;
   return (
     <span ref={spot} className="ap-more">
-      <MoreMenu
-        disabled={forGood.busy || choice.saving}
-        loading={forGood.loading}
-        align={children ? "end" : "start"}
-      >
+      <MoreMenu disabled={forGood.busy || choice.saving} loading={forGood.loading} align={children ? "end" : "start"}>
         {kinds.map(({ approval, also }) => (
           <MenuItem
             key={approval.id}

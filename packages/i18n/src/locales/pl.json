@@ -25286,7 +25286,7 @@
       "computers": "Komputery"
     },
     "capacity": {
-      "label": "Co wstrzymuje zadania",
+      "label": "Oczekujące",
       "today_one": "Dziś: {{count}} zadanie ukończone · {{waiting}} czeka",
       "today_few": "Dziś: {{count}} zadania ukończone · {{waiting}} czeka",
       "today_many": "Dziś: {{count}} zadań ukończonych · {{waiting}} czeka",
