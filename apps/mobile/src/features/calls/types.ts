@@ -132,6 +132,8 @@ export interface CallRecapCard {
   words: number;
   /** writing: posted as the call ended, still being summed up; failed: it couldn't be, the transcript stays. */
   state: "writing" | "posted" | "tasks_made" | "failed";
+  /** Of a meeting held elsewhere, with people from outside. */
+  outside?: boolean;
 }
 
 /**

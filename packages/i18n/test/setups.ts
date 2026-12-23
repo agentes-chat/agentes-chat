@@ -94,6 +94,8 @@ export const SHOWN_ONLY: Record<Condition, readonly string[]> = {
     "mobile.outage.cloudSub",
     "mobile.outage.sheet.cloudTag",
     "mobile.outage.sheet.managedDesc",
+    // Outside meetings are offered on Agentes Cloud alone (ADR 0298).
+    "mobile.phoneCall.meeting.ended.page_changed",
     // Shown only on the Cloud, to owners, while email goes out.
     "connectAi.wait.email",
     // Outside meetings are joined from the Cloud alone (`meetings` in apps/server/src/engine.ts).
