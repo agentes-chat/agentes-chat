@@ -131,7 +131,7 @@ export function useChatTitle({
           : `#${channel.name}`
         : "";
   const agentsHere = (roster.data ?? []).filter((r) => r.type === "agent").length;
-  const subtitle = isThread
+  const line = isThread
     ? rootTask
       ? `#${rootTask.number} · ${rootTask.title}`
       : rootFile
@@ -172,6 +172,9 @@ export function useChatTitle({
         ? // People and agents counted apart: "1 pessoa · 3 agentes", never "4 membros · 3 agentes".
           `${t("mobile.chat.people", { count: roster.data.length - agentsHere })} · ${t("mobile.chat.agentsHere", { count: agentsHere })}`
         : undefined;
+  // "Closed thread in #eng" says it itself; every other line of a thread that isn't open is led by its state.
+  const saysClosed = info?.state === "closed" && !mission && !rootTask && !rootFile && !rootCode;
+  const subtitle = isThread && line && !saysClosed ? stateLed(t, info?.state, line) : line;
   // The ⋯ of a DM with a person says how they appear (`ConversationOptions`), their line in a card under it.
   const personDm = dm && !dmAgentId && !isThread ? dm.with.id : null;
   return { codeId: rootCode?.sessionId ?? null, info, personDm, rootFile, rootTask, subtitle, title };
@@ -269,11 +272,8 @@ export function ChatHeader({
   }, [codeId, codeBusy, refetchCode]);
   const pillTitle = codeSession?.title ?? title;
   const pillSubtitle = codeSession
-    ? codeSessionLine(t, codeBusy ? { ...codeSession, work: "working" } : codeSession)
-    : // Closed, the line itself says it.
-      info?.state === "archived" && subtitle
-      ? stateLed(t, info.state, subtitle)
-      : subtitle;
+    ? stateLed(t, info?.state, codeSessionLine(t, codeBusy ? { ...codeSession, work: "working" } : codeSession))
+    : subtitle;
   const pressCode = useLatest(() => {
     if (!codeId) return;
     leavePlace();
