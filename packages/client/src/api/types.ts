@@ -4380,7 +4380,7 @@ export interface AgentActionTarget {
  *   `memory.forgotten`: `text`
  * - `routine.created`: `name`, `rule` (an `ApiRule`, said in the person's language), `schedule` (the server's
  *   English words, never shown), `active`; `routine.updated`: `name`,
- *   `fields` (name, prompt, target, schedule, active), `active`, `schedule`
+ *   `fields` (name, prompt, target, schedule, active, model), `active`, `schedule`
  * - `channel.agent_added`: `agentId`, `agentName`, `agentHandle`, `channel`
  * - `channel.lead_changed` (ADR 0095): `channel`, `agentId`, `agentName`, `agentHandle` (null: the channel has no
  *   responsible agent now), `self` (the agent made itself responsible), `previousAgentId`, `previousAgentName`

@@ -4543,7 +4543,8 @@
       "schedule": "일정",
       "active": "상태",
       "access": "스스로 할 수 있는 일",
-      "report": "게시 시점"
+      "report": "게시 시점",
+      "model": "모델"
     },
     "someFields": "일부 필드",
     "someone": "누군가",

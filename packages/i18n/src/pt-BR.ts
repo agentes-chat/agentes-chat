@@ -5149,6 +5149,7 @@ export const ptBR = {
       active: "o estado",
       access: "o que pode fazer sozinha",
       report: "quando posta",
+      model: "o modelo",
     },
     someFields: "alguns campos",
     someone: "alguém",

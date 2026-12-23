@@ -4891,7 +4891,8 @@
       "schedule": "el horario",
       "active": "el estado",
       "access": "lo que puede hacer por su cuenta",
-      "report": "cuándo publica"
+      "report": "cuándo publica",
+      "model": "el modelo"
     },
     "someFields": "algunos campos",
     "someone": "alguien",

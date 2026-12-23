@@ -4904,7 +4904,8 @@
       "schedule": "la pianificazione",
       "active": "lo stato",
       "access": "cosa può fare da sola",
-      "report": "quando pubblica"
+      "report": "quando pubblica",
+      "model": "il modello"
     },
     "someFields": "alcuni campi",
     "someone": "qualcuno",

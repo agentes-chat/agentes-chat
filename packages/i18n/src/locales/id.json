@@ -4562,7 +4562,8 @@
       "schedule": "jadwal",
       "active": "status",
       "access": "apa yang boleh dilakukannya sendiri",
-      "report": "kapan memposting"
+      "report": "kapan memposting",
+      "model": "model"
     },
     "someFields": "beberapa kolom",
     "someone": "seseorang",

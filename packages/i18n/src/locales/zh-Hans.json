@@ -4544,7 +4544,8 @@
       "schedule": "时间安排",
       "active": "状态",
       "access": "可自行执行的操作",
-      "report": "发布时机"
+      "report": "发布时机",
+      "model": "模型"
     },
     "someFields": "部分字段",
     "someone": "某人",

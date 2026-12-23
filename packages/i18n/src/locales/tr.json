@@ -4711,7 +4711,8 @@
       "schedule": "zamanlamayı",
       "active": "durumu",
       "access": "kendi başına neler yapabileceğini",
-      "report": "ne zaman paylaşım yapacağını"
+      "report": "ne zaman paylaşım yapacağını",
+      "model": "modeli"
     },
     "someFields": "bazı alanları",
     "someone": "biri",

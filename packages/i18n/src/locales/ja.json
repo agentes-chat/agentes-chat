@@ -4545,7 +4545,8 @@
       "schedule": "スケジュール",
       "active": "状態",
       "access": "自分で行えること",
-      "report": "投稿するタイミング"
+      "report": "投稿するタイミング",
+      "model": "モデル"
     },
     "someFields": "一部の項目",
     "someone": "誰か",

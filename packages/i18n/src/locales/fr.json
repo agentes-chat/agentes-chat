@@ -4896,7 +4896,8 @@
       "schedule": "la planification",
       "active": "l'état",
       "access": "ce qu'elle peut faire seule",
-      "report": "quand elle publie"
+      "report": "quand elle publie",
+      "model": "le modèle"
     },
     "someFields": "certains champs",
     "someone": "quelqu'un",
