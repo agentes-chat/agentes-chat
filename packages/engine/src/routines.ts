@@ -466,6 +466,8 @@ export interface RoutineInput {
   ownActions?: string[];
   /** Created paused: no next run, so the active-routine cap doesn't apply. */
   paused?: boolean;
+  /** The model its runs think with (ADR 0331), as in `RoutinePatch`; left out: its agent's. */
+  model?: string | null;
 }
 
 export type RoutineTriggerInput =
@@ -1390,6 +1392,19 @@ export async function getRoutineModel(
   return routineModelView(db, thinker, routineModelOf(current.model));
 }
 
+/** The same for a routine this person would make on, or hand to, an agent whose routines they manage. */
+export async function agentRoutineModel(
+  deps: Pick<RoutineDeps, "db" | "ai">,
+  actorId: string,
+  orgId: string,
+  agentId: string,
+): Promise<RoutineModelView> {
+  await requireRoutineManager(deps.db, actorId, orgId, agentId);
+  const agent = await getAgent(deps.db, orgId, agentId);
+  if (!agent || agent.archivedAt) throw new NotFoundError("Agent not found");
+  return routineModelView(deps.db, await routineAgent(deps, agent, actorId), null);
+}
+
 /**
  * "Voltar ao agente" (ADR 0317 §4): who may change the routine retires its live script; its agent does every firing
  * again, and the routine invites another only after a while. The routine as the person sees it.
@@ -1729,6 +1744,9 @@ export async function createRoutine(
   const hooks = input.trigger.type === "webhook" || input.trigger.type === "connector" ? hooksOf(deps) : null;
   const ownActions = ownActionsOf(input.ownActions ?? []);
   if (ownActions.length > 0) await requireActionApprover(db, actorId, orgId, agent);
+  const model = input.model
+    ? await normalizeRoutineModel(db, await routineAgent(deps, agent, actorId), input.model, null)
+    : null;
   const name = input.name?.trim().slice(0, 120) || prompt.split("\n")[0]?.slice(0, 60) || "Routine";
   const [row] = await db
     .insert(routines)
@@ -1743,6 +1761,7 @@ export async function createRoutine(
       access: routineAccessOf(input.access),
       report: routineReportOf(input.report),
       ownActions,
+      model,
       createdByUserId: actorId,
     })
     .returning();

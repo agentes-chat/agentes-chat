@@ -1,10 +1,19 @@
 import { and, type Database, type Executor, eq, schema } from "@agenteschat/db";
-import { AUTO_MODEL, isAutoModel, modelLabelOf, parseCustomModel } from "@agenteschat/providers";
+import {
+  AUTO_MODEL,
+  isAutoModel,
+  modelInfo,
+  modelLabelOf,
+  parseCustomModel,
+  pricedModelOf,
+  type TokenPrices,
+} from "@agenteschat/providers";
+import { planModelValue, planOf } from "@agenteschat/providers/plans";
 import type { Agent } from "./agents";
 import { autoLine } from "./auto-model";
 import { type BrainOption, brainModelLabel, brainOf, brainOptions, normalizeBrainModel } from "./brain-settings";
 import type { BrainKind } from "./brains/types";
-import { modelInfoFor } from "./credentials";
+import { modelInfoFor, pickerModels } from "./credentials";
 import { ValidationError } from "./errors";
 import { getMachine } from "./machines";
 import { isRightHand } from "./right-hand";
@@ -146,4 +155,99 @@ export async function routineModelView(
     provider: account?.provider ?? null,
     endpointKey: null,
   };
+}
+
+/** A model a routine may think with, as an agent words it in the chat. */
+export interface RoutineModelOffer {
+  /** What the routine stores. */
+  value: string;
+  label: string;
+  /** The model an alias runs, which a person may name instead. */
+  modelId?: string;
+  /** Its price per token against the agent's model's (0.5: half); null where either has no known price. */
+  ratio: number | null;
+}
+
+export interface RoutineModelOffers {
+  /** The agent's own model by its name; null on Automático, which already picks one per run. */
+  agents: string | null;
+  offers: RoutineModelOffer[];
+}
+
+/** One figure to compare two models by: a run reads far more than it writes. */
+const weigh = (p: TokenPrices | undefined) => (p && p.input + p.output > 0 ? 4 * p.input + p.output : null);
+
+const weightOf = (model: string) => {
+  const row = pricedModelOf(model);
+  return weigh(row ? modelInfo(row.id)?.prices : undefined);
+};
+
+/** The models of a routine's view (`routineModelView`), each with its price against the agent's. */
+export async function routineModelOffers(
+  db: Executor,
+  orgId: string,
+  view: RoutineModelView,
+): Promise<RoutineModelOffers> {
+  const option = view.options[0];
+  const plan = view.brain === "claude_code" ? planOf(view.provider) : undefined;
+  const models: (Omit<RoutineModelOffer, "ratio"> & { weight: number | null })[] =
+    view.brain === "model"
+      ? (await pickerModels(db, [orgId]))
+          .filter(([id, m]) =>
+            view.endpointKey
+              ? parseCustomModel(id)?.credentialId === view.endpointKey
+              : m.provider === view.provider && m.pick !== false,
+          )
+          .map(([id, m]) => ({ value: id, label: m.label.replace(/^Claude /, ""), weight: weigh(m.prices) }))
+      : plan
+        ? plan.claudeCode.models.map((m) => ({
+            value: planModelValue(m),
+            label: m.label,
+            modelId: m.id,
+            weight: weightOf(m.id),
+          }))
+        : (option?.models ?? []).map((m) => ({
+            value: m.value,
+            label: m.label,
+            ...(m.modelId ? { modelId: m.modelId } : {}),
+            weight: weightOf(m.modelId ?? m.value),
+          }));
+  const current = view.agentModel ?? option?.defaultModel ?? null;
+  const own = models.find((m) => m.value === current || m.modelId === current);
+  const base = isAutoModel(current) ? null : (own?.weight ?? (current ? weightOf(current) : null));
+  const label = own?.label ?? (view.brain === "model" ? null : brainModelLabel(view.brain, current, view.provider));
+  return {
+    agents: isAutoModel(current) || !current ? null : (label ?? modelLabelOf(current)),
+    offers: models.map(({ weight, ...m }) => ({ ...m, ratio: weight !== null && base ? weight / base : null })),
+  };
+}
+
+/** A price this close to the agent's saves nothing worth a question. */
+const LIGHTER_BELOW = 0.85;
+
+/** The models worth suggesting in place of the agent's, the closest to it first: one per price, the newest. */
+export function lighterModels({ offers }: RoutineModelOffers): RoutineModelOffer[] {
+  const prices = new Set<number>();
+  return offers
+    .filter((m): m is RoutineModelOffer & { ratio: number } => m.ratio !== null && m.ratio < LIGHTER_BELOW)
+    .filter((m) => !prices.has(m.ratio) && prices.add(m.ratio))
+    .sort((a, b) => b.ratio - a.ratio)
+    .slice(0, 4);
+}
+
+/** "Claude Sonnet 5.5", "claude-sonnet-5-5" and "Sonnet 5.5" alike. */
+const nameKey = (name: string) =>
+  name
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w && w !== "claude")
+    .join("-");
+
+/** The models a name says: the one it is exactly, else every one it is part of ("sonnet" with two of them listed). */
+export function modelsNamed(offers: readonly RoutineModelOffer[], name: string): RoutineModelOffer[] {
+  const wanted = nameKey(name);
+  if (!wanted) return [];
+  const keysOf = (m: RoutineModelOffer) => [m.value, m.label, m.modelId ?? ""].map(nameKey);
+  const exact = offers.find((m) => keysOf(m).includes(wanted));
+  return exact ? [exact] : offers.filter((m) => keysOf(m).some((k) => `-${k}-`.includes(`-${wanted}-`)));
 }
