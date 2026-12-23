@@ -656,7 +656,7 @@ describe("agent page: a plan's limits where the budget was (ADR 0063 §5)", () =
   test("on a plan: its account's tightest windows and one bar, and no budget while it spent nothing through the API", async () => {
     const { router } = await go("", onPlan(0));
     const work = screen().getByRole("region", { name: "Como a Ada trabalha" });
-    expect(line(work)).toBe("Claude Team · semana 40% · 5h 12%");
+    expect(line(work)).toBe("Claude Team · semana 40% · 5h 12% usado");
     expect(within(work).getByRole("meter", { name: "Semana" }).getAttribute("aria-valuenow")).toBe("40");
     expect(work.textContent).not.toMatch(/orçamento|US\$/);
     // Its row's dialog: the same line, nothing called a budget, and the rest in Uso.
@@ -1452,7 +1452,7 @@ describe("the secrets on its computer", () => {
         },
       ],
     };
-    await go("?tab=settings", state);
+    await go("?tab=settings&sec=computer", state);
     const removed = () => state.calls.filter((c) => c.method === "secrets.remove");
     await click(screen().getByRole("button", { name: "Remover Chave de homologação" }));
     const asked = screen().getByRole("dialog", { name: "Remover Chave de homologação?" });
