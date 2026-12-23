@@ -136,6 +136,7 @@ export function BurnChart({ outlook, label }: { outlook: UsageOutlook; label: st
     endWidth: sizes.end,
     renew: labels.atLimit,
     tag: { left: 4, top: y(100) - 3 - TAG_LINE, width: sizes.tag, height: TAG_LINE },
+    limit: y(100),
     bars: drawn.map(barBox),
   });
   // As a part of the plot, so what stands on it goes with it as it changes size.

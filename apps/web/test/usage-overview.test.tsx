@@ -571,6 +571,8 @@ test("the chart's words never land on each other: the end goes under its point, 
   // Near each other at one height: the end goes under its point.
   const near = burnMarks({ ...base, now: [560, 60], end: [600, 58] });
   expect(near.end?.top).toBe(66);
+  // Just under the limit: over its point the limit's line would run through the words.
+  expect(burnMarks({ ...base, now: [200, 120], end: [600, 60], limit: 42 }).end?.top).toBe(68);
   // At the plot's left edge "agora" goes to the right of its point.
   expect(burnMarks({ ...base, now: [20, 120], end: null }).now?.left).toBe(28);
   // At the limit, when it renews goes low at the end, clear of "agora".
