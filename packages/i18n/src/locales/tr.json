@@ -9875,7 +9875,12 @@
         "always": "Yeni bir şey olmasa da",
         "when_new": "Yeni bir şey yoksa sessiz kalır"
       },
-      "ownActions": "Kendisi yapar"
+      "ownActions": "Kendisi yapar",
+      "model": "Model"
+    },
+    "model": {
+      "agents": "{{name}} ile aynı",
+      "hint": "Yalnızca bu rutinin çalıştırmaları kullanır. Daha hafif bir model daha az harcar ve basit kontrollere yeter."
     },
     "ownActions": {
       "hint": "Her çalıştırma bunları ve diğer olağan değişiklikleri bağlı uygulamalarında sormadan yapar. Diğer gönderimler, silmeler, ödemeler ve davetler önce bir kişinin onayını ister. Ajan her zaman soruyorsa her şey onay ister. Hiç sormuyorsa hiçbir şey istemez.",

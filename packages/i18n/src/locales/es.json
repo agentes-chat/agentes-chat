@@ -10220,7 +10220,12 @@
         "always": "Aunque no haya nada nuevo",
         "when_new": "En silencio si no hay nada nuevo"
       },
-      "ownActions": "Hace por su cuenta"
+      "ownActions": "Hace por su cuenta",
+      "model": "Modelo"
+    },
+    "model": {
+      "agents": "El mismo que {{name}}",
+      "hint": "Solo lo usan las ejecuciones de esta rutina. Un modelo más ligero gasta menos y sirve para comprobaciones simples."
     },
     "ownActions": {
       "hint": "Cada ejecución hace esto en tus apps conectadas sin preguntar, y también otros cambios comunes. Otros envíos, borrados, pagos e invitaciones piden aprobación antes. Si el agente siempre pregunta, todo pide aprobación. Si nunca pregunta, nada la pide.",
