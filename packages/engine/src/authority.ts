@@ -147,6 +147,31 @@ export async function rootMessageId(db: Executor, orgId: string, messageId: stri
   return (root && "at" in root && root.at?.messageId) || null;
 }
 
+/** The message that started a run and whether it works in the background: neither ever changes. */
+async function runTrigger(db: Executor, orgId: string, runId: string) {
+  return caches.runTriggers.getOrLoad(
+    `${orgId}:${runId}`,
+    async () => {
+      const [run] = await db
+        .select({ triggerMessageId: agentRuns.triggerMessageId, background: agentRuns.background })
+        .from(agentRuns)
+        .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, runId)));
+      return run;
+    },
+    (run) => run !== undefined,
+  );
+}
+
+/** Notes a claimed run's trigger, so the messages it writes read it from memory. */
+export function noteRunTrigger({
+  id,
+  orgId,
+  triggerMessageId,
+  background,
+}: Pick<AuthorityRun, "id" | "orgId" | "triggerMessageId" | "background">) {
+  if (cachesEnabled()) caches.runTriggers.set(`${orgId}:${id}`, { triggerMessageId, background });
+}
+
 /**
  * The person whose connected AI app sent the message a run's chain roots in, that message and its channel; null when the
  * chain roots in anything else (words they typed or sent from an outside chat, a routine, nobody).
@@ -156,10 +181,7 @@ export async function appBehindRun(
   orgId: string,
   runId: string,
 ): Promise<{ personId: string; messageId: string; channelId: string } | null> {
-  const [run] = await db
-    .select({ triggerMessageId: agentRuns.triggerMessageId, background: agentRuns.background })
-    .from(agentRuns)
-    .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, runId)));
+  const run = await runTrigger(db, orgId, runId);
   if (!run || run.background) return null;
   const root = await readRoot(db, orgId, run.triggerMessageId);
   if (root?.kind !== "person" || !root.at?.viaApp) return null;
@@ -282,10 +304,7 @@ async function walkRoot(
       (await workRunOf(db, orgId, m.meta)) ??
       (await routinePostRun(db, { orgId, ...m }));
     if (!runId) return { kind: "agent", at };
-    const [run] = await db
-      .select({ triggerMessageId: agentRuns.triggerMessageId, background: agentRuns.background })
-      .from(agentRuns)
-      .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, runId)));
+    const run = await runTrigger(db, orgId, runId);
     if (!run) return null;
     if (run.background) return { kind: "routine", briefMessageId: run.triggerMessageId };
     id = run.triggerMessageId;

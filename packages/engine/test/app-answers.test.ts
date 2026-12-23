@@ -8,6 +8,7 @@ import {
   countUnreadThreads,
   createBrowserHandoffToolSource,
   drainOutbox,
+  enableCaches,
   grantScopes,
   insertMessage,
   listChannels,
@@ -36,6 +37,7 @@ let f: Fixture;
 afterEach(async () => {
   const current = f;
   f = undefined as unknown as Fixture;
+  enableCaches(false);
   await current?.close();
 });
 
@@ -116,6 +118,16 @@ test("in a DM, the answer to my app pings nobody and isn't unread, and stays the
   await say(dm.id, "Summarise the release notes");
   expect(await kinds()).toEqual(["agent_reply"]);
   expect((await dmRow(dm.id))?.unread).toBe(1);
+});
+
+test("with a server's caches on: my app's answer is no news, my own next one is", async () => {
+  f = await setup();
+  const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id });
+  enableCaches();
+  await say(dm.id, "Summarise the release notes", { app: true });
+  expect(await kinds()).toEqual([]);
+  await say(dm.id, "Summarise the release notes");
+  expect(await kinds()).toEqual(["agent_reply"]);
 });
 
 test("an app's answer landing after real news leaves the place unread", async () => {

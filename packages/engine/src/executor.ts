@@ -73,7 +73,15 @@ import { heldBehind, markNotRun, notRunAfter, notRunText, wakeLine } from "./app
 import { decidedByLine, deciderName, publishApproval } from "./approvals";
 import { oncePerContent, readersSee, withFileFacts } from "./artifacts";
 import { judgeAskKind, recordAskKind } from "./asks";
-import { accountablePerson, fedByRoutine, fedByWebhook, fromApp, personOfMessage, runAuthority } from "./authority";
+import {
+  accountablePerson,
+  fedByRoutine,
+  fedByWebhook,
+  fromApp,
+  noteRunTrigger,
+  personOfMessage,
+  runAuthority,
+} from "./authority";
 import {
   type AutoChoice,
   type AutoLine,
@@ -1836,6 +1844,7 @@ async function executeRunInner(
   }
   // status is `running` here.
   prof.mark("claim");
+  noteRunTrigger(run);
   if (fresh && options.routerMs !== undefined) prof.before("router", options.routerMs);
   // Each refusal for room ends its claim: this one profiles the wait since the last refusal, so a run's waits add up.
   if (waitedOn === "busy" && waitedAt !== undefined) prof.before("room_wait", prof.startedAt - waitedAt);

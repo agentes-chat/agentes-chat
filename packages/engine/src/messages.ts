@@ -22,7 +22,7 @@ import { CHANNEL_REF } from "@agenteschat/ui/channel-refs";
 import { plainLine } from "@agenteschat/ui/markdown";
 import { type AgentActionView, actionsFor } from "./agent-actions";
 import { currentHandles } from "./agents";
-import { askedByAppOf } from "./app-answers";
+import { askedByAppOf } from "./app-asker";
 import { type ArtifactDeps, fileFacts, withDeletedArtifacts } from "./artifacts";
 import { audienceSql, notifyBlocked } from "./audience";
 import { missionPrincipal, principalColumns, principalOfRun } from "./authority";
