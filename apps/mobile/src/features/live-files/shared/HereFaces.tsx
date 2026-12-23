@@ -1,4 +1,5 @@
 import { type LivePresent, type LiveRoom, useLivePeers } from "@agenteschat/client";
+import { joinNames } from "@agenteschat/client/lib/format";
 import type { Peer } from "@agenteschat/live/awareness";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
@@ -104,6 +105,7 @@ const CARD_FACE = 18;
 /**
  * Who is in a file now, on its card (the Drive's, a message's): up to three faces of 18 overlapping, then "+N", from
  * the presence the cards ask for (`useLivePresence`); whoever edits ringed in their color. Nothing when nobody is in.
+ * Read out as one, by name, as the web's: nothing beside them says who they are.
  */
 export const PresentFaces = memo(function PresentFaces({
   present,
@@ -113,13 +115,20 @@ export const PresentFaces = memo(function PresentFaces({
   /** The color behind the faces. */
   ring: string;
 }) {
+  const { t } = useTranslation();
   const look = usePeerLook();
   const { colors } = useTheme();
   if (!present || present.length === 0) return null;
   const shown = present.slice(0, CARD_FACES);
   const more = present.length - shown.length;
+  const names = present.map(({ kind, id }) => look({ kind, id }).name);
   return (
-    <View style={styles.row} accessible={false} importantForAccessibility="no-hide-descendants">
+    <View
+      style={styles.row}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={t("live.shell.presence.inNow", { names: joinNames(names, t) })}
+    >
       {shown.map((p, i) => {
         const agent = p.kind === "agent";
         const editing = p.mode === "editing";

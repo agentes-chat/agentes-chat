@@ -64,6 +64,43 @@ test("every field a person types in has a name a screen reader says", () => {
   expect(unnamed).toEqual([]);
 });
 
+/**
+ * When a part is hidden, read off either system's prop: always, or on a condition written the one way for both
+ * (`!open` for `open ? "auto" : "no-hide-descendants"`).
+ */
+const hiddenWhen = (value: string): string => {
+  const choice = /^(.+?) \? (.+?) : .+$/.exec(value);
+  const said = choice ? (choice[2] === '"no-hide-descendants"' ? choice[1] : `!${choice[1]}`) : value;
+  return (said ?? "")
+    .replace(/^(?:true|"no-hide-descendants")$/, "always")
+    .replace(/^Boolean\((.*)\)$/, "$1")
+    .replace(/^!(\w+) === (\w+)$/, "$1 !== $2");
+};
+
+test("what one system's screen reader skips, the other's skips too", () => {
+  const oneSided = [...sources].flatMap(([path, code]) => {
+    const marks = [
+      ...code.matchAll(
+        /\b(accessibilityElementsHidden|importantForAccessibility)(?:=\{([^{}]*)\}|=("[^"]*")|: ([^,}]*?)(?: as const)?(?=[\s,}])|(?=[\s/>]))/g,
+      ),
+    ].map((m) => ({ prop: m[1], when: hiddenWhen(m[2] ?? m[3] ?? m[4] ?? "true"), at: m.index }));
+    const line = (at: number) => code.slice(0, at).split("\n").length;
+    // The two are written side by side, in either order.
+    return marks.flatMap((mark, i) => {
+      const other = marks[i % 2 ? i - 1 : i + 1];
+      const paired =
+        other && other.prop !== mark.prop && other.when === mark.when && Math.abs(line(other.at) - line(mark.at)) <= 1;
+      return paired ? [] : [`${path}:${line(mark.at)} ${mark.prop} ${mark.when}`];
+    });
+  });
+  expect(oneSided).toEqual([]);
+  // `aria-hidden` says both at once, but only on a view or a text: a drawing takes it and stays read.
+  const drawn = ["Svg", "Image", "ExpoImage"];
+  expect(
+    where((code) => drawn.some((tag) => jsxTags(code, tag).some(({ props }) => /aria-hidden/.test(props)))),
+  ).toEqual([]);
+});
+
 test("the iPhone's widgets are loaded by the iPhone's files alone: Android has nothing behind them", () => {
   const imports = (path: string, name: string) =>
     new RegExp(`(?:from |import\\(|require\\()"[^"]*${name}"`).test(sources.get(path) ?? "");

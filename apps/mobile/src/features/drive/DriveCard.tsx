@@ -186,7 +186,7 @@ function VideoPreview({ artifact: a, ext }: { artifact: Artifact; ext: string })
       onLayout={sight.seen ? undefined : sight.look}
       style={StyleSheet.absoluteFill}
       accessible={false}
-      importantForAccessibility="no-hide-descendants"
+      aria-hidden
     >
       <ContentPreview preview={{ kind: "file", ext }} />
       <VideoStill source={source} stillKey={pictureKey(a.id, a.version)} />
