@@ -60,7 +60,8 @@
 
 /* ── Horizon ────────────────────────────────────────────────────────────── */
 .routines-horizon {
-  --lab: 168px;
+  /* The names' column: wider where the card is, so a long name wraps in fewer lines. */
+  --lab: clamp(168px, 24%, 224px);
   position: relative;
   padding: 14px 16px 0;
   border-radius: var(--radius-section);

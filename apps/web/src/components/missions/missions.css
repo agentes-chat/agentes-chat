@@ -1077,6 +1077,8 @@ a.mi-pr:hover {
   color: var(--ink2);
 }
 .mi-person__name small {
+  /* Smaller words on the name's baseline, without making its line taller. */
+  line-height: 1;
   font-weight: 500;
   color: var(--faint);
 }
