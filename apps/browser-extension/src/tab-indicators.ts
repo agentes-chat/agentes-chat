@@ -124,7 +124,8 @@ export class TabIndicators {
     }
   }
 
-  show(tabId: number, agentId: string, look: Look) {
+  /** `others`: the agents that share the tab with this one, named on the toolbar button. */
+  show(tabId: number, agentId: string, look: Look, others: string[] = []) {
     return this.run(async () => {
       const { action } = this.browser;
       const existing = this.owners.get(tabId);
@@ -134,7 +135,7 @@ export class TabIndicators {
       this.owners.set(tabId, owner);
       // The toolbar also identifies pinned tabs, tabs in a personal group and browsers without tab groups.
       await Promise.allSettled([
-        action.setTitle({ tabId, title: label(look.name) }),
+        action.setTitle({ tabId, title: label([look.name, ...others].join(", ")) }),
         look.face.length && typeof ImageData !== "undefined"
           ? action.setIcon({ tabId, imageData: new ImageData(new Uint8ClampedArray(look.face), 48) })
           : undefined,

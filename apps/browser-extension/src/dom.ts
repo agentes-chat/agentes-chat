@@ -1,0 +1,291 @@
+import type { BrowserAction, BrowserCommand } from "@agenteschat/adapters/browser-device";
+
+/** What the page script knows of a page: its controls, their names, and what in it is private. */
+
+export const CONTROLS = [
+  "a[href],button,input,select,textarea,summary",
+  ...["button", "link", "checkbox", "radio", "switch", "tab", "option", "menuitem", "combobox", "textbox"].map(
+    (role) => `[role="${role}"]`,
+  ),
+  '[contenteditable]:not([contenteditable="false"])',
+].join(",");
+export const SECRET =
+  'input[type="password"],input[type="file"],[autocomplete*="password" i],[autocomplete*="one-time-code" i],[autocomplete^="cc-" i],[autocomplete*=" cc-" i],[data-private],[data-sensitive]';
+const FIELD = "input,textarea,select";
+const TYPED = "text,search,email,url,tel,number,date,time,month,week,datetime-local".split(",");
+const INPUTS = new Set([...TYPED, "button", "submit", "checkbox", "radio"]);
+/** Whose text the list of controls already gives. A link stays in the text: it is often part of a sentence. */
+const NAMES = ",button,label,summary,[role=button],[role=tab],[role=menuitem],[role=option],[contenteditable]";
+const PRIVATE =
+  /password|passcode|passwd|senha|captcha|one.?time|otp\b|\bpin\b|security.?code|verification.?code|codigo de (acesso|seguranca|verificacao)|card.?number|credit.?card|cartao|cvv|cvc|cc-number|cc-exp|cc-csc|authenticat|private.?key|api.?key|access.?token|recovery.?code|codigo de recuperacao|secret.?key|chave privada|seed.?phrase/i;
+
+export const clean = (s: string | null | undefined) => s?.replace(/\s+/g, " ").trim().slice(0, 120) ?? "";
+const isButton = (el: Element): el is HTMLInputElement =>
+  el instanceof HTMLInputElement && (el.type === "button" || el.type === "submit");
+export const typed = (el: Element): el is HTMLInputElement | HTMLTextAreaElement =>
+  el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && TYPED.includes(el.type));
+/** A rich text field: the outermost element the page lets a person write in. */
+export const editor = (el: HTMLElement) => el.isContentEditable && !el.parentElement?.isContentEditable;
+
+/** The document and every open shadow root in it, an outer one before those inside it. */
+export function roots(): (Document | ShadowRoot)[] {
+  const found: (Document | ShadowRoot)[] = [document];
+  for (const root of found) {
+    for (const el of root.querySelectorAll("*")) {
+      const inner = el.shadowRoot;
+      if (inner && !el.closest(`${SECRET},[hidden],[inert],[aria-hidden="true"]`)) found.push(inner);
+    }
+  }
+  return found;
+}
+
+/** aria-hidden and inert don't keep a field out of a screenshot. */
+export function rendered(el: HTMLElement) {
+  if (el.checkVisibility) {
+    if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
+  } else {
+    const style = getComputedStyle(el);
+    if (style.display === "none" || style.visibility !== "visible" || Number(style.opacity) === 0) return false;
+  }
+  return el.getClientRects().length > 0;
+}
+
+export const formFor = (el: HTMLElement) =>
+  "form" in el && el.form instanceof HTMLFormElement ? el.form : el.closest("form");
+export const dialogFor = (el: HTMLElement) => el.closest('dialog,[role="dialog"],[role="alertdialog"]');
+
+export function defaultSubmitter(el: HTMLElement) {
+  if (!(el instanceof HTMLInputElement) || !el.form || ["button", "checkbox", "radio", "submit"].includes(el.type))
+    return;
+  return Array.from(el.form.elements).find(
+    (field): field is HTMLInputElement | HTMLButtonElement =>
+      (field instanceof HTMLButtonElement || field instanceof HTMLInputElement) && field.type === "submit",
+  );
+}
+
+/**
+ * One look at the page. What it learns of an element (seen, named, private) holds for this look only, so a page of
+ * thousands of nodes asks the browser for each once.
+ */
+export function look() {
+  const seen = new Map<Element, boolean>();
+  const names = new Map<Element, string>();
+  const forms = new Map<HTMLFormElement, boolean>();
+
+  function visible(el: HTMLElement): boolean {
+    const known = seen.get(el);
+    if (known !== undefined) return known;
+    const is = el.isConnected && !el.closest('[hidden],[inert],[aria-hidden="true"]') && rendered(el);
+    seen.set(el, is);
+    return is;
+  }
+
+  // An implicit label may wrap a textarea or a private element. Use the same filter as the page text.
+  function plainText(root: Element | ShadowRoot, limit: number, also = "") {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let body = "";
+    for (let node = walker.nextNode(), n = 0; node && n < 12000 && body.length < limit; node = walker.nextNode(), n++) {
+      const text = node.textContent?.replace(/\s+/g, " ").trim();
+      const parent = text ? node.parentElement : null;
+      if (
+        !text ||
+        !parent ||
+        parent.closest(`script,style,noscript,template,textarea,input,select,option,svg,${SECRET}${also}`)
+      )
+        continue;
+      if (visible(parent)) body += `${text.slice(0, limit - body.length)}\n`;
+    }
+    return body.trim();
+  }
+
+  function label(el: HTMLElement): string {
+    const known = names.get(el);
+    if (known !== undefined) return known;
+    const root = el.getRootNode() as Document | ShadowRoot;
+    const labelledBy = el
+      .getAttribute("aria-labelledby")
+      ?.split(/\s+/)
+      .slice(0, 4)
+      .map((id) => {
+        const text = root.getElementById(id);
+        return text ? plainText(text, 120) : "";
+      })
+      .join(" ")
+      .trim();
+    const associated =
+      el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement
+        ? el.labels?.[0]
+        : undefined;
+    const writes = el.matches(FIELD) || el.isContentEditable;
+    const name = clean(
+      labelledBy ||
+        el.getAttribute("aria-label") ||
+        (isButton(el) && el.value) ||
+        (associated && plainText(associated, 120)) ||
+        (writes ? "" : plainText(el, 120)) ||
+        el.getAttribute("placeholder") ||
+        el.getAttribute("aria-placeholder") ||
+        el.getAttribute("data-placeholder") ||
+        el.title ||
+        el.querySelector("img[alt]")?.getAttribute("alt") ||
+        el.getAttribute("name") ||
+        el.getAttribute("role") ||
+        el.localName,
+    );
+    names.set(el, name);
+    return name;
+  }
+
+  function sensitive(el: HTMLElement) {
+    if (el.closest(SECRET) || el.querySelector(SECRET)) return true;
+    const about = ["id", "name", "autocomplete", "placeholder", "aria-label"].map((a) => el.getAttribute(a));
+    return PRIVATE.test(
+      [...about, label(el)]
+        .join(" ")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, ""),
+    );
+  }
+
+  // Include fields associated by the form attribute even when they sit outside the form's subtree.
+  function privateForm(form: HTMLFormElement) {
+    const known = forms.get(form);
+    if (known !== undefined) return known;
+    const blocked =
+      !!form.querySelector(SECRET) ||
+      Array.from(form.elements).some(
+        (field) =>
+          field instanceof HTMLElement &&
+          (field.matches(SECRET) || (field.matches('input:not([type="hidden"]),textarea,select') && sensitive(field))),
+      );
+    forms.set(form, blocked);
+    return blocked;
+  }
+
+  function usable(el: HTMLElement) {
+    if (el.matches(':disabled,[aria-disabled="true"],input[type="hidden"]') || !visible(el) || sensitive(el))
+      return false;
+    if (el.isContentEditable && !el.matches("a[href],button") && !editor(el)) return false;
+    const form = formFor(el);
+    if (form && privateForm(form)) return false;
+    if (el instanceof HTMLAnchorElement && (!/^https?:$/.test(el.protocol) || el.username || el.password)) return false;
+    return !(el instanceof HTMLInputElement && !INPUTS.has(el.type));
+  }
+
+  /** Every control, or those `may` lets through: asking whether one is usable is the slow part of a long page. */
+  function* controls(may: (el: HTMLElement) => boolean = () => true) {
+    for (const root of roots()) {
+      for (const el of root.querySelectorAll<HTMLElement>(CONTROLS)) if (may(el) && usable(el)) yield el;
+    }
+  }
+
+  /** `controls` false: without the words that already stand as a control's name in the list above the text. */
+  function pageText(limit: number, controls = true) {
+    let text = "";
+    for (const root of roots()) {
+      if (text.length >= limit) break;
+      const from = root instanceof Document ? (root.body ?? root.documentElement) : root;
+      text += `${text ? "\n" : ""}${plainText(from, limit - text.length, controls ? "" : NAMES)}`;
+    }
+    return text.trim();
+  }
+
+  /** What an ordinary field holds now. A private one is never `usable`, so it never gets here. */
+  function holds(el: HTMLElement): string {
+    if (el instanceof HTMLSelectElement) {
+      const options = Array.from(el.options).slice(0, 30);
+      return ` = ${JSON.stringify(clean(el.selectedOptions[0]?.label))} [${options.map((o) => clean(o.label)).join(" | ")}]`;
+    }
+    if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio"))
+      return el.checked ? " checked" : "";
+    if (typed(el)) return el.value ? ` = ${JSON.stringify(clean(el.value))}` : "";
+    if (editor(el)) return el.innerText.trim() ? ` = ${JSON.stringify(clean(el.innerText))}` : "";
+    const on = ["aria-checked", "aria-selected", "aria-pressed", "aria-expanded"].find(
+      (a) => el.getAttribute(a) === "true",
+    );
+    return on ? ` ${on.slice(5)}` : "";
+  }
+
+  const kind = (el: HTMLElement) =>
+    clean(
+      el.getAttribute("role") ||
+        (el instanceof HTMLInputElement
+          ? el.type
+          : el instanceof HTMLAnchorElement
+            ? "link"
+            : editor(el)
+              ? "editor"
+              : el.localName),
+    );
+
+  /** Where it stands, for telling two controls of one name apart. */
+  function around(el: HTMLElement) {
+    const box = dialogFor(el) ?? el.closest('li,tr,article,section,fieldset,form,[role="row"],[role="listitem"]');
+    return box ? clean(plainText(box, 120)).slice(0, 80) : "";
+  }
+
+  return { visible, plainText, label, sensitive, usable, controls, pageText, holds, kind, around };
+}
+export type Look = ReturnType<typeof look>;
+
+export function trigger(command: BrowserCommand, el: HTMLElement) {
+  return command.action === "press" && command.key === "Enter" ? (defaultSubmitter(el) ?? el) : el;
+}
+
+/** Where using this control leads, by the link or the form it is in. */
+export function linkFor(command: BrowserCommand, el: HTMLElement) {
+  if (
+    command.action !== "click" &&
+    !(command.action === "press" && (command.key === "Enter" || command.key === "Space"))
+  )
+    return;
+  const anchor = el.closest<HTMLAnchorElement>("a[href]");
+  if (anchor) return anchor.href;
+  const form = formFor(el);
+  if (form && (el instanceof HTMLButtonElement || el instanceof HTMLInputElement)) {
+    if (el.type === "submit") return el.hasAttribute("formaction") ? el.formAction : form.action;
+    if (command.action === "press" && command.key === "Enter" && el instanceof HTMLInputElement) {
+      const submit = defaultSubmitter(el);
+      return submit?.hasAttribute("formaction") ? submit.formAction : form.action;
+    }
+  }
+}
+
+const loose = (s: string) => s.normalize("NFKC").replace(/\s+/g, " ").toLowerCase();
+const plain = (s: string | null | undefined) => clean(s).normalize("NFKC").toLowerCase();
+
+/** The controls a name fits for this action: the same words first, else the ones that hold them. */
+export function named(page: Look, action: BrowserAction, name: string): HTMLElement[] {
+  const wanted = plain(name);
+  const fits = (el: HTMLElement) =>
+    action === "fill" ? typed(el) || editor(el) : action === "select" ? el instanceof HTMLSelectElement : true;
+  const partial: HTMLElement[] = [];
+  const exact: HTMLElement[] = [];
+  const parts = (el: HTMLElement) => ["placeholder", "aria-label", "title", "name"].map((a) => el.getAttribute(a));
+  const may = (el: HTMLElement) => {
+    if (!fits(el)) return false;
+    const labels =
+      el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement;
+    return (
+      el.hasAttribute("aria-labelledby") ||
+      [
+        ...parts(el),
+        labels ? el.labels?.[0]?.textContent : el.textContent,
+        isButton(el) ? el.value : null,
+        el.firstElementChild ? el.querySelector("img[alt]")?.getAttribute("alt") : null,
+      ].some((words) => words && loose(words).includes(wanted))
+    );
+  };
+  for (const el of page.controls(may)) {
+    const names = [page.label(el), ...parts(el)];
+    if (names.some((n) => plain(n) === wanted)) exact.push(el);
+    else if (plain(names[0]).includes(wanted)) partial.push(el);
+  }
+  const found = exact.length ? exact : partial;
+  if (found.length < 2) return found;
+  // A dialog over the page is what a person would mean.
+  const inDialog = found.filter((el) => dialogFor(el));
+  if (inDialog.length === 1) return inDialog;
+  // One control inside another that carries the same words, as a label's button in a card's link.
+  return found.filter((el) => !found.some((other) => other !== el && el.contains(other)));
+}

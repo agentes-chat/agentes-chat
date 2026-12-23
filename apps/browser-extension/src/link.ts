@@ -1,5 +1,6 @@
 import {
   BROWSER_DEVICE_PATH,
+  BROWSER_PROTOCOL,
   type BrowserAnswer,
   type BrowserOffer,
   type PairedBrowser,
@@ -55,7 +56,15 @@ export function deviceApi({ server, token }: Credential, signal: AbortSignal) {
   const call = <T>(path: string, body?: unknown) => request<T>(server, path, token, body, signal);
   return {
     status: () => call<Profile>("status"),
-    poll: () => call<{ offer: BrowserOffer | null }>("poll", {}),
+    /** What waits for this browser, and which of the plans it is on were called off. An older server gives one `offer`. */
+    poll: async (running: string[]) => {
+      const { offer, offers, ended } = await call<{
+        offer: BrowserOffer | null;
+        offers?: BrowserOffer[];
+        ended?: string[];
+      }>("poll", { protocol: BROWSER_PROTOCOL, running });
+      return { offers: offers ?? (offer ? [offer] : []), ended: ended ?? [] };
+    },
     begin: (id: string) => call<{ domains: string[] | null }>("begin", { id }),
     answer: (id: string, answer: BrowserAnswer) => call<void>("answer", { id, answer }),
     pause: (paused: boolean) => call<void>("pause", { paused }),

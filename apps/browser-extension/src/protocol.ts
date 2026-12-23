@@ -2,8 +2,10 @@ import {
   type BrowserAction,
   type BrowserCommand,
   type BrowserOffer,
+  type BrowserPlan,
   type BrowserRisk,
   browserCommand,
+  browserPlan,
   browserSite,
   type PairedBrowser,
 } from "@agenteschat/adapters/browser-device";
@@ -37,10 +39,16 @@ export interface Prompt {
 }
 
 export interface Activity {
+  id: number;
   action: BrowserAction;
+  /** The control's name or the site, as the page says it. In memory only, like the rest of the list. */
+  target?: string;
+  /** The tab it is on. */
+  handle?: string;
   agentId: string;
   at: number;
-  state: "working" | "done" | "denied" | "stopped" | "failed";
+  /** `asked`: it waits for the person on a card. */
+  state: "working" | "done" | "denied" | "stopped" | "failed" | "asked";
 }
 
 export interface View {
@@ -49,7 +57,8 @@ export interface View {
   online: boolean;
   tabs: SharedTab[];
   prompt?: Prompt;
-  workingTab?: string;
+  /** The tabs agents are acting in now. */
+  working: string[];
   recent: Activity[];
   notice?: Issue;
 }
@@ -204,7 +213,7 @@ export function allowedSite(value: string | undefined, server: string, domains: 
 }
 
 /** Treat the endpoint as input too. Never pass unvalidated objects through to a browser API. */
-export function validOffer(offer: BrowserOffer, profile: Profile): BrowserCommand | null {
+export function validOffer(offer: BrowserOffer, profile: Profile): BrowserCommand | BrowserPlan | null {
   if (
     profile.paused ||
     typeof offer.id !== "string" ||
@@ -215,7 +224,7 @@ export function validOffer(offer: BrowserOffer, profile: Profile): BrowserComman
     (offer.domains !== null && (!Array.isArray(offer.domains) || !offer.domains.every((d) => typeof d === "string")))
   )
     return null;
-  return browserCommand(offer.command);
+  return browserPlan(offer.command) ?? browserCommand(offer.command);
 }
 
 /**

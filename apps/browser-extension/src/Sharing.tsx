@@ -102,7 +102,8 @@ export function Sharing({
   const mine = view.tabs.filter((g) => g.agentId === agent.id);
   const only = current ?? (mine.length === 1 ? mine[0] : undefined);
   const last = view.recent.at(-1);
-  const working = last?.agentId === agent.id && last.state === "working" && only?.handle === view.workingTab;
+  const working =
+    last?.agentId === agent.id && last.state === "working" && !!only && view.working.includes(only.handle);
   const [acting, setActing] = useState(working);
   // Keep the status still between consecutive commands in the same task.
   useEffect(() => {

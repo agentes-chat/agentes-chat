@@ -88,6 +88,8 @@ const words = {
   fill: ["Fill in a field", "Preencher um campo"],
   select: ["Select an option", "Selecionar uma opção"],
   press: ["Press a key", "Pressionar uma tecla"],
+  wait: ["Wait for the page", "Esperar a página"],
+  asked: ["Waiting for you", "Esperando você"],
   screenshot: ["Capture the visible area", "Capturar a área visível"],
   close: ["Close the tab", "Fechar a aba"],
   code: [

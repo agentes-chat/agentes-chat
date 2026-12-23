@@ -12,8 +12,17 @@ import {
 import { actionTone } from "@agenteschat/ui/agent/engine";
 import style from "../../web/src/components/browser/agent-cursor.css?inline";
 
-/** The web app's cursor, drawn in the same closed shadow tree as the takeover button. */
-export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasElement, color: string) {
+type Gesture = "click" | "type" | "read" | "up" | "down";
+type Move = { target: HTMLElement | null; gesture: Gesture; stay: boolean };
+/** How long it rests where it last acted: about a turn of the agent's, so whoever is at work stays in sight. */
+const REST_MS = 9_000;
+
+/**
+ * The web app's cursor, drawn in the same closed shadow tree as the takeover button. It retells what the agent did and
+ * never holds an action back: when several steps come at once it goes through them faster. `place`: this agent's among
+ * those on the page, so two of them never start on the same spot.
+ */
+export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasElement, color: string, place = 0) {
   const css = new CSSStyleSheet();
   css.replaceSync(style);
   root.adoptedStyleSheets = [css];
@@ -61,15 +70,35 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
   let timer = 0;
   let previous: CursorSpot | null = null;
   let ring: HTMLElement | undefined;
-  const clear = () => {
+  let waiting: Move[] = [];
+  let moving = false;
+  const stop = () => {
     cancelAnimationFrame(frame);
     clearTimeout(timer);
     ring?.remove();
+    moving = false;
+  };
+  const clear = () => {
+    stop();
+    waiting = [];
     layer.style.display = "none";
   };
   clear();
-  function point(target: HTMLElement | null, gesture: "click" | "type" | "read" | "up" | "down", waiting: boolean) {
-    clear();
+  function point(target: HTMLElement | null, gesture: Gesture, stay = false) {
+    waiting.push({ target, gesture, stay });
+    // Nobody sees a page behind another, and it draws no frames: only the last place counts when it comes forward.
+    if (document.hidden) {
+      stop();
+      waiting = waiting.slice(-1);
+    }
+    if (!moving) next();
+  }
+  function next() {
+    const move = waiting.shift();
+    if (!move) return;
+    const { target, gesture, stay } = move;
+    stop();
+    moving = true;
     const scrolling = gesture === "up" || gesture === "down";
     const icon = gesture === "type" ? "caret" : scrolling ? "scroll" : undefined;
     mark.className = icon ? `brw-cur__mark is-${icon}` : "";
@@ -78,6 +107,7 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
     const start = performance.now();
     const w = Math.max(1, innerWidth);
     const h = Math.max(1, innerHeight);
+    const home = { x: 0.86 - (place % 3) * 0.09, y: 0.3 + (place % 5) * 0.12 };
     const position = () => {
       const rect = target?.getBoundingClientRect();
       if (
@@ -98,18 +128,19 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
           }
         : previous && !scrolling
           ? previous
-          : { x: 0.86, y: 0.44 };
+          : home;
     };
-    const end = position();
-    if (!end) return;
+    // The control may be gone by the time its turn comes, as a button that closed its own dialog.
+    const end = position() ?? previous ?? home;
     const from = glideStart(previous, end);
     const distance = Math.hypot(end.x - from.x, ((end.y - from.y) * h) / w);
-    const duration = reduced.matches || document.hidden || distance < 0.005 ? 0 : glideMs(distance);
+    const duration =
+      reduced.matches || document.hidden || distance < 0.005 ? 0 : glideMs(distance) / (1 + waiting.length);
     pointer.className = "brw-cur";
     let lastPosition = "";
     const draw = () => {
-      const dest = position();
-      if (!dest || !root.host.isConnected) return clear();
+      if (!root.host.isConnected) return clear();
+      const dest = position() ?? end;
       const progress = duration ? Math.min(1, (performance.now() - start) / duration) : 1;
       previous = progress < 1 ? glidePoint(from, dest, progress, h / w) : dest;
       const x = Math.round(previous.x * w);
@@ -122,31 +153,36 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
         pointer.classList.toggle("is-flip", cursorTagFlips(x, innerWidth));
         pointer.classList.toggle("is-lift", cursorTagLifts(y, innerHeight));
       }
-      if (progress < 1 || waiting) frame = requestAnimationFrame(draw);
-      else {
-        if (gesture === "click" && !reduced.matches) {
-          ring = document.createElement("span");
-          ring.className = "brw-cur-ring";
-          ring.style.left = `${x}px`;
-          ring.style.top = `${y}px`;
-          layer.append(ring);
-          pointer.classList.add("is-press");
-        }
-        timer = window.setTimeout(
-          () => {
-            pointer.classList.remove("is-press");
-            pointer.classList.add("is-idle");
-            timer = window.setTimeout(clear, 900);
-          },
-          gesture === "click" ? 180 : 500,
-        );
+      if (progress < 1 || (stay && !waiting.length)) {
+        frame = requestAnimationFrame(draw);
+        if (progress === 1) moving = false;
+        return;
       }
+      if (gesture === "click" && !reduced.matches) {
+        ring = document.createElement("span");
+        ring.className = "brw-cur-ring";
+        ring.style.left = `${x}px`;
+        ring.style.top = `${y}px`;
+        layer.append(ring);
+        pointer.classList.add("is-press");
+      }
+      const rest = () => {
+        pointer.classList.remove("is-press");
+        moving = false;
+        if (waiting.length) return next();
+        pointer.classList.add("is-idle");
+        timer = window.setTimeout(clear, REST_MS);
+      };
+      timer = window.setTimeout(rest, waiting.length ? 70 : gesture === "click" ? 180 : 500);
     };
     layer.style.display = "block";
     draw();
-    // Even if the worker is interrupted, a prompt never owns the page indefinitely.
-    if (waiting) timer = window.setTimeout(clear, 120_000);
-    return duration;
+    // Even if the worker is interrupted, a decision never owns the page indefinitely.
+    if (stay) timer = window.setTimeout(clear, 600_000);
   }
-  return { point, clear };
+  const remove = () => {
+    clear();
+    layer.remove();
+  };
+  return { point, clear, remove };
 }

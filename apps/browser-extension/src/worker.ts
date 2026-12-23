@@ -1,4 +1,4 @@
-import { type BrowserOffer, DEVICE_LIMITS } from "@agenteschat/adapters/browser-device";
+import { type BrowserAction, type BrowserOffer, DEVICE_LIMITS } from "@agenteschat/adapters/browser-device";
 import type { ExtensionState } from "@agenteschat/client/lib/browser-extension";
 import { deviceApi, exchange } from "./link";
 import {
@@ -32,8 +32,8 @@ function view(): View {
     profile: current?.profile,
     online: current?.online ?? false,
     tabs: current?.tabs.shared ?? [],
-    prompt: current?.question?.prompt,
-    workingTab: current?.workingTab,
+    prompt: current?.questions[0]?.prompt,
+    working: current?.working ?? [],
     recent: current?.recent ?? [],
     notice,
   };
@@ -80,6 +80,9 @@ function publish() {
   void chrome.runtime.sendMessage({ type: "state", value: snapshot }).catch(() => {});
 }
 
+type Job = { agentId: string; handle?: string };
+let steps = 0;
+
 class Session {
   readonly lifetime = new AbortController();
   readonly api;
@@ -87,14 +90,16 @@ class Session {
   profile?: Profile;
   online = false;
   recent: Activity[] = [];
-  question?: { prompt: Prompt; answer: (allow: boolean) => void };
-  private job?: { agentId: string; handle?: string; destination?: string };
-  get workingTab() {
-    return this.job?.handle;
+  /** What waits for the person here. The panel shows the first. */
+  questions: { prompt: Prompt; handle?: string; answer: (allow: boolean) => void }[] = [];
+  /** What the agents are doing now, by the work's id: any number, of one agent or several. */
+  private jobs = new Map<string, Job>();
+  get working() {
+    return [...new Set([...this.jobs.values()].flatMap((job) => job.handle ?? []))];
   }
   /** An agent's command is running here. Its tabs can be in the background, so the toolbar shows it. */
   get acting() {
-    return !!this.job;
+    return this.jobs.size > 0;
   }
   private polling = false;
   private updatingPause = false;
@@ -109,10 +114,12 @@ class Session {
       if (this === current) publish();
     });
   }
-  private cancel() {
-    this.job = undefined;
-    this.question?.answer(false);
-    this.recent = [];
+  private cancel(which: (job: Job, id: string) => boolean = () => true) {
+    for (const [id, job] of this.jobs) {
+      if (!which(job, id)) continue;
+      this.jobs.delete(id);
+      for (const question of this.questions.filter((q) => q.prompt.id === id)) question.answer(false);
+    }
   }
   async sync() {
     if (this.updatingPause) return;
@@ -124,7 +131,7 @@ class Session {
     }
     if (this !== current || this.updatingPause) return;
     const ids = profile.paused ? [] : profile.agents.map((a) => a.id);
-    if (this.job && !ids.includes(this.job.agentId)) this.cancel();
+    this.cancel((job) => !ids.includes(job.agentId));
     this.recent = this.recent.filter((step) => ids.includes(step.agentId));
     this.profile = profile;
     this.online = true;
@@ -141,13 +148,15 @@ class Session {
       if (!(await permits(this.credential.server))) throw new Problem("access");
       await this.sync();
       while (this === current) {
-        const { offer } = await this.api.poll();
+        const { offers, ended } = await this.api.poll([...this.jobs.keys()]);
         if (this !== current) break;
+        this.cancel((_, id) => ended.includes(id));
         // A change to the profile wakes the poll. The server separately checks every offer and begin. A poll that
         // answered while the worker counted itself offline, as after a change to site access, proves it is back.
-        if (!offer || !this.online || this.profile?.paused || !this.profile?.agents.some((a) => a.id === offer.agentId))
+        const known = (offer: BrowserOffer) => this.profile?.agents.some((a) => a.id === offer.agentId);
+        if (!this.online || this.profile?.paused || !offers.every(known) || (!offers.length && !ended.length))
           await this.sync();
-        if (offer && this === current) void this.perform(offer).catch(() => {});
+        if (this === current) for (const offer of offers) void this.perform(offer).catch(() => {});
       }
     } catch (error) {
       if (this !== current) return;
@@ -165,66 +174,74 @@ class Session {
       this.polling = false;
     }
   }
-  private confirm(prompt: Prompt) {
+  private confirm(prompt: Prompt, handle?: string) {
     return new Promise<boolean>((resolve) => {
       const timer = setTimeout(() => answer(false), Math.max(0, prompt.expiresAt - Date.now()));
       const answer = (allow: boolean) => {
-        if (this.question?.prompt.id !== prompt.id) return;
+        if (!this.questions.includes(question)) return;
         clearTimeout(timer);
-        this.question = undefined;
+        this.questions = this.questions.filter((q) => q !== question);
         publish();
         resolve(allow && Date.now() < prompt.expiresAt);
       };
-      this.question = { prompt, answer };
+      const question = { prompt, handle, answer };
+      this.questions.push(question);
       publish();
     });
   }
   private async perform(offer: BrowserOffer) {
     const command = this.profile && validOffer(offer, this.profile);
     const agent = this.profile?.agents.find((a) => a.id === offer.agentId);
-    if (!command || !agent || this.job || !this.online) {
+    if (!command || !agent || !this.online) {
       await this.api.answer(offer.id, { ok: false, text: "Browser control is unavailable." });
       return;
     }
-    const job = {
-      agentId: offer.agentId,
-      handle: "tab" in command ? command.tab : undefined,
-      destination: "url" in command ? command.url : undefined,
-    };
-    this.job = job;
+    const job: Job = { agentId: offer.agentId, handle: "tab" in command ? command.tab : undefined };
+    this.jobs.set(offer.id, job);
     const active = () =>
-      this === current && this.job === job && this.online && !this.profile?.paused && offer.expiresAt > Date.now();
-    const activity: Activity = { agentId: job.agentId, at: Date.now(), action: command.action, state: "working" };
-    // A short, in-memory list of verbs only. No field values, URLs, page contents or screenshots.
-    if (command.action !== "tabs") {
-      this.recent = [...this.recent.slice(-4), activity];
-    }
+      this === current &&
+      this.jobs.get(offer.id) === job &&
+      this.online &&
+      !this.profile?.paused &&
+      offer.expiresAt > Date.now();
     publish();
     try {
       const { answer, state, capture } = await this.tabs.run({
         offer: { ...offer, command },
         agent,
-        approve: (prompt) => (active() ? this.confirm(prompt) : Promise.resolve(false)),
+        approve: (prompt) => (active() ? this.confirm(prompt, job.handle) : Promise.resolve(false)),
         begin: () => this.api.begin(offer.id),
         active,
+        step: (action, handle) => {
+          job.handle = handle ?? job.handle;
+          return this.step(action, job.agentId, handle);
+        },
       });
       if (this !== current) return;
       if (capture) notice = "capture";
-      // The next offer can arrive before the HTTP acknowledgement for this answer. The gesture is already over.
+      // Called off meanwhile: the server let go of it, and nobody waits for the answer.
       const reply = active() ? answer : { ok: false, text: "The person stopped sharing this tab." };
-      if (this.job === job) this.job = undefined;
+      this.jobs.delete(offer.id);
+      publish();
+      if (state === "stopped" && !reply.text) return;
       await this.api.answer(offer.id, reply);
-      activity.state = state;
     } catch (error) {
-      activity.state = "stopped";
       if (issue(error) === "revoked" && this === current) await this.forget("revoked");
     } finally {
-      if (this.job === job) {
-        this.job = undefined;
-        this.question?.answer(false);
-      }
+      this.cancel((_, id) => id === offer.id);
       if (this === current) publish();
     }
+  }
+  /** A short list of what the agents did, in memory. No typed values, addresses, page contents or screenshots. */
+  private step(action: BrowserAction, agentId: string, handle?: string) {
+    const activity: Activity = { id: ++steps, agentId, handle, at: Date.now(), action, state: "working" };
+    if (action !== "tabs") this.recent = [...this.recent.slice(-29), activity];
+    publish();
+    return (state: Activity["state"], target?: string) => {
+      activity.state = state;
+      activity.target = target?.slice(0, 80);
+      publish();
+    };
   }
 
   /**
@@ -253,6 +270,7 @@ class Session {
         this.localPause = true;
         this.profile.paused = true;
         this.cancel();
+        this.recent = [];
         publish();
         await Promise.all([chrome.storage.local.set({ paused: true }), this.tabs.clear()]);
       }
@@ -268,7 +286,10 @@ class Session {
     }
   }
   cancelPromptForTab(id: number) {
-    if (this.question && this.job?.handle && this.tabs.byId(id)?.handle === this.job.handle) this.cancel();
+    const handles = this.tabs.handlesOn(id);
+    for (const question of this.questions) {
+      if (question.handle && handles.includes(question.handle)) question.answer(false);
+    }
   }
   async forget(reason?: Issue) {
     if (this !== current) return;
@@ -301,20 +322,23 @@ class Session {
         void this.listen();
         break;
       case "watch": {
-        const watching = () => this === current && !!this.profile && !this.profile.paused && !this.question;
+        const watching = () => this === current && !!this.profile && !this.profile.paused && !this.questions.length;
         await this.tabs.reveal(message.handle, watching);
         break;
       }
       case "reveal": {
-        const pending = () => this.question?.prompt.id === message.id;
-        if (!pending() || !this.job?.handle) throw new Problem("expired");
-        await this.tabs.reveal(this.job.handle, pending);
+        const question = this.questions.find((q) => q.prompt.id === message.id);
+        const pending = () => !!question && this.questions.includes(question);
+        if (!pending() || !question?.handle) throw new Problem("expired");
+        await this.tabs.reveal(question.handle, pending);
         break;
       }
-      case "decide":
-        if (this.question?.prompt.id !== message.id) throw new Problem("expired");
-        this.question.answer(message.allow === true);
+      case "decide": {
+        const question = this.questions.find((q) => q.prompt.id === message.id);
+        if (!question) throw new Problem("expired");
+        question.answer(message.allow === true);
         break;
+      }
       case "share": {
         await this.sync();
         const agent = this.profile?.agents.find((a) => a.id === message.agentId);
@@ -333,7 +357,7 @@ class Session {
         break;
       }
       case "unshare":
-        if (this.job?.handle === message.handle) this.cancel();
+        this.cancel((job) => job.handle === message.handle);
         await this.tabs.unshare(message.handle);
         break;
       case "pause":
@@ -431,8 +455,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === "reconnect") void ready.then(() => current?.listen());
 });
 chrome.tabs.onRemoved.addListener((id) => {
-  const grant = current?.tabs.byId(id);
-  if (grant) void current?.handle({ type: "unshare", handle: grant.handle });
+  for (const handle of current?.tabs.handlesOn(id) ?? []) void current?.handle({ type: "unshare", handle });
 });
 chrome.runtime.onInstalled.addListener(() => void chrome.tabs.query({}).then((tabs) => tabs.forEach(greet)));
 chrome.tabs.onUpdated.addListener((id, change, tab) => {

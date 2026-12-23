@@ -16,9 +16,9 @@ export async function read<T>(r: Response, status = 200): Promise<T> {
 }
 
 /** A paired browser with one agent (`alsoAgents`: and these), and the bearer client of its extension. */
-export async function browserFixture(alsoAgents: string[] = []) {
-  const t = await createTestServer({ env: { ALLOW_SIGNUP: "true" } });
-  const owner = browser(t);
+export async function browserFixture(alsoAgents: string[] = [], options: Parameters<typeof createTestServer>[0] = {}) {
+  const t = await createTestServer({ ...options, env: { ALLOW_SIGNUP: "true", ...options.env } });
+  const owner = browser(t, options.env?.PUBLIC_URL);
   await signUp(owner, "ada@example.com");
   const { orgId, agentId, channelId } = await seedOrg(owner);
   const api = `/api/app/organizations/${orgId}`;
@@ -73,5 +73,21 @@ export async function browserFixture(alsoAgents: string[] = []) {
       t.engine.tools.invoke({ ...ctx, signal }, { toolUseId: crypto.randomUUID(), name: "personal_browser", input });
     return { ctx, invoke };
   };
-  return { t, owner, orgId, agentId, agentIds, channelId, api, paired, extension, chat, say, poll, answer, working };
+  return {
+    t,
+    owner,
+    orgId,
+    agentId,
+    agentIds,
+    channelId,
+    api,
+    token,
+    paired,
+    extension,
+    chat,
+    say,
+    poll,
+    answer,
+    working,
+  };
 }

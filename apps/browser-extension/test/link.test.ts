@@ -23,7 +23,8 @@ test("exchange and authenticated calls omit ambient cookies, reject redirects an
   transport.mockResolvedValueOnce(Response.json({ id: "one" }));
   await api.status();
   transport.mockResolvedValueOnce(Response.json({ offer: null }));
-  await api.poll();
+  // An older server answers with one offer and says nothing of plans.
+  expect(await api.poll([])).toEqual({ offers: [], ended: [] });
   transport.mockResolvedValueOnce(Response.json({ domains: null }));
   await api.begin("request");
   transport.mockResolvedValueOnce(new Response(null, { status: 204 }));

@@ -1,14 +1,20 @@
 import {
+  type BrowserAction,
   type BrowserAgent,
   type BrowserAnswer,
   type BrowserCommand,
+  type BrowserHold,
   type BrowserOffer,
   type BrowserRisk,
   DEVICE_LIMITS,
+  type PlanStep,
+  runSteps,
+  type StepResult,
+  stepCommand,
 } from "@agenteschat/adapters/browser-device";
 import { normalizeAppearance } from "@agenteschat/tokens/look";
 import { drawAccessory, drawAgent } from "@agenteschat/ui/agent/engine";
-import type { PageTask } from "./page";
+import type { PageResult, PageTask } from "./page";
 import {
   allowedSite,
   currentTab,
@@ -26,6 +32,7 @@ import type { TabIndicators } from "./tab-indicators";
 
 declare const agentesPage: typeof import("./page");
 
+/** One agent's access to one tab. Several agents can each have theirs to the same tab. */
 interface Grant extends SharedTab {
   documentId: string;
   agent: BrowserAgent;
@@ -33,21 +40,36 @@ interface Grant extends SharedTab {
   follow?: Follow;
   /** A page began to load in the tab. Its new document is not covered until the grant is shown there again. */
   loading?: boolean;
+  /** The first number free for a control's handle, so an old page's handle never means a control of a new one. */
+  next: number;
+  /** What the others did here up to this entry of the tab's log is known to this agent. */
+  heard: number;
+  /** When it last acted on the page, and what already said it was loading then. */
+  acted?: number;
+  busy?: number;
+  typed?: boolean;
+  /** The action a person is deciding, as the page showed it. */
+  held?: { id: string; command: OnControl; risk?: BrowserRisk; link?: string };
 }
+type OnControl = Extract<BrowserCommand, { ref: string }>;
+type State = "done" | "failed" | "denied" | "stopped" | "asked";
 export type Approve = (question: Prompt) => Promise<boolean>;
-type Context = {
+export type Context = {
   offer: BrowserOffer;
   agent: BrowserAgent;
   approve: Approve;
+  /** The server checks this work's access again: before a command, and in a plan after the person was asked. */
   begin: () => Promise<{ domains: string[] | null }>;
   active: () => boolean;
+  /** For the panel: a step began on this control. What it returns says how it ended. */
+  step?: (action: BrowserAction, handle?: string) => (state: State, target?: string) => void;
 };
 
-type Outcome = { answer: BrowserAnswer; state: "done" | "failed" | "denied" | "stopped"; capture?: boolean };
+type Outcome = { answer: BrowserAnswer; state: State; capture?: boolean };
 class Refusal extends Error {
   constructor(
     message: string,
-    readonly state: Outcome["state"] = "failed",
+    readonly state: State = "failed",
   ) {
     super(message);
   }
@@ -74,6 +96,7 @@ function indicator(agent: BrowserAgent) {
 }
 
 const success = (text: string): BrowserAnswer => ({ ok: true, text });
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const BACKGROUND =
   "This tab is in the background, and a screenshot would take the front from the person. Use read instead. Background tabs run timers slowly, so read again after waiting.";
 const stopped = () => new Refusal("The person stopped sharing or the document changed.", "stopped");
@@ -86,7 +109,9 @@ const publicTab = ({ handle, agentId, title, origin, tabId }: Grant): SharedTab 
   tabId,
 });
 const address = ({ handle, origin }: Pick<Grant, "handle" | "origin">) => ({ handle, origin });
-async function inject(tabId: number, task: PageTask, documentId?: string) {
+
+type Injected = Extract<PageResult, { ok: true }> & { documentId: string };
+async function inject(tabId: number, task: PageTask, documentId?: string): Promise<Injected> {
   if (task.kind === "show") {
     const [installed] = await chrome.scripting.executeScript({ target: { tabId }, files: ["page.js"] });
     if (installed?.frameId !== 0 || !installed.documentId) throw stopped();
@@ -97,7 +122,7 @@ async function inject(tabId: number, task: PageTask, documentId?: string) {
     // The browser can hold a script for a tab that is loading and run it in the next document, without the page script.
     func: (input: PageTask) =>
       typeof agentesPage === "undefined"
-        ? { ok: false as const, text: "The tab or control changed. Ask for a fresh read." }
+        ? { ok: false as const, text: "The tab or control changed. Read the page again." }
         : agentesPage.onPage(input),
     args: [task],
   });
@@ -111,20 +136,38 @@ export async function hide(grant: Pick<Grant, "handle" | "origin" | "tabId" | "d
 /** Whether the browser lets the extension into this site now. It does everywhere unless the person limited it. */
 const reaches = (url: string) => chrome.permissions.contains({ origins: [permissionPattern(url)] });
 
-async function settled(id: number, active: () => boolean) {
-  const end = Date.now() + 15_000;
+/** The address a new tab or a navigation came to. Its scripts and pictures may still be loading. */
+async function arrived(id: number, active: () => boolean) {
+  const end = Date.now() + 20_000;
   while (active() && Date.now() < end) {
     const tab = await chrome.tabs.get(id);
-    if (tab.status === "complete" && tab.url && tab.url !== "about:blank" && !tab.pendingUrl) return tab;
-    await new Promise((resolve) => setTimeout(resolve, 150));
+    if (tab.url && tab.url !== "about:blank" && !tab.pendingUrl) return tab;
+    await pause(25);
   }
   throw new Refusal("This tab did not finish loading. Have the person share it when ready.");
 }
 
+/** How long a control or words may take to show up. */
+const FIND_MS = 6_000;
+const WAIT_MS = 15_000;
+/** After a change: the page answered once it changed and then stayed still. A page that keeps moving isn't waited for. */
+const FIRST_MS = 250;
+/** Typing seldom changes anything else on a page, and what it does change comes at once. */
+const TYPED_MS = 60;
+const STILL_MS = 100;
+const SETTLE_MS = 1_200;
+const BUSY_MS = 2_500;
+/** With others at work in the tab it never stays still. */
+const CROWD_MS = 300;
+/** An agent that acted here this recently is still at work here. */
+const RECENT_MS = 30_000;
+
 /** A grant covers exactly one agent, one tab and one origin. No tab ID is sent off the device. */
 export class Tabs {
   private grants = new Map<string, Grant>();
-  private navigating = new Set<number>();
+  /** What the agents did in a tab, for the others that share it. In memory, and gone with the tab's last grant. */
+  private logs = new Map<number, { by: string; text: string }[]>();
+  private shots: Promise<unknown> = Promise.resolve();
   constructor(
     readonly server: string,
     private indicators: TabIndicators,
@@ -136,8 +179,11 @@ export class Tabs {
   get cleanup() {
     return [...this.grants.values()].map((g) => ({ ...address(g), documentId: g.documentId, tabId: g.tabId }));
   }
-  byId(id: number) {
-    return [...this.grants.values()].find((g) => g.tabId === id);
+  private on(tabId: number) {
+    return [...this.grants.values()].filter((g) => g.tabId === tabId);
+  }
+  handlesOn(tabId: number) {
+    return this.on(tabId).map((g) => g.handle);
   }
   owned(handle: string, tabId: number, document?: string) {
     const g = this.grants.get(handle);
@@ -148,11 +194,24 @@ export class Tabs {
     if (!grant) return;
     this.grants.delete(handle);
     this.changed();
-    await Promise.all([hide(grant), this.navigating.has(grant.tabId) ? undefined : this.indicators.clear(grant.tabId)]);
+    const others = this.on(grant.tabId);
+    if (!others.length) this.logs.delete(grant.tabId);
+    await Promise.all([hide(grant), others.length ? this.mark(grant.tabId) : this.indicators.clear(grant.tabId)]);
   }
   async clear(allowed: string[] = []) {
     await Promise.all(
       [...this.grants.values()].filter((g) => !allowed.includes(g.agentId)).map((g) => this.unshare(g.handle)),
+    );
+  }
+  /** The toolbar and the tab's group name whoever came first, and the others with them. */
+  private mark(tabId: number) {
+    const [first, ...others] = this.on(tabId);
+    if (!first) return this.indicators.clear(tabId);
+    return this.indicators.show(
+      tabId,
+      first.agentId,
+      indicator(first.agent),
+      others.map((g) => g.agent.name),
     );
   }
   async share(tabId: number, origin: string, agent: BrowserAgent, active: () => boolean, fromPanel = false) {
@@ -165,17 +224,14 @@ export class Tabs {
       allowedSite(tab.url, this.server)?.origin !== origin
     )
       throw new Problem("tab");
-    if (!active() || this.byId(tabId) || this.grants.size >= DEVICE_LIMITS.tabs) throw new Problem("unavailable");
-    if (fromPanel && this.navigating.has(tabId)) throw new Problem("unavailable");
-    const handle = crypto.randomUUID();
+    const has = () => this.on(tabId).find((g) => g.agentId === agent.id);
+    const already = has();
+    if (already) return already;
+    if (!active() || this.grants.size >= DEVICE_LIMITS.tabs * 2) throw new Problem("unavailable");
+    const handle = crypto.randomUUID().slice(0, 8);
     const look = indicator(agent);
-    const shown = await inject(tabId, {
-      kind: "show",
-      handle,
-      origin,
-      ...look,
-    });
-    const grant = {
+    const shown = await inject(tabId, { kind: "show", handle, origin, from: 1, ...look });
+    const grant: Grant = {
       handle,
       tabId,
       agentId: agent.id,
@@ -183,13 +239,17 @@ export class Tabs {
       origin,
       title: shown.text,
       documentId: shown.documentId,
+      next: 1,
+      heard: this.logs.get(tabId)?.length ?? 0,
     };
-    if (!active() || this.byId(tabId)) {
+    if (!active() || has()) {
       await hide(grant);
+      const first = has();
+      if (first) return first;
       throw stopped();
     }
     this.grants.set(handle, grant);
-    await this.indicators.show(tabId, agent.id, look);
+    await this.mark(tabId);
     if (!active() || this.grants.get(handle) !== grant) {
       await this.unshare(handle);
       throw stopped();
@@ -199,62 +259,63 @@ export class Tabs {
   }
 
   /**
-   * Same-site document loads discard all old references. Another site, a lost permission or a hidden URL ends sharing,
-   * unless the agent's own action led the tab there: then the grant follows it (ADR 0304, addendum of 2026-12-14).
+   * A page began or ended loading in a shared tab. Another site, a lost permission or a hidden URL ends the sharing,
+   * unless an agent's own action led the tab there: then every grant on it follows (ADR 0304, addendum of 2026-12-14).
+   * Each agent's own list of sites is checked again at its next command.
    */
   async changedTab(tabId: number, change: chrome.tabs.OnUpdatedInfo, tab: chrome.tabs.Tab) {
-    const grant = this.byId(tabId);
-    if (!grant || (!change.status && !change.url)) return;
+    const grants = this.on(tabId);
+    if (!grants.length || (!change.status && !change.url)) return;
     const site = tab.incognito ? null : allowedSite(tab.url, this.server);
-    if (!site || (site.origin !== grant.origin && !(await this.follows(grant, site.href)))) {
-      await this.unshare(grant.handle);
+    const moved = grants.filter((g) => g.origin !== site?.origin);
+    if (!site || (moved.length && !(await this.follows(grants, site.href)))) {
+      await Promise.all((site ? moved : grants).map((g) => this.unshare(g.handle)));
       return;
     }
-    if (this.grants.get(grant.handle) !== grant) return;
-    if (site.origin !== grant.origin) {
-      grant.origin = site.origin;
-      this.changed();
-    }
-    if (change.status !== "complete") {
-      if (change.status === "loading") grant.loading = true;
-      return;
-    }
+    for (const grant of moved) grant.origin = site.origin;
+    if (moved.length) this.changed();
+    if (change.status === "loading") for (const grant of grants) grant.loading = true;
+    await Promise.all(grants.map((g) => this.cover(g, change.status === "complete")));
+  }
+
+  /**
+   * Shows the grant on the tab's document as soon as that one can be read, well before its last picture arrives. The
+   * browser holds the script until then. `last`: the page is complete, so failing now ends the sharing.
+   */
+  private async cover(grant: Grant, last: boolean) {
+    const live = () => this.grants.get(grant.handle) === grant;
+    if (!live()) return;
+    const task: PageTask = { kind: "show", ...address(grant), from: grant.next, ...indicator(grant.agent) };
     try {
-      const look = indicator(grant.agent);
-      const next = await inject(tabId, {
-        kind: "show",
-        ...address(grant),
-        ...look,
-      });
-      if (this.grants.get(grant.handle) !== grant) {
-        await hide({ ...grant, documentId: next.documentId });
-        return;
-      }
-      grant.documentId = next.documentId;
-      grant.title = next.text;
+      const shown = await inject(grant.tabId, task);
+      if (!live()) return hide({ ...grant, documentId: shown.documentId });
+      if (grant.documentId !== shown.documentId) grant.held = undefined;
+      if (grant.documentId !== shown.documentId) grant.busy = 0;
+      grant.documentId = shown.documentId;
+      grant.title = shown.text;
       grant.loading = false;
-      await this.indicators.show(tabId, grant.agentId, look);
       this.changed();
     } catch {
-      if (this.grants.get(grant.handle) === grant) await this.unshare(grant.handle);
+      if (last && live()) await this.unshare(grant.handle);
     }
   }
 
   /** The site must be in the agent's list when it acted, and the browser must let the extension in. */
-  private async follows(grant: Grant, url: string) {
-    const site = followedSite(url, this.server, grant.follow);
-    return !!site && (await reaches(site.href));
+  private async follows(grants: Grant[], url: string) {
+    return grants.some((g) => followedSite(url, this.server, g.follow)) && (await reaches(url));
   }
 
-  /** A command can come while the page the last action led to still loads. Wait for it and for its new grant. */
+  /** A command can come while the page the last action led to still loads. Wait for its new document. */
   private async loaded(handle: string, active: () => boolean) {
     const grant = this.grants.get(handle);
     const tab = grant && (await chrome.tabs.get(grant.tabId).catch(() => undefined));
-    if (!grant || !tab || (!grant.loading && tab.status !== "loading" && !tab.pendingUrl)) return grant;
+    if (!grant || !tab || (!grant.loading && !tab.pendingUrl)) return grant;
     const same = () => active() && this.grants.get(handle) === grant;
-    await settled(grant.tabId, same).catch(() => {});
-    const end = Date.now() + 3000;
-    while (same() && grant.loading && Date.now() < end) await new Promise((resolve) => setTimeout(resolve, 50));
+    await arrived(grant.tabId, same).catch(() => {});
+    const end = Date.now() + 10_000;
+    while (same() && grant.loading && Date.now() < end) await pause(20);
+    // A move inside the page has no new document to wait for.
+    if (same() && grant.loading) await this.cover(grant, true);
     return this.grants.get(handle);
   }
 
@@ -265,7 +326,6 @@ export class Tabs {
       this.grants.get(grant.handle) !== grant ||
       grant.documentId !== documentId ||
       tab.pendingUrl ||
-      tab.status === "loading" ||
       tab.incognito ||
       allowedSite(tab.url, this.server)?.origin !== grant.origin
     )
@@ -286,162 +346,350 @@ export class Tabs {
   }
 
   async run(context: Context): Promise<Outcome> {
-    try {
-      return { answer: await this.perform(context), state: "done" };
-    } catch (error) {
-      const { command } = context.offer;
-      const grant = "tab" in command && this.grants.get(command.tab);
-      if (grant && grant.agentId === context.agent.id && "ref" in command)
-        await inject(grant.tabId, { kind: "dismiss", ...address(grant) }, grant.documentId).catch(() => {});
-      const capture = error instanceof Problem && error.issue === "capture";
-      const text =
-        error instanceof Refusal
-          ? error.message
-          : capture
-            ? "Click the extension icon with this tab active, then request a new screenshot."
-            : "The browser action could not be verified. Check the shared tab before trying again.";
-      return { answer: { ok: false, text }, state: error instanceof Refusal ? error.state : "failed", capture };
+    const { command, agentId } = context.offer;
+    let state: State = "done";
+    let capture = false;
+    /** A step's failure is its answer: the agent reads it with what the steps before it did. */
+    const step = async (one: PlanStep, tab: string | undefined, resume?: string): Promise<StepResult> => {
+      try {
+        return await this.step(context, one, tab, resume);
+      } catch (error) {
+        const handle = tab ?? one.tab;
+        const grant = typeof handle === "string" ? this.grants.get(handle) : undefined;
+        if (grant?.agentId === agentId)
+          await inject(grant.tabId, { kind: "dismiss", ...address(grant) }, grant.documentId).catch(() => {});
+        state = error instanceof Refusal ? error.state : "failed";
+        capture = error instanceof Problem && error.issue === "capture";
+        const text =
+          error instanceof Refusal
+            ? error.message
+            : capture
+              ? "Click the extension icon with this tab active, then request a new screenshot."
+              : "The browser action could not be verified. Check the shared tab before trying again.";
+        return { answer: { ok: false, text } };
+      }
+    };
+    if (command.action !== "plan") {
+      const { answer } = await step(command as PlanStep, undefined);
+      return { answer, state, capture };
+    }
+    const answer = await runSteps(
+      {
+        step,
+        // An answer a few seconds late is lost, and with it what the steps did.
+        left: () => (context.active() ? context.offer.expiresAt - Date.now() - 5_000 : 0),
+        look: async (tab, room) => {
+          const grant = await this.loaded(tab, context.active);
+          if (!grant || grant.agentId !== agentId || state === "stopped") return { ok: false, text: "" };
+          await this.settle(grant, context.active);
+          return success(await this.read(grant, room, true));
+        },
+      },
+      { ...command, tab: command.tab ?? this.last(agentId)?.handle },
+    ).catch(() => ({ ok: false, text: "The browser action could not be verified. Read the tab before trying again." }));
+    return { answer, state: context.active() ? state : "stopped", capture };
+  }
+
+  /** The tab this agent used last, for a plan that names none. */
+  private last(agentId: string) {
+    const mine = [...this.grants.values()].filter((g) => g.agentId === agentId);
+    return mine.sort((a, b) => (b.acted ?? 0) - (a.acted ?? 0))[0];
+  }
+
+  /** Until the page answered what was done to it: it changed and then stayed still, or it never did. */
+  private async settle(grant: Grant, active: () => boolean) {
+    const from = Date.now();
+    let count: number | undefined;
+    let still = from;
+    let moved = false;
+    let loading = false;
+    while (active()) {
+      if (grant.loading) await this.loaded(grant.handle, active);
+      const now = await inject(grant.tabId, { kind: "pulse", ...address(grant) }, grant.documentId).catch(() => null);
+      const passed = Date.now() - from;
+      if (now) {
+        if (count !== undefined && now.changes !== count) {
+          moved = true;
+          still = Date.now();
+        }
+        count = now.changes;
+        const quiet = Date.now() - still;
+        loading = (now.busy ?? 0) > (grant.busy ?? 0);
+        if (moved && !loading && quiet >= STILL_MS) return;
+        if (!moved && !loading && passed >= (grant.typed ? TYPED_MS : FIRST_MS)) return;
+      }
+      if (passed > (this.crowded(grant) ? CROWD_MS : loading ? BUSY_MS : SETTLE_MS)) return;
+      await pause(30);
     }
   }
 
-  private async perform({ offer, agent, approve, begin, active }: Context): Promise<BrowserAnswer> {
-    const { agentId, expiresAt, command } = offer;
-    const grant = "tab" in command ? await this.loaded(command.tab, active) : undefined;
-    const documentId = grant?.documentId ?? "";
+  private crowded(grant: Grant) {
+    return this.on(grant.tabId).some((g) => g !== grant && Date.now() - (g.acted ?? 0) < 2_000);
+  }
+
+  private async read(grant: Grant, room: number, changes = false) {
+    const around = this.around(grant);
+    const task: PageTask = { kind: "read", ...address(grant), changes, room: room - around.length };
+    const { text, next } = await inject(grant.tabId, task, grant.documentId);
+    grant.next = next ?? grant.next;
+    return `${around}${text}`;
+  }
+
+  private log(grant: Grant, text: string) {
+    grant.acted = Date.now();
+    const log = this.logs.get(grant.tabId) ?? [];
+    log.push({ by: grant.agentId, text: `${grant.agent.name}: ${text}` });
+    this.logs.set(grant.tabId, log);
+  }
+
+  /** Who else is in this tab, and what they did since this agent last looked. */
+  private around(grant: Grant) {
+    const others = this.on(grant.tabId).filter((g) => g !== grant);
+    const log = this.logs.get(grant.tabId) ?? [];
+    const news = log.slice(grant.heard).filter((entry) => entry.by !== grant.agentId);
+    grant.heard = log.length;
+    if (!others.length && !news.length) return "";
+    const names = others.map((g) => g.agent.name).join(", ");
+    const did = news.slice(-12).map((entry) => `- ${entry.text}`);
+    return `${names ? `Also working in this tab: ${names}.\n` : ""}${did.length ? `What they did since you last looked:\n${did.join("\n")}\n` : ""}`;
+  }
+
+  private async step(
+    { offer, agent, approve, begin, active, step }: Context,
+    one: PlanStep,
+    current: string | undefined,
+    resume?: string,
+  ): Promise<StepResult> {
+    const { agentId, expiresAt } = offer;
+    const plan = offer.command.action === "plan";
     if (!active()) throw stopped();
-    if ("tab" in command && (!grant || grant.agentId !== agentId)) throw stopped();
-    // Where the agent's last action led the tab, it has arrived. Only this command's own action may lead it further.
-    if (grant) grant.follow = undefined;
-    const allowed = (url: string, domains: string[] | null) => allowedSite(url, this.server, domains);
-    const destination = "url" in command ? command.url : undefined;
-    const site = destination ? allowed(destination, offer.domains) : null;
-    if ((destination && !site) || (grant && !allowed(grant.origin, offer.domains))) throw stopped();
-    const origin = grant?.origin ?? site?.origin ?? "";
-    let target: string | undefined;
-    let control: BrowserRisk | undefined;
-    let readyAt = 0;
-    let link: string | undefined;
-    if (grant && "tab" in command) {
-      await this.checked(grant, documentId, active);
-      const task: PageTask =
-        "ref" in command || command.action === "screenshot"
-          ? { kind: "inspect", command, ...address(grant) }
-          : { kind: "check", ...address(grant) };
-      const outcome = await inject(grant.tabId, task, documentId);
-      target = outcome.text;
-      control = outcome.risk;
-      // Let the pointer arrive before acting. Hidden tabs and reduced motion need no animation delay.
-      if (outcome.glide) readyAt = performance.now() + outcome.glide;
-      link = outcome.link;
-      if (link && !allowed(link, offer.domains)) throw stopped();
-    }
-    const hasHost = () => site && reaches(site.href);
-    const permitted = !!(await hasHost());
-    const access = "url" in command ? siteAccess(command, agentId, this.shared, permitted) : undefined;
-    const leaving = link && new URL(link).origin !== origin ? link : undefined;
-    // The grant follows a link or form to a site the extension reaches. Anywhere else it would end there, so ask.
-    const externalLink = leaving && !(await reaches(leaving)) ? leaving : undefined;
-    const reason = reviewReason(command, control, access, externalLink);
-    if (!active()) throw stopped();
-    if (
-      reason &&
-      !(await approve({
-        reason,
-        id: offer.id,
-        tabId: grant?.tabId,
-        agentId,
-        expiresAt,
-        action: command.action,
-        origin,
-        destination: site?.href,
-        requestHost: access === "ask" && !permitted,
-        target,
-        link: externalLink,
-        value: "text" in command ? command.text : undefined,
-      }))
-    )
-      throw refused();
-    if (site && access !== "tab" && !(await hasHost())) throw refused();
-    const wait = readyAt - performance.now();
-    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-    if (!active()) throw stopped();
-    // Recheck the server's grant, DM, run and domain policy after the human and native prompts.
-    const { domains } = await begin();
-    if (
-      !active() ||
-      (site && access !== "tab" && !(await hasHost())) ||
-      (destination && !allowed(destination, domains)) ||
-      (link && !allowed(link, domains)) ||
-      (grant && !allowed(grant.origin, domains))
-    )
-      throw stopped();
-    if (command.action === "tabs") {
-      const tabs = this.shared
-        .filter((g) => g.agentId === agentId && allowed(g.origin, domains))
-        .map((g) => ({ tab: g.handle, site: g.origin, title: g.title }));
-      return success(JSON.stringify(tabs));
-    }
-    if (command.action === "open") {
-      if (!site || this.grants.size >= DEVICE_LIMITS.tabs) throw stopped();
-      // In the background, so the person's own tab keeps the front and their typing goes where they expect.
-      const tab = await chrome.tabs.create({ url: site.href, active: false });
-      if (tab.id === undefined) throw stopped();
-      await settled(tab.id, active);
-      const g = await this.share(tab.id, site.origin, agent, active);
-      return success(JSON.stringify({ tab: g.handle, site: g.origin, title: g.title }));
-    }
-    if (!grant) throw stopped();
-    const tab = await this.checked(grant, documentId, active);
-    const { tabId } = grant;
-    if (command.action === "navigate") {
-      if (!site) throw stopped();
-      // Rotate the document grant without moving the tab out of its group between pages.
-      this.navigating.add(tabId);
-      try {
-        await this.unshare(grant.handle);
-        if (!active()) throw stopped();
-        await chrome.tabs.update(tabId, { url: site.href });
-        await settled(tabId, active);
-        const g = await this.share(tabId, site.origin, agent, active);
-        return success(JSON.stringify({ tab: g.handle, site: g.origin, title: g.title }));
-      } finally {
-        this.navigating.delete(tabId);
-        if (!this.byId(tabId)) await this.indicators.clear(tabId);
-      }
-    }
-    if (command.action === "focus") {
-      await chrome.tabs.update(tabId, { active: true });
-      if (active()) await chrome.windows.update(tab.windowId, { focused: true });
-      return success("Focused.");
-    }
-    if (command.action === "close") {
-      await this.unshare(grant.handle);
+    const kept = resume ? [...this.grants.values()].find((g) => g.agentId === agentId && g.held?.id === resume) : null;
+    if (kept === undefined) throw new Refusal("The page changed since the person's answer. Read it and go on.");
+    const wanted = kept?.held ? { command: kept.held.command, on: undefined } : stepCommand(one, current);
+    if (!wanted) throw new Refusal("You have no tab here. Open one, or ask the person to share theirs.");
+    const { command, on } = wanted;
+    const ended = step?.(command.action, "tab" in command ? command.tab : undefined);
+    try {
+      let grant = kept ?? ("tab" in command ? await this.loaded(command.tab, active) : undefined);
       if (!active()) throw stopped();
-      await chrome.tabs.remove(tabId);
-      return success("Closed.");
+      if ("tab" in command && (!grant || grant.agentId !== agentId)) throw stopped();
+      // Where the agent's last action led the tab, it has arrived. Only this command's own action may lead it further.
+      if (grant) grant.follow = undefined;
+      let { domains } = offer;
+      const allowed = (url: string) => allowedSite(url, this.server, domains);
+      if (grant && !allowed(grant.origin)) throw stopped();
+      const documentId = grant?.documentId ?? "";
+      if (grant) await this.checked(grant, documentId, active);
+      /** A person's answer, and the server's go-ahead again after it. */
+      const ask = async (question: Pick<Prompt, "reason" | "origin"> & Partial<Prompt>) => {
+        const { id } = offer;
+        const { action } = command;
+        if (!(await approve({ id, agentId, expiresAt, action, tabId: grant?.tabId, ...question }))) throw refused();
+      };
+      const goAhead = async () => {
+        ({ domains } = await begin());
+        if (!active() || (grant && !allowed(grant.origin))) throw stopped();
+      };
+
+      if ("url" in command) {
+        const site = allowed(command.url);
+        if (!site) throw stopped();
+        const access = siteAccess(command, agentId, this.shared, await reaches(site.href));
+        const reason = reviewReason(command, undefined, access);
+        if (reason)
+          await ask({
+            reason,
+            origin: grant?.origin ?? site.origin,
+            destination: site.href,
+            requestHost: access === "ask",
+          });
+        if (access !== "tab" && !(await reaches(site.href))) throw refused();
+        if (!plan || reason) await goAhead();
+        if (!allowed(command.url)) throw stopped();
+        grant =
+          command.action === "open"
+            ? await this.open(site, agent, domains, active)
+            : await this.navigate(grant, site, domains, active);
+        const { handle, title, origin } = grant;
+        this.log(grant, `opened ${origin}`);
+        ended?.("done", site.host);
+        const answer = plan
+          ? `Opened ${origin} in tab ${handle}.`
+          : JSON.stringify({ tab: handle, site: origin, title });
+        return { answer: success(answer), tab: handle };
+      }
+
+      if (command.action === "tabs") {
+        if (!plan) await goAhead();
+        const tabs = this.shared
+          .filter((g) => g.agentId === agentId && allowed(g.origin))
+          .map((g) => ({ tab: g.handle, site: g.origin, title: g.title }));
+        ended?.("done");
+        return { answer: success(JSON.stringify(tabs)) };
+      }
+      if (!grant) throw stopped();
+      const tab = grant.handle;
+      const { tabId } = grant;
+      const done = (text: string, target?: string): StepResult => {
+        ended?.("done", target);
+        return { answer: success(text), tab };
+      };
+
+      if ("ref" in command) {
+        const task: Extract<PageTask, { kind: "do" }> = {
+          kind: "do",
+          command,
+          on,
+          dry: !plan,
+          hold: crypto.randomUUID().slice(0, 8),
+          ...address(grant),
+        };
+        const send = async (more: Partial<typeof task> = {}) => {
+          // A click, a key or a choice can take the tab to another site. Its grant may follow there for a short while.
+          if (command.action !== "fill") grant.follow = { until: Date.now() + FOLLOW_MS, domains };
+          const result = await inject(tabId, { ...task, ...more }, documentId);
+          grant.next = result.next ?? grant.next;
+          grant.busy = result.busy;
+          grant.typed = command.action === "fill";
+          return result;
+        };
+        let did: Injected;
+        if (kept?.held) {
+          const { risk, link } = kept.held;
+          did = await send({ held: resume, reviewed: { risk, link } });
+          kept.held = undefined;
+        } else {
+          did = await this.appears(grant, FIND_MS, active, `No control is named “${on}”.`, () => send());
+          if (did.needs) {
+            const { risk, link, ref } = did.needs;
+            if (link && !allowed(link)) throw new Refusal("That leads to a site you aren't allowed on.");
+            // The grant follows a link or form to a site the extension reaches. Anywhere else it would end there.
+            const away = link && new URL(link).origin !== grant.origin && !(await reaches(link)) ? link : undefined;
+            const reason = reviewReason(command, risk, undefined, away);
+            const about = {
+              ...(did.text ? { target: did.text } : {}),
+              ...("text" in command ? { value: command.text } : {}),
+              ...(away ? { link: away } : {}),
+            };
+            const found = { ...command, ref };
+            if (reason && reason !== "site" && plan) {
+              const id = task.hold ?? "";
+              grant.held = { id, command: found, risk, link };
+              ended?.("asked", did.text);
+              const hold: BrowserHold = { id, risk: reason, site: grant.origin, step: 0, ...about };
+              return { answer: { ok: false, text: "", hold }, tab };
+            }
+            if (reason) await ask({ reason, origin: grant.origin, ...about });
+            await goAhead();
+            await this.checked(grant, documentId, active);
+            did = await send({ command: found, on: undefined, dry: false, reviewed: { risk, link } });
+          }
+        }
+        if (!active()) throw stopped();
+        this.log(grant, did.text);
+        return done(did.text, /“(.*)”/s.exec(did.text)?.[1]);
+      }
+      if (!plan) await goAhead();
+      if (command.action === "wait") {
+        const words = command.text;
+        await this.appears(grant, WAIT_MS, active, `“${words}” didn't show up.`, () =>
+          inject(tabId, { kind: "has", words, ...address(grant) }, grant.documentId),
+        );
+        return done(`“${words}” is there.`, words);
+      }
+      if (command.action === "read") return done(await this.read(grant, DEVICE_LIMITS.text - 200));
+      if (command.action === "scroll")
+        return done(
+          (await inject(tabId, { kind: "scroll", pixels: command.pixels, ...address(grant) }, documentId)).text,
+        );
+      if (command.action === "focus") {
+        const { windowId } = await chrome.tabs.get(tabId);
+        await chrome.tabs.update(tabId, { active: true });
+        if (active()) await chrome.windows.update(windowId, { focused: true });
+        return done("Focused.");
+      }
+      if (command.action === "close") {
+        const shared = this.on(tabId).length > 1;
+        await this.unshare(tab);
+        if (!active()) throw stopped();
+        if (!shared) await chrome.tabs.remove(tabId);
+        ended?.("done");
+        const text = shared ? "You left the tab. Another agent still uses it, so it stays open." : "Closed.";
+        return { answer: success(text), tab: null };
+      }
+      const shot = this.shots.then(() => this.capture(grant, documentId, active));
+      this.shots = shot.catch(() => {});
+      const answer = await shot;
+      ended?.("done");
+      return { answer, tab };
+    } catch (error) {
+      ended?.(error instanceof Refusal ? error.state : "failed");
+      throw error;
     }
-    if (command.action === "screenshot") return this.capture(grant, documentId, command, active);
-    // A click, a key or a choice can take the tab to another site. Its grant may follow there for a short while.
-    if (command.action === "click" || command.action === "press" || command.action === "select")
-      grant.follow = { until: Date.now() + FOLLOW_MS, domains };
-    const { text } = await inject(
-      tabId,
-      { kind: "act", command, reviewed: control, link, ...address(grant) },
-      documentId,
-    );
-    if (!active()) throw stopped();
-    return success(text.slice(0, DEVICE_LIMITS.text));
+  }
+
+  /** Tries again as the page changes, until what is looked for is there. */
+  private async appears(
+    grant: Grant,
+    ms: number,
+    active: () => boolean,
+    otherwise: string,
+    look: () => Promise<Injected>,
+  ) {
+    const end = Date.now() + ms;
+    let looked = 0;
+    let count: number | undefined;
+    while (true) {
+      const { changes } = await inject(grant.tabId, { kind: "pulse", ...address(grant) }, grant.documentId);
+      // Styles alone can show a control, which the count of changes doesn't tell.
+      if (changes !== count || Date.now() - looked > 400) {
+        count = changes;
+        looked = Date.now();
+        const result = await look();
+        if (!result.missing) return result;
+      }
+      if (!active()) throw stopped();
+      if (Date.now() > end) throw new Refusal(otherwise);
+      await pause(40);
+    }
+  }
+
+  private async open(site: URL, agent: BrowserAgent, domains: string[] | null, active: () => boolean) {
+    if (this.grants.size >= DEVICE_LIMITS.tabs * 2) throw stopped();
+    // In the background, so the person's own tab keeps the front and their typing goes where they expect.
+    const { id } = await chrome.tabs.create({ url: site.href, active: false });
+    if (id === undefined) throw stopped();
+    const { url } = await arrived(id, active);
+    // A site often answers from another address of its own (`example.com` from `www.example.com`).
+    const there = allowedSite(url, this.server, domains);
+    if (!there || (there.origin !== site.origin && !(await reaches(there.href))))
+      throw new Refusal("The site led to another one you aren't allowed on. Its tab stays open for the person.");
+    const grant = await this.share(id, there.origin, agent, active);
+    grant.follow = { until: Date.now() + FOLLOW_MS, domains };
+    return grant;
+  }
+
+  /** The tab moves with every grant on it. The page an agent is working on isn't another one's to leave. */
+  private async navigate(grant: Grant | undefined, site: URL, domains: string[] | null, active: () => boolean) {
+    if (!grant) throw stopped();
+    const busy = this.on(grant.tabId).find((g) => g !== grant && Date.now() - (g.acted ?? 0) < RECENT_MS);
+    if (busy) throw new Refusal(`${busy.agent.name} is working in this tab. Open the address in your own tab instead.`);
+    const { documentId } = grant;
+    grant.follow = { until: Date.now() + FOLLOW_MS, domains };
+    for (const g of this.on(grant.tabId)) g.loading = true;
+    await chrome.tabs.update(grant.tabId, { url: site.href });
+    const next = await this.loaded(grant.handle, active);
+    if (!next || !active()) throw stopped();
+    if (next.loading) throw new Refusal("The page did not finish loading. Read the tab before trying again.");
+    if (next.documentId === documentId && new URL((await chrome.tabs.get(next.tabId)).url ?? "").href !== site.href)
+      throw new Refusal("The page stayed where it was. Read it before trying again.");
+    return next;
   }
 
   /** captureVisibleTab targets a window. Discard the image if the active document could have changed,
    * including switching away and back between the two checks. Block private or embedded controls on either side.
    * It never brings a tab forward: that took the person's own tab and window from them at every screenshot. */
-  private async capture(
-    grant: Grant,
-    documentId: string,
-    command: Extract<BrowserCommand, { tab: string }>,
-    active: () => boolean,
-  ) {
+  private async capture(grant: Grant, documentId: string, active: () => boolean): Promise<BrowserAnswer> {
     const tab = await this.checked(grant, documentId, active);
     if (!tab.active) throw new Refusal(BACKGROUND);
     let changed = false;
@@ -454,16 +702,23 @@ export class Tabs {
     const check = async () => {
       const current = await this.checked(grant, documentId, active);
       if (current.windowId !== tab.windowId || !current.active) throw stopped();
-      await inject(grant.tabId, { kind: "inspect", ...address(grant), command }, documentId);
+      await inject(grant.tabId, { kind: "snap", ...address(grant) }, documentId);
       if (!active() || changed) throw stopped();
     };
     chrome.tabs.onActivated.addListener(switched);
     chrome.tabs.onUpdated.addListener(moved);
     try {
       await check();
-      const jpeg = await chrome.tabs.captureVisibleTab(tab.windowId, { format: "jpeg", quality: 72 }).catch(() => {
-        throw new Problem("capture");
-      });
+      const take = () => chrome.tabs.captureVisibleTab(tab.windowId, { format: "jpeg", quality: 72 });
+      // The browser allows two a second.
+      const jpeg = await take()
+        .catch(async () => {
+          await pause(600);
+          return take();
+        })
+        .catch(() => {
+          throw new Problem("capture");
+        });
       await check();
       const image = jpeg.split(",")[1];
       if (!image?.startsWith("/9j/") || image.length > DEVICE_LIMITS.image)
