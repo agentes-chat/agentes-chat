@@ -121,7 +121,7 @@ export function MissionThreadHeader({ thread, mission: m }: { thread: ThreadInfo
               {` · ${where}`}
             </span>
           </div>
-          <div className="mh__end">
+          <div className="ac-acts">
             {open && m.canAct && m.pending.joinRequests > 0 && (
               <Button size="sm" onClick={() => setDialog("share")}>
                 {t("missions.join.pendingCount", { count: m.pending.joinRequests })}
