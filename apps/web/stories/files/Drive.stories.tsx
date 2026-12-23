@@ -109,7 +109,7 @@ const privateFiles = {
   },
   // Any language: the long-text stories take German pictures too.
   play: async () => {
-    await waitFor(() => expect(document.querySelector(".drive-who")).not.toBeNull(), { timeout: 5000 });
+    await waitFor(() => expect(document.querySelectorAll(".drive-group").length).toBeGreaterThan(1), { timeout: 5000 });
     [...document.querySelectorAll(".drive-group")].at(-1)?.scrollIntoView({ block: "start" });
   },
 };

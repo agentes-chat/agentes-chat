@@ -431,7 +431,8 @@ html:not([data-pointer]) .drive-table .drive-row:has(.drive-hit:focus-visible) {
 .drive-folder {
   position: relative;
   display: flex;
-  align-items: center;
+  /* A tile stretched to a taller neighbour keeps its name on the icon's line. */
+  align-items: flex-start;
   gap: var(--space-2);
   min-width: 0;
   min-height: var(--control-h-lg);
@@ -452,7 +453,6 @@ html:not([data-pointer]) .drive-table .drive-row:has(.drive-hit:focus-visible) {
 }
 /* On the name's first line, however many it takes: the same room as one line has in the tile. */
 .drive-folder > :is(.drive-folder__lead, .drive-folder__more) {
-  align-self: flex-start;
   height: calc(var(--control-h-lg) - 2 * var(--space-1));
 }
 .drive-folder__lead > * {

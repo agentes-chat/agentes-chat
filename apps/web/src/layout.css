@@ -8462,6 +8462,10 @@ html:not([data-pointer]) .machine-page__agent:focus-visible {
 .machine-folder {
   row-gap: 0;
 }
+/* Words and an icon alone, nothing ending the line: the line is the words', so the row keeps its room above too. */
+.machine-folder:not(:has(> .ac-mediarow__end > *)) {
+  --mediarow-axis: 20px;
+}
 .machine-folder__name {
   font-weight: 600;
 }
@@ -8522,12 +8526,10 @@ html:not([data-pointer]) .machine-page__agent:focus-visible {
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
 }
-/* A phone: under the portrait at the card's width, where a long hostname has room. */
-@media (max-width: 640px) {
-  .connect-page__computer > .ac-mediarow__body {
-    grid-area: 3 / 1 / auto / -1;
-    margin-block-start: var(--space-2);
-  }
+/* Under the portrait at the card's width, where a long hostname has room. */
+.connect-page__computer > .ac-mediarow__body {
+  grid-area: 3 / 1 / auto / -1;
+  margin-block-start: var(--space-2);
 }
 /* The one caution before the buttons, its last word never alone on a line. */
 .connect-page__note {

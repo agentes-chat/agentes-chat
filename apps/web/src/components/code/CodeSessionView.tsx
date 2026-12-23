@@ -555,7 +555,9 @@ function CodeHeader({
     });
   return (
     <header className="code-head">
-      <h1 className="code-head__t">{session.title}</h1>
+      <h1 className="code-head__t" title={session.title}>
+        {session.title}
+      </h1>
       <div className="code-head__r">
         <SessionPeople session={session} />
         <MoreMenu label={t("codeSessions.view.more")}>
@@ -608,7 +610,7 @@ function FailedBar({ session }: { session: CodeSession }) {
       className="code-failed"
       title={t("codeSessions.view.failed")}
       action={
-        <>
+        <span className="ac-acts">
           {noAccess && (
             <Button size="sm" asChild>
               <AppStoreLink>{t("mail.routine.openConnectors")}</AppStoreLink>
@@ -617,7 +619,7 @@ function FailedBar({ session }: { session: CodeSession }) {
           <Button size="sm" loading={retry.isPending} onClick={() => retry.mutate()}>
             {t("codeSessions.view.retry")}
           </Button>
-        </>
+        </span>
       }
     >
       {noAccess ? t("codeSessions.view.githubAccess") : session.worktree.error}

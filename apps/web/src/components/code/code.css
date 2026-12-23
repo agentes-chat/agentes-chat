@@ -345,6 +345,10 @@
   line-height: 21px;
   text-wrap: balance;
   overflow-wrap: anywhere;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .code-head__r {
   flex: none;
@@ -1143,10 +1147,14 @@ html:not([data-pointer]) .code-tabs :is(.code-tabs__tab, .code-tabs__open):focus
   .code-gutter {
     display: none;
   }
-  /* Stacked, no tabs beside it to line up with: under about 12rem of room (a phone) who is in it goes under the title,
-     which then has the row's whole width instead of a column a few words wide. */
+  /* Stacked, no tabs beside it to line up with: who is in it goes under a title that doesn't fit beside them, which
+     then shows whole on the row's width instead of in a column a few words wide. */
   .code-head {
     flex-wrap: wrap;
+  }
+  .code-head__t {
+    flex-basis: auto;
+    -webkit-line-clamp: none;
   }
 }
 .code-group__where {
