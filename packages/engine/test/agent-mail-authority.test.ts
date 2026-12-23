@@ -128,6 +128,18 @@ const source: ToolSource = { name: "apps", tools: async () => EVERY };
 async function world(level: ApprovalsLevel = "risky", options: Parameters<typeof setup>[0] = {}) {
   ran.length = 0;
   f = await setup({ toolSources: [source], ...options });
+  await f.db.insert(schema.connectorConnections).values({
+    id: APP,
+    orgId: f.org.id,
+    connector: "desk",
+    label: "Desk",
+    toolPrefix: "desk",
+    serverUrl: "https://desk.example.com",
+    authType: "none",
+  });
+  await f.db
+    .insert(schema.agentScopes)
+    .values({ orgId: f.org.id, agentId: f.agent.id, connectionId: APP, scope: "database:read" });
   await f.db
     .insert(schema.agentScopes)
     .values(
@@ -341,15 +353,6 @@ describe("a stranger's email", () => {
 
   test("a kept rule covers none of its calls, in the listing or at the call, and no card offers one", async () => {
     await world("risky");
-    await f.db.insert(schema.connectorConnections).values({
-      id: APP,
-      orgId: f.org.id,
-      connector: "desk",
-      label: "Desk",
-      toolPrefix: "desk",
-      serverUrl: "https://desk.example.com",
-      authType: "none",
-    });
     for (const [name, connectionId] of [
       ["desk_write", APP],
       ["create_wiki_page", null],

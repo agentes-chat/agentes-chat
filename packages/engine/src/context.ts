@@ -105,6 +105,7 @@ import { seatPlace } from "./right-hand-seats";
 import {
   isHiddenRoomKey,
   isMailRoomKey,
+  isRoutineRoomKey,
   type RoutineBrief,
   routineAccessOf,
   routineBriefOf,
