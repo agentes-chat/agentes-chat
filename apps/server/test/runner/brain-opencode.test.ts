@@ -17,6 +17,7 @@ import {
   opencodeBridge,
   opencodeConfig,
   opencodeConfigDir,
+  opencodeOwnProviders,
   opencodePermissions,
   opencodeProblem,
   opencodePrompt,
@@ -24,6 +25,7 @@ import {
   opencodeSessionsFile,
   opencodeTurnEnv,
   runOpencodeTurn,
+  writeOpencodeConfig,
 } from "../../runner/brain-opencode";
 import { accessToStore, effectiveAccess } from "../../runner/config";
 import { detectExecutors, opencodeModelsArgs, parseOpencodeModels } from "../../runner/executors";
@@ -76,6 +78,60 @@ test("the turn's config: each profile's rules allow or deny, never ask; the chat
   const keyed = JSON.parse(opencodeConfig({ profile: "work", key: true }));
   expect(keyed.provider.opencode.options.apiKey).toBe("{env:OPENCODE_API_KEY}");
   expect(JSON.parse(opencodeConfig({ profile: "work", freeTier: true })).enabled_providers).toEqual(["opencode"]);
+});
+
+test("the computer's own providers: only `provider` is carried, comments and all, and the config goes in a file", () => {
+  const home = tempDir();
+  dirs.push(home);
+  const configHome = path.join(home, ".config", "opencode");
+  mkdirSync(configHome, { recursive: true });
+  writeFileSync(
+    path.join(configHome, "opencode.jsonc"),
+    `{
+      // the person's own endpoint
+      "provider": {
+        "acme": {
+          "npm": "@ai-sdk/openai-compatible",
+          "options": { "baseURL": "https://llm.example/v1" },
+          "models": { "one": {}, "two": {}, },
+        },
+      },
+      "plugin": ["acme-plugin"],
+    }`,
+  );
+  const providers = opencodeOwnProviders({ HOME: home }, "linux");
+  expect(Object.keys(providers)).toEqual(["acme"]);
+  const config = JSON.parse(opencodeConfig({ profile: "work", providers }));
+  expect(Object.keys(config.provider)).toEqual(["acme"]);
+  // The rest of the person's config stays unread: a plugin could widen what a run may do.
+  expect(config.plugin).toBeUndefined();
+  const file = writeOpencodeConfig(path.join(home, "brain", "opencode-config"), JSON.stringify(config));
+  expect(existsSync(file)).toBe(true);
+  expect(JSON.parse(readFileSync(file, "utf8")).provider.acme.options.baseURL).toBe("https://llm.example/v1");
+});
+
+test("a signed-in provider stays in reach: the turn moves no data home, and the file is the only config", () => {
+  const env = opencodeTurnEnv({
+    inherited: { HOME: "/home/p", XDG_DATA_HOME: "/home/p/.local/share" },
+    cwd: "/w/dev",
+    configDir: "/r/cfg",
+    config: "{}",
+    configFile: true,
+    platform: "linux",
+  });
+  // Providers signed in as integrations keep their credentials in the data home: the turn never moves it.
+  expect(env.XDG_DATA_HOME).toBe("/home/p/.local/share");
+  // The written file is the turn's config; content set would be read instead of it.
+  expect(env.OPENCODE_CONFIG_CONTENT).toBeUndefined();
+  expect(env.XDG_CONFIG_HOME).toBe("/r/cfg");
+  // Lending the computer's providers narrows nothing: only the free tier does.
+  expect(JSON.parse(opencodeConfig({ profile: "work", providers: { acme: {} } })).enabled_providers).toBeUndefined();
+});
+
+test("a provider's long list hides no provider after it", () => {
+  const models = parseOpencodeModels([...Array.from({ length: 70 }, (_, i) => `acme/m${i}`), "other/only"].join("\n"));
+  expect(models.filter((m) => m.id.startsWith("acme/"))).toHaveLength(60);
+  expect(models.some((m) => m.id === "other/only")).toBe(true);
 });
 
 test("our bridge goes with the session: stdio with the run's token, socket and home in its env, or HTTP with a bearer", () => {
