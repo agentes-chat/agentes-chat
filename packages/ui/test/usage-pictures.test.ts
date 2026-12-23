@@ -265,12 +265,12 @@ describe("the columns", () => {
       const { top, before } = recordPlace(plan, totals, day);
       return { raised: top < own, before };
     };
-    const low = Array.from({ length: 30 }, () => 10);
+    const month = (tall: Record<number, number>) => Array.from({ length: 30 }, (_, i) => tall[i] ?? 10);
     // Free on both sides, a taller day after it, taller ones on both sides, and no room after the last day.
-    expect(at(low.with(15, 100), 15)).toEqual({ raised: false, before: false });
-    expect(at(low.with(15, 60).with(16, 100), 15)).toEqual({ raised: false, before: true });
-    expect(at(low.with(14, 100).with(15, 60).with(16, 90), 15)).toEqual({ raised: true, before: false });
-    expect(at(low.with(29, 100), 29)).toEqual({ raised: false, before: true });
+    expect(at(month({ 15: 100 }), 15)).toEqual({ raised: false, before: false });
+    expect(at(month({ 15: 60, 16: 100 }), 15)).toEqual({ raised: false, before: true });
+    expect(at(month({ 14: 100, 15: 60, 16: 90 }), 15)).toEqual({ raised: true, before: false });
+    expect(at(month({ 29: 100 }), 29)).toEqual({ raised: false, before: true });
   });
 
   test("an hour with any answer stands out from an empty one, and only the busiest is full", () => {
