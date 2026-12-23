@@ -1,8 +1,8 @@
-import { RECENT_PREFETCH, type ReadyToSend, useBoot, usePrefetchRecent, useSendWaiting } from "@agenteschat/client";
+import { type ReadyToSend, useBoot, useReadAhead, useSendWaiting } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { Sheet } from "@lodev09/react-native-true-sheet/navigation/expo-router";
 import type { ErrorBoundaryProps } from "expo-router";
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import { useArrival } from "@/features/arrival/useArrival";
@@ -14,6 +14,7 @@ import { readyLocalFiles } from "@/features/chat/send-files";
 import { localFilesOf } from "@/features/files/local-files";
 import { NoticeIsland } from "@/features/island/NoticeIsland";
 import { AfterLaunch } from "@/features/launch/after-launch";
+import { whenFree } from "@/features/launch/tab-root";
 import { Lightbox } from "@/features/lightbox/Lightbox";
 import { noteWorkspaceOnScreen } from "@/features/links/on-screen";
 import { LiveActivityWork } from "@/features/live-activity/LiveActivityWork";
@@ -29,6 +30,7 @@ import { useVaultEvents } from "@/features/vault/live";
 import { useVoiceOutbox } from "@/features/voice/useVoiceOutbox";
 import { useWatchLink } from "@/features/watch/link";
 import { afterLaunch } from "@/lib/after-launch";
+import { hydrateSavedChat } from "@/lib/snapshot";
 import { useSounds } from "@/lib/sounds";
 import { useOrg, useOrgGate } from "@/providers/org";
 import { useRouteSheetOptions } from "@/ui/Sheet";
@@ -170,9 +172,10 @@ const warmChatScreen = () => {
  */
 function AfterLaunchWork() {
   const { orgId } = useOrg();
-  // The unread and latest conversations load while the app is idle, each with what its rows wait for before it shows
-  // (`prefetchConversation`: the threads' links, the agents' questions): opening one is instant.
-  usePrefetchRecent(orgId, RECENT_PREFETCH, { whole: true });
+  // The unread and latest conversations are read while the app is idle, now and each time something is said in one:
+  // opening one finds its words, the new ones too.
+  const saved = useCallback((channelId: string) => hydrateSavedChat(orgId, channelId), [orgId]);
+  useReadAhead(orgId, { saved, whenFree });
   useEffect(() => afterLaunch(warmChatScreen), []);
   return null;
 }

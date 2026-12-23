@@ -199,10 +199,10 @@ test("an old or other-version snapshot is ignored and dropped", async () => {
 
 test("recent conversations: unread first, then the latest activity, channels I'm in and DMs", () => {
   const channel = (id: string, at: string, over: object = {}) =>
-    ({ id, isMember: true, unreadCount: 0, lastMessage: { createdAt: at }, ...over }) as never;
+    ({ id, isMember: true, unreadCount: 0, lastMessage: { id: `in ${id}`, createdAt: at }, ...over }) as never;
   const dm = (channelId: string, at: string, unread = 0) =>
-    ({ channelId, unread, lastMessage: { createdAt: at } }) as never;
-  const ids = recentConversations(
+    ({ channelId, unread, lastMessage: { id: `in ${channelId}`, createdAt: at } }) as never;
+  const recent = recentConversations(
     [
       channel("old", "2026-10-01T00:00:00Z"),
       channel("new", "2026-10-20T00:00:00Z"),
@@ -213,7 +213,11 @@ test("recent conversations: unread first, then the latest activity, channels I'm
     [dm("dm", "2026-10-19T00:00:00Z")],
     3,
   );
-  expect(ids).toEqual(["unread", "new", "dm"]);
+  expect(recent).toEqual([
+    { id: "unread", lastId: "in unread" },
+    { id: "new", lastId: "in new" },
+    { id: "dm", lastId: "in dm" },
+  ]);
 });
 
 test("a chat's agents' questions and thread links are kept with its messages: opened from the snapshot, its rows are whole", async () => {

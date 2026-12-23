@@ -12,7 +12,8 @@ import { betweenGestures } from "../chat/prepare-screen";
  */
 const waiting: (() => void)[] = [];
 let drawing = false;
-const whenFree = betweenGestures(frameClock, afterLaunch);
+/** An idle moment once the app is in view, with no list under the finger and no screen sliding. */
+export const whenFree = betweenGestures(frameClock, afterLaunch);
 
 function drawNext() {
   const next = waiting.shift();

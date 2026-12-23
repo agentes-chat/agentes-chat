@@ -19,8 +19,7 @@ mock.module("@agenteschat/client", () => ({
     started.add("where errors are reported");
     return useAuthConfig();
   },
-  usePrefetchRecent: (_orgId: string, _count: number, { whole }: { whole?: boolean } = {}) =>
-    void started.add(whole ? "the latest conversations" : "the latest conversations, in part"),
+  useReadAhead: starts("the latest conversations"),
 }));
 const push = await import("../src/lib/push");
 mock.module("../src/lib/push", () => ({

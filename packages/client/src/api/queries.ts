@@ -2398,7 +2398,7 @@ export function usePrefetchMessages(orgId: string) {
 /**
  * A conversation's first screen, loaded ahead of its opening: its latest messages (a thread's, for a thread) and what
  * its rows wait for before they show (the threads' links under their roots, the questions agents asked there). Each
- * only when what is kept isn't fresh, so asking twice costs nothing.
+ * only when what is kept isn't fresh, so asking twice costs nothing. Never fails: what didn't come reads as it opens.
  */
 export function prefetchConversation(
   qc: QueryClient,
@@ -2406,13 +2406,16 @@ export function prefetchConversation(
   orgId: string,
   channelId: string,
   threadId?: string | null,
-) {
-  if (threadId) void qc.prefetchQuery(threadMessagesQuery(api, orgId, channelId, threadId));
-  else {
-    void qc.prefetchQuery(messagesQuery(api, orgId, channelId));
-    void qc.prefetchQuery(channelThreadsQuery(api, orgId, channelId, "all"));
-  }
-  void qc.prefetchQuery(consultationsQuery(api, orgId, channelId));
+): Promise<unknown> {
+  return Promise.all([
+    ...(threadId
+      ? [qc.prefetchQuery(threadMessagesQuery(api, orgId, channelId, threadId))]
+      : [
+          qc.prefetchQuery(messagesQuery(api, orgId, channelId)),
+          qc.prefetchQuery(channelThreadsQuery(api, orgId, channelId, "all")),
+        ]),
+    qc.prefetchQuery(consultationsQuery(api, orgId, channelId)),
+  ]);
 }
 
 /** `prefetchConversation` for a list's rows: one function that keeps its identity. */
@@ -2420,12 +2423,12 @@ export function usePrefetchConversation(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();
   return useCallback(
-    (channelId: string, threadId?: string | null) => prefetchConversation(qc, api, orgId, channelId, threadId),
+    (channelId: string, threadId?: string | null) => void prefetchConversation(qc, api, orgId, channelId, threadId),
     [api, qc, orgId],
   );
 }
 
-/** Conversations loaded when the workspace opens (no hover on a phone, nor before the first click). */
+/** Conversations loaded when the workspace opens (none was hovered yet). */
 export const RECENT_PREFETCH = 5;
 
 /**
@@ -2451,11 +2454,38 @@ export function conversationKept(
 }
 
 /**
- * Once the lists arrive, loads the unread and most recent conversations while
- * the app is idle, once per organization: opening them is then instant. `whole`: each with what its rows wait for
- * too (`prefetchConversation`), for a screen that holds the conversation until they are in (the phone's).
+ * What came in a conversation no screen has open, read before it is opened: only what is new after the page kept here,
+ * added to it, for a fraction of the whole page's bytes. The page stays marked out of date (an edit or a reaction on a
+ * message it already had isn't among what is new), so its opening shows it at once and reads it whole behind. With
+ * nothing kept, or more news than a page holds, it is read whole, with what its rows wait for.
  */
-export function usePrefetchRecent(orgId: string, count = RECENT_PREFETCH, { whole = false }: { whole?: boolean } = {}) {
+export async function readNews(qc: QueryClient, api: ApiClient, orgId: string, channelId: string): Promise<void> {
+  const queryKey = keys.messages(orgId, channelId);
+  const start = qc.getQueryData<Message[]>(queryKey);
+  const newest = newestKept(start);
+  if (start && newest && conversationKept(qc, orgId, channelId, null, true)) {
+    const after = new Date(Date.parse(newest.createdAt) - NEWER_READ_MARGIN_MS).toISOString();
+    const newer = await api.chat.messages(orgId, channelId, {
+      after,
+      limit: MESSAGES_PAGE,
+      onCards: cardsInto(qc, orgId),
+    });
+    // Opened or read meanwhile: what is here now is newer than this answer.
+    if (qc.getQueryData(queryKey) !== start) return;
+    if (newer.length < MESSAGES_PAGE) {
+      patchList<Message[]>(qc, queryKey, () => withLocalCopies(withNewer(start, newer), start, outbox.has, start));
+      await qc.invalidateQueries({ queryKey, exact: true, refetchType: "none" });
+      return;
+    }
+  }
+  await prefetchConversation(qc, api, orgId, channelId);
+}
+
+/**
+ * Once the lists arrive, loads the unread and most recent conversations while
+ * the app is idle, once per organization: opening them is then instant.
+ */
+export function usePrefetchRecent(orgId: string, count = RECENT_PREFETCH) {
   const api = useApi();
   const qc = useQueryClient();
   const channels = useChannels(orgId);
@@ -2466,17 +2496,11 @@ export function usePrefetchRecent(orgId: string, count = RECENT_PREFETCH, { whol
   // biome-ignore lint/correctness/useExhaustiveDependencies: once the lists are in; later updates don't run it again
   useEffect(() => {
     if (!ready) return;
-    const ids = recentConversations(channels.data ?? [], dms.data ?? [], count);
-    // The newest message each one's row names: a conversation already kept up to it opens at once without a read here.
-    const lastIds = new Map<string, string | null>();
-    for (const c of channels.data ?? []) lastIds.set(c.id, c.lastMessage?.id ?? null);
-    for (const d of dms.data ?? []) lastIds.set(d.channelId, d.lastMessage?.id ?? null);
+    const recent = recentConversations(channels.data ?? [], dms.data ?? [], count);
+    // A conversation already kept up to the message its row names opens at once without a read here.
     const run = () => {
-      for (const id of ids) {
-        if (conversationKept(qc, orgId, id, lastIds.get(id) ?? null, whole)) continue;
-        if (whole) prefetchConversation(qc, api, orgId, id);
-        else void qc.prefetchQuery(messagesQuery(api, orgId, id));
-      }
+      for (const { id, lastId } of recent)
+        if (!conversationKept(qc, orgId, id, lastId)) void qc.prefetchQuery(messagesQuery(api, orgId, id));
     };
     const idle = globalThis as {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
@@ -2488,7 +2512,7 @@ export function usePrefetchRecent(orgId: string, count = RECENT_PREFETCH, { whol
     }
     const timer = setTimeout(run, 300);
     return () => clearTimeout(timer);
-  }, [ready, orgId, count, whole, api, qc]);
+  }, [ready, orgId, count, api, qc]);
 }
 
 /** A `#channel` link's card, when it opens (or when the link names a channel the list doesn't have). */
