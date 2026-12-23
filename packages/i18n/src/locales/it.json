@@ -10863,9 +10863,9 @@
       "start": "Il piano è partito",
       "pause": "Missione in pausa: non parte niente di nuovo finché non la riprendi.",
       "resume": "Missione ripresa",
-      "stopped_one": "Fermata: {{count}} attività annullata. La missione è in pausa.",
-      "stopped_many": "Fermata: {{count}} attività annullate. La missione è in pausa.",
-      "stopped_other": "Fermata: {{count}} attività annullate. La missione è in pausa.",
+      "stopped_one": "Fermata: {{count}} sessione annullata. La missione è in pausa.",
+      "stopped_many": "Fermata: {{count}} sessioni annullate. La missione è in pausa.",
+      "stopped_other": "Fermata: {{count}} sessioni annullate. La missione è in pausa.",
       "computer": "Ora la missione gira su {{name}}."
     },
     "commands": {
@@ -10874,7 +10874,7 @@
       "plan": "Il piano attuale (solo tu lo vedi)",
       "pause": "Metti in pausa la missione: non parte niente di nuovo",
       "resume": "Riprendi la missione",
-      "stop": "Ferma le attività in corso e metti in pausa",
+      "stop": "Ferma le sessioni in corso e metti in pausa",
       "noMission": "Questa conversazione non ha una missione."
     },
     "reply": {
@@ -11052,7 +11052,6 @@
       "setupTitle": "Prepara il progetto",
       "readOnly": "sola lettura",
       "readOnlyText": "Ha solo letto il progetto, senza cambiare niente.",
-      "eyebrow": "Missione · {{title}}",
       "filterLabel": "Mostra sessioni",
       "filter": {
         "all": "Tutte",
@@ -11220,7 +11219,6 @@
     },
     "files": {
       "title": "File della missione",
-      "folder": "cartella",
       "tabs": "File",
       "missionSub": "Piano e regole · aggiornati da agentes.chat",
       "decisionsSub": "Decisioni approvate",
@@ -11274,9 +11272,9 @@
       "dmWith": "Messaggio diretto con {{name}}",
       "started": "avviata il {{date}}",
       "waiting": "Ti aspetta: {{what}}",
-      "running_one": "{{count}} attività in esecuzione",
-      "running_many": "{{count}} attività in esecuzione",
-      "running_other": "{{count}} attività in esecuzione",
+      "running_one": "{{count}} sessione in esecuzione",
+      "running_many": "{{count}} sessioni in esecuzione",
+      "running_other": "{{count}} sessioni in esecuzione",
       "pausedSince": "In pausa {{when}}",
       "openThread": "Apri thread"
     },
@@ -11319,13 +11317,9 @@
     },
     "commandApproval": {
       "label": "Autonomia",
-      "always": "Chiede sempre",
-      "low_risk_auto": "Solo ciò che è rischioso",
-      "never": "Non chiede",
       "alwaysText": "Chiede la tua approvazione prima di ogni cosa.",
       "low_risk_autoText": "Fa da solo le cose semplici e chiede per il resto.",
       "neverText": "Fa tutto da solo, tranne pubblicare.",
-      "recommended": "Consigliato",
       "changed": "Autonomia: {{value}}"
     },
     "menu": {
@@ -11333,14 +11327,12 @@
       "pause": "Metti in pausa",
       "resume": "Riprendi",
       "stop": "Ferma ora",
-      "stopHint": "Interrompe le attività in esecuzione e mette in pausa la missione.",
+      "stopHint": "Interrompe le sessioni in esecuzione e mette in pausa la missione.",
       "share": "Condividi",
       "close": "Chiudi missione",
       "settings": "Impostazioni della missione"
     },
     "settings": {
-      "eyebrow": "Missione",
-      "title": "Impostazioni",
       "done": "Fatto",
       "footer": "Le modifiche valgono subito per questa missione",
       "savedNow": "Salvato proprio ora",
@@ -11428,12 +11420,12 @@
       "canceledText": "Si ferma qui. Ciò che è stato fatto resta nei branch e nel thread.",
       "wiki": "Salva decisioni e lezioni nel wiki",
       "wikiText": "{{name}} scrive “{{title}}” nel wiki con le decisioni, cosa ha funzionato e cosa no.",
-      "running_one": "L'attività in esecuzione su {{computer}} si ferma alla chiusura. I branch restano.",
-      "running_many": "Le {{count}} attività in esecuzione su {{computer}} si fermano alla chiusura. I branch restano.",
-      "running_other": "Le {{count}} attività in esecuzione su {{computer}} si fermano alla chiusura. I branch restano.",
-      "runningNoComputer_one": "L'attività in esecuzione si ferma alla chiusura. I branch restano.",
-      "runningNoComputer_many": "Le {{count}} attività in esecuzione si fermano alla chiusura. I branch restano.",
-      "runningNoComputer_other": "Le {{count}} attività in esecuzione si fermano alla chiusura. I branch restano.",
+      "running_one": "La sessione in esecuzione su {{computer}} si ferma alla chiusura. I branch restano.",
+      "running_many": "Le {{count}} sessioni in esecuzione su {{computer}} si fermano alla chiusura. I branch restano.",
+      "running_other": "Le {{count}} sessioni in esecuzione su {{computer}} si fermano alla chiusura. I branch restano.",
+      "runningNoComputer_one": "La sessione in esecuzione si ferma alla chiusura. I branch restano.",
+      "runningNoComputer_many": "Le {{count}} sessioni in esecuzione si fermano alla chiusura. I branch restano.",
+      "runningNoComputer_other": "Le {{count}} sessioni in esecuzione si fermano alla chiusura. I branch restano.",
       "confirmDone": "Segna come completata",
       "confirmCanceled": "Annulla la missione",
       "branch": "Cosa fare con il branch della missione",
@@ -11471,10 +11463,10 @@
       "seeing": "Può decidere: decide, approva le revisioni, chiede lavoro, mette in pausa e ferma. Può commentare: commenta e dà opinioni sulle decisioni.",
       "done": "Fatto",
       "handTitle": "Passare la missione a {{name}}?",
-      "handText": "Il computer non cambia proprietario. Se presti il tuo, {{executor}} continua a lavorarci. Altrimenti {{name}} sceglie un suo computer.",
-      "handText_female": "Il computer non cambia proprietario. Se presti il tuo, {{executor}} continua a lavorarci. Altrimenti {{name}} sceglie un suo computer.",
+      "handText": "Da ora in poi decide tutto {{name}}.",
       "lend": "Continua a usare {{computer}}",
-      "lendText": "Da ora in poi decide tutto {{name}}. Il lavoro continua sul computer dell'agente.",
+      "lendText": "Il lavoro continua su {{computer}}, e il computer resta tuo.",
+      "lendOffText": "La missione resta in pausa finché {{name}} non sceglie un suo computer.",
       "handConfirm": "Passa a {{name}}",
       "handed": "Ora la missione è di {{name}}.",
       "handedNeedsComputer": "Ora la missione è di {{name}} ed è in pausa finché non sceglie un computer."

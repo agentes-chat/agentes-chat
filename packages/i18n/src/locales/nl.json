@@ -10531,8 +10531,8 @@
       "start": "Het plan is gestart",
       "pause": "Missie gepauzeerd: er start niets nieuws tot je hem hervat.",
       "resume": "Missie hervat",
-      "stopped_one": "Gestopt: {{count}} taak geannuleerd. De missie is gepauzeerd.",
-      "stopped_other": "Gestopt: {{count}} taken geannuleerd. De missie is gepauzeerd.",
+      "stopped_one": "Gestopt: {{count}} sessie geannuleerd. De missie is gepauzeerd.",
+      "stopped_other": "Gestopt: {{count}} sessies geannuleerd. De missie is gepauzeerd.",
       "computer": "De missie draait nu op {{name}}."
     },
     "commands": {
@@ -10541,7 +10541,7 @@
       "plan": "Het huidige plan (alleen jij ziet het)",
       "pause": "De missie pauzeren: er start niets nieuws",
       "resume": "De missie hervatten",
-      "stop": "De lopende taken stoppen en pauzeren",
+      "stop": "De lopende sessies stoppen en pauzeren",
       "noMission": "Dit gesprek heeft geen missie."
     },
     "reply": {
@@ -10703,7 +10703,6 @@
       "setupTitle": "Het project voorbereiden",
       "readOnly": "alleen lezen",
       "readOnlyText": "Heeft het project alleen gelezen, niets veranderd.",
-      "eyebrow": "Missie · {{title}}",
       "filterLabel": "Sessies tonen",
       "filter": {
         "all": "Alle",
@@ -10855,7 +10854,6 @@
     },
     "files": {
       "title": "Bestanden van de missie",
-      "folder": "map",
       "tabs": "Bestand",
       "missionSub": "Plan en regels · bijgewerkt door agentes.chat",
       "decisionsSub": "Goedgekeurde besluiten",
@@ -10908,8 +10906,8 @@
       "dmWith": "Direct bericht met {{name}}",
       "started": "gestart {{date}}",
       "waiting": "Wacht op jou: {{what}}",
-      "running_one": "{{count}} taak bezig",
-      "running_other": "{{count}} taken bezig",
+      "running_one": "{{count}} sessie bezig",
+      "running_other": "{{count}} sessies bezig",
       "pausedSince": "Gepauzeerd {{when}}",
       "openThread": "Thread openen"
     },
@@ -10952,13 +10950,9 @@
     },
     "commandApproval": {
       "label": "Autonomie",
-      "always": "Vraagt altijd",
-      "low_risk_auto": "Alleen wat riskant is",
-      "never": "Vraagt niet",
       "alwaysText": "Vraagt om je goedkeuring voor elke stap.",
       "low_risk_autoText": "Doet de eenvoudige dingen zelf en vraagt naar de rest.",
       "neverText": "Doet alles zelf, behalve publiceren.",
-      "recommended": "Aanbevolen",
       "changed": "Autonomie: {{value}}"
     },
     "menu": {
@@ -10966,14 +10960,12 @@
       "pause": "Pauzeren",
       "resume": "Hervatten",
       "stop": "Nu stoppen",
-      "stopHint": "Onderbreekt de lopende taken en pauzeert de missie.",
+      "stopHint": "Onderbreekt de lopende sessies en pauzeert de missie.",
       "share": "Delen",
       "close": "Missie sluiten",
       "settings": "Instellingen van de missie"
     },
     "settings": {
-      "eyebrow": "Missie",
-      "title": "Instellingen",
       "done": "Klaar",
       "footer": "Wijzigingen gelden meteen voor deze missie",
       "savedNow": "Zojuist opgeslagen",
@@ -11060,10 +11052,10 @@
       "canceledText": "Hier stopt het. Wat is gedaan blijft in de branches en in de thread.",
       "wiki": "Besluiten en lessen opslaan in de wiki",
       "wikiText": "{{name}} schrijft „{{title}}” in de wiki, met de besluiten, wat werkte en wat niet.",
-      "running_one": "De taak die op {{computer}} draait stopt bij het sluiten. De branches blijven.",
-      "running_other": "De {{count}} taken die op {{computer}} draaien stoppen bij het sluiten. De branches blijven.",
-      "runningNoComputer_one": "De taak die nu draait stopt bij het sluiten. De branches blijven.",
-      "runningNoComputer_other": "De {{count}} taken die nu draaien stoppen bij het sluiten. De branches blijven.",
+      "running_one": "De sessie die op {{computer}} draait stopt bij het sluiten. De branches blijven.",
+      "running_other": "De {{count}} sessies die op {{computer}} draaien stoppen bij het sluiten. De branches blijven.",
+      "runningNoComputer_one": "De sessie die nu draait stopt bij het sluiten. De branches blijven.",
+      "runningNoComputer_other": "De {{count}} sessies die nu draaien stoppen bij het sluiten. De branches blijven.",
       "confirmDone": "Markeren als klaar",
       "confirmCanceled": "De missie annuleren",
       "branch": "Wat er met de branch van de missie gebeurt",
@@ -11101,10 +11093,10 @@
       "seeing": "Mag beslissen: beslist, keurt reviews goed, vraagt om werk, pauzeert en stopt. Mag reageren: reageert en geeft een mening over besluiten.",
       "done": "Klaar",
       "handTitle": "De missie overdragen aan {{name}}?",
-      "handText": "De computer wisselt niet van eigenaar. Leen je de jouwe uit, dan blijft {{executor}} erop werken. Zo niet, dan kiest {{name}} een eigen computer.",
-      "handText_female": "De computer wisselt niet van eigenaar. Leen je de jouwe uit, dan blijft {{executor}} erop werken. Zo niet, dan kiest {{name}} een eigen computer.",
+      "handText": "{{name}} beslist voortaan alles.",
       "lend": "{{computer}} blijven gebruiken",
-      "lendText": "{{name}} beslist voortaan alles. Het werk gaat verder op de computer van de agent.",
+      "lendText": "Het werk gaat verder op {{computer}}, en de computer blijft van jou.",
+      "lendOffText": "De missie pauzeert tot {{name}} een eigen computer kiest.",
       "handConfirm": "Overdragen aan {{name}}",
       "handed": "De missie is nu van {{name}}.",
       "handedNeedsComputer": "De missie is nu van {{name}} en gepauzeerd tot die persoon een computer kiest."

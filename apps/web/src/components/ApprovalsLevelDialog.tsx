@@ -24,7 +24,7 @@ import { useToast } from "@/lib/toast";
 /**
  * The three approvals levels in a dialog (ADR 0173): an agent's page, Settings' workspace row and an approval's
  * "Mudar quando perguntar" all choose here. A choice saves at once; `children` go under the choices. With no `value`
- * none is chosen, so every one of them saves. `agentName`: the agent a choice changes, after the title; the workspace's
+ * none is chosen, so every one of them saves. `agentName`: the agent a choice changes, under the title; the workspace's
  * dialog has none.
  */
 export function ApprovalsLevelDialog({
@@ -50,7 +50,8 @@ export function ApprovalsLevelDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={agentName ? `${title} · ${agentName}` : title}
+      title={title}
+      description={agentName}
       closeLabel={t("common.close")}
       size="sm"
     >

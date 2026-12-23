@@ -1013,16 +1013,6 @@ a.mi-pr:hover {
 .mi-files__tabs::-webkit-scrollbar {
   display: none;
 }
-/* File names in mono, at the weight of any other segmented control (mono at 600 reads heavier). */
-.mi-files__tabs .ac-seg__item {
-  font-family: var(--font-mono);
-  font-variant-ligatures: none;
-  font-size: var(--text-xs);
-  font-weight: 500;
-}
-.mi-files__tabs .ac-seg__item[data-on] {
-  color: var(--ink2);
-}
 .mi-files__meta {
   display: flex;
   flex-wrap: wrap;
@@ -1663,12 +1653,6 @@ html:not([data-pointer]) .mi-quiet:focus-visible {
 }
 
 /* ---------- Configurações da missão (MissionSettings.tsx) ---------- */
-.mi-cfg__sub {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
 .mi-cfg__body {
   padding-bottom: 8px;
 }

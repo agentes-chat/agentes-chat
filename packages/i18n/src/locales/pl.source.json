@@ -25393,8 +25393,8 @@
   },
   "missions.toast.stopped": {
     "value": {
-      "one": "Stopped: {{count}} task canceled. The mission is paused.",
-      "other": "Stopped: {{count}} tasks canceled. The mission is paused."
+      "one": "Stopped: {{count}} session canceled. The mission is paused.",
+      "other": "Stopped: {{count}} sessions canceled. The mission is paused."
     }
   },
   "missions.toast.computer": {
@@ -25416,7 +25416,7 @@
     "value": "Resume the mission"
   },
   "missions.commands.stop": {
-    "value": "Stop the running tasks and pause"
+    "value": "Stop the running sessions and pause"
   },
   "missions.commands.noMission": {
     "value": "This conversation has no mission."
@@ -25829,9 +25829,6 @@
   "missions.sessions.readOnlyText": {
     "value": "Only read the project, changed nothing."
   },
-  "missions.sessions.eyebrow": {
-    "value": "Mission · {{title}}"
-  },
   "missions.sessions.filterLabel": {
     "value": "Show sessions"
   },
@@ -26219,9 +26216,6 @@
   "missions.files.title": {
     "value": "Mission files"
   },
-  "missions.files.folder": {
-    "value": "folder"
-  },
   "missions.files.tabs": {
     "value": "File"
   },
@@ -26344,8 +26338,8 @@
   },
   "missions.list.running": {
     "value": {
-      "one": "{{count}} task running",
-      "other": "{{count}} tasks running"
+      "one": "{{count}} session running",
+      "other": "{{count}} sessions running"
     }
   },
   "missions.list.pausedSince": {
@@ -26445,15 +26439,6 @@
   "missions.commandApproval.label": {
     "value": "Autonomy"
   },
-  "missions.commandApproval.always": {
-    "value": "Always asks"
-  },
-  "missions.commandApproval.low_risk_auto": {
-    "value": "Only what's risky"
-  },
-  "missions.commandApproval.never": {
-    "value": "Doesn't ask"
-  },
   "missions.commandApproval.alwaysText": {
     "value": "Asks for your approval before each thing."
   },
@@ -26462,9 +26447,6 @@
   },
   "missions.commandApproval.neverText": {
     "value": "Does everything alone, except publishing."
-  },
-  "missions.commandApproval.recommended": {
-    "value": "Recommended"
   },
   "missions.commandApproval.changed": {
     "value": "Autonomy: {{value}}"
@@ -26482,7 +26464,7 @@
     "value": "Stop now"
   },
   "missions.menu.stopHint": {
-    "value": "Interrupts the running tasks and pauses the mission."
+    "value": "Interrupts the running sessions and pauses the mission."
   },
   "missions.menu.share": {
     "value": "Share"
@@ -26492,12 +26474,6 @@
   },
   "missions.menu.settings": {
     "value": "Mission settings"
-  },
-  "missions.settings.eyebrow": {
-    "value": "Mission"
-  },
-  "missions.settings.title": {
-    "value": "Settings"
   },
   "missions.settings.done": {
     "value": "Done"
@@ -26697,14 +26673,14 @@
   },
   "missions.close.running": {
     "value": {
-      "one": "The task running on {{computer}} stops when it closes. The branches stay.",
-      "other": "The {{count}} tasks running on {{computer}} stop when it closes. The branches stay."
+      "one": "The session running on {{computer}} stops when it closes. The branches stay.",
+      "other": "The {{count}} sessions running on {{computer}} stop when it closes. The branches stay."
     }
   },
   "missions.close.runningNoComputer": {
     "value": {
-      "one": "The task that is running stops when it closes. The branches stay.",
-      "other": "The {{count}} tasks that are running stop when it closes. The branches stay."
+      "one": "The session that is running stops when it closes. The branches stay.",
+      "other": "The {{count}} sessions that are running stop when it closes. The branches stay."
     }
   },
   "missions.close.confirmDone": {
@@ -26801,13 +26777,16 @@
     "value": "Hand the mission to {{name}}?"
   },
   "missions.share.handText": {
-    "value": "The computer doesn't change hands. If you lend yours, {{executor}} keeps working on it. If not, {{name}} picks a computer of their own."
+    "value": "{{name}} decides everything from now on."
   },
   "missions.share.lend": {
     "value": "Keep using {{computer}}"
   },
   "missions.share.lendText": {
-    "value": "{{name}} decides everything from now on. The work continues on the agent's computer."
+    "value": "The work stays on {{computer}}, and the computer stays yours."
+  },
+  "missions.share.lendOffText": {
+    "value": "The mission pauses until {{name}} picks a computer of their own."
   },
   "missions.share.handConfirm": {
     "value": "Hand to {{name}}"

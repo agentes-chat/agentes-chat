@@ -29,6 +29,7 @@ import {
   useThreadMission,
   useThreadTasks,
 } from "@agenteschat/client";
+import { autonomyName } from "@agenteschat/client/lib/agent-setup";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { formatTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
@@ -453,8 +454,7 @@ function PlanApprovalSelect({ mission }: { mission: Mission }) {
         value={mission.commandApproval}
         onChange={(v) =>
           set.mutate(v, {
-            onSuccess: () =>
-              toast.show(t("missions.commandApproval.changed", { value: t(`missions.commandApproval.${v}`) })),
+            onSuccess: () => toast.show(t("missions.commandApproval.changed", { value: autonomyName(t, v) })),
             onError: (error) => toast.show(errorText(t, error), "error"),
           })
         }

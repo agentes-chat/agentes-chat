@@ -10492,8 +10492,8 @@
       "start": "Der Plan hat begonnen",
       "pause": "Mission pausiert: Nichts Neues startet, bis du sie fortsetzt.",
       "resume": "Mission fortgesetzt",
-      "stopped_one": "Gestoppt: {{count}} Aufgabe abgebrochen. Die Mission ist pausiert.",
-      "stopped_other": "Gestoppt: {{count}} Aufgaben abgebrochen. Die Mission ist pausiert.",
+      "stopped_one": "Gestoppt: {{count}} Sitzung abgebrochen. Die Mission ist pausiert.",
+      "stopped_other": "Gestoppt: {{count}} Sitzungen abgebrochen. Die Mission ist pausiert.",
       "computer": "Die Mission läuft jetzt auf {{name}}."
     },
     "commands": {
@@ -10502,7 +10502,7 @@
       "plan": "Der aktuelle Plan (nur du siehst ihn)",
       "pause": "Mission pausieren: Nichts Neues startet",
       "resume": "Mission fortsetzen",
-      "stop": "Laufende Aufgaben stoppen und pausieren",
+      "stop": "Laufende Sitzungen stoppen und pausieren",
       "noMission": "Diese Unterhaltung hat keine Mission."
     },
     "reply": {
@@ -10664,7 +10664,6 @@
       "setupTitle": "Projekt vorbereiten",
       "readOnly": "nur lesen",
       "readOnlyText": "Hat das Projekt nur gelesen und nichts geändert.",
-      "eyebrow": "Mission · {{title}}",
       "filterLabel": "Sitzungen anzeigen",
       "filter": {
         "all": "Alle",
@@ -10816,7 +10815,6 @@
     },
     "files": {
       "title": "Dateien der Mission",
-      "folder": "Ordner",
       "tabs": "Datei",
       "missionSub": "Plan und Regeln · von agentes.chat aktualisiert",
       "decisionsSub": "Freigegebene Entscheidungen",
@@ -10869,8 +10867,8 @@
       "dmWith": "Direktnachricht mit {{name}}",
       "started": "gestartet am {{date}}",
       "waiting": "Wartet auf dich: {{what}}",
-      "running_one": "{{count}} Aufgabe läuft",
-      "running_other": "{{count}} Aufgaben laufen",
+      "running_one": "{{count}} Sitzung läuft",
+      "running_other": "{{count}} Sitzungen laufen",
       "pausedSince": "Pausiert {{when}}",
       "openThread": "Thread öffnen"
     },
@@ -10913,13 +10911,9 @@
     },
     "commandApproval": {
       "label": "Selbstständigkeit",
-      "always": "Fragt immer",
-      "low_risk_auto": "Nur bei Riskantem",
-      "never": "Fragt nicht",
       "alwaysText": "Fragt vor jedem Schritt nach deiner Freigabe.",
       "low_risk_autoText": "Erledigt Einfaches allein und fragt beim Rest.",
       "neverText": "Erledigt alles allein, außer Veröffentlichen.",
-      "recommended": "Empfohlen",
       "changed": "Selbstständigkeit: {{value}}"
     },
     "menu": {
@@ -10927,14 +10921,12 @@
       "pause": "Pausieren",
       "resume": "Fortsetzen",
       "stop": "Jetzt stoppen",
-      "stopHint": "Unterbricht die laufenden Aufgaben und pausiert die Mission.",
+      "stopHint": "Unterbricht die laufenden Sitzungen und pausiert die Mission.",
       "share": "Teilen",
       "close": "Mission abschließen",
       "settings": "Einstellungen der Mission"
     },
     "settings": {
-      "eyebrow": "Mission",
-      "title": "Einstellungen",
       "done": "Fertig",
       "footer": "Änderungen gelten sofort für diese Mission",
       "savedNow": "Gerade gespeichert",
@@ -11021,10 +11013,10 @@
       "canceledText": "Hier ist Schluss. Was erledigt wurde, bleibt in den Branches und im Thread.",
       "wiki": "Entscheidungen und Lektionen im Wiki speichern",
       "wikiText": "{{name}} schreibt „{{title}}“ ins Wiki, mit den Entscheidungen, was funktioniert hat und was nicht.",
-      "running_one": "Die Aufgabe, die auf {{computer}} läuft, stoppt beim Abschließen. Die Branches bleiben.",
-      "running_other": "Die {{count}} Aufgaben, die auf {{computer}} laufen, stoppen beim Abschließen. Die Branches bleiben.",
-      "runningNoComputer_one": "Die laufende Aufgabe stoppt beim Abschließen. Die Branches bleiben.",
-      "runningNoComputer_other": "Die {{count}} laufenden Aufgaben stoppen beim Abschließen. Die Branches bleiben.",
+      "running_one": "Die Sitzung, die auf {{computer}} läuft, stoppt beim Abschließen. Die Branches bleiben.",
+      "running_other": "Die {{count}} Sitzungen, die auf {{computer}} laufen, stoppen beim Abschließen. Die Branches bleiben.",
+      "runningNoComputer_one": "Die laufende Sitzung stoppt beim Abschließen. Die Branches bleiben.",
+      "runningNoComputer_other": "Die {{count}} laufenden Sitzungen stoppen beim Abschließen. Die Branches bleiben.",
       "confirmDone": "Als erledigt markieren",
       "confirmCanceled": "Mission abbrechen",
       "branch": "Was mit dem Branch der Mission passiert",
@@ -11062,10 +11054,10 @@
       "seeing": "Darf entscheiden: entscheidet, gibt Prüfungen frei, bittet um Arbeit, pausiert und stoppt. Darf kommentieren: kommentiert und gibt Meinungen zu Entscheidungen ab.",
       "done": "Fertig",
       "handTitle": "Mission an {{name}} übergeben?",
-      "handText": "Der Computer wechselt nicht den Besitzer. Wenn du deinen leihst, arbeitet {{executor}} weiter darauf. Wenn nicht, wählt {{name}} einen eigenen Computer.",
-      "handText_female": "Der Computer wechselt nicht den Besitzer. Wenn du deinen leihst, arbeitet {{executor}} weiter darauf. Wenn nicht, wählt {{name}} einen eigenen Computer.",
+      "handText": "{{name}} entscheidet ab jetzt alles.",
       "lend": "{{computer}} weiter nutzen",
-      "lendText": "{{name}} entscheidet ab jetzt alles. Die Arbeit geht auf dem Computer des Agenten weiter.",
+      "lendText": "Die Arbeit läuft auf {{computer}} weiter, und der Computer bleibt deiner.",
+      "lendOffText": "Die Mission pausiert, bis {{name}} einen eigenen Computer wählt.",
       "handConfirm": "An {{name}} übergeben",
       "handed": "Die Mission gehört jetzt {{name}}.",
       "handedNeedsComputer": "Die Mission gehört jetzt {{name}} und ist pausiert, bis ein Computer gewählt ist."

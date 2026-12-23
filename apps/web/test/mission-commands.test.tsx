@@ -266,9 +266,9 @@ describe("command approvals", () => {
 
   test("Autonomia: the three options, from asking the most to asking nothing, in plain words", () => {
     expect(commandApprovalOptions(createI18n("pt-BR").t).map((o) => o.label)).toEqual([
-      "Pergunta sempre",
-      "Só o que é arriscado",
-      "Não pergunta",
+      "Sempre perguntar",
+      "Só o arriscado",
+      "Nunca perguntar",
     ]);
     expect(commandApprovalOptions(createI18n("en").t).map((o) => o.value)).toEqual([
       "always",

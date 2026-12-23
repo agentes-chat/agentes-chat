@@ -10847,9 +10847,9 @@
       "start": "Le plan a démarré",
       "pause": "Mission en pause : rien de nouveau ne démarre tant que vous ne la reprenez pas.",
       "resume": "Mission reprise",
-      "stopped_one": "Arrêtée : {{count}} tâche annulée. La mission est en pause.",
-      "stopped_many": "Arrêtée : {{count}} tâches annulées. La mission est en pause.",
-      "stopped_other": "Arrêtée : {{count}} tâches annulées. La mission est en pause.",
+      "stopped_one": "Arrêtée : {{count}} session annulée. La mission est en pause.",
+      "stopped_many": "Arrêtée : {{count}} sessions annulées. La mission est en pause.",
+      "stopped_other": "Arrêtée : {{count}} sessions annulées. La mission est en pause.",
       "computer": "La mission tourne désormais sur {{name}}."
     },
     "commands": {
@@ -10858,7 +10858,7 @@
       "plan": "Le plan actuel (vous seul le voyez)",
       "pause": "Mettre la mission en pause : rien de nouveau ne démarre",
       "resume": "Reprendre la mission",
-      "stop": "Arrêter les tâches en cours et mettre en pause",
+      "stop": "Arrêter les sessions en cours et mettre en pause",
       "noMission": "Cette conversation n'a pas de mission."
     },
     "reply": {
@@ -11032,7 +11032,6 @@
       "setupTitle": "Préparer le projet",
       "readOnly": "lecture seule",
       "readOnlyText": "A seulement lu le projet, sans rien changer.",
-      "eyebrow": "Mission · {{title}}",
       "filterLabel": "Afficher les sessions",
       "filter": {
         "all": "Toutes",
@@ -11200,7 +11199,6 @@
     },
     "files": {
       "title": "Fichiers de la mission",
-      "folder": "dossier",
       "tabs": "Fichier",
       "missionSub": "Plan et règles · mis à jour par agentes.chat",
       "decisionsSub": "Décisions approuvées",
@@ -11252,9 +11250,9 @@
       "dmWith": "Message direct avec {{name}}",
       "started": "démarrée le {{date}}",
       "waiting": "Vous attend : {{what}}",
-      "running_one": "{{count}} tâche en cours",
-      "running_many": "{{count}} tâches en cours",
-      "running_other": "{{count}} tâches en cours",
+      "running_one": "{{count}} session en cours",
+      "running_many": "{{count}} sessions en cours",
+      "running_other": "{{count}} sessions en cours",
       "pausedSince": "En pause {{when}}",
       "openThread": "Ouvrir le fil"
     },
@@ -11296,13 +11294,9 @@
     },
     "commandApproval": {
       "label": "Autonomie",
-      "always": "Demande toujours",
-      "low_risk_auto": "Seulement ce qui est risqué",
-      "never": "Ne demande pas",
       "alwaysText": "Demande votre approbation avant chaque chose.",
       "low_risk_autoText": "Fait les choses simples seul et demande pour le reste.",
       "neverText": "Fait tout seul, sauf publier.",
-      "recommended": "Recommandé",
       "changed": "Autonomie : {{value}}"
     },
     "menu": {
@@ -11310,14 +11304,12 @@
       "pause": "Mettre en pause",
       "resume": "Reprendre",
       "stop": "Arrêter maintenant",
-      "stopHint": "Interrompt les tâches en cours et met la mission en pause.",
+      "stopHint": "Interrompt les sessions en cours et met la mission en pause.",
       "share": "Partager",
       "close": "Clore la mission",
       "settings": "Paramètres de la mission"
     },
     "settings": {
-      "eyebrow": "Mission",
-      "title": "Paramètres",
       "done": "Terminé",
       "footer": "Les changements s'appliquent tout de suite à cette mission",
       "savedNow": "Enregistré à l'instant",
@@ -11401,12 +11393,12 @@
       "canceledText": "Elle s'arrête ici. Ce qui a été fait reste dans les branches et dans le fil.",
       "wiki": "Enregistrer les décisions et les leçons dans le wiki",
       "wikiText": "{{name}} écrit « {{title}} » dans le wiki avec les décisions, ce qui a marché et ce qui n'a pas marché.",
-      "running_one": "La tâche en cours sur {{computer}} s'arrête à la clôture. Les branches restent.",
-      "running_many": "Les {{count}} tâches en cours sur {{computer}} s'arrêtent à la clôture. Les branches restent.",
-      "running_other": "Les {{count}} tâches en cours sur {{computer}} s'arrêtent à la clôture. Les branches restent.",
-      "runningNoComputer_one": "La tâche en cours s'arrête à la clôture. Les branches restent.",
-      "runningNoComputer_many": "Les {{count}} tâches en cours s'arrêtent à la clôture. Les branches restent.",
-      "runningNoComputer_other": "Les {{count}} tâches en cours s'arrêtent à la clôture. Les branches restent.",
+      "running_one": "La session en cours sur {{computer}} s'arrête à la clôture. Les branches restent.",
+      "running_many": "Les {{count}} sessions en cours sur {{computer}} s'arrêtent à la clôture. Les branches restent.",
+      "running_other": "Les {{count}} sessions en cours sur {{computer}} s'arrêtent à la clôture. Les branches restent.",
+      "runningNoComputer_one": "La session en cours s'arrête à la clôture. Les branches restent.",
+      "runningNoComputer_many": "Les {{count}} sessions en cours s'arrêtent à la clôture. Les branches restent.",
+      "runningNoComputer_other": "Les {{count}} sessions en cours s'arrêtent à la clôture. Les branches restent.",
       "confirmDone": "Marquer comme terminée",
       "confirmCanceled": "Annuler la mission",
       "branch": "Que faire de la branche de la mission",
@@ -11444,9 +11436,10 @@
       "seeing": "Peut décider : décide, approuve les relectures, demande du travail, met en pause et arrête. Peut commenter : commente et donne son avis sur les décisions.",
       "done": "Terminé",
       "handTitle": "Transmettre la mission à {{name}} ?",
-      "handText": "L'ordinateur ne change pas de mains. Si vous prêtez le vôtre, {{executor}} continue d'y travailler. Sinon, {{name}} choisit l'un de ses ordinateurs.",
+      "handText": "{{name}} décide de tout désormais.",
       "lend": "Continuer avec {{computer}}",
-      "lendText": "{{name}} décide de tout désormais. Le travail continue sur l'ordinateur de l'agent.",
+      "lendText": "Le travail continue sur {{computer}}, et l'ordinateur reste le vôtre.",
+      "lendOffText": "La mission reste en pause jusqu'à ce que {{name}} choisisse l'un de ses ordinateurs.",
       "handConfirm": "Transmettre à {{name}}",
       "handed": "La mission appartient désormais à {{name}}.",
       "handedNeedsComputer": "La mission appartient désormais à {{name}} et reste en pause jusqu'au choix d'un ordinateur."

@@ -10436,8 +10436,8 @@
       "start": "Plan başladı",
       "pause": "Misyon duraklatıldı: siz devam ettirene kadar yeni bir şey başlamaz.",
       "resume": "Misyon devam ediyor",
-      "stopped_one": "Durduruldu: {{count}} görev iptal edildi. Misyon duraklatıldı.",
-      "stopped_other": "Durduruldu: {{count}} görev iptal edildi. Misyon duraklatıldı.",
+      "stopped_one": "Durduruldu: {{count}} oturum iptal edildi. Misyon duraklatıldı.",
+      "stopped_other": "Durduruldu: {{count}} oturum iptal edildi. Misyon duraklatıldı.",
       "computer": "Misyon artık {{name}} üzerinde çalışıyor."
     },
     "commands": {
@@ -10446,7 +10446,7 @@
       "plan": "Güncel plan (yalnızca siz görürsünüz)",
       "pause": "Misyonu duraklat: yeni bir şey başlamaz",
       "resume": "Misyonu devam ettir",
-      "stop": "Çalışan görevleri durdur ve duraklat",
+      "stop": "Çalışan oturumları durdur ve duraklat",
       "noMission": "Bu sohbette misyon yok."
     },
     "reply": {
@@ -10604,7 +10604,6 @@
       "setupTitle": "Projeyi hazırla",
       "readOnly": "salt okunur",
       "readOnlyText": "Yalnızca projeyi okudu, hiçbir şeyi değiştirmedi.",
-      "eyebrow": "Misyon · {{title}}",
       "filterLabel": "Oturumları göster",
       "filter": {
         "all": "Tümü",
@@ -10756,7 +10755,6 @@
     },
     "files": {
       "title": "Misyon dosyaları",
-      "folder": "klasör",
       "tabs": "Dosya",
       "missionSub": "Plan ve kurallar · agentes.chat günceller",
       "decisionsSub": "Onaylanan kararlar",
@@ -10807,8 +10805,8 @@
       "dmWith": "{{name}} ile DM",
       "started": "başlangıç: {{date}}",
       "waiting": "Sizi bekliyor: {{what}}",
-      "running_one": "{{count}} görev çalışıyor",
-      "running_other": "{{count}} görev çalışıyor",
+      "running_one": "{{count}} oturum çalışıyor",
+      "running_other": "{{count}} oturum çalışıyor",
       "pausedSince": "Duraklatıldı: {{when}}",
       "openThread": "İleti dizisini aç"
     },
@@ -10850,13 +10848,9 @@
     },
     "commandApproval": {
       "label": "Özerklik",
-      "always": "Her zaman sorar",
-      "low_risk_auto": "Yalnızca riskli olanları",
-      "never": "Sormaz",
       "alwaysText": "Her şeyden önce onayınızı ister.",
       "low_risk_autoText": "Basit işleri kendi yapar, gerisini sorar.",
       "neverText": "Yayınlamak dışında her şeyi kendi yapar.",
-      "recommended": "Önerilen",
       "changed": "Özerklik: {{value}}"
     },
     "menu": {
@@ -10864,14 +10858,12 @@
       "pause": "Duraklat",
       "resume": "Devam ettir",
       "stop": "Şimdi durdur",
-      "stopHint": "Çalışan görevleri keser ve misyonu duraklatır.",
+      "stopHint": "Çalışan oturumları keser ve misyonu duraklatır.",
       "share": "Paylaş",
       "close": "Misyonu kapat",
       "settings": "Misyon ayarları"
     },
     "settings": {
-      "eyebrow": "Misyon",
-      "title": "Ayarlar",
       "done": "Bitti",
       "footer": "Değişiklikler bu misyona hemen uygulanır",
       "savedNow": "Az önce kaydedildi",
@@ -10954,10 +10946,10 @@
       "canceledText": "Burada durur. Yapılanlar dallarda ve ileti dizisinde kalır.",
       "wiki": "Kararları ve dersleri wiki'ye kaydet",
       "wikiText": "{{name}}, kararlarla, neyin işe yarayıp neyin yaramadığıyla birlikte wiki'ye “{{title}}” yazar.",
-      "running_one": "{{computer}} üzerinde çalışan görev kapanınca durur. Dallar kalır.",
-      "running_other": "{{computer}} üzerinde çalışan {{count}} görev kapanınca durur. Dallar kalır.",
-      "runningNoComputer_one": "Çalışan görev kapanınca durur. Dallar kalır.",
-      "runningNoComputer_other": "Çalışan {{count}} görev kapanınca durur. Dallar kalır.",
+      "running_one": "{{computer}} üzerinde çalışan oturum kapanınca durur. Dallar kalır.",
+      "running_other": "{{computer}} üzerinde çalışan {{count}} oturum kapanınca durur. Dallar kalır.",
+      "runningNoComputer_one": "Çalışan oturum kapanınca durur. Dallar kalır.",
+      "runningNoComputer_other": "Çalışan {{count}} oturum kapanınca durur. Dallar kalır.",
       "confirmDone": "Tamamlandı olarak işaretle",
       "confirmCanceled": "Misyonu iptal et",
       "branch": "Misyonun dalı ne olsun",
@@ -10995,9 +10987,10 @@
       "seeing": "Karar verebilir: karar verir, incelemeleri onaylar, iş ister, duraklatır ve durdurur. Yorum yapabilir: yorum yapar ve kararlar hakkında görüş bildirir.",
       "done": "Bitti",
       "handTitle": "Misyon {{name}} kişisine devredilsin mi?",
-      "handText": "Bilgisayar el değiştirmez. Sizinkini ödünç verirseniz {{executor}} onun üzerinde çalışmaya devam eder. Vermezseniz {{name}} kendi bilgisayarlarından birini seçer.",
+      "handText": "Bundan sonra her şeye {{name}} karar verir.",
       "lend": "{{computer}} kullanılmaya devam etsin",
-      "lendText": "Bundan sonra her şeye {{name}} karar verir. İş ajanın bilgisayarında devam eder.",
+      "lendText": "İş {{computer}} üzerinde devam eder ve bilgisayar sizin kalır.",
+      "lendOffText": "{{name}} kendi bilgisayarını seçene kadar misyon duraklar.",
       "handConfirm": "{{name}} kişisine devret",
       "handed": "Misyon artık {{name}} kişisinde.",
       "handedNeedsComputer": "Misyon artık {{name}} kişisinde ve bir bilgisayar seçene kadar duraklatıldı."

@@ -15517,14 +15517,6 @@ html:not([data-pointer])
   opacity: 1;
   filter: none;
 }
-.ac-autonomy {
-  display: block;
-  flex: none;
-}
-.ac-autonomy canvas {
-  display: block;
-  image-rendering: pixelated;
-}
 
 /* ---------- Settings blocks (Settings.tsx): one rhythm (8/12/16/24), body 14px, meta 13px, few boxes ---------- */
 /*

@@ -10144,7 +10144,7 @@
       "start": "计划已开始",
       "pause": "专项任务已暂停：在你恢复之前，不会开始新的工作。",
       "resume": "专项任务已恢复",
-      "stopped_other": "已停止：取消了 {{count}} 个任务。专项任务已暂停。",
+      "stopped_other": "已停止：取消了 {{count}} 个会话。专项任务已暂停。",
       "computer": "专项任务现在在 {{name}} 上运行。"
     },
     "commands": {
@@ -10153,7 +10153,7 @@
       "plan": "当前计划（只有你能看到）",
       "pause": "暂停专项任务：不会开始新的工作",
       "resume": "恢复专项任务",
-      "stop": "停止正在运行的任务并暂停",
+      "stop": "停止正在运行的会话并暂停",
       "noMission": "这个对话没有专项任务。"
     },
     "reply": {
@@ -10295,7 +10295,6 @@
       "setupTitle": "准备项目",
       "readOnly": "只读",
       "readOnlyText": "只读取了项目，没有做任何改动。",
-      "eyebrow": "专项任务 · {{title}}",
       "filterLabel": "显示会话",
       "filter": {
         "all": "全部",
@@ -10431,7 +10430,6 @@
     },
     "files": {
       "title": "专项任务文件",
-      "folder": "文件夹",
       "tabs": "文件",
       "missionSub": "计划和规则 · 由 agentes.chat 更新",
       "decisionsSub": "已批准的决定",
@@ -10481,7 +10479,7 @@
       "dmWith": "与 {{name}} 的私信",
       "started": "{{date}}开始",
       "waiting": "等你处理：{{what}}",
-      "running_other": "{{count}} 个任务正在运行",
+      "running_other": "{{count}} 个会话正在运行",
       "pausedSince": "{{when}}暂停",
       "openThread": "打开话题"
     },
@@ -10523,13 +10521,9 @@
     },
     "commandApproval": {
       "label": "自主程度",
-      "always": "每次都问",
-      "low_risk_auto": "只问有风险的",
-      "never": "不问",
       "alwaysText": "每件事之前都会请你批准。",
       "low_risk_autoText": "简单的事自己做，其余的会问你。",
       "neverText": "什么都自己做，发布除外。",
-      "recommended": "推荐",
       "changed": "自主程度：{{value}}"
     },
     "menu": {
@@ -10537,14 +10531,12 @@
       "pause": "暂停",
       "resume": "继续",
       "stop": "立即停止",
-      "stopHint": "中断正在运行的任务并暂停专项任务。",
+      "stopHint": "中断正在运行的会话并暂停专项任务。",
       "share": "分享",
       "close": "结束专项任务",
       "settings": "专项任务设置"
     },
     "settings": {
-      "eyebrow": "专项任务",
-      "title": "设置",
       "done": "完成",
       "footer": "更改会立即应用到此专项任务",
       "savedNow": "刚刚已保存",
@@ -10626,8 +10618,8 @@
       "canceledText": "到此为止。已完成的工作会保留在分支和话题中。",
       "wiki": "把决定和经验保存到 Wiki",
       "wikiText": "{{name}} 会在 Wiki 中写一篇“{{title}}”，记录决定、有效的做法和无效的做法。",
-      "running_other": "结束后，{{computer}} 上正在运行的 {{count}} 个任务会停止。分支会保留。",
-      "runningNoComputer_other": "结束后，正在运行的 {{count}} 个任务会停止。分支会保留。",
+      "running_other": "结束后，{{computer}} 上正在运行的 {{count}} 个会话会停止。分支会保留。",
+      "runningNoComputer_other": "结束后，正在运行的 {{count}} 个会话会停止。分支会保留。",
       "confirmDone": "标记为已完成",
       "confirmCanceled": "取消专项任务",
       "branch": "如何处理专项任务的分支",
@@ -10665,9 +10657,10 @@
       "seeing": "可以决定：做决定、批准审核、安排工作、暂停和停止。可以评论：评论并对决定发表意见。",
       "done": "完成",
       "handTitle": "把专项任务移交给 {{name}}？",
-      "handText": "电脑不会随之移交。如果你把电脑借出，{{executor}} 会继续在上面工作。否则 {{name}} 需要选择自己的电脑。",
+      "handText": "从现在起由 {{name}} 决定一切。",
       "lend": "继续使用 {{computer}}",
-      "lendText": "从现在起由 {{name}} 决定一切。工作在智能体的电脑上继续。",
+      "lendText": "工作继续在 {{computer}} 上进行，电脑仍归你所有。",
+      "lendOffText": "专项任务会暂停，直到 {{name}} 选择自己的电脑。",
       "handConfirm": "移交给 {{name}}",
       "handed": "专项任务现在归 {{name}} 所有。",
       "handedNeedsComputer": "专项任务现在归 {{name}} 所有，并会暂停，直到对方选择一台电脑。"

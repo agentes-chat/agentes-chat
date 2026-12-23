@@ -9,6 +9,7 @@ import {
   useRequestJoin,
   useThreadTasks,
 } from "@agenteschat/client";
+import { autonomyName } from "@agenteschat/client/lib/agent-setup";
 import { errorText } from "@agenteschat/client/lib/errors";
 import {
   isOpenMission,
@@ -19,6 +20,7 @@ import {
   planCells,
   planCellTitles,
 } from "@agenteschat/client/lib/missions";
+import { can } from "@agenteschat/client/lib/permissions";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { AvatarStack, Button, Icon, Menu, MenuItem, MenuSeparator, MoreMenu } from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
@@ -27,6 +29,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { ActorAvatar, AgentAvatar } from "@/components/AgentAvatar";
+import { useConnectAi } from "@/components/connect-ai-context";
 import { NavToggle } from "@/components/NavDrawer";
 import { useOrg } from "@/components/org-context";
 import { useThreadWhere } from "@/components/threads/ThreadView";
@@ -232,7 +235,7 @@ export function MissionThreadHeader({ thread, mission: m }: { thread: ThreadInfo
                   <MenuSeparator />
                   <MenuItem
                     icon="settings"
-                    hint={t(`missions.commandApproval.${m.commandApproval}` as const)}
+                    hint={autonomyName(t, m.commandApproval)}
                     onSelect={() => setDialog("settings")}
                   >
                     {t("missions.menu.settings")}
@@ -362,7 +365,26 @@ function PickComputer({ mission }: { mission: Mission }) {
   const qc = useQueryClient();
   const toast = useToast();
   const machines = useMachines(org.id);
+  const connect = useConnectAi();
   const mine = (machines.data ?? []).filter((x) => x.pairedBy?.id === me.user.id && x.execAllowed);
+  if (!machines.data) return null;
+  if (mine.length === 0) {
+    if (!cloud && connect && can(org, "pair_computers"))
+      return (
+        <Button size="sm" icon="plus" onClick={connect.pairComputer}>
+          {t("missions.new.connect")}
+        </Button>
+      );
+    return (
+      <span>
+        {cloud
+          ? t("missions.waitingCloud", {
+              computer: t(modeKey(org, "computerSetup.titleInSentence"), { org: org.name }),
+            })
+          : t("missions.pinned.noComputers")}
+      </span>
+    );
+  }
   return (
     <Menu
       align="end"
@@ -373,15 +395,6 @@ function PickComputer({ mission }: { mission: Mission }) {
         </Button>
       }
     >
-      {mine.length === 0 && (
-        <MenuItem icon="info" disabled onSelect={() => {}}>
-          {cloud
-            ? t("missions.waitingCloud", {
-                computer: t(modeKey(org, "computerSetup.titleInSentence"), { org: org.name }),
-              })
-            : t("missions.pinned.noComputers")}
-        </MenuItem>
-      )}
       {mine.map((x) => (
         <MenuItem
           key={x.id}

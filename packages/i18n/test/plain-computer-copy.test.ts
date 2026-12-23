@@ -143,7 +143,6 @@ const CLOUD_EXTRA = [
   "access.areaText.browser.write",
   "missions.subtitle",
   "threads.empty.missions",
-  "missions.share.lendText",
   "missions.waitingCloud",
 ];
 

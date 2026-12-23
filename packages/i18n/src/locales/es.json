@@ -10798,9 +10798,9 @@
       "start": "El plan empezó",
       "pause": "Misión en pausa: no empieza nada nuevo hasta que la reanudes.",
       "resume": "Misión reanudada",
-      "stopped_one": "Detenida: {{count}} tarea cancelada. La misión está en pausa.",
-      "stopped_many": "Detenida: {{count}} tareas canceladas. La misión está en pausa.",
-      "stopped_other": "Detenida: {{count}} tareas canceladas. La misión está en pausa.",
+      "stopped_one": "Detenida: {{count}} sesión cancelada. La misión está en pausa.",
+      "stopped_many": "Detenida: {{count}} sesiones canceladas. La misión está en pausa.",
+      "stopped_other": "Detenida: {{count}} sesiones canceladas. La misión está en pausa.",
       "computer": "La misión ahora corre en {{name}}."
     },
     "commands": {
@@ -10809,7 +10809,7 @@
       "plan": "El plan actual (solo tú lo ves)",
       "pause": "Pausar la misión: no empieza nada nuevo",
       "resume": "Reanudar la misión",
-      "stop": "Detener las tareas en curso y pausar",
+      "stop": "Detener las sesiones en curso y pausar",
       "noMission": "Esta conversación no tiene misión."
     },
     "reply": {
@@ -10983,7 +10983,6 @@
       "setupTitle": "Preparar el proyecto",
       "readOnly": "solo lectura",
       "readOnlyText": "Solo leyó el proyecto, no cambió nada.",
-      "eyebrow": "Misión · {{title}}",
       "filterLabel": "Mostrar sesiones",
       "filter": {
         "all": "Todas",
@@ -11151,7 +11150,6 @@
     },
     "files": {
       "title": "Archivos de la misión",
-      "folder": "carpeta",
       "tabs": "Archivo",
       "missionSub": "Plan y reglas · actualizado por agentes.chat",
       "decisionsSub": "Decisiones aprobadas",
@@ -11203,9 +11201,9 @@
       "dmWith": "MD con {{name}}",
       "started": "empezada {{date}}",
       "waiting": "Esperándote: {{what}}",
-      "running_one": "{{count}} tarea en curso",
-      "running_many": "{{count}} tareas en curso",
-      "running_other": "{{count}} tareas en curso",
+      "running_one": "{{count}} sesión en curso",
+      "running_many": "{{count}} sesiones en curso",
+      "running_other": "{{count}} sesiones en curso",
       "pausedSince": "En pausa {{when}}",
       "openThread": "Abrir hilo"
     },
@@ -11247,13 +11245,9 @@
     },
     "commandApproval": {
       "label": "Autonomía",
-      "always": "Siempre pregunta",
-      "low_risk_auto": "Solo lo arriesgado",
-      "never": "No pregunta",
       "alwaysText": "Pide tu aprobación antes de cada cosa.",
       "low_risk_autoText": "Hace solo lo simple y pregunta por lo demás.",
       "neverText": "Hace todo solo, menos publicar.",
-      "recommended": "Recomendado",
       "changed": "Autonomía: {{value}}"
     },
     "menu": {
@@ -11261,14 +11255,12 @@
       "pause": "Pausar",
       "resume": "Reanudar",
       "stop": "Detener ahora",
-      "stopHint": "Interrumpe las tareas en curso y pausa la misión.",
+      "stopHint": "Interrumpe las sesiones en curso y pausa la misión.",
       "share": "Compartir",
       "close": "Cerrar misión",
       "settings": "Configuración de la misión"
     },
     "settings": {
-      "eyebrow": "Misión",
-      "title": "Configuración",
       "done": "Listo",
       "footer": "Los cambios se aplican a esta misión de inmediato",
       "savedNow": "Guardado hace un momento",
@@ -11352,12 +11344,12 @@
       "canceledText": "Se detiene aquí. Lo hecho queda en las ramas y en el hilo.",
       "wiki": "Guardar decisiones y lecciones en la wiki",
       "wikiText": "{{name}} escribe “{{title}}” en la wiki con las decisiones, lo que funcionó y lo que no.",
-      "running_one": "La tarea que corre en {{computer}} se detiene al cerrar. Las ramas se quedan.",
-      "running_many": "Las {{count}} tareas que corren en {{computer}} se detienen al cerrar. Las ramas se quedan.",
-      "running_other": "Las {{count}} tareas que corren en {{computer}} se detienen al cerrar. Las ramas se quedan.",
-      "runningNoComputer_one": "La tarea que está corriendo se detiene al cerrar. Las ramas se quedan.",
-      "runningNoComputer_many": "Las {{count}} tareas que están corriendo se detienen al cerrar. Las ramas se quedan.",
-      "runningNoComputer_other": "Las {{count}} tareas que están corriendo se detienen al cerrar. Las ramas se quedan.",
+      "running_one": "La sesión que corre en {{computer}} se detiene al cerrar. Las ramas se quedan.",
+      "running_many": "Las {{count}} sesiones que corren en {{computer}} se detienen al cerrar. Las ramas se quedan.",
+      "running_other": "Las {{count}} sesiones que corren en {{computer}} se detienen al cerrar. Las ramas se quedan.",
+      "runningNoComputer_one": "La sesión que está corriendo se detiene al cerrar. Las ramas se quedan.",
+      "runningNoComputer_many": "Las {{count}} sesiones que están corriendo se detienen al cerrar. Las ramas se quedan.",
+      "runningNoComputer_other": "Las {{count}} sesiones que están corriendo se detienen al cerrar. Las ramas se quedan.",
       "confirmDone": "Marcar como hecha",
       "confirmCanceled": "Cancelar la misión",
       "branch": "Qué hacer con la rama de la misión",
@@ -11395,9 +11387,10 @@
       "seeing": "Puede decidir: decide, aprueba revisiones, pide trabajo, pausa y detiene. Puede comentar: comenta y opina sobre las decisiones.",
       "done": "Listo",
       "handTitle": "¿Pasarle la misión a {{name}}?",
-      "handText": "La computadora no cambia de manos. Si prestas la tuya, {{executor}} sigue trabajando en ella. Si no, {{name}} elige una computadora propia.",
+      "handText": "{{name}} decide todo de ahora en adelante.",
       "lend": "Seguir usando {{computer}}",
-      "lendText": "{{name}} decide todo de ahora en adelante. El trabajo sigue en la computadora del agente.",
+      "lendText": "El trabajo sigue en {{computer}}, y la computadora sigue siendo tuya.",
+      "lendOffText": "La misión queda en pausa hasta que {{name}} elija una computadora propia.",
       "handConfirm": "Pasarla a {{name}}",
       "handed": "Ahora la misión es de {{name}}.",
       "handedNeedsComputer": "Ahora la misión es de {{name}} y está en pausa hasta que elija una computadora."

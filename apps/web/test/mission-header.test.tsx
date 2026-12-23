@@ -145,7 +145,7 @@ describe("a mission's thread: the header is the mission's", () => {
     expect(header.querySelector(".mh__lead .ac-avatar--running")).toBeNull();
   });
 
-  test("no computer: the owner's note, its icon on the words' line and Escolher computador beside it", async () => {
+  test("no computer: the owner's note, its icon on the words' line and the way to connect one beside it", async () => {
     await missionThread({ needsComputer: true, role: "owner" });
     const header = theHeader();
     const note = header.querySelector(".mh__note") as HTMLElement;
@@ -154,8 +154,12 @@ describe("a mission's thread: the header is the mission's", () => {
     const line = note.querySelector(".ac-iconline") as HTMLElement;
     expect(line.firstElementChild?.matches("svg.ac-icon")).toBe(true);
     expect(line.textContent).toContain("A missão ficou sem computador");
-    const choose = within(note).getByRole("button", { name: "Escolher computador" });
-    expect(line.contains(choose)).toBe(false);
+    // None of theirs to pick: the button connects one.
+    const connect = within(note).getByRole("button", { name: "Conectar computador" });
+    expect(line.contains(connect)).toBe(false);
+    await act(async () => fireEvent.click(connect));
+    await settle(6);
+    expect(screen().getByRole("dialog", { name: "Conectar um dispositivo" })).toBeTruthy();
     // The note says it: no "Sem computador" chip in the strip too.
     expect(header.querySelector(".mh__strip")?.textContent).not.toContain("Sem computador");
   });
@@ -166,7 +170,7 @@ describe("a mission's thread: the header is the mission's", () => {
     await act(async () => fireEvent.click(within(header).getByRole("button", { name: /3 sessões/ })));
     await settle(3);
     const dialog = screen().getByRole("dialog", { name: "Sessões" });
-    expect(dialog.textContent).toContain("Missão · App mobile");
+    expect(dialog.textContent).toContain("App mobile");
     const filters = within(dialog).getByRole("radiogroup", { name: "Mostrar sessões" });
     expect(within(filters).getByRole("radio", { name: /Rodando/ }).textContent).toContain("1");
     expect(within(dialog).getAllByRole("listitem")).toHaveLength(3);

@@ -5,6 +5,7 @@ import type {
   MissionFileName,
   ThreadMissionSummary,
 } from "@agenteschat/client";
+import { autonomyName } from "@agenteschat/client/lib/agent-setup";
 import { engineOfExecutor } from "@agenteschat/client/lib/brain";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { executorOnText, type PlanCell, tickFor } from "@agenteschat/client/lib/missions";
@@ -89,7 +90,7 @@ export const COMMAND_APPROVALS: readonly CommandApproval[] = ["always", "low_ris
 export function commandApprovalOptions(t: TFunction) {
   return COMMAND_APPROVALS.map((v) => ({
     value: v,
-    label: t(`missions.commandApproval.${v}` as const),
+    label: autonomyName(t, v),
     description: t(`missions.commandApproval.${v}Text` as const),
   }));
 }

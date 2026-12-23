@@ -10142,7 +10142,7 @@
       "start": "Rencana dimulai",
       "pause": "Misi dijeda: tidak ada yang baru dimulai sampai kamu melanjutkannya.",
       "resume": "Misi dilanjutkan",
-      "stopped_other": "Dihentikan: {{count}} tugas dibatalkan. Misi dijeda.",
+      "stopped_other": "Dihentikan: {{count}} sesi dibatalkan. Misi dijeda.",
       "computer": "Misi sekarang berjalan di {{name}}."
     },
     "commands": {
@@ -10151,7 +10151,7 @@
       "plan": "Rencana saat ini (hanya kamu yang melihat)",
       "pause": "Jeda misi: tidak ada yang baru dimulai",
       "resume": "Lanjutkan misi",
-      "stop": "Hentikan tugas yang berjalan lalu jeda",
+      "stop": "Hentikan sesi yang berjalan lalu jeda",
       "noMission": "Percakapan ini tidak punya misi."
     },
     "reply": {
@@ -10297,7 +10297,6 @@
       "setupTitle": "Siapkan proyek",
       "readOnly": "hanya baca",
       "readOnlyText": "Hanya membaca proyek, tidak mengubah apa pun.",
-      "eyebrow": "Misi · {{title}}",
       "filterLabel": "Tampilkan sesi",
       "filter": {
         "all": "Semua",
@@ -10433,7 +10432,6 @@
     },
     "files": {
       "title": "File misi",
-      "folder": "folder",
       "tabs": "File",
       "missionSub": "Rencana dan aturan · diperbarui oleh agentes.chat",
       "decisionsSub": "Keputusan yang disetujui",
@@ -10485,7 +10483,7 @@
       "dmWith": "DM dengan {{name}}",
       "started": "dimulai {{date}}",
       "waiting": "Menunggumu: {{what}}",
-      "running_other": "{{count}} tugas berjalan",
+      "running_other": "{{count}} sesi berjalan",
       "pausedSince": "Dijeda {{when}}",
       "openThread": "Buka utas"
     },
@@ -10528,13 +10526,9 @@
     },
     "commandApproval": {
       "label": "Otonomi",
-      "always": "Selalu bertanya",
-      "low_risk_auto": "Hanya yang berisiko",
-      "never": "Tidak bertanya",
       "alwaysText": "Meminta persetujuanmu sebelum setiap hal.",
       "low_risk_autoText": "Mengerjakan hal sederhana sendiri dan bertanya soal sisanya.",
       "neverText": "Mengerjakan semuanya sendiri, kecuali menerbitkan.",
-      "recommended": "Disarankan",
       "changed": "Otonomi: {{value}}"
     },
     "menu": {
@@ -10542,14 +10536,12 @@
       "pause": "Jeda",
       "resume": "Lanjutkan",
       "stop": "Hentikan sekarang",
-      "stopHint": "Menghentikan tugas yang berjalan dan menjeda misi.",
+      "stopHint": "Menghentikan sesi yang berjalan dan menjeda misi.",
       "share": "Bagikan",
       "close": "Tutup misi",
       "settings": "Pengaturan misi"
     },
     "settings": {
-      "eyebrow": "Misi",
-      "title": "Pengaturan",
       "done": "Selesai",
       "footer": "Perubahan langsung berlaku untuk misi ini",
       "savedNow": "Baru saja disimpan",
@@ -10635,8 +10627,8 @@
       "canceledText": "Berhenti di sini. Yang sudah dikerjakan tetap ada di branch dan di utas.",
       "wiki": "Simpan keputusan dan pelajaran ke wiki",
       "wikiText": "{{name}} menulis “{{title}}” di wiki berisi keputusan, apa yang berhasil, dan apa yang tidak.",
-      "running_other": "{{count}} tugas yang berjalan di {{computer}} berhenti saat misi ditutup. Branch-nya tetap ada.",
-      "runningNoComputer_other": "{{count}} tugas yang sedang berjalan berhenti saat misi ditutup. Branch-nya tetap ada.",
+      "running_other": "{{count}} sesi yang berjalan di {{computer}} berhenti saat misi ditutup. Branch-nya tetap ada.",
+      "runningNoComputer_other": "{{count}} sesi yang sedang berjalan berhenti saat misi ditutup. Branch-nya tetap ada.",
       "confirmDone": "Tandai selesai",
       "confirmCanceled": "Batalkan misi",
       "branch": "Apa yang dilakukan dengan branch misi",
@@ -10674,10 +10666,10 @@
       "seeing": "Bisa memutuskan: memutuskan, menyetujui tinjauan, meminta pekerjaan, menjeda, dan menghentikan. Bisa berkomentar: berkomentar dan memberi pendapat soal keputusan.",
       "done": "Selesai",
       "handTitle": "Serahkan misi ke {{name}}?",
-      "handText": "Komputernya tidak berpindah tangan. Jika kamu meminjamkan komputermu, {{executor}} tetap bekerja di sana. Jika tidak, {{name}} memilih komputernya sendiri.",
-      "handText_female": "Komputernya tidak berpindah tangan. Jika kamu meminjamkan komputermu, {{executor}} tetap bekerja di sana. Jika tidak, {{name}} memilih komputernya sendiri.",
+      "handText": "Mulai sekarang {{name}} yang memutuskan semuanya.",
       "lend": "Tetap pakai {{computer}}",
-      "lendText": "Mulai sekarang {{name}} yang memutuskan semuanya. Pekerjaan berlanjut di komputer agen.",
+      "lendText": "Pekerjaan berlanjut di {{computer}}, dan komputernya tetap milikmu.",
+      "lendOffText": "Misi dijeda sampai {{name}} memilih komputernya sendiri.",
       "handConfirm": "Serahkan ke {{name}}",
       "handed": "Misi sekarang milik {{name}}.",
       "handedNeedsComputer": "Misi sekarang milik {{name}} dan dijeda sampai ia memilih komputer."
