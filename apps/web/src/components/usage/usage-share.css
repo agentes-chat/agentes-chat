@@ -58,7 +58,7 @@
   color: var(--ink);
   font-weight: 600;
 }
-.uso-share__picture:focus-visible {
+html:not([data-pointer]) .uso-share__picture:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }

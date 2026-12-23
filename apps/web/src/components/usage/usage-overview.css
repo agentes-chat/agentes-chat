@@ -132,7 +132,7 @@ p.uso-status,
   touch-action: pan-y;
   cursor: crosshair;
 }
-.uso-days:focus-visible {
+html:not([data-pointer]) .uso-days:focus-visible {
   border-radius: var(--radius-item);
   box-shadow: var(--focus-ring);
 }
@@ -260,7 +260,7 @@ p.uso-status,
 .uso-cuts > li > .uso-cut[aria-pressed="true"] {
   background: var(--plate);
 }
-.uso-cut:focus-visible {
+html:not([data-pointer]) .uso-cut:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
