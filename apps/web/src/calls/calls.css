@@ -1050,14 +1050,6 @@ html:not([data-pointer]) .call-zoom:focus-within > .call-zoom__bar {
   column-gap: var(--space-2);
 }
 
-/* One line beside its marks, the whole name in its tip: each row of the tree is one person. */
-.voice-roster__name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* The marks at the row's end, on the name's first line like the face. */
 .voice-roster__marks {
   flex: none;

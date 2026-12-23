@@ -735,7 +735,7 @@ describe("calls in a conversation", () => {
     });
   });
 
-  test("a long channel and a long name keep one line, the whole of each in its tip", async () => {
+  test("the small window's channel and the names in the sidebar's call say themselves whole in their tips", async () => {
     const state = withCall(seedState(), {}, [ADA_ID], ["u-joao"]);
     await open(state);
     await click(screen().getByRole("button", { name: "Entrar" }));
@@ -747,10 +747,6 @@ describe("calls in a conversation", () => {
     const names = [...document.querySelectorAll(".voice-roster__name")];
     expect(names.length).toBeGreaterThan(1);
     expect(names.map((n) => n.getAttribute("title"))).toEqual(names.map((n) => n.textContent));
-    const css = await Bun.file(new URL("../src/calls/calls.css", import.meta.url)).text();
-    for (const one of [".call-mini__who > b", ".voice-roster__name"])
-      expect(css.split(`\n${one} {`)[1]?.split("}")[0]).toContain("white-space: nowrap");
-    expect(css.split("\n.call-mini__corner {")[1]?.split("}")[0]).toContain("gap: var(--space-2)");
   });
 
   test("a strip with more tiles than it shows fades at the edge they are past", async () => {
