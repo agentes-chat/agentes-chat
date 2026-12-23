@@ -78,6 +78,7 @@ import {
   fedByRoutine,
   fedByWebhook,
   fromApp,
+  mailFed,
   noteRunTrigger,
   personOfMessage,
   runAuthority,
@@ -2532,6 +2533,11 @@ async function executeRunInner(
   const every = listsEveryTool(ctx);
   let behind: ReturnType<typeof runAuthority> | undefined;
   const authority = () => (behind ??= runAuthority(db, run, claimedTrigger ?? undefined));
+  /** Read again each time: they may leave while it works. */
+  const senderLeft = async () => {
+    const now = await runAuthority(db, run, claimedTrigger ?? undefined);
+    return mailFed(now) && now.senderLeft === true;
+  };
   /**
    * The trigger's query vector is asked as soon as the trigger is read, so the provider's answer comes while the reads
    * below run; memory and the wiki search ask the same words later and share the call (`gateway.embed`). Not for a
@@ -6683,6 +6689,9 @@ async function executeRunInner(
       turnSync.since = null;
       if (await isCanceled()) return stopCanceled("");
       closing = false;
+      // An email of a member who has left since: what it read, and an answer to it, are for a member. What a person had
+      // approved ran above. Before the inbox is read, so what waits there gets a run of its own.
+      if (mailFed(await authority()) && (await senderLeft())) return fail("sender_left");
       // At a stuck end the inbox stays as it is: a message never gets marked read and then lost (the run's end
       // hands it to a run of its own). A routine's run fails there (its ledger says so); any other says it got stuck.
       // Its answer about its routine's script gets the turns it was asked with (ADR 0317 §1): past them the firing ends

@@ -48,6 +48,8 @@ export type RunAuthority =
    * `brief`: the routine whose report or work woke it (reasons `routine_report` and `routine`), whose bounds it keeps.
    * `appId`: the integration app whose message it answers (reason `app`).
    * `mail`, `memberId`: the email it answers and the member who wrote it (`MailRoot`).
+   * `senderLeft`: that member is no member any more. The run reads as a stranger's, but what started it, and all it read
+   * until then, was a member's: it goes no further (`executor.ts`).
    */
   | ({
       kind: "unattended";
@@ -55,16 +57,18 @@ export type RunAuthority =
       reason: UnattendedReason;
       brief?: RoutineBrief | null;
       appId?: string;
+      senderLeft?: true;
     } & MailRoot);
 
 /**
  * An email to the agent's own address, as the server marked its message (`meta.mail`). `itemId`: the email that started
- * the work, so a follow-up still knows whom it may answer; `messageId`: its message in the room. `memberId`: the member
- * it was proven to come from, absent for anyone else, and from a run's authority once they are no member. An email is not
- * a session: it never puts that member behind the run.
+ * the work, so a follow-up still knows whom it may answer; `messageId`: its message in the room; `conversation`: its room
+ * (which is flat) and whether a member wrote: a stranger's email never joins a run that reads the workspace, nor does its
+ * run read a member's. `memberId`: the member it was proven to come from, absent for anyone else, and from a run's
+ * authority once they are no member. An email is not a session: it never puts that member behind the run.
  */
 export interface MailRoot {
-  mail?: { itemId: string; messageId: string };
+  mail?: { itemId: string; messageId: string; conversation: string };
   memberId?: string;
 }
 
@@ -119,11 +123,12 @@ type MessageLink = {
 };
 
 /** The email an app message's `meta.mail` marks; undefined for any other. Only `app` authors are asked. */
-function mailRootOf(messageId: string, meta: Record<string, unknown>): MailRoot | undefined {
+function mailRootOf({ channelId, messageId }: RootAt, meta: Record<string, unknown>) {
   const mail = meta.mail as { itemId?: unknown; memberId?: unknown } | undefined;
   if (typeof mail?.itemId !== "string") return undefined;
-  const { itemId, memberId } = mail;
-  return { mail: { itemId, messageId }, ...(typeof memberId === "string" && memberId ? { memberId } : {}) };
+  const memberId = typeof mail.memberId === "string" && mail.memberId ? mail.memberId : undefined;
+  const conversation = `${channelId}:${memberId ? "member" : "outsider"}`;
+  return { mail: { itemId: mail.itemId, messageId, conversation }, ...(memberId && { memberId }) };
 }
 
 const noticeOf = (meta: Record<string, unknown>) =>
@@ -281,11 +286,8 @@ async function walkRoot(
     if (m.authorType === "app") {
       const appId = (m.meta.app as { id?: unknown } | undefined)?.id;
       if (typeof appId !== "string") return { kind: "agent", at };
-      const mail = mailRootOf(id, m.meta);
-      // An email's room is flat, so its conversation is the room. A member's and a stranger's are two: a stranger's
-      // email never joins a run that reads the workspace.
-      const conversation = mail ? `${m.channelId}:${mail.memberId ? "member" : "outsider"}` : conversationOf(at);
-      return { kind: "app", appId, conversation, ...mail };
+      const mail = mailRootOf(at, m.meta);
+      return { kind: "app", appId, conversation: mail?.mail.conversation ?? conversationOf(at), ...mail };
     }
     if (m.authorType === "person") {
       // A routine's brief is written by its creator, but nobody is behind the work it starts.
@@ -558,6 +560,7 @@ export async function runAuthority(db: Executor, run: AuthorityRun, trigger?: Me
       appId,
       ...(mail && { mail }),
       ...(memberId && { memberId }),
+      ...(root.memberId && !memberId && { senderLeft: true as const }),
     };
   }
   const unsteered: RunAuthority =
@@ -630,7 +633,9 @@ export const fromApp = (authority: RunAuthority | null): authority is Extract<Ru
   authority?.kind === "unattended" && authority.reason === "app" && !authority.memberId;
 
 /** A run an email to the agent's own address started, a member's or a stranger's: nobody reads the room it works in. */
-export const mailFed = (authority: RunAuthority | null): authority is Extract<RunAuthority, { kind: "unattended" }> =>
+export const mailFed = (
+  authority: RunAuthority | null,
+): authority is Extract<RunAuthority, { kind: "unattended" }> & Required<Pick<MailRoot, "mail">> =>
   authority?.kind === "unattended" && authority.mail !== undefined;
 
 /** `mailFed`, by someone not proven to be a member: a person approves whatever it reads or changes, at every level. */
@@ -701,7 +706,8 @@ export const accountablePerson = (authority: RunAuthority): string | null =>
  * GitHub event from outside, what the agent started alone), one per conversation it started in; `mission:<id>` for an
  * open mission's work in its home thread, and for what its owner or a deciding participant writes there. Nothing joins,
  * steers into or is answered by a run of another principal: the agent works on it in a run of its own. Null when it
- * can't be read (a broken chain, a routine's brief gone): such a message joins nothing and nothing joins such a run.
+ * can't be read (a broken chain, a routine's brief gone) or whoever wrote the email has left the workspace: such a
+ * message joins nothing and nothing joins such a run.
  *
  * `origin`: a person's principal also names who may read where their request started (`person:<id>@<audience>`,
  * `audienceOf`), for the agents' DM, where one consulted run answers every question it read: a private channel's
@@ -726,7 +732,11 @@ export async function messagePrincipal(
     if (!root.at) return null;
     return (await missionPrincipal(db, orgId, root.at, null)) ?? `agent:${conversationOf(root.at)}`;
   }
-  if (root.kind === "app") return `app:${root.appId}:${root.conversation}`;
+  if (root.kind === "app") {
+    // The run of a member who has left is a stranger's: no email of the members still there joins it.
+    if (root.memberId && !(await getMembership(db, root.memberId, orgId))) return null;
+    return `app:${root.appId}:${root.conversation}`;
+  }
   const brief = await feedingBrief(db, orgId, root);
   if (!brief || !UUID.test(brief.routineRunId)) return null;
   const [fired] = await db
