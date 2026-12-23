@@ -80,8 +80,6 @@ export function HoldButton({ label, onConfirm, durationMs = 700, disabled = fals
   const ticks = useRef<ReturnType<typeof setTimeout>[]>([]);
   const held = useRef(false);
   const full = useRef(false);
-  const confirmRef = useRef(onConfirm);
-  confirmRef.current = onConfirm;
 
   const stopTicks = useCallback(() => {
     for (const tick of ticks.current) clearTimeout(tick);
@@ -97,6 +95,8 @@ export function HoldButton({ label, onConfirm, durationMs = 700, disabled = fals
     [],
   );
 
+  // Confirmed is what the finger went down on (this drawing's `onConfirm`): a card of several can take one more request
+  // while it is held.
   const start = () => {
     held.current = true;
     holdFree.value = false;
@@ -113,7 +113,7 @@ export function HoldButton({ label, onConfirm, durationMs = 700, disabled = fals
       if (!ANDROID) press.value = theme.reducedMotion ? 0 : withTiming(0, PRESS_OUT);
       fill.value = withTiming(0, DRAIN);
       haptics.success();
-      confirmRef.current();
+      onConfirm();
     }, durationMs);
   };
   const stop = useCallback(() => {

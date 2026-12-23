@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Approval } from "@agenteschat/client";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   ADA_ID,
   asked,
@@ -83,6 +84,23 @@ describe("deciding a request", () => {
     const { state } = await show(<Sheet id="send" />, { state: withApprovals(send()) });
     await press("Hold to approve", { hold: 400 });
     expect(asked(state, "approvals.approve")).toEqual([]);
+  });
+
+  test("a request that joins the card during the hold is not approved with it", async () => {
+    let readAgain = () => {};
+    const Live = () => {
+      const client = useQueryClient();
+      readAgain = () => void client.invalidateQueries();
+      return null;
+    };
+    const { state } = await show([<Live key="live" />, inChat], { state: withApprovals(send(), merge()) });
+    setTimeout(() => {
+      state.approvals = [...state.approvals, send({ id: "late" })];
+      readAgain();
+    }, 200);
+    await press("Approve all", { hold: 800 });
+    const approved = asked(state, "approvals.decideMany").map((args) => new Set(args[1] as string[]));
+    expect(approved).toEqual([new Set(["send", "merge"])]);
   });
 
   test("what can be undone is approved by a tap", async () => {
