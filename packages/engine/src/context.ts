@@ -1038,9 +1038,9 @@ const agentText = (agent: Pick<Agent, "name" | "handle" | "role" | "instructions
 /**
  * What a run a stranger's email is behind reads (`strangerMail`). Its answer leaves with no card, so whatever is in its
  * prompt can be asked out of it: it is built from this short list, never from `buildRunContext`'s blocks nor the ones
- * the executor adds, and a block added there stays out until it is put here. Its history is that email thread's alone:
- * not what the agent said there while only a member wrote, nor, asked by another agent, what else passed between the
- * two.
+ * the executor adds, and a block added there stays out until it is put here. Its history is what strangers wrote in that
+ * email thread and what the agent answered them: never an email that came from a member, also of someone who has since
+ * left, nor what they were answered, nor, asked by another agent, what else passed between the two.
  */
 async function strangerContext(
   db: Database,
@@ -1077,7 +1077,7 @@ async function strangerContext(
   const thread = root.kind === "app" ? root.conversation : null;
   const its = await Promise.all(
     rows.map(async (m) => {
-      if (m.id === trigger.id || (inMailRoom && mailOf(m))) return true;
+      if (m.id === trigger.id) return true;
       const made = await messageRoot(db, run.orgId, m.id);
       return thread !== null && made.kind === "app" && !made.memberId && made.conversation === thread;
     }),
@@ -1085,7 +1085,8 @@ async function strangerContext(
   const history = rows
     .filter((_, i) => its[i])
     .reverse()
-    .map((m) => (isConfidential(m.meta) ? stubOf(m) : m));
+    // A quote carries the words of the message it answers, which may be one left out.
+    .map((m) => (isConfidential(m.meta) ? stubOf(m) : { ...m, meta: { ...m.meta, replyTo: null, quotes: null } }));
   if (!history.some((m) => m.id === trigger.id)) history.push(trigger);
   const previous = history[history.findIndex((m) => m.id === trigger.id) - 1];
   const now = { zone, who: null, gapMs: previous ? Math.max(0, Date.now() - previous.createdAt.getTime()) : null };
@@ -1116,8 +1117,9 @@ async function strangerContext(
       earlierCut: false,
     },
     issueId: null,
-    // Never the session of a run that read the workspace, a member's in the same room.
-    sessionPrompt: [...settled.map(withoutRunLines), "stranger's email"],
+    // Never the session of a run that read the workspace, a member's in the same room, nor another email thread's: a
+    // teammate asked about both answers in one DM.
+    sessionPrompt: [...settled.map(withoutRunLines), `stranger's email ${thread}`],
     personal,
     appLocale: "en",
     confidential: false,

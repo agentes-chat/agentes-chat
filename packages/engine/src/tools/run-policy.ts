@@ -466,6 +466,7 @@ export const REFUSALS = {
   mailHere: "Nobody reads this conversation. Answer with mail_own_reply, or call request_approval.",
   mailElsewhere:
     "An email started this, so you can't manage routines or reminders, propose events, change channels, ask for secrets or permissions, start work for others, or use this tool. If it needs doing, call request_approval: a person decides.",
+  mailSenderLeft: "Whoever wrote this email is no longer in the workspace: nothing more is done for it. End your turn.",
   handOffOnly: "Only background work (a routine's run) hands off: just reply.",
   missionOnly:
     "A routine's background work doesn't start a mission's tasks or upload its files: put what you'd do in hand_off; the people decide.",
@@ -587,6 +588,8 @@ export function toolPolicy(
   /** People let the agent run this tool without asking (`widgetGranted`): a widget's refresh may use it too. */
   granted = false,
 ): PolicyDecision {
+  // Even a stranger's own answer: what this run read until they left was for a member.
+  if (mailFed(authority) && authority.senderLeft) return refuse(REFUSALS.mailSenderLeft);
   const what = toolKind(tool);
   const asks = level === "always" && asksAtAlways(what, tool);
   // A widget's refresh (ADR 0135 §5): reads and `update_widget`, nothing else (and its own script, ADR 0317).

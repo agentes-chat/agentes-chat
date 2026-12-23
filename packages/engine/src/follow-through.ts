@@ -19,7 +19,7 @@ import {
 import { announceAgentStatus } from "./agent-status";
 import { agentsOnlyIn, viewerFacts } from "./agent-work";
 import { managesAgent, ownsAgent, REACH_COLUMNS } from "./audience";
-import { messageRoot, runAuthority } from "./authority";
+import { mailFed, messageRoot, runAuthority, samePrincipal } from "./authority";
 import { askStillOpen, unrequested } from "./brakes";
 import { caches } from "./cache";
 import { requireChannelAccess } from "./channels";
@@ -707,10 +707,14 @@ export function createFollowUpToolSource(deps: { pubsub?: PubSub }): ToolSource 
         if (!run) return refused("Only a conversation's run has follow-ups.");
         const id = str(input.id);
         const place = await returnPlaceOf(ctx.db, run);
-        const personId = place.personId ?? (await runAuthority(ctx.db, run)).personId;
-        const pending: { id: string }[] = (await pendingFollowUps(ctx.db, run, place, place.personId)).filter(
-          (p) => !id || p.id === id,
+        const authority = await runAuthority(ctx.db, run);
+        const personId = place.personId ?? authority.personId;
+        const waiting = (await pendingFollowUps(ctx.db, run, place, place.personId)).filter((p) => !id || p.id === id);
+        // An email's room holds a member's returns and a stranger's: each cancels its own.
+        const its = await Promise.all(
+          waiting.map((p) => !mailFed(authority) || samePrincipal(ctx.db, run.orgId, run.triggerMessageId, p.runId)),
         );
+        const pending: { id: string }[] = waiting.filter((_, i) => its[i]);
         // One of its returns in another conversation, for the same person: done or moot here, it ends there too.
         if (pending.length === 0 && id && personId && (await cancelsElsewhere(ctx.db, run, personId, id)))
           pending.push({ id });
