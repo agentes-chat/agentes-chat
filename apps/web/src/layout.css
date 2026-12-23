@@ -10050,7 +10050,6 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
 }
 .agp-badge {
   display: inline-flex;
-  align-items: center;
   gap: 3px;
   height: 19px;
   padding: 0 6px;
@@ -10066,8 +10065,10 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   align-items: center;
   gap: var(--space-2);
 }
+.agp-badge:not(.ac-iconline) {
+  align-items: center;
+}
 .agp-badge--edit {
-  align-items: flex-start;
   line-height: 19px;
   background: var(--ink);
   color: var(--bg);
