@@ -14,7 +14,20 @@ import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { deviceTarget } from "@/components/devices/DeviceNotice";
 import { createFakeApi, ENG_ID, fakeDevicesOf, fakeMachinesOf } from "./fake-api";
 import { notification } from "./fakes/notifications";
-import { ANA, acmeDevices, acmeState, BUILD_PC, IMAC, IPHONE, LIA, MAC, ORG_ID, PIXEL, RUI } from "./fixtures/devices";
+import {
+  ANA,
+  acmeDevices,
+  acmeState,
+  BUILD_PC,
+  IMAC,
+  IPHONE,
+  LIA,
+  MAC,
+  ORG_ID,
+  PIXEL,
+  RUI,
+  SAM,
+} from "./fixtures/devices";
 import { renderApp, screen, settle, showIn } from "./render";
 
 let home: string | undefined;
@@ -192,9 +205,9 @@ describe("Settings › Devices", () => {
     expect(store()).toBeTruthy();
     const issue = api.devices.pairBrowser;
     const pending = Promise.withResolvers<void>();
-    api.devices.pairBrowser = async (orgId) => {
+    api.devices.pairBrowser = async (orgId, input) => {
       await pending.promise;
-      return issue(orgId);
+      return issue(orgId, input);
     };
     await click(screen().getByRole("button", { name: "Generate code" }));
     await click(screen().getByRole("button", { name: "Back" }));
@@ -206,6 +219,77 @@ describe("Settings › Devices", () => {
     expect(calls(state, "devices.pairBrowser")).toHaveLength(2);
   });
 
+  const profile = {
+    id: "browser-pair",
+    name: "Office",
+    agentIds: [] as string[],
+    online: true,
+    paused: false,
+    lastSeenAt: null,
+  };
+  const pairedWith = (state: Parameters<typeof calls>[0]) => calls(state, "devices.pairBrowser").map((c) => c.args[1]);
+
+  test("the agents come before the code and go with it, so the extension's side has nothing left to choose", async () => {
+    const { state, devices, services } = await open(`/org/${ORG_ID}/settings/devices`, (d) =>
+      d.set({
+        devices: [],
+        requests: [],
+        browsers: [],
+        browserAgents: [
+          { id: "guide", name: "Guide" },
+          { id: "writer", name: "Writer" },
+        ],
+      }),
+    );
+    await click(screen().getByRole("button", { name: "Connect a device" }));
+    await click(screen().getByRole("button", { name: /^Browser/ }));
+    await click(screen().getByRole("button", { name: "I’ve installed it" }));
+    const dialog = () => within(screen().getByRole("dialog"));
+    expect(calls(state, "devices.pairBrowser")).toHaveLength(0);
+    // Every agent starts on, and a browser with none has nobody to work in it.
+    for (const name of ["Guide", "Writer"]) {
+      expect(dialog().getByRole("switch", { name }).getAttribute("aria-checked")).toBe("true");
+      await click(dialog().getByRole("switch", { name }));
+    }
+    expect(dialog().getByRole("button", { name: "Continue" }).hasAttribute("disabled")).toBe(true);
+    await click(dialog().getByRole("switch", { name: "Guide" }));
+    await click(dialog().getByRole("button", { name: "Continue" }));
+    expect(screen().getByRole("dialog").textContent).toContain("https://example.com acbp_");
+
+    // Back with the same choice keeps the code that may be on the clipboard. Another choice is another code.
+    await click(dialog().getByRole("button", { name: "Back" }));
+    await click(dialog().getByRole("button", { name: "Continue" }));
+    expect(pairedWith(state)).toEqual([{ agentIds: ["guide"], desktopApp: false }]);
+    await click(dialog().getByRole("button", { name: "Back" }));
+    await click(dialog().getByRole("switch", { name: "Writer" }));
+    await click(dialog().getByRole("switch", { name: "Guide" }));
+    await click(dialog().getByRole("button", { name: "Continue" }));
+    expect(pairedWith(state)[1]).toEqual({ agentIds: ["writer"], desktopApp: false });
+
+    devices.set({ ...devices.list(), browsers: [{ ...profile, agentIds: ["writer"] }] });
+    await refetch(services);
+    expect(dialog().getByRole("status").textContent).toBe("Browser connected");
+    expect(dialog().queryByRole("switch")).toBeNull();
+    expect(dialog().getByRole("link", { name: "Talk to Writer" }).getAttribute("href")).toBe(
+      `/org/${ORG_ID}/dm/agent/writer`,
+    );
+    await click(dialog().getAllByRole("button", { name: "Close" }).at(-1) as HTMLElement);
+    expect(screen().queryByRole("dialog")).toBeNull();
+  });
+
+  test("a server at a plain http address says what the extension needs, before anyone installs it", async () => {
+    const path = `/org/${ORG_ID}/settings/devices`;
+    servedAt(`http://192.168.0.20:3000${path}`);
+    const { state } = await open(path);
+    await click(screen().getByRole("button", { name: "Connect a device" }));
+    await click(screen().getByRole("button", { name: /^Browser/ }));
+    const dialog = within(screen().getByRole("dialog"));
+    expect(screen().getByRole("dialog").textContent).toContain("https address");
+    expect(dialog.queryByRole("link", { name: "Add to Chrome" })).toBeNull();
+    expect(dialog.queryByRole("button", { name: "I’ve installed it" })).toBeNull();
+    expect(calls(state, "devices.pairBrowser")).toHaveLength(0);
+  });
+
   test("one browser code opens only its profile, then lets the owner choose an agent and disconnect", async () => {
     const { state, devices, services } = await open(`/org/${ORG_ID}/settings/devices`);
     await click(screen().getByRole("button", { name: "Connect a device" }));
@@ -213,19 +297,16 @@ describe("Settings › Devices", () => {
     await click(screen().getByRole("button", { name: "I’ve installed it" }));
     expect(screen().getByRole("dialog").textContent).toContain("https://example.com acbp_");
     expect(calls(state, "devices.pairBrowser")).toHaveLength(1);
-    const profile = {
-      id: "unrelated",
-      name: "Office",
-      agentIds: [] as string[],
-      online: true,
-      paused: false,
-      lastSeenAt: null,
+    const list = {
+      devices: [],
+      requests: [],
+      browserAgents: [{ id: "guide", name: "Guide" }],
+      browsers: [{ ...profile, id: "unrelated" }],
     };
-    const list = { devices: [], requests: [], browserAgents: [{ id: "guide", name: "Guide" }], browsers: [profile] };
     devices.set(list);
     await refetch(services);
     expect(screen().getByRole("dialog").textContent).toContain("acbp_");
-    devices.set({ ...list, browsers: [{ ...profile, id: "browser-pair" }] });
+    devices.set({ ...list, browsers: [profile] });
     await refetch(services);
     const dialog = within(screen().getByRole("dialog", { name: "Choose your agents" }));
     const grant = dialog.getByRole("switch", { name: "Guide" });
@@ -268,6 +349,9 @@ describe("Settings › Devices", () => {
       "Ana's iMac",
       "Ana's iPhone 15",
     ]);
+    // Each computer drawn as what it is: the iMac an iMac, not the MacBook every Mac was.
+    const kinds = rows.map((r) => r.querySelector("canvas.ac-computer")?.getAttribute("data-kind"));
+    expect(kinds).toEqual(["linux", "mac", "android", "iphone", "windows", "linux", "imac", "iphone"]);
     // Whose it is and who can use it: one icon, its hint's words.
     const access = (r: Element | undefined) => r?.querySelector(".dv-row__people [hidden]")?.textContent;
     expect(rows[2]?.querySelector(".dv-row__people button")?.getAttribute("aria-label")).toBe("Who can use it");
@@ -571,7 +655,7 @@ describe("Connect a device", () => {
       "This computer",
       "Another computer",
       "A server or VPS",
-      "Browser",
+      "Browser extension",
     ]);
     // Served over plain http here: the app wouldn't take a link to it, so this computer gets its one line.
     await click(screen().getByRole("button", { name: /This computer/ }));
@@ -601,6 +685,55 @@ describe("Connect a device", () => {
       name: "ci-runner",
       audience: { mode: "owner", userIds: [], roleIds: [] },
     });
+  });
+
+  test("this computer, connected by the app on its own instead of the link: the dialog says so and ends", async () => {
+    servedAt("https://app.agentes.chat/");
+    const { devices, services } = await open(`/org/${ORG_ID}/settings/devices`);
+    await click(screen().getByRole("button", { name: "Connect a device" }));
+    await click(screen().getByRole("button", { name: /This computer/ }));
+    const dialog = screen().getByRole("dialog", { name: "This computer" });
+    expect(dialog.textContent).toContain("Waiting for the app on this computer…");
+
+    const list = acmeDevices();
+    const mac = list.devices.find((d) => d.id === MAC);
+    if (!mac) throw new Error("no Mac");
+    // Opened by hand and signed in, the app pairs with the person's own session: the link stays unused.
+    devices.set({
+      ...list,
+      devices: [...list.devices, { ...mac, id: "m-sam-new", name: "Sam's Mac mini", phones: [] }],
+    });
+    await refetch(services);
+    expect(screen().getByRole("dialog", { name: "Sam's Mac mini is connected" })).toBe(dialog);
+    expect(dialog.textContent).not.toContain("Waiting for the app on this computer…");
+    expect(within(dialog).getByRole("switch", { name: "Let the whole workspace use it" })).toBeTruthy();
+    await click(within(dialog).getByRole("button", { name: "Done" }));
+    expect(screen().queryByRole("dialog")).toBeNull();
+  });
+
+  test("this computer, already connected: named with its page before anything else, someone else's never", async () => {
+    servedAt("https://app.agentes.chat/");
+    Object.defineProperty(navigator, "userAgent", { configurable: true, value: "Macintosh" });
+    try {
+      const { devices, services } = await open(`/org/${ORG_ID}/settings/devices`);
+      const list = acmeDevices();
+      const mine = list.devices.find((d) => d.id === MAC);
+      if (!mine) throw new Error("no Mac");
+      await click(screen().getByRole("button", { name: "Connect a device" }));
+      await click(screen().getByRole("button", { name: /This Mac/ }));
+      const dialog = screen().getByRole("dialog", { name: "This Mac" });
+      expect(dialog.textContent).toContain(`Already connected: ${mine.name}`);
+      expect(within(dialog).getByRole("link", { name: "Open its page" }).getAttribute("href")).toBe(
+        `/org/${ORG_ID}/settings/devices/${MAC}`,
+      );
+      // Another Mac of mine can still be connected from here.
+      expect(within(dialog).getByRole("link", { name: "Open the agentes.chat app" })).toBeTruthy();
+      devices.set({ ...list, devices: list.devices.map((d) => (d.id === MAC ? { ...d, ownerUserId: ANA } : d)) });
+      await refetch(services);
+      expect(dialog.textContent).not.toContain("Already connected");
+    } finally {
+      Reflect.deleteProperty(navigator, "userAgent");
+    }
   });
 
   test("this computer without the app: one line for its terminal, or a server's", async () => {
@@ -1854,6 +1987,66 @@ describe("In the chat and the inbox", () => {
     );
     await settle(4);
     expect(document.querySelector(".rq-done")?.textContent).toContain("Ana's iPhone 15 is back");
+  });
+
+  const askedWait = (ownerUserId: string) => ({
+    id: "m-ask",
+    channelId: ENG_ID,
+    threadId: null,
+    author: { type: "agent", id: LIA },
+    body: "",
+    mentionedAgentIds: [],
+    agentRunId: "run-3",
+    createdAt: new Date().toISOString(),
+    meta: {
+      deviceWait: {
+        runId: "run-3",
+        agentId: LIA,
+        requesterUserId: RUI,
+        requestId: "ar-9",
+        device: {
+          kind: "computer",
+          id: MAC,
+          name: "Sam's MacBook Pro",
+          platform: null,
+          hostId: MAC,
+          hostName: "Sam's MacBook Pro",
+          ownerUserId,
+        },
+        deviceName: "Sam's MacBook Pro",
+        hostName: "Sam's MacBook Pro",
+        reason: "asked",
+        detail: null,
+        lastSeenAt: null,
+        state: "waiting",
+      },
+    },
+  });
+
+  test("an agent waits on my yes for my computer: Allow and Not now right on its card, one click each", async () => {
+    const state = acmeState();
+    state.messages.push(askedWait(SAM) as never);
+    const { sockets } = await open(`/org/${ORG_ID}/c/${ENG_ID}`, undefined, state);
+    await act(async () => sockets.last().open());
+    const card = document.querySelector(".rq-open") as HTMLElement;
+    expect(card.textContent).toContain("Lia (for Rui) asks to use Sam's MacBook Pro");
+    expect(within(card).queryByRole("button", { name: "Try now" })).toBeNull();
+    await click(within(card).getByRole("button", { name: "Allow" }));
+    expect(calls(state, "devices.decideAccess")[0]?.args).toEqual([ORG_ID, "ar-9", "once"]);
+    await click(within(card).getByRole("button", { name: "Not now" }));
+    expect(calls(state, "devices.decideAccess")[1]?.args).toEqual([ORG_ID, "ar-9", "no"]);
+  });
+
+  test("an agent waits on someone else's yes: no Allow for me, who can is in its details", async () => {
+    const state = acmeState();
+    state.messages.push(askedWait(ANA) as never);
+    const { sockets } = await open(`/org/${ORG_ID}/c/${ENG_ID}`, undefined, state);
+    await act(async () => sockets.last().open());
+    const card = document.querySelector(".rq-open") as HTMLElement;
+    expect(within(card).queryByRole("button", { name: "Allow" })).toBeNull();
+    expect(card.textContent).not.toContain("can allow it");
+    await click(within(card).getByRole("button", { name: /Details/ }));
+    expect(card.textContent).toContain("Only Ana can allow it");
   });
 
   test("someone's agent asks for my phone: Allow once, Always or No, in the inbox", async () => {

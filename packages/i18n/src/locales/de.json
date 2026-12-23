@@ -674,6 +674,7 @@
       "doneLead": "Du bist in der agentes.chat-App angemeldet. Du kannst diesen Tab schließen.",
       "back": "Zurück zur App.",
       "openApp": "App öffnen",
+      "openHere": "In diesem Browser öffnen",
       "expired": "Diese Anfrage ist abgelaufen.",
       "expiredLead": "Geh zurück zur App und wähle noch einmal {{provider}}.",
       "handover": "Anmeldung mit deinem Konto vom anderen Gerät…",
@@ -2513,6 +2514,8 @@
     "howTo": "So installierst du sie",
     "phone": "Handy",
     "phoneText": "Benachrichtigungen in der Tasche, um von überall zu antworten.",
+    "browser": "Webbrowser",
+    "browserText": "Die Chrome-Erweiterung. Deine Agenten arbeiten in den Tabs, die du mit ihnen teilst.",
     "testFlight": "TestFlight",
     "googlePlay": "Google Play"
   },
@@ -3821,26 +3824,7 @@
     }
   },
   "routing": {
-    "title": "Wer die Agenten auswählt",
-    "reflectionOff": "Das Gedächtnis lernt noch nicht aus beendeten Gesprächen: Dafür braucht es oben einen Anbieter-Schlüssel.",
-    "how": "Wie Agenten ausgewählt werden",
-    "by": {
-      "jev": "Jev wählt aus, wer auf jede Nachricht ohne Erwähnung antwortet.",
-      "model": "{{model}} wählt aus, wer auf jede Nachricht ohne Erwähnung antwortet.",
-      "plans": "Jedes Abo wählt nur für die Nachrichten seines Inhabers aus.",
-      "rules": "Agenten antworten auf Erwähnungen, Antworten und Nachfragen. Der für einen Kanal verantwortliche Agent antwortet auch auf das, was an alle gerichtet ist.",
-      "off": "Agenten antworten nur, wenn sie erwähnt werden.",
-      "noSmall": "{{provider}} hat dafür kein kleines Modell. Agenten antworten auf Erwähnungen, Antworten und Nachfragen. Der für einen Kanal verantwortliche Agent antwortet auch auf das, was an alle gerichtet ist."
-    },
-    "checks": {
-      "label": "Antwortprüfung",
-      "jev": "Jev prüft jede Antwort, bevor ein Agent fertig ist.",
-      "model": "{{model}} prüft jede Antwort, bevor ein Agent fertig ist.",
-      "plan": "Dein {{plan}}-Abo prüft jede Antwort an dich, bevor ein Agent fertig ist.",
-      "agentPlan": "Das Abo, mit dem jeder Agent denkt, prüft seine Antworten, bevor er fertig ist.",
-      "off": "Antworten werden nicht geprüft, bevor ein Agent fertig ist: Füge einen Jev-Schlüssel oder einen Anbieter-Schlüssel hinzu.",
-      "hint": "Bevor ein Agent fertig ist, liest ein kurzer zweiter Blick seine Antwort: Hat er wirklich getan, worum gebeten wurde, oder hat er auf halbem Weg aufgehört, gesagt, er mache später weiter, obwohl nichts läuft, oder dich um Freigabe für etwas gebeten, das er dir nie gezeigt hat? Dann geht der Agent zurück und macht es zuerst fertig. Du bekommst vollständige Antworten und musst selten zweimal fragen. Jede Prüfung verbraucht ein wenig vom Abo oder Schlüssel, der sie ausführt."
-    }
+    "how": "Wie Agenten ausgewählt werden"
   },
   "noAi": {
     "banner": {
@@ -4323,6 +4307,7 @@
     "line": "Geht {{when}} weiter, wenn sich das Abo zurücksetzt. Schnelle Antworten laufen weiter.",
     "changeModel": "Modell wechseln",
     "changeAccount": "Anderes Konto wählen",
+    "chooseTools": "Tools auswählen",
     "addAccount": "Weiteres Konto hinzufügen",
     "chooseBrain": "Wählen, wer denkt",
     "raiseBudget": "Budget erhöhen",
@@ -5907,6 +5892,10 @@
       "other": "Freigeben"
     },
     "refuse": "Ablehnen",
+    "allow": "Erlauben",
+    "onlyCanAllow": "Nur {{name}} kann das erlauben",
+    "personalBrowser": "dein Browser „{{name}}“",
+    "personalBrowserLasts": "Dein eigenes Chrome, angemeldet bei deinen Konten, für diesen Agenten in deinen Chats mit ihm. Entferne es jederzeit unter Geräte.",
     "viewDiff": "Diff ansehen",
     "viewInChannel": "Im Kanal ansehen",
     "group": "Freigabeanfrage",
@@ -6197,6 +6186,7 @@
       "stoppedForF": "Steht seit {{time}} still",
       "stoppedForM": "Steht seit {{time}} still",
       "openThread": "Unterhaltung öffnen",
+      "whole": "Ganze Nachricht ansehen",
       "approval": "bittet um Freigabe",
       "decide": "In Freigaben entscheiden",
       "wants": "<b>{{name}}</b> möchte <b>{{action}}</b>",
@@ -7409,6 +7399,7 @@
         "provider_timeout": "Keine rechtzeitige Antwort von {{provider}}. Frag gleich noch einmal.",
         "provider_unreachable": "Die Verbindung von unserem Server zu {{provider}} ist fehlgeschlagen. Frag gleich noch einmal.",
         "provider_said": "Die Antwort von {{provider}}: {{detail}}",
+        "provider_too_many_tools": "{{provider}} hat die Anfrage wegen zu vieler Tools abgelehnt, auch nachdem die übrigen der Suche überlassen wurden. Schalte Tools ab, die dieser Agent nicht braucht.",
         "canceled": "Jemand hat die Aufgabe gestoppt.",
         "interrupted": "Durch einen Neustart des Servers unterbrochen.",
         "captcha_budget_mismatch": "Das CAPTCHA-Budget hat sich unerwartet geändert. Es wurde keine weitere Gebühr erhoben. Der Versuch muss geprüft werden.",
@@ -11366,6 +11357,9 @@
     "priceUnit": "US$ pro Million Tokens",
     "priceBoth": "Fülle Eingabe und Ausgabe aus, oder keins von beiden.",
     "priceInvalid": "Nutze eine Zahl, etwa 0.50",
+    "images": "Liest Bilder",
+    "imagesFor": "{{model}} liest Bilder",
+    "imagesHelp": "Bilder, die der Agent öffnet, etwa Screenshots und Fotos, gehen an dieses Modell. Schalte es nur für ein Modell ein, das Bilder liest: Eines, das es nicht kann, lehnt die Anfrage womöglich ab.",
     "unpriced": "Ein Modell ohne Preise kostet in Budgets nichts: Nur seine Tokens werden gezählt.",
     "save": "Speichern und testen",
     "saveModels": "Speichern und erneut testen",
@@ -12797,6 +12791,7 @@
     "settingsKeywords": "einstellungen optionen präferenzen settings",
     "keysKeywords": "modell ki schlüssel api abo anbieter claude codex chatgpt key",
     "vaultKeywords": "passwort anmeldung schlüssel zugang geheimnis vault cofre password login key senha",
+    "extensionKeywords": "Browser Erweiterung browser extension chrome edge brave chromium",
     "themeOption": "Design: {{theme}}",
     "themeKeywords": "design aussehen hell dunkel nachtmodus theme dark light",
     "accountKeywords": "design aussehen hell dunkel nachtmodus sprache theme language",
@@ -14092,8 +14087,6 @@
     "stopAgent_female": "{{name}} stoppen",
     "stopped": "Hier gestoppt",
     "continueRun": "Weiter",
-    "stepLimit": "Am Schrittlimit",
-    "stuck": "Gestoppt, weil er feststeckte",
     "steer": {
       "waiting": "{{name}} liest es bei der nächsten Pause",
       "computer": "{{name}} liest es, sobald der Computer frei ist",
@@ -14842,7 +14835,9 @@
       },
       "full": "Fast voll, noch {{free}} frei. Ein Agent kann Caches und temporäre Dateien leeren und löschen, was niemand mehr nutzt.",
       "ask": "Schaffe Platz auf dem Computer des Workspace: Leere Caches und temporäre Dateien (Paketmanager, Browser, Build-Tools), node_modules-Ordner und Container-Images, die niemand nutzt, und sag mir dann, was sonst am meisten Platz belegt.",
-      "bigger": "Ein anderer Plan hat {{gb}} GB Speicher."
+      "bigger": "Ein anderer Plan hat {{gb}} GB Speicher.",
+      "agents": "Speicher nach Agent",
+      "agentsAll": "Alle {{count}} ansehen"
     },
     "usage": {
       "files": "{{size}} an Dateien",
@@ -18837,6 +18832,7 @@
   "devices": {
     "browser": {
       "title": "Webbrowser",
+      "extension": "Browsererweiterung",
       "line": "Teile ausgewählte Tabs mit deinen Agenten in Chrome oder einem anderen Chromium-Browser.",
       "connect": "Browser verbinden",
       "store": "Zu Chrome hinzufügen",
@@ -18845,12 +18841,37 @@
       "confirm": "Öffne die Erweiterung agentes.chat",
       "toolbar": "Wähle im Erweiterungsmenü des Browsers agentes.chat und klicke auf Verbinden.",
       "useCode": "Code verwenden",
+      "go": "Verbinden",
+      "inBrowser": "Im Browser fortfahren",
+      "inBrowserText": "Bestätige auf der Seite, die sich geöffnet hat.",
+      "again": "Erneut öffnen",
+      "confirmHere": "In der Erweiterung bestätigen",
+      "confirmText": "Sie hat sich neben dieser Seite geöffnet, mit der Adresse dieses Servers.",
+      "open": "Erweiterung öffnen",
+      "busy": "Dieser Browser ist schon verbunden",
+      "busyText": "Für einen anderen Workspace trenne ihn in den Einstellungen der Erweiterung.",
+      "another": "Anderen Browser verbinden",
+      "page": {
+        "title": "Diesen Browser verbinden",
+        "install": "Füge diesem Browser die Erweiterung hinzu",
+        "installText": "Komm nach der Installation zu diesem Tab zurück. Es geht von allein weiter.",
+        "chrome": "Öffne diese Seite in Chrome",
+        "chromeText": "Die Erweiterung funktioniert auch in Edge, Brave und anderen Chromium-Browsern.",
+        "copy": "Link kopieren",
+        "app": "Mach in der App weiter",
+        "appText": "Wähle unter Geräte, welche Agenten diesen Browser nutzen dürfen.",
+        "signIn": "Hier anmelden",
+        "doneText": "Geh zurück zur App und frag dort."
+      },
       "private": "Der Agent arbeitet nur in Tabs, die er öffnet oder die du teilst.",
       "generate": "Code erstellen",
       "setup": "Öffne die Erweiterung agentes.chat im Browserprofil, das du verbinden möchtest.",
-      "paste": "Füge den Code innerhalb von 5 Minuten in die Erweiterung ein. Er gilt nur einmal. Behalte ihn für dich.",
+      "paste": "Öffne agentes.chat im Erweiterungsmenü des Browsers und füge das hier innerhalb von 5 Minuten ein. Es ist die Adresse dieses Servers mit einem Einmalcode. Behalte es für dich.",
+      "https": "Die Erweiterung braucht diesen Server unter einer https-Adresse.",
       "expired": "Dieser Code ist abgelaufen. Erstelle einen neuen.",
       "choose": "Agenten auswählen",
+      "ready": "Browser verbunden",
+      "talk": "Mit {{name}} sprechen",
       "agents": "Zugelassene Agenten",
       "access": "Frag per Direktnachricht. Der Agent öffnet die Websites, die er braucht, und du kannst jederzeit übernehmen.",
       "none": "Keine Agenten zugelassen",
@@ -19215,6 +19236,7 @@
       "noApp": "Kannst du die App dort nicht installieren? Nutze eine Terminal-Zeile"
     },
     "thisApp": {
+      "already": "Bereits verbunden: {{name}}.",
       "text": "Die agentes.chat-App verbindet ihn mit einem Klick und fragt dich vorher.",
       "open": "agentes.chat-App öffnen",
       "browserAsks": "Dein Browser fragt, ob er sie öffnen darf: Wähle Öffnen und Immer erlauben, wenn er es anbietet.",
@@ -19501,6 +19523,7 @@
         "movedOn": "Ohne es weitergemacht",
         "allowed": "{{owner}} hat {{deviceName}} freigegeben",
         "allowedAny": "Darf {{deviceName}} nutzen",
+        "permissionAllowed": "Erlaubt: {{permission}} auf {{deviceName}}",
         "denied": "{{owner}} hat {{deviceName}} abgelehnt",
         "deniedAny": "Darf {{deviceName}} nicht nutzen",
         "gaveUp": "Warten auf {{deviceName}} nach einem Tag beendet",
@@ -21515,6 +21538,11 @@
           "vault": "Prüfe unter Einstellungen, Vault, ob der Schlüssel mit diesem Agenten geteilt ist."
         }
       },
+      "toolsCapped": {
+        "line": "Diese KI nimmt höchstens {{max}} Tools pro Anfrage: Sie sah {{max}} der {{total}} dieses Agenten und sucht die anderen, wenn sie eines braucht.",
+        "lineNoTotal": "Diese KI nimmt höchstens {{max}} Tools pro Anfrage: Die übrigen Tools des Agenten sucht sie, wenn sie eines braucht.",
+        "choose": "Tools auswählen"
+      },
       "error": "Fehler",
       "seconds": "{{n}} s",
       "step": {
@@ -21991,8 +22019,6 @@
       "stretch_paused_runs_other": "{{agents}} haben kurz angehalten, um sich mit dir abzustimmen, bevor es weitergeht",
       "stretch_paused_spend_one": "{{agents}} hat angehalten, um sich mit dir abzustimmen · hat {{percent}} % des Monatsbudgets verbraucht",
       "stretch_paused_spend_other": "{{agents}} haben angehalten, um sich mit dir abzustimmen · jeder hat {{percent}} % des Monatsbudgets verbraucht",
-      "stretch_paused_spend_cost_one": "{{agents}} hat angehalten, um sich mit dir abzustimmen · hat {{amount}} ({{percent}} % des Monatsbudgets) verbraucht",
-      "stretch_paused_spend_cost_other": "{{agents}} haben angehalten, um sich mit dir abzustimmen · jeder hat {{amount}} ({{percent}} % des Monatsbudgets) verbraucht",
       "memory": {
         "proposed": "Vorschlag erstellt: {{text}}",
         "forgot": "Gedächtnis aktualisiert: „{{text}}“ vergessen.",
