@@ -53,7 +53,8 @@ export const BUDGET = {
    * browser named for the computer it runs on, the list's "Other browsers" and each browser's count of agents; 392:
    * the line under a reply that went ahead without asking, its Undo and the way back to cards, ADR 0173 (391.5); 395:
    * an outside meeting's card with every way it can end, the page its guest films and the refusals to join one, ADR
-   * 0298; 396: a computer where agents can't run anything, its line, its page's notice and what to do, ADR 0096 (395.54).
+   * 0298; 396: a GIF that is gone, stickers with no agents yet, an account sign-in's refusal that says why, and a
+   * computer where agents can't run anything, its line, its page's notice and what to do, ADR 0096.
    */
   locale: 396,
 } as const;
