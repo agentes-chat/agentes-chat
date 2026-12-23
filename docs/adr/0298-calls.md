@@ -237,7 +237,11 @@ answer 409 `meeting.off` and no tool is listed. Whoever sends it needs the role'
   marked as a stranger's: they teach it nothing and approve nothing. The meeting hears that run's answer, only while Lodi
   is in, and the conversation keeps it; what the run waits on, what stopped it short or why it failed stays in the
   conversation. Words the sender types for it to say there are said (`say_in_meeting`). An ask only to see something
-  already allowed (below) is done at once.
+  already allowed (below) is done at once. One over 200 characters takes no single press or word: its sender writes what
+  they want done.
+- **From an outside chat.** Where a card can't show (the conversation is on a linked chat app), each change is a line
+  there (`tellSurfaceMeeting`), a quoted ask marked as outside content, and the sender's own words answer it
+  (`answer_meeting_ask`).
 - **Shown.** The meeting sees one thing at a time on Lodi's shared window: a live file, or an agent's screen, watch only
   (`shown_file_id`, `shown_agent_id`). Someone who writes in the conversation shows it (`show_in_meeting`), a file only as
   who could give it a public link, a screen only as who may watch it, asked again every two seconds. The page's secret
