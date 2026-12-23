@@ -2,7 +2,7 @@ import { textOrMedia } from "@agenteschat/client/lib/media";
 import { plainLines } from "@agenteschat/ui/markdown";
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Dimensions, Keyboard } from "react-native";
+import { Dimensions } from "react-native";
 import { type PanGestureConfig, usePanGesture } from "react-native-gesture-handler";
 import {
   cancelAnimation,
@@ -147,7 +147,6 @@ export function useMessageHold({ context, mine }: { context: MessageActionsConte
     let opened = false;
     try {
       haptics.medium();
-      Keyboard.dismiss();
       const now = await measure();
       if (!now) return;
       const rest = (box: HoldBox) => (pressed ? atRest(box, now.frame, pressed.width, pressed.at) : box);
@@ -181,12 +180,7 @@ export function useMessageHold({ context, mine }: { context: MessageActionsConte
         album: album.current,
         meId,
         dir,
-        hide: () => {
-          shown.value = 0;
-        },
-        restore: () => {
-          shown.value = 1;
-        },
+        row: shown,
         measure: () => windowBox(rowRef.current),
         hasPill: (reaction) => parts.pills.current.has(reaction),
         pillOf: (reaction) => windowBox(parts.pills.current.get(reaction) ?? null),

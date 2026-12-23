@@ -9,7 +9,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { View } from "react-native";
-import { makeMutable } from "react-native-reanimated";
+import { makeMutable, type SharedValue } from "react-native-reanimated";
 import type { FileRef } from "../../files/logic";
 import type { Directory } from "../../shared/hooks";
 import type { MessageActionsContext } from "../sheets";
@@ -46,9 +46,8 @@ export interface Held {
   album: HeldAlbum | null;
   meId: string | null;
   dir: Pick<Directory, "nameOf">;
-  /** The row's own copy goes as the lifted one is drawn, and comes back as the lifted one lands. */
-  hide: () => void;
-  restore: () => void;
+  /** The row's own copy: 0 while the lifted one stands for it, 1 at rest. */
+  row: SharedValue<number>;
   /** Where the row is now (the keyboard going down moves it): the lifted one lands there. */
   measure: () => Promise<HoldBox | null>;
   /** Whether a reaction's pill is under the message, and where, in the window: a picked one flies there. */
@@ -86,6 +85,8 @@ export const pressTurn = makeMutable(0);
 export const pressRest = makeMutable(0);
 /** How small the message under the finger goes, and how far it moves for the finger's point to stay where it is. */
 export const pressTo = makeMutable({ scale: 1, x: 0, y: 0 });
+/** The open menu whose message may still leave its row, by its id (0: none, or it is closing). */
+export const holdTurn = makeMutable(0);
 /** How far in the open menu is, 0 to 1: the app's screens under it blur with it on Android (`HoldBehind`). */
 export const holdIn = makeMutable(0);
 /** The open menu's reactions and rows, in the window's coordinates. */
@@ -131,14 +132,16 @@ export function openHold(input: Omit<Held, "id" | "host">): boolean {
   const host = hosts[hosts.length - 1];
   if (host === undefined || held) return false;
   held = { ...input, id: ++ids, host };
+  holdTurn.value = held.id;
   say();
   return true;
 }
 
 function clear() {
-  held?.restore();
+  if (held) held.row.value = 1;
   held = null;
   picker = null;
+  holdTurn.value = 0;
   holdIn.value = 0;
   holdTargets.value = [];
   holdHover.value = null;

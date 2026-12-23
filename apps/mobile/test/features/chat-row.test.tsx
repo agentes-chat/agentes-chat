@@ -274,6 +274,34 @@ describe("a finger on a message", () => {
     }
   });
 
+  test("the message held is always in sight: its row goes from under its copy, and is back before that goes", async () => {
+    const state = seedState();
+    state.messages = [message({ body: "words of João" })];
+    await openChat({ state, over: <HoldMenu /> });
+    const row = said("words of João");
+    const now = () => [seen(row), controls().includes("Close")];
+    const { requestAnimationFrame } = globalThis;
+    const frames: (() => void)[] = [];
+    const frame = () => act(async () => frames.splice(0).forEach((draw) => void draw()));
+    globalThis.requestAnimationFrame = ((draw: () => void) => frames.push(draw)) as never;
+    try {
+      await act(async () => holdOf(row)?.onActivate({ absoluteX: 0, absoluteY: 0 }));
+      await pass();
+      expect(now()).toEqual([true, true]);
+      await frame();
+      await frame();
+      expect(now()).toEqual([false, true]);
+      await press("Copy text");
+      await pass();
+      expect(now()).toEqual([true, true]);
+      await frame();
+      await frame();
+      expect(now()).toEqual([true, false]);
+    } finally {
+      globalThis.requestAnimationFrame = requestAnimationFrame;
+    }
+  });
+
   test("on an approval's hold, the row's own waits: until it lifts, or the card leaves under it", async () => {
     const state = seedState();
     const [merge] = state.approvals;

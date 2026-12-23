@@ -17,7 +17,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { BlurView } from "expo-blur";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BackHandler, type LayoutChangeEvent, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { BackHandler, Keyboard, type LayoutChangeEvent, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { GestureDetector, useTapGesture } from "react-native-gesture-handler";
 import Animated, {
   Easing,
@@ -32,7 +32,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { scheduleOnRN } from "react-native-worklets";
+import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import {
   CHROME_MAX_SCALE,
   Glass,
@@ -79,6 +79,7 @@ import {
   holdHover,
   holdIn,
   holdTargets,
+  holdTurn,
   type NativeView,
   setHoldPicker,
   useFlight,
@@ -164,6 +165,43 @@ type Lit = {
 };
 type Card = "reactions" | "menu";
 
+/** Written before `rise`, which takes it along to the UI thread as it is made. */
+const dismissKeyboard = () => Keyboard.dismiss();
+
+/**
+ * The lifted copy stands over its row for two frames before the row goes and the copy rises: a canvas is drawn a frame
+ * or two after it is asked to be, and with the row gone at once the message blinked.
+ */
+function rise(id: number, row: SharedValue<number>, pressed: SharedValue<number>, quiet: boolean) {
+  "worklet";
+  globalThis.requestAnimationFrame(() =>
+    globalThis.requestAnimationFrame(() => {
+      if (holdTurn.value !== id) return;
+      row.value = 0;
+      holdIn.value = quiet ? withTiming(1, QUIET) : withSpring(1, SPRING_IN);
+      pressed.value = quiet ? 0 : withSpring(0, SPRING_IN);
+      // Not before: the list goes down with the keyboard, and the row with it, from under its copy.
+      scheduleOnRN(dismissKeyboard);
+    }),
+  );
+}
+
+/**
+ * The lifted copy reaches its row's place (`to`, which may have moved since it was last read), and goes two frames
+ * after the row shows again under it: taken away at once, it left the place empty for a blink.
+ */
+function giveBack(to: number | null, landing: SharedValue<number | null>, row: SharedValue<number>, done: () => void) {
+  "worklet";
+  const show = () => {
+    "worklet";
+    row.value = 1;
+    globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(() => scheduleOnRN(done)));
+  };
+  const at = landing.value;
+  if (to === null || at === null || Math.abs(to - at) < 1) show();
+  else landing.value = withTiming(to, SETTLE, show);
+}
+
 /**
  * A held message lifted (ADR 0310): over the blurred conversation, where it was, moved only as far as its reactions
  * above and its menu under it need; a tap outside, Back or a pick closes it, and it lands back in its row.
@@ -189,7 +227,7 @@ export function HoldView({ held }: { held: Held }) {
   const [more, setMore] = useState(false);
   /** How far pressed in it still is: it starts as its row is under the finger and grows to its size as it rises. */
   const pressed = useSharedValue(held.press ? 1 : 0);
-  /** 1 once the lifted message stands for its row, on the very frame the row's own copy goes. */
+  /** 1 once the lifted message stands over its row, which goes right after (`rise`). */
   const taken = useSharedValue(0);
   /** Where the lifted message lands as it closes: the row's place then. */
   const landing = useSharedValue<number | null>(null);
@@ -201,29 +239,39 @@ export function HoldView({ held }: { held: Held }) {
     endHold(held.id);
     for (const then of after.current.splice(0)) then();
   }, [held.id]);
+  /** Where the lifted message stands over its row, with the row there. */
+  const over = (row: HoldBox) => liftedBox(row, held.lift).y - (origin?.y ?? 0);
+  const land = useLatestCallback(() => {
+    settling.current.forEach(clearTimeout);
+    const back = (now: HoldBox | null) => scheduleOnUI(giveBack, now && over(now), landing, held.row, finish);
+    held.measure().then(back, () => back(null));
+  });
   // Closes it, then runs `then` once the menu is gone from the screen (the words to select, a sheet to open). The
   // lifted message lands where its row is then: the keyboard going down may have moved it.
   const close = useLatestCallback((then?: () => void) => {
     if (then) after.current.push(then);
     if (closing.current) return;
     closing.current = true;
+    holdTurn.value = 0;
     setHoldPicker(null);
     holdTargets.value = [];
     holdHover.value = null;
+    const how = reducedMotion ? QUIET : OUT;
     const out = () => {
-      holdIn.value = withTiming(0, reducedMotion ? QUIET : OUT, (done) => {
-        if (done) scheduleOnRN(finish);
+      // One shown by its start has nothing to land: its row comes back as the start leaves.
+      if (!held.image) held.row.value = withTiming(1, how);
+      holdIn.value = withTiming(0, how, (done) => {
+        if (done) scheduleOnRN(land);
       });
     };
     held.measure().then((now) => {
       if (now && origin) {
-        const at = (row: HoldBox) => liftedBox(row, held.lift).y - origin.y;
-        landing.value = at(now);
+        landing.value = over(now);
         // A reaction's pill makes the row taller, and the list may move it: it lands where the row ends up.
         settling.current = SETTLES.map((ms) =>
           setTimeout(() => {
             held.measure().then((then) => {
-              if (then) landing.value = withTiming(at(then), SETTLE);
+              if (then) landing.value = withTiming(over(then), SETTLE);
             });
           }, ms),
         );
@@ -288,7 +336,7 @@ export function HoldView({ held }: { held: Held }) {
         const joins = held.hasPill(reaction);
         actions.react(emoji);
         // It flies to its pill, which stands under the message's words, at its side.
-        if (!on || !from || !place || !frame || !origin || reducedMotion) return;
+        if (!on || !from || !place || !origin || reducedMotion) return;
         const across = held.mine ? right - PILL_AWAY : left + HOLD_GROUND.reach + PILL_EMOJI_X;
         flyReaction({
           host: held.host,
@@ -337,21 +385,19 @@ export function HoldView({ held }: { held: Held }) {
     root.current?.measureInWindow((x, y) => setOrigin({ x, y }));
   }, []);
 
-  const frame: HoldBox | null = origin
-    ? { x: held.frame.x - origin.x, y: held.frame.y - origin.y, width: held.frame.width, height: held.frame.height }
-    : null;
+  // Known from the first drawing, but for the host's own place (the window's corner, but on a sheet): the lifted copy's
+  // canvases are drawn while the menu is still measured.
+  const frame: HoldBox = { ...held.frame, x: held.frame.x - (origin?.x ?? 0), y: held.frame.y - (origin?.y ?? 0) };
   const left = held.lift.anchor.left - (origin?.x ?? 0);
   const right = held.lift.anchor.right - (origin?.x ?? 0);
   // A long message's start, as wide as its bubble (inside the screen).
   const previewWidth = area ? Math.min(right - left, area.width - 2 * GAP, PREVIEW_MAX) : 0;
   const previewX = held.mine ? right - previewWidth : left;
-  const lifted: HoldBox | null = frame
-    ? held.image
-      ? liftedBox(frame, held.lift)
-      : previewHeight !== null
-        ? { x: previewX, y: frame.y + held.lift.top, width: previewWidth, height: previewHeight }
-        : null
-    : null;
+  const lifted: HoldBox | null = held.image
+    ? liftedBox(frame, held.lift)
+    : area && previewHeight !== null
+      ? { x: previewX, y: frame.y + held.lift.top, width: previewWidth, height: previewHeight }
+      : null;
   // As many actions before "More" as leave the whole message in sight (fewer for a tall one), once it is measured.
   const most =
     lifted && area
@@ -370,7 +416,7 @@ export function HoldView({ held }: { held: Held }) {
   // a large text size.
   const widest = area && !ANDROID ? Math.max(MENU.max, area.width - 2 * GAP) : MENU.max;
   const place =
-    lifted && area && menuSize && most !== null
+    lifted && origin && area && menuSize && most !== null
       ? placeHold({
           screen: area,
           clear,
@@ -397,13 +443,11 @@ export function HoldView({ held }: { held: Held }) {
         })
       : null;
 
-  // In once placed: the row's own copy goes as the lifted one is there.
+  // In once placed.
   useEffect(() => {
     if (!placed) return;
-    held.hide();
     taken.value = 1;
-    holdIn.value = reducedMotion ? withTiming(1, QUIET) : withSpring(1, SPRING_IN);
-    pressed.value = reducedMotion ? 0 : withSpring(0, SPRING_IN);
+    scheduleOnUI(rise, held.id, held.row, pressed, reducedMotion);
   }, [placed, held, taken, pressed, reducedMotion]);
 
   // Back, a tap outside and the screen reader's escape close it (or close "More" first).
@@ -466,7 +510,7 @@ export function HoldView({ held }: { held: Held }) {
   const toY = place?.rowY ?? 0;
   const preview = !held.image;
   // The line that names who said a page's words stays where it is, and fades as they leave it.
-  const headAt = frame && held.image && held.lift.head > 0 ? headBox(frame, held.lift) : null;
+  const headAt = held.image && held.lift.head > 0 ? headBox(frame, held.lift) : null;
   const scale = held.press?.scale ?? 1;
   const press = held.press && inHost(held.press, origin);
   const still = { x: 0, y: 0 };
@@ -551,7 +595,7 @@ export function HoldView({ held }: { held: Held }) {
         </Animated.View>
       </GestureDetector>
 
-      {held.image && headAt && place ? (
+      {held.image && headAt ? (
         <Animated.View
           pointerEvents="none"
           importantForAccessibility="no-hide-descendants"
@@ -569,14 +613,14 @@ export function HoldView({ held }: { held: Held }) {
               x={0}
               y={held.lift.head - held.lift.top}
               width={headAt.width}
-              height={frame?.height ?? 0}
+              height={frame.height}
               fit="fill"
             />
           </Canvas>
         </Animated.View>
       ) : null}
       {/* The message, where it was, moved only as far as its reactions and its menu need. */}
-      {frame && lifted && held.image ? (
+      {lifted && held.image ? (
         <Animated.View
           pointerEvents="none"
           importantForAccessibility="no-hide-descendants"
@@ -607,7 +651,7 @@ export function HoldView({ held }: { held: Held }) {
           />
         </Animated.View>
       ) : null}
-      {frame && !held.image && held.preview ? (
+      {area && !held.image && held.preview ? (
         // A message too tall to lift whole: who wrote it and its start, measured unseen first (its height places it).
         <Animated.View
           pointerEvents="none"
