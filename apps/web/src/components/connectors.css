@@ -23,7 +23,7 @@
   box-sizing: border-box;
   padding-inline-start: calc(var(--store-mark) + var(--space-3));
   padding-top: var(--space-1);
-  font-size: 13.5px;
+  font-size: var(--text-sm);
   line-height: 19px;
   color: var(--muted);
   text-wrap: pretty;

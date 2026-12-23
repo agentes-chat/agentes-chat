@@ -64,7 +64,7 @@
   resize: none;
   overflow: hidden;
   pointer-events: none;
-  font-size: 16px;
+  font-size: var(--text-lg);
 }
 /*
  * Under the screen (and a cover it opens from), in the steps' line's place and as tall (13px text on a 22px line): what
@@ -78,7 +78,7 @@
   align-items: flex-start;
   gap: 8px;
   min-height: 22px;
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 22px;
 }
 .dsk-line > .ac-btn ~ * {

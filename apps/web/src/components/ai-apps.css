@@ -182,7 +182,7 @@ html:not([data-pointer]) .apps-client:focus-visible {
 }
 .consent__title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--text-h2);
   line-height: 26px;
   font-weight: 500;
   overflow-wrap: anywhere;

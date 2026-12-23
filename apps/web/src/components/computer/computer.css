@@ -18,7 +18,7 @@
   flex-direction: column;
 }
 .cmp-entry__t b {
-  font-size: 14px;
+  font-size: var(--text-md);
   font-weight: 600;
 }
 /* The computer's line under its row's title (How it works), its icon (a pause, a clock) on the first line's capitals. */
@@ -651,11 +651,11 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  font-size: 13.5px;
+  font-size: var(--text-sm);
 }
 .cmp-banner__t span {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--text-sm);
 }
 /* Its button beside words that wrap (a request's whole ask): on their first line, not the middle of the lines. The
    words start as far down as the small button (32) centres a line, so their first runs through its middle. */
@@ -678,7 +678,7 @@
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--ink2);
   font-weight: 600;
 }
@@ -692,7 +692,7 @@
   overflow: hidden;
   list-style: none;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 /* The automatic verification's line takes the steps' place: one line, no card padding. */
 .cmp-steps > .brw-captcha {
