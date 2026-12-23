@@ -443,6 +443,7 @@ export const SELF_TESTED = [
   "platein",
   "closebtn",
   "headplate",
+  "headmeet",
   "headglyph",
   "cardbleed",
   "dialogshell",
@@ -464,8 +465,8 @@ export const SELF_TESTED = [
   "scrollthumb",
 ];
 
-/** Rules about a desktop layout only (panes floating beside the conversation, a toolbar's one row): a phone has none. */
-export const DESKTOP_ONLY = ["floating", "toolorder", "ghostedge"];
+/** Rules about a desktop layout only (panes beside the conversation, a toolbar's one row): a phone has none. */
+export const DESKTOP_ONLY = ["floating", "toolorder", "ghostedge", "headmeet"];
 /**
  * Rules about a phone's layout only (a lone main button as wide as its card, a notice's action under its words): a
  * desktop keeps its own width and puts the action beside one line of words.

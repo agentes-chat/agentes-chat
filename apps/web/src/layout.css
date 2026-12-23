@@ -204,6 +204,13 @@ p {
   /* The sheet's top edge in the work area (0 under the desktop app's bar, desktop.css). Every panel beside the sheet or
      floating over it (live.css `.lf-talk`, threads.css `.thread-panel`) starts on this line. */
   --sheet-top: 8px;
+  /* A channel's and a DM's header, and the column's beside it (side-column.css). */
+  --chat-head-h: 56px;
+}
+@media (min-width: 761px) {
+  :root {
+    --chat-head-h: calc(var(--control-h-md) + 2 * var(--space-3));
+  }
 }
 .shell__work {
   position: relative;
