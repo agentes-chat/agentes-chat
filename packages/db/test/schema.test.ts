@@ -99,15 +99,15 @@ describe("agents' email", () => {
       .returning();
     const [ada, leo] = agents.map((a) => a.id) as [string, string];
     const address = async (agentId: string, name: string, isCurrent = true) => {
-      const values = { orgId: org.id, agentId, address: `${name}@agents.example.com`, isCurrent };
+      const values = { orgId: org.id, agentId, address: `${name}.agents.example.com`, isCurrent };
       const [row] = await db.insert(schema.agentAddresses).values(values).returning();
       if (!row) throw new Error("no address");
       return row.id;
     };
-    const [first, second] = [await address(ada, "ada.acme"), await address(leo, "leo.acme")];
-    await address(ada, "ada.old", false);
-    await expect((async () => address(ada, "ada.new"))()).rejects.toThrow();
-    await expect((async () => address(ada, "leo.acme", false))()).rejects.toThrow();
+    const [first, second] = [await address(ada, "ada@acme"), await address(leo, "leo@acme")];
+    await address(ada, "ada@old", false);
+    await expect((async () => address(ada, "ada@new"))()).rejects.toThrow();
+    await expect((async () => address(ada, "leo@acme", false))()).rejects.toThrow();
 
     const email = { orgId: org.id, direction: "in", state: "received", providerEmailId: "e1", at: new Date() } as const;
     await db.insert(schema.agentMailItems).values([

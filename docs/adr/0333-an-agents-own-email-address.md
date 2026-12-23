@@ -19,10 +19,11 @@ address is on for every agent.
 
 ## Decision
 
-1. **Every agent gets an address**: `<agent>.<workspace>@<domain>`, such as `ada.acme@agents.example.com`. The server
-   gives them when its operator sets `AGENT_MAIL_API_KEY`, `AGENT_MAIL_API_URL`, `AGENT_MAIL_WEBHOOK_SECRET` and
-   `AGENT_MAIL_DOMAIN`, all four or none. Without them there is no address, tool, job or screen of it.
-   `AGENT_MAIL_ONLY_ORGS` starts with some workspaces.
+1. **Every agent gets an address**: `<agent>@<workspace>.<domain>`, such as `ada@acme.agents.example.com`. The domain is
+   verified once at the provider, which takes inboxes on it and one label under it, and a wildcard MX record brings
+   their email in. The server gives addresses when its operator sets `AGENT_MAIL_API_KEY`, `AGENT_MAIL_API_URL`,
+   `AGENT_MAIL_WEBHOOK_SECRET` and `AGENT_MAIL_DOMAIN`, all four or none. Without them there is no address, tool, job
+   or screen of it. `AGENT_MAIL_ONLY_ORGS` starts with some workspaces.
 2. **It is a module with its own tables, not a mailbox of ADR 0038.** A mailbox belongs to a person or to the whole
    workspace, and an agent is granted actions in it. Everything that lists, shares, hands over or reads mailboxes
    assumes that owner. An agent's address has none, so as a mailbox it would show up for every member, or in every
@@ -58,9 +59,10 @@ address is on for every agent.
     what arrived lately: an endpoint that was turned off gets nothing sent again.
 13. **A send happens once.** The email is a row before it leaves, its idempotency key comes from that row, and the
     same key goes with every attempt.
-14. **Limits are ours**: emails and new recipients a day, runs strangers start, answers in one conversation, and a stop
-    for the workspace after complaints or bounces. All the workspaces of a server share one team at the provider, and
-    one of them must not stop the email of the others.
+14. **Limits are ours**: emails and new recipients a day, runs strangers start, answers in one conversation, and a pause
+    of the workspace's sending, never of its receiving, when too large a share of its email bounces or is marked as
+    spam. All the workspaces of a server share one team at the provider, and one of them must not stop the email of the
+    others.
 
 ## Consequences
 

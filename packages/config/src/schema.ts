@@ -1235,7 +1235,8 @@ export const envVars = {
   },
   AGENT_MAIL_API_URL: {
     schema: z.url({ protocol: /^https?$/ }).optional(),
-    description: "Address of that MillionSend's API.",
+    description:
+      "Address of that MillionSend's API, the same as its own `PUBLIC_API_URL`: emails' files are only downloaded from there, so an internal address brings the emails and none of their files.",
     section: "Email for agents",
     example: "https://api.millionsend.com",
   },
@@ -1252,7 +1253,7 @@ export const envVars = {
       .regex(new RegExp(`^${HOST_NAME}$`), "must be a lower-case domain name such as agents.example.com")
       .optional(),
     description:
-      "Domain of the agents' addresses (`ada.acme@agents.example.com`): verified in that MillionSend, with receiving on. Use one that has no other mailboxes.",
+      "Domain the agents' addresses are under, each workspace on a name of its own (`ada@acme.agents.example.com`): verified in that MillionSend, with receiving on and inboxes allowed on its subdomains. It needs an MX record for `*.agents.example.com`, not only for `agents.example.com`. Use one that has no other mailboxes.",
     section: "Email for agents",
     example: "agents.example.com",
   },

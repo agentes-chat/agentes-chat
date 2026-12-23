@@ -1081,17 +1081,21 @@ sends invitations, codes for asking to join through a link, email verification, 
 links, and budget and approval alerts. `MILLIONSEND_API_KEY` wins when both are set.
 
 **Email addresses for agents (optional).** Every agent can have an address of its own, such as
-`ada.acme@agents.example.com`. It takes a MillionSend account, or a MillionSend server of yours that receives mail:
+`ada@acme.agents.example.com`. It takes a MillionSend account, or a MillionSend server of yours that receives mail:
 
-1. Add a domain there, verify it and turn receiving on. Its MX record takes every address on that name, so use one with
-   no other mailboxes, such as `agents.example.com`. A server receiving only for this should be a MillionSend team of
-   its own: bounces and complaints about any agent's email count for the whole team.
+1. Add a domain there, such as `agents.example.com`, verify it, turn receiving on and allow inboxes on its subdomains:
+   each workspace's agents are on a name of their own under it. Besides the domain's own records it needs an MX record
+   for `*.agents.example.com` to the same mail server, or email to agents never arrives. Use a domain with no other
+   mailboxes, and a MillionSend team of its own: bounces and complaints about any agent's email count for the whole
+   team.
 2. Create an API key with full access, not limited to a domain or an inbox (`AGENT_MAIL_API_KEY`).
 3. Create a webhook to `{PUBLIC_URL}/api/webhooks/agent-mail` for the events `inbox.email.received`,
    `inbox.email.quarantined`, `email.delivered`, `email.bounced` and `email.complained`, and set its signing secret in
    `AGENT_MAIL_WEBHOOK_SECRET`. Your proxy must let MillionSend reach that path.
-4. Set `AGENT_MAIL_API_URL` and `AGENT_MAIL_DOMAIN` too: with only some of the four set, the server doesn't start. To
-   try it with a few workspaces first, put their ids in `AGENT_MAIL_ONLY_ORGS`.
+4. Set `AGENT_MAIL_DOMAIN` (`agents.example.com`) and `AGENT_MAIL_API_URL` too: with only some of the four set, the
+   server doesn't start. For a MillionSend server of yours, `AGENT_MAIL_API_URL` is the same address as its own
+   `PUBLIC_API_URL` (port 3001 of its dashboard's host where that is unset), not an internal one: emails' files are only
+   downloaded from there. To try it with a few workspaces first, put their ids in `AGENT_MAIL_ONLY_ORGS`.
 
 **Password reset** needs email, so it shows only with `SMTP_URL` or `MILLIONSEND_API_KEY` set: "Forgot
 my password" on the sign-in page emails a link to the web app's reset page (`/reset-password`).
