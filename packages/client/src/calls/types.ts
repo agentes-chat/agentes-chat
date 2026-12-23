@@ -277,6 +277,8 @@ export interface CallMeetingCard {
   reason: MeetingReason | null;
   /** What people in the meeting see now: a file, or an agent's screen (`id` is that agent's). */
   shown: { kind: "file" | "screen"; id: string } | null;
+  /** What people there asked aloud that waits for `byUserId`'s yes or no (`decideMeetingAsk`), oldest first. */
+  asks: { id: string; text: string; at: string }[];
   startedAt: string;
   /** When `state` last changed: a wait's clock starts here. */
   stateAt: string;

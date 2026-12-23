@@ -22755,6 +22755,7 @@ export const ptBR = {
         sharingScreen: "Mudou o compartilhamento de tela na chamada",
         joiningMeeting: "Foi a uma reunião de fora",
         leavingMeeting: "Saiu da reunião de fora",
+        speakingInMeeting: "Falou na reunião de fora",
         invitingToCall: "Chamou alguém para a chamada",
         settingCommitLine: "Ajustou a linha dos agentes nos commits",
         sendingFeedback: "Pediu para enviar um feedback",
@@ -22892,6 +22893,7 @@ export const ptBR = {
       sharingScreen: "mudando o compartilhamento de tela na chamada",
       joiningMeeting: "indo a uma reunião de fora",
       leavingMeeting: "saindo da reunião de fora",
+      speakingInMeeting: "falando na reunião de fora",
       invitingToCall: "chamando alguém para a chamada",
       settingCommitLine: "ajustando a linha dos agentes nos commits",
       sendingFeedback: "preparando um feedback",
@@ -28541,6 +28543,12 @@ export const ptBR = {
       approval: "Preciso do seu OK no chat para continuar.",
       input: "Preciso de algo seu no chat para continuar.",
       failed: "Não consegui terminar isso. Me peça de novo daqui a pouco.",
+    },
+    outside: {
+      hello:
+        'Oi, eu sou {{name}}, uma IA, aqui a pedido de {{sender}}. Eu ouço esta reunião e escrevo um resumo dela para {{sender}}. Fico em silêncio, a menos que me chamem: diga "{{name}}" e pergunte. Para eu sair, diga "{{name}}, saia da reunião".',
+      helloNoSender:
+        'Oi, eu sou {{name}}, uma IA. Eu ouço esta reunião e escrevo um resumo dela para quem me enviou. Fico em silêncio, a menos que me chamem: diga "{{name}}" e pergunte. Para eu sair, diga "{{name}}, saia da reunião".',
     },
     record: "Gravar",
     stopRecording: "Parar de gravar",

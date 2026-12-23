@@ -21688,6 +21688,7 @@
         "sharingScreen": "Hat die Bildschirmfreigabe im Anruf geändert",
         "joiningMeeting": "Ist zu einem externen Meeting gegangen",
         "leavingMeeting": "Hat das externe Meeting verlassen",
+        "speakingInMeeting": "Hat im externen Meeting gesprochen",
         "invitingToCall": "Hat jemanden zum Anruf eingeladen",
         "settingCommitLine": "Die Zeile der Agenten in Commits angepasst",
         "sendingFeedback": "Um das Senden von Feedback gebeten",
@@ -21825,6 +21826,7 @@
       "sharingScreen": "ändert die Bildschirmfreigabe im Anruf",
       "joiningMeeting": "geht zu einem externen Meeting",
       "leavingMeeting": "verlässt das externe Meeting",
+      "speakingInMeeting": "spricht im externen Meeting",
       "invitingToCall": "lädt jemanden zum Anruf ein",
       "settingCommitLine": "Anpassen der Zeile der Agenten in Commits",
       "sendingFeedback": "Feedback vorbereiten",
@@ -27109,6 +27111,10 @@
       "approval": "Ich brauche dein OK im Chat, bevor ich weitermache.",
       "input": "Ich brauche etwas von dir im Chat, bevor ich weitermache.",
       "failed": "Das konnte ich nicht fertigstellen. Frag mich gleich noch einmal."
+    },
+    "outside": {
+      "hello": "Hallo, ich bin {{name}}, eine KI, und bin für {{sender}} hier. Ich höre dieses Meeting und schreibe {{sender}} eine Zusammenfassung. Ich bleibe still, außer ihr ruft mich: Sagt „{{name}}“ und fragt. Um mich wegzuschicken, sagt „{{name}}, verlass das Meeting“.",
+      "helloNoSender": "Hallo, ich bin {{name}}, eine KI. Ich höre dieses Meeting und schreibe eine Zusammenfassung für die Person, die mich geschickt hat. Ich bleibe still, außer ihr ruft mich: Sagt „{{name}}“ und fragt. Um mich wegzuschicken, sagt „{{name}}, verlass das Meeting“."
     },
     "record": "Aufzeichnen",
     "stopRecording": "Aufzeichnung stoppen",

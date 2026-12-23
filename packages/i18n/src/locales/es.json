@@ -22265,6 +22265,7 @@
         "sharingScreen": "Cambió el uso compartido de pantalla en la llamada",
         "joiningMeeting": "Fue a una reunión externa",
         "leavingMeeting": "Salió de la reunión externa",
+        "speakingInMeeting": "Habló en la reunión externa",
         "invitingToCall": "Invitó a alguien a la llamada",
         "settingCommitLine": "Ajustó la línea de los agentes en los commits",
         "sendingFeedback": "Pidió enviar comentarios",
@@ -22402,6 +22403,7 @@
       "sharingScreen": "cambiando el uso compartido de pantalla en la llamada",
       "joiningMeeting": "yendo a una reunión externa",
       "leavingMeeting": "saliendo de la reunión externa",
+      "speakingInMeeting": "hablando en la reunión externa",
       "invitingToCall": "invitando a alguien a la llamada",
       "settingCommitLine": "ajustando la línea de los agentes en los commits",
       "sendingFeedback": "preparando comentarios",
@@ -27803,6 +27805,10 @@
       "approval": "Necesito tu OK en el chat antes de seguir.",
       "input": "Necesito algo de ti en el chat antes de seguir.",
       "failed": "No pude terminar eso. Pídemelo de nuevo en un momento."
+    },
+    "outside": {
+      "hello": "Hola, soy {{name}}, una IA, y vengo de parte de {{sender}}. Escucho esta reunión y le escribo un resumen a {{sender}}. Me quedo en silencio a menos que me llamen: digan «{{name}}» y pregunten. Para que me vaya, digan «{{name}}, sal de la reunión».",
+      "helloNoSender": "Hola, soy {{name}}, una IA. Escucho esta reunión y escribo un resumen para quien me envió. Me quedo en silencio a menos que me llamen: digan «{{name}}» y pregunten. Para que me vaya, digan «{{name}}, sal de la reunión»."
     },
     "record": "Grabar",
     "stopRecording": "Dejar de grabar",

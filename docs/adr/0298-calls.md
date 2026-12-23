@@ -223,10 +223,19 @@ answer 409 `meeting.off` and no tool is listed. Whoever sends it needs the role'
 - **One yes.** A link the person typed is the yes, in a conversation (`join_meeting`) or in a routine of theirs. A link
   that came in a forwarded or quoted message, or from text outsiders write, waits for one.
 - **A meeting is a crowd.** It is one member of the call (`u:meet_<id>`) that sends sound and hears agents. Nobody in it
-  has any permission: no other agent joins, no control moves and no work starts from what is said there, refused before
-  anything is looked up, so the answer never tells who works here. People of the workspace only watch.
+  has any permission: no other agent joins, no control moves and no work starts by itself from what is said there,
+  refused before anything is looked up, so the answer never tells who works here. People of the workspace only watch.
 - **What Lodi knows there** is the first name of who sent it, their language, and the words and files named for that
   meeting (`outsideContext`): anyone there can ask for all it holds.
+- **Silent by default.** It comes in with its microphone and camera off, writes one line in the meeting's own chat
+  (`call.outside.hello`, in the sender's language: an AI, who sent it, that it hears and sums up, how to call it and send
+  it away) and speaks only when someone there calls it. Told to go (`agent_state` with `asked_to_leave`), it leaves the
+  meeting, not only the call.
+- **Asks.** What someone there wants that it can't answer from what it holds waits on the card for its sender alone
+  (`seat_ask`, `call_meetings.asks`, the newest five). Their yes, once, starts a run of Lodi's as them, with the words
+  marked as a stranger's: they teach it nothing and approve nothing. The meeting hears that run's answer, only while Lodi
+  is in, and the conversation keeps it; what the run waits on or why it failed stays in the conversation. Words the
+  sender types for it to say there are said (`say_in_meeting`). No run shows a computer's screen there.
 - **What is said there** stays in the transcript as that member's, and the recap is marked as outside content.
 - **Limits.** One Lodi a meeting, across workspaces (the voice service compares the link's `key`), three meetings at once
   and twenty a day for a workspace.

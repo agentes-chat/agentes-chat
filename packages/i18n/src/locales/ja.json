@@ -20970,6 +20970,7 @@
         "sharingScreen": "通話の画面共有を切り替えました",
         "joiningMeeting": "外部の会議に参加しに行きました",
         "leavingMeeting": "外部の会議から退出しました",
+        "speakingInMeeting": "外部の会議で話しました",
         "invitingToCall": "通話に人を招待しました",
         "settingCommitLine": "コミットのエージェントの行を調整しました",
         "sendingFeedback": "フィードバックの送信を依頼しました",
@@ -21107,6 +21108,7 @@
       "sharingScreen": "通話の画面共有を切り替えています",
       "joiningMeeting": "外部の会議に向かっています",
       "leavingMeeting": "外部の会議から退出しています",
+      "speakingInMeeting": "外部の会議で話しています",
       "invitingToCall": "通話に人を招待しています",
       "settingCommitLine": "コミットのエージェントの行を調整中",
       "sendingFeedback": "フィードバックを準備中",
@@ -26309,6 +26311,10 @@
       "approval": "続ける前に、チャットで承認をお願いします。",
       "input": "続ける前に、チャットで必要なものをお願いします。",
       "failed": "最後までできませんでした。少ししてからもう一度頼んでください。"
+    },
+    "outside": {
+      "hello": "こんにちは。{{sender}}さんの依頼で参加しているAIの{{name}}です。この会議を聞いて、{{sender}}さんに要約を書きます。呼ばれない限り話しません。「{{name}}」と呼んでから質問してください。退出させるには「{{name}}、会議から退出して」と言ってください。",
+      "helloNoSender": "こんにちは。AIの{{name}}です。この会議を聞いて、私を送った人に要約を書きます。呼ばれない限り話しません。「{{name}}」と呼んでから質問してください。退出させるには「{{name}}、会議から退出して」と言ってください。"
     },
     "record": "録画",
     "stopRecording": "録画を停止",

@@ -25,6 +25,9 @@ const AgentState = z.object({
   agentId: z.uuid(),
   state: z.enum(["joining", "joined", "left"]),
   voice: z.enum(["on", "capped"]),
+  reason: z.string().max(40).optional().openapi({
+    description: "Why it left. `asked_to_leave`: someone in the call told it to go, which ends an outside meeting.",
+  }),
 });
 const Media = z
   .object({
@@ -156,7 +159,10 @@ const SeatAsk = z
     text: z.string().max(500),
     at: Iso,
   })
-  .openapi({ description: "What someone in the meeting asked for beyond talk. Accepted and not kept yet." });
+  .openapi({
+    description:
+      "What someone in the meeting asked for beyond talk, as said there: who sent the agent decides it on the meeting's card. The newest 5 wait.",
+  });
 
 const Layer = z.enum(["f", "h", "q"]);
 // The same `type` as a seat's `Media`, told apart by its `list`: the media list of an `sfu` call.
@@ -318,6 +324,9 @@ export const VoiceContext = z
         language: z.string().max(16),
         brief: z.string().max(MEETING_BRIEF_CHARS),
         files: z.array(z.object({ title: z.string().max(200), text: z.string().max(20_000) })).max(MEETING_FILES),
+        asks: z.literal(true).openapi({
+          description: "What the agent can't answer there goes to who sent it: say so, and send it as `seat_ask`.",
+        }),
       })
       .optional()
       .openapi({

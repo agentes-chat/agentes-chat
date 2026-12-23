@@ -129,6 +129,7 @@ export type ActivityKind =
   | "sharingScreen"
   | "joiningMeeting"
   | "leavingMeeting"
+  | "speakingInMeeting"
   | "invitingToCall"
   | "settingCommitLine"
   | "sendingFeedback"
@@ -394,6 +395,7 @@ const BUILTIN: Record<string, ActivityKind> = {
   share_call_screen: "sharingScreen",
   join_meeting: "joiningMeeting",
   leave_meeting: "leavingMeeting",
+  say_in_meeting: "speakingInMeeting",
   invite_to_call: "invitingToCall",
   commit_co_author: "settingCommitLine",
   send_feedback: "sendingFeedback",

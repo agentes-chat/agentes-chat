@@ -191,6 +191,8 @@ export type VoiceEvent =
       agentId: string;
       state: "joining" | "joined" | "left";
       voice: CallVoice;
+      /** Why it left; `asked_to_leave`: someone in the call told it to go. */
+      reason?: string;
     }
   | { id: string; type: "activity"; callId: string; at: string }
   | ({ id: string; type: "media"; callId: string; identity: string; screenAsked?: boolean } & CallMediaView)

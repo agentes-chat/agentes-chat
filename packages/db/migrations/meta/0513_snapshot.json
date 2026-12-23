@@ -1,5 +1,5 @@
 {
-  "id": "7b7ad397-cb23-4c1b-94d5-715a2acb204a",
+  "id": "4880477b-ea4c-411a-b22b-b6f33e5427b7",
   "prevId": "f63dc092-01c6-4e5f-842a-5742b1f188bf",
   "version": "7",
   "dialect": "postgresql",
@@ -3851,6 +3851,13 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
+        },
+        "asks": {
+          "name": "asks",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
         },
         "message_id": {
           "name": "message_id",

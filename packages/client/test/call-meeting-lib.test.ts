@@ -12,6 +12,7 @@ const card = {
   state: "ended" as const,
   reason: "not_admitted" as const,
   shown: null,
+  asks: [{ id: "q1", text: "How many red chairs are left?", at: "2026-12-22T15:05:00.000Z" }],
   startedAt: "2026-12-22T15:00:00.000Z",
   stateAt: "2026-12-22T15:10:00.000Z",
   joinedAt: null,
@@ -29,6 +30,9 @@ test("a meeting's card is read whole; one from a newer server keeps what this bu
   expect(
     callMeetingOf({ callMeeting: { ...card, reason: "a_new_reason", shown: { kind: "video", id: "x" } } }),
   ).toEqual({ ...card, reason: null });
+  const { asks: _, ...older } = card;
+  expect(callMeetingOf({ callMeeting: older })?.asks).toEqual([]);
+  expect(callMeetingOf({ callMeeting: { ...card, asks: [...card.asks, { id: 3 }, null] } })?.asks).toEqual(card.asks);
   for (const broken of [{ state: "dancing" }, { platform: "zoom" }, { meetingId: 3 }]) {
     expect(callMeetingOf({ callMeeting: { ...card, ...broken } })).toBeNull();
   }

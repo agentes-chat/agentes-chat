@@ -134,6 +134,11 @@
               "voice": {
                 "type": "string",
                 "enum": ["on", "capped"]
+              },
+              "reason": {
+                "type": "string",
+                "maxLength": 40,
+                "description": "Why it left. `asked_to_leave`: someone in the call told it to go, which ends an outside meeting."
               }
             },
             "required": ["id", "type", "callId", "agentId", "state", "voice"]
@@ -621,7 +626,7 @@
               }
             },
             "required": ["id", "type", "callId", "seatId", "text", "at"],
-            "description": "What someone in the meeting asked for beyond talk. Accepted and not kept yet."
+            "description": "What someone in the meeting asked for beyond talk, as said there: who sent the agent decides it on the meeting's card. The newest 5 wait."
           }
         ]
       },
@@ -1053,9 +1058,14 @@
                   "required": ["title", "text"]
                 },
                 "maxItems": 5
+              },
+              "asks": {
+                "type": "boolean",
+                "enum": [true],
+                "description": "What the agent can't answer there goes to who sent it: say so, and send it as `seat_ask`."
               }
             },
-            "required": ["sender", "language", "brief", "files"],
+            "required": ["sender", "language", "brief", "files", "asks"],
             "description": "The call is a meeting with people from outside: all the agent knows there is this, its name and its role; every field about the workspace is empty. Anyone there may ask for any of it."
           }
         },

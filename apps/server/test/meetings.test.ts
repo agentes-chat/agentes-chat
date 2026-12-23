@@ -128,7 +128,7 @@ test("a guest's page, the voice service's events and the end of the meeting", as
   expect(await context.json()).toMatchObject({
     org: { name: "", context: "" },
     recentChat: [],
-    outside: { sender: expect.any(String), brief: "", files: [] },
+    outside: { sender: expect.any(String), brief: "", files: [], asks: true },
   });
 
   const at = new Date().toISOString();
@@ -141,7 +141,15 @@ test("a guest's page, the voice service's events and the end of the meeting", as
   expect((await event({ type: "seat", state: "in", at })).ok).toBe(true);
   expect((await state()).state).toBe("in");
   expect((await event({ type: "seat_speakers", items: [{ at, name: "Someone" }] })).ok).toBe(true);
-  expect((await event({ type: "seat_ask", text: "What was last month's total?", at })).ok).toBe(true);
+  expect((await event({ type: "seat_ask", text: "How many red chairs are left?", at })).ok).toBe(true);
+  const asks = async () => ((await (await s.owner(`${s.base}/meetings/${m.meetingId}`)).json()) as Asks).asks;
+  type Asks = { asks: { id: string; text: string }[] };
+  const [ask] = await asks();
+  expect(ask?.text).toBe("How many red chairs are left?");
+  const decide = () => s.owner(`${s.base}/meetings/${m.meetingId}/asks/${ask?.id}`, { json: { do: false } });
+  expect(((await (await decide()).json()) as Asks).asks).toEqual([]);
+  const twice = await decide();
+  expect([twice.status, await code(twice)]).toEqual([409, "meeting.ask_gone"]);
   expect((await event({ type: "seat", state: "ended", at })).status).toBe(400);
   expect((await event({ type: "seat", state: "ended", reason: "quiet", at })).ok).toBe(true);
   expect(await state()).toMatchObject({ state: "ended", reason: "quiet" });
@@ -229,4 +237,19 @@ test("a read that fails as the page listens isn't the meeting's end: the stream 
   expect(await (await s.page("/api/meeting/v1/events", token)).text()).toBe("");
   calls.db = db;
   expect((await s.page("/api/meeting/v1/session", token)).status).toBe(200);
+});
+
+test("told to go in the meeting, its agent's leaving ends the meeting; leaving for any other cause doesn't", async () => {
+  const s = await start();
+  s.on();
+  const { meetingId, callId } = (await (await s.bring()).json()) as { meetingId: string; callId: string };
+  const left = async (reason?: string) => {
+    const event = { type: "agent_state", agentId: s.lodi, state: "left", voice: "on", ...(reason ? { reason } : {}) };
+    const res = await s.voiceApi("/events", { events: [{ id: crypto.randomUUID(), callId, ...event }] });
+    expect(res.ok).toBe(true);
+    return (await s.owner(`${s.base}/meetings/${meetingId}`)).json();
+  };
+  expect(await left()).toMatchObject({ state: "starting" });
+  expect(await left("dropped")).toMatchObject({ state: "starting" });
+  expect(await left("asked_to_leave")).toMatchObject({ state: "ended", reason: "asked_to_leave" });
 });

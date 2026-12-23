@@ -199,7 +199,8 @@ export async function callScreenInUse(
   if (shownRuns.size >= SHOWN_RUNS_MAX) shownRuns.clear();
   shownRuns.add(ctx.runId);
   const live = await askedCallOf(ctx.db, ctx);
-  if (!live || live.screenBy === "stopped") return;
+  // Never to people from outside: what is on that screen is the workspace's.
+  if (!live || live.screenBy === "stopped" || (await outsideMeetingOf(ctx.db, { ...live, orgId: ctx.orgId }))) return;
   if (!tool.startsWith("desktop_") && !(await callScreenShows(ctx))) {
     // Out of sight now: it may still go on to its desktop, or back from a profile to its own browser.
     shownRuns.delete(ctx.runId);

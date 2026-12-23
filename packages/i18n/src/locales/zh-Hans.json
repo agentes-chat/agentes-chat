@@ -21047,6 +21047,7 @@
         "sharingScreen": "更改了通话中的屏幕共享",
         "joiningMeeting": "去参加了外部会议",
         "leavingMeeting": "离开了外部会议",
+        "speakingInMeeting": "在外部会议中发言了",
         "invitingToCall": "邀请他人加入了通话",
         "settingCommitLine": "调整了提交中的智能体署名行",
         "sendingFeedback": "请求发送反馈",
@@ -21184,6 +21185,7 @@
       "sharingScreen": "正在更改通话中的屏幕共享",
       "joiningMeeting": "正在去参加外部会议",
       "leavingMeeting": "正在离开外部会议",
+      "speakingInMeeting": "正在外部会议中发言",
       "invitingToCall": "正在邀请他人加入通话",
       "settingCommitLine": "调整提交中的智能体署名行",
       "sendingFeedback": "准备反馈",
@@ -26494,6 +26496,10 @@
       "approval": "继续之前，我需要你在聊天里批准。",
       "input": "继续之前，我需要你在聊天里提供一些东西。",
       "failed": "我没能完成这件事。请稍后再让我试一次。"
+    },
+    "outside": {
+      "hello": "大家好，我是 AI {{name}}，应 {{sender}} 的请求来参加。我会听这场会议，并为 {{sender}} 写一份总结。除非有人叫我，否则我不会说话：说“{{name}}”，然后提问。要让我离开，请说“{{name}}，离开会议”。",
+      "helloNoSender": "大家好，我是 AI {{name}}。我会听这场会议，并为派我来的人写一份总结。除非有人叫我，否则我不会说话：说“{{name}}”，然后提问。要让我离开，请说“{{name}}，离开会议”。"
     },
     "record": "录制",
     "stopRecording": "停止录制",

@@ -580,6 +580,7 @@ const PLAIN_LINE = new Set([
   "recording.too_large",
   // Outside meetings (ADR 0298): no screen of the app asks for one yet; an agent says the refusal in its own words.
   "meeting.already_there",
+  "meeting.ask_gone",
   "meeting.busy",
   "meeting.call_live",
   "meeting.daily_limit",

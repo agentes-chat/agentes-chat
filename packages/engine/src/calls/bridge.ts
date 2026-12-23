@@ -1156,7 +1156,8 @@ export function saidWhole(body: string, meta: Record<string, unknown>) {
  * for the chat; with no such line, an answer said whole (`saidWhole`) is only said. All of it is posted when the call
  * can't say those lines or they are confidential, and `keep` posts one with no `---` too (it carries what people must
  * see: files, receipts, a run that stopped short). What the voice then fails to say is posted by the `call.say` job or
- * the voice service.
+ * the voice service. In an outside meeting all of it is posted, for who sent the agent there to read what was said: they
+ * need not be in it.
  */
 export async function callAnswer(
   db: Executor,
@@ -1167,16 +1168,26 @@ export async function callAnswer(
   const cut = line && !input.text.slice(0, line.index).includes("```") ? line : null;
   const said = input.text.slice(0, cut?.index).trim();
   const chat = cut ? input.text.slice(cut.index + cut[0].length).trim() : "";
+  const post = [said, chat].filter(Boolean).join("\n\n");
+  if (await outsideCall(db, input.callId))
+    return { say: input.confidential ? null : spokenPart(said, {}) || null, post };
   const spoken = said && saidWhole(said, {}) && !input.confidential && (chat || !input.keep);
   if (spoken && (await callHears(db, input.callId, input.agentId))) return { say: said, post: chat };
-  return { say: null, post: [said, chat].filter(Boolean).join("\n\n") };
+  return { say: null, post };
+}
+
+/** The outside meeting a call is, by the call's id alone; null for any other call. */
+async function outsideCall(db: Executor, callId: string) {
+  const [call] = await db.select({ id: calls.id, orgId: calls.orgId }).from(calls).where(eq(calls.id, callId));
+  return call ? outsideMeetingOf(db, call) : null;
 }
 
 /**
  * The `call.say` job: what the call hears from a run in the agent's voice now (a voice it changed during the run
  * included), if the call and the agent are still there. Done: its answer. Stopped on a question: the question, answered in the chat. Waiting
  * on an approval or something else from them, or failed: a line saying so, in the language of who asked. Canceled:
- * nothing, someone stopped it. Every one of them ends the agent's work there.
+ * nothing, someone stopped it. Every one of them ends the agent's work there. People in an outside meeting hear an
+ * answer and nothing else: what a run waits on or why it failed is for the conversation it was sent from.
  */
 export async function sayRunAnswer(
   deps: CallsDeps,
@@ -1200,6 +1211,14 @@ export async function sayRunAnswer(
         .where(and(eq(callParticipants.callId, call.id), eq(callParticipants.agentId, input.agentId)))
     : [];
   const status = input.status ?? "done";
+  const meeting = call && (await outsideMeetingOf(db, call));
+  if (meeting) {
+    const words = status === "done" && input.text?.trim();
+    // `null`: the voice it has there, never the one this workspace gave it.
+    if (words && call.state === "live" && p?.state === "in" && meeting.state === "in")
+      await deps.voice.say(call.orgId, call.id, input.agentId, words, null);
+    return;
+  }
   // Its work for the call is over: its screen leaves its tile a moment later, said or not (a failed `say` included).
   if (
     call?.state === "live" &&
