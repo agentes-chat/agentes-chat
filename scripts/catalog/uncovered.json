@@ -18,6 +18,7 @@
   ],
   "routes": ["/conectado", "/dev/gallery", "/org/$orgId/call/$channelId", "/surface-link", "/v"],
   "overlays": [
+    "apps/web/src/calls/CallAi.tsx",
     "apps/web/src/components/ArchiveAgentDialog.tsx",
     "apps/web/src/components/HeaderList.tsx",
     "apps/web/src/components/Help.tsx",
