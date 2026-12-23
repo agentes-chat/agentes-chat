@@ -221,7 +221,6 @@ describe("a GIF in a message", () => {
 const EMOJI: EmojiPickerLabels = {
   dialog: "Emojis",
   search: "Buscar emoji",
-  noResults: "Nenhum emoji encontrado.",
   recent: "Usados recentemente",
   results: "Resultados",
   categories: {
