@@ -469,8 +469,10 @@ html:not([data-pointer]) .call-zoom__stage:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring-inset);
 }
-/* Its one control, on the tiles' dark plate: seen on hover, on the keyboard's focus and while zoomed. */
+/* Its one control, on the tiles' dark plate made solid (a shared page's words would read through its own): seen on
+   hover, on the keyboard's focus and while zoomed. */
 .call-zoom__bar {
+  background: var(--screen-bg);
   position: absolute;
   inset: auto auto var(--space-2) 50%;
   translate: -50% 0;
