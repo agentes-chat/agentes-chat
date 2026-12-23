@@ -1154,16 +1154,19 @@
     midword(out) {
       for (const el of document.body.querySelectorAll("*")) {
         if (!ownText(el) || !seen(el) || el.closest("svg,pre,code,table") || style(el).hyphens === "auto") continue;
-        let count = 0;
         let text = "";
         const tops = new Set();
         for (const n of el.childNodes) {
-          if (n.nodeType !== 3) continue;
-          count += n.textContent.trim().split(/\s+/).filter(Boolean).length;
+          if (n.nodeType !== 3) {
+            // A <wbr> sits inside a word; any other element parts two.
+            if (n.nodeType === 1 && n.nodeName !== "WBR") text += " ";
+            continue;
+          }
           text += n.textContent;
           for (const r of textRange(n).getClientRects()) if (r.width > 0) tops.add(Math.round(r.top));
         }
         const word = text.trim();
+        const count = word.split(/\s+/).filter(Boolean).length;
         const name = count === 1 && word.length <= 30 && /^\p{L}+$/u.test(word) && !ANY_BREAK.test(word);
         if ((count >= 2 && tops.size >= 3 && tops.size > count) || (name && tops.size >= 2))
           out.push({ rule: "midword", node: el, el: sig(el), box: placeOf(el), lines: tops.size, text: words(el) });
@@ -2554,7 +2557,8 @@
           hasSurface(style(pic)) &&
           !visibleText(pic) &&
           Math.abs(pic.getBoundingClientRect().width - pic.getBoundingClientRect().height) <= 1;
-        if (!pic.matches(FACE) && !pic.querySelector(":scope > img, :scope > canvas") && !tile) continue;
+        if (!pic.matches(FACE) && !tile && (visibleText(pic) || !pic.querySelector(":scope > img, :scope > canvas")))
+          continue;
         const text = nodes.slice(1).map(wordsOf).find(Boolean);
         if (!text) continue;
         const p = pic.getBoundingClientRect();
