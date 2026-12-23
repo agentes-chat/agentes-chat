@@ -368,7 +368,9 @@ export function CallTile({
   const chip = joining
     ? member.kind === "person"
       ? t("call.ringing")
-      : t("call.joiningSoon", { name })
+      : naming
+        ? undefined
+        : t("call.joiningSoon", { name })
     : myTrouble
       ? t(`call.tile.${myTrouble}`)
       : state === "thinking"

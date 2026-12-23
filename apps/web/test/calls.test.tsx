@@ -903,7 +903,10 @@ describe("calls in a conversation", () => {
     await click(callPage().getByRole("button", { name: "Modo foco" }));
     expect(ask() === null).toBe(true);
     expect(router.state.location.search).toMatchObject({ focus: true });
-    await act(async () => void router.navigate({ to: "/org/$orgId/c/$channelId", params: { orgId: ORG_ID, channelId: GENERAL_ID } }));
+    await act(
+      async () =>
+        void router.navigate({ to: "/org/$orgId/c/$channelId", params: { orgId: ORG_ID, channelId: GENERAL_ID } }),
+    );
     await settle(6);
     await keep();
     const call = state.voiceCalls?.live[0];
@@ -916,7 +919,11 @@ describe("calls in a conversation", () => {
     await keep();
     expect(screen().getByText("A chamada terminou.")).toBeTruthy();
     // Let go of, the page goes on to its conversation as it does with nothing unsaved.
-    await click(within(screen().getByRole("complementary", { name: "Ao lado da chamada" })).getByRole("button", { name: "Fechar" }));
+    await click(
+      within(screen().getByRole("complementary", { name: "Ao lado da chamada" })).getByRole("button", {
+        name: "Fechar",
+      }),
+    );
     await click(within(ask() as HTMLElement).getByRole("button", { name: "Descartar e sair" }), 12);
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
   });
@@ -924,13 +931,15 @@ describe("calls in a conversation", () => {
   test("someone the workspace's lists don't have yet: a bar where the name goes, never a made-up name", async () => {
     const state = withCall(seedState());
     const id = "0190f000-0000-7000-8000-0000000000ff";
+    const coming = "0190f000-0000-7000-8000-0000000000fe";
     state.voiceCalls?.live[0]?.participants.push(
       { kind: "agent", id, state: "in", voice: "on" },
+      { kind: "agent", id: coming, state: "joining", voice: "on" },
       { kind: "person", id: "u-new", state: "in", voice: null },
     );
     await open(state);
     await click(screen().getByRole("button", { name: "Entrar" }));
-    for (const identity of [`a:${id}`, "u:u-new"]) {
+    for (const identity of [`a:${id}`, `a:${coming}`, "u:u-new"]) {
       const tile = stage().querySelector(`[data-call-identity="${identity}"] .ac-call-tile`);
       expect(tile?.querySelector(".ac-call-tile__name .ac-skeleton")).not.toBeNull();
       expect(tile?.textContent).toBe("");

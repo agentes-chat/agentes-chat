@@ -123,7 +123,7 @@ export function CallTile({
   const dir = useDirectory();
   const agent = tile.kind === "agent" ? dir.anyAgent(tile.id) : undefined;
   const known = tile.me ? t("mobile.phoneCall.you") : dir.nameOf({ type: tile.kind, id: tile.id });
-  const name = known || t("channel.unknownPerson");
+  const name = known || t(tile.kind === "agent" ? "channel.unknownAgent" : "channel.unknownPerson");
   // A name still on its way: a bar holds its place, until it stays unknown.
   const [late, setLate] = useState(false);
   useEffect(() => {
@@ -132,7 +132,8 @@ export function CallTile({
     return () => clearTimeout(timer);
   }, [known]);
   const naming = !known && !late;
-  const chip = chipText(t, tile, name);
+  // "{name} will join in a moment" waits for the name too.
+  const chip = naming && tile.chip === "joining" ? null : chipText(t, tile, name);
   const look = agent ? agentLook(agent) : null;
   // The agent's own tone: its colour's name ("sky", "violet") is no colour React Native draws as ours.
   const ring = tileRing(tile.speaking, tile.hand !== null, look?.color, scheme === "dark", colors);
