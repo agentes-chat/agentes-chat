@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RefreshControl, SkeletonList } from "@/ui";
 import { NavBarScrim, router, useScrolledBar } from "@/ui/navigation";
 import { usePane, useReadableSide } from "@/ui/pane";
+import { closeWaitingRows } from "@/ui/swipe-open";
 import { useRowMenus } from "../channel-sectors/menus";
 import { FirstUse, LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, usePullRefresh } from "../shared/hooks";
@@ -32,6 +33,8 @@ const FIRST_ROWS = 14;
 const ROW_WINDOW = 7;
 
 const rowKey = (r: ConversationRow) => r.key;
+/** A list that moves closes a row waiting open on its swipe, as the home's does. */
+const onDrag = () => void closeWaitingRows();
 /** No rows while the first page loads: the stand-ins show in their place. */
 const NO_ROWS: readonly ConversationRow[] = [];
 
@@ -111,6 +114,7 @@ function ConversationList() {
           contentInsetAdjustmentBehavior="automatic"
           style={[styles.screen, { backgroundColor: c.bg }]}
           contentContainerStyle={{ paddingHorizontal: side, paddingBottom: insets.bottom + 24 }}
+          onScrollBeginDrag={onDrag}
           {...(onScroll ? { onScroll, scrollEventThrottle: 16 } : {})}
           refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
           ListEmptyComponent={

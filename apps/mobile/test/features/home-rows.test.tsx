@@ -1,7 +1,16 @@
-import { expect, test } from "bun:test";
-import { actionsOf, asked, controls, pressAction, seedState, show } from "../render";
+import { afterAll, expect, setSystemTime, test } from "bun:test";
+import { focusManager } from "@tanstack/react-query";
+import { actionsOf, asked, controls, press, pressAction, seedState, settle, show } from "../render";
 
 const { ChatsScreen } = await import("../../src/features/chats/ChatsScreen");
+const { noteLaunched } = await import("../../src/lib/after-launch");
+const { ActionList } = await import("../../src/features/shared/parts");
+const { Sheet } = await import("../../src/ui/Sheet");
+const { noteWaitingRow } = await import("../../src/ui/swipe-open");
+afterAll(() => {
+  setSystemTime();
+  focusManager.setFocused(undefined);
+});
 
 test("a silenced channel that calls for me is marked as read from its row", async () => {
   const state = seedState();
@@ -13,4 +22,39 @@ test("a silenced channel that calls for me is marked as read from its row", asyn
   expect(actionsOf(row)).toContain("Mark as read");
   await pressAction(row, "Mark as read");
   expect(asked(state, "dms.markRead")).toHaveLength(1);
+});
+
+test("back in the app after a while, the workspace's name says that another one has something new", async () => {
+  const state = seedState();
+  const other = "00000000-0000-4000-8000-0000000000b0";
+  state.me?.organizations.push({ id: other, name: "Bento", role: "member", showActivity: true });
+  noteLaunched();
+  let unread = 0;
+  await show(<ChatsScreen />, {
+    state,
+    server: (api) => {
+      api.account.unread = async () => ({ organizations: [{ orgId: other, unread, waiting: 0 }] });
+    },
+  });
+  const title = () => controls().find((c) => c.startsWith("Acme, "));
+  expect(title()).toBe("Acme, Workspaces");
+  unread = 2;
+  focusManager.setFocused(false);
+  setSystemTime(Date.now() + 60_000);
+  focusManager.setFocused(true);
+  await settle();
+  expect(title()).toBe("Acme, Workspaces, Unread in other workspaces");
+});
+
+test("a conversation left open on its swipe doesn't take the first tap in a sheet over the list", async () => {
+  const close = () => noteWaitingRow(close, false);
+  noteWaitingRow(close, true);
+  let ran = 0;
+  await show(
+    <Sheet open onClose={() => {}}>
+      <ActionList items={[{ key: "archive", label: "Archive", onPress: () => void ran++ }]} />
+    </Sheet>,
+  );
+  await press("Archive");
+  expect(ran).toBe(1);
 });
