@@ -37,6 +37,8 @@ export const REQUEST_EDGES = {
   lines: { x: SPACE[4] + SPACE[1], y: SPACE[4] },
 } as const;
 export const TOOL_H = 32;
+/** A small control over a list in the message field's own surface: the words over Conversas, the round menu beside them. */
+export const FLOAT = 40;
 /**
  * A finger's target, the least a control answers to, per system: Apple's 44 points; Android's 48dp, the minimum its
  * accessibility guide asks of every control and the room Material 3 lays a control out in

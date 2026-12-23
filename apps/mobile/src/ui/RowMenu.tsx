@@ -1,12 +1,14 @@
 import { Platform, StyleSheet, View } from "react-native";
 import { BAR_BUTTON, barGlassTint, barSymbolOf } from "./bar-button";
+import { liftedSurface } from "./field-surface";
 import { liquidHere } from "./Glass";
 import { BarMenu } from "./headerActions";
 import type { IconName } from "./Icon";
 import { type SFSymbolName, sfSymbolOf } from "./icons.sf";
 import { withAlpha } from "./palette";
-import { TOUCH } from "./rhythm";
+import { FLOAT, TOUCH } from "./rhythm";
 import { useTheme } from "./theme";
+import { useFieldGlass } from "./useFieldSurface";
 
 /**
  * SwiftUI through Expo UI, for the system's own menu (iOS only: Android opens Material 3's, the bar's `BarMenu`).
@@ -54,9 +56,9 @@ export interface RowMenuProps {
   /**
    * Where it stands: at a row's end (`row`, the quiet circle), over a picture (`media`: the bar buttons' 44 circle of
    * glass on iOS 26, a blurred one before it, as the viewer's other buttons; Material 3's icon button on Android), or
-   * at the end of a line of words over a list (`bare`: the icon alone, in its target).
+   * beside the words over a list (`float`: a circle as tall as their capsule and of the same surface, `GlassTabs`).
    */
-  look?: "row" | "media" | "bare";
+  look?: "row" | "media" | "float";
   /** What the button shows (default: the "…"). */
   icon?: IconName;
 }
@@ -79,8 +81,8 @@ const FILL_ALPHA = 0.08;
 const GLASS_TINT = barGlassTint(Platform.OS, Platform.Version);
 /** Over a picture before iOS 26: the blurred circle a plated icon button draws there (`IconButton` `plate`). */
 const MEDIA_CIRCLE = 40;
-/** With no circle, the icon at the size and weight of the words it ends (15 points, medium), a step up as a glyph. */
-const BARE_SYMBOL = { size: 17, weight: "medium" } as const;
+/** Beside a capsule of words: their weight (15 points, medium), a step up as a glyph. */
+const FLOAT_SYMBOL = { size: 17, weight: "medium" } as const;
 
 /** Consecutive items of one section together, in their order. */
 function groupsOf(items: readonly RowMenuItem[]) {
@@ -100,14 +102,19 @@ function groupsOf(items: readonly RowMenuItem[]) {
  * Material 3's menu from an icon button, as a bar's "…" opens (`BarMenu`).
  */
 export function RowMenu({ label, title, items, look = "row", icon = "more" }: Omit<RowMenuProps, "onOpen">) {
-  const { colors, scheme } = useTheme();
+  const { colors, scheme, fieldEdges } = useTheme();
+  const glass = useFieldGlass();
   if (items.length === 0) return null;
   const media = look === "media";
-  const row = look === "row";
+  const float = look === "float";
   const symbolName = (sfSymbolOf(icon) ?? "ellipsis") as SFSymbolName;
+  const place = float ? styles.float : look === "row" ? (swift ? styles.ios : styles.android) : undefined;
+  const plate =
+    float && !glass ? <View pointerEvents="none" style={[styles.plate, liftedSurface(colors, fieldEdges)]} /> : null;
   if (!swift || !mods) {
     return (
-      <View style={row ? styles.android : undefined}>
+      <View style={place}>
+        {plate}
         <BarMenu
           action={{
             icon,
@@ -194,10 +201,12 @@ export function RowMenu({ label, title, items, look = "row", icon = "more" }: Om
               contentShape(shapes.circle()),
             ]),
       ]
-    : look === "bare"
+    : float
       ? [
-          font({ size: BARE_SYMBOL.size, weight: BARE_SYMBOL.weight }),
-          foregroundStyle(colors.muted),
+          font({ size: FLOAT_SYMBOL.size, weight: FLOAT_SYMBOL.weight }),
+          foregroundStyle(colors.ink),
+          frame({ width: FLOAT, height: FLOAT }),
+          ...(glass ? [glassEffect({ glass: { variant: "regular", interactive: true }, shape: "circle" })] : []),
           frame({ width: TOUCH, height: TOUCH }),
           contentShape(shapes.circle()),
         ]
@@ -211,7 +220,8 @@ export function RowMenu({ label, title, items, look = "row", icon = "more" }: Om
           contentShape(shapes.circle()),
         ];
   return (
-    <View style={row ? styles.ios : undefined}>
+    <View style={place}>
+      {plate}
       <swift.Host style={styles.box} alignment="center" colorScheme={scheme}>
         <swift.Menu
           label={<swift.Image systemName={symbolName as never} modifiers={face} />}
@@ -246,4 +256,14 @@ const styles = StyleSheet.create({
   // Material's icon button (its 48 target around a 24 glyph), pulled back by its 12 at the end, as a list's trailing
   // icon stands.
   android: { marginRight: -12 },
+  // The circle's edges are where the row lays it out: its target reaches past them.
+  float: { width: TOUCH, height: TOUCH, marginHorizontal: (FLOAT - TOUCH) / 2 },
+  plate: {
+    position: "absolute",
+    top: (TOUCH - FLOAT) / 2,
+    left: (TOUCH - FLOAT) / 2,
+    width: FLOAT,
+    height: FLOAT,
+    borderRadius: FLOAT / 2,
+  },
 });

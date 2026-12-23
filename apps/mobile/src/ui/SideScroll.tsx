@@ -28,8 +28,8 @@ const FADE = 28;
 export interface SideScrollProps
   extends Omit<ScrollViewProps, "horizontal" | "onScroll" | "onLayout" | "onContentSizeChange" | "style"> {
   children: ReactNode;
-  /** The color behind the strip, which its edges fade into: the page's own by default. */
-  fade?: string;
+  /** The color behind the strip, which its edges fade into: the page's own by default, none on a glass (null). */
+  fade?: string | null;
   /** The strip's box (its place in the page); the fades lie at its edges. */
   style?: StyleProp<ViewStyle>;
   /**
@@ -89,7 +89,7 @@ function Strip({
   ...props
 }: SideScrollProps & { atStart?: SharedValue<boolean>; pull?: PanGesture }) {
   const { colors, reducedMotion } = useTheme();
-  const tone = fade ?? colors.bg;
+  const tone = fade === undefined ? colors.bg : fade;
   const scroller = useAnimatedRef<Animated.ScrollView>();
   // How wide its content was last laid out, and whether what it held then counted (`endOnGrow` then).
   const laidOut = useRef({ width: 0, held: false });
@@ -137,22 +137,26 @@ function Strip({
   return (
     <View style={[styles.box, style]}>
       {pull ? <Pulled pull={pull}>{scroll}</Pulled> : scroll}
-      <Animated.View pointerEvents="none" style={[styles.left, left]}>
-        <LinearGradient
-          colors={[tone, withAlpha(tone, 0)]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={StyleSheet.absoluteFill}
-        />
-      </Animated.View>
-      <Animated.View pointerEvents="none" style={[styles.right, right]}>
-        <LinearGradient
-          colors={[withAlpha(tone, 0), tone]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={StyleSheet.absoluteFill}
-        />
-      </Animated.View>
+      {tone === null ? null : (
+        <>
+          <Animated.View pointerEvents="none" style={[styles.left, left]}>
+            <LinearGradient
+              colors={[tone, withAlpha(tone, 0)]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={StyleSheet.absoluteFill}
+            />
+          </Animated.View>
+          <Animated.View pointerEvents="none" style={[styles.right, right]}>
+            <LinearGradient
+              colors={[withAlpha(tone, 0), tone]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={StyleSheet.absoluteFill}
+            />
+          </Animated.View>
+        </>
+      )}
     </View>
   );
 }

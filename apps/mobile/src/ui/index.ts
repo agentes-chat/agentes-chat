@@ -59,6 +59,7 @@ export {
   type WindowFold,
 } from "./fold-room";
 export { Glass, type GlassProps, liquidHere } from "./Glass";
+export { type GlassTab, GlassTabs, type GlassTabsProps } from "./GlassTabs";
 export {
   GroupedField,
   GroupedFooter,
@@ -136,7 +137,6 @@ export { ProviderLogo, type ProviderLogoProps, ProviderStack } from "./ProviderL
 export { PULL_TINT, PullOrbit } from "./PullOrbit";
 export { PAGE_X } from "./page";
 export { type BadgePresence, badgeCell } from "./presence-badge";
-export { type QuietTab, QuietTabs, type QuietTabsProps } from "./QuietTabs";
 export { RefreshControl } from "./RefreshControl";
 export { RoleMark } from "./RoleMark";
 export { RoomyPage, useRowSize } from "./RoomyPage";

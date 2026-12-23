@@ -6,10 +6,10 @@ import {
   Button,
   Chip,
   Count,
+  GlassTabs,
   GroupedList,
   GroupedRow,
   IconButton,
-  QuietTabs,
   RowMenu,
   SCREEN_X,
   SectionHeader,
@@ -21,7 +21,7 @@ import {
 /**
  * Measuring builds only: a page pushed over the kit's root, with the system's bar, its back and two buttons in it
  * ("+" and the more menu), on the grouped gray: rows of every kind, the buttons, chips, a switch, icon buttons and
- * counts, the words over a list with the bare menu at their end, then a toast.
+ * counts, the words over a list with their menu beside them, then a toast.
  */
 export default function PreviewKitControls() {
   const toast = useToast();
@@ -81,7 +81,7 @@ export default function PreviewKitControls() {
           <Toggle value={on} onChange={setOn} label="Avisar quando um agente terminar" />
         </View>
         <SectionHeader title="Palavras sobre uma lista" />
-        <QuietTabs
+        <GlassTabs
           label="Quais conversas mostrar"
           items={[
             { key: "all", label: "Todas" },
@@ -92,7 +92,7 @@ export default function PreviewKitControls() {
           onChange={setShown}
           end={
             <RowMenu
-              look="bare"
+              look="float"
               icon="filter"
               label="Modo de ver"
               items={[

@@ -31,6 +31,7 @@ import {
   useWide,
 } from "@/ui";
 import { router } from "@/ui/navigation";
+import { useFieldGlass } from "@/ui/useFieldSurface";
 import { LiveCallNotices } from "../calls/entry";
 import { useRowMenus } from "../channel-sectors/menus";
 import { betweenGestures, prepareRecent, prepareScreen } from "../chat/prepare-screen";
@@ -373,6 +374,7 @@ function Home() {
   const empty = !list.loading && !failed && pinned.rows.length === 0 && !teamListed;
   // The first load: the rows arrive over the stand-ins (a refetch plays nothing).
   const load = useFirstLoad(list.loading);
+  const glass = useFieldGlass();
   const hasRows = list.rows.length > 0;
   useEffect(() => {
     if (hasRows) markFirstRows();
@@ -538,7 +540,8 @@ function Home() {
     recent: (
       <Fragment key="recent">
         {recent.length > 0 ? (
-          <LandRow land={load.landing} index={1} moves>
+          // Glass is never brought in by an opacity (`Glass`): there it is just in its place.
+          <LandRow land={load.landing && !glass} index={1} moves>
             <UnreadWords>
               <ListFilters value={filter} onChange={choose} counts={counts} menu={listMenu} />
             </UnreadWords>

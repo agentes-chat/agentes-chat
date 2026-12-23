@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { Platform, StyleSheet, View } from "react-native";
-import { EmptyState, QuietTabs, RowMenu, type RowMenuItem } from "@/ui";
+import { StyleSheet, View } from "react-native";
+import { EmptyState, GlassTabs, RowMenu, type RowMenuItem } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { useEmptyLook } from "../shared/FirstUse";
 import { LIST_FILTERS, type ListFilter } from "./filter";
@@ -25,18 +25,12 @@ export function ListFilters({
   const { t } = useTranslation();
   return (
     <View style={styles.row}>
-      <QuietTabs
+      <GlassTabs
         label={t("mobile.chats.filter.label")}
         items={LIST_FILTERS.map((key) => ({ key, label: t(`mobile.chats.filter.${key}`), count: counts?.[key] ?? 0 }))}
         value={value}
         onChange={onChange}
-        end={
-          menu.length > 0 ? (
-            <View style={styles.menu}>
-              <RowMenu look="bare" icon="filter" label={t("mobile.chats.view.title")} items={menu} />
-            </View>
-          ) : undefined
-        }
+        end={<RowMenu look="float" icon="filter" label={t("mobile.chats.view.title")} items={menu} />}
       />
     </View>
   );
@@ -61,7 +55,5 @@ export function NoneLeft({ filter }: { filter: Exclude<ListFilter, "all"> }) {
 const styles = StyleSheet.create({
   // A step off what stands over the list; its first row brings its own room.
   row: { paddingTop: SPACE[3], paddingBottom: SPACE[1] },
-  // The icon's drawing ends where the rows' times do: its target reaches past it, wider on Android.
-  menu: { marginRight: Platform.OS === "android" ? SPACE[1] : SPACE[2] },
   none: { paddingTop: SPACE[6] },
 });
