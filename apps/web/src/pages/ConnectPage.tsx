@@ -195,25 +195,19 @@ export function ConnectPage({ code }: { code: string }) {
           title={reconnect ? t("connect.reconnectTitle", { name: reconnect.name }) : t("connect.title")}
           lead={reconnect ? t("connect.reconnectLead", { org: reconnect.orgName }) : t("connect.lead")}
         >
-          <div className="connect-page__computer ac-mediarow ac-mediarow--beside">
-            <span className="ac-mediarow__face">
-              <ComputerPortrait kind={computerShape(request)} state="online" />
-            </span>
-            <span className="ac-mediarow__head ac-captop">
-              <b className="machine-row__name">{request.name}</b>
-            </span>
-            <span className="ac-mediarow__body">
-              <FactLine
-                facts={[
-                  {
-                    key: "os",
-                    icon: "computer",
-                    text: `${t(`machines.os.${osOf(request.os)}`)} · ${request.hostname}`,
-                  },
-                  ...(place ? [{ key: "place", icon: "pin", text: t("connect.near", { place }) }] : []),
-                ]}
-              />
-            </span>
+          <div className="connect-page__computer">
+            <ComputerPortrait kind={computerShape(request)} state="online" />
+            <b className="machine-row__name">{request.name}</b>
+            <FactLine
+              facts={[
+                {
+                  key: "os",
+                  icon: "computer",
+                  text: `${t(`machines.os.${osOf(request.os)}`)} · ${request.hostname}`,
+                },
+                ...(place ? [{ key: "place", icon: "pin", text: t("connect.near", { place }) }] : []),
+              ]}
+            />
           </div>
         </AuthSays>
         <div className="auth__step">

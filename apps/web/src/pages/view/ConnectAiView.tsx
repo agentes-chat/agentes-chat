@@ -264,17 +264,19 @@ function ConnectAiForm({
   if (!choice)
     return (
       <Said title={t("connectAi.title.any")}>
-        {have && <div className="ai-picker">{have}</div>}
-        <Card as="section" aria-label={t("onboarding.keyStep.title")}>
-          <Locked when={busy}>
-            <ConnectChoices
-              mayAddKey={data.canKey}
-              dims={dims}
-              offSystem={(c) => planOffSystem(t, gateOf(c))}
-              onPick={setChoice}
-            />
-          </Locked>
-        </Card>
+        <div className="ai-picker">
+          {have}
+          <Card as="section" aria-label={t("onboarding.keyStep.title")}>
+            <Locked when={busy}>
+              <ConnectChoices
+                mayAddKey={data.canKey}
+                dims={dims}
+                offSystem={(c) => planOffSystem(t, gateOf(c))}
+                onPick={setChoice}
+              />
+            </Locked>
+          </Card>
+        </div>
       </Said>
     );
   return (

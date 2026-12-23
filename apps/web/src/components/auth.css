@@ -218,6 +218,7 @@
   background: none;
   font-size: 13px;
   font-weight: 500;
+  text-decoration: none;
   color: var(--muted);
 }
 .auth__quiet:hover {

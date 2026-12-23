@@ -8509,9 +8509,11 @@ html:not([data-pointer]) .machine-page__agent:focus-visible {
 
 /* /conectar: confirm a computer's code (ADR 0036 §5). Calm; the sky only as a faint horizon. */
 .connect-page__computer {
-  /* The portrait's own size. */
-  --mediarow-face: 48px;
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
   margin-top: var(--space-4);
+  overflow-wrap: anywhere;
 }
 /* The one caution before the buttons, its last word never alone on a line. */
 .connect-page__note {
