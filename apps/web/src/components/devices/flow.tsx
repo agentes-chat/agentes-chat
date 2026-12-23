@@ -9,7 +9,7 @@ export interface FlowProps {
   setTitle: (title: ReactNode) => void;
 }
 
-/** The flow's own Back (to the chooser) and Cancel, with an optional note on the left. */
+/** The flow's own Back (to the chooser) at the footer's start, before its note, and Cancel at the end. */
 export function FlowFooter({
   onClose,
   onBack,
@@ -23,12 +23,20 @@ export function FlowFooter({
 }) {
   const { t } = useTranslation();
   return (
-    <DialogFooter note={note}>
-      {onBack && (
-        <Button variant="ghost" icon="chevronLeft" onClick={onBack}>
-          {t("common.back")}
-        </Button>
-      )}
+    <DialogFooter
+      note={
+        (onBack || note) && (
+          <span className="dv-footstart">
+            {onBack && (
+              <Button variant="ghost" icon="chevronLeft" onClick={onBack}>
+                {t("common.back")}
+              </Button>
+            )}
+            {note}
+          </span>
+        )
+      }
+    >
       {children ?? <Button onClick={onClose}>{t("common.cancel")}</Button>}
     </DialogFooter>
   );

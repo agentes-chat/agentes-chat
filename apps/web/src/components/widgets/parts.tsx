@@ -131,12 +131,12 @@ export function useWidgetCardParts(
 }
 
 /**
- * A failed widget's word in its agent's balloon (ADR 0135 §22), short as the phone's: "I couldn't update this" (or
- * that it needs an AI), never the reason's paragraph; the reason on hover (never built yet for the lack of an AI, that
- * it builds by itself once there is one, `useBuildOnceAi`; with no way to connect one here, who can) and in the
- * panel's history; beside the balloon, the way out: Connect while its agent has no AI (`useWidgetLacksAi`,
- * `useWidgetAiWay`), never Resolve then; else Resolve (an update asked now) for whoever may. Undefined unless it
- * failed (`failed`: not while a refresh waits or one was just asked).
+ * A failed widget's word in its agent's balloon (ADR 0135 §22): "I couldn't update this" (or that it needs an AI),
+ * and under it why, a few lines of it (never built yet for the lack of an AI, that it builds by itself once there is
+ * one, `useBuildOnceAi`; with no way to connect one here, who can), whole in the panel's history; beside the
+ * balloon, the way out: Connect while its agent has no AI (`useWidgetLacksAi`, `useWidgetAiWay`), never Resolve
+ * then; else Resolve (an update asked now) for whoever may. Undefined unless it failed (`failed`: not while a
+ * refresh waits or one was just asked).
  */
 function useFailureSaid(
   widget: Widget,
@@ -341,45 +341,32 @@ function WaitFix({ agentId, wait }: { agentId: string; wait: WidgetWait }) {
 }
 
 /**
- * A board's actions in a page header (ADR 0135), Início's or a board's: "Organize" (pressed while organizing, then
- * "Done") and "+ Widget", the header's small buttons, as Share.
+ * A board's one action in a page header (ADR 0135), Início's or a board's: "+ Widget", or "Done" while organizing
+ * (Organize itself is in the header's ⋯).
  */
 export function BoardActions({
   arranging,
-  onArrange,
+  onDone,
   onAdd,
 }: {
   arranging: boolean;
-  /** Absent: no Organize (an empty board has nothing to move). */
-  onArrange?: () => void;
+  /** Ends Organize. */
+  onDone: () => void;
   /** Absent: no "+" (Home showing a board the person only sees). */
   onAdd?: () => void;
 }) {
   const { t } = useTranslation();
+  if (arranging)
+    return (
+      <Button size="sm" variant="primary" icon="check" onClick={onDone}>
+        {t("widgets.organize.done")}
+      </Button>
+    );
   return (
-    <>
-      {onArrange && (
-        <Button
-          size="sm"
-          variant={arranging ? "primary" : "default"}
-          icon={arranging ? "check" : "grid"}
-          aria-pressed={arranging}
-          onClick={onArrange}
-        >
-          {arranging ? t("widgets.organize.done") : t("widgets.organize.start")}
-        </Button>
-      )}
-      {onAdd && (
-        <Button
-          size="sm"
-          icon="plus"
-          aria-label={t("widgets.add.label")}
-          title={t("widgets.add.label")}
-          onClick={onAdd}
-        >
-          {t("widgets.add.short")}
-        </Button>
-      )}
-    </>
+    onAdd && (
+      <Button size="sm" icon="plus" aria-label={t("widgets.add.label")} title={t("widgets.add.label")} onClick={onAdd}>
+        {t("widgets.add.short")}
+      </Button>
+    )
   );
 }

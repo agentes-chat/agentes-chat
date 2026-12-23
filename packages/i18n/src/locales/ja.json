@@ -3008,7 +3008,7 @@
     "retrySend": "もう一度試す",
     "thinking": "{{name}}が考えています…",
     "typing_other": "{{names}}が入力中…",
-    "callAgent": "エージェントを呼ぶ",
+    "callAgent": "エージェントをメンション",
     "callAgentMenu": "このチャンネルのエージェント",
     "toLatest": "最新のメッセージへ",
     "newPill": {
@@ -4520,7 +4520,8 @@
       "schedule": "スケジュール",
       "active": "状態",
       "access": "自分で行えること",
-      "report": "投稿するタイミング"
+      "report": "投稿するタイミング",
+      "model": "モデル"
     },
     "someFields": "一部の項目",
     "someone": "誰か",
@@ -5789,8 +5790,7 @@
       "send": "送信"
     },
     "waiting": {
-      "title": "あなたの対応待ち",
-      "hint": "承認リクエスト、質問、メンションがここに表示されます。"
+      "title": "あなたの対応待ち"
     },
     "working": {
       "title": "作業中",
@@ -9526,7 +9526,12 @@
         "always": "新しい情報がなくても",
         "when_new": "新しい情報がなければ投稿しません"
       },
-      "ownActions": "自動で行うこと"
+      "ownActions": "自動で行うこと",
+      "model": "モデル"
+    },
+    "model": {
+      "agents": "{{name}}と同じ",
+      "hint": "このルーティンの実行だけで使われます。軽いモデルは消費が少なく、簡単な確認には十分です。"
     },
     "ownActions": {
       "hint": "毎回の実行で、接続済みアプリでこれらとその他の通常の変更を確認なしで行います。それ以外の送信、削除、支払い、招待は先に人の承認を求めます。エージェントが「常に確認する」ならすべて確認し、「確認しない」なら何も確認しません。",
@@ -10942,7 +10947,7 @@
       }
     },
     "onDay": "日付",
-    "onThe": "曜日指定",
+    "onThe": "曜日",
     "nth": {
       "one": "第{{n}}",
       "two": "第{{n}}",
@@ -10955,7 +10960,7 @@
     "times": "時刻",
     "addTime": "時刻",
     "removeTime": "時刻を削除",
-    "from": "開始時刻",
+    "from": "初回の実行時刻",
     "period": "期間",
     "starts": "開始日",
     "ends": "終了",
@@ -11317,10 +11322,6 @@
       "teachNew": "新しいことを教える",
       "fromLink": "GitHubのリンクから取り込む",
       "fromZip": ".zipをアップロード",
-      "haveOne": "用意したスキルがありますか？",
-      "fromLinkLower": "GitHubのリンクから取り込む",
-      "or": "または",
-      "fromZipLower": ".zipをアップロード",
       "filters": "スキルを絞り込む",
       "all": "すべて",
       "learned": "エージェントが覚えたもの",
@@ -11344,12 +11345,9 @@
       "askMine": "あなたのエージェントに何ができるようになってほしいですか？",
       "help": "チームの新人に説明するように書いてください。{{name}}がスキルにまとめます。",
       "help_female": "チームの新人に説明するように書いてください。{{name}}がスキルにまとめます。",
-      "writer": "あなたの右腕",
       "placeholder": "例: 毎週月曜日に、サポートの受信箱から返金依頼を集め、7日以内か確認して、お客様一人ひとりに返信する。",
       "who": "誰が覚えるか",
       "nobody": "まだエージェントはいません",
-      "forTeam": "チーム全体",
-      "forMe": "自分だけ",
       "haveOne": "用意したものがありますか？",
       "link": "GitHubのリンク",
       "zip": ".zipファイル",
@@ -11378,14 +11376,9 @@
       "download": ".zipをダウンロード",
       "who": "知っているエージェント",
       "nobody": "まだエージェントはいません",
-      "change": "変更",
       "week": "今週",
       "times_other": "{{count}}回",
       "notUsed": "まだ使われていません",
-      "lastChange": "最終変更",
-      "byLink": "リンクから、{{when}}",
-      "someone": "誰か",
-      "never": "まだありません",
       "from": "入手元",
       "learnedBy": "{{name}}が習得、{{when}}",
       "learnedBy_female": "{{name}}が習得、{{when}}",
@@ -11956,7 +11949,7 @@
       "tipEmoji": "絵文字",
       "tipAgent": "エージェント",
       "tipCommand": "コマンド",
-      "mention": "エージェントを呼ぶ"
+      "mention": "エージェントをメンション"
     },
     "format": {
       "toolbar": "書式",
@@ -12158,6 +12151,7 @@
       "sticker": "スタンプ"
     },
     "gifMark": "GIF",
+    "gifGone": "このGIFは表示できなくなりました",
     "giphy": "GIPHY",
     "gifTitled": "GIF: {{title}}",
     "stickerOf": "{{name}}のスタンプ: {{mood}}",
@@ -12196,7 +12190,7 @@
       "results": "GIF",
       "loading": "GIFを読み込んでいます",
       "empty": "GIFが見つかりませんでした。別の言葉でお試しください。",
-      "error": "今はGIFを検索できませんでした。",
+      "error": "GIFを読み込めませんでした。接続を確認してください。",
       "retry": "もう一度試す",
       "attribution": "Powered by GIPHY",
       "categories": {
@@ -12216,7 +12210,8 @@
     "stickers": {
       "search": "スタンプを検索",
       "clear": "検索をクリア",
-      "empty": "スタンプが見つかりませんでした。"
+      "empty": "スタンプが見つかりませんでした。",
+      "noAgents": "エージェントを追加すると、そのスタンプが使えます。"
     }
   },
   "correctionAsk": {
@@ -12424,8 +12419,6 @@
       "empty": "開始したセッションや参加したセッションがここに表示されます。"
     },
     "home": {
-      "mode": "Coding mode",
-      "was": "Chat mode",
       "beta": "Beta",
       "noAgents": "まだコンピューターでコードを書けるエージェントがいません。エージェントの設定でコンピューターとコーディングアプリを割り当てるか、そこでコードを実行できるようにしてください。",
       "placeholder": "変更、バグ、質問の内容を書いてください",
@@ -13057,7 +13050,6 @@
     "emptyText": "まずは1ページから始めましょう。うまくいきやすい構成:",
     "emptyViewer": "Wikiを編集できる人がページを作ると、ここに表示されます。",
     "useStarter": "おすすめの構成を使う",
-    "starter": "おすすめの構成",
     "starterPages": {
       "overview": "概要",
       "overviewBody": "会社の事業内容、誰が何を担当しているか、どこから始めればよいか。",
@@ -13144,7 +13136,7 @@
     "topReadsEmpty": "エージェントがWikiを使って回答すると、よく読まれたページがここに表示されます。",
     "last7Days": "過去7日間",
     "openGraph": "グラフを見る",
-    "graphText": "点はページ、線は[[リンク]]を表します。クリックで開きます。",
+    "graphText": "点はページ、線はリンクを表します。クリックで開きます。",
     "graphAgents": "エージェントが作成",
     "legend": {
       "people": "人",
@@ -13231,7 +13223,6 @@
       "title": "ゴミ箱",
       "text": "削除したページは30日間ここに残り、その後消えます。",
       "none": "ゴミ箱は空です。",
-      "restore": "復元",
       "restoreMany_other": "{{count}}件を復元",
       "empty": "ゴミ箱を空にする",
       "emptyTitle_other": "{{count}}ページを完全に削除しますか？",
@@ -14080,7 +14071,7 @@
     "selection": "選択中",
     "selected_other": "{{count}}件を選択中",
     "clearSelection": "選択を解除",
-    "copyLinks": "内部リンクをコピー",
+    "copyLinks": "リンクをコピー",
     "linksCopied_other": "{{count}}件のリンクをコピーしました。",
     "moveToTrash": "ゴミ箱に移動",
     "details": "{{title}}の詳細",
@@ -14132,7 +14123,6 @@
     "purgeBody": "元に戻せません。このファイルを引用しているメッセージには「ファイルは削除されました」と表示されます。",
     "purged": "「{{title}}」を完全に削除しました",
     "trashBy": "{{name}} · {{when}}に削除",
-    "daysLeft_other": "{{count}}日",
     "goneIn_other": "あと{{count}}日で削除",
     "fileBadge": "ファイル",
     "folders": "フォルダ",
@@ -14145,11 +14135,9 @@
     "openFolder": "開く",
     "folderMore": "{{name}} のその他の操作",
     "path": "フォルダのパス",
-    "up": "1つ上の階層へ",
     "folderEmptyTitle": "このフォルダは空です",
     "folderEmptyText": "ここにファイルをドロップするか、アップロードしてください。",
     "folderEmptyViewer": "このフォルダに入れたファイルがここに表示されます。",
-    "move": "移動",
     "moveToMenu": "移動先",
     "moveTitle_other": "{{count}} 件を移動",
     "moveTo": "フォルダ",
@@ -18307,11 +18295,10 @@
     "pushHarderHint": "同時に実行するタスクを増やします: 空けておくメモリは 0.5 GB だけになり、プロセッサーが忙しくても止まりません。あなたのアプリが遅くなることがあります。",
     "belongs": "ワークスペースの所有",
     "belongsHint": "接続した人が抜けても残ります。所有者がいない間は全員が使えます。",
-    "spillOwn": "チームのコンピューターが満杯または不在のときに手伝う",
     "spillOwnHint": "チームのコンピューターが満杯または不在のとき、あなたのエージェントの返信、依頼、ルーティンはここで考えられます。このコンピューターでサインインしている AI アカウントを使います。",
     "spillTeamHint": "エージェントのコンピューターが満杯または不在のとき、その返信、依頼、ルーティンはここで考えられます。オーナーがこのコンピューターでサインインしている AI アカウントを使います。",
     "spillWorkspaceOff": "管理者がワークスペース全体でこれをオフにしました。",
-    "helpUse": "エージェントへの手伝い方",
+    "helpUse": "エージェントを手伝う",
     "helpUses": {
       "off": "手伝わない",
       "help": "予備としてだけ",
@@ -18400,8 +18387,7 @@
     "line": {
       "ready": "エージェントが今すぐ使えます。",
       "busy_other": "{{max}}件中{{count}}件のタスクを実行中",
-      "tasksChange": "ここで同時に実行するタスク: {{max}}。下で変更できます。",
-      "tasksOwner": "ここで同時に実行するタスク: {{max}}。接続した人が変更できます。",
+      "tasksOwner": "接続した人が変更できます。",
       "tasksUpdate": "ここで同時に実行するタスク: {{max}}。ここから変更するには、そのアプリを更新してください。",
       "tasksNoMemory": "今は次のタスクを入れる余裕がありません: 空きメモリは {{gb, number}} GB です。実行中のタスクが終わるか取り消されると、次を開始できます。",
       "tasksNoCpu": "今はプロセッサーが混んでいるため、タスクが遅くなることがあります。",
@@ -20052,10 +20038,8 @@
       "renews": "{{when}}にリセット",
       "added": "{{when}}：+{{value}}"
     },
-    "others": "その他のアカウント",
     "parts": "これまでに使ったエージェント",
     "otherAgents": "その他のエージェント",
-    "idle": "いまはエージェントなし",
     "usedBy": "{{names}}が使用中",
     "usedByCount_other": "{{count}}体のエージェントが使用中",
     "api": "APIキー",
@@ -20063,12 +20047,6 @@
     "apiSpent": "{{budget}}のうち{{spent}}",
     "apiPace": "月末には約{{value}}",
     "apiPaceShort": "{{day}}に予算を超えます",
-    "total": {
-      "month": "トークン（{{month}}）",
-      "last7": "トークン（過去7日間）",
-      "last30": "トークン（過去30日間）",
-      "lastMonth": "トークン（{{month}}）"
-    },
     "responses_other": "{{n}}件の返答",
     "change": {
       "more": "{{than}}{{percent}}多い",
@@ -20081,16 +20059,10 @@
       "last30": "その前の30日間より",
       "lastMonth": "{{month}}より"
     },
-    "cost": {
-      "mixed": "API料金で換算すると{{total}}。うち{{billed}}はキーで支払い、残りはプランに含まれています。",
-      "billed": "APIキーで{{billed}}が請求されています。",
-      "plans": "API料金で{{total}}、プランに含まれています。"
-    },
     "days": {
       "label": "日別・モデル別のトークン",
       "byAccount": "日別・アカウント別のトークン",
-      "average": "平日の平均 · {{value}}",
-      "ahead": "残りの日（今日のペースで）",
+      "byAgent": "日別・エージェント別のトークン",
       "today": "今日",
       "soFar": "これまで"
     },
@@ -20103,15 +20075,101 @@
     "kinds": {
       "label": "種類別のトークン",
       "input": "入力",
-      "inputHint": "モデルが新たに読んだ分",
       "cacheRead": "キャッシュから読み込み",
-      "cacheReadHint": "読んだ量全体の{{percent}}",
       "cacheWrite": "キャッシュに書き込み",
-      "cacheWriteHint": "あとで再利用するため",
-      "output": "出力",
-      "outputHint": "モデルが書いた分"
+      "output": "出力"
+    },
+    "soFar": "{{month}}（現時点）",
+    "tokensIn": "トークン（{{responses}}）",
+    "tokensOnly": "トークン",
+    "shareOf": "チーム全体の{{percent}}",
+    "shareOfAccount": "このアカウントの{{percent}}",
+    "renewsOnly": "リセットは{{day}}です。",
+    "by": {
+      "label": "表示",
+      "agents": "エージェント",
+      "models": "モデル",
+      "accounts": "アカウント"
+    },
+    "first": {
+      "title": "初日",
+      "note": "1マスは{{tokens}}トークンです。1日ごとに列がひとつ増えます。"
+    },
+    "facts": {
+      "label": "数字で見る",
+      "record": "最高記録の日",
+      "night": "0時から7時まで",
+      "each": "1返答あたり",
+      "tokens": "{{n}}トークン",
+      "price": "API価格",
+      "billed": "APIの請求額",
+      "keys": "うち{{billed}}はキーでの支払い"
+    },
+    "when": {
+      "title": "チームが働く時間",
+      "titleOf": "{{name}}が働く時間",
+      "line": "ピークは{{peak}}。返答の{{percent}}は勤務時間外です。",
+      "label": "曜日と時間ごとの返答"
+    },
+    "inside": {
+      "title": "トークンの中身",
+      "saved": "API価格で計算すると、キャッシュで約{{usd}}節約できました。",
+      "cached": "モデルが読んだ内容の{{percent}}はキャッシュからです。"
     },
     "empty": "この期間のAI利用はありません。"
+  },
+  "usageShare": {
+    "title": "共有",
+    "picture": "画像",
+    "pictures": {
+      "city": "街",
+      "team": "チーム",
+      "night": "夜勤",
+      "receipt": "レシート"
+    },
+    "format": "形式",
+    "formats": {
+      "post": "投稿",
+      "story": "ストーリー",
+      "wide": "横長"
+    },
+    "light": "明るさ",
+    "day": "昼",
+    "dark": "夜",
+    "workspace": "ワークスペース名",
+    "names": "エージェント名",
+    "cost": "金額（ドル）",
+    "toChat": "会話に送る",
+    "search": "会話を検索",
+    "sent": "画像を送信しました。",
+    "failed": "画像を作成できませんでした。もう一度お試しください。",
+    "recap": "振り返り",
+    "shareThis": "これを共有",
+    "previous": "前へ",
+    "next": "次へ",
+    "pause": "一時停止",
+    "play": "再生"
+  },
+  "usagePoster": {
+    "unit": "トークン、うちのAIチームのツケで",
+    "line_other": "{{count}}日間で{{responses}}",
+    "lead": "{{name}}がチームを引っ張りました。",
+    "leadAnonymous": "ひとりのエージェントがチームを引っ張りました。",
+    "leadLine": "チームの返答{{total}}件のうち{{n}}件",
+    "agent": "エージェント{{n}}",
+    "others": "その他",
+    "night_other": "件の返答、みんなが寝ている間に。",
+    "receipt": {
+      "title": "レシート",
+      "bill": "うちのAIチームのお会計。",
+      "agent": "エージェント",
+      "responses": "返答",
+      "tokens": "トークン",
+      "night": "深夜の返答",
+      "sleep": "睡眠時間",
+      "total": "合計",
+      "thanks": "またのご利用をお待ちしています"
+    }
   },
   "peopleUsage": {
     "tabs": {
@@ -22078,7 +22136,6 @@
       "chromeMissingAdmin": "{{computer}}には、ブラウザの動作に必要なGoogle Chromeがありません。管理者がそのコンピューターでagentes.chatのインストーラーをもう一度実行する必要があります。",
       "chromeMissingCloud": "{{computer}}にGoogle Chromeがありません。これはagentes.chat側で対応します。しばらくしてからもう一度お試しください。",
       "chromeOutdated": "{{computer}}のGoogle Chromeは、このブラウザが前回動いていたものより古いバージョンです。そちらで更新してから、もう一度お試しください。",
-      "backTitle": "{{name}}に返す",
       "backLabel": "{{name}}へのメモ",
       "backPlaceholder": "任意: {{name}}に伝えておくことはありますか？",
       "addNote": "メモを残す",
@@ -23191,7 +23248,6 @@
       "send": "送信",
       "sent": "{{name}}がウィジェットを作り直しています。",
       "updated": "更新済み",
-      "rename": "名前を変更",
       "edit": "ウィジェットを編集",
       "editShort": "編集",
       "preview": "プレビュー",
@@ -23246,7 +23302,6 @@
       "label": "ダッシュボードに固定",
       "done": "{{where}}に固定しました",
       "doneUpdating": "{{where}}に固定しました · {{name}}が{{schedule}}作り直します",
-      "subtitle": "グラフのデータを保持します。担当エージェントが最新に保つこともできます。",
       "open": "開く"
     },
     "home": "マイホーム",
@@ -23295,24 +23350,11 @@
     "audience": {
       "label": "見られる人",
       "workspace": "ワークスペース全体",
-      "workspaceHint_other": "{{count}}人のメンバー全員が見られ、ダッシュボードから開けます",
       "roles": "ロール",
-      "rolesHint": "選んだロールのいずれかを持つ人だけ",
       "private": "あなただけ",
       "privateHint": "共有するまでほかの人には見えません",
       "noRoles": "ワークスペースにはまだロールがありません。",
       "people_other": "{{count}}人"
-    },
-    "edit": {
-      "label": "編集できる人",
-      "viewers": "見られる人",
-      "owner": "あなたと管理者だけ",
-      "roles": "またはこれらのロールを持つ人",
-      "twoRoles": "{{first}}と{{second}}",
-      "manyRoles_other": "{{count}}個のロール",
-      "cantSee": "このダッシュボードを見られません",
-      "someRoles": "一部のロール",
-      "rolesNote": "これらのロールを持つ人は、ダッシュボードを見られる場合に編集できます。あなたと管理者はいつでも編集できます。"
     },
     "meta": {
       "by": "{{name}}が作成",
@@ -23322,15 +23364,7 @@
     },
     "share": {
       "action": "共有",
-      "title": "「{{title}}」を共有",
-      "access": "アクセスできる人",
-      "you": "{{name}}（あなた）",
-      "owner": "ワークスペースのオーナー",
-      "edits": "編集できる",
-      "sees": "閲覧できる",
-      "none": "閲覧不可",
-      "copyLink": "リンクをコピー",
-      "copied": "リンクをコピーしました",
+      "addRole": "ロールを追加",
       "save": "保存",
       "nowWorkspace": "「{{title}}」はワークスペースのものになりました",
       "nowPrivate": "「{{title}}」はあなただけが見られます",
@@ -23348,7 +23382,7 @@
     },
     "empty": {
       "title": "数字をひと目で確認",
-      "text": "エージェントにウィジェットを頼むか、チャットのブロックをピン留めすると、ここで更新され続けます。",
+      "text": "エージェントにウィジェットを頼むか、チャットのグラフをピン留めすると、ここで更新され続けます。",
       "viewer": "このダッシュボードを編集できる人がウィジェットを追加すると、ここに表示されます。"
     },
     "first": {
@@ -23358,7 +23392,6 @@
     },
     "create": {
       "title": "新しいダッシュボード",
-      "subtitle": "ウィジェットを1ページにまとめます。あなた用にもチーム用にも。",
       "name": "名前",
       "namePlaceholder": "例: 売上、ブラックフライデー、四半期の目標",
       "askHint": "チャットでエージェントに作成を頼むこともできます。",
@@ -23377,7 +23410,7 @@
       "destination": "追加先",
       "create": "ウィジェットを作成",
       "pin": "固定",
-      "fromChat": "エージェントがチャットで送ったブロック",
+      "fromChat": "エージェントがチャットで送ったグラフ",
       "keepUpdated": "最新に保つ",
       "onlyPin": "いいえ、固定だけ",
       "noBlocks": "会話にはまだグラフがありません。",
@@ -23397,8 +23430,7 @@
         "noRoutine": "ルーティンなし: 頼んだときに更新します",
         "alert": "{{condition}}なら「あなたの対応待ち」でアラート",
         "redoes": "{{name}}が{{schedule}}作り直します",
-        "redoesHint": "ルーティンで更新し、チャットにメッセージは送りません",
-        "noRedoHint": "メニューから更新を頼めます"
+        "redoesHint": "ルーティンで更新し、チャットにメッセージは送りません"
       },
       "created": "ウィジェットを{{where}}に追加しました",
       "test": "テスト",
@@ -23408,13 +23440,13 @@
       "testFailed": "うまくいきませんでした：{{reason}}",
       "tryAgain": "もう一度試す",
       "titleField": "タイトル",
-      "titlePlaceholder": "タイトル · テスト時に{{name}}が提案します",
+      "titlePlaceholder": "タイトル（任意）",
       "cardSubtitle": "見たい内容をカードに書いてください。",
-      "pinTitle": "チャットのブロックを固定",
+      "pinTitle": "チャットのグラフを固定",
       "pinSubtitle": "カードはチャットから作られます。タイトルと、作り直すかどうかを選べます。",
-      "pickFromChat": "エージェントがすでに送ったブロックを選んでください：",
-      "orPin": "またはチャットに届いたブロックを固定",
-      "repick": "別のブロックを選ぶ",
+      "pickFromChat": "エージェントがすでに送ったグラフを選んでください：",
+      "orPin": "またはチャットのグラフを固定",
+      "repick": "別のグラフを選ぶ",
       "formatAuto": "自動の形式",
       "enterTests": "Enterで再テスト",
       "quoted": "「{{ask}}」",
@@ -23666,7 +23698,6 @@
     "copy": "公開リンクをコピー",
     "copied": "公開リンクをコピーしました",
     "manualCopy": "選択したリンクを手動でコピーしてください。",
-    "workspace": "内部リンクをコピー",
     "create": "公開リンクを作成",
     "createDay": "24 時間有効なリンクを作成",
     "renew": "24 時間更新",
@@ -23681,7 +23712,7 @@
     "day": "24 時間",
     "file": "リンクを知っている人は誰でもログインせずにこのバージョンを閲覧、ダウンロードできます。",
     "loading": "リンクを確認中",
-    "failed": "リンクを確認できませんでした。もう一度お試しください。",
+    "failed": "リンクを確認できませんでした。",
     "review": "ファイルまたはリンクが変更されました。新しいリンクを作成する前に確認してください。",
     "unavailable": "このリンクは利用できません",
     "unavailableText": "期限切れか、無効になった可能性があります。新しいリンクをリクエストしてください。",
@@ -23710,7 +23741,7 @@
     "copyLink": "リンクをコピー",
     "copied": "リンクをコピーしました。",
     "onlyHere": "この会話にいない人はリンクを開けません。",
-    "readOnly": "閲覧できる人を変えられるのは、会話にいる人だけです。",
+    "readOnly": "見られる人を変更できるのは、この会話の参加者だけです。",
     "onlyYouLink": "このリンクを開けるのはあなただけです。",
     "onlyMakerLink": "このリンクを開けるのは{{name}}だけです。",
     "readOnlyDrive": "閲覧できる人を変えられるのは、ファイルを作成した人と管理者だけです。",
@@ -24625,7 +24656,6 @@
     },
     "doc": {
       "body": "ドキュメントのテキスト",
-      "title": "ドキュメントのタイトル",
       "placeholder": "書き始めるか、会話でエージェントに頼んでください",
       "toolbar": "ドキュメントツール",
       "undo": "元に戻す",
@@ -26099,6 +26129,7 @@
     "invitePeople": "メンバー",
     "inviteAgents": "エージェント",
     "inviteJoins": "まだこのチャンネルにいません",
+    "inviteIn": "すでに通話中",
     "ringing": "呼び出し中",
     "inProgress": "通話中",
     "nobody": "通話には誰もいません",
@@ -26171,7 +26202,8 @@
     "raiseHand": "手を挙げる",
     "control": {
       "shared": "あなたが操作中です。この画面は通話中の全員に見えています。",
-      "alone": "あなたが操作中です。この画面はあなたにだけ見えています。"
+      "alone": "あなたが操作中です。この画面はあなたにだけ見えています。",
+      "takenOver": "{{person}}が{{agent}}のコンピューターを操作中です"
     },
     "popOut": "別ウィンドウで開く",
     "backToApp": "アプリに戻る",
@@ -26193,10 +26225,21 @@
       "unpinName": "{{name}}の固定を解除",
       "muteForAll": "全員に対してミュート",
       "mutedForYou": "あなたにはミュート中",
+      "stopScreen": "{{name}}の画面の共有を停止",
       "poorLink": "接続が不安定です",
       "weakLink": "{{name}}の接続が不安定です",
       "cameraStuck": "ほかの人にはあなたのカメラが見えていません",
       "remove": "通話から外す"
+    },
+    "ai": {
+      "notYou": "あなたには返信不可",
+      "gettingReady": "準備中",
+      "failing": "AIが応答なし",
+      "gettingReadyLine": "{{name}}のコンピューターを準備しています。少ししてからもう一度聞いてください。",
+      "failingLine": "{{name}}のAIが時間内に応答しませんでした。少ししてからもう一度聞いてください。",
+      "fixOwner": "{{owner}}または管理者が解決できます。",
+      "fixAdmins": "解決できるのは管理者だけです。",
+      "details": "{{status}}。{{name}}が応答しない理由"
     },
     "joiningSoon": "{{name}}はまもなく参加します",
     "capped": "今月の音声時間を使い切りました。{{name}}は引き続き聞いてメモを取り、チャットで返答します。音声は{{date}}に戻ります。",
@@ -26265,6 +26308,7 @@
       "input": "続ける前に、チャットで必要なものをお願いします。",
       "failed": "最後までできませんでした。少ししてからもう一度頼んでください。",
       "noAi": "今は使えるAIがないため、まだできません。足りないものはチャットに表示されています。",
+      "inTurn": "先にほかの作業を終わらせます。これはそのあとすぐにやります。",
       "wait": {
         "plan": "プランが上限に達しました。リセットされ次第、取りかかります。",
         "planAt": "プランが上限に達しました。リセットされる{{when}}に取りかかります。",

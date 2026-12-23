@@ -7675,7 +7675,7 @@
     }
   },
   "channel.callAgent": {
-    "value": "Call an agent"
+    "value": "Mention an agent"
   },
   "channel.callAgentMenu": {
     "value": "Agents in this channel"
@@ -11526,6 +11526,9 @@
   "agentActions.routineFields.report": {
     "value": "when it posts"
   },
+  "agentActions.routineFields.model": {
+    "value": "the model"
+  },
   "agentActions.someFields": {
     "value": "some fields"
   },
@@ -14749,9 +14752,6 @@
   },
   "home.waiting.title": {
     "value": "Waiting on you"
-  },
-  "home.waiting.hint": {
-    "value": "Approval requests, questions and mentions appear here."
   },
   "home.working.title": {
     "value": "Working now"
@@ -24033,6 +24033,15 @@
   "routines.panel.ownActions": {
     "value": "Does on its own"
   },
+  "routines.panel.model": {
+    "value": "Model"
+  },
+  "routines.model.agents": {
+    "value": "Same as {{name}}"
+  },
+  "routines.model.hint": {
+    "value": "Only this routine's runs use it. A lighter model spends less and handles simple checks."
+  },
   "routines.ownActions.hint": {
     "value": "Every run does these in your connected apps without asking, and other ordinary changes too. Other sends, deletes, payments and invites ask a person first. If the agent always asks, everything asks. If it never asks, nothing does."
   },
@@ -27644,10 +27653,10 @@
     "value": "Sunday"
   },
   "recurrence.onDay": {
-    "value": "On day"
+    "value": "Date"
   },
   "recurrence.onThe": {
-    "value": "On the"
+    "value": "Weekday"
   },
   "recurrence.nth.one": {
     "value": "{{n}}st"
@@ -27665,7 +27674,7 @@
     "value": "last"
   },
   "recurrence.lastBusinessDay": {
-    "value": "On the last weekday"
+    "value": "Last weekday"
   },
   "recurrence.yearlyOn": {
     "value": "Every year on {{date}}"
@@ -27680,7 +27689,7 @@
     "value": "Remove time"
   },
   "recurrence.from": {
-    "value": "Starting at"
+    "value": "First run at"
   },
   "recurrence.period": {
     "value": "Period"
@@ -28661,18 +28670,6 @@
   "skills.page.fromZip": {
     "value": "Upload a .zip"
   },
-  "skills.page.haveOne": {
-    "value": "Have a skill ready?"
-  },
-  "skills.page.fromLinkLower": {
-    "value": "Bring it from a GitHub link"
-  },
-  "skills.page.or": {
-    "value": "or"
-  },
-  "skills.page.fromZipLower": {
-    "value": "upload a .zip"
-  },
   "skills.page.filters": {
     "value": "Filter skills"
   },
@@ -28730,9 +28727,6 @@
   "skills.teach.help": {
     "value": "Explain it as you would to someone new on the team. {{name}} writes the skill."
   },
-  "skills.teach.writer": {
-    "value": "Your right hand"
-  },
   "skills.teach.placeholder": {
     "value": "E.g.: every Monday, take the refund requests from the support inbox, check they're within 7 days and answer each customer."
   },
@@ -28741,12 +28735,6 @@
   },
   "skills.teach.nobody": {
     "value": "No agent yet"
-  },
-  "skills.teach.forTeam": {
-    "value": "The whole team"
-  },
-  "skills.teach.forMe": {
-    "value": "Just me"
   },
   "skills.teach.haveOne": {
     "value": "Have one ready?"
@@ -28832,9 +28820,6 @@
   "skills.one.nobody": {
     "value": "No agent yet"
   },
-  "skills.one.change": {
-    "value": "Change"
-  },
   "skills.one.week": {
     "value": "This week"
   },
@@ -28846,18 +28831,6 @@
   },
   "skills.one.notUsed": {
     "value": "Not used yet"
-  },
-  "skills.one.lastChange": {
-    "value": "Last change"
-  },
-  "skills.one.byLink": {
-    "value": "From its link, {{when}}"
-  },
-  "skills.one.someone": {
-    "value": "Someone"
-  },
-  "skills.one.never": {
-    "value": "None yet"
   },
   "skills.one.from": {
     "value": "Where it came from"
@@ -30228,7 +30201,7 @@
     "value": "command"
   },
   "composer.add.mention": {
-    "value": "Call an agent"
+    "value": "Mention an agent"
   },
   "composer.format.toolbar": {
     "value": "Formatting"
@@ -30740,6 +30713,9 @@
   "media.gifMark": {
     "value": "GIF"
   },
+  "media.gifGone": {
+    "value": "GIF no longer available"
+  },
   "media.giphy": {
     "value": "GIPHY"
   },
@@ -30834,7 +30810,7 @@
     "value": "No GIFs found. Try another word."
   },
   "media.gifs.error": {
-    "value": "Couldn't search GIFs right now."
+    "value": "Couldn't load GIFs. Check your connection."
   },
   "media.gifs.retry": {
     "value": "Try again"
@@ -30883,6 +30859,9 @@
   },
   "media.stickers.empty": {
     "value": "No stickers found."
+  },
+  "media.stickers.noAgents": {
+    "value": "Add an agent to get its stickers."
   },
   "correctionAsk.title": {
     "value": "Want {{name}} to redo it or explain what was missing?"
@@ -31405,12 +31384,6 @@
   },
   "codeSessions.list.empty": {
     "value": "Sessions you start or join show up here."
-  },
-  "codeSessions.home.mode": {
-    "value": "Coding mode"
-  },
-  "codeSessions.home.was": {
-    "value": "Chat mode"
   },
   "codeSessions.home.beta": {
     "value": "Beta"
@@ -32872,9 +32845,6 @@
   "wiki.useStarter": {
     "value": "Use the suggested structure"
   },
-  "wiki.starter": {
-    "value": "Suggested structure"
-  },
   "wiki.starterPages.overview": {
     "value": "Overview"
   },
@@ -33116,7 +33086,7 @@
     "value": "See the graph"
   },
   "wiki.graphText": {
-    "value": "Each dot is a page and each line a [[link]]. Click to open."
+    "value": "Each dot is a page and each line a link. Click to open."
   },
   "wiki.graphAgents": {
     "value": "Written by agents"
@@ -33381,9 +33351,6 @@
   },
   "wiki.trash.none": {
     "value": "The trash is empty."
-  },
-  "wiki.trash.restore": {
-    "value": "Restore"
   },
   "wiki.trash.restoreMany": {
     "value": {
@@ -35642,7 +35609,7 @@
     "value": "Clear selection"
   },
   "drive.copyLinks": {
-    "value": "Copy internal links"
+    "value": "Copy links"
   },
   "drive.linksCopied": {
     "value": {
@@ -35803,12 +35770,6 @@
   "drive.trashBy": {
     "value": "{{name}} · deleted {{when}}"
   },
-  "drive.daysLeft": {
-    "value": {
-      "one": "{{count}} day",
-      "other": "{{count}} days"
-    }
-  },
   "drive.goneIn": {
     "value": {
       "one": "gone in {{count}} day",
@@ -35848,9 +35809,6 @@
   "drive.path": {
     "value": "Folder path"
   },
-  "drive.up": {
-    "value": "Up one level"
-  },
   "drive.folderEmptyTitle": {
     "value": "This folder is empty"
   },
@@ -35859,9 +35817,6 @@
   },
   "drive.folderEmptyViewer": {
     "value": "Files put in this folder show up here."
-  },
-  "drive.move": {
-    "value": "Move"
   },
   "drive.moveToMenu": {
     "value": "Move to"
@@ -46243,9 +46198,6 @@
   "devices.belongsHint": {
     "value": "It stays when the person who connected it leaves, and everyone can use it while nobody owns it."
   },
-  "devices.spillOwn": {
-    "value": "Help when the team's computer is full or away"
-  },
   "devices.spillOwnHint": {
     "value": "When the team's computer is full or away, your agents' replies, asks and routines can think here, using the AI accounts signed in on this computer."
   },
@@ -46256,7 +46208,7 @@
     "value": "An admin turned this off for the workspace."
   },
   "devices.helpUse": {
-    "value": "How it helps your agents"
+    "value": "Help your agents"
   },
   "devices.helpUses.off": {
     "value": "Doesn't help"
@@ -46498,11 +46450,8 @@
       "other": "{{count}} of {{max}} tasks running"
     }
   },
-  "devices.line.tasksChange": {
-    "value": "Tasks at once here: {{max}}. Change it below."
-  },
   "devices.line.tasksOwner": {
-    "value": "Tasks at once here: {{max}}. The person who connected it can change that."
+    "value": "The person who connected it can change that."
   },
   "devices.line.tasksUpdate": {
     "value": "Tasks at once here: {{max}}. Update its app to change that from here."
@@ -50677,17 +50626,11 @@
   "usageOverview.chart.added": {
     "value": "{{when}}: +{{value}}"
   },
-  "usageOverview.others": {
-    "value": "Other accounts"
-  },
   "usageOverview.parts": {
     "value": "Who used it so far"
   },
   "usageOverview.otherAgents": {
     "value": "other agents"
-  },
-  "usageOverview.idle": {
-    "value": "No agent on them now"
   },
   "usageOverview.usedBy": {
     "value": "used by {{names}}"
@@ -50712,18 +50655,6 @@
   },
   "usageOverview.apiPaceShort": {
     "value": "over the budget {{day}}"
-  },
-  "usageOverview.total.month": {
-    "value": "tokens in {{month}}"
-  },
-  "usageOverview.total.last7": {
-    "value": "tokens in the last 7 days"
-  },
-  "usageOverview.total.last30": {
-    "value": "tokens in the last 30 days"
-  },
-  "usageOverview.total.lastMonth": {
-    "value": "tokens in {{month}}"
   },
   "usageOverview.responses": {
     "value": {
@@ -50752,26 +50683,14 @@
   "usageOverview.than.lastMonth": {
     "value": "than {{month}}"
   },
-  "usageOverview.cost.mixed": {
-    "value": "{{total}} at API prices: {{billed}} paid through the key, the plans cover the rest."
-  },
-  "usageOverview.cost.billed": {
-    "value": "{{billed}} charged through the API key."
-  },
-  "usageOverview.cost.plans": {
-    "value": "{{total}} at API prices, covered by the plans."
-  },
   "usageOverview.days.label": {
     "value": "Tokens by day and model"
   },
   "usageOverview.days.byAccount": {
     "value": "Tokens by day and account"
   },
-  "usageOverview.days.average": {
-    "value": "weekday average · {{value}}"
-  },
-  "usageOverview.days.ahead": {
-    "value": "the days left, at today's pace"
+  "usageOverview.days.byAgent": {
+    "value": "Tokens by day and agent"
   },
   "usageOverview.days.today": {
     "value": "today"
@@ -50809,29 +50728,233 @@
   "usageOverview.kinds.input": {
     "value": "Input"
   },
-  "usageOverview.kinds.inputHint": {
-    "value": "what the models read fresh"
-  },
   "usageOverview.kinds.cacheRead": {
     "value": "Read from cache"
-  },
-  "usageOverview.kinds.cacheReadHint": {
-    "value": "{{percent}} of everything they read"
   },
   "usageOverview.kinds.cacheWrite": {
     "value": "Written to cache"
   },
-  "usageOverview.kinds.cacheWriteHint": {
-    "value": "to reuse later"
-  },
   "usageOverview.kinds.output": {
     "value": "Output"
   },
-  "usageOverview.kinds.outputHint": {
-    "value": "what the models wrote"
+  "usageOverview.soFar": {
+    "value": "{{month}} so far"
+  },
+  "usageOverview.tokensIn": {
+    "value": "tokens in {{responses}}"
+  },
+  "usageOverview.tokensOnly": {
+    "value": "tokens"
+  },
+  "usageOverview.shareOf": {
+    "value": "{{percent}} of the team's use"
+  },
+  "usageOverview.shareOfAccount": {
+    "value": "{{percent}} of this account's use"
+  },
+  "usageOverview.renewsOnly": {
+    "value": "It only renews {{day}}."
+  },
+  "usageOverview.by.label": {
+    "value": "View by"
+  },
+  "usageOverview.by.agents": {
+    "value": "Agents"
+  },
+  "usageOverview.by.models": {
+    "value": "Models"
+  },
+  "usageOverview.by.accounts": {
+    "value": "Accounts"
+  },
+  "usageOverview.first.title": {
+    "value": "First day"
+  },
+  "usageOverview.first.note": {
+    "value": "Each square is {{tokens}} tokens. The month gains a column every day."
+  },
+  "usageOverview.facts.label": {
+    "value": "In numbers"
+  },
+  "usageOverview.facts.record": {
+    "value": "Record day"
+  },
+  "usageOverview.facts.night": {
+    "value": "Midnight to 7 AM"
+  },
+  "usageOverview.facts.each": {
+    "value": "Per response"
+  },
+  "usageOverview.facts.tokens": {
+    "value": "{{n}} tokens"
+  },
+  "usageOverview.facts.price": {
+    "value": "API price"
+  },
+  "usageOverview.facts.billed": {
+    "value": "Charged by the API"
+  },
+  "usageOverview.facts.keys": {
+    "value": "{{billed}} paid through the key"
+  },
+  "usageOverview.when.title": {
+    "value": "When the team works"
+  },
+  "usageOverview.when.titleOf": {
+    "value": "When {{name}} works"
+  },
+  "usageOverview.when.line": {
+    "value": "Peak: {{peak}}. {{percent}} of the responses come outside office hours."
+  },
+  "usageOverview.when.label": {
+    "value": "Responses by weekday and hour"
+  },
+  "usageOverview.inside.title": {
+    "value": "Inside the tokens"
+  },
+  "usageOverview.inside.saved": {
+    "value": "At the API price, the cache saved about {{usd}}."
+  },
+  "usageOverview.inside.cached": {
+    "value": "{{percent}} of what the models read came from the cache."
   },
   "usageOverview.empty": {
     "value": "No AI use in this period."
+  },
+  "usageShare.title": {
+    "value": "Share"
+  },
+  "usageShare.picture": {
+    "value": "Picture"
+  },
+  "usageShare.pictures.city": {
+    "value": "City"
+  },
+  "usageShare.pictures.team": {
+    "value": "Team"
+  },
+  "usageShare.pictures.night": {
+    "value": "Night shift"
+  },
+  "usageShare.pictures.receipt": {
+    "value": "Receipt"
+  },
+  "usageShare.format": {
+    "value": "Format"
+  },
+  "usageShare.formats.post": {
+    "value": "Post"
+  },
+  "usageShare.formats.story": {
+    "value": "Story"
+  },
+  "usageShare.formats.wide": {
+    "value": "Landscape"
+  },
+  "usageShare.light": {
+    "value": "Light"
+  },
+  "usageShare.day": {
+    "value": "Day"
+  },
+  "usageShare.dark": {
+    "value": "Night"
+  },
+  "usageShare.workspace": {
+    "value": "Workspace name"
+  },
+  "usageShare.names": {
+    "value": "Agent names"
+  },
+  "usageShare.cost": {
+    "value": "Dollar amount"
+  },
+  "usageShare.toChat": {
+    "value": "Send to a conversation"
+  },
+  "usageShare.search": {
+    "value": "Search conversations"
+  },
+  "usageShare.sent": {
+    "value": "Picture sent."
+  },
+  "usageShare.failed": {
+    "value": "The picture couldn't be made. Try again."
+  },
+  "usageShare.recap": {
+    "value": "Recap"
+  },
+  "usageShare.shareThis": {
+    "value": "Share this one"
+  },
+  "usageShare.previous": {
+    "value": "Previous"
+  },
+  "usageShare.next": {
+    "value": "Next"
+  },
+  "usageShare.pause": {
+    "value": "Pause"
+  },
+  "usageShare.play": {
+    "value": "Play"
+  },
+  "usagePoster.unit": {
+    "value": "tokens on our AI team's tab"
+  },
+  "usagePoster.line": {
+    "value": {
+      "one": "{{responses}} in {{count}} day",
+      "other": "{{responses}} in {{count}} days"
+    }
+  },
+  "usagePoster.lead": {
+    "value": "{{name}} carried the team."
+  },
+  "usagePoster.leadAnonymous": {
+    "value": "One agent carried the team."
+  },
+  "usagePoster.leadLine": {
+    "value": "{{n}} of the team's {{total}} responses"
+  },
+  "usagePoster.agent": {
+    "value": "Agent {{n}}"
+  },
+  "usagePoster.others": {
+    "value": "Others"
+  },
+  "usagePoster.night": {
+    "value": {
+      "one": "response while we slept.",
+      "other": "responses while we slept."
+    }
+  },
+  "usagePoster.receipt.title": {
+    "value": "RECEIPT"
+  },
+  "usagePoster.receipt.bill": {
+    "value": "Our AI team's tab."
+  },
+  "usagePoster.receipt.agent": {
+    "value": "AGENT"
+  },
+  "usagePoster.receipt.responses": {
+    "value": "RESP."
+  },
+  "usagePoster.receipt.tokens": {
+    "value": "TOKENS"
+  },
+  "usagePoster.receipt.night": {
+    "value": "Overnight"
+  },
+  "usagePoster.receipt.sleep": {
+    "value": "Hours of sleep"
+  },
+  "usagePoster.receipt.total": {
+    "value": "TOTAL"
+  },
+  "usagePoster.receipt.thanks": {
+    "value": "thank you, come again"
   },
   "peopleUsage.tabs.summary": {
     "value": "Summary"
@@ -55519,9 +55642,6 @@
   "browser.inCard.chromeOutdated": {
     "value": "Google Chrome on {{computer}} is older than the one this browser last ran on. Update it there, then try again."
   },
-  "browser.inCard.backTitle": {
-    "value": "Hand back to {{name}}"
-  },
   "browser.inCard.backLabel": {
     "value": "Note for {{name}}"
   },
@@ -58166,9 +58286,6 @@
   "widgets.panel.updated": {
     "value": "Updated"
   },
-  "widgets.panel.rename": {
-    "value": "Rename"
-  },
   "widgets.panel.edit": {
     "value": "Edit widget"
   },
@@ -58301,9 +58418,6 @@
   "widgets.pin.doneUpdating": {
     "value": "Pinned to {{where}} · {{name}} redoes it {{schedule}}"
   },
-  "widgets.pin.subtitle": {
-    "value": "It keeps the chart's data. Its agent can also keep it up to date."
-  },
   "widgets.pin.open": {
     "value": "Open"
   },
@@ -58415,17 +58529,8 @@
   "dashboards.audience.workspace": {
     "value": "Whole workspace"
   },
-  "dashboards.audience.workspaceHint": {
-    "value": {
-      "one": "{{count}} member sees it and finds it in Dashboards",
-      "other": "All {{count}} members see it and find it in Dashboards"
-    }
-  },
   "dashboards.audience.roles": {
     "value": "Roles"
-  },
-  "dashboards.audience.rolesHint": {
-    "value": "Only people with one of the chosen roles"
   },
   "dashboards.audience.private": {
     "value": "Only you"
@@ -58441,36 +58546,6 @@
       "one": "{{count}} person",
       "other": "{{count}} people"
     }
-  },
-  "dashboards.edit.label": {
-    "value": "Who edits"
-  },
-  "dashboards.edit.viewers": {
-    "value": "Whoever sees it"
-  },
-  "dashboards.edit.owner": {
-    "value": "Only you and admins"
-  },
-  "dashboards.edit.roles": {
-    "value": "Or people with these roles"
-  },
-  "dashboards.edit.twoRoles": {
-    "value": "{{first}} and {{second}}"
-  },
-  "dashboards.edit.manyRoles": {
-    "value": {
-      "one": "{{count}} role",
-      "other": "{{count}} roles"
-    }
-  },
-  "dashboards.edit.cantSee": {
-    "value": "Doesn't see this dashboard"
-  },
-  "dashboards.edit.someRoles": {
-    "value": "Some roles"
-  },
-  "dashboards.edit.rolesNote": {
-    "value": "People with these roles edit it when they also see it. You and admins always do."
   },
   "dashboards.meta.by": {
     "value": "Created by {{name}}"
@@ -58490,32 +58565,8 @@
   "dashboards.share.action": {
     "value": "Share"
   },
-  "dashboards.share.title": {
-    "value": "Share “{{title}}”"
-  },
-  "dashboards.share.access": {
-    "value": "Who has access"
-  },
-  "dashboards.share.you": {
-    "value": "{{name}} (you)"
-  },
-  "dashboards.share.owner": {
-    "value": "Workspace owner"
-  },
-  "dashboards.share.edits": {
-    "value": "Edits"
-  },
-  "dashboards.share.sees": {
-    "value": "Sees"
-  },
-  "dashboards.share.none": {
-    "value": "Doesn't see"
-  },
-  "dashboards.share.copyLink": {
-    "value": "Copy link"
-  },
-  "dashboards.share.copied": {
-    "value": "Link copied"
+  "dashboards.share.addRole": {
+    "value": "Add a role"
   },
   "dashboards.share.save": {
     "value": "Save"
@@ -58557,7 +58608,7 @@
     "value": "Track your numbers"
   },
   "dashboards.empty.text": {
-    "value": "Ask an agent for a widget or pin a block from the chat, and it stays up to date here."
+    "value": "Ask an agent for a widget or pin a chart from the chat, and it stays up to date here."
   },
   "dashboards.empty.viewer": {
     "value": "Whoever edits this dashboard adds widgets, and they show up here."
@@ -58573,9 +58624,6 @@
   },
   "dashboards.create.title": {
     "value": "New dashboard"
-  },
-  "dashboards.create.subtitle": {
-    "value": "Widgets together on one page, for you or for the team."
   },
   "dashboards.create.name": {
     "value": "Name"
@@ -58626,7 +58674,7 @@
     "value": "Pin"
   },
   "dashboards.newWidget.fromChat": {
-    "value": "Blocks the agents sent in chat"
+    "value": "Charts the agents sent in chat"
   },
   "dashboards.newWidget.keepUpdated": {
     "value": "Keep it updated"
@@ -58679,9 +58727,6 @@
   "dashboards.newWidget.steps.redoesHint": {
     "value": "With a routine, no chat message"
   },
-  "dashboards.newWidget.steps.noRedoHint": {
-    "value": "You can ask for an update in the menu"
-  },
   "dashboards.newWidget.created": {
     "value": "Widget added to {{where}}"
   },
@@ -58707,25 +58752,25 @@
     "value": "Title"
   },
   "dashboards.newWidget.titlePlaceholder": {
-    "value": "Title · {{name}} suggests one on the test"
+    "value": "Title (optional)"
   },
   "dashboards.newWidget.cardSubtitle": {
     "value": "Write on the card what you want to see."
   },
   "dashboards.newWidget.pinTitle": {
-    "value": "Pin a block from the chat"
+    "value": "Pin a chart from the chat"
   },
   "dashboards.newWidget.pinSubtitle": {
     "value": "The card comes from the chat. You choose its title and whether it is redone."
   },
   "dashboards.newWidget.pickFromChat": {
-    "value": "Choose a block an agent already sent:"
+    "value": "Choose a chart an agent already sent:"
   },
   "dashboards.newWidget.orPin": {
-    "value": "Or pin a block that already came in the chat"
+    "value": "Or pin a chart from the chat"
   },
   "dashboards.newWidget.repick": {
-    "value": "Choose another block"
+    "value": "Choose another chart"
   },
   "dashboards.newWidget.formatAuto": {
     "value": "Automatic format"
@@ -59393,9 +59438,6 @@
   "publicLink.manualCopy": {
     "value": "Copy the selected link manually."
   },
-  "publicLink.workspace": {
-    "value": "Copy internal link"
-  },
   "publicLink.create": {
     "value": "Create public link"
   },
@@ -59439,7 +59481,7 @@
     "value": "Checking the link"
   },
   "publicLink.failed": {
-    "value": "Couldn’t check this link. Try again."
+    "value": "Couldn’t check this link."
   },
   "publicLink.review": {
     "value": "The file or its link changed. Review it before creating a new link."
@@ -59520,7 +59562,7 @@
     "value": "People outside this conversation won't open the link."
   },
   "share.readOnly": {
-    "value": "Only who's in the conversation changes who sees it."
+    "value": "Only people in this conversation can change who sees it."
   },
   "share.onlyYouLink": {
     "value": "Only you can open this link."
@@ -61529,9 +61571,6 @@
   },
   "live.doc.body": {
     "value": "Document text"
-  },
-  "live.doc.title": {
-    "value": "Document title"
   },
   "live.doc.placeholder": {
     "value": "Start writing, or ask an agent in the conversation"
@@ -65367,6 +65406,9 @@
   "call.inviteJoins": {
     "value": "Not in this channel yet"
   },
+  "call.inviteIn": {
+    "value": "Already in the call"
+  },
   "call.ringing": {
     "value": "Ringing"
   },
@@ -65541,6 +65583,9 @@
   "call.raiseHand": {
     "value": "Raise your hand"
   },
+  "call.control.takenOver": {
+    "value": "{{person}} is now in control of {{agent}}'s computer"
+  },
   "call.popOut": {
     "value": "Pop out"
   },
@@ -65598,6 +65643,9 @@
   "call.tile.mutedForYou": {
     "value": "Muted for you"
   },
+  "call.tile.stopScreen": {
+    "value": "Stop sharing {{name}}'s screen"
+  },
   "call.tile.poorLink": {
     "value": "Weak connection"
   },
@@ -65609,6 +65657,30 @@
   },
   "call.tile.remove": {
     "value": "Remove from the call"
+  },
+  "call.ai.notYou": {
+    "value": "Can't answer you"
+  },
+  "call.ai.gettingReady": {
+    "value": "Getting ready"
+  },
+  "call.ai.failing": {
+    "value": "AI not responding"
+  },
+  "call.ai.gettingReadyLine": {
+    "value": "{{name}}'s computer is getting ready. Ask again in a moment."
+  },
+  "call.ai.failingLine": {
+    "value": "{{name}}'s AI didn't answer in time. Ask again in a moment."
+  },
+  "call.ai.fixOwner": {
+    "value": "{{owner}} or an admin can fix it."
+  },
+  "call.ai.fixAdmins": {
+    "value": "Only an admin can fix it."
+  },
+  "call.ai.details": {
+    "value": "{{status}}. Why {{name}} isn't answering"
   },
   "call.joiningSoon": {
     "value": "{{name}} will join in a moment"
@@ -65771,6 +65843,9 @@
   },
   "call.spoken.noAi": {
     "value": "I have no AI to work with right now, so I can't do this yet. The chat shows what's missing."
+  },
+  "call.spoken.inTurn": {
+    "value": "I'm finishing something else first. I'll do this right after."
   },
   "call.spoken.wait.plan": {
     "value": "My plan is at its limit. I'll do this as soon as it resets."

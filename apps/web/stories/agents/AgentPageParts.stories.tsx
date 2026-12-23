@@ -10,7 +10,7 @@ const meta = {
   parameters: {
     covers: {
       route: "/org/$orgId/agents/$agentId/",
-      files: ["pages/agent/Repos.tsx", "pages/agent/SaveBar.tsx", "chat/AccountRef.tsx"],
+      files: ["components/AgentSecrets.tsx", "pages/agent/Repos.tsx", "pages/agent/SaveBar.tsx", "chat/AccountRef.tsx"],
     },
   },
 } satisfies Meta;

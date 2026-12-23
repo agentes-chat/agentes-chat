@@ -247,6 +247,14 @@ describe("the wiki's map views", () => {
   });
 });
 
+/** A scene that is not in sight, from the map's ⋯. */
+const moreScene = async (region: HTMLElement, name: string) => {
+  const more = within(region).getByRole("button", { name: "Vista do mapa" });
+  more.focus();
+  await act(async () => fireEvent.keyDown(more, { key: "Enter" }));
+  await act(async () => fireEvent.click(within(screen().getByRole("menu")).getByRole("menuitem", { name })));
+};
+
 describe("the map's view toggle", () => {
   test("Grafo opens on the brain; the person's choice is kept and comes back next time", async () => {
     const state = seedState();
@@ -266,7 +274,9 @@ describe("the map's view toggle", () => {
     await act(async () => fireEvent.click(within(region).getByRole("button", { name: "Voltar à vista inicial" })));
     expect(reset).toHaveBeenCalledTimes(1);
     reset.mockRestore();
-    await act(async () => fireEvent.click(within(views).getByRole("radio", { name: "Cidade" })));
+    // The graph and one scene in sight, the others in the ⋯.
+    expect(within(views).getAllByRole("radio")).toHaveLength(2);
+    await moreScene(region, "Cidade");
     await settle(6);
     expect(state.calls.filter((c) => c.method === "orgs.setChatPrefs").map((c) => c.args[1])).toEqual([
       { wikiView: "town" },
@@ -276,7 +286,8 @@ describe("the map's view toggle", () => {
     await act(async () => fireEvent.click(within(views).getByRole("radio", { name: "Grafo" })));
     await settle(6);
     expect(screen().getByRole("img", { name: /^Grafo com/ })).toBeTruthy();
-    await act(async () => fireEvent.click(within(views).getByRole("radio", { name: "Estantes" })));
+    expect(within(views).getByRole("radio", { name: "Cidade" })).toBeTruthy();
+    await moreScene(region, "Estantes");
     await settle(4);
     first.unmount?.();
     cleanup();

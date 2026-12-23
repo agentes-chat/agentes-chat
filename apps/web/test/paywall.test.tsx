@@ -167,7 +167,7 @@ describe("after the plan", () => {
       "Conecte uma IA e Ada responde aqui.",
     ]);
     await click(within(card()).getByRole("button", { name: "Conectar uma IA" }));
-    expect(screen().getByRole("dialog", { name: "Conectar uma IA" })).toBeTruthy();
+    expect(screen().getByRole("dialog", { name: "Adicionar IA" })).toBeTruthy();
   });
 
   test("an AI connected from anywhere: opening the conversation starts the answer, once, with no click", async () => {

@@ -78,7 +78,7 @@ describe("/conectar: confirm a computer's code", () => {
     const { state } = await open();
     const page = document.querySelector(".connect-page") as HTMLElement;
     const help = within(page).getByRole("switch", {
-      name: "Ajudar quando o computador da equipe estiver cheio ou fora",
+      name: "Ajudar os seus agentes",
     });
     expect(help.getAttribute("aria-checked")).toBe("true");
     await click(help);

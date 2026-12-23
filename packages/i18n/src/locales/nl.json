@@ -3130,7 +3130,7 @@
     "thinking": "{{name}} denkt na…",
     "typing_one": "{{names}} typt…",
     "typing_other": "{{names}} typen…",
-    "callAgent": "Agent roepen",
+    "callAgent": "Een agent vermelden",
     "callAgentMenu": "Agents in dit kanaal",
     "toLatest": "Naar de nieuwste berichten",
     "newPill": {
@@ -4709,7 +4709,8 @@
       "schedule": "het schema",
       "active": "de status",
       "access": "wat hij zelf mag doen",
-      "report": "wanneer hij post"
+      "report": "wanneer hij post",
+      "model": "het model"
     },
     "someFields": "enkele velden",
     "someone": "iemand",
@@ -6029,8 +6030,7 @@
       "send": "Versturen"
     },
     "waiting": {
-      "title": "Wacht op jou",
-      "hint": "Hier verschijnen goedkeuringsverzoeken, vragen en vermeldingen."
+      "title": "Wacht op jou"
     },
     "working": {
       "title": "Nu bezig",
@@ -9938,7 +9938,12 @@
         "always": "Ook als er niets nieuws is",
         "when_new": "Stil als er niets nieuws is"
       },
-      "ownActions": "Doet zelf"
+      "ownActions": "Doet zelf",
+      "model": "Model"
+    },
+    "model": {
+      "agents": "Hetzelfde als {{name}}",
+      "hint": "Alleen de uitvoeringen van deze routine gebruiken het. Een lichter model verbruikt minder en is genoeg voor eenvoudige controles."
     },
     "ownActions": {
       "hint": "Elke run doet dit in je gekoppelde apps zonder te vragen, en ook andere gewone wijzigingen. Andere verzendingen, verwijderingen, betalingen en uitnodigingen vragen eerst een persoon om goedkeuring. Vraagt de agent altijd, dan vraagt alles om goedkeuring. Vraagt hij nooit, dan vraagt niets erom.",
@@ -11448,8 +11453,8 @@
         "long": "zondag"
       }
     },
-    "onDay": "Op dag",
-    "onThe": "Op de",
+    "onDay": "Datum",
+    "onThe": "Weekdag",
     "nth": {
       "one": "{{n}}e",
       "two": "{{n}}e",
@@ -11457,12 +11462,12 @@
       "other": "{{n}}e"
     },
     "last": "laatste",
-    "lastBusinessDay": "Op de laatste werkdag",
+    "lastBusinessDay": "Laatste werkdag",
     "yearlyOn": "Elk jaar op {{date}}",
     "times": "Tijd",
     "addTime": "Tijd",
     "removeTime": "Tijd verwijderen",
-    "from": "Vanaf",
+    "from": "Eerste keer om",
     "period": "Periode",
     "starts": "Begint op",
     "ends": "Eindigt",
@@ -11839,10 +11844,6 @@
       "teachNew": "Iets nieuws aanleren",
       "fromLink": "Ophalen via een GitHub-link",
       "fromZip": "Een .zip uploaden",
-      "haveOne": "Heb je een skill klaar?",
-      "fromLinkLower": "Haal hem op via een GitHub-link",
-      "or": "of",
-      "fromZipLower": "upload een .zip",
       "filters": "Skills filteren",
       "all": "Alle",
       "learned": "Geleerd door agents",
@@ -11867,12 +11868,9 @@
       "askMine": "Wat moeten je agents kunnen?",
       "help": "Leg het uit zoals je het aan een nieuw teamlid zou uitleggen. {{name}} schrijft de skill.",
       "help_female": "Leg het uit zoals je het aan een nieuw teamlid zou uitleggen. {{name}} schrijft de skill.",
-      "writer": "Je rechterhand",
       "placeholder": "Bijv.: pak elke maandag de terugbetalingsverzoeken uit de supportinbox, controleer of ze binnen 7 dagen vallen en beantwoord elke klant.",
       "who": "Wie het leert",
       "nobody": "Nog geen agent",
-      "forTeam": "Het hele team",
-      "forMe": "Alleen ik",
       "haveOne": "Heb je er al een klaar?",
       "link": "GitHub-link",
       "zip": ".zip-bestand",
@@ -11904,15 +11902,10 @@
       "download": ".zip downloaden",
       "who": "Wie het kan",
       "nobody": "Nog geen agent",
-      "change": "Wijzigen",
       "week": "Deze week",
       "times_one": "{{count}} keer",
       "times_other": "{{count}} keer",
       "notUsed": "Nog niet gebruikt",
-      "lastChange": "Laatste wijziging",
-      "byLink": "Via de link, {{when}}",
-      "someone": "Iemand",
-      "never": "Nog geen",
       "from": "Waar hij vandaan komt",
       "learnedBy": "Geleerd door {{name}}, {{when}}",
       "learnedBy_female": "Geleerd door {{name}}, {{when}}",
@@ -12528,7 +12521,7 @@
       "tipEmoji": "emoji",
       "tipAgent": "agent",
       "tipCommand": "opdracht",
-      "mention": "Een agent roepen"
+      "mention": "Een agent vermelden"
     },
     "format": {
       "toolbar": "Opmaak",
@@ -12730,6 +12723,7 @@
       "sticker": "Sticker"
     },
     "gifMark": "GIF",
+    "gifGone": "GIF niet meer beschikbaar",
     "giphy": "GIPHY",
     "gifTitled": "GIF: {{title}}",
     "stickerOf": "Sticker van {{name}}: {{mood}}",
@@ -12769,7 +12763,7 @@
       "results": "GIF's",
       "loading": "GIF's laden",
       "empty": "Geen GIF's gevonden. Probeer een ander woord.",
-      "error": "Kon nu geen GIF's zoeken.",
+      "error": "Kon de GIF's niet laden. Controleer je verbinding.",
       "retry": "Opnieuw proberen",
       "attribution": "Mogelijk gemaakt door GIPHY",
       "categories": {
@@ -12789,7 +12783,8 @@
     "stickers": {
       "search": "Stickers zoeken",
       "clear": "Zoekopdracht wissen",
-      "empty": "Geen stickers gevonden."
+      "empty": "Geen stickers gevonden.",
+      "noAgents": "Voeg een agent toe om zijn stickers te krijgen."
     }
   },
   "correctionAsk": {
@@ -12998,8 +12993,6 @@
       "empty": "Sessies die je start of waar je aan meedoet, verschijnen hier."
     },
     "home": {
-      "mode": "Coding mode",
-      "was": "Chat mode",
       "beta": "Beta",
       "noAgents": "Nog geen agent programmeert op een computer. Geef een agent in de instellingen een computer en een codeerapp, of laat hem daar code uitvoeren.",
       "placeholder": "Beschrijf de wijziging, de bug of de vraag",
@@ -13646,7 +13639,6 @@
     "emptyText": "Begin met één pagina. Een structuur die meestal werkt:",
     "emptyViewer": "Wie de wiki bewerkt, maakt pagina's, en ze verschijnen hier.",
     "useStarter": "De voorgestelde structuur gebruiken",
-    "starter": "Voorgestelde structuur",
     "starterPages": {
       "overview": "Overzicht",
       "overviewBody": "Wat het bedrijf doet, wie wie is en waar je begint.",
@@ -13735,7 +13727,7 @@
     "topReadsEmpty": "Als agents de wiki gebruiken om te antwoorden, verschijnen hier de pagina's die ze het meest lezen.",
     "last7Days": "laatste 7 dagen",
     "openGraph": "De graaf bekijken",
-    "graphText": "Elke stip is een pagina en elke lijn een [[link]]. Klik om te openen.",
+    "graphText": "Elke stip is een pagina en elke lijn een link. Klik om te openen.",
     "graphAgents": "Geschreven door agents",
     "legend": {
       "people": "Mensen",
@@ -13833,7 +13825,6 @@
       "title": "Prullenbak",
       "text": "Verwijderde pagina's blijven hier 30 dagen, daarna zijn ze weg.",
       "none": "De prullenbak is leeg.",
-      "restore": "Terugzetten",
       "restoreMany_one": "{{count}} terugzetten",
       "restoreMany_other": "{{count}} terugzetten",
       "empty": "Prullenbak legen",
@@ -14742,7 +14733,7 @@
     "selected_one": "{{count}} geselecteerd",
     "selected_other": "{{count}} geselecteerd",
     "clearSelection": "Selectie wissen",
-    "copyLinks": "Interne links kopiëren",
+    "copyLinks": "Links kopiëren",
     "linksCopied_one": "Link gekopieerd.",
     "linksCopied_other": "{{count}} links gekopieerd.",
     "moveToTrash": "Naar prullenbak",
@@ -14798,8 +14789,6 @@
     "purgeBody": "Dit kan niet ongedaan gemaakt worden. Berichten die ernaar verwijzen, blijven “Bestand verwijderd” tonen.",
     "purged": "“{{title}}” is definitief verwijderd",
     "trashBy": "{{name}} · verwijderd {{when}}",
-    "daysLeft_one": "{{count}} dag",
-    "daysLeft_other": "{{count}} dagen",
     "goneIn_one": "weg over {{count}} dag",
     "goneIn_other": "weg over {{count}} dagen",
     "fileBadge": "BESTAND",
@@ -14813,11 +14802,9 @@
     "openFolder": "Openen",
     "folderMore": "Meer acties voor {{name}}",
     "path": "Pad van de map",
-    "up": "Eén niveau omhoog",
     "folderEmptyTitle": "Deze map is leeg",
     "folderEmptyText": "Zet hier bestanden neer of upload ze.",
     "folderEmptyViewer": "Bestanden in deze map verschijnen hier.",
-    "move": "Verplaatsen",
     "moveToMenu": "Verplaatsen naar",
     "moveTitle_one": "{{count}} item verplaatsen",
     "moveTitle_other": "{{count}} items verplaatsen",
@@ -19038,11 +19025,10 @@
     "pushHarderHint": "Meer taken tegelijk: er blijft maar 0,5 GB geheugen vrij en een drukke processor houdt ze niet tegen. Je eigen apps kunnen trager worden.",
     "belongs": "Hoort bij de werkruimte",
     "belongsHint": "Het blijft als de persoon die het koppelde vertrekt, en iedereen kan het gebruiken zolang niemand de eigenaar is.",
-    "spillOwn": "Helpen als de computer van het team vol of weg is",
     "spillOwnHint": "Als de computer van het team vol of weg is, kunnen de antwoorden, vragen en routines van je agents hier denken, met de AI-accounts die op deze computer zijn aangemeld.",
     "spillTeamHint": "Als de computer van een agent vol of weg is, kunnen zijn antwoorden, vragen en routines hier denken, met het AI-account dat zijn eigenaar op deze computer heeft aangemeld.",
     "spillWorkspaceOff": "Een admin heeft dit voor de workspace uitgezet.",
-    "helpUse": "Hoe hij je agents helpt",
+    "helpUse": "Je agents helpen",
     "helpUses": {
       "off": "Helpt niet",
       "help": "Alleen als reserve",
@@ -19132,8 +19118,7 @@
       "ready": "Agents kunnen het nu gebruiken.",
       "busy_one": "{{count}} van {{max}} taken bezig",
       "busy_other": "{{count}} van {{max}} taken bezig",
-      "tasksChange": "Taken tegelijk hier: {{max}}. Wijzig het hieronder.",
-      "tasksOwner": "Taken tegelijk hier: {{max}}. Wie hem heeft gekoppeld, kan dat wijzigen.",
+      "tasksOwner": "Wie hem heeft gekoppeld, kan dat wijzigen.",
       "tasksUpdate": "Taken tegelijk hier: {{max}}. Werk zijn app bij om het hiervandaan te wijzigen.",
       "tasksNoMemory": "Nu geen ruimte voor nog een taak: {{gb, number}} GB geheugen vrij. Een volgende kan starten zodra een lopende taak klaar is of geannuleerd wordt.",
       "tasksNoCpu": "De processor is nu druk bezet, dus taken kunnen trager lopen.",
@@ -20813,10 +20798,8 @@
       "renews": "vernieuwt {{when}}",
       "added": "{{when}}: +{{value}}"
     },
-    "others": "Andere accounts",
     "parts": "Wie het tot nu toe gebruikte",
     "otherAgents": "andere agents",
-    "idle": "Nu zonder agents",
     "usedBy": "gebruikt door {{names}}",
     "usedByCount_one": "gebruikt door {{count}} agent",
     "usedByCount_other": "gebruikt door {{count}} agents",
@@ -20825,12 +20808,6 @@
     "apiSpent": "{{spent}} van {{budget}}",
     "apiPace": "~{{value}} aan het eind van de maand",
     "apiPaceShort": "gaat {{day}} over het budget heen",
-    "total": {
-      "month": "tokens in {{month}}",
-      "last7": "tokens in de afgelopen 7 dagen",
-      "last30": "tokens in de afgelopen 30 dagen",
-      "lastMonth": "tokens in {{month}}"
-    },
     "responses_one": "{{n}} antwoord",
     "responses_other": "{{n}} antwoorden",
     "change": {
@@ -20844,16 +20821,10 @@
       "last30": "dan de 30 dagen ervoor",
       "lastMonth": "dan in {{month}}"
     },
-    "cost": {
-      "mixed": "{{total}} tegen API-prijzen: {{billed}} betaald via de sleutel, de rest zit al in de abonnementen.",
-      "billed": "{{billed}} in rekening gebracht via de API-sleutel.",
-      "plans": "{{total}} tegen API-prijzen, gedekt door de abonnementen."
-    },
     "days": {
       "label": "Tokens per dag en per model",
       "byAccount": "Tokens per dag en per account",
-      "average": "gemiddelde per werkdag · {{value}}",
-      "ahead": "de resterende dagen, in het tempo van vandaag",
+      "byAgent": "Tokens per dag en per agent",
       "today": "vandaag",
       "soFar": "tot nu toe"
     },
@@ -20868,15 +20839,103 @@
     "kinds": {
       "label": "Tokens per soort",
       "input": "Invoer",
-      "inputHint": "wat de modellen vers lazen",
       "cacheRead": "Uit de cache gelezen",
-      "cacheReadHint": "{{percent}} van alles wat ze lazen",
       "cacheWrite": "In de cache geschreven",
-      "cacheWriteHint": "om later opnieuw te gebruiken",
-      "output": "Uitvoer",
-      "outputHint": "wat de modellen schreven"
+      "output": "Uitvoer"
+    },
+    "soFar": "{{month}} tot nu toe",
+    "tokensIn": "tokens in {{responses}}",
+    "tokensOnly": "tokens",
+    "shareOf": "{{percent}} van het gebruik van het team",
+    "shareOfAccount": "{{percent}} van het gebruik van dit account",
+    "renewsOnly": "Het reset pas {{day}}.",
+    "by": {
+      "label": "Bekijk per",
+      "agents": "Agents",
+      "models": "Modellen",
+      "accounts": "Accounts"
+    },
+    "first": {
+      "title": "Eerste dag",
+      "note": "Elk vierkant is {{tokens}} tokens. De maand krijgt er elke dag een kolom bij."
+    },
+    "facts": {
+      "label": "In cijfers",
+      "record": "Recorddag",
+      "night": "Middernacht tot 7 uur",
+      "each": "Per antwoord",
+      "tokens": "{{n}} tokens",
+      "price": "API-prijs",
+      "billed": "Kosten via de API",
+      "keys": "{{billed}} betaald via de sleutel"
+    },
+    "when": {
+      "title": "Wanneer het team werkt",
+      "titleOf": "Wanneer {{name}} werkt",
+      "line": "Piek: {{peak}}. {{percent}} van de antwoorden komt buiten kantooruren.",
+      "label": "Antwoorden per weekdag en uur"
+    },
+    "inside": {
+      "title": "In de tokens",
+      "saved": "Tegen de API-prijs bespaarde de cache ongeveer {{usd}}.",
+      "cached": "{{percent}} van wat de modellen lazen kwam uit de cache."
     },
     "empty": "Geen AI-gebruik in deze periode."
+  },
+  "usageShare": {
+    "title": "Delen",
+    "picture": "Afbeelding",
+    "pictures": {
+      "city": "Stad",
+      "team": "Team",
+      "night": "Nachtdienst",
+      "receipt": "Bon"
+    },
+    "format": "Formaat",
+    "formats": {
+      "post": "Post",
+      "story": "Verhaal",
+      "wide": "Liggend"
+    },
+    "light": "Licht",
+    "day": "Dag",
+    "dark": "Nacht",
+    "workspace": "Naam van de werkruimte",
+    "names": "Namen van agents",
+    "cost": "Bedrag in dollars",
+    "toChat": "Naar een gesprek sturen",
+    "search": "Gesprekken zoeken",
+    "sent": "Afbeelding verstuurd.",
+    "failed": "De afbeelding kon niet worden gemaakt. Probeer het opnieuw.",
+    "recap": "Terugblik",
+    "shareThis": "Deze delen",
+    "previous": "Vorige",
+    "next": "Volgende",
+    "pause": "Pauzeren",
+    "play": "Afspelen"
+  },
+  "usagePoster": {
+    "unit": "tokens op rekening van ons AI-team",
+    "line_one": "{{responses}} in {{count}} dag",
+    "line_other": "{{responses}} in {{count}} dagen",
+    "lead": "{{name}} droeg het team.",
+    "leadAnonymous": "Eén agent droeg het team.",
+    "leadLine": "{{n}} van de {{total}} antwoorden van het team",
+    "agent": "Agent {{n}}",
+    "others": "Overige",
+    "night_one": "antwoord terwijl wij sliepen.",
+    "night_other": "antwoorden terwijl wij sliepen.",
+    "receipt": {
+      "title": "BON",
+      "bill": "De rekening van ons AI-team.",
+      "agent": "AGENT",
+      "responses": "ANTW.",
+      "tokens": "TOKENS",
+      "night": "'s Nachts",
+      "sleep": "Uren slaap",
+      "total": "TOTAAL",
+      "thanks": "bedankt en tot ziens"
+    }
   },
   "peopleUsage": {
     "tabs": {
@@ -22916,8 +22975,6 @@
       "chromeMissingAdmin": "{{computer}} heeft geen Google Chrome, waar de browser op draait. De beheerder moet het installatieprogramma van agentes.chat daar opnieuw uitvoeren.",
       "chromeMissingCloud": "Op {{computer}} ontbreekt Google Chrome, en agentes.chat lost dat op. Probeer het later opnieuw.",
       "chromeOutdated": "Google Chrome op {{computer}} is ouder dan de versie waarop deze browser het laatst draaide. Werk het daar bij en probeer het opnieuw.",
-      "backTitle": "Teruggeven aan {{name}}",
-      "backTitle_female": "Teruggeven aan {{name}}",
       "backLabel": "Notitie voor {{name}}",
       "backLabel_female": "Notitie voor {{name}}",
       "backPlaceholder": "Optioneel: iets wat {{name}} moet weten?",
@@ -24125,7 +24182,6 @@
       "send": "Versturen",
       "sent": "{{name}} maakt de widget opnieuw.",
       "updated": "Bijgewerkt",
-      "rename": "Hernoemen",
       "edit": "Widget bewerken",
       "editShort": "Bewerken",
       "preview": "Voorbeeld",
@@ -24180,7 +24236,6 @@
       "label": "Vastzetten op een dashboard",
       "done": "Vastgezet op {{where}}",
       "doneUpdating": "Vastgezet op {{where}} · {{name}} maakt hem {{schedule}} opnieuw",
-      "subtitle": "Hij houdt de gegevens van de grafiek. Zijn agent kan hem ook actueel houden.",
       "open": "Openen"
     },
     "home": "Mijn start",
@@ -24230,27 +24285,12 @@
     "audience": {
       "label": "Wie het ziet",
       "workspace": "Hele werkruimte",
-      "workspaceHint_one": "{{count}} lid ziet het en vindt het bij Dashboards",
-      "workspaceHint_other": "Alle {{count}} leden zien het en vinden het bij Dashboards",
       "roles": "Rollen",
-      "rolesHint": "Alleen mensen met een van de gekozen rollen",
       "private": "Alleen jij",
       "privateHint": "Niemand anders ziet het tot je het deelt",
       "noRoles": "De werkruimte heeft nog geen rollen.",
       "people_one": "{{count}} persoon",
       "people_other": "{{count}} personen"
-    },
-    "edit": {
-      "label": "Wie bewerkt",
-      "viewers": "Wie het ziet",
-      "owner": "Alleen jij en beheerders",
-      "roles": "Of mensen met deze rollen",
-      "twoRoles": "{{first}} en {{second}}",
-      "manyRoles_one": "{{count}} rol",
-      "manyRoles_other": "{{count}} rollen",
-      "cantSee": "Ziet dit dashboard niet",
-      "someRoles": "Enkele rollen",
-      "rolesNote": "Mensen met deze rollen bewerken het als ze het ook zien. Jij en beheerders altijd."
     },
     "meta": {
       "by": "Gemaakt door {{name}}",
@@ -24261,15 +24301,7 @@
     },
     "share": {
       "action": "Delen",
-      "title": "“{{title}}” delen",
-      "access": "Wie toegang heeft",
-      "you": "{{name}} (jij)",
-      "owner": "Eigenaar van de werkruimte",
-      "edits": "Bewerkt",
-      "sees": "Ziet",
-      "none": "Ziet niet",
-      "copyLink": "Link kopiëren",
-      "copied": "Link gekopieerd",
+      "addRole": "Rol toevoegen",
       "save": "Opslaan",
       "nowWorkspace": "“{{title}}” is nu van de werkruimte",
       "nowPrivate": "Alleen jij ziet “{{title}}”",
@@ -24287,7 +24319,7 @@
     },
     "empty": {
       "title": "Houd je cijfers bij",
-      "text": "Vraag een agent om een widget of maak een blok uit de chat vast, en het blijft hier actueel.",
+      "text": "Vraag een agent om een widget of maak een grafiek uit de chat vast, en het blijft hier actueel.",
       "viewer": "Wie dit dashboard bewerkt, voegt widgets toe, en ze verschijnen hier."
     },
     "first": {
@@ -24297,7 +24329,6 @@
     },
     "create": {
       "title": "Nieuw dashboard",
-      "subtitle": "Widgets samen op één pagina, voor jou of voor het team.",
       "name": "Naam",
       "namePlaceholder": "Bijv.: Verkoop, Black Friday, Kwartaaldoelen",
       "askHint": "Je kunt ook in een chat een agent vragen er een te maken.",
@@ -24316,7 +24347,7 @@
       "destination": "Toevoegen aan",
       "create": "Widget maken",
       "pin": "Vastzetten",
-      "fromChat": "Blokken die de agents in de chat stuurden",
+      "fromChat": "Grafieken die de agents in de chat stuurden",
       "keepUpdated": "Actueel houden",
       "onlyPin": "Nee, alleen vastzetten",
       "noBlocks": "Nog geen grafieken in je gesprekken.",
@@ -24336,8 +24367,7 @@
         "noRoutine": "Geen routine: werkt bij als je erom vraagt",
         "alert": "Meldt in “Wacht op jou” als {{condition}}",
         "redoes": "{{name}} maakt hem {{schedule}} opnieuw",
-        "redoesHint": "Met een routine, zonder bericht in de chat",
-        "noRedoHint": "Je kunt in het menu om een update vragen"
+        "redoesHint": "Met een routine, zonder bericht in de chat"
       },
       "created": "Widget toegevoegd aan {{where}}",
       "test": "Testen",
@@ -24347,13 +24377,13 @@
       "testFailed": "Het is niet gelukt: {{reason}}",
       "tryAgain": "Opnieuw proberen",
       "titleField": "Titel",
-      "titlePlaceholder": "Titel · {{name}} stelt er een voor bij het testen",
+      "titlePlaceholder": "Titel (optioneel)",
       "cardSubtitle": "Schrijf op de kaart wat je wilt zien.",
-      "pinTitle": "Een blok uit de chat vastzetten",
+      "pinTitle": "Een grafiek uit de chat vastzetten",
       "pinSubtitle": "De kaart komt uit de chat. Jij kiest de titel en of hij opnieuw gemaakt wordt.",
-      "pickFromChat": "Kies een blok dat een agent al heeft gestuurd:",
-      "orPin": "Of zet een blok vast dat al in de chat kwam",
-      "repick": "Ander blok kiezen",
+      "pickFromChat": "Kies een grafiek die een agent al heeft gestuurd:",
+      "orPin": "Of zet een grafiek uit de chat vast",
+      "repick": "Andere grafiek kiezen",
       "formatAuto": "Automatische vorm",
       "enterTests": "Enter test opnieuw",
       "quoted": "“{{ask}}”",
@@ -24609,7 +24639,6 @@
     "copy": "Openbare link kopiëren",
     "copied": "Openbare link gekopieerd",
     "manualCopy": "Kopieer de geselecteerde link handmatig.",
-    "workspace": "Interne link kopiëren",
     "create": "Openbare link maken",
     "createDay": "Link voor 24 uur maken",
     "renew": "Voor 24 uur verlengen",
@@ -24624,7 +24653,7 @@
     "day": "24 uur",
     "file": "Iedereen met de link kan deze versie zonder inloggen bekijken en downloaden.",
     "loading": "Link controleren",
-    "failed": "Kan deze link niet controleren. Probeer het opnieuw.",
+    "failed": "Kan deze link niet controleren.",
     "review": "Het bestand of de link is gewijzigd. Controleer dit voordat je een nieuwe link maakt.",
     "unavailable": "Deze link is niet beschikbaar",
     "unavailableText": "De link is mogelijk verlopen of ingetrokken. Vraag een nieuwe link aan.",
@@ -24653,7 +24682,7 @@
     "copyLink": "Link kopiëren",
     "copied": "Link gekopieerd.",
     "onlyHere": "Wie niet in dit gesprek zit, kan de link niet openen.",
-    "readOnly": "Alleen wie in het gesprek zit, verandert wie het ziet.",
+    "readOnly": "Alleen mensen in dit gesprek kunnen wijzigen wie het ziet.",
     "onlyYouLink": "Alleen jij kunt deze link openen.",
     "onlyMakerLink": "Alleen {{name}} kan deze link openen.",
     "readOnlyDrive": "Alleen wie het bestand maakte en beheerders bepalen wie het ziet.",
@@ -25577,7 +25606,6 @@
     },
     "doc": {
       "body": "Documenttekst",
-      "title": "Documenttitel",
       "placeholder": "Begin met schrijven, of vraag een agent in het gesprek",
       "toolbar": "Documenthulpmiddelen",
       "undo": "Ongedaan maken",
@@ -27075,6 +27103,7 @@
     "invitePeople": "Mensen",
     "inviteAgents": "Agents",
     "inviteJoins": "Nog niet in dit kanaal",
+    "inviteIn": "Al in het gesprek",
     "ringing": "Gaat over",
     "inProgress": "Gesprek bezig",
     "nobody": "Niemand zit in het gesprek",
@@ -27149,7 +27178,8 @@
     "raiseHand": "Hand opsteken",
     "control": {
       "shared": "Jij hebt de controle. Iedereen in het gesprek ziet dit scherm.",
-      "alone": "Jij hebt de controle. Alleen jij ziet dit scherm."
+      "alone": "Jij hebt de controle. Alleen jij ziet dit scherm.",
+      "takenOver": "{{person}} heeft nu de controle over de computer van {{agent}}"
     },
     "popOut": "In eigen venster openen",
     "backToApp": "Terug naar de app",
@@ -27171,10 +27201,21 @@
       "unpinName": "{{name}} losmaken",
       "muteForAll": "Dempen voor iedereen",
       "mutedForYou": "Gedempt voor jou",
+      "stopScreen": "Scherm van {{name}} niet meer delen",
       "poorLink": "Zwakke verbinding",
       "weakLink": "De verbinding van {{name}} is zwak",
       "cameraStuck": "Anderen zien je camera niet",
       "remove": "Uit het gesprek halen"
+    },
+    "ai": {
+      "notYou": "Kan jou niet antwoorden",
+      "gettingReady": "Wordt voorbereid",
+      "failing": "AI reageert niet",
+      "gettingReadyLine": "De computer van {{name}} wordt voorbereid. Vraag het zo nog eens.",
+      "failingLine": "De AI van {{name}} antwoordde niet op tijd. Vraag het zo nog eens.",
+      "fixOwner": "{{owner}} of een beheerder kan dit oplossen.",
+      "fixAdmins": "Alleen een beheerder kan dit oplossen.",
+      "details": "{{status}}. Waarom {{name}} niet antwoordt"
     },
     "joiningSoon": "{{name}} komt er zo bij",
     "capped": "De spreektijd voor deze maand is op. {{name}} blijft luisteren, maakt notities en antwoordt in de chat. De stem komt terug op {{date}}.",
@@ -27243,6 +27284,7 @@
       "input": "Ik heb iets van je nodig in de chat voordat ik verder ga.",
       "failed": "Dat lukte me niet. Vraag het me zo nog een keer.",
       "noAi": "Ik heb nu geen AI om mee te werken, dus dit kan nog niet. De chat laat zien wat er ontbreekt.",
+      "inTurn": "Ik maak eerst iets anders af. Dit doe ik meteen daarna.",
       "wait": {
         "plan": "Mijn abonnement heeft de limiet bereikt. Ik doe dit zodra de limiet reset.",
         "planAt": "Mijn abonnement heeft de limiet bereikt. Ik doe dit {{when}}, als de limiet is gereset.",

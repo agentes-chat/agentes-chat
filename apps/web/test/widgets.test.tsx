@@ -111,8 +111,8 @@ const live = () => mural().querySelector("p.ac-visually-hidden[aria-live]")?.tex
  * paragraph, which is its hover text (`why`).
  */
 const said = (card: HTMLElement) => ({
-  line: card.querySelector(".wg__say .wg__line")?.textContent ?? "",
-  why: card.querySelector(".wg__say .wg__saybub")?.getAttribute("title") ?? "",
+  line: card.querySelector(".wg__say .wg__line")?.firstChild?.textContent ?? "",
+  why: card.querySelector(".wg__say .wg__why")?.textContent ?? "",
 });
 const COULDNT = "Não consegui atualizar";
 const NEEDS_AI = "Preciso de uma IA para atualizar";
@@ -174,12 +174,11 @@ describe("My Home as a mural (ADR 0135)", () => {
     expect(card.querySelector(".wg__head")?.nextElementSibling?.classList.contains("wg__say")).toBe(true);
     expect(card.querySelector(".wg__foot")).toBeNull();
     expect(card.getAttribute("data-w")).toBe("2");
-    // The bars, and the failed one: its agent says it couldn't update (why on hover), with Resolve beside it.
+    // The bars, and the failed one: its agent says it couldn't update, and why, with Resolve beside it.
     expect(widget("Pedidos por status").querySelectorAll(".wk-bar")).toHaveLength(3);
     const failed = widget("Tempo de build");
     expect(failed.getAttribute("data-state")).toBe("failed");
     expect(said(failed)).toEqual({ line: COULDNT, why: "A última atualização terminou sem dados." });
-    expect(failed.textContent).not.toContain("terminou sem dados");
     expect(within(failed).getByRole("button", { name: "Resolver" }).closest(".wg__sayact")).toBeTruthy();
     expect(failed.querySelector(".wg__foot")).toBeNull();
     // A widget is added from Início's page header (Organize and + Widget, as a board's page has them, then Painéis):

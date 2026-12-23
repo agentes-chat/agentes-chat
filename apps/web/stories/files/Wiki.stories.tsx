@@ -4,7 +4,7 @@ import type { WikiView } from "@agenteschat/client/lib/wiki-scene";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { ADA_ID, ATLAS_ID, type FakeState, ORG_ID } from "../../test/fake-api";
-import { dialogOpen, press } from "../plays";
+import { dialogOpen, openMenu, press } from "../plays";
 import { filesScreen as screen } from "./page";
 
 const meta = {
@@ -229,8 +229,20 @@ export const MapPagePanel: StoryObj = screen(wiki, {
   play: async () => {
     await press(/^(Graph|See the graph)/);
     await page().findByRole("img", { name: "Town with 40 pages" }, { timeout: 5000 });
+    await press("Live");
     await press(/Atlas read Product overview/);
     await page().findByRole("button", { name: "Open page" }, { timeout: 5000 });
+  },
+});
+
+/** The scenes that are not in sight, in the map's ⋯. */
+export const MapMoreScenes: StoryObj = screen(wiki, {
+  state: viewing("brain"),
+  prepare: manyPages,
+  play: async () => {
+    await press(/^(Graph|See the graph)/);
+    await page().findByRole("img", { name: "Brain with 40 pages" }, { timeout: 5000 });
+    await openMenu("Map view");
   },
 });
 

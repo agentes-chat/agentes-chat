@@ -3011,7 +3011,7 @@
     "retrySend": "重试",
     "thinking": "{{name}} 正在思考…",
     "typing_other": "{{names}} 正在输入…",
-    "callAgent": "呼叫智能体",
+    "callAgent": "提及智能体",
     "callAgentMenu": "这个频道中的智能体",
     "toLatest": "前往最新消息",
     "newPill": {
@@ -4519,7 +4519,8 @@
       "schedule": "时间安排",
       "active": "状态",
       "access": "可自行执行的操作",
-      "report": "发布时机"
+      "report": "发布时机",
+      "model": "模型"
     },
     "someFields": "部分字段",
     "someone": "某人",
@@ -5790,8 +5791,7 @@
       "send": "发送"
     },
     "waiting": {
-      "title": "等你处理",
-      "hint": "审批请求、问题和提及会显示在这里。"
+      "title": "等你处理"
     },
     "working": {
       "title": "正在工作",
@@ -9568,7 +9568,12 @@
         "always": "即使没有新内容",
         "when_new": "没有新内容时保持安静"
       },
-      "ownActions": "自动执行"
+      "ownActions": "自动执行",
+      "model": "模型"
+    },
+    "model": {
+      "agents": "与 {{name}} 相同",
+      "hint": "仅这项例行工作的运行使用。较轻的模型消耗更少，足以完成简单检查。"
     },
     "ownActions": {
       "hint": "每次运行都会在你已连接的应用中直接执行这些操作和其他普通更改，无需询问。其他发送、删除、付款和邀请会先请人审批。智能体设为“始终询问”时，一切都需审批。设为“从不询问”时，都不需审批。",
@@ -10983,8 +10988,8 @@
         "long": "星期日"
       }
     },
-    "onDay": "在第几天",
-    "onThe": "在",
+    "onDay": "日期",
+    "onThe": "星期",
     "nth": {
       "one": "第 {{n}} 个",
       "two": "第 {{n}} 个",
@@ -10992,12 +10997,12 @@
       "other": "第 {{n}} 个"
     },
     "last": "最后一个",
-    "lastBusinessDay": "在最后一个工作日",
+    "lastBusinessDay": "最后一个工作日",
     "yearlyOn": "每年 {{date}}",
     "times": "时间",
     "addTime": "时间",
     "removeTime": "移除时间",
-    "from": "开始于",
+    "from": "首次运行时间",
     "period": "时段",
     "starts": "开始日期",
     "ends": "结束",
@@ -11359,10 +11364,6 @@
       "teachNew": "教新本领",
       "fromLink": "从 GitHub 链接导入",
       "fromZip": "上传 .zip",
-      "haveOne": "已有现成的技能？",
-      "fromLinkLower": "从 GitHub 链接导入",
-      "or": "或",
-      "fromZipLower": "上传 .zip",
       "filters": "筛选技能",
       "all": "全部",
       "learned": "智能体学会的",
@@ -11386,12 +11387,9 @@
       "askMine": "你的智能体需要会做什么？",
       "help": "像给团队新人讲解那样说明。{{name}} 会把它写成技能。",
       "help_female": "像给团队新人讲解那样说明。{{name}} 会把它写成技能。",
-      "writer": "你的得力助手",
       "placeholder": "例如：每周一从客服邮箱取出退款申请，核对是否在 7 天内，并逐一回复客户。",
       "who": "谁来学",
       "nobody": "还没有智能体",
-      "forTeam": "整个团队",
-      "forMe": "只有我",
       "haveOne": "已有现成的？",
       "link": "GitHub 链接",
       "zip": ".zip 文件",
@@ -11420,14 +11418,9 @@
       "download": "下载 .zip",
       "who": "谁会",
       "nobody": "还没有智能体",
-      "change": "更改",
       "week": "本周",
       "times_other": "{{count}} 次",
       "notUsed": "还没用过",
-      "lastChange": "最近更改",
-      "byLink": "通过链接，{{when}}",
-      "someone": "某人",
-      "never": "还没有",
       "from": "来源",
       "learnedBy": "{{name}} 学会的，{{when}}",
       "learnedBy_female": "{{name}} 学会的，{{when}}",
@@ -12027,7 +12020,7 @@
       "tipEmoji": "表情",
       "tipAgent": "智能体",
       "tipCommand": "命令",
-      "mention": "呼叫智能体"
+      "mention": "提及智能体"
     },
     "format": {
       "toolbar": "格式",
@@ -12229,6 +12222,7 @@
       "sticker": "贴纸"
     },
     "gifMark": "GIF",
+    "gifGone": "动图已不可用",
     "giphy": "GIPHY",
     "gifTitled": "动图：{{title}}",
     "stickerOf": "{{name}} 的贴纸：{{mood}}",
@@ -12267,7 +12261,7 @@
       "results": "动图",
       "loading": "正在加载动图",
       "empty": "没有找到动图。换个词试试。",
-      "error": "暂时无法搜索动图。",
+      "error": "无法加载动图。请检查网络连接。",
       "retry": "重试",
       "attribution": "由 GIPHY 提供",
       "categories": {
@@ -12287,7 +12281,8 @@
     "stickers": {
       "search": "搜索贴纸",
       "clear": "清除搜索",
-      "empty": "没有找到贴纸。"
+      "empty": "没有找到贴纸。",
+      "noAgents": "添加智能体后即可使用它的贴纸。"
     }
   },
   "correctionAsk": {
@@ -12495,8 +12490,6 @@
       "empty": "你发起或加入的会话会显示在这里。"
     },
     "home": {
-      "mode": "Coding mode",
-      "was": "Chat mode",
       "beta": "Beta",
       "noAgents": "还没有能在电脑上编程的智能体。在智能体的设置里给它一台电脑和一个编程应用，或者允许它在那里运行代码。",
       "placeholder": "描述要做的改动、bug 或问题",
@@ -13128,7 +13121,6 @@
     "emptyText": "从一个页面开始。一个通常好用的结构：",
     "emptyViewer": "能编辑 Wiki 的成员创建页面后，页面会显示在这里。",
     "useStarter": "使用推荐的结构",
-    "starter": "推荐的结构",
     "starterPages": {
       "overview": "概览",
       "overviewBody": "公司做什么、谁负责什么，以及从哪里开始。",
@@ -13215,7 +13207,7 @@
     "topReadsEmpty": "当智能体使用 Wiki 回答问题时，它们最常阅读的页面会显示在这里。",
     "last7Days": "最近 7 天",
     "openGraph": "查看关系图",
-    "graphText": "每个点是一个页面，每条线是一个 [[链接]]。点击即可打开。",
+    "graphText": "每个点是一个页面，每条线是一个链接。点击即可打开。",
     "graphAgents": "由智能体撰写",
     "legend": {
       "people": "成员",
@@ -13302,7 +13294,6 @@
       "title": "回收站",
       "text": "删除的页面会在这里保留 30 天，之后消失。",
       "none": "回收站是空的。",
-      "restore": "恢复",
       "restoreMany_other": "恢复 {{count}} 个",
       "empty": "清空回收站",
       "emptyTitle_other": "永久删除 {{count}} 页？",
@@ -14152,7 +14143,7 @@
     "selection": "已选内容",
     "selected_other": "已选择 {{count}} 项",
     "clearSelection": "清除选择",
-    "copyLinks": "复制内部链接",
+    "copyLinks": "复制链接",
     "linksCopied_other": "已复制 {{count}} 个链接。",
     "moveToTrash": "移到回收站",
     "details": "{{title}} 的详情",
@@ -14204,7 +14195,6 @@
     "purgeBody": "此操作无法撤销。引用它的消息将继续显示“文件已移除”。",
     "purged": "“{{title}}”已永久删除",
     "trashBy": "{{name}} · 删除于 {{when}}",
-    "daysLeft_other": "{{count}} 天",
     "goneIn_other": "{{count}} 天后清除",
     "fileBadge": "文件",
     "folders": "文件夹",
@@ -14217,11 +14207,9 @@
     "openFolder": "打开",
     "folderMore": "{{name}} 的更多操作",
     "path": "文件夹路径",
-    "up": "返回上一级",
     "folderEmptyTitle": "此文件夹为空",
     "folderEmptyText": "将文件拖放到这里，或上传文件。",
     "folderEmptyViewer": "放入此文件夹的文件会显示在这里。",
-    "move": "移动",
     "moveToMenu": "移动到",
     "moveTitle_other": "移动 {{count}} 项",
     "moveTo": "文件夹",
@@ -18375,11 +18363,10 @@
     "pushHarderHint": "同时运行更多任务：只留 0.5 GB 空闲内存，处理器忙碌时也不再暂停。你自己的应用可能会变慢。",
     "belongs": "归工作区所有",
     "belongsHint": "连接它的人离开后它仍会保留，没有所有者时所有人都可以使用。",
-    "spillOwn": "团队的电脑满载或不在线时帮忙",
     "spillOwnHint": "当团队的电脑满载或不在线时，你的智能体的回复、请求和例行任务可以在这里思考，使用这台电脑上登录的 AI 账号。",
     "spillTeamHint": "当某个智能体的电脑满载或不在线时，它的回复、请求和例行任务可以在这里思考，使用其所有者在这台电脑上登录的 AI 账号。",
     "spillWorkspaceOff": "管理员已为整个工作区关闭此功能。",
-    "helpUse": "如何帮助你的智能体",
+    "helpUse": "帮助你的智能体",
     "helpUses": {
       "off": "不帮忙",
       "help": "只作后备",
@@ -18468,8 +18455,7 @@
     "line": {
       "ready": "智能体现在就可以使用它。",
       "busy_other": "{{max}} 个任务中有 {{count}} 个正在运行",
-      "tasksChange": "这里同时运行的任务数：{{max}}。在下方更改。",
-      "tasksOwner": "这里同时运行的任务数：{{max}}。连接它的人可以更改。",
+      "tasksOwner": "连接它的人可以更改。",
       "tasksUpdate": "这里同时运行的任务数：{{max}}。更新它的应用后即可在这里更改。",
       "tasksNoMemory": "现在没有余量再开一个任务：可用内存 {{gb, number}} GB。等一个进行中的任务结束或被取消后，就能再开一个。",
       "tasksNoCpu": "处理器现在很忙，任务可能会变慢。",
@@ -20120,10 +20106,8 @@
       "renews": "{{when}}重置",
       "added": "{{when}}：+{{value}}"
     },
-    "others": "其他账号",
     "parts": "目前为止谁在用",
     "otherAgents": "其他智能体",
-    "idle": "目前没有智能体",
     "usedBy": "{{names}}在用",
     "usedByCount_other": "{{count}} 个智能体在用",
     "api": "API 密钥",
@@ -20131,12 +20115,6 @@
     "apiSpent": "{{budget}}中已用{{spent}}",
     "apiPace": "月底约 {{value}}",
     "apiPaceShort": "{{day}}超出预算",
-    "total": {
-      "month": "Token（{{month}}）",
-      "last7": "Token（最近7天）",
-      "last30": "Token（最近30天）",
-      "lastMonth": "Token（{{month}}）"
-    },
     "responses_other": "{{n}}条回复",
     "change": {
       "more": "{{than}}多{{percent}}",
@@ -20149,16 +20127,10 @@
       "last30": "比前30天",
       "lastMonth": "比{{month}}"
     },
-    "cost": {
-      "mixed": "按 API 价格计算为{{total}}：其中{{billed}}通过密钥支付，其余已包含在套餐中。",
-      "billed": "通过 API 密钥扣费{{billed}}。",
-      "plans": "按 API 价格计算为{{total}}，由套餐覆盖。"
-    },
     "days": {
       "label": "按日期和模型的 Token",
       "byAccount": "按日期和账号的 Token",
-      "average": "工作日平均 · {{value}}",
-      "ahead": "剩下的天数，按今天的速度",
+      "byAgent": "按日期和智能体的 Token",
       "today": "今天",
       "soFar": "目前为止"
     },
@@ -20171,15 +20143,101 @@
     "kinds": {
       "label": "按类型的 Token",
       "input": "输入",
-      "inputHint": "模型新读取的内容",
       "cacheRead": "从缓存读取",
-      "cacheReadHint": "占全部读取的{{percent}}",
       "cacheWrite": "写入缓存",
-      "cacheWriteHint": "以便之后再用",
-      "output": "输出",
-      "outputHint": "模型写出的内容"
+      "output": "输出"
+    },
+    "soFar": "{{month}}至今",
+    "tokensIn": "Token，共{{responses}}",
+    "tokensOnly": "Token",
+    "shareOf": "占团队用量的 {{percent}}",
+    "shareOfAccount": "占此账号用量的 {{percent}}",
+    "renewsOnly": "{{day}}才会重置。",
+    "by": {
+      "label": "查看方式",
+      "agents": "智能体",
+      "models": "模型",
+      "accounts": "账号"
+    },
+    "first": {
+      "title": "第一天",
+      "note": "每个方块代表 {{tokens}} 个 Token。每过一天，这个月就多一列。"
+    },
+    "facts": {
+      "label": "数据一览",
+      "record": "最高纪录日",
+      "night": "零点到早上 7 点",
+      "each": "每条回复",
+      "tokens": "{{n}} 个 Token",
+      "price": "API 价格",
+      "billed": "API 收费",
+      "keys": "其中 {{billed}} 通过密钥支付"
+    },
+    "when": {
+      "title": "团队什么时候工作",
+      "titleOf": "{{name}} 什么时候工作",
+      "line": "高峰：{{peak}}。{{percent}} 的回复在下班时间发出。",
+      "label": "按星期和小时统计的回复"
+    },
+    "inside": {
+      "title": "Token 里有什么",
+      "saved": "按 API 价格计算，缓存省下了约 {{usd}}。",
+      "cached": "模型读取的内容有 {{percent}} 来自缓存。"
     },
     "empty": "这段时间没有使用 AI。"
+  },
+  "usageShare": {
+    "title": "分享",
+    "picture": "图片",
+    "pictures": {
+      "city": "城市",
+      "team": "团队",
+      "night": "夜班",
+      "receipt": "小票"
+    },
+    "format": "格式",
+    "formats": {
+      "post": "帖子",
+      "story": "快拍",
+      "wide": "横图"
+    },
+    "light": "光线",
+    "day": "白天",
+    "dark": "夜晚",
+    "workspace": "工作区名称",
+    "names": "智能体名称",
+    "cost": "美元金额",
+    "toChat": "发送到对话",
+    "search": "搜索对话",
+    "sent": "图片已发送。",
+    "failed": "无法生成图片。请重试。",
+    "recap": "回顾",
+    "shareThis": "分享这张",
+    "previous": "上一张",
+    "next": "下一张",
+    "pause": "暂停",
+    "play": "播放"
+  },
+  "usagePoster": {
+    "unit": "个 Token，记在我们 AI 团队账上",
+    "line_other": "{{count}} 天内{{responses}}",
+    "lead": "{{name}} 撑起了整个团队。",
+    "leadAnonymous": "一个智能体撑起了整个团队。",
+    "leadLine": "团队 {{total}} 条回复中的 {{n}} 条",
+    "agent": "智能体 {{n}}",
+    "others": "其他",
+    "night_other": "条回复，在我们睡觉的时候。",
+    "receipt": {
+      "title": "小票",
+      "bill": "我们 AI 团队的账单。",
+      "agent": "智能体",
+      "responses": "回复",
+      "tokens": "TOKEN",
+      "night": "深夜回复",
+      "sleep": "睡眠小时数",
+      "total": "合计",
+      "thanks": "谢谢，欢迎再来"
+    }
   },
   "peopleUsage": {
     "tabs": {
@@ -22196,8 +22254,6 @@
       "chromeMissingAdmin": "{{computer}} 没有浏览器运行所需的 Google Chrome。需要由管理员在那台电脑上重新运行 agentes.chat 安装程序。",
       "chromeMissingCloud": "{{computer}} 缺少 Google Chrome，这由 agentes.chat 负责修复。请稍后再试。",
       "chromeOutdated": "{{computer}} 上的 Google Chrome 比这个浏览器上次运行时的版本旧。请在那台电脑上更新后再试。",
-      "backTitle": "交还给 {{name}}",
-      "backTitle_female": "交还给 {{name}}",
       "backLabel": "给 {{name}} 的备注",
       "backLabel_female": "给 {{name}} 的备注",
       "backPlaceholder": "可选：有什么需要 {{name}} 知道的吗？",
@@ -23374,7 +23430,6 @@
       "send": "发送",
       "sent": "{{name}} 正在重做小组件。",
       "updated": "已更新",
-      "rename": "重命名",
       "edit": "编辑小组件",
       "editShort": "编辑",
       "preview": "预览",
@@ -23429,7 +23484,6 @@
       "label": "固定到仪表盘",
       "done": "已固定到 {{where}}",
       "doneUpdating": "已固定到 {{where}} · {{name}} {{schedule}}重做",
-      "subtitle": "它会保留图表的数据。它的智能体也可以让它保持最新。",
       "open": "打开"
     },
     "home": "我的首页",
@@ -23478,24 +23532,11 @@
     "audience": {
       "label": "谁能看到",
       "workspace": "整个工作区",
-      "workspaceHint_other": "全部 {{count}} 位成员都能看到，并可在“仪表盘”中找到",
       "roles": "角色",
-      "rolesHint": "仅限拥有所选角色之一的人",
       "private": "仅你自己",
       "privateHint": "在你分享之前，其他人都看不到",
       "noRoles": "工作区还没有角色。",
       "people_other": "{{count}} 人"
-    },
-    "edit": {
-      "label": "谁能编辑",
-      "viewers": "能看到的人",
-      "owner": "仅你和管理员",
-      "roles": "或拥有这些角色的人",
-      "twoRoles": "{{first}}和{{second}}",
-      "manyRoles_other": "{{count}} 个角色",
-      "cantSee": "看不到这个仪表盘",
-      "someRoles": "部分角色",
-      "rolesNote": "拥有这些角色的人在也能看到仪表盘时可以编辑。你和管理员始终可以编辑。"
     },
     "meta": {
       "by": "由 {{name}} 创建",
@@ -23505,15 +23546,7 @@
     },
     "share": {
       "action": "分享",
-      "title": "分享“{{title}}”",
-      "access": "谁有访问权限",
-      "you": "{{name}}（你）",
-      "owner": "工作区所有者",
-      "edits": "可编辑",
-      "sees": "可查看",
-      "none": "不可查看",
-      "copyLink": "复制链接",
-      "copied": "链接已复制",
+      "addRole": "添加角色",
       "save": "保存",
       "nowWorkspace": "“{{title}}”现在属于工作区",
       "nowPrivate": "现在只有你能看到“{{title}}”",
@@ -23531,7 +23564,7 @@
     },
     "empty": {
       "title": "随时掌握你的数据",
-      "text": "请智能体做一个小组件，或固定聊天里的区块，它会在这里保持更新。",
+      "text": "请智能体做一个小组件，或固定聊天里的图表，它会在这里保持更新。",
       "viewer": "能编辑此仪表盘的成员添加小组件后，它们会显示在这里。"
     },
     "first": {
@@ -23541,7 +23574,6 @@
     },
     "create": {
       "title": "新建仪表盘",
-      "subtitle": "把小组件放在同一页上，给你自己或给团队。",
       "name": "名称",
       "namePlaceholder": "例如：销售、黑色星期五、季度目标",
       "askHint": "你也可以在聊天中请智能体帮你搭建一个。",
@@ -23560,7 +23592,7 @@
       "destination": "添加到",
       "create": "创建小组件",
       "pin": "固定",
-      "fromChat": "智能体在聊天中发送的区块",
+      "fromChat": "智能体在聊天中发送的图表",
       "keepUpdated": "保持更新",
       "onlyPin": "不用，只固定",
       "noBlocks": "你的对话中还没有图表。",
@@ -23580,8 +23612,7 @@
         "noRoutine": "没有例行工作：在你要求时更新",
         "alert": "如果{{condition}}，在“等你处理”中提醒",
         "redoes": "{{name}} {{schedule}}重做",
-        "redoesHint": "通过例行工作，不在聊天中发消息",
-        "noRedoHint": "你可以在菜单中要求更新"
+        "redoesHint": "通过例行工作，不在聊天中发消息"
       },
       "created": "小组件已添加到 {{where}}",
       "test": "测试",
@@ -23591,13 +23622,13 @@
       "testFailed": "没有成功：{{reason}}",
       "tryAgain": "重试",
       "titleField": "标题",
-      "titlePlaceholder": "标题 · {{name}} 会在测试时建议一个",
+      "titlePlaceholder": "标题（可选）",
       "cardSubtitle": "在卡片上写下你想看的内容。",
-      "pinTitle": "固定聊天中的区块",
+      "pinTitle": "固定聊天中的图表",
       "pinSubtitle": "卡片来自聊天。由你选择标题，以及是否重新制作。",
-      "pickFromChat": "选择一个智能体已发送的区块：",
-      "orPin": "或固定一个已在聊天中出现的区块",
-      "repick": "选择其他区块",
+      "pickFromChat": "选择一个智能体已发送的图表：",
+      "orPin": "或固定聊天中的图表",
+      "repick": "选择其他图表",
       "formatAuto": "自动形式",
       "enterTests": "按 Enter 重新测试",
       "quoted": "“{{ask}}”",
@@ -23849,7 +23880,6 @@
     "copy": "复制公开链接",
     "copied": "已复制公开链接",
     "manualCopy": "请手动复制选中的链接。",
-    "workspace": "复制内部链接",
     "create": "创建公开链接",
     "createDay": "创建 24 小时有效的链接",
     "renew": "续期 24 小时",
@@ -23864,7 +23894,7 @@
     "day": "24 小时",
     "file": "任何拥有链接的人都可以免登录查看和下载此版本。",
     "loading": "正在检查链接",
-    "failed": "无法检查此链接。请重试。",
+    "failed": "无法检查此链接。",
     "review": "文件或其链接已更改。请先核对，再创建新链接。",
     "unavailable": "此链接不可用",
     "unavailableText": "链接可能已过期或已撤销。请索取新链接。",
@@ -23893,7 +23923,7 @@
     "copyLink": "复制链接",
     "copied": "链接已复制。",
     "onlyHere": "不在这个对话里的人打不开这个链接。",
-    "readOnly": "只有对话里的人能更改谁能看到。",
+    "readOnly": "只有此对话中的人可以更改谁能看到。",
     "onlyYouLink": "只有你能打开这个链接。",
     "onlyMakerLink": "只有 {{name}} 能打开这个链接。",
     "readOnlyDrive": "只有文件的创建者和管理员能更改谁可以查看。",
@@ -24808,7 +24838,6 @@
     },
     "doc": {
       "body": "文档正文",
-      "title": "文档标题",
       "placeholder": "开始写作，或在对话中请智能体帮忙",
       "toolbar": "文档工具",
       "undo": "撤销",
@@ -26283,6 +26312,7 @@
     "invitePeople": "成员",
     "inviteAgents": "智能体",
     "inviteJoins": "还不在这个频道",
+    "inviteIn": "已在通话中",
     "ringing": "正在呼叫",
     "inProgress": "通话进行中",
     "nobody": "通话中没有人",
@@ -26355,7 +26385,8 @@
     "raiseHand": "举手",
     "control": {
       "shared": "由你控制。通话中的每个人都能看到这个屏幕。",
-      "alone": "由你控制。只有你能看到这个屏幕。"
+      "alone": "由你控制。只有你能看到这个屏幕。",
+      "takenOver": "{{person}} 现在正在控制 {{agent}} 的电脑"
     },
     "popOut": "在窗口中打开",
     "backToApp": "返回应用",
@@ -26377,10 +26408,21 @@
       "unpinName": "取消固定 {{name}}",
       "muteForAll": "为所有人静音",
       "mutedForYou": "已为你静音",
+      "stopScreen": "停止共享{{name}}的屏幕",
       "poorLink": "连接不稳定",
       "weakLink": "{{name}}的连接不稳定",
       "cameraStuck": "其他人看不到你的摄像头",
       "remove": "移出通话"
+    },
+    "ai": {
+      "notYou": "无法回答你",
+      "gettingReady": "准备中",
+      "failing": "AI 无响应",
+      "gettingReadyLine": "{{name}} 的电脑正在准备。请稍后再问一次。",
+      "failingLine": "{{name}} 的 AI 没有及时回答。请稍后再问一次。",
+      "fixOwner": "{{owner}}或管理员可以解决。",
+      "fixAdmins": "只有管理员可以解决。",
+      "details": "{{status}}。{{name}} 为什么没有回答"
     },
     "joiningSoon": "{{name}} 马上加入",
     "capped": "本月的语音时长已用完。{{name}} 会继续听、做笔记，并在聊天中回复。语音将于 {{date}} 恢复。",
@@ -26449,6 +26491,7 @@
       "input": "继续之前，我需要你在聊天里提供一些东西。",
       "failed": "我没能完成这件事。请稍后再让我试一次。",
       "noAi": "我现在没有可用的 AI，所以还做不了这件事。聊天里会显示缺少什么。",
+      "inTurn": "我先完成手头的另一件事，接着马上做这个。",
       "wait": {
         "plan": "我的套餐已达限额。重置后我会马上做。",
         "planAt": "我的套餐已达限额。{{when}}重置后我会做。",

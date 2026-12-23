@@ -555,10 +555,9 @@ describe("the wiki", () => {
     expect(diff.querySelector(".ac-diff__line--add")?.textContent).toContain("Só de segunda a quarta.");
   });
 
-  test("empty wiki: a friendly start with the suggested structure", async () => {
+  test("empty wiki: one start, with the suggested structure", async () => {
     const { state, router } = await go("wiki", seedState(), false);
     expect(document.body.textContent).toContain("Guarde o que o time precisa saber");
-    expect(screen().getByRole("list", { name: "Estrutura sugerida" }).textContent).toContain("Glossário");
     await click(screen().getByRole("button", { name: "Usar a estrutura sugerida" }));
     await settle(10);
     expect(

@@ -98,7 +98,7 @@ export function IntegrationAppsSection() {
       ) : (
         <List aria-label={t("settings.section.integrations")}>
           {apps.map((app) => (
-            <div key={app.id} className="ac-list__row app-row ac-mediarow ac-mediarow--row">
+            <div key={app.id} className="ac-list__row app-row ac-mediarow ac-mediarow--row ac-mediarow--control">
               <span className="ac-mediarow__face">
                 <AppMark color={app.color} name={app.name} size={24} />
               </span>

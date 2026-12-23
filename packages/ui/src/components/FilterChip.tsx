@@ -193,13 +193,15 @@ export function FilterChip({
                       {o.leading}
                       <span className="ac-filter__label">{o.label}</span>
                       {o.count !== undefined && <CountChip>{o.count}</CountChip>}
-                      <span className="ac-tz__check" aria-hidden="true">
-                        {on && (
-                          <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
-                            <path d="m5.5 10.5 3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2" />
-                          </svg>
-                        )}
-                      </span>
+                      {multiple && (
+                        <span className="ac-tz__check" aria-hidden="true">
+                          {on && (
+                            <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
+                              <path d="m5.5 10.5 3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2" />
+                            </svg>
+                          )}
+                        </span>
+                      )}
                     </button>
                   </div>
                 );

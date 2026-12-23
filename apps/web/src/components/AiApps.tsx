@@ -245,7 +245,7 @@ function AppRow({ app, onDisconnect }: { app: ConnectedApp; onDisconnect: () => 
   const { t, i18n } = useTranslation();
   const facts = appFacts(t, i18n.language, app);
   return (
-    <div className="ac-list__row app-row ac-mediarow ac-mediarow--row">
+    <div className="ac-list__row app-row ac-mediarow ac-mediarow--row ac-mediarow--control">
       <span className="ac-mediarow__face">
         <AppMark app={app} />
       </span>
@@ -267,7 +267,7 @@ function TokenRow({ token, onRevoke }: { token: PersonalToken; onRevoke: () => v
   const { t, i18n } = useTranslation();
   const facts = tokenFacts(t, i18n.language, token);
   return (
-    <div className="ac-list__row app-row ac-mediarow ac-mediarow--row">
+    <div className="ac-list__row app-row ac-mediarow ac-mediarow--row ac-mediarow--control">
       <span className="ac-mediarow__face">
         <span className="ac-brand ac-brand--sm ac-brand--mono" aria-hidden="true">
           <Icon name="key" />

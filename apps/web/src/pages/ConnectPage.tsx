@@ -238,7 +238,7 @@ export function ConnectPage({ code }: { code: string }) {
                 <Field label={t("machines.name")} id="connect-name">
                   <Input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
                 </Field>
-                <SettingRow id="connect-spill" title={t("devices.spillOwn")} hint={t("devices.spillOwnHint")}>
+                <SettingRow id="connect-spill" title={t("devices.helpUse")} hint={t("devices.spillOwnHint")}>
                   <Switch checked={help} onCheckedChange={setHelp} />
                 </SettingRow>
                 {lends && (

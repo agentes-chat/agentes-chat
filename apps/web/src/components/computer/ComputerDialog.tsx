@@ -344,6 +344,8 @@ export function ComputerStage({
     void navigate({ to: "/org/$orgId/agents/$agentId", params: { orgId: org.id, agentId: agent.id }, search });
   };
   const openTools = () => goTo({ tab: "access" });
+  // The right hand's computer is the workspace's own, never chosen (the server refuses it).
+  const chooses = manages && !isRightHand(agent);
   const choose = () => goTo({ tab: "settings", sec: "computer" });
 
   // Under a cover the screen opens from by itself, the screen's line, its words already there (where its internet goes
@@ -577,17 +579,15 @@ export function ComputerStage({
         <Stage>
           <Cover
             color={color}
-            icon="computer"
-            text={t("agentComputer.state.noComputer", g)}
-            action={
-              // The right hand's computer is the workspace's own, never chosen (the server refuses it).
-              manages &&
-              !isRightHand(agent) && (
-                <Button size="sm" variant="primary" onClick={choose}>
-                  {t("agentComputer.choose")}
-                </Button>
-              )
-            }
+            {...(chooses
+              ? {
+                  action: (
+                    <Button size="sm" icon="computer" onClick={choose}>
+                      {t("agentComputer.choose")}
+                    </Button>
+                  ),
+                }
+              : { icon: "computer", text: t("agentComputer.state.noComputer", g) })}
           />
         </Stage>
       </>

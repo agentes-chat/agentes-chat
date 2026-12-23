@@ -667,7 +667,6 @@ describe("the agent's screen in the computer dialog", () => {
     // The bar is there from the start, with the keys on the screen: Ada asked nothing, so the note waits behind
     // "Deixar um recado", and nothing but the person's click hands back.
     const foot = document.querySelector(".brw-ac__back") as HTMLElement;
-    expect(foot.textContent).toContain("Devolver à Ada");
     expect(within(foot).queryByRole("button", { name: "Voltar" })).toBeNull();
     expect(view().queryByRole("textbox", { name: "Recado para a Ada" })).toBeNull();
     expect(document.activeElement === document.querySelector(".dsk-keys")).toBe(true);

@@ -234,7 +234,7 @@ describe("the agent's computer without screens (a Mac): its browser's page, in t
     expect(card().classList.contains("is-control")).toBe(true);
     expect(document.querySelector(".cmp-asked")?.textContent).toBe("“Entrar no Stripe”");
     const view = within(dialog() as HTMLElement);
-    expect(view.getByRole("button", { name: "Pronto" })).toBeTruthy();
+    expect(view.getByRole("button", { name: "Devolver" })).toBeTruthy();
     expect(view.getByRole("button", { name: "Não consegui" })).toBeTruthy();
   });
 

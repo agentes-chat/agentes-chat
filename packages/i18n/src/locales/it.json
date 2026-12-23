@@ -3249,7 +3249,7 @@
     "typing_one": "{{names}} sta scrivendo…",
     "typing_many": "{{names}} stanno scrivendo…",
     "typing_other": "{{names}} stanno scrivendo…",
-    "callAgent": "Chiama un agente",
+    "callAgent": "Menziona un agente",
     "callAgentMenu": "Agenti in questo canale",
     "toLatest": "Vai agli ultimi messaggi",
     "newPill": {
@@ -4879,7 +4879,8 @@
       "schedule": "la pianificazione",
       "active": "lo stato",
       "access": "cosa può fare da sola",
-      "report": "quando pubblica"
+      "report": "quando pubblica",
+      "model": "il modello"
     },
     "someFields": "alcuni campi",
     "someone": "qualcuno",
@@ -6226,8 +6227,7 @@
       "send": "Invia"
     },
     "waiting": {
-      "title": "Ti aspetta",
-      "hint": "Qui trovi le richieste di approvazione, le domande e le menzioni."
+      "title": "Ti aspetta"
     },
     "working": {
       "title": "Al lavoro ora",
@@ -10253,7 +10253,12 @@
         "always": "Anche senza novità",
         "when_new": "In silenzio quando non c'è nulla di nuovo"
       },
-      "ownActions": "Fa da sola"
+      "ownActions": "Fa da sola",
+      "model": "Modello"
+    },
+    "model": {
+      "agents": "Lo stesso di {{name}}",
+      "hint": "Lo usano solo le esecuzioni di questa routine. Un modello più leggero consuma meno e basta per i controlli semplici."
     },
     "ownActions": {
       "hint": "Ogni esecuzione fa queste azioni nelle tue app collegate senza chiedere, e anche le altre modifiche comuni. Altri invii, eliminazioni, pagamenti e inviti chiedono prima l’approvazione di una persona. Se l’agente chiede sempre, tutto chiede l’approvazione. Se non chiede mai, niente la chiede.",
@@ -11846,8 +11851,8 @@
         "long": "domenica"
       }
     },
-    "onDay": "Il giorno",
-    "onThe": "Il",
+    "onDay": "Data",
+    "onThe": "Giorno della settimana",
     "nth": {
       "one": "{{n}}º",
       "two": "{{n}}º",
@@ -11855,12 +11860,12 @@
       "other": "{{n}}º"
     },
     "last": "ultimo",
-    "lastBusinessDay": "L'ultimo giorno feriale",
+    "lastBusinessDay": "Ultimo giorno feriale",
     "yearlyOn": "Ogni anno il {{date}}",
     "times": "Orario",
     "addTime": "Orario",
     "removeTime": "Rimuovi orario",
-    "from": "A partire dalle",
+    "from": "Prima esecuzione alle",
     "period": "Periodo",
     "starts": "Inizia il",
     "ends": "Termina",
@@ -12251,10 +12256,6 @@
       "teachNew": "Insegna qualcosa di nuovo",
       "fromLink": "Importa da un link GitHub",
       "fromZip": "Carica un .zip",
-      "haveOne": "Hai una skill già pronta?",
-      "fromLinkLower": "Importala da un link GitHub",
-      "or": "o",
-      "fromZipLower": "carica un .zip",
       "filters": "Filtra le skill",
       "all": "Tutte",
       "learned": "Imparate dagli agenti",
@@ -12280,12 +12281,9 @@
       "askMine": "Cosa devono saper fare i tuoi agenti?",
       "help": "Spiegalo come faresti con una persona appena arrivata nel team. {{name}} scrive la skill.",
       "help_female": "Spiegalo come faresti con una persona appena arrivata nel team. {{name}} scrive la skill.",
-      "writer": "Il tuo braccio destro",
       "placeholder": "Es.: ogni lunedì, prendi le richieste di rimborso dalla casella del supporto, controlla che siano entro 7 giorni e rispondi a ogni cliente.",
       "who": "Chi la imparerà",
       "nobody": "Ancora nessun agente",
-      "forTeam": "Tutto il team",
-      "forMe": "Solo io",
       "haveOne": "Ne hai già una pronta?",
       "link": "Link GitHub",
       "zip": "File .zip",
@@ -12320,16 +12318,11 @@
       "download": "Scarica .zip",
       "who": "Chi la conosce",
       "nobody": "Ancora nessun agente",
-      "change": "Cambia",
       "week": "Questa settimana",
       "times_one": "{{count}} volta",
       "times_many": "{{count}} di volte",
       "times_other": "{{count}} volte",
       "notUsed": "Non ancora usata",
-      "lastChange": "Ultima modifica",
-      "byLink": "Dal suo link, {{when}}",
-      "someone": "Qualcuno",
-      "never": "Ancora nessuna",
       "from": "Da dove viene",
       "learnedBy": "Imparata da {{name}}, {{when}}",
       "learnedBy_female": "Imparata da {{name}}, {{when}}",
@@ -12961,7 +12954,7 @@
       "tipEmoji": "emoji",
       "tipAgent": "agente",
       "tipCommand": "comando",
-      "mention": "Chiama un agente"
+      "mention": "Menziona un agente"
     },
     "format": {
       "toolbar": "Formattazione",
@@ -13163,6 +13156,7 @@
       "sticker": "Sticker"
     },
     "gifMark": "GIF",
+    "gifGone": "GIF non più disponibile",
     "giphy": "GIPHY",
     "gifTitled": "GIF: {{title}}",
     "stickerOf": "Sticker di {{name}}: {{mood}}",
@@ -13202,7 +13196,7 @@
       "results": "GIF",
       "loading": "Caricamento GIF",
       "empty": "Nessuna GIF trovata. Prova un'altra parola.",
-      "error": "Impossibile cercare GIF adesso.",
+      "error": "Impossibile caricare le GIF. Controlla la connessione.",
       "retry": "Riprova",
       "attribution": "Powered by GIPHY",
       "categories": {
@@ -13222,7 +13216,8 @@
     "stickers": {
       "search": "Cerca sticker",
       "clear": "Cancella ricerca",
-      "empty": "Nessuno sticker trovato."
+      "empty": "Nessuno sticker trovato.",
+      "noAgents": "Aggiungi un agente per avere i suoi sticker."
     }
   },
   "correctionAsk": {
@@ -13432,8 +13427,6 @@
       "empty": "Qui compaiono le sessioni che avvii o a cui partecipi."
     },
     "home": {
-      "mode": "Coding mode",
-      "was": "Chat mode",
       "beta": "Beta",
       "noAgents": "Nessun agente programma ancora su un computer. Nelle impostazioni di un agente, dagli un computer e un'app di programmazione, oppure lascialo eseguire codice lì.",
       "placeholder": "Descrivi la modifica, il bug o il dubbio",
@@ -14095,7 +14088,6 @@
     "emptyText": "Inizia con una pagina. Una struttura che di solito funziona:",
     "emptyViewer": "Chi modifica il wiki crea le pagine, e compaiono qui.",
     "useStarter": "Usa la struttura suggerita",
-    "starter": "Struttura suggerita",
     "starterPages": {
       "overview": "Panoramica",
       "overviewBody": "Cosa fa l'azienda, chi è chi e da dove iniziare.",
@@ -14186,7 +14178,7 @@
     "topReadsEmpty": "Quando gli agenti usano il wiki per rispondere, qui compaiono le pagine che leggono di più.",
     "last7Days": "ultimi 7 giorni",
     "openGraph": "Vedi il grafo",
-    "graphText": "Ogni punto è una pagina e ogni linea un [[link]]. Fai clic per aprire.",
+    "graphText": "Ogni punto è una pagina e ogni linea un link. Fai clic per aprire.",
     "graphAgents": "Scritte dagli agenti",
     "legend": {
       "people": "Persone",
@@ -14285,7 +14277,6 @@
       "title": "Cestino",
       "text": "Le pagine eliminate restano qui 30 giorni, poi spariscono.",
       "none": "Il cestino è vuoto.",
-      "restore": "Ripristina",
       "restoreMany_one": "Ripristina {{count}}",
       "restoreMany_other": "Ripristina {{count}}",
       "empty": "Svuota il cestino",
@@ -15235,7 +15226,7 @@
     "selected_many": "{{count}} selezionati",
     "selected_other": "{{count}} selezionati",
     "clearSelection": "Annulla selezione",
-    "copyLinks": "Copia link interni",
+    "copyLinks": "Copia link",
     "linksCopied_one": "Link copiato.",
     "linksCopied_many": "{{count}} link copiati.",
     "linksCopied_other": "{{count}} link copiati.",
@@ -15295,9 +15286,6 @@
     "purgeBody": "Non si può annullare. I messaggi che lo citano continueranno a mostrare “File rimosso”.",
     "purged": "“{{title}}” è stato eliminato per sempre",
     "trashBy": "{{name}} · eliminato {{when}}",
-    "daysLeft_one": "{{count}} giorno",
-    "daysLeft_many": "{{count}} giorni",
-    "daysLeft_other": "{{count}} giorni",
     "goneIn_one": "sparisce tra {{count}} giorno",
     "goneIn_many": "sparisce tra {{count}} giorni",
     "goneIn_other": "sparisce tra {{count}} giorni",
@@ -15312,11 +15300,9 @@
     "openFolder": "Apri",
     "folderMore": "Altre azioni per {{name}}",
     "path": "Percorso della cartella",
-    "up": "Su di un livello",
     "folderEmptyTitle": "Questa cartella è vuota",
     "folderEmptyText": "Trascina qui i file o caricali.",
     "folderEmptyViewer": "I file messi in questa cartella compaiono qui.",
-    "move": "Sposta",
     "moveToMenu": "Sposta in",
     "moveTitle_one": "Sposta {{count}} elemento",
     "moveTitle_many": "Sposta {{count}} elementi",
@@ -19602,11 +19588,10 @@
     "pushHarderHint": "Più attività in contemporanea: restano liberi solo 0,5 GB di memoria e un processore occupato non le trattiene. Le tue app potrebbero rallentare.",
     "belongs": "Appartiene allo spazio di lavoro",
     "belongsHint": "Resta quando la persona che l'ha collegato se ne va, e tutti possono usarlo finché non ha un proprietario.",
-    "spillOwn": "Aiuta quando il computer del team è pieno o assente",
     "spillOwnHint": "Quando il computer del team è pieno o assente, le risposte, richieste e routine dei tuoi agenti possono pensare qui, usando gli account di IA collegati su questo computer.",
     "spillTeamHint": "Quando il computer di un agente è pieno o assente, le sue risposte, richieste e routine possono pensare qui, usando l'account di IA che il suo proprietario ha collegato su questo computer.",
     "spillWorkspaceOff": "Un admin l'ha disattivato per il workspace.",
-    "helpUse": "Come aiuta i tuoi agenti",
+    "helpUse": "Aiuta i tuoi agenti",
     "helpUses": {
       "off": "Non aiuta",
       "help": "Solo come riserva",
@@ -19697,8 +19682,7 @@
       "busy_one": "{{count}} attività su {{max}} in corso",
       "busy_many": "{{count}} attività su {{max}} in corso",
       "busy_other": "{{count}} attività su {{max}} in corso",
-      "tasksChange": "Attività in contemporanea qui: {{max}}. Cambialo qui sotto.",
-      "tasksOwner": "Attività in contemporanea qui: {{max}}. Chi l'ha collegato può cambiarlo.",
+      "tasksOwner": "Chi l'ha collegato può cambiarlo.",
       "tasksUpdate": "Attività in contemporanea qui: {{max}}. Aggiorna la sua app per cambiarlo da qui.",
       "tasksNoMemory": "Nessuno spazio per un'altra attività ora: {{gb, number}} GB di memoria liberi. Un'altra può partire quando un'attività in corso finisce o viene annullata.",
       "tasksNoCpu": "Il processore è occupato in questo momento, quindi le attività potrebbero essere più lente.",
@@ -21407,10 +21391,8 @@
       "renews": "si rinnova {{when}}",
       "added": "{{when}}: +{{value}}"
     },
-    "others": "Altri account",
     "parts": "Chi l'ha usato finora",
     "otherAgents": "altri agenti",
-    "idle": "Nessun agente ora",
     "usedBy": "usato da {{names}}",
     "usedByCount_one": "usato da {{count}} agente",
     "usedByCount_many": "usato da {{count}} agenti",
@@ -21420,12 +21402,6 @@
     "apiSpent": "{{spent}} su {{budget}}",
     "apiPace": "~{{value}} a fine mese",
     "apiPaceShort": "supera il budget {{day}}",
-    "total": {
-      "month": "token a {{month}}",
-      "last7": "token negli ultimi 7 giorni",
-      "last30": "token negli ultimi 30 giorni",
-      "lastMonth": "token a {{month}}"
-    },
     "responses_one": "{{n}} risposta",
     "responses_many": "{{n}} risposte",
     "responses_other": "{{n}} risposte",
@@ -21440,16 +21416,10 @@
       "last30": "rispetto ai 30 giorni prima",
       "lastMonth": "rispetto a {{month}}"
     },
-    "cost": {
-      "mixed": "{{total}} a prezzi API: {{billed}} pagati con la chiave, il resto è già nei piani.",
-      "billed": "{{billed}} addebitati sulla chiave API.",
-      "plans": "{{total}} a prezzi API, coperti dai piani."
-    },
     "days": {
       "label": "Token per giorno e per modello",
       "byAccount": "Token per giorno e per account",
-      "average": "media dei giorni feriali · {{value}}",
-      "ahead": "i giorni che mancano, al ritmo di oggi",
+      "byAgent": "Token per giorno e per agente",
       "today": "oggi",
       "soFar": "finora"
     },
@@ -21466,15 +21436,105 @@
     "kinds": {
       "label": "Token per tipo",
       "input": "In entrata",
-      "inputHint": "ciò che i modelli hanno letto per la prima volta",
       "cacheRead": "Letto dalla cache",
-      "cacheReadHint": "{{percent}} di tutto ciò che hanno letto",
       "cacheWrite": "Scritto nella cache",
-      "cacheWriteHint": "da riusare dopo",
-      "output": "In uscita",
-      "outputHint": "ciò che i modelli hanno scritto"
+      "output": "In uscita"
+    },
+    "soFar": "{{month}} finora",
+    "tokensIn": "token in {{responses}}",
+    "tokensOnly": "token",
+    "shareOf": "{{percent}} dell'uso del team",
+    "shareOfAccount": "{{percent}} dell'uso di questo account",
+    "renewsOnly": "Si azzera solo {{day}}.",
+    "by": {
+      "label": "Vedi per",
+      "agents": "Agenti",
+      "models": "Modelli",
+      "accounts": "Account"
+    },
+    "first": {
+      "title": "Primo giorno",
+      "note": "Ogni quadrato vale {{tokens}} token. Ogni giorno il mese guadagna una colonna."
+    },
+    "facts": {
+      "label": "In numeri",
+      "record": "Giorno record",
+      "night": "Da mezzanotte alle 7",
+      "each": "Per risposta",
+      "tokens": "{{n}} token",
+      "price": "Prezzo API",
+      "billed": "Addebitato dall'API",
+      "keys": "{{billed}} pagati con la chiave"
+    },
+    "when": {
+      "title": "Quando lavora il team",
+      "titleOf": "Quando lavora {{name}}",
+      "line": "Picco: {{peak}}. {{percent}} delle risposte arriva fuori dall'orario d'ufficio.",
+      "label": "Risposte per giorno della settimana e ora"
+    },
+    "inside": {
+      "title": "Dentro i token",
+      "saved": "Al prezzo dell'API, la cache ha fatto risparmiare circa {{usd}}.",
+      "cached": "{{percent}} di ciò che i modelli hanno letto veniva dalla cache."
     },
     "empty": "Nessun uso dell'IA in questo periodo."
+  },
+  "usageShare": {
+    "title": "Condividi",
+    "picture": "Immagine",
+    "pictures": {
+      "city": "Città",
+      "team": "Team",
+      "night": "Notte fonda",
+      "receipt": "Scontrino"
+    },
+    "format": "Formato",
+    "formats": {
+      "post": "Post",
+      "story": "Storia",
+      "wide": "Orizzontale"
+    },
+    "light": "Luce",
+    "day": "Giorno",
+    "dark": "Notte",
+    "workspace": "Nome dello spazio di lavoro",
+    "names": "Nomi degli agenti",
+    "cost": "Importo in dollari",
+    "toChat": "Invia in una conversazione",
+    "search": "Cerca conversazioni",
+    "sent": "Immagine inviata.",
+    "failed": "Non è stato possibile creare l'immagine. Riprova.",
+    "recap": "Retrospettiva",
+    "shareThis": "Condividi questa",
+    "previous": "Precedente",
+    "next": "Successiva",
+    "pause": "Pausa",
+    "play": "Riproduci"
+  },
+  "usagePoster": {
+    "unit": "token sul conto del nostro team di IA",
+    "line_one": "{{responses}} in {{count}} giorno",
+    "line_many": "{{responses}} in {{count}} giorni",
+    "line_other": "{{responses}} in {{count}} giorni",
+    "lead": "{{name}} ha trascinato il team.",
+    "leadAnonymous": "Un agente ha trascinato il team.",
+    "leadLine": "{{n}} delle {{total}} risposte del team",
+    "agent": "Agente {{n}}",
+    "others": "Altri",
+    "night_one": "risposta mentre dormivamo.",
+    "night_many": "risposte mentre dormivamo.",
+    "night_other": "risposte mentre dormivamo.",
+    "receipt": {
+      "title": "SCONTRINO",
+      "bill": "Il conto del nostro team di IA.",
+      "agent": "AGENTE",
+      "responses": "RISP.",
+      "tokens": "TOKEN",
+      "night": "Di notte",
+      "sleep": "Ore di sonno",
+      "total": "TOTALE",
+      "thanks": "grazie e a presto"
+    }
   },
   "peopleUsage": {
     "tabs": {
@@ -23536,8 +23596,6 @@
       "chromeMissingAdmin": "{{computer}} non ha Google Chrome, su cui funziona il browser. Chi lo amministra deve eseguire di nuovo l'installer di agentes.chat su quel computer.",
       "chromeMissingCloud": "Su {{computer}} manca Google Chrome, e a sistemarlo ci pensa agentes.chat. Riprova più tardi.",
       "chromeOutdated": "Google Chrome su {{computer}} è più vecchio di quello con cui questo browser ha funzionato l'ultima volta. Aggiornalo lì e riprova.",
-      "backTitle": "Restituisci a {{name}}",
-      "backTitle_female": "Restituisci a {{name}}",
       "backLabel": "Nota per {{name}}",
       "backLabel_female": "Nota per {{name}}",
       "backPlaceholder": "Facoltativo: c'è qualcosa che {{name}} deve sapere?",
@@ -24777,7 +24835,6 @@
       "send": "Invia",
       "sent": "{{name}} sta rifacendo il widget.",
       "updated": "Aggiornato",
-      "rename": "Rinomina",
       "edit": "Modifica widget",
       "editShort": "Modifica",
       "preview": "Anteprima",
@@ -24832,7 +24889,6 @@
       "label": "Fissa su una dashboard",
       "done": "Fissato su {{where}}",
       "doneUpdating": "Fissato su {{where}} · {{name}} lo rifà {{schedule}}",
-      "subtitle": "Mantiene i dati del grafico. Il suo agente può anche tenerlo aggiornato.",
       "open": "Apri"
     },
     "home": "La mia Home",
@@ -24883,30 +24939,13 @@
     "audience": {
       "label": "Chi la vede",
       "workspace": "Tutto lo spazio di lavoro",
-      "workspaceHint_one": "{{count}} membro la vede e la trova in Dashboard",
-      "workspaceHint_many": "Tutti i {{count}} membri la vedono e la trovano in Dashboard",
-      "workspaceHint_other": "Tutti i {{count}} membri la vedono e la trovano in Dashboard",
       "roles": "Ruoli",
-      "rolesHint": "Solo le persone con uno dei ruoli scelti",
       "private": "Solo tu",
       "privateHint": "Nessun altro la vede finché non la condividi",
       "noRoles": "Lo spazio di lavoro non ha ancora ruoli.",
       "people_one": "{{count}} persona",
       "people_many": "{{count}} persone",
       "people_other": "{{count}} persone"
-    },
-    "edit": {
-      "label": "Chi la modifica",
-      "viewers": "Chi la vede",
-      "owner": "Solo tu e gli admin",
-      "roles": "Oppure chi ha questi ruoli",
-      "twoRoles": "{{first}} e {{second}}",
-      "manyRoles_one": "{{count}} ruolo",
-      "manyRoles_many": "{{count}} ruoli",
-      "manyRoles_other": "{{count}} ruoli",
-      "cantSee": "Non vede questa dashboard",
-      "someRoles": "Alcuni ruoli",
-      "rolesNote": "Chi ha questi ruoli la modifica se la vede anche. Tu e gli admin sempre."
     },
     "meta": {
       "by": "Creata da {{name}}",
@@ -24918,15 +24957,7 @@
     },
     "share": {
       "action": "Condividi",
-      "title": "Condividi “{{title}}”",
-      "access": "Chi ha accesso",
-      "you": "{{name}} (tu)",
-      "owner": "Proprietario dello spazio di lavoro",
-      "edits": "Modifica",
-      "sees": "Vede",
-      "none": "Non vede",
-      "copyLink": "Copia link",
-      "copied": "Link copiato",
+      "addRole": "Aggiungi un ruolo",
       "save": "Salva",
       "nowWorkspace": "“{{title}}” ora è dello spazio di lavoro",
       "nowPrivate": "Solo tu vedi “{{title}}”",
@@ -24944,7 +24975,7 @@
     },
     "empty": {
       "title": "Tieni d'occhio i tuoi numeri",
-      "text": "Chiedi un widget a un agente o fissa un blocco della chat, e resta aggiornato qui.",
+      "text": "Chiedi un widget a un agente o fissa un grafico della chat, e resta aggiornato qui.",
       "viewer": "Chi modifica questa dashboard aggiunge i widget, e compaiono qui."
     },
     "first": {
@@ -24954,7 +24985,6 @@
     },
     "create": {
       "title": "Nuova dashboard",
-      "subtitle": "Widget riuniti in una pagina, per te o per il team.",
       "name": "Nome",
       "namePlaceholder": "Es.: Vendite, Black Friday, Obiettivi del trimestre",
       "askHint": "Puoi anche chiedere a un agente in una chat di crearne una.",
@@ -24973,7 +25003,7 @@
       "destination": "Aggiungi a",
       "create": "Crea widget",
       "pin": "Fissa",
-      "fromChat": "Blocchi che gli agenti hanno inviato in chat",
+      "fromChat": "Grafici che gli agenti hanno inviato in chat",
       "keepUpdated": "Tienilo aggiornato",
       "onlyPin": "No, fissalo e basta",
       "noBlocks": "Ancora nessun grafico nelle tue conversazioni.",
@@ -24993,8 +25023,7 @@
         "noRoutine": "Nessuna routine: si aggiorna quando lo chiedi",
         "alert": "Avvisa in “Ti aspetta” se {{condition}}",
         "redoes": "{{name}} lo rifà {{schedule}}",
-        "redoesHint": "Con una routine, senza messaggi in chat",
-        "noRedoHint": "Puoi chiedere un aggiornamento dal menu"
+        "redoesHint": "Con una routine, senza messaggi in chat"
       },
       "created": "Widget aggiunto a {{where}}",
       "test": "Prova",
@@ -25004,13 +25033,13 @@
       "testFailed": "Non ha funzionato: {{reason}}",
       "tryAgain": "Prova di nuovo",
       "titleField": "Titolo",
-      "titlePlaceholder": "Titolo · {{name}} ne suggerisce uno nel test",
+      "titlePlaceholder": "Titolo (facoltativo)",
       "cardSubtitle": "Scrivi sulla scheda cosa vuoi vedere.",
-      "pinTitle": "Fissa un blocco dalla chat",
+      "pinTitle": "Fissa un grafico dalla chat",
       "pinSubtitle": "La scheda arriva dalla chat. Scegli tu il titolo e se viene rifatta.",
-      "pickFromChat": "Scegli un blocco che un agente ha già inviato:",
-      "orPin": "Oppure fissa un blocco già arrivato nella chat",
-      "repick": "Scegli un altro blocco",
+      "pickFromChat": "Scegli un grafico che un agente ha già inviato:",
+      "orPin": "Oppure fissa un grafico dalla chat",
+      "repick": "Scegli un altro grafico",
       "formatAuto": "Formato automatico",
       "enterTests": "Invio prova di nuovo",
       "quoted": "“{{ask}}”",
@@ -25267,7 +25296,6 @@
     "copy": "Copia link pubblico",
     "copied": "Link pubblico copiato",
     "manualCopy": "Copia manualmente il link selezionato.",
-    "workspace": "Copia link interno",
     "create": "Crea link pubblico",
     "createDay": "Crea link per 24 ore",
     "renew": "Rinnova per 24 ore",
@@ -25282,7 +25310,7 @@
     "day": "24 ore",
     "file": "Chiunque abbia il link può vedere e scaricare questa versione senza accedere.",
     "loading": "Verifica del link",
-    "failed": "Impossibile verificare il link. Riprova.",
+    "failed": "Impossibile verificare il link.",
     "review": "Il file o il suo link è cambiato. Controlla il file prima di creare un nuovo link.",
     "unavailable": "Questo link non è disponibile",
     "unavailableText": "Potrebbe essere scaduto o essere stato revocato. Chiedi un nuovo link.",
@@ -25311,7 +25339,7 @@
     "copyLink": "Copia link",
     "copied": "Link copiato.",
     "onlyHere": "Chi non è in questa conversazione non aprirà il link.",
-    "readOnly": "Solo chi è nella conversazione cambia chi lo vede.",
+    "readOnly": "Solo chi è in questa conversazione può cambiare chi lo vede.",
     "onlyYouLink": "Solo tu puoi aprire questo link.",
     "onlyMakerLink": "Solo {{name}} può aprire questo link.",
     "readOnlyDrive": "Solo chi ha creato il file e gli amministratori cambiano chi lo vede.",
@@ -26238,7 +26266,6 @@
     },
     "doc": {
       "body": "Testo del documento",
-      "title": "Titolo del documento",
       "placeholder": "Inizia a scrivere, o chiedi a un agente nella conversazione",
       "toolbar": "Strumenti del documento",
       "undo": "Annulla",
@@ -27759,6 +27786,7 @@
     "invitePeople": "Persone",
     "inviteAgents": "Agenti",
     "inviteJoins": "Non ancora in questo canale",
+    "inviteIn": "Già nella chiamata",
     "ringing": "Sta squillando",
     "inProgress": "Chiamata in corso",
     "nobody": "Nessuno è nella chiamata",
@@ -27835,7 +27863,8 @@
     "raiseHand": "Alza la mano",
     "control": {
       "shared": "Hai il controllo. Tutti nella chiamata vedono lo schermo.",
-      "alone": "Hai il controllo. Solo tu vedi lo schermo."
+      "alone": "Hai il controllo. Solo tu vedi lo schermo.",
+      "takenOver": "Ora {{person}} ha il controllo del computer di {{agent}}"
     },
     "popOut": "Apri in una finestra",
     "backToApp": "Torna all'app",
@@ -27857,10 +27886,21 @@
       "unpinName": "Sblocca {{name}}",
       "muteForAll": "Silenzia per tutti",
       "mutedForYou": "Silenziato per te",
+      "stopScreen": "Interrompi la condivisione dello schermo di {{name}}",
       "poorLink": "Connessione debole",
       "weakLink": "La connessione di {{name}} è debole",
       "cameraStuck": "Gli altri non vedono la tua fotocamera",
       "remove": "Togli dalla chiamata"
+    },
+    "ai": {
+      "notYou": "Non può risponderti",
+      "gettingReady": "In preparazione",
+      "failing": "L'IA non risponde",
+      "gettingReadyLine": "Il computer di {{name}} si sta preparando. Chiedi di nuovo tra un momento.",
+      "failingLine": "L'IA di {{name}} non ha risposto in tempo. Chiedi di nuovo tra un momento.",
+      "fixOwner": "{{owner}} o un admin può risolvere.",
+      "fixAdmins": "Solo un admin può risolvere.",
+      "details": "{{status}}. Perché {{name}} non risponde"
     },
     "joiningSoon": "{{name}} si unirà tra un attimo",
     "capped": "Il tempo di voce di questo mese è finito. {{name}} continua ad ascoltare, prende appunti e risponde in chat. La voce torna il {{date}}.",
@@ -27929,6 +27969,7 @@
       "input": "Mi serve qualcosa da te nella chat prima di andare avanti.",
       "failed": "Non sono riuscito a finire. Chiedimelo di nuovo tra un momento.",
       "noAi": "Al momento non ho un'IA con cui lavorare, quindi non posso ancora farlo. La chat mostra cosa manca.",
+      "inTurn": "Prima finisco un'altra cosa. Faccio questo subito dopo.",
       "wait": {
         "plan": "Il mio piano ha raggiunto il limite. Lo farò appena si azzera.",
         "planAt": "Il mio piano ha raggiunto il limite. Lo farò {{when}}, quando si azzera.",

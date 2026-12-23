@@ -18,7 +18,6 @@ import {
   callMediaListOf,
   callRecapOf,
   captionOf,
-  captionsFollow,
   chipText,
   endTellsServer,
   faceEventOf,
@@ -46,6 +45,7 @@ import {
   SPEAKING_HOLD_MS,
   sfuMembers,
   speakingFrom,
+  stageScreens,
   stageTiles,
   stripFaces,
   tileActions,
@@ -184,6 +184,39 @@ describe("tiles", () => {
     expect(tiles.map((t) => t.capped)).toEqual([true, true]);
   });
 
+  test("an agent whose AI can't answer: its reason in place of Thinking, its microphone off, explained first", () => {
+    const view = call([
+      { kind: "agent", id: "ada", state: "in", voice: "on", ai: { code: "no_ai" } },
+      { kind: "agent", id: "atlas", state: "in", voice: "capped", ai: { code: "failing" } },
+      { kind: "agent", id: "rex", state: "in", voice: "on", ai: { code: "not_yours", people: ["me"] } },
+      { kind: "agent", id: "lia", state: "in", voice: "on", ai: { code: "not_yours", people: ["ana"] } },
+      { kind: "agent", id: "nia", state: "joining", voice: "on", ai: { code: "limit" } },
+    ]);
+    const thinking = { attributes: { state: "thinking" } };
+    const tiles = tilesOf(view, [..."ada atlas rex lia".split(" ").map((id) => member(`a:${id}`, thinking))], "me");
+    expect(tiles.map((x) => [x.id, x.chip, x.ai?.code ?? null])).toEqual([
+      ["ada", "ai", "no_ai"],
+      ["atlas", "ai", "failing"],
+      ["rex", "ai", "not_yours"],
+      // Someone else's alone: nothing here.
+      ["lia", "thinking", null],
+      ["nia", "joining", null],
+    ]);
+    // Out of voice time keeps its own mark; one that still answers the others keeps its microphone.
+    expect(tiles.map((x) => nameMarks(x).micOff)).toEqual([true, false, false, false, false]);
+    expect(tiles.map((x) => x.atWork)).toEqual([false, false, true, true, false]);
+    const t = ((key: string) => key) as never;
+    expect(tiles.slice(0, 3).map((x) => chipText(t, x, "Ada", "u:me", () => undefined))).toEqual([
+      "noAi.chip",
+      "call.ai.failing",
+      "call.ai.notYou",
+    ]);
+    const ada = tiles[0];
+    if (!ada) throw new Error("no tile");
+    expect(tileActions(ada, { talk: true, manage: false })[0]).toBe("why");
+    expect(tileActions({ ...ada, chip: null }, { talk: true, manage: false })).not.toContain("why");
+  });
+
   test("an agent showing its computer's screen says so; a person's mark for one never counts", () => {
     const view = call([
       { kind: "agent", id: "ada", state: "in", voice: "on" },
@@ -229,6 +262,17 @@ describe("tiles", () => {
     expect(main("u:ana", "a:rex")).toBe("u:ana");
     expect(main("u:ana", "a:ada", "a:rex")).toBe("a:ada");
     expect(sharing("u:ana").find((x) => x.id === "ana")?.chip).toBe("sharing");
+    // An agent's waits for its picture, and whatever had the place keeps it meanwhile; a person's never waits.
+    const stage = (live: string[], ...order: string[]) => {
+      const { main, opening } = stageScreens(order, sharing(...order), live);
+      return [main?.identity ?? null, opening?.identity ?? null];
+    };
+    expect(stage([], "a:ada")).toEqual([null, "a:ada"]);
+    expect(stage(["a:ada"], "a:ada")).toEqual(["a:ada", null]);
+    expect(stage(["a:rex"], "a:rex", "a:ada")).toEqual(["a:rex", "a:ada"]);
+    expect(stage([], "u:ana", "a:ada")).toEqual(["u:ana", "a:ada"]);
+    expect(stage([], "u:ana", "a:rex")).toEqual(["u:ana", null]);
+    expect(stage([])).toEqual([null, null]);
   });
 
   test("another person whose connection dropped says so on their tile; never my own", () => {
@@ -355,11 +399,16 @@ describe("tiles", () => {
 
   test("a tile's long press offers what the web's ⋯ does, by what the person may do", () => {
     const may = { talk: true, manage: false };
-    const person = { kind: "person", me: false, muted: false, chip: null } as const;
-    const agent = { kind: "agent", me: false, muted: false, chip: null } as const;
+    const person = { kind: "person", me: false, muted: false, chip: null, screen: false } as const;
+    const agent = { kind: "agent", me: false, muted: false, chip: null, screen: false } as const;
     expect(tileActions({ ...person, me: true }, may)).toEqual(["hand"]);
     expect(tileActions(agent, may)).toEqual(["quiet", "camera", "silence", "profile", "remove"]);
     expect(tileActions(agent, { ...may, talk: false })).toEqual(["camera", "silence", "profile"]);
+    // The screen it shows, by anyone in the call; a person's own is theirs to stop.
+    const showing = { ...agent, screen: true };
+    expect(tileActions(showing, may)).toEqual(["quiet", "camera", "screen", "silence", "profile", "remove"]);
+    expect(tileActions(showing, { ...may, talk: false })).toEqual(["camera", "screen", "silence", "profile"]);
+    expect(tileActions({ ...person, screen: true }, { ...may, manage: true })).not.toContain("screen");
     // Its camera only once it is in the call.
     expect(tileActions({ ...agent, chip: "joining" }, may)).toEqual(["quiet", "silence", "profile", "remove"]);
     expect(tileActions(person, may)).toEqual(["silence"]);
@@ -861,21 +910,4 @@ test("an office camera is recorded once while everyone sits, and again for each 
   const moving = cameraLayers(scene, { view, who: "a:bruno", walk, now: 2000 });
   expect(cameraLayers(scene, { view, who: "a:bruno", walk, now: 2000 })).not.toBe(moving);
   expect(moving.back.length).toBeGreaterThan(0);
-});
-
-describe("the captions' box", () => {
-  const box = (scrollTop: number, scrollHeight = 400) => ({ scrollTop, scrollHeight, clientHeight: 128 });
-
-  test("a line or two up stops following, and its very end follows again", () => {
-    const end = captionsFollow({ follows: true, top: 0 }, box(272));
-    expect(end.follows).toBe(true);
-    const up = captionsFollow(end, box(240));
-    expect(up.follows).toBe(false);
-    expect(captionsFollow(up, box(250)).follows).toBe(false);
-    expect(captionsFollow(up, box(270)).follows).toBe(true);
-  });
-
-  test("a line that grows while the box is on its way down doesn't stop it halfway", () => {
-    expect(captionsFollow({ follows: true, top: 272 }, box(290, 460)).follows).toBe(true);
-  });
 });

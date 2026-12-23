@@ -71,7 +71,8 @@ describe("Drive folders", () => {
     await settle(6);
     expect(screen().getByRole("heading", { level: 1, name: "Relatórios" })).toBeTruthy();
     const path = screen().getByRole("navigation", { name: "Caminho da pasta" });
-    expect(path.textContent).toBe("DriveRelatórios");
+    // Its own name is the title: the path is what is above it.
+    expect(path.textContent).toBe("Drive");
     expect(names()).toEqual([first]);
 
     // Dropped on "Drive" in the path, it goes back to the top level, and the folder is empty.
@@ -86,7 +87,9 @@ describe("Drive folders", () => {
     await settle(6);
     expect(screen().getByText("Esta pasta está vazia")).toBeTruthy();
 
-    await click(screen().getByRole("button", { name: "Subir um nível" }));
+    await click(
+      within(screen().getByRole("navigation", { name: "Caminho da pasta" })).getByRole("button", { name: "Drive" }),
+    );
     await settle(6);
     expect(screen().getByRole("heading", { level: 1, name: "Drive" })).toBeTruthy();
     expect(names()).toContain(first);

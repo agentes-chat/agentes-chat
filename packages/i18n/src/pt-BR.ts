@@ -3318,7 +3318,7 @@ export const ptBR = {
     thinking: "{{name}} está pensando…",
     typing_one: "{{names}} está digitando…",
     typing_other: "{{names}} estão digitando…",
-    callAgent: "Chamar um agente",
+    callAgent: "Mencionar um agente",
     callAgentMenu: "Agentes deste canal",
     toLatest: "Ir para as mensagens mais recentes",
     newPill: {
@@ -5122,6 +5122,7 @@ export const ptBR = {
       active: "o estado",
       access: "o que pode fazer sozinha",
       report: "quando posta",
+      model: "o modelo",
     },
     someFields: "alguns campos",
     someone: "alguém",
@@ -6551,7 +6552,7 @@ export const ptBR = {
       agent: "Agente",
       send: "Enviar",
     },
-    waiting: { title: "Esperando você", hint: "Pedidos de aprovação, perguntas e menções aparecem aqui." },
+    waiting: { title: "Esperando você" },
     working: {
       title: "Trabalhando agora",
       none: "Nenhum agente trabalhando agora.",
@@ -10653,6 +10654,12 @@ export const ptBR = {
       /** Under each "Quando posta" answer. */
       reportHint: { always: "Mesmo sem novidade", when_new: "Silêncio quando não há nada novo" },
       ownActions: "Faz sozinha",
+      model: "Modelo",
+    },
+    /** The model its runs think with (ADR 0331): its agent's, or one of its own. */
+    model: {
+      agents: "O mesmo de {{name}}",
+      hint: "Só as execuções desta rotina usam. Um modelo mais leve gasta menos e dá conta de checagens simples.",
     },
     ownActions: {
       hint: "Cada execução faz isso nos seus apps conectados sem pedir, e as outras mudanças comuns também. Outros envios, exclusões, pagamentos e convites pedem aprovação antes. Se o agente sempre pergunta, tudo pede aprovação. Se nunca pergunta, nada pede.",
@@ -12135,8 +12142,8 @@ export const ptBR = {
       SA: { short: "S", abbr: "sáb", long: "sábado" },
       SU: { short: "D", abbr: "dom", long: "domingo" },
     },
-    onDay: "No dia",
-    onThe: "Na",
+    onDay: "Data",
+    onThe: "Dia da semana",
     nth: {
       one: "{{n}}ª",
       two: "{{n}}ª",
@@ -12144,12 +12151,12 @@ export const ptBR = {
       other: "{{n}}ª",
     },
     last: "última",
-    lastBusinessDay: "No último dia útil",
+    lastBusinessDay: "Último dia útil",
     yearlyOn: "Todo ano em {{date}}",
     times: "Horário",
     addTime: "Horário",
     removeTime: "Remover horário",
-    from: "A partir de",
+    from: "Primeira execução às",
     period: "Período",
     starts: "Começa em",
     ends: "Termina",
@@ -12516,10 +12523,6 @@ export const ptBR = {
       teachNew: "Ensinar algo novo",
       fromLink: "Trazer de um link do GitHub",
       fromZip: "Enviar um .zip",
-      haveOne: "Tem uma skill pronta?",
-      fromLinkLower: "Trazer de um link do GitHub",
-      or: "ou",
-      fromZipLower: "enviar um .zip",
       filters: "Filtrar skills",
       all: "Tudo",
       learned: "Aprendidas pelos agentes",
@@ -12545,13 +12548,10 @@ export const ptBR = {
       askMine: "O que seus agentes precisam saber fazer?",
       help: "Explique como explicaria para alguém novo no time. O {{name}} escreve a skill.",
       help_female: "Explique como explicaria para alguém novo no time. A {{name}} escreve a skill.",
-      writer: "braço direito",
       placeholder:
         "Ex.: toda segunda, pegar os pedidos de reembolso no e-mail do suporte, conferir se estão dentro de 7 dias e responder cada cliente.",
       who: "Quem vai saber",
       nobody: "Nenhum agente ainda",
-      forTeam: "Todo o time",
-      forMe: "Só eu",
       haveOne: "Já tem pronta?",
       link: "Link do GitHub",
       zip: "Arquivo .zip",
@@ -12584,15 +12584,10 @@ export const ptBR = {
       download: "Baixar .zip",
       who: "Quem sabe",
       nobody: "Nenhum agente ainda",
-      change: "Mudar",
       week: "Na semana",
       times_one: "{{count}} vez",
       times_other: "{{count}} vezes",
       notUsed: "Ainda não usada",
-      lastChange: "Última mudança",
-      byLink: "Pelo link, {{when}}",
-      someone: "Alguém",
-      never: "Nenhuma ainda",
       from: "De onde veio",
       learnedBy: "Aprendida pelo {{name}}, {{when}}",
       learnedBy_female: "Aprendida pela {{name}}, {{when}}",
@@ -13300,7 +13295,7 @@ export const ptBR = {
       tipEmoji: "emoji",
       tipAgent: "agente",
       tipCommand: "comando",
-      mention: "Chamar um agente",
+      mention: "Mencionar um agente",
     },
     format: {
       toolbar: "Formatação",
@@ -13512,6 +13507,8 @@ export const ptBR = {
     word: { gif: "GIF", sticker: "Figurinha" },
     /** The small mark on a GIF in a message. */
     gifMark: "GIF",
+    /** In a GIF's place, once its file no longer loads. */
+    gifGone: "GIF não está mais disponível",
     /** Where GIFs come from (the provider's name, as it writes it). */
     giphy: "GIPHY",
     gifTitled: "GIF: {{title}}",
@@ -13555,7 +13552,7 @@ export const ptBR = {
       results: "GIFs",
       loading: "Carregando GIFs",
       empty: "Nenhum GIF encontrado. Tente outra palavra.",
-      error: "Não deu para buscar GIFs agora.",
+      error: "Não deu para carregar os GIFs. Confira sua conexão.",
       retry: "Tentar de novo",
       /** The provider's credit, under the results. */
       attribution: "GIFs do GIPHY",
@@ -13577,6 +13574,7 @@ export const ptBR = {
       search: "Buscar figurinhas",
       clear: "Limpar busca",
       empty: "Nenhuma figurinha encontrada.",
+      noAgents: "Adicione um agente para ter as figurinhas dele.",
     },
   },
   correctionAsk: {
@@ -13804,10 +13802,6 @@ export const ptBR = {
       empty: "As sessões que você abre ou em que entra aparecem aqui.",
     },
     home: {
-      /** O título da casa, embaixo do agente em cubos (o nome do modo, igual em toda língua). */
-      mode: "Coding mode",
-      /** O que o bloco do título derruba quando a casa abre (enfeite, igual em toda língua). */
-      was: "Chat mode",
       /** Ao lado do nome do modo: a página ainda é beta. */
       beta: "Beta",
       noAgents:
@@ -14540,7 +14534,6 @@ export const ptBR = {
     emptyText: "Comece com uma página. Uma estrutura que costuma funcionar:",
     emptyViewer: "Quem edita a wiki cria as páginas, e elas aparecem aqui.",
     useStarter: "Usar a estrutura sugerida",
-    starter: "Estrutura sugerida",
     starterPages: {
       overview: "Visão geral",
       overviewBody: "O que a empresa faz, quem é quem e por onde começar.",
@@ -14625,7 +14618,7 @@ export const ptBR = {
     topReadsEmpty: "Quando os agentes usarem a wiki para responder, as páginas mais consultadas aparecem aqui.",
     last7Days: "últimos 7 dias",
     openGraph: "Ver o grafo",
-    graphText: "Cada ponto é uma página e cada linha, um [[link]]. Clique para abrir.",
+    graphText: "Cada ponto é uma página e cada linha, um link. Clique para abrir.",
     graphAgents: "Escritas por agentes",
     legend: {
       people: "Pessoas",
@@ -14723,7 +14716,6 @@ export const ptBR = {
       title: "Lixeira",
       text: "Páginas apagadas ficam aqui por 30 dias e depois somem.",
       none: "A Lixeira está vazia.",
-      restore: "Restaurar",
       restoreMany_one: "Restaurar {{count}}",
       restoreMany_other: "Restaurar {{count}}",
       empty: "Esvaziar Lixeira",
@@ -15654,7 +15646,7 @@ export const ptBR = {
     selected_one: "{{count}} selecionado",
     selected_other: "{{count}} selecionados",
     clearSelection: "Limpar seleção",
-    copyLinks: "Copiar links internos",
+    copyLinks: "Copiar links",
     linksCopied_one: "Link copiado.",
     linksCopied_other: "{{count}} links copiados.",
     moveToTrash: "Mover para a lixeira",
@@ -15721,8 +15713,6 @@ export const ptBR = {
     purgeBody: "Não dá para desfazer. Mensagens que o citam continuam mostrando “Arquivo removido”.",
     purged: "“{{title}}” foi apagado para sempre",
     trashBy: "{{name}} · apagado {{when}}",
-    daysLeft_one: "{{count}} dia",
-    daysLeft_other: "{{count}} dias",
     goneIn_one: "some em {{count}} dia",
     goneIn_other: "some em {{count}} dias",
     fileBadge: "ARQ",
@@ -15738,11 +15728,9 @@ export const ptBR = {
     folderMore: "Mais ações de {{name}}",
     /** The trail under a folder's title: "Drive / Reports / 2026". */
     path: "Caminho da pasta",
-    up: "Subir um nível",
     folderEmptyTitle: "Esta pasta está vazia",
     folderEmptyText: "Solte arquivos aqui ou envie.",
     folderEmptyViewer: "Os arquivos colocados nesta pasta aparecem aqui.",
-    move: "Mover",
     moveToMenu: "Mover para",
     moveTitle_one: "Mover {{count}} item",
     moveTitle_other: "Mover {{count}} itens",
@@ -19826,13 +19814,12 @@ export const ptBR = {
       "Mais tarefas ao mesmo tempo: só 0,5 GB de memória fica livre e o processador ocupado não as segura. Os seus apps podem ficar lentos.",
     belongs: "Pertence ao workspace",
     belongsHint: "Ele fica quando quem o conectou sai, e todos podem usá-lo enquanto ninguém for dono dele.",
-    spillOwn: "Ajudar quando o computador da equipe estiver cheio ou fora",
     spillOwnHint:
       "Quando o computador da equipe estiver cheio ou fora, as respostas, os pedidos e as rotinas dos seus agentes podem pensar aqui, usando as contas de IA conectadas neste computador.",
     spillTeamHint:
       "Quando o computador de um agente estiver cheio ou fora, as respostas, os pedidos e as rotinas dele podem pensar aqui, usando a conta de IA que o dono dele conectou neste computador.",
     spillWorkspaceOff: "Um admin desativou isso para o workspace.",
-    helpUse: "Como ajuda os seus agentes",
+    helpUse: "Ajudar os seus agentes",
     helpUses: {
       off: "Não ajuda",
       help: "Só como reserva",
@@ -19935,8 +19922,7 @@ export const ptBR = {
       ready: "Os agentes já podem usá-lo.",
       busy_one: "{{count}} de {{max}} tarefas rodando",
       busy_other: "{{count}} de {{max}} tarefas rodando",
-      tasksChange: "Tarefas ao mesmo tempo aqui: {{max}}. Mude abaixo.",
-      tasksOwner: "Tarefas ao mesmo tempo aqui: {{max}}. Quem conectou este computador pode mudar isso.",
+      tasksOwner: "Quem conectou este computador pode mudar isso.",
       tasksUpdate: "Tarefas ao mesmo tempo aqui: {{max}}. Atualize o app dele para mudar isso daqui.",
       tasksNoMemory:
         "Sem espaço para outra tarefa agora: {{gb, number}} GB de memória livres. Outra pode começar quando uma tarefa em andamento terminar ou for cancelada.",
@@ -21682,13 +21668,10 @@ export const ptBR = {
       /** What a bar of the chart added: its day or week, and how much of the limit it used. */
       added: "{{when}}: +{{value}}",
     },
-    others: "Outras contas",
     /** Who used a window so far, under the chart and an account's bar. */
     parts: "Quem usou até agora",
     /** The part of agents the viewer may not see. */
     otherAgents: "outros agentes",
-    /** The heading over the accounts no agent thinks with now. */
-    idle: "Sem agentes agora",
     usedBy: "usada por {{names}}",
     usedByCount_one: "usada por {{count}} agente",
     usedByCount_other: "usada por {{count}} agentes",
@@ -21698,12 +21681,6 @@ export const ptBR = {
     /** The API's month at this pace, after what it spent. */
     apiPace: "~{{value}} no fim do mês",
     apiPaceShort: "passa do orçamento {{day}}",
-    total: {
-      month: "tokens em {{month}}",
-      last7: "tokens nos últimos 7 dias",
-      last30: "tokens nos últimos 30 dias",
-      lastMonth: "tokens em {{month}}",
-    },
     responses_one: "{{n}} resposta",
     responses_other: "{{n}} respostas",
     change: {
@@ -21717,16 +21694,10 @@ export const ptBR = {
       last30: "que nos 30 dias antes",
       lastMonth: "que em {{month}}",
     },
-    cost: {
-      mixed: "{{total}} pelo preço da API: {{billed}} pagos pela chave, o resto já vem nos planos.",
-      billed: "{{billed}} cobrados pela chave de API.",
-      plans: "{{total}} pelo preço da API, que os planos já cobrem.",
-    },
     days: {
       label: "Tokens por dia e por modelo",
       byAccount: "Tokens por dia e por conta",
-      average: "média de dia útil · {{value}}",
-      ahead: "os dias que faltam, no ritmo de hoje",
+      byAgent: "Tokens por dia e por agente",
       today: "hoje",
       soFar: "até agora",
     },
@@ -21742,15 +21713,108 @@ export const ptBR = {
     kinds: {
       label: "Tokens por tipo",
       input: "Entrada",
-      inputHint: "o que os modelos leram de novo",
       cacheRead: "Lido do cache",
-      cacheReadHint: "{{percent}} de tudo que leram",
       cacheWrite: "Gravado no cache",
-      cacheWriteHint: "para reaproveitar depois",
       output: "Saída",
-      outputHint: "o que os modelos escreveram",
+    },
+    /** Over the period's number while the month goes on: "Dezembro até agora". */
+    soFar: "{{month}} até agora",
+    /** Under the number: the tokens, and the answers they made ("4.812 respostas"). */
+    tokensIn: "tokens em {{responses}}",
+    tokensOnly: "tokens",
+    /** One agent, model or account alone: its part of everything. */
+    shareOf: "{{percent}} do uso do time",
+    shareOfAccount: "{{percent}} do uso desta conta",
+    /** After "… chega ao limite hoje, por volta das 21:00.": the day the plan renews. */
+    renewsOnly: "Só renova {{day}}.",
+    /** What the chart and its list are by. */
+    by: { label: "Ver por", agents: "Agentes", models: "Modelos", accounts: "Contas" },
+    /** The first day a workspace uses AI. */
+    first: {
+      title: "Primeiro dia",
+      note: "Cada quadrado são {{tokens}} tokens. A cada dia o mês ganha uma coluna.",
+    },
+    /** The row of numbers under the chart. */
+    facts: {
+      label: "Em números",
+      record: "Dia recorde",
+      night: "Da meia-noite às 7h",
+      each: "Por resposta",
+      tokens: "{{n}} tokens",
+      price: "Preço na API",
+      billed: "Cobrado na API",
+      /** Beside the price: what the API keys charged of it. */
+      keys: "{{billed}} pagos pela chave",
+    },
+    /** The week by hour. */
+    when: {
+      title: "Quando o time trabalha",
+      titleOf: "Quando {{name}} trabalha",
+      /** `peak`: the busiest hour ("terça-feira, 15:00"). */
+      line: "Pico: {{peak}}. {{percent}} das respostas saem fora do horário comercial.",
+      label: "Respostas por dia da semana e hora",
+    },
+    /** What the tokens were: read from the cache, new, kept for later, written. */
+    inside: {
+      title: "Por dentro dos tokens",
+      saved: "Pelo preço da API, o cache poupou cerca de {{usd}}.",
+      cached: "{{percent}} do que os modelos leram veio do cache.",
     },
     empty: "Nenhum uso de IA nesse período.",
+  },
+  /** The pictures of the usage people share, and the month told as a story (ADR 0296). */
+  usageShare: {
+    title: "Compartilhar",
+    picture: "Imagem",
+    pictures: { city: "Cidade", team: "Time", night: "Madrugada", receipt: "Recibo" },
+    format: "Formato",
+    formats: { post: "Post", story: "Story", wide: "Paisagem" },
+    light: "Luz",
+    day: "Dia",
+    dark: "Noite",
+    workspace: "Nome do workspace",
+    names: "Nome dos agentes",
+    cost: "Valor em dólar",
+    toChat: "Mandar numa conversa",
+    search: "Buscar conversa",
+    sent: "Imagem enviada.",
+    failed: "Não deu para criar a imagem. Tente de novo.",
+    recap: "Retrospectiva",
+    shareThis: "Compartilhar esta",
+    previous: "Anterior",
+    next: "Próxima",
+    pause: "Pausar",
+    play: "Continuar",
+  },
+  /** The words on those pictures. */
+  usagePoster: {
+    /** Under the total, as in "53,6 mi / tokens na conta do nosso time de IA". */
+    unit: "tokens na conta do nosso time de IA",
+    /** `responses`: "4.812 respostas"; `count`: the days. */
+    line_one: "{{responses}} em {{count}} dia",
+    line_other: "{{responses}} em {{count}} dias",
+    /** The agent that used the most. */
+    lead: "{{name}} carregou o time nas costas.",
+    leadAnonymous: "Um agente carregou o time nas costas.",
+    leadLine: "{{n}} das {{total}} respostas do time",
+    /** An agent whose name the person left out. */
+    agent: "Agente {{n}}",
+    others: "Outros",
+    /** Under a large number: the answers given from midnight to 7. */
+    night_one: "resposta enquanto a gente dormia.",
+    night_other: "respostas enquanto a gente dormia.",
+    /** The month as a shop's receipt, in capitals where the paper is. */
+    receipt: {
+      title: "RECIBO",
+      bill: "A conta do nosso time de IA.",
+      agent: "AGENTE",
+      responses: "RESP.",
+      tokens: "TOKENS",
+      night: "Na madrugada",
+      sleep: "Horas de sono",
+      total: "TOTAL",
+      thanks: "obrigado, volte sempre",
+    },
   },
   /** Usage per person (ADR 0141): Orçamento e uso › Pessoas, a person's month, Limites, Seu uso and the at-limit card. */
   peopleUsage: {
@@ -24000,8 +24064,6 @@ export const ptBR = {
         "Falta o Google Chrome em {{computer}}, e quem resolve é o agentes.chat. Tente de novo mais tarde.",
       chromeOutdated:
         "O Google Chrome em {{computer}} é mais antigo que o último em que este navegador rodou. Atualize lá e tente de novo.",
-      backTitle: "Devolver ao {{name}}",
-      backTitle_female: "Devolver à {{name}}",
       backLabel: "Recado para o {{name}}",
       backLabel_female: "Recado para a {{name}}",
       backPlaceholder: "Opcional: o que o {{name}} precisa saber?",
@@ -25337,7 +25399,6 @@ export const ptBR = {
       send: "Enviar",
       sent: "{{name}} está refazendo o widget.",
       updated: "Atualizado",
-      rename: "Renomear",
       edit: "Editar widget",
       editShort: "Editar",
       preview: "Prévia",
@@ -25381,7 +25442,6 @@ export const ptBR = {
       label: "Fixar num painel",
       done: "Fixado em {{where}}",
       doneUpdating: "Fixado em {{where}} · {{name}} refaz {{schedule}}",
-      subtitle: "Guarda os dados do gráfico. O agente também pode mantê-lo atualizado.",
       open: "Abrir",
     },
     home: "Meu Início",
@@ -25434,27 +25494,12 @@ export const ptBR = {
     audience: {
       label: "Quem vê",
       workspace: "Todo o workspace",
-      workspaceHint_one: "{{count}} membro vê e acha em Painéis",
-      workspaceHint_other: "Os {{count}} membros veem e acham em Painéis",
       roles: "Cargos",
-      rolesHint: "Só quem tem um dos cargos escolhidos",
       private: "Só você",
       privateHint: "Ninguém mais vê até você compartilhar",
       noRoles: "O workspace ainda não tem cargos.",
       people_one: "{{count}} pessoa",
       people_other: "{{count}} pessoas",
-    },
-    edit: {
-      label: "Quem edita",
-      viewers: "Quem vê",
-      owner: "Só você e a administração",
-      roles: "Ou quem tem estes cargos",
-      twoRoles: "{{first}} e {{second}}",
-      manyRoles_one: "{{count}} cargo",
-      manyRoles_other: "{{count}} cargos",
-      cantSee: "Não vê este painel",
-      someRoles: "Alguns cargos",
-      rolesNote: "Quem tem estes cargos edita quando também vê o painel. Você e a administração sempre editam.",
     },
     meta: {
       by: "Criado por {{name}}",
@@ -25465,15 +25510,7 @@ export const ptBR = {
     },
     share: {
       action: "Compartilhar",
-      title: "Compartilhar “{{title}}”",
-      access: "Quem tem acesso",
-      you: "{{name}} (você)",
-      owner: "Dono do workspace",
-      edits: "Edita",
-      sees: "Vê",
-      none: "Não vê",
-      copyLink: "Copiar link",
-      copied: "Link copiado",
+      addRole: "Adicionar um cargo",
       save: "Salvar",
       nowWorkspace: "“{{title}}” agora é do workspace",
       nowPrivate: "Só você vê “{{title}}”",
@@ -25491,7 +25528,7 @@ export const ptBR = {
     },
     empty: {
       title: "Acompanhe seus números",
-      text: "Peça um widget a um agente ou fixe um bloco do chat, e ele se atualiza aqui.",
+      text: "Peça um widget a um agente ou fixe um gráfico do chat, e ele se atualiza aqui.",
       viewer: "Quem edita este painel adiciona os widgets, e eles aparecem aqui.",
     },
     /** With only Meu Início: what a dashboard is, with Novo painel and an ask to the right hand (`ask`, its draft). */
@@ -25502,7 +25539,6 @@ export const ptBR = {
     },
     create: {
       title: "Novo painel",
-      subtitle: "Widgets juntos numa página, para você ou para o time.",
       name: "Nome",
       namePlaceholder: "Ex.: Comercial, Black Friday, Metas do trimestre",
       askHint: "Você também pode pedir a um agente, numa conversa, que monte um.",
@@ -25521,7 +25557,7 @@ export const ptBR = {
       destination: "Adicionar em",
       create: "Criar widget",
       pin: "Fixar",
-      fromChat: "Blocos que os agentes mandaram no chat",
+      fromChat: "Gráficos que os agentes mandaram no chat",
       keepUpdated: "Manter atualizado",
       onlyPin: "Não, só fixar",
       noBlocks: "Nenhum gráfico nas suas conversas ainda.",
@@ -25542,7 +25578,6 @@ export const ptBR = {
         alert: "Avisa em Esperando você se {{condition}}",
         redoes: "{{name}} refaz {{schedule}}",
         redoesHint: "Com uma rotina, sem mensagem no chat",
-        noRedoHint: "Dá para pedir uma atualização no menu",
       },
       created: "Widget adicionado em {{where}}",
       test: "Testar",
@@ -25552,13 +25587,13 @@ export const ptBR = {
       testFailed: "Não deu certo: {{reason}}",
       tryAgain: "Tentar de novo",
       titleField: "Título",
-      titlePlaceholder: "Título · {{name}} sugere ao testar",
+      titlePlaceholder: "Título (opcional)",
       cardSubtitle: "Escreva no card o que quer ver.",
-      pinTitle: "Fixar um bloco do chat",
+      pinTitle: "Fixar um gráfico do chat",
       pinSubtitle: "O card vem do chat. Você escolhe o título e se ele se refaz.",
-      pickFromChat: "Escolha um bloco que um agente já mandou:",
-      orPin: "Ou fixe um bloco que já veio no chat",
-      repick: "Escolher outro bloco",
+      pickFromChat: "Escolha um gráfico que um agente já mandou:",
+      orPin: "Ou fixe um gráfico do chat",
+      repick: "Escolher outro gráfico",
       formatAuto: "Formato automático",
       enterTests: "Enter testa de novo",
       quoted: "“{{ask}}”",
@@ -25818,7 +25853,6 @@ export const ptBR = {
     copy: "Copiar link público",
     copied: "Link público copiado",
     manualCopy: "Copie o link selecionado manualmente.",
-    workspace: "Copiar link interno",
     create: "Criar link público",
     createDay: "Criar link por 24 h",
     renew: "Renovar por 24 h",
@@ -25833,7 +25867,7 @@ export const ptBR = {
     day: "24 horas",
     file: "Quem tiver o link poderá ver e baixar esta versão sem entrar na conta.",
     loading: "Verificando o link",
-    failed: "Não foi possível verificar o link. Tente de novo.",
+    failed: "Não foi possível verificar o link.",
     review: "O arquivo ou o link mudou. Confira antes de criar um novo link.",
     unavailable: "Este link está indisponível",
     unavailableText: "Ele pode ter expirado ou sido revogado. Peça um novo link.",
@@ -25866,7 +25900,7 @@ export const ptBR = {
     copied: "Link copiado.",
     /** Ao lado de Copiar link enquanto só uma conversa privada vê o arquivo. */
     onlyHere: "Quem não está nesta conversa não vai abrir o link.",
-    readOnly: "Só quem está na conversa muda quem vê.",
+    readOnly: "Só quem está nesta conversa pode mudar quem vê.",
     /**
      * Um arquivo do próprio Drive fica com quem o criou (ADR 0157): o aviso do link e quem pode mudar quem vê.
      * `Maker`: outra pessoa abre (um administrador), `name` é quem criou.
@@ -26797,7 +26831,6 @@ export const ptBR = {
     },
     doc: {
       body: "Texto do documento",
-      title: "Título do documento",
       placeholder: "Comece a escrever, ou peça a um agente na conversa",
       toolbar: "Ferramentas do documento",
       undo: "Desfazer",
@@ -28328,6 +28361,7 @@ export const ptBR = {
     invitePeople: "Pessoas",
     inviteAgents: "Agentes",
     inviteJoins: "Ainda não está neste canal",
+    inviteIn: "Já está na chamada",
     ringing: "Chamando",
     inProgress: "Chamada em andamento",
     nobody: "Ninguém está na chamada",
@@ -28404,6 +28438,7 @@ export const ptBR = {
     control: {
       shared: "Você está no controle. Todos na chamada veem esta tela.",
       alone: "Você está no controle. Só você vê esta tela.",
+      takenOver: "{{person}} agora controla o computador de {{agent}}",
     },
     popOut: "Abrir em janela",
     backToApp: "Voltar para o app",
@@ -28425,10 +28460,21 @@ export const ptBR = {
       unpinName: "Desafixar {{name}}",
       muteForAll: "Silenciar para todos",
       mutedForYou: "Silenciado para você",
+      stopScreen: "Parar de compartilhar a tela de {{name}}",
       poorLink: "Conexão instável",
       weakLink: "A conexão de {{name}} está instável",
       cameraStuck: "Os outros não veem sua câmera",
       remove: "Tirar da chamada",
+    },
+    ai: {
+      notYou: "Não responde a você",
+      gettingReady: "Preparando",
+      failing: "IA sem resposta",
+      gettingReadyLine: "O computador de {{name}} está sendo preparado. Pergunte de novo em instantes.",
+      failingLine: "A IA de {{name}} não respondeu a tempo. Pergunte de novo em instantes.",
+      fixOwner: "{{owner}} ou um admin pode resolver.",
+      fixAdmins: "Só um admin pode resolver.",
+      details: "{{status}}. Por que {{name}} não está respondendo",
     },
     joiningSoon: "{{name}} entra em instantes",
     capped:
@@ -28499,6 +28545,7 @@ export const ptBR = {
       input: "Preciso de algo seu no chat para continuar.",
       failed: "Não consegui terminar isso. Me peça de novo daqui a pouco.",
       noAi: "Estou sem uma IA para trabalhar agora, então ainda não consigo fazer isso. O chat mostra o que falta.",
+      inTurn: "Estou terminando outra coisa antes. Faço isso logo em seguida.",
       wait: {
         plan: "Meu plano chegou ao limite. Faço isso assim que ele renovar.",
         planAt: "Meu plano chegou ao limite. Faço isso {{when}}, quando ele renovar.",

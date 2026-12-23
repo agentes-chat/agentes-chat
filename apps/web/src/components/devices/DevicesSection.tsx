@@ -119,7 +119,8 @@ export function DevicesSection({ start }: { start?: ConnectStart | null }) {
           )
         }
         actions={
-          canConnect && (
+          canConnect &&
+          !none && (
             <Button variant="primary" icon="plus" onClick={() => setConnect({ step: "choose" })}>
               {t("devices.connect")}
             </Button>
@@ -204,9 +205,15 @@ export function DevicesSection({ start }: { start?: ConnectStart | null }) {
                 ? t("common.noMatch", { q: query.trim() })
                 : t(filter === "phones" ? "devices.empty.phonesTitle" : "devices.empty.title")
             }
-            // Connect a device is the toolbar's: the empty state adds only a phone's own way in.
+            // With no device at all, Connect a device is here alone; else it is the toolbar's.
             actions={
-              !query && canConnect && filter === "phones" ? (
+              query ? (
+                <Button onClick={() => setQuery("")}>{t("filters.clearSearch")}</Button>
+              ) : canConnect && none ? (
+                <Button variant="primary" icon="plus" onClick={() => setConnect({ step: "choose" })}>
+                  {t("devices.connect")}
+                </Button>
+              ) : canConnect && filter === "phones" ? (
                 <Button onClick={() => setConnect({ step: "android" })}>{t("devices.connectPhone")}</Button>
               ) : undefined
             }
