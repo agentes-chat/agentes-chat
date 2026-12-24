@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import type { ApiClient, VaultItem } from "@agenteschat/client";
 import { press, show, words } from "../render";
 
-const { OptionPickScreen } = await import("../../src/features/dashboards/OptionPickScreen");
+const { optionPickNow } = await import("../../src/features/dashboards/option-pick");
 const { VaultAccessScreen } = await import("../../src/features/vault/VaultAccessScreen");
 const { VaultItemScreen } = await import("../../src/features/vault/VaultItemScreen");
 
@@ -54,6 +54,5 @@ test("a team's key with a personal one of the same name says whose agents use", 
 test("a role in an item's access says how many people hold it", async () => {
   await show(<VaultAccessScreen itemId={team.id} />, vault([team]));
   await press("Roles");
-  await show(<OptionPickScreen />);
-  expect(words()).toMatch(/\d+ members?/);
+  expect(optionPickNow()?.options[0]?.sub).toMatch(/\d+ members?/);
 });
