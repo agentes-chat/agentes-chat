@@ -24,6 +24,19 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.view.WindowCompat
+
+private val Context.night: Boolean
+  get() = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
+/** The page goes under the system's bars, whose marks are drawn to be read on it. */
+internal fun Activity.edgeToEdge() {
+  WindowCompat.enableEdgeToEdge(window)
+  WindowCompat.getInsetsController(window, window.decorView).apply {
+    isAppearanceLightStatusBars = !night
+    isAppearanceLightNavigationBars = !night
+  }
+}
 
 /**
  * A call ringing over the lock screen (ADR 0298, "An Android phone rings by itself"): who calls, Decline and Answer,
@@ -45,6 +58,7 @@ class RingActivity : Activity() {
       window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
     }
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    edgeToEdge()
     CallRings.ended.add(hear)
     take(intent)
   }
@@ -96,7 +110,6 @@ class RingActivity : Activity() {
 
   private fun draw() {
     val from = CallRings.callerOf(data)
-    val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
     // The app's own colors (packages/tokens).
     val ground = if (night) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
     val ink = if (night) 0xFFF1F1F3.toInt() else 0xFF0D0D0F.toInt()

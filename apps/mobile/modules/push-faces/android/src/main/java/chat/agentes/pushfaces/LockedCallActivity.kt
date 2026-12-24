@@ -6,7 +6,6 @@ import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.OnBackPressedCallback
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import com.facebook.react.ReactApplication
@@ -48,7 +47,7 @@ class LockedCallActivity : AppCompatActivity() {
     if (savedInstanceState != null || host == null) return finishAndRemoveTask()
     @Suppress("DEPRECATION")
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
-    enableEdgeToEdge()
+    edgeToEdge()
     current = WeakReference(this)
     onBackPressedDispatcher.addCallback(
       this,
