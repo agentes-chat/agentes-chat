@@ -711,7 +711,7 @@ export const words: EmailWords = {
     why: "Otrzymujesz tę wiadomość, ponieważ do twojego konta agentes.chat połączono konto GitHub.",
   },
   googleLinked: {
-    subject: "Do twojego konta agentes.chat połączono konto Google",
+    subject: "Z twoim kontem agentes.chat połączono konto Google",
     headline: "Połączono konto Google",
     body: (login, day, time) => [
       "Konto Google ",
@@ -720,7 +720,7 @@ export const words: EmailWords = {
     ],
     notYou:
       "To nie ty? Naciśnij przycisk w ciągu 7 dni. Konto Google zostanie odłączone, a każda sesja twojego konta wylogowana.",
-    why: "Otrzymujesz tę wiadomość, ponieważ do twojego konta agentes.chat połączono konto Google.",
+    why: "Otrzymujesz tę wiadomość, ponieważ z twoim kontem agentes.chat połączono konto Google.",
   },
   surface: {
     linked: {

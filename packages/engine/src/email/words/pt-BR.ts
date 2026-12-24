@@ -618,7 +618,7 @@ export const ptBR: Words = {
     body: (login, day, time) => [
       "A conta do Google ",
       { b: login },
-      ` foi conectada à sua conta em ${day} às ${time}. Agora o Lodi reconhece você por ela no Google Meet. Ela não entra na sua conta.`,
+      ` foi conectada à sua conta em ${day} às ${time}. Agora o Lodi reconhece você por ela no Google Meet. Não dá para entrar na sua conta com ela.`,
     ],
     notYou:
       "Não foi você? Aperte o botão em até 7 dias. A conta do Google é desvinculada e todas as sessões da sua conta são encerradas.",

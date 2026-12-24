@@ -27145,12 +27145,12 @@
     "meeting": {
       "cantTell": "Kimin sorduğunu anlayamıyorum, bu yüzden bunu burada açamam.",
       "cantTellYet": "Kimin sorduğunu anlayamıyorum, bu yüzden burada bir çalışma alanından hiçbir şey açamam. Ekiptenseniz uygulamada Google'ı bağlayın, sizi tanırım.",
-      "whoSpoke": "Bunu kimin söylediğini anlayamadım. Tekrar eder misin?",
-      "needsYes": "Bunun için uygulamada onayın gerekiyor.",
+      "whoSpoke": "Bunu kimin söylediğini anlayamadım. Tekrar eder misiniz?",
+      "needsYes": "Bunun için uygulamada onayınız gerekiyor.",
       "failed": "Bu olmadı. Nedeni uygulamada.",
       "inApp": "Yanıtı uygulamada bıraktım.",
       "noChat": "Bu toplantının sohbeti bana kapalı.",
-      "asks": "Toplantıda benden istediklerini burada yanıtlıyorum."
+      "asks": "Toplantıda benden istediklerinizi burada yanıtlıyorum."
     },
     "outside": {
       "hello": "Merhaba, ben {{name}}, bir yapay zekâyım ve {{sender}} adına buradayım. Bu toplantıyı dinliyor ve {{sender}} için özetini yazıyorum. Çağrılmadıkça konuşmam: \"{{name}}\" deyip sorun. Beni göndermek için \"{{name}}, toplantıdan çık\" deyin.",

@@ -2,12 +2,14 @@ import { afterEach, expect, test } from "bun:test";
 import { type ApiClient, ApiError, type CallMeetingCard, type MeetingGoogle, type Message } from "@agenteschat/client";
 import { focusManager } from "@tanstack/react-query";
 import { act } from "react";
+import { given } from "../native";
 import {
   ADA_ID,
   actionsOf,
   controls,
   GENERAL_ID,
   ORG_ID,
+  on,
   phone,
   press,
   pressAction,
@@ -191,10 +193,26 @@ test("Linked accounts holds Google Meet in its three states, a long address whol
     expect(words()).toContain("Google Meet");
     expect(words()).toContain(says);
     expect(actionsOf("Google Meet")).toEqual([does]);
+    // Whole beside a long button too: on two lines, never cut.
+    expect(given.get(on().getByText("Google Meet"))?.numberOfLines).toBeFalsy();
     expect(toPress(/^Google Meet, /).getAttribute("aria-label")).toBe(`Google Meet, ${says}`);
   }
   await show(<LinkedAccountsPage />, { state: withGoogle() });
   expect(words()).not.toContain("Google Meet");
+});
+
+test("a button so long that the row's name would break inside a word goes under the words", async () => {
+  await show(<LinkedAccountsPage />, { state: withGoogle({ ...NONE, signsIn: true, offer: false }), width: 320 });
+  const status = on().getByText("Lodi knows you by the account you sign in with.");
+  const under = () =>
+    Boolean(status.compareDocumentPosition(on().getByText("Connect another")) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const laidOut = (text: HTMLElement, lines: number) =>
+    act(async () => given.get(text)?.onTextLayout?.({ nativeEvent: { lines: Array(lines).fill({}) } }));
+  await laidOut(on().getByText("Google Meet"), 2);
+  await laidOut(status, 3);
+  expect(under()).toBe(false);
+  await laidOut(on().getByText("Google Meet"), 3);
+  expect(under()).toBe(true);
 });
 
 test("Unlink there says what is true now; a refusal says why and leaves it", async () => {

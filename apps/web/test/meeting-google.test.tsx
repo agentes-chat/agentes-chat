@@ -239,7 +239,7 @@ describe("Google Meet in Linked accounts", () => {
       [NONE, "O Lodi vai reconhecer você em todo Google Meet.", "Conectar"],
       [
         { ...NONE, signsIn: true, offer: false },
-        "O Lodi reconhece você pela conta com que você entra.",
+        "O Lodi reconhece você pela conta que você usa para entrar.",
         "Conectar outra",
       ],
       [{ ...NONE, email: LONG, offer: false }, `O Lodi reconhece você como ${LONG}.`, "Desvincular"],

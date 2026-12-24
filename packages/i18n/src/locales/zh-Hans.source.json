@@ -36842,16 +36842,16 @@
     "value": "Unlink the Google account?"
   },
   "meetingGoogle.undo.lead": {
-    "value": "A Google account was just connected to yours, for Lodi to know you in Google Meet. If that wasn't you, unlink it. Every session is signed out too."
+    "value": "A Google account was just connected to yours so that Lodi knows you in Google Meet. If that wasn't you, unlink it. Every session is signed out too."
   },
   "meetingGoogle.undo.done": {
     "value": "{{email}} unlinked"
   },
   "meetingGoogle.undo.doneLead": {
-    "value": "Lodi no longer takes it for you in Google Meet. Every session was signed out."
+    "value": "Lodi no longer knows you by it in Google Meet. Every session was signed out."
   },
   "meetingGoogle.undo.endedLead": {
-    "value": "Lodi doesn't take {{email}} for you in Google Meet. Every session was signed out."
+    "value": "Lodi doesn't know you by {{email}} in Google Meet. Every session was signed out."
   },
   "meetingGoogle.undo.goneLead": {
     "value": "It was already used or ran out. Unlink Google in your linked accounts instead."

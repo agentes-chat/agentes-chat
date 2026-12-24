@@ -16574,10 +16574,10 @@ export const en = {
     /** The page the "linked" email's "This wasn't me" opens (`/email-undo?kind=google`), signed out. */
     undo: {
       title: "Unlink the Google account?",
-      lead: "A Google account was just connected to yours, for Lodi to know you in Google Meet. If that wasn't you, unlink it. Every session is signed out too.",
+      lead: "A Google account was just connected to yours so that Lodi knows you in Google Meet. If that wasn't you, unlink it. Every session is signed out too.",
       done: "{{email}} unlinked",
-      doneLead: "Lodi no longer takes it for you in Google Meet. Every session was signed out.",
-      endedLead: "Lodi doesn't take {{email}} for you in Google Meet. Every session was signed out.",
+      doneLead: "Lodi no longer knows you by it in Google Meet. Every session was signed out.",
+      endedLead: "Lodi doesn't know you by {{email}} in Google Meet. Every session was signed out.",
       goneLead: "It was already used or ran out. Unlink Google in your linked accounts instead.",
     },
   },
@@ -29832,7 +29832,7 @@ export const en = {
     seconds_other: "{{count}} seconds",
     joined_one: "{{count}} joined",
     joined_other: "{{count}} joined",
-    /** Of an outside meeting, by the names it showed: the people nobody recognised, guests or colleagues who never said who they are. */
+    /** Of an outside meeting, by the names it showed: the people nobody recognised, guests, or colleagues Google says nothing of. */
     outsiders: "Also there: {{names}}",
     actionItems: "Action items",
     decisions: "Decisions",

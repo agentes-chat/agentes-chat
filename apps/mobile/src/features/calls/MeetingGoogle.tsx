@@ -81,6 +81,7 @@ export function MeetingGoogleRow() {
         media
         leading={<ConnectorIcon def={{ iconUrl: mark, brandColor: null }} label={name} size={rowFace(30)} />}
         label={name}
+        labelLines={0}
         status={
           google.email
             ? t("meetingGoogle.known", { email: google.email })

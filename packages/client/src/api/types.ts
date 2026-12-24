@@ -4875,7 +4875,7 @@ export interface ArtifactAuthor {
   id: string;
 }
 
-/** One file of a code change: a unified patch (`export interface SurfaceLinks { -1,3 +1,4 export interface SurfaceLinks {` hunks). */
+/** One file of a code change: a unified patch (`@@ -1,3 +1,4 @@` hunks). */
 export interface ArtifactDiffFile {
   path: string;
   patch: string;

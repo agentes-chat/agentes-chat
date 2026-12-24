@@ -647,7 +647,7 @@ export const words: EmailWords = {
     body: (login, day, time) => [
       "Het Google-account ",
       { b: login },
-      ` is op ${day} om ${time} met je account verbonden. Lodi herkent je er nu mee in Google Meet. Je kunt er niet mee inloggen op je account.`,
+      ` is op ${day} om ${time} aan je account gekoppeld. Lodi herkent je er nu mee in Google Meet. Je kunt er niet mee inloggen op je account.`,
     ],
     notYou:
       "Was jij het niet? Druk binnen 7 dagen op de knop. Het Google-account wordt ontkoppeld en elke sessie van je account wordt afgemeld.",

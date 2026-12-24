@@ -16193,7 +16193,7 @@ export const ptBR = {
     connected: "Conectado. O Lodi reconhece você no Google Meet.",
     /** Under "Google Meet" in Linked accounts, one of the three. {{email}}: the account they connected. */
     known: "O Lodi reconhece você como {{email}}.",
-    signedIn: "O Lodi reconhece você pela conta com que você entra.",
+    signedIn: "O Lodi reconhece você pela conta que você usa para entrar.",
     none: "O Lodi vai reconhecer você em todo Google Meet.",
     /** Beside `signedIn`: a Google account besides the one they sign in with. */
     another: "Conectar outra",
