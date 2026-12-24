@@ -27,6 +27,7 @@ import {
   addApprovalRules,
   addRoutineOwnActions,
   alwaysOffAtAskOf,
+  coveringRules,
   type RememberedKind,
   rememberedKindOf,
 } from "./approval-rules";
@@ -61,6 +62,7 @@ import { can, type Membership, requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
 import { quietEnd, withMootRequest } from "./parked-asks";
 import { maySql, type RolePermission } from "./permissions";
+import { keysOfCall, routineOwnsActions } from "./routine-keys";
 import { accountInUse } from "./standing";
 import { fileConversationReaderSql, taskReaderSql } from "./task-access";
 import { shownInput } from "./tool-detail";
@@ -1311,8 +1313,9 @@ async function enqueueResume(tx: Executor, row: Pick<Approval, "id" | "orgId" | 
  * the run then executes exactly the hashed action, or tells the model it was
  * refused (with the reason). `always` ("Aprovar sempre", only where the
  * approval offers it) also keeps its kind for good in the same transaction:
- * the agent's next calls of that kind run without asking; on a routine's card
- * ("Sempre nesta rotina"), that routine's next runs only.
+ * the agent's next calls of that kind run without asking, and its requests of that
+ * kind already waiting are approved too (`waitingCovered`); on a routine's card
+ * ("Sempre nesta rotina"), that routine's only.
  */
 export async function decideApproval(
   /** `memory`: how the lesson from a refusal is judged (context/items.ts `MemoryJudging`). */
@@ -1458,12 +1461,60 @@ export async function decideApproval(
   });
   if (outcome.row) await publishApproval(deps, outcome.row, "approval.decided");
   if (outcome.error || !outcome.row) throw new ConflictError(outcome.error ?? "approval vanished");
+  if (kind) {
+    const ids = await waitingCovered(db, actorId, membership, outcome.row, kind, at).catch(() => []);
+    if (ids.length > 0)
+      await decideApprovals(deps, actorId, orgId, { ids, decision: "approve", app: input.app }).catch(() => null);
+  }
   // A refusal (with its reason) becomes an outcome and a lesson for the agent.
   if (outcome.row.status === "refused" && outcome.row.tool !== PLAN_ANSWER_TOOL)
     await learnFromRefusal(deps, outcome.row).catch(() => null);
   // The person who decided may decide it: an action they approved ahead, they may still withdraw.
   const [view = approvalView(outcome.row, true)] = await viewsOf(db, [outcome.row], () => true, false, actorId);
   return view;
+}
+
+/**
+ * What `row`'s agent already waits on that the "Aprovar sempre" just kept on it (`kind`) covers, asked again now: only
+ * what this person decides in their own right and could keep for good themselves. A request offered nothing for good (a
+ * mailbox's, a run outside text feeds) keeps waiting, as do one approved ahead and a command with Vault keys, whose
+ * keys ask on their own.
+ */
+async function waitingCovered(
+  db: Database,
+  actorId: string,
+  membership: Membership | null,
+  row: Approval,
+  kind: RememberedKind,
+  now: Date,
+): Promise<string[]> {
+  const waiting = await db
+    .select()
+    .from(approvals)
+    .where(
+      and(
+        eq(approvals.orgId, row.orgId),
+        eq(approvals.agentId, row.agentId),
+        row.connectionId ? eq(approvals.connectionId, row.connectionId) : isNull(approvals.connectionId),
+        eq(approvals.status, "pending"),
+        gt(approvals.expiresAt, now),
+        isNotNull(approvals.runId),
+        isNull(approvals.runAt),
+        sql`${approvals.approveAlways} ->> 'tool' = ${kind.tool}`,
+      ),
+    );
+  const at = { orgId: row.orgId, agentId: row.agentId };
+  const ids: string[] = [];
+  for (const a of waiting) {
+    const theirs = alwaysKindOf(a);
+    if (!theirs || theirs.routineId !== kind.routineId || keysOfCall(a.params).length > 0) continue;
+    if (!decides(a, actorId, membership, null) || (a.approvers && !a.approvers.userIds.includes(actorId))) continue;
+    const covered = theirs.routineId
+      ? await routineOwnsActions(db, { ...at, routineId: theirs.routineId }, theirs.actions)
+      : await coveringRules(db, { ...at, connectionId: a.connectionId }, theirs);
+    if (covered) ids.push(a.id);
+  }
+  return ids;
 }
 
 /**
