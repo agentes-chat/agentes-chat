@@ -130,7 +130,7 @@ function ReceiptsCard({ message: m, list, onTap, onLongPress }: ReceiptsProps) {
       <LayoutAnimationConfig skipEntering>
         {layout === "one" ? (
           <View style={[styles.one, inset, frame]}>
-            <LineIcon name={receiptIcon((list[0] as AgentAction).kind)} size={15} color={c.muted} variant="small" />
+            <LineIcon name={receiptIcon(list[0] as AgentAction)} size={15} color={c.muted} variant="small" />
             {row(rows[0] as ReceiptRow, "one")}
           </View>
         ) : (
@@ -146,7 +146,7 @@ function ReceiptsCard({ message: m, list, onTap, onLongPress }: ReceiptsProps) {
             {rows.map((r) => (
               <View key={r.actions[0]?.id} style={[styles.it, inset, { borderTopColor: c.line2 }]}>
                 <LineIcon
-                  name={receiptIcon((r.actions[0] as AgentAction).kind)}
+                  name={receiptIcon(r.actions[0] as AgentAction)}
                   size={13}
                   color={c.muted}
                   variant="footnote"
@@ -269,7 +269,7 @@ function ChangesSheet({
           const href = targetHref(l.action.target, channelId);
           return {
             key: l.action.id,
-            icon: receiptIcon(l.action.kind),
+            icon: receiptIcon(l.action),
             label: l.text,
             ...(l.files ? { hint: l.files } : {}),
             // A change that opens its own thing says so with the chevron on iOS (Android's rows open with no mark, so
