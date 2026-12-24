@@ -1,9 +1,9 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import type { ApiClient, Message, MessagePin } from "@agenteschat/client";
 import type { ChatPrefs } from "@agenteschat/client/lib/chat-look";
-import { act, fireEvent } from "../../../../packages/ui/node_modules/@testing-library/react";
+import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { seedDm, withChatPrefs } from "../../../web/test/fake-api";
-import { above, drag, layOut, message, openChat, pansOf, pass, say } from "../chat";
+import { above, drag, layOut, message, openChat, pansOf, pass, rest, say } from "../chat";
 import { canvases, chatList, given, places, styleOf } from "../native";
 import {
   ADA_ID,
@@ -479,19 +479,21 @@ describe("a finger on a message", () => {
     }
   });
 
-  test("on an approval's hold, the row's own waits: until it lifts, or the card leaves under it", async () => {
+  test("on an approval's hold, the row's own waits: as soon as the finger lands, until it lifts or the card leaves", async () => {
     const state = seedState();
     const [merge] = state.approvals;
     if (merge)
       Object.assign(merge, { tool: "run_workflow", scope: "github:actions.run", title: "Run deploy workflow" });
     await openChat({ state });
-    const own = holdOf(toPress("Hold to approve"));
+    const button = toPress("Hold to approve");
+    const own = holdOf(button);
     const waits = () => own?.enabled.get() === false;
-    fireEvent.mouseDown(toPress("Hold to approve"));
-    expect(waits()).toBe(true);
-    fireEvent.mouseUp(toPress("Hold to approve"));
+    // Not even with the app too busy to hear of the press: it would open the message's menu over the hold.
+    const finger = await rest(button, 700);
+    expect([finger.taker, waits()]).toEqual([null, true]);
+    await finger.lift();
     expect(waits()).toBe(false);
-    fireEvent.mouseDown(toPress("Hold to approve"));
+    await rest(button, 700);
     await openChat();
     expect(waits()).toBe(false);
   });

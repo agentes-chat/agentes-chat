@@ -1,17 +1,20 @@
 import { mixHex } from "@agenteschat/ui/agent/engine";
 import { LinearGradient } from "expo-linear-gradient";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, Text as RNText, StyleSheet, View } from "react-native";
+import { GestureDetector, type LongPressGestureConfig, useLongPressGesture } from "react-native-gesture-handler";
 import Animated, {
   cancelAnimation,
   Easing,
   makeMutable,
+  type SharedValue,
   useAnimatedStyle,
   useSharedValue,
   withSequence,
   withTiming,
 } from "react-native-reanimated";
+import { scheduleOnUI } from "react-native-worklets";
 import { BUTTON_SIZES, type ButtonSize, buttonLabel, primaryLook, slopOf } from "./Button";
 import { haptics } from "./haptics";
 import { PRESS_IN, PRESS_OUT } from "./PressScale";
@@ -58,6 +61,46 @@ export const OWN_HOLD = "own-hold";
  */
 export const holdFree = makeMutable(true);
 
+/** Longer than any finger stays (an hour): the gesture below never takes the touch, it only knows one is there. */
+const NEVER = 3_600_000;
+
+/** The finger left this button: the rows have their own hold again. */
+function release(holding: SharedValue<boolean>) {
+  "worklet";
+  if (!holding.value) return;
+  holding.value = false;
+  holdFree.value = true;
+}
+
+/**
+ * Tells the rows (`holdFree`) from where the finger lands, on the UI thread. Told by the press, which the JavaScript
+ * hears of when it can, a phone busy drawing the conversation opened the message's menu over the hold all the same.
+ */
+function useKeepsTheFinger(height: number, disabled: boolean) {
+  const holding = useSharedValue(false);
+  // Approved, the card can leave with the finger still down, and its gesture with it.
+  useEffect(() => () => scheduleOnUI(release, holding), [holding]);
+  const config = useMemo(
+    (): LongPressGestureConfig => ({
+      enabled: !disabled,
+      minDuration: NEVER,
+      // Where the press itself takes a finger.
+      hitSlop: slopOf(height),
+      onBegin: () => {
+        "worklet";
+        holding.value = true;
+        holdFree.value = false;
+      },
+      onFinalize: () => {
+        "worklet";
+        release(holding);
+      },
+    }),
+    [height, disabled, holding],
+  );
+  return useLongPressGesture(config);
+}
+
 /**
  * Hold to confirm (high-risk approvals): the button rests as `Button`'s primary (the ink, solid, its words padded as
  * `Button`'s) and a lighter shade of the ink sweeps in from the left while held, slowly then faster, with light taps
@@ -78,8 +121,8 @@ export function HoldButton({ label, onConfirm, durationMs = 700, disabled = fals
   const nudge = useSharedValue(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ticks = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const held = useRef(false);
   const full = useRef(false);
+  const finger = useKeepsTheFinger(s.height, disabled);
 
   const stopTicks = useCallback(() => {
     for (const tick of ticks.current) clearTimeout(tick);
@@ -87,8 +130,6 @@ export function HoldButton({ label, onConfirm, durationMs = 700, disabled = fals
   }, []);
   useEffect(
     () => () => {
-      // Approved, the card can leave with the finger still down: no press-out comes then.
-      if (held.current) holdFree.value = true;
       if (timer.current) clearTimeout(timer.current);
       for (const tick of ticks.current) clearTimeout(tick);
     },
@@ -98,8 +139,6 @@ export function HoldButton({ label, onConfirm, durationMs = 700, disabled = fals
   // Confirmed is what the finger went down on (this drawing's `onConfirm`): a card of several can take one more request
   // while it is held.
   const start = () => {
-    held.current = true;
-    holdFree.value = false;
     full.current = false;
     haptics.light();
     stopTicks();
@@ -117,8 +156,6 @@ export function HoldButton({ label, onConfirm, durationMs = 700, disabled = fals
     }, durationMs);
   };
   const stop = useCallback(() => {
-    if (held.current) holdFree.value = true;
-    held.current = false;
     if (!timer.current) return;
     clearTimeout(timer.current);
     timer.current = null;
@@ -145,50 +182,52 @@ export function HoldButton({ label, onConfirm, durationMs = 700, disabled = fals
   const bg = theme.colors.bg;
 
   return (
-    <Animated.View
-      style={[
-        {
-          minHeight: s.height,
-          borderRadius: s.radius,
-          boxShadow: look.shadow,
-          alignSelf: "stretch",
-          maxWidth: "100%",
-          backgroundColor: off?.fill,
-        },
-        pressStyle,
-      ]}
-    >
-      <Pressable
-        onPressIn={start}
-        onPressOut={stop}
-        onPress={tooSoon}
-        testID={OWN_HOLD}
-        disabled={disabled}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityHint={t("mobile.a11y.hold")}
-        accessibilityState={{ disabled }}
-        hitSlop={slopOf(s.height)}
-        style={[styles.face, { borderRadius: s.radius, paddingHorizontal: s.padding }]}
+    <GestureDetector gesture={finger}>
+      <Animated.View
+        style={[
+          {
+            minHeight: s.height,
+            borderRadius: s.radius,
+            boxShadow: look.shadow,
+            alignSelf: "stretch",
+            maxWidth: "100%",
+            backgroundColor: off?.fill,
+          },
+          pressStyle,
+        ]}
       >
-        {off ? null : <LinearGradient colors={look.gradient} style={StyleSheet.absoluteFill} />}
-        {/* The sweep: the fill 30% toward the page, so the words keep their contrast over it. */}
-        <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: "left" }, fillStyle]} pointerEvents="none">
-          <LinearGradient
-            colors={[mixHex(look.gradient[0], bg, 0.3), mixHex(look.gradient[1], bg, 0.3)] as const}
-            style={StyleSheet.absoluteFill}
-          />
-        </Animated.View>
-        <View style={[styles.edge, { backgroundColor: look.highlight }]} />
-        {/* A long translation wraps inside the padding rather than ending in … on a narrow card. */}
-        <RNText
-          maxFontSizeMultiplier={CHROME_MAX_SCALE}
-          style={[buttonLabel(s), styles.words, { color: off?.text ?? look.text }]}
+        <Pressable
+          onPressIn={start}
+          onPressOut={stop}
+          onPress={tooSoon}
+          testID={OWN_HOLD}
+          disabled={disabled}
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          accessibilityHint={t("mobile.a11y.hold")}
+          accessibilityState={{ disabled }}
+          hitSlop={slopOf(s.height)}
+          style={[styles.face, { borderRadius: s.radius, paddingHorizontal: s.padding }]}
         >
-          {label}
-        </RNText>
-      </Pressable>
-    </Animated.View>
+          {off ? null : <LinearGradient colors={look.gradient} style={StyleSheet.absoluteFill} />}
+          {/* The sweep: the fill 30% toward the page, so the words keep their contrast over it. */}
+          <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: "left" }, fillStyle]} pointerEvents="none">
+            <LinearGradient
+              colors={[mixHex(look.gradient[0], bg, 0.3), mixHex(look.gradient[1], bg, 0.3)] as const}
+              style={StyleSheet.absoluteFill}
+            />
+          </Animated.View>
+          <View style={[styles.edge, { backgroundColor: look.highlight }]} />
+          {/* A long translation wraps inside the padding rather than ending in … on a narrow card. */}
+          <RNText
+            maxFontSizeMultiplier={CHROME_MAX_SCALE}
+            style={[buttonLabel(s), styles.words, { color: off?.text ?? look.text }]}
+          >
+            {label}
+          </RNText>
+        </Pressable>
+      </Animated.View>
+    </GestureDetector>
   );
 }
 

@@ -219,6 +219,33 @@ export async function drag(el: Element, x: number, y = 0, { held = false } = {})
   };
 }
 
+/**
+ * A finger that lands on this part and rests, as the phone decides whose it is before the app hears of the press: every
+ * gesture under it that is on begins, the innermost first, and of those still on the first whose time is up takes it.
+ * None in `ms`, it is the part's own press. `lift` lets go.
+ */
+export async function rest(el: Element, ms: number) {
+  const at = { x: 0, y: 0, absoluteX: 0, absoluteY: 0 };
+  const under: ReturnType<typeof pansOf> = [];
+  for (let on = el.closest("[data-gesture]"); on; on = on.parentElement?.closest("[data-gesture]") ?? null)
+    under.push(...(longPresses.get(on) ?? []), ...(pans.get(on) ?? []));
+  const began = under.filter(isOn);
+  await act(async () => {
+    for (const one of began) one.onBegin?.(at);
+  });
+  const waits = (one: (typeof under)[number]) => one.minDuration ?? one.activateAfterLongPress ?? Infinity;
+  const [taker = null] = began.filter((one) => isOn(one) && waits(one) <= ms).sort((a, b) => waits(a) - waits(b));
+  return {
+    taker,
+    lift: async () => {
+      await act(async () => {
+        for (const one of began) one.onFinalize?.({ ...at, canceled: one !== taker });
+      });
+      await pass();
+    },
+  };
+}
+
 /** Opens a conversation where voice messages work, on a phone whose microphone is allowed. */
 export async function withVoice({ over, state = seedState(), ...options }: Options = {}) {
   state.media = { ...state.media, voiceAvailable: true };
