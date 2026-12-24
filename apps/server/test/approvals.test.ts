@@ -94,7 +94,10 @@ test("approvals API: one that holds something from inside is approved by itself,
   const [card] = (list as { approvals: { id: string }[] }).approvals;
   expect(card).toMatchObject({ readFirst: true, learns: false, origin: { kind: "unattended" } });
   const id = card?.id ?? "";
-  expect(await api(`/${id}/approve`, {})).toMatchObject({ status: 409, body: { error: { code: "approval.read_first" } } });
+  expect(await api(`/${id}/approve`, {})).toMatchObject({
+    status: 409,
+    body: { error: { code: "approval.read_first" } },
+  });
   expect(await api("/decide", { ids: [id], decision: "approve" })).toMatchObject({
     status: 200,
     body: { approvals: [], skipped: [id] },

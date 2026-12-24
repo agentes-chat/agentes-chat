@@ -521,6 +521,9 @@ describe("a stranger's email", () => {
     const told = await find(f.owner.id);
     const stranger = await find();
     expect(stranger).toContain("desk_thing_");
+    // So its answer may still leave by itself (`holdsInside`).
+    const steps = await f.db.select().from(schema.agentRunSteps).where(eq(schema.agentRunSteps.kind, "tool_result"));
+    expect(steps.map((s) => s.data.nothingInside ?? null).sort()).toEqual([null, true]);
     for (const name of ["@harbor", "ledger_query"]) {
       expect(told).toContain(name);
       expect(stranger).not.toContain(name);
