@@ -889,6 +889,7 @@
       "wider": "「自分だけ」は、あなたとあなたのために働くエージェントのことです。ほかの人のエージェントはここで{{user}}として実行され、あなたのファイルを読めます。",
       "phoneWho": "{{who}}が使えます",
       "signedOut": "この{{device}}を使える人を見るには、アプリで{{server}}にサインインしてください。",
+      "phonesSignedOut": "この{{device}}の電話を見るには、アプリで{{server}}にサインインしてください。",
       "unreachable": "{{server}}に接続できませんでした。接続を確認して、もう一度お試しください。",
       "placeHere": "この{{device}}で",
       "placeCloud": "agentes.chat Cloud",
@@ -946,7 +947,8 @@
       "failedTitle": "アカウントは追加されませんでした",
       "failedExpired": "ログインの時間切れです。もう一度お試しください。",
       "failedLogin": "ログインが完了しませんでした。もう一度お試しください。",
-      "failedError": "今はログインを開始できませんでした。もう一度お試しください。"
+      "failedError": "今はログインを開始できませんでした。もう一度お試しください。",
+      "loadFailed": "アカウントを読み込めませんでした。"
     },
     "updates": {
       "title": "アップデート",
@@ -1045,6 +1047,7 @@
       "brainMaxDesc": "各ワークスペースで開いたままにしておく数。多いほど応答は速くなりますが、メモリを多く使います。",
       "brainIdle": "アイドル状態の会話を閉じるまでの時間",
       "mixed": "ワークスペースごとに異なります：{{values}}。ここで変更するとすべてに適用されます。",
+      "loadFailed": "これらの上限を読み込めませんでした。",
       "folder": "エージェントのフォルダ",
       "folderDesc": "ワークスペースごとにひとつのフォルダがあり、その中にエージェントごとのフォルダがあります。"
     }
@@ -1242,7 +1245,6 @@
   "menu": {
     "about": "agentes.chatについて",
     "updates": "アップデートを確認",
-    "prefs": "アプリの環境設定",
     "orgSettings": "ワークスペースの設定",
     "services": "サービス",
     "hide": "agentes.chatを隠す",
@@ -1289,6 +1291,7 @@
     "helpCenter": "ヘルプセンター",
     "sendFeedback": "フィードバックを送る",
     "whatsNew": "新機能",
-    "downloaded": "ダウンロード完了"
+    "downloaded": "ダウンロード完了",
+    "downloadFailed": "ダウンロードに失敗しました"
   }
 }

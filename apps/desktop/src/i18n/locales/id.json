@@ -889,6 +889,7 @@
       "wider": "Hanya saya berarti kamu, dan agen yang bekerja untukmu. Agen milik orang lain berjalan di sini sebagai {{user}} dan bisa membaca file kamu.",
       "phoneWho": "{{who}} bisa memakainya",
       "signedOut": "Masuk ke {{server}} di aplikasi untuk melihat siapa yang bisa memakai {{device}} ini.",
+      "phonesSignedOut": "Masuk ke {{server}} di aplikasi untuk melihat ponsel di {{device}} ini.",
       "unreachable": "Tidak bisa terhubung ke {{server}}. Periksa koneksi lalu coba lagi.",
       "placeHere": "Di {{device}} ini",
       "placeCloud": "agentes.chat Cloud",
@@ -946,7 +947,8 @@
       "failedTitle": "Akun tidak berhasil ditambahkan",
       "failedExpired": "Waktu untuk masuk sudah habis. Coba lagi.",
       "failedLogin": "Proses masuk tidak selesai. Coba lagi.",
-      "failedError": "Belum bisa memulai proses masuk sekarang. Coba lagi."
+      "failedError": "Belum bisa memulai proses masuk sekarang. Coba lagi.",
+      "loadFailed": "Akun tidak dapat dimuat."
     },
     "updates": {
       "title": "Pembaruan",
@@ -1045,6 +1047,7 @@
       "brainMaxDesc": "Berapa banyak yang tetap terbuka di setiap ruang kerja. Makin banyak, makin cepat menjawab, tapi memakai lebih banyak memori.",
       "brainIdle": "Tutup percakapan yang menganggur setelah",
       "mixed": "Tidak sama di semua tempat: {{values}}. Perubahan di sini berlaku untuk semuanya.",
+      "loadFailed": "Batas ini tidak dapat dimuat.",
       "folder": "Folder agen",
       "folderDesc": "Satu folder per ruang kerja, dengan satu folder untuk setiap agen."
     }
@@ -1242,7 +1245,6 @@
   "menu": {
     "about": "Tentang agentes.chat",
     "updates": "Periksa pembaruan",
-    "prefs": "Preferensi aplikasi",
     "orgSettings": "Pengaturan ruang kerja",
     "services": "Layanan",
     "hide": "Sembunyikan agentes.chat",
@@ -1289,6 +1291,7 @@
     "helpCenter": "Pusat bantuan",
     "sendFeedback": "Kirim masukan",
     "whatsNew": "Yang baru",
-    "downloaded": "Unduhan selesai"
+    "downloaded": "Unduhan selesai",
+    "downloadFailed": "Unduhan gagal"
   }
 }

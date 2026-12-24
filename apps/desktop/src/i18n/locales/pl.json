@@ -901,6 +901,7 @@
       "wider": "Tylko ja oznacza ciebie i agentów, którzy dla ciebie pracują. Agenci innych osób działają tu jako {{user}} i mogą czytać twoje pliki.",
       "phoneWho": "Może używać: {{who}}",
       "signedOut": "Zaloguj się w aplikacji do {{server}}, żeby zobaczyć, kto może używać tego urządzenia ({{device}}).",
+      "phonesSignedOut": "Zaloguj się w aplikacji do {{server}}, żeby zobaczyć telefony podłączone do tego urządzenia ({{device}}).",
       "unreachable": "Nie udało się połączyć z {{server}}. Sprawdź połączenie i spróbuj ponownie.",
       "placeHere": "Na tym urządzeniu ({{device}})",
       "placeCloud": "agentes.chat Cloud",
@@ -958,7 +959,8 @@
       "failedTitle": "Konto nie zostało dodane",
       "failedExpired": "Czas na zalogowanie minął. Spróbuj ponownie.",
       "failedLogin": "Logowanie się nie zakończyło. Spróbuj ponownie.",
-      "failedError": "Nie udało się teraz rozpocząć logowania. Spróbuj ponownie."
+      "failedError": "Nie udało się teraz rozpocząć logowania. Spróbuj ponownie.",
+      "loadFailed": "Nie udało się wczytać kont."
     },
     "updates": {
       "title": "Aktualizacje",
@@ -1057,6 +1059,7 @@
       "brainMaxDesc": "Ile zostaje otwartych w każdej przestrzeni roboczej. Więcej oznacza szybsze odpowiedzi, ale większe zużycie pamięci.",
       "brainIdle": "Zamknij nieaktywną rozmowę po",
       "mixed": "Nie wszędzie tak samo: {{values}}. Zmiana tutaj dotyczy wszystkich.",
+      "loadFailed": "Nie udało się wczytać tych limitów.",
       "folder": "Folder agentów",
       "folderDesc": "Jeden folder na przestrzeń roboczą, z folderem dla każdego agenta."
     }
@@ -1257,7 +1260,6 @@
   "menu": {
     "about": "O agentes.chat",
     "updates": "Sprawdź aktualizacje",
-    "prefs": "Preferencje aplikacji",
     "orgSettings": "Ustawienia przestrzeni roboczej",
     "services": "Usługi",
     "hide": "Ukryj agentes.chat",
@@ -1304,6 +1306,7 @@
     "helpCenter": "Centrum pomocy",
     "sendFeedback": "Wyślij opinię",
     "whatsNew": "Co nowego",
-    "downloaded": "Pobieranie zakończone"
+    "downloaded": "Pobieranie zakończone",
+    "downloadFailed": "Pobieranie nie powiodło się"
   }
 }
