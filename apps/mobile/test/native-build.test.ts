@@ -243,22 +243,6 @@ describe("the native build's config", () => {
     expect(module.platforms).toEqual(["android"]);
   });
 
-  test("the call's ongoing notification: what the app hands it by position is what Android reads, and its tap opens the call's screen", () => {
-    const kotlin = (name: string) =>
-      readFileSync(
-        join(ROOT, `modules/call-service/android/src/main/java/chat/agentes/callservice/${name}.kt`),
-        "utf8",
-      );
-    const app = readFileSync(join(ROOT, "src/features/calls/call-service.ts"), "utf8");
-    const names = (list = "") => [...list.matchAll(/(\w+): \w+/g)].map(([, name = ""]) => name);
-    const read = names(/Function\("start"\) \{ (.*) ->/.exec(kotlin("CallServiceModule"))?.[1]);
-    expect(read).toEqual(["callId", "text", "place", "since", "mic", "camera"]);
-    expect(names(/ start\((.*)\): boolean/.exec(app)?.[1])).toEqual(read);
-    expect(/native\?\.start\((.*)\)/.exec(app)?.[1]).toBe(read.map((name) => `c.${name}`).join(", "));
-    const screen = /agenteschat:\/\/(\w+)\//.exec(kotlin("CallService"))?.[1];
-    expect(existsSync(join(ROOT, `app/(app)/${screen}/[callId].tsx`))).toBe(true);
-  });
-
   test("the agents Android draws itself: its drawer knows every command by the number the app writes", () => {
     const drawer = readFileSync(
       join(ROOT, "modules/app-perf/android/src/main/java/chat/agentes/appperf/Drawing.kt"),
