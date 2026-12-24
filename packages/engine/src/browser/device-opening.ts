@@ -1,7 +1,7 @@
 import { readScript } from "@agenteschat/adapters/browser-script";
 import { ACTS_P, PAGE_CRITERIA } from "../auto-model";
 import type { Judge, JudgeAnswer, JudgeQuestion } from "../judge";
-import { calledAs, type PageLine, pageLine, pageLines, placesIn } from "./page-lines";
+import { calledAs, type PageLine, pageLine, pageLines, placesIn, wordsOf } from "./page-lines";
 
 /**
  * What a request itself says of the page it was sent from beside, done as its run opens (ADR 0335 §7): a setting it
@@ -26,7 +26,10 @@ const MOST = { request: 4_000, fields: 16, numbers: 12, parts: 40, lines: 8 };
  */
 export const ASK_MS = 1_000;
 const FOLDED = " collapsed";
-/** How sure a folded part has to be, and how much surer than anything else. Opening one too many costs nothing. */
+/**
+ * How sure a folded part has to be, and how much surer than anything else, unless the words it is asked for with say
+ * the whole of its name: "the bass notes". Opening one too many costs nothing.
+ */
 const OPENS = { sure: 0.45, times: 2 };
 
 const TASK = "The person sent this request from beside a page, for it to be done there.";
@@ -124,9 +127,12 @@ export function whichToOpen(folded: PageLine[], mine?: { agent: string; piece: s
     "None: what it needs is in sight, or nothing says that it is in one of these",
   );
 }
-export function toOpen(folded: PageLine[], answer: JudgeAnswer | undefined): string | undefined {
-  const line = folded[chosen(answer, OPENS.sure, OPENS.times) ?? -1];
-  return line && sound("click", line);
+export function toOpen(folded: PageLine[], answer: JudgeAnswer | undefined, said: string): string | undefined {
+  const line = folded[chosen(answer, OPENS.sure) ?? -1];
+  if (!line) return;
+  const words = wordsOf(said);
+  const named = wordsOf(calledAs(line)).every((word) => words.includes(word));
+  return named || chosen(answer, OPENS.sure, OPENS.times) !== undefined ? sound("click", line) : undefined;
 }
 
 /** `alone`: no other agent got the same request. Which part each of several opens goes with its piece. */
@@ -161,6 +167,6 @@ export async function openingFor(
     const value = values[chosen(said?.[`f${i}`], ASKS[as].sure) ?? -1];
     return (value && value.text !== now && sound("set", line, value.text)) || [];
   });
-  const open = toOpen(folded, inside?.open);
+  const open = toOpen(folded, inside?.open, request);
   return { acts: true, lines: lines.slice(0, MOST.lines), ...(open ? { open } : {}) };
 }

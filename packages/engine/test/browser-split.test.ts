@@ -17,7 +17,10 @@ const judge = (whose: Rules, where: Rules = []) =>
     if (!agent) return { probabilities: whose.find(([says]) => says.test(piece ?? ""))?.[1] ?? { everyone: 1 } };
     const line = where.find(([who]) => who.test(agent))?.[1] ?? {};
     const options = Object.entries(question.criteria);
-    const odds = Object.entries(line).map(([words, p]) => [options.find(([, l]) => l.includes(words))?.[0], p]);
+    const odds = Object.entries(line).flatMap(([words, p]) => {
+      const option = options.find(([, l]) => l.includes(words));
+      return option ? [[option[0], p]] : [];
+    });
     // What is left of it goes to all the others alike, as a judge that can't tell gives it.
     const rest = (1 - Object.values(line).reduce((sum, p) => sum + p, 0)) / options.length;
     return { probabilities: { ...Object.fromEntries(options.map(([id]) => [id, rest])), ...Object.fromEntries(odds) } };
@@ -86,15 +89,24 @@ test("one whose piece is made in a folded part of the page opens that first", as
     [
       [/drums/, { Otto: 1 }],
       [/bass/, { Theo: 1 }],
+      [/C4/, { Nina: 1 }],
     ],
     [
       [/Otto/, { "Kick, step": 0.9, Kit: 0.1 }],
       [/Theo/, { "Bass Notes": 0.9 }],
+      [/Nina/, { "C4, step": 0.5, Kit: 0.45 }],
     ],
   );
-  const { otto, theo } = await shares(jev, "Light drums and a bass that walks", BAND, folded);
+  const { otto, theo, nina } = await shares(jev, "Light drums, a bass that walks and a C4 at step 3", BAND, folded);
   expect(theo).toEqual({ part: "a bass that walks", at: "Bass, step 1", open: "click Notes @ Bass Notes" });
   expect(otto).toEqual({ part: "Light drums", at: "Kick, step 1" });
+  // It says where: the judge would have it look in a part that its words don't name.
+  expect(nina).toEqual({ part: "a C4 at step 3", at: "C4, step 1" });
+  // In two minds, the judge goes by the words when they say the part's whole name.
+  const unsure = judge([[/bass/, { Theo: 1 }]], [[/Theo/, { "Bass Notes": 0.5, None: 0.4 }]]);
+  const opens = async (request: string) => (await shares(unsure, request, BAND, folded)).theo;
+  expect(await opens("Move the bass notes up")).toMatchObject({ open: "click Notes @ Bass Notes" });
+  expect(await opens("Move the bass up")).not.toHaveProperty("open");
 });
 
 test("nobody is left with nothing while a colleague has two, and the only piece is done together", async () => {

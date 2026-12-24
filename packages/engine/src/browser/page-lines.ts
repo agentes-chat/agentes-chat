@@ -31,5 +31,7 @@ export function pageLine(line: string): PageLine | undefined {
   }
 }
 
+export const wordsOf = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+
 /** As a script names it: `Notes @ Bass`. */
 export const calledAs = ({ name, by }: Pick<PageLine, "name" | "by">) => (by ? `${name} @ ${by}` : name);
