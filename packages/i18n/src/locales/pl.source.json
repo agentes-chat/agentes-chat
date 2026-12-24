@@ -8248,7 +8248,7 @@
     "value": "No computer yet. There will be one when this workspace has a computer of its own."
   },
   "rightHand.computerNoHomeServer": {
-    "value": "No browser yet. To add one, set up <guide>this server as the agents' computer</guide>."
+    "value": "No computer yet. To add one, set up <guide>this server as the agents' computer</guide>."
   },
   "rightHand.addComputer": {
     "value": "Add a computer"
