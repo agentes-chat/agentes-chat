@@ -1,4 +1,4 @@
-import { HANDLE_END } from "@agenteschat/ui/names";
+import { HANDLE_END } from "@agenteschat/ui/handle-end";
 
 /**
  * Message text → tokens: fenced code blocks, inline code and @mentions.

@@ -1,5 +1,5 @@
+import { HANDLE_END } from "./handle-end";
 import type { AgentAppearance } from "./look";
-import { HANDLE_END } from "./names";
 
 /** The app receives a small receipt on the message. Full package text is only read when reviewing the file. */
 export interface PackageAgent {

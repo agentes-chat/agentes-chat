@@ -1,5 +1,5 @@
 import { EVERYONE_WORDS } from "@agenteschat/i18n/everyone";
-import { HANDLE_END } from "@agenteschat/tokens/names";
+import { HANDLE_END } from "@agenteschat/tokens/handle-end";
 
 /**
  * The parsing half of a small, safe Markdown renderer for chat messages and

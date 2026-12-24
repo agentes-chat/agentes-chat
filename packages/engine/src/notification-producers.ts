@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, rowsOf, schema, sql } from "@agenteschat/db";
 import { appLocale } from "@agenteschat/i18n/locale";
 import type { PlanModel } from "@agenteschat/providers/plans";
-import { HANDLE_END } from "@agenteschat/tokens/names";
+import { HANDLE_END } from "@agenteschat/tokens/handle-end";
 import { answersAppOf, waitsOnPerson } from "./app-answers";
 import { approvalCardThreads, approvalOriginOf, notifiedIds } from "./approvals";
 import { agentManagerIds, agentOwnerIds, OWNER_COLUMNS } from "./audience";

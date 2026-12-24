@@ -1,4 +1,4 @@
-import { HANDLE_END } from "@agenteschat/tokens/names";
+import { HANDLE_END } from "@agenteschat/tokens/handle-end";
 import type { Message } from "../api/types";
 import { parseMarkdown, plainLines } from "./markdown";
 
