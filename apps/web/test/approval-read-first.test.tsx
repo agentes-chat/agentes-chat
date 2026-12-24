@@ -195,8 +195,21 @@ test("docked over another conversation's composer: only Read it", async () => {
   const docked = document.querySelector(".wait-review") as HTMLElement;
   expect(docked).not.toBeNull();
   expect(approveIn(docked)).toBeNull();
+  expect(within(docked).queryByRole("button", { name: /detalhes/ })).toBeNull();
   await click(readIt(docked) as Element);
   expect(dialog().textContent).toContain(LINE);
+});
+
+test("docked over its own conversation's composer, a few lines high: only Read it, its details open or not", async () => {
+  const state = withChatPrefs(seedState(), { dockRequests: true });
+  const a = emailToReadFirst(state, { long: true });
+  await open(state);
+  expect(cardOf().closest(".rq-dock")).not.toBeNull();
+  expect(cardOf().querySelector(".rq__details")).toBeNull();
+  await click(within(cardOf()).getByRole("button", { name: "Ver detalhes" }));
+  expect(approveIn(cardOf())).toBeNull();
+  await click(readIt(cardOf()) as Element);
+  showsWholeEmail(dialog(), a);
 });
 
 describe("several on one card", () => {

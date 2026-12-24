@@ -76,6 +76,7 @@ import {
   useApprovalVia,
 } from "@/pages/ApprovalsPage";
 import { type RequestAnswer, RequestCard, RequestMore, RequestResultLine, useExpired } from "./RequestCard";
+import { useRequestDock } from "./RequestDock";
 
 /** The warning line's icon, by what it warns of. */
 const WARNING_ICON: Record<ApprovalWarning, IconName> = {
@@ -196,8 +197,8 @@ export function useOwnerName(approval: Approval | undefined, agent: Agent | unde
 
 /**
  * A pending request shows the action, reason and risk above the decision. The title's chevron opens the full
- * action, origin and approval settings: one to read first (`Approval.readFirst`) starts with them open. Someone who
- * cannot decide sees who can. Once decided, the outcome takes the buttons' place in the same card (`ApprovalDecided`).
+ * action, origin and approval settings: one to read first (`Approval.readFirst`) starts with them open, but not in the
+ * dock, a few lines high, where its button opens it in its dialog. Someone who cannot decide sees who can. Once decided, the outcome takes the buttons' place in the same card (`ApprovalDecided`).
  */
 export function ApprovalAsk({
   approval: row,
@@ -231,7 +232,8 @@ export function ApprovalAsk({
   const approval: Approval = expired && row.status === "pending" ? { ...row, status: "expired" } : row;
   const pending = approval.status === "pending";
   const [refusing, setRefusing] = useState(false);
-  const [open, setOpen] = useState(approval.readFirst === true);
+  const roomy = useRequestDock() === null && !origin;
+  const [open, setOpen] = useState(approval.readFirst === true && roomy);
   const why = approvalWords(approval);
   const ownerName = useOwnerName(approval, agent, members);
   const waits = approvalWaitsFor(approval, ownerName);
@@ -288,7 +290,7 @@ export function ApprovalAsk({
       }
       details={origin ? undefined : details}
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={origin ? undefined : setOpen}
       body={<AheadLine approval={approval} className="ap-ask__ahead" />}
       actions={
         !approval.canDecide ? undefined : ask ? (
@@ -297,7 +299,7 @@ export function ApprovalAsk({
           <RefuseBox approval={approval} agent={agent} onCancel={() => setRefusing(false)} />
         ) : (
           <>
-            <ApproveButton approval={approval} tip={glance.risk} whole={open && !origin} />
+            <ApproveButton approval={approval} tip={glance.risk} whole={open && roomy} />
             <RefuseButton approval={approval} onRefusing={() => setRefusing(true)} />
             <ApprovalMore approval={approval} agent={agent} />
           </>
