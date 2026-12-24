@@ -48,6 +48,7 @@ export function listedControls(url: string, controls: string): ScreenObservation
 const USES: Record<string, TargetUse> = {
   click: "click",
   double_click: "click",
+  drag: "click",
   press: "click",
   set: "click",
   fill: "fill",

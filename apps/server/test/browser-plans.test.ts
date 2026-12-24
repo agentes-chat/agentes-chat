@@ -244,6 +244,15 @@ test("an extension from before plans gets the same steps one command at a time",
   await serve("[]");
   await serve("[]");
   await Promise.all(both);
+  // What it can't do is said at once, with the page to go on with.
+  for (const [line, reads] of [["drag Intro to Beach", 1] as const, ["click 231,630", 2] as const]) {
+    const beyond = dev?.invoke({ do: `tab ${TAB}\n${line}` });
+    for (let i = 0; i < reads; i++) await serve(page("Intro"));
+    const said = await beyond;
+    if (said?.type !== "result") throw new Error("no result");
+    expect(said.output.isError).toBe(true);
+    expect(said.output.content).toContain("older one");
+  }
 }, 30_000);
 
 test("with two browsers paired, work goes to the one the request was sent from", async () => {
