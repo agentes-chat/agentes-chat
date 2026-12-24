@@ -10,6 +10,9 @@ import { brandOf, iconUri, ownMarkUri, serverIconUri } from "./logic";
 
 const ANDROID = Platform.OS === "android";
 
+/** The mark lifted off its art: a hairline and a soft shadow under it. */
+export const MARK_SHADOW = "0 0 0 0.5px rgba(0,0,0,0.08), 0 8px 22px -10px rgba(0,0,0,0.4)";
+
 /**
  * A service's mark on a tile, as the web draws it: a one-color brand icon tinted in the brand's color (the ink for
  * near-black brands), else a mark in its own colors (the web's `/brands/` files, or the icon a server connected by

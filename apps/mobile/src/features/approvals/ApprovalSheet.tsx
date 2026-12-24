@@ -42,7 +42,7 @@ import { withOpacity } from "../chat/turn";
 import { chatHref } from "../links/logic";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
-import { useColors, useDirectory, useMeId, useNow, useOrgId, useOwnerRoles } from "../shared/hooks";
+import { useColors, useDirectory, useErrorToast, useMeId, useNow, useOrgId, useOwnerRoles } from "../shared/hooks";
 import { useKeptText } from "../shared/kept-text";
 import { genderOf } from "../shared/logic";
 import { approvalOwnerOf, ownerNameIn } from "../shared/owner";
@@ -115,7 +115,7 @@ export function ApprovalSheet({
       approval.error instanceof ApiError && approval.error.status === 404 ? (
         <EmptyState size="inline" title={t("mobile.approval.notFound")} />
       ) : approval.isError ? (
-        <LoadFailed onRetry={() => void approval.refetch()} />
+        <LoadFailed error={approval.error} onRetry={() => void approval.refetch()} />
       ) : (
         // Loading: the request's own shape, never a spinner; its rows at the sheet's edges.
         <View style={styles.bleed}>
@@ -209,6 +209,7 @@ function Request({
   const dir = useDirectory();
   const roles = useOwnerRoles();
   const toast = useToast();
+  const failed = useErrorToast();
   const decide = useDecideApproval(orgId);
   const { text: reason, write: setReason, forget } = useKeptText(`refusal:${a.id}`);
   const [always, setAlways] = useState(false);
@@ -238,27 +239,24 @@ function Request({
       ...(withAlways ? { always: true } : {}),
       ...(decision === "refuse" && why.trim() ? { reason: why.trim() } : {}),
     };
-    decide.mutateAsync(answer).then(
-      () => {
-        forget();
-        toast({
-          ...(withAlways
-            ? approveAlwaysToast(t, name, alwaysRoutineName(t, a))
-            : {
-                title: decision === "approve" ? t("mobile.approval.approved") : t("mobile.approval.refused"),
-                subtitle:
-                  decision === "approve"
-                    ? runAt
-                      ? t("mobile.approval.approvedAhead", { when: runAt })
-                      : t(`mobile.approval.approvedSub${g}`, { name })
-                    : t(`mobile.approval.refusedSub${g}`, { name }),
-              }),
-          agentId: a.agentId,
-        });
-        if (open.current) onClose();
-      },
-      () => toast({ title: t("mobile.app.failed"), icon: "x" }),
-    );
+    decide.mutateAsync(answer).then(() => {
+      forget();
+      toast({
+        ...(withAlways
+          ? approveAlwaysToast(t, name, alwaysRoutineName(t, a))
+          : {
+              title: decision === "approve" ? t("mobile.approval.approved") : t("mobile.approval.refused"),
+              subtitle:
+                decision === "approve"
+                  ? runAt
+                    ? t("mobile.approval.approvedAhead", { when: runAt })
+                    : t(`mobile.approval.approvedSub${g}`, { name })
+                  : t(`mobile.approval.refusedSub${g}`, { name }),
+            }),
+        agentId: a.agentId,
+      });
+      if (open.current) onClose();
+    }, failed);
   };
 
   // Refuse: the system's alert where it takes the reason (iOS), else the field in the sheet. A switch the agent asks to

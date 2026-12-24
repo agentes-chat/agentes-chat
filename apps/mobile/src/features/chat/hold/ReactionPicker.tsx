@@ -1,4 +1,4 @@
-import { type Message, useToggleReaction } from "@agenteschat/client";
+import type { Message } from "@agenteschat/client";
 import { EMOJI_CATEGORIES, EMOJIS, type EmojiEntry, searchEmoji } from "@agenteschat/ui/emoji-data";
 import { useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useMemo, useState } from "react";
@@ -9,6 +9,7 @@ import { useMeId, useOrgId } from "../../shared/hooks";
 import { SheetTitle } from "../../shared/PromptForm";
 import { tapHaptic } from "../../shared/parts";
 import { useSheet } from "../../shared/SheetHost";
+import { useReact } from "../row-reactions";
 import { reactionToggleOf } from "../sheets";
 
 /** Eight to a row, each as large as a finger. */
@@ -25,7 +26,7 @@ export function ReactionPicker({ message: m }: { message: Message }) {
   const meId = useMeId();
   const qc = useQueryClient();
   const sheet = useSheet();
-  const toggle = useToggleReaction(orgId, m.id).mutate;
+  const toggle = useReact(m.id);
   const [q, setQ] = useState("");
   const found = useMemo(() => (q.trim() ? searchEmoji(q) : null), [q]);
   const groups = useMemo(

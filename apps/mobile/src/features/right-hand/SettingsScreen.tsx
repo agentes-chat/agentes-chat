@@ -39,7 +39,6 @@ import { Trans, useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
-  EmptyState,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
@@ -51,6 +50,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { openAgentEdit } from "../agents/AgentEditScreen";
+import { AgentMissing } from "../agents/AgentMissing";
 import { BudgetField } from "../agents/BudgetSection";
 import { AiChoiceFields, addAiExtra } from "../ai/AiChoice";
 import { openConnectAi } from "../ai/NoAiCard";
@@ -83,7 +83,7 @@ export function RightHandSettingsScreen() {
   if (!agent)
     return (
       <SettingsPage title={t("settings.section.right_hand")}>
-        <EmptyState icon="agent" title={t("mobile.agentEdit.missing")} />
+        <AgentMissing />
       </SettingsPage>
     );
   return (

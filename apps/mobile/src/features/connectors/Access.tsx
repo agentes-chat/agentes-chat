@@ -105,7 +105,8 @@ export function useConnectionItem(connectionId: string) {
   const loading = !item && (catalog.isPending || connections.isPending || servers.isPending);
   const failed = !item && !loading && (catalog.isError || connections.isError || servers.isError);
   const retry = () => void Promise.all([catalog.refetch(), connections.refetch(), servers.refetch()]);
-  return { item, loading, failed, retry };
+  const error = catalog.error ?? connections.error ?? servers.error;
+  return { item, loading, failed, retry, error };
 }
 
 /**
@@ -270,7 +271,7 @@ function AgentLevelRow({
  */
 export function WhoScreen({ connectionId }: { connectionId: string }) {
   const { t } = useTranslation();
-  const { item, loading, failed, retry } = useConnectionItem(connectionId);
+  const { item, loading, failed, retry, error } = useConnectionItem(connectionId);
   return (
     <ConnectionCover
       item={item}
@@ -288,7 +289,7 @@ export function WhoScreen({ connectionId }: { connectionId: string }) {
       ) : loading ? (
         <SkeletonList rows={2} />
       ) : failed ? (
-        <LoadFailed onRetry={retry} />
+        <LoadFailed error={error} onRetry={retry} />
       ) : (
         <EmptyState size="inline" title={t("common.gone")} />
       )}
@@ -382,7 +383,7 @@ function WhoChoices({ item }: { item: ConnectedItem }) {
  */
 export function WhoPickScreen({ connectionId, fresh = false }: { connectionId: string; fresh?: boolean }) {
   const { t } = useTranslation();
-  const { item, loading, failed, retry } = useConnectionItem(connectionId);
+  const { item, loading, failed, retry, error } = useConnectionItem(connectionId);
   // Connecting's last step says it connected; its screen's line, who uses it.
   const title = fresh && item ? t("connectFlow.done.title", { name: itemName(t, item) }) : t("connectorUse.who.pick");
   const subtitle = fresh ? t("connectors.who") : item ? itemName(t, item) : undefined;
@@ -399,7 +400,7 @@ export function WhoPickScreen({ connectionId, fresh = false }: { connectionId: s
       ) : loading ? (
         <SkeletonList rows={3} />
       ) : failed ? (
-        <LoadFailed onRetry={retry} />
+        <LoadFailed error={error} onRetry={retry} />
       ) : (
         <EmptyState size="inline" title={t("common.gone")} />
       )}

@@ -26,7 +26,7 @@ export function InboxImprovements({
   const history = useMemo(() => improvementHistory(proposals.data ?? []), [proposals.data]);
   if (proposals.isPending) return <SkeletonList rows={3} />;
   if (proposals.isError && history.length === 0)
-    return <LoadFailed onRetry={() => void proposals.refetch()} size="page" />;
+    return <LoadFailed error={proposals.error} onRetry={() => void proposals.refetch()} size="page" />;
   if (history.length === 0)
     return (
       <NoResults

@@ -2249,9 +2249,6 @@
   "onboarding.flow.ai.title": {
     "value": "Now, the AI you already pay for"
   },
-  "onboarding.flow.ai.later": {
-    "value": "Connect later"
-  },
   "onboarding.flow.ai.skipTitle": {
     "value": "Continue without an AI?"
   },
@@ -7035,9 +7032,6 @@
   "team.sectors.sameName": {
     "value": "Another department has this name."
   },
-  "team.sectors.none": {
-    "value": "None"
-  },
   "team.sectors.channels": {
     "value": "Channels"
   },
@@ -7118,9 +7112,6 @@
       "one": "{{names}} left {{count}} messages in this channel.",
       "other": "{{names}} left {{count}} messages in this channel."
     }
-  },
-  "sky.welcome.quiet": {
-    "value": "No agent has written here since then."
   },
   "sky.welcome.approvals": {
     "value": {
@@ -9775,9 +9766,6 @@
       "one": "and {{count}} more agent",
       "other": "and {{count}} more agents"
     }
-  },
-  "connectAi.have.plenty": {
-    "value": "Plenty left"
   },
   "connectAi.chat.mine": {
     "value": "Yours"
@@ -15632,14 +15620,8 @@
   "notifications.brief.title": {
     "value": "Today’s summary"
   },
-  "notifications.brief.attention": {
-    "value": "Needs your attention"
-  },
   "notifications.brief.follow": {
     "value": "For your information"
-  },
-  "notifications.brief.changed": {
-    "value": "What changed"
   },
   "notifications.brief.reply": {
     "value": "Reply"
@@ -25179,12 +25161,6 @@
   "routines.form.next": {
     "value": "Next"
   },
-  "routines.form.agent": {
-    "value": "Agent"
-  },
-  "routines.form.target": {
-    "value": "Where to deliver"
-  },
   "routines.form.what": {
     "value": "What to do"
   },
@@ -29810,9 +29786,6 @@
   "aiFlow.onKey": {
     "value": "For whoever has no AI of their own"
   },
-  "aiFlow.spare": {
-    "value": "Keep as backup"
-  },
   "aiFlow.spareSaved": {
     "value": "{{name}} is ready as backup."
   },
@@ -29848,9 +29821,6 @@
   },
   "aiFlow.limit.title": {
     "value": "When an account hits its limit"
-  },
-  "aiFlow.limit.next": {
-    "value": "Move on to the next account"
   },
   "aiFlow.pass": {
     "value": {
@@ -29935,6 +29905,9 @@
   },
   "aiHub.order.oneAgents": {
     "value": "Only one agent uses it · skipped"
+  },
+  "aiHub.order.none": {
+    "value": "With two accounts of the same AI on one computer, their order shows here."
   },
   "aiHub.order.fallback": {
     "value": "Continue with the API key when every plan is at its limit"
@@ -33481,12 +33454,6 @@
   },
   "orgAccent.sampleLink": {
     "value": "A link"
-  },
-  "orgAccent.save": {
-    "value": "Save color"
-  },
-  "orgAccent.saved": {
-    "value": "Accent color updated."
   },
   "orgAccent.reset": {
     "value": "Back to the default color."
@@ -42483,9 +42450,6 @@
   "connectorUse.nameFromServer": {
     "value": "Comes from the server when left empty."
   },
-  "connectorUse.forMe": {
-    "value": "Only me"
-  },
   "connectorUse.addAccountOf": {
     "value": "Add another {{name}} account"
   },
@@ -42668,12 +42632,6 @@
   },
   "connectFlow.computer.phone.text": {
     "value": "{{name}} only connects through an app on a computer. Open agentes.chat on your computer to connect."
-  },
-  "connectFlow.computer.phone.copy": {
-    "value": "Copy link"
-  },
-  "connectFlow.computer.phone.copied": {
-    "value": "Link copied."
   },
   "connectFlow.computer.phone.share": {
     "value": "Share"
@@ -51248,9 +51206,6 @@
   "settings.remove": {
     "value": "Delete"
   },
-  "settings.removeTitle": {
-    "value": "Delete {{label}}?"
-  },
   "settings.removeUnused": {
     "value": "The key is gone for good. No agent thinks with it."
   },
@@ -52465,9 +52420,6 @@
   },
   "usageViews.agent.empty": {
     "value": "{{name}} hasn't used anything in {{month}} yet."
-  },
-  "usageViews.agent.sentence": {
-    "value": "In {{month}}, {{name}} used {{tokens}} tokens: {{parts}}."
   },
   "usageViews.agent.accountPart": {
     "value": "{{percent}} on the {{account}} account"
@@ -56689,9 +56641,6 @@
   "browser.inCard.chromeOutdated": {
     "value": "Google Chrome on {{computer}} is older than the one this browser last ran on. Update it there, then try again."
   },
-  "browser.inCard.backTitle": {
-    "value": "Hand back to {{name}}"
-  },
   "browser.inCard.backLabel": {
     "value": "Note for {{name}}"
   },
@@ -59615,35 +59564,11 @@
       "other": "{{count}} people"
     }
   },
-  "dashboards.edit.label": {
-    "value": "Who edits"
-  },
-  "dashboards.edit.viewers": {
-    "value": "Whoever sees it"
-  },
-  "dashboards.edit.owner": {
-    "value": "Only you and admins"
-  },
-  "dashboards.edit.roles": {
-    "value": "Or people with these roles"
-  },
-  "dashboards.edit.twoRoles": {
-    "value": "{{first}} and {{second}}"
-  },
   "dashboards.edit.manyRoles": {
     "value": {
       "one": "{{count}} role",
       "other": "{{count}} roles"
     }
-  },
-  "dashboards.edit.cantSee": {
-    "value": "Doesn't see this dashboard"
-  },
-  "dashboards.edit.someRoles": {
-    "value": "Some roles"
-  },
-  "dashboards.edit.rolesNote": {
-    "value": "People with these roles edit it when they also see it. You and admins always do."
   },
   "dashboards.meta.by": {
     "value": "Created by {{name}}"
@@ -59662,24 +59587,6 @@
   },
   "dashboards.share.action": {
     "value": "Share"
-  },
-  "dashboards.share.access": {
-    "value": "Who has access"
-  },
-  "dashboards.share.you": {
-    "value": "{{name}} (you)"
-  },
-  "dashboards.share.owner": {
-    "value": "Workspace owner"
-  },
-  "dashboards.share.edits": {
-    "value": "Edits"
-  },
-  "dashboards.share.sees": {
-    "value": "Sees"
-  },
-  "dashboards.share.none": {
-    "value": "Doesn't see"
   },
   "dashboards.share.addRole": {
     "value": "Add a role"
@@ -60565,9 +60472,6 @@
   },
   "publicLink.manualCopy": {
     "value": "Copy the selected link manually."
-  },
-  "publicLink.workspace": {
-    "value": "Copy internal link"
   },
   "publicLink.create": {
     "value": "Create public link"
@@ -61558,9 +61462,6 @@
   },
   "arrival.welcome.routines.asks": {
     "value": "{{name}} asks for your OK"
-  },
-  "arrival.welcome.routines.refuse": {
-    "value": "Refuse"
   },
   "arrival.welcome.routines.approve": {
     "value": "Approve"

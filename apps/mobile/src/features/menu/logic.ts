@@ -121,7 +121,7 @@ export const PLACES: Record<WorkRow, { label: string; icon: IconName; href: stri
   calendar: { label: "calendar.title", icon: "calendar", href: "/calendar" },
   dashboards: { label: "mobile.me.dashboards", icon: "chart", href: "/dashboards" },
   store: { label: "appStore.title", icon: "apps", href: "/connectors/store" },
-  members: { label: "members.title", icon: "members", href: "/me/members" },
+  members: { label: "settings.section.membersPersonal", icon: "members", href: "/me/members" },
   team: { label: "team.title", icon: "members", href: "/team" },
   skills: { label: "skills.title", icon: "sparkle", href: "/settings/skills" },
   code: { label: "shell.code", icon: "code", href: "/coding" },

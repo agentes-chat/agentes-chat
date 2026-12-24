@@ -55,7 +55,7 @@ import { useColors, useDirectory, useMeId, useNow, useOrgId, usePullRefresh, use
 import { PushedHeader } from "../shared/parts";
 import { useWaitingApprovals } from "../shared/queries";
 import { SheetHostProvider } from "../shared/SheetHost";
-import { askToStop, useStopper, useTasksToday } from "./hooks";
+import { useStopper, useTasksToday } from "./hooks";
 import { heldRow, requestWords, rowState, taskHref, taskNowWords, taskSection, taskStepLines } from "./logic";
 import { StateLine, useAgentColor } from "./parts";
 
@@ -93,7 +93,7 @@ function Task({ runId }: { runId: string }) {
             // Loading: the rows' own shape, never a spinner.
             <SkeletonList rows={3} />
           ) : tasks.isError && !tasks.data ? (
-            <LoadFailed onRetry={() => void tasks.refetch()} />
+            <LoadFailed error={tasks.error} onRetry={() => void tasks.refetch()} />
           ) : (
             // Ended before today, or out of reach: said in the page's middle, as an empty place is.
             <EmptyState
@@ -124,7 +124,7 @@ function Live({ task }: { task: ManagedTask }) {
   const dir = useDirectory();
   const nameOf = (id: string) => dir.anyAgent(id)?.name;
   const name = nameOf(task.agentId) ?? t("channel.unknownAgent");
-  const ask = () => askToStop(t, task, title, name, stop);
+  const ask = () => stop([task.runId], name, task.helpers);
   const working = state === "working";
   // It waits on you: what for, in its line's words, and the request itself when you may decide it.
   const waitsOnYou = state !== "stopping" && taskSection(task) === "you";

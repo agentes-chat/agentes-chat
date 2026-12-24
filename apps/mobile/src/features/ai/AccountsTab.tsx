@@ -76,7 +76,7 @@ export function AccountsTab() {
   const hub = ai.data?.hub ?? null;
   const keyRows = useKeyRows({ theirs: hub?.keys ?? [], uses: hub !== null });
   if (ai.isPending || planUsage.isPending || status.isPending || keyRows.loading) return <SkeletonList rows={4} />;
-  if (!ai.data) return <LoadFailed onRetry={() => void ai.refetch()} />;
+  if (!ai.data) return <LoadFailed error={ai.error} onRetry={() => void ai.refetch()} />;
   // One box: its groups keep the headers' own space, never the page's gap over it.
   return (
     <View>
@@ -285,13 +285,7 @@ function AtTheLimit({ hub }: { hub: AiHub }) {
       <GroupedHeader>{t("aiFlow.limit.title")}</GroupedHeader>
       <GroupedList>
         {hub.order.length > 0 ? (
-          <GroupedRow
-            label={t("aiFlow.limit.next")}
-            labelLines={0}
-            sub={t("mobile.aiHub.order")}
-            chevron
-            onPress={openAccountOrder}
-          />
+          <GroupedRow label={t("mobile.aiHub.order")} labelLines={0} chevron onPress={openAccountOrder} />
         ) : null}
         <GroupedRow
           label={label}

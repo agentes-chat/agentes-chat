@@ -958,7 +958,6 @@
       },
       "ai": {
         "title": "Teraz AI, za którą już płacisz",
-        "later": "Połącz później",
         "skipTitle": "Kontynuować bez AI?",
         "skipText": "Bez AI {{name}} nie odpowiada i nie przygotuje pierwszej realizacji.",
         "skipGo": "Kontynuuj bez AI",
@@ -3092,7 +3091,6 @@
       "supervisorCleared_other": "{{count}} agenta z działu {{sector}} nie podlega już przełożonemu",
       "nobody": "Nikt",
       "sameName": "Inny dział ma tę nazwę.",
-      "none": "Brak",
       "channels": "Kanały",
       "routines": "Rutyny",
       "leads": "Kieruje działem {{name}}",
@@ -3134,7 +3132,6 @@
       "activityMany_few": "{{names}}: {{count}} wiadomości na tym kanale.",
       "activityMany_many": "{{names}}: {{count}} wiadomości na tym kanale.",
       "activityMany_other": "{{names}}: {{count}} wiadomości na tym kanale.",
-      "quiet": "Od tamtej pory żaden agent tu nie pisał.",
       "approvals_one": "{{count}} zatwierdzenie czeka na ciebie.",
       "approvals_few": "{{count}} zatwierdzenia czekają na ciebie.",
       "approvals_many": "{{count}} zatwierdzeń czeka na ciebie.",
@@ -4286,8 +4283,7 @@
       "moreAgents_one": "i jeszcze {{count}} agent",
       "moreAgents_few": "i jeszcze {{count}} agentów",
       "moreAgents_many": "i jeszcze {{count}} agentów",
-      "moreAgents_other": "i jeszcze {{count}} agenta",
-      "plenty": "Spory zapas"
+      "moreAgents_other": "i jeszcze {{count}} agenta"
     },
     "chat": {
       "mine": "Twoje",
@@ -6854,9 +6850,7 @@
     "summaryNothing": "Nic nowego.",
     "brief": {
       "title": "Dzisiejsze podsumowanie",
-      "attention": "Wymaga Twojej uwagi",
       "follow": "Warto śledzić",
-      "changed": "Co się zmieniło",
       "reply": "Odpowiedź",
       "access": "Dostęp",
       "check": "Do oceny",
@@ -11095,8 +11089,6 @@
       "keepUtc": "Zostaw UTC",
       "adjust": "Dostosuj",
       "next": "Następne",
-      "agent": "Agent",
-      "target": "Dokąd dostarczyć",
       "what": "Co zrobić",
       "whatPlaceholder": "Np.: Podsumuj, co wydarzyło się w tym tygodniu na #eng i #product.",
       "name": "Nazwa (opcjonalnie)",
@@ -13162,7 +13154,6 @@
     "onlyAi": "Nie ma innego AI do użycia",
     "yours": "Twoje AI",
     "onKey": "Dla osób bez własnego AI",
-    "spare": "Zostaw jako zapas",
     "spareSaved": "{{name}} czeka jako zapas.",
     "connected": "Połączono {{name}}.",
     "choose": "Wybierz AI",
@@ -13179,8 +13170,7 @@
       "usage": "Zużycie"
     },
     "limit": {
-      "title": "Gdy konto osiągnie limit",
-      "next": "Przejdź na kolejne konto"
+      "title": "Gdy konto osiągnie limit"
     },
     "pass_one": "Przenieś {{count}} agenta na {{name}}",
     "pass_few": "Przenieś {{count}} agentów na {{name}}",
@@ -13223,6 +13213,7 @@
       "signedOut": "Wylogowano · pominięte",
       "held": "Wstrzymane · pominięte",
       "oneAgents": "Używa go tylko jeden agent · pominięte",
+      "none": "Gdy na jednym komputerze są dwa konta tej samej AI, ich kolejność pojawi się tutaj.",
       "fallback": "Kontynuuj z kluczem API, gdy wszystkie plany osiągną limit",
       "fallbackHint": "Wyłączone: agenci czekają, aż pierwszy plan się odnowi. Włączone: kontynuują z kluczem API przestrzeni roboczej, płatnym za użycie. Misja nigdy."
     },
@@ -14762,8 +14753,6 @@
     "suggested": "Sugerowane kolory",
     "sampleMention": "@Agent",
     "sampleLink": "Link",
-    "save": "Zapisz kolor",
-    "saved": "Kolor akcentu zaktualizowany.",
     "reset": "Przywrócono kolor domyślny."
   },
   "look": {
@@ -18632,7 +18621,6 @@
     },
     "asksKey": "{{host}} prosi o klucz API.",
     "nameFromServer": "Pochodzi z serwera, gdy zostawisz puste.",
-    "forMe": "Tylko ja",
     "addAccountOf": "Dodaj kolejne konto {{name}}"
   },
   "connectFlow": {
@@ -18706,8 +18694,6 @@
       },
       "phone": {
         "text": "{{name}} łączy się tylko przez aplikację na komputerze. Otwórz agentes.chat na swoim komputerze, aby połączyć.",
-        "copy": "Kopiuj link",
-        "copied": "Skopiowano link.",
         "share": "Udostępnij"
       }
     },
@@ -22297,7 +22283,6 @@
     "rotated": "Klucz zastąpiony.",
     "revoke": "Unieważnij",
     "remove": "Usuń",
-    "removeTitle": "Usunąć {{label}}?",
     "removeUnused": "Klucz zniknie na dobre. Żaden agent z nim nie myśli.",
     "removeUsedOther_one": "{{agents}} myśli z tym kluczem. Bez niego przejdzie na inny klucz albo poprosi o AI, jeśli żaden nie pasuje do modelu.",
     "removeUsedOther_few": "{{agents}} myślą z tym kluczem. Bez niego przejdą na inny klucz albo poproszą o AI, jeśli żaden nie pasuje do modelu.",
@@ -22854,7 +22839,6 @@
     "agent": {
       "title": "Zużycie: {{name}}",
       "empty": "{{name}}: brak zużycia w okresie {{month}}.",
-      "sentence": "Zużycie {{name}} w okresie {{month}}: {{tokens}} tokenów, w tym {{parts}}.",
       "accountPart": "{{percent}} na koncie {{account}}",
       "computerPart": "{{percent}} na własnym koncie komputera {{computer}}",
       "sharedPart": "{{percent}} na koncie wspólnym dla twoich agentów",
@@ -24731,8 +24715,6 @@
       "chromeMissingAdmin": "{{computer}} nie ma Google Chrome, na którym działa przeglądarka. Administrator musi ponownie uruchomić na nim instalator agentes.chat.",
       "chromeMissingCloud": "Na {{computer}} brakuje Google Chrome, a naprawia to agentes.chat. Spróbuj ponownie później.",
       "chromeOutdated": "Google Chrome na {{computer}} jest starszy niż ten, na którym ta przeglądarka działała ostatnio. Zaktualizuj go tam i spróbuj ponownie.",
-      "backTitle": "Oddaj agentowi {{name}}",
-      "backTitle_female": "Oddaj agentce {{name}}",
       "backLabel": "Notatka dla {{name}}",
       "backLabel_female": "Notatka dla {{name}}",
       "backPlaceholder": "Opcjonalnie: czy {{name}} powinien coś wiedzieć?",
@@ -26086,20 +26068,6 @@
       "people_many": "{{count}} osób",
       "people_other": "{{count}} osoby"
     },
-    "edit": {
-      "label": "Kto edytuje",
-      "viewers": "Każdy, kto go widzi",
-      "owner": "Tylko ty i administratorzy",
-      "roles": "Lub osoby z tymi rolami",
-      "twoRoles": "{{first}} i {{second}}",
-      "manyRoles_one": "{{count}} rola",
-      "manyRoles_few": "{{count}} role",
-      "manyRoles_many": "{{count}} ról",
-      "manyRoles_other": "{{count}} roli",
-      "cantSee": "Nie widzi tego dashboardu",
-      "someRoles": "Niektóre role",
-      "rolesNote": "Osoby z tymi rolami edytują go, jeśli też go widzą. Ty i administratorzy zawsze."
-    },
     "meta": {
       "by": "Twórca: {{name}}",
       "byYou": "Utworzony przez ciebie",
@@ -26111,12 +26079,6 @@
     },
     "share": {
       "action": "Udostępnij",
-      "access": "Kto ma dostęp",
-      "you": "{{name}} (ty)",
-      "owner": "Właściciel przestrzeni roboczej",
-      "edits": "Edytuje",
-      "sees": "Widzi",
-      "none": "Nie widzi",
       "addRole": "Dodaj rolę",
       "admins": "Administratorzy też go widzą i edytują.",
       "save": "Zapisz",
@@ -26467,7 +26429,6 @@
     "copy": "Kopiuj link publiczny",
     "copied": "Skopiowano link publiczny",
     "manualCopy": "Skopiuj zaznaczony link ręcznie.",
-    "workspace": "Kopiuj link wewnętrzny",
     "create": "Utwórz link publiczny",
     "createDay": "Utwórz link na 24 godz.",
     "renew": "Odnów na 24 godz.",
@@ -26960,7 +26921,6 @@
         "routineTextPersonal": "3 e-maile czekają na odpowiedź, 1 rachunek ma termin dziś",
         "askPersonal": "Zapłacić 189 zł za prąd?",
         "asks": "{{name}} prosi o twoją zgodę",
-        "refuse": "Odrzuć",
         "approve": "Zatwierdź"
       },
       "ready": {

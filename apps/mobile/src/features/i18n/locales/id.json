@@ -51,7 +51,6 @@
   },
   "chart": {
     "table": "Tabel",
-    "item": "Item",
     "share": "Bagikan",
     "gone": "Grafik ini sudah tidak terbuka."
   },
@@ -321,6 +320,7 @@
     "waiting": "Menerima…",
     "nothing": "Tidak ada yang dibagikan",
     "nothingHint": "Buka yang ingin kamu kirim lalu ketuk Bagikan.",
+    "noneTakes": "Tidak ada agen di sini yang menerima pesan dari Anda",
     "noAgents": "Belum ada agen",
     "noAgentsHint": "Buat satu dan agen itu muncul di sini, siap menerima.",
     "createAgent": "Buat agen"
@@ -801,13 +801,13 @@
     "sectorBackup": "{{name}} jadi pengganti"
   },
   "agentEdit": {
+    "reports": "Yang melapor ke {{name}}: {{names}}.",
     "missing": "Agen ini sudah tidak ada.",
     "saved": "Perubahan disimpan",
     "adminsOnly": "Hanya yang bisa mengedit agen ini yang bisa mengubah peran dan instruksinya. Namanya, hanya admin.",
     "discardTitle": "Buang perubahanmu?",
     "discardText": "Perubahanmu belum disimpan.",
-    "discard": "Buang",
-    "keepEditing": "Lanjut mengedit"
+    "discard": "Buang"
   },
   "newAgent": {
     "planHint": "Atau hubungkan paket AI-mu: {{name}} lalu berpikir dengannya, tanpa memakai kunci.",
@@ -1016,7 +1016,7 @@
       "aiAccounts": "kunci, API, penyedia, paket, model",
       "general": "nama, logo, zona waktu, konteks",
       "media": "GIF, stiker",
-      "members": "orang, tim",
+      "members": "anggota, orang, tim",
       "invites": "undang, undangan, tautan",
       "roles": "izin, peran",
       "usage": "biaya, pengeluaran, paket, token, anggaran, grafik penggunaan AI, konsumsi, model",
@@ -1114,8 +1114,7 @@
     "workspacesFoot": "Kamu tetap masuk di masing-masing dan menerima notifikasi dari semuanya.",
     "workspacesUnreachable": "Belum ada respons sekarang",
     "addWorkspace": "Tambah workspace",
-    "addWorkspaceCreate": "Buat workspace baru",
-    "addWorkspaceCreateSub": "Di agentes.chat",
+    "addWorkspaceCreate": "Ruang kerja baru di agentes.chat",
     "workspacesHoldHint": "Tahan untuk ganti ruang kerja",
     "addWorkspaceTeamShort": "Masuk ke server",
     "addWorkspaceTeamSubShort": "Alamat atau kode QR komputer",
@@ -1134,7 +1133,6 @@
     },
     "account": {
       "title": "Akun",
-      "save": "OK",
       "changePhoto": "Ganti foto",
       "fromLibrary": "Pilih dari galeri",
       "fromCamera": "Ambil foto",
@@ -1323,8 +1321,7 @@
         "friday": "Jumat",
         "nextWeek": "Dalam seminggu"
       },
-      "created": "Tugas #{{number}} dibuat",
-      "createFailed": "Tidak bisa membuat tugas."
+      "created": "Tugas #{{number}} dibuat"
     }
   },
   "drive": {
@@ -1393,6 +1390,7 @@
     "undoneByYou": "Diurungkan olehmu"
   },
   "wiki": {
+    "noPages": "Belum ada halaman.",
     "graph": "Koneksi",
     "links_other": "{{count}} tautan",
     "linksOut": "Menautkan ke",
@@ -1412,7 +1410,6 @@
     "discardTitle": "Keluar tanpa menyimpan?",
     "discardText": "Yang kamu tulis di sini akan hilang.",
     "discard": "Buang",
-    "keepWriting": "Lanjut menulis",
     "conflictText": "Versi tersimpan sekarang v{{version}}. Lihat perbedaannya dan pilih mana yang dipertahankan.",
     "conflictDiff": "Perbedaan: tersimpan → milikmu",
     "createAndWrite": "Buat dan tulis",
@@ -1432,7 +1429,6 @@
   "calendar": {
     "proposalBy": "Usulan {{name}}",
     "withNames": "Bersama {{names}}",
-    "confirm": "Konfirmasi",
     "tomorrow": "Besok",
     "earlier": "Lebih awal hari ini",
     "line": "{{what}}, {{more}}",
@@ -1505,8 +1501,7 @@
     "allSteps_other": "Lihat semua {{count}} langkah",
     "stopAll_other": "Hentikan semua {{count}} tugas",
     "request": "Permintaan",
-    "stopTitle": "Hentikan “{{title}}”?",
-    "stopBody": "{{name}} berhenti sekarang dan memberi tahu percakapan apa yang sudah dikerjakan sejauh ini."
+    "stopTitle": "Hentikan “{{title}}”?"
   },
   "homeNow": {
     "working_other": "{{count}} sedang bekerja",
@@ -2046,7 +2041,6 @@
       "internet_shared": "Agen kini membuka situs web lewat internet {{device}}",
       "allowOnce": "Izinkan sekali",
       "always": "Selalu izinkan {{name}}",
-      "no": "Tidak",
       "stop": "Hentikan",
       "stopTitle": "Hentikan penggunaan {{device}}?"
     },
@@ -2153,6 +2147,7 @@
     "blocked": "Pemeriksaan tidak termuat. Coba jaringan lain."
   },
   "invitePeople": {
+    "noChannels": "Belum ada kanal.",
     "optional": "Opsional",
     "ok": "Oke",
     "noteHelp": "Muncul di email bersama namamu. Maksimal {{max}} karakter.",
@@ -2239,13 +2234,13 @@
     "home": "Ke obrolan"
   },
   "settings": {
+    "onWebsite": "Membuka situs web",
     "edit": "Ubah ruang kerja",
     "group": {
       "org": "Ruang kerja",
       "people": "Orang"
     },
     "section": {
-      "members": "Anggota",
       "roles": "Peran",
       "access": "Akses agen",
       "connectors": "Aplikasi"
@@ -2315,7 +2310,6 @@
     "orderChanged": "Daftar peran berubah saat kamu memindahkannya. Muat ulang lalu coba lagi.",
     "none": "Belum ada peran. Buat satu untuk memberi lebih ke beberapa orang.",
     "tooMany": "Ruang kerja ini sudah punya 100 peran. Hapus satu untuk membuat yang lain.",
-    "loadFailed": "Tidak bisa memuat peran. {{cause}}",
     "nobody": "Tidak ada",
     "reach": {
       "permissions_other": "{{count}} izin",
@@ -2445,6 +2439,9 @@
     }
   },
   "vault": {
+    "env": {
+      "tapToSee": "Ketuk kunci untuk melihat nilainya."
+    },
     "newItem": "Item baru",
     "search": "Cari di Vault",
     "missing": "Hilang",
@@ -2598,9 +2595,7 @@
       "everyone": "Semua orang di ruang kerja",
       "everyoneText": "Siapa pun di sini melihatnya, dan agen menggunakannya untuk orang itu.",
       "everyoneIn": "Ya",
-      "everyoneOut": "Tidak",
       "levelIn": "Punya akses",
-      "levelOut": "Tanpa akses",
       "managersHelp": "Orang yang mengelola kunci ruang kerja selalu melihat item tim.",
       "managersOnly": "Hanya pengelola kunci",
       "inRole": "orang dengan peran {{role}}",
@@ -2961,6 +2956,8 @@
         "rowsBelow_other": "Sisipkan {{count}} baris di bawah",
         "colsLeft_other": "Sisipkan {{count}} kolom di kiri",
         "colsRight_other": "Sisipkan {{count}} kolom di kanan",
+        "rowsCols": "Baris dan kolom",
+        "sort": "Urutkan",
         "sortUp": "Urutkan A ke Z",
         "sortDown": "Urutkan Z ke A",
         "deleteRows_other": "Hapus {{count}} baris",
@@ -3097,11 +3094,10 @@
     }
   },
   "aiHub": {
+    "ownerSignsIn": "{{name}} harus masuk lagi.",
     "order": "Urutan pemakaian",
     "orderSub": "Saat mencapai batas, agen lanjut dengan akun berikutnya.",
-    "skipped": "dilewati",
     "orderGroup": "{{plan}} · {{computer}}",
-    "noOrder": "Jika ada dua akun dari AI yang sama di satu komputer, urutannya muncul di sini.",
     "keyFallback": "Lanjut dengan kunci API saat semua paket mencapai batas",
     "keyFallbackHint": "Setelah akun terakhir, agen lanjut dengan kunci API workspace, yang ditagih per pemakaian. Misi tidak pernah pindah ke kunci.",
     "keyFallbackLocked": "Hanya admin yang bisa mengubah ini.",

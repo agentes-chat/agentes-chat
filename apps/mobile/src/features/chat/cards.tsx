@@ -89,7 +89,7 @@ import {
 import { useWhenAsks } from "../approvals/when-asks";
 import { chatHref } from "../links/logic";
 import { Face } from "../shared/Face";
-import { useColors, useNow, useOrgId, useWhen } from "../shared/hooks";
+import { useColors, useErrorToast, useNow, useOrgId, useWhen } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { approvalOwnerOf, ownerNameIn } from "../shared/owner";
 import { PromptForm } from "../shared/PromptForm";
@@ -301,10 +301,10 @@ function WaitingGroup({
   made: DecisionOutcome | null;
 }) {
   const { t, i18n } = useTranslation();
+  const failed = useErrorToast();
   const orgId = useOrgId();
   const dir = useRowDirectory();
   const roles = useRowRoles();
-  const toast = useToast();
   const asks = useAskStore();
   const all = useDecideApprovals(orgId);
   const known = useApprovals(orgId).data;
@@ -334,10 +334,7 @@ function WaitingGroup({
   // the dock by the reply, and one that failed must still say so.
   const decideMany = (decision: "approve" | "refuse") => {
     decisionHaptic(decision);
-    all.mutateAsync({ ids, decision }).then(
-      () => settle(ids),
-      () => toast({ title: t("mobile.app.failed"), icon: "x" }),
-    );
+    all.mutateAsync({ ids, decision }).then(() => settle(ids), failed);
   };
   // How many asked, while its last key says how they went.
   const asked = useRef(count);
@@ -710,16 +707,13 @@ function AskForMe({ items }: { items: Approval[] }) {
 function PlanAskButtons({ approval: a, ask }: { approval: Approval; ask: PlanAsk }) {
   const { t } = useTranslation();
   const orgId = useOrgId();
-  const toast = useToast();
+  const failed = useErrorToast();
   const asks = useAskStore();
   const decide = useDecideApproval(orgId);
   const person = firstName(ask.personName);
   const go = (decision: "approve" | "refuse", always?: true | "everyone") => {
     decisionHaptic(decision);
-    decide.mutateAsync({ id: a.id, decision, ...(always ? { always } : {}) }).then(
-      () => asks?.settle(a.id),
-      () => toast({ title: t("mobile.app.failed"), icon: "x" }),
-    );
+    decide.mutateAsync({ id: a.id, decision, ...(always ? { always } : {}) }).then(() => asks?.settle(a.id), failed);
   };
   const off = decide.isPending;
   const other = (label: string, onPress: () => void) => (
@@ -727,7 +721,6 @@ function PlanAskButtons({ approval: a, ask }: { approval: Approval; ask: PlanAsk
   );
   return (
     <AskButtons
-      request
       primary={
         <Button
           variant="primary"
@@ -760,11 +753,11 @@ function PlanAskButtons({ approval: a, ask }: { approval: Approval; ask: PlanAsk
  */
 export function QuestionCard({ question, asker, why }: { question: AgentQuestion; asker?: string; why?: string }) {
   const { t, i18n } = useTranslation();
+  const failed = useErrorToast();
   const api = useApi();
   const orgId = useOrgId();
   const meId = useRowMeId();
   const dir = useRowDirectory();
-  const toast = useToast();
   const sheet = useSheet();
   const qc = useQueryClient();
   const asks = useAskStore();
@@ -781,9 +774,9 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
   // Refused because it ended (someone answered, its run stopped): the card closes here, even if no event came. Over the
   // field it leaves, and the message's own closes with it.
   const [ended, setEnded] = useState(false);
-  const refused = (err: unknown, failed: string): boolean => {
+  const refused = (err: unknown): boolean => {
     if ((err as { status?: number }).status !== 409) {
-      toast({ title: failed, icon: "x" });
+      failed(err);
       return false;
     }
     asks?.settle(q.id);
@@ -799,13 +792,10 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
     setPicking("choice" in input ? input.choice : null);
     return api.questions
       .answer(orgId, q.id, input)
-      .then(
-        (res) => {
-          close({ ...res, answer: res.answer ?? ("choice" in input ? input.choice : input.text) });
-          return true;
-        },
-        (err: unknown) => refused(err, t("mobile.app.failed")),
-      )
+      .then((res) => {
+        close({ ...res, answer: res.answer ?? ("choice" in input ? input.choice : input.text) });
+        return true;
+      }, refused)
       .finally(() => setPicking(null));
   };
   const [skipping, setSkipping] = useState(false);
@@ -814,7 +804,7 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
     api.questions
       .dismiss(orgId, q.id)
       .then(close)
-      .catch((err: unknown) => refused(err, t("question.skipFailed")))
+      .catch(refused)
       .finally(() => setSkipping(false));
   };
   const busy = picking !== null || skipping;
@@ -909,7 +899,6 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
         choices.length > 0 ? undefined : (
           <AskFoot>
             <AskButtons
-              request
               primary={
                 <Button variant="primary" size="ask" label={t("question.answer")} disabled={skipping} onPress={write} />
               }

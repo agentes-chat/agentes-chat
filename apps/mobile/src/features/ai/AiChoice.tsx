@@ -16,6 +16,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import { Button, GroupedList, GroupedRow, ProviderLogo, useToast } from "@/ui";
+import { LoadFailed } from "../shared/FirstUse";
 import { useMeId } from "../shared/hooks";
 import { type PickOption, pickOne } from "../shared/PickerSheet";
 import { EffortRow } from "./EffortRow";
@@ -84,7 +85,7 @@ export function AiChoiceFields({
   const toast = useToast();
   const meId = useMeId();
   const state = useAiChoice(orgId, target);
-  const { hub } = useAiHub(orgId);
+  const { hub, error: hubError, refetch: hubAgain } = useAiHub(orgId);
   const controlled = onChange !== undefined;
   const current = controlled ? (value ?? null) : state.current;
   const rows = controlled ? aiChoiceRows(hub, { target, viewerId: meId ?? "", current }) : state.rows;
@@ -203,6 +204,7 @@ export function AiChoiceFields({
     active && state.sandboxPartial(active)
       ? { name: t("common.about", { label: t("mobile.aiHub.choice.account") }), text: t("brain.sandboxPartial") }
       : null;
+  if (!hub && hubError) return <LoadFailed error={hubError} onRetry={() => void hubAgain()} />;
   return (
     <>
       <GroupedList>

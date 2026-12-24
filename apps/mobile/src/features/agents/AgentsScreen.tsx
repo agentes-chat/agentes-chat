@@ -403,7 +403,7 @@ function AgentsList() {
         </SkeletonOver>
       ) : null}
       {dir.loading ? null : directory.isError && !directory.data ? (
-        <LoadFailed onRetry={() => void directory.refetch()} size="page" />
+        <LoadFailed error={directory.error} onRetry={() => void directory.refetch()} size="page" />
       ) : noTeam ? (
         <FirstUse
           place="agents"

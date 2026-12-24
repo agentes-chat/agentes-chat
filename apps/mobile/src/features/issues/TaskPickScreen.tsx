@@ -8,6 +8,7 @@ import { GROUPED_ROW, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, Ico
 import { AGENT_SEARCH_FROM, agentsMatching } from "../dashboards/logic";
 import { Gap, SettingsPage } from "../settings/parts";
 import { Face } from "../shared/Face";
+import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { goBack } from "../shared/parts";
 import { useWhoSeesDraft, WhoSeesRows } from "../shared/WhoSees";
@@ -130,7 +131,8 @@ function WhoPick({ pick }: { pick: Extract<TaskPick, { what: "who" }> }) {
 function ProjectPick({ pick }: { pick: Extract<TaskPick, { what: "project" | "projectFilter" }> }) {
   const { t } = useTranslation();
   const c = useColors();
-  const projects = useIssueProjects(useOrgId()).data?.projects ?? [];
+  const list = useIssueProjects(useOrgId());
+  const projects = list.data?.projects ?? [];
   const rows: ProjectRow[] =
     pick.what === "project"
       ? [
@@ -164,6 +166,7 @@ function ProjectPick({ pick }: { pick: Extract<TaskPick, { what: "project" | "pr
         ].map((r) => ({ ...r, on: r.key === pick.value, choose: () => pick.apply(r.key) }));
   return (
     <SettingsPage title={t("issues.projects.label")}>
+      {list.isError && !list.data ? <LoadFailed error={list.error} onRetry={() => void list.refetch()} /> : null}
       <Gap />
       <GroupedList>
         {rows.map((r) => (

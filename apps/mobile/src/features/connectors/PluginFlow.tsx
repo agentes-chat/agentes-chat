@@ -22,20 +22,21 @@ import {
   pluginWords,
   serviceAccountEmail,
 } from "@agenteschat/client/lib/plugins";
-import * as Clipboard from "expo-clipboard";
 import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
 import * as WebBrowser from "expo-web-browser";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Linking, StyleSheet, TextInput, View } from "react-native";
-import { Button, fieldText, Icon, type IconName, Text, useToast } from "@/ui";
+import { ActivityIndicator, Linking, StyleSheet, View } from "react-native";
+import { Button, CODE_INPUT, Icon, type IconName, Text, TextField, useToast } from "@/ui";
 import { boldParts } from "../auth/links";
 import { AgentFace } from "../shared/Face";
-import { useColors, useDirectory, useOrgId } from "../shared/hooks";
+import { LoadFailed } from "../shared/FirstUse";
+import { useColors, useDirectory, useErrorToast, useOrgId } from "../shared/hooks";
 import { SheetTitle } from "../shared/PromptForm";
 import { copyText, errorHaptic, MONO, successHaptic } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
+import { PasteKey } from "./ConnectForm";
 import { ConnectorIcon } from "./ConnectorIcon";
 import { doneFinishing, markFinishing, stateOf } from "./logic";
 import { Problem } from "./Problem";
@@ -65,7 +66,12 @@ export function PluginSheet({
   const orgId = useOrgId();
   const catalog = usePluginCatalog(orgId);
   const recipe = catalog.data?.plugins.find((r) => r.id === plugin);
-  if (!recipe) return <Spinning />;
+  if (!recipe)
+    return catalog.isError ? (
+      <LoadFailed size="panel" error={catalog.error} onRetry={() => void catalog.refetch()} />
+    ) : (
+      <Spinning />
+    );
   return (
     <Flow
       recipe={recipe}
@@ -99,6 +105,7 @@ function Flow({
   const name = pluginName(t, recipe.id);
   const install = useInstallPlugin(orgId);
   const remove = useRemovePlugin(orgId);
+  const failed = useErrorToast();
   const [installId, setInstallId] = useState<string | null>(startId);
   // Sent from this sheet just now: X's sign-in page opens by itself once it's ready, as on the web.
   const [sent, setSent] = useState(false);
@@ -133,7 +140,7 @@ function Flow({
     setAttempt((n) => n + 1);
   };
   const cancel = () => {
-    if (row && row.status !== "ready") remove.mutate(row.id);
+    if (row && row.status !== "ready") void remove.mutateAsync(row.id).catch(failed);
     sheet.close();
   };
   const done = row?.status === "ready";
@@ -154,7 +161,7 @@ function Flow({
       <>
         <Problem key={sentError} text={sentError} />
         <Button variant="primary" wide label={t("plugins.flow.tryAgain")} onPress={retry} />
-        <Button variant="secondary" wide label={t("common.cancel")} onPress={sheet.close} />
+        <Button variant="text" wide label={t("common.cancel")} onPress={sheet.close} />
       </>
     ) : (
       <Waiting recipe={recipe} agentId={agentId} step={drivenSteps(recipe)[0] ?? "program"} />
@@ -170,6 +177,8 @@ function Flow({
         onSend={send}
       />
     );
+  } else if (!row && read.isError) {
+    body = <LoadFailed size="panel" error={read.error} onRetry={() => void read.refetch()} />;
   } else if (!row) {
     body = <Waiting recipe={recipe} agentId={agentId} step={drivenSteps(recipe)[0] ?? "program"} />;
   } else if (row.status === "ready") {
@@ -355,7 +364,7 @@ function Underway({
           </View>
         ) : null}
       </Waiting>
-      <Button variant="secondary" wide label={t("common.cancel")} onPress={onCancel} />
+      <Button variant="text" wide label={t("common.cancel")} onPress={onCancel} />
       <After text={beforeCode ? t("plugins.flow.codeSoon") : t("plugins.flow.goesOn")} />
     </>
   );
@@ -385,7 +394,7 @@ function PhoneCode({ row, onCancel }: { row: PluginInstall; onCancel: () => void
           loading={restart.isPending}
           onPress={() => again(phone)}
         />
-        <Button variant="text" size="sm" label={t("common.cancel")} onPress={onCancel} />
+        <Button variant="text" wide label={t("common.cancel")} onPress={onCancel} />
         {error ? <Problem key={error} text={error} /> : null}
       </>
     );
@@ -394,7 +403,7 @@ function PhoneCode({ row, onCancel }: { row: PluginInstall; onCancel: () => void
     return (
       <>
         <PhoneForm busy={restart.isPending} error={error} onSend={again} />
-        <Button variant="text" size="sm" label={t("common.cancel")} onPress={onCancel} />
+        <Button variant="text" wide label={t("common.cancel")} onPress={onCancel} />
       </>
     );
   }
@@ -408,7 +417,7 @@ function PhoneCode({ row, onCancel }: { row: PluginInstall; onCancel: () => void
             {t("plugins.flow.step.scan")}
           </Text>
         </View>
-        <Button variant="secondary" wide label={t("common.cancel")} onPress={onCancel} />
+        <Button variant="text" wide label={t("common.cancel")} onPress={onCancel} />
       </>
     );
   }
@@ -416,7 +425,7 @@ function PhoneCode({ row, onCancel }: { row: PluginInstall; onCancel: () => void
     <>
       <CodeShown code={code} label={t("plugins.whatsappFlow.codeLabel")} />
       <NumberedSteps lines={[t("plugins.whatsappFlow.codeStep1"), t("plugins.whatsappFlow.codeStep2")]} />
-      <Button variant="secondary" wide label={t("common.cancel")} onPress={onCancel} />
+      <Button variant="text" wide label={t("common.cancel")} onPress={onCancel} />
       <After text={t("plugins.flow.whenAccepted")} />
     </>
   );
@@ -434,18 +443,18 @@ function PhoneForm({ busy, error, onSend }: { busy: boolean; error: string | nul
       <Text variant="small" tone="muted">
         {t("plugins.whatsappFlow.phoneText")}
       </Text>
-      <Field label={t("plugins.whatsappFlow.phoneLabel")}>
-        <Input
-          value={phone}
-          onChangeText={setPhone}
-          placeholder={t("plugins.whatsappFlow.phonePlaceholder")}
-          keyboardType="phone-pad"
-          textContentType="telephoneNumber"
-          autoComplete="tel"
-          label={t("plugins.whatsappFlow.phoneLabel")}
-          onSubmit={send}
-        />
-      </Field>
+      <TextField
+        label={t("plugins.whatsappFlow.phoneLabel")}
+        value={phone}
+        onChangeText={setPhone}
+        placeholder={t("plugins.whatsappFlow.phonePlaceholder")}
+        keyboardType="phone-pad"
+        textContentType="telephoneNumber"
+        autoComplete="tel"
+        returnKeyType="go"
+        onSubmitEditing={send}
+      />
+      {error ? <Problem key={error} text={error} /> : null}
       <Button
         variant="primary"
         wide
@@ -454,7 +463,6 @@ function PhoneForm({ busy, error, onSend }: { busy: boolean; error: string | nul
         disabled={!phone.trim()}
         onPress={send}
       />
-      {error ? <Problem key={error} text={error} /> : null}
     </>
   );
 }
@@ -550,7 +558,7 @@ function SignIn({
           loading={restart.isPending}
           onPress={() => restart.mutate({ id: row.id }, { onError: () => errorHaptic() })}
         />
-        <Button variant="text" size="sm" label={t("common.cancel")} onPress={onCancel} />
+        <Button variant="text" wide label={t("common.cancel")} onPress={onCancel} />
         {error ? <Problem key={error} text={error} /> : null}
       </>
     );
@@ -559,7 +567,7 @@ function SignIn({
     return (
       <>
         <Waiting recipe={recipe} agentId={agentId} step="signIn" />
-        <Button variant="secondary" wide label={t("common.cancel")} onPress={onCancel} />
+        <Button variant="text" wide label={t("common.cancel")} onPress={onCancel} />
         <After text={t("plugins.flow.goesOn")} />
       </>
     );
@@ -576,7 +584,7 @@ function SignIn({
         loading={open || finish.isPending}
         onPress={() => void signIn()}
       />
-      <Button variant="text" size="sm" label={t("common.cancel")} onPress={onCancel} />
+      <Button variant="text" wide label={t("common.cancel")} onPress={onCancel} />
       <After text={t("plugins.flow.whenAllowed")} />
       {error ? <Problem key={error} text={error} /> : null}
     </>
@@ -627,7 +635,7 @@ function Invite({
         </Text>
       </View>
       <LockLine recipe={recipe} agentName={agentName} />
-      <Button variant="secondary" wide label={t("common.cancel")} onPress={onCancel} />
+      <Button variant="text" wide label={t("common.cancel")} onPress={onCancel} />
       <After text={t(api ? "plugins.flow.whenApiOn" : "plugins.flow.whenInvited")} />
     </>
   );
@@ -669,7 +677,7 @@ function DeviceSignIn({
           loading={restart.isPending}
           onPress={() => restart.mutate({ id: row.id }, { onError: () => errorHaptic() })}
         />
-        <Button variant="text" size="sm" label={t("common.cancel")} onPress={onCancel} />
+        <Button variant="text" wide label={t("common.cancel")} onPress={onCancel} />
         {error ? <Problem key={error} text={error} /> : null}
       </>
     );
@@ -678,7 +686,7 @@ function DeviceSignIn({
     return (
       <>
         <Waiting recipe={recipe} agentId={agentId} step="device" />
-        <Button variant="secondary" wide label={t("common.cancel")} onPress={onCancel} />
+        <Button variant="text" wide label={t("common.cancel")} onPress={onCancel} />
         <After text={t("plugins.flow.codeSoon")} />
       </>
     );
@@ -702,7 +710,7 @@ function DeviceSignIn({
           }}
         />
       ) : null}
-      <Button variant="secondary" wide label={t("common.cancel")} onPress={onCancel} />
+      <Button variant="text" wide label={t("common.cancel")} onPress={onCancel} />
       <After text={t("plugins.flow.whenTyped")} />
     </>
   );
@@ -850,18 +858,21 @@ function PluginForm({
             }}
           />
         ) : (
-          <Field key={f.id} label={pluginFieldLabel(t, recipe.id, f)}>
-            <Input
-              value={text[f.id] ?? ""}
-              onChangeText={(v) => setText((all) => ({ ...all, [f.id]: v }))}
-              secret={f.kind === "secret"}
-              label={pluginFieldLabel(t, recipe.id, f)}
-            />
-          </Field>
+          <TextField
+            key={f.id}
+            label={pluginFieldLabel(t, recipe.id, f)}
+            value={text[f.id] ?? ""}
+            onChangeText={(v) => setText((all) => ({ ...all, [f.id]: v }))}
+            secret={f.kind === "secret"}
+            {...CODE_INPUT}
+            end={f.kind === "secret" ? <PasteKey onPaste={(v) => setText((all) => ({ ...all, [f.id]: v }))} /> : null}
+          />
         ),
       )}
       {account ? <InviteLine email={account} agentName={agentName} /> : null}
       <LockLine recipe={recipe} agentName={agentName} />
+      {fileError ? <Problem key={fileError} text={fileError} /> : null}
+      {error ? <Problem key={error} text={error} /> : null}
       <Button
         variant="primary"
         wide
@@ -876,8 +887,6 @@ function PluginForm({
         disabled={!ready}
         onPress={submit}
       />
-      {fileError ? <Problem key={fileError} text={fileError} /> : null}
-      {error ? <Problem key={error} text={error} /> : null}
     </>
   );
 }
@@ -890,62 +899,6 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
         {label}
       </Text>
       {children}
-    </View>
-  );
-}
-
-/** One line to type in, as the connect screen's; a secret one is hidden and takes a paste in one tap. */
-function Input({
-  value,
-  onChangeText,
-  label,
-  secret = false,
-  placeholder,
-  keyboardType,
-  textContentType,
-  autoComplete,
-  onSubmit,
-}: {
-  value: string;
-  onChangeText: (v: string) => void;
-  label: string;
-  secret?: boolean;
-  placeholder?: string;
-  keyboardType?: "phone-pad";
-  textContentType?: "telephoneNumber";
-  autoComplete?: "tel";
-  onSubmit?: () => void;
-}) {
-  const { t } = useTranslation();
-  const c = useColors();
-  const input = (
-    <TextInput
-      value={value}
-      onChangeText={onChangeText}
-      secureTextEntry={secret}
-      autoCapitalize="none"
-      autoCorrect={false}
-      spellCheck={false}
-      placeholder={placeholder}
-      placeholderTextColor={c.faint}
-      {...(keyboardType ? { keyboardType } : {})}
-      {...(textContentType ? { textContentType } : {})}
-      {...(autoComplete ? { autoComplete } : {})}
-      {...(onSubmit ? { onSubmitEditing: onSubmit, returnKeyType: "go" as const } : {})}
-      accessibilityLabel={label}
-      style={[styles.input, { backgroundColor: c.raised, color: c.ink, borderColor: c.line }, secret && styles.grow]}
-    />
-  );
-  if (!secret) return input;
-  return (
-    <View style={styles.row}>
-      {input}
-      <Button
-        variant="secondary"
-        size="sm"
-        label={t("mobile.connectors.paste")}
-        onPress={() => void Clipboard.getStringAsync().then((v) => onChangeText(v.trim()))}
-      />
     </View>
   );
 }
@@ -1069,15 +1022,7 @@ const styles = StyleSheet.create({
   dash: { flex: 1, height: 3, borderRadius: 999 },
   list: { gap: 4 },
   line: { flexDirection: "row", alignItems: "center", gap: 8 },
-  row: { flexDirection: "row", alignItems: "center", gap: 8 },
   field: { gap: 4 },
-  input: {
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    ...fieldText("body"),
-  },
   copy: {
     flexDirection: "row",
     alignItems: "center",

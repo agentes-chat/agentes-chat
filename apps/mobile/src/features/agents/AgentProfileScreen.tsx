@@ -58,7 +58,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { HeaderHeightContext } from "expo-router/react-navigation";
 import { Children, Fragment, isValidElement, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Platform, Pressable, StyleSheet, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 import Animated, {
   type SharedValue,
   useAnimatedReaction,
@@ -76,6 +76,7 @@ import {
   type AgentLookInput,
   type BadgePresence,
   Button,
+  confirmAction,
   EmptyState,
   GROUPED_ROW,
   GroupedFooter,
@@ -124,6 +125,7 @@ import { chatHref } from "../links/logic";
 import { UsageQueueSheet } from "../queue/UsageQueueSheet";
 import { openRightHandSettings, RightHandMine } from "../right-hand/SettingsScreen";
 import { useConnectedById } from "../settings/hooks";
+import { Gap } from "../settings/parts";
 import { agentBadgeInset, Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import {
@@ -430,25 +432,15 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
   // Forgetting is the list's swipe (as the system's lists delete), confirmed by a system alert that says what stays.
   const memoryAct = useMemoryAction(orgId, id);
   const forgetAsk = (m: Memory) =>
-    Alert.alert(
-      t("mobile.intentAgents.knows.forgetTitle"),
-      t("mobile.intentAgents.knows.forgetBody", agentGrammar(name)),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("mobile.intentAgents.knows.forget"),
-          style: "destructive",
-          onPress: () =>
-            memoryAct.mutate(
-              { type: "archive", id: m.id, archived: true },
-              {
-                onSuccess: () => toast({ title: t("mobile.intentAgents.fix.forgotten"), agentId: id }),
-                onError: failed,
-              },
-            ),
-        },
-      ],
-    );
+    confirmAction({
+      title: t("mobile.intentAgents.knows.forgetTitle"),
+      text: t("mobile.intentAgents.knows.forgetBody", agentGrammar(name)),
+      action: t("mobile.intentAgents.knows.forget"),
+      onConfirm: () =>
+        void memoryAct
+          .mutateAsync({ type: "archive", id: m.id, archived: true })
+          .then(() => toast({ title: t("mobile.intentAgents.fix.forgotten"), agentId: id }), failed),
+    });
 
   // "Chat" and "Ask for access": a conversation already known here opens on the tap; else the server opens it while
   // the button spins, and a second tap meanwhile does nothing. Pushed over the profile, which back returns to (the
@@ -680,7 +672,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
         </>
       ) : forYou.isError ? (
         // What didn't load is never "Nothing yet": what happened, and the way to ask again.
-        <LoadFailed onRetry={() => void forYou.refetch()} />
+        <LoadFailed error={forYou.error} onRetry={() => void forYou.refetch()} />
       ) : null}
       <PerformanceSection orgId={orgId} agentId={id} enabled={decides} />
     </TabPage>
@@ -705,6 +697,9 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
             />
           </GroupedList>
         </>
+      ) : null}
+      {access.isError && !access.data ? (
+        <LoadFailed error={access.error} onRetry={() => void access.refetch()} />
       ) : null}
       {access.data || mailboxes.length > 0 ? (
         <>
@@ -815,7 +810,6 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
                 key="own-mcp"
                 icon="plug"
                 label={t("agentPage.toolServers.title", { machine: ownMcpMachine })}
-                labelLines={2}
                 status={ownMcpSummary(t, ownMcp)}
                 subLines={2}
                 chevron
@@ -923,7 +917,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
   const memoryFailed = (
     <>
       <GroupedHeader>{t("mobile.intentAgents.knows.title", agentGrammar(name))}</GroupedHeader>
-      <LoadFailed onRetry={() => void knows.refetch()} />
+      <LoadFailed error={knows.error} onRetry={() => void knows.refetch()} />
     </>
   );
   const memoryView = (
@@ -999,11 +993,6 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
               {roleLine}
             </Text>
           ) : null}
-          {tellsNameStory(agent) ? (
-            <Text variant="small" tone="muted" style={styles.center}>
-              {t("rightHand.profile.nameStory")}
-            </Text>
-          ) : null}
           {/* Asking for access stays one action under the name; talking is the message field at the foot. */}
           {talksHere ? null : ownerId ? (
             <View style={styles.acts}>
@@ -1037,7 +1026,18 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
             {nowBlock}
             <GroupedHeader>{t("rightHand.settings.mine")}</GroupedHeader>
             <RightHandMine agent={agent} />
-            <GroupedHeader>{t("rightHand.profile.how")}</GroupedHeader>
+            <GroupedHeader
+              {...(tellsNameStory(agent)
+                ? {
+                    hint: {
+                      name: t("common.about", { label: t("rightHand.profile.how") }),
+                      text: t("rightHand.profile.nameStory"),
+                    },
+                  }
+                : {})}
+            >
+              {t("rightHand.profile.how")}
+            </GroupedHeader>
             <GroupedList>
               {/* Its instructions, as any agent's: on "Editar", for whoever may change them. */}
               {decides || editsAgent(agent) ? (
@@ -1052,14 +1052,13 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
               <GroupedRow
                 icon="shield"
                 label={t("rightHand.profile.permissions")}
-                labelLines={2}
                 hint={{
                   name: t("common.about", { label: t("rightHand.profile.permissions") }),
                   text: t("rightHand.profile.apps"),
                 }}
               />
-              <GroupedRow icon="lock" label={t("rightHand.profile.private")} labelLines={2} />
-              <GroupedRow icon="hash" label={t("rightHand.profile.channels")} labelLines={2} />
+              <GroupedRow icon="lock" label={t("rightHand.profile.private")} />
+              <GroupedRow icon="hash" label={t("rightHand.profile.channels")} />
               <GroupedRow
                 {...(agent.brain?.maker
                   ? { leading: <ProviderLogo id={agent.brain.maker} size="row" /> }
@@ -1310,7 +1309,13 @@ export function AlwaysApproved({ agentId, name, mayRemove }: { agentId: string; 
   const rules = useApprovalRules(orgId, agentId);
   const remove = useRemoveApprovalRule(orgId, agentId);
   const list = rules.data ?? [];
-  if (list.length === 0) return null;
+  if (list.length === 0)
+    return rules.isError ? (
+      <>
+        <GroupedHeader>{t("agentPage.access.always.title")}</GroupedHeader>
+        <LoadFailed error={rules.error} onRetry={() => void rules.refetch()} />
+      </>
+    ) : null;
   return (
     <>
       <GroupedHeader>{t("agentPage.access.always.title")}</GroupedHeader>
@@ -1331,7 +1336,6 @@ export function AlwaysApproved({ agentId, name, mayRemove }: { agentId: string; 
                 />
               }
               label={what}
-              labelLines={2}
               sub={
                 who
                   ? t("agentPage.access.always.by", { name: who, when: at })
@@ -1375,23 +1379,23 @@ function GivenRules({ agentId, name, rightHand }: { agentId: string; name: strin
   const memory = useMemory(orgId, agentId);
   const remove = useMemoryAction(orgId, agentId);
   const list = (memory.data ?? []).filter((m) => m.kind === "rule" && !m.archived);
-  if (list.length === 0) return null;
+  if (list.length === 0)
+    return memory.isError && !memory.data ? (
+      <>
+        <GroupedHeader>{t("agentPage.memory.rules")}</GroupedHeader>
+        <LoadFailed error={memory.error} onRetry={() => void memory.refetch()} />
+      </>
+    ) : null;
   const ask = (m: Memory) =>
-    Alert.alert(t("mobile.intentAgents.knows.ruleTitle"), t("mobile.intentAgents.knows.ruleBody", agentGrammar(name)), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("mobile.intentAgents.knows.ruleRemove"),
-        style: "destructive",
-        onPress: () =>
-          remove.mutate(
-            { type: "archive", id: m.id, archived: true },
-            {
-              onSuccess: () => toast({ title: t("agentPage.memory.ruleRemoved"), agentId }),
-              onError: failed,
-            },
-          ),
-      },
-    ]);
+    confirmAction({
+      title: t("mobile.intentAgents.knows.ruleTitle"),
+      text: t("mobile.intentAgents.knows.ruleBody", agentGrammar(name)),
+      action: t("mobile.intentAgents.knows.ruleRemove"),
+      onConfirm: () =>
+        void remove
+          .mutateAsync({ type: "archive", id: m.id, archived: true })
+          .then(() => toast({ title: t("agentPage.memory.ruleRemoved"), agentId }), failed),
+    });
   return (
     <>
       <GroupedHeader
@@ -1454,7 +1458,7 @@ function Notebook({ agentId, name }: { agentId: string; name: string }) {
     return (
       <>
         <GroupedHeader>{title}</GroupedHeader>
-        <LoadFailed onRetry={() => void notebook.refetch()} />
+        <LoadFailed error={notebook.error} onRetry={() => void notebook.refetch()} />
       </>
     );
   const pages = notebookPages(notebook.data);
@@ -1612,28 +1616,22 @@ export function MemoryFix({
     );
   // Asked first, as the profile's swipe asks: the agent stops using it at once.
   const forget = () =>
-    Alert.alert(
-      t("mobile.intentAgents.knows.forgetTitle"),
-      t("mobile.intentAgents.knows.forgetBody", agentGrammar(agentName)),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("mobile.intentAgents.knows.forget"),
-          style: "destructive",
-          onPress: () =>
-            action.mutate(
-              { type: "archive", id: m.id, archived: true },
-              {
-                onSuccess: () => {
-                  toast({ title: t("mobile.intentAgents.fix.forgotten"), agentId });
-                  onDone();
-                },
-                onError: failed,
-              },
-            ),
-        },
-      ],
-    );
+    confirmAction({
+      title: t("mobile.intentAgents.knows.forgetTitle"),
+      text: t("mobile.intentAgents.knows.forgetBody", agentGrammar(agentName)),
+      action: t("mobile.intentAgents.knows.forget"),
+      onConfirm: () =>
+        action.mutate(
+          { type: "archive", id: m.id, archived: true },
+          {
+            onSuccess: () => {
+              toast({ title: t("mobile.intentAgents.fix.forgotten"), agentId });
+              onDone();
+            },
+            onError: failed,
+          },
+        ),
+    });
   return (
     <>
       <SheetTitle title={heading} />
@@ -1687,8 +1685,10 @@ export function MemoryFix({
           }}
         />
       ) : null}
+      <Gap />
       <Button
         variant="ghost"
+        danger
         wide
         label={t("mobile.intentAgents.fix.forget")}
         disabled={action.isPending}
@@ -1760,7 +1760,6 @@ function AudienceGroup({ agent }: { agent: Agent }) {
                 key="summary"
                 icon="members"
                 label={audienceSummary(t, agent, nameOf, roleName, org ?? undefined)}
-                labelLines={2}
               />,
             ]
           : picked}
@@ -1827,7 +1826,6 @@ const styles = StyleSheet.create({
   apart: { marginTop: 24 },
   src: { flexDirection: "row", alignItems: "center", gap: 6 },
   fixFields: { gap: SHEET_GAP },
-  shrink: { flexShrink: 1 },
   // A grouped header's room (20 above its 18 line, 8 under), the bar in the line's middle.
   boneHead: { height: 46, paddingTop: 24, paddingHorizontal: GROUPED_ROW.padX },
   boneBar: { width: 96, height: 10, borderRadius: 5 },

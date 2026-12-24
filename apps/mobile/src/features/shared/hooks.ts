@@ -18,7 +18,7 @@ import { type AgentOwnerLike, ownsAgentAs } from "@agenteschat/client/lib/agent-
 import { computerEdition } from "@agenteschat/client/lib/computer";
 import { formerById } from "@agenteschat/client/lib/directory";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { clockHour, upperFirst } from "@agenteschat/client/lib/format";
+import { clockHour, formatShortDate, upperFirst } from "@agenteschat/client/lib/format";
 import { namesComputers } from "@agenteschat/client/lib/machines";
 import { onlineManager } from "@tanstack/react-query";
 import { useFocusEffect } from "expo-router";
@@ -206,7 +206,6 @@ export function useColors() {
 interface WhenFormats {
   time: Intl.DateTimeFormat;
   weekday: Intl.DateTimeFormat;
-  date: Intl.DateTimeFormat;
   day: Intl.DateTimeFormat;
   /** A message's time as written (`time`), by its timestamp: a row drawn again never formats it again. */
   times: Map<string, string>;
@@ -226,7 +225,6 @@ function whenFormatsOf(locale: string): WhenFormats {
     formats = {
       time: new Intl.DateTimeFormat(locale, { hour: clockHour(locale), minute: "2-digit" }),
       weekday: new Intl.DateTimeFormat(locale, { weekday: "short" }),
-      date: new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }),
       day: new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" }),
       times: new Map(),
     };
@@ -258,7 +256,7 @@ export function whenOf(t: TFunction, locale: string) {
       case "weekday":
         return formats.weekday.format(new Date(iso)).replace(".", "");
       case "date":
-        return formats.date.format(new Date(iso)).replace(".", "");
+        return formatShortDate(locale, iso);
     }
   };
   const day = (iso: string) => {

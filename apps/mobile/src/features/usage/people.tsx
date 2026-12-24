@@ -97,7 +97,7 @@ export function PeopleList() {
   const dir = useDirectory();
   const usage = usePeopleUsage(orgId);
   if (usage.isLoading) return <SkeletonList rows={4} />;
-  if (!usage.data) return <LoadFailed onRetry={() => void usage.refetch()} />;
+  if (!usage.data) return <LoadFailed error={usage.error} onRetry={() => void usage.refetch()} />;
   const data = usage.data;
   if (!hasPeopleUsage(data.people)) return <FirstRequest agent={rightHandOf(dir.agents)} />;
   const agentName = (id: string) => dir.nameOf({ type: "agent", id });
@@ -165,7 +165,12 @@ export function MyUsageCard() {
   const c = useColors();
   const usage = usePersonUsage(orgId, useMeId());
   const data = usage.data;
-  if (!data) return usage.isLoading ? <SkeletonList rows={2} /> : <LoadFailed onRetry={() => void usage.refetch()} />;
+  if (!data)
+    return usage.isLoading ? (
+      <SkeletonList rows={2} />
+    ) : (
+      <LoadFailed error={usage.error} onRetry={() => void usage.refetch()} />
+    );
   const l = data.limit;
   const tone = l.state === "at" ? c.danger : l.state === "near" ? c.warn : undefined;
   return (

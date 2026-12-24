@@ -90,7 +90,7 @@ function Block({
                 : undefined
             }
             disabled={!onToggleTask}
-            hitSlop={10}
+            hitSlop={12}
             accessibilityRole="checkbox"
             accessibilityLabel={b.runs.map((run) => (run.kind === "link" ? run.label : run.text)).join("")}
             accessibilityState={{ checked: b.done, disabled: !onToggleTask }}
@@ -124,7 +124,7 @@ function Block({
           showsHorizontalScrollIndicator={false}
           style={[styles.code, { backgroundColor: c.sunken }]}
         >
-          <Text selectable style={[styles.mono, { color: c.ink2 }]}>
+          <Text variant="footnote" selectable style={[styles.mono, { color: c.ink2 }]}>
             {b.text}
           </Text>
         </ScrollView>
@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
   // As a diff's block (`DiffView`).
   code: { borderRadius: 14, padding: 12 },
   rule: { height: StyleSheet.hairlineWidth, marginVertical: 8 },
-  mono: { fontFamily: MONO, fontSize: 14, lineHeight: 20 },
+  mono: { fontFamily: MONO },
   link: { fontWeight: "500" },
   missing: { textDecorationLine: "underline", textDecorationStyle: "dashed" },
   pressed: { opacity: 0.6 },

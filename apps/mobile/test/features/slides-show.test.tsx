@@ -3,7 +3,7 @@ import { closeAllLiveRooms } from "@agenteschat/client";
 import { initLiveDoc } from "@agenteschat/live";
 import { addSlide, deleteSlides, slideIdsOf } from "@agenteschat/live/slides";
 import { fakeLiveOf } from "../../../web/test/fake-api";
-import { on, show, until } from "../render";
+import { controls, on, show, until } from "../render";
 
 const { ShowScreen } = await import("../../src/features/live-files/slides/ShowScreen");
 
@@ -38,4 +38,9 @@ test("while slides are presented, a screen reader hears which slide it is, then 
       .getAllByRole("img")
       .map((slide) => slide.getAttribute("aria-label"));
   await until(() => expect(slides()).toEqual(["Slide 1 of 2\nThe plan\nOpen in May", "Slide 2 of 2\nQuestions"]));
+});
+
+test("with no slide to show, the way out is there", async () => {
+  await show(<ShowScreen id="gone" at={null} follow={null} />, {});
+  expect(controls()).toContain("Exit");
 });

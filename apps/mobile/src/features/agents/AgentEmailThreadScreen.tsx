@@ -168,7 +168,7 @@ export function AgentEmailThreadScreen({ id, thread: threadId }: { id: string; t
       ) : gone ? (
         <EmptyState size="page" icon="mail" title={errorText(t, thread.error)} />
       ) : thread.isError ? (
-        <LoadFailed onRetry={() => void thread.refetch()} />
+        <LoadFailed error={thread.error} onRetry={() => void thread.refetch()} />
       ) : (
         <SkeletonList rows={3} />
       )}

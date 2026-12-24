@@ -104,6 +104,7 @@ import {
   haptics,
   Icon,
   IconButton,
+  KeyCap,
   PictureEdge,
   PressScale,
   type SendHow,
@@ -118,7 +119,7 @@ import { TypeBar } from "../browser/parts";
 import { useFinishHandoff } from "../browser/useFinishHandoff";
 import { AskButtons, AskCard, AskFoot } from "../chat/asks";
 import { mayStopRun } from "../chat/logic";
-import { useColors, useDirectory, useMeId, useNow } from "../shared/hooks";
+import { useColors, useDirectory, useErrorToast, useMeId, useNow } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { ownsIn } from "../shared/owner";
 import { successHaptic, tapHaptic } from "../shared/parts";
@@ -318,7 +319,7 @@ export function AgentScreen({
   const owner = ownsIn(dir.memberById, userId, agent) ? userId : agent?.ownerUserId;
   const mine = waiting !== null && handoffIsMine(waiting, userId, owner, org);
   const ask = inControl && handoff?.kind === "ask";
-  const doneLabel = ask ? t("mobile.browser.live.done") : t("mobile.browser.live.handBack");
+  const doneLabel = ask ? t("mobile.browser.live.done") : t("devices.screen.give");
   const { handBack, leaveNote, couldnt, finishing } = useFinishHandoff(
     inControl ? handoff : null,
     name,
@@ -394,7 +395,9 @@ export function AgentScreen({
       const { status: http, code } = err as { status?: number; code?: string };
       const title = code?.startsWith("call.")
         ? errorText(t, err)
-        : t(http === 409 ? "browser.card.busy" : "mobile.app.failed");
+        : http === 409
+          ? t("browser.card.busy")
+          : errorText(t, err);
       toast({ title, icon: "x" });
     } finally {
       setTaking(false);
@@ -451,7 +454,6 @@ export function AgentScreen({
         mine ? (
           <AskFoot>
             <AskButtons
-              request
               primary={
                 <Button
                   variant="primary"
@@ -1368,7 +1370,6 @@ function DirectKeys({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const [text, setText] = useState("");
   // The field's text as last read: a held Backspace's repeats read it before the state catches up.
   const was = useRef("");
@@ -1396,7 +1397,6 @@ function DirectKeys({
     const copied = await Clipboard.getStringAsync().catch(() => "");
     if (copied) onText(copied);
   };
-  const cap = [styles.keyCap, { backgroundColor: colors.sunken }];
   return (
     <View style={[styles.typing, pad]}>
       <TextInput
@@ -1429,51 +1429,19 @@ function DirectKeys({
         accessibilityLabel={t("mobile.browser.live.keys")}
       >
         {SCREEN_ROW_KEYS.map((k) => (
-          <PressScale
-            key={k}
-            to={0.92}
-            fill={false}
-            onPress={() => onKey(k)}
-            accessibilityRole="button"
-            accessibilityLabel={t(`mobile.browser.live.key.${k}`)}
-            hitSlop={4}
-            style={cap}
-            contentStyle={styles.keyCapIn}
-          >
-            <Text variant="footnote" tone="ink2" style={styles.medium}>
-              {ROW_CAP[k]}
-            </Text>
-          </PressScale>
+          <KeyCap key={k} label={t(`mobile.browser.live.key.${k}`)} words={ROW_CAP[k]} onPress={() => onKey(k)} />
         ))}
-        <PressScale
-          to={0.92}
-          fill={false}
+        <KeyCap
+          label={t("mobile.browser.live.pasteHint")}
+          words={t("mobile.browser.live.paste")}
           onPress={() => void paste()}
-          accessibilityRole="button"
-          accessibilityLabel={t("mobile.browser.live.pasteHint")}
-          hitSlop={4}
-          style={cap}
-          contentStyle={styles.keyCapIn}
-        >
-          <Text variant="footnote" tone="ink2" style={styles.medium}>
-            {t("mobile.browser.live.paste")}
-          </Text>
-        </PressScale>
-        <PressScale
-          to={0.92}
-          fill={false}
+        />
+        <KeyCap
+          label={t("mobile.browser.live.password")}
+          words={t("mobile.browser.live.password")}
+          icon="lock"
           onPress={onPassword}
-          accessibilityRole="button"
-          accessibilityLabel={t("mobile.browser.live.password")}
-          hitSlop={4}
-          style={cap}
-          contentStyle={[styles.keyCapIn, styles.keyCapIcon]}
-        >
-          <Icon name="lock" size={14} color={colors.ink2} />
-          <Text variant="footnote" tone="ink2" style={styles.medium}>
-            {t("mobile.browser.live.password")}
-          </Text>
-        </PressScale>
+        />
       </ScrollView>
       <IconButton icon="x" plate label={t("mobile.common.close")} onPress={onClose} />
     </View>
@@ -1508,10 +1476,9 @@ function Watching({
   const { org, orgId } = useOrg();
   const meId = useMeId();
   const dir = useDirectory();
-  const toast = useToast();
   const now = useNow(1000);
   const channelId = useActiveWork().find((w) => w.agentId === agentId)?.channelId ?? null;
-  const failed = () => toast({ title: t("mobile.app.failed"), icon: "x" });
+  const failed = useErrorToast();
   const send = (body: string, how: SendHow) => {
     if (!body.trim() || !channelId) return;
     const steer = how === "now" ? { steer: "now" as const } : {};
@@ -1630,10 +1597,6 @@ const styles = StyleSheet.create({
   // Focusable and so given the keyboard, but never seen or touched: the keys show on the screen itself.
   unseen: { position: "absolute", left: 0, top: 0, width: 1, height: 1, opacity: 0 },
   keys: { flexDirection: "row", alignItems: "center", gap: 6 },
-  keyCap: { borderRadius: 10 },
-  keyCapIn: { minWidth: 40, alignItems: "center", paddingVertical: 8, paddingHorizontal: 8 },
-  keyCapIcon: { flexDirection: "row", gap: 4 },
-  medium: { fontWeight: "500" },
   under: { flex: 1, paddingTop: 4 },
   request: { marginHorizontal: 12, marginBottom: 4 },
   // The chat's composer, at the bottom with the chat's own side margins.

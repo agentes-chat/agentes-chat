@@ -245,7 +245,9 @@ function CodingEditor({
           ) : null}
         </GroupedList>
         {editor.connected && projects.isLoading ? <SkeletonList rows={1} /> : null}
-        {editor.connected && projects.isError ? <LoadFailed onRetry={() => void projects.refetch()} /> : null}
+        {editor.connected && projects.isError ? (
+          <LoadFailed error={projects.error} onRetry={() => void projects.refetch()} />
+        ) : null}
         {loaded && !available ? (
           <LoadFailed title={t("coding.setupNoProjects")} onRetry={() => void projects.refetch()} />
         ) : null}

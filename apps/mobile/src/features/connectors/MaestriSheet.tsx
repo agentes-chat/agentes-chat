@@ -35,7 +35,7 @@ export function MaestriSheet({ linkId }: { linkId?: string }) {
   const { t } = useTranslation();
   const devices = useMaestri(useOrgId());
   const link = devices.data?.links.find((link) => link.id === linkId);
-  if (devices.isError) return <LoadFailed onRetry={() => void devices.refetch()} />;
+  if (devices.isError) return <LoadFailed error={devices.error} onRetry={() => void devices.refetch()} />;
   if (!devices.data) return <SkeletonList rows={2} />;
   return (
     <View style={{ gap: 16 }}>
@@ -82,7 +82,7 @@ function Manage({ link }: { link: MaestriDevices["links"][number] }) {
         disabled={forget.isPending}
         onPress={disconnect}
       />
-      <Button variant="text" label={t("common.cancel")} onPress={sheet.close} />
+      <Button variant="text" wide label={t("common.cancel")} onPress={sheet.close} />
     </>
   );
 }
@@ -175,7 +175,7 @@ function Pair({ devices }: { devices: MaestriDevices }) {
         disabled={!form.canPair}
         onPress={form.submit}
       />
-      <Button variant="text" label={t("common.cancel")} onPress={sheet.close} />
+      <Button variant="text" wide label={t("common.cancel")} onPress={sheet.close} />
     </>
   );
 }
