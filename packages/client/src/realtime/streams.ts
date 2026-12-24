@@ -165,7 +165,11 @@ export interface LiveRun {
   output?: LiveOutput[];
   /** Messages sent with "Parar e mandar" it hasn't read yet. */
   steerNow?: string[];
+  /** The searches and pages it opened on the web so far, in order, each by its call. */
+  web?: LiveWebLook[];
 }
+
+export type LiveWebLook = WebLook & { callId: string };
 
 export interface LiveStep {
   said?: string;
@@ -278,6 +282,23 @@ export function appendOutput(list: LiveOutput[], chunk: LiveOutput, limit = OUTP
   }
   return next;
 }
+
+/** What an agent looks at on the web: a search (its words, the sites it found) or a page (its site and path). */
+export type WebLook = { state: "open" | "done" | "failed" } & ({ query: string; found?: string[] } | { site: string });
+
+/** The searches and pages of one call, all of them each time one opens or ends (ADR 0109). */
+export interface AgentWebEvent {
+  type: "agent.web";
+  channelId: string;
+  threadId: string | null;
+  runId: string;
+  agentId: string;
+  toolUseId: string;
+  looks: WebLook[];
+}
+
+/** The most a live run keeps of what it looked at, the latest ones. */
+const WEB_LOOKS_MAX = 100;
 
 /**
  * "Theo está consultando o GitHub…": the tool an agent is calling. Not sent
@@ -506,6 +527,7 @@ type StreamEvent =
   | AgentPhaseEvent
   | AgentToolOutputEvent
   | AgentToolProgressEvent
+  | AgentWebEvent
   | RunCanceledEvent
   | RunSteeredEvent
   | RunReadEvent;
@@ -773,6 +795,20 @@ function applyEvent(state: StreamsState, event: StreamEvent): StreamsState {
       return {
         ...state,
         runs: { ...state.runs, [event.runId]: { ...current, work: work.map((w, i) => (i === at ? next : w)) } },
+      };
+    }
+    case "agent.web": {
+      const current = state.runs[event.runId];
+      if (state.finished[event.runId] || !current || !Array.isArray(event.looks)) return state;
+      const web = current.web ?? [];
+      const looks = event.looks.map((look): LiveWebLook => ({ ...look, callId: event.toolUseId }));
+      // A call told before takes its own place again: what it opened keeps its order while others go on beside it.
+      const at = web.findIndex((l) => l.callId === event.toolUseId);
+      const others = web.filter((l) => l.callId !== event.toolUseId);
+      const next = at < 0 ? [...web, ...looks] : [...others.slice(0, at), ...looks, ...others.slice(at)];
+      return {
+        ...state,
+        runs: { ...state.runs, [event.runId]: { ...current, web: next.slice(-WEB_LOOKS_MAX) } },
       };
     }
     case "agent.intent": {
