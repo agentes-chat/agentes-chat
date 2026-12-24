@@ -51,6 +51,7 @@
     "tableRowCount_one": "{{count}} riga",
     "tableRowCount_many": "{{count}} righe",
     "tableRowCount_other": "{{count}} righe",
+    "chartItem": "Elemento",
     "chartShare": "Quota",
     "you": "tu",
     "saved": "Salvato",

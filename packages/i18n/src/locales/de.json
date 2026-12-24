@@ -49,6 +49,7 @@
     "tableSeeAll": "Alle {{count}} Zeilen ansehen",
     "tableRowCount_one": "{{count}} Zeile",
     "tableRowCount_other": "{{count}} Zeilen",
+    "chartItem": "Element",
     "chartShare": "Anteil",
     "you": "du",
     "saved": "Gespeichert",

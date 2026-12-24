@@ -67,6 +67,7 @@ export const ptBR = {
     /** Under the title of a table in full screen. */
     tableRowCount_one: "{{count}} linha",
     tableRowCount_other: "{{count}} linhas",
+    chartItem: "Item",
     chartShare: "Parte",
     you: "você",
     youSuffix: " (você)",

@@ -53,6 +53,7 @@
     "tableRowCount_few": "{{count}} строки",
     "tableRowCount_many": "{{count}} строк",
     "tableRowCount_other": "{{count}} строки",
+    "chartItem": "Элемент",
     "chartShare": "Доля",
     "you": "вы",
     "saved": "Сохранено",

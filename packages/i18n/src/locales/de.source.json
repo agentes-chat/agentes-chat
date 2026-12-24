@@ -140,6 +140,9 @@
       "other": "{{count}} rows"
     }
   },
+  "common.chartItem": {
+    "value": "Item"
+  },
   "common.chartShare": {
     "value": "Share"
   },
