@@ -48,6 +48,21 @@ export async function glide(to: { x: number; y: number }, panel = true) {
   await Bun.sleep(140);
 }
 
+/** Over the page with the button held. On film the display's own pointer does it: moving, it would undo a drag of the driver's. */
+export async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
+  await glide(from, false);
+  if (film) {
+    display("mousedown", "1");
+    await glide(to, false);
+    display("mouseup", "1");
+    return;
+  }
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 12 });
+  await page.mouse.up();
+}
+
 export async function until<T>(check: () => Promise<T>, label: string, timeout = 12_000) {
   const deadline = Date.now() + timeout;
   while (Date.now() < deadline) {

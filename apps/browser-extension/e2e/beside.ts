@@ -4,7 +4,7 @@ import { eq, schema } from "../../../packages/db/src";
 import type { ModelRequest } from "../../../packages/providers/src";
 import type { FakeReply } from "../../../packages/providers/src/fake";
 import { browser, joinByInvitation, signUp } from "../../server/test/harness";
-import { glide, pause, picture, record, until } from "./panel";
+import { drag, glide, pause, picture, record, until } from "./panel";
 import { type Mate, team, told } from "./team";
 
 /**
@@ -86,26 +86,27 @@ try {
   await pause(2200);
 
   // Selected words become a reply, in the page's own field, which only the person sends.
-  await page.goto(at("/inbox/proposta-de-fotos"));
-  await panel.has("Re: Proposta de fotos");
-  await Bun.sleep(400);
-  const doubt = await page.locator("#doubt").boundingBox();
-  assert(doubt);
-  await glide({ x: doubt.x, y: doubt.y + 12 }, false);
-  await page.mouse.move(doubt.x + 1, doubt.y + 12);
-  await page.mouse.down();
-  await glide({ x: doubt.x + 180, y: doubt.y + doubt.height - 10 }, false);
-  await page.mouse.move(doubt.x + 180, doubt.y + doubt.height - 10, { steps: 12 });
-  await page.mouse.up();
-  await picture("21-selecionar");
-  await pause(900);
-  const end = await page.evaluate<{ x: number; y: number }>(
-    "(()=>{const r=[...getSelection().getRangeAt(0).getClientRects()].at(-1);return {x:r.right,y:r.top+r.height/2}})()",
-  );
-  await pressAt(end.x + 90, end.y + 6);
-  await panel.has("Escreva uma resposta para isto");
-  await pressAt(...(await middle("#answer")));
+  const askForReply = async (shot?: string) => {
+    await page.goto(at("/inbox/proposta-de-fotos"));
+    await panel.has("Re: Proposta de fotos");
+    await Bun.sleep(400);
+    const doubt = await page.locator("#doubt").boundingBox();
+    assert(doubt);
+    await drag(page, { x: doubt.x + 1, y: doubt.y + 12 }, { x: doubt.x + 180, y: doubt.y + doubt.height - 10 });
+    if (shot) await picture(shot);
+    await pause(900);
+    const end = await page.evaluate<{ x: number; y: number }>(
+      "(()=>{const r=[...getSelection().getRangeAt(0).getClientRects()].at(-1);return {x:r.right,y:r.top+r.height/2}})()",
+    );
+    const [x, y] = [end.x + 90, end.y + 6];
+    const over = `(()=>{const at=document.elementFromPoint(${x},${y});return at!==document.body&&at?.parentElement===document.documentElement})()`;
+    await until(() => page.evaluate<boolean>(over), "the bar beside the words");
+    await pressAt(x, y);
+    await panel.has("Escreva uma resposta para isto");
+  };
   const value = () => page.evaluate<string>("document.querySelector('textarea').value");
+  await askForReply("21-selecionar");
+  await pressAt(...(await middle("#answer")));
   await until(async () => (await value()) === LONG, "the reply in the field");
   await panel.has("Coloquei no campo. Você envia.");
   assert.match(heard.at(-1) ?? "", /the words selected there/);
@@ -121,6 +122,11 @@ try {
   await panel.click("Pôr no campo");
   await until(async () => (await value()) === SHORT, "the reply again");
   assert.equal(await page.evaluate("document.querySelector('#sent').textContent"), "");
+  // Written before the field is opened, it goes in as the person opens it.
+  await askForReply();
+  await panel.has("Clique na página onde o texto entra.");
+  await pressAt(...(await middle("#answer")));
+  await until(async () => (await value()) === LONG, "the reply in the field opened after it");
 
   // One thing on the page, pointed at, for the agent that looks after the site.
   await panel.click("Escolher agente");
