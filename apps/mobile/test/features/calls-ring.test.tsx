@@ -1,11 +1,18 @@
 import { afterEach, beforeEach, expect, mock, test } from "bun:test";
-import { ApiError, type CallRing, type CallRingOverReason, type CallsRinging } from "@agenteschat/client";
+import {
+  type ApiClient,
+  ApiError,
+  type CallRing,
+  type CallRingOverReason,
+  type CallsRinging,
+} from "@agenteschat/client";
 import { forgetCallSeats } from "@agenteschat/client/lib/call-seat";
 import { type SoundName, setSoundPlayer } from "@agenteschat/client/lib/sounds";
 import { act } from "react";
 import type { CallsApi } from "../../src/features/calls/routes";
 import type { CallView } from "../../src/features/calls/types";
 import { moveTo, pass, push, sockets, toMe } from "../chat";
+import { tell } from "../native";
 import { controls, ORG_ID, phone, press, pressable, Stacked, seedState, show, words } from "../render";
 
 /**
@@ -30,13 +37,19 @@ mock.module("expo-audio", () => ({
 mock.module("expo-network", () => ({ addNetworkStateListener: () => ({ remove: () => undefined }) }));
 const { CallScreen } = await import("../../src/features/calls/CallScreen");
 const { useCallRings } = await import("../../src/features/calls/entry");
-const { forgetRings } = await import("../../src/features/calls/rings");
+const { forgetRings, isRinging, pushRings } = await import("../../src/features/calls/rings");
 const { callNow, forgetCall, leaveCall } = await import("../../src/features/calls/session");
+const { markShown } = await import("../../src/features/launch/launched");
+const { useHoldScreen } = await import("../../src/features/shared/hold-screen");
+const { PushProvider } = await import("../../src/providers/push");
 const { RealtimeProvider } = await import("../../src/providers/realtime");
 const { orgValueName, placeKey } = await import("../../src/lib/server");
 const { writeValue } = await import("../../src/lib/storage");
 const { router } = await import("../../src/ui/navigation");
 const { useLocalSearchParams } = await import("expo-router");
+
+// The app is open, its screens drawn.
+markShown();
 
 const ME = seedState().me?.user.id ?? "";
 const NORTH = "0192f1a0-7c3e-7a11-9b2c-3d4e5f600001";
@@ -95,6 +108,12 @@ function Home() {
   useCallRings();
   return <p>Home</p>;
 }
+/** A form not saved: what would take it away asks first, and goes on once it is let go. */
+let letGo: () => void = () => undefined;
+function Form() {
+  useHoldScreen(true, ({ repeat }) => (letGo = repeat));
+  return <p>Form</p>;
+}
 
 beforeEach(() => {
   asked = [];
@@ -132,24 +151,37 @@ afterEach(async () => {
 });
 
 const ready = () => push({ type: "ready", orgId: ORG_ID, userId: ME });
-/** The app open on its home, in "Acme", its live connection up; I am in "Northwind" too. */
-async function open() {
+/** The app open on its home, in "Acme", its live connection up; I am in "Northwind" too, or only once `join` is called. */
+async function open({ joined = true } = {}) {
   sockets.length = 0;
   await writeValue(orgValueName(placeKey()), ORG_ID);
   const state = seedState();
   const [acme] = state.me?.organizations ?? [];
-  if (acme) state.me?.organizations.push({ ...acme, id: NORTH, name: "Northwind" });
+  const join = () => void (acme && state.me?.organizations.push({ ...acme, id: NORTH, name: "Northwind" }));
+  if (joined) join();
+  let server: ApiClient | undefined;
   await show(
-    <RealtimeProvider>
-      <Stacked first={<Home />} screens={{ "/call/[callId]": CallRoute }} />
-    </RealtimeProvider>,
-    { state },
+    <PushProvider>
+      <RealtimeProvider>
+        <Stacked first={<Home />} screens={{ "/call/[callId]": CallRoute, "/form": Form }} />
+      </RealtimeProvider>
+    </PushProvider>,
+    { state, server: (api) => (server = api) },
   );
   await pass();
   await act(async () => sockets.at(-1)?.open());
   await ready();
   phone.opened = [];
   asked = [];
+  return { join, server };
+}
+let presses = 0;
+/** The ring's own notification pressed: its body, or a button on it. */
+async function pressNotice(r: CallRing, actionIdentifier = "open") {
+  const data = { kind: "call_incoming", orgId: r.orgId, callId: r.callId, notificationId: r.ringId };
+  const request = { identifier: `ring-${presses++}`, content: { data } };
+  await act(async () => tell("notification tapped", { actionIdentifier, notification: { request } }));
+  await pass();
 }
 const opened = () => phone.opened.filter((to) => String(to).startsWith("/call/"));
 const RINGING = ["Decline", "Answer"];
@@ -344,7 +376,7 @@ test("Answer on a notification answers that ring, never the call's next one", as
   myState = "ringing";
   await says(ring({ orgId: ORG_ID, channelId: "dm-1" }));
   expect(controls()).toEqual(RINGING);
-  expect(asked).toHaveLength(1);
+  expect(asked.filter(([what]) => what === "token")).toHaveLength(1);
 });
 
 test("a ring opens nothing over the call this phone is in", async () => {
@@ -355,4 +387,147 @@ test("a ring opens nothing over the call this phone is in", async () => {
   phone.opened = [];
   await says(ring({ callId: "0192f1a0-7c3e-7a11-9b2c-3d4e5f600003" }));
   expect(opened()).toEqual([]);
+});
+
+test("the ring's own notification pressed with its screen up: a tap keeps it ringing in its workspace, Answer joins", async () => {
+  await open();
+  const r = ring();
+  await says(r);
+  await pressNotice(r);
+  expect(sockets.at(-1)?.url).toContain(NORTH);
+  expect(controls()).toEqual(RINGING);
+  await press("Decline");
+  await pass(620);
+
+  await open();
+  const next = ring();
+  await says(next);
+  await pressNotice(next, "answer");
+  expect(asked).toContainEqual(["token", NORTH, CALL]);
+  expect(callNow()).toMatchObject({ orgId: NORTH, callId: CALL });
+  expect(words()).not.toBe("Home");
+});
+
+test("put away here, the ring is still answered by the button on its notification", async () => {
+  await open();
+  const r = ring({ orgId: ORG_ID, channelId: "dm-1" });
+  await says(r);
+  await act(async () => router.back());
+  await pass(620);
+  token = async () => {
+    throw new ApiError(500, "internal", "Down");
+  };
+  await pressNotice(r, "answer");
+  expect(asked).toEqual([["token", ORG_ID, CALL]]);
+  // Refused, it says why and goes: put away here, it doesn't ring again.
+  expect(words()).toStartWith("Home");
+  expect(controls()).not.toContain("Answer");
+});
+
+test("Decline on the ring's notification ends it here at once, and it doesn't come back", async () => {
+  await open();
+  api.decline = () => new Promise(() => undefined);
+  const r = ring();
+  await says(r);
+  await pressNotice(r, "decline");
+  expect(words()).toBe("Home");
+  await moveTo({ app: "background" });
+  now = { rings: [r], over: null };
+  await moveTo({ app: "active" });
+  await act(async () => sockets.at(-1)?.open());
+  await ready();
+  expect(opened()).toHaveLength(1);
+});
+
+test("over by the time what isn't saved is let go, an Answer moves nothing", async () => {
+  await open();
+  await act(async () => router.push("/form" as never));
+  const r = ring();
+  await says(r);
+  await press("Answer");
+  await saysOver(r, "missed");
+  await act(async () => letGo());
+  await pass();
+  expect(opened()).toEqual([`/call/${CALL}`]);
+  expect(sockets.at(-1)?.url).toContain(ORG_ID);
+  expect(words()).toContain("Form");
+});
+
+test("in a call, another workspace's ring is left to its push, with no sound, and rings here as that call ends", async () => {
+  await open();
+  await says(ring({ orgId: ORG_ID, channelId: "dm-1" }));
+  await press("Answer");
+  await pass();
+  phone.opened = [];
+  const r = ring({ callId: "0192f1a0-7c3e-7a11-9b2c-3d4e5f600003" });
+  const pushed = { kind: "call_incoming", callId: r.callId, notificationId: r.ringId };
+  await says(r);
+  expect(pushRings({ ...pushed, orgId: NORTH })).toBe("quietly");
+  // The island tells of those of the workspace on screen.
+  expect(pushRings({ ...pushed, orgId: ORG_ID })).toBeNull();
+  now = { rings: [r], over: null };
+  await act(async () => leaveCall());
+  await pass();
+  expect(opened()).toEqual([`/call/${r.callId}`]);
+  expect(pushRings({ ...pushed, orgId: NORTH })).toBeNull();
+});
+
+test("Answer finds a workspace this phone doesn't know yet, or says why it can't and rings on", async () => {
+  const { join } = await open({ joined: false });
+  await says(ring());
+  await press("Answer");
+  await pass();
+  expect(controls()).toEqual(expect.arrayContaining(RINGING));
+  expect(pressable("Answer")).not.toBeNull();
+  expect(words()).toContain("Rita Alves");
+  expect(asked).toEqual([]);
+  join();
+  await press("Answer");
+  await pass();
+  expect(asked).toEqual([["token", NORTH, CALL]]);
+  expect(callNow()).toMatchObject({ orgId: NORTH, callId: CALL });
+});
+
+test("Decline while Answer still looks for the workspace is the last word", async () => {
+  const { join, server } = await open({ joined: false });
+  await says(ring());
+  await pass();
+  const me = server?.account.me ?? (async () => null);
+  const looked = Promise.withResolvers<void>();
+  if (server) server.account.me = () => looked.promise.then(me);
+  api.decline = () => new Promise(() => undefined);
+  await press("Answer");
+  await press("Decline");
+  join();
+  await act(async () => looked.resolve());
+  await pass();
+  expect(opened()).toEqual([`/call/${CALL}`]);
+  expect(asked).toEqual([]);
+});
+
+test("its notification answered in a workspace that can't be found, the ring gives both buttons back", async () => {
+  await open({ joined: false });
+  const r = ring();
+  await says(r);
+  await pressNotice(r, "answer");
+  expect(pressable("Answer")).not.toBeNull();
+  await press("Decline");
+  await pass();
+  expect(asked).toEqual([["decline", NORTH, CALL]]);
+});
+
+test("back with two rings up, each is asked about: neither rings on after its end", async () => {
+  await open();
+  const under = ring();
+  const front = ring({ callId: "0192f1a0-7c3e-7a11-9b2c-3d4e5f600003" });
+  await says(under);
+  await says(front);
+  await moveTo({ app: "background" });
+  now = { rings: [], over: "missed" };
+  await moveTo({ app: "active" });
+  await act(async () => sockets.at(-1)?.open());
+  await ready();
+  expect([isRinging(under), isRinging(front)]).toEqual([false, false]);
+  await pass(620);
+  expect(words()).toBe("Home");
 });

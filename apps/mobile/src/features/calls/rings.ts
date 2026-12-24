@@ -97,12 +97,30 @@ export function endUnnamedRing(callId: string) {
   if (was) endRing(was);
 }
 
-/** The ring going on now, the last to start. */
-export const ringUp = (): Ring | undefined => rings.findLast((r) => !r.over);
+/** The rings going on now. */
+export const ringsUp = () => rings.filter((r) => !r.over);
+export const isRinging = (name: RingName) => known(name)?.over === false;
 
-/** A push of a ring this app wasn't told of: nothing here draws it, so the system has to. */
-export const isUnheardRing = (d: { kind?: string; callId?: string; notificationId?: string }): boolean =>
-  d.kind === "call_incoming" && Boolean(d.callId) && !known({ ringId: d.notificationId, callId: d.callId ?? "" });
+/** The workspace on screen while this phone is in a call, where no ring opens its screen; null out of one. */
+let inCallOn: string | null = null;
+export const setInCallOn = (orgId: string | null) => {
+  inCallOn = orgId;
+};
+
+/**
+ * How the system shows the push of a ring nothing here draws: as with the app closed, or without a sound while this
+ * phone is in a call. Null: a ring this app was told of, or one the island tells of during a call.
+ */
+export function pushRings(d: {
+  kind?: string;
+  orgId?: string;
+  callId?: string;
+  notificationId?: string;
+}): "loudly" | "quietly" | null {
+  if (d.kind !== "call_incoming" || !d.callId) return null;
+  if (known({ ringId: d.notificationId, callId: d.callId }) || d.orgId === inCallOn) return null;
+  return inCallOn ? "quietly" : "loudly";
+}
 
 const subscribe = (l: () => void) => {
   listeners.add(l);
@@ -125,6 +143,24 @@ export function holdCallScreen(callId: string): () => void {
   return () => void screens.delete(screen);
 }
 export const isCallOnScreen = (callId: string) => [...screens].some((s) => s.callId === callId);
+
+/** The rings drawn now, one entry for each screen; `moves`: it closes to open again in the call's workspace. */
+const drawn = new Set<{ callId: string; moves: boolean }>();
+
+/** A ring is drawn. The function returned, as its screen goes, ends it: the person put it away, or answered. */
+export function holdRing(ring: () => RingHeard): () => void {
+  const here = { callId: ring().callId, moves: false };
+  drawn.add(here);
+  return () => {
+    drawn.delete(here);
+    if (!here.moves) endRing(ring());
+  };
+}
+
+/** The app goes to this call's workspace, and the call's screen with it: a ring drawn here goes on there. */
+export function takeRingAlong(callId: string) {
+  for (const ring of drawn) if (ring.callId === callId) ring.moves = true;
+}
 
 /** Tests only. */
 export const forgetRings = () => set([]);

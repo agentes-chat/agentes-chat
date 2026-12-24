@@ -12,6 +12,7 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { ConversationSeat, useSeatFor } from "@agenteschat/client/lib/seat-context";
 import { playSound } from "@agenteschat/client/lib/sounds";
+import { useQueryClient } from "@tanstack/react-query";
 import { useIsFocused } from "expo-router";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -67,10 +68,10 @@ import {
   walksKey,
 } from "./logic";
 import { CallTile, RingingFace, RoundControl } from "./parts";
-import { useCall, useCalls, useCallsTakeGuests } from "./queries";
+import { findWorkspace, useCall, useCalls, useCallsTakeGuests } from "./queries";
 import { RecordingMark, useRecordingControl, useRecordingJoinNotice } from "./RecordingMark";
 import { isCapturing, liveRecordingOf } from "./recording";
-import { endRing, holdCallScreen, type RingHeard, useRing } from "./rings";
+import { endRing, holdCallScreen, holdRing, isRinging, type RingHeard, takeRingAlong, useRing } from "./rings";
 import { ScreenAgain, SharedScreen } from "./SharedScreen";
 import {
   type CallSession,
@@ -111,10 +112,10 @@ export function CallScreen({ callId, answer = false }: { callId: string; answer?
   // Another workspace's ring: this one has no such call to ask about.
   const there = (useRing(callId)?.orgId ?? orgId) !== orgId;
   const call = useCall(there ? null : callId);
-  const { ring, rings } = useCallRing(callId, call);
+  const { ring, rings, called } = useCallRing(callId, call);
   /** It rang here last: once that stops it goes, never turning into "Join". */
   const rang = useRef(false);
-  /** Answer was pressed on this ring's notification: never the answer to the call's next ring. */
+  /** Answer was pressed on this ring's notification, also once put away here: never the answer to the call's next ring. */
   const answers = useRef(answer);
   const letGo = useRef(() => {});
   useEffect(() => {
@@ -142,7 +143,7 @@ export function CallScreen({ callId, answer = false }: { callId: string; answer?
       </LivePause>
     );
   }
-  rang.current ||= rings;
+  rang.current ||= rings || (answers.current && called);
   if (ring && rang.current) {
     // Its own screen from here on: the call rung again as this one closes opens another.
     const close = () => {
@@ -180,6 +181,7 @@ function Ring({
   const { t, i18n } = useTranslation();
   const calls = useCalls();
   const { orgId, setOrgId } = useOrg();
+  const qc = useQueryClient();
   const live = useRealtime();
   const meId = useMeId();
   const toast = useToast();
@@ -189,6 +191,7 @@ function Ring({
   const [declining, setDeclining] = useState(false);
   // Answer pressed on the notification, or here before moving to the call's workspace: answered as the screen opens.
   const [answering, setAnswering] = useState(answer);
+  const [finding, setFinding] = useState(false);
   const { from, callId, channelId } = ring;
   const photo = usePersonPhoto(from?.image);
   const known = there || !from ? "" : dir.nameOf({ type: from.kind, id: from.id });
@@ -206,30 +209,56 @@ function Ring({
       setAnswering(false);
     });
   }, [answering, ready, join, callId, channelId]);
-  /** Its going ends no ring: closed for one already over, or to be answered in its workspace. Pulled down, it does. */
-  const leaving = useRef(false);
   const last = useRef(ring);
   last.current = ring;
-  useEffect(() => () => void (leaving.current || endRing(last.current)), []);
-  const accept = () => {
+  useEffect(() => holdRing(() => last.current), []);
+  const failed = useRef((_: unknown) => {});
+  failed.current = (error) => toast({ title: errorText(t, error, i18n.language), icon: "x" });
+  // Opened to answer in a workspace this phone doesn't know yet: it comes on screen once found.
+  const lost = answering && there;
+  useEffect(() => {
+    if (!lost) return;
+    let gone = false;
+    findWorkspace(qc, ring.orgId).catch((error) => {
+      if (gone) return;
+      setAnswering(false);
+      failed.current(error);
+    });
+    return () => {
+      gone = true;
+    };
+  }, [lost, qc, ring.orgId]);
+  /** Decline, pressed while an Answer still finds its way there, is the last word. */
+  const declined = useRef(false);
+  const accept = async () => {
     if (!there) return setAnswering(true);
+    setFinding(true);
+    try {
+      await findWorkspace(qc, ring.orgId);
+    } catch (error) {
+      if (isRinging(ring)) failed.current(error);
+      return;
+    } finally {
+      setFinding(false);
+    }
     leaveHeldScreens(() => {
-      leaving.current = true;
+      // Over while something not saved was asked about, or sent.
+      if (declined.current || !isRinging(ring)) return;
+      takeRingAlong(callId);
       setOrgId(ring.orgId);
       closeToHome();
       router.push(`/call/${callId}?answer=1`);
     });
   };
   // Answered or declined on another device, or over. My own answer or no may be what stopped it: it waits for that.
-  const done = over && !pending && !declining && focused;
+  const acting = pending || declining || (answering && !there);
+  const done = over && !acting && focused;
   const close = useRef(onOver);
   close.current = onOver;
   useEffect(() => {
-    if (!done) return;
-    leaving.current = true;
-    close.current();
+    if (done) close.current();
   }, [done]);
-  const busy = answering || pending || declining || over;
+  const busy = acting || answering || finding || over;
   // Away, the call's end can't reach this screen, and Android goes on with the vibration by itself: the repeated push
   // rings meanwhile.
   const rings = useAppActive(INACTIVE_GRACE_MS) && !busy && focused;
@@ -244,12 +273,15 @@ function Ring({
     };
   }, [rings]);
   const decline = async () => {
+    declined.current = true;
+    setAnswering(false);
     setDeclining(true);
     try {
       await calls.decline(ring.orgId, callId);
       endRing(ring);
     } catch (error) {
-      toast({ title: errorText(t, error, i18n.language), icon: "x" });
+      declined.current = false;
+      failed.current(error);
     } finally {
       setDeclining(false);
     }
@@ -280,10 +312,16 @@ function Ring({
           icon="callEnd"
           label={t("mobile.phoneCall.decline")}
           danger
-          disabled={busy}
+          disabled={acting || over}
           onPress={() => void decline()}
         />
-        <RoundControl icon="call" label={t("mobile.phoneCall.answer")} on disabled={busy} onPress={accept} />
+        <RoundControl
+          icon="call"
+          label={t("mobile.phoneCall.answer")}
+          on
+          disabled={busy}
+          onPress={() => void accept()}
+        />
       </View>
     </SheetSurface>
   );

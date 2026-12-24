@@ -46,8 +46,17 @@ import {
 import { callKeys, useCall, useCallPresence, useCalls, useCallsAvailable, useLiveCalls } from "./queries";
 import { RecordingDotSaid } from "./RecordingMark";
 import { isCapturing, liveRecordingOf } from "./recording";
-import { endRing, endUnnamedRing, isCallOnScreen, type RingHeard, ringUp, startRing, useRing } from "./rings";
-import { callLeft, callNow, joinCall, noteOngoing, ringBackWhile, useCallSession } from "./session";
+import {
+  endRing,
+  endUnnamedRing,
+  isCallOnScreen,
+  type RingHeard,
+  ringsUp,
+  setInCallOn,
+  startRing,
+  useRing,
+} from "./rings";
+import { callLeft, callNow, joinCall, noteOngoing, ringBackWhile, useCallSession, useInCall } from "./session";
 import type { CallView } from "./types";
 
 /**
@@ -387,12 +396,12 @@ function StripFaces({ call }: { call: CallView }) {
 
 /**
  * The ring of a call whose screen is up, over once it stopped: as this phone heard it (`rings.ts`), or as the call says
- * where nothing else did (a push opened the screen).
+ * where nothing else did (a push opened the screen). `called`: the call says it rings me, put away here or not.
  */
 export function useCallRing(
   callId: string,
   { data, error, dataUpdatedAt, errorUpdatedAt }: ReturnType<typeof useCall>,
-): { ring: RingHeard | null; rings: boolean } {
+): { ring: RingHeard | null; rings: boolean; called: boolean } {
   const orgId = useOrgId();
   const meId = useMeId() ?? "";
   const ring = useRing(callId);
@@ -408,40 +417,45 @@ export function useCallRing(
     // An older server names no ring, and its word of the end is lost on an app that was away: the call read since has it.
     if (!said && (data || gone) && ring && !ring.ringId && readAt > ring.at) endRing(ring);
   }, [data, gone, said, ring, readAt]);
-  return { ring: ring ?? said, rings: ring ? !ring.over : said !== null };
+  const called = said !== null;
+  return { ring: ring ?? said, rings: ring ? !ring.over : called, called };
 }
 
 /**
  * A call ringing for this person while the app is open: its screen comes up (Answer, Decline), whichever workspace of
- * theirs it is in, the way a push opens it when the app is away. Not over a call this phone is already in. What rang
- * before the live connection was there is asked for each time it comes.
+ * theirs it is in, the way a push opens it when the app is away. Not over a call this phone is already in: what still
+ * rings comes up as that one ends. What rang before the live connection was there is asked for each time it comes.
  */
 export function useCallRings() {
   const { connection } = useRealtime();
   const calls = useCalls();
   const orgId = useOrgId();
   const qc = useQueryClient();
+  const inCall = useInCall();
+  useEffect(() => {
+    setInCallOn(inCall ? orgId : null);
+    return () => setInCallOn(null);
+  }, [inCall, orgId]);
   useEffect(() => {
     if (!connection) return;
     let gone = false;
     const show = (ring: RingHeard) => {
       const orgs = qc.getQueryData<Me | null>(keys.me)?.organizations ?? [];
-      // One the app doesn't open yet, as its owner still sets it up.
-      if (!pushOpens(orgs, ring.orgId) || !startRing(ring)) return;
+      // One the app doesn't open yet, as its owner still sets it up. In a call it isn't started: its push still shows.
+      if (inCall || !pushOpens(orgs, ring.orgId) || !startRing(ring)) return;
       // Joined since this phone last asked: Answer has to find it.
       if (!orgs.some((o) => o.id === ring.orgId)) void qc.invalidateQueries({ queryKey: keys.me });
       if (ring.orgId !== orgId) void qc.invalidateQueries({ queryKey: callKeys.call(ring.orgId, ring.callId) });
-      const here = callNow();
-      if ((here && here.status !== "ended") || isCallOnScreen(ring.callId)) return;
-      router.push(`/call/${ring.callId}`);
+      if (!isCallOnScreen(ring.callId)) router.push(`/call/${ring.callId}`);
     };
     const ask = async () => {
-      const up = ringUp();
+      const up = ringsUp();
       // An older server can't say: nothing more rings than what its events told.
-      const now = await calls.ringing(up?.ringId).catch(() => null);
-      if (!now || gone) return;
-      if (up && now.over) endRing(up);
-      for (const ring of now.rings) show(ring);
+      const read = (ringId?: string) => calls.ringing(ringId).catch(() => null);
+      const said = await Promise.all(up.length ? up.map((ring) => read(ring.ringId)) : [read()]);
+      if (gone) return;
+      for (const [i, ring] of up.entries()) if (said[i]?.over) endRing(ring);
+      for (const ring of said.findLast((now) => now)?.rings ?? []) show(ring);
     };
     const offs = [
       connection.onUserEvent((event) => {
@@ -469,8 +483,8 @@ export function useCallRings() {
       }),
       connection.onCatchUp(() => void ask()),
     ];
-    // A first connection has no catch-up.
-    let opened = false;
+    // A first connection has no catch-up. In a call nothing would come up: it is asked as that ends, when this runs again.
+    let opened = inCall;
     const first = (status: string) => {
       if (opened || status !== "open") return;
       opened = true;
@@ -482,7 +496,7 @@ export function useCallRings() {
       gone = true;
       for (const off of offs) off();
     };
-  }, [connection, calls, orgId, qc]);
+  }, [connection, calls, orgId, qc, inCall]);
 }
 
 /** The strip's corner: its button's (a 32 control's) plus the padding between them, concentric with it. */

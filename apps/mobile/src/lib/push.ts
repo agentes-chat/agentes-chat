@@ -3,7 +3,7 @@ import * as Device from "expo-device";
 import { File, Paths } from "expo-file-system";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
-import { isUnheardRing } from "@/features/calls/rings";
+import { pushRings } from "@/features/calls/rings";
 import { authedFetch } from "./auth";
 import {
   createHolder,
@@ -88,15 +88,21 @@ export async function clearShownPushes(stale: (ids: string[]) => readonly string
  * Notifications shown while the app is open: the island's, or else a banner with no sound; nothing for the
  * conversation on screen. The island only draws the server open now: another server's push keeps its banner
  * (ADR 0154). A call that rings with nothing here drawing it (its server says it in its own workspace alone, or the
- * live connection is dead and not known to be yet) rings as it does with the app closed.
+ * live connection is dead and not known to be yet) rings as it does with the app closed; during a call here, it shows
+ * without a sound.
  */
 export function configureForegroundPush() {
   Notifications.setNotificationHandler({
     handleNotification: async (notification) => {
       const data = readPushData(notification.request.content.data);
-      const rings = isUnheardRing(data);
+      const rings = pushRings(data);
       const quiet = !rings && isHere(data) && (islandLive || quietWhileOpen(data, openConversation.get()));
-      return { shouldShowBanner: !quiet, shouldShowList: !quiet, shouldPlaySound: rings, shouldSetBadge: false };
+      return {
+        shouldShowBanner: !quiet,
+        shouldShowList: !quiet,
+        shouldPlaySound: rings === "loudly",
+        shouldSetBadge: false,
+      };
     },
   });
 }

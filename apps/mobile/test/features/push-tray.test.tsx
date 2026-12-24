@@ -19,7 +19,7 @@ mock.module("expo-notifications", () => ({
   },
 }));
 const { PushProvider } = await import("../../src/providers/push");
-const { endRing, forgetRings, startRing } = await import("../../src/features/calls/rings");
+const { endRing, forgetRings, setInCallOn, startRing } = await import("../../src/features/calls/rings");
 const { configureForegroundPush, setIslandLive } = await import("../../src/lib/push");
 const { markShown } = await import("../../src/features/launch/launched");
 const { noteLaunched } = await import("../../src/lib/after-launch");
@@ -105,5 +105,12 @@ test("with the app open, a ring's push is quiet once the app rings it itself, an
   // Its repeats after it ended here ring nothing again; the call's next ring does.
   endRing({ ringId: RING, callId: CALL, orgId: ORG_ID });
   expect(await shows(push)).toEqual([false, false]);
-  expect(await shows({ ...push, notificationId: OPEN })).toEqual([true, true]);
+  const next = { ...push, notificationId: OPEN };
+  expect(await shows(next)).toEqual([true, true]);
+  // In a call, the island tells of a ring of the workspace on screen; another's shows, with no sound over the call.
+  setInCallOn(ORG_ID);
+  expect(await shows(next)).toEqual([false, false]);
+  setInCallOn("org-other");
+  expect(await shows(next)).toEqual([true, false]);
+  setInCallOn(null);
 });
