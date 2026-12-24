@@ -2375,7 +2375,8 @@
       "widgets.look.voices.display",
       "widgets.look.voices.mono",
       "usageShare.pictures.team",
-      "usageShare.formats.post"
+      "usageShare.formats.post",
+      "coding.session.files"
     ],
     "nl": [
       "call.voice.camera",
