@@ -14,7 +14,7 @@ import { useHost } from "../../app";
 import { hereBanner, type LocalServerStatus } from "../../control/local-server";
 import { MenuRow } from "../../ui/bits";
 import { CopyDetails } from "../../ui/here";
-import { useToast } from "../../ui/Toast";
+import { useFailed, useToast } from "../../ui/Toast";
 import { clock, logsFolder } from "../../ui/time";
 import { hereState } from "./state";
 
@@ -46,6 +46,7 @@ export function HereCard({
 }) {
   const { t, i18n } = useTranslation();
   const host = useHost();
+  const failed = useFailed();
   const toast = useToast();
   const [more, setMore] = useState(false);
   const [stopMenu, setStopMenu] = useState(false);
@@ -174,7 +175,7 @@ export function HereCard({
             </>
           )}
           {failing && (
-            <MenuRow icon="drive" onClick={() => void host.revealFolder(logsFolder(local.dir)).catch(() => {})}>
+            <MenuRow icon="drive" onClick={() => void host.revealFolder(logsFolder(local.dir)).catch(failed)}>
               {t("desktop.server.showLogs")}
             </MenuRow>
           )}
@@ -182,7 +183,7 @@ export function HereCard({
           {failing && (
             <MenuRow
               icon="question"
-              onClick={() => void host.openExternal(helpUrl("run-on-your-computer", i18n.language)).catch(() => {})}
+              onClick={() => void host.openExternal(helpUrl("run-on-your-computer", i18n.language)).catch(failed)}
             >
               {t("desktop.server.help")}
             </MenuRow>

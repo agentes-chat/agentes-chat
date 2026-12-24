@@ -140,6 +140,15 @@ test("Automation, which macOS never tells: its pane, and I allowed it ends the w
     // Only the person knows: the one button is now I allowed it, and nothing is kept for a reopening.
     expect(button(el, "Open Settings")).toBeUndefined();
     expect(host.mac.setup).toBeNull();
+    // The answer couldn't be recorded: the sheet says so, and the button is there to press again.
+    const send = host.send;
+    host.send = async () => {
+      throw new Error("Offline");
+    };
+    await act(async () => button(el, "I allowed it")?.click());
+    await until(() => document.querySelector(".dk-toast")?.textContent === "Something went wrong. Try again.");
+    host.send = send;
+    await until(() => button(el, "I allowed it")?.disabled === false);
     await act(async () => button(el, "I allowed it")?.click());
     await until(() => runner?.permissions.length === 0);
   }));
