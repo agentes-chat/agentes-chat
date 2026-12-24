@@ -43,6 +43,7 @@ import { useLivePaused } from "@/agent/live";
 import { loopStyle } from "@/agent/loop";
 import {
   CHROME_MAX_SCALE,
+  FacePile,
   haptics,
   Icon,
   liquidHere,
@@ -60,7 +61,7 @@ import { SPACE } from "@/ui/rhythm";
 import { os } from "@/ui/Text";
 import { weightOn, weights } from "@/ui/type-scale";
 import { OnGlass, Rises } from "@/ui/useFieldSurface";
-import { AgentFace, AgentWho, Face } from "../shared/Face";
+import { AgentFace, AgentWho } from "../shared/Face";
 import { useNow } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import {
@@ -104,8 +105,8 @@ export function browsingRuns(runs: LiveRun[]): LiveRun[] {
  * under its last message and scrolling with it, as a reply on its way (above the composer only while there is no
  * conversation yet): a bare line on the conversation's ground, as wide as the composer whatever it says (no glass, no
  * shadow, no band behind it: the faces and the words say it);
- * the one at work leading in its aura, with the app it is in now as a mark on its face's corner (`barApp`); a few small
- * faces popping in, each agent at work in its own aura; one line with names in ink, crossfading whenever it changes
+ * the one at work leading in its aura, with the app it is in now as a mark on its face's corner (`barApp`); the others
+ * at work a little over it one after another (`FacePile`), each in its own aura; one line with names in ink, crossfading whenever it changes
  * ("Theo e mais 2 estão trabalhando…"); the clock of a question that is out. One agent on its own: its face, its step after its name ("escrevendo…" while it writes) with
  * its time right after it ("16 s"), then "Parar" (the phone's one stop while the rows are out of view). One agent that
  * asked another or handed it work: two lines (`consultLines`), whoever does the work now and its time over its step,
@@ -204,11 +205,9 @@ export function WorkingLine({
   // "Ver" in the words' size: the two lines', or the one line's.
   const seeLine = talk ? TALK_LINE : (said.text.lineHeight ?? LINE_LINE);
   const pop = reduced ? undefined : FACE_POP;
-  // People's faces sit on a plate in the page's colour, overlapping; agents' stand bare and apart, each in its aura.
-  const plate = [styles.tok, { backgroundColor: c.bg }];
   // The agents at work open the line with their faces. Whoever does the work leads, in its aura while it works: the
   // agent at work, or the one a question or hand-off went to (its own wait holds it still). The words name both and no
-  // face repeats: the stack's faces are the others.
+  // face repeats: the pile's faces after it are the others.
   const worker = talk ? talk.worker : asking ? { id: asking.to, name: asking.toName } : lead;
   const atWork = talk ? talk.atWork : asking ? !asking.yours && !asking.wait : Boolean(lead);
   const faces = talk ? [] : barFaces(entries).filter((e) => e !== lead);
@@ -228,42 +227,26 @@ export function WorkingLine({
         style={page ? styles.pageLine : styles.pill}
         accessibilityLiveRegion="polite"
       >
-        {/* The agent at work leads, in its aura, the app it is in now on its corner; the stack's faces are the others.
-            Its column is the field's "+" under it (`FIELD_COLUMNS`), the face in its middle. Sized for its aura
-            (`auraSize`), the face keeps one frame as the aura comes and goes. */}
+        {/* The agent at work leads, in its aura, the app it is in now on its corner; the others at work stand over it,
+            and only the words move as they come and go. Its column is the field's "+" under it (`FIELD_COLUMNS`), the
+            face in its middle. Sized for its aura (`auraSize`), the face keeps one frame as the aura comes and goes. */}
         {worker ? (
-          <Animated.View key={`w:${worker.id}`} entering={pop} style={page ? styles.pageLead : styles.lead}>
-            <View>
-              <AgentFace
-                agentId={worker.id}
-                size={leadFace}
-                framed
-                mode={atWork ? (asking ? "think" : "run") : "idle"}
-                auraSize={leadFace}
-              />
-              {app ? <AppBadge key={app.service ?? app.app} app={app} reduced={reduced} /> : null}
-            </View>
-          </Animated.View>
-        ) : null}
-        {faces.length > 0 ? (
-          <View style={styles.stack} aria-hidden>
-            {/* Agents in their sky tile, standing in its middle: bare, a body sits at its box's foot under the room kept
-                for a hat, so two faces with different hats looked uneven and low beside the words. */}
-            {faces.map((e, i) => {
-              const gap = i > 0 ? styles.overlap : undefined;
-              const apart = i > 0 ? styles.apart : undefined;
-              if (e.type === "person")
-                return (
-                  <Animated.View key={`p:${e.id}`} entering={pop} style={[plate, gap]}>
-                    <Face who={{ type: "person", id: e.id }} size={18} />
-                  </Animated.View>
-                );
-              return (
-                <Animated.View key={`a:${e.id}`} entering={pop} style={apart}>
-                  <AgentFace agentId={e.id} size={18} framed mode="run" />
-                </Animated.View>
-              );
-            })}
+          <View style={page ? styles.pageLead : { paddingHorizontal: (FIELD_COLUMNS.button - leadFace) / 2 }}>
+            <FacePile size={leadFace} ground={c.bg} atWork={[atWork, ...faces.map(() => true)]} entering={pop}>
+              <View key={worker.id}>
+                <AgentFace
+                  agentId={worker.id}
+                  size={leadFace}
+                  framed
+                  mode={atWork ? (asking ? "think" : "run") : "idle"}
+                  auraSize={leadFace}
+                />
+                {app ? <AppBadge key={app.service ?? app.app} app={app} reduced={reduced} /> : null}
+              </View>
+              {faces.map((e) => (
+                <AgentFace key={e.id} agentId={e.id} size={leadFace} framed mode="run" />
+              ))}
+            </FacePile>
           </View>
         ) : null}
         {/* The words, read as one (its "Ver" is a button of its own). An agent in its browser:
@@ -369,7 +352,7 @@ function useLineText(): { text: TextStyle; time: TextStyle; cap: number } {
   return page && text ? { text: pageNameOf(text), time: pageTimeOf(text), cap: CHAT_TEXT_MAX_SCALE } : LINE_LOOK;
 }
 
-/** The agent at work's face on the line, in points: a little larger than the stack's, its aura around it. */
+/** An agent at work's face on the line, in points, its aura around it. */
 const LEAD_FACE = 24;
 /** The face beside two lines (an agent's question or hand-off): as tall as their 40 points, less its aura. */
 const TALK_FACE = 28;
@@ -404,7 +387,7 @@ function AppBadge({ app, reduced }: { app: ToolLine; reduced: boolean }) {
 }
 
 /**
- * A face coming in on its plate: from 0.9 and fading, on the line's ease-out, never from nothing (a face growing out of
+ * A face coming in: from 0.9 and fading, on the line's ease-out, never from nothing (a face growing out of
  * a point read as a pop, many times a day).
  */
 const FACE_POP: EntryExitAnimationFunction = () => {
@@ -897,18 +880,11 @@ const styles = StyleSheet.create({
   typingPill: { minHeight: 20 },
   typingGlass: { alignSelf: "flex-start", maxWidth: "100%" },
   typingWords: { paddingHorizontal: 12, paddingVertical: 4 },
-  stack: { flexDirection: "row", alignItems: "center", flexShrink: 0 },
-  // The field's "+" column, the face (and its aura) in its middle.
-  lead: { width: FIELD_COLUMNS.button, alignItems: "center", flexShrink: 0 },
   // On a page, the line that names a speaker (`PageHead`): the same face, the same gap, the same height.
   pageLine: { flexDirection: "row", alignItems: "center", gap: SPACE[2], minHeight: PAGE_FACE },
   pageLead: { flexShrink: 0 },
   // On the face's corner, a little past it, as the web's.
   app: { position: "absolute", right: -6, bottom: -5, padding: APP_RING, borderRadius: 5 },
-  tok: { padding: 1.5, borderRadius: 7 },
-  overlap: { marginLeft: -6 },
-  // Agents' faces apart, so each one's aura has its room.
-  apart: { marginLeft: 8 },
   dots: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 0 },
   dot: { width: 4, height: 4, borderRadius: 2 },
   bars: { flexDirection: "row", alignItems: "center", gap: 2, height: 12, flexShrink: 0 },
