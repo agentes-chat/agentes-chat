@@ -657,7 +657,7 @@ async function takeSeat(deps: CallsDeps, call: CallRow, userId: string, now: Dat
             : inArray(callParticipants.state, ["in", "joining"]),
         ),
       );
-    throw unavailable();
+    throw callUnavailable();
   }
   // Taken out while the agents were told.
   if (!(await isGuest(deps.db, call.id, userId))) throw noCall();
@@ -702,7 +702,7 @@ export async function turnedAway(
 async function agentsForget(deps: CallsDeps, call: CallRow, now: Date) {
   // First: with none, a guest's seat guards nothing.
   await deps.db.update(calls).set({ freshAt: now }).where(eq(calls.id, call.id));
-  if (!(await voiceConfig(deps)).guests) throw unavailable();
+  if (!(await voiceConfig(deps)).guests) throw callUnavailable();
   const here = await deps.db
     .select({ agentId: callParticipants.agentId })
     .from(callParticipants)
