@@ -17,7 +17,7 @@ import { hintBack } from "./hints";
 import { sheetColors } from "./palette";
 import { SHEET_GAP, SHEET_X } from "./rhythm";
 import { closeWaitingRows } from "./swipe-open";
-import { ThemeColorsOverride, useTheme } from "./theme";
+import { Paper, useTheme } from "./theme";
 
 /** A sheet's own height: its content's, up to the screen's. */
 const AUTO: SheetDetent[] = ["auto"];
@@ -290,12 +290,8 @@ export function SheetContent({ children, fill = false }: { children: ReactNode; 
   );
 }
 
-/** What sits on the sheet reads the sheet's colors: its content, and the header pinned over it outside the content. */
-function OnSheet({ children }: { children: ReactNode }) {
-  const { colors, scheme } = useTheme();
-  const inside = useMemo(() => sheetColors(colors, scheme), [colors, scheme]);
-  return <ThemeColorsOverride colors={inside}>{children}</ThemeColorsOverride>;
-}
+/** What sits on the sheet is on its paper: its content, and the header pinned over it outside the content. */
+const OnSheet = ({ children }: { children: ReactNode }) => <Paper sheet>{children}</Paper>;
 
 /**
  * The body of every sheet's content (a screen's sheets, their steps, the sheets that are routes): `SHEET_X` at the

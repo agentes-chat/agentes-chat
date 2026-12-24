@@ -1,5 +1,5 @@
 import { type NativeStackNavigationOptions, Stack } from "expo-router";
-import { useMemo } from "react";
+import { type ReactElement, useMemo } from "react";
 import { PERF_BENCH } from "@/lib/perf-bench";
 import { PreviewOrg } from "@/providers/org";
 import {
@@ -10,7 +10,7 @@ import {
   usePushedOptions,
   useScrollUnderPushedOptions,
 } from "@/ui/navigation";
-import { useTheme } from "@/ui/theme";
+import { Paper, useTheme } from "@/ui/theme";
 
 /**
  * Measuring builds only: the app's own pieces on stand-in words, set up as the app sets its screens up (a tab root
@@ -20,6 +20,11 @@ import { useTheme } from "@/ui/theme";
 export default function PreviewKitStack() {
   return PERF_BENCH ? <KitStack /> : <LandOn href="/" />;
 }
+
+/** The pieces of a conversation on its own ground, the rest on a screen's paper, as the app's stack has them. */
+const TALK: ReadonlySet<string> = new Set(["chat", "dock", "header", "approval", "thread"]);
+const screenLayout = ({ route, children }: { route: { name: string }; children: ReactElement }) =>
+  TALK.has(route.name) ? children : <Paper>{children}</Paper>;
 
 function KitStack() {
   const { colors } = useTheme();
@@ -35,7 +40,6 @@ function KitStack() {
     }),
     [colors, pushed, scrollUnder],
   );
-  const grouped = useMemo(() => ({ ...page, contentStyle: { backgroundColor: colors.grouped } }), [page, colors]);
   const chat = useMemo(() => ({ ...pushed, ...chatBarOptions }), [pushed]);
   // A page over a full-bleed cover, as the app's stack pushes You and an agent's page: the pushed bar, clear.
   const cover = useMemo(
@@ -51,12 +55,12 @@ function KitStack() {
   // the screen, and the conversation's pill and the agent's tasks there read the workspace (`header`).
   return (
     <PreviewOrg>
-      <Stack screenOptions={page}>
+      <Stack screenOptions={page} screenLayout={screenLayout}>
         <Stack.Screen name="index" options={{ ...large, title: "Ajustes" }} />
-        <Stack.Screen name="controls" options={grouped} />
+        <Stack.Screen name="controls" options={page} />
         <Stack.Screen name="chat" options={chat} />
         <Stack.Screen name="dock" options={page} />
-        <Stack.Screen name="widget" options={grouped} />
+        <Stack.Screen name="widget" options={page} />
         <Stack.Screen name="header" options={chat} />
         <Stack.Screen name="approval" options={page} />
         <Stack.Screen name="thread" options={chat} />

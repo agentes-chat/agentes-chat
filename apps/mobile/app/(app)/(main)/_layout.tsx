@@ -1,5 +1,5 @@
 import { type ErrorBoundaryProps, type NativeStackNavigationOptions, Stack } from "expo-router";
-import { useMemo, useRef } from "react";
+import { type ReactElement, useMemo, useRef } from "react";
 import { Platform } from "react-native";
 import { slideListeners } from "@/agent/live";
 import { CONVERSATION, conversationSlide } from "@/features/chats/home-push";
@@ -8,8 +8,9 @@ import { isStill, STILL_PARAM } from "@/features/links/landing";
 import { ScreenError } from "@/features/shared/ScreenError";
 import { androidStackProps, type NativeStackRoute } from "@/lib/nav";
 import { markChatOpening, PERF_BENCH } from "@/lib/perf-bench";
-import { coverBarOptions, usePushedOptions, useScrollUnderPushedOptions, useSideInsets, useTheme } from "@/ui";
+import { coverBarOptions, usePushedOptions, useScrollUnderPushedOptions, useTheme } from "@/ui";
 import { AndroidTabsShown, chatBarOptions } from "@/ui/navigation";
+import { Paper } from "@/ui/theme";
 import { noteTransitionEnd } from "@/ui/transition";
 
 /** A link straight to a pushed screen still has the tabs under it, so its back button works. */
@@ -50,28 +51,33 @@ const stackListeners = ({
 });
 
 /**
- * Create an agent's screens (`new-agent/*`): where it starts, its AI and apps, its card, and bringing agents from
- * another app.
+ * The screens with a ground of their own (ADR 0337): the places, which choose theirs one by one, a conversation and
+ * what reads like one, a picture, a file shown as it is, an agent's screen and the camera. Every other screen is drawn
+ * on paper, a new one too.
  */
-const NEW_AGENT_ROUTES = [
-  "new-agent/index",
-  "new-agent/setup",
-  "new-agent/card",
-  "new-agent/import",
-  "new-agent/import-preview",
-];
+const OWN_GROUND: ReadonlySet<string> = new Set([
+  "(tabs)",
+  "chat/[channelId]",
+  "session/[id]/index",
+  "here/[id]",
+  "images",
+  "table",
+  "block/[id]",
+  "file/[id]",
+  "document/[id]",
+  "spreadsheet/[id]",
+  "slides/[id]",
+  "slides-show/[id]",
+  "canvas/[id]",
+  "computer/[agentId]",
+  "browser-profile/[profileId]",
+  "usage-recap",
+  "me/scan",
+]);
 
-/** Código's screens on the grouped gray (ADR 0215): the list, a new session and where it works, a session's Git and
- * Files, a folder, a diff and who is in it. */
-const CODING_GROUPED_ROUTES = [
-  "coding/index",
-  "coding/new",
-  "coding/where",
-  "coding/[sessionId]/index",
-  "coding/[sessionId]/files",
-  "coding/[sessionId]/diff",
-  "coding/[sessionId]/people",
-];
+/** Around each screen as the stack draws it (its bar, the system's own, is outside). */
+const screenLayout = ({ route, children }: { route: { name: string }; children: ReactElement }) =>
+  OWN_GROUND.has(route.name) ? children : <Paper>{children}</Paper>;
 
 /**
  * The app's screens: the tabs, and the screens pushed over them and over the bar at their foot with the platform's push
@@ -105,7 +111,7 @@ export default function AppScreens() {
   }, [defaults]);
   return (
     <AndroidTabsShown.Provider value={tabsShown}>
-      <Stack screenOptions={screenOptions} screenListeners={stackListeners}>
+      <Stack screenOptions={screenOptions} screenListeners={stackListeners} screenLayout={screenLayout}>
         <Stack.Screen name="(tabs)" />
       </Stack>
     </AndroidTabsShown.Provider>
@@ -118,7 +124,6 @@ function useScreenOptions() {
   const { colors, reducedMotion } = useTheme();
   const pushed = usePushedOptions();
   const scrollUnder = useScrollUnderPushedOptions();
-  const side = useSideInsets();
   return useMemo(() => {
     const base: NativeStackNavigationOptions = {
       headerShown: false,
@@ -136,7 +141,6 @@ function useScreenOptions() {
     const chat = { ...solid, ...chatBarOptions };
     // Screens that only find where to go and replace themselves: no bar, no slide.
     const bare = { ...base, animation: "none" as const };
-    const connectAi = { ...page, contentStyle: { backgroundColor: colors.grouped, ...side } };
     const own: Record<string, NativeStackNavigationOptions> = {
       "(tabs)": base,
       "chat/[channelId]": chat,
@@ -159,7 +163,7 @@ function useScreenOptions() {
       "connectors/plugin/[id]": cover,
       // Connecting by an address: a plug's art under a clear bar, as a service's page.
       "connectors/address": cover,
-      // Você: a pushed page with a clear bar over its sky; its screens pushed over it on the grouped gray.
+      // Você: a pushed page with a clear bar over its sky.
       "me/index": cover,
       // On the sign-in's ruler, its own sky (the scanner: the camera): a clear bar, the system's back over it.
       "me/team-server": cover,
@@ -172,17 +176,6 @@ function useScreenOptions() {
       "handoff/[id]": bare,
       // A web link that needs a lookup or another workspace first: the bar's back is the way out of a slow one.
       link: { ...solid, animation: "none" },
-      // Connect an AI: one pushed screen per question, a sky under a clear bar, on the grouped gray.
-      "connect-ai/index": connectAi,
-      "connect-ai/have": connectAi,
-      "connect-ai/plan": connectAi,
-      "connect-ai/key": connectAi,
-      // "Who uses X?": the day over its list, on the same gray.
-      "who-uses": connectAi,
-      // Create an agent: its pushed screens on the grouped gray they draw on (no white flash in a push).
-      ...Object.fromEntries(NEW_AGENT_ROUTES.map((name) => [name, connectAi])),
-      // Código: its grouped screens on the gray they draw on, as the steps above (no white flash in a push).
-      ...Object.fromEntries(CODING_GROUPED_ROUTES.map((name) => [name, connectAi])),
       // Pictures and videos opened from the Drive, a link or a notice (a message's open in the lightbox): pushed,
       // faded in as a photo opens, black, the viewer's own bars over the picture. A screen of the stack, so the file's
       // conversation pushes over it and its back comes back to the picture (ADR 0208); as a modal, whatever was pushed
@@ -239,5 +232,5 @@ function useScreenOptions() {
       }
       return options;
     };
-  }, [colors, pushed, scrollUnder, side, reducedMotion]);
+  }, [colors, pushed, scrollUnder, reducedMotion]);
 }
