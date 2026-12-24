@@ -132,8 +132,8 @@ what it is in about a tenth of a second, while the message is stored. It never w
 
 - a setting or a number that the request names for a field of the page: "in C major", "at 50 BPM" (at 0.9 and 0.96);
 - the folded part of the page an agent's piece is made in, unless what it needs is in sight (at 0.45 and twice as sure
-  as of anything else, or named whole by the words). Of several agents who need the same one, one opens it: a second
-  click would shut it;
+  as of anything else, or named whole by the words). Of several agents, the judge must also say, asked apart, that the
+  piece begins beside that button (0.35), and one opens it for all who need it: a second click would shut it;
 - the controls it spells out of a row: "the snare on steps 29 to 32", "the kick on every odd one" (at 0.99 for a single
   one and 0.95 for a whole row). A row with one of them in doubt is left to the agent whole. So is a row whose name
   doesn't say all that is asked, as a C5 where the page only has a row called Melody.

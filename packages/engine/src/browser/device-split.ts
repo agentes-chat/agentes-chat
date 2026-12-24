@@ -1,7 +1,7 @@
 import type { Judge, JudgeAnswer, JudgeQuestion } from "../judge";
 import { ASK_MS, foldedIn, toOpen, whichToOpen } from "./device-opening";
 import { rowsAsked } from "./device-rows";
-import { calledAs, pageLine, placesIn, wordsOf as words } from "./page-lines";
+import { calledAs, type PageLine, pageLine, placesIn, wordsOf as words } from "./page-lines";
 
 /**
  * Who does what of a request several agents got at once, and where on the page each begins (ADR 0335 §7), settled
@@ -207,31 +207,25 @@ function grouped(lines: string[]): number[] {
   return group;
 }
 
-/**
- * "The B4 at step 32": a piece that says by name the place in sight it is made at has nothing to look for in a folded
- * part it doesn't name. Few of the page's controls have the word in their names: "step" is every row's.
- */
-function namesOnly(piece: string, place: string, folded: string, lines: string[]) {
-  const all = lines.map((line) => new Set(words(pageLine(line)?.name ?? "")));
-  const said = words(piece).filter((word) => /\D./u.test(word) && all.filter((name) => name.has(word)).length <= 5);
-  const named = (label: string) => words(label).some((word) => said.includes(word));
-  return named(place) && !named(folded);
-}
-
 /** How sure a place has to be: for one with a piece of its own, and for one that goes there by its role alone. */
 const SURE = { piece: 0.15, role: 0.35 };
+/** How likely an agent's work begins at a place, which may be several lines. */
+const oddsAt = (group: number[], odds: Odds | undefined, place: number | undefined) =>
+  group.reduce((sum, g, i) => sum + (g === place ? (odds?.[`p${i}`] ?? 0) : 0), 0);
 /** A place each, no two the same: the surest first, and the others go by what is left. */
-function placed(lines: string[], answers: Map<string, Odds>, parts: Map<string, string>): Map<string, string> {
-  const group = grouped(lines);
+function placed(
+  lines: string[],
+  group: number[],
+  answers: Map<string, Odds>,
+  parts: Map<string, string>,
+): Map<string, string> {
   const at = new Map<string, string>();
   const taken = new Set<number>();
-  const oddsAt = (name: string, place: number) =>
-    group.reduce((sum, g, i) => sum + (g === place ? (answers.get(name)?.[`p${i}`] ?? 0) : 0), 0);
   while (true) {
     const open = [...new Set(group)].filter((place) => !taken.has(place));
     const sure = [...answers.keys()].flatMap((name) => {
       if (at.has(name)) return [];
-      const all = open.map((place) => ({ name, place, p: oddsAt(name, place) }));
+      const all = open.map((place) => ({ name, place, p: oddsAt(group, answers.get(name), place) }));
       const left = Math.max(
         0.05,
         all.reduce((sum, { p }) => sum + p, 0),
@@ -359,17 +353,19 @@ export async function divideRequest(
       : null,
     Object.keys(ofRows).length ? ask(ofRows, {}) : null,
   ]);
-  const at = where && placed(lines, new Map(going.map((name, i) => [name, oddsOf(where[`a${i}`])])), parts);
+  const group = grouped(lines);
+  const begins = new Map(going.map((name, i) => [name, oddsOf(where?.[`a${i}`])]));
+  const at = where && placed(lines, group, begins, parts);
+  const beside = (line: PageLine) => group[lines.findIndex((one) => placeOf(one) === calledAs(line))];
   const shares = [...byName].map(([name, { id }], i) => {
     const [part = "", place] = [parts.get(name), at?.get(name)];
     const sets = rows.get(name)?.lines(spelled) ?? [];
     const answer = inside?.[`o${i}`];
-    const open = toOpen(folded, answer, part, sets.length > 0);
-    const opens = open && !namesOnly(part, place ?? "", open, lines);
+    const open = toOpen(folded, answer, part, sets.length > 0, (line) => oddsAt(group, begins.get(name), beside(line)));
     const share: Share = {
       ...(part ? { part } : {}),
       ...(place ? { at: place } : {}),
-      ...(opens ? { open } : {}),
+      ...(open ? { open } : {}),
       ...(sets.length ? { sets } : {}),
     };
     return { id, share, p: Math.max(0, ...Object.values(oddsOf(answer))) };

@@ -31,9 +31,10 @@ export const ASK_MS = 1_000;
 const FOLDED = " collapsed";
 /**
  * How sure a folded part has to be, and how much surer than anything else, unless the words it is asked for with say
- * the whole of its name: "the bass notes". Opening one too many costs nothing.
+ * the whole of its name: "the bass notes". `there`: how likely the piece also begins beside its button, asked apart.
+ * Every part opened for nothing was under it, as a page's "Pads" for a harmony whose notes are in sight.
  */
-const OPENS = { sure: 0.45, times: 2 };
+const OPENS = { sure: 0.45, times: 2, there: 0.35 };
 
 const TASK = "The person sent this request from beside a page, for it to be done there.";
 /** `sure`: a number that is another thing's, or one to be added to what is there, was never above it. */
@@ -130,18 +131,22 @@ export function whichToOpen(folded: PageLine[], mine?: { agent: string; piece: s
     "None: what it needs is in sight, or nothing says that it is in one of these",
   );
 }
-/** `inSight`: the words place something in rows that the page shows, so only a part they name is opened as well. */
+/**
+ * `inSight`: the words place something in rows that the page shows, so only a part they name is opened as well.
+ * `begins`: how likely the piece begins beside that button, by the judge's other answer.
+ */
 export function toOpen(
   folded: PageLine[],
   answer: JudgeAnswer | undefined,
   said: string,
   inSight: boolean,
+  begins: (line: PageLine) => number = () => 1,
 ): string | undefined {
   const line = folded[chosen(answer, OPENS.sure) ?? -1];
   if (!line) return;
   const words = wordsOf(said);
   const named = wordsOf(calledAs(line)).every((word) => words.includes(word));
-  const sure = !inSight && chosen(answer, OPENS.sure, OPENS.times) !== undefined;
+  const sure = !inSight && begins(line) >= OPENS.there && chosen(answer, OPENS.sure, OPENS.times) !== undefined;
   return named || sure ? sound("click", line) : undefined;
 }
 
