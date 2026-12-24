@@ -126,7 +126,7 @@ try {
     const told = Math.round(performance.now() - from);
     // Answered before its steps were done, it hears of what came to nothing as its turn ends.
     const { content, isError } = result.output;
-    const left = content.includes("are being done now") ? await tool?.left?.(agent.ctx) : "";
+    const left = content.includes("Still being done") ? await tool?.left?.(agent.ctx) : "";
     return {
       ms: Math.round(performance.now() - from),
       told,
