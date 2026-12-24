@@ -112,6 +112,18 @@ test("one whose piece is made in a folded part of the page opens that first", as
   const opens = async (request: string) => (await shares(unsure, request, BAND, folded)).theo;
   expect(await opens("Move the bass notes up")).toMatchObject({ open: "click Notes @ Bass Notes" });
   expect(await opens("Move the bass up")).not.toHaveProperty("open");
+  // Two need the same part: a second click on what opens it would shut it again.
+  const same: Rules = [
+    [/Otto/, { "Kick, step": 0.4, "Bass Notes": 0.6 }],
+    [/Theo/, { "Bass Notes": 0.9 }],
+  ];
+  const each: Rules = [
+    [/drums/, { Otto: 1 }],
+    [/bass/, { Theo: 1 }],
+  ];
+  const both = await shares(judge(each, same), "Light drums that follow the line, and a bass that walks", BAND, folded);
+  expect(both.theo).toHaveProperty("open");
+  expect(both.otto).not.toHaveProperty("open");
 });
 
 test("what a piece spells out of a row in sight goes with it, to the agent that has it", async () => {
@@ -121,13 +133,14 @@ test("what a piece spells out of a row in sight goes with it, to the agent that 
       [/B3/, { Nina: 1 }],
     ],
     [
-      [/Otto/, { "Snare, step": 0.9 }],
+      [/Otto/, { "Snare, step": 0.9, Kit: 0.8 }],
       [/Nina/, { "B3, step": 0.9 }],
     ],
     /Otto.*: Snare, step (29|3[012])$|Nina.*: B3, step 4$/,
   );
   const request = "A snare on steps 29 to 32, and a B3 at step 4";
-  expect(await shares(jev, request, BAND, PAGE)).toEqual({
+  // What is done in sight needs no folded part, unless the words name it.
+  expect(await shares(jev, request, BAND, PAGE.replace('Kit"', 'Kit" collapsed'))).toEqual({
     otto: { part: "A snare on steps 29 to 32", at: "Snare, step 1", sets: ["set Snare, step {29-32} = on"] },
     nina: { part: "a B3 at step 4", at: "B3, step 1", sets: ["set B3, step 4 = on"] },
     lia: {},

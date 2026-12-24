@@ -360,21 +360,25 @@ export async function divideRequest(
     Object.keys(ofRows).length ? ask(ofRows, {}) : null,
   ]);
   const at = where && placed(lines, new Map(going.map((name, i) => [name, oddsOf(where[`a${i}`])])), parts);
-  return new Map(
-    [...byName].map(([name, { id }], i) => {
-      const [part = "", place] = [parts.get(name), at?.get(name)];
-      const open = toOpen(folded, inside?.[`o${i}`], part);
-      const opens = open && !namesOnly(part, place ?? "", open, lines);
-      const sets = rows.get(name)?.lines(spelled) ?? [];
-      return [
-        id,
-        {
-          ...(part ? { part } : {}),
-          ...(place ? { at: place } : {}),
-          ...(opens ? { open } : {}),
-          ...(sets.length ? { sets } : {}),
-        },
-      ];
-    }),
-  );
+  const shares = [...byName].map(([name, { id }], i) => {
+    const [part = "", place] = [parts.get(name), at?.get(name)];
+    const sets = rows.get(name)?.lines(spelled) ?? [];
+    const answer = inside?.[`o${i}`];
+    const open = toOpen(folded, answer, part, sets.length > 0);
+    const opens = open && !namesOnly(part, place ?? "", open, lines);
+    const share: Share = {
+      ...(part ? { part } : {}),
+      ...(place ? { at: place } : {}),
+      ...(opens ? { open } : {}),
+      ...(sets.length ? { sets } : {}),
+    };
+    return { id, share, p: Math.max(0, ...Object.values(oddsOf(answer))) };
+  });
+  // One opens a part for all who need it, whoever does most surely: a second click would shut it again.
+  const opened = new Set<string>();
+  for (const { share } of [...shares].sort((a, b) => b.p - a.p)) {
+    if (share.open && opened.has(share.open)) delete share.open;
+    else if (share.open) opened.add(share.open);
+  }
+  return new Map(shares.map(({ id, share }) => [id, share]));
 }

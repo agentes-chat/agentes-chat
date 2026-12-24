@@ -130,12 +130,19 @@ export function whichToOpen(folded: PageLine[], mine?: { agent: string; piece: s
     "None: what it needs is in sight, or nothing says that it is in one of these",
   );
 }
-export function toOpen(folded: PageLine[], answer: JudgeAnswer | undefined, said: string): string | undefined {
+/** `inSight`: the words place something in rows that the page shows, so only a part they name is opened as well. */
+export function toOpen(
+  folded: PageLine[],
+  answer: JudgeAnswer | undefined,
+  said: string,
+  inSight: boolean,
+): string | undefined {
   const line = folded[chosen(answer, OPENS.sure) ?? -1];
   if (!line) return;
   const words = wordsOf(said);
   const named = wordsOf(calledAs(line)).every((word) => words.includes(word));
-  return named || chosen(answer, OPENS.sure, OPENS.times) !== undefined ? sound("click", line) : undefined;
+  const sure = !inSight && chosen(answer, OPENS.sure, OPENS.times) !== undefined;
+  return named || sure ? sound("click", line) : undefined;
 }
 
 /** `alone`: no other agent got the same request. What each of several opens, and does in the rows, goes with its piece. */
@@ -172,8 +179,8 @@ export async function openingFor(
     const value = values[chosen(said?.[`f${i}`], ASKS[as].sure) ?? -1];
     return (value && value.text !== now && sound("set", line, value.text)) || [];
   });
-  const open = toOpen(folded, inside?.open, request);
   const sets = rows?.lines(spelled) ?? [];
+  const open = toOpen(folded, inside?.open, request, sets.length > 0);
   return {
     acts: true,
     lines: lines.slice(0, MOST.lines),
