@@ -241,6 +241,8 @@ const isOn = (el: HTMLElement) =>
   STATES.some((a) => el.getAttribute(a) === "true") ||
   !["false", null].includes(el.getAttribute("aria-current")) ||
   (el instanceof HTMLInputElement && el.type === "radio" && el.checked);
+/** The same of a switch, however its page says it. */
+const isSet = (el: HTMLElement) => isOn(el) || (el instanceof HTMLInputElement && el.checked);
 const expanded = (el: HTMLElement) => el.getAttribute("aria-expanded") === "true";
 const written = (el: HTMLElement) => el.matches("input,textarea,select") || el.isContentEditable;
 const plain = (name: string) => clean(name).toLowerCase();
@@ -1124,8 +1126,7 @@ function aim(state: PageState, seat: Seat, step: Step, task: Act, again = false)
     if (text !== undefined) return holdsJust(el, text) ? `${which} is ${clean(text).slice(0, 80)} already.` : undefined;
     if (command.action === "set") {
       const on = turnsOn(command.text);
-      const is = isOn(el) === on || (el instanceof HTMLInputElement && el.checked === on);
-      return is ? `${which} is ${on ? "on" : "off"} already.` : undefined;
+      return isSet(el) === on ? `${which} is ${on ? "on" : "off"} already.` : undefined;
     }
     return does.action === "click" ? there(state, seat, page, piece, task.after) : undefined;
   };
