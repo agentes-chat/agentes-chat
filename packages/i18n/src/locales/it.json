@@ -6877,6 +6877,12 @@
         "calm": "Calmo",
         "natural": "Naturale",
         "expressive": "Espressivo"
+      },
+      "pace": "Ritmo della voce",
+      "paces": {
+        "slower": "Più lento",
+        "normal": "Normale",
+        "faster": "Più veloce"
       }
     },
     "camera": {
@@ -18569,13 +18575,16 @@
       "personNotHere": "Solo le persone di questa conversazione entrano nella sua chiamata. Chiama chiunque altro da un canale che condividete.",
       "personNotMember": "{{personName}} non è in questo canale, e solo chi l'ha creato o un admin può aggiungere persone. Chiedi a uno di loro di aggiungere {{personName}} prima.",
       "personSelf": "Sei già in questa chiamata.",
+      "personMayNot": "{{name}} non può entrare nelle chiamate di questo spazio.",
+      "guestInvite": "Solo le persone della conversazione diretta possono far entrare altri o cambiare i suoi agenti.",
       "notIn": "Entra prima nella chiamata per registrarla.",
       "recording": {
         "forbidden": "Il tuo ruolo non può registrare le chiamate. Un admin può permetterlo in Ruoli.",
         "busy": "La registrazione non può partire adesso: troppe chiamate sono in registrazione. Riprova tra qualche minuto.",
         "storageUnsupported": "Per registrare serve un archivio di file che accetti caricamenti diretti. Un admin può cambiarlo in Impostazioni, Archiviazione.",
         "storageFull": "Non c'è più spazio nei file di questo workspace per una registrazione. Libera un po' di spazio nel Drive.",
-        "off": "La registrazione delle chiamate non è attiva qui."
+        "off": "La registrazione delle chiamate non è attiva qui.",
+        "guest": "Solo le persone della conversazione diretta possono registrare questa chiamata."
       }
     },
     "meeting": {
@@ -27897,6 +27906,10 @@
     "invitePeople": "Persone",
     "inviteAgents": "Agenti",
     "inviteJoins": "Non ancora in questo canale",
+    "inviteGuest": "Non è in questa conversazione, entra solo nella chiamata",
+    "guestName": "Chiamata diretta",
+    "guestMark": "Non è in questa conversazione",
+    "guestChat": "Questa chat, la trascrizione e la registrazione restano nella conversazione diretta.",
     "inviteIn": "Già nella chiamata",
     "ringing": "Sta squillando",
     "inProgress": "Chiamata in corso",
@@ -28013,7 +28026,6 @@
       "fixAdmins": "Solo un admin può risolvere.",
       "details": "{{status}}. Perché {{name}} non risponde"
     },
-    "joiningSoon": "{{name}} si unirà tra un attimo",
     "capped": "Il tempo di voce di questo mese è finito. {{name}} continua ad ascoltare, prende appunti e risponde in chat. La voce torna il {{date}}.",
     "micOff": "Microfono spento",
     "cameraOffFor": "Spegni la videocamera di {{name}}",
@@ -28044,6 +28056,7 @@
     "ended": {
       "idle": "La chiamata è terminata dopo 5 minuti di silenzio.",
       "ended": "La chiamata è terminata.",
+      "noAnswer": "{{name}} non ha risposto",
       "left": "Sei uscito dalla chiamata.",
       "moved": "Sei entrato in questa chiamata da un altro dispositivo.",
       "removed": "Qualcuno ti ha tolto dalla chiamata.",
@@ -28081,6 +28094,8 @@
       "failed": "Non sono riuscito a finire. Chiedimelo di nuovo tra un momento.",
       "noAi": "Al momento non ho un'IA con cui lavorare, quindi non posso ancora farlo. La chat mostra cosa manca.",
       "inTurn": "Prima finisco un'altra cosa. Faccio questo subito dopo.",
+      "inChat": "La risposta è nella chat.",
+      "askInChat": "Ho lasciato una domanda nella chat.",
       "wait": {
         "plan": "Il mio piano ha raggiunto il limite. Lo farò appena si azzera.",
         "planAt": "Il mio piano ha raggiunto il limite. Lo farò {{when}}, quando si azzera.",

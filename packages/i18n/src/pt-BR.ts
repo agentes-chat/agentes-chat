@@ -7190,6 +7190,12 @@ export const ptBR = {
         natural: "Natural",
         expressive: "Expressiva",
       },
+      pace: "Ritmo da fala",
+      paces: {
+        slower: "Mais devagar",
+        normal: "Normal",
+        faster: "Mais rápido",
+      },
     },
     camera: {
       title: "Câmera",
@@ -18740,6 +18746,8 @@ export const ptBR = {
       personNotMember:
         "{{personName}} não está neste canal, e só quem o criou ou um admin pode adicionar pessoas. Peça para um deles adicionar {{personName}} antes.",
       personSelf: "Você já está nesta chamada.",
+      personMayNot: "{{name}} não pode entrar em chamadas neste espaço.",
+      guestInvite: "Só quem está na conversa direta pode chamar outras pessoas ou mudar os agentes.",
       notIn: "Entre na chamada antes para gravá-la.",
       recording: {
         forbidden: "Seu cargo não pode gravar chamadas. Um admin pode permitir em Cargos.",
@@ -18748,6 +18756,7 @@ export const ptBR = {
           "Gravar precisa de um armazenamento de arquivos que aceite envio direto. Um admin pode mudar em Configurações, Armazenamento.",
         storageFull: "Não há mais espaço nos arquivos deste workspace para uma gravação. Libere espaço no Drive.",
         off: "A gravação de chamadas não está ligada aqui.",
+        guest: "Só quem está na conversa direta pode gravar esta chamada.",
       },
     },
     surface: {
@@ -28479,6 +28488,10 @@ export const ptBR = {
     invitePeople: "Pessoas",
     inviteAgents: "Agentes",
     inviteJoins: "Ainda não está neste canal",
+    inviteGuest: "Não está nesta conversa, entra só na chamada",
+    guestName: "Chamada direta",
+    guestMark: "Não está nesta conversa",
+    guestChat: "Este chat, a transcrição e a gravação ficam na conversa direta.",
     inviteIn: "Já está na chamada",
     ringing: "Chamando",
     inProgress: "Chamada em andamento",
@@ -28594,7 +28607,6 @@ export const ptBR = {
       fixAdmins: "Só um admin pode resolver.",
       details: "{{status}}. Por que {{name}} não está respondendo",
     },
-    joiningSoon: "{{name}} entra em instantes",
     capped:
       "O tempo de voz deste mês acabou. {{name}} continua ouvindo, anotando e respondendo no chat. A voz volta em {{date}}.",
     micOff: "Microfone desligado",
@@ -28626,6 +28638,7 @@ export const ptBR = {
     ended: {
       idle: "A chamada terminou depois de 5 minutos em silêncio.",
       ended: "A chamada terminou.",
+      noAnswer: "{{name}} não atendeu",
       left: "Você saiu da chamada.",
       moved: "Você entrou nesta chamada em outro dispositivo.",
       removed: "Tiraram você da chamada.",
@@ -28664,6 +28677,8 @@ export const ptBR = {
       failed: "Não consegui terminar isso. Me peça de novo daqui a pouco.",
       noAi: "Estou sem uma IA para trabalhar agora, então ainda não consigo fazer isso. O chat mostra o que falta.",
       inTurn: "Estou terminando outra coisa antes. Faço isso logo em seguida.",
+      inChat: "A resposta está no chat.",
+      askInChat: "Deixei uma pergunta no chat.",
       wait: {
         plan: "Meu plano chegou ao limite. Faço isso assim que ele renovar.",
         planAt: "Meu plano chegou ao limite. Faço isso {{when}}, quando ele renovar.",

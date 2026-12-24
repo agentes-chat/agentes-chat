@@ -1220,6 +1220,8 @@ export interface Agent {
   /** Calls (ADR 0297): its voice (null until it gets one in its first call) and how much its face reacts. */
   voiceId?: string | null;
   callLook?: "calm" | "natural" | "expressive";
+  /** How fast it speaks in calls; absent from an older server (normal). */
+  callPace?: "slower" | "normal" | "faster";
   /** The room its camera shows in calls (`CAMERA_SCENES`): the one in use, its default when nobody chose one. */
   cameraScene?: string | null;
   /**
@@ -1481,6 +1483,8 @@ export interface AgentInput {
   /** Calls (ADR 0297): the voice the agent speaks with, and how much its face reacts. */
   voiceId?: string;
   callLook?: "calm" | "natural" | "expressive";
+  /** How fast it speaks in calls. */
+  callPace?: "slower" | "normal" | "faster";
   /** Its camera's room; null: its default room again. */
   cameraScene?: string | null;
   /** Whether it shares an office with teammates in calls. */

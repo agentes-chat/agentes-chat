@@ -3763,7 +3763,6 @@ export const featureKeysEn = {
       thinking: "Thinking",
       working: "Working",
       ringing: "Ringing",
-      joining: "{{name}} will join in a moment",
       sharing: "Sharing its screen",
     },
     /** A tap on an agent's tile while it shows its computer's screen. */

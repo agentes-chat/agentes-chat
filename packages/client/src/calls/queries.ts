@@ -48,12 +48,17 @@ export function useCallsRecordable(orgId: string | null | undefined): boolean {
   return useAvailableAnswer(orgId)?.recording === true;
 }
 
+/** Whether people outside a direct conversation can be invited into its call: false on a server that can't yet. */
+export function useCallsTakeGuests(orgId: string | null | undefined): boolean {
+  return useAvailableAnswer(orgId)?.guests === true;
+}
+
 /** Whether agents here speak on their own AI in calls: one that has none can't answer there. */
 export function useCallsOnOwnAi(orgId: string | null | undefined): boolean {
   return useAvailableAnswer(orgId)?.ownAi === true;
 }
 
-/** Live calls in conversations I can read (the sidebar's voice rooms and call marks). */
+/** Live calls in conversations I can read, and those I am a guest in (the sidebar's voice rooms and call marks). */
 export function useLiveCalls(orgId: string, enabled = true) {
   const api = useApi();
   return useQuery({

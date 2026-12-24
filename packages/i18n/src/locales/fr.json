@@ -6868,6 +6868,12 @@
         "calm": "Calme",
         "natural": "Naturel",
         "expressive": "Expressif"
+      },
+      "pace": "Rythme de parole",
+      "paces": {
+        "slower": "Plus lent",
+        "normal": "Normal",
+        "faster": "Plus rapide"
       }
     },
     "camera": {
@@ -18545,13 +18551,16 @@
       "personNotHere": "Seules les personnes de cette conversation rejoignent son appel. Appelez les autres depuis un canal que vous partagez.",
       "personNotMember": "{{personName}} n'est pas dans ce canal, et seuls son créateur ou un admin peuvent y ajouter des personnes. Demandez à l'un d'eux d'ajouter {{personName}} d'abord.",
       "personSelf": "Vous êtes déjà dans cet appel.",
+      "personMayNot": "{{name}} ne peut pas rejoindre les appels de cet espace.",
+      "guestInvite": "Seules les personnes de la conversation directe peuvent en inviter d'autres ou changer ses agents.",
       "notIn": "Rejoins d'abord l'appel pour l'enregistrer.",
       "recording": {
         "forbidden": "Ton rôle ne peut pas enregistrer les appels. Un admin peut l'autoriser dans Rôles.",
         "busy": "L'enregistrement ne peut pas démarrer pour l'instant : trop d'appels sont en cours d'enregistrement. Réessaie dans quelques minutes.",
         "storageUnsupported": "L'enregistrement a besoin d'un stockage de fichiers qui accepte les envois directs. Un admin peut le changer dans Paramètres, Stockage.",
         "storageFull": "Il n'y a plus de place dans les fichiers de ce workspace pour un enregistrement. Libère de l'espace dans le Drive.",
-        "off": "L'enregistrement des appels n'est pas activé ici."
+        "off": "L'enregistrement des appels n'est pas activé ici.",
+        "guest": "Seules les personnes de la conversation directe peuvent enregistrer cet appel."
       }
     },
     "meeting": {
@@ -27877,6 +27886,10 @@
     "invitePeople": "Personnes",
     "inviteAgents": "Agents",
     "inviteJoins": "Pas encore dans ce canal",
+    "inviteGuest": "Hors de cette conversation, rejoint seulement l'appel",
+    "guestName": "Appel direct",
+    "guestMark": "Hors de cette conversation",
+    "guestChat": "Ce chat, la transcription et l'enregistrement restent dans la conversation directe.",
     "inviteIn": "Déjà dans l'appel",
     "ringing": "Ça sonne",
     "inProgress": "Appel en cours",
@@ -27993,7 +28006,6 @@
       "fixAdmins": "Seul un admin peut régler ça.",
       "details": "{{status}}. Pourquoi {{name}} ne répond pas"
     },
-    "joiningSoon": "{{name}} arrive dans un instant",
     "capped": "Le temps de voix de ce mois est épuisé. {{name}} continue d'écouter, prend des notes et répond dans le chat. La voix revient le {{date}}.",
     "micOff": "Micro coupé",
     "cameraOffFor": "Couper la caméra de {{name}}",
@@ -28024,6 +28036,7 @@
     "ended": {
       "idle": "L'appel s'est terminé après 5 minutes de silence.",
       "ended": "L'appel est terminé.",
+      "noAnswer": "{{name}} n'a pas décroché",
       "left": "Vous avez quitté l'appel.",
       "moved": "Vous avez rejoint cet appel sur un autre appareil.",
       "removed": "Vous ne faites plus partie de l'appel.",
@@ -28061,6 +28074,8 @@
       "failed": "Je n'ai pas pu terminer. Redemande-moi dans un instant.",
       "noAi": "Je n'ai pas d'IA pour travailler en ce moment, je ne peux donc pas encore le faire. Le chat indique ce qui manque.",
       "inTurn": "Je termine d'abord autre chose. Je fais ça juste après.",
+      "inChat": "La réponse est dans le chat.",
+      "askInChat": "J'ai laissé une question dans le chat.",
       "wait": {
         "plan": "Mon abonnement a atteint sa limite. Je le ferai dès qu'elle se réinitialisera.",
         "planAt": "Mon abonnement a atteint sa limite. Je le ferai {{when}}, quand elle se réinitialisera.",

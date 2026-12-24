@@ -3222,7 +3222,6 @@
       "thinking": "正在思考",
       "working": "工作中",
       "ringing": "正在呼叫",
-      "joining": "{{name}} 马上加入",
       "sharing": "正在共享屏幕"
     },
     "watchScreen": "查看{{name}}的屏幕",

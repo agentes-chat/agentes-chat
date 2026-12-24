@@ -3502,7 +3502,6 @@
       "thinking": "Réfléchit",
       "working": "Travaille",
       "ringing": "Sonne",
-      "joining": "{{name}} arrive dans un instant",
       "sharing": "Partage son écran"
     },
     "watchScreen": "Voir l'écran de {{name}}",

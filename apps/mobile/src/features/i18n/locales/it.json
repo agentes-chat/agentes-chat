@@ -3502,7 +3502,6 @@
       "thinking": "Sta pensando",
       "working": "Sta lavorando",
       "ringing": "Squilla",
-      "joining": "{{name}} si unisce tra un attimo",
       "sharing": "Condivide lo schermo"
     },
     "watchScreen": "Guarda lo schermo di {{name}}",

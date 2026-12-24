@@ -999,7 +999,7 @@ export async function sweepMeetings(deps: CallsEngine): Promise<number> {
       meeting: callMeetings,
       call: calls,
       agentGone: sql<boolean>`exists (select 1 from call_participants p where p.call_id = ${calls.id}
-        and p.agent_id = ${callMeetings.agentId} and p.state = 'left')`,
+        and p.agent_id = ${callMeetings.agentId} and p.state in ('left', 'missed'))`,
       bringerGone: sql<boolean>`not exists (select 1 from organization_members m where m.org_id = ${calls.orgId}
         and m.user_id = ${callMeetings.byUserId})`,
     })
