@@ -42,8 +42,8 @@ interface Group<E> {
   one: boolean;
   /** The series whose clicks were seen to leave none on: a button that removes it, or a choice that lets go of it. */
   ends: Set<string>;
-  /** Who chose in it last and when, and since when it is that one's. */
-  holder?: { actor: Actor<E>; from: number; at: number };
+  /** Who chose in it last, and when. */
+  last?: { actor: Actor<E>; at: number };
 }
 type Choice<E> = {
   piece: Piece<E>;
@@ -53,7 +53,9 @@ type Choice<E> = {
   taken?: number;
   /** It was on when this agent looked, and it never clicked it. */
   seen: boolean;
-  /** What wasn't there before and came selected with it: what a panel begins with, or a thing the click added. */
+  /** When a step of this agent's was last about it. */
+  used?: number;
+  /** What wasn't there before and came with it: what a panel begins with, or a thing the click added. */
   brought: E[];
 };
 /** What a click brought up: one control in it, and what was clicked, by its name too. */
@@ -82,13 +84,20 @@ export interface Actor<E> {
   /** Until when it is in the middle of its steps, and whether all that is left of those only looks. */
   until: number;
   looks?: boolean;
-  /** The fields it wrote in them, and when: a playhead or a search is one for everybody too. */
-  wrote: Map<E, number>;
-  /** Since when it waits for others, when it last asked, and the place it is about. None: what it opens covers the page. */
+  /** Since when it has been at them without having to wait, and when it made the last one. */
+  turn?: number;
+  last?: number;
+  /** The fields it wrote in for what it has yet to do: a playhead or a search is one for everybody too. */
+  wrote: Set<E>;
+  /** Since when it waits for others, for whom and when it last asked, and the field or the place it is about. */
   since?: number;
-  wants?: { group?: Group<E>; at: number };
+  wants?: { of: Actor<E>; at: number; field?: E; group?: Group<E> };
+  /** It got back what others took, for a step it has yet to make: until then it is at all it has. */
+  due?: boolean;
   /** When it clicked what opens something over the whole page, until that is there. */
   covering?: number;
+  /** When it clicked what has drawn nothing yet, until it goes on. */
+  awaits?: number;
   /** What its last click brought up, when another agent clicked outside it, and when such a click closed it. */
   box?: Box<E> & { outside?: number; shut?: number };
 }
@@ -98,11 +107,19 @@ export const newActor = <E>(): Actor<E> => ({
   showed: new Set(),
   saw: new Map(),
   until: 0,
-  wrote: new Map(),
+  wrote: new Set(),
 });
 
+/** What goes with the one that is on of a series, by its name. */
+type Goes = {
+  all: Set<string>;
+  /** How that one is set, and no lone value elsewhere, as a playhead that moves to it. */
+  sets: Set<string>;
+  /** Fields that went on holding what somebody wrote there as another one came on. */
+  stays: Set<string>;
+};
 /** What a click did, once the page answered it. */
-type Did<E> = {
+type Did<E> = Pick<How, "back"> & {
   by: Actor<E>;
   piece: Piece<E>;
   before: Shown<E>;
@@ -111,7 +128,14 @@ type Did<E> = {
   /** What was on where something else is now. `sure`: they are of one series, so a click on it again only shows. */
   instead?: { el: E; sure: boolean };
 };
-type Effect<E> = {
+type How = {
+  dragged?: boolean;
+  /** It is no step of its agent's, and only gets back what that one had. */
+  back?: boolean;
+};
+type Effect<E> = How & {
+  /** Something was written just before it, and what that changes on the page may still be to come. */
+  late: boolean;
   by: Actor<E>;
   piece: Piece<E>;
   before: Shown<E>;
@@ -119,7 +143,6 @@ type Effect<E> = {
   /** The page's count of changes, and when it last went up. */
   count: number;
   moved?: number;
-  dragged: boolean;
   /** The parts of the page that clicks like it changed before, until one of them does. */
   expects: E[];
   /** It selected something and nothing showed that yet: how often the page had changed by then. */
@@ -147,14 +170,22 @@ const SETTLED_MS = 400;
 /** Many a page marks what is selected first and shows it a moment later: where it is known to, and where it isn't. */
 const EXPECTS_MS = 300;
 const LEARNS_MS = 200;
-/** How long one in the middle of its steps is waited for, longer when it only just got its place, and never more than this. */
-const PATIENCE_MS = 600;
-const TURN_MS = 1_000;
-const PATIENCE_MOST_MS = 3_000;
+/** What a click brings may take this long, as a panel that is loaded first. */
+const BRINGS_MS = 1_000;
+/** What somebody wrote can change other parts of the page this much later. */
+const LATE_MS = 300;
+/** Nobody waits longer than this for the others' steps. */
+const MOST_MS = 6_000;
+/** One that went on to something else keeps the place it was at for this long. */
+const KEEPS_MS = 500;
+/** With others waiting for it, one goes on from thing to thing for this long, and then gives them this long to begin. */
+const TURN_MS = 1_200;
+const YIELDS_MS = 600;
 /** One that waits asks again and again. After this long it doesn't any more. */
 const ASKS_MS = 150;
 /** More that come on at once are data, not where somebody is. */
 const PLACES = 4;
+const FEW = 2;
 /** On or off by themselves: how something is set, and no thing somebody is at. */
 const SWITCHES = /^(switch|checkbox|radio)\b/;
 /** What it is called is what it is, and many a page uses the element of one for another. */
@@ -168,15 +199,26 @@ export function familyOf(kind: string, label: string): string {
 
 export class Stage<E extends object> {
   private groups = new Map<string, Group<E>>();
+  /** Two series of which one is on at a time needn't show the same: a subtitle moves the playhead, and a clip doesn't. */
+  private goes = new Map<string, Goes>();
   /** Series and shapes whose clicks change nothing but the control itself. */
   private plain = new Set<string>();
   /** Those of which it is known that one selects something and shows nothing. */
   private silent = new Set<string>();
+  /** The series that the page never marks, of which a click was seen to select one: what was selected went off for it. */
+  private selects = new Set<string>();
   private effect?: Effect<E>;
+  /** The last click, when that had drawn nothing by the time the page stood still. */
+  private quiet?: Effect<E>;
   /** Whose box is a menu: a click anywhere outside it closes it. */
   private menus = new Set<string>();
-  /** The series that open what covers the page. */
+  /** The series that open what covers the page, and those of which a choice was seen to leave all as it was selected. */
   private covers = new Set<string>();
+  private calm = new Set<string>();
+  /** The series of which there were several as one was clicked: a menu that each of them has is about that one. */
+  private several = new Set<string>();
+  /** The fields somebody wrote in, and when. */
+  private written = new Map<E, number>();
   readonly actors = new Set<Actor<E>>();
 
   constructor(private page: Page<E>) {}
@@ -225,6 +267,39 @@ export class Stage<E extends object> {
     return !this.isPlain(piece) && this.groups.get(piece.family)?.one === true;
   }
 
+  /** The page says that it is where one is, or its clicks have shown it: one is on at a time, with a part of the page. */
+  isPlace(piece: Piece<E>) {
+    return !!piece.place || (this.isOne(piece) && this.groups.get(piece.family)?.place === true);
+  }
+  /** A tab it went to isn't on the page any more: somebody else closed the part that has it. */
+  isAway({ choices }: Actor<E>) {
+    return [...choices.values()].some(
+      ({ marked, seen, taken, piece }) =>
+        marked && !seen && taken !== undefined && piece.part && !this.page.now(piece.el),
+    );
+  }
+
+  /**
+   * A field that says nothing of what this agent chose: one for everybody, as a playhead or a search is. One that also
+   * goes with a thing is about that one again once somebody else chose another.
+   */
+  isForAll({ choices }: Actor<E>, { name = "" }: Piece<E>) {
+    return ![...choices.values()].some(({ piece, taken }) =>
+      this.goes.get(piece.family)?.[taken === undefined ? "sets" : "all"].has(name),
+    );
+  }
+
+  /**
+   * One thing's click moves this field and another's leaves it as somebody wrote it, though only one of those is on at a
+   * time: it says how none of them is set.
+   */
+  isShared({ name = "" }: Piece<E>) {
+    const stays = (goes?: Goes) => goes?.stays.has(name) && !goes.all.has(name);
+    return [...this.groups.values()].some(
+      ({ families, shown }) => shown.has(name) && [...families].some((family) => stays(this.goes.get(family))),
+    );
+  }
+
   /** Its agent has something new to do: it begins with the page as that is now. */
   begins(actor: Actor<E>) {
     actor.choices.clear();
@@ -232,26 +307,57 @@ export class Stage<E extends object> {
     actor.box = undefined;
   }
   /**
-   * It is at its steps. `ms`: how long the next one may take to come. None: they are over. `used`: what this step was
-   * on, which says that it is still at the place that shows it.
+   * It is at its steps. `ms`: how long the next one may take to come. None: they are over, or wait for a colleague
+   * (`more`). `used`: what this step was on, which says that it is still at the place that shows it.
    */
-  goesOn(actor: Actor<E>, now: number, ms: number, looks = false, used?: Piece<E>) {
+  goesOn(actor: Actor<E>, now: number, ms: number, looks = false, used?: Piece<E>, more = false) {
+    const waited = actor.since !== undefined && now - actor.since > ASKS_MS;
+    if (!ms) actor.turn = undefined;
+    else if (waited || actor.until < now) actor.turn = now;
+    else actor.turn ??= now;
     actor.until = now + ms;
+    actor.last = now;
     actor.looks = looks;
-    actor.since = actor.wants = undefined;
-    if (!ms) actor.wrote.clear();
-    // A step that only sets itself can as well be made later: those go by turns.
+    actor.since = actor.wants = actor.awaits = actor.due = undefined;
+    if (!ms && !more) actor.wrote.clear();
+    // A step that only sets itself can as well be made later.
     if (!ms || !used || this.isPlain(used)) return;
     for (const [group, choice] of actor.choices)
-      if (group.holder?.actor === actor && this.leans(group, choice, used)) group.holder.at = now;
+      if (choice.piece.el === used.el || this.leans(group, choice, used)) choice.used = now;
+  }
+
+  /** Its step is yet to be made, and it got back for it what others took: it has been waiting all along. */
+  getsBack(actor: Actor<E>, now: number, ms: number) {
+    const { since = now } = actor;
+    this.goesOn(actor, now, ms);
+    actor.since = since;
+    actor.due = true;
   }
 
   /** A click that may turn something, or a drag, about to happen. `count`: how often the page changed so far. */
-  clicks(by: Actor<E>, piece: Piece<E>, before: Shown<E>, now: number, count: number, dragged = false) {
+  clicks(by: Actor<E>, piece: Piece<E>, before: Shown<E>, now: number, count: number, how: How = {}) {
     const its = this.groups.get(piece.family);
-    const expects = its && !dragged && !before.on.has(piece.el) ? this.there(its.areas) : [];
-    this.effect = { by, piece, before, at: now, count, dragged, expects };
-    by.covering = this.covers.has(piece.family) && !dragged ? now : undefined;
+    const expects = its && !how.dragged && !before.on.has(piece.el) ? this.there(its.areas) : [];
+    const late = [...this.written.values()].some((at) => now - at < LATE_MS);
+    this.effect = { ...how, late, by, piece, before, at: now, count, expects };
+    this.quiet = undefined;
+    by.covering = this.covers.has(piece.family) && !how.dragged ? now : undefined;
+  }
+  /**
+   * What this agent goes on with wasn't there at its last click, which had drawn nothing: what came since is that
+   * click's doing, and it is to be looked at once more (`settled`).
+   */
+  resumes(actor: Actor<E>, el: E): boolean {
+    const { quiet, effect } = this;
+    if (effect || quiet?.by !== actor || quiet.before.controls.has(el)) return false;
+    this.effect = { ...quiet, late: true };
+    this.quiet = undefined;
+    return true;
+  }
+  /** Somebody writes in this field, or presses a key in it: what it says from then on is no click's doing. */
+  writes(el: E, now: number) {
+    for (const e of this.written.keys()) if (this.page.now(e) !== e) this.written.delete(e);
+    this.written.set(el, now);
   }
   private opensMenu({ menu, name = "" }: Piece<E> | Control) {
     return menu || this.menus.has(name);
@@ -325,12 +431,17 @@ export class Stage<E extends object> {
   settled(after: Shown<E>, now = Number.POSITIVE_INFINITY): Did<E> | undefined {
     const { effect } = this;
     if (!effect) return;
-    const { by, piece, before, dragged } = effect;
+    const { by, piece, before, dragged, back } = effect;
     const { el } = piece;
     const again: Again<E> = (now, old) => this.page.again?.(now, old) ?? true;
     const [gained, gone] = turned(before, after, again);
     const lost = gone.filter((e) => e !== el);
-    const shown = differing(before, after, again).filter((e) => e !== el && !gained.includes(e) && !lost.includes(e));
+    const { box } = by;
+    if (box?.covers && this.page.contains(box.el, el)) this.calm[lost.length ? "delete" : "add"](box.covers);
+    const byHand = (e: E) => (this.written.get(e) ?? Number.NEGATIVE_INFINITY) > effect.at - LATE_MS;
+    const shown = differing(before, after, again).filter(
+      (e) => e !== el && !gained.includes(e) && !lost.includes(e) && !byHand(e),
+    );
     if (gained.length + gone.length && !shown.length && !this.isIn(this.silent, piece)) {
       if (!this.groups.get(piece.family)?.areas.size && now - effect.at < LEARNS_MS) {
         effect.silent = effect.count;
@@ -340,8 +451,9 @@ export class Stage<E extends object> {
       if (piece.shape) this.silent.add(piece.shape);
     }
     this.effect = undefined;
+    if (hasSeveral(before, piece)) this.several.add(piece.family);
     const itself = before.on.has(el) !== after.on.has(el) || said(before, el) !== said(after, el);
-    const did: Did<E> = { by, piece, before, shown: [...shown, ...gained.filter((e) => e !== el)] };
+    const did: Did<E> = { by, back, piece, before, shown: [...shown, ...gained.filter((e) => e !== el)] };
     // One that is on with it, as a note in the row of its whole track, is its own doing too.
     const alone = !lost.length && did.shown.every((e) => gained.includes(e) && before.controls.has(e));
     if (itself && alone && this.independent(piece, before, after)) {
@@ -358,7 +470,10 @@ export class Stage<E extends object> {
     const places = came.filter((e) => after.controls.get(e)?.place);
     const things = came.filter((e) => !places.includes(e) && !SWITCHES.test(pieceOf(e).family));
     const marks = after.on.has(el);
-    const stood = this.standsFor(el, [...(marks ? [el] : []), ...things], lost, before);
+    // With nothing selected before, the one thing it added next to others like it.
+    const [added, ...more] = grown(things, before, after);
+    const stood =
+      this.standsFor(el, [...(marks ? [el] : []), ...things], lost, before) ?? (more.length ? undefined : added);
     const item = stood ?? (marks ? el : undefined);
     const on = [
       ...(marks ? [el] : []),
@@ -402,14 +517,16 @@ export class Stage<E extends object> {
         const control = this.stands(e) && before.controls.get(e);
         if (!control) continue;
         this.join(this.group(piece), this.group(control));
+        this.selects.add(piece.family);
         taken.add(e);
       }
     for (const e of single) {
       const control = !taken.has(e) && before.controls.get(e);
       if (control) this.groups.get(control.family)?.ends.add(piece.family);
     }
-    const main = this.group(item ? pieceOf(item) : (chosen[0] ?? piece));
-    const areas = did.shown.flatMap((e) => this.area(e, item ?? el) ?? []);
+    const head = item ? pieceOf(item) : (chosen[0] ?? piece);
+    const main = this.group(head);
+    const areas = this.changed(did.shown, item ?? el, before, effect.late);
     for (const area of areas) main.areas.add(area);
     // What came on with it, as the tab a panel begins with, says something of that panel and not of the whole page.
     for (const c of chosen) {
@@ -417,7 +534,20 @@ export class Stage<E extends object> {
       const own = group === main || group.areas.size ? undefined : this.area(c.el, item ?? el);
       if (own) group.areas.add(own);
     }
-    for (const e of did.shown) main.shown.add(after.controls.get(e)?.name ?? "");
+    const drawn = [...new Set(areas)].filter((area) => this.draws(area, did.shown, before));
+    const goes = this.goes.get(head.family) ?? { all: new Set(), sets: new Set(), stays: new Set() };
+    this.goes.set(head.family, goes);
+    for (const e of did.shown) {
+      const { name = "" } = after.controls.get(e) ?? {};
+      main.shown.add(name);
+      goes.all.add(name);
+      if (drawn.some((area) => this.page.contains(area, e))) goes.sets.add(name);
+    }
+    if (taken.size)
+      for (const e of this.written.keys()) {
+        const field = !byHand(e) && said(before, e) === said(after, e) && after.controls.get(e);
+        if (field) goes.stays.add(field.name);
+      }
     main.place ||= did.shown.length > 0;
     /** In a part that it changed in more than one place: how the thing selected now is set. */
     const isSet = (e: E) => areas.some((area, i) => areas.indexOf(area) < i && this.page.contains(area, e));
@@ -437,11 +567,13 @@ export class Stage<E extends object> {
           });
       }
       for (const choice of actor.choices.values()) if (lost.includes(choice.piece.el)) choice.taken = effect.at;
-      const back = [...actor.choices.values()].some(
-        (choice) => choice.marked && !choice.seen && lost.includes(choice.piece.el) && !this.adds(choice),
+      // The tab that a thing's panel begins with went off with it, which doesn't say what the thing is.
+      const known = [...actor.choices.values()].some(
+        (choice) =>
+          choice.marked && !choice.seen && !choice.piece.part && lost.includes(choice.piece.el) && !this.adds(choice),
       );
       // Of all that came on with its click, what it was at went off and is still there, next to what is on instead.
-      const off = back || actor.showed.has(el) ? [] : actor.came.filter((e) => lost.includes(e) && !isSet(e));
+      const off = known || actor.showed.has(el) ? [] : actor.came.filter((e) => lost.includes(e) && !isSet(e));
       const was = this.nearest(
         off.filter((e) => this.stands(e)),
         item ? [item] : things.length ? things : [el],
@@ -456,22 +588,34 @@ export class Stage<E extends object> {
       const unmarked = actor.choices.get(main);
       if (unmarked && !unmarked.marked && unmarked.piece.el !== el) unmarked.taken = effect.at;
     }
-    // One that only just got its place back has a turn again.
-    const stays = main.holder?.actor === by && by.choices.get(main)?.taken === undefined;
-    main.holder = { actor: by, from: stays ? (main.holder?.from ?? effect.at) : effect.at, at: effect.at };
+    main.last = { actor: by, at: effect.at };
     for (const [group, choice] of by.choices) if (lost.includes(choice.piece.el)) by.choices.delete(group);
     if (things.length) by.showed.clear();
     for (const e of did.shown) by.showed.add(e);
     by.came = item && item !== el ? [] : [...by.came.filter((e) => !lost.includes(e)), ...things];
     const its = item && this.group(pieceOf(item));
-    // Of one group it is at the thing itself, and not at what came on with it.
-    for (const c of chosen)
-      if (c.el === item || this.group(c) !== its)
-        this.at(by, c, after.on.has(c.el), c.el === el && stood !== el ? things : []);
+    for (const c of chosen) {
+      // Of one group it is at the thing itself, and not at what came on with it.
+      if (c.el !== item && this.group(c) === its) continue;
+      // It got its panel back, with the tab a colleague left it at: its own is the one it had there.
+      const had = back && c.el !== el ? by.choices.get(this.group(c)) : undefined;
+      if (had && !had.seen && this.again(had)) continue;
+      const brought = unsaid ? grown(did.shown, before, after) : c.el === el && stood !== el ? things : [];
+      this.at(by, c, after.on.has(c.el), brought).used = effect.at;
+    }
     // It turned that off itself.
     if (before.on.has(el) && !after.on.has(el)) by.choices.delete(this.group(piece));
+    // What it had turned in the panel of another thing says nothing of this one's, which begins as the page has it.
+    if (its && !back)
+      for (const [group, { piece: old, taken }] of by.choices) {
+        const now = taken !== undefined && group !== its && this.page.now(old.el);
+        if (now && this.there(its.areas).some((area) => this.page.contains(area, now))) by.choices.delete(group);
+      }
     // What it wrote where all write was for this.
     if (piece.acts || dragged || (item ? item !== el : !marks && !this.opensMenu(piece))) by.wrote.clear();
+    const quiet = unsaid && !drawn.length;
+    by.awaits = quiet ? effect.at : undefined;
+    this.quiet = quiet ? effect : undefined;
     return did;
   }
   /**
@@ -541,12 +685,8 @@ export class Stage<E extends object> {
    */
   turned(actor: Actor<E>, { family, name = "" }: Piece<E>, since: number) {
     return [...this.groups.values()].some(
-      ({ holder, families, areas, shown }) =>
-        !!holder &&
-        holder.actor !== actor &&
-        holder.at > since &&
-        !families.has(family) &&
-        (!areas.size || shown.has(name)),
+      ({ last, families, areas, shown }) =>
+        !!last && last.actor !== actor && last.at > since && !families.has(family) && (!areas.size || shown.has(name)),
     );
   }
   /** It wanted this one, which is on already: it is there too. */
@@ -554,8 +694,21 @@ export class Stage<E extends object> {
     this.at(actor, piece, true);
   }
 
-  /** The widest part of the page around a control that isn't around the one that shows it. */
+  /** The parts of the page a click changed, one for each control it showed or changed there. */
+  private changed(shown: E[], by: E, before: Shown<E>, late: boolean): E[] {
+    const areas = shown.flatMap((e) => this.area(e, by) ?? []);
+    if (!late || shown.filter((e) => !before.controls.has(e)).length <= FEW) return areas;
+    // Next to what it drew, a value or two that only say something else come of what was written just before.
+    return areas.filter((area) => this.draws(area, shown, before));
+  }
+  /** Whether it drew something in that part or changed several things there, and not only a value or two. */
+  private draws(area: E, shown: E[], before: Shown<E>) {
+    const those = shown.filter((e) => this.page.contains(area, e));
+    return those.length > FEW || those.some((e) => !before.controls.has(e));
+  }
+  /** The widest part of the page around a control that isn't around the one that shows it, for as long as that is there. */
   private area(el: E, by: E): E | undefined {
+    if (this.page.now(by) !== by) return;
     let area: E | undefined;
     for (let up: E | null = el; up && !this.page.contains(up, by); up = this.page.parent(up)) area = up;
     return area;
@@ -563,17 +716,25 @@ export class Stage<E extends object> {
 
   /** Whether what a control is about changes with this one of the group, which its agent chose or only saw on. */
   private leans(group: Group<E>, { piece: chosen, seen }: Choice<E>, piece: Piece<E>) {
-    if (group.families.has(piece.family)) return false;
-    // What is in a menu is done to what is selected, wherever that menu is.
-    if ((piece.acts || this.opensMenu(piece)) && !chosen.part && !seen) return true;
+    const { family, name = "" } = piece;
+    if (group.families.has(family)) return false;
+    const goes = this.goes.get(chosen.family);
+    if (goes?.stays.has(name) && !goes.all.has(name)) return false;
+    // What is in a menu is done to what is selected, wherever that menu is, unless each thing has one of its own.
+    const isMenu = piece.acts || (this.opensMenu(piece) && !this.several.has(family));
+    if (isMenu && !chosen.part && !seen) return true;
     const areas = this.there(group.areas);
     return !areas.length || areas.some((area) => this.page.contains(area, piece.el));
   }
 
-  /** This one of its choices can be had again: another agent turned it off, and it is there. */
+  /**
+   * This one of its choices can be had again: another agent turned it off, and it is there. What the page never marks
+   * only where clicks on its like were seen to select one.
+   */
   private again(choice: Choice<E>): Piece<E> | undefined {
     const { piece, marked, taken } = choice;
-    if (!marked || taken === undefined || this.isPlain(piece) || this.adds(choice)) return;
+    if (taken === undefined || (!marked && !this.selects.has(piece.family))) return;
+    if (this.isPlain(piece) || this.adds(choice)) return;
     const el = this.page.now(piece.el);
     if (!el || (TABS.test(piece.family) && this.page.name(el) !== piece.name)) return;
     piece.el = el;
@@ -583,8 +744,11 @@ export class Stage<E extends object> {
    * What to turn on again before this agent's step on a control: the first of its choices that another agent turned
    * off and the control leans on.
    */
-  lost({ choices }: Actor<E>, piece: Piece<E>): Piece<E> | undefined {
-    for (const [group, choice] of choices) {
+  lost(actor: Actor<E>, piece: Piece<E>): Piece<E> | undefined {
+    // It has its menu open, which a click on anything else would close.
+    const menu = this.menuOf(actor);
+    if (menu && this.page.contains(menu, piece.el)) return;
+    for (const [group, choice] of actor.choices) {
       if ((choice.seen && !group.place) || this.opensMenu(choice.piece) || !this.leans(group, choice, piece)) continue;
       const its = this.again(choice);
       if (its) return its;
@@ -632,7 +796,7 @@ export class Stage<E extends object> {
     for (const [group, its] of actor.choices) {
       const { piece: choice, marked, taken } = its;
       if (marked || taken === undefined || !group.areas.size) continue;
-      if (this.isPlain(choice) || !this.leans(group, its, piece)) continue;
+      if (this.isPlain(choice) || this.opensMenu(choice) || !this.leans(group, its, piece)) continue;
       // One that left the page can't be selected again.
       const el = this.page.now(choice.el);
       if (!el) continue;
@@ -641,18 +805,26 @@ export class Stage<E extends object> {
     }
   }
 
-  /** Whether clicking this takes from an agent the place it is at. Its place by now, whoever has it. */
-  private takes({ el, family }: Piece<E>, { choices, saw, looks }: Actor<E>) {
+  /** How long one waits before a click on this takes from an agent the place it is at: its place by now, whoever has it. */
+  private takes({ el, family }: Piece<E>, actor: Actor<E>, now: number) {
+    const { choices, saw, looks } = actor;
     const those = [...choices].filter(
       ([{ families, ends }, { seen }]) => (families.has(family) || ends.has(family)) && !(looks && seen),
     );
-    if (those.length) return those.some(([, choice]) => choice.piece.el !== el && this.has(choice));
+    if (those.length)
+      return those.some(([, choice]) => choice.piece.el !== el && this.isAt(actor, choice, now)) ? MOST_MS : 0;
     // Another of a series of which it saw one on: it may lean on that, unless it only looks from here.
-    return !looks && [...saw].some(([seen, series]) => seen !== el && series === family && this.page.isOn(seen));
+    const leans = !looks && [...saw].some(([on, series]) => on !== el && series === family && this.page.isOn(on));
+    return leans ? KEEPS_MS : 0;
   }
   /** Its agent is there, as far as the page tells. */
   private has({ piece, marked, taken }: Choice<E>) {
     return marked ? this.page.isOn(piece.el) : taken === undefined;
+  }
+  /** And it is still using it: its last step was about that, or one just before. */
+  private isAt({ last = 0, due }: Actor<E>, choice: Choice<E>, now: number) {
+    const { used } = choice;
+    return used !== undefined && (due || used >= last || now - used < KEEPS_MS) && this.has(choice);
   }
 
   /**
@@ -676,58 +848,98 @@ export class Stage<E extends object> {
 
   /**
    * Whether this agent's step waits for others in the middle of theirs, whose place it would take, whose menu it would
-   * close or whose field it would write over. Nobody is waited for longer than a moment.
+   * close or whose field it would write over. Whoever came first is next, and nobody waits for one that waits for it.
+   * Of two that each have what the other one needs, the one that has waited longer goes on.
    */
   waits(actor: Actor<E>, piece: Piece<E>, action: "click" | "write", now: number): boolean {
     this.learnsMenus(now);
     // Nobody else goes on until its menu closes.
     const own = this.menuOf(actor);
     if (own && this.page.contains(own, piece.el)) return false;
-    const its = this.groups.get(piece.family);
-    if (action === "click" && its && this.yields(actor, piece, its, now)) return true;
-    const covers = action === "click" && this.covers.has(piece.family);
-    const due = ({ covering = -SETTLED_MS }: Actor<E>) => now - covering < SETTLED_MS;
-    const holder = [...this.actors].find((other) => {
-      if (other === actor || other.until <= now) return false;
-      if (due(other)) return true;
-      const { box } = other;
-      if (box && this.menus.has(box.by) && this.page.shows(box.el) && !this.page.contains(box.el, piece.el))
-        return true;
-      if (covers && [...other.choices.values()].some((choice) => !choice.seen && this.has(choice))) return true;
-      if (action === "click") return !this.isPlain(piece) && this.takes(piece, other);
-      const [mine, theirs] = [actor.wrote.get(piece.el), other.wrote.get(piece.el)];
-      if (theirs === undefined || (mine !== undefined && mine < theirs)) return false;
-      // One that lost its place writes there again only once it has it back.
-      return ![...other.choices.values()].some((c) => c.taken !== undefined && !c.seen);
+    const { since = now } = actor;
+    const place: Actor<E>["wants"] & object = {
+      ...{ of: actor, at: now },
+      ...(action === "write" ? { field: piece.el } : { group: this.groups.get(piece.family) }),
+    };
+    if (this.yields(actor, piece, place, now)) {
+      actor.since = since;
+      return true;
+    }
+    const isNext = ({ since: theirs = now, wants }: Actor<E>) =>
+      theirs < since && asks(wants, now) && (place.field ?? place.group) === (wants?.field ?? wants?.group ?? 0);
+    const of = [...this.actors].find((other) => {
+      if (other === actor) return false;
+      const keeps = this.keeps(other, piece, action, now);
+      if (this.isBehind(other, actor, now) && !(keeps && (other.since ?? now) < since)) return false;
+      return now - since < (isNext(other) ? MOST_MS : keeps);
     });
-    if (!holder) return false;
-    actor.since ??= now;
-    if (action === "click") actor.wants = { ...(covers ? {} : { group: its }), at: now };
-    const waited = now - actor.since;
-    const turns = covers ? [...this.groups.values()] : its ? [its] : [];
-    // What it only just selected it has yet to use, however long it has been there.
-    const taken = turns.some(
-      ({ holder: turn }) => turn?.actor === holder && (now - turn.from < TURN_MS || now - turn.at < PATIENCE_MS),
-    );
-    // A field for all is set for what its agent does next: where a title goes, what a search is to find.
-    const fresh = due(holder) || (action === "click" ? taken : !holder.looks);
-    return waited < (fresh ? PATIENCE_MOST_MS : PATIENCE_MS);
+    if (!of) return false;
+    actor.since = since;
+    actor.wants = { ...place, of };
+    return true;
+  }
+  /** How long another one's step on this waits for this agent. */
+  private keeps(actor: Actor<E>, piece: Piece<E>, action: "click" | "write", now: number): number {
+    const { box, covering = -SETTLED_MS, awaits = -BRINGS_MS, choices } = actor;
+    if (action === "write" && this.isUsing(actor, piece, now)) return MOST_MS;
+    if (actor.until <= now) return 0;
+    if (now - covering < SETTLED_MS) return MOST_MS;
+    const menu = box && this.menus.has(box.by) && this.page.shows(box.el) ? box.el : undefined;
+    if (menu && !this.page.contains(menu, piece.el)) return MOST_MS;
+    if (action === "write" || this.isPlain(piece)) return 0;
+    if (now - awaits < BRINGS_MS) return MOST_MS;
+    const covers = this.covers.has(piece.family) && !this.calm.has(piece.family);
+    if (covers && [...choices.values()].some((c) => !c.seen && this.isAt(actor, c, now))) return MOST_MS;
+    return this.takes(piece, actor, now);
+  }
+  /** It goes on waiting, though something covers the page and nobody can ask for what is under it. */
+  stillWaits({ wants }: Actor<E>, now: number) {
+    if (wants) wants.at = now;
+  }
+  /** Whether this one waits for that one, or for one that does. */
+  private isBehind({ wants }: Actor<E>, actor: Actor<E>, now: number, left = this.actors.size): boolean {
+    if (!wants || !asks(wants, now) || !left) return false;
+    return wants.of === actor || this.isBehind(wants.of, actor, now, left - 1);
   }
   /**
-   * It has had its turn and is about to go on to the next thing, while others wait for the place: now they lose the
-   * least by it, and so does it.
+   * A field for all is set for what its agent does next: where a title goes, what a search is to find. One that has to
+   * wait before that writes it again if somebody else needs it meanwhile (`isForAll`).
    */
-  private yields(actor: Actor<E>, { el }: Piece<E>, its: Group<E>, now: number) {
-    const [turn, at] = [its.holder, actor.choices.get(its)];
-    if (turn?.actor !== actor || now - turn.from < TURN_MS || !at || at.piece.el === el || !this.has(at)) return false;
-    const waits = ({ wants }: Actor<E>) => !!wants && now - wants.at < ASKS_MS && (!wants.group || wants.group === its);
-    if (![...this.actors].some((other) => other !== actor && waits(other))) return false;
+  private isUsing(actor: Actor<E>, piece: Piece<E>, now: number) {
+    const { wrote, until, wants, choices } = actor;
+    if (!wrote.has(piece.el)) return false;
+    if (this.isForAll(actor, piece)) return until > now && !asks(wants, now);
+    // One that lost what the field is about writes there again only once it has that back.
+    const lost = [...choices.values()].some(
+      (c) => c.taken !== undefined && this.goes.get(c.piece.family)?.all.has(piece.name ?? ""),
+    );
+    return !lost && (until > now || asks(wants, now));
+  }
+  /**
+   * It has had its turn and is about to go on to its next thing, while others wait for it: now they lose the least by
+   * it, and so does it. Of several at work in one place each gives way to one that has waited that long for it.
+   */
+  private yields(actor: Actor<E>, piece: Piece<E>, { field, group }: Partial<Actor<E>["wants"] & object>, now: number) {
+    const { turn = now, since = now } = actor;
+    const at = group && actor.choices.get(group);
+    const next = field
+      ? !actor.wrote.has(field) && this.isForAll(actor, piece)
+      : !!at && at.piece.el !== piece.el && this.has(at);
+    if (!next || now - since >= YIELDS_MS) return false;
+    const isDue = ({ wants, since: from = now }: Actor<E>) => {
+      if (!wants || !asks(wants, now)) return false;
+      const its = wants.group && actor.choices.get(wants.group);
+      const long = now - from >= TURN_MS;
+      return wants.of === actor ? long || now - turn >= TURN_MS : long && !!its && this.has(its);
+    };
+    if (![...this.actors].some(isDue)) return false;
     actor.until = now;
-    actor.since ??= now;
-    return now - actor.since < PATIENCE_MS;
+    return true;
   }
 }
 
+/** It waits, and asked just now. */
+const asks = <E>(wants: Actor<E>["wants"], now: number) => !!wants && now - wants.at < ASKS_MS;
 const said = <E>({ controls }: Shown<E>, el: E) => {
   const control = controls.get(el);
   return control && `${control.name}${control.holds}`;
@@ -740,6 +952,11 @@ const hasSeveral = <E>({ controls }: Shown<E>, { family }: Pick<Control, "family
 function onlyOne<E>({ on, controls }: Shown<E>, el: E) {
   const own = controls.get(el);
   return !!own && ![...on].some((e) => e !== el && alike(own, controls.get(e)));
+}
+/** Of what a click showed, those that weren't there and stand with others of their series that were: it added them. */
+function grown<E>(shown: E[], before: Shown<E>, after: Shown<E>): E[] {
+  const stay = new Set([...before.controls].flatMap(([e, { family }]) => (after.controls.has(e) ? family : [])));
+  return shown.filter((e) => !before.controls.has(e) && stay.has(after.controls.get(e)?.family ?? ""));
 }
 type Says<E> = (el: E) => string | undefined;
 type Again<E> = (now: E, old: E) => boolean;

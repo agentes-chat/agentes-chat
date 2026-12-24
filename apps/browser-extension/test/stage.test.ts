@@ -50,12 +50,12 @@ function page(...els: El[]) {
     stage.shows(actor, shown());
     return actor;
   };
-  const click = (actor: Actor<El>, el: El, rest = 400) => {
-    if (!stage.isPlain(piece(el))) stage.clicks(actor, piece(el), shown(), now, 0);
+  const click = (actor: Actor<El>, el: El, rest = 400, back = false) => {
+    if (!stage.isPlain(piece(el))) stage.clicks(actor, piece(el), shown(), now, 0, { back });
     el.click?.();
-    const did = stage.settled(shown());
-    stage.goesOn(actor, now, rest);
-    return did;
+    if (back) stage.getsBack(actor, now, rest);
+    else stage.goesOn(actor, now, rest);
+    return stage.settled(shown());
   };
   return {
     stage,
@@ -64,6 +64,7 @@ function page(...els: El[]) {
     click,
     /** A step of its own on this one, which turns nothing. */
     uses: (actor: Actor<El>, el: El) => stage.goesOn(actor, now, 400, false, piece(el)),
+    settles: () => stage.settled(shown()),
     lost: (actor: Actor<El>, el: El) => stage.lost(actor, piece(el))?.el.name,
     waits: (actor: Actor<El>, el: El, action: "click" | "write" = "click") =>
       stage.waits(actor, piece(el), action, now),
@@ -82,18 +83,18 @@ const tabs = (all: El[], then?: (on: El) => void) => {
   return all;
 };
 
-function editor() {
+function editor(...names: string[]) {
   const [left, right, top]: El[] = [{ name: "left" }, { name: "right" }, { name: "top" }];
   const title: El = { name: "text Título", box: right, holds: "" };
   const project: El = { name: "text Projeto", box: top, holds: "Maré" };
   const texts: Record<string, string> = {};
   const clips = tabs(
-    ["beach.mp4", "waves.mp4"].map((n) => ({ name: `button Select clip ${n}`, box: left, on: false })),
+    ["beach.mp4", "waves.mp4", ...names].map((n) => ({ name: `button Select clip ${n}`, box: left, on: false })),
     (on) => {
       title.holds = texts[on.name] ?? on.name;
     },
-  ) as [El, El];
-  return { ...page(...clips, title, project), beach: clips[0], waves: clips[1], title, project };
+  ) as [El, El, ...El[]];
+  return { ...page(...clips, title, project), clips, beach: clips[0], waves: clips[1], title, project };
 }
 
 test("words an agent read are looked for in the tab they were in, once a colleague has turned it", () => {
@@ -110,6 +111,59 @@ test("words an agent read are looked for in the tab they were in, once a colleag
   click(otto, captions);
   click(bia, effects);
   expect(showed()).toEqual([captions.name, transcript.name]);
+});
+
+test("a tab an agent went to is behind what a colleague closed it with, though the page doesn't say that it is a place", () => {
+  const inner = tabs(
+    ["Transcript", "Captions"].map((name, i) => ({ name: `tab ${name}`, place: true, part: true, on: !i })),
+  ) as [El, El];
+  const [media, words] = tabs(
+    ["Media", "Words"].map((name, i) => ({ name: `button ${name}`, on: !!i })),
+    (on) => {
+      for (const tab of inner) tab.gone = on !== words;
+    },
+  ) as [El, El];
+  const { stage, piece, agent, click } = page(media, words, ...inner);
+  const [nina, theo] = [agent(), agent()];
+  click(nina, inner[1]);
+  expect(stage.isAway(nina)).toBe(false);
+  click(theo, media);
+  expect(stage.isAway(nina)).toBe(true);
+  expect(stage.showed(nina, (el) => stage.isPlace(piece(el)))).toEqual([words]);
+});
+
+test("whoever gets its panel back is at the tab it had there, and not at the one a colleague left", () => {
+  const list: El = { name: "list" };
+  const line: El = { name: "button Line 1", box: list, gone: true };
+  const inner = tabs(
+    ["Transcript", "Captions"].map((name, i) => ({ name: `tab ${name}`, place: true, part: true, on: !i })),
+    (on) => {
+      line.gone = on !== inner[1];
+    },
+  ) as [El, El];
+  const [media, words] = tabs(
+    ["Media", "Words"].map((name, i) => ({ name: `button ${name}`, on: !!i })),
+    (on) => {
+      for (const tab of inner) tab.gone = on !== words;
+      line.gone = on !== words || !inner[1].on;
+    },
+  ) as [El, El];
+  const { agent, click, lost } = page(media, words, ...inner, line);
+  const [nina, theo] = [agent(), agent()];
+  const leaves = () => {
+    click(theo, words);
+    click(theo, inner[0]);
+    click(theo, media);
+  };
+  click(nina, inner[1]);
+  leaves();
+  click(nina, words, 400, true);
+  expect(inner[0].on).toBe(true);
+  expect(lost(nina, line)).toBe("tab Captions");
+  // One that opens the panel itself goes on with what it finds there.
+  leaves();
+  click(nina, words);
+  expect(lost(nina, line)).toBeUndefined();
 });
 
 test("what another agent selected is turned back for a step that leans on it, and only for one that does", () => {
@@ -138,37 +192,132 @@ test("a click that takes a place waits while its owner is at its steps, and not 
   click(bia, beach, 5_000);
   expect(waits(theo, waves)).toBe(true);
   expect(waits(theo, beach)).toBe(false);
-  pass(1_100);
+  pass(5_100);
   expect(waits(theo, waves)).toBe(false);
-  stage.goesOn(theo, 1_100, 400);
-  stage.goesOn(bia, 1_100, 0);
+  stage.goesOn(theo, 5_100, 400);
+  stage.goesOn(bia, 5_100, 0);
   pass(500);
   expect(waits(bia, beach)).toBe(false);
 });
 
-test("two at work for long in one place have it by turns, not a step each", () => {
-  const { agent, click, waits, pass, stage, beach, waves } = editor();
-  const [bia, theo] = [agent(), agent()];
-  const works = [
-    [bia, beach],
-    [theo, waves],
-  ] as const;
-  // Learned: one takes the place of the other.
-  for (const [actor, clip] of works) click(actor, clip);
-  const turns = [0];
-  let on: Actor<El> = theo;
-  for (let at = 0; at < 60; at++, pass(100)) {
-    const next = works.find(([actor, clip]) => actor !== on && !waits(actor, clip));
-    if (next) {
-      click(...next);
-      on = next[0];
-      turns.push(0);
-    } else stage.goesOn(on, at * 100, 400);
-    turns[turns.length - 1] = (turns.at(-1) ?? 0) + 1;
-  }
-  // Each has it for about a second: ten steps, not one.
+test("two at work in one place have it by turns, several things each, and none is left in the middle of one", () => {
+  const { agent, click, uses, lost, waits, pass, clips, title } = editor("dunes.mp4", "sky.mp4");
+  const turns: { actor: Actor<El>; steps: number }[] = [];
+  // A thing is a clip selected and two steps on it. Each goes from one of its two clips to the other.
+  const works = [0, 1].map((i) => ({ actor: agent(), step: 0, own: clips.slice(2 * i, 2 * i + 2) }));
+  for (let at = 0; at < 80; at++, pass(100))
+    for (const work of works) {
+      const { actor, step, own } = work;
+      const clip = own[Math.floor(step / 3) % 2] as El;
+      if (step % 3) {
+        expect(lost(actor, title)).toBeUndefined();
+        uses(actor, title);
+      } else if (waits(actor, clip)) continue;
+      else click(actor, clip);
+      work.step++;
+      if (turns.at(-1)?.actor !== actor) turns.push({ actor, steps: 0 });
+      (turns.at(-1) as { steps: number }).steps++;
+    }
   expect(turns.length).toBeGreaterThan(4);
-  for (const steps of turns.slice(1, -1)) expect([6, 7, 8, 9, 10, 11]).toContain(steps);
+  for (const { steps } of turns.slice(0, -1)) expect([12, 15]).toContain(steps);
+});
+
+test("whoever has waited long for a place has it from all that work there, though these wait for each other too", () => {
+  const [rail, library, top]: El[] = [{ name: "rail" }, { name: "library" }, { name: "top" }];
+  const file: El = { name: "button Add intro", box: library, acts: true };
+  const [media, words] = tabs(
+    ["Media", "Words"].map((name, i): El => ({ name: `tab ${name}`, place: true, part: true, box: rail, on: !i })),
+    (on) => {
+      file.gone = on !== media;
+    },
+  ) as [El, El];
+  const cursor: El = { name: "text Cursor", box: top };
+  const { agent, click, uses, waits, pass, stage, piece } = page(media, words, file, cursor);
+  const [nina, ...others] = [agent(), agent(), agent()] as [Actor<El>, ...Actor<El>[]];
+  for (const el of [words, media]) click(nina, el);
+  // A thing of theirs: where it goes, which is one field for both, and three steps with the file.
+  const works = others.map((actor) => ({ actor, step: 0 }));
+  for (const { actor } of works) stage.joins(actor, piece(media));
+  let ms = 0;
+  for (; ms < 8_000; ms += 100, pass(100)) {
+    for (const work of works) {
+      const { actor, step } = work;
+      if (step % 4) {
+        click(actor, file);
+        uses(actor, file);
+      } else if (waits(actor, cursor, "write")) continue;
+      else {
+        uses(actor, cursor);
+        actor.wrote.add(cursor);
+      }
+      work.step++;
+    }
+    if (ms > 500 && !waits(nina, words)) break;
+  }
+  expect(ms).toBeLessThan(3_000);
+});
+
+test("of two that each need what the other has, the one that has waited longer goes on", () => {
+  const { beach, waves, title } = editor();
+  const [media, words] = tabs(
+    ["Media", "Words"].map((name): El => ({ name: `tab ${name}`, place: true, part: true, box: { name: "rail" } })),
+  ) as [El, El];
+  const { agent, click, waits, uses, pass } = page(beach, waves, title, media, words);
+  const [bia, theo] = [agent(), agent()];
+  // Learned: of each two one is on at a time.
+  for (const el of [waves, beach, words, media]) click(bia, el);
+  click(theo, words);
+  click(bia, beach);
+  expect(waits(theo, waves)).toBe(true);
+  expect(waits(bia, media)).toBe(false);
+  pass(100);
+  expect(waits(theo, waves)).toBe(true);
+  expect(waits(bia, media)).toBe(true);
+  expect(waits(theo, waves)).toBe(false);
+  // Once she waits no more he is the one that is waited for.
+  pass(200);
+  uses(theo, words);
+  expect(waits(bia, media)).toBe(true);
+});
+
+test("what one got back for a step it has yet to make is kept for that, and it has waited for it all along", () => {
+  const { beach, waves, title } = editor();
+  const [text, captions] = tabs(
+    ["Text", "Captions"].map((name, i): El => ({ name: `tab ${name}`, place: true, part: true, on: !!i })),
+  ) as [El, El];
+  const [media, words] = tabs(
+    ["Media", "Words"].map((name, i): El => ({ name: `button ${name}`, on: !!i })),
+    (on) => {
+      for (const tab of [text, captions]) tab.gone = on !== words;
+    },
+  ) as [El, El];
+  const { agent, click, uses, waits, pass } = page(beach, waves, title, media, words, text, captions);
+  const [bia, nina, lia] = [agent(), agent(), agent()];
+  for (const el of [waves, beach, media, words, text, captions]) click(bia, el);
+  click(nina, captions);
+  pass(1_000);
+  click(bia, media);
+  // Nina's next step is on a clip, once she has her captions again: Bia is at both.
+  for (let ms = 0; ms < 2_900; ms += 100, pass(100)) {
+    uses(bia, media);
+    expect(waits(nina, words)).toBe(true);
+  }
+  pass(400);
+  click(bia, beach);
+  click(nina, words, 800, true);
+  expect(captions.on).toBe(true);
+  expect(waits(nina, waves)).toBe(true);
+  pass(600);
+  expect(waits(lia, text)).toBe(true);
+  // Six seconds in all are the most that anybody waits.
+  for (let ms = 0; ms < 2_300; ms += 100, pass(100)) {
+    uses(bia, beach);
+    waits(nina, waves);
+  }
+  expect(waits(nina, waves)).toBe(false);
+  // The panel she had back first is still hers as she gets the next thing back.
+  click(nina, waves, 800, true);
+  expect(waits(lia, media)).toBe(true);
 });
 
 test("one that goes on using what it selected keeps it until it is done, and what it does elsewhere keeps nothing", () => {
@@ -185,7 +334,7 @@ test("one that goes on using what it selected keeps it until it is done, and wha
     }
     return ms;
   };
-  expect([waited("project"), waited("title")]).toEqual([1_000, 3_000]);
+  expect([waited("project"), waited("title")]).toEqual([500, 6_000]);
 });
 
 test("a line of a list that the page never marks has the place of what was selected before", () => {
@@ -205,6 +354,119 @@ test("a line of a list that the page never marks has the place of what was selec
   expect([lost(bia, title), waits(bia, beach)]).toEqual([beach.name, true]);
   click(bia, beach);
   expect([stage.displaced(nina, piece(title))?.el, waits(nina, first)]).toEqual([first, true]);
+  // Its click was seen to select it, so that is done again for her.
+  expect(lost(nina, title)).toBe(first.name);
+});
+
+test("what the page never marks is not clicked again where that adds something each time", () => {
+  const { beach, waves, title } = editor();
+  const presets = ["Big", "Small"].map((n): El => ({ name: `button Preset text ${n}`, box: { name: "list" } }));
+  const [made]: El[] = [{ name: "button Select clip Your title", box: beach.box, gone: true }];
+  for (const el of presets)
+    el.click = () => {
+      beach.on = waves.on = (made as El).gone = false;
+      title.holds = el.name;
+    };
+  const { agent, click, lost } = page(beach, waves, made as El, title, ...presets);
+  const [lia, bia] = [agent(), agent()];
+  click(bia, beach);
+  click(lia, presets[0] as El);
+  click(bia, beach);
+  expect(lost(lia, title)).toBeUndefined();
+});
+
+test("a new thing's panel begins as the page has it, whatever its agent had turned in another one's", () => {
+  const [line, panel]: [El, El] = [{ name: "line" }, { name: "panel" }];
+  const [text, move] = tabs(
+    ["Text", "Move"].map((n) => ({ name: `tab ${n}`, box: panel, place: true, part: true, gone: true })),
+  ) as [El, El];
+  const field: El = { name: "text Words", box: panel, gone: true };
+  const [one, two, song] = tabs(
+    ["title One", "title Two", "song"].map((n) => ({ name: `button Select ${n}`, box: line, on: false })),
+    (on) => {
+      for (const el of [text, move, field]) el.gone = on === song;
+      [text.on, move.on, field.holds] = [on !== song, false, on.name];
+    },
+  ) as [El, El, El];
+  const { agent, click, lost } = page(one, two, song, text, move, field);
+  const [lia, theo] = [agent(), agent()];
+  click(lia, one);
+  click(lia, move);
+  click(theo, song);
+  // Back at the first one it is that tab again, and of the second one she has seen none yet.
+  click(lia, one, 400, true);
+  expect(lost(lia, field)).toBe(move.name);
+  click(lia, two);
+  expect(lost(lia, field)).toBeUndefined();
+});
+
+test("a playhead and a menu that each thing has are not about what is selected", () => {
+  const { beach, waves, title } = editor();
+  const monitor: El = { name: "monitor" };
+  const playhead: El = { name: "text Playhead", box: monitor, holds: "0:00" };
+  const handles: El = { name: "button Resize", box: monitor, gone: true };
+  const files = ["a", "b"].map(
+    (n): El => ({ name: `button Actions for ${n}.mp4`, box: { name: "library" }, menu: true }),
+  );
+  const clip: El = { name: "button Clip", box: { name: "bar" }, menu: true };
+  const add: El = { name: "menuitem Add", acts: true };
+  const { agent, stage, click, lost, pass } = page(beach, waves, title, playhead, handles, clip, add, ...files);
+  const [bia, theo] = [agent(), agent()];
+  const [file] = files as [El];
+  const selects = [beach.click, waves.click];
+  beach.click = () => {
+    selects[0]?.();
+    handles.gone = false;
+  };
+  click(bia, beach);
+  click(theo, waves);
+  // The clip's handles are drawn next to the playhead, so nobody knows yet.
+  expect([playhead, file, clip].map((el) => lost(bia, el))).toEqual([beach.name, beach.name, beach.name]);
+  stage.writes(playhead, 0);
+  playhead.holds = "3:25";
+  pass(400);
+  click(bia, file);
+  click(bia, beach);
+  click(theo, waves);
+  expect([playhead, file, clip, title].map((el) => lost(bia, el))).toEqual([
+    undefined,
+    undefined,
+    beach.name,
+    beach.name,
+  ]);
+  // Neither is what stands in that menu once she has it open.
+  expect(lost(bia, add)).toBe(beach.name);
+  stage.opens(bia, { el: add, one: add, from: file, by: file.name }, true);
+  expect(lost(bia, add)).toBeUndefined();
+});
+
+test("a panel that comes long after its click is that click's, and until then nobody takes its place", () => {
+  const { beach, waves, title } = editor();
+  const colour: El = { name: "button Colour", box: { name: "right" }, gone: true };
+  // That its click also moves the playhead there shows nothing of the caption.
+  const playhead: El = { name: "text Playhead", box: { name: "monitor" }, holds: "0:00" };
+  const list: El = { name: "list" };
+  const captions = [1, 2].map((n): El => ({ name: `button Edit caption ${n}`, box: list }));
+  for (const el of captions)
+    el.click = () => {
+      beach.on = waves.on = false;
+      playhead.holds = el.name;
+    };
+  const all = page(beach, waves, title, colour, playhead, ...captions);
+  const { agent, click, waits, pass, stage, piece, settles } = all;
+  const [nina, bia] = [agent(), agent()];
+  const [first] = captions as [El];
+  click(bia, beach, 0);
+  click(nina, first, 900);
+  pass(300);
+  expect([waits(bia, beach), waits(bia, title, "write")]).toEqual([true, false]);
+  expect(stage.resumes(nina, title)).toBe(false);
+  colour.gone = false;
+  expect([stage.resumes(bia, colour), stage.resumes(nina, colour)]).toEqual([false, true]);
+  settles();
+  stage.goesOn(nina, 300, 400, false, piece(colour));
+  click(bia, beach);
+  expect(stage.displaced(nina, piece(colour))?.el).toBe(first);
 });
 
 test("where the page says nothing of what is selected, a step on another's selection is stopped", () => {
@@ -365,11 +627,122 @@ test("an item that comes selected is where its maker is, and a field just writte
   all.pass(1_000);
   all.click(otto, beach);
   expect(all.lost(nina, title)).toBe("button Select clip Text");
-  otto.wrote.set(playhead, 0);
+  otto.wrote.add(playhead);
   expect(all.waits(nina, playhead, "write")).toBe(true);
   all.stage.goesOn(otto, 1_000, 0);
   expect(all.waits(nina, playhead, "write")).toBe(false);
   expect([lost(lia, title), waits(lia, title), stage.pending]).toEqual([undefined, false, false]);
+});
+
+test("what one wrote before it waits for a colleague keeps nobody, and is not forgotten until its steps are over", () => {
+  const { agent, stage, waits, project } = editor();
+  const [nina, otto] = [agent(), agent()];
+  nina.wrote.add(project);
+  stage.goesOn(nina, 0, 0, false, undefined, true);
+  expect([waits(otto, project, "write"), nina.wrote.has(project)]).toEqual([false, true]);
+  stage.goesOn(nina, 0, 0);
+  expect(nina.wrote.has(project)).toBe(false);
+});
+
+test("a field for all holds what one wrote until that one has used it, and who came first is next", () => {
+  const { beach, waves, title } = editor();
+  const [playhead, menu]: [El, El] = [
+    { name: "text Playhead", box: { name: "monitor" } },
+    { name: "menu", gone: true },
+  ];
+  const add: El = { name: "menuitem Add", box: menu, acts: true, gone: true };
+  const file: El = { name: "button Actions for file.mp4", box: { name: "library" } };
+  const show = (on: boolean) => {
+    menu.gone = add.gone = !on;
+  };
+  file.click = () => show(true);
+  add.click = () => show(false);
+  const { agent, click, waits, pass, stage, piece } = page(beach, waves, title, playhead, add, file);
+  const [bia, theo, lia] = [agent(), agent(), agent()];
+  // She lost her clip to him, which says nothing of what she writes elsewhere.
+  click(bia, beach);
+  click(theo, waves);
+  const asks = (actor: Actor<El>) => waits(actor, playhead, "write");
+  bia.wrote.add(playhead);
+  expect(asks(theo)).toBe(true);
+  pass(100);
+  expect([asks(lia), asks(theo)]).toEqual([true, true]);
+  // The menu covers the page for him too, who gets nowhere before her.
+  const adds = () => {
+    click(bia, file);
+    stage.opens(bia, { el: menu, one: add, from: file, by: file.name, covers: piece(file).family }, true);
+    click(bia, add);
+  };
+  adds();
+  expect([asks(lia), asks(theo)]).toEqual([true, false]);
+  expect(waits(bia, file)).toBe(false);
+  // He has to wait for something else before he can use it: she needn't, since he can write it again.
+  stage.goesOn(theo, 200, 400);
+  theo.wrote.add(playhead);
+  expect(asks(lia)).toBe(true);
+  click(bia, beach);
+  expect([waits(theo, waves), asks(lia)]).toEqual([true, false]);
+});
+
+test("a playhead that goes with what one selects is a field for all, and how that is set isn't", () => {
+  const [list, panel]: [El, El] = [{ name: "list" }, { name: "panel" }];
+  const playhead: El = { name: "text Playhead", box: { name: "monitor" }, holds: "0:00" };
+  const font: El = { name: "text Font", box: panel };
+  const set = [font, { name: "text Size", box: panel }, { name: "text Color", box: panel }];
+  const [first, second] = tabs(
+    [1, 2].map((n) => ({ name: `button Line ${n}`, box: list, on: false })),
+    (on) => {
+      for (const el of [playhead, ...set]) el.holds = on.name;
+    },
+  ) as [El, El];
+  const { stage, piece, agent, click } = page(first, second, playhead, ...set);
+  const [nina, theo] = [agent(), agent()];
+  const isForAll = () => [playhead, font].map((el) => stage.isForAll(nina, piece(el)));
+  click(nina, first);
+  expect(isForAll()).toEqual([true, false]);
+  // It says where his line is by now.
+  click(theo, second);
+  expect(isForAll()).toEqual([false, false]);
+});
+
+test("a playhead that a line moves, and a clip leaves as it was written, says how neither is set", () => {
+  const { beach, waves, title } = editor();
+  const playhead: El = { name: "text Playhead", box: { name: "monitor" }, holds: "0:00" };
+  const lines = [1, 2].map((n): El => ({ name: `button Line ${n}`, box: { name: "captions" } }));
+  for (const line of lines)
+    line.click = () => {
+      beach.on = waves.on = false;
+      playhead.holds = title.holds = line.name;
+    };
+  const { stage, piece, agent, click, pass } = page(beach, waves, title, playhead, ...lines);
+  const [bia, nina] = [agent(), agent()];
+  const isShared = () => [playhead, title].map((el) => stage.isShared(piece(el)));
+  click(bia, beach);
+  stage.writes(playhead, 0);
+  playhead.holds = "3:25";
+  pass(400);
+  click(bia, waves);
+  expect(isShared()).toEqual([false, false]);
+  click(nina, lines[0] as El);
+  expect(isShared()).toEqual([true, false]);
+});
+
+test("what somebody writes while the page answers a click is no doing of that click", () => {
+  const { beach, waves, title } = editor();
+  const playhead: El = { name: "text Playhead", box: { name: "monitor" }, holds: "0:00" };
+  const { stage, piece, agent, click } = page(beach, waves, title, playhead);
+  const [bia, theo] = [agent(), agent()];
+  const selects = beach.click;
+  beach.click = () => {
+    selects?.();
+    stage.writes(playhead, 0);
+    playhead.holds = "3:25";
+  };
+  click(bia, beach);
+  click(theo, waves);
+  // Her clip is no longer the one that is selected, and what she writes there still goes for what she does next.
+  expect(stage.isForAll(bia, piece(playhead))).toBe(true);
+  expect(stage.isForAll(bia, piece(title))).toBe(false);
 });
 
 test("a part an agent only saw open is kept for it while it works, not once all it has left is to look", () => {
@@ -483,7 +856,8 @@ test("of all that comes on with what a button added, its agent goes back to the 
   ];
   const setting = (name: string, box?: El): El => ({ name, box, gone: true });
   const [center, left] = [setting("button Align center", panel), setting("button Align left", panel)];
-  const settings = [center, left, setting("button Lock ratio", preview), setting("tab Text", panel)];
+  const begins = { ...setting("tab Text", panel), place: true, part: true };
+  const settings = [center, left, setting("button Lock ratio", preview), begins];
   const words = setting("text Words", panel);
   const items: El[] = ["clip beach.mp4", "title Hello", "title Bye"].map((n) => ({
     name: `button Select ${n}`,
@@ -491,10 +865,12 @@ test("of all that comes on with what a button added, its agent goes back to the 
     gone: n.startsWith("title"),
   }));
   const [clip, hello, bye] = items as [El, El, El];
-  const select = (one: El) => {
+  // A title added later has a track of its own, whose lock is drawn next to it.
+  const lock = setting("button Lock track", line);
+  const select = (one?: El) => {
     for (const el of items) el.on = el === one;
-    for (const el of [...settings, words]) el.gone = one === clip;
-    for (const el of settings) el.on = one !== clip && el !== (one === bye ? center : left);
+    for (const el of [...settings, words]) el.gone = !one || one === clip;
+    for (const el of settings) el.on = !el.gone && el !== (one === bye ? center : left);
   };
   for (const el of items) el.click = () => select(el);
   const adds = (item: El, name: string): El => ({
@@ -502,14 +878,20 @@ test("of all that comes on with what a button added, its agent goes back to the 
     box: root,
     click: () => {
       item.gone = false;
+      lock.gone = item !== bye;
       select(item);
     },
   });
   const [add, other] = [adds(hello, "button Big title"), adds(bye, "button Small title")];
-  for (const next of [clip, other]) {
-    for (const item of [hello, bye]) item.gone = true;
-    select(clip);
-    const { agent, stage, click, lost } = page(...items, ...settings, words, add, other);
+  for (const [first, next] of [
+    [clip, clip],
+    [clip, other],
+    [undefined, clip],
+    [undefined, other],
+  ] as [El | undefined, El][]) {
+    for (const item of [hello, bye, lock]) item.gone = true;
+    select(first);
+    const { agent, stage, click, lost } = page(...items, ...settings, words, lock, add, other);
     const [nina, lia] = [agent(), agent()];
     click(nina, add);
     // The panel is gone, or it is there with somebody else's title, which is aligned in another way.
@@ -520,7 +902,7 @@ test("of all that comes on with what a button added, its agent goes back to the 
   }
 });
 
-test("a place taken again right after it was had back is had again, with a turn of its own", () => {
+test("a place taken again right after it was had back is had again, and kept", () => {
   const { agent, stage, click, waits, pass, beach, waves } = editor();
   const [bia, theo] = [agent(), agent()];
   const both = [
@@ -540,7 +922,7 @@ test("a place taken again right after it was had back is had again, with a turn 
   expect(waits(theo, waves)).toBe(true);
   pass(900);
   expect(waits(theo, waves)).toBe(true);
-  pass(200);
+  pass(4_200);
   expect(waits(theo, waves)).toBe(false);
 });
 
