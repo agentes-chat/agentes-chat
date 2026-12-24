@@ -16,11 +16,8 @@ export function fieldEdges(scheme: Scheme, moreContrast = false) {
 export type FieldEdges = ReturnType<typeof fieldEdges>;
 
 /** When Android's search bar grows into the screen header its fill stays, but the edge goes away. */
-export function searchBarSurface(colors: AppColors, edges: FieldEdges, mode: "bar" | "raised" | "expanded") {
-  return {
-    backgroundColor: mode === "raised" ? colors.raised : colors.tonal,
-    ...(mode === "expanded" ? null : edges?.shadow),
-  };
+export function searchBarSurface(colors: AppColors, edges: FieldEdges, mode: "bar" | "expanded") {
+  return { backgroundColor: colors.tonal, ...(mode === "expanded" ? null : edges?.shadow) };
 }
 
 /** A search field's hint: Android's stands on the tonal fill, where the muted ink would be under 4.5:1 in light. */

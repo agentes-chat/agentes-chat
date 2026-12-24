@@ -284,7 +284,6 @@ export function EndpointForm({
                 onChangeText={search}
                 placeholder={t("endpoint.search")}
                 accessibilityLabel={t("endpoint.search")}
-                raised
               />
             ) : null}
             {shown.length === 0 ? (

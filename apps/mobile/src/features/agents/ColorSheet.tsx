@@ -3,12 +3,11 @@ import { Canvas, RoundedRect, LinearGradient as SkiaGradient, vec } from "@shopi
 import { LinearGradient } from "expo-linear-gradient";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import { Button, fieldText, Sheet, TOUCH } from "@/ui";
-import { useColors } from "../shared/hooks";
+import { Button, CODE_INPUT, Sheet, TextField, TOUCH } from "@/ui";
 import { SheetTitle } from "../shared/PromptForm";
 import { hsvRgb, rgbHex, tileOf } from "./color-pick";
 
@@ -52,7 +51,6 @@ export function ColorSheet({
   title?: string;
 }) {
   const { t } = useTranslation();
-  const c = useColors();
   // The color as last let go of, or typed: what the field, the screen reader and Done read.
   const [hsv, setHsv] = useState<[number, number, number]>(() => hexToHsv(pickerStart(value)));
   const [text, setText] = useState<string>(hsvToHex(...hsv));
@@ -215,7 +213,9 @@ export function ColorSheet({
               <SkiaGradient start={vec(0, 0)} end={vec(0, TILE)} colors={tile} />
             </RoundedRect>
           </Canvas>
-          <TextInput
+          <TextField
+            bare
+            label={t("look.hex")}
             value={text}
             onChangeText={(raw) => {
               const next = raw.trim().startsWith("#") ? raw.trim() : `#${raw.trim()}`;
@@ -232,10 +232,8 @@ export function ColorSheet({
             onEndEditing={() => setText(hex)}
             onSubmitEditing={done}
             maxLength={7}
-            autoCapitalize="none"
-            autoCorrect={false}
-            accessibilityLabel={t("look.hex")}
-            style={[styles.hex, fieldText("body"), { backgroundColor: c.raised, color: c.ink, borderColor: c.line }]}
+            {...CODE_INPUT}
+            style={styles.hex}
           />
         </View>
         <Button variant="primary" wide label={t("look.useColor")} onPress={done} />
@@ -248,9 +246,9 @@ const BAR = 16;
 const BAR_ROOM = (TOUCH - BAR) / 2;
 
 const styles = StyleSheet.create({
-  // The sheet already gives its 18 pt sides: the color sheet's title and area line up with every other sheet's.
+  // The sheet already gives its sides: the color sheet's title and area line up with every other sheet's.
   wrap: { gap: 14 },
-  area: { height: 180, borderRadius: 14, overflow: "hidden" },
+  area: { height: 180, borderRadius: 18, borderCurve: "continuous", overflow: "hidden" },
   // At the area's corner, moved to its point by `translate` (`left`/`top` would lay the sheet out every frame).
   thumb: {
     position: "absolute",
@@ -272,5 +270,5 @@ const styles = StyleSheet.create({
   barTrack: { top: BAR_ROOM, bottom: BAR_ROOM, borderRadius: 999 },
   foot: { flexDirection: "row", alignItems: "center", gap: 12 },
   tile: { width: TILE, height: TILE },
-  hex: { flex: 1, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14, paddingVertical: 12 },
+  hex: { flex: 1 },
 });

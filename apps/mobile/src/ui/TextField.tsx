@@ -13,6 +13,7 @@ import { TOUCH } from "./rhythm";
 import { SecretInput } from "./SecretInput";
 import { Text, useFieldText } from "./Text";
 import { useTheme } from "./theme";
+import { useFieldFace } from "./useFieldFace";
 
 /** What a key, a token or an address asks of the keyboard: nothing corrected, capitalised, suggested or kept. */
 export const CODE_INPUT = {
@@ -58,6 +59,7 @@ export function TextField({
   ...input
 }: TextFieldProps) {
   const { colors } = useTheme();
+  const face = useFieldFace(invalid);
   const text = useFieldText("body");
   const typed = {
     ref,
@@ -66,13 +68,7 @@ export function TextField({
     style: [styles.input, lines && styles.lines, text, { color: colors.ink }],
   };
   const field = (
-    <View
-      style={[
-        styles.box,
-        { backgroundColor: colors.raised, borderColor: invalid ? colors.danger : colors.line },
-        bare && style,
-      ]}
-    >
+    <View style={[styles.box, face, bare && style]}>
       {secret ? (
         <SecretInput accessibilityLabel={label} {...typed} value={input.value ?? ""} lines={lines} />
       ) : (
@@ -107,7 +103,6 @@ const styles = StyleSheet.create({
     minHeight: TOUCH,
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth,
     paddingRight: 8,
   },

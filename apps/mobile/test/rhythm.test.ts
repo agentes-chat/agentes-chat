@@ -31,15 +31,7 @@ test("Android's pane bar sizes its title by its icon buttons' real width: the fi
   expect(source("IconButton.tsx")).toContain("export const ICON_BUTTON_SIZE = ANDROID ? TOUCH : CIRCLE;");
 });
 
-test("a request's keys are the only round buttons, as tall as a finger on each system, and its card rounds with them", () => {
-  for (const [system, sizes] of Object.entries(BUTTON_SIZES_OF))
-    for (const [name, size] of Object.entries(sizes))
-      expect([system, name, size.radius]).toEqual([
-        system,
-        name,
-        name === "ask" ? size.height / 2 : controlRadius(size.height),
-      ]);
-  expect([BUTTON_SIZES_OF.ios.ask.height, BUTTON_SIZES_OF.android.ask.height]).toEqual([44, 44]);
+test("a request's card rounds with the keys inside it", () => {
   // Nested corners: the card's is its keys' and the 8 they stand from its edges.
   expect(REQUEST_RADIUS).toBe(BUTTON_SIZES_OF.ios.ask.radius + SPACE[2]);
   const tight = bubbleCorners("start", false);

@@ -123,7 +123,6 @@ export function NewScreen() {
               placeholder={t("mobile.new.search")}
               accessibilityLabel={t("mobile.new.chatSearch")}
               autoCapitalize="words"
-              raised
               showCancel={false}
             />
           </View>

@@ -13,8 +13,15 @@ export interface ButtonMetrics {
 export type ButtonSize = "md" | "card" | "sm" | "bar" | "ask";
 
 /**
- * In a card or a row: 34 tall, its target grown to 44 past it (`slopOf`), sized for a finger rather than a pointer.
- * Every button's corner is 30% of its height (`controlRadius`), as the web's; a request's keys alone are round (`ASK`).
+ * The one main button of a screen or of a sheet, on both systems (ADR 0337): 52 tall, its ends round. As wide as what
+ * holds it, it is the last thing the eye lands on.
+ */
+const MAIN = { height: 52, radius: 26, padding: 24, text: "headline" } as const;
+
+/**
+ * In a card or a row: 34 tall, its target grown to 44 past it (`slopOf`), sized for a finger rather than a pointer. In a
+ * conversation its corner is 30% of its height (`controlRadius`), as the web's; on a screen's paper its ends are round,
+ * as every button's there (`Button`).
  */
 const SMALL: ButtonMetrics = {
   height: 34,
@@ -25,9 +32,8 @@ const SMALL: ButtonMetrics = {
 };
 
 /**
- * Android: Material 3's common button sizes, with the house corner. Small (ButtonSmallTokens) is 40 tall with 16 at its sides and
- * Label Large words (14/20, 500), its target grown to 48 past it; medium (ButtonMediumTokens), the wide and
- * docked one, is 56 tall with 24 at its sides and Title Medium words (16/24, 500).
+ * Android's small one is Material 3's common button (ButtonSmallTokens): 40 tall with 16 at its sides and Label Large
+ * words (14/20, 500), its target grown to 48 past it.
  */
 const ANDROID_SMALL: ButtonMetrics = {
   height: 40,
@@ -60,7 +66,7 @@ const ANDROID_ASK: ButtonMetrics = {
 /** Every size on each system. `BUTTON_SIZES` (Button.tsx) is the running one's. */
 export const BUTTON_SIZES_OF: Readonly<Record<OS, Readonly<Record<ButtonSize, ButtonMetrics>>>> = {
   ios: {
-    md: { height: 50, radius: controlRadius(50), padding: 22, text: "headline", weight: weights.semibold },
+    md: { ...MAIN, weight: weights.semibold },
     // A request's footer in the conversation: the in-card small button, so the card stays a message.
     card: SMALL,
     sm: SMALL,
@@ -69,13 +75,7 @@ export const BUTTON_SIZES_OF: Readonly<Record<OS, Readonly<Record<ButtonSize, Bu
     ask: ASK,
   },
   android: {
-    md: {
-      height: 56,
-      radius: controlRadius(56),
-      padding: 24,
-      text: "headline",
-      weight: weights.medium,
-    },
+    md: { ...MAIN, weight: weights.medium },
     card: ANDROID_SMALL,
     sm: ANDROID_SMALL,
     // Material's bar button is its small one (filled buttons are allowed in its top app bars).

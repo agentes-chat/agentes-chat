@@ -105,7 +105,7 @@ export function AgentsAiTab({ picks }: { picks: AgentPicks }) {
   return (
     <>
       {all.length >= WHO_SEARCH_FROM ? (
-        <SearchField raised value={q} onChangeText={setQ} placeholder={t("agentPage.work.brain.copy.search")} />
+        <SearchField value={q} onChangeText={setQ} placeholder={t("agentPage.work.brain.copy.search")} />
       ) : null}
       {shown.length === 0 ? (
         <NoMatch q={q} onClear={() => setQ("")} />

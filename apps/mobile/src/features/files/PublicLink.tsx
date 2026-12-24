@@ -2,7 +2,18 @@ import { type DriveLinkTarget, useDriveLink } from "@agenteschat/client";
 import { errorText, knownErrorText } from "@agenteschat/client/lib/errors";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Button, confirmAction, GroupedFooter, IconButton, Locked, SkeletonList, Text, Toggle, useToast } from "@/ui";
+import {
+  Button,
+  confirmAction,
+  GroupedFooter,
+  GroupedList,
+  GroupedRow,
+  IconButton,
+  Locked,
+  SkeletonList,
+  Text,
+  useToast,
+} from "@/ui";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { copyText, successHaptic } from "../shared/parts";
@@ -34,7 +45,13 @@ export function PublicLink({ artifactId }: DriveLinkTarget) {
   return (
     <Locked style={styles.fields} when={pending !== null}>
       <GroupedFooter>{t("publicLink.file")}</GroupedFooter>
-      <Toggle label={t("publicLink.never")} value={neverExpires} onChange={setNeverExpires} />
+      <GroupedList>
+        <GroupedRow
+          label={t("publicLink.never")}
+          toggle={neverExpires}
+          onPress={() => setNeverExpires(!neverExpires)}
+        />
+      </GroupedList>
       {link ? (
         <>
           {link.expiresAt && (

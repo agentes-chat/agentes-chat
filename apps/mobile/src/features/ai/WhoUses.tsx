@@ -31,7 +31,6 @@ import {
   Icon,
   Locked,
   ProviderLogo,
-  rowFace,
   SearchField,
   SkeletonList,
   useToast,
@@ -107,7 +106,7 @@ export const whoMark = (ai: WhoAi | null): ReactNode =>
 
 /** A row's agent on the lists that check them. */
 export const AgentLead = ({ agent }: { agent: Agent }) => (
-  <AgentAvatar agent={{ ...agentLook(agent), id: agent.id }} size={rowFace(32)} live={false} />
+  <AgentAvatar agent={{ ...agentLook(agent), id: agent.id }} size={32} live={false} />
 );
 
 /** "Selecionar todos" over a list with a check per agent: how many are checked, out of the ones it reaches. */
@@ -166,7 +165,7 @@ export function WhoList({ who, locked }: { who: WhoListState; locked: boolean })
   return (
     <Locked when={locked} style={styles.list}>
       {who.rows.length >= WHO_SEARCH_FROM ? (
-        <SearchField raised value={q} onChangeText={setQ} placeholder={t("agentPage.work.brain.copy.search")} />
+        <SearchField value={q} onChangeText={setQ} placeholder={t("agentPage.work.brain.copy.search")} />
       ) : null}
       {shown.length === 0 ? (
         <NoMatch q={q} onClear={() => setQ("")} />

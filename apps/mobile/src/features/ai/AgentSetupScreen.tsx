@@ -309,12 +309,7 @@ export function AgentSetupScreen({
               <Gap />
               {results.length >= WHO_SEARCH_FROM ? (
                 <View style={styles.search}>
-                  <SearchField
-                    raised
-                    value={q}
-                    onChangeText={setQ}
-                    placeholder={t("agentPage.work.brain.copy.search")}
-                  />
+                  <SearchField value={q} onChangeText={setQ} placeholder={t("agentPage.work.brain.copy.search")} />
                 </View>
               ) : null}
               {shown.length === 0 ? (

@@ -82,7 +82,7 @@ export {
 } from "./headerActions";
 export { Icon, type IconName, type IconProps, type IconWeight } from "./Icon";
 export { ICON_BUTTON_SIZE, IconButton, type IconButtonProps } from "./IconButton";
-export { IconTile, ROW_TILE, rowFace } from "./IconTile";
+export { IconTile, ROW_TILE } from "./IconTile";
 export { InfoHint, type InfoHintOptions, useInfoHint } from "./InfoHint";
 export { type ChipLine, InlineChip } from "./InlineChip";
 export { InlineIcon } from "./InlineIcon";
@@ -204,7 +204,7 @@ export {
 } from "./Text";
 export { CODE_INPUT, TextField, type TextFieldProps } from "./TextField";
 export { ToastHost, type ToastInput, useToast } from "./Toast";
-export { Toggle, type ToggleProps, ToggleSwitch } from "./Toggle";
+export { ToggleSwitch } from "./Toggle";
 export { TOKEN_GAP, TOKEN_H, Token, type TokenProps, TokenWrap } from "./Token";
 export { DuoProvider, TwoPane, useFoldRoom, useWide, useWindowFold } from "./TwoPane";
 export { TabFoot, useOwnFoot } from "./tab-foot";

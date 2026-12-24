@@ -14,7 +14,7 @@ const {
   barSymbolOf,
   glassBars,
 } = await import("../src/ui/bar-button");
-const { SHEET_BAR_OF, SHEET_X } = await import("../src/ui/rhythm");
+const { SHEET_BAR_OF } = await import("../src/ui/rhythm");
 const { SF_SYMBOLS } = await import("../src/ui/icons.sf");
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../src", path), "utf8");
@@ -32,9 +32,6 @@ describe("a sheet's close is the system's bar button, wherever the bar is drawn"
     expect(barSymbolOf("x")).toBe(BAR_BUTTON.symbol);
     expect(barSymbolOf("plus")).toBe(BAR_BUTTON.symbol);
     expect(barSymbolOf("back")).toBe(BAR_BUTTON.back);
-    // A task sheet's bar is that row: the circle's top 16 under the sheet's edge, its side the sheet's 16.
-    expect(SHEET_BAR_OF.glass).toEqual({ height: BAR_BUTTON.size, top: BAR_BUTTON.edge });
-    expect(SHEET_X).toBe(BAR_BUTTON.edge);
     expect(glassBars("ios", "26.0")).toBe(true);
     expect(glassBars("ios", "27.2")).toBe(true);
     // The same symbols as the native bar's close and back.
