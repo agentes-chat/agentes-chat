@@ -514,11 +514,6 @@ function AgentCard({ agentId, onDone }: { agentId: string; onDone: () => void })
   return <AgentCardBody agent={agent} onDone={onDone} />;
 }
 
-/**
- * The team's right hand (ADR 0137): who it is ("seu braço direito", its one role name everywhere), how it works (acts
- * with your permissions, talks only with you in your DM, replies in channels when called), what thinks for it, then
- * Mensagem, and Configurar for who manages agents.
- */
 /** The agent's own email address, while it takes email. */
 function EmailFact({ agent }: { agent: Agent }) {
   const { t } = useTranslation();
@@ -544,6 +539,11 @@ function EmailFact({ agent }: { agent: Agent }) {
   );
 }
 
+/**
+ * The team's right hand (ADR 0137): who it is ("seu braço direito", its one role name everywhere), how it works (acts
+ * with your permissions, talks only with you in your DM, replies in channels when called), what thinks for it, then
+ * Mensagem, and Configurar for who manages agents.
+ */
 function RightHandCardBody({ agent, onDone }: { agent: Agent; onDone: () => void }) {
   const { t } = useTranslation();
   const { org } = useOrg();
