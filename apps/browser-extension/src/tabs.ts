@@ -7,6 +7,7 @@ import {
   type BrowserOffer,
   type BrowserRisk,
   DEVICE_LIMITS,
+  inFewWords,
   type PlanStep,
   runSteps,
   type StepResult,
@@ -46,6 +47,8 @@ interface Grant extends SharedTab {
   heard: number;
   /** When it last acted on the page, and what already said it was loading then. */
   acted?: number;
+  /** When its last plan came, whether it acted or only looked. */
+  called?: number;
   busy?: number;
   typed?: boolean;
   /** The action a person is deciding, as the page showed it. */
@@ -133,6 +136,8 @@ async function arrived(id: number, active: () => boolean) {
 
 /** How long a control or words may take to show up. */
 const FIND_MS = 6_000;
+/** With others waiting for the tab, or at work in it: a name that isn't there by then is most likely a wrong one. */
+const SHARED_FIND_MS = 1_200;
 const WAIT_MS = 15_000;
 /** After a change: the page answered once it changed and then stayed still. A page that keeps moving isn't waited for. */
 const FIRST_MS = 250;
@@ -146,11 +151,28 @@ const CROWD_MS = 300;
 /** An agent that acted here this recently is still at work here. */
 const RECENT_MS = 30_000;
 
+type News = { by: string; name: string; text: string };
+/** A line for each stretch of one agent's work, so thirty clicks don't push the others' out. */
+function newsLines(news: News[]) {
+  const stretches: News[][] = [];
+  for (const entry of news) {
+    const last = stretches.at(-1);
+    if (last?.[0]?.by === entry.by) last.push(entry);
+    else stretches.push([entry]);
+  }
+  return stretches.map(
+    (all) =>
+      `- ${all[0]?.name}: ${inFewWords(all.map((e) => e.text))
+        .join(" ")
+        .slice(-500)}`,
+  );
+}
+
 /** A grant covers exactly one agent, one tab and one origin. No tab ID is sent off the device. */
 export class Tabs {
   private grants = new Map<string, Grant>();
   /** What the agents did in a tab, for the others that share it. In memory, and gone with the tab's last grant. */
-  private logs = new Map<number, { by: string; text: string }[]>();
+  private logs = new Map<number, News[]>();
   private shots: Promise<unknown> = Promise.resolve();
   private turns = new Turns();
   constructor(
@@ -367,6 +389,7 @@ export class Tabs {
       return { answer, state, capture };
     }
     const first = command.tab ? this.grants.get(command.tab) : this.last(agentId);
+    if (first?.agentId === agentId) first.called = Date.now();
     const end = first?.agentId === agentId ? await this.turns.take(first.tabId, command.alone === true) : undefined;
     if (first && command.alone && this.logs.get(first.tabId)?.at(-1)?.by !== agentId)
       await inject(first.tabId, { kind: "tidy", ...address(first) }, first.documentId).catch(() => {});
@@ -422,6 +445,11 @@ export class Tabs {
     }
   }
 
+  /** Other agents have this tab too, whose steps may be waiting for these. */
+  private shares(grant: Grant) {
+    return this.on(grant.tabId).some((g) => g !== grant && Date.now() - (g.called ?? 0) < RECENT_MS);
+  }
+
   private crowded(grant: Grant) {
     return this.on(grant.tabId).some((g) => g !== grant && Date.now() - (g.acted ?? 0) < 2_000);
   }
@@ -437,7 +465,7 @@ export class Tabs {
   private log(grant: Grant, text: string) {
     grant.acted = Date.now();
     const log = this.logs.get(grant.tabId) ?? [];
-    log.push({ by: grant.agentId, text: `${grant.agent.name}: ${text}` });
+    log.push({ by: grant.agentId, name: grant.agent.name, text });
     this.logs.set(grant.tabId, log);
   }
 
@@ -449,7 +477,7 @@ export class Tabs {
     grant.heard = log.length;
     if (!others.length && !news.length) return "";
     const names = others.map((g) => g.agent.name).join(", ");
-    const did = news.slice(-12).map((entry) => `- ${entry.text}`);
+    const did = newsLines(news).slice(-12);
     return `${names ? `Also working in this tab: ${names}.\n` : ""}${did.length ? `What they did since you last looked:\n${did.join("\n")}\n` : ""}`;
   }
 
@@ -561,7 +589,13 @@ export class Tabs {
           did = await send({ held: resume, reviewed: { risk, link } });
           kept.held = undefined;
         } else {
-          did = await this.appears(grant, FIND_MS, active, `No control is named “${on}”.`, () => send());
+          did = await this.appears(
+            grant,
+            this.shares(grant) ? SHARED_FIND_MS : FIND_MS,
+            active,
+            `No control is named “${on}”.`,
+            () => send(),
+          );
           if (did.needs) {
             const { risk, link, ref } = did.needs;
             if (link && !allowed(link)) throw new Refusal("That leads to a site you aren't allowed on.");
@@ -639,22 +673,24 @@ export class Tabs {
     otherwise: string,
     look: () => Promise<Injected>,
   ) {
-    const end = Date.now() + ms;
-    let looked = 0;
+    const from = Date.now();
+    // It is nearly always there: looked for first, so a step costs the page one visit.
+    let result = await look();
+    let looked = Date.now();
     let count: number | undefined;
-    while (true) {
-      const { changes } = await inject(grant.tabId, { kind: "pulse", ...address(grant) }, grant.documentId);
-      // Styles alone can show a control, which the count of changes doesn't tell.
-      if (changes !== count || Date.now() - looked > 400) {
-        count = changes;
-        looked = Date.now();
-        const result = await look();
-        if (!result.missing) return result;
-      }
+    while (result.missing) {
       if (!active()) throw stopped();
-      if (Date.now() > end) throw new Refusal(otherwise);
       await pause(40);
+      const now = await inject(grant.tabId, { kind: "pulse", ...address(grant) }, grant.documentId);
+      const loading = (now.busy ?? 0) > 0 && Date.now() - from < FIND_MS;
+      if (Date.now() - from > ms && !loading) throw new Refusal(otherwise);
+      // Styles alone can show a control, which the count of changes doesn't tell.
+      if (now.changes === count && Date.now() - looked <= 400) continue;
+      count = now.changes;
+      looked = Date.now();
+      result = await look();
     }
+    return result;
   }
 
   private async open(site: URL, agent: BrowserAgent, domains: string[] | null, active: () => boolean) {
