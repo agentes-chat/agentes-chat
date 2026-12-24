@@ -40,6 +40,46 @@ test("an event about the inbox isn't a read of it: the list is still to be read 
   expect(qc.getQueryData<NotificationPages>(all)?.pages[0]?.counts).toMatchObject({ unread: 3, waiting: 1 });
 });
 
+test("what an event says stays when a read that left before it lands, and one that knows better wins", async () => {
+  const qc = new QueryClient();
+  const all = keys.notificationList("o1", "all");
+  const row = (id: string, at: string, more = {}) =>
+    ({ ...item, id, doneAt: null, readAt: null, updatedAt: at, createdAt: at, source: {}, ...more }) as AppNotification;
+  const [old, gone] = [row("old", "2026-10-16T01:00:00.000Z"), row("gone", "2026-10-16T02:00:00.000Z")];
+  let answer = (_: NotificationPages) => {};
+  const stop = new QueryObserver(qc, {
+    queryKey: all,
+    queryFn: () => new Promise<NotificationPages>((resolve) => (answer = resolve)),
+  }).subscribe(() => {});
+  answer(pages([gone, old]));
+  await new Promise((r) => setTimeout(r));
+  void qc.invalidateQueries({ queryKey: all });
+  const came = row("came", "2026-10-16T05:00:00.000Z");
+  applyNotificationEvent(qc, "o1", { type: "notification.upserted", notification: came });
+  applyNotificationEvent(qc, "o1", { type: "notification.removed", id: "gone" });
+  applyNotificationEvent(qc, "o1", {
+    type: "notification.upserted",
+    notification: { ...old, updatedAt: "2026-10-16T03:00:00.000Z" },
+  });
+  // The answer was made before the first two, and after `old` was read on another device.
+  const readSince = { ...old, readAt: "2026-10-16T04:00:00.000Z", updatedAt: "2026-10-16T04:00:00.000Z" };
+  answer(pages([gone, readSince]));
+  await new Promise((r) => setTimeout(r));
+  expect(qc.getQueryData<NotificationPages>(all)?.pages[0]?.items).toEqual([came, readSince]);
+  stop();
+});
+
+test("a list whose read gave up still says so after an event, so it is asked for again once there is a network", async () => {
+  const qc = new QueryClient();
+  const all = keys.notificationList("o1", "all");
+  const waits = { ...item, doneAt: null, updatedAt: "2026-10-16T04:00:00.000Z", source: {} } as AppNotification;
+  qc.setQueryData(all, pages([waits]), { updatedAt: 1_000 });
+  await qc.prefetchQuery({ queryKey: all, queryFn: () => Promise.reject(new Error("offline")), retry: false });
+  applyNotificationEvent(qc, "o1", { type: "notification.counts", unread: 3, waiting: 1 });
+  expect(qc.getQueryState(all)).toMatchObject({ status: "error", dataUpdatedAt: 1_000 });
+  expect(qc.getQueryData<NotificationPages>(all)?.pages[0]?.counts).toMatchObject({ unread: 3 });
+});
+
 test("a burst of removed events (Concluir todas) reads what waits on me and Concluídas once each", async () => {
   const qc = new QueryClient();
   const fetches: string[] = [];

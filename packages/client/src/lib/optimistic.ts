@@ -1,4 +1,33 @@
-import type { DefaultError, Query, QueryClient, QueryFilters, QueryKey } from "@tanstack/react-query";
+import {
+  type DefaultError,
+  hashKey,
+  type Query,
+  type QueryClient,
+  type QueryFilters,
+  type QueryKey,
+  type QueryState,
+} from "@tanstack/react-query";
+
+/** When a query was last read, and how that went. */
+type LastRead = Pick<QueryState, "dataUpdatedAt" | "isInvalidated" | "status" | "error">;
+
+/**
+ * Writes into a cached query without passing for a read of it: its age, the mark of one to be read again and the
+ * failure of its last read stay (`read`; as they stand, unless said). What an event or a tap changes in a list leaves
+ * the rest of it as old as it was, so it still reads again on its schedule, and one whose read gave up is asked for
+ * again, back on a network, only because it says it failed. `setQueryData` alone clears all three.
+ */
+export function writeInto<T>(
+  qc: QueryClient,
+  key: QueryKey,
+  update: T | undefined | ((data: T | undefined) => T | undefined),
+  read: LastRead | undefined = qc.getQueryState(key),
+) {
+  qc.setQueryData<T>(key, update, { updatedAt: read?.dataUpdatedAt });
+  const query = qc.getQueryCache().get(hashKey(key));
+  if (read?.status === "error") query?.setState({ status: "error", error: read.error });
+  if (read?.isInvalidated) query?.invalidate();
+}
 
 /**
  * One change to the cache made before the server answers: every cached query under `key` (a prefix, or the one query
@@ -12,8 +41,8 @@ export type CacheEdit = {
   update: (old: unknown) => unknown;
 };
 
-/** What the edited queries held before, to put back when the server refuses the write. */
-export type Before = Array<[QueryKey, unknown]>;
+/** What the edited queries held before, and how they stood, to put back when the server refuses the write. */
+export type Before = Array<[key: QueryKey, data: unknown, read: LastRead | undefined]>;
 
 /** A typed `CacheEdit`. `exact` defaults to true: a key names one query unless the caller says it is a prefix. */
 export function edit<T>(key: QueryKey, update: (old: T) => T, exact = true): CacheEdit {
@@ -41,7 +70,7 @@ export function applyEdits(qc: QueryClient, edits: CacheEdit[]): Before {
       if (data === undefined) continue;
       const next = change.update(data);
       if (next === data) continue;
-      before.push([key, data]);
+      before.push([key, data, qc.getQueryState(key)]);
       qc.setQueryData(key, next);
     }
   }
@@ -50,7 +79,7 @@ export function applyEdits(qc: QueryClient, edits: CacheEdit[]): Before {
 
 /** Puts back what `applyEdits` changed. */
 export function restoreEdits(qc: QueryClient, before: Before | undefined) {
-  for (const [key, data] of before ?? []) qc.setQueryData(key, data);
+  for (const [key, data, read] of before ?? []) writeInto(qc, key, data, read);
 }
 
 /**

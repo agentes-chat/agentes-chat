@@ -1019,6 +1019,31 @@ test("the pages of a workspace I left, and a tab nobody opened for too long, lea
   }
 });
 
+test("a list is the saved one until the server answers, also when the device gives it back in the same run", async () => {
+  const { store } = phoneStorage();
+  await createSnapshot(withTabs(), store).flush();
+  const { qc, snapshot } = launched(store, store.value());
+  const stop = snapshot.start();
+  const queryKey = keys.approvals("o1");
+  snapshot.hydrateTab("o1", "inbox");
+  // What an event or a tap writes into it isn't the server's answer.
+  qc.setQueryData(queryKey, [{ id: "a5", status: "pending" }]);
+  expect(snapshot.isSaved(queryKey)).toBe(true);
+  const answer = [
+    { id: "a1", status: "pending" },
+    { id: "a2", status: "approved" },
+  ];
+  await qc.fetchQuery({ queryKey, queryFn: () => answer });
+  expect(snapshot.isSaved(queryKey)).toBe(false);
+  await snapshot.flush();
+  // Nobody looked at the inbox for a while, so it left the memory.
+  qc.removeQueries({ queryKey: ["org", "o1"] });
+  snapshot.hydrateTab("o1", "inbox");
+  expect(qc.getQueryData<object[]>(queryKey)).toEqual([{ id: "a1", status: "pending" }]);
+  expect(snapshot.isSaved(queryKey)).toBe(true);
+  stop();
+});
+
 test("a kept tab never takes the place of what the server answered meanwhile, nor asks for it again", async () => {
   const { store } = phoneStorage();
   await createSnapshot(withTabs(Date.now() - 60_000), store).flush();

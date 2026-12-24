@@ -442,6 +442,36 @@ export function usePullRefresh(refetch: () => Promise<unknown>) {
   return { refreshing, onRefresh, came, missedAt };
 }
 
+/** What `useNextPage` reads of a paged list (an infinite query's result). */
+interface PagedList {
+  isFetching: boolean;
+  isFetchingNextPage: boolean;
+  isError: boolean;
+  isFetchNextPageError: boolean;
+  refetch: (options: { cancelRefetch: boolean }) => Promise<{ isSuccess: boolean }>;
+  fetchNextPage: () => Promise<unknown>;
+}
+
+/**
+ * Asks for a list's next page once what stands above it is current: a list being read again, or whose last read
+ * failed, is read first, and the page comes only if that went well. Asked for at once, the page would call that read
+ * off, or take its failure away, and the rows above would stay as old as they were with nothing saying so.
+ */
+export function useNextPage(list: PagedList) {
+  const [waiting, setWaiting] = useState(false);
+  const { refetch, fetchNextPage } = list;
+  const behind = !list.isFetchingNextPage && (list.isFetching || (list.isError && !list.isFetchNextPageError));
+  const ask = useCallback(() => {
+    if (!behind) return void fetchNextPage();
+    setWaiting(true);
+    void refetch({ cancelRefetch: false }).then((read) => {
+      setWaiting(false);
+      if (read.isSuccess) void fetchNextPage();
+    });
+  }, [behind, refetch, fetchNextPage]);
+  return { ask, asking: waiting || list.isFetchingNextPage };
+}
+
 /** Reads a list again each time its screen shows again (a screen over it closed), not as it first opens. */
 export function useRefetchOnReturn(refetch: () => Promise<unknown>) {
   const opened = useRef(false);

@@ -10,7 +10,6 @@ import * as live from "../src/live";
 import * as vaultHooks from "../src/vault/hooks";
 
 test("the parts few screens open are re-exported by name, each of their values from the package's root", () => {
-  // Each value as unknown: the union of every type the package exports is past what the compiler represents.
   const fromRoot = new Map(Object.entries<unknown>(root));
   for (const part of [browser, code, dashboards, desktop, live, vaultHooks]) {
     for (const [name, value] of Object.entries<unknown>(part))

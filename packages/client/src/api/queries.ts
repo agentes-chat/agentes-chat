@@ -60,6 +60,7 @@ import { CLI_INSTALL_POLL_MS, LoginReadError, loginReadPasses } from "../lib/mac
 import { GIF_PAGE, isMediaAfterReply, messageMediaOf, postedMedia } from "../lib/media";
 import {
   allItems,
+  findIn,
   matchesFilter,
   type NotificationPages,
   type ReplyTarget,
@@ -77,6 +78,7 @@ import {
   patchIn,
   readsToStop,
   without,
+  writeInto,
 } from "../lib/optimistic";
 import { workspaceUsesApi } from "../lib/plan-usage";
 import { learnPlanModels } from "../lib/plans";
@@ -2558,7 +2560,7 @@ export async function readNews(qc: QueryClient, api: ApiClient, orgId: string, c
     // Opened or read meanwhile: what is here now is newer than this answer.
     if (qc.getQueryData(queryKey) !== start) return;
     if (newer.length < MESSAGES_PAGE) {
-      patchList<Message[]>(qc, queryKey, () => withLocalCopies(withNewer(start, newer), start, outbox.has, start));
+      writeInto<Message[]>(qc, queryKey, () => withLocalCopies(withNewer(start, newer), start, outbox.has, start));
       await qc.invalidateQueries({ queryKey, exact: true, refetchType: "none" });
       return;
     }
@@ -9662,28 +9664,50 @@ function moveCount(qc: QC, orgId: string, before: AppNotification | undefined, a
   );
 }
 
+/**
+ * Changes every loaded list of the inbox: now, and once more (`late`) when a read of one that was on its way lands. That
+ * read may have left before what this says, and its answer would take it back until the next one.
+ */
+function inInbox(
+  qc: QC,
+  orgId: string,
+  change: (data: NotificationPages, filter: NotificationFilter, late: boolean) => NotificationPages,
+) {
+  for (const { queryKey, state } of qc.getQueryCache().findAll({ queryKey: [...keys.notifications(orgId), "list"] })) {
+    const apply = (late: boolean) => {
+      const data = qc.getQueryData<NotificationPages>(queryKey);
+      const next = data && change(data, queryKey[4] as NotificationFilter, late);
+      if (next !== data) writeInto<NotificationPages>(qc, queryKey, next);
+    };
+    apply(false);
+    if (state.fetchStatus === "fetching")
+      void qc.refetchQueries({ queryKey, exact: true }, { cancelRefetch: false }).then(() => apply(true));
+  }
+}
+
 /** A fresh notification (event, server answer or my optimistic change) in every loaded list and the badge. */
 export function cacheNotification(qc: QC, orgId: string, item: AppNotification) {
   const before = knownNotification(qc, orgId, item.id);
-  for (const [key, data] of listCaches(qc, orgId)) {
-    if (!data) continue;
-    const filter = key[4] as NotificationFilter;
-    patchList<NotificationPages>(qc, key, () => upsertInPages(data, filter, item, before));
-  }
+  inInbox(qc, orgId, (data, filter, late) => {
+    if (!late) return upsertInPages(data, filter, item, before);
+    const answered = findIn(data, item.id);
+    const holds = answered ? answered.updatedAt >= item.updatedAt : !matchesFilter(item, filter);
+    return holds ? data : upsertInPages(data, filter, item);
+  });
   moveCount(qc, orgId, before, item);
 }
 
-/** Resolved on its own (question answered, approval decided, turn passed): out of every list. */
 /**
- * Takes a notification out of every list. `keepDone`: the `notification.removed` event says only that it left the
- * inbox, so "Concluídas" keeps it; a drop the page asks for (answered, passed) takes it from there too.
+ * Takes a notification out of every list: resolved on its own (question answered, approval decided, turn passed).
+ * `keepDone`: the `notification.removed` event says only that it left the inbox, so "Concluídas" keeps it; a drop the
+ * page asks for (answered, passed) takes it from there too.
  */
 export function dropNotification(qc: QC, orgId: string, id: string, keepDone = false) {
   const before = knownNotification(qc, orgId, id);
-  for (const [key, data] of listCaches(qc, orgId)) {
-    if (data && !(keepDone && key[4] === "done"))
-      patchList<NotificationPages>(qc, key, () => removeFromPages(data, id, before));
-  }
+  inInbox(qc, orgId, (data, filter, late) => {
+    if ((keepDone && filter === "done") || (late && !findIn(data, id))) return data;
+    return removeFromPages(data, id, before);
+  });
   moveCount(qc, orgId, before, undefined);
 }
 
@@ -9718,7 +9742,7 @@ export function applyNotificationEvent(qc: QC, orgId: string, event: Notificatio
     const count = { unread: event.unread, waiting: event.waiting };
     qc.setQueryData<NotificationCount>(keys.notificationCount(orgId), count);
     for (const [key, data] of listCaches(qc, orgId))
-      if (data) patchList<NotificationPages>(qc, key, () => withServerCounts(data, count.unread, count.waiting));
+      if (data) writeInto<NotificationPages>(qc, key, () => withServerCounts(data, count.unread, count.waiting));
   }
 }
 
@@ -9841,7 +9865,7 @@ export function useNotificationAction(orgId: string) {
     },
     onError: (_error, _action, ctx) => {
       if (!ctx) return;
-      for (const [key, data] of ctx.lists) patchList(qc, key, () => data);
+      for (const [key, data] of ctx.lists) writeInto(qc, key, () => data);
       qc.setQueryData(keys.notificationCount(orgId), ctx.count);
     },
     onSuccess: (result) => {
@@ -9986,10 +10010,10 @@ export function useMarkChannelUnread(orgId: string) {
   return useMutation({
     mutationFn: async (channelId: string) => part(api, "reads").markUnread?.(orgId, channelId),
     onMutate: (channelId) => {
-      patchList<Channel[]>(qc, keys.channels(orgId), (list) =>
+      writeInto<Channel[]>(qc, keys.channels(orgId), (list) =>
         list?.map((c) => (c.id === channelId ? { ...c, unreadCount: Math.max(1, c.unreadCount ?? 0) } : c)),
       );
-      patchList<DirectMessage[]>(qc, keys.dms(orgId), (list) =>
+      writeInto<DirectMessage[]>(qc, keys.dms(orgId), (list) =>
         list?.map((d) => (d.channelId === channelId ? { ...d, unread: Math.max(1, d.unread) } : d)),
       );
     },
@@ -10052,7 +10076,7 @@ function clearUnread(qc: QueryClient, orgId: string, channelId: string, lastRead
   let after = false;
   const past = (line: { id: string; createdAt: string } | null | undefined) =>
     Boolean(lastReadAt && line && landedAfter(line, Date.parse(lastReadAt)));
-  patchList<Channel[]>(qc, keys.channels(orgId), (list) => {
+  writeInto<Channel[]>(qc, keys.channels(orgId), (list) => {
     if (!list) return list;
     let changed = false;
     const next = list.map((c) => {
@@ -10070,7 +10094,7 @@ function clearUnread(qc: QueryClient, orgId: string, channelId: string, lastRead
     });
     return changed ? next : list;
   });
-  patchList<DirectMessage[]>(qc, keys.dms(orgId), (list) => {
+  writeInto<DirectMessage[]>(qc, keys.dms(orgId), (list) => {
     if (!list) return list;
     let changed = false;
     const next = list.map((d) => {
@@ -10090,18 +10114,6 @@ function clearUnread(qc: QueryClient, orgId: string, channelId: string, lastRead
     return changed ? next : list;
   });
   return after;
-}
-
-/**
- * A cached list changed from what an event said, keeping the age of its last read, and the mark of one to be read
- * again: what the event didn't carry (a channel made, a name changed) still reads again on its schedule (`staleTime`,
- * a tab shown again).
- */
-function patchList<T>(qc: QueryClient, queryKey: readonly unknown[], update: (list: T | undefined) => T | undefined) {
-  const before = qc.getQueryState(queryKey);
-  qc.setQueryData<T>(queryKey, update, { updatedAt: before?.dataUpdatedAt });
-  // Writing into it takes the mark off.
-  if (before?.isInvalidated) qc.getQueryCache().get(hashKey(queryKey))?.invalidate();
 }
 
 /** The messages `patchConversationRow` put in a list, so a notice about one reads nothing again. */
@@ -10157,7 +10169,7 @@ function patchConversationRow(
     return patch(line.counts && !(row.lastReadAt && !landedAfter(line, Date.parse(row.lastReadAt))), top);
   };
   if (e.dm) {
-    patchList<DirectMessage[]>(qc, queryKey, (list) =>
+    writeInto<DirectMessage[]>(qc, queryKey, (list) =>
       list?.map((d) =>
         d.channelId !== e.channelId
           ? d
@@ -10184,7 +10196,7 @@ function patchConversationRow(
     );
   } else {
     const cap = (n: number) => Math.min(n, MAX_CHANNEL_UNREAD);
-    patchList<Channel[]>(qc, queryKey, (list) =>
+    writeInto<Channel[]>(qc, queryKey, (list) =>
       list?.map((c) =>
         c.id !== e.channelId || !c.isMember
           ? c

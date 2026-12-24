@@ -107,3 +107,14 @@ after what the page opening in the same turn asks for, so a conversation's messa
   when the server refuses it (signed out, not allowed, gone), when the person leaves the workspace, and when they sign
   out of that account, open or not at that moment.
 - The web keeps none of it.
+
+## Amendment (2026-12-24): what an event or a tap writes isn't a read
+
+- An event and a tap change a list where it is kept, and the library takes any write for a good read. The list then
+  passed for just read, and one whose read had given up no longer said so: nothing asked for it again once there was a
+  network. Such a write now leaves the list as old as it was, still failed and still to be read again (`writeInto`), and
+  so does putting a list back when the server refuses a change.
+- A notice heard while the inbox is being read is written once more over the answer, unless the answer has it as new:
+  that read may have left before it, and its answer took the notice off the screen until the next one.
+- A socket that opens at last after dials that failed catches up as on a return. With the server down at launch, the
+  screens' own reads gave up with it, and nothing else asked for them again.
