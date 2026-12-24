@@ -143,6 +143,8 @@ import { recordDesktopStarted } from "./operator-events";
 import { enqueue } from "./outbox";
 import { isRightHand } from "./right-hand";
 import { assertCanWork, standingRefusal } from "./standing";
+import { liveInput } from "./tools/live";
+import type { LiveInput } from "./tools/types";
 import { within } from "./within";
 
 const { machines, machineRpc, machineMcpCalls } = schema;
@@ -643,6 +645,12 @@ const MCP_CUT_OFF =
 
 type McpCall = Extract<RunnerFrame, { type: "mcp.call" }>;
 type McpList = Extract<RunnerFrame, { type: "mcp.list" }>;
+interface McpHow {
+  /** The process that asked reads the answer from its row, the only way it gets there. */
+  readThere?: boolean;
+  /** Its arguments, still being written. */
+  live?: LiveInput;
+}
 
 /** A tool frame handed to the process running its turn: the frame itself, or the `machine_rpc` row that holds it. */
 interface McpAsk {
@@ -707,7 +715,7 @@ export const SERVER_STOP_TASK_GRACE_MS = 10 * 60_000;
 
 /** What missions plug into the hub (ADR 0029): the `agentes` MCP calls of their tasks, and a machine coming back. */
 export interface MachineMissionHooks {
-  mcp?(machineId: string, frame: Extract<RunnerFrame, { type: "mcp.call" }>): Promise<McpOutcome>;
+  mcp?(machineId: string, frame: Extract<RunnerFrame, { type: "mcp.call" }>, live?: LiveInput): Promise<McpOutcome>;
   /** `mcp.list` (protocol 8, ADR 0032): the tools of the token's run or task. */
   mcpList?(
     machineId: string,
@@ -804,6 +812,8 @@ export function createMachineHub(deps: MachineHubDeps) {
   const mcpCalls = new Map<string, Promise<McpOutcome>>();
   /** The same for the `mcp.call`s handed to the process running their turn. */
   const mcpElsewhere = new Map<string, Promise<McpOutcome>>();
+  /** Calls their model is still writing, by machine and `callId`, and the socket the rest comes over. */
+  const liveCalls = new Map<string, { conn: MachineConnection; live: ReturnType<typeof liveInput> }>();
   /** Frames handed over and not over yet: who hears what the other process says of each. */
   const handed = new Map<string, (told: McpTold) => void>();
   const passedOver = new TtlCache<true>(MCP_PASS_OVER_MS);
@@ -1420,13 +1430,19 @@ export function createMachineHub(deps: MachineHubDeps) {
     const orgId = conn.orgId as string;
     const machineId = conn.machineId as string;
     const id = `${machineId}:${frame.callId}`;
-    const to = mcpCalls.has(id) ? null : turnProcess(conn, frame.token);
+    const live = frame.open && !mcpCalls.has(id) ? liveInput(frame.args) : undefined;
+    if (live) liveCalls.set(id, { conn, live });
+    // The rest of a call that is still being written comes over this socket: it is answered here too.
+    const to = live || mcpCalls.has(id) ? null : turnProcess(conn, frame.token);
     const answer =
       mcpElsewhere.get(id) ??
       (to
         ? once(mcpElsewhere, id, () => callElsewhere(orgId, machineId, to, frame))
-        : once(mcpCalls, id, () => answerOnce(orgId, machineId, frame)));
-    void answer.catch(bridgeFailed).then((out) => send(conn, mcpResultFrame(frame.callId, out, conn.protocol)));
+        : once(mcpCalls, id, () => answerOnce(orgId, machineId, frame, { live })));
+    void answer.catch(bridgeFailed).then((out) => {
+      if (live) liveCalls.delete(id);
+      send(conn, mcpResultFrame(frame.callId, out, conn.protocol));
+    });
   }
 
   /** A copy of a call this process is answering waits on the same answer. */
@@ -1443,9 +1459,9 @@ export function createMachineHub(deps: MachineHubDeps) {
    * same id, and that copy gets the first run's answer. Run here: the copy waits on it (`once`). Run by another
    * process: the copy waits a short while for its answer to land, then hears it was cut off.
    */
-  async function answerOnce(orgId: string, machineId: string, frame: McpCall, readThere = false) {
+  async function answerOnce(orgId: string, machineId: string, frame: McpCall, how: McpHow = {}) {
     return (await claimCall(orgId, machineId, frame.callId))
-      ? runClaimed(orgId, machineId, frame, readThere)
+      ? runClaimed(orgId, machineId, frame, how)
       : storedAnswer(machineId, frame.callId, mcpRepeatWaitMs);
   }
 
@@ -1463,12 +1479,16 @@ export function createMachineHub(deps: MachineHubDeps) {
     return Boolean(first);
   }
 
-  /** `readThere`: the process that asked reads the answer from its row, the only way it gets there. */
-  async function runClaimed(orgId: string, machineId: string, frame: McpCall, readThere = false): Promise<McpOutcome> {
+  async function runClaimed(
+    orgId: string,
+    machineId: string,
+    frame: McpCall,
+    { readThere, live }: McpHow = {},
+  ): Promise<McpOutcome> {
     const run = async (): Promise<McpOutcome> =>
       (await refused(orgId)) ??
       (hooks.mcp
-        ? hooks.mcp(machineId, frame)
+        ? hooks.mcp(machineId, frame, live)
         : {
             ok: false as const,
             error: { code: "mission.unavailable", message: "Missions are not available on this server." },
@@ -1675,7 +1695,9 @@ export function createMachineHub(deps: MachineHubDeps) {
     try {
       if (frame.type === "mcp.call") {
         const call = frame;
-        await once(mcpCalls, `${machineId}:${call.callId}`, () => answerOnce(orgId, machineId, call, true));
+        await once(mcpCalls, `${machineId}:${call.callId}`, () =>
+          answerOnce(orgId, machineId, call, { readThere: true }),
+        );
         await tell({ over: true });
       } else {
         const out = await listTools(orgId, machineId, frame);
@@ -2204,6 +2226,8 @@ export function createMachineHub(deps: MachineHubDeps) {
     conn.closed = true;
     if (conn.helloTimer) clearTimeout(conn.helloTimer);
     if (conn.pingTimer) clearInterval(conn.pingTimer);
+    // No more of these comes: each ends with what it has.
+    for (const { conn: from, live } of liveCalls.values()) if (from === conn) live.write(live.input, false);
     // Sent and not answered: the runner aborts what still runs, but it may already have had effects.
     // `serverStop`: this server is stopping (a restart), not the computer or its network.
     const serverStop = stopping;
@@ -2370,6 +2394,8 @@ export function createMachineHub(deps: MachineHubDeps) {
       } else if (frame.type === "mcp.call") {
         if (frame.token) touchBrain(conn, (b) => b.token === frame.token);
         mcpCall(conn, frame);
+      } else if (frame.type === "mcp.more") {
+        liveCalls.get(`${conn.machineId}:${frame.callId}`)?.live.write(frame.args, frame.open === true);
       } else if (frame.type === "mcp.list") {
         touchBrain(conn, (b) => b.token === frame.token);
         void mcpList(conn, frame);

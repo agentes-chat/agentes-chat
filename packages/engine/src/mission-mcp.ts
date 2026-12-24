@@ -1,6 +1,7 @@
 import {
   findPullRequestUrl,
   MCP_ALWAYS_LOAD,
+  MCP_LIVE,
   MCP_TOOLS_MAX,
   type McpToolInfo,
   MISSION_MCP_TOOLS,
@@ -62,7 +63,7 @@ import { createToolGateway, type ToolGateway } from "./tools/gateway";
 import { approvalsLevelOf } from "./tools/run-policy";
 import { toBrainSchema } from "./tools/schema-compat";
 import { grantedScopeKeys, grantKey } from "./tools/scopes";
-import type { ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
+import type { LiveInput, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
 import { createUpload, failUpload, uploadedFile, waitForUpload } from "./uploads";
 import { wikiHitsForAgent } from "./wiki";
 
@@ -387,12 +388,13 @@ const TASK_CODES: Record<string, string> = {
 /**
  * Runs one `mcp.call` from the machine holding the socket: through the Tool
  * Gateway with the identity of its token (ADR 0032), or of the task it
- * names for runners without tokens.
+ * names for runners without tokens. `live`: the arguments as its model writes them.
  */
 export async function handleMissionMcpCall(
   deps: HookDeps,
   machineId: string,
   frame: McpCallFrame,
+  live?: LiveInput,
 ): Promise<McpOutcome> {
   const who = await identityOf(deps, machineId, frame);
   if (!who.ok) {
@@ -416,6 +418,7 @@ export async function handleMissionMcpCall(
       id,
       { id: frame.callId, name: frame.tool, input: frame.args },
       who.run,
+      live,
     );
     if (!out.result.isError) {
       // What people wrote meanwhile rides on the result: a turn that can't take messages live reads them now.
@@ -454,7 +457,9 @@ export async function handleMissionMcpList(
         name: t.name,
         description: cutText(t.description, 4000),
         inputSchema: toBrainSchema(t.inputSchema),
-        ...(t.upFront ? { _meta: { [MCP_ALWAYS_LOAD]: true } } : {}),
+        ...(t.upFront || t.live
+          ? { _meta: { ...(t.upFront ? { [MCP_ALWAYS_LOAD]: true } : {}), ...(t.live ? { [MCP_LIVE]: t.live } : {}) } }
+          : {}),
       })),
     };
   } catch (error) {
@@ -688,7 +693,7 @@ async function markWaiting(deps: MissionDeps, taskId: string, what: "decision" |
  */
 export function createMissionHooks(deps: HookDeps): MachineMissionHooks {
   return {
-    mcp: (machineId, frame) => handleMissionMcpCall(deps, machineId, frame),
+    mcp: (machineId, frame, live) => handleMissionMcpCall(deps, machineId, frame, live),
     mcpList: (machineId, frame) => handleMissionMcpList(deps, machineId, frame),
     queue: (machineId) => startQueuedMissionTasks(deps, machineId),
     online: async (machineId) => {

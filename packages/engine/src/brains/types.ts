@@ -131,6 +131,8 @@ export interface BrainTool {
    * tool search (the bridge's `tools/list`).
    */
   upFront?: boolean;
+  /** The field of its input it can start on while the model writes it (`ToolDefinition.live`). */
+  live?: string;
 }
 
 /** What a computer brain needs to reach the agent's machine. */

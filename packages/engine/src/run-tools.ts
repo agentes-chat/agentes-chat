@@ -51,7 +51,7 @@ import { artifactToolDetail, promptAnswer, promptPoll, toolCode, toolCommand, to
 import { directoryRole, HARNESS_PREFIX, ON_DEMAND_USE, resolveDirectoryTool } from "./tools/directory";
 import { type Approval, type InvokeResult, isSensitive, TASK_CANT_ASK, type ToolGateway } from "./tools/gateway";
 import { WIDGET_UP_FRONT_MAX, widgetUpFront, withWhy } from "./tools/run-policy";
-import type { ToolContext, ToolDefinition, ToolOutput } from "./tools/types";
+import type { LiveInput, ToolContext, ToolDefinition, ToolOutput } from "./tools/types";
 import { withWikiLinks } from "./wiki-links";
 import { lockWorkPlace } from "./work-thread";
 
@@ -117,6 +117,7 @@ export const brainToolOf = (t: ToolDefinition): BrainTool => ({
     isSensitive(t) || (t.name === ASK_USER_TOOL && t.scope === "" && !t.connectionId)
       ? withWhy(t.inputSchema)
       : t.inputSchema,
+  ...(t.live ? { live: t.live } : {}),
 });
 
 // ── Side effects of tools ────────────────────────────────────────────────────
@@ -953,13 +954,15 @@ function codeOf(content: string, data?: Record<string, unknown>) {
  * (`recordBridgeEffects`), and a gated call (approval, `ask_user`,
  * `request_secret`, a mission tool's own wait) suspends the run
  * (`suspendRunForTool`). A mission task's tools are never gated (their waits
- * are the mission's own). `read`: see `locate`.
+ * are the mission's own). `read`: see `locate`. `live`: its input as the model writes it, `call.input` being what
+ * there is of it.
  */
 export async function invokeToolForRun(
   deps: RunToolsDeps,
   id: BridgeIdentity,
   call: { id: string; name: string; input: unknown },
   read?: RunRow,
+  live?: LiveInput,
 ): Promise<BridgeCallResult> {
   const tools = deps.tools;
   if (!tools) return { result: { content: "No tools are available in this run.", isError: true }, code: "tool.none" };
@@ -967,6 +970,7 @@ export async function invokeToolForRun(
     return { result: { content: `Unknown tool ${call.name}`, isError: true }, code: "tool.unknown" };
   }
   const { ctx, run } = await locate(deps.db, id, read);
+  if (live) ctx.live = live;
   const input = (
     call.input && typeof call.input === "object" && !Array.isArray(call.input) ? call.input : {}
   ) as Record<string, unknown>;

@@ -543,6 +543,48 @@ describe("a runner that dies mid-request (brain turns never stay working)", () =
     expect(runs).toBe(1);
   });
 
+  test("a call its model is still writing runs on what there is of it, until it is whole or its computer goes", async () => {
+    f = await setup({ machines: true });
+    const hub = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "replica-l", rpcPollMs: 10 });
+    hubs.push(hub);
+    // A tool that answers with its input, once there is no more of it.
+    const seen: unknown[] = [];
+    hub.setMissionHooks({
+      mcp: async (_machineId, _frame, live) => {
+        while (live?.open) {
+          seen.push(live.input.do);
+          await live.changed();
+        }
+        return { ok: true, text: String(live?.input.do) };
+      },
+    });
+    const paired = await pair();
+    const runner = fakeRunner(hub);
+    await runner.hello(paired.token);
+    const open = (callId: string, frame: object) =>
+      runner.frame({ type: "mcp.call", callId, taskId: "t", tool: "personal_browser", open: true, ...frame });
+    const answer = (callId: string) =>
+      (runner.sent.find((s) => s.type === "mcp.result" && s.callId === callId) as { text?: string } | undefined)?.text;
+
+    await open("call-1", { args: { do: "a\n" } });
+    await until(() => seen.length === 1, "the start");
+    await runner.frame({ type: "mcp.more", callId: "call-1", args: { do: "a\nb\n" }, open: true });
+    await until(() => seen.length === 2, "the next line");
+    expect(answer("call-1")).toBeUndefined();
+    await runner.frame({ type: "mcp.more", callId: "call-1", args: { do: "a\nb\nc" } });
+    await until(() => Boolean(answer("call-1")), "the answer");
+    expect(seen).toEqual(["a\n", "a\nb\n"]);
+    expect(answer("call-1")).toBe("a\nb\nc");
+
+    await open("call-2", { args: { do: "a\n" } });
+    await until(() => seen.length === 3, "the second start");
+    await runner.disconnect();
+    const stored = async () =>
+      (await f.db.select().from(schema.machineMcpCalls).where(eq(schema.machineMcpCalls.callId, "call-2")))[0]?.result;
+    await until(async () => Boolean(await stored()), "the cut call's end");
+    expect(await stored()).toEqual({ ok: true, text: "a\n" });
+  });
+
   test("what people wrote after a full tool result reaches the turn whole, on the first answer and a copy", async () => {
     f = await setup({ machines: true });
     const hub = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "replica-w", rpcPollMs: 10 });
