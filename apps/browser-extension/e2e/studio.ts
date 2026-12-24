@@ -15,7 +15,7 @@ const url = `http://localhost:${site.port}/projeto`;
 const { page, ask, close } = await crewOn(url, ["Mel", "Nina", "Otto", "Rui"]);
 const crew = [0, 1, 2, 3, 4];
 type Item = { name: string; from: number; to: number; fields: Record<string, string> };
-type Studio = { items: Item[]; effects: Record<string, string>; time: number };
+type Studio = { items: Item[]; effects: Record<string, string>; time: number; caption?: string };
 const studio = () => page.evaluate<Studio>("window.studio()");
 const item = async (name: string) => (await studio()).items.find((one) => one.name === name);
 try {
@@ -87,6 +87,27 @@ try {
   // As a picture shows a long name.
   const cut = await ask(2, "click Selecionar título Reserve pelo s…");
   assert(!cut.isError && cut.content.includes("Reserve pelo site"), cut.content);
+  // Two of one name: which of them it is, as they stand from the left. What it did before stays with the first.
+  const second = "click Clipe\nclick Duplicar\nclick Selecionar título Reserve pelo site @ 2nd\nset Texto = Até já";
+  const twin = await ask(2, second);
+  show("twin", twin);
+  assert(!twin.isError, twin.content);
+  assert.deepEqual(
+    (await studio()).items.slice(5).map(({ from, fields }) => [from, fields.Texto]),
+    [
+      [12, "Reserve pelo site"],
+      [17, "Até já"],
+    ],
+  );
+  const third = await ask(2, "click Selecionar título Reserve pelo site @ 3rd");
+  assert(third.isError && third.content.includes("no 3rd"), third.content);
+  // What a button shows is told when its name says something else, and it is found by that.
+  const captions = await ask(3, "read");
+  assert(captions.content.includes('button "Editar legenda 1" showing "0:00 Bom dia, pessoal."'), captions.content);
+  const shown = await ask(3, "click A pousada fica a dez minutos daqui");
+  show("found by what it shows", shown);
+  assert(!shown.isError, shown.content);
+  assert.equal((await studio()).caption, "A pousada fica a dez minutos daqui.");
 
   // What comes after a colleague's work is written at once and done in its order: the colour, the cut, then the title.
   await page.reload();

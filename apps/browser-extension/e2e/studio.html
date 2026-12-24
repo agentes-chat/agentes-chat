@@ -119,6 +119,7 @@
 <div class="track" id="titles" role="group" aria-label="Títulos"></div>
 <div class="track" id="scenes" role="group" aria-label="Cenas"></div>
 <div class="track" id="sounds" role="group" aria-label="Som"></div>
+<nav id="captions"></nav>
 <script>
   const SECOND = 40;
   const $ = (id) => document.getElementById(id);
@@ -129,8 +130,8 @@
   const sound = { name: "trilha.mp3", track: "sounds", from: 0, to: 16, fields: { Volume: "0", Entrada: "0" } };
   const items = [...scenes, sound];
   const effects = {};
-  let [picked, held, time] = [undefined, undefined, 0];
-  window.studio = () => ({ items: items.map(({ el, ...item }) => item), effects, time });
+  let [picked, held, time, caption] = [undefined, undefined, 0];
+  window.studio = () => ({ items: items.map(({ el, ...item }) => item), effects, time, caption });
 
   /** Everything is drawn again after every change, on the elements that were there. */
   function draw() {
@@ -236,6 +237,21 @@
       .join("");
     $("speech").scrollTop = scrollTop;
     $("cut").disabled = !marked;
+    // A sentence a caption, called by its number, which changes with what is cut before it.
+    $("captions").replaceChildren(
+      ...words
+        .join(" ")
+        .split(/(?<=\.) /)
+        .map((said, i) => {
+          const one = document.createElement("button");
+          one.ariaLabel = `Editar legenda ${i + 1}`;
+          one.innerHTML = `<small>0:0${i}</small> <b>${said}</b>`;
+          one.onclick = () => {
+            caption = said;
+          };
+          return one;
+        }),
+    );
   }
   $("speech").onpointerdown = (e) => {
     const i = Number(e.target.closest("[data-i]")?.dataset.i);
@@ -282,8 +298,15 @@
       "afterend",
       '<div role="menu"><button role="menuitem">Cortar o fim no cursor</button><button role="menuitem">Duplicar</button></div>',
     );
-    document.querySelector("[role=menuitem]").onclick = () => {
+    const [end, twice] = document.querySelectorAll("[role=menuitem]");
+    end.onclick = () => {
       if (picked && picked.from < time) picked.to = Math.min(picked.to, time);
+      shut();
+      draw();
+    };
+    twice.onclick = () => {
+      const { from, to, name, track, fields } = picked;
+      items.push({ name, track, from: to, to: to + to - from, fields: { ...fields } });
       shut();
       draw();
     };

@@ -585,7 +585,7 @@ async function speak(
   const page = look();
   const entry = ref ? seat.refs.get(ref) : undefined;
   const found = on ? named(page, "click", on) : [entry && drawnAgain(page, entry)];
-  const [el] = among ? standsBy(seat, page, found as HTMLElement[], among) : found;
+  const [el] = among ? meant({ ...seat }, page, found as HTMLElement[], on ?? "", among) : found;
   if (start) seat.home = el && placed(page, el);
   if (el && start) void seat.cursor.skim([el]);
   else if (el) {
@@ -1828,8 +1828,25 @@ function standsBy(seat: Seat, page: Look, found: HTMLElement[], words: string, o
   return found;
 }
 
+/** “2nd” or “last”: which one of a name, as they stand on the page from the top and from the left. */
+const NTH = /^(?:(\d{1,3})(?:st|nd|rd|th)|first|last)$/i;
+function nthOf(found: HTMLElement[], words: string): HTMLElement[] {
+  const [, n = "1"] = NTH.exec(words) ?? [];
+  const boxes = found.map((el) => ({ el, box: el.getBoundingClientRect() })).sort((a, b) => a.box.top - b.box.top);
+  const rows: (typeof boxes)[] = [];
+  for (const one of boxes) {
+    const row = rows.at(-1);
+    const head = row?.[0]?.box;
+    if (row && head && one.box.top < (head.top + head.bottom) / 2) row.push(one);
+    else rows.push([one]);
+  }
+  const all = rows.flatMap((row) => row.sort((a, b) => a.box.left - b.box.left));
+  const one = all.at(/^last$/i.test(words) ? -1 : Number(n) - 1);
+  return one ? [one.el] : [];
+}
 /** Of the controls a name fits, those it can mean: one alone, once something tells. */
 function meant(seat: Seat, page: Look, found: HTMLElement[], on: string, among?: string): HTMLElement[] {
+  if (among && NTH.test(among)) return nthOf(found, among);
   // Words that told one row from the others hold for the steps after it: it is still at that row.
   if (among) seat.among = among;
   if (among) return standsBy(seat, page, found, among, on);
@@ -1923,6 +1940,9 @@ function locate(
     if (el) return readAll(seat, page, those);
   }
   if (el) return several(seat, page, those, on);
+  // The page may still be about to draw it.
+  if (among && called.length && !kept)
+    return missing(`The page has ${called.length} called ${say(on)}, and no ${among}.`);
   const none = absent(state, seat, page, step, on);
   const so = command.action === "click" && "missing" in none && none.missing && flipped(state, page, on);
   return so ? success(so, { next: seat.next, already: true }) : none;
@@ -1939,7 +1959,7 @@ function several(seat: Seat, page: Look, those: HTMLElement[], on: string): Page
     const where = [inside && ` in ${JSON.stringify(inside)}`, after && ` after ${JSON.stringify(after)}`];
     return `${tell(seat, page, o, inside || after)} ${page.kind(o)}${where.join("")}`;
   });
-  const text = `${those.length} controls are named ${say(on)}. Add @ and words that only the one you mean stands by, or use its handle:\n${list.join("\n")}`;
+  const text = `${those.length} controls are named ${say(on)}. Add @ and words that only the one you mean stands by, or @ 2nd, or use its handle:\n${list.join("\n")}`;
   return { ok: false, text, unnamed: true };
 }
 /** The control at a point of the window, or what is there when that is none. None: what is there isn't to be used. */
