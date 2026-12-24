@@ -5,6 +5,7 @@ import { act } from "../../../../packages/ui/node_modules/@testing-library/react
 import { tell } from "../native";
 import { field, ORG_ID, on, phone, press, Stacked, seedState, settle, show, swipeBack, type, until } from "../render";
 
+const { markShown } = await import("../../src/features/launch/launched");
 const { InvitePeopleScreen } = await import("../../src/features/members/InvitePeople");
 const { EditInvitationScreen } = await import("../../src/features/members/InviteEdit");
 const { NewIssueForm } = await import("../../src/features/issues/NewIssueForm");
@@ -14,6 +15,9 @@ const { PushProvider } = await import("../../src/providers/push");
 const { useOrg } = await import("../../src/providers/org");
 const { router } = await import("../../src/ui/navigation");
 const { default: LinkScreen } = await import("../../app/(app)/(main)/link");
+
+// The app is open, its screens drawn.
+markShown();
 
 const OTHER = "org-other";
 const CHAT = "c-other";
