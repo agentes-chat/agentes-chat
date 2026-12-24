@@ -139,7 +139,7 @@ import {
   type ScheduleRule,
 } from "./rrule";
 import { runState } from "./run-state";
-import { providerFailure } from "./runs";
+import { providerFailure, waitsForComputer } from "./runs";
 import { describeWhen, parseSchedule, readSchedule, type ScheduleParse } from "./schedule";
 import { assertCanWork, closedRefusal, deletionPending, orgStanding, standingRefusal } from "./standing";
 import { maskCredentials } from "./tool-detail";
@@ -834,7 +834,9 @@ function runView(run: RunRow, details: RunDetails, detailed: boolean): RoutineRu
       : status !== "waiting"
         ? run.code
         : agentAway(agentRun)
-          ? "waiting_computer"
+          ? waitsForComputer(agentRun?.waitingCode)
+            ? "waiting_computer"
+            : "waiting_ai"
           : usageWaiting(agentRun)
             ? agentRun?.waitingCode === "budget" || agentRun?.waitSource === "budget"
               ? "waiting_budget"

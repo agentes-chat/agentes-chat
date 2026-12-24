@@ -54,6 +54,8 @@ const FIRING_WAY_OUT: Record<string, string> = {
   computer_failed: "the agent's computer had a problem. Way out: offer_open_page computers",
   computer_timeout: "the agent's computer took too long to answer. Way out: offer_open_page computers",
   waiting_computer: "it waited for the agent's computer. Way out: offer_open_page computers",
+  waiting_ai:
+    "the agent's AI couldn't run on its computer (signed out, turned off or out of date there). Way out: offer_open_page computers",
   stale: "the agent's computer came back too late. Way out: offer_open_page computers",
   waiting_plan: "it waited for the AI plan's limit to reset",
   waiting_plan_late: "the AI plan's limit reset too late",

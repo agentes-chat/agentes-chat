@@ -8,7 +8,7 @@ import { enqueue } from "./outbox";
 import { deferEventRun } from "./routine-events";
 import { endRoutineRun } from "./routine-ledger";
 import { endOpenRoutineRun, pauseRoutine, ROUTINE_CATCH_UP_MS, routineJobAlive } from "./routine-state";
-import type { AgentRun } from "./runs";
+import { type AgentRun, waitsForComputer } from "./runs";
 
 const { routines, routineRuns, agentRuns, agentRunSteps, machines } = schema;
 
@@ -180,8 +180,9 @@ export async function routineRunWaitingForComputer(
 /**
  * One run at a time per routine (§6.3, §6.4), checked when a slot starts. Earlier runs still open:
  * - queued with a live job, or being started, or working: the slot is `skipped` (`previous_running`);
- * - waiting for the agent's computer: it gives way (`superseded`, `waiting_computer`), the freshest
- *   slot is the one that runs when the computer is back, and the routine's people hear it once;
+ * - waiting for the agent's computer: it gives way (`superseded`, `waiting_computer`, or `waiting_ai` when
+ *   the computer is there and the agent's AI couldn't run on it), the freshest slot is the one that runs
+ *   when the wait ends, and the routine's people hear it once;
  * - waiting for a person (an approval, an answer) since before the previous slot: it gives way
  *   (`superseded`; its approvals expire); a newer wait keeps it and the slot is `previous_waiting`,
  *   as does a wait on its plan's owner (`insertPlanAsk`) however old: that ask expires on its own;
@@ -256,7 +257,8 @@ export async function makeWayForRun(
     // In line for room on an online computer: it keeps its place and this slot gives way.
     if (ar.status === "waiting_input" && usageWait?.code === "busy") return blocked("previous_waiting");
     if (ar.status === "waiting_input" && ar.waitingMachineId) {
-      await endWithRun(deps, rr, ar, { status: "superseded", code: "waiting_computer" });
+      const code = waitsForComputer(usageWait?.code) ? "waiting_computer" : "waiting_ai";
+      await endWithRun(deps, rr, ar, { status: "superseded", code });
       await stalled(deps, routine.id, routine.orgId, ar.waitingMachineId);
       continue;
     }

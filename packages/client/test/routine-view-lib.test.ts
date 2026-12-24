@@ -85,6 +85,7 @@ describe("a routine's runs", () => {
     expect(say(run({ status: "queued" })).key).toBe("routines.outcome.queued");
     expect(say(run({ status: "waiting", approvalId: "ap" })).key).toBe("routines.outcome.waitingApproval");
     expect(say(run({ status: "waiting", code: "waiting_computer" })).key).toBe("routines.outcome.waitingComputer");
+    expect(say(run({ status: "waiting", code: "waiting_ai" })).key).toBe("routines.outcome.waitingAi");
     expect(say(run({ status: "waiting" })).key).toBe("routines.outcome.waiting");
     expect(say(run({ status: "skipped", code: "previous_running" }))).toEqual({
       key: "routines.code.previous_running",
@@ -92,6 +93,7 @@ describe("a routine's runs", () => {
       fallback: "routines.outcome.skipped",
     });
     expect(say(run({ status: "superseded", code: "superseded" })).key).toBe("routines.code.superseded");
+    expect(say(run({ status: "superseded", code: "waiting_ai" })).key).toBe("routines.code.waiting_ai");
     expect(say(run({ status: "missed", code: "stale" })).key).toBe("routines.code.stale");
     expect(say(run({ status: "failed", code: "budget_exceeded" })).key).toBe("routines.code.budget_exceeded");
     expect(say(run({ status: "failed", code: "no_report" })).key).toBe("routines.code.no_report");

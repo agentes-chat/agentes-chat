@@ -83,6 +83,7 @@ export const RUN_CODES = [
   "previous_running",
   "previous_waiting",
   "waiting_computer",
+  "waiting_ai",
   "waiting_plan",
   "waiting_budget",
   "superseded",
@@ -145,6 +146,7 @@ export function runOutcome(
 ): Words {
   if (run.status === "waiting") {
     if (run.code === "waiting_computer") return { key: "routines.outcome.waitingComputer", values: {} };
+    if (run.code === "waiting_ai") return { key: "routines.outcome.waitingAi", values: {} };
     if (run.code === "waiting_plan") return { key: "routines.outcome.waitingPlan", values: {} };
     if (run.code === "waiting_budget") return { key: "routines.outcome.waitingBudget", values: {} };
     return { key: run.approvalId ? "routines.outcome.waitingApproval" : "routines.outcome.waiting", values: {} };
