@@ -203,6 +203,8 @@ test("steps read back as the lines they were written in", () => {
     "read Tune",
     "drag Card {1,2} @ To do to Done",
     'select text "Good morning" to "all of you."',
+    "click Clip 4",
+    "click Clip 4",
     "click Save",
   ];
   expect(scriptLines(spelledOut(readScript(lines.join("\n")).steps))).toEqual(lines);

@@ -482,7 +482,8 @@ function folded(names: string[]): string[] {
     const [, before = "", digits, after = ""] = COUNTED.exec(name) ?? [];
     const of = digits === undefined ? undefined : `${before}{}${after}`;
     const last = all.at(-1);
-    if (of && last?.of === of) last.numbers.push(Number(digits));
+    // The same one again is another step, not a longer run.
+    if (of && last?.of === of && !last.numbers.includes(Number(digits))) last.numbers.push(Number(digits));
     else all.push({ of, numbers: [Number(digits)], name });
   }
   return all.map(({ of, numbers, name }) =>
