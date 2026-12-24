@@ -31,8 +31,8 @@ address is on for every agent.
 3. **MillionSend is the provider**, in its cloud or on the operator's own server, behind the `AgentMail` interface.
    One team holds an inbox per agent and the server holds its one full access key. That key reads the content of
    email MillionSend held back, and sending a draft with it counts there as a person's approval. So the adapter hands
-   out no text, headers or files of an email whose verdict isn't clean or released, and our own rules decide a send
-   before any draft is sent.
+   out no text, headers or files of an email whose verdict isn't clean or released, unless a person asked to see it or
+   lets it out (item 20), and our own rules decide a send before any draft is sent.
 4. **A name is given once.** `mail_names` keeps a hash of every address and workspace name ever given, without
    `org_id`, so it outlives the agent and the workspace. Mail meant for one that is gone never reaches the next to
    take its name. Renaming an agent or a workspace leaves the address as it is.
@@ -67,7 +67,7 @@ address is on for every agent.
    email often carries somebody else's words.
 10. **Cards go to a person's direct conversation with the agent**, since nobody can open the room.
 11. **Email held back is never read by an agent.** Its sender, subject and reason are stored and shown. Its text is
-    not stored.
+    not stored, but for one a person here put in Spam (item 20).
 12. **We only count on ids from the webhook.** It is signed, the job reads the email again, and a catch-up asks for
     what arrived lately: an endpoint that was turned off gets nothing sent again.
 13. **A send happens once.** The email is a row before it leaves, its idempotency key comes from that row, and the
@@ -107,6 +107,19 @@ address is on for every agent.
     searched. An address may match, and comes first, so others sent after it can't push it out of the list. A run somebody
     outside feeds (a stranger's email, a webhook, a connector's event) is told nothing of it: a webhook's or an event's
     learns, in the same words whether there is any or not, that it can't say nothing came.
+19. **People see an agent's email as a mailbox: Inbox, Sent and Spam.** A conversation can be in several, and its line is of
+    its newest email in the folder that is open. Read and unread are each person's own: one row per person and
+    conversation says up to when they read it. An email is new to them when it was stored later, by the database's clock and
+    under the lock that files email, so what came in between a look and its mark stays unread. Marking one read is one
+    statement that locks nothing a run needs. Emails from before this, and from before a person joined, are read by them.
+20. **A person decides what is Spam, both ways.** Moving a conversation there holds what came in it and later email from who
+    wrote it, before any run. What such an email says leaves the columns that hold email text and is kept in one of its own
+    (`set_aside`), so no reader of emails can show it because it forgot to leave held ones out. Its message leaves the room
+    its runs read, the search index too, and a kept computer session that read it isn't picked up again. A run at work on it
+    ends at its next turn. Undone, all of it is as it was and no run starts. "Not spam" lets one email out: from MillionSend's
+    quarantine first, where that is what holds it, and only then is it taken in, with the limits of any other email of its
+    sender's. Only a person in the app reads a held email's text, asked for each time and on record in the audit log: no
+    tool, prompt, search or notification of an agent's has it, nor a program connected over `/mcp`.
 
 ## Consequences
 
@@ -122,8 +135,10 @@ address is on for every agent.
 - Turning an address off keeps it and its inbox. Email that arrives meanwhile is not brought in later.
 - Resetting a workspace deletes its agents, so its assistant gets a new address: the old name can't be told apart from
   one given again.
-- An email MillionSend released from its quarantine, or one with a virus, follows its rules there: the operator of that
-  MillionSend decides, and there is no button for it here.
+- An email somebody let out of MillionSend's quarantine there is taken in here by the next look at it, but for one a person
+  here put in Spam. One with a virus is let out by nobody here.
+- Letting out an email whose sender nothing proves files it for the agent to read, and starts no answer: it could go to
+  somebody who never wrote.
 - Migration 0530 adds `agent_mail_domains` and `agent_addresses.domain_id`. While an own domain's records are gone,
   emails from it wait and it goes on receiving. Removing it deletes its inboxes at the provider: their conversations
   stay readable on the agent's other address, and nobody can go on with them. After 30 days without its records the
@@ -132,6 +147,9 @@ address is on for every agent.
 - Migration 0533 adds to `agent_mail_items` who an email answers, whose account it is of, whether it is the workspace's
   own and where its sender wants answers.
 - Migration 0536 adds `flags` to `agent_mail_items`: what the screening saw in an email. Emails from before it have none.
+- Migration 0537 adds `agent_mail_reads` and `agent_mail_spam_senders`, `stored_at` and `set_aside` on `agent_mail_items`,
+  and `name_servers` on `agent_mail_domains`: who hosts the DNS of a workspace's domain, so its records are shown the way
+  that host takes them. Every app of the workspace hears that some email of an agent's changed, never whose.
 
 ## Alternatives considered
 
