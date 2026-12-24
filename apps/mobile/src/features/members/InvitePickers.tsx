@@ -13,13 +13,24 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, haptics, rowFace, SearchField } from "@/ui";
+import {
+  EmptyState,
+  GroupedFooter,
+  GroupedHeader,
+  GroupedList,
+  GroupedRow,
+  haptics,
+  rowFace,
+  SearchField,
+  SkeletonList,
+} from "@/ui";
 import { router } from "@/ui/navigation";
 import { openAgentAi } from "../ai/AgentAiScreen";
 import { listedAgents } from "../roles/logic";
 import { CargoMark } from "../roles/parts";
 import { Gap, SettingsPage } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
+import { LoadFailed, NoMatch } from "../shared/FirstUse";
 import { useDirectory, useMeId } from "../shared/hooks";
 import { goBack } from "../shared/parts";
 import { TextArea } from "../shared/TextArea";
@@ -72,19 +83,6 @@ function PickSearch({ value, onChange, label }: { value: string; onChange: (q: s
     <View style={styles.search}>
       <SearchField value={value} onChangeText={onChange} placeholder={label} accessibilityLabel={label} />
     </View>
-  );
-}
-
-/** A search that names nothing: what was looked for, and a way to clear it. */
-function NoMatch({ text, clear }: { text: string; clear: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <>
-      <GroupedFooter>{text}</GroupedFooter>
-      <GroupedList>
-        <GroupedRow icon="x" label={t("filters.clearSearch")} onPress={clear} />
-      </GroupedList>
-    </>
   );
 }
 
@@ -141,7 +139,7 @@ function CargoPick({ draft, change }: PickProps) {
           </GroupedFooter>
         </>
       ) : (
-        <NoMatch text={t("common.noMatch", { q: query.trim() })} clear={() => setQuery("")} />
+        <NoMatch q={query} onClear={() => setQuery("")} />
       )}
     </SettingsPage>
   );
@@ -153,7 +151,8 @@ function ChannelsPick({ draft, change }: PickProps) {
   const { orgId, org } = useOrg();
   const [query, setQuery] = useState("");
   const roles = useRoles(orgId).data?.roles ?? [];
-  const channels = useChannels(orgId).data ?? [];
+  const channelsQ = useChannels(orgId);
+  const channels = channelsQ.data ?? [];
   const sectors = useAgentGroups(orgId).data ?? [];
   const all = channelPicks(t, { channels, sectors, roles, draft });
   const groups = query ? channelPicks(t, { channels, sectors, roles, draft, query }) : all;
@@ -166,8 +165,13 @@ function ChannelsPick({ draft, change }: PickProps) {
       {all.flatMap((g) => g.picks).length > ROLES_SEARCH_FROM ? (
         <PickSearch value={query} onChange={setQuery} label={t("rolesPage.channels.search")} />
       ) : null}
-      {query && groups.length === 0 ? (
-        <NoMatch text={t("common.noMatch", { q: query.trim() })} clear={() => setQuery("")} />
+      {query && groups.length === 0 ? <NoMatch q={query} onClear={() => setQuery("")} /> : null}
+      {channelsQ.isPending ? <SkeletonList rows={3} /> : null}
+      {channelsQ.isError && !channelsQ.data ? (
+        <LoadFailed error={channelsQ.error} onRetry={() => void channelsQ.refetch()} />
+      ) : null}
+      {channelsQ.data && all.length === 0 ? (
+        <EmptyState size="inline" icon="hash" title={t("mobile.invitePeople.noChannels")} />
       ) : null}
       {groups.map((g) => (
         // The one group without a title keeps its key while a search takes the cargo's group away above it.
@@ -293,7 +297,7 @@ function AgentsPick({ draft, change }: PickProps) {
       ) : null}
       {listed.length === 0 ? <GroupedFooter>{t("invites.noAgents")}</GroupedFooter> : null}
       {query && !rightShown && fromCargo.length + others.length === 0 ? (
-        <NoMatch text={t("common.noMatch", { q: query.trim() })} clear={() => setQuery("")} />
+        <NoMatch q={query} onClear={() => setQuery("")} />
       ) : null}
     </SettingsPage>
   );

@@ -255,10 +255,7 @@ export function ActivityScreen() {
         ) : null}
         {waiting.length > 0 ? (
           <>
-            <SectionHeader
-              title={t(brief ? "notifications.brief.attention" : "mobile.home.waiting")}
-              count={waitingCount}
-            />
+            <SectionHeader title={t("mobile.home.waiting")} count={waitingCount} />
             <ApproveAllByAgent />
             <LayoutAnimationConfig skipEntering skipExiting>
               {waiting.map((n, i) => (

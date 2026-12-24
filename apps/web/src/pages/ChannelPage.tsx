@@ -95,7 +95,7 @@ import {
   useWikiTree,
   type WaitingItem,
 } from "@agenteschat/client";
-import { actionCardOf, cardKeepsWords } from "@agenteschat/client/lib/action-cards";
+import { actionCardOf } from "@agenteschat/client/lib/action-cards";
 import {
   barConsultTime,
   barEntries,
@@ -918,6 +918,7 @@ export function ChannelPage({
           <EmptyState
             icon="channel"
             size="page"
+            title={t("channel.notFoundTitle")}
             actions={
               <Button asChild>
                 <Link to="/">{t("empty.goHome")}</Link>
@@ -3682,12 +3683,7 @@ function ChannelView({
                                   <EmptyState
                                     size="panel"
                                     icon="message"
-                                    // A DM with a person is about them: its agent everywhere else.
-                                    agent={
-                                      chrome?.dmPersonId
-                                        ? undefined
-                                        : (lookOf(dir.agentById.get(chrome?.dmAgentId ?? "")) ?? rightHandLook)
-                                    }
+                                    agent={lookOf(dir.agentById.get(chrome?.dmAgentId ?? "")) ?? rightHandLook}
                                     title={
                                       channel.can?.post === false
                                         ? t("chat.readOnlyEmpty")
@@ -4155,6 +4151,7 @@ function ChannelView({
                       chrome?.composerTarget || (thread?.channelKind ?? "channel") !== "channel" ? null : channel.name
                     }
                     consultationId={consultId}
+                    dmAgentId={chrome?.dmAgentId}
                     group={consult?.group}
                     onClose={() => setConsult(null)}
                     // The composer takes the focus once the dialog is gone: its trap would hold it while open.
@@ -5768,9 +5765,6 @@ export const TimelineMessage = memo(function TimelineMessage({
   const noAi = m.author.type === "agent" && noAiCardOf(meta) !== null;
   // An agent's card whose button opens the app's own dialog, filled in ("Conectar uma IA para Ada").
   const actionCard = m.author.type === "agent" && actionCardOf(meta) !== null;
-  // A card whose message's words carry what it means (Lodi's week, why an agent gave no answer): the text in a
-  // bubble where words go, the card under it.
-  const cardWords = actionCard && cardKeepsWords(actionCardOf(meta));
   // "I'll answer when the plan resets": "Don't run it" while that run still waits.
   const usageWait = m.author.type === "agent" ? usageWaitOf(meta) : null;
   // A picture or PDF it opened reached its AI as text only: "Trocar modelo" under the reply that says so.
@@ -5823,7 +5817,7 @@ export const TimelineMessage = memo(function TimelineMessage({
       !issueWork &&
       !waitNotice &&
       !noAi &&
-      !(actionCard && !cardWords) &&
+      !actionCard &&
       // A question's card already says it: its own text isn't repeated above.
       !(question && body.trim() === question.text.trim()) &&
       !(voice && !body.trim()) &&
@@ -5866,7 +5860,7 @@ export const TimelineMessage = memo(function TimelineMessage({
           {name}
         </ProfileTrigger>
         {/* The author's written status: its emoji, its words on hover (ADR 0084). */}
-        <AuthorStatus actor={{ type: m.author.type, id: m.author.id }} />
+        {m.author.type === "person" && <AuthorStatus userId={m.author.id} />}
       </>
     ) : (
       name
@@ -6782,8 +6776,11 @@ function ChannelDetails({
           setPage("main");
         }}
         subtitle={
-          editable && page !== "main"
-            ? t(modeKey(org, "channel.detailsTitle"), { channel: channel.name })
+          editable
+            ? // The rows on its first page already say who may see it and how many are in it.
+              page === "main"
+              ? undefined
+              : t(modeKey(org, "channel.detailsTitle"), { channel: channel.name })
             : // Its department only when it has one, and how many are in it once that is known.
               [
                 sectorName,

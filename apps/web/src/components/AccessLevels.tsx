@@ -151,9 +151,9 @@ export function useSetLevels() {
 
 /**
  * One resource and its level: icon, name and the choice (Sem acesso / Ler / Ler e escrever) on one line, what the
- * level gives behind an ⓘ beside the name, and under them one line of facts (what asks for approval, the row's own
- * settings). Without `onChange` it only shows the level, as a chip, or as the faded control (`locked`) in a list whose
- * other rows can be changed. The agent page, "Criar agente" and Settings › "Agentes e acesso".
+ * level gives behind an ⓘ beside the name and what asks for approval behind a lock, and under them one line of facts
+ * (the row's own settings). Without `onChange` it only shows the level, as a chip, or as the faded control (`locked`)
+ * in a list whose other rows can be changed. The agent page, "Criar agente" and Settings › "Agentes e acesso".
  */
 export function LevelRow({
   icon,
@@ -220,6 +220,11 @@ export function LevelRow({
             {/* A long mailbox address breaks at its own joints before it breaks mid-word. */}
             <span>{softBreaks(name, "@.")}</span>
             {hint && <InfoHint name={t("common.about", { label: name })}>{hint}</InfoHint>}
+            {asks.length > 0 && (
+              <InfoHint icon="lock" name={t("access.asksOf", { name })} className="level-row__asks">
+                {t("access.asksList", { tools: asks.join(", ") })}
+              </InfoHint>
+            )}
           </span>
           {tag}
         </span>
@@ -243,24 +248,8 @@ export function LevelRow({
           </Chip>
         )}
       </span>
-      <span
-        className="ac-mediarow__body level-row__text"
-        hidden={asks.length === 0 && !extra && (!below || belowHidden)}
-      >
-        {(asks.length > 0 || extra) && (
-          <span className="level-row__facts">
-            {asks.length > 0 && (
-              <span className="level-row__asks ac-iconline">
-                <Icon name="lock" size={14} />
-                <span>
-                  {t("access.asksList", { tools: asks.slice(0, 3).join(", ") })}
-                  {asks.length > 3 && ` ${t("access.asksMore", { count: asks.length - 3 })}`}
-                </span>
-              </span>
-            )}
-            {extra}
-          </span>
-        )}
+      <span className="ac-mediarow__body level-row__text" hidden={!extra && (!below || belowHidden)}>
+        {extra && <span className="level-row__facts">{extra}</span>}
         {below && (
           <div className="level-row__below" hidden={belowHidden}>
             {below}

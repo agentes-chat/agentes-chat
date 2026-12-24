@@ -1666,18 +1666,18 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
   --card-well: var(--msg-well);
 }
 /*
- * The one frame of every card in a message (tokens.css `--msg-card-*`): the column's width up to the cards' one width,
- * the bubble's corners with the one toward the speaker cut, the bubbles' own gray with no line in Bolhas (ADR 0259,
- * addendum of 2026-12-14). What it holds (a detail, an option, a field, a tile) stands on its wells
- * (`--msg-card-well`), as a bubble's code does. A card keeps its own padding and insides; it never sets its own
- * corners, face or edge. Over a wallpaper it is lifted as the bubbles are. A kit card (`Card`) placed straight in a
- * message is one of them too.
+ * The one frame of every card in a message (tokens.css `--msg-card-*`): the cards' one width (`--msgcard-w`), so all
+ * end on one edge before any content loads, never past the column nor, in Bolhas, the widest bubble; the bubble's
+ * corners with the one toward the speaker cut, the bubbles' own gray with no line in Bolhas (ADR 0259, addendum of
+ * 2026-12-14). What it holds (a detail, an option, a field, a tile) stands on its wells (`--msg-card-well`), as a
+ * bubble's code does. A card keeps its own padding and insides; it never sets its own corners, face or edge. Over a
+ * wallpaper it is lifted as the bubbles are. A kit card (`Card`) placed straight in a message is one of them too.
  */
 .ac-msgcard,
 .ac-msg__body > .ac-card {
   box-sizing: border-box;
   width: 100%;
-  max-width: var(--msg-card-w);
+  max-width: min(var(--bubble-w, 100%), var(--msgcard-w));
   border-radius: var(--msg-card-r);
   border-start-start-radius: var(--msg-card-cut);
   background: var(--msg-card-face);
@@ -1689,15 +1689,8 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
   --card-well: var(--msg-card-well);
   --msg-well: var(--msg-card-well);
 }
-/* All requests in the same conversation share one edge (ADR 0273). The frame sets their width before any
-   content loads. Bubble requests also respect the width reserved for the speaker. */
 :where(.ac-msg .ac-msg__body) > .rq {
   --msg-ask-pad: var(--space-3);
-  max-width: var(--msg-ask-w);
-}
-:where(.ac-msg[data-look="bubbles"] .ac-msg__body) > .rq {
-  width: min(var(--bubble-w), var(--msg-ask-bubble-w));
-  max-width: none;
 }
 /*
  * The looks with no bubbles (ADR 0273, addendum of 2026-12-14, second round): a card is a white card with the kit's
@@ -1886,6 +1879,13 @@ html:not([data-pointer]) .ac-msg--grouped:focus-within .ac-msg__gutter--aside > 
   display: inline-block;
   vertical-align: top;
   max-width: 100%;
+}
+/* The head's gap already parts them from the time. */
+.ac-msg__tags {
+  min-width: 0;
+}
+.ac-msg__tags > :first-child {
+  margin-inline-start: 0;
 }
 /* The receipt right after the time never raises its line. */
 .ac-msg__head > .ac-msg__aside {
@@ -4932,7 +4932,8 @@ html:not([data-pointer]) .ac-row:focus-visible {
 .ac-empty__title {
   margin: 0 0 var(--space-1);
   color: var(--ink);
-  font-size: var(--text-base);
+  /* Never smaller than the words under it, which take the place's own size (16px on touch). */
+  font-size: max(var(--text-base), 1em);
   line-height: 22px;
   font-weight: 600;
   /* A title that wraps breaks into even lines, never one word alone under a long line. */
@@ -9626,6 +9627,12 @@ article.ac-msg[data-bubble-face][data-bare]:is([data-run="end"], [data-run="solo
   opacity: 0;
   user-select: none;
 }
+/* On a phone's width a card leaves no margin for it: the day's line and the menu say when. */
+@media (max-width: 640px) {
+  .ac-msg:not(.ac-msg--own)[data-bare] > .ac-msg__bubble-time {
+    display: none;
+  }
+}
 .ac-msg--own .ac-msg__bubble-time {
   top: calc(var(--msg-block) + var(--msg-line) / 2);
   inset-inline: var(--msg-inline) auto;
@@ -13178,6 +13185,7 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   /* A select with a long value must shrink before it can push the other actions off the page. */
   min-width: 0;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   min-height: var(--control-h-md);
   margin-left: auto;
@@ -13193,6 +13201,10 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   gap: 0 var(--space-3);
   min-width: 0;
   margin-top: calc(-1 * var(--space-6));
+}
+/* Buttons at the end of the title's row reach down to its foot: the line's own start under them. */
+.ac-pagehead__row:has(> .ac-pagehead__actions) + .ac-pagehead__metaline {
+  margin-top: calc(-1 * var(--space-4));
 }
 /* The counts keep one line: when they and the control don't fit side by side, the control goes under them. Words
    longer than the whole line still wrap rather than end in "…": they are the line's point, and a phone has no hover. */
@@ -13233,7 +13245,9 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   }
   /* A slot holding only a status (Settings' "Saved", there between saves too, to fade in place) stays on the title's
      line: on a line of its own each save would push the page down and back. */
-  .ac-pagehead__actions:has(> .ac-acts:only-child):not(:has(> .ac-acts > :not([role="status"]))) {
+  .ac-pagehead__actions:has(> .ac-acts:only-child):not(:has(> .ac-acts > :not([role="status"]))),
+  /* A lone ⋯ too: alone on a row it reads as left behind. */
+  .ac-pagehead__actions:has(> .ac-btn--icon:only-child) {
     flex-basis: auto;
     align-self: center;
   }
@@ -13935,8 +13949,9 @@ html:not([data-pointer]) .ac-filtertoggle:focus-visible {
   min-width: 0;
   max-width: 280px;
 }
+/* Squeezed, it keeps 4em of a longer label; a shorter one (a name, "All") asks for no more than its own width. */
 .ac-filter__trigger > .ac-filter__text {
-  min-width: min(4em, 100%);
+  min-width: calc-size(max-content, min(size, 4em));
 }
 .ac-filter--active .ac-filter__trigger {
   padding-right: 4px;
@@ -14383,6 +14398,13 @@ html:not([data-pointer]) .ac-filter__option:focus-visible {
   }
   :is(.ac-dialog, .ac-details) :is(.ac-dialog__foot, .ac-details__foot):has(> .ac-btn ~ .ac-btn) > :not(.ac-btn) {
     order: 1;
+  }
+  /* A foot outside a dialog (a page's box): the main button over its quiet way out, each the foot's width. */
+  .ac-dialog__foot-acts:has(> .ac-btn:first-child + .ac-btn--ghost:last-child),
+  .ac-dialog__foot-acts:has(> .ac-btn:first-child + .ac-btn--ghost:last-child) > .ac-btn {
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
   }
 }
 /* A phone's page head takes half the screen: the button stays in reach. */
@@ -15534,14 +15556,6 @@ html:not([data-pointer])
   opacity: 1;
   filter: none;
 }
-.ac-autonomy {
-  display: block;
-  flex: none;
-}
-.ac-autonomy canvas {
-  display: block;
-  image-rendering: pixelated;
-}
 
 /* ---------- Settings blocks (Settings.tsx): one rhythm (8/12/16/24), body 14px, meta 13px, few boxes ---------- */
 /*
@@ -15786,6 +15800,10 @@ label.ac-setrow__title {
 .ac-setrow--lead > .ac-setrow__text {
   flex-basis: 180px;
 }
+/* A name with its ⓘ has that much less of it for the name. */
+.ac-setrow--lead > .ac-setrow__text:has(> .ac-setrow__head > .ac-hintline) {
+  flex-basis: 200px;
+}
 /* A switch or a chevron is small: it keeps the words' line down to 160px of words, at 320 too, instead of a line of its
    own under them. */
 .ac-setrow:is(.ac-setrow--toggle, .ac-setrow--open) > .ac-setrow__text {
@@ -15964,9 +15982,6 @@ html:not([data-pointer]) .ac-setrow--open:focus-visible {
   grid-column: 1;
   justify-self: center;
   margin-inline-end: var(--space-3);
-}
-.ac-section--aligned > .ac-setrow > .ac-setrow__text:has(> small) .ac-setrow__lead {
-  grid-row: 1 / span 2;
 }
 /* Each control must remain above the switch label's full-row hit area. */
 .ac-section--aligned > .ac-setrow > .ac-setrow__end > * {

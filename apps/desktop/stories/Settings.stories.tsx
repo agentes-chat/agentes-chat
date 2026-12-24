@@ -155,7 +155,7 @@ export const ServerChangeWay: StoryObj = settings("server", "&reach=1", {
 export const ServerMenu: StoryObj = settings("server", "&reach=1", {
   play: async () => {
     const more = await waitFor(() => {
-      const button = document.querySelector<HTMLElement>(".dk-sx__acts button");
+      const button = document.querySelector<HTMLElement>(".dk-sx .ac-dialog__head .ac-acts .ac-more");
       if (!button) throw new Error("the page's ⋯ isn't there yet");
       return button;
     });

@@ -5,7 +5,6 @@ import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   desktopHasSettingsLayer,
-  desktopPlatform,
   desktopRevealsFiles,
   inDesktopApp,
   openThisDeviceSettings,
@@ -198,11 +197,13 @@ export function useThisDeviceHealth() {
   });
 }
 
-const SECTION_ICONS: Record<Exclude<ThisDeviceSection, "overview">, IconName> = {
+/** The same as the app's own window draws them (apps/desktop/src/layer/settings/SettingsSearch.tsx). */
+const SECTION_ICONS: Record<ThisDeviceSection, IconName> = {
+  overview: "computer",
   folders: "drive",
-  server: "globe",
-  activity: "list",
-  app: "cog",
+  server: "database",
+  activity: "activity",
+  app: "settings",
 };
 
 /**
@@ -218,8 +219,6 @@ export function ThisDeviceSettingsGroup() {
   const health = useThisDeviceHealth().data;
   if (!desktopHasSettingsLayer() || !health) return null;
   const sections = THIS_DEVICE_SECTIONS.filter((id) => id !== "server" || health.server);
-  const icon = (id: ThisDeviceSection): IconName =>
-    id === "overview" ? (desktopPlatform() === "mac" ? "computerMac" : "computer") : SECTION_ICONS[id];
   return (
     <div className="settings__group">
       <h2 className="settings__group-title" id={titleId}>
@@ -233,7 +232,7 @@ export function ThisDeviceSettingsGroup() {
               className="settings__link"
               onClick={() => void thisMac.openSettings(id).catch(() => {})}
             >
-              <Icon name={icon(id)} size={18} />
+              <Icon name={SECTION_ICONS[id]} size={18} />
               {t(`settings.thisDevice.section.${id}`)}
               {id === "overview" && health.needs > 0 && (
                 <span

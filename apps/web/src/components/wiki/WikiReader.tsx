@@ -18,7 +18,6 @@ import {
   diffLines,
   EmptyState,
   Icon,
-  InfoHint,
   Locked,
   MoreMenu,
   modKey,
@@ -328,23 +327,23 @@ function PageMeta({
       >
         {t("wiki.editedWhen", { when: relativeTime(t, i18n.language, page.updatedAt) })}
       </button>
-      {/* Who sees it: an icon, the words in its tip; whoever may change it opens Quem vê from it. */}
+      {/* Who sees it, in words, why in its tip; whoever may change it opens Quem vê from it. */}
       {chooseAudience ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          iconOnly
-          icon={accessIcon}
-          className="wiki-meta__access"
-          title={`${access.label}. ${accessTitle}`}
+        <button
+          type="button"
+          className="wiki-meta__when wiki-meta__access"
+          title={accessTitle}
           aria-label={t("wiki.access.label", { who: access.label })}
           onClick={onAudience}
-        />
+        >
+          <Icon name={accessIcon} size={16} />
+          <span>{access.label}</span>
+        </button>
       ) : (
-        <InfoHint icon={accessIcon} name={t("wiki.access.label", { who: access.label })}>
-          <span className="wiki-meta__hintline">{access.label}</span>
-          <span className="wiki-meta__hintline">{accessTitle}</span>
-        </InfoHint>
+        <span className="wiki-meta__access" title={accessTitle}>
+          <Icon name={accessIcon} size={16} />
+          <span>{access.label}</span>
+        </span>
       )}
       {reads && reads.total > 0 && (
         <Popover
@@ -899,7 +898,11 @@ export function WikiReader({
     actions = (
       <>
         {(dirty || recovered) && (
-          <span className="wiki-top__status" aria-live="polite">
+          <span
+            className="wiki-top__status"
+            aria-live="polite"
+            title={recovered ? t("wiki.draftRecovered") : t("wiki.draftKept")}
+          >
             <Icon name="check" size={14} />
             <span className="wiki-top__status-text">{recovered ? t("wiki.draftRecovered") : t("wiki.draftKept")}</span>
           </span>
@@ -1014,7 +1017,6 @@ export function WikiReader({
                 autoFocus
               />
             )}
-            {mode === "visual" && <p className="wiki-hintline small muted">{t("wiki.rich.hint", { key: modKey() })}</p>}
           </Locked>
         ) : (
           p && (

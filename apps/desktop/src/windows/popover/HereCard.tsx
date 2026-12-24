@@ -1,6 +1,6 @@
 /**
  * The server here, when it runs on this computer: one row, its name and, unless it is up, its state in a word of its
- * colour, with Start or Try again at its end. Its `···`: Restart, Stop (how long: an hour, until Start, or not with
+ * colour, with Start it at its end. Its `···`: Restart, Stop (how long: an hour, until Start, or not with
  * the app; ADR 0158), the logs, details and help when it won't start, and its settings (inline, as the pause menu: the
  * popover is a window of its own size). `also`: the other workspaces using this computer. An update that went back
  * is its line, with the version behind its ⓘ, until dismissed. Whether the phone and the team reach it is an
@@ -15,7 +15,7 @@ import { hereBanner, type LocalServerStatus } from "../../control/local-server";
 import { MenuRow } from "../../ui/bits";
 import { CopyDetails } from "../../ui/here";
 import { useToast } from "../../ui/Toast";
-import { clock } from "../../ui/time";
+import { clock, logsFolder } from "../../ui/time";
 import { hereState } from "./state";
 
 /** The version whose "went back" note the person dismissed. */
@@ -24,9 +24,6 @@ export const BACK_SEEN_PREF = "hereBackSeen";
 /** Whether the "went back" note shows: an update went back to a version the person hasn't dismissed it for. */
 export const showsBack = (local: LocalServerStatus, seen: string) =>
   hereBanner(local) === "back" && local.backTo !== seen;
-
-/** Where the server here writes its log (`logs/server.log` in its folder), with the folder's own separator. */
-const logsFolder = (dir: string) => `${dir}${dir.includes("\\") ? "\\" : "/"}logs`;
 
 /**
  * `strong`: the first thing on the popover that needs the person, whose button is the one filled button there.
@@ -116,11 +113,11 @@ export function HereCard({
             <Button
               size="sm"
               variant={strong ? "primary" : "default"}
-              icon={failing ? "refresh" : "play"}
+              icon="play"
               loading={busy}
               onClick={act(() => host.startLocalServer())}
             >
-              {t(failing ? "desktop.common.retry" : "desktop.server.start")}
+              {t("desktop.server.start")}
             </Button>
           )}
           <Button

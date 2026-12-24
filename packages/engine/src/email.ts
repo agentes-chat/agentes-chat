@@ -279,7 +279,7 @@ export type EmailTemplate =
    * nothing was linked, and an admin can change it. `url`: the app.
    */
   | ({ kind: "surface_unavailable"; locale: EmailLocale; surface: string; display: string; url: string } & Beside)
-  /** The surface unlinked the account because the sender's identity there changed. `url`: the server, for the pictures. */
+  /** The surface unlinked the account because the sender's identity there changed. `url`: the app's linked accounts. */
   | ({ kind: "surface_unlinked"; locale: EmailLocale; surface: string; display: string; url: string } & Beside)
   /**
    * Double opt-in for the landing page's waiting list, in the language they
@@ -871,7 +871,7 @@ function docOf(t: EmailTemplate, sender: string | null, help?: EmailHelp): Email
         c.preheader,
         c.subject[t.level],
         [
-          { p: c.used(gb(t.usedGb), gb(t.sizeGb), inertText(t.computerName), inertText(t.orgName)) },
+          { p: c.used(gb(t.usedGb), gb(t.sizeGb), inertText(t.computerName)) },
           { p: c.fills },
           ...(t.level === "last" && t.biggerGb ? [{ p: c.bigger(gb(t.biggerGb)) }] : []),
           { button: c.button, url: t.url },
@@ -1012,14 +1012,14 @@ function docOf(t: EmailTemplate, sender: string | null, help?: EmailHelp): Email
         return doc(
           c.subjectReset(t.code),
           c.preheader,
-          c.headline,
+          c.headline.reset,
           [{ p: c.reset(org) }, { code: t.code }, { small: help }],
           c.whyReset(org),
         );
       return doc(
         org === null ? c.subjectAccount(t.code) : c.subjectWorkspace(t.code),
         c.preheader,
-        c.headline,
+        org === null ? c.headline.account : c.headline.workspace,
         [{ p: org === null ? c.account(inertText(t.email)) : c.workspace(org) }, { code: t.code }, { small: help }],
         org === null ? c.whyAccount : c.whyWorkspace(org),
       );
@@ -1147,7 +1147,7 @@ function docOf(t: EmailTemplate, sender: string | null, help?: EmailHelp): Email
       return doc(
         w.joinCode.subject(t.code),
         c.preheader,
-        w.joinCode.headline,
+        c.headline,
         [{ p: c.body(t.surface, inertSender(t.display)) }, { code: t.code }, { small: c.small }],
         c.why(t.surface),
       );
@@ -1175,7 +1175,12 @@ function docOf(t: EmailTemplate, sender: string | null, help?: EmailHelp): Email
         c.subject(t.surface),
         c.preheader,
         c.headline(t.surface),
-        [{ p: c.body(t.surface, inertSender(t.display)) }, { small: c.small }],
+        [
+          { p: c.body(t.surface, inertSender(t.display)) },
+          { p: c.next },
+          { button: c.button, url: t.url },
+          fallback(t.url),
+        ],
         c.why(t.surface),
         { crew: surfaceCrew(t.assistant), phone: { alt: c.picture, on: false } },
       );

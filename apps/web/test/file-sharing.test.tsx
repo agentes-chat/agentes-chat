@@ -65,12 +65,13 @@ async function drive() {
   return { ...r, api, state, report, manual, minutes };
 }
 
-/** A Drive file in the viewer, then its name's menu › an item (Compartilhar first). */
+/** A Drive file in the viewer, then its head's Compartilhar, or an item of its ⋯. */
 async function fromDetails(title: string, item: string) {
   await click(screen().getByRole("button", { name: title }));
   await settle(4);
   const panel = screen().getByRole("dialog", { name: title });
-  await pick(panel, title, item);
+  if (item === "Compartilhar") await click(within(panel).getByRole("button", { name: item }));
+  else await pick(panel, /^Mais ações/, item);
   await settle(3);
   return panel;
 }
@@ -123,7 +124,7 @@ describe("Compartilhar (ADR 0157, 0202)", () => {
     expect(levelOf(dialog, "Todos no workspace")).toBe("Sem acesso");
     expect(levelOf(dialog, "Agentes desta conversa")).toBe("Editar");
     expect(dialog.textContent).toContain("Quem não está nesta conversa não vai abrir o link.");
-    await click(within(dialog).getByRole("button", { name: "Copiar link interno" }));
+    await click(within(dialog).getByRole("button", { name: "Copiar link" }));
     await settle(2);
     expect(copied).toEqual([`http://localhost:3000${filePath(ORG_ID, report.id)}`]);
     expect(copied[0]).not.toContain("/api/");
@@ -229,7 +230,7 @@ describe("Compartilhar (ADR 0157, 0202)", () => {
     });
     await click(dialog().getByRole("button", { name: "Cancelar" }));
     await settle(3);
-    await pick(viewer, "Manual do time", "Compartilhar");
+    await click(within(viewer).getByRole("button", { name: "Compartilhar" }));
     await settle(4);
     expect(lifetime().getAttribute("aria-checked")).toBe("true");
     expect(dialog().queryByRole("button", { name: /Renovar/ })).toBeNull();
@@ -371,7 +372,7 @@ describe("Compartilhar (ADR 0157, 0202)", () => {
     cleanup();
     await renderApp(`/org/${ORG_ID}/drive`, { api });
     await settle(8);
-    await fromDetails("Manual do time", "Copiar link interno");
+    await fromDetails("Manual do time", "Copiar link");
     expect(copied).toEqual([]);
     expect(shareDialog("Manual do time").textContent).toContain("Só você abre este link.");
   });
@@ -427,23 +428,22 @@ describe("Compartilhar (ADR 0157, 0202)", () => {
 
   test("Copiar link of a file only its conversation sees opens the dialog; of an open one, copies the app's address", async () => {
     await drive();
-    await fromDetails("Relatório de visitas", "Copiar link interno");
+    await fromDetails("Relatório de visitas", "Copiar link");
     expect(copied).toEqual([]);
     expect(shareDialog("Relatório de visitas").textContent).toContain("não vai abrir o link");
     cleanup();
     const again = await drive();
-    await fromDetails("Manual do time", "Copiar link interno");
+    await fromDetails("Manual do time", "Copiar link");
     expect(copied).toEqual([`http://localhost:3000${filePath(ORG_ID, again.manual.id)}`]);
   });
 
-  test("the viewer's name opens its menu, Compartilhar first; Baixar stays on the head", async () => {
+  test("Compartilhar and Baixar are both on the viewer's head", async () => {
     const { report } = await drive();
     await click(screen().getByRole("button", { name: "Relatório de visitas" }));
     await settle(6);
     const viewer = screen().getByRole("dialog", { name: "Relatório de visitas" });
     expect(within(viewer).getByRole("button", { name: "Baixar" })).toBeTruthy();
-    expect(within(viewer).queryByRole("button", { name: "Compartilhar" })).toBeNull();
-    await pick(viewer, "Relatório de visitas", "Compartilhar");
+    await click(within(viewer).getByRole("button", { name: "Compartilhar" }));
     await settle(3);
     expect(shareDialog("Relatório de visitas")).toBeTruthy();
     expect(report.id).toBeTruthy();
@@ -459,7 +459,7 @@ describe("Compartilhar (ADR 0157, 0202)", () => {
     const stage = viewer.querySelector(".izoom__stage");
     expect(stage).toBeTruthy();
     for (let i = 0; i < 3; i++) {
-      await pick(viewer, name, "Compartilhar");
+      await click(within(viewer).getByRole("button", { name: "Compartilhar" }));
       await settle(3);
       await click(within(shareDialog(name)).getByRole("button", { name: "Cancelar" }));
       await settle(3);
@@ -519,7 +519,7 @@ describe("Compartilhar (ADR 0157, 0202)", () => {
     await settle(6);
     // The file opens in the viewer; who sees it is in its name's "Compartilhar".
     const panel = screen().getByRole("dialog", { name: "Relatório de visitas" });
-    await pick(panel, "Relatório de visitas", "Compartilhar");
+    await click(within(panel).getByRole("button", { name: "Compartilhar" }));
     await settle(3);
     const dialog = shareDialog("Relatório de visitas");
     expect(names(dialog)).toEqual([
@@ -528,14 +528,14 @@ describe("Compartilhar (ADR 0157, 0202)", () => {
       "Agentes desta conversa",
       "Walter (você)",
     ]);
-    expect(dialog.textContent).toContain("Só quem está na conversa muda quem vê.");
+    expect(dialog.textContent).toContain("Só quem está nesta conversa pode mudar quem vê.");
     expect(within(dialog).queryAllByRole("combobox")).toEqual([]);
     // Who may only look closes it: Fechar is the footer's only button.
     const close = within(dialog).getAllByRole("button", { name: "Fechar" });
     await click(close[close.length - 1] as HTMLElement);
     await settle(2);
-    // Its name's menu has no way into a DM I'm not in (neither mine with Atlas nor mine with João).
-    const more = within(panel).getByRole("button", { name: "Relatório de visitas" });
+    // Its ⋯ has no way into a DM I'm not in (neither mine with Atlas nor mine with João).
+    const more = within(panel).getByRole("button", { name: /^Mais ações/ });
     more.focus();
     await act(async () => {
       fireEvent.keyDown(more, { key: "Enter" });
@@ -543,7 +543,7 @@ describe("Compartilhar (ADR 0157, 0202)", () => {
     });
     await act(() => new Promise((r) => setTimeout(r, 0)));
     const menu = screen().getByRole("menu");
-    expect(within(menu).queryByRole("menuitem", { name: "Copiar link interno" })).toBeTruthy();
+    expect(within(menu).queryByRole("menuitem", { name: "Copiar link" })).toBeTruthy();
     expect(within(menu).queryByRole("menuitem", { name: "Abrir a conversa" })).toBeNull();
   });
 });

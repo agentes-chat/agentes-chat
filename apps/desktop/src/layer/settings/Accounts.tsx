@@ -482,7 +482,7 @@ function AddAccountDialog({
         <Button onClick={onClose}>{t("desktop.common.cancel")}</Button>
         {takesCode && (
           <Button type="submit" form={CODE_FORM} variant="primary" loading={sending} disabled={!codeOk || sending}>
-            {t("agentPage.work.brain.add.send", { computer })}
+            {t("desktop.link.connect")}
           </Button>
         )}
       </DialogFooter>

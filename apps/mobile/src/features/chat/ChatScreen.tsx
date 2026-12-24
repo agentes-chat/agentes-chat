@@ -44,8 +44,8 @@ import { MissionCardView } from "../missions/cards";
 import { isOpenMission } from "../missions/logic";
 import { RightHandIntro } from "../right-hand/Intro";
 import { TeamFlight } from "../right-hand/TeamFlight";
-import { FirstUse } from "../shared/FirstUse";
-import { useColors, useDirectory, useMeId, useMyHandle, useOrgId, useWhen } from "../shared/hooks";
+import { FirstUse, LoadFailed } from "../shared/FirstUse";
+import { useColors, useDirectory, useErrorToast, useMeId, useMyHandle, useOrgId, useWhen } from "../shared/hooks";
 import { FocusLive } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { MAX_PENDING } from "./AttachmentStrip";
@@ -212,6 +212,7 @@ function Chat({
   const dir = useDirectory();
   const c = useColors();
   const toast = useToast();
+  const failed = useErrorToast();
   const sheet = useSheet();
   const insets = useSafeAreaInsets();
   // Where the keyboard is, as the keyboard library says: the composer rides it, and nothing else writes it.
@@ -439,9 +440,9 @@ function Chat({
     (m: Message) => {
       const file = replyTalkFile(isThread, m, () => messageTalkFile(qc, orgId, m));
       if (!file) return quoteReply(m);
-      openFileTalkOf(api, qc, orgId, file).catch(() => toast({ title: t("mobile.app.failed"), icon: "x" }));
+      openFileTalkOf(api, qc, orgId, file).catch(failed);
     },
-    [isThread, qc, orgId, api, quoteReply, toast, t],
+    [isThread, qc, orgId, api, quoteReply, failed],
   );
   // A call on in this DM or voice channel (ADR 0297): over the composer, who is in it and Join.
   const callStrip = useCallStrip(
@@ -568,6 +569,7 @@ function Chat({
       : null;
   const connectInline = banner === null;
   const loading = isThread ? threadPageLoading(threadMessages, thread.data?.replyCount, focusId) : top.isLoading;
+  const page = isThread ? threadMessages : top;
 
   // ── Asking for notifications where it makes sense ──
   // Right after an agent says it will take a while (a long work it is still on, ADR 0121), once, under that
@@ -1071,6 +1073,11 @@ function Chat({
                                   title={t("channel.notMemberTitle")}
                                   subtitle={t("channel.notMemberText")}
                                 />
+                              </View>
+                            ) : page.isError && !page.data ? (
+                              // What was said here is unknown: a greeting or an empty place would say nothing was.
+                              <View style={[styles.center, { paddingBottom: dockHeight }]}>
+                                <LoadFailed size="panel" error={page.error} onRetry={() => void page.refetch()} />
                               </View>
                             ) : dmAgent && rightHand ? (
                               <ScrollView {...introScroll}>

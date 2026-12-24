@@ -60,7 +60,8 @@
 
 /* ── Horizon ────────────────────────────────────────────────────────────── */
 .routines-horizon {
-  --lab: 168px;
+  /* The names' column: wider where the card is, so a long name wraps in fewer lines. */
+  --lab: clamp(168px, 24%, 224px);
   position: relative;
   padding: 14px 16px 0;
   border-radius: var(--radius-section);
@@ -135,8 +136,8 @@
 /* Its face on the first line of a name that wraps (`.ac-iconline` places it), the lines in the lane's middle. */
 .routines-horizon__label {
   display: grid;
-  /* The agent's face, its name and how many routines it has. */
-  grid-template-columns: auto auto minmax(0, 1fr);
+  /* The agent's face, then its name and how many routines it has as one text: the name wraps in the whole column. */
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
   align-content: center;
   gap: 8px;

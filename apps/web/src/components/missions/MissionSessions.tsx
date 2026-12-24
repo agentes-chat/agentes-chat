@@ -117,7 +117,7 @@ export function SessionsDialog({
       onOpenChange={(o) => !o && onClose()}
       closeLabel={t("common.close")}
       className="mi-sessions-dialog"
-      eyebrow={t("missions.sessions.eyebrow", { title: mission.title })}
+      eyebrow={mission.title}
       title={t("missions.sessions.title")}
       // Its tabs count the sessions: the line under the title says only where they run.
       subtitle={names && mission.machine ? <span>{mission.machine.name}</span> : undefined}

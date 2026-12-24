@@ -11,8 +11,8 @@ import { secretEndedAt } from "@agenteschat/client/lib/secret-words";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, TextInput, View } from "react-native";
-import { Button, fieldText, Locked, SecretInput, Text } from "@/ui";
+import { StyleSheet, View } from "react-native";
+import { Button, CODE_INPUT, Locked, Text, TextField } from "@/ui";
 import { useColors, useOrgId, useWhen } from "../shared/hooks";
 import { successHaptic } from "../shared/parts";
 import { type AskAnswer, AskButtons, AskCard, AskFoot, useAskStore, useExpired } from "./asks";
@@ -32,7 +32,7 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
   const meId = useRowMeId();
   const dir = useRowDirectory();
   const when = useWhen();
-  const c = useColors();
+  const _c = useColors();
   const asks = useAskStore();
   const [answered, setAnswered] = useState<SecretRequest | null>(null);
   const r = answered ?? request;
@@ -198,42 +198,35 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
             ) : !typing ? null : (
               <>
                 {item.kind === "login" ? (
-                  <View style={[styles.field, { backgroundColor: c.raised, borderColor: c.line2 }]}>
-                    <TextInput
-                      value={username}
-                      onChangeText={setUsername}
-                      maxLength={200}
-                      placeholder={t("vault.field.usernamePlaceholder")}
-                      placeholderTextColor={c.faint}
-                      accessibilityLabel={t("vault.field.usernamePlaceholder")}
-                      style={[styles.input, { color: c.ink }]}
-                      keyboardType="email-address"
-                      textContentType="none"
-                      autoComplete="off"
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      spellCheck={false}
-                      returnKeyType="next"
-                    />
-                  </View>
-                ) : null}
-                <View style={[styles.field, { backgroundColor: c.raised, borderColor: error ? c.danger : c.line2 }]}>
-                  <SecretInput
-                    value={value}
-                    onChangeText={(v) => {
-                      setValue(v);
-                      setError(null);
-                    }}
-                    placeholder={t(item.kind === "login" ? "vault.field.password" : "secret.items.keyPlaceholder")}
-                    placeholderTextColor={c.faint}
-                    accessibilityLabel={itemLabel}
-                    style={[styles.input, { color: c.ink }]}
-                    lines={item.kind === "key"}
-                    returnKeyType="send"
-                    onSubmitEditing={save}
-                    submitBehavior="submit"
+                  <TextField
+                    bare
+                    textContentType="none"
+                    {...CODE_INPUT}
+                    value={username}
+                    onChangeText={setUsername}
+                    maxLength={200}
+                    placeholder={t("vault.field.usernamePlaceholder")}
+                    label={t("vault.field.usernamePlaceholder")}
+                    keyboardType="email-address"
+                    returnKeyType="next"
                   />
-                </View>
+                ) : null}
+                <TextField
+                  bare
+                  secret
+                  lines={item.kind === "key"}
+                  invalid={Boolean(error)}
+                  value={value}
+                  onChangeText={(v) => {
+                    setValue(v);
+                    setError(null);
+                  }}
+                  placeholder={t(item.kind === "login" ? "vault.field.password" : "secret.items.keyPlaceholder")}
+                  label={itemLabel}
+                  returnKeyType="send"
+                  onSubmitEditing={save}
+                  submitBehavior="submit"
+                />
               </>
             )}
             {error ? (
@@ -244,6 +237,22 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
             <Text variant="footnote" tone="muted">
               {t("secret.items.where", { agent: agentName })}
             </Text>
+            {item.state && step === 0 ? null : (
+              <View style={styles.steps}>
+                {step > 0 ? (
+                  <Button variant="text" size="card" label={t("secret.items.back")} onPress={() => goTo(r, step - 1)} />
+                ) : null}
+                {item.state ? null : (
+                  <Button
+                    variant="text"
+                    size="card"
+                    label={t("secret.items.skip")}
+                    loading={busy === "skip"}
+                    onPress={() => void answer({ skip: true })}
+                  />
+                )}
+              </View>
+            )}
           </Locked>
         ) : null
       }
@@ -251,9 +260,8 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
         <AskFoot>
           {mine && pending && item ? (
             // The request cards' decision, as the web's: "Save" (or "Next" once this one is done), the card's one
-            // strong button, then Skip, Back and Decline (Stop once one is answered), two to a line.
+            // strong button, beside Decline (Stop once one is answered); Back and Skip are words under the field.
             <AskButtons
-              request
               primary={
                 item.state || typing ? (
                   <Button
@@ -266,32 +274,8 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
                   />
                 ) : null
               }
-              secondary={[
-                item.state ? null : (
-                  <Button
-                    key="skip"
-                    variant="ghost"
-                    size="ask"
-                    muted
-                    label={t("secret.items.skip")}
-                    loading={busy === "skip"}
-                    disabled={busy !== null}
-                    onPress={() => void answer({ skip: true })}
-                  />
-                ),
-                step > 0 ? (
-                  <Button
-                    key="back"
-                    variant="ghost"
-                    size="ask"
-                    muted
-                    label={t("secret.items.back")}
-                    disabled={busy !== null}
-                    onPress={() => goTo(r, step - 1)}
-                  />
-                ) : null,
+              secondary={
                 <Button
-                  key="decline"
                   variant="ghost"
                   size="ask"
                   muted
@@ -299,8 +283,8 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
                   loading={busy === "decline"}
                   disabled={busy !== null}
                   onPress={() => void decline()}
-                />,
-              ]}
+                />
+              }
             />
           ) : (
             <Text variant="small" tone="muted">
@@ -316,12 +300,5 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
 const styles = StyleSheet.create({
   // The card's body gives its children this gap.
   body: { gap: 8 },
-  field: {
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 12,
-    minHeight: 44,
-    justifyContent: "center",
-  },
-  input: { ...fieldText("body"), paddingVertical: 8 },
+  steps: { flexDirection: "row", gap: 16 },
 });

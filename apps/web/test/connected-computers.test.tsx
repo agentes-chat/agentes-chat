@@ -428,8 +428,7 @@ describe("uploaded files in the Drive", () => {
     await renderApp(`/org/${ORG_ID}/drive?artifact=${file.id}`, { api });
     await settle(8);
     const dialog = screen().getByRole("dialog", { name: "vendas.csv" });
-    // In the name's menu.
-    const menu = await openMenu(within(dialog).getByRole("button", { name: "vendas.csv" }));
+    const menu = await openMenu(within(dialog).getByRole("button", { name: "Mais ações: vendas.csv" }));
     expect(within(menu).getByRole("menuitem", { name: "Enviar nova versão" })).toBeTruthy();
     await key(menu, "Escape");
     await choose(dialog.querySelector("input[data-upload-input]") as HTMLInputElement, [csv("vendas-v2.csv")]);
@@ -442,7 +441,7 @@ describe("uploaded files in the Drive", () => {
     expect(screen().getByText("Versão 2 salva.")).toBeTruthy();
     // Ver versões lists both.
     const latest = screen().getByRole("dialog");
-    const again = await openMenu(within(latest).getByRole("button", { name: "vendas.csv" }));
+    const again = await openMenu(within(latest).getByRole("button", { name: "Mais ações: vendas.csv" }));
     await click(within(again).getByRole("menuitem", { name: "Ver versões" }));
     await settle(2);
     const history = within(latest).getByRole("navigation", { name: "Versões" });
@@ -1238,7 +1237,7 @@ describe("the computer page: pause, folders and tools (ADR 0036)", () => {
     );
     expect(shownText(pc)).not.toContain("Quem conectou este computador");
     expect(pc.querySelector(".agp-ro")).toBeNull();
-    expect(within(pc).getByRole("button", { name: "Mudar onde trabalha" })).toBeTruthy();
+    expect(within(pc).getByRole("button", { name: "Mudar o computador" })).toBeTruthy();
   });
 
   test("browser: an agent at work in its browser stays in use between its calls; Ver shows its card (ADR 0040)", async () => {
@@ -1295,7 +1294,7 @@ describe("the computer page: pause, folders and tools (ADR 0036)", () => {
 });
 
 describe("agent page: which computer", () => {
-  // Picking the computer moved to the page's sentence ("Mudar onde trabalha", saved at once):
+  // Picking the computer moved to the page's sentence ("Mudar o computador", saved at once):
   // apps/web/test/agent-brain.test.tsx covers it.
 
   test("members who don't own the agent don't get the selector", async () => {
@@ -1303,7 +1302,7 @@ describe("agent page: which computer", () => {
     if (state.me?.organizations[0]) state.me.organizations[0].role = "member";
     const api = createFakeApi(state);
     fakeMachinesOf.get(api)?.pair({ name: "Escritório" });
-    await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=settings`, { api });
+    await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=settings&sec=computer`, { api });
     await settle(8);
     expect(screen().queryByRole("combobox", { name: "Computador" })).toBeNull();
   });

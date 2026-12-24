@@ -171,16 +171,10 @@ export function ReachProblem({
 
 /**
  * Copies what the app knows about the server here (versions, its state, the setup's steps, the end of its log): a
- * button, a link on the line of the problem it describes, a row of the popover's own menu (`menu`) or an item of the
+ * link on the line of the problem it describes, a row of the popover's own menu (`menu`) or an item of the
  * kit's ⋯ menu (`item`).
  */
-export function CopyDetails({
-  as = "button",
-  size = "sm",
-}: {
-  as?: "button" | "link" | "menu" | "item";
-  size?: "sm" | "md";
-}) {
+export function CopyDetails({ as }: { as: "link" | "menu" | "item" }) {
   const { t } = useTranslation();
   const host = useHost();
   const toast = useToast();
@@ -202,14 +196,10 @@ export function CopyDetails({
         {t("desktop.here.copyDetails")}
       </MenuRow>
     );
-  return as === "link" ? (
+  return (
     <button type="button" className="ac-link dk-link" onClick={copy}>
       {t("desktop.here.copyDetails")}
     </button>
-  ) : (
-    <Button size={size} icon="copy" onClick={copy}>
-      {t("desktop.here.copyDetails")}
-    </Button>
   );
 }
 

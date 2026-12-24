@@ -40,7 +40,7 @@ import { useContentWidth, useReadableSide } from "@/ui/pane";
 import { useRowDirectory } from "../chat/row-data";
 import { mayCreate } from "../new/logic";
 import { Face } from "../shared/Face";
-import { FirstUse, LoadFailed, NoResults } from "../shared/FirstUse";
+import { FirstUse, LoadFailed, NoMatch, NoResults } from "../shared/FirstUse";
 import { useColors, useMeId, useOrgId, usePullRefresh } from "../shared/hooks";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { type BoardColumn, issueBoard, taskListSections, taskTitleText } from "./logic";
@@ -119,7 +119,7 @@ export function IssuesScreen() {
         // Loading: the rows' own shape, never a spinner.
         <SkeletonList rows={4} />
       ) : all.isError && !all.data ? (
-        <LoadFailed onRetry={() => void all.refetch()} size="page" />
+        <LoadFailed error={all.error} onRetry={() => void all.refetch()} size="page" />
       ) : empty ? (
         <FirstUse place="tasks" acts={mayNew} label={t("mobile.issues.new")} onPress={openNew} />
       ) : (
@@ -150,7 +150,7 @@ export function IssuesScreen() {
           {issues.isLoading ? (
             <SkeletonList rows={4} />
           ) : issues.isError && !issues.data ? (
-            <LoadFailed onRetry={() => void issues.refetch()} size="panel" />
+            <LoadFailed error={issues.error} onRetry={() => void issues.refetch()} size="panel" />
           ) : (
             <Refreshing busy={issues.isPlaceholderData} label={t("common.loading")}>
               {view === "board" ? (
@@ -206,11 +206,7 @@ function TaskList({
       </View>
       {sections.length === 0 ? (
         query ? (
-          <NoResults
-            title={t("common.noMatch", { q: q.trim() })}
-            label={t("filters.clearSearch")}
-            onPress={() => setQ("")}
-          />
+          <NoMatch q={q} onClear={() => setQ("")} />
         ) : project ? (
           <NoResults
             icon="filter"

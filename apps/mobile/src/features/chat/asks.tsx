@@ -58,6 +58,7 @@ import {
   DECISION_CLEAR,
   DecisionEdges,
   DecisionKeys,
+  DecisionMore,
   DecisionRow,
   EventPill,
   EventPillAction,
@@ -1263,32 +1264,38 @@ export function AskFoot({ children }: { children?: ReactNode }) {
 }
 
 /**
- * The decision: the main action wide (dark) and the other beside it, or under it when both don't fit their words
- * (a narrow phone, a larger text size): each keeps a least width that grows with the text, and the row wraps.
- *
- * A request's own decision (`request`: an approval, a secret, a location, help on the agent's screen, a question's
- * answer), the kit's `DecisionRow` (ADR 0273, addendum of 2026-12-14, the second round): the other one, a key of the
- * card, then the main action at the end, the kit's ink, as halves of the card 8 from its edges; when either's words
- * don't fit in half, each takes a line of its own, the main one on top. Their buttons are the kit's
- * (`Button size="ask"`): the main one `primary`, the other `secondary` or `ghost`, which the card draws as its key.
+ * A card's row of actions (ADR 0273), the same on every card in a conversation: the kit's `DecisionRow`, the main
+ * action at the end, the other one before it as halves of the card, 8 from its edges, and `more`, the rest behind the
+ * card's ⋯. Their buttons are the kit's `Button size="ask"`: the main one `primary`, the other `secondary` or `ghost`,
+ * which the card draws as its key.
  */
 export function AskButtons({
   primary,
   secondary,
-  request = false,
+  more = [],
+  title = "",
+  disabled,
 }: {
   primary: ReactNode;
   secondary?: ReactNode;
-  request?: boolean;
+  /** What the ⋯ opens; none, no ⋯. */
+  more?: Parameters<typeof showActionSheet>[1];
+  /** Over what the ⋯ opens. */
+  title?: string;
+  /** The ⋯ is off, as the buttons beside it. */
+  disabled?: boolean;
 }) {
-  const { fontScale } = useWindowDimensions();
-  const scale = Math.min(2, Math.max(1, fontScale));
-  if (request) return <DecisionRow main={primary} other={secondary} />;
+  const { t } = useTranslation();
   return (
-    <View style={styles.buttons}>
-      <View style={[styles.primary, { flexBasis: 128 * scale }]}>{primary}</View>
-      {secondary ? <View style={[styles.secondary, { flexBasis: 96 * scale }]}>{secondary}</View> : null}
-    </View>
+    <DecisionRow
+      main={primary}
+      other={secondary}
+      more={
+        more.length > 0 ? (
+          <DecisionMore label={t("common.more")} disabled={disabled} onPress={() => showActionSheet(title, more)} />
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -1815,9 +1822,6 @@ const styles = StyleSheet.create({
   resultMarked: { marginLeft: (ASK_FACE - RESULT_MARK) / 2, gap: (ASK_FACE - RESULT_MARK) / 2 + MARK_GAP },
   resultColumn: { marginLeft: WORDS },
   resultActs: { flexDirection: "row", flexWrap: "wrap", columnGap: 16, rowGap: 8 },
-  buttons: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
-  primary: { flexGrow: 1.5, flexShrink: 1, minWidth: 0 },
-  secondary: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
   // A decided request: its pill on the conversation itself, from where the message's text starts; the body sets its top.
   done: { alignSelf: "stretch" },
   // The breathing square centered in the pill's 14-point mark.

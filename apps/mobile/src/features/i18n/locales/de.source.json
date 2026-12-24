@@ -125,9 +125,6 @@
   "chart.table": {
     "value": "Table"
   },
-  "chart.item": {
-    "value": "Item"
-  },
   "chart.share": {
     "value": "Share"
   },
@@ -514,8 +511,8 @@
   },
   "chats.wait.more": {
     "value": {
-      "one": "and {{count}} more waiting on you",
-      "other": "and {{count}} more waiting on you"
+      "one": "and {{count}} more waiting for you",
+      "other": "and {{count}} more waiting for you"
     }
   },
   "chats.wait.open": {
@@ -528,7 +525,7 @@
     "value": "working…"
   },
   "chats.missionState.waiting": {
-    "value": "Waiting on you"
+    "value": "Waiting for you"
   },
   "chats.missionState.paused": {
     "value": "Paused"
@@ -715,6 +712,9 @@
   },
   "share.nothingHint": {
     "value": "Open what you want to send and tap Share."
+  },
+  "share.noneTakes": {
+    "value": "No agent here takes messages from you"
   },
   "share.noAgents": {
     "value": "No agents yet"
@@ -1909,6 +1909,9 @@
   "team.sectorBackup": {
     "value": "{{name}} stands in"
   },
+  "agentEdit.reports": {
+    "value": "Who reports to {{name}}: {{names}}."
+  },
   "agentEdit.missing": {
     "value": "This agent no longer exists."
   },
@@ -1926,9 +1929,6 @@
   },
   "agentEdit.discard": {
     "value": "Discard"
-  },
-  "agentEdit.keepEditing": {
-    "value": "Keep editing"
   },
   "newAgent.planHint": {
     "value": "Or connect your AI plan: {{name}} then thinks with it, without spending the key.",
@@ -2895,10 +2895,7 @@
     "value": "Add workspace"
   },
   "me.addWorkspaceCreate": {
-    "value": "Create a new workspace"
-  },
-  "me.addWorkspaceCreateSub": {
-    "value": "On agentes.chat"
+    "value": "New workspace on agentes.chat"
   },
   "me.workspacesHoldHint": {
     "value": "Hold to switch workspace"
@@ -2944,9 +2941,6 @@
   },
   "me.account.title": {
     "value": "Account"
-  },
-  "me.account.save": {
-    "value": "OK"
   },
   "me.account.changePhoto": {
     "value": "Change photo"
@@ -3595,6 +3589,9 @@
   "proposals.undoneByYou": {
     "value": "Undone by you"
   },
+  "wiki.noPages": {
+    "value": "No pages yet."
+  },
   "wiki.graph": {
     "value": "Connections"
   },
@@ -3661,9 +3658,6 @@
   "wiki.discard": {
     "value": "Discard"
   },
-  "wiki.keepWriting": {
-    "value": "Keep writing"
-  },
   "wiki.conflictText": {
     "value": "The saved version is now v{{version}}. See the difference and choose which one stays."
   },
@@ -3700,9 +3694,6 @@
   "calendar.proposalBy": {
     "value": "{{name}}'s proposal",
     "female": "{{name}}'s proposal"
-  },
-  "calendar.confirm": {
-    "value": "Confirm"
   },
   "calendar.due": {
     "value": "due"
@@ -3813,7 +3804,7 @@
     "value": "Commit {{short}}"
   },
   "coding.waiting": {
-    "value": "Waiting on you"
+    "value": "Waiting for you"
   },
   "coding.next.pr": {
     "value": "Branch sent, no pull request yet"
@@ -3843,7 +3834,7 @@
     "value": "In progress"
   },
   "taskManager.sections.you": {
-    "value": "Waiting on you"
+    "value": "Waiting for you"
   },
   "taskManager.sections.working": {
     "value": "Working"
@@ -3891,13 +3882,6 @@
   },
   "taskManager.request": {
     "value": "Request"
-  },
-  "taskManager.stopTitle": {
-    "value": "Stop “{{title}}”?"
-  },
-  "taskManager.stopBody": {
-    "value": "{{name}} stops now and tells the conversation what was done so far.",
-    "female": "{{name}} stops now and tells the conversation what was done so far."
   },
   "homeNow.working": {
     "value": {
@@ -3954,7 +3938,7 @@
     "value": "Open"
   },
   "activityNow.clear.title": {
-    "value": "Nothing waiting on you"
+    "value": "Nothing waiting for you"
   },
   "activityNow.clear.text": {
     "value": "When an agent needs you, it shows up here first."
@@ -3978,12 +3962,12 @@
     "value": "{{day}} at {{time}}"
   },
   "intentAgents.waitingSection": {
-    "value": "Waiting on you"
+    "value": "Waiting for you"
   },
   "intentAgents.waitingMore": {
     "value": {
-      "one": "{{title}} · and {{count}} more waiting on you",
-      "other": "{{title}} · and {{count}} more waiting on you"
+      "one": "{{title}} · and {{count}} more waiting for you",
+      "other": "{{title}} · and {{count}} more waiting for you"
     }
   },
   "intentAgents.waitingLabel": {
@@ -4813,12 +4797,6 @@
   "devices.page.stop": {
     "value": "Stop {{name}}"
   },
-  "devices.page.stopTitle": {
-    "value": "Stop {{name}} on {{device}}?"
-  },
-  "devices.page.stopText": {
-    "value": "What runs on it stops now. You can ask again later."
-  },
   "devices.page.stopped": {
     "value": "{{device}} is back from {{name}}"
   },
@@ -5212,14 +5190,8 @@
   "devices.notice.always": {
     "value": "Always allow {{name}}"
   },
-  "devices.notice.no": {
-    "value": "No"
-  },
   "devices.notice.stop": {
     "value": "Stop"
-  },
-  "devices.notice.stopTitle": {
-    "value": "Stop the use of {{device}}?"
   },
   "devices.wait.waiting": {
     "value": "Waiting for {{device}}"
@@ -5465,6 +5437,9 @@
   "humanCheck.blocked": {
     "value": "The check didn't load. Try another network."
   },
+  "invitePeople.noChannels": {
+    "value": "No channels yet."
+  },
   "invitePeople.optional": {
     "value": "Optional"
   },
@@ -5670,6 +5645,9 @@
   "notFound.home": {
     "value": "Go to chats"
   },
+  "settings.onWebsite": {
+    "value": "Opens the website"
+  },
   "settings.edit": {
     "value": "Edit workspace"
   },
@@ -5864,9 +5842,6 @@
   },
   "roles.tooMany": {
     "value": "This workspace already has 100 roles. Delete one to create another."
-  },
-  "roles.loadFailed": {
-    "value": "Couldn't load the roles. {{cause}}"
   },
   "roles.nobody": {
     "value": "Nobody"
@@ -6198,6 +6173,9 @@
   },
   "roles.mail.giveAnyway": {
     "value": "Give it anyway"
+  },
+  "vault.env.tapToSee": {
+    "value": "Tap a key to see its value."
   },
   "vault.newItem": {
     "value": "New item"
@@ -6571,14 +6549,8 @@
   "vault.access.everyoneIn": {
     "value": "Yes"
   },
-  "vault.access.everyoneOut": {
-    "value": "No"
-  },
   "vault.access.levelIn": {
     "value": "Has access"
-  },
-  "vault.access.levelOut": {
-    "value": "No access"
   },
   "vault.access.managersHelp": {
     "value": "People who manage the workspace's keys always see team items."
@@ -7423,6 +7395,12 @@
       "other": "Insert {{count}} columns to the right"
     }
   },
+  "live.sheet.menu.rowsCols": {
+    "value": "Rows and columns"
+  },
+  "live.sheet.menu.sort": {
+    "value": "Sort"
+  },
   "live.sheet.menu.sortUp": {
     "value": "Sort A to Z"
   },
@@ -7741,20 +7719,17 @@
   "live.doc.notHere": {
     "value": "This part is edited on the computer"
   },
+  "aiHub.ownerSignsIn": {
+    "value": "{{name}} has to sign in again."
+  },
   "aiHub.order": {
     "value": "Order of use"
   },
   "aiHub.orderSub": {
     "value": "At a limit, agents go on with the next account."
   },
-  "aiHub.skipped": {
-    "value": "skipped"
-  },
   "aiHub.orderGroup": {
     "value": "{{plan}} · {{computer}}"
-  },
-  "aiHub.noOrder": {
-    "value": "With two accounts of the same AI on one computer, their order shows here."
   },
   "aiHub.keyFallback": {
     "value": "Go on with the API key when every plan is at its limit"

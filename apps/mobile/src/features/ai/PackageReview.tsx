@@ -78,7 +78,7 @@ export function PackageReviewSheet({ messageId, card }: { messageId: string; car
     <SheetScreen>
       <SheetBar inset title={card.name} onClose={sheet.back} />
       {details.isError ? (
-        <LoadFailed onRetry={() => void details.refetch()} />
+        <LoadFailed error={details.error} onRetry={() => void details.refetch()} />
       ) : !details.data ? (
         <SkeletonList rows={4} />
       ) : (

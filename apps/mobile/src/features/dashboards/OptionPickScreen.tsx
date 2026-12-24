@@ -6,6 +6,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SCREEN_X, SearchField, useTheme } from "@/ui";
 import { Gap } from "../settings/parts";
+import { NoMatch } from "../shared/FirstUse";
 import { goBack, PushedHeader } from "../shared/parts";
 import { chooseOption, PICK_SEARCH_FROM, pickText, useOptionPick } from "./option-pick";
 
@@ -87,15 +88,7 @@ export function OptionPickScreen() {
               </View>
             ))
           : null}
-        {pick && typed && groups.length === 0 ? (
-          <>
-            <GroupedFooter>{t("common.noMatch", { q: typed })}</GroupedFooter>
-            <Gap />
-            <GroupedList>
-              <GroupedRow icon="x" label={t("filters.clearSearch")} onPress={() => setQuery("")} />
-            </GroupedList>
-          </>
-        ) : null}
+        {pick && typed && groups.length === 0 ? <NoMatch q={typed} onClear={() => setQuery("")} /> : null}
         {pick?.note && groups.length > 0 ? <GroupedFooter>{pick.note}</GroupedFooter> : null}
       </ScrollView>
     </View>

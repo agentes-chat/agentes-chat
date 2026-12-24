@@ -4,7 +4,7 @@
  * connect link (`agenteschat://connect`) shows as a sheet: the server as its title, the question under it, nothing
  * changed before Open.
  */
-import { Button, ComputerPortrait, Input, PixelSpinner } from "@agenteschat/ui";
+import { Button, ComputerPortrait, Field, Input, PixelSpinner } from "@agenteschat/ui";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useHost } from "../../app";
@@ -20,7 +20,7 @@ import { serverKind, serverName } from "../../control/server";
 import { useTailnet } from "../../hooks";
 import { CommandCopy } from "../../ui/bits";
 import { Sheet, SheetWaiting } from "../sheets/SheetFrame";
-import { type Discovery, ProblemLine, ServerGlyph, type ServerWays, useServerUse } from "./discovery";
+import { type Discovery, ProblemLine, ProblemText, ServerGlyph, type ServerWays, useServerUse } from "./discovery";
 import { Flow } from "./Flow";
 import "./first-run.css";
 
@@ -85,23 +85,24 @@ export function Connect({
       }
     >
       <form id={FORM_ID} className="dk-first__address" onSubmit={onSubmit}>
-        <Input
-          autoFocus
-          value={address}
-          placeholder={t("desktop.connect.placeholder")}
-          aria-label={t("desktop.connect.label")}
-          aria-describedby={use.problem ? "connect-address-hint" : undefined}
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          invalid={use.problem !== null}
-          onChange={(e) => {
-            onAddress(e.target.value);
-            use.setProblem(null);
-          }}
-        />
         {/* The placeholder shows what an address looks like: a line under the field only when it's wrong. */}
-        {use.problem && <ProblemLine problem={use.problem.problem} host={use.problem.host} id="connect-address-hint" />}
+        <Field
+          label={t("desktop.connect.label")}
+          error={use.problem && <ProblemText problem={use.problem.problem} host={use.problem.host} />}
+        >
+          <Input
+            autoFocus
+            value={address}
+            placeholder={t("desktop.connect.placeholder")}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            onChange={(e) => {
+              onAddress(e.target.value);
+              use.setProblem(null);
+            }}
+          />
+        </Field>
       </form>
       {found.length > 0 && (
         <section className="dk-first__found" aria-label={t("desktop.connect.found")}>

@@ -151,14 +151,14 @@ describe("IA e uso: budget only where the workspace uses the API", () => {
     expect(regions()).toEqual([]);
   });
 
-  test("on plans alone with no key: only the accounts, and the first key is added from Adicionar IA", async () => {
+  test("on plans alone with no key: only the accounts, and the first key is added from Conectar uma IA", async () => {
     const state = onPlans();
     state.credentials = [];
     await go("settings/usage?tab=accounts", state);
     expect(screen().getByRole("region", { name: "Contas" })).toBeTruthy();
     expect(aiRows().filter((r) => rowSub(r)?.startsWith("Chave de API"))).toHaveLength(0);
     expect(regions()).toEqual([]);
-    await click(screen().getByRole("button", { name: "Adicionar IA" }));
+    await click(screen().getByRole("button", { name: "Conectar uma IA" }));
     expect(within(screen().getByRole("dialog")).getByRole("button", { name: "Chave de API" })).toBeTruthy();
   });
 

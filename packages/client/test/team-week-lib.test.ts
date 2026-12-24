@@ -102,7 +102,7 @@ test("each row's state comes from live data: proposals, approvals, or what was a
   expect(teamWeekRowState(card, card.rows[0] as never, decided)).toBe("done");
   const refused = { ...live, proposals: [proposal("p2", "refused")] };
   expect(teamWeekRowState(card, card.rows[2] as never, refused)).toBe("gone");
-  // Approvals are read and decided one by one, never in "Aplicar as N".
+  // Approvals are read and decided one by one, never in "Aplicar N sugestões".
   expect(card.rows.filter(appliesInBulk).map((r) => r.kind)).toEqual(["budget", "channel", "unanswered", "stalled"]);
 });
 
@@ -375,7 +375,7 @@ test("the day's card: what waits and what is stuck lead it, in words, and open w
     title: "1 pendência",
     line: "Desde seg., 09:00.",
   });
-  // Open until the inbox says none of them waits any more. Neither is part of "Aplicar as N".
+  // Open until the inbox says none of them waits any more. Neither is part of "Aplicar N sugestões".
   const live = { proposals: [], approvals: [] };
   expect(teamWeekRowState(parsed, waiting as never, live)).toBe("open");
   expect(teamWeekRowState(parsed, waiting as never, { ...live, waiting: ["n2", "n9"] })).toBe("open");
@@ -441,7 +441,7 @@ test("suggestions: archive an idle agent, a smaller model for light work, each p
     line: "Hoje usa o big-1.",
   });
 
-  // Both follow their proposal, like the budget's. Archiving is never part of "Aplicar as N".
+  // Both follow their proposal, like the budget's. Archiving is never part of "Aplicar N sugestões".
   const proposal = (id: string, status: Proposal["status"]) => ({ id, status, stale: false }) as Proposal;
   const live = { proposals: [proposal("p8", "pending"), proposal("p9", "accepted")], approvals: [] };
   expect(teamWeekRowState(parsed, retire as never, live)).toBe("open");
@@ -511,7 +511,7 @@ test("mark and apply: what opens a place stays a row, the rest under each agent'
   const howtos = more.filter((r) => r.kind === "howto");
   expect(teamWeekApplyLabel(t, howtos)).toBe("Virar 2 skills");
   expect(teamWeekApplyLabel(t, howtos.slice(0, 1))).toBe("Virar skill");
-  expect(teamWeekApplyLabel(t, more.slice(0, 2))).toBe("Aplicar as 2");
+  expect(teamWeekApplyLabel(t, more.slice(0, 2))).toBe("Aplicar 2 sugestões");
   expect(teamWeekApplyLabel(tOf("en"), howtos)).toBe("Make 2 skills");
 });
 

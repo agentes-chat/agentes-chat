@@ -80,8 +80,6 @@ export interface AddAccountProps {
   ready?: boolean;
   /** It just got ready and the page is still asking about it: what starts there shows it's loading. */
   loading?: boolean;
-  /** The sign-in button's words when it signs in for one agent of several ("Sign in for Theo"). */
-  signInLabel?: string;
   /**
    * A key sealed to one login per target: each agent of "All agents", or each login of an account getting a new
    * key (`again`).
@@ -133,7 +131,7 @@ export function AddAccount(props: AddAccountProps) {
   // A new sign-in where the person already has that plan's account on that computer: Entrar de novo on it first
   // (already chosen when it's signed out), Outra conta beside it. Decided once, so the account signing in doesn't
   // change it.
-  const offers = !props.again && !fanOut && !props.email && !props.signInLabel && !props.fresh && !host;
+  const offers = !props.again && !fanOut && !props.email && !props.quiet && !props.fresh && !host;
   const ai = useAiAccounts(orgId, offers);
   const [reuse, setReuse] = useState<MachineAccount | null>();
   const [pick, setPick] = useState<"again" | "new">();
@@ -205,8 +203,7 @@ export function AddAccount(props: AddAccountProps) {
 
 /**
  * A step: its number on the title's line, the text under it, its button (or the wait) under its words, on the text's
- * column. Unnumbered where each step shows only once the one before it is done (Claude's sign-in, then its code): a
- * lone 1 counts nothing.
+ * column. Unnumbered while it is the only one in view: a lone 1 counts nothing.
  */
 export function Step({ n, children, side }: { n?: number; children: ReactNode; side?: ReactNode }) {
   return (
@@ -295,7 +292,6 @@ function AddAccountFlow({
   email: hint,
   ready = true,
   loading = false,
-  signInLabel,
   fanOut,
   onBack,
   onAdded,
@@ -843,11 +839,12 @@ function AddAccountFlow({
       </Step>
     );
   const signInHint = t("agentPage.work.brain.add.stepOneHint", { computer, brand: t(`aiAccounts.connect.${kind}`) });
-  // Under `quiet` the step that starts the sign-in shows no number of its own, so the steps after it count one less.
-  const after = (n: number) => (quiet ? n - 1 : n);
+  // Numbers only once two steps show: the sign-in begun, then what finishes it. Under `quiet` the first has no title.
+  const two = !quiet && !!login && (opened || !!login.userCode);
+  const [first, second] = two ? [1, 2] : [];
   let steps: ReactNode;
   // A device sign-in's one-time code (ChatGPT's, Grok's), to type on the provider's page.
-  const deviceCode = (n: number, label: string, code: string) => (
+  const deviceCode = (n: number | undefined, label: string, code: string) => (
     <Step n={n} side={waiting}>
       <b>{label}</b>
       <span className="agp-addacct__code">
@@ -897,10 +894,15 @@ function AddAccountFlow({
     steps = (
       <>
         {firstStep(
-          signInLabel ?? t("agentPage.work.brain.add.open.cursor"),
+          t("agentPage.work.brain.add.open.cursor"),
           <StepTitle title={t("agentPage.work.brain.add.stepOne.cursor")} hint={signInHint} />,
+          first,
         )}
-        {login && opened && <Step side={waiting}>{t("agentPage.work.brain.add.cursorFinish", { computer })}</Step>}
+        {login && opened && (
+          <Step n={second} side={waiting}>
+            {t("agentPage.work.brain.add.cursorFinish", { computer })}
+          </Step>
+        )}
         {!login && !again && (
           <Button size="sm" variant="ghost" icon="key" onClick={() => setCursorKey(true)}>
             {t("agentPage.work.brain.add.cursorKey")}
@@ -914,7 +916,7 @@ function AddAccountFlow({
         {!enterprise && <SettingNote icon="alert">{t("connectAi.plan.gemini.warning")}</SettingNote>}
         {windows && <SettingNote icon="info">{t("connectAi.plan.gemini.windowsOne")}</SettingNote>}
         {firstStep(
-          signInLabel ?? t("agentPage.work.brain.add.open.antigravity"),
+          t("agentPage.work.brain.add.open.antigravity"),
           <StepTitle
             title={t(
               enterprise
@@ -923,9 +925,10 @@ function AddAccountFlow({
             )}
             hint={signInHint}
           />,
+          first,
         )}
         {login && opened && (
-          <Step side={busy && !reads.includes("reconnecting") ? undefined : waiting}>
+          <Step n={second} side={busy && !reads.includes("reconnecting") ? undefined : waiting}>
             <StepTitle
               title={t("agentPage.work.brain.add.stepTwoGoogle")}
               hint={t("agentPage.work.brain.add.codeHintGoogle")}
@@ -957,11 +960,12 @@ function AddAccountFlow({
     steps = (
       <>
         {firstStep(
-          signInLabel ?? t("agentPage.work.brain.add.open.devin"),
+          t("agentPage.work.brain.add.open.devin"),
           <StepTitle title={t("agentPage.work.brain.add.stepOne.devin")} hint={signInHint} />,
+          first,
         )}
         {login && opened && (
-          <Step side={busy && !reads.includes("reconnecting") ? undefined : waiting}>
+          <Step n={second} side={busy && !reads.includes("reconnecting") ? undefined : waiting}>
             <StepTitle
               title={t("agentPage.work.brain.add.stepTwoDevin")}
               hint={t("agentPage.work.brain.add.codeHintDevin")}
@@ -984,12 +988,12 @@ function AddAccountFlow({
     steps = (
       <>
         {firstStep(
-          signInLabel ?? t("agentPage.work.brain.add.open.grok"),
+          t("agentPage.work.brain.add.open.grok"),
           <StepTitle title={t("agentPage.work.brain.add.stepOne.grok")} hint={signInHint} />,
-          1,
+          first,
         )}
         {login?.userCode
-          ? deviceCode(after(2), t("agentPage.work.brain.add.grokCode"), login.userCode)
+          ? deviceCode(second, t("agentPage.work.brain.add.grokCode"), login.userCode)
           : login && opened && <Step side={waiting}>{t("agentPage.work.brain.add.grokFinish", { computer })}</Step>}
       </>
     );
@@ -1001,22 +1005,23 @@ function AddAccountFlow({
           <span>{t("connectAi.chatgptCode.text")}</span>
         </Step>
         {firstStep(
-          signInLabel ?? t("agentPage.work.brain.add.open.codex"),
+          t("agentPage.work.brain.add.open.codex"),
           <StepTitle title={t("agentPage.work.brain.add.stepOne.codex")} hint={signInHint} />,
           2,
         )}
-        {login?.userCode && deviceCode(after(3), t("agentPage.work.brain.add.deviceCode"), login.userCode)}
+        {login?.userCode && deviceCode(quiet ? 2 : 3, t("agentPage.work.brain.add.deviceCode"), login.userCode)}
       </>
     );
   } else {
     steps = (
       <>
         {firstStep(
-          signInLabel ?? t("agentPage.work.brain.add.open.claude_code"),
+          t("agentPage.work.brain.add.open.claude_code"),
           <StepTitle title={t("agentPage.work.brain.add.stepOne.claude_code")} hint={signInHint} />,
+          first,
         )}
         {login && opened && (
-          <Step side={busy && !reads.includes("reconnecting") ? undefined : waiting}>
+          <Step n={second} side={busy && !reads.includes("reconnecting") ? undefined : waiting}>
             <StepTitle
               title={t("agentPage.work.brain.add.stepTwo")}
               hint={t("agentPage.work.brain.add.codeHint")}
