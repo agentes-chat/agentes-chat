@@ -16,6 +16,8 @@ const HELD = {
   not_allowlisted: "allowlist",
   unscreened: "unchecked",
   screening_cap: "unchecked",
+  // A person here moved it.
+  person: "person",
 } as const;
 
 const heldKey = (reason: string | null) =>
@@ -28,13 +30,56 @@ export const heldReason = (t: TFunction, reason: string | null) => t(`agentEmail
 export const heldLine = (t: TFunction, reason: string | null, agent: string) =>
   t(`agentEmail.spam.${heldKey(reason)}`, agentGrammar(agent));
 
+/** The names of the workspace, its people and its agents, each with the addresses it may write from. */
+export type EmailNames = ReadonlyMap<string, ReadonlySet<string>>;
+const nameKey = (name: string) => name.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
+
+export function emailNames(known: Iterable<{ name: string; email?: string }>): EmailNames {
+  const names = new Map<string, Set<string>>();
+  for (const { name, email } of known) {
+    const its = names.get(nameKey(name)) ?? new Set();
+    names.set(nameKey(name), email ? its.add(email.toLowerCase()) : its);
+  }
+  return names;
+}
+
 /**
- * Who an email is from or to, in a line with no room for the address. Whoever writes picks the name, so one that itself
- * reads as an address is left out for the real one: a name can't pass for an address it isn't.
+ * Who an email is from or to, in a line with no room for the address. Whoever writes picks the name, so the real
+ * address stands in for one that itself reads as an address, and for one that is somebody's here (`ours`) from an
+ * address that isn't theirs.
  */
-export function emailWho(name: string | null, address: string): string {
+export function emailWho(name: string | null, address: string, ours?: EmailNames): string {
   const said = oneLine(name ?? "");
-  return said && !/[@＠﹫]/.test(said) ? said : visibleText(address);
+  const its = ours?.get(nameKey(said));
+  return said && !/[@＠﹫]/.test(said) && (!its || its.has(address.toLowerCase())) ? said : visibleText(address);
+}
+
+/** The folders of an agent's email, as every mail app has them. */
+export const EMAIL_FOLDERS = ["inbox", "sent", "spam"] as const;
+export type EmailFolder = (typeof EMAIL_FOLDERS)[number];
+
+type InFolder = Pick<AgentEmailItem, "direction" | "state">;
+
+/** Where a conversation opened by its address alone belongs. */
+export function emailFolderOf(items: readonly InFolder[]): EmailFolder {
+  const cameIn = items.filter((item) => item.direction === "in");
+  if (cameIn.length === 0) return items.length > 0 ? "sent" : "inbox";
+  return cameIn.every((item) => item.state === "held") ? "spam" : "inbox";
+}
+
+/** A longer conversation opens on its last emails, the older ones behind one line. */
+const LAST_SHOWN = 3;
+
+/**
+ * The first email a conversation shows as it opens: its last ones, and as far back as what the person came for, the
+ * oldest one held in Spam or not read yet anywhere else. One email alone is never what is left out.
+ */
+export function firstShown(items: readonly (InFolder & Pick<AgentEmailItem, "unread">)[], folder: EmailFolder): number {
+  const came = items.findIndex((item) =>
+    folder === "spam" ? item.state === "held" : item.unread && item.state !== "held",
+  );
+  const from = Math.min(Math.max(0, items.length - LAST_SHOWN), came < 0 ? items.length : came);
+  return from < 2 ? 0 : from;
 }
 
 const UNANSWERED = {
@@ -183,6 +228,16 @@ export function recordsInOrder(records: EmailDomainRecord[]): EmailDomainRecord[
   return [...records].sort((a, b) => place(a) - place(b));
 }
 
+/** The records by what is left to do with them: another mail server's to remove, ours to add, ours that are there. */
+export function recordsLeft(records: EmailDomainRecord[]) {
+  const ours: EmailDomainRecord[] = records.map(({ conflict: _, ...r }) => r);
+  return {
+    remove: records.filter((r) => r.conflict),
+    add: recordsInOrder(ours.filter((r) => !r.found)),
+    found: ours.filter((r) => r.found),
+  };
+}
+
 /** Whether all that is left to do is to remove another mail server's record. */
 export const onlyConflict = (records: EmailDomainRecord[]) => missingRecords(records).every((r) => r.conflict);
 
@@ -208,8 +263,8 @@ export function emailDomainLine(t: TFunction, d: EmailDomain): string {
 /** The records as one text, for whoever manages the domain: a tab between columns, so it pastes into a sheet too. */
 export const recordsText = (t: TFunction, records: EmailDomainRecord[]) =>
   [
-    [t("agentEmail.domain.records.type"), t("agentEmail.domain.records.name"), t("agentEmail.domain.records.value")],
-    ...records.map((r) => [r.type, r.host, r.priority === null ? r.value : `${r.priority} ${r.value}`]),
+    (["type", "name", "value", "priorityName"] as const).map((column) => t(`agentEmail.domain.records.${column}`)),
+    ...records.map((r) => [r.type, r.host, r.value, r.priority ?? ""]),
   ]
     .map((row) => row.join("\t"))
     .join("\n");

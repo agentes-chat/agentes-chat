@@ -6,27 +6,70 @@ import {
   useAgentEmailActions,
   useAgentEmailThread,
 } from "@agenteschat/client";
-import { emailWho, heldLine, sentLine, unansweredReason } from "@agenteschat/client/lib/agent-email";
+import {
+  type EmailFolder,
+  type EmailNames,
+  emailFolderOf,
+  emailWho,
+  firstShown,
+  heldLine,
+  sentLine,
+  unansweredReason,
+} from "@agenteschat/client/lib/agent-email";
+import { formatBytes } from "@agenteschat/client/lib/files";
 import { clockAt, formatShortDate, formatTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { isEmail, sentText, sentLine as sentWords, visibleText } from "@agenteschat/client/lib/text";
-import { Avatar, Button, Card, CardHeader, Chip, Icon, type IconName } from "@agenteschat/ui";
+import { Avatar, Button, Card, CardHeader, Icon, type IconName, MoreMenu } from "@agenteschat/ui";
 import { type ReactNode, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { AskAgentButton } from "@/components/AskAgentButton";
+import { MenuEntries } from "@/components/DesktopMenus";
 import { DetailsLink } from "@/components/details-link";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
+import { useEmailNames } from "@/hooks/useEmailNames";
 import { useEscClose } from "@/hooks/useEscClose";
+import type { MenuEntry } from "@/lib/context-menu";
 import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
 import { useAgentEdit } from "./context";
-import type { EmailFolder } from "./EmailTab";
 
-/** A longer conversation opens on its last emails, the older ones behind one line. */
-const SHOWN = 3;
+/** A name or an address with the icon that ends it: narrow, the icon goes to the next line with the last word. */
+export function AddressWithIcon({ text, children }: { text: string; children: ReactNode }) {
+  const last = [...text].at(-1) ?? "";
+  return (
+    <>
+      {softBreaks(text.slice(0, text.length - last.length), "@.")}
+      {/* Its display said outright, as the breaks' (`softBreaks`). */}
+      <span className="agp-mail__last" style={{ display: "inline" }}>
+        {last}
+        {children}
+      </span>
+    </>
+  );
+}
+
+/** A conversation to Spam, with the way back in the toast. */
+export function useMoveToSpam() {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const { agent } = useAgentEdit();
+  const toast = useToast();
+  const { setSpam } = useAgentEmailActions(org.id, agent.id);
+  return (id: string) =>
+    // Not in the call's own callbacks, which go with the screen that made it. A failure is said by itself.
+    void setSpam.mutateAsync({ id, spam: true }).then(
+      () =>
+        toast.show(t("agentEmail.spam.done"), "success", {
+          label: t("agentPage.undo"),
+          run: () => setSpam.mutate({ id, spam: false }),
+        }),
+      () => {},
+    );
+}
 
 /** What waits for the person's decision, in one line that opens that very request over the page. */
 export const AsksLine = ({ approvalId, children }: { approvalId: string; children: ReactNode }) => (
@@ -54,9 +97,9 @@ export function EmailThread({
   id: string;
   row: AgentEmailThread | undefined;
   writers: AgentEmailWriters | undefined;
-  /** Where it was opened from, and goes back to. */
-  folder: EmailFolder;
-  onBack: () => void;
+  /** Where it was opened from, and goes back to; null: where it belongs. */
+  folder: EmailFolder | null;
+  onBack: (folder: EmailFolder) => void;
 }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
@@ -64,17 +107,23 @@ export function EmailThread({
   const g = agentGrammar(agent.name);
   const thread = useAgentEmailThread(org.id, agent.id, id);
   const { markRead, markUnread } = useAgentEmailActions(org.id, agent.id);
+  const moveToSpam = useMoveToSpam();
   const [whole, setWhole] = useState(false);
+  const bar = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLButtonElement>(null);
   const emails = useRef<HTMLOListElement>(null);
-  useEffect(() => back.current?.focus(), []);
+  useEffect(() => back.current?.focus({ preventScroll: true }), []);
+  // It gets the screen, as in any mail app: the agent's page goes up out of sight, once there is enough to scroll.
+  const came = !thread.isPending;
+  useEffect(() => {
+    if (came) bar.current?.scrollIntoView?.({ block: "start" });
+  }, [came]);
   useEffect(() => {
     if (whole) emails.current?.focus({ preventScroll: true });
   }, [whole]);
-  useEscClose(onBack);
   // Also what arrives while it is open.
   const unread = thread.data?.unread;
-  const read = useEffectEvent(() => markRead.mutate(id));
+  const read = useEffectEvent(() => markRead.mutate({ id, asOf: thread.data?.asOf }));
   useEffect(() => {
     if (unread) read();
   }, [unread]);
@@ -82,54 +131,95 @@ export function EmailThread({
   const now = thread.data ?? row;
   const subject = sentWords(now?.subject ?? "") || t("approval.email.noSubject");
   const items = thread.data?.items ?? [];
-  const older = whole || items.length <= SHOWN + 1 ? 0 : items.length - SHOWN;
+  const from = folder ?? emailFolderOf(items);
+  const goBack = () => onBack(from);
+  useEscClose(goBack);
+  // Settled as it opens: an email that comes in meanwhile is added under what is being read, and hides none of it.
+  const [firstId, setFirstId] = useState<string>();
+  if (firstId === undefined && items.length > 0) setFirstId(items[firstShown(items, from)]?.id);
+  const older = whole
+    ? 0
+    : Math.max(
+        0,
+        items.findIndex((item) => item.id === firstId),
+      );
   const cameIn = items.findLast((item) => item.direction === "in");
   // The agent never reads one held back.
   const last = items.findLast((item) => item.state !== "held");
   // What became of its answer is the conversation's to say: the email that waited for it carries no reason of its own.
   const why = now && unansweredReason(t, now.reason, { agent: agent.name, org: org.name, writers });
-  const unanswered =
-    thread.data?.state === "not_answered" && !cameIn?.reason
-      ? thread.data.reason === "run_failed"
-        ? t("agentEmail.runFailed", g)
-        : why && t("agentEmail.unanswered", { reason: why })
-      : null;
+  const names = useEmailNames();
+  const nameOf = (address: string) => {
+    const by = items.find((item) => item.direction === "in" && item.fromAddress === address);
+    return emailWho(by?.fromName ?? null, address, names);
+  };
+  const itsOwn = thread.data?.state === "not_answered" && !cameIn?.reason;
+  const runFailed = itsOwn && thread.data?.reason === "run_failed";
+  const unanswered = itsOwn
+    ? runFailed
+      ? t("agentEmail.runFailed", g)
+      : why && t("agentEmail.unanswered", { reason: why })
+    : null;
   const other = last && (last.direction === "in" ? last.fromAddress : last.to[0]);
+  const entries: MenuEntry[] = [];
+  if (cameIn)
+    entries.push({
+      kind: "item",
+      id: "unread",
+      label: t("contextMenu.markUnread"),
+      icon: "mail",
+      run: () => {
+        // First back to the list: open, it would be read again at once.
+        goBack();
+        markUnread.mutate(id);
+      },
+    });
+  if (items.some((item) => item.direction === "in" && item.state !== "held"))
+    entries.push({
+      kind: "item",
+      id: "spam",
+      label: t("agentEmail.spam.move"),
+      icon: "shield",
+      run: () => {
+        goBack();
+        moveToSpam(id);
+      },
+    });
   return (
     <Card as="section" className="agp-card" aria-labelledby="agent-mail-subject">
-      <div className="agp-mail__bar">
-        <Button ref={back} size="sm" variant="ghost" icon="chevronLeft" onClick={onBack}>
-          {t(`agentEmail.folder.${folder}`)}
+      <div className="agp-mail__bar" ref={bar}>
+        <Button ref={back} size="sm" variant="ghost" icon="chevronLeft" onClick={goBack}>
+          {t(`agentEmail.folder.${from}`)}
         </Button>
-        {cameIn && (
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => {
-              // First back to the list: open, it would be read again at once.
-              onBack();
-              markUnread.mutate(id);
-            }}
-          >
-            {t("contextMenu.markUnread")}
-          </Button>
+        {entries.length > 0 && (
+          <MoreMenu>
+            <MenuEntries entries={entries} />
+          </MoreMenu>
         )}
       </div>
-      {thread.isError && !thread.data ? (
+      {thread.isPending && thread.fetchStatus === "paused" ? (
+        <ErrorState message={t("common.offline")} onRetry={() => void thread.refetch()} />
+      ) : thread.isError && !thread.data ? (
         <ErrorState error={thread.error} onRetry={() => void thread.refetch()} />
       ) : (
         <>
           <CardHeader
             id="agent-mail-subject"
-            title={<span className="agp-mail__subject">{now ? subject : t("common.loading")}</span>}
+            title={
+              <span className="agp-mail__subject" dir="auto">
+                {now ? subject : t("common.loading")}
+              </span>
+            }
           />
           {now?.state === "waiting" &&
             (thread.data?.mine && thread.data.approvalId ? (
-              <AsksLine approvalId={thread.data.approvalId}>{t("agentEmail.waits", g)}</AsksLine>
+              <div className="agp-mail__notes">
+                <AsksLine approvalId={thread.data.approvalId}>{t("agentEmail.waits", g)}</AsksLine>
+              </div>
             ) : (
               <FactLine icon="waiting">{t(now.mine ? "agentEmail.waits" : "agentEmail.waitsOther", g)}</FactLine>
             ))}
-          {thread.isLoading ? (
+          {thread.isPending ? (
             <LoadingList count={2} />
           ) : (
             <ol className="agp-list agp-mail__thread" ref={emails} tabIndex={-1}>
@@ -153,7 +243,8 @@ export function EmailThread({
                     agent={agent}
                     writers={writers}
                     answers={thread.data?.more || items.slice(0, i).some((before) => before.direction === "in")}
-                    onReleased={() => back.current?.focus()}
+                    nameOf={nameOf}
+                    names={names}
                   />
                 ),
               )}
@@ -167,11 +258,11 @@ export function EmailThread({
               <AskAgentButton
                 size="sm"
                 agent={agent}
-                label={t("agentEmail.ask", g)}
+                label={t(runFailed ? "agentEmail.askAnswer" : "agentEmail.ask", g)}
                 // None of the stranger's words: what is in the draft goes to the agent as the person's own.
                 draft={
                   other && isEmail(other)
-                    ? t("agentEmail.askDraft", {
+                    ? t(runFailed ? "agentEmail.answerDraft" : "agentEmail.askDraft", {
                         address: visibleText(other),
                         date: formatShortDate(i18n.language, last.at),
                       })
@@ -204,7 +295,8 @@ function EmailItem({
   agent,
   writers,
   answers,
-  onReleased,
+  nameOf,
+  names,
 }: {
   threadId: string;
   item: AgentEmailItem;
@@ -212,16 +304,20 @@ function EmailItem({
   agent: Agent;
   writers: AgentEmailWriters | undefined;
   answers: boolean;
-  onReleased: () => void;
+  /** Who an address is, as this conversation calls it. */
+  nameOf: (address: string) => string;
+  names: EmailNames;
 }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const dir = useDirectory(org.id);
   const [open, setOpen] = useState(false);
   const factsId = useId();
+  const sender = useRef<HTMLButtonElement>(null);
   const ours = item.direction === "out";
   const held = item.state === "held";
-  const who = ours ? agent.name : emailWho(item.fromName, item.fromAddress);
+  const who = ours ? agent.name : emailWho(item.fromName, item.fromAddress, names);
+  const [to, more] = [item.to[0], item.to.length + item.cc.length - 1];
   const sent = ours ? sentLine(t, item, readAt) : null;
   const unanswered =
     !ours && !held ? unansweredReason(t, item.reason, { agent: agent.name, org: org.name, writers }) : null;
@@ -261,15 +357,23 @@ function EmailItem({
       </span>
       <span className="ac-mediarow__head">
         <Button
+          ref={sender}
           variant="bare"
           className="agp-mail__who"
           aria-expanded={open}
           aria-controls={factsId}
           onClick={() => setOpen(!open)}
         >
-          <b>{softBreaks(who, "@.")}</b>
-          <Icon name="chevronDown" size={14} inline className="agp-mail__more" />
+          <AddressWithIcon text={who}>
+            <Icon name="chevronDown" size={14} inline className="agp-mail__more" />
+          </AddressWithIcon>
         </Button>
+        {/* Whose answer it is says nothing of who got it. */}
+        {ours && to && (
+          <span className="agp-mail__to">
+            {t("agentEmail.to", { people: `\u2068${nameOf(to)}\u2069${more > 0 ? ` +${more}` : ""}` })}
+          </span>
+        )}
       </span>
       <time className="ac-mediarow__end agp-mail__when" dateTime={item.at}>
         {clockAt(i18n.language, item.at)}
@@ -287,20 +391,20 @@ function EmailItem({
           )}
         </dl>
         {held ? (
-          <HeldEmail threadId={threadId} item={item} agent={agent} onReleased={onReleased} />
+          <HeldEmail threadId={threadId} item={item} agent={agent} onReleased={() => sender.current?.focus()} />
         ) : (
-          item.text && <p className="agp-mail__text">{sentText(item.text)}</p>
+          item.text && (
+            <p className="agp-mail__text" dir="auto">
+              {sentText(item.text)}
+            </p>
+          )
         )}
-        {item.attachments.length > 0 && (
-          <span className="agp-mail__files">
-            {item.attachments.map((file, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: two files of one email may have one name
-              <Chip key={i} icon="file">
-                {sentWords(file.name) || t("live.conversation.untitled")}
-              </Chip>
-            ))}
-          </span>
-        )}
+        {item.attachments.map((file, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: two files of one email may have one name
+          <FactLine key={i} icon="file">
+            <bdi>{sentWords(file.name) || t("live.conversation.untitled")}</bdi> {formatBytes(i18n.language, file.size)}
+          </FactLine>
+        ))}
         {became && <FactLine icon={becameIcon}>{became}</FactLine>}
         {unanswered && <FactLine icon="info">{t("agentEmail.unanswered", { reason: unanswered })}</FactLine>}
       </div>
@@ -308,7 +412,7 @@ function EmailItem({
   );
 }
 
-/** An email in Spam: why, the way out of it, and its text only when the person asks. */
+/** An email in Spam: why, its text only when the person asks, then the way out, which lets the agent at it. */
 function HeldEmail({
   threadId,
   item,
@@ -324,7 +428,8 @@ function HeldEmail({
   const { org } = useOrg();
   const toast = useToast();
   const { release, heldText } = useAgentEmailActions(org.id, agent.id);
-  const text = useRef<HTMLParagraphElement>(null);
+  const g = agentGrammar(agent.name);
+  const text = useRef<HTMLElement>(null);
   const words = heldText.data?.text;
   // Its button is gone: the keyboard goes on from the text.
   useEffect(() => {
@@ -337,28 +442,18 @@ function HeldEmail({
         <Icon name="shield" size={16} />
         <span>{heldLine(t, item.reason, agent.name)}</span>
       </p>
+      {words !== undefined && (
+        <section ref={text} tabIndex={-1} className="agp-mail__held" aria-label={t("agentEmail.spam.textLabel")}>
+          <p className="agp-mail__text" dir="auto">
+            {sentText(words) || t("agentEmail.spam.noText")}
+          </p>
+        </section>
+      )}
       {(item.releasable || words === undefined) && (
         <span className="ac-acts agp-mail__acts">
-          {item.releasable && (
-            <Button
-              size="sm"
-              loading={release.isPending}
-              onClick={() =>
-                release.mutate(email, {
-                  onSuccess: () => {
-                    onReleased();
-                    toast.show(t("agentEmail.spam.moved", agentGrammar(agent.name)));
-                  },
-                })
-              }
-            >
-              {t("agentEmail.spam.not")}
-            </Button>
-          )}
           {words === undefined && (
             <Button
               size="sm"
-              variant="ghost"
               loading={heldText.isPending}
               disabled={release.isPending}
               onClick={() => heldText.mutate(email)}
@@ -366,12 +461,25 @@ function HeldEmail({
               {t("agentEmail.spam.show")}
             </Button>
           )}
+          {item.releasable && (
+            <Button
+              size="sm"
+              variant={words === undefined ? "ghost" : undefined}
+              wrap
+              loading={release.isPending}
+              onClick={() =>
+                release.mutate(email, {
+                  onSuccess: () => {
+                    onReleased();
+                    toast.show(t("agentEmail.spam.moved", g));
+                  },
+                })
+              }
+            >
+              {t("agentEmail.spam.not", g)}
+            </Button>
+          )}
         </span>
-      )}
-      {words !== undefined && (
-        <p ref={text} tabIndex={-1} className="agp-mail__text agp-mail__text--held">
-          {sentText(words) || t("agentEmail.spam.noText")}
-        </p>
       )}
     </>
   );

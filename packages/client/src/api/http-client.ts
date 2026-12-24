@@ -616,10 +616,18 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         }),
       thread: (orgId, agentId, threadId) =>
         request<AgentEmailConversation>(`${org(orgId)}/agents/${enc(agentId)}/email/threads/${enc(threadId)}`),
-      markRead: (orgId, agentId, threadId, read) =>
-        request<void>(`${org(orgId)}/agents/${enc(agentId)}/email/threads/${enc(threadId)}/read`, {
-          method: read ? "POST" : "DELETE",
-        }),
+      markRead: (orgId, agentId, threadId, read, asOf) =>
+        request<void>(
+          `${org(orgId)}/agents/${enc(agentId)}/email/threads/${enc(threadId)}/read`,
+          read ? { json: { asOf } } : { method: "DELETE" },
+        ),
+      markAllRead: (orgId, agentId, asOf) =>
+        request<void>(`${org(orgId)}/agents/${enc(agentId)}/email/read`, { json: { asOf } }),
+      setSpam: (orgId, agentId, threadId, spam) =>
+        request<AgentEmailConversation>(
+          `${org(orgId)}/agents/${enc(agentId)}/email/threads/${enc(threadId)}/spam`,
+          spam ? { json: {} } : { method: "DELETE" },
+        ),
       heldText: (orgId, agentId, threadId, itemId) =>
         request<{ text: string }>(
           `${org(orgId)}/agents/${enc(agentId)}/email/threads/${enc(threadId)}/items/${enc(itemId)}/text`,

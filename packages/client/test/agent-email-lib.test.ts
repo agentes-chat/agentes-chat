@@ -7,14 +7,18 @@ import { actionTextValues } from "../src/lib/actions";
 import {
   emailDomainLine,
   emailDomainStage,
+  emailFolderOf,
   emailHealthNotice,
+  emailNames,
   emailWho,
+  firstShown,
   heldLine,
   heldReason,
   missingRecords,
   onlyConflict,
   receivesNothing,
   recordsInOrder,
+  recordsLeft,
   recordsText,
   sentLine,
   suggestedEmailDomain,
@@ -124,6 +128,37 @@ test("a line names who wrote, never by a name that passes for an address", () =>
   for (const name of [null, "", "\u2060", "ceo@acme.example.com", "ceo\uff20acme.example.com"])
     expect({ name, who: emailWho(name, "priya@example.net") }).toEqual({ name, who: "priya@example.net" });
   expect(emailWho(null, "ceo\u200b@example.net")).toBe("ceo\\u{200b}@example.net");
+});
+
+test("a name of ours is only for who has it", () => {
+  const ours = emailNames([
+    { name: "Acme" },
+    { name: "Walter", email: "Walter@acme.example.com" },
+    { name: "walter ", email: "w2@acme.example.com" },
+  ]);
+  expect(emailWho("Walter", "walter@acme.example.com", ours)).toBe("Walter");
+  expect(emailWho("Walter", "w2@acme.example.com", ours)).toBe("Walter");
+  for (const name of ["Walter", " WALTER", "Ｗalter", "acme"])
+    expect(emailWho(name, "x@example.net", ours)).toBe("x@example.net");
+  expect(emailWho("Walter Reed", "x@example.net", ours)).toBe("Walter Reed");
+});
+
+test("a conversation opens on its last emails, and as far back as what the person came for", () => {
+  const item = (state: string, unread = false, direction: "in" | "out" = "in") => ({ state, unread, direction });
+  const read = Array.from({ length: 6 }, () => item("received"));
+  expect(firstShown(read, "inbox")).toBe(3);
+  expect(firstShown(read.slice(0, 4), "inbox")).toBe(0);
+  expect(
+    firstShown(
+      [read[0], read[0], item("held"), ...read].flatMap((i) => i ?? []),
+      "spam",
+    ),
+  ).toBe(2);
+  expect(firstShown([item("held", true), ...read, item("received", true), ...read], "inbox")).toBe(7);
+  expect(firstShown([], "inbox")).toBe(0);
+  expect(emailFolderOf([item("held"), item("sent", false, "out")])).toBe("spam");
+  expect(emailFolderOf([item("held"), item("received")])).toBe("inbox");
+  expect(emailFolderOf([item("sent", false, "out")])).toBe("sent");
 });
 
 test("why an email is in Spam is one sentence, and a reason this build doesn't know still says it", () => {
@@ -249,9 +284,21 @@ describe("the workspace's own domain", () => {
     expect(receivesNothing([receive({ conflict: "mx.other.example" })])).toBe(true);
   });
 
-  test("every record copies as one text, a priority before its value", () => {
+  test("another server's record is only to remove, and ours beside it is to add until it is there", () => {
+    const beaten = record({ host: "in", conflict: "mx.other.example.net" });
+    const left = recordsLeft([record({ host: "a", found: true }), record({ host: "o", optional: true }), beaten]);
+    expect(left.remove).toEqual([beaten]);
+    expect(left.add.map((r) => [r.host, r.conflict])).toEqual([
+      ["in", undefined],
+      ["o", undefined],
+    ]);
+    expect(left.found.map((r) => r.host)).toEqual(["a"]);
+    expect(recordsLeft([{ ...beaten, found: true }]).add).toEqual([]);
+  });
+
+  test("every record copies as one text, its priority in a column of its own", () => {
     expect(recordsText(t, [record({ type: "MX", priority: 10, value: "in.example.net" })])).toBe(
-      "Type\tName\tValue\nMX\tagents\t10 in.example.net",
+      "Type\tName\tValue\tPriority\nMX\tagents\tin.example.net\t10",
     );
   });
 

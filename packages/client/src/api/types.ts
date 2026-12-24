@@ -6815,7 +6815,7 @@ export interface EmailDomainRecord {
   found: boolean;
   /**
    * On the one for receiving: another mail server that gets the domain's email first, or as often, so its MX record has
-   * to be removed. `.` is a record that says the domain takes no email.
+   * to be removed. `.` is a record that says the domain takes no email. `found` says whether ours is there beside it.
    */
   conflict?: string;
 }
@@ -11151,8 +11151,10 @@ export interface AgentEmailPage {
   threads: AgentEmailThread[];
   /** Of all its conversations, whatever the filter. `unread`: in the inbox, by me. `all`: in any folder. */
   counts: { waiting: number; held: number; unread?: number; all?: number };
-  /** What waits for my decision: in how many conversations, and the request that has waited longest. */
-  asks?: { count: number; approvalId: string } | null;
+  /** What waits for my decision: in how many conversations, and the one that has waited longest, by its request. */
+  asks?: { count: number; approvalId: string; subject: string } | null;
+  /** The server's time as it read this, to mark as read what was shown and nothing that came since. */
+  asOf?: string;
   nextCursor: string | null;
   /** Why it answers nobody outside now: its AI plan answers only some people, or work here is paused. */
   notice: "plan" | "workspace_paused" | null;
@@ -11174,6 +11176,8 @@ export interface AgentEmailItem {
   reason: string | null;
   /** Only while held: whether "Not spam" can let it out. */
   releasable?: boolean;
+  /** It came in and I haven't opened its conversation since. */
+  unread?: boolean;
   attachments: { name: string; size: number }[];
   /** The person who approved it, or `itself`; null for one that came in. */
   sentBy: "itself" | { userId: string } | null;
@@ -11187,6 +11191,8 @@ export interface AgentEmailConversation
   items: AgentEmailItem[];
   /** It has earlier emails than these. */
   more: boolean;
+  /** As the list's. */
+  asOf?: string;
 }
 
 export interface AgentEmailSettings {

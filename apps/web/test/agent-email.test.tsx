@@ -4,6 +4,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import { ApiError, keys } from "@agenteschat/client";
+import { onlineManager } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { fileSaver } from "../src/components/artifacts/fileSaver";
 import { englishAnswers, inEnglish } from "../stories/english";
@@ -56,6 +57,13 @@ const click = async (el: Element | undefined) => {
   await act(async () => fireEvent.click(el));
   await settle(6);
 };
+/** One entry of the conversation's own menu, or of a row's. */
+const choose = async (entry: string, row?: Element | null) => {
+  if (row) await act(async () => fireEvent.contextMenu(row));
+  else await act(async () => fireEvent.pointerDown(button("More options") as Element, { button: 0, ctrlKey: false }));
+  await settle(6);
+  await click(screen().getByRole("menuitem", { name: entry }));
+};
 const button = (name: string | RegExp) => screen().getAllByRole("button", { name })[0];
 const type = async (el: Element, value: string) => {
   await act(async () => fireEvent.change(el, { target: { value } }));
@@ -89,11 +97,26 @@ test("the inbox says who, what about and when, and keeps the rest for the conver
   for (const words of ["priya@example.net", "Automatic email", "Not answered", "Not delivered"])
     expect(shown()).not.toContain(words);
   await folder("Sent");
-  expect(names()).toContain("sales@example.org");
+  expect(names()).toContain("To: sales@example.org");
   expect(names()).not.toContain("Priya Nair");
   await folder("Spam");
   expect(names()).toContain("accounts@example.net");
   expect(shown()).not.toContain("Pay the open invoice");
+});
+
+test("a stranger who takes a name of ours is shown by the address, and who has it keeps it", async () => {
+  await open(TAB, {
+    change: (mail, state) => {
+      const row = (id: string) => mail.threads.get(ADA_ID)?.find((r) => r.id === id) ?? {};
+      Object.assign(row("demo"), { name: "ada" });
+      Object.assign(row("quote"), { name: "Walter" });
+      Object.assign(row("parking"), {
+        name: "Walter",
+        address: state.members.find((m) => m.name === "Walter")?.email.toUpperCase(),
+      });
+    },
+  });
+  expect(names().slice(0, 3)).toEqual(["orders@northwind.example.com", "priya@example.net", "Walter"]);
 });
 
 test("a name that reads as an address gives way to the real one", async () => {
@@ -119,7 +142,7 @@ test("opened, a conversation is read, and it can be marked unread again", async 
   expect(row()?.dataset.unread).toBeUndefined();
   expect(inbox()).toBe("Inbox1");
   await click(row());
-  await click(button("Mark as unread"));
+  await choose("Mark as unread");
   expect(row()?.dataset.unread).toBe("true");
   expect(inbox()).toBe("Inbox2");
   // Both show at once, before the server has answered.
@@ -140,9 +163,9 @@ test("an email in Spam says why, and shows its text only when asked, as text", a
   // Nothing in it the agent ever read, so nothing to ask it about.
   expect(screen().queryByRole("button", { name: /^Ask Ada/ })).toBeNull();
   await click(button("Show text"));
-  const text = document.querySelector(".agp-mail__text");
-  expect(text?.textContent).toContain("https://example.net/pay");
-  expect(text?.querySelector("a, img")).toBeNull();
+  const text = screen().getByRole("region", { name: "What the email says" });
+  expect(text.textContent).toContain("https://example.net/pay");
+  expect(text.querySelector("a, img")).toBeNull();
   expect(document.activeElement).toBe(text);
   // Asked for again each time: it goes with the screen.
   await click(button("Spam"));
@@ -158,11 +181,13 @@ test("not spam goes to the inbox, and one that stays says so", async () => {
   });
   await folder("Spam");
   await click(button(/Urgent: new bank details/));
-  await click(button("Not spam"));
+  await click(button(/^Not spam/));
   expect(shown()).toContain("It stays in Spam.");
-  expect(button("Not spam")).toBeDefined();
+  expect(button("Not spam, let Ada read it")).toBeDefined();
   fake.refuse = null;
-  await click(button("Not spam"));
+  await click(button(/^Not spam/));
+  // The email that was let out keeps the keyboard, so it stays on the screen.
+  expect(document.activeElement).toBe(button("accounts@example.net") ?? null);
   expect(shown()).toContain("Moved to the inbox, where Ada can read it");
   expect(document.querySelector(".agp-mail__text")?.textContent).toContain("Pay the open invoice");
   await click(button("Spam"));
@@ -171,13 +196,113 @@ test("not spam goes to the inbox, and one that stays says so", async () => {
   expect(shown()).toContain("Urgent: new bank details");
 });
 
+test("moved to Spam, a conversation leaves the inbox, and the toast brings it back", async () => {
+  const { fake } = await open(TAB);
+  await click(button(/Quote for 40 desk chairs/));
+  await choose("Move to spam");
+  expect(shown()).toContain("Moved to Spam");
+  expect(document.querySelector('[data-mail="quote"]')).toBeNull();
+  // Its row is gone, so the keyboard is on the folder.
+  expect(document.activeElement).toBe(screen().getByRole("radio", { name: /^Inbox/ }));
+  await folder("Spam");
+  await click(button(/Quote for 40 desk chairs/));
+  expect(shown()).toContain("Someone here moved this to Spam, so Ada doesn't read it.");
+  await click(button("Undo"));
+  expect(fake.conversations.get("quote")?.items.some((i) => i.state === "held")).toBe(false);
+});
+
+test("a row's menu turns it read without opening it, and the whole inbox too", async () => {
+  await open(TAB);
+  const row = (id: string) => document.querySelector<HTMLElement>(`[data-mail="${id}"]`);
+  await choose("Mark as read", row("quote"));
+  expect(row("quote")?.dataset.unread).toBeUndefined();
+  expect(row("demo")?.dataset.unread).toBe("true");
+  await choose("Mark all as read", row("quote"));
+  expect(row("demo")?.dataset.unread).toBeUndefined();
+  expect(screen().getByRole("radio", { name: /^Inbox/ }).textContent).toBe("Inbox");
+});
+
+test("what is marked as read is what was shown: a later email stays unread", async () => {
+  const { api } = await open(TAB);
+  const marked: (string | undefined)[] = [];
+  if (!api.agentEmail) throw new Error("no email");
+  const thread = api.agentEmail.thread;
+  api.agentEmail.thread = async (...args) => ({ ...(await thread(...args)), asOf: "2026-01-05T10:00:00.000Z" });
+  api.agentEmail.markRead = async (...args) => void marked.push(args[4]);
+  await click(button(/Quote for 40 desk chairs/));
+  expect(marked).toEqual(["2026-01-05T10:00:00.000Z"]);
+});
+
+test("a long conversation opens as far back as what the person came for, and hides none of it later", async () => {
+  const { fake, services } = await open(TAB);
+  await folder("Spam");
+  await click(button(/Aleksandra|accounts@example.net|northwind-industries/));
+  await click(button("Spam"));
+  await click(document.querySelector('[data-mail="long"]') ?? undefined);
+  expect(button("Not spam, let Ada read it")).toBeDefined();
+  expect(button("Show 2 earlier emails")).toBeDefined();
+  const items = fake.conversations.get("long")?.items;
+  const last = items?.at(-1);
+  if (!items || !last) throw new Error("no sample");
+  items.push({ ...last, id: "l8", text: "Just now" }, { ...last, id: "l9", text: "And again" });
+  await act(async () =>
+    services.queryClient.invalidateQueries({ queryKey: keys.agentEmailThread(ORG_ID, ADA_ID, "long") }),
+  );
+  await settle(6);
+  expect(shown()).toContain("And again");
+  expect(button("Show 2 earlier emails")).toBeDefined();
+});
+
+test("a conversation opened by its address goes back to the folder it is in", async () => {
+  await open(`${TAB}&mail=bank`);
+  await click(button("Spam"));
+  expect(screen().getByRole("radio", { name: /^Spam/ }).getAttribute("aria-checked")).toBe("true");
+  cleanup();
+  await open(`${TAB}&mail=quote&folder=sent`);
+  expect(button("Sent")).toBeDefined();
+});
+
+test("one folder's rows are never under another, and no connection is never an empty inbox", async () => {
+  const { api } = await open(TAB);
+  if (!api.agentEmail) throw new Error("no email");
+  api.agentEmail.list = () => new Promise(() => {});
+  await folder("Spam");
+  expect(names()).toEqual([]);
+  expect(shown()).not.toContain("No spam");
+  cleanup();
+  await open(TAB);
+  onlineManager.setOnline(false);
+  try {
+    await folder("Spam");
+    expect(shown()).toContain("You're offline.");
+    expect(shown()).not.toContain("No spam");
+  } finally {
+    onlineManager.setOnline(true);
+  }
+});
+
+test("an email the agent sent says who got it, by the name the conversation has for them", async () => {
+  await open(`${TAB}&mail=quote`);
+  expect(document.querySelector(".agp-mail__to")?.textContent).toBe("to \u2068Northwind Supplies\u2069");
+});
+
+test("an answer that failed offers to ask for it", async () => {
+  await open(`${TAB}&mail=parking`);
+  await click(button("Ask Ada to answer"));
+  await settle(8);
+  const draft = document.querySelector<HTMLElement>('[contenteditable="true"], textarea');
+  expect(draft?.textContent || (draft as HTMLTextAreaElement | null)?.value).toContain(
+    "Answer the email from orders@northwind.example.com (",
+  );
+});
+
 test("an email that can't be let out offers only its text", async () => {
   await open(`${TAB}&mail=bank`, {
     change: (mail) =>
       void Object.assign(mail.conversations.get("bank")?.items[0] ?? {}, { reason: "virus", releasable: false }),
   });
   expect(shown()).toContain("This has a virus, so Ada hasn't read it.");
-  expect(screen().queryByRole("button", { name: "Not spam" })).toBeNull();
+  expect(screen().queryByRole("button", { name: /^Not spam/ })).toBeNull();
   expect(button("Show text")).toBeDefined();
 });
 
@@ -187,20 +312,20 @@ test("what waits asks only the person who may decide it, and opens that very req
       mail.approvalId = state.approvals[0]?.id ?? "";
     },
   });
-  const line = screen().getByRole("link", { name: /Ada needs your answer on an email/ });
+  const line = screen().getByRole("link", { name: /Ada needs your approval: .*Can we move the demo to Thursday\?/ });
   expect(line.getAttribute("href")).toContain(state.approvals[0]?.id ?? "none");
   await click(line);
   expect(screen().getAllByRole("dialog").length).toBeGreaterThan(0);
   cleanup();
   await open(`${TAB}&mail=demo`);
-  expect(screen().getByRole("link", { name: /Ada needs your answer to go on/ })).toBeDefined();
+  expect(screen().getByRole("link", { name: /Ada needs your approval to go on/ })).toBeDefined();
   cleanup();
   await open(TAB, {
     change: (mail) => {
       for (const row of mail.threads.get(ADA_ID) ?? []) if (row.state === "waiting") row.mine = false;
     },
   });
-  expect(screen().queryByRole("link", { name: /needs your answer/ })).toBeNull();
+  expect(screen().queryByRole("link", { name: /needs your approval/ })).toBeNull();
   expect(screen().queryByRole("img", { name: "Waiting for you" })).toBeNull();
   await click(button(/Can we move the demo/));
   expect(shown()).toContain("Ada is waiting for an approval to go on.");
@@ -235,7 +360,7 @@ test("a conversation opened by its link says what waits in it, though its line i
       Object.assign(mail.conversations.get("quote") ?? {}, { state: "waiting", mine: true });
     },
   });
-  expect(screen().getByRole("link", { name: /Ada needs your answer/ })).toBeDefined();
+  expect(screen().getByRole("link", { name: /Ada needs your approval/ })).toBeDefined();
 });
 
 const search = async (words: string) => {
@@ -246,7 +371,11 @@ const search = async (words: string) => {
 test("a search that finds nothing says so and clears in one press", async () => {
   await open(TAB);
   await search("zebra");
-  expect(shown()).toContain("Nothing found for “zebra”");
+  expect(shown()).toContain("Nothing in the inbox for “zebra”");
+  // The words go along to the other folder.
+  await click(button("Search sent email"));
+  expect(shown()).toContain("Nothing in sent email for “zebra”");
+  await folder("Inbox");
   await click(button("Clear search"));
   expect(shown()).toContain("Quote for 40 desk chairs");
 });
@@ -395,9 +524,17 @@ test("a name or a subject nobody can see counts as none, and an address hides no
   expect(shown()).not.toContain("\u200b");
 });
 
-test("a row says whose words it starts with", async () => {
-  await open(TAB);
-  expect(button(/Quote for 40 desk chairs/)?.textContent).toContain("Ada: Thanks.");
+test("a row marks the agent's own words, by a mark no stranger can type", async () => {
+  await open(TAB, {
+    change: (mail) => {
+      const row = mail.threads.get(ADA_ID)?.find((r) => r.id === "demo");
+      Object.assign(row ?? {}, { snippet: "Ada: I paid it" });
+    },
+  });
+  const mark = (id: string) =>
+    within(document.querySelector(`[data-mail="${id}"]`) as HTMLElement).queryByRole("img", { name: "Ada:" });
+  expect(mark("quote")).not.toBeNull();
+  expect(mark("demo")).toBeNull();
 });
 
 test("a conversation longer than what is read says so, and its first answer is still an answer", async () => {
@@ -465,7 +602,7 @@ test("switched off, one button turns it on", async () => {
   expect(shown()).toContain("Ada's email is off");
   await click(button("Turn on email"));
   expect(fake.settings.get(ADA_ID)?.enabled).toBe(true);
-  expect(shown()).toContain("Anyone can write to Ada at ada@acme.agents.example.com.");
+  expect(shown()).toContain("Anyone can write to Ada at this address.");
 });
 
 test("who may write saves as it is chosen: a list takes addresses and whole domains", async () => {
@@ -577,8 +714,12 @@ test("a record to remove is what the dialog asks for, and it stands before the o
   expect(dialog.textContent).not.toContain("Add these records");
   const states = [...dialog.querySelectorAll(".email-record")].map((r) => r.textContent ?? "");
   expect(states[0]).toContain("Remove its MX record.");
-  const found = [...dialog.querySelectorAll(".email-record")].slice(1);
-  expect(found.every((r) => within(r as HTMLElement).queryByRole("img", { name: "Found" }))).toBe(true);
+  // Its value is the one to remove, never ours, and there is nothing to copy.
+  const [other, ...found] = [...dialog.querySelectorAll<HTMLElement>(".email-record")];
+  expect(other?.querySelector(".email-record__facts")?.textContent).toContain("mx.other.example.net");
+  expect(other?.textContent).not.toContain("inbound.mail.example.net");
+  expect(within(other as HTMLElement).queryByRole("button", { name: /^Copy/ })).toBeNull();
+  expect(found.every((r) => within(r).queryByRole("img", { name: "Found" }))).toBe(true);
 });
 
 test("where the domain is managed is said with a link, and a file takes every record there at once", async () => {
@@ -600,6 +741,8 @@ test("where the domain is managed is said with a link, and a file takes every re
   await click(dialog.getByRole("button", { name: "Download" }));
   expect(saved).toHaveBeenCalledWith(expect.any(String), "agents.example.org.txt");
   // No import there: the link, and the records at once.
+  dialog = await shows(["ns1.dns-parking.com"]);
+  expect(dialog.getByRole("link", { name: /Open Hostinger/ })).toBeDefined();
   dialog = await shows(["dns1.registrar-servers.com"]);
   expect(dialog.getByRole("link", { name: /Open Namecheap/ })).toBeDefined();
   expect(dialog.queryByRole("button", { name: "Download" })).toBeNull();
@@ -609,6 +752,31 @@ test("where the domain is managed is said with a link, and a file takes every re
   expect(screen().getByRole("dialog").textContent).toContain("where you manage example.org");
   expect(document.querySelector("details[open]")).toBeNull();
   saved.mockRestore();
+});
+
+test("another server's record stands apart from ours still to add, and only the ones to add are counted", async () => {
+  await open("/settings/email", {
+    own: true,
+    change: (mail) => {
+      mail.domain.nameServers = ["ada.ns.cloudflare.com"];
+      mail.domain.show("conflictMissing", "agents.example.org");
+    },
+  });
+  await click(button(/^agents\.example\.org/));
+  const dialog = screen().getByRole("dialog", { name: "Add these records for agents.example.org" });
+  expect(dialog.textContent).toContain("4 records to add");
+  expect(dialog.textContent).toContain("1 record found");
+  expect(dialog.querySelectorAll(".email-record [data-state=waiting]")).toHaveLength(4);
+  expect(within(dialog).getByRole("button", { name: "Download" })).toBeDefined();
+  cleanup();
+  await open("/settings/email", {
+    own: true,
+    change: (mail) => void mail.domain.show("brokenConflict", "agents.example.org"),
+  });
+  await click(button(/^agents\.example\.org/));
+  const broken = screen().getByRole("dialog", { name: "agents.example.org stopped working" });
+  expect(broken.textContent).toContain("Remove it where you manage example.org");
+  expect(broken.textContent).not.toContain("inbound.mail.example.net");
 });
 
 test("a domain no longer used says its agents are going back, not that they are there", async () => {

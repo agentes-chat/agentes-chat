@@ -1,33 +1,61 @@
 import {
   type AgentEmailFilter,
-  type AgentEmailState,
   type AgentEmailThread,
   useAgentEmail,
+  useAgentEmailActions,
   useAgentEmailMutations,
   useAgentEmailSettings,
 } from "@agenteschat/client";
-import { EMAIL_SEARCH_MAX, EMAIL_START_MAX, emailWho } from "@agenteschat/client/lib/agent-email";
+import {
+  EMAIL_FOLDERS,
+  EMAIL_SEARCH_MAX,
+  EMAIL_START_MAX,
+  type EmailFolder,
+  type EmailNames,
+  emailHealthNotice,
+  emailWho,
+} from "@agenteschat/client/lib/agent-email";
 import { listTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { sentLine } from "@agenteschat/client/lib/text";
-import { Button, Card, EmptyState, Icon, Notice, Refreshing, SearchField, Segmented, Toolbar } from "@agenteschat/ui";
+import { badgeCount } from "@agenteschat/client/lib/unread";
+import {
+  Button,
+  Card,
+  EmptyState,
+  Icon,
+  type IconName,
+  Refreshing,
+  SearchField,
+  Segmented,
+  scrollerOf,
+} from "@agenteschat/ui";
 import { clipText } from "@agenteschat/ui/widgets/spec";
-import { type KeyboardEvent, useDeferredValue, useEffect, useRef, useState } from "react";
+import type { TFunction } from "i18next";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useDeferredValue,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
-import { AgentEmailHealth } from "@/components/AgentEmailHealth";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useCopy } from "@/components/machine-bits";
 import { useOrg } from "@/components/org-context";
+import { useEmailNames } from "@/hooks/useEmailNames";
+import type { MenuEntry } from "@/lib/context-menu";
+import { entityMenu } from "@/lib/entity-menu";
 import { lookOf } from "@/lib/look";
-import { softBreaks } from "@/lib/soft-breaks";
 import { useAgentEdit } from "./context";
 import { AgentEmailDialog } from "./EmailDialog";
-import { AsksLine, EmailThread } from "./EmailThread";
+import { AddressWithIcon, AsksLine, EmailThread, useMoveToSpam } from "./EmailThread";
 import "./email.css";
 
-const FOLDERS = ["inbox", "sent", "spam"] as const;
-export type EmailFolder = (typeof FOLDERS)[number];
 const FILTER = { inbox: "inbox", sent: "sent", spam: "held" } satisfies Record<EmailFolder, AgentEmailFilter>;
 
 /**
@@ -36,40 +64,67 @@ const FILTER = { inbox: "inbox", sent: "sent", spam: "held" } satisfies Record<E
  * Every name, subject and text here was typed by a stranger: shown as text, and with the characters that turn its
  * direction written out (`sentLine`).
  */
-export function EmailTab({ mail, onMail }: { mail?: string; onMail?: (threadId: string | null) => void }) {
-  const { t } = useTranslation();
+export function EmailTab({
+  mail,
+  from,
+  onMail,
+}: {
+  mail?: string;
+  /** The folder `mail` was opened from. */
+  from?: EmailFolder;
+  onMail?: (threadId: string | null, folder: EmailFolder) => void;
+}) {
+  const { t, i18n } = useTranslation();
   const { org } = useOrg();
-  const { agent } = useAgentEdit();
+  const { agent, can, goTo, openWork } = useAgentEdit();
   const g = agentGrammar(agent.name);
-  const [folder, setFolder] = useState<EmailFolder>("inbox");
+  // Null while a conversation opened by its address alone hasn't said where it belongs.
+  const [at, setAt] = useState<EmailFolder | null>(from ?? (mail ? null : "inbox"));
+  const folder = at ?? "inbox";
   const [searching, setSearching] = useState(false);
   const [q, setQ] = useState("");
   const search = useDeferredValue(q.trim());
   const [local, setLocal] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const copy = useCopy();
+  const names = useEmailNames();
   const list = useAgentEmail(org.id, agent.id, { filter: FILTER[folder], q: search });
   const settings = useAgentEmailSettings(org.id, agent.id);
+  const { update } = useAgentEmailMutations(org.id);
+  const { markRead, markUnread, markAllRead } = useAgentEmailActions(org.id, agent.id);
+  const moveToSpam = useMoveToSpam();
   const openId = onMail ? (mail ?? null) : local;
-  const open = onMail ?? setLocal;
-
-  // Closed, the keyboard goes back to the row that opened it.
+  const head = useRef<HTMLDivElement>(null);
   const rows = useRef<HTMLUListElement>(null);
+  /** Where the list stood when a conversation was opened from it. */
+  const place = useRef<number | null>(null);
+  const go = (id: string | null, box: EmailFolder) => {
+    if (id) place.current = scrollerOf(rows.current)?.scrollTop ?? null;
+    setAt(box);
+    if (onMail) onMail(id, box);
+    else setLocal(id);
+  };
+
+  // Closed, the list is where it was and the keyboard on the row that opened it, or on the folder once the row left it.
   const left = useRef<string | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (openId) left.current = openId;
     else if (left.current) {
-      rows.current?.querySelector<HTMLElement>(`[data-mail="${CSS.escape(left.current)}"]`)?.focus();
-      left.current = null;
+      const scroller = scrollerOf(head.current);
+      if (scroller && place.current !== null) scroller.scrollTop = place.current;
+      (
+        rows.current?.querySelector<HTMLElement>(`[data-mail="${CSS.escape(left.current)}"]`) ??
+        head.current?.querySelector<HTMLElement>('[aria-checked="true"]')
+      )?.focus({ preventScroll: place.current !== null });
+      left.current = place.current = null;
     }
   }, [openId]);
-  // The field stands where its button was, and the button where the field was: the keyboard goes along.
   const field = useRef<HTMLInputElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const endSearch = () => {
     setQ("");
     setSearching(false);
-    requestAnimationFrame(() => opener.current?.focus());
+    opener.current?.focus();
   };
   useEffect(() => {
     if (searching) field.current?.focus();
@@ -89,68 +144,110 @@ export function EmailTab({ mail, onMail }: { mail?: string; onMail?: (threadId: 
         id={openId}
         row={threads.find((thread) => thread.id === openId)}
         writers={writers}
-        folder={folder}
-        onBack={() => open(null)}
+        folder={at}
+        onBack={(box) => go(null, box)}
       />
     );
 
   // On its way back from a folder or a search with nothing in it, the list isn't empty: it hasn't come yet.
-  const coming = list.isPlaceholderData && threads.length === 0;
+  const coming = list.isPending || (list.isPlaceholderData && threads.length === 0);
   const any = threads.length > 0 || coming || folder !== "inbox" || Boolean(search) || Boolean(counts?.all);
-  const paused = first?.notice === "workspace_paused" && (state === "on" || state === "creating");
-  const foldered = any || list.isLoading;
-  const folders = (
-    <Segmented
-      size="sm"
-      block
-      label={t("agentEmail.show")}
-      value={folder}
-      onValueChange={setFolder}
-      options={FOLDERS.map((value) => ({
-        value,
-        label: t(`agentEmail.folder.${value}`),
-        count: (value === "inbox" ? counts?.unread : value === "spam" ? counts?.held : undefined) || undefined,
-      }))}
-    />
-  );
-  const cog = (
-    <Button
-      size="sm"
-      variant="ghost"
-      iconOnly
-      icon="cog"
-      aria-label={t("agentEmail.settings")}
-      title={t("agentEmail.settings")}
-      onClick={() => setSettingsOpen(true)}
-    />
-  );
+  const turnOn =
+    state === "off" || state === "failed"
+      ? {
+          label: t(state === "failed" ? "common.retry" : "agentEmail.off.turnOn"),
+          loading: update.isPending,
+          run: () => update.mutate({ agentId: agent.id, enabled: true }),
+        }
+      : undefined;
+  const count = (value: EmailFolder) => (value === "inbox" ? counts?.unread : value === "spam" ? counts?.held : 0);
+  const searchFor = t(`agentEmail.searchIn.${folder}`);
+  const elsewhere = folder === "inbox" ? "sent" : "inbox";
+  const health = emailHealthNotice(t, i18n.language, first?.health, org.name);
+
+  // One at a time, the one that stops the most first.
+  const note =
+    first?.notice === "workspace_paused" && (state === "on" || state === "creating") ? (
+      <EmailNote icon="pause">{t("agentEmail.notice.workspacePaused", g)}</EmailNote>
+    ) : any && state !== "on" ? (
+      <EmailNote icon="mail" action={turnOn}>
+        {t(`agentEmail.${state}.title`, g)}
+      </EmailNote>
+    ) : first?.notice === "plan" && state === "on" && !health?.paused ? (
+      <EmailNote
+        icon="alert"
+        why={t("agentEmail.notice.outsideWhy")}
+        action={
+          can("brain")
+            ? {
+                label: t("agentEmail.notice.changePlan"),
+                run: () => (isRightHand(agent) ? goTo("settings") : openWork("brain")),
+              }
+            : undefined
+        }
+      >
+        {t("agentEmail.notice.outside", g)}
+      </EmailNote>
+    ) : health ? (
+      <EmailNote icon="alert" why={health.text} urgent={health.paused}>
+        {health.title}
+      </EmailNote>
+    ) : null;
+  const asks = folder === "inbox" && !search ? first?.asks : null;
+
+  const menu = (thread: AgentEmailThread): MenuEntry[] =>
+    folder === "sent"
+      ? []
+      : [
+          {
+            kind: "item",
+            id: "read",
+            label: t(thread.unread ? "contextMenu.markRead" : "contextMenu.markUnread"),
+            icon: "mail",
+            run: () =>
+              thread.unread ? markRead.mutate({ id: thread.id, asOf: first?.asOf }) : markUnread.mutate(thread.id),
+          },
+          ...(folder === "inbox"
+            ? ([
+                {
+                  kind: "item",
+                  id: "spam",
+                  label: t("agentEmail.spam.move"),
+                  icon: "shield",
+                  run: () => moveToSpam(thread.id),
+                },
+                { kind: "separator" },
+                {
+                  kind: "item",
+                  id: "all-read",
+                  label: t("notifications.readAll"),
+                  icon: "check",
+                  disabled: !counts?.unread,
+                  run: () => markAllRead.mutate(first?.asOf),
+                },
+              ] satisfies MenuEntry[])
+            : []),
+        ];
+
   return (
     <Card as="section" className="agp-card" aria-label={t("agentPage.tabs.email")}>
-      {searching ? (
-        <Toolbar
-          size="sm"
-          search={
+      <div className="agp-mail__top" ref={head}>
+        <div className="agp-mail__head">
+          {searching ? (
             <SearchField
               ref={field}
               size="sm"
               data-esc-own
               maxLength={EMAIL_SEARCH_MAX}
-              aria-label={t(`agentEmail.searchIn.${folder}`)}
-              placeholder={t(`agentEmail.searchIn.${folder}`)}
+              aria-label={searchFor}
+              placeholder={searchFor}
               value={q}
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => e.key === "Escape" && endSearch()}
               onClear={endSearch}
               clearLabel={t("filters.clearSearch")}
             />
-          }
-          actions={cog}
-        >
-          {folders}
-        </Toolbar>
-      ) : (
-        <div className="agp-mail__top">
-          <div className="agp-mail__head">
+          ) : (
             <h2>
               {address ? (
                 <Button
@@ -159,57 +256,84 @@ export function EmailTab({ mail, onMail }: { mail?: string; onMail?: (threadId: 
                   title={t("agentEmail.copy")}
                   onClick={() => void copy(address, t("agentEmail.copied"))}
                 >
-                  {softBreaks(address, "@.")}
-                  <Icon name="copy" size={16} inline className="agp-mail__copy" label={t("agentEmail.copy")} />
+                  <AddressWithIcon text={address}>
+                    <Icon name="copy" size={16} inline className="agp-mail__copy" label={t("agentEmail.copy")} />
+                  </AddressWithIcon>
                 </Button>
               ) : (
                 t("agentPage.tabs.email")
               )}
             </h2>
-            {foldered && folders}
-            <span className="ac-acts">
-              {foldered && (
-                <Button
-                  ref={opener}
-                  size="sm"
-                  variant="ghost"
-                  iconOnly
-                  icon="search"
-                  aria-label={t("agentEmail.search")}
-                  title={t("agentEmail.search")}
-                  onClick={() => setSearching(true)}
-                />
-              )}
-              {cog}
-            </span>
-          </div>
+          )}
+          {any && (
+            <Segmented
+              size="sm"
+              block
+              label={t("agentEmail.show")}
+              value={folder}
+              onValueChange={setAt}
+              options={EMAIL_FOLDERS.map((value) => {
+                const n = count(value);
+                return { value, label: t(`agentEmail.folder.${value}`), hint: n ? badgeCount(n) : undefined };
+              })}
+            />
+          )}
+          <span className="ac-acts">
+            {any && (
+              <Button
+                ref={opener}
+                size="sm"
+                variant="ghost"
+                iconOnly
+                icon="search"
+                aria-pressed={searching}
+                aria-label={t("agentEmail.search")}
+                title={t("agentEmail.search")}
+                onClick={searching ? endSearch : () => setSearching(true)}
+              />
+            )}
+            <Button
+              size="sm"
+              variant="ghost"
+              iconOnly
+              icon="cog"
+              aria-label={t("agentEmail.settings")}
+              title={t("agentEmail.settings")}
+              onClick={() => setSettingsOpen(true)}
+            />
+          </span>
+        </div>
+      </div>
+      {(note || asks) && (
+        <div className="agp-mail__notes">
+          {note}
+          {asks && (
+            <AsksLine approvalId={asks.approvalId}>
+              {asks.count === 1
+                ? t("agentEmail.asksOne", { ...g, subject: quotedSubject(asks.subject, t) })
+                : t("agentEmail.asks", { ...g, count: asks.count })}
+            </AsksLine>
+          )}
         </div>
       )}
-      {/* One at a time, the one that stops the most first. */}
-      {paused ? (
-        <CannotAnswer why="workspace_paused" />
-      ) : any && state !== "on" ? (
-        <NotOn state={state} address={address} over />
-      ) : first?.notice === "plan" && state === "on" && first.health?.status !== "paused" ? (
-        <CannotAnswer why="plan" />
-      ) : (
-        <AgentEmailHealth health={first?.health} />
-      )}
-      {folder === "inbox" && !search && first?.asks && (
-        <AsksLine approvalId={first.asks.approvalId}>
-          {t("agentEmail.asks", { ...g, count: first.asks.count })}
-        </AsksLine>
-      )}
       <Refreshing busy={list.isPlaceholderData} label={t("common.loading")}>
-        {list.isLoading || coming ? (
-          <LoadingList avatar={false} />
+        {coming && list.fetchStatus === "paused" ? (
+          <ErrorState message={t("common.offline")} onRetry={() => void list.refetch()} />
         ) : list.isError && !list.data ? (
           <ErrorState error={list.error} onRetry={() => void list.refetch()} />
+        ) : coming ? (
+          <LoadingList avatar={false} />
         ) : threads.length > 0 ? (
           <ul className="agp-list agp-mail" ref={rows} onKeyDown={moveRow}>
             {threads.map((thread) => (
               <li key={thread.id}>
-                <EmailRow thread={thread} sent={folder === "sent"} onOpen={() => open(thread.id)} />
+                <EmailRow
+                  thread={thread}
+                  names={names}
+                  sent={folder === "sent"}
+                  menu={() => menu(thread)}
+                  onOpen={() => go(thread.id, folder)}
+                />
               </li>
             ))}
           </ul>
@@ -217,16 +341,16 @@ export function EmailTab({ mail, onMail }: { mail?: string; onMail?: (threadId: 
           <EmptyState
             size="inline"
             actions={
-              <Button size="sm" onClick={endSearch}>
-                {t("filters.clearSearch")}
+              <Button size="sm" onClick={() => setAt(elsewhere)}>
+                {t(`agentEmail.searchIn.${elsewhere}`)}
               </Button>
             }
           >
-            {t("common.noMatch", { q: search })}
+            {t(`agentEmail.notFound.${folder}`, { q: search })}
           </EmptyState>
         ) : any ? (
           <EmptyState size="panel" title={t(`agentEmail.empty.${folder}`)}>
-            {folder === "spam" ? t("agentEmail.empty.heldText", g) : undefined}
+            {folder === "spam" ? t("agentEmail.dialog.whoHelp", g) : undefined}
           </EmptyState>
         ) : state === "on" ? (
           <EmptyState size="panel" agent={lookOf(agent) ?? true} title={t("agentEmail.empty.title")}>
@@ -238,11 +362,30 @@ export function EmailTab({ mail, onMail }: { mail?: string; onMail?: (threadId: 
                   : settings.data?.writerRules.length
                     ? "agentEmail.empty.textList"
                     : "agentEmail.nobody",
-              { ...g, org: org.name, address },
+              { ...g, org: org.name },
             )}
           </EmptyState>
         ) : (
-          <NotOn state={state} address={address} />
+          <EmptyState
+            size="panel"
+            agent={lookOf(agent) ?? true}
+            mood="thinking"
+            title={t(`agentEmail.${state}.title`, g)}
+            actions={
+              turnOn && (
+                <Button
+                  variant="primary"
+                  icon={state === "off" ? "mail" : undefined}
+                  loading={turnOn.loading}
+                  onClick={turnOn.run}
+                >
+                  {turnOn.label}
+                </Button>
+              )
+            }
+          >
+            {t(state === "off" ? "agentEmail.off.textNew" : `agentEmail.${state}.text`, g)}
+          </EmptyState>
         )}
       </Refreshing>
       {list.hasNextPage && threads.length > 0 && (
@@ -254,6 +397,54 @@ export function EmailTab({ mail, onMail }: { mail?: string; onMail?: (threadId: 
       )}
       <AgentEmailDialog agent={agent} open={settingsOpen} onOpenChange={setSettingsOpen} />
     </Card>
+  );
+}
+
+/** The longest subject said inside one of our own lines. */
+const SUBJECT_MAX = 60;
+/** A stranger's subject inside our words, kept from turning their direction. */
+const quotedSubject = (subject: string, t: TFunction) =>
+  `\u2068${clipText(sentLine(subject), SUBJECT_MAX) || t("approval.email.noSubject")}\u2069`;
+
+/** What keeps the agent from its email, on one short line, the reason behind "Why". */
+function EmailNote({
+  icon,
+  why,
+  action,
+  urgent,
+  children,
+}: {
+  icon: IconName;
+  why?: string;
+  action?: { label: string; loading?: boolean; run: () => void };
+  urgent?: boolean;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className="agp-mail__note ac-iconline" role={urgent ? "alert" : undefined}>
+      <Icon name={icon} size={16} className="agp-mail__waits" />
+      <div>
+        {children}
+        {why && (
+          <Button variant="link" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+            {t("agentEmail.notice.why")}
+          </Button>
+        )}
+        {action && (
+          <Button variant="link" loading={action.loading} onClick={action.run}>
+            {action.label}
+          </Button>
+        )}
+        {why && (
+          <p id={id} hidden={!open}>
+            {why}
+          </p>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -272,11 +463,25 @@ function moveRow(e: KeyboardEvent<HTMLUListElement>) {
  * One conversation on one line, or two in a narrow list: who, what about and how it starts, when. Read or not is the
  * dot and the weight of the name, and the only other mark is that it waits for the person who looks.
  */
-function EmailRow({ thread, sent, onOpen }: { thread: AgentEmailThread; sent: boolean; onOpen: () => void }) {
+function EmailRow({
+  thread,
+  names,
+  sent,
+  menu,
+  onOpen,
+}: {
+  thread: AgentEmailThread;
+  names: EmailNames;
+  sent: boolean;
+  menu: () => MenuEntry[];
+  onOpen: () => void;
+}) {
   const { t, i18n } = useTranslation();
   const { agent } = useAgentEdit();
   const unread = Boolean(thread.unread) && !sent;
-  const start = clipText(sentLine(thread.snippet), EMAIL_START_MAX);
+  // Cut at a word with no "…": it is a hint however wide the row, and dots with room after them read as a mistake.
+  const start = clipText(sentLine(thread.snippet), EMAIL_START_MAX).replace(/…$/, "");
+  const who = emailWho(thread.name, thread.address, names);
   return (
     <Button
       variant="bare"
@@ -284,17 +489,22 @@ function EmailRow({ thread, sent, onOpen }: { thread: AgentEmailThread; sent: bo
       data-unread={unread || undefined}
       className="agp-mail__row"
       onClick={onOpen}
+      {...entityMenu(menu)}
     >
       {unread && <span className="agp-mail__dot" role="img" aria-label={t("agentEmail.unread")} />}
-      <span className="agp-mail__name">{emailWho(thread.name, thread.address)}</span>
+      <span className="agp-mail__name">
+        <bdi>{sent ? t("agentEmail.sentTo", { name: who }) : who}</bdi>
+      </span>
       <span className="agp-mail__words">
-        {sentLine(thread.subject) || t("approval.email.noSubject")}
+        <bdi>{sentLine(thread.subject) || t("approval.email.noSubject")}</bdi>
         {start && (
           <span className="agp-mail__start">
             {" "}
-            {/* In Sent the words are always the agent's. */}
-            {thread.lastIsOurs && !sent && `${agent.name}: `}
-            {start}
+            {/* A mark, not "Ada:", which a stranger's own words could start with. In Sent they are always the agent's. */}
+            {thread.lastIsOurs && !sent && (
+              <Icon name="reply" size={14} inline className="agp-mail__ours" label={`${agent.name}:`} />
+            )}
+            <bdi>{start}</bdi>
           </span>
         )}
       </span>
@@ -305,76 +515,5 @@ function EmailRow({ thread, sent, onOpen }: { thread: AgentEmailThread; sent: bo
         <span>{listTime(t, i18n.language, thread.at)}</span>
       </span>
     </Button>
-  );
-}
-
-/** The agent takes no email now: switched off, its address on the way, or not made yet. `over`: above its email. */
-function NotOn({ state, address, over }: { state: AgentEmailState; address: string | null; over?: boolean }) {
-  const { t } = useTranslation();
-  const { org } = useOrg();
-  const { agent } = useAgentEdit();
-  const { update } = useAgentEmailMutations(org.id);
-  const g = agentGrammar(agent.name);
-  const title = t(
-    state === "creating"
-      ? "agentEmail.creating.title"
-      : state === "failed"
-        ? "agentEmail.failed.title"
-        : "agentEmail.off.title",
-    g,
-  );
-  const text =
-    state === "creating"
-      ? t("agentEmail.creating.text")
-      : state === "failed"
-        ? t("agentEmail.failed.text")
-        : address
-          ? t("agentEmail.off.text", { address })
-          : t("agentEmail.off.textNew", g);
-  const action = state !== "creating" && (
-    <Button
-      size={over ? "sm" : undefined}
-      variant={over ? undefined : "primary"}
-      icon={state === "off" ? "mail" : undefined}
-      loading={update.isPending}
-      onClick={() => update.mutate({ agentId: agent.id, enabled: true })}
-    >
-      {t(state === "failed" ? "common.retry" : "agentEmail.off.turnOn")}
-    </Button>
-  );
-  return over ? (
-    <Notice icon="mail" title={title} action={action || undefined} />
-  ) : (
-    <EmptyState size="panel" agent={lookOf(agent) ?? true} title={title} actions={action || undefined}>
-      {text}
-    </EmptyState>
-  );
-}
-
-/** Why it answers nobody outside the workspace now. */
-function CannotAnswer({ why }: { why: "plan" | "workspace_paused" }) {
-  const { t } = useTranslation();
-  const { agent, can, goTo, openWork } = useAgentEdit();
-  const g = agentGrammar(agent.name);
-  if (why === "workspace_paused")
-    return (
-      <Notice tone="warn" icon="pause">
-        {t("agentEmail.notice.workspacePaused", g)}
-      </Notice>
-    );
-  return (
-    <Notice
-      tone="warn"
-      icon="alert"
-      action={
-        can("brain") ? (
-          <Button size="sm" onClick={() => (isRightHand(agent) ? goTo("settings") : openWork("brain"))}>
-            {t("agentEmail.notice.changePlan")}
-          </Button>
-        ) : undefined
-      }
-    >
-      {t("agentEmail.notice.plan", g)}
-    </Notice>
   );
 }

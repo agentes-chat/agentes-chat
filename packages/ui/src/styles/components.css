@@ -8106,6 +8106,11 @@ html:not([data-pointer]) .ac-btn--primary:focus-visible {
   padding: 0 10px;
   font-size: var(--text-sm);
 }
+@media (max-width: 640px) {
+  .ac-seg--sm.ac-seg--block > .ac-seg__item {
+    padding: var(--space-1) 6px;
+  }
+}
 .ac-seg__item[data-on] {
   color: var(--ink);
 }

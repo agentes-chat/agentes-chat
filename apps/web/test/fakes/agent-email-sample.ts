@@ -51,6 +51,7 @@ export function sampleAgentEmail(fake: FakeAgentEmail, agentId: string, now = Da
       state: "waiting",
       mine: true,
       unread: true,
+      snippet: "Something came up on Wednesday. Would Thursday at 3 work for all of you?",
       at: ago(1500),
     }),
     row("bank", {
@@ -65,6 +66,7 @@ export function sampleAgentEmail(fake: FakeAgentEmail, agentId: string, now = Da
     row("parking", {
       name: "Tom Reed",
       address: "tom@example.net",
+      snippet: "Is the garage open before 8?",
       subject: "Parking for Friday",
       state: "not_answered",
       reason: "run_failed",
@@ -74,6 +76,7 @@ export function sampleAgentEmail(fake: FakeAgentEmail, agentId: string, now = Da
       name: "Fabrikam",
       address: "news@fabrikam.example.com",
       subject: "This week at Fabrikam",
+      snippet: "Hello",
       state: "not_answered",
       reason: "automatic",
       at: ago(4500),

@@ -4928,18 +4928,28 @@ export const en = {
     searchIn: { inbox: "Search inbox", sent: "Search sent email", spam: "Search spam" },
     /** The dot of a conversation the person hasn't opened. */
     unread: "Unread",
-    /** One line over the inbox that opens what waits for the person's decision. */
-    asks_one: "{{name}} needs your answer on an email",
-    asks_other: "{{name}} needs your answer on {{count}} emails",
+    /** One line over the inbox that opens what waits for the person's decision. {{subject}}: the only email's. */
+    asksOne: "{{name}} needs your approval: {{subject}}",
+    /** The same with two or more. */
+    asks_one: "{{name}} needs your approval on {{count}} email",
+    asks_other: "{{name}} needs your approval on {{count}} emails",
+    /** A row in Sent: who the email went to. {{name}}: a name or an address. */
+    sentTo: "To: {{name}}",
+    /** A search with nothing in the open folder. */
+    notFound: {
+      inbox: "Nothing in the inbox for “{{q}}”",
+      sent: "Nothing in sent email for “{{q}}”",
+      spam: "Nothing in spam for “{{q}}”",
+    },
     empty: {
       title: "No email yet",
-      text: "Anyone can write to {{name}} at {{address}}.",
+      text: "Anyone can write to {{name}} at this address.",
       /** The same while only the workspace's people, or only who is on a list, can write. */
-      textTeam: "People in {{org}} can write to {{name}} at {{address}}.",
-      textList: "Who you listed can write to {{name}} at {{address}}.",
+      textTeam: "People in {{org}} can write to {{name}} at this address.",
+      textList: "Who you listed can write to {{name}} at this address.",
       waiting: "Nothing is waiting for approval",
       held: "Nothing is held back",
-      heldText: "Suspicious email comes here before {{name}} reads it.",
+      heldText: "Suspicious email waits here, and {{name}} never reads it.",
       inbox: "Nothing in the inbox",
       sent: "Nothing sent yet",
       spam: "No spam",
@@ -4966,7 +4976,10 @@ export const en = {
     ask: "Ask {{name}} about this",
     /** What the message to the agent starts with. {{address}}: who the emails are with, {{date}}: the last one's. */
     askDraft: "About the emails with {{address}} ({{date}}): ",
-    waits: "{{name}} needs your answer to go on.",
+    /** The same after it couldn't answer, and what that message says. */
+    askAnswer: "Ask {{name}} to answer",
+    answerDraft: "Answer the email from {{address}} ({{date}}).",
+    waits: "{{name}} needs your approval to go on",
     /** The same to who may not decide it. */
     waitsOther: "{{name}} is waiting for an approval to go on.",
     seeRequest: "See the request",
@@ -4993,6 +5006,8 @@ export const en = {
       /** The mail service keeps a list of who may write to this address. */
       allowlist: "Not on the list of allowed senders",
       unsafe: "Looks unsafe",
+      /** A person of the workspace moved it. */
+      person: "Someone here moved it to Spam",
       automatic: "Automatic email",
       team: "Only your team can write to {{name}}",
       list: "Not on {{name}}'s list",
@@ -5018,12 +5033,18 @@ export const en = {
       unchecked: "We couldn't check this for safety, so {{name}} hasn't read it.",
       allowlist: "The sender isn't on the list of allowed senders, so {{name}} hasn't read it.",
       unsafe: "This looks unsafe, so {{name}} hasn't read it.",
-      /** Its two buttons. The first lets the agent read and answer it. */
-      not: "Not spam",
+      person: "Someone here moved this to Spam, so {{name}} doesn't read it.",
+      /** Its two buttons. The second lets the agent read and answer it. */
       show: "Show text",
+      not: "Not spam, let {{name}} read it",
+      /** The shown text's name to a screen reader. */
+      textLabel: "What the email says",
       noText: "It has no text.",
       /** After "Not spam". */
       moved: "Moved to the inbox, where {{name}} can read it",
+      /** A conversation's menu: to Spam, and so is later email from who wrote it. Then what the toast says. */
+      move: "Move to spam",
+      done: "Moved to Spam",
     },
     /** On the email itself, {{reason}} from `reason`. */
     heldBack: "Held back. {{reason}}. {{name}} never reads it.",
@@ -5070,6 +5091,10 @@ export const en = {
     },
     notice: {
       plan: "{{name}} can't answer people outside the team. The AI plan it uses only answers some people.",
+      /** The same on one line, with the reason behind "Why?". */
+      outside: "{{name}} can't answer people outside the team.",
+      outsideWhy: "The AI plan it uses only answers some people.",
+      why: "Why?",
       changePlan: "Change the AI plan",
       workspacePaused: "{{name}}'s work is paused, so it can't answer email.",
     },
@@ -5097,7 +5122,7 @@ export const en = {
       team: "People in {{org}}",
       list: "Only who I list",
       listLabel: "Who is on the list",
-      whoHelp: "Spam and suspicious email are held back before {{name}} reads them.",
+      whoHelp: "Suspicious email goes to Spam, and {{name}} doesn't read it.",
       /** What it does by itself, after how much it asks before acting (`approvalsLevel`). */
       asks: {
         risky: "Answers whoever wrote to it by itself. Asks you before writing to someone new.",
@@ -5152,15 +5177,20 @@ export const en = {
       attention: "Needs you",
       records: {
         title: "Add these records for {{domain}}",
-        text: "Paste them where you manage {{zone}}. We keep checking, so you can close this.",
+        text: "Paste them where you manage {{zone}}, often the site where you bought it, under DNS. We keep checking, so you can close this.",
         /** In place of that text where we can tell who manages the domain's DNS. {{host}}: "Cloudflare". */
         textAt: "{{zone}} is managed at {{host}}. We keep checking, so you can close this.",
-        /** Where {{host}} takes a file with every record: the two steps, and the way without it. */
-        file: "Get every record in one file",
+        /** Over the records still to add, and the line that folds the ones that are there. */
+        toAdd_one: "{{count}} record to add",
+        toAdd_other: "{{count}} records to add",
+        there_one: "{{count}} record found",
+        there_other: "{{count}} records found",
+        /** Where {{host}} takes a file with the records: the two steps, and the way without it. */
+        file: "Get the records in one file",
         download: "Download",
         importAt: "Import it at {{host}}",
         /** Where {{host}} takes the records as pasted text instead. */
-        copyText: "Copy every record at once",
+        copyText: "Copy the records",
         pasteAt: "Paste them at {{host}}",
         open: "Open {{host}}",
         byHand: "Add them by hand",
@@ -5175,11 +5205,13 @@ export const en = {
           "Put back what is missing where you manage {{zone}}, and agents can send from it again. They still receive email.",
         /** When the record that brings its email in is the one to fix. */
         brokenReceiveText:
-          "Fix this where you manage {{zone}}. Until then new email to this domain doesn't arrive, and agents can't send from it.",
+          "A record is missing. Add it again where you manage {{zone}}. Until then new email to this domain doesn't arrive, and agents can't send from it.",
         type: "Type",
         name: "Name",
         value: "Value",
         priority: "Priority {{number}}",
+        /** The column of a copied table. */
+        priorityName: "Priority",
         found: "Found",
         waiting: "Waiting",
         missing: "Missing",
@@ -19752,13 +19784,13 @@ export const en = {
       conflict: "That can't be done right now. Refresh and try again.",
       computer: "The computer couldn't do this now. Check that it's on and try again.",
     },
-    /** A workspace's own domain for its agents' email (ADR 0333). */
     /** Letting an agent's email out of Spam, or reading its text there. */
     agentEmail: {
       stillHeld: "It stays in Spam. It still isn't safe to let through.",
       releaseOff: "This agent takes no email now. Turn its email on first.",
       heldGone: "This email is no longer kept, so it can't be opened.",
     },
+    /** A workspace's own domain for its agents' email (ADR 0333). */
     emailDomain: {
       invalid: "Type a domain of yours, like example.com.",
       taken: "This domain can't be used here.",

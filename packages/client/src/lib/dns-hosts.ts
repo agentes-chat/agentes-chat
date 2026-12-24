@@ -47,9 +47,8 @@ const HOSTS: [string, DnsHost][] = [
     ".dns-parking.com",
     {
       name: "Hostinger",
+      // No import: one of its two choices there deletes every record the domain has.
       url: at("https://hpanel.hostinger.com/domains"),
-      // "Replace", the other choice there, deletes every record the domain has.
-      imports: { as: "file", path: at("DNS / Nameservers › Import › Append") },
     },
   ],
   [

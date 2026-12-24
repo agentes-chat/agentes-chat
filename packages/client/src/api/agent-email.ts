@@ -41,8 +41,17 @@ export function useAgentEmail(
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.nextCursor,
     enabled: enabled && Boolean(api.agentEmail),
-    // The list stands while its next filter or words load; never another agent's.
-    placeholderData: (previous, query) => (query?.queryKey.includes(agentId) ? previous : undefined),
+    // The list stands while its next words load, and only its counts while another filter does: one folder's rows are
+    // never another's. Never another agent's.
+    placeholderData: (previous, query) =>
+      !query?.queryKey.includes(agentId)
+        ? undefined
+        : query.queryKey.at(-2) === filter
+          ? previous
+          : previous && {
+              ...previous,
+              pages: previous.pages.slice(0, 1).map((page) => ({ ...page, threads: [], nextCursor: null })),
+            },
     refetchInterval: LIST_POLL_MS,
     refetchOnWindowFocus: true,
   });
@@ -57,6 +66,8 @@ export function useAgentEmailThread(orgId: string, agentId: string, threadId: st
     enabled: threadId !== null && Boolean(api.agentEmail),
     refetchInterval: LIST_POLL_MS,
     refetchOnWindowFocus: true,
+    // Its row may have turned unread since it was last open.
+    refetchOnMount: "always",
   });
 }
 
@@ -91,10 +102,14 @@ export function useAgentEmailActions(orgId: string, agentId: string) {
   return {
     markRead: useMutation({
       meta: { silent: true },
-      mutationFn: (id: string) => emailOf(api).markRead(orgId, agentId, id, true),
-      onMutate: (id) => {
+      mutationFn: ({ id, asOf }: { id: string; asOf?: string }) =>
+        emailOf(api).markRead(orgId, agentId, id, true, asOf),
+      onMutate: ({ id }) => {
         show(id, false);
-        qc.setQueryData<AgentEmailConversation>(thread(id), (now) => now && { ...now, unread: false });
+        qc.setQueryData<AgentEmailConversation>(
+          thread(id),
+          (now) => now && { ...now, unread: false, items: now.items.map((item) => ({ ...item, unread: false })) },
+        );
       },
       // A list asked for before the server knew still says unread.
       onSettled: () => void qc.invalidateQueries(lists),
@@ -107,6 +122,16 @@ export function useAgentEmailActions(orgId: string, agentId: string) {
         // Read again when it is opened: what is kept of it says it is read.
         qc.removeQueries({ queryKey: thread(id), type: "inactive" });
       },
+    }),
+    markAllRead: useMutation({
+      mutationFn: (asOf?: string) => emailOf(api).markAllRead(orgId, agentId, asOf),
+      onSuccess: () => qc.removeQueries({ queryKey: thread("").slice(0, -1), type: "inactive" }),
+      onSettled: () => void qc.invalidateQueries(lists),
+    }),
+    setSpam: useMutation({
+      mutationFn: ({ id, spam }: { id: string; spam: boolean }) => emailOf(api).setSpam(orgId, agentId, id, spam),
+      onSuccess: (now, { id }) => qc.setQueryData(thread(id), now),
+      onSettled: () => void qc.invalidateQueries(lists),
     }),
     release: useMutation({
       mutationFn: ({ threadId, itemId }: { threadId: string; itemId: string }) =>

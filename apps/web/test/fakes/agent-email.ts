@@ -120,8 +120,8 @@ export function createFakeAgentEmail(
   };
   const heldOf = (agentId: string, threadId: string, itemId: string) => {
     const { talk, row } = lineOf(agentId, threadId);
-    const item = talk?.items.find((i) => i.id === itemId && i.state === "held");
-    const text = fake.heldTexts.get(itemId);
+    const item = talk?.items.find((i) => i.id === itemId);
+    const text = item?.text ?? fake.heldTexts.get(itemId);
     if (!item || text === undefined) throw new ApiError(410, "agent_mail.held_gone", "The email is no longer kept");
     return { row, item, text };
   };
@@ -187,7 +187,7 @@ export function createFakeAgentEmail(
         const q = query.q?.toLowerCase();
         const folder = query.filter ?? "all";
         const of = (f: AgentEmailFilter) => all.filter((t) => isIn(t, f));
-        const asks = of("waiting").filter((t) => t.mine).length;
+        const asks = of("waiting").filter((t) => t.mine);
         return clone({
           threads: of(folder)
             .filter((t) => !q || `${t.name} ${t.address} ${t.subject} ${t.snippet}`.toLowerCase().includes(q))
@@ -199,7 +199,10 @@ export function createFakeAgentEmail(
             unread: of("inbox").filter((t) => t.unread).length,
             all: all.length,
           },
-          asks: asks ? { count: asks, approvalId: fake.approvalId } : null,
+          asks: asks[0]
+            ? { count: asks.length, approvalId: fake.approvalId, subject: asks.at(-1)?.subject ?? "" }
+            : null,
+          asOf: new Date().toISOString(),
           nextCursor: null,
           notice: fake.notice,
           ...health(),
@@ -211,12 +214,40 @@ export function createFakeAgentEmail(
         if (!talk) throw new ApiError(404, "agent_mail.thread_not_found", "Email conversation not found");
         const { state = null, reason = null, mine, unread = false } = row ?? {};
         const now = { state, reason, mine, unread, ...talk };
-        return clone({ ...now, ...(now.mine ? { approvalId: fake.approvalId } : {}) });
+        return clone({
+          ...now,
+          ...(now.mine ? { approvalId: fake.approvalId } : {}),
+          asOf: new Date().toISOString(),
+        });
       },
-      markRead: async (orgId, agentId, threadId, read) => {
-        log("agentEmail.markRead", orgId, agentId, threadId, read);
-        const { row } = lineOf(agentId, threadId);
+      markRead: async (orgId, agentId, threadId, read, asOf) => {
+        log("agentEmail.markRead", orgId, agentId, threadId, read, asOf);
+        const { talk, row } = lineOf(agentId, threadId);
         if (row) row.unread = !read;
+        if (read) for (const item of talk?.items ?? []) item.unread = false;
+      },
+      markAllRead: async (orgId, agentId, asOf) => {
+        log("agentEmail.markAllRead", orgId, agentId, asOf);
+        settingsOf(agentId);
+        for (const row of fake.threads.get(agentId) ?? []) if (isIn(row, "inbox")) row.unread = false;
+      },
+      setSpam: async (orgId, agentId, threadId, spam) => {
+        log("agentEmail.setSpam", orgId, agentId, threadId, spam);
+        const { talk, row } = lineOf(agentId, threadId);
+        for (const item of talk?.items ?? []) {
+          if (spam && item.direction === "in" && item.state !== "held") {
+            fake.heldTexts.set(item.id, item.text ?? "");
+            Object.assign(item, { state: "held", reason: "person", text: null, releasable: true });
+          } else if (!spam && item.state === "held" && item.reason === "person")
+            Object.assign(item, {
+              state: "received",
+              reason: null,
+              text: fake.heldTexts.get(item.id) ?? "",
+              releasable: undefined,
+            });
+        }
+        if (row) Object.assign(row, spam ? { state: "held", reason: "person" } : { state: null, reason: null });
+        return fake.client.thread(orgId, agentId, threadId);
       },
       heldText: async (orgId, agentId, threadId, itemId) => {
         log("agentEmail.heldText", orgId, agentId, threadId, itemId);
@@ -226,7 +257,8 @@ export function createFakeAgentEmail(
         log("agentEmail.release", orgId, agentId, threadId, itemId);
         const { row, item, text } = heldOf(agentId, threadId, itemId);
         if (fake.refuse) throw fake.refuse;
-        Object.assign(item, { state: "received", reason: null, text, releasable: undefined });
+        if (item.state === "held")
+          Object.assign(item, { state: "received", reason: null, text, releasable: undefined });
         if (row?.state === "held") Object.assign(row, { state: null, reason: null, snippet: text });
         return fake.client.thread(orgId, agentId, threadId);
       },
