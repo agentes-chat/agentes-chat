@@ -1412,9 +1412,13 @@ function ChannelView({
   }, [channel.id, chrome?.header]);
   // An agent mentioned from outside the channel: offer to add it.
   const [offer, setOffer] = useState<string | null>(null);
+  // A thread of a DM tells whose it is by who is in it.
+  const peopleOnly =
+    Boolean(chrome?.dmPersonId) ||
+    (thread?.channelKind === "dm" && members.data?.some((m) => m.type === "agent") === false);
   const mentionSearch = useMentionSearch(
     chrome?.task ? undefined : members.data,
-    chrome?.dmAgentId || chrome?.dmPersonId ? "dm" : "channel",
+    peopleOnly ? "people" : chrome?.dmAgentId ? "dm" : "channel",
     offersEveryone(org, Boolean(chrome?.dmAgentId || chrome?.dmPersonId)),
   );
   const channelSearch = useChannelSearch();
