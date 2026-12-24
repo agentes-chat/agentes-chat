@@ -147,7 +147,7 @@ import {
 } from "./brains/types";
 import { splitLastQuestion } from "./brakes";
 import { openPageNow } from "./browser/open-page";
-import { ownPartOf, sentBesidePage } from "./browser/page-ref";
+import { ownPartOf, pieceOf, sentBesidePage } from "./browser/page-ref";
 import { takeBrowserRun } from "./browser/pictures";
 import { agentBrowserProfiles } from "./browser/profiles";
 import { browserPlacePrompt, browsersPrompt, forgetMovedBrowser } from "./browser/tools";
@@ -2762,6 +2762,7 @@ async function executeRunInner(
           computer,
           tools: hasTools,
           page: sentBesidePage(trigger?.meta),
+          piece: pieceOf(trigger?.meta),
           group: startGroup,
           until: built,
           ...(typeof routineCalled === "string"

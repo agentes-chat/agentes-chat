@@ -211,6 +211,24 @@ describe("chooseAutoModel", () => {
     expect(sure).toMatchObject({ tier: "large", effort: "high", acts: true });
     expect((await chooseAutoModel(page("act", { act: 0.5, answer: 0.4 }), beside)).acts).toBeUndefined();
     expect((await chooseAutoModel(page("work_out", { act: 0.1, work_out: 0.9 }), beside)).acts).toBeUndefined();
+    // One of several who got the message: what a colleague has to work out is no reason for it to wait.
+    const byPiece: Judge = {
+      name: "by piece",
+      ask: async ({ questions }) => {
+        const owes = JSON.stringify(questions.page?.instructions).includes("what each person owes");
+        const page = owes ? "work_out" : "act";
+        return {
+          tier: { choice: "medium" },
+          effort: { choice: "medium" },
+          page: { choice: page, probabilities: { [page]: 0.99 } },
+        };
+      },
+    };
+    const shared = { ...beside, message: "Work out what each person owes and paint the paid rows green." };
+    expect((await chooseAutoModel(byPiece, { ...shared, piece: "paint the paid rows green" })).acts).toBe(true);
+    expect(
+      (await chooseAutoModel(byPiece, { ...shared, piece: "work out what each person owes" })).acts,
+    ).toBeUndefined();
     // Not sent from beside a page: not asked.
     const judge = page("act", { act: 1 });
     expect((await chooseAutoModel(judge, input)).acts).toBeUndefined();

@@ -122,7 +122,7 @@ const EFFORT_CRITERIA: Record<AutoEffort, string> = {
 export const PAGE_CRITERIA = {
   act: "Doing things in that page's own controls: opening, clicking, choosing, filling in, writing, drawing, arranging, building, editing or composing there. What to do is said, or is a matter of craft and taste, and a wrong step shows on the page and is put right there.",
   work_out:
-    "Something has to be worked out before touching the page: a calculation, matching figures or records, finding why something fails, a decision with consequences, or a step that can't be undone.",
+    "Something has to be worked out before touching the page: a calculation, matching figures or records, values tied together by a rule or a limit, finding why something fails, a decision with consequences, or a step that can't be undone.",
   answer:
     "Words as the answer, not a change on the page: a question about it, a summary, a comparison, an opinion, a review, research, or a text to send.",
 } as const;
@@ -164,6 +164,8 @@ export async function chooseAutoModel(
     tools: boolean;
     /** Sent from beside a page the agent may work in (`sentBesidePage`). */
     page?: boolean;
+    /** Its own piece of that message when several agents got it (`pieceOf`): a colleague's sums are no reason to wait. */
+    piece?: string;
     timeoutMs?: number;
     /** The judge has until this settles too (the run's context is built): the run waits for it anyway. */
     until?: Promise<void>;
@@ -241,8 +243,12 @@ async function askAutoChoice(
             ? {
                 page: {
                   type: "choice" as const,
-                  instructions:
-                    "A person sent `message` from beside a web page open in front of them, shared with an AI agent (`agent`) that can work in it, alone or with colleagues who got the same message. What does the message ask the agent for?",
+                  instructions: input.piece
+                    ? {
+                        task: "A person sent `message` from beside a web page open in front of them, shared with AI agents that can work in it. Each does their own piece of it, and `piece` is this one's (`agent`). What does its piece ask of it?",
+                        piece: cutText(input.piece, 600),
+                      }
+                    : "A person sent `message` from beside a web page open in front of them, shared with an AI agent (`agent`) that can work in it, alone or with colleagues who got the same message. What does the message ask the agent for?",
                   criteria: PAGE_CRITERIA,
                 },
               }

@@ -55,6 +55,10 @@ function sharedWith(meta: Record<string, unknown> | null | undefined) {
   return { team, own: mate(meta?.own), names: team.map(called).join(", ") };
 }
 
+/** Its piece of a request several agents got at once, in the person's words; none when nothing of it is its own by name. */
+export const pieceOf = (meta: Record<string, unknown> | null | undefined): string | undefined =>
+  sharedWith(meta).own.part || undefined;
+
 /**
  * The same request as the check of a turn's end reads it, with this agent's own part first: read as the whole, an agent
  * that did its part is one that stopped midway, and is sent back for what a colleague is doing.
