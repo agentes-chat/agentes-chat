@@ -45,9 +45,9 @@ export const FCM_CONCURRENCY = 10;
  * A push from someone (`from`, ADR 0071, addendum of 2026-12-10) carries them as JSON in `sender`: the app presents it
  * as a conversation with their face (modules/push-faces). Never a key FCM reserves (`from`, `notification`,
  * `message_type`, `google.*`, `gcm.*`): FCM refuses the whole message with a 400. A call that rings (`ring`) goes on
- * the app's calls channel. The next push with the same `line` in its data replaces it instead of adding a line (`tag`,
- * as expo-notifications reads it). In the data, which every relay passes on: only the server knows whether it sends what
- * must come after. A ring from a server that names none replaces its own notification.
+ * the app's calls channel, shown under its notification's id (`tag`, as expo-notifications reads it): the next push of
+ * that ring replaces it instead of adding a line, and so does its missed call, which names the ring as `line` in its
+ * data, since every relay passes the data on.
  *
  * The workspace's name (`workspace`, ADR 0071, addendum of 2026-12-23) goes in `subtitle`, which expo-notifications
  * writes in the notification's header, in every version of the app. Android leaves the header out of a conversation:

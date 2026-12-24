@@ -1587,13 +1587,14 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         presence: deps.presence,
         server: deps.pushServer,
       };
-      const { notificationId, held, ring, only, over } = job.payload;
+      const { notificationId, held, ring, only, line, over } = job.payload;
       if (over === true) await deliverRingOver(to, String(notificationId));
       else
         await deliverPush(to, String(notificationId), {
           held: held === true,
           ring: Number(ring) || 0,
           only: Array.isArray(only) ? only.map(String) : undefined,
+          line: line ? String(line) : undefined,
         });
     },
     // The Live Activity of a person's agents at work, on their iPhones (ADR 0210): sent when what it shows changed.

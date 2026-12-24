@@ -832,10 +832,7 @@ describe("push delivery", () => {
     });
     expect(pushGrouping({ id, kind: "mention" }, { channelId })).toEqual({ thread: `c:${channelId}`, collapseId: id });
     expect(pushGrouping({ id, kind: "routine_failed" }, {})).toEqual({ thread: "k:routine_failed", collapseId: id });
-    // A call's ring and its missed call are one line.
-    for (const kind of ["call_incoming", "call_missed"]) {
-      expect(pushGrouping({ id, kind }, { channelId, callId: "c1" }).collapseId).toBe("call:c1");
-    }
+    expect(pushGrouping({ id, kind: "call_missed" }, { channelId }, "ring-1").collapseId).toBe("ring-1");
 
     f = await setup();
     const { bia, push, drain } = await withPhone();
@@ -1150,15 +1147,19 @@ describe("Android push (FCM)", () => {
       woken++;
     };
 
+    const rings = new Set<unknown>();
     for (const round of [1, 2]) {
       await invite(callId);
       expect(await drain()).toEqual(["ios call_incoming", "old call_incoming"]);
-      expect(keys()).toEqual([`call:${callId}`, `call:${callId}`]);
+      // Its own, never the last ring's: a released app opens each key once, so Answer would do nothing.
+      const ring = push.sent[0]?.data.notificationId;
+      expect(keys()).toEqual([ring, ring]);
+      rings.add(ring);
       woken = 0;
       await ringTimedOut(calls, callId, bia.id);
       expect(woken).toBeGreaterThan(0);
       expect(await drain()).toEqual(["ios call_missed", "old call_missed"]);
-      expect(keys()).toEqual([`call:${callId}`, `call:${callId}`]);
+      expect(keys()).toEqual([ring, ring]);
       // Not a phone's next good moment: until it comes, the ring's line says someone is calling.
       expect(push.sent.map((m) => m.priority)).toEqual(["high", "high"]);
       // One line in Activity, news again each time, whatever she did with it.
@@ -1166,6 +1167,7 @@ describe("Android push (FCM)", () => {
       expect([more.length, line?.readAt, line?.doneAt]).toEqual([0, null, null]);
       if (round === 1) await markNotificationDone(calls, bia.id, f.org.id, line?.id as string, true);
     }
+    expect(rings.size).toBe(2);
     // The same miss handled twice is one.
     await ringTimedOut(calls, callId, bia.id);
     expect(await drain()).toEqual([]);
@@ -1193,21 +1195,24 @@ describe("Android push (FCM)", () => {
     await deliverPush({ db: f.db, push: slow }, ring?.id ?? "", { ring: 1 });
     expect(sent()).toEqual(["old call_missed", "old call_incoming"]);
     expect(await drain()).toEqual(["old call_missed"]);
+    expect(push.sent[0]?.data.line).toBe(ring?.id);
     expect(await drain()).toEqual([]);
   });
 
-  test("a missed call sent late leaves a newer ring of the same call alone, and is said if that one is missed too", async () => {
+  test("a missed call sent late takes the place of its own ring, never of a newer one of the same call", async () => {
     const { bia, calls, push, drain, phone, start, invite } = await called();
     await phone(RINGS_AGAIN, "0.1.36");
     const callId = await start();
     await invite(callId);
     await drain();
+    const first = push.sent[0]?.data.notificationId;
     push.failing.add(RINGS_AGAIN);
     await ringTimedOut(calls, callId, bia.id);
     expect(await drain()).toEqual([]);
     push.failing.clear();
     await invite(callId);
     expect(await drain()).toEqual(["old call_incoming"]);
+    const second = push.sent[0]?.data.notificationId;
     // The outbox tries the first miss again, while the second ring goes on.
     const late = sql`${schema.outbox.payload}->>'ring' is null and ${schema.outbox.status} = 'pending'`;
     const due = await f.db
@@ -1216,9 +1221,11 @@ describe("Android push (FCM)", () => {
       .where(late)
       .returning();
     expect(due.filter((j) => j.kind === "push.send")).toHaveLength(1);
-    expect(await drain()).toEqual([]);
+    expect(await drain()).toEqual(["old call_missed"]);
+    expect(push.sent[0]?.data.line).toBe(first);
     await ringTimedOut(calls, callId, bia.id);
     expect(await drain()).toEqual(["old call_missed"]);
+    expect(push.sent[0]?.data.line).toBe(second);
   });
 
   test("a phone that rings by itself is told once, until when, and when it is over; released apps get what they did", async () => {

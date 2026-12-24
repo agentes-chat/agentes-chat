@@ -80,14 +80,11 @@ describe("fcmMessage", () => {
     expect(fcmMessage({ ...msg("tok-1", "high"), ring: true }).message.data.channelId).toBe("calls");
   });
 
-  test("a push replaces its line on the phone, a ring without one its own notification; how long one is kept is said", () => {
+  test("a ring pushed again replaces itself on the phone, and its missed call takes its place; how long one is kept is said", () => {
     const { android, data } = fcmMessage({ ...msg("tok-1", "high"), ring: true, ttlSeconds: 45 }).message;
-    // A server from before the line, behind a newer relay.
     expect([android.ttl, data.tag]).toEqual(["45s", "n1"]);
-    for (const kind of ["call_incoming", "call_missed"]) {
-      const of = { ...msg("tok-1", "high"), data: { orgId: "o", kind, notificationId: "n1", line: "call:c1" } };
-      expect(fcmMessage({ ...of, ring: kind === "call_incoming" }).message.data.tag).toBe("call:c1");
-    }
+    const missed = { orgId: "o", kind: "call_missed", notificationId: "n2", line: "n1" };
+    expect(fcmMessage({ ...msg("tok-1", "high"), data: missed }).message.data.tag).toBe("n1");
     expect(fcmMessage(msg("tok-1", "high")).message.data).not.toHaveProperty("tag");
   });
 

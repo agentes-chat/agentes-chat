@@ -63,11 +63,13 @@ workspace mid-ring hears no end, as their rows go with them: that ring stops at 
 holds no socket, asks `GET /api/app/calls/ringing`, and with `?ring=` how that ring ended. A device starts a ring once
 whichever way it hears of it first, and stops it by itself at `endsAt`.
 
-**A call's pushes.** Ring, ring again and missed call share one key per call on a phone (`call:<callId>`: Android's
-`tag`, said by the server as `line` in the push's data; an iPhone's `collapseId`), so the missed call takes the place of
-"is calling" on apps already installed. For that a missed call is pushed at once and urgent, whether the person has the
-app open or is in another call, and once more behind a ring's push that was still on its way. It isn't pushed over a
-newer ring of the same call. Missed again in that call, its one line in Activity is news again and is pushed again. An
+**A call's pushes.** On a phone a ring, and that ring again, show under the ring's id (Android's `tag`, an iPhone's
+`collapseId`), and its missed call takes the same place (`line` in its push's data), so "is calling" goes away on apps
+already installed. The key is never the call's: released apps open each key once while they run, so Answer on a second
+ring of a call would do nothing. What that leaves on them: a ring tapped and then missed opens nothing from its missed
+call, which is still in Activity, and two misses of one call may show two lines. A missed call is pushed at once and
+urgent, whether the person has the app open or is in another call, and once more behind a ring's push that was still on
+its way. Missed again in that call, its one line in Activity is news again and is pushed again. An
 Android app from `ANDROID_RINGS_ALONE_SINCE` on keeps ringing by itself: it gets the ring once, with `endsAt` in its
 data (sent again only to a phone Firebase couldn't take it for), and when the ring ends early a push with no title nor
 text, kind `call_ring_over`, whose `ringId` is the ring push's `notificationId`: it takes down that ring alone, never a
