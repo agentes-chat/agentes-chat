@@ -292,6 +292,9 @@ const ENDED =
  */
 const BARE_RESULT = /^\S.*? ended (?:with (?:\w+|an error)|without finishing the turn)$/;
 
+/** Claude Code's words when its model's own safeguards stopped the turn: "Sonnet 5.5's safeguards flagged this message". */
+const MODEL_STOPPED = /'s safeguards flagged this message\b/;
+
 /** A CLI's own failed turn (`claude_failed`, `codex_failed`…), as against its computer's or its plan's. */
 export const isCliFailure = (code: string) => Object.hasOwn(CLI_CODES, code);
 
@@ -362,7 +365,8 @@ export function cliWords(failure: CliFailure): string {
  * A CLI's failure as its run stores it (`runErrorDetail` reads it back): the provider's as a key's
  * (`provider_error: cause@Claude: …`, `gave_up: …` after the outage's waits), else `cli_failed: Claude Code: what it
  * said`, `cli_sandbox: Grok Build` when its sandbox didn't start, `cli_empty: Codex` when it ended its turn with nothing
- * in it, or `cli_closed: Claude Code: exit 1` when it ended without a word. Null for any other code.
+ * in it, or `cli_closed: Claude Code: exit 1` when it ended without a word; `model_refused` when its model's safeguards
+ * stopped it. Null for any other code.
  */
 export function cliFailureText(
   failure: CliFailure,
@@ -378,6 +382,8 @@ export function cliFailureText(
     return brain && PLAN_BRAINS.has(brain) && refused ? text.replace(/^(\w+): \w+@/, "$1: plan_no_access@") : text;
   }
   if (SANDBOX_FAILED.test(failure.message)) return `cli_sandbox: ${of.brain}`;
+  // No failure of the CLI's: the model said no, and sending the same again gets the same answer.
+  if (MODEL_STOPPED.test(failure.message)) return "model_refused";
   // It ended its turn with nothing in it: a CLI that answers nothing says why nowhere, so the line says what to do.
   if (emptyAnswer({ message: failure.message, cause: failure.provider?.cause })) return `cli_empty: ${of.brain}`;
   if (of.words) return `cli_failed: ${of.brain}: ${of.words}`;
