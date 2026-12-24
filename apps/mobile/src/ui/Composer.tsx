@@ -58,6 +58,7 @@ import { PixelStop } from "@/agent/PixelMarks";
 import { drafts } from "@/lib/drafts";
 import { readValueSync, STORED, writeValueSync } from "@/lib/storage";
 import { composerLayout, hintFits, hintWords, noteHint, recordingHintInset } from "./composer-layout";
+import { PasteAnchor, type PastedImage } from "./EdgeBlur";
 import { FADE_OUT } from "./entrances";
 import { composerContent, composerGlass, composerSurface } from "./field-surface";
 import { focusField } from "./focus-field";
@@ -177,6 +178,8 @@ export interface ComposerProps {
    * instead ("Enviar como arquivo"), and the field empties. Absent where no more files fit: the words say it.
    */
   onLongAsFile?: (text: string) => void;
+  /** Pictures pasted in the field (iOS), to wait with the message's files. */
+  onPasteImages?: ((images: PastedImage[]) => void) | undefined;
   /** Each change that leaves text in the field ("está digitando…" for the others; the screen throttles it). */
   onType?: (text: string) => void;
   /** The words on opening (a draft put back) and every change of them after (what the draft names, over the field). */
@@ -441,6 +444,7 @@ export function Composer({
   attachments,
   sendEmpty = false,
   onLongAsFile,
+  onPasteImages,
   onType,
   onText,
   onFocusField,
@@ -847,6 +851,16 @@ export function Composer({
               maxFontSizeMultiplier={CONTENT_MAX_SCALE}
               style={[inputText, styles.inputFill, { color: colors.ink }, text ? null : emptyCap]}
             />
+            {PasteAnchor && onPasteImages ? (
+              <PasteAnchor
+                pointerEvents="none"
+                collapsable={false}
+                style={styles.pasteAnchor}
+                onPasteImage={({ nativeEvent: { uri, name, type, size, width, height } }) =>
+                  onPasteImages([{ uri, name, type, size, width, height }])
+                }
+              />
+            ) : null}
           </View>
           {stacked ? (
             <>
@@ -1326,6 +1340,7 @@ const styles = StyleSheet.create({
   trayHints: { ...StyleSheet.absoluteFill, justifyContent: "center" },
   inputFill: { flex: 0, width: "100%" },
   // Over the empty field's one line, centered on it.
+  pasteAnchor: { position: "absolute", width: 0, height: 0 },
   placeholder: { ...StyleSheet.absoluteFill, justifyContent: "center" },
   // To the screen edges (past the composer's own inset), so on a narrow phone the last buttons scroll in instead of
   // being cut at the padding. Two points over the top too: the bar's outline is drawn outside it, and the scroll view
