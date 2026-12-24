@@ -127,3 +127,10 @@ held by `test/features/message-hold.test.ts`.
 - A decided request's button goes away under the finger. React Native 0.88.0 never told its own touch system of the end
   of such a touch, so the next tap, wherever it fell, was lost with it. 0.88.2 tells it: that change alone is brought in
   (`patches/react-native@0.88.0.patch`). Drop it when the app moves to 0.88.2.
+
+## Addendum (2026-12-24): the lifted copy's words stand where the message's do
+
+- On Android `@shopify/react-native-skia` 2.14.0 drew each view of the message moved by the view's own padding besides
+  its place. In the lifted copy the words of "Hold to approve", which carry a padding, stood 4 points lower than in the
+  message they came from. A patch draws every view where it stands
+  (`patches/@shopify%2Freact-native-skia@2.14.0.patch`). Drop it when the library does.
