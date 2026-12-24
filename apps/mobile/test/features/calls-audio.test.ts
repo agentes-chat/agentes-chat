@@ -14,7 +14,17 @@ mock.module("@livekit/react-native", () => ({
     selectAudioOutput: async (to: string) => void calls.push(["output", to]),
   },
 }));
-const { routeToSpeaker, startCallAudioSession } = await import("../../src/features/calls/audio-route");
+mock.module("@livekit/react-native-webrtc", () => ({
+  AudioEngineAvailability: { default: "runs", none: "held" },
+  AudioDeviceModule: { setEngineAvailability: async (to: string) => void calls.push([to]) },
+  RTCAudioSession: {
+    audioSessionDidActivate: () => void calls.push(["told on"]),
+    audioSessionDidDeactivate: () => void calls.push(["told off"]),
+  },
+}));
+const { routeToSpeaker, soundBySystem, startCallAudioSession, stopCallAudioSession, systemSound } = await import(
+  "../../src/features/calls/audio-route"
+);
 
 const session = (audioCategoryOptions: string[]) => ({
   audioCategory: "playAndRecord",
@@ -52,4 +62,28 @@ test("Android routes the sound by its output and keeps the iPhone's session out 
   await startCallAudioSession();
   await routeToSpeaker(false);
   expect(calls).toEqual([["configure"], ["start"], ["output", "earpiece"]]);
+});
+
+test("answered on Apple's screen, the call never switches the sound itself: the engine waits for iOS", async () => {
+  await soundBySystem(true);
+  await startCallAudioSession();
+  // Said twice (as JavaScript starts, and by its event): the library counts, so it hears it once.
+  await systemSound(true);
+  await systemSound(true);
+  await stopCallAudioSession();
+  await systemSound(false);
+  await soundBySystem(false);
+  const ear = session(["allowBluetooth"]);
+  expect(calls).toEqual([
+    ["held"],
+    ["configure"],
+    ["engine", { recording: ear, playout: ear }],
+    ["session", ear],
+    ["told on"],
+    ["runs"],
+    ["runs"],
+    ["told off"],
+    ["held"],
+    ["runs"],
+  ]);
 });

@@ -24,10 +24,7 @@ import { useShown } from "@/features/launch/launched";
 import { whenFree } from "@/features/launch/tab-root";
 import { Lightbox } from "@/features/lightbox/Lightbox";
 import { noteWorkspaceOnScreen } from "@/features/links/on-screen";
-import { LiveActivityWork } from "@/features/live-activity/LiveActivityWork";
 import { NEW_SHEET_DETENTS } from "@/features/new/sheet";
-import { PushFacesWork } from "@/features/push-faces/PushFacesWork";
-import { ShareInbox } from "@/features/share/ShareInbox";
 import { useConnection, useRememberAgentLooks } from "@/features/shared/hooks";
 import { useAppIconBadge } from "@/features/shared/queries";
 import { ReconnectPill } from "@/features/shared/ReconnectPill";
@@ -35,7 +32,6 @@ import { ScreenError } from "@/features/shared/ScreenError";
 import { useUserEvents } from "@/features/shared/userEvents";
 import { useVaultEvents } from "@/features/vault/live";
 import { useVoiceOutbox } from "@/features/voice/useVoiceOutbox";
-import { useWatchLink } from "@/features/watch/link";
 import { afterLaunch } from "@/lib/after-launch";
 import { warmHaptics } from "@/lib/app-perf";
 import { hydrateSavedChat } from "@/lib/snapshot";
@@ -91,16 +87,10 @@ export default function AppLayout() {
       <AfterLaunch>
         <AfterLaunchWork />
       </AfterLaunch>
-      {/* The agents at work in the iPhone's Dynamic Island and on its Lock Screen (ADR 0210). */}
-      <LiveActivityWork />
-      {/* The agents' and people's faces, which the phone's pushes show in place of the app's icon. */}
-      <PushFacesWork />
       {/* What reaches me while the app is open, out of the camera's island (ADR 0071 §9). */}
       <NoticeIsland />
       {/* The live connection down for two minutes: why, and one way out. */}
       <ReconnectPill />
-      {/* What other apps share through the system's share sheet opens "Compartilhar com…". */}
-      <ShareInbox />
     </>
   );
 }
@@ -131,8 +121,6 @@ function AppWork() {
   // The app's sounds (ADR 0070): the player and its audio session.
   useSounds();
   useRememberAgentLooks();
-  // The Apple Watch app gets this session (ADR 0279).
-  useWatchLink();
   const { orgId } = useOrg();
   // The first screen's lists in one read (ADR 0268), started in this first render so the lists mounting in the same
   // pass wait for it instead of each asking for its own.

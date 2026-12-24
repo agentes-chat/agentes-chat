@@ -194,7 +194,7 @@ const set = (patch: Partial<CallSession>) => {
   for (const l of listeners) l();
 };
 
-const subscribe = (l: () => void) => {
+export const onCallChange = (l: () => void) => {
   listeners.add(l);
   return () => {
     listeners.delete(l);
@@ -204,7 +204,7 @@ const subscribe = (l: () => void) => {
 export const callNow = () => current;
 
 /** The call this phone is in, or null. */
-export const useCallSession = () => useSyncExternalStore(subscribe, callNow, callNow);
+export const useCallSession = () => useSyncExternalStore(onCallChange, callNow, callNow);
 
 /** This person spoke or tapped: the quiet clock starts again, and the server hears it at most every 30 s. */
 export function markActive() {

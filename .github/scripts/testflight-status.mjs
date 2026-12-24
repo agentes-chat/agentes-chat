@@ -31,7 +31,7 @@ async function read(path, { optional = false } = {}) {
 }
 
 async function report() {
-  const { data } = await read("/v1/apps?filter[bundleId]=chat.agentes.app");
+  const { data } = await read("/v1/apps?filter[bundleId]=chat.agentes.app.preview");
   if (data.length !== 1) throw new Error("Could not identify the iOS app");
   const app = data[0].id;
   const path = `/v1/builds?filter[app]=${app}&filter[version]=${number}&filter[buildAudienceType]=INTERNAL_ONLY&include=buildBetaDetail`;

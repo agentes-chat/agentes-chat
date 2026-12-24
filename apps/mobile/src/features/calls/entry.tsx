@@ -4,7 +4,7 @@ import { inCallWords } from "@agenteschat/client/lib/call-card";
 import { callSeats, seatedIn } from "@agenteschat/client/lib/call-seat";
 import { answerWithin, errorText } from "@agenteschat/client/lib/errors";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useRealtime } from "@/providers/realtime";
@@ -14,6 +14,7 @@ import { composerGlass } from "@/ui/field-surface";
 import { router } from "@/ui/navigation";
 import { controlRadius } from "@/ui/radius";
 import { SPACE } from "@/ui/rhythm";
+import { ringTrial } from "../ring-trial/native";
 import { Face } from "../shared/Face";
 import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { useSurface } from "../shared/parts";
@@ -356,7 +357,6 @@ export function useCallRings() {
   const { connection } = useRealtime();
   const orgId = useOrgId();
   const qc = useQueryClient();
-  const shown = useRef<string | null>(null);
   useEffect(() => {
     if (!connection) return;
     return connection.onUserEvent((event) => {
@@ -365,11 +365,8 @@ export function useCallRings() {
       void qc.invalidateQueries({ queryKey: callKeys.call(orgId, ring.callId) });
       void qc.invalidateQueries({ queryKey: callKeys.live(orgId) });
       void qc.invalidateQueries({ queryKey: keys.notifications(orgId) });
-      if (ring.type !== "ringing" || shown.current === ring.callId) return;
-      const here = callNow();
-      if (here && here.status !== "ended") return;
-      shown.current = ring.callId;
-      router.push(`/call/${ring.callId}`);
+      // Apple's screen rings, also with the app in front: the same ring as a call push's, whichever comes first.
+      if (ring.type === "ringing") void ringTrial?.socketRing();
     });
   }, [connection, orgId, qc]);
 }

@@ -3,6 +3,7 @@ import * as Device from "expo-device";
 import { File, Paths } from "expo-file-system";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
+import { ringTrial } from "@/features/ring-trial/native";
 import { authedFetch } from "./auth";
 import {
   createHolder,
@@ -209,6 +210,8 @@ async function phoneToken(): Promise<string | null> {
 }
 
 async function register({ ask, locale, token: given }: Registration): Promise<boolean> {
+  // The trial rings through its call push alone: registered, the server's ordinary notifications would ring over it.
+  if (ringTrial) return false;
   if (!Device.isDevice) return false;
   // The listener's token is the one just registered (asking the system for it fired the listener): done.
   if (given && (await readValue(STORED.pushToken)) === given) return true;

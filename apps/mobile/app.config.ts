@@ -20,6 +20,9 @@ import versions from "./versions.json";
  * (the SDK 58 config type no longer has it). Edge-to-edge on Android is likewise always on.
  */
 const variant = process.env.APP_VARIANT ?? "production";
+// This branch tries Apple's call screen (modules/ring-trial) and is never the store's app.
+if (variant === "production" && process.env.APP_PLATFORM === "ios")
+  throw new Error("The ring trial builds only with APP_VARIANT=preview");
 /**
  * The app's version in each store, raised on its own by that store's build workflow (ios.yml, android.yml: `release` =
  * fix/feature/major, as the desktop app's), so a release of one never moves the other's.
@@ -108,32 +111,28 @@ export const LEGACY_REDIRECTS = [{ source: "/threads", destination: "/conversati
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: variant === "production" ? "agentes" : `agentes ${variant}`,
+  name: "Ring trial",
   slug: "agentes",
-  scheme: "agenteschat",
+  // Its own, so no link of the real app on the same phone opens this one.
+  scheme: "agentes-ring-trial",
   version,
   // Upright everywhere (the plugin below); only the agent's screen, in control, lies down (`useSideways`).
   orientation: "default",
   // The icon the app ships with (ADR 0179): the agent leaning in, Espiando, on the night sky (packages/client's
   // `PHONE_APP_ICON`); the others a person may pick are added by ./plugins/with-app-icons. All of them come from
   // packages/ui/scripts/app-icons.mjs.
-  icon: `${ICONS}/peekNight/ios.png`,
+  icon: `${ICONS}/sky/ios.png`,
   userInterfaceStyle: "automatic",
   ios: {
     bundleIdentifier: `chat.agentes.app${suffix}`,
     ...(process.env.APPLE_TEAM_ID ? { appleTeamId: process.env.APPLE_TEAM_ID } : {}),
     ...(process.env.IOS_BUILD_NUMBER ? { buildNumber: process.env.IOS_BUILD_NUMBER } : {}),
-    // Light, dark and tinted (iOS 18).
-    icon: {
-      light: `${ICONS}/peekNight/ios.png`,
-      dark: `${ICONS}/peekNight/ios-dark.png`,
-      tinted: `${ICONS}/peekNight/ios-tinted.png`,
-    },
+    // Not the real app's icon: the two stand side by side on one phone.
+    icon: `${ICONS}/sky/ios.png`,
+    infoPlist: { UIBackgroundModes: ["voip"] },
     // On iPad too, as a tablet app: every orientation and Split View (no full-screen requirement), the large-screen
     // layout of ADR 0212 (two panes from 600 points, `homeOrientation` free there); also what lets it resize on a Mac.
     supportsTablet: true,
-    usesAppleSignIn: true,
-    associatedDomains: [`applinks:${linkHost}`],
     config: { usesNonExemptEncryption: false },
   },
   android: {
@@ -252,8 +251,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "expo-font",
       { fonts: ["./assets/fonts/FunnelDisplay-Light.ttf", "./assets/fonts/Doto-Rond100-SemiBold.ttf"] },
     ],
-    // The app icons a person may pick (ADR 0179): iOS's alternate icons and Android's launcher aliases.
-    "./plugins/with-app-icons",
     [
       "expo-image-picker",
       {
@@ -301,61 +298,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     "@livekit/react-native-expo-plugin",
     // The app can re-read chosen widgets when the OS gives it time in the background (ADR 0307).
     "expo-background-task",
-    // The Home Screen widget uses the Live Activity's extension. Runs after expo-widgets writes its files.
-    "./plugins/with-home-widgets",
-    // The agents at work in the Dynamic Island and on the Lock Screen (ADR 0210): a widget extension
-    // (`<bundle id>.ExpoWidgetsTarget`, in the app group `group.<bundle id>`) for the Live Activity the server starts,
-    // updates and ends by push; `frequentUpdates` lets those pushes come as often as an agent moves on.
-    [
-      "expo-widgets",
-      {
-        enablePushNotifications: true,
-        frequentUpdates: true,
-        widgets: [
-          {
-            name: "DashboardWidget",
-            displayName: "Dashboard widget",
-            description: "See the latest data from a dashboard.",
-            ios: { supportedFamilies: ["systemSmall", "systemMedium"] },
-            android: null,
-          },
-        ],
-      },
-    ],
-    // The Apple Watch app and its complications (ADR 0279): two watchOS targets built from apps/mobile/watch, the app
-    // embedded in this one. The iPhone hands it the session (modules/watch-link).
-    "./plugins/with-watch-app",
-    // The sender's face on a push, in place of the app's icon (ADR 0071, addendum of 2026-12-10): a notification
-    // service extension built from apps/mobile/notification-service, which reads the faces the app saves in the app
-    // group (modules/push-faces), and the Communication Notifications entitlement.
-    "./plugins/with-notification-service",
-    // The share extension reads as the app in the share sheet. Before expo-share-intent, so it runs once the
-    // extension's files are written (a project's changes run from the last plugin to the first).
-    "./plugins/with-share-extension-name",
-    // The agents a person sends to, among the share sheet's suggestions (ADR 0213): the app declares the intent it
-    // donates, the extension the suggestions it takes and passes the one picked on to the app. Also before
-    // expo-share-intent, for the same reason.
-    "./plugins/with-share-suggestions",
-    [
-      // "Compartilhar com…": the app in the system's share sheet (an iOS share extension and Android's send intents),
-      // for photos, videos, files, links and text; what arrives opens the agent picker (src/features/share). The
-      // extension shares the app's URL scheme; it reaches phones only with a new native build. No
-      // `iosShareExtensionName`: it also names the extension's Xcode target, and the app's name there is the app's
-      // own target, so the extension was never made (plugins/with-share-extension-name.js gives it its name).
-      "expo-share-intent",
-      {
-        iosActivationRules: {
-          NSExtensionActivationSupportsText: true,
-          NSExtensionActivationSupportsWebURLWithMaxCount: 1,
-          NSExtensionActivationSupportsWebPageWithMaxCount: 1,
-          NSExtensionActivationSupportsImageWithMaxCount: 10,
-          NSExtensionActivationSupportsMovieWithMaxCount: 10,
-          NSExtensionActivationSupportsFileWithMaxCount: 10,
-        },
-        androidIntentFilters: ["text/*", "image/*", "video/*", "application/*"],
-        androidMultiIntentFilters: ["image/*", "video/*", "*/*"],
-      },
-    ],
+    // No extensions, no Apple Watch app: each is one more app id and profile at Apple, and none of them rings.
+    "./plugins/with-ring-trial",
     [
       // Salvar em Fotos: add-only access (the read text matches expo-image-picker's). No granular reads on Android:
       // saveToPhotos asks write-only, which needs none from Android 13 on.

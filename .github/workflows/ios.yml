@@ -130,7 +130,8 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 90
     env:
-      APP_VARIANT: production
+      # The ring trial: an app of its own (chat.agentes.app.preview), beside the store's and never in its place.
+      APP_VARIANT: preview
       APP_PLATFORM: ios
       # A Simulator build measures the app: its JavaScript logs the startup marks (`src/lib/perf.ts`), read from the
       # Simulator's log. Store builds never set it.
@@ -361,7 +362,7 @@ jobs:
       contents: read
       actions: read
     env:
-      APP_VARIANT: production
+      APP_VARIANT: preview
       APP_PLATFORM: ios
       EXPO_PUBLIC_PERF_LOG: "1"
     steps:

@@ -32,6 +32,7 @@ import {
   ROOT_PARAM,
   useOnboardingFlow,
 } from "@/features/onboarding/draft";
+import { RingTrial } from "@/features/ring-trial/RingTrial";
 import { ServerDownPanel, useServerDown } from "@/features/server/ServerDown";
 import { ScreenError } from "@/features/shared/ScreenError";
 import { useAnalytics } from "@/lib/analytics";
@@ -330,6 +331,7 @@ function Gate() {
           waiting={down ? <ServerDownPanel down={down} /> : null}
         />
       ) : null}
+      <RingTrial />
     </NavigationThemeProvider>
   );
 }
