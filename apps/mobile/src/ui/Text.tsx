@@ -43,6 +43,8 @@ const DEFAULT_TONE: Record<TextVariant, TextTone> = {
   caption: "faint",
   cardTitle: "ink",
   cardKind: "muted",
+  section: "ink",
+  sheetTitle: "ink",
 };
 
 export const os: OS = Platform.OS === "android" ? "android" : "ios";
@@ -96,6 +98,9 @@ export function useFieldText(style: TypeStyle, fontWeight?: Weight): TextStyle {
  * is, over its title (13 semibold, muted: "Mission", "Approval"; label medium 12/16 on Android); `cardTitle` its title
  * (15 semibold, ink; title small 14/20); `small` its own text (15); `footnote` what supports it (its state, a time, a
  * count, a detail: 13, the state's word semibold in the state's color); `label` an action said as a word (13 semibold).
+ *
+ * On a screen's paper (ADR 0337), `section` is a group's name over its card (15 semibold, ink; title small 14/20) and
+ * `sheetTitle` what a sheet is about, over it (22/28 bold on both systems).
  */
 export function variantStyle(variant: TextVariant): TextStyle {
   return variantMetrics(os, variant);

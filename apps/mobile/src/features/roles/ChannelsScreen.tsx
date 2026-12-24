@@ -9,7 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, rowFace, SearchField, useToast } from "@/ui";
+import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SearchField, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { Note } from "../ai/parts";
 import { SettingsPage } from "../settings/parts";
@@ -304,7 +304,7 @@ export function ChannelWhoScreen({ roleId, channelId }: { roleId: string; channe
               return (
                 <GroupedRow
                   key={r.id}
-                  leading={<CargoMark role={r} size={rowFace(30)} />}
+                  leading={<CargoMark role={r} size={30} />}
                   label={r.name}
                   labelLines={0}
                   sub={count ? t("rolesPage.people", { count }) : t("mobile.roles.nobody")}

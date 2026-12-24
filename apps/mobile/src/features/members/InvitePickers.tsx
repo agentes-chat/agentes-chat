@@ -20,7 +20,6 @@ import {
   GroupedList,
   GroupedRow,
   haptics,
-  rowFace,
   SearchField,
   SkeletonList,
 } from "@/ui";
@@ -122,7 +121,7 @@ function CargoPick({ draft, change }: PickProps) {
               return (
                 <GroupedRow
                   key={p.id ?? "member"}
-                  {...(role && !personal ? { leading: <CargoMark role={role} size={rowFace(30)} /> } : {})}
+                  {...(role && !personal ? { leading: <CargoMark role={role} size={30} /> } : {})}
                   label={p.label}
                   sub={p.sub}
                   checked={p.on}
@@ -246,7 +245,7 @@ function AgentsPick({ draft, change }: PickProps) {
   const row = (p: (typeof others)[number]) => (
     <GroupedRow
       key={p.agent.id}
-      leading={<AgentFace agentId={p.agent.id} size={rowFace(30)} live={false} />}
+      leading={<AgentFace agentId={p.agent.id} size={30} live={false} />}
       label={p.agent.name}
       {...(p.sub ? { sub: p.sub, subLines: 2 } : {})}
       checked={p.on}
@@ -281,7 +280,7 @@ function AgentsPick({ draft, change }: PickProps) {
             {rightShown ? (
               <GroupedRow
                 key={rightShown.id}
-                leading={<AgentFace agentId={rightShown.id} size={rowFace(30)} live={false} />}
+                leading={<AgentFace agentId={rightShown.id} size={30} live={false} />}
                 label={rightShown.name}
                 sub={t("invites.agent.rightHand", agentGrammar(rightShown.name))}
                 checked

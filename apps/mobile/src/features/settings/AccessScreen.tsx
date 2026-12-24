@@ -20,7 +20,6 @@ import {
   GroupedList,
   GroupedRow,
   ROW_TILE,
-  rowFace,
   SkeletonList,
   useToast,
 } from "@/ui";
@@ -37,7 +36,7 @@ import { AREA_ICON, accessFacts } from "./logic";
 import { Gap, ReadOnlyNote, SettingsPage } from "./parts";
 
 /** A face in the rows' leading column, as the other lists of agents. */
-const FACE = rowFace(36);
+const FACE = 36;
 
 /**
  * Agentes e acesso (administrators), as the web's: the agents, each with the apps it uses, on the row a connection has

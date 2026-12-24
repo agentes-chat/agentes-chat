@@ -43,7 +43,6 @@ import {
   type IconName,
   LineIcon,
   Refreshing,
-  rowFace,
   SCREEN_X,
   SkeletonList,
   Text,
@@ -68,7 +67,7 @@ import { Gap, ReadOnlyNote, SettingsPage } from "./parts";
  * technical detail, and the conversation and the request to open. Words in `@agenteschat/client/lib/audit`.
  */
 
-const FACE = rowFace(30);
+const FACE = 30;
 
 /** Each mark of the shared outcome (`auditOutcome`) as this app's icon. */
 const MARK_ICON: Record<AuditMark, IconName> = {

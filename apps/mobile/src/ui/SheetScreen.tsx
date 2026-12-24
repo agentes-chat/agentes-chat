@@ -10,8 +10,6 @@ export interface SheetScreenProps {
   children?: ReactNode;
   /** For a sheet sized to its content (`"auto"`): the sheet ends where the content does on every screen size. */
   fit?: boolean;
-  /** Its lists lie plain on the sheet on iOS too (`SheetLists`' `flat`): a sheet that reads as one page. */
-  flat?: boolean;
 }
 
 /**
@@ -21,7 +19,7 @@ export interface SheetScreenProps {
  * and the room between its blocks are every sheet's (`useSheetBody`), and on Android its lists lie flat on the sheet
  * from edge to edge (`SheetLists`).
  */
-export function SheetScreen({ children, fit, flat = false }: SheetScreenProps) {
+export function SheetScreen({ children, fit }: SheetScreenProps) {
   const body = useSheetBody();
   const scroll = useRef<ScrollViewInstance>(null);
   useRouteSheetScrollable(scroll);
@@ -45,9 +43,7 @@ export function SheetScreen({ children, fit, flat = false }: SheetScreenProps) {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={body}
       >
-        <SheetLists inset={SHEET_X} flat={flat}>
-          {children}
-        </SheetLists>
+        <SheetLists inset={SHEET_X}>{children}</SheetLists>
       </ScrollView>
     </SheetSurface>
   );

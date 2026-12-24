@@ -14,7 +14,6 @@ import {
   type HeaderAction,
   type HeaderMenuItem,
   type IconName,
-  rowFace,
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
@@ -257,7 +256,7 @@ function OwnerScreen({ people }: { people: Person[] }) {
         {owners.map((p) => (
           <GroupedRow
             key={p.userId}
-            leading={<Face who={{ type: "person", id: p.userId }} size={rowFace(30)} live={false} />}
+            leading={<Face who={{ type: "person", id: p.userId }} size={30} live={false} />}
             label={p.userId === viewer.userId ? `${p.name}${t("common.youSuffix")}` : p.name}
             sub={p.email}
             subLines={2}

@@ -62,7 +62,7 @@ export function ApprovalDetailsScreen({ id }: { id: string }) {
   const { t } = useTranslation();
   const query = useApproval(useOrgId(), id);
   return (
-    <SheetScreen flat>
+    <SheetScreen>
       <SheetBar inset icon="back" title={t("approval.requestDetails")} onClose={goBack} />
       <Loaded query={query}>{(a) => <RequestDetails approval={a} />}</Loaded>
     </SheetScreen>

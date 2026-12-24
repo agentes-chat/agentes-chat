@@ -22,17 +22,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
 import { ComputerPortrait } from "@/computer/ComputerPortrait";
 import { useOrg } from "@/providers/org";
-import {
-  EmptyState,
-  GroupedFooter,
-  GroupedHeader,
-  GroupedList,
-  GroupedRow,
-  rowFace,
-  SkeletonList,
-  Text,
-  useToast,
-} from "@/ui";
+import { EmptyState, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { openPage } from "../ai/parts";
 import { computerIcon } from "../outages/logic";
@@ -168,7 +158,7 @@ export function AgentComputers() {
             return (
               <GroupedRow
                 key={a.id}
-                leading={<AgentFace agentId={a.id} size={rowFace(30)} live={false} />}
+                leading={<AgentFace agentId={a.id} size={30} live={false} />}
                 label={a.name}
                 value={choiceName(t, org ?? null, pick, pick.value)}
                 chevron={pick.canPick || rightHand}

@@ -96,10 +96,8 @@ export function listRowAccessories(
   };
 }
 
-/** The first line can align an iOS row's icon or switch only when the two share a line. */
-export function alignToLabel(os: OS, multiline: boolean, separate: boolean) {
-  return os === "ios" && multiline && !separate;
-}
+/** The label's first line can align a row's icon or switch only when the two share a line. */
+export const alignToLabel = (multiline: boolean, separate: boolean) => multiline && !separate;
 
 /**
  * Where a lead `lead` tall stands in a row whose words are `text` tall, from the top of the taller of the two (the row

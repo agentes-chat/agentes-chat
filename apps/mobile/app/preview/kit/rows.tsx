@@ -419,7 +419,6 @@ function OtherRows() {
             {
               key: "atlas",
               leading: <Face who={{ type: "agent", id: "preview-agent-atlas" }} size={32} live={false} />,
-              avatar: true,
               label: "Atlas",
               hint: "Analista de vendas",
               oneLine: true,

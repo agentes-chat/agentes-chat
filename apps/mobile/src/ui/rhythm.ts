@@ -5,11 +5,8 @@ import type { OS } from "./type-scale";
 
 /**
  * The phone's page rhythm: a screen's content 16 from its sides, a card's content 16 inside it, a toolbar's controls
- * (Segmented, Filters) 32 tall with their target grown to a finger's (`TOUCH`). Grouped rows are 52 with 10 above and
- * below and 16 at the sides, as the system's own grouped lists on the current iOS (taller than the web's 44: a finger,
- * not a pointer, and an icon's tile with room around it). A row whose text wraps starts its label where a one-line
- * row's sits: its 22-point line centred in 52. Whatever leads a row (an icon's tile, a face) sits in one 36-point
- * column, so the text and the hairline over the row start together at 64 (16 + 36 + the row's 12 gap).
+ * (Segmented, Filters) 32 tall with their target grown to a finger's (`TOUCH`), a card's rows 54 tall (`GROUPED_ROW`)
+ * and a sheet's 58 (`SHEET_ROW`).
  */
 export const SCREEN_X = 16;
 /**
@@ -48,17 +45,19 @@ export const TOUCH_OF: Readonly<Record<OS, number>> = { ios: 44, android: 48 };
 /** The running system's `TOUCH_OF`. */
 export const TOUCH = TOUCH_OF[Platform.OS === "android" ? "android" : "ios"];
 /**
- * A grouped row's measures, per system: iOS's as above. Android's is Material 3's list item: 56 tall with one line, 16
- * at the sides and 10 above and below, whatever leads it in the 40 column of the list's avatar, and a label that wraps
- * starting where a one-line row's sits, its 24 line centred in 56 ((56 - 24) / 2). Screens that build a row of their
- * own on these (a field, an editor's row) follow on each system.
+ * A row's measures in a screen's soft card (ADR 0337), the same on both systems: 54 tall with one line, 16 at the sides,
+ * 10 above and below. A label that wraps starts where a one-line row's sits, its line (22 on iOS, 24 on Android) centred
+ * in the row's 54. A face or a mark that leads a row stands in a 36 column, so the words and the hairline over the row
+ * start together at 64. Screens that build a row of their own on these (a field, an editor's row) follow.
  */
 export const GROUPED_ROW_OF = {
-  ios: { minHeight: 52, padX: 16, padY: 10, tallPadY: (52 - 22) / 2, lead: 36 },
-  android: { minHeight: 56, padX: 16, padY: 10, tallPadY: (56 - 24) / 2, lead: 40 },
+  ios: { minHeight: 54, padX: 16, padY: 10, gap: 12, tallPadY: (54 - 22) / 2, lead: 36 },
+  android: { minHeight: 54, padX: 16, padY: 10, gap: 12, tallPadY: (54 - 24) / 2, lead: 36 },
 } as const;
 /** The running system's `GROUPED_ROW_OF`. */
 export const GROUPED_ROW = GROUPED_ROW_OF[Platform.OS === "android" ? "android" : "ios"];
+/** A row that lies straight on a sheet, with no card around it: a step taller, as nothing but air parts it from the next. */
+export const SHEET_ROW = { minHeight: 58, tallPadY: GROUPED_ROW.tallPadY + 2 } as const;
 /**
  * An Android menu's corners: Material 3's current menus (its "large" shape). Compose still draws the older 4 by itself,
  * which read as another app's beside our cards and fields.
@@ -66,10 +65,11 @@ export const GROUPED_ROW = GROUPED_ROW_OF[Platform.OS === "android" ? "android" 
 export const ANDROID_MENU_CORNER = 16;
 
 /**
- * A sheet's content sits as far from its sides as a screen's (every sheet: the ones a screen opens, their steps and the
- * ones that are routes), with 12 between its blocks (a title, a field, a list).
+ * A sheet's content sits 20 from its sides (every sheet: the ones a screen opens, their steps and the ones that are
+ * routes), a step more than a screen's: its corners are rounder, and its title, its rows' words and its button share one
+ * edge clear of them. 12 between its blocks (a title, a field, a list).
  */
-export const SHEET_X = SCREEN_X;
+export const SHEET_X = 20;
 export const SHEET_GAP = 12;
 
 /**

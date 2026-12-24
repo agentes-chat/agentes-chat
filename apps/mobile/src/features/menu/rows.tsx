@@ -77,7 +77,7 @@ export function MenuRow({
 }) {
   const { minHeight, radius } = ROWS[look];
   // A long name takes a second line, and at the largest text sizes the lines it needs, as a settings row's.
-  const { labelLines, subLines } = listTextLayout("ios", useFontScale(), 2, 2);
+  const { labelLines, subLines } = listTextLayout(useFontScale(), 2, 2);
   return (
     <RowPressable
       onPress={onPress}

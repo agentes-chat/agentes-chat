@@ -33,7 +33,6 @@ import {
   GroupedHeader,
   GroupedList,
   GroupedRow,
-  rowFace,
   SkeletonList,
   Text,
   type TextTone,
@@ -391,13 +390,13 @@ export function AccountAudienceScreen({
     mode === "roles"
       ? (roles.data?.roles ?? [])
           .filter((r) => !isEveryone(r))
-          .map((r) => ({ id: r.id, label: roleName(t, r), lead: <CargoMark role={r} size={rowFace(30)} /> }))
+          .map((r) => ({ id: r.id, label: roleName(t, r), lead: <CargoMark role={r} size={30} /> }))
       : (members.data ?? [])
           .filter((m) => m.userId !== a?.ownerId)
           .map((m) => ({
             id: m.userId,
             label: m.name,
-            lead: <Face who={{ type: "person", id: m.userId }} size={rowFace(30)} live={false} />,
+            lead: <Face who={{ type: "person", id: m.userId }} size={30} live={false} />,
           }));
   const list = mode === "roles" ? roles : members;
   const loading = ai.isPending || list.isPending;

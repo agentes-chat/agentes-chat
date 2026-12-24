@@ -48,7 +48,6 @@ import {
   GroupedRow,
   haptics,
   PersonAvatar,
-  rowFace,
   Sheet,
   SkeletonList,
   Text,
@@ -727,7 +726,7 @@ function SenderFace({ link, size }: { link: SurfaceLink; size: number }) {
   return <PersonAvatar name={link.profileName ?? link.display ?? "?"} size={size} photo={photo} />;
 }
 
-const ROW_FACE = rowFace(36);
+const ROW_FACE = 36;
 const CONFIRM_FACE = 40;
 
 const styles = StyleSheet.create({

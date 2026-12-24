@@ -136,7 +136,7 @@ export function ApprovalSheet({
   }
 
   return (
-    <SheetScreen fit flat>
+    <SheetScreen fit>
       <View style={styles.page}>
         {a ? <CardSky agentId={a.agentId} fill={c.grouped} ended={a.status !== "pending"} style={styles.sky} /> : null}
         <View style={styles.head}>

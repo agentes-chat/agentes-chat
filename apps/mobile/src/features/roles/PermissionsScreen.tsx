@@ -4,7 +4,7 @@ import { COMPUTERS_ROW, isEveryone, levelOn, peopleWith, roleLock, roleName } fr
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, rowFace, SearchField, useToast } from "@/ui";
+import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SearchField, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { Note } from "../ai/parts";
 import { chooseAction, Gap, SettingsPage } from "../settings/parts";
@@ -256,7 +256,7 @@ export function WhoCanScreen({ roleId, row, step }: { roleId: string; row: strin
                 return (
                   <GroupedRow
                     key={r.id}
-                    leading={<CargoMark role={r} size={rowFace(30)} />}
+                    leading={<CargoMark role={r} size={30} />}
                     label={r.name}
                     labelLines={0}
                     sub={
