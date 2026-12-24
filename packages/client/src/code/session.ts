@@ -301,8 +301,9 @@ export interface CodingNote {
 /** A comment on a line travels as an ordinary message to the session, which reads where it is from its first line. */
 export const noteText = ({ path, line, text }: CodingNote) => `\`${path}:${line}\`\n${text}`;
 export function noteOf(text: string): CodingNote | null {
-  const found = /^`([^`\n]+):(\d+)`\n+([\s\S]+)$/.exec(text);
-  return found?.[1] && found[3] ? { path: found[1], line: Number(found[2]), text: found[3].trim() } : null;
+  const place = /^`([^`\n]+):(\d+)`\n/.exec(text);
+  const said = place && text.slice(place[0].length).trim();
+  return place?.[1] && said ? { path: place[1], line: Number(place[2]), text: said } : null;
 }
 
 export type FlowPart =
