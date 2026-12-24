@@ -275,7 +275,7 @@ export function registerWorkTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
     {
       scope: "read",
       title: "Read the workspace",
-      description: `Reads what ${p.personName} sees. Lists take limit and cursor, a long file cursor. task, task_activity, file, file_versions and database_tables take id. coding_task takes the coding_task_id from read_conversation as id and returns progress, result, PR, checks and the local thread_id for read_conversation. calendar takes from and to (else the next 7 days).`,
+      description: `Reads what ${p.personName} sees. Lists take limit and cursor, long files cursor. task, task_activity, file, file_versions and database_tables take id. coding_task takes read_conversation's coding_task_id as id, and gives its progress, result, PR, checks and thread_id. calendar takes from and to (else the next 7 days).`,
       input: z
         .object({
           what: z.enum(READS),
@@ -453,7 +453,7 @@ export function registerWorkTools(deps: AppsToolDeps, p: AppPrincipal, tool: Reg
     {
       scope: "write",
       title: "Change tasks, reminders and events",
-      description: `Tasks on the board, reminders and calendar events, as ${p.personName}. task_id for every task action but create and from_message (message_id). create: title. comment: text. ask_agent: agent. check_criterion: criterion_id, done. audience: user_ids, or everyone. column_*: column_id, name, status (its stage), move_to on delete. project_*: project_id, name. remind: channel_id, at, text. cancel_reminder: id. event_create: title, start, end. event_*: event_id. event_confirm, event_dismiss: a proposal's id. delete needs confirm. The fields of each action go in fields, and describe_actions lists them.`,
+      description: `Tasks on the board, reminders and calendar events, as ${p.personName}. task_id for every task action but create and from_message (message_id). create: title. comment: text. ask_agent: agent. check_criterion: criterion_id, done. audience: user_ids, or everyone. column_*: column_id, name, status (its stage), move_to on delete. project_*: project_id, name. remind: channel_id, at, text. cancel_reminder: id. event_create: title, start, end. event_*: event_id. event_confirm, event_dismiss: a proposal's id. delete needs confirm. Each action's fields go in fields, listed by describe_actions.`,
       input: areaInput(WORK),
       readOnly: false,
       destructive: true,
