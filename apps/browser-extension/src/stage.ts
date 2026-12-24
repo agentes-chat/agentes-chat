@@ -396,6 +396,14 @@ export class Stage<E extends object> {
       for (const { choices } of this.actors)
         for (const choice of choices.values()) if (same.includes(choice.piece.el)) choice.brought = [];
     }
+    // One of a series that the page never marks, clicked where something else was selected: it is in that one's place.
+    if (unsaid && did.shown.length && !this.opensMenu(piece) && hasSeveral(after, piece))
+      for (const e of this.items(single, before)) {
+        const control = this.stands(e) && before.controls.get(e);
+        if (!control) continue;
+        this.join(this.group(piece), this.group(control));
+        taken.add(e);
+      }
     for (const e of single) {
       const control = !taken.has(e) && before.controls.get(e);
       if (control) this.groups.get(control.family)?.ends.add(piece.family);
@@ -471,12 +479,16 @@ export class Stage<E extends object> {
    * is set stands in a panel. None when nothing was selected there, or when it stands with what was clicked.
    */
   private standsFor(el: E, came: E[], lost: E[], before: Shown<E>): E | undefined {
-    const items = lost.filter((e) => {
+    const items = this.items(lost, before);
+    const one = items.length ? this.nearest(came, items) : undefined;
+    return one && (one === el || !this.page.contains(this.around(one, items) ?? el, el)) ? one : undefined;
+  }
+  /** Of what went off the things that were selected, and no part of the page that was open. */
+  private items(lost: E[], before: Shown<E>) {
+    return lost.filter((e) => {
       const control = before.controls.get(e);
       return !!control && !control.part && this.groups.get(control.family)?.place;
     });
-    const one = items.length ? this.nearest(came, items) : undefined;
-    return one && (one === el || !this.page.contains(this.around(one, items) ?? el, el)) ? one : undefined;
   }
   /** Another of its series was on and stays on, or it is nothing that is on or off: it takes no other's place. */
   private independent(piece: Piece<E>, before: Shown<E>, after: Shown<E>) {
@@ -722,6 +734,8 @@ const said = <E>({ controls }: Shown<E>, el: E) => {
 };
 const alike = (a: Pick<Control, "family" | "shape">, b?: Control) =>
   a.family === b?.family || (!!a.shape && a.shape === b?.shape);
+const hasSeveral = <E>({ controls }: Shown<E>, { family }: Pick<Control, "family">) =>
+  [...controls.values()].filter((control) => control.family === family).length > 1;
 /** Whether no other of its series is on. Of several that are, each is data, as the notes of a tune, and no place. */
 function onlyOne<E>({ on, controls }: Shown<E>, el: E) {
   const own = controls.get(el);

@@ -188,6 +188,25 @@ test("one that goes on using what it selected keeps it until it is done, and wha
   expect([waited("project"), waited("title")]).toEqual([1_000, 3_000]);
 });
 
+test("a line of a list that the page never marks has the place of what was selected before", () => {
+  const { beach, waves, title } = editor();
+  const list: El = { name: "list" };
+  const captions = [1, 2, 3].map((n): El => ({ name: `button Edit caption ${n}`, box: list }));
+  for (const el of captions)
+    el.click = () => {
+      beach.on = waves.on = false;
+      title.holds = el.name;
+    };
+  const [first] = captions as [El];
+  const { agent, click, lost, waits, stage, piece } = page(beach, waves, title, ...captions);
+  const [nina, bia] = [agent(), agent()];
+  click(bia, beach);
+  click(nina, first);
+  expect([lost(bia, title), waits(bia, beach)]).toEqual([beach.name, true]);
+  click(bia, beach);
+  expect([stage.displaced(nina, piece(title))?.el, waits(nina, first)]).toEqual([first, true]);
+});
+
 test("where the page says nothing of what is selected, a step on another's selection is stopped", () => {
   const field: El = { name: "text Nome", box: { name: "top" }, holds: "" };
   const clips = ["Cena 1", "Cena 2"].map((n): El => ({ name: `button ${n}`, box: { name: "left" } }));
