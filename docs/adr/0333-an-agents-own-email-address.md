@@ -44,7 +44,10 @@ address is on for every agent.
 6. **Two classes of sender.** The team: exactly one From, equal to a member's confirmed account email, on an email that
    passed authentication for that address and was written to the agent's, in a conversation nobody else ever took part
    in. A signed email can be sent on unchanged by whoever got it, hence its recipients count. Everybody else is an
-   outsider, and a conversation an outsider joined stays theirs.
+   outsider, an outside collaborator (ADR 0191) too, and a conversation an outsider joined stays theirs. The workspace's
+   own words in it never reach them: what its members and agents wrote, and what the agent answered them. So its members
+   and agents have a run of their own there, which sees the whole conversation and has an outsider's limits, and each
+   collaborator has one that sees what was said with them. A colleague agent alone makes no conversation an outsider's.
 7. **An outsider's run asks for everything but its own conversation**, whatever the approvals level. It reads the
    conversation and its files, searches the web, and answers whoever wrote. Any other read, any other recipient and
    any other action posts a card. At "never" too: "never ask" is what a person decided about their own requests, and a
@@ -100,8 +103,8 @@ address is on for every agent.
   stay readable on the agent's other address, and nobody can go on with them. After 30 days without its records the
   server removes it the same way: whoever has the name by then may be somebody else, whom the one here would keep out.
   Who configures the workspace is told when it breaks and when it is let go.
-- Migration 0528 adds to `agent_mail_items` who an email answers, which member it is of and where its sender wants
-  answers.
+- Migration 0528 adds to `agent_mail_items` who an email answers, whose account it is of, whether it is the workspace's
+  own and where its sender wants answers.
 
 ## Alternatives considered
 

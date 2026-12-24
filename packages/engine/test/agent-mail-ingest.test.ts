@@ -403,16 +403,21 @@ describe("the workspace's own words, in a conversation somebody from outside com
     expect(await heardAs({ from: ana, threadId, ...known })).toBe("outsider");
   });
 
-  test("a member keeps her own words, and the question she answers, with somebody from outside there", async () => {
+  test("a member keeps what the workspace's people said, and the question she answers, with somebody from outside there", async () => {
     const { ana } = await world();
-    const cc = ["rui@example.net"];
+    const bia = await addMember(w.f.db, w.f.org.id, "member", "bia");
+    await w.f.db.update(users).set({ emailVerified: true });
+    const cc = ["rui@example.net", bia.email];
     const first = await w.arrives({ from: ana, cc, text: "Book the room." });
     const body = "Which day, marmalade or quince?";
     await w.call(await w.contextOf(first.item.runId), "mail_own_reply", { email_id: first.item.id, body });
     await w.drain();
+    await w.arrives({ from: bia.email, cc, threadId: first.threadId, ...known, text: "Not before noon." });
+    await w.drain();
     const next = await w.arrives({ from: ana, cc, threadId: first.threadId, ...known, text: "The second one." });
     const { read, prompts } = await given(next, "The second one.");
-    for (const text of [read, prompts]) for (const its of ["Book the room.", body]) expect(text).toContain(its);
+    for (const text of [read, prompts])
+      for (const its of ["Book the room.", body, "Not before noon."]) expect(text).toContain(its);
   });
 });
 
