@@ -831,8 +831,8 @@ function withTabs(updatedAt = Date.now()) {
     pageParams: [null, "n1"],
   });
   put(keys.approvals("o1"), [
-    { id: "a1", title: "Publish" },
-    { id: "a2", title: "Send", params: { body: long } },
+    { id: "a1", status: "pending", title: "Publish" },
+    { id: "a2", status: "pending", title: "Send", params: { body: long } },
   ]);
   put(keys.artifactList("o1", { folderId: null }), {
     pages: [{ artifacts: [file("f1", 11), file("f2", 12)], nextCursor: null }],
@@ -868,6 +868,44 @@ test("a tab opens on the first page it showed last, without what is too long to 
   expect(snapshot.hydrateTab("o1", "drive")).toBe(true);
   expect(qc.getQueryData<object>(keys.artifact("o1", "f1", 2))).toEqual({ id: "f1", content: "short" });
   expect(qc.getQueryData(keys.artifact("o1", "f2", 2))).toBeUndefined();
+});
+
+test("of the requests, those that wait are kept and those a kept conversation shows the end of, never a tool's answer", async () => {
+  const { kept, store } = phoneStorage();
+  const qc = withTabs();
+  const ended = (id: string, messageId: string) => ({
+    id,
+    channelId: "c1",
+    messageId,
+    status: "approved",
+    params: { sql: `select ${id}` },
+    result: { ok: true, text: "raw rows" },
+  });
+  qc.setQueryData(keys.approvals("o1"), [{ id: "a1", status: "pending" }, ended("a3", "m3"), ended("a4", "m4")]);
+  const snapshot = createSnapshot(qc, store);
+  await snapshot.flush();
+  const requests = () => {
+    const next = launched(store, store.value());
+    next.snapshot.hydrateTab("o1", "inbox");
+    return next.qc.getQueryData<object[]>(keys.approvals("o1"));
+  };
+  expect(requests()).toEqual([{ id: "a1", status: "pending" }]);
+
+  // The conversation of one of them opened since: its card shows how it went, with no network either.
+  qc.setQueryData(keys.messages("o1", "c1"), [msg("m3")]);
+  await snapshot.flush();
+  expect(requests()).toEqual([
+    { id: "a1", status: "pending" },
+    { ...ended("a3", "m3"), result: { ok: true, text: "" } },
+  ]);
+  expect([...kept.values()].join()).not.toContain("raw rows");
+
+  // A launch that opens the inbox and not that conversation keeps them for the next one.
+  const next = launched(store, store.value());
+  next.snapshot.hydrateTab("o1", "inbox");
+  next.qc.setQueryData(keys.channels("o1"), [{ id: "c1" }]);
+  await next.snapshot.flush();
+  expect(requests()).toHaveLength(2);
 });
 
 test("a tab kept is there for as long as its list is good for, opened or not at each launch, and goes at the sign-out", async () => {

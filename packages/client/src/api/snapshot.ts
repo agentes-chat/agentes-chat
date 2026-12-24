@@ -414,16 +414,29 @@ export function pickSnapshotQueries(queries: Query[], chats = SNAPSHOT_CHATS): Q
 export const trimMessages = (list: Message[], max = SNAPSHOT_MESSAGES): Message[] =>
   list.filter((m) => !m.local).slice(-max);
 
+/** Whether a kept conversation shows this request, by its place in it. */
+type Shows = (orgId: unknown, a: Pick<Approval, "channelId" | "messageId">) => boolean;
+/**
+ * What is kept of the requests: the ones that wait and, of the decided ones, those a kept conversation shows, so its
+ * cards open as they ended. What each would do goes with it, never what a tool answered.
+ */
+const keptRequests = (q: Pick<Query, "queryKey">, list: Approval[], shows: Shows): Approval[] =>
+  list
+    .filter((a) => a.status === "pending" || shows(q.queryKey[1], a))
+    .map((a) => (a.result?.text ? { ...a, result: { ...a.result, text: "" } } : a))
+    .filter(isShort);
+
 /** A list whose last read failed, as it was before that read. */
 const BEFORE_FAILURE = { status: "success", error: null, fetchFailureCount: 0, fetchFailureReason: null } as const;
 
 /** A query as written in the snapshot: the dehydrated query, its messages and paged lists cut to what a launch shows. */
-function trimmed(q: DehydratedState["queries"][number]): DehydratedState["queries"][number] {
+function trimmed(q: DehydratedState["queries"][number], shows: Shows): DehydratedState["queries"][number] {
   // A failure marks its list to be read again: at a launch that is for `revalidate` to say, as for every other list.
   const state = q.state.status === "error" ? { ...q.state, ...BEFORE_FAILURE, isInvalidated: false } : q.state;
   if (chatPart(q.queryKey)?.part === "messages" && Array.isArray(state.data))
     return { ...q, state: { ...state, data: trimMessages(state.data as Message[]) } };
-  if (isRequests(q.queryKey)) return { ...q, state: { ...state, data: (state.data as Approval[]).filter(isShort) } };
+  if (isRequests(q.queryKey))
+    return { ...q, state: { ...state, data: keptRequests(q, state.data as Approval[], shows) } };
   return { ...q, state: { ...state, data: firstPage(state.data) } };
 }
 
@@ -445,9 +458,10 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
   let following = false;
   /**
    * Each kept query as last written, by hash, with the state it was written from: a save turns into text only the
-   * queries that changed since (a query's state is a new object at every change), the rest is the text it had.
+   * queries that changed since (a query's state is a new object at every change), the rest is the text it had. The
+   * requests' text also changes with the conversations kept (`cut`: which of them it holds).
    */
-  let written = new Map<string, { state: unknown; json: string }>();
+  let written = new Map<string, { state: unknown; cut: string; json: string }>();
   /** Restored with their own ages (`revalidate: "stale"`) and not fetched since: what `revalidateRestored` reads. */
   let restored = new Set<string>();
   /** Whether `revalidateRestored` has already run for this session (late tier-2 hydrations revalidate on mount). */
@@ -482,14 +496,17 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
    * Dehydrate once per save. Each dehydrate walks the entire query cache, even with a filter. A card
    * shared by two chats is encoded only once, but a change to it must still mark both chats dirty.
    */
-  const serializeQueries = (groups: Query[][]) => {
-    const nextWritten = new Map<string, { state: unknown; json: string }>();
-    const changed = new Map<string, unknown>();
+  const serializeQueries = (groups: Query[][], shows: Shows = () => false) => {
+    const nextWritten: typeof written = new Map();
+    const changed = new Map<string, { state: unknown; cut: string }>();
+    const cutOf = (q: Query) =>
+      isRequests(q.queryKey) ? keptRequests(q, q.state.data as Approval[], shows).map((a) => a.id) : [];
     for (const queries of groups) {
       for (const q of queries) {
         const last = written.get(q.queryHash);
-        if (last && last.state === q.state) nextWritten.set(q.queryHash, last);
-        else changed.set(q.queryHash, q.state);
+        const cut = cutOf(q).join(" ");
+        if (last && last.state === q.state && last.cut === cut) nextWritten.set(q.queryHash, last);
+        else changed.set(q.queryHash, { state: q.state, cut });
       }
     }
     if (changed.size > 0) {
@@ -499,8 +516,8 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
         shouldDehydrateMutation: () => false,
       });
       for (const q of state.queries) {
-        const json = JSON.stringify(trimmed(q));
-        nextWritten.set(q.queryHash, { state: changed.get(q.queryHash), json });
+        const from = changed.get(q.queryHash);
+        if (from) nextWritten.set(q.queryHash, { ...from, json: JSON.stringify(trimmed(q, shows)) });
       }
     }
     written = nextWritten;
@@ -558,7 +575,17 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
     for (const group of byChat.values()) group.push(...cardQueriesFromIndex(cardIndex, group));
     const tabStore = storage.tabs;
     const tabs = tabStore ? tabsIn(loaded) : new Map<string, [Query, ...Query[]]>();
-    const { parts, dirty: changed } = serializeQueries([shellQueries, ...byChat.values(), ...tabs.values()]);
+    // A chat on the device that wasn't opened since the launch keeps every request asked there: which of them its
+    // messages show isn't known here.
+    const unopened = new Set(keptChats.filter((c) => !byChat.has(c)));
+    const said = new Set<string>();
+    for (const q of [...byChat.values()].flat())
+      if (chatPart(q.queryKey)?.part === "messages")
+        for (const m of trimMessages(q.state.data as Message[])) said.add(m.id);
+    const { parts, dirty: changed } = serializeQueries(
+      [shellQueries, ...byChat.values(), ...tabs.values()],
+      (orgId, a) => said.has(a.messageId ?? "") || unopened.has(`${orgId}/${a.channelId}`),
+    );
     const at = wipes;
     const writes: Promise<void>[] = [];
     const writePage = (store: SnapshotPages, page: string, group: Query[], savedAt: number) => {
