@@ -1,0 +1,749 @@
+import { randomBytes } from "node:crypto";
+import { domainToASCII } from "node:url";
+import { type AgentMail, type AgentMailDomain, AgentMailError, MailAuthError, siteDomain } from "@agenteschat/adapters";
+import {
+  and,
+  asc,
+  type Database,
+  type Executor,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  lt,
+  lte,
+  ne,
+  or,
+  schema,
+  sql,
+} from "@agenteschat/db";
+import { recordAudit } from "../audit";
+import { ConflictError, NotFoundError, TooManyError, ValidationError } from "../errors";
+import { requirePermission } from "../organizations";
+import { enqueue } from "../outbox";
+import {
+  type AgentAddress,
+  agentMailFor,
+  agentMailServer,
+  type OwnDomains,
+  releaseAddresses,
+  releasing,
+  settleAddress,
+} from "./addresses";
+import { rememberName, workspaceMailSlug } from "./names";
+
+/**
+ * A workspace's own domain for its agents' addresses (ADR 0333). DNS alone says who has one. Its row waits (`pending`),
+ * giving no right and keeping nobody out, until every record is there; from the moment a second workspace asks for the
+ * name, one of those records is a code only that workspace was shown.
+ */
+
+const { agentAddresses, agentMailDomains, agentMailItems, agentMailThreads, agents, auditLog } = schema;
+
+type DomainRow = typeof agentMailDomains.$inferSelect;
+type DomainRecord = NonNullable<DomainRow["records"]>[number];
+
+/** Looks at one domain: at the provider and in DNS. */
+export const AGENT_MAIL_DOMAIN_JOB = "agent_mail.domain";
+/** Deletes a domain nobody here has any more at the provider. */
+export const AGENT_MAIL_DOMAIN_RELEASE_JOB = "agent_mail.domain_release";
+/** Brings a workspace's agents onto the domain it uses. */
+export const AGENT_MAIL_MOVE_JOB = "agent_mail.move";
+
+const MINUTE_MS = 60_000;
+const HOUR_MS = 3600_000;
+const DAY_MS = 24 * HOUR_MS;
+/** The provider deletes a domain it never verified after this, and gives other records when it is added again. */
+const PENDING_MS = 3 * DAY_MS;
+/** Checked every minute at first, while whoever adds the records waits for them. */
+const EAGER_MS = 10 * MINUTE_MS;
+/** One look at the provider in this long for a workspace, however often it asks. */
+const CHECK_EVERY_MS = 10_000;
+const ADDED_PER_DAY = 5;
+const DUE_PER_TURN = 50;
+const AGENTS_PER_PAGE = 100;
+/** New inboxes of a move, so many each so long: under what the provider makes in an hour, with room for new agents. */
+const MOVED_AT_ONCE = 100;
+const MOVE_EVERY_MS = 12 * MINUTE_MS;
+/** About three days, like an inbox's. */
+const RELEASE_ATTEMPTS = 30;
+
+const FIRST_ID = "00000000-0000-0000-0000-000000000000";
+const AUDIT_ACTION = "workspace.email_domain_changed";
+const HELD = ["ready", "broken"] as const;
+/** Mailboxes for anyone: by the name before the suffix, so `yahoo.co.uk` too. */
+const PUBLIC_MAIL =
+  /^(gmail|googlemail|outlook|hotmail|live|msn|icloud|me|mac|yahoo|ymail|aol|gmx|proton|protonmail|zoho|yandex|mail|qq|163|126)\./;
+
+const under = (name: string, parent: string) => name === parent || name.endsWith(`.${parent}`);
+
+export interface OwnDomainRecord extends DomainRecord {
+  /** `name` as most DNS providers want it typed: without the zone it is in, `@` for the zone itself. */
+  host: string;
+}
+
+export interface OwnDomain {
+  domain: string;
+  state: DomainRow["state"];
+  inUse: boolean;
+  /** Agents whose address is still on its way to where the workspace wants it. */
+  moving: number;
+  zone: string;
+  /** Null while the provider doesn't have the domain. */
+  records: OwnDomainRecord[] | null;
+  checkedAt: Date | null;
+  /** When a pending one is given up. */
+  expiresAt: Date | null;
+}
+
+/** Whether a workspace may put its agents' addresses on a domain of its own. */
+export function ownDomainAllowed(orgId: string): boolean {
+  const own = agentMailFor(orgId) && agentMailServer()?.own;
+  return Boolean(own && (!own.orgs || own.orgs.includes(orgId)));
+}
+
+/** Whether emails from an address wait: it is on an own domain whose records are gone. Receiving goes on. */
+export async function sendingWaits(db: Executor, address: Pick<AgentAddress, "domainId">): Promise<boolean> {
+  if (!address.domainId) return false;
+  const [row] = await db
+    .select({ state: agentMailDomains.state })
+    .from(agentMailDomains)
+    .where(eq(agentMailDomains.id, address.domainId));
+  return row?.state !== "ready";
+}
+
+const GONE = "gone:";
+/**
+ * Whether a conversation's address was on a domain that was removed: what was said stays, and nobody can answer in it,
+ * since the provider has none of it. A new email starts another.
+ */
+export const isGoneThread = (thread: { providerThreadId: string }) => thread.providerThreadId.startsWith(GONE);
+
+const off = () => new NotFoundError("Agents have no email of their own here", "agent_mail.off");
+const invalid = () => new ValidationError("That isn't a domain you can use here", "agent_mail.domain_invalid");
+/** Never says who has it, or whether anybody here does. */
+const taken = () => new ConflictError("That domain is already in use", "agent_mail.domain_taken");
+
+const domainRow = async (db: Executor, orgId: string) =>
+  (await db.select().from(agentMailDomains).where(eq(agentMailDomains.orgId, orgId)))[0] ?? null;
+
+/** Two transactions about one name go one after the other. */
+const lockName = (tx: Executor, domain: string) =>
+  tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`agent_mail_domain:${domain}`}))`);
+
+/** What a person typed as a domain, as DNS has it; null for what is none, or belongs to everyone. */
+function domainName(typed: string): string | null {
+  const host = typed
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/[/?#].*$/s, "")
+    .replace(/^@/, "")
+    .replace(/\.$/, "");
+  const name = domainToASCII(host).toLowerCase();
+  const labels = name.split(".");
+  if (!labels.every((label) => /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(label))) return null;
+  const site = siteDomain(name);
+  return site && !PUBLIC_MAIL.test(site) ? name : null;
+}
+
+/** The zone a name is managed in: the closest name up that has name servers, else its registrable domain. */
+async function zoneOf(own: OwnDomains, name: string): Promise<string> {
+  const site = siteDomain(name) ?? name;
+  for (let zone = name; under(zone, site); zone = zone.slice(zone.indexOf(".") + 1)) {
+    if (await own.dns.hasNs(zone).catch(() => false)) return zone;
+  }
+  return site;
+}
+
+/** The proof's record; `found` as of the last look. */
+const proofRecord = (row: DomainRow): DomainRecord => ({
+  type: "TXT",
+  name: `_agentes.${row.domain}`,
+  value: `agentes-verify=${row.proof}`,
+  priority: null,
+  purpose: "proof",
+  optional: false,
+  found: row.proofFound,
+});
+
+/** What a person has to add, from what the provider asks for and where email for it goes. */
+const recordsOf = (
+  domain: string,
+  provider: AgentMailDomain,
+  mx: { host: string; priority: number },
+  mxFound: boolean,
+): DomainRecord[] => [
+  ...provider.records.filter((r) => r.purpose !== "receive").map((r) => ({ ...r, optional: r.purpose === "policy" })),
+  // The provider lists it only once receiving is on, and the person adds every record in one go.
+  {
+    type: "MX",
+    name: domain,
+    value: mx.host,
+    priority: mx.priority,
+    purpose: "receive",
+    optional: false,
+    found: mxFound,
+  },
+];
+
+async function view(db: Executor, row: DomainRow): Promise<OwnDomain> {
+  const records = row.records && [...row.records, ...(row.needsProof ? [proofRecord(row)] : [])];
+  return {
+    domain: row.domain,
+    state: row.state,
+    inUse: row.inUse,
+    // While it is broken nobody moves, so nobody is on the way.
+    moving: row.inUse && row.state !== "ready" ? 0 : await db.$count(...unsettled(row.orgId, row)),
+    zone: row.zone,
+    records:
+      records?.map((r) => ({
+        ...r,
+        host: r.name === row.zone ? "@" : r.name.slice(0, -row.zone.length - 1),
+      })) ?? null,
+    checkedAt: row.checkedAt,
+    expiresAt: row.state === "pending" ? row.expiresAt : null,
+  };
+}
+
+/** The current addresses of a workspace's agents that are not on the domain it uses now (`row`; null: the server's). */
+function unsettled(orgId: string, row: Pick<DomainRow, "id" | "inUse"> | null) {
+  return [
+    agentAddresses,
+    and(
+      eq(agentAddresses.orgId, orgId),
+      agentAddresses.isCurrent,
+      sql`${agentAddresses.domainId} is distinct from ${row?.inUse ? row.id : null}::uuid`,
+      sql`exists (select 1 from ${agents} where ${agents.id} = ${agentAddresses.agentId} and ${agents.deletedAt} is null)`,
+    ),
+  ] as const;
+}
+
+async function configurable(db: Executor, userId: string, orgId: string) {
+  await requirePermission(db, userId, orgId, "configure");
+  if (!agentMailFor(orgId)) throw off();
+}
+
+const audited = (tx: Executor, orgId: string, userId: string, op: string, domain: string) =>
+  recordAudit(tx, {
+    orgId,
+    actor: { type: "person", id: userId },
+    action: AUDIT_ACTION,
+    target: { type: "organization", id: orgId },
+    details: { op, domain },
+  });
+
+/** The workspace's own domain, with the DNS records it needs; null without one. */
+export async function getOwnDomain(db: Database, userId: string, orgId: string): Promise<OwnDomain | null> {
+  await configurable(db, userId, orgId);
+  const row = await domainRow(db, orgId);
+  return row && view(db, row);
+}
+
+/**
+ * Asks for a domain, or starts one that expired again. It gives no right to it: the records it answers with have to be
+ * in its DNS first. Refused where the name is another workspace's, or its email already goes somewhere else.
+ * `later`: a job asks the provider, for a caller inside a transaction, which could still be rolled back.
+ */
+export async function addOwnDomain(
+  db: Database,
+  userId: string,
+  orgId: string,
+  typed: string,
+  { later = false } = {},
+): Promise<OwnDomain> {
+  await configurable(db, userId, orgId);
+  const server = agentMailServer();
+  if (!server?.own || !ownDomainAllowed(orgId)) throw off();
+  const { mail, own } = server;
+  const domain = domainName(typed);
+  const ours = [mail.domain, own.appHost];
+  if (!domain || ours.some((name) => under(domain, name) || under(name, domain))) throw invalid();
+  const had = await domainRow(db, orgId);
+  if (had && had.domain !== domain) {
+    throw new ConflictError("Remove the domain you have first", "agent_mail.domain_exists", { domain: had.domain });
+  }
+  if (had && had.state !== "expired") return view(db, had);
+  if (await holder(db, domain)) throw taken();
+  await underDailyLimit(db, orgId);
+
+  // No answer is no reason to refuse: it is looked at again before the domain is ready.
+  const [mx, home] = await Promise.all([own.dns.mx(domain).catch(() => []), mail.receivingMx().catch(() => null)]);
+  if (home && mx.some((r) => r.host && r.host !== home.host)) {
+    const suggestion = `agents.${domain}`;
+    throw new ConflictError(`Email for ${domain} already goes somewhere else`, "agent_mail.domain_has_email", {
+      suggestion,
+    });
+  }
+  const zone = await zoneOf(own, domain);
+
+  const row = await db.transaction(async (tx) => {
+    await lockName(tx, domain);
+    if (await holder(tx, domain)) throw taken();
+    const now = new Date();
+    const [other] = await tx
+      .update(agentMailDomains)
+      .set({ needsProof: true, nextCheckAt: now })
+      .where(and(eq(agentMailDomains.domain, domain), ne(agentMailDomains.orgId, orgId)))
+      .returning({ id: agentMailDomains.id });
+    // Asked for before, even by one that gave up since: its records may still be in DNS.
+    const isFirst = await rememberName(tx, `domain:${domain}`);
+    const needsProof = Boolean(other) || (had ? had.needsProof : !isFirst);
+    const start = {
+      state: "pending" as const,
+      needsProof,
+      zone,
+      proofFound: false,
+      createdAt: now,
+      expiresAt: new Date(now.getTime() + PENDING_MS),
+      nextCheckAt: new Date(now.getTime() + MINUTE_MS),
+    };
+    const [made] = had
+      ? await tx
+          .update(agentMailDomains)
+          .set(start)
+          .where(and(eq(agentMailDomains.id, had.id), eq(agentMailDomains.state, "expired")))
+          .returning()
+      : await tx
+          .insert(agentMailDomains)
+          .values({ ...start, orgId, domain, proof: randomBytes(20).toString("hex"), createdBy: userId })
+          .onConflictDoNothing({ target: agentMailDomains.orgId })
+          .returning();
+    if (made) await audited(tx, orgId, userId, "added", domain);
+    if (made && later) await enqueue(tx, checkJob(made.id));
+    return made ?? null;
+  });
+  if (row && !later) {
+    try {
+      await attach(db, server.mail, row);
+    } catch (error) {
+      if (error instanceof ConflictError || error instanceof ValidationError) {
+        await db
+          .delete(agentMailDomains)
+          .where(and(eq(agentMailDomains.id, row.id), eq(agentMailDomains.state, "pending")));
+        throw error;
+      }
+      // The provider's trouble, not the person's: the sweep asks again, and reports what won't pass.
+      if (!(error instanceof AgentMailError || error instanceof MailAuthError)) throw error;
+    }
+  }
+  const now = await domainRow(db, orgId);
+  // Removed while the provider was asked.
+  if (!now) throw new NotFoundError("The domain was removed", "agent_mail.no_domain");
+  return view(db, now);
+}
+
+async function holder(db: Executor, domain: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: agentMailDomains.id })
+    .from(agentMailDomains)
+    .where(and(eq(agentMailDomains.domain, domain), inArray(agentMailDomains.state, [...HELD])));
+  return Boolean(row);
+}
+
+/** Counted from the audit log, which adding and removing over and over doesn't empty. */
+async function underDailyLimit(db: Executor, orgId: string) {
+  const added = await db.$count(
+    auditLog,
+    and(
+      eq(auditLog.orgId, orgId),
+      gt(auditLog.createdAt, new Date(Date.now() - DAY_MS)),
+      eq(auditLog.action, AUDIT_ACTION),
+      sql`${auditLog.details}->>'op' = 'added'`,
+    ),
+  );
+  if (added >= ADDED_PER_DAY)
+    throw new TooManyError("Too many domains today, try again tomorrow", "agent_mail.domain_limit");
+}
+
+/**
+ * Has the provider know a pending domain, and keeps the records it wants. One domain there serves every workspace that
+ * waits for the name; one that is there and that no row of ours asked for is somebody else's, never taken over.
+ */
+async function attach(db: Database, mail: AgentMail, row: DomainRow): Promise<void> {
+  const { domain } = row;
+  const its = eq(agentMailDomains.id, row.id);
+  const others = and(eq(agentMailDomains.domain, domain), ne(agentMailDomains.id, row.id), agentMailDomains.asked);
+  const asked = async (which = others) => (await db.$count(agentMailDomains, which)) > 0;
+  // An earlier one of ours is being deleted there, with its inboxes: the sweep comes back.
+  if (!(await asked()) && (await releasing(db, AGENT_MAIL_DOMAIN_RELEASE_JOB, { domain }))) return;
+
+  const refuse = async (error: Error) => {
+    await db.update(agentMailDomains).set({ asked: false }).where(its);
+    return error;
+  };
+  let provider: AgentMailDomain | null;
+  const there = await mail.findDomain(domain);
+  if (there) {
+    // Read after the provider answered: whoever added it had said so here first.
+    if (!(await asked(or(others, and(its, agentMailDomains.asked))))) throw taken();
+    provider = await mail.verifyDomain(there);
+  } else {
+    await db.update(agentMailDomains).set({ asked: true }).where(its);
+    try {
+      provider = await mail.addDomain(domain);
+    } catch (error) {
+      if (!(error instanceof AgentMailError) || error.retryable) throw error;
+      if (error.code === "validation_error") throw await refuse(invalid());
+      if (error.code !== "domain_exists") throw await refuse(error);
+      // Another workspace's request got there first, or it is not ours at all.
+      const since = (await asked()) ? await mail.findDomain(domain) : null;
+      if (!since) throw await refuse(taken());
+      provider = await mail.verifyDomain(since);
+    }
+  }
+  if (!provider) return;
+  const records = recordsOf(domain, provider, await mail.receivingMx(), false);
+  const gone = Math.min(row.expiresAt.getTime(), new Date(provider.createdAt).getTime() + PENDING_MS);
+  const [kept] = await db
+    .update(agentMailDomains)
+    .set({ providerId: provider.id, asked: true, records, expiresAt: new Date(gone) })
+    .where(and(its, eq(agentMailDomains.state, "pending")))
+    .returning({ id: agentMailDomains.id });
+  if (!kept) await releaseDomain(db, { domain, providerId: provider.id, asked: true });
+}
+
+/** Queues the deletion of a domain at the provider, if it was ever asked for there. */
+async function releaseDomain(
+  tx: Executor,
+  { domain, providerId, asked }: Pick<DomainRow, "domain" | "providerId" | "asked">,
+) {
+  if (!asked) return;
+  await enqueue(tx, {
+    // Outlives the workspace's rows.
+    orgId: null,
+    kind: AGENT_MAIL_DOMAIN_RELEASE_JOB,
+    payload: { domain, providerId },
+    maxAttempts: RELEASE_ATTEMPTS,
+  });
+}
+
+/** The workspace's own domain goes at the provider too: for a transaction that deletes its row, after its addresses'. */
+export async function releaseOwnDomain(tx: Executor, orgId: string): Promise<void> {
+  const row = await domainRow(tx, orgId);
+  if (row) await releaseDomain(tx, row);
+}
+
+/** The job of `releaseDomain`. Nothing goes while another row of ours asked for the name: they share it. */
+export async function removeAtProvider(db: Database, domain: string, providerId: string | null): Promise<void> {
+  const server = agentMailServer();
+  if (!server) throw new AgentMailError("AGENT_MAIL_* is not set: this domain can't be deleted", true, "off");
+  if ((await db.$count(agentMailDomains, and(eq(agentMailDomains.domain, domain), agentMailDomains.asked))) > 0) return;
+  if (providerId) return server.mail.removeDomain(providerId);
+  // Asked for, and the answer never came. One that is verified was never waiting for this row: it is somebody's.
+  const found = await server.mail.findDomain(domain);
+  if (found && !(await server.mail.verifyDomain(found))?.verified) await server.mail.removeDomain(found);
+}
+
+const nextCheck = (row: DomainRow, now: Date) => {
+  const eager = now.getTime() - row.createdAt.getTime() < EAGER_MS;
+  const wait =
+    row.state === "pending"
+      ? eager
+        ? MINUTE_MS
+        : EAGER_MS
+      : row.state === "broken" || row.failingSince
+        ? HOUR_MS
+        : DAY_MS;
+  return new Date(now.getTime() + wait);
+};
+
+/** One try: the next look is a job of its own. */
+const checkJob = (domainId: string) => ({
+  orgId: null,
+  kind: AGENT_MAIL_DOMAIN_JOB,
+  payload: { domainId },
+  maxAttempts: 1,
+});
+
+/** Queues a look at each domain that is due one. Returns how many. */
+export async function queueDomainChecks(db: Database, now = new Date()): Promise<number> {
+  const server = agentMailServer();
+  if (!server?.own) return 0;
+  const due = await db
+    .select()
+    .from(agentMailDomains)
+    .where(
+      and(
+        ne(agentMailDomains.state, "expired"),
+        lte(agentMailDomains.nextCheckAt, now),
+        server.onlyOrgs ? inArray(agentMailDomains.orgId, server.onlyOrgs) : undefined,
+      ),
+    )
+    .orderBy(asc(agentMailDomains.nextCheckAt))
+    .limit(DUE_PER_TURN);
+  for (const row of due) {
+    await db.transaction(async (tx) => {
+      await tx
+        .update(agentMailDomains)
+        .set({ nextCheckAt: nextCheck(row, now) })
+        .where(eq(agentMailDomains.id, row.id));
+      await enqueue(tx, checkJob(row.id));
+    });
+  }
+  return due.length;
+}
+
+/** `Check now`, at most once in `CHECK_EVERY_MS`; sooner, it answers what the last look found. */
+export async function checkOwnDomain(db: Database, userId: string, orgId: string): Promise<OwnDomain> {
+  await configurable(db, userId, orgId);
+  const row = await domainRow(db, orgId);
+  if (!row) throw new NotFoundError("This workspace has no domain of its own", "agent_mail.no_domain");
+  await checkDomain(db, row.id).catch((error) => {
+    // The provider's trouble: the job reports it.
+    if (!(error instanceof AgentMailError || error instanceof MailAuthError)) throw error;
+  });
+  return view(db, (await domainRow(db, orgId)) ?? row);
+}
+
+/** Looks at a domain at the provider and in DNS, and moves it on: `pending` to `ready`, `ready` to `broken`, back. */
+export async function checkDomain(db: Database, id: string, now = new Date()): Promise<void> {
+  const server = agentMailServer();
+  if (!server?.own) return;
+  const [row] = await db
+    .update(agentMailDomains)
+    .set({ checkedAt: now })
+    .where(
+      and(
+        eq(agentMailDomains.id, id),
+        ne(agentMailDomains.state, "expired"),
+        or(
+          isNull(agentMailDomains.checkedAt),
+          lt(agentMailDomains.checkedAt, new Date(now.getTime() - CHECK_EVERY_MS)),
+        ),
+      ),
+    )
+    .returning();
+  if (!row) return;
+  try {
+    await look(db, server.mail, server.own, row, now);
+  } catch (error) {
+    if (error instanceof ConflictError || error instanceof ValidationError) return expire(db, row);
+    if (!(error instanceof AgentMailError && error.retryable)) throw error;
+    const wait = Math.max(error.retryAfterMs ?? 0, nextCheck(row, now).getTime() - now.getTime());
+    await db
+      .update(agentMailDomains)
+      .set({ nextCheckAt: new Date(now.getTime() + wait) })
+      .where(eq(agentMailDomains.id, row.id));
+  }
+}
+
+async function look(db: Database, mail: AgentMail, own: OwnDomains, row: DomainRow, now: Date): Promise<void> {
+  const its = and(eq(agentMailDomains.id, row.id), eq(agentMailDomains.state, row.state));
+  if (row.state === "pending" && now >= row.expiresAt) return expire(db, row);
+  if (!row.providerId) return attach(db, mail, row);
+  const provider = await mail.verifyDomain(row.providerId);
+  if (!provider && row.state === "pending") {
+    // Deleted there: the next look adds it again.
+    await db.update(agentMailDomains).set({ providerId: null, records: null }).where(its);
+    return;
+  }
+  if (provider?.verified && !provider.receiving) {
+    provider.receiving = await mail.receiveOn(row.providerId).then(
+      () => true,
+      (error) => {
+        if (error instanceof AgentMailError && !error.retryable) return false;
+        throw error;
+      },
+    );
+  }
+  const home = await mail.receivingMx();
+  // Null: no answer, which is never read as missing.
+  const mx = await own.dns.mx(row.domain).catch(() => null);
+  const best = mx?.filter((r) => r.priority === Math.min(...mx.map((m) => m.priority)));
+  // Every one of the most wanted, since senders pick any of a tie.
+  const receives = best ? best.length > 0 && best.every((r) => r.host === home.host) : null;
+  const proof = proofRecord(row);
+  const proofFound = row.needsProof && (await own.dns.txt(proof.name).catch((): string[] => [])).includes(proof.value);
+  const wasFound = row.records?.some((r) => r.purpose === "receive" && r.found) ?? false;
+  const records = provider
+    ? recordsOf(row.domain, provider, home, receives ?? wasFound)
+    : (row.records?.map((r) => ({ ...r, found: false })) ?? null);
+  const sends = Boolean(
+    provider?.verified && provider.receiving && records?.every((r) => r.found || r.optional || r.purpose === "receive"),
+  );
+  const works = sends && receives === true;
+
+  if (row.state === "pending") {
+    if (works) return becomeReady(db, { ...row, records, proofFound }, now);
+    await db.update(agentMailDomains).set({ records, proofFound }).where(its);
+    return;
+  }
+  if (works) {
+    await db.transaction(async (tx) => {
+      const ready = {
+        state: "ready" as const,
+        records,
+        failingSince: null,
+        nextCheckAt: new Date(now.getTime() + DAY_MS),
+      };
+      const [kept] = await tx.update(agentMailDomains).set(ready).where(its).returning();
+      // Also what brings along an agent the last move missed.
+      if (kept?.inUse) await queueMove(tx, row.orgId);
+    });
+    return;
+  }
+  const failed = !sends || receives === false;
+  const since = failed ? (row.failingSince ?? now) : row.failingSince;
+  const broken = failed && now.getTime() - (since?.getTime() ?? now.getTime()) >= HOUR_MS;
+  await db
+    .update(agentMailDomains)
+    .set({
+      records,
+      failingSince: since,
+      nextCheckAt: new Date(now.getTime() + HOUR_MS),
+      ...(broken ? { state: "broken" as const } : {}),
+    })
+    .where(its);
+}
+
+/** The one step that gives a workspace its domain: with the name locked, by what its row asks for at that moment. */
+async function becomeReady(db: Database, looked: DomainRow, now: Date): Promise<void> {
+  await db.transaction(async (tx) => {
+    await lockName(tx, looked.domain);
+    const [row] = await tx
+      .select()
+      .from(agentMailDomains)
+      .where(
+        and(
+          eq(agentMailDomains.id, looked.id),
+          eq(agentMailDomains.state, "pending"),
+          eq(agentMailDomains.providerId, looked.providerId ?? ""),
+        ),
+      )
+      .for("update");
+    if (!row) return;
+    const { records, proofFound } = looked;
+    // Asked for by another workspace since we looked: the next look has the proof to look for.
+    const ready = (!row.needsProof || proofFound) && !(await holder(tx, row.domain));
+    await tx
+      .update(agentMailDomains)
+      .set({
+        records,
+        proofFound,
+        ...(ready ? { state: "ready" as const, readyAt: now, nextCheckAt: new Date(now.getTime() + DAY_MS) } : {}),
+      })
+      .where(eq(agentMailDomains.id, row.id));
+    if (!ready) return;
+    await tx
+      .update(agentMailDomains)
+      .set(EXPIRED)
+      .where(and(eq(agentMailDomains.domain, row.domain), ne(agentMailDomains.id, row.id)));
+  });
+}
+
+const EXPIRED = { state: "expired" as const, providerId: null, asked: false, records: null, proofFound: false };
+
+async function expire(db: Database, row: DomainRow): Promise<void> {
+  await db.transaction(async (tx) => {
+    const waiting = and(eq(agentMailDomains.id, row.id), eq(agentMailDomains.state, "pending"));
+    const [had] = await tx.select().from(agentMailDomains).where(waiting).for("update");
+    if (!had) return;
+    await tx.update(agentMailDomains).set(EXPIRED).where(waiting);
+    await releaseDomain(tx, had);
+  });
+}
+
+const queueMove = (tx: Executor, orgId: string) =>
+  enqueue(tx, { orgId: null, kind: AGENT_MAIL_MOVE_JOB, payload: { orgId } });
+
+/** Puts the agents' addresses on the domain, or back on the server's: a job moves them. */
+export async function setOwnDomainInUse(
+  db: Database,
+  userId: string,
+  orgId: string,
+  inUse: boolean,
+): Promise<OwnDomain> {
+  await configurable(db, userId, orgId);
+  const row = await db.transaction(async (tx) => {
+    const [had] = await tx.select().from(agentMailDomains).where(eq(agentMailDomains.orgId, orgId)).for("update");
+    if (!had) throw new NotFoundError("This workspace has no domain of its own", "agent_mail.no_domain");
+    if (had.inUse === inUse) return had;
+    if (inUse && had.state !== "ready") {
+      throw new ConflictError("The domain's records are not all there yet", "agent_mail.domain_not_ready");
+    }
+    const [changed] = await tx
+      .update(agentMailDomains)
+      .set({ inUse })
+      .where(eq(agentMailDomains.id, had.id))
+      .returning();
+    await audited(tx, orgId, userId, inUse ? "used" : "stopped", had.domain);
+    await queueMove(tx, orgId);
+    return changed ?? had;
+  });
+  return view(db, row);
+}
+
+/** The job of `queueMove`: a transaction each, so nobody waits for a whole workspace. */
+export async function moveAgents(db: Database, orgId: string, now = new Date()): Promise<void> {
+  const row = await domainRow(db, orgId);
+  const failures: unknown[] = [];
+  let asked = 0;
+  for (let after = FIRST_ID; ; ) {
+    const [table, which] = unsettled(orgId, row);
+    const page = await db
+      .select({ id: agentAddresses.agentId })
+      .from(table)
+      .where(and(which, gt(agentAddresses.agentId, after)))
+      .orderBy(asc(agentAddresses.agentId))
+      .limit(AGENTS_PER_PAGE);
+    for (const { id } of page) {
+      const at = new Date(now.getTime() + Math.floor(asked / MOVED_AT_ONCE) * MOVE_EVERY_MS);
+      const isAsked = await db
+        .transaction((tx) => settleAddress(tx, { id, orgId }, at))
+        .catch((error) => void failures.push(error));
+      if (isAsked) asked++;
+    }
+    after = page.at(-1)?.id ?? after;
+    if (page.length < AGENTS_PER_PAGE) break;
+  }
+  if (failures.length > 0) throw failures[0];
+}
+
+/**
+ * Lets the domain go. Its agents are back on the server's own at once, and what they said by email stays readable there,
+ * though nobody can go on with it (`isGoneThread`): the provider deletes the inboxes with the domain.
+ */
+export async function removeOwnDomain(db: Database, userId: string, orgId: string): Promise<void> {
+  await configurable(db, userId, orgId);
+  await db.transaction(async (tx) => {
+    // The order `settleAddress` locks them in: the settings, the domain, the agents, their addresses.
+    await workspaceMailSlug(tx, orgId);
+    const [row] = await tx.select().from(agentMailDomains).where(eq(agentMailDomains.orgId, orgId)).for("update");
+    if (!row) return;
+    await tx.update(agentMailDomains).set({ inUse: false }).where(eq(agentMailDomains.id, row.id));
+    const its = eq(agentAddresses.domainId, row.id);
+    const onIt = await tx.select({ id: agentAddresses.agentId }).from(agentAddresses).where(its);
+    // ponytail: one transaction for them all; only an agent made while it was in use has an address to be given here.
+    for (const { id } of onIt) await settleAddress(tx, { id, orgId });
+    // Whoever's other address has no inbox yet writes from it all the same: this one is going.
+    const left = tx
+      .select({ id: agentAddresses.agentId })
+      .from(agentAddresses)
+      .where(and(its, agentAddresses.isCurrent));
+    const others = and(
+      isNull(agentAddresses.domainId),
+      inArray(
+        agentAddresses.agentId,
+        (await left).map((a) => a.id),
+      ),
+    );
+    await tx.update(agentAddresses).set({ isCurrent: false }).where(its);
+    await tx.update(agentAddresses).set({ isCurrent: true }).where(others);
+
+    const back = sql`from ${agentAddresses} old join ${agentAddresses} home
+      on home.agent_id = old.agent_id and home.domain_id is null where old.domain_id = ${row.id}`;
+    await tx.execute(sql`update ${agentMailThreads} t set address_id = home.id,
+      provider_thread_id = ${GONE} || t.provider_thread_id ${back} and t.address_id = old.id`);
+    await tx.execute(sql`update ${agentMailItems} i set state = 'failed', reason = 'address_gone'
+      from ${agentAddresses} old where old.domain_id = ${row.id} and i.address_id = old.id and i.state = 'sending'`);
+    // One email to both addresses of an agent is there once already; the other copy keeps its conversation alone.
+    await tx.execute(sql`update ${agentMailItems} i set address_id = home.id ${back} and i.address_id = old.id
+      and not exists (select 1 from ${agentMailItems} same
+        where same.address_id = home.id and same.provider_email_id = i.provider_email_id)`);
+    await releaseAddresses(tx, its);
+    await tx.delete(agentAddresses).where(its);
+    await releaseDomain(tx, row);
+    await tx.delete(agentMailDomains).where(eq(agentMailDomains.id, row.id));
+    await audited(tx, orgId, userId, "removed", row.domain);
+  });
+}

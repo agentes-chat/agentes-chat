@@ -2,7 +2,7 @@ import { and, asc, type Database, eq, inArray, isNull, lt, or, rowsOf, type SQL,
 import { openOrg } from "../standing";
 import { type AgentAddress, agentMailServer, giveAddress, provisionAgain } from "./addresses";
 
-const { agentAddresses } = schema;
+const { agentAddresses, agentMailDomains } = schema;
 
 /** Inboxes asked for in one turn: at one a minute, half of what the provider creates in an hour stays for new agents. */
 export const INBOXES_PER_TURN = 5;
@@ -92,6 +92,9 @@ async function retryInboxes(db: Database, onlyOrgs: string[] | null, now: Date):
         agentAddresses.enabled,
         onlyOrgs ? inArray(agentAddresses.orgId, onlyOrgs) : undefined,
         or(before("creating", STUCK_MS), before("failed", FAILED_RETRY_MS)),
+        // On a domain that isn't working, no inbox can be made.
+        sql`(${agentAddresses.domainId} is null or exists (select 1 from ${agentMailDomains}
+          where ${agentMailDomains.id} = ${agentAddresses.domainId} and ${agentMailDomains.state} = 'ready'))`,
       ),
     )
     .orderBy(asc(agentAddresses.updatedAt))
