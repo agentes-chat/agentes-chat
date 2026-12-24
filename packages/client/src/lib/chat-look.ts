@@ -128,16 +128,21 @@ export const opensAtLastRead = (prefs: ChatPrefs | undefined, unread: number) =>
   openAtOf(prefs) === "read" && unread > 0;
 
 /**
- * The first message that landed after `lastReadAt` and isn't mine: where the "Novas" line goes. Null: none in what's
- * loaded.
+ * The first message that landed after `lastReadAt` and isn't mine: where the "Novas" line goes. An agent's answer to my
+ * own AI app (`meta.answersAppOf`, the engine's) isn't unread for me. Null: none in what's loaded.
  */
 export function firstUnreadId(
-  messages: readonly Pick<Message, "id" | "author" | "createdAt">[],
+  messages: readonly (Pick<Message, "id" | "author" | "createdAt"> & { meta?: Message["meta"] })[],
   lastReadAt: string | null | undefined,
   meId: string | null,
 ): string | null {
   const after = lastReadAt ? Date.parse(lastReadAt) : -Infinity;
-  const first = messages.find((m) => landedAfter(m, after) && !(m.author.type === "person" && m.author.id === meId));
+  const first = messages.find(
+    (m) =>
+      landedAfter(m, after) &&
+      !(m.author.type === "person" && m.author.id === meId) &&
+      !(meId && m.meta?.answersAppOf === meId),
+  );
   return first?.id ?? null;
 }
 
@@ -145,25 +150,27 @@ export function firstUnreadId(
  * A conversation opened with something unread and nothing new at its end: the unread is a reply in a thread, which
  * the conversation shows as one line under the thread's root. The root to bring into view: the thread whose last
  * reply (not mine) is the latest after `lastReadAt`, among the roots in `messages` (the latest page, its own rows,
- * no replies). Null: something new is in the conversation itself, no thread has a reply since, or its root is older
- * than the latest page: a reply in a weeks-old thread would land the person on a message read long ago, so the
- * conversation opens at its end and the thread's line and the Threads mark carry the unread.
+ * no replies), one with something for me (`unread`) before the others. Null: something new is in the conversation
+ * itself, no thread has a reply since, or its root is older than the latest page: a reply in a weeks-old thread would
+ * land the person on a message read long ago, so the conversation opens at its end and the thread's line and the
+ * Threads mark carry the unread.
  */
 export function unreadThreadRootId(
-  messages: readonly Pick<Message, "id" | "author" | "createdAt">[],
-  threads: readonly Pick<ThreadInfo, "id" | "lastMessage">[],
+  messages: Parameters<typeof firstUnreadId>[0],
+  threads: readonly Pick<ThreadInfo, "id" | "lastMessage" | "unread">[],
   lastReadAt: string | null | undefined,
   meId: string | null,
 ): string | null {
   if (firstUnreadId(messages, lastReadAt, meId)) return null;
   const after = lastReadAt ? Date.parse(lastReadAt) : -Infinity;
   const drawn = new Set(messages.map((m) => m.id));
-  let found: { id: string; at: number } | null = null;
+  let found: { id: string; at: number; mine: boolean } | null = null;
   for (const x of threads) {
     const last = x.lastMessage;
     if (!last || !drawn.has(x.id) || (last.author.type === "person" && last.author.id === meId)) continue;
     const at = Date.parse(last.createdAt);
-    if (at > after && (!found || at > found.at)) found = { id: x.id, at };
+    const mine = (x.unread ?? 0) > 0;
+    if (at > after && (!found || (mine === found.mine ? at > found.at : mine))) found = { id: x.id, at, mine };
   }
   return found?.id ?? null;
 }

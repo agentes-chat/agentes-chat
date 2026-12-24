@@ -94,7 +94,8 @@
   flex: 0 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--space-6) var(--space-6) 0;
+  /* Its last control's focus ring has room under it, which the footer's own padding gives back. */
+  padding: var(--space-6) var(--space-6) var(--space-1);
   display: flex;
   flex-direction: column;
 }
@@ -102,7 +103,7 @@
   margin: 0;
 }
 /* The rhythm: 16 between blocks; the label 8 over the title, the lead 8 under it, the content 24 under the head. */
-.dk-sh__body > * + * {
+.dk-sh__body > :where(:not(:first-child)) {
   margin-top: var(--space-4);
 }
 .dk-sh__body > .dk-sh__step + .dk-sh__title,
@@ -206,7 +207,7 @@
   align-items: center;
   column-gap: var(--space-4);
   row-gap: var(--space-3);
-  padding: var(--space-6);
+  padding: calc(var(--space-6) - var(--space-1)) var(--space-6) var(--space-6);
 }
 .dk-sh__help {
   flex: 1 1 auto;

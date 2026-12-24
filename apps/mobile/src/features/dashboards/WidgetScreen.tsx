@@ -1,4 +1,5 @@
 import {
+  opensComputer,
   useAllowWidget,
   useAskWidgetChange,
   useBuildOnceAi,
@@ -309,7 +310,7 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
                 aiWay ? (
                   <View style={styles.failure}>
                     {"connect" in aiWay ? (
-                      <Button size="sm" variant="secondary" label={t("noAi.action")} onPress={aiWay.connect} />
+                      <Button size="sm" variant="secondary" label={t("connectAi.title.any")} onPress={aiWay.connect} />
                     ) : (
                       <Text variant="footnote" tone="muted" style={styles.grow}>
                         {aiWay.locked}
@@ -451,7 +452,7 @@ function WaitFix({ agentId, wait }: { agentId: string; wait: WidgetWait }) {
   const owner = owns(dir.anyAgent(agentId));
   // Its budget for who manages the agent (the server's `canManage`); its AI for them and its owner.
   const fix = widgetWaitFix(wait, { admin: managesAgent(dir.agentById.get(agentId)), owner });
-  const watches = useDesktopStatus(orgId, agentId, { enabled: fix === "openComputer" }).isSuccess;
+  const watches = opensComputer(useDesktopStatus(orgId, agentId, { enabled: fix === "openComputer" }));
   if (!fix || (fix === "openComputer" && !watches)) return null;
   const go = fix === "openComputer" ? openComputer : fix === "raiseBudget" ? openAgentEdit : openAgentAi;
   return (

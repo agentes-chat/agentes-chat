@@ -18,10 +18,12 @@ import {
   sql,
 } from "@agenteschat/db";
 import { isEveryoneWord, mentionsEveryone, unquoted } from "@agenteschat/i18n/everyone";
-import { CHANNEL_REF } from "@agenteschat/ui/channel-refs";
+import { HANDLE_END } from "@agenteschat/tokens/handle-end";
+import { CHANNEL_REF, channelRefNames } from "@agenteschat/ui/channel-refs";
 import { plainLine } from "@agenteschat/ui/markdown";
 import { type AgentActionView, actionsFor } from "./agent-actions";
 import { currentHandles } from "./agents";
+import { askedByAppOf } from "./app-asker";
 import { type ArtifactDeps, fileFacts, withDeletedArtifacts } from "./artifacts";
 import { audienceSql, notifyBlocked } from "./audience";
 import { missionPrincipal, principalColumns, principalOfRun } from "./authority";
@@ -47,6 +49,7 @@ import {
   authorIdOf,
   INTEGRATION_DELIVERY_ATTEMPTS,
   INTEGRATION_DELIVERY_JOB,
+  teamOnlySql,
 } from "./integrations/author";
 import { type EveryoneAnswer, everyoneShape, type Judge, personMentionAddressees } from "./judge";
 import { PLATFORM_CAP } from "./limits";
@@ -65,6 +68,7 @@ import { isMediaAfterReply, isStickerMood, type MessageMedia, mediaOf, mediaSett
 import { type MessageMemory, memoriesFor } from "./message-memories";
 import { ownTyped } from "./message-origin";
 import { readableBody, voiceOf } from "./message-preview";
+import { fold } from "./names-in";
 import { agentOnlyNoticeSql, quietNoticeSql, repliesCountSql } from "./notices";
 import { can } from "./organizations";
 import { maySql } from "./permissions";
@@ -423,7 +427,7 @@ function decisionOf(strategy: string | undefined, authorUserId: string | null): 
 }
 
 /** An `@handle` token: its handle is the second group. */
-const MENTION_TOKEN = /(^|[^\w@.])@([a-zA-Z0-9][a-zA-Z0-9_-]{1,31})(?![\w@-])/g;
+const MENTION_TOKEN = new RegExp(`(^|[^\\w@.])@([a-zA-Z0-9][a-zA-Z0-9_-]{1,31})${HANDLE_END}`, "g");
 
 /** `@handle` tokens in a message, lower-cased and de-duplicated. Emails (`a@b.c`) and quoted lines (`> …`) are not mentions. */
 export function parseMentionHandles(body: string): string[] {
@@ -437,12 +441,22 @@ export function parseMentionHandles(body: string): string[] {
 /** Code and links, as the apps show them (a fence nobody closed runs to the end): what stands there stays as written. */
 const CODE_OR_LINK = /```[\s\S]*?(?:```|$)|`[^`\n]+`|\[[^\]]*\]\([^)\s]*\)|https?:\/\/\S+/;
 
+/** What stands around an `@Name`: no letter that would make it part of a word, an address, a package or a domain. */
+const BEFORE_NAME = "(^|[^\\p{L}\\p{N}\\p{M}_@./])";
+const AFTER_NAME = "(?![\\p{L}\\p{N}\\p{M}_@/-]|\\.[\\p{L}\\p{N}])";
+/** One `@word` in any letters and accents, code and links aside. */
+const ACCENTED_MENTION = new RegExp(
+  `${CODE_OR_LINK.source}|${BEFORE_NAME}@([\\p{L}\\p{N}][\\p{L}\\p{N}\\p{M}_-]*)${AFTER_NAME}`,
+  "gu",
+);
+
 /**
  * An agent's text with each `@Full Name` of a person among `members` as their `@handle`, its real mention: agents write
  * the names they read, and a mention is one word. Only the whole name, the longest one first, ignoring case. A name two
  * members share, or the full name of someone outside the conversation (`outsiders`), mentions nobody: it loses its @, or
  * `@Ana` of `@Ana Souza` would reach whoever holds that handle. A name that is also a member's handle already mentions
- * them, and code, links and package scopes (`@ana/kit`) stay as written.
+ * them, a person's handle written with its accents (`@João`) is that handle, and code, links and package scopes
+ * (`@ana/kit`) stay as written.
  */
 export function mentionsByName(
   body: string,
@@ -457,24 +471,33 @@ export function mentionsByName(
   }
   // One word is a handle's business, whoever holds it.
   const elsewhere = outsiders.map((n) => key(n ?? "")).filter((n) => n.includes(" "));
-  if (named.size === 0 && elsewhere.length === 0) return body;
   const handles = new Set(members.map((m) => m.handle));
+  const people = new Set(members.flatMap((m) => (m.person && m.handle ? [m.handle] : [])));
+  // `@João` for `@joao`: a mention is ASCII, so as written it would name nobody, or whoever is `@jo`.
+  const accented = (word: string) => {
+    const handle = fold(word);
+    return handle !== word.toLowerCase() && people.has(handle) ? handle : undefined;
+  };
+  const byHandle = (text: string) =>
+    text.replace(ACCENTED_MENTION, (whole, before: string | undefined, word: string | undefined) => {
+      const handle = word && accented(word);
+      return handle ? `${before}@${handle}` : whole;
+    });
+  if (named.size === 0 && elsewhere.length === 0) return byHandle(body);
   const names = [...new Set([...named.keys(), ...elsewhere].flatMap((n) => [n, n.normalize("NFD")]))]
     .sort((a, b) => b.length - a.length)
     .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
     .join("|");
-  const mention = new RegExp(
-    `${CODE_OR_LINK.source}|(^|[^\\p{L}\\p{N}_@./])@(${names})(?![\\p{L}\\p{N}_@/-]|\\.[\\p{L}\\p{N}])`,
-    "giu",
-  );
-  return body.replace(mention, (whole, before: string | undefined, written: string | undefined) => {
+  const mention = new RegExp(`${CODE_OR_LINK.source}|${BEFORE_NAME}@(${names})${AFTER_NAME}`, "giu");
+  const byName = body.replace(mention, (whole, before: string | undefined, written: string | undefined) => {
     if (written === undefined) return whole;
     const name = key(written);
     if (handles.has(name)) return whole;
     const [one, other] = named.get(name) ?? [];
-    if (!one || other) return `${before}${written}`;
+    if (!one || other) return accented(written) ? whole : `${before}${written}`;
     return one.person && one.handle ? `${before}@${one.handle}` : whole;
   });
+  return byHandle(byName);
 }
 
 /**
@@ -506,7 +529,7 @@ export function mentionsAsNames(
   for (const m of [...members].sort((a, b) => Number(a.person) - Number(b.person))) {
     if (m.handle) nameOf.set(m.handle.toLowerCase(), m.name?.trim() ?? "");
   }
-  const mention = new RegExp(`${CODE_OR_LINK.source}|(^|[^\\w@./])@([a-zA-Z0-9][a-zA-Z0-9_-]{1,31})(?![\\w@-])`, "g");
+  const mention = new RegExp(`${CODE_OR_LINK.source}|(^|[^\\w@./])@([a-zA-Z0-9][a-zA-Z0-9_-]{1,31})${HANDLE_END}`, "g");
   return body.replace(mention, (whole, before: string | undefined, handle: string | undefined) => {
     if (handle === undefined || isEveryoneWord(handle)) return whole;
     const name = nameOf.get(handle.toLowerCase());
@@ -543,6 +566,9 @@ async function withNamedMentions(tx: Executor, input: NewMessage, body: string) 
   );
 }
 
+/** The most names one message looks channels up by: in a script that runs on, a word gives one per letter. */
+const MAX_CHANNEL_NAMES = 1000;
+
 /**
  * `#name` channel references in a message, lower-cased and de-duplicated, outside code and links (they stay as
  * typed), by the rule the apps share (`CHANNEL_REF`).
@@ -554,9 +580,10 @@ export function parseChannelNames(body: string): string[] {
     .replace(/\[[^\]]*\]\([^)\s]*\)|https?:\/\/\S+/g, " ");
   const found = new Set<string>();
   for (const match of prose.matchAll(CHANNEL_REF)) {
-    if (match[2]) found.add(match[2].toLowerCase());
+    for (const name of channelRefNames(match[2] ?? "")) found.add(name);
+    if (found.size >= MAX_CHANNEL_NAMES) break;
   }
-  return [...found];
+  return [...found].slice(0, MAX_CHANNEL_NAMES);
 }
 
 /**
@@ -566,7 +593,7 @@ export function parseChannelNames(body: string): string[] {
  * match the channel by its current name.
  */
 function channelRefsSql(orgId: string, channelId: string, names: string[]) {
-  // Names match [a-z0-9_-]: safe as an array literal.
+  // Names hold letters, digits, - and _ (`CHANNEL_REF`): safe as an array literal.
   return sql`coalesce((select jsonb_build_object('channelRefs', jsonb_object_agg(c.name, c.id)) from ${channels} c
       where c.org_id = ${orgId}::uuid and c.kind = 'channel' and c.name = any(${`{${names.join(",")}}`}::text[])
         and (c.visibility = 'public' or c.id = ${channelId}::uuid)
@@ -667,7 +694,8 @@ export async function unreachedPeople(
   input: { orgId: string; channelId: string; body: string },
 ): Promise<string[]> {
   if (!input.body.includes("@")) return [];
-  const handles = parseMentionHandles(input.body);
+  // `@João` is `@joao`, as `mentionsByName` reads it.
+  const handles = parseMentionHandles(fold(input.body));
   const rows = rowsOf<{ handle: string }>(
     await db.execute(sql`select om.handle from ${schema.organizationMembers} om
       join ${schema.users} on ${schema.users.id} = om.user_id
@@ -1121,6 +1149,8 @@ export async function insertMessageWithRuns(
   const sealedWords = ofRunId ? inertLinks(body) : body;
   // The runs at work here it may join: only those serving the same principal (ADR 0053 §9, addendum of 2026-12-10).
   const joinable = deliver ? await joinableRuns(tx, input, id) : "{}";
+  // Who asked for it through their own AI app, which reads it: no news for them, unless it names them.
+  const askedByApp = await askedByAppOf(tx, input);
   const rows = rowsOf<RawMessage>(
     await tx.execute(sql`with archived as (
         -- An archived thread is read only for people and integration apps (ADR 0029); an agent's run already going
@@ -1248,7 +1278,8 @@ export async function insertMessageWithRuns(
           and q.id = (select id from candidates
             where (select count(distinct run_id) from candidates) = 1
               and (accepts_text or (matches_option and (select count(*) from candidates where matches_option) = 1))
-            order by created_at desc, id desc limit 1)
+            -- The option they typed names its question. Any other words answer the oldest, the card in front of them.
+            order by (matches_option and (select count(*) from candidates where matches_option) = 1) desc, created_at, id limit 1)
           and (${threadId}::uuid is null or exists (
             select 1 from ${messages} r where r.id = ${threadId}::uuid and r.org_id = ${input.orgId}::uuid
               and r.channel_id = ${input.channelId}::uuid and r.thread_id is null))
@@ -1415,7 +1446,8 @@ export async function insertMessageWithRuns(
           coalesce((select array_agg(user_id) from (select user_id from mentioned_people
             union select user_id from task_readers_named) mp), '{}'::text[]),
           -- Only this statement says a message mentions everyone.
-          (${JSON.stringify(input.meta ?? {})}::jsonb - 'mentionsEveryone' - 'everyoneAgentIds' - 'everyoneShape' - 'replyToWorkId')
+          (${JSON.stringify(input.meta ?? {})}::jsonb - 'mentionsEveryone' - 'everyoneAgentIds' - 'everyoneShape' - 'replyToWorkId'
+              - 'answersAppOf')
             || coalesce((select jsonb_build_object('mentionsEveryone', true)
                 || jsonb_strip_nulls(jsonb_build_object('everyoneShape',
                   ${JSON.stringify(input.meta ?? {})}::jsonb -> 'everyoneShape')) from everyone), '{}'::jsonb)
@@ -1424,6 +1456,9 @@ export async function insertMessageWithRuns(
                 having count(*) > 0), '{}'::jsonb)
             || ${channelNames.length > 0 ? channelRefsSql(input.orgId, input.channelId, channelNames) : sql`'{}'::jsonb`}
             || coalesce((select jsonb_build_object('answersQuestionId', id) from answered), '{}'::jsonb)
+            || case when ${askedByApp}::text is not null and ${askedByApp}::text not in (
+                  select user_id from mentioned_people union select user_id from task_readers_named)
+                then jsonb_build_object('answersAppOf', ${askedByApp}::text) else '{}'::jsonb end
             || coalesce((select jsonb_build_object('replyToWorkId', id) from work_target), '{}'::jsonb)
             -- For an agent's background work, answered by its own reply turn: nobody routes it again.
             || coalesce((select jsonb_build_object('forWork', true) from work_thread limit 1), '{}'::jsonb)
@@ -1518,6 +1553,7 @@ export async function insertMessageWithRuns(
         join ${schema.integrationApps} ia on ia.id = iac.app_id
         where m.author_type = 'agent' and not ${handOffResult}::boolean and m.body <> '' and ia.webhook_url is not null and ia.token_hash is not null
           and m.meta -> 'notice' is null and coalesce(m.meta ->> 'confidential', '') <> 'true'
+          and not ${teamOnlySql(sql`m.meta`)}
         on conflict do nothing
         returning id
       ), assess as (

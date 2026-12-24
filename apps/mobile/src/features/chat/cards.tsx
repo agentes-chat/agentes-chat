@@ -44,6 +44,7 @@ import { firstName, joinNames, nextLabel, whenAt } from "@agenteschat/client/lib
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { MAX_MESSAGE_LENGTH } from "@agenteschat/client/lib/message-length";
 import { breaksAfterSlashes } from "@agenteschat/client/lib/text";
+import { plainInline } from "@agenteschat/ui/markdown";
 import { type ReactNode, useContext, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -94,7 +95,7 @@ import { useColors, useNow, useOrgId, useWhen } from "../shared/hooks";
 import { agentLook, genderOf } from "../shared/logic";
 import { approvalOwnerOf, ownerNameIn } from "../shared/owner";
 import { PromptForm } from "../shared/PromptForm";
-import { successHaptic, useSurface } from "../shared/parts";
+import { MentionCount, successHaptic, useSurface } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
 import {
   type AskAnswer,
@@ -981,7 +982,7 @@ export function AskChoices({
             disabled={busy}
             onPress={() => onPick(i)}
             accessibilityRole="button"
-            accessibilityLabel={[o.mark, o.label, o.detail].filter(Boolean).join(". ")}
+            accessibilityLabel={[o.mark, o.label, o.detail && plainInline(o.detail)].filter(Boolean).join(". ")}
             accessibilityState={{ selected: on, disabled: busy }}
             style={row(on, true)}
             contentStyle={styles.opt}
@@ -998,7 +999,7 @@ export function AskChoices({
                 </Text>
                 {o.detail ? (
                   <Text variant="footnote" style={{ color: on ? c.bg : c.muted }}>
-                    {o.detail}
+                    <Spans inline={parseInline(o.detail)} ink={on ? c.bg : undefined} />
                   </Text>
                 ) : null}
               </View>
@@ -1056,15 +1057,18 @@ export function ThreadLink({ thread }: { thread: ThreadInfo }) {
   const tone = state ? threadWorkTone(state) : null;
   // At work, its worker's face leads, in its aura: the one sign of its work (ADR 0084 §26).
   const worker = tone === "working" ? thread.worker : null;
+  const works = (f: { type: string; id: string | null }) => f.type === "agent" && f.id === worker;
   const faces = worker
-    ? [
-        { type: "agent" as const, id: worker },
-        ...threadFaces(thread.participants, 3).filter((f) => !(f.type === "agent" && f.id === worker)),
-      ].slice(0, 2)
+    ? [{ type: "agent" as const, id: worker }, ...threadFaces(thread.participants, 3).filter((f) => !works(f))].slice(
+        0,
+        2,
+      )
     : threadFaces(thread.participants, 2);
   const work = state ? threadWorkWord(t, state, { at: thread.laterAt, locale: i18n.language, now }) : null;
   // A return already says when it comes. Give a personal request room for "Waiting for you" on a narrow phone.
   const held = state && state !== "later" && state !== "needsYou" ? workTime(i18n.language, thread.since, now) : null;
+  const unread = thread.unread ?? 0;
+  const forYou = unread > 0 ? t("shell.unreadForYou", { count: unread }) : null;
   // From the touch on: its replies load while the finger is down, so it opens on them, at its end.
   const prefetch = usePrefetchConversation(useOrgId());
   return (
@@ -1072,7 +1076,9 @@ export function ThreadLink({ thread }: { thread: ThreadInfo }) {
       onPressIn={() => prefetch(thread.channelId, thread.id)}
       onPress={() => router.push(chatHref(thread.channelId, thread.id))}
       accessibilityRole="button"
-      accessibilityLabel={[t("mobile.chat.replies", { count: thread.replyCount }), work].filter(Boolean).join(". ")}
+      accessibilityLabel={[t("mobile.chat.replies", { count: thread.replyCount }), work, forYou]
+        .filter(Boolean)
+        .join(". ")}
       // A 36-point link under the message: the slop gives it the 44 a finger needs.
       hitSlop={{ top: (TOUCH - THREAD_LINK) / 2, bottom: (TOUCH - THREAD_LINK) / 2 }}
       // As wide as its words: the press area keeps the link's size.
@@ -1080,15 +1086,9 @@ export function ThreadLink({ thread }: { thread: ThreadInfo }) {
       style={[styles.tlinkBox, surface, cardCorners]}
       contentStyle={styles.tlink}
     >
-      <FacePile size={20} ground={surface.backgroundColor} style={styles.faces}>
+      <FacePile size={20} ground={surface.backgroundColor} atWork={faces.map(works)} style={styles.faces}>
         {faces.map((f) => (
-          <Face
-            key={`${f.type}:${f.id}`}
-            who={f}
-            size={20}
-            live={false}
-            mode={f.type === "agent" && f.id === worker ? "run" : "idle"}
-          />
+          <Face key={`${f.type}:${f.id}`} who={f} size={20} live={false} mode={works(f) ? "run" : "idle"} />
         ))}
       </FacePile>
       {thread.replyCount > 0 ? (
@@ -1135,6 +1135,7 @@ export function ThreadLink({ thread }: { thread: ThreadInfo }) {
           {state ? ` · ${held}` : ` · ${when.short(thread.lastActivityAt)}`}
         </Text>
       ) : null}
+      {forYou ? <MentionCount count={unread} said={forYou} /> : null}
       <Disclosure />
     </PressScale>
   );
@@ -1322,7 +1323,7 @@ export function ThreadReplyingLink({
       contentStyle={styles.tlink}
     >
       {/* Each replying agent's face in its own aura (ADR 0084 §26), never one sign in the first one's colour. */}
-      <FacePile size={20} ground={surface.backgroundColor} style={styles.faces}>
+      <FacePile size={20} ground={surface.backgroundColor} atWork={agentIds.map(() => true)} style={styles.faces}>
         {agentIds.slice(0, 2).map((id) => (
           <Face key={id} who={{ type: "agent", id }} size={20} live={false} mode="run" />
         ))}

@@ -4,7 +4,7 @@ import { approval, notification } from "./fixtures";
 
 const { ActivityScreen } = await import("../../src/features/activity/ActivityScreen");
 
-const FILTERS = ["All", "Waiting on you", "Mentions", "Unread", "Decided requests", "Agent improvements", "Done"];
+const FILTERS = ["All", "Waiting for you", "Mentions", "Unread", "Decided requests", "Agent improvements", "Done"];
 
 /** One unread mention, a request that waits and two decided ones, the older first. */
 function inbox() {
@@ -55,4 +55,20 @@ test("the decided requests are their own list: how each ended, the newest first,
   expect(words()).not.toContain("João");
   await press(/In line/);
   expect(phone.opened).toEqual(["/approval/new"]);
+});
+
+test("a routine whose agent's AI can't run on its computer says so, never that it waits for the computer", async () => {
+  const state = seedState();
+  const stalled = (id: string, latest: object) =>
+    notification({
+      id,
+      kind: "routine_stalled",
+      source: { routineId: id, machineId: "mac-1", label: id },
+      actors: [{ type: "agent", id: ATLAS_ID }],
+      latest: { title: id, text: "Studio Mac", ...latest },
+    });
+  state.notifications = [stalled("Backup", {}), stalled("Digest", { reason: "waiting_ai" })];
+  await show(<ActivityScreen />, { state });
+  expect(words().split("Routine waiting for the computer")).toHaveLength(2);
+  expect(words().split("Waiting: the agent's AI can't run on the computer")).toHaveLength(2);
 });

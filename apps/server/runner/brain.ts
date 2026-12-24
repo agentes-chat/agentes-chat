@@ -1078,7 +1078,7 @@ async function gitContext(cwd: string): Promise<string> {
         resolve(GIT_UNREAD);
         child.kill("SIGKILL");
       }, GIT_CONTEXT_MS);
-      const child = execFile("git", argv, { cwd }, (err, stdout) => {
+      const child = execFile("git", argv, { cwd, windowsHide: true }, (err, stdout) => {
         clearTimeout(late);
         resolve(err ? null : stdout.trim());
       });
@@ -3669,7 +3669,7 @@ export class BrainManager {
         socketPath,
         token,
         cwd,
-        folders: [...new Set([cwd, ctx.folder])],
+        folders: [...new Set([cwd, ctx.folder, ...(ctx.grants ?? [])])],
         // Our tools behind Claude Code's ToolSearch, but those it reaches for on its own (`ALWAYS_LOADED`).
         alwaysLoad: false,
         // A plan turn's prompts are answered on the computer (reads only), never asked of anyone. A locked turn's

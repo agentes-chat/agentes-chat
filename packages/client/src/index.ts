@@ -14,15 +14,20 @@ import type { ApiClient } from "./api/client";
 import type { FetchLike } from "./api/http";
 import { createHttpApi } from "./api/http-client";
 
+export * from "./api/agent-email";
 export * from "./api/agent-proxies";
 export * from "./api/ai-hub";
+export * from "./api/apps";
 export * from "./api/client";
 export * from "./api/context";
+export * from "./api/databases";
+export * from "./api/email-domain";
 export * from "./api/http";
 export * from "./api/http-client";
 export * from "./api/keys";
 export * from "./api/missions";
 export * from "./api/outbox";
+export * from "./api/phone-setup";
 export * from "./api/queries";
 export * from "./api/snapshot";
 export * from "./api/types";
@@ -52,6 +57,7 @@ export {
   type BrowserLiveUnavailable,
   type BrowserModifiers,
   type BrowserPointer,
+  type BrowserRefusal,
   type BrowserStep,
   type BrowserTrailKind,
   type BrowserTrailLine,
@@ -268,7 +274,10 @@ export {
   applyDashboardEvent,
   type BarsWidgetSpec,
   type BoardItem,
+  type BoardShare,
+  boardAudienceOf,
   boardItems,
+  boardShareOf,
   busyWidgets,
   type ConfirmWidgetInput,
   type CreateDashboardInput,
@@ -320,6 +329,7 @@ export {
   type RankWidgetSpec,
   resizeItem,
   roleSeesBoard,
+  roleShareLevel,
   type ShareDashboardInput,
   type ShareWidgetSpec,
   type StatsWidgetSpec,
@@ -405,6 +415,7 @@ export {
   widgetWaitOf,
   widgetWaitText,
   withEditRoles,
+  withRoleShare,
 } from "./dashboards";
 export {
   askControlWords,
@@ -422,6 +433,7 @@ export {
   desktopCloseState,
   desktopMode,
   desktopModeFrame,
+  desktopOffCall,
   desktopOpenFailed,
   desktopReasonState,
   desktopRetryMs,
@@ -429,6 +441,7 @@ export {
   desktopStatusState,
   desktopSwitch,
   drivesOnDesktop,
+  opensComputer,
   PASTE_MAX_BYTES,
   PERSON_POINTER_MS,
   PICTURE_IDLE_MS,
@@ -437,6 +450,7 @@ export {
   personPointerFrame,
   pictureRefreshMs,
   previewGivesUp,
+  refusesComputer,
   SCREEN_LINGER_MS,
   SCREEN_REFUSAL_MAX_MS,
   SCREEN_REFUSAL_MS,

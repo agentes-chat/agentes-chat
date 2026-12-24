@@ -2,6 +2,7 @@ import type { ErrorReporter, KeyWrapper, PlatformCredentials, PubSub, SearchKind
 import { and, type Database, desc, type Executor, eq, gt, isNull, lt, rowsOf, schema, sql } from "@agenteschat/db";
 import {
   costNanoUsd,
+  currentImageModelId,
   customModelId,
   customModelOf,
   customModelsOf,
@@ -189,7 +190,15 @@ export interface GatewayCall {
   kind?: "agent" | "voice";
   /** Only the workspace's own keys: with none for the model, no AI, and never the platform's key. */
   ownKeyOnly?: boolean;
+  outputSchema?: ModelRequest["outputSchema"];
 }
+
+/** The same gateway for a run or a call that may spend the workspace's own keys alone (`GatewayCall.ownKeyOnly`). */
+export const ownKeysOnly = <G extends Pick<ModelGateway, "hasModelCredential" | "stream">>(gateway: G): G => ({
+  ...gateway,
+  hasModelCredential: (agent) => gateway.hasModelCredential(agent, true),
+  stream: (call) => gateway.stream({ ...call, ownKeyOnly: true }),
+});
 
 /**
  * A model call made for the organization (router, summaries): billed to the
@@ -1181,6 +1190,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
         ...(call.effort ? { effort: call.effort } : {}),
         ...(call.cacheTtl ? { cacheTtl: call.cacheTtl } : {}),
         ...(call.notes ? { notes: call.notes } : {}),
+        ...(call.outputSchema ? { outputSchema: call.outputSchema } : {}),
         signal: call.signal,
       };
       // Conservative prompt estimate (3 chars/token) so the reservation is an upper bound in practice.
@@ -1290,7 +1300,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
      */
     async generateImages(call: ImageCall): Promise<ImageGatewayResult> {
       await assertCanWork(db, call.orgId, call.agentId);
-      const model = call.request.model;
+      const model = currentImageModelId(call.request.model);
       const info = imageModelInfo(model);
       if (!info) throw new ValidationError(`Image model ${model} is not in the catalog`, "images.model_unavailable");
       let endpointPrices: { input: number; output: number } | undefined;
