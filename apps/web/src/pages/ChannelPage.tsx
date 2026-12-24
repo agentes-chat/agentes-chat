@@ -790,6 +790,7 @@ function DraftComposer({
   const tooLong = tooLongToSend(text);
   const locked = useLockedMentions(text);
   const sessions = useSessionSearch(text);
+  const saysSilent = !header && !finishing && locked.length === 0 && untold && text.trim() !== "";
   return (
     <Composer
       {...props}
@@ -800,12 +801,12 @@ function DraftComposer({
           finishingHint
         ) : locked.length > 0 ? (
           <TalkComposerHint agents={locked} />
-        ) : untold && text.trim() ? (
+        ) : saysSilent ? (
           <NobodyAnswersHint />
         ) : undefined)
       }
       onSend={(...sent) => {
-        if (silent) nobodyAnswersSeen.mark(silent);
+        if (saysSilent) nobodyAnswersSeen.mark(silent);
         onSend(...sent);
       }}
       value={text}
@@ -1524,7 +1525,7 @@ function ChannelView({
         .filter((a): a is Agent => Boolean(a)),
     [members.data, dir.agentById],
   );
-  const silence = can(org, "talk_to_agents") && nobodyAnswers(channelAgents, dir.agents);
+  const silence = can(org, "talk_to_agents") && nobodyAnswers(channelAgents);
   // What the channel suggests or picks for me goes to an agent that answers me (`canTalk`: who manages agents can't
   // talk to a locked one either), one people can read: a handle that is an id only when every agent's is.
   const queueMachine = useAgentsMachineId(useMemo(() => channelAgents.map((a) => a.id), [channelAgents]));

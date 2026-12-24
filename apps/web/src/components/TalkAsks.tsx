@@ -239,11 +239,13 @@ export function TalkComposerHint({ agents }: { agents: readonly Agent[] }) {
 }
 
 /**
- * Whether a message that names nobody would get silence here: the channel has agents (`here`), and neither they nor the
- * right hand, which reaches every channel, answers me.
+ * Whether a message that names nobody would get silence here: the channel has agents of its own (`here`), and none
+ * answers me. The right hand counts for neither: the router never leaves it a message as the only one left.
  */
-export const nobodyAnswers = (here: readonly Agent[], agents: readonly Agent[]) =>
-  here.length > 0 && ![...here, ...agents.filter(isRightHand)].some((a) => canTalk(a) && !planKeepsOut(a));
+export const nobodyAnswers = (here: readonly Agent[]) => {
+  const own = here.filter((a) => !isRightHand(a));
+  return own.length > 0 && !own.some((a) => canTalk(a) && !planKeepsOut(a));
+};
 
 /** Over the composer, the first time I write in such a channel: silence would leave me waiting. */
 export function NobodyAnswersHint() {
