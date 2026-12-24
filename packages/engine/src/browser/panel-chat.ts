@@ -154,8 +154,7 @@ export async function postPanelMessage(
   const { acts, lines = [], open = own?.open } = opening || {};
   // Each begins with another of the settings, and goes on once all of them are done.
   const turn = lines.length ? all.findIndex(({ id }) => id === agentId) % lines.length : 0;
-  const opens = acts && open;
-  const first = acts ? [...lines.slice(turn), ...lines.slice(0, turn), ...(opens ? [opens] : [])] : [];
+  const first = acts ? [...lines.slice(turn), ...lines.slice(0, turn), ...(open ? [open] : [])] : [];
   const message = await postPersonMessage(deps, ownerUserId, orgId, dm.id, {
     body: input.body,
     clientId: input.clientId,
@@ -173,8 +172,7 @@ export async function postPanelMessage(
     },
   });
   const [page, another] = pages;
-  // What a part holds is only there once it is open, so whoever opens one reads the page after that.
-  if (input.seen && page?.tab && !another && !opens)
+  if (input.seen && page?.tab && !another && !first.length)
     await keepReading(deps, device, { agentId, messageId: message.id, tab: page.tab, url: page.url }, input.seen);
   return message;
 }

@@ -9,7 +9,7 @@ import {
   DEVICE_LIMITS,
   type PlanFeed,
 } from "@agenteschat/adapters/browser-device";
-import { and, type Database, eq, gt, inArray, isNotNull, isNull, lt, ne, or, schema, sql } from "@agenteschat/db";
+import { and, type Database, eq, gt, inArray, isNotNull, isNull, lt, or, schema, sql } from "@agenteschat/db";
 import { UUID } from "../authority";
 import { RUN_CANCEL_TOPIC } from "../cancel";
 import { aesGcmDecrypt, aesGcmEncrypt, deriveSecret } from "../crypto";
@@ -245,7 +245,7 @@ const expired = { ok: false, text: "This browser action stopped or expired. Chec
  */
 export async function callPersonalBrowser(
   deps: BrowserLinkDeps,
-  ctx: Run & { signal?: AbortSignal },
+  ctx: Run & Pick<ToolContext, "onItsWay" | "signal">,
   deviceId: string,
   command: Request,
   found?: RunBrowser,
@@ -312,6 +312,7 @@ export async function callPersonalBrowser(
     await db.delete(calls).where(and(eq(calls.orgId, orgId), eq(calls.deviceId, deviceId), lt(calls.expiresAt, now)));
     await db.insert(calls).values({ ...ids, command: crypt.seal("request", command), expiresAt });
     void signalDevice(deps, deviceId, "call");
+    ctx.onItsWay?.();
     while (!over() && Date.now() < expiresAt.getTime()) {
       const [row] = await db.select({ reply: calls.reply, state: calls.state }).from(calls).where(onCall);
       answered = !row || !!row.reply;
@@ -352,8 +353,7 @@ const LEFT_MS = 12_000;
  */
 export async function leftInBrowser(deps: BrowserLinkDeps, { orgId, runId, signal }: Run & { signal?: AbortSignal }) {
   const { db } = deps;
-  // Its agent waits for every other one: what isn't done by now is what it was told of before, or never waited for.
-  const mine = and(eq(calls.orgId, orgId), eq(calls.runId, runId), ne(calls.state, "done"));
+  const mine = and(eq(calls.orgId, orgId), eq(calls.runId, runId), inArray(calls.state, ["going", "over"]));
   const look = () =>
     db
       .select()
@@ -368,7 +368,7 @@ export async function leftInBrowser(deps: BrowserLinkDeps, { orgId, runId, signa
     const end = Date.now() + LEFT_MS;
     while (true) {
       rows = await look();
-      const busy = rows.some(({ state }) => state !== "over") && !signal?.aborted;
+      const busy = rows.some(({ state }) => state === "going") && !signal?.aborted;
       if (!busy || !(await waiter.wait(Math.min(1_000, end - Date.now())))) break;
     }
   } finally {
@@ -475,10 +475,8 @@ export async function pollPersonalBrowser(
       await waiter.wait(end - Date.now());
       if (!signal?.aborted) ({ taken, ended, more } = await look());
     }
-    // As they were made: an agent's own first lines come after what its run opened with.
-    const inOrder = taken.sort((a, b) => (a.id < b.id ? -1 : 1));
     const offers = await Promise.all(
-      inOrder.map(async (call): Promise<BrowserOffer | null> => {
+      taken.map(async (call): Promise<BrowserOffer | null> => {
         try {
           const { id, agentId, expiresAt } = call;
           return { id, run: call.runId, agentId, expiresAt: expiresAt.getTime(), ...(await permit(deps, call, live)) };

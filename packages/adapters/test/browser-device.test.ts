@@ -203,37 +203,6 @@ test("steps read back as the lines they were written in", () => {
   expect(scriptLines(spelledOut(readScript(lines.join("\n")).steps))).toEqual(lines);
 });
 
-test("what is done while its agent thinks is answered as it begins, and heard of again only when it came to nothing", async () => {
-  const run = async (fails = "") => {
-    const happened: string[] = [];
-    const end = await runSteps(
-      {
-        step: async ({ on = "" }) => {
-          happened.push(on);
-          const answer = on === fails ? { ok: false, text: "No such option." } : { ok: true, text: `Set “${on}”.` };
-          return { answer, tab: "one" };
-        },
-        look: async () => ({ ok: true, text: "The page" }),
-        left: () => 5_000,
-        wrong: async () => "Something was wrong before it came.",
-      },
-      {
-        action: "plan",
-        meanwhile: true,
-        steps: ["Key", "Scale"].map((on) => ({ action: "set", on, text: "C", tab: "one" })),
-      },
-      undefined,
-      ({ going }) => happened.push(going ? "answered" : "over"),
-    );
-    return { happened, end };
-  };
-  expect(await run()).toEqual({ happened: ["answered", "Key", "Scale"], end: { ok: true, text: "" } });
-  expect((await run("Scale")).end).toEqual({
-    ok: false,
-    text: "Set “Key”.\nStopped at set “Scale”: No such option.\nThe page",
-  });
-});
-
 test("its agent is answered once what is left is sure, and after that hears only of what came to nothing", async () => {
   const run = async (fails: string, more: Partial<PlanDriver> = {}) => {
     const did: string[] = [];

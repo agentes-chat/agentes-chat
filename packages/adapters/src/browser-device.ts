@@ -78,8 +78,6 @@ export interface BrowserPlan {
   resume?: string;
   /** The agent's piece of a request several got, in its own words: its cursor says it as it starts. */
   part?: string;
-  /** Its agent is at work already: answered as it begins, it hears later only of what came to nothing. */
-  meanwhile?: boolean;
 }
 
 export interface BrowserOffer {
@@ -329,7 +327,7 @@ const listOf = (steps: unknown): steps is PlanStep[] =>
 /** The same narrowing for a whole plan, on both sides of the link. */
 export function browserPlan(input: unknown): BrowserPlan | null {
   if (!input || typeof input !== "object") return null;
-  const { action, tab, steps, resume, open, ask, part, meanwhile } = input as Record<string, unknown>;
+  const { action, tab, steps, resume, open, ask, part } = input as Record<string, unknown>;
   if (action !== "plan" || !listOf(steps) || (!steps.length && !resume && open !== true)) return null;
   if ((tab !== undefined && !handle(tab)) || (resume !== undefined && !handle(resume))) return null;
   return {
@@ -340,7 +338,6 @@ export function browserPlan(input: unknown): BrowserPlan | null {
     ...(ask === true ? { ask } : {}),
     ...(resume === undefined ? {} : { resume }),
     ...(typeof part === "string" && part.trim() ? { part: part.slice(0, 200) } : {}),
-    ...(meanwhile === true ? { meanwhile } : {}),
   };
 }
 
@@ -589,10 +586,7 @@ export async function runSteps(
       await new Promise((resolve) => setTimeout(resolve, AHEAD_MS));
     }
   };
-  if (tell && plan.meanwhile) {
-    told = Promise.resolve();
-    tell({ ok: true, text: "", going: true });
-  } else if (tell && driver.ahead && !plan.resume) early(tell).catch(() => {});
+  if (tell && driver.ahead && !plan.resume) early(tell).catch(() => {});
   const earlier = await driver.ready?.();
   if (earlier?.ok && earlier.text) lost.push(earlier.text);
   if (earlier?.ok === false) {
@@ -650,8 +644,7 @@ export async function runSteps(
   }
   over = true;
   await told?.catch(() => {});
-  // Counted against what was wrong as it was answered, which one that begins with its answer never looked at.
-  const wrong = told && !plan.meanwhile && ok && tab ? await driver.wrong?.(tab) : undefined;
+  const wrong = told && ok && tab ? await driver.wrong?.(tab) : undefined;
   if (wrong) [ok, stopped] = [false, wrong];
   // Told before, its agent knows what was to be done, and hears only of what came to nothing.
   const lines = [...missed(), ...(told && ok ? [] : inFewWords(done)), ...(stopped ? [stopped] : [])];

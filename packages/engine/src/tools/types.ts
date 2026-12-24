@@ -73,6 +73,8 @@ export interface ToolContext {
   toolUseId?: string;
   /** Aborted when a person cancels the run: long tools (running code) stop early. */
   signal?: AbortSignal;
+  /** Told as what a call asks of a person's browser is on its way there: whoever made the call may hold its work for it. */
+  onItsWay?(): void;
   /** Set by whoever makes a call whose input is still being written, never from the input. A tool gets it only when it says it can start early (`ToolDefinition.live`). */
   live?: LiveInput;
   /**

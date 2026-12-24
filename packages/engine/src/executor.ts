@@ -1251,6 +1251,9 @@ const PREWARM_PROBE_MS = 50;
 /** A pre-warm started less than this before the hold ended isn't waited for (token-trim B10). */
 const PREWARM_MIN_LEAD_MS = 1000;
 
+/** How long a run holds its own reads at most for what it does first on the page beside its request. */
+const PAGE_FIRST_MS = 400;
+
 /** Waits a call isn't told of (`longWaitOf`): its tile went on showing the agent at work. */
 const QUIET_WAITS: ReadonlySet<string> = new Set(["busy", "work_queue", "machine_dropped"]);
 
@@ -2578,7 +2581,16 @@ async function executeRunInner(
   // The gateway checks this read as any call, so it needn't wait for the run's own list of tools.
   const { tools: gate } = deps;
   const asks = agent?.approvalsLevel === "always";
-  const openPage = gate && triggerRead.then(([row]) => openPageNow(gate, ctx, row?.meta, asks)).catch(() => "");
+  const { promise: onItsWay, resolve } = Promise.withResolvers<void>();
+  const openPage = gate
+    ? triggerRead
+        .then(([row]) => openPageNow(gate, { ...ctx, onItsWay: resolve }, row?.meta, asks))
+        .catch(() => "")
+        .finally(resolve)
+    : "";
+  // Agents asked together start together, and five runs reading for themselves kept what each does first on the page
+  // back for a second. So that goes out before any of them reads. No page: nothing is waited for.
+  if (openPage && topTrigger) await Promise.race([onItsWay, Bun.sleep(PAGE_FIRST_MS)]);
   // Independent reads together: the trigger, the tools it may use, and whether a new run's agent can think.
   const [triggerRows, granted, ai] = await Promise.all([
     triggerRead,
