@@ -4425,6 +4425,20 @@
       "waiting": "In attesa",
       "held": "Trattenute"
     },
+    "folder": {
+      "inbox": "In arrivo",
+      "sent": "Inviate",
+      "spam": "Spam"
+    },
+    "searchIn": {
+      "inbox": "Cerca in arrivo",
+      "sent": "Cerca nelle inviate",
+      "spam": "Cerca nello spam"
+    },
+    "unread": "Non letta",
+    "asks_one": "{{name}} ha bisogno della tua risposta su un'email",
+    "asks_many": "{{name}} ha bisogno della tua risposta su {{count}} email",
+    "asks_other": "{{name}} ha bisogno della tua risposta su {{count}} email",
     "empty": {
       "title": "Ancora nessuna email",
       "text": "Chiunque può scrivere a {{name}} all'indirizzo {{address}}.",
@@ -4432,7 +4446,10 @@
       "textList": "Chi hai messo nella lista può scrivere a {{name}} all'indirizzo {{address}}.",
       "waiting": "Niente aspetta un'approvazione",
       "held": "Niente è trattenuto",
-      "heldText": "Le email sospette restano qui, e {{name}} non le legge mai."
+      "heldText": "Le email sospette arrivano qui prima che {{name}} le legga.",
+      "inbox": "Nessuna email in arrivo",
+      "sent": "Ancora niente di inviato",
+      "spam": "Nessuno spam"
     },
     "nobody": "Nessuno può scrivere a {{name}} finché non metti qualcuno nella lista.",
     "off": {
@@ -4494,10 +4511,28 @@
       "noApproval": "Nessuno ha approvato la risposta in tempo",
       "notSent": "La risposta approvata non è potuta partire"
     },
+    "spam": {
+      "phishing": "Questa email sembra phishing, quindi {{name}} non l'ha letta.",
+      "orders": "Questa email prova a dare ordini al tuo agente, quindi {{name}} non l'ha letta.",
+      "virus": "Questa email ha un virus, quindi {{name}} non l'ha letta.",
+      "file": "Questa email contiene un file rischioso, quindi {{name}} non l'ha letta.",
+      "sender": "Non abbiamo potuto confermare chi ha inviato questa email, quindi {{name}} non l'ha letta.",
+      "unchecked": "Non abbiamo potuto verificare se questa email è sicura, quindi {{name}} non l'ha letta.",
+      "allowlist": "Chi l'ha inviata non è nella lista dei mittenti ammessi, quindi {{name}} non l'ha letta.",
+      "unsafe": "Questa email non sembra sicura, quindi {{name}} non l'ha letta.",
+      "not": "Non è spam",
+      "show": "Mostra testo",
+      "noText": "Non ha testo.",
+      "moved": "Spostata tra quelle in arrivo, dove {{name}} può leggerla"
+    },
     "heldBack": "Trattenuta. {{reason}}. {{name}} non la legge mai.",
     "unanswered": "Senza risposta. {{reason}}.",
     "back": "Tutte le email",
     "earlier": "Le email precedenti non sono mostrate.",
+    "showEarlier_one": "Mostra {{count}} email precedente",
+    "showEarlier_many": "Mostra {{count}} email precedenti",
+    "showEarlier_other": "Mostra {{count}} email precedenti",
+    "date": "Data",
     "to": "a {{people}}",
     "cc": "cc {{people}}",
     "approvedBy": "Approvata da {{person}}",
@@ -4559,11 +4594,11 @@
     },
     "addressStays": "L'indirizzo email di {{name}} resta {{address}}.",
     "workspace": {
-      "domain": "Dominio",
+      "domain": "Dominio email degli agenti",
       "ready": "Pronto",
       "included": "Funziona subito, niente da configurare",
       "oldStill": "I vecchi indirizzi qui ricevono ancora",
-      "agents": "Agenti",
+      "agents": "Indirizzi email degli agenti",
       "newAgents": "I nuovi agenti ricevono un indirizzo",
       "settingUp": "Preparazione del suo indirizzo",
       "notReady": "Il suo indirizzo non è ancora pronto",
@@ -4598,6 +4633,14 @@
       "records": {
         "title": "Aggiungi questi record per {{domain}}",
         "text": "Incollali dove gestisci {{zone}}. Continuiamo a controllare, quindi puoi chiudere questa schermata.",
+        "textAt": "{{zone}} è gestito su {{host}}. Continuiamo a controllare, quindi puoi chiudere questa schermata.",
+        "file": "Ottieni tutti i record in un file",
+        "download": "Scarica",
+        "importAt": "Importalo su {{host}}",
+        "copyText": "Copia tutti i record in una volta",
+        "pasteAt": "Incollali su {{host}}",
+        "open": "Apri {{host}}",
+        "byHand": "Aggiungili a mano",
         "conflictTitle": "Rimuovi l'altro record MX di {{domain}}",
         "conflictText": "Finché c'è, le email di questo dominio non arrivano ai tuoi agenti. Rimuovilo dove gestisci {{zone}}. Continuiamo a controllare, quindi puoi chiudere questa schermata.",
         "makingTitle": "Recupero dei record per {{domain}}",
@@ -19033,6 +19076,11 @@
       "conflict": "Ora non si può fare. Aggiorna e riprova.",
       "computer": "Il computer ora non è riuscito a farlo. Controlla che sia acceso e riprova."
     },
+    "agentEmail": {
+      "stillHeld": "Resta nello spam. Non è ancora sicura.",
+      "releaseOff": "Questo agente ora non riceve email. Attiva prima la sua email.",
+      "heldGone": "Questa email non è più conservata, quindi non si può aprire."
+    },
     "emailDomain": {
       "invalid": "Scrivi un tuo dominio, come example.com.",
       "taken": "Questo dominio non si può usare qui.",
@@ -21342,7 +21390,7 @@
       "import": "Importa ed esporta",
       "billing": "Piano e fatturazione",
       "media": "GIF e sticker",
-      "email": "Email",
+      "email": "Email degli agenti",
       "voice": "Voce",
       "integrations": "Integrazioni",
       "apps": "App IA",

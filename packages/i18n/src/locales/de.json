@@ -4267,6 +4267,19 @@
       "waiting": "Wartet",
       "held": "Zurückgehalten"
     },
+    "folder": {
+      "inbox": "Posteingang",
+      "sent": "Gesendet",
+      "spam": "Spam"
+    },
+    "searchIn": {
+      "inbox": "Posteingang durchsuchen",
+      "sent": "Gesendete durchsuchen",
+      "spam": "Spam durchsuchen"
+    },
+    "unread": "Ungelesen",
+    "asks_one": "{{name}} braucht deine Antwort zu einer E-Mail",
+    "asks_other": "{{name}} braucht deine Antwort zu {{count}} E-Mails",
     "empty": {
       "title": "Noch keine E-Mails",
       "text": "Alle können {{name}} unter {{address}} schreiben.",
@@ -4274,7 +4287,10 @@
       "textList": "Wer auf deiner Liste steht, kann {{name}} unter {{address}} schreiben.",
       "waiting": "Nichts wartet auf eine Freigabe",
       "held": "Nichts wird zurückgehalten",
-      "heldText": "Verdächtige E-Mails bleiben hier, und {{name}} liest sie nie."
+      "heldText": "Verdächtige E-Mails kommen hierher, bevor {{name}} sie liest.",
+      "inbox": "Nichts im Posteingang",
+      "sent": "Noch nichts gesendet",
+      "spam": "Kein Spam"
     },
     "nobody": "Niemand kann {{name}} schreiben, bis du jemanden auf die Liste setzt.",
     "off": {
@@ -4336,10 +4352,27 @@
       "noApproval": "Niemand hat die Antwort rechtzeitig freigegeben",
       "notSent": "Die freigegebene Antwort konnte nicht gesendet werden"
     },
+    "spam": {
+      "phishing": "Diese E-Mail sieht nach Phishing aus, deshalb hat {{name}} sie nicht gelesen.",
+      "orders": "Diese E-Mail versucht, deinem Agenten Befehle zu geben, deshalb hat {{name}} sie nicht gelesen.",
+      "virus": "Diese E-Mail enthält einen Virus, deshalb hat {{name}} sie nicht gelesen.",
+      "file": "Diese E-Mail enthält eine riskante Datei, deshalb hat {{name}} sie nicht gelesen.",
+      "sender": "Wir konnten den Absender dieser E-Mail nicht bestätigen, deshalb hat {{name}} sie nicht gelesen.",
+      "unchecked": "Wir konnten diese E-Mail nicht auf Sicherheit prüfen, deshalb hat {{name}} sie nicht gelesen.",
+      "allowlist": "Der Absender steht nicht auf der Liste erlaubter Absender, deshalb hat {{name}} sie nicht gelesen.",
+      "unsafe": "Diese E-Mail wirkt unsicher, deshalb hat {{name}} sie nicht gelesen.",
+      "not": "Kein Spam",
+      "show": "Text anzeigen",
+      "noText": "Sie enthält keinen Text.",
+      "moved": "In den Posteingang verschoben, wo {{name}} sie lesen kann"
+    },
     "heldBack": "Zurückgehalten. {{reason}}. {{name}} liest sie nie.",
     "unanswered": "Nicht beantwortet. {{reason}}.",
     "back": "Alle E-Mails",
     "earlier": "Frühere E-Mails werden nicht angezeigt.",
+    "showEarlier_one": "{{count}} frühere E-Mail anzeigen",
+    "showEarlier_other": "{{count}} frühere E-Mails anzeigen",
+    "date": "Datum",
     "to": "an {{people}}",
     "cc": "cc {{people}}",
     "approvedBy": "Freigegeben von {{person}}",
@@ -4401,11 +4434,11 @@
     },
     "addressStays": "Die E-Mail-Adresse von {{name}} bleibt {{address}}.",
     "workspace": {
-      "domain": "Domain",
+      "domain": "E-Mail-Domain der Agenten",
       "ready": "Bereit",
       "included": "Funktioniert sofort, nichts einzurichten",
       "oldStill": "Alte Adressen hier empfangen weiter",
-      "agents": "Agenten",
+      "agents": "E-Mail-Adressen der Agenten",
       "newAgents": "Neue Agenten bekommen eine Adresse",
       "settingUp": "Adresse wird eingerichtet",
       "notReady": "Die Adresse ist noch nicht bereit",
@@ -4439,6 +4472,14 @@
       "records": {
         "title": "Füge diese Einträge für {{domain}} hinzu",
         "text": "Füge sie dort ein, wo du {{zone}} verwaltest. Wir prüfen weiter, du kannst das hier also schließen.",
+        "textAt": "{{zone}} wird bei {{host}} verwaltet. Wir prüfen weiter, du kannst das hier also schließen.",
+        "file": "Alle Einträge in einer Datei holen",
+        "download": "Herunterladen",
+        "importAt": "Bei {{host}} importieren",
+        "copyText": "Alle Einträge auf einmal kopieren",
+        "pasteAt": "Bei {{host}} einfügen",
+        "open": "{{host}} öffnen",
+        "byHand": "Von Hand hinzufügen",
         "conflictTitle": "Entferne den anderen MX-Eintrag von {{domain}}",
         "conflictText": "Solange er da ist, erreichen E-Mails an diese Domain deine Agenten nicht. Entferne ihn dort, wo du {{zone}} verwaltest. Wir prüfen weiter, du kannst das hier also schließen.",
         "makingTitle": "Einträge für {{domain}} werden geholt",
@@ -18404,6 +18445,11 @@
       "conflict": "Das geht gerade nicht. Lade neu und versuch es noch einmal.",
       "computer": "Der Computer konnte das gerade nicht tun. Prüf, ob er an ist, und versuch es noch einmal."
     },
+    "agentEmail": {
+      "stillHeld": "Sie bleibt im Spam. Sie ist noch immer nicht sicher genug.",
+      "releaseOff": "Dieser Agent empfängt gerade keine E-Mails. Schalte zuerst seine E-Mail ein.",
+      "heldGone": "Diese E-Mail ist nicht mehr gespeichert und lässt sich nicht öffnen."
+    },
     "emailDomain": {
       "invalid": "Gib eine eigene Domain ein, zum Beispiel example.com.",
       "taken": "Diese Domain kann hier nicht verwendet werden.",
@@ -20684,7 +20730,7 @@
       "import": "Import und Export",
       "billing": "Tarif und Abrechnung",
       "media": "GIFs und Sticker",
-      "email": "E-Mail",
+      "email": "E-Mail der Agenten",
       "voice": "Sprachnachrichten",
       "integrations": "Integrationen",
       "apps": "KI-Apps",

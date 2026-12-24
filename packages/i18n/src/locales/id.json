@@ -4101,6 +4101,18 @@
       "waiting": "Menunggu",
       "held": "Ditahan"
     },
+    "folder": {
+      "inbox": "Masuk",
+      "sent": "Terkirim",
+      "spam": "Spam"
+    },
+    "searchIn": {
+      "inbox": "Cari di email masuk",
+      "sent": "Cari di email terkirim",
+      "spam": "Cari di spam"
+    },
+    "unread": "Belum dibaca",
+    "asks_other": "{{name}} butuh jawabanmu untuk {{count}} email",
     "empty": {
       "title": "Belum ada email",
       "text": "Siapa saja bisa menulis ke {{name}} di {{address}}.",
@@ -4108,7 +4120,10 @@
       "textList": "Yang ada di daftarmu bisa menulis ke {{name}} di {{address}}.",
       "waiting": "Tidak ada yang menunggu persetujuan",
       "held": "Tidak ada yang ditahan",
-      "heldText": "Email mencurigakan tetap di sini, dan {{name}} tidak pernah membacanya."
+      "heldText": "Email mencurigakan masuk ke sini sebelum {{name}} membacanya.",
+      "inbox": "Tidak ada email masuk",
+      "sent": "Belum ada yang dikirim",
+      "spam": "Tidak ada spam"
     },
     "nobody": "Tidak ada yang bisa menulis ke {{name}} sampai kamu memasukkan seseorang ke daftar.",
     "off": {
@@ -4170,10 +4185,26 @@
       "noApproval": "Tidak ada yang menyetujui balasannya tepat waktu",
       "notSent": "Balasan yang disetujui tidak bisa dikirim"
     },
+    "spam": {
+      "phishing": "Ini terlihat seperti phishing, jadi {{name}} belum membacanya.",
+      "orders": "Ini mencoba memberi perintah ke agenmu, jadi {{name}} belum membacanya.",
+      "virus": "Ini berisi virus, jadi {{name}} belum membacanya.",
+      "file": "Ini berisi file berisiko, jadi {{name}} belum membacanya.",
+      "sender": "Kami tidak bisa memastikan siapa pengirimnya, jadi {{name}} belum membacanya.",
+      "unchecked": "Kami tidak bisa memeriksa keamanannya, jadi {{name}} belum membacanya.",
+      "allowlist": "Pengirimnya tidak ada di daftar pengirim yang diizinkan, jadi {{name}} belum membacanya.",
+      "unsafe": "Ini terlihat tidak aman, jadi {{name}} belum membacanya.",
+      "not": "Bukan spam",
+      "show": "Tampilkan teks",
+      "noText": "Tidak ada teksnya.",
+      "moved": "Dipindahkan ke email masuk, {{name}} bisa membacanya di sana"
+    },
     "heldBack": "Ditahan. {{reason}}. {{name}} tidak pernah membacanya.",
     "unanswered": "Belum dijawab. {{reason}}.",
     "back": "Semua email",
     "earlier": "Email sebelumnya tidak ditampilkan.",
+    "showEarlier_other": "Tampilkan {{count}} email sebelumnya",
+    "date": "Tanggal",
     "to": "kepada {{people}}",
     "cc": "cc {{people}}",
     "approvedBy": "Disetujui oleh {{person}}",
@@ -4235,11 +4266,11 @@
     },
     "addressStays": "Alamat email {{name}} tetap {{address}}.",
     "workspace": {
-      "domain": "Domain",
+      "domain": "Domain email agen",
       "ready": "Siap",
       "included": "Langsung bisa dipakai, tanpa pengaturan",
       "oldStill": "Alamat lama di sini tetap menerima",
-      "agents": "Agen",
+      "agents": "Alamat email agen",
       "newAgents": "Agen baru mendapat alamat",
       "settingUp": "Menyiapkan alamatnya",
       "notReady": "Alamatnya belum siap",
@@ -4272,6 +4303,14 @@
       "records": {
         "title": "Tambahkan record ini untuk {{domain}}",
         "text": "Tempel di tempat kamu mengelola {{zone}}. Kami terus memeriksa, jadi kamu bisa menutup ini.",
+        "textAt": "{{zone}} dikelola di {{host}}. Kami terus memeriksa, jadi kamu bisa menutup ini.",
+        "file": "Ambil semua data dalam satu file",
+        "download": "Unduh",
+        "importAt": "Impor di {{host}}",
+        "copyText": "Salin semua data sekaligus",
+        "pasteAt": "Tempel di {{host}}",
+        "open": "Buka {{host}}",
+        "byHand": "Tambahkan satu per satu",
         "conflictTitle": "Hapus record MX lain dari {{domain}}",
         "conflictText": "Selama masih ada, email domain ini tidak sampai ke agenmu. Hapus di tempat kamu mengelola {{zone}}. Kami terus memeriksa, jadi kamu bisa menutup ini.",
         "makingTitle": "Mengambil record untuk {{domain}}",
@@ -17791,6 +17830,11 @@
       "conflict": "Itu tidak bisa dilakukan sekarang. Muat ulang dan coba lagi.",
       "computer": "Komputer tidak bisa melakukan ini sekarang. Pastikan komputer menyala dan coba lagi."
     },
+    "agentEmail": {
+      "stillHeld": "Email ini tetap di Spam. Masih belum aman untuk diloloskan.",
+      "releaseOff": "Agen ini sedang tidak menerima email. Aktifkan dulu emailnya.",
+      "heldGone": "Email ini sudah tidak disimpan, jadi tidak bisa dibuka."
+    },
     "emailDomain": {
       "invalid": "Ketik domain milikmu, seperti example.com.",
       "taken": "Domain ini tidak bisa dipakai di sini.",
@@ -20042,7 +20086,7 @@
       "import": "Impor dan ekspor",
       "billing": "Paket dan tagihan",
       "media": "GIF dan stiker",
-      "email": "Email",
+      "email": "Email agen",
       "voice": "Suara",
       "integrations": "Integrasi",
       "apps": "Aplikasi AI",

@@ -4243,6 +4243,19 @@
       "waiting": "Bekliyor",
       "held": "Alıkonanlar"
     },
+    "folder": {
+      "inbox": "Gelen",
+      "sent": "Gönderilen",
+      "spam": "Spam"
+    },
+    "searchIn": {
+      "inbox": "Gelenlerde ara",
+      "sent": "Gönderilenlerde ara",
+      "spam": "Spam içinde ara"
+    },
+    "unread": "Okunmadı",
+    "asks_one": "{{name}} bir e-posta için yanıtınızı bekliyor",
+    "asks_other": "{{name}} {{count}} e-posta için yanıtınızı bekliyor",
     "empty": {
       "title": "Henüz e-posta yok",
       "text": "Herkes {{name}} ajanına {{address}} adresinden yazabilir.",
@@ -4250,7 +4263,10 @@
       "textList": "Listenizdekiler {{name}} ajanına {{address}} adresinden yazabilir.",
       "waiting": "Onay bekleyen bir şey yok",
       "held": "Alıkonan bir şey yok",
-      "heldText": "Şüpheli e-postalar burada kalır, {{name}} bunları hiç okumaz."
+      "heldText": "Şüpheli e-postalar, {{name}} okumadan önce buraya gelir.",
+      "inbox": "Gelen e-posta yok",
+      "sent": "Henüz bir şey gönderilmedi",
+      "spam": "Spam yok"
     },
     "nobody": "Siz listeye birini ekleyene kadar {{name}} ajanına kimse yazamaz.",
     "off": {
@@ -4312,10 +4328,27 @@
       "noApproval": "Yanıtı zamanında kimse onaylamadı",
       "notSent": "Onaylanan yanıt gönderilemedi"
     },
+    "spam": {
+      "phishing": "Bu, kimlik avına benziyor, bu yüzden {{name}} bunu okumadı.",
+      "orders": "Bu, ajanınıza emir vermeye çalışıyor, bu yüzden {{name}} bunu okumadı.",
+      "virus": "Bunda virüs var, bu yüzden {{name}} bunu okumadı.",
+      "file": "Bunda riskli bir dosya var, bu yüzden {{name}} bunu okumadı.",
+      "sender": "Bunu kimin gönderdiğini doğrulayamadık, bu yüzden {{name}} bunu okumadı.",
+      "unchecked": "Bunun güvenli olup olmadığını denetleyemedik, bu yüzden {{name}} bunu okumadı.",
+      "allowlist": "Gönderen, izin verilen gönderenler listesinde değil, bu yüzden {{name}} bunu okumadı.",
+      "unsafe": "Bu, güvenli görünmüyor, bu yüzden {{name}} bunu okumadı.",
+      "not": "Spam değil",
+      "show": "Metni göster",
+      "noText": "Metin içermiyor.",
+      "moved": "Gelenlere taşındı, {{name}} artık okuyabilir"
+    },
     "heldBack": "Alıkondu. {{reason}}. {{name}} bunu hiç okumaz.",
     "unanswered": "Yanıtlanmadı. {{reason}}.",
     "back": "Tüm e-postalar",
     "earlier": "Önceki e-postalar gösterilmiyor.",
+    "showEarlier_one": "Önceki {{count}} e-postayı göster",
+    "showEarlier_other": "Önceki {{count}} e-postayı göster",
+    "date": "Tarih",
     "to": "alıcı: {{people}}",
     "cc": "cc {{people}}",
     "approvedBy": "{{person}} onayladı",
@@ -4377,11 +4410,11 @@
     },
     "addressStays": "{{name}} e-posta adresi {{address}} olarak kalır.",
     "workspace": {
-      "domain": "Alan adı",
+      "domain": "Ajanların e-posta alan adı",
       "ready": "Hazır",
       "included": "Hemen çalışır, kurulum gerekmez",
       "oldStill": "Buradaki eski adresler hâlâ e-posta alır",
-      "agents": "Ajanlar",
+      "agents": "Ajanların e-posta adresleri",
       "newAgents": "Yeni ajanlar adres alır",
       "settingUp": "Adresi hazırlanıyor",
       "notReady": "Adresi henüz hazır değil",
@@ -4415,6 +4448,14 @@
       "records": {
         "title": "{{domain}} için bu kayıtları ekleyin",
         "text": "Bunları {{zone}} alan adını yönettiğiniz yere yapıştırın. Kontrol etmeye devam ediyoruz, bunu kapatabilirsiniz.",
+        "textAt": "{{zone}} alan adı {{host}} üzerinde yönetiliyor. Kontrol etmeye devam ediyoruz, bunu kapatabilirsiniz.",
+        "file": "Tüm kayıtları tek dosyada alın",
+        "download": "İndir",
+        "importAt": "{{host}} üzerinde içe aktarın",
+        "copyText": "Tüm kayıtları tek seferde kopyalayın",
+        "pasteAt": "{{host}} üzerinde yapıştırın",
+        "open": "{{host}} sayfasını aç",
+        "byHand": "Elle ekle",
         "conflictTitle": "{{domain}} için diğer MX kaydını kaldırın",
         "conflictText": "Orada olduğu sürece bu alan adının e-postaları ajanlarınıza ulaşmaz. {{zone}} alan adını yönettiğiniz yerde kaldırın. Kontrol etmeye devam ediyoruz, bunu kapatabilirsiniz.",
         "makingTitle": "{{domain}} kayıtları alınıyor",
@@ -18329,6 +18370,11 @@
       "conflict": "Bu şu anda yapılamıyor. Yenileyip tekrar deneyin.",
       "computer": "Bilgisayar bunu şu anda yapamadı. Açık olduğunu kontrol edip tekrar deneyin."
     },
+    "agentEmail": {
+      "stillHeld": "Spam içinde kalıyor. Hâlâ güvenli değil.",
+      "releaseOff": "Bu ajan şu anda e-posta almıyor. Önce e-postasını açın.",
+      "heldGone": "Bu e-posta artık saklanmıyor, bu yüzden açılamıyor."
+    },
     "emailDomain": {
       "invalid": "Kendine ait bir alan adı yaz, örneğin example.com.",
       "taken": "Bu alan adı burada kullanılamaz.",
@@ -20609,7 +20655,7 @@
       "import": "İçe ve dışa aktarma",
       "billing": "Plan ve faturalandırma",
       "media": "GIF'ler ve çıkartmalar",
-      "email": "E-posta",
+      "email": "Ajanların e-postası",
       "voice": "Ses",
       "integrations": "Entegrasyonlar",
       "apps": "Yapay zeka uygulamaları",

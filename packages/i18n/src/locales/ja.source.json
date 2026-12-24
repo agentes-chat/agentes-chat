@@ -10389,6 +10389,33 @@
   "agentEmail.filter.held": {
     "value": "Held back"
   },
+  "agentEmail.folder.inbox": {
+    "value": "Inbox"
+  },
+  "agentEmail.folder.sent": {
+    "value": "Sent"
+  },
+  "agentEmail.folder.spam": {
+    "value": "Spam"
+  },
+  "agentEmail.searchIn.inbox": {
+    "value": "Search inbox"
+  },
+  "agentEmail.searchIn.sent": {
+    "value": "Search sent email"
+  },
+  "agentEmail.searchIn.spam": {
+    "value": "Search spam"
+  },
+  "agentEmail.unread": {
+    "value": "Unread"
+  },
+  "agentEmail.asks": {
+    "value": {
+      "one": "{{name}} needs your answer on an email",
+      "other": "{{name}} needs your answer on {{count}} emails"
+    }
+  },
   "agentEmail.empty.title": {
     "value": "No email yet"
   },
@@ -10408,7 +10435,16 @@
     "value": "Nothing is held back"
   },
   "agentEmail.empty.heldText": {
-    "value": "Suspicious email waits here, and {{name}} never reads it."
+    "value": "Suspicious email comes here before {{name}} reads it."
+  },
+  "agentEmail.empty.inbox": {
+    "value": "Nothing in the inbox"
+  },
+  "agentEmail.empty.sent": {
+    "value": "Nothing sent yet"
+  },
+  "agentEmail.empty.spam": {
+    "value": "No spam"
   },
   "agentEmail.nobody": {
     "value": "Nobody can write to {{name}} until you list someone."
@@ -10548,6 +10584,42 @@
   "agentEmail.reason.notSent": {
     "value": "The approved answer couldn't be sent"
   },
+  "agentEmail.spam.phishing": {
+    "value": "This looks like phishing, so {{name}} hasn't read it."
+  },
+  "agentEmail.spam.orders": {
+    "value": "This tries to give your agent orders, so {{name}} hasn't read it."
+  },
+  "agentEmail.spam.virus": {
+    "value": "This has a virus, so {{name}} hasn't read it."
+  },
+  "agentEmail.spam.file": {
+    "value": "This has a risky file, so {{name}} hasn't read it."
+  },
+  "agentEmail.spam.sender": {
+    "value": "We couldn't confirm who sent this, so {{name}} hasn't read it."
+  },
+  "agentEmail.spam.unchecked": {
+    "value": "We couldn't check this for safety, so {{name}} hasn't read it."
+  },
+  "agentEmail.spam.allowlist": {
+    "value": "The sender isn't on the list of allowed senders, so {{name}} hasn't read it."
+  },
+  "agentEmail.spam.unsafe": {
+    "value": "This looks unsafe, so {{name}} hasn't read it."
+  },
+  "agentEmail.spam.not": {
+    "value": "Not spam"
+  },
+  "agentEmail.spam.show": {
+    "value": "Show text"
+  },
+  "agentEmail.spam.noText": {
+    "value": "It has no text."
+  },
+  "agentEmail.spam.moved": {
+    "value": "Moved to the inbox, where {{name}} can read it"
+  },
   "agentEmail.heldBack": {
     "value": "Held back. {{reason}}. {{name}} never reads it."
   },
@@ -10559,6 +10631,15 @@
   },
   "agentEmail.earlier": {
     "value": "Earlier emails aren't shown."
+  },
+  "agentEmail.showEarlier": {
+    "value": {
+      "one": "Show {{count}} earlier email",
+      "other": "Show {{count}} earlier emails"
+    }
+  },
+  "agentEmail.date": {
+    "value": "Date"
   },
   "agentEmail.to": {
     "value": "to {{people}}"
@@ -10711,7 +10792,7 @@
     "value": "{{name}}'s email address stays {{address}}."
   },
   "agentEmail.workspace.domain": {
-    "value": "Domain"
+    "value": "Agents' email domain"
   },
   "agentEmail.workspace.ready": {
     "value": "Ready"
@@ -10723,7 +10804,7 @@
     "value": "Old addresses here still receive"
   },
   "agentEmail.workspace.agents": {
-    "value": "Agents"
+    "value": "Agents' email addresses"
   },
   "agentEmail.workspace.newAgents": {
     "value": "New agents get an address"
@@ -10802,6 +10883,30 @@
   },
   "agentEmail.domain.records.text": {
     "value": "Paste them where you manage {{zone}}. We keep checking, so you can close this."
+  },
+  "agentEmail.domain.records.textAt": {
+    "value": "{{zone}} is managed at {{host}}. We keep checking, so you can close this."
+  },
+  "agentEmail.domain.records.file": {
+    "value": "Get every record in one file"
+  },
+  "agentEmail.domain.records.download": {
+    "value": "Download"
+  },
+  "agentEmail.domain.records.importAt": {
+    "value": "Import it at {{host}}"
+  },
+  "agentEmail.domain.records.copyText": {
+    "value": "Copy every record at once"
+  },
+  "agentEmail.domain.records.pasteAt": {
+    "value": "Paste them at {{host}}"
+  },
+  "agentEmail.domain.records.open": {
+    "value": "Open {{host}}"
+  },
+  "agentEmail.domain.records.byHand": {
+    "value": "Add them by hand"
   },
   "agentEmail.domain.records.conflictTitle": {
     "value": "Remove the other MX record of {{domain}}"
@@ -44799,6 +44904,15 @@
   "errors.said.computer": {
     "value": "The computer couldn't do this now. Check that it's on and try again."
   },
+  "errors.agentEmail.stillHeld": {
+    "value": "It stays in Spam. It still isn't safe to let through."
+  },
+  "errors.agentEmail.releaseOff": {
+    "value": "This agent takes no email now. Turn its email on first."
+  },
+  "errors.agentEmail.heldGone": {
+    "value": "This email is no longer kept, so it can't be opened."
+  },
   "errors.emailDomain.invalid": {
     "value": "Type a domain of yours, like example.com."
   },
@@ -50478,7 +50592,7 @@
     "value": "GIFs and stickers"
   },
   "settings.section.email": {
-    "value": "Email"
+    "value": "Agents' email"
   },
   "settings.section.voice": {
     "value": "Voice"
