@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { InfoHint } from "./InfoHint";
 import { TOUCH } from "./rhythm";
+import { SecretInput } from "./SecretInput";
 import { Text, useFieldText } from "./Text";
 import { useTheme } from "./theme";
 
@@ -21,7 +22,8 @@ export const CODE_INPUT = {
   spellCheck: false,
 } as const satisfies TextInputProps;
 
-export interface TextFieldProps extends Omit<TextInputProps, "ref" | "style"> {
+export interface TextFieldProps extends Omit<TextInputProps, "ref" | "style" | "value"> {
+  value: string;
   /** What the field is for: over it, and what a screen reader says. */
   label: string;
   /** Where the words around the field already name it: the label is only spoken. */
@@ -30,6 +32,8 @@ export interface TextFieldProps extends Omit<TextInputProps, "ref" | "style"> {
   hint?: { name: string; text: string };
   /** Dots in place of the value, and `CODE_INPUT`. */
   secret?: boolean;
+  /** With `secret`: a value that may hold several lines (`SecretInput`). */
+  lines?: boolean;
   /** Refused: the edge turns red (the reason goes in a line under the form). */
   invalid?: boolean;
   /** Inside the field at its end (a Paste button). */
@@ -47,6 +51,7 @@ export function TextField({
   bare = false,
   hint,
   secret = false,
+  lines = false,
   invalid = false,
   end,
   ref,
@@ -55,6 +60,8 @@ export function TextField({
 }: TextFieldProps) {
   const { colors } = useTheme();
   const text = useFieldText("body");
+  const words = [styles.words, text, { color: colors.ink }];
+  const shared = { ref, placeholderTextColor: colors.faint, ...input };
   const field = (
     <View
       style={[
@@ -63,19 +70,21 @@ export function TextField({
         bare && style,
       ]}
     >
-      <TextInput
-        ref={ref}
-        accessibilityLabel={label}
-        placeholderTextColor={colors.faint}
-        {...(secret ? { secureTextEntry: true, textContentType: "none", ...CODE_INPUT } : null)}
-        {...input}
-        style={[styles.input, text, { color: colors.ink }]}
-      />
+      {secret ? (
+        <SecretInput
+          accessibilityLabel={label}
+          lines={lines}
+          {...shared}
+          style={[lines ? null : styles.fill, ...words]}
+        />
+      ) : (
+        <TextInput accessibilityLabel={label} {...shared} style={[styles.fill, ...words]} />
+      )}
       {end}
     </View>
   );
   if (bare) return field;
-  const words = (
+  const name = (
     <Text variant="footnote" tone="muted" accessible={false}>
       {label}
     </Text>
@@ -84,10 +93,10 @@ export function TextField({
     <View style={[styles.stack, style]}>
       {hint ? (
         <InfoHint {...hint} variant="footnote">
-          {words}
+          {name}
         </InfoHint>
       ) : (
-        words
+        name
       )}
       {field}
     </View>
@@ -104,6 +113,8 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     paddingRight: 8,
   },
-  // Its own height is the box's, so a tap anywhere in it types. The words start where a row's do (16 in).
-  input: { flex: 1, minWidth: 0, alignSelf: "stretch", paddingLeft: 16, paddingRight: 8, paddingVertical: 8 },
+  // Its own height is the box's, so a tap anywhere in it types.
+  fill: { flex: 1, minWidth: 0, alignSelf: "stretch" },
+  // The words start where a row's do (16 in).
+  words: { paddingLeft: 16, paddingRight: 8, paddingVertical: 8 },
 });
