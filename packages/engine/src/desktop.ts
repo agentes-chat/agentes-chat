@@ -281,6 +281,8 @@ export async function recheckStream(db: Database, stream: Stream, soon = false) 
     return stream.viaCall && access.refused === STREAM_CLOSE.forbidden ? { ...access, reason: "not_shown" } : access;
   }
   stream.viaCall = access.viaCall;
+  // As one opened through the call: it gives its place up when the desktop is full.
+  if (access.viaCall) stream.preview = true;
   if (access.control) await touchControl(db, access.control, stream.userId).catch(() => {});
   return null;
 }

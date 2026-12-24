@@ -981,6 +981,7 @@ describe("an agent's screen shared in a live call", () => {
     expect(stream.viaCall).toBeUndefined();
     await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, caio.runId));
     await until(() => stream.viaCall === call.id, "the recheck");
+    expect(stream.preview).toBe(true);
     expect(viewer.closed).toBeNull();
     await shares(call.id, false);
     await until(() => viewer.closed !== null, "the end of the share");
