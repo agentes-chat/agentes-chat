@@ -579,7 +579,7 @@ export class Tabs {
           if (command.action !== "fill" && !looks) grant.follow = { until: Date.now() + FOLLOW_MS, domains };
           const result = await inject(tabId, { ...task, ...more }, documentId);
           grant.next = result.next ?? grant.next;
-          grant.busy = result.busy;
+          grant.busy = result.busy ?? grant.busy;
           grant.typed = command.action === "fill";
           return result;
         };
@@ -593,7 +593,9 @@ export class Tabs {
             grant,
             this.shares(grant) ? SHARED_FIND_MS : FIND_MS,
             active,
-            `No control is named “${on}”.`,
+            this.shares(grant)
+              ? `No control is named “${on}” now. Somebody else may have closed what holds it: open that and use it in the same call.`
+              : `No control is named “${on}”.`,
             () => send(),
           );
           if (did.needs) {
@@ -678,11 +680,15 @@ export class Tabs {
     let result = await look();
     let looked = Date.now();
     let count: number | undefined;
+    // What says it is loading on a page nothing was done to yet says so always.
+    let before = Date.now() - (grant.acted ?? 0) < WAIT_MS ? grant.busy : undefined;
     while (result.missing) {
       if (!active()) throw stopped();
       await pause(40);
       const now = await inject(grant.tabId, { kind: "pulse", ...address(grant) }, grant.documentId);
-      const loading = (now.busy ?? 0) > 0 && Date.now() - from < FIND_MS;
+      // Of what a page always says is loading, only what its last action added is waited for.
+      before ??= now.busy ?? 0;
+      const loading = (now.busy ?? 0) > before && Date.now() - from < FIND_MS;
       if (Date.now() - from > ms && !loading) throw new Refusal(otherwise);
       // Styles alone can show a control, which the count of changes doesn't tell.
       if (now.changes === count && Date.now() - looked <= 400) continue;

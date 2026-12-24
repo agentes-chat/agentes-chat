@@ -80,6 +80,8 @@ type Seat = {
   ids: WeakMap<HTMLElement, string>;
   next: number;
   seen?: Seen;
+  /** What this agent was shown open. */
+  open: WeakSet<HTMLElement>;
   held?: { id: string; ref: string; entry: Entry };
 };
 type PageState = {
@@ -89,12 +91,18 @@ type PageState = {
   names: HTMLElement;
   seats: Map<string, Seat>;
   changes: number;
+  /** Whose click was the last on a control. */
+  clicks: WeakMap<HTMLElement, Seat>;
   dispose: () => void;
 };
 const world = globalThis as typeof globalThis & { agentesTab?: PageState };
 const success = (text: string, more: object = {}): PageResult => ({ ok: true, text, ...more });
 const reject = (text: string): PageResult => ({ ok: false, text });
 const stale = () => reject("The tab or control changed. Read the page again.");
+const replaced = () =>
+  reject(
+    "That control isn't there any more. If a menu or a panel held it, open that and name the control with on, in the same call.",
+  );
 
 /** The page's address for what is on it. A hash that isn't a route is only where it keeps its state or its place. */
 const here = () => samePage(location.href);
@@ -129,7 +137,7 @@ function sharedPage(takeOver: string): PageState {
     for (const seat of state.seats.values()) seat.cursor.remove();
     chip.remove();
   };
-  const state: PageState = { chip, shadow, faces, names, seats: new Map(), changes: 0, dispose };
+  const state: PageState = { chip, shadow, faces, names, seats: new Map(), changes: 0, clicks: new WeakMap(), dispose };
   button.addEventListener("click", (event) => {
     const [handle] = state.seats.keys();
     if (!event.isTrusted || world.agentesTab !== state) return;
@@ -168,7 +176,15 @@ export function onPage(task: PageTask): PageResult {
     const face = drawFace(task.face, 24);
     const name = task.name.slice(0, 32);
     const cursor = pageCursor(state.shadow, name, face, task.color, state.seats.size);
-    state.seats.set(task.handle, { name, cursor, face, refs: new Map(), ids: new WeakMap(), next: task.from });
+    state.seats.set(task.handle, {
+      name,
+      cursor,
+      face,
+      refs: new Map(),
+      ids: new WeakMap(),
+      open: new WeakSet(),
+      next: task.from,
+    });
     drawChip(state);
     return title;
   }
@@ -225,6 +241,8 @@ export function onPage(task: PageTask): PageResult {
   return task.kind === "do" ? act(seat, page, task) : stale();
 }
 
+const expanded = (el: HTMLElement) => el.getAttribute("aria-expanded") === "true";
+
 function refFor(seat: Seat, page: Look, el: HTMLElement) {
   let ref = seat.ids.get(el);
   if (!ref) {
@@ -237,8 +255,11 @@ function refFor(seat: Seat, page: Look, el: HTMLElement) {
 
 function* lines(seat: Seat, page: Look, controls: Iterable<HTMLElement>) {
   function* each() {
-    for (const el of controls)
+    for (const el of controls) {
+      if (expanded(el)) seat.open.add(el);
+      else seat.open.delete(el);
       yield { ref: () => refFor(seat, page, el), kind: page.kind(el), label: page.label(el), holds: page.holds(el) };
+    }
   }
   yield* listed(each());
 }
@@ -427,7 +448,7 @@ function act(seat: Seat, page: Look, task: Extract<PageTask, { kind: "do" }>): P
     ref = refFor(seat, page, el);
     entry = seat.refs.get(ref);
   } else entry = seat.refs.get(ref);
-  if (!entry) return stale();
+  if (!entry) return replaced();
   const el = entry.element;
   const known = entry;
   const control = trigger(command, el);
@@ -437,7 +458,7 @@ function act(seat: Seat, page: Look, task: Extract<PageTask, { kind: "do" }>): P
     trigger(command, el) === control &&
     (control === el || (control === known.submitter && now.usable(control)));
   if (!original(page))
-    return task.held ? reject("The page changed since the person's answer. Read it and go on.") : stale();
+    return task.held ? reject("The page changed since the person's answer. Read it and go on.") : replaced();
   if (command.action === "read") return readAround(seat, page, el);
   if (command.action === "scroll") {
     el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
@@ -469,6 +490,12 @@ function act(seat: Seat, page: Look, task: Extract<PageTask, { kind: "do" }>): P
   el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
   seat.cursor.point(el, gesture);
   if (command.action === "click" || command.action === "double_click") {
+    const clicks = world.agentesTab?.clicks;
+    const last = clicks?.get(el);
+    // Two agents that go to open the same menu: the second click would close it on both.
+    if (command.action === "click" && expanded(el) && last && last !== seat && !seat.open.has(el))
+      return success(`${say(name)} is open already: ${last.name} opened it.`, did);
+    clicks?.set(el, seat);
     press(el);
     // The first of two clicks can redraw the control: there is nothing left to click then.
     if (command.action === "double_click" && el.isConnected) press(el, 2);

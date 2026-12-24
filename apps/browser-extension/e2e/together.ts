@@ -204,6 +204,26 @@ try {
   assert(!closed.isError, closed.content);
   const steps = await ask(2, { action: "read" });
   assert(steps.content.includes("pressed: 5, 9"), steps.content);
+  // Two of them go to open the same menu: it stays open for both. Whoever saw it open closes it with its click.
+  await page.evaluate(
+    `document.body.insertAdjacentHTML("beforeend", '<nav aria-busy="true"></nav><button aria-expanded="false">Nova faixa</button><p hidden>Pandeiro</p>');
+     const more = document.querySelector("[aria-expanded]");
+     more.onclick = () => { const open = more.ariaExpanded !== "true"; more.ariaExpanded = String(open); more.nextElementSibling.hidden = !open }`,
+  );
+  const menu = () => page.evaluate<string>("document.querySelector('[aria-expanded]').ariaExpanded");
+  const both = await Promise.all([0, 1].map((i) => ask(i, { action: "click", on: "Nova faixa" })));
+  assert.equal(await menu(), "true");
+  assert(
+    both.some((said) => said.content.includes("open already")),
+    both.map((said) => said.content).join(),
+  );
+  await ask(0, { action: "click", on: "Nova faixa" });
+  assert.equal(await menu(), "false");
+  // A name that isn't there keeps nobody waiting, on a page that always says it is loading something too.
+  const missing = await ask(1, { action: "click", on: "Reco-reco" });
+  assert(missing.isError && missing.ms < 2_500, `${missing.ms} ms`);
+  const row = await ask(2, { action: "click", on: "Bumbo, passo {20-23}" });
+  assert(row.content.includes("“Bumbo, passo 20”, “Bumbo, passo 21”"), row.content);
   console.log("AN EDITOR WITH ONE SELECTION: ok");
   const leave = await ask(0, { action: "navigate", url: `${new URL(url).origin}/outro` });
   assert(leave.isError && leave.content.includes("is working in this tab"));
