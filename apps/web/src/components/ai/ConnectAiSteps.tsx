@@ -1167,6 +1167,14 @@ function PlanSteps({
           </OptionCard>
         </div>
       )}
+      {steps && !choosing && !login && !everyone && signedOut && (
+        <SettingNote icon="info">
+          {t("agentPage.work.brain.add.againNote", {
+            ...agentGrammar(agent.name),
+            account: accountInLine(t, signedOut),
+          })}
+        </SettingNote>
+      )}
       {steps && (!choosing || other) && (
         <AddAccount
           key={turn?.id ?? login?.from}
