@@ -6763,8 +6763,8 @@ export const ptBR = {
     asksYou: "<b>{{name}}</b> pede sua aprovação",
     asksAny: "<b>{{name}}</b> pede uma aprovação",
     openIn: "Abrir no {{service}}",
-    /** Where an email goes out from, under its title. */
     answersTo: "O que for encontrado pode entrar na resposta para {{address}}, enviada sem perguntar de novo.",
+    /** Where an email goes out from, under its title. */
     from: "de {{mailbox}}",
     nextTime: "Da próxima vez",
     /** An action prepared ahead (`schedule_action`): approving it now covers its run later. */
