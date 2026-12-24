@@ -588,6 +588,46 @@ export function useOwnCodingSessions(orgId: string, q: string, enabled = true) {
   });
 }
 
+/** How many of my sessions the `@` menu shows. */
+const MENTIONED = 5;
+const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+
+/** My sessions the words after an `@` may mean: by title, project or handle, the most recent first. */
+export function sessionsNamed(sessions: readonly OwnCodingSession[], query: string): OwnCodingSession[] {
+  const words = fold(query).split("-").filter(Boolean);
+  const seen = new Set<string>();
+  return sessions
+    .filter((s) => {
+      const hay = fold(`${s.title} ${s.project} ${s.handle}`);
+      if (seen.has(s.handle) || !words.every((w) => hay.includes(w))) return false;
+      seen.add(s.handle);
+      return true;
+    })
+    .slice(0, MENTIONED);
+}
+
+/** `value` once it stops changing: each look at the app is a trip to it, too long to make for every letter. */
+function useRested<T>(value: T, ms = 250): T {
+  const [rested, setRested] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setRested(value), ms);
+    return () => clearTimeout(timer);
+  }, [value, ms]);
+  return rested;
+}
+
+/** The sessions to look `typed` up in, read only while an `@` is being written (`undefined`: none is). Null for who
+ * has no T3 Code connected: the menu then says nothing of it. */
+export function useMentionableSessions(orgId: string, typed: string | undefined): OwnCodingSession[] | null {
+  const asking = typed !== undefined;
+  const recent = useOwnCodingSessions(orgId, "", asking);
+  const connected = recent.data?.connected === true;
+  // A session that left the recent ones is still found by its words.
+  const words = useRested(typed);
+  const found = useOwnCodingSessions(orgId, words ?? "", asking && connected && !!words);
+  return connected ? [...(recent.data?.sessions ?? []), ...(found.data?.sessions ?? [])] : null;
+}
+
 /** `meta.codingRefs` of a message: the session each `@handle` meant when it was written. */
 export function codingRefsOf(meta: Record<string, unknown> | null | undefined): Record<string, string> | undefined {
   const refs = meta?.codingRefs;
