@@ -27,6 +27,7 @@ import { dropAgentRules } from "./approval-rules";
 import { revokeMemberApps } from "./apps/revoke";
 import { recordAudit } from "./audit";
 import { caches, cachesEnabled } from "./cache";
+import { unproveInMeetings } from "./calls/meeting-proof";
 import { memberCardVia } from "./card-via";
 import {
   assertOwnWallpaper,
@@ -739,6 +740,7 @@ export async function unlinkSignIn(
     );
     if (!left) throw new ConflictError("This is the only way this account signs in", "sign_in.last");
     await tx.delete(accounts).where(and(eq(accounts.userId, userId), eq(accounts.providerId, provider)));
+    if (provider === "google") await unproveInMeetings(tx, userId);
   });
 }
 
@@ -1174,7 +1176,7 @@ export async function announceProfile(db: Database, pubsub: PubSub | undefined, 
 const SYSTEM = { type: "system", id: null } as const;
 
 /** Who an outside collaborator works for (ADR 0191); null for an ordinary member, and for someone who isn't in. */
-async function outsideOfMember(db: Executor, orgId: string, userId: string) {
+export async function outsideOfMember(db: Executor, orgId: string, userId: string) {
   const [row] = await db
     .select({ outsideOf: organizationMembers.outsideOf })
     .from(organizationMembers)
@@ -1465,6 +1467,8 @@ async function takeOut(
       await tx
         .delete(channelMembers)
         .where(and(eq(channelMembers.orgId, orgId), eq(channelMembers.userId, targetUserId)));
+      // And nobody in an outside meeting Lodi is in is them any more.
+      await unproveInMeetings(tx, targetUserId, orgId);
       // And their inbox here, snippets included: invited back later, nothing from before returns.
       await tx
         .delete(schema.notifications)

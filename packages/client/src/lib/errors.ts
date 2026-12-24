@@ -100,8 +100,6 @@ const KNOWN = {
   "meeting.voice_capped": "errors.meeting.voiceCapped",
   "meeting.link_gone": "errors.meeting.linkGone",
   "meeting.not_sender": "errors.meeting.notSender",
-  "meeting.ask_long": "callMeeting.askLong",
-  "meeting.ask_gone": "errors.said.changed",
   "meeting.not_found": "errors.said.gone",
   "meeting.ended": "errors.said.changed",
   "meeting.invite_changed": "errors.said.changed",
@@ -755,7 +753,7 @@ const KNOWN = {
   // Agents' own email (ADR 0333): its settings opened after the server turned it off, and an entry of "who may write".
   "agent_mail.off": "errors.said.offHere",
   "agent_mail.rule": "errors.said.validEmail",
-  "agent_mail.thread_not_found": "errors.said.gone",
+  "agent_mail.thread_not_found": "chat.consultPanel.missing",
   // The workspace's own domain for its agents' email (ADR 0333).
   "agent_mail.no_domain": "errors.said.gone",
   "agent_mail.domain_invalid": "errors.emailDomain.invalid",
@@ -825,6 +823,7 @@ const KNOWN = {
   "maestri.failed": "coding.maestriFailed",
   "url.not_found": "errors.said.hostNotFound",
   "database.too_long": "errors.said.tooLong",
+  "device.description_too_long": "errors.said.tooLong",
   "right_hand_approvals.guidance": "errors.said.tooLong",
   "status.too_long": "errors.said.tooLong",
   "wiki.body_too_long": "errors.said.tooLong",
@@ -915,6 +914,7 @@ const KNOWN = {
   "github_app.misconfigured": "githubApp.misconfigured",
   "github_link.other_user": "githubApp.linkOtherUser",
   "github_link.undo_gone": "githubApp.undo.goneLead",
+  "meeting_google.taken": "meetingGoogle.taken",
   "github_app.callback_missing": "githubApp.callback.missing",
   "sign_in.last": "signIns.last",
   github_app_env: "githubApp.server.line.env",
@@ -1505,6 +1505,7 @@ const OAUTH_RETURNS = {
   requested: "githubApp.requested",
   other_user: "githubApp.linkOtherUser",
   "github_link.other_user": "githubApp.linkOtherUser",
+  "meeting_google.taken": "meetingGoogle.taken",
   callback: "githubApp.callback.missing",
   // Better Auth's own codes, back from linking a provider in Sua conta.
   account_already_linked_to_different_user: "githubApp.linkOtherUser",
