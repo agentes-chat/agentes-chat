@@ -189,7 +189,12 @@ export const Mentioned: StoryObj = screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
     const me = { type: "person", id: s.me?.user.id ?? "" } as const;
     s.messages.push(
       said("named", me, "Before @cart-coupon goes in, can someone look at the shipping rule in @new-cart?", 3, {
-        meta: { codingRefs: { "cart-coupon": "cart", "new-cart": "long" } },
+        meta: {
+          codingRefs: {
+            "cart-coupon": { id: "cart", title: "Coupon lost when a quantity changes" },
+            "new-cart": { id: "long", title: "Move the checkout to the new cart" },
+          },
+        },
       }),
     );
     return s;

@@ -190,9 +190,9 @@ test("a person names one of their sessions with @, and the message carries which
       ],
     });
     const post = api.chat.post;
-    api.chat.post = async (org, channel, input) => {
+    api.chat.post = async (_org, _channel, input) => {
       posted.push(input.codingRefs);
-      return post(org, channel, input);
+      return new Promise<Awaited<ReturnType<typeof post>>>(() => {});
     };
   });
   const picked: string[] = [];
@@ -206,12 +206,20 @@ test("a person names one of their sessions with @, and the message carries which
   expect(posted).toEqual([
     [{ handle: "new-checkout", connectionId: "0f9617ac-3f17-4e7d-8ec0-5116994a05dc", sessionId: "s-1" }],
   ]);
+  // Still on its way, it already says the session's name.
+  expect(words()).toContain("How is ");
+  expect(words()).not.toContain("@new-checkout");
 });
 
 test("a session named in a message says its title and opens from there", async () => {
   const { server } = serve({ task: task({ kind: "link", threadId: null, state: "working", text: null }) });
   const state = seedState();
-  state.messages = [message({ body: "Look at @the-cart before lunch", meta: { codingRefs: { "the-cart": "cart" } } })];
+  state.messages = [
+    message({
+      body: "Look at @the-cart before lunch",
+      meta: { codingRefs: { "the-cart": { id: "cart", title: "Fix the cart total" } } },
+    }),
+  ];
   await openChat({ state, server });
   expect(words()).not.toContain("@the-cart");
   await press(toPress(/^Fix the cart total, T3 Code/));

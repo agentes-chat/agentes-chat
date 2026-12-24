@@ -169,9 +169,9 @@ test("a person mentions one of their sessions, and the message carries which one
       ],
     });
     const post = fake.chat.post;
-    fake.chat.post = async (org, channel, input) => {
+    fake.chat.post = async (_org, _channel, input) => {
       posted.push(input.codingRefs);
-      return post(org, channel, input);
+      return new Promise<Awaited<ReturnType<typeof post>>>(() => {});
     };
   });
   expect(api).toBeTruthy();
@@ -184,6 +184,10 @@ test("a person mentions one of their sessions, and the message carries which one
   expect(posted).toEqual([
     [{ handle: "new-checkout", connectionId: "0f9617ac-3f17-4e7d-8ec0-5116994a05dc", sessionId: "s-1" }],
   ]);
+  // Still on its way, it already says the session's name.
+  const main = screen().getByRole("main").textContent;
+  expect(main).toContain("Move the checkout to the new cart");
+  expect(main).not.toContain("@new-checkout");
 });
 
 test("a mentioned session shows its title in the sentence and opens from it", async () => {
@@ -193,7 +197,7 @@ test("a mentioned session shows its title in the sentence and opens from it", as
       const named = state.messages.at(-1);
       if (named) {
         named.body = "Look at @the-cart before lunch";
-        named.meta = { codingRefs: { "the-cart": "cart" } };
+        named.meta = { codingRefs: { "the-cart": { id: "cart", title: "Fix the cart total" } } };
       }
     },
   );

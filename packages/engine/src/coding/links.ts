@@ -9,6 +9,7 @@ import { cutText } from "../format";
 import { can } from "../organizations";
 import { type CodingDeps, ownCodingConnections } from "./access";
 import type { CodingMcpCall, CodingProvider, CodingSession } from "./provider";
+import type { CodingRef } from "./refs";
 import type { CodingLink } from "./steps";
 import { t3Provider, t3Sessions } from "./t3";
 import type { CodingAction } from "./tasks";
@@ -103,7 +104,7 @@ export interface CodingRefInput {
 }
 
 /**
- * The sessions a message mentions, shown to its conversation: `meta.codingRefs`, handle → session. Only the person's
+ * The sessions a message mentions, shown to its conversation: `meta.codingRefs`, handle → its id and title. Only the person's
  * own, and never under the handle of someone here. One the conversation already has stays the same session.
  */
 export async function linkCodingSessions(
@@ -113,7 +114,7 @@ export async function linkCodingSessions(
   channelId: string,
   body: string,
   refs: readonly CodingRefInput[],
-): Promise<Record<string, string>> {
+): Promise<Record<string, CodingRef>> {
   const { db } = deps;
   const named = refs
     .filter(({ handle }) => new RegExp(`(^|[^\\w@./])@${handle}(?![\\w@-])`, "i").test(body))
@@ -123,13 +124,13 @@ export async function linkCodingSessions(
   if (!can(membership, "post")) throw new ForbiddenError();
   const handles = named.map((ref) => ref.handle.toLowerCase());
   const taken = await takenHandles(db, orgId, handles);
-  const linked: Record<string, string> = {};
+  const linked: Record<string, CodingRef> = {};
   for (const ref of named) {
     const handle = ref.handle.toLowerCase();
     if (taken.has(handle)) continue;
     // The message matters more than its chip: without the app, `@name` stays the words it is.
-    const id = await linkSession(deps, actorId, orgId, channelId, ref).catch(() => null);
-    if (id) linked[handle] = id;
+    const session = await linkSession(deps, actorId, orgId, channelId, ref).catch(() => null);
+    if (session) linked[handle] = session;
   }
   return linked;
 }
@@ -154,13 +155,13 @@ async function linkSession(
   orgId: string,
   channelId: string,
   { connectionId, sessionId }: CodingRefInput,
-) {
+): Promise<CodingRef | null> {
   const { db } = deps;
   const [connection] = await ownCodingConnections(deps, actorId, orgId, connectionId);
   if (!connection) throw new ForbiddenError();
   // An agent of this conversation started it: its task is already the session people know here.
   const [task] = await db
-    .select({ id: tasks.id })
+    .select({ id: tasks.id, title: tasks.title })
     .from(tasks)
     .where(
       and(
@@ -172,7 +173,7 @@ async function linkSession(
       ),
     )
     .limit(1);
-  if (task) return task.id;
+  if (task) return task;
   const seen = recent.get(`${actorId}:${keyOf(connectionId, sessionId)}`)?.session;
   const session: CodingSession = seen
     ? { id: sessionId, state: seen.state }
@@ -197,9 +198,9 @@ async function linkSession(
       target: [links.orgId, links.channelId, links.connectionId, links.remoteId],
       set: { ...(seen && { title: seen.title, project: seen.project }) },
     })
-    .returning({ id: links.id });
+    .returning({ id: links.id, title: links.title });
   caches.codingSessionsHere.delete(`${orgId}:${channelId}`);
-  return row?.id ?? null;
+  return row ?? null;
 }
 
 /** A linked session, for whoever is in the conversation it was mentioned in. */

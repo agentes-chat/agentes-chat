@@ -1,4 +1,5 @@
 import {
+  type CodingMention,
   type CodingTask,
   codingAppLabel,
   codingStateKeys,
@@ -17,8 +18,27 @@ import { SessionTrace } from "./SessionTrace";
 import { useOpenCodingSession } from "./session-context";
 import "./coding-ref.css";
 
-/** `@session` in a message: its title and how it stands, live. Its card on hover, all of it on a press. */
-export function CodingRef({ id, handle, readOnly }: { id: string; handle: string; readOnly: boolean }) {
+/** `@session` in a message. Its title is there from the moment the message is sent, and how it stands once read. */
+export function CodingRef({ mention, readOnly }: { mention: CodingMention; readOnly: boolean }) {
+  return mention.id ? (
+    <LiveRef id={mention.id} title={mention.title} readOnly={readOnly} />
+  ) : (
+    <NamedRef title={mention.title} />
+  );
+}
+
+/** The session by its name alone. Only T3 Code's sessions are mentioned. */
+const NamedRef = ({ title }: { title: string }) => (
+  <Mention>
+    <span className="coding-ref__sign">
+      <ProviderLogo id="t3" size="xs" />
+    </span>
+    {title}
+  </Mention>
+);
+
+/** How the session stands, live. Its card on hover, all of it on a press. */
+function LiveRef({ id, title, readOnly }: { id: string; title: string; readOnly: boolean }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const session = useCodingSession(org.id, id);
@@ -26,7 +46,7 @@ export function CodingRef({ id, handle, readOnly }: { id: string; handle: string
   const card = useHoverCard(HOVER_OPEN_MS);
   const [peek, setPeek] = useState<Stretch | null>(null);
   const { data, steps, live, files } = session;
-  if (!data) return <>@{handle}</>;
+  if (!data) return <NamedRef title={title} />;
   const app = codingAppLabel(data.provider);
   const state = data.prState === "merged" ? t("coding.session.merged") : t(codingStateKeys[data.state]);
   const open = (at?: number) => {

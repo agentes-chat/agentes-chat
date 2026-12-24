@@ -203,7 +203,7 @@ function MentionText({
   const all = everyone && isEveryoneWord(handle);
   // Every agent, unlisted ones too (they still name it and hold its @), by any handle it had: once per directory.
   const tint = mentionTintIn(handle, agentsByHandleIn(agentById), scheme);
-  if (session && !all) return <SessionMention {...session} text={text} line={line} ink={ink} />;
+  if (session && !all) return <SessionMention {...session} line={line} ink={ink} />;
   if (!all && !tint && !memberByHandle.has(handle.toLowerCase())) return <RNText>{text}</RNText>;
   return (
     <RNText

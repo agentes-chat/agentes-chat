@@ -991,7 +991,7 @@ export async function insertMessageWithRuns(
     });
   // `@session` names a coding session the sender showed (ADR 0320), so it calls nobody.
   const sessions = codingRefsOf(input.meta);
-  const named = parseMentionHandles(body).filter((handle) => !sessions[handle.toLowerCase()]);
+  const named = parseMentionHandles(body).filter((handle) => !Object.hasOwn(sessions, handle.toLowerCase()));
   const mentions = await currentHandles(tx, input.orgId, named);
   const person = input.author.type === "person";
   // An integration app's message (ADR 0251) addresses agents as a person's does (mentions, routing, runs), but it is

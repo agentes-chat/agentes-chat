@@ -804,7 +804,7 @@ export function chatRoutes(deps: AppDeps) {
               .optional()
               .openapi({
                 description:
-                  "Coding sessions of yours `body` mentions as `@handle` (from `GET …/coding-sessions`). Each becomes readable by this conversation and is stored as `meta.codingRefs` (handle → id for `GET …/coding-tasks/{id}`). One that can't be shown stays plain words.",
+                  "Coding sessions of yours `body` mentions as `@handle` (from `GET …/coding-sessions`). Each becomes readable by this conversation and is stored as `meta.codingRefs` (handle → its `title` and the `id` for `GET …/coding-tasks/{id}`). One that can't be shown stays plain words.",
               }),
             clientId: z
               .string()

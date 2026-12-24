@@ -628,11 +628,22 @@ export function useMentionableSessions(orgId: string, typed: string | undefined)
   return connected ? [...(recent.data?.sessions ?? []), ...(found.data?.sessions ?? [])] : null;
 }
 
-/** `meta.codingRefs` of a message: the session each `@handle` meant when it was written. */
-export function codingRefsOf(meta: Record<string, unknown> | null | undefined): Record<string, string> | undefined {
+/** A session a message names, by the title it had then. `id` null: the message is still on its way, so nobody can open
+ * it yet. */
+export interface CodingMention {
+  id: string | null;
+  title: string;
+}
+
+/** The session each `@handle` of a message meant when it was written: `meta.codingRefs`, or my own picks until the
+ * server has the message. */
+export function codingMentionsOf(meta: Record<string, unknown> | null | undefined): Map<string, CodingMention> | null {
   const refs = meta?.codingRefs;
-  if (!refs || typeof refs !== "object" || Array.isArray(refs)) return undefined;
-  return Object.values(refs).every((id) => typeof id === "string") ? (refs as Record<string, string>) : undefined;
+  const mentions =
+    refs && typeof refs === "object" && !Array.isArray(refs)
+      ? Object.entries(refs as Record<string, CodingMention>).filter(([, ref]) => typeof ref?.id === "string")
+      : codingPicksOf(meta).map(({ handle, title }): [string, CodingMention] => [handle, { id: null, title }]);
+  return mentions.length > 0 ? new Map(mentions) : null;
 }
 
 /** "acme/loja · fix/total": where the work is. */

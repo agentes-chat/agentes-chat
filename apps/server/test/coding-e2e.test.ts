@@ -1553,12 +1553,16 @@ test("a person mentions a session of their own: the conversation watches it, an 
   const post = async (send: typeof api, body: string, codingRefs: unknown[]) => {
     const res = await send(path, { json: { body, codingRefs } });
     expect(res.status).toBe(201);
-    return ((await res.json()) as MessageView).meta.codingRefs as Record<string, string> | undefined;
+    return ((await res.json()) as MessageView).meta.codingRefs as
+      | Record<string, { id: string; title: string }>
+      | undefined;
   };
   const refs = await post(api, "look at @refatorar-o-login-do-app and @fix-checkout", [started, own]);
   // The one an agent started here is the task people already see.
-  expect(refs?.["fix-checkout"]).toBe(task.split("/").at(-1));
-  const id = refs?.["refatorar-o-login-do-app"];
+  expect(refs?.["fix-checkout"]?.id).toBe(task.split("/").at(-1));
+  // Its name goes with the message, to be read before the session itself is.
+  expect(refs?.["refatorar-o-login-do-app"]?.title).toBe("Refatorar o login do app");
+  const id = refs?.["refatorar-o-login-do-app"]?.id;
   const link = `/coding-tasks/${id}`;
 
   expect(await (await api(link)).json()).toMatchObject({

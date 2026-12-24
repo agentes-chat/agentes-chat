@@ -31,7 +31,7 @@ import {
   codeSessionNoticeOf,
   codeSuggestionOf,
   codingAcknowledged,
-  codingRefsOf,
+  codingMentionsOf,
   codingRoot,
   codingTaskId,
   codingUpdateLabel,
@@ -5616,8 +5616,8 @@ export const TimelineMessage = memo(function TimelineMessage({
         </Mention>
       );
     // A session of someone's coding app, by the name it had when the message was written.
-    const session = codingRefsOf(m.meta)?.[handle.toLowerCase()];
-    if (session) return <CodingRef key={key} id={session} handle={handle} readOnly={readOnly} />;
+    const session = codingMentionsOf(m.meta)?.get(handle.toLowerCase());
+    if (session) return <CodingRef key={key} mention={session} readOnly={readOnly} />;
     const a = dir.agentByHandle.get(handle.toLowerCase());
     const p = a ? undefined : dir.memberByHandle.get(handle.toLowerCase());
     if (!a && !p) return `@${handle}`;

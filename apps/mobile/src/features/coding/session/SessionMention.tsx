@@ -1,6 +1,13 @@
-import { type CodingTask, codingAppLabel, codingRefsOf, codingStateKeys, useCodingSession } from "@agenteschat/client";
+import {
+  type CodingMention,
+  type CodingTask,
+  codingAppLabel,
+  codingMentionsOf,
+  codingStateKeys,
+  useCodingSession,
+} from "@agenteschat/client";
 import { createContext, type ReactNode, useContext, useMemo } from "react";
-import { Text as RNText, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { type ChipLine, Icon, InlineChip, ProviderLogo } from "@/ui";
 import { router } from "@/ui/navigation";
 import { refLook } from "../../chat/logic";
@@ -11,12 +18,12 @@ import { useColors } from "../../shared/hooks";
 import { codingSessionHref } from "../logic";
 
 interface MentionedSessions {
-  refs: Record<string, string>;
+  sessions: Map<string, CodingMention>;
   readOnly: boolean;
 }
 const Mentioned = createContext<MentionedSessions | null>(null);
 
-/** The coding sessions a message names, for the `@handle`s in its words (`meta.codingRefs`). */
+/** The coding sessions a message names, for the `@handle`s in its words. */
 export function MentionedSessions({
   meta,
   readOnly,
@@ -26,38 +33,62 @@ export function MentionedSessions({
   readOnly: boolean;
   children: ReactNode;
 }) {
-  const refs = codingRefsOf(meta);
-  const value = useMemo(() => (refs ? { refs, readOnly } : null), [refs, readOnly]);
+  const value = useMemo(() => {
+    const sessions = codingMentionsOf(meta);
+    return sessions && { sessions, readOnly };
+  }, [meta, readOnly]);
   return value ? <Mentioned.Provider value={value}>{children}</Mentioned.Provider> : children;
 }
 
 /** The session `handle` meant when the message was written, null when it names someone. */
 export function useMentionedSession(handle: string) {
   const mentioned = useContext(Mentioned);
-  const id = mentioned?.refs[handle.toLowerCase()];
-  return mentioned && id ? { id, readOnly: mentioned.readOnly } : null;
+  const mention = mentioned?.sessions.get(handle.toLowerCase());
+  return mentioned && mention ? { mention, readOnly: mentioned.readOnly } : null;
 }
 
-/** `@session` in a message (the web's `CodingRef`): its title and how it stands, live. A tap opens all of it. `ink`:
- * over a solid bubble of mine. */
-export function SessionMention({
-  id,
-  readOnly,
-  text,
-  line,
-  ink,
-}: {
-  id: string;
-  readOnly: boolean;
-  text: string;
+interface Drawn {
   line?: ChipLine | undefined;
+  /** Over a solid bubble of mine. */
   ink?: string | undefined;
-}) {
+}
+
+/** `@session` in a message (the web's `CodingRef`). Its title is there from the moment the message is sent, and how it
+ * stands once read. */
+export function SessionMention({
+  mention: { id, title },
+  readOnly,
+  ...drawn
+}: { mention: CodingMention; readOnly: boolean } & Drawn) {
+  return id ? (
+    <LiveMention id={id} title={title} readOnly={readOnly} {...drawn} />
+  ) : (
+    <NamedMention title={title} {...drawn} />
+  );
+}
+
+/** The session by its name alone. Only T3 Code's sessions are mentioned. */
+function NamedMention({ title, line, ink }: { title: string } & Drawn) {
+  const chip = useChipLine(line);
+  const look = refLook(useColors(), ink);
+  return (
+    <InlineChip
+      line={chip}
+      color={look.color}
+      plate={look.backgroundColor}
+      lead={<ProviderLogo id="t3" size="xs" />}
+      words={title}
+    />
+  );
+}
+
+/** How the session stands, live. A tap opens all of it. */
+function LiveMention({ id, title, readOnly, line, ink }: { id: string; title: string; readOnly: boolean } & Drawn) {
   const { t } = useRowEnv();
   const c = useColors();
   const chip = useChipLine(line);
   const { data, live } = useCodingSession(useRowOrgId(), id);
-  if (!data) return <RNText>{text}</RNText>;
+  if (!data) return <NamedMention title={title} line={line} ink={ink} />;
   const look = refLook(c, ink);
   const state = data.prState === "merged" ? t("coding.session.merged") : t(codingStateKeys[data.state]);
   return (

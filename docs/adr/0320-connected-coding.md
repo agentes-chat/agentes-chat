@@ -151,4 +151,5 @@ A link that says "Follow progress" makes people leave to see progress. The sessi
    list. Sending the message shows that one session to that conversation (`coding_links`), for its members to read.
    What an agent of the workspace asked for there stays out of it. Only the person who named it can write to it. An
    agent in the conversation can read where it stands with `read_coding_session`, never its code. The message keeps
-   `meta.codingRefs`, so a session that changes its title keeps its mention.
+   `meta.codingRefs`, so a session that changes its title keeps its mention, with
+   the title it had then: a message says it from the moment it is sent, before the session itself is read.
