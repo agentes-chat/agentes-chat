@@ -50,7 +50,7 @@ import { recordAudit } from "../audit";
 import { caches, invalidateOrg } from "../cache";
 import { sha256 } from "../crypto";
 import { publishDelivery } from "../delivery";
-import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
+import { ConflictError, cardRefusal, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { publishAgentsChanged, publishUserEvent } from "../events";
 import { cutText } from "../format";
 import type { Judge } from "../judge";
@@ -748,7 +748,8 @@ export async function decideProposal(
   const reapply = !review && leftOutByReview(p);
   if (!(await mayDecide(db, actorId, p, undefined, !!review || reapply)))
     throw new ForbiddenError("Only the agent's owner or an admin can decide this");
-  if (p.status !== "pending" && !reapply) throw new ConflictError("This proposal was already decided");
+  if (p.status !== "pending" && !reapply)
+    throw new ConflictError("This proposal was already decided", "proposal.decided");
   if (options.finalText !== undefined && isAgentSetting(p))
     throw new ValidationError("Only instructions and the workspace context can be edited before accepting");
   // A person may adjust the text before accepting; it still can't carry secrets or permission rules.
@@ -761,7 +762,7 @@ export async function decideProposal(
   const events = holdEvents(options.pubsub);
   /** The open changes this one ended: they change the same thing. */
   let ended: Proposal[] = [];
-  const decided = await db.transaction(async (tx) => {
+  const deciding = db.transaction(async (tx) => {
     let was: ScopeGrant[] = [];
     const as = tx as unknown as Database;
     let status: Proposal["status"] = decision === "accept" ? "accepted" : "rejected";
@@ -820,7 +821,7 @@ export async function decideProposal(
       .where(and(eq(contextProposals.id, proposalId), eq(contextProposals.status, p.status)))
       .returning();
     // Someone decided it while this waited for the agent: their decision stands.
-    if (!row) throw new ConflictError("This proposal was already decided");
+    if (!row) throw new ConflictError("This proposal was already decided", "proposal.decided");
     if (status !== "stale")
       await recordAudit(tx, {
         orgId,
@@ -852,6 +853,10 @@ export async function decideProposal(
         await enqueue(tx, { orgId, kind: "search.index", payload: { kind: "context_item", sourceId: item.id } });
     }
     return row;
+  });
+  // A text the person edited may be what was refused: that one is theirs to check.
+  const decided = await deciding.catch((error: unknown) => {
+    throw options.finalText === undefined ? cardRefusal(error) : error;
   });
   if (decided.status === "accepted" && decided.agentId) {
     // Cleared inside the transaction too: a run reading in between may have cached the agent as it was.
@@ -895,7 +900,10 @@ export async function decideProposal(
   if (review && decided.status === "accepted")
     await appliedNotice({ db, pubsub: options.pubsub }, decided).catch(() => {});
   if (decided.status === "stale")
-    throw new ConflictError("What this was proposed against changed since, so it can't be applied.");
+    throw new ConflictError(
+      "What this was proposed against changed since, so it can't be applied.",
+      "card.not_applicable",
+    );
   return decided;
 }
 
