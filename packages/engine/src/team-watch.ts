@@ -9,6 +9,7 @@ import {
   isNull,
   lt,
   not,
+  or,
   rowsOf,
   type SQL,
   schema,
@@ -310,6 +311,7 @@ export async function enqueueTeamWatches(db: Database, now: Date = new Date()): 
     {
       from: sql`routines rt where rt.org_id = organizations.id and not rt.active and rt.paused_reason = 'failing'
         and rt.trigger_type = 'schedule' and rt.deleted_at is null
+        and (rt.target->>'type' is distinct from 'widget' or rt.failures_in_row = ${ROUTINE_FATIGUE_LIMIT})
         and rt.updated_at < ${ago(ROUTINE_RESUME_AFTER_MS)} and rt.updated_at > ${ago(RESUME_WITHIN_MS)}`,
     },
     {
@@ -436,6 +438,11 @@ async function resumeCleared(deps: JobDeps, orgId: string, lodi: Agent, now: Dat
         isNull(routines.deletedAt),
         lt(routines.updatedAt, new Date(now.getTime() - ROUTINE_RESUME_AFTER_MS)),
         gt(routines.updatedAt, new Date(now.getTime() - RESUME_WITHIN_MS)),
+        // A widget past the limit had its one try (`retryStoppedWidgets`).
+        or(
+          sql`${routines.target} ->> 'type' is distinct from 'widget'`,
+          eq(routines.failuresInRow, ROUTINE_FATIGUE_LIMIT),
+        ),
       ),
     );
   let resumed = 0;
