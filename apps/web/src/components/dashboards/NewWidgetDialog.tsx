@@ -1000,7 +1000,9 @@ function NewWidgetBody({
           ) : undefined
         }
       >
-        <Button onClick={onClose}>{t("common.cancel")}</Button>
+        <Button stops={phase === "testing"} onClick={onClose}>
+          {t("common.cancel")}
+        </Button>
         {primary}
       </DialogFooter>
       <AgentPickerDialog
