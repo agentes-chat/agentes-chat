@@ -266,6 +266,29 @@ test("the conversation list's threads are kept, their first page only: a launch 
   expect(next.getQueryData(list)).toEqual({ pages: [{ threads: [{ id: "t1" }], nextCursor: "a" }], pageParams: [""] });
 });
 
+test("the widgets the home shows are kept: my own board, or the one chosen for the home, and no other", async () => {
+  const kept = async (homeDashboardId: string | null) => {
+    const qc = new QueryClient();
+    const store = memory();
+    qc.setQueryData(keys.me, me("u1"));
+    qc.setQueryData(keys.dashboardList("o1"), {
+      home: null,
+      dashboards: [{ id: "d1" }, { id: "d2" }],
+      homeDashboardId,
+    });
+    qc.setQueryData(keys.dashboardHome("o1"), { id: "mine" });
+    qc.setQueryData(keys.dashboard("o1", "d1"), { id: "d1" });
+    qc.setQueryData(keys.dashboard("o1", "d2"), { id: "d2" });
+    await createSnapshot(qc, store).flush();
+    const next = new QueryClient();
+    await createSnapshot(next, store).restore();
+    const boards = [keys.dashboardHome("o1"), keys.dashboard("o1", "d1"), keys.dashboard("o1", "d2")];
+    return boards.flatMap((key) => next.getQueryData<{ id: string }>(key)?.id ?? []);
+  };
+  expect(await kept(null)).toEqual(["mine"]);
+  expect(await kept("d2")).toEqual(["d2"]);
+});
+
 test("a kept chat's cards are kept with what they show: opened from the snapshot, a card draws whole, never a file's tile first", async () => {
   const qc = new QueryClient();
   const store = memory();
