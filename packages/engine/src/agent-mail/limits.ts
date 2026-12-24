@@ -209,7 +209,7 @@ const NO_COMPLAINT_FEEDBACK = [
 export const SOFT_BOUNCE = "soft_bounce";
 
 /** An answer that went to who wrote, with nobody asked. */
-const UNASKED_ANSWER = sql`(${agentMailItems.answersId} is not null and ${agentMailItems.approvalId} is null
+export const UNASKED_ANSWER = sql<boolean>`(${agentMailItems.answersId} is not null and ${agentMailItems.approvalId} is null
   and cardinality(${agentMailItems.ccAddresses} || ${agentMailItems.bccAddresses}) = 0)`;
 
 const HARD_BOUNCE = sql`(${agentMailItems.state} = 'bounced' and ${agentMailItems.reason} is distinct from ${SOFT_BOUNCE})`;

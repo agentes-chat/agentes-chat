@@ -605,9 +605,12 @@ test("the operator reads counts by state, of the last days, and no address", asy
     { direction: "out", state: "complained", ...now },
     { direction: "out", state: "failed", ...now },
   ]);
+  await thread(f.agent, "Three days ago", [
+    { direction: "out", state: "sent", at: new Date(now.at.getTime() - 3 * 86_400_000) },
+  ]);
   await thread(f.agent, "Long ago", [{ direction: "out", state: "bounced", at: new Date("2020-01-01") }]);
   const read = (await operatorOrg(f.db, f.org.id))?.agentMail;
   expect(read?.addresses).toEqual({ on: 0, off: 1, creating: 1, failed: 0 });
-  expect(read?.emails).toEqual({ received: 2, held: 1, sent: 3, bounced: 1, complained: 1 });
+  expect(read?.emails).toEqual({ received: 2, held: 1, sent: 4, sent2Days: 3, bounced: 1, complained: 1 });
   expect(JSON.stringify(read)).not.toContain("@");
 });

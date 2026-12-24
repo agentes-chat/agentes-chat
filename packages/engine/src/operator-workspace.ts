@@ -79,6 +79,7 @@ export async function agentMailCounts(db: Database, orgId: string) {
   const n = (where: SQL) => sql<number>`(count(*) filter (where ${where}))::int`;
   const { state, enabled, isCurrent } = agentAddresses;
   const items = agentMailItems;
+  const sent = sql`${items.direction} = 'out' and ${items.state} in ('sent', 'delivered', 'bounced', 'complained')`;
   const [[addresses], [emails], health] = await Promise.all([
     db
       .select({
@@ -93,7 +94,8 @@ export async function agentMailCounts(db: Database, orgId: string) {
       .select({
         received: n(sql`${items.direction} = 'in'`),
         held: n(sql`${items.direction} = 'in' and ${items.state} = 'held'`),
-        sent: n(sql`${items.direction} = 'out' and ${items.state} in ('sent', 'delivered', 'bounced', 'complained')`),
+        sent: n(sent),
+        sent2Days: n(sql`${sent} and ${items.at} > now() - interval '2 days'`),
         bounced: n(sql`${items.direction} = 'out' and ${items.state} = 'bounced'`),
         complained: n(sql`${items.direction} = 'out' and ${items.state} = 'complained'`),
       })
