@@ -139,8 +139,12 @@ export function PermissionAskSheet({ onClose }: { onClose: () => void }) {
           .setSetupState({ step: "permission", permission: p, ...(ask.agent ? { agent: ask.agent } : {}) })
           .catch(() => {});
       }
-      await (p === "screen" ? host.requestScreenAccess() : host.openPrivacy(p)).catch(failed);
-      setAsked(true);
+      try {
+        await (p === "screen" ? host.requestScreenAccess() : host.openPrivacy(p));
+        setAsked(true);
+      } catch {
+        failed();
+      }
     });
   const iAllowed = !readable && asked;
   return (

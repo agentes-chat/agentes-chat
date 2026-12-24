@@ -1439,6 +1439,34 @@ describe("Settings › This computer › Folders and tools", () => {
       { host: (h) => refuse(h, "accounts.list", () => down) },
     );
   });
+
+  test("another workspace picked after a failed read isn't said to have failed before it answers", () => {
+    let hang = false;
+    return pane(
+      "selfhost",
+      <Settings section="folders" />,
+      (el) => rowEl(el, "Couldn't load the accounts."),
+      async (el) => {
+        hang = true;
+        const other = [...el.querySelectorAll<HTMLElement>('.dk-orgpick [role="radio"]')].find(
+          (r) => r.getAttribute("aria-checked") === "false",
+        );
+        expect(other).toBeTruthy();
+        await act(async () => other?.click());
+        expect(!!rowEl(el, "Couldn't load the accounts.")).toBe(false);
+        expect(cardUnder(el, "Claude accounts")).toBeTruthy();
+      },
+      {
+        host: (h) => {
+          const send = h.send;
+          h.send = async (home, line) => {
+            if (JSON.parse(line).type !== "accounts.list") return send(home, line);
+            if (!hang) throw new Error("Offline");
+          };
+        },
+      },
+    );
+  });
 });
 
 describe("Settings › This computer › Activity", () => {

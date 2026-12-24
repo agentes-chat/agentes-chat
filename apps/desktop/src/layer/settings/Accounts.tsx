@@ -66,7 +66,7 @@ const KINDS: Record<DesktopKind, { title: string; tool: string; signIn: string; 
 type Loaded =
   | { state: "loading" }
   | { state: "ready"; accounts: RunnerAccountInfo[] }
-  | { state: "failed"; retrying: boolean }
+  | { state: "failed"; homeId: string; retrying: boolean }
   | { state: "hidden" };
 
 export function ToolAccounts({ homes, executors }: { homes: Home[]; executors: ControlStatus["executors"] }) {
@@ -100,7 +100,7 @@ export function ToolAccounts({ homes, executors }: { homes: Home[]; executors: C
           return;
         }
         seen.current = true;
-        setLoaded((prev) => (prev.state === "ready" ? prev : { state: "failed", retrying: false }));
+        setLoaded((prev) => (prev.state === "ready" ? prev : { state: "failed", homeId: id, retrying: false }));
       }
     },
     [store],
@@ -113,7 +113,10 @@ export function ToolAccounts({ homes, executors }: { homes: Home[]; executors: C
       return;
     }
     let current = true;
-    setLoaded((prev) => (prev.state === "failed" ? { state: "failed", retrying: true } : { state: "loading" }));
+    // Try again keeps the line while it asks; another workspace hasn't failed yet.
+    setLoaded((prev) =>
+      prev.state === "failed" && prev.homeId === homeId ? { ...prev, retrying: true } : { state: "loading" },
+    );
     void load(homeId, () => current);
     return () => {
       current = false;

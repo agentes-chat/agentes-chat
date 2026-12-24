@@ -339,8 +339,9 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
     let on_nav = app.clone();
     let on_new = app.clone();
     let on_download = app.clone();
-    // Where each download under way goes: macOS says only its address when it ends.
-    let downloads = Mutex::new(HashMap::<Url, PathBuf>::new());
+    // Where each download under way goes, oldest first: macOS says only its address when it ends, and the
+    // same address may be under way twice.
+    let downloads = Mutex::new(Vec::<(Url, PathBuf)>::new());
     let on_load = app.clone();
     let on_title = app.clone();
     let on_permission = app.clone();
@@ -457,14 +458,16 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
         .on_download(move |_, event| match event {
             DownloadEvent::Requested { url, destination } => match downloads_path(&on_download, destination) {
                 Some(path) => {
-                    downloads.lock().unwrap_or_else(|e| e.into_inner()).insert(url, path.clone());
+                    downloads.lock().unwrap_or_else(|e| e.into_inner()).push((url, path.clone()));
                     *destination = path;
                     true
                 }
                 None => false,
             },
             DownloadEvent::Finished { url, path, success } => {
-                let started = downloads.lock().unwrap_or_else(|e| e.into_inner()).remove(&url);
+                let mut under_way = downloads.lock().unwrap_or_else(|e| e.into_inner());
+                let started = under_way.iter().position(|(u, _)| *u == url).map(|i| under_way.remove(i).1);
+                drop(under_way);
                 let path = path.or(started);
                 if let Some(name) = path.as_ref().and_then(|p| p.file_name()) {
                     crate::menus::downloaded(&on_download, &name.to_string_lossy(), success);
