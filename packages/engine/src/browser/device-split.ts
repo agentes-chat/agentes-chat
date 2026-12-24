@@ -34,6 +34,10 @@ const AND = "e|y|and|et|und";
 const WITH = "com|con|with|avec|mit";
 const PARTS = new RegExp(`([.!?;:]\\s+|\\s*\\n\\s*)|,\\s+(?!\\d)|\\s+(?:${AND})\\s+`, "giu");
 const TOGETHER = new RegExp(`\\s+(?:${WITH})\\s+`, "giu");
+/** "In pattern B, the theme again": where or when what follows goes, at the head of a sentence. So does a label's colon. */
+const LEADS = /^\s*(?:n[oa]s?|em|ao|à|para|pra|in|on|at|for|en|al|dans|sur|im|am|auf)\s/iu;
+/** A title or a verse is one thing, whatever is in it. */
+const SAID = /“[^”]*”|«[^»]*»|"[^"\n]*"/gu;
 const BEFORE = new RegExp(`^[\\s,.;:•*-]+|^(?:${AND})\\s+`, "giu");
 const AFTER = new RegExp(`(?:\\s+(?:${AND}))?[\\s,.;:]*$`, "iu");
 const words = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
@@ -52,6 +56,8 @@ interface Span {
 export function pieces(text: string, names: string[]): Span[] {
   const empty = new Set([...names.flatMap(words), ...AND.split("|"), "a", "o", "as", "os", "the"]);
   const says = (from: number, to: number) => words(text.slice(from, to)).filter((word) => !empty.has(word)).length;
+  const said = [...text.matchAll(SAID)].map(({ 0: all, index }) => ({ from: index, to: index + all.length }));
+  const inside = (at: number) => said.some(({ from, to }) => at > from && at < to);
   const all: Span[] = [];
   let [from, starts] = [0, true];
   const cut = (to: number, next: number) => {
@@ -62,6 +68,8 @@ export function pieces(text: string, names: string[]): Span[] {
   };
   for (const { 0: sign, 1: end, index } of text.matchAll(PARTS)) {
     const next = index + sign.length;
+    const leads = sign.startsWith(",") ? LEADS.test(text.slice(from, index)) : /^: +$/.test(sign);
+    if ((leads && starts && says(from, index) <= 3) || inside(index)) continue;
     if (!end && !sign.startsWith(",")) {
       const rest = /^[^.!?;:,\n]*/.exec(text.slice(next))?.[0] ?? "";
       if (says(from, index) < 2 || says(next, next + rest.length) < 2) continue;
@@ -77,7 +85,7 @@ export function pieces(text: string, names: string[]): Span[] {
       some.push({ from: at, to, starts: at === span.from && span.starts, soft: at !== span.from });
     for (const { 0: sign, index } of text.slice(span.from, span.to).matchAll(TOGETHER)) {
       const to = span.from + index;
-      if (says(at, to) < 2 || says(to + sign.length, span.to) < 2) continue;
+      if (inside(to) || says(at, to) < 2 || says(to + sign.length, span.to) < 2) continue;
       add(to);
       at = to + sign.length;
     }

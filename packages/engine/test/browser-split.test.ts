@@ -73,6 +73,11 @@ test("a request is cut where the person's own words part, and each agent gets it
   // Each agent's own message asks: always the same question, which one answer serves.
   expect(await shares(jev, request, [...BAND].reverse(), PAGE)).toMatchObject({ otto: { part: "Light drums" } });
   expect(jev.calls[2]).toEqual(jev.calls[0] as never);
+  // Where a thing goes, said ahead of it, goes with it, and a verse stays whole.
+  for (const theme of ["In pattern B, the theme of “Oh what fun, hey, hey”", "High up: a short theme"])
+    expect(await shares(jev, `Light drums. ${theme}. A bass that walks`, BAND)).toMatchObject({
+      nina: { part: theme },
+    });
 });
 
 test("one whose piece is made in a folded part of the page opens that first", async () => {
