@@ -1039,7 +1039,8 @@ const agentText = (agent: Pick<Agent, "name" | "handle" | "role" | "instructions
  * prompt can be asked out of it: it is built from this short list, never from `buildRunContext`'s blocks nor the ones
  * the executor adds, and a block added there stays out until it is put here. Its history is what strangers wrote in that
  * email thread and what the agent answered them: never an email that came from a member, also of someone who has since
- * left, nor what they were answered, nor, asked by another agent, what else passed between the two.
+ * left, nor what they were answered, nor the lines the server wrote for people in the agent's name (`bodyCode`: they
+ * name computers, plans and whose they are), nor, asked by another agent, what else passed between the two.
  */
 async function strangerContext(
   db: Database,
@@ -1076,6 +1077,7 @@ async function strangerContext(
   const its = await Promise.all(
     rows.map(async (m) => {
       if (m.id === trigger.id) return true;
+      if (m.meta.bodyCode) return false;
       const made = await messageRoot(db, run.orgId, m.id);
       return thread !== null && made.kind === "app" && !made.memberId && made.conversation === thread;
     }),

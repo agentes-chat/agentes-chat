@@ -1,4 +1,4 @@
-import { and, type Database, type Executor, eq, inArray, schema } from "@agenteschat/db";
+import { and, type Database, type Executor, eq, inArray, schema, sql } from "@agenteschat/db";
 import { feedingBrief, mailFed, messageRoot, type RunAuthority, runAuthorityById } from "./authority";
 import { getChannelCached } from "./context";
 import { isAgentOnlyDm } from "./dms";
@@ -45,7 +45,8 @@ const SUMMARY_SOURCES_KEPT = 200;
  * land in the one DM, so explicit reads there (search hits, memories, summaries, past steps, files) keep only what
  * was made for the same reader as the run (`readerOf`), as its history does (`forSamePerson` in `context.ts`); a null
  * reader matches only what nobody is behind. An email's room is read the same way, but a member's run reads all of it:
- * a stranger's never reads a member's emails there, nor what the agent answered them. Null when `channelId` is neither
+ * a stranger's never reads a member's emails there, nor what the agent answered them, nor in either place the lines the
+ * server wrote for people (`bodyCode`), which name computers, plans and whose they are. Null when `channelId` is neither
  * (a routine's room has its own rule), or all of it may be read. `readerOfCaller` is asked only for one of the two.
  */
 export async function agentsDmReads(
@@ -58,6 +59,7 @@ export async function agentsDmReads(
   if (!channel || !isAgentOnlyDm(channel) || isRoutineRoomKey(channel.dmKey)) return null;
   const reader = await readerOfCaller().catch(() => null);
   if (isMailRoomKey(channel.dmKey) && reader === mailReader(`${channelId}:member`)) return null;
+  const stranger = reader?.startsWith("mail:") && !reader.endsWith(":member");
   const people = new Map<string, Promise<string | null>>();
   const personOf = (messageId: string) => {
     let found = people.get(messageId);
@@ -83,7 +85,13 @@ export async function agentsDmReads(
     const found = await db
       .select({ id: messages.id })
       .from(messages)
-      .where(and(eq(messages.orgId, orgId), inArray(messages.id, unique)));
+      .where(
+        and(
+          eq(messages.orgId, orgId),
+          inArray(messages.id, unique),
+          stranger ? sql`${messages.meta}->>'bodyCode' is null` : undefined,
+        ),
+      );
     if (found.length !== unique.length) return false;
     return (await Promise.all(unique.map(personOf))).every((p) => p === reader);
   };
