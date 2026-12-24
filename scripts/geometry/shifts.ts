@@ -28,8 +28,9 @@
  * A page that never settles (`SETTLE_MAX_MS`), a step past its time (`STEP_MAX_MS`) or the whole check past its own
  * (`TOTAL_MAX_MS`) fails at once with where it was and what the page was still doing (`stuck`): requests unanswered or
  * coming, what kept changing, layout moving, ResizeObserver loops, endless animations, no frame drawn, a DevTools call
- * Chrome never answered, the script it was in (interrupted: its call stack) and the CPU each of Chrome's processes took.
- * Each step's time is logged.
+ * Chrome never answered, the script it was in (interrupted: its call stack), the CPU each of Chrome's processes took,
+ * and whether Chrome draws a second tab and then this one again. A step past its time also prints the end of Chrome's
+ * own log. Each step's time is logged.
  *
  * Then a long channel is scrolled through, a wheel's worth a frame (`SCROLL`), up to its first message and back down:
  * what is on screen must move by the scroll alone, and older messages must be asked for early enough to be answered
@@ -524,8 +525,6 @@ export async function openTab(
     // The check's own scripts have no address, and run every frame: a pause passes them by.
     await s("Debugger.setBlackboxPatterns", { patterns: [], skipAnonymous: true });
   };
-  // On from the start: a busy page's thread would not take it when `stack` needs it.
-  await debug();
   await s("Emulation.setDeviceMetricsOverride", {
     width: size.width,
     height: size.height,
@@ -629,12 +628,11 @@ export async function openTab(
     const stopped = new Promise<CallFrame[]>((ok) => {
       paused = ok;
     });
+    debug().catch(() => {});
     s("Debugger.pause").catch(() => {});
     const frames = await within(1000, stopped);
     // Lets the page go on, or takes back a pause no script came to.
-    s("Debugger.disable")
-      .then(debug)
-      .catch(() => {});
+    s("Debugger.disable").catch(() => {});
     if (!frames) return "no script of the page ran in 1 s";
     const places = frames.slice(0, 12).map((f) => placeOf(f, scripts.get(f.location.scriptId)));
     return `in the script ${(await Promise.all(places)).join(" < ")}`;
@@ -655,6 +653,32 @@ export async function openTab(
       // Chrome keeps a renderer or two at rest beside the page's.
       .filter((p) => p.type !== "renderer" || p.s >= 0.005);
     return `CPU in 2 s: ${spent.map((p) => `${p.type} ${p.s.toFixed(2)} s`).join(", ")}${spent.some((p) => p.type === "renderer") ? "" : ", every renderer at rest"}`;
+  };
+  /** Whether the page alone stopped drawing, or its browser: a second tab's frames, then this one's, brought back. */
+  const tabs = async () => {
+    const drew = async (session: string) => {
+      const said = await within(
+        2500,
+        send<{ result: { value: number } }>(
+          "Runtime.evaluate",
+          { expression: FRAMES, awaitPromise: true, returnByValue: true },
+          session,
+        )
+          .then((r) => `drew ${r.result.value} frames in 1 s`)
+          .catch((e: Error) => `couldn't say (${e.message})`),
+      );
+      return said ?? "didn't answer for 2.5 s";
+    };
+    const opened = await within(2000, send<{ targetId: string }>("Target.createTarget", { url: "about:blank" }));
+    let second = "didn't open in 2 s";
+    if (opened) {
+      const { targetId } = opened;
+      const to = await within(2000, send<{ sessionId: string }>("Target.attachToTarget", { targetId, flatten: true }));
+      second = to ? await drew(to.sessionId) : "didn't take DevTools in 2 s";
+      await within(1000, send("Target.closeTarget", { targetId }));
+    }
+    const front = await within(2000, s("Page.bringToFront"));
+    return `a second tab ${second}; this one, ${front ? "" : "not "}brought to the front, ${await drew(sessionId)}`;
   };
   /** What the page is still doing: requests unanswered or coming, what changes, layout moving, loops, animations. */
   const stuck = async () => {
@@ -691,6 +715,8 @@ export async function openTab(
       if (page.animations.length) out.push(`${page.animations.length} endless animations: ${mostOf(page.animations)}`);
     }
     out.push(await stack(), busy ?? "Chrome's own process didn't answer for 4 s");
+    // Last: another tab over this one, and back, may be what makes it draw again.
+    out.push(await tabs().catch((e: Error) => `the tabs couldn't be compared (${e.message})`));
     return out.join("; ");
   };
   /** Until nothing changed and nothing loaded for `quietMs`; at `most`, the check fails with what kept it going. */
@@ -737,6 +763,7 @@ export async function openTab(
       const error = new Error(`${where()}: ${over}: ${why}`);
       // Said at once: closing a tab that hangs could keep it from being said at all.
       console.error(error.message);
+      console.error(`The end of Chrome's own log:\n${browser.stderr() || "(empty)"}`);
       stall(error);
     });
   }, 1000);
@@ -840,7 +867,7 @@ export interface CallFrame {
 export async function placeOf({ functionName, location: { lineNumber, columnNumber = 0 } }: CallFrame, url?: string) {
   const name = functionName || "(anonymous)";
   if (!url) return `${name} (the check's own)`;
-  const source = await fetch(`${url}.map`)
+  const source = await fetch(`${url}.map`, { signal: AbortSignal.timeout(2000) })
     .then((r) => r.json())
     .then((map) => new SourceMap(map as SourceMapPayload).findEntry(lineNumber, columnNumber))
     .catch(() => null);
@@ -851,6 +878,16 @@ export async function placeOf({ functionName, location: { lineNumber, columnNumb
 
 /** What `work` gives, or null once `ms` passed without it. */
 const within = <T>(ms: number, work: Promise<T>) => Promise.race([work, Bun.sleep(ms).then(() => null)]);
+
+/** The frames a page is given in 1 s: none where Chrome doesn't draw it. */
+const FRAMES = `new Promise((ok) => {
+  let frames = 0;
+  let id = requestAnimationFrame(function next() {
+    frames += 1;
+    id = requestAnimationFrame(next);
+  });
+  setTimeout(() => { cancelAnimationFrame(id); ok(frames); }, 1000);
+})`;
 
 /** "12× a, 3× b": the most frequent of `items`, at most three. */
 function mostOf(items: string[]) {
@@ -902,8 +939,8 @@ export const STUCK_TWINS = ["bad-stuck--loop", "good-stuck--loop"];
 /**
  * The fixture's twins: each `bad-` case must score over the limit, each `good-` one stay under it; a `bad-` page that
  * never settles fails its settle naming what changed, a `good-` one settles. A `bad-` page whose script never ends has
- * its call stack and CPU said, a `good-` one nothing running. Then a page's request in flight is waited on until its
- * page is left.
+ * its call stack and CPU said, a `good-` one nothing running, both that a second tab is drawn, and only the `good-` one
+ * that it is too. Then a page's request in flight is waited on until its page is left.
  */
 async function selfTest(browser: Browser) {
   const tab = await openTab(browser, SIZES[0], {});
@@ -939,10 +976,15 @@ async function selfTest(browser: Browser) {
       await Bun.sleep(600);
       const said = await tab.stuck();
       const busy =
-        /in the script spin \(shifts-fixture\.html:\d+:\d+\)/.test(said) && /renderer [12]\.\d+ s/.test(said);
+        /in the script spin \(shifts-fixture\.html:\d+:\d+\)/.test(said) &&
+        /renderer [12]\.\d+ s/.test(said) &&
+        /a second tab drew [1-9].* brought to the front, didn't answer/.test(said);
       if (twin.startsWith("bad-") && !busy) wrong.push(`missed ${twin} (${said})`);
-      if (twin.startsWith("good-") && !said.includes("no script of the page ran"))
-        wrong.push(`flagged ${twin} (${said})`);
+      const rests =
+        said.includes("no script of the page ran") &&
+        /a second tab drew [1-9].* brought to the front, drew [1-9]/.test(said);
+      if (twin.startsWith("good-") && !rests) wrong.push(`flagged ${twin} (${said})`);
+      if (!browser.stderr()) wrong.push("Chrome's own log is empty");
       // Its loop ends by itself: the next page waits for it.
       await tab.run("0");
     }
@@ -979,6 +1021,7 @@ async function selfTest(browser: Browser) {
   } finally {
     await tab.close();
   }
+  console.error(`The end of Chrome's own log:\n${browser.stderr()}`);
   if (wrong.length) throw new Error(`Self-test: ${wrong.join(", ")}`);
 }
 
