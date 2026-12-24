@@ -614,6 +614,7 @@ import {
   wakeNextInLine,
   wakePlanWaits,
 } from "./usage-pause";
+import { ownLook } from "./web-looks";
 import { WEB_READ_TOOLS } from "./web-tools";
 import { recordWikiReads, retrieveWikiForRun } from "./wiki";
 import { RESTRICTED_HERE, sendHeldToDm } from "./wiki-dm";
@@ -7018,6 +7019,16 @@ async function executeRunInner(
        */
       const ownStep = (call: OwnCall, ended = false) => {
         if (run.background || turnTools.some((t) => t.name === call.name)) return;
+        // Its own search and the pages it opens are what people see it look at, as our web tools' are.
+        const look = ownLook(call, ended);
+        if (look) {
+          void publishChannelEvent(deps.pubsub, {
+            type: "agent.web",
+            ...where,
+            toolUseId: call.id,
+            looks: [look],
+          }).catch(() => {});
+        }
         const told = ended && stepTold.has(call.id);
         const cli = cliLine(call.name)
           ? cliToolSummary(call.name, call.input, ended ? (call.result ?? null) : null, cliFolder)
