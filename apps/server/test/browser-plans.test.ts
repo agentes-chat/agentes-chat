@@ -324,6 +324,7 @@ test("what the request itself says of the page is done as its agents open it, be
       if (kind !== "browser_opening" || question.type !== "choice") return undefined;
       const { setting = "", control } = question.instructions as Record<string, string | undefined>;
       if (control) return "on";
+      if (id.startsWith("m")) return "says";
       return id === "kind" ? "act" : Object.entries(question.criteria).find(([, one]) => one === wanted[setting])?.[0];
     },
   });

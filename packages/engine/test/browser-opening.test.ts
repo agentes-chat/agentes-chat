@@ -11,12 +11,16 @@ e5 select "Voice" by "Melody Notes" = "Piano" [Piano | Bell]
 e9 select "Beat = pulse" = "3/4" [3/4 | 4/4]
 e6 button "Notes" by "Bass Notes" collapsed
 e7 button "Export" collapsed
+e10 button "Acoustic" pressed, one of "Sound": Acoustic | 808
+e11 button "808"
+e12 button "Pattern" pressed, one of "What plays": Pattern | Music
+e13 button "Music"
 32 button in a row, "Kick, step 1" to "Kick, step 32"
 Text:
 e8 select "Not a control" = "A" [A | C]`;
 
-/** What the judge makes of each control, by its name: the option that starts so, and how sure it is. */
-type Odds = Record<string, [says: string, p: number]>;
+/** What the judge makes of each control, by its name: the option that starts so, how sure it is, and that it's meant. */
+type Odds = Record<string, [says: string, p: number, meant?: number]>;
 async function opening(request: string, odds: Odds, { page = BEATS, kind = "act", alone = true } = {}) {
   const asked: string[] = [];
   const judge = createFakeJudge((_kind, id, _state, question): JudgeAnswer => {
@@ -24,8 +28,9 @@ async function opening(request: string, odds: Odds, { page = BEATS, kind = "act"
     if (id === "kind") return { probabilities: { [kind]: 1 } };
     const { setting, field } = question.instructions as Record<string, string | undefined>;
     const name = setting ?? field ?? "open";
+    const [says, p, meant = 1] = odds[name] ?? ["None", 1];
+    if (id.startsWith("m")) return { probabilities: { says: meant, other: 1 - meant } };
     asked.push(name);
-    const [says, p] = odds[name] ?? ["None", 1];
     const option = Object.entries(question.criteria).find(([, one]) => one.startsWith(says))?.[0] ?? "missing";
     return { probabilities: { [option]: p, none: 1 - p } };
   });
@@ -37,7 +42,7 @@ test("what a request says of the page's settings and fields is ready to be done,
     BPM: ["100", 0.97],
     Volume: ["4", 0.93],
     Key: ["C", 0.95],
-    Scale: ["Major", 0.85],
+    Scale: ["Major", 0.75],
     "Voice @ Melody Notes": ["Bell", 0.95],
     open: ['button "Notes" by "Bass Notes"', 0.8],
   });
@@ -52,6 +57,15 @@ test("what a request says of the page's settings and fields is ready to be done,
   });
   expect(same).toMatchObject({ acts: true, lines: [] });
   expect(same.open).toBeUndefined();
+});
+
+test("one of a group's buttons is pressed when the request names it for that group, and not for a word meant otherwise", async () => {
+  const { lines } = await opening("An 808 kit in a bell voice. I want to hear the music grow", {
+    Sound: ["808", 0.95, 0.9],
+    "What plays": ["Music", 0.97, 0.1],
+    "Voice @ Melody Notes": ["Bell", 0.95, 0.5],
+  });
+  expect(lines).toEqual(["set 808 @ Sound = on"]);
 });
 
 test("a question about the page, or what has to be worked out first, touches nothing", async () => {

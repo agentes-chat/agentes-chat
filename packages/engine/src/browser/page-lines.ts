@@ -31,6 +31,13 @@ export function pageLine(line: string): PageLine | undefined {
   }
 }
 
+const ONE_OF = new RegExp(`^ (?:pressed|checked), one of (${TEXT}): (.+)$`);
+/** What the page calls the few buttons of which this one is on, and their names: `pressed, one of "Sound": Soft | 808`. */
+export function choiceOf({ holds }: PageLine) {
+  const [, name, all] = ONE_OF.exec(holds) ?? [];
+  return name && all ? { name: String(JSON.parse(name)), all: all.split(" | ") } : undefined;
+}
+
 /** Controls that only count up, which the list gives one line: `32 button in a row, "Kick, step 1" to "Kick, step 32"`. */
 export interface PageRow {
   before: string;
