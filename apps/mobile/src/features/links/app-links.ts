@@ -27,6 +27,7 @@ export const SETTINGS_SCREENS: Record<string, string> = {
   links: "/me/linked-accounts",
   apps: "/settings/apps",
   general: "/settings/general",
+  email: "/settings/email",
   members: "/me/members",
   invites: "/settings/invites",
   audit: "/settings/audit",
@@ -112,6 +113,9 @@ function workspaceScreen(rest: string[], q: Record<string, string>): Record<stri
       if (id === "new") return "/new-agent";
       if (!isSafeId(id)) return null;
       if (!sub && q.tab === "usage") return `/agent-usage/${id}`;
+      // Its email, or one conversation of it (`mail`, ADR 0333).
+      if (!sub && q.tab === "email")
+        return isSafeId(q.mail) ? `/agent-email-thread/${id}?thread=${q.mail}` : `/agent-email/${id}`;
       return sub === "memory" ? `/memory?agent=${id}` : `/agent/${id}`;
     case "approvals":
       return open ? `/approval/${open}` : "/activity";

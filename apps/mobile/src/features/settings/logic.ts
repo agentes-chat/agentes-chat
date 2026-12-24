@@ -38,6 +38,7 @@ export type SettingsSection =
   | "apps"
   | "integrations"
   | "general"
+  | "email"
   | "members"
   | "invites"
   | "roles"
@@ -95,6 +96,14 @@ export interface SettingsEntry {
 export const SETTINGS_SECTIONS: readonly SettingsEntry[] = [
   // The workspace itself (its name, logo, zone, what every agent knows of it): who configures it.
   { id: "general", group: "org", icon: "home", href: "/settings/general", allowed: (o) => can(o, "configure") },
+  // The agents' own email (ADR 0333), where the server gives them one.
+  {
+    id: "email",
+    group: "org",
+    icon: "mail",
+    href: "/settings/email",
+    allowed: (o) => Boolean(o?.agentMail) && can(o, "configure"),
+  },
   // GIFs and stickers in chat (ADR 0091): who configures the workspace.
   { id: "media", group: "org", icon: "sticker", href: "/settings/media", allowed: (o) => can(o, "configure") },
   // Everyone, as on the web: who invites finds the requests there, a member who may not suggests someone (ADR 0090).
@@ -147,6 +156,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = ["org", "people", "ai",
  */
 export const SECTION_SHORT: Partial<Record<SettingsSection, string>> = {
   computers: "mobile.devices.title",
+  email: "mobile.settings.section.email",
   members: "mobile.settings.section.members",
   invites: "settings.section.invites",
   roles: "mobile.settings.section.roles",

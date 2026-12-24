@@ -150,6 +150,7 @@ import { useAgentProfileStatus, usePresenceOf } from "../status/hooks";
 import { StatusCard } from "../status/StatusCard";
 import { openAgentUsage } from "../usage/parts";
 import { openAgentEdit } from "./AgentEditScreen";
+import { openAgentEmail, useCopyAddress } from "./AgentEmailScreen";
 import { AgentFacts } from "./AgentFacts";
 import { useAgentMailboxes } from "./AgentMailSection";
 import { openAgentTools } from "./AgentToolServersScreen";
@@ -203,6 +204,30 @@ export type ProfileView = "access" | "memory" | "did";
 /** One part of an agent's profile on its own pushed screen (`agent-view/[id]?v=`), back to the profile. */
 export const openAgentView = (id: string, view: ProfileView) =>
   router.push({ pathname: "/agent-view/[id]", params: { id, v: view } });
+
+/**
+ * The agent's own email address (ADR 0333), to copy; whoever edits the agent opens its email from it. One that is off
+ * says so, and its address goes with it.
+ */
+function AgentEmailRow({ agent }: { agent: Agent }) {
+  const { t } = useTranslation();
+  const copy = useCopyAddress();
+  if (!agent.email) return null;
+  const { address, state } = agent.email;
+  const off = state === "off";
+  const opens = editsAgent(agent);
+  if (off && !opens) return null;
+  return (
+    <GroupedRow
+      icon="mail"
+      label={t("mobile.agentMail.title")}
+      sub={off ? t("mobile.agentMail.off.row") : address}
+      subLines={0}
+      {...(off ? {} : { buttons: [{ icon: "copy", label: t("mobile.agentMail.copy"), onPress: () => copy(address) }] })}
+      {...(opens ? { chevron: true, onPress: () => openAgentEmail(agent.id) } : {})}
+    />
+  );
+}
 
 /**
  * An agent's profile as a teammate, the web's card as the screen (no views): its sky and living body (its presence on
@@ -1019,6 +1044,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
                   onPress={() => openAgentEdit(id)}
                 />
               ) : null}
+              {agent.email ? <AgentEmailRow agent={agent} /> : null}
               <GroupedRow
                 icon="shield"
                 label={t("rightHand.profile.permissions")}
@@ -1090,6 +1116,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
                   : {})}
               />
               <GroupedRow key="usage" icon="chart" {...ai.usage} chevron onPress={() => openAgentUsage(id)} />
+              {agent?.email ? <AgentEmailRow key="email" agent={agent} /> : null}
               <GroupedRow
                 key="memory"
                 icon="brain"

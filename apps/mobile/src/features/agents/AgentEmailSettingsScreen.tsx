@@ -1,0 +1,172 @@
+import {
+  type AgentEmailInput,
+  type AgentEmailWriters,
+  useAgentEmailMutations,
+  useAgentEmailSettings,
+} from "@agenteschat/client";
+import { approvalsLevelOf } from "@agenteschat/client/lib/approvals-level";
+import { editsAgent } from "@agenteschat/client/lib/audience";
+import { settingsFrozen } from "@agenteschat/client/lib/deletion";
+import { splitAddresses } from "@agenteschat/client/lib/mail";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useOrg } from "@/providers/org";
+import {
+  EmptyState,
+  GroupedFooter,
+  GroupedHeader,
+  GroupedList,
+  GroupedRow,
+  GroupedTextField,
+  SkeletonList,
+} from "@/ui";
+import { router } from "@/ui/navigation";
+import { Problem } from "../connectors/Problem";
+import { useFailed } from "../routines/hooks";
+import { Gap, SettingsPage } from "../settings/parts";
+import { LoadFailed } from "../shared/FirstUse";
+import { useDirectory } from "../shared/hooks";
+import { Loaded } from "../shared/parts";
+import { EmailHealthNotice } from "./AgentEmailScreen";
+import { ApprovalsLevelRow } from "./ApprovalsLevelRow";
+import { withWriters } from "./agent-email";
+
+const WRITERS: readonly AgentEmailWriters[] = ["anyone", "team", "list"];
+
+export const openAgentEmailSettings = (id: string) =>
+  router.push({ pathname: "/agent-email-settings/[id]", params: { id } });
+
+/**
+ * "Ada's email", the web's dialog as a screen: the address on or off, whose emails it reads, and what it does with them
+ * at its level of approvals, changed right there. Every change saves at once, the page off while it does.
+ */
+export function AgentEmailSettingsScreen({ id }: { id: string }) {
+  const { t } = useTranslation();
+  const { orgId, org } = useOrg();
+  const failed = useFailed();
+  const agent = useDirectory().agentById.get(id);
+  const reads = Boolean(agent?.email) && editsAgent(agent);
+  const settings = useAgentEmailSettings(orgId, id, reads);
+  const { update } = useAgentEmailMutations(orgId);
+  const [typed, setTyped] = useState("");
+  const [wrong, setWrong] = useState(false);
+  if (!agent || !reads)
+    return (
+      <SettingsPage title={t("mobile.agentMail.settings")}>
+        <EmptyState size="page" icon="mail" title={t("common.gone")} />
+      </SettingsPage>
+    );
+  const facts = { name: agent.name, workspace: org?.name ?? "" };
+  // What is being saved shows at once.
+  const shown = settings.data && { ...settings.data, ...(update.isPending ? update.variables : {}) };
+  const save = (input: AgentEmailInput, onSuccess?: () => void) =>
+    update.mutate({ agentId: id, ...input }, { onError: failed, ...(onSuccess ? { onSuccess } : {}) });
+  const add = () => {
+    if (!shown || !typed.trim() || update.isPending) return;
+    const { valid, invalid } = splitAddresses(typed);
+    setWrong(invalid.length > 0);
+    if (invalid.length === 0) save({ writerRules: withWriters(shown.writerRules, valid) }, () => setTyped(""));
+  };
+  return (
+    <SettingsPage
+      title={t("mobile.agentMail.settings")}
+      subtitle={agent.name}
+      frozen={settingsFrozen(org, "email")}
+      locked={update.isPending}
+    >
+      {!shown ? (
+        settings.isError ? (
+          <LoadFailed onRetry={() => void settings.refetch()} />
+        ) : (
+          <SkeletonList rows={4} />
+        )
+      ) : (
+        <Loaded>
+          <EmailHealthNotice health={shown.health} />
+          <Gap />
+          <GroupedList>
+            <GroupedRow
+              icon="mail"
+              label={t("mobile.agentMail.address")}
+              labelLines={2}
+              sub={shown.address ?? agent.email?.address ?? ""}
+              subLines={0}
+              toggle={shown.enabled}
+              onPress={() => save({ enabled: !shown.enabled })}
+            />
+          </GroupedList>
+          {shown.enabled ? (
+            <>
+              <GroupedHeader
+                hint={{
+                  name: t("common.about", { label: t("mobile.agentMail.writers.title") }),
+                  text: t("mobile.agentMail.writers.hint", facts),
+                }}
+              >
+                {t("mobile.agentMail.writers.title")}
+              </GroupedHeader>
+              <GroupedList>
+                {WRITERS.map((who) => (
+                  <GroupedRow
+                    key={who}
+                    label={t(`mobile.agentMail.writers.${who}`, facts)}
+                    labelLines={0}
+                    checked={shown.writers === who}
+                    onPress={() => {
+                      if (shown.writers !== who) save({ writers: who });
+                    }}
+                  />
+                ))}
+              </GroupedList>
+              {shown.writers === "team" ? null : (
+                <GroupedFooter>{t("mobile.agentMail.writers.strangers", facts)}</GroupedFooter>
+              )}
+              {shown.writers === "list" ? (
+                <>
+                  <GroupedHeader>{t("mobile.agentMail.writers.listTitle")}</GroupedHeader>
+                  <GroupedList>
+                    {shown.writerRules.map((rule) => (
+                      <GroupedRow
+                        key={rule}
+                        label={rule}
+                        labelLines={0}
+                        remove={{
+                          label: t("common.removeName", { name: rule }),
+                          onPress: () => save({ writerRules: shown.writerRules.filter((r) => r !== rule) }),
+                        }}
+                      />
+                    ))}
+                    <GroupedTextField
+                      label={t("mobile.agentMail.writers.add")}
+                      stacked
+                      value={typed}
+                      onChangeText={(text) => {
+                        setTyped(text);
+                        setWrong(false);
+                      }}
+                      placeholder={t("mail.list.placeholder")}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      autoComplete="off"
+                      returnKeyType="done"
+                      submitBehavior="submit"
+                      onSubmitEditing={add}
+                    />
+                    {typed.trim() ? (
+                      <GroupedRow icon="plus" accent label={t("mobile.agentMail.writers.add")} onPress={add} />
+                    ) : null}
+                  </GroupedList>
+                  {wrong ? <Problem text={t("mail.list.invalid")} /> : null}
+                </>
+              ) : null}
+              <Gap />
+              <ApprovalsLevelRow agent={agent} />
+              <GroupedFooter>{t(`mobile.agentMail.writers.level.${approvalsLevelOf(agent)}`)}</GroupedFooter>
+            </>
+          ) : null}
+        </Loaded>
+      )}
+    </SettingsPage>
+  );
+}
