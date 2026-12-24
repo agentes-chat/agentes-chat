@@ -2155,6 +2155,7 @@ export async function sameFileHere(
 /** The `file` a new version of these may go to: one the actor writes, of a kind that keeps versions. */
 export async function versionedFile(deps: ArtifactDeps, actor: ArtifactActor, orgId: string, artifactId: string) {
   const current = await writable(deps, actor, orgId, artifactId);
+  if (isLiveArtifactKind(current.kind)) throw liveOnly(current.kind);
   if (current.kind !== "file") {
     throw new ValidationError(`this artifact is a ${current.kind}, not an uploaded file`);
   }
