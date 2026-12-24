@@ -13271,7 +13271,9 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   }
   /* A lone button keeps its width at the end of the title's line, as a toolbar's does, while the title and the line
      under it fit beside it whole; with no room there it starts the line under them. */
-  .ac-pagehead__row:has(> .ac-pagehead__actions > .ac-btn:only-child) > .ac-pagehead__text > .ac-pagehead__meta {
+  .ac-pagehead__row:has(> .ac-pagehead__actions > .ac-btn:is(:only-child, .ac-btn--sm))
+    > .ac-pagehead__text
+    > .ac-pagehead__meta {
     contain: none;
   }
   /* Small buttons and a slot's (Settings' own actions) stand there the same way. */

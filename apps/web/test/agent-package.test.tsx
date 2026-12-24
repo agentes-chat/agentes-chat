@@ -151,7 +151,7 @@ test("the Lodi package shows its avatars, reviews everything with a box and an e
   await click(review.getByRole("button", { name: "Ver o texto de Manual" }));
   expect(review.getByText("<b>conteúdo</b>")).toBeTruthy();
   // Testing Library reads a no-break space as a space: the day and its time stay together all the same.
-  expect(review.getByText("@luma · seg. 09:00 (horário de Brasília)").textContent).toContain("seg.\u00a009:00");
+  expect(review.getByText("@luma · seg. 09:00 · horário de Brasília").textContent).toContain("seg.\u00a009:00");
   await click(review.getByRole("checkbox", { name: "Incluir Manual" }));
   // Cadu renamed where he stands: his @ follows his name, in his task's line and in Luma's instructions too.
   await click(review.getAllByRole("button", { name: "Editar" })[1] as HTMLElement);
