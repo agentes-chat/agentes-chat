@@ -13897,6 +13897,9 @@ export const ptBR = {
       comment: "Comentar a linha {{line}}",
       commentHint: "O que mudar aqui?",
       askChange: "Pedir a mudança",
+      comments_one: "{{count}} comentário",
+      comments_other: "{{count}} comentários",
+      nextFile: "Próximo arquivo",
       mine: "Suas sessões do {{app}}",
     },
     launch: {

@@ -14227,6 +14227,9 @@ export const en = {
       comment: "Comment on line {{line}}",
       commentHint: "What should change here?",
       askChange: "Ask for the change",
+      comments_one: "{{count}} comment",
+      comments_other: "{{count}} comments",
+      nextFile: "Next file",
       mine: "Your {{app}} sessions",
     },
     launch: {
