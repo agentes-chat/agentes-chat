@@ -2,6 +2,7 @@ import { readScript } from "@agenteschat/adapters/browser-script";
 import { and, eq, inArray, isNotNull, or, schema, sql } from "@agenteschat/db";
 import type { Judge } from "../judge";
 import type { ToolContext } from "../tools/types";
+import { isOpening } from "./open-page";
 import { PERSONAL_BROWSER } from "./types";
 
 /**
@@ -59,7 +60,13 @@ async function partsOf(call: Pick<ToolContext, "db" | "orgId" | "runId">) {
   // Its first line, in what that call asked for.
   const script = sql<string>`left(${steps.data} -> 'input' ->> 'do', 600)`;
   const calls = await db
-    .select({ id: steps.id, runId: steps.runId, name: agents.name, script })
+    .select({
+      id: steps.id,
+      runId: steps.runId,
+      name: agents.name,
+      script,
+      toolUseId: sql<string | null>`${steps.data} ->> 'toolUseId'`,
+    })
     .from(steps)
     .innerJoin(agentRuns, and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, steps.runId)))
     .innerJoin(agents, and(eq(agents.orgId, orgId), eq(agents.id, agentRuns.agentId)))
@@ -88,8 +95,8 @@ async function partsOf(call: Pick<ToolContext, "db" | "orgId" | "runId">) {
     ...request.team.flatMap(({ name, part }) => (part ? [{ name, part, first: true }] : [])),
     ...said.map((r) => ({ name: r.name, part: r.part, first: !mine || since(r) < since(mine) })),
   ];
-  // Its calls before this one. The page it starts with is a read of its own.
-  const before = calls.filter((c) => c.runId === runId).slice(0, -1);
+  // Its calls before this one, without those its run opened with.
+  const before = calls.filter((c) => c.runId === runId && !isOpening(runId, c.toolUseId)).slice(0, -1);
   const own = !!request.given && before.every((c) => readScript(c.script).steps.every((s) => s.action === "read"));
   return { request: request.body, others, own };
 }

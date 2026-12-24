@@ -5,23 +5,43 @@ import { PERSONAL_BROWSER } from "./types";
 
 /** A page that answers later than this is left for the agent to read: the run never waits long for it. */
 const OPEN_PAGE_MS = 2_500;
+/** What each thing done on it first may take. */
+const LINE_MS = 300;
+const openingOf = (runId: string) => `page-${runId}`;
+/** Whether a run opened with this call: the server's, and not one the agent made. */
+export const isOpening = (runId: string, toolUseId: string | null | undefined) =>
+  !!toolUseId?.startsWith(openingOf(runId));
 
 /**
  * The page a request was sent from beside, as it is now (ADR 0335 §7): the agent's first turn is then what to do on it
  * and not a call to read it. A call of the agent's own tool through the Tool Gateway, so every check, the run's steps
- * and the mark of outside content are those of any read. Empty when there is no such page, or it didn't answer.
+ * and the mark of outside content are those of any read. What the request itself says of the page is done first
+ * (`meta.first`, by `openingFor`), unless the agent `asks` before whatever it does. Empty when there is no such page,
+ * or it didn't answer.
  */
 export async function openPageNow(
   tools: Pick<ToolGateway, "invoke">,
   ctx: ToolContext,
   meta: Record<string, unknown> | null | undefined,
+  asks = false,
 ): Promise<string> {
   const [page, another] = cleanPages(meta?.pages);
   if (!page?.tab || another) return "";
-  const late = AbortSignal.timeout(OPEN_PAGE_MS);
+  const { tab } = page;
+  const first = !asks && Array.isArray(meta?.first) ? meta.first.filter((line) => typeof line === "string") : [];
+  const late = AbortSignal.timeout(OPEN_PAGE_MS + first.length * LINE_MS);
   const signal = ctx.signal ? AbortSignal.any([ctx.signal, late]) : late;
-  const call = { toolUseId: `page-${ctx.runId}`, name: PERSONAL_BROWSER, input: { do: `tab ${page.tab}\nread` } };
-  const read = await tools.invoke({ ...ctx, signal }, call);
-  if (read.type !== "result" || read.output.isError) return "";
-  return `# The page beside the request (tab ${page.tab})\nRead just now with ${PERSONAL_BROWSER}: you have it, with its handles. Act on it straight away, never read it again first.\n${read.output.content}`;
+  const run = async (toolUseId: string, lines: string[]) => {
+    const input = { do: [`tab ${tab}`, ...lines, "read"].join("\n") };
+    const answer = await tools.invoke({ ...ctx, signal }, { toolUseId, name: PERSONAL_BROWSER, input });
+    return answer.type === "result" && !answer.output.isError ? answer.output.content : "";
+  };
+  const opening = openingOf(ctx.runId);
+  const done = first.length ? await run(opening, first) : "";
+  const read = done || (await run(first.length ? `${opening}-read` : opening, []));
+  if (!read) return "";
+  const how = done
+    ? "What the request itself says of its settings is done there already, and this is how it is now"
+    : `Read just now with ${PERSONAL_BROWSER}`;
+  return `# The page beside the request (tab ${tab})\n${how}: you have it, with its handles. Act on it straight away, never read it again first.\n${read}`;
 }

@@ -14,6 +14,7 @@ import { listMessages, type MessageView, postPersonMessage } from "../messages";
 import { isQuietNotice } from "../notices";
 import { activeRunsIn } from "../recovery";
 import { keepReading } from "./device-link";
+import { openingFor } from "./device-opening";
 import { divideRequest } from "./device-split";
 import { type BrowserDeviceRow, browserDeviceTopic, pairedBrowser } from "./devices";
 import { cleanPages } from "./page-ref";
@@ -141,13 +142,19 @@ export async function postPanelMessage(
     .filter((a) => a.id === agentId || input.team?.includes(a.id))
     .map(({ id, name, role }) => ({ id, name, role }));
   const { orgId, ownerUserId } = device;
-  const [dm, shares] = await Promise.all([
+  const alone = all.length < 2;
+  const [dm, shares, opening] = await Promise.all([
     openDm(deps.db, ownerUserId, orgId, { agentId }, { pubsub: deps.pubsub }),
     sharesOf(deps, orgId, all, input.body, input.seen),
+    input.seen && !input.draft && openingFor(deps.judge, { orgId, request: input.body, page: input.seen, alone }),
   ]);
   const team = all.filter(({ id }) => id !== agentId).map((a) => ({ ...a, ...shares?.get(a.id) }));
   const own = shares?.get(agentId);
   const pages = cleanPages(input.pages);
+  const { acts, lines = [], open = own?.open } = opening || {};
+  // Each begins with another of the settings, and goes on once all of them are done.
+  const turn = lines.length ? all.findIndex(({ id }) => id === agentId) % lines.length : 0;
+  const first = acts ? [...lines.slice(turn), ...lines.slice(0, turn), ...(open ? [open] : [])] : [];
   const message = await postPersonMessage(deps, ownerUserId, orgId, dm.id, {
     body: input.body,
     clientId: input.clientId,
@@ -160,11 +167,12 @@ export async function postPanelMessage(
       ...(pages.length ? { pages } : {}),
       ...(team.length ? { team } : {}),
       ...(own && Object.keys(own).length ? { own } : {}),
+      ...(first.length ? { first } : {}),
       ...(input.draft ? { draft: true } : {}),
     },
   });
   const [page, another] = pages;
-  if (input.seen && page?.tab && !another)
+  if (input.seen && page?.tab && !another && !first.length)
     await keepReading(deps, device, { agentId, messageId: message.id, tab: page.tab, url: page.url }, input.seen);
   return message;
 }

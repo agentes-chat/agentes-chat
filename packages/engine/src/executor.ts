@@ -2577,7 +2577,8 @@ async function executeRunInner(
           .then(embedEarly);
   // The gateway checks this read as any call, so it needn't wait for the run's own list of tools.
   const { tools: gate } = deps;
-  const openPage = gate && triggerRead.then(([row]) => openPageNow(gate, ctx, row?.meta)).catch(() => "");
+  const asks = agent?.approvalsLevel === "always";
+  const openPage = gate && triggerRead.then(([row]) => openPageNow(gate, ctx, row?.meta, asks)).catch(() => "");
   // Independent reads together: the trigger, the tools it may use, and whether a new run's agent can think.
   const [triggerRows, granted, ai] = await Promise.all([
     triggerRead,

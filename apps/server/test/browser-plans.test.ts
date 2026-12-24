@@ -309,6 +309,52 @@ test("the page their browser read as they sent it is in front of the agent at on
   expect(await other).not.toContain("Not for this agent");
 }, 30_000);
 
+test("what the request says of the page's settings is done as its agents open it, before any of them thinks", async () => {
+  const wanted: Record<string, string> = { Key: "C", Scale: "Major" };
+  const {
+    t: server,
+    say,
+    answer,
+    next,
+    agentIds,
+    owner,
+    api,
+  } = await setup(["Nina", "Theo"], {
+    judge: (kind, id, _state, question) => {
+      if (kind !== "browser_opening" || question.type !== "choice") return undefined;
+      const { setting = "" } = question.instructions as Record<string, string | undefined>;
+      return id === "kind" ? "act" : Object.entries(question.criteria).find(([, one]) => one === wanted[setting])?.[0];
+    },
+  });
+  const [dev = "", nina = "", theo = ""] = agentIds;
+  await owner(`${api}/agents/${theo}`, { method: "PATCH", json: { approvalsLevel: "always" } });
+  const seen = 'Controls:\ne1 select "Key" = "A" [A | C]\ne2 select "Scale" = "Minor" [Major | Minor]';
+  const pages = [{ url: "https://beats.example.com/", title: "Beats", tab: TAB }];
+  /** What one of them opens the page with, and what of it the model then reads. */
+  const opens = async (id: string, ...answers: { ok: boolean; text: string }[]) => {
+    await say("A song in C major", { team: agentIds, pages, seen }, id);
+    const thinking = server.drain();
+    const plans: unknown[] = [];
+    for (const reply of answers) {
+      const { id: call, plan } = await next();
+      plans.push(plan.steps.map(({ action, on, text }) => [action, on, text].filter(Boolean).join(" ")));
+      await answer(call, reply);
+    }
+    await thinking;
+    return { plans, read: JSON.stringify(server.provider.calls.at(-1)) };
+  };
+  const page = { ok: true, text: "The page in C major" };
+  const first = await opens(dev, page);
+  expect(first.plans).toEqual([["set Key C", "set Scale Major", "read"]]);
+  expect(first.read).toContain("The page in C major");
+  // Each begins with another. One that can't be done now is the agent's to do.
+  const other = await opens(nina, { ok: false, text: "No such option" }, { ok: true, text: "The page as it was" });
+  expect(other.plans).toEqual([["set Scale Major", "set Key C", "read"], ["read"]]);
+  expect(other.read).toContain("The page as it was");
+  // One that asks before whatever it does only looks.
+  expect((await opens(theo, page)).plans).toEqual([["read"]]);
+}, 30_000);
+
 test("the steps before a line nobody can run are done, and the agent hears which line it was", async () => {
   const { working, answer, next, agentId } = await setup();
   const { invoke } = await working();

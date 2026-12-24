@@ -23,6 +23,7 @@ import { partLines, takePart } from "./device-parts";
 import { steppedDriver } from "./device-plan";
 import { lookForColleagues, waited, withWaits } from "./device-wait";
 import { browserDeviceView, shownName } from "./devices";
+import { isOpening } from "./open-page";
 import { BROWSER_SCOPE, PERSONAL_BROWSER } from "./types";
 
 const reads = new Set<unknown>(["tabs", "read", "wait", "say", "scroll", "focus", "screenshot"]);
@@ -248,6 +249,9 @@ export function createPersonalBrowserToolSource(options: {
               isError: true,
               content: `${done}\nStep ${hold.step + 1} of what was left needs the person's own yes. Call again with the steps from there on.`,
             };
+          // Done for the agent as its run opened. What a person decides about it asks for itself, with its reason.
+          if (hold && isOpening(call.runId, call.toolUseId))
+            return { isError: true, content: done || "Nothing was done." };
           if (hold) {
             const snapshot: Snapshot = { ...hold, deviceId: picked.device.id };
             const why = feed.steps[hold.step]?.why;
