@@ -1641,18 +1641,19 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
               "identity",
               "person",
               t("newAgent.name"),
-              <>
-                <span>
-                  <b>{displayName}</b> <span className="muted">@{handle}</span>
-                </span>
-                <span className="small muted">
+              <span className="newag__rv-who">
+                <AgentAvatar name={displayName} appearance={look} size="lg" />
+                <span className="ac-visually-hidden">
                   {[
                     t(`look.colors.${colorKey(look.color)}`),
                     t(`look.eyesNames.${look.eyes}`),
                     ...(look.accessory !== "none" ? [t(`look.accessories.${look.accessory}`)] : []),
                   ].join(" · ")}
                 </span>
-              </>,
+                <span>
+                  <b>{displayName}</b> <span className="muted">@{handle}</span>
+                </span>
+              </span>,
             )}
             {row(
               "instructions",
