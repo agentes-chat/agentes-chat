@@ -20,7 +20,11 @@ export interface Opening {
 }
 
 const MOST = { request: 4_000, fields: 16, numbers: 12, parts: 40, lines: 8 };
-const ASK_MS = 450;
+/**
+ * The person's message waits for this. The judge takes a tenth of a second, and on a busy server its answer has been
+ * half a second late: an agent that starts without it spends four on what was already told.
+ */
+export const ASK_MS = 1_000;
 const FOLDED = " collapsed";
 /** How sure a folded part has to be, and how much surer than anything else. Opening one too many costs nothing. */
 const OPENS = { sure: 0.45, times: 2 };

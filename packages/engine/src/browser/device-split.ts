@@ -1,5 +1,5 @@
 import type { Judge, JudgeAnswer, JudgeQuestion } from "../judge";
-import { foldedIn, toOpen, whichToOpen } from "./device-opening";
+import { ASK_MS, foldedIn, toOpen, whichToOpen } from "./device-opening";
 import { calledAs, pageLine, placesIn } from "./page-lines";
 
 /**
@@ -27,8 +27,6 @@ export interface Teammate {
 
 /** Past these the request is a document: nobody waits for that to be cut up. */
 const MOST = { request: 4_000, pieces: 40, about: 280 };
-/** One ask. Two follow each other, and the person's message waits for both. */
-const ASK_MS = 450;
 
 const AND = "e|y|and|et|und";
 const WITH = "com|con|with|avec|mit";
