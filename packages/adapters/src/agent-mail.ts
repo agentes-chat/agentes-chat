@@ -185,7 +185,10 @@ function retryAfterMs(res: Response): number | undefined {
 
 const addressesOf = (value: unknown) => parseAddressList(value).map((a) => a.address);
 
-/** The mailboxes the From headers name, their display names decoded; `values` as `headers` joins them. */
+/**
+ * The mailboxes the From headers name, their display names decoded, without the control characters an encoded one can
+ * hold (Postgres stores no NUL); `values` as `headers` joins them.
+ */
 async function fromHeader(values: string): Promise<MailAddress[]> {
   const parsed = await Promise.all(
     values.split("\n").map((value) => simpleParser(Buffer.from(`From: ${value.replaceAll("\r", " ")}\r\n\r\n`))),
@@ -193,9 +196,10 @@ async function fromHeader(values: string): Promise<MailAddress[]> {
   return parsed
     .flatMap((mail) => mail.from?.value ?? [])
     .flatMap((entry) => entry.group ?? [entry])
-    .flatMap(({ address, name }) =>
-      address ? [{ address: address.toLowerCase(), ...(name.trim() ? { name: name.trim() } : {}) }] : [],
-    );
+    .flatMap(({ address, name: decoded }) => {
+      const name = decoded.replace(/\p{Cc}/gu, " ").trim();
+      return address ? [{ address: address.toLowerCase(), ...(name ? { name } : {}) }] : [];
+    });
 }
 
 const WEBHOOK_KINDS = {

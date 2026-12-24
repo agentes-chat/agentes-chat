@@ -1,7 +1,9 @@
 import { and, type Executor, eq, gte, inArray, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
 import { utcDayStart } from "../format";
+import { addressDomain } from "../mail/text";
+import { type EnqueueInput, enqueue } from "../outbox";
 
-const { agentMailItems } = schema;
+const { agentAddresses, agentMailItems, agents, outbox } = schema;
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
@@ -31,7 +33,16 @@ const PACE = [
 export const lockWorkspaceMail = (tx: Executor, orgId: string) =>
   tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`agent-mail:${orgId}`}))`);
 
-/** Everyone an outgoing email went to. */
+/**
+ * `lockWorkspaceMail`, then the agent, for what files or sends its email: the rows written refer to it, and deleting it
+ * or switching its address takes it before the address too. The other way round, each would wait for the other.
+ */
+export async function lockAgentMail(tx: Executor, { orgId, agentId }: { orgId: string; agentId: string }) {
+  await lockWorkspaceMail(tx, orgId);
+  await tx.select({ id: agents.id }).from(agents).where(eq(agents.id, agentId)).for("key share");
+}
+
+/** Everyone an outgoing email went to. Written as `agent_mail_items_recipients` indexes it. */
 export const recipientsSql = sql`(${agentMailItems.toAddresses} || ${agentMailItems.ccAddresses} || ${agentMailItems.bccAddresses})`;
 
 const textArray = (values: readonly string[]) =>
@@ -41,7 +52,7 @@ const textArray = (values: readonly string[]) =>
   )}]::text[]`;
 
 /** Emails that left or are leaving. */
-const OUTGOING = sql`${agentMailItems.direction} = 'out' and ${agentMailItems.state} <> 'failed'`;
+export const OUTGOING = sql`${agentMailItems.direction} = 'out' and ${agentMailItems.state} <> 'failed'`;
 
 const count = async (db: Executor, where: SQL | undefined) => {
   const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(agentMailItems).where(where);
@@ -53,7 +64,7 @@ async function neverMet(db: Executor, scope: SQL, addresses: SQL, before?: Date)
   const rows = await db.execute(sql`select count(*)::int as n from (${addresses}) p(address)
     where not exists (select 1 from ${agentMailItems} where ${scope} and ${OUTGOING}
         and ${before ? sql`${agentMailItems.at} < ${before.toISOString()}::timestamptz` : sql`true`}
-        and p.address = any(${recipientsSql}))
+        and ${recipientsSql} @> array[p.address])
       and not exists (select 1 from ${agentMailItems} where ${scope} and ${agentMailItems.direction} = 'in'
         and ${agentMailItems.verified} and ${agentMailItems.fromAddress} = p.address)`);
   return rowsOf<{ n: number }>(rows)[0]?.n ?? 0;
@@ -101,6 +112,12 @@ export async function sendLimitReached(
   return null;
 }
 
+/** Whether an email says it was written to the inbox it reached: a copy of a colleague's, sent on, does not. */
+export const writtenToInbox = (
+  { toAddresses, ccAddresses }: Pick<typeof agentMailItems.$inferSelect, "toAddresses" | "ccAddresses">,
+  inbox: string,
+) => toAddresses.includes(inbox) || ccAddresses.includes(inbox);
+
 /** Whether an outside sender's email may still start a run today. Under `lockWorkspaceMail`. */
 export async function outsiderRunLeft(
   db: Executor,
@@ -121,8 +138,10 @@ export async function outsiderRunLeft(
         eq(agentMailItems.direction, "in"),
         gte(agentMailItems.at, utcDayStart(now)),
         sql`${agentMailItems.runId} is not null`,
-        // A colleague's email spends nothing, but a forged one does.
-        sql`not (${agentMailItems.verified} and ${agentMailItems.memberId} is not null)`,
+        // A colleague's email spends nothing, but a forged one or a copy sent on does (`writtenToInbox`).
+        sql`not (${agentMailItems.verified} and ${agentMailItems.memberId} is not null and exists (
+          select 1 from ${agentAddresses} a where a.id = ${agentMailItems.addressId}
+            and a.address = any(${agentMailItems.toAddresses} || ${agentMailItems.ccAddresses})))`,
       ),
     );
   return (
@@ -180,6 +199,38 @@ const NO_COMPLAINT_FEEDBACK = [
 /** `reason` of an email that came back for a passing cause (a full mailbox): it isn't held against the sender. */
 export const SOFT_BOUNCE = "soft_bounce";
 
+/** An answer that went to who wrote, with nobody asked. */
+const UNASKED_ANSWER = sql`(${agentMailItems.answersId} is not null and ${agentMailItems.approvalId} is null
+  and cardinality(${agentMailItems.ccAddresses} || ${agentMailItems.bccAddresses}) = 0)`;
+
+const HARD_BOUNCE = sql`(${agentMailItems.state} = 'bounced' and ${agentMailItems.reason} is distinct from ${SOFT_BOUNCE})`;
+
+/** Answers of a domain's that come back before nobody there is answered. */
+const MIN_DEAD_ANSWERS = 3;
+
+/**
+ * Whether answers to `from`'s domain keep coming back: at least `MIN_DEAD_ANSWERS` in the pause's window, and more than
+ * arrived. They are not held against the workspace (`emailHealth`), but the account all workspaces share pays for them.
+ */
+export async function comesBack(db: Executor, orgId: string, from: string, now: Date): Promise<boolean> {
+  const [n] = await db
+    .select({
+      bounced: sql<number>`count(*) filter (where ${HARD_BOUNCE})::int`,
+      arrived: sql<number>`count(*) filter (where ${agentMailItems.state} = 'delivered')::int`,
+    })
+    .from(agentMailItems)
+    .where(
+      and(
+        eq(agentMailItems.orgId, orgId),
+        eq(agentMailItems.direction, "out"),
+        gte(agentMailItems.at, new Date(utcDayStart(now).getTime() - (PAUSE.days - 1) * DAY_MS)),
+        UNASKED_ANSWER,
+        sql`split_part(${agentMailItems.toAddresses}[1], '@', 2) = ${addressDomain(from)}`,
+      ),
+    );
+  return !!n && n.bounced >= MIN_DEAD_ANSWERS && n.bounced > n.arrived;
+}
+
 export interface EmailHealth {
   status: "ok" | "warning" | "paused";
   /** What it is about; null while all is well. The rest is this metric's, zero for null. */
@@ -210,7 +261,9 @@ function past(
 }
 
 /**
- * How a workspace's emails fare: bounces and complaints over what it sent, each on the UTC day its email left.
+ * How a workspace's emails fare: bounces and complaints over what it sent, each on the UTC day its email left. An
+ * unasked answer that came back isn't held against it: whoever wrote chose that address, and could stop everybody's
+ * email here with a few made up.
  * `paused` refuses every send of all its agents and nothing else. Computed each time, so it ends by itself.
  */
 export async function emailHealth(db: Executor, orgId: string, now = new Date()): Promise<EmailHealth> {
@@ -223,8 +276,7 @@ export async function emailHealth(db: Executor, orgId: string, now = new Date())
     .select({
       day,
       sent: sql<number>`count(*)::int`,
-      bounced: sql<number>`count(*) filter (where ${agentMailItems.state} = 'bounced'
-        and ${agentMailItems.reason} is distinct from ${SOFT_BOUNCE})::int`,
+      bounced: sql<number>`count(*) filter (where ${HARD_BOUNCE} and not ${UNASKED_ANSWER})::int`,
       reportable: sql<number>`count(*) filter (where ${reports})::int`,
       complained: sql<number>`count(*) filter (where ${agentMailItems.state} = 'complained')::int`,
     })
@@ -254,4 +306,36 @@ export async function emailHealth(db: Executor, orgId: string, now = new Date())
   }
   const warning = past(WARN, since(WARN.days - 1));
   return warning ? { status: "warning", ...warning, resumesAt: null } : HEALTHY;
+}
+
+/** A workspace's sending is paused since the day `since`: its admins hear once, until it is over. */
+export const AGENT_MAIL_PAUSED_JOB = "agent_mail.paused";
+
+export const pausedJob = (orgId: string, since: string, runAt: Date): EnqueueInput => ({
+  orgId,
+  kind: AGENT_MAIL_PAUSED_JOB,
+  payload: { since },
+  dedupeKey: `${AGENT_MAIL_PAUSED_JOB}:${orgId}:${since}:${runAt.toISOString().slice(0, 10)}`,
+  runAt,
+});
+
+/**
+ * Has the admins told of a pause, wherever one is met: it may also begin with a new day, as good ones leave its window.
+ * Nothing when there is none, or while its job is there: that one looks again until the pause is over.
+ */
+export async function tellOfPause(db: Executor, orgId: string, { resumesAt }: EmailHealth, now: Date): Promise<void> {
+  if (!resumesAt) return;
+  const [told] = await db
+    .select({ id: outbox.id })
+    .from(outbox)
+    .where(
+      and(
+        sql`starts_with(${outbox.dedupeKey}, ${`${AGENT_MAIL_PAUSED_JOB}:${orgId}:`})`,
+        sql`${outbox.status} in ('pending', 'processing')`,
+      ),
+    )
+    .limit(1);
+  if (told) return;
+  const since = new Date(resumesAt.getTime() - PAUSE.days * DAY_MS).toISOString().slice(0, 10);
+  await enqueue(db, pausedJob(orgId, since, now));
 }

@@ -1,5 +1,5 @@
 {
-  "id": "d462b98d-c987-4c12-bfe5-9e5b95add92f",
+  "id": "317ffd99-08a6-42be-a28a-78f0c1765380",
   "prevId": "40d04af3-2b6e-40cc-a536-ad3047813ce8",
   "version": "7",
   "dialect": "postgresql",
@@ -445,6 +445,44 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "agent_mail_items_recipients": {
+          "name": "agent_mail_items_recipients",
+          "columns": [
+            {
+              "expression": "(\"to_addresses\" || \"cc_addresses\" || \"bcc_addresses\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"agent_mail_items\".\"direction\" = 'out'",
+          "concurrently": false,
+          "method": "gin",
+          "with": {}
+        },
+        "agent_mail_items_senders": {
+          "name": "agent_mail_items_senders",
+          "columns": [
+            {
+              "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "from_address",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"agent_mail_items\".\"direction\" = 'in'",
           "concurrently": false,
           "method": "btree",
           "with": {}

@@ -126,16 +126,13 @@ type MessageLink = {
 /**
  * The email an app message's `meta.mail` marks; undefined for any other. Only `app` authors are asked. `fromMember`: a
  * member wrote it, in a thread someone outside takes part in. Its run has a stranger's limits, and a conversation of its
- * own keeps the member's words from the outsiders' runs. `apart`: it says it is a member's and doesn't prove it, so it
- * shares a conversation with neither.
+ * own keeps the member's words from the outsiders' runs.
  */
 function mailRootOf({ channelId, messageId }: RootAt, meta: Record<string, unknown>) {
-  const mail = meta.mail as { itemId?: unknown; memberId?: unknown; fromMember?: unknown; apart?: unknown } | undefined;
+  const mail = meta.mail as { itemId?: unknown; memberId?: unknown; fromMember?: unknown } | undefined;
   if (typeof mail?.itemId !== "string") return undefined;
   const memberId = typeof mail.memberId === "string" && mail.memberId ? mail.memberId : undefined;
-  const outside =
-    mail.fromMember === true ? "member-limited" : mail.apart === true ? `outsider:${messageId}` : "outsider";
-  const conversation = `${channelId}:${memberId ? "member" : outside}`;
+  const conversation = `${channelId}:${memberId ? "member" : mail.fromMember === true ? "member-limited" : "outsider"}`;
   return { mail: { itemId: mail.itemId, messageId, conversation }, ...(memberId && { memberId }) };
 }
 

@@ -2,12 +2,14 @@ import { AgentMailError, type ReceivedMail } from "@agenteschat/adapters";
 import {
   and,
   arrayContains,
+  asc,
   type Database,
   desc,
   type Executor,
   eq,
   inArray,
   isNull,
+  lt,
   notInArray,
   or,
   schema,
@@ -21,7 +23,15 @@ import { openHiddenRoom } from "../routine-room";
 import { accountInUse, standingRefusal } from "../standing";
 import { type AgentAddress, agentMailFor, currentAddress } from "./addresses";
 import { isAutomatic } from "./automatic";
-import { emailHealth, lockWorkspaceMail, outsiderRunLeft, recipientsSql } from "./limits";
+import {
+  comesBack,
+  emailHealth,
+  lockAgentMail,
+  outsiderRunLeft,
+  recipientsSql,
+  tellOfPause,
+  writtenToInbox,
+} from "./limits";
 
 const { agentAddresses, agentMailItems, agentMailThreads, agents, organizationMembers, users } = schema;
 
@@ -40,6 +50,7 @@ export type NotAnswered =
   | "workspace_paused"
   | "audience"
   | "sending_paused"
+  | "undeliverable"
   | "limit";
 
 const TEXT_KEPT = 100_000;
@@ -138,7 +149,7 @@ export async function receiveMail(db: Database, ref: { inboxId: string; emailId:
   if (!email) return;
   if (email.verdict === "pending") throw new AgentMailError("The email is still being checked", true, "pending");
   await db.transaction(async (tx) => {
-    await lockWorkspaceMail(tx, found.address.orgId);
+    await lockAgentMail(tx, found.address);
     const settings = await mailSettings(tx, { inboxId: ref.inboxId }, true);
     if (settings?.enabled && new Date(email.at) >= settings.receivesFrom) await file(tx, settings, email, now);
   });
@@ -159,11 +170,11 @@ async function file(tx: Executor, settings: MailSettings, email: ReceivedMail, n
   const others = distinctAddresses([...to, ...cc]);
   const { members, inside } = await teammatesAt(tx, orgId, [from, ...others]);
   const member = members.get(from) ?? null;
-  const verified = !held && provesSender(email);
+  const proven = provesSender(email);
+  const verified = !held && proven;
   const at = new Date(email.at);
 
-  let thread = await threadOf(tx, address.id, email.threadId, from, seen?.threadId);
-  const starts = !thread;
+  let thread = await threadOf(tx, address.id, email.threadId, proven ? from : null, seen?.threadId);
   if (!thread) {
     [thread] = await tx
       .insert(agentMailThreads)
@@ -182,10 +193,14 @@ async function file(tx: Executor, settings: MailSettings, email: ReceivedMail, n
     if (!thread) throw new Error("thread insert returned nothing");
   }
 
+  // Whoever got a signed email can send it on unchanged, so only one written to this inbox speaks for its sender here.
+  const written = writtenToInbox({ toAddresses: to, ccAddresses: cc }, address.address);
   const memberId =
-    member && verified && !thread.outsider && inside.has(from) && others.every((a) => inside.has(a)) ? member : null;
-  // Nobody joins a conversation on the word of an email that doesn't prove who wrote it.
-  const joins = held ? [] : verified ? [from, ...others] : starts || thread.participants.length === 0 ? [from] : [];
+    member && verified && written && !thread.outsider && inside.has(from) && others.every((a) => inside.has(a))
+      ? member
+      : null;
+  // An email that doesn't prove who wrote it stays alone: nobody goes on with its conversation, its From neither.
+  const joins = !verified ? [] : written && (await isFirst(tx, thread)) ? [from, ...others] : [from];
   [thread] = await tx
     .update(agentMailThreads)
     .set({
@@ -233,8 +248,16 @@ async function file(tx: Executor, settings: MailSettings, email: ReceivedMail, n
 /**
  * The conversation an email goes on with. The provider puts it with any it quotes, whoever sent it, so only a
  * participant goes on with one here: a stranger who saw one header would otherwise be answered from someone else's.
+ * Their first one, so nobody who names them in another takes their next email there. `from`: null when it isn't proven.
  */
-async function threadOf(tx: Executor, addressId: string, providerThreadId: string, from: string, own?: string | null) {
+async function threadOf(
+  tx: Executor,
+  addressId: string,
+  providerThreadId: string,
+  from: string | null,
+  own?: string | null,
+) {
+  if (!from && !own) return undefined;
   const [thread] = await tx
     .select()
     .from(agentMailThreads)
@@ -243,15 +266,34 @@ async function threadOf(tx: Executor, addressId: string, providerThreadId: strin
         eq(agentMailThreads.addressId, addressId),
         eq(agentMailThreads.providerThreadId, providerThreadId),
         or(
-          arrayContains(agentMailThreads.participants, [from]),
+          from ? arrayContains(agentMailThreads.participants, [from]) : undefined,
           // Made for this email while it was held.
           own ? and(eq(agentMailThreads.id, own), eq(agentMailThreads.participants, [])) : undefined,
         ),
       ),
     )
-    .orderBy(desc(sql`${agentMailThreads.id} is not distinct from ${own ?? null}::uuid`), desc(agentMailThreads.lastAt))
+    .orderBy(desc(sql`${agentMailThreads.id} is not distinct from ${own ?? null}::uuid`), asc(agentMailThreads.id))
     .limit(1);
   return thread;
+}
+
+/**
+ * Whether a conversation is the first here of its thread at the provider. Whom an email names joins only that one: a
+ * later one began with somebody who quoted the first, and could draw into it whoever writes there next.
+ */
+async function isFirst(tx: Executor, { id, addressId, providerThreadId }: AgentMailThread): Promise<boolean> {
+  const [earlier] = await tx
+    .select({ id: agentMailThreads.id })
+    .from(agentMailThreads)
+    .where(
+      and(
+        eq(agentMailThreads.addressId, addressId),
+        eq(agentMailThreads.providerThreadId, providerThreadId),
+        lt(agentMailThreads.id, id),
+      ),
+    )
+    .limit(1);
+  return !earlier;
 }
 
 /** Why the email itself, or who sent it, gets no answer; null: that is no reason. */
@@ -288,9 +330,15 @@ async function answer(
   if (audience.length === 0) return { reason: "audience" };
   if (!memberId) {
     // All an outsider's run may do by itself is answer.
-    if ((await emailHealth(tx, orgId, now)).status === "paused") return { reason: "sending_paused" };
-    const spends = !(item.verified && item.memberId);
-    if (spends && !(await outsiderRunLeft(tx, { orgId, agentId, from }, now))) return { reason: "limit" };
+    const health = await emailHealth(tx, orgId, now);
+    if (health.status === "paused") {
+      await tellOfPause(tx, orgId, health, now);
+      return { reason: "sending_paused" };
+    }
+    if (!(item.verified && item.memberId && writtenToInbox(item, address.address))) {
+      if (await comesBack(tx, orgId, from, now)) return { reason: "undeliverable" };
+      if (!(await outsiderRunLeft(tx, { orgId, agentId, from }, now))) return { reason: "limit" };
+    }
   }
   const subject = oneLine(item.subject ?? "");
   const { message } = await insertMessageWithRuns(
@@ -308,8 +356,7 @@ async function answer(
           threadId: thread.id,
           itemId: item.id,
           ...(subject && { subject }),
-          // A member's address that proves nothing may be anybody's: neither the member's runs nor the outsiders'.
-          ...(memberId ? { memberId } : item.memberId ? (item.verified ? { fromMember: true } : { apart: true }) : {}),
+          ...(memberId ? { memberId } : item.memberId && item.verified ? { fromMember: true } : {}),
         },
       },
     },
@@ -341,7 +388,10 @@ export function mailLines(item: AgentMailItem): string {
   ].join("\n");
 }
 
-/** The email as its room holds it, below the last one this agent sent its sender since they last wrote. */
+/**
+ * The email as its room holds it, below the last one this agent sent its sender since they last wrote: from any
+ * conversation of the provider's thread, as who got a blind copy answers in one of their own.
+ */
 async function roomMessage(tx: Executor, thread: AgentMailThread, item: AgentMailItem, memberId: string | null) {
   const from = item.fromAddress ?? "";
   const [ours] = await tx
@@ -349,7 +399,10 @@ async function roomMessage(tx: Executor, thread: AgentMailThread, item: AgentMai
     .from(agentMailItems)
     .where(
       and(
-        eq(agentMailItems.threadId, thread.id),
+        // Whoever only says they are the one it went to doesn't get to read it.
+        sql`${item.verified}::boolean`,
+        sql`${agentMailItems.threadId} in (select t.id from ${agentMailThreads} t
+          where t.address_id = ${thread.addressId} and t.provider_thread_id = ${thread.providerThreadId})`,
         eq(agentMailItems.direction, "out"),
         notInArray(agentMailItems.state, ["sending", "failed"]),
         sql`${from} = any(${recipientsSql})`,

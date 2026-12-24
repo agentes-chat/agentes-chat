@@ -12,7 +12,7 @@ import type { CallCheck, ToolContext, ToolDefinition, ToolOutput, ToolSource } f
 import { untrustedBlock } from "../untrusted";
 import { type AgentAddress, agentMailFor } from "./addresses";
 import { type AgentMailItem, distinctAddresses, mailLines, teammatesAt } from "./ingest";
-import { answersTooFast, emailHealth, recipientsSql, sendLimitReached } from "./limits";
+import { answersTooFast, emailHealth, OUTGOING, recipientsSql, sendLimitReached } from "./limits";
 import {
   everyone,
   type OwnEmail,
@@ -102,9 +102,8 @@ async function known(db: Executor, { orgId, agentId }: ToolContext, recipients: 
       .where(
         and(
           eq(agentMailItems.agentId, agentId),
-          eq(agentMailItems.direction, "out"),
-          ne(agentMailItems.state, "failed"),
-          sql`${agentMailItems.approvalId} is not null and ${address} = any(${recipientsSql})`,
+          OUTGOING,
+          sql`${agentMailItems.approvalId} is not null and ${recipientsSql} @> array[${address}]`,
         ),
       )
       .limit(1);
@@ -386,16 +385,14 @@ function ownMailTools(o: {
   const execute = (verb: "send" | "reply") => async (input: Record<string, unknown>, ctx: ToolContext) => {
     const email = await plan(verb, input);
     if (typeof email === "string") return { content: email, isError: true };
-    const toolUseId = ctx.toolUseId ?? crypto.randomUUID();
     const result = await sendOwnEmail(
       ctx.db,
       {
         orgId: ctx.orgId,
         agentId: ctx.agentId,
         runId: ctx.runId,
-        toolUseId,
-        key: sha256(`${ctx.runId}:${toolUseId}`),
-        approved: ctx.approvedBy !== undefined,
+        key: sha256(`${ctx.runId}:${ctx.toolUseId ?? crypto.randomUUID()}`),
+        approvalId: ctx.approvalId,
       },
       email,
     );

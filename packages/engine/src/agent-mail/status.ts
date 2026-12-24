@@ -1,18 +1,16 @@
 import type { AgentMailEvent } from "@agenteschat/adapters";
-import { and, type Database, eq, inArray, schema } from "@agenteschat/db";
+import { and, type Database, eq, gt, inArray, or, schema, sql } from "@agenteschat/db";
 import { adminsOf } from "../notification-producers";
 import { type NotificationDeps, notify, resolveNotifications } from "../notifications";
 import { recordOperatorEvent } from "../operator-events";
 import { type EnqueueInput, enqueue } from "../outbox";
 import { AGENT_MAIL_RECEIVED_JOB } from "./ingest";
-import { emailHealth, lockWorkspaceMail, SOFT_BOUNCE } from "./limits";
+import { emailHealth, lockWorkspaceMail, pausedJob, SOFT_BOUNCE, tellOfPause } from "./limits";
 
 const { agentMailItems } = schema;
 
 /** What became of an email that was sent: `{ emailId, kind, permanent? }`. */
 export const AGENT_MAIL_STATUS_JOB = "agent_mail.status";
-/** A workspace's sending is paused since the day `since`: its admins hear once, until it is over. */
-export const AGENT_MAIL_PAUSED_JOB = "agent_mail.paused";
 
 export interface SentStatus {
   emailId: string;
@@ -38,7 +36,8 @@ export function mailEventJob(event: AgentMailEvent): EnqueueInput | null {
     orgId: null,
     kind: AGENT_MAIL_STATUS_JOB,
     payload: { ...event },
-    dedupeKey: `${AGENT_MAIL_STATUS_JOB}:${event.emailId}:${event.kind}`,
+    // An email to two people may come back for one for good and for the other in passing: each says something.
+    dedupeKey: `${AGENT_MAIL_STATUS_JOB}:${event.emailId}:${event.kind}${event.kind === "bounced" && event.permanent ? ":permanent" : ""}`,
   };
 }
 
@@ -49,17 +48,34 @@ const AFTER = {
   complained: ["sent", "delivered", "bounced"],
 } as const;
 
-/** Writes what became of a sent email. An id no agent here sent is somebody else's: nothing. */
-export async function setSentStatus(db: Database, { emailId, kind, permanent }: SentStatus, now = new Date()) {
+/** Longer than an email may wait to leave. */
+const SENDING_MS = 25 * 3600_000;
+
+/**
+ * Writes what became of a sent email. An id no agent here sent is somebody else's: nothing. `unknown`: it may be of an
+ * email that left and whose answer was lost, so its id isn't known here yet, and it came back or was reported.
+ */
+export async function setSentStatus(
+  db: Database,
+  { emailId, kind, permanent }: SentStatus,
+  now = new Date(),
+): Promise<"unknown" | undefined> {
   const [sent] = await db
     .select({ orgId: agentMailItems.orgId })
     .from(agentMailItems)
     .where(and(eq(agentMailItems.providerEmailId, emailId), eq(agentMailItems.direction, "out")));
-  if (!sent) return;
+  if (!sent) {
+    if (kind === "delivered") return;
+    const [leaving] = await db
+      .select({ id: agentMailItems.id })
+      .from(agentMailItems)
+      .where(and(sql`${agentMailItems.state} = 'sending'`, gt(agentMailItems.at, new Date(now.getTime() - SENDING_MS))))
+      .limit(1);
+    return leaving && "unknown";
+  }
   const { orgId } = sent;
   await db.transaction(async (tx) => {
     await lockWorkspaceMail(tx, orgId);
-    const before = kind === "delivered" ? null : await emailHealth(tx, orgId, now);
     const [item] = await tx
       .update(agentMailItems)
       .set({ state: kind, reason: kind === "bounced" && !permanent ? SOFT_BOUNCE : null })
@@ -67,7 +83,10 @@ export async function setSentStatus(db: Database, { emailId, kind, permanent }: 
         and(
           eq(agentMailItems.providerEmailId, emailId),
           eq(agentMailItems.direction, "out"),
-          inArray(agentMailItems.state, [...AFTER[kind]]),
+          or(
+            inArray(agentMailItems.state, [...AFTER[kind]]),
+            permanent ? and(eq(agentMailItems.state, "bounced"), eq(agentMailItems.reason, SOFT_BOUNCE)) : undefined,
+          ),
         ),
       )
       .returning();
@@ -77,18 +96,9 @@ export async function setSentStatus(db: Database, { emailId, kind, permanent }: 
       orgId,
       data: { agentId: item.agentId, itemId: item.id, ...(kind === "bounced" && { permanent: Boolean(permanent) }) },
     });
-    if (before?.status !== "paused" && (await emailHealth(tx, orgId, now)).status === "paused")
-      await enqueue(tx, pausedJob(orgId, now.toISOString().slice(0, 10), now));
+    await tellOfPause(tx, orgId, await emailHealth(tx, orgId, now), now);
   });
 }
-
-const pausedJob = (orgId: string, since: string, runAt: Date): EnqueueInput => ({
-  orgId,
-  kind: AGENT_MAIL_PAUSED_JOB,
-  payload: { since },
-  dedupeKey: `${AGENT_MAIL_PAUSED_JOB}:${orgId}:${since}:${runAt.toISOString().slice(0, 10)}`,
-  runAt,
-});
 
 /** Tells the workspace's admins that its agents can't send, once a pause; looks again when it should be over. */
 export async function tellMailPaused(deps: NotificationDeps, orgId: string, since: string) {

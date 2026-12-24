@@ -57,11 +57,13 @@ export async function eraseAgentMail(tx: Executor, orgId: string, agentId: strin
       addressId: null,
       fromName: null,
       toAddresses: [],
+      // What says it was an answer to its sender alone stays: its bounce counts no more than before (`emailHealth`).
+      answersId: sql`case when cardinality(${agentMailItems.ccAddresses} || ${agentMailItems.bccAddresses}) = 0
+        then ${agentMailItems.answersId} end`,
       ccAddresses: [],
       bccAddresses: [],
       replyTo: [],
       memberId: null,
-      answersId: null,
       subject: null,
       text: null,
       attachments: [],

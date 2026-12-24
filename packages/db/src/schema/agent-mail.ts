@@ -190,6 +190,11 @@ export const agentMailItems = pgTable(
     index().on(t.providerEmailId),
     index().on(t.orgId, t.direction, t.at),
     index().on(t.agentId, t.direction, t.at),
+    // Whether someone got an email from here, or wrote one, ever: looked up for each recipient of each send.
+    index("agent_mail_items_recipients")
+      .using("gin", sql`(${t.toAddresses} || ${t.ccAddresses} || ${t.bccAddresses})`)
+      .where(sql`${t.direction} = 'out'`),
+    index("agent_mail_items_senders").on(t.orgId, t.fromAddress).where(sql`${t.direction} = 'in'`),
     // The provider keeps one unsent draft per email answered: a second answer would take the first one's place.
     uniqueIndex("agent_mail_items_one_answer").on(t.answersId).where(sql`${t.state} = 'sending'`),
     index("agent_mail_items_to_check").on(t.checkedAt).where(sql`${t.state} in ('sending', 'sent', 'held')`),

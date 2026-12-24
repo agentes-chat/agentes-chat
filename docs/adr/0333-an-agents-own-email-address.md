@@ -37,9 +37,13 @@ address is on for every agent.
    `org_id`, so it outlives the agent and the workspace. Mail meant for one that is gone never reaches the next to
    take its name. Renaming an agent or a workspace leaves the address as it is.
 5. **A conversation by email is a hidden room**, as a routine has (ADR 0053). An email becomes a message there and
-   starts a run. What the agent writes in the room is not sent: only its email tools send.
+   starts a run. What the agent writes in the room is not sent: only its email tools send. The provider threads by
+   headers anybody can quote, so its thread is not the conversation: only who takes part in one goes on with it, on an
+   email that proves who wrote it, and only the first conversation of a thread takes in the others an email names. Who
+   got a blind copy, and an email that proves nothing, get a conversation of their own.
 6. **Two classes of sender.** The team: exactly one From, equal to a member's confirmed account email, on an email that
-   passed authentication for that address, in a conversation nobody else ever took part in. Everybody else is an
+   passed authentication for that address and was written to the agent's, in a conversation nobody else ever took part
+   in. A signed email can be sent on unchanged by whoever got it, hence its recipients count. Everybody else is an
    outsider, and a conversation an outsider joined stays theirs.
 7. **An outsider's run asks for everything but its own conversation**, whatever the approvals level. It reads the
    conversation and its files, searches the web, and answers whoever wrote. Any other read, any other recipient and
@@ -62,7 +66,8 @@ address is on for every agent.
 14. **Limits are ours**: emails and new recipients a day, runs strangers start, answers in one conversation, and a pause
     of the workspace's sending, never of its receiving, when too large a share of its email bounces or is marked as
     spam. All the workspaces of a server share one team at the provider, and one of them must not stop the email of the
-    others.
+    others. An answer nobody asked for that bounces is not counted, or a stranger could stop a workspace's email with
+    addresses made up for it: its domain gets no more answers instead.
 
 ## Consequences
 

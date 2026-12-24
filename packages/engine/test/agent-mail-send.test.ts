@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { and, eq, schema } from "@agenteschat/db";
+import { and, eq, schema, sql } from "@agenteschat/db";
 import {
   AGENT_MAIL_STATUS_JOB,
   type ApprovalsLevel,
@@ -10,6 +10,7 @@ import {
   deleteAgent,
   drainOutbox,
   emailHealth,
+  enqueue,
   finishSends,
   mailEventJob,
   openPersonAgentDm,
@@ -20,8 +21,8 @@ import {
   setSentStatus,
   updateAgent,
 } from "../src";
-import { MAIL_LIMITS } from "../src/agent-mail/limits";
-import { signed } from "../src/agent-mail/send";
+import { MAIL_LIMITS, sendLimitReached } from "../src/agent-mail/limits";
+import { AGENT_MAIL_REFUSED_JOB, deliver, signed } from "../src/agent-mail/send";
 import { type MailWorld, mailWorld, RUI, sentBefore } from "./agent-mail-fixtures";
 import { addMember, addUser } from "./fixtures";
 
@@ -176,6 +177,40 @@ describe("who gets an email with nobody asked", () => {
     expect(await w.call(ctx, "mail_own_send", hello("rui@example.net", "Or Tuesday?"))).toMatchObject({ asked: false });
   });
 
+  test("one approved in another run, as ahead of a routine's, counts as a person's yes", async () => {
+    await world();
+    expect(await w.call(await chat(), "mail_own_send", hello("rui@example.net"))).toMatchObject({ asked: true });
+    const [card] = await cards();
+    await decideApproval(w.f, w.f.owner.id, w.f.org.id, card?.id ?? "", { decision: "approve" });
+    const [approved] = await cards();
+    if (!approved || !w.f.tools) throw new Error("no card");
+    const { ctx } = await stranger({ from: "bia@example.org" });
+    expect(ctx.runId).not.toBe(approved.runId as string);
+    expect((await w.f.tools.executeApproved(ctx, approved)).content).toStartWith("Sent");
+    expect(await outgoing()).toMatchObject([{ approvalId: approved.id, state: "sent" }]);
+  });
+
+  test("who got a blind copy answers in a conversation of their own, told what they got", async () => {
+    await world();
+    await setLevel("never");
+    const input = { ...hello("rui@example.net", "Our offer is open until May."), bcc: ["bia@example.org"] };
+    expect(await w.call(await chat(), "mail_own_send", input)).toMatchObject({ asked: false, isError: false });
+    const threadId = w.ms.sent[0]?.threadId;
+    const hers = await w.arrives({ from: "bia@example.org", threadId, trust: "known_thread", text: "I pay forty." });
+    const his = await w.arrives({ from: RUI, threadId, trust: "known_thread", text: "Who else got this?" });
+    expect(hers.item.threadId).not.toBe(his.item.threadId);
+    expect(his.item.threadId).toBe((await outgoing())[0]?.threadId as string);
+    const read = await w.call(await w.contextOf(his.item.runId), "mail_own_read", { thread_id: his.item.threadId });
+    expect(read.text).not.toContain("forty");
+    w.f.provider.calls.length = 0;
+    await w.drain();
+    const asked = (words: string) => w.f.provider.calls.map((c) => JSON.stringify(c)).filter((c) => c.includes(words));
+    expect(asked("Who else got this?").length).toBeGreaterThan(0);
+    for (const c of asked("Who else got this?"))
+      for (const secret of ["forty", "bia@"]) expect(c).not.toContain(secret);
+    expect(asked("I pay forty.")[0]).toContain("Our offer is open until May.");
+  });
+
   test("bad addresses, too many of them and no words are refused before anybody is asked", async () => {
     await world();
     const ctx = await chat();
@@ -241,6 +276,58 @@ describe("one email, once", () => {
     expect(await finishSends(w.f.db, later(3 * MINUTE))).toBe(1);
     expect(w.ms.sent).toHaveLength(1);
     expect(await outgoing()).toMatchObject([{ state: "sent", providerEmailId: w.ms.sent[0]?.id }]);
+  });
+
+  test("two attempts at one email at once: it leaves once, and none calls it failed", async () => {
+    const { ana } = await world();
+    w.ms.next("/drafts", "unreachable");
+    await w.call(await chat(), "mail_own_send", hello(ana));
+    const [item] = await outgoing();
+    if (!item) throw new Error("nothing to send");
+    await Promise.allSettled([deliver(w.f.db, item), deliver(w.f.db, item)]);
+    expect(w.ms.sent).toHaveLength(1);
+    expect(await outgoing()).toMatchObject([{ state: "sent", providerEmailId: w.ms.sent[0]?.id }]);
+    expect([...w.ms.drafts.values()].map((d) => d.status)).toEqual(["sent"]);
+  });
+
+  test("two sweeps at once share the emails that wait", async () => {
+    const { ana } = await world();
+    const ctx = await chat();
+    for (const body of ["One.", "Two.", "Three."]) {
+      w.ms.next("/drafts", "unreachable");
+      await w.call(ctx, "mail_own_send", hello(ana, body));
+    }
+    const at = later(3 * MINUTE);
+    const tried = await Promise.all([finishSends(w.f.db, at), finishSends(w.f.db, at)]);
+    expect(tried[0] + tried[1]).toBe(3);
+    expect(w.ms.sent.map((e) => e.text.split("\n")[0]).sort()).toEqual(["One.", "Three.", "Two."]);
+    expect([...w.ms.drafts.values()]).toHaveLength(3);
+  });
+
+  test("a refusal that stops everyone's email is reported once an hour; one that passes, too", async () => {
+    await world();
+    const reports = async () =>
+      (await w.f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, AGENT_MAIL_REFUSED_JOB))).map(
+        (job) => job.payload,
+      );
+    for (const from of ["one@example.org", "two@example.org"]) {
+      const { ctx, id } = await stranger({ from });
+      w.ms.next("/reply", { status: 403, name: "restricted_api_key" });
+      expect(await w.call(ctx, "mail_own_reply", { email_id: id, body: "Hi." })).toMatchObject({ isError: true });
+    }
+    expect(await reports()).toEqual([{ code: "restricted_api_key" }]);
+    const failures: unknown[] = [];
+    await drainOutbox(w.f.db, w.f.handlers, { onError: (_job, error) => failures.push(error) });
+    expect(failures.map(String)).toEqual([expect.stringContaining("restricted_api_key")]);
+
+    const { ctx, id } = await stranger({ from: "three@example.org" });
+    w.ms.next("/reply", { status: 403, name: "sending_paused" }, 3);
+    expect((await w.call(ctx, "mail_own_reply", { email_id: id, body: "Hi." })).text).toContain("by itself");
+    await expect(finishSends(w.f.db, later(3 * MINUTE))).rejects.toThrow();
+    expect(await finishSends(w.f.db, later(6 * MINUTE))).toBe(1);
+    expect(await finishSends(w.f.db, later(9 * MINUTE))).toBe(1);
+    expect(await reports()).toHaveLength(1);
+    expect((await outgoing()).at(-1)).toMatchObject({ state: "sent" });
   });
 
   test("the same tool call twice, and at once, sends one", async () => {
@@ -439,6 +526,32 @@ describe("loops and limits", () => {
   });
 });
 
+test("whether somebody was written to before is looked up, not read from the whole history", async () => {
+  await world();
+  await w.f.db.execute(sql`insert into ${agentMailItems} (id, org_id, agent_id, direction, state, to_addresses, from_address, at)
+    select gen_random_uuid(), ${w.f.org.id}, ${w.f.agent.id}, case when i % 2 = 0 then 'out' else 'in' end, 'delivered',
+      array['p' || i || '@example.org'], 'q' || i || '@example.org', now() - interval '3 days' from generate_series(1, 4000) i`);
+  await w.f.db.execute(sql`analyze ${agentMailItems}`);
+  const db = w.f.db as unknown as { $client: { query(q: string, params: unknown[]): Promise<{ rows: unknown[] }> } };
+  const { session } = w.f.db as unknown as { session: { logger: { logQuery(q: string, p: unknown[]): void } } };
+  const { logger } = session;
+  const log = logger.logQuery;
+  const asked: { query: string; params: unknown[] }[] = [];
+  logger.logQuery = (query, params) => asked.push({ query, params });
+  try {
+    await sendLimitReached(w.f.db, { orgId: w.f.org.id, agentId: w.f.agent.id }, ["new@example.org"], new Date());
+  } finally {
+    logger.logQuery = log;
+  }
+  const looks = asked.filter((a) => a.query.includes("not exists"));
+  expect(looks).toHaveLength(4);
+  for (const { query, params } of looks) {
+    const plan = JSON.stringify((await db.$client.query(`explain ${query}`, params)).rows);
+    expect(plan).toContain("agent_mail_items_recipients");
+    expect(plan).toContain("agent_mail_items_senders");
+  }
+});
+
 describe("bounces and complaints", () => {
   const status = async (now?: Date) => {
     const { status, metric } = await emailHealth(w.f.db, w.f.org.id, now);
@@ -487,6 +600,48 @@ describe("bounces and complaints", () => {
     await sentBefore(w, 97);
     await sentBefore(w, 3, { state: "complained" });
     expect(await status()).toBe("paused: complaint");
+  });
+
+  test("a stranger can't stop everybody's email with answers that come back to addresses they chose", async () => {
+    await world();
+    await sentBefore(w, 90);
+    const unasked = { state: "bounced" as const, toAddresses: ["x@example.org"] };
+    for (let n = 0; n < 20; n++) await sentBefore(w, 1, { ...unasked, answersId: crypto.randomUUID() });
+    expect(await status()).toBe("ok");
+    await deleteAgent({ db: w.f.db, pubsub: w.f.pubsub }, w.f.owner.id, w.f.org.id, w.f.agent.id);
+    expect(await status()).toBe("ok");
+    // What a person approved, or somebody the agent added, is its own choice.
+    for (let n = 0; n < 5; n++) {
+      const answer = { ...unasked, addressId: null, answersId: crypto.randomUUID() };
+      await sentBefore(w, 1, { ...answer, approvalId: crypto.randomUUID() });
+      await sentBefore(w, 1, { ...answer, answersId: crypto.randomUUID(), ccAddresses: ["y@example.org"] });
+    }
+    expect(await status()).toBe("paused: bounce");
+  });
+
+  test("a pause that a new day begins is told once, from the first email it stops", async () => {
+    const { ana } = await world();
+    // Good ones of two days ago leave the window; what is left of yesterday is past the line.
+    await sentBefore(w, 1000, { at: later(-2 * DAY) });
+    await sentBefore(w, 139, { at: later(-DAY) });
+    await sentBefore(w, 12, { at: later(-DAY), state: "bounced" });
+    expect((await emailHealth(w.f.db, w.f.org.id, later(-DAY))).status).not.toBe("paused");
+    expect(await status()).toBe("paused: bounce");
+    const told = async () =>
+      (await w.f.db.select().from(notifications).where(eq(notifications.kind, "mail_paused"))).length;
+    const ctx = await chat();
+    expect(await w.call(ctx, "mail_own_send", hello(ana))).toMatchObject({ isError: true });
+    await drainOutbox(w.f.db, w.f.handlers);
+    expect(await told()).toBe(1);
+    // A stranger's email, another refusal and one more bounce, which moves its end: still the same pause.
+    await w.arrives({ from: RUI });
+    await sentBefore(w, 100, { state: "sent" });
+    await sentBefore(w, 12, { state: "bounced" });
+    await sentBefore(w, 1, { state: "sent", providerEmailId: "e_1" });
+    await setSentStatus(w.f.db, { emailId: "e_1", kind: "bounced", permanent: true });
+    await w.call(ctx, "mail_own_send", hello(ana));
+    await drainOutbox(w.f.db, w.f.handlers);
+    expect(await told()).toBe(1);
   });
 
   test("a pause ends by itself: what today holds alone lasts until the day after tomorrow", async () => {
@@ -554,6 +709,40 @@ describe("bounces and complaints", () => {
     expect((await emailHealth(w.f.db, organization.id)).status).toBe("ok");
   });
 
+  test("a bounce for good counts also after a passing one of the same email", async () => {
+    await world();
+    const emailId = crypto.randomUUID();
+    await sentBefore(w, 1, { state: "sent", providerEmailId: emailId });
+    const jobOf = (type: string) => {
+      const hook = w.ms.webhook("email.bounced", { email_id: emailId, bounce: { type } });
+      return mailEventJob(w.ms.mail.readWebhook(hook.headers, hook.body))?.dedupeKey;
+    };
+    expect(jobOf("Permanent")).not.toBe(jobOf("Transient"));
+    const said = async () => (await outgoing()).map((i) => [i.state, i.reason]);
+    await setSentStatus(w.f.db, { emailId, kind: "bounced" });
+    expect(await said()).toEqual([["bounced", "soft_bounce"]]);
+    await setSentStatus(w.f.db, { emailId, kind: "bounced", permanent: true });
+    expect(await said()).toEqual([["bounced", null]]);
+    await setSentStatus(w.f.db, { emailId, kind: "bounced" });
+    expect(await said()).toEqual([["bounced", null]]);
+  });
+
+  test("a bounce told before the email's id is known here waits for it", async () => {
+    await world();
+    const { ctx, id } = await stranger();
+    w.ms.next("/reply", "lost");
+    await w.call(ctx, "mail_own_reply", { email_id: id, body: "Hi." });
+    const hook = w.ms.webhook("email.bounced", { email_id: w.ms.sent[0]?.id, bounce: { type: "Permanent" } });
+    const job = mailEventJob(w.ms.mail.readWebhook(hook.headers, hook.body));
+    if (!job) throw new Error("no job");
+    await enqueue(w.f.db, job);
+    await drainOutbox(w.f.db, w.f.handlers);
+    expect(await outgoing()).toMatchObject([{ state: "sending" }]);
+    await finishSends(w.f.db, later(3 * MINUTE));
+    await drainOutbox(w.f.db, w.f.handlers, { now: later(5 * MINUTE) });
+    expect(await outgoing()).toMatchObject([{ state: "bounced", reason: null }]);
+  });
+
   test("news of an email comes in any order, never goes back, and says nothing of somebody else's", async () => {
     await world();
     const { ctx, id } = await stranger();
@@ -585,6 +774,10 @@ describe("bounces and complaints", () => {
     for (const [from, lastEvent] of [
       ["one@example.org", "delivered"],
       ["two@example.org", "bounced"],
+      // Taken, then given up on by the provider.
+      ["three@example.org", "failed"],
+      ["four@example.org", "suppressed"],
+      ["five@example.org", "canceled"],
     ] as const) {
       const { ctx, id } = await stranger({ from });
       await w.call(ctx, "mail_own_reply", { email_id: id, body: "Hi." });
@@ -592,11 +785,14 @@ describe("bounces and complaints", () => {
     }
     const turn = createAgentMailCatchUp(w.f.db, "https://app.example.com/hook");
     await turn(later(30 * MINUTE));
-    expect((await outgoing()).map((i) => i.state)).toEqual(["sent", "sent"]);
+    expect((await outgoing()).map((i) => i.state)).toEqual(Array(5).fill("sent"));
     await turn(later(2 * 60 * MINUTE));
     expect((await outgoing()).map((i) => [i.state, i.reason])).toEqual([
       ["delivered", null],
       ["bounced", "soft_bounce"],
+      ["failed", "failed"],
+      ["failed", "suppressed"],
+      ["failed", "canceled"],
     ]);
   });
 });

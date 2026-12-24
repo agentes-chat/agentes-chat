@@ -1,7 +1,7 @@
 import { AgentMailError, MailAuthError } from "@agenteschat/adapters";
 import { and, type Database, eq, isNull, schema } from "@agenteschat/db";
 import type { NotificationDeps } from "../notifications";
-import { enqueue, type JobContext, type JobHandlers, type OutboxJob } from "../outbox";
+import { enqueue, type JobContext, type JobHandlers, type OutboxJob, PermanentJobError } from "../outbox";
 import { claimSweep } from "../server-tasks";
 import { openOrg } from "../standing";
 import {
@@ -14,8 +14,10 @@ import {
   renameJob,
 } from "./addresses";
 import { AGENT_MAIL_RECEIVED_JOB, receiveMail } from "./ingest";
+import { AGENT_MAIL_PAUSED_JOB } from "./limits";
 import { fromNames } from "./names";
-import { AGENT_MAIL_PAUSED_JOB, AGENT_MAIL_STATUS_JOB, type SentStatus, setSentStatus, tellMailPaused } from "./status";
+import { AGENT_MAIL_REFUSED_JOB } from "./send";
+import { AGENT_MAIL_STATUS_JOB, type SentStatus, setSentStatus, tellMailPaused } from "./status";
 
 const { agentAddresses, agents, organizations } = schema;
 
@@ -104,7 +106,15 @@ export function agentMailJobHandlers({ db, pubsub }: Pick<NotificationDeps, "db"
     [AGENT_MAIL_RENAME_JOB]: run((p) => rename(db, String(p.addressId))),
     [AGENT_MAIL_RELEASE_JOB]: run((p) => release(String(p.address))),
     [AGENT_MAIL_RECEIVED_JOB]: run((p) => receiveMail(db, { inboxId: String(p.inboxId), emailId: String(p.emailId) })),
-    [AGENT_MAIL_STATUS_JOB]: ({ payload }) => setSentStatus(db, payload as unknown as SentStatus),
+    [AGENT_MAIL_STATUS_JOB]: async ({ payload }, { finalAttempt }) => {
+      const written = await setSentStatus(db, payload as unknown as SentStatus);
+      // The sweep saves its id with its next attempt.
+      if (written === "unknown" && !finalAttempt)
+        throw new AgentMailError("No email here has this id yet", true, "unknown_email");
+    },
+    [AGENT_MAIL_REFUSED_JOB]: async ({ payload }) => {
+      throw new PermanentJobError(`The provider refuses agents' email: ${String(payload.code)}`);
+    },
     [AGENT_MAIL_PAUSED_JOB]: async ({ orgId, payload }) => {
       if (orgId) await tellMailPaused({ db, pubsub }, orgId, String(payload.since));
     },

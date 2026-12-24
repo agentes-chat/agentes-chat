@@ -19,6 +19,7 @@ import { claimSweep } from "../server-tasks";
 import { openOrg } from "../standing";
 import { type AgentAddress, agentMailServer, giveAddress, provisionAgain } from "./addresses";
 import { AGENT_MAIL_RECEIVED_JOB } from "./ingest";
+import { mailJobError } from "./jobs";
 import { deliver } from "./send";
 import { setSentStatus } from "./status";
 
@@ -151,20 +152,39 @@ const LOOK_FAR_BACK_MS = 3 * DAY_MS;
 const HELD_LOOKED_AT_MS = 30 * DAY_MS;
 const PER_PASS = 50;
 
+/** Throws a sweep's failure to have it logged: what fails every email alike, a sweep a minute, once an hour. */
+async function throwOnceAnHour(db: Database, failure: unknown) {
+  const error = await mailJobError(db, failure, true);
+  if ((error as { reported?: boolean }).reported !== true) throw error;
+}
+
 /** Goes on with emails that couldn't leave when they were written. Returns how many it tried. */
 export async function finishSends(db: Database, now = new Date()): Promise<number> {
+  const started = Date.now();
+  const waiting = (at: Date) =>
+    and(eq(agentMailItems.state, "sending"), lt(agentMailItems.checkedAt, new Date(at.getTime() - SEND_AGAIN_MS)));
   const due = await db
     .select({ id: agentMailItems.id })
     .from(agentMailItems)
-    .where(
-      and(eq(agentMailItems.state, "sending"), lt(agentMailItems.checkedAt, new Date(now.getTime() - SEND_AGAIN_MS))),
-    )
+    .where(waiting(now))
     .orderBy(asc(agentMailItems.checkedAt))
     .limit(PER_PASS);
   const failures: unknown[] = [];
-  for (const { id } of due) await deliver(db, id, now).catch((error) => failures.push(error));
-  if (failures.length > 0) throw failures[0];
-  return due.length;
+  let tried = 0;
+  for (const { id } of due) {
+    // Claimed one by one: with a provider that hangs a pass takes many minutes, and the next one starts beside it.
+    const at = new Date(now.getTime() + Date.now() - started);
+    const [item] = await db
+      .update(agentMailItems)
+      .set({ checkedAt: at })
+      .where(and(eq(agentMailItems.id, id), waiting(at)))
+      .returning();
+    if (!item) continue;
+    tried++;
+    await deliver(db, item, at).catch((error) => failures.push(error));
+  }
+  for (const failure of failures) await throwOnceAnHour(db, failure);
+  return tried;
 }
 
 /**
@@ -176,7 +196,7 @@ export async function finishSends(db: Database, now = new Date()): Promise<numbe
 export function createAgentMailCatchUp(db: Database, webhookUrl: string) {
   let started = false;
 
-  return async function turn(now = new Date()): Promise<{ queued: number; webhook?: "on" | "reenabled" | "missing" }> {
+  async function look(now: Date): Promise<{ queued: number; webhook?: "on" | "reenabled" | "missing" }> {
     const mail = agentMailServer()?.mail;
     if (!mail) return { queued: 0 };
     const farBack = (await claimSweep(db, "agentMail:farBack", DAY_MS, now)) || !started;
@@ -187,7 +207,13 @@ export function createAgentMailCatchUp(db: Database, webhookUrl: string) {
     await readStatuses(db, mail, now);
     if (!(await claimSweep(db, "agentMail:webhook", HOUR_MS, now))) return { queued };
     return { queued, webhook: await mail.keepWebhookOn(webhookUrl) };
-  };
+  }
+
+  return (now = new Date()) =>
+    look(now).catch(async (error) => {
+      await throwOnceAnHour(db, error);
+      return { queued: 0 };
+    });
 }
 
 /** `why`: which look asks. The hour in the key: the webhook's own job may have failed for good, and still holds its key. */
@@ -295,10 +321,16 @@ async function readStatuses(db: Database, mail: AgentMail, now: Date) {
     ),
     now,
   );
-  for (const { emailId } of quiet) {
+  for (const { id, emailId } of quiet) {
     const kind = await mail.emailStatus(emailId);
     // Whether a bounce is for good, only its webhook says: one read here isn't held against the workspace.
     if (kind === "delivered" || kind === "bounced" || kind === "complained")
       await setSentStatus(db, { emailId, kind }, now);
+    // It took the email and gave up on it later, which no webhook tells.
+    if (kind === "failed" || kind === "suppressed" || kind === "canceled")
+      await db
+        .update(agentMailItems)
+        .set({ state: "failed", reason: kind })
+        .where(and(eq(agentMailItems.id, id), eq(agentMailItems.state, "sent")));
   }
 }

@@ -150,6 +150,12 @@ describe("receiving", () => {
     expect(ms.calls.at(-1)?.path).toBe(`/emails/receiving/${emailId}?html_format=cid`);
   });
 
+  test("a control character inside an encoded name doesn't come out", async () => {
+    const { ms, mail, inboxId } = await setup();
+    const { emailId } = ms.deliver({ to: ADA, from: "=?utf-8?B?QQBC?= <bia@example.com>" });
+    expect((await mail.received(emailId, inboxId))?.from).toEqual({ address: "bia@example.com", name: "A B" });
+  });
+
   test("two people in the From header are never one sender", async () => {
     const { ms, mail, inboxId } = await setup();
     for (const from of [

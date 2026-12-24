@@ -3,15 +3,26 @@ import { and, type Database, desc, type Executor, eq, ne, schema, sql } from "@a
 import { recordAudit } from "../audit";
 import { addressDomain, oneLine } from "../mail/text";
 import { recordOperatorEvent } from "../operator-events";
+import { enqueue } from "../outbox";
 import { standingRefusal } from "../standing";
 import { agentMailFor, provisionAgain } from "./addresses";
 import { type AgentMailItem, distinctAddresses, mailSettings, teammatesAt } from "./ingest";
-import { emailHealth, lockWorkspaceMail, sendLimitReached } from "./limits";
+import { emailHealth, lockAgentMail, sendLimitReached, tellOfPause } from "./limits";
 
-const { agentMailItems, agentMailThreads, agents, approvals } = schema;
+const { agentMailItems, agentMailThreads, agents } = schema;
 
 /** How long the provider remembers a request's key: a repeat within it never sends twice, one after it could. */
 const KEY_LIFE_MS = 24 * 3600_000;
+
+/** Says once an hour that the provider refuses what an operator has to look at: `{ code }`. It fails, so it is logged. */
+export const AGENT_MAIL_REFUSED_JOB = "agent_mail.refused";
+/** Refusals of the account or of our own request, not of one email: until someone acts, every workspace's fail. */
+const OPERATORS_TO_FIX = new Set([
+  "restricted_api_key",
+  "plan_limit_reached",
+  "held_by_provider",
+  "invalid_idempotent_request",
+]);
 
 /** An email of an agent's own, its recipients in full and its words with the signature. */
 export interface OwnEmail {
@@ -52,7 +63,7 @@ export function signed(text: string, agent: string, workspace: string): string {
   return [...lines, "", ...signature].join("\n").trimStart();
 }
 
-/** Why nothing leaves this address now; null: it may. */
+/** Why nothing leaves this address now; null: it may. The admins hear of a pause met here (`tellOfPause`). */
 export async function sendStopped(
   db: Executor,
   addressId: string,
@@ -65,47 +76,43 @@ export async function sendStopped(
   if (settings.agent.archivedAt) return stopped("archived");
   if (await standingRefusal(db, orgId, agentId)) return stopped("workspace_paused");
   const health = await emailHealth(db, orgId, now);
-  return health.status === "paused" ? stopped("sending_paused", ` ${pausedWhy(health)}`) : null;
+  if (health.status !== "paused") return null;
+  await tellOfPause(db, orgId, health, now);
+  return stopped("sending_paused", ` ${pausedWhy(health)}`);
 }
 
 export const pausedWhy = ({ metric, resumesAt }: Awaited<ReturnType<typeof emailHealth>>) =>
   `Too many recent emails ${metric === "bounce" ? "came back" : "were reported as spam"}. It opens again at ${resumesAt?.toISOString().slice(0, 16).replace("T", " ")} UTC.`;
 
 /**
- * Sends one email of a run's tool call (`key`: the call's own; `approved`: a person said yes to it). The same call again goes on with the email it began,
- * so it never leaves twice. The caller checked who may receive it; this checks what may have changed since, and the
- * limits, one send of the workspace at a time.
+ * Sends one email of a run's tool call (`key`: the call's own; `approvalId`: a person said yes to it). The same call
+ * again only tells what became of the email it began, so it never leaves twice. The caller checked who may receive it;
+ * this checks what may have changed since, and the limits, one send of the workspace at a time.
  */
 export async function sendOwnEmail(
   db: Database,
-  call: { orgId: string; agentId: string; runId: string; toolUseId: string; key: string; approved: boolean },
+  call: { orgId: string; agentId: string; runId: string; key: string; approvalId?: string },
   mail: OwnEmail,
   now = new Date(),
 ): Promise<SendResult> {
-  const { orgId, agentId, runId, toolUseId, key } = call;
+  const { orgId, agentId, runId, key, approvalId } = call;
   const claimed = await db.transaction(async (tx) => {
-    await lockWorkspaceMail(tx, orgId);
+    await lockAgentMail(tx, call);
     const [begun] = await tx.select().from(agentMailItems).where(eq(agentMailItems.sendKey, key));
-    if (begun) return begun;
+    if (begun) return outcome(begun) ?? LATER;
     const stopped = await sendStopped(tx, mail.addressId, now);
-    if (stopped) return stopped.message;
+    if (stopped) return refused(stopped.message);
     const recipients = everyone(mail);
     const limit = await sendLimitReached(tx, { orgId, agentId }, recipients, now);
-    if (limit) return limit;
+    if (limit) return refused(limit);
     if (mail.answers) {
       const [other] = await tx
         .select({ id: agentMailItems.id })
         .from(agentMailItems)
         .where(and(eq(agentMailItems.answersId, mail.answers.id), eq(agentMailItems.state, "sending")));
-      if (other) return "Another answer to this email is on its way out. Wait for it before you write again.";
+      if (other) return refused("Another answer to this email is on its way out. Wait for it before you write again.");
     }
     const { members } = await teammatesAt(tx, orgId, recipients);
-    const [approval] = call.approved
-      ? await tx
-          .select({ id: approvals.id })
-          .from(approvals)
-          .where(and(eq(approvals.runId, runId), eq(approvals.toolUseId, toolUseId)))
-      : [];
     const [from] = await tx.select({ name: agents.name }).from(agents).where(eq(agents.id, agentId));
     const [item] = await tx
       .insert(agentMailItems)
@@ -126,7 +133,7 @@ export async function sendOwnEmail(
         text: mail.text,
         state: "sending",
         runId,
-        approvalId: approval?.id,
+        approvalId,
         sendKey: key,
         at: now,
         checkedAt: now,
@@ -135,29 +142,22 @@ export async function sendOwnEmail(
     if (!item) throw new Error("item insert returned nothing");
     return item;
   });
-  if (typeof claimed === "string") return { state: "refused", message: claimed };
+  if (!("id" in claimed)) return claimed;
   try {
-    return await deliver(db, claimed.id, now);
+    return await deliver(db, claimed, now);
   } catch (error) {
     // The sweep goes on with it, and reports what stays wrong.
-    if (error instanceof AgentMailError || error instanceof MailAuthError) return { state: "later" };
+    if (error instanceof AgentMailError || error instanceof MailAuthError) return LATER;
     throw error;
   }
 }
 
 /**
- * One attempt at an email that is `sending`, by the call that made it or by the sweep. Throws what the provider may
- * take later: the email then stays as it is, and the next attempt repeats the same request under the same key.
+ * One attempt at an email that is `sending`, by the call that made it or by the sweep, which claims it first
+ * (`finishSends`). Throws what the provider may take later: the email then stays as it is, and the next attempt repeats
+ * the same request under the same key.
  */
-export async function deliver(db: Database, itemId: string, now = new Date()): Promise<SendResult> {
-  const [item] = await db
-    .update(agentMailItems)
-    .set({ checkedAt: now })
-    .where(eq(agentMailItems.id, itemId))
-    .returning();
-  if (!item) return { state: "refused", message: STOPPED.off };
-  if (item.state === "failed") return { state: "refused", message: notSent(item.reason) };
-  if (item.state !== "sending") return { state: "sent" };
+export async function deliver(db: Database, item: AgentMailItem, now = new Date()): Promise<SendResult> {
   const settings = item.addressId ? await mailSettings(db, { id: item.addressId }) : null;
   const stopped = item.addressId ? await sendStopped(db, item.addressId, now) : { code: "off", message: STOPPED.off };
   if (!settings || stopped) return fail(db, item, stopped?.code ?? "off", stopped?.message);
@@ -165,7 +165,7 @@ export async function deliver(db: Database, itemId: string, now = new Date()): P
   const mail = agentMailFor(item.orgId);
   const { inboxId } = settings.address;
   // Its inbox is being made again.
-  if (!mail || !inboxId) return { state: "later" };
+  if (!mail || !inboxId) return LATER;
   try {
     const sent = await hand(db, mail, inboxId, item);
     if (typeof sent === "string") return await fail(db, item, sent);
@@ -189,9 +189,20 @@ async function hand(
   const answered = await answeredBy(db, item);
   if (item.answersId && !answered) return "not_found";
   const text = item.text ?? "";
+  const mine = eq(agentMailItems.id, item.id);
   let { draftId } = item;
-  const setDraft = (id: string | null) =>
-    db.update(agentMailItems).set({ draftId: id }).where(eq(agentMailItems.id, item.id));
+  /** Keeps the draft it goes out as, the first one made: a slow attempt may still be at work beside this one. */
+  const keepDraft = async (id: string) => {
+    const [kept] = await db
+      .update(agentMailItems)
+      .set({ draftId: sql`coalesce(${agentMailItems.draftId}, ${id})` })
+      .where(mine)
+      .returning({ draftId: agentMailItems.draftId });
+    const first = kept?.draftId ?? id;
+    // One left behind unsent does nothing.
+    if (first !== id) await mail.deleteDraft(inboxId, id).catch(() => {});
+    return first;
+  };
   // The provider's own reply knows no other recipient and follows a Reply-To: only an answer to who wrote is one. A
   // person's yes to anything stands past its rules, so what they approved goes as a draft.
   const plain =
@@ -209,20 +220,23 @@ async function hand(
       await mail.deleteDraft(inboxId, result.draftId);
       return result.reasons[0] ?? "held_by_provider";
     }
-    ({ draftId } = result);
-    await setDraft(draftId);
+    draftId = await keepDraft(result.draftId);
   }
   if (!draftId) {
     const { toAddresses: to, ccAddresses: cc, bccAddresses: bcc, subject } = item;
     const answers = answered ? { answers: { threadId: answered.threadId, emailId: answered.emailId } } : {};
-    ({ draftId } = await mail.createDraft({ inboxId, to, cc, bcc, subject: subject ?? "", text, ...answers }));
-    await setDraft(draftId);
+    const made = await mail.createDraft({ inboxId, to, cc, bcc, subject: subject ?? "", text, ...answers });
+    draftId = await keepDraft(made.draftId);
   }
   try {
     return await mail.sendDraft({ inboxId, draftId, key: `${item.id}:draft` });
   } catch (error) {
     // Its words may be another's by now: the next attempt writes it again.
-    if (error instanceof AgentMailError && error.code === "draft_changed") await setDraft(null);
+    if (error instanceof AgentMailError && error.code === "draft_changed")
+      await db
+        .update(agentMailItems)
+        .set({ draftId: null })
+        .where(and(mine, eq(agentMailItems.draftId, draftId)));
     throw error;
   }
 }
@@ -243,12 +257,16 @@ async function answeredBy(db: Executor, item: AgentMailItem) {
   return row?.emailId ? { ...row, emailId: row.emailId } : null;
 }
 
-/** What went out: its ids, its conversation with who is in it now, and its lines in the audit log. */
+/**
+ * What went out: its ids, its conversation with who is in it now, and its lines in the audit log. A blind copy joins
+ * nobody: the others don't know of them, so their answer starts a conversation of its own.
+ */
 async function saveSent(db: Database, item: AgentMailItem, sent: AgentMailSent) {
   const recipients = everyone({ to: item.toAddresses, cc: item.ccAddresses, bcc: item.bccAddresses });
+  const open = distinctAddresses([...item.toAddresses, ...item.ccAddresses]);
   const { orgId, agentId, addressId } = item;
   await db.transaction(async (tx) => {
-    await lockWorkspaceMail(tx, orgId);
+    await lockAgentMail(tx, item);
     const [mine] = await tx
       .update(agentMailItems)
       .set({ state: "sent", providerEmailId: sent.emailId, reason: null })
@@ -262,8 +280,10 @@ async function saveSent(db: Database, item: AgentMailItem, sent: AgentMailSent) 
       await tx
         .update(agentMailThreads)
         .set({
-          participants: sql`(select array_agg(distinct p) from unnest(${agentMailThreads.participants}
-            || ${sql.param(recipients, agentMailThreads.participants)}) p)`,
+          // With nobody in it, it began with an email that didn't prove who wrote it: nobody goes on with it.
+          participants: sql`case when cardinality(${agentMailThreads.participants}) = 0 then '{}' else
+            (select array_agg(distinct p) from unnest(${agentMailThreads.participants}
+              || ${sql.param(open, agentMailThreads.participants)}) p) end`,
           outsider: sql`${agentMailThreads.outsider} or ${outsider}`,
           lastAt: sql`greatest(${agentMailThreads.lastAt}, ${item.at.toISOString()}::timestamptz)`,
         })
@@ -276,7 +296,7 @@ async function saveSent(db: Database, item: AgentMailItem, sent: AgentMailSent) 
           agentId,
           addressId,
           providerThreadId: sent.threadId ?? sent.emailId,
-          participants: recipients,
+          participants: open,
           subject: item.subject,
           counterpart: item.toAddresses[0],
           outsider,
@@ -308,12 +328,26 @@ async function saveSent(db: Database, item: AgentMailItem, sent: AgentMailSent) 
 }
 
 async function fail(db: Executor, item: AgentMailItem, reason: string, message = notSent(reason)): Promise<SendResult> {
+  if (OPERATORS_TO_FIX.has(reason))
+    await enqueue(db, {
+      orgId: null,
+      kind: AGENT_MAIL_REFUSED_JOB,
+      payload: { code: reason },
+      dedupeKey: `${AGENT_MAIL_REFUSED_JOB}:${reason}:${new Date().toISOString().slice(0, 13)}`,
+    });
   await db
     .update(agentMailItems)
     .set({ state: "failed", reason })
     .where(and(eq(agentMailItems.id, item.id), eq(agentMailItems.state, "sending")));
-  return { state: "refused", message };
+  return refused(message);
 }
+
+const refused = (message: string): SendResult => ({ state: "refused", message });
+const LATER: SendResult = { state: "later" };
+
+/** What became of an email; null while it is on its way out. */
+const outcome = ({ state, reason }: AgentMailItem): SendResult | null =>
+  state === "failed" ? refused(notSent(reason)) : state === "sending" ? null : { state: "sent" };
 
 const notSent = (reason: string | null) =>
   reason && reason in STOPPED
