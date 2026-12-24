@@ -1,6 +1,6 @@
 import { mixHex } from "@agenteschat/ui/agent/engine";
 import { LinearGradient } from "expo-linear-gradient";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, Text as RNText, StyleSheet, View } from "react-native";
 import { GestureDetector, type LongPressGestureConfig, useLongPressGesture } from "react-native-gesture-handler";
@@ -17,6 +17,7 @@ import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { BUTTON_SIZES, type ButtonSize, buttonLabel, primaryLook, slopOf } from "./Button";
 import { haptics } from "./haptics";
 import { holdTaps, holdTick } from "./hold-clock";
+import { isGliding, ListGlide } from "./list-glide";
 import { PRESS_IN, PRESS_OUT } from "./PressScale";
 import { disabledButton } from "./palette";
 import { motion, useTheme } from "./theme";
@@ -217,6 +218,7 @@ export function HoldButton({ label, onConfirm, durationMs = 700, disabled = fals
   const s = BUTTON_SIZES[size];
   const reduced = theme.reducedMotion;
   const { drawn, asks } = useAsks(onConfirm, disabled);
+  const glide = useContext(ListGlide);
   const down = useSharedValue(false);
   const turn = useSharedValue(0);
   const stage = useSharedValue<Stage>("rest");
@@ -247,6 +249,8 @@ export function HoldButton({ label, onConfirm, durationMs = 700, disabled = fals
       hitSlop: slopOf(s.height),
       onBegin: () => {
         "worklet";
+        // It only stops the list: resting there, it isn't a yes to what came under it.
+        if (isGliding(glide)) return;
         begin(hold, durationMs, reduced, (at) => scheduleOnRN(confirm, at));
       },
       onFinalize: () => {
@@ -254,7 +258,7 @@ export function HoldButton({ label, onConfirm, durationMs = 700, disabled = fals
         letGo(hold, reduced);
       },
     }),
-    [disabled, s.height, hold, durationMs, reduced, confirm],
+    [disabled, s.height, glide, hold, durationMs, reduced, confirm],
   );
   const finger = useLongPressGesture(config);
   // Off with the finger still down (the request decided elsewhere), or approved and its card gone with it.

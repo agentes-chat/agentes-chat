@@ -3,7 +3,7 @@ import type { ApiClient, Message, MessagePin } from "@agenteschat/client";
 import type { ChatPrefs } from "@agenteschat/client/lib/chat-look";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { seedDm, withChatPrefs } from "../../../web/test/fake-api";
-import { above, drag, layOut, message, openChat, pansOf, pass, rest, say } from "../chat";
+import { above, drag, heldOnGlide, layOut, message, openChat, pansOf, pass, rest, say, withHold } from "../chat";
 import { canvases, chatList, given, places, styleOf } from "../native";
 import {
   ADA_ID,
@@ -480,11 +480,7 @@ describe("a finger on a message", () => {
   });
 
   test("on an approval's hold, the row's own waits: as soon as the finger lands, until it lifts or the card leaves", async () => {
-    const state = seedState();
-    const [merge] = state.approvals;
-    if (merge)
-      Object.assign(merge, { tool: "run_workflow", scope: "github:actions.run", title: "Run deploy workflow" });
-    await openChat({ state, over: <HoldMenu /> });
+    await openChat({ state: withHold(), over: <HoldMenu /> });
     const button = toPress("Hold to approve");
     const own = holdOf(button);
     const waits = () => own?.enabled.get() === false;
@@ -500,6 +496,13 @@ describe("a finger on a message", () => {
     await rest(button, 700);
     await openChat();
     expect(waits()).toBe(false);
+  });
+
+  test("a finger that lands on the conversation going by only stops it, and one about to stop answers", async () => {
+    const state = withHold();
+    await openChat({ state });
+    expect(await heldOnGlide(state, 200)).toEqual({ lifted: false, approvals: 0 });
+    expect(await heldOnGlide(state, 0.5)).toEqual({ lifted: true, approvals: 1 });
   });
 });
 

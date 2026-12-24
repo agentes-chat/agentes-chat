@@ -1151,6 +1151,8 @@ const alone = (gesture: Props): Props[] =>
 export const pans = new WeakMap<Element, Props[]>();
 /** The long presses on each part that has its own, by the same element. */
 export const longPresses = new WeakMap<Element, Props[]>();
+/** The gestures the app ended itself with the finger still down, by the tag each is told as it begins (`rest`). */
+export const ended = new Set<number>();
 /** The app has the gesture on (`enabled`, a value or one of the UI thread's). */
 export const isOn = ({ enabled }: Props) => (enabled?.get ? enabled.get() : enabled) !== false;
 /** What a finger that lands on this part begins of its long presses, the innermost first. */
@@ -1195,7 +1197,7 @@ standIn("react-native-gesture-handler", () => ({
   useExclusiveGestures: together,
   useSimultaneousGestures: together,
   useCompetingGestures: together,
-  GestureStateManager: inert,
+  GestureStateManager: { fail: (tag: number) => void ended.add(tag) },
 }));
 standIn("react-native-gesture-handler/ReanimatedSwipeable", () => ({
   default: ({ children, renderLeftActions, renderRightActions }: Props) => (

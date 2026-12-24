@@ -24,6 +24,7 @@ import { CoverBarBackdrop, FadingHeaderTitle, useScrollFade } from "./cover";
 import { chatScrollAnchor } from "./EdgeBlur";
 import { type HeaderAction, useHeaderActionOptions } from "./headerActions";
 import { LargeTitleHead, useLargeTitleScroll } from "./LargeTitleHead";
+import { ListGlide, useListGlide } from "./list-glide";
 import { useScrollUnderPushedOptions } from "./navigation";
 import { PullDown, PulledContent, type PulledPage, useBouncePull, useFinger, usePulledPage } from "./PullDown";
 import { PullOrbit } from "./PullOrbit";
@@ -279,6 +280,7 @@ function SystemTitleScreen({
     }, [release, onScrollEnd]),
   });
   const list = useAnimatedRef<Animated.ScrollView>();
+  const glide = useListGlide(list);
   // Stable options: `setOptions` runs when the title or the actions change, not on every render.
   const options = useMemo<NativeStackNavigationOptions>(
     () => ({
@@ -324,7 +326,9 @@ function SystemTitleScreen({
           {/* What is there as the screen opens doesn't fade in: a list already read came in on an empty screen. On a
               large one the content keeps to the readable column (ADR 0212). */}
           <LayoutAnimationConfig skipEntering>
-            <ReadableColumn>{children}</ReadableColumn>
+            <ListGlide.Provider value={glide}>
+              <ReadableColumn>{children}</ReadableColumn>
+            </ListGlide.Provider>
           </LayoutAnimationConfig>
         </Animated.ScrollView>
       </TitleFocus>
@@ -407,6 +411,7 @@ function DrawnTitleScreen({
   }, [settle, onScrollEnd]);
   const scroll = { ...titled, ...still };
   const { y } = scroll;
+  const glide = useListGlide(scroll.ref);
   const head = useSharedValue(0);
   useBouncePull({
     page,
@@ -466,7 +471,7 @@ function DrawnTitleScreen({
   const ground = grouped ? colors.grouped : colors.bg;
   const art = Boolean(backdrop) || told;
   const held = (
-    <>
+    <ListGlide.Provider value={glide}>
       {/* The bar's ground is ours (`BarGround`): the system's own edge under it is off while this list shows. */}
       {pane ? null : chatScrollAnchor}
       {/* The art reaches up behind the clear bar and the status bar on both platforms (no band above it). */}
@@ -492,7 +497,7 @@ function DrawnTitleScreen({
           <PullOrbit refreshing={pull.refreshing} />
         </View>
       ) : null}
-    </>
+    </ListGlide.Provider>
   );
   const list = (
     <Animated.ScrollView

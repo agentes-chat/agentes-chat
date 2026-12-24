@@ -6,8 +6,35 @@ import type { ActiveRun, ApiClient, ChannelEvent, Message, UserEvent } from "@ag
 import { type ReactNode, useState } from "react";
 import { act } from "../../../packages/ui/node_modules/@testing-library/react";
 import { FakeSocket } from "../../web/test/fake-socket";
-import { audio, flickDown as flick, gesturesOf, given, goTo, isOn, longPresses, now, pans, styleOf } from "./native";
-import { ADA_ID, ENG_ID, ORG_ID, on, phone, press, pressable, seedState, settle, show, type } from "./render";
+import {
+  audio,
+  ended,
+  flickDown as flick,
+  gesturesOf,
+  given,
+  goTo,
+  isOn,
+  longPresses,
+  now,
+  pans,
+  scroll,
+  styleOf,
+} from "./native";
+import {
+  ADA_ID,
+  asked,
+  ENG_ID,
+  type FakeState,
+  ORG_ID,
+  on,
+  phone,
+  press,
+  pressable,
+  seedState,
+  settle,
+  show,
+  type,
+} from "./render";
 
 const { ChatScreen } = await import("../src/features/chat/ChatScreen");
 const { RealtimeProvider } = await import("../src/providers/realtime");
@@ -222,10 +249,10 @@ export async function rest(el: Element, ms: number) {
   const under: ReturnType<typeof pansOf> = [];
   for (let on = el.closest("[data-gesture]"); on; on = on.parentElement?.closest("[data-gesture]") ?? null)
     under.push(...(longPresses.get(on) ?? []), ...(pans.get(on) ?? []));
-  const began = under.filter(isOn);
-  await act(async () => {
-    for (const one of began) one.onBegin?.(at);
-  });
+  const landed = under.filter(isOn);
+  ended.clear();
+  await act(async () => landed.forEach((one, handlerTag) => void one.onBegin?.({ ...at, handlerTag })));
+  const began = landed.filter((_, tag) => !ended.has(tag));
   const waits = (one: (typeof under)[number]) => one.minDuration ?? one.activateAfterLongPress ?? Infinity;
   const [taker = null] = began.filter((one) => isOn(one) && waits(one) <= ms).sort((a, b) => waits(a) - waits(b));
   return {
@@ -237,6 +264,31 @@ export async function rest(el: Element, ms: number) {
       await pass();
     },
   };
+}
+
+/** A conversation whose request ("Deploy") can't be taken back: its approval is held. */
+export function withHold() {
+  const state = seedState();
+  const [merge] = state.approvals;
+  if (merge) Object.assign(merge, { tool: "run_workflow", scope: "github:actions.run", title: "Run deploy workflow" });
+  return state;
+}
+
+/**
+ * A finger let go of the conversation, which goes on by itself, its last frame `points` further: another finger rests
+ * on the request's words, and one on its button. Whether the message lifted, and how many approvals went out.
+ */
+export async function heldOnGlide(state: FakeState, points: number) {
+  const size = { width: 390, height: 700 };
+  const list = { contentSize: size, layoutMeasurement: size, contentInset: { top: 0, bottom: 0 } };
+  const tell = (eventName: string, y = 0) => act(() => void scroll({ eventName, contentOffset: { x: 0, y }, ...list }));
+  for (const told of ["onScrollEndDrag", "onMomentumScrollBegin", "onScroll"]) tell(told);
+  await pass(16);
+  tell("onScroll", points);
+  const finger = await rest(on().getByText("Deploy"), 700);
+  await finger.lift();
+  await press("Hold to approve", { hold: 900 });
+  return { lifted: finger.taker !== null, approvals: asked(state, "approvals.approve").length };
 }
 
 /** Opens a conversation where voice messages work, on a phone whose microphone is allowed. */

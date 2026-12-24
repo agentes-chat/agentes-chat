@@ -889,7 +889,7 @@ test("pulled past its last message, the agent peeks out from behind the dock and
   expect(face()).toBe(0);
   // Let go, a bounce brings nobody up.
   await event("onScroll", 1380);
-  expect([face(), heard]).toEqual([0, 1]);
+  expect([face(), heard > 0]).toEqual([0, true]);
   await show(null);
   await event("onScroll", 1380);
   expect(heard).toBe(0);

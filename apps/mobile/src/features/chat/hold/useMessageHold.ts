@@ -1,9 +1,9 @@
 import { textOrMedia } from "@agenteschat/client/lib/media";
 import { plainLines } from "@agenteschat/ui/markdown";
-import { useEffect, useMemo, useRef } from "react";
+import { useContext, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Dimensions } from "react-native";
-import { type PanGestureConfig, usePanGesture } from "react-native-gesture-handler";
+import { GestureStateManager, type PanGestureConfig, usePanGesture } from "react-native-gesture-handler";
 import {
   cancelAnimation,
   Easing,
@@ -16,6 +16,7 @@ import {
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { useScreenReaderOn } from "@/lib/screen-reader";
 import { haptics, holdFree, useReducedMotion } from "@/ui";
+import { isGliding, ListGlide } from "@/ui/list-glide";
 import { useRowDirectory, useRowMeId } from "../row-data";
 import { useLatest } from "../screen/hooks";
 import type { MessageActionsContext } from "../sheets";
@@ -206,6 +207,7 @@ export function useMessageHold({
   // One config for the row's life, as the swipe's: a new one on each render sent its settings to the native side again.
   const on = !reader;
   const presses = !reduced;
+  const glide = useContext(ListGlide);
   const config = useMemo(
     (): PanGestureConfig => ({
       // A finger on a control's own hold inside the row (hold to approve) turns it off until it lifts. That takes the
@@ -215,6 +217,8 @@ export function useMessageHold({
       maxPointers: 1,
       onBegin: (e) => {
         "worklet";
+        // It only stops the list: resting there, it opens nothing, and moving on it scrolls or answers.
+        if (isGliding(glide)) return GestureStateManager.fail(e.handlerTag);
         if (!presses) return;
         const turn = Date.now();
         const { x, y } = e;
@@ -270,7 +274,7 @@ export function useMessageHold({
         if (shown.value >= 1) shown.value = withTiming(1, PRESS_OUT);
       },
     }),
-    [on, presses, lift, press, shown],
+    [on, presses, glide, lift, press, shown],
   );
   const gesture = usePanGesture(config);
   const style = useAnimatedStyle(() => {

@@ -121,6 +121,9 @@ held by `test/features/message-hold.test.ts`.
 - The hold runs on the UI thread from its own gesture, so a phone busy with the conversation fills on time. The finger
   may roll 24 points while it holds. A frame counts for 100 ms at most: a phone that stood still under the finger
   confirms nothing the person didn't see go by.
+- A finger that lands on a list going by only stops it: what came under it is neither held to approve nor lifted with
+  its menu (`ui/list-glide.ts`). Slower than 60 points a second, about to stop, the list answers as at rest: by then the
+  finger lands on what the person went for.
 - A decided request's button goes away under the finger. React Native 0.88.0 never told its own touch system of the end
   of such a touch, so the next tap, wherever it fell, was lost with it. 0.88.2 tells it: that change alone is brought in
   (`patches/react-native@0.88.0.patch`). Drop it when the app moves to 0.88.2.
