@@ -939,6 +939,7 @@ export const desktopPtBR = {
         "Só eu quer dizer você, e os agentes que trabalham para você. Os agentes de outras pessoas rodam como {{user}} aqui e podem ler os seus arquivos.",
       phoneWho: "{{who}} pode usar",
       signedOut: "Entre em {{server}} no app para ver quem pode usar este {{device}}.",
+      phonesSignedOut: "Entre em {{server}} no app para ver os celulares neste {{device}}.",
       unreachable: "Não deu para falar com {{server}}. Confira a conexão e tente de novo.",
       placeHere: "Neste {{device}}",
       placeCloud: "agentes.chat Cloud",
@@ -999,6 +1000,7 @@ export const desktopPtBR = {
       failedExpired: "O tempo para entrar acabou. Tente de novo.",
       failedLogin: "A entrada não terminou. Tente de novo.",
       failedError: "Não deu para começar a entrada agora. Tente de novo.",
+      loadFailed: "Não deu para carregar as contas.",
     },
     updates: {
       title: "Atualizações",
@@ -1096,6 +1098,7 @@ export const desktopPtBR = {
         "Quantas ficam abertas em cada workspace. Mais conversas abertas respondem mais rápido, mas usam mais memória.",
       brainIdle: "Fechar conversa parada depois de",
       mixed: "Diferente em cada workspace: {{values}}. Uma mudança aqui vale para todos.",
+      loadFailed: "Não deu para carregar estes limites.",
       folder: "Pasta dos agentes",
       folderDesc: "Uma pasta por workspace, com uma pasta para cada agente.",
     },
@@ -1303,7 +1306,6 @@ export const desktopPtBR = {
   menu: {
     about: "Sobre o agentes.chat",
     updates: "Procurar atualizações",
-    prefs: "Preferências do app",
     orgSettings: "Configurações do workspace",
     services: "Serviços",
     hide: "Ocultar agentes.chat",
@@ -1351,5 +1353,6 @@ export const desktopPtBR = {
     sendFeedback: "Enviar feedback",
     whatsNew: "Novidades",
     downloaded: "Download concluído",
+    downloadFailed: "O download falhou",
   },
 } satisfies LocaleStrings;

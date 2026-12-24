@@ -183,7 +183,7 @@ export function JevSteps({
             />
           </Locked>
           {onCancel && <Button onClick={onCancel}>{t("common.cancel")}</Button>}
-          {onSave && key && (
+          {onSave && (
             <Button variant="primary" disabled={key.length < JEV_KEY_MIN} loading={saving} onClick={onSave}>
               {t("settings.saveKey")}
             </Button>

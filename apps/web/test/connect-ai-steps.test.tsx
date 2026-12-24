@@ -1921,7 +1921,7 @@ describe("All agents: one plan for the team, a login per agent", () => {
     const was = LOGIN_PER_AGENT.codex;
     (LOGIN_PER_AGENT as { codex: boolean }).codex = true;
     try {
-      const { state, machines, dialog, choose } = await connect({ crew: true });
+      const { state, api, machines, dialog, choose } = await connect({ crew: true });
       const plus = (n: number, email: string) =>
         account({ id: `acct_${n}`, kind: "codex", label: "ChatGPT Plus", provider: null, keyHint: null, email });
       machines?.endLogin("login_1", { state: "done", account: plus(1, "walt@acme.com") });
@@ -1947,8 +1947,20 @@ describe("All agents: one plan for the team, a login per agent", () => {
       );
       expect(calls(state, "agents.setBrain")).toHaveLength(1);
       expect(calls(state, "machines.removeAccount")).toHaveLength(0);
-      expect(within(dialog).getByRole("button", { name: "Tentar de novo" })).toBeTruthy();
+      const off = (name: string) => within(dialog).getByRole<HTMLButtonElement>("button", { name }).disabled;
+      expect([off("Pular o Atlas"), off("Tentar de novo")]).toEqual([false, false]);
+      // While that account is being given to him, neither skipping him nor another try.
+      const setBrain = api.agents.setBrain;
+      let answer = () => {};
+      api.agents.setBrain = async (...args) => {
+        await new Promise<void>((done) => {
+          answer = done;
+        });
+        return setBrain(...args);
+      };
       await click(within(dialog).getByRole("button", { name: "Usar other@acme.com" }));
+      expect([off("Pular o Atlas"), off("Tentar de novo")]).toEqual([true, true]);
+      answer();
       await settle(4);
       expect(calls(state, "agents.setBrain")[1]?.args).toEqual([
         ORG_ID,

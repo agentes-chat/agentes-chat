@@ -162,7 +162,7 @@
     "value": "Try again"
   },
   "common.soon": {
-    "value": "Soon"
+    "value": "Coming soon"
   },
   "common.less": {
     "value": "Less"
@@ -2279,6 +2279,9 @@
   "prefs.thisMac.signedOut": {
     "value": "Sign in to {{server}} in the app to see who can use this {{device}}."
   },
+  "prefs.thisMac.phonesSignedOut": {
+    "value": "Sign in to {{server}} in the app to see the phones on this {{device}}."
+  },
   "prefs.thisMac.unreachable": {
     "value": "Couldn't reach {{server}}. Check the connection and try again."
   },
@@ -2434,6 +2437,9 @@
   },
   "prefs.accounts.failedError": {
     "value": "Couldn't start the sign-in right now. Try again."
+  },
+  "prefs.accounts.loadFailed": {
+    "value": "Couldn't load the accounts."
   },
   "prefs.updates.title": {
     "value": "Updates"
@@ -2692,6 +2698,9 @@
   },
   "prefs.advanced.mixed": {
     "value": "Not the same everywhere: {{values}}. A change here sets all of them."
+  },
+  "prefs.advanced.loadFailed": {
+    "value": "Couldn't load these limits."
   },
   "prefs.advanced.folder": {
     "value": "Agents' folder"
@@ -3212,9 +3221,6 @@
   "menu.updates": {
     "value": "Check for updates"
   },
-  "menu.prefs": {
-    "value": "App preferences"
-  },
   "menu.orgSettings": {
     "value": "Workspace settings"
   },
@@ -3355,5 +3361,8 @@
   },
   "menu.downloaded": {
     "value": "Download complete"
+  },
+  "menu.downloadFailed": {
+    "value": "Download failed"
   }
 }

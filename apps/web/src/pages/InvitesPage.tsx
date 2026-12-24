@@ -66,6 +66,7 @@ import { useTextLimit } from "@/hooks/useTextLimit";
 import { copyText } from "@/lib/context-menu";
 import { TOAST_MS, useToast } from "@/lib/toast";
 import "./members.css";
+import { ErrorState } from "@/components/Loading";
 
 /**
  * How long a cancelled invitation waits for Desfazer before it's revoked: as long as the toast that offers it stays
@@ -122,6 +123,7 @@ export function InvitesPage() {
     : [];
   const total = allRequests.length + allLinks.length + allInvitations.length;
   const loaded = requests.isSuccess && links.isSuccess && invitations.isSuccess;
+  const failed = [requests, links, invitations].find((q) => q.isError && !q.data);
   const filtered = q !== "" || kinds.length > 0;
   const kindLabel = t("invites.type");
   return (
@@ -163,6 +165,7 @@ export function InvitesPage() {
       )}
       <div className="ac-groups">
         <MembersFull />
+        {failed && <ErrorState error={failed.error} onRetry={() => void failed.refetch()} />}
         {loaded && total === 0 && (
           <List>
             <div className="ac-list__row muted">{t("members.invitations.empty")}</div>

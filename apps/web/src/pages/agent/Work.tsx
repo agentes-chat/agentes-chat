@@ -594,7 +594,7 @@ function ComputerForm({ onClose }: { onClose: () => void }) {
       >
         <DialogBody>
           <EmptyState size="panel" icon="computer" title={noComputer.label(none)} actions={connects(true)}>
-            {t("agentPage.work.computer.sub", g)}
+            {t("computer.target.noneText")}
           </EmptyState>
         </DialogBody>
       </Dialog>

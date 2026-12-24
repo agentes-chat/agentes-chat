@@ -28,6 +28,7 @@ import {
   browserShownAt,
   browserTrailOf,
   cardsInto,
+  catchUpLatestTo,
   codeSessionNoticeOf,
   codeSuggestionOf,
   codingAcknowledged,
@@ -50,6 +51,7 @@ import {
   newestCodeSessionNotices,
   OPEN_THREAD,
   PAGE_AHEAD_SCREENS,
+  readThreadBackTo,
   retryVoice,
   runsInChannel,
   type StreamsState,
@@ -421,7 +423,7 @@ import { ArrivalCard, useArrival } from "@/components/invite/Arrival";
 import { InviteOfferRow, useInviteDialog, useInviteOffer } from "@/components/invite/InviteDialog";
 import { useLeaveChannelWithUndo } from "@/components/LeaveChannelDialog";
 import { CodePanel, lastCodeCall } from "@/components/LiveCode";
-import { ErrorState, LoadingConversation } from "@/components/Loading";
+import { ErrorState, LoadingConversation, LoadingList } from "@/components/Loading";
 import { LivePresenceScope } from "@/components/live/LiveCover";
 import { ResolveButton, ResolvedLine } from "@/components/live/media/ResolveBits";
 import { FilePanelContext } from "@/components/live/open";
@@ -516,12 +518,13 @@ import { UsageWaitCancel, UsageWaitClosed } from "@/components/UsagePauseCard";
 import { useVoiceSetup } from "@/components/VoiceSetupDialog";
 import { ApprovalSource, WaitingLine } from "@/components/WaitingLine";
 import { PushAskContext, PushAskInline, usePushAsk } from "@/components/WebPush";
+import { WebSites } from "@/components/WebSites";
 import { renderWikiLink } from "@/components/WikiLinks";
 import { BarPhrase, BarStep, ConsultClock, TypingMark } from "@/components/WorkingLine";
 import { ReplyWidgets } from "@/components/widgets/ReplyWidgets";
 import { useChannelSearch } from "@/hooks/useChannelSearch";
 import { type DraftStore, useComposerDraft, useDraftText } from "@/hooks/useComposerDraft";
-import { MAX_ATTACHMENTS, type PendingFile, useComposerFiles } from "@/hooks/useComposerFiles";
+import { MAX_ATTACHMENTS, useComposerFiles } from "@/hooks/useComposerFiles";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useFileDrop } from "@/hooks/useFileDrop";
 import { useDmSidebar, useMembersColumn } from "@/hooks/useMembersColumn";
@@ -535,6 +538,7 @@ import { Trans } from "@/i18n/Trans";
 import { queryVisible } from "@/lib/activity-dom";
 import { onAgentPanel, takeAgentPanel } from "@/lib/agent-panel-ask";
 import { onChannelDetails, takeChannelDetails } from "@/lib/channel-details";
+import type { PendingFile } from "@/lib/composer-files";
 import { inTextField, selectingIn } from "@/lib/context-menu";
 import { desktopPlatform, thisMac } from "@/lib/desktop";
 import { reportError } from "@/lib/error-reports";
@@ -1365,9 +1369,12 @@ function ChannelView({
       const box = composer.current;
       if (!box || box.disabled || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || composes(e)) return;
       if (!/^\S$/u.test(e.key) || typingInField(e.target) || box.closest("[data-voice]")) return;
-      // The innermost conversation the key landed in (a thread's panel sits inside its channel); none: the page's.
-      const at = e.target instanceof Element ? e.target.closest(".shell__main--chat") : null;
-      if (at ? at !== root.current : chrome?.panel || e.target !== document.body) return;
+      // The innermost conversation the key landed in (a thread's panel sits inside its channel); none: the page's. Its
+      // own row in the sidebar, clicked again, holds the focus and does nothing with a letter.
+      const on = e.target instanceof Element ? e.target : null;
+      const at = on?.closest(".shell__main--chat");
+      if (at ? at !== root.current : chrome?.panel || (on !== document.body && !on?.matches('a[aria-current="page"]')))
+        return;
       // A side panel over it (an agent's page, the search's results, its tasks) is not the conversation.
       const side = at && (e.target as Element).closest(".thread-panel");
       if (side && at.contains(side)) return;
@@ -1411,9 +1418,13 @@ function ChannelView({
   }, [channel.id, chrome?.header]);
   // An agent mentioned from outside the channel: offer to add it.
   const [offer, setOffer] = useState<string | null>(null);
+  // A thread of a DM tells whose it is by who is in it.
+  const peopleOnly =
+    Boolean(chrome?.dmPersonId) ||
+    (thread?.channelKind === "dm" && members.data?.some((m) => m.type === "agent") === false);
   const mentionSearch = useMentionSearch(
     chrome?.task ? undefined : members.data,
-    chrome?.dmAgentId || chrome?.dmPersonId ? "dm" : "channel",
+    peopleOnly ? "people" : chrome?.dmAgentId ? "dm" : "channel",
     offersEveryone(org, Boolean(chrome?.dmAgentId || chrome?.dmPersonId)),
   );
   const channelSearch = useChannelSearch();
@@ -2644,6 +2655,9 @@ function ChannelView({
   const [focusDone, setFocusDone] = useState(!focusMessageId);
   // The target whose page was asked for, and whether it came.
   const [around, setAround] = useState<{ id: string; done: boolean } | null>(null);
+  // The message last gone to, and whether it came: a page asked for on the way to another one lands, or fails, with
+  // nothing.
+  const goingTo = useRef({ id: focusMessageId, landed: false });
   const jumping = useRef(false);
   // A jump the app made on its own (to an unread thread's root): its target may be a row the conversation never draws
   // (an agent-only notice is a thread's root), so not finding it is no news to the person.
@@ -2715,6 +2729,7 @@ function ChannelView({
     // Lands once the rows are drawn (a new agent's DM holds them under its intro until its checklist's data is in).
     if (focusDone || !focusTarget || !serverRead || introPending) return;
     if (found) {
+      goingTo.current.landed = true;
       setFocusDone(true);
       // A search hit's Ir para: the message is there, so the panel over it goes (the header's field keeps the words).
       if (jumping.current && !panel) setSearchOpen(false);
@@ -2729,7 +2744,9 @@ function ChannelView({
       }
       return;
     }
+    const left = () => goingTo.current.id !== focusTarget;
     const missing = (error?: unknown) => {
+      if (left() || goingTo.current.landed) return;
       setFocusDone(true);
       const text =
         error === undefined || (error instanceof ApiError && error.status === 404)
@@ -2739,6 +2756,8 @@ function ChannelView({
       const quiet = jumping.current && quietJump.current;
       jumping.current = false;
       quietJump.current = false;
+      // The person is in another conversation by now: its screen says nothing of this one.
+      if (!scroller.current) return;
       // Pressed from here: the person stays where they were.
       if (pressed) {
         toast.show(text, "error");
@@ -2761,10 +2780,13 @@ function ChannelView({
     if (thread) {
       if (messages.isFetching) return;
       setAround({ id: focusTarget, done: false });
-      api.chat
-        .messages(org.id, channel.id, { around: focusTarget, limit: 1 })
+      readThreadBackTo(qc, api, org.id, channel.id, thread.id, focusTarget)
+        .then((read) => (read ? null : api.chat.messages(org.id, channel.id, { around: focusTarget, limit: 1 })))
         .then((page) => {
+          if (left()) return;
           setAround({ id: focusTarget, done: true });
+          // Older in this thread than what it opened with: here now, and lit above.
+          if (!page) return;
           if (!page.some((m) => m.id === focusTarget)) return missing();
           setFocusDone(true);
           // From a link (`?tm=` in the panel): Back would open the thread at it again and come right back here.
@@ -2783,7 +2805,14 @@ function ChannelView({
     setAround({ id: focusTarget, done: false });
     api.chat
       .messages(org.id, channel.id, { around: focusTarget, limit: FOCUS_PAGE, onCards: cardsInto(qc, org.id) })
-      .then((page) => {
+      .then(async (page) => {
+        await catchUpLatestTo(
+          qc,
+          org.id,
+          channel.id,
+          page.find((m) => m.id === focusTarget),
+        );
+        if (left()) return;
         showAround(page);
         setAround({ id: focusTarget, done: true });
       })
@@ -2793,10 +2822,14 @@ function ChannelView({
   const jumpTo = (messageId: string, quiet = false) => {
     quietJump.current = quiet;
     if (highlightMessage(scroller.current, messageId)) {
+      goingTo.current = { id: messageId, landed: true };
+      jumping.current = false;
+      setFocusDone(true);
       stick.current = false;
       if (!panel) setSearchOpen(false);
       return;
     }
+    goingTo.current = { id: messageId, landed: false };
     jumping.current = true;
     setAround(null);
     setFocusTarget(messageId);
@@ -2847,8 +2880,13 @@ function ChannelView({
     return () => window.removeEventListener(JUMP_TO_MESSAGE, jump);
   }, [inPanel]);
 
-  // Files for the next message: uploaded to the Drive (this channel) right away; sending waits for them.
-  const composerFiles = useComposerFiles(channel.id, () => composer.current?.focus());
+  // Files for the next message: uploaded to the Drive (this channel) right away; sending waits for them. Unsent, they
+  // wait here as the text does while another conversation is open.
+  const composerFiles = useComposerFiles(
+    channel.id,
+    () => composer.current?.focus(),
+    `${me.user.id}:${draftKeyOf(channel.id, thread?.id)}`,
+  );
   const files = composerFiles.items;
   const addFiles = composerFiles.onFiles;
   const dropFiles = composerFiles.drop;
@@ -5323,7 +5361,7 @@ function ActivityBar({
  * the agent at work in its face's column, in its aura, with the app it is in now as a mark on the face's corner
  * (`barApp`), then one line that says only what it does now ("Nina consultando o Email · 12 s"), a light running
  * across its words. No stop (the composer's is there) and no trail of what it did: its reply's block shows that once
- * it posts. With several at work the line says them all and their faces stand as one group in that column, each a
+ * it posts. The sites it reads stand under the line (`WebSites`). With several at work the line says them all and their faces stand as one group in that column, each a
  * little over the one before it in its own aura. Only
  * agents: people typing are the line above the composer (`ActivityBar`). A question or hand-off out keeps its own
  * phrase, time and "Ver". Long work whose card is further up has its "Ver" too, to that card (`worksBelow`).
@@ -5464,6 +5502,7 @@ function WorkingTail({ onSeeAsk, ...here }: WorkHere & { onSeeAsk: (id: string) 
             </>
           )}
         </div>
+        {solo && step !== null && <WebSites run={solo} />}
         {code && codeOpen && (
           <div className="working-tail__code">
             <CodePanel code={code.code} output={code.output} live={code.running} header={code.code.language} />
@@ -6150,8 +6189,8 @@ export const TimelineMessage = memo(function TimelineMessage({
               {(bodyShown || voiceInBubble) && (
                 <MessageText
                   key="body"
+                  data-quiet={workOver || undefined}
                   style={{
-                    opacity: workOver ? 0.6 : undefined,
                     borderStartStartRadius: caption === "start" ? "var(--bubble-r-joined)" : undefined,
                     borderStartEndRadius: caption === "end" ? "var(--bubble-r-joined)" : undefined,
                   }}
@@ -6670,6 +6709,8 @@ function ChannelDetails({
       isEmpty={roster.isSuccess && shown.length === 0 && Boolean(needle)}
       emptyText={t("common.noMatch", { q })}
     >
+      {roster.isLoading && <LoadingList count={3} />}
+      {roster.isError && !roster.data && <ErrorState error={roster.error} onRetry={() => void roster.refetch()} />}
       <p className="member-caption">
         {t(channel.visibility === "public" ? "channelMembers.captionOpen" : "channelMembers.caption")}
       </p>

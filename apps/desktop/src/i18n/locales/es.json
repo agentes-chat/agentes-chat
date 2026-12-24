@@ -897,6 +897,7 @@
       "wider": "Solo yo significa tú y los agentes que trabajan para ti. Los agentes de otras personas se ejecutan aquí como {{user}} y pueden leer tus archivos.",
       "phoneWho": "{{who}} puede usarlo",
       "signedOut": "Inicia sesión en {{server}} en la app para ver quién puede usar esta {{device}}.",
+      "phonesSignedOut": "Inicia sesión en {{server}} en la app para ver los teléfonos en esta {{device}}.",
       "unreachable": "No se pudo conectar con {{server}}. Revisa la conexión y vuelve a intentarlo.",
       "placeHere": "En esta {{device}}",
       "placeCloud": "agentes.chat Cloud",
@@ -954,7 +955,8 @@
       "failedTitle": "La cuenta no se agregó",
       "failedExpired": "Se acabó el tiempo para iniciar sesión. Inténtalo de nuevo.",
       "failedLogin": "El inicio de sesión no terminó. Inténtalo de nuevo.",
-      "failedError": "No se pudo iniciar sesión ahora. Inténtalo de nuevo."
+      "failedError": "No se pudo iniciar sesión ahora. Inténtalo de nuevo.",
+      "loadFailed": "No se pudieron cargar las cuentas."
     },
     "updates": {
       "title": "Actualizaciones",
@@ -1053,6 +1055,7 @@
       "brainMaxDesc": "Cuántas quedan abiertas en cada espacio de trabajo. Más responden más rápido, pero usan más memoria.",
       "brainIdle": "Cerrar una conversación inactiva después de",
       "mixed": "No es igual en todos: {{values}}. Un cambio aquí se aplica a todos.",
+      "loadFailed": "No se pudieron cargar estos límites.",
       "folder": "Carpeta de los agentes",
       "folderDesc": "Una carpeta por espacio de trabajo, con una carpeta para cada agente."
     }
@@ -1252,7 +1255,6 @@
   "menu": {
     "about": "Acerca de agentes.chat",
     "updates": "Buscar actualizaciones",
-    "prefs": "Preferencias de la app",
     "orgSettings": "Configuración del espacio de trabajo",
     "services": "Servicios",
     "hide": "Ocultar agentes.chat",
@@ -1299,6 +1301,7 @@
     "helpCenter": "Centro de ayuda",
     "sendFeedback": "Enviar feedback",
     "whatsNew": "Novedades",
-    "downloaded": "Descarga completa"
+    "downloaded": "Descarga completa",
+    "downloadFailed": "La descarga falló"
   }
 }

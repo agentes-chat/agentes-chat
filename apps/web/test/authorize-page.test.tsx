@@ -339,7 +339,7 @@ describe("/autorizar: an AI app asks to act as this person (ADR 0119)", () => {
     expect(page().textContent).not.toContain("Acme (pausado)");
   });
 
-  test("the only workspace paused: said once, with the way to it; nothing to allow, so only Cancelar", async () => {
+  test("the only workspace paused: said once, with the way to it; nothing to allow, so no Permitir", async () => {
     const { state } = await open((apps) =>
       apps.addConsent(REQ, {}, { workspaces: [{ id: ORG_ID, name: "Acme", logo: null, paused: true, current: true }] }),
     );
@@ -347,7 +347,9 @@ describe("/autorizar: an AI app asks to act as this person (ADR 0119)", () => {
     expect(within(page()).getByRole("alert").textContent).toContain(
       "Este workspace está pausado. Ative-o para conectar apps.",
     );
-    expect(within(page()).getByRole("link", { name: "Abrir o workspace" }).getAttribute("href")).toBe(`/org/${ORG_ID}`);
+    const way = within(page()).getByRole("link", { name: "Abrir o workspace" });
+    expect(way.getAttribute("href")).toBe(`/org/${ORG_ID}`);
+    expect(way.classList.contains("ac-btn--primary")).toBe(true);
     // What it would allow is moot: no access to pick, no lists, no Permitir.
     expect(within(page()).queryByRole("radio")).toBeNull();
     expect(within(page()).queryByRole("button", { name: "Sobre Acesso" })).toBeNull();

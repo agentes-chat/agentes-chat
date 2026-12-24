@@ -10,6 +10,7 @@ import {
   toolsAt,
 } from "@agenteschat/client/lib/access-levels";
 import { type ConnectedItem, connectedItems, itemName } from "@agenteschat/client/lib/connected";
+import { joinNames, namesText } from "@agenteschat/client/lib/format";
 import type { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { addsConnectors } from "@agenteschat/client/lib/permissions";
 import { builtinToolText } from "@agenteschat/client/lib/scopes";
@@ -149,10 +150,13 @@ export function useSetLevels() {
   });
 }
 
+/** How many actions a row names before "and N more", the rest behind its ⓘ. */
+const ASKS_SHOWN = 3;
+
 /**
  * One resource and its level: icon, name and the choice (Sem acesso / Ler / Ler e escrever) on one line, what the
- * level gives behind an ⓘ beside the name and what asks for approval behind a lock, and under them one line of facts
- * (the row's own settings). Without `onChange` it only shows the level, as a chip, or as the faded control (`locked`)
+ * level gives behind an ⓘ beside the name, and under them one line of facts (what asks for approval, the row's own
+ * settings). Without `onChange` it only shows the level, as a chip, or as the faded control (`locked`)
  * in a list whose other rows can be changed. The agent page, "Criar agente" and Settings › "Agentes e acesso".
  */
 export function LevelRow({
@@ -220,11 +224,6 @@ export function LevelRow({
             {/* A long mailbox address breaks at its own joints before it breaks mid-word. */}
             <span>{softBreaks(name, "@.")}</span>
             {hint && <InfoHint name={t("common.about", { label: name })}>{hint}</InfoHint>}
-            {asks.length > 0 && (
-              <InfoHint icon="lock" name={t("access.asksOf", { name })} className="level-row__asks">
-                {t("access.asksList", { tools: asks.join(", ") })}
-              </InfoHint>
-            )}
           </span>
           {tag}
         </span>
@@ -248,8 +247,23 @@ export function LevelRow({
           </Chip>
         )}
       </span>
-      <span className="ac-mediarow__body level-row__text" hidden={!extra && (!below || belowHidden)}>
-        {extra && <span className="level-row__facts">{extra}</span>}
+      <span
+        className="ac-mediarow__body level-row__text"
+        hidden={asks.length === 0 && !extra && (!below || belowHidden)}
+      >
+        {(asks.length > 0 || extra) && (
+          <span className="level-row__facts">
+            {asks.length > 0 && (
+              <span className="ac-hintline muted">
+                <span>{t("access.asksList", { tools: namesText(t, asks, ASKS_SHOWN) })}</span>
+                {asks.length > ASKS_SHOWN && (
+                  <InfoHint name={t("access.asksOf", { name })}>{joinNames(asks, t)}</InfoHint>
+                )}
+              </span>
+            )}
+            {extra}
+          </span>
+        )}
         {below && (
           <div className="level-row__below" hidden={belowHidden}>
             {below}

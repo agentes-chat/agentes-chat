@@ -202,7 +202,7 @@ export const words: EmailWords = {
   ready: {
     subject: "La computadora de tus agentes está lista",
     preheader: {
-      ai: "Lo siguiente: conecta tu IA, para que tus agentes puedan pensar.",
+      ai: "Lo siguiente: conecta una IA, para que tus agentes puedan pensar.",
       task: "Lo siguiente: dale a tus agentes una primera tarea.",
       create: "Lo siguiente: crea tu primer agente.",
     },
@@ -216,14 +216,14 @@ export const words: EmailWords = {
     next: "Próximos pasos",
     steps: {
       ai: [
-        "Conecta tu IA.",
+        "Conecta una IA.",
         "Inicia sesión con tu plan de Claude o ChatGPT, el plan de programación de otra IA, o una clave de API. Tus agentes piensan con ella.",
       ],
       task: ["Da una primera tarea.", "En #general, llama a un agente con @ y di lo que necesitas."],
       watch: ["Míralos trabajar.", "En la página de un agente, haz clic en Abrir para ver su computadora en vivo."],
       create: ["Crea un agente.", "Trabaja en esta computadora desde el primer momento."],
     },
-    button: { ai: "Conectar tu IA", task: "Dar una primera tarea", create: "Crear un agente" },
+    button: { ai: "Conectar una IA", task: "Dar una primera tarea", create: "Crear un agente" },
     why: (org) => `Recibiste este correo porque eres propietario de ${org} en agentes.chat.`,
     personal: {
       body: () =>

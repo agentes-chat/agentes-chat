@@ -3,14 +3,15 @@ import {
   type AppNotification,
   type Message,
   useAskToTalk,
+  useCallsAgentsHere,
   useDecideTalkAsk,
   useTalkAsks,
   useWidenAudience,
 } from "@agenteschat/client";
-import { audienceWith } from "@agenteschat/client/lib/audience";
+import { audienceWith, unavailableNotice } from "@agenteschat/client/lib/audience";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
-import { lockedMentions, type TalkLine, talkLinesOf } from "@agenteschat/client/lib/talk-asks";
+import { lockedMentions, type TalkLine, talkLinesOf, talkRefusal } from "@agenteschat/client/lib/talk-asks";
 import { Button, Icon, MenuItem, MoreMenu } from "@agenteschat/ui";
 import type { MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -20,6 +21,7 @@ import { useWidenAsk } from "@/components/ReachLines";
 import { RequestNote } from "@/components/RequestCard";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
+import { useLive } from "@/realtime/context";
 import "./agent-actions.css";
 
 /**
@@ -31,7 +33,12 @@ export function TalkAskLines({ message }: { message: Message }) {
   const { org, me } = useOrg();
   const dir = useDirectory(org.id);
   const asks = useTalkAsks(org.id, message.channelId).data;
-  const lines = talkLinesOf(message, me.user.id, dir.agentById, asks, can(org, "talk_to_agents"));
+  const refusal = talkRefusal(can(org, "talk_to_agents"), useCallsAgentsHere(org.id, message.channelId));
+  // Just sent, the live notice says it already (`LiveNotices`); this is what stays after it.
+  const saidLive = useLive((s) => s.notices[message.channelId]?.some((n) => n.messageId === message.id) ?? false);
+  const lines = talkLinesOf(message, me.user.id, dir.agentById, asks, refusal).filter(
+    (l) => l.kind !== "refused" || !saidLive,
+  );
   if (lines.length === 0) return null;
   return (
     // biome-ignore lint/a11y/useSemanticElements: a labelled group inside a message, not a fieldset
@@ -54,13 +61,15 @@ function TalkRow({ line, message }: { line: TalkLine; message: Message }) {
   if (line.kind === "decide") return agent ? <DecideRow line={line} agent={agent} /> : null;
   if (line.kind === "plan") return agent ? <PlanOwnerOnlyRow agent={agent} resend /> : null;
   const sentence =
-    line.kind === "locked"
-      ? t("talkAsk.locked", { name })
-      : line.kind === "denied"
-        ? t("talkAsk.denied", { name })
-        : line.ask.sentTo.length === 1
-          ? t("talkAsk.sent", { name, person: dir.memberById.get(line.ask.sentTo[0] ?? "")?.name ?? name })
-          : t("talkAsk.sentTeam", { name });
+    line.kind === "refused"
+      ? unavailableNotice(t, line, agent, () => undefined)
+      : line.kind === "locked"
+        ? t("talkAsk.locked", { name })
+        : line.kind === "denied"
+          ? t("talkAsk.denied", { name })
+          : line.ask.sentTo.length === 1
+            ? t("talkAsk.sent", { name, person: dir.memberById.get(line.ask.sentTo[0] ?? "")?.name ?? name })
+            : t("talkAsk.sentTeam", { name });
   return (
     <div className="ag-rc ac-msgcard" role="status">
       <span className="ag-rc__ic" aria-hidden="true">

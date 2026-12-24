@@ -1191,7 +1191,7 @@ function PlanSteps({
           fresh={existing.length > 0 && other}
           email={turn && sameAs ? sameAs : login ? login.email : signedOut?.email}
           ready={ready}
-          loading={gates.catching}
+          loading={gates.catching || saving > 0}
           {...(turn ? { quiet: true, onEnd: setEndWhy } : {})}
           {...(turn && maySkip ? { endActions: skip } : {})}
           {...(everyone && coding && !once ? { fanOut: todo.map((a) => ({ id: a.id })) } : {})}

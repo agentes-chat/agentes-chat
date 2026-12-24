@@ -46,7 +46,7 @@ describe("the agents' computers on a cargo's page: one choice of five steps", ()
   test("in two groups, the value said whole; who else has it is one press away", async () => {
     const { choice, row, open } = await openRole("role-support");
     expect(choice().textContent).toBe("Computador dos próprios agentes");
-    expect(within(row()).getByRole("button", { name: "Computadores dos agentes" })).toBeTruthy();
+    expect(within(row()).getByRole("button", { name: "Todos · Computadores dos agentes" })).toBeTruthy();
     const options = await open();
     expect(options.map((o) => o.textContent)).toEqual([
       "Não usa",

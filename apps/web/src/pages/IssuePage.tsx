@@ -408,6 +408,9 @@ export function IssueDetails({
           <IssueFiles issue={i} activity={list} adding={adding} />
         </TabPanel>
         <TabPanel value="history">
+          {activity.isError && !activity.data && (
+            <ErrorState error={activity.error} onRetry={() => void activity.refetch()} />
+          )}
           <History activity={list} loaded={activity.isSuccess} />
         </TabPanel>
       </Tabs>

@@ -1,5 +1,6 @@
 import type { MySuggestion, OrgRole, Person, RoleMailLoss } from "@agenteschat/client";
 import {
+  useAgents,
   useAuthConfig,
   useCancelSuggestion,
   useMySuggestions,
@@ -56,7 +57,7 @@ import { useFilterCopy } from "@/components/filters";
 import { useCopied } from "@/components/invite/copied";
 import { State, Who, whenWords } from "@/components/invite/InviteRows";
 import { LocalOnlyInvites } from "@/components/invite/LocalOnlyInvites";
-import { LoadingList } from "@/components/Loading";
+import { ErrorState, LoadingList } from "@/components/Loading";
 import { CreateAgentLink } from "@/components/new-agent/new-agent-context";
 import { useOrg } from "@/components/org-context";
 import { ProfileTrigger } from "@/components/ProfileCard";
@@ -89,6 +90,7 @@ export function MembersPage({ embedded = false }: { embedded?: boolean } = {}) {
   const invites = can(org, "invite_people");
   const setRolesOf = useSetMemberRoles(org.id);
   const peopleQuery = usePeople(org.id);
+  const agentsQuery = useAgents(org.id);
   const orgRoles = useRoles(org.id).data?.roles ?? [];
   const month = formatMonth(i18n.language, new Date());
   const [roles, setRoles] = useState<string[]>([]);
@@ -206,6 +208,9 @@ export function MembersPage({ embedded = false }: { embedded?: boolean } = {}) {
             }
           />
           {peopleQuery.isLoading && <LoadingList count={3} trailing />}
+          {peopleQuery.isError && !peopleQuery.data && (
+            <ErrorState error={peopleQuery.error} onRetry={() => void peopleQuery.refetch()} />
+          )}
           <List>
             {rows.map(({ m, isMe, gives, linksPassword, dm, out, admin }) => {
               const held = rolesOf(m, orgRoles);
@@ -332,8 +337,14 @@ export function MembersPage({ embedded = false }: { embedded?: boolean } = {}) {
 
         <section aria-labelledby="sec-agents" className="section section--tight">
           <GroupHeading id="sec-agents" title={t("members.agents")} aside={makesAgents(org) && <CreateAgentLink />} />
+          {agentsQuery.isLoading && <LoadingList count={3} trailing />}
+          {agentsQuery.isError && !agentsQuery.data && (
+            <ErrorState error={agentsQuery.error} onRetry={() => void agentsQuery.refetch()} />
+          )}
           <List>
-            {dir.agents.length === 0 && <div className="ac-list__row muted">{t("members.noAgents")}</div>}
+            {agentsQuery.isSuccess && dir.agents.length === 0 && (
+              <div className="ac-list__row muted">{t("members.noAgents")}</div>
+            )}
             {dir.agents.map((a) => {
               // A person's name or, when a role answers for it, the role's (ADR 0085, addendum of 2026-11-21).
               const owner = dir.ownerName(a);

@@ -804,7 +804,10 @@ export function SkillPage({ id, teach = false }: { id: string; teach?: boolean }
                 { type: "remove", id: s.id },
                 {
                   onSuccess: () => {
-                    toast.show(t("skills.removed", { name: title }));
+                    toast.show(t("skills.removed", { name: title }), "info", {
+                      label: t("skills.undo"),
+                      run: () => action.mutate({ type: "restore", id: s.id }),
+                    });
                     void navigate({ to: "/org/$orgId/skills", params: { orgId: org.id } });
                   },
                 },

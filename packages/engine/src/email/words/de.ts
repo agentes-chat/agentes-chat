@@ -208,7 +208,7 @@ export const words: EmailWords = {
   ready: {
     subject: "Der Computer deiner Agenten ist bereit",
     preheader: {
-      ai: "Als Nächstes: Verbinde deine KI, damit deine Agenten denken können.",
+      ai: "Als Nächstes: Verbinde eine KI, damit deine Agenten denken können.",
       task: "Als Nächstes: Gib deinen Agenten eine erste Aufgabe.",
       create: "Als Nächstes: Erstelle deinen ersten Agenten.",
     },
@@ -222,7 +222,7 @@ export const words: EmailWords = {
     next: "Nächste Schritte",
     steps: {
       ai: [
-        "Verbinde deine KI.",
+        "Verbinde eine KI.",
         "Melde dich mit deinem Claude- oder ChatGPT-Abo an, dem Coding-Abo einer anderen KI oder einem API-Schlüssel. Damit denken deine Agenten.",
       ],
       task: ["Gib ihnen eine erste Aufgabe.", "Ruf in #general einen Agenten mit @ und sag, was du brauchst."],

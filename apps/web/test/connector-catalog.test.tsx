@@ -1279,6 +1279,27 @@ describe("the connect flow: straight to the service, one notice with Ajustar, th
     });
   });
 
+  test("the workspace's own OAuth app: Remove asks first, and only then its ID goes", async () => {
+    const api = createFakeApi(seedState({ connections: [] }));
+    api.customConnectors.connect = async () => ({ status: "needs_key", reason: "not_approved" });
+    await api.customConnectors.setOwnClient(ORG_ID, {
+      serverUrl: "https://mcp.linear.app/mcp",
+      clientId: "1234567890",
+      scopes: "",
+    });
+    const saved = async () => (await api.customConnectors.ownClient(ORG_ID, "https://mcp.linear.app/mcp")).client;
+    const { store } = await open(seedState({ connections: [] }), api);
+    await pick(store, "Linear");
+    await settle(4);
+    const form = screen().getByRole("dialog", { name: "Conectar Linear" });
+    await click(within(form).getByRole("button", { name: "Remover" }));
+    expect(await saved()).not.toBeNull();
+    const ask = screen().getByRole("dialog", { name: "Remover o seu app OAuth?" });
+    await click(within(ask).getByRole("button", { name: "Remover" }));
+    await settle(4);
+    expect(await saved()).toBeNull();
+  });
+
   test("by address, an admin finds 'App OAuth próprio' under the advanced settings before typing the address; it asks for an https one, then reads that one", async () => {
     const state = seedState({ connections: [] });
     const api = createFakeApi(state);

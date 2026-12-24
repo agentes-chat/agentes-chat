@@ -23,6 +23,7 @@ import { Sheet, SheetWaiting } from "../sheets/SheetFrame";
 import { type Discovery, ProblemLine, ProblemText, ServerGlyph, type ServerWays, useServerUse } from "./discovery";
 import { Flow } from "./Flow";
 import "./first-run.css";
+import { useFailed } from "../../ui/Toast";
 
 /** The address form's id: the footer's Sign in submits it. */
 const FORM_ID = "dk-first-connect";
@@ -51,6 +52,7 @@ export function Connect({
 }) {
   const { t } = useTranslation();
   const host = useHost();
+  const failed = useFailed();
   const tailnet = useTailnet();
   const use = useServerUse(ways);
   const { found, looking, again } = discovery;
@@ -185,7 +187,7 @@ export function Connect({
               <button
                 type="button"
                 className="ac-link dk-link"
-                onClick={() => void host.openTailscale("app").catch(() => {})}
+                onClick={() => void host.openTailscale("app").catch(failed)}
               >
                 {t("desktop.here.openTailscale")}
               </button>

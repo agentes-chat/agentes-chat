@@ -1090,6 +1090,27 @@ describe("Setting everything up", () => {
     );
   });
 
+  test("a Cancel that didn't go through says so, and can be pressed again", () =>
+    firstRun(
+      "first",
+      async (screen) => {
+        const { el, step, button, press, host } = screen;
+        await toSetup(screen);
+        await until(() => stepOf(el, "Creating your account")?.dataset.state === "active");
+        const cancel = host.cancelLocalSetup;
+        host.cancelLocalSetup = async () => {
+          throw new Error("not now");
+        };
+        await press("Cancel");
+        await until(() => document.querySelector(".dk-toast")?.textContent === "Something went wrong. Try again.");
+        expect(button("Cancel")?.getAttribute("aria-busy")).not.toBe("true");
+        host.cancelLocalSetup = cancel;
+        await press("Cancel");
+        await until(() => step() === "net");
+      },
+      { here: { hold: "account", pace: 10 } },
+    ));
+
   test("Esc is Cancel while it runs, and after a failure", async () => {
     await firstRun(
       "first",
@@ -1235,6 +1256,14 @@ describe("Setting everything up", () => {
         } finally {
           setSystemTime();
         }
+        // The wait couldn't be ended: it says so and goes on, the button still there.
+        const stop = host.stopLocalReach;
+        host.stopLocalReach = async () => {
+          throw new Error("not now");
+        };
+        await press("Continue only on this Mac");
+        await until(() => document.querySelector(".dk-toast")?.textContent === "Something went wrong. Try again.");
+        host.stopLocalReach = stop;
         await press("Continue only on this Mac");
         await until(() => host.layer.route === null);
       },
