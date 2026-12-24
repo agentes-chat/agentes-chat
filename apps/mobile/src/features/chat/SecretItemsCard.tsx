@@ -12,7 +12,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 import { Button, CODE_INPUT, Locked, Text, TextField } from "@/ui";
 import { useOrgId, useWhen } from "../shared/hooks";
 import { successHaptic } from "../shared/parts";
@@ -240,22 +240,6 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
             <Text variant="footnote" tone="muted">
               {t("secret.items.where", { agent: agentName })}
             </Text>
-            {item.state && step === 0 ? null : (
-              <View style={styles.steps}>
-                {step > 0 ? (
-                  <Button variant="text" size="card" label={t("secret.items.back")} onPress={() => goTo(r, step - 1)} />
-                ) : null}
-                {item.state ? null : (
-                  <Button
-                    variant="text"
-                    size="card"
-                    label={t("secret.items.skip")}
-                    loading={busy === "skip"}
-                    onPress={() => void answer({ skip: true })}
-                  />
-                )}
-              </View>
-            )}
           </Locked>
         ) : null
       }
@@ -263,7 +247,7 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
         <AskFoot>
           {mine && pending && item ? (
             // The request cards' decision, as the web's: "Save" (or "Next" once this one is done), the card's one
-            // strong button, beside Decline (Stop once one is answered); Back and Skip are words under the field.
+            // strong button, then Skip, Back and Decline (Stop once one is answered), two to a line.
             <AskButtons
               primary={
                 item.state || typing ? (
@@ -277,8 +261,32 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
                   />
                 ) : null
               }
-              secondary={
+              secondary={[
+                item.state ? null : (
+                  <Button
+                    key="skip"
+                    variant="ghost"
+                    size="ask"
+                    muted
+                    label={t("secret.items.skip")}
+                    loading={busy === "skip"}
+                    disabled={busy !== null}
+                    onPress={() => void answer({ skip: true })}
+                  />
+                ),
+                step > 0 ? (
+                  <Button
+                    key="back"
+                    variant="ghost"
+                    size="ask"
+                    muted
+                    label={t("secret.items.back")}
+                    disabled={busy !== null}
+                    onPress={() => goTo(r, step - 1)}
+                  />
+                ) : null,
                 <Button
+                  key="decline"
                   variant="ghost"
                   size="ask"
                   muted
@@ -286,8 +294,8 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
                   loading={busy === "decline"}
                   disabled={busy !== null}
                   onPress={() => void decline()}
-                />
-              }
+                />,
+              ]}
             />
           ) : (
             <Text variant="small" tone="muted">
@@ -303,5 +311,4 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
 const styles = StyleSheet.create({
   // The card's body gives its children this gap.
   body: { gap: 8 },
-  steps: { flexDirection: "row", gap: 16 },
 });

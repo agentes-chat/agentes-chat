@@ -162,8 +162,7 @@ export function HandoffCard({ handoff: fromMessage }: { handoff: BrowserHandoff 
                 primary={
                   <Button
                     variant="secondary"
-                    size="card"
-                    wide
+                    size="ask"
                     label={t("browser.card.watch")}
                     onPress={() => setWatching(true)}
                   />
