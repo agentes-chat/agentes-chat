@@ -29,6 +29,7 @@ export * from "./api/missions";
 export * from "./api/outbox";
 export * from "./api/phone-setup";
 export * from "./api/queries";
+export * from "./api/read-ahead";
 export * from "./api/snapshot";
 export * from "./api/types";
 export type { DiskFile } from "./api/upload";
@@ -270,11 +271,15 @@ export {
   useSaveCodeFile,
 } from "./code";
 export * from "./code/coding";
+export * from "./code/session";
 export {
   applyDashboardEvent,
   type BarsWidgetSpec,
   type BoardItem,
+  type BoardShare,
+  boardAudienceOf,
   boardItems,
+  boardShareOf,
   busyWidgets,
   type ConfirmWidgetInput,
   type CreateDashboardInput,
@@ -326,6 +331,7 @@ export {
   type RankWidgetSpec,
   resizeItem,
   roleSeesBoard,
+  roleShareLevel,
   type ShareDashboardInput,
   type ShareWidgetSpec,
   type StatsWidgetSpec,
@@ -411,6 +417,7 @@ export {
   widgetWaitOf,
   widgetWaitText,
   withEditRoles,
+  withRoleShare,
 } from "./dashboards";
 export {
   askControlWords,

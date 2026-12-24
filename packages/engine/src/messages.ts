@@ -49,6 +49,7 @@ import {
   authorIdOf,
   INTEGRATION_DELIVERY_ATTEMPTS,
   INTEGRATION_DELIVERY_JOB,
+  teamOnlySql,
 } from "./integrations/author";
 import { type EveryoneAnswer, everyoneShape, type Judge, personMentionAddressees } from "./judge";
 import { PLATFORM_CAP } from "./limits";
@@ -170,6 +171,8 @@ export interface MessageView {
   /** Only as just written: the parts of an agent's text too long for one message, posted ahead of this, its last. */
   before?: MessageView[];
   createdAt: string;
+  /** When its words last changed: a routine's post of the day that was added to (`hand_off`). Null: as it was posted. */
+  editedAt: string | null;
 }
 
 export interface ReactionCount {
@@ -257,6 +260,7 @@ export const messageView = (stored: PostedMessage): MessageView => {
     clientId: typeof m.meta.clientId === "string" ? m.meta.clientId : null,
     ...(liveRef ? { liveRef } : {}),
     createdAt: m.createdAt.toISOString(),
+    editedAt: m.editedAt?.toISOString() ?? null,
   };
 };
 
@@ -1552,6 +1556,7 @@ export async function insertMessageWithRuns(
         join ${schema.integrationApps} ia on ia.id = iac.app_id
         where m.author_type = 'agent' and not ${handOffResult}::boolean and m.body <> '' and ia.webhook_url is not null and ia.token_hash is not null
           and m.meta -> 'notice' is null and coalesce(m.meta ->> 'confidential', '') <> 'true'
+          and not ${teamOnlySql(sql`m.meta`)}
         on conflict do nothing
         returning id
       ), assess as (
