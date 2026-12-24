@@ -125,6 +125,7 @@ describe("whose a domain is", () => {
     ms.dns.ns.set(NAME, ["ns1.host.example"]);
     const domain = await add(acme, " https://Team.Example.org./settings ");
     expect(domain).toMatchObject({ domain: "team.example.org", state: "pending", inUse: false, moving: 0, zone: NAME });
+    expect(domain.nameServers).toEqual(["ns1.host.example"]);
     expect(domain.records?.map((r) => [r.type, r.host, r.purpose, r.priority, r.optional, r.found])).toEqual([
       ["TXT", "ms1._domainkey.team", "sign", null, false, false],
       ["MX", "send.team", "return", 10, false, false],
@@ -341,7 +342,10 @@ describe("whose a domain is", () => {
       expect([name, (await refusal(add(acme, name))).code]).toEqual([name, "agent_mail.domain_invalid"]);
     expect(await add(acme, "müller-example.de")).toMatchObject({ domain: "xn--mller-example-wob.de" });
     ms.dns.ns.set("c.d.example.org", ["ns1.host.example"]).set(NAME, ["ns2.host.example"]);
-    expect((await add(globex, "a.b.c.d.example.org")).zone).toBe("c.d.example.org");
+    expect(await add(globex, "a.b.c.d.example.org")).toMatchObject({
+      zone: "c.d.example.org",
+      nameServers: ["ns1.host.example"],
+    });
   });
 
   test("asked for inside a transaction, nothing goes over the network: that is asked before it", async () => {
@@ -402,11 +406,11 @@ describe("a domain with other email", () => {
       (await getOwnDomain(f.db, acme.owner, acme.org))?.records?.find((r) => r.purpose === "receive");
     ms.dns.mx.set(NAME, [{ host: ms.mxHost, priority: 10 }, other]);
     expect(await look(acme)).toBe("pending");
-    // Said by name: the record they were asked for is there.
-    expect(await receive()).toMatchObject({ found: false, conflict: other.host });
+    // Said by name: the record they were asked for is there, and only the other one has to go.
+    expect(await receive()).toMatchObject({ found: true, conflict: other.host });
     ms.dns.down = true;
     await look(acme);
-    expect(await receive()).toMatchObject({ found: false, conflict: other.host });
+    expect(await receive()).toMatchObject({ found: true, conflict: other.host });
     ms.dns.down = false;
     ms.dns.mx.set(NAME, [{ host: ms.mxHost, priority: 20 }, other]);
     expect(await look(acme)).toBe("pending");
@@ -416,6 +420,9 @@ describe("a domain with other email", () => {
     ]);
     expect(await look(acme)).toBe("pending");
     expect((await receive())?.conflict).toBe(".");
+    ms.dns.mx.set(NAME, [other]);
+    await look(acme);
+    expect(await receive()).toMatchObject({ found: false, conflict: other.host });
     ms.dns.mx.set(NAME, [
       { host: ms.mxHost, priority: 10 },
       { ...other, priority: 20 },
@@ -423,6 +430,21 @@ describe("a domain with other email", () => {
     expect(await look(acme)).toBe("ready");
     expect(await receive()).not.toHaveProperty("conflict");
   });
+});
+
+test("the zone's name servers follow a move to another host, and stand while nobody answers", async () => {
+  const servers = async () => (await getOwnDomain(f.db, acme.owner, acme.org))?.nameServers;
+  expect((await add(acme)).nameServers).toBeNull();
+  ms.dns.ns.set(NAME, ["ns1.host.example"]);
+  await look(acme);
+  expect(await servers()).toEqual(["ns1.host.example"]);
+  ms.dns.down = true;
+  await look(acme);
+  expect(await servers()).toEqual(["ns1.host.example"]);
+  ms.dns.down = false;
+  ms.dns.ns.set(NAME, ["ns1.other.example"]);
+  await look(acme);
+  expect(await servers()).toEqual(["ns1.other.example"]);
 });
 
 describe("the provider's side", () => {
