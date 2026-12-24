@@ -317,6 +317,8 @@ export const codingLinks = pgTable(
 /** What a step did. `me`: words written in the app by the person a link belongs to. */
 export type CodingStepKind = "read" | "search" | "run" | "edit" | "web" | "tool" | "agent" | "ship" | "say" | "me";
 
+export type CodingStepChange = "create" | "edit" | "delete" | "move";
+
 /** One step of a session, as its app reported it: what it did and to what. Never a command's output nor any code. */
 export const codingSteps = pgTable(
   "coding_steps",
@@ -337,7 +339,7 @@ export const codingSteps = pgTable(
     /** What it acted on: a path, a command, a search or a tool's name. */
     label: text().notNull(),
     /** Edits: what happened to the file. */
-    change: text().$type<"create" | "edit" | "delete" | "move">(),
+    change: text().$type<CodingStepChange>(),
     additions: integer().notNull().default(0),
     deletions: integer().notNull().default(0),
     /** `say` and `me`: the words. */

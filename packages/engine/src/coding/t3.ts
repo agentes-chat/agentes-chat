@@ -2,14 +2,17 @@ import { findPullRequestUrl, redactCommon } from "@agenteschat/adapters";
 import { z } from "zod";
 import { projectPath, repositoryKey } from "./projects";
 import {
+  type CodingActivity,
   CodingLaunchRejected,
   type CodingMcpCall,
   type CodingProject,
   type CodingProvider,
   type CodingSession,
+  type CodingStep,
   codingBranch,
   type McpCodingAdapter,
 } from "./provider";
+import { t3Item, t3Patch, t3Step, unsettled } from "./t3-activity";
 import { t3ProjectImport } from "./t3-project-import";
 
 export const t3Adapter = {
@@ -73,32 +76,37 @@ function projectRemote(repo: z.infer<typeof identity> | null | undefined, reposi
   if (name && /^[\w.-]+$/.test(name) && codingBranch(name) === name) return name;
 }
 
+const status = z.enum([
+  "idle",
+  "preparing",
+  "queued",
+  "starting",
+  "running",
+  "waiting",
+  "completed",
+  "failed",
+  "cancelled",
+  "interrupted",
+  "rolled_back",
+]);
+/** What says how a thread stands: a read's own, and each one of a list. */
+const standing = z.object({
+  status,
+  pendingRequestCount: z.number().int().nonnegative().optional(),
+  pendingQuestionRequestIds: z.array(id).optional(),
+  waitingForInput: z.boolean().optional(),
+  blockedOnThreadWait: z.boolean().optional(),
+  pendingBackgroundTasks: z.array(z.unknown()).optional(),
+});
 const turn = z.object({ threadId: id, runId: id.nullish(), link });
 const pr = z.object({ url: z.string() });
 const detail = z.object({
-  thread: z.object({
+  thread: standing.extend({
     threadId: id,
     link,
-    status: z.enum([
-      "idle",
-      "preparing",
-      "queued",
-      "starting",
-      "running",
-      "waiting",
-      "completed",
-      "failed",
-      "cancelled",
-      "interrupted",
-      "rolled_back",
-    ]),
     branch: z.string().nullish(),
     latestRunId: id.nullish(),
     activeRunId: id.nullish(),
-    pendingRequestCount: z.number().int().nonnegative().optional(),
-    pendingQuestionRequestIds: z.array(id).optional(),
-    blockedOnThreadWait: z.boolean().optional(),
-    pendingBackgroundTasks: z.array(z.unknown()).optional(),
     linkedPullRequest: pr.nullish(),
     pullRequests: z.array(pr).nullish(),
   }),
@@ -114,6 +122,16 @@ const detail = z.object({
     }),
   ),
 });
+const activity = z.object({
+  thread: standing.extend({ threadId: id, worktreePath: z.string().nullish() }),
+  items: z.array(z.unknown()),
+  nextPosition: z.number().int().nullish(),
+  hasMore: z.boolean().optional(),
+});
+/** A step left running this far behind the last one never ended. Reading from it again would hold everything back. */
+const STALE = 60;
+/** Pages of one read. A session of days catches up over a few. */
+const PAGES = 5;
 const question = z.object({
   id,
   question: z.string().min(1),
@@ -150,8 +168,9 @@ function threadUrl(link?: string | null): string | undefined {
   return https(target);
 }
 
-function stateOf(thread: z.infer<typeof detail>["thread"]): CodingSession["state"] {
-  if (thread.pendingRequestCount || thread.pendingQuestionRequestIds?.length) return "waiting";
+function stateOf(thread: z.infer<typeof standing>): CodingSession["state"] {
+  if (thread.pendingRequestCount || thread.pendingQuestionRequestIds?.length || thread.waitingForInput)
+    return "waiting";
   switch (thread.status) {
     case "waiting":
       // The provider may be waiting on another agent, with nobody to answer.
@@ -284,7 +303,57 @@ export function t3Provider(callTool: CodingMcpCall): CodingProvider {
     return { ...result, cursor, text, prUrl: result.prUrl ?? findPullRequestUrl(text) ?? undefined };
   }
 
+  /** One item whole, with the folder its paths are in. */
+  async function readItem(threadId: string, itemId: string, maxCharsPerItem: number) {
+    const page = await call(t3Adapter.actions.read, { threadId, view: "activity", itemId, maxCharsPerItem }, activity);
+    if (page.thread.threadId !== threadId) throw new Error("Unexpected T3 Code thread");
+    const items = page.items.flatMap((item) => t3Item.safeParse(item).data ?? []);
+    return { item: items.find((item) => item.itemId === itemId), root: page.thread.worktreePath };
+  }
+
+  /** What a step did is in its first words, so T3's 30,000 bytes a page hold many. Only what was said is read whole. */
+  async function readActivity(session: CodingSession, after: number): Promise<CodingActivity> {
+    const threadId = session.id;
+    const steps: CodingStep[] = [];
+    const open: number[] = [];
+    let last = after;
+    let state = session.state;
+    let behind = true;
+    for (let i = 0; behind && i < PAGES; i++) {
+      const page = await call(
+        t3Adapter.actions.read,
+        { threadId, view: "activity", afterPosition: last, limit: 60, maxCharsPerItem: 600 },
+        activity,
+      );
+      if (page.thread.threadId !== threadId) throw new Error("Unexpected T3 Code thread");
+      state = stateOf(page.thread);
+      // One item in a shape this version doesn't know must not hide the others.
+      for (const item of page.items.flatMap((raw) => t3Item.safeParse(raw).data ?? [])) {
+        if (unsettled(item)) open.push(item.position);
+        const cut = item.textTruncated && /message$|^user_input_request$/.test(item.type);
+        const whole = cut ? (await readItem(threadId, item.itemId, 8000).catch(() => null))?.item : null;
+        const step = t3Step(whole ?? item, threadId, page.thread.worktreePath);
+        if (step) steps.push(step);
+      }
+      const next = page.nextPosition ?? last;
+      behind = page.hasMore === true && next > last;
+      last = Math.max(last, next);
+    }
+    const running = open.filter((position) => last - position < STALE).map((position) => position - 1);
+    return { state, steps, after: behind ? last : Math.max(-1, Math.min(last, ...running)), behind };
+  }
+
   return {
+    activity: readActivity,
+    async edits(session, itemIds) {
+      const edits: { path: string; patch: string }[] = [];
+      for (const itemId of itemIds) {
+        const { item, root } = await readItem(session.id, itemId, 20_000);
+        const edit = item?.type === "file_change" && item.text ? t3Patch(item.text, root) : null;
+        if (edit) edits.push(edit);
+      }
+      return edits;
+    },
     async projects() {
       const projects = new Map<string, CodingProject>();
       let cursor = 0;

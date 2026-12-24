@@ -41,6 +41,29 @@ export class CodingLaunchRejected extends Error {
   }
 }
 
+/** One step of a session: what it did and to what (`coding_steps`). */
+export interface CodingStep {
+  position: number;
+  itemId: string;
+  kind: schema.CodingStepKind;
+  status: "running" | "done" | "failed";
+  label: string;
+  change?: schema.CodingStepChange;
+  additions: number;
+  deletions: number;
+  body?: string;
+  at: string;
+}
+
+export interface CodingActivity {
+  /** The session's state as this read saw it. */
+  state: CodingSession["state"];
+  steps: CodingStep[];
+  /** Read after this position next time. A step still running keeps it back. */
+  after: number;
+  behind: boolean;
+}
+
 export interface CodingProvider {
   projects(options?: { forLaunch: boolean }): Promise<CodingProject[]>;
   start(input: {
@@ -54,7 +77,13 @@ export interface CodingProvider {
   read(session: CodingSession): Promise<CodingSession>;
   send(session: CodingSession, prompt: string, requestId: string): Promise<CodingSession>;
   stop(session: CodingSession): Promise<CodingSession>;
+  /** Apps that report each step. The others only say how the turn stands. */
+  activity?(session: CodingSession, after: number): Promise<CodingActivity>;
+  /** The code of these edits, read when a person opens the file and never kept. */
+  edits?(session: CodingSession, itemIds: string[]): Promise<{ path: string; patch: string }[]>;
 }
+
+export type CodingOperation = "projects" | "start" | "read" | "send" | "stop";
 
 export type CodingMcpCall = (name: string, args: Record<string, unknown>) => Promise<McpCallResult>;
 
@@ -77,7 +106,7 @@ export type ProjectImportActions = readonly [register: string] | readonly [regis
 /** Both access checks and the agent's managed tools use the adapter's own operation names. */
 export interface McpCodingAdapter {
   target: "mcp";
-  actions: Record<keyof CodingProvider, string>;
+  actions: Record<CodingOperation, string>;
   projectGuidance?: string;
   /** Always hide these raw actions, even when their grants preclude the managed import. */
   projectImport?: {
