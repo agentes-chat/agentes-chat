@@ -522,7 +522,7 @@ import {
 import { SANDBOX_FILES_SCOPE, SANDBOX_SCOPE, truncateOutput } from "./sandbox";
 import { isSayNow, linesSaid, SAY_NOW_TOOL, type SaidNow, sayNowApplies, sayNowText, withoutSaidNow } from "./say-now";
 import { RUN_QUERY_CHARS, runQueryText, sharedQueryEmbedding, thinTrigger } from "./search";
-import { secretResult } from "./secrets";
+import { savedKeyNames, secretResult } from "./secrets";
 import { enabledSkills } from "./skills";
 import type { VoiceStatus } from "./speech-settings";
 import {
@@ -3929,7 +3929,7 @@ async function executeRunInner(
         result =
           request?.status === "canceled" && mootText
             ? { isError: false, content: mootText }
-            : { isError: false, ...secretResult(request) };
+            : { isError: false, ...secretResult(request, await savedKeyNames(db, request)) };
         await addRunStep(db, run, "tool_result", {
           toolUseId: call.toolUseId,
           name: call.name,
