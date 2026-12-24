@@ -3,6 +3,7 @@ import { and, eq, inArray, isNull, schema } from "@agenteschat/db";
 import { LOCALE_CODES } from "@agenteschat/i18n/locale";
 import {
   addOwnDomain,
+  checkNewDomain,
   checkOwnDomain,
   getOwnDomain,
   ownDomainAllowed,
@@ -679,6 +680,7 @@ const emailDomainAction: WorkspaceAction = {
       .where(eq(schema.agentMailDomains.orgId, ctx.orgId));
     const domain = op === "add" ? str(input.domain) : row?.domain;
     if (!domain) return op === "add" ? "Say which domain." : "This workspace has no domain of its own.";
+    if (op === "add") await checkNewDomain(domain);
     return { input: { op, domain }, words: words({ name: domain, variant: op }) };
   },
   async run(deps, actorId, orgId, input) {

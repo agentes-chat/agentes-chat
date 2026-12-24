@@ -1,6 +1,6 @@
 import { and, asc, type Database, eq, inArray, isNull, lt, or, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
 import { openOrg } from "../standing";
-import { type AgentAddress, agentMailServer, giveAddress, provisionAgain } from "./addresses";
+import { type AgentAddress, agentMailServer, FIRST_ID, giveAddress, provisionAgain } from "./addresses";
 
 const { agentAddresses, agentMailDomains, organizations } = schema;
 
@@ -13,8 +13,6 @@ const FAILED_RETRY_MS = 86_400_000;
 /** Agents looked at in one turn, a page at a time. */
 export const BACKFILL_PAGE = 500;
 export const BACKFILL_PAGES = 4;
-
-const FIRST_ID = "00000000-0000-0000-0000-000000000000";
 
 /**
  * The sweep of agents' addresses, a turn a minute: inboxes whose job gave up are asked for again, and agents without

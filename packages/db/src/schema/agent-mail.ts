@@ -40,6 +40,11 @@ export interface AgentMailDomainRecord {
   optional: boolean;
   /** As of the last check. */
   found: boolean;
+  /**
+   * On the one for receiving: another mail server that gets the domain's email first, or as often. Its MX record has to
+   * go before the domain works. `.` is a record that says the domain takes no email.
+   */
+  conflict?: string;
 }
 
 /**
@@ -65,7 +70,7 @@ export const agentMailDomains = pgTable(
      * found there ours.
      */
     asked: boolean().notNull().default(false),
-    /** `broken`: it was ready and its records are gone. `expired`: never finished, its records are no good any more. */
+    /** `broken`: it was ready and its records are gone. `expired`: never finished, or broken for too long: its records are no good any more. */
     state: text().$type<"pending" | "ready" | "broken" | "expired">().notNull().default("pending"),
     /** The agents' addresses are on it. */
     inUse: boolean().notNull().default(false),

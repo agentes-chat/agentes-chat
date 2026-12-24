@@ -93,7 +93,8 @@ address is on for every agent.
 
 - Migration 0527 adds `agent_mail_domains` and `agent_addresses.domain_id`. While an own domain's records are gone,
   emails from it wait and it goes on receiving. Removing it deletes its inboxes at the provider: their conversations
-  stay readable on the agent's other address, and nobody can go on with them.
+  stay readable on the agent's other address, and nobody can go on with them. After 30 days without its records the
+  server removes it the same way: whoever has the name by then may be somebody else, whom the one here would keep out.
 
 ## Alternatives considered
 

@@ -153,6 +153,13 @@ describe("domains", () => {
     expect(now?.receiving).toBe(true);
     expect(now?.records.filter((r) => !r.found).map((r) => r.purpose)).toEqual(["policy", "receive"]);
     await inbox();
+    // Its records gone, then given up.
+    const txt = new Map(ms.dns.txt);
+    ms.dns.txt.clear();
+    expect(await ms.mail.verifyDomain(id)).toMatchObject({ verified: false, failed: false, receiving: true });
+    for (const [name, value] of txt) ms.dns.txt.set(name, value);
+    Object.assign(ms.domains.get(id) ?? {}, { failed: true });
+    expect(await ms.mail.verifyDomain(id)).toMatchObject({ verified: false, failed: true });
     await ms.mail.removeDomain(id);
     expect([ms.inboxes.size, await ms.mail.findDomain(NAME)]).toEqual([0, null]);
     await ms.mail.removeDomain(id);

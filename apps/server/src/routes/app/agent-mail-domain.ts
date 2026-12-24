@@ -17,7 +17,7 @@ const DomainView = z
     domain: z.string(),
     state: z.enum(["pending", "ready", "broken", "expired"]).openapi({
       description:
-        "`broken`: its records are gone, so emails from it wait. `expired`: never finished; adding it again gives new records.",
+        "`broken`: its records are gone, so emails from it wait. `expired`: never finished, or broken for 30 days, and its agents are off it; adding it again gives new records.",
     }),
     inUse: z.boolean().openapi({ description: "The agents' addresses are on it." }),
     moving: z.number().int().openapi({ description: "Agents whose address is still on its way." }),
@@ -33,10 +33,17 @@ const DomainView = z
           purpose: z.enum(["sign", "return", "receive", "policy", "proof"]),
           optional: z.boolean(),
           found: z.boolean(),
+          conflict: z.string().optional().openapi({
+            description:
+              "On the one for receiving: another mail server that gets the domain's email first, or as often, so its MX record has to be removed. `.` is a record that says the domain takes no email.",
+          }),
         }),
       )
       .nullable()
-      .openapi({ description: "Null while they are being made, and once it expired." }),
+      .openapi({
+        description:
+          "Null while they are being made, and once it expired. Null on a `broken` one: the email provider lost the domain, and no record brings it back. Remove it and add it again.",
+      }),
     checkedAt: z.string().nullable(),
     expiresAt: z.string().nullable(),
   })

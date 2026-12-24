@@ -6751,12 +6751,20 @@ export interface EmailDomainRecord {
   optional: boolean;
   /** As of `checkedAt`. */
   found: boolean;
+  /**
+   * On the one for receiving: another mail server that gets the domain's email first, or as often, so its MX record has
+   * to be removed. `.` is a record that says the domain takes no email.
+   */
+  conflict?: string;
 }
 
 /** The workspace's own domain for its agents' email (ADR 0333). */
 export interface EmailDomain {
   domain: string;
-  /** `broken`: its records are gone, so emails from it wait. `expired`: adding it again gives new records. */
+  /**
+   * `broken`: its records are gone, so emails from it wait. `expired`: never finished, or broken for 30 days, and its
+   * agents are off it; adding it again gives new records.
+   */
   state: "pending" | "ready" | "broken" | "expired";
   /** The agents' addresses are on it. */
   inUse: boolean;
@@ -6764,7 +6772,10 @@ export interface EmailDomain {
   moving: number;
   /** The DNS zone it is managed in. */
   zone: string;
-  /** Null while they are being made, and once it expired. */
+  /**
+   * Null while they are being made, and once it expired. Null on a `broken` one: the email provider lost the domain, and
+   * no record brings it back. It has to be removed and added again.
+   */
   records: EmailDomainRecord[] | null;
   checkedAt: string | null;
   /** When a pending one is given up. */

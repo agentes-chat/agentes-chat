@@ -381,6 +381,9 @@ describe("the workspace", () => {
     try {
       expect((await mail({ op: "show" })).content).toContain("no domain of its own");
       expect((await mail({ op: "use" })).isError).toBe(true);
+      // Refused before the change is tried, with the name to use instead.
+      ms.dns.mx.set("example.edu", [{ host: "mx.mail.example.info", priority: 1 }]);
+      expect((await mail({ op: "add", domain: "example.edu" })).content).toContain("agents.example.edu");
       expect((await mail({ op: "add", domain: "example.org" })).content).toContain("Done at once");
       // The provider is asked by a job: the change could still be rolled back with its receipt.
       expect(ms.calls.some((c) => c.method === "POST")).toBe(false);

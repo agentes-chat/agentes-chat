@@ -47,12 +47,14 @@ test("asked for, its records added, used, stopped and removed", async () => {
     inUse: false,
     moving: 0,
     zone: "example.org",
-    checkedAt: null,
+    checkedAt: expect.any(String),
     expiresAt: expect.any(String),
   });
   const early = await answer(await owner(path, { method: "PATCH", json: { inUse: true } }));
   expect([early.status, early.body.error?.code]).toEqual([409, "agent_mail.domain_not_ready"]);
   ms.publish(added.body.domain?.records ?? []);
+  // A look counts for ten seconds, the one that made the records too.
+  await t.db.update(schema.agentMailDomains).set({ checkedAt: null });
   expect((await answer(await owner(`${path}/check`, { json: {} }))).body.domain?.state).toBe("ready");
   const used = await answer(await owner(path, { method: "PATCH", json: { inUse: true } }));
   expect(used.body.domain).toMatchObject({ inUse: true });

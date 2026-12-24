@@ -25,6 +25,8 @@ export const AGENT_MAIL_RELEASE_JOB = "agent_mail.release";
 /** Puts the agent's and the workspace's names as they are now on an inbox. */
 export const AGENT_MAIL_RENAME_JOB = "agent_mail.rename";
 
+/** Before every id, where a walk by id starts. */
+export const FIRST_ID = "00000000-0000-0000-0000-000000000000";
 /** Its attempts end within the sweep's `STUCK_MS`, which then queues another job. */
 const PROVISION_ATTEMPTS = 5;
 /** About three days: once its row is gone, nothing but this job knows of the inbox. */
@@ -153,12 +155,16 @@ async function addAddress(
   }
 }
 
+/**
+ * The agent, held: everything that gives, moves or changes its addresses goes one after the other. Not `for update`,
+ * which would also make its messages and runs wait, since their rows refer to it.
+ */
 const liveAgent = async (tx: Executor, agent: { id: string; orgId: string }) => {
   const [live] = await tx
     .select({ handle: agents.handle })
     .from(agents)
     .where(and(eq(agents.id, agent.id), eq(agents.orgId, agent.orgId), isNull(agents.deletedAt)))
-    .for("update");
+    .for("no key update");
   return live ?? null;
 };
 
@@ -313,16 +319,20 @@ export async function setAddressEnabled(
 
 /** Who may write to an agent, on every address it has; the caller checked who asks and what `writerRules` holds. */
 export async function setAddressWriters(
-  db: Executor,
+  db: Database,
   agent: { id: string; orgId: string },
   { writers, writerRules }: Pick<AgentAddress, "writers" | "writerRules">,
 ): Promise<AgentAddress | null> {
-  const rows = await db
-    .update(agentAddresses)
-    .set({ writers, writerRules })
-    .where(and(eq(agentAddresses.agentId, agent.id), eq(agentAddresses.orgId, agent.orgId)))
-    .returning();
-  return rows.find((row) => row.isCurrent) ?? null;
+  return db.transaction(async (tx) => {
+    // A move under way copies these to an address this update would not see.
+    if (!(await liveAgent(tx, agent))) return null;
+    const rows = await tx
+      .update(agentAddresses)
+      .set({ writers, writerRules })
+      .where(and(eq(agentAddresses.agentId, agent.id), eq(agentAddresses.orgId, agent.orgId)))
+      .returning();
+    return rows.find((row) => row.isCurrent) ?? null;
+  });
 }
 
 /** No dedupe key: one is remembered for months, and a name may come back to what it was within them. */

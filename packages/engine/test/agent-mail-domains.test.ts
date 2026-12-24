@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createFakeMillionSend } from "@agenteschat/adapters";
-import { and, eq, gt, inArray, isNull, lt, schema } from "@agenteschat/db";
+import { and, eq, gt, inArray, isNull, lt, not, schema } from "@agenteschat/db";
 import { issuedBy } from "@agenteschat/db/testing";
 import {
   AGENT_MAIL_PROVISION_JOB,
@@ -8,6 +8,7 @@ import {
   addOwnDomain,
   addressForNewAgent,
   checkDomain,
+  checkNewDomain,
   checkOwnDomain,
   createAgent,
   createAgentMailSweep,
@@ -42,6 +43,7 @@ const { agentAddresses, agentMailDomains, agentMailItems, agentMailThreads, agen
 const MODEL = { model: "claude-sonnet-5-5" };
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 const later = (ms: number) => new Date(Date.now() + ms);
 
 let f: Fixture;
@@ -189,6 +191,49 @@ describe("whose a domain is", () => {
     expect((await rowOf(globex))?.needsProof).toBe(true);
   });
 
+  test("a check while the first request is still being made asks nothing: the domain it makes stays its workspace's", async () => {
+    let checked = false;
+    const addDomain: typeof ms.mail.addDomain = async (name) => {
+      if (!checked) {
+        checked = true;
+        await checkOwnDomain(f.db, acme.owner, acme.org);
+      }
+      return ms.mail.addDomain(name);
+    };
+    setAgentMailServer({ ...ms.mail, addDomain }, null, own());
+    expect((await add(acme)).records).toHaveLength(5);
+    expect(checked).toBe(true);
+    expect(ms.calls.filter((c) => c.method === "POST" && c.path === "/domains")).toHaveLength(1);
+    await drain();
+    expect(names()).toContain(NAME);
+  });
+
+  test("one broken for 30 days is let go, and whoever has it now can prove it", async () => {
+    await readyDomain(acme, { inUse: true });
+    const ada = await make("Ada");
+    await drain();
+    // Its next owner's DNS has none of the records.
+    ms.dns.mx.clear();
+    ms.dns.txt.clear();
+    await look(acme, later(DAY));
+    expect(await look(acme, later(DAY + 2 * HOUR))).toBe("broken");
+    expect(await look(acme, later(30 * DAY))).toBe("broken");
+    expect((await refusal(add(globex))).code).toBe("agent_mail.domain_taken");
+    expect(await look(acme, later(31 * DAY + MINUTE))).toBe("expired");
+    expect(await getOwnDomain(f.db, acme.owner, acme.org)).toMatchObject({ inUse: false, moving: 0, records: null });
+    expect(await address(ada.id)).toBe("ada@acme.agents.example.com");
+    await drain(later(32 * DAY));
+    expect([inboxes(), names()]).toEqual([["ada@acme.agents.example.com"], ["agents.example.com"]]);
+    const [last] = (await f.db.select().from(schema.auditLog)).filter((row) => row.details.op === "given_up");
+    expect(last).toMatchObject({ actorType: "system", orgId: acme.org });
+
+    const next = await add(globex);
+    publish(next, "proof");
+    expect(await look(globex)).toBe("pending");
+    ms.publish(next.records?.filter((r) => r.purpose === "proof") ?? []);
+    expect(await look(globex)).toBe("ready");
+  });
+
   test("two that check at the same instant, both with their proof there: one gets it", async () => {
     publish(await add(acme));
     publish(await add(globex));
@@ -263,6 +308,9 @@ describe("whose a domain is", () => {
       "co.uk",
       "ada@example.org",
       "exa mple.org",
+      // Each label is one more DNS lookup.
+      "a.b.c.d.e.example.org",
+      `${"a.".repeat(120)}example.org`,
       "-a.example.org",
       "printer.local",
       // Above the server's own: its operator's, never a workspace's.
@@ -271,6 +319,28 @@ describe("whose a domain is", () => {
     ])
       expect([name, (await refusal(add(acme, name))).code]).toEqual([name, "agent_mail.domain_invalid"]);
     expect(await add(acme, "müller-example.de")).toMatchObject({ domain: "xn--mller-example-wob.de" });
+    ms.dns.ns.add("c.d.example.org").add(NAME);
+    expect((await add(globex, "a.b.c.d.example.org")).zone).toBe("c.d.example.org");
+  });
+
+  test("asked for inside a transaction, nothing goes over the network: that is asked before it", async () => {
+    ms.dns.mx.set("example.edu", [{ host: "mx.mail.example.edu", priority: 1 }]);
+    expect((await refusal(checkNewDomain("example.edu"))).code).toBe("agent_mail.domain_has_email");
+    expect((await refusal(checkNewDomain("gmail.com"))).code).toBe("agent_mail.domain_invalid");
+    await checkNewDomain(NAME);
+    let lookups = 0;
+    const counted = async () => {
+      lookups++;
+      return [];
+    };
+    const dns = { mx: counted, txt: counted, hasNs: async () => (await counted()).length > 0 };
+    setAgentMailServer(ms.mail, null, { ...own(), dns });
+    const calls = ms.calls.length;
+    const asked = await addOwnDomain(f.db, acme.owner, acme.org, NAME, { later: true });
+    expect([asked.records, lookups, ms.calls.length]).toEqual([null, 0, calls]);
+    // Its job is not taken for a second look.
+    await drain();
+    expect((await getOwnDomain(f.db, acme.owner, acme.org))?.records).toHaveLength(5);
   });
 });
 
@@ -297,15 +367,30 @@ describe("a domain with other email", () => {
   test("a tie with another host is never ready, nor is one that comes after another", async () => {
     publish(await add(acme), "receive");
     const other = { host: "mx.mail.example.edu", priority: 10 };
+    const receive = async () =>
+      (await getOwnDomain(f.db, acme.owner, acme.org))?.records?.find((r) => r.purpose === "receive");
     ms.dns.mx.set(NAME, [{ host: ms.mxHost, priority: 10 }, other]);
     expect(await look(acme)).toBe("pending");
+    // Said by name: the record they were asked for is there.
+    expect(await receive()).toMatchObject({ found: false, conflict: other.host });
+    ms.dns.down = true;
+    await look(acme);
+    expect(await receive()).toMatchObject({ found: false, conflict: other.host });
+    ms.dns.down = false;
     ms.dns.mx.set(NAME, [{ host: ms.mxHost, priority: 20 }, other]);
     expect(await look(acme)).toBe("pending");
+    ms.dns.mx.set(NAME, [
+      { host: ms.mxHost, priority: 10 },
+      { host: "", priority: 0 },
+    ]);
+    expect(await look(acme)).toBe("pending");
+    expect((await receive())?.conflict).toBe(".");
     ms.dns.mx.set(NAME, [
       { host: ms.mxHost, priority: 10 },
       { ...other, priority: 20 },
     ]);
     expect(await look(acme)).toBe("ready");
+    expect(await receive()).not.toHaveProperty("conflict");
   });
 });
 
@@ -348,6 +433,9 @@ describe("the provider's side", () => {
     expect((await rowOf(acme))?.nextCheckAt.getTime()).toBeGreaterThan(later(39 * MINUTE).getTime());
     const calls = ms.calls.length;
     await checkOwnDomain(f.db, acme.owner, acme.org);
+    expect(ms.calls.length).toBe(calls);
+    await f.db.update(agentMailDomains).set({ checkedAt: later(-MINUTE) });
+    await checkOwnDomain(f.db, acme.owner, acme.org);
     const looked = ms.calls.length;
     expect(looked).toBeGreaterThan(calls);
     await checkOwnDomain(f.db, acme.owner, acme.org);
@@ -368,6 +456,60 @@ describe("the provider's side", () => {
     expect(again.records?.[0]?.value).not.toBe(before.records?.[0]?.value);
     // Nobody else ever asked: no proof.
     expect(again.records?.some((r) => r.purpose === "proof")).toBe(false);
+  });
+
+  test("started again on a domain the provider verified for another workspace, it has its three days", async () => {
+    const mine = await add(globex);
+    await add(acme);
+    publish(mine, "proof");
+    expect(await look(globex)).toBe("pending");
+    const [there] = [...ms.domains.values()].filter((d) => d.name === NAME);
+    if (!there) throw new Error("no domain");
+    expect(there.verified).toBe(true);
+    there.createdAt = later(-73 * HOUR);
+    await f.db
+      .update(agentMailDomains)
+      .set({ expiresAt: later(-HOUR) })
+      .where(eq(agentMailDomains.orgId, globex.org));
+    expect(await look(globex)).toBe("expired");
+    const again = await add(globex);
+    expect(again.expiresAt?.getTime()).toBeGreaterThan(later(71 * HOUR).getTime());
+    ms.publish(again.records?.filter((r) => r.purpose === "proof") ?? []);
+    expect(await look(globex)).toBe("ready");
+  });
+
+  test("lost at the provider, or given up there: no record is said to be missing, since none would help", async () => {
+    await readyDomain(acme);
+    const there = [...ms.domains.values()].find((d) => d.name === NAME);
+    if (!there) throw new Error("no domain");
+    there.failed = true;
+    expect(await look(acme, later(HOUR))).toBe("ready");
+    expect(await look(acme, later(2 * HOUR + MINUTE))).toBe("broken");
+    expect(await getOwnDomain(f.db, acme.owner, acme.org)).toMatchObject({ state: "broken", records: null });
+    there.failed = false;
+    expect(await look(acme, later(4 * HOUR))).toBe("ready");
+    expect((await getOwnDomain(f.db, acme.owner, acme.org))?.records?.every((r) => r.found)).toBe(true);
+    ms.domains.delete(there.id);
+    await look(acme, later(5 * HOUR));
+    expect(await look(acme, later(6 * HOUR + MINUTE))).toBe("broken");
+    expect((await getOwnDomain(f.db, acme.owner, acme.org))?.records).toBeNull();
+    // The way out it asks for.
+    await removeOwnDomain(f.db, acme.owner, acme.org);
+    await drain();
+    publish(await add(acme));
+    expect(await look(acme)).toBe("ready");
+  });
+
+  test("a refusal to receive that isn't about the records is thrown, once what was found is kept", async () => {
+    publish(await add(acme));
+    ms.next("PATCH /domains", { status: 403, name: "restricted_api_key" });
+    await expect(look(acme)).rejects.toThrow(/restricted_api_key/);
+    const seen = await getOwnDomain(f.db, acme.owner, acme.org);
+    expect([seen?.state, seen?.records?.filter((r) => !r.found)]).toEqual(["pending", []]);
+    // Not verified there after all: nothing is wrong but the records.
+    ms.next("PATCH /domains", { status: 422, name: "validation_error" });
+    expect(await look(acme)).toBe("pending");
+    expect(await look(acme)).toBe("ready");
   });
 
   test("one another workspace still waits for stays at the provider", async () => {
@@ -538,6 +680,59 @@ describe("the agents' addresses", () => {
     expect(inboxes()).toEqual(["born@acme.agents.example.com"]);
   });
 
+  test("off the domain though the job stopped halfway, or its email was turned off before the inbox was made", async () => {
+    await readyDomain(acme, { inUse: true });
+    const [bob, cat] = [await make("Bob"), await make("Cat")];
+    await drain();
+    await setOwnDomainInUse(f.db, acme.owner, acme.org, false);
+    await moveAgents(f.db, acme.org);
+    const home = async (id: string) => (await addressesOf(id)).find((row) => !row.domainId);
+    // The process died right after the inbox was saved: the job runs again.
+    const { inboxId } = await ms.mail.createInbox({ address: (await home(bob.id))?.address ?? "", fromNames: ["Bob"] });
+    await f.db
+      .update(agentAddresses)
+      .set({ inboxId, state: "ready" })
+      .where(eq(agentAddresses.id, (await home(bob.id))?.id ?? ""));
+    await setAddressEnabled(f.db, cat, false);
+    const provision = f.handlers[AGENT_MAIL_PROVISION_JOB] as never;
+    await drainOutbox(f.db, { [AGENT_MAIL_PROVISION_JOB]: provision });
+    expect([await address(bob.id), await address(cat.id)]).toEqual([
+      "bob@acme.agents.example.com",
+      "cat@acme.agents.example.com",
+    ]);
+
+    // No job left at all: the daily look brings them back.
+    const isHome = isNull(agentAddresses.domainId);
+    await f.db.update(agentAddresses).set({ isCurrent: false });
+    await f.db.update(agentAddresses).set({ isCurrent: true }).where(not(isHome));
+    expect((await getOwnDomain(f.db, acme.owner, acme.org))?.moving).toBe(2);
+    await look(acme, later(DAY));
+    await drain();
+    expect((await getOwnDomain(f.db, acme.owner, acme.org))?.moving).toBe(0);
+  });
+
+  test("an inbox refused because the records went is asked for again once they are back", async () => {
+    await readyDomain(acme, { inUse: true });
+    const [mx, txt] = [new Map(ms.dns.mx), new Map(ms.dns.txt)];
+    ms.dns.mx.clear();
+    ms.dns.txt.clear();
+    const there = [...ms.domains.values()].find((d) => d.name === NAME);
+    await ms.mail.verifyDomain(there?.id ?? "");
+    const eve = await make("Eve");
+    await drain();
+    expect(await currentAddress(f.db, eve.id)).toMatchObject({ address: "eve@example.org", state: "creating" });
+    // Looked at now, though a ready one's turn is once a day.
+    expect(await queueDomainChecks(f.db, later(MINUTE))).toBe(1);
+    await look(acme, later(MINUTE));
+    expect(await look(acme, later(2 * HOUR))).toBe("broken");
+    for (const [name, value] of mx) ms.dns.mx.set(name, value);
+    for (const [name, value] of txt) ms.dns.txt.set(name, value);
+    expect(await look(acme, later(3 * HOUR))).toBe("ready");
+    await createAgentMailSweep(f.db)(later(3 * HOUR + MINUTE));
+    await drain(later(4 * HOUR));
+    expect((await currentAddress(f.db, eve.id))?.state).toBe("ready");
+  });
+
   test("an agent deleted and made again gets its address back, once the old inbox is gone and never the old one", async () => {
     await readyDomain(acme, { inUse: true });
     const first = await make("Support");
@@ -591,12 +786,19 @@ describe("the agents' addresses", () => {
     expect(rows.map((r) => r.enabled)).toEqual([true, true]);
     // Email that came to either while it was off stays out.
     expect(rows.every((r) => r.receivesFrom.getTime() > r.createdAt.getTime())).toBe(true);
-    await setAddressWriters(f.db, ada, { writers: "team", writerRules: [] });
+    const issued = await issuedBy(() => setAddressWriters(f.db, ada, { writers: "team", writerRules: [] }));
     expect((await addressesOf(ada.id)).map((r) => r.writers)).toEqual(["team", "team"]);
+    // The agent is held first, or a move under way would keep the old answer on the address it makes; and never in a
+    // way that has the agent's new messages wait, whose foreign keys ask for a key share.
+    const [held, written] = ["for no key update", 'update "agent_addresses"'].map((part) =>
+      issued.findIndex((query) => query.includes(part)),
+    );
+    expect(held).toBeGreaterThanOrEqual(0);
+    expect(written).toBeGreaterThan(held ?? 0);
   });
 
-  test("1,000 agents move within what the provider makes in an hour", async () => {
-    await readyDomain(acme);
+  /** 1,000 agents with a working address each. */
+  async function thousandAgents(domain: string, domainId: string | null = null) {
     const many = Array.from({ length: 1000 }, (_, i) => ({
       orgId: acme.org,
       name: `Agent ${i}`,
@@ -608,21 +810,32 @@ describe("the agents' addresses", () => {
       made.map(({ id }, i) => ({
         orgId: acme.org,
         agentId: id,
-        address: `agent-${i}@acme.agents.example.com`,
+        domainId,
+        address: `agent-${i}@${domain}`,
         inboxId: crypto.randomUUID(),
         state: "ready" as const,
       })),
     );
+  }
+
+  /** So many inboxes asked for, never more in an hour than the provider makes, with room for others. */
+  async function paced(count: number) {
+    const jobs = await f.db.select().from(outbox).where(eq(outbox.kind, AGENT_MAIL_PROVISION_JOB));
+    const times = jobs.map((j) => j.nextAttemptAt.getTime()).sort((a, b) => a - b);
+    expect(times).toHaveLength(count);
+    for (const from of new Set(times)) {
+      expect(times.filter((t) => t >= from && t < from + HOUR).length).toBeLessThanOrEqual(500);
+    }
+  }
+
+  test("1,000 agents move within what the provider makes in an hour", async () => {
+    await readyDomain(acme);
+    await thousandAgents("acme.agents.example.com");
     await setOwnDomainInUse(f.db, acme.owner, acme.org, true);
     await moveAgents(f.db, acme.org);
     // Again, as a retried job would: nothing is asked for twice.
     await moveAgents(f.db, acme.org);
-    const jobs = await f.db.select().from(outbox).where(eq(outbox.kind, AGENT_MAIL_PROVISION_JOB));
-    const times = jobs.map((j) => j.nextAttemptAt.getTime()).sort((a, b) => a - b);
-    expect(times).toHaveLength(1000);
-    for (const from of new Set(times)) {
-      expect(times.filter((t) => t >= from && t < from + HOUR).length).toBeLessThanOrEqual(500);
-    }
+    await paced(1000);
     // With the first hundred made, none that waits its turn is taken for stuck.
     const first = and(isNull(agentAddresses.inboxId), lt(agentAddresses.updatedAt, later(MINUTE)));
     const firsts = await f.db
@@ -634,6 +847,17 @@ describe("the agents' addresses", () => {
     await createAgentMailSweep(f.db)(later(20 * MINUTE));
     expect(await f.db.$count(agentAddresses, gt(agentAddresses.attempt, 0))).toBe(0);
   }, 60_000);
+
+  test("1,000 agents that only had an address on it leave a removed domain at the same pace", async () => {
+    await readyDomain(acme);
+    await setOwnDomainInUse(f.db, acme.owner, acme.org, true);
+    await thousandAgents(NAME, (await rowOf(acme))?.id);
+    await removeOwnDomain(f.db, acme.owner, acme.org);
+    await paced(1000);
+    expect(await f.db.$count(agentAddresses, and(agentAddresses.isCurrent, isNull(agentAddresses.domainId)))).toBe(
+      1000,
+    );
+  }, 120_000);
 
   test("told to come back later, an inbox is made then and no attempt is spent", async () => {
     await readyDomain(acme, { inUse: true });

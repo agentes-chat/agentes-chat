@@ -126,6 +126,8 @@ export interface AgentMailDomain {
   id: string;
   /** May send. */
   verified: boolean;
+  /** Given up there: only deleting it and adding it again gets it verified. */
+  failed: boolean;
   /** Has inboxes. */
   receiving: boolean;
   createdAt: string;
@@ -236,6 +238,7 @@ function domainOf(data: Obj, id: string): AgentMailDomain {
   return {
     id,
     verified: data.status === "verified",
+    failed: data.status === "failed",
     receiving: obj(data.capabilities).receiving === "enabled",
     createdAt: toIsoDate(data.created_at) ?? new Date().toISOString(),
     records: arr(data.records)

@@ -73,7 +73,14 @@ async function provision(db: Database, addressId: string, address: string) {
   const mail = agentMailFor(row.orgId);
   // On hold or being deleted, a workspace uses none of the inboxes the provider makes in an hour for the whole server.
   // The sweep asks again once it is open.
-  if (!mail || row.inboxId || !row.enabled || !row.open) return;
+  if (!mail) return;
+  const settle = () => db.transaction((tx) => settleAddress(tx, { id: row.agentId, orgId: row.orgId }));
+  // Made by an attempt that ended there, or turned off: the move to it that waited for the inbox goes on.
+  if (row.inboxId || !row.enabled) {
+    if (!row.isCurrent) await settle();
+    return;
+  }
+  if (!row.open) return;
   // On a domain that isn't working: the sweep asks again once it is.
   if (row.domainId && row.domainState !== "ready") return;
   const leaving = async (tx: Executor) => {
@@ -89,6 +96,14 @@ async function provision(db: Database, addressId: string, address: string) {
     ({ inboxId } = await mail.createInbox({ address: row.address, fromNames: fromNames(row.agent, row.workspace) }));
   } catch (error) {
     if (!(error instanceof AgentMailError)) throw error;
+    if (row.domainId && error.code === "validation_error") {
+      // Most likely the domain stopped working since our last look: looked at now, and the sweep asks for the inbox
+      // again while it works.
+      const now = new Date();
+      await db.update(agentMailDomains).set({ nextCheckAt: now }).where(eq(agentMailDomains.id, row.domainId));
+      await db.update(agentAddresses).set({ updatedAt: now }).where(unmade);
+      return;
+    }
     if (!error.retryable) {
       await db.update(agentAddresses).set({ state: "failed", updatedAt: new Date() }).where(unmade);
     } else if (error.retryAfterMs) {
@@ -108,7 +123,7 @@ async function provision(db: Database, addressId: string, address: string) {
   if (!now) return releaseLate(db, { id: addressId, address: row.address, inboxId });
   // Renamed while it was made, when there was no inbox to rename yet.
   if (now.agent !== row.agent || now.workspace !== row.workspace) await enqueue(db, renameJob(addressId));
-  if (!now.isCurrent) await db.transaction((tx) => settleAddress(tx, { id: now.agentId, orgId: now.orgId }));
+  if (!now.isCurrent) await settle();
 }
 
 async function rename(db: Database, addressId: string) {

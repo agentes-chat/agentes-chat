@@ -17,6 +17,8 @@ interface FakeDomain {
   /** Another at every add. */
   key: string;
   verified: boolean;
+  /** MillionSend gave up on it: no look at its DNS verifies it any more. */
+  failed: boolean;
   receiving: boolean;
   createdAt: Date;
 }
@@ -146,6 +148,7 @@ export function createFakeMillionSend(options: { domain?: string; baseUrl?: stri
     region: "us-east-1",
     key: "home",
     verified: true,
+    failed: false,
     receiving: true,
     createdAt: new Date(),
   };
@@ -501,7 +504,7 @@ export function createFakeMillionSend(options: { domain?: string; baseUrl?: stri
     return {
       id: d.id,
       name: d.name,
-      status: d.verified ? "verified" : "pending",
+      status: d.failed ? "failed" : d.verified ? "verified" : "pending",
       created_at: d.createdAt.toISOString(),
       region: d.region,
       capabilities: { sending: "enabled", receiving: d.receiving ? "enabled" : "disabled" },
@@ -527,7 +530,7 @@ export function createFakeMillionSend(options: { domain?: string; baseUrl?: stri
       const waiting = wireDomain(d).records.filter(
         (r) => (r.record === "DKIM" || r.record === "SPF") && r.live !== "found",
       );
-      if (waiting.length === 0) d.verified = true;
+      d.verified = waiting.length === 0 && !d.failed;
     }
     if (method === "PATCH" && (body.capabilities as { receiving?: string } | undefined)?.receiving === "enabled") {
       if (!d.verified) return refusal(422, "validation_error", "Receiving needs a verified domain");
@@ -546,6 +549,7 @@ export function createFakeMillionSend(options: { domain?: string; baseUrl?: stri
       region: String(body.region),
       key: randomUUID(),
       verified: false,
+      failed: false,
       receiving: false,
       createdAt: new Date(),
     };

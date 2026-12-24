@@ -436,6 +436,8 @@ test("the agents' own email domain: added with its records, checked, used, remov
     expect(added.ok).toBe(true);
     expect(added.text).toContain("ms1._domainkey");
     ms.publish(added.data.records ?? added.data.item?.records);
+    // The look that made the records counts for ten seconds.
+    await t.db.update(schema.agentMailDomains).set({ checkedAt: null });
     expect((await domain("check")).text).toContain('"ready"');
     expect((await domain("use")).ok).toBe(true);
     expect(JSON.stringify(await read(app.access, "email_domain"))).toContain('"inUse":true');
