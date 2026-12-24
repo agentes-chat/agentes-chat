@@ -48,7 +48,7 @@ export { phone, Stacked, session };
 setupDom();
 
 const { act, cleanup, configure, fireEvent, render, within } = testing;
-const { ApiProvider } = await import("@agenteschat/client");
+const { ApiProvider, createSnapshot, readSnapshot } = await import("@agenteschat/client");
 const { busyRetryDelay, retryBusy } = await import("@agenteschat/client/lib/busy-retry");
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
 const { I18nextProvider } = await import("react-i18next");
@@ -120,7 +120,7 @@ function InWorkspace({ children }: { children: ReactNode }) {
  * Draws `ui` for the person `state` has signed in (the seed's: an owner of "Acme"), on its fake server. `server` changes
  * what that one answers; `width`: the window's (`phone.width`), `fontScale`: the system's text size; `seed: false` leaves
  * out the content it makes up (files, tasks, wiki pages); `retries`: a read that fails is tried again as in the app,
- * where without it it has failed for good.
+ * where without it it has failed for good; `kept`: what this phone saved (`saved`), there before the screen is.
  */
 export async function show(
   ui: ReactNode,
@@ -132,6 +132,7 @@ export async function show(
     fontScale?: number;
     seed?: boolean;
     retries?: boolean;
+    kept?: string;
   } = {},
 ) {
   const { state = seedState(), server, params = {} } = options;
@@ -153,6 +154,8 @@ export async function show(
       queries: { retry, retryDelay: busyRetryDelay, refetchOnWindowFocus: false, networkMode: "always" },
     },
   });
+  const snapshot = readSnapshot(options.kept ?? null);
+  if (snapshot) createSnapshot(client, NOT_SAVED).restoreSaved(snapshot);
   render(
     <ThemeProvider>
       <I18nextProvider i18n={i18n}>
@@ -180,7 +183,26 @@ export async function show(
     </ThemeProvider>,
   );
   await settle(8);
-  return { state, api, org: ORG_ID };
+  return { state, api, org: ORG_ID, client };
+}
+
+const NOT_SAVED = { read: async () => null, write: async () => {}, remove: async () => {} };
+
+/** What the phone saves of what `client` holds, as it does when the app leaves the screen. */
+export async function saved(client: InstanceType<typeof QueryClient>) {
+  let kept = "";
+  const write = async (value: string) => {
+    kept = value;
+  };
+  await createSnapshot(client, { ...NOT_SAVED, write }).flush();
+  return kept;
+}
+
+/** A server that hears every request and answers none. */
+export function silent(api: ApiClient) {
+  for (const part of Object.values(api) as Record<string, unknown>[])
+    for (const [name, call] of Object.entries(part))
+      if (typeof call === "function") part[name] = () => new Promise(() => {});
 }
 
 /** What is on screen, by role, name or text (Testing Library's queries). */

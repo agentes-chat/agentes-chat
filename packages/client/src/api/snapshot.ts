@@ -150,13 +150,15 @@ export function readSnapshot(raw: string | null, now = Date.now()): SavedSnapsho
  * `["org", orgId, <list>]`: the lists the shell and the chat need right away. Where I put the sidebar's tools too, and
  * the overview with its count of the approvals waiting for me, so no tool moves in once the server answers; my
  * favorites, whose strip over the phone's conversations came in with the server's answer and pushed every row down, one
- * of them maybe under a finger, and the last places I was, above them too; and how I look at Tarefas, so the board
- * doesn't open as the default and then turn into my list.
+ * of them maybe under a finger, and the last places I was, above them too; the agents' sectors, which part the phone's
+ * conversations and its agents; and how I look at Tarefas, so the board doesn't open as the default and then turn into
+ * my list.
  */
 const ORG_LISTS = new Set([
   "channels",
   "dms",
   "agents",
+  "agent-groups",
   "members",
   "team",
   "detail",
