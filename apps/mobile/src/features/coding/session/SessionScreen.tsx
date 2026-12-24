@@ -3,13 +3,13 @@ import {
   type CodingSessionView,
   type CodingStep,
   type CodingTask,
-  codingAppLabel,
   codingTaskView,
   type FlowDay,
   type FlowPart,
   linesOf,
   type SessionTalk,
   type Stretch,
+  sessionApp,
   sessionNow,
   sessionStopped,
   stepText,
@@ -78,7 +78,7 @@ export function SessionScreen({ id, opened }: { id: string; opened: SessionOpen 
   const [jump, setJump] = useState<Jump | null>(opened.at === undefined ? null : { at: opened.at, press: 0 });
   const openUrl = useOpenUrl();
   const { data, task, steps, live } = session;
-  const app = data ? codingAppLabel(data.provider) : "";
+  const app = data ? sessionApp(data).name : "";
   const url = data && codingTaskView(data).url;
   const { thread } = opened;
   const actions: HeaderAction[] = [];

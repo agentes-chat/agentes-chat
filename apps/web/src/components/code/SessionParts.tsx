@@ -1,17 +1,18 @@
 import {
   type CodingFile,
   type CodingTask,
-  codingAppLabel,
   linesOf,
   pullName,
   type Stretch,
+  sessionApp,
   sessionChecks,
   sessionPlace,
   sessionSize,
   stretchText,
 } from "@agenteschat/client";
-import { Icon, ProviderLogo } from "@agenteschat/ui";
+import { Icon } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
+import { SessionLogo } from "./SessionLogo";
 import "./session-parts.css";
 
 /** "+17 −5" */
@@ -30,9 +31,10 @@ export function LineCounts({ additions, deletions }: { additions: number; deleti
 /** Where the work is or, while the pointer rests on the trace, what that column holds. */
 export function SessionPlace({ task, peek }: { task: CodingTask; peek?: Stretch | null }) {
   const { t, i18n } = useTranslation();
+  const app = sessionApp(task);
   return (
     <span className="session-place" data-peek={peek ? "" : undefined}>
-      <ProviderLogo id={task.provider} size="xs" label={codingAppLabel(task.provider)} />
+      <SessionLogo app={app} label={app.name} />
       {peek ? (
         <span>
           {stretchText(t, i18n.language, peek)} <LineCounts {...linesOf(peek.steps)} />

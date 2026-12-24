@@ -1,4 +1,3 @@
-import type { CodingTask } from "@agenteschat/client";
 import type { ChatStyle } from "@agenteschat/client/lib/chat-look";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
@@ -419,7 +418,7 @@ export const DecidedInComfortable: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${
   play: settled,
 });
 
-function codingTask(over: Partial<CodingTask>) {
+function codingTask(over: Parameters<typeof codingConversation>[0]) {
   return screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}?thread=coding`, codingConversation(over));
 }
 

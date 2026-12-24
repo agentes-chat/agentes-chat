@@ -1,10 +1,10 @@
 import {
   type CodingSessionView,
   type CodingTask,
-  codingAppLabel,
   codingIndicator,
   codingQuestion,
   codingTaskView,
+  sessionApp,
   sessionNow,
   sessionResult,
   sessionStopped,
@@ -91,7 +91,7 @@ function Live({
   const { t, i18n } = useTranslation();
   const reduced = useReducedMotion();
   const { act, steps, live, files, read } = session;
-  const app = codingAppLabel(data.provider);
+  const app = sessionApp(data).name;
   const view = codingTaskView(data, readOnly);
   const { state } = data;
   const now = sessionNow(t, data, steps);

@@ -2,13 +2,13 @@ import {
   type CodingNote,
   type CodingStep,
   type CodingTask,
-  codingAppLabel,
   codingTaskView,
   type FlowDay,
   type FlowPart,
   linesOf,
   type SessionTalk,
   type Stretch,
+  sessionApp,
   sessionNow,
   sessionStopped,
   stepText,
@@ -59,7 +59,7 @@ export function CodingPanel({
   const [peek, setPeek] = useState<Stretch | null>(null);
   useEscClose(onClose);
   const { data, task, steps, live } = session;
-  const app = data ? codingAppLabel(data.provider) : "";
+  const app = data ? sessionApp(data).name : "";
   const url = data && codingTaskView(data).url;
   const { onThread } = opened;
   const waiting = data?.state === "waiting";
@@ -71,7 +71,7 @@ export function CodingPanel({
     >
       <header className="coding-panel__head">
         <div className="coding-panel__title">
-          <div className="ac-actline">
+          <div className="ac-actline coding-panel__words">
             <h2>{data?.title ?? t("coding.sessions")}</h2>
             <span className="ac-acts">
               {onThread && (

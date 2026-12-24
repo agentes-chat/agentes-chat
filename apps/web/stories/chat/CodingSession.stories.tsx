@@ -183,6 +183,10 @@ export const PanelReview: StoryObj = {
 export const PanelDays: StoryObj = { ...panel(LONG()), tags: ["narrow"] };
 export const PanelOrca: StoryObj = panel(ORCA);
 
+/** An app nobody here adapted, by the JSON its server declares. */
+const RUNS = { id: null, name: "Acme Runs", icon: null };
+const T3 = { id: "t3" as const, name: "T3 Code", icon: null };
+
 /** A person names one of their own sessions: its title and how it stands, in the sentence. */
 export const Mentioned: StoryObj = screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
   state: (s: FakeState) => {
@@ -191,8 +195,8 @@ export const Mentioned: StoryObj = screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
       said("named", me, "Before @cart-coupon goes in, can someone look at the shipping rule in @new-cart?", 3, {
         meta: {
           codingRefs: {
-            "cart-coupon": { id: "cart", title: "Coupon lost when a quantity changes" },
-            "new-cart": { id: "long", title: "Move the checkout to the new cart" },
+            "cart-coupon": { id: "cart", title: "Coupon lost when a quantity changes", app: T3 },
+            "new-cart": { id: "long", title: "Move the checkout to the new cart", app: RUNS },
           },
         },
       }),
@@ -203,7 +207,7 @@ export const Mentioned: StoryObj = screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
     const long = LONG();
     withSessions(api, [
       { ...WORKING, task: { ...WORKING.task, kind: "link", threadId: null } },
-      { ...long, task: { ...long.task, id: "long", kind: "link", threadId: null } },
+      { ...long, task: { ...long.task, id: "long", kind: "link", threadId: null, provider: "mcp", app: RUNS } },
     ]);
   },
   play: async () => {
@@ -212,11 +216,13 @@ export const Mentioned: StoryObj = screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
   },
 });
 
-/** "@" lists the person's sessions after the people and agents. */
+/** "@" lists the person's sessions after the people and agents, app by app: T3 Code's, and those of a server that
+ * only declares it has some. */
 export const MentionMenu: StoryObj = screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
   prepare: (api) => {
     const own = [WORKING, LONG(), ASKING].map(({ task }, i) => ({
-      connectionId: "t3",
+      connectionId: i === 2 ? "runs" : "t3",
+      app: i === 2 ? RUNS : T3,
       id: `s${i}`,
       handle: ["cart-coupon", "new-cart", "receipts-pdf"][i] ?? "",
       title: i === 2 ? "Export receipts as PDF" : task.title,

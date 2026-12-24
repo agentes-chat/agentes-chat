@@ -21,7 +21,7 @@
 }
 .coding-file + .coding-file > .coding-file__head,
 .coding-files__list > .coding-files__more {
-  border-top: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 var(--line);
 }
 /* The list clips at its rounded edge: a row's focus ring goes inside, round where the list is. */
 .coding-files__list > :first-child > .coding-file__head {
@@ -33,7 +33,7 @@
   border-end-start-radius: var(--radius-lg);
   border-end-end-radius: var(--radius-lg);
 }
-html:not([data-pointer]) .coding-files__list button:not(.ac-btn--sm):focus-visible {
+html:not([data-pointer]) .coding-files__list :is(.coding-file__head, .coding-files__more):focus-visible {
   outline: none;
   box-shadow: var(--focus-ring-inset);
 }
@@ -44,13 +44,14 @@ html:not([data-pointer]) .coding-files__list button:not(.ac-btn--sm):focus-visib
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
+  --file-line: 20px;
   width: 100%;
   min-height: var(--control-h-md);
-  padding: calc((var(--control-h-md) - 20px) / 2) var(--space-3);
+  padding: calc((var(--control-h-md) - var(--file-line)) / 2) var(--space-3);
   background: var(--pane);
   color: var(--muted);
   font-size: var(--text-sm);
-  line-height: 20px;
+  line-height: var(--file-line);
   text-align: start;
   white-space: normal;
   cursor: pointer;
@@ -61,7 +62,7 @@ html:not([data-pointer]) .coding-files__list button:not(.ac-btn--sm):focus-visib
 }
 .coding-file__head > svg {
   flex: none;
-  translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
+  translate: 0 calc(var(--file-line) / 2 - var(--cap-mid) - 50%);
 }
 .coding-file__path {
   min-width: 0;

@@ -165,6 +165,7 @@ test("a person mentions one of their sessions, and the message carries which one
           project: "acme/shop",
           state: "working",
           updatedAt: new Date().toISOString(),
+          app: { id: "t3", name: "T3 Code", icon: null },
         },
       ],
     });
@@ -197,7 +198,11 @@ test("a mentioned session shows its title in the sentence and opens from it", as
       const named = state.messages.at(-1);
       if (named) {
         named.body = "Look at @the-cart before lunch";
-        named.meta = { codingRefs: { "the-cart": { id: "cart", title: "Fix the cart total" } } };
+        named.meta = {
+          codingRefs: {
+            "the-cart": { id: "cart", title: "Fix the cart total", app: { id: "t3", name: "T3 Code", icon: null } },
+          },
+        };
       }
     },
   );

@@ -1,12 +1,12 @@
 import {
   type CodingSessionView,
   type CodingTask,
-  codingAppLabel,
   codingIndicator,
   codingQuestion,
   codingTaskView,
   type Message,
   type Stretch,
+  sessionApp,
   sessionMs,
   sessionNow,
   sessionResult,
@@ -93,7 +93,7 @@ function SessionCard({
   const openSession = useOpenCodingSession();
   const [peek, setPeek] = useState<Stretch | null>(null);
   const { act, steps, live, files, read } = session;
-  const app = codingAppLabel(data.provider);
+  const app = sessionApp(data).name;
   const view = codingTaskView(data, readOnly);
   const { state } = data;
   const now = sessionNow(t, data, steps);

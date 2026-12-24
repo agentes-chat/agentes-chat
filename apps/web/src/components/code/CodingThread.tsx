@@ -8,18 +8,20 @@ import {
   codingRequest,
   codingStatus,
   codingTaskView,
+  sessionApp,
   useCachedMessages,
   useCodingTask,
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { formatTime } from "@agenteschat/client/lib/format";
-import { Button, Icon, Message, MessageText, ProviderLogo } from "@agenteschat/ui";
+import { Button, Icon, Message, MessageText } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
 import { MessageBody } from "@/chat/MessageBody";
 import { ActorAvatar, AgentAvatar } from "@/components/AgentAvatar";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { CodingIndicator } from "./CodingIndicator";
+import { SessionLogo } from "./SessionLogo";
 import { useOpenCodingSession } from "./session-context";
 import "./coding-thread.css";
 
@@ -122,7 +124,7 @@ export function CodingNextAction({
   if (progress)
     return (
       <div className="coding-next" role="status">
-        <ProviderLogo id={data.provider} size="xs" />
+        <SessionLogo app={sessionApp(data)} />
         <span>{progress}</span>
       </div>
     );

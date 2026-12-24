@@ -1,18 +1,20 @@
 import {
   type CodingMention,
   type CodingTask,
-  codingAppLabel,
   codingStateKeys,
+  type SessionApp,
   type Stretch,
+  sessionApp,
   sessionNow,
   useCodingSession,
 } from "@agenteschat/client";
-import { Button, Icon, Mention, PixelSpinner, Popover, ProviderLogo, useHoverCard } from "@agenteschat/ui";
+import { Button, Icon, Mention, PixelSpinner, Popover, useHoverCard } from "@agenteschat/ui";
 import { type MouseEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { HOVER_OPEN_MS } from "@/components/ProfileCard";
 import { SessionTime } from "./CodingTaskCard";
+import { SessionLogo } from "./SessionLogo";
 import { ChecksFact, FilesFact, SessionPlace } from "./SessionParts";
 import { SessionTrace } from "./SessionTrace";
 import { useOpenCodingSession } from "./session-context";
@@ -21,24 +23,24 @@ import "./coding-ref.css";
 /** `@session` in a message. Its title is there from the moment the message is sent, and how it stands once read. */
 export function CodingRef({ mention, readOnly }: { mention: CodingMention; readOnly: boolean }) {
   return mention.id ? (
-    <LiveRef id={mention.id} title={mention.title} readOnly={readOnly} />
+    <LiveRef id={mention.id} title={mention.title} app={mention.app} readOnly={readOnly} />
   ) : (
-    <NamedRef title={mention.title} />
+    <NamedRef title={mention.title} app={mention.app} />
   );
 }
 
-/** The session by its name alone. Only T3 Code's sessions are mentioned. */
-const NamedRef = ({ title }: { title: string }) => (
+/** The session by its name alone. */
+const NamedRef = ({ title, app }: { title: string; app: SessionApp }) => (
   <Mention>
     <span className="coding-ref__sign">
-      <ProviderLogo id="t3" size="xs" />
+      <SessionLogo app={app} />
     </span>
     {title}
   </Mention>
 );
 
 /** How the session stands, live. Its card on hover, all of it on a press. */
-function LiveRef({ id, title, readOnly }: { id: string; title: string; readOnly: boolean }) {
+function LiveRef({ id, title, app, readOnly }: { id: string; title: string; app: SessionApp; readOnly: boolean }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const session = useCodingSession(org.id, id);
@@ -46,8 +48,7 @@ function LiveRef({ id, title, readOnly }: { id: string; title: string; readOnly:
   const card = useHoverCard(HOVER_OPEN_MS);
   const [peek, setPeek] = useState<Stretch | null>(null);
   const { data, steps, live, files } = session;
-  if (!data) return <NamedRef title={title} />;
-  const app = codingAppLabel(data.provider);
+  if (!data) return <NamedRef title={title} app={app} />;
   const state = data.prState === "merged" ? t("coding.session.merged") : t(codingStateKeys[data.state]);
   const open = (at?: number) => {
     card.close();
@@ -66,7 +67,7 @@ function LiveRef({ id, title, readOnly }: { id: string; title: string; readOnly:
         <Button
           variant="bare"
           className="coding-ref"
-          aria-label={[data.title, app, state].join(" · ")}
+          aria-label={[data.title, sessionApp(data).name, state].join(" · ")}
           // Before the hover card's own press, which would pin the card instead of opening the session.
           onClick={(e: MouseEvent) => {
             e.preventDefault();
@@ -75,7 +76,7 @@ function LiveRef({ id, title, readOnly }: { id: string; title: string; readOnly:
         >
           <Mention>
             <span className="coding-ref__sign">
-              <ProviderLogo id={data.provider} size="xs" />
+              <SessionLogo app={sessionApp(data)} />
             </span>
             {data.title}
             <Standing data={data} live={live} />

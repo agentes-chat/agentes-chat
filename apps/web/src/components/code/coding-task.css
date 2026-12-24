@@ -47,12 +47,12 @@
 .coding-card__title > svg {
   flex: none;
   /* On the first line's capitals, however many lines the title takes. */
-  translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
+  translate: 0 calc(11px - var(--cap-mid) - 50%);
   transition: translate var(--dur-fast);
 }
 .coding-card__head:hover .coding-card__title > svg {
   color: var(--ink);
-  translate: 2px calc(0.5lh - var(--cap-mid) - 50%);
+  translate: 2px calc(11px - var(--cap-mid) - 50%);
 }
 .coding-card:not(:has(.session-trace)) .coding-card__head {
   margin-bottom: var(--space-3);

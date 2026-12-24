@@ -186,6 +186,7 @@ test("a person names one of their sessions with @, and the message carries which
           project: "acme/shop",
           state: "working",
           updatedAt: new Date().toISOString(),
+          app: { id: "t3", name: "T3 Code", icon: null },
         },
       ],
     });
@@ -217,7 +218,11 @@ test("a session named in a message says its title and opens from there", async (
   state.messages = [
     message({
       body: "Look at @the-cart before lunch",
-      meta: { codingRefs: { "the-cart": { id: "cart", title: "Fix the cart total" } } },
+      meta: {
+        codingRefs: {
+          "the-cart": { id: "cart", title: "Fix the cart total", app: { id: "t3", name: "T3 Code", icon: null } },
+        },
+      },
     }),
   ];
   await openChat({ state, server });

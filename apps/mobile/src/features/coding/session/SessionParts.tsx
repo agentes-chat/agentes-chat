@@ -2,10 +2,10 @@ import {
   type CodingFile,
   type CodingSessionView,
   type CodingTask,
-  codingAppLabel,
   linesOf,
   pullName,
   type Stretch,
+  sessionApp,
   sessionChecks,
   sessionMs,
   sessionPlace,
@@ -15,9 +15,10 @@ import {
 import { durationText, formatInt } from "@agenteschat/client/lib/format";
 import { useTranslation } from "react-i18next";
 import { Linking, StyleSheet, View } from "react-native";
-import { Icon, type IconName, PressScale, ProviderLogo, Text, TOUCH, useToast } from "@/ui";
+import { Icon, type IconName, PressScale, Text, TOUCH, useToast } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { useColors, useNow } from "../../shared/hooks";
+import { SessionLogo } from "./SessionLogo";
 
 /** "+17 −5", inside a line of words or alone. */
 export function LineCounts({ additions, deletions }: { additions: number; deletions: number }) {
@@ -42,7 +43,7 @@ export function SessionPlace({ task, peek }: { task: CodingTask; peek?: Stretch 
   const { t, i18n } = useTranslation();
   return (
     <View style={styles.place}>
-      <ProviderLogo id={task.provider} size="xs" label={codingAppLabel(task.provider)} />
+      <SessionLogo app={sessionApp(task)} label={sessionApp(task).name} />
       <Text variant="footnote" tone={peek ? "ink" : "muted"} numberOfLines={1} style={styles.shrink}>
         {peek ? stretchText(t, i18n.language, peek) : sessionPlace(task)}
       </Text>

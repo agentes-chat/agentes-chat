@@ -1,5 +1,4 @@
 import {
-  codingAppLabel,
   codingStateKeys,
   keys,
   sessionsNamed,
@@ -13,7 +12,8 @@ import { Fragment, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Text as RNText, StyleSheet, View } from "react-native";
 import Animated, { FadeInDown, FadeOut } from "react-native-reanimated";
-import { Icon, OPTION_ROW, PressScale, ProviderLogo, RowPressable, Text, useTheme, useToast } from "@/ui";
+import { Icon, OPTION_ROW, PressScale, RowPressable, Text, useTheme, useToast } from "@/ui";
+import { SessionLogo } from "../coding/session/SessionLogo";
 import { Face } from "../shared/Face";
 import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { type MentionOption, mentionOptions, splitMatch } from "./mentions";
@@ -33,9 +33,8 @@ export function useMentionMembers(channelId: string, enabled: boolean): Readonly
 /**
  * The "@" picker: a floating card above the composer with "Neste canal" and
  * "Fora do canal", faces, the matched part underlined, "@handle · role". Tapping a row inserts "@handle ";
- * an agent outside the channel offers "Adicionar" (adds it, then inserts). Under them, my own T3 Code sessions, for who
- * connected it. Nothing when nobody matches. Its rows are
- * OptionRows, every one one size: the face 24, the name and, muted on its line, the handle and the role.
+ * an agent outside the channel offers "Adicionar" (adds it, then inserts). Under them, my own coding sessions, by app,
+ * for who connected one. Nothing when nobody matches. Its rows are OptionRows, every one one size: the face 24, the name and, muted on its line, the handle and the role.
  */
 export function MentionPicker({
   query,
@@ -176,9 +175,9 @@ export function MentionPicker({
       })}
       {sessions.map((s, i) => (
         <Fragment key={`${s.connectionId}:${s.id}`}>
-          {i === 0 ? (
+          {s.app.name !== sessions[i - 1]?.app.name ? (
             <Text variant="caption" style={[styles.heading, { color: c.faint }]}>
-              {t("coding.session.mine", { app: codingAppLabel("t3") })}
+              {t("coding.session.mine", { app: s.app.name })}
             </Text>
           ) : null}
           <RowPressable
@@ -187,9 +186,11 @@ export function MentionPicker({
             accessibilityLabel={[s.title, s.project, t(codingStateKeys[s.state])].filter(Boolean).join(", ")}
             style={styles.row}
           >
-            {i > 0 ? <View style={[styles.divider, { backgroundColor: c.line2 }]} /> : null}
+            {s.app.name === sessions[i - 1]?.app.name ? (
+              <View style={[styles.divider, { backgroundColor: c.line2 }]} />
+            ) : null}
             <View style={styles.app}>
-              <ProviderLogo id="t3" size="xs" />
+              <SessionLogo app={s.app} />
             </View>
             {/* A title takes the line whole: where it is and how it stands go under it. */}
             <View style={styles.tx}>

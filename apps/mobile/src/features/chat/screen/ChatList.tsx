@@ -31,12 +31,13 @@ import { StickerStageContext } from "@/agent/StickerCanvas";
 import { chatOpenShown } from "@/lib/perf";
 import { chatShown, markChatOpening, noteChatOpening, noteChatOpeningValue, PERF_BENCH } from "@/lib/perf-bench";
 import { useScreenReaderOn } from "@/lib/screen-reader";
-import { ProviderLogo, Text } from "@/ui";
+import { Text } from "@/ui";
 import { chatScrollAnchor } from "@/ui/EdgeBlur";
 import { SPACE } from "@/ui/rhythm";
 import { AgentSetupIntro } from "../../agents/setup/SetupCard";
 import { BrowserCard, BrowserRunCard } from "../../browser/BrowserCard";
 import { CodeOrigin } from "../../coding/Origin";
+import { SessionLogo } from "../../coding/session/SessionLogo";
 import { ImageMaking } from "../../files/ImageMaking";
 import { FileOrigin } from "../../live-files/talk/AboutLine";
 import { QueueWaitRow } from "../../queue/parts";
@@ -983,7 +984,7 @@ export function ChatList({
         case "codingProgress":
           return (
             <View style={[cardRow, styles.codingProgress]} accessibilityLiveRegion="polite">
-              <ProviderLogo id={item.provider} size="xs" />
+              <SessionLogo app={item.app} />
               <Text variant="footnote" tone="muted" style={{ flexShrink: 1 }}>
                 {item.text}
               </Text>

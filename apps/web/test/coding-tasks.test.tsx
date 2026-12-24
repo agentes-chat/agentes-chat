@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import type { CodingAction, CodingTarget, CodingTask } from "@agenteschat/client";
+import type { CodingAction, CodingProvider, CodingTarget, CodingTask } from "@agenteschat/client";
 import { cleanup, within } from "@testing-library/react";
 import { finishWho } from "./catalog";
 import { ADA_ID, createFakeApi, ENG_ID, meWithRole, ORG_ID, seedState } from "./fake-api";
@@ -412,7 +412,7 @@ test("two native coding threads keep their drafts, replies and destinations sepa
   localStorage.clear();
   const state = seedState();
   const api = createFakeApi(state);
-  const tasks: CodingTask[] = ["coupon", "receipt"].map((id, i) => ({
+  const tasks: (CodingTask & { provider: CodingProvider })[] = ["coupon", "receipt"].map((id, i) => ({
     id,
     threadId: `root-${id}`,
     title: i ? "Fix receipt" : "Fix coupon",

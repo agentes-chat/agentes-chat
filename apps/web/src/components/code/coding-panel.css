@@ -24,7 +24,7 @@
   line-height: 32px;
   overflow-wrap: anywhere;
 }
-.coding-panel__title > .ac-actline {
+.coding-panel__words {
   flex: 1 1 0%;
 }
 .coding-panel__title > :last-child,
