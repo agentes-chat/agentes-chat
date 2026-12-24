@@ -14,9 +14,12 @@ import {
   runSteps,
   spelledOut,
 } from "@agenteschat/adapters/browser-device";
+import type { Judge } from "../judge";
 import { ownerApprovers } from "../personal-use";
+import { createTargetCache } from "../screen/targets";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
+import { findable, sendFinding } from "./device-find";
 import { browsersForRun, callPersonalBrowser, type RunBrowser } from "./device-link";
 import { steppedDriver } from "./device-plan";
 import { browserDeviceView, shownName } from "./devices";
@@ -82,7 +85,14 @@ function pick(browsers: RunBrowser[], wanted: unknown): RunBrowser | undefined {
 }
 
 /** Separate from browser_* so an ordinary browser plan, web fetch or screenshot cannot select a person's session. */
-export function createPersonalBrowserToolSource(options: { pubsub: PubSub; secret: string }): ToolSource {
+export function createPersonalBrowserToolSource(options: {
+  pubsub: PubSub;
+  secret: string;
+  /** Finds a control by meaning when the page has no such name. Asked only while `finds` says it can answer. */
+  judge?: Judge;
+  finds?: () => boolean;
+}): ToolSource {
+  const cache = createTargetCache();
   return {
     name: "personal-browser",
     async tools(ctx) {
@@ -123,7 +133,7 @@ export function createPersonalBrowserToolSource(options: { pubsub: PubSub; secre
             alone: {
               type: "boolean",
               description:
-                "With steps, in a tab other agents use too: true when a step depends on something the page has one of for everybody, such as a selection, a playhead, a cursor position, a side panel or an open menu (video, image, slide, sheet and document editors). The others wait until these steps end. Somebody else moves it between your calls, and a menu you leave open is closed for the next one: open or select what you work on and change it all in this call, naming controls with on, since a ref dies when they select something else.",
+                "With steps, in a tab other agents use too: true when a step depends on something the page has one of for everybody, such as a selection, a playhead, a cursor position, a side panel or an open menu (video, image, slide, sheet and document editors). The others wait until these steps end. Somebody else moves it between your calls, and a menu you leave open is closed for the next one: open or select what you work on and change it all in this call.",
             },
             deviceId: { ...handle, description: "Browser id from devices." },
             ...fields,
@@ -182,9 +192,12 @@ export function createPersonalBrowserToolSource(options: { pubsub: PubSub; secre
             callPersonalBrowser({ db: call.db, ...options }, call, picked.device.id, command, picked);
           const plans = picked.device.protocol >= BROWSER_PROTOCOL;
           const single = !plans && plan.steps.length === 1 && plan.steps[0] && browserCommand(plan.steps[0]);
-          const answer = await (plans || single
-            ? send(single || plan)
-            : runSteps(steppedDriver(send, Date.now() + 110_000), plan));
+          const { judge, finds } = options;
+          const answer = await (plans && judge && finds?.() && findable(plan)
+            ? sendFinding(send, plan, { judge, cache, orgId: call.orgId, agentId: call.agentId, runId: call.runId })
+            : plans || single
+              ? send(single || plan)
+              : runSteps(steppedDriver(send, Date.now() + 110_000), plan));
           const done = answer.text && untrustedBlock("personal browser", answer.text, DEVICE_LIMITS.text);
           const { hold } = answer;
           // A second card can't open from an approved call: its result goes to the agent, who asks again from there.

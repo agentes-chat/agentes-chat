@@ -185,6 +185,12 @@ const Hold = z.object({
   step: z.number().int().min(0).max(PLAN_STEPS),
   tab: z.string().max(64).optional(),
 });
+const Miss = z.object({
+  step: z.number().int().min(0).max(PLAN_STEPS),
+  tab: z.string().max(64),
+  url: z.string().max(DEVICE_LIMITS.url),
+  controls: z.string().max(DEVICE_LIMITS.text),
+});
 const Answer = z
   .object({
     ok: z.boolean(),
@@ -196,6 +202,7 @@ const Answer = z
       .regex(/^[a-zA-Z0-9+/]+=*$/)
       .optional(),
     hold: Hold.optional().openapi({ description: "The plan stopped before this action, which a person decides." }),
+    miss: Miss.optional().openapi({ description: "No one control has the name this step gives." }),
   })
   .strict();
 type ExtensionEnv = { Variables: { device: BrowserDeviceRow } };

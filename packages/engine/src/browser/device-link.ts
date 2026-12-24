@@ -361,8 +361,10 @@ export async function answerBrowserAction(
   const crypt = box(deps.secret, call);
   const command = crypt.open<Request>("request", call.command);
   const plan = command.action === "plan" ? command : null;
-  const { hold } = answer;
-  if (hold && (answer.ok || !plan || hold.step >= plan.steps.length)) throw new ValidationError("Unexpected decision");
+  const { hold, miss } = answer;
+  for (const stop of [hold, miss])
+    if (stop && (answer.ok || !plan || stop.step >= plan.steps.length))
+      throw new ValidationError("Unexpected decision");
   const pictures = plan ? plan.steps.some((s) => s.action === "screenshot") : command.action === "screenshot";
   if (answer.image !== undefined && (!answer.ok || !pictures)) throw new ValidationError("Unexpected image");
   if (answer.text.length > DEVICE_LIMITS.text) throw new ValidationError("The answer is too long");

@@ -64,6 +64,8 @@ export interface BrowserPlan {
   steps: PlanStep[];
   /** Nobody else acts in the tab until it ends: the page has one selection, or one open menu, for all of them. */
   alone?: boolean;
+  /** A control nobody finds by its name comes back at once as `BrowserMiss`: the server knows whom to ask. */
+  ask?: boolean;
   /** The `BrowserHold` a person approved: do exactly that action first, if the page still shows what they saw. */
   resume?: string;
 }
@@ -95,6 +97,16 @@ export interface BrowserHold {
   tab?: string;
 }
 
+/** The step that names a control no page's name matches, or several do, with the controls there are. */
+export interface BrowserMiss {
+  /** Its place among the plan's steps. It and those after it haven't run. */
+  step: number;
+  tab: string;
+  /** The page's address. */
+  url: string;
+  /** The page's list of controls, a line each. */
+  controls: string;
+}
 export interface BrowserAnswer {
   ok: boolean;
   text: string;
@@ -102,6 +114,8 @@ export interface BrowserAnswer {
   image?: string;
   /** With `ok` false: the plan stopped before this action, which a person decides. */
   hold?: BrowserHold;
+  /** With `ok` false, of a plan that said `ask`. */
+  miss?: BrowserMiss;
 }
 
 export interface BrowserAgent {
@@ -264,7 +278,7 @@ export const badStep = (steps: PlanStep[]) => steps.findIndex((step) => !stepCom
 /** The same narrowing for a whole plan, on both sides of the link. */
 export function browserPlan(input: unknown): BrowserPlan | null {
   if (!input || typeof input !== "object") return null;
-  const { action, tab, steps, resume, alone } = input as Record<string, unknown>;
+  const { action, tab, steps, resume, alone, ask } = input as Record<string, unknown>;
   if (action !== "plan" || !Array.isArray(steps) || steps.length > PLAN_STEPS || (!steps.length && !resume))
     return null;
   if ((tab !== undefined && !handle(tab)) || (resume !== undefined && !handle(resume))) return null;
@@ -274,6 +288,7 @@ export function browserPlan(input: unknown): BrowserPlan | null {
     steps,
     ...(tab === undefined ? {} : { tab }),
     ...(alone === true ? { alone } : {}),
+    ...(ask === true ? { ask } : {}),
     ...(resume === undefined ? {} : { resume }),
   };
 }
@@ -318,6 +333,7 @@ export async function runSteps(driver: PlanDriver, plan: BrowserPlan): Promise<B
   let changed = false;
   let ok = true;
   let hold: BrowserHold | undefined;
+  let miss: BrowserMiss | undefined;
   for (const [i, { step, resume }] of queue.entries()) {
     const { answer, tab: next }: StepResult =
       driver.left() > 0
@@ -337,6 +353,8 @@ export async function runSteps(driver: PlanDriver, plan: BrowserPlan): Promise<B
     hold = answer.hold && { ...answer.hold, step: i - (plan.resume ? 1 : 0), ...(tab ? { tab } : {}) };
     const rest = queue.length - i - 1;
     if (hold) break;
+    miss = answer.miss && { ...answer.miss, step: i - (plan.resume ? 1 : 0) };
+    if (miss) break;
     const which = typeof step.on === "string" ? ` “${step.on}”` : "";
     stopped = single ? text : `Stopped at ${step.action}${which}: ${text}`;
     if (rest) stopped += `\n${rest} more ${rest === 1 ? "step" : "steps"} didn't run.`;
@@ -345,7 +363,7 @@ export async function runSteps(driver: PlanDriver, plan: BrowserPlan): Promise<B
   const lines = [...inFewWords(done), ...(stopped ? [stopped] : [])];
   const said = lines.join("\n");
   // After a failure too: the page as it is is what the agent needs to go on.
-  if (tab && !hold && (changed || !ok) && driver.left() > 0) {
+  if (tab && !hold && !miss && (changed || !ok) && driver.left() > 0) {
     const page = await driver.look(tab, DEVICE_LIMITS.text - Math.min(said.length, DEVICE_LIMITS.text / 2) - 2);
     if (page.ok) lines.push(page.text);
   }
@@ -354,5 +372,6 @@ export async function runSteps(driver: PlanDriver, plan: BrowserPlan): Promise<B
     text: lines.join("\n").slice(0, DEVICE_LIMITS.text),
     ...(image && ok ? { image } : {}),
     ...(hold ? { hold } : {}),
+    ...(miss ? { miss } : {}),
   };
 }

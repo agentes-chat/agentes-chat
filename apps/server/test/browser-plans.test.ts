@@ -8,8 +8,8 @@ let t: TestServer;
 afterEach(async () => {
   await t.close();
 });
-async function setup(agents?: string[]) {
-  const fixture = await browserFixture(agents);
+async function setup(agents?: string[], options?: Parameters<typeof browserFixture>[1]) {
+  const fixture = await browserFixture(agents, options);
   ({ t } = fixture);
   // It says how it takes work before the first command.
   await fixture.poll();
@@ -179,4 +179,50 @@ test("a step with a list of names reaches the browser as all its clicks, and too
   await asked;
   const refused = await invoke({ tab: "beat", steps: [{ action: "click", on: "Kick, step {1-900}" }] });
   expect(refused).toMatchObject({ type: "result", output: { isError: true } });
+}, 30_000);
+
+test("a control named in other words is found by meaning, and the plan goes on without the agent", async () => {
+  const picks: Record<string, string> = { "Save the product": "e2" };
+  const { working, poll, answer } = await setup([], {
+    judge: (kind, id, state) => {
+      if (kind !== "screen_target") return undefined;
+      const pick = picks[String(state.target)];
+      return id === "which" ? (pick ?? "none") : id === "present" && pick ? 1 : 0;
+    },
+  });
+  const { invoke } = await working();
+  const steps = [
+    { action: "fill", on: "Nome", text: "Vaso" },
+    { action: "click", on: "Save the product" },
+    { action: "click", on: "Fly to the moon" },
+    { action: "wait", text: "Salvo" },
+  ];
+  const asked = invoke({ steps, tab: "shop" });
+  const next = async () => {
+    const [offer] = (await poll({ wait: true })).offers;
+    if (!offer) throw new Error("no work");
+    return { id: offer.id, plan: planOf(offer) };
+  };
+  const miss = (step: number) => ({
+    step,
+    tab: "shop",
+    url: "https://shop.example.com/new",
+    controls: 'e1 text "Nome" = "Vaso"\ne2 button "Salvar produto"\ne3 button "Sair"',
+  });
+  const first = await next();
+  expect(first.plan.ask).toBe(true);
+  await answer(first.id, { ok: false, text: "Filled “Nome”.", miss: miss(1) });
+  const second = await next();
+  expect(second.plan.steps).toEqual([{ action: "click", ref: "e2" }, ...steps.slice(2)]);
+  // Nothing there is what the next one names: the page is waited for as long as ever, and says so itself.
+  await answer(second.id, { ok: false, text: "Clicked “Salvar produto”.", miss: miss(1) });
+  const third = await next();
+  expect(third.plan).toMatchObject({ tab: "shop", steps: steps.slice(2) });
+  expect(third.plan.ask).toBeFalsy();
+  await answer(third.id, { ok: false, text: "No control is named “Fly to the moon”." });
+  const result = await asked;
+  if (result.type !== "result") throw new Error(result.type);
+  expect(result.output.isError).toBe(true);
+  for (const words of ["Filled “Nome”.", "“Save the product” is", "Clicked “Salvar produto”.", "Fly to the moon"])
+    expect(result.output.content).toContain(words);
 }, 30_000);
