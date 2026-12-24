@@ -1,13 +1,13 @@
-/** A participant row of a call, as the server and the phone's own types both carry it. */
-interface Participant {
-  kind: string;
-  id: string;
-  state: string;
-}
+import { callIdentity } from "./call-card";
+import type { CallSeatState } from "./call-seat";
 
-/** Already in the call, or on their way (a person it rings, an agent that joins): inviting them again would do nothing. */
-export type InviteBusy = "in" | "ringing" | "joining";
-const isBusy = (state: string): state is InviteBusy => state === "in" || state === "ringing" || state === "joining";
+/** What the list says of who has a seat already, being called too: inviting them again would do nothing. */
+export const INVITE_BUSY_KEY = {
+  calling: "call.ringing",
+  connecting: "call.connecting",
+  back: "call.inviteIn",
+  in: "call.inviteIn",
+} as const satisfies Record<CallSeatState, string>;
 
 /**
  * Who "Invite" in a call offers (ADR 0298), on the web and the phone: the conversation's people, or everyone when I
@@ -28,26 +28,25 @@ export function callInvitees<P extends { userId: string }, A extends { id: strin
   dm: boolean;
   /** This server takes guests in a direct call (`CallsAvailability.guests`). */
   guests: boolean;
-  participants: readonly Participant[];
-  /** Agents already in the call's media (before the call's row says so). */
-  present?: ReadonlySet<string>;
+  /** Everyone's seat in the call (`callSeats`). */
+  seats: ReadonlyMap<string, CallSeatState>;
 }): {
   people: (P & { joins: boolean; guest: boolean })[];
   agents: A[];
-  here: { people: (P & { busy: InviteBusy })[]; agents: (A & { busy: InviteBusy })[] };
+  here: { people: (P & { busy: CallSeatState })[]; agents: (A & { busy: CallSeatState })[] };
 } {
-  const busy = new Map(input.participants.flatMap((p) => (isBusy(p.state) ? [[`${p.kind}:${p.id}`, p.state]] : [])));
-  const agentBusy = (id: string) => (input.present?.has(id) ? "in" : busy.get(`agent:${id}`));
+  const personBusy = (id: string) => input.seats.get(callIdentity("person", id));
+  const agentBusy = (id: string) => input.seats.get(callIdentity("agent", id));
   const members = new Set((input.members ?? []).filter((m) => m.type === "person").map((m) => m.id));
   const guests = input.dm && input.guests && input.members != null;
-  const others = input.people.filter((p) => p.userId !== input.me && !busy.has(`person:${p.userId}`));
+  const others = input.people.filter((p) => p.userId !== input.me && !personBusy(p.userId));
   const outside = others.filter((p) => !members.has(p.userId));
   const people = [
     ...others.filter((p) => members.has(p.userId)).map((p) => ({ ...p, joins: false, guest: false })),
     ...(guests || input.mayAdd ? outside.map((p) => ({ ...p, joins: !guests, guest: guests })) : []),
   ];
   const agents = input.agents.filter((a) => !agentBusy(a.id));
-  const here = <T>(list: readonly T[], of: (one: T) => InviteBusy | undefined) =>
+  const here = <T>(list: readonly T[], of: (one: T) => CallSeatState | undefined) =>
     list.flatMap((one) => {
       const state = of(one);
       return state ? [{ ...one, busy: state }] : [];
@@ -56,7 +55,7 @@ export function callInvitees<P extends { userId: string }, A extends { id: strin
     people,
     agents,
     here: {
-      people: here(input.people, (p) => (p.userId === input.me ? undefined : busy.get(`person:${p.userId}`))),
+      people: here(input.people, (p) => (p.userId === input.me ? undefined : personBusy(p.userId))),
       agents: here(input.agents, (a) => agentBusy(a.id)),
     },
   };

@@ -200,6 +200,13 @@ test("a guest never sees who was asked and didn't come, nor who left, nor a file
   expect(await seen(guest.id)).toEqual([f.owner.id, guest.id].sort());
   expect(await seen(f.owner.id)).toEqual([f.owner.id, kim.id, guest.id].sort());
 
+  // Who placed it is one of those once they leave.
+  const placedBy = async (id: string) => (await getCall(calls, id, f.org.id, call.id)).startedBy?.id;
+  expect(await placedBy(guest.id)).toBe(f.owner.id);
+  await leaveCall(calls, f.owner.id, f.org.id, call.id);
+  expect(await placedBy(guest.id)).toBeUndefined();
+  expect(await placedBy(f.owner.id)).toBe(f.owner.id);
+
   const seat = { orgId: f.org.id, callId: call.id, kind: "agent" as const, agentId: f.agent.id, state: "in" as const };
   await f.db.insert(schema.callParticipants).values(seat);
   const file = async (share: "conversation" | "everyone") => {
@@ -319,7 +326,60 @@ test("a guest whose device came in before the agents could be made to forget is 
   };
   await expect(callToken(calls, guest.id, f.org.id, callId)).rejects.toMatchObject({ code: "call.unavailable" });
   expect(voice.removed).toContainEqual({ callId, identity: `u:${guest.id}` });
-  expect((await seatOf(callId, guest.id))?.state).toBe("ringing");
+  // Still called, and never in it: a direct call's clock doesn't start with them.
+  expect(await seatOf(callId, guest.id)).toMatchObject({ state: "ringing", joinedAt: null });
+});
+
+test("an agent whose connection is made again as a guest comes in keeps when it first came: it never rings again", async () => {
+  const { callId, guest } = await directCall("ugo");
+  const says = (state: "joining" | "joined") =>
+    applyVoiceEvents(calls, [
+      { id: crypto.randomUUID(), type: "agent_state", callId, agentId: f.agent.id, state, voice: "on" },
+    ]);
+  const agent = async (who: string) =>
+    (await getCall(calls, who, f.org.id, callId)).participants.find((p) => p.id === f.agent.id);
+  await says("joined");
+  const first = (await agent(f.owner.id))?.joinedAt;
+  expect(first).toBeTruthy();
+  await invite(callId, guest.id);
+  later(5_000);
+  voice.agentNow = async () => says("joining");
+  await callToken(calls, guest.id, f.org.id, callId);
+  for (const who of [f.owner.id, guest.id])
+    expect(await agent(who)).toMatchObject({ state: "joining", joinedAt: first });
+  later(2_000);
+  await says("joined");
+  expect(await agent(f.owner.id)).toMatchObject({ state: "in", joinedAt: first });
+});
+
+test("a call left with only a guest to answer ends as they don't, listing them last; taken out, it goes on", async () => {
+  const kim = await addMember(f.db, f.org.id, "member", "kim-gone");
+  const dm = await openDm(f.db, f.owner.id, f.org.id, { userId: kim.id }, { pubsub: f.pubsub });
+  const guest = await addMember(f.db, f.org.id, "member", "otto");
+  const alone = async () => {
+    const { call } = await startOrJoinCall(calls, f.owner.id, f.org.id, dm.id);
+    await arrive(call.id, f.owner.id);
+    await startOrJoinCall(calls, kim.id, f.org.id, dm.id);
+    await arrive(call.id, kim.id);
+    await invite(call.id, guest.id);
+    later(5_000);
+    await leaveCall(calls, kim.id, f.org.id, call.id);
+    later(5_000);
+    return call.id;
+  };
+  const seen = (callId: string) => getCall(calls, f.owner.id, f.org.id, callId);
+  const no = await alone();
+  await declineCall(calls, guest.id, f.org.id, no);
+  const ended = await seen(no);
+  expect(ended).toMatchObject({ state: "ended", endReason: "empty" });
+  // The apps read who it was from the order (`whoDidNotPickUp`).
+  const others = ended.participants.filter((p) => p.id !== f.owner.id);
+  expect(others.at(-1)).toMatchObject({ id: guest.id, state: "declined", joinedAt: null, guest: true });
+
+  const out = await alone();
+  await removePerson(calls, f.owner.id, f.org.id, out, guest.id);
+  expect((await seen(out)).state).toBe("live");
+  expect((await seen(out)).participants.find((p) => p.id === guest.id)?.state).toBe("left");
 });
 
 test("a guest who left by themselves and comes back at once: the agents forget what was said meanwhile", async () => {

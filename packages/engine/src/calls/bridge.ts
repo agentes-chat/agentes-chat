@@ -52,7 +52,7 @@ import { accountInUse, assertCanWork } from "../standing";
 import { tellSurfaceMeeting } from "../surfaces/deliveries";
 import { askedBeforeGuest, callAskBehind, callHears, otherWork } from "./asked";
 import {
-  agentLeft,
+  agentGone,
   CALL_RECAP_JOB,
   CALL_SAY_JOB,
   type CallsDeps,
@@ -61,6 +61,7 @@ import {
   guestRefusal,
   inviteAgent,
   invitePerson,
+  keepsFirstJoin,
   lookAtAis,
   meetingIdentity,
   outsideMeetingOf,
@@ -210,7 +211,7 @@ async function applyOne(deps: BridgeDeps, call: CallRow, event: VoiceEvent): Pro
       if (await turnedAway(deps, call, who.id)) return false;
       const joined = await db
         .update(callParticipants)
-        .set({ state: "in", joinedAt: stamp, leftAt: null, updatedAt: stamp })
+        .set({ state: "in", joinedAt: keepsFirstJoin(stamp), leftAt: null, updatedAt: stamp })
         .where(
           and(
             eq(callParticipants.callId, call.id),
@@ -228,7 +229,7 @@ async function applyOne(deps: BridgeDeps, call: CallRow, event: VoiceEvent): Pro
     }
     case "agent_state": {
       if (event.state === "left") {
-        await agentLeft(deps, call.id, event.agentId, now);
+        await agentGone(deps, call, event.agentId, now);
         return true;
       }
       if (call.state !== "live") return false;
@@ -244,11 +245,7 @@ async function applyOne(deps: BridgeDeps, call: CallRow, event: VoiceEvent): Pro
             state: event.state === "joined" ? "in" : "joining",
             voice: event.voice,
             // Said again of an agent there already as its voice is capped or comes back: no new arrival.
-            ...(event.state === "joined"
-              ? {
-                  joinedAt: sql`case when ${callParticipants.state} = 'in' then ${callParticipants.joinedAt} else ${now.toISOString()}::timestamptz end`,
-                }
-              : {}),
+            ...(event.state === "joined" ? { joinedAt: keepsFirstJoin(now) } : {}),
             updatedAt: now,
           })
           .where(

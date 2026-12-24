@@ -5,6 +5,7 @@ import { parseFaceEvent } from "@agenteschat/client/lib/call-faces";
 import { capTiles, raisedHands } from "@agenteschat/client/lib/call-grid";
 import { agentKeepsCallAwake } from "@agenteschat/client/lib/call-idle";
 import { activityOf, type CallMarks, isAtWork, marksOf, NO_MARKS } from "@agenteschat/client/lib/call-room";
+import { type CallSeatState, callSeats, seatedIn } from "@agenteschat/client/lib/call-seat";
 import { workAuraColors } from "@agenteschat/ui/agent/aura";
 import { type AgentColorName, gradientOf } from "@agenteschat/ui/agent/engine";
 import { isCameraReaction } from "@agenteschat/ui/camera/catalog";
@@ -97,14 +98,21 @@ export interface RoomMember {
 }
 
 /** `ai`: an agent whose AI can't answer this person now (`Tile.ai` says why). */
-export type TileChip = "ai" | "thinking" | "working" | "joining" | "ringing" | "sharing" | "reconnecting";
+export type TileChip = "ai" | "thinking" | "working" | "ringing" | "connecting" | "sharing" | "reconnecting";
+
+/** Being called, or on their way in: on screen, and not in the call yet. */
+export const tileWaits = (tile: Pick<Tile, "chip">) => tile.chip === "ringing" || tile.chip === "connecting";
+
+/** Who the room has, for `callSeats`; null until it says. */
+export const roomIdentities = (room: readonly RoomMember[]): ReadonlySet<string> | null =>
+  room.length === 0 ? null : new Set(room.map((m) => m.identity));
 
 export interface Tile {
   identity: string;
   kind: "person" | "agent";
   id: string;
   me: boolean;
-  /** What the tile says under the name: an agent's state, someone still ringing or joining. */
+  /** What the tile says under the name: an agent's state, someone being called or on their way in. */
   chip: TileChip | null;
   /** Why an agent's AI can't answer this person now, with the chip `ai`. */
   ai: CallAgentAi | null;
@@ -137,24 +145,23 @@ export interface Tile {
   office: string | null;
 }
 
-/** The marks beside a tile's name, as on the web's tile: microphone off, a weak connection, and a camera that is on (an agent's drawn one once it has joined). */
+/** The marks beside a tile's name, as on the web's tile: microphone off, a weak connection, and a camera that is on (an agent's drawn one too). */
 export function nameMarks(tile: Tile): { micOff: boolean; weak: boolean; cameraOn: boolean } {
   return {
     weak: tile.weak,
     // Out of voice time keeps its own mark.
     micOff: tile.muted || tile.quiet || (callAiSilent(tile.ai) && !tile.speaking && !tile.capped),
-    cameraOn: tile.camera || (tile.agentCamera && tile.chip !== "joining"),
+    cameraOn: tile.camera || tile.agentCamera,
   };
 }
 
 /**
- * What a tile says under the name: who is in control of the agent's computer, why its AI can't answer, else its state, someone ringing,
- * still joining or reconnecting. `viewer`: this phone's own identity in the call.
+ * What a tile says under the name: who is in control of the agent's computer, why its AI can't answer, else its state,
+ * someone being called, connecting or reconnecting. `viewer`: this phone's own identity in the call.
  */
 export function chipText(
   t: TFunction,
   tile: Pick<Tile, "kind" | "chip" | "ai" | "controlledBy">,
-  name: string,
   viewer: string,
   personOf: (id: string) => string | undefined,
   locale?: string,
@@ -166,26 +173,22 @@ export function chipText(
   }
   if (!tile.chip) return null;
   if (tile.chip === "ai") return tile.ai && callAiShort(t, tile.ai, locale);
-  if (tile.chip === "joining") return t("mobile.phoneCall.chip.joining", { name });
-  if (tile.chip === "reconnecting") return t("call.reconnecting");
+  if (tile.chip === "ringing" || tile.chip === "connecting" || tile.chip === "reconnecting")
+    return t(`call.${tile.chip}`);
   if (tile.chip === "sharing" && tile.kind === "person") return t("call.roster.screen");
   return t(`mobile.phoneCall.chip.${tile.chip}`);
 }
 
-/** What an agent's tile sky draws (`RippleSky`): rings while it speaks, motes while it thinks, the field alone joining. */
+/** What an agent's tile sky draws (`RippleSky`): rings while it speaks, motes while it thinks, the field alone while it isn't there. */
 export function rippleModeOf(tile: Tile): RippleMode {
   if (tile.speaking) return "speaking";
   if (tile.chip === "thinking" || tile.chip === "working") return "thinking";
-  return tile.chip === "joining" ? "quiet" : "listening";
+  return tileWaits(tile) || tile.chip === "reconnecting" ? "quiet" : "listening";
 }
 
 /** Speaking shows as the ring and listening is the rest state: only what the face can't say gets a chip. */
-function agentChip(
-  p: CallParticipant | undefined,
-  member: RoomMember | undefined,
-  ai: CallAgentAi | null,
-): TileChip | null {
-  if (!member || p?.state === "joining") return "joining";
+function agentChip(member: RoomMember | undefined, ai: CallAgentAi | null): TileChip | null {
+  if (!member) return null;
   if (ai) return "ai";
   const state = activityOf(member.attributes.state);
   if (member.speaking || state === "speaking") return null;
@@ -194,39 +197,44 @@ function agentChip(
   return null;
 }
 
-/** A person still ringing, or in the call with their connection down or their screen shared. */
-function personChip(p: CallParticipant | undefined, member: RoomMember | undefined, me: boolean): TileChip | null {
-  if (me) return null;
-  if (!member) return p?.state === "ringing" ? "ringing" : null;
+/** A person in the call with their connection down or their screen shared. */
+function personChip(member: RoomMember | undefined, me: boolean): TileChip | null {
+  if (me || !member) return null;
   if (member.reconnecting) return "reconnecting";
   return member.screen ? "sharing" : null;
 }
 
 /**
- * The call's tiles: the server's roster (who rings, who joins, an agent's voice) met with the room's (who is connected,
- * speaking, on camera). Everyone in the room shows, and so do agents still joining and people still ringing; who left,
- * declined or missed it does not. In the server's order, so tiles keep their places as states change.
+ * The call's tiles: the server's roster (who is called, an agent's voice) met with the room's (who is connected,
+ * speaking, on camera). Everyone in the room shows, and so do agents and people being called, as nothing but that; who
+ * left, declined or missed it does not. In the server's order, so tiles keep their places as states change.
  */
 export function tilesOf(call: CallView | undefined, room: readonly RoomMember[], meId: string): Tile[] {
   const byIdentity = new Map(room.map((m) => [m.identity, m]));
+  const { seats } = callSeats(call, roomIdentities(room), meId);
   const seen = new Set<string>();
   const tiles: Tile[] = [];
   const add = (kind: "person" | "agent", id: string, p: CallParticipant | undefined) => {
     const identity = kind === "agent" ? agentIdentity(id) : personIdentity(id);
     if (seen.has(identity)) return;
-    const member = byIdentity.get(identity);
     const me = kind === "person" && id === meId;
-    if (kind === "person" && !member && !me && p?.state !== "ringing") return;
+    const seat: CallSeatState = me ? "in" : (seats.get(identity) ?? "in");
+    const called = seat === "calling" ? "ringing" : seat === "connecting" ? "connecting" : null;
+    // In the room before they hear, they still look like anyone being called.
+    const member = called ? undefined : byIdentity.get(identity);
+    if (kind === "person" && !member && !me && !called) return;
     seen.add(identity);
     const voice = member?.attributes.voice ?? p?.voice ?? null;
-    const ai = kind === "agent" && member && p?.state !== "joining" ? callAiFor(p?.ai, meId) : null;
+    const ai = kind === "agent" && member && seat !== "back" ? callAiFor(p?.ai, meId) : null;
     const screen = Boolean(kind === "agent" ? member?.marks.screen : member?.screen);
     tiles.push({
       identity,
       kind,
       id,
       me,
-      chip: kind === "agent" ? agentChip(p, member, ai) : personChip(p, member, me),
+      chip:
+        called ??
+        (seat === "back" ? "reconnecting" : kind === "agent" ? agentChip(member, ai) : personChip(member, me)),
       ai,
       speaking: Boolean(member?.speaking),
       muted: kind === "person" && Boolean(member) && !member?.mic,
@@ -238,7 +246,11 @@ export function tilesOf(call: CallView | undefined, room: readonly RoomMember[],
       weak: kind === "person" && !me && Boolean(member?.marks.weak) && !member?.reconnecting,
       quiet: kind === "agent" && Boolean(member?.marks.quiet),
       atWork:
-        kind === "agent" && Boolean(member) && !callAiSilent(ai) && isAtWork(activityOf(member?.attributes.state)),
+        kind === "agent" &&
+        seat === "in" &&
+        Boolean(member) &&
+        !callAiSilent(ai) &&
+        isAtWork(activityOf(member?.attributes.state)),
       screen,
       screenAsked: screen && (kind === "person" || p?.screenAsked === true),
       controlledBy: (member?.marks.screen && p?.controlledBy) || null,
@@ -247,8 +259,7 @@ export function tilesOf(call: CallView | undefined, room: readonly RoomMember[],
     });
   };
   for (const p of call?.participants ?? []) {
-    const shown = p.state === "in" || p.state === "joining" || (p.kind === "person" && p.state === "ringing");
-    if (shown) add(p.kind, p.id, p);
+    if (inCall(p) || p.state === "ringing") add(p.kind, p.id, p);
   }
   for (const m of room) {
     const who = identityOf(m.identity);
@@ -282,7 +293,7 @@ export function tileActions(
   if (tile.kind === "agent") {
     const why: TileAction[] = tile.chip === "ai" ? ["why"] : [];
     const shown: TileAction[] = [
-      ...(tile.chip === "joining" ? [] : (["camera"] as const)),
+      ...(tileWaits(tile) || tile.chip === "reconnecting" ? [] : (["camera"] as const)),
       ...(tile.screen ? (["screen"] as const) : []),
     ];
     return may.talk
@@ -361,8 +372,11 @@ export function callerOf(call: CallView | undefined, meId: string): CallParticip
 export const STRIP_FACES = 5;
 
 /** Who is in a live call, as the strip over the composer shows them: the first faces, and how many more. */
-export function stripFaces(call: CallView): { shown: { kind: "person" | "agent"; id: string }[]; more: number } {
-  const all = call.participants.filter(inCall).map((p) => ({ kind: p.kind, id: p.id }));
+export function stripFaces(
+  call: CallView,
+  meId: string,
+): { shown: { kind: "person" | "agent"; id: string }[]; more: number } {
+  const all = seatedIn(call, meId).map(({ kind, id }) => ({ kind, id }));
   return { shown: all.slice(0, STRIP_FACES), more: Math.max(0, all.length - STRIP_FACES) };
 }
 

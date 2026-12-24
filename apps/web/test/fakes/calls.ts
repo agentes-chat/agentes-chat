@@ -21,6 +21,7 @@ import type {
 import { ApiError } from "@agenteschat/client";
 import { callIdentity, meetingInviteOf } from "@agenteschat/client/lib/call-card";
 import type { Caption } from "@agenteschat/client/lib/call-faces";
+import { forgetCallSeats } from "@agenteschat/client/lib/call-seat";
 import type { CallAgentActivity, CallMember } from "@agenteschat/client/lib/call-store";
 import type { CameraReaction } from "@agenteschat/ui";
 import { CallMediaError, type CallMediaHandlers, type ConnectCallMedia, savedBackground } from "../../src/calls/media";
@@ -110,19 +111,23 @@ export interface FakeVoiceCalls {
   meetingRefusal?: Record<string, unknown>;
 }
 
-export const fakeVoiceCalls = (patch: Partial<FakeVoiceCalls> = {}): FakeVoiceCalls => ({
-  available: true,
-  live: [],
-  voices: [
-    { id: "v-warm", word: "warm" },
-    { id: "v-clear", word: "clear" },
-    { id: "v-bright", word: "bright" },
-    { id: "v-warm-2", word: "warm" },
-  ],
-  transcripts: {},
-  recaps: {},
-  ...patch,
-});
+export const fakeVoiceCalls = (patch: Partial<FakeVoiceCalls> = {}): FakeVoiceCalls => {
+  // Its calls share ids with the last ones made.
+  forgetCallSeats();
+  return {
+    available: true,
+    live: [],
+    voices: [
+      { id: "v-warm", word: "warm" },
+      { id: "v-clear", word: "clear" },
+      { id: "v-bright", word: "bright" },
+      { id: "v-warm-2", word: "warm" },
+    ],
+    transcripts: {},
+    recaps: {},
+    ...patch,
+  };
+};
 
 export function createFakeCalls(
   state: { voiceCalls?: FakeVoiceCalls; me?: { user: { id: string } } | null; messages?: Message[] },
@@ -132,7 +137,7 @@ export function createFakeCalls(
   const join = (): CallJoin => ({
     kind: "sfu",
     iceServers: [{ urls: "stun:stun.example.com:3478" }],
-    expiresAt: new Date(Date.now() + 600_000).toISOString(),
+    expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
   });
   const find = (callId: string) => {
     const call = calls().live.find((c) => c.id === callId);
@@ -164,7 +169,7 @@ export function createFakeCalls(
         .live.filter((c) => c.state === "live")
         .flatMap((c) =>
           c.participants
-            .filter((p) => p.state === "in" || p.state === "joining")
+            .filter((p) => p.state === "in" || (p.state === "joining" && (p.kind === "person" || p.joinedAt)))
             .map((p) => ({ kind: p.kind, id: p.id, channelId: c.kind === "dm" ? null : c.channelId })),
         ),
     get: async (_orgId, callId) => find(callId),

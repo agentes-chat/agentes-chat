@@ -33,7 +33,7 @@ import {
   callIdleStage,
   callIdleStart,
 } from "../src/lib/call-idle";
-import { callInvitees } from "../src/lib/call-invite";
+import { callInvitees, INVITE_BUSY_KEY } from "../src/lib/call-invite";
 import {
   CAPTIONS_KEPT,
   captionsFollow,
@@ -452,40 +452,20 @@ describe("call invite", () => {
     { type: "person", id: "bo" },
     { type: "agent", id: "zed" },
   ];
-  const participants = [
-    { kind: "person", id: "me", state: "in" },
-    { kind: "person", id: "bo", state: "ringing" },
-    { kind: "person", id: "di", state: "declined" },
-    { kind: "agent", id: "zed", state: "in" },
-    { kind: "agent", id: "max", state: "left" },
-  ];
+  const seats = new Map([
+    ["u:me", "in"],
+    ["u:bo", "calling"],
+    ["a:zed", "in"],
+  ] as const);
 
   test("people of the conversation, and agents, not in the call or ringing, never me", () => {
-    const out = callInvitees({
-      me: "me",
-      people,
-      agents,
-      members,
-      mayAdd: false,
-      dm: false,
-      guests: false,
-      participants,
-    });
+    const out = callInvitees({ me: "me", people, agents, members, mayAdd: false, dm: false, guests: false, seats });
     expect(out.people.map((p) => [p.userId, p.joins])).toEqual([["ana", false]]);
     expect(out.agents.map((a) => a.id)).toEqual(["max", "ora"]);
   });
 
   test("whoever may add people sees everyone: who isn't a member joins, who declined is rung again", () => {
-    const out = callInvitees({
-      me: "me",
-      people,
-      agents,
-      members,
-      mayAdd: true,
-      dm: false,
-      guests: false,
-      participants,
-    });
+    const out = callInvitees({ me: "me", people, agents, members, mayAdd: true, dm: false, guests: false, seats });
     expect(out.people.map((p) => [p.userId, p.joins])).toEqual([
       ["ana", false],
       ["cy", true],
@@ -494,7 +474,7 @@ describe("call invite", () => {
   });
 
   test("a direct call offers its people, then everyone else as a guest; from an older server, its people alone", () => {
-    const direct = { me: "me", people: [...people].reverse(), agents, members, mayAdd: false, dm: true, participants };
+    const direct = { me: "me", people: [...people].reverse(), agents, members, mayAdd: false, dm: true, seats };
     expect(callInvitees({ ...direct, guests: true }).people.map((p) => [p.userId, p.guest, p.joins])).toEqual([
       ["ana", false, false],
       ["di", true, false],
@@ -507,22 +487,6 @@ describe("call invite", () => {
     expect(callInvitees({ ...direct, dm: false, guests: true }).people.map((p) => p.userId)).toEqual(["ana"]);
   });
 
-  test("an agent the room has already is not offered, before the call's row says so", () => {
-    const out = callInvitees({
-      me: "me",
-      people,
-      agents,
-      members: null,
-      mayAdd: false,
-      dm: false,
-      guests: false,
-      participants: [],
-      present: new Set(["ora"]),
-    });
-    expect(out.people).toEqual([]);
-    expect(out.agents.map((a) => a.id)).toEqual(["zed", "max"]);
-  });
-
   test("who is in the call or on their way comes back as here, with why; I never do", () => {
     const { here } = callInvitees({
       me: "me",
@@ -532,20 +496,19 @@ describe("call invite", () => {
       mayAdd: true,
       dm: false,
       guests: false,
-      participants: [
-        { kind: "person", id: "me", state: "in" },
-        { kind: "person", id: "ana", state: "left" },
-        { kind: "person", id: "bo", state: "ringing" },
-        { kind: "agent", id: "ora", state: "joining" },
-        { kind: "agent", id: "max", state: "joining" },
-      ],
-      present: new Set(["ora"]),
+      seats: new Map([
+        ["u:me", "in"],
+        ["u:bo", "calling"],
+        ["a:ora", "back"],
+        ["a:max", "calling"],
+      ] as const),
     });
-    expect(here.people).toEqual([{ userId: "bo", busy: "ringing" }]);
+    expect(here.people).toEqual([{ userId: "bo", busy: "calling" }]);
     expect(here.agents).toEqual([
-      { id: "ora", busy: "in" },
-      { id: "max", busy: "joining" },
+      { id: "ora", busy: "back" },
+      { id: "max", busy: "calling" },
     ]);
+    expect(here.agents.map((a) => INVITE_BUSY_KEY[a.busy])).toEqual(["call.inviteIn", "call.ringing"]);
   });
 
   test("a channel's ring says so; a DM's, or one from a server from before, has no kind or says dm", () => {

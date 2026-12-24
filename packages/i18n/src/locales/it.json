@@ -28054,7 +28054,6 @@
       "fixAdmins": "Solo un admin può risolvere.",
       "details": "{{status}}. Perché {{name}} non risponde"
     },
-    "joiningSoon": "{{name}} si unirà tra un attimo",
     "capped": "Il tempo di voce di questo mese è finito. {{name}} continua ad ascoltare, prende appunti e risponde in chat. La voce torna il {{date}}.",
     "micOff": "Microfono spento",
     "cameraOffFor": "Spegni la videocamera di {{name}}",
@@ -28085,6 +28084,7 @@
     "ended": {
       "idle": "La chiamata è terminata dopo 5 minuti di silenzio.",
       "ended": "La chiamata è terminata.",
+      "noAnswer": "{{name}} non ha risposto",
       "left": "Sei uscito dalla chiamata.",
       "moved": "Sei entrato in questa chiamata da un altro dispositivo.",
       "removed": "Qualcuno ti ha tolto dalla chiamata.",

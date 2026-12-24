@@ -1117,7 +1117,7 @@ describe("calls in a conversation", () => {
     for (const identity of [`a:${id}`, `a:${coming}`, "u:u-new"]) {
       const tile = stage().querySelector(`[data-call-identity="${identity}"] .ac-call-tile`);
       expect(tile?.querySelector(".ac-call-tile__name .ac-skeleton")).not.toBeNull();
-      expect(tile?.textContent).toBe("");
+      expect(tile?.textContent).toBe(identity === `a:${coming}` ? "Chamando" : "");
     }
   });
 
@@ -1331,13 +1331,13 @@ describe("calls in a conversation", () => {
     expect(screen().getByRole("button", { name: "Ligar para Ada" })).toBeTruthy();
   });
 
-  test("an agent waiting for its voice reads as joining in a moment, never as full", async () => {
+  test("an agent waiting for its voice reads as ringing, never as full", async () => {
     const state = withCall(seedState());
     const call = state.voiceCalls?.live[0];
     call?.participants.push({ kind: "agent", id: ATLAS_ID, state: "joining", voice: "on" });
     await open(state);
     await click(screen().getByRole("button", { name: "Entrar" }));
-    expect(stage().textContent).toContain("Atlas entra em instantes");
+    expect(stage().querySelector(`[data-call-identity="a:${ATLAS_ID}"]`)?.textContent).toContain("Chamando");
   });
 
   test("an agent sharing its screen: its camera stays while the screen opens, never a dark tile; sharing mine says agents see it", async () => {
@@ -2585,7 +2585,7 @@ describe("worst-case data", () => {
     await click(screen().getByRole("button", { name: "Entrar" }));
     const room = stage();
     expect(room.textContent).toContain("Aleksandra Wiśniewska-Kowalczyk");
-    expect(room.textContent).toContain("Atlas entra em instantes");
+    expect(room.querySelector(`[data-call-identity="a:${ATLAS_ID}"]`)?.textContent).toContain("Chamando");
     expect(within(room).getByRole("button", { name: "Sair" })).toBeTruthy();
     expect(screen().getByRole("region", { name: "Abrir o resumo" }).textContent).toContain("ledger 8");
   });

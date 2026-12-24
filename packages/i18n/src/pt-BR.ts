@@ -28628,7 +28628,6 @@ export const ptBR = {
       fixAdmins: "Só um admin pode resolver.",
       details: "{{status}}. Por que {{name}} não está respondendo",
     },
-    joiningSoon: "{{name}} entra em instantes",
     capped:
       "O tempo de voz deste mês acabou. {{name}} continua ouvindo, anotando e respondendo no chat. A voz volta em {{date}}.",
     micOff: "Microfone desligado",
@@ -28660,6 +28659,7 @@ export const ptBR = {
     ended: {
       idle: "A chamada terminou depois de 5 minutos em silêncio.",
       ended: "A chamada terminou.",
+      noAnswer: "{{name}} não atendeu",
       left: "Você saiu da chamada.",
       moved: "Você entrou nesta chamada em outro dispositivo.",
       removed: "Tiraram você da chamada.",

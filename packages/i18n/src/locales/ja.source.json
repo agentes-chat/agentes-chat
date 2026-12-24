@@ -66099,9 +66099,6 @@
   "call.ai.details": {
     "value": "{{status}}. Why {{name}} isn't answering"
   },
-  "call.joiningSoon": {
-    "value": "{{name}} will join in a moment"
-  },
   "call.capped": {
     "value": "Voice time for this month is used up. {{name}} still listens, takes notes and answers in the chat. Voice comes back on {{date}}."
   },
@@ -66170,6 +66167,9 @@
   },
   "call.ended.ended": {
     "value": "The call ended."
+  },
+  "call.ended.noAnswer": {
+    "value": "{{name}} didn't pick up"
   },
   "call.ended.left": {
     "value": "You left the call."

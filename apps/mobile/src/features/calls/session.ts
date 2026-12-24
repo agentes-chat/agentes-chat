@@ -23,7 +23,6 @@ import {
   RING_BACK_FIRST_MS,
   RING_EVERY_MS,
   RING_GIVE_UP_MS,
-  ringsBack,
 } from "@agenteschat/client/lib/call-sounds";
 import { receiveCaption } from "@agenteschat/client/lib/call-store";
 import { mediaViews } from "@agenteschat/client/lib/call-views";
@@ -138,10 +137,6 @@ let api: CallsApi | null = null;
 let lastPosted: number | null = null;
 let idleTimer: ReturnType<typeof setInterval> | null = null;
 const listeners = new Set<() => void>();
-/** The call's kind when this phone started it (a DM rings back until someone comes), else null. */
-let startedKind: string | null = null;
-/** Someone besides me was in the room: no more ringing back, even if they leave. */
-let met = false;
 let ringBack: { first: ReturnType<typeof setTimeout>; every: ReturnType<typeof setInterval> } | null = null;
 /** Our own rejoin while it runs. */
 let rejoiner: Rejoiner | null = null;
@@ -161,8 +156,8 @@ let mediaDown = false;
 /** The microphone as it was when the person deafened: it comes back so. */
 let micBeforeDeafen = true;
 
-/** The caller's ring, while I wait alone in a DM I called (stops by itself when the server would have given up). */
-function ringBackWhile(on: boolean) {
+/** The caller's ring, while a direct call I placed is calling someone (it stops by itself after the server's limit). */
+export function ringBackWhile(on: boolean) {
   if (on === (ringBack !== null)) return;
   if (ringBack) {
     clearTimeout(ringBack.first);
@@ -195,8 +190,7 @@ const set = (patch: Partial<CallSession>) => {
     stopDropSounds?.(current.status === "connected");
     stopDropSounds = null;
   }
-  if (current.members.some((m) => m.identity !== current?.me)) met = true;
-  ringBackWhile(!met && ringsBack(startedKind, current, current.me));
+  if (current.status === "ended") ringBackWhile(false);
   for (const l of listeners) l();
 };
 
@@ -294,8 +288,6 @@ export async function joinCall(input: {
   realtime = input.realtime ?? null;
   api = input.calls;
   lastPosted = null;
-  startedKind = input.kind ?? null;
-  met = false;
   connecting = null;
   const now = Date.now();
   current = {

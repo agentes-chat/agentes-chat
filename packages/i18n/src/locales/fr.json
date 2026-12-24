@@ -28034,7 +28034,6 @@
       "fixAdmins": "Seul un admin peut régler ça.",
       "details": "{{status}}. Pourquoi {{name}} ne répond pas"
     },
-    "joiningSoon": "{{name}} arrive dans un instant",
     "capped": "Le temps de voix de ce mois est épuisé. {{name}} continue d'écouter, prend des notes et répond dans le chat. La voix revient le {{date}}.",
     "micOff": "Micro coupé",
     "cameraOffFor": "Couper la caméra de {{name}}",
@@ -28065,6 +28064,7 @@
     "ended": {
       "idle": "L'appel s'est terminé après 5 minutes de silence.",
       "ended": "L'appel est terminé.",
+      "noAnswer": "{{name}} n'a pas décroché",
       "left": "Vous avez quitté l'appel.",
       "moved": "Vous avez rejoint cet appel sur un autre appareil.",
       "removed": "Vous ne faites plus partie de l'appel.",

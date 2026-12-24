@@ -1,4 +1,5 @@
-import { type CallView, useLiveCalls } from "@agenteschat/client";
+import { useLiveCalls } from "@agenteschat/client";
+import { seatedIn } from "@agenteschat/client/lib/call-seat";
 import { Icon } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -8,15 +9,13 @@ import { useCallState, useCalls } from "./CallProvider";
 import { useCallName } from "./CallTile";
 import { StripFaces } from "./ConversationCall";
 
-const present = (call: CallView) => call.participants.filter((p) => p.state === "in" || p.state === "joining");
-
 /**
  * The sidebar's rows of the direct calls I am a guest in and out of now: their conversation is on no list of mine, so
  * this is the way back in while they go on. Nothing without one.
  */
 export function GuestCalls() {
   const { t } = useTranslation();
-  const { org } = useOrg();
+  const { org, me } = useOrg();
   const calls = useCalls();
   const name = useCallName();
   const here = useCallState((s) => (s.callId !== null || s.status === "connecting" ? s.channelId : null));
@@ -27,7 +26,8 @@ export function GuestCalls() {
     <div className="sidebar__block" data-section="guest-calls">
       <div className="sidebar__group">
         {rows.map((call) => {
-          const who = present(call).map((p) => name(p.kind, p.id));
+          const there = seatedIn(call, me.user.id);
+          const who = there.map((p) => name(p.kind, p.id));
           return (
             <Link
               key={call.id}
@@ -43,7 +43,7 @@ export function GuestCalls() {
                 <RowLabel>{t("call.guestName")}</RowLabel>
               </span>
               <span className="call-guestrow__end">
-                <StripFaces faces={present(call).map((p) => ({ key: `${p.kind}:${p.id}`, kind: p.kind, id: p.id }))} />
+                <StripFaces faces={there} />
                 <span className="call-guestrow__join">{t("call.join")}</span>
               </span>
             </Link>

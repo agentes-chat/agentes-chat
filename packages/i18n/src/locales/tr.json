@@ -27103,7 +27103,6 @@
       "fixAdmins": "Bunu yalnızca bir yönetici düzeltebilir.",
       "details": "{{status}}. {{name}} neden yanıt vermiyor"
     },
-    "joiningSoon": "{{name}} birazdan katılacak",
     "capped": "Bu ayın ses süresi doldu. {{name}} dinlemeye ve not almaya devam eder, sohbette yanıt verir. Ses {{date}} tarihinde geri gelir.",
     "micOff": "Mikrofon kapalı",
     "cameraOffFor": "{{name}} adlı katılımcının kamerasını kapat",
@@ -27134,6 +27133,7 @@
     "ended": {
       "idle": "Arama 5 dakikalık sessizlikten sonra sona erdi.",
       "ended": "Arama sona erdi.",
+      "noAnswer": "{{name}} yanıt vermedi",
       "left": "Aramadan ayrıldınız.",
       "moved": "Bu aramaya başka bir cihazdan katıldınız.",
       "removed": "Aramadan çıkarıldınız.",
