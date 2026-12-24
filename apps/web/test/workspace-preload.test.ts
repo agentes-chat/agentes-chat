@@ -12,14 +12,17 @@ const INDEX = readFileSync(join(import.meta.dir, "../index.html"), "utf8");
 const FILES = { org: ["/assets/org.js", "/assets/org.css"], c: ["/assets/channel.js"], dm: ["/assets/dm.js"] };
 
 /** What index.html asks for on this address, its inline scripts run against this browser, the build's map filled in. */
-function preloaded(pathname: string, lastOrg: string | null) {
+function preloaded(pathname: string, lastOrg: string | null, lastPlace: string | null = null) {
   const doc = new DOMParser().parseFromString(INDEX.replace(WORKSPACE_FILES, JSON.stringify(FILES)), "text/html");
   const globals = {
     window: {},
     document: doc,
     location: { href: `https://app.example.com${pathname}`, pathname, reload: () => {} },
     navigator: { languages: ["en"], language: "en" },
-    localStorage: { getItem: (key: string) => (key === STORAGE_KEYS.lastOrg ? lastOrg : null) },
+    localStorage: {
+      getItem: (key: string) =>
+        key === STORAGE_KEYS.lastOrg ? lastOrg : key === STORAGE_KEYS.lastPlace ? lastPlace : null,
+    },
     sessionStorage: { getItem: () => null, setItem: () => {} },
     matchMedia: () => ({ matches: false }),
     addEventListener: () => {},
@@ -31,6 +34,8 @@ function preloaded(pathname: string, lastOrg: string | null) {
 
 test("back in a workspace, its files load beside the app's own; anywhere else, none do", () => {
   expect(preloaded("/", "o1")).toEqual(FILES.org);
+  expect(preloaded("/", "o1", JSON.stringify({ o1: "/org/o1/c/ch1" }))).toEqual([...FILES.org, ...FILES.c]);
+  expect(preloaded("/", "o1", JSON.stringify({ o1: "/org/o1/dm/agent/a1" }))).toEqual([...FILES.org, ...FILES.dm]);
   expect(preloaded("/org/o1/home", "o1")).toEqual(FILES.org);
   expect(preloaded("/org/o1/c/ch1", "o1")).toEqual([...FILES.org, ...FILES.c]);
   expect(preloaded("/org/o1/dm/agent/a1", "o1")).toEqual([...FILES.org, ...FILES.dm]);

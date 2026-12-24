@@ -221,7 +221,12 @@ export function translateTabTitle(instance: I18n) {
     earlier.delete(shown);
     swap();
   });
-  new MutationObserver(swap).observe(document.head, { subtree: true, childList: true, characterData: true });
+  const titleEl = document.querySelector("title");
+  if (titleEl) {
+    new MutationObserver(swap).observe(titleEl, { childList: true, characterData: true, subtree: true });
+  } else {
+    new MutationObserver(swap).observe(document.head, { childList: true });
+  }
 }
 
 /** An instance with every language loaded at once (tests). */

@@ -1652,6 +1652,18 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
   .ac-msg__text {
     transform: translate(0);
   }
+  /* Software CPU rendering (Linux WebKitGTK): avoid creating transform stacking contexts on every message row. */
+  html[data-desktop-renderer="cpu"] .ac-msg__text {
+    transform: none;
+  }
+}
+/* Software CPU rendering (Linux WebKitGTK): skip offscreen scroll-fade masks and message entrance repaints. */
+html[data-desktop-renderer="cpu"] [data-scrollfade] {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+html[data-desktop-renderer="cpu"] .ac-msg--enter {
+  animation: none;
 }
 /*
  * The cards in a message (its tools, what it changed, a request, a file) are `--msg-card-w` wide (tokens.css). The row's
@@ -12610,6 +12622,9 @@ html:not([data-pointer]) .ac-tools__via:focus-visible {
   }
   .ac-tools__shimmer {
     animation: ac-tools-shimmer 1.6s var(--shine-ease, linear) infinite;
+  }
+  html[data-sight="away"] .ac-tools__shimmer {
+    --shine-ease: steps(48);
   }
   .ac-tools__line {
     animation: ac-rise 0.25s var(--out) both;

@@ -183,3 +183,9 @@ export function registerChatHydrator(hydrate: Hydrator) {
 export function hydrateSavedChat(orgId: string, channelId: string): boolean {
   return activeHydrator?.(orgId, channelId) ?? false;
 }
+
+/** Whether a conversation already has a tier-2 snapshot kept in RAM so startup prefetch doesn't refetch it. */
+export function hasSavedChat(orgId: string, channelId: string): boolean {
+  seedDesktopMemory();
+  return chatMemory.has(`${orgId}/${channelId}`);
+}

@@ -7,8 +7,10 @@ import {
   useContext,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
 import { cx } from "../cx";
@@ -49,7 +51,49 @@ const BarTime = createContext<ReactNode>(null);
  * name's line, where one shows and holds no words (Compact's does: there the work follows them). Null in a message with
  * no such line: the work says itself where that line would be. Undefined outside a message.
  */
-export const WorkPlace = createContext<HTMLElement | null | undefined>(undefined);
+/**
+ * External store for `<Message>`'s work slot (`ac-msg__work`), so attaching/detaching the slot ref on mount or
+ * `<Activity>` reveal never forces a second synchronous render of `<Message>` or `<MessageText>` on every row.
+ */
+export interface WorkPlaceSlot {
+  get: () => HTMLElement | null;
+  subscribe: (listener: () => void) => () => void;
+  set: (el: HTMLElement | null) => void;
+}
+
+function createWorkPlaceSlot(): WorkPlaceSlot {
+  let current: HTMLElement | null = null;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => current,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    set: (el) => {
+      if (current === el) return;
+      current = el;
+      for (const listener of listeners) listener();
+    },
+  };
+}
+
+const noopSubscribe = () => () => {};
+
+/** Where a done reply's quiet work line mounts (`ToolBlock` `quiet`): `undefined` outside `<Message>`, `null` inline. */
+export const WorkPlace = createContext<WorkPlaceSlot | null | undefined>(undefined);
+
+/** Subscribes a `<ToolBlock quiet>` to its parent `<Message>`'s work slot without re-rendering `<Message>`. */
+export function useWorkPlace(): HTMLElement | null | undefined {
+  const slot = useContext(WorkPlace);
+  return useSyncExternalStore(
+    slot ? slot.subscribe : noopSubscribe,
+    () => (slot ? slot.get() : slot),
+    () => (slot ? null : slot),
+  );
+}
 
 export interface MessageProps extends Omit<HTMLAttributes<HTMLElement>, "children"> {
   /** In grouped bubbles, the last message carries the turn's avatar. */
@@ -276,10 +320,12 @@ export function Message({
   const gutterAside = groupedAside && look?.faces !== false;
   const footAside = groupedAside && look?.faces === false;
   // A done reply's work on the name's line (`WorkPlace`): in Bolhas right after the name, as the time there shows only
-  // on hover, elsewhere after the time and its note.
+  // on hover, elsewhere after the time and its note. Backed by an external ref store so attaching/detaching the span
+  // on mount or `<Activity>` reveal never triggers a second synchronous render of every ungrouped `<Message>`.
   const workOnName = showName && drawn !== "compact";
-  const [workPlace, setWorkPlace] = useState<HTMLElement | null>(null);
-  const workSlot = workOnName && <span ref={setWorkPlace} className="ac-msg__work" />;
+  const workPlaceSlot = useRef<WorkPlaceSlot | null>(null);
+  if (workOnName && !workPlaceSlot.current) workPlaceSlot.current = createWorkPlaceSlot();
+  const workSlot = workOnName && <span ref={workPlaceSlot.current?.set} className="ac-msg__work" />;
   // The keys' focus in my row: its head is hidden, so its time's details open under its bubble.
   const [keysIn, setKeysIn] = useState(false);
   useEffect(() => {
@@ -395,6 +441,20 @@ export function Message({
     // The words' last line keeps the stamp's room (`.ac-msg__text[data-stamp]`): a CSS string of the time.
     ...(stamped ? { "--msg-stamp": JSON.stringify(timeText) } : {}),
   };
+  const edgeText =
+    faceLane && inBubble ? (
+      <>
+        {!bubbleTail && endFace}
+        {!stamped && asideNode}
+      </>
+    ) : cornerAside || wordsAside ? (
+      asideNode
+    ) : null;
+  const edgeCard = bubbleTail && endFace;
+  const bubbleEdgeValue = useMemo(
+    () => ({ text: edgeText, card: edgeCard, stamp: stampNode }),
+    [edgeText, edgeCard, stampNode],
+  );
   return (
     <article
       ref={row}
@@ -498,23 +558,9 @@ export function Message({
         {/* My own name stays off screen, but the app that sent these words must still be visible. */}
         {mine && !grouped && tags}
         <BubbleQuote.Provider value={quoteInBubble ? quote : null}>
-          <BubbleEdge.Provider
-            value={{
-              text:
-                faceLane && inBubble ? (
-                  <>
-                    {!bubbleTail && endFace}
-                    {!stamped && asideNode}
-                  </>
-                ) : cornerAside || wordsAside ? (
-                  asideNode
-                ) : null,
-              card: bubbleTail && endFace,
-              stamp: stampNode,
-            }}
-          >
+          <BubbleEdge.Provider value={bubbleEdgeValue}>
             <BarTime.Provider value={barTime}>
-              <WorkPlace.Provider value={workOnName ? workPlace : null}>{children}</WorkPlace.Provider>
+              <WorkPlace.Provider value={workOnName ? workPlaceSlot.current : null}>{children}</WorkPlace.Provider>
             </BarTime.Provider>
           </BubbleEdge.Provider>
         </BubbleQuote.Provider>

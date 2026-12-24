@@ -62,11 +62,11 @@ fn bytes_for(state: &str) -> Option<&'static [u8]> {
 
 #[cfg(target_os = "macos")]
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
-    use tauri::image::Image;
     use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+    let idle = cached_icon(0).map_err(|e| tauri::Error::Io(std::io::Error::other(e)))?;
     let tray = TrayIconBuilder::with_id(TRAY_ID)
         .tooltip("agentes.chat")
-        .icon(Image::from_bytes(icons::IDLE)?)
+        .icon(idle)
         .icon_as_template(true)
         .on_tray_icon_event(|tray, event| {
             // The positioner needs every tray event to know where the icon is.
@@ -81,6 +81,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
             }
         })
         .build(app)?;
+    LAST_STATE.store(0, std::sync::atomic::Ordering::Relaxed);
     // Off until the popover says (`tray_visible`): with agentes.chat nothing of this computer shows.
     tray.set_visible(false)?;
     Ok(())

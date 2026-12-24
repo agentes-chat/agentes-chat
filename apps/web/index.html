@@ -103,22 +103,31 @@
           link.href = file;
           document.head.append(link);
         }
-        // Back in a workspace (its key mirrors STORAGE_KEYS.lastOrg): its files load beside the app's own, behind them,
-        // not after the session's answer. The build fills the map (vite-workspace-preload.ts).
+        // Back in a workspace (its key mirrors STORAGE_KEYS.lastOrg): its files load beside the app's own, not after
+        // the session's answer. When opening `/` (as the desktop app does), predict `c` or `dm` from `lastPlace` so
+        // the active conversation chunk downloads in parallel with `main` and `org`. The build fills the map
+        // (vite-workspace-preload.ts).
         const place = /^\/(?:$|org\/[^/]+(?:\/(c|dm)\/)?)/.exec(location.pathname);
         let back = false;
+        let kind = place && place[1];
         try {
-          back = !!place && !!localStorage.getItem("agentes.lastOrg");
+          const lastOrg = localStorage.getItem("agentes.lastOrg");
+          back = !!place && !!lastOrg;
+          if (back && !kind && location.pathname === "/") {
+            const saved = JSON.parse(localStorage.getItem("agentes.lastPlace") || "{}");
+            const prev = saved && typeof saved === "object" ? saved[lastOrg] : null;
+            const match = typeof prev === "string" && /^\/org\/[^/]+\/(c|dm)\//.exec(prev);
+            if (match) kind = match[1];
+          }
         } catch {}
         const files = /* WORKSPACE_FILES */ {};
-        for (const href of back ? [...(files.org || []), ...(files[place[1]] || [])] : []) {
+        for (const href of back ? [...(files.org || []), ...(files[kind] || [])] : []) {
           const link = document.createElement("link");
           if (href.endsWith(".css")) {
             link.rel = "preload";
             link.as = "style";
           } else link.rel = "modulepreload";
           link.crossOrigin = "";
-          link.fetchPriority = "low";
           link.href = href;
           document.head.append(link);
         }

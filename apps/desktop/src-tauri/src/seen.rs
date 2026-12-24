@@ -22,9 +22,9 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use crate::main_window::LABEL;
 
 /// How often the window is looked at while visible: how long a loader uncovered without a click may still stand still.
-const LOOK_EVERY: Duration = Duration::from_millis(500);
+const LOOK_EVERY: Duration = Duration::from_millis(1000);
 /// While hidden or minimized, check much less often so the app doesn't burn idle CPU in the tray.
-const HIDDEN_LOOK_EVERY: Duration = Duration::from_millis(1500);
+const HIDDEN_LOOK_EVERY: Duration = Duration::from_millis(3000);
 /// The windows above ours looked through at most (their order can change on the way).
 const MOST_ABOVE: usize = 500;
 

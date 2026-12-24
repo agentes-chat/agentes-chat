@@ -620,8 +620,20 @@ export function createApp(options: AppOptions) {
       }
       if (html) c.res.headers.set("x-robots-tag", "noindex");
       if (!c.res.ok || c.res.headers.has("cache-control")) return;
-      if (html) c.res.headers.set("cache-control", "no-cache");
-      else if (c.req.path.startsWith("/assets/"))
+      if (html) {
+        c.res.headers.set("cache-control", "no-cache");
+        if (c.req.method === "GET" && !c.res.headers.has("etag")) {
+          const body = await c.res.text();
+          const etag = `W/"${Bun.hash(body).toString(36)}"`;
+          c.res.headers.set("etag", etag);
+          if (c.req.header("if-none-match") === etag) {
+            c.res.headers.delete("content-length");
+            c.res = new Response(null, { status: 304, headers: c.res.headers });
+          } else {
+            c.res = new Response(body, { status: c.res.status, headers: c.res.headers });
+          }
+        }
+      } else if (c.req.path.startsWith("/assets/"))
         c.res.headers.set("cache-control", "public, max-age=31536000, immutable");
     });
     app.use("/*", (c, next) => (isApi(c.req.path) ? next() : assets(c, next)));

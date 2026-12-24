@@ -105,6 +105,15 @@ export function useFirstRunPowers(): FirstRunPowers {
 }
 
 export function HoldBanner() {
+  const { org } = useOrg();
+  const billing = billingHoldOf(org.standing);
+  // Keep `usePaidReturn` mounted even after the hold lifts so returning from `?paid=1` clears the tab's paid mark.
+  const paid = usePaidReturn(org.id, billing !== null);
+  if (!org.standing) return null;
+  return <ActiveHoldBanner billing={billing} paid={paid} />;
+}
+
+function ActiveHoldBanner({ billing, paid }: { billing: ReturnType<typeof billingHoldOf>; paid: boolean }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const authConfig = useAuthConfig().data;
@@ -112,8 +121,6 @@ export function HoldBanner() {
   const dir = useDirectory(org.id);
   const powers = useFirstRunPowers();
   const matchRoute = useMatchRoute();
-  const billing = billingHoldOf(org.standing);
-  const paid = usePaidReturn(org.id, billing !== null);
   // Back from paying, the billing service lifts the hold on its next pass: until `org.standing` says so, that's all.
   // An `org.standing` sent before this tab's socket opened is gone, so `/me` is asked again meanwhile.
   useQuery({ ...meQuery(useApi()), refetchInterval: billing && paid ? PAID_POLL_MS : false });

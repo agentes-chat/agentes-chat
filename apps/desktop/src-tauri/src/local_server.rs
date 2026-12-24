@@ -1149,12 +1149,43 @@ pub fn runs(app: &AppHandle) -> bool {
     here.run && folder(app).is_some_and(|f| installed(&f) == Installed::App)
 }
 
+/// Cached `.env` port and `PUBLIC_URL` keyed by file path and modified timestamp so repeated `loopback()`,
+/// `public_url()`, and `is_here()` checks (menus, tray, main window) don't re-read `.env` from disk on every call.
+struct CachedEnv {
+    path: PathBuf,
+    stamp: Option<(SystemTime, u64)>,
+    port: Option<u16>,
+    public_url: Option<String>,
+}
+
+static ENV_CACHE: std::sync::OnceLock<Mutex<Option<CachedEnv>>> = std::sync::OnceLock::new();
+
+fn env_endpoints(folder: &Folder) -> (Option<u16>, Option<String>) {
+    let path = folder.env();
+    let stamp = fs::metadata(&path).ok().and_then(|m| Some((m.modified().ok()?, m.len())));
+    let cache = ENV_CACHE.get_or_init(|| Mutex::new(None));
+    if let Ok(guard) = cache.lock() {
+        if let Some(hit) = guard.as_ref().filter(|c| c.path == path && c.stamp == stamp) {
+            return (hit.port, hit.public_url.clone());
+        }
+    }
+    let text = read_env(folder);
+    let port = env_get(&text, "PORT").and_then(|p| p.parse().ok());
+    let public_url = env_get(&text, "PUBLIC_URL")
+        .and_then(|u| crate::servers::origin_of(&u))
+        .or_else(|| port.map(loopback_url));
+    if let Ok(mut guard) = cache.lock() {
+        *guard = Some(CachedEnv { path, stamp, port, public_url: public_url.clone() });
+    }
+    (port, public_url)
+}
+
 /// The server here's loopback address (where its host homes point, `host_sync.rs`), while the app runs it.
 pub fn loopback(app: &AppHandle) -> Option<String> {
     if !runs(app) {
         return None;
     }
-    port_of(&folder(app)?).map(loopback_url)
+    env_endpoints(&folder(app)?).0.map(loopback_url)
 }
 
 /// Its loopback address while its own child answers there: its host homes run only then (`Runners::rescan`),
@@ -1165,10 +1196,7 @@ pub fn answering_loopback(app: &AppHandle) -> Option<String> {
 
 /// Its `PUBLIC_URL`: the Tailscale address with reach on, else the loopback one.
 pub fn public_url(app: &AppHandle) -> Option<String> {
-    let folder = folder(app)?;
-    env_get(&read_env(&folder), "PUBLIC_URL")
-        .and_then(|u| crate::servers::origin_of(&u))
-        .or_else(|| port_of(&folder).map(loopback_url))
+    env_endpoints(&folder(app)?).1
 }
 
 /// Its address for people (the phone, the team, links): the Tailscale one, only with reach on.
@@ -1178,7 +1206,12 @@ pub fn people_url(app: &AppHandle) -> Option<String> {
 
 /// Whether `origin` is the server here, at either of its addresses.
 pub fn is_here(app: &AppHandle, origin: &str) -> bool {
-    runs(app) && (loopback(app).as_deref() == Some(origin) || public_url(app).as_deref() == Some(origin))
+    if !runs(app) {
+        return false;
+    }
+    let Some(folder) = folder(app) else { return false };
+    let (port, public) = env_endpoints(&folder);
+    port.map(loopback_url).as_deref() == Some(origin) || public.as_deref() == Some(origin)
 }
 
 /// The origin the app keeps and opens for `origin`: the server here's loopback address for its address for people
@@ -1474,8 +1507,9 @@ pub fn status(app: &AppHandle, welcome: bool) -> Status {
         reach,
         public_url: public.filter(|_| reach),
         way,
-        // Before any setup (no `.env` yet), the port a setup would take now, for the tunnel to point at.
-        port: port.or_else(|| (installed == Installed::None).then(free_port).flatten()),
+        // Before any setup (no `.env` yet), the port a setup would take now, for the tunnel to point at (only needed
+        // by the first-run setup wizard; probing loopback ports on every Cloud status poll wastes sockets and CPU).
+        port: port.or_else(|| (welcome && installed == Installed::None).then(free_port).flatten()),
         reach_health: health,
         usage: telemetry_on(env_get(&env, "TELEMETRY").as_deref()),
         installed_version,
@@ -1549,6 +1583,7 @@ fn launch_of(app: &AppHandle) -> Option<Launch> {
 
 /// Starts the server (copying a new version's files first) unless it runs; returns at once.
 pub fn start(app: &AppHandle) {
+    ensure_nightly(app);
     {
         let mut inner = state(app);
         // Read under `inner`, as `erase` reads `launching`: one of the two always sees the other.
@@ -2083,10 +2118,10 @@ pub fn load(app: &AppHandle) {
     let hold = here.hold;
     *app.state::<LocalServer>().dir.lock().unwrap_or_else(|e| e.into_inner()) = here.dir.as_ref().map(PathBuf::from);
     state(app).here = here;
-    nightly(app);
     if !runs(app) {
         return;
     }
+    ensure_nightly(app);
     migrate_list(app);
     match hold.map(|h| hold_left(h.until, now_secs())) {
         Some(HoldLeft::UntilStart) => emit_status(app),
@@ -2783,6 +2818,12 @@ pub fn nightly_due(now: &str, last: Option<&str>, tried: Option<&str>) -> bool {
     let (Some(today), Some(time)) = (now.get(..10), now.get(11..)) else { return false };
     let since = format!("{today}-{NIGHTLY_HOUR}");
     time >= NIGHTLY_HOUR && tried != Some(today) && last.map_or(true, |l| l < since.as_str())
+}
+
+/// Starts the nightly backup thread once, only when a local server is actually configured/started on this computer.
+fn ensure_nightly(app: &AppHandle) {
+    static STARTED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
+    STARTED.get_or_init(|| nightly(app));
 }
 
 /// Once a minute while the app is open: the nightly backup when it's due, the switch is on and the server runs

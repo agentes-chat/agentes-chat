@@ -1,9 +1,9 @@
-import { Fragment, type ReactNode, useContext, useEffect, useId, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cx } from "../cx";
 import { useMorph } from "../motion";
 import type { AgentColor } from "./AgentLook";
-import { WorkPlace } from "./Message";
+import { useWorkPlace } from "./Message";
 import { PixelDone, PixelFail, PixelStop } from "./PixelMarks";
 import { PixelSpinner } from "./PixelSpinner";
 import { Tip } from "./Tip";
@@ -89,7 +89,7 @@ export function ToolBlock({
    */
   quiet?: boolean;
 }) {
-  const place = useContext(WorkPlace);
+  const place = useWorkPlace();
   const [open, setOpen] = useState(defaultOpen);
   // Its work finishing (a head that changes, lines that come and go): the block glides to its new height.
   const box = useRef<HTMLElement>(null);

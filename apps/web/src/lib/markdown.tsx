@@ -17,7 +17,7 @@ import { parseFileLink, parseMessageLink } from "@agenteschat/client/lib/message
 import { splitPhones } from "@agenteschat/client/lib/phones";
 import { CLOSE_QUOTE, OPEN_QUOTE, splitQuoted, wholeQuote } from "@agenteschat/client/lib/quoted-words";
 import { BoundedMap } from "@agenteschat/ui";
-import { type ReactNode, useMemo } from "react";
+import { memo, type ReactNode, useMemo } from "react";
 import { AppLink } from "@/chat/AppLink";
 import { FileRef } from "@/chat/FileRef";
 import { LinkPill, SitePill } from "@/chat/LinkPill";
@@ -323,7 +323,7 @@ const calloutKind = (kind: string) =>
       ? "tip"
       : "note";
 
-export function Markdown({
+export const Markdown = memo(function Markdown({
   source,
   variant = "document",
   mention,
@@ -503,4 +503,4 @@ export function Markdown({
   ) : (
     <div className={`md${extra}`}>{blocks}</div>
   );
-}
+});

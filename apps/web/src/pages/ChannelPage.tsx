@@ -1590,12 +1590,16 @@ function ChannelView({
   );
   const lastId = lastPostedId(channelMessages.data);
   // A reply in one of its threads counts in the channel's mark and is no message of this timeline: read again on it.
+  // Skip re-posting markRead across `<Activity>` reveals when neither the latest message nor thread activity changed.
   const threadReplies = useThreadActivity(org.id, channel.id);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a thread's reply marks the channel read again
+  const markedReadKey = useRef<string | null>(null);
   useEffect(() => {
     if (away || !isMember || !lastId) return;
+    const key = `${channel.id}:${lastId}:${threadReplies}`;
     const mark = () => {
-      if (document.visibilityState === "visible") markChannelRead(channel.id);
+      if (document.visibilityState !== "visible" || markedReadKey.current === key) return;
+      markedReadKey.current = key;
+      markChannelRead(channel.id);
     };
     mark();
     document.addEventListener("visibilitychange", mark);
@@ -1919,9 +1923,10 @@ function ChannelView({
   // bottom; if they scrolled up, the round button at the top right leads back instead of jumping.
   const scroller = useRef<HTMLElement>(null);
   // Before measuring a scroll destination, including the first reveal of a pooled list.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only update newest-message markers when timeline items change
   useLayoutEffect(() => {
     if (scroller.current) markNewest(scroller.current);
-  });
+  }, [timeline.length, lastId, slotsKey]);
   // More than a screen above the end: the round button shows even with nothing new below. Never while pinned to
   // the end, so it stays gone while its own click glides down.
   const [far, setFar] = useState(false);
@@ -5657,46 +5662,52 @@ export const TimelineMessage = memo(function TimelineMessage({
   const myHandle = dir.memberById.get(me.user.id)?.handle?.toLowerCase();
   const mentionsMe =
     !(m.author.type === "person" && m.author.id === me.user.id) && mentionsReader({ body, meta: m.meta }, myHandle);
-  const renderMention = (handle: string, key: string) => {
-    // The mention of everyone: the reader's own word, marked as a mention of them.
-    if (isEveryoneMention(m.meta, handle))
+  const renderMention = useCallback(
+    (handle: string, key: string) => {
+      // The mention of everyone: the reader's own word, marked as a mention of them.
+      if (isEveryoneMention(m.meta, handle))
+        return (
+          <Mention key={key} className="ac-mention--me">
+            @{everyoneWord(i18n.language)}
+          </Mention>
+        );
+      const a = dir.agentByHandle.get(handle.toLowerCase());
+      const p = a ? undefined : dir.memberByHandle.get(handle.toLowerCase());
+      if (!a && !p) return `@${handle}`;
+      const isMe = !!p && p.userId === me.user.id;
+      const actor = a ? { type: "agent" as const, id: a.id } : { type: "person" as const, id: p?.userId ?? "" };
+      const shown = a?.name ?? p?.name ?? handle;
       return (
-        <Mention key={key} className="ac-mention--me">
-          @{everyoneWord(i18n.language)}
-        </Mention>
+        <ProfileTrigger
+          key={key}
+          actor={actor}
+          label={t("profile.of", { name: shown })}
+          className="profile-trigger--mention"
+        >
+          <Mention tone={dir.mentionTone(handle)} className={isMe ? "ac-mention--me" : undefined}>
+            @{shown}
+          </Mention>
+        </ProfileTrigger>
       );
-    const a = dir.agentByHandle.get(handle.toLowerCase());
-    const p = a ? undefined : dir.memberByHandle.get(handle.toLowerCase());
-    if (!a && !p) return `@${handle}`;
-    const isMe = !!p && p.userId === me.user.id;
-    const actor = a ? { type: "agent" as const, id: a.id } : { type: "person" as const, id: p?.userId ?? "" };
-    const shown = a?.name ?? p?.name ?? handle;
-    return (
-      <ProfileTrigger
-        key={key}
-        actor={actor}
-        label={t("profile.of", { name: shown })}
-        className="profile-trigger--mention"
-      >
-        <Mention tone={dir.mentionTone(handle)} className={isMe ? "ac-mention--me" : undefined}>
-          @{shown}
-        </Mention>
-      </ProfileTrigger>
-    );
-  };
+    },
+    [m.meta, i18n.language, dir, me.user.id, t],
+  );
   // A session of someone's coding app, by the name it had when the message was written.
-  const sessionsHere = codingMentionsOf(m.meta);
-  const renderRef = (name: string, text: string, key: string) => {
-    const session = codingMentionIn(sessionsHere, name, channelRefsOf(m.meta));
-    return (
-      session && (
-        <Fragment key={key}>
-          <CodingRef mention={session.mention} readOnly={readOnly} />
-          {text.slice(1 + session.name.length)}
-        </Fragment>
-      )
-    );
-  };
+  const sessionsHere = useMemo(() => codingMentionsOf(m.meta), [m.meta]);
+  const renderRef = useCallback(
+    (name: string, text: string, key: string) => {
+      const session = codingMentionIn(sessionsHere, name, channelRefsOf(m.meta));
+      return (
+        session && (
+          <Fragment key={key}>
+            <CodingRef mention={session.mention} readOnly={readOnly} />
+            {text.slice(1 + session.name.length)}
+          </Fragment>
+        )
+      );
+    },
+    [sessionsHere, m.meta, readOnly],
+  );
   const meta = m.meta ?? {};
   const standIn = modelStandInText(t, meta);
   const spilled = m.author.type === "agent" ? spilledText(t, meta, org) : null;

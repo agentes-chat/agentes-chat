@@ -329,9 +329,9 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     tune_url_cache();
     let origin = start.origin().ascii_serialization();
-    let cache_preload = if matches!(start.scheme(), "http" | "https")
-        && (!crate::local_server::is_here(app, &origin) || crate::local_server::is_running(app))
-    {
+    let warm_cache = matches!(start.scheme(), "http" | "https")
+        && (!crate::local_server::is_here(app, &origin) || crate::local_server::is_running(app));
+    let cache_preload = if warm_cache {
         crate::cache::preload_script(app, &origin)
     } else {
         String::new()
@@ -495,19 +495,33 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
         .hidden_title(true);
     let built = builder.build().map_err(|e| e.to_string())?;
     crate::bench::window_built();
+    if warm_cache {
+        crate::cache::warm_async(app, origin);
+    }
     // Linux's side of lib.rs `on_web_content_process_terminate` (macOS only in Tauri): a web process that died
     // leaves the window blank, so the page loads again.
     #[cfg(target_os = "linux")]
     {
         let app = app.clone();
         let _ = built.with_webview(move |view| {
-            use webkit2gtk::{SettingsExt, WebViewExt};
+            use webkit2gtk::{CacheModel, HardwareAccelerationPolicy, SettingsExt, WebContextExt, WebViewExt};
             // WebKitGTK keeps getUserMedia and WebRTC off unless asked: a call's microphone, camera and media
             // (allowed per origin by `media_permission`). A system without the WebRTC plugins still has no
             // RTCPeerConnection, and the site offers the browser instead.
             if let Some(settings) = view.inner().settings() {
                 settings.set_enable_media_stream(true);
                 settings.set_enable_webrtc(true);
+                // Match the chosen renderer explicitly so WebKitGTK avoids OnDemand AC enter/exit stalls on GPU
+                // stacks and avoids wasted GL context probing in software CPU mode.
+                settings.set_hardware_acceleration_policy(if crate::graphics::renderer() == "cpu" {
+                    HardwareAccelerationPolicy::Never
+                } else {
+                    HardwareAccelerationPolicy::Always
+                });
+            }
+            // Keep hashed JS chunks, CSS, fonts, and avatars hot in WebKitGTK's memory/disk cache.
+            if let Some(ctx) = view.inner().web_context() {
+                ctx.set_cache_model(CacheModel::WebBrowser);
             }
             view.inner().connect_web_process_terminated(move |view, reason| {
                 crate::health::note(&app, &format!("the web process of {LABEL} ended ({reason:?}): loading it again"));
@@ -1689,19 +1703,41 @@ pub async fn this_mac(app: AppHandle, webview: tauri::Webview, request: Value) -
     // What the app itself answers (the popover isn't needed).
     match request["kind"].as_str() {
         Some("cacheGet") => {
-            let key = request["key"].as_str().unwrap_or_default();
-            let value = crate::cache::get(&app, &origin, key);
+            let key = request["key"].as_str().unwrap_or_default().to_string();
+            let value = match crate::cache::get_ram(&origin, &key) {
+                Some(hit) => hit,
+                None => {
+                    let reader = app.clone();
+                    tauri::async_runtime::spawn_blocking(move || crate::cache::get(&reader, &origin, &key))
+                        .await
+                        .map_err(|e| e.to_string())?
+                }
+            };
             return Ok(json!({ "value": value }));
         }
         Some("cacheSet") => {
-            let key = request["key"].as_str().unwrap_or_default();
+            let key = request["key"].as_str().unwrap_or_default().to_string();
             let Value::String(value) = original["value"].take() else { return Err("bad cache value".into()) };
-            crate::cache::set(&app, &origin, key, value)?;
+            if crate::cache::is_loaded(&origin) {
+                crate::cache::set(&app, &origin, &key, value)?;
+            } else {
+                let writer = app.clone();
+                tauri::async_runtime::spawn_blocking(move || crate::cache::set(&writer, &origin, &key, value))
+                    .await
+                    .map_err(|e| e.to_string())??;
+            }
             return Ok(json!({}));
         }
         Some("cacheRemove") => {
-            let key = request["key"].as_str().unwrap_or_default();
-            crate::cache::remove(&app, &origin, key)?;
+            let key = request["key"].as_str().unwrap_or_default().to_string();
+            if crate::cache::is_loaded(&origin) {
+                crate::cache::remove(&app, &origin, &key)?;
+            } else {
+                let writer = app.clone();
+                tauri::async_runtime::spawn_blocking(move || crate::cache::remove(&writer, &origin, &key))
+                    .await
+                    .map_err(|e| e.to_string())??;
+            }
             return Ok(json!({}));
         }
         Some("cacheClear") => {

@@ -76,10 +76,17 @@ export function prefetchShell(qc: QueryClient, api: ApiClient, orgId: string) {
  * the server. A screen that mounts meanwhile joins these reads. With a copy kept, which shows at once, nothing waits.
  * Returns how another read waits the same way.
  */
-export function prefetchConversation(qc: QueryClient, api: ApiClient, orgId: string, channelId: string) {
+export function prefetchConversation(
+  qc: QueryClient,
+  api: ApiClient,
+  orgId: string,
+  channelId: string,
+  { light = false }: { light?: boolean } = {},
+) {
   hydrateSavedChat(orgId, channelId);
   const kept = qc.getQueryData(keys.messages(orgId, channelId)) !== undefined;
   const messages = qc.prefetchQuery(messagesQuery(api, orgId, channelId));
+  if (light) return () => {};
   const shown = kept ? undefined : messages;
   const beside = <T, K extends QueryKey>(options: FetchQueryOptions<T, Error, T, K>) => {
     const read = options.queryFn as QueryFunction<T, K>;
@@ -115,12 +122,19 @@ export function prefetchConversation(qc: QueryClient, api: ApiClient, orgId: str
  * for and the list right after them, rather than one waiting for the other: a refused read of a channel I'm not in is
  * harmless (its page doesn't read the messages until I join).
  */
-export function prefetchChannel(qc: QueryClient, api: ApiClient, orgId: string, channelId: string) {
+export function prefetchChannel(
+  qc: QueryClient,
+  api: ApiClient,
+  orgId: string,
+  channelId: string,
+  options?: { light?: boolean },
+) {
   preloadConversationChunk("channel");
   const channels = qc.getQueryData<Channel[]>(keys.channels(orgId));
   if (!channels || channels.some((c) => c.id === channelId && c.isMember))
-    prefetchConversation(qc, api, orgId, channelId);
-  if (unlessBooting({ queryKey: keys.channels(orgId) })) void qc.prefetchQuery(channelsQuery(api, orgId));
+    prefetchConversation(qc, api, orgId, channelId, options);
+  if (!options?.light && unlessBooting({ queryKey: keys.channels(orgId) }))
+    void qc.prefetchQuery(channelsQuery(api, orgId));
 }
 
 /** The DM page's own query (`DmPage`): which conversation a DM with this agent or person is. */
@@ -131,18 +145,27 @@ export const dmKey = (orgId: string, kind: "agent" | "person", id: string) => ["
  * from the list, and its messages (plus an agent DM's right sidebar reads) are read now. A DM not in the list is
  * opened by its page, as before; a hover never opens one.
  */
-export function prefetchDm(qc: QueryClient, api: ApiClient, orgId: string, kind: "agent" | "person", id: string) {
+export function prefetchDm(
+  qc: QueryClient,
+  api: ApiClient,
+  orgId: string,
+  kind: "agent" | "person",
+  id: string,
+  options?: { light?: boolean },
+) {
   preloadConversationChunk("dm");
   const known = qc
     .getQueryData<DirectMessage[]>(keys.dms(orgId))
     ?.find((d) => d.with.type === kind && d.with.id === id);
-  let beside: ReturnType<typeof prefetchConversation> = (options) => void qc.prefetchQuery(options);
+  let beside: ReturnType<typeof prefetchConversation> = (opts) => void qc.prefetchQuery(opts);
   if (known) {
     const key = dmKey(orgId, kind, id);
     if (qc.getQueryData(key) === undefined) qc.setQueryData(key, { channelId: known.channelId });
-    beside = prefetchConversation(qc, api, orgId, known.channelId);
-  } else void qc.prefetchQuery(dmsQuery(api, orgId));
-  if (kind !== "agent") return;
+    beside = prefetchConversation(qc, api, orgId, known.channelId, options);
+  } else if (!options?.light) {
+    void qc.prefetchQuery(dmsQuery(api, orgId));
+  }
+  if (options?.light || kind !== "agent") return;
   beside(agentDetailQuery(api, orgId, id));
   beside(routinesQuery(api, orgId));
   beside(usageQuery(api, orgId));

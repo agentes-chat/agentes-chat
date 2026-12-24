@@ -143,6 +143,10 @@ pub fn on_focus(app: &AppHandle) {
 /// The windows hear that the list changed (the popover offers this computer to a workspace it doesn't work for yet).
 pub const CHANGED_EVENT: &str = "workspaces://changed";
 
+/// Delay before the initial background workspaces poll so cold boot never contends with the main window for
+/// cookies (GTK/AppKit main thread) and network sockets. An explicit `trigger()` wakes it immediately.
+const INITIAL_DELAY: Duration = Duration::from_secs(3);
+
 /// The loop: a pass about every minute, asking the servers that are due (`due`), or when woken. Reading cookies needs
 /// a thread of its own (it waits for the web view, and deadlocks on Windows from a command or an event handler).
 pub fn start(app: &AppHandle) {
@@ -150,7 +154,14 @@ pub fn start(app: &AppHandle) {
     lock(app).wake = Some(tx);
     let app = app.clone();
     std::thread::spawn(move || {
-        let mut all = true;
+        let mut all = match rx.recv_timeout(INITIAL_DELAY) {
+            Ok(all) => all,
+            Err(mpsc::RecvTimeoutError::Timeout) => true,
+            Err(mpsc::RecvTimeoutError::Disconnected) => return,
+        };
+        while let Ok(more) = rx.try_recv() {
+            all |= more;
+        }
         loop {
             refresh(&app, all);
             all = match rx.recv_timeout(jittered(EVERY, random())) {

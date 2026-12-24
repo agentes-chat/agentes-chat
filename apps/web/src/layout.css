@@ -6847,6 +6847,10 @@ p.run-canceled {
 .working-tail__words:not(:has(.ac-typing__step)) > .ac-typing__text b {
   color: var(--ink);
 }
+/* Scoped to `.working-tail` instead of `<html>` so focus/blur doesn't invalidate an inherited variable across the whole DOM. */
+html[data-sight="away"] .working-tail {
+  --shine-ease: steps(48);
+}
 @media (prefers-reduced-motion: no-preference) {
   .working-tail .ac-turn__in {
     animation:

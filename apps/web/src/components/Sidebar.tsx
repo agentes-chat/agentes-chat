@@ -158,6 +158,7 @@ import { navigateAway } from "@/lib/navigate";
 import { useOpenParam } from "@/lib/open-param";
 import { markOpen } from "@/lib/perf";
 import { prefetchChannel, prefetchDm } from "@/lib/prefetch";
+import { hasSavedChat } from "@/lib/snapshot-store";
 import { STORAGE_KEYS, sessionStore, storage, storedStrings } from "@/lib/storage";
 import { useToast } from "@/lib/toast";
 import { type AddWay, addWays, type WorkspaceGroup } from "@/lib/workspaces";
@@ -243,6 +244,22 @@ export function channelInitials(name: string) {
     .map((w) => Array.from(w));
   const letters = (words.length > 1 ? [words[0]?.[0], words[1]?.[0]] : (words[0] ?? []).slice(0, 2)).join("");
   return letters.charAt(0).toUpperCase() + letters.slice(1).toLowerCase();
+}
+
+/** Debounces hover prefetch so sweeping the pointer across sidebar rows never triggers a storm of HTTP requests. */
+let hoverPrefetchTimer: ReturnType<typeof setTimeout> | null = null;
+const HOVER_PREFETCH_MS = 80;
+function scheduleHoverPrefetch(run: () => void) {
+  if (hoverPrefetchTimer) clearTimeout(hoverPrefetchTimer);
+  hoverPrefetchTimer = setTimeout(() => {
+    hoverPrefetchTimer = null;
+    run();
+  }, HOVER_PREFETCH_MS);
+}
+function cancelHoverPrefetch() {
+  if (!hoverPrefetchTimer) return;
+  clearTimeout(hoverPrefetchTimer);
+  hoverPrefetchTimer = null;
 }
 
 /**
@@ -435,14 +452,14 @@ export const Sidebar = memo(function Sidebar() {
   useUnreadTitle(orgId, hiddenAgents);
   const dms = useDms(orgId);
   const dmChannels = new Set((dms.data ?? []).map((d) => d.channelId));
-  // Hover, focus, or pointerdown loads the full conversation (and AgentSidebar for agent DMs) with 0ms delay.
+  // Pointerdown and focus load the full conversation immediately; hover debounces and runs a light prefetch.
   const qc = useQueryClient();
   const api = useApi();
-  const prefetch = (channelId: string) => prefetchChannel(qc, api, orgId, channelId);
-  const prefetchAgentDm = (agentId: string) => prefetchDm(qc, api, orgId, "agent", agentId);
-  const prefetchPersonDm = (userId: string) => prefetchDm(qc, api, orgId, "person", userId);
-  // …and the unread and latest ones as soon as the workspace opens.
-  usePrefetchRecent(orgId, 8);
+  const prefetch = (channelId: string, light = false) => prefetchChannel(qc, api, orgId, channelId, { light });
+  const prefetchAgentDm = (agentId: string, light = false) => prefetchDm(qc, api, orgId, "agent", agentId, { light });
+  const prefetchPersonDm = (userId: string, light = false) => prefetchDm(qc, api, orgId, "person", userId, { light });
+  // …and the unread and latest ones as soon as the workspace opens (skipping chats already in Tier-2 RAM cache).
+  usePrefetchRecent(orgId, 8, { hasSaved: hasSavedChat });
   // The right hand (ADR 0137): the first of the agents; outside its audience, none.
   const rightHand = dir.agents.find((a) => isRightHand(a) && a.canTalk !== false);
   const dmOf = new Map((dms.data ?? []).map((d) => [d.with.id, d]));
@@ -539,7 +556,7 @@ export const Sidebar = memo(function Sidebar() {
           noInternet={noInternet.get(a.id)}
           live={busy.has(a.id) || waits.has(a.id) || waitingFor.has(a.id) || noInternet.has(a.id) || unread > 0}
           dm={dm}
-          onPrefetch={() => prefetchAgentDm(a.id)}
+          onPrefetch={(light) => prefetchAgentDm(a.id, light)}
           onOpen={() => markOpen(dm?.channelId ?? a.id)}
           drag={opts.move}
           rail={rail}
@@ -555,7 +572,7 @@ export const Sidebar = memo(function Sidebar() {
           member={m}
           last={dm?.lastMessage}
           unread={dm?.unread ?? 0}
-          onPrefetch={() => prefetchPersonDm(m.userId)}
+          onPrefetch={(light) => prefetchPersonDm(m.userId, light)}
           onOpen={() => markOpen(dm?.channelId ?? m.userId)}
           rowProps={move}
         />
@@ -706,7 +723,7 @@ export const Sidebar = memo(function Sidebar() {
               agent={rightHand}
               last={rightHandDm?.lastMessage}
               unread={rightHandDm?.unread ?? 0}
-              onPrefetch={() => prefetchAgentDm(rightHand.id)}
+              onPrefetch={(light) => prefetchAgentDm(rightHand.id, light)}
               onOpen={() => rightHandDm && markOpen(rightHandDm.channelId)}
             />
           )}
@@ -805,7 +822,7 @@ export const Sidebar = memo(function Sidebar() {
           agent={l.agent}
           last={rightHandDm?.lastMessage}
           unread={rightHandDm?.unread ?? 0}
-          onPrefetch={() => prefetchAgentDm(rightHand.id)}
+          onPrefetch={(light) => prefetchAgentDm(rightHand.id, light)}
           onOpen={() => rightHandDm && markOpen(rightHandDm.channelId)}
         />
       ) : (
@@ -1426,7 +1443,7 @@ function useChannelSections({
   channels: Channel[];
   loading: boolean;
   pinned: readonly string[];
-  onPrefetch: (channelId: string) => void;
+  onPrefetch: (channelId: string, light?: boolean) => void;
 }) {
   const { t } = useTranslation();
   const { org, me } = useOrg();
@@ -1615,8 +1632,12 @@ function useChannelSections({
         data-unread={unread}
         data-muted={c.muted || undefined}
         {...moves}
-        onMouseEnter={() => live.current.onPrefetch(c.id)}
-        onPointerDown={() => live.current.onPrefetch(c.id)}
+        onMouseEnter={() => scheduleHoverPrefetch(() => live.current.onPrefetch(c.id, true))}
+        onMouseLeave={cancelHoverPrefetch}
+        onPointerDown={() => {
+          cancelHoverPrefetch();
+          live.current.onPrefetch(c.id);
+        }}
         onFocus={() => live.current.onPrefetch(c.id)}
         onClick={() => markOpen(c.id)}
         onContextMenu={menu.onContextMenu}
@@ -2027,7 +2048,7 @@ function AgentRow({
   live?: boolean;
   /** Its own DM, for its last message and any return scheduled here. */
   dm?: DirectMessage;
-  onPrefetch: () => void;
+  onPrefetch: (light?: boolean) => void;
   onOpen: () => void;
   drag?: HTMLAttributes<HTMLAnchorElement>;
   rail?: boolean;
@@ -2141,9 +2162,13 @@ function AgentRow({
         params={{ orgId: org.id, agentId: a.id }}
         className={cx("sidebar__item", list === "detailed" ? "sidebar__item--lines" : "sidebar__item--line")}
         title={rowTitle && upperFirst(rowTitle, i18n.language)}
-        onMouseEnter={onPrefetch}
-        onPointerDown={onPrefetch}
-        onFocus={onPrefetch}
+        onMouseEnter={() => scheduleHoverPrefetch(() => onPrefetch(true))}
+        onMouseLeave={cancelHoverPrefetch}
+        onPointerDown={() => {
+          cancelHoverPrefetch();
+          onPrefetch();
+        }}
+        onFocus={() => onPrefetch()}
         onClick={onOpen}
         data-unread={unread > 0}
         data-busy={busy}
@@ -2224,7 +2249,7 @@ function RightHandRow({
   unread: number;
   /** Its DM's last message, under its name in the detailed list. */
   last?: DirectMessage["lastMessage"];
-  onPrefetch: () => void;
+  onPrefetch: (light?: boolean) => void;
   onOpen: () => void;
 }) {
   const { t } = useTranslation();
@@ -2248,9 +2273,13 @@ function RightHandRow({
           .filter(Boolean)
           .join(" · ") || undefined
       }
-      onMouseEnter={onPrefetch}
-      onPointerDown={onPrefetch}
-      onFocus={onPrefetch}
+      onMouseEnter={() => scheduleHoverPrefetch(() => onPrefetch(true))}
+      onMouseLeave={cancelHoverPrefetch}
+      onPointerDown={() => {
+        cancelHoverPrefetch();
+        onPrefetch();
+      }}
+      onFocus={() => onPrefetch()}
       onClick={onOpen}
       data-unread={unread > 0}
       data-right-hand=""
@@ -2296,7 +2325,7 @@ function PersonRow({
   unread: number;
   /** Our DM's last message, under the name in the detailed list. */
   last?: DirectMessage["lastMessage"];
-  onPrefetch: () => void;
+  onPrefetch: (light?: boolean) => void;
   onOpen: () => void;
   /** Its place among the favorites: dragging and Alt+Shift+↑/↓. */
   rowProps?: HTMLAttributes<HTMLAnchorElement>;
@@ -2326,9 +2355,13 @@ function PersonRow({
       }
       data-unread={unread > 0}
       data-presence={shown?.presence}
-      onMouseEnter={onPrefetch}
-      onPointerDown={onPrefetch}
-      onFocus={onPrefetch}
+      onMouseEnter={() => scheduleHoverPrefetch(() => onPrefetch(true))}
+      onMouseLeave={cancelHoverPrefetch}
+      onPointerDown={() => {
+        cancelHoverPrefetch();
+        onPrefetch();
+      }}
+      onFocus={() => onPrefetch()}
       onClick={onOpen}
       {...rowProps}
       onKeyDown={keysInTurn(rowProps?.onKeyDown, menu.onKeyDown)}

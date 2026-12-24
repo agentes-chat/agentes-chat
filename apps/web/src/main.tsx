@@ -13,6 +13,7 @@ import {
   meQuery,
   notifyOncePerFrame,
   outbox,
+  readBoot,
   readSnapshot,
 } from "@agenteschat/client";
 import { ErrorBoundary } from "@agenteschat/client/lib/error-boundary";
@@ -65,7 +66,7 @@ import { showReturnNotices } from "./lib/return-notices";
 import { holdSelectionsToWords } from "./lib/selection-words";
 import { registerChatHydrator, snapshotStore } from "./lib/snapshot-store";
 import { installSounds } from "./lib/sounds";
-import { STORAGE_KEYS, sessionStore } from "./lib/storage";
+import { STORAGE_KEYS, sessionStore, storage } from "./lib/storage";
 import { createToastStore } from "./lib/toast";
 import { startVitals } from "./lib/vitals";
 import { withWebPushSignOut } from "./lib/web-push";
@@ -116,22 +117,11 @@ void authConfig.then(
   (config) => rememberPublicUrl(config.publicUrl ?? null),
   () => undefined,
 );
-// The language's file is the app's own too: index.html's boot fallback reloads or says so, and the error is reported.
-const i18n = await loadI18n(savedLocale()).catch((error: unknown) => {
+// The language's file downloads in parallel with query/snapshot setup instead of blocking everything behind it.
+const i18nPromise = loadI18n(savedLocale()).catch((error: unknown) => {
   window.__agentesBootFailed?.();
   throw error;
 });
-document.documentElement.lang = i18n.language;
-translateTabTitle(i18n);
-// A registered host (ADR 0194): its name in the tabs' titles and its logo as their icon, on every page of it.
-void authConfig.then(
-  ({ host }) => {
-    if (!host) return;
-    brandTabTitle(host.name);
-    if (host.logoUrl) showHostIcon(host.logoUrl);
-  },
-  () => undefined,
-);
 // In the desktop app (ADR 0036): the site draws the window's title bar (desktop.css), with room for a Mac's
 // buttons there, and on Windows the window's buttons themselves (ADR 0306: `data-window-buttons`, in a root of their
 // own that no error of the app's takes away); and "this Mac" is this computer's own name.
@@ -140,9 +130,7 @@ if (platform) {
   document.documentElement.dataset.desktop = platform;
   if (desktopWindowButtons()) {
     document.documentElement.dataset.windowButtons = "";
-    mountWindowButtons(i18n);
   }
-  applyDesktopDevice(i18n, platform);
   if (asksForPhone(window.location.search)) askForPhone();
   // Painted in software (Linux's WebKitGTK): the skies stand still, or their frames keep a core busy (holdSkies), and
   // desktop.css drops the blurs and endless loops.
@@ -164,15 +152,18 @@ installSounds();
 // The app icon this device picked (ADR 0179): the tab's, or the desktop app's Dock.
 startAppIcon();
 
-const onUnauthorized = () => backToSignIn({ router, queryClient, toasts, i18n });
-
 // Batch all TanStack Query notifications (prefetches, boot seeds, realtime events) into one render per animation frame.
 notifyManager.setScheduler(notifyOncePerFrame());
+
+let loadedI18n: Awaited<ReturnType<typeof loadI18n>> | null = null;
+const onUnauthorized = () => {
+  if (loadedI18n) backToSignIn({ router, queryClient, toasts, i18n: loadedI18n });
+};
 
 const queryClient = createQueryClient({
   onUnauthorized,
   onMutationError: (message) => toasts.show(message, "error"),
-  describeError: (error) => errorText(i18n.t, error, i18n.language),
+  describeError: (error) => (loadedI18n ? errorText(loadedI18n.t, error, loadedI18n.language) : String(error)),
 });
 
 // How fast the app runs here, for its server (nobody's id): the opening, stalls, the heap, the reads after a return.
@@ -194,6 +185,30 @@ snapshot.start();
 const accountMoved = takeAccountMove();
 const asAccount = accountInLink(window.location.search);
 if (accountMoved || (asAccount && inDesktopApp())) sessionStore.remove(STORAGE_KEYS.outbox);
+// Start the workspace's `/boot` request in parallel with locale download when returning to a known workspace.
+if (!accountMoved && !(asAccount && inDesktopApp()) && api.orgs.boot) {
+  const pathOrg = /^\/org\/([^/]+)/.exec(window.location.pathname)?.[1];
+  const bootOrg = pathOrg ?? (window.location.pathname === "/" ? storage.get(STORAGE_KEYS.lastOrg) : null);
+  if (bootOrg) void readBoot(queryClient, api, bootOrg);
+}
+
+const i18n = await i18nPromise;
+loadedI18n = i18n;
+document.documentElement.lang = i18n.language;
+translateTabTitle(i18n);
+// A registered host (ADR 0194): its name in the tabs' titles and its logo as their icon, on every page of it.
+void authConfig.then(
+  ({ host }) => {
+    if (!host) return;
+    brandTabTitle(host.name);
+    if (host.logoUrl) showHostIcon(host.logoUrl);
+  },
+  () => undefined,
+);
+if (platform) {
+  if (desktopWindowButtons()) mountWindowButtons(i18n);
+  applyDesktopDevice(i18n, platform);
+}
 followAccountChanges();
 watchAccount(api, () => queryClient.getQueryData<Me | null>(keys.me)?.user.id ?? null);
 // What waits for the connection survives a reload of this tab: a new version loaded after a deploy, for one.

@@ -70,6 +70,8 @@ pub async fn health_get(app: AppHandle, webview: tauri::Webview) -> Result<Healt
     if !matches!(webview.label(), "popover" | "main-app") {
         return Err("only the app's own windows ask this".into());
     }
+    // Share the read timestamp with `on_front` so a focus event moments after startup doesn't re-run `defaults`/`pmset`.
+    FRONT_READS.lock().unwrap_or_else(|e| e.into_inner()).last = Some(Instant::now());
     tauri::async_runtime::spawn_blocking(move || read(&app, crate::local_server::runs(&app)))
         .await
         .map_err(|e| e.to_string())

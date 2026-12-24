@@ -14,16 +14,34 @@ export function fillPluralGaps(code: AppLocale, strings: LocaleStrings): LocaleS
   const many = MANY_IS_OTHER.has(code);
   const zero = code === "pt-BR";
   if (!many && !zero) return strings;
+  // Copy-on-write: only clone objects along branches that actually have a plural gap so boot avoids allocating
+  // thousands of duplicate dictionary objects while still leaving `strings` untouched.
   const walk = (node: LocaleStrings): LocaleStrings => {
-    const out: LocaleStrings = {};
-    for (const [key, value] of Object.entries(node)) {
-      out[key] = typeof value === "string" ? value : walk(value);
-      if (typeof value !== "string" || !key.endsWith("_other")) continue;
+    let out: LocaleStrings | null = null;
+    for (const key in node) {
+      if (!Object.hasOwn(node, key)) continue;
+      const value = node[key];
+      if (value === undefined) continue;
+      if (typeof value !== "string") {
+        const next = walk(value);
+        if (next !== value) {
+          out ??= { ...node };
+          out[key] = next;
+        }
+        continue;
+      }
+      if (!key.endsWith("_other")) continue;
       const base = key.slice(0, -"_other".length);
-      if (many && !(`${base}_many` in node)) out[`${base}_many`] = value;
-      if (zero && !(`${base}_zero` in node)) out[`${base}_zero`] = value;
+      if (many && !(`${base}_many` in node)) {
+        out ??= { ...node };
+        out[`${base}_many`] = value;
+      }
+      if (zero && !(`${base}_zero` in node)) {
+        out ??= { ...node };
+        out[`${base}_zero`] = value;
+      }
     }
-    return out;
+    return out ?? node;
   };
   return walk(strings);
 }

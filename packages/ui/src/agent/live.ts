@@ -139,6 +139,8 @@ interface AgentBox {
 }
 const boxes = new WeakMap<HTMLElement, AgentBox>();
 const visible = new Set<LiveAgent>();
+/** Offscreen agents whose theme changed while hidden; redrawn lazily once IntersectionObserver reveals them. */
+const themeDirty = new WeakSet<LiveAgent>();
 /** Boxes under the pointer: their agent moves, whatever it is doing. */
 const hovered = new WeakSet<HTMLElement>();
 /** Moving on the last frame drawn: one that stops gets its still frame, once. */
@@ -240,6 +242,7 @@ export function drawLive(agent: LiveAgent, t: number) {
   const { canvas, box } = agent;
   const size = sizeOf(box);
   if (!size) return;
+  themeDirty.delete(agent);
   let ctx: CanvasRenderingContext2D | null = null;
   try {
     ctx = canvas.getContext("2d");
@@ -380,11 +383,14 @@ function decorate(agent: LiveAgent, t: number, still: boolean): DrawAgentOptions
   };
 }
 
-/** Redraws every agent at once (a new theme changes their skies; the loop may be standing still). */
+/** Redraws visible agents immediately on theme change and defers hidden/pooled ones until they enter view. */
 function redrawAll() {
   darkCache = new WeakMap();
   const t = clock() / 1000;
-  for (const a of agents) drawLive(a, t);
+  for (const a of agents) {
+    if (visible.has(a)) drawLive(a, t);
+    else themeDirty.add(a);
+  }
 }
 
 let themeWatch: MutationObserver | null = null;
@@ -534,13 +540,21 @@ export function addLiveAgent(agent: LiveAgent): () => void {
   if (typeof IntersectionObserver === "function") {
     observer ??= new IntersectionObserver((entries) => {
       let shown = false;
+      let t: number | undefined;
       for (const e of entries) {
         const group = boxes.get(e.target as HTMLElement);
         if (!group) continue; // A queued notification for a box since removed.
         group.visible = e.isIntersecting;
         for (const a of group.agents) {
-          if (group.visible) visible.add(a);
-          else visible.delete(a);
+          if (group.visible) {
+            visible.add(a);
+            if (themeDirty.has(a)) {
+              t ??= clock() / 1000;
+              drawLive(a, t);
+            }
+          } else {
+            visible.delete(a);
+          }
         }
         if (group.visible) shown = true;
       }

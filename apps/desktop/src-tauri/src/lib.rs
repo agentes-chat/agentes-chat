@@ -963,6 +963,20 @@ pub fn run() {
             if let Some(ns) = handle.get_webview_window("popover").and_then(|w| w.ns_window().ok()) {
                 keep_out_of_window_list(ns);
             }
+            // On Linux the popover is never shown (the tray uses a native menu): disable unused WebGL, WebAudio,
+            // page cache, and hardware acceleration on its background WebKitWebProcess to save memory and boot CPU.
+            #[cfg(target_os = "linux")]
+            if let Some(popover) = handle.get_webview_window("popover") {
+                let _ = popover.with_webview(|view| {
+                    use webkit2gtk::{HardwareAccelerationPolicy, SettingsExt, WebViewExt};
+                    if let Some(settings) = view.inner().settings() {
+                        settings.set_enable_webgl(false);
+                        settings.set_enable_webaudio(false);
+                        settings.set_enable_page_cache(false);
+                        settings.set_hardware_acceleration_policy(HardwareAccelerationPolicy::Never);
+                    }
+                });
+            }
             // The server here first (reads one small JSON file; migrates its address before the window opens and
             // starts the local server early if configured).
             local_server::load(&handle);
@@ -981,6 +995,9 @@ pub fn run() {
             // Started at login: in the background (the popover, the tray). Opened by hand: the main window opens
             // immediately BEFORE sidecar runners and background loops start so the site begins loading on frame 0.
             let at_login = started_at_login(std::env::args(), reopened);
+            if at_login {
+                health::set_active(false);
+            }
             let resume = prepare::resume(&handle, at_login);
             if servers::current(&handle).is_none() {
                 let _ = app_layer::show(&handle, app_layer::Route::first_run(None));

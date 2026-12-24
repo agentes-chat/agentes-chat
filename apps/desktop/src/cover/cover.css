@@ -22,7 +22,7 @@
   user-select: none;
   -webkit-user-select: none;
   cursor: default;
-  transition: opacity 0.26s ease-out;
+  transition: opacity 0.12s ease-out;
 }
 .cover[data-fading] {
   opacity: 0;

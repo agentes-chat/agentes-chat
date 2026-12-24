@@ -139,6 +139,7 @@ function AgentBody({
     level,
   };
   const live = useRef<LiveAgent | null>(null);
+  const mounted = useRef(false);
   useLayoutEffect(() => {
     // The box is the canvas's parent: a parent's ref is not attached yet when a child's layout effect runs.
     const el = canvas.current;
@@ -146,17 +147,19 @@ function AgentBody({
     if (!el || !host) return;
     live.current = { canvas: el, box: host, look: () => look.current };
     const stop = addLiveAgent(live.current);
+    mounted.current = true;
     return () => {
+      mounted.current = false;
       live.current = null;
       stop();
     };
   }, []);
   // The loop stands still (reduced motion, nothing moving): a new look (or face) is drawn at once, and an agent that
-  // starts working starts the loop.
+  // starts working starts the loop. Skip the initial mount since `addLiveAgent` already draws it.
   const { color, eyes, accessory } = look.current;
   // biome-ignore lint/correctness/useExhaustiveDependencies: redraw when what is drawn changes
   useLayoutEffect(() => {
-    if (!live.current) return;
+    if (!live.current || !mounted.current) return;
     drawLive(live.current, typeof performance === "object" ? performance.now() / 1000 : 0);
     wakeLiveAgents();
   }, [color, eyes, accessory, state, expression, framed, ground, gaze?.[0], gaze?.[1], level]);

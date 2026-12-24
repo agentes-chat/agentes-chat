@@ -406,28 +406,33 @@ fn gpu_of(vendor: &str, driver: &str) -> String {
 }
 
 /// The graphics cards the kernel shows (`/sys/class/drm/cardN`, never its connectors `cardN-HDMI-A-1`), in order, each
-/// as its vendor id and kernel driver.
+/// as its vendor id and kernel driver. Cached once so `choose()` and `system()` never scan sysfs twice at boot.
 #[cfg(target_os = "linux")]
 fn cards() -> Vec<(String, String)> {
-    let Ok(entries) = std::fs::read_dir("/sys/class/drm") else { return Vec::new() };
-    let mut cards: Vec<(String, String, String)> = entries
-        .flatten()
-        .filter_map(|e| {
-            let name = e.file_name().to_string_lossy().into_owned();
-            let n = name.strip_prefix("card")?;
-            (!n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())).then(|| {
-                let device = e.path().join("device");
-                let vendor = std::fs::read_to_string(device.join("vendor")).unwrap_or_default();
-                let driver = std::fs::read_link(device.join("driver"))
-                    .ok()
-                    .and_then(|p| p.file_name().map(|f| f.to_string_lossy().into_owned()))
-                    .unwrap_or_default();
-                (name, vendor, driver)
-            })
+    static CACHED: OnceLock<Vec<(String, String)>> = OnceLock::new();
+    CACHED
+        .get_or_init(|| {
+            let Ok(entries) = std::fs::read_dir("/sys/class/drm") else { return Vec::new() };
+            let mut cards: Vec<(String, String, String)> = entries
+                .flatten()
+                .filter_map(|e| {
+                    let name = e.file_name().to_string_lossy().into_owned();
+                    let n = name.strip_prefix("card")?;
+                    (!n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())).then(|| {
+                        let device = e.path().join("device");
+                        let vendor = std::fs::read_to_string(device.join("vendor")).unwrap_or_default();
+                        let driver = std::fs::read_link(device.join("driver"))
+                            .ok()
+                            .and_then(|p| p.file_name().map(|f| f.to_string_lossy().into_owned()))
+                            .unwrap_or_default();
+                        (name, vendor, driver)
+                    })
+                })
+                .collect();
+            cards.sort();
+            cards.into_iter().map(|(_, vendor, driver)| (vendor, driver)).collect()
         })
-        .collect();
-    cards.sort();
-    cards.into_iter().map(|(_, vendor, driver)| (vendor, driver)).collect()
+        .clone()
 }
 
 #[cfg(target_os = "linux")]

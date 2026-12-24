@@ -21,8 +21,12 @@ use tauri::{AppHandle, Manager};
 pub const MAX_VALUE_BYTES: usize = 2 * 1024 * 1024;
 /// Maximum cached keys per origin (`shell` + up to 63 individual conversations).
 const MAX_ENTRIES_PER_ORIGIN: usize = 64;
-/// Maximum total bytes inlined into `window.__agentesDesktopCache` at webview creation (4 MiB).
+/// Maximum total bytes loaded into RAM on warm-up (4 MiB).
 const MAX_PRELOAD_BYTES: usize = 4 * 1024 * 1024;
+/// Maximum total bytes inlined into `initialization_script` at webview creation (512 KiB).
+/// Keeps synchronous cold-start disk I/O, inline JS parsing, and Windows WebView2 UTF-16 COM marshaling small
+/// while still hydrating the shell and the active conversation on frame 0; older chats warm off the main thread.
+const MAX_INLINE_PRELOAD_BYTES: usize = 512 * 1024;
 
 #[derive(Default)]
 struct OriginStore {
@@ -70,6 +74,22 @@ enum DiskOp {
 
 static STORE: OnceLock<Mutex<HashMap<String, OriginStore>>> = OnceLock::new();
 static WRITER: OnceLock<Sender<DiskOp>> = OnceLock::new();
+/// Unique token for this app launch so `initialization_script` only seeds `window.__agentesDesktopCache` on the
+/// webview's first load and never overwrites fresh live cache with a stale boot-time snapshot on reloads.
+static BOOT_TOKEN: OnceLock<String> = OnceLock::new();
+
+fn boot_token() -> &'static str {
+    BOOT_TOKEN.get_or_init(|| {
+        let mut bytes = [0u8; 8];
+        let _ = getrandom::fill(&mut bytes);
+        let mut hex = String::with_capacity(16);
+        for byte in bytes {
+            use std::fmt::Write;
+            let _ = write!(&mut hex, "{byte:02x}");
+        }
+        hex
+    })
+}
 
 fn store() -> &'static Mutex<HashMap<String, OriginStore>> {
     STORE.get_or_init(|| Mutex::new(HashMap::new()))
@@ -228,6 +248,63 @@ fn load_from_disk(dir: &Path) -> Vec<(String, Option<Arc<str>>)> {
     loaded
 }
 
+/// Reads only the shell and newest chats that fit in the inline `initialization_script` budget so window creation
+/// never blocks the main thread on reading megabytes of cold conversations.
+fn load_inline_from_disk(dir: &Path) -> Vec<(String, Arc<str>)> {
+    let mut loaded = Vec::new();
+    let mut total_bytes: usize = 0;
+    for (key, path, _, len) in list_disk_files(dir).into_iter().take(MAX_ENTRIES_PER_ORIGIN) {
+        let is_shell = key == "shell";
+        if !is_shell && total_bytes.saturating_add(len as usize) > MAX_INLINE_PRELOAD_BYTES {
+            continue;
+        }
+        if let Ok(value) = fs::read_to_string(&path) {
+            total_bytes = total_bytes.saturating_add(value.len());
+            loaded.push((key, Arc::from(value)));
+        }
+        if total_bytes >= MAX_INLINE_PRELOAD_BYTES {
+            break;
+        }
+    }
+    loaded
+}
+
+/// Whether `origin`'s disk index has already been loaded into RAM.
+pub fn is_loaded(origin: &str) -> bool {
+    store().lock().unwrap_or_else(|e| e.into_inner()).get(origin).is_some_and(|s| s.loaded)
+}
+
+/// Indexes the rest of `origin`'s cached chats off the main thread right after window creation.
+pub fn warm_async(app: &AppHandle, origin: String) {
+    if is_loaded(&origin) {
+        return;
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || ensure_loaded(&app, &origin));
+}
+
+/// Fast non-blocking RAM lookup: `Some(Some(v))` = hit in RAM, `Some(None)` = origin loaded and key absent,
+/// `None` = cold entry or unloaded origin requiring disk I/O off the async runtime.
+pub fn get_ram(origin: &str, key: &str) -> Option<Option<String>> {
+    if file_for_key(key).is_none() {
+        return Some(None);
+    }
+    let mut map = store().lock().unwrap_or_else(|e| e.into_inner());
+    let s = map.get_mut(origin)?;
+    if !s.loaded {
+        return None;
+    }
+    match s.entries.get(key) {
+        Some(Some(value)) => {
+            let out = value.to_string();
+            s.touch(key);
+            Some(Some(out))
+        }
+        Some(None) => None,
+        None => Some(None),
+    }
+}
+
 fn ensure_loaded(app: &AppHandle, origin: &str) {
     {
         let map = store().lock().unwrap_or_else(|e| e.into_inner());
@@ -322,14 +399,15 @@ pub fn clear(app: &AppHandle, origin: &str) {
     }
 }
 
-/// Pre-populates the web view's synchronous snapshot mirror with the shell and the most recent chats.
+/// Pre-populates the web view's synchronous snapshot mirror with the shell and hottest chat within a small inline
+/// budget (`MAX_INLINE_PRELOAD_BYTES`), guarded by a per-launch `sessionStorage` token so subsequent reloads never
+/// revert to stale boot-time data.
 pub fn preload_script(app: &AppHandle, origin: &str) -> String {
-    ensure_loaded(app, origin);
     let mut entries = Vec::new();
-    let mut total_bytes: usize = 0;
-    {
+    let loaded_in_ram = {
         let map = store().lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(origin_store) = map.get(origin) {
+        if let Some(origin_store) = map.get(origin).filter(|s| s.loaded) {
+            let mut total_bytes: usize = 0;
             let mut keys: Vec<(&String, u64)> = origin_store
                 .entries
                 .keys()
@@ -343,14 +421,20 @@ pub fn preload_script(app: &AppHandle, origin: &str) -> String {
             });
             for (k, _) in keys {
                 if let Some(Some(v)) = origin_store.entries.get(k) {
-                    if total_bytes + v.len() > MAX_PRELOAD_BYTES && k.as_str() != "shell" {
+                    if total_bytes + v.len() > MAX_INLINE_PRELOAD_BYTES && k.as_str() != "shell" {
                         continue;
                     }
                     total_bytes += v.len();
                     entries.push((k.clone(), v.clone()));
                 }
             }
+            true
+        } else {
+            false
         }
+    };
+    if !loaded_in_ram {
+        entries = origin_dir(app, origin).map(|d| load_inline_from_disk(&d)).unwrap_or_default();
     }
     if entries.is_empty() {
         return String::new();
@@ -359,8 +443,9 @@ pub fn preload_script(app: &AppHandle, origin: &str) -> String {
     let payload: HashMap<_, _> = entries.iter().map(|(key, value)| (key, value.as_ref())).collect();
     let origin_json = serde_json::to_string(origin).unwrap_or_else(|_| "\"\"".into());
     let data_json = serde_json::to_string(&payload).unwrap_or_else(|_| "{}".into());
+    let boot_json = serde_json::to_string(boot_token()).unwrap_or_else(|_| "\"\"".into());
     format!(
-        "if (window === window.top && window.location && window.location.origin === {origin_json}) {{ window.__agentesDesktopCache = Object.assign(Object.create(null), {data_json}); }}"
+        "if (window === window.top && window.location && window.location.origin === {origin_json}) {{ try {{ if (sessionStorage.getItem(\"__agentesCacheBoot\") !== {boot_json}) {{ sessionStorage.setItem(\"__agentesCacheBoot\", {boot_json}); window.__agentesDesktopCache = Object.assign(Object.create(null), {data_json}); }} }} catch {{ window.__agentesDesktopCache = Object.assign(Object.create(null), {data_json}); }} }}"
     )
 }
 

@@ -933,11 +933,18 @@ export function useChannelRealtime(orgId: string, channelId: string, enabled: bo
   useEffect(() => {
     if (!connection || !enabled) return;
     let subscribedOnce = false;
+    let lastReconcileAt = Date.now();
     void reconcileChannelRuns(api, streams, orgId, channelId).then((dropped) => {
       if (dropped) void qc.invalidateQueries({ queryKey: keys.messages(orgId, channelId) });
     });
     const resync = (reconnect: boolean) => {
-      void reconcileChannelRuns(api, streams, orgId, channelId);
+      // Initial `subscribed` ack lands milliseconds after mount already called `reconcileChannelRuns`: avoid firing
+      // a duplicate `GET .../active-runs` on every conversation switch, while always reconciling on reconnects.
+      const now = Date.now();
+      if (reconnect || now - lastReconcileAt >= 2_000) {
+        lastReconcileAt = now;
+        void reconcileChannelRuns(api, streams, orgId, channelId);
+      }
       heard.current = new Set();
       catchUpLists(api, qc, streams, orgId, channelId, { recent: CATCH_UP_RECENT, heard: heard.current });
       // On reconnect or return after being hidden, refresh computer queues too (a missed `computer.queue` event).

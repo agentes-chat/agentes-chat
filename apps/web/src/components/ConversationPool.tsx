@@ -1,10 +1,12 @@
 import { Outlet, useRouterState } from "@tanstack/react-router";
 import { Activity, memo, Suspense, useDeferredValue, useState } from "react";
-import { inDesktopApp } from "@/lib/desktop";
+import { desktopRenderer, inDesktopApp } from "@/lib/desktop";
 import { preloadable } from "@/lib/lazy-dialog";
 
 /** Number of recently visited conversations kept warm inside React `<Activity mode="hidden">` panes. */
 const POOL_MAX = 6;
+/** On software CPU rendering (Linux WebKitGTK CPU), keep fewer hidden conversation DOM trees to bound style/memory cost. */
+const POOL_MAX_CPU = 3;
 
 const LazyChannelPage = preloadable(() => import("@/pages/ChannelPage").then((m) => m.ChannelPage));
 const LazyDmPage = preloadable(() => import("@/pages/DmPage").then((m) => m.DmPage));
@@ -149,9 +151,10 @@ export function ConversationOutlet({ orgId }: { orgId: string }) {
     if (!exists || !alreadyNewest) {
       const nextOrder = [...order.filter((k) => k !== active.key), active.key];
       let nextEntries = exists ? entries : [...entries, active];
+      const poolLimit = desktopRenderer() === "cpu" ? POOL_MAX_CPU : POOL_MAX;
       // Preserve DOM order of kept entries (never reorder siblings in JSX, which resets WebKit scrollTop)
-      // and evict only the least recently used entry when exceeding `POOL_MAX`.
-      while (nextOrder.length > POOL_MAX) {
+      // and evict only the least recently used entry when exceeding `poolLimit`.
+      while (nextOrder.length > poolLimit) {
         const oldest = nextOrder.shift();
         if (oldest) nextEntries = nextEntries.filter((e) => e.key !== oldest);
       }

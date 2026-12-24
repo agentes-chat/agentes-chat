@@ -10,6 +10,7 @@
 //! lost), and then says it didn't open. An opening that never painted clears that cache on the next one, and
 //! each step is written to the window's log (`window.log` in the app's log folder).
 
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -23,7 +24,7 @@ use crate::main_window;
 pub const LABEL: &str = "main-cover";
 
 /// The cover fades out (cover.css) before it is hidden.
-const FADE: Duration = Duration::from_millis(260);
+const FADE: Duration = Duration::from_millis(120);
 /// The sky's deepest tone (packages/ui sky SKY_TONES[0]), before the cover's page paints.
 const SKY: Color = Color(10, 63, 156, 255);
 /// Written when the window opens, removed when the site paints: still there at the next opening, the last one
@@ -31,6 +32,16 @@ const SKY: Color = Color(10, 63, 156, 255);
 pub const PENDING_FILE: &str = "page-pending";
 /// The marker is removed (`page_ready`) and moved on (`site_loaded`) from different threads.
 static MARKER: Mutex<()> = Mutex::new(());
+/// True while Linux is waiting for a GPU-rendered opening to arrive, so `site_loaded` skips disk I/O in CPU mode
+/// and after the site has already painted.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+static GPU_LOADING_PENDING: AtomicBool = AtomicBool::new(false);
+/// Incremented on every `opening` and `page_ready` so an async `opening` write never recreates a marker that
+/// `page_ready` already cleared.
+static MARKER_SEQ: AtomicU64 = AtomicU64::new(0);
+/// Only macOS clears WKWebsiteDataStore HTTP caches natively; on Linux/Windows `clear_http_cache` is a no-op and
+/// calling `load_again` in `opening()` would trigger a redundant second full page navigation at cold start.
+const CLEARS_HTTP_CACHE: bool = cfg!(target_os = "macos");
 
 #[derive(Default)]
 pub struct Cover(Mutex<Shown>);
@@ -226,10 +237,12 @@ pub fn page_ready(
     if webview.label() != main_window::LABEL {
         return Err("only the site says it painted".into());
     }
+    GPU_LOADING_PENDING.store(false, Ordering::Release);
+    MARKER_SEQ.fetch_add(1, Ordering::AcqRel);
     if let Some(path) = pending_path(&app) {
         tauri::async_runtime::spawn_blocking(move || {
+            let _marker = MARKER.lock();
             if path.exists() {
-                let _marker = MARKER.lock();
                 let _ = std::fs::remove_file(path);
             }
         });
@@ -252,16 +265,21 @@ pub fn page_ready(
 pub fn site_loaded(app: &AppHandle, page: &tauri::WebviewWindow) {
     #[cfg(target_os = "linux")]
     {
-        fn loading(path: &std::path::Path) -> bool {
-            std::fs::read_to_string(path).is_ok_and(|m| m == crate::graphics::GPU_LOADING)
+        if !GPU_LOADING_PENDING.load(Ordering::Acquire) {
+            return;
         }
-        let Some(path) = pending_path(app).filter(|p| loading(p)) else { return };
+        let Some(path) = pending_path(app) else { return };
+        let seq = MARKER_SEQ.load(Ordering::Acquire);
         let _ = page.with_webview(move |view| {
             use webkit2gtk::{URIResponseExt, WebResourceExt, WebViewExt};
             let status = view.inner().main_resource().and_then(|r| r.response()).map(|r| r.status_code());
-            let _marker = MARKER.lock();
-            if arrived(status) && loading(&path) {
-                let _ = std::fs::write(&path, crate::graphics::GPU_LOADED);
+            if arrived(status) && GPU_LOADING_PENDING.swap(false, Ordering::AcqRel) {
+                tauri::async_runtime::spawn_blocking(move || {
+                    let _marker = MARKER.lock();
+                    if MARKER_SEQ.load(Ordering::Acquire) == seq {
+                        let _ = std::fs::write(&path, crate::graphics::GPU_LOADED);
+                    }
+                });
             }
         });
     }
@@ -288,19 +306,29 @@ fn pending_path(app: &AppHandle) -> Option<PathBuf> {
     app.path().app_config_dir().ok().map(|d| d.join(PENDING_FILE))
 }
 
-/// The main window was just made: when the last opening never painted, its web cache goes first (the site is
-/// asked for again once it is gone), and this opening is marked until the site paints.
+/// The main window was just made: when the last opening never painted, its web cache goes first (where supported,
+/// macOS), and this opening is marked off the main thread until the site paints.
 pub fn opening(app: &AppHandle) {
     let Some(path) = pending_path(app) else { return };
-    if path.exists() {
-        crate::health::note(app, "the last opening never painted: clearing the web cache");
-        let handle = app.clone();
-        clear_http_cache(app, move || load_again(&handle));
-    }
-    if let Some(dir) = path.parent() {
-        let _ = std::fs::create_dir_all(dir);
-    }
-    let _ = std::fs::write(&path, crate::graphics::marker());
+    let marker = crate::graphics::marker();
+    let seq = MARKER_SEQ.fetch_add(1, Ordering::AcqRel) + 1;
+    GPU_LOADING_PENDING.store(marker == crate::graphics::GPU_LOADING, Ordering::Release);
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let _marker = MARKER.lock();
+        if MARKER_SEQ.load(Ordering::Acquire) != seq {
+            return;
+        }
+        if CLEARS_HTTP_CACHE && path.exists() {
+            crate::health::note(&handle, "the last opening never painted: clearing the web cache");
+            let reload = handle.clone();
+            clear_http_cache(&handle, move || load_again(&reload));
+        }
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(&path, marker);
+    });
 }
 
 /// The site, from its server again (a first load that never arrived leaves nothing to reload).

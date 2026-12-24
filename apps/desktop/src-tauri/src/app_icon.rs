@@ -200,6 +200,15 @@ fn keep_dock_tile(dir: &Path, png: Option<&[u8]>) -> bool {
 
 #[cfg(not(target_os = "macos"))]
 fn apply(app: &AppHandle, picked: Picked) {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static CUSTOM_APPLIED: AtomicBool = AtomicBool::new(false);
+    // Windows and Linux windows already start with the bundle's default icon (`ICONS[0]`): skip decoding PNG bytes
+    // and re-applying it on startup unless the user previously picked a custom icon in this session.
+    let is_default = matches!(picked, Picked::Icon(icon) if icon.id == ICONS[0].id);
+    if is_default && !CUSTOM_APPLIED.load(Ordering::Relaxed) {
+        return;
+    }
+    CUSTOM_APPLIED.store(!is_default, Ordering::Relaxed);
     let bytes = match picked {
         Picked::Icon(icon) => icon.window.to_vec(),
         Picked::Agent { window, .. } => window,

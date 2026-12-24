@@ -344,8 +344,10 @@ export function installTitleTips(doc: Document = document): () => void {
     if (anchor?.contains(target) && target.closest(SOURCES) === anchor) return;
     const now = shown || warm;
     // When a tip is already open or in grace period, resolve immediately so moving across toolbar icons stays instant.
+    // Fast-path icon-only buttons (`!fast.lazy`) with zero layout reads before falling back to `cutWords()`.
     if (now) {
-      const found = find(target);
+      const fast = findFast(target);
+      const found = fast && !fast.lazy ? fast : find(target);
       if (found && found.el === anchor) return;
       if (!found) {
         if (by === "pointer") leave(true);

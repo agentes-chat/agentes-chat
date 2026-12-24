@@ -296,6 +296,7 @@ export function startSky(canvas: HTMLCanvasElement, get: () => SkyOptions): () =
   let toneKey = "";
   let tones: number[] = [];
   let cachedHostRect: DOMRect | null = null;
+  let cachedUnderBottom: number | null = null;
   let cachedZones: CalmZone[] = [];
   let cachedClear: CalmZone[] = [];
   let cachedBehind: CalmZone[] = [];
@@ -398,6 +399,7 @@ export function startSky(canvas: HTMLCanvasElement, get: () => SkyOptions): () =
         cachedHostRect,
       );
       cachedBehind = o.behind ? [...cachedClear, ...boxesOf(o.behind(), cachedHostRect)] : cachedClear;
+      cachedUnderBottom = o.under?.()?.getBoundingClientRect().bottom ?? null;
       boxesAt = now;
     }
     const r = cachedHostRect;
@@ -417,8 +419,8 @@ export function startSky(canvas: HTMLCanvasElement, get: () => SkyOptions): () =
     const zones = cachedZones;
     const PAD = o.calmPad ?? 22;
     const calmV = o.calmV ?? 6 / 7;
-    const words = o.under?.()?.getBoundingClientRect();
-    const end = words ? Math.min(0.9, Math.max(0, (words.bottom - r.top) / (r.height || 1))) : 0;
+    const end =
+      cachedUnderBottom !== null ? Math.min(0.9, Math.max(0, (cachedUnderBottom - r.top) / (r.height || 1))) : 0;
     deep = still || deep === null ? end : lightToward(deep, end, dt);
     const from = deep;
     // Per pixel: the base field, the blobs, the pointer light, the calm zones; then the dither (./math).

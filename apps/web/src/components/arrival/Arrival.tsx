@@ -1,7 +1,7 @@
 import { useAiStatus } from "@agenteschat/client";
 import { teamThinks } from "@agenteschat/client/lib/no-ai";
 import { rightHandOf } from "@agenteschat/client/lib/right-hand";
-import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import { Suspense, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useConnectAi, useMayConnectAi } from "@/components/connect-ai-context";
@@ -45,12 +45,13 @@ export function Arrival() {
   );
   // The paid moment was there as the wizard was asked for: it comes first. One that comes during the wizard waits.
   const [paidFirst, setPaidFirst] = useState(false);
+  const active = arrival !== null || paid.moment !== null;
   const connect = useConnectAi();
   const mayConnect = useMayConnectAi();
   const dir = useDirectory(org.id);
-  const status = useAiStatus(org.id);
+  const status = useAiStatus(org.id, active);
   const navigate = useNavigate();
-  const path = useRouterState({ select: (s) => s.location.pathname });
+  const router = useRouter();
   // biome-ignore lint/correctness/useExhaustiveDependencies: once per link
   useEffect(() => {
     if (asked === null) return;
@@ -90,6 +91,7 @@ export function Arrival() {
   // The one way on: an AI for the team to think with, else the first conversation, with the right hand.
   const lead = rightHandOf(dir.agents);
   const leadPath = lead ? `/org/${org.id}/dm/agent/${lead.id}` : null;
+  const path = router.state.location.pathname;
   const next: PaidNext = toConnect
     ? { label: t("paidMoment.next.ai"), run: () => connect?.open({}) }
     : lead && leadPath !== path

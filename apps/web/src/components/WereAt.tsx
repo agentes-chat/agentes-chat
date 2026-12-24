@@ -9,7 +9,7 @@ import {
   wereAtText,
   withTold,
 } from "@agenteschat/client/lib/recents";
-import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { goToTarget } from "@/components/NotificationOpen";
@@ -26,21 +26,25 @@ import { useToast } from "@/lib/toast";
  * reload. The list is no longer followed after.
  */
 export function WereAt() {
+  const router = useRouter();
+  const [active, setActive] = useState(() => landedByStart(router.state.location.pathname));
+  // One landing, one look: a later mount on the same page (a workspace switched back to) is no opening.
+  useEffect(() => landStart(null), []);
+  if (!active) return null;
+  return <WereAtWatch onDone={() => setActive(false)} />;
+}
+
+function WereAtWatch({ onDone }: { onDone: () => void }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const navigate = useNavigate();
   const toast = useToast();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const openedOn = useRef(path);
-  const started = useRef<boolean | null>(null);
-  if (started.current === null) started.current = landedByStart(path);
-  const [asked, setAsked] = useState(!started.current);
-  // One landing, one look: a later mount on the same page (a workspace switched back to) is no opening.
-  useEffect(() => landStart(null), []);
-  const places = useRecents(org.id, !asked).data;
+  const places = useRecents(org.id, true).data;
   useEffect(() => {
-    if (asked || !places) return;
-    setAsked(true);
+    if (!places) return;
+    onDone();
     if (path !== openedOn.current || path === `/org/${org.id}/home`) return;
     const told = toldPlaces(storage.get(STORAGE_KEYS.toldPlaces));
     const p = wereAt(places, (p) => targetPath(org.id, recentTarget(p)) === path, told);
@@ -53,6 +57,6 @@ export function WereAt() {
       `${recentWhere(t, p)} · ${recentDid(t, p)}`,
       "clock",
     );
-  }, [asked, places, path, org.id, t, toast, navigate]);
+  }, [places, path, org.id, t, toast, navigate, onDone]);
   return null;
 }

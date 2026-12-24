@@ -392,6 +392,20 @@ fn ensure_layer(app: &AppHandle) -> Result<tauri::Webview, String> {
         .add_child(builder, LogicalPosition::new(0.0, 0.0), LogicalSize::new(0.0, 0.0))
         .map_err(|e| e.to_string())?;
     let layer = app.get_webview(LABEL).ok_or("no layer")?;
+    #[cfg(target_os = "linux")]
+    let _ = layer.with_webview(|view| {
+        use webkit2gtk::{HardwareAccelerationPolicy, SettingsExt, WebViewExt};
+        if let Some(settings) = view.inner().settings() {
+            settings.set_enable_webgl(false);
+            settings.set_enable_webaudio(false);
+            settings.set_enable_page_cache(false);
+            settings.set_hardware_acceleration_policy(if crate::graphics::renderer() == "cpu" {
+                HardwareAccelerationPolicy::Never
+            } else {
+                HardwareAccelerationPolicy::Always
+            });
+        }
+    });
     let _ = layer.hide();
     Ok(layer)
 }

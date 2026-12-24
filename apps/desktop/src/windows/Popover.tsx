@@ -13,7 +13,7 @@
  */
 import type { ControlAccessRequest } from "@agenteschat/adapters/runner-control";
 import { joinNames } from "@agenteschat/client/lib/format";
-import { Button, Icon, InfoHint, PixelSpinner, Segmented } from "@agenteschat/ui";
+import { Button, holdSkies, Icon, InfoHint, PixelSpinner, Segmented, setWindowSeen } from "@agenteschat/ui";
 import {
   type CSSProperties,
   useCallback,
@@ -68,6 +68,7 @@ import {
   useUpdateCheck,
   writePref,
 } from "../hooks";
+import { inTauri } from "../host/tauri";
 import type { BadgeCounts } from "../host/types";
 import { keepSiteLocale } from "../i18n/runtime";
 import { settingsRouteOf } from "../layer/routes";
@@ -264,8 +265,28 @@ export function Popover() {
   }, [askKeys]);
   const openAsk = () => void host.showLayer({ screen: "permissionAsk" }).catch(() => {});
 
+  // The popover starts hidden in Tauri (and on Windows/Linux is never shown). Keep sight "hidden" while unseen so
+  // `ComputerPortrait` and skies never burn idle FPS in the background (WebView2 never marks hidden windows hidden).
+  const headless = inTauri() && host.platform !== "mac";
+  useEffect(() => {
+    if (inTauri()) setWindowSeen(false);
+    let live = true;
+    void readAppInfo(host)
+      .then((info) => live && holdSkies(info.renderer === "cpu"))
+      .catch(() => {});
+    const onBlur = () => {
+      if (inTauri()) setWindowSeen(false);
+    };
+    window.addEventListener("blur", onBlur);
+    return () => {
+      live = false;
+      window.removeEventListener("blur", onBlur);
+      if (inTauri()) setWindowSeen(true);
+    };
+  }, [host]);
+
   // Relative times on the menu. The tray's notifications and update checks stay active in the background.
-  useEffect(() => visibleInterval(() => setNow(Date.now()), 30_000), []);
+  useEffect(() => (headless ? undefined : visibleInterval(() => setNow(Date.now()), 30_000)), [headless]);
 
   // Preferences › Updates › "Install updates by itself, at night": the update the check found installs in the
   // night's window once no agent works on this Mac, with "Update and reopen"'s path (its rollback included). A
@@ -291,6 +312,7 @@ export function Popover() {
   const lastSize = useRef<{ w: number; h: number } | null>(null);
   const fitCard = useCallback(
     (height?: number) => {
+      if (headless) return;
       const el = card.current;
       if (!el) return;
       const w = POP_WIDTH + POP_PAD.x * 2;
@@ -302,9 +324,10 @@ export function Popover() {
         if (lastSize.current === size) lastSize.current = null;
       });
     },
-    [host],
+    [headless, host],
   );
   useOnShown("popover", () => {
+    if (inTauri()) setWindowSeen(true);
     setPauseMenu(false);
     setConfirmQuit(quitOnShow.current);
     quitOnShow.current = false;
