@@ -261,6 +261,7 @@ test("its agent is answered once what is left is sure, and after that hears only
   const [after = 0] = await opening([...settings, ...kicks]);
   expect(after).toBeGreaterThanOrEqual(2);
   expect(after).toBeLessThan(5);
+  expect(await opening([...settings, ...kicks.slice(0, 1)])).toEqual([2]);
   const { end } = await run("", { wrong: async () => "It says no." });
   expect(end).toEqual({ ok: false, text: "Clicked “A”, “B”, “C”, “D”.\nIt says no.\nThe page" });
   // What the page has to show first, or nobody can tell, is waited for.

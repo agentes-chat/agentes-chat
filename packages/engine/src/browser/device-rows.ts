@@ -15,6 +15,8 @@ const MOST = { rows: 10, numbers: 16 };
  * `whole`: "every odd one" was never what it said of a row that wasn't asked for so.
  */
 const SURE = { one: 0.99, whole: 0.95 };
+/** So sure that on or off isn't all they ask of a row, it is the agent's: "C5 at 4" of a row that is only called Melody. */
+const MORE = 0.75;
 /** With several rows named, each of them has the number in some part of the words. At least so sure that it is this one's. */
 const OF_THIS = 0.5;
 
@@ -48,6 +50,10 @@ const WHOLE = {
   even: "Every even one: 2, 4, 6 and so on",
   none: "None of these: they name single ones by number, say nothing of this row, or it has to be worked out first",
 };
+const SAID = {
+  all: "On or off is all of it: the row's own name says what they are",
+  more: "There is more to it: the words also say what goes at these very ones, as which note, what color or how much, or have it worked out, and the row's own name doesn't say it",
+};
 const inWhole: Record<string, (n: number) => boolean> = {
   all: () => true,
   odd: (n) => n % 2 === 1,
@@ -80,6 +86,8 @@ export function rowsAsked(page: string, piece: string, { as = "r", agent }: { as
   for (const [i, row] of rows.entries()) {
     const task = `${TASK} \`row\` is a row of controls on it, numbered from ${row.from} to ${row.to}. Which of them do the person's own words ask to be on? Go by what the request says of this very row, and not by what would suit it.`;
     ask(`${i}`, { task, row: called(row, "N") }, WHOLE);
+    const more = `${TASK} \`row\` is a row of controls on it, each of them only on or off. At the ones their words ask for, is that all they ask? What they ask of the rest of the page, or beyond it, doesn't count.`;
+    ask(`s${i}`, { task: more, row: called(row, "N") }, SAID);
   }
   for (const n of numbers) {
     const at = having(n);
@@ -94,6 +102,7 @@ export function rowsAsked(page: string, piece: string, { as = "r", agent }: { as
   }
 
   const linesOf = (row: PageRow, i: number, answers: Record<string, JudgeAnswer>): string[] => {
+    if ((answers[`${as}s${i}`]?.probabilities?.more ?? 0) >= MORE) return [];
     const set: Record<string, Set<number>> = { on: new Set(), off: new Set() };
     for (const n of numbers) {
       const [is, p] = top(answers[`${as}${i}_${n}`]);

@@ -519,7 +519,10 @@ export async function untilOver<T extends { over: boolean; nth?: number }>(
   }
 }
 
-/** With fewer steps left than this, the answer that comes once they are done is as soon. */
+/**
+ * With fewer steps left than this, the answer that comes once they are done is as soon. What opens a turn (`opens`) is
+ * answered with one left: the agent hasn't begun to think before it has the page.
+ */
 const MANY_LEFT = 3;
 /** How often it is looked at whether the steps got past the one that has to be seen first. */
 const AHEAD_MS = 40;
@@ -578,7 +581,7 @@ export async function runSteps(
     while (!over && ok && driver.left() > 0) {
       const from = Math.max(0, at);
       const rest = feed.steps.slice(from);
-      if (rest.length < MANY_LEFT && !rest.some((step) => step.team)) return;
+      if (rest.length < (plan.opens ? 1 : MANY_LEFT) && !rest.some((step) => step.team)) return;
       const on = tab;
       const seen = (step: PlanStep) => hasToBeSeen(step, on) || (plan.opens && !turns(step));
       const plain = from > first && !rest.some(seen);

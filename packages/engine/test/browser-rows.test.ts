@@ -63,6 +63,19 @@ test("a row with something in doubt is left to the agent as a whole", () => {
   expect(but.lines).toEqual([]);
 });
 
+test("a row they ask more of than on or off is the agent's", () => {
+  const page = `Controls:
+16 button in a row, "Melody, step 1" to "Melody, step 16"
+16 button in a row, "C4, step 1" to "C4, step 16"`;
+  const placed = { "Melody, step 1": ["on", 1], "Melody, step 2": ["on", 1], "C4, step 1": ["on", 1] } satisfies Odds;
+  const which = { 1: ["C4, step 1", 0.95], 2: ["Melody, step 2", 0.92] } satisfies Odds;
+  // The page has no G5: a click on the row that is only called Melody would put another note there.
+  const said = "The melody goes C4 and G5 at steps 1 and 2";
+  expect(lines(said, { ...placed, ...which, "Melody, step N": ["more", 0.97] }, page).lines).toEqual([
+    "set C4, step 1 = on",
+  ]);
+});
+
 test("only numbers of their own are asked about, with those between the ends of a range", () => {
   const numbers = (piece: string) =>
     lines(piece, {}).asked.flatMap((about) => /^Snare, step (\d+)$/.exec(about)?.[1] ?? []);
