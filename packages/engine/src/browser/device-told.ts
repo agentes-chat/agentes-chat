@@ -6,7 +6,7 @@ import { sharedRequest } from "./device-parts";
 import { PERSONAL_BROWSER } from "./types";
 
 /**
- * What agents of one request tell each other by name (ADR 0335 §7), as in `say Bia: the D4 at step 25 covers mine`. A
+ * What agents of one request tell each other by name (ADR 0335 §7), as in `say Bia: the G4 at step 25 covers mine`. A
  * colleague hears it with the answer to its next call. One about to end has no next call: it hears it as it ends. And
  * whoever speaks to one that ended already is told so, since nobody else will do what it asks.
  */
