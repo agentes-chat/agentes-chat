@@ -1035,31 +1035,24 @@ export async function writeOnOwnAi(
       error = before.error;
       continue;
     }
-    let why: Cannot | undefined;
     try {
       for (const person of peopleOf(agent)) {
         const written = await writeAs(deps, call, agentId, person, ask);
         if ("parts" in written) return written;
-        why ??= written.cannot;
+        // Each person's, as one of them may have an AI that comes back.
+        const { code, reason, resetsAt } = written.cannot;
+        cannot.push({ agentId, code, ...(reason ? { reason } : {}), ...(resetsAt ? { resetsAt } : {}) });
         // The same for whoever asks, but for the right hand, which thinks on each person's own.
         if (!written.cannot.personal && !isRightHand(agent)) break;
       }
     } catch (e) {
       error = e;
-      why = undefined;
       writeFailures.set(key, { times: (before?.times ?? 0) + 1, error });
     } finally {
       // Its process read the whole call: nothing keeps it open.
       for (const p of seenOf(call.id, agentId).open.values()) void p.close().catch(() => {});
       seen.delete(key);
     }
-    if (why)
-      cannot.push({
-        agentId,
-        code: why.code,
-        ...(why.reason ? { reason: why.reason } : {}),
-        ...(why.resetsAt ? { resetsAt: why.resetsAt } : {}),
-      });
   }
   return { cannot, ...(error === undefined ? {} : { error }) };
 }

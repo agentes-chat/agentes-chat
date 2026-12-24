@@ -1736,6 +1736,27 @@ test("an agent whose plan answers its owner alone writes it when the owner was t
   expect(w.turns.map((t) => t.account)).toEqual([OWNS]);
   await f?.close();
 
+  // The owner's plan comes back in a while: waited for, though the first person asked for gets nothing of it.
+  const later = await world();
+  await later.join(later.bia.id);
+  await later.fx.db
+    .update(schema.callParticipants)
+    .set({ invitedByUserId: later.bia.id })
+    .where(eq(schema.callParticipants.agentId, later.agentId));
+  later.run(async (_, io) => {
+    await io.event({ type: "limit", resetsAt: RESETS });
+    return failed("plan_limit");
+  });
+  const waited = await after(later);
+  expect(await waited.run()).toBeGreaterThan(0);
+  expect(await waited.card()).toMatchObject({ state: "writing", ai: { code: "limit", resetsAt: RESETS } });
+  clearPlanLimits();
+  later.run(async () => done(JSON.stringify(RECAP)));
+  expect(await waited.run()).toBeNull();
+  expect((await waited.card())?.state).toBe("posted");
+  await f?.close();
+  clearPlanLimits();
+
   // Gone before the agent came: the call it was in is none of theirs.
   const gone = await world();
   await gone.join(gone.bia.id);
@@ -1759,7 +1780,7 @@ test("an agent whose plan answers its owner alone writes it when the owner was t
 });
 
 test("Lodi writes it on the plan of someone it answered, never of someone who was only there", async () => {
-  const lodis = async (answered: boolean) => {
+  const lodis = async (answered: boolean, limited = false) => {
     const w = await world({ lodi: true });
     const { callParticipants, machineAccounts, rightHandBrains } = schema;
     await w.agentSet({ brain: "model", brainAccountId: null, credentialId: null }, w.agentId);
@@ -1773,10 +1794,14 @@ test("Lodi writes it on the plan of someone it answered, never of someone who wa
       .update(callParticipants)
       .set({ invitedByUserId: w.bia.id })
       .where(eq(callParticipants.agentId, w.agentId));
-    w.run(async () => done(JSON.stringify(RECAP)));
+    w.run(async (_, io) => {
+      if (!limited) return done(JSON.stringify(RECAP));
+      await io.event({ type: "limit", resetsAt: RESETS });
+      return failed("plan_limit");
+    });
     const [bia, owner, lodi] = [`u:${w.bia.id}`, `u:${w.fx.owner.id}`, `a:${w.agentId}`];
     const recap = await after(w, [owner, bia, lodi, ...(answered ? [owner, lodi] : [bia])]);
-    expect(await recap.run()).toBeNull();
+    expect((await recap.run()) !== null).toBe(limited);
     const state = (await recap.card())?.state;
     const accounts = w.turns.map((t) => t.account);
     await f?.close();
@@ -1785,6 +1810,9 @@ test("Lodi writes it on the plan of someone it answered, never of someone who wa
   };
   expect(await lodis(false)).toEqual({ state: "failed", accounts: [] });
   expect(await lodis(true)).toEqual({ state: "posted", accounts: [OWNS] });
+  // Whoever brought it has no AI, and the one it answered is at a limit that resets: waited for.
+  expect(await lodis(true, true)).toEqual({ state: "writing", accounts: [OWNS] });
+  clearPlanLimits();
 });
 
 test("a CLI that takes the prompt as one argument reads a long call in parts it can take, to its last line", async () => {
