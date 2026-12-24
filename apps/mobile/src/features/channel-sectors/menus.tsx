@@ -78,7 +78,7 @@ export function useRowMenus() {
   const failed = useErrorToast();
   const duplicate = useDuplicateChannel(orgId);
   const { mutateAsync: muteChannel } = useMuteChannel(orgId);
-  const { mutate: markRead } = useMarkChannelRead(orgId);
+  const { mutateAsync: markRead } = useMarkChannelRead(orgId);
   const { mutateAsync: markUnread } = useMarkChannelUnread(orgId);
   // An agent's DM: Arquivar agente asks first, in its sheet (what depends on the agent and who takes it over).
   const archiveAgent = (agent: { id: string; name: string }) =>
@@ -118,7 +118,7 @@ export function useRowMenus() {
               icon: "read",
               symbol: "checkmark.message",
               label: t("contextMenu.markRead"),
-              run: () => markRead(r.channelId),
+              run: () => void markRead(r.channelId).catch(failed),
             },
           ]
         : marks === "unread"

@@ -279,9 +279,9 @@ export function AlongFace() {
 }
 
 /**
- * A long press on the line: "Ver passos" (the task's screen) and, for who may, "Parar" with the system's confirm, from
- * the task manager's list (asked again unless it was read in the last half minute). A run that list doesn't show the
- * reader opens its place instead (`runMenuItems`).
+ * A long press on the line: "Ver passos" (the task's screen) and, for who may, "Parar", from the task manager's list
+ * (asked again unless it was read in the last half minute). A run that list doesn't show the reader opens its place
+ * instead (`runMenuItems`).
  */
 function useRunMenu() {
   const { t } = useTranslation();
