@@ -43,8 +43,8 @@ type Choice<E> = {
   /** It was on when this agent looked, and it never clicked it. */
   seen: boolean;
 };
-/** What a click brought up: one control in it, and the name of what was clicked. */
-type Box<E> = { el: E; one: E; by: string };
+/** What a click brought up: one control in it, and the name of what was clicked. `closed`: a part that was closed, and nothing the click added. */
+type Box<E> = { el: E; one: E; by: string; closed?: boolean };
 /** One agent on the page. */
 export interface Actor<E> {
   /** Where it is, in each group, in the order it got there. */
@@ -163,6 +163,10 @@ export class Stage<E extends object> {
   opens(actor: Actor<E>, box: Box<E>, menu: boolean) {
     if (menu) this.menus.add(box.by);
     actor.box = { ...box };
+  }
+  /** The menu it opened, while that is there: what it goes on with is in it. */
+  menuOf({ box }: Actor<E>): E | undefined {
+    return box && this.menus.has(box.by) && this.page.shows(box.el) ? box.el : undefined;
   }
   /** Any click. One outside another agent's box shows whether that closes it. */
   clicked(by: Actor<E>, el: E, now: number) {

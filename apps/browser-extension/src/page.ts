@@ -71,7 +71,7 @@ export type PageTask = {
 } & (
   | { kind: "show"; takeOver: string; seats: Newcomer[] }
   | { kind: "hide" | "check" | "dismiss" }
-  /** Its colleagues are what it waits for now. */
+  /** Its colleagues are what it waits for now, unless its last step opened a part of the page: then `text` says which. */
   | { kind: "waits" }
   /** Before and `over`, after a picture of the page. */
   | { kind: "snap"; over: boolean }
@@ -343,8 +343,14 @@ async function answer(task: PageTask): Promise<PageResult> {
     case "say":
       return speak(state, seat, task);
     case "waits":
-      void seat.cursor.hold(null, "wait");
-      return success("");
+      return patiently(state, seat, () => {
+        if (state.stage.settling(performance.now(), state.moves)) return waiting();
+        const page = look();
+        digest(state, page);
+        const opened = unseen(state, seat, page);
+        if (opened === undefined) void seat.cursor.hold(null, "wait");
+        return success(opened === undefined ? "" : say(opened));
+      });
     case "snap":
       return snap(state, task.over);
     case "scroll":
@@ -355,7 +361,11 @@ async function answer(task: PageTask): Promise<PageResult> {
       return patiently(state, seat, () => (says(task.words) ? success("") : missing("")));
     case "controls": {
       const page = look();
-      const fitting = [...page.controls((el) => fits(task.action, el))].slice(0, LISTED);
+      const menu = menuAt(state, seat);
+      const fitting = [...page.controls((el) => fits(task.action, el) && (!menu || menu.contains(el)))].slice(
+        0,
+        LISTED,
+      );
       const all = [...lines(seat, page, fitting)].map(([, line]) => line);
       return success(all.join("\n").slice(0, 20_000), { next: seat.next });
     }
@@ -551,7 +561,8 @@ function digest(state: PageState, page: Look) {
   const [one] = layer ? did.shown.filter((control) => layer.contains(control)) : fresh;
   if (el && one) {
     state.entries.set(one, placed(page, one));
-    state.stage.opens(did.by, { el, one, by }, !!layer);
+    const closed = !!layer || expanded(drawnAgain(page, opener) ?? did.piece.el);
+    state.stage.opens(did.by, { el, one, by, closed }, !!layer);
   }
   opened(state, page, did.shown);
 }
@@ -1105,6 +1116,21 @@ function first(state: PageState, seat: Seat, page: Look, step: Step, el: HTMLEle
   return { el, gesture: "click", act };
 }
 
+/** Whether the last thing it did is what opened that. */
+const justBy = ({ last }: Seat, by: string) => !!last && keyOf(last.entry) === by;
+/** The menu its last step opened: the next name is of something in there. */
+const menuAt = ({ stage }: PageState, seat: Seat) =>
+  seat.actor.box && justBy(seat, seat.actor.box.by) ? stage.menuOf(seat.actor) : undefined;
+/** The part of the page its last step opened, and it wasn't shown yet: what it goes on with is in there. */
+function unseen(state: PageState, seat: Seat, page: Look): string | undefined {
+  const { actor, last, looked } = seat;
+  const { box } = actor;
+  if (!box?.closed || !last || last.at < looked || !justBy(seat, box.by)) return;
+  const entry = state.entries.get(box.one);
+  const one = entry && drawnAgain(page, entry);
+  return one && page.usable(one) ? last.name : undefined;
+}
+
 /** What opens the part that holds a control of this name, where it can be opened from here. Null: more than one does. */
 function holder({ inside, closed }: PageState, page: Look, name: string) {
   const entry = inside.get(plain(name)) ?? closed.get(plain(name));
@@ -1195,18 +1221,20 @@ function locate(
     seat.refs.set(command.ref, next);
     return { ref: command.ref, entry: next };
   }
+  const all = named(page, command.action, on);
+  const menu = all.some((el) => isNamed(page, el, on)) ? undefined : menuAt(state, seat);
+  const called = menu ? all.filter((el) => menu.contains(el)) : all;
   // One called just that in a part that is closed now, before what only holds the words.
-  const called = named(page, command.action, on);
   const kept = !called.some((el) => isNamed(page, el, on)) && holder(state, page, on) !== undefined;
-  const all = meant(seat, page, kept ? [] : called, among);
-  const [el, ...others] = all;
+  const those = meant(seat, page, kept ? [] : called, among);
+  const [el, ...others] = those;
   if (el && !others.length && command.action !== "read") return own(el, called.length > 1 ? page.place(el) : undefined);
   // To read, all called just that, or the place that says just that, before what only holds the words.
   if (command.action === "read") {
-    const place = all.some((one) => isNamed(page, one, on)) ? undefined : wording(page, on, true);
+    const place = those.some((one) => isNamed(page, one, on)) ? undefined : wording(page, on, true);
     const said = el || place ? place : wording(page, on);
     if (said) return readAround(seat, page, said, [], on);
-    if (el) return readAll(seat, page, all);
+    if (el) return readAll(seat, page, those);
   }
   if (!el) {
     // “set Kit = 808”, where the page has a button for each kit.
@@ -1218,12 +1246,12 @@ function locate(
     }
     return absent(state, seat, page, step, on);
   }
-  const list = all.slice(0, 8).map((o) => {
-    const { inside, after } = page.around(o, all);
+  const list = those.slice(0, 8).map((o) => {
+    const { inside, after } = page.around(o, those);
     const where = [inside && ` in ${JSON.stringify(inside)}`, after && ` after ${JSON.stringify(after)}`];
     return `${tell(seat, page, o, inside || after)} ${page.kind(o)}${where.join("")}`;
   });
-  const text = `${all.length} controls are named ${say(on)}. Add @ and words that only the one you mean stands by, or use its handle:\n${list.join("\n")}`;
+  const text = `${those.length} controls are named ${say(on)}. Add @ and words that only the one you mean stands by, or use its handle:\n${list.join("\n")}`;
   return { ok: false, text, unnamed: true };
 }
 

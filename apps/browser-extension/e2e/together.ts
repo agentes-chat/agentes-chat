@@ -260,6 +260,16 @@ try {
   assert.equal(await page.evaluate(octave), "true5");
   await ask(2, "click Notas");
   assert.equal(await page.evaluate(octave), "false5");
+  // One that only opened the part its piece goes in is told what is in there, and waits for nobody.
+  const peek = await ask(2, "click Notas\nwait team");
+  assert(peek.content.includes("“Notas” is open now") && peek.content.includes('select "Oitava"'), peek.content);
+  // Right after a menu opened, a name is of something in it, and not of what holds the word elsewhere.
+  await page.evaluate(
+    `document.querySelector("#notes").insertAdjacentHTML("beforeend", '<button onclick="this.textContent += 1">Ouvir Caxixi</button>')`,
+  );
+  const elsewhere = await ask(0, "click Adicionar som\nclick Caxixi");
+  assert(elsewhere.isError && elsewhere.content.includes('button "Palma"'), elsewhere.content);
+  assert(!elsewhere.content.includes("Caxixi1"), elsewhere.content);
   await page.evaluate("for (const id of ['add', 'notes']) document.getElementById(id).remove()");
   // What a closed part keeps ready is told before anybody opens it, and named there it is opened first. What only holds
   // that name isn't it.

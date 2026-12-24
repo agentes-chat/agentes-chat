@@ -54,8 +54,11 @@ const waitsOf = ({ db, orgId, runId }: Run) =>
     )
     .orderBy(desc(steps.seq));
 
-/** Whether this run waited for its colleagues in a call before the one it is in. */
-export const waitedBefore = async (run: Run) => (await waitsOf(run)).slice(1).some(({ waits }) => waits > 0);
+/** Whether this run waited for its colleagues in the call it is in, and in one before it. */
+export async function waited(run: Run) {
+  const [now, ...before] = await waitsOf(run);
+  return { now: !!now?.waits, before: before.some(({ waits }) => waits > 0) };
+}
 
 /** Those of them still at their piece, for one that waits for the `nth` time. */
 async function atWork({ db, orgId }: Run, { same }: Shared, who: Colleague[], nth: number) {

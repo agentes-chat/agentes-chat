@@ -21,7 +21,7 @@ import { untrustedBlock } from "../untrusted";
 import { browsersForRun, callPersonalBrowser, type RunBrowser, siteAllowed } from "./device-link";
 import { partLines, takePart } from "./device-parts";
 import { steppedDriver } from "./device-plan";
-import { lookForColleagues, waitedBefore, withWaits } from "./device-wait";
+import { lookForColleagues, waited, withWaits } from "./device-wait";
 import { browserDeviceView, shownName } from "./devices";
 import { BROWSER_SCOPE, PERSONAL_BROWSER } from "./types";
 
@@ -250,8 +250,9 @@ export function createPersonalBrowserToolSource(options: {
               held: { why: typeof why === "string" ? why : "", snapshot: { ...snapshot } },
             };
           }
-          const waited = answer.ok && !stop && feed.steps.at(-1)?.team;
-          const next = waited ? `\n${(await waitedBefore(call)) ? DONE : TOGETHER}` : "";
+          // The browser waits for nobody when there is more for this agent to do first.
+          const { now, before } = answer.ok && !stop && feed.steps.at(-1)?.team ? await waited(call) : {};
+          const next = now ? `\n${before ? DONE : TOGETHER}` : "";
           return {
             isError: !answer.ok || !!stop,
             content: `${done || "Done."}${next}`,

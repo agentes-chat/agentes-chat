@@ -586,9 +586,19 @@ export class Tabs {
     const plan = offer.command.action === "plan";
     if (!active()) throw stopped();
     if (one.team && wait) {
-      const here = this.grants.get(current ?? "") ?? this.last(agentId);
-      if (here?.agentId === agentId)
-        void inject(here.tabId, { kind: "waits", ...address(here) }, here.documentId).catch(() => {});
+      const at = this.grants.get(current ?? "") ?? this.last(agentId);
+      const seen =
+        at?.agentId === agentId
+          ? this.patiently(at, 0, active, () => inject(at.tabId, { kind: "waits", ...address(at) }, at.documentId))
+          : undefined;
+      const { text: opened } = (await seen?.catch(() => undefined)) ?? {};
+      // A call ends with a wait for all of them. One that only opened the part its piece goes in has yet to begin that.
+      if (opened && /^\s*team\s*$/i.test(String(one.text)))
+        return {
+          answer: success(
+            `${opened} is open now, and nobody was waited for: do your piece with what it shows, then wait team.`,
+          ),
+        };
       return { answer: success(await wait(index)) };
     }
     const kept = resume ? [...this.grants.values()].find((g) => g.agentId === agentId && g.held?.id === resume) : null;
