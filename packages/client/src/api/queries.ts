@@ -9624,7 +9624,7 @@ export function cacheNotification(qc: QC, orgId: string, item: AppNotification) 
   for (const [key, data] of listCaches(qc, orgId)) {
     if (!data) continue;
     const filter = key[4] as NotificationFilter;
-    qc.setQueryData<NotificationPages>(key, upsertInPages(data, filter, item, before));
+    patchList<NotificationPages>(qc, key, () => upsertInPages(data, filter, item, before));
   }
   moveCount(qc, orgId, before, item);
 }
@@ -9638,7 +9638,7 @@ export function dropNotification(qc: QC, orgId: string, id: string, keepDone = f
   const before = knownNotification(qc, orgId, id);
   for (const [key, data] of listCaches(qc, orgId)) {
     if (data && !(keepDone && key[4] === "done"))
-      qc.setQueryData<NotificationPages>(key, removeFromPages(data, id, before));
+      patchList<NotificationPages>(qc, key, () => removeFromPages(data, id, before));
   }
   moveCount(qc, orgId, before, undefined);
 }
@@ -9674,7 +9674,7 @@ export function applyNotificationEvent(qc: QC, orgId: string, event: Notificatio
     const count = { unread: event.unread, waiting: event.waiting };
     qc.setQueryData<NotificationCount>(keys.notificationCount(orgId), count);
     for (const [key, data] of listCaches(qc, orgId))
-      if (data) qc.setQueryData<NotificationPages>(key, withServerCounts(data, count.unread, count.waiting));
+      if (data) patchList<NotificationPages>(qc, key, () => withServerCounts(data, count.unread, count.waiting));
   }
 }
 
@@ -9796,7 +9796,7 @@ export function useNotificationAction(orgId: string) {
     },
     onError: (_error, _action, ctx) => {
       if (!ctx) return;
-      for (const [key, data] of ctx.lists) qc.setQueryData(key, data);
+      for (const [key, data] of ctx.lists) patchList(qc, key, () => data);
       qc.setQueryData(keys.notificationCount(orgId), ctx.count);
     },
     onSuccess: (result) => {
@@ -10044,11 +10044,15 @@ function clearUnread(qc: QueryClient, orgId: string, channelId: string, lastRead
 }
 
 /**
- * A cached list changed from what an event said, keeping the age of its last read: what the event didn't carry (a
- * channel made, a name changed) still reads again on its schedule (`staleTime`, a tab shown again).
+ * A cached list changed from what an event said, keeping the age of its last read, and the mark of one to be read
+ * again: what the event didn't carry (a channel made, a name changed) still reads again on its schedule (`staleTime`,
+ * a tab shown again).
  */
 function patchList<T>(qc: QueryClient, queryKey: readonly unknown[], update: (list: T | undefined) => T | undefined) {
-  qc.setQueryData<T>(queryKey, update, { updatedAt: qc.getQueryState(queryKey)?.dataUpdatedAt });
+  const before = qc.getQueryState(queryKey);
+  qc.setQueryData<T>(queryKey, update, { updatedAt: before?.dataUpdatedAt });
+  // Writing into it takes the mark off.
+  if (before?.isInvalidated) qc.getQueryCache().get(hashKey(queryKey))?.invalidate();
 }
 
 /** The messages `patchConversationRow` put in a list, so a notice about one reads nothing again. */

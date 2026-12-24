@@ -6,8 +6,8 @@ import { applyNotificationEvent, dropNotification, keys } from "../src/index";
 import { canClearAll, type NotificationPages } from "../src/lib/notifications";
 
 const item = { id: "n1", kind: "mention", doneAt: "2026-10-16T04:00:00.000Z" } as AppNotification;
-const pages = (): NotificationPages => ({
-  pages: [{ items: [item], counts: { all: 0, mentions: 0, waiting: 0, unread: 0, reactions: 0 }, nextCursor: null }],
+const pages = (items = [item]): NotificationPages => ({
+  pages: [{ items, counts: { all: 0, mentions: 0, waiting: 0, unread: 0, reactions: 0 }, nextCursor: null }],
   pageParams: [null],
 });
 const doneIds = (qc: QueryClient) =>
@@ -20,6 +20,24 @@ test("the removed event leaves Concluídas alone; a drop the page asks for (answ
   expect(doneIds(qc)).toEqual(["n1"]);
   dropNotification(qc, "o1", "n1");
   expect(doneIds(qc)).toEqual([]);
+});
+
+test("an event about the inbox isn't a read of it: the list is still to be read again, and as old as it was", () => {
+  const qc = new QueryClient();
+  const all = keys.notificationList("o1", "all");
+  const waits = { ...item, doneAt: null, updatedAt: "2026-10-16T04:00:00.000Z", source: {} } as AppNotification;
+  const came = { ...waits, id: "n2", updatedAt: "2026-10-16T05:00:00.000Z" };
+  qc.setQueryData(all, pages([waits]), { updatedAt: 1_000 });
+  void qc.invalidateQueries({ queryKey: all });
+  for (const event of [
+    { type: "notification.counts" as const, unread: 3, waiting: 1 },
+    { type: "notification.upserted" as const, notification: came },
+    { type: "notification.removed" as const, id: "n2" },
+  ]) {
+    applyNotificationEvent(qc, "o1", event);
+    expect(qc.getQueryState(all)).toMatchObject({ dataUpdatedAt: 1_000, isInvalidated: true });
+  }
+  expect(qc.getQueryData<NotificationPages>(all)?.pages[0]?.counts).toMatchObject({ unread: 3, waiting: 1 });
 });
 
 test("a burst of removed events (Concluir todas) reads what waits on me and Concluídas once each", async () => {
