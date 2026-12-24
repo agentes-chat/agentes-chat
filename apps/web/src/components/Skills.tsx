@@ -754,7 +754,7 @@ export function InstallSkillDialog({
             </DialogBody>
           </Locked>
           <DialogFooter note={installStep}>
-            <Button type="button" onClick={() => onOpenChange(false)}>
+            <Button type="button" stops={sending !== null} onClick={() => onOpenChange(false)}>
               {t("common.cancel")}
             </Button>
             <Button type="submit" variant="primary" disabled={busy || (tab === "zip" && tooBig)} loading={busy}>

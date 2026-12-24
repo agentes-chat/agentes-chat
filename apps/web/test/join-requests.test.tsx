@@ -797,7 +797,7 @@ describe("People › Convites › Esperando você", () => {
     expect(text()).toContain("Alguém já respondeu este pedido.");
   });
 
-  test("deny: the reason is off while it goes, Cancelar stays, and a refusal gives it back with its words", async () => {
+  test("deny: the reason and Cancelar are off while it goes, and a refusal gives it back with its words", async () => {
     setSystemTime(MIDDAY);
     const api = createFakeApi(seedState({ joinRequests: requests() }));
     let refuse = (_: unknown) => {};
@@ -815,7 +815,7 @@ describe("People › Convites › Esperando você", () => {
     await settle(2);
     expect(reason.closest("fieldset[disabled]")).not.toBeNull();
     expect(reason.value).toBe("Só a equipe");
-    expect((within(dialog).getByRole("button", { name: "Cancelar" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((within(dialog).getByRole("button", { name: "Cancelar" }) as HTMLButtonElement).disabled).toBe(true);
     await act(async () => refuse(new ApiError(500, "internal", "boom")));
     await settle(4);
     expect(reason.isConnected).toBe(true);

@@ -33,7 +33,8 @@ deliberate rise (a revert) through. `bun scripts/ui-counters.ts --base "$(git me
 - Loading `LoadingList`, `LoadingPage`, `LoadingConversation`, `LoadingCards`; failure `ErrorState` with its retry
   (`src/components/Loading.tsx`); empty the kit's `EmptyState`, never before the answer. [`test/loading.test.tsx`,
   `test/empty-states.test.tsx` for the screens they render; advisory elsewhere]
-- Pending: the form inside `<Locked when={pending}>`, the action a `Button loading`, a real Cancel outside the lock.
+- Pending: the form inside `<Locked when={pending}>`, the action a `Button loading` in the dialog's footer, which turns
+  its other buttons off (a Cancel that really stops the job says `stops`).
   [`test/pending-forms.test.tsx`, `test/pending-cards.test.tsx` for the forms and cards they render; advisory elsewhere]
 - Every word through `t()`, no literal JSX text, `aria-label`, `title`, `placeholder` or `alt`; a failure is
   `errorText(t, error)`, never `error.message`. [`test/i18n-guard.test.ts`] New keys in `packages/i18n/src/en.ts`,

@@ -16,7 +16,7 @@ import { cx } from "../cx";
 import { focusHeld, lastTabbable } from "../device";
 import { useCentreCurrent } from "../hooks/useCentreCurrent";
 import { useScrollEdges } from "../hooks/useScrollEdges";
-import { Button } from "./Button";
+import { BusyRow, BusyRowContext, Button } from "./Button";
 import { CloseButton } from "./CloseButton";
 import { useKitWords } from "./KitWords";
 import { ScrollArea, type ScrollAreaProps } from "./ScrollArea";
@@ -251,7 +251,9 @@ export function DialogShell({
           {...(describedBy ? {} : { "aria-describedby": undefined })}
           {...contentProps}
         >
-          <UnsavedContext.Provider value={forms.report}>{children}</UnsavedContext.Provider>
+          <BusyRowContext.Provider value={null}>
+            <UnsavedContext.Provider value={forms.report}>{children}</UnsavedContext.Provider>
+          </BusyRowContext.Provider>
           {asking && (
             <div className="ac-discard" role="alert">
               <span className="ac-discard__words">{words.discardChanges}</span>
@@ -380,6 +382,7 @@ export function DialogBody({ className, ...rest }: Omit<ScrollAreaProps, "as">) 
   return <ScrollArea className={cx("ac-dialog__body", className)} {...rest} />;
 }
 
+/** The dialog's actions, a `BusyRow`: while one of them runs, the others are off (the × stays, the way out). */
 export function DialogFooter({
   note,
   busyNote,
@@ -402,27 +405,29 @@ export function DialogFooter({
   if (note == null && Children.toArray(children).length === 0) return null;
   // Beside a note the buttons are one group, so a row too narrow for both never splits them one over the other.
   return (
-    <div className={cx("ac-dialog__foot", bar && "ac-dialog__foot--bar", className)}>
-      {note !== undefined ? (
-        <>
-          <span className="ac-dialog__foot-note">
-            {busyNote == null ? (
-              note
-            ) : (
-              <span className="ac-dialog__foot-swap">
-                <span className="ac-dialog__foot-swap-off" aria-hidden="true">
-                  {note}
+    <BusyRow busy={busyNote != null}>
+      <div className={cx("ac-dialog__foot", bar && "ac-dialog__foot--bar", className)}>
+        {note !== undefined ? (
+          <>
+            <span className="ac-dialog__foot-note">
+              {busyNote == null ? (
+                note
+              ) : (
+                <span className="ac-dialog__foot-swap">
+                  <span className="ac-dialog__foot-swap-off" aria-hidden="true">
+                    {note}
+                  </span>
+                  <span role="status">{busyNote}</span>
                 </span>
-                <span role="status">{busyNote}</span>
-              </span>
-            )}
-          </span>
-          <div className="ac-dialog__foot-acts">{children}</div>
-        </>
-      ) : (
-        children
-      )}
-    </div>
+              )}
+            </span>
+            <div className="ac-dialog__foot-acts">{children}</div>
+          </>
+        ) : (
+          children
+        )}
+      </div>
+    </BusyRow>
   );
 }
 
