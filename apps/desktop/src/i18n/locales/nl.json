@@ -893,6 +893,7 @@
       "wider": "Alleen ik betekent jij, en de agents die voor jou werken. Agents van anderen draaien hier als {{user}} en kunnen jouw bestanden lezen.",
       "phoneWho": "{{who}} mag hem gebruiken",
       "signedOut": "Log in de app in op {{server}} om te zien wie deze {{device}} mag gebruiken.",
+      "phonesSignedOut": "Log in de app in op {{server}} om de telefoons aan deze {{device}} te zien.",
       "unreachable": "{{server}} was niet bereikbaar. Controleer de verbinding en probeer het opnieuw.",
       "placeHere": "Op deze {{device}}",
       "placeCloud": "agentes.chat Cloud",
@@ -950,7 +951,8 @@
       "failedTitle": "Het account is niet toegevoegd",
       "failedExpired": "De tijd om in te loggen is op. Probeer het opnieuw.",
       "failedLogin": "Het inloggen is niet afgerond. Probeer het opnieuw.",
-      "failedError": "Inloggen starten lukt nu niet. Probeer het opnieuw."
+      "failedError": "Inloggen starten lukt nu niet. Probeer het opnieuw.",
+      "loadFailed": "De accounts konden niet worden geladen."
     },
     "updates": {
       "title": "Updates",
@@ -1049,6 +1051,7 @@
       "brainMaxDesc": "Hoeveel er open blijven in elke werkruimte. Meer ervan antwoorden sneller, maar gebruiken meer geheugen.",
       "brainIdle": "Een inactief gesprek sluiten na",
       "mixed": "Niet overal hetzelfde: {{values}}. Een wijziging hier geldt voor allemaal.",
+      "loadFailed": "Deze limieten konden niet worden geladen.",
       "folder": "Map van de agents",
       "folderDesc": "Eén map per werkruimte, met een map voor elke agent."
     }
@@ -1247,7 +1250,6 @@
   "menu": {
     "about": "Over agentes.chat",
     "updates": "Zoeken naar updates",
-    "prefs": "Voorkeuren van de app",
     "orgSettings": "Instellingen van de werkruimte",
     "services": "Voorzieningen",
     "hide": "agentes.chat verbergen",
@@ -1294,6 +1296,7 @@
     "helpCenter": "Helpcentrum",
     "sendFeedback": "Feedback sturen",
     "whatsNew": "Wat is er nieuw",
-    "downloaded": "Download voltooid"
+    "downloaded": "Download voltooid",
+    "downloadFailed": "Download mislukt"
   }
 }

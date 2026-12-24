@@ -1033,6 +1033,7 @@ export const desktopEn = {
         "Only me means you, and agents working for you. Other people's agents run as {{user}} here and can read your files.",
       phoneWho: "{{who}} can use it",
       signedOut: "Sign in to {{server}} in the app to see who can use this {{device}}.",
+      phonesSignedOut: "Sign in to {{server}} in the app to see the phones on this {{device}}.",
       unreachable: "Couldn't reach {{server}}. Check the connection and try again.",
       placeHere: "On this {{device}}",
       placeCloud: "agentes.chat Cloud",
@@ -1093,6 +1094,7 @@ export const desktopEn = {
       failedExpired: "Time to sign in ran out. Try again.",
       failedLogin: "The sign-in didn't finish. Try again.",
       failedError: "Couldn't start the sign-in right now. Try again.",
+      loadFailed: "Couldn't load the accounts.",
     },
     updates: {
       title: "Updates",
@@ -1192,6 +1194,7 @@ export const desktopEn = {
       brainIdle: "Close an idle conversation after",
       /** Under a limit whose number differs between the workspaces this computer works for. `values`: "Acme 3, Beta 12". */
       mixed: "Not the same everywhere: {{values}}. A change here sets all of them.",
+      loadFailed: "Couldn't load these limits.",
       folder: "Agents' folder",
       folderDesc: "One folder per workspace, with a folder for each agent.",
     },
@@ -1420,7 +1423,6 @@ export const desktopEn = {
   menu: {
     about: "About agentes.chat",
     updates: "Check for updates",
-    prefs: "App preferences",
     orgSettings: "Workspace settings",
     services: "Services",
     hide: "Hide agentes.chat",
@@ -1468,6 +1470,7 @@ export const desktopEn = {
     sendFeedback: "Send feedback",
     whatsNew: "What's new",
     downloaded: "Download complete",
+    downloadFailed: "Download failed",
   },
 };
 

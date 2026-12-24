@@ -893,6 +893,7 @@
       "wider": "Yalnızca ben, siz ve sizin için çalışan ajanlar demektir. Başkalarının ajanları burada {{user}} olarak çalışır ve dosyalarınızı okuyabilir.",
       "phoneWho": "{{who}} kullanabilir",
       "signedOut": "Bu {{device}} cihazını kimlerin kullanabileceğini görmek için uygulamada {{server}} sunucusunda oturum açın.",
+      "phonesSignedOut": "Bu {{device}} cihazındaki telefonları görmek için uygulamada {{server}} sunucusunda oturum açın.",
       "unreachable": "{{server}} sunucusuna ulaşılamadı. Bağlantıyı kontrol edip tekrar deneyin.",
       "placeHere": "Bu {{device}} üzerinde",
       "placeCloud": "agentes.chat Cloud",
@@ -950,7 +951,8 @@
       "failedTitle": "Hesap eklenmedi",
       "failedExpired": "Giriş süresi doldu. Tekrar deneyin.",
       "failedLogin": "Giriş tamamlanmadı. Tekrar deneyin.",
-      "failedError": "Giriş şu anda başlatılamadı. Tekrar deneyin."
+      "failedError": "Giriş şu anda başlatılamadı. Tekrar deneyin.",
+      "loadFailed": "Hesaplar yüklenemedi."
     },
     "updates": {
       "title": "Güncellemeler",
@@ -1049,6 +1051,7 @@
       "brainMaxDesc": "Her çalışma alanında kaç tanesinin açık kalacağı. Daha fazlası daha hızlı yanıt verir ama daha çok bellek kullanır.",
       "brainIdle": "Boştaki sohbeti şu süreden sonra kapat",
       "mixed": "Her yerde aynı değil: {{values}}. Buradaki değişiklik hepsine uygulanır.",
+      "loadFailed": "Bu sınırlar yüklenemedi.",
       "folder": "Ajanların klasörü",
       "folderDesc": "Her çalışma alanı için bir klasör, içinde her ajan için bir klasör."
     }
@@ -1247,7 +1250,6 @@
   "menu": {
     "about": "agentes.chat hakkında",
     "updates": "Güncellemeleri denetle",
-    "prefs": "Uygulama tercihleri",
     "orgSettings": "Çalışma alanı ayarları",
     "services": "Servisler",
     "hide": "agentes.chat'i gizle",
@@ -1294,6 +1296,7 @@
     "helpCenter": "Yardım merkezi",
     "sendFeedback": "Geri bildirim gönder",
     "whatsNew": "Yenilikler",
-    "downloaded": "İndirme tamamlandı"
+    "downloaded": "İndirme tamamlandı",
+    "downloadFailed": "İndirme başarısız oldu"
   }
 }
