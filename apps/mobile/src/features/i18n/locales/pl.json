@@ -939,8 +939,7 @@
       "list": "Osoby z twojej listy mogą napisać do {{name}} na adres {{address}}.",
       "waiting": "Nic na ciebie nie czeka",
       "held": "Nic nie jest zatrzymane",
-      "heldText": "Podejrzane e-maile zostają tutaj, a {{name}} nigdy ich nie czyta.",
-      "noMatch": "Żaden e-mail nie pasuje do „{{q}}”"
+      "heldText": "Podejrzane e-maile zostają tutaj, a {{name}} nigdy ich nie czyta."
     },
     "off": {
       "title": "E-mail agenta {{name}} jest wyłączony",

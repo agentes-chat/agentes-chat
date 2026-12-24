@@ -935,7 +935,6 @@ export const featureKeysPtBR = {
       waiting: "Nada esperando você",
       held: "Nada retido",
       heldText: "E-mail suspeito fica aqui, e {{name}} nunca lê.",
-      noMatch: "Nenhum e-mail com “{{q}}”",
     },
     off: {
       title: "O e-mail de {{name}} está desligado",

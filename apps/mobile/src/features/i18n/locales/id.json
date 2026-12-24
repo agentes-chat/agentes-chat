@@ -855,8 +855,7 @@
       "list": "Yang ada di daftarmu bisa menulis ke {{name}} di {{address}}.",
       "waiting": "Tidak ada yang menunggumu",
       "held": "Tidak ada yang ditahan",
-      "heldText": "Email mencurigakan tetap di sini, dan {{name}} tidak pernah membacanya.",
-      "noMatch": "Tidak ada email yang cocok dengan “{{q}}”"
+      "heldText": "Email mencurigakan tetap di sini, dan {{name}} tidak pernah membacanya."
     },
     "off": {
       "title": "Email {{name}} nonaktif",

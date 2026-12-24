@@ -883,8 +883,7 @@
       "list": "Listenizdekiler {{name}} ajanına {{address}} adresinden yazabilir.",
       "waiting": "Sizi bekleyen bir şey yok",
       "held": "Alıkonan bir şey yok",
-      "heldText": "Şüpheli e-postalar burada kalır, {{name}} bunları hiç okumaz.",
-      "noMatch": "“{{q}}” ile eşleşen e-posta yok"
+      "heldText": "Şüpheli e-postalar burada kalır, {{name}} bunları hiç okumaz."
     },
     "off": {
       "title": "{{name}} e-postası kapalı",

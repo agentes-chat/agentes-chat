@@ -146,7 +146,7 @@ export function AgentEmailScreen({ id }: { id: string }) {
       actions={[
         {
           icon: "filter",
-          sf: "slider.horizontal.3",
+          sf: "gearshape",
           label: t("mobile.agentMail.settings"),
           onPress: () => openAgentEmailSettings(id),
         },
@@ -216,7 +216,7 @@ export function AgentEmailScreen({ id }: { id: string }) {
         {list.isError && !list.data ? <LoadFailed onRetry={() => void list.refetch()} /> : null}
         {!nothing ? null : search ? (
           <NoResults
-            title={t("mobile.agentMail.empty.noMatch", { q: search })}
+            title={t("common.noMatch", { q: search })}
             label={t("filters.clearSearch")}
             onPress={() => setQ("")}
           />

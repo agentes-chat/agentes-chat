@@ -883,8 +883,7 @@
       "list": "Wer auf deiner Liste steht, kann {{name}} unter {{address}} schreiben.",
       "waiting": "Nichts wartet auf dich",
       "held": "Nichts wird zurückgehalten",
-      "heldText": "Verdächtige E-Mails bleiben hier, und {{name}} liest sie nie.",
-      "noMatch": "Keine E-Mail passt zu „{{q}}“"
+      "heldText": "Verdächtige E-Mails bleiben hier, und {{name}} liest sie nie."
     },
     "off": {
       "title": "Die E-Mail von {{name}} ist aus",

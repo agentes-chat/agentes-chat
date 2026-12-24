@@ -979,7 +979,6 @@ export const featureKeysEn = {
       waiting: "Nothing is waiting for you",
       held: "Nothing is held back",
       heldText: "Suspicious email waits here, and {{name}} never reads it.",
-      noMatch: "No email matches “{{q}}”",
     },
     off: {
       title: "{{name}}'s email is off",

@@ -911,8 +911,7 @@
       "list": "Quienes pusiste en la lista pueden escribir a {{name}} a {{address}}.",
       "waiting": "No hay nada esperándote",
       "held": "No hay nada retenido",
-      "heldText": "Los correos sospechosos quedan aquí, y {{name}} nunca los lee.",
-      "noMatch": "Ningún correo coincide con “{{q}}”"
+      "heldText": "Los correos sospechosos quedan aquí, y {{name}} nunca los lee."
     },
     "off": {
       "title": "El correo de {{name}} está desactivado",

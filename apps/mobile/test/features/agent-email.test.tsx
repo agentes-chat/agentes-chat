@@ -233,7 +233,7 @@ describe("its email", () => {
     expect(words()).toContain("Suspicious email waits here, and Ada never reads it.");
     await press("All");
     await type("Search email", "invoice");
-    await until(() => expect(words()).toContain("No email matches “invoice”"));
+    await until(() => expect(words()).toContain("Nothing found for “invoice”"));
     await press(on().getByText("Clear search"));
     await until(() => expect(words()).toContain("Quote for 40 desk chairs"));
   });

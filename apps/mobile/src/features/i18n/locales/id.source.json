@@ -2079,9 +2079,6 @@
   "agentMail.empty.heldText": {
     "value": "Suspicious email waits here, and {{name}} never reads it."
   },
-  "agentMail.empty.noMatch": {
-    "value": "No email matches “{{q}}”"
-  },
   "agentMail.off.title": {
     "value": "{{name}}'s email is off"
   },
