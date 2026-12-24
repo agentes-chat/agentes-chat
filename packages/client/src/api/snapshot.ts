@@ -612,12 +612,20 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
 
   /** Hydrates a state slice into `qc` with the configured revalidation semantics. */
   const hydrateState = (state: DehydratedState, invalidateImmediately: boolean) => {
+    const cache = qc.getQueryCache();
+    for (const q of state.queries) {
+      const asked = cache.get(q.queryHash);
+      if (!asked || asked.state.data !== undefined) continue;
+      // Already asked for, with nothing to show yet: `hydrate` would leave "nothing" as what a request called off goes
+      // back to, and approving right after the app opened emptied the list until the server answered.
+      qc.setQueryData(q.queryKey, q.state.data, { updatedAt: q.state.dataUpdatedAt });
+      if (invalidateImmediately) asked.invalidate();
+    }
     if (!invalidateImmediately) {
       // Each query keeps when it was fetched: its `staleTime` decides as it mounts, and `revalidateRestored` reads the
       // rest once the app is in view.
       hydrate(qc, state);
       // What the cache already had newer stays as it is, the snapshot's no more.
-      const cache = qc.getQueryCache();
       for (const q of state.queries)
         if (cache.get(q.queryHash)?.state.dataUpdatedAt === q.state.dataUpdatedAt) restored.add(q.queryHash);
       return;

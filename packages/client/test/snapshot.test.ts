@@ -874,6 +874,24 @@ test("a tab kept is there for as long as its list is good for, opened or not at 
   stop();
 });
 
+test("a kept list stays on the screen when the request that was already on its way is called off", async () => {
+  const { store } = phoneStorage();
+  await createSnapshot(withTabs(), store).flush();
+  for (const after of [false, true]) {
+    const { qc, snapshot } = launched(store, store.value());
+    if (after) await snapshot.revalidateRestored();
+    // The conversations asked for the requests before the inbox's page was read, and one is approved right then.
+    const queryKey = keys.approvals("o1");
+    const off = new QueryObserver(qc, { queryKey, queryFn: () => new Promise(() => {}) }).subscribe(() => {});
+    snapshot.hydrateTab("o1", "inbox");
+    // Still to be read again, where the launch already asked for the rest.
+    expect(qc.getQueryState(queryKey)?.isInvalidated).toBe(after);
+    await qc.cancelQueries({ queryKey });
+    expect(qc.getQueryData<{ id: string }[]>(queryKey)?.map((a) => a.id)).toEqual(["a1"]);
+    off();
+  }
+});
+
 test("a kept tab never takes the place of what the server answered meanwhile, nor asks for it again", async () => {
   const { store } = phoneStorage();
   await createSnapshot(withTabs(Date.now() - 60_000), store).flush();
