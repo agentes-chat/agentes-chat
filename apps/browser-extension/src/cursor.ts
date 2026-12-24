@@ -11,8 +11,19 @@ import {
 import { actionTone } from "@agenteschat/ui/agent/engine";
 import style from "../../web/src/components/browser/agent-cursor.css?inline";
 
-export type Gesture = "click" | "type" | "read" | "up" | "down";
-/** How long it rests where it last acted: longer than an agent thinks between two calls, so whoever works stays in sight. */
+export type Gesture = "click" | "type" | "read" | "up" | "down" | "wait";
+const MARKS: Partial<Record<Gesture, keyof typeof CURSOR_MARKS>> = {
+  type: "caret",
+  up: "scroll",
+  down: "scroll",
+  wait: "spin",
+};
+/**
+ * After it acted: its gesture is over, then it stays in full sight for as long as an agent thinks between two calls, so
+ * whoever works here is seen at work, and then it rests, quiet, before it leaves.
+ */
+const OVER_MS = 900;
+const WORKS_MS = 8_000;
 const REST_MS = 14_000;
 /** On its way to act: a hand's pace for one step alone, quicker with more waiting behind it, as down a row of buttons. */
 const pace = (distance: number, behind: number) =>
@@ -156,20 +167,23 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
   const drawn = () => !reduced.matches && !document.hidden;
 
   function show(gesture: Gesture) {
-    const icon = gesture === "type" ? "caret" : gesture === "up" || gesture === "down" ? "scroll" : undefined;
+    const icon = MARKS[gesture];
     mark.className = icon ? `brw-cur__mark is-${icon}` : "";
     mark.replaceChildren(...(icon ? [pixels(CURSOR_MARKS[icon])] : []));
     mark.style.rotate = gesture === "up" ? "180deg" : "";
     pointer.classList.remove("is-idle", "is-press");
     layer.style.display = "block";
   }
-  function rest(ms = 900) {
+  function rest(ms = OVER_MS) {
     clearTimeout(timer);
+    const quiet = () => {
+      pointer.classList.add("is-idle");
+      timer = window.setTimeout(clear, REST_MS);
+    };
     timer = window.setTimeout(() => {
       outline.style.opacity = "0";
       mark.replaceChildren();
-      pointer.classList.add("is-idle");
-      timer = window.setTimeout(clear, REST_MS);
+      timer = window.setTimeout(quiet, WORKS_MS);
     }, ms);
   }
   /** On its way to where the agent acts next, with `behind` steps waiting after this one. */
@@ -201,16 +215,18 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
     rest();
     return took;
   }
-  /** Stays on a control until the person decided. */
-  async function hold(target: HTMLElement, gesture: Gesture) {
+  /** Stays on a control until the person decided, or where it is until its colleagues are there. */
+  async function hold(target: HTMLElement | null, gesture: Gesture) {
     await travel(target, gesture);
-    // Even if the worker is interrupted, a decision never owns the page indefinitely.
+    // Even if the worker is interrupted, neither owns the page indefinitely.
     rest(600_000);
   }
   /** While its agent reads what it was just given of the page, it goes over it. */
   async function skim(targets: HTMLElement[]) {
-    if (!drawn()) return;
+    if (!drawn()) return rest();
     stop();
+    // What it did before is over, a wait too, whether or not there is anything new to go over.
+    if (layer.style.display !== "none") show("read");
     const mine = turn;
     for (const target of targets.slice(0, SKIM.most)) {
       const end = spotOf(target);
@@ -236,10 +252,14 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
     wide = who.offsetWidth + 14;
     if (previous) put(previous);
   }
+  /** Out of a picture of the page, and back where it was. */
+  const veil = (on: boolean) => {
+    layer.style.visibility = on ? "hidden" : "";
+  };
   const remove = () => {
     clearTimeout(words);
     clear();
     layer.remove();
   };
-  return { travel, hold, skim, say, clear, remove };
+  return { travel, hold, skim, say, veil, clear, remove };
 }

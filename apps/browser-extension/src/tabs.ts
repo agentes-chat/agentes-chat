@@ -444,7 +444,8 @@ export class Tabs {
           return { answer: { ok: false, text: error.message }, absent: true };
         const handle = tab ?? one.tab;
         const grant = typeof handle === "string" ? this.grants.get(handle) : undefined;
-        if (grant?.agentId === agentId)
+        // Its agent goes on from where a step came to nothing. It leaves what the person said no to.
+        if (grant?.agentId === agentId && !(error instanceof Refusal && error.state === "failed"))
           await inject(grant.tabId, { kind: "dismiss", ...address(grant) }, grant.documentId).catch(() => {});
         state = error instanceof Refusal ? error.state : "failed";
         capture = error instanceof Problem && error.issue === "capture";
@@ -584,7 +585,12 @@ export class Tabs {
     const { agentId, expiresAt } = offer;
     const plan = offer.command.action === "plan";
     if (!active()) throw stopped();
-    if (one.team && wait) return { answer: success(await wait(index)) };
+    if (one.team && wait) {
+      const here = this.grants.get(current ?? "") ?? this.last(agentId);
+      if (here?.agentId === agentId)
+        void inject(here.tabId, { kind: "waits", ...address(here) }, here.documentId).catch(() => {});
+      return { answer: success(await wait(index)) };
+    }
     const kept = resume ? [...this.grants.values()].find((g) => g.agentId === agentId && g.held?.id === resume) : null;
     if (kept === undefined) throw new Refusal("The page changed since the person's answer. Read it and go on.");
     const wanted = kept?.held ? { command: kept.held.command, on: undefined } : stepCommand(one, current);
@@ -880,10 +886,10 @@ export class Tabs {
     const moved = (id: number, change: chrome.tabs.OnUpdatedInfo) => {
       if (id === grant.tabId && (change.status === "loading" || change.url)) changed = true;
     };
-    const check = async () => {
+    const check = async (over = false) => {
       const current = await this.checked(grant, documentId, active);
       if (current.windowId !== tab.windowId || !current.active) throw stopped();
-      await inject(grant.tabId, { kind: "snap", ...address(grant) }, documentId);
+      await inject(grant.tabId, { kind: "snap", over, ...address(grant) }, documentId);
       if (!active() || changed) throw stopped();
     };
     chrome.tabs.onActivated.addListener(switched);
@@ -900,7 +906,7 @@ export class Tabs {
         .catch(() => {
           throw new Problem("capture");
         });
-      await check();
+      await check(true);
       const image = jpeg.split(",")[1];
       if (!image?.startsWith("/9j/") || image.length > DEVICE_LIMITS.image)
         throw new Refusal("The screenshot is too large.");

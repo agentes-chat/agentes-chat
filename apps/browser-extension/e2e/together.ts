@@ -213,6 +213,21 @@ try {
   for (const each of waits) assert(each.content.includes("Everyone's piece is in."), each.content);
   console.log(`six wait for each other: ${Math.max(...waits.map((each) => each.ms))} ms`);
   assert(waits.every((each) => each.ms < 4_000));
+  // Whoever waits is seen to wait, and nobody leaves the page for another one's picture of it.
+  const cursors = (that: string) =>
+    popup.evaluate<number>(
+      `chrome.scripting.executeScript({ target: { tabId: ${tabId} }, func: () =>
+        [...globalThis.agentesTab.shadow.querySelectorAll(".brw-cur-layer")].filter((l) => l.checkVisibility({ visibilityProperty: true }) && l.querySelector(${JSON.stringify(that)})).length
+      }).then(([{ result }]) => result)`,
+    );
+  const early = [1, 2, 3, 4, 5].map((i) => ask(i, "wait team"));
+  await Bun.sleep(700);
+  assert.equal(await cursors(".is-spin > svg"), 5);
+  await Promise.all([...early, ask(0, "wait team")]);
+  const picture = await ask(0, "screenshot");
+  assert(!picture.isError, picture.content);
+  assert.equal(await cursors(".brw-cur:not(.is-idle)"), 6);
+  assert.equal(await cursors(".is-spin > svg"), 0);
   await ask(0, "click Bumbo, passo {20-25}");
   // Two of them turn the same step on: it is on. Whoever saw it on turns it off.
   const pressed = () => page.evaluate("document.querySelectorAll('[aria-pressed=true]').length");

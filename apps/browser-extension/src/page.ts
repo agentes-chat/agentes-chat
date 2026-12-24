@@ -70,7 +70,11 @@ export type PageTask = {
   handle: string;
 } & (
   | { kind: "show"; takeOver: string; seats: Newcomer[] }
-  | { kind: "hide" | "check" | "dismiss" | "snap" }
+  | { kind: "hide" | "check" | "dismiss" }
+  /** Its colleagues are what it waits for now. */
+  | { kind: "waits" }
+  /** Before and `over`, after a picture of the page. */
+  | { kind: "snap"; over: boolean }
   /** The list of those this can be done to. */
   | { kind: "controls"; action: BrowserAction }
   /** `idle`: once the page has nothing more to do. */
@@ -177,6 +181,8 @@ type PageState = {
   learned: Learned[];
   /** Who moved the page last: with others at work the window doesn't jump from one to the other. */
   scrolled?: { seat: Seat; at: number };
+  /** Ends the time the cursors are out of sight for a picture. */
+  veiled?: number;
   dispose: () => void;
 };
 const world = globalThis as typeof globalThis & { agentesTab?: PageState };
@@ -336,8 +342,11 @@ async function answer(task: PageTask): Promise<PageResult> {
       return success("", { changes: state.changes, busy: busy() });
     case "say":
       return speak(state, seat, task);
+    case "waits":
+      void seat.cursor.hold(null, "wait");
+      return success("");
     case "snap":
-      return snap(state);
+      return snap(state, task.over);
     case "scroll":
       void seat.cursor.travel(null, task.pixels < 0 ? "up" : "down");
       window.scrollBy({ top: task.pixels, behavior: "instant" });
@@ -416,15 +425,34 @@ async function speak(
   return success(el ? page.label(el) : "");
 }
 
-function snap(state: PageState): PageResult {
-  for (const other of state.seats.values()) other.cursor.clear();
+/** The cursors come back by then, whatever became of the picture. */
+const PICTURE_MS = 1_500;
+/** On the screen as the page is now: a picture takes what was drawn last. A window behind others draws nothing. */
+const painted = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, 100);
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
+/** No cursor is in a picture of the page, and each stays where it was. */
+async function snap(state: PageState, over: boolean): Promise<PageResult> {
+  const veil = (on: boolean) => {
+    for (const { cursor } of state.seats.values()) cursor.veil(on);
+  };
+  clearTimeout(state.veiled);
+  veil(!over);
+  if (!over) state.veiled = window.setTimeout(veil, PICTURE_MS, false);
   const page = look();
   const blocked = roots().some((root) =>
     Array.from(
       root.querySelectorAll<HTMLElement>(`${SECRET},iframe,frame,fencedframe,object,embed,input,textarea,select`),
     ).some((el) => rendered(el) && (!el.matches("input,textarea,select") || page.sensitive(el))),
   );
-  return blocked ? reject("This page has private or embedded fields. Ask the person to take over.") : success("");
+  if (blocked) {
+    veil(false);
+    return reject("This page has private or embedded fields. Ask the person to take over.");
+  }
+  if (!over) await painted();
+  return success("");
 }
 
 function says(text: string) {
