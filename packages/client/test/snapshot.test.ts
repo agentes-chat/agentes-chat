@@ -49,6 +49,7 @@ test("keeps the lists and the latest messages of a chat, without anything off th
   qc.setQueryData(keys.me, me("u1"));
   qc.setQueryData(keys.channels("o1"), [{ id: "c1" }]);
   qc.setQueryData(keys.sidebarItems("o1"), { wiki: "always" });
+  qc.setQueryData(keys.sidebarView("o1"), { favorites: ["agent:a1"] });
   qc.setQueryData(keys.overview("o1"), { approvalsWaitingForMe: 2 });
   const waiting = keys.missionList("o1", JSON.stringify(MISSIONS_WAITING_COUNT));
   qc.setQueryData(waiting, { missions: [], counts: { waitingYou: 1 } });
@@ -66,6 +67,7 @@ test("keeps the lists and the latest messages of a chat, without anything off th
   // Where I put the sidebar's tools and the counts that list one "when there's something": none moves in when the
   // server answers. The Missões tab's lists aren't kept.
   expect(next.getQueryData(keys.sidebarItems("o1"))).toEqual({ wiki: "always" });
+  expect(next.getQueryData<unknown>(keys.sidebarView("o1"))).toEqual({ favorites: ["agent:a1"] });
   expect(next.getQueryData(keys.overview("o1"))).toEqual({ approvalsWaitingForMe: 2 });
   expect(next.getQueryData(waiting)).toEqual({ missions: [], counts: { waitingYou: 1 } });
   expect(next.getQueryData(missoes)).toBeUndefined();
