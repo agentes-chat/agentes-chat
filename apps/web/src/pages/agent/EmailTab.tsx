@@ -11,9 +11,10 @@ import {
   useAgentEmailThread,
 } from "@agenteschat/client";
 import { heldReason, sentLine, unansweredReason } from "@agenteschat/client/lib/agent-email";
-import { clockAt, listTime } from "@agenteschat/client/lib/format";
+import { clockAt, formatShortDate, listTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
+import { isEmail, sentText, sentLine as sentWords, visibleText } from "@agenteschat/client/lib/text";
 import {
   Avatar,
   Button,
@@ -45,9 +46,13 @@ import { CardHead, useAgentEdit } from "./context";
 import { AgentEmailDialog } from "./EmailDialog";
 import "./email.css";
 
+/** The longest text the server searches for. */
+const SEARCH_MAX = 200;
+
 /**
  * Email: the agent's own address and its conversations by it (ADR 0333), one open at a time in the same place. Every
- * name, subject and text here was typed by a stranger: shown as text, its links as they are written, no picture loaded.
+ * name, subject and text here was typed by a stranger: shown as text, its links as they are written, no picture loaded,
+ * and with the characters that turn its direction written out (`sentText`), or a file's name could pass for another.
  */
 export function EmailTab({ mail, onMail }: { mail?: string; onMail?: (threadId: string | null) => void }) {
   const { t } = useTranslation();
@@ -94,7 +99,11 @@ export function EmailTab({ mail, onMail }: { mail?: string; onMail?: (threadId: 
       />
     );
 
-  const any = threads.length > 0 || filter !== "all" || Boolean(search) || Boolean(counts?.waiting || counts?.held);
+  // On its way back from a filter or a search with nothing in it, the list isn't empty: it hasn't come yet.
+  const coming = list.isPlaceholderData && threads.length === 0;
+  const any =
+    threads.length > 0 || coming || filter !== "all" || Boolean(search) || Boolean(counts?.waiting || counts?.held);
+  const paused = first?.notice === "workspace_paused";
   return (
     <Card as="section" className="agp-card" aria-labelledby="agent-email">
       <CardHead
@@ -127,7 +136,7 @@ export function EmailTab({ mail, onMail }: { mail?: string; onMail?: (threadId: 
         }
       />
       <AgentEmailHealth health={first?.health} />
-      {first?.notice && state === "on" && <CannotAnswer why={first.notice} />}
+      {first?.notice && (state === "on" || (paused && state === "creating")) && <CannotAnswer why={first.notice} />}
       {any && state !== "on" && <NotOn state={state} address={address} over />}
       {any && (
         <Toolbar
@@ -135,6 +144,7 @@ export function EmailTab({ mail, onMail }: { mail?: string; onMail?: (threadId: 
           search={
             <SearchField
               size="sm"
+              maxLength={SEARCH_MAX}
               aria-label={t("agentEmail.search")}
               placeholder={t("agentEmail.search")}
               value={q}
@@ -158,7 +168,7 @@ export function EmailTab({ mail, onMail }: { mail?: string; onMail?: (threadId: 
         </Toolbar>
       )}
       <Refreshing busy={list.isPlaceholderData} label={t("common.loading")}>
-        {list.isLoading ? (
+        {list.isLoading || coming ? (
           <LoadingList />
         ) : list.isError && !list.data ? (
           <ErrorState error={list.error} onRetry={() => void list.refetch()} />
@@ -192,9 +202,11 @@ export function EmailTab({ mail, onMail }: { mail?: string; onMail?: (threadId: 
             {t(
               writers === "team"
                 ? "agentEmail.empty.textTeam"
-                : writers === "list"
-                  ? "agentEmail.empty.textList"
-                  : "agentEmail.empty.text",
+                : writers !== "list"
+                  ? "agentEmail.empty.text"
+                  : settings.data?.writerRules.length
+                    ? "agentEmail.empty.textList"
+                    : "agentEmail.nobody",
               { ...g, org: org.name, address },
             )}
           </EmptyState>
@@ -260,13 +272,12 @@ function NotOn({ state, address, over }: { state: AgentEmailState; address: stri
 /** Why it answers nobody outside the workspace now. */
 function CannotAnswer({ why }: { why: "plan" | "workspace_paused" }) {
   const { t } = useTranslation();
-  const { org } = useOrg();
   const { agent, can, goTo, openWork } = useAgentEdit();
   const g = agentGrammar(agent.name);
   if (why === "workspace_paused")
     return (
       <Notice tone="warn" icon="pause">
-        {t("agentEmail.notice.workspacePaused", { ...g, org: org.name })}
+        {t("agentEmail.notice.workspacePaused", g)}
       </Notice>
     );
   return (
@@ -291,11 +302,11 @@ function useStateChip() {
   const { t } = useTranslation();
   const { org } = useOrg();
   const { agent } = useAgentEdit();
-  return ({ state, reason }: AgentEmailThread, writers: AgentEmailWriters | undefined): ReactNode => {
+  return ({ state, reason, mine }: AgentEmailThread, writers: AgentEmailWriters | undefined): ReactNode => {
     if (state === "waiting")
       return (
         <Chip icon="waiting" tone="waiting">
-          {t("agentEmail.filter.waiting")}
+          {t(mine ? "agentEmail.waitingYou" : "work.line.waitingApproval")}
         </Chip>
       );
     if (state === "held") return <Chip icon="shield">{heldReason(t, reason)}</Chip>;
@@ -310,7 +321,7 @@ function useStateChip() {
   };
 }
 
-/** One conversation: who with and when, its subject, then its state or how it goes on. A held one opens nothing. */
+/** One conversation: who with and when, its subject, then its state or how it goes on. */
 function EmailRow({
   thread,
   writers,
@@ -322,41 +333,26 @@ function EmailRow({
 }) {
   const { t, i18n } = useTranslation();
   const chip = useStateChip()(thread, writers);
-  const who = thread.name || thread.address;
-  const face = <Avatar kind="person" name={who} size="sm" />;
-  const time = listTime(t, i18n.language, thread.at);
-  const said = (
-    <>
-      <span className="agp-mail__subject">{thread.subject || t("approval.email.noSubject")}</span>
+  const address = sentWords(thread.address);
+  const who = thread.name ? sentWords(thread.name) : address;
+  return (
+    <MediaRowButton
+      data-mail={thread.id}
+      face={<Avatar kind="person" name={who} size="sm" />}
+      name={who}
+      // Whoever writes picks the name: only the address tells two of one name apart.
+      meta={thread.name ? address : undefined}
+      end={<span className="agp-mail__when">{listTime(t, i18n.language, thread.at)}</span>}
+      onClick={onOpen}
+    >
+      <span className="agp-mail__subject">{sentWords(thread.subject) || t("approval.email.noSubject")}</span>
       {chip ??
         (thread.snippet && (
           <span className="agp-mail__line">
             {thread.lastIsOurs && <Icon name="reply" size={14} className="agp-mail__ours" />}
-            {thread.snippet}
+            {sentWords(thread.snippet)}
           </span>
         ))}
-    </>
-  );
-  if (thread.state === "held")
-    return (
-      <div className="ac-mediarow agp-mail__held">
-        <span className="ac-mediarow__face">{face}</span>
-        <span className="ac-mediarow__head">
-          <b>{who}</b>
-        </span>
-        <span className="ac-mediarow__end agp-mail__when">{time}</span>
-        <span className="ac-mediarow__body agp-mail__said">{said}</span>
-      </div>
-    );
-  return (
-    <MediaRowButton
-      data-mail={thread.id}
-      face={face}
-      name={who}
-      end={<span className="agp-mail__when">{time}</span>}
-      onClick={onOpen}
-    >
-      {said}
     </MediaRowButton>
   );
 }
@@ -373,7 +369,7 @@ function EmailThread({
   writers: AgentEmailWriters | undefined;
   onBack: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const { agent } = useAgentEdit();
   const navigate = useNavigate();
@@ -381,8 +377,11 @@ function EmailThread({
   const thread = useAgentEmailThread(org.id, agent.id, id);
   const back = useRef<HTMLButtonElement>(null);
   useEffect(() => back.current?.focus(), []);
-  const subject = (thread.data ?? row)?.subject || t("approval.email.noSubject");
+  const subject = sentWords((thread.data ?? row)?.subject ?? "") || t("approval.email.noSubject");
   const items = thread.data?.items ?? [];
+  // The agent never reads one held back.
+  const last = items.findLast((item) => item.state !== "held");
+  const other = last && (last.direction === "in" ? last.fromAddress : last.to[0]);
   return (
     <>
       <Button ref={back} size="sm" variant="ghost" icon="chevronLeft" className="agp-mail__back" onClick={onBack}>
@@ -396,12 +395,20 @@ function EmailThread({
             id="agent-mail-subject"
             title={<span className="agp-mail__address">{thread.data || row ? subject : t("common.loading")}</span>}
             action={
-              thread.data && (
+              last && (
                 <AskAgentButton
                   size="sm"
                   agent={agent}
                   label={t("agentEmail.ask", g)}
-                  draft={t("agentEmail.askDraft", { subject })}
+                  // None of the stranger's words: what is in the draft goes to the agent as the person's own.
+                  draft={
+                    other && isEmail(other)
+                      ? t("agentEmail.askDraft", {
+                          address: visibleText(other),
+                          date: formatShortDate(i18n.language, last.at),
+                        })
+                      : undefined
+                  }
                 />
               )
             }
@@ -410,21 +417,23 @@ function EmailThread({
             <Notice
               icon="waiting"
               action={
-                <Button
-                  size="sm"
-                  onClick={() =>
-                    void navigate({
-                      to: "/org/$orgId/notifications",
-                      params: { orgId: org.id },
-                      search: { filter: "waiting" },
-                    })
-                  }
-                >
-                  {t("agentEmail.seeRequest")}
-                </Button>
+                row.mine && (
+                  <Button
+                    size="sm"
+                    onClick={() =>
+                      void navigate({
+                        to: "/org/$orgId/notifications",
+                        params: { orgId: org.id },
+                        search: { filter: "waiting" },
+                      })
+                    }
+                  >
+                    {t("agentEmail.seeRequest")}
+                  </Button>
+                )
               }
             >
-              {t("agentEmail.waits", g)}
+              {t(row.mine ? "agentEmail.waits" : "agentEmail.waitsOther", g)}
             </Notice>
           )}
           {thread.isLoading ? (
@@ -474,15 +483,20 @@ function EmailItem({
   const g = agentGrammar(agent.name);
   const ours = item.direction === "out";
   const held = item.state === "held";
-  const who = ours ? agent.name : item.fromName || item.fromAddress;
+  const who = ours ? agent.name : sentWords(item.fromName || item.fromAddress);
   const people = [
-    ours ? t("agentEmail.to", { people: item.to.join(", ") }) : item.fromName ? item.fromAddress : null,
-    item.cc.length > 0 ? t("agentEmail.cc", { people: item.cc.join(", ") }) : null,
+    ours
+      ? t("agentEmail.to", { people: sentWords(item.to.join(", ")) })
+      : item.fromName
+        ? sentWords(item.fromAddress)
+        : null,
+    item.cc.length > 0 ? t("agentEmail.cc", { people: sentWords(item.cc.join(", ")) }) : null,
   ].filter(Boolean);
   const sent = ours ? sentLine(t, item) : null;
   const unanswered =
     !ours && !held ? unansweredReason(t, item.reason, { agent: agent.name, org: org.name, writers }) : null;
   const approver = item.sentBy && item.sentBy !== "itself" ? item.sentBy.userId : null;
+  const left = item.state !== "sending" && item.state !== "failed";
   const approverName = approver && dir.memberById.get(approver)?.name;
   return (
     <li className="ac-mediarow">
@@ -504,19 +518,19 @@ function EmailItem({
         {held ? (
           <FactLine icon="shield">{t("agentEmail.heldBack", { ...g, reason: heldReason(t, item.reason) })}</FactLine>
         ) : (
-          item.text && <p className="agp-mail__text">{item.text}</p>
+          item.text && <p className="agp-mail__text">{sentText(item.text)}</p>
         )}
         {item.attachments.length > 0 && (
           <span className="agp-mail__files">
             {item.attachments.map((file, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: two files of one email may have one name
               <Chip key={i} icon="file">
-                {file.name}
+                {sentWords(file.name)}
               </Chip>
             ))}
           </span>
         )}
-        {ours && item.sentBy && (
+        {ours && item.sentBy && (approver || left) && (
           <FactLine icon={approver ? "approve" : "reply"}>
             {approver
               ? approverName

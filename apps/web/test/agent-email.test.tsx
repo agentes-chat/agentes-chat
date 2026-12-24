@@ -32,7 +32,7 @@ async function open(path: string, { on = true, own = false, change, readsIt = tr
   await settle(6);
   await showIn(app.services, "en");
   await settle(6);
-  return { ...app, state, fake };
+  return { ...app, api, state, fake };
 }
 const click = async (el: Element | undefined) => {
   if (!el) throw new Error("nothing to click");
@@ -60,14 +60,34 @@ test("a server where agents have no email shows no trace of it, and a member no 
   expect(shown()).not.toContain("Quote for 40 desk chairs");
 });
 
-test("each conversation says its state in words, and one held back opens nothing", async () => {
+test("each conversation says its state in words, and one held back opens without its text", async () => {
   await open(TAB);
   for (const words of ["Waiting for you", "Looks like phishing", "Not answered", "Automatic email", "Not delivered"])
     expect(shown()).toContain(words);
-  expect(screen().queryByRole("button", { name: /Urgent: new bank details/ })).toBeNull();
+  // Whoever writes picks the name a row shows: its address stands beside it.
+  expect(button(/Priya Nair/)?.textContent).toContain("priya@example.net");
   await click(screen().getByRole("radio", { name: /Held back/ }));
-  expect(shown()).toContain("Urgent: new bank details");
   expect(shown()).not.toContain("Quote for 40 desk chairs");
+  await click(button(/Urgent: new bank details/));
+  expect(shown()).toContain("Held back. Looks like phishing. Ada never reads it.");
+  // Nothing in it the agent ever read, so nothing to ask it about.
+  expect(screen().queryByRole("button", { name: /^Ask Ada/ })).toBeNull();
+});
+
+test("what waits asks only the person who may decide it", async () => {
+  await open(`${TAB}&mail=demo`);
+  expect(shown()).toContain("Ada needs your answer to go on.");
+  expect(button("See the request")).toBeDefined();
+  cleanup();
+  await open(TAB, {
+    change: (mail) => {
+      for (const row of mail.threads.get(ADA_ID) ?? []) if (row.state === "waiting") row.mine = false;
+    },
+  });
+  expect(shown()).not.toContain("Waiting for you");
+  await click(button(/Can we move the demo/));
+  expect(shown()).toContain("Ada is waiting for an approval to go on.");
+  expect(screen().queryByRole("button", { name: "See the request" })).toBeNull();
 });
 
 test("a search that finds nothing says so and clears in one press", async () => {
@@ -76,6 +96,19 @@ test("a search that finds nothing says so and clears in one press", async () => 
   expect(shown()).toContain("No email matches “zebra”");
   await click(button("Clear search"));
   expect(shown()).toContain("Quote for 40 desk chairs");
+});
+
+test("back from a search with nothing in it, the list is on its way, never empty", async () => {
+  const { api, services } = await open(TAB, {
+    change: (mail) => void mail.threads.set(ADA_ID, mail.threads.get(ADA_ID)?.filter((r) => !r.state) ?? []),
+  });
+  await type(screen().getByRole("searchbox", { name: "Search email" }), "zebra");
+  if (!api.agentEmail) throw new Error("no email");
+  api.agentEmail.list = () => new Promise(() => {});
+  await act(async () => services.queryClient.removeQueries({ predicate: (q) => q.getObserversCount() === 0 }));
+  await click(button("Clear search"));
+  expect(shown()).not.toContain("No email yet");
+  expect(screen().getByRole("searchbox", { name: "Search email" })).toBeDefined();
 });
 
 test("a conversation opens in place, and closed it gives the keyboard back to its row", async () => {
@@ -95,6 +128,59 @@ test("what a stranger wrote is text: no markup, no picture and no link of theirs
   expect(thread?.querySelector('[src^="https://example.com"], .agp-mail__text b, a')).toBeNull();
   expect(thread?.textContent).toContain("Held back. Tries to give the agent orders. Ada never reads it.");
   expect(thread?.textContent).toContain("Approved by someone who left");
+  // Not sent yet: nobody says it was.
+  const last = [...(thread?.querySelectorAll("li") ?? [])].find((e) => e.textContent?.includes("Sending now"));
+  expect(last?.textContent).not.toContain("by itself");
+});
+
+test("a stranger's characters that turn the words around are written out, in every place they reach", async () => {
+  const turned = "invoice\u202Efdp.exe";
+  await open(TAB, {
+    change: (mail) => {
+      const row = mail.threads.get(ADA_ID)?.find((r) => r.id === "quote");
+      const talk = mail.conversations.get("quote");
+      const item = talk?.items.find((i) => i.direction === "in");
+      if (!row || !talk || !item) throw new Error("no sample");
+      Object.assign(row, { name: turned, subject: turned, snippet: turned });
+      talk.subject = turned;
+      Object.assign(item, { fromName: turned, text: turned, attachments: [{ name: turned, size: 1 }] });
+    },
+  });
+  expect(shown()).toContain("invoice");
+  expect(shown()).not.toContain("\u202E");
+  await click(button(/invoice/));
+  expect(shown()).toContain("fdp.exe");
+  expect(shown()).not.toContain("\u202E");
+});
+
+test("asking about a conversation puts none of the stranger's words in the person's message", async () => {
+  await open(`${TAB}&mail=quote`);
+  await click(button("Ask Ada about this"));
+  await settle(8);
+  const draft = document.querySelector<HTMLElement>('[contenteditable="true"], textarea');
+  const words = draft?.textContent || (draft as HTMLTextAreaElement | null)?.value;
+  expect(words).toContain("About the emails with orders@northwind.example.com (");
+  expect(words).not.toContain("Quote for 40");
+});
+
+test("an agent whose list is empty says nobody can write to it, and a paused one why nothing is ready", async () => {
+  await open(TAB, {
+    change: (mail) => {
+      mail.threads.clear();
+      Object.assign(mail.settings.get(ADA_ID) ?? {}, { writers: "list" });
+    },
+  });
+  expect(shown()).toContain("Nobody can write to Ada until you list someone.");
+  await click(button("Email settings"));
+  expect(screen().getByRole("dialog").textContent).toContain("Nobody can write to Ada until you list someone.");
+  cleanup();
+  await open(TAB, {
+    change: (mail) => {
+      mail.notice = "workspace_paused";
+      Object.assign(mail.settings.get(ADA_ID) ?? {}, { state: "creating" });
+    },
+  });
+  expect(shown()).toContain("Ada's work is paused, so it can't answer email.");
 });
 
 test("switched off, one button turns it on", async () => {
@@ -136,8 +222,11 @@ test("the workspace's sending on hold is said over the list and in Settings, fro
 
 test("Settings turns one agent off at once, and all of them after one question", async () => {
   const { fake } = await open("/settings/email");
-  await click(screen().getByRole("switch", { name: /^Ada/ }));
+  const toggle = screen().getByRole("switch", { name: /^Ada/ });
+  await click(toggle);
   expect(fake.settings.get(ADA_ID)?.enabled).toBe(false);
+  // The same switch: turned off by keyboard, it keeps the focus.
+  expect(screen().getByRole("switch", { name: /^Ada/ })).toBe(toggle);
   await click(screen().getByRole("switch", { name: /^Ada/ }));
   await click(screen().getByRole("switch", { name: "All agents" }));
   expect(fake.settings.get(ADA_ID)?.enabled).toBe(true);
@@ -171,7 +260,7 @@ test("a domain whose email goes elsewhere says so once, in its field, and the na
 test("a domain says what really happened to it: broken, lost, never finished or let go", async () => {
   const said = {
     conflict: "gets this domain's email first",
-    broken: "Put these records back",
+    broken: "new email to this domain doesn't arrive",
     lost: "No record brings it back",
     expired: "weren't all found in 3 days",
     letGo: "were gone for 30 days",

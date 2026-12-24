@@ -4672,18 +4672,20 @@ export const ptBR = {
     search: "Buscar email",
     /** The three views' name to a screen reader. */
     show: "Mostrar",
-    filter: { all: "Todos", waiting: "Esperando você", held: "Retidos" },
+    filter: { all: "Todos", waiting: "Esperando", held: "Retidos" },
     empty: {
       title: "Nenhum email ainda",
       text: "Qualquer pessoa pode escrever para {{name}} em {{address}}.",
       /** The same while only the workspace's people, or only who is on a list, can write. */
       textTeam: "As pessoas de {{org}} podem escrever para {{name}} em {{address}}.",
       textList: "Quem está na sua lista pode escrever para {{name}} em {{address}}.",
-      waiting: "Nada esperando você",
+      waiting: "Nada esperando aprovação",
       held: "Nada retido",
       heldText: "Email suspeito fica aqui, e {{name}} nunca lê.",
       noMatch: "Nenhum email com “{{q}}”",
     },
+    /** Only who is on a list can write, and the list is empty. */
+    nobody: "Ninguém pode escrever para {{name}} até você listar alguém.",
     off: {
       title: "O email de {{name}} está desligado",
       text: "Ligue para que pessoas e serviços possam escrever para {{address}}.",
@@ -4691,19 +4693,25 @@ export const ptBR = {
       textNew: "Ligue para que pessoas e serviços possam escrever para {{name}}.",
       turnOn: "Ligar o email",
     },
-    creating: { title: "Preparando o endereço de {{name}}", text: "Leva cerca de um minuto." },
+    creating: {
+      title: "Preparando o endereço de {{name}}",
+      text: "Pode demorar quando muitos agentes recebem um ao mesmo tempo.",
+    },
     failed: {
       title: "O endereço de {{name}} ainda não está pronto",
       text: "Continuamos tentando. Você também pode tentar agora.",
     },
-    /** A conversation's state in the list, beside its subject. */
+    /** A conversation's state in the list, beside its subject. `waitingYou`: the person reading decides what waits. */
+    waitingYou: "Esperando você",
     notAnswered: "Sem resposta",
     notDelivered: "Não entregue",
     runFailed: "Algo deu errado enquanto {{name}} respondia.",
     ask: "Perguntar a {{name}} sobre isto",
-    /** What the message to the agent starts with. */
-    askDraft: "Sobre o email “{{subject}}”: ",
+    /** What the message to the agent starts with. {{address}}: who the emails are with, {{date}}: the last one's. */
+    askDraft: "Sobre os emails com {{address}} ({{date}}): ",
     waits: "{{name}} precisa da sua resposta para continuar.",
+    /** The same to who may not decide it. */
+    waitsOther: "{{name}} espera uma aprovação para continuar.",
     seeRequest: "Ver o pedido",
     /** The notification that the workspace's agents can't send, by why. */
     pausedNotice: {
@@ -4723,8 +4731,10 @@ export const ptBR = {
       automatic: "Email automático",
       team: "Só o seu time pode escrever para {{name}}",
       list: "Fora da lista de {{name}}",
+      /** Not allowed when it came, and since then anyone can write. */
+      notAllowed: "Não podia escrever para {{name}} naquele momento",
       archived: "{{name}} está no arquivo",
-      workspace: "{{org}} está em pausa",
+      workspace: "O trabalho de {{name}} estava em pausa",
       audience: "{{name}} só fala com algumas pessoas",
       limit: "{{name}} chegou ao limite de hoje",
       sending: "O envio está em pausa por enquanto",
@@ -4753,7 +4763,7 @@ export const ptBR = {
     notice: {
       plan: "{{name}} não consegue responder a quem é de fora do time. O plano de IA que usa só responde a quem é dono dele.",
       changePlan: "Trocar o plano de IA",
-      workspacePaused: "{{org}} está em pausa, então {{name}} não consegue responder emails.",
+      workspacePaused: "O trabalho de {{name}} está em pausa, por isso os emails ficam sem resposta.",
     },
     /** How the workspace's email fares. {{rate}}, {{limit}}: percentages, as "4.3%". */
     health: {
@@ -4841,6 +4851,9 @@ export const ptBR = {
         brokenTitle: "{{domain}} parou de funcionar",
         brokenText:
           "Coloque estes registros de volta onde você gerencia {{zone}}, e os agentes voltam a enviar por ele. Eles continuam recebendo email.",
+        /** When the record that brings its email in is the one to fix. */
+        brokenReceiveText:
+          "Corrija estes registros onde você gerencia {{zone}}. Até lá, emails novos para este domínio não chegam e os agentes não podem enviar por ele.",
         type: "Tipo",
         name: "Nome",
         value: "Valor",
@@ -4864,12 +4877,8 @@ export const ptBR = {
       ready: {
         title: "{{domain}} está pronto",
         text: "Mudar seus agentes para ele? Os endereços antigos continuam recebendo.",
-        /** With no agent that has an address. */
-        textNone: "Usar nos endereços dos seus agentes?",
         later: "Agora não",
-        move_one: "Mudar {{count}} agente",
-        move_other: "Mudar {{count}} agentes",
-        moveNone: "Usar",
+        move: "Mudar seus agentes",
       },
       used: {
         text: "Seus agentes escrevem de @{{domain}}. Os endereços antigos continuam recebendo.",

@@ -166,6 +166,21 @@ describe("an agent's email", () => {
     expect(held.counts).toEqual({ waiting: 1, held: 1 });
   });
 
+  test("one that waits says whether what waits in it is the reader's to decide", async () => {
+    await world();
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    await setAgentEditors(f.db, f.owner.id, f.org.id, f.agent.id, { userIds: [bia.id], roleIds: [] });
+    const parked = await run(f.agent.id, "waiting_approval");
+    await asking(parked);
+    await thread(f.agent, "Needs a yes", [{ direction: "in", runId: parked.id }]);
+    await thread(f.agent, "Answered", [{ direction: "in" }, { direction: "out" }]);
+    const mine = async (who: string) =>
+      (await listAgentEmail(f.db, who, f.org.id, f.agent.id)).threads.map((t) => [t.subject, t.state, t.mine]);
+    const answered = ["Answered", null, undefined];
+    expect(await mine(f.owner.id)).toEqual([answered, ["Needs a yes", "waiting", true]]);
+    expect(await mine(bia.id)).toEqual([answered, ["Needs a yes", "waiting", false]]);
+  });
+
   test("a page at a time, and a search in names, addresses, subjects and texts, its wildcards plain", async () => {
     await world();
     for (let n = 0; n <= EMAIL_THREADS_PAGE; n++) await thread(f.agent, `Note ${n}`, [{ direction: "in" }]);

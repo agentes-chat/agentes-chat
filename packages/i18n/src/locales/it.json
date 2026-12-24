@@ -4443,7 +4443,7 @@
     "show": "Mostra",
     "filter": {
       "all": "Tutte",
-      "waiting": "Ti aspetta",
+      "waiting": "In attesa",
       "held": "Trattenute"
     },
     "empty": {
@@ -4451,11 +4451,12 @@
       "text": "Chiunque può scrivere a {{name}} all'indirizzo {{address}}.",
       "textTeam": "Le persone di {{org}} possono scrivere a {{name}} all'indirizzo {{address}}.",
       "textList": "Chi hai messo nella lista può scrivere a {{name}} all'indirizzo {{address}}.",
-      "waiting": "Niente ti aspetta",
+      "waiting": "Niente aspetta un'approvazione",
       "held": "Niente è trattenuto",
       "heldText": "Le email sospette restano qui, e {{name}} non le legge mai.",
       "noMatch": "Nessuna email corrisponde a “{{q}}”"
     },
+    "nobody": "Nessuno può scrivere a {{name}} finché non metti qualcuno nella lista.",
     "off": {
       "title": "L'email di {{name}} è disattivata",
       "text": "Attivala perché persone e servizi possano scrivere a {{address}}.",
@@ -4464,18 +4465,20 @@
     },
     "creating": {
       "title": "Preparazione dell'indirizzo di {{name}}",
-      "text": "Ci vuole circa un minuto."
+      "text": "Può volerci un po' quando molti agenti ne ricevono uno insieme."
     },
     "failed": {
       "title": "L'indirizzo di {{name}} non è ancora pronto",
       "text": "Continuiamo a provare. Puoi anche provare ora."
     },
+    "waitingYou": "Ti aspetta",
     "notAnswered": "Senza risposta",
     "notDelivered": "Non consegnata",
     "runFailed": "Qualcosa è andato storto mentre {{name}} rispondeva.",
     "ask": "Chiedi a {{name}} di questa email",
-    "askDraft": "Sull'email “{{subject}}”: ",
+    "askDraft": "Sulle email con {{address}} ({{date}}): ",
     "waits": "{{name}} ha bisogno della tua risposta per continuare.",
+    "waitsOther": "{{name}} aspetta un'approvazione per continuare.",
     "seeRequest": "Vedi la richiesta",
     "pausedNotice": {
       "bounce": "Per ora gli agenti non possono inviare email: troppe delle loro email sono tornate indietro",
@@ -4496,8 +4499,9 @@
       "automatic": "Email automatica",
       "team": "Solo il tuo team può scrivere a {{name}}",
       "list": "Non è nella lista di {{name}}",
+      "notAllowed": "In quel momento non poteva scrivere a {{name}}",
       "archived": "{{name}} è in archivio",
-      "workspace": "{{org}} è in pausa",
+      "workspace": "Il lavoro di {{name}} era in pausa",
       "audience": "{{name}} parla solo con alcune persone",
       "limit": "{{name}} ha raggiunto il limite di oggi",
       "sending": "L'invio è in pausa per ora",
@@ -4522,7 +4526,7 @@
     "notice": {
       "plan": "{{name}} non può rispondere a persone esterne al team. Il piano di IA che usa risponde solo al suo proprietario.",
       "changePlan": "Cambia il piano di IA",
-      "workspacePaused": "{{org}} è in pausa, quindi {{name}} non può rispondere alle email."
+      "workspacePaused": "Il lavoro di {{name}} è in pausa, quindi le email restano senza risposta."
     },
     "health": {
       "bouncing": "Molte email di {{org}} tornano indietro.",
@@ -4596,6 +4600,7 @@
         "makingText": "Ci vuole circa un minuto. Puoi chiudere questa finestra.",
         "brokenTitle": "{{domain}} non funziona più",
         "brokenText": "Rimetti questi record dove gestisci {{zone}}, e gli agenti potranno inviare di nuovo da lì. Le email le ricevono ancora.",
+        "brokenReceiveText": "Correggi questi record dove gestisci {{zone}}. Fino ad allora le nuove email a questo dominio non arrivano e gli agenti non possono inviare da lì.",
         "type": "Tipo",
         "name": "Nome",
         "value": "Valore",
@@ -4616,12 +4621,8 @@
       "ready": {
         "title": "{{domain}} è pronto",
         "text": "Spostare lì i tuoi agenti? I loro vecchi indirizzi ricevono ancora.",
-        "textNone": "Usarlo per gli indirizzi dei tuoi agenti?",
         "later": "Non ora",
-        "move_one": "Sposta {{count}} agente",
-        "move_many": "Sposta {{count}} agenti",
-        "move_other": "Sposta {{count}} agenti",
-        "moveNone": "Usalo"
+        "move": "Sposta i tuoi agenti"
       },
       "used": {
         "text": "I tuoi agenti scrivono da @{{domain}}. I loro vecchi indirizzi ricevono ancora.",

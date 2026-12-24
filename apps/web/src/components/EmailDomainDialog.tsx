@@ -4,6 +4,7 @@ import {
   emailDomainLine,
   emailDomainStage,
   missingRecords,
+  receivesNothing,
   recordsText,
   suggestedEmailDomain,
 } from "@agenteschat/client/lib/agent-email";
@@ -34,20 +35,18 @@ type Mutations = ReturnType<typeof useEmailDomainMutations>;
 /**
  * The workspace's own domain for its agents' addresses, in one dialog that is always at the step the domain is at: its
  * name, its records, the agents' move to it, then what can be done with it, and why it stopped. `home`: the server's
- * own domain, where the agents go back to. `agents`: how many have an address.
+ * own domain, where the agents go back to.
  */
 export function EmailDomainDialog({
   open,
   onOpenChange,
   domain,
   home,
-  agents,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   domain: EmailDomain | null;
   home: string;
-  agents: number;
 }) {
   const { t } = useTranslation();
   const { org } = useOrg();
@@ -134,8 +133,9 @@ export function EmailDomainDialog({
 
   if ((stage === "records" || stage === "broken") && domain.records) {
     const records = stage === "broken" ? missingRecords(domain.records) : domain.records;
+    const text = stage !== "broken" ? "text" : receivesNothing(records) ? "brokenReceiveText" : "brokenText";
     return step(t(`agentEmail.domain.records.${stage === "broken" ? "brokenTitle" : "title"}`, { domain: name }), {
-      text: t(`agentEmail.domain.records.${stage === "broken" ? "brokenText" : "text"}`, { zone }),
+      text: t(`agentEmail.domain.records.${text}`, { zone }),
       size: "lg",
       body: <Records records={records} missing={stage === "broken"} />,
       actions: (
@@ -161,7 +161,7 @@ export function EmailDomainDialog({
 
   if (stage === "ready")
     return step(t("agentEmail.domain.ready.title", { domain: name }), {
-      text: t(agents > 0 ? "agentEmail.domain.ready.text" : "agentEmail.domain.ready.textNone"),
+      text: t("agentEmail.domain.ready.text"),
       size: "md",
       actions: (
         <>
@@ -169,7 +169,7 @@ export function EmailDomainDialog({
             {t("agentEmail.domain.ready.later")}
           </Button>
           <Button variant="primary" loading={act.use.isPending} onClick={() => act.use.mutate(true)}>
-            {agents > 0 ? t("agentEmail.domain.ready.move", { count: agents }) : t("agentEmail.domain.ready.moveNone")}
+            {t("agentEmail.domain.ready.move")}
           </Button>
         </>
       ),
@@ -367,9 +367,11 @@ function Records({ records, missing }: { records: EmailDomainRecord[]; missing: 
               {t(
                 r.found && !r.conflict
                   ? "agentEmail.domain.records.found"
-                  : missing
-                    ? "agentEmail.domain.records.missing"
-                    : "agentEmail.domain.records.waiting",
+                  : r.conflict
+                    ? "agentEmail.domain.attention"
+                    : missing
+                      ? "agentEmail.domain.records.missing"
+                      : "agentEmail.domain.records.waiting",
               )}
             </span>
           </span>

@@ -4113,7 +4113,7 @@
     "show": "Tampilkan",
     "filter": {
       "all": "Semua",
-      "waiting": "Menunggumu",
+      "waiting": "Menunggu",
       "held": "Ditahan"
     },
     "empty": {
@@ -4121,11 +4121,12 @@
       "text": "Siapa saja bisa menulis ke {{name}} di {{address}}.",
       "textTeam": "Orang di {{org}} bisa menulis ke {{name}} di {{address}}.",
       "textList": "Yang ada di daftarmu bisa menulis ke {{name}} di {{address}}.",
-      "waiting": "Tidak ada yang menunggumu",
+      "waiting": "Tidak ada yang menunggu persetujuan",
       "held": "Tidak ada yang ditahan",
       "heldText": "Email mencurigakan tetap di sini, dan {{name}} tidak pernah membacanya.",
       "noMatch": "Tidak ada email yang cocok dengan “{{q}}”"
     },
+    "nobody": "Tidak ada yang bisa menulis ke {{name}} sampai kamu memasukkan seseorang ke daftar.",
     "off": {
       "title": "Email {{name}} nonaktif",
       "text": "Aktifkan agar orang dan layanan bisa menulis ke {{address}}.",
@@ -4134,18 +4135,20 @@
     },
     "creating": {
       "title": "Menyiapkan alamat {{name}}",
-      "text": "Ini butuh sekitar satu menit."
+      "text": "Ini bisa butuh waktu saat banyak agen mendapatkannya sekaligus."
     },
     "failed": {
       "title": "Alamat {{name}} belum siap",
       "text": "Kami terus mencoba. Kamu juga bisa mencoba sekarang."
     },
+    "waitingYou": "Menunggumu",
     "notAnswered": "Belum dijawab",
     "notDelivered": "Tidak terkirim",
     "runFailed": "Terjadi masalah saat {{name}} menjawab.",
     "ask": "Tanya {{name}} soal ini",
-    "askDraft": "Tentang email “{{subject}}”: ",
+    "askDraft": "Tentang email dengan {{address}} ({{date}}): ",
     "waits": "{{name}} butuh jawabanmu untuk melanjutkan.",
+    "waitsOther": "{{name}} menunggu persetujuan untuk melanjutkan.",
     "seeRequest": "Lihat permintaan",
     "pausedNotice": {
       "bounce": "Agen belum bisa mengirim email untuk saat ini: terlalu banyak email mereka yang kembali",
@@ -4166,8 +4169,9 @@
       "automatic": "Email otomatis",
       "team": "Hanya timmu yang bisa menulis ke {{name}}",
       "list": "Tidak ada di daftar {{name}}",
+      "notAllowed": "Saat itu tidak boleh menulis ke {{name}}",
       "archived": "{{name}} sudah diarsipkan",
-      "workspace": "{{org}} sedang dijeda",
+      "workspace": "Pekerjaan {{name}} sedang dijeda saat itu",
       "audience": "{{name}} hanya berbicara dengan orang tertentu",
       "limit": "{{name}} sudah mencapai batas hari ini",
       "sending": "Pengiriman sedang dijeda untuk saat ini",
@@ -4192,7 +4196,7 @@
     "notice": {
       "plan": "{{name}} tidak bisa menjawab orang di luar tim. Paket AI yang dipakai hanya menjawab pemiliknya.",
       "changePlan": "Ubah paket AI",
-      "workspacePaused": "{{org}} sedang dijeda, jadi {{name}} tidak bisa menjawab email."
+      "workspacePaused": "Pekerjaan {{name}} sedang dijeda, jadi email tidak bisa dijawab."
     },
     "health": {
       "bouncing": "Banyak email {{org}} yang kembali.",
@@ -4264,6 +4268,7 @@
         "makingText": "Ini butuh sekitar satu menit. Kamu bisa menutup ini.",
         "brokenTitle": "{{domain}} berhenti berfungsi",
         "brokenText": "Kembalikan record ini di tempat kamu mengelola {{zone}}, dan agen bisa mengirim dari sana lagi. Mereka tetap menerima email.",
+        "brokenReceiveText": "Perbaiki record ini di tempat kamu mengelola {{zone}}. Sampai saat itu email baru ke domain ini tidak masuk, dan agen tidak bisa mengirim dari sana.",
         "type": "Tipe",
         "name": "Nama",
         "value": "Nilai",
@@ -4284,10 +4289,8 @@
       "ready": {
         "title": "{{domain}} siap",
         "text": "Pindahkan agenmu ke sini? Alamat lama mereka tetap menerima.",
-        "textNone": "Pakai untuk alamat agenmu?",
         "later": "Nanti saja",
-        "move_other": "Pindahkan {{count}} agen",
-        "moveNone": "Pakai"
+        "move": "Pindahkan agenmu"
       },
       "used": {
         "text": "Agenmu menulis dari @{{domain}}. Alamat lama mereka tetap menerima.",

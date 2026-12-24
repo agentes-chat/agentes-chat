@@ -4258,7 +4258,7 @@
     "show": "Göster",
     "filter": {
       "all": "Tümü",
-      "waiting": "Sizi bekliyor",
+      "waiting": "Bekliyor",
       "held": "Alıkonanlar"
     },
     "empty": {
@@ -4266,11 +4266,12 @@
       "text": "Herkes {{name}} ajanına {{address}} adresinden yazabilir.",
       "textTeam": "{{org}} üyeleri {{name}} ajanına {{address}} adresinden yazabilir.",
       "textList": "Listenizdekiler {{name}} ajanına {{address}} adresinden yazabilir.",
-      "waiting": "Sizi bekleyen bir şey yok",
+      "waiting": "Onay bekleyen bir şey yok",
       "held": "Alıkonan bir şey yok",
       "heldText": "Şüpheli e-postalar burada kalır, {{name}} bunları hiç okumaz.",
       "noMatch": "“{{q}}” ile eşleşen e-posta yok"
     },
+    "nobody": "Siz listeye birini ekleyene kadar {{name}} ajanına kimse yazamaz.",
     "off": {
       "title": "{{name}} e-postası kapalı",
       "text": "Kişilerin ve hizmetlerin {{address}} adresine yazabilmesi için açın.",
@@ -4279,18 +4280,20 @@
     },
     "creating": {
       "title": "{{name}} adresi hazırlanıyor",
-      "text": "Bu yaklaşık bir dakika sürer."
+      "text": "Birçok ajan aynı anda adres aldığında bu biraz sürebilir."
     },
     "failed": {
       "title": "{{name}} adresi henüz hazır değil",
       "text": "Denemeye devam ediyoruz. Şimdi siz de deneyebilirsiniz."
     },
+    "waitingYou": "Sizi bekliyor",
     "notAnswered": "Yanıtlanmadı",
     "notDelivered": "Teslim edilmedi",
     "runFailed": "{{name}} yanıt verirken bir sorun oluştu.",
     "ask": "Bunu {{name}} ajanına sor",
-    "askDraft": "“{{subject}}” e-postası hakkında: ",
+    "askDraft": "{{address}} ile e-postalar hakkında ({{date}}): ",
     "waits": "{{name}} devam etmek için yanıtınızı bekliyor.",
+    "waitsOther": "{{name}} devam etmek için onay bekliyor.",
     "seeRequest": "İsteği gör",
     "pausedNotice": {
       "bounce": "Ajanlar şimdilik e-posta gönderemiyor: çok fazla e-postaları geri döndü",
@@ -4311,8 +4314,9 @@
       "automatic": "Otomatik e-posta",
       "team": "{{name}} ajanına yalnızca ekibiniz yazabilir",
       "list": "{{name}} listesinde değil",
+      "notAllowed": "O sırada {{name}} ajanına yazma izni yoktu",
       "archived": "{{name}} arşivde",
-      "workspace": "{{org}} duraklatıldı",
+      "workspace": "{{name}} ajanının çalışması duraklatılmıştı",
       "audience": "{{name}} yalnızca bazı kişilerle konuşur",
       "limit": "{{name}} bugünkü sınırına ulaştı",
       "sending": "Gönderim şimdilik duraklatıldı",
@@ -4337,10 +4341,10 @@
     "notice": {
       "plan": "{{name}} ekip dışındaki kişilere yanıt veremez. Kullandığı yapay zekâ planı yalnızca sahibine yanıt verir.",
       "changePlan": "Yapay zekâ planını değiştir",
-      "workspacePaused": "{{org}} duraklatıldı, bu yüzden {{name}} e-postalara yanıt veremez."
+      "workspacePaused": "{{name}} ajanının çalışması duraklatıldı, bu yüzden e-postalar yanıtsız kalıyor."
     },
     "health": {
-      "bouncing": "{{org}} e-postalarının çoğu geri dönüyor.",
+      "bouncing": "{{org}} e-postalarının birçoğu geri dönüyor.",
       "bouncingText": "Son 7 günde {{rate}} geri döndü. {{limit}} olduğunda gönderim tüm çalışma alanı için duraklar. Ajanlarınızın yazdığı adresleri kontrol edin.",
       "spam": "Alıcılar {{org}} e-postalarını spam olarak işaretliyor.",
       "spamText": "Son 7 günde alıcıların {{rate}} kadarı bunu yaptı. {{limit}} olduğunda gönderim tüm çalışma alanı için duraklar.",
@@ -4410,6 +4414,7 @@
         "makingText": "Bu yaklaşık bir dakika sürer. Bunu kapatabilirsiniz.",
         "brokenTitle": "{{domain}} çalışmayı durdurdu",
         "brokenText": "Bu kayıtları {{zone}} alan adını yönettiğiniz yere geri koyun, ajanlar yeniden buradan gönderebilsin. E-posta almaya devam ediyorlar.",
+        "brokenReceiveText": "Bu kayıtları {{zone}} alan adını yönettiğiniz yerde düzeltin. O zamana kadar bu alan adına yeni e-posta gelmez ve ajanlar buradan gönderemez.",
         "type": "Tür",
         "name": "Ad",
         "value": "Değer",
@@ -4430,11 +4435,8 @@
       "ready": {
         "title": "{{domain}} hazır",
         "text": "Ajanlarınız buraya taşınsın mı? Eski adresleri e-posta almaya devam eder.",
-        "textNone": "Ajanlarınızın adresleri için kullanılsın mı?",
         "later": "Şimdi değil",
-        "move_one": "{{count}} ajanı taşı",
-        "move_other": "{{count}} ajanı taşı",
-        "moveNone": "Kullan"
+        "move": "Ajanlarınızı taşıyın"
       },
       "used": {
         "text": "Ajanlarınız @{{domain}} adresinden yazıyor. Eski adresleri e-posta almaya devam eder.",

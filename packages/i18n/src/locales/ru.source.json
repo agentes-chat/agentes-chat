@@ -10444,7 +10444,7 @@
     "value": "All"
   },
   "agentEmail.filter.waiting": {
-    "value": "Waiting for you"
+    "value": "Waiting"
   },
   "agentEmail.filter.held": {
     "value": "Held back"
@@ -10462,7 +10462,7 @@
     "value": "Who you listed can write to {{name}} at {{address}}."
   },
   "agentEmail.empty.waiting": {
-    "value": "Nothing is waiting for you"
+    "value": "Nothing is waiting for approval"
   },
   "agentEmail.empty.held": {
     "value": "Nothing is held back"
@@ -10472,6 +10472,9 @@
   },
   "agentEmail.empty.noMatch": {
     "value": "No email matches “{{q}}”"
+  },
+  "agentEmail.nobody": {
+    "value": "Nobody can write to {{name}} until you list someone."
   },
   "agentEmail.off.title": {
     "value": "{{name}}'s email is off"
@@ -10489,13 +10492,16 @@
     "value": "Setting up {{name}}'s address"
   },
   "agentEmail.creating.text": {
-    "value": "This takes about a minute."
+    "value": "This can take a while when many agents get one at once."
   },
   "agentEmail.failed.title": {
     "value": "{{name}}'s address isn't ready yet"
   },
   "agentEmail.failed.text": {
     "value": "We keep trying. You can also try now."
+  },
+  "agentEmail.waitingYou": {
+    "value": "Waiting for you"
   },
   "agentEmail.notAnswered": {
     "value": "Not answered"
@@ -10510,10 +10516,13 @@
     "value": "Ask {{name}} about this"
   },
   "agentEmail.askDraft": {
-    "value": "About the email “{{subject}}”: "
+    "value": "About the emails with {{address}} ({{date}}): "
   },
   "agentEmail.waits": {
     "value": "{{name}} needs your answer to go on."
+  },
+  "agentEmail.waitsOther": {
+    "value": "{{name}} is waiting for an approval to go on."
   },
   "agentEmail.seeRequest": {
     "value": "See the request"
@@ -10560,11 +10569,14 @@
   "agentEmail.reason.list": {
     "value": "Not on {{name}}'s list"
   },
+  "agentEmail.reason.notAllowed": {
+    "value": "Not allowed to write to {{name}} then"
+  },
   "agentEmail.reason.archived": {
     "value": "{{name}} is archived"
   },
   "agentEmail.reason.workspace": {
-    "value": "{{org}} is paused"
+    "value": "{{name}}'s work was paused"
   },
   "agentEmail.reason.audience": {
     "value": "{{name}} only talks to some people"
@@ -10627,7 +10639,7 @@
     "value": "Change the AI plan"
   },
   "agentEmail.notice.workspacePaused": {
-    "value": "{{org}} is paused, so {{name}} can't answer email."
+    "value": "{{name}}'s work is paused, so it can't answer email."
   },
   "agentEmail.health.bouncing": {
     "value": "Many of {{org}}'s emails are bouncing."
@@ -10800,6 +10812,9 @@
   "agentEmail.domain.records.brokenText": {
     "value": "Put these records back where you manage {{zone}}, and agents can send from it again. They still receive email."
   },
+  "agentEmail.domain.records.brokenReceiveText": {
+    "value": "Fix these records where you manage {{zone}}. Until then new email to this domain doesn't arrive, and agents can't send from it."
+  },
   "agentEmail.domain.records.type": {
     "value": "Type"
   },
@@ -10854,20 +10869,11 @@
   "agentEmail.domain.ready.text": {
     "value": "Move your agents to it? Their old addresses keep receiving."
   },
-  "agentEmail.domain.ready.textNone": {
-    "value": "Use it for your agents' addresses?"
-  },
   "agentEmail.domain.ready.later": {
     "value": "Not now"
   },
   "agentEmail.domain.ready.move": {
-    "value": {
-      "one": "Move {{count}} agent",
-      "other": "Move {{count}} agents"
-    }
-  },
-  "agentEmail.domain.ready.moveNone": {
-    "value": "Use it"
+    "value": "Move your agents"
   },
   "agentEmail.domain.used.text": {
     "value": "Your agents write from @{{domain}}. Their old addresses keep receiving."

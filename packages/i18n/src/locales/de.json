@@ -4282,7 +4282,7 @@
     "show": "Anzeigen",
     "filter": {
       "all": "Alle",
-      "waiting": "Wartet auf dich",
+      "waiting": "Wartet",
       "held": "Zurückgehalten"
     },
     "empty": {
@@ -4290,11 +4290,12 @@
       "text": "Alle können {{name}} unter {{address}} schreiben.",
       "textTeam": "Personen in {{org}} können {{name}} unter {{address}} schreiben.",
       "textList": "Wer auf deiner Liste steht, kann {{name}} unter {{address}} schreiben.",
-      "waiting": "Nichts wartet auf dich",
+      "waiting": "Nichts wartet auf eine Freigabe",
       "held": "Nichts wird zurückgehalten",
       "heldText": "Verdächtige E-Mails bleiben hier, und {{name}} liest sie nie.",
       "noMatch": "Keine E-Mail passt zu „{{q}}“"
     },
+    "nobody": "Niemand kann {{name}} schreiben, bis du jemanden auf die Liste setzt.",
     "off": {
       "title": "Die E-Mail von {{name}} ist aus",
       "text": "Schalte sie ein, damit Personen und Dienste an {{address}} schreiben können.",
@@ -4303,18 +4304,20 @@
     },
     "creating": {
       "title": "Adresse von {{name}} wird eingerichtet",
-      "text": "Das dauert etwa eine Minute."
+      "text": "Das kann dauern, wenn viele Agenten gleichzeitig eine bekommen."
     },
     "failed": {
       "title": "Die Adresse von {{name}} ist noch nicht bereit",
       "text": "Wir versuchen es weiter. Du kannst es auch jetzt versuchen."
     },
+    "waitingYou": "Wartet auf dich",
     "notAnswered": "Nicht beantwortet",
     "notDelivered": "Nicht zugestellt",
     "runFailed": "Beim Antworten von {{name}} ist etwas schiefgegangen.",
     "ask": "{{name}} dazu fragen",
-    "askDraft": "Zur E-Mail „{{subject}}“: ",
+    "askDraft": "Zu den E-Mails mit {{address}} ({{date}}): ",
     "waits": "{{name}} braucht deine Antwort, um weiterzumachen.",
+    "waitsOther": "{{name}} wartet auf eine Freigabe, um weiterzumachen.",
     "seeRequest": "Anfrage ansehen",
     "pausedNotice": {
       "bounce": "Agenten können vorerst keine E-Mails senden: Zu viele ihrer E-Mails kamen zurück",
@@ -4335,8 +4338,9 @@
       "automatic": "Automatische E-Mail",
       "team": "Nur dein Team kann {{name}} schreiben",
       "list": "Nicht auf der Liste von {{name}}",
+      "notAllowed": "Durfte {{name}} damals nicht schreiben",
       "archived": "{{name}} ist archiviert",
-      "workspace": "{{org}} ist pausiert",
+      "workspace": "Die Arbeit von {{name}} war pausiert",
       "audience": "{{name}} spricht nur mit bestimmten Personen",
       "limit": "{{name}} hat das heutige Limit erreicht",
       "sending": "Das Senden ist vorerst pausiert",
@@ -4361,7 +4365,7 @@
     "notice": {
       "plan": "{{name}} kann Personen außerhalb des Teams nicht antworten. Der genutzte KI-Tarif antwortet nur seinem Besitzer.",
       "changePlan": "KI-Tarif ändern",
-      "workspacePaused": "{{org}} ist pausiert, deshalb kann {{name}} keine E-Mails beantworten."
+      "workspacePaused": "Die Arbeit von {{name}} ist pausiert, deshalb werden keine E-Mails beantwortet."
     },
     "health": {
       "bouncing": "Viele E-Mails von {{org}} kommen zurück.",
@@ -4376,7 +4380,7 @@
     "dialog": {
       "title": "E-Mail von {{name}}",
       "address": "E-Mail-Adresse",
-      "who": "Wer ihr schreiben kann",
+      "who": "Wer schreiben kann",
       "anyone": "Alle",
       "team": "Personen in {{org}}",
       "list": "Nur wer auf meiner Liste steht",
@@ -4384,7 +4388,7 @@
       "whoHelp": "Spam und verdächtige E-Mails werden zurückgehalten, bevor {{name}} sie liest.",
       "asks": {
         "risky": "Antwortet selbstständig allen, die geschrieben haben. Fragt dich, bevor eine E-Mail an jemand Neuen geht.",
-        "never": "Schreibt allen, ohne zu fragen. Wenn die E-Mail eines Fremden die Arbeit auslöst, wirst du vor allem außer der Antwort gefragt.",
+        "never": "Schreibt allen, ohne zu fragen. Wenn die E-Mail eines Fremden die Arbeit auslöst, wirst du vor jedem weiteren Schritt gefragt, nur nicht vor der Antwort.",
         "always": "Fragt dich vor jeder E-Mail."
       },
       "strangers": "Antworten an Fremde können nutzen, was in den Anweisungen von {{name}} und in der Beschreibung von {{org}} steht.",
@@ -4434,6 +4438,7 @@
         "makingText": "Das dauert etwa eine Minute. Du kannst das hier schließen.",
         "brokenTitle": "{{domain}} funktioniert nicht mehr",
         "brokenText": "Setze diese Einträge dort wieder ein, wo du {{zone}} verwaltest, dann können Agenten wieder von ihr senden. E-Mails empfangen sie weiterhin.",
+        "brokenReceiveText": "Korrigiere diese Einträge dort, wo du {{zone}} verwaltest. Bis dahin kommen neue E-Mails an diese Domain nicht an, und Agenten können nicht von ihr senden.",
         "type": "Typ",
         "name": "Name",
         "value": "Wert",
@@ -4454,11 +4459,8 @@
       "ready": {
         "title": "{{domain}} ist bereit",
         "text": "Deine Agenten dorthin umziehen? Ihre alten Adressen empfangen weiter.",
-        "textNone": "Für die Adressen deiner Agenten verwenden?",
         "later": "Nicht jetzt",
-        "move_one": "{{count}} Agenten umziehen",
-        "move_other": "{{count}} Agenten umziehen",
-        "moveNone": "Verwenden"
+        "move": "Deine Agenten umziehen"
       },
       "used": {
         "text": "Deine Agenten schreiben von @{{domain}}. Ihre alten Adressen empfangen weiter.",

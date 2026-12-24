@@ -64,8 +64,8 @@ export function AgentSwitches({
               onCheckedChange={(on) => onChange(on ? [...value, a.id] : value.filter((id) => id !== a.id))}
             />
           );
-          const under = detail?.(a.id);
-          if (under)
+          // One markup for every row, with a line under its name or not: a row whose line comes or goes keeps its switch.
+          if (detail)
             return (
               <li key={a.id} className="ac-mediarow cflow-agent-line">
                 <span className="ac-mediarow__face">{face}</span>
@@ -73,7 +73,7 @@ export function AgentSwitches({
                   <b>{a.name}</b>
                 </label>
                 <span className="ac-mediarow__end">{toggle}</span>
-                <span className="ac-mediarow__body small muted cflow-agent-line__under">{under}</span>
+                <span className="ac-mediarow__body small muted cflow-agent-line__under">{detail(a.id)}</span>
               </li>
             );
           return (

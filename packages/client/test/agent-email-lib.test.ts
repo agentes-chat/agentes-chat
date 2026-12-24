@@ -10,6 +10,7 @@ import {
   emailHealthNotice,
   heldReason,
   missingRecords,
+  receivesNothing,
   recordsText,
   sentLine,
   suggestedEmailDomain,
@@ -33,7 +34,9 @@ describe("why an email was held back or got no answer", () => {
   test("who may write decides the words of one that wasn't allowed", () => {
     expect(unansweredReason(t, "not_allowed", { ...who, writers: "team" })).toBe("Only your team can write to Ada");
     expect(unansweredReason(t, "not_allowed", { ...who, writers: "list" })).toBe("Not on Ada's list");
-    expect(unansweredReason(t, "workspace_paused", who)).toBe("Acme is paused");
+    // Anyone can write by now: no list to be off.
+    expect(unansweredReason(t, "not_allowed", who)).toBe("Not allowed to write to Ada then");
+    expect(unansweredReason(t, "workspace_paused", who)).toBe("Ada's work was paused");
     for (const reason of ["run_failed", "toString", null]) expect(unansweredReason(t, reason, who)).toBeNull();
   });
 
@@ -108,8 +111,19 @@ describe("the workspace's own domain", () => {
     expect(emailDomainLine(t, domain({ records: [...records, record({ conflict: "mx.other.example" })] }))).toBe(
       "Another mail server still gets its email",
     );
+    const behind = [record({ found: true, conflict: "mx.other.example" })];
+    expect(emailDomainLine(t, domain({ state: "broken", records: behind }))).toBe(
+      "Another mail server still gets its email",
+    );
     expect(missingRecords(records).map((r) => r.host)).toEqual(["b"]);
     expect(missingRecords([record({ found: true })])).toHaveLength(1);
+  });
+
+  test("a domain's email stops coming in when the record that brings it is gone, or comes after another server's", () => {
+    const receive = (patch: Partial<EmailDomainRecord>) => record({ purpose: "receive", found: true, ...patch });
+    expect(receivesNothing([receive({}), record({})])).toBe(false);
+    expect(receivesNothing([receive({ found: false })])).toBe(true);
+    expect(receivesNothing([receive({ conflict: "mx.other.example" })])).toBe(true);
   });
 
   test("every record copies as one text, a priority before its value", () => {

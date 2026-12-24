@@ -11068,6 +11068,8 @@ export interface AgentEmailThread {
    * mail service's word. One this build doesn't know reads as the state alone.
    */
   reason: string | null;
+  /** Only while `waiting`: whether what waits in it is mine to decide. */
+  mine?: boolean;
 }
 
 export interface AgentEmailPage {

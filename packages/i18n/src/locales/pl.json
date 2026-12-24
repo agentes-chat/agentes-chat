@@ -4599,7 +4599,7 @@
     "show": "Pokaż",
     "filter": {
       "all": "Wszystkie",
-      "waiting": "Czeka na ciebie",
+      "waiting": "Czeka",
       "held": "Zatrzymane"
     },
     "empty": {
@@ -4607,11 +4607,12 @@
       "text": "Każdy może napisać do {{name}} na adres {{address}}.",
       "textTeam": "Osoby z {{org}} mogą napisać do {{name}} na adres {{address}}.",
       "textList": "Osoby z twojej listy mogą napisać do {{name}} na adres {{address}}.",
-      "waiting": "Nic na ciebie nie czeka",
+      "waiting": "Nic nie czeka na zatwierdzenie",
       "held": "Nic nie jest zatrzymane",
       "heldText": "Podejrzane e-maile zostają tutaj, a {{name}} nigdy ich nie czyta.",
       "noMatch": "Żaden e-mail nie pasuje do „{{q}}”"
     },
+    "nobody": "Nikt nie może pisać do {{name}}, dopóki nie dodasz kogoś do listy.",
     "off": {
       "title": "E-mail agenta {{name}} jest wyłączony",
       "text": "Włącz go, aby ludzie i usługi mogli pisać na {{address}}.",
@@ -4620,18 +4621,20 @@
     },
     "creating": {
       "title": "Przygotowujemy adres agenta {{name}}",
-      "text": "To potrwa około minuty."
+      "text": "To może potrwać, gdy wielu agentów dostaje adres jednocześnie."
     },
     "failed": {
       "title": "Adres agenta {{name}} nie jest jeszcze gotowy",
       "text": "Wciąż próbujemy. Możesz też spróbować teraz."
     },
+    "waitingYou": "Czeka na ciebie",
     "notAnswered": "Bez odpowiedzi",
     "notDelivered": "Nie dostarczono",
     "runFailed": "Coś poszło nie tak podczas odpowiedzi agenta {{name}}.",
     "ask": "Zapytaj o to {{name}}",
-    "askDraft": "O e-mailu „{{subject}}”: ",
+    "askDraft": "O e-mailach z {{address}} ({{date}}): ",
     "waits": "{{name}} potrzebuje twojej odpowiedzi, aby kontynuować.",
+    "waitsOther": "{{name}} czeka na zatwierdzenie, aby kontynuować.",
     "seeRequest": "Zobacz prośbę",
     "pausedNotice": {
       "bounce": "Agenci na razie nie mogą wysyłać e-maili: zbyt wiele z nich wróciło",
@@ -4652,8 +4655,9 @@
       "automatic": "Automatyczny e-mail",
       "team": "Tylko twój zespół może pisać do {{name}}",
       "list": "Nie ma na liście agenta {{name}}",
+      "notAllowed": "Pisanie do {{name}} nie było wtedy dozwolone",
       "archived": "{{name}} jest w archiwum",
-      "workspace": "{{org}}: praca wstrzymana",
+      "workspace": "Praca agenta {{name}} była wstrzymana",
       "audience": "{{name}} rozmawia tylko z niektórymi osobami",
       "limit": "{{name}} ma już wykorzystany dzisiejszy limit",
       "sending": "Wysyłanie jest na razie wstrzymane",
@@ -4664,7 +4668,7 @@
     "back": "Wszystkie e-maile",
     "to": "do {{people}}",
     "cc": "cc {{people}}",
-    "approvedBy": "Zatwierdza: {{person}}",
+    "approvedBy": "Zatwierdził(a) {{person}}",
     "approvedByGone": "Zatwierdzono przez osobę, której już tu nie ma",
     "answeredItself": "Odpowiedź wysłana samodzielnie",
     "sentItself": "Wysłano samodzielnie",
@@ -4678,7 +4682,7 @@
     "notice": {
       "plan": "{{name}} nie może odpowiadać osobom spoza zespołu. Używany plan AI odpowiada tylko swojemu właścicielowi.",
       "changePlan": "Zmień plan AI",
-      "workspacePaused": "{{name}} nie może odpowiadać na e-maile, bo praca w {{org}} jest wstrzymana."
+      "workspacePaused": "Praca agenta {{name}} jest wstrzymana, więc e-maile pozostają bez odpowiedzi."
     },
     "health": {
       "bouncing": "Wiele e-maili z {{org}} wraca.",
@@ -4753,6 +4757,7 @@
         "makingText": "To potrwa około minuty. Możesz to zamknąć.",
         "brokenTitle": "{{domain}} nie działa",
         "brokenText": "Przywróć te rekordy tam, gdzie zarządzasz {{zone}}, a agenci znów będą mogli z niej wysyłać. E-maile nadal odbierają.",
+        "brokenReceiveText": "Popraw te rekordy tam, gdzie zarządzasz {{zone}}. Do tego czasu nowe e-maile na tę domenę nie docierają, a agenci nie mogą z niej wysyłać.",
         "type": "Typ",
         "name": "Nazwa",
         "value": "Wartość",
@@ -4773,13 +4778,8 @@
       "ready": {
         "title": "Domena {{domain}} jest gotowa",
         "text": "Przenieść na nią twoich agentów? Ich stare adresy nadal odbierają.",
-        "textNone": "Użyć jej do adresów twoich agentów?",
         "later": "Nie teraz",
-        "move_one": "Przenieś {{count}} agenta",
-        "move_few": "Przenieś {{count}} agentów",
-        "move_many": "Przenieś {{count}} agentów",
-        "move_other": "Przenieś {{count}} agenta",
-        "moveNone": "Użyj jej"
+        "move": "Przenieś agentów"
       },
       "used": {
         "text": "Twoi agenci piszą z @{{domain}}. Ich stare adresy nadal odbierają.",

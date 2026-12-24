@@ -60,7 +60,7 @@ function EmailSettings({ mail }: { mail: OrgAgentMail }) {
   return (
     <>
       <AgentEmailHealth health={email.data?.health} />
-      <DomainCard mail={mail} agents={agents.filter((a) => a.address).length} />
+      <DomainCard mail={mail} />
       <Card aria-labelledby="email-agents">
         <CardHeader id="email-agents" title={t("agentEmail.workspace.agents")} />
         {!email.data ? (
@@ -85,7 +85,8 @@ function EmailSettings({ mail }: { mail: OrgAgentMail }) {
               onChange={choose}
               detail={(id) => {
                 const agent = agents.find((a) => a.agentId === id);
-                if (!agent?.enabled) return undefined;
+                // Off, it keeps its address, and the row its line.
+                if (!agent?.enabled) return agent?.address ?? undefined;
                 if (agent.state === "failed") return t("agentEmail.workspace.notReady");
                 return agent.address && agent.state !== "creating"
                   ? agent.address
@@ -122,12 +123,12 @@ function EmailSettings({ mail }: { mail: OrgAgentMail }) {
   );
 }
 
-/** Where the agents' addresses are: the server's domain, and the workspace's own over it. `agents`: how many have one. */
-function DomainCard({ mail, agents }: { mail: OrgAgentMail; agents: number }) {
+/** Where the agents' addresses are: the server's domain, and the workspace's own over it. */
+function DomainCard({ mail }: { mail: OrgAgentMail }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const [open, setOpen] = useState(false);
-  const own = useEmailDomain(org.id, { enabled: mail.ownDomain, watch: open });
+  const own = useEmailDomain(org.id, { enabled: mail.ownDomain, watch: true });
   const domain = own.data ?? null;
   const stage = domain && emailDomainStage(domain);
   const ready = <Chip icon="check">{t("agentEmail.workspace.ready")}</Chip>;
@@ -175,9 +176,7 @@ function DomainCard({ mail, agents }: { mail: OrgAgentMail; agents: number }) {
         </SettingRows>
       )}
       {own.isError && !own.data && <ErrorState error={own.error} onRetry={() => void own.refetch()} />}
-      {mail.ownDomain && (
-        <EmailDomainDialog open={open} onOpenChange={setOpen} domain={domain} home={mail.domain} agents={agents} />
-      )}
+      {mail.ownDomain && <EmailDomainDialog open={open} onOpenChange={setOpen} domain={domain} home={mail.domain} />}
     </Card>
   );
 }

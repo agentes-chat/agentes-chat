@@ -32,14 +32,18 @@ const UNANSWERED = {
   undeliverable: "undeliverable",
 } as const;
 
-/** Why the last email that came in got no answer; null for a run that failed and for a reason this build doesn't know. */
+/**
+ * Why the last email that came in got no answer; null for a run that failed and for a reason this build doesn't know.
+ * `writers`: who may write now, which may have changed since.
+ */
 export function unansweredReason(
   t: TFunction,
   reason: string | null,
   { agent, org, writers }: { agent: string; org: string; writers: AgentEmailWriters | undefined },
 ): string | null {
   const values = { ...agentGrammar(agent), org };
-  if (reason === "not_allowed") return t(`agentEmail.reason.${writers === "list" ? "list" : "team"}`, values);
+  if (reason === "not_allowed")
+    return t(`agentEmail.reason.${writers === "list" || writers === "team" ? writers : "notAllowed"}`, values);
   if (!reason || !Object.hasOwn(UNANSWERED, reason)) return null;
   return t(`agentEmail.reason.${UNANSWERED[reason as keyof typeof UNANSWERED]}`, values);
 }
@@ -103,6 +107,10 @@ export function emailDomainStage(d: EmailDomain): EmailDomainStage {
   return d.inUse ? "used" : "ready";
 }
 
+/** Whether new email to the domain doesn't arrive: its receiving record is gone, or another server comes before it. */
+export const receivesNothing = (records: EmailDomainRecord[]) =>
+  records.some((r) => r.purpose === "receive" && (!r.found || r.conflict));
+
 /** What a person still has to put right: the records that are gone, or all of them when none says so. */
 export function missingRecords(records: EmailDomainRecord[]): EmailDomainRecord[] {
   const missing = records.filter((r) => !r.optional && (!r.found || r.conflict));
@@ -121,9 +129,9 @@ export function emailDomainLine(t: TFunction, d: EmailDomain): string {
   if (stage === "used")
     return t(d.moving ? "agentEmail.domain.line.moving" : "agentEmail.domain.line.used", { count: d.moving });
   if (stage === "ready") return t("agentEmail.domain.line.unused");
-  if (stage !== "records") return t(`agentEmail.domain.line.${stage}`);
   const needed = (d.records ?? []).filter((r) => !r.optional);
   if (needed.some((r) => r.conflict)) return t("agentEmail.domain.line.conflict");
+  if (stage !== "records") return t(`agentEmail.domain.line.${stage}`);
   return t("agentEmail.domain.line.found", { found: needed.filter((r) => r.found).length, total: needed.length });
 }
 

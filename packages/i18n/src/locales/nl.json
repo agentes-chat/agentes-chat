@@ -4280,7 +4280,7 @@
     "show": "Tonen",
     "filter": {
       "all": "Alle",
-      "waiting": "Wacht op jou",
+      "waiting": "Wacht",
       "held": "Tegengehouden"
     },
     "empty": {
@@ -4288,11 +4288,12 @@
       "text": "Iedereen kan {{name}} mailen op {{address}}.",
       "textTeam": "Mensen in {{org}} kunnen {{name}} mailen op {{address}}.",
       "textList": "Wie op je lijst staat, kan {{name}} mailen op {{address}}.",
-      "waiting": "Er wacht niets op jou",
+      "waiting": "Er wacht niets op goedkeuring",
       "held": "Er is niets tegengehouden",
       "heldText": "Verdachte e-mail blijft hier, en {{name}} leest die nooit.",
       "noMatch": "Geen e-mail gevonden voor “{{q}}”"
     },
+    "nobody": "Niemand kan {{name}} mailen tot je iemand op de lijst zet.",
     "off": {
       "title": "De e-mail van {{name}} staat uit",
       "text": "Zet hem aan zodat mensen en diensten kunnen mailen naar {{address}}.",
@@ -4301,18 +4302,20 @@
     },
     "creating": {
       "title": "Adres van {{name}} wordt ingesteld",
-      "text": "Dit duurt ongeveer een minuut."
+      "text": "Dit kan even duren als veel agents er tegelijk een krijgen."
     },
     "failed": {
       "title": "Het adres van {{name}} is nog niet klaar",
       "text": "We blijven het proberen. Je kunt het ook nu proberen."
     },
+    "waitingYou": "Wacht op jou",
     "notAnswered": "Niet beantwoord",
     "notDelivered": "Niet bezorgd",
     "runFailed": "Er ging iets mis terwijl {{name}} antwoordde.",
     "ask": "{{name}} hierover vragen",
-    "askDraft": "Over de e-mail “{{subject}}”: ",
+    "askDraft": "Over de e-mails met {{address}} ({{date}}): ",
     "waits": "{{name}} heeft je antwoord nodig om verder te gaan.",
+    "waitsOther": "{{name}} wacht op een goedkeuring om verder te gaan.",
     "seeRequest": "Verzoek bekijken",
     "pausedNotice": {
       "bounce": "Agents kunnen voorlopig geen e-mail versturen: te veel van hun e-mails kwamen terug",
@@ -4333,8 +4336,9 @@
       "automatic": "Automatische e-mail",
       "team": "Alleen je team kan {{name}} mailen",
       "list": "Niet op de lijst van {{name}}",
+      "notAllowed": "Mocht {{name}} toen niet mailen",
       "archived": "{{name}} is gearchiveerd",
-      "workspace": "{{org}} is gepauzeerd",
+      "workspace": "Het werk van {{name}} was gepauzeerd",
       "audience": "{{name}} praat alleen met bepaalde mensen",
       "limit": "{{name}} heeft de limiet van vandaag bereikt",
       "sending": "Versturen is voorlopig gepauzeerd",
@@ -4359,7 +4363,7 @@
     "notice": {
       "plan": "{{name}} kan mensen buiten het team niet antwoorden. Het gebruikte AI-abonnement antwoordt alleen de eigenaar.",
       "changePlan": "AI-abonnement wijzigen",
-      "workspacePaused": "{{org}} is gepauzeerd, dus {{name}} kan geen e-mail beantwoorden."
+      "workspacePaused": "Het werk van {{name}} is gepauzeerd, dus e-mails blijven onbeantwoord."
     },
     "health": {
       "bouncing": "Veel e-mails van {{org}} komen terug.",
@@ -4382,7 +4386,7 @@
       "whoHelp": "Spam en verdachte e-mail worden tegengehouden voordat {{name}} ze leest.",
       "asks": {
         "risky": "Antwoordt zelfstandig wie heeft gemaild. Vraagt het jou voordat er een e-mail naar iemand nieuws gaat.",
-        "never": "Mailt iedereen zonder te vragen. Als de e-mail van een onbekende het werk start, wordt jou alles gevraagd behalve het antwoord zelf.",
+        "never": "Mailt iedereen zonder te vragen. Als de e-mail van een onbekende het werk start, vraagt het jou eerst toestemming voor alles behalve het antwoord zelf.",
         "always": "Vraagt het jou voor elke e-mail."
       },
       "strangers": "Antwoorden aan onbekenden kunnen gebruiken wat in de instructies van {{name}} en de beschrijving van {{org}} staat.",
@@ -4432,6 +4436,7 @@
         "makingText": "Dit duurt ongeveer een minuut. Je kunt dit sluiten.",
         "brokenTitle": "{{domain}} werkt niet meer",
         "brokenText": "Zet deze records terug waar je {{zone}} beheert, dan kunnen agents er weer vanaf versturen. Ze ontvangen nog steeds e-mail.",
+        "brokenReceiveText": "Herstel deze records waar je {{zone}} beheert. Tot die tijd komt nieuwe e-mail naar dit domein niet aan en kunnen agents er niet vanaf versturen.",
         "type": "Type",
         "name": "Naam",
         "value": "Waarde",
@@ -4452,11 +4457,8 @@
       "ready": {
         "title": "{{domain}} is klaar",
         "text": "Je agents hiernaar verplaatsen? Hun oude adressen blijven ontvangen.",
-        "textNone": "Gebruiken voor de adressen van je agents?",
         "later": "Niet nu",
-        "move_one": "{{count}} agent verplaatsen",
-        "move_other": "{{count}} agents verplaatsen",
-        "moveNone": "Gebruiken"
+        "move": "Je agents verplaatsen"
       },
       "used": {
         "text": "Je agents mailen vanaf @{{domain}}. Hun oude adressen blijven ontvangen.",

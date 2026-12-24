@@ -8,14 +8,6 @@
 .agp-mail__line {
   overflow-wrap: anywhere;
 }
-.agp-mail__held {
-  padding: var(--row-py) var(--space-3);
-}
-/* As under a row that opens (`MediaRowButton`). */
-.agp-mail__said {
-  align-items: flex-start;
-  font-size: var(--text-md);
-}
 .agp-mail__when {
   font-size: var(--text-sm);
   color: var(--muted);

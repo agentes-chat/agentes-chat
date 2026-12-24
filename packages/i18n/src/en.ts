@@ -4943,18 +4943,20 @@ export const en = {
     search: "Search email",
     /** The three views' name to a screen reader. */
     show: "Show",
-    filter: { all: "All", waiting: "Waiting for you", held: "Held back" },
+    filter: { all: "All", waiting: "Waiting", held: "Held back" },
     empty: {
       title: "No email yet",
       text: "Anyone can write to {{name}} at {{address}}.",
       /** The same while only the workspace's people, or only who is on a list, can write. */
       textTeam: "People in {{org}} can write to {{name}} at {{address}}.",
       textList: "Who you listed can write to {{name}} at {{address}}.",
-      waiting: "Nothing is waiting for you",
+      waiting: "Nothing is waiting for approval",
       held: "Nothing is held back",
       heldText: "Suspicious email waits here, and {{name}} never reads it.",
       noMatch: "No email matches “{{q}}”",
     },
+    /** Only who is on a list can write, and the list is empty. */
+    nobody: "Nobody can write to {{name}} until you list someone.",
     off: {
       title: "{{name}}'s email is off",
       text: "Turn it on so people and services can write to {{address}}.",
@@ -4962,16 +4964,22 @@ export const en = {
       textNew: "Turn it on so people and services can write to {{name}}.",
       turnOn: "Turn on email",
     },
-    creating: { title: "Setting up {{name}}'s address", text: "This takes about a minute." },
+    creating: {
+      title: "Setting up {{name}}'s address",
+      text: "This can take a while when many agents get one at once.",
+    },
     failed: { title: "{{name}}'s address isn't ready yet", text: "We keep trying. You can also try now." },
-    /** A conversation's state in the list, beside its subject. */
+    /** A conversation's state in the list, beside its subject. `waitingYou`: the person reading decides what waits. */
+    waitingYou: "Waiting for you",
     notAnswered: "Not answered",
     notDelivered: "Not delivered",
     runFailed: "Something went wrong while {{name}} was answering.",
     ask: "Ask {{name}} about this",
-    /** What the message to the agent starts with. */
-    askDraft: "About the email “{{subject}}”: ",
+    /** What the message to the agent starts with. {{address}}: who the emails are with, {{date}}: the last one's. */
+    askDraft: "About the emails with {{address}} ({{date}}): ",
     waits: "{{name}} needs your answer to go on.",
+    /** The same to who may not decide it. */
+    waitsOther: "{{name}} is waiting for an approval to go on.",
     seeRequest: "See the request",
     /** The notification that the workspace's agents can't send, by why. */
     pausedNotice: {
@@ -4991,8 +4999,10 @@ export const en = {
       automatic: "Automatic email",
       team: "Only your team can write to {{name}}",
       list: "Not on {{name}}'s list",
+      /** Not allowed when it came, and since then anyone can write. */
+      notAllowed: "Not allowed to write to {{name}} then",
       archived: "{{name}} is archived",
-      workspace: "{{org}} is paused",
+      workspace: "{{name}}'s work was paused",
       audience: "{{name}} only talks to some people",
       limit: "{{name}} reached today's limit",
       sending: "Sending is paused for now",
@@ -5021,7 +5031,7 @@ export const en = {
     notice: {
       plan: "{{name}} can't answer people outside the team. The AI plan it uses only answers its owner.",
       changePlan: "Change the AI plan",
-      workspacePaused: "{{org}} is paused, so {{name}} can't answer email.",
+      workspacePaused: "{{name}}'s work is paused, so it can't answer email.",
     },
     /** How the workspace's email fares. {{rate}}, {{limit}}: percentages, as "4.3%". */
     health: {
@@ -5108,6 +5118,9 @@ export const en = {
         brokenTitle: "{{domain}} stopped working",
         brokenText:
           "Put these records back where you manage {{zone}}, and agents can send from it again. They still receive email.",
+        /** When the record that brings its email in is the one to fix. */
+        brokenReceiveText:
+          "Fix these records where you manage {{zone}}. Until then new email to this domain doesn't arrive, and agents can't send from it.",
         type: "Type",
         name: "Name",
         value: "Value",
@@ -5131,12 +5144,8 @@ export const en = {
       ready: {
         title: "{{domain}} is ready",
         text: "Move your agents to it? Their old addresses keep receiving.",
-        /** With no agent that has an address. */
-        textNone: "Use it for your agents' addresses?",
         later: "Not now",
-        move_one: "Move {{count}} agent",
-        move_other: "Move {{count}} agents",
-        moveNone: "Use it",
+        move: "Move your agents",
       },
       used: {
         text: "Your agents write from @{{domain}}. Their old addresses keep receiving.",

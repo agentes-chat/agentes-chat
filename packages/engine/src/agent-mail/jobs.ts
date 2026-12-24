@@ -1,5 +1,6 @@
-import { AgentMailError, MailAuthError } from "@agenteschat/adapters";
+import { AgentMailError, MailAuthError, type PubSub } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, isNull, schema } from "@agenteschat/db";
+import { publishAgentsChanged } from "../events";
 import { BusyJobError, enqueue, type JobContext, type JobHandlers, type OutboxJob } from "../outbox";
 import { claimSweep } from "../server-tasks";
 import { openOrg } from "../standing";
@@ -66,7 +67,11 @@ async function addressWithNames(db: Database, addressId: string) {
   return row ?? null;
 }
 
-async function provision(db: Database, addressId: string, address: string) {
+async function provision(
+  { db, pubsub }: { db: Database; pubsub?: PubSub },
+  addressId: string,
+  address: string,
+): Promise<void> {
   const row = await addressWithNames(db, addressId);
   // Its agent or workspace went, maybe with an attempt before this one having made the inbox.
   if (!row) return releaseLate(db, { id: addressId, address, inboxId: null });
@@ -77,8 +82,9 @@ async function provision(db: Database, addressId: string, address: string) {
   const settle = () => db.transaction((tx) => settleAddress(tx, { id: row.agentId, orgId: row.orgId }));
   // Made by an attempt that ended there, or turned off: the move to it that waited for the inbox goes on.
   if (row.inboxId || !row.enabled) {
-    if (!row.isCurrent) await settle();
-    return;
+    if (row.isCurrent) return;
+    await settle();
+    return publishAgentsChanged(pubsub, row.orgId);
   }
   if (!row.open) return;
   // On a domain that isn't working: the sweep asks again once it is.
@@ -106,6 +112,7 @@ async function provision(db: Database, addressId: string, address: string) {
     }
     if (!error.retryable) {
       await db.update(agentAddresses).set({ state: "failed", updatedAt: new Date() }).where(unmade);
+      await publishAgentsChanged(pubsub, row.orgId);
     } else if (error.retryAfterMs) {
       // Told when to come back: no attempt is spent, and until then the sweep doesn't take it for stuck.
       const until = new Date(Date.now() + error.retryAfterMs);
@@ -124,6 +131,7 @@ async function provision(db: Database, addressId: string, address: string) {
   // Renamed while it was made, when there was no inbox to rename yet.
   if (now.agent !== row.agent || now.workspace !== row.workspace) await enqueue(db, renameJob(addressId));
   if (!now.isCurrent) await settle();
+  await publishAgentsChanged(pubsub, row.orgId);
 }
 
 async function rename(db: Database, addressId: string) {
@@ -158,19 +166,21 @@ async function release(db: Database, address: string, inboxId: string | null) {
 const idOrNull = (id: unknown) => (typeof id === "string" ? id : null);
 
 /** The jobs of agents' own addresses, there with the feature off too: one queued before must not fail as unknown. */
-export function agentMailJobHandlers(db: Database): JobHandlers {
+export function agentMailJobHandlers({ db, pubsub }: { db: Database; pubsub?: PubSub }): JobHandlers {
   const run = (work: (payload: OutboxJob["payload"]) => Promise<void>) => (job: OutboxJob, ctx: JobContext) =>
     work(job.payload).catch(async (error) => {
       throw await mailJobError(db, error, ctx.finalAttempt);
     });
   return {
-    [AGENT_MAIL_PROVISION_JOB]: run((p) => provision(db, String(p.addressId), String(p.address))),
+    [AGENT_MAIL_PROVISION_JOB]: run((p) => provision({ db, pubsub }, String(p.addressId), String(p.address))),
     [AGENT_MAIL_RENAME_JOB]: run((p) => rename(db, String(p.addressId))),
     [AGENT_MAIL_RELEASE_JOB]: run((p) => release(db, String(p.address), idOrNull(p.inboxId))),
     [AGENT_MAIL_DOMAIN_JOB]: run((p) => checkDomain(db, String(p.domainId))),
     [AGENT_MAIL_DOMAIN_RELEASE_JOB]: run((p) =>
       deleted(removeAtProvider(db, String(p.domain), idOrNull(p.providerId))),
     ),
-    [AGENT_MAIL_MOVE_JOB]: run((p) => moveAgents(db, String(p.orgId))),
+    [AGENT_MAIL_MOVE_JOB]: run((p) =>
+      moveAgents(db, String(p.orgId)).finally(() => publishAgentsChanged(pubsub, String(p.orgId))),
+    ),
   };
 }

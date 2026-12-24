@@ -124,8 +124,12 @@ export function AgentEmailDialog({
               >
                 {t(`agentEmail.dialog.asks.${asked}`)}
               </SettingNote>
-              {shown.writers !== "team" && (
-                <SettingNote icon="info">{t("agentEmail.dialog.strangers", { ...g, org: org.name })}</SettingNote>
+              {shown.writers === "list" && shown.writerRules.length === 0 ? (
+                <SettingNote icon="alert">{t("agentEmail.nobody", g)}</SettingNote>
+              ) : (
+                shown.writers !== "team" && (
+                  <SettingNote icon="info">{t("agentEmail.dialog.strangers", { ...g, org: org.name })}</SettingNote>
+                )
               )}
             </Locked>
           )}

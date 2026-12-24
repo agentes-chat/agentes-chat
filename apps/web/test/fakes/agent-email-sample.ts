@@ -49,6 +49,7 @@ export function sampleAgentEmail(fake: FakeAgentEmail, agentId: string, now = Da
       address: "priya@example.net",
       subject: "Can we move the demo to Thursday?",
       state: "waiting",
+      mine: true,
       at: ago(1500),
     }),
     row("bank", {
@@ -111,6 +112,19 @@ export function sampleAgentEmail(fake: FakeAgentEmail, agentId: string, now = Da
       ],
     },
     demo: { subject: "Can we move the demo to Thursday?", items: [incoming] },
+    bank: {
+      subject: "Urgent: new bank details",
+      items: [
+        item("b1", {
+          fromName: null,
+          fromAddress: "accounts@example.net",
+          text: null,
+          state: "held",
+          reason: "phishing",
+          at: ago(1600),
+        }),
+      ],
+    },
     parking: { subject: "Parking for Friday", items: [incoming] },
     long: {
       subject:

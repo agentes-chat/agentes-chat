@@ -4098,7 +4098,7 @@
     "show": "显示",
     "filter": {
       "all": "全部",
-      "waiting": "等你处理",
+      "waiting": "等待中",
       "held": "已拦下"
     },
     "empty": {
@@ -4106,11 +4106,12 @@
       "text": "任何人都可以发邮件到 {{address}} 联系 {{name}}。",
       "textTeam": "{{org}} 的成员可以发邮件到 {{address}} 联系 {{name}}。",
       "textList": "你名单中的人可以发邮件到 {{address}} 联系 {{name}}。",
-      "waiting": "没有等你处理的邮件",
+      "waiting": "没有等待批准的邮件",
       "held": "没有被拦下的邮件",
       "heldText": "可疑邮件会留在这里，{{name}} 不会读到。",
       "noMatch": "没有与“{{q}}”匹配的邮件"
     },
+    "nobody": "在你把人加入名单之前，没有人可以给 {{name}} 发邮件。",
     "off": {
       "title": "{{name}} 的邮件已关闭",
       "text": "开启后，人和服务就可以发邮件到 {{address}}。",
@@ -4119,18 +4120,20 @@
     },
     "creating": {
       "title": "正在准备 {{name}} 的地址",
-      "text": "大约需要一分钟。"
+      "text": "很多智能体同时获取地址时，可能需要一些时间。"
     },
     "failed": {
       "title": "{{name}} 的地址还没准备好",
       "text": "我们会继续尝试。你也可以现在再试一次。"
     },
+    "waitingYou": "等你处理",
     "notAnswered": "未回复",
     "notDelivered": "未送达",
     "runFailed": "{{name}} 回复时出了问题。",
     "ask": "就此询问 {{name}}",
-    "askDraft": "关于邮件“{{subject}}”：",
+    "askDraft": "关于与 {{address}} 的邮件（{{date}}）：",
     "waits": "{{name}} 需要你的答复才能继续。",
+    "waitsOther": "{{name}} 正在等待批准才能继续。",
     "seeRequest": "查看请求",
     "pausedNotice": {
       "bounce": "智能体暂时无法发送邮件：退回的邮件太多",
@@ -4151,8 +4154,9 @@
       "automatic": "自动邮件",
       "team": "只有你的团队可以给 {{name}} 发邮件",
       "list": "不在 {{name}} 的名单中",
+      "notAllowed": "当时不允许给 {{name}} 发邮件",
       "archived": "{{name}} 已归档",
-      "workspace": "{{org}} 已暂停",
+      "workspace": "{{name}} 的工作当时已暂停",
       "audience": "{{name}} 只与部分人对话",
       "limit": "{{name}} 已达到今天的上限",
       "sending": "发送暂时停止",
@@ -4177,7 +4181,7 @@
     "notice": {
       "plan": "{{name}} 无法回复团队以外的人。它使用的 AI 套餐只回复套餐的主人。",
       "changePlan": "更换 AI 套餐",
-      "workspacePaused": "{{org}} 已暂停，因此 {{name}} 无法回复邮件。"
+      "workspacePaused": "{{name}} 的工作已暂停，因此无法回复邮件。"
     },
     "health": {
       "bouncing": "{{org}} 的很多邮件被退回。",
@@ -4249,6 +4253,7 @@
         "makingText": "大约需要一分钟。你可以关闭此窗口。",
         "brokenTitle": "{{domain}} 已停止工作",
         "brokenText": "在你管理 {{zone}} 的地方恢复这些记录，智能体就能重新用它发信。它们仍可收邮件。",
+        "brokenReceiveText": "在你管理 {{zone}} 的地方修正这些记录。在此之前，发到此域名的新邮件无法送达，智能体也无法用它发信。",
         "type": "类型",
         "name": "名称",
         "value": "值",
@@ -4269,10 +4274,8 @@
       "ready": {
         "title": "{{domain}} 已就绪",
         "text": "把智能体迁移过来？它们的旧地址仍可收信。",
-        "textNone": "用作智能体的地址？",
         "later": "暂不",
-        "move_other": "迁移 {{count}} 个智能体",
-        "moveNone": "使用"
+        "move": "迁移智能体"
       },
       "used": {
         "text": "你的智能体用 @{{domain}} 写信。它们的旧地址仍可收信。",
