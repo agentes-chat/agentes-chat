@@ -100,7 +100,7 @@ function Page({ def, g }: { def: ConnectorDef | CodingTile; g: Gallery }) {
       }
     >
       <GroupedList>
-        <GroupedRow label={t("connectors.store.howLabel")} value={facts.how} wholeValue />
+        <GroupedRow label={t("connectors.store.howLabel")} value={facts.how} />
         {facts.who ? (
           <GroupedRow
             label={t("connectors.who")}

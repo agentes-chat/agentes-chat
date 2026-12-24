@@ -521,9 +521,9 @@ interface RowProps {
   /** Drawn just before the value (a picked agent's face, a format's glyph). */
   valueLeading?: ReactNode;
   /**
-   * The value is a name to read whole (the account an agent thinks with), never cut at half the row: under the label
-   * with its picture (`valueLeading`), always on Android, and on iOS where it would wrap at the row's end, as the
-   * system's value cell does.
+   * The value is a name to read whole (the account an agent thinks with), in as many lines as it needs and with its
+   * picture (`valueLeading`). Any value in words that would wrap at the row's end goes under the label on iOS, as in the
+   * system's value cell (always there on Android), but takes two lines at most.
    */
   wholeValue?: boolean;
   /**
@@ -697,7 +697,8 @@ function Row({
   const summaryLines = wholeValue ? 0 : layout.summaryLines;
   const valueMeasured = [width, fontScale, label, value].join("\n");
   const [valueWrapped, setValueWrapped] = useState<string | null>(null);
-  const stacked = layout.stacked || (wholeValue && valueWrapped === valueMeasured);
+  const dropsUnder = wholeValue || (!valueLeading && !valueNote && !figure);
+  const stacked = layout.stacked || (dropsUnder && valueWrapped === valueMeasured);
   // iOS: the row keeps the "…"'s room in its line and the menu is drawn over that room from outside the row's press,
   // where Android's "…" (an icon button of ours, which takes its own touch) stands in the line itself.
   const menuOver = !ANDROID && Boolean(actions?.items.length);
@@ -1063,7 +1064,7 @@ function Row({
       />
     </View>
   ) : null;
-  const endLines = wholeValue
+  const endLines = dropsUnder
     ? {
         numberOfLines: 0,
         onTextLayout: (e: TextLayoutEvent) => {
