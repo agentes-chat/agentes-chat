@@ -162,6 +162,38 @@ describe("schedule tools: routines", () => {
     }
   });
 
+  test("list_routines: a run whose agent's AI can't run on its computer says that, not that it waits for the computer", async () => {
+    f = await setup();
+    const ctx = await runContext(f);
+    const call = await tools(f, ctx);
+    const id = idOf(await call("create_routine", { prompt: "Resumo do dia.", schedule: "todo dia às 9h" }));
+    const [machine] = await f.db.insert(schema.machines).values({ orgId: f.org.id, name: "Studio Mac" }).returning();
+    const parked = await runContext(f);
+    const park = (code: string) =>
+      f.db
+        .update(schema.agentRuns)
+        .set({
+          status: "waiting_input",
+          waitingMachineId: machine?.id,
+          transcript: { messages: [], waitingForBrain: { code, waitId: "w1" } },
+        })
+        .where(eq(schema.agentRuns.id, parked.runId));
+    await f.db.insert(schema.routineRuns).values({
+      orgId: f.org.id,
+      routineId: id,
+      agentRunId: parked.runId,
+      at: new Date(),
+      status: "started",
+      trigger: "schedule",
+    });
+    await park("machine_offline");
+    expect((await call("list_routines", {})).content).toContain("waiting for the computer Studio Mac");
+    await park("not_logged_in");
+    const listed = (await call("list_routines", {})).content;
+    expect(listed).toContain("its agent's AI can't run on the computer Studio Mac");
+    expect(listed).not.toContain("waiting for the computer");
+  });
+
   test("asked for a routine another agent should do, it is that agent's own, not a relay; who can't manage it is told", async () => {
     f = await setup();
     const theo = await createAgent(
@@ -248,6 +280,30 @@ describe("schedule tools: routines", () => {
     const refused = await asked("update_routine", { id, title: "Outro nome" });
     expect(refused.isError).toBe(true);
     expect((await routineOf(id)).name).toBe("Avisar no general");
+  });
+
+  test("a routine is made for, or moved to, the person's direct message; never one that is someone else's", async () => {
+    f = await setup();
+    const call = await tools(f, await runContext(f));
+    const made = idOf(await call("create_routine", { prompt: "Resuma o dia.", schedule: "todo dia às 18h" }));
+    expect((await routineOf(made)).target).toMatchObject({ type: "conversation", channelId: f.general.id });
+    const moved = await call("update_routine", { id: made, channel: "DM" });
+    expect(moved.isError).toBeFalsy();
+    expect(moved.content).toContain("a direct message");
+    expect((await routineOf(made)).target).toEqual({ type: "dm" });
+    const direct = await call("create_routine", {
+      prompt: "Veja o Sentry.",
+      schedule: "todo dia às 9h",
+      channel: "dm",
+    });
+    expect((await routineOf(idOf(direct))).target).toEqual({ type: "dm" });
+
+    // Another admin: the routine's direct message is its creator's, not theirs.
+    await call("update_routine", { id: made, channel: "general" });
+    const rui = await addMember(f.db, f.org.id, "admin", "rui");
+    const theirs = await tools(f, await runContext(f, "person", rui.id));
+    expect((await theirs("update_routine", { id: made, channel: "dm" })).isError).toBe(true);
+    expect((await routineOf(made)).target).toEqual({ type: "channel", channelId: f.general.id });
   });
 
   test("asked twice for another agent's routine that reports by DM, the first one is found, not a second made", async () => {

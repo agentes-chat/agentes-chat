@@ -8425,6 +8425,8 @@ export const ptBR = {
         /** The agent's CLI ended its turn with nothing in it (no answer, no step), even after being asked again. */
         cli_empty:
           "O {{brain}} terminou sem responder. Peça de novo. Se continuar, atualize o {{brain}} no computador ou escolha outra IA nas configurações do agente.",
+        cli_full:
+          "O que o agente leu era grande demais para o {{brain}}: um arquivo, uma página ou um resultado. Peça de novo em partes ou diga qual parte importa.",
         /** The agent's CLI couldn't start its sandbox on its computer (bubblewrap refused), before the model was asked. */
         cli_sandbox:
           "O {{brain}} não consegue abrir a sandbox dele neste computador. Escolha outra IA nas configurações do agente.",
@@ -9227,7 +9229,8 @@ export const ptBR = {
       nameRequired: "Dê um nome ao agente.",
       handleEmpty: "Escolha um @ para o agente.",
       handleFormat: "Use de 2 a 32 letras minúsculas, números, hífen ou _, começando por letra ou número.",
-      handleTaken: "@{{handle}} já é de outro agente ou pessoa. Que tal @{{suggestion}}?",
+      handleTaken:
+        "@{{handle}} já é de outro agente ou pessoa. Agentes arquivados ou renomeados continuam com o @ antigo. Que tal @{{suggestion}}?",
       modelUnavailable: "Escolha um modelo que o workspace pode usar.",
     },
     /** The model step with nothing to think with yet: the agent is created all the same. */
@@ -10766,9 +10769,9 @@ export const ptBR = {
       methodsLine: "Aceita {{methods}}.",
       groupBy: "Agrupar chamadas por",
       groupByHelp:
-        "Um campo dos dados de cada chamada, como conversation.id. Chamadas com o mesmo valor rodam uma de cada vez, em ordem. Valores diferentes rodam ao mesmo tempo.",
+        "Um campo dos dados de cada chamada, como conversation.id. Chamadas com o mesmo valor rodam uma de cada vez, em ordem. Até 3 valores diferentes rodam ao mesmo tempo, ou menos se o computador aceitar menos de uma vez.",
       groupByOff: "Todas as chamadas esperam numa fila só, em ordem.",
-      groupByOn: "Chamadas com o mesmo {{path}} rodam em ordem. As outras rodam ao mesmo tempo.",
+      groupByOn: "Chamadas com o mesmo {{path}} rodam em ordem. Até 3 valores diferentes rodam ao mesmo tempo.",
       groupBySaved: "Agrupamento salvo.",
       address: "Endereço",
       addressHelp: "Quem tiver o endereço aciona o agente. Guarde como uma senha e gere outro se vazar.",
@@ -11359,6 +11362,7 @@ export const ptBR = {
       waiting: "Esperando alguém responder",
       waitingApproval: "Esperando sua aprovação",
       waitingComputer: "Esperando o computador",
+      waitingAi: "Esperando: a IA do agente não consegue rodar no computador",
       waitingPlan: "Esperando o plano",
       waitingBudget: "Esperando o orçamento renovar",
       reported: "Contou o que achou",
@@ -11373,6 +11377,7 @@ export const ptBR = {
       previous_running: "Pulada: a anterior ainda estava rodando",
       previous_waiting: "Pulada: a anterior ainda esperava alguém",
       waiting_computer: "Pulada: esperando o computador do agente",
+      waiting_ai: "Pulada: a IA do agente não conseguiu rodar no computador",
       waiting_plan: "Pulada: esperando o plano",
       waiting_budget: "Pulada: esperando o orçamento renovar",
       superseded: "Deu lugar à execução seguinte",
@@ -29293,6 +29298,9 @@ export const ptBR = {
     due: "Prazo {{date}}",
     writing: "Escrevendo o resumo",
     failed: "Não foi possível escrever o resumo",
+    noAi: "Sem resumo: nenhum agente da chamada tem uma IA conectada.",
+    atLimit: "Sem resumo: a IA dos agentes chegou ao limite.",
+    waitsLimit: "O resumo chega quando o limite da IA dos agentes renovar.",
     readTranscript: "Ler a transcrição",
     downloadText: "Baixar texto",
     downloadCsv: "Baixar CSV",
