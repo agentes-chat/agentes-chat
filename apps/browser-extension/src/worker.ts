@@ -1,4 +1,4 @@
-import { type BrowserAction, type BrowserOffer, DEVICE_LIMITS } from "@agenteschat/adapters/browser-device";
+import { type BrowserAction, type BrowserOffer, DEVICE_LIMITS, PlanFeed } from "@agenteschat/adapters/browser-device";
 import type { ExtensionState } from "@agenteschat/client/lib/browser-extension";
 import { deviceApi, exchange } from "./link";
 import {
@@ -99,7 +99,7 @@ function publish() {
   void chrome.runtime.sendMessage({ type: "state", value: snapshot }).catch(() => {});
 }
 
-type Job = { agentId: string; handle?: string };
+type Job = { agentId: string; handle?: string; feed?: PlanFeed };
 let steps = 0;
 
 class Session {
@@ -137,6 +137,7 @@ class Session {
     for (const [id, job] of this.jobs) {
       if (!which(job, id)) continue;
       this.jobs.delete(id);
+      job.feed?.add([], false);
       for (const question of this.questions.filter((q) => q.prompt.id === id)) question.answer(false);
     }
   }
@@ -168,13 +169,15 @@ class Session {
       if (!(await permits(this.credential.server))) throw new Problem("access");
       await this.sync();
       while (this === current) {
-        const { offers, ended } = await this.api.poll([...this.jobs.keys()]);
+        const { offers, ended, more } = await this.api.poll(this.jobs);
         if (this !== current) break;
         this.cancel((_, id) => ended.includes(id));
+        for (const { id, steps, open } of more) this.jobs.get(id)?.feed?.add(steps, open);
         // A change to the profile wakes the poll. The server separately checks every offer and begin. A poll that
         // answered while the worker counted itself offline, as after a change to site access, proves it is back.
         const known = (offer: BrowserOffer) => this.profile?.agents.some((a) => a.id === offer.agentId);
-        if (!this.online || this.profile?.paused || !offers.every(known) || !offers.length) await this.sync();
+        const quiet = !offers.length && !more.length;
+        if (!this.online || this.profile?.paused || !offers.every(known) || quiet) await this.sync();
         if (this === current) for (const offer of offers) void this.perform(offer).catch(() => {});
       }
     } catch (error) {
@@ -215,7 +218,8 @@ class Session {
       await this.api.answer(offer.id, { ok: false, text: "Browser control is unavailable." });
       return;
     }
-    const job: Job = { agentId: offer.agentId, handle: "tab" in command ? command.tab : undefined };
+    const feed = command.action === "plan" ? new PlanFeed(command.steps, command.open) : undefined;
+    const job: Job = { agentId: offer.agentId, handle: "tab" in command ? command.tab : undefined, feed };
     this.jobs.set(offer.id, job);
     const active = () =>
       this === current &&
@@ -228,6 +232,8 @@ class Session {
       const { answer, state, capture } = await this.tabs.run({
         offer: { ...offer, command },
         agent,
+        feed,
+        find: (miss) => this.api.find(offer.id, miss),
         approve: (prompt) => (active() ? this.confirm(prompt, job.handle) : Promise.resolve(false)),
         begin: () => this.api.begin(offer.id),
         active,

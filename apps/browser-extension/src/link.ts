@@ -2,9 +2,12 @@ import {
   BROWSER_DEVICE_PATH,
   BROWSER_PROTOCOL,
   type BrowserAnswer,
+  type BrowserMiss,
   type BrowserOffer,
+  browserMore,
   type PageRef,
   type PairedBrowser,
+  type PlanFeed,
 } from "@agenteschat/adapters/browser-device";
 import type { ChatMessage, ChatPage } from "./chat";
 import type { Known } from "./Knows";
@@ -67,14 +70,32 @@ export function deviceApi({ server, token }: Credential, signal: AbortSignal) {
   const call = <T>(path: string, body?: unknown) => request<T>(server, path, token, body, signal);
   return {
     status: () => call<Profile>("status"),
-    /** What waits for this browser, and which of the plans it is on were called off. An older server gives one `offer`. */
-    poll: async (running: string[]) => {
-      const { offer, offers, ended } = await call<{
+    /**
+     * What waits for this browser. Of the plans it is on: which were called off, and the steps that came for those
+     * still being written. An older server gives one `offer`.
+     */
+    poll: async (jobs: ReadonlyMap<string, { feed?: PlanFeed }>) => {
+      const growing = [...jobs].flatMap(([id, { feed }]) => (feed?.open ? [[id, feed.steps.length] as const] : []));
+      const { offer, offers, ended, more } = await call<{
         offer: BrowserOffer | null;
         offers?: BrowserOffer[];
         ended?: string[];
-      }>("poll", { protocol: BROWSER_PROTOCOL, running });
-      return { offers: offers ?? (offer ? [offer] : []), ended: ended ?? [] };
+        more?: unknown[];
+      }>("poll", {
+        protocol: BROWSER_PROTOCOL,
+        running: [...jobs.keys()],
+        ...(growing.length ? { have: Object.fromEntries(growing) } : {}),
+      });
+      return {
+        offers: offers ?? (offer ? [offer] : []),
+        ended: ended ?? [],
+        more: (more ?? []).map(browserMore).filter((m) => m !== null),
+      };
+    },
+    /** The control the server says a step means, among those the page has. */
+    find: async (id: string, miss: BrowserMiss) => {
+      const { ref, line } = await call<{ ref?: string; line?: string }>("find", { id, ...miss });
+      return ref ? { ref, line: line ?? ref } : undefined;
     },
     begin: (id: string) => call<{ domains: string[] | null }>("begin", { id }),
     answer: (id: string, answer: BrowserAnswer) => call<void>("answer", { id, answer }),

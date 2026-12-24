@@ -4,13 +4,16 @@ import {
   type BrowserAnswer,
   type BrowserCommand,
   type BrowserHold,
+  type BrowserMiss,
   type BrowserOffer,
   type BrowserRisk,
   DEVICE_LIMITS,
   inFewWords,
   type PlanDriver,
+  type PlanFeed,
   type PlanStep,
   runSteps,
+  type StepPlace,
   type StepResult,
   stepCommand,
 } from "@agenteschat/adapters/browser-device";
@@ -31,7 +34,6 @@ import {
 } from "./protocol";
 import { learn, type SiteMap } from "./site-map";
 import type { TabIndicators } from "./tab-indicators";
-import { Turns } from "./turns";
 
 declare const agentesPage: typeof import("./page");
 
@@ -63,6 +65,10 @@ export type Context = {
   offer: BrowserOffer;
   agent: BrowserAgent;
   approve: Approve;
+  /** A plan's steps, as they come. */
+  feed?: PlanFeed;
+  /** The server tells which control a name means, by its handle. None: nobody can tell. */
+  find?: (miss: BrowserMiss) => Promise<{ ref: string; line: string } | undefined>;
   /** The server checks this work's access again: before a command, and in a plan after the person was asked. */
   begin: () => Promise<{ domains: string[] | null }>;
   active: () => boolean;
@@ -113,13 +119,8 @@ async function inject(tabId: number, task: PageTask, documentId?: string): Promi
     // The browser can hold a script for a tab that is loading and run it in the next document, without the page script.
     func: (input: PageTask) =>
       typeof agentesPage === "undefined"
-        ? { ok: false as const, text: "The tab or control changed. Read the page again." }
-        : input.kind === "pulse" && input.idle && document.visibilityState === "visible"
-          ? // Work the page still has to do comes first: a busy one answers a click late.
-            new Promise<PageResult>((resolve) =>
-              requestIdleCallback(() => resolve(agentesPage.onPage(input)), { timeout: 200 }),
-            )
-          : agentesPage.onPage(input),
+        ? { ok: false as const, text: "The tab or control changed. Read the page again.", unnamed: false }
+        : agentesPage.onPage(input),
     args: [task],
   });
   if (top?.frameId !== 0 || !top.documentId || !top.result) throw stopped();
@@ -156,21 +157,26 @@ export async function forgetMaps() {
 
 /** How long a control or words may take to show up. */
 const FIND_MS = 6_000;
-/** With others waiting for the tab, or at work in it: a name that isn't there by then is most likely a wrong one. */
+/** With others at work in the tab: a name that isn't there by then is most likely a wrong one. */
 const SHARED_FIND_MS = 1_500;
 /** With somebody to ask which control a name means, the rest of the wait comes after their answer. */
 const ASK_MS = 250;
+/** Its turn comes by then, or something is wrong. */
+const TURN_MS = 20_000;
+/** An agent is at its steps for this long after one, with others behind it, or while more may still come. */
+const GOES_ON_MS = { behind: 900, open: 1_200 };
 const LOOKING = new Set<string>(["read", "scroll", "screenshot"]);
 const WAIT_MS = 15_000;
+const SHARED_WAIT_MS = 5_000;
 /** After a change: the page answered once it changed and then stayed still. A page that keeps moving isn't waited for. */
-const FIRST_MS = 250;
+const FIRST_MS = 220;
 /** Typing seldom changes anything else on a page, and what it does change comes at once. */
-const TYPED_MS = 60;
-const STILL_MS = 100;
+const TYPED_MS = 50;
+const STILL_MS = 80;
 const SETTLE_MS = 1_200;
 const BUSY_MS = 2_500;
 /** With others at work in the tab it never stays still. */
-const CROWD_MS = 500;
+const CROWD_MS = 300;
 /** An agent that acted here this recently is still at work here. */
 const RECENT_MS = 30_000;
 
@@ -197,7 +203,6 @@ export class Tabs {
   /** What the agents did in a tab, for the others that share it. In memory, and gone with the tab's last grant. */
   private logs = new Map<number, News[]>();
   private shots: Promise<unknown> = Promise.resolve();
-  private turns = new Turns();
   private maps = new Map<string, Promise<SiteMap>>();
   constructor(
     readonly server: string,
@@ -389,9 +394,9 @@ export class Tabs {
     let state: State = "done";
     let capture = false;
     /** A step's failure is its answer: the agent reads it with what the steps before it did. */
-    const step: PlanDriver["step"] = async (one, tab, resume, then) => {
+    const step: PlanDriver["step"] = async (one, tab, place) => {
       try {
-        return await this.step(context, one, tab, resume, then);
+        return await this.step(context, one, tab, place);
       } catch (error) {
         const handle = tab ?? one.tab;
         const grant = typeof handle === "string" ? this.grants.get(handle) : undefined;
@@ -405,40 +410,15 @@ export class Tabs {
             : capture
               ? "Click the extension icon with this tab active, then request a new screenshot."
               : "The browser action could not be verified. Check the shared tab before trying again.";
-        const plan = command.action === "plan" ? command : undefined;
-        if (
-          plan?.ask &&
-          one.on &&
-          !LOOKING.has(one.action) &&
-          plan.steps.includes(one) &&
-          error instanceof Refusal &&
-          error.unnamed &&
-          grant?.agentId === agentId
-        ) {
-          const controls = await inject(grant.tabId, { kind: "controls", ...address(grant) }, grant.documentId).catch(
-            () => null,
-          );
-          const shown = (await chrome.tabs.get(grant.tabId).catch(() => null))?.url;
-          // Without what follows the path, which may hold somebody's own.
-          const url = shown ? new URL(shown).origin + new URL(shown).pathname : grant.origin;
-          grant.next = controls?.next ?? grant.next;
-          if (controls)
-            return {
-              answer: { ok: false, text, miss: { step: 0, tab: grant.handle, url, controls: controls.text } },
-            };
-        }
         return { answer: { ok: false, text } };
       }
     };
     if (command.action !== "plan") {
-      const { answer } = await step(command as PlanStep, undefined);
+      const { answer } = await step(command as PlanStep, undefined, { index: 0, behind: 0, open: false });
       return { answer, state, capture };
     }
     const first = command.tab ? this.grants.get(command.tab) : this.last(agentId);
     if (first?.agentId === agentId) first.called = Date.now();
-    const end = first?.agentId === agentId ? await this.turns.take(first.tabId, command.alone === true) : undefined;
-    if (first && command.alone && this.logs.get(first.tabId)?.at(-1)?.by !== agentId)
-      await inject(first.tabId, { kind: "tidy", ...address(first) }, first.documentId).catch(() => {});
     const answer = await runSteps(
       {
         step,
@@ -452,9 +432,11 @@ export class Tabs {
         },
       },
       { ...command, tab: command.tab ?? first?.handle },
-    )
-      .catch(() => ({ ok: false, text: "The browser action could not be verified. Read the tab before trying again." }))
-      .finally(end);
+      context.feed,
+    ).catch(() => ({
+      ok: false,
+      text: "The browser action could not be verified. Read the tab before trying again.",
+    }));
     return { answer, state: context.active() ? state : "stopped", capture };
   }
 
@@ -545,11 +527,10 @@ export class Tabs {
   }
 
   private async step(
-    { offer, agent, approve, begin, active, step }: Context,
+    { offer, agent, approve, begin, active, step, find }: Context,
     one: PlanStep,
     current: string | undefined,
-    resume?: string,
-    then?: string,
+    { index, resume, after, behind, open }: StepPlace,
   ): Promise<StepResult> {
     const { agentId, expiresAt } = offer;
     const plan = offer.command.action === "plan";
@@ -578,7 +559,7 @@ export class Tabs {
       const documentId = grant?.documentId ?? "";
       if (grant) await this.checked(grant, documentId, active);
       /** A person's answer, and the server's go-ahead again after it. */
-      const ask = async (question: Pick<Prompt, "reason" | "origin"> & Partial<Prompt>) => {
+      const askPerson = async (question: Pick<Prompt, "reason" | "origin"> & Partial<Prompt>) => {
         const { id } = offer;
         const { action } = command;
         if (!(await approve({ id, agentId, expiresAt, action, tabId: grant?.tabId, ...question }))) throw refused();
@@ -594,7 +575,7 @@ export class Tabs {
         const access = siteAccess(command, agentId, this.shared, await reaches(site.href));
         const reason = reviewReason(command, undefined, access);
         if (reason)
-          await ask({
+          await askPerson({
             reason,
             origin: grant?.origin ?? site.origin,
             destination: site.href,
@@ -638,9 +619,11 @@ export class Tabs {
           command,
           on,
           among: one.in,
-          then,
+          step: crypto.randomUUID().slice(0, 8),
+          after,
+          behind,
+          rest: behind ? GOES_ON_MS.behind : open ? GOES_ON_MS.open : 0,
           dry: !plan,
-          hold: crypto.randomUUID().slice(0, 8),
           ...address(grant),
         };
         const looks = command.action === "read" || command.action === "scroll";
@@ -649,32 +632,32 @@ export class Tabs {
           if (command.action !== "fill" && !looks) grant.follow = { until: Date.now() + FOLLOW_MS, domains };
           const result = await inject(tabId, { ...task, ...more }, documentId);
           grant.next = result.next ?? grant.next;
-          grant.busy = result.busy ?? grant.busy;
-          grant.typed = command.action === "fill";
+          if (!result.missing && !result.waiting) {
+            grant.busy = result.busy ?? grant.busy;
+            grant.typed = result.text.startsWith("Filled");
+          }
           void this.learned(grant, result);
           return result;
         };
         let did: Injected;
+        let meant = "";
         if (kept?.held) {
           const { risk, link } = kept.held;
-          did = await send({ held: resume, reviewed: { risk, link } });
+          did = await this.patiently(grant, SHARED_FIND_MS, active, () =>
+            send({ held: resume, reviewed: { risk, link } }),
+          );
           kept.held = undefined;
         } else {
-          did = await this.appears(
-            grant,
-            on && offer.command.action === "plan" && offer.command.ask
-              ? ASK_MS
-              : this.shares(grant)
-                ? SHARED_FIND_MS
-                : FIND_MS,
-            active,
-            !on
-              ? "That control isn't there any more. Read the page, and name the control with on."
-              : this.shares(grant)
-                ? `No control is named “${on}” now. Somebody else may have closed what holds it: open that and use it in the same call.`
-                : `No control is named “${on}”.`,
-            () => send(),
-          );
+          const most = this.shares(grant) ? SHARED_FIND_MS : FIND_MS;
+          const ask = on && !looks && offer.command.action === "plan" && offer.command.ask ? find : undefined;
+          did = await this.patiently(grant, ask ? ASK_MS : most, active, () => send()).catch(async (error) => {
+            if (!ask || !(error instanceof Refusal) || !error.unnamed) throw error;
+            const found = await this.meant(grant, index, command.action, ask);
+            if (!found) return this.patiently(grant, most, active, () => send());
+            meant = `“${on}” is ${found.line}.\n`;
+            const { ref } = found;
+            return this.patiently(grant, most, active, () => send({ command: { ...command, ref }, on: undefined }));
+          });
           if (did.needs) {
             const { risk, link, ref } = did.needs;
             if (link && !allowed(link)) throw new Refusal("That leads to a site you aren't allowed on.");
@@ -688,38 +671,40 @@ export class Tabs {
             };
             const found = { ...command, ref };
             if (reason && reason !== "site" && plan) {
-              const id = task.hold ?? "";
+              const id = task.step;
               grant.held = { id, command: found, risk, link };
               ended?.("asked", did.text);
               const hold: BrowserHold = { id, risk: reason, site: grant.origin, step: 0, ...about };
               return { answer: { ok: false, text: "", hold }, tab };
             }
-            if (reason) await ask({ reason, origin: grant.origin, ...about });
+            if (reason) await askPerson({ reason, origin: grant.origin, ...about });
             await goAhead();
             await this.checked(grant, documentId, active);
-            did = await send({ command: found, on: undefined, dry: false, reviewed: { risk, link } });
+            did = await this.patiently(grant, SHARED_FIND_MS, active, () =>
+              send({ command: found, on: undefined, dry: false, reviewed: { risk, link } }),
+            );
           }
         }
         if (!active()) throw stopped();
-        if (did.list && command.action === "select") {
-          const { text } = command;
-          const option = { ...command, action: "click" as const, ref: "named" };
-          await this.appears(grant, SHARED_FIND_MS, active, `The list of “${did.text}” has no “${text}”.`, () =>
-            send({ command: option, on: `option ${JSON.stringify(text)}`, among: undefined, dry: false }),
-          );
-          did = { ...did, text: `Chose an option in “${did.text}”.` };
-        }
         if (looks) return done(did.text, on);
         this.log(grant, did.text);
-        return done(did.text, /“(.*)”/s.exec(did.text)?.[1]);
+        return done(`${meant}${did.text}`, /“(.*)”/s.exec(did.text)?.[1]);
       }
       if (!plan) await goAhead();
       if (command.action === "wait") {
         const words = command.text;
-        await this.appears(grant, WAIT_MS, active, `“${words}” didn't show up.`, () =>
-          inject(tabId, { kind: "has", words, ...address(grant) }, grant.documentId),
-        );
+        const has: PageTask = { kind: "has", words, ...address(grant) };
+        await this.patiently(grant, this.shares(grant) ? SHARED_WAIT_MS : WAIT_MS, active, () =>
+          inject(tabId, has, grant.documentId),
+        ).catch((error) => {
+          throw error instanceof Refusal && error.unnamed ? new Refusal(`“${words}” didn't show up.`) : error;
+        });
         return done(`“${words}” is there.`, words);
+      }
+      if (command.action === "say") {
+        await inject(tabId, { kind: "say", words: command.text, ...address(grant) }, documentId);
+        this.log(grant, `says “${command.text}”`);
+        return done("Said.", command.text);
       }
       if (command.action === "read") return done(await this.read(grant, DEVICE_LIMITS.text - 200));
       if (command.action === "scroll")
@@ -752,36 +737,36 @@ export class Tabs {
     }
   }
 
-  /** Tries again as the page changes, until what is looked for is there. */
-  private async appears(
-    grant: Grant,
-    ms: number,
-    active: () => boolean,
-    otherwise: string,
-    look: () => Promise<Injected>,
-  ) {
+  /** Which control a name means, when the page has none so called or several are: the server is asked. */
+  private async meant(grant: Grant, step: number, action: BrowserAction, find: NonNullable<Context["find"]>) {
+    const controls = await inject(grant.tabId, { kind: "controls", action, ...address(grant) }, grant.documentId);
+    if (!controls.text) return;
+    grant.next = controls.next ?? grant.next;
+    const shown = (await chrome.tabs.get(grant.tabId)).url;
+    // Without what follows the path, which may hold somebody's own.
+    const url = shown ? new URL(shown).origin + new URL(shown).pathname : grant.origin;
+    return find({ step, url, controls: controls.text }).catch(() => undefined);
+  }
+
+  /** Tries again until what is looked for is there and it is this agent's turn on the page. */
+  private async patiently(grant: Grant, ms: number, active: () => boolean, look: () => Promise<Injected>) {
     const from = Date.now();
-    // It is nearly always there: looked for first, so a step costs the page one visit.
-    let result = await look();
-    let looked = Date.now();
-    let count: number | undefined;
+    let missed = 0;
     // What says it is loading on a page nothing was done to yet says so always.
-    let before = Date.now() - (grant.acted ?? 0) < WAIT_MS ? grant.busy : undefined;
-    while (result.missing) {
+    let before = from - (grant.acted ?? 0) < WAIT_MS ? grant.busy : undefined;
+    while (true) {
+      const sent = Date.now();
+      const result = await look();
+      if (!result.missing && !result.waiting) return result;
       if (!active()) throw stopped();
-      await pause(40);
-      const now = await inject(grant.tabId, { kind: "pulse", ...address(grant) }, grant.documentId);
-      // Of what a page always says is loading, only what its last action added is waited for.
-      before ??= now.busy ?? 0;
-      const loading = (now.busy ?? 0) > before && Date.now() - from < FIND_MS;
-      if (Date.now() - from > ms && !loading) throw new Refusal(otherwise, "failed", true);
-      // Styles alone can show a control, which the count of changes doesn't tell.
-      if (now.changes === count && Date.now() - looked <= 400) continue;
-      count = now.changes;
-      looked = Date.now();
-      result = await look();
+      // Its own timers are slow in a tab nobody sees, so the page answers at once there.
+      if (Date.now() - sent < 100) await pause(40);
+      if (result.missing) missed += Date.now() - sent;
+      before ??= result.busy ?? 0;
+      const loading = (result.busy ?? 0) > before && Date.now() - from < FIND_MS;
+      if (missed > ms && !loading) throw new Refusal(result.text, "failed", true);
+      if (Date.now() - from > TURN_MS) throw new Refusal("This part of the page stayed busy. Read it and go on.");
     }
-    return result;
   }
 
   private async open(site: URL, agent: BrowserAgent, domains: string[] | null, active: () => boolean) {
