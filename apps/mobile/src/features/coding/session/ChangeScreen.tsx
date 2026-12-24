@@ -93,6 +93,8 @@ function Change({
   const { name, dir } = splitPath(path);
   const file = talk.files.find((f) => f.path === path);
   const next = nextFile(talk.files, path);
+  const counts =
+    file && [file.additions && `+${file.additions}`, file.deletions && `−${file.deletions}`].filter(Boolean).join(" ");
   const ask = useCallback(
     (line: number) => {
       if (!comment) return;
@@ -116,11 +118,7 @@ function Change({
     <>
       <PushedHeader
         title={name}
-        {...(file
-          ? { subtitle: [`+${file.additions} −${file.deletions}`, dir].filter(Boolean).join(" · ") }
-          : dir
-            ? { subtitle: dir }
-            : {})}
+        {...(file ? { subtitle: [counts, dir].filter(Boolean).join(" · ") } : dir ? { subtitle: dir } : {})}
       />
       <FlatList
         style={{ backgroundColor: c.bg }}

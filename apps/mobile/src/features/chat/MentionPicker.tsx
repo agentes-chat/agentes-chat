@@ -191,15 +191,15 @@ export function MentionPicker({
             <View style={styles.app}>
               <ProviderLogo id="t3" size="xs" />
             </View>
-            <Text variant="body" numberOfLines={1} style={styles.tx}>
-              <Text variant="body" style={styles.name}>
+            {/* A title takes the line whole: where it is and how it stands go under it. */}
+            <View style={styles.tx}>
+              <Text variant="body" numberOfLines={1} style={styles.name}>
                 {s.title}
               </Text>
-              <Text variant="footnote" tone="muted">
-                {"  "}
+              <Text variant="footnote" tone="muted" numberOfLines={1}>
                 {[s.project, t(codingStateKeys[s.state])].filter(Boolean).join(" · ")}
               </Text>
-            </Text>
+            </View>
           </RowPressable>
         </Fragment>
       ))}
