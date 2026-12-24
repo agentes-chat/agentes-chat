@@ -244,6 +244,11 @@ export interface ToolDefinition {
   /** Needs a person's approval for every call. Merge, deploy and rollback do by their name too. */
   sensitive?: boolean;
   /**
+   * As its run is about to end: waits for what its calls left under way, and says what came to nothing of it, for the
+   * agent to put right before it answers. "": nothing did.
+   */
+  left?(ctx: ToolContext): Promise<string>;
+  /**
    * Set by the gateway's listing, never by a source: this agent never asks (ADR 0173), so a call of this tool opens
    * no card whatever its name or marks say.
    */

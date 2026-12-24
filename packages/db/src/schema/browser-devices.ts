@@ -84,7 +84,8 @@ export const browserDeviceCalls = pgTable(
       .notNull()
       .references(() => agentRuns.id, { onDelete: "cascade" }),
     command: text().notNull(),
-    state: text().$type<"pending" | "offered" | "started" | "done">().notNull().default("pending"),
+    /** `going`: answered with steps of it still being done, until it is `over`. */
+    state: text().$type<"pending" | "offered" | "started" | "going" | "done" | "over">().notNull().default("pending"),
     reply: text(),
     expiresAt: timestamp({ withTimezone: true }).notNull(),
   },

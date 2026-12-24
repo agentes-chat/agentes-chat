@@ -172,6 +172,7 @@ const Browser = z.object({
 const Domains = z.array(z.string()).nullable();
 const Offer = z.object({
   id: z.uuid(),
+  run: z.uuid().optional().openapi({ description: "The agent's turn: its plans are done in order." }),
   agentId: z.uuid(),
   agentName: z.string(),
   expiresAt: z.number(),
@@ -202,6 +203,9 @@ const Answer = z
       .regex(/^[a-zA-Z0-9+/]+=*$/)
       .optional(),
     hold: Hold.optional().openapi({ description: "The plan stopped before this action, which a person decides." }),
+    going: z.boolean().optional().openapi({
+      description: "The steps after these are sure to be done and still are being. A second answer ends the plan.",
+    }),
   })
   .strict();
 type ExtensionEnv = { Variables: { device: BrowserDeviceRow } };
@@ -366,7 +370,11 @@ export function browserDeviceRoutes(deps: AppDeps) {
       request: { body: body(z.object({ id: z.uuid(), step: Steps })) },
       responses: {
         200: json(
-          z.object({ said: z.string().openapi({ description: "How it stands, for the agent." }), over: z.boolean() }),
+          z.object({
+            said: z.string().openapi({ description: "How it stands, for the agent." }),
+            over: z.boolean(),
+            nth: z.number().int().optional().openapi({ description: "The how manieth wait of the agent's turn." }),
+          }),
         ),
         ...refused,
       },

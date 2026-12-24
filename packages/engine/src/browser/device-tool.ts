@@ -18,7 +18,7 @@ import type { Judge } from "../judge";
 import { ownerApprovers } from "../personal-use";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
-import { browsersForRun, callPersonalBrowser, type RunBrowser, siteAllowed } from "./device-link";
+import { browsersForRun, callPersonalBrowser, leftInBrowser, type RunBrowser, siteAllowed } from "./device-link";
 import { partLines, takePart } from "./device-parts";
 import { steppedDriver } from "./device-plan";
 import { lookForColleagues, waited, withWaits } from "./device-wait";
@@ -54,9 +54,12 @@ function runnable({ steps, bad }: BrowserScript, domains: string[] | null): { st
 /** What a card for a held action keeps. Its approval runs that action and the steps after it. */
 type Snapshot = BrowserHold & { deviceId: string; tab?: string };
 
+/** Said when it is answered with its steps still being done. */
+const GOING =
+  "Your lines are sure to be done, and are being done now. Write your next ones at once: they follow these. Never wait or read to see them done: you hear before you end if one came to nothing.";
 /** Said when a call ends in a wait for the colleagues. */
 const TOGETHER =
-  "Look at the whole now, as the person will get it: what is missing in it, or clashes with yours? Make yours fit, in one more call, and then end in a few words.";
+  "Look at the whole now, as the person will get it, with what is still being done in it: what is missing in it, or clashes with yours? Make yours fit, in one more call, and then end in a few words.";
 const DONE = "You had your look at the whole. End in a few words, unless something in it is wrong.";
 
 const RISK_WORDS = {
@@ -147,6 +150,10 @@ export function createPersonalBrowserToolSource(options: {
         describe: (input) =>
           input.snapshot ? cardOf(input.snapshot as Snapshot) : { title: "Use your browser", detail: textOf(input) },
         approvers: (_, call, requestedBy) => ownerApprovers(call.db, call.orgId, ownerUserId, requestedBy, true),
+        left: async (call) => {
+          const how = await leftInBrowser({ db: call.db, ...options }, call);
+          return how && untrustedBlock("personal browser", how, DEVICE_LIMITS.text);
+        },
         async execute(input, call): Promise<ToolOutput> {
           const available = (await browsers(call)).filter((r) => r.device.ownerUserId === ownerUserId);
           if (!available.length) return { isError: true, content: "No personal browser is available here." };
@@ -226,7 +233,7 @@ export function createPersonalBrowserToolSource(options: {
             untilOver(
               () => lookForColleagues(call, plan.steps, at),
               () => !call.signal?.aborted,
-            );
+            ).then(({ said }) => said);
           const answer = await (plans || single
             ? send(single || plan)
             : runSteps(steppedDriver(send, team, Date.now() + 110_000), plan));
@@ -252,7 +259,7 @@ export function createPersonalBrowserToolSource(options: {
           }
           // The browser waits for nobody when there is more for this agent to do first.
           const { now, before } = answer.ok && !stop && feed.steps.at(-1)?.team ? await waited(call) : {};
-          const next = now ? `\n${before ? DONE : TOGETHER}` : "";
+          const next = now ? `\n${before ? DONE : TOGETHER}` : answer.going ? `\n${GOING}` : "";
           return {
             isError: !answer.ok || !!stop,
             content: `${done || "Done."}${next}`,

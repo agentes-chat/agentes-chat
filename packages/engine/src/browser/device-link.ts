@@ -9,7 +9,7 @@ import {
   DEVICE_LIMITS,
   type PlanFeed,
 } from "@agenteschat/adapters/browser-device";
-import { and, type Database, eq, gt, inArray, isNotNull, isNull, lt, schema, sql } from "@agenteschat/db";
+import { and, type Database, eq, gt, inArray, isNotNull, isNull, lt, or, schema, sql } from "@agenteschat/db";
 import { UUID } from "../authority";
 import { RUN_CANCEL_TOPIC } from "../cancel";
 import { aesGcmDecrypt, aesGcmEncrypt, deriveSecret } from "../crypto";
@@ -47,13 +47,15 @@ export interface BrowserLinkDeps extends BrowserDeviceDeps {
 }
 
 type Request = BrowserOffer["command"];
+/** `before`: what its agent was told while the steps after that were still being done. */
+type Reply = BrowserAnswer & { before?: string };
 
 /** Keep the waiting command and its answer opaque even to a database dump. Each direction has its own binding. */
 function box(secret: string, c: Pick<Call, "id" | "orgId" | "deviceId" | "runId" | "agentId">) {
   const key = Buffer.from(deriveSecret(secret, "browser-device-calls"), "hex");
   const aad = [c.orgId, c.deviceId, c.agentId, c.runId, c.id].join("/");
   return {
-    seal: (kind: "request" | "reply", data: BrowserAnswer | Request) =>
+    seal: (kind: "request" | "reply", data: Reply | Request) =>
       aesGcmEncrypt(key, Buffer.from(JSON.stringify(data)), `${aad}/${kind}`),
     open: <T>(kind: "request" | "reply", data: string): T =>
       JSON.parse(aesGcmDecrypt(key, data, `${aad}/${kind}`).toString("utf8")),
@@ -209,6 +211,7 @@ function wakeOnChange(
     get regranted() {
       return regranted;
     },
+    /** Until something changes, for at most this long. False: no time is left. */
     async wait(ms: number) {
       if (!changed && !signal?.aborted && ms > 0) {
         await new Promise<void>((resolve) => {
@@ -221,6 +224,7 @@ function wakeOnChange(
       }
       changed = false;
       wake = undefined;
+      return ms > 0;
     },
     dispose() {
       off();
@@ -265,10 +269,18 @@ export async function callPersonalBrowser(
   const waiter = wakeOnChange(deps.pubsub, deviceId, "answer", ctx.signal, id);
   let answered = false;
   let stopped = false;
+  /** Answered with steps still being done: the call stays until they are. */
+  let going = false;
+  // The extension hears that a plan under way was called off, and stops it between two steps.
+  const callOff = async () => {
+    await db.delete(calls).where(onCall);
+    void signalDevice(deps, deviceId, "call");
+  };
   // A run a computer thinks for has no signal here: stopped by a person, what it left in the browser stops with it.
   const offStop = deps.pubsub.subscribe(RUN_CANCEL_TOPIC, (event) => {
     if (event.runId !== runId) return;
     stopped = true;
+    if (going) void callOff().catch(() => {});
     waiter.notify();
   });
   const over = () => stopped || ctx.signal?.aborted;
@@ -294,17 +306,21 @@ export async function callPersonalBrowser(
     void signalDevice(deps, deviceId, "call");
   };
   void follow();
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + 120_000);
   try {
-    const now = new Date();
-    const expiresAt = new Date(now.getTime() + 120_000);
     await db.delete(calls).where(and(eq(calls.orgId, orgId), eq(calls.deviceId, deviceId), lt(calls.expiresAt, now)));
     await db.insert(calls).values({ ...ids, command: crypt.seal("request", command), expiresAt });
     void signalDevice(deps, deviceId, "call");
     while (!over() && Date.now() < expiresAt.getTime()) {
-      const [row] = await db.select({ reply: calls.reply }).from(calls).where(onCall);
+      const [row] = await db.select({ reply: calls.reply, state: calls.state }).from(calls).where(onCall);
       answered = !row || !!row.reply;
       if (!row) return expired;
-      if (row.reply) return crypt.open<BrowserAnswer>("reply", row.reply);
+      if (row.reply) {
+        const { before, ...answer } = crypt.open<Reply>("reply", row.reply);
+        going = row.state === "going";
+        return before === undefined ? answer : { ...answer, text: [before, answer.text].filter(Boolean).join("\n") };
+      }
       await grow();
       // If an instance missed a NOTIFY it can still recover the result.
       await waiter.wait(Math.min(3000, expiresAt.getTime() - Date.now()));
@@ -312,15 +328,63 @@ export async function callPersonalBrowser(
     return expired;
   } finally {
     waiter.dispose();
-    offStop();
-    await db.delete(calls).where(onCall);
-    // The extension hears that a plan under way was called off, and stops it between two steps.
-    if (!answered) void signalDevice(deps, deviceId, "call");
+    if (going) setTimeout(offStop, expiresAt.getTime() - Date.now()).unref();
+    else {
+      offStop();
+      // What came of the calls before it is in this one's answer: the browser did them first.
+      const before = and(
+        eq(calls.orgId, orgId),
+        eq(calls.runId, runId),
+        eq(calls.deviceId, deviceId),
+        lt(calls.id, id),
+      );
+      if (answered) await db.delete(calls).where(or(onCall, and(before, eq(calls.state, "over"))));
+      else await callOff();
+    }
   }
+}
+
+/** What a run left under way in a browser is over well before this, or stands. */
+const LEFT_MS = 12_000;
+/**
+ * A run about to end: waits for the steps its agent was answered about before they were done, and says what came to
+ * nothing of them. "": nothing did.
+ */
+export async function leftInBrowser(deps: BrowserLinkDeps, { orgId, runId, signal }: Run & { signal?: AbortSignal }) {
+  const { db } = deps;
+  const mine = and(eq(calls.orgId, orgId), eq(calls.runId, runId), inArray(calls.state, ["going", "over"]));
+  const look = () =>
+    db
+      .select()
+      .from(calls)
+      .where(and(mine, gt(calls.expiresAt, new Date())))
+      .orderBy(calls.id);
+  let rows = await look();
+  const [first] = rows;
+  if (!first) return "";
+  const waiter = wakeOnChange(deps.pubsub, first.deviceId, "answer", signal);
+  try {
+    const end = Date.now() + LEFT_MS;
+    while (true) {
+      rows = await look();
+      const busy = rows.some(({ state }) => state === "going") && !signal?.aborted;
+      if (!busy || !(await waiter.wait(Math.min(1_000, end - Date.now())))) break;
+    }
+  } finally {
+    waiter.dispose();
+  }
+  await db.delete(calls).where(and(mine, eq(calls.state, "over")));
+  // The last one of each browser says it for those before it.
+  const last = new Map(rows.map((row) => [row.deviceId, row]));
+  const said = [...last.values()].map((row) =>
+    row.reply && row.state === "over" ? box(deps.secret, row).open<Reply>("reply", row.reply).text : "",
+  );
+  return said.filter(Boolean).join("\n");
 }
 
 const forDevice = (device: BrowserDeviceRow) =>
   and(eq(calls.orgId, device.orgId), eq(calls.deviceId, device.id), gt(calls.expiresAt, new Date()));
+const underWay = inArray(calls.state, ["started", "going"]);
 
 export interface BrowserPoll {
   wait?: boolean;
@@ -414,7 +478,7 @@ export async function pollPersonalBrowser(
       taken.map(async (call): Promise<BrowserOffer | null> => {
         try {
           const { id, agentId, expiresAt } = call;
-          return { id, agentId, expiresAt: expiresAt.getTime(), ...(await permit(deps, call, live)) };
+          return { id, run: call.runId, agentId, expiresAt: expiresAt.getTime(), ...(await permit(deps, call, live)) };
         } catch {
           await db.delete(calls).where(and(eq(calls.orgId, device.orgId), eq(calls.id, call.id)));
           void signalDevice(deps, live.id, "answer", call.id);
@@ -459,7 +523,7 @@ export async function findBrowserControl(
   const [call] = await deps.db
     .select()
     .from(calls)
-    .where(and(forDevice(device), eq(calls.id, id), eq(calls.state, "started")));
+    .where(and(forDevice(device), eq(calls.id, id), underWay));
   if (!call) throw gone();
   const command = box(deps.secret, call).open<Request>("request", call.command);
   if (command.action !== "plan" || !command.ask || !deps.judge) return;
@@ -475,7 +539,7 @@ export async function waitInBrowserPlan(
   const [call] = await deps.db
     .select()
     .from(calls)
-    .where(and(forDevice(device), eq(calls.id, id), eq(calls.state, "started")));
+    .where(and(forDevice(device), eq(calls.id, id), underWay));
   if (!call) throw gone();
   const command = box(deps.secret, call).open<Request>("request", call.command);
   if (command.action !== "plan" || !command.steps[step]?.team) throw new ValidationError("Unexpected wait");
@@ -488,7 +552,8 @@ export async function answerBrowserAction(
   id: string,
   answer: BrowserAnswer,
 ) {
-  const state = answer.ok ? eq(calls.state, "started") : inArray(calls.state, ["offered", "started"]);
+  const { going, hold } = answer;
+  const state = going ? eq(calls.state, "started") : answer.ok ? underWay : or(underWay, eq(calls.state, "offered"));
   const [call] = await deps.db
     .select()
     .from(calls)
@@ -497,15 +562,19 @@ export async function answerBrowserAction(
   const crypt = box(deps.secret, call);
   const command = crypt.open<Request>("request", call.command);
   const plan = command.action === "plan" ? command : null;
-  const { hold } = answer;
+  if (going && (!answer.ok || !plan)) throw new ValidationError("Unexpected answer");
   if (hold && (answer.ok || !plan || hold.step >= plan.steps.length)) throw new ValidationError("Unexpected decision");
   const pictures = plan ? plan.steps.some((s) => s.action === "screenshot") : command.action === "screenshot";
   if (answer.image !== undefined && (!answer.ok || !pictures)) throw new ValidationError("Unexpected image");
   if (answer.text.length > DEVICE_LIMITS.text) throw new ValidationError("The answer is too long");
   if (answer.ok) await permit(deps, call, device);
+  const before = call.reply ? crypt.open<Reply>("reply", call.reply).text : undefined;
   const [done] = await deps.db
     .update(calls)
-    .set({ state: "done", reply: crypt.seal("reply", answer) })
+    .set({
+      state: going ? "going" : before === undefined ? "done" : "over",
+      reply: crypt.seal("reply", { ...answer, before }),
+    })
     .where(and(forDevice(device), eq(calls.id, id), state))
     .returning({ id: calls.id });
   if (!done) throw gone();

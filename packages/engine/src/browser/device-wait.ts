@@ -95,12 +95,15 @@ async function atWork({ db, orgId }: Run, { same }: Shared, who: Colleague[], nt
   return who.filter(({ id }) => busy.has(id));
 }
 
-/** One look at the colleagues that the step at this place of a call waits for: how it stands, in words, and if it is over. */
+/**
+ * One look at the colleagues that the step at this place of a call waits for: how it stands, in words, and if it is
+ * over. `nth`: the how manieth wait of its run it is.
+ */
 export async function lookForColleagues(
   run: Run,
   all: PlanStep[],
   at: number,
-): Promise<{ said: string; over: boolean }> {
+): Promise<{ said: string; over: boolean; nth?: number }> {
   const { db, orgId } = run;
   const request = await sharedRequest(run);
   const step = all[at];
@@ -116,6 +119,7 @@ export async function lookForColleagues(
       .where(and(eq(steps.orgId, orgId), eq(steps.id, now.id)));
   const left = await atWork(run, request, who, nth);
   const names = (left.length ? left : who).map(({ name }) => name).join(", ");
-  if (left.length) return { said: `Still at their pieces: ${names}.`, over: false };
-  return { said: who.length === request.team.length ? "Everyone's piece is in." : `In by now: ${names}.`, over: true };
+  if (left.length) return { said: `Still at their pieces: ${names}.`, over: false, nth };
+  const said = who.length === request.team.length ? "Everyone's piece is in." : `In by now: ${names}.`;
+  return { said, over: true, nth };
 }
