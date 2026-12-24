@@ -510,6 +510,10 @@ export function DrivePage({
     count: counts.get(k) ?? 0,
   }));
 
+  // Back goes one folder up, and out of the trash or a first folder to the Drive's own page.
+  const parent = trail.at(-2);
+  const backLabel = trashOpen || !parent ? t("artifacts.backToDrive") : t("common.back");
+
   return (
     <div className={cx("page drive drive-drop", drop.over && "drive-drop--over")} {...drop.props} {...pageMenu}>
       {drop.over && <DropOverlay />}
@@ -529,14 +533,14 @@ export function DrivePage({
             ) : undefined
           }
           lead={
-            trashOpen ? (
+            trashOpen || here ? (
               <Button
                 variant="ghost"
                 iconOnly
                 icon="chevronLeft"
-                aria-label={t("artifacts.backToDrive")}
-                title={t("artifacts.backToDrive")}
-                onClick={() => setTrashOpen(false)}
+                aria-label={backLabel}
+                title={backLabel}
+                onClick={() => (trashOpen ? setTrashOpen(false) : openFolder(parent?.id ?? null))}
               />
             ) : undefined
           }

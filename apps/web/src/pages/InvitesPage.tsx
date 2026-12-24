@@ -21,6 +21,7 @@ import { approvalNews, JOIN_REASON_MAX, sendsEmail, waitsForRoom } from "@agente
 import { approveWaitsText, membersFull } from "@agenteschat/client/lib/limits";
 import { sortRoles } from "@agenteschat/client/lib/roles";
 import {
+  AffixInput,
   Alert,
   Avatar,
   Button,
@@ -32,7 +33,6 @@ import {
   FilterChip,
   fold,
   GroupHeading,
-  Input,
   List,
   Locked,
   MenuItem,
@@ -506,23 +506,27 @@ function WaitingRequests({
         size="sm"
       >
         <DialogBody>
-          <div className="invite-linkrow">
-            <Input
-              readOnly
-              value={handOff?.url ?? ""}
-              aria-label={t("members.requests.copyTitle", { name: handOff?.name ?? "" })}
-              onFocus={(e) => e.currentTarget.select()}
-            />
-            <Button onClick={() => handOff && void copyText(handOff.url, () => setCopied(true))}>
-              <SwapLabel
-                icon="copy"
-                altIcon="check"
-                label={t("common.copy")}
-                alt={t("common.copied")}
-                showAlt={copied}
-              />
-            </Button>
-          </div>
+          <AffixInput
+            readOnly
+            value={handOff?.url ?? ""}
+            aria-label={t("members.requests.copyTitle", { name: handOff?.name ?? "" })}
+            onFocus={(e) => e.currentTarget.select()}
+            action={
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => handOff && void copyText(handOff.url, () => setCopied(true))}
+              >
+                <SwapLabel
+                  icon="copy"
+                  altIcon="check"
+                  label={t("common.copy")}
+                  alt={t("common.copied")}
+                  showAlt={copied}
+                />
+              </Button>
+            }
+          />
         </DialogBody>
       </Dialog>
     </>

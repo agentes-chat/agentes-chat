@@ -730,6 +730,17 @@ html:not([data-pointer]) .onbx__back:focus-visible {
     display: none;
   }
 }
+/* On a short computer the portrait is a band shorter again: "Search apps", under the step's last app, stays in view. */
+@media (max-height: 860px) and (min-width: 641px) {
+  .onb-meet {
+    --face: 64px;
+    height: 104px;
+  }
+  .onb-meet__glow {
+    width: 120px;
+    height: 120px;
+  }
+}
 /* A phone: only the tiles that fit whole, so the fade narrows to the room beside them. */
 @media (max-width: 640px) {
   .onb-wall__rows {
