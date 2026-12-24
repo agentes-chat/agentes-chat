@@ -1,13 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import {
-  type AgentEmailItem,
-  type AgentEmailPage,
-  type AgentEmailThread,
-  type ApiClient,
-  ApiError,
-} from "@agenteschat/client";
+import { type AgentEmailItem, type AgentEmailThread, type ApiClient, ApiError } from "@agenteschat/client";
 import { isolate } from "@agenteschat/client/lib/format";
-import { useState } from "react";
 import { fakeAgentEmailOf } from "../../../web/test/fake-api";
 import { EMAIL_HEALTH } from "../../../web/test/fakes/agent-email";
 import { emailDomainRefusals } from "../../../web/test/fakes/email-domain";
@@ -480,45 +473,22 @@ describe("a conversation", () => {
     expect(words()).toContain("Something went wrong while Ada was answering.");
   });
 
-  test("one older than the newest page still says it waits, and one found by search that its answer failed", async () => {
-    const past =
-      (row: AgentEmailThread, kept: (query: { filter?: string; q?: string }) => boolean) =>
-      (mail: Mail): void => {
-        mail.conversations.set("th-1", { id: "th-1", subject: "Quote", items: [item()], more: false });
-        const page = (threads: AgentEmailThread[]): AgentEmailPage => ({
-          threads,
-          counts: { waiting: 1, held: 0 },
-          nextCursor: null,
-          notice: null,
-        });
-        mail.client.list = async (_org, _agent, query = {}) =>
-          page(kept(query) ? [row] : query.filter === "waiting" ? [] : [thread({ id: "th-9" })]);
-      };
+  test("one that is no longer in the list's first page still says what waits in it", async () => {
     await show(<AgentEmailThreadScreen id={ADA_ID} thread="th-1" />, {
-      server: withMail(past(thread({ state: "waiting", mine: true }), (query) => query.filter === "waiting")),
+      server: withMail((mail) => {
+        mail.threads.set(ADA_ID, []);
+        mail.conversations.set("th-1", {
+          id: "th-1",
+          subject: "Quote",
+          state: "waiting",
+          mine: true,
+          items: [item()],
+          more: false,
+        });
+      }),
     });
     expect(words()).toContain("Ada needs your answer to go on.");
-
-    function FromTheList() {
-      const [opened, setOpened] = useState(false);
-      return opened ? (
-        <AgentEmailThreadScreen id={ADA_ID} thread="th-1" />
-      ) : (
-        <>
-          <AgentEmailScreen id={ADA_ID} />
-          <button type="button" onClick={() => setOpened(true)}>
-            Open it
-          </button>
-        </>
-      );
-    }
-    await show(<FromTheList />, {
-      server: withMail(past(thread({ state: "not_answered", reason: "run_failed" }), (query) => query.q === "quote")),
-    });
-    await type("Search email", "quote");
-    await until(() => expect(words()).toContain("Not answered"));
-    await press("Open it");
-    expect(words()).toContain("Something went wrong while Ada was answering.");
+    expect(pressable("See the request")).not.toBeNull();
   });
 
   test("one erased is gone, with nothing to try again; one that didn't load has that", async () => {

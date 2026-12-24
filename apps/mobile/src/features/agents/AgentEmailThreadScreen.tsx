@@ -1,10 +1,8 @@
 import {
   type Agent,
   type AgentEmailItem,
-  type AgentEmailPage,
   ApiError,
   keys,
-  useAgentEmail,
   useAgentEmailSettings,
   useAgentEmailThread,
 } from "@agenteschat/client";
@@ -14,7 +12,7 @@ import { formatBytes } from "@agenteschat/client/lib/files";
 import { formatShortDate, isolate } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { isEmail, sentLine, sentText, visibleText } from "@agenteschat/client/lib/text";
-import { type InfiniteData, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -60,18 +58,7 @@ export function AgentEmailThreadScreen({ id, thread: threadId }: { id: string; t
   const reads = Boolean(agent?.email) && editsAgent(agent);
   const thread = useAgentEmailThread(orgId, id, reads ? threadId : null);
   const settings = useAgentEmailSettings(orgId, id, reads);
-  // Its line in a list knows what its emails don't: that it waits on a person, or that the answer failed. An old one is
-  // past the first page of them all: then it is with those that wait, or in the search it was opened from.
-  const newest = useAgentEmail(orgId, id, { enabled: reads });
-  const waiting = useAgentEmail(orgId, id, { filter: "waiting", enabled: reads });
-  const cached = qc
-    .getQueriesData<InfiniteData<AgentEmailPage>>({ queryKey: keys.agentEmail(orgId, id) })
-    .map(([, data]) => data);
-  const row = [newest.data, waiting.data, ...cached]
-    .flatMap((list) => list?.pages ?? [])
-    .flatMap((page) => page.threads)
-    .find((one) => one.id === threadId);
-  // The thread and the lists its line comes from: an answer given elsewhere takes the notice away.
+  // An answer given elsewhere takes the notice away, here and in the list.
   const refresh = useCallback(() => qc.invalidateQueries({ queryKey: keys.agentEmail(orgId, id) }), [qc, orgId, id]);
   useRefetchOnReturn(refresh);
   const openDm = useOpenDm();
@@ -90,7 +77,7 @@ export function AgentEmailThreadScreen({ id, thread: threadId }: { id: string; t
   const names: EmailNames = { agent: agent.name, org: org?.name ?? "", writers: settings.data?.writers };
   const g = agentGrammar(agent.name);
   const lastIn = items.findLast((item) => item.direction === "in");
-  const unanswered = conversation ? unansweredLine(t, row, lastIn, names) : null;
+  const unanswered = unansweredLine(t, conversation, lastIn, names);
   // The agent never reads one held back.
   const last = items.findLast((item) => item.state !== "held");
   const other = last && (last.direction === "in" ? last.fromAddress : last.to[0]);
@@ -134,13 +121,13 @@ export function AgentEmailThreadScreen({ id, thread: threadId }: { id: string; t
           <Text variant="title2" accessibilityRole="header" selectable style={styles.subject}>
             {subject}
           </Text>
-          {row?.state === "waiting" ? (
+          {conversation.state === "waiting" ? (
             <>
               <Gap />
               <Notice
                 icon="wait"
                 style={styles.notice}
-                {...(row.mine
+                {...(conversation.mine
                   ? {
                       action: {
                         label: t("agentEmail.seeRequest"),
@@ -150,7 +137,7 @@ export function AgentEmailThreadScreen({ id, thread: threadId }: { id: string; t
                   : {})}
               >
                 <Text variant="small" tone="ink2">
-                  {t(row.mine ? "agentEmail.waits" : "agentEmail.waitsOther", g)}
+                  {t(conversation.mine ? "agentEmail.waits" : "agentEmail.waitsOther", g)}
                 </Text>
               </Notice>
             </>

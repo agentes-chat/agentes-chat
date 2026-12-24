@@ -56,18 +56,18 @@ export function threadMark(
 }
 
 /**
- * What a conversation says of the email it left without an answer, when that email carries no reason of its own: its
- * row in the list knows what became of the answer. Null when there is nothing to add.
+ * What a conversation says of the email it left without an answer, when that email carries no reason of its own. Null
+ * when there is nothing to add.
  */
 export function unansweredLine(
   t: TFunction,
-  row: Pick<AgentEmailThread, "state" | "reason"> | undefined,
+  thread: Pick<AgentEmailThread, "state" | "reason"> | undefined,
   lastIn: Pick<AgentEmailItem, "reason"> | undefined,
   names: EmailNames,
 ): string | null {
-  if (row?.state !== "not_answered" || lastIn?.reason) return null;
-  if (row.reason === "run_failed") return t("agentEmail.runFailed", agentGrammar(names.agent));
-  const reason = unansweredReason(t, row.reason, names);
+  if (thread?.state !== "not_answered" || lastIn?.reason) return null;
+  if (thread.reason === "run_failed") return t("agentEmail.runFailed", agentGrammar(names.agent));
+  const reason = unansweredReason(t, thread.reason, names);
   return reason && t("agentEmail.unanswered", { reason });
 }
 
