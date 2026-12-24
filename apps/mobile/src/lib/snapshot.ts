@@ -99,10 +99,23 @@ export interface SnapshotStats {
   parseMs: number;
 }
 
+/** Drops all that was kept of a place: its snapshot, and the pages only that one names (conversations, tabs). */
+function drop(place: string, raw: string | null) {
+  let saved: Partial<SavedSnapshot> | null = null;
+  try {
+    saved = raw ? (JSON.parse(raw) as Partial<SavedSnapshot>) : null;
+  } catch {
+    // Unreadable: it names no page.
+  }
+  for (const chat of saved?.chats ?? []) writeCached(chatNameFor(place, chat), null);
+  for (const tab of Object.keys(saved?.tabs ?? {})) writeCached(tabNameFor(place, tab), null);
+  writeCached(nameFor(place), null);
+}
+
 /** A place's snapshot, read and checked; one that can't be used (unreadable, too old, another version) goes. */
 function readFor(place: string, raw: string | null): SavedSnapshot | null {
   const saved = readSnapshot(raw);
-  if (raw && !saved) writeCached(nameFor(place), null);
+  if (raw && !saved) drop(place, raw);
   return saved;
 }
 
@@ -157,7 +170,7 @@ export const snapshotStoreFor = (server: string): SnapshotStorage => ({
   read: async () => readCached(nameFor(server)),
   write: async (value) => writeCached(nameFor(server), value),
   remove: async () => {
-    writeCached(nameFor(server), null);
+    drop(server, readCached(nameFor(server)));
     dropOldFile(server);
   },
   chats: pagesIn((chat) => chatNameFor(server, chat)),

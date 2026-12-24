@@ -1,11 +1,13 @@
 import { expect, setSystemTime, test } from "bun:test";
-import { ATLAS_ID, ENG_ID, press, saved, seedState, settle, show, silent, words } from "../render";
+import { ATLAS_ID, ENG_ID, ORG_ID, press, saved, seedState, settle, show, silent, words } from "../render";
 import { approval, notification } from "./fixtures";
 
 const { ActivityScreen } = await import("../../src/features/activity/ActivityScreen");
 const { AgentsScreen } = await import("../../src/features/agents/AgentsScreen");
 const { ChatsScreen } = await import("../../src/features/chats/ChatsScreen");
 const { DriveScreen } = await import("../../src/features/drive/DriveScreen");
+const { signOutOf } = await import("../../src/features/account");
+const { savedSnapshotFor, snapshotStoreFor } = await import("../../src/lib/snapshot");
 
 /** A team where Atlas asks for my ok and João wrote to me, with the made-up files in its Drive. */
 function team() {
@@ -70,4 +72,16 @@ test("a kept notice opened before the server answers doesn't hold back what came
   } finally {
     setSystemTime();
   }
+});
+
+test("signing out of a place, open or not, leaves none of its pages on the phone", async () => {
+  const { client } = await show(<ActivityScreen />, { state: team() });
+  client.setQueryData(["org", ORG_ID, "channel", ENG_ID, "messages"], []);
+  await saved(client);
+  const { chats, tabs } = snapshotStoreFor("test");
+  const pages = () => [chats?.readNow(`${ORG_ID}/${ENG_ID}`), tabs?.readNow(`${ORG_ID}/inbox`)];
+  expect(pages()).toEqual([expect.any(String), expect.any(String)]);
+  await signOutOf("test");
+  expect(savedSnapshotFor("test")).toBeNull();
+  expect(pages()).toEqual([null, null]);
 });
