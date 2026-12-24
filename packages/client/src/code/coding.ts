@@ -167,17 +167,6 @@ export function codingIndicator(task: CodingProgress, readOnly = false) {
   return { kind: state, key: codingStateKeys[state], tone } as const;
 }
 
-/** One action below the agent's message. Every action opens the conversation, never the remote app. */
-export function codingThreadLink(task: CodingTask | undefined, readOnly: boolean) {
-  if (!task) return "coding.openThread";
-  const status = codingIndicator(task, readOnly);
-  if (status.kind === "answer" && task.text?.trim() && task.canControl && !readOnly) return "threads.view.composer";
-  if (status.tone === "active") return "coding.followThread";
-  if (status.tone === "danger" || status.kind === "approval") return status.key;
-  if (task.state === "completed") return "coding.viewResult";
-  return "coding.openThread";
-}
-
 export interface OpenConversationThread {
   id: string;
   thread: ThreadInfo | undefined;
