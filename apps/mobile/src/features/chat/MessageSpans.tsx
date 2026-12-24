@@ -24,6 +24,7 @@ import { router } from "@/ui/navigation";
 import { withAlpha } from "@/ui/palette";
 import { os, variantStyle } from "@/ui/Text";
 import { weightOn, weights } from "@/ui/type-scale";
+import { SessionMention, useMentionedSession } from "../coding/session/SessionMention";
 import { ownLinkHref } from "../links/app-links";
 import { openLink } from "../links/open-link";
 import { useColors } from "../shared/hooks";
@@ -164,7 +165,7 @@ export function Spans({
             return <IdRefText key={key} id={s.id} shown={shown} line={line} ink={ink} />;
           }
           case "mention":
-            return <MentionText key={key} text={s.text} everyone={everyone} ink={ink} />;
+            return <MentionText key={key} text={s.text} everyone={everyone} line={line} ink={ink} />;
           default:
             // Plain words are the paragraph's own text (they take its style as a text inside it would): no text of
             // their own around them, which every span of every paragraph mounted.
@@ -177,20 +178,32 @@ export function Spans({
 
 /**
  * An @mention in a text: the agent's chip in its tone, mine and everyone's in amber, a person's in ink; a handle nobody
- * here has stays as written. A piece of its own, so only a text with a mention reads the directory, the reader's handle
+ * here has stays as written, and one that named a coding session is that session's pill (`SessionMention`). A piece of its own, so only a text with a mention reads the directory, the reader's handle
  * and the language: every paragraph, list item and table cell of a conversation is a `Spans`, and each paid for them.
  * In a conversation the directory and the handle are the ones its rows share (`row-data.tsx`).
  */
-function MentionText({ text, everyone, ink }: { text: string; everyone: boolean; ink: string | undefined }) {
+function MentionText({
+  text,
+  everyone,
+  line,
+  ink,
+}: {
+  text: string;
+  everyone: boolean;
+  line: ChipLine | undefined;
+  ink: string | undefined;
+}) {
   const c = useColors();
   const myHandle = useRowMyHandle();
   const { language } = useRowEnv();
   const { agentById, memberByHandle } = useRowDirectory();
   const { scheme } = useTheme();
   const handle = text.slice(1);
+  const session = useMentionedSession(handle);
   const all = everyone && isEveryoneWord(handle);
   // Every agent, unlisted ones too (they still name it and hold its @), by any handle it had: once per directory.
   const tint = mentionTintIn(handle, agentsByHandleIn(agentById), scheme);
+  if (session && !all) return <SessionMention {...session} text={text} line={line} ink={ink} />;
   if (!all && !tint && !memberByHandle.has(handle.toLowerCase())) return <RNText>{text}</RNText>;
   return (
     <RNText
