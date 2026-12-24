@@ -60,7 +60,7 @@ import { extraUsageLeft, PLAN_NOTICE, PLAN_PAUSE, planFull } from "@agenteschat/
 import { pendingConnectors } from "./access";
 import { linkRunActions, publishMessageActions } from "./agent-actions";
 import { FOR_YOU_ALONE } from "./agent-mail/prompt";
-import { ownMailBlock, ownMailNowAgain } from "./agent-mail/self";
+import { hiddenInRoom, mailSetAside, ownMailBlock, ownMailNowAgain } from "./agent-mail/self";
 import { withTimeout } from "./agent-media";
 import { announceAgentStatus, askRunStatus, soleStatusPick, startRunStatus, statusCandidates } from "./agent-status";
 import { TECHNICAL_STYLE_LINE } from "./agent-style";
@@ -3735,12 +3735,14 @@ async function executeRunInner(
     };
     later(() => addRunStep(db, run, "context", stats));
     const promptNames = ["rules", "org", "agent", "team", "skills"];
+    const hidden = mailFed(behindRun) ? await hiddenInRoom(db, run) : [];
     const personal = [...new Set(granted.flatMap((t) => (t.ownerUserId ? [`personal:${t.ownerUserId}`] : [])))];
     /** What `promptKey` hashes, by name; `true`: the value's items go in on their own. */
     const keyParts: [string, unknown, boolean?][] = [
       ...context.sessionPrompt.map((text, i) => [promptNames[i] ?? `part${i}`, text] as [string, unknown]),
       ["repositories", repositories],
       ["browsers", browsers],
+      ...(hidden.length > 0 ? [["emailsHidden", hidden] as [string, unknown]] : []),
       // A resumed session keeps the text it began with. Absent when there is none, so no other session's key changes.
       ["serverNotes", serverNotes ? [serverNotes] : [], true],
       // Per connection (a second database shares `database:read`); the agent's grant rows too, so a tool the
@@ -6877,6 +6879,12 @@ async function executeRunInner(
       if (mailFed(await authority()) && (await senderLeft())) {
         await unreadUnanswered(db, run);
         return fail("sender_left");
+      }
+      // A person moved the email it works on to Spam: before its first turn, so a run that waited never reads it.
+      const behindIt = await authority();
+      if (mailFed(behindIt) && (await mailSetAside(db, behindIt.mail))) {
+        await unreadUnanswered(db, run);
+        return fail("mail_set_aside");
       }
       // At a stuck end the inbox stays as it is: a message never gets marked read and then lost (the run's end
       // hands it to a run of its own). A routine's run fails there (its ledger says so); any other says it got stuck.

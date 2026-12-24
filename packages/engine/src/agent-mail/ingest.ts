@@ -37,8 +37,16 @@ import {
 } from "./limits";
 import { NOT_ADDRESSED } from "./self";
 
-const { agentAddresses, agentMailDomains, agentMailItems, agentMailThreads, agents, organizationMembers, users } =
-  schema;
+const {
+  agentAddresses,
+  agentMailDomains,
+  agentMailItems,
+  agentMailSpamSenders,
+  agentMailThreads,
+  agents,
+  organizationMembers,
+  users,
+} = schema;
 
 export type AgentMailThread = typeof agentMailThreads.$inferSelect;
 export type AgentMailItem = typeof agentMailItems.$inferSelect;
@@ -57,6 +65,9 @@ export type NotAnswered =
   | "sending_paused"
   | "undeliverable"
   | "limit";
+
+/** `agent_mail_items.reason` of an email in Spam because of a person here: they moved it, or an earlier one of its sender. */
+export const BY_PERSON = "person";
 
 const TEXT_KEPT = 100_000;
 /** What an email's message holds of the last one the agent sent: the new one comes after, in what is left of a prompt's. */
@@ -141,36 +152,66 @@ export async function mailSettings(
 /**
  * Reads one email an agent's inbox got and files it: held ones without their words, the others in their conversation,
  * with a run that answers when somebody may write to this agent. Whoever calls it, however often, and for however many
- * of the agent's addresses it reached, one email is filed once and starts one run.
+ * of the agent's addresses it reached, one email is filed once and starts one run. Returns the workspace it was filed
+ * in; null when it changed nothing.
  */
-export async function receiveMail(db: Database, ref: { inboxId: string; emailId: string }, now = new Date()) {
+export async function receiveMail(
+  db: Database,
+  ref: { inboxId: string; emailId: string },
+  now = new Date(),
+): Promise<string | null> {
   const found = await mailSettings(db, { inboxId: ref.inboxId });
   const mail = found?.address.enabled ? agentMailFor(found.address.orgId) : null;
-  if (!found || !mail) return;
+  if (!found || !mail) return null;
   const email = await mail.received(ref.emailId, ref.inboxId);
-  if (!email) return;
+  if (!email) return null;
   if (email.verdict === "pending") throw new AgentMailError("The email is still being checked", true, "pending");
-  await db.transaction(async (tx) => {
+  const filed = await db.transaction(async (tx) => {
     await lockAgentMail(tx, found.address);
-    // Deleting the agent takes the same rows, and finds what is filed under them.
-    const addresses = await heldAddresses(tx, { id: found.address.agentId, orgId: found.address.orgId });
-    const settings = await mailSettings(tx, { inboxId: ref.inboxId });
-    if (settings?.address.enabled && new Date(email.at) >= settings.address.receivesFrom)
-      await file(tx, settings, addresses, email, now);
+    return fileReceived(tx, found.address, email, now);
   });
+  return filed ? found.address.orgId : null;
+}
+
+/**
+ * Files an email that reached `at`, an address of the agent's, under `lockAgentMail`. `letIn`: a person said it is no
+ * spam, so it is taken in whatever the provider or its sender's place on the list says. Returns whether it did anything.
+ */
+export async function fileReceived(
+  tx: Executor,
+  at: Pick<AgentAddress, "id" | "orgId" | "agentId">,
+  email: ReceivedMail,
+  now: Date,
+  letIn = false,
+): Promise<boolean> {
+  // Deleting the agent takes the same rows, and finds what is filed under them.
+  const addresses = await heldAddresses(tx, { id: at.agentId, orgId: at.orgId });
+  const settings = await mailSettings(tx, { id: at.id });
+  if (!settings?.address.enabled || new Date(email.at) < settings.address.receivesFrom) return false;
+  return file(tx, settings, addresses, email, now, letIn);
 }
 
 /** `addresses`: every one the agent has. */
-async function file(tx: Executor, reached: MailSettings, addresses: AgentAddress[], email: ReceivedMail, now: Date) {
+async function file(
+  tx: Executor,
+  reached: MailSettings,
+  addresses: AgentAddress[],
+  email: ReceivedMail,
+  now: Date,
+  letIn: boolean,
+): Promise<boolean> {
   const { orgId, agentId } = reached.address;
-  const held = email.verdict !== "clean" && email.verdict !== "released";
+  const from = normalizeAddress(email.from.address);
+  const passed = letIn || email.verdict === "clean" || email.verdict === "released";
+  const unwanted = passed && !letIn && (await isSpamSender(tx, agentId, from));
+  const held = !passed || unwanted;
   const [seen] = await tx
     .select()
     .from(agentMailItems)
     .where(and(eq(agentMailItems.agentId, agentId), eq(agentMailItems.providerEmailId, email.emailId)));
-  if (seen && (held || seen.state !== "held")) return;
+  // What a person put in Spam only a person lets out, however clean the provider found it.
+  if (seen && (held || seen.state !== "held" || (seen.reason === BY_PERSON && !letIn))) return false;
 
-  const from = normalizeAddress(email.from.address);
   const [to, cc] = [distinctAddresses(email.to), distinctAddresses(email.cc)];
   const others = distinctAddresses([...to, ...cc]);
   const { members, inside, lapsed } = await teammatesAt(tx, orgId, [from, ...others]);
@@ -237,6 +278,7 @@ async function file(tx: Executor, reached: MailSettings, addresses: AgentAddress
     .returning();
   if (!thread) throw new Error("the thread is gone");
 
+  const words = { text: email.text && cutBody(email.text, TEXT_KEPT), attachments: email.attachments };
   const values = {
     orgId,
     agentId,
@@ -250,14 +292,15 @@ async function file(tx: Executor, reached: MailSettings, addresses: AgentAddress
     ccAddresses: cc,
     replyTo: distinctAddresses(email.replyTo),
     subject: email.subject,
-    text: email.text && cutBody(email.text, TEXT_KEPT),
-    attachments: email.attachments,
+    text: held ? null : words.text,
+    attachments: held ? [] : words.attachments,
+    setAside: unwanted ? words : null,
     state: held ? ("held" as const) : ("received" as const),
-    reason: held ? (email.heldReason ?? email.verdict) : null,
+    reason: unwanted ? BY_PERSON : held ? (email.heldReason ?? email.verdict) : null,
     verified,
     flags: [
       ...(held && !proven ? ["unauthenticated_sender"] : []),
-      ...(email.verdict === "released" && email.heldReason ? [email.heldReason] : []),
+      ...(!held && email.verdict !== "clean" ? [email.heldReason ?? email.verdict] : []),
       ...(others.some((a) => ours.has(mailboxOf(a))) ? [] : [NOT_ADDRESSED]),
       ...email.reasons,
     ],
@@ -265,17 +308,30 @@ async function file(tx: Executor, reached: MailSettings, addresses: AgentAddress
     memberId: member ?? seen?.memberId ?? null,
     internal: inside.has(from) || lapsed.has(from) || (seen?.internal ?? false),
     at,
+    storedAt: STORED_NOW,
     checkedAt: now,
   };
   const [item] = seen
     ? await tx.update(agentMailItems).set(values).where(eq(agentMailItems.id, seen.id)).returning()
     : await tx.insert(agentMailItems).values(values).returning();
   if (!item) throw new Error("item insert returned nothing");
-  if (held) return;
+  if (held) return true;
 
   const reason = refusalOf(settings, email, { from, verified, insider: member !== null && inside.has(from) });
   const result = reason ? { reason } : await answer(tx, settings, thread, item, memberId, now);
   await tx.update(agentMailItems).set(result).where(eq(agentMailItems.id, item.id));
+  return true;
+}
+
+/** `agent_mail_items.stored_at` as an email comes into a folder: not `now()`, which is from before the wait for the lock. */
+export const STORED_NOW = sql`clock_timestamp()`;
+
+async function isSpamSender(tx: Executor, agentId: string, address: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ address: agentMailSpamSenders.address })
+    .from(agentMailSpamSenders)
+    .where(and(eq(agentMailSpamSenders.agentId, agentId), eq(agentMailSpamSenders.address, address)));
+  return Boolean(row);
 }
 
 /**

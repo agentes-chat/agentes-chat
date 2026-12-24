@@ -122,7 +122,7 @@ async function readyDomain(who = acme, { inUse = false } = {}) {
 
 describe("whose a domain is", () => {
   test("asked for by one workspace: every record at once, and ready only when all of them are there", async () => {
-    ms.dns.ns.add(NAME);
+    ms.dns.ns.set(NAME, ["ns1.host.example"]);
     const domain = await add(acme, " https://Team.Example.org./settings ");
     expect(domain).toMatchObject({ domain: "team.example.org", state: "pending", inUse: false, moving: 0, zone: NAME });
     expect(domain.records?.map((r) => [r.type, r.host, r.purpose, r.priority, r.optional, r.found])).toEqual([
@@ -340,7 +340,7 @@ describe("whose a domain is", () => {
     ])
       expect([name, (await refusal(add(acme, name))).code]).toEqual([name, "agent_mail.domain_invalid"]);
     expect(await add(acme, "müller-example.de")).toMatchObject({ domain: "xn--mller-example-wob.de" });
-    ms.dns.ns.add("c.d.example.org").add(NAME);
+    ms.dns.ns.set("c.d.example.org", ["ns1.host.example"]).set(NAME, ["ns2.host.example"]);
     expect((await add(globex, "a.b.c.d.example.org")).zone).toBe("c.d.example.org");
   });
 
@@ -354,7 +354,7 @@ describe("whose a domain is", () => {
       lookups++;
       return [];
     };
-    const dns = { mx: counted, txt: counted, hasNs: async () => (await counted()).length > 0 };
+    const dns = { mx: counted, txt: counted, ns: counted };
     setAgentMailServer(ms.mail, null, { ...own(), dns });
     const calls = ms.calls.length;
     const asked = await addOwnDomain(f.db, acme.owner, acme.org, NAME, { later: true });

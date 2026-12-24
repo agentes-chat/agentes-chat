@@ -1,4 +1,4 @@
-import { AgentMailError, FileTooLargeError, MailAuthError, MailError } from "@agenteschat/adapters";
+import { AgentMailError, FileTooLargeError, MailAuthError, MailError, type PubSub } from "@agenteschat/adapters";
 import { and, desc, type Executor, eq, gte, ne, or, type SQL, schema, sql } from "@agenteschat/db";
 import type { ArtifactDeps } from "../artifacts";
 import {
@@ -12,6 +12,7 @@ import {
   UUID,
 } from "../authority";
 import { sha256 } from "../crypto";
+import { publishListChanged } from "../events";
 import { saveMailAttachment } from "../mail/attachment";
 import { mailDetail, withoutReplyPrefix } from "../mail/preview";
 import { isEmailAddress, oneLine } from "../mail/text";
@@ -139,7 +140,13 @@ async function known(db: Executor, { orgId, agentId }: ToolContext, recipients: 
 }
 
 /** An agent's own email (ADR 0333): built in, the switch of its address the only grant. */
-export function createAgentMailToolSource({ artifacts }: { artifacts?: ArtifactDeps } = {}): ToolSource {
+export function createAgentMailToolSource({
+  artifacts,
+  pubsub,
+}: {
+  artifacts?: ArtifactDeps;
+  pubsub?: PubSub;
+} = {}): ToolSource {
   return {
     name: "agent-mail",
     async tools(ctx, run) {
@@ -165,6 +172,7 @@ export function createAgentMailToolSource({ artifacts }: { artifacts?: ArtifactD
         address: own.address,
         names: own,
         artifacts,
+        pubsub,
         closed: paused?.status === "paused" ? ` You can't send now: ${pausedWhy(paused)}` : "",
       });
     },
@@ -176,6 +184,7 @@ function ownMailTools(o: {
   address: AgentAddress;
   names: { agent: string; workspace: string };
   artifacts?: ArtifactDeps;
+  pubsub?: PubSub;
   /** Added to what the senders say of themselves: why they can't send now. */
   closed: string;
 }): ToolDefinition[] {
@@ -456,6 +465,7 @@ function ownMailTools(o: {
       },
       email,
     );
+    if (result.state !== "refused") await publishListChanged(o.pubsub, ctx.orgId, "email");
     return said(result, email);
   };
 
