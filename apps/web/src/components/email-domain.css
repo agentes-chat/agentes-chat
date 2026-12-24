@@ -41,8 +41,10 @@
   align-items: start;
   column-gap: var(--space-2);
 }
-.email-record__copy {
-  margin-block: calc((1lh - var(--control-h-sm)) / 2);
+@supports (top: 1lh) {
+  .email-record__copy {
+    margin-block: calc((1lh - var(--control-h-sm)) / 2);
+  }
 }
 .email-record code {
   overflow-wrap: anywhere;
@@ -62,7 +64,12 @@
   color: var(--muted);
 }
 .email-record:first-child > .email-record__state {
-  margin-block-start: 1lh;
+  margin-block-start: var(--space-4);
+}
+@supports (top: 1lh) {
+  .email-record:first-child > .email-record__state {
+    margin-block-start: 1lh;
+  }
 }
 .email-record__state[data-found] {
   color: var(--ok);

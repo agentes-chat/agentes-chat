@@ -262,5 +262,9 @@ html:not([data-pointer]) .mcard__emoji:focus-visible {
 }
 .profile-card__copy {
   flex: none;
-  margin-block: calc((1lh - var(--control-h-sm)) / 2);
+}
+@supports (top: 1lh) {
+  .profile-card__copy {
+    margin-block: calc((1lh - var(--control-h-sm)) / 2);
+  }
 }
