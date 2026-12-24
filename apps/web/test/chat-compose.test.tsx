@@ -7,6 +7,7 @@ import { localMeta, quoteExcerpt, replyOf } from "@agenteschat/client/lib/reply"
 import { installTitleTips, TITLE_TIP_ID, TITLE_TIP_OPEN_MS } from "@agenteschat/ui";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { queryVisible } from "@/lib/activity-dom";
+import { forgetComposerFiles } from "@/lib/composer-files";
 import { objectUrls } from "@/lib/object-urls";
 import { ADA_ID, createFakeApi, ENG_ID, GENERAL_ID, ORG_ID, seedState, withChatPrefs } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
@@ -436,6 +437,40 @@ describe("attachments", () => {
       objectUrls.create = realCreate;
       objectUrls.revoke = realRevoke;
     }
+  });
+
+  test("the page asks before it closes while a large file goes up, from another conversation too", async () => {
+    const api = createFakeApi(seedState());
+    const upload = api.artifacts.upload;
+    let arrive = () => {};
+    const held = new Promise<void>((done) => {
+      arrive = done;
+    });
+    api.artifacts.upload = async (orgId, file, ...rest) => {
+      await held;
+      return upload(orgId, new File(["x"], file.name, { type: file.type }), ...rest);
+    };
+    const asks = () => {
+      const e = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+    await settle(6);
+    expect(asks()).toBe(false);
+    const film = new File(["film"], "show.mp4", { type: "video/mp4" });
+    Object.defineProperty(film, "size", { value: 200 * 1024 ** 2 });
+    await act(async () => fireEvent.paste(composer(), { clipboardData: { files: [film] } }));
+    await settle(4);
+    expect(asks()).toBe(true);
+    const other: string = `/org/${ORG_ID}/c/${GENERAL_ID}`;
+    await act(async () => r.router.navigate({ to: other }));
+    await settle(6);
+    expect(asks()).toBe(true);
+    arrive();
+    await settle(4);
+    expect(asks()).toBe(false);
+    act(forgetComposerFiles);
   });
 
   test("files wait in their own conversation while another is open, and one still going up lands there", async () => {

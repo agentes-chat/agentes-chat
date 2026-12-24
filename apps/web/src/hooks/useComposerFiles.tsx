@@ -19,7 +19,7 @@ import { PdfCover } from "@/components/artifacts/PdfCover";
 import { useUploadFailed } from "@/components/Limits";
 import { useOrg } from "@/components/org-context";
 import { boxes, freeLooks, type PendingFile, sending, withoutLooks } from "@/lib/composer-files";
-import { useLeaveGuard } from "@/lib/leave-guard";
+import { holdPage } from "@/lib/leave-guard";
 import { objectUrls } from "@/lib/object-urls";
 import { useToast } from "@/lib/toast";
 
@@ -58,8 +58,6 @@ export function useComposerFiles(channelId: string | null, focus?: () => void, d
   const box = draftKey ?? "";
   const files = store.use(box);
   const setFiles = (next: (now: readonly PendingFile[]) => readonly PendingFile[]) => store.set(box, next);
-  // A large file takes a while, and closing the page stops it: ask first.
-  useLeaveGuard(files.some((f) => f.status === "uploading" && f.file && goesInParts(f.file)));
   const drop = (keep: (f: PendingFile) => boolean) => {
     for (const f of store.get(box)) {
       if (keep(f)) continue;
@@ -75,6 +73,8 @@ export function useComposerFiles(channelId: string | null, focus?: () => void, d
       setFiles((prev) => prev.map((f) => (f.key === key ? { ...f, ...patch } : f)));
     const stop = new AbortController();
     sending.set(key, stop);
+    // A large file takes a while, and closing the page stops it: ask first, whichever conversation is open by then.
+    const letGo = goesInParts(file) ? holdPage() : undefined;
     // A failure of the server's own (a 5xx, its busy limit) goes again by itself before the card says it failed.
     withServerTries(() =>
       api.artifacts.upload(org.id, file, channelId ? { channelId } : {}, {
@@ -90,7 +90,10 @@ export function useComposerFiles(channelId: string | null, focus?: () => void, d
         update({ status: "failed" });
         failed(error);
       })
-      .finally(() => sending.delete(key));
+      .finally(() => {
+        sending.delete(key);
+        letGo?.();
+      });
   };
   const retry = (key: string, file: File) => {
     setFiles((prev) => prev.map((f) => (f.key === key ? { ...f, status: "uploading", progress: undefined } : f)));
