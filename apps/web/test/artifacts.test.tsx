@@ -183,7 +183,7 @@ describe("a row's actions", () => {
     await pick(acts, MORE, "Baixar");
     await settle(2);
     expect(saved).toHaveLength(before + 1);
-    await pick(acts, MORE, "Copiar link");
+    await pick(acts, MORE, "Copiar link interno");
     await settle(2);
     expect(copied.at(-1)).toContain("/drive");
   });
@@ -367,7 +367,7 @@ describe("artifact viewer", () => {
     ]);
     // The rest is in the ⋯, this view's own entries before Ver versões and the trash.
     expect(await menuItems(dialog, MORE)).toEqual([
-      "Copiar link",
+      "Copiar link interno",
       "Copiar texto",
       "Enviar nova versão",
       "Ver versões",
@@ -883,7 +883,7 @@ describe("Drive", () => {
       "Mais ações: Organograma do time",
     ]);
     const entries = await menuItems(viewer, MORE);
-    expect(entries[0]).toBe("Copiar link");
+    expect(entries[0]).toBe("Copiar link interno");
   });
 
   /** A file Atlas left in its DM with me, and one in the Drive only. */
@@ -1001,7 +1001,7 @@ describe("Drive", () => {
     expect(bar().textContent).toContain("2 selecionados");
     expect(screen().queryByRole("dialog")).toBeNull();
 
-    await pick(bar(), /^Mais/, "Copiar links");
+    await pick(bar(), /^Mais/, "Copiar links internos");
     await settle(2);
     expect(copied[0]?.split("\n")).toHaveLength(2);
     await click(within(bar()).getByRole("button", { name: "Baixar" }));

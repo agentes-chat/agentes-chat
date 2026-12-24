@@ -153,7 +153,7 @@ describe("a help request opens the agent's browser in its card", () => {
     expect(within(top).queryByRole("button", { name: "Devolver" })).toBeNull();
     const field = within(card).getByRole("textbox", { name: "Texto para a página" }) as HTMLInputElement;
     // Nothing marked yet: the field says where to start, the line before it only its pointer.
-    expect(field.placeholder).toBe("Toque num campo da página e digite aqui");
+    expect(field.placeholder).toBe("Toque num campo");
     expect(card.querySelector(".brw-tfield__to")?.textContent).toBe("");
     // The address bar is always at the page's top, as a browser's own: nothing toggles it.
     expect(card.querySelector(".brw-go")?.nextElementSibling?.classList.contains("brw-ac__body")).toBe(true);

@@ -14715,7 +14715,7 @@
     "value": "Ask {{name}} something"
   },
   "home.ask.label": {
-    "value": "Message to {{name}}"
+    "value": "Message {{name}}"
   },
   "home.ask.agent": {
     "value": "Agent"
@@ -29865,7 +29865,7 @@
     "value": "Only some people"
   },
   "audience.modeText.everyone": {
-    "value": "Anyone in the workspace can call {{name}}."
+    "value": "Anyone in the workspace can talk to {{name}}."
   },
   "audience.modeText.people": {
     "value": "Pick the people and roles that can talk to {{name}}."
@@ -29880,7 +29880,7 @@
     "value": "Only whoever holds {{role}} talks to {{name}}. What {{name}} sends someone arrives as a direct message, with {{role}}'s name."
   },
   "audience.modeText.everyonePersonal": {
-    "value": "Anyone here can call {{name}}."
+    "value": "Anyone here can talk to {{name}}."
   },
   "audience.modeText.peoplePersonal": {
     "value": "Pick the people who can talk to {{name}}."
@@ -31341,7 +31341,7 @@
     "value": "Try again"
   },
   "codeSessions.view.githubAccess": {
-    "value": "This workspace has no access to this repository. Connect it in Settings › Apps."
+    "value": "This workspace has no access to this repository. Connect GitHub in the app store."
   },
   "codeSessions.leave.title": {
     "value": "Leave without saving?"
@@ -32702,7 +32702,7 @@
     "value": "Keep what the team needs to know"
   },
   "wiki.emptyText": {
-    "value": "Start with one page. A structure that tends to work:"
+    "value": "Start with one page, or with a structure that tends to work: Overview, How we work and Glossary."
   },
   "wiki.emptyViewer": {
     "value": "Whoever edits the wiki creates pages, and they show up here."
@@ -33359,7 +33359,7 @@
     "value": "Who sees it: {{who}}"
   },
   "wiki.access.everyone": {
-    "value": "The whole workspace"
+    "value": "Everyone in the workspace"
   },
   "wiki.access.everyoneHint": {
     "value": "Any member and any agent with access to the wiki read this page."
@@ -35471,7 +35471,7 @@
     "value": "Clear selection"
   },
   "drive.copyLinks": {
-    "value": "Copy links"
+    "value": "Copy internal links"
   },
   "drive.linksCopied": {
     "value": {
@@ -55285,7 +55285,7 @@
     "value": "Type into the marked field"
   },
   "browser.inCard.typePlaceholderTouch": {
-    "value": "Tap a field on the page and type here"
+    "value": "Tap a field"
   },
   "browser.inCard.typePlaceholderSecret": {
     "value": "Password for the marked field"
@@ -59284,6 +59284,9 @@
   "agentPackage.onlyWith": {
     "value": "Only with {{name}}"
   },
+  "agentPackage.lastAgent": {
+    "value": "A package needs at least one agent"
+  },
   "publicLink.title": {
     "value": "Public link"
   },
@@ -59411,7 +59414,7 @@
     "value": "Remove {{name}}"
   },
   "share.copyLink": {
-    "value": "Copy link"
+    "value": "Copy internal link"
   },
   "share.copied": {
     "value": "Link copied."

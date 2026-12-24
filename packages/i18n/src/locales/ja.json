@@ -11824,13 +11824,13 @@
       "peoplePersonal": "一部の人のみ"
     },
     "modeText": {
-      "everyone": "ワークスペースの誰でも{{name}}を呼べます。",
+      "everyone": "ワークスペースの誰でも{{name}}と話せます。",
       "people": "{{name}}と話せる人とロールを選んでください。",
       "owner": "{{name}}と話せるのは{{owner}}だけです。{{name}}が誰かに送るものは、{{owner}}の名前つきのダイレクトメッセージとして届きます。",
       "noOwner": "このオプションを使うにはオーナーを設定してください。",
       "ownerRole": "{{name}}と話せるのは{{role}}ロールを持つ人だけです。{{name}}が誰かに送るものは、{{role}}の名前つきのダイレクトメッセージとして届きます。",
       "ownerRole_female": "{{name}}と話せるのは{{role}}ロールを持つ人だけです。{{name}}が誰かに送るものは、{{role}}の名前つきのダイレクトメッセージとして届きます。",
-      "everyonePersonal": "ここにいる誰でも{{name}}を呼べます。",
+      "everyonePersonal": "ここにいる誰でも{{name}}と話せます。",
       "peoplePersonal": "{{name}}と話せる人を選んでください。"
     },
     "people": "人",
@@ -12410,7 +12410,7 @@
       "closeDirty_other": "開いている{{count}}個のファイルに保存していない変更があります。閉じると失われます。",
       "failed": "ワークツリーを準備できませんでした。",
       "retry": "もう一度試す",
-      "githubAccess": "このワークスペースはこのリポジトリにアクセスできません。設定 › アプリで接続してください。"
+      "githubAccess": "このワークスペースはこのリポジトリにアクセスできません。アプリストアでGitHubを接続してください。"
     },
     "leave": {
       "title": "保存せずに移動しますか？",
@@ -13007,7 +13007,7 @@
     "tags": "タグ",
     "recent": "最近編集したページ",
     "emptyTitle": "チームが知っておくべきことを残しましょう",
-    "emptyText": "まずは1ページから始めましょう。うまくいきやすい構成:",
+    "emptyText": "まずは1ページから、またはうまくいきやすい構成から始めましょう: 概要、仕事の進め方、用語集。",
     "emptyViewer": "Wikiを編集できる人がページを作ると、ここに表示されます。",
     "useStarter": "おすすめの構成を使う",
     "starterPages": {
@@ -13228,7 +13228,7 @@
     "editedWhen": "{{when}}に編集",
     "access": {
       "label": "閲覧できる人：{{who}}",
-      "everyone": "ワークスペース全体",
+      "everyone": "ワークスペースの全員",
       "everyoneHint": "Wikiにアクセスできるメンバーとエージェントは全員このページを読めます。",
       "peopleAnd": "全員と{{agents}}",
       "peopleOnly": "全員（エージェントなし）",
@@ -14031,7 +14031,7 @@
     "selection": "選択中",
     "selected_other": "{{count}}件を選択中",
     "clearSelection": "選択を解除",
-    "copyLinks": "リンクをコピー",
+    "copyLinks": "内部リンクをコピー",
     "linksCopied_other": "{{count}}件のリンクをコピーしました。",
     "moveToTrash": "ゴミ箱に移動",
     "details": "{{title}}の詳細",
@@ -22020,7 +22020,7 @@
       "touchHint": "1本指でドラッグ、2本指でスクロール",
       "targetMarked": "マークした欄",
       "typePlaceholder": "マークした欄に入力",
-      "typePlaceholderTouch": "ページ上の欄をタップして、ここに入力",
+      "typePlaceholderTouch": "欄をタップ",
       "typePlaceholderSecret": "マークした欄のパスワード",
       "keysLabel": "キー",
       "secureOn": "テキストを表示",
@@ -23649,7 +23649,8 @@
     "skillsOf": "スキル: {{names}}",
     "withBoard": "ボードと一緒に追加されます",
     "nobody": "担当者なし",
-    "onlyWith": "{{name}}を含める場合のみ"
+    "onlyWith": "{{name}}を含める場合のみ",
+    "lastAgent": "パッケージにはエージェントが1つ以上必要です"
   },
   "publicLink": {
     "title": "公開リンク",
@@ -23696,7 +23697,7 @@
     "agent": "エージェント",
     "role": "ロール",
     "remove": "{{name}}を外す",
-    "copyLink": "リンクをコピー",
+    "copyLink": "内部リンクをコピー",
     "copied": "リンクをコピーしました。",
     "onlyHere": "この会話にいない人はリンクを開けません。",
     "readOnly": "見られる人を変更できるのは、この会話の参加者だけです。",

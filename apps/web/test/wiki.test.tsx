@@ -382,7 +382,7 @@ describe("the wiki", () => {
     const bar = document.querySelector(".wiki-top") as HTMLElement;
     expect(within(bar).getByRole("button", { name: /^Editar/ })).toBeTruthy();
     expect(within(bar).getByRole("button", { name: "Mais ações" })).toBeTruthy();
-    expect(screen().getByRole("button", { name: "Quem vê: Todo o workspace" })).toBeTruthy();
+    expect(screen().getByRole("button", { name: "Quem vê: Todos do workspace" })).toBeTruthy();
     expect(screen().getByRole("region", { name: "Sobre a página" })).toBeTruthy();
   });
 

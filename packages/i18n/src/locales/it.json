@@ -12793,8 +12793,8 @@
       "peoplePersonal": "Solo alcune persone"
     },
     "modeText": {
-      "everyone": "Chiunque nello spazio di lavoro può chiamare {{name}}.",
-      "everyone_female": "Chiunque nello spazio di lavoro può chiamare {{name}}.",
+      "everyone": "Chiunque nello spazio di lavoro può parlare con {{name}}.",
+      "everyone_female": "Chiunque nello spazio di lavoro può parlare con {{name}}.",
       "people": "Scegli le persone e i ruoli che possono parlare con {{name}}.",
       "people_female": "Scegli le persone e i ruoli che possono parlare con {{name}}.",
       "owner": "Solo {{owner}} parla con {{name}}. Ciò che {{name}} manda a qualcuno arriva come messaggio diretto, con il nome di {{owner}}.",
@@ -12802,8 +12802,8 @@
       "noOwner": "Imposta un proprietario per usare questa opzione.",
       "ownerRole": "Solo chi ha il ruolo {{role}} parla con {{name}}. Ciò che {{name}} manda a qualcuno arriva come messaggio diretto, con il nome di {{role}}.",
       "ownerRole_female": "Solo chi ha il ruolo {{role}} parla con {{name}}. Ciò che {{name}} manda a qualcuno arriva come messaggio diretto, con il nome di {{role}}.",
-      "everyonePersonal": "Chiunque qui può chiamare {{name}}.",
-      "everyonePersonal_female": "Chiunque qui può chiamare {{name}}.",
+      "everyonePersonal": "Chiunque qui può parlare con {{name}}.",
+      "everyonePersonal_female": "Chiunque qui può parlare con {{name}}.",
       "peoplePersonal": "Scegli le persone che possono parlare con {{name}}.",
       "peoplePersonal_female": "Scegli le persone che possono parlare con {{name}}."
     },
@@ -13406,7 +13406,7 @@
       "closeDirty_other": "{{count}} file aperti hanno modifiche che non hai salvato. Andranno perse alla chiusura.",
       "failed": "Non è stato possibile preparare il worktree.",
       "retry": "Riprova",
-      "githubAccess": "Questo workspace non ha accesso a questo repository. Collegalo in Impostazioni › App."
+      "githubAccess": "Questo workspace non ha accesso a questo repository. Collega GitHub nello store di app."
     },
     "leave": {
       "title": "Uscire senza salvare?",
@@ -14031,7 +14031,7 @@
     "tags": "Tag",
     "recent": "Modificate di recente",
     "emptyTitle": "Conserva ciò che il team deve sapere",
-    "emptyText": "Inizia con una pagina. Una struttura che di solito funziona:",
+    "emptyText": "Inizia con una pagina o con una struttura che di solito funziona: Panoramica, Come lavoriamo e Glossario.",
     "emptyViewer": "Chi modifica il wiki crea le pagine, e compaiono qui.",
     "useStarter": "Usa la struttura suggerita",
     "starterPages": {
@@ -14276,7 +14276,7 @@
     "editedWhen": "ha modificato {{when}}",
     "access": {
       "label": "Chi la vede: {{who}}",
-      "everyone": "Tutto lo spazio di lavoro",
+      "everyone": "Tutti nello spazio di lavoro",
       "everyoneHint": "Qualsiasi membro e qualsiasi agente con accesso al wiki leggono questa pagina.",
       "peopleAnd": "Tutte le persone e {{agents}}",
       "peopleOnly": "Tutte le persone, nessun agente",
@@ -15170,7 +15170,7 @@
     "selected_many": "{{count}} selezionati",
     "selected_other": "{{count}} selezionati",
     "clearSelection": "Annulla selezione",
-    "copyLinks": "Copia link",
+    "copyLinks": "Copia link interni",
     "linksCopied_one": "Link copiato.",
     "linksCopied_many": "{{count}} link copiati.",
     "linksCopied_other": "{{count}} link copiati.",
@@ -23449,7 +23449,7 @@
       "touchHint": "Trascina con un dito. Scorri con due",
       "targetMarked": "Campo evidenziato",
       "typePlaceholder": "Scrivi nel campo evidenziato",
-      "typePlaceholderTouch": "Tocca un campo della pagina e scrivi qui",
+      "typePlaceholderTouch": "Tocca un campo",
       "typePlaceholderSecret": "Password per il campo evidenziato",
       "keysLabel": "Tasti",
       "secureOn": "Mostra il testo",
@@ -25232,7 +25232,8 @@
     "skillsOf": "Skill: {{names}}",
     "withBoard": "Arriva con la bacheca",
     "nobody": "Senza responsabile",
-    "onlyWith": "Solo con {{name}}"
+    "onlyWith": "Solo con {{name}}",
+    "lastAgent": "Un pacchetto ha bisogno di almeno un agente"
   },
   "publicLink": {
     "title": "Link pubblico",
@@ -25279,7 +25280,7 @@
     "agent": "Agente",
     "role": "Ruolo",
     "remove": "Togli {{name}}",
-    "copyLink": "Copia link",
+    "copyLink": "Copia link interno",
     "copied": "Link copiato.",
     "onlyHere": "Chi non è in questa conversazione non aprirà il link.",
     "readOnly": "Solo chi è in questa conversazione può cambiare chi lo vede.",

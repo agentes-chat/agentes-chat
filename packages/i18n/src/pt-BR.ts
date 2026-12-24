@@ -13121,8 +13121,8 @@ export const ptBR = {
       peoplePersonal: "Só algumas pessoas",
     },
     modeText: {
-      everyone: "Qualquer pessoa do workspace pode chamar o {{name}}.",
-      everyone_female: "Qualquer pessoa do workspace pode chamar a {{name}}.",
+      everyone: "Qualquer pessoa do workspace pode falar com o {{name}}.",
+      everyone_female: "Qualquer pessoa do workspace pode falar com a {{name}}.",
       people: "Escolha as pessoas e os cargos que podem falar com o {{name}}.",
       people_female: "Escolha as pessoas e os cargos que podem falar com a {{name}}.",
       owner:
@@ -13134,8 +13134,8 @@ export const ptBR = {
         "Só quem tem {{role}} fala com o {{name}}. O que ele manda a alguém chega como mensagem direta, com o nome de {{role}}.",
       ownerRole_female:
         "Só quem tem {{role}} fala com a {{name}}. O que ela manda a alguém chega como mensagem direta, com o nome de {{role}}.",
-      everyonePersonal: "Qualquer pessoa daqui pode chamar o {{name}}.",
-      everyonePersonal_female: "Qualquer pessoa daqui pode chamar a {{name}}.",
+      everyonePersonal: "Qualquer pessoa daqui pode falar com o {{name}}.",
+      everyonePersonal_female: "Qualquer pessoa daqui pode falar com a {{name}}.",
       peoplePersonal: "Escolha as pessoas que podem falar com o {{name}}.",
       peoplePersonal_female: "Escolha as pessoas que podem falar com a {{name}}.",
     },
@@ -13793,7 +13793,7 @@ export const ptBR = {
       closeDirty_other: "{{count}} arquivos abertos têm mudanças que você não salvou. Elas se perdem ao fechar.",
       failed: "Não deu para preparar a worktree.",
       retry: "Tentar de novo",
-      githubAccess: "Este workspace não tem acesso a esse repositório. Conecte-o em Configurações › Aplicativos.",
+      githubAccess: "Este workspace não tem acesso a esse repositório. Conecte o GitHub na loja de apps.",
     },
     leave: {
       /** Asked before leaving the session's page while open files have changes not saved. */
@@ -14485,7 +14485,8 @@ export const ptBR = {
     tags: "Tags",
     recent: "Editadas recentemente",
     emptyTitle: "Guarde o que o time precisa saber",
-    emptyText: "Comece com uma página. Uma estrutura que costuma funcionar:",
+    emptyText:
+      "Comece com uma página ou com uma estrutura que costuma funcionar: Visão geral, Como trabalhamos e Glossário.",
     emptyViewer: "Quem edita a wiki cria as páginas, e elas aparecem aqui.",
     useStarter: "Usar a estrutura sugerida",
     starterPages: {
@@ -14723,7 +14724,7 @@ export const ptBR = {
     editedWhen: "editou {{when}}",
     access: {
       label: "Quem vê: {{who}}",
-      everyone: "Todo o workspace",
+      everyone: "Todos do workspace",
       everyoneHint: "Qualquer membro e qualquer agente com acesso à wiki leem esta página.",
       peopleAnd: "Todas as pessoas e {{agents}}",
       peopleOnly: "Todas as pessoas, sem agentes",
@@ -15599,7 +15600,7 @@ export const ptBR = {
     selected_one: "{{count}} selecionado",
     selected_other: "{{count}} selecionados",
     clearSelection: "Limpar seleção",
-    copyLinks: "Copiar links",
+    copyLinks: "Copiar links internos",
     linksCopied_one: "Link copiado.",
     linksCopied_other: "{{count}} links copiados.",
     moveToTrash: "Mover para a lixeira",
@@ -23923,7 +23924,7 @@ export const ptBR = {
       touchHint: "Arraste com um dedo. Role com dois",
       targetMarked: "Campo marcado",
       typePlaceholder: "Digite no campo marcado",
-      typePlaceholderTouch: "Toque num campo da página e digite aqui",
+      typePlaceholderTouch: "Toque num campo",
       typePlaceholderSecret: "Senha do campo marcado",
       keysLabel: "Teclas",
       secureOn: "Mostrar o texto",
@@ -25800,6 +25801,7 @@ export const ptBR = {
     withBoard: "Vem com o quadro",
     nobody: "Sem responsável",
     onlyWith: "Só vem com {{name}}",
+    lastAgent: "Um pacote precisa de ao menos um agente",
   },
   publicLink: {
     title: "Link público",
@@ -25849,7 +25851,7 @@ export const ptBR = {
     agent: "Agente",
     role: "Cargo",
     remove: "Tirar {{name}}",
-    copyLink: "Copiar link",
+    copyLink: "Copiar link interno",
     copied: "Link copiado.",
     /** Ao lado de Copiar link enquanto só uma conversa privada vê o arquivo. */
     onlyHere: "Quem não está nesta conversa não vai abrir o link.",

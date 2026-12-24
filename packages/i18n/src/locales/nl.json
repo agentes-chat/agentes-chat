@@ -12368,8 +12368,8 @@
       "peoplePersonal": "Alleen bepaalde mensen"
     },
     "modeText": {
-      "everyone": "Iedereen in de werkruimte kan {{name}} roepen.",
-      "everyone_female": "Iedereen in de werkruimte kan {{name}} roepen.",
+      "everyone": "Iedereen in de werkruimte kan met {{name}} praten.",
+      "everyone_female": "Iedereen in de werkruimte kan met {{name}} praten.",
       "people": "Kies de mensen en rollen die met {{name}} mogen praten.",
       "people_female": "Kies de mensen en rollen die met {{name}} mogen praten.",
       "owner": "Alleen {{owner}} praat met {{name}}. Wat {{name}} iemand stuurt, komt aan als direct bericht, met de naam van {{owner}}.",
@@ -12377,8 +12377,8 @@
       "noOwner": "Stel een eigenaar in om deze optie te gebruiken.",
       "ownerRole": "Alleen wie de rol {{role}} heeft, praat met {{name}}. Wat {{name}} iemand stuurt, komt aan als direct bericht, met de naam van {{role}}.",
       "ownerRole_female": "Alleen wie de rol {{role}} heeft, praat met {{name}}. Wat {{name}} iemand stuurt, komt aan als direct bericht, met de naam van {{role}}.",
-      "everyonePersonal": "Iedereen hier kan {{name}} roepen.",
-      "everyonePersonal_female": "Iedereen hier kan {{name}} roepen.",
+      "everyonePersonal": "Iedereen hier kan met {{name}} praten.",
+      "everyonePersonal_female": "Iedereen hier kan met {{name}} praten.",
       "peoplePersonal": "Kies de mensen die met {{name}} mogen praten.",
       "peoplePersonal_female": "Kies de mensen die met {{name}} mogen praten."
     },
@@ -12977,7 +12977,7 @@
       "closeDirty_other": "{{count}} geopende bestanden hebben wijzigingen die je niet hebt opgeslagen. Die gaan verloren bij het sluiten.",
       "failed": "De worktree kon niet worden voorbereid.",
       "retry": "Opnieuw proberen",
-      "githubAccess": "Deze workspace heeft geen toegang tot deze repository. Verbind hem in Instellingen › Apps."
+      "githubAccess": "Deze workspace heeft geen toegang tot deze repository. Verbind GitHub in de appwinkel."
     },
     "leave": {
       "title": "Weggaan zonder op te slaan?",
@@ -13588,7 +13588,7 @@
     "tags": "Tags",
     "recent": "Recent bewerkt",
     "emptyTitle": "Bewaar wat het team moet weten",
-    "emptyText": "Begin met één pagina. Een structuur die meestal werkt:",
+    "emptyText": "Begin met één pagina, of met een structuur die meestal werkt: Overzicht, Hoe we werken en Woordenlijst.",
     "emptyViewer": "Wie de wiki bewerkt, maakt pagina's, en ze verschijnen hier.",
     "useStarter": "De voorgestelde structuur gebruiken",
     "starterPages": {
@@ -13828,7 +13828,7 @@
     "editedWhen": "heeft {{when}} bewerkt",
     "access": {
       "label": "Wie haar ziet: {{who}}",
-      "everyone": "De hele werkruimte",
+      "everyone": "Iedereen in de werkruimte",
       "everyoneHint": "Elk lid en elke agent met toegang tot de wiki leest deze pagina.",
       "peopleAnd": "Iedereen en {{agents}}",
       "peopleOnly": "Iedereen, geen agents",
@@ -14684,7 +14684,7 @@
     "selected_one": "{{count}} geselecteerd",
     "selected_other": "{{count}} geselecteerd",
     "clearSelection": "Selectie wissen",
-    "copyLinks": "Links kopiëren",
+    "copyLinks": "Interne links kopiëren",
     "linksCopied_one": "Link gekopieerd.",
     "linksCopied_other": "{{count}} links gekopieerd.",
     "moveToTrash": "Naar prullenbak",
@@ -22835,7 +22835,7 @@
       "touchHint": "Sleep met één vinger. Scroll met twee",
       "targetMarked": "Gemarkeerd veld",
       "typePlaceholder": "Typ in het gemarkeerde veld",
-      "typePlaceholderTouch": "Tik op een veld op de pagina en typ hier",
+      "typePlaceholderTouch": "Tik op een veld",
       "typePlaceholderSecret": "Wachtwoord voor het gemarkeerde veld",
       "keysLabel": "Toetsen",
       "secureOn": "Tekst tonen",
@@ -24582,7 +24582,8 @@
     "skillsOf": "Skills: {{names}}",
     "withBoard": "Komt met het bord",
     "nobody": "Niemand toegewezen",
-    "onlyWith": "Alleen met {{name}}"
+    "onlyWith": "Alleen met {{name}}",
+    "lastAgent": "Een pakket heeft minstens één agent nodig"
   },
   "publicLink": {
     "title": "Openbare link",
@@ -24629,7 +24630,7 @@
     "agent": "Agent",
     "role": "Rol",
     "remove": "{{name}} verwijderen",
-    "copyLink": "Link kopiëren",
+    "copyLink": "Interne link kopiëren",
     "copied": "Link gekopieerd.",
     "onlyHere": "Wie niet in dit gesprek zit, kan de link niet openen.",
     "readOnly": "Alleen mensen in dit gesprek kunnen wijzigen wie het ziet.",

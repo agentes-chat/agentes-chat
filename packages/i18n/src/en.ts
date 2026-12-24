@@ -6873,7 +6873,7 @@ export const en = {
     ask: {
       title: "Ask an agent",
       placeholder: "Ask {{name}} something",
-      label: "Message to {{name}}",
+      label: "Message {{name}}",
       agent: "Agent",
       send: "Send",
     },
@@ -13448,14 +13448,14 @@ export const en = {
       peoplePersonal: "Only some people",
     },
     modeText: {
-      everyone: "Anyone in the workspace can call {{name}}.",
+      everyone: "Anyone in the workspace can talk to {{name}}.",
       people: "Pick the people and roles that can talk to {{name}}.",
       owner:
         "Only {{owner}} talks to {{name}}. What {{name}} sends someone arrives as a direct message, with {{owner}}'s name.",
       noOwner: "Set an owner to use this option.",
       ownerRole:
         "Only whoever holds {{role}} talks to {{name}}. What {{name}} sends someone arrives as a direct message, with {{role}}'s name.",
-      everyonePersonal: "Anyone here can call {{name}}.",
+      everyonePersonal: "Anyone here can talk to {{name}}.",
       peoplePersonal: "Pick the people who can talk to {{name}}.",
     },
     people: "People",
@@ -14115,7 +14115,7 @@ export const en = {
       closeDirty_other: "{{count}} open files have changes you didn't save. They're lost when it closes.",
       failed: "The worktree couldn't be prepared.",
       retry: "Try again",
-      githubAccess: "This workspace has no access to this repository. Connect it in Settings › Apps.",
+      githubAccess: "This workspace has no access to this repository. Connect GitHub in the app store.",
     },
     leave: {
       /** Asked before leaving the session's page while open files have changes not saved. */
@@ -14810,7 +14810,7 @@ export const en = {
     tags: "Tags",
     recent: "Recently edited",
     emptyTitle: "Keep what the team needs to know",
-    emptyText: "Start with one page. A structure that tends to work:",
+    emptyText: "Start with one page, or with a structure that tends to work: Overview, How we work and Glossary.",
     emptyViewer: "Whoever edits the wiki creates pages, and they show up here.",
     useStarter: "Use the suggested structure",
     starterPages: {
@@ -15049,7 +15049,7 @@ export const en = {
     editedWhen: "edited {{when}}",
     access: {
       label: "Who sees it: {{who}}",
-      everyone: "The whole workspace",
+      everyone: "Everyone in the workspace",
       everyoneHint: "Any member and any agent with access to the wiki read this page.",
       peopleAnd: "Everyone and {{agents}}",
       peopleOnly: "Everyone, no agents",
@@ -15952,7 +15952,7 @@ export const en = {
     selected_one: "{{count}} selected",
     selected_other: "{{count}} selected",
     clearSelection: "Clear selection",
-    copyLinks: "Copy links",
+    copyLinks: "Copy internal links",
     linksCopied_one: "Link copied.",
     linksCopied_other: "{{count}} links copied.",
     moveToTrash: "Move to trash",
@@ -19494,7 +19494,8 @@ export const en = {
       fileRequired: "Choose a file to upload.",
       fileNameRequired: "The file needs a name.",
       notFound: "This file no longer exists or you don't have access.",
-      deleteForbidden: "Only whoever created it, whoever asked the agent, the agent's owner or an admin can delete this.",
+      deleteForbidden:
+        "Only whoever created it, whoever asked the agent, the agent's owner or an admin can delete this.",
       restoreForbidden: "Only whoever could delete it can restore it.",
       versionNotFound: "This version of the file doesn't exist.",
       formatUnavailable: "This file can't be saved in that format.",
@@ -22752,7 +22753,8 @@ export const en = {
     lastUpdate: "Last update",
     shareEveryone: "Show to everyone",
     shared: "Everyone in the workspace sees this card now",
-    shareFailed: "Couldn't show this card to everyone. Only whoever asked for the work, whoever made the card or an admin can.",
+    shareFailed:
+      "Couldn't show this card to everyone. Only whoever asked for the work, whoever made the card or an admin can.",
     stopFailed: "Couldn't stop it. Only whoever asked, the agent's owner or an admin can.",
     autoUpdate: "Still on it ({{duration}}).",
     autoUpdateNow: "Now: {{now}}.",
@@ -24626,7 +24628,7 @@ export const en = {
       touchHint: "Drag with one finger. Scroll with two",
       targetMarked: "Marked field",
       typePlaceholder: "Type into the marked field",
-      typePlaceholderTouch: "Tap a field on the page and type here",
+      typePlaceholderTouch: "Tap a field",
       typePlaceholderSecret: "Password for the marked field",
       keysLabel: "Keys",
       secureOn: "Show the text",
@@ -26536,6 +26538,8 @@ export const en = {
     nobody: "No one assigned",
     /** A routine's line in the review when the agent it runs on is left out. */
     onlyWith: "Only with {{name}}",
+    /** After an agent's line in the review, where it is the last one still in: its box can't be unchecked. */
+    lastAgent: "A package needs at least one agent",
   },
   publicLink: {
     title: "Public link",
@@ -26585,7 +26589,7 @@ export const en = {
     agent: "Agent",
     role: "Role",
     remove: "Remove {{name}}",
-    copyLink: "Copy link",
+    copyLink: "Copy internal link",
     copied: "Link copied.",
     /** Beside Copiar link while only a private conversation sees the file. */
     onlyHere: "People outside this conversation won't open the link.",

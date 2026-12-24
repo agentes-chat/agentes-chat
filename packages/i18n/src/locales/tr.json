@@ -12252,13 +12252,13 @@
       "peoplePersonal": "Yalnızca bazı kişiler"
     },
     "modeText": {
-      "everyone": "Çalışma alanındaki herkes {{name}} ajanına seslenebilir.",
+      "everyone": "Çalışma alanındaki herkes {{name}} ile konuşabilir.",
       "people": "{{name}} ile konuşabilecek kişileri ve rolleri seçin.",
       "owner": "{{name}} ile yalnızca {{owner}} konuşur. {{name}} birine bir şey gönderdiğinde, {{owner}} adıyla doğrudan mesaj olarak gelir.",
       "noOwner": "Bu seçeneği kullanmak için bir sahip belirleyin.",
       "ownerRole": "{{name}} ile yalnızca {{role}} rolüne sahip olanlar konuşur. {{name}} birine bir şey gönderdiğinde, {{role}} adıyla doğrudan mesaj olarak gelir.",
       "ownerRole_female": "{{name}} ile yalnızca {{role}} rolüne sahip olanlar konuşur. {{name}} birine bir şey gönderdiğinde, {{role}} adıyla doğrudan mesaj olarak gelir.",
-      "everyonePersonal": "Buradaki herkes {{name}} ajanına seslenebilir.",
+      "everyonePersonal": "Buradaki herkes {{name}} ile konuşabilir.",
       "peoplePersonal": "{{name}} ile konuşabilecek kişileri seçin."
     },
     "people": "Kişiler",
@@ -12842,7 +12842,7 @@
       "closeDirty_other": "Açık {{count}} dosyada kaydetmediğiniz değişiklikler var. Kapatınca kaybolur.",
       "failed": "Worktree hazırlanamadı.",
       "retry": "Tekrar dene",
-      "githubAccess": "Bu çalışma alanının bu depoya erişimi yok. Ayarlar › Uygulamalar’dan bağlayın."
+      "githubAccess": "Bu çalışma alanının bu depoya erişimi yok. GitHub'ı uygulama mağazasından bağlayın."
     },
     "leave": {
       "title": "Kaydetmeden çıkılsın mı?",
@@ -13453,7 +13453,7 @@
     "tags": "Etiketler",
     "recent": "Son düzenlenenler",
     "emptyTitle": "Ekibin bilmesi gerekenleri saklayın",
-    "emptyText": "Bir sayfayla başlayın. Genelde işe yarayan bir yapı:",
+    "emptyText": "Bir sayfayla ya da genelde işe yarayan bir yapıyla başlayın: Genel bakış, Nasıl çalışıyoruz ve Sözlük.",
     "emptyViewer": "Wiki'yi düzenleyen kişi sayfaları oluşturur ve burada görünürler.",
     "useStarter": "Önerilen yapıyı kullan",
     "starterPages": {
@@ -13693,7 +13693,7 @@
     "editedWhen": "{{when}} düzenledi",
     "access": {
       "label": "Kimler görüyor: {{who}}",
-      "everyone": "Tüm çalışma alanı",
+      "everyone": "Çalışma alanındaki herkes",
       "everyoneHint": "Wiki erişimi olan her üye ve her ajan bu sayfayı okur.",
       "peopleAnd": "Herkes ve {{agents}}",
       "peopleOnly": "Herkes, ajanlar hariç",
@@ -14546,7 +14546,7 @@
     "selected_one": "{{count}} seçildi",
     "selected_other": "{{count}} seçildi",
     "clearSelection": "Seçimi temizle",
-    "copyLinks": "Bağlantıları kopyala",
+    "copyLinks": "Dahili bağlantıları kopyala",
     "linksCopied_one": "Bağlantı kopyalandı.",
     "linksCopied_other": "{{count}} bağlantı kopyalandı.",
     "moveToTrash": "Çöp kutusuna taşı",
@@ -22657,7 +22657,7 @@
       "touchHint": "Tek parmakla sürükleyin. İki parmakla kaydırın",
       "targetMarked": "İşaretli alan",
       "typePlaceholder": "İşaretli alana yazın",
-      "typePlaceholderTouch": "Sayfada bir alana dokunun ve buraya yazın",
+      "typePlaceholderTouch": "Bir alana dokunun",
       "typePlaceholderSecret": "İşaretli alanın şifresi",
       "keysLabel": "Tuşlar",
       "secureOn": "Metni göster",
@@ -24324,7 +24324,8 @@
     "skillsOf": "Beceriler: {{names}}",
     "withBoard": "Panoyla birlikte gelir",
     "nobody": "Atanan kimse yok",
-    "onlyWith": "Yalnızca {{name}} ile"
+    "onlyWith": "Yalnızca {{name}} ile",
+    "lastAgent": "Bir pakette en az bir ajan olmalı"
   },
   "publicLink": {
     "title": "Herkese açık bağlantı",
@@ -24371,7 +24372,7 @@
     "agent": "Ajan",
     "role": "Rol",
     "remove": "{{name}} kişisini çıkar",
-    "copyLink": "Bağlantıyı kopyala",
+    "copyLink": "Dahili bağlantıyı kopyala",
     "copied": "Bağlantı kopyalandı.",
     "onlyHere": "Bu sohbette olmayanlar bağlantıyı açamaz.",
     "readOnly": "Kimlerin göreceğini yalnızca bu sohbettekiler değiştirebilir.",

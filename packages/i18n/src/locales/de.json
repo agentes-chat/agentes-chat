@@ -12319,13 +12319,13 @@
       "peoplePersonal": "Nur bestimmte Personen"
     },
     "modeText": {
-      "everyone": "Alle im Workspace können {{name}} rufen.",
+      "everyone": "Alle im Workspace können mit {{name}} schreiben.",
       "people": "Wähle die Personen und Rollen, die mit {{name}} schreiben dürfen.",
       "owner": "Nur {{owner}} schreibt mit {{name}}. Was {{name}} jemandem schickt, kommt als Direktnachricht an, mit dem Namen von {{owner}}.",
       "noOwner": "Leg einen Inhaber fest, um diese Option zu nutzen.",
       "ownerRole": "Nur Personen mit der Rolle {{role}} schreiben mit {{name}}. Was {{name}} jemandem schickt, kommt als Direktnachricht an, mit dem Namen von {{role}}.",
       "ownerRole_female": "Nur Personen mit der Rolle {{role}} schreiben mit {{name}}. Was {{name}} jemandem schickt, kommt als Direktnachricht an, mit dem Namen von {{role}}.",
-      "everyonePersonal": "Alle hier können {{name}} rufen.",
+      "everyonePersonal": "Alle hier können mit {{name}} schreiben.",
       "peoplePersonal": "Wähle die Personen, die mit {{name}} schreiben dürfen."
     },
     "people": "Personen",
@@ -12911,7 +12911,7 @@
       "closeDirty_other": "{{count}} geöffnete Dateien haben Änderungen, die du nicht gespeichert hast. Sie gehen beim Schließen verloren.",
       "failed": "Der Worktree konnte nicht vorbereitet werden.",
       "retry": "Erneut versuchen",
-      "githubAccess": "Dieser Workspace hat keinen Zugriff auf dieses Repository. Verbinde es unter Einstellungen › Apps."
+      "githubAccess": "Dieser Workspace hat keinen Zugriff auf dieses Repository. Verbinde GitHub im App-Store."
     },
     "leave": {
       "title": "Ohne Speichern verlassen?",
@@ -13522,7 +13522,7 @@
     "tags": "Tags",
     "recent": "Kürzlich bearbeitet",
     "emptyTitle": "Halte fest, was das Team wissen muss",
-    "emptyText": "Fang mit einer Seite an. Eine Struktur, die meist gut funktioniert:",
+    "emptyText": "Fang mit einer Seite an oder mit einer Struktur, die meist gut funktioniert: Überblick, Wie wir arbeiten und Glossar.",
     "emptyViewer": "Wer das Wiki bearbeitet, erstellt Seiten, und sie erscheinen hier.",
     "useStarter": "Vorgeschlagene Struktur verwenden",
     "starterPages": {
@@ -13762,7 +13762,7 @@
     "editedWhen": "hat {{when}} bearbeitet",
     "access": {
       "label": "Wer sie sieht: {{who}}",
-      "everyone": "Der ganze Workspace",
+      "everyone": "Alle im Workspace",
       "everyoneHint": "Jedes Mitglied und jeder Agent mit Zugriff auf das Wiki liest diese Seite.",
       "peopleAnd": "Alle Personen und {{agents}}",
       "peopleOnly": "Alle Personen, keine Agenten",
@@ -14617,7 +14617,7 @@
     "selected_one": "{{count}} ausgewählt",
     "selected_other": "{{count}} ausgewählt",
     "clearSelection": "Auswahl aufheben",
-    "copyLinks": "Links kopieren",
+    "copyLinks": "Interne Links kopieren",
     "linksCopied_one": "Link kopiert.",
     "linksCopied_other": "{{count}} Links kopiert.",
     "moveToTrash": "In den Papierkorb",
@@ -22737,7 +22737,7 @@
       "touchHint": "Mit einem Finger ziehen. Mit zwei scrollen",
       "targetMarked": "Markiertes Feld",
       "typePlaceholder": "In das markierte Feld tippen",
-      "typePlaceholderTouch": "Tippe auf ein Feld der Seite und schreib hier",
+      "typePlaceholderTouch": "Tippe auf ein Feld",
       "typePlaceholderSecret": "Passwort für das markierte Feld",
       "keysLabel": "Tasten",
       "secureOn": "Text anzeigen",
@@ -24404,7 +24404,8 @@
     "skillsOf": "Skills: {{names}}",
     "withBoard": "Kommt mit dem Board",
     "nobody": "Niemand zugewiesen",
-    "onlyWith": "Nur mit {{name}}"
+    "onlyWith": "Nur mit {{name}}",
+    "lastAgent": "Ein Paket braucht mindestens einen Agenten"
   },
   "publicLink": {
     "title": "Öffentlicher Link",
@@ -24451,7 +24452,7 @@
     "agent": "Agent",
     "role": "Rolle",
     "remove": "{{name}} entfernen",
-    "copyLink": "Link kopieren",
+    "copyLink": "Internen Link kopieren",
     "copied": "Link kopiert.",
     "onlyHere": "Wer nicht in dieser Unterhaltung ist, kann den Link nicht öffnen.",
     "readOnly": "Nur Personen in dieser Unterhaltung können ändern, wer es sieht.",

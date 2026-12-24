@@ -11875,13 +11875,13 @@
       "peoplePersonal": "Hanya beberapa orang"
     },
     "modeText": {
-      "everyone": "Siapa pun di ruang kerja bisa memanggil {{name}}.",
+      "everyone": "Siapa pun di ruang kerja bisa bicara dengan {{name}}.",
       "people": "Pilih orang dan peran yang bisa bicara dengan {{name}}.",
       "owner": "Hanya {{owner}} yang bicara dengan {{name}}. Yang dikirim {{name}} ke orang lain sampai sebagai pesan langsung, dengan nama {{owner}}.",
       "noOwner": "Tetapkan pemilik untuk memakai opsi ini.",
       "ownerRole": "Hanya yang punya peran {{role}} yang bicara dengan {{name}}. Yang dikirim {{name}} ke orang lain sampai sebagai pesan langsung, dengan nama {{role}}.",
       "ownerRole_female": "Hanya yang punya peran {{role}} yang bicara dengan {{name}}. Yang dikirim {{name}} ke orang lain sampai sebagai pesan langsung, dengan nama {{role}}.",
-      "everyonePersonal": "Siapa pun di sini bisa memanggil {{name}}.",
+      "everyonePersonal": "Siapa pun di sini bisa bicara dengan {{name}}.",
       "peoplePersonal": "Pilih orang yang bisa bicara dengan {{name}}."
     },
     "people": "Orang",
@@ -12464,7 +12464,7 @@
       "closeDirty_other": "{{count}} file yang terbuka punya perubahan yang belum kamu simpan. Perubahan itu hilang saat sesi ditutup.",
       "failed": "Worktree tidak bisa disiapkan.",
       "retry": "Coba lagi",
-      "githubAccess": "Workspace ini tidak punya akses ke repositori ini. Hubungkan di Pengaturan › Aplikasi."
+      "githubAccess": "Workspace ini tidak punya akses ke repositori ini. Hubungkan GitHub di toko aplikasi."
     },
     "leave": {
       "title": "Keluar tanpa menyimpan?",
@@ -13061,7 +13061,7 @@
     "tags": "Tag",
     "recent": "Baru diedit",
     "emptyTitle": "Simpan yang perlu diketahui tim",
-    "emptyText": "Mulai dengan satu halaman. Struktur yang biasanya berhasil:",
+    "emptyText": "Mulai dengan satu halaman, atau dengan struktur yang biasanya berhasil: Gambaran umum, Cara kami bekerja, dan Glosarium.",
     "emptyViewer": "Orang yang mengedit wiki membuat halaman, lalu muncul di sini.",
     "useStarter": "Pakai struktur yang disarankan",
     "starterPages": {
@@ -13282,7 +13282,7 @@
     "editedWhen": "mengedit {{when}}",
     "access": {
       "label": "Siapa yang melihat: {{who}}",
-      "everyone": "Seluruh ruang kerja",
+      "everyone": "Semua orang di ruang kerja",
       "everyoneHint": "Setiap anggota dan setiap agen dengan akses ke wiki membaca halaman ini.",
       "peopleAnd": "Semua orang dan {{agents}}",
       "peopleOnly": "Semua orang, tanpa agen",
@@ -14086,7 +14086,7 @@
     "selection": "Pilihan",
     "selected_other": "{{count}} dipilih",
     "clearSelection": "Hapus pilihan",
-    "copyLinks": "Salin tautan",
+    "copyLinks": "Salin tautan internal",
     "linksCopied_other": "{{count}} tautan disalin.",
     "moveToTrash": "Pindahkan ke sampah",
     "details": "Detail {{title}}",
@@ -22075,7 +22075,7 @@
       "touchHint": "Seret dengan satu jari. Gulir dengan dua jari",
       "targetMarked": "Kolom yang ditandai",
       "typePlaceholder": "Ketik di kolom yang ditandai",
-      "typePlaceholderTouch": "Ketuk kolom di halaman lalu ketik di sini",
+      "typePlaceholderTouch": "Ketuk kolom",
       "typePlaceholderSecret": "Kata sandi untuk kolom yang ditandai",
       "keysLabel": "Tombol",
       "secureOn": "Tampilkan teks",
@@ -23750,7 +23750,8 @@
     "skillsOf": "Skill: {{names}}",
     "withBoard": "Ikut bersama papan",
     "nobody": "Tanpa penanggung jawab",
-    "onlyWith": "Hanya bersama {{name}}"
+    "onlyWith": "Hanya bersama {{name}}",
+    "lastAgent": "Paket perlu minimal satu agen"
   },
   "publicLink": {
     "title": "Tautan publik",
@@ -23797,7 +23798,7 @@
     "agent": "Agen",
     "role": "Peran",
     "remove": "Keluarkan {{name}}",
-    "copyLink": "Salin tautan",
+    "copyLink": "Salin tautan internal",
     "copied": "Tautan disalin.",
     "onlyHere": "Orang di luar percakapan ini tidak akan bisa membuka tautannya.",
     "readOnly": "Hanya orang di percakapan ini yang bisa mengubah siapa yang melihatnya.",
