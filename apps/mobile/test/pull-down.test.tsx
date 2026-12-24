@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { useEffect, useState } from "react";
 import type Animated from "react-native-reanimated";
 import { act } from "../../../packages/ui/node_modules/@testing-library/react";
@@ -253,6 +253,33 @@ describe("the iPhone's list pulled down with the finger", () => {
     await finger.to(PULL_HOLDS + 60);
     await finger.lets(PULL_HOLDS + 60);
     expect([got.asked, sent()]).toEqual([1, [-PULL_HOLDS, -PULL_HOLDS]]);
+  });
+
+  test("news that come as the finger lets go take the page back, and nothing brings it down again", async () => {
+    const { finger, loaded, sent } = await bounced();
+    await finger.takes();
+    await finger.to(PULL_ARMS + 10);
+    let next: FrameRequestCallback = () => {};
+    const frames = spyOn(globalThis, "requestAnimationFrame").mockImplementation((run) => {
+      next = run;
+      return 0;
+    });
+    await finger.lets(PULL_ARMS + 10);
+    await loaded();
+    frames.mockRestore();
+    await act(async () => next(0));
+    expect(sent().at(-1)).toBe(0);
+  });
+
+  test("a finger on the page that waits asks for nothing more once the news come under it", async () => {
+    const { got, finger, loaded } = await bounced();
+    await finger.takes();
+    await finger.to(PULL_ARMS);
+    await finger.lets(PULL_ARMS);
+    await finger.takes(PULL_HOLDS);
+    await loaded();
+    await finger.to(PULL_HOLDS);
+    expect(got.asked).toBe(1);
   });
 });
 

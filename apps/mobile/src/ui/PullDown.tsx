@@ -143,13 +143,17 @@ export function useBouncePull({
     const down = -(e.contentOffset.y + top.get());
     if (e.eventName.endsWith("onScrollBeginDrag")) {
       held.set(true);
-      spent.set(false);
+      // A finger on the page that waits asks for nothing more, whenever what it waits for comes.
+      spent.set(armed.get());
     } else if (e.eventName.endsWith("onScrollEndDrag")) {
       held.set(false);
       const flung = (e.targetContentOffset?.y ?? 0) + top.get() > 0;
       if (down <= 0 || flung || !armed.get()) return;
-      // The list starts on its own way back once this is over: from the next frame on it goes to where it waits.
-      globalThis.requestAnimationFrame(() => scrollTo(list, 0, -waits.get(), true));
+      // The list starts on its own way back once this is over: from the next frame on it goes to where it waits, unless
+      // the news came by then.
+      globalThis.requestAnimationFrame(() => {
+        if (armed.get() && !held.get()) scrollTo(list, 0, -waits.get(), true);
+      });
     } else if (held.get() && down >= PULL_ARMS && !spent.get() && !armed.get()) {
       spent.set(true);
       armed.set(true);

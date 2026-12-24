@@ -37,7 +37,7 @@ import { SPACE, TOOL_H } from "@/ui/rhythm";
 import { OnGlass, Rises, useFieldGlass, useFieldSurface } from "@/ui/useFieldSurface";
 import { useLeaving } from "@/ui/useLeaving";
 import { useColors } from "../shared/hooks";
-import { PAST, pastEdges, sightNow } from "./unread-hint";
+import { goesTo, PAST, pastEdges, sightNow } from "./unread-hint";
 
 type Edge = "above" | "below";
 type Spot = ComponentRef<typeof View>;
@@ -178,8 +178,9 @@ export function UnreadHint({
     const from = y.get();
     const now = sightNow(from, screen.get(), sight, lift?.get() ?? 0);
     const row = unreadOutOfView(place(registry?.rows.values() ?? []), now)[edge];
-    // The list's own zero is `top - lead` over the first point in sight of a list at rest.
-    if (row) scroll.current?.scrollTo({ y: from - (top - lead) + scrollToReveal(row, now), animated: !reduced });
+    if (!row) return;
+    const to = goesTo(from, scrollToReveal(row, now), screen.get(), content.get(), sight);
+    scroll.current?.scrollTo({ y: to, animated: !reduced });
   };
   const below = !off && (past & PAST.below) !== 0;
   const above = !off && (past & PAST.above) !== 0;
