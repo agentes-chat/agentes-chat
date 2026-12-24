@@ -18,6 +18,34 @@ const site = Bun.serve({
 });
 const url = `http://localhost:${site.port}/produto`;
 const server = Bun.serve({ port, hostname: "127.0.0.1", idleTimeout: 120, fetch: (r) => t.app.fetch(r) });
+const voices = ["Baixo", "Melodia"].map(
+  (name) =>
+    `<div><b>${name}</b><label>Timbre <select><option>Piano</option><option>Sino</option></select></label></div>`,
+);
+const editor = `<main><p id="now"></p><label>Nome <input id="name"></label>${[1, 2, 3, 4]
+  .map((n) => `<button class="clip" data-n="${n}">Cena ${n}</button>`)
+  .join("")}<div>${Array.from(
+  { length: 32 },
+  (_, i) => `<button class="step" aria-pressed="false" aria-label="Bumbo, passo ${i + 1}"></button>`,
+).join("")}</div>${voices.join("")}<button id="open">Abrir menu</button></main>`;
+const editorScript = `
+let picked;
+for (const clip of document.querySelectorAll(".clip")) clip.ondblclick = () => {
+  setTimeout(() => { picked = clip; document.querySelector("#now").textContent = "Editando cena " + clip.dataset.n; }, 60);
+};
+document.querySelector("#name").oninput = (e) => { if (picked) picked.dataset.name = e.target.value; };
+for (const step of document.querySelectorAll(".step")) step.onclick = () =>
+  step.setAttribute("aria-pressed", String(step.getAttribute("aria-pressed") !== "true"));
+const main = document.querySelector("main");
+document.querySelector("#open").onclick = () => {
+  main.setAttribute("aria-hidden", "true");
+  document.body.insertAdjacentHTML("beforeend", '<div role="menu"><button role="menuitem">Copiar</button></div>');
+};
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  document.querySelector("[role=menu]")?.remove();
+  main.removeAttribute("aria-hidden");
+});`;
 const ctx = await launch();
 try {
   const page = ctx.pages()[0] ?? (await ctx.newPage());
@@ -131,6 +159,52 @@ try {
   console.log(`read of a page with 9,000 more cells: ${heavy.ms} ms, ${heavy.content.length} characters`);
   const deep = await ask(1, { action: "click", on: "Ver 2100" });
   show("a click by name far down it", deep);
+  // An editor: one selection for everybody, a grid of steps, two controls of one name and a menu over the page.
+  await page.evaluate(`document.body.innerHTML = ${JSON.stringify(editor)}`);
+  await page.addScriptTag({ content: editorScript });
+  const grid = await ask(2, { action: "read" });
+  assert(grid.content.includes('32 button in a row, "Bumbo, passo 1" to "Bumbo, passo 32"'), grid.content);
+  const clips = ["Praia", "Ondas", "Farol", "Dunas"];
+  const renamed = await Promise.all(
+    clips.map((clip, i) =>
+      ask(i, {
+        alone: true,
+        steps: [
+          { action: "double_click", on: `Cena ${i + 1}` },
+          { action: "wait", text: `Editando cena ${i + 1}` },
+          { action: "fill", on: "Nome", text: clip },
+        ],
+      }),
+    ),
+  );
+  for (const [i, said] of renamed.entries()) assert(!said.isError, `alone ${i}: ${said.content}`);
+  const named = await page.evaluate("[...document.querySelectorAll('.clip')].map((c) => c.dataset.name).join()");
+  assert.equal(named, clips.join());
+  const unsaid = await ask(3, { action: "select", on: "Timbre", text: "Sino" });
+  assert(unsaid.isError && unsaid.content.includes("Melodia"), unsaid.content);
+  const chosen = await ask(3, { action: "select", on: "Timbre", in: "Melodia", text: "Sino" });
+  assert(!chosen.isError, chosen.content);
+  assert.equal(
+    await page.evaluate("[...document.querySelectorAll('select')].map((s) => s.value).join()"),
+    "Piano,Sino",
+  );
+  const part = await ask(3, { action: "read", on: "Timbre", in: "Baixo" });
+  assert(part.content.includes("Around “Timbre”"), part.content);
+  // A menu one of them left open is closed for the next one's turn, and Escape alone closes it too.
+  assert(!(await ask(0, { action: "click", on: "Abrir menu" })).isError);
+  const past = await ask(1, { alone: true, steps: [{ action: "click", on: "Bumbo, passo 5" }] });
+  assert(!past.isError, past.content);
+  await ask(0, { action: "click", on: "Abrir menu" });
+  const closed = await ask(0, {
+    steps: [
+      { action: "press", key: "Escape" },
+      { action: "click", on: "Bumbo, passo 9" },
+    ],
+  });
+  assert(!closed.isError, closed.content);
+  const steps = await ask(2, { action: "read" });
+  assert(steps.content.includes("pressed: 5, 9"), steps.content);
+  console.log("AN EDITOR WITH ONE SELECTION: ok");
   const leave = await ask(0, { action: "navigate", url: `${new URL(url).origin}/outro` });
   assert(leave.isError && leave.content.includes("is working in this tab"));
   show(
