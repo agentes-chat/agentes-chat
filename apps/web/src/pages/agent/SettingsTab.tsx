@@ -633,6 +633,7 @@ export function AudienceEditor() {
             ownerUserId={ownerUserId}
             ownerRoleId={ownerRoleId}
             agentName={agent.name}
+            agent={agent}
             idPrefix="agp-audience"
             onPlan={onPlan}
             everyRole
