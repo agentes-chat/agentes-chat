@@ -112,8 +112,8 @@ export interface SavedSnapshot {
   owner: string;
   /** Chat keys (`<orgId>/<channelId>`) stored individually in `storage.chats` (tier 2). */
   chats?: string[];
-  /** Tabs (`<orgId>/<tab>`) stored individually in `storage.tabs`. */
-  tabs?: string[];
+  /** Tabs (`<orgId>/<tab>`) stored individually in `storage.tabs`, each with when its list was last read. */
+  tabs?: Record<string, number>;
   state: DehydratedState;
 }
 
@@ -454,8 +454,8 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
   let revalidated = false;
   /** Most-recently-used chat keys (`<orgId>/<channelId>`) currently persisted in tier-2 `storage.chats`. */
   let chatIndex: string[] = [];
-  /** Tabs (`<orgId>/<tab>`) currently persisted in `storage.tabs`. */
-  let savedTabs = new Set<string>();
+  /** Tabs (`<orgId>/<tab>`) currently persisted in `storage.tabs`, each with when its list was last read. */
+  let savedTabs = new Map<string, number>();
   /** Pages (chats, tabs) already hydrated (or checked and absent) in this session: repeated calls are O(1) no-ops. */
   let hydratedPages = new Set<string>();
   /** Last serialized query-hash signature per tier-2 page so unchanged ones are never re-written to storage. */
@@ -464,6 +464,12 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
   let writtenShellKey = "";
 
   const currentOwner = () => qc.getQueryData<Me | null>(["me"])?.user.id ?? null;
+  /** What is in memory of the workspaces this person is in: nothing is kept of one they left. */
+  const ownQueries = (me: Me) => {
+    const mine = new Set<unknown>(me.organizations.map((org) => org.id));
+    const all = qc.getQueryCache().getAll();
+    return { mine, own: all.filter((q) => q.queryKey[0] !== "org" || mine.has(q.queryKey[1])) };
+  };
 
   const cancel = () => {
     if (timer) clearTimeout(timer);
@@ -505,10 +511,10 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
   };
 
   /** The monolithic snapshot as one string (used when `storage.chats` is not provided). */
-  const serialize = (who: string): string => {
-    const picked = pickSnapshotQueries(qc.getQueryCache().getAll(), maxChats);
+  const serialize = (me: Me): string => {
+    const picked = pickSnapshotQueries(ownQueries(me).own, maxChats);
     const { parts } = serializeQueries([picked]);
-    return `{"v":${SNAPSHOT_VERSION},"savedAt":${lastRead(picked)},"owner":${JSON.stringify(who)},"state":{"mutations":[],"queries":[${parts(picked)}]}}`;
+    return `{"v":${SNAPSHOT_VERSION},"savedAt":${lastRead(picked)},"owner":${JSON.stringify(me.user.id)},"state":{"mutations":[],"queries":[${parts(picked)}]}}`;
   };
 
   const removePages = async (store: SnapshotPages | undefined, pages: Iterable<string>) => {
@@ -516,13 +522,14 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
     await Promise.all([...pages].map((page) => store.remove(page).catch(() => {})));
   };
 
-  const saveTiered = async (who: string) => {
+  const saveTiered = async (me: Me) => {
     const chatStore = storage.chats;
     if (!chatStore) return;
-    const inMemory = qc.getQueryCache().getAll();
-    const loaded = inMemory.filter(isLoaded);
-    const refused = new Set(inMemory.filter(isRefused).map((q) => pageOf(q.queryKey)));
-    const stays = (page: string) => !refused.has(page);
+    const who = me.user.id;
+    const { mine, own } = ownQueries(me);
+    const loaded = own.filter(isLoaded);
+    const refused = new Set(own.filter(isRefused).map((q) => pageOf(q.queryKey)));
+    const stays = (page: string) => mine.has(page.slice(0, page.indexOf("/"))) && !refused.has(page);
     const shellQueries = shellOf(loaded);
     const activeChats = loaded
       .filter((q) => chatPart(q.queryKey)?.part === "messages")
@@ -567,18 +574,24 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
       if (group && group.length > 0) writePage(chatStore, chat, group, lastRead(group));
     }
     // As old as its own list: a tab the person stopped opening goes with its age, however often it is written.
-    if (tabStore) for (const [tab, group] of tabs) writePage(tabStore, tab, group, group[0].state.dataUpdatedAt);
-    const keptTabs = new Set([...savedTabs, ...tabs.keys()].filter(stays));
+    const keptTabs = new Map(savedTabs);
+    for (const [tab, [list]] of tabs) keptTabs.set(tab, list.state.dataUpdatedAt);
+    const now = Date.now();
+    for (const [tab, read] of keptTabs) if (!stays(tab) || now - read > SNAPSHOT_MAX_AGE_MS) keptTabs.delete(tab);
+    for (const [tab, group] of tabs) {
+      const read = keptTabs.get(tab);
+      if (tabStore && read !== undefined) writePage(tabStore, tab, group, read);
+    }
 
-    const shellSig = `${who}\0${keptChats.join(",")}\0${[...keptTabs].join(",")}\0${shellQueries.map((q) => q.queryHash).join("\0")}`;
+    const pages = `"chats":${JSON.stringify(keptChats)},"tabs":${JSON.stringify(Object.fromEntries(keptTabs))}`;
+    const shellSig = `${who}\0${pages}\0${shellQueries.map((q) => q.queryHash).join("\0")}`;
     if (changed(shellQueries) || writtenShellKey !== shellSig) {
-      const pages = `"chats":${JSON.stringify(keptChats)},"tabs":${JSON.stringify([...keptTabs])}`;
       const shellText = `{"v":${SNAPSHOT_VERSION},"savedAt":${lastRead(shellQueries)},"owner":${JSON.stringify(who)},${pages},"state":{"mutations":[],"queries":[${parts(shellQueries)}]}}`;
       writes.push(storage.write(shellText).catch(() => {}));
       writtenShellKey = shellSig;
     }
 
-    const goneTabs = [...savedTabs].filter((tab) => !keptTabs.has(tab));
+    const goneTabs = [...savedTabs.keys()].filter((tab) => !keptTabs.has(tab));
     for (const page of [...evicted, ...goneTabs]) writtenPages.delete(page);
     writes.push(removePages(chatStore, evicted), removePages(tabStore, goneTabs));
 
@@ -587,7 +600,7 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
     await Promise.all(writes);
     if (wipes !== at) {
       await storage.remove().catch(() => {});
-      await Promise.all([removePages(chatStore, keptChats), removePages(tabStore, keptTabs)]);
+      await Promise.all([removePages(chatStore, keptChats), removePages(tabStore, keptTabs.keys())]);
     }
   };
 
@@ -600,10 +613,9 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
     // Waiting for its deletion: the server alone says so at every opening, never a copy from disk whose session may
     // have ended since.
     if (me.user.deletion) return wipe();
-    const who = me.user.id;
-    owner = who;
-    if (storage.chats) return saveTiered(who);
-    const text = serialize(who);
+    owner = me.user.id;
+    if (storage.chats) return saveTiered(me);
+    const text = serialize(me);
     const at = wipes;
     await storage.write(text).catch(() => {});
     // Signed out while it was being written: nothing of that person stays.
@@ -620,7 +632,7 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
   };
 
   const wipe = async () => {
-    const gone = [removePages(storage.chats, chatIndex), removePages(storage.tabs, savedTabs)];
+    const gone = [removePages(storage.chats, chatIndex), removePages(storage.tabs, savedTabs.keys())];
     owner = null;
     wipes += 1;
     written = new Map();
@@ -629,7 +641,7 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
     restored = new Set();
     revalidated = false;
     chatIndex = [];
-    savedTabs = new Set();
+    savedTabs = new Map();
     hydratedPages = new Set();
     cancel();
     await Promise.all([storage.remove().catch(() => {}), ...gone]);
@@ -667,7 +679,7 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
   const put = (snapshot: SavedSnapshot) => {
     owner = snapshot.owner;
     chatIndex = Array.isArray(snapshot.chats) ? [...snapshot.chats] : [];
-    savedTabs = new Set(Array.isArray(snapshot.tabs) ? snapshot.tabs : []);
+    savedTabs = new Map(Object.entries(snapshot.tabs ?? {}));
     hydrateState(snapshot.state, !keepAges);
   };
 

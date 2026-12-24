@@ -28,7 +28,10 @@ const memory = () => {
   return store;
 };
 
-const me = (id: string): Me => ({ user: { id, name: id, email: `${id}@acme.test` } as Me["user"], organizations: [] });
+const me = (id: string, orgs = ["o1", "o2"]): Me => ({
+  user: { id, name: id, email: `${id}@acme.test` } as Me["user"],
+  organizations: orgs.map((org) => ({ id: org })) as Me["organizations"],
+});
 
 const msg = (id: string, over: Partial<Message> = {}): Message => ({
   id,
@@ -948,6 +951,33 @@ test("a kept list stays on the screen when the request that was already on its w
     await qc.cancelQueries({ queryKey });
     expect(qc.getQueryData<{ id: string }[]>(queryKey)?.map((a) => a.id)).toEqual(["a1"]);
     off();
+  }
+});
+
+test("the pages of a workspace I left, and a tab nobody opened for too long, leave the device", async () => {
+  const { kept, store } = phoneStorage();
+  const qc = withTabs();
+  const inbox = { pages: [{ items: [{ id: "n9" }] }], pageParams: [null] };
+  qc.setQueryData(keys.channels("o2"), [{ id: "c9" }]);
+  qc.setQueryData(keys.notificationList("o2", "all"), inbox);
+  qc.setQueryData(keys.messages("o2", "c9"), [msg("m9", { channelId: "c9" })]);
+  await createSnapshot(qc, store).flush();
+  expect([...kept.keys()].sort()).toEqual(["chat o2/c9", "tab o1/drive", "tab o1/inbox", "tab o2/inbox"]);
+
+  // Neither tab opened since.
+  const left = launched(store, store.value());
+  left.qc.setQueryData(keys.me, me("u1", ["o1"]));
+  await left.snapshot.flush();
+  expect([...kept.keys()].sort()).toEqual(["tab o1/drive", "tab o1/inbox"]);
+  expect(store.value()).not.toContain("c9");
+
+  jest.setSystemTime(Date.now() + SNAPSHOT_MAX_AGE_MS + 60_000);
+  try {
+    left.qc.setQueryData(keys.me, me("u1", ["o1"]));
+    await left.snapshot.flush();
+    expect([...kept.keys()]).toEqual([]);
+  } finally {
+    jest.useRealTimers();
   }
 });
 
