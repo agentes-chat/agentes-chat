@@ -409,6 +409,24 @@ try {
   const snare = await ask(3, "set Timbre @ Atalho: W = 808");
   assert(!snare.isError, snare.content);
   assert.equal(await sound(), "808,808,Piano");
+  // A few buttons of which one is on, in a group the page names: a setting, however many go to set it at once.
+  await page.evaluate(
+    `{ const band = document.querySelector("#band"); window.pressed = 0;
+     band.innerHTML = '<span>Som</span><div role="group" aria-label="Som">' + ["Acústico", "808", "909"].map((kit, i) =>
+       '<button aria-pressed="' + !i + '">' + kit + "</button>").join("") + "</div>";
+     band.onclick = ({ target }) => setTimeout(() => { window.pressed++;
+       for (const kit of band.querySelectorAll("button")) kit.ariaPressed = String(kit === target) }, 60) }`,
+  );
+  const kit = async () =>
+    `${await page.evaluate("document.querySelector('#band [aria-pressed=true]').textContent")} ${await page.evaluate("window.pressed")}`;
+  const kits = await ask(3, "read Som");
+  if (!process.env.LATER)
+    assert(kits.content.includes('button "Acústico" pressed, one of "Som": Acústico | 808 | 909\n'), kits.content);
+  const turned = await Promise.all([0, 1, 2, 4].map((i) => ask(i, "set 808 @ Som = on")));
+  assert(!turned.some((said) => said.isError), turned.map((said) => said.content).join());
+  assert.equal(await kit(), "808 1");
+  for (const once of [1, 2]) assert(!(await ask(once, "set Som = 909")).isError);
+  assert.equal(await kit(), "909 2");
   await page.evaluate("document.querySelector('#band').remove()");
   // What somebody else selected meanwhile is never written over: what this agent selected comes back first, or it hears.
   await ask(0, "double Cena 1\nwait Editando cena 1\nread");

@@ -12,6 +12,7 @@ export const CONTROLS = [
 export const SECRET =
   'input[type="password"],input[type="file"],[autocomplete*="password" i],[autocomplete*="one-time-code" i],[autocomplete^="cc-" i],[autocomplete*=" cc-" i],[data-private],[data-sensitive]';
 const FIELD = "input,textarea,select";
+const GROUPS = '[role="group"],[role="radiogroup"],fieldset';
 const TYPED = "text,search,email,url,tel,number,date,time,month,week,datetime-local".split(",");
 const INPUTS = new Set([...TYPED, "button", "submit", "checkbox", "radio", "range", "color"]);
 /** Whose text the list of controls already gives. A link stays in the text: it is often part of a sentence. */
@@ -105,6 +106,8 @@ export type Place = { by?: string; at: number; of: number };
 export const LISTED = 1_500;
 /** With more of one name than this it is a list's own button, and its place says little. */
 const NAMESAKES = 6;
+/** With more buttons than this a group is a gallery, whose items bring what they show, and not one setting. */
+const CHOICES = 12;
 
 /**
  * One look at the page. What it learns of an element (seen, named, private) holds for this look only, so a page of
@@ -146,11 +149,10 @@ export function look(closed = false) {
     return body.trim();
   }
 
-  function label(el: HTMLElement): string {
-    const known = names.get(el);
-    if (known !== undefined) return known;
+  /** The name the page gives an element, apart from the words in it. */
+  function given(el: HTMLElement) {
     const root = el.getRootNode() as Document | ShadowRoot;
-    const labelledBy = el
+    const by = el
       .getAttribute("aria-labelledby")
       ?.split(/\s+/)
       .slice(0, 4)
@@ -160,14 +162,19 @@ export function look(closed = false) {
       })
       .join(" ")
       .trim();
+    return by || el.getAttribute("aria-label");
+  }
+
+  function label(el: HTMLElement): string {
+    const known = names.get(el);
+    if (known !== undefined) return known;
     const associated =
       el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement
         ? el.labels?.[0]
         : undefined;
     const writes = el.matches(FIELD) || el.isContentEditable;
     const name = clean(
-      labelledBy ||
-        el.getAttribute("aria-label") ||
+      given(el) ||
         (isButton(el) && el.value) ||
         (associated && plainText(associated, 120)) ||
         (writes ? "" : plainText(el, 120)) ||
@@ -295,6 +302,27 @@ export function look(closed = false) {
     return on ? ` ${on.slice(5)}` : folded ? " collapsed" : "";
   }
 
+  /** The group of controls it is in, when the page names it: “Sound”, over a button for each drum kit. */
+  function group(el: HTMLElement) {
+    const box = el.closest<HTMLElement>(GROUPS);
+    const legend = box?.querySelector<HTMLElement>(":scope > legend");
+    const name = box ? clean(given(box) || (legend && plainText(legend, 120))) : "";
+    return box && name ? { name, box } : undefined;
+  }
+  /** Of the one button that is on in such a group: what the page calls them, and the names of all. */
+  function choice(el: HTMLElement): { name: string; all: string[] } | undefined {
+    const { name, box } = (switches(el) && group(el)) || {};
+    if (!name || !box) return;
+    const those = Array.from(box.querySelectorAll<HTMLElement>(CONTROLS)).filter((one) => switches(one) && usable(one));
+    const [on, more] = those.filter(holds);
+    if (on !== el || more || those.length < 2 || those.length > CHOICES) return;
+    const all = those.map(label);
+    // The steps of a drum machine are told by a number alone, and any of them may come on beside this one.
+    const words = all.map((one) => one.replace(/\d+/g, "#"));
+    const counts = words.some((one, i) => /\p{L}/u.test(one) && words.indexOf(one) !== i);
+    return counts || new Set(all).size < all.length ? undefined : { name, all };
+  }
+
   const kind = (el: HTMLElement) =>
     clean(
       el.getAttribute("role") ||
@@ -341,7 +369,7 @@ export function look(closed = false) {
 
   return {
     ...{ visible, plainText, label, calls, sensitive, usable, controls, all, namesakes },
-    ...{ pageText, holds, kind, part, around, place },
+    ...{ pageText, holds, group, choice, kind, part, around, place },
   };
 }
 export type Look = ReturnType<typeof look>;
@@ -425,6 +453,19 @@ export function under(page: Look, all: HTMLElement[], among: string) {
   ];
   const [those = []] = ways.map((way) => parts.filter(way)).filter(({ length }) => length && length < all.length);
   return those.map(({ el }) => el);
+}
+
+/** “set Kit = 808” where the page has a button for each kit: those of that name in a group, or a row, it calls so. */
+export function buttonsFor(page: Look, setting: string, value: string) {
+  const isIt = (text = "") => plain(text.replace(/:$/, "")) === plain(setting);
+  const heads = (el: HTMLElement) => {
+    let row = el.parentElement;
+    for (let n = 0; row && n < 3; n++, row = row.parentElement)
+      if (isIt(page.plainText(row, 120).split("\n")[0])) return true;
+    return false;
+  };
+  const all = named(page, "click", value).filter((el) => [undefined, "switch"].includes(takes(el)));
+  return all.filter((el) => isIt(page.group(el)?.name) || heads(el));
 }
 
 /** The controls a name fits for this action. `tab "Audio"`: as the page's list writes one, its kind before its name. */

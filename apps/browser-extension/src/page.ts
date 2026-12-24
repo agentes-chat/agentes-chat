@@ -9,6 +9,7 @@ import {
 
 import { type Gesture, pageCursor } from "./cursor";
 import {
+  buttonsFor,
   CONTROLS,
   clean,
   dialogFor,
@@ -171,6 +172,8 @@ type Step = {
   clicked?: Clicked;
   /** The list it opened to choose in, by its name. */
   list?: string;
+  /** The setting it was given, whose values the page has a button for each of. */
+  picks?: string;
   /** It closed a menu that covered the page. */
   uncovered?: boolean;
 };
@@ -778,7 +781,9 @@ function* lines(seat: Seat, page: Look, controls: HTMLElement[]) {
     for (const el of controls) {
       const [kind, label, holds, place] = [page.kind(el), page.label(el), page.holds(el), page.place(el)];
       if (written(el)) seat.saw.set(el, { name: `${kind} ${label}`, holds });
-      yield { ref: () => tell(seat, page, el, place.by, place), kind, label, holds, by: place.by };
+      const one = holds && page.choice(el);
+      const of = one ? `, one of ${JSON.stringify(one.name)}: ${one.all.join(" | ")}` : "";
+      yield { ref: () => tell(seat, page, el, place.by, place), kind, label, holds: holds + of, by: place.by };
     }
   }
   yield* listed(each());
@@ -1241,7 +1246,7 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
   const { ref, entry } = found;
   step.found = found;
   const el = entry.element;
-  const does = step.list ? ({ ...command, action: "click" } as const) : concrete(command, el);
+  const does = step.list || step.picks ? ({ ...command, action: "click" } as const) : concrete(command, el);
   const control = trigger(does, el);
   const original = (at: Look) =>
     at.usable(el) &&
@@ -1276,6 +1281,7 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
   /** Why there is nothing to do. Null: only the next step tells. */
   const already = () => {
     if (step.list) return;
+    if (step.picks) return isSet(el) ? `${say(step.picks)} is ${name.slice(0, 80)} already.` : undefined;
     if (task.stood !== undefined && isSet(el) !== task.stood) return `${which} turned.`;
     if (text !== undefined) return holdsJust(el, text) ? `${which} is ${clean(text).slice(0, 80)} already.` : undefined;
     if (command.action === "set") {
@@ -1345,7 +1351,8 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
   };
   if (does.action === "click" || does.action === "double_click") {
     const act = () => {
-      if (step.list) return click(`Set ${say(step.list)} to ${name.slice(0, 80)}.`);
+      const setting = step.list ?? step.picks;
+      if (setting) return click(`Set ${say(setting)} to ${name.slice(0, 80)}.`);
       if (command.action === "set") return click(`Turned ${which} ${turnsOn(command.text) ? "on" : "off"}.`);
       return does.action === "double_click" ? click(`Double-clicked ${which}.`, 2) : click(`Clicked ${which}.`);
     };
@@ -1541,8 +1548,16 @@ function locate(
   const all = named(page, command.action, on);
   const menu = all.some((el) => isNamed(page, el, on)) ? undefined : menuAt(state, seat);
   const called = menu ? all.filter((el) => menu.contains(el)) : all;
+  const exact = called.some((el) => isNamed(page, el, on));
+  if (command.action === "set" && !exact) {
+    const [button, more] = meant(seat, page, buttonsFor(page, on, command.text), command.text, among);
+    if (button && !more) {
+      step.picks = on;
+      return own(button);
+    }
+  }
   // One called just that in a part that is closed now, before what only holds the words.
-  const kept = !called.some((el) => isNamed(page, el, on)) && holder(state, page, on) !== undefined;
+  const kept = !exact && holder(state, page, on) !== undefined;
   const those = meant(seat, page, kept ? [] : called, on, among);
   const [el, ...others] = those;
   if (el && !others.length && command.action !== "read") return own(el, called.length > 1 ? page.place(el) : undefined);
@@ -1553,16 +1568,7 @@ function locate(
     if (said) return readAround(seat, page, said, [], on);
     if (el) return readAll(seat, page, those);
   }
-  if (!el) {
-    // “set Kit = 808”, where the page has a button for each kit.
-    const [button, more] =
-      command.action === "set" ? standing(page, named(page, "click", command.text), on) : ([] as HTMLElement[]);
-    if (button && !more && takes(button) !== "text" && loose(page.around(button, []).inside)) {
-      const around = page.around(button, [button]);
-      if (loose(`${around.inside}${around.after}`).includes(loose(on))) return own(button);
-    }
-    return absent(state, seat, page, step, on);
-  }
+  if (!el) return absent(state, seat, page, step, on);
   const list = those.slice(0, 8).map((o) => {
     const { inside, after } = page.around(o, those);
     const where = [inside && ` in ${JSON.stringify(inside)}`, after && ` after ${JSON.stringify(after)}`];
