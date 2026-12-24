@@ -12,7 +12,7 @@ import type {
 import { useVaultItem } from "@agenteschat/client";
 import { relativeTime } from "@agenteschat/client/lib/format";
 import { MAX_SECRET_BYTES } from "@agenteschat/client/lib/secret-box";
-import { canMoveVaultItem } from "@agenteschat/client/lib/vault";
+import { canMoveVaultItem, ownKeyFirst } from "@agenteschat/client/lib/vault";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
   Button,
@@ -474,6 +474,7 @@ export function VaultItemDialog({
       fieldsPending={fieldsPending}
       unreadable={detail.data?.unreadable === true}
       movable={canMoveVaultItem(item, overview.canManageTeam)}
+      ownFirst={ownKeyFirst(item, overview.items)}
       connection={connection}
       onClose={onClose}
     />
@@ -487,6 +488,7 @@ function ItemDialog({
   fieldsPending,
   unreadable,
   movable,
+  ownFirst,
   connection,
   onClose,
 }: {
@@ -500,6 +502,8 @@ function ItemDialog({
   unreadable: boolean;
   /** This person may move it between Personal and Team. */
   movable: boolean;
+  /** Several keys have its name, and this person's own is the one agents get for them. */
+  ownFirst: boolean;
   connection: VaultConnection | undefined;
   onClose: () => void;
 }) {
@@ -612,6 +616,7 @@ function ItemDialog({
           <div className="vlt-details__main">
             {external && editable && <SettingNote icon="plug">{t("vault.item.editIn", { source })}</SettingNote>}
             {item.missing && <SettingNote icon="alert">{t("vault.item.missingText", { source })}</SettingNote>}
+            {ownFirst && <SettingNote icon="key">{t("vault.item.ownFirst", { name: item.keyName })}</SettingNote>}
             {unreadable && <SettingNote icon="alert">{t("vault.item.unreadable")}</SettingNote>}
             {fieldsPending ? (
               usesFailed ? (
