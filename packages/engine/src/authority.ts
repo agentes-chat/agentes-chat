@@ -64,8 +64,9 @@ export type RunAuthority =
  * An email to the agent's own address, as the server marked its message (`meta.mail`). `itemId`: the email that started
  * the work, so a follow-up still knows whom it may answer; `messageId`: its message in the room; `conversation`: its room
  * (which is flat) and whether a member wrote: a stranger's email never joins a run that reads the workspace, nor does its
- * run read a member's. `memberId`: the member it was proven to come from, absent for anyone else, and from a run's
- * authority once they are no member. An email is not a session: it never puts that member behind the run.
+ * run read a member's. `memberId`: the member it was proven to come from, absent for anyone else, for a member writing
+ * where someone outside takes part (`fromMember`, a third conversation), and from a run's authority once they are no
+ * member. An email is not a session: it never puts that member behind the run.
  */
 export interface MailRoot {
   mail?: { itemId: string; messageId: string; conversation: string };
@@ -123,16 +124,18 @@ type MessageLink = {
 };
 
 /**
- * The email an app message's `meta.mail` marks; undefined for any other. Only `app` authors are asked. `apart`: it says
- * it is from a member and doesn't read as theirs (an outsider is in the thread, or it proves nothing), so what it says
- * and what it was answered stay out of every other outsider's run in the thread.
+ * The email an app message's `meta.mail` marks; undefined for any other. Only `app` authors are asked. `fromMember`: a
+ * member wrote it, in a thread someone outside takes part in. Its run has a stranger's limits, and a conversation of its
+ * own keeps the member's words from the outsiders' runs. `apart`: it says it is a member's and doesn't prove it, so it
+ * shares a conversation with neither.
  */
 function mailRootOf({ channelId, messageId }: RootAt, meta: Record<string, unknown>) {
-  const mail = meta.mail as { itemId?: unknown; memberId?: unknown; apart?: unknown } | undefined;
+  const mail = meta.mail as { itemId?: unknown; memberId?: unknown; fromMember?: unknown; apart?: unknown } | undefined;
   if (typeof mail?.itemId !== "string") return undefined;
   const memberId = typeof mail.memberId === "string" && mail.memberId ? mail.memberId : undefined;
-  const apart = typeof mail.apart === "string" ? `:${mail.apart}` : "";
-  const conversation = `${channelId}:${memberId ? "member" : `outsider${apart}`}`;
+  const outside =
+    mail.fromMember === true ? "member-limited" : mail.apart === true ? `outsider:${messageId}` : "outsider";
+  const conversation = `${channelId}:${memberId ? "member" : outside}`;
   return { mail: { itemId: mail.itemId, messageId, conversation }, ...(memberId && { memberId }) };
 }
 

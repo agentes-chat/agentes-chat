@@ -293,7 +293,6 @@ async function answer(
     if (spends && !(await outsiderRunLeft(tx, { orgId, agentId, from }, now))) return { reason: "limit" };
   }
   const subject = oneLine(item.subject ?? "");
-  const apart = item.verified ? item.memberId : item.id;
   const { message } = await insertMessageWithRuns(
     tx,
     {
@@ -309,7 +308,8 @@ async function answer(
           threadId: thread.id,
           itemId: item.id,
           ...(subject && { subject }),
-          ...(memberId ? { memberId } : item.memberId ? { apart } : {}),
+          // A member's address that proves nothing may be anybody's: neither the member's runs nor the outsiders'.
+          ...(memberId ? { memberId } : item.memberId ? (item.verified ? { fromMember: true } : { apart: true }) : {}),
         },
       },
     },

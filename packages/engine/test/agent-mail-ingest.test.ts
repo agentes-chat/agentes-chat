@@ -153,6 +153,14 @@ describe("whose conversation it is", () => {
       cc: ["rui@example.net"],
       text: "Rui joins us from here on.",
     });
+    // Hers by its address alone: it may be hers, so he doesn't read it either.
+    await w.arrives({
+      from: ana,
+      threadId,
+      trust: "known_thread",
+      authentication: { spf: "none", dkim: "none", dmarc: "none" },
+      text: "Our bank is Northbank.",
+    });
     // An answer to her that he got too.
     await sentBefore(w, 1, {
       threadId: hers.threadId,
@@ -167,7 +175,7 @@ describe("whose conversation it is", () => {
     const ctx = await w.contextOf(his.item.runId);
     const { text } = await w.call(ctx, "mail_own_read", { thread_id: his.item.threadId });
     expect(text).toContain("What did Ana write before?");
-    const secrets = ["forty percent", "margin to myself", "margins.txt", "Rui joins us", "sixty is left"];
+    const secrets = ["forty percent", "margin to myself", "margins.txt", "Rui joins us", "sixty is left", "Northbank"];
     for (const secret of secrets) expect(text).not.toContain(secret);
     const file = { email_id: hers.id, attachment_id: hers.attachments[0]?.id };
     expect(await w.call(ctx, "mail_own_attachment", file)).toMatchObject({ isError: true });
