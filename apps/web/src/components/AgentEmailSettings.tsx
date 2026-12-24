@@ -6,7 +6,6 @@ import {
   type WorkspaceEmailInput,
 } from "@agenteschat/client";
 import { emailDomainLine, emailDomainStage } from "@agenteschat/client/lib/agent-email";
-import { errorText } from "@agenteschat/client/lib/errors";
 import {
   Button,
   Card,
@@ -27,7 +26,6 @@ import { AgentSwitches } from "@/components/AgentSwitches";
 import { EmailDomainDialog } from "@/components/EmailDomainDialog";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
-import { useToast } from "@/lib/toast";
 
 /** Settings › Workspace › Email: the domain of the agents' addresses, and which agents have one (ADR 0333). */
 export function AgentEmailSettings() {
@@ -39,12 +37,11 @@ export function AgentEmailSettings() {
 function EmailSettings({ mail }: { mail: OrgAgentMail }) {
   const { t } = useTranslation();
   const { org } = useOrg();
-  const toast = useToast();
   const email = useWorkspaceEmail(org.id);
   const { updateWorkspace } = useAgentEmailMutations(org.id);
   const [allOff, setAllOff] = useState(false);
   const save = (input: WorkspaceEmailInput, onSuccess?: () => void) =>
-    updateWorkspace.mutate(input, { onSuccess, onError: (e) => toast.show(errorText(t, e), "error") });
+    updateWorkspace.mutate(input, { onSuccess });
 
   // What is being saved shows at once; refused, what is saved is back.
   const pending = updateWorkspace.isPending ? updateWorkspace.variables : undefined;

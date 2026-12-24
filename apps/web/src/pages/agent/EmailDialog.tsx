@@ -8,7 +8,6 @@ import {
 } from "@agenteschat/client";
 import { shownApprovalsLevel } from "@agenteschat/client/lib/approvals-level";
 import { managesAgent } from "@agenteschat/client/lib/audience";
-import { errorText } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import {
   Button,
@@ -28,7 +27,6 @@ import { AddressList } from "@/components/AddressList";
 import { ApprovalsLevelDialog } from "@/components/ApprovalsLevelDialog";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
-import { useToast } from "@/lib/toast";
 
 const WRITERS: AgentEmailWriters[] = ["anyone", "team", "list"];
 
@@ -44,7 +42,6 @@ export function AgentEmailDialog({
 }) {
   const { t } = useTranslation();
   const { org } = useOrg();
-  const toast = useToast();
   const settings = useAgentEmailSettings(org.id, agent.id, open);
   const { update } = useAgentEmailMutations(org.id);
   const level = useUpdateAgent(org.id, agent.id);
@@ -53,8 +50,7 @@ export function AgentEmailDialog({
   const s = settings.data;
   // What was chosen shows while it saves; refused, what is saved is back.
   const shown = s && { ...s, ...(update.isPending ? update.variables : {}) };
-  const save = (input: AgentEmailInput) =>
-    update.mutate({ agentId: agent.id, ...input }, { onError: (e) => toast.show(errorText(t, e), "error") });
+  const save = (input: AgentEmailInput) => update.mutate({ agentId: agent.id, ...input });
   const asked = shownApprovalsLevel(agent, level);
   return (
     <>
@@ -147,7 +143,7 @@ export function AgentEmailDialog({
         value={asked}
         saving={level.isPending}
         onChoose={(next) => {
-          level.mutate({ approvalsLevel: next }, { onError: (e) => toast.show(errorText(t, e), "error") });
+          level.mutate({ approvalsLevel: next });
           setAsks(false);
         }}
       />

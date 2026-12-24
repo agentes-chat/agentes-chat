@@ -5025,14 +5025,14 @@ export const en = {
     },
     /** How the workspace's email fares. {{rate}}, {{limit}}: percentages, as "4.3%". */
     health: {
-      bouncing: "Many of {{org}}'s emails are bouncing",
+      bouncing: "Many of {{org}}'s emails are bouncing.",
       bouncingText:
         "{{rate}} bounced in the last 7 days. At {{limit}} sending pauses for the whole workspace. Check the addresses your agents write to.",
-      spam: "People are marking {{org}}'s emails as spam",
+      spam: "People are marking {{org}}'s emails as spam.",
       spamText: "{{rate}} did in the last 7 days. At {{limit}} sending pauses for the whole workspace.",
       /** {{when}}: a weekday and a time, "Friday 9:00 PM". */
-      paused: "Agents can't send email until {{when}}",
-      pausedOpen: "Agents can't send email for now",
+      paused: "Agents can't send email until {{when}}.",
+      pausedOpen: "Agents can't send email for now.",
       pausedBounce:
         "{{rate}} of {{org}}'s emails bounced in the last 2 days, and the limit is {{limit}}. Agents still receive email as usual.",
       pausedSpam:
@@ -5082,7 +5082,7 @@ export const en = {
       field: "Domain",
       /** Under the field: what an agent's address becomes. */
       becomes: "{{name}} becomes {{address}}",
-      subdomain: "Use a subdomain, like {{example}}, and the email you already have stays where it is.",
+      subdomain: "Use a subdomain, like {{example}}. The email you already have doesn't change.",
       useSuggestion: "Use {{domain}}",
       /** The domain's line in the list, by its state. */
       line: {

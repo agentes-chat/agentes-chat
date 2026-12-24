@@ -257,7 +257,8 @@ function EmailRow() {
     <SettingRow
       id="agent-email-address"
       title={t("agentPage.tabs.email")}
-      value={state === "on" ? address : t(`agentEmail.state.${state}`)}
+      status={state === "on" ? address : undefined}
+      value={state === "on" ? undefined : t(`agentEmail.state.${state}`)}
       onOpen={readsAgentEmail(agent) ? () => goTo("email") : undefined}
     />
   );

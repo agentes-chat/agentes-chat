@@ -4757,14 +4757,14 @@ export const ptBR = {
     },
     /** How the workspace's email fares. {{rate}}, {{limit}}: percentages, as "4.3%". */
     health: {
-      bouncing: "Muitos emails de {{org}} estão voltando",
+      bouncing: "Muitos emails de {{org}} estão voltando.",
       bouncingText:
         "{{rate}} voltaram nos últimos 7 dias. Em {{limit}}, o envio pausa para o workspace inteiro. Confira os endereços para onde seus agentes escrevem.",
-      spam: "Tem gente marcando emails de {{org}} como spam",
+      spam: "Tem gente marcando emails de {{org}} como spam.",
       spamText: "{{rate}} marcaram nos últimos 7 dias. Em {{limit}}, o envio pausa para o workspace inteiro.",
       /** {{when}}: a weekday and a time, "Friday 9:00 PM". */
-      paused: "Os agentes não podem enviar email até {{when}}",
-      pausedOpen: "Os agentes não podem enviar email por enquanto",
+      paused: "Os agentes não podem enviar email até {{when}}.",
+      pausedOpen: "Os agentes não podem enviar email por enquanto.",
       pausedBounce:
         "{{rate}} dos emails de {{org}} voltaram nos últimos 2 dias, e o limite é {{limit}}. Os agentes continuam recebendo email normalmente.",
       pausedSpam:
@@ -4815,7 +4815,7 @@ export const ptBR = {
       field: "Domínio",
       /** Under the field: what an agent's address becomes. */
       becomes: "{{name}} passa a ser {{address}}",
-      subdomain: "Use um subdomínio, como {{example}}, e o email que você já tem continua onde está.",
+      subdomain: "Use um subdomínio, como {{example}}. O email que você já tem não muda.",
       useSuggestion: "Usar {{domain}}",
       /** The domain's line in the list, by its state. */
       line: {

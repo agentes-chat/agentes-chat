@@ -60,7 +60,6 @@ export function EmailDomainDialog({
     act.add.reset();
     onOpenChange(false);
   };
-  const onError = (e: unknown) => toast.show(errorText(t, e), "error");
   /** Every step but the first: its words, its way out at the footer's start, its buttons at the end. */
   const step = (
     title: string,
@@ -92,7 +91,7 @@ export function EmailDomainDialog({
   if (!domain) return <AddDomain open={open} onClose={close} add={act.add} />;
   const { domain: name, zone } = domain;
   const stage = emailDomainStage(domain);
-  const again = () => act.add.mutate(name, { onError });
+  const again = () => act.add.mutate(name, { onError: (e) => toast.show(errorText(t, e), "error") });
 
   if (removing)
     return step(t("agentEmail.domain.removeTitle", { domain: name }), {
@@ -114,7 +113,6 @@ export function EmailDomainDialog({
             loading={act.remove.isPending}
             onClick={() =>
               act.remove.mutate(undefined, {
-                onError,
                 onSuccess: () => {
                   close();
                   toast.show(t("agentEmail.domain.removed", { domain: name }));
@@ -149,7 +147,6 @@ export function EmailDomainDialog({
             loading={act.check.isPending}
             onClick={() =>
               act.check.mutate(undefined, {
-                onError,
                 // Ready turns the dialog over by itself; still waiting has to answer the press.
                 onSuccess: (now) => now && now.state === domain.state && toast.show(emailDomainLine(t, now)),
               })
@@ -171,7 +168,7 @@ export function EmailDomainDialog({
           <Button disabled={busy} onClick={close}>
             {t("agentEmail.domain.ready.later")}
           </Button>
-          <Button variant="primary" loading={act.use.isPending} onClick={() => act.use.mutate(true, { onError })}>
+          <Button variant="primary" loading={act.use.isPending} onClick={() => act.use.mutate(true)}>
             {agents > 0 ? t("agentEmail.domain.ready.move", { count: agents }) : t("agentEmail.domain.ready.moveNone")}
           </Button>
         </>
@@ -191,7 +188,6 @@ export function EmailDomainDialog({
             disabled={busy}
             onClick={() =>
               act.use.mutate(false, {
-                onError,
                 onSuccess: () => {
                   close();
                   toast.show(t("agentEmail.domain.used.stopped", { domain: home }));
@@ -216,7 +212,7 @@ export function EmailDomainDialog({
         <Button
           variant="primary"
           loading={act.remove.isPending || act.add.isPending}
-          onClick={() => act.remove.mutate(undefined, { onError, onSuccess: again })}
+          onClick={() => act.remove.mutate(undefined, { onSuccess: again })}
         >
           {t("agentEmail.domain.lost.again")}
         </Button>

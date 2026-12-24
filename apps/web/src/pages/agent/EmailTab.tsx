@@ -11,7 +11,6 @@ import {
   useAgentEmailThread,
 } from "@agenteschat/client";
 import { heldReason, sentLine, unansweredReason } from "@agenteschat/client/lib/agent-email";
-import { errorText } from "@agenteschat/client/lib/errors";
 import { clockAt, listTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
@@ -42,7 +41,6 @@ import { useCopy } from "@/components/machine-bits";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { lookOf } from "@/lib/look";
-import { useToast } from "@/lib/toast";
 import { CardHead, useAgentEdit } from "./context";
 import { AgentEmailDialog } from "./EmailDialog";
 import "./email.css";
@@ -104,7 +102,7 @@ export function EmailTab({ mail, onMail }: { mail?: string; onMail?: (threadId: 
         icon="mail"
         title={<span className="agp-mail__address">{address ?? t("agentPage.tabs.email")}</span>}
         action={
-          <span className="ac-acts">
+          <span className="ac-acts ac-acts--icons">
             {address && (
               <Button
                 size="sm"
@@ -221,7 +219,6 @@ function NotOn({ state, address, over }: { state: AgentEmailState; address: stri
   const { t } = useTranslation();
   const { org } = useOrg();
   const { agent } = useAgentEdit();
-  const toast = useToast();
   const { update } = useAgentEmailMutations(org.id);
   const g = agentGrammar(agent.name);
   const title = t(
@@ -246,17 +243,13 @@ function NotOn({ state, address, over }: { state: AgentEmailState; address: stri
       variant={over ? undefined : "primary"}
       icon={state === "off" ? "mail" : undefined}
       loading={update.isPending}
-      onClick={() =>
-        update.mutate({ agentId: agent.id, enabled: true }, { onError: (e) => toast.show(errorText(t, e), "error") })
-      }
+      onClick={() => update.mutate({ agentId: agent.id, enabled: true })}
     >
       {t(state === "failed" ? "common.retry" : "agentEmail.off.turnOn")}
     </Button>
   );
   return over ? (
-    <Notice icon="mail" title={title} action={action || undefined}>
-      {text}
-    </Notice>
+    <Notice icon="mail" title={title} action={action || undefined} />
   ) : (
     <EmptyState size="panel" agent={lookOf(agent) ?? true} title={title} actions={action || undefined}>
       {text}
@@ -405,6 +398,7 @@ function EmailThread({
             action={
               thread.data && (
                 <AskAgentButton
+                  size="sm"
                   agent={agent}
                   label={t("agentEmail.ask", g)}
                   draft={t("agentEmail.askDraft", { subject })}
