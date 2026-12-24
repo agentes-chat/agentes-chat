@@ -489,7 +489,11 @@ export function cutAnswer(meta: Record<string, unknown> | undefined) {
     | { continuable?: unknown; continuedRunId?: unknown }
     | undefined;
   if (cut?.continuable !== true || meta?.workEnd) return null;
-  return { code: undefined, continuedRunId: typeof cut.continuedRunId === "string" ? cut.continuedRunId : null };
+  return {
+    code: undefined,
+    params: undefined,
+    continuedRunId: typeof cut.continuedRunId === "string" ? cut.continuedRunId : null,
+  };
 }
 
 /** What ended with no person stopping it and Continuar can go on from: a long work's end, or an answer cut off. */
