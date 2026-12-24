@@ -199,7 +199,7 @@ export function DmPage({ target, focusMessageId }: { target: DmTarget; focusMess
                 opener={form.menu?.computer}
               />
             )}
-            {!noDm && <CallButton channelId={dm.data.channelId} name={name} agentId={agent?.id} />}
+            {!noDm && canTalk(agent) && <CallButton channelId={dm.data.channelId} name={name} agentId={agent?.id} />}
             {/* The same field as a channel's, held to this DM. */}
             <HeaderSearch
               channelId={dm.data.channelId}
