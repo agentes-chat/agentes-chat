@@ -15,6 +15,8 @@ export type Entry = {
   place?: Place;
   /** The words it stood by each time the agent was told of it, the last first: they change with the page. */
   told?: string[];
+  /** Of what opened something: a click on it only shows, and adds nothing. */
+  shows?: boolean;
 };
 
 export const entryOf = (page: Look, element: HTMLElement, place?: Place): Entry => ({

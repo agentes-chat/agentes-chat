@@ -17,6 +17,7 @@ import {
   fill,
   fits,
   formFor,
+  HIDES,
   isBoth,
   isNamed,
   LISTED,
@@ -42,7 +43,7 @@ import { isLong, type Listed, listed } from "./listing";
 import { beside, drawnAgain, type Entry, entryOf, fingerprint, mayBe, placed } from "./redrawn";
 import { controlRisk } from "./risk";
 import { controlKey, controlOf, counted, type Learned, mapLines, ofInterface, type SiteMap, wayTo } from "./site-map";
-import { type Actor, type Control, familyOf, newActor, type Shown, Stage } from "./stage";
+import { type Actor, type Control, familyOf, newActor, type Piece, type Shown, Stage } from "./stage";
 
 type OnControl = Extract<BrowserCommand, { ref: string }>;
 type Reviewed = { risk?: BrowserRisk; link?: string };
@@ -225,6 +226,17 @@ type Seat = {
   /** The last thing it clicked that opens and folds, and what that said before the click. */
   folds?: { el: HTMLElement; was: string; at: number };
 };
+/** What an agent clicked, with the menus and the controls there were before. */
+type Click = {
+  by: Actor<HTMLElement>;
+  opener: Entry;
+  at: number;
+  layers: Set<HTMLElement>;
+  names: Set<string>;
+  /** It brought nothing new yet. `quiet`: and nothing that was there changed. */
+  silent?: boolean;
+  quiet?: boolean;
+};
 type PageState = {
   chip: HTMLElement;
   shadow: ShadowRoot;
@@ -243,12 +255,22 @@ type PageState = {
   turns: Set<string>;
   /** The last click on each control, by its name: a page may draw it again. */
   clicks: Map<string, { el: HTMLElement; seat: Seat; at: number }>;
-  /** The last click the page may answer, with the menus and the controls there were before it. */
-  clicked?: { opener: Entry; at: number; layers: Set<HTMLElement>; names: Set<string> };
+  /** The last click, until the page has answered it. */
+  clicked?: Click;
+  /** The last one that was answered, and the page before it. */
+  turned?: { at: number; before: Shown<HTMLElement>["controls"] };
+  /** What opens or turns on under one name and closes or turns off under another: the one name by the other. */
+  flips: Map<string, string>;
+  /** Those of the last moments that were answered, the last first. */
+  recent: Click[];
+  /** The parts of the page that are hidden with nothing over them. */
+  hidden: Set<Element>;
   /** What showed each control that wasn't there, by the control's name. */
   inside: Map<string, Entry>;
   /** What opens each control the page keeps in a closed part. Null: more than one does. */
   closed: Map<string, Entry | null>;
+  /** Who wrote in each field last. */
+  wrote: WeakMap<HTMLElement, { seat: Seat; at: number }>;
   /** How to know a control that was clicked, or that was on, after the page drew it again. */
   entries: WeakMap<HTMLElement, Entry>;
   known?: SiteMap;
@@ -351,7 +373,9 @@ function sharedPage(takeOver: string): PageState {
   };
   const telling = new MutationObserver((records) => {
     const drawn = (nodes: NodeList) => Array.from(nodes).some((node) => node instanceof Element);
-    if (records.some((r) => r.type === "attributes" || drawn(r.addedNodes) || drawn(r.removedNodes))) moved();
+    const those = records.filter((r) => r.type === "attributes" || drawn(r.addedNodes) || drawn(r.removedNodes));
+    if (those.length) moved();
+    for (const { target } of those) if (target instanceof HTMLElement) state.stage.changes(target);
   });
   const dispose = () => {
     if (world.agentesTab === state) delete world.agentesTab;
@@ -383,12 +407,20 @@ function sharedPage(takeOver: string): PageState {
         const entry = el.isConnected ? undefined : state.entries.get(el);
         return entry ? drawnAgain(state.look ?? look(), entry) : el.isConnected ? el : undefined;
       },
+      name: (el) => {
+        const page = state.look ?? look();
+        return controlKey(page.kind(el), page.label(el));
+      },
       again: mayBe,
     }),
     turns: new Set(),
     clicks: new Map(),
+    flips: new Map(),
+    recent: [],
+    hidden: new Set(),
     inside: new Map(),
     closed: new Map(),
+    wrote: new WeakMap(),
     entries: new WeakMap(),
     learned: [],
     dispose,
@@ -659,6 +691,12 @@ async function still(state: PageState, seat: Seat, from: number): Promise<PageRe
 
 /** A control as the page's stage knows it. */
 const PLACES = `[role="tab"],[role="option"],[role="treeitem"],[role="row"],[role="gridcell"],[role="menuitemradio"],[aria-selected],[aria-expanded],[aria-current]`;
+/**
+ * What only shows something, by the page's own word: it folds, opens or is where one is. Of any other button nobody can
+ * tell: one click more on “Add title”, to get to the panel that came with a title, adds another title.
+ */
+const SHOWS = `summary,a[href],[aria-expanded],[aria-haspopup],[aria-controls],[popovertarget],${PLACES}`;
+const openerOf = (page: Look, el: HTMLElement): Entry => ({ ...placed(page, el), shows: el.matches(SHOWS) });
 function describe(page: Look, el: HTMLElement): Control {
   const [kind, label] = [page.kind(el), page.label(el)];
   const series = /(\p{L}+)[\s.:#-]+\d+$/u.exec(label)?.[1];
@@ -668,74 +706,171 @@ function describe(page: Look, el: HTMLElement): Control {
     ...(series ? { shape: `${kind} ${series} # ${el.classList[0] ?? ""}` } : {}),
     // “Pattern A”, “Page 2”: where one is, though the page only says that it is pressed.
     place: el.matches(PLACES) || (el.hasAttribute("aria-pressed") && /(^|\s)(\p{Lu}|\d{1,2})$/u.test(label)),
-    name: `${kind} ${label}`,
+    part: el.matches('summary,[role="tab"],[aria-expanded]'),
+    menu: el.matches('[aria-haspopup]:not([aria-haspopup="false"])'),
+    acts: kind === "menuitem",
+    name: controlKey(kind, label),
     holds: page.holds(el),
   };
 }
 const pieceOf = (page: Look, el: HTMLElement) => ({ el, ...describe(page, el) });
-/** All the controls there are now, and which are on. */
-function shown(page: Look): Shown<HTMLElement> {
-  const controls = new Map(page.all().map((el) => [el, describe(page, el)]));
-  return { controls, on: new Set([...controls.keys()].filter(isOn)) };
-}
 
 const LAYERS = `[role="menu"],[role="listbox"],[role="dialog"],[role="alertdialog"],dialog[open],[popover]`;
-const layers = () => Array.from(document.querySelectorAll<HTMLElement>(LAYERS)).filter(rendered);
+const allLayers = () => Array.from(document.querySelectorAll<HTMLElement>(LAYERS));
+const layers = () => allLayers().filter(rendered);
+const ASIDE = 'body > [inert], body > [aria-hidden="true"]';
+/** What keeps everything under it from being used until it closes, as many a menu does. It may still be coming into sight. */
+const cover = () =>
+  document.querySelector(ASIDE)
+    ? allLayers().find((el) => !el.closest(HIDES) && (el.checkVisibility?.() ?? rendered(el)))
+    : undefined;
+/** The parts of the page that only such a cover keeps from being used. */
+function covered(state: PageState): Element[] {
+  const aside = Array.from(document.querySelectorAll(ASIDE));
+  if (cover()) return aside.filter((el) => !state.hidden.has(el));
+  state.hidden = new Set(aside);
+  return [];
+}
+/** All the controls there are now, and which are on. Under a menu everything is as it was. */
+function shown(state: PageState, page: Look): Shown<HTMLElement> {
+  const under = covered(state);
+  const whole = under.length ? look(false, under) : page;
+  const controls = new Map(whole.all().map((el) => [el, describe(whole, el)]));
+  return { controls, on: new Set([...controls.keys()].filter(isOn)) };
+}
 /** The one box these all came in, apart from what showed them. */
 function boxOf([first, ...others]: HTMLElement[], opener: HTMLElement): HTMLElement | undefined {
   let box: HTMLElement | null | undefined = first;
   while (box && !others.every((el) => box?.contains(el))) box = box.parentElement;
   return box && !box.contains(opener) ? box : undefined;
 }
-/** One that keeps everything under it from being used: a list that is always there, or a panel's own menu, doesn't. */
-const coveringMenu = () =>
-  document.querySelector('body > [aria-hidden="true"], body > [inert]')
-    ? layers().find((el) => el.matches('[role="menu"],[role="listbox"]'))
-    : undefined;
 
 /** Once the page answered a click: where that leaves each agent, and what the click opens. */
 function digest(state: PageState, page: Look) {
-  if (!state.stage.pending) return;
-  const after = shown(page);
-  const did = state.stage.settled(after);
-  if (!did || !state.clicked) return;
-  const { layers: before, opener, names } = state.clicked;
-  // What went away as it closed is in it as much as what comes when it opens.
-  if (did.before.on.has(did.piece.el) && !isOn(drawnAgain(page, opener) ?? did.piece.el)) {
-    const now = new Set([...after.controls.keys()].map((el) => controlKey(page.kind(el), page.label(el))));
-    for (const key of names) if (!now.has(key)) state.inside.set(plain(controlOf(key)[1]), opener);
+  if (state.stage.pending) settle(state, page);
+  late(state, page);
+}
+function settle(state: PageState, page: Look) {
+  const after = shown(state, page);
+  const did = state.stage.settled(after, performance.now());
+  if (state.stage.pending) return;
+  const { clicked, recent } = state;
+  state.clicked = undefined;
+  if (!did || !clicked) return;
+  const { opener, names } = clicked;
+  const now = drawnAgain(page, opener) ?? did.piece.el;
+  state.turned = { at: clicked.at, before: did.before.controls };
+  const [was, is] = [opener.label, page.label(now)].map(plain);
+  if (was && is && was !== is && now.matches("[aria-expanded],[aria-pressed]")) state.flips.set(was, is).set(is, was);
+  const closed = did.before.on.has(did.piece.el) && !isOn(now);
+  const instead = did.instead && whatWasOn(state, page, did.instead);
+  const nameOf = (el: HTMLElement) => after.controls.get(el)?.name ?? "";
+  const there = new Set([...after.controls.values()].map(({ name }) => name));
+  if (closed || instead) {
+    const gone = [...names].filter((key) => !there.has(key)).map((key) => plain(controlOf(key)[1]));
+    for (const name of gone) {
+      const known = state.inside.get(name);
+      // What went away as it closed is in it as much as what comes when it opens. And what went away as something else
+      // was selected is what the one that was on before showed, if nothing is known to open it.
+      if (closed) state.inside.set(name, { ...opener, shows: true });
+      else if (instead && !known?.shows) state.inside.set(name, instead);
+    }
   }
-  const layer = layers().find((el) => !before.has(el) && did.shown.some((control) => el.contains(control)));
+  const layer = layers().find((el) => !clicked.layers.has(el) && did.shown.some((control) => el.contains(control)));
+  const held = did.shown.filter((el) => layer?.contains(el));
+  const others = did.shown.filter((el) => !held.includes(el));
+  if (layer) brings(state, page, clickFor(state, page, layer, held, [clicked, ...recent]) ?? clicked, layer, held);
   // Many a menu is a plain box, which only a click outside it tells from a panel that stays.
   const by = keyOf(opener);
-  const fresh = did.shown.filter(
-    (el) => !did.before.controls.has(el) && controlKey(page.kind(el), page.label(el)) !== by,
-  );
-  const el = layer ?? boxOf(fresh, did.piece.el);
-  const [one] = layer ? did.shown.filter((control) => layer.contains(control)) : fresh;
-  if (el && one) {
+  const fresh = others.filter((el) => !did.before.controls.has(el) && nameOf(el) !== by);
+  const [one, box] = [fresh[0], boxOf(fresh, did.piece.el)];
+  // Many a button says that it opens something only once it did. One that comes on with the one part it brought opens
+  // that: what adds something changes the page in several places.
+  opener.shows ||= now.matches(SHOWS) || (isOn(now) && !!box);
+  if (box && one && !layer) {
     state.entries.set(one, placed(page, one));
-    const closed = !!layer || expanded(drawnAgain(page, opener) ?? did.piece.el);
-    state.stage.opens(did.by, { el, one, by, closed }, !!layer);
+    const sets = isOn(now) && !describe(page, now).part;
+    state.stage.opens(did.by, { el: box, one, from: did.piece.el, by, closed: expanded(now), sets }, false);
   }
-  opened(state, page, did.shown);
+  const brought = opened(state, clicked, others.map(nameOf));
+  // What is there now came with this click, and not with one before it.
+  for (const click of recent) {
+    for (const name of there) click.names.add(name);
+    for (const el of layers()) click.layers.add(el);
+  }
+  clicked.silent = !brought && !held.length;
+  clicked.quiet = clicked.silent && !did.shown.length;
+  recent.unshift(clicked);
+}
+/** Many a menu comes into sight only once the page had answered its click, and by then others may have clicked too. */
+function late(state: PageState, page: Look) {
+  const since = performance.now() - ANSWERS_MS;
+  state.recent = state.recent.filter(({ at }) => at > since);
+  const { recent, stage } = state;
+  if (!recent.length) return;
+  const known = (el: HTMLElement) => [...stage.actors].some(({ box }) => box?.el === el);
+  const layer = layers().find((el) => recent.some((click) => !click.layers.has(el)) && !known(el));
+  if (!layer) return;
+  const held = page.all().filter((el) => layer.contains(el));
+  const click = clickFor(state, page, layer, held, recent) ?? recent.find(({ quiet }) => quiet);
+  if (click) brings(state, page, click, layer, held);
+}
+/** The one of these clicks that brought this menu, as far as it is known what opens it or the page says so. */
+function clickFor({ inside }: PageState, page: Look, layer: HTMLElement, held: HTMLElement[], clicks: Click[]) {
+  const by = document.getElementById(layer.getAttribute("aria-labelledby") ?? "");
+  const all = by && look(true);
+  const says = all && controlKey(all.kind(by), all.label(by));
+  const openers = held.flatMap((el) => inside.get(plain(page.label(el))) ?? []);
+  const series = openers.map(({ kind, label }) => familyOf(kind, label));
+  const ways = [
+    ({ opener }: Click) => keyOf(opener) === says,
+    ({ opener }: Click) => openers.map(keyOf).includes(keyOf(opener)),
+    ({ opener: { kind, label } }: Click) => series.includes(familyOf(kind, label)),
+  ];
+  for (const way of ways) {
+    const click = clicks.find(way);
+    if (click) return click;
+  }
+}
+/** This menu is of that click: its agent goes on in there, and to get to what it holds it is clicked again. */
+function brings(state: PageState, page: Look, click: Click, layer: HTMLElement, held: HTMLElement[]) {
+  const [one] = held;
+  if (!one) return;
+  const { by, opener } = click;
+  opener.shows = true;
+  state.entries.set(one, placed(page, one));
+  const covers = cover() && familyOf(opener.kind, opener.label);
+  state.stage.opens(by, { el: layer, one, from: opener.element, by: keyOf(opener), closed: true, covers }, true);
+  opened(
+    state,
+    click,
+    held.map((el) => controlKey(page.kind(el), page.label(el))),
+  );
+  click.silent = click.quiet = false;
+}
+/** What was on until something else came on: a click on it shows again what it showed, unless its click adds something. */
+function whatWasOn({ entries }: PageState, page: Look, { el, sure }: { el: HTMLElement; sure: boolean }) {
+  const entry = entries.get(el) ?? (el.isConnected ? { ...placed(page, el), shows: true } : undefined);
+  if (entry && sure) entry.shows = true;
+  return entry?.shows ? entry : undefined;
 }
 /** An answer that takes longer is somebody else's, or the page's own. */
 const ANSWERS_MS = 2_000;
-/** Controls that weren't there before the last click are what it opens. */
-function opened(state: PageState, page: Look, controls: HTMLElement[]) {
-  const { clicked } = state;
-  if (!clicked || performance.now() - clicked.at > ANSWERS_MS) return;
-  const { opener, names } = clicked;
-  const fresh = new Map(controls.map((el) => [controlKey(page.kind(el), page.label(el)), el]));
-  for (const key of names) fresh.delete(key);
-  if (!fresh.size) return;
-  state.clicked = undefined;
-  for (const el of fresh.values()) state.inside.set(plain(page.label(el)), opener);
-  if (!ofInterface(opener.kind, opener.label)) return;
-  const opens = counted([...fresh.keys()].filter((key) => ofInterface(...controlOf(key))));
-  // Many at once are another page, or data.
-  if (opens.length && opens.length <= 80) state.learned.push({ by: keyOf(opener), opens });
+/** Of these names those that weren't there before a click are what it opens. False: none. */
+function opened(state: PageState, { opener, names }: Click, now: string[]): boolean {
+  const fresh = [...new Set(now)].filter((name) => !names.has(name));
+  for (const name of fresh) {
+    const key = plain(controlOf(name)[1]);
+    const known = state.inside.get(key);
+    // What only shows it is the better way to it, for as long as that is there.
+    if (opener.shows || !known?.shows || !drawnAgain(look(), known)) state.inside.set(key, opener);
+  }
+  if (opener.shows && ofInterface(opener.kind, opener.label)) {
+    const opens = counted(fresh.filter((name) => ofInterface(...controlOf(name))));
+    // Many at once are another page, or data.
+    if (opens.length && opens.length <= 80) state.learned.push({ by: keyOf(opener), opens });
+  }
+  return fresh.length > 0;
 }
 
 /** Something is about to be done to the page. */
@@ -743,13 +878,13 @@ const doing = (state: PageState, typed = false) => {
   state.did = { at: performance.now(), busy: busy(), typed };
 };
 /** A hand is about to come down on a control: what tells afterwards what that did. */
-function touches(state: PageState, seat: Seat, page: Look, el: HTMLElement) {
+function touches(state: PageState, seat: Seat, page: Look, el: HTMLElement, drags = false) {
   const piece = pieceOf(page, el);
   if (!state.stage.isPlain(piece)) {
-    const [before, opener, now] = [shown(page), placed(page, el), performance.now()];
-    const names = new Set([...before.controls.keys()].map((e) => controlKey(page.kind(e), page.label(e))));
-    state.stage.clicks(seat.actor, piece, before, now, state.moves);
-    state.clicked = { opener, names, at: now, layers: new Set(layers()) };
+    const [before, opener, now] = [shown(state, page), openerOf(page, el), performance.now()];
+    const names = new Set([...before.controls.values()].map(({ name }) => name));
+    state.stage.clicks(seat.actor, piece, before, now, state.moves, drags);
+    state.clicked = { by: seat.actor, opener, names, at: now, layers: new Set(layers()) };
     state.entries.set(el, opener);
   }
   const was = el.getAttribute("aria-expanded");
@@ -899,7 +1034,7 @@ function parts(state: PageState, page: Look, all: HTMLElement[], learned?: SiteM
   for (const toggle of all) {
     const part = partOf(toggle);
     if (!part || part.contains(document.body)) continue;
-    const opener = placed(page, toggle);
+    const opener = openerOf(page, toggle);
     if (page.visible(part) && (toggle.localName !== "summary" || part.hasAttribute("open"))) {
       for (const el of all) if (el !== toggle && part.contains(el)) state.inside.set(plain(page.label(el)), opener);
       continue;
@@ -953,10 +1088,13 @@ function read(
   { room: whole, changes = false, going = false, known }: Read,
 ): PageResult {
   const { stage } = state;
-  if (!going || !stage.settling(performance.now(), state.moves)) digest(state, page);
-  const now = shown(page);
-  const all = [...now.controls.keys()];
-  opened(state, page, all);
+  const [now, all] = [shown(state, page), page.all()];
+  if (!going || !stage.settling(performance.now(), state.moves)) {
+    digest(state, page);
+    const click = state.recent.find(({ silent }) => silent);
+    const there = [...now.controls.values()].map(({ name }) => name);
+    if (click && opened(state, click, there)) click.silent = click.quiet = false;
+  }
   // The steps still being done were written with the page before this one in view.
   seat.ahead = going ? { at: performance.now(), page: now } : undefined;
   if (!going) sees(state, seat, performance.now(), now);
@@ -1132,7 +1270,7 @@ async function carry(
   const on = grip && (spot.side || el.contains(grip)) ? grip : el;
   const { changes } = state;
   const was = el.getBoundingClientRect();
-  touches(state, seat, page, el);
+  touches(state, seat, page, el, true);
   // What comes of it says nothing of what a click there opens.
   state.clicked = undefined;
   state.carries = seat;
@@ -1161,7 +1299,8 @@ type Aim = {
 const DRAWS_MS = 250;
 /** What another agent turned off and doesn't come on again by then won't. */
 const BACK_MS = 800;
-const none: ReadonlySet<HTMLElement> = new Set();
+/** A field that shows the same this long after something else was selected is that one's. */
+const REDRAWS_MS = 350;
 
 /** How long one visit goes on. At its end the worker hears of what was done, and a stop of the person's is heeded. */
 const ROW_MS = 400;
@@ -1331,6 +1470,8 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
   const { command, reviewed } = task;
   const now = performance.now();
   digest(state, page);
+  // What the last click showed is still to come: one more now, and nobody could tell whose that is.
+  if (stage.pending) return waiting();
   if (command.action === "press" && command.key === "Escape" && command.ref === PAGE_KEYS && !task.on) {
     doing(state);
     pressEscape(page);
@@ -1393,14 +1534,20 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
   };
   const nothing = (): PageResult | undefined => {
     const so = already();
+    // The field may still show what was selected before.
+    const { at: turned = 0, before } = state.turned ?? {};
+    if (so && text !== undefined && now - turned < REDRAWS_MS && before?.get(el)?.holds === page.holds(el))
+      return waiting();
+    // It counts on what it found there as if it had written it.
+    if (so && text !== undefined && !actor.wrote.has(el)) actor.wrote.set(el, now);
     return so === null ? success("", { asks: true }) : so ? done(so, true) : undefined;
   };
   const writes = does.action === "fill" || does.action === "select" || does.action === "press";
   if (!reviewed) {
-    const lost = stage.lost(actor, piece, none);
-    const tried = lost && step.tried.get(lost.el);
-    if (lost && tried === undefined && harmless(page, lost.el)) return first(state, seat, page, step, lost.el);
-    if (lost && tried !== undefined && now - tried < BACK_MS) return waiting();
+    const lost = stage.lost(actor, piece);
+    if (lost && untried(state, seat, step, lost.el) && harmless(page, lost.el))
+      return first(state, seat, page, step, lost.el);
+    if (lost && now - (step.tried.get(lost.el) ?? 0) < BACK_MS) return waiting();
     if (lost)
       return reject(
         `${say(page.label(lost.el))}, which you had selected, was turned off by somebody else and doesn't come on again. Nothing was done.`,
@@ -1437,7 +1584,7 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
       return success(name, { needs: { ref, ...(risk ? { risk } : {}), ...(link ? { link } : {}) } });
     }
   }
-  const other = "text" in does && !holdsJust(el, does.text) ? movedOn(state, seat, page, el) : undefined;
+  const other = "text" in does && !holdsJust(el, does.text) ? movedOn(state, seat, page, piece) : undefined;
   if (other) return reject(other);
   // Somebody else is about to give it the same.
   if (text !== undefined && !step.list) {
@@ -1487,7 +1634,8 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
         stage.goesOn(actor, performance.now(), ANSWERS_MS);
         return waiting();
       }
-      actor.wrote.add(el);
+      actor.wrote.set(el, performance.now());
+      state.wrote.set(el, { seat, at: performance.now() });
       if (takes(el) === "slide") {
         doing(state);
         const failed = await slide(el, does.text, page);
@@ -1536,6 +1684,11 @@ function there(
   return `${say(label)} is ${open ? "open" : "on"} already${theirs ? `: ${last.seat.name} ${did} it${open ? "" : " on"}` : ""}.`;
 }
 
+/** It wasn't clicked for this step yet, or somebody else took it again since. */
+function untried({ stage }: PageState, { actor }: Seat, { tried }: Step, el: HTMLElement) {
+  const at = tried.get(el);
+  return at === undefined || stage.lostSince(actor, el, at);
+}
 /** Another control before the step's own: what brings back this agent's place, or what holds the control. */
 function first(state: PageState, seat: Seat, page: Look, step: Step, el: HTMLElement): Aim | PageResult {
   const { stage } = state;
@@ -1687,7 +1840,16 @@ function locate(
     if (said) return readAround(seat, page, said, [], on);
     if (el) return readAll(seat, page, those);
   }
-  return el ? several(seat, page, those, on) : absent(state, seat, page, step, on);
+  if (el) return several(seat, page, those, on);
+  const none = absent(state, seat, page, step, on);
+  const so = command.action === "click" && "missing" in none && none.missing && flipped(state, page, on);
+  return so ? success(so, { next: seat.next, already: true }) : none;
+}
+/** What is clicked to close it is there under the name that opens it, or the other way round: it is so already. */
+function flipped({ flips }: PageState, page: Look, on: string): string | undefined {
+  const other = flips.get(plain(on));
+  const el = other && page.all().find((one) => plain(page.label(one)) === other);
+  return el ? `${say(on)} isn't there and ${say(page.label(el))} is, so that is done already.` : undefined;
 }
 function several(seat: Seat, page: Look, those: HTMLElement[], on: string): PageResult {
   const list = those.slice(0, 8).map((o) => {
@@ -1717,15 +1879,24 @@ function alike(page: Look, el: HTMLElement) {
 function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string, why?: string): Aim | PageResult {
   const label = /"(.+)"$/.exec(on)?.[1] ?? on;
   const { actor } = seat;
-  const waited = performance.now() - step.from;
+  const { stage, recent } = state;
+  const now = performance.now();
+  const waited = now - step.from;
   const may = (el: HTMLElement | undefined) =>
-    el && !step.tried.has(el) && !isOn(el) && page.usable(el) && harmless(page, el) ? el : undefined;
+    el && untried(state, seat, step, el) && !isOn(el) && page.usable(el) && harmless(page, el) ? el : undefined;
   const opener = holder(state, page, label);
-  const closed = opener && may(opener.el);
-  // Which one of several alike is this agent's own choice, below.
-  const own = opener && actor.box?.by === keyOf(opener.entry);
-  const back =
-    closed && (own || !alike(page, closed)) ? closed : may(state.stage.lost(actor, undefined, step.tried)?.el);
+  const shows = opener && (opener.entry.shows || stage.isMenu(keyOf(opener.entry)));
+  // One of several alike showed it: this agent's own of those does too, and no other.
+  const like = shows ? stage.held(actor, describe(page, opener.el))?.el : undefined;
+  const opens = like ?? (shows && !alike(page, opener.el) ? opener.el : undefined);
+  // It has just clicked it, and what that opens is still to come.
+  const due = ({ silent, by, at, opener: { element } }: Click) =>
+    silent && by === actor && element === opens && now - at < DRAWS_MS;
+  if (recent.some(due)) return waiting();
+  // Else what it chose last and somebody else turned off, and nothing before that: each click on the way there takes a
+  // place from the others.
+  const own = stage.held(actor)?.el;
+  const back = may(opens) ?? (!step.tried.size || (own && step.tried.has(own)) ? may(own) : undefined);
   if (back) return first(state, seat, page, step, back);
   if (state.known && waited > DRAWS_MS) {
     const names = new Map(page.all().map((el) => [controlKey(page.kind(el), page.label(el)), el]));
@@ -1733,17 +1904,17 @@ function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string
     const el = may(way ? names.get(way) : undefined);
     if (el && !alike(page, el)) return first(state, seat, page, step, el);
   }
-  const menu = coveringMenu();
-  if (menu && !step.uncovered) {
-    const theirs = [...state.stage.actors].some(
-      (a) => a !== actor && a.until > performance.now() && a.box?.el.contains(menu),
-    );
+  const over = cover();
+  if (over && !step.uncovered) {
+    const owners = [...stage.actors].filter(({ box }) => box?.el.contains(over));
+    const theirs = owners.some((a) => a !== actor && a.until > performance.now());
     if (theirs && waited < 3_000) return waiting();
-    // Its own may still be drawing what it holds.
-    if (!actor.box?.el.contains(menu) || waited > DRAWS_MS) {
+    // Its own may still be drawing what it holds, and of a new one nobody knows yet whose it is.
+    const drawing = waited < DRAWS_MS && (!owners.length || owners.includes(actor));
+    if (!drawing && over.matches('[role="menu"],[role="listbox"]')) {
       step.uncovered = true;
       doing(state);
-      keyed(menu, "Escape", page);
+      keyed(over, "Escape", page);
       return waiting();
     }
   }
@@ -1752,9 +1923,12 @@ function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string
     const series = !!of && page.all().some((el) => seriesOf(page.label(el)) === of);
     return missing(why ?? `No control is named ${say(on)}.`, { series });
   }
-  const where = opener
-    ? `isn't on the page now: ${say(opener.entry.label)} showed it before`
-    : "is in more than one closed part of the page. Open the one you mean first, in the same call";
+  const by = opener && say(opener.entry.label);
+  const where = !opener
+    ? "is in more than one closed part of the page. Open the one you mean first, in the same call"
+    : shows
+      ? `isn't on the page now: ${by} showed it before`
+      : `isn't on the page now: it came with a click on ${by}. If that adds something each time, select what shows it instead, in the same call`;
   return missing(`${say(on)} ${where}.`, { kept: true });
 }
 
@@ -1768,15 +1942,23 @@ function holdsJust(el: HTMLElement, text: string) {
 
 /**
  * In a shared tab the page may stand on what somebody else selected since this agent looked: a field that holds other
- * words than it saw is no longer the one it means. Said once, so it can still write there if it does.
+ * words than it saw is no longer the one it means. Said once, so it can still write there if it does. A field a
+ * colleague wrote in, with nothing selected since, is one for everybody, as a playhead.
  */
-function movedOn(state: PageState, seat: Seat, page: Look, el: HTMLElement): string | undefined {
+function movedOn(state: PageState, seat: Seat, page: Look, piece: Piece<HTMLElement>): string | undefined {
+  const { el } = piece;
+  const { stage, wrote } = state;
   const name = `${page.kind(el)} ${page.label(el)}`;
   // Drawn again for what is selected now, it is another element. One called the same elsewhere is another field.
   const drawn = [...seat.saw].find(([old, was]) => was.name === name && !old.isConnected && mayBe(el, old));
   const [saw, now] = [(seat.saw.get(el) ?? drawn?.[1])?.holds, page.holds(el)];
   if (saw === undefined || saw === now || state.seats.size < 2) return;
+  const last = wrote.get(el);
+  const theirs = last && last.seat !== seat && last.at > seat.looked;
+  if (theirs && !stage.turned(seat.actor, piece, seat.looked)) return;
   seat.saw.clear();
-  const back = seat.last ? `Click ${say(seat.last.name)} again, or select what is yours,` : "Select what is yours";
+  const own = stage.own(seat.actor);
+  const mine = own && page.usable(own) && say(page.label(own));
+  const back = mine ? `Click ${mine} again if that is yours, or select what is,` : "Select what is yours";
   return `${say(page.label(el))} holds${now.slice(0, 200) || " nothing"} now, and it held${saw.slice(0, 200) || " nothing"} when you looked: somebody else selected or changed something here. Nothing was written. ${back} and then write, in the same call.`;
 }
