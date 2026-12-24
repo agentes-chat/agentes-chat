@@ -948,7 +948,7 @@ test("one opening after another with no network shows what there was, until it i
     await snapshot.flush();
     return shown;
   };
-  const all = ["success", "success", "success"];
+  const all = lists.map(() => "success" as const);
   const offline = new TypeError("Network request failed");
   expect(await opening([keys.me, ...lists], offline)).toEqual(all);
   expect(await opening([keys.me, ...lists], offline)).toEqual(all);
