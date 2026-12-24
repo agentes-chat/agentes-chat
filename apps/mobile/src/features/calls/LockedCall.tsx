@@ -144,7 +144,7 @@ function Clock({ from }: { from: number }) {
   return callClock(Math.max(0, now - from));
 }
 
-/** As the ring's notification drew them: the face the app saved, else their photo or initial. */
+/** As the ring drew them, round: the face the app saved, else their photo or initial. */
 function CallerFace({ name, face, photo }: Pick<LockedCallProps, "name" | "face" | "photo">) {
   const [saved] = useState(() => {
     const folder = face ? pushFacesFolder() : null;
@@ -152,13 +152,17 @@ function CallerFace({ name, face, photo }: Pick<LockedCallProps, "name" | "face"
     return file?.exists ? file.uri : null;
   });
   if (saved) return <Image source={{ uri: saved }} style={styles.face} accessible={false} />;
-  return <PersonAvatar name={name || "?"} size={FACE} photo={photo ? { uri: photo } : null} />;
+  return (
+    <View style={styles.face}>
+      <PersonAvatar name={name || "?"} size={FACE} photo={photo ? { uri: photo } : null} />
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
   centre: { flex: 1, alignItems: "center", justifyContent: "center", gap: SPACE[4], padding: SPACE[6] },
   centred: { textAlign: "center" },
-  face: { width: FACE, height: FACE, borderRadius: FACE / 2 },
+  face: { width: FACE, height: FACE, borderRadius: FACE / 2, overflow: "hidden" },
   controls: { flexDirection: "row", justifyContent: "space-around", paddingBottom: SPACE[8] },
 });

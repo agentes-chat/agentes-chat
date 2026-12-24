@@ -18,6 +18,7 @@ shot() {
   {
     echo "== $name"
     adb shell dumpsys notification --noredact | grep -E "m(Sound|Vibrate)NotificationKey|^ *NotificationRecord\(.*pkg=$pkg|mFullScreenIntent" | cut -c1-200
+    adb shell dumpsys audio | grep -m1 -E "^- (requested mode|mode) *=|mMode *="
     adb shell dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity" | head -1
     adb shell dumpsys window | grep -E "mShowingDream|mDreamingLockscreen|isKeyguardShowing|mKeyguardShowing|KeyguardShowing" | head -2
   } >> "$said"
@@ -45,9 +46,10 @@ adb shell am force-stop "$pkg"
 adb shell cmd audio set-ringer-mode NORMAL > /dev/null 2>&1 || true
 
 # In use, the app closed: a banner that rings, a volume key, then answered elsewhere.
-link 'start?after=3&name=Ana%20Lima'
+link 'start?after=6&name=Ana%20Lima'
+sleep 3
 key 3
-sleep 5
+sleep 6
 shot banner
 key 25
 sleep 3
@@ -59,6 +61,20 @@ adb shell cmd statusbar collapse
 link 'over?after=1'
 sleep 3
 shot over
+
+# A phone call answered meanwhile silences it.
+link 'start?after=2&name=Ana%20Lima'
+sleep 4
+shot before-phone-call
+adb emu gsm call 5550100 > /dev/null
+sleep 3
+key 5
+sleep 4
+shot phone-call
+key 6
+sleep 2
+link 'over?after=1'
+sleep 3
 
 # Two at once: the second one sounds once the first is over.
 link 'start?after=1&name=Ana%20Lima'
@@ -135,10 +151,11 @@ shot declined
 unlock
 
 # Full screen withheld: a banner, over the lock screen a line.
-adb shell appops set "$pkg" USE_FULL_SCREEN_INTENT deny
-link 'start?after=3&name=Ana%20Lima'
+adb shell appops set --uid "$pkg" USE_FULL_SCREEN_INTENT deny
+link 'start?after=6&name=Ana%20Lima'
+sleep 3
 key 3
-sleep 5
+sleep 6
 shot withheld
 link 'over?after=1'
 sleep 3

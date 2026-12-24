@@ -266,11 +266,11 @@ internal object CallRings {
       .setAutoCancel(false)
       // On an update with this and FLAG_INSISTENT, Android stops what it was playing.
       .setOnlyAlertOnce(it.silenced)
-      // Posted anew, only a group that leaves the sound to a summary it doesn't have keeps it quiet. Otherwise none:
-      // expo-notifications puts one it finds quiet in a silent one.
-      .setGroup(if (anew) CHANNEL else null)
+      // A group of its own: Android folds an app's ungrouped ones together, and two calls would show as one.
+      .setGroup(id)
     if (full) builder.setFullScreenIntent(RingActivity.pending(context, id, it.data, RingActivity.SHOW), true)
     if (rings) {
+      // Posted anew, only a group that leaves the sound to a summary, which it doesn't have, keeps it quiet.
       builder.setChannelId(CHANNEL).setTimeoutAfter(left)
         .setGroupAlertBehavior(if (anew) Notification.GROUP_ALERT_SUMMARY else Notification.GROUP_ALERT_ALL)
     } else {
