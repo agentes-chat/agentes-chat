@@ -71,37 +71,39 @@ export function CodingPanel({
     >
       <header className="coding-panel__head">
         <div className="coding-panel__title">
-          <h2>{data?.title ?? t("coding.sessions")}</h2>
-          <span className="ac-acts">
-            {onThread && (
-              <Button
-                variant="ghost"
-                size="sm"
-                iconOnly
-                icon="thread"
-                aria-label={t("coding.session.thread")}
-                title={t("coding.session.thread")}
-                onClick={() => {
-                  onClose();
-                  onThread();
-                }}
-              />
-            )}
-            {url && (
-              <Button variant="ghost" size="sm" iconOnly asChild>
-                <a
-                  href={url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={t("approval.openIn", { service: app })}
-                  title={t("approval.openIn", { service: app })}
-                >
-                  <Icon name="external" size={18} />
-                </a>
-              </Button>
-            )}
-            <CloseButton onClick={onClose} />
-          </span>
+          <div className="ac-actline">
+            <h2>{data?.title ?? t("coding.sessions")}</h2>
+            <span className="ac-acts">
+              {onThread && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon="thread"
+                  aria-label={t("coding.session.thread")}
+                  title={t("coding.session.thread")}
+                  onClick={() => {
+                    onClose();
+                    onThread();
+                  }}
+                />
+              )}
+              {url && (
+                <Button variant="ghost" size="sm" iconOnly asChild>
+                  <a
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={t("approval.openIn", { service: app })}
+                    title={t("approval.openIn", { service: app })}
+                  >
+                    <Icon name="external" size={18} />
+                  </a>
+                </Button>
+              )}
+            </span>
+          </div>
+          <CloseButton onClick={onClose} />
         </div>
         {data && (
           <div className="coding-panel__place">

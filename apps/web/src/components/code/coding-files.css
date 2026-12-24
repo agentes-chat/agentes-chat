@@ -19,20 +19,34 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--card-shadow);
 }
-.coding-file + .coding-file,
+.coding-file + .coding-file > .coding-file__head,
 .coding-files__list > .coding-files__more {
-  box-shadow: inset 0 1px 0 var(--line);
+  border-top: 1px solid var(--line);
+}
+/* The list clips at its rounded edge: a row's focus ring goes inside, round where the list is. */
+.coding-files__list > :first-child > .coding-file__head {
+  border-start-start-radius: var(--radius-lg);
+  border-start-end-radius: var(--radius-lg);
+}
+.coding-files__list > .coding-files__more,
+.coding-files__list > :last-child > .coding-file__head[aria-expanded="false"] {
+  border-end-start-radius: var(--radius-lg);
+  border-end-end-radius: var(--radius-lg);
+}
+html:not([data-pointer]) .coding-files__list button:not(.ac-btn--sm):focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-inset);
 }
 .coding-file__head {
   position: sticky;
   z-index: 1;
   top: 0;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-2);
   width: 100%;
   min-height: var(--control-h-md);
-  padding: var(--space-2) var(--space-3);
+  padding: calc((var(--control-h-md) - 20px) / 2) var(--space-3);
   background: var(--pane);
   color: var(--muted);
   font-size: var(--text-sm);
@@ -41,15 +55,13 @@
   white-space: normal;
   cursor: pointer;
 }
-.coding-file + .coding-file > .coding-file__head {
-  box-shadow: inset 0 1px 0 var(--line);
-}
 .coding-file__head:hover,
 .coding-files__more:hover {
   background: color-mix(in srgb, var(--ink) 4%, var(--pane));
 }
 .coding-file__head > svg {
   flex: none;
+  translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
 }
 .coding-file__path {
   min-width: 0;
@@ -128,6 +140,10 @@
 }
 .coding-line[data-kind="del"] > .coding-line__no {
   color: var(--danger);
+}
+/* Its orange on an added line's green reads under 4.5:1 by itself. */
+.coding-line .code-tok--number {
+  color: color-mix(in srgb, var(--code-number) 80%, var(--ink));
 }
 .coding-line[data-on] {
   box-shadow: inset 2px 0 0 var(--ink);

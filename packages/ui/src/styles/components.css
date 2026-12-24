@@ -6578,6 +6578,16 @@ html:not([data-pointer]) .ac-token__choice .ac-select__trigger:focus-visible {
 .ac-suggest__item {
   align-items: center;
 }
+/* A long name leaves its line some room: both end in "…", neither at a hard edge. */
+.ac-suggest:has(.ac-menu__leading > .ac-avatar) .ac-suggest__item > .ac-menu__label:has(> .ac-menu__desc) {
+  display: grid;
+  grid-template-columns: fit-content(70%) minmax(0, 1fr);
+}
+.ac-suggest:has(.ac-menu__leading > .ac-avatar) .ac-menu__label:has(> .ac-menu__desc) > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .ac-suggest__item[data-active] {
   background: var(--tray, var(--surface-sunken));
 }

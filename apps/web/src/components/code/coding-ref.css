@@ -12,7 +12,8 @@
   height: 14px;
   margin-inline: var(--space-1);
   line-height: 14px;
-  vertical-align: -0.15em;
+  overflow: hidden;
+  vertical-align: calc(var(--cap-top) - var(--cap-mid) - 7px);
 }
 .coding-ref__sign:first-child {
   margin-inline-start: 0;

@@ -18,7 +18,7 @@ export function useSessionSearch(draft: string) {
         insert: s.handle,
         label: s.title,
         description: [s.project, t(codingStateKeys[s.state])].filter(Boolean).join(" · "),
-        leading: <ProviderLogo id="t3" size="sm" />,
+        leading: <ProviderLogo id="t3" size="xs" />,
         group: t("coding.session.mine", { app: codingAppLabel("t3") }),
       })),
     [sessions, t],
