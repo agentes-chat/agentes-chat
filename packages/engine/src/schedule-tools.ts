@@ -369,7 +369,9 @@ function runText(run: RoutineRunView, zone: string) {
   const status = run.refused
     ? "reported, but text from outside the team started it and a call of it was refused: not everything ran"
     : run.status;
-  return `${at} ${status}${run.code ? ` (${run.code}${by})` : ""}`;
+  const { brain, provider, detail } = run.codeParams ?? {};
+  const why = [brain ?? provider, detail].filter(Boolean).join(": ");
+  return `${at} ${status}${run.code ? ` (${run.code}${by}${why ? `: ${cutText(why.replace(/\s+/g, " "), 160)}` : ""})` : ""}`;
 }
 
 /** How many of a routine's last runs `list_routines` shows. */
