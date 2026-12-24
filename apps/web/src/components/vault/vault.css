@@ -229,8 +229,8 @@ html:not([data-pointer]) .vlt-list .vlt-row:focus-visible {
 }
 /* A long name there, its line under the tile: of one line it centres on the tile, one that wraps starts its capitals at
    the tile's top. Its box is as tall as one line's centring needs, its words at its foot: a second line outgrows it. */
-@supports (top: 1lh) {
-  @container (max-width: 640px) {
+@container (max-width: 640px) {
+  @supports (top: 1lh) {
     .vlt-list .vlt-row:has(> .vlt-row__text[data-long]) > .vlt-tile {
       align-self: start;
       margin-block-start: calc(0.5lh - var(--cap-top));
