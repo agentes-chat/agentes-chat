@@ -114,6 +114,8 @@ export function look(closed = false) {
   const seen = new Map<Element, boolean>();
   const names = new Map<Element, string>();
   const forms = new Map<HTMLFormElement, boolean>();
+  const called = new Map<Element, string>();
+  let found: HTMLElement[] | undefined;
   let every: HTMLElement[] | undefined;
   let alike: Map<string, HTMLElement[]> | undefined;
   const places = new Map<HTMLElement[], (string | undefined)[]>();
@@ -220,9 +222,24 @@ export function look(closed = false) {
 
   /** Every control, or those `may` lets through: asking whether one is usable is the slow part of a long page. */
   function* controls(may: (el: HTMLElement) => boolean = () => true) {
-    for (const root of roots()) {
-      for (const el of root.querySelectorAll<HTMLElement>(CONTROLS)) if (may(el) && usable(el)) yield el;
-    }
+    found ??= roots().flatMap((root) => Array.from(root.querySelectorAll<HTMLElement>(CONTROLS)));
+    for (const el of found) if (may(el) && usable(el)) yield el;
+  }
+  /** All the words it may be called by, apart from those of an element that labels it. */
+  function calls(el: HTMLElement): string {
+    const known = called.get(el);
+    if (known !== undefined) return known;
+    const field =
+      el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement;
+    const words = [
+      ...SAYS.map((a) => el.getAttribute(a)),
+      field ? el.labels?.[0]?.textContent : el.textContent,
+      isButton(el) ? el.value : null,
+      el.firstElementChild ? el.querySelector("img[alt]")?.getAttribute("alt") : null,
+    ];
+    const all = words.map((said) => (said ? loose(said) : "")).join("\n");
+    called.set(el, all);
+    return all;
   }
 
   /** All of them, or as many as are ever read, in the order they stand. */
@@ -321,7 +338,7 @@ export function look(closed = false) {
   }
 
   return {
-    ...{ visible, plainText, label, sensitive, usable, controls, all, namesakes },
+    ...{ visible, plainText, label, calls, sensitive, usable, controls, all, namesakes },
     ...{ pageText, holds, kind, part, around, place },
   };
 }
@@ -399,20 +416,8 @@ function called(page: Look, action: BrowserAction, name: string, only?: (el: HTM
   const letters = loose(name);
   const partial: HTMLElement[] = [];
   const exact: HTMLElement[] = [];
-  const may = (el: HTMLElement) => {
-    if (!fits(action, el) || (only && !only(el))) return false;
-    const labels =
-      el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement;
-    return (
-      el.hasAttribute("aria-labelledby") ||
-      [
-        ...SAYS.map((a) => el.getAttribute(a)),
-        labels ? el.labels?.[0]?.textContent : el.textContent,
-        isButton(el) ? el.value : null,
-        el.firstElementChild ? el.querySelector("img[alt]")?.getAttribute("alt") : null,
-      ].some((words) => words && loose(words).includes(letters))
-    );
-  };
+  const may = (el: HTMLElement) =>
+    (page.calls(el).includes(letters) || el.hasAttribute("aria-labelledby")) && fits(action, el) && (!only || only(el));
   for (const el of page.controls(may)) {
     if (isNamed(page, el, name)) exact.push(el);
     else if (plain(page.label(el)).includes(wanted)) partial.push(el);
