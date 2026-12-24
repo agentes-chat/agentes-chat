@@ -20,9 +20,11 @@ import {
   scriptLines,
   stepCommand,
 } from "@agenteschat/adapters/browser-device";
-import { control } from "@agenteschat/adapters/browser-script";
+import { control, type Spot, spotIn } from "@agenteschat/adapters/browser-script";
+import type { Point } from "./drag";
 import { pageFace } from "./face";
 import type { Behind, Coming, PageResult, PageTask } from "./page";
+import { pictureOf, resized } from "./picture";
 import {
   allowedSite,
   currentTab,
@@ -59,8 +61,10 @@ interface Grant extends SharedTab {
   called?: number;
   run?: string;
   busy?: number;
+  /** The last picture this agent got of the tab: its pixels to one of the window's, and how far that was scrolled. */
+  shot?: { documentId: string; scale: number; scrolled: Point };
   /** The action a person is deciding, as the page showed it. */
-  held?: { id: string; command: OnControl; risk?: BrowserRisk; link?: string };
+  held?: { id: string; command: OnControl; on?: string; risk?: BrowserRisk; link?: string };
 }
 type OnControl = Extract<BrowserCommand, { ref: string }>;
 type State = "done" | "failed" | "denied" | "stopped" | "asked";
@@ -84,6 +88,7 @@ export type Context = {
   step?: (action: BrowserAction, handle?: string, target?: string) => (state: State, target?: string) => void;
 };
 
+type Picture = NonNullable<Grant["shot"]> & { image: string; width: number; height: number };
 type Outcome = { answer: BrowserAnswer; state: State; capture?: boolean };
 class Refusal extends Error {
   constructor(
@@ -183,6 +188,8 @@ const WAIT_MS = 15_000;
 const SHARED_WAIT_MS = 5_000;
 /** The page may still be answering what its agent did this recently. */
 const ANSWERS_MS = 1_200;
+/** The browser makes two pictures in any one second for an extension. */
+const PICTURES_MS = 1_050;
 /** It is waited for as long as the page itself says (`still`), and never longer than this. */
 const SETTLES_MS = 2_500;
 /** An agent that acted here this recently is still at work here. */
@@ -220,6 +227,24 @@ interface Work {
 /** A click by what it names, or a switch turned on: the same one again would undo it. */
 const clickOf = ({ action, on, in: among, ref, text }: PlanStep) =>
   action === "click" || (action === "set" && text === "on") ? JSON.stringify([on ?? ref, among]) : "";
+/** Where on the page a step is, by its agent's words: the edges a drag names, and the pixels of its last picture. */
+function places({ documentId, shot }: Grant, command: OnControl, on = ""): Partial<Extract<PageTask, { kind: "do" }>> {
+  let scrolled: Point | undefined;
+  const placed = ({ at, in: among, ...spot }: Spot) => {
+    if (at && shot?.documentId !== documentId)
+      throw new Refusal("A point is a pixel of a screenshot. Take one first, then point.");
+    if (at) scrolled = shot?.scrolled;
+    return { ...spot, among, ...(at && shot ? { at: [at[0] / shot.scale, at[1] / shot.scale] as const } : {}) };
+  };
+  if (command.action !== "drag") {
+    const { at } = ["click", "double_click", "press"].includes(command.action) ? placed(spotIn(on)) : {};
+    return at ? { spot: { at }, scrolled } : {};
+  }
+  const { side, at, on: name, ref } = placed(spotIn(on || command.ref));
+  const to = placed(spotIn(command.to));
+  const scale = shot?.documentId === documentId ? shot.scale : 1;
+  return { command: ref ? { ...command, ref } : command, on: name, spot: { side, at }, to, scrolled, scale };
+}
 /** An agent's turn, over all the plans of it. */
 interface Turn {
   /** How the steps end that it was answered about before they were done. */
@@ -251,6 +276,10 @@ export class Tabs {
   /** What the agents did in a tab, for the others that share it. In memory, and gone with the tab's last grant. */
   private logs = new Map<number, News[]>();
   private shots: Promise<unknown> = Promise.resolve();
+  /** The picture still to be taken of a document, for all who asked for one since the last. */
+  private pictures = new Map<string, Promise<Picture>>();
+  /** When the last two were taken. */
+  private taken: number[] = [];
   private maps = new Map<string, Promise<SiteMap>>();
   constructor(
     readonly server: string,
@@ -743,7 +772,7 @@ export class Tabs {
     }
     const kept = resume ? [...this.grants.values()].find((g) => g.agentId === agentId && g.held?.id === resume) : null;
     if (kept === undefined) throw new Refusal("The page changed since the person's answer. Read it and go on.");
-    const wanted = kept?.held ? { command: kept.held.command, on: undefined } : stepCommand(one, current);
+    const wanted = kept?.held ?? stepCommand(one, current);
     if (!wanted) throw new Refusal("You have no tab here. Open one, or ask the person to share theirs.");
     const { command, on } = wanted;
     const says = command.action === "wait" || command.action === "say" ? command.text : on;
@@ -849,6 +878,7 @@ export class Tabs {
           const may = SETTING.has(command.action) && SETTING.has(row.action) && !row.risk;
           const does = may && !work.owed?.has(clickOf(row)) && stepCommand(row, tab);
           if (!does || !("ref" in does.command) || does.command.action === "say" || does.command.tab !== tab) break;
+          if (does.on && spotIn(does.on).at) break;
           next.push({ command: does.command, on: does.on, among: row.in, ...stands(index + 1 + i) });
         }
         const task: Extract<PageTask, { kind: "do" }> = {
@@ -856,6 +886,7 @@ export class Tabs {
           command,
           on,
           among: one.in,
+          ...places(grant, command, on),
           step: crypto.randomUUID().slice(0, 8),
           ...stands(index),
           ...(next.length ? { next } : {}),
@@ -921,7 +952,7 @@ export class Tabs {
             const found = { ...command, ref };
             if (reason && reason !== "site" && plan) {
               const id = task.step;
-              grant.held = { id, command: found, risk, link };
+              grant.held = { id, command: found, on, risk, link };
               ended?.("asked", did.text);
               const hold: BrowserHold = { id, risk: reason, site: grant.origin, step: 0, ...about };
               return { answer: { ok: false, text: "", hold }, tab };
@@ -974,9 +1005,7 @@ export class Tabs {
         const text = shared ? "You left the tab. Another agent still uses it, so it stays open." : "Closed.";
         return { answer: success(text), tab: null };
       }
-      const shot = this.shots.then(() => this.capture(grant, documentId, active));
-      this.shots = shot.catch(() => {});
-      const answer = await shot;
+      const answer = await this.capture(grant, documentId, active);
       ended?.("done");
       return { answer, tab };
     } catch (error) {
@@ -1051,44 +1080,78 @@ export class Tabs {
     return next;
   }
 
-  /** captureVisibleTab targets a window. Discard the image if the active document could have changed,
-   * including switching away and back between the two checks. Block private or embedded controls on either side.
-   * It never brings a tab forward: that took the person's own tab and window from them at every screenshot. */
+  /**
+   * It never brings a tab forward: that took the person's own tab and window from them at every screenshot. Those who ask
+   * for one of the same page while it is still to be taken share it, each with checks of its own on either side.
+   */
   private async capture(grant: Grant, documentId: string, active: () => boolean): Promise<BrowserAnswer> {
     const tab = await this.checked(grant, documentId, active);
     if (!tab.active) throw new Refusal(BACKGROUND);
+    const theirs = this.pictures.get(documentId);
+    const picture = theirs ?? this.shots.then(() => this.picture(grant, documentId, tab.windowId, active));
+    if (!theirs) {
+      this.pictures.set(documentId, picture);
+      this.shots = picture.catch(() => {});
+    }
+    const taken = await picture.catch((error) => {
+      // Whoever asked first may be gone.
+      if (!theirs || !active()) throw error;
+    });
+    if (!taken) return this.capture(grant, documentId, active);
+    const now = await this.checked(grant, documentId, active);
+    if (now.windowId !== tab.windowId || !now.active) throw stopped();
+    const { image, width, height, ...shot } = taken;
+    grant.shot = shot;
+    const text = `The tab as it is now, ${width} by ${height} pixels. A point of it can be clicked or dragged: X,Y from its top left.`;
+    return { ok: true, text, image };
+  }
+
+  /** captureVisibleTab targets a window. Discard the image if the active document could have changed,
+   * including switching away and back between the two checks. Block private or embedded controls on either side. */
+  private async picture(grant: Grant, documentId: string, windowId: number, active: () => boolean): Promise<Picture> {
+    const [before, last] = this.taken;
+    if (before && last) await pause(Math.max(0, before + PICTURES_MS - Date.now()));
+    // Who asks from here on wants the page as it is after this.
+    this.pictures.delete(documentId);
     let changed = false;
     const switched = (info: chrome.tabs.OnActivatedInfo) => {
-      if (info.windowId === tab.windowId && info.tabId !== grant.tabId) changed = true;
+      if (info.windowId === windowId && info.tabId !== grant.tabId) changed = true;
     };
     const moved = (id: number, change: chrome.tabs.OnUpdatedInfo) => {
       if (id === grant.tabId && (change.status === "loading" || change.url)) changed = true;
     };
     const check = async (over = false) => {
       const current = await this.checked(grant, documentId, active);
-      if (current.windowId !== tab.windowId || !current.active) throw stopped();
-      await inject(grant.tabId, { kind: "snap", over, ...address(grant) }, documentId);
-      if (!active() || changed) throw stopped();
+      if (current.windowId !== windowId || !current.active) throw stopped();
+      const { view } = await inject(grant.tabId, { kind: "snap", over, ...address(grant) }, documentId);
+      if (!active() || changed || !view) throw stopped();
+      return view;
     };
     chrome.tabs.onActivated.addListener(switched);
     chrome.tabs.onUpdated.addListener(moved);
     try {
-      await check();
-      const take = () => chrome.tabs.captureVisibleTab(tab.windowId, { format: "jpeg", quality: 72 });
-      // The browser allows two a second.
+      const view = await check();
+      const { smaller, scale, width, height } = pictureOf(view.width, view.height, view.ratio);
+      const take = () => {
+        this.taken = [...this.taken.slice(-1), Date.now()];
+        return chrome.tabs.captureVisibleTab(windowId, { format: "jpeg", quality: smaller ? 90 : 72 });
+      };
       const jpeg = await take()
-        .catch(async () => {
-          await pause(600);
+        // Those a worker took before it was started again it doesn't know of.
+        .catch(async (error) => {
+          if (!/per_second|quota/i.test(String(error))) throw error;
+          await pause(PICTURES_MS);
           return take();
         })
         .catch(() => {
           throw new Problem("capture");
         });
       await check(true);
-      const image = jpeg.split(",")[1];
-      if (!image?.startsWith("/9j/") || image.length > DEVICE_LIMITS.image)
+      const whole = jpeg.split(",")[1] ?? "";
+      const image = smaller ? await resized(whole, width, height) : whole;
+      if (!image.startsWith("/9j/") || image.length > DEVICE_LIMITS.image)
         throw new Refusal("The screenshot is too large.");
-      return { ok: true, text: "Captured the shared tab.", image };
+      return { image, width, height, documentId, scale, scrolled: view.scrolled };
     } finally {
       chrome.tabs.onActivated.removeListener(switched);
       chrome.tabs.onUpdated.removeListener(moved);

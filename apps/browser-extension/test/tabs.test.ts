@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { type BrowserAnswer, type BrowserOffer, PlanFeed } from "@agenteschat/adapters/browser-device";
+import { type BrowserAnswer, type BrowserOffer, PlanFeed, type PlanStep } from "@agenteschat/adapters/browser-device";
 import type { PageTask } from "../src/page";
 import type { TabIndicators } from "../src/tab-indicators";
 import { Tabs } from "../src/tabs";
@@ -10,9 +10,14 @@ const page = "https://shop.example.com/orders";
 type FakeTab = { id: number; windowId: number; active: boolean; status: string; url: string; incognito: boolean };
 
 /** Records every call that could take the front from the person: activating a tab or focusing a window. */
-function fakeChrome(tab: FakeTab, onPage: (task: PageTask) => object | Promise<object> = () => ({ text: "Orders" })) {
+function fakeChrome(
+  tab: FakeTab,
+  onPage: (task: PageTask) => object | Promise<object> = () => ({ text: "Orders" }),
+  view = { width: 1_200, height: 800, ratio: 1, scrolled: [0, 0] },
+) {
   const tabs = new Map([[tab.id, tab]]);
   const fronted: unknown[] = [];
+  const pictures: number[] = [];
   const created: chrome.tabs.CreateProperties[] = [];
   const listeners = { addListener: () => {}, removeListener: () => {} };
   (globalThis as { chrome?: unknown }).chrome = {
@@ -25,7 +30,10 @@ function fakeChrome(tab: FakeTab, onPage: (task: PageTask) => object | Promise<o
         return opened;
       },
       update: async (...args: unknown[]) => fronted.push(["tab", ...args]),
-      captureVisibleTab: async () => "data:image/jpeg;base64,/9j/AAAA",
+      captureVisibleTab: async () => {
+        pictures.push(Date.now());
+        return "data:image/jpeg;base64,/9j/AAAA";
+      },
       onActivated: listeners,
       onUpdated: listeners,
     },
@@ -35,7 +43,7 @@ function fakeChrome(tab: FakeTab, onPage: (task: PageTask) => object | Promise<o
         {
           frameId: 0,
           documentId: `doc-${target.tabId}`,
-          result: { ok: true, ...(args ? await onPage(args[0]) : { text: "Orders" }) },
+          result: { ok: true, view, ...(args ? await onPage(args[0]) : { text: "Orders" }) },
         },
       ],
     },
@@ -43,7 +51,7 @@ function fakeChrome(tab: FakeTab, onPage: (task: PageTask) => object | Promise<o
     permissions: { contains: async () => true },
     i18n: { getMessage: () => "Take over" },
   };
-  return { fronted, created, tabs };
+  return { fronted, created, tabs, pictures };
 }
 
 (globalThis as { OffscreenCanvas?: unknown }).OffscreenCanvas ??= class {
@@ -61,18 +69,19 @@ async function run(
   command: BrowserOffer["command"],
   feed?: PlanFeed,
   tell?: (answer: BrowserAnswer) => void,
+  who = agent,
 ) {
   return tabs.run({
     offer: {
-      id: "call-1",
-      run: "run-1",
-      agentId: agent.id,
-      agentName: agent.name,
+      id: `call-${who.id}`,
+      run: `run-${who.id}`,
+      agentId: who.id,
+      agentName: who.name,
       expiresAt: Date.now() + 60_000,
       command,
       domains: null,
     },
-    agent,
+    agent: who,
     approve: async () => false,
     begin: async () => ({ domains: null }),
     active: () => true,
@@ -105,6 +114,62 @@ test("a tab already in front in its window is captured without focusing that win
   const outcome = await run(tabs, { action: "screenshot", tab: grant?.handle ?? "" });
   expect(outcome.answer).toMatchObject({ ok: true, image: "/9j/AAAA" });
   expect(fronted).toEqual([]);
+});
+
+test("agents that look at a page at once share its picture, and none of them asks the browser for a third in a second", async () => {
+  const { pictures } = fakeChrome({
+    id: 1,
+    windowId: 9,
+    active: true,
+    status: "complete",
+    url: page,
+    incognito: false,
+  });
+  const tabs = new Tabs(server, indicators, () => {});
+  const crew = ["Mel", "Nina", "Otto"].map((name) => ({ id: name.toLowerCase(), name }));
+  const grants = await tabs.share(1, "https://shop.example.com", crew, () => true);
+  const look = (i: number) => {
+    const [who, grant] = [crew[i], grants[i]];
+    if (!who || !grant) throw new Error(`no agent ${i}`);
+    return run(tabs, { action: "screenshot", tab: grant.handle }, undefined, undefined, who);
+  };
+  for (const { answer } of await Promise.all([look(0), look(1), look(2)]))
+    expect(answer).toMatchObject({ ok: true, image: "/9j/AAAA" });
+  expect(pictures).toHaveLength(1);
+  // What changed since is only on a new one.
+  await look(0);
+  await look(1);
+  expect(pictures).toHaveLength(3);
+  expect(Number(pictures[2]) - Number(pictures[0])).toBeGreaterThanOrEqual(1_000);
+});
+
+test("a point is one of the agent's last picture of that page, wherever that shows it in the window", async () => {
+  const done: Extract<PageTask, { kind: "do" }>[] = [];
+  const onPage = (task: PageTask) => {
+    if (task.kind === "do") done.push(task);
+    return { text: task.kind === "do" ? `Clicked “${task.on}”.` : "" };
+  };
+  // Zoomed out to a half, a page has more of its own pixels than the screen gives it.
+  const view = { width: 2_000, height: 1_000, ratio: 0.5, scrolled: [0, 300] };
+  fakeChrome({ id: 1, windowId: 9, active: true, status: "complete", url: page, incognito: false }, onPage, view);
+  const tabs = new Tabs(server, indicators, () => {});
+  await tabs.share(1, "https://shop.example.com", [agent], () => true);
+  const plan = (steps: PlanStep[]) => run(tabs, { action: "plan", steps }, new PlanFeed(steps));
+  const click: PlanStep = { action: "click", on: "100,50" };
+  const blind = await plan([click]);
+  expect(blind.answer.ok).toBe(false);
+  expect(blind.answer.text).toContain("screenshot");
+  expect(done).toEqual([]);
+  const seen = await plan([
+    { action: "screenshot" },
+    click,
+    { action: "drag", on: "right edge of Intro", to: "300,50" },
+  ]);
+  expect(seen.answer.text).toContain("1000 by 500 pixels");
+  expect(done.map(({ spot, to, scrolled }) => ({ spot, to, scrolled }))).toEqual([
+    { spot: { at: [200, 100] }, to: undefined, scrolled: [0, 300] },
+    { spot: { side: "right", at: undefined }, to: { on: "300,50", at: [600, 100] }, scrolled: [0, 300] },
+  ]);
 });
 
 test("the agent opens a site in a background tab", async () => {

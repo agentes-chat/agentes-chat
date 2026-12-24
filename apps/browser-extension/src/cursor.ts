@@ -10,8 +10,12 @@ import {
 } from "@agenteschat/client";
 import { actionTone } from "@agenteschat/ui/agent/engine";
 import style from "../../web/src/components/browser/agent-cursor.css?inline";
+import type { Point } from "./drag";
 
 export type Gesture = "click" | "type" | "read" | "up" | "down" | "wait";
+/** What it goes to: a control, or a point of the window. */
+export type Goal = HTMLElement | Point;
+const isPoint = (goal: Goal): goal is Point => Array.isArray(goal);
 const MARKS: Partial<Record<Gesture, keyof typeof CURSOR_MARKS>> = {
   type: "caret",
   up: "scroll",
@@ -113,11 +117,15 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
   };
   clear();
 
-  /** On the element, or at the edge of the window nearest to it. */
-  function spotOf(el: HTMLElement): CursorSpot | null {
-    const { left, top, width, height } = el.getBoundingClientRect();
-    if (!el.isConnected || !width || !height) return null;
-    const [x, y] = [left + Math.min(width * 0.78, width - 8), top + height * 0.68];
+  /** On the element or at the point, or at the edge of the window nearest to it. */
+  function spotOf(goal: Goal): CursorSpot | null {
+    let [x, y]: Point = [0, 0];
+    if (isPoint(goal)) [x, y] = goal;
+    else {
+      const { left, top, width, height } = goal.getBoundingClientRect();
+      if (!goal.isConnected || !width || !height) return null;
+      [x, y] = [left + Math.min(width * 0.78, width - 8), top + height * 0.68];
+    }
     return {
       x: Math.min(innerWidth - 12, Math.max(2, x)) / Math.max(1, innerWidth),
       y: Math.min(innerHeight - 18, Math.max(2, y)) / Math.max(1, innerHeight),
@@ -140,7 +148,7 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
    * Resolves once it is there: true when it took time, in which the page may have moved on. The browser draws the way by
    * itself and whoever acts there waits for no frame: a page at work draws few, and a window behind others none.
    */
-  function go(target: HTMLElement | null, end: CursorSpot, ms: number): Promise<boolean> {
+  function go(target: Goal | null, end: CursorSpot, ms: number): Promise<boolean> {
     const from = glideStart(previous, end);
     if (ms <= 0) {
       put(end);
@@ -188,7 +196,7 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
     }, ms);
   }
   /** On its way to where the agent acts next, with `behind` steps waiting after this one. */
-  async function travel(target: HTMLElement | null, gesture: Gesture, behind = 0): Promise<boolean> {
+  async function travel(target: Goal | null, gesture: Gesture, behind = 0): Promise<boolean> {
     stop();
     const mine = turn;
     show(gesture);
@@ -209,7 +217,7 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
       pointer.classList.add("is-press");
       setTimeout(() => pointer.classList.remove("is-press"), 130);
     }
-    if (gesture === "type" && target) {
+    if (gesture === "type" && target && !isPoint(target)) {
       const box = target.getBoundingClientRect();
       outline.style.width = `${box.width + 8}px`;
       outline.style.height = `${box.height + 8}px`;
@@ -219,8 +227,13 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
     rest();
     return took;
   }
+  /** Where a drag has taken it. */
+  function carry(at: Point) {
+    const spot = spotOf(at);
+    if (spot) put(spot);
+  }
   /** Stays on a control until the person decided, or where it is until its colleagues are there. */
-  async function hold(target: HTMLElement | null, gesture: Gesture) {
+  async function hold(target: Goal | null, gesture: Gesture) {
     const way = travel(target, gesture);
     const mine = turn;
     await way;
@@ -267,5 +280,5 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
     clear();
     layer.remove();
   };
-  return { travel, hold, skim, say, veil, clear, remove };
+  return { travel, carry, hold, skim, say, veil, clear, remove };
 }

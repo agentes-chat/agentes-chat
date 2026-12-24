@@ -6,6 +6,7 @@ import {
   PAGE_KEYS,
   seriesOf,
 } from "@agenteschat/adapters/browser-device";
+import type { Side } from "@agenteschat/adapters/browser-script";
 
 import { type Gesture, pageCursor } from "./cursor";
 import {
@@ -34,6 +35,7 @@ import {
   trigger,
   under,
 } from "./dom";
+import { drag, elementAt, type Point, pointOn } from "./drag";
 import { choose, keyed, optionOf, press, pressEscape, slide } from "./events";
 import { drawFace } from "./face";
 import { isLong, type Listed, listed } from "./listing";
@@ -44,6 +46,8 @@ import { type Actor, type Control, familyOf, newActor, type Shown, Stage } from 
 
 type OnControl = Extract<BrowserCommand, { ref: string }>;
 type Reviewed = { risk?: BrowserRisk; link?: string };
+/** Where on a control: one of its edges, or the point of the window that says which control it is. */
+type Spot = { side?: Side; at?: Point };
 /**
  * One action on one control. It acts at once, unless the page shows a critical consequence or a way out of the site and
  * nobody `reviewed` that: then it answers `needs` and keeps the control for the go-ahead that may come (`held`).
@@ -53,6 +57,13 @@ type Act = {
   command: OnControl;
   on?: string;
   among?: string;
+  spot?: Spot;
+  /** Where a drag ends: by the words of a control or of the page, by a handle, or a point. */
+  to?: Spot & { on?: string; among?: string; ref?: string };
+  /** How far the window was scrolled in the picture its points are of. */
+  scrolled?: Point;
+  /** The pixels of its agent's last picture to one of the window's. */
+  scale?: number;
   /** The same each time this one step is tried, and what `held` names later. */
   step: string;
   /** What the plan's next step names. "": nothing. None: that step isn't written yet. */
@@ -149,6 +160,8 @@ export type PageResult =
       wrong?: number;
       /** Of `ahead`: which of the steps has to be seen done. -1: none. */
       first?: number;
+      /** Of `snap`: the window as the picture shows it, and the pixels the screen has for one of its own. */
+      view?: { width: number; height: number; ratio: number; scrolled: Point };
     }
   | { ok: false; text: string; unnamed?: boolean };
 
@@ -242,6 +255,8 @@ type PageState = {
   learned: Learned[];
   /** Who moved the page last: with others at work the window doesn't jump from one to the other. */
   scrolled?: { seat: Seat; at: number };
+  /** Who has something in hand. The page has one pointer, so nobody else touches anything until it is let go. */
+  carries?: Seat;
   /** Ends the time the cursors are out of sight for a picture. */
   veiled?: number;
   /** When the page last began to give way to another. */
@@ -570,7 +585,8 @@ async function snap(state: PageState, over: boolean): Promise<PageResult> {
     return reject("This page has private or embedded fields. Ask the person to take over.");
   }
   if (!over) await painted();
-  return success("");
+  const [width, height, ratio] = [innerWidth, innerHeight, devicePixelRatio];
+  return success("", { view: { width, height, ratio, scrolled: [scrollX, scrollY] } });
 }
 
 function says(text: string) {
@@ -726,7 +742,8 @@ function opened(state: PageState, page: Look, controls: HTMLElement[]) {
 const doing = (state: PageState, typed = false) => {
   state.did = { at: performance.now(), busy: busy(), typed };
 };
-function clickOn(state: PageState, seat: Seat, page: Look, el: HTMLElement, count = 1) {
+/** A hand is about to come down on a control: what tells afterwards what that did. */
+function touches(state: PageState, seat: Seat, page: Look, el: HTMLElement) {
   const piece = pieceOf(page, el);
   if (!state.stage.isPlain(piece)) {
     const [before, opener, now] = [shown(page), placed(page, el), performance.now()];
@@ -740,9 +757,14 @@ function clickOn(state: PageState, seat: Seat, page: Look, el: HTMLElement, coun
   state.clicks.set(piece.name, { el, seat, at: performance.now() });
   state.stage.clicked(seat.actor, el, performance.now());
   doing(state);
-  press(el);
+}
+/** `at`: where, when it isn't in its middle. */
+function clickOn(state: PageState, seat: Seat, page: Look, el: HTMLElement, count = 1, at?: Point) {
+  touches(state, seat, page, el);
+  const on = at && elementAt(at, state.chip);
+  press(el, 1, at, on);
   // The first of two clicks can redraw the control: there is nothing left to click then.
-  if (count === 2 && el.isConnected) press(el, 2);
+  if (count === 2 && (on ?? el).isConnected) press(el, 2, at, on);
 }
 
 function refFor(seat: Seat, page: Look, el: HTMLElement, place?: Place) {
@@ -990,7 +1012,7 @@ function read(
       added.length && `Text added:\n${added.join("\n")}`,
       lost.length && `Text gone:\n${lost.slice(0, 12).join("\n").slice(0, 600)}`,
     ].filter(Boolean);
-    if (!parts.length) return success(`${place}\nNothing on the page changed.${map}`, { next });
+    if (!parts.length) return success(`${place}\nNone of its words or controls changed.${map}`, { next });
     const changed = `${place}\nOnly this changed on the page:\n${parts.join("\n")}`;
     if (changed.length < (used + text.join("\n").length) * 0.6)
       return success(`${changed.slice(0, room)}${map}`, { next });
@@ -1052,16 +1074,86 @@ function riskFor(page: Look, command: OnControl, el: HTMLElement) {
   return controlRisk(command, page.label(control), identity, context);
 }
 const leaves = (link: string | undefined) => !!link && !link.startsWith(`${location.origin}/`);
+const CLICK = { action: "click", tab: "", ref: "" } as const;
 /** Clicked for an agent that didn't ask for it, to get to what it did ask for. */
-function harmless(page: Look, el: HTMLElement) {
-  const click = { action: "click", tab: "", ref: "" } as const;
-  return !riskFor(page, click, el) && !leaves(linkFor(click, el));
+const harmless = (page: Look, el: HTMLElement) => !riskFor(page, CLICK, el) && !leaves(linkFor(CLICK, el));
+
+type End = { el: HTMLElement; side?: Side } | { at: Point };
+/** Where a hand takes hold of it. An edge is held a little inside: over the handle most pages have there. */
+const holdOf = (el: HTMLElement, { side, at }: Spot) => at ?? pointOn(el, side, 2);
+/** What is dragged, or what it is let go on, needn't be a control: a card, the title of a column. */
+function things(page: Look, on: string): HTMLElement[] {
+  const all = named(page, "drag", on);
+  if (all.some((el) => isNamed(page, el, on))) return all;
+  const said = wording(page, on, true) ?? (all.length ? undefined : wording(page, on));
+  return said ? [said] : all;
+}
+function endOf(seat: Seat, page: Look, { on = "", among, ref, side, at }: NonNullable<Act["to"]>): End | PageResult {
+  if (ref !== undefined) {
+    const entry = seat.refs.get(ref);
+    const el = entry && drawnAgain(page, entry);
+    return el ? { el, side } : replaced();
+  }
+  const all = things(page, on);
+  if (at && !all.some((el) => isNamed(page, el, on))) return { at };
+  const [el, ...others] = meant({ ...seat }, page, all, on, among);
+  if (!el) return missing(`Nothing is named ${say(on)}, to let go of it there.`, { kept: true });
+  return others.length ? several(seat, page, [el, ...others], on) : { el, side };
+}
+/** What a drag made of its box, in pixels of its agent's own picture. */
+function became(was: DOMRect, now: DOMRect, scale: number) {
+  const px = (n: number) => Math.round(n * scale);
+  const sizes = [[was.width, now.width, "wide"] as const, [was.height, now.height, "high"] as const];
+  const other = sizes.filter(([from, to]) => px(from) !== px(to));
+  if (other.length)
+    return other.map(([from, to, how]) => `${px(from)} pixels ${how} before and ${px(to)} now`).join(", ");
+  const [right, down] = [px(now.left - was.left), px(now.top - was.top)];
+  const ways = [right && `${Math.abs(right)} pixels ${right > 0 ? "right" : "left"}`];
+  ways.push(down && `${Math.abs(down)} pixels ${down > 0 ? "down" : "up"}`);
+  return ways.some(Boolean) ? `${ways.filter(Boolean).join(" and ")} of where it was` : "";
+}
+/** False: nothing takes it there. Else what the page shows of it, if anything. */
+async function carry(
+  state: PageState,
+  seat: Seat,
+  page: Look,
+  el: HTMLElement,
+  spot: Spot,
+  end: End,
+  scale = 1,
+): Promise<string | false> {
+  const under = (at: Point) => elementAt(at, state.chip);
+  const [from, edge] = [holdOf(el, spot), spot.at ?? pointOn(el, spot.side)];
+  const [x, y] = "el" in end ? pointOn(end.el, end.side) : end.at;
+  // Its edge ends there, and not the hand that holds it a little further in.
+  const to: Point = [x + from[0] - edge[0], y + from[1] - edge[1]];
+  const grip = under(from);
+  // What holds an edge often lies over it, beside the thing itself.
+  const on = grip && (spot.side || el.contains(grip)) ? grip : el;
+  const { changes } = state;
+  const was = el.getBoundingClientRect();
+  touches(state, seat, page, el);
+  // What comes of it says nothing of what a click there opens.
+  state.clicked = undefined;
+  state.carries = seat;
+  try {
+    const clicks = harmless(page, el) && !linkFor(CLICK, el);
+    if (!(await drag(on, { from, to, under, goes: seat.cursor.carry, clicks }))) return false;
+    const now = el.isConnected && became(was, el.getBoundingClientRect(), scale);
+    if (now) return `: ${now}.`;
+    return state.changes > changes ? "." : ". Nothing in the page’s own words or controls changed with that.";
+  } finally {
+    state.carries = undefined;
+    doing(state);
+  }
 }
 
 /** Where an agent goes next, and what it does there. `text`: the value it gives the control. */
 type Aim = {
   el: HTMLElement;
   gesture: Gesture;
+  /** Where on it, when not wherever a cursor is best seen. */
+  at?: () => Point;
   sets?: Seat["sets"];
   act: () => PageResult | Promise<PageResult>;
 };
@@ -1155,10 +1247,11 @@ async function act(state: PageState, seat: Seat, task: Act, known?: HTMLElement)
   const attempt = async () => {
     const aimed = aim(state, seat, step, task);
     if (!("act" in aimed)) return task.follows && aimed.ok && aimed.missing ? success("", { asks: true }) : aimed;
-    reveal(state, seat, aimed.el);
+    // A point is one of the window as it is.
+    if (!task.spot?.at) reveal(state, seat, aimed.el);
     const { left, top } = aimed.el.getBoundingClientRect();
     seat.sets = aimed.sets;
-    const there = await seat.cursor.travel(aimed.el, aimed.gesture, task.behind);
+    const there = await seat.cursor.travel(aimed.at?.() ?? aimed.el, aimed.gesture, task.behind);
     seat.sets = undefined;
     if (!there) return aimed.act();
     if (world.agentesTab !== state || seat.step !== step) return stale();
@@ -1175,6 +1268,7 @@ async function act(state: PageState, seat: Seat, task: Act, known?: HTMLElement)
 const SCROLLS_MS = 1_500;
 /** Brings it into sight. With another agent at work elsewhere on the page the window stays, and the cursor at its edge. */
 function reveal(state: PageState, seat: Seat, el: HTMLElement) {
+  if (state.carries) return;
   const { top, bottom, left, right } = el.getBoundingClientRect();
   if (top >= 0 && left >= 0 && bottom <= innerHeight && right <= innerWidth) return;
   const { scrolled } = state;
@@ -1221,7 +1315,9 @@ function unsure(state: PageState, seat: Seat, steps: Coming[]): number {
 
 /** What this step does next: where and what, or an answer. `again`: the control it was on its way to is the one. */
 function aim(state: PageState, seat: Seat, step: Step, task: Act, again = false): Aim | PageResult {
-  if (state.stage.settling(performance.now(), state.moves)) return waiting();
+  if (state.carries || state.stage.settling(performance.now(), state.moves)) return waiting();
+  const [left, top] = task.scrolled ?? [scrollX, scrollY];
+  if (Math.hypot(left - scrollX, top - scrollY) >= 1) window.scrollTo({ left, top, behavior: "instant" });
   state.look = look();
   try {
     return weigh(state, seat, state.look, step, task, again);
@@ -1262,13 +1358,18 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
     void seat.cursor.skim([el]);
     return success(`Scrolled to ${say(page.label(el))}.`, { next: seat.next });
   }
+  /** The point of the window it was found by. */
+  const at = task.spot?.at && !(task.on && isNamed(page, el, task.on)) ? task.spot.at : undefined;
+  const end = task.to && endOf(seat, page, task.to);
+  if (end && "ok" in end) return end;
   const piece = pieceOf(page, el);
   if (task.hold || task.follows || task.next) step.sets = onlySets(state, page, command, el);
   if (task.follows && !step.sets) return success("", { asks: true });
   if (task.hold && !step.sets) return waiting();
   const name = page.label(control);
-  // Of several of one name, which one it was.
-  const which = `${say(name)}${control === el && entry.place?.by ? ` by ${say(entry.place.by)}` : ""}`;
+  // Of several of one name, which one it was. What is at a point may have none.
+  const by = control === el && entry.place?.by ? ` by ${say(entry.place.by)}` : "";
+  const which = at ? `${control.matches(CONTROLS) ? `${say(name)} at ` : ""}${task.on}` : `${say(name)}${by}`;
   const was = busy();
   const done = (text: string, already = false): PageResult => {
     stage.goesOn(actor, performance.now(), task.rest ?? 0, task.looks);
@@ -1288,7 +1389,7 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
       const on = turnsOn(command.text);
       return isSet(el) === on ? `${which} is ${on ? "on" : "off"} already.` : undefined;
     }
-    return does.action === "click" ? there(state, seat, page, piece, task.after) : undefined;
+    return does.action === "click" && !at ? there(state, seat, page, piece, task.after) : undefined;
   };
   const nothing = (): PageResult | undefined => {
     const so = already();
@@ -1314,7 +1415,8 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
     if (so) return so;
     if (stage.waits(actor, piece, writes ? "write" : "click", now)) return waiting();
   }
-  const risk = riskFor(page, does, el);
+  // What is dragged is only moved. What it is let go on may do more with it.
+  const risk = !end ? riskFor(page, does, el) : "el" in end ? riskFor(page, CLICK, end.el) : undefined;
   const link = linkFor(does, el);
   const gesture = does.action === "fill" || does.action === "press" ? "type" : "click";
   if (reviewed) {
@@ -1344,9 +1446,9 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
     if ([...state.seats.values()].some((s) => s !== seat && same(s))) return waiting();
   }
   const click = (text: string, count = 1) => {
-    if (count === 1 && takes(el) === "switch")
+    if (count === 1 && !at && takes(el) === "switch")
       step.clicked = { entry, stood: isSet(el), like: piece.shape ?? piece.family };
-    clickOn(state, seat, page, el, count);
+    clickOn(state, seat, page, el, count, at);
     return done(text);
   };
   if (does.action === "click" || does.action === "double_click") {
@@ -1356,7 +1458,17 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
       if (command.action === "set") return click(`Turned ${which} ${turnsOn(command.text) ? "on" : "off"}.`);
       return does.action === "double_click" ? click(`Double-clicked ${which}.`, 2) : click(`Clicked ${which}.`);
     };
-    return { el, gesture, act };
+    return { el, gesture, ...(at ? { at: () => at } : {}), act };
+  }
+  if (does.action === "drag") {
+    if (!end) return replaced();
+    const spot = { side: task.spot?.side, at };
+    const act = async () => {
+      const taken = await carry(state, seat, page, el, spot, end, task.scale);
+      if (taken === false) return reject(`Nothing at ${does.to} takes ${which}: it is where it was.`);
+      return done(`Dragged ${spot.side ? `the ${spot.side} edge of ` : ""}${which} to ${does.to}${taken}`);
+    };
+    return { el, gesture, at: () => holdOf(el, spot), act };
   }
   return {
     el,
@@ -1531,7 +1643,7 @@ function locate(
     return seat.held?.id === task.held
       ? seat.held
       : reject("The page changed since the person's answer. Read it and go on.");
-  if (again && step.found && page.usable(step.found.entry.element)) return step.found;
+  if (again && !task.spot?.at && step.found && page.usable(step.found.entry.element)) return step.found;
   if (on && step.known && page.usable(step.known) && isNamed(page, step.known, on)) return own(step.known);
   if (!on) {
     const entry = seat.refs.get(command.ref);
@@ -1545,10 +1657,17 @@ function locate(
     seat.refs.set(command.ref, next);
     return { ref: command.ref, entry: next };
   }
-  const all = named(page, command.action, on);
+  const all = command.action === "drag" ? things(page, on) : named(page, command.action, on);
   const menu = all.some((el) => isNamed(page, el, on)) ? undefined : menuAt(state, seat);
   const called = menu ? all.filter((el) => menu.contains(el)) : all;
   const exact = called.some((el) => isNamed(page, el, on));
+  if (task.spot?.at && !exact) {
+    // What the click there gave the focus to, for a key.
+    const focused = command.action === "press" ? document.activeElement : null;
+    const el =
+      focused instanceof HTMLElement && focused !== document.body ? focused : controlAt(state, page, task.spot.at);
+    return el ? own(el) : reject(`Nothing at ${on} can be used.`);
+  }
   if (command.action === "set" && !exact) {
     const [button, more] = meant(seat, page, buttonsFor(page, on, command.text), command.text, among);
     if (button && !more) {
@@ -1568,7 +1687,9 @@ function locate(
     if (said) return readAround(seat, page, said, [], on);
     if (el) return readAll(seat, page, those);
   }
-  if (!el) return absent(state, seat, page, step, on);
+  return el ? several(seat, page, those, on) : absent(state, seat, page, step, on);
+}
+function several(seat: Seat, page: Look, those: HTMLElement[], on: string): PageResult {
   const list = those.slice(0, 8).map((o) => {
     const { inside, after } = page.around(o, those);
     const where = [inside && ` in ${JSON.stringify(inside)}`, after && ` after ${JSON.stringify(after)}`];
@@ -1576,6 +1697,12 @@ function locate(
   });
   const text = `${those.length} controls are named ${say(on)}. Add @ and words that only the one you mean stands by, or use its handle:\n${list.join("\n")}`;
   return { ok: false, text, unnamed: true };
+}
+/** The control at a point of the window, or what is there when that is none. None: what is there isn't to be used. */
+function controlAt({ chip }: PageState, page: Look, at: Point): HTMLElement | undefined {
+  const there = elementAt(at, chip);
+  const el = there?.closest<HTMLElement>(CONTROLS) ?? there;
+  return el && page.usable(el) && !el.matches("iframe,frame,fencedframe,object,embed") ? el : undefined;
 }
 
 /** One of several alike that each open the same, as the items of a list that fill one panel. */

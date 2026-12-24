@@ -1,31 +1,34 @@
 import { CONTROLS, clean, defaultSubmitter, editor, type Look } from "./dom";
+import { type Point, pointOn } from "./drag";
 
 /** What a person's hand does on a page, as the events it makes there. */
 
-/** A click, in its order: menus often open on the pointer and not on the click. */
-export function press(el: HTMLElement, count = 1) {
-  const box = el.getBoundingClientRect();
+/**
+ * A click, in its order: menus often open on the pointer and not on the click. `on`: what of the control is at the
+ * point, when it isn't clicked in its middle.
+ */
+export function press(control: HTMLElement, count = 1, [x, y]: Point = pointOn(control), on = control) {
   const at = {
     bubbles: true,
     cancelable: true,
     composed: true,
     view: window,
-    clientX: box.left + box.width / 2,
-    clientY: box.top + box.height / 2,
+    clientX: x,
+    clientY: y,
     button: 0,
     // A click without its count reads as the keyboard's: a page that answered the pointer already would answer twice.
     detail: count,
   };
   const pointer = { ...at, detail: 0, pointerId: 1, pointerType: "mouse", isPrimary: true };
   // A mouse gets somewhere before it presses: some lists ignore the press of one that never moved.
-  el.dispatchEvent(new PointerEvent("pointermove", pointer));
-  el.dispatchEvent(new MouseEvent("mousemove", { ...at, detail: 0 }));
-  el.dispatchEvent(new PointerEvent("pointerdown", { ...pointer, buttons: 1 }));
-  if (el.dispatchEvent(new MouseEvent("mousedown", { ...at, buttons: 1 }))) el.focus({ preventScroll: true });
-  el.dispatchEvent(new PointerEvent("pointerup", pointer));
-  el.dispatchEvent(new MouseEvent("mouseup", at));
-  el.dispatchEvent(new PointerEvent("click", { ...pointer, detail: count }));
-  if (count === 2) el.dispatchEvent(new MouseEvent("dblclick", at));
+  on.dispatchEvent(new PointerEvent("pointermove", pointer));
+  on.dispatchEvent(new MouseEvent("mousemove", { ...at, detail: 0 }));
+  on.dispatchEvent(new PointerEvent("pointerdown", { ...pointer, buttons: 1 }));
+  if (on.dispatchEvent(new MouseEvent("mousedown", { ...at, buttons: 1 }))) control.focus({ preventScroll: true });
+  on.dispatchEvent(new PointerEvent("pointerup", pointer));
+  on.dispatchEvent(new MouseEvent("mouseup", at));
+  on.dispatchEvent(new PointerEvent("click", { ...pointer, detail: count }));
+  if (count === 2) on.dispatchEvent(new MouseEvent("dblclick", at));
 }
 
 const KEYS: Record<string, number> = {
