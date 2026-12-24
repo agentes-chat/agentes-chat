@@ -1502,8 +1502,7 @@
         "friday": "Vendredi",
         "nextWeek": "Dans une semaine"
       },
-      "created": "Tâche #{{number}} créée",
-      "createFailed": "Impossible de créer la tâche."
+      "created": "Tâche #{{number}} créée"
     }
   },
   "drive": {

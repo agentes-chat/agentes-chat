@@ -1321,8 +1321,7 @@
         "friday": "周五",
         "nextWeek": "一周后"
       },
-      "created": "任务 #{{number}} 已创建",
-      "createFailed": "无法创建任务。"
+      "created": "任务 #{{number}} 已创建"
     }
   },
   "drive": {

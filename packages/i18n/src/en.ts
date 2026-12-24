@@ -1024,7 +1024,6 @@ export const en = {
         skipText: "Without an AI, {{name}} doesn't answer or make the first delivery.",
         skipGo: "Continue without AI",
         connectNow: "Connect now",
-        later: "Connect later",
       },
       account: "Your account",
       /**
@@ -3298,7 +3297,6 @@ export const en = {
       /** For who can't create one. */
       emptyViewerTitle: "See who looks after what",
       emptyViewer: "Whoever manages the agents creates departments, and they show up here.",
-      none: "None",
     },
     /** Responde a (ADR 0148 addendum): who an agent reports to. It grants nothing. */
     reportsTo: {
@@ -3332,7 +3330,6 @@ export const en = {
       read: "Read",
       /** Opens the requests waiting for me in the inbox. */
       see: "See",
-      quiet: "No agent has written here since then.",
     },
     boot: "Opening your workspace",
     busy: { thinking: "working", writing: "writing" },
@@ -4591,7 +4588,6 @@ export const en = {
       /** After the email of one's own account made for all agents: how many other agents think with it. */
       moreAgents_one: "and {{count}} more agent",
       moreAgents_other: "and {{count}} more agents",
-      plenty: "Plenty left",
     },
     /** Connect opened from an agent's conversation (ADR 0160, addendum): what is already connected, to pick from. */
     chat: {
@@ -7296,8 +7292,6 @@ export const en = {
       updates_one: "{{count}} update",
       updates_other: "{{count}} updates",
       review: "Review",
-      attention: "Needs your attention",
-      changed: "What changed",
     },
     readAll: "Mark all as read",
     /** Everything in the filter to Done, except what waits on the person. */
@@ -11586,8 +11580,6 @@ export const en = {
         when_nonexistent: "That time doesn't exist in this time zone (daylight saving).",
         when_unreadable: "Couldn't tell when. Try “tomorrow at 9am”.",
       },
-      agent: "Agent",
-      target: "Where to deliver",
     },
     copyName: "{{name}} (copy)",
     state: {
@@ -13401,7 +13393,6 @@ export const en = {
     },
     limit: {
       title: "When an account hits its limit",
-      next: "Move on to the next account",
     },
     /** At an account's limit: its agents onto one with room. */
     pass_one: "Move {{count}} agent to {{name}}",
@@ -13414,7 +13405,6 @@ export const en = {
     eachOwner: "With this AI, each one answers only its own owner.",
     /** An agent's AI in the Agents tab, for a screen reader. */
     changeOf: "Change {{name}}'s AI, now {{ai}}",
-    spare: "Keep as backup",
   },
   /** "Contas" (IA e uso's first tab), an account's permissions, the order of use, and the one "Quem pensa" picker. */
   aiHub: {
@@ -15107,8 +15097,6 @@ export const en = {
     reset: "Back to the default color.",
     sampleMention: "@Agent",
     sampleLink: "A link",
-    save: "Save color",
-    saved: "Accent color updated.",
   },
   look: {
     previous: "Previous",
@@ -18669,7 +18657,6 @@ export const en = {
     /** Under the name field of a server by address. */
     nameFromServer: "Comes from the server when left empty.",
     addAccountOf: "Add another {{name}} account",
-    forMe: "Only me",
   },
   connectFlow: {
     connectTitle: "Connect {{name}}",
@@ -18768,8 +18755,6 @@ export const en = {
       phone: {
         text: "{{name}} only connects through an app on a computer. Open agentes.chat on your computer to connect.",
         share: "Share",
-        copy: "Copy link",
-        copied: "Link copied.",
       },
     },
     serverSaid: "The server answered: {{detail}}",
@@ -22701,7 +22686,6 @@ export const en = {
         jevLink: "Set up Jev",
       },
     },
-    removeTitle: "Delete {{label}}?",
   },
   /**
    * Switching a workspace between team and personal (ADR 0159 §4), and the question inviting asks in a personal one.
@@ -23178,7 +23162,6 @@ export const en = {
       oldSub: "Usage from before the account was recorded",
       ofMonth: "{{percent}} of the month",
       shareLabel: "{{source}}: {{percent}} of the month",
-      sentence: "In {{month}}, {{name}} used {{tokens}} tokens: {{parts}}.",
     },
   },
   budget: {
@@ -25245,7 +25228,6 @@ export const en = {
       /** Types the note into the page's focused field instead of sending it. */
       typeInPage: "Type it in the page",
       sendAnyway: "Send anyway",
-      backTitle: "Hand back to {{name}}",
     },
     now: {
       ready: "Ready on {{computer}}",
@@ -26718,12 +26700,6 @@ export const en = {
       nowWorkspace: "“{{title}}” is the workspace's now",
       nowPrivate: "Only you see “{{title}}”",
       nowRoles: "{{roles}} see “{{title}}”",
-      access: "Who has access",
-      you: "{{name}} (you)",
-      owner: "Workspace owner",
-      edits: "Edits",
-      sees: "Sees",
-      none: "Doesn't see",
     },
     proposal: {
       title: "{{name}} built this dashboard for you",
@@ -26890,19 +26866,6 @@ export const en = {
       pressNotReady: "Wait for the widget to be ready, then press it again.",
       /** "Allow" on a failed widget, after what it needs changed. */
       allowChanged: "What this widget needs has changed. Check it again.",
-    },
-    // end of dashboards
-    edit: {
-      label: "Who edits",
-      viewers: "Whoever sees it",
-      owner: "Only you and admins",
-      roles: "Or people with these roles",
-      twoRoles: "{{first}} and {{second}}",
-      manyRoles_one: "{{count}} role",
-      manyRoles_other: "{{count}} roles",
-      cantSee: "Doesn't see this dashboard",
-      someRoles: "Some roles",
-      rolesNote: "People with these roles edit it when they also see it. You and admins always do.",
     },
   },
   teamPlan: {
@@ -27130,7 +27093,6 @@ export const en = {
     permissionOne: "Anyone can open “{{name}}” without signing in for {{minutes}} min.",
     permissionPeriodOne: "{{duration}} · Anyone can open “{{name}}” without signing in.",
     replace: "This replaces the current link.",
-    workspace: "Copy internal link",
   },
   share: {
     button: "Share",
@@ -27617,7 +27579,6 @@ export const en = {
         /** `{{name}}`: the agent asking. */
         asks: "{{name}} asks for your OK",
         approve: "Approve",
-        refuse: "Refuse",
       },
       ready: {
         title: "All set to begin",

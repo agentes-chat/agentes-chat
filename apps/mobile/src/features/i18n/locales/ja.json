@@ -1321,8 +1321,7 @@
         "friday": "金曜日",
         "nextWeek": "1週間後"
       },
-      "created": "タスク#{{number}}を作成しました",
-      "createFailed": "タスクを作成できませんでした。"
+      "created": "タスク#{{number}}を作成しました"
     }
   },
   "drive": {

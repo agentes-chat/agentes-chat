@@ -907,7 +907,6 @@
       },
       "ai": {
         "title": "次は、もう契約しているAIです",
-        "later": "あとで接続",
         "skipTitle": "AIなしで続けますか？",
         "skipText": "AIがないと、{{name}}は返信せず、最初の成果物も作りません。",
         "skipGo": "AIなしで続ける",
@@ -2760,7 +2759,6 @@
       "supervisorCleared_other": "{{sector}} のエージェント {{count}} 件は監督に報告しなくなりました",
       "nobody": "なし",
       "sameName": "同じ名前の部署があります。",
-      "none": "なし",
       "channels": "チャンネル",
       "routines": "ルーティン",
       "leads": "{{name}} の担当者",
@@ -2796,7 +2794,6 @@
       "lastVisit": "前回の訪問: {{when}}",
       "activityOne_other": "{{names}}がこのチャンネルに{{count}}件のメッセージを残しました。",
       "activityMany_other": "{{names}}がこのチャンネルに{{count}}件のメッセージを残しました。",
-      "quiet": "それ以降、ここに書き込んだエージェントはいません。",
       "approvals_other": "{{count}}件の承認があなたを待っています。",
       "dismiss": "まとめを閉じる",
       "read": "読む",
@@ -3800,8 +3797,7 @@
       "title": "接続済み",
       "other": "または別のものを接続",
       "onlyOwner_other": "{{name}}だけが渡せるアカウントがあと{{count}}件あります。",
-      "moreAgents_other": "ほか{{count}}体のエージェント",
-      "plenty": "余裕あり"
+      "moreAgents_other": "ほか{{count}}体のエージェント"
     },
     "chat": {
       "mine": "あなたのアカウント",
@@ -6135,9 +6131,7 @@
     "summaryNothing": "新しいものはありません。",
     "brief": {
       "title": "今日のまとめ",
-      "attention": "対応が必要な項目",
       "follow": "チェックしておきたい項目",
-      "changed": "変更点",
       "reply": "返信",
       "access": "アクセス",
       "check": "確認",
@@ -10028,8 +10022,6 @@
       "keepUtc": "UTCのままにする",
       "adjust": "調整",
       "next": "次回",
-      "agent": "エージェント",
-      "target": "送信先",
       "what": "やること",
       "whatPlaceholder": "例: 今週の#engと#productの出来事を要約してください。",
       "name": "名前（任意）",
@@ -11772,7 +11764,6 @@
     "onlyAi": "ほかに使えるAIがありません",
     "yours": "あなたのAI",
     "onKey": "自分のAIがない人向け",
-    "spare": "予備にする",
     "spareSaved": "{{name}}を予備にしました。",
     "connected": "{{name}}を接続しました。",
     "choose": "AIを選ぶ",
@@ -11786,8 +11777,7 @@
       "usage": "使用量"
     },
     "limit": {
-      "title": "アカウントが上限に達したとき",
-      "next": "次のアカウントに移る"
+      "title": "アカウントが上限に達したとき"
     },
     "pass_other": "{{count}}体のエージェントを{{name}}に移す",
     "noAgents": "エージェントはまだいません。",
@@ -13237,8 +13227,6 @@
     "suggested": "おすすめの色",
     "sampleMention": "@エージェント",
     "sampleLink": "リンク",
-    "save": "色を保存",
-    "saved": "アクセントカラーを更新しました。",
     "reset": "デフォルトの色に戻しました。"
   },
   "look": {
@@ -16764,7 +16752,6 @@
     },
     "asksKey": "{{host}}がAPIキーを求めています。",
     "nameFromServer": "空欄ならサーバーから取得します。",
-    "forMe": "自分だけ",
     "addAccountOf": "別の{{name}}アカウントを追加"
   },
   "connectFlow": {
@@ -16838,8 +16825,6 @@
       },
       "phone": {
         "text": "{{name}} はコンピューター上のアプリからしか接続できません。コンピューターで agentes.chat を開いて接続してください。",
-        "copy": "リンクをコピー",
-        "copied": "リンクをコピーしました。",
         "share": "共有"
       }
     },
@@ -20252,7 +20237,6 @@
     "rotated": "キーを置き換えました。",
     "revoke": "無効化",
     "remove": "削除",
-    "removeTitle": "{{label}}を削除しますか？",
     "removeUnused": "キーは完全に削除されます。このキーで動くエージェントはありません。",
     "removeUsedOther_other": "{{agents}}はこのキーで動いています。削除すると別のキーに移るか、モデルに合うキーがなければAIを求めます。",
     "removeUsedNone_other": "{{agents}}はこのキーで動いていて、ほかに何もありません。削除すると、別のAIを接続するまで応答しなくなります。",
@@ -20763,8 +20747,6 @@
       "title_female": "{{name}}の使用量",
       "empty": "{{month}}、{{name}}はまだ何も使っていません。",
       "empty_female": "{{month}}、{{name}}はまだ何も使っていません。",
-      "sentence": "{{month}}、{{name}}は{{tokens}}トークンを使いました: {{parts}}。",
-      "sentence_female": "{{month}}、{{name}}は{{tokens}}トークンを使いました: {{parts}}。",
       "accountPart": "{{account}}アカウントで{{percent}}",
       "computerPart": "{{computer}}専用のアカウントで{{percent}}",
       "sharedPart": "エージェント共有のアカウントで{{percent}}",
@@ -22530,7 +22512,6 @@
       "chromeMissingAdmin": "{{computer}}には、ブラウザの動作に必要なGoogle Chromeがありません。管理者がそのコンピューターでagentes.chatのインストーラーをもう一度実行する必要があります。",
       "chromeMissingCloud": "{{computer}}にGoogle Chromeがありません。これはagentes.chat側で対応します。しばらくしてからもう一度お試しください。",
       "chromeOutdated": "{{computer}}のGoogle Chromeは、このブラウザが前回動いていたものより古いバージョンです。そちらで更新してから、もう一度お試しください。",
-      "backTitle": "{{name}}に返す",
       "backLabel": "{{name}}へのメモ",
       "backPlaceholder": "任意: {{name}}に伝えておくことはありますか？",
       "addNote": "メモを残す",
@@ -23759,17 +23740,6 @@
       "noRoles": "ワークスペースにはまだロールがありません。",
       "people_other": "{{count}}人"
     },
-    "edit": {
-      "label": "編集できる人",
-      "viewers": "見られる人",
-      "owner": "あなたと管理者だけ",
-      "roles": "またはこれらのロールを持つ人",
-      "twoRoles": "{{first}}と{{second}}",
-      "manyRoles_other": "{{count}}個のロール",
-      "cantSee": "このダッシュボードを見られません",
-      "someRoles": "一部のロール",
-      "rolesNote": "これらのロールを持つ人は、ダッシュボードを見られる場合に編集できます。あなたと管理者はいつでも編集できます。"
-    },
     "meta": {
       "by": "{{name}}が作成",
       "byYou": "あなたが作成",
@@ -23778,12 +23748,6 @@
     },
     "share": {
       "action": "共有",
-      "access": "アクセスできる人",
-      "you": "{{name}}（あなた）",
-      "owner": "ワークスペースのオーナー",
-      "edits": "編集できる",
-      "sees": "閲覧できる",
-      "none": "閲覧不可",
       "addRole": "ロールを追加",
       "save": "保存",
       "nowWorkspace": "「{{title}}」はワークスペースのものになりました",
@@ -24121,7 +24085,6 @@
     "copy": "公開リンクをコピー",
     "copied": "公開リンクをコピーしました",
     "manualCopy": "選択したリンクを手動でコピーしてください。",
-    "workspace": "内部リンクをコピー",
     "create": "公開リンクを作成",
     "createDay": "24 時間有効なリンクを作成",
     "renew": "24 時間更新",
@@ -24608,7 +24571,6 @@
         "routineTextPersonal": "返信待ちのメール3通、今日が期限の支払い1件",
         "askPersonal": "電気代 ¥8,900 を支払いますか？",
         "asks": "{{name}}があなたのOKを待っています",
-        "refuse": "却下",
         "approve": "承認"
       },
       "ready": {

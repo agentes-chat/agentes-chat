@@ -1597,8 +1597,7 @@
         "friday": "Piątek",
         "nextWeek": "Za tydzień"
       },
-      "created": "Utworzono zadanie #{{number}}",
-      "createFailed": "Nie udało się utworzyć zadania."
+      "created": "Utworzono zadanie #{{number}}"
     }
   },
   "drive": {

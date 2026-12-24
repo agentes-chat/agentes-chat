@@ -1577,7 +1577,6 @@ export const featureKeysEn = {
       due: "Due",
       dueChoice: { none: "None", today: "Today", tomorrow: "Tomorrow", friday: "Friday", nextWeek: "In a week" },
       created: "Task #{{number}} created",
-      createFailed: "Couldn't create the task.",
     },
   },
   drive: {

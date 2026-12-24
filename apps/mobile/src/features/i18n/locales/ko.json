@@ -1321,8 +1321,7 @@
         "friday": "금요일",
         "nextWeek": "일주일 후"
       },
-      "created": "작업 #{{number}}을(를) 만들었어요",
-      "createFailed": "작업을 만들지 못했어요."
+      "created": "작업 #{{number}}을(를) 만들었어요"
     }
   },
   "drive": {

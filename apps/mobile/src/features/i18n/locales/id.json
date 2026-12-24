@@ -1321,8 +1321,7 @@
         "friday": "Jumat",
         "nextWeek": "Dalam seminggu"
       },
-      "created": "Tugas #{{number}} dibuat",
-      "createFailed": "Tidak bisa membuat tugas."
+      "created": "Tugas #{{number}} dibuat"
     }
   },
   "drive": {

@@ -1502,8 +1502,7 @@
         "friday": "Venerdì",
         "nextWeek": "Tra una settimana"
       },
-      "created": "Attività #{{number}} creata",
-      "createFailed": "Non è stato possibile creare l'attività."
+      "created": "Attività #{{number}} creata"
     }
   },
   "drive": {

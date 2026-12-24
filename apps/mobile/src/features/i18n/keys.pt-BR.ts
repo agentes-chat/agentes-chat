@@ -1493,7 +1493,6 @@ export const featureKeysPtBR = {
       due: "Prazo",
       dueChoice: { none: "Nenhum", today: "Hoje", tomorrow: "Amanhã", friday: "Sexta", nextWeek: "Em uma semana" },
       created: "Tarefa #{{number}} criada",
-      createFailed: "Não deu para criar a tarefa.",
     },
   },
   drive: {
