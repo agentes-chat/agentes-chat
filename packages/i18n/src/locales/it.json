@@ -3190,6 +3190,7 @@
     "archivedCount_other": "{{count}} canali archiviati",
     "archivedNone": "Nessun canale archiviato da ripristinare",
     "archivedOn": "Archiviato il {{date}}",
+    "deleteName": "Elimina #{{channel}}",
     "restore": "Ripristina",
     "restoreName": "Ripristina #{{channel}}",
     "restored": "#{{channel}} è tornato.",
@@ -7926,6 +7927,15 @@
     "unpin": "Rimuovi dai fissati",
     "archive": "Archivia",
     "restore": "Ripristina",
+    "archivedMany_one": "{{count}} ricordo archiviato.",
+    "archivedMany_many": "{{count}} ricordi archiviati.",
+    "archivedMany_other": "{{count}} ricordi archiviati.",
+    "restoredMany_one": "{{count}} ricordo ripristinato.",
+    "restoredMany_many": "{{count}} ricordi ripristinati.",
+    "restoredMany_other": "{{count}} ricordi ripristinati.",
+    "manyFailed_one": "{{count}} ricordo non è cambiato.",
+    "manyFailed_many": "{{count}} ricordi non sono cambiati.",
+    "manyFailed_other": "{{count}} ricordi non sono cambiati.",
     "actions": {
       "decision": "Azioni per questa decisione",
       "fact": "Azioni per questo fatto",
@@ -12908,6 +12918,7 @@
     "pcText": "esegui sul PC di {{name}}",
     "pcText_female": "esegui sul PC di {{name}}",
     "pcInsert": "esegui questo sul tuo PC: ",
+    "skillInsert": "usa la skill “{{name}}” per ",
     "add": {
       "button": "Aggiungi",
       "tipAttach": "allega",
@@ -15727,6 +15738,7 @@
     "loading": "Caricamento dei repository…",
     "unavailable": "Al momento non è possibile elencare i repository. Riprova tra poco.",
     "truncated": "Alcuni account hanno troppi repository da elencare qui: cerca per nome.",
+    "appOnly": "Qui compaiono solo i repository in cui è installata l'app agentes.chat. Per gli altri a cui lavori, collega un account GitHub.",
     "realTitle": "I repository sono vincolanti.",
     "realText": "Fuori dall'elenco, {{name}} non scarica né invia codice e non apre PR. Lo dice in chat e mostra chi può autorizzarlo.",
     "realText_female": "Fuori dall'elenco, {{name}} non scarica né invia codice e non apre PR. Lo dice in chat e mostra chi può autorizzarla.",
@@ -15864,8 +15876,7 @@
       "can": "Cosa potranno fare gli agenti",
       "addAccount": "Aggiungi un altro account",
       "accountsText": "Ogni account ha i suoi agenti e livelli.",
-      "reconnect": "Ricollega",
-      "replaceText": "Sostituisce l'accesso attuale. Chi lo usa resta invariato."
+      "reconnect": "Ricollega"
     },
     "can": {
       "github": {
@@ -17749,6 +17760,7 @@
       "refused": "Il server non ha accettato queste intestazioni. Controlla i valori, oppure collegalo con una chiave API."
     },
     "replace": "Sostituisce l'accesso attuale. Chi lo usa resta invariato.",
+    "replaceAccount": "Sostituisce l'accesso di {{account}}. Chi lo usa resta invariato.",
     "replaceUnchecked": "Accedi allo stesso account di prima. Non possiamo verificare quale sia, e chi lo usa resta invariato.",
     "newAccountUnchecked": "Accedi a un account non ancora collegato, non possiamo verificarlo.",
     "addTitle": "Un altro account {{name}}",
@@ -18370,6 +18382,8 @@
     "uploadVersion": "Carica nuova versione",
     "uploadingVersion": "Caricamento…",
     "tooLarge": "“{{name}}” supera {{max}}, il limite per file.",
+    "folderFull": "Questa cartella ha più file di quanti ne stiano qui. Comprimila in un .zip e aggiungi il .zip.",
+    "folderEmpty": "Non ci sono file da aggiungere in questa cartella.",
     "dropHint": "Rilascia per caricare nel Drive",
     "previewLoading": "Caricamento dell'anteprima…",
     "previewFailed": "Impossibile mostrare l'anteprima. Scarica il file per aprirlo.",

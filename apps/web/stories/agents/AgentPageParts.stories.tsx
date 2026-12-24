@@ -109,6 +109,24 @@ export const RepositoriesDialog: StoryObj = screen(page("?tab=access"), {
   },
 });
 
+/** GitHub through the app alone: under the list, why others are missing and the way to an account that has them. */
+export const RepositoriesThroughTheApp: StoryObj = screen(page("?tab=access"), {
+  state: (s) => {
+    const state = withRepos(s);
+    const github = state.connections.find((c) => c.connector === "github");
+    if (github) github.authType = "github_app";
+    return state;
+  },
+  prepare: withGitHub,
+  play: async () => {
+    const block = await repoBlock(0);
+    await userEvent.click(block.getByRole("button", { name: "Change" }));
+    await dialog("Ada's repositories");
+    const connect = await body().findByRole("button", { name: "Connect a GitHub account" }, { timeout: 5000 });
+    connect.scrollIntoView({ block: "end" });
+  },
+});
+
 export const MergeWithoutAskingDialog: StoryObj = screen(page("?tab=access"), {
   state: withRepos,
   prepare: withGitHub,

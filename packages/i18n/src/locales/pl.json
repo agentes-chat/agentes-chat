@@ -3307,6 +3307,7 @@
     "archivedCount_other": "{{count}} zarchiwizowanego kanału",
     "archivedNone": "Brak zarchiwizowanych kanałów do przywrócenia",
     "archivedOn": "Zarchiwizowano {{date}}",
+    "deleteName": "Usuń #{{channel}}",
     "restore": "Przywróć",
     "restoreName": "Przywróć #{{channel}}",
     "restored": "#{{channel}} wrócił.",
@@ -8209,6 +8210,18 @@
     "unpin": "Odepnij",
     "archive": "Archiwizuj",
     "restore": "Przywróć",
+    "archivedMany_one": "Zarchiwizowano {{count}} wspomnienie.",
+    "archivedMany_few": "Zarchiwizowano {{count}} wspomnienia.",
+    "archivedMany_many": "Zarchiwizowano {{count}} wspomnień.",
+    "archivedMany_other": "Zarchiwizowano {{count}} wspomnienia.",
+    "restoredMany_one": "Przywrócono {{count}} wspomnienie.",
+    "restoredMany_few": "Przywrócono {{count}} wspomnienia.",
+    "restoredMany_many": "Przywrócono {{count}} wspomnień.",
+    "restoredMany_other": "Przywrócono {{count}} wspomnienia.",
+    "manyFailed_one": "Nie zmieniono {{count}} wspomnienia.",
+    "manyFailed_few": "Nie zmieniono {{count}} wspomnień.",
+    "manyFailed_many": "Nie zmieniono {{count}} wspomnień.",
+    "manyFailed_other": "Nie zmieniono {{count}} wspomnienia.",
     "actions": {
       "decision": "Działania dla tej decyzji",
       "fact": "Działania dla tego faktu",
@@ -13334,6 +13347,7 @@
     "pc": "/pc",
     "pcText": "uruchom na PC agenta {{name}}",
     "pcInsert": "uruchom to na swoim PC: ",
+    "skillInsert": "użyj umiejętności „{{name}}”, żeby ",
     "add": {
       "button": "Dodaj",
       "tipAttach": "załącz",
@@ -16281,6 +16295,7 @@
     "loading": "Wczytuję repozytoria…",
     "unavailable": "Nie udało się teraz pobrać listy repozytoriów. Spróbuj ponownie za chwilę.",
     "truncated": "Niektóre konta mają za dużo repozytoriów, by je tu pokazać: szukaj po nazwie.",
+    "appOnly": "Widać tu tylko repozytoria, w których zainstalowano aplikację agentes.chat. Aby zobaczyć inne, przy których pracujesz, połącz konto GitHub.",
     "realTitle": "Lista repozytoriów jest egzekwowana.",
     "realText": "Poza listą {{name}} nie pobiera ani nie wysyła kodu i nie otwiera PR. Mówi o tym na czacie i pokazuje, kto może na to pozwolić.",
     "realText_female": "Poza listą {{name}} nie pobiera ani nie wysyła kodu i nie otwiera PR. Mówi o tym na czacie i pokazuje, kto może na to pozwolić.",
@@ -16424,8 +16439,7 @@
       "can": "Co będą mogli robić agenci",
       "addAccount": "Dodaj kolejne konto",
       "accountsText": "Każde konto ma własnych agentów i poziomy.",
-      "reconnect": "Połącz ponownie",
-      "replaceText": "Zastępuje obecne logowanie. Kto z niego korzysta, pozostaje bez zmian."
+      "reconnect": "Połącz ponownie"
     },
     "can": {
       "github": {
@@ -18333,6 +18347,7 @@
       "refused": "Serwer nie przyjął tych nagłówków. Sprawdź ich wartości albo połącz go kluczem API."
     },
     "replace": "Zastępuje obecne logowanie. Kto z niego korzysta, pozostaje bez zmian.",
+    "replaceAccount": "Zastępuje logowanie {{account}}. Kto z niego korzysta, pozostaje bez zmian.",
     "replaceUnchecked": "Zaloguj się na to samo konto co wcześniej. Nie możemy sprawdzić, które to konto, a kto z niego korzysta, pozostaje bez zmian.",
     "newAccountUnchecked": "Zaloguj się na konto, które nie jest jeszcze połączone, bo nie możemy tego sprawdzić.",
     "addTitle": "Kolejne konto {{name}}",
@@ -18971,6 +18986,8 @@
     "uploadVersion": "Prześlij nową wersję",
     "uploadingVersion": "Przesyłanie…",
     "tooLarge": "„{{name}}” przekracza {{max}}, czyli limit na plik.",
+    "folderFull": "W tym folderze jest więcej plików, niż się tu mieści. Spakuj go do .zip i dodaj ten .zip.",
+    "folderEmpty": "W tym folderze nie ma plików do dodania.",
     "dropHint": "Upuść, żeby przesłać do Drive",
     "previewLoading": "Ładowanie podglądu…",
     "previewFailed": "Nie udało się wyświetlić podglądu. Pobierz plik, żeby go otworzyć.",

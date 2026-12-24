@@ -16,6 +16,7 @@ import {
   toggleRepo,
 } from "@agenteschat/client/lib/repos";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { setNavigateAway } from "@/lib/navigate";
 import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
@@ -119,6 +120,31 @@ describe('"Pode fazer merge sem perguntar"', () => {
 });
 
 describe("agent page: GitHub repositories", () => {
+  test("GitHub through the app alone: the picker says why others are missing, and connects an account", async () => {
+    const note = /^Aqui só aparecem os repositórios onde o app agentes\.chat está instalado/;
+    const pick = async (authType: string) => {
+      cleanup();
+      const state = withRepos(["acme/app"]);
+      const [connection] = state.connections;
+      if (!connection) throw new Error("no GitHub");
+      connection.authType = authType as typeof connection.authType;
+      await go("?tab=access", state);
+      const github = screen().getByRole("radiogroup", { name: "Nível em GitHub" });
+      await click(within(github).getByRole("radio", { name: "Ler e escrever" }));
+      await click(within(github.closest("li") as HTMLElement).getByRole("button", { name: "Mudar" }));
+      return { state, dialog: screen().getByRole("dialog", { name: "Repositórios da Ada" }) };
+    };
+    expect(within((await pick("oauth")).dialog).queryByText(note)).toBeNull();
+    const left: string[] = [];
+    setNavigateAway((url) => left.push(url));
+    const { state, dialog } = await pick("github_app");
+    expect(within(dialog).getByText(note)).toBeTruthy();
+    await click(within(dialog).getByRole("button", { name: "Conectar uma conta do GitHub" }));
+    await settle(4);
+    expect(state.calls.find((c) => c.method === "connectors.startOAuth")?.args.slice(0, 2)).toEqual([ORG_ID, "github"]);
+    expect(left[0]).toStartWith("https://github.com/login/oauth/authorize");
+  });
+
   test("under GitHub: the chips, Mudar opens the picker, Usar estes goes to the save bar, Salvar sends the list", async () => {
     const { state } = await go("?tab=access", withRepos(["acme/app"]));
     const github = screen().getByRole("radiogroup", { name: "Nível em GitHub" });

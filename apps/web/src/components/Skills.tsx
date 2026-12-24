@@ -50,6 +50,7 @@ import {
 } from "@agenteschat/ui";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AppOnlyRepos } from "@/components/AppOnlyRepos";
 import { ConnectFlow, type FlowState } from "@/components/ConnectFlow";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { LoadingLine, useStepText } from "@/components/Loading";
@@ -803,7 +804,12 @@ function ConnectedRepos({ onPick, onBack }: { onPick: (fullName: string) => void
           searchPlaceholder={t("repos.search")}
           listLabel={t("skills.connectedRepos")}
           isEmpty={accounts.length === 0}
-          emptyText={q.trim() ? t("common.noMatch", { q: q.trim() }) : t("repos.none")}
+          emptyText={
+            <span className="agp-repodialog__empty">
+              {q.trim() ? t("common.noMatch", { q: q.trim() }) : t("repos.none")}
+              <AppOnlyRepos />
+            </span>
+          }
         >
           {accounts.map((a) => (
             <section key={a.login} className="skill-repos" aria-label={a.login}>
@@ -820,6 +826,7 @@ function ConnectedRepos({ onPick, onBack }: { onPick: (fullName: string) => void
             </section>
           ))}
           {listing.data?.truncated && <p className="small muted">{t("repos.truncated")}</p>}
+          <AppOnlyRepos />
         </DialogSearchList>
       )}
       <DialogFooter>
