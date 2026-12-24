@@ -13336,6 +13336,16 @@
     "maestriUnsupported": "Mettez à jour Maestri et l’app agentes.chat sur l’ordinateur associé, puis réessayez.",
     "maestriUnavailable": "Vérifiez que l’ordinateur est en ligne et que Wire est activé dans Maestri. Vérifiez aussi l’adresse et le port.",
     "maestriFailed": "Impossible de se connecter à Maestri. Vérifiez les paramètres de Wire et réessayez.",
+    "orcaReady": "Orca est connecté",
+    "orcaGet": "Télécharger Orca",
+    "orcaAllow": "Autoriser et connecter",
+    "orcaNeed": {
+      "online": "Il est hors ligne. Allumez cet ordinateur pour continuer.",
+      "commands": "Pour utiliser Orca, les agents exécutent des commandes sur cet ordinateur.",
+      "appMac": "Orca est introuvable. Installez-le dans Applications et il se connectera tout seul.",
+      "update": "Mettez à jour l’app agentes.chat pour qu’elle trouve Orca.",
+      "appLinux": "Orca est introuvable. Dans Orca, ouvrez Settings → General → Orca CLI et enregistrez la commande."
+    },
     "storeOrcaSetup": "Ouvrez le dépôt dans Orca sur un Mac ou un ordinateur sous Linux. Connectez cet ordinateur ici et autorisez l’exécution de commandes. La CLI d’Orca doit prendre en charge Orchestration.",
     "storeAfter": "Demandez une modification dans le chat. Votre agent ouvrira un fil pour les questions et les résultats.",
     "storeManage": "Gérer la connexion",
@@ -15670,6 +15680,24 @@
       "removeText": "Tous les espaces de travail d'ici cessent aussitôt d'atteindre GitHub par son biais. L'app reste sur GitHub, où vous pouvez la supprimer.",
       "created": "App GitHub créée. Les espaces de travail d'ici peuvent maintenant l'installer.",
       "removed": "App GitHub retirée de ce serveur."
+    }
+  },
+  "meetingGoogle": {
+    "offer": "Connectez Google une fois et Lodi vous reconnaîtra dans chaque Meet.",
+    "connect": "Connecter Google",
+    "connected": "Connecté. Lodi vous reconnaît dans Google Meet.",
+    "known": "Lodi vous reconnaît comme {{email}}.",
+    "signedIn": "Lodi vous reconnaît grâce au compte avec lequel vous vous connectez.",
+    "none": "Lodi vous reconnaîtra dans chaque Google Meet.",
+    "another": "En connecter un autre",
+    "taken": "Ce compte Google appartient à quelqu’un d’autre ici. Choisissez-en un autre.",
+    "undo": {
+      "title": "Dissocier le compte Google ?",
+      "lead": "Un compte Google vient d’être connecté au vôtre, pour que Lodi vous reconnaisse dans Google Meet. Si ce n’était pas vous, dissociez-le. Toutes les sessions sont aussi fermées.",
+      "done": "{{email}} dissocié",
+      "doneLead": "Lodi ne vous reconnaît plus grâce à lui dans Google Meet. Toutes les sessions ont été fermées.",
+      "endedLead": "Lodi ne vous reconnaît pas grâce à {{email}} dans Google Meet. Toutes les sessions ont été fermées.",
+      "goneLead": "Il a déjà été utilisé ou a expiré. Dissociez plutôt Google dans vos comptes associés."
     }
   },
   "signIns": {
@@ -19296,11 +19324,9 @@
     },
     "commandCopied": "Commande copiée. Collez-la dans le Terminal de l'ordinateur.",
     "thisMac": {
-      "text": "Les agents n'utilisent que les dossiers que vous autorisez sur ce {{device}}.",
       "connect": "Utiliser ce {{device}}",
-      "connected": "Ce {{device}} est connecté. Choisissez les dossiers que les agents peuvent utiliser.",
+      "connected": "Ce {{device}} est connecté.",
       "failed": "Impossible de connecter ce {{device}}. Réessayez.",
-      "folders": "Dossiers de ce {{device}}",
       "device": {
         "mac": "Mac",
         "windows": "PC",
@@ -19861,7 +19887,7 @@
       "thisPc": "Ce PC",
       "thisComputer": "Cet ordinateur",
       "thisLine": "Avec l'app agentes.chat",
-      "openApp": "Ouvrir l'app",
+      "thisConnected": "Déjà connecté",
       "server": "Un serveur ou un VPS",
       "serverLine": "Une ligne à coller dans son terminal",
       "httpLine": "Une ligne à coller dans son terminal. L'app le connecte en un clic sur une adresse https.",
@@ -22431,7 +22457,7 @@
         "leavingMeeting": "A quitté la réunion externe",
         "speakingInMeeting": "A parlé dans la réunion externe",
         "showingInMeeting": "A changé ce que voit la réunion externe",
-        "answeringMeetingAsk": "A transmis une réponse à la réunion externe",
+        "writingInMeeting": "A écrit dans le chat de la réunion externe",
         "invitingToCall": "A invité quelqu'un dans l'appel",
         "settingCommitLine": "A ajusté la ligne des agents dans les commits",
         "sendingFeedback": "A demandé à envoyer un retour",
@@ -22571,7 +22597,7 @@
       "leavingMeeting": "quitte la réunion externe",
       "speakingInMeeting": "parle dans la réunion externe",
       "showingInMeeting": "change ce que voit la réunion externe",
-      "answeringMeetingAsk": "transmet une réponse à la réunion externe",
+      "writingInMeeting": "écrit dans le chat de la réunion externe",
       "invitingToCall": "invite quelqu'un dans l'appel",
       "settingCommitLine": "réglage de la ligne des agents dans les commits",
       "sendingFeedback": "prépare un retour",
@@ -28081,6 +28107,16 @@
       "personLimit": "Je ne peux pas te répondre maintenant : tu as atteint ta limite d'utilisation ce mois-ci.",
       "notYours": "Je ne peux pas te répondre : ici, je ne réponds qu'à certaines personnes."
     },
+    "meeting": {
+      "cantTell": "Je ne peux pas savoir qui demande, donc je ne peux pas ouvrir ça ici.",
+      "cantTellYet": "Je ne peux pas savoir qui demande, donc je ne peux rien ouvrir d’un espace de travail ici. Si vous faites partie de l’équipe, connectez Google dans l'app et je vous reconnaîtrai.",
+      "whoSpoke": "Je n'ai pas pu voir qui parlait. Pouvez-vous répéter ?",
+      "needsYes": "Il me faut votre accord dans l'app.",
+      "failed": "Ça n'a pas marché. La raison est dans l'app.",
+      "inApp": "J'ai laissé la réponse dans l'app.",
+      "noChat": "Le chat de cette réunion m'est fermé.",
+      "asks": "Ce que vous me demandez en réunion, j'y réponds ici."
+    },
     "outside": {
       "hello": "Bonjour, je suis {{name}}, une IA, et je viens de la part de {{sender}}. J'écoute cette réunion et j'en écris un résumé pour {{sender}}. Je reste en silence sauf si vous m'appelez : dites « {{name}} » et posez votre question. Pour me faire partir, dites « {{name}}, quitte la réunion ».",
       "helloNoSender": "Bonjour, je suis {{name}}, une IA. J'écoute cette réunion et j'en écris un résumé pour la personne qui m'a envoyé. Je reste en silence sauf si vous m'appelez : dites « {{name}} » et posez votre question. Pour me faire partir, dites « {{name}}, quitte la réunion »."
@@ -28130,11 +28166,6 @@
     "screenOf": "Écran de {{name}}",
     "aFile": "un fichier",
     "stopShowing": "Ne plus montrer",
-    "asked": "Quelqu'un dans la réunion a demandé : « {{words}} »",
-    "doIt": "Le faire",
-    "notNow": "Pas maintenant",
-    "answerAsk": "Répondez « Le faire » ou « Pas maintenant ».",
-    "askLong": "C'est trop long à faire d'une simple pression. Écrivez à Lodi ce que vous voulez qu'il fasse.",
     "openIt": "Ouvrir",
     "askAgain": "Redemander",
     "anotherLink": "Envoyer un autre lien",
@@ -28209,6 +28240,7 @@
     "joined_one": "{{count}} participant",
     "joined_many": "{{count}} participants",
     "joined_other": "{{count}} participants",
+    "outsiders": "Aussi présents : {{names}}",
     "actionItems": "Prochaines étapes",
     "decisions": "Décisions",
     "summary": "Résumé",
