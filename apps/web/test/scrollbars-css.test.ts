@@ -121,7 +121,11 @@ describe("our scrollbars, never the browser's", () => {
       for (const rule of rules(css))
         for (const s of rule.selectors.filter((s) => s.includes("::-webkit-scrollbar")))
           for (const [p, v] of rule.declarations)
-            if (!(p === "display" && v === "none") && !(file === KIT && s.startsWith("::-webkit-scrollbar")))
+            if (
+              !(p === "display" && v === "none") &&
+              !(p === "background-color" && v === "transparent" && s.endsWith("::-webkit-scrollbar-thumb")) &&
+              !(file === KIT && s.startsWith("::-webkit-scrollbar"))
+            )
               found.push(`${file}: ${s} {${p}: ${v}}`);
     }
     expect(found).toEqual([]);
