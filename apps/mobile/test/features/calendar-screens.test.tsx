@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { afterAll, expect, setSystemTime, test } from "bun:test";
 import type { ApiClient, CalendarEvent, CalendarRange } from "@agenteschat/client";
 import { toYmd } from "@agenteschat/client/lib/format";
 import { LODI_ID, withRightHand } from "../../../web/test/fake-api";
@@ -40,6 +40,9 @@ const { RoutinesScreen } = await import("../../src/features/routines/RoutinesScr
 
 const MEET = "https://meet.google.com/abc-defg-hij";
 const MIN = 60_000;
+// Noon: right after midnight nothing of today is over yet, and what is on now began yesterday.
+setSystemTime(new Date().setHours(12, 0, 0, 0));
+afterAll(() => void setSystemTime());
 const ago = (minutes: number) => new Date(Date.now() - minutes * MIN).toISOString();
 const walter = { type: "person", id: "u-walter" } as const;
 const joao = { type: "person", id: "u-joao" } as const;
