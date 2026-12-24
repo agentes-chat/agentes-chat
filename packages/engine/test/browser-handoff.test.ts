@@ -671,22 +671,32 @@ describe("browser_ask_person", () => {
     expect(await at()).toBe(next.machineId);
   });
 
-  test("an agent's browser leaves the computer it leaves, and a computer that is removed", async () => {
+  test("an agent's browser leaves the computer it leaves, unless its mission is there, and one that is removed", async () => {
     const own = await start();
     const next = await pairMachine(deps(), f.owner.id, f.org.id, { name: "New box" });
-    const pointer = async () =>
-      (await f.db.select().from(schema.agents).where(eq(schema.agents.id, f.agent.id)))[0]?.browserMachineId;
-    const point = (machineId: string) =>
-      f.db.update(schema.agents).set({ browserMachineId: machineId }).where(eq(schema.agents.id, f.agent.id));
-    await point(own.machineId);
+    const at = () => browserMachineOf(f.db, f.org.id, f.agent.id);
+    await f.db.update(schema.agents).set({ browserMachineId: own.machineId }).where(eq(schema.agents.id, f.agent.id));
+    // Started on the agent's own computer, where it stays: its browser commands still go there.
+    await f.db.insert(schema.missions).values({
+      orgId: f.org.id,
+      threadRootId: crypto.randomUUID(),
+      channelId: f.general.id,
+      agentId: f.agent.id,
+      machineId: own.machineId,
+      title: "t",
+      goal: "g",
+      status: "active",
+      mainSessionId: "s",
+    });
     await setAgentComputerTarget(deps(), f.owner.id, f.org.id, f.agent.id, next.machineId);
-    expect(await pointer()).toBeNull();
+    expect(await at()).toBe(own.machineId);
+    await f.db.update(schema.missions).set({ status: "done" }).where(eq(schema.missions.agentId, f.agent.id));
+    expect(await at()).toBe(next.machineId);
 
     // On another computer than the agent's own when that one goes.
-    await point(own.machineId);
     await deleteMachine(deps(), f.owner.id, f.org.id, own.machineId);
-    expect(await pointer()).toBeNull();
-    expect(await browserMachineOf(f.db, f.org.id, f.agent.id)).toBe(next.machineId);
+    const [agent] = await f.db.select().from(schema.agents).where(eq(schema.agents.id, f.agent.id));
+    expect(agent?.browserMachineId).toBeNull();
   });
 
   test("never a hand-off to sign in to our own app: named in the instructions, or the page open on it", async () => {
@@ -1691,6 +1701,28 @@ describe("live view", () => {
     live.hubHooks.frame(other.machineId, frame(f.agent.id, 2));
     expect(a.got.filter((m) => m.type === "browser.frame")).toHaveLength(0);
     expect(b.got.filter((m) => m.type === "browser.frame")).toHaveLength(1);
+    live.close();
+  });
+
+  test("the agent's computer changes while a person is in control: the view follows once they hand back", async () => {
+    const own = await start();
+    const { hub, calls } = fakeHub();
+    const live = createBrowserLive({ db: f.db, pubsub: f.pubsub, hub });
+    const a = viewer(f.owner.id);
+    await live.watch(a.viewer, f.org.id, f.agent.id);
+    const moved = () => a.got.some((m) => m.type === "browser.unavailable" && m.reason === "reconnecting");
+    const takeover = await startTakeover(live.handoffDeps, f.owner.id, f.org.id, f.agent.id);
+    const next = await pairMachine(deps(), f.owner.id, f.org.id, { name: "New box" });
+    await setAgentComputerTarget(deps(), f.owner.id, f.org.id, f.agent.id, next.machineId);
+    await Bun.sleep(20);
+    expect(moved()).toBe(false);
+    await finishHandoff(live.handoffDeps, f.owner.id, f.org.id, takeover.id, { result: "done" });
+    await until(moved, "the move");
+    expect(calls.at(-1)?.op).toBe("browser.stream.stop");
+    await live.watch(a.viewer, f.org.id, f.agent.id);
+    live.hubHooks.frame(own.machineId, frame(f.agent.id, 1));
+    live.hubHooks.frame(next.machineId, frame(f.agent.id, 2));
+    expect(a.got.flatMap((m) => (m.type === "browser.frame" ? [m.seq] : []))).toEqual([2]);
     live.close();
   });
 

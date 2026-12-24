@@ -41,7 +41,7 @@ import {
   listMachineAccounts,
   type MachineAccountView,
 } from "./machine-accounts";
-import { browserLeavesHome, computerTargetRefusal, getMachine, shownOnline } from "./machines";
+import { computerTargetRefusal, getMachine, shownOnline } from "./machines";
 import { setAgentMissionApproval } from "./mission-settings";
 import {
   agentMissionApproval,
@@ -498,7 +498,7 @@ export async function applyAgentSetup(
 async function pointAt(db: Executor, userId: string, t: Agent, to: { id: string; name: string } | null) {
   await db
     .update(schema.agents)
-    .set({ machineId: to?.id ?? null, browserMachineId: browserLeavesHome, updatedAt: new Date() })
+    .set({ machineId: to?.id ?? null, updatedAt: new Date() })
     .where(and(eq(schema.agents.orgId, t.orgId), eq(schema.agents.id, t.id)));
   caches.agents.delete(`${t.orgId}:${t.id}`);
   await recordAudit(db, {

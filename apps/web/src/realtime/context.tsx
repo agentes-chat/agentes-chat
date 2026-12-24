@@ -1242,7 +1242,16 @@ export function useBrowserLive(agentId: string, enabled = true, maxFps?: number,
           error: null,
         })),
       onStatus: (status) =>
-        setState((s) => ({ ...s, status, unavailable: null, ended: false, endedBy: null, error: null })),
+        setState((s) => ({
+          ...s,
+          status,
+          unavailable: null,
+          // Hidden: a person holds the page, so it opened, and no frame comes here to say so.
+          refusal: status.hidden ? null : s.refusal,
+          ended: false,
+          endedBy: null,
+          error: null,
+        })),
       onPointer: (pointer) => setState((s) => ({ ...s, pointer: nextPointer(s.pointer, pointer) })),
       onUnavailable: (reason, refusal) =>
         setState((s) => ({

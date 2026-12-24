@@ -1699,12 +1699,6 @@ export function computerTargetRefusal(
 }
 
 /**
- * An agent's `browser_machine_id` in the update that changes its computer: its browser no longer runs on the one it
- * leaves. A run or a mission that has it on yet another computer keeps it there.
- */
-export const browserLeavesHome = sql`nullif(${agents.browserMachineId}, ${agents.machineId})`;
-
-/**
  * Points an agent at a connected machine, or at none with null. Who manages it (`managesAgent`, ADR 0085 addendum of
  * 2026-11-17) may; so may the agent's owner when they paired that machine or it is the workspace's own (leaving it with
  * none only needs the owner). Never at a brought computer where workspaces have their own (`mayBeHome`).
@@ -1733,7 +1727,6 @@ export async function setAgentComputerTarget(
     .update(agents)
     .set({
       machineId: machine?.id ?? null,
-      browserMachineId: browserLeavesHome,
       ...(moved ? { brainAccountId: plan?.accountId ?? null } : {}),
       updatedAt: new Date(),
     })

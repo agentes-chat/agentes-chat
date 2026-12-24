@@ -125,6 +125,10 @@ test("a computer without Google Chrome says so at once, with its name, through t
   const missing = "Server box has no Google Chrome, which the browser runs on. Install it there, then try again.";
   expect(words()).toContain(missing);
   // A retry's status comes before the computer refuses again.
-  await push({ type: "browser.status", mode: "watch", controllerUserId: null, handoff: null });
+  const status = { type: "browser.status", mode: "watch", controllerUserId: null, handoff: null };
+  await push(status);
   expect(words()).toContain(missing);
+  // Someone else holds the page there now: it opened, and no frame comes to this viewer.
+  await push({ ...status, hidden: true });
+  expect(words()).not.toContain(missing);
 });

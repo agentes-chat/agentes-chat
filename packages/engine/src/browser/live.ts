@@ -785,6 +785,8 @@ export function createBrowserLive(deps: BrowserLiveDeps) {
   const handoffChanged = (agentId: string, state: AgentLive, row: BrowserHandoffRow | null) => {
     announce(agentId, state, () => applyHandoff(state, row));
     void sync(agentId, state);
+    // A handoff holds the browser on its computer: the agent's may have changed meanwhile.
+    follow(agentId, state);
   };
 
   /** Another screen's handoff changed: it hides this view only while it shows the same window (its desktop). */
@@ -918,19 +920,22 @@ export function createBrowserLive(deps: BrowserLiveDeps) {
     }
   }
 
-  // An agent of the workspace changed computer: a view of its browser still on the old one watches again, on the new.
+  /** A view of an agent's browser that is on another computer now watches again, there. */
+  function follow(agentId: string, state: AgentLive) {
+    if (profileIdOfKey(agentId)) return;
+    void browserMachineOf(deps.db, state.orgId, agentId)
+      .then((machineId) => {
+        if (machineId === state.machineId || live.get(agentId) !== state) return;
+        live.delete(agentId);
+        retire(agentId, state);
+      })
+      .catch((error) => deps.log?.warn("browser view didn't follow its agent", { agentId, error: String(error) }));
+  }
+
+  // An agent of the workspace changed computer.
   const unsubscribeAgents = deps.pubsub?.subscribe(MACHINE_CONTROL_TOPIC, (event) => {
     if (event.type !== "machine.agents") return;
-    for (const [agentId, state] of live) {
-      if (state.orgId !== event.orgId || profileIdOfKey(agentId)) continue;
-      void browserMachineOf(deps.db, state.orgId, agentId)
-        .then((machineId) => {
-          if (machineId === state.machineId || live.get(agentId) !== state) return;
-          live.delete(agentId);
-          retire(agentId, state);
-        })
-        .catch((error) => deps.log?.warn("browser view didn't follow its agent", { agentId, error: String(error) }));
-    }
+    for (const [agentId, state] of live) if (state.orgId === event.orgId) follow(agentId, state);
   });
 
   /** The person in control left: after the grace, control ends (expired) unless they watch again. */

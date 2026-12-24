@@ -736,8 +736,8 @@ class SameWindowError extends ConflictError {
 /**
  * The other computer the agent's browser is on (`agents.browser_machine_id`), or null: on its own. It counts only
  * while a run that moved it there goes on, or a mission there is open: past them the agent's next command runs on its
- * own computer, and a pointer still naming another one is old. The right hand is on no computer of its own: its last
- * one stands.
+ * own computer, and a pointer still naming another one (the computer it left) is old. The right hand is on no computer
+ * of its own: its last one stands.
  */
 export async function browserElsewhere(
   db: Executor,

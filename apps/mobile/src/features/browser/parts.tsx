@@ -549,7 +549,11 @@ export function useLiveConnection(agentId: string, enabled: boolean, maxFps?: nu
         setHandoff(st.handoff ? { controllerUserId: st.handoff.controllerUserId } : null);
         setHidden(st.hidden);
         // What the person in control does isn't ours to keep on screen either.
-        if (st.hidden) setFrame(null);
+        if (st.hidden) {
+          setFrame(null);
+          // They hold the page, so it opened, and no frame comes here to say so.
+          setRefusal(null);
+        }
       },
       onPointer: (p) => setPointer((was) => nextPointer(was, p)),
       onUnavailable: (reason, said) => {
