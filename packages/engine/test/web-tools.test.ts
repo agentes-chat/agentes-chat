@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { STILL_BEING_DONE } from "@agenteschat/adapters/browser-device";
+import { COLLEAGUES, STILL_BEING_DONE } from "@agenteschat/adapters/browser-device";
 import {
   askVerdict,
   createWebToolSource,
@@ -548,6 +548,30 @@ describe("the controller's untried verdict", () => {
       { content: `Clicked “Kick”.\n${STILL_BEING_DONE} click Snare.` },
     );
     expect(line).toEndWith("→ Clicked “Kick”. Done right after: click Snare.");
+  });
+
+  test("what colleagues did in the same tab is none of its work, and what the page shows now stays", () => {
+    const line = callLine(
+      "personal_browser",
+      { do: "wait team" },
+      {
+        content: [
+          "Everyone's piece is in.",
+          `${COLLEAGUES.here} Bia, Theo.`,
+          COLLEAGUES.did,
+          "- Bia: Clicked “C5, passo 31”.",
+          "- Theo: Turned “A1, passo 25” off.",
+          COLLEAGUES.doing,
+          "- Bia: click C5, passo 32",
+          `${COLLEAGUES.at} Bia at “C5, passo 31”.`,
+          "https://loja.example.com | Batida",
+          '32 button in a row, "Shaker, passo 1" to "Shaker, passo 32", pressed: 1, 2',
+        ].join("\n"),
+      },
+    );
+    expect(line).toBe(
+      'personal_browser(wait team) → Everyone\'s piece is in. https://loja.example.com | Batida 32 button in a row, "Shaker, passo 1" to "Shaker, passo 32", pressed: 1, 2',
+    );
   });
 });
 

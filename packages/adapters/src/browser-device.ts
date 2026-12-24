@@ -142,6 +142,16 @@ export interface BrowserAnswer {
 }
 /** What opens the line of those steps in such an answer. */
 export const STILL_BEING_DONE = "Still being done, with nothing in the way:";
+/** What opens each line of an answer that tells of the colleagues in the same tab. */
+export const COLLEAGUES = {
+  here: "Also working in this tab:",
+  did: "What they did since you last looked:",
+  doing: "What they are doing now, as they wrote it:",
+  at: "Where they are now:",
+} as const;
+const THEIRS = new RegExp(`^(?:${Object.values(COLLEAGUES).join("|")})[^\\n]*(?:\\n- [^\\n]*)*(?:\\n|$)`, "gm");
+/** An answer without them: what the agent itself did, and the page. */
+export const ownAnswer = (text: string) => text.replace(THEIRS, "");
 
 export interface BrowserAgent {
   id: string;

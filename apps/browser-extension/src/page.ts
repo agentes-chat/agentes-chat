@@ -2,6 +2,7 @@ import {
   type BrowserAction,
   type BrowserCommand,
   type BrowserRisk,
+  COLLEAGUES,
   PAGE_KEYS,
   seriesOf,
 } from "@agenteschat/adapters/browser-device";
@@ -844,7 +845,7 @@ function whereabouts(state: PageState, seat: Seat): string {
     const places = on.slice(-3).map(({ piece }) => say(state.entries.get(piece.el)?.label ?? piece.family));
     return [`${other.name} at ${say(other.last.name)}${places.length ? ` with ${places.join(", ")} on` : ""}`];
   });
-  return all.length ? `Where they are now: ${all.join(". ")}.\n` : "";
+  return all.length ? `${COLLEAGUES.at} ${all.join(". ")}.\n` : "";
 }
 
 /** What a control opens and closes, where the page says it: a menu, a panel, a section folded up. */

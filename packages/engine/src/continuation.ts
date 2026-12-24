@@ -1,5 +1,5 @@
 import { PERMISSION_TOOL, type PubSub } from "@agenteschat/adapters";
-import { STILL_BEING_DONE } from "@agenteschat/adapters/browser-device";
+import { ownAnswer, STILL_BEING_DONE } from "@agenteschat/adapters/browser-device";
 import { and, type Database, desc, eq, inArray, isNull, or, schema, sql } from "@agenteschat/db";
 import type { ModelMessage, SystemBlock } from "@agenteschat/providers";
 import { getAgentCached } from "./agents";
@@ -869,12 +869,14 @@ export function callLine(name: string, input: unknown, result?: { content: strin
     .map((k) => i[k])
     .concat(asked.join(" / "))
     .find((v): v is string => typeof v === "string" && v.trim() !== "");
-  const [asks, says] = plan ? [600, 400] : [80, 90];
+  const [asks, says] = plan ? [600, 900] : [80, 90];
   // What a plan had left as it was answered is over when a turn ends (`ToolDefinition.left`): read as still being done,
-  // finished work is sent back.
-  const said = plan
-    ? result?.content.replace(/<\/?external_data[^>]*>/g, "").replace(STILL_BEING_DONE, "Done right after:")
-    : result?.content;
+  // finished work is sent back. What colleagues did in the same tab is none of its own work, and what the page shows
+  // now, which proves the reply, no longer fits after it.
+  const said =
+    plan && result
+      ? ownAnswer(result.content.replace(/<\/?external_data[^>]*>/g, "")).replace(STILL_BEING_DONE, "Done right after:")
+      : result?.content;
   const outcome = !result ? "" : ` → ${result.isError ? "failed: " : ""}${oneLineCut(said ?? "", says) || "(empty)"}`;
   return `${name}${arg ? `(${oneLineCut(arg, asks)})` : ""}${outcome}`;
 }

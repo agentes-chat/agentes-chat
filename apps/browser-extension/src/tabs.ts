@@ -7,6 +7,7 @@ import {
   type BrowserMiss,
   type BrowserOffer,
   type BrowserRisk,
+  COLLEAGUES,
   DEVICE_LIMITS,
   inFewWords,
   type PlanDriver,
@@ -696,9 +697,9 @@ export class Tabs {
       return left ? [`- ${agent.name}: ${left}`] : [];
     });
     return [
-      ...(names ? [`Also working in this tab: ${names}.`] : []),
-      ...(did.length ? ["What they did since you last looked:", ...did] : []),
-      ...(doing.length ? ["What they are doing now, as they wrote it:", ...doing] : []),
+      ...(names ? [`${COLLEAGUES.here} ${names}.`] : []),
+      ...(did.length ? [COLLEAGUES.did, ...did] : []),
+      ...(doing.length ? [COLLEAGUES.doing, ...doing] : []),
       "",
     ].join("\n");
   }
