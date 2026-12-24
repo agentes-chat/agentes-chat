@@ -14169,7 +14169,8 @@
       "checks": {
         "pending": "Kontrole trwają",
         "passed": "Kontrole zakończone pomyślnie",
-        "failed": "Kontrole nie powiodły się"
+        "failed": "Kontrole nie powiodły się",
+        "none": "Brak wyników kontroli"
       },
       "merge": "Scal",
       "merged": "Scalono",

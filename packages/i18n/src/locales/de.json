@@ -13224,7 +13224,8 @@
       "checks": {
         "pending": "Prüfungen laufen",
         "passed": "Prüfungen bestanden",
-        "failed": "Prüfungen fehlgeschlagen"
+        "failed": "Prüfungen fehlgeschlagen",
+        "none": "Keine Prüfergebnisse"
       },
       "merge": "Zusammenführen",
       "merged": "Zusammengeführt",

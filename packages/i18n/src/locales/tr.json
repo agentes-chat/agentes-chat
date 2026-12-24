@@ -13153,7 +13153,8 @@
       "checks": {
         "pending": "Kontroller sürüyor",
         "passed": "Kontroller başarılı",
-        "failed": "Kontroller başarısız"
+        "failed": "Kontroller başarısız",
+        "none": "Kontrol sonucu yok"
       },
       "merge": "Birleştir",
       "merged": "Birleştirildi",

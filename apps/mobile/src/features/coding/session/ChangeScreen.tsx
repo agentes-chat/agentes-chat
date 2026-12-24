@@ -24,6 +24,7 @@ import {
   SkeletonList,
   Text,
   useTheme,
+  useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { withAlpha } from "@/ui/palette";
@@ -74,6 +75,7 @@ function Change({
   const c = useColors();
   const orgId = useOrgId();
   const sheet = useSheet();
+  const toast = useToast();
   const insets = useSafeAreaInsets();
   const talk = useSessionTalk(orgId, session, data, readOnly);
   const { comment, pending } = talk;
@@ -104,14 +106,16 @@ function Change({
           placeholder={t("coding.session.commentHint")}
           submitLabel={t("coding.session.askChange")}
           keep={`coding:${data.id}:${path}:${line}`}
-          onSubmit={(text) => {
-            comment({ path, line, text });
-            sheet.close();
+          onSubmit={async (text) => {
+            const sent = await comment({ path, line, text });
+            if (sent) sheet.close();
+            else toast({ title: t("mobile.app.failed"), icon: "x" });
+            return sent;
           }}
         />,
       );
     },
-    [comment, sheet, t, data.id, path],
+    [comment, sheet, t, toast, data.id, path],
   );
   const error = session.act.error;
   return (

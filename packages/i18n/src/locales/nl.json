@@ -13290,7 +13290,8 @@
       "checks": {
         "pending": "Controles lopen",
         "passed": "Controles geslaagd",
-        "failed": "Controles mislukt"
+        "failed": "Controles mislukt",
+        "none": "Geen controleresultaten"
       },
       "merge": "Samenvoegen",
       "merged": "Samengevoegd",

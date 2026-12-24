@@ -12763,7 +12763,8 @@
       "checks": {
         "pending": "Pemeriksaan berjalan",
         "passed": "Pemeriksaan berhasil",
-        "failed": "Pemeriksaan gagal"
+        "failed": "Pemeriksaan gagal",
+        "none": "Tidak ada hasil pemeriksaan"
       },
       "merge": "Gabungkan",
       "merged": "Digabungkan",

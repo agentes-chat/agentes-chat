@@ -32148,6 +32148,9 @@
   "coding.session.checks.failed": {
     "value": "Checks failed"
   },
+  "coding.session.checks.none": {
+    "value": "No check results"
+  },
   "coding.session.merge": {
     "value": "Merge"
   },

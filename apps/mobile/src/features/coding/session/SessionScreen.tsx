@@ -309,6 +309,7 @@ function Foot({ session, data, talk }: { session: CodingSessionView; data: Codin
       <View key="ship" style={styles.ship}>
         <View style={[factStyles.line, styles.grow]}>
           <ChecksFact task={data} />
+          {talk.unchecked ? <Text variant="footnote">{t("coding.session.checks.none")}</Text> : null}
           <PullFact url={prUrl} />
         </View>
         {talk.mergeable ? (

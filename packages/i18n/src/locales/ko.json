@@ -12702,7 +12702,8 @@
       "checks": {
         "pending": "검사 진행 중",
         "passed": "검사 통과",
-        "failed": "검사 실패"
+        "failed": "검사 실패",
+        "none": "검사 결과 없음"
       },
       "merge": "병합",
       "merged": "병합됨",

@@ -40,7 +40,7 @@ export function CodingFiles({
   onOpen: (paths: string[]) => void;
   notes: Map<string, SentNote[]>;
   /** Null: this person can't ask for changes now. */
-  onComment: ((note: CommentLine) => void) | null;
+  onComment: ((note: CommentLine) => Promise<boolean>) | null;
   sectionRef: RefObject<HTMLElement | null>;
 }) {
   const { t } = useTranslation();
@@ -101,7 +101,7 @@ function FileRow({
   open: boolean;
   onToggle: () => void;
   notes: SentNote[];
-  onComment: ((note: CommentLine) => void) | null;
+  onComment: ((note: CommentLine) => Promise<boolean>) | null;
 }) {
   const { t } = useTranslation();
   const body = useId();
@@ -140,7 +140,7 @@ function FileCode({
   version: string;
   path: string;
   notes: SentNote[];
-  onComment: ((note: CommentLine) => void) | null;
+  onComment: ((note: CommentLine) => Promise<boolean>) | null;
 }) {
   const { t } = useTranslation();
   const { org } = useOrg();
@@ -153,6 +153,14 @@ function FileCode({
   );
   const [upTo, setUpTo] = useState(LINES);
   const [on, setOn] = useState<number | null>(null);
+  // What didn't go, by its line: written again there, not lost.
+  const [unsent, setUnsent] = useState<Record<number, string>>({});
+  const comment = async (i: number, line: number, text: string) => {
+    setOn(null);
+    const sent = await onComment?.({ path, line, text });
+    setUnsent((all) => ({ ...all, [i]: sent === false ? text : "" }));
+    if (sent === false) setOn((now) => now ?? i);
+  };
   if (!diff.data)
     return (
       <div className="coding-file__state">
@@ -200,11 +208,12 @@ function FileCode({
             </div>
             {on === i && line.new !== null && onComment && (
               <NewNote
-                onClose={() => setOn(null)}
-                onSend={(text) => {
-                  onComment({ path, line: line.new ?? 0, text });
+                initial={unsent[i] ?? ""}
+                onClose={() => {
+                  setUnsent((all) => ({ ...all, [i]: "" }));
                   setOn(null);
                 }}
+                onSend={(text) => void comment(i, line.new ?? 0, text)}
               />
             )}
             {line.new !== null &&
@@ -245,9 +254,17 @@ function Sent({ note, away = false }: { note: SentNote; away?: boolean }) {
   );
 }
 
-function NewNote({ onSend, onClose }: { onSend: (text: string) => void; onClose: () => void }) {
+function NewNote({
+  initial,
+  onSend,
+  onClose,
+}: {
+  initial: string;
+  onSend: (text: string) => void;
+  onClose: () => void;
+}) {
   const { t } = useTranslation();
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initial);
   const box = useRef<HTMLDivElement>(null);
   // The whole note in sight, its buttons too.
   useEffect(() => {

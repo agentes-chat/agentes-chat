@@ -503,11 +503,19 @@ export function useSessionTalk(orgId: string, session: CodingSessionView, data: 
   const [sent, setSent] = useState<{ text: string; after: number } | null>(null);
   const spoken = days.reduce((n, d) => n + d.parts.filter((p) => p.kind === "talk" && p.who === "person").length, 0);
   const pending = sent && spoken <= sent.after ? sent.text : null;
-  const send = (prompt: string) => {
+  /** False when it didn't go: whoever wrote it gets the words back. */
+  const send = async (prompt: string) => {
     setSent({ text: prompt, after: spoken });
-    act.mutate({ action: "send", prompt }, { onError: () => setSent(null) });
+    try {
+      await act.mutateAsync({ action: "send", prompt });
+      return true;
+    } catch {
+      setSent(null);
+      return false;
+    }
   };
   const { question } = codingQuestion(answerable ? data.text : null);
+  const mergeable = !!data.canMerge && !readOnly && !live;
   const last = days.at(-1)?.parts.at(-1);
   // The question the app is waiting on: shown without its options, which are the buttons under it.
   const asking = question && last?.kind === "talk" && last.who === "app" && last.text.includes(question) ? last : null;
@@ -531,7 +539,9 @@ export function useSessionTalk(orgId: string, session: CodingSessionView, data: 
     /** It works and shows nothing yet of what it was told: say what it does. */
     reading: live && (!!pending || last?.kind !== "work"),
     heard: !!pending || last?.kind === "talk",
-    mergeable: !!data.canMerge && !readOnly && !live,
+    mergeable,
+    /** It can merge, and nothing says its checks passed: it has none, or GitHub didn't tell all of them. */
+    unchecked: mergeable && !data.ci,
   };
 }
 export type SessionTalk = ReturnType<typeof useSessionTalk>;

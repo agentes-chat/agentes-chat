@@ -163,6 +163,30 @@ test("a tap on a line of the change asks the session for one there", async () =>
   expect(words()).toContain("Round this to cents");
 });
 
+test("words that didn't reach the app come back to where they were written", async () => {
+  const { server } = serve({ task: task({ ...PULL, canMerge: true }), files: FIXED_FILES }, (api) => {
+    api.code.act = async () => {
+      throw new Error("offline");
+    };
+  });
+  await show(<ChangeScreen id="cart" path="src/cart/totals.ts" readOnly={false} />, { server });
+  await settle(10);
+  await press(/^Added: 17 /);
+  await settle();
+  await type("Comment on line 17", "Round this to cents");
+  await press("Ask for the change");
+  await settle(6);
+  expect((on().getByLabelText("Comment on line 17") as HTMLTextAreaElement).value).toBe("Round this to cents");
+  await show(<SessionScreen id="cart" opened={{}} />, { server });
+  await settle(8);
+  await type(/another/i, "Now the shipping");
+  await press("Send");
+  await settle(6);
+  expect((on().getByRole("textbox") as HTMLTextAreaElement).value).toBe("Now the shipping");
+  // It has no checks: it can still merge, and says so.
+  expect(words()).toContain("No check results");
+});
+
 test("a session that is only to look at takes no comment on its lines", async () => {
   const { server } = serve({ task: task(PULL), files: FIXED_FILES });
   await show(<ChangeScreen id="cart" path="src/cart/totals.ts" readOnly />, { server });
@@ -171,7 +195,7 @@ test("a session that is only to look at takes no comment on its lines", async ()
   expect(controls().filter((name) => name.startsWith("Added"))).toEqual([]);
 });
 
-test("a person names one of their sessions with @, and the message carries which one it was", async () => {
+test("a person names one of their sessions with #, and the message carries which one it was", async () => {
   const posted: unknown[] = [];
   const { server } = serve({ task: task() }, (api) => {
     api.code.ownSessions = async () => ({

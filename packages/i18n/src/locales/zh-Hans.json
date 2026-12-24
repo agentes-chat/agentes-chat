@@ -12779,7 +12779,8 @@
       "checks": {
         "pending": "检查进行中",
         "passed": "检查通过",
-        "failed": "检查失败"
+        "failed": "检查失败",
+        "none": "没有检查结果"
       },
       "merge": "合并",
       "merged": "已合并",

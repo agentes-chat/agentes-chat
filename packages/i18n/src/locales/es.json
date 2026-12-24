@@ -13629,7 +13629,8 @@
       "checks": {
         "pending": "Comprobaciones en curso",
         "passed": "Comprobaciones superadas",
-        "failed": "Fallaron las comprobaciones"
+        "failed": "Fallaron las comprobaciones",
+        "none": "Sin resultados de comprobaciones"
       },
       "merge": "Integrar",
       "merged": "Integrada",

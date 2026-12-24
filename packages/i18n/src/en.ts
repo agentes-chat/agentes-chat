@@ -14480,7 +14480,7 @@ export const en = {
       askFix: "Ask for a fix",
       /** Sent to the app as the person's own message. */
       fixPrompt: "The checks failed. Fix them and update the pull request.",
-      checks: { pending: "Checks running", passed: "Checks passed", failed: "Checks failed" },
+      checks: { pending: "Checks running", passed: "Checks passed", failed: "Checks failed", none: "No check results" },
       merge: "Merge",
       merged: "Merged",
       queued: "In the merge queue",

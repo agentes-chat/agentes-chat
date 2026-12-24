@@ -13702,7 +13702,8 @@
       "checks": {
         "pending": "Vérifications en cours",
         "passed": "Vérifications réussies",
-        "failed": "Échec des vérifications"
+        "failed": "Échec des vérifications",
+        "none": "Aucun résultat de vérification"
       },
       "merge": "Fusionner",
       "merged": "Fusionnée",

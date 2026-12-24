@@ -110,6 +110,33 @@ test("reviewing opens the code, a comment on a line goes to the app, and the mer
   expect(merged).toBe(0);
 });
 
+test("words that didn't reach the app come back to where they were written", async () => {
+  const { card, panel } = await chat(
+    { task: task({ ...PULL, canMerge: true }), steps: fixSteps("Fixed, with a test."), files: FIXED_FILES },
+    (_, api) => {
+      api.code.act = async () => {
+        throw new Error("offline");
+      };
+    },
+  );
+  await click(card().getByRole("button", { name: "Review changes" }));
+  await settle(10);
+  const file = within(panel().getByRole("region", { name: "src/cart/totals.ts" }));
+  await click(file.getByRole("button", { name: "Comment on line 17" }));
+  await typeIn(file.getByRole("textbox") as HTMLTextAreaElement, "Round this to cents");
+  await click(file.getByRole("button", { name: "Ask for the change" }));
+  await settle(5);
+  expect((file.getByRole("textbox") as HTMLTextAreaElement).value).toBe("Round this to cents");
+  await click(file.getByRole("button", { name: "Cancel" }));
+  const box = panel().getByRole("textbox") as HTMLTextAreaElement;
+  await typeIn(box, "Now the shipping");
+  await press(box, "Enter");
+  await settle(5);
+  expect(box.value).toBe("Now the shipping");
+  // It has no checks: it can still merge, and says so.
+  expect(panel().getByText("No check results")).toBeTruthy();
+});
+
 test("the merge button merges, and waits for checks that failed", async () => {
   let merged = 0;
   const merge = (_: FakeState, api: ApiClient) => {

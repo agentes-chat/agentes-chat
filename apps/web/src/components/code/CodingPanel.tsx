@@ -19,6 +19,7 @@ import {
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { dayLabel } from "@agenteschat/client/lib/format";
+import { joinDrafts } from "@agenteschat/client/lib/message-length";
 import { Button, CloseButton, Composer, Disclosure, Icon, PixelSpinner } from "@agenteschat/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -282,6 +283,7 @@ function Foot({ session, data, talk }: { session: Session; data: CodingTask; tal
     rows.push(
       <div key="ship" className="coding-panel__row">
         <ChecksFact task={data} />
+        {talk.unchecked && <span className="session-fact">{t("coding.session.checks.none")}</span>}
         <PullFact url={prUrl} />
         {talk.mergeable && (
           <Button
@@ -310,9 +312,9 @@ function Foot({ session, data, talk }: { session: Session; data: CodingTask; tal
         label={t("coding.session.say", { app })}
         placeholder={t(`coding.session.${answerable ? "orAnswer" : live ? "steer" : "another"}` as const)}
         sendLabel={t("channel.send")}
-        onSend={(words) => {
-          talk.send(words);
+        onSend={async (words) => {
           setText("");
+          if (!(await talk.send(words))) setText((now) => joinDrafts(words, now));
         }}
         working={
           live && view.canStop

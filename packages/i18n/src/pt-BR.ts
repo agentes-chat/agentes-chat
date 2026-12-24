@@ -14144,7 +14144,12 @@ export const ptBR = {
       review: "Revisar mudanças",
       askFix: "Pedir para corrigir",
       fixPrompt: "Os checks falharam. Corrige e atualiza o PR.",
-      checks: { pending: "Checks rodando", passed: "Checks passaram", failed: "Checks falharam" },
+      checks: {
+        pending: "Checks rodando",
+        passed: "Checks passaram",
+        failed: "Checks falharam",
+        none: "Checks sem resultado",
+      },
       merge: "Fazer merge",
       merged: "Merge feito",
       queued: "Na fila de merge",
