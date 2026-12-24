@@ -545,6 +545,22 @@ test("an agent hears what a colleague told it before it ends, and whoever speaks
   expect(await does(nina, "say Bia: and step 31 too\nclick E4, step 25")).toContain("Bia ended already");
 }, 30_000);
 
+test("an agent that would ask a colleague on its page elsewhere is told to say it there", async () => {
+  const { agentIds, working } = await setup(["Nina"]);
+  const [dev] = await Promise.all(agentIds.map((id) => working(id, { team: agentIds })));
+  if (!dev) throw new Error("no agents");
+  const words = { question: "Can you leave step 17 free?", message: "Leave step 17 free" };
+  for (const [name, key] of [
+    ["ask_agent", "question"],
+    ["tell_agent", "message"],
+  ] as const) {
+    const input = { agent: "@nina", [key]: words[key] };
+    const said = await t.engine.tools.invoke(dev.ctx, { toolUseId: crypto.randomUUID(), name, input });
+    expect(JSON.stringify(said)).toContain("the line say Nina:");
+  }
+  expect(await t.db.select().from(schema.agentConsultations)).toEqual([]);
+}, 30_000);
+
 test("asked of one agent alone, the team it waits for is a word on the page", async () => {
   const { working, answer, next } = await setup();
   const { invoke } = await working();
