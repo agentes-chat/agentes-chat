@@ -89,8 +89,23 @@ function underPointer(el: HTMLElement) {
   const one = el.closest<HTMLElement>("button,[role=button],a[href]");
   if (!one?.checkVisibility?.({ checkVisibilityCSS: true })) return false;
   const { left, top, width, height } = one.getBoundingClientRect();
+  if (!width) return false;
+  const [x, y] = [left + width / 2, top + height / 2];
   const root = one.getRootNode() as Document | ShadowRoot;
-  return !!width && one.contains(root.elementFromPoint(left + width / 2, top + height / 2));
+  if (one.contains(root.elementFromPoint(x, y))) return true;
+  // One further down in its list than is seen of that has nothing over it to tell.
+  return scrolledAway(one, x, y) && getComputedStyle(one).pointerEvents !== "none";
+}
+/** Out of what is seen of the page, or of a part of it that scrolls by itself. */
+function scrolledAway(el: HTMLElement, x: number, y: number) {
+  const outside = (left: number, top: number, right: number, bottom: number) =>
+    x < left || y < top || x > right || y > bottom;
+  for (let up = el.parentElement; up; up = up.parentElement) {
+    if (up.scrollHeight <= up.clientHeight && up.scrollWidth <= up.clientWidth) continue;
+    const { left, top, right, bottom } = up.getBoundingClientRect();
+    if (/auto|scroll/.test(getComputedStyle(up).overflow) && outside(left, top, right, bottom)) return true;
+  }
+  return outside(0, 0, innerWidth, innerHeight);
 }
 /** There for a person to use: seen, or seen by going there with the pointer. */
 export const present = (el: HTMLElement) => rendered(el) || underPointer(el);
