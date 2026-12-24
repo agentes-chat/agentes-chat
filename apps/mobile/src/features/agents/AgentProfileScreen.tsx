@@ -408,13 +408,9 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
       text: t("mobile.intentAgents.knows.forgetBody", agentGrammar(name)),
       action: t("mobile.intentAgents.knows.forget"),
       onConfirm: () =>
-        memoryAct.mutate(
-          { type: "archive", id: m.id, archived: true },
-          {
-            onSuccess: () => toast({ title: t("mobile.intentAgents.fix.forgotten"), agentId: id }),
-            onError: failed,
-          },
-        ),
+        void memoryAct
+          .mutateAsync({ type: "archive", id: m.id, archived: true })
+          .then(() => toast({ title: t("mobile.intentAgents.fix.forgotten"), agentId: id }), failed),
     });
 
   // "Chat" and "Ask for access": a conversation already known here opens on the tap; else the server opens it while
@@ -1365,13 +1361,9 @@ function GivenRules({ agentId, name, rightHand }: { agentId: string; name: strin
       text: t("mobile.intentAgents.knows.ruleBody", agentGrammar(name)),
       action: t("mobile.intentAgents.knows.ruleRemove"),
       onConfirm: () =>
-        remove.mutate(
-          { type: "archive", id: m.id, archived: true },
-          {
-            onSuccess: () => toast({ title: t("agentPage.memory.ruleRemoved"), agentId }),
-            onError: failed,
-          },
-        ),
+        void remove
+          .mutateAsync({ type: "archive", id: m.id, archived: true })
+          .then(() => toast({ title: t("agentPage.memory.ruleRemoved"), agentId }), failed),
     });
   return (
     <>

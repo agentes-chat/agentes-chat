@@ -709,7 +709,7 @@
       "ownerLead": "agentes.chat'i bu {{device}} üzerine sen kurdun. Buradan gir, ardından yeni bir şifre oluştur.",
       "notOwner": "Kuran kişinin hesabı değil mi? Çalışma alanının bir sahibinden yeni şifre bağlantısı iste.",
       "title": "Bu sunucu e-posta göndermiyor.",
-      "lead": "Çalışma alanının bir sahibinden yeni şifre bağlantısı iste. Üyeler bölümünde oluşturur ve bağlantı 1 saat geçerlidir.",
+      "lead": "Çalışma alanının bir sahibinden yeni şifre bağlantısı iste. Kişiler bölümünde oluşturur ve bağlantı 1 saat geçerlidir.",
       "back": "Şifreye dön"
     },
     "reset": {
@@ -18302,7 +18302,7 @@
       "computer": "Herkes kendi sağ kolunun nerede çalışacağını, sayfasındaki Bilgisayar bölümünden seçer.",
       "name": "Sağ kol adını ve @'ini korur, böylece herkes ona uygulamada ve bağlı sohbetlerde aynı şekilde ulaşır.",
       "updateApp": "Bu uygulama bu kartı uygulamak için çok eski. Uygulamayı güncelleyin veya değişikliği Ayarlar'dan yapın.",
-      "nobodyNew": "Bu karttaki herkes zaten burada ya da zaten davet edilmiş. Karttan vazgeçin veya Üyeler ve davetler bölümünden daveti yeniden gönderin."
+      "nobodyNew": "Bu karttaki herkes zaten burada ya da zaten davet edilmiş. Karttan vazgeçin veya Kişiler bölümünden daveti yeniden gönderin."
     },
     "agent": {
       "ownerOrAdmin": "Bunu yalnızca ajanın sahibi veya bir yönetici yapabilir.",

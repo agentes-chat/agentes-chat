@@ -709,7 +709,7 @@
       "ownerLead": "Je hebt agentes.chat op deze {{device}} geïnstalleerd. Meld je hier aan en maak daarna een nieuw wachtwoord.",
       "notOwner": "Niet het account van wie het installeerde? Vraag een eigenaar van je workspace om een link voor een nieuw wachtwoord.",
       "title": "Deze server verstuurt geen e-mail.",
-      "lead": "Vraag een eigenaar van je workspace om een link voor een nieuw wachtwoord. Die maakt hem bij Leden, en de link werkt 1 uur.",
+      "lead": "Vraag een eigenaar van je workspace om een link voor een nieuw wachtwoord. Die maakt hem bij Mensen, en de link werkt 1 uur.",
       "back": "Terug naar het wachtwoord"
     },
     "reset": {
@@ -18440,7 +18440,7 @@
       "computer": "Iedereen kiest zelf waar de eigen rechterhand werkt, onder Computer op de pagina ervan.",
       "name": "De rechterhand houdt zijn naam en @, zodat iedereen hem in de app en in gekoppelde chats op dezelfde manier bereikt.",
       "updateApp": "Deze app is te oud om deze kaart toe te passen. Werk de app bij of maak de wijziging in Instellingen.",
-      "nobodyNew": "Iedereen op deze kaart is er al of is al uitgenodigd. Negeer de kaart of stuur een uitnodiging opnieuw in Leden en uitnodigingen."
+      "nobodyNew": "Iedereen op deze kaart is er al of is al uitgenodigd. Negeer de kaart of stuur een uitnodiging opnieuw in Mensen."
     },
     "agent": {
       "ownerOrAdmin": "Alleen de eigenaar van de agent of een beheerder kan dit doen.",

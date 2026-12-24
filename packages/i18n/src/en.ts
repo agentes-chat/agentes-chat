@@ -774,7 +774,7 @@ export const en = {
       ownerLead: "You set up agentes.chat on this {{device}}. Sign in here, then create a new password.",
       notOwner: "Not the account of whoever set it up? Ask an owner of your workspace for a new-password link.",
       title: "This server doesn't send email.",
-      lead: "Ask an owner of your workspace for a new-password link. They make it in Members, and it works for 1 hour.",
+      lead: "Ask an owner of your workspace for a new-password link. They make it in People, and it works for 1 hour.",
       back: "Back to the password",
     },
     reset: {
@@ -19727,7 +19727,7 @@ export const en = {
       updateApp: "This app is too old to apply this card. Update it, or make the change in Settings.",
       /** `action_card.nobody_new`: an invite card whose addresses all belong to members or hold an invitation. */
       nobodyNew:
-        "Everyone on this card is already here or already invited. Dismiss it, or resend an invitation in Members and invitations.",
+        "Everyone on this card is already here or already invited. Dismiss it, or resend an invitation in People.",
     },
     agent: {
       ownerOrAdmin: "Only the agent's owner or an admin can do this.",
@@ -21865,9 +21865,9 @@ export const en = {
       apps: "AI apps",
       approvals: "Who approves for me",
       about: "About agentes.chat",
-      // A personal workspace's names (ADR 0159): General and Members in their own words.
+      // General in a personal workspace's own words (ADR 0159).
       generalPersonal: "About you",
-      /** Members and invitations, in the short list once someone else is a member. */
+      /** The people page's name in every workspace: its settings entry, its title and every row that opens it. */
       membersPersonal: "People",
     },
     /** A personal workspace's settings list ends with this row, which shows or hides every other section. */

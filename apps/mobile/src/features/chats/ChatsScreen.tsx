@@ -377,11 +377,11 @@ function Home() {
   // Beside the open conversation (ADR 0212) a conversation opens in the split's pane rather than pushed.
   const opener = useChatOpener();
   const menus = useRowMenus();
-  const { mutate: muteChannel } = useMuteChannel(orgId);
+  const { mutateAsync: muteChannel } = useMuteChannel(orgId);
   const refused = useErrorToast();
   const muteRow = useCallback(
     (r: ConversationRow) => {
-      if (r.kind === "channel") muteChannel({ channelId: r.channelId, muted: !r.muted }, { onError: refused });
+      if (r.kind === "channel") void muteChannel({ channelId: r.channelId, muted: !r.muted }).catch(refused);
     },
     [muteChannel, refused],
   );

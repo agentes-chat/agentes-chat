@@ -3,11 +3,34 @@ import { type Agent, type ApiClient, ApiError, useSkills } from "@agenteschat/cl
 import type { ConnectedItem } from "@agenteschat/client/lib/connected";
 import { type ReactNode, useState } from "react";
 import { fakeMachinesOf, LODI_ID, withRightHand } from "../../../web/test/fake-api";
-import { ADA_ID, ENG_ID, type FakeState, ORG_ID, press, seedState, show, type, until, words } from "../render";
+import {
+  ADA_ID,
+  ATLAS_ID,
+  asked,
+  controls,
+  ENG_ID,
+  type FakeState,
+  GENERAL_ID,
+  ORG_ID,
+  press,
+  pressAction,
+  seedState,
+  settle,
+  show,
+  type,
+  until,
+  words,
+} from "../render";
+import { notification } from "./fixtures";
 
 const { Button } = await import("../../src/ui");
+const { ActivityScreen } = await import("../../src/features/activity/ActivityScreen");
+const { chooseAgents } = await import("../../src/features/agents/agent-choose");
+const { ReportsToSection } = await import("../../src/features/agents/ReportsToSection");
 const { CliFetchNote } = await import("../../src/features/ai/CliFetchNote");
+const { EventScreen } = await import("../../src/features/calendar/EventScreen");
 const { ChatScreen } = await import("../../src/features/chat/ChatScreen");
+const { PinsSheet } = await import("../../src/features/chat/PinsSheet");
 const { useReact } = await import("../../src/features/chat/row-reactions");
 const { usePins } = await import("../../src/features/chats/pins");
 const { RoutineRow } = await import("../../src/features/connectors/RoutineRow");
@@ -146,4 +169,126 @@ test.each(CHANGES)("%s that the server refuses says why", async (_, { ui, server
   await act();
   expect(refused).toBe(1);
   await until(() => expect(words()).toMatch(/You don't have permission for this|That didn't work/));
+});
+
+const NO = /You don't have permission for this|That didn't work/;
+const refuse = async () => {
+  throw new ApiError(403, "forbidden", "Forbidden");
+};
+/** A screen the person leaves, what it said last still up. */
+function Left({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <>
+      <Button variant="secondary" label="Leave" onPress={() => setOpen(false)} />
+      {open ? children : null}
+    </>
+  );
+}
+/** A server that answers the first call only when told to, with a refusal, and takes the rest. */
+function heldThenRefused() {
+  const first = Promise.withResolvers<never>();
+  let calls = 0;
+  return {
+    answer: <T,>(ok: () => T) => (calls++ === 0 ? first.promise : Promise.resolve(ok())),
+    refuseFirst: async () => {
+      first.reject(new ApiError(403, "forbidden", "Forbidden"));
+      await settle();
+    },
+  };
+}
+
+test("undoing who an agent reports to, its page left, says why when refused", async () => {
+  const state = seedState();
+  const { api } = await show(
+    <Left>
+      <ReportsToSection agentId={ADA_ID} />
+    </Left>,
+    { state },
+  );
+  await press(/^Reports to/);
+  chooseAgents([ATLAS_ID]);
+  await settle();
+  expect(asked(state, "agents.setLines")).toHaveLength(1);
+  await press("Leave");
+  api.agents.setLines = refuse;
+  await press("Undo");
+  await until(() => expect(words()).toMatch(NO));
+});
+
+test("deleting an event goes back at once, and still says why when refused", async () => {
+  const held = heldThenRefused();
+  const start = new Date().toISOString();
+  const walter = { type: "person", id: "u-walter" } as const;
+  const event = {
+    ...{ id: "ev", title: "Launch review", description: "", start, end: start, allDay: false, timezone: "UTC" },
+    ...{ recurrence: "none", participants: [walter], rsvp: [], channelId: null, issueId: null, createdBy: walter },
+  };
+  await show(
+    <Left>
+      <EventScreen />
+    </Left>,
+    {
+      params: { key: "ev" },
+      server: (api) =>
+        Object.assign(api.calendar, {
+          range: async () => ({ events: [event], routines: [], deadlines: [], proposals: [] }),
+          remove: () => held.answer(() => undefined),
+        }),
+    },
+  );
+  await press("Options");
+  await press("Delete");
+  await press("Delete");
+  await press("Leave");
+  await held.refuseFirst();
+  await until(() => expect(words()).toMatch(NO));
+});
+
+test("two notifications marked done one after the other: the first one's refusal is said", async () => {
+  const held = heldThenRefused();
+  const state = seedState();
+  state.notifications = ["u-joao", "u-walter"].map((id, i) =>
+    notification({ id: `n${i}`, source: { channelId: ENG_ID }, actors: [{ type: "user", id }] }),
+  );
+  await show(<ActivityScreen />, {
+    state,
+    server: (api) => Object.assign(api.notifications, { done: () => held.answer(() => state.notifications?.[1]) }),
+  });
+  const rows = controls().filter((c) => /mention/i.test(c));
+  expect(rows).toHaveLength(2);
+  for (const row of rows) await pressAction(row, "Done");
+  await held.refuseFirst();
+  await until(() => expect(words()).toMatch(NO));
+});
+
+test("two messages unpinned one after the other: the first one's refusal is said, and it is back", async () => {
+  const held = heldThenRefused();
+  const state = seedState();
+  const list = state.messages.slice(0, 2).map((m, i) => {
+    const message = {
+      ...m,
+      channelId: GENERAL_ID,
+      threadId: null,
+      author: { type: "agent", id: [ADA_ID, ATLAS_ID][i] },
+    };
+    return {
+      messageId: m.id,
+      channelId: GENERAL_ID,
+      threadId: null,
+      pinnedByUserId: null,
+      pinnedAt: m.createdAt,
+      message,
+    };
+  });
+  await show(<PinsSheet channelId={GENERAL_ID} threadId={null} onPick={() => {}} />, {
+    state,
+    server: (api) =>
+      Object.assign(api, { pins: { list: async () => list, unpin: () => held.answer(() => undefined) } }),
+  });
+  await press(/^Unpin the message from Ada/);
+  await press(/^Unpin the message from Atlas/);
+  await held.refuseFirst();
+  await until(() => expect(words()).toMatch(NO));
+  expect(words()).toContain("Ada");
 });

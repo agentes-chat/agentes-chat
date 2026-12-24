@@ -1692,7 +1692,7 @@
     "value": "This server doesn't send email."
   },
   "auth.forgotHere.lead": {
-    "value": "Ask an owner of your workspace for a new-password link. They make it in Members, and it works for 1 hour."
+    "value": "Ask an owner of your workspace for a new-password link. They make it in People, and it works for 1 hour."
   },
   "auth.forgotHere.back": {
     "value": "Back to the password"
@@ -44710,7 +44710,7 @@
     "value": "This app is too old to apply this card. Update it, or make the change in Settings."
   },
   "errors.rightHand.nobodyNew": {
-    "value": "Everyone on this card is already here or already invited. Dismiss it, or resend an invitation in Members and invitations."
+    "value": "Everyone on this card is already here or already invited. Dismiss it, or resend an invitation in People."
   },
   "errors.agent.ownerOrAdmin": {
     "value": "Only the agent's owner or an admin can do this."

@@ -753,7 +753,7 @@ export const ptBR = {
       ownerLead: "Você instalou o agentes.chat neste {{device}}. Entre por aqui e crie uma senha nova em seguida.",
       notOwner: "Não é a conta de quem instalou? Peça a um dono do seu workspace um link de senha nova.",
       title: "Este servidor não manda e-mail.",
-      lead: "Peça a um dono do seu workspace um link de senha nova. Ele gera em Membros, e o link vale por 1 hora.",
+      lead: "Peça a um dono do seu workspace um link de senha nova. Ele gera em Pessoas, e o link vale por 1 hora.",
       back: "Voltar para a senha",
     },
     reset: {
@@ -19250,7 +19250,7 @@ export const ptBR = {
       name: "O braço direito mantém o nome e o @, para todo mundo o encontrar do mesmo jeito no app e nos chats conectados.",
       updateApp: "Este app é antigo demais para aplicar este card. Atualize o app ou faça a mudança nas Configurações.",
       nobodyNew:
-        "Todo mundo deste card já está aqui ou já foi convidado. Descarte o card ou reenvie um convite em Membros e convites.",
+        "Todo mundo deste card já está aqui ou já foi convidado. Descarte o card ou reenvie um convite em Pessoas.",
     },
     agent: {
       ownerOrAdmin: "Só o dono do agente ou um admin pode fazer isso.",

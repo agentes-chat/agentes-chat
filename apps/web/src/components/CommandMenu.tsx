@@ -215,7 +215,7 @@ function CommandMenuOpen({
       if (!s.allowed(org, server) || (s.id === "links" && !links)) continue;
       // Every section, by the name its settings list shows (a personal workspace's About you, ADR 0159), found by its
       // usual name too, and by what it holds ("time zone", "key").
-      const label = t(settingsSectionNameKey(org, s.id));
+      const label = t(s.id === "members" ? "settings.section.membersPersonal" : settingsSectionNameKey(org, s.id));
       const usual = t(`settings.section.${s.id}`);
       list.push({
         key: `s:${s.id}`,

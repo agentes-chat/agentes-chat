@@ -73,9 +73,9 @@ export function useRowMenus() {
   const toast = useToast();
   const failed = useErrorToast();
   const duplicate = useDuplicateChannel(orgId);
-  const { mutate: muteChannel } = useMuteChannel(orgId);
+  const { mutateAsync: muteChannel } = useMuteChannel(orgId);
   const { mutate: markRead } = useMarkChannelRead(orgId);
-  const { mutate: markUnread } = useMarkChannelUnread(orgId);
+  const { mutateAsync: markUnread } = useMarkChannelUnread(orgId);
   // An agent's DM: Arquivar agente asks first, in its sheet (what depends on the agent and who takes it over).
   const archiveAgent = (agent: { id: string; name: string }) =>
     sheet.open(<ArchiveAgentSheet agent={agent} onDone={() => sheet.close()} />);
@@ -119,7 +119,7 @@ export function useRowMenus() {
                 icon: "circle",
                 symbol: "message.badge",
                 label: t("contextMenu.markUnread"),
-                run: () => markUnread(r.channelId, { onError: failed }),
+                run: () => void markUnread(r.channelId).catch(failed),
               },
             ]
           : [];
@@ -139,7 +139,7 @@ export function useRowMenus() {
               icon: "mute" as const,
               symbol: "speaker.slash" as const,
               label: t(muted ? "mobile.chats.swipe.unmute" : "mobile.chats.swipe.mute"),
-              run: () => muteChannel({ channelId: channel.id, muted: !muted }, { onError: failed }),
+              run: () => void muteChannel({ channelId: channel.id, muted: !muted }).catch(failed),
             },
           ]
         : []),

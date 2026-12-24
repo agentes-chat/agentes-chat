@@ -722,7 +722,7 @@
       "ownerLead": "Instalaste agentes.chat en esta {{device}}. Entra por aquí y crea una contraseña nueva después.",
       "notOwner": "¿No es la cuenta de quien lo instaló? Pide a un propietario de tu workspace un enlace de contraseña nueva.",
       "title": "Este servidor no envía correos.",
-      "lead": "Pide a un propietario de tu workspace un enlace de contraseña nueva. Lo genera en Miembros y el enlace vale 1 hora.",
+      "lead": "Pide a un propietario de tu workspace un enlace de contraseña nueva. Lo genera en Personas y el enlace vale 1 hora.",
       "back": "Volver a la contraseña"
     },
     "reset": {
@@ -18895,7 +18895,7 @@
       "computer": "Cada persona elige dónde trabaja su propia mano derecha, en Computadora en su página.",
       "name": "La mano derecha mantiene su nombre y su @, para que todos la encuentren igual en la app y en los chats vinculados.",
       "updateApp": "Esta app es demasiado antigua para aplicar esta tarjeta. Actualízala o haz el cambio en Configuración.",
-      "nobodyNew": "Todas las personas de esta tarjeta ya están aquí o ya tienen invitación. Descarta la tarjeta o reenvía una invitación en Miembros e invitaciones."
+      "nobodyNew": "Todas las personas de esta tarjeta ya están aquí o ya tienen invitación. Descarta la tarjeta o reenvía una invitación en Personas."
     },
     "agent": {
       "ownerOrAdmin": "Solo el dueño del agente o un admin puede hacer esto.",

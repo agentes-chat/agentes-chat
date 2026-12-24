@@ -165,10 +165,9 @@ export function NotificationsPage() {
                 }}
                 toggle={c.on}
                 onPress={() =>
-                  set.mutate(
-                    { category: c.id, on: !c.on },
-                    { onError: () => toast({ title: t("noticePrefs.failed"), icon: "x" }) },
-                  )
+                  void set
+                    .mutateAsync({ category: c.id, on: !c.on })
+                    .catch(() => toast({ title: t("noticePrefs.failed"), icon: "x" }))
                 }
               />
             ))}

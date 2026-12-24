@@ -37,7 +37,7 @@ function useKept(agentId: string) {
           label: t("agentComputer.kept.stop"),
           destructive: true,
           onPress: () =>
-            stop.mutate(hold.id, { onError: () => toast({ title: t("agentComputer.kept.stopFailed"), icon: "x" }) }),
+            void stop.mutateAsync(hold.id).catch(() => toast({ title: t("agentComputer.kept.stopFailed"), icon: "x" })),
         },
       ],
       t("common.cancel"),

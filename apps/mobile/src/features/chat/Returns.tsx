@@ -256,13 +256,10 @@ export function ReturnsSheet({
                             cancels: true,
                             onConfirm: () => {
                               mark(r.messageId, true);
-                              cancel.mutate(
-                                { channelId, messageId: r.messageId },
-                                {
-                                  onError: (error) => toast({ title: errorText(t, error), icon: "x" }),
-                                  onSettled: () => mark(r.messageId, false),
-                                },
-                              );
+                              void cancel
+                                .mutateAsync({ channelId, messageId: r.messageId })
+                                .catch((error) => toast({ title: errorText(t, error), icon: "x" }))
+                                .finally(() => mark(r.messageId, false));
                             },
                           }),
                       },

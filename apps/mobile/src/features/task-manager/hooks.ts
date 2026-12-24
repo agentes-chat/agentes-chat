@@ -62,7 +62,7 @@ export function useStopper() {
   const { t } = useTranslation();
   const orgId = useOrgId();
   const toast = useToast();
-  const { mutate } = useStopTasks(orgId);
+  const { mutateAsync } = useStopTasks(orgId);
   const [stopping, setStopping] = useState<ReadonlySet<string>>(() => new Set());
   const release = useCallback((runIds: readonly string[]) => {
     setStopping((was) => {
@@ -77,21 +77,18 @@ export function useStopper() {
       haptics.firm();
       setStopping((was) => new Set([...was, ...runIds]));
       const why = reason?.trim();
-      mutate(
-        { runIds: [...runIds], ...(why ? { reason: why } : {}), ...(chain ? { chain } : {}) },
-        {
-          onSuccess: (result) => {
-            if (result.failed > 0) toast({ title: t("taskManager.failed"), icon: "x" });
-            setTimeout(() => release(runIds), STOPPING_HOLD_MS);
-          },
-          onError: () => {
-            toast({ title: t("taskManager.failed"), icon: "x" });
-            release(runIds);
-          },
+      void mutateAsync({ runIds: [...runIds], ...(why ? { reason: why } : {}), ...(chain ? { chain } : {}) }).then(
+        (result) => {
+          if (result.failed > 0) toast({ title: t("taskManager.failed"), icon: "x" });
+          setTimeout(() => release(runIds), STOPPING_HOLD_MS);
+        },
+        () => {
+          toast({ title: t("taskManager.failed"), icon: "x" });
+          release(runIds);
         },
       );
     },
-    [mutate, release, toast, t],
+    [mutateAsync, release, toast, t],
   );
   return { stopping, stop };
 }

@@ -3,6 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
+import { ApiError } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, createFakeApi, ORG_ID, seedState } from "./fake-api";
 import { fakeVoiceCalls } from "./fakes/calls";
@@ -55,4 +56,20 @@ test("the speaking pace saves at once, and the samples play at it", async () => 
   expect(samples[0]?.paused).toBe(true);
   await click(sample());
   expect(samples.at(-1)?.src).toContain("pace=slower");
+});
+
+test("voices that didn't load say so, with a way to ask again", async () => {
+  const state = seedState();
+  state.voiceCalls = fakeVoiceCalls();
+  const api = createFakeApi(state);
+  const { voices } = api.calls;
+  api.calls.voices = async () => {
+    throw new ApiError(500, "internal", "Down");
+  };
+  await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=settings&sec=calls`, { api });
+  await settle(8);
+  expect(screen().queryByRole("radiogroup", { name: "Voz" })).toBeNull();
+  api.calls.voices = voices;
+  await click(screen().getByRole("button", { name: "Tentar de novo" }));
+  expect(within(screen().getByRole("radiogroup", { name: "Voz" })).getAllByRole("radio").length).toBeGreaterThan(0);
 });

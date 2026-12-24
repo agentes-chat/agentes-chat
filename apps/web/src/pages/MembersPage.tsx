@@ -12,6 +12,7 @@ import { errorCode, errorText } from "@agenteschat/client/lib/errors";
 import { formatMonth, formatPercent, formatShortDate, namesText, relativeTime } from "@agenteschat/client/lib/format";
 import { JOIN_NOTE_MAX, sendsEmail } from "@agenteschat/client/lib/join-requests";
 import { can, makesAgents } from "@agenteschat/client/lib/permissions";
+import { settingsSectionNameKey } from "@agenteschat/client/lib/personal-view";
 import { grants, rolesOf } from "@agenteschat/client/lib/roles";
 import { isEmail } from "@agenteschat/client/lib/text";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
@@ -153,7 +154,7 @@ export function MembersPage({ embedded = false }: { embedded?: boolean } = {}) {
       ) : (
         <PageHeader
           level={1}
-          title={t("settings.section.membersPersonal")}
+          title={t(settingsSectionNameKey(org, "members"))}
           meta={t(modeKey(org, "members.subtitle"), {
             count: people.length,
             people: people.length,

@@ -117,15 +117,10 @@ export function PinsSheet({
   const { pins, list } = usePinsHere(channelId, threadId);
   const unpin = (p: MessagePin) => {
     cachePinned(qc, orgId, channelId, p.messageId, false);
-    pin.mutate(
-      { channelId, messageId: p.messageId, pinned: false },
-      {
-        onError: (err) => {
-          cachePinned(qc, orgId, channelId, p.messageId, true);
-          failed(err);
-        },
-      },
-    );
+    void pin.mutateAsync({ channelId, messageId: p.messageId, pinned: false }).catch((err) => {
+      cachePinned(qc, orgId, channelId, p.messageId, true);
+      failed(err);
+    });
   };
   return (
     <>

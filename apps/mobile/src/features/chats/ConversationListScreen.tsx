@@ -77,11 +77,11 @@ function ConversationList() {
   const pull = usePullRefresh(list.refetch);
   // The home's own handlers for its rows: the long press's menu, the swipe's pin and a channel's silence.
   const { openRowMenu, rowActionsOf, pinLabelOf } = useRowMenus();
-  const { mutate: muteChannel } = useMuteChannel(orgId);
+  const { mutateAsync: muteChannel } = useMuteChannel(orgId);
   const failed = useErrorToast();
   const muteRow = useCallback(
     (r: ConversationRow) => {
-      if (r.kind === "channel") muteChannel({ channelId: r.channelId, muted: !r.muted }, { onError: failed });
+      if (r.kind === "channel") void muteChannel({ channelId: r.channelId, muted: !r.muted }).catch(failed);
     },
     [muteChannel, failed],
   );
