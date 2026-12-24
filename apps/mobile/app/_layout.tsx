@@ -41,6 +41,7 @@ import { keepLastCrash } from "@/lib/last-crash";
 import { newWorkspaceDone, newWorkspaceMade, newWorkspaceShown, useNewWorkspaceAsk } from "@/lib/new-workspace";
 import { enteringShown, firstRunMounted, joinFirstOf, suspendedOf } from "@/lib/org-choice";
 import { followScreens } from "@/lib/orientation";
+import { PicturesHost } from "@/lib/pictures";
 import { countStartupFrom, markReady } from "@/lib/perf";
 // Measuring builds only: a launch argument opens a link inside the app (`perf-bench`), the threads' frames are watched
 // and a scripted walk can run (`perf-watch`). Inert in store builds.
@@ -83,11 +84,14 @@ const LATE_HIDE_MS = 1000;
  */
 export default function RootLayout() {
   return (
+    <>
     <AppProviders>
       <ErrorBoundary fallback={(error, reset) => <ScreenError error={error as Error} retry={async () => reset()} />}>
         <Gate />
       </ErrorBoundary>
     </AppProviders>
+      <PicturesHost />
+    </>
   );
 }
 
