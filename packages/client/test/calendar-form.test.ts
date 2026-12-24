@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { CalendarEvent } from "../src/api/types";
-import { canEditEvent, eventZoneNote, toItems } from "../src/lib/calendar";
+import { canEditEvent, eventZoneNote, mayJoin, myRsvp, toItems } from "../src/lib/calendar";
 import {
   eventFields,
   eventPreset,
@@ -141,5 +141,28 @@ describe("event form", () => {
     expect(canEditEvent({ permissions: [] }, owner, owner.id)).toBe(true);
     expect(canEditEvent({ permissions: ["configure"] }, owner, guest.id)).toBe(true);
     expect(canEditEvent({ permissions: ["post"] }, owner, guest.id)).toBe(false);
+  });
+
+  test("who made an event is asked nothing; who else is on it answers", () => {
+    const event = {
+      createdBy: owner,
+      rsvp: [
+        { ...owner, status: "accepted" as const },
+        { ...guest, status: "needs_action" as const },
+      ],
+    };
+    expect(myRsvp(event, owner.id)).toBeNull();
+    expect(myRsvp(event, guest.id)).toBe("needs_action");
+    expect(myRsvp({ ...event, createdBy: { type: "agent", id: "a1" } }, owner.id)).toBe("accepted");
+  });
+
+  test("a call is joined from five minutes before to its end, an outside meeting any time until it ends", () => {
+    const [start, end] = ["2026-11-18T14:00:00Z", "2026-11-18T14:45:00Z"];
+    const on = (iso: string, call: boolean) => mayJoin({ start, end, call }, new Date(iso));
+    expect(on("2026-11-18T13:54:59Z", true)).toBe(false);
+    expect(on("2026-11-18T13:55:00Z", true)).toBe(true);
+    expect(on("2026-11-18T14:45:00Z", true)).toBe(false);
+    expect(on("2026-11-11T14:00:00Z", false)).toBe(true);
+    expect(on("2026-11-18T14:45:00Z", false)).toBe(false);
   });
 });

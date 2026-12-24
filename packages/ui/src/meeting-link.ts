@@ -60,3 +60,13 @@ export function meetingLinksIn(text: string): MeetingLink[] {
     return meetingLink(word.slice(0, end).replace(/^[*_]+/, "")) ?? [];
   });
 }
+
+/** An event's place holds a meeting's link, and Teams' own run past 250 characters. */
+export const LOCATION_MAX = 1000;
+
+/** The Google Meet or Teams meeting a calendar event is held in, read from its place; null: it is held in neither. */
+export function eventMeeting(location: string | null | undefined) {
+  for (const { platform, ...link } of meetingLinksIn(location ?? ""))
+    if (platform !== "zoom") return { platform, ...link };
+  return null;
+}

@@ -376,6 +376,16 @@ Lodi answers 409 `meeting.off` and no tool is listed. Whoever sends it needs the
   apart from the five they organize, and a guest whose meeting moves once Lodi went, or said it was about to, is asked
   again. The event's title and its organizer's address are a stranger's text: on the card alone, never in the message's
   text, which agents and pushes read, nor in a failed job's error.
+- **On the workspace's own calendar.** An event is held as a call in a channel (`calendar_events.call`), or in an outside
+  meeting when its place holds a Meet or Teams link. The guest list is the permission: Lodi, a guest of an event with
+  such a link, goes to it at each start, and the agents who are guests of a call come once a person is in it, from five
+  minutes before the event until its end. Both go with the rights of who invited them, or last changed where the event is
+  held (`calendar_attendees.added_by_id`), through `startMeeting` and `inviteAgent`, so nothing is allowed that this
+  person asking would be refused. Nothing is scheduled ahead: each minute (`calendar.joins`), and when a person comes
+  into a channel's call that has such an event, the calendar is read as it is then. A moved, deleted or repeating event
+  needs no care of its own, and a server that was down joins what still runs. `joined_at` is taken before Lodi goes, so it
+  goes once a date; in a call, any trace of the agent is its turn taken. An agent never adds itself: a proposal brings
+  only the agents its card names, and the card shows the platform, never the link.
 - **From an outside chat.** Where a card can't show (the conversation is on a linked chat app), each change is a line
   there (`tellSurfaceMeeting`), a quoted ask marked as outside content, and the sender's own words answer it
   (`answer_meeting_ask`).

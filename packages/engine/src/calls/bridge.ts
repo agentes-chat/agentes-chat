@@ -52,6 +52,7 @@ import { tellSurfaceMeeting } from "../surfaces/deliveries";
 import { callAskBehind, callHears, otherWork } from "./asked";
 import {
   agentLeft,
+  bringInvited,
   CALL_RECAP_JOB,
   CALL_SAY_JOB,
   type CallsDeps,
@@ -217,6 +218,7 @@ async function applyOne(deps: BridgeDeps, call: CallRow, event: VoiceEvent): Pro
         .returning({ id: callParticipants.id });
       if (joined.length) {
         await db.update(calls).set({ lastActivityAt: now }).where(eq(calls.id, call.id));
+        await bringInvited(deps, call, who.id);
         await lookAtAis(deps, call);
       }
       return joined.length > 0;

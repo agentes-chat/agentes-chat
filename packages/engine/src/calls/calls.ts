@@ -34,7 +34,18 @@ import {
   RING_MS,
 } from "./types";
 
-const { calls, callMeetings, callParticipants, channels, agents, agentRuns, messages, users, artifacts } = schema;
+const {
+  calls,
+  callMeetings,
+  callParticipants,
+  calendarEvents,
+  channels,
+  agents,
+  agentRuns,
+  messages,
+  users,
+  artifacts,
+} = schema;
 
 export const CALL_RECAP_JOB = "call.recap";
 export const CALL_SWEEP_JOB = "call.sweep";
@@ -45,6 +56,8 @@ export const CALL_WAIT_JOB = "call.wait";
 export const CALL_AI_JOB = "call.ai";
 export const CALL_RING_TIMEOUT_JOB = "call.ring_timeout";
 export const CALL_SCREEN_OFF_JOB = "call.screen_off";
+/** Each minute with no payload: who the calendar sends to calls and outside meetings. With `callId`: to that call now. */
+export const CALENDAR_JOINS_JOB = "calendar.joins";
 
 /** How long after a call ends its recap waits for the last words, unless the voice service says they are all in. */
 export const RECAP_DELAY_MS = 20_000;
@@ -155,10 +168,11 @@ export async function callsAvailable(deps: Pick<CallsDeps, "db" | "voice" | "now
   return !(await standingRefusal(deps.db, orgId));
 }
 
-const unavailable = () => new ConflictError("Calls can't be started in this workspace now", "call.unavailable");
+export const callUnavailable = () =>
+  new ConflictError("Calls can't be started in this workspace now", "call.unavailable");
 
-async function requireAvailable(deps: CallsDeps, orgId: string) {
-  if (!(await callsAvailable(deps, orgId))) throw unavailable();
+async function requireAvailable(deps: Pick<CallsDeps, "db" | "voice" | "now">, orgId: string) {
+  if (!(await callsAvailable(deps, orgId))) throw callUnavailable();
 }
 
 /** The whole call as the apps draw it. */
@@ -326,6 +340,17 @@ async function requireCaller(db: Database, userId: string, orgId: string, channe
   return access;
 }
 
+/** Refused unless this person may hold a call in this conversation now, as starting one there would be. */
+export async function requireCallPlace(
+  deps: Pick<CallsDeps, "db" | "voice" | "now">,
+  userId: string,
+  orgId: string,
+  channelId: string,
+) {
+  callableKind((await requireCaller(deps.db, userId, orgId, channelId)).channel);
+  await requireAvailable(deps, orgId);
+}
+
 async function loadCall(db: Executor, orgId: string, callId: string): Promise<CallRow> {
   const [call] = await db
     .select()
@@ -465,7 +490,29 @@ export async function personSeated(
   }
   await deps.db.update(calls).set({ lastActivityAt: now }).where(eq(calls.id, call.id));
   await publishCall(deps, call, "call.updated");
+  await bringInvited(deps, call, userId);
   await lookAtAis(deps, call);
+}
+
+/** A person is in a call: the agents a calendar event invites to it come now, not with the next minute's job. */
+export async function bringInvited(
+  deps: Pick<CallsDeps, "db" | "now" | "wake">,
+  call: Pick<CallRow, "id" | "orgId" | "channelId">,
+  userId: string,
+) {
+  const [event] = await deps.db
+    .select({ id: calendarEvents.id })
+    .from(calendarEvents)
+    .where(and(eq(calendarEvents.channelId, call.channelId), calendarEvents.call, isNull(calendarEvents.deletedAt)))
+    .limit(1);
+  if (!event) return;
+  await enqueue(deps.db, {
+    orgId: call.orgId,
+    kind: CALENDAR_JOINS_JOB,
+    payload: { callId: call.id },
+    dedupeKey: `${CALENDAR_JOINS_JOB}:${call.id}:${userId}:${nowOf(deps).getTime()}`,
+  });
+  deps.wake?.();
 }
 
 /** Someone came into the call: whether its agents can answer them is looked at, and their computers are wanted. */
@@ -951,17 +998,25 @@ async function bringAgent(
   membership: Membership,
   userId: string,
   agentId: string,
+  firstOnly: boolean,
 ) {
   const outside = await outsideMeetingOf(deps.db, call);
   if (outside && outside.agentId !== agentId) {
     throw new ConflictError("Only Lodi joins outside meetings.", "meeting.one_agent");
   }
   const agent = await requireAgentCaller(deps, channel, membership, userId, agentId);
-  if (await seatAgent(deps, call, agentId, userId)) await voiceAgent(deps, call, agent, userId, outside !== null);
+  if (await seatAgent(deps, call, agentId, userId, firstOnly))
+    await voiceAgent(deps, call, agent, userId, outside !== null);
 }
 
-/** The agent's seat, `joining`; false when it is in the call already, or on its way. */
-async function seatAgent(deps: CallsDeps, call: CallRow, agentId: string, userId: string): Promise<boolean> {
+/** The agent's seat, `joining`; false when it is in the call already, or on its way (`firstOnly`: or was ever in it). */
+async function seatAgent(
+  deps: CallsDeps,
+  call: CallRow,
+  agentId: string,
+  userId: string,
+  firstOnly = false,
+): Promise<boolean> {
   const { db } = deps;
   const now = nowOf(deps);
   const brought = await db
@@ -980,7 +1035,7 @@ async function seatAgent(deps: CallsDeps, call: CallRow, agentId: string, userId
       target: [callParticipants.callId, callParticipants.agentId],
       targetWhere: sql`${callParticipants.kind} = 'agent'`,
       set: { state: "joining", invitedByUserId: userId, updatedAt: now, leftAt: null, ai: null },
-      setWhere: sql`not ${present(now, JOIN_GRACE_MS)}`,
+      setWhere: firstOnly ? sql`false` : sql`not ${present(now, JOIN_GRACE_MS)}`,
     })
     .returning({ id: callParticipants.id });
   if (brought.length === 0) return false;
@@ -1054,12 +1109,20 @@ async function voiceAgent(
     );
 }
 
-export async function inviteAgent(deps: CallsDeps, userId: string, orgId: string, callId: string, agentId: string) {
+/** `firstOnly`: one that was in the call and left, or was taken out, isn't brought back. */
+export async function inviteAgent(
+  deps: CallsDeps,
+  userId: string,
+  orgId: string,
+  callId: string,
+  agentId: string,
+  { firstOnly = false }: { firstOnly?: boolean } = {},
+) {
   const { call } = await callFor(deps, userId, orgId, callId);
   if (call.state !== "live") throw new ConflictError("This call has ended", "call.ended");
   const { channel, membership } = await requireCaller(deps.db, userId, orgId, call.channelId);
   await requireAvailable(deps, orgId);
-  await bringAgent(deps, call, channel, membership, userId, agentId);
+  await bringAgent(deps, call, channel, membership, userId, agentId, firstOnly);
   await publishCall(deps, call, "call.updated");
   return callView(deps.db, call, channel.kind);
 }

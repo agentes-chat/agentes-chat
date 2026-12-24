@@ -5910,7 +5910,14 @@ export interface CalendarEvent {
   participants: Actor[];
   /** Each invited person's answer. */
   rsvp: (Actor & { status: "needs_action" | "accepted" | "declined" })[];
+  /** Null too for a channel the viewer may not see. */
   channelId: string | null;
+  /** Held as a call in `channelId`: Join opens that channel's call (absent on an older server). */
+  call?: boolean;
+  /** Who is in that call, from 5 minutes before the event starts until it ends. */
+  inCall?: Actor[];
+  /** Why Lodi couldn't join this date's outside meeting: an error's code (`errorText`). */
+  joinError?: string | null;
   issueId: string | null;
   createdBy: Actor;
   /** Structured recurrence (`freq` once = a single event); day and time come from the event. */
@@ -5943,6 +5950,8 @@ export type CalendarEventPatch = Partial<
     | "participants"
     | "rule"
     | "location"
+    | "channelId"
+    | "call"
   >
 >;
 
@@ -5959,6 +5968,12 @@ export interface CalendarProposal {
   /** "livre para todos". */
   note: string | null;
   status: "pending" | "confirmed" | "dismissed";
+  /** Its place; null when it holds a meeting's link, which the card never shows (absent on an older server). */
+  location?: string | null;
+  /** The outside meeting it would be held in. */
+  meeting?: "meet" | "teams" | null;
+  /** The channel it would be held in as a call. */
+  callChannelId?: string | null;
 }
 
 export interface CalendarReminder {
@@ -5997,6 +6012,8 @@ export interface CalendarEventInput {
   recurrence: Recurrence;
   participants: Actor[];
   channelId?: string | null;
+  /** Hold it as a call in `channelId`. */
+  call?: boolean;
   issueId?: string | null;
   rule?: ApiRule | null;
   location?: string | null;

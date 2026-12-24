@@ -73,6 +73,7 @@ export * from "./cache";
 export * from "./calendar";
 export * from "./calendar-tools";
 export * from "./calls/bridge";
+export { runCalendarJoins } from "./calls/calendar-joins";
 export * from "./calls/calls";
 export * from "./calls/camera";
 export * from "./calls/control";
