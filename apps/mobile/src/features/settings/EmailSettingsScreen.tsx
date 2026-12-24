@@ -9,6 +9,7 @@ import {
 import { emailDomainLine, emailDomainStage } from "@agenteschat/client/lib/agent-email";
 import { settingsFrozen } from "@agenteschat/client/lib/deletion";
 import { can } from "@agenteschat/client/lib/permissions";
+import { breaksAfterDots } from "@agenteschat/client/lib/text";
 import { useIsFocused } from "expo-router";
 import type { TFunction } from "i18next";
 import { useCallback } from "react";
@@ -100,7 +101,7 @@ export function EmailSettingsScreen() {
             {own.data ? (
               <GroupedRow
                 icon="globe"
-                label={own.data.domain}
+                label={breaksAfterDots(own.data.domain)}
                 labelLines={0}
                 subLines={0}
                 {...domainRow(t, own.data)}
@@ -110,7 +111,7 @@ export function EmailSettingsScreen() {
             ) : null}
             <GroupedRow
               icon="mail"
-              label={email.data.domain}
+              label={breaksAfterDots(email.data.domain)}
               labelLines={0}
               sub={own.data?.inUse ? t("agentEmail.workspace.oldStill") : t("agentEmail.workspace.included")}
               subLines={0}
