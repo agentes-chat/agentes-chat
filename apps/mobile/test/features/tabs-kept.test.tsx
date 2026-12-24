@@ -1,4 +1,5 @@
 import { expect, setSystemTime, test } from "bun:test";
+import type { ApiClient } from "@agenteschat/client";
 import { ATLAS_ID, ENG_ID, ORG_ID, press, saved, seedState, settle, show, silent, words } from "../render";
 import { approval, notification } from "./fixtures";
 
@@ -25,6 +26,17 @@ function team() {
     }),
   ];
   return state;
+}
+
+/** An inbox with one more page behind the first, which comes once `first` is over. */
+function twoPages(api: ApiClient, first = Promise.resolve()) {
+  const list = api.notifications.list.bind(api.notifications);
+  api.notifications.list = async (orgId, query) => {
+    const older = notification({ id: "old", latest: { text: "From long ago" } });
+    if (query?.cursor) return { ...(await list(orgId, query)), items: [older], nextCursor: null };
+    await first;
+    return { ...(await list(orgId, query)), nextCursor: "more" };
+  };
 }
 
 const TABS = { Conversas: ChatsScreen, "the inbox": ActivityScreen, "the Drive": DriveScreen, Agentes: AgentsScreen };
@@ -72,6 +84,47 @@ test("a kept notice opened before the server answers doesn't hold back what came
   } finally {
     setSystemTime();
   }
+});
+
+test("See more, pressed while the inbox is being read again, brings the next page and loses nothing of the first", async () => {
+  const state = team();
+  await saved((await show(<ActivityScreen />, { state, server: twoPages })).client);
+  state.notifications?.push(notification({ id: "n3", latest: { text: "The invoice is ready" } }));
+  setSystemTime(new Date(Date.now() + 60 * 60_000));
+  try {
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    await show(<ActivityScreen />, { state, kept: true, server: (api) => twoPages(api, held) });
+    await press("See more");
+    answer();
+    await settle();
+    expect(words()).toContain("The invoice is ready");
+    expect(words()).toContain("From long ago");
+  } finally {
+    setSystemTime();
+  }
+});
+
+test("the decided requests come whole from the server, never as the few of them the phone kept", async () => {
+  const state = team();
+  state.approvals?.push(approval({ id: "ended", agentId: ATLAS_ID, channelId: ENG_ID, status: "approved" }));
+  const params = { filter: "requests" };
+  // Read before this run of the app began.
+  setSystemTime(new Date(Date.now() - 60 * 60_000));
+  try {
+    await saved((await show(<ActivityScreen />, { state })).client);
+  } finally {
+    setSystemTime();
+  }
+  await show(<ActivityScreen />, { state, params, kept: true, server: silent });
+  expect(words()).not.toContain("No request decided yet");
+  const down = () => Promise.reject(new Error("offline"));
+  await show(<ActivityScreen />, { state, params, kept: true, server: (api) => (api.approvals.list = down) });
+  await press("Try again");
+  await show(<ActivityScreen />, { state, params, kept: true });
+  expect(words()).toContain("Merge");
 });
 
 test("signing out of a place, open or not, leaves none of its pages on the phone", async () => {

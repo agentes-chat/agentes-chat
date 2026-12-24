@@ -33,7 +33,7 @@ import { usageLimitLine } from "@agenteschat/client/lib/person-usage";
 import { zoneOf } from "@agenteschat/client/lib/routines";
 import { useLocalSearchParams } from "expo-router";
 import type { TFunction } from "i18next";
-import { memo, useEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import Animated, {
@@ -43,6 +43,7 @@ import Animated, {
   LinearTransition,
   withTiming,
 } from "react-native-reanimated";
+import { keptFromBefore } from "@/lib/snapshot";
 import { useOrg } from "@/providers/org";
 import {
   Button,
@@ -151,6 +152,15 @@ export function ActivityScreen() {
   const pull = usePullRefresh(
     filter === "proposals" ? proposals.refetch : filter === "requests" ? approvals.refetch : list.refetch,
   );
+  // The next page, asked for while the first is being read again, waits for it: asking at once would call that read off
+  // and leave the rows as they were.
+  const [more, setMore] = useState(false);
+  const { isFetching, fetchNextPage } = list;
+  useEffect(() => {
+    if (!more || isFetching) return;
+    setMore(false);
+    void fetchNextPage();
+  }, [more, isFetching, fetchNextPage]);
   const tabHeader = useTabHeader();
   // What every row reads alike, read once here and handed down as plain values: a row's read, done and their undo
   // (one function), whether "Clear all" or its undo is under way, and the AIs a "computer ready" row opens by.
@@ -210,8 +220,8 @@ export function ActivityScreen() {
   // children one by one, and then none leaves with its own animation, the last one left drawn all over.
   const cardMotion = reduced ? {} : { entering: CARD_IN, exiting: LEAVE, layout: MOVE };
   const rowMotion = reduced ? {} : { exiting: LEAVE, layout: MOVE };
-  // The clear page cheers only when the person saw something waiting here and it is gone now, not when the tab
-  // opens with nothing waiting.
+  // The clear page cheers only when the person saw something waiting here and it is gone now, not when the tab opens
+  // with nothing waiting, nor when what the phone kept was settled elsewhere since.
   const clear =
     waiting.length === 0 &&
     !list.isLoading &&
@@ -219,7 +229,7 @@ export function ActivityScreen() {
     (filter === "all" || filter === "waiting") &&
     !reduced;
   const hadWaiting = useRef(false);
-  if (waiting.length > 0) hadWaiting.current = true;
+  if (waiting.length > 0 && !keptFromBefore(list.dataUpdatedAt)) hadWaiting.current = true;
   const cheer = clear && hadWaiting.current;
   useEffect(() => {
     if (clear) hadWaiting.current = false;
@@ -346,10 +356,8 @@ export function ActivityScreen() {
             size="sm"
             centered
             label={t("mobile.activity.more")}
-            loading={list.isFetchingNextPage}
-            onPress={() => {
-              if (!list.isFetchingNextPage) void list.fetchNextPage();
-            }}
+            loading={more || list.isFetchingNextPage}
+            onPress={() => setMore(true)}
           />
         </Animated.View>
       ) : null}
@@ -501,8 +509,12 @@ function DecidedRequests({ approvals, onClear }: { approvals: ReturnType<typeof 
   const lines = useMemo(() => approvalLines(approvals.data ?? []), [approvals.data]);
   const stateOf = (a: Approval) =>
     lines.get(a.id)?.waitsOn ? "queued" : a.status === "pending" ? "expired" : a.status;
-  if (approvals.isPending) return <SkeletonList rows={3} />;
-  if (approvals.isError && !approvals.data) return <LoadFailed onRetry={() => void approvals.refetch()} size="page" />;
+  // The phone keeps only some of the decided ones: the list is the server's or none.
+  const partial = keptFromBefore(approvals.dataUpdatedAt);
+  const failed = approvals.isError && !approvals.isFetching;
+  if (approvals.isPending || (partial && !failed)) return <SkeletonList rows={3} />;
+  if (failed && (partial || !approvals.data))
+    return <LoadFailed onRetry={() => void approvals.refetch()} size="page" />;
   if (decided.length === 0)
     return (
       <NoResults
