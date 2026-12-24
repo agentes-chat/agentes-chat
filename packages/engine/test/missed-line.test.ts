@@ -272,3 +272,18 @@ test("a guest who missed a direct call leaves no line in a conversation that isn
   await endCall(calls, live.id, "empty");
   expect([...(await missedLines(dm.id)), ...(await missedLines(own.id))]).toEqual([]);
 });
+
+test("a line that can't be written keeps no call from ending", async () => {
+  const { who, dm, call } = await rungPerson("line-refused");
+  const refused = sql`coalesce(meta->'notice'->>'kind', '') <> 'call_missed'`;
+  await f.db.execute(sql`alter table messages add constraint no_line check (${refused}) not valid`);
+  try {
+    const { id } = await call();
+    await ringTimedOut(calls, id, who.id);
+    const [ended] = await f.db.select().from(schema.calls).where(eq(schema.calls.id, id));
+    expect(ended?.state).toBe("ended");
+    expect(await missedLines(dm.id)).toEqual([]);
+  } finally {
+    await f.db.execute(sql`alter table messages drop constraint no_line`);
+  }
+});
