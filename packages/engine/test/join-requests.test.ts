@@ -1239,7 +1239,10 @@ describe("words", () => {
 
   test("the push: who asks and where, in the phone's language", () => {
     const input = { kind: "join_request", waiting: true, title: "Ana Souza", label: "Acme" };
-    expect(renderPush("en", input)).toEqual({ title: "Ana Souza asks to join Acme", body: "Tap to approve or refuse." });
+    expect(renderPush("en", input)).toEqual({
+      title: "Ana Souza asks to join Acme",
+      body: "Tap to approve or refuse.",
+    });
     expect(renderPush("pt-BR", input)).toEqual({
       title: "Ana Souza pede para entrar na Acme",
       body: "Toque para aprovar ou recusar.",

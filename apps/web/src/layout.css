@@ -10399,7 +10399,7 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
 .aa-detail .scope-row[data-off] {
   cursor: default;
 }
-:is(.agp-repogroup, .agp-copydialog, .aa-detail) .scope-row[data-off] > :is(.ac-avatar, .ac-icon) {
+:is(.agp-repogroup, .agp-copydialog, .aa-detail) .scope-row[data-off]:not(.who-list__all) > :nth-child(2) {
   opacity: 0.55;
 }
 /* "Todos os repositórios" on top of the list. */
