@@ -234,6 +234,7 @@ export function createPersonalBrowserToolSource(options: {
             asked = { ...asked, stop: "The lines after these didn't run. Send them again." };
             feed.add([], false);
           });
+          const opens = isOpening(call.runId, call.toolUseId);
           const plan: BrowserPlan = {
             action: "plan",
             steps: [...feed.steps],
@@ -241,6 +242,7 @@ export function createPersonalBrowserToolSource(options: {
             ...(decided?.tab ? { tab: decided.tab } : {}),
             ...(decided ? { resume: decided.id } : part ? { part } : {}),
             ...(plans && judge && finds?.() ? { ask: true } : {}),
+            ...(opens ? { opens } : {}),
           };
           const send = (command: Parameters<typeof callPersonalBrowser>[3]) =>
             callPersonalBrowser({ db: call.db, ...options }, call, picked.device.id, command, picked, feed);
@@ -265,8 +267,7 @@ export function createPersonalBrowserToolSource(options: {
               content: `${done}\nStep ${hold.step + 1} of what was left needs the person's own yes. Call again with the steps from there on.`,
             };
           // Done for the agent as its run opened. What a person decides about it asks for itself, with its reason.
-          if (hold && isOpening(call.runId, call.toolUseId))
-            return { isError: true, content: done || "Nothing was done." };
+          if (hold && opens) return { isError: true, content: done || "Nothing was done." };
           if (hold) {
             const snapshot: Snapshot = { ...hold, deviceId: picked.device.id };
             const why = feed.steps[hold.step]?.why;
@@ -276,6 +277,8 @@ export function createPersonalBrowserToolSource(options: {
               held: { why: typeof why === "string" ? why : "", snapshot: { ...snapshot } },
             };
           }
+          // What it is to do next, it is told with the request.
+          if (opens) return { isError: !answer.ok, content: done || "Done." };
           // The browser waits for nobody when there is more for this agent to do first.
           const looked = answer.ok && !stop && (answer.going || feed.steps.at(-1)?.team);
           const [{ now, before }, past] = await Promise.all([

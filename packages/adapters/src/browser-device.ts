@@ -78,6 +78,8 @@ export interface BrowserPlan {
   resume?: string;
   /** The agent's piece of a request several got, in its own words: its cursor says it as it starts. */
   part?: string;
+  /** Done for the agent as its turn opens, from the request's own words. Its first call may name the same clicks again. */
+  opens?: true;
 }
 
 export interface BrowserOffer {
@@ -327,7 +329,7 @@ const listOf = (steps: unknown): steps is PlanStep[] =>
 /** The same narrowing for a whole plan, on both sides of the link. */
 export function browserPlan(input: unknown): BrowserPlan | null {
   if (!input || typeof input !== "object") return null;
-  const { action, tab, steps, resume, open, ask, part } = input as Record<string, unknown>;
+  const { action, tab, steps, resume, open, ask, part, opens } = input as Record<string, unknown>;
   if (action !== "plan" || !listOf(steps) || (!steps.length && !resume && open !== true)) return null;
   if ((tab !== undefined && !handle(tab)) || (resume !== undefined && !handle(resume))) return null;
   return {
@@ -338,6 +340,7 @@ export function browserPlan(input: unknown): BrowserPlan | null {
     ...(ask === true ? { ask } : {}),
     ...(resume === undefined ? {} : { resume }),
     ...(typeof part === "string" && part.trim() ? { part: part.slice(0, 200) } : {}),
+    ...(opens === true ? { opens } : {}),
   };
 }
 
@@ -525,6 +528,9 @@ const SETS = new Set<BrowserAction>(["click", "set", "say"]);
 const hasToBeSeen = ({ action, risk, tab, team }: PlanStep, on?: string) =>
   !team && (!SETS.has(action) || !!risk || (!!tab && tab !== on));
 
+/** Turns a switch on or off. A setting may change what the page is made of. */
+const turns = ({ action, text }: PlanStep) => action === "set" && (text === "on" || text === "off");
+
 /**
  * Runs a plan's steps in order. It stops at the first that fails or that a person must decide, says what was done, and
  * ends with the page after a change, so the agent never spends a turn asking for it. A click on one of a series that
@@ -574,7 +580,8 @@ export async function runSteps(
       const rest = feed.steps.slice(from);
       if (rest.length < MANY_LEFT && !rest.some((step) => step.team)) return;
       const on = tab;
-      const plain = from > first && !rest.some((step) => hasToBeSeen(step, on));
+      const seen = (step: PlanStep) => hasToBeSeen(step, on) || (plan.opens && !turns(step));
+      const plain = from > first && !rest.some(seen);
       const left = on && plain ? await driver.ahead?.(from, on) : undefined;
       if (typeof left === "number") first = left;
       else if (on && left !== undefined && !over && ok) {

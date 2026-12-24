@@ -176,8 +176,15 @@ test("a click its agent was told is still being done is done once, though its ne
   await first;
   expect(clicked).toEqual(["A1", "A2", "A3", "A4", "A5", "B1"]);
   // It hears that, for the case it wanted them off again.
-  expect(again.answer.text).toMatch(/^“A.*” was done by the lines .* isn't clicked twice\.\nClicked “B1”\./);
+  expect(again.answer.text).toMatch(/^“A.*” was done already, .* isn't clicked twice\.\nClicked “B1”\./);
   // One call later it means it.
   await click(["A5"]);
   expect(clicked.at(-1)).toBe("A5");
+  // What was done as its turn opened, it never wrote: to its first call, those same clicks are done too.
+  clicked.length = 0;
+  const steps = ["C1", "C2"].map((on) => ({ action: "set" as const, on, text: "on" }));
+  await run(tabs, { action: "plan", steps, opens: true }, new PlanFeed(steps));
+  await click(["C1", "C2", "C3"]);
+  await click(["C1"]);
+  expect(clicked).toEqual(["C1", "C2", "C3", "C1"]);
 });

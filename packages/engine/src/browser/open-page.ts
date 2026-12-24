@@ -37,7 +37,8 @@ export async function openPageNow(
   const late = AbortSignal.timeout(OPEN_PAGE_MS + first.length * LINE_MS);
   const signal = ctx.signal ? AbortSignal.any([ctx.signal, late]) : late;
   const run = async (toolUseId: string, lines: string[]) => {
-    const input = { do: [`tab ${tab}`, ...lines, "read"].join("\n") };
+    // What changes the page ends with how it is then, and may be answered with its last clicks still being done.
+    const input = { do: [`tab ${tab}`, ...(lines.length ? lines : ["read"])].join("\n") };
     const answer = await tools.invoke({ ...ctx, signal }, { toolUseId, name: PERSONAL_BROWSER, input });
     return answer.type === "result" && !answer.output.isError ? answer.output.content : "";
   };
@@ -46,7 +47,7 @@ export async function openPageNow(
   const read = done || (await run(first.length ? `${opening}-read` : opening, []));
   if (!read) return "";
   const how = done
-    ? "What the request itself says of its settings is done there already, and this is how it is now"
+    ? "What the request itself spells out is done there for you, with what is said to be still being done: never do it again. This is how it is now"
     : "Read just now";
   return `# The page beside the request (tab ${tab})\n${how}: you have it, with its handles. Act on it straight away, never read it again first.\n${read}`;
 }

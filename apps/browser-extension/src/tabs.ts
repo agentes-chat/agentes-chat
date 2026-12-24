@@ -212,17 +212,17 @@ interface Work {
   nth: Map<number, number>;
   /** What came of the steps the page did in the same visit as the one before them, by their place. */
   passed: Map<number, Did>;
-  /** Clicks of the call before that were still being done when its agent was answered. */
+  /** Clicks its agent may name again: they are done, or are being done, and it hasn't seen that. */
   owed?: Set<string>;
 }
-/** A click by what it names: the same one again would undo it. */
-const clickOf = ({ action, on, in: among, ref }: PlanStep) =>
-  action === "click" ? JSON.stringify([on ?? ref, among]) : "";
+/** A click by what it names, or a switch turned on: the same one again would undo it. */
+const clickOf = ({ action, on, in: among, ref, text }: PlanStep) =>
+  action === "click" || (action === "set" && text === "on") ? JSON.stringify([on ?? ref, among]) : "";
 /** An agent's turn, over all the plans of it. */
 interface Turn {
   /** How the steps end that it was answered about before they were done. */
   ends?: Promise<BrowserAnswer>;
-  /** The clicks among those (`clickOf`). Its next call may name them again, and they are not done twice. */
+  /** The clicks among those (`clickOf`), and what was done as the turn opened. Not done twice if its next call names them. */
   owed?: Set<string>;
   /** How many of its waits for the colleagues its hands have come to, and since when they stand there. */
   nth: number;
@@ -483,8 +483,10 @@ export class Tabs {
     let capture = false;
     const turn = this.turn(run);
     const { feed = new PlanFeed() } = context;
-    const work: Work = { agentId, feed, at: -1, nth: new Map(), passed: new Map(), owed: turn.owed };
-    turn.owed = undefined;
+    const opens = command.action === "plan" && command.opens;
+    const work: Work = { agentId, feed, at: -1, nth: new Map(), passed: new Map() };
+    if (opens) turn.owed = new Set([...(turn.owed ?? []), ...feed.steps.map(clickOf)]);
+    else [work.owed, turn.owed] = [turn.owed, undefined];
     /** Asked once for each: the agent may be answered at a wait its hands have yet to come to. */
     const waits = new Map<number, Promise<string>>();
     const wait = (at: number) => {
@@ -586,7 +588,7 @@ export class Tabs {
       context.tell &&
         ((early) => {
           turn.ends = ends.promise;
-          turn.owed = owed;
+          if (!opens) turn.owed = owed;
           context.tell?.(early);
         }),
     ).catch(() => ({
@@ -719,7 +721,7 @@ export class Tabs {
     if (click && work.owed?.delete(click)) {
       step?.(one.action, current, one.on)?.("done", one.on);
       return {
-        answer: success(`“${one.on ?? one.ref}” was done by the lines you had under way, and isn't clicked twice.`),
+        answer: success(`“${one.on ?? one.ref}” was done already, by what was under way: it isn't clicked twice.`),
         tab: current,
       };
     }

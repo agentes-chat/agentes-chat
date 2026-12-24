@@ -237,6 +237,30 @@ test("its agent is answered once what is left is sure, and after that hears only
       text: "Clicked “A”, “B”.\nStopped at click “C”: Not there.\n1 more step didn't run.\nThe page",
     },
   });
+  // What opens a turn may change what the page is made of: only its last switches are left to be done after the answer.
+  const opening = async (steps: PlanStep[]) => {
+    let done = 0;
+    const told: number[] = [];
+    const step = async () => {
+      await Bun.sleep(80);
+      done++;
+      return { answer: { ok: true, text: "Done." }, tab: "one" };
+    };
+    const look = async () => ({ ok: true, text: "The page" });
+    await runSteps(
+      { step, look, left: () => 5_000, ahead: async () => "The rest is sure." },
+      { action: "plan", steps, opens: true },
+      undefined,
+      () => told.push(done),
+    );
+    return told;
+  };
+  const set = (on: string, text: string): PlanStep => ({ action: "set", on, text, tab: "one" });
+  const [settings, kicks] = [[set("Steps", "32"), set("Key", "C")], [1, 2, 3, 4, 5].map((n) => set(`Kick ${n}`, "on"))];
+  expect(await opening(settings)).toEqual([]);
+  const [after = 0] = await opening([...settings, ...kicks]);
+  expect(after).toBeGreaterThanOrEqual(2);
+  expect(after).toBeLessThan(5);
   const { end } = await run("", { wrong: async () => "It says no." });
   expect(end).toEqual({ ok: false, text: "Clicked “A”, “B”, “C”, “D”.\nIt says no.\nThe page" });
   // What the page has to show first, or nobody can tell, is waited for.
