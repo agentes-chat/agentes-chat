@@ -76,6 +76,7 @@ function useServerTrouble(retry: () => Promise<unknown>) {
  */
 export function HomeServerError({ retry }: { retry: () => Promise<unknown> }) {
   const { t } = useTranslation();
+  const reduced = useReducedMotion();
   const trouble = useServerTrouble(retry);
   const dir = useDirectory();
   // The right hand when the directory has it; the app's own agent before anything loaded.
@@ -84,7 +85,7 @@ export function HomeServerError({ retry }: { retry: () => Promise<unknown> }) {
     ? { ...agentLook(rightHand), id: rightHand.id }
     : { color: "sky" as const, eyes: "round" as const, id: "agentes" };
   return (
-    <View style={styles.full} accessibilityLiveRegion="polite">
+    <Animated.View entering={reduced ? undefined : FADE_IN} style={styles.full} accessibilityLiveRegion="polite">
       <AgentAvatar agent={look} size={96} mode="sleep" framed={false} />
       <Text variant="body" style={[styles.center, styles.bold, styles.title]}>
         {trouble.title}
@@ -100,11 +101,12 @@ export function HomeServerError({ retry }: { retry: () => Promise<unknown> }) {
       <Button
         variant="secondary"
         size="sm"
+        centered
         label={t("mobile.auth.server.down.tryNow")}
         disabled={trouble.checking}
         onPress={trouble.again}
       />
-    </View>
+    </Animated.View>
   );
 }
 

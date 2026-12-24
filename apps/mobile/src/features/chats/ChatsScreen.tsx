@@ -8,8 +8,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Stack, useIsFocused, useNavigation } from "expo-router";
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BackHandler, Platform, View } from "react-native";
-import { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
+import { BackHandler, Platform } from "react-native";
+import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { frameClock } from "@/agent/clock";
 import { afterLaunch } from "@/lib/after-launch";
 import { markFirstRows } from "@/lib/perf";
@@ -29,6 +29,7 @@ import {
   TakesOver,
   useFirstLoad,
   useOwnFoot,
+  useReducedMotion,
   useToast,
   useWide,
 } from "@/ui";
@@ -71,6 +72,7 @@ import { HomeRow } from "./HomeRow";
 import {
   CollapsibleSection,
   LandRow,
+  LIST_MOVE,
   type SectionAction,
   type SectionHold,
   SeeAllRow,
@@ -392,6 +394,7 @@ function Home() {
   const empty = !list.loading && !failed && pinned.rows.length === 0 && !teamListed;
   // The first load: the rows arrive over the stand-ins (a refetch plays nothing).
   const load = useFirstLoad(list.loading);
+  const reduced = useReducedMotion();
   const glass = useFieldGlass();
   const hasRows = list.rows.length > 0;
   useEffect(() => {
@@ -611,7 +614,8 @@ function Home() {
       barTitle={workspaceTitle}
       // The sky stands behind the bar and scrolls with the list: the title is drawn with it.
       drawnTitle
-      backdrop={bare ? undefined : sky}
+      // An empty home has a sky of its own, in the card that invites the first agent.
+      backdrop={empty ? undefined : sky}
       barGround={skyBar}
       below={bare ? undefined : <Greeting after={ask} room={layout.field && list.loading} />}
       moves={comesUp}
@@ -657,50 +661,53 @@ function Home() {
         </>
       )}
       {old ? <HomeServerNotice retry={list.refetch} /> : null}
-      {failed ? (
-        <HomeServerError retry={list.refetch} />
-      ) : empty ? (
-        <FirstAgentEmpty />
-      ) : (
-        // One box for the stand-ins and the rows that take their place: the stand-ins fade over the rows as they land.
-        <View collapsable={false}>
-          {load.skeleton ? (
-            <SkeletonOver leaving={load.landing}>
-              <ListFilters value={filter} onChange={choose} menu={listMenu} />
-              <SkeletonList rows={6} roomy />
-            </SkeletonOver>
-          ) : null}
-          {list.loading ? null : layout.order.filter((part) => shows(layout, part)).map((part) => parts[part])}
-        </View>
-      )}
-      {(grouped || holdsAll("all", recent)) && others.length > 0 && shows(layout, LAST_PART) ? (
-        <StepsAside aside={some !== null}>
-          <CollapsibleSection
-            title={t(modeKey(org, "shell.otherChannels"))}
-            roomy
-            collapsed={collapsed.includes("otherChannels")}
-            onToggle={() => toggle("otherChannels")}
-            hold={holdFor(LAST_PART, t(modeKey(org, "shell.otherChannels")))}
-          >
-            {/* In the list's own rows, as every channel of the home: the tile, the name, the chevron to open it. */}
-            {others.map((o) => (
-              <ListRow
-                key={o.id}
-                roomy
-                leading={<ChannelTile channelId={o.id} icon="lock" size={ROOMY_ROW.avatar} />}
-                title={`#${o.name}`}
-                {...(o.topic ? { sub: o.topic, subLines: 1 } : {})}
-                chevron
-                accessibilityRole="button"
-                opens={!opener}
-                onPress={() =>
-                  opener ? opener.open({ channelId: o.id, threadId: null }) : router.push(chatHref(o.id))
-                }
-              />
-            ))}
-          </CollapsibleSection>
-        </StepsAside>
-      ) : null}
+      {/* One box for the stand-ins and the rows that take their place: the stand-ins fade over the rows as they land.
+          A notice that comes or goes over it moves it there, instead of a jump as tall as the notice. */}
+      <Animated.View collapsable={false} layout={reduced ? undefined : LIST_MOVE}>
+        {failed ? (
+          <HomeServerError retry={list.refetch} />
+        ) : empty ? (
+          <FirstAgentEmpty />
+        ) : (
+          <>
+            {load.skeleton ? (
+              <SkeletonOver leaving={load.landing}>
+                <ListFilters value={filter} onChange={choose} menu={listMenu} />
+                <SkeletonList rows={6} roomy />
+              </SkeletonOver>
+            ) : null}
+            {list.loading ? null : layout.order.filter((part) => shows(layout, part)).map((part) => parts[part])}
+          </>
+        )}
+        {(grouped || holdsAll("all", recent)) && others.length > 0 && shows(layout, LAST_PART) ? (
+          <StepsAside aside={some !== null}>
+            <CollapsibleSection
+              title={t(modeKey(org, "shell.otherChannels"))}
+              roomy
+              collapsed={collapsed.includes("otherChannels")}
+              onToggle={() => toggle("otherChannels")}
+              hold={holdFor(LAST_PART, t(modeKey(org, "shell.otherChannels")))}
+            >
+              {/* In the list's own rows, as every channel of the home: the tile, the name, the chevron to open it. */}
+              {others.map((o) => (
+                <ListRow
+                  key={o.id}
+                  roomy
+                  leading={<ChannelTile channelId={o.id} icon="lock" size={ROOMY_ROW.avatar} />}
+                  title={`#${o.name}`}
+                  {...(o.topic ? { sub: o.topic, subLines: 1 } : {})}
+                  chevron
+                  accessibilityRole="button"
+                  opens={!opener}
+                  onPress={() =>
+                    opener ? opener.open({ channelId: o.id, threadId: null }) : router.push(chatHref(o.id))
+                  }
+                />
+              ))}
+            </CollapsibleSection>
+          </StepsAside>
+        ) : null}
+      </Animated.View>
     </LargeTitleScreen>
   );
 }
