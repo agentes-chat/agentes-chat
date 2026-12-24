@@ -14,7 +14,7 @@ const FIND_MS = 6_000;
 const AGAIN_MS = 300;
 
 type Send = (command: BrowserCommand) => Promise<BrowserAnswer>;
-type Page = { controls: { ref: string; label: string }[]; text: string };
+type Page = { controls: { ref: string; label: string; kind?: string }[]; text: string };
 
 const plain = (s: string) => s.normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
 function parsed<T>(answer: BrowserAnswer): T | undefined {
@@ -54,6 +54,8 @@ export function steppedDriver(send: Send, deadline: number): PlanDriver {
       if (!wanted) return { answer: { ok: false, text: "Say which tab: list them with tabs." } };
       let { command } = wanted;
       const name = wanted.on;
+      // Nobody else hears it there.
+      if (command.action === "say") return { answer: { ok: true, text: "Said." }, tab };
       if (command.action === "wait") {
         const words = plain(command.text);
         const there = (page: Page) =>
@@ -74,7 +76,8 @@ export function steppedDriver(send: Send, deadline: number): PlanDriver {
             tab,
           };
         command = { ...command, ref: one.ref };
-      }
+        if (command.action === "set") command = { ...command, action: one.kind === "select" ? "select" : "fill" };
+      } else if (command.action === "set") command = { ...command, action: "fill" };
       const answer = await send(command);
       if (command.action === "close" && answer.ok) return { answer, tab: null };
       const opened = command.action === "open" || command.action === "navigate";

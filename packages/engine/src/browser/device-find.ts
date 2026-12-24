@@ -1,12 +1,13 @@
-import type { BrowserAnswer, BrowserPlan, PlanStep } from "@agenteschat/adapters/browser-device";
+import type { BrowserMiss, PlanStep } from "@agenteschat/adapters/browser-device";
 import type { Judge } from "../judge";
 import type { ScreenElement, ScreenObservation } from "../screen/observation";
 import { resolveTarget, type TargetCache, type TargetUse } from "../screen/targets";
+import type { ToolContext } from "../tools/types";
 
 /**
- * A plan whose step names a control in words the page doesn't use ("Save" on a page that says "Salvar"), or that
- * several share: the calibrated judge picks the one it means among the page's own (ADR 0335 §7) and the plan goes on
- * from there, with no turn of the agent's model in between. The page's checks on what the control does stay.
+ * A step names a control in words the page doesn't use ("Save" on a page that says "Salvar"), or that several share:
+ * the calibrated judge picks the one it means among the page's own (ADR 0335 §7), while the plan waits at that step and
+ * with no turn of the agent's model. The page's checks on what the control does stay.
  */
 const LINE = /^(e\d+) (\S+) ("(?:[^"\\]|\\.)*")(?: by ("(?:[^"\\]|\\.)*"))?/;
 /** Kinds as the extension lists them, by the role an action needs. */
@@ -40,73 +41,35 @@ export function listedControls(url: string, controls: string): ScreenObservation
   return { url, lines: elements.map((e) => e.line), elements, at: Date.now() };
 }
 
-/** What it may be asked for: reading and moving to a control change nothing, and the page answers those itself. */
+/**
+ * What it may be asked for: reading and moving to a control change nothing, and the page answers those itself. The page
+ * lists only what the action can be done to, so `set` leaves nothing out.
+ */
 const USES: Record<string, TargetUse> = {
   click: "click",
   double_click: "click",
   press: "click",
+  set: "click",
   fill: "fill",
   select: "select",
 };
 
-const ASKS = 8;
-
-interface Finder {
-  judge: Judge;
-  cache: TargetCache;
-  orgId: string;
-  agentId: string;
-  runId: string;
-}
-
-/** Whether a plan has a step whose control could be found so. */
-export const findable = ({ steps }: BrowserPlan) => steps.some(({ action, on }) => on && action in USES);
-
-/** Sends a plan, and what is left of it again each time a control it names was found by meaning. */
-export async function sendFinding(
-  send: (plan: BrowserPlan) => Promise<BrowserAnswer>,
-  plan: BrowserPlan,
-  { judge, cache, ...who }: Finder,
-): Promise<BrowserAnswer> {
-  const said: string[] = [];
-  let left: BrowserPlan = { ...plan, ask: true };
-  /** Steps of `plan` that are over. */
-  let before = 0;
-  for (let asked = 0; ; asked++) {
-    const answer = await send(left);
-    const { miss, hold } = answer;
-    const step = miss && left.steps[miss.step];
-    if (!miss || !step) {
-      const text = [...said, answer.text].filter(Boolean).join("\n");
-      return { ...answer, text, ...(hold ? { hold: { ...hold, step: hold.step + before } } : {}) };
-    }
-    const use = USES[step.action];
-    const target = typeof step.in === "string" ? `${step.on}, by “${step.in}”` : (step.on ?? "");
-    const result =
-      use && asked < ASKS
-        ? await resolveTarget({
-            ...who,
-            judge,
-            cache,
-            target,
-            use,
-            observation: listedControls(miss.url, miss.controls),
-            scope: `${who.orgId}:${who.agentId}:personal`,
-          })
-        : undefined;
-    const found = result?.found ? result : undefined;
-    const { on, in: _, ...rest } = step;
-    const next: PlanStep = found ? { ...rest, action: step.action, ref: found.ref } : step;
-    if (answer.text) said.push(answer.text);
-    if (found?.element) said.push(`“${on}” is ${found.ref} ${found.element.line.slice(0, 160)}.`);
-    before += miss.step;
-    const { resume: _done, ...again } = left;
-    // Nobody can tell: the page gets the time it has to show it, and its own words go back.
-    left = {
-      ...again,
-      tab: miss.tab,
-      steps: [next, ...left.steps.slice(miss.step + 1)],
-      ask: next !== step,
-    };
-  }
+/** The control a step means, by its handle, and how the page lists it. None: nobody can tell. */
+export async function meantControl(
+  { judge, cache, ...who }: { judge: Judge; cache: TargetCache } & Pick<ToolContext, "orgId" | "agentId" | "runId">,
+  step: PlanStep | undefined,
+  { url, controls }: Pick<BrowserMiss, "url" | "controls">,
+): Promise<{ ref: string; line: string } | undefined> {
+  const use = step && USES[step.action];
+  if (!step?.on || !use) return;
+  const result = await resolveTarget({
+    ...who,
+    judge,
+    cache,
+    target: typeof step.in === "string" ? `${step.on}, by “${step.in}”` : step.on,
+    use,
+    observation: listedControls(url, controls),
+    scope: `${who.orgId}:${who.agentId}:personal`,
+  });
+  if (result.found && result.element) return { ref: result.ref, line: `${result.ref} ${result.element.line}` };
 }
