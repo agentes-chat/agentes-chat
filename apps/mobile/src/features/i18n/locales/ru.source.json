@@ -6102,7 +6102,7 @@
     "value": "Who sees"
   },
   "roles.channels.invited": {
-    "value": "Only who is added"
+    "value": "Only people added"
   },
   "roles.channels.unsee": {
     "value": "Those in it stay. No longer see it: {{names}}."
@@ -6556,7 +6556,7 @@
     "value": "People who manage the workspace's keys always see team items."
   },
   "vault.access.managersOnly": {
-    "value": "Only who manages keys"
+    "value": "Only whoever manages keys"
   },
   "vault.access.inRole": {
     "value": "people in {{role}}"
