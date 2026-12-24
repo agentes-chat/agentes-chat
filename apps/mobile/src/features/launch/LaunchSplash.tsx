@@ -123,17 +123,22 @@ export function LaunchSplash({ ready, home, back = false, onShown, onDone, waiti
     seen.set(withTiming(0, { duration: LAUNCH.reducedExit }, end));
   }, [leaving, reduced, seen, fold, finish]);
 
-  const asking = Boolean(waiting) && !leaving;
+  // Once ready it leaves from where it stands: brought down first, the sky fell only to go up again.
+  const asking = Boolean(waiting) && !ready;
+  const asks = useSharedValue(0);
   useEffect(() => {
-    // It leaves from where it is.
-    if (!leaving) up.set(withTiming(asking ? 1 : 0, { duration: reduced ? 0 : 450, easing: EASE_IN_OUT }));
-  }, [asking, leaving, reduced, up]);
-  const line = leaving || asking ? null : waitLine(late, offline);
+    if (!ready) up.set(withTiming(asking ? 1 : 0, { duration: reduced ? 0 : 450, easing: EASE_IN_OUT }));
+    asks.set(withTiming(asking ? 1 : 0, { duration: reduced ? 0 : asking ? 450 : 160, easing: EASE_IN_OUT }));
+  }, [asking, ready, reduced, up, asks]);
+  // What it waited on goes away with the words it had.
+  const [asked, setAsked] = useState(waiting);
+  if (waiting && waiting !== asked) setAsked(waiting);
+  const line = ready || asking ? null : waitLine(late, offline);
   const words = line ? t(`mobile.splash.${line}`) : "";
 
   const overlay = useAnimatedStyle(() => ({ opacity: seen.value }));
   const ground = useAnimatedStyle(() => ({ opacity: groundLeft(fold.value, up.value) }));
-  const panel = useAnimatedStyle(() => ({ opacity: up.value * groundLeft(fold.value, 1) }));
+  const panel = useAnimatedStyle(() => ({ opacity: asks.value }));
   const sky = opened && !reduced;
   return (
     <Animated.View
@@ -150,12 +155,12 @@ export function LaunchSplash({ ready, home, back = false, onShown, onDone, waiti
       <OpeningAgent stage={stage} clock={clock} landing={landing} waits={late && !leaving} onSeen={onSeen} />
       {sky ? <AgentCloud stage={stage} clock={clock} home={landing?.sky ?? null} front /> : null}
       <WaitLine words={words} top={bankOf(stage) + BANK.height + SPACE[3]} />
-      {waiting ? (
+      {asked ? (
         <Animated.View
           style={[styles.panel, { paddingBottom: insets.bottom + SPACE[6] }, panel]}
           pointerEvents={asking ? "auto" : "none"}
         >
-          <View>{waiting}</View>
+          <View>{asked}</View>
         </Animated.View>
       ) : null}
     </Animated.View>

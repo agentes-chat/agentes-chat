@@ -30,6 +30,12 @@ function Home() {
   return null;
 }
 
+/** How far from where it started the agent that opens the app is: the one thing in there that changes size. */
+const agentGone = () =>
+  [...document.querySelectorAll("div")]
+    .map((el) => Object.assign({}, ...([styleOf(el).transform ?? []].flat() as object[])))
+    .find((moves) => "scaleX" in moves)?.translateY;
+
 /** Tells how much of what is under it the splash covers as it first draws. */
 function FirstFrame({ tells }: { tells: (covers: number) => void }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: the first frame alone
@@ -115,6 +121,17 @@ test("late it says why, waiting on the person they can answer, and once ready it
   await now({ waiting: null, ready: true });
   await wait(GONE);
   expect([told.shown, told.done]).toEqual([1, 1]);
+});
+
+test("the sky that went up to leave room leaves from there: it never comes back down, nor says it's connecting", async () => {
+  const panel = <Button variant="primary" label="Try again" onPress={() => {}} />;
+  const { now } = await opening({ ready: false, home: true, waiting: panel });
+  await wait(STAYED + LAUNCH.lineAfter);
+  const up = agentGone();
+  expect(up).toBeLessThan(-50);
+  await now({ waiting: null, ready: true });
+  expect([agentGone(), pressable("Try again")]).toEqual([up, null]);
+  expect(words()).not.toContain("Connecting");
 });
 
 test("with less motion it fades off without folding or waiting for the home", async () => {
