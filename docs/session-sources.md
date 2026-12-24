@@ -1,8 +1,9 @@
-# Offer your app's sessions with `@`
+# Offer your app's sessions with `#`
 
-When someone types `@` in agentes.chat, the menu lists their own sessions from the apps they connected: a coding
+When someone types `#` in agentes.chat, the menu lists the channels and, under them, their own sessions from the
+apps they connected: a coding
 session, a job, a run, whatever your app calls work that goes on by itself. Naming one shows it live in the
-conversation, and an agent there can read where it stands.
+conversation. An agent there can read where it stands, and take that person's requests to it.
 
 T3 Code is built in. Any other MCP server joins with a short JSON on one of its tools. It needs no code here and no
 approval from us.
@@ -70,7 +71,7 @@ Say where things are instead of changing your tools. This is a server with its o
 | Key | What it says | Without it |
 | --- | --- | --- |
 | `name` | Your app's name, as people read it | The name given to the connection |
-| `list.query` | The argument that takes the words typed after `@`. It is left out when there are none | `query` |
+| `list.query` | The argument that takes the words typed after `#`. It is left out when there are none | `query` |
 | `list.items` | Where the list is in the answer | `sessions` |
 | `read` | The tool that reads one session. `id` is its argument, `session` where the session is in the answer | Required. `id`, the whole answer |
 | `send` | The tool that writes to a session. `id` and `text` are its arguments | Nobody can write to it from here |
@@ -113,8 +114,10 @@ call your tool with the session and the last position we have (`-1` at first), a
 - The tools that list, read and tell steps run while someone types or looks, with nobody pressing anything. Mark them
   `readOnlyHint: true`. If the workspace sets any of them to more than reading, or off, the app's sessions aren't
   offered.
-- `send` and `stop` run only when the person who connected the app presses the button.
-- A session is read again only while someone looks at it, every few seconds while it works.
+- `stop` runs only when the person who connected the app presses the button. `send` does too, or when that person asks
+  an agent, in their own message, to write to the session.
+- A session is read again only while someone looks at it, every few seconds while it works. After an agent wrote to it,
+  we also read it until its turn ends, so the agent can say what came of it.
 - Labels and words are masked for credentials, and never run as instructions.
 - A declaration we can't read is ignored, and your tools go on working for agents. A change to it is
   read the next time the app's tools are.

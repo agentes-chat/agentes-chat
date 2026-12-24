@@ -42,7 +42,7 @@ opens a chat with the selected agent.
 | `t3_thread_interrupt` | Approval or write | Request a stop |
 | `orchestrator_capabilities` | Optional read | Offer up to four available models when there is no default. Without this permission, enter `provider/model` in the answer. |
 | `t3_pending_request` | Optional write | Read and answer a single question in the thread |
-| `t3_thread_list` | Optional read | Offer your own sessions when you type `@` |
+| `t3_thread_list` | Optional read | Offer your own sessions when you type `#` |
 | `t3_project_create` | Optional approval or write | Register an existing folder on this computer |
 | `t3_project_clone` | Optional approval or write | Clone a GitHub repository before registration. Requires `t3_project_create` too. |
 
@@ -197,18 +197,25 @@ Manage which repositories the connection can access in the coding app.
   permission. Stop the worker before disconnecting if you want it to end.
 - Earlier sessions remain accessible from Code while open. Use chat for new work.
 
-## Mention a session you started in T3 Code
+## Name a session you started in T3 Code
 
-If you connected T3 Code to the workspace, type `@` and a few words of a session's title, then pick it under
-**Your T3 Code sessions**. Nobody else sees that list. Sending the message shows that session, live, to the people
+If you connected T3 Code to the workspace, type `#` and a few words of a session's title, then pick it under
+**Your T3 Code sessions**, below the channels. Nobody else sees that list. Sending the message shows that session, live, to the people
 and agents in the conversation, so choose a conversation that may read it. They can open it and see its steps, files
-and code. Only you can write to it from here. Ask the agent about it in the same message: “@ada is @new-checkout
-ready for review?” What another agent of the workspace asked for in that session stays out of it.
+and code. What another agent of the workspace asked for in that session stays out of it.
 
-The message goes to the conversation, not to T3 Code. To write to the session, open it and use the field at its foot.
+An agent is the way in: `@` calls it, `#` says which session you mean.
+
+- “@ada is #new-checkout ready for review?” Ada reads the session and answers.
+- “@ada ask #new-checkout to add the tests.” Ada writes it to the session. When its turn ends, or it asks something,
+  Ada tells you here.
+
+Only your own message sends anything to your session: nobody else's, and nothing an agent read. When your message
+doesn't name the session (“yes, tell it that”), a card shows you the text first. You can also open the session and use
+the field at its foot.
 
 Other apps you connected are listed the same way when their server says it has sessions. If you build one, see
-[Offer your app's sessions with `@`](session-sources.md).
+[Offer your app's sessions with `#`](session-sources.md).
 
 ## Give a coding client access to agentes.chat
 

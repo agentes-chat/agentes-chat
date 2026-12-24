@@ -150,13 +150,15 @@ A link that says "Follow progress" makes people leave to see progress. The sessi
 7. **Merging** needs the person to decide for that agent, the agent's grant to merge on GitHub, and an open pull
    request. It merges the head whose checks were read, by a way the repository allows, or joins its merge queue. The
    server refuses while checks run or failed. It is in the audit log. Nothing merges by itself.
-8. **Naming a session.** `@` also offers the person's own sessions, from the apps they connected (item 9). Only that person sees the
-   list. Sending the message shows that one session to that conversation (`coding_links`), for its members to read.
-   What an agent of the workspace asked for there stays out of it. Only the person who named it can write to it. An
+8. **Naming a session.** `#` also offers the person's own sessions, under the channels, from the apps they connected
+   (item 9). `@` calls someone and `#` names a thing, so a session is never taken for someone to talk to, and an agent
+   is always who one talks to about it. A channel's name comes first. Only that person sees the list.
+   Sending the message shows that one session to that conversation (`coding_links`), for its members to read.
+   What an agent of the workspace asked for there stays out of it. Only the person it belongs to can write to it. An
    agent in the conversation can read where it stands with `read_coding_session`, never its code. The message keeps
-   `meta.codingRefs`, so a session that changes its title keeps its mention, with
-   the title it had then: a message says it from the moment it is sent, before the session itself is read.
-9. **Where sessions come from.** `@` knows no app. It asks each *session source* for a list, and a source can read a
+   `meta.codingRefs`, so a session that changes its title keeps its mention, with the title it had then: a message says
+   it from the moment it is sent, before the session itself is read.
+9. **Where sessions come from.** `#` knows no app. It asks each *session source* for a list, and a source can read a
    session and maybe write to it, stop it or tell its steps (`SessionSource` in `packages/engine/src/coding/source.ts`).
    T3 Code is one in code, since its answers need interpreting. Any other MCP server becomes one by a JSON in the
    `_meta` of the tool that lists its sessions, `chat.agentes/sessions`: which tools do what, and where its fields are
@@ -166,3 +168,11 @@ A link that says "Follow progress" makes people leave to see progress. The sessi
    nothing. A server reached with a key counts too, for the person who connected it alone. What a mentioned session
    can take, and its app's name and picture, are kept with it (`coding_links.app`), so a card says who it is from
    while the app is away.
+10. **An agent takes the request there** with `write_to_coding_session`. It writes with the person's sign-in and may
+    change code on their computer, so it runs only in a run that answers that person's own typed words
+    (`askedInOwnWords`, ADR 0250), never in one a colleague, a routine or the session itself started. Naming the session
+    in the message that asks is the yes. Otherwise a card shows them the text, and they alone decide it. Then the server
+    reads the session until its turn ends (`coding.report`, for 3 days at most) and tells the agent with a
+    `coding_session` notice, its words marked as outside data. The agent says what came of it. We chose this over the
+    app's name as something to call (`@t3code`): the person keeps one place to ask, and the agent knows the
+    conversation.

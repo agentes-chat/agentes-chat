@@ -31,6 +31,7 @@ import {
   codeSessionNoticeOf,
   codeSuggestionOf,
   codingAcknowledged,
+  codingMentionIn,
   codingMentionsOf,
   codingRoot,
   codingTaskId,
@@ -753,7 +754,7 @@ function DraftComposer({
   longNotice,
   onTyped,
   header,
-  mentions,
+  channels,
   ...props
 }: Omit<ComposerProps, "value" | "onChange" | "sendBlocked" | "notice"> & {
   draft: DraftStore;
@@ -772,7 +773,7 @@ function DraftComposer({
   return (
     <Composer
       {...props}
-      mentions={mentions && { ...mentions, search: (q) => [...mentions.search(q), ...sessions(q)] }}
+      channels={channels && { ...channels, search: (q) => [...channels.search(q), ...sessions(q)] }}
       header={
         header || (finishing ? finishingHint : locked.length > 0 ? <TalkComposerHint agents={locked} /> : undefined)
       }
@@ -5628,9 +5629,6 @@ export const TimelineMessage = memo(function TimelineMessage({
           @{everyoneWord(i18n.language)}
         </Mention>
       );
-    // A session of someone's coding app, by the name it had when the message was written.
-    const session = codingMentionsOf(m.meta)?.get(handle.toLowerCase());
-    if (session) return <CodingRef key={key} mention={session} readOnly={readOnly} />;
     const a = dir.agentByHandle.get(handle.toLowerCase());
     const p = a ? undefined : dir.memberByHandle.get(handle.toLowerCase());
     if (!a && !p) return `@${handle}`;
@@ -5648,6 +5646,19 @@ export const TimelineMessage = memo(function TimelineMessage({
           @{shown}
         </Mention>
       </ProfileTrigger>
+    );
+  };
+  // A session of someone's coding app, by the name it had when the message was written.
+  const sessionsHere = codingMentionsOf(m.meta);
+  const renderRef = (name: string, text: string, key: string) => {
+    const session = codingMentionIn(sessionsHere, name, channelRefsOf(m.meta));
+    return (
+      session && (
+        <Fragment key={key}>
+          <CodingRef mention={session.mention} readOnly={readOnly} />
+          {text.slice(1 + session.name.length)}
+        </Fragment>
+      )
     );
   };
   const meta = m.meta ?? {};
@@ -6167,6 +6178,7 @@ export const TimelineMessage = memo(function TimelineMessage({
                           resolveMention={dir.mentionName}
                           mentionTone={dir.mentionTone}
                           renderMention={renderMention}
+                          renderRef={renderRef}
                           wikiLink={renderWikiLink}
                           channelRefs={channelRefsOf(m.meta)}
                           accent={colorOf(agent)}

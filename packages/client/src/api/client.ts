@@ -1369,7 +1369,7 @@ export interface ApiClient {
         liveRef?: LiveRefInput;
         /** "Citar": the passages quoted in `body`, in order, each with its message or file. Stored as `meta.quotes`. */
         quotes?: { text: string; messageId?: string; artifactId?: string }[];
-        /** Coding sessions of mine `body` mentions as `@handle`. The server stores the ones it links in `meta.codingRefs`. */
+        /** Coding sessions of mine `body` names as `#handle`. The server stores the ones it links in `meta.codingRefs`. */
         codingRefs?: { handle: string; connectionId: string; sessionId: string }[];
       },
     ): Promise<Message>;

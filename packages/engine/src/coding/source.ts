@@ -26,7 +26,7 @@ export interface ListedSession {
 export type SessionCan = schema.CodingLinkCan;
 
 /**
- * Where `@` finds sessions, and all it knows of the app behind them (ADR 0320). An app we adapt answers in code
+ * Where `#` finds sessions, and all it knows of the app behind them (ADR 0320). An app we adapt answers in code
  * (`McpCodingAdapter.sessions`), any other server by what it declares (`declared.ts`): nothing past here asks which.
  */
 export interface SessionSource {

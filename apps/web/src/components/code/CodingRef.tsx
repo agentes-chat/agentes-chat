@@ -20,7 +20,7 @@ import { SessionTrace } from "./SessionTrace";
 import { useOpenCodingSession } from "./session-context";
 import "./coding-ref.css";
 
-/** `@session` in a message. Its title is there from the moment the message is sent, and how it stands once read. */
+/** `#session` in a message. Its title is there from the moment the message is sent, and how it stands once read. */
 export function CodingRef({ mention, readOnly }: { mention: CodingMention; readOnly: boolean }) {
   return mention.id ? (
     <LiveRef id={mention.id} title={mention.title} app={mention.app} readOnly={readOnly} />

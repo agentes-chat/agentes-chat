@@ -3257,7 +3257,7 @@ export function postMessageMutation(
   options: PostMessageOptions,
 ) {
   const key = keys.messages(orgId, channelId);
-  // The coding sessions it mentions go on the message's own copy: the outbox sends it from there.
+  // The coding sessions it names go on the message's own copy: the outbox sends it from there.
   const naming = (input: PostInput): PostInput => {
     const picks = codingPicks(orgId, input.body);
     return picks.length ? { ...input, meta: { ...input.meta, codingPicks: picks } } : input;

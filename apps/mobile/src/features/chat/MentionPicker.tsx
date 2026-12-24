@@ -1,11 +1,4 @@
-import {
-  codingStateKeys,
-  keys,
-  sessionsNamed,
-  useAddChannelMember,
-  useMentionableSessions,
-  useRoster,
-} from "@agenteschat/client";
+import { keys, useAddChannelMember, useRoster } from "@agenteschat/client";
 import { everyoneSuggestion } from "@agenteschat/client/lib/everyone";
 import { useQueryClient } from "@tanstack/react-query";
 import { Fragment, useMemo } from "react";
@@ -13,7 +6,6 @@ import { useTranslation } from "react-i18next";
 import { Text as RNText, StyleSheet, View } from "react-native";
 import Animated, { FadeInDown, FadeOut } from "react-native-reanimated";
 import { Icon, OPTION_ROW, PressScale, RowPressable, Text, useTheme, useToast } from "@/ui";
-import { SessionLogo } from "../coding/session/SessionLogo";
 import { Face } from "../shared/Face";
 import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { type MentionOption, mentionOptions, splitMatch } from "./mentions";
@@ -33,8 +25,8 @@ export function useMentionMembers(channelId: string, enabled: boolean): Readonly
 /**
  * The "@" picker: a floating card above the composer with "Neste canal" and
  * "Fora do canal", faces, the matched part underlined, "@handle · role". Tapping a row inserts "@handle ";
- * an agent outside the channel offers "Adicionar" (adds it, then inserts). Under them, my own coding sessions, by app,
- * for who connected one. Nothing when nobody matches. Its rows are OptionRows, every one one size: the face 24, the name and, muted on its line, the handle and the role.
+ * an agent outside the channel offers "Adicionar" (adds it, then inserts). Nothing when nobody matches. Its rows are
+ * OptionRows, every one one size: the face 24, the name and, muted on its line, the handle and the role.
  */
 export function MentionPicker({
   query,
@@ -65,8 +57,7 @@ export function MentionPicker({
   const people = useMemo(() => [...dir.memberById.values()], [dir.memberById]);
   const options = mentionOptions({ query, agents: dir.agents, people, meId, members });
   const all = everyone ? everyoneSuggestion(query, i18n.language) : null;
-  const sessions = sessionsNamed(useMentionableSessions(orgId, query) ?? [], query);
-  if (options.length === 0 && !all && sessions.length === 0) return null;
+  if (options.length === 0 && !all) return null;
 
   const addAndPick = (o: MentionOption) =>
     add.mutate(
@@ -173,37 +164,6 @@ export function MentionPicker({
           </Fragment>
         );
       })}
-      {sessions.map((s, i) => (
-        <Fragment key={`${s.connectionId}:${s.id}`}>
-          {s.app.name !== sessions[i - 1]?.app.name ? (
-            <Text variant="caption" style={[styles.heading, { color: c.faint }]}>
-              {t("coding.session.mine", { app: s.app.name })}
-            </Text>
-          ) : null}
-          <RowPressable
-            onPress={() => pick(s.handle)}
-            accessibilityRole="button"
-            accessibilityLabel={[s.title, s.project, t(codingStateKeys[s.state])].filter(Boolean).join(", ")}
-            style={styles.row}
-          >
-            {s.app.name === sessions[i - 1]?.app.name ? (
-              <View style={[styles.divider, { backgroundColor: c.line2 }]} />
-            ) : null}
-            <View style={styles.app}>
-              <SessionLogo app={s.app} />
-            </View>
-            {/* A title takes the line whole: where it is and how it stands go under it. */}
-            <View style={styles.tx}>
-              <Text variant="body" numberOfLines={1} style={styles.name}>
-                {s.title}
-              </Text>
-              <Text variant="footnote" tone="muted" numberOfLines={1}>
-                {[s.project, t(codingStateKeys[s.state])].filter(Boolean).join(" · ")}
-              </Text>
-            </View>
-          </RowPressable>
-        </Fragment>
-      ))}
     </Animated.View>
   );
 }
@@ -230,7 +190,6 @@ const styles = StyleSheet.create({
   divider: { position: "absolute", top: 0, left: INSET + FACE + GAP, right: 0, height: StyleSheet.hairlineWidth },
   tx: { flex: 1, minWidth: 0 },
   everyone: { width: FACE, height: FACE, borderRadius: FACE / 2, alignItems: "center", justifyContent: "center" },
-  app: { width: FACE, alignItems: "center" },
   name: { fontWeight: "600" },
   mark: { textDecorationLine: "underline" },
   // A button, so a rounded rectangle rather than a pill; 26 tall with 9 of slop: the 44-point target.

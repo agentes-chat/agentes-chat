@@ -1,6 +1,7 @@
 import {
   type CodingMention,
   type CodingTask,
+  codingMentionIn,
   codingMentionsOf,
   codingStateKeys,
   type SessionApp,
@@ -25,7 +26,7 @@ interface MentionedSessions {
 }
 const Mentioned = createContext<MentionedSessions | null>(null);
 
-/** The coding sessions a message names, for the `@handle`s in its words. */
+/** The coding sessions a message names, for the `#handle`s in its words. */
 export function MentionedSessions({
   meta,
   readOnly,
@@ -42,11 +43,11 @@ export function MentionedSessions({
   return value ? <Mentioned.Provider value={value}>{children}</Mentioned.Provider> : children;
 }
 
-/** The session `handle` meant when the message was written, null when it names someone. */
-export function useMentionedSession(handle: string) {
+/** The session `#name` meant when the message was written, null when it names a channel (`codingMentionIn`). */
+export function useMentionedSession(name: string, channels: Record<string, string> | undefined) {
   const mentioned = useContext(Mentioned);
-  const mention = mentioned?.sessions.get(handle.toLowerCase());
-  return mentioned && mention ? { mention, readOnly: mentioned.readOnly } : null;
+  const found = codingMentionIn(mentioned?.sessions ?? null, name, channels);
+  return mentioned && found ? { ...found, readOnly: mentioned.readOnly } : null;
 }
 
 interface Drawn {
@@ -55,7 +56,7 @@ interface Drawn {
   ink?: string | undefined;
 }
 
-/** `@session` in a message (the web's `CodingRef`). Its title is there from the moment the message is sent, and how it
+/** `#session` in a message (the web's `CodingRef`). Its title is there from the moment the message is sent, and how it
  * stands once read. */
 export function SessionMention({
   mention: { id, title, app },

@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { codingPicks, offerCodingSessions } from "../src/code/picks";
 import {
   type CodingActivity,
   type CodingStep,
@@ -145,4 +146,24 @@ test("the @ menu keeps each app's sessions together, and a busy app never hides 
   const ids = (query: string) => sessionsNamed(mine, query).map((s) => s.id);
   expect(ids("")).toEqual(["busy-0", "busy-1", "busy-2", "quiet-0", "quiet-1"]);
   expect(ids("number-1")).toEqual(["busy-1", "quiet-1"]);
+});
+
+test("two sessions of one title keep a name each, and a message says which of them it named", () => {
+  const twin = (id: string): OwnCodingSession => ({
+    connectionId: "c",
+    id,
+    handle: "fix-cart",
+    title: "Fix cart",
+    project: "acme/shop",
+    state: "completed",
+    updatedAt: at(0),
+    app: { id: "t3", name: "T3 Code", icon: null },
+  });
+  expect(offerCodingSessions("org", [twin("a"), twin("b")]).map((s) => s.handle)).toEqual(["fix-cart", "fix-cart-2"]);
+  // Found again by its words alone, it is still the second.
+  expect(offerCodingSessions("org", [twin("b")])[0]?.handle).toBe("fix-cart-2");
+  const named = (body: string) => codingPicks("org", body).map((p) => p.sessionId);
+  expect(named("How is #fix-cart-2?")).toEqual(["b"]);
+  expect(named("Is #fix-cart done, or #fix-carts?")).toEqual(["a"]);
+  expect(named("@fix-cart")).toEqual([]);
 });

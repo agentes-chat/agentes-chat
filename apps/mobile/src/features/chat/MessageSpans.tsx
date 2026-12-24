@@ -155,7 +155,7 @@ export function Spans({
               </RNText>
             );
           case "channel":
-            return <ChannelRefText key={key} name={s.name} text={s.text} refs={channelRefs} ink={ink} />;
+            return <NamedText key={key} name={s.name} text={s.text} refs={channelRefs} line={line} ink={ink} />;
           case "id": {
             const shown = (
               <RNText key={key} style={s.code ? [styles.inlineCode, code] : undefined}>
@@ -165,7 +165,7 @@ export function Spans({
             return <IdRefText key={key} id={s.id} shown={shown} line={line} ink={ink} />;
           }
           case "mention":
-            return <MentionText key={key} text={s.text} everyone={everyone} line={line} ink={ink} />;
+            return <MentionText key={key} text={s.text} everyone={everyone} ink={ink} />;
           default:
             // Plain words are the paragraph's own text (they take its style as a text inside it would): no text of
             // their own around them, which every span of every paragraph mounted.
@@ -176,34 +176,44 @@ export function Spans({
   );
 }
 
-/**
- * An @mention in a text: the agent's chip in its tone, mine and everyone's in amber, a person's in ink; a handle nobody
- * here has stays as written, and one that named a coding session is that session's pill (`SessionMention`). A piece of its own, so only a text with a mention reads the directory, the reader's handle
- * and the language: every paragraph, list item and table cell of a conversation is a `Spans`, and each paid for them.
- * In a conversation the directory and the handle are the ones its rows share (`row-data.tsx`).
- */
-function MentionText({
-  text,
-  everyone,
+/** `#name`: the coding session the message named so (`SessionMention`), else a channel's (`ChannelRefText`). */
+function NamedText({
   line,
-  ink,
+  ...ref
 }: {
+  name: string;
   text: string;
-  everyone: boolean;
+  refs: Record<string, string> | undefined;
   line: ChipLine | undefined;
   ink: string | undefined;
 }) {
+  const session = useMentionedSession(ref.name, ref.refs);
+  if (!session) return <ChannelRefText {...ref} />;
+  const rest = ref.text.slice(1 + session.name.length);
+  return (
+    <>
+      <SessionMention mention={session.mention} readOnly={session.readOnly} line={line} ink={ref.ink} />
+      {rest ? <RNText>{rest}</RNText> : null}
+    </>
+  );
+}
+
+/**
+ * An @mention in a text: the agent's chip in its tone, mine and everyone's in amber, a person's in ink; a handle nobody
+ * here has stays as written. A piece of its own, so only a text with a mention reads the directory, the reader's handle
+ * and the language: every paragraph, list item and table cell of a conversation is a `Spans`, and each paid for them.
+ * In a conversation the directory and the handle are the ones its rows share (`row-data.tsx`).
+ */
+function MentionText({ text, everyone, ink }: { text: string; everyone: boolean; ink: string | undefined }) {
   const c = useColors();
   const myHandle = useRowMyHandle();
   const { language } = useRowEnv();
   const { agentById, memberByHandle } = useRowDirectory();
   const { scheme } = useTheme();
   const handle = text.slice(1);
-  const session = useMentionedSession(handle);
   const all = everyone && isEveryoneWord(handle);
   // Every agent, unlisted ones too (they still name it and hold its @), by any handle it had: once per directory.
   const tint = mentionTintIn(handle, agentsByHandleIn(agentById), scheme);
-  if (session && !all) return <SessionMention {...session} line={line} ink={ink} />;
   if (!all && !tint && !memberByHandle.has(handle.toLowerCase())) return <RNText>{text}</RNText>;
   return (
     <RNText

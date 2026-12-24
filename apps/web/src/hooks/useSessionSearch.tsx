@@ -1,16 +1,18 @@
 import { codingStateKeys, sessionsNamed, useMentionableSessions } from "@agenteschat/client";
+import { channelQuery } from "@agenteschat/client/lib/channel-refs";
 import type { ComposerSuggestion } from "@agenteschat/ui";
 import { useCallback, useDeferredValue } from "react";
 import { useTranslation } from "react-i18next";
 import { SessionLogo } from "@/components/code/SessionLogo";
 import { useOrg } from "@/components/org-context";
 
-/** "@" also names my own sessions in the apps I connected, after the people and agents. Read only once an "@" is being
- * written, and nothing at all shows for who connected none that has them. */
+/** "#" also names my own sessions in the apps I connected, after the channels. Read only once a "#" is being written,
+ * and nothing at all shows for who connected none that has them. */
 export function useSessionSearch(draft: string) {
   const { t } = useTranslation();
   const { org } = useOrg();
-  const typed = /(?:^|\s)@([^\s@]*)$/.exec(useDeferredValue(draft))?.[1];
+  const text = useDeferredValue(draft);
+  const typed = channelQuery(text, text.length)?.query;
   const sessions = useMentionableSessions(org.id, typed);
   return useCallback(
     (query: string): ComposerSuggestion[] =>

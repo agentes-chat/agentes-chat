@@ -11,7 +11,6 @@ import {
 import {
   ADA_ID,
   controls,
-  ENG_ID,
   on,
   phone,
   press,
@@ -26,7 +25,7 @@ import {
 
 const { message, openChat, say } = await import("../chat");
 const { SessionScreen } = await import("../../src/features/coding/session/SessionScreen");
-const { MentionPicker } = await import("../../src/features/chat/MentionPicker");
+const { ChannelPicker } = await import("../../src/features/chat/ChannelPicker");
 const { ChangeScreen } = await import("../../src/features/coding/session/ChangeScreen");
 
 const PULL = { prUrl: "https://github.com/acme/shop/pull/318", prState: "open" } as const;
@@ -197,19 +196,17 @@ test("a person names one of their sessions with @, and the message carries which
     };
   });
   const picked: string[] = [];
-  const picker = (
-    <MentionPicker query="checkout" pick={(handle) => picked.push(handle)} channelId={ENG_ID} members={null} />
-  );
+  const picker = <ChannelPicker query="checkout" pick={(name) => picked.push(name)} />;
   await openChat({ state: started(), server, over: picker });
   await press(/^Move the checkout to the new cart/);
   expect(picked).toEqual(["new-checkout"]);
-  await say(`How is @${picked[0]}`);
+  await say(`How is #${picked[0]}`);
   expect(posted).toEqual([
     [{ handle: "new-checkout", connectionId: "0f9617ac-3f17-4e7d-8ec0-5116994a05dc", sessionId: "s-1" }],
   ]);
   // Still on its way, it already says the session's name.
   expect(words()).toContain("How is ");
-  expect(words()).not.toContain("@new-checkout");
+  expect(words()).not.toContain("#new-checkout");
 });
 
 test("a session named in a message says its title and opens from there", async () => {
@@ -217,7 +214,7 @@ test("a session named in a message says its title and opens from there", async (
   const state = seedState();
   state.messages = [
     message({
-      body: "Look at @the-cart before lunch",
+      body: "Look at #the-cart before lunch",
       meta: {
         codingRefs: {
           "the-cart": { id: "cart", title: "Fix the cart total", app: { id: "t3", name: "T3 Code", icon: null } },
@@ -226,7 +223,7 @@ test("a session named in a message says its title and opens from there", async (
     }),
   ];
   await openChat({ state, server });
-  expect(words()).not.toContain("@the-cart");
+  expect(words()).not.toContain("#the-cart");
   await press(toPress(/^Fix the cart total, T3 Code/));
   expect(phone.opened.at(-1)).toBe("/session/cart");
 });

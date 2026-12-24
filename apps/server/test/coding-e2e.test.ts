@@ -1522,7 +1522,7 @@ test("someone who can't see the conversation can't read its session's steps, fil
     expect([403, 404]).toContain((await outsider(base + task + path)).status);
 });
 
-test("a person mentions a session of their own: the conversation watches it, an agent reads it, only they steer it", async () => {
+test("a person names a session of their own: the conversation watches it, an agent reads it, only they steer it", async () => {
   const { calls, remote, api, allow, member, base, path, request, prompt, t } = await setup();
   const { task } = await allow();
   remote.own = [
@@ -1557,7 +1557,7 @@ test("a person mentions a session of their own: the conversation watches it, an 
       | Record<string, { id: string; title: string }>
       | undefined;
   };
-  const refs = await post(api, "look at @refatorar-o-login-do-app and @fix-checkout", [started, own]);
+  const refs = await post(api, "look at #refatorar-o-login-do-app and #fix-checkout", [started, own]);
   // The one an agent started here is the task people already see.
   expect(refs?.["fix-checkout"]?.id).toBe(task.split("/").at(-1));
   // Its name goes with the message, to be read before the session itself is.
@@ -1585,13 +1585,14 @@ test("a person mentions a session of their own: the conversation watches it, an 
   expect((await api(link, { json: { action: "send", prompt: "Now the tests" } })).status).toBe(200);
   expect(calls.at(-1)).toMatchObject({ name: T3_ACTIONS.send, args: { threadId: ownId } });
 
-  // Nobody shows a session that isn't theirs, nor one under the name of someone here.
-  expect(await post((p, init) => member(base + p, init), "see @refatorar-o-login-do-app", [own])).toBeUndefined();
-  expect(await post(api, "hi @dev", [{ ...own, handle: "dev" }])).toBeUndefined();
+  // Nobody shows a session that isn't theirs, nor one under the name of a channel.
+  expect(await post((p, init) => member(base + p, init), "see #refatorar-o-login-do-app", [own])).toBeUndefined();
+  expect((await api("/channels", { json: { name: "login" } })).status).toBe(201);
+  expect(await post(api, "see #login", [{ ...own, handle: "login" }])).toBeUndefined();
   await t.drain();
 
   await request("@dev what is left in that login session?", { name: "read_coding_session", input: { session_id: id } });
-  expect(prompt()).toContain(`@refatorar-o-login-do-app (session ${id})`);
+  expect(prompt()).toContain(`#refatorar-o-login-do-app (session ${id})`);
   expect(prompt()).toContain("src/login.tsx +8 -3");
   expect(prompt()).not.toContain("/home/ana");
 });

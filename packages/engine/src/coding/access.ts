@@ -372,7 +372,7 @@ export async function ownSessionSources(
   return [...found].map(([id, source]) => ({ id, source }));
 }
 
-/** Typing `@` calls these with nobody pressing anything, so each must be one the workspace lists as only reading. */
+/** Typing `#` calls these with nobody pressing anything, so each must be one the workspace lists as only reading. */
 async function onlyRead(db: Database, connectionId: string, names: string[]) {
   const wanted = new Set(names);
   const rows = await db

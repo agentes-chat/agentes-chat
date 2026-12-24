@@ -117,7 +117,7 @@ export interface McpCodingAdapter {
   /** An optional write tool that may also read a question. Polls must never exercise an approval. */
   question?: { name: string; isReply: (args: Record<string, unknown>) => boolean };
   create: (call: CodingMcpCall) => CodingProvider;
-  /** The sessions of whoever signed in, for `@`. An app without it has none to name. */
+  /** The sessions of whoever signed in, for `#`. An app without it has none to name. */
   sessions?: (call: CodingMcpCall, connectionId: string) => (query: string) => Promise<ListedSession[]>;
 }
 

@@ -1,11 +1,13 @@
 import { redactCommon } from "@agenteschat/adapters";
-import { and, type Database, eq, inArray, schema, sql } from "@agenteschat/db";
+import { and, type Database, eq, inArray, or, schema, sql } from "@agenteschat/db";
 import { UUID } from "../authority";
 import { caches } from "../cache";
-import { requireChannelAccess } from "../channels";
+import { channelAudienceSql, requireChannelAccess } from "../channels";
 import { ConflictError, ForbiddenError } from "../errors";
 import { cutText } from "../format";
+import { parseChannelNames } from "../messages";
 import { can } from "../organizations";
+import { adminChannelSql } from "../task-access";
 import { type CodingDeps, ownSessionSources } from "./access";
 import type { CodingSession } from "./provider";
 import type { CodingRef } from "./refs";
@@ -14,9 +16,9 @@ import { type CodingLink, sessionAppOf } from "./steps";
 import type { CodingAction } from "./tasks";
 import { visibleCodingTask } from "./visibility";
 
-const { agents, codingLinks: links, codingTasks: tasks, organizationMembers } = schema;
+const { channelMembers, channels, codingLinks: links, codingTasks: tasks } = schema;
 
-/** One of the person's own sessions, as the `@` menu lists it. */
+/** One of the person's own sessions, as the `#` menu lists it. */
 export interface OwnCodingSession {
   connectionId: string;
   id: string;
@@ -33,7 +35,7 @@ const KEEP_MS = 10 * 60_000;
 const recent = new Map<string, { until: number; session: OwnCodingSession }>();
 const keyOf = (connectionId: string, id: string) => `${connectionId}:${id}`;
 
-/** `@refactor-the-login`: words of the title, as a mention takes them (2 to 32 of `a-z0-9-`). */
+/** `#refactor-the-login`: words of the title, as a reference takes them (2 to 32 of `a-z0-9-`, never digits alone). */
 export function sessionHandle(title: string) {
   const slug = title
     .normalize("NFD")
@@ -43,7 +45,9 @@ export function sessionHandle(title: string) {
     .replace(/^-+|-+$/g, "");
   const short =
     slug.length > 32 ? slug.slice(0, slug.lastIndexOf("-", 32) > 12 ? slug.lastIndexOf("-", 32) : 32) : slug;
-  return short.length > 1 ? short.replace(/-+$/, "") : "session";
+  const name = short.replace(/-+$/, "");
+  if (name.length < 2) return "session";
+  return /[a-z]/.test(name) ? name : `session-${name}`.slice(0, 32).replace(/-+$/, "");
 }
 
 /** The person's sessions in the apps they connected. `connected` false: nothing to offer, and nothing to say. */
@@ -65,8 +69,12 @@ export async function ownCodingSessions(deps: CodingDeps, actorId: string, orgId
   const sessions = lists
     .flat()
     .sort((a, b) => (urgency[a.state] ?? 2) - (urgency[b.state] ?? 2) || b.updatedAt.localeCompare(a.updatedAt));
-  for (const session of sessions)
+  // `#name` is a channel's before it is a session's.
+  const taken = await channelsNamed(deps.db, actorId, orgId, [...new Set(sessions.map((s) => s.handle))]);
+  for (const session of sessions) {
+    if (taken.has(session.handle)) session.handle = `${session.handle.slice(0, 24).replace(/-+$/, "")}-session`;
     recent.set(`${actorId}:${keyOf(session.connectionId, session.id)}`, { until: now + KEEP_MS, session });
+  }
   return { connected: sources.length > 0, sessions };
 }
 
@@ -77,8 +85,8 @@ export interface CodingRefInput {
 }
 
 /**
- * The sessions a message mentions, shown to its conversation: `meta.codingRefs`, handle → its id, title and app. Only the person's
- * own, and never under the handle of someone here. One the conversation already has stays the same session.
+ * The sessions a message names with `#`, shown to its conversation: `meta.codingRefs`, handle → its id, title and app.
+ * Only the person's own, and never under a channel's name. One the conversation already has stays the same session.
  */
 export async function linkCodingSessions(
   deps: CodingDeps,
@@ -89,37 +97,45 @@ export async function linkCodingSessions(
   refs: readonly CodingRefInput[],
 ): Promise<Record<string, CodingRef>> {
   const { db } = deps;
-  const named = refs
-    .filter(({ handle }) => new RegExp(`(^|[^\\w@./])@${handle}(?![\\w@-])`, "i").test(body))
-    .slice(0, 5);
+  const written = new Set(refs.length ? parseChannelNames(body) : []);
+  const named = refs.filter(({ handle }) => written.has(handle.toLowerCase())).slice(0, 5);
   if (!named.length) return {};
   const { membership } = await requireChannelAccess(db, actorId, orgId, channelId);
   if (!can(membership, "post")) throw new ForbiddenError();
   const handles = named.map((ref) => ref.handle.toLowerCase());
-  const taken = await takenHandles(db, orgId, handles);
+  const taken = await channelsNamed(db, actorId, orgId, handles);
   const linked: Record<string, CodingRef> = {};
   for (const ref of named) {
     const handle = ref.handle.toLowerCase();
     if (taken.has(handle)) continue;
-    // The message matters more than its chip: without the app, `@name` stays the words it is.
+    // The message matters more than its chip: without the app, `#name` stays the words it is.
     const session = await linkSession(deps, actorId, orgId, channelId, ref).catch(() => null);
     if (session) linked[handle] = session;
   }
   return linked;
 }
 
-async function takenHandles(db: Database, orgId: string, handles: string[]) {
-  const [ofAgents, ofPeople] = await Promise.all([
-    db
-      .select({ handle: agents.handle })
-      .from(agents)
-      .where(and(eq(agents.orgId, orgId), inArray(sql`lower(${agents.handle})`, handles))),
-    db
-      .select({ handle: organizationMembers.handle })
-      .from(organizationMembers)
-      .where(and(eq(organizationMembers.orgId, orgId), inArray(sql`lower(${organizationMembers.handle})`, handles))),
-  ]);
-  return new Set([...ofAgents, ...ofPeople].flatMap(({ handle }) => handle?.toLowerCase() ?? []));
+/** Which of these names the channels this person sees have: a channel they can't see is never given away. */
+async function channelsNamed(db: Database, userId: string, orgId: string, names: string[]) {
+  if (!names.length) return new Set<string>();
+  const rows = await db
+    .select({ name: channels.name })
+    .from(channels)
+    .leftJoin(channelMembers, and(eq(channelMembers.channelId, channels.id), eq(channelMembers.userId, userId)))
+    .where(
+      and(
+        eq(channels.orgId, orgId),
+        eq(channels.kind, "channel"),
+        inArray(channels.name, names),
+        or(
+          eq(channels.visibility, "public"),
+          eq(channelMembers.userId, userId),
+          channelAudienceSql("channels", sql`${userId}`),
+          adminChannelSql(orgId, userId),
+        ),
+      ),
+    );
+  return new Set(rows.map((c) => c.name));
 }
 
 async function linkSession(

@@ -177,7 +177,7 @@ test("a person mentions one of their sessions, and the message carries which one
   });
   expect(api).toBeTruthy();
   const box = within(screen().getByRole("main")).getByRole("combobox") as HTMLTextAreaElement;
-  await typeIn(box, "How is @checkout");
+  await typeIn(box, "How is #checkout");
   await settle(6);
   await click(screen().getByRole("option", { name: /Move the checkout to the new cart/ }));
   await press(box, "Enter");
@@ -188,7 +188,7 @@ test("a person mentions one of their sessions, and the message carries which one
   // Still on its way, it already says the session's name.
   const main = screen().getByRole("main").textContent;
   expect(main).toContain("Move the checkout to the new cart");
-  expect(main).not.toContain("@new-checkout");
+  expect(main).not.toContain("#new-checkout");
 });
 
 test("a mentioned session shows its title in the sentence and opens from it", async () => {
@@ -197,7 +197,7 @@ test("a mentioned session shows its title in the sentence and opens from it", as
     (state) => {
       const named = state.messages.at(-1);
       if (named) {
-        named.body = "Look at @the-cart before lunch";
+        named.body = "Look at #the-cart before lunch";
         named.meta = {
           codingRefs: {
             "the-cart": { id: "cart", title: "Fix the cart total", app: { id: "t3", name: "T3 Code", icon: null } },

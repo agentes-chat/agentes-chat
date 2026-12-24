@@ -4,7 +4,7 @@ import { type CodingMcpCall, type CodingSession, type CodingStep, codingBranch }
 import { cleanLine, type ListedSession, mcpData, type SessionCan, type SessionSource, stepBody } from "./source";
 
 /**
- * Where an MCP server says its sessions can be named with `@` (ADR 0320): this key in the `_meta` of the tool that
+ * Where an MCP server says its sessions can be named with `#` (ADR 0320): this key in the `_meta` of the tool that
  * lists them. `docs/session-sources.md` is its documentation.
  */
 export const SESSIONS_META_KEY = "chat.agentes/sessions";
@@ -41,7 +41,7 @@ export function readDeclaration(raw: unknown): SessionsDeclaration | null {
   return declaration.safeParse(raw).data ?? null;
 }
 
-/** The tools that only look, which a server must also list as such: `@` calls them with nobody pressing anything. */
+/** The tools that only look, which a server must also list as such: `#` calls them with nobody pressing anything. */
 export const readingTools = (declared: SessionsDeclaration, list: string) =>
   [list, declared.read.tool, declared.steps?.tool].filter((t) => t !== undefined);
 

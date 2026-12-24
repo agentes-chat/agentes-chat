@@ -8,7 +8,7 @@ export interface CodingRef {
   app: SessionApp;
 }
 
-/** `meta.codingRefs` of a message: the session each `@handle` meant when it was written. */
+/** `meta.codingRefs` of a message: the session each `#handle` meant when it was written. */
 export function codingRefsOf(meta: unknown): Record<string, CodingRef> {
   const refs = (meta as { codingRefs?: unknown } | null | undefined)?.codingRefs;
   if (!refs || typeof refs !== "object" || Array.isArray(refs)) return {};
@@ -19,9 +19,9 @@ export function codingRefsOf(meta: unknown): Record<string, CodingRef> {
   );
 }
 
-/** Under a message that mentions sessions, for the agent that reads it: which, and how to look. */
+/** Under a message that names sessions, for the agent that reads it: which, and how to look. */
 export function codingRefsLine(meta: unknown): string {
-  const refs = Object.entries(codingRefsOf(meta)).map(([handle, { id }]) => `@${handle} (session ${id})`);
+  const refs = Object.entries(codingRefsOf(meta)).map(([handle, { id }]) => `#${handle} (session ${id})`);
   if (!refs.length) return "";
-  return `\n(coding sessions mentioned, not people: ${refs.join(", ")}. Read one with read_coding_session before you answer about it)`;
+  return `\n(coding sessions named here, not channels: ${refs.join(", ")}. Read one with read_coding_session before you answer about it. What they ask of one goes to it with write_to_coding_session)`;
 }

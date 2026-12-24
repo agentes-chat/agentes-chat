@@ -1,3 +1,4 @@
+import { channelRefNames } from "@agenteschat/tokens/channel-refs";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useEffect, useMemo, useState } from "react";
@@ -546,15 +547,14 @@ export function useMergeCodingSession(orgId: string, id: string) {
   });
 }
 
-/** My sessions in the apps I connected, for the `@` menu. */
+/** My sessions in the apps I connected, for the `#` menu. */
 export function useOwnCodingSessions(orgId: string, q: string, enabled = true) {
   const api = useApi();
   return useQuery({
     queryKey: [...keys.codingSessions(orgId), q],
     queryFn: async () => {
       const list = await api.code.ownSessions(orgId, q);
-      offerCodingSessions(orgId, list.sessions);
-      return list;
+      return { ...list, sessions: offerCodingSessions(orgId, list.sessions) };
     },
     enabled,
     placeholderData: keepPreviousData,
@@ -564,20 +564,19 @@ export function useOwnCodingSessions(orgId: string, q: string, enabled = true) {
   });
 }
 
-/** How many of my sessions the `@` menu shows. */
+/** How many of my sessions the `#` menu shows. */
 const MENTIONED = 5;
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 
-/** My sessions the words after an `@` may mean: by title, project or handle, the most recent first, each app's
+/** My sessions the words after a `#` may mean: by title, project or handle, the most recent first, each app's
  * together. */
 export function sessionsNamed(sessions: readonly OwnCodingSession[], query: string): OwnCodingSession[] {
   const words = fold(query).split("-").filter(Boolean);
-  const seen = new Set<string>();
-  const named = sessions.filter((s) => {
+  // The recent ones and those found by these words, each once.
+  const each = new Map(sessions.map((s) => [`${s.connectionId}:${s.id}`, s]));
+  const named = [...each.values()].filter((s) => {
     const hay = fold(`${s.title} ${s.project} ${s.handle}`);
-    if (seen.has(s.handle) || !words.every((w) => hay.includes(w))) return false;
-    seen.add(s.handle);
-    return true;
+    return words.every((w) => hay.includes(w));
   });
   const apps = [...new Set(named.map((s) => s.app.name))].map((app) => named.filter((s) => s.app.name === app));
   // The room is shared in turns: an app with much going on never leaves another out.
@@ -596,7 +595,7 @@ function useRested<T>(value: T, ms = 250): T {
   return rested;
 }
 
-/** The sessions to look `typed` up in, read only while an `@` is being written (`undefined`: none is). Null for who
+/** The sessions to look `typed` up in, read only while a `#` is being written (`undefined`: none is). Null for who
  * connected no app that has sessions: the menu then says nothing of it. */
 export function useMentionableSessions(orgId: string, typed: string | undefined): OwnCodingSession[] | null {
   const asking = typed !== undefined;
@@ -616,7 +615,7 @@ export interface CodingMention {
   app: SessionApp;
 }
 
-/** The session each `@handle` of a message meant when it was written: `meta.codingRefs`, or my own picks until the
+/** The session each `#handle` of a message meant when it was written: `meta.codingRefs`, or my own picks until the
  * server has the message. */
 export function codingMentionsOf(meta: Record<string, unknown> | null | undefined): Map<string, CodingMention> | null {
   const refs = meta?.codingRefs;
@@ -628,6 +627,21 @@ export function codingMentionsOf(meta: Record<string, unknown> | null | undefine
           { id: null, title, app },
         ]);
   return mentions.length > 0 ? new Map(mentions) : null;
+}
+
+/** The session `#name` means in a message, and the part of the name it matched. A channel of that name comes first. */
+export function codingMentionIn(
+  sessions: ReadonlyMap<string, CodingMention> | null,
+  name: string,
+  channels: Record<string, string> | undefined,
+): { mention: CodingMention; name: string } | null {
+  if (!sessions) return null;
+  for (const key of channelRefNames(name)) {
+    if (channels?.[key]) return null;
+    const mention = sessions.get(key);
+    if (mention) return { mention, name: key };
+  }
+  return null;
 }
 
 /** "acme/loja · fix/total": where the work is. */

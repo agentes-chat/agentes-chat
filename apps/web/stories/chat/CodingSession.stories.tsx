@@ -192,7 +192,7 @@ export const Mentioned: StoryObj = screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
   state: (s: FakeState) => {
     const me = { type: "person", id: s.me?.user.id ?? "" } as const;
     s.messages.push(
-      said("named", me, "Before @cart-coupon goes in, can someone look at the shipping rule in @new-cart?", 3, {
+      said("named", me, "Before #cart-coupon goes in, can someone look at the shipping rule in #new-cart?", 3, {
         meta: {
           codingRefs: {
             "cart-coupon": { id: "cart", title: "Coupon lost when a quantity changes", app: T3 },
@@ -216,7 +216,7 @@ export const Mentioned: StoryObj = screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
   },
 });
 
-/** "@" lists the person's sessions after the people and agents, app by app: T3 Code's, and those of a server that
+/** "#" lists the person's sessions after the channels, app by app: T3 Code's, and those of a server that
  * only declares it has some. */
 export const MentionMenu: StoryObj = screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
   prepare: (api) => {
@@ -234,7 +234,7 @@ export const MentionMenu: StoryObj = screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
   },
   play: async () => {
     const box = await find<HTMLTextAreaElement>(".composer textarea, [role=combobox]");
-    await userEvent.type(box, "Look at @c");
+    await userEvent.type(box, "Look at #c");
     await waitFor(() => {
       if (!document.body.textContent?.includes("Move the checkout")) throw new Error("Waiting for the sessions");
     });
