@@ -1,5 +1,6 @@
 import { DropdownMenu } from "radix-ui";
 import { type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { cx } from "../cx";
 import { EDGE_ROOM } from "../floating";
 import { PHONE_QUERY, useMatchMedia, useSideWithRoom } from "../hooks/useMatchMedia";
@@ -13,6 +14,9 @@ import { ScrollArea } from "./ScrollArea";
 
 /** The room Radix leaves a dropdown on its side: `.ac-menu--dropdown`'s height cap. */
 const ROOM = "--radix-dropdown-menu-content-available-height";
+
+/** Behind an open menu or select, over the page and any dialog it opened from: the press that closes it reaches nothing. */
+export const MenuShade = () => createPortal(<div className="ac-menu-shade" />, document.body);
 
 /** Dropdown menu (Radix DropdownMenu: arrow keys, typeahead, Esc, focus return). */
 export function Menu({
@@ -98,6 +102,7 @@ export function Menu({
       <DropdownMenu.Trigger asChild ref={from.trigger}>
         {trigger}
       </DropdownMenu.Trigger>
+      {open && <MenuShade />}
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           ref={head ? fromRef : content}
