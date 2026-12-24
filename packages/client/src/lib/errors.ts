@@ -749,6 +749,18 @@ const KNOWN = {
   "mail.invalid_alias": "errors.said.validEmail",
   "mail.invalid_from": "errors.said.validEmail",
   "mail.invalid_rule": "errors.said.validEmail",
+  // Agents' own email (ADR 0333): its settings opened after the server turned it off, and an entry of "who may write".
+  "agent_mail.off": "errors.said.offHere",
+  "agent_mail.rule": "errors.said.validEmail",
+  "agent_mail.thread_not_found": "errors.said.gone",
+  // The workspace's own domain for its agents' email (ADR 0333).
+  "agent_mail.no_domain": "errors.said.gone",
+  "agent_mail.domain_invalid": "errors.emailDomain.invalid",
+  "agent_mail.domain_taken": "errors.emailDomain.taken",
+  "agent_mail.domain_has_email": "errors.emailDomain.hasEmail",
+  "agent_mail.domain_exists": "errors.emailDomain.exists",
+  "agent_mail.domain_not_ready": "errors.emailDomain.notReady",
+  "agent_mail.domain_limit": "errors.emailDomain.limit",
   "database.too_many": "errors.said.tooMany",
   // Integration apps (ADR 0251): Settings › Integrations.
   "integration.too_many": "errors.said.tooMany",

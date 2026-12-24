@@ -1,5 +1,5 @@
 {
-  "id": "317ffd99-08a6-42be-a28a-78f0c1765380",
+  "id": "4f61079e-5b01-4694-a787-378625ce29ce",
   "prevId": "40d04af3-2b6e-40cc-a536-ad3047813ce8",
   "version": "7",
   "dialect": "postgresql",
@@ -25,6 +25,12 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
+        },
+        "domain_id": {
+          "name": "domain_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         },
         "address": {
           "name": "address",
@@ -133,6 +139,22 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "agent_addresses_domain_id_index": {
+          "name": "agent_addresses_domain_id_index",
+          "columns": [
+            {
+              "expression": "domain_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"agent_addresses\".\"domain_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -161,6 +183,19 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "agent_addresses_domain_id_agent_mail_domains_id_fk": {
+          "name": "agent_addresses_domain_id_agent_mail_domains_id_fk",
+          "tableFrom": "agent_addresses",
+          "tableTo": "agent_mail_domains",
+          "columnsFrom": [
+            "domain_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -177,6 +212,206 @@
           "nullsNotDistinct": false,
           "columns": [
             "inbox_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.agent_mail_domains": {
+      "name": "agent_mail_domains",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "domain": {
+          "name": "domain",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider_id": {
+          "name": "provider_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "asked": {
+          "name": "asked",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
+        },
+        "in_use": {
+          "name": "in_use",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "needs_proof": {
+          "name": "needs_proof",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "proof": {
+          "name": "proof",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "zone": {
+          "name": "zone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "records": {
+          "name": "records",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "proof_found": {
+          "name": "proof_found",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "checked_at": {
+          "name": "checked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "next_check_at": {
+          "name": "next_check_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "failing_since": {
+          "name": "failing_since",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ready_at": {
+          "name": "ready_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "agent_mail_domains_one_holder": {
+          "name": "agent_mail_domains_one_holder",
+          "columns": [
+            {
+              "expression": "domain",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"agent_mail_domains\".\"state\" in ('ready', 'broken')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "agent_mail_domains_domain_index": {
+          "name": "agent_mail_domains_domain_index",
+          "columns": [
+            {
+              "expression": "domain",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "agent_mail_domains_org_id_organizations_id_fk": {
+          "name": "agent_mail_domains_org_id_organizations_id_fk",
+          "tableFrom": "agent_mail_domains",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "agent_mail_domains_created_by_users_id_fk": {
+          "name": "agent_mail_domains_created_by_users_id_fk",
+          "tableFrom": "agent_mail_domains",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "agent_mail_domains_orgId_unique": {
+          "name": "agent_mail_domains_orgId_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "org_id"
           ]
         }
       },
@@ -263,13 +498,6 @@
           "notNull": true,
           "default": "'{}'::text[]"
         },
-        "reply_to": {
-          "name": "reply_to",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
         "subject": {
           "name": "subject",
           "type": "text",
@@ -307,18 +535,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "member_id": {
-          "name": "member_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "answers_id": {
-          "name": "answers_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
         },
         "run_id": {
           "name": "run_id",
@@ -445,60 +661,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "agent_mail_items_recipients": {
-          "name": "agent_mail_items_recipients",
-          "columns": [
-            {
-              "expression": "(\"to_addresses\" || \"cc_addresses\" || \"bcc_addresses\")",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"agent_mail_items\".\"direction\" = 'out'",
-          "concurrently": false,
-          "method": "gin",
-          "with": {}
-        },
-        "agent_mail_items_senders": {
-          "name": "agent_mail_items_senders",
-          "columns": [
-            {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "from_address",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"agent_mail_items\".\"direction\" = 'in'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "agent_mail_items_one_answer": {
-          "name": "agent_mail_items_one_answer",
-          "columns": [
-            {
-              "expression": "answers_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"agent_mail_items\".\"state\" = 'sending'",
           "concurrently": false,
           "method": "btree",
           "with": {}

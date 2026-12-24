@@ -51,6 +51,7 @@ import { approveJoinRequest, denyJoinRequest } from "./invite-requests";
 import { stopKpiAction, trackKpiAction } from "./kpis";
 import { CHANNEL_ACTIONS } from "./lodi-actions/channels";
 import { CONNECTOR_ACTIONS } from "./lodi-actions/connectors";
+import { EMAIL_ACTIONS } from "./lodi-actions/email";
 import { KNOWLEDGE_ACTIONS } from "./lodi-actions/knowledge";
 import { ROUTINE_ACTIONS } from "./lodi-actions/routines";
 import {
@@ -248,6 +249,10 @@ export interface WorkspaceAction {
    * one that doesn't know the action reads "a change in the workspace", so its click is refused (`knows`).
    */
   mustBeRead?: true;
+  /** Only a look: what it tells the model, as `person` sees it. Null: `input` asks for a change. */
+  look?(ctx: ToolContext, person: string, input: Input): Promise<string | null>;
+  /** Whether this workspace has what it changes; left out, it always does. Without it the action isn't offered. */
+  here?(orgId: string): boolean;
   /** Names read as ids for `person`, or why not (English). What a card keeps and its click runs. */
   resolve(
     ctx: ToolContext,
@@ -2528,6 +2533,7 @@ export const WORKSPACE_ACTIONS: readonly WorkspaceAction[] = [
   ...CONNECTOR_ACTIONS,
   ...WORKSPACE_ADMIN_ACTIONS,
   ...KNOWLEDGE_ACTIONS,
+  ...EMAIL_ACTIONS,
 ];
 
 export const workspaceAction = (id: unknown) => WORKSPACE_ACTIONS.find((a) => a.id === id) ?? null;
@@ -2536,9 +2542,11 @@ export const workspaceAction = (id: unknown) => WORKSPACE_ACTIONS.find((a) => a.
 export const modeOf = (a: WorkspaceAction, input: Input) =>
   a.cardOps?.includes(str(input.op)) ? ("card" as const) : a.mode;
 
+const offeredIn = (orgId: string) => WORKSPACE_ACTIONS.filter((a) => !a.here || a.here(orgId));
+
 /** The catalog as tools, for the search the directory runs. */
-const asTools = () =>
-  WORKSPACE_ACTIONS.map((a) => ({ name: a.id, description: a.does, inputSchema: a.input }) as ToolDefinition);
+const asTools = (orgId: string) =>
+  offeredIn(orgId).map((a) => ({ name: a.id, description: a.does, inputSchema: a.input }) as ToolDefinition);
 
 type Member = Awaited<ReturnType<typeof getMembership>>;
 
@@ -2554,11 +2562,15 @@ const isDecider = (membership: Member, needs: Permission | null) =>
 /** `find`: the best actions for what the person wants, with their input and whether they may. */
 export async function findWorkspaceActions(ctx: ToolContext, person: string | null, query: string) {
   const membership = person ? await getMembership(ctx.db, person, ctx.orgId) : null;
-  const best = rankTools(asTools(), "", query)
+  const best = rankTools(asTools(ctx.orgId), "", query)
     .slice(0, 5)
     .map((t) => workspaceAction(t.name) as WorkspaceAction);
   if (best.length === 0)
-    return `No action matches. The actions: ${WORKSPACE_ACTIONS.map((a) => a.id).join(", ")}. Tasks: update_issue. Routines: update_routine, delete_routine, run_routine_now. Billing, deleting the workspace or an account, passwords and adding a key: offer_open_page.`;
+    return `No action matches. The actions: ${offeredIn(ctx.orgId)
+      .map((a) => a.id)
+      .join(
+        ", ",
+      )}. Tasks: update_issue. Routines: update_routine, delete_routine, run_routine_now. Billing, deleting the workspace or an account, passwords and adding a key: offer_open_page.`;
   return best
     .map(
       (a) =>
@@ -2667,7 +2679,7 @@ export function workspaceActionTool(
   return {
     name: WORKSPACE_ACTION_TOOL,
     description:
-      "Do anything else the app lets this person do, as them and never more: roles and people's roles; channels (settings, people, permissions, departments, copies; joining, muting and pins for themselves); routines' runs and webhooks; connected apps, mailboxes, browser profiles, databases and integration apps; AI keys and plans; approvals and who covers them; invitations, invite links and requests to join; the workspace's settings, accent, usage limits and sandbox; computers; wiki pages, Drive files, skills, dashboards, tasks and their own calendar; their own status, notifications, time zone, handle and language; stopping or continuing an agent's work. First call it with `find` (what they want, in a few words), then with `action`, its `input` and `why`. A change they may make and asked for is made at once with Undo; anything else, and always what can't be undone (deleting, disconnecting, an invite), becomes a card for whoever may. The result says which: say that and no more.",
+      "Do anything else the app lets this person do, as them and never more: roles and people's roles; channels (settings, people, permissions, departments, copies; joining, muting and pins for themselves); routines' runs and webhooks; connected apps, mailboxes, browser profiles, databases and integration apps; AI keys and plans; approvals and who covers them; invitations, invite links and requests to join; the workspace's settings, accent, usage limits, sandbox and its own domain for agents' email; computers; wiki pages, Drive files, skills, dashboards, tasks and their own calendar; their own status, notifications, time zone, handle and language; stopping or continuing an agent's work. First call it with `find` (what they want, in a few words), then with `action`, its `input` and `why`. A change they may make and asked for is made at once with Undo; anything else, and always what can't be undone (deleting, disconnecting, an invite), becomes a card for whoever may. The result says which: say that and no more.",
     scope: "setup:write",
     inputSchema: {
       type: "object",
@@ -2702,6 +2714,8 @@ export function workspaceActionTool(
         const errors = validateJson(a.input, given);
         if (errors.length > 0)
           return { content: `Wrong input: ${errors.join("; ")}. Input: ${JSON.stringify(a.input)}`, isError: true };
+        const seen = await a.look?.(ctx, person, given);
+        if (seen) return { content: seen };
         const resolved = await a.resolve(ctx, person, given);
         if (typeof resolved === "string") return { content: resolved, isError: true };
         let refused = "";
