@@ -138,7 +138,8 @@ export type ClaimedJob = OutboxJob & { long: boolean; background: boolean };
  * Kinds that can hold a slot for minutes, or that sweeps queue by the hundred with nobody waiting on them
  * (ADR 0053 §10). They share the long slots, so a quick job (a message's routing, its notifications, search
  * indexing, push, email) never waits behind them. Every other kind is quick. Background work is long too. A call's
- * recap is quick: one model call its people wait on as the call ends, never behind a busy workspace's agent runs.
+ * recap is quick, though on a plan it takes turns of minutes: its people wait on it as the call ends, never behind a
+ * busy workspace's agent runs, and a workspace holds only its share of the quick slots (`workspaceCapOf`).
  */
 export const LONG_JOB_KINDS = [
   "agent_run.execute",
@@ -584,6 +585,8 @@ export interface OutboxPump {
   pump(): Promise<number>;
   /** Jobs running now. */
   inFlight(): number;
+  /** The agent runs whose job runs now. */
+  runs(): string[];
   /** Resolves when every running job has finished. */
   idle(): Promise<void>;
   /**
@@ -878,7 +881,7 @@ export function createOutboxPump(
     long: capOf(s.long),
     background: capOf(backgroundSlotsOf(s.long)),
   });
-  const running = new Set<Promise<void>>();
+  const running = new Map<Promise<void>, OutboxJob>();
   let backgroundRunning = 0;
   const noWaits = (): Record<Lane, number[]> => ({ quick: [], long: [], background: [] });
   let waits = noWaits();
@@ -917,15 +920,19 @@ export function createOutboxPump(
           if (job.background) backgroundRunning--;
           options.onSlotFree?.();
         });
-        running.add(p);
+        running.set(p, job);
       }
       peak.quick = Math.max(peak.quick, running.size - longRunning);
       peak.long = Math.max(peak.long, longRunning);
       return jobs.length;
     },
     inFlight: () => running.size,
+    runs: () =>
+      [...running.values()].flatMap(({ kind, payload }) =>
+        kind === RUN_JOB && typeof payload.runId === "string" ? [payload.runId] : [],
+      ),
     async idle() {
-      while (running.size > 0) await Promise.all(running);
+      while (running.size > 0) await Promise.all(running.keys());
     },
     async tune({ now = new Date(), lateBeats = 0, rssBytes = process.memoryUsage().rss } = {}) {
       const [due, dbMs] = [

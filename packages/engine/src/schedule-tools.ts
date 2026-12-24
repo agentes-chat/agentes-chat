@@ -46,6 +46,7 @@ import {
   type RoutineTriggerInput,
   type RoutineView,
   routineTimezone,
+  scheduleInZone,
   startRoutineNow,
   updateRoutine,
 } from "./routines";
@@ -323,7 +324,9 @@ function stateText(r: RoutineView) {
     case "running":
       return "running now";
     case "waiting_computer":
-      return `waiting for the computer ${r.waitingFor?.machineName ?? ""}`.trim();
+      return r.waitingFor?.ai
+        ? `waiting: its agent's AI can't run on the computer ${r.waitingFor.machineName} (signed out, turned off or out of date there)`
+        : `waiting for the computer ${r.waitingFor?.machineName ?? ""}`.trim();
     case "waiting_person":
       return "waiting for a person (an approval or an answer)";
     case "failing":
@@ -1082,6 +1085,11 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
           channel: { type: "string", maxLength: 100 },
           prompt: { type: "string", minLength: 1, maxLength: ROUTINE_PROMPT_MAX },
           schedule: SCHEDULE_INPUT,
+          timezone: {
+            type: "string",
+            maxLength: 64,
+            description: 'Its time zone ("Europe/Lisbon"); without `schedule`, it keeps the same clock times there',
+          },
           trigger: TRIGGER_SCHEMA,
           title: { type: "string", minLength: 1, maxLength: 120 },
           report: REPORT_SCHEMA,
@@ -1108,11 +1116,14 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
           if (rawTrigger && str(input.schedule)) {
             return { content: "Give either `schedule` or `trigger`, not both.", isError: true };
           }
+          const timezone = str(input.timezone).trim();
           const trigger: RoutineTriggerInput | undefined = rawTrigger
             ? await triggerOf(ctx, rawTrigger)
             : str(input.schedule)
-              ? { type: "schedule", phrase: str(input.schedule) }
-              : undefined;
+              ? { type: "schedule", phrase: str(input.schedule), ...(timezone ? { timezone } : {}) }
+              : timezone
+                ? scheduleInZone(own.row, timezone)
+                : undefined;
           const never = trigger ? await neverFires(ctx, trigger, "Not changed") : null;
           if (never) return never;
           const toDm = inTheirDm(input.channel);
@@ -1194,23 +1205,26 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
               receipt = true;
               const words = [
                 ...new Set(
-                  fields.map((f) =>
-                    [
-                      "triggerType",
-                      "phrase",
-                      "cron",
-                      "timezone",
-                      "description",
-                      "event",
-                      "rule",
-                      "methods",
-                      "groupBy",
-                    ].includes(f)
-                      ? "schedule"
-                      : f === "ownActions" || f === "trusted"
-                        ? "access"
-                        : f,
-                  ),
+                  // A one-off's moment is in its description too, and a pause empties it: no word of its own.
+                  fields
+                    .filter((f) => f !== "nextRunAt")
+                    .map((f) =>
+                      [
+                        "triggerType",
+                        "phrase",
+                        "cron",
+                        "timezone",
+                        "description",
+                        "event",
+                        "rule",
+                        "methods",
+                        "groupBy",
+                      ].includes(f)
+                        ? "schedule"
+                        : f === "ownActions" || f === "trusted"
+                          ? "access"
+                          : f,
+                    ),
                 ),
               ];
               await recordAgentActions(ctx.db, ctx, [

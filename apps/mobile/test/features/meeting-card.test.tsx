@@ -31,7 +31,7 @@ const { useCallEntry, useCallStrip } = await import("../../src/features/calls/en
 const { Text } = await import("../../src/ui");
 const { EventLine } = await import("../../src/features/chat/EventLine");
 const { callRecapOf } = await import("../../src/features/calls/logic");
-const { openRecap } = await import("../../src/features/calls/RecapCard");
+const { openRecap, RecapCard } = await import("../../src/features/calls/RecapCard");
 const { RecapScreen } = await import("../../src/features/calls/RecapScreen");
 
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
@@ -452,9 +452,9 @@ test("Call in an agent's DM says why the agent won't answer, and still calls", a
     const entry = useCallEntry({ channelId: GENERAL_ID, thread: false, dm: true, voice: false, agentId: ADA_ID });
     return <Text>{`Menu: ${entry?.label ?? "none"}, ${entry?.sub ?? "nothing under it"}`}</Text>;
   }
-  const drawn = (state: "ready" | "no_ai", ownAi = true) =>
+  const drawn = (state: "ready" | "no_ai", ownAi = true, seeds = seedState()) =>
     show(<Entry />, {
-      state: { ...seedState(), aiStatus: { any: true, agents: [{ agentId: ADA_ID, state }] } },
+      state: { ...seeds, aiStatus: { any: true, agents: [{ agentId: ADA_ID, state }] } },
       server: (api) =>
         Object.assign(api, {
           calls: {
@@ -473,4 +473,48 @@ test("Call in an agent's DM says why the agent won't answer, and still calls", a
   await until(() => expect(words()).toContain("Menu: Call, "));
   await settle(4);
   expect(words()).toContain("Menu: Call, nothing under it");
+  // One that answers only its owner takes no call from me.
+  const theirs = seedState();
+  Object.assign(theirs.agents.find((a) => a.id === ADA_ID) ?? {}, {
+    audience: { mode: "owner" },
+    ownerUserId: "u-maya",
+  });
+  await drawn("ready", true, theirs);
+  await until(() => expect(words()).toContain("Menu: none"));
+  await settle(4);
+  expect(words()).toContain("Menu: none");
+});
+
+test("a call's recap no agent's AI could write says so, with an AI to connect beside the transcript", async () => {
+  const card = {
+    v: 1,
+    callId: "call-1",
+    title: "Standup",
+    startedAt: ago(30 * MIN),
+    endedAt: ago(16 * MIN),
+    durationMs: 14 * MIN,
+    participants: [{ kind: "agent", id: ADA_ID, name: "Ada" }],
+    actionItems: [],
+    decisions: [],
+    sections: [],
+    words: 320,
+    state: "failed",
+  };
+  const ai = { agentId: ADA_ID, code: "no_ai", reason: "no_key" };
+  const drawn = (state: "ready" | "no_ai") =>
+    show(<RecapCard message={line({ bodyCode: "call_recap", callRecap: { ...card, ai } } as Message["meta"])} />, {
+      state: { ...seedState(), aiStatus: { any: true, agents: [{ agentId: ADA_ID, state }] } },
+    });
+  // Connected since: no longer the reason, nor what to do.
+  await drawn("ready");
+  await until(() => expect(words()).toContain("The recap couldn't be written"));
+  expect(controls()).not.toContain("Connect an AI");
+  expect(controls()).toContain("Read the transcript");
+  await drawn("no_ai");
+  expect(words()).toContain("No recap: no agent in the call has an AI connected.");
+  expect(controls()).toEqual(expect.arrayContaining(["Connect an AI", "Read the transcript"]));
+  const limit = { ...card, state: "writing", ai: { agentId: ADA_ID, code: "limit" } };
+  await show(<RecapCard message={line({ bodyCode: "call_recap", callRecap: limit } as Message["meta"])} />);
+  expect(words()).toContain("The recap comes when the agents' AI limit resets.");
+  expect(controls()).toContain("Read the transcript");
 });
