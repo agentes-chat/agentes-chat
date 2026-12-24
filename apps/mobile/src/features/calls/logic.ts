@@ -5,7 +5,7 @@ import { parseFaceEvent } from "@agenteschat/client/lib/call-faces";
 import { capTiles, raisedHands } from "@agenteschat/client/lib/call-grid";
 import { agentKeepsCallAwake } from "@agenteschat/client/lib/call-idle";
 import { activityOf, type CallMarks, isAtWork, marksOf, NO_MARKS } from "@agenteschat/client/lib/call-room";
-import { type CallSeatState, callSeats, seatedIn } from "@agenteschat/client/lib/call-seat";
+import { type CallSeatState, type CallSeats, callSeats, seatedIn } from "@agenteschat/client/lib/call-seat";
 import { workAuraColors } from "@agenteschat/ui/agent/aura";
 import { type AgentColorName, gradientOf } from "@agenteschat/ui/agent/engine";
 import { isCameraReaction } from "@agenteschat/ui/camera/catalog";
@@ -14,6 +14,7 @@ import type { RippleMode } from "@agenteschat/ui/sky/ripples";
 import type { TFunction } from "i18next";
 import type { Gaze } from "@/agent/AgentAvatar";
 import { videoClock } from "../files/logic";
+import type { RingHeard } from "./rings";
 import type {
   AgentRoomState,
   CallMediaList,
@@ -102,6 +103,10 @@ export type TileChip = "ai" | "thinking" | "working" | "ringing" | "connecting" 
 
 /** Being called, or on their way in: on screen, and not in the call yet. */
 export const tileWaits = (tile: Pick<Tile, "chip">) => tile.chip === "ringing" || tile.chip === "connecting";
+
+/** Where the call's clock counts from (ms since the epoch): its pick-up, or this phone's own join. */
+export const clockStart = (line: Pick<CallSeats, "since">, joinedAt: number): number =>
+  line.since ? Date.parse(line.since) : joinedAt;
 
 /** Who the room has, for `callSeats`; null until it says. */
 export const roomIdentities = (room: readonly RoomMember[]): ReadonlySet<string> | null =>
@@ -409,23 +414,17 @@ export function homeCalls(
 export const liveCallIn = (calls: readonly CallView[] | undefined, channelId: string) =>
   calls?.find((c) => c.channelId === channelId && c.state === "live") ?? null;
 
-/**
- * A ring or its end on the person's own events (`call.ringing`, `call.ring_ended`): the call and where it is. Read from
- * untrusted data, so anything else is null.
- */
-export function ringEventOf(
-  event: unknown,
-): { type: "ringing" | "ended"; callId: string; channelId: string | null } | null {
-  if (!event || typeof event !== "object") return null;
-  const e = event as Record<string, unknown>;
-  const type = e.type === "call.ringing" ? "ringing" : e.type === "call.ring_ended" ? "ended" : null;
-  if (!type) return null;
-  const call = e.call && typeof e.call === "object" ? (e.call as Record<string, unknown>) : null;
-  const callId = typeof e.callId === "string" ? e.callId : typeof call?.id === "string" ? call.id : null;
-  if (!callId) return null;
-  const channelId =
-    typeof e.channelId === "string" ? e.channelId : typeof call?.channelId === "string" ? call.channelId : null;
-  return { type, callId, channelId };
+/** The ring a call itself tells of, for this person (`ringsHere`): no name of its own, nor an end. */
+export function ringOfCall(call: CallView, orgId: string, meId: string): RingHeard {
+  const caller = callerOf(call, meId);
+  return {
+    callId: call.id,
+    orgId,
+    orgName: "",
+    ...(call.guest ? {} : { channelId: call.channelId }),
+    kind: call.kind,
+    from: caller && { kind: caller.kind, id: caller.id, name: "", image: null },
+  };
 }
 
 /** The first day of the next month (UTC), when a workspace's voice time comes back. */

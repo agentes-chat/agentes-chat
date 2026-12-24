@@ -7,6 +7,7 @@ import { openTarget, targetPath } from "@agenteschat/client/lib/notifications";
 import { setWindowSeen } from "@agenteschat/ui";
 import type { i18n as I18n, TFunction } from "i18next";
 import { useEffect } from "react";
+import { titleUnderRing } from "./ring-title";
 import type { DesktopServerWorkspaces } from "./workspaces";
 
 /**
@@ -42,13 +43,14 @@ export function desktopRenderer(): "gpu" | "cpu" | null {
 /**
  * Whether the app's window can be seen, where its page isn't told (Windows' WebView2 stays visible minimized, covered
  * or in the tray, ADR 0228): the app says it through `window.__agentesSeen` (`seen` in `window.__agentesDesktop`,
- * seen.rs). Windows apps from before don't: there a window without the focus counts as out of sight.
+ * seen.rs). Until it does, and in Windows apps from before, which never do, a window without the focus counts as out of
+ * sight: a start at login loads the page in a window nobody has opened.
  */
 export function followWindowSeen() {
   if (desktopPlatform() !== "windows") return;
   const app = window as { __agentesDesktop?: { seen?: unknown }; __agentesSeen?: (seen: boolean) => void };
   if (app.__agentesDesktop?.seen === true) app.__agentesSeen = setWindowSeen;
-  else setWindowSeen(false);
+  setWindowSeen(false);
 }
 
 /** The desktop app's own version ("1.4.0"), or null outside it. */
@@ -636,7 +638,7 @@ let restoreQueued = false;
 export function useDocumentTitle(title: string | undefined) {
   useEffect(() => {
     if (!title) return;
-    if (fallbackTitle === null) fallbackTitle = document.title;
+    if (fallbackTitle === null) fallbackTitle = titleUnderRing();
     const owner = ++activeTitleOwner;
     if (document.title !== title) document.title = title;
     return () => {
