@@ -1,5 +1,5 @@
 import { type AgentMail, AgentMailError, type AgentMailSent, MailAuthError } from "@agenteschat/adapters";
-import { and, type Database, desc, type Executor, eq, gt, isNotNull, lt, schema, sql } from "@agenteschat/db";
+import { and, type Database, desc, type Executor, eq, gt, lt, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "../audit";
 import { plainLines } from "../email/inert";
 import { addressDomain, oneLine } from "../mail/text";
@@ -9,6 +9,7 @@ import { standingRefusal } from "../standing";
 import { agentMailFor, provisionAgain } from "./addresses";
 import { sendingWaits } from "./domains";
 import { type AgentMailItem, distinctAddresses, mailSettings, teammatesAt } from "./ingest";
+import { MAY_SAY_INSIDE } from "./inside";
 import { emailHealth, lockAgentMail, OUTGOING, recipientsSql, sendLimitReached, tellOfPause } from "./limits";
 
 const { agentMailItems, agentMailThreads, agentRunSteps, agents, approvals } = schema;
@@ -443,8 +444,8 @@ async function sentBeforeCut(db: Executor, runId: string, mail: OwnEmail) {
 
 /**
  * Whether a later email of whoever wrote `answered` got its answer since the request `approvalId` was made: a yes that
- * comes after it would send them two. In a stranger's run only an answer a person approved counts: one that left
- * unasked holds nothing from inside (`holdsInside`), so it never said what the one that waits does.
+ * comes after it would send them two. In a stranger's run only one that may say something from inside counts
+ * (`MAY_SAY_INSIDE`): any other never said what the one that waits does.
  */
 export async function answeredSince(
   db: Executor,
@@ -460,7 +461,7 @@ export async function answeredSince(
       and(
         eq(agentMailItems.threadId, answered.threadId),
         OUTGOING,
-        stranger ? isNotNull(agentMailItems.approvalId) : undefined,
+        stranger ? MAY_SAY_INSIDE : undefined,
         sql`${answered.fromAddress} = any(${recipientsSql})`,
         sql`${agentMailItems.at} > (select a.created_at from ${approvals} a where a.id = ${approvalId}::uuid)`,
         sql`exists (select 1 from ${agentMailItems} l where l.id = ${agentMailItems.answersId}

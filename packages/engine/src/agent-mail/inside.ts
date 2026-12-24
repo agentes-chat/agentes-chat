@@ -18,6 +18,14 @@ const CLEAN_MESSAGE = sql`((m.author_type = 'app' and m.meta ? 'mail')
   or (m.author_type = 'agent' and m.meta->'notice'->>'kind' = 'follow_up'))`;
 
 /**
+ * An email of the agent's that may say something from inside: a person approved it, or the run that sent it isn't the
+ * one that was given the email it answers. A chat's run or a member's reads freely and often asks nobody before it
+ * writes. An outsider's run that asked nobody held nothing (`holdsInside`).
+ */
+export const MAY_SAY_INSIDE = sql`(${agentMailItems.approvalId} is not null or not exists (select 1
+  from ${agentMailItems} q where q.id = ${agentMailItems.answersId} and q.run_id = ${agentMailItems.runId}))`;
+
+/**
  * Whether a run a stranger's email started (`strangerMail`) may hold something from inside the workspace, read from what
  * is stored at the moment something would leave. All that isn't proven to hold nothing counts. In the order asked below:
  *
@@ -28,7 +36,7 @@ const CLEAN_MESSAGE = sql`((m.author_type = 'app' and m.meta ? 'mail')
  * - a person wrote a note with a decision, or an approved action began of which no step may tell;
  * - an email it would send was refused or expired, or an answer to one of its emails was refused in any run: the same
  *   answer in other words would pass by who said no;
- * - what a person approved for somebody else is in the conversation, and not for one it answers.
+ * - an email that may say something from inside (`MAY_SAY_INSIDE`) is in the conversation, and not to one it answers.
  */
 export async function holdsInside(
   db: Executor,
@@ -67,7 +75,7 @@ export async function holdsInside(
           and a.status = 'refused' and ${own(sql`'mail_own_reply'`)}
           and lower(a.params->>'email_id') in (select mine.id::text from mine))
         or exists (select 1 from ${agentMailItems} join mine on ${agentMailItems.threadId} = mine.thread_id
-          where ${OUTGOING} and ${agentMailItems.approvalId} is not null
+          where ${OUTGOING} and ${MAY_SAY_INSIDE}
             and not coalesce(mine.from_address = any(${recipientsSql}), false))) as inside`),
   );
   return row?.inside !== false;

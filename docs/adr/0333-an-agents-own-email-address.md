@@ -82,7 +82,8 @@ address is on for every agent.
     same key goes with every attempt. A call the model makes again has an id of its own, so a run is refused an email
     it already sent, word for word. One cut off by a restart, or by its job failing, may word its answer again: it is
     told once what had left. A yes to an answer sends nothing when a later email of theirs got an answer since: any
-    answer in a member's run, one a person approved in an outsider's.
+    answer in a member's run, and in an outsider's one that may say something from inside, because a person approved it
+    or another run than the one given that email sent it.
 14. **Limits are ours**: emails and new recipients a day, runs outsiders start (outside collaborators too, each email on
     the day it arrived), answers in one conversation, and a pause
     of the workspace's sending, never of its receiving, when too large a share of its email bounces or is marked as
@@ -122,7 +123,9 @@ address is on for every agent.
   stay readable on the agent's other address, and nobody can go on with them. After 30 days without its records the
   server removes it the same way: whoever has the name by then may be somebody else, whom the one here would keep out.
   Who configures the workspace is told when it breaks and when it is let go.
-- In a conversation with two outsiders, an answer approved for one makes later answers to the other ask.
+- In a conversation with two outsiders, an email to one of them makes later answers to the other ask when a person
+  approved it, or when a chat, a member's email or a follow-up had the agent write it: those runs may read the
+  workspace, and what they sent carries no mark of it. A plain answer to one leaves the other's as they were.
 - After looking inside, an outsider's run can't set a follow-up.
 - A phone app from before this can refuse such a request but not approve it. The watch offers no decision on one: it
   says to read it on the iPhone.

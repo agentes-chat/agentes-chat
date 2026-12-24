@@ -131,6 +131,13 @@ async function expectAsked(ctx: ToolContext, id: string) {
   expect(w.ms.sent).toHaveLength(before);
 }
 const leaves = { asked: false, isError: false };
+/** The run of the owner's message to the agent in a chat. */
+async function inChat() {
+  const message = await postPersonMessage(w.f, w.f.owner.id, w.f.org.id, w.f.general.id, { body: "@dev write to him" });
+  const [run] = await w.f.db.select().from(agentRuns).where(eq(agentRuns.triggerMessageId, message.id));
+  return w.contextOf(run?.id);
+}
+const allDone = () => w.f.db.update(agentRuns).set({ status: "done" });
 
 describe("once it may hold something from inside, its answer waits for a person, at every level", () => {
   /** Each makes a stranger's run hold something, or maybe hold it: the run that then answers, and which email. */
@@ -232,6 +239,45 @@ describe("once it may hold something from inside, its answer waits for a person,
       await w.f.db.update(agentRuns).set({ status: "done" });
       return next(rui, { from: "lia@example.net" });
     },
+    "an answer a chat sent another outsider of its conversation, at never": async () => {
+      const rui = await stranger({ from: "rui@example.net", cc: ["lia@example.net"] });
+      await setLevel("never");
+      expect(await reply(await inChat(), rui.id)).toMatchObject(leaves);
+      await allDone();
+      return next(rui, { from: "lia@example.net" });
+    },
+    "the same at risky, to someone already known": async () => {
+      const known = await stranger({ from: "rui@example.net" });
+      await reply(known.ctx, known.id, { bcc: ["eve@example.org"] });
+      await decided(known.ctx, "mail_own_reply");
+      const rui = await stranger({ from: "rui@example.net", cc: ["lia@example.net"] });
+      expect(await reply(await inChat(), rui.id)).toMatchObject(leaves);
+      await allDone();
+      return next(rui, { from: "lia@example.net" });
+    },
+    "an answer a member's email had sent them, at never": async () => {
+      const rui = await stranger({ from: "rui@example.net", cc: ["lia@example.net"] });
+      await setLevel("never");
+      expect(await reply((await stranger({ from: w.f.owner.email })).ctx, rui.id)).toMatchObject(leaves);
+      await allDone();
+      return next(rui, { from: "lia@example.net" });
+    },
+    "an email a chat began, answered with another outsider in copy": async () => {
+      await setLevel("never");
+      // Somebody else each time: the same person twice is refused as done already.
+      const to = `${crypto.randomUUID()}@example.net`;
+      const mail = { to: [to], subject: "Hello", body: "Forty." };
+      expect(await w.call(await inChat(), "mail_own_send", mail)).toMatchObject(leaves);
+      const [sent] = await w.f.db
+        .select({ threadId: schema.agentMailThreads.providerThreadId })
+        .from(agentMailItems)
+        .innerJoin(schema.agentMailThreads, eq(schema.agentMailThreads.id, agentMailItems.threadId))
+        .where(eq(agentMailItems.direction, "out"));
+      if (!sent) throw new Error("not sent");
+      const rui = await next(sent, { from: to, cc: ["lia@example.net"] });
+      await allDone();
+      return next(rui, { from: "lia@example.net" });
+    },
   };
   const runOn = async (run: Record<string, unknown>) => {
     const { transcript: _t, state: _s, ...rest } = run;
@@ -246,7 +292,7 @@ describe("once it may hold something from inside, its answer waits for a person,
     test(what, async () => {
       await world();
       for (const level of LEVELS) {
-        // Whatever the level, what happened before is the same.
+        // Whatever the level now, what happened before is the same.
         await setLevel("risky");
         const { ctx, id } = await holds();
         expect(strangerMail(await runAuthorityById(w.f.db, w.f.org.id, ctx.runId))).toBe(true);
@@ -599,6 +645,25 @@ describe("what a later run of the conversation sees", () => {
     await decided(more.ctx, "mail_own_reply");
     expect((await decided(two.ctx, "mail_own_reply"))?.content).toContain("A later email of theirs was answered");
     expect(w.ms.sent).toHaveLength(3);
+
+    // Nor after a chat answered it: that run reads freely, so it may have said the same.
+    const three = await asks();
+    const again = await next(three, { from: rui, text: "Any news?", at: new Date(Date.now() + 1000) });
+    expect(await reply(await inChat(), again.id)).toMatchObject(leaves);
+    expect((await decided(three.ctx, "mail_own_reply"))?.content).toContain("A later email of theirs was answered");
+    expect(w.ms.sent).toHaveLength(4);
+  });
+
+  test("two outsiders of one conversation each get their plain answers with no card", async () => {
+    await world();
+    const rui = await stranger({ from: "rui@example.net", cc: ["lia@example.net"] });
+    expect(await reply(rui.ctx, rui.id)).toMatchObject(leaves);
+    await allDone();
+    const lia = await next(rui, { from: "lia@example.net" });
+    expect(await reply(lia.ctx, lia.id)).toMatchObject(leaves);
+    await allDone();
+    const more = await next(rui, { from: "rui@example.net", text: "Thanks!" });
+    expect(await reply(more.ctx, more.id)).toMatchObject(leaves);
   });
 });
 
