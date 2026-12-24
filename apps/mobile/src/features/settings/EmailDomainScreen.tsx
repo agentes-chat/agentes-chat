@@ -21,6 +21,7 @@ import { Share, StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  confirmAction,
   EmptyState,
   GroupedFooter,
   GroupedList,
@@ -37,7 +38,7 @@ import { useFailed } from "../routines/hooks";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory } from "../shared/hooks";
 import { copyText, goBack, successHaptic } from "../shared/parts";
-import { confirmAction, Gap, SettingsPage } from "./parts";
+import { Gap, SettingsPage } from "./parts";
 
 /**
  * The workspace's own domain for its agents' email (ADR 0333), one step at a time as the web's dialogs: type it, add
@@ -134,7 +135,6 @@ export function EmailDomainScreen() {
         ? t("agentEmail.domain.removeText", { home })
         : t(domain.wasReady ? "agentEmail.domain.removeIdle" : "agentEmail.domain.removeUnused"),
       action: t("agentEmail.domain.remove"),
-      cancel: t("common.cancel"),
       onConfirm: () =>
         remove.mutate(undefined, {
           onSuccess: () => {

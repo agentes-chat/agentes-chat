@@ -4,7 +4,7 @@ import { asked, field, ORG_ID, phone, press, pressable, seedState, show, type, w
 const { MeScreen } = await import("../../src/features/me/MeScreen");
 const { meSplit } = await import("../../src/features/me/split");
 const { StatusScreen } = await import("../../src/features/status/StatusScreen");
-const { default: SettingsRoute } = await import("../../app/(app)/(main,sheet)/settings/index");
+const { default: SettingsRoute } = await import("../../app/(app)/(main)/settings/index");
 
 const WIDE = 1100;
 
@@ -70,7 +70,7 @@ test("a personal workspace's settings: your account beside its short list", asyn
 
 test("the workspace's settings: the first section beside the list, then the row pressed; a phone shows the list", async () => {
   await show(<SettingsRoute />, { width: WIDE });
-  const sections = ["Members, 2", "Storage"];
+  const sections = ["People, 2", "Storage"];
   expect(sections.map((name) => pressable(name) !== null)).toEqual([true, true]);
   // General, the first, and no row of it on the list alone.
   expect(pressable("Accent color")).not.toBeNull();

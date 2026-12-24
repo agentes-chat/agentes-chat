@@ -414,6 +414,11 @@ export function AgentPackageCard({ message, card }: { message: Message; card: Pa
       forMe={mine}
       mark="agent"
       words={card.name}
+      more={
+        mine && !decide.isPending
+          ? [{ label: t("agentPackage.decline"), onPress: () => decide.mutate({ decision: "decline" }) }]
+          : []
+      }
       below={
         <View style={styles.fields}>
           {card.description ? <Text>{card.description}</Text> : null}
@@ -446,8 +451,6 @@ export function AgentPackageCard({ message, card }: { message: Message; card: Pa
                     onPress={() => sheet.push(<PackageReviewSheet messageId={messageId} card={card} />)}
                   />
                 }
-                title={card.name}
-                more={[{ label: t("agentPackage.decline"), onPress: () => decide.mutate({ decision: "decline" }) }]}
               />
             </Locked>
           ) : null}

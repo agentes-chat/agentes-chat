@@ -285,6 +285,7 @@ function Consultation({
             <Button
               variant="ghost"
               size="sm"
+              centered
               label={t("chat.consultPanel.whole")}
               loading={all.isFetching}
               onPress={openWhole}

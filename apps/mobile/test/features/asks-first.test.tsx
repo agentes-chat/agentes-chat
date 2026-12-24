@@ -229,7 +229,7 @@ const ASKS: [string, Ask][] = [
         Object.assign(api, { agentProxies: { list: async () => ({ workspace, computers: {} }) } });
       },
       press: ["Remove proxy"],
-      title: "Remove socks5://proxy.example.com:1080?",
+      title: "Remove the proxy?",
       yes: "Remove",
       method: "agentProxies.remove",
       sent: [[null]],

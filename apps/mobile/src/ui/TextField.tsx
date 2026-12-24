@@ -114,5 +114,5 @@ const styles = StyleSheet.create({
   // Its own height is the box's, so a tap anywhere in it types. The words start where a row's do (16 in).
   input: { flex: 1, minWidth: 0, alignSelf: "stretch", paddingLeft: 16, paddingRight: 8, paddingVertical: 8 },
   // Nothing stretches it there: one line and its room are the box's height.
-  lines: { paddingVertical: 11 },
+  lines: { paddingVertical: 12 },
 });

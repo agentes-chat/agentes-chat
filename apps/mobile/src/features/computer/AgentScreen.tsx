@@ -507,6 +507,7 @@ export function AgentScreen({
             <Button
               variant="primary"
               size="sm"
+              centered
               icon="person"
               label={words.browserOnly ? t("desktop.takeBrowser") : t("desktop.takeover")}
               loading={taking}
@@ -516,6 +517,7 @@ export function AgentScreen({
           <Button
             variant="text"
             size="sm"
+            centered
             label={words.mayTake ? t("common.cancel") : t("common.close")}
             onPress={() => setAsking(false)}
           />

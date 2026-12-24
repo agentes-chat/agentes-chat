@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { IconButton, type IconName, LineIcon, Text, textLineOf } from "@/ui";
+import { IconButton, type IconName, LineIcon, PAGE_X, Text, textLineOf } from "@/ui";
 import { useFontScale } from "@/ui/text-scale";
 import { useColors } from "../shared/hooks";
 import { useSurface } from "../shared/parts";
@@ -83,7 +83,7 @@ export function HomeNotice({
 }
 
 const styles = StyleSheet.create({
-  list: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8 },
+  list: { paddingHorizontal: PAGE_X, paddingTop: 4, paddingBottom: 8 },
   card: { borderRadius: 20, paddingHorizontal: 12, paddingVertical: 12, gap: 12 },
   top: { flexDirection: "row", alignItems: "flex-start", gap: 4 },
   line: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "flex-start", gap: 8 },

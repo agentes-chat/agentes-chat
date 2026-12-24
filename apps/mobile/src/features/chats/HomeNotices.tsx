@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
-import { Button, SCREEN_X, useReducedMotion } from "@/ui";
+import { Button, PAGE_X, useReducedMotion } from "@/ui";
 import { useLiveCallNotices } from "../calls/entry";
 import { useSetupNotice } from "../computer/SetupWait";
 import { useOutageNotices } from "../outages/OutageNotice";
@@ -45,5 +45,5 @@ export function HomeNotices() {
 }
 
 const styles = StyleSheet.create({
-  more: { paddingHorizontal: SCREEN_X, paddingBottom: 8, alignItems: "flex-start" },
+  more: { paddingHorizontal: PAGE_X, paddingBottom: 8, alignItems: "flex-start" },
 });

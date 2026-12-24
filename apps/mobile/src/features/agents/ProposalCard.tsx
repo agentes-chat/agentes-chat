@@ -45,6 +45,7 @@ import { chatHref } from "../links/logic";
 import { useFailed } from "../routines/hooks";
 import { proposedRoutineWhen } from "../routines/rule";
 import { useDirectory, useMeId, useWhen } from "../shared/hooks";
+import { showActionSheet } from "../shared/PickerSheet";
 import { fullLook } from "./edit";
 import { useDelegateUndoAction } from "./RightHandDelegate";
 
@@ -216,6 +217,15 @@ export function AgentProposalView({
           </Text>
         ) : undefined
       }
+      menu={
+        decides
+          ? {
+              label: t("common.more"),
+              disabled: busy,
+              onPress: () => showActionSheet(draft.name, [{ label: t("rightHand.card.dismiss"), onPress: dismiss }]),
+            }
+          : null
+      }
       foot={
         <AskFoot>
           {decides ? (
@@ -238,9 +248,6 @@ export function AgentProposalView({
                   onPress={edit}
                 />
               }
-              title={draft.name}
-              more={[{ label: t("rightHand.card.dismiss"), onPress: dismiss }]}
-              disabled={busy}
             />
           ) : sent ? (
             <View style={styles.sent}>

@@ -2,16 +2,7 @@ import { useRoles, type VaultAccess, type VaultScope } from "@agenteschat/client
 import { type ReactNode, type Ref, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, TextInput, type TextInputInstance, type TextInputProps, View } from "react-native";
-import {
-  fieldText,
-  GROUPED_ROW,
-  GroupedField,
-  GroupedHeader,
-  GroupedList,
-  GroupedRow,
-  SecretInput,
-  Text,
-} from "@/ui";
+import { fieldText, GROUPED_ROW, GroupedField, GroupedHeader, GroupedList, GroupedRow, SecretInput, Text } from "@/ui";
 import { router } from "@/ui/navigation";
 import { closeAgentChoose, openAgentChoose } from "../agents/agent-choose";
 import { useColors, useDirectory, useOrgId } from "../shared/hooks";

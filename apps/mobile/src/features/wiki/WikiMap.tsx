@@ -279,7 +279,13 @@ function NightMap() {
           <Text variant="subhead" style={styles.dim} accessibilityLiveRegion="polite">
             {errorText(t, graph.error)}
           </Text>
-          <Button variant="secondary" size="sm" label={t("mobile.common.retry")} onPress={() => void graph.refetch()} />
+          <Button
+            variant="secondary"
+            size="sm"
+            centered
+            label={t("mobile.common.retry")}
+            onPress={() => void graph.refetch()}
+          />
         </View>
       ) : null}
       {(drawn ? scene.pages.length === 0 : map && map.stars.length === 0) ? (

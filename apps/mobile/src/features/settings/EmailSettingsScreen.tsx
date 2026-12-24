@@ -15,7 +15,16 @@ import type { TFunction } from "i18next";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
-import { EmptyState, GroupedHeader, GroupedList, GroupedRow, rowFace, SkeletonList, useRevealCount } from "@/ui";
+import {
+  confirmAction,
+  EmptyState,
+  GroupedHeader,
+  GroupedList,
+  GroupedRow,
+  rowFace,
+  SkeletonList,
+  useRevealCount,
+} from "@/ui";
 import { router } from "@/ui/navigation";
 import { EmailHealthNotice } from "../agents/AgentEmailScreen";
 import { useFailed } from "../routines/hooks";
@@ -23,7 +32,7 @@ import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useRefetchOnReturn } from "../shared/hooks";
 import { Loaded } from "../shared/parts";
-import { confirmAction, SettingsPage } from "./parts";
+import { SettingsPage } from "./parts";
 
 const openEmailDomain = () => router.push("/settings/email-domain");
 
@@ -153,7 +162,6 @@ export function EmailSettingsScreen() {
                       title: t("agentEmail.workspace.allOff.title"),
                       text: t("agentEmail.workspace.allOff.text"),
                       action: t("agentEmail.workspace.allOff.confirm"),
-                      cancel: t("common.cancel"),
                       onConfirm: () => setAll(false),
                     })
                   : setAll(true)

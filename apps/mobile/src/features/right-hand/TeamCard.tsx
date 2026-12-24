@@ -34,7 +34,7 @@ import { WAVE_SECONDS } from "@agenteschat/ui/agent/stickers";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { StickerCanvas } from "@/agent/StickerCanvas";
 import { useOrg } from "@/providers/org";
@@ -46,6 +46,7 @@ import {
   LineIcon,
   MEDIA_ROW,
   MediaRow,
+  Pressable,
   RISE_IN,
   Sheet,
   SheetBar,
@@ -63,6 +64,7 @@ import { useOpenDm } from "../new/useOpenDm";
 import { useFailed } from "../routines/hooks";
 import { proposedRoutineWhen } from "../routines/rule";
 import { useColors, useDirectory, useMeId, useWhen } from "../shared/hooks";
+import { showActionSheet } from "../shared/PickerSheet";
 import { tapHaptic } from "../shared/parts";
 import { openTeamAdjust } from "./TeamAdjustScreen";
 import { arrivalKeys, teamArrivals } from "./team-arrivals";
@@ -472,6 +474,21 @@ function TeamCardView({ message: m, card }: { message: Message; card: TeamPropos
             ) : null}
           </>
         }
+        menu={
+          decides || card.forUserId === meId
+            ? {
+                label: t("common.more"),
+                disabled: busy,
+                onPress: () =>
+                  showActionSheet(names, [
+                    {
+                      label: t("rightHand.card.dismiss"),
+                      onPress: () => team.deny.mutate(undefined, { onError: failed }),
+                    },
+                  ]),
+              }
+            : null
+        }
         foot={
           <AskFoot>
             <AskButtons
@@ -504,18 +521,6 @@ function TeamCardView({ message: m, card }: { message: Message; card: TeamPropos
                 ) : null
               }
               secondary={mapButton}
-              title={names}
-              more={
-                decides || card.forUserId === meId
-                  ? [
-                      {
-                        label: t("rightHand.card.dismiss"),
-                        onPress: () => team.deny.mutate(undefined, { onError: failed }),
-                      },
-                    ]
-                  : []
-              }
-              disabled={busy}
             />
           </AskFoot>
         }

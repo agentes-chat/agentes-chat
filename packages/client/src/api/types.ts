@@ -2085,6 +2085,8 @@ export interface Message {
   /** Client only, on a `failed` one the server refused: why (`sendFailureText`). */
   sendFailure?: { status: number; code: string; message: string; params?: Record<string, unknown> };
   createdAt: string;
+  /** When its words last changed (a routine's post of the day that was added to), null as posted. Absent: not said. */
+  editedAt?: string | null;
 }
 
 /** How an agent's question to another agent (`ask_agent`), or the work it handed it (`tell_agent`), ended. */
@@ -2423,6 +2425,8 @@ export type ChannelEvent =
   | { type: "block.state"; channelId: string; block: BlockState }
   /** A choice card was answered (ADR 0124). */
   | { type: "choices.updated"; channelId: string; choices: Choices }
+  /** A coding session named here started, stopped or asks something (ADR 0320): read it again. */
+  | { type: "coding.session"; channelId: string; sessionId: string }
   /** A suggested code session was opened, kept in the chat, or waits again (ADR 0215 §11): the reply's card. */
   | {
       type: "code.suggestion";
