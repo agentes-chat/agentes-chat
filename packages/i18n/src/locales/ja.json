@@ -11228,6 +11228,7 @@
       "weekly_other": "{{count}}週間ごと",
       "monthly_other": "{{count}}か月ごと",
       "monthDay": "{{every}}、{{day}}日",
+      "monthDays": "{{every}}、{{days}}日",
       "lastDay": "{{every}}、最終日",
       "nth": "{{every}}、{{nth}}{{weekday}}",
       "lastBusiness": "{{every}}、最終平日",

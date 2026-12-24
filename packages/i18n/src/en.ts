@@ -12818,6 +12818,7 @@ export const en = {
       monthly_one: "Every month",
       monthly_other: "Every {{count}} months",
       monthDay: "{{every}} on day {{day}}",
+      monthDays: "{{every}} on days {{days}}",
       lastDay: "{{every}} on the last day",
       nth: "{{every}} on the {{nth}} {{weekday}}",
       lastBusiness: "{{every}} on the last weekday",

@@ -11628,6 +11628,7 @@
       "monthly_one": "Her ay",
       "monthly_other": "{{count}} ayda bir",
       "monthDay": "{{every}}, ayın {{day}}. günü",
+      "monthDays": "{{every}}, ayın {{days}}. günleri",
       "lastDay": "{{every}}, ayın son günü",
       "nth": "{{every}}, ayın {{nth}} {{weekday}} günü",
       "lastBusiness": "{{every}}, ayın son iş günü",

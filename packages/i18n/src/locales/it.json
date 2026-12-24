@@ -12131,6 +12131,7 @@
       "monthly_many": "Ogni {{count}} mesi",
       "monthly_other": "Ogni {{count}} mesi",
       "monthDay": "{{every}} il giorno {{day}}",
+      "monthDays": "{{every}} nei giorni {{days}}",
       "lastDay": "{{every}} l'ultimo giorno",
       "nth": "{{every}} il {{nth}} {{weekday}}",
       "lastBusiness": "{{every}} l'ultimo giorno feriale",

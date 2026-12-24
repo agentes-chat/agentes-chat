@@ -12468,6 +12468,7 @@ export const ptBR = {
       monthly_one: "Todo mês",
       monthly_other: "A cada {{count}} meses",
       monthDay: "{{every}} no dia {{day}}",
+      monthDays: "{{every}} nos dias {{days}}",
       lastDay: "{{every}} no último dia",
       nth: "{{every}} na {{nth}} {{weekday}}",
       lastBusiness: "{{every}} no último dia útil",

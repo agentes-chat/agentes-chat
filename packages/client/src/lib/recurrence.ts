@@ -7,6 +7,27 @@ import { timezoneName } from "./routines";
 
 const POSITIONED = /^([+-]?\d+)?(MO|TU|WE|TH|FR|SA|SU)$/;
 
+/**
+ * The days of the year a yearly rule names. One day is the rule's start (the next one from there), which the form shows
+ * and changes. Several, or one whose years count from another year's start, stay named.
+ */
+function yearDays(r: ApiRule, start: string): Pick<RecurrenceRule, "start" | "byMonth" | "byMonthDay"> {
+  if (r.freq !== "yearly" || !(r.byMonth?.length || r.byMonthDay?.length)) return { start };
+  const [y = 0, m = 1, d = 1] = start.split("-").map(Number);
+  const byMonth = r.byMonth?.length ? r.byMonth : [m];
+  const byMonthDay = r.byMonthDay?.length ? r.byMonthDay : [d];
+  const [month = 1, ...months] = byMonth;
+  const [day = 1, ...days] = byMonthDay;
+  // Eight years on: February 29 skips a century's year.
+  for (let year = y; !months.length && !days.length && year <= y + 8; year++) {
+    const on = toYmd(new Date(year, month - 1, day));
+    if (Number(on.slice(8)) !== day || on < start) continue;
+    if (year === y || !r.start || (r.interval ?? 1) === 1) return { start: on };
+    break;
+  }
+  return { start, byMonth, byMonthDay };
+}
+
 /** The rule the API sends (positions like "2TU" in `byWeekday`) as the form's. */
 export function fromApiRule(r: ApiRule, fallbackStart: string): RecurrenceRule {
   let bySetPos = r.bySetPos ?? undefined;
@@ -20,11 +41,11 @@ export function fromApiRule(r: ApiRule, fallbackStart: string): RecurrenceRule {
     freq: r.freq,
     interval: Math.max(1, r.interval ?? 1),
     ...(byWeekday.length ? { byWeekday } : {}),
-    ...(r.byMonthDay?.length && !(r.freq === "yearly") ? { byMonthDay: r.byMonthDay } : {}),
+    ...(r.byMonthDay?.length && r.freq !== "yearly" ? { byMonthDay: r.byMonthDay } : {}),
     ...(bySetPos ? { bySetPos } : {}),
     times: r.times?.length ? r.times : ["09:00"],
     timezone: r.timezone,
-    start: r.start ?? fallbackStart,
+    ...yearDays(r, r.start ?? fallbackStart),
     until: r.until ?? null,
     count: r.count ?? null,
   };
@@ -44,6 +65,7 @@ export function toApiRule(rule: RecurrenceRule): ApiRule {
   if (rule.freq === "monthly" && rule.bySetPos && rule.byWeekday?.length === 1)
     return { ...base, byWeekday: [`${rule.bySetPos}${rule.byWeekday[0]}`] };
   if (rule.freq === "yearly") {
+    if (rule.byMonth?.length) return { ...base, byMonth: rule.byMonth, byMonthDay: rule.byMonthDay };
     const [, m, d] = rule.start.split("-").map(Number);
     return { ...base, byMonth: [m ?? 1], byMonthDay: [d ?? 1] };
   }
@@ -84,6 +106,19 @@ export const dayMonth = (locale: string, ymd: string) => {
   const [y, m, d] = ymd.split("-").map(Number);
   return dateFormat(locale, { day: "numeric", month: "long" }).format(new Date(y ?? 2000, (m ?? 1) - 1, d ?? 1));
 };
+
+/** The days a yearly rule runs on: "15 de outubro", "1 de janeiro e 1 de julho". */
+export function yearlyDates(t: TFunction, locale: string, rule: RecurrenceRule): string {
+  if (!rule.byMonth?.length) return dayMonth(locale, rule.start);
+  const dates = rule.byMonth.flatMap((m) => {
+    const last = new Date(2024, m, 0).getDate();
+    return (rule.byMonthDay ?? []).map((d) => (d < 0 ? last + 1 + d : d)).flatMap((d) => (d <= last ? [[m, d]] : []));
+  });
+  return joinNames(
+    dates.map(([m, d]) => dayMonth(locale, `2024-${m}-${d}`)),
+    t,
+  );
+}
 
 /** "31/12" (with the year when it isn't this one). */
 const shortDate = (locale: string, ymd: string, now = new Date()) => {
@@ -150,13 +185,19 @@ function cadence(t: TFunction, locale: string, rule: RecurrenceRule, now: Date):
                 weekday: t(`recurrence.wd.${rule.byWeekday[0] as Weekday}.long`),
               });
       } else {
-        const d = rule.byMonthDay?.[0] ?? Number(rule.start.slice(8, 10));
-        head = d === -1 ? t("recurrence.s.lastDay", { every }) : t("recurrence.s.monthDay", { every, day: d });
+        const list = rule.byMonthDay?.length ? rule.byMonthDay : [Number(rule.start.slice(8, 10))];
+        const names = list.map((d) => (d === -1 ? t("recurrence.last") : String(d)));
+        head =
+          list.length > 1
+            ? t("recurrence.s.monthDays", { every, days: joinNames(names, t) })
+            : list[0] === -1
+              ? t("recurrence.s.lastDay", { every })
+              : t("recurrence.s.monthDay", { every, day: list[0] });
       }
       break;
     }
     case "yearly":
-      head = t("recurrence.s.yearly", { count: n, date: dayMonth(locale, rule.start) });
+      head = t("recurrence.s.yearly", { count: n, date: yearlyDates(t, locale, rule) });
       break;
   }
   const times = [...rule.times].sort();
@@ -205,6 +246,10 @@ function cronWords(t: TFunction, locale: string, cron: string): string | null {
   // Its days, read as an hourly cron's: none for days of the month or months.
   const on = cronRule(["0", "*", ...day].join(" "), "");
   if (!on || !minutes.length || (step && every > 1) || (first && !last && !hourStep)) return null;
+  // A step that doesn't divide the hour or the day, or that runs once in it, isn't "every N" across its end.
+  if (step && (60 % step || start >= step)) return null;
+  if (hourStep && !last && 24 % every) return null;
+  if (!step && first && Number(first) + every > Number(last ?? 23)) return null;
   const clock = (hour: number, minute = 0) => clockOf(locale, `${hour}:${minute}`);
   const from = first && clock(Number(first), minutes[0]);
   const parts = [step ? t("recurrence.s.minutely", { count: step }) : t("recurrence.s.hourly", { count: every })];

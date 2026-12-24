@@ -11279,6 +11279,7 @@
       "weekly_other": "Setiap {{count}} minggu",
       "monthly_other": "Setiap {{count}} bulan",
       "monthDay": "{{every}} pada tanggal {{day}}",
+      "monthDays": "{{every}} pada tanggal {{days}}",
       "lastDay": "{{every}} pada hari terakhir",
       "nth": "{{every}} pada {{weekday}} {{nth}}",
       "lastBusiness": "{{every}} pada hari kerja terakhir",

@@ -49,7 +49,21 @@ describe("a schedule kept as a cron, in the reader's words", () => {
     ["15,45 9 * * *", "`15,45 9 * * *`"],
     ["15,45 9-18 1 * *", "`15,45 9-18 1 * *`"],
     ["0-30 * * * *", "`0-30 * * * *`"],
-  ])("%s", (cron, words) => {
+    // Nor these: a step that doesn't divide the hour or the day, or that runs once in it, isn't "every N".
+    ...[
+      "*/45 9-17 * * *",
+      "50/15 * * * *",
+      "*/90 * * * *",
+      "0,30 */5 * * *",
+      "0 5/5 * * *",
+      "0 23/2 * * *",
+      "0 9-10/5 * * *",
+    ].map((cron) => [cron, `\`${cron}\``]),
+    // Its own days, never today's.
+    ["0 10 30 12 *", "Todo ano em 30 de dezembro, às 10:00"],
+    ["0 9 1 1,7 *", "Todo ano em 1 de janeiro e 1 de julho, às 09:00"],
+    ["0 9 1,15 * *", "Todo mês nos dias 1 e 15, às 09:00"],
+  ])("%s", (cron = "", words = "") => {
     expect(said(cron)).toBe(words);
   });
 
@@ -203,6 +217,23 @@ describe("rule ⇄ sentence ⇄ API", () => {
       byMonth: [3],
       byMonthDay: [15],
     });
+  });
+
+  test("a yearly rule with no start keeps its days through the form", () => {
+    const yearly = (byMonth: number[], byMonthDay: number[]) =>
+      fromApiRule({ freq: "yearly", byMonth, byMonthDay, times: ["10:00"], timezone: SP }, "2026-12-24");
+    const one = yearly([12], [30]);
+    expect(one.start).toBe("2026-12-30");
+    expect(toApiRule({ ...one, times: ["11:00"] })).toMatchObject({ byMonth: [12], byMonthDay: [30] });
+    expect(yearly([1], [5]).start).toBe("2027-01-05");
+    expect(yearly([2], [29]).start).toBe("2028-02-29");
+    const two = yearly([1, 7], [1]);
+    expect(toApiRule({ ...two, times: ["11:00"] })).toMatchObject({ byMonth: [1, 7], byMonthDay: [1] });
+    expect(local(two, "2026-12-24T00:00:00-03:00")).toEqual([
+      "2027-01-01 10:00",
+      "2027-07-01 10:00",
+      "2028-01-01 10:00",
+    ]);
   });
 
   test("next occurrences are formatted in the rule's zone", () => {

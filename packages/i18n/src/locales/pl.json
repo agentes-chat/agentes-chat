@@ -12526,6 +12526,7 @@
       "monthly_many": "Co {{count}} miesięcy",
       "monthly_other": "Co {{count}} miesiące",
       "monthDay": "{{every}}, dnia {{day}}",
+      "monthDays": "{{every}}, w dniach {{days}}",
       "lastDay": "{{every}}, ostatniego dnia",
       "nth": "{{every}}, {{nth}} {{weekday}}",
       "lastBusiness": "{{every}}, w ostatni dzień roboczy",

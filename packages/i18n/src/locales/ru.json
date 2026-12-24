@@ -12488,6 +12488,7 @@
       "monthly_many": "Каждые {{count}} месяцев",
       "monthly_other": "Каждые {{count}} месяца",
       "monthDay": "{{every}}, {{day}}-го числа",
+      "monthDays": "{{every}}, {{days}} числа",
       "lastDay": "{{every}}, в последний день",
       "nth": "{{every}}, {{nth}} {{weekday}}",
       "lastBusiness": "{{every}}, в последний будний день",

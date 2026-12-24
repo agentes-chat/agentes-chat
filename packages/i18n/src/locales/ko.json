@@ -11222,6 +11222,7 @@
       "weekly_other": "{{count}}주마다",
       "monthly_other": "{{count}}개월마다",
       "monthDay": "{{every}} {{day}}일",
+      "monthDays": "{{every}} {{days}}일",
       "lastDay": "{{every}} 마지막 날",
       "nth": "{{every}} {{nth}} {{weekday}}",
       "lastBusiness": "{{every}} 마지막 평일",

@@ -11269,6 +11269,7 @@
       "weekly_other": "每 {{count}} 周",
       "monthly_other": "每 {{count}} 个月",
       "monthDay": "{{every}}的第 {{day}} 天",
+      "monthDays": "{{every}}的第 {{days}} 天",
       "lastDay": "{{every}}的最后一天",
       "nth": "{{every}}的{{nth}}{{weekday}}",
       "lastBusiness": "{{every}}的最后一个工作日",

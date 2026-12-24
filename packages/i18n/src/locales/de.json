@@ -11694,6 +11694,7 @@
       "monthly_one": "Jeden Monat",
       "monthly_other": "Alle {{count}} Monate",
       "monthDay": "{{every}} am {{day}}.",
+      "monthDays": "{{every}} an den Tagen {{days}}",
       "lastDay": "{{every}} am letzten Tag",
       "nth": "{{every}} am {{nth}} {{weekday}}",
       "lastBusiness": "{{every}} am letzten Werktag",
