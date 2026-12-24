@@ -23,7 +23,8 @@ import { type AgentAddress, agentMailFor } from "./addresses";
 import { isGoneThread } from "./domains";
 import { type AgentMailItem, distinctAddresses, forWriterOf, mailLines, teammatesAt } from "./ingest";
 import { answersTooFast, emailHealth, OUTGOING, recipientsSql, sendLimitReached } from "./limits";
-import { checksLine, ownMailNow, setAside } from "./self";
+import { checksForYou } from "./prompt";
+import { ASIDE_UNTOLD, checksLine, ownMailNow, setAside } from "./self";
 import {
   answeredSince,
   everyone,
@@ -230,10 +231,15 @@ function ownMailTools(o: {
           .orderBy(desc(agentMailItems.at))
           .limit(typeof input.limit === "number" ? input.limit : 10);
         const own = await ownMailNow(db, { id: agentId, orgId });
-        // Whatever it looked for: a match would tell something of what they say.
+        // Whatever words it looked for: a match would tell something of what they say.
         const aside = tellsAside
-          ? await setAside(db, agentId, gte(agentMailItems.at, since ?? new Date(Date.now() - ASIDE_MS)))
-          : null;
+          ? await setAside(
+              db,
+              agentId,
+              gte(agentMailItems.at, since ?? new Date(Date.now() - ASIDE_MS)),
+              str(input.from).trim(),
+            )
+          : ASIDE_UNTOLD;
         const found = items.map((item) => `Thread id: ${item.threadId ?? "none yet"}\n${checked(item, snippet(item))}`);
         return {
           content: [own, ...(found.length > 0 ? found : ["No emails found."]), aside].filter(Boolean).join("\n\n"),
@@ -261,7 +267,7 @@ function ownMailTools(o: {
               .limit(THREAD_EMAILS);
         if (newest.length === 0) return { content: "There is no such thread here.", isError: true };
         const max = Math.max(1000, Math.min(EMAIL_CHARS, Math.floor(THREAD_CHARS / newest.length)));
-        const emails = newest.reverse().map((item) => checked(item, shown(item, max)));
+        const emails = newest.reverse().map((item) => checked(item, shown(item, max), stranger));
         const aside = tellsAside ? await setAside(db, agentId, eq(agentMailItems.threadId, threadId)) : null;
         return { content: [...emails, ...(aside ? [aside] : [])].join("\n\n") };
       },
@@ -467,8 +473,8 @@ function ownMailTools(o: {
 const level = (ctx: ToolContext) => approvalsLevelOf(ctx.db, ctx.orgId, ctx.agentId);
 
 /** An email for the model with what its checks found above it; the agent's own as it is. */
-const checked = (item: AgentMailItem, text: string) =>
-  item.direction === "in" ? `${checksLine(item)}\n${text}` : text;
+const checked = (item: AgentMailItem, text: string, stranger = false) =>
+  item.direction === "in" ? `${stranger ? checksForYou(checksLine(item)) : checksLine(item)}\n${text}` : text;
 
 /** A search result: enough of the text to hold a code. */
 const snippet = (item: AgentMailItem) =>
