@@ -1,6 +1,14 @@
 import { DropdownMenu } from "radix-ui";
-import { type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useInsertionEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { cx } from "../cx";
 import { EDGE_ROOM } from "../floating";
 import { PHONE_QUERY, useMatchMedia, useSideWithRoom } from "../hooks/useMatchMedia";
@@ -15,8 +23,21 @@ import { ScrollArea } from "./ScrollArea";
 /** The room Radix leaves a dropdown on its side: `.ac-menu--dropdown`'s height cap. */
 const ROOM = "--radix-dropdown-menu-content-available-height";
 
-/** Behind an open menu or select, over the page and any dialog it opened from: the press that closes it reaches nothing. */
-export const MenuScrim = () => createPortal(<div className="ac-menu__scrim" />, document.body);
+/**
+ * Behind an open menu or select, over the page and any dialog it opened from: the press that closes it reaches nothing.
+ * No React portal: a press on one goes up to whatever holds the menu, where a row would open and a bar that stops
+ * presses would keep the menu from closing. An insertion effect runs before the list is put in the body: on one layer,
+ * what comes later is on top.
+ */
+export function MenuScrim() {
+  useInsertionEffect(() => {
+    const sheet = document.createElement("div");
+    sheet.className = "ac-menu__scrim";
+    document.body.append(sheet);
+    return () => sheet.remove();
+  }, []);
+  return null;
+}
 
 /** Dropdown menu (Radix DropdownMenu: arrow keys, typeahead, Esc, focus return). */
 export function Menu({

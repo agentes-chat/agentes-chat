@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, mock, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { setupDom } from "../testing/dom";
 
@@ -36,6 +36,27 @@ test("an open menu or select has a sheet over the page and under it, gone once c
     expect(body().queryByRole(list)).toBeNull();
   }
   expect(scrim()).toBeNull();
+});
+
+test("a press on the sheet closes the menu inside a bar that stops presses, and never presses the row that holds it", async () => {
+  const pressed = mock();
+  render(
+    // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: a row pressed as a whole
+    <div onPointerDown={(e) => e.stopPropagation()} onClick={pressed}>
+      <Menu trigger={<Button>Shapes</Button>}>
+        <MenuItem>Circle</MenuItem>
+      </Menu>
+    </div>,
+  );
+  await press(body().getByRole("button", { name: "Shapes" }), "Enter");
+  const sheet = scrim() as Element;
+  await act(async () => {
+    fireEvent.click(sheet);
+    fireEvent.pointerDown(sheet, { button: 0, pointerType: "mouse" });
+  });
+  await act(() => new Promise((r) => setTimeout(r, 0)));
+  expect(body().queryByRole("menu")).toBeNull();
+  expect(pressed).not.toHaveBeenCalled();
 });
 
 test("the body ignores Radix's pointer-events lock, which restyles every element of the page", () => {
