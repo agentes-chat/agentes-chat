@@ -866,7 +866,7 @@ html:not([data-pointer]) .rq__choice-linked > .rq__choice:focus-visible::after {
 /* In line with the answer's words, past its key and the gap after it, and as close under them as any other answer's
    line: the key is 2 taller than their line. */
 .rq__choice-linked > .rq__choice-detail {
-  margin-top: -2px;
+  translate: 0 -2px;
   padding: 0 12px 8px 44px;
   overflow-wrap: anywhere;
 }
