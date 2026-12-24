@@ -1068,6 +1068,7 @@ describe("a card whose page doesn't come never stays on Opening", () => {
     // Someone else holds the page there now: it opened, and no frame comes to this viewer.
     await act(async () => socket.push({ ...status, hidden: true }));
     expect(cover()).not.toContain(missing);
+    await act(async () => socket.push(status));
 
     await refuse({ message: "Browser is turned off on this computer (its owner can turn it on from agentes.chat)" });
     expect(cover()).toContain("O navegador da Ada está desligado no Servidor");
