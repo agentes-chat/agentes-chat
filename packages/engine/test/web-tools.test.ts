@@ -42,7 +42,9 @@ function web(routes: Record<string, () => Response>, extra: Parameters<typeof cr
     if (!found) throw new Error(name);
     return found;
   };
-  return { asked, run: async (name: string, input: Record<string, unknown>) => (await tool(name)).execute(input, ctx) };
+  const run = async (name: string, input: Record<string, unknown>, as: Partial<ToolContext> = {}) =>
+    (await tool(name)).execute(input, { ...ctx, ...as });
+  return { asked, run };
 }
 
 describe("web_search", () => {
@@ -160,6 +162,37 @@ describe("web_search", () => {
     expect((await none.run("web_search", { query: "x" })).data).toMatchObject({ provider: "duckduckgo" });
   });
 
+  test("searches made together take turns in the agent's one browser; a canceled run's never open it", async () => {
+    const opened: string[] = [];
+    let open = 0;
+    let most = 0;
+    const stop = new AbortController();
+    const w = web(
+      {},
+      {
+        browser: async (_ctx, url) => {
+          opened.push(new URL(url).searchParams.get("q") ?? "");
+          most = Math.max(most, ++open);
+          await Bun.sleep(5);
+          open--;
+          if (opened.length === 3) stop.abort();
+          return { text: "x https://a.example.com/", url };
+        },
+      },
+    );
+    const all = await Promise.all(
+      ["a", "b", "c", "d"].map((query) => w.run("web_search", { query }, { signal: stop.signal })),
+    );
+    expect(most).toBe(1);
+    expect(opened).toEqual(["a", "b", "c"]);
+    expect(all.map((r) => (r.data as { provider: string | null }).provider)).toEqual([
+      "browser",
+      "browser",
+      "browser",
+      null,
+    ]);
+  });
+
   test("an engine's page with no other site's address on it is no results page: the next engine is tried", async () => {
     // A bot page with the engine's own frame alone: its search box, its menus, its footer, not one result.
     const frame = (engine: string) =>
@@ -260,6 +293,14 @@ describe("web_fetch", () => {
 
     // Every call after the first reads the same download.
     expect(w.asked).toEqual([url]);
+  });
+
+  test("ten pages read together are all still at hand for the parts read next", async () => {
+    const w = web({ "https://site.example.com/": () => new Response(`${"a".repeat(25_000)} end`) });
+    const pages = Array.from({ length: 10 }, (_, i) => `https://site.example.com/${i}`);
+    await Promise.all(pages.map((url) => w.run("web_fetch", { url })));
+    for (const url of pages) await w.run("web_fetch", { url, offset: 20_000 });
+    expect(w.asked).toHaveLength(10);
   });
 
   test("find: whole words, any accents, and the rare words win over the common ones", async () => {

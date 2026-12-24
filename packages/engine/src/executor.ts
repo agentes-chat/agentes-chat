@@ -614,6 +614,7 @@ import {
   wakeNextInLine,
   wakePlanWaits,
 } from "./usage-pause";
+import { WEB_READ_TOOLS } from "./web-tools";
 import { recordWikiReads, retrieveWikiForRun } from "./wiki";
 import { RESTRICTED_HERE, sendHeldToDm } from "./wiki-dm";
 import { withWikiLinks } from "./wiki-links";
@@ -665,6 +666,8 @@ const ASKED_GRACE_MS = 250;
 const DECIDED_LINE_MAX = 2000;
 /** How many reads of one turn run at once (`readsOnly`): a connected app's rate limit meets a few, not a burst. */
 const PARALLEL_READS = 4;
+/** The same when they all read the public web: each page is another site's (ADR 0109, addendum of 2026-12-24). */
+const PARALLEL_WEB_READS = 10;
 /** How many apps a reply's `meta.work.calls` names: its closed block stacks only a few logos. */
 const WORK_CALLS = 12;
 /**
@@ -7928,7 +7931,8 @@ async function executeRunInner(
         for (const group of groups) {
           // Canceled during a tool, or the server is shutting down: the rest never run.
           if (signal.aborted) break;
-          const ran = await mapInBatches(group, PARALLEL_READS, async (use) => {
+          const atOnce = group.every((use) => WEB_READ_TOOLS.has(use.name)) ? PARALLEL_WEB_READS : PARALLEL_READS;
+          const ran = await mapInBatches(group, atOnce, async (use) => {
             if (signal.aborted) return null;
             try {
               const outcome = await invokeWithChip(toolScope, use);

@@ -34,6 +34,8 @@ export const WEB_FETCH_TOOL = "web_fetch";
  * shows the model the first ones' thumbnails, fetched through the same guard as a picture.
  */
 export const IMAGE_SEARCH_TOOL = "image_search";
+/** The tools here that only read the public web: an agent may call several of them at the same time. */
+export const WEB_READ_TOOLS: ReadonlySet<string> = new Set([WEB_SEARCH_TOOL, WEB_FETCH_TOOL, IMAGE_SEARCH_TOOL]);
 /**
  * A picture from the public web shown in the conversation (ADR 0217): the server downloads it through the same guard
  * as a live file's picture and saves it as a picture file where the run posts, so it goes on the reply as a picture
@@ -110,8 +112,32 @@ const MAX_PAGE_CHARS = 20_000;
 const FIND_CONTEXT = 300;
 const FIND_PASSAGES = 6;
 const MAX_REDIRECTS = 5;
-const RECENT_PAGES = 8;
+/** Text of recent pages kept in all, in characters: many ordinary pages, or a few of the largest. */
+const RECENT_CHARS = 16_000_000;
 const RECENT_PAGE_MS = 5 * 60_000;
+
+/** Searches one run makes at once on DuckDuckGo's page: a burst from one address gets a bot check. */
+const DUCKDUCKGO_AT_ONCE = 4;
+
+/** Runs at most `size` works at once for each key; the others wait their turn, and one canceled meanwhile never starts. */
+function atMost(size: number) {
+  const lines = new Map<string, { running: number; waiting: (() => void)[] }>();
+  return async <T>(key: string, signal: AbortSignal | undefined, work: () => Promise<T>): Promise<T> => {
+    const line = lines.get(key) ?? { running: 0, waiting: [] };
+    lines.set(key, line);
+    if (line.running < size) line.running++;
+    // Whoever ends hands its place over, so `running` stays as it is.
+    else await new Promise<void>((go) => line.waiting.push(go));
+    try {
+      signal?.throwIfAborted();
+      return await work();
+    } finally {
+      const next = line.waiting.shift();
+      if (next) next();
+      else if (--line.running === 0) lines.delete(key);
+    }
+  };
+}
 
 type Page = { ok: true; text: string; url: string; status: number; partial: boolean };
 const USER_AGENT = "Mozilla/5.0 (compatible; agentes.chat; +https://agentes.chat)";
@@ -388,40 +414,45 @@ export function createWebToolSource(deps: WebToolDeps = {}): ToolSource {
       },
     });
   }
+  const duckDuckGoLine = atMost(DUCKDUCKGO_AT_ONCE);
   providers.push({
     id: "duckduckgo",
-    async search(query, _limit, ctx) {
-      const open = await lentFirst(ctx.orgId, http);
-      const res = await open(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`, {
-        headers: { "user-agent": USER_AGENT, accept: "text/html" },
-        signal: timeout(ctx.signal),
-      });
-      const html = await res.text();
-      if (!res.ok || blockedPage(html)) throw new Error(res.ok ? "showed a bot check" : `answered ${res.status}`);
-      return { results: parseDuckDuckGoHtml(html) };
-    },
+    search: (query, _limit, ctx) =>
+      duckDuckGoLine(ctx.runId, ctx.signal, async () => {
+        const open = await lentFirst(ctx.orgId, http);
+        const res = await open(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`, {
+          headers: { "user-agent": USER_AGENT, accept: "text/html" },
+          signal: timeout(ctx.signal),
+        });
+        const html = await res.text();
+        if (!res.ok || blockedPage(html)) throw new Error(res.ok ? "showed a bot check" : `answered ${res.status}`);
+        return { results: parseDuckDuckGoHtml(html) };
+      }),
   });
 
   const browser = deps.browser;
   if (browser) {
+    // One tab, watched by people: two searches at once would open over each other.
+    const browserLine = atMost(1);
     providers.push({
       id: "browser",
-      async search(query, _limit, ctx) {
-        const q = encodeURIComponent(query);
-        for (const engine of [
-          `https://www.google.com/search?q=${q}`,
-          `https://www.bing.com/search?q=${q}`,
-          `https://html.duckduckgo.com/html/?q=${q}`,
-        ]) {
-          const page = await browser(ctx, engine);
-          if (!page) throw new Error("no browser for this agent");
-          const wall = blockedPage(page.text) || /\/sorry\/|\/\/consent\./.test(page.url ?? "");
-          if (!wall && listsResults(page.text, engine)) {
-            return { page: page.text, url: page.url ?? engine };
+      search: (query, _limit, ctx) =>
+        browserLine(ctx.agentId, ctx.signal, async () => {
+          const q = encodeURIComponent(query);
+          for (const engine of [
+            `https://www.google.com/search?q=${q}`,
+            `https://www.bing.com/search?q=${q}`,
+            `https://html.duckduckgo.com/html/?q=${q}`,
+          ]) {
+            const page = await browser(ctx, engine);
+            if (!page) throw new Error("no browser for this agent");
+            const wall = blockedPage(page.text) || /\/sorry\/|\/\/consent\./.test(page.url ?? "");
+            if (!wall && listsResults(page.text, engine)) {
+              return { page: page.text, url: page.url ?? engine };
+            }
           }
-        }
-        throw new Error("no search engine showed results in the browser (a captcha, a block or an empty page)");
-      },
+          throw new Error("no search engine showed results in the browser (a captcha, a block or an empty page)");
+        }),
     });
   }
   const record = (ctx: ToolContext, model: string) =>
@@ -504,7 +535,7 @@ export function createWebToolSource(deps: WebToolDeps = {}): ToolSource {
     scope: "",
     external: true,
     description:
-      "Read a public web page or file by its address (GET only): its text, 20,000 characters a call. For a long page, `find` is cheaper than reading it all. When a site blocks you or shows a captcha, try another source or a search.",
+      "Read a public web page or file by its address (GET only): its text, 20,000 characters a call. To read several pages, call it for all of them in the same step, up to 10: they open at the same time. For a long page, `find` is cheaper than reading it all. When a site blocks you or shows a captcha, try another source or a search.",
     inputSchema: {
       type: "object",
       properties: {
@@ -543,8 +574,13 @@ export function createWebToolSource(deps: WebToolDeps = {}): ToolSource {
         page = got;
         recentPages.delete(key);
         recentPages.set(key, { at: Date.now(), page });
-        // ponytail: bounded by count, not size (8 pages of at most 2 MB of text); weigh by length if memory matters.
-        for (const old of recentPages.keys()) if (recentPages.size > RECENT_PAGES) recentPages.delete(old);
+        let total = 0;
+        for (const { page: p } of recentPages.values()) total += p.text.length;
+        for (const [old, { page: p }] of recentPages) {
+          if (total <= RECENT_CHARS) break;
+          recentPages.delete(old);
+          total -= p.text.length;
+        }
       }
       const line = ctx.background && find && !offset && !page.partial ? uniquePageLine(page.text, find) : null;
       // A routine's script reads the whole text, a JSON answer whole for its `json()` (ADR 0317); a model an excerpt.
