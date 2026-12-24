@@ -35,11 +35,9 @@ const finished = new Set(["completed", "failed", "cancelled", "interrupted"]);
 /** Its position is read again until it settles: T3 updates an item in place. */
 export const unsettled = (item: T3Item) => !!item.status && !finished.has(item.status);
 
-const oneLine = (text: string) =>
-  text
-    .replace(/[\p{Cc}\p{Cf}\s]+/gu, " ")
-    .trim()
-    .replaceAll("@", "@\u200b");
+const oneLine = (text: string) => text.replace(/[\p{Cc}\p{Cf}\s]+/gu, " ").trim();
+/** A path whole: it is what opens the file. */
+const pathLabel = (raw: string, root?: string | null) => cutText(redactCommon(oneLine(projectFile(raw, root))), 400);
 /** One line, without credentials, whole words. */
 function label(text: string | null | undefined) {
   const line = redactCommon(oneLine(text ?? ""));
@@ -52,7 +50,10 @@ export const stepBody = (text: string) =>
 
 /** Inside the project, its path there. Anywhere else a folder of the computer stays private: the name alone. */
 export function projectFile(raw: string, root: string | null | undefined): string {
-  const path = raw.trim().replaceAll("\\", "/").replace(/^"(.*)"$/, "$1");
+  const path = raw
+    .trim()
+    .replaceAll("\\", "/")
+    .replace(/^"(.*)"$/, "$1");
   const base = root?.replaceAll("\\", "/").replace(/\/+$/, "");
   if (base && path.startsWith(`${base}/`)) return path.slice(base.length + 1);
   if (/^(?:\/|~|[a-z]:\/|\.\.\/)/i.test(path)) return path.split("/").filter(Boolean).at(-1) ?? "";
@@ -101,7 +102,8 @@ function pieces(command: string) {
   return out.filter((p) => p.text);
 }
 
-const words = (text: string) => [...text.matchAll(/"((?:[^"\\]|\\.)*)"|'([^']*)'|(\S+)/g)].map((m) => m[1] ?? m[2] ?? m[3] ?? "");
+const words = (text: string) =>
+  [...text.matchAll(/"((?:[^"\\]|\\.)*)"|'([^']*)'|(\S+)/g)].map((m) => m[1] ?? m[2] ?? m[3] ?? "");
 const quiet = /^(?:cd|export|set|source|pushd|popd|true|echo|sleep|mkdir|:)\b/;
 
 /**
@@ -120,7 +122,7 @@ export function readCommand(input: string, root?: string | null, described?: str
   const plain = args.filter((a) => !a.startsWith("-") && !/^\d*[<>]/.test(a));
   if (/^(?:cat|head|tail|nl|bat|less|sed)$/.test(name) && !args.includes("-i") && !text.includes("<<")) {
     const file = plain.at(-1);
-    if (file && /[./]/.test(file) && !/^\d/.test(file)) return { kind: "read", label: label(projectFile(file, root)) };
+    if (file && /[./]/.test(file) && !/^\d/.test(file)) return { kind: "read", label: pathLabel(file, root) };
   }
   if (/^(?:rg|grep|egrep|ag|fgrep)$/.test(name) || (name === "git" && args[0] === "grep")) {
     const asked = name === "git" ? plain[1] : plain[0];
@@ -131,11 +133,15 @@ export function readCommand(input: string, root?: string | null, described?: str
   // The agent's own few words beat a long command.
   if (short.length > 60 && described?.trim()) return { kind: "run", label: label(described) };
   const shown = root ? short.replaceAll(`${root.replace(/\/+$/, "")}/`, "") : short;
-  return { kind: "run", label: label(shown.replaceAll(/(?<=^|\s)\/(?:home|Users|root|tmp|var|private)\/\S*\/([^\s/]+)/g, "$1")) };
+  return {
+    kind: "run",
+    label: label(shown.replaceAll(/(?<=^|\s)\/(?:home|Users|root|tmp|var|private)\/\S*\/([^\s/]+)/g, "$1")),
+  };
 }
 
 /** Tools that only organize the agent's own turn. */
-const own = /^(?:TodoWrite|ToolSearch|ExitPlanMode|EnterPlanMode|Skill|BashOutput|KillShell|TaskOutput|TaskStop|ScheduleWakeup|update_plan|write_stdin)$/;
+const own =
+  /^(?:TodoWrite|ToolSearch|ExitPlanMode|EnterPlanMode|Skill|BashOutput|KillShell|TaskOutput|TaskStop|ScheduleWakeup|update_plan|write_stdin)$/;
 
 function dynamicTool(item: T3Item, root?: string | null): Did | null {
   const json = item.text ?? "";
@@ -145,7 +151,7 @@ function dynamicTool(item: T3Item, root?: string | null): Did | null {
   const input = json.split(/\n {2}"output"\s*:/)[0] ?? "";
   const path = field(input, "file_path", "notebook_path", "path");
   if (/^(?:Read|NotebookRead|read_file|view_image)$/i.test(tool))
-    return { kind: "read", label: label(projectFile(path ?? item.title ?? "", root)) };
+    return { kind: "read", label: pathLabel(path ?? item.title ?? "", root) };
   if (/^(?:Grep|Glob|LS|list_dir|grep_files)$/i.test(tool))
     return { kind: "search", label: label(field(input, "pattern", "query") ?? projectFile(path ?? "", root)) };
   if (/^(?:WebFetch|WebSearch|web_search|open_page)$/i.test(tool)) {
@@ -154,7 +160,11 @@ function dynamicTool(item: T3Item, root?: string | null): Did | null {
     return { kind: "web", label: label(field(input, "query") ?? site) };
   }
   if (/^(?:Task|Agent|spawn_agent)$/.test(tool)) return { kind: "agent", label: label(field(input, "description")) };
-  const name = tool.replace(/^mcp__(.+?)__/, "").split("/").at(-1) ?? "";
+  const name =
+    tool
+      .replace(/^mcp__(.+?)__/, "")
+      .split("/")
+      .at(-1) ?? "";
   if (/^(?:create_pull_request|pull_request_create)$/.test(name)) return { kind: "ship", label: "" };
   return name ? { kind: "tool", label: label(name.replaceAll(/[_-]+/g, " ")) } : null;
 }
@@ -195,7 +205,7 @@ function fileChange(item: T3Item, root?: string | null): Did {
   const change = item.fileOperation && changes.has(item.fileOperation) ? (item.fileOperation as Change) : "edit";
   return {
     kind: "edit",
-    label: label(projectFile(file, root)),
+    label: pathLabel(file, root),
     change,
     additions: known ? Number(known[1]) : unified ? count("+") : 0,
     deletions: known ? Number(known[2]) : unified ? count("-") : 0,
@@ -208,7 +218,9 @@ function did(item: T3Item, root?: string | null): Did | null {
     case "assistant_message":
       return text.trim() ? { kind: "say", label: "", body: stepBody(text) } : null;
     case "user_message":
-      return text.trim() ? { kind: "me", label: item.creationSource === "mcp" ? "mcp" : "", body: stepBody(text) } : null;
+      return text.trim()
+        ? { kind: "me", label: item.creationSource === "mcp" ? "mcp" : "", body: stepBody(text) }
+        : null;
     case "user_input_request":
       return question(text);
     case "file_change":

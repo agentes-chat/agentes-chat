@@ -25,6 +25,9 @@ export const codingApps = {
   },
 } as const satisfies Record<string, CodingApp>;
 
+/** Apps that report each step of a session (ADR 0320). The others only say how its turn stands. */
+export const reportsSteps = (id: unknown) => id === "t3";
+
 export type CodingAppId = keyof typeof codingApps;
 export const codingAppIds = Object.keys(codingApps) as CodingAppId[];
 

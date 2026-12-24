@@ -48,7 +48,8 @@ function thread(items: ReturnType<typeof item>[], status = "running", size = 60)
 }
 
 test("each step says what it did and to what, whichever agent T3 ran", async () => {
-  const claude = (toolName: string, input: unknown) => JSON.stringify({ toolName, input, output: { file_path: "/x" } }, null, 2);
+  const claude = (toolName: string, input: unknown) =>
+    JSON.stringify({ toolName, input, output: { file_path: "/x" } }, null, 2);
   const { read } = thread([
     item(0, "user_message", "Fix the coupon. Private brief.", { creationSource: "mcp" }),
     item(1, "reasoning", "Let me think"),
@@ -91,7 +92,8 @@ test("a command's output, a folder outside the project and a credential never le
   ]);
   const { steps } = await read();
   const wire = JSON.stringify(steps);
-  for (const secret of ["TOP SECRET", token, "/home/ana", "taxes/", "/etc", "127.0.0.1"]) expect(wire).not.toContain(secret);
+  for (const secret of ["TOP SECRET", token, "/home/ana", "taxes/", "/etc", "127.0.0.1"])
+    expect(wire).not.toContain(secret);
   expect(steps.map((s) => s.label).slice(0, 2)).toEqual(["", "bun run deploy"]);
 });
 

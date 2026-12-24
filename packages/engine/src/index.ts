@@ -115,6 +115,7 @@ export * from "./code-suggestions";
 export * from "./codes";
 export * from "./coding/access";
 export { maestriPairing } from "./coding/maestri";
+export * from "./coding/sessions";
 export * from "./coding/tasks";
 export * from "./coding/tools";
 export * from "./computer-down";

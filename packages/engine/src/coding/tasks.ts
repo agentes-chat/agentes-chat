@@ -15,7 +15,7 @@ import {
   sql,
 } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
-import { codingApps } from "@agenteschat/providers/coding";
+import { codingApps, reportsSteps } from "@agenteschat/providers/coding";
 import { getAgent } from "../agents";
 import { decides } from "../approvals";
 import { recordAudit } from "../audit";
@@ -46,7 +46,7 @@ import {
   type Destination,
   resolveCoding,
 } from "./access";
-import { readChecks } from "./github";
+import { mayMergePull, mergePull, readChecks } from "./github";
 import { allowsRequestedApp, codingRequestTexts } from "./project-request";
 import { mayReferenceProject, projectName, requestedProject, resolveLaunch, resolveProject } from "./projects";
 import {
@@ -143,7 +143,22 @@ export function codingView(row: CodingTask, canControl: boolean, targetLabel: st
   };
 }
 
-async function requireVisibleOrigin(db: Database, task: CodingTask) {
+/** What the apps' card and panel add to the task an agent reads. */
+export function codingCard(
+  row: CodingTask,
+  options: { canControl: boolean; canMerge?: boolean; targetLabel?: string | null },
+) {
+  return {
+    ...codingView(row, options.canControl, options.targetLabel ?? null),
+    kind: "task" as const,
+    startedAt: row.createdAt.toISOString(),
+    /** Whether the app reports each step. The others only say how the turn stands. */
+    tracksSteps: reportsSteps(row.provider),
+    canMerge: options.canMerge === true && row.prState === "open" && !active(row.state),
+  };
+}
+
+export async function requireVisibleOrigin(db: Database, task: CodingTask) {
   const [visible] = await db
     .select({ id: tasks.id })
     .from(tasks)
@@ -155,7 +170,7 @@ async function requireVisibleOrigin(db: Database, task: CodingTask) {
   }
 }
 
-async function currentAccess(deps: CodingDeps, task: CodingTask) {
+export async function currentAccess(deps: CodingDeps, task: CodingTask) {
   const { db } = deps;
   const { orgId, agentId, createdBy, channelId } = task;
   await requireVisibleOrigin(db, task);
@@ -196,7 +211,7 @@ async function accessOrDisconnect(deps: CodingDeps, task: CodingTask) {
 }
 
 /** Direct controls are the requester's. A protected write still needs decision rights. Others ask the agent in chat. */
-async function readFor(db: Database, actorId: string, orgId: string, id: string) {
+export async function readFor(db: Database, actorId: string, orgId: string, id: string) {
   const row = await findTask(db, orgId, id);
   if (!row) throw new NotFoundError();
   const { membership } = await requireChannelAccess(db, actorId, orgId, row.channelId);
@@ -229,9 +244,69 @@ export async function getCodingTask(
   id: string,
 ) {
   const { row, canControl } = await readFor(deps.db, actorId, orgId, id);
+  if (!canControl || !("connectors" in deps)) return codingCard(row, { canControl: false });
   // A read-only app has no controls. The chat may offer them only with current access.
-  const allowed = canControl && "connectors" in deps && !!(await currentAccess(deps, row).catch(() => null));
-  return codingView(row, allowed, allowed ? await codingTargetLabel(deps.db, actorId, row) : null);
+  const allowed = !!(await currentAccess(deps, row).catch(() => null));
+  return controlledCard(deps, actorId, row, allowed);
+}
+
+async function controlledCard(deps: CodingDeps, actorId: string, row: CodingTask, allowed: boolean) {
+  if (!allowed) return codingCard(row, { canControl: false });
+  const [targetLabel, canMerge] = await Promise.all([
+    codingTargetLabel(deps.db, actorId, row),
+    row.prState === "open" && decidesMerge(deps.db, actorId, row).then((may) => may && mayMergePull(deps, row)),
+  ]);
+  return codingCard(row, { canControl: true, canMerge: canMerge === true, targetLabel });
+}
+
+/** Whoever could approve this agent's merge. An agent that never asks still leaves this button to them. */
+async function decidesMerge(db: Database, actorId: string, row: CodingTask) {
+  const [{ membership }, agent] = await Promise.all([
+    requireChannelAccess(db, actorId, row.orgId, row.channelId),
+    getAgent(db, row.orgId, row.agentId),
+  ]);
+  return (
+    !!agent &&
+    decides(
+      { tool: "github_merge_pull_request", ownerUserId: agent.ownerUserId, ownerRoleId: agent.ownerRoleId },
+      actorId,
+      membership,
+      null,
+    )
+  );
+}
+
+/** A person merges the session's pull request from its card, with the grants its agent has on GitHub. */
+export async function mergeCodingTask(deps: CodingDeps, actorId: string, orgId: string, id: string) {
+  const { row, canControl } = await readFor(deps.db, actorId, orgId, id);
+  if (!canControl || !(await decidesMerge(deps.db, actorId, row))) throw new ForbiddenError();
+  const access = await currentAccess(deps, row);
+  if (active(row.state) || !row.session?.prUrl) throw new ConflictError("There is no pull request to merge yet");
+  // A person merges what they were shown: checks that turned red or started again since then stop it.
+  const checks = await readChecks(deps, row, row.session.prUrl);
+  if (checks?.prState !== "open" || checks.ci === "failed" || checks.ci === "pending")
+    throw new ConflictError("The pull request changed. Check it before merging");
+  const outcome = await mergePull(deps, row);
+  if (outcome === "refused") throw new ConflictError("GitHub didn't merge this pull request");
+  await recordAudit(deps.db, {
+    orgId,
+    actor: { type: "person", id: actorId },
+    action: "coding.merged",
+    target: { type: "coding_task", id: row.id },
+    channelId: row.channelId,
+    details: { provider: row.provider, queued: outcome === "queued" },
+  });
+  const updated = await changeTask(deps, row, access, { action: "refresh" }, { type: "person", id: actorId });
+  return { ...(await controlledCard(deps, actorId, updated, true)), queued: outcome === "queued" };
+}
+
+/** A read of its steps saw the session in another state than the card's. The usual refresh settles and announces it. */
+export async function reconcileCodingTask(deps: CodingDeps, orgId: string, id: string, state: CodingSession["state"]) {
+  const row = await findTask(deps.db, orgId, id);
+  if (!row?.session || row.state === state || row.state === "starting") return;
+  if (row.leaseUntil && row.leaseUntil > new Date()) return;
+  const access = await currentAccess(deps, row);
+  await changeTask(deps, row, access, { action: "refresh" }, { type: "agent", id: row.agentId });
 }
 
 function clean(text: string, limit: number) {
@@ -802,7 +877,7 @@ export async function controlCodingTask(
   if (!canControl) throw new ForbiddenError();
   const access = await currentAccess(deps, row);
   const updated = await changeTask(deps, row, access, input, { type: "person", id: actorId });
-  return codingView(updated, true, await codingTargetLabel(deps.db, actorId, updated));
+  return controlledCard(deps, actorId, updated, true);
 }
 
 export async function pollCodingTask(deps: CodingDeps, orgId: string, id: string, revision: number) {
