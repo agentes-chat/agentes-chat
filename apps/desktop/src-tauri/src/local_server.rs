@@ -385,9 +385,9 @@ pub fn free_port() -> Option<u16> {
     PORTS.into_iter().find(|p| port_free(*p))
 }
 
-/// The port a new folder takes: a free one that no connection left on this computer names. Another app's server that
-/// ran there would otherwise share its address with this one: its agents' connections, and what its pages kept in the
-/// window.
+/// The port a new folder takes, or a server whose port is taken moves to: a free one that no connection left on this
+/// computer names. Another app's server that ran there would otherwise share its address with this one: its agents'
+/// connections, and what its pages kept in the window.
 fn new_port(app: &AppHandle) -> Option<u16> {
     let left = crate::runners::host_ports(app);
     PORTS.into_iter().find(|p| !left.contains(p) && port_free(*p)).or_else(free_port)
@@ -1890,7 +1890,7 @@ fn upgrade(app: &AppHandle, from: Option<&str>) -> Result<(), String> {
 
 /// Its port `old` is taken by something else: the next free one, and the address with it.
 fn move_port(app: &AppHandle, folder: &Folder, old: u16) -> Result<u16, String> {
-    let port = free_port().ok_or("no free port between 4310 and 4329")?;
+    let port = new_port(app).ok_or("no free port between 4310 and 4329")?;
     let reach = reached(app);
     let mut entries = vec![("PORT", port.to_string())];
     if !reach {
