@@ -1142,7 +1142,10 @@ export async function cancelAgentApprovals(tx: Executor, orgId: string, agentId:
   return rows;
 }
 
-/** Params that name what an action is about (a message, a recipient, a pull request), besides any `…_id`/`…Id`. */
+/**
+ * Params that name what an action is about (a message, a recipient, a pull request), besides any `…_id`/`…Id`. An
+ * item's own title counts: two emails to one person, or two issues in one repository, are two actions.
+ */
 const TARGET_KEYS = new Set([
   "to",
   "channel",
@@ -1156,6 +1159,10 @@ const TARGET_KEYS = new Set([
   "path",
   "branch",
   "environment",
+  "subject",
+  "title",
+  "summary",
+  "range",
 ]);
 const isTargetKey = (key: string) => TARGET_KEYS.has(key) || /(_id|Id)$/.test(key);
 

@@ -35,15 +35,15 @@ const mail: ToolSource = {
   ],
 };
 
-const reply = (emailId: string, text: string) => ({
+const reply = (emailId: string, text: string, subject = "Re: Feedback") => ({
   name: "reply_to_received_email",
-  input: { email_id: emailId, subject: "Re: Feedback", text, why: WHY },
+  input: { email_id: emailId, subject, text, why: WHY },
 });
 
 /** What each model call got, in order: the old run's resume reads its replaced request there. */
 const prompts: string[] = [];
 
-async function twoAsks(second: string) {
+async function twoAsks(second: string, subject?: string) {
   sent.length = 0;
   prompts.length = 0;
   f = await setup({
@@ -51,7 +51,8 @@ async function twoAsks(second: string) {
     reply: (req, call) => {
       prompts.push(JSON.stringify(req));
       if (call === 1) return { chunks: ["Rascunho pronto."], toolUses: [reply(EMAIL, "Oi, Rita. Obrigado.")] };
-      if (call === 2) return { chunks: ["Ajustei."], toolUses: [reply(second, "Oi, Rita. Obrigado pelo beta.")] };
+      if (call === 2)
+        return { chunks: ["Ajustei."], toolUses: [reply(second, "Oi, Rita. Obrigado pelo beta.", subject)] };
       // The replaced run, resumed: nothing left to say.
       return { chunks: [] };
     },
@@ -104,8 +105,11 @@ test("asked again in a later turn for the same email: the older request is repla
   expect(sent).toEqual(["Oi, Rita. Obrigado pelo beta."]);
 });
 
-test("another email is another action: both requests keep waiting, on one card", async () => {
-  const { rows } = await twoAsks(OTHER);
+test.each([
+  ["another email", OTHER, undefined],
+  ["another subject to the same address", EMAIL, "Convite"],
+])("%s is another action: both requests keep waiting, on one card", async (_, second, subject) => {
+  const { rows } = await twoAsks(second, subject);
   expect(rows.map((r) => [r.status, r.supersededById])).toEqual([
     ["pending", null],
     ["pending", null],
@@ -171,4 +175,15 @@ test("an action's target: its ids and names, one level into a wrapped call; none
     approvalTarget({ name: "SEND", arguments: { to: "a@example.com", body: "y" } }),
   );
   expect(approvalTarget({ month: "2026-11", revenue: 1 })).toBeNull();
+  // The same place, another item in it.
+  const items: [object, object, object][] = [
+    [{ to: "ana@example.com" }, { subject: "Invoice 10" }, { subject: "Invoice 11" }],
+    [{ owner: "acme", repo: "app" }, { title: "Login fails" }, { title: "Search is slow" }],
+    [{ calendar_id: "team" }, { summary: "Planning" }, { summary: "Review" }],
+    [{ spreadsheet_id: "s1" }, { range: "Sales!A1" }, { range: "Costs!A1" }],
+  ];
+  for (const [place, one, other] of items) {
+    expect(approvalTarget({ ...place, ...one })).not.toBe(approvalTarget({ ...place, ...other }));
+    expect(approvalTarget({ ...place, ...one, body: "a" })).toBe(approvalTarget({ ...place, ...one, body: "b" }));
+  }
 });
