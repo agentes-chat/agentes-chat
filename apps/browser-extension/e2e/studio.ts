@@ -115,6 +115,15 @@ try {
   show("under the pointer", jingle);
   assert(!jingle.isError, jingle.content);
   assert.equal((await item("vinheta.mp3"))?.from, 17);
+  // Two lists have a tab of one name. Whoever goes on in the panel leaves the library as a colleague turned it.
+  await ask(2, 'click tab "Arquivos" @ Valores\nclick tab "Valores"');
+  await ask(3, "click Selecionar praia.mp4");
+  await ask(2, "click Efeitos");
+  const beside = await ask(3, "set Temperatura = 10\npress Enter");
+  show("two lists of tabs", beside);
+  assert(!beside.isError, beside.content);
+  assert.equal((await item("praia.mp4"))?.fields.Temperatura, "10");
+  assert.equal(await page.evaluate("document.querySelector('#library [aria-selected=true]').textContent"), "Efeitos");
 
   // What comes after a colleague's work is written at once and done in its order: the colour, the cut, then the title.
   await page.reload();

@@ -110,9 +110,15 @@
   <div id="screen"></div>
   <aside>
     <div id="library">
-      <button role="tab" aria-selected="true">Arquivos</button>
-      <button role="tab" aria-selected="false">Efeitos</button>
+      <div role="tablist" aria-label="Biblioteca">
+        <button role="tab" aria-selected="true">Arquivos</button>
+        <button role="tab" aria-selected="false">Efeitos</button>
+      </div>
       <p></p>
+    </div>
+    <div id="tabs" role="tablist" aria-label="Ajustes">
+      <button role="tab" aria-selected="true">Valores</button>
+      <button role="tab" aria-selected="false">Arquivos</button>
     </div>
     <div id="panel"></div>
   </aside>
@@ -201,6 +207,10 @@
   }
   function show() {
     const item = picked;
+    if ($("tabs").querySelector("[aria-selected=true]").textContent === "Arquivos") {
+      $("panel").textContent = item?.name ?? "";
+      return;
+    }
     $("panel").replaceChildren(
       ...Object.entries(item?.fields ?? {}).map(([name, value]) => {
         const label = document.createElement("label");
@@ -286,9 +296,10 @@
   const shelf = document.querySelector("#library p");
   const files = '<span class="file">vinheta.mp3 <button aria-label="Adicionar vinheta.mp3">+</button></span>';
   shelf.innerHTML = files;
-  for (const tab of document.querySelectorAll("#library [role=tab]"))
+  for (const tab of document.querySelectorAll("[role=tab]"))
     tab.onclick = () => {
-      for (const one of document.querySelectorAll("#library [role=tab]")) one.ariaSelected = String(one === tab);
+      for (const one of tab.parentElement.children) one.ariaSelected = String(one === tab);
+      if (tab.closest("#tabs")) return show();
       shelf.innerHTML = tab.textContent === "Arquivos" ? files : "<button>Vinheta escura</button>";
     };
   shelf.onclick = (e) => {

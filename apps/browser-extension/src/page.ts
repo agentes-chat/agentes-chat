@@ -705,11 +705,16 @@ const PLACES = `[role="tab"],[role="option"],[role="treeitem"],[role="row"],[rol
  */
 const SHOWS = `summary,a[href],[aria-expanded],[aria-haspopup],[aria-controls],[popovertarget],${PLACES}`;
 const openerOf = (page: Look, el: HTMLElement): Entry => ({ ...placed(page, el), shows: el.matches(SHOWS) });
+/** A tab is one of its own list: two parts of a page may each have one that is called “Text”. */
+function listOf(page: Look, el: HTMLElement): string {
+  const list = el.matches('[role="tab"]') && el.closest<HTMLElement>('[role="tablist"]');
+  return list ? ` in ${page.label(list).replace(/\d+/g, "#")}` : "";
+}
 function describe(page: Look, el: HTMLElement): Control {
   const [kind, label] = [page.kind(el), page.label(el)];
   const series = /(\p{L}+)[\s.:#-]+\d+$/u.exec(label)?.[1];
   return {
-    family: familyOf(kind, label),
+    family: familyOf(kind, label) + listOf(page, el),
     // A step of one instrument is like that of another, drawn the same.
     ...(series ? { shape: `${kind} ${series} # ${el.classList[0] ?? ""}` } : {}),
     // “Pattern A”, “Page 2”: where one is, though the page only says that it is pressed.
