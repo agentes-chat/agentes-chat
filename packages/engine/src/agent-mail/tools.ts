@@ -322,7 +322,10 @@ function ownMailTools(o: {
             if (await isGone(ctx.db, item))
               return { content: "Its files are gone with the address it was sent to.", isError: true };
             try {
-              const file = await mail.attachment(got.inboxId, item.providerEmailId, str(input.attachment_id));
+              // Not held here, whatever the mail service still thinks of it.
+              const file = await mail.attachment(got.inboxId, item.providerEmailId, str(input.attachment_id), {
+                suspicious: true,
+              });
               return await saveMailAttachment(files, ctx, file, got.address);
             } catch (error) {
               return fileFailure(error);

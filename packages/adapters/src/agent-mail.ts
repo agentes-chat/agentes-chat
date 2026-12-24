@@ -182,13 +182,14 @@ export interface AgentMail {
   /** What every inbox of the team got since then, newest first, 100 at a time; `held`: only what is held. */
   receivedSince(q: { since: Date; held: boolean; after?: string }): Promise<{ items: ReceivedRef[]; next?: string }>;
   /**
-   * `not_found` for a file of an email this inbox didn't get, or that waits there: in quarantine or still being checked.
-   * One only marked suspicious there is the caller's to hold.
+   * `not_found` for a file of an email this inbox didn't get, or whose verdict here isn't clean or released.
+   * `suspicious`: one of that verdict will do too, as its caller holds those by itself and let this one out.
    */
   attachment(
     inboxId: string,
     emailId: string,
     attachmentId: string,
+    o?: { suspicious: boolean },
   ): Promise<{ filename: string; contentType: string; data: Uint8Array }>;
   /**
    * Answers one email by MillionSend's rules for agents. It goes to the email's Reply-To when it has one, and not to
@@ -596,9 +597,9 @@ export function createAgentMail(options: {
       return { items, ...(data.has_more === true && last ? { next: last.emailId } : {}) };
     },
 
-    async attachment(inboxId, emailId, attachmentId) {
+    async attachment(inboxId, emailId, attachmentId, o) {
       // The key opens every inbox's files, held ones too, and the ids come from a model.
-      const mail = await received(emailId, inboxId, { held: true });
+      const mail = await received(emailId, inboxId, { held: o?.suspicious ?? false });
       const waits = mail?.verdict === "quarantined" || mail?.verdict === "pending";
       if (waits || !mail?.attachments.some((a) => a.id === attachmentId)) {
         throw new AgentMailError("This inbox has no such file", false, "not_found");

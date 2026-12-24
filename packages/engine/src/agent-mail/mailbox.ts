@@ -3,6 +3,7 @@ import { and, type Database, type Executor, eq, inArray, ne, rowsOf, type SQL, s
 import { recordAudit } from "../audit";
 import { ConflictError, GoneError } from "../errors";
 import { publishListChanged, publishUserEvent } from "../events";
+import { enqueueIndex } from "../search";
 import { type AgentAddress, agentMailFor } from "./addresses";
 import { type AgentMailItem, BY_PERSON, fileReceived, STORED_NOW } from "./ingest";
 import { lockAgentMail } from "./limits";
@@ -90,11 +91,11 @@ const heldByPerson = and(eq(agentMailItems.state, "held"), eq(agentMailItems.rea
 
 /**
  * Hides from the agent what these emails left in their conversation's room, or shows it again: its history is what the
- * next run there reads.
+ * next run there reads, and what a search of the agent's finds.
  */
 async function hideInRoom(tx: Executor, orgId: string, roomId: string | null, itemIds: string[], hidden: boolean) {
   if (!roomId || itemIds.length === 0) return;
-  await tx
+  const said = await tx
     .update(messages)
     .set({ deletedAt: hidden ? new Date() : null })
     .where(
@@ -104,7 +105,9 @@ async function hideInRoom(tx: Executor, orgId: string, roomId: string | null, it
         eq(messages.authorType, "app"),
         inArray(sql`${messages.meta}->'mail'->>'itemId'`, itemIds),
       ),
-    );
+    )
+    .returning({ id: messages.id });
+  for (const { id } of said) await enqueueIndex(tx, { orgId, kind: "message", sourceId: id });
 }
 
 /** Puts back emails a person had put in Spam as they were, those that had been taken in. Starts no run. */

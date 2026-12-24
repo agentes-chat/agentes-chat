@@ -376,6 +376,9 @@ describe("moved to Spam", () => {
     expect(prompt).toContain("Is it settled?");
     expect(prompt).not.toContain("harbour");
 
+    const indexed = async () => JSON.stringify(await w.f.db.select().from(schema.searchDocuments));
+    expect(await indexed()).not.toContain("harbour");
+
     // Undone, it is as it was, and no run starts.
     const before = (await runs()).length;
     const back = await spam(threadId, false);
@@ -383,6 +386,8 @@ describe("moved to Spam", () => {
     expect(await itemOf(id)).toMatchObject({ runId: first.item.runId, reason: null, setAside: null });
     expect(await runs()).toHaveLength(before);
     expect(await reads()).toContain("harbour");
+    await w.drain();
+    expect(await indexed()).toContain("harbour");
     expect(await w.f.db.select().from(messages).where(sql`${messages.deletedAt} is not null`)).toEqual([]);
     expect(await w.f.db.select().from(agentMailSpamSenders)).toEqual([]);
     const audited = await w.f.db.select().from(auditLog).where(eq(auditLog.action, "agent.email_spam"));
