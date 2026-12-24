@@ -34,7 +34,7 @@ import type { CacheFill, CloneSlots } from "./git";
 import { type HandlerContext, handleRequest } from "./handlers";
 import { currentProcess, isCompiled, selfCommand } from "./launch";
 import { readLines } from "./lines";
-import { McpBridge, type McpTaskInfo, mcpSocketPath } from "./mcp";
+import { McpBridge, type McpTaskInfo, mcpSocketPath, type WrittenCall } from "./mcp";
 import { type ParkedCli, parkedClis } from "./parked-clis";
 import { agentWorkspace } from "./paths";
 import { type FetchLike, PUSH_STEP_HEADER } from "./push";
@@ -179,6 +179,7 @@ export class WorkerLink {
   };
   onTaskOut: (taskId: string, stream: "stdout" | "stderr", line: string) => void = () => {};
   onTaskExit: (taskId: string, session: string, exit: HostedExit) => void = () => {};
+  onTurnWriting: (process: string, call: WrittenCall) => void = () => {};
   onTurnCancel: (session: string) => void = () => {};
   onTurnDetach: (session: string) => void = () => {};
   /** The supervisor is gone (stdin closed). */
@@ -334,6 +335,17 @@ export class WorkerLink {
           this.onTaskExit(f.taskId, session, { exitCode, signal, reason, ...(error ? { error } : {}) });
         }
         return;
+      case "turn.writing": {
+        const { id, tool, json, end } = (f.call ?? {}) as Partial<WrittenCall>;
+        if (
+          typeof f.process === "string" &&
+          typeof id === "string" &&
+          typeof tool === "string" &&
+          typeof json === "string"
+        )
+          this.onTurnWriting(f.process, { id, tool, json, ...(end ? { end } : {}) });
+        return;
+      }
       case "turn.cancel":
         if (typeof f.session === "string") this.onTurnCancel(f.session);
         return;
@@ -629,6 +641,7 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
     root: path.join(home, "brains"),
     mcp: mcpCommand,
     prefetchTools: (id) => bridge?.prefetch(id),
+    writing: (id, call) => bridge?.writing(id, call),
     accounts,
     ...(o.claudeCommand ? { claudeCommand: o.claudeCommand } : {}),
     ...brainLimits(),
@@ -702,6 +715,7 @@ export async function runWorker(o: WorkerOptions): Promise<number> {
     tasks.hostedExit(taskId, exit);
     delegated.endSession(session);
   };
+  link.onTurnWriting = (process, call) => mcp.writing(process, call);
   link.onTurnCancel = (session) => delegated.cancel(session);
   link.onTurnDetach = (session) => delegated.detach(session);
   const mcp = new McpBridge({

@@ -421,6 +421,7 @@ export class AccountBrains {
       },
       carry: (from, to) => users.carry(signIn, from, to),
       bridge: (frame: DelegatedFrame) => workers.bridge({ ...frame, agent, socketPath }),
+      writing: (process, call) => workers.tell(agent.id, { type: "turn.writing", process, call }),
       cancel: (session) => workers.tell(agent.id, { type: "turn.cancel", session }),
       detach: (session) => workers.tell(agent.id, { type: "turn.detach", session }),
     };

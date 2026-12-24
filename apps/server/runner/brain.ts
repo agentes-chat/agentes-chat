@@ -118,12 +118,14 @@ import {
   FILES_TOOLS,
   filesToolsBreach,
   hiddenToolsBreach,
+  LIVE_TOOLS,
   type McpTaskInfo,
   missionBranchPrefix,
   NO_MCP_RESULT_FILES_ENV,
   newMcpToken,
   redactDeep,
   turnAsks,
+  type WrittenCall,
   withHiddenTools,
 } from "./mcp";
 import { isInside, resolveForAgent, runTmpEnv } from "./paths";
@@ -546,6 +548,9 @@ export class ClaudeStreamParser {
   compacting = false;
   /** Blocks of the main conversation's answer that started streaming and haven't ended (`content_block_start`). */
   openBlocks = 0;
+  /** Told of a call that can start as it is written (`LIVE_TOOLS`), at each line of it and at its end. */
+  onWriting?: (call: WrittenCall) => void;
+  private written: WrittenCall | null = null;
 
   private tools = new Map<string, InFlightTool>();
   /**
@@ -670,6 +675,7 @@ export class ClaudeStreamParser {
         if (main && (e.type === "message_start" || e.type === "message_stop")) this.openBlocks = 0;
         if (main && e.type === "content_block_start") this.openBlocks++;
         if (main && e.type === "content_block_stop") this.openBlocks = Math.max(0, this.openBlocks - 1);
+        if (main) this.writes(e, delta);
         if (main && e.type === "message_start") {
           this.streamedMessage = isObj(e.message) ? str(e.message.id) || null : null;
           const m = isObj(e.message) ? realModel(e.message.model) : "";
@@ -786,6 +792,36 @@ export class ClaudeStreamParser {
       default:
         return { events: [] };
     }
+  }
+
+  /** A call of ours in the main conversation's answer, as its input streams. */
+  private writes(e: Record<string, unknown>, delta: Record<string, unknown>) {
+    const { written } = this;
+    if (e.type === "content_block_delta") {
+      const piece = delta.type === "input_json_delta" ? str(delta.partial_json) : "";
+      if (!written || !piece) return;
+      written.json += piece;
+      // A line's end is two characters in JSON, and they can come apart.
+      if (written.json.slice(-piece.length - 1).includes("\\n")) this.onWriting?.({ ...written });
+      return;
+    }
+    if (e.type === "content_block_stop") {
+      this.written = null;
+      if (written) this.onWriting?.({ ...written, end: "whole" });
+      return;
+    }
+    if (e.type === "message_start" || e.type === "content_block_start") this.cutWriting();
+    const block = isObj(e.content_block) ? e.content_block : {};
+    const [id, name] = [str(block.id), str(block.name)];
+    const tool = name.startsWith(OUR_TOOL_PREFIX) ? name.slice(OUR_TOOL_PREFIX.length) : "";
+    if (block.type === "tool_use" && id && LIVE_TOOLS.has(tool)) this.written = { id, tool, json: "" };
+  }
+
+  /** Nothing more comes of the call it was in the middle of: the model began again, or its process went. */
+  cutWriting() {
+    const { written } = this;
+    this.written = null;
+    if (written) this.onWriting?.({ ...written, end: "cut" });
   }
 
   /**
@@ -2038,6 +2074,7 @@ export function runTurnOnProcess(
       if (backgroundWait) clearTimeout(backgroundWait);
       if (watch) clearInterval(watch);
       proc.turn = null;
+      proc.parser.cutWriting();
       if (stalled && !out.final) {
         out = { ...out, died: true, stalled };
         flush();
@@ -2213,6 +2250,8 @@ export interface BrainManagerOptions {
   mcp?: { socketPath: string; command: string[] };
   /** A process's run began: the bridge asks for that run's tool list now, while the CLI starts (`McpBridge.prefetch`). */
   prefetchTools?: (processId: string) => void;
+  /** A process's model is writing a call the bridge can start on (`McpBridge.writing`). */
+  writing?: (processId: string, call: WrittenCall) => void;
   /** The runner's home (its accounts among it): turns never read it. */
   runnerHome?: string;
   /**
@@ -2349,6 +2388,8 @@ export interface DelegatedTurn {
   carry(from: string, to: string): void;
   /** Opens or updates the process's bridge; resolves once the worker has it. A null `token` closes it. */
   bridge(frame: DelegatedFrame): Promise<void>;
+  /** The CLI's model is writing a call of the worker's tools (`McpBridge.writing`). */
+  writing(process: string, call: WrittenCall): void;
   cancel(session: string): void;
   detach(session: string): void;
   /** A background task's CLI: what its tools are told, and each line it prints, for the task's logs. */
@@ -3832,6 +3873,7 @@ export class BrainManager {
     // Compacted in an earlier process that closed or crashed before the next turn read the conversation again.
     if (resume && started.kept && existsSync(compactedMark(keptSystem))) proc.parser.compacted = true;
     proc.parser.onCompacted = () => this.keepCompacted(live);
+    proc.parser.onWriting = (call) => (bridged ? bridged.to.writing(id, call) : this.opts.writing?.(id, call));
     proc.onIdleLine = () => this.noteParked();
     if (persistent) this.live.set(key, live);
     // Crashed while idle: forgotten; the next turn starts it again (resumed).

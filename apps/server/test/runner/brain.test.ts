@@ -3179,6 +3179,7 @@ function delegatedSetup(over: Partial<DelegatedTurn> = {}, opts: Partial<BrainMa
       cwd: room,
     }),
     carry: () => {},
+    writing: () => {},
     bridge: async (f) => void frames.push(f),
     cancel: (session) => void canceled.push(session),
     detach: (session) => void detached.push(session),

@@ -42,6 +42,7 @@ import { localCloneSlot } from "./git";
 import type { RequestScope } from "./handlers";
 import { readJson, writeJson } from "./json-file";
 import { readLines } from "./lines";
+import type { WrittenCall } from "./mcp";
 import { type NetworkConfig, networkConfig, networkKey } from "./network-state";
 import { type ParkedCli, type ParkedClis, parseParked } from "./parked-clis";
 import { PULL_TIMEOUT_MS } from "./pull";
@@ -304,6 +305,8 @@ export type WorkerLinkFrame =
       prepareId: string;
       error?: { code: MachineErrorCode; message: string };
     } & Partial<TurnContext>)
+  /** To the worker: a delegated CLI's model is writing a call of the worker's tools (`McpBridge.writing`). */
+  | { type: "turn.writing"; process: string; call: WrittenCall }
   /** To the worker: the calls in progress in a delegated session end, their process groups with them. */
   | { type: "turn.cancel"; session: string }
   /** To the worker: a line of the CLI of a task root hosts, for that task's logs. */
@@ -1500,6 +1503,9 @@ export class Supervisor {
         if (this.opts.send(f)) this.calls.set(f.callId, w);
         return;
       }
+      case "mcp.more":
+        if (this.calls.get(f.callId) === w) this.opts.send(f);
+        return;
       case "browser.pointer":
       case "desktop.pointer":
         // Its own agent's pointer only.
