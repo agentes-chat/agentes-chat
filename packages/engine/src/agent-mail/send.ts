@@ -116,8 +116,9 @@ export async function sendOwnEmail(
         .where(and(eq(agentMailItems.answersId, mail.answers.id), eq(agentMailItems.state, "sending")));
       if (other) return refused("Another answer to this email is on its way out. Wait for it before you write again.");
     }
-    const { members, inside } = await teammatesAt(tx, orgId, recipients);
-    const ours = recipients.every((a) => members.has(a) || inside.has(a));
+    const { members, inside, lapsed } = await teammatesAt(tx, orgId, recipients);
+    const internal = (a: string) => inside.has(a) || lapsed.has(a);
+    const ours = recipients.every((a) => members.has(a) || internal(a));
     const [from] = await tx.select({ name: agents.name }).from(agents).where(eq(agents.id, agentId));
     const [item] = await tx
       .insert(agentMailItems)
@@ -128,7 +129,7 @@ export async function sendOwnEmail(
         threadId: mail.answers?.threadId,
         answersId: mail.answers?.id,
         memberId: mail.answers?.memberId ?? (ours ? recipients.flatMap((a) => members.get(a) ?? [])[0] : null),
-        internal: mail.answers?.internal || recipients.every((a) => inside.has(a)),
+        internal: mail.answers?.internal || recipients.every(internal),
         direction: "out",
         fromName: from?.name,
         toAddresses: mail.to,

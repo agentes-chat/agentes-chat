@@ -1,4 +1,4 @@
-import { and, type Executor, eq, gte, inArray, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
+import { and, type Executor, eq, gte, inArray, lt, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
 import { utcDayStart } from "../format";
 import { addressDomain } from "../mail/text";
 import { type EnqueueInput, enqueue } from "../outbox";
@@ -121,12 +121,16 @@ export const writtenToInbox = (
   inbox: string,
 ) => toAddresses.includes(inbox) || ccAddresses.includes(inbox);
 
-/** Whether an outside sender's email may still start a run today. Under `lockWorkspaceMail`. */
+/**
+ * Whether an outside sender's email that arrived `at` may still start a run: each counts on its own day, so what an
+ * outage held back takes none of today's places. Under `lockWorkspaceMail`.
+ */
 export async function outsiderRunLeft(
   db: Executor,
   { orgId, agentId, from }: { orgId: string; agentId: string; from: string },
-  now: Date,
+  at: Date,
 ): Promise<boolean> {
+  const day = utcDayStart(at);
   const [n] = await db
     .select({
       workspace: sql<number>`count(*)::int`,
@@ -139,13 +143,12 @@ export async function outsiderRunLeft(
       and(
         eq(agentMailItems.orgId, orgId),
         eq(agentMailItems.direction, "in"),
-        // By when it was filed: what arrived on an earlier day, in an outage or held, starts its run today. `at` is there
-        // for the index, a day past the oldest that is still let in.
-        gte(agentMailItems.checkedAt, utcDayStart(now)),
-        gte(agentMailItems.at, new Date(now.getTime() - HELD_LOOKED_AT_MS - DAY_MS)),
+        gte(agentMailItems.at, day),
+        lt(agentMailItems.at, new Date(day.getTime() + DAY_MS)),
         sql`${agentMailItems.runId} is not null`,
-        // A colleague's email spends nothing, but a forged one or a copy sent on does (`writtenToInbox`).
-        sql`not (${agentMailItems.verified} and ${agentMailItems.memberId} is not null and exists (
+        // A member's email spends nothing, but a forged one or a copy sent on does (`writtenToInbox`), as does an outside
+        // collaborator's.
+        sql`not (${agentMailItems.verified} and ${agentMailItems.internal} and ${agentMailItems.memberId} is not null and exists (
           select 1 from ${agentAddresses} a where a.id = ${agentMailItems.addressId}
             and a.address = any(${agentMailItems.toAddresses} || ${agentMailItems.ccAddresses})))`,
       ),

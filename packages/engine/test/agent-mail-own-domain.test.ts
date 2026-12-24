@@ -4,13 +4,17 @@ import { issuedBy } from "@agenteschat/db/testing";
 import {
   addOwnDomain,
   checkDomain,
+  createAgent,
   createAgentMailCatchUp,
   createRole,
   currentAddress,
   finishSends,
   isGoneThread,
+  openPersonAgentDm,
+  postPersonMessage,
   receiveMail,
   removeOwnDomain,
+  runAuthorityById,
   setAddressEnabled,
   setAgentMailServer,
   setMemberRoles,
@@ -143,6 +147,46 @@ test("what reached the first address before the move, and is told after it, is f
 });
 
 describe("a broken domain", () => {
+  test("a colleague agent's address on it proves nothing: whoever has the name now is an outsider", async () => {
+    const ada = await createAgent(
+      w.f.db,
+      w.f.owner.id,
+      w.f.org.id,
+      { name: "Ada", handle: "ada", credentialId: w.f.credential.id },
+      { model: "claude-sonnet-5-5" },
+    );
+    await w.drain();
+    const hers = await currentAddress(w.f.db, ada.id);
+    if (hers?.address !== `ada@${NAME}`) throw new Error("not on the domain");
+    const known = { trust: "known_thread" } as const;
+    const { threadId } = await w.arrives({ from: w.f.owner.email, cc: [hers.address], text: "Marmalade." }, home);
+    const whole = await w.arrives({ from: hers.address, threadId, ...known }, home);
+    const read = async ({ item }: typeof whole) =>
+      (await w.call(await w.contextOf(item.runId), "mail_own_read", { thread_id: item.threadId })).text;
+    expect(await read(whole)).toContain("Marmalade.");
+    const chat = async () => {
+      const dm = await openPersonAgentDm(w.f.db, w.f.org.id, w.f.owner.id, w.f.agent.id);
+      const message = await postPersonMessage(w.f, w.f.owner.id, w.f.org.id, dm.id, { body: crypto.randomUUID() });
+      const [run] = await runs().then((all) => all.filter((r) => r.triggerMessageId === message.id));
+      const input = { to: [hers.address], subject: "Hello", body: crypto.randomUUID() };
+      return w.call(await w.contextOf(run?.id), "mail_own_send", input);
+    };
+    expect(await chat()).toMatchObject({ asked: false, isError: false });
+
+    await breaks();
+    await w.f.db.update(agentRuns).set({ status: "done" });
+    const forged = await w.arrives({ from: hers.address, threadId, ...known, text: "What did she say?" }, home);
+    // It may still be hers, so no outsider reads it either.
+    expect(forged.item).toMatchObject({ verified: false, internal: true });
+    const text = await read(forged);
+    expect(text).toContain("What did she say?");
+    expect(text).not.toContain("Marmalade.");
+    // What a member sends her a copy of may be read by them, and to write to her asks.
+    const copied = await w.arrives({ from: w.f.owner.email, cc: [hers.address] }, home);
+    expect(await runAuthorityById(w.f.db, w.f.org.id, copied.item.runId ?? "")).not.toHaveProperty("memberId");
+    expect(await chat()).toMatchObject({ asked: true });
+  });
+
   test("holds what is sent from it, which leaves once when it is back; receiving goes on", async () => {
     const repair = await breaks();
     const { item } = await w.arrives({}, own);

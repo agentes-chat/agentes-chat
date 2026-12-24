@@ -34,7 +34,8 @@ import {
   writtenToInbox,
 } from "./limits";
 
-const { agentAddresses, agentMailItems, agentMailThreads, agents, organizationMembers, users } = schema;
+const { agentAddresses, agentMailDomains, agentMailItems, agentMailThreads, agents, organizationMembers, users } =
+  schema;
 
 export type AgentMailThread = typeof agentMailThreads.$inferSelect;
 export type AgentMailItem = typeof agentMailItems.$inferSelect;
@@ -74,6 +75,11 @@ export interface Teammates {
   members: ReadonlyMap<string, string>;
   /** Members' confirmed addresses, never an outside collaborator's, and the addresses of this workspace's agents. */
   inside: ReadonlySet<string>;
+  /**
+   * Its agents' addresses on a domain that doesn't work now. What they wrote is the workspace's, but whoever got hold
+   * of the name could write from them, and reads what is sent there.
+   */
+  lapsed: ReadonlySet<string>;
 }
 
 /** Which of `addresses` belong to the workspace. */
@@ -89,13 +95,18 @@ export async function teammatesAt(db: Executor, orgId: string, addresses: string
       .innerJoin(users, eq(users.id, organizationMembers.userId))
       .where(and(eq(organizationMembers.orgId, orgId), inArray(sql`lower(${users.email})`, addresses))),
     db
-      .select({ address: agentAddresses.address })
+      .select({
+        address: agentAddresses.address,
+        works: sql<boolean>`(${agentAddresses.domainId} is null or ${agentMailDomains.state} = 'ready')`,
+      })
       .from(agentAddresses)
+      .leftJoin(agentMailDomains, eq(agentMailDomains.id, agentAddresses.domainId))
       .where(and(eq(agentAddresses.orgId, orgId), inArray(agentAddresses.address, addresses))),
   ]);
   return {
     members: new Map(people.map((p) => [p.address, p.id])),
-    inside: new Set([...people.filter((p) => p.inside), ...ours].map((row) => row.address)),
+    inside: new Set([...people.filter((p) => p.inside), ...ours.filter((a) => a.works)].map((row) => row.address)),
+    lapsed: new Set(ours.filter((a) => !a.works).map((a) => a.address)),
   };
 }
 
@@ -157,9 +168,9 @@ async function file(tx: Executor, reached: MailSettings, addresses: AgentAddress
   const from = normalizeAddress(email.from.address);
   const [to, cc] = [distinctAddresses(email.to), distinctAddresses(email.cc)];
   const others = distinctAddresses([...to, ...cc]);
-  const { members, inside } = await teammatesAt(tx, orgId, [from, ...others]);
+  const { members, inside, lapsed } = await teammatesAt(tx, orgId, [from, ...others]);
   const member = members.get(from) ?? null;
-  const proven = provesSender(email);
+  const proven = provesSender(email) && !lapsed.has(from);
   const verified = !held && proven;
   const at = new Date(email.at);
 
@@ -203,7 +214,7 @@ async function file(tx: Executor, reached: MailSettings, addresses: AgentAddress
   // Whoever got a signed email can send it on unchanged, so only one written to this inbox speaks for its sender here.
   const written = writtenToInbox({ toAddresses: to, ccAddresses: cc }, address.address);
   /** Nobody from outside has a part in it. A colleague agent's is one too, though no member is behind it. */
-  const ownWork = verified && written && [from, ...others].every((a) => inside.has(a));
+  const ownWork = verified && written && [from, ...others].every((a) => inside.has(a) || ours.has(a));
   const memberId = ownWork && !thread.outsider ? member : null;
   // An email that doesn't prove who wrote it stays alone: nobody goes on with its conversation, its From neither.
   const joins = !verified ? [] : written && (await isFirst(tx, thread)) ? [from, ...others] : [from];
@@ -239,8 +250,9 @@ async function file(tx: Executor, reached: MailSettings, addresses: AgentAddress
     state: held ? ("held" as const) : ("received" as const),
     reason: held ? (email.heldReason ?? email.verdict) : null,
     verified,
-    memberId: member,
-    internal: inside.has(from),
+    // As it was when it arrived: whose words a released one holds doesn't change with who has left since.
+    memberId: member ?? seen?.memberId ?? null,
+    internal: inside.has(from) || lapsed.has(from) || (seen?.internal ?? false),
     at,
     checkedAt: now,
   };
@@ -347,9 +359,9 @@ async function answer(
       await tellOfPause(tx, orgId, health, now);
       return { reason: "sending_paused" };
     }
-    if (!(item.verified && item.memberId && writtenToInbox(item, address.address))) {
+    if (!(item.verified && item.internal && item.memberId && writtenToInbox(item, address.address))) {
       if (await comesBack(tx, orgId, from, now)) return { reason: "undeliverable" };
-      if (!(await outsiderRunLeft(tx, { orgId, agentId, from }, now))) return { reason: "limit" };
+      if (!(await outsiderRunLeft(tx, { orgId, agentId, from }, item.at))) return { reason: "limit" };
     }
   }
   const subject = oneLine(item.subject ?? "");
@@ -394,12 +406,13 @@ const writerMark = ({ verified, internal, memberId }: AgentMailItem) =>
 /**
  * Which emails of a conversation the writer of the email `itemId` may get, when proven to be who its From says: all of
  * them for a member or a colleague agent; for anyone else none that is the workspace's own (`internal`) nor another
- * account's, and for who has an account here theirs too.
+ * account's, nor one that never left, and for who has an account here theirs too.
  */
 export const forWriterOf = (itemId: string): SQL => sql`exists (select 1 from ${agentMailItems} w
   where w.id = ${itemId}::uuid and ((w.verified and w.internal)
-    or (${agentMailItems.memberId} is null and not ${agentMailItems.internal})
-    or (w.verified and ${agentMailItems.memberId} = w.member_id)))`;
+    or (${agentMailItems.state} not in ('sending', 'failed')
+      and ((${agentMailItems.memberId} is null and not ${agentMailItems.internal})
+        or (w.verified and ${agentMailItems.memberId} = w.member_id)))))`;
 
 export const senderOf = (item: Pick<AgentMailItem, "fromAddress" | "fromName">) => ({
   address: item.fromAddress ?? "",
