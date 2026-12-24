@@ -61,7 +61,7 @@ export function ownPartOf(request: string, meta: Record<string, unknown> | null 
 export function teamLine(meta: Record<string, unknown> | null | undefined): string {
   const names = teamNames(meta);
   if (!names) return "";
-  return `\n(the person sent this same request, at the same time, to you and to ${names}, each in their own conversation. Do the part that fits you best and leave the others theirs: in a tab you share, the browser tells you what they did. When no part is clearly yours, take one nobody has started. Answer for your part alone, in one short line that says the result: they read all of you side by side. Leave out what the others did, how you did it and what you didn't try.)`;
+  return `\n(the person sent this same request, at the same time, to you and to ${names}, each in their own conversation. Do the part that fits you best and leave the others theirs: in a tab you share, the browser tells you what they did. You all share that page's selection, menus and playhead too: when your steps lean on one, send them in one call with alone. When no part is clearly yours, take one nobody has started. Answer for your part alone, in one line of at most 20 words that says the result: they read all of you side by side, and the page itself shows the details. Leave out what the others did, how you did it and what you didn't try.)`;
 }
 
 /** Asked for with Answer beside words they selected (`meta.draft`): the panel puts the block in the field in front. */

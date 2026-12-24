@@ -124,15 +124,13 @@ export async function postPanelMessage(
     attachments: input.attachments,
     steer: input.steer,
     origin: "app",
-    ...(pages.length || team.length || input.draft
-      ? {
-          meta: {
-            ...(pages.length ? { pages } : {}),
-            ...(team.length ? { team } : {}),
-            ...(input.draft ? { draft: true } : {}),
-          },
-        }
-      : {}),
+    meta: {
+      // Which of their browsers has the page: another one's tabs are not what they mean.
+      browser: device.id,
+      ...(pages.length ? { pages } : {}),
+      ...(team.length ? { team } : {}),
+      ...(input.draft ? { draft: true } : {}),
+    },
   });
 }
 

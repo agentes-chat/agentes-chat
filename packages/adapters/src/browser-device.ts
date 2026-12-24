@@ -7,6 +7,7 @@ export const DEVICE_ACTIONS = [
   "read",
   "scroll",
   "click",
+  "double_click",
   "fill",
   "select",
   "press",
@@ -36,9 +37,13 @@ type BrowserStep =
   | { action: "navigate"; tab: string; url: string }
   | { action: "focus" | "read" | "screenshot" | "close"; tab: string }
   | { action: "click"; tab: string; ref: string }
+  | { action: "double_click"; tab: string; ref: string }
   | { action: "fill" | "select"; tab: string; ref: string; text: string }
   | { action: "press"; tab: string; ref: string; key: (typeof DEVICE_KEYS)[number] }
   | { action: "scroll"; tab: string; pixels: number }
+  /** To one control, or the part of the page around it: of a long page, `read` fits only the first of them. */
+  | { action: "scroll"; tab: string; ref: string }
+  | { action: "read"; tab: string; ref: string }
   /** Until these words are on the page, or a few seconds went by. */
   | { action: "wait"; tab: string; text: string };
 
@@ -49,13 +54,15 @@ type BrowserStep =
 export const BROWSER_PROTOCOL = 2;
 export const PLAN_STEPS = 40;
 
-/** One step of a plan: a command whose tab may be the plan's own and whose control may be named by its words (`on`). */
-export type PlanStep = { action: BrowserAction; on?: string } & Record<string, unknown>;
+/** One step of a plan: a command whose tab may be the plan's own and whose control may be named by its words (`on`), and by the ones it stands among (`in`). */
+export type PlanStep = { action: BrowserAction; on?: string; in?: string } & Record<string, unknown>;
 export interface BrowserPlan {
   action: "plan";
   /** The tab of the steps that name none. Left out: the one this agent used last. */
   tab?: string;
   steps: PlanStep[];
+  /** Nobody else acts in the tab until it ends: the page has one selection, or one open menu, for all of them. */
+  alone?: boolean;
   /** The `BrowserHold` a person approved: do exactly that action first, if the page still shows what they saw. */
   resume?: string;
 }
@@ -153,6 +160,9 @@ export function browserSite(value: string, domains: readonly string[] | null = n
   return url;
 }
 
+/** The ref of a key pressed on the page itself, where no control is named. */
+export const PAGE_KEYS = "page";
+
 const handle = (v: unknown): v is string => typeof v === "string" && /^[a-z0-9_-]{1,64}$/i.test(v);
 const keyOf = (v: unknown): v is (typeof DEVICE_KEYS)[number] => DEVICE_KEYS.some((k) => k === v);
 
@@ -172,6 +182,7 @@ function browserStep(input: unknown): BrowserStep | null {
   if (!handle(tab)) return null;
   switch (action) {
     case "read":
+      return ref === undefined ? { action, tab } : handle(ref) ? { action, tab, ref } : null;
     case "focus":
     case "screenshot":
     case "close":
@@ -181,12 +192,16 @@ function browserStep(input: unknown): BrowserStep | null {
     case "wait":
       return typeof text === "string" && text.trim() && text.length <= 200 ? { action, tab, text } : null;
     case "scroll":
+      if (handle(ref)) return { action, tab, ref };
       return typeof pixels === "number" && Number.isInteger(pixels) && Math.abs(pixels) <= 4000
         ? { action, tab, pixels }
         : null;
     case "click":
+    case "double_click":
       return handle(ref) ? { action, tab, ref } : null;
     case "press":
+      // Escape is the page's own: it closes what is open there, whatever has the focus.
+      if (key === "Escape" && ref === undefined) return { action, tab, ref: PAGE_KEYS, key };
       return handle(ref) && keyOf(key) ? { action, tab, ref, key } : null;
     case "fill":
     case "select":
@@ -202,8 +217,9 @@ const named = (step: PlanStep) => typeof step.on === "string" && !!step.on.trim(
 
 /** A step as the command it stands for, on this tab. `on` is still to be found: until then its ref is a placeholder. */
 export function stepCommand(step: PlanStep, tab: string | undefined): { command: BrowserCommand; on?: string } | null {
-  const { on, ...rest } = step;
-  if (on !== undefined && (typeof on !== "string" || on.length > 120)) return null;
+  const { on, in: among, ...rest } = step;
+  if ([on, among].some((words) => words !== undefined && (typeof words !== "string" || words.length > 120)))
+    return null;
   const input = { ...rest, tab: rest.tab ?? tab };
   if (!named(step)) {
     const command = browserCommand(input);
@@ -219,12 +235,18 @@ export const badStep = (steps: PlanStep[]) => steps.findIndex((step) => !stepCom
 /** The same narrowing for a whole plan, on both sides of the link. */
 export function browserPlan(input: unknown): BrowserPlan | null {
   if (!input || typeof input !== "object") return null;
-  const { action, tab, steps, resume } = input as Record<string, unknown>;
+  const { action, tab, steps, resume, alone } = input as Record<string, unknown>;
   if (action !== "plan" || !Array.isArray(steps) || steps.length > PLAN_STEPS || (!steps.length && !resume))
     return null;
   if ((tab !== undefined && !handle(tab)) || (resume !== undefined && !handle(resume))) return null;
   if (steps.some((s) => !s || typeof s !== "object") || badStep(steps) >= 0) return null;
-  return { action, steps, ...(tab === undefined ? {} : { tab }), ...(resume === undefined ? {} : { resume }) };
+  return {
+    action,
+    steps,
+    ...(tab === undefined ? {} : { tab }),
+    ...(alone === true ? { alone } : {}),
+    ...(resume === undefined ? {} : { resume }),
+  };
 }
 
 /** What a step leaves behind for the next: its answer and the tab the agent is on now (null: it closed it). */
@@ -258,7 +280,8 @@ export async function runSteps(driver: PlanDriver, plan: BrowserPlan): Promise<B
       driver.left() > 0
         ? await driver.step(step, tab, resume)
         : { answer: { ok: false, text: "Out of time. Send the steps that are left." } };
-    const read = answer.ok && (step.action === "read" || step.action === "tabs");
+    const part = step.on !== undefined || step.ref !== undefined;
+    const read = answer.ok && ((step.action === "read" && !part) || step.action === "tabs");
     const text = read ? answer.text : answer.text.slice(0, STEP_TEXT);
     if (!answer.hold) lines.push(single ? text : `${i + 1}. ${text}`);
     if (next !== undefined) tab = next ?? undefined;

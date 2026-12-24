@@ -132,3 +132,26 @@ test("an extension from before plans gets the same steps one command at a time",
   await serve("[]");
   await Promise.all(both);
 }, 30_000);
+
+test("with two browsers paired, work goes to the one the request was sent from", async () => {
+  const { t: server, working, poll, answer, owner, api, agentId } = await setup();
+  const made = await owner(`${api}/devices/browsers`, { json: { agentIds: [agentId] } });
+  const { code } = (await made.json()) as { code: string };
+  const pairing = {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: "chrome-extension://other" },
+  };
+  const paired = await server.app.request("/api/browser-devices/pair", {
+    ...pairing,
+    body: JSON.stringify({ code, name: "Laptop" }),
+  });
+  expect(paired.status).toBe(200);
+  const { invoke } = await working();
+  const read = invoke({ action: "read", tab: "shop" });
+  const [offer] = (await poll({ wait: true })).offers;
+  if (!offer) throw new Error("the other browser got the work");
+  await answer(offer.id, { ok: true, text: "Orders" });
+  const result = await read;
+  if (result.type !== "result") throw new Error(result.type);
+  expect(result.output.content).toContain("Orders");
+}, 30_000);

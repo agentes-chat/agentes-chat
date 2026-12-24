@@ -61,7 +61,13 @@ export async function browsersForRun(db: Database, ctx: Run, deviceId?: string, 
   const { orgId, agentId, runId } = ctx;
   if (!UUID.test(runId) || !UUID.test(agentId) || !UUID.test(orgId)) return [];
   const rows = await db
-    .select({ device: devices, domains: agents.browserAllowedDomains, agentName: agents.name })
+    .select({
+      device: devices,
+      domains: agents.browserAllowedDomains,
+      agentName: agents.name,
+      /** The browser whose panel sent the request, with the tab it names. */
+      sentFrom: sql<string | null>`${messages.meta} ->> 'browser'`,
+    })
     .from(devices)
     .leftJoin(grants, and(eq(grants.orgId, orgId), eq(grants.deviceId, devices.id), eq(grants.agentId, agentId)))
     .innerJoin(agents, and(eq(agents.orgId, orgId), eq(agents.id, agentId), isNull(agents.archivedAt)))
