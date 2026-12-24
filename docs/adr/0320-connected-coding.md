@@ -119,3 +119,36 @@ For GitHub links the server checks the agent's repository and pull request grant
 API. The head commit's checks and combined status determine the displayed CI state. A missing permission,
 partial page or empty set of checks cannot produce a pass. Completion of the coding turn and merging a pull
 request are separate events.
+
+## Addendum (2026-12-24): the session itself in the conversation
+
+A link that says "Follow progress" makes people leave to see progress. The session now shows where it was asked for.
+
+1. **The card.** Under the agent's message, in place of the one link, a card holds the session: its title and project,
+   a trace of what it did, what it does now, and the one thing it waits for. A question is answered there with the
+   app's own options. A finished session offers its review. The thread stays, one press away, and keeps the talk
+   between people and the agent.
+2. **The session.** The card opens it: on the web a panel that floats over the conversation without moving it, on the
+   phone a screen of its own. It has the words said to and by the app, the work between them folded into one line,
+   the files it changed, the checks and the pull request, and a field to steer it. T3 Code, Orca and Maestri open the
+   same one. What an app doesn't tell isn't there: only T3 Code tells its steps.
+3. **Steps** (`coding_steps`) are kept as facts: what kind of step, the file, command or search it was about, lines
+   added and removed, when. The label is masked like every other text of a connected service. A command's output, a
+   file's content and the code of an edit are never kept. The agent's private brief isn't either, and the panel says
+   nothing of it.
+4. **Read only while someone looks.** The apps have no push we could rely on, so a session is read again when a reader
+   asks for it: at most every 3 seconds while it works, 20 while it rests, one read for every reader and replica
+   (`steps_at` is the lock). A session nobody opens costs the app what it did before, the poll of its state.
+5. **A session of days** has thousands of steps. The trace groups them into the columns that fit, by time worked,
+   and marks where a day starts. The panel opens on today, with each day before in one line.
+6. **Code** is read when a file is opened: from GitHub once there is a pull request, with the agent's own grants,
+   until then from the app's edits. A comment on a line is a message to the session that starts with
+   `` `path:line` ``. It shows under its line with whether the turn that got it has ended.
+7. **Merging** needs the person to decide for that agent, the agent's grant to merge on GitHub, and an open pull
+   request. It merges the head whose checks were read, by a way the repository allows, or joins its merge queue. The
+   server refuses while checks run or failed. It is in the audit log. Nothing merges by itself.
+8. **Naming a session.** `@` also offers the sessions of the T3 Code the person connected. Only that person sees the
+   list. Sending the message shows that one session to that conversation (`coding_links`), for its members to read.
+   What an agent of the workspace asked for there stays out of it. Only the person who named it can write to it. An
+   agent in the conversation can read where it stands with `read_coding_session`, never its code. The message keeps
+   `meta.codingRefs`, so a session that changes its title keeps its mention.
