@@ -92,6 +92,10 @@ type Seat = {
   ids: WeakMap<HTMLElement, string>;
   next: number;
   seen?: Seen;
+  /** What each field held as it was last shown, until this agent does something itself. */
+  saw: Map<string, string>;
+  /** The name of what it clicked last. */
+  clicked?: string;
   /** What this agent was shown open. */
   open: WeakSet<HTMLElement>;
   held?: { id: string; ref: string; entry: Entry };
@@ -195,6 +199,7 @@ export function onPage(task: PageTask): PageResult {
       refs: new Map(),
       inside: new Map(),
       ids: new WeakMap(),
+      saw: new Map(),
       open: new WeakSet(),
       next: task.from,
     });
@@ -252,6 +257,20 @@ export function onPage(task: PageTask): PageResult {
   }
   if (task.kind === "read") return read(seat, page, task.room, task.changes);
   return task.kind === "do" ? act(seat, page, task) : stale();
+}
+
+const written = (el: HTMLElement) => el.matches("input,textarea,select") || el.isContentEditable;
+/**
+ * In a shared tab the page may stand on what somebody else selected since this agent looked: a field that holds other
+ * words than it saw is no longer the one it means. Said once, so it can still write there if it does.
+ */
+function movedOn(seat: Seat, page: Look, el: HTMLElement): string | undefined {
+  const key = `${page.kind(el)} ${page.label(el)}`;
+  const [saw, now] = [seat.saw.get(key), page.holds(el)];
+  if (saw === undefined || saw === now || (world.agentesTab?.seats.size ?? 0) < 2) return;
+  seat.saw.clear();
+  const back = seat.clicked ? `Click ${say(seat.clicked)} again, or select what is yours,` : "Select what is yours";
+  return `${say(page.label(el))} holds${now.slice(0, 200) || " nothing"} now, and it held${saw.slice(0, 200) || " nothing"} when you looked: somebody else selected or changed something here. Nothing was written. ${back} and then write, in the same call with alone.`;
 }
 
 const expanded = (el: HTMLElement) => el.getAttribute("aria-expanded") === "true";
@@ -316,7 +335,9 @@ function* lines(seat: Seat, page: Look, controls: HTMLElement[]) {
     for (const { el, kind, label } of all) {
       if (expanded(el)) seat.open.add(el);
       else seat.open.delete(el);
-      yield { ref: () => refFor(seat, page, el), kind, label, holds: page.holds(el), by: by.get(el) };
+      const holds = page.holds(el);
+      if (written(el)) seat.saw.set(`${kind} ${label}`, holds);
+      yield { ref: () => refFor(seat, page, el), kind, label, holds, by: by.get(el) };
     }
   }
   yield* listed(each());
@@ -586,6 +607,9 @@ function act(seat: Seat, page: Look, task: Extract<PageTask, { kind: "do" }>): P
       return success(name, { needs: { ref, ...(risk ? { risk } : {}), ...(link ? { link } : {}) } });
     }
   }
+  const other = command.action === "fill" || command.action === "select" ? movedOn(seat, page, el) : undefined;
+  if (other) return reject(other);
+  seat.saw.clear();
   seat.held = undefined;
   const did = { next: seat.next, busy: busy() };
   el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
@@ -603,6 +627,7 @@ function act(seat: Seat, page: Look, task: Extract<PageTask, { kind: "do" }>): P
         return success(`${say(name)} is open already.`, did);
     }
     clicks?.set(el, seat);
+    seat.clicked = name;
     press(el);
     // The first of two clicks can redraw the control: there is nothing left to click then.
     if (command.action === "double_click" && el.isConnected) press(el, 2);

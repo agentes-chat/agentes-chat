@@ -31,7 +31,8 @@ const editor = `<main><p id="now"></p><label>Nome <input id="name"></label>${[1,
 const editorScript = `
 let picked;
 for (const clip of document.querySelectorAll(".clip")) clip.ondblclick = () => {
-  setTimeout(() => { picked = clip; document.querySelector("#now").textContent = "Editando cena " + clip.dataset.n; }, 60);
+  setTimeout(() => { picked = clip; document.querySelector("#now").textContent = "Editando cena " + clip.dataset.n;
+    document.querySelector("#name").value = clip.dataset.name ?? ""; }, 60);
 };
 document.querySelector("#name").oninput = (e) => { if (picked) picked.dataset.name = e.target.value; };
 for (const step of document.querySelectorAll(".step")) step.onclick = () =>
@@ -191,6 +192,24 @@ try {
   );
   const part = await ask(3, { action: "read", on: "Timbre", in: "Baixo" });
   assert(part.content.includes("Around “Timbre”"), part.content);
+  // What somebody else selected meanwhile is never written over: the field no longer holds what this agent saw.
+  await ask(0, {
+    steps: [{ action: "double_click", on: "Cena 1" }, { action: "wait", text: "Editando cena 1" }, { action: "read" }],
+  });
+  await ask(1, { action: "double_click", on: "Cena 3" });
+  const astray = await ask(0, { action: "fill", on: "Nome", text: "Enseada" });
+  assert(astray.isError && astray.content.includes("Farol") && astray.content.includes("again"), astray.content);
+  const right = await ask(0, {
+    alone: true,
+    steps: [
+      { action: "double_click", on: "Cena 1" },
+      { action: "wait", text: "Editando cena 1" },
+      { action: "fill", on: "Nome", text: "Enseada" },
+    ],
+  });
+  assert(!right.isError, right.content);
+  const kept = await page.evaluate("[...document.querySelectorAll('.clip')].map((c) => c.dataset.name).join()");
+  assert.equal(kept, "Enseada,Ondas,Farol,Dunas");
   // A menu one of them left open is closed for the next one's turn, and Escape alone closes it too.
   assert(!(await ask(0, { action: "click", on: "Abrir menu" })).isError);
   const past = await ask(1, { alone: true, steps: [{ action: "click", on: "Bumbo, passo 5" }] });
