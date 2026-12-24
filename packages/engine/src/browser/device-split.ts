@@ -34,11 +34,16 @@ const PARTS = new RegExp(`([.!?;:]\\s+|\\s*\\n\\s*)|,\\s+(?!\\d)|\\s+(?:${AND})\
 const TOGETHER = new RegExp(`\\s+(?:${WITH})\\s+`, "giu");
 /** "In pattern B, the theme again": where or when what follows goes, at the head of a sentence. So does a label's colon. */
 const LEADS = /^\s*(?:n[oa]s?|em|ao|à|para|pra|in|on|at|for|en|al|dans|sur|im|am|auf)\s/iu;
+/** "A clap on the second and on the fourth beat": one thing at two places. */
+const THERE =
+  "(?:n[oa]s?|em|aos?|às?|in|on|at|en|al|dans|sur|im|am|auf)\\s+(?:(?:the|el|la|los|las|les?|de[rmn]|die|das)\\s+)?[\\p{L}\\p{N}]+(?:\\s+[\\p{L}\\p{N}]+)?";
+const ENDS_THERE = new RegExp(`(?:^|\\s)${THERE}$`, "iu");
+const ONLY_THERE = new RegExp(`^${THERE}(?:\\s+(?:${AND})\\s.*)?$`, "iu");
 /** A title or a verse is one thing, whatever is in it. */
 const SAID = /“[^”]*”|«[^»]*»|"[^"\n]*"/gu;
 const BEFORE = new RegExp(`^[\\s,.;:•*-]+|^(?:${AND})\\s+`, "giu");
 const AFTER = new RegExp(`(?:\\s+(?:${AND}))?[\\s,.;:]*$`, "iu");
-const words = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+const words = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 const trimmed = (text: string) => text.replace(BEFORE, "").replace(AFTER, "");
 
 interface Span {
@@ -46,7 +51,7 @@ interface Span {
   to: number;
   /** It begins a sentence or a line. */
   starts: boolean;
-  /** One thing "with" another: two pieces only where each clearly has somebody. */
+  /** One thing "with" another, or one more place of it: two pieces only where each clearly has somebody. */
   soft: boolean;
 }
 
@@ -57,30 +62,29 @@ export function pieces(text: string, names: string[]): Span[] {
   const said = [...text.matchAll(SAID)].map(({ 0: all, index }) => ({ from: index, to: index + all.length }));
   const inside = (at: number) => said.some(({ from, to }) => at > from && at < to);
   const all: Span[] = [];
-  let [from, starts] = [0, true];
+  let [from, starts, soft] = [0, true, false];
   const cut = (to: number, next: number) => {
     const last = all.at(-1);
     if (last && ((says(from, to) < 2 && !starts) || says(last.from, last.to) < 1)) last.to = to;
-    else if (words(text.slice(from, to)).length) all.push({ from, to, starts, soft: false });
+    else if (words(text.slice(from, to)).length) all.push({ from, to, starts, soft });
     from = next;
   };
   for (const { 0: sign, 1: end, index } of text.matchAll(PARTS)) {
     const next = index + sign.length;
     const leads = sign.startsWith(",") ? LEADS.test(text.slice(from, index)) : /^: +$/.test(sign);
     if ((leads && starts && says(from, index) <= 3) || inside(index)) continue;
-    if (!end && !sign.startsWith(",")) {
-      const rest = /^[^.!?;:,\n]*/.exec(text.slice(next))?.[0] ?? "";
-      if (says(from, index) < 2 || says(next, next + rest.length) < 2) continue;
-    }
+    const rest = /^[^.!?;:,\n]*/.exec(text.slice(next))?.[0] ?? "";
+    if (!end && !sign.startsWith(",") && (says(from, index) < 2 || says(next, next + rest.length) < 2)) continue;
+    const place = !end && ENDS_THERE.test(text.slice(from, index)) && ONLY_THERE.test(rest);
     cut(index, next);
-    starts = !!end;
+    [starts, soft] = [!!end, place];
   }
   cut(text.length, text.length);
   return all.flatMap((span) => {
     const some: Span[] = [];
     let at = span.from;
     const add = (to: number) =>
-      some.push({ from: at, to, starts: at === span.from && span.starts, soft: at !== span.from });
+      some.push({ from: at, to, starts: at === span.from && span.starts, soft: at !== span.from || span.soft });
     for (const { 0: sign, index } of text.slice(span.from, span.to).matchAll(TOGETHER)) {
       const to = span.from + index;
       if (inside(to) || says(at, to) < 2 || says(to + sign.length, span.to) < 2) continue;
@@ -97,8 +101,14 @@ const EVERYONE = "everyone";
 const NOBODY = "nobody";
 const oddsOf = (answer: JudgeAnswer | undefined): Odds => answer?.probabilities ?? {};
 
-/** Each one's piece, by the names the judge was given. */
-function settle(request: string, all: Span[], given: Odds[], names: string[]): Map<string, string> {
+/** Each one's piece, by the names the judge was given. `alike`: two who do the same kind of work. */
+function settle(
+  request: string,
+  all: Span[],
+  given: Odds[],
+  names: string[],
+  alike: (one: string, other: string) => boolean,
+): Map<string, string> {
   const spans = all.map((span) => ({ ...span }));
   const odds = [...given];
   const clear = (p: Odds | undefined) => Object.keys(p ?? {}).find((name) => (p?.[name] ?? 0) >= 0.6);
@@ -132,7 +142,8 @@ function settle(request: string, all: Span[], given: Odds[], names: string[]): M
     Object.assign(span, { from: before.from, starts: before.starts });
     for (const list of [spans, odds, owners]) list.splice(i - 1, 1);
   }
-  // One left with nothing takes a piece from a colleague who has another, or does the only one with them.
+  // One left with nothing takes a piece from a colleague who has another. It does theirs with them when that is all there
+  // is to do, when it says both their names, or when they are of one kind.
   const shared = new Map<string, Span>();
   for (const name of names) {
     if (owners.includes(name)) continue;
@@ -144,7 +155,10 @@ function settle(request: string, all: Span[], given: Odds[], names: string[]): M
     const span = best && spans[best.at];
     if (!theirs || !span) continue;
     if (owners.filter((owner) => owner === theirs).length > 1) owners[best.at] = name;
-    else shared.set(name, span);
+    else {
+      const named = words(request.slice(span.from, span.to)).includes(words(name)[0] ?? "");
+      if (named || alike(name, theirs) || owners.filter(Boolean).length === 1) shared.set(name, span);
+    }
   }
   const said = (from: number, to: number) => trimmed(request.slice(from, to));
   const parts = new Map<string, string[]>(names.map((name) => [name, []]));
@@ -286,7 +300,7 @@ export async function divideRequest(
   );
   if (!whose) return none;
   const odds = spans.map((_, i) => oddsOf(whose[`c${i}`]));
-  const parts = settle(request, spans, odds, names);
+  const parts = settle(request, spans, odds, names, (one, other) => agents[one] === agents[other]);
   // Of several with one role and no piece, nothing tells who begins where.
   const alone = (name: string) => names.filter((other) => agents[other] === agents[name]).length === 1;
   const going = names.filter((name) => parts.has(name) || alone(name));

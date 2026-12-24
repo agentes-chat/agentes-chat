@@ -110,6 +110,26 @@ test("nobody is left with nothing while a colleague has two, and the only piece 
   });
 });
 
+test("one thing at two places is one piece, and one of another kind of work doesn't do it too", async () => {
+  const jev = judge([
+    [/clap|beat/, { Lia: 0.5, Nina: 0.4 }],
+    [/drum/, { Otto: 1 }],
+  ]);
+  const said = "a clap on the second and on the fourth beat";
+  expect(await shares(jev, `Make it happier. We need ${said}, and a drum fill`, BAND)).toEqual({
+    lia: { part: `We need ${said}` },
+    otto: { part: "a drum fill" },
+    theo: {},
+    nina: {},
+  });
+  // Unless the person said both their names.
+  const both = "Lia and Nina, a clap";
+  expect(await shares(jev, `${both}. Otto, a drum fill`, BAND)).toMatchObject({
+    lia: { part: both },
+    nina: { part: both },
+  });
+});
+
 test("how a thing is goes with what to do about it, and what is said of the whole is nobody's own", async () => {
   const film = team(["Bia", "Colorist"], ["Otto", "Sound designer"]);
   const jev = judge([
