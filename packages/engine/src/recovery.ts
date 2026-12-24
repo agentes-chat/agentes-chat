@@ -4,7 +4,7 @@ import { textOf } from "@agenteschat/providers";
 import { announceAgentStatus } from "./agent-status";
 import { publishApproval } from "./approvals";
 import { executesHere, RUN_STALE_MS } from "./cancel";
-import { onConsultedRunFinished } from "./consultations";
+import { answersAnotherAgent, onConsultedRunFinished } from "./consultations";
 import { ValidationError } from "./errors";
 import { publishChannelEvent, publishMessageCreated } from "./events";
 import type { Transcript } from "./executor";
@@ -61,7 +61,7 @@ type RecoveryDeps = { db: Database; pubsub?: PubSub; judge?: Judge | null };
  * Finds runs whose worker died (a deploy or a crash: no heartbeat for
  * `RUN_STALE_MS`) and recovers them. Called on boot and every minute.
  * - Running, between steps (no tool call cut in half): resumed in a new job
- *   from the saved transcript. A computer brain's turn is sent again as cut
+ *   from the saved transcript, or from the start when none was saved yet. A computer brain's turn is sent again as cut
  *   off, with what it was asked, the tools it already ran and the calls whose
  *   outcome nobody recorded.
  * - Running with a call begun after its last beat and not answered yet: left
@@ -121,7 +121,9 @@ export async function recoverStaleRuns(
       const left = unansweredCalls(steps, thinksOnComputer(run));
       const beat = run.heartbeatAt ?? run.startedAt ?? run.updatedAt;
       const recent = now.getTime() - beat.getTime() < RESUME_MAX_AGE_MS;
-      const resumable = recent && recovered < MAX_RECOVERIES && run.transcript;
+      // With no transcript saved it starts over: it had begun nothing yet.
+      const begun = run.transcript || !steps.some((s) => s.kind === "tool_call");
+      const resumable = recent && recovered < MAX_RECOVERIES && begun;
       if (resumable && left.some((c) => c.at > cutoff)) continue;
       if (resumable && left.every((c) => c.passed)) {
         const unknown = [...new Set(left.map((c) => c.name))];
@@ -284,9 +286,10 @@ async function resume(db: Database, run: AgentRun, at: SweepTime, ran: string[],
       await revokeRunToolTokens(tx, { runId: run.id });
       // Sent again as a turn cut off, with what it was asked and what already ran in it: the request itself again
       // would be done twice.
-      const t = run.transcript as unknown as Transcript;
-      const prev = t.interruptedTurn;
-      const asked = prev?.prompt ?? t.turnPrompt ?? (await getMessage(tx, run.orgId, run.triggerMessageId))?.body ?? "";
+      const t = run.transcript as unknown as Transcript | null;
+      const prev = t?.interruptedTurn;
+      const asked =
+        prev?.prompt ?? t?.turnPrompt ?? (await getMessage(tx, run.orgId, run.triggerMessageId))?.body ?? "";
       const turn: Transcript["interruptedTurn"] = {
         prompt: unknown.length > 0 ? `${asked}\n\n${outcomeUnknown(unknown)}` : asked,
         executed: [...new Set([...(prev?.executed ?? []), ...ran])],
@@ -358,6 +361,13 @@ async function failInterrupted(deps: RecoveryDeps, run: AgentRun, at: SweepTime)
       .returning();
     const closedSecrets = await cancelSecretRequests(tx, run.id);
     for (const row of closedSecrets) await syncSecretMessage(tx, row);
+    // Work another agent handed it: its asker hears it failed and decides what comes next, so nobody continues it here.
+    const [channel] = await tx
+      .select({ kind: channels.kind, dmKey: channels.dmKey })
+      .from(channels)
+      .where(and(eq(channels.orgId, run.orgId), eq(channels.id, run.channelId)));
+    const handed = channel ? await answersAnotherAgent(tx, run, channel) : false;
+    const continuable = Boolean(t.messages?.length) && !handed;
     // A routine's background run never posts by itself (ADR 0053 §5): its ledger says it was cut off.
     const post = (thread: string | null) =>
       insertMessage(tx, {
@@ -368,7 +378,7 @@ async function failInterrupted(deps: RecoveryDeps, run: AgentRun, at: SweepTime)
         body: said ? `${said}\n\n${note}` : note,
         // `text`: what the agent wrote; the app explains the interruption in the person's language.
         // `continuable`: Continuar goes on from here (`continueRun`), when there is a conversation to go on with.
-        meta: { interrupted: { reason: "deploy", text: said, ...(t.messages?.length ? { continuable: true } : {}) } },
+        meta: { interrupted: { reason: "deploy", text: said, ...(continuable ? { continuable: true } : {}) } },
       });
     let message: Awaited<ReturnType<typeof post>> | null = null;
     // Background work has its own terminal message below. A generic interruption posted first would

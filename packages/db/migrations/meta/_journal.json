@@ -3431,6 +3431,20 @@
       "when": 1798100890944,
       "tag": "0530_agent_mail_domains",
       "breakpoints": true
+    },
+    {
+      "idx": 531,
+      "version": "7",
+      "when": 1798101230520,
+      "tag": "0531_device_description",
+      "breakpoints": true
+    },
+    {
+      "idx": 532,
+      "version": "7",
+      "when": 1798105411415,
+      "tag": "0532_agent_mail_answers",
+      "breakpoints": true
     }
   ]
 }

@@ -237,6 +237,8 @@ export const agentMailItems = pgTable(
     toAddresses: text().array().notNull().default(sql`'{}'::text[]`),
     ccAddresses: text().array().notNull().default(sql`'{}'::text[]`),
     bccAddresses: text().array().notNull().default(sql`'{}'::text[]`),
+    /** In: where its sender wants answers. Never followed by itself: an answer goes to who wrote. */
+    replyTo: text().array().notNull().default(sql`'{}'::text[]`),
     subject: text(),
     /** Plain text. The HTML is never stored. */
     text: text(),
@@ -246,11 +248,24 @@ export const agentMailItems = pgTable(
     reason: text(),
     /** The sender proved to be who the From says, by the check a member has to pass. */
     verified: boolean().notNull().default(false),
+    /**
+     * In: whose account here has the address in its From, proven or not. Out: an account it went to, when only the
+     * workspace's own got it. Nobody else from outside ever sees either. No foreign key: it stays so once that person
+     * has left.
+     */
+    memberId: text(),
+    /**
+     * The workspace's own words: In: from a member or one of its agents, by its From. Out: it went to nobody else, or
+     * answers such an email. An outside collaborator's are not, though they have an account.
+     */
+    internal: boolean().notNull().default(false),
+    /** Out: the email it answers. No foreign key: that one may be deleted first. */
+    answersId: uuid(),
     /** In: the run it started or joined. Out: the run that sent it. No foreign key: runs go before their emails. */
     runId: uuid(),
     /** Out: the approval a person gave it. */
     approvalId: uuid(),
-    /** Out: sha256 of the run and tool call, so the same call never sends twice. */
+    /** Out: sha256 of the run, the tool call and what it asked to send, so the same call never sends twice. */
     sendKey: text().unique(),
     /** Out: its draft at the provider, once made. */
     draftId: text(),
@@ -265,6 +280,13 @@ export const agentMailItems = pgTable(
     index().on(t.providerEmailId),
     index().on(t.orgId, t.direction, t.at),
     index().on(t.agentId, t.direction, t.at),
+    // Whether someone got an email from here, or wrote one, ever: looked up for each recipient of each send.
+    index("agent_mail_items_recipients")
+      .using("gin", sql`(${t.toAddresses} || ${t.ccAddresses} || ${t.bccAddresses})`)
+      .where(sql`${t.direction} = 'out'`),
+    index("agent_mail_items_senders").on(t.orgId, t.fromAddress).where(sql`${t.direction} = 'in'`),
+    // The provider keeps one unsent draft per email answered: a second answer would take the first one's place.
+    uniqueIndex("agent_mail_items_one_answer").on(t.answersId).where(sql`${t.state} = 'sending'`),
     index("agent_mail_items_to_check").on(t.checkedAt).where(sql`${t.state} in ('sending', 'sent', 'held')`),
   ],
 );

@@ -27,6 +27,8 @@ import {
 } from "@agenteschat/db";
 import { type AuditEntry, recordAudit } from "../audit";
 import { ConflictError, NotFoundError, TooManyError, ValidationError } from "../errors";
+import { adminsOf } from "../notification-producers";
+import { type NotificationDeps, notify, resolveNotifications } from "../notifications";
 import { requirePermission } from "../organizations";
 import { enqueue } from "../outbox";
 import {
@@ -34,6 +36,7 @@ import {
   agentMailFor,
   agentMailServer,
   FIRST_ID,
+  holdAgents,
   inboxAt,
   type OwnDomains,
   ownDomainAllowed,
@@ -41,6 +44,7 @@ import {
   releasing,
   settleAddress,
 } from "./addresses";
+import { lockWorkspaceMail } from "./limits";
 import { rememberName, workspaceMailSlug } from "./names";
 
 /**
@@ -60,6 +64,8 @@ export const AGENT_MAIL_DOMAIN_JOB = "agent_mail.domain";
 export const AGENT_MAIL_DOMAIN_RELEASE_JOB = "agent_mail.domain_release";
 /** Brings a workspace's agents onto the domain it uses. */
 export const AGENT_MAIL_MOVE_JOB = "agent_mail.move";
+/** Tells who configures the workspace that its domain broke, or that this is over: `{ domainId, domain, since }`. */
+export const AGENT_MAIL_DOMAIN_NEWS_JOB = "agent_mail.domain_news";
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 3600_000;
@@ -637,6 +643,7 @@ async function look(db: Database, mail: AgentMail, own: OwnDomains, row: DomainR
       .returning();
     // Brings along an agent the last move missed, onto the domain or off it; nobody moves onto a broken one.
     if (kept && (works || !kept.inUse)) await queueMove(tx, row.orgId);
+    if (kept && kept.state !== row.state) await queueNews(tx, kept);
   });
   if (refused) throw refused;
 }
@@ -672,6 +679,8 @@ async function becomeReady(db: Database, looked: DomainRow, now: Date): Promise<
       })
       .where(eq(agentMailDomains.id, row.id));
     if (!ready) return;
+    // One let go before and added again.
+    await queueNews(tx, row);
     await tx
       .update(agentMailDomains)
       .set(EXPIRED)
@@ -691,6 +700,7 @@ async function giveUp(db: Database, row: DomainRow, now: Date): Promise<void> {
       .set({ ...EXPIRED, inUse: false, failingSince: null })
       .where(eq(agentMailDomains.id, had.id));
     await audited(tx, row.orgId, { type: "system", id: null }, "given_up", row.domain);
+    await queueNews(tx, had);
   });
 }
 
@@ -708,6 +718,40 @@ async function expire(db: Database, row: DomainRow): Promise<void> {
 
 const queueMove = (tx: Executor, orgId: string) =>
   enqueue(tx, { orgId: null, kind: AGENT_MAIL_MOVE_JOB, payload: { orgId } });
+
+const queueNews = (tx: Executor, { id, orgId, domain, failingSince }: DomainRow) =>
+  enqueue(tx, {
+    orgId,
+    kind: AGENT_MAIL_DOMAIN_NEWS_JOB,
+    payload: { domainId: id, domain, since: failingSince?.toISOString() ?? "" },
+  });
+
+/**
+ * The job of `queueNews`: one notification when the domain breaks and one when it is let go, each in the other's place,
+ * done once it works again or is removed. By what its row says now, since two of these may run in any order.
+ */
+export async function tellOfDomain(
+  deps: NotificationDeps,
+  orgId: string,
+  { domainId, domain, since }: { domainId: string; domain: string; since: string },
+): Promise<void> {
+  const [row] = await deps.db
+    .select({ state: agentMailDomains.state })
+    .from(agentMailDomains)
+    .where(eq(agentMailDomains.id, domainId));
+  const reason = row?.state === "broken" ? "broken" : row?.state === "expired" ? "given_up" : null;
+  const group = `mail_domain:${domainId}:`;
+  if (reason !== "broken") await resolveNotifications(deps, orgId, { groupKeyPrefix: group });
+  if (!reason || !since) return;
+  await notify(deps, {
+    orgId,
+    userIds: await adminsOf(deps, orgId, "configure"),
+    kind: "mail_domain",
+    groupKey: `${group}${reason}:${since}`,
+    source: {},
+    latest: { reason, title: domain },
+  });
+}
 
 /** Puts the agents' addresses on the domain, or back on the server's: a job moves them. */
 export async function setOwnDomainInUse(
@@ -761,8 +805,12 @@ export async function moveAgents(db: Database, orgId: string, now = new Date()):
   if (failures.length > 0) throw failures[0];
 }
 
-/** The workspace's domain, held for a transaction that ends it, in the order `settleAddress` locks: settings, domain, agents. */
+/**
+ * The workspace's domain, held for a transaction that ends it, in the order `settleAddress` locks: settings, domain,
+ * agents. Before them its email, so nothing is filed or sent meanwhile at an address that goes.
+ */
 async function domainToEnd(tx: Executor, orgId: string): Promise<DomainRow | null> {
+  await lockWorkspaceMail(tx, orgId);
   await workspaceMailSlug(tx, orgId);
   const [row] = await tx.select().from(agentMailDomains).where(eq(agentMailDomains.orgId, orgId)).for("update");
   return row ?? null;
@@ -776,10 +824,21 @@ async function domainToEnd(tx: Executor, orgId: string): Promise<DomainRow | nul
 async function letGo(tx: Executor, row: DomainRow, now = new Date()): Promise<void> {
   await tx.update(agentMailDomains).set({ inUse: false }).where(eq(agentMailDomains.id, row.id));
   const its = eq(agentAddresses.domainId, row.id);
-  const onIt = await tx.select({ id: agentAddresses.agentId }).from(agentAddresses).where(its);
+  const onIt = tx.select({ id: agentAddresses.agentId }).from(agentAddresses).where(its);
+  await holdAgents(tx, row.orgId, inArray(agents.id, onIt));
+  const homeless = await tx
+    .select({ id: agentAddresses.agentId })
+    .from(agentAddresses)
+    .where(
+      and(
+        its,
+        sql`not exists (select 1 from ${agentAddresses} home
+          where home.agent_id = ${agentAddresses.agentId} and home.domain_id is null)`,
+      ),
+    );
   // ponytail: one transaction for them all; only an agent made while it was in use has an address to be given here.
   let asked = 0;
-  for (const { id } of onIt) {
+  for (const { id } of homeless) {
     if (await settleAddress(tx, { id, orgId: row.orgId }, inboxAt(now, asked))) asked++;
   }
   // Whoever's other address has no inbox yet writes from it all the same: this one is going.
@@ -818,5 +877,6 @@ export async function removeOwnDomain(db: Database, userId: string, orgId: strin
     await letGo(tx, row);
     await tx.delete(agentMailDomains).where(eq(agentMailDomains.id, row.id));
     await audited(tx, orgId, byPerson(userId), "removed", row.domain);
+    await queueNews(tx, row);
   });
 }

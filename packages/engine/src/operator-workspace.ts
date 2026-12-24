@@ -15,6 +15,7 @@ import {
   sql,
 } from "@agenteschat/db";
 import { agentMailFor } from "./agent-mail/addresses";
+import { agentEmailHealth } from "./agent-mail/views";
 import { AUDIENCE_MODES } from "./audience";
 import { connectorKeyOf } from "./connector-usage";
 import { CUSTOM_PREFIX } from "./connectors/custom";
@@ -78,7 +79,7 @@ export async function agentMailCounts(db: Database, orgId: string) {
   const n = (where: SQL) => sql<number>`(count(*) filter (where ${where}))::int`;
   const { state, enabled, isCurrent } = agentAddresses;
   const items = agentMailItems;
-  const [[addresses], [emails]] = await Promise.all([
+  const [[addresses], [emails], health] = await Promise.all([
     db
       .select({
         on: n(sql`${enabled} and ${state} = 'ready'`),
@@ -104,9 +105,10 @@ export async function agentMailCounts(db: Database, orgId: string) {
           gt(items.at, sql`now() - make_interval(days => ${OPERATOR_AGENT_MAIL_DAYS})`),
         ),
       ),
+    agentEmailHealth(db, orgId),
   ]);
   if (!addresses || !emails) return null;
-  return { addresses, emails };
+  return { addresses, emails, health };
 }
 
 // ── Connections ──────────────────────────────────────────────────────────────

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createFakeMillionSend } from "@agenteschat/adapters";
-import { and, eq, gt, inArray, isNull, lt, not, schema } from "@agenteschat/db";
+import { and, countQueries, eq, gt, inArray, isNotNull, isNull, lt, not, schema } from "@agenteschat/db";
 import { issuedBy } from "@agenteschat/db/testing";
 import {
   AGENT_MAIL_PROVISION_JOB,
@@ -961,6 +961,30 @@ describe("the agents' addresses", () => {
       1000,
     );
   }, 120_000);
+
+  test("agents that keep an address leave a removed domain in no more statements than one of them", async () => {
+    const leaving = async (n: number) => {
+      await readyDomain(acme);
+      await setOwnDomainInUse(f.db, acme.owner, acme.org, true);
+      for (let i = 0; i < n; i++) {
+        const agent = await make(`Agent${n}x${i}`);
+        await f.db.insert(agentAddresses).values({
+          orgId: acme.org,
+          agentId: agent.id,
+          address: `agent${n}x${i}@acme.agents.example.com`,
+          state: "ready",
+          inboxId: crypto.randomUUID(),
+          isCurrent: false,
+        });
+      }
+      const { queries } = await countQueries(() => removeOwnDomain(f.db, acme.owner, acme.org));
+      await drain();
+      return queries;
+    };
+    const one = await leaving(1);
+    expect(await leaving(12)).toBe(one);
+    expect(await f.db.$count(agentAddresses, isNotNull(agentAddresses.domainId))).toBe(0);
+  });
 
   test("told to come back later, an inbox is made then and no attempt is spent", async () => {
     await readyDomain(acme, { inUse: true });
