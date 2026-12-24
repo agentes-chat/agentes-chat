@@ -241,8 +241,8 @@ const HERE = new Set([
   "say_in_meeting",
   // Shows there what who writes here named, with that person's rights (`meeting-tools.ts`).
   "show_in_meeting",
-  // Their own yes or no to something asked there (`meeting-tools.ts`).
-  "answer_meeting_ask",
+  // Writes in its chat what they asked for (`meeting-tools.ts`).
+  "write_in_meeting",
   // Lets another agent's wait here go, with a note here (`parked-asks.ts`).
   "release_waiting_agent",
 ]);
@@ -633,8 +633,9 @@ export function toolPolicy(
     case "read":
       // Anyone holding a webhook's address writes what feeds the run: a page it opens could carry what it read out.
       if (fedByWebhook(authority) && PUBLIC_READS.has(tool.name)) return APPROVE;
-      // A member's email reads the workspace unasked, so the same page asks there; a stranger's has nothing to carry.
-      return mail && !fromApp(authority) && tool.name === "web_fetch" ? APPROVE : ALLOW;
+      // So could one opened from an email, where the run reads what someone here wrote: a member's, a colleague agent's or
+      // an outside collaborator's. An outsider's holds nothing but their own words.
+      return mail && tool.name === "web_fetch" && !authority.mail.conversation.endsWith(":outsider") ? APPROVE : ALLOW;
     case "hand_off":
       return fed ? refuse(REFUSALS.handOffOnly) : ALLOW;
     case "elsewhere":
