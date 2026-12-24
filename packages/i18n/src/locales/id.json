@@ -26580,7 +26580,7 @@
     },
     "meeting": {
       "cantTell": "Saya tidak bisa memastikan siapa yang meminta, jadi saya tidak bisa membukanya di sini.",
-      "cantTellYet": "Saya tidak bisa memastikan siapa yang meminta, jadi saya tidak bisa membuka apa pun dari workspace di sini. Kalau kamu anggota tim, hubungkan Google di agentes.chat, nanti saya mengenalimu.",
+      "cantTellYet": "Saya tidak bisa memastikan siapa yang meminta, jadi saya tidak bisa membuka apa pun dari workspace di sini. Kalau kamu anggota tim, hubungkan Google di aplikasi, nanti saya mengenalimu.",
       "whoSpoke": "Saya tidak tahu siapa yang bicara tadi. Bisa diulangi?",
       "needsYes": "Itu perlu persetujuanmu di aplikasi.",
       "failed": "Itu tidak berhasil. Alasannya ada di aplikasi.",

@@ -37,7 +37,7 @@ export const JOIN_MEETING_TOOL = "join_meeting";
 export const LEAVE_MEETING_TOOL = "leave_meeting";
 export const SAY_IN_MEETING_TOOL = "say_in_meeting";
 export const SHOW_IN_MEETING_TOOL = "show_in_meeting";
-export const WRITE_IN_MEETING_TOOL = "write_in_meeting";
+const WRITE_IN_MEETING_TOOL = "write_in_meeting";
 
 /** How far back the link a person typed counts as this ask's. */
 const OWN_LINES = 30;

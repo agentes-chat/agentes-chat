@@ -423,7 +423,10 @@ export const VoiceReply = z
       .string()
       .regex(/^u:[A-Za-z0-9_-]{1,64}$/)
       .optional()
-      .openapi({ description: "The person whose turn this answers: the turn's date and time are in their zone." }),
+      .openapi({
+        description:
+          "The person whose turn this answers: the turn's date and time are in their zone. In an outside meeting, left out for a line of the meeting's own chat, and only for one: nobody is asked to say that again.",
+      }),
     by: Tile.optional(),
     memberNotes: z.string().max(8000).optional().openapi({
       description:

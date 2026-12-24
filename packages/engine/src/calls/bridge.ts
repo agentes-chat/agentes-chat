@@ -102,6 +102,7 @@ import {
 } from "./tools";
 import type { CallRoomEvent, VoiceEvent } from "./types";
 import {
+  asksAgain,
   givenInMeeting,
   lookAtSeat,
   memberStanding,
@@ -759,6 +760,9 @@ export async function voiceReply(
     input.camera && input.camera.speaker === input.speaker ? await screenSeen(deps, call, input.camera, outside) : null;
   const said = outside && (await meetingSpeaker(deps, call, input.by));
   const ours = said?.as === "ours" ? said : null;
+  // A line with no speaker was written in the meeting's chat: whoever wrote it is never asked to say it again.
+  const line = said?.as === "unknown" ? JSON.stringify(input.messages) : null;
+  const again = Boolean(said && input.speaker) && asksAgain(call.id, agent.id, line);
   const speaker = ours?.userId ?? (!outside && input.speaker?.startsWith("u:") ? input.speaker.slice(2) : null);
   const since = new Date((seat.joinedAt ?? call.startedAt).getTime() - JOIN_GRACE_MS);
   const [stage, control, off, zone, wait, chat] = await Promise.all([
@@ -786,7 +790,7 @@ export async function voiceReply(
     ? [
         ours && input.memberNotes,
         ours && (await readsCallFrom(deps.db, call, ours)) && chatNote(chat, input.agentId, zone),
-        said && speakerNote(said, Boolean(deps.meetings?.google)),
+        said && speakerNote(said, Boolean(deps.meetings?.google), again),
       ]
     : [chatNote(chat, input.agentId, zone), stage, control, screenOff, waits];
   const notes = [input.notes, ...inside, now].filter(Boolean).join("\n\n");
@@ -1198,6 +1202,9 @@ export async function voiceHandoff(
     }),
   );
   await publishDelivery(deps.pubsub, delivered);
+  // Theirs no more while it was taken: what stops their work (`endProven`) came before there was any.
+  const now = member && (await meetingSpeaker(deps, call, input.by));
+  if (now?.as === "outside" && !now.left) await stopCallWork(deps, call, agent.id, who.id, { theirs: true });
   // The work is taken either way: failing here would have it handed over twice.
   const tile = meeting && input.by ? `${meetingIdentity(meeting.id)}#${input.by}` : null;
   if (delivered.runs.length === 0)
@@ -1271,7 +1278,12 @@ async function whoAsks(
   }
   if (speaker.as !== "ours") {
     const lang = await spokenLang(deps.db, call.id, null, meetingIdentity(meeting.id));
-    return refuseOutsider(deps, call, speaker, { by: input.by, lang, google });
+    return refuseOutsider(deps, call, speaker, {
+      by: input.by,
+      lang,
+      google,
+      again: asksAgain(call.id, input.agentId),
+    });
   }
   return { who: { kind: "person" as const, id: speaker.userId }, member: speaker, meeting };
 }

@@ -29699,7 +29699,7 @@ export const en = {
       cantTell: "I can't tell who's asking, so I can't open that here.",
       /** The same, once for each person of a Google Meet: how a colleague is recognised. */
       cantTellYet:
-        "I can't tell who's asking, so I can't open anything from a workspace here. If you're on the team, connect Google in agentes.chat and I'll know you.",
+        "I can't tell who's asking, so I can't open anything from a workspace here. If you're on the team, connect Google in the app and I'll know you.",
       whoSpoke: "I couldn't tell who said that. Can you say it again?",
       /** What they asked for waits for their approval. */
       needsYes: "That needs your yes in the app.",

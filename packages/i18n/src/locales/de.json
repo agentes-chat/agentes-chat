@@ -27279,7 +27279,7 @@
     },
     "meeting": {
       "cantTell": "Ich kann nicht erkennen, wer fragt, deshalb kann ich das hier nicht öffnen.",
-      "cantTellYet": "Ich kann nicht erkennen, wer fragt, deshalb kann ich hier nichts aus einem Workspace öffnen. Wenn du zum Team gehörst, verbinde Google in agentes.chat, dann erkenne ich dich.",
+      "cantTellYet": "Ich kann nicht erkennen, wer fragt, deshalb kann ich hier nichts aus einem Workspace öffnen. Wenn du zum Team gehörst, verbinde Google in der App, dann erkenne ich dich.",
       "whoSpoke": "Ich konnte nicht erkennen, wer das gesagt hat. Kannst du es wiederholen?",
       "needsYes": "Dafür brauche ich dein Ja in der App.",
       "failed": "Das hat nicht geklappt. Der Grund steht in der App.",

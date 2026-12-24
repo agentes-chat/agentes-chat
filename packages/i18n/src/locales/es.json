@@ -27974,7 +27974,7 @@
     },
     "meeting": {
       "cantTell": "No puedo saber quién lo pide, así que no puedo abrir eso aquí.",
-      "cantTellYet": "No puedo saber quién lo pide, así que no puedo abrir nada de un espacio de trabajo aquí. Si eres del equipo, conecta Google en agentes.chat y te reconoceré.",
+      "cantTellYet": "No puedo saber quién lo pide, así que no puedo abrir nada de un espacio de trabajo aquí. Si eres del equipo, conecta Google en la app y te reconoceré.",
       "whoSpoke": "No pude ver quién habló. ¿Puedes repetirlo?",
       "needsYes": "Eso necesita tu sí en la app.",
       "failed": "No funcionó. El motivo está en la app.",

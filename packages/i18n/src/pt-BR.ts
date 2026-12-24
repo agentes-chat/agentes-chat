@@ -28728,7 +28728,7 @@ export const ptBR = {
       cantTell: "Não consigo saber quem está pedindo, então não posso abrir isso aqui.",
       /** The same, once for each person of a Google Meet: how a colleague is recognised. */
       cantTellYet:
-        "Não consigo saber quem está pedindo, então não posso abrir nada de um workspace aqui. Se você é da equipe, conecte o Google no agentes.chat e eu vou reconhecer você.",
+        "Não consigo saber quem está pedindo, então não posso abrir nada de um workspace aqui. Se você é da equipe, conecte o Google no app e eu vou reconhecer você.",
       whoSpoke: "Não consegui ver quem falou. Pode repetir?",
       needsYes: "Isso precisa do seu sim no app.",
       failed: "Não deu certo. O motivo está no app.",

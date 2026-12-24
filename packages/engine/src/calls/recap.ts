@@ -1,5 +1,5 @@
 import type { PubSub } from "@agenteschat/adapters";
-import { and, asc, type Database, eq, isNull, schema, sql } from "@agenteschat/db";
+import { and, asc, type Database, eq, isNotNull, isNull, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import { requireChannelAccess } from "../channels";
 import { safeZone, zoneOf } from "../context";
@@ -535,15 +535,17 @@ async function outsiderNames(db: Database, call: Pick<typeof calls.$inferSelect,
 /** What was said in a call, for someone who reads its conversation (people only: agents use `read_call_transcript`). */
 export async function callTranscript(db: Database, orgId: string, callId: string) {
   const lines = await db
-    .select()
+    .select({ l: callUtterances, member: users.name })
     .from(callUtterances)
+    // The meeting's name for a member is what they typed there, another member's maybe: theirs here is their own.
+    .leftJoin(users, and(eq(users.id, callUtterances.userId), isNotNull(callUtterances.speakerName)))
     .where(and(eq(callUtterances.orgId, orgId), eq(callUtterances.callId, callId)))
     .orderBy(asc(callUtterances.startMs));
-  return lines.map((l) => ({
+  return lines.map(({ l, member }) => ({
     speaker: l.speaker,
     kind: l.speaker.startsWith("a:") ? ("agent" as const) : ("person" as const),
     id: l.speaker.slice(2),
-    ...(l.speakerName ? { name: l.speakerName, ...(l.userId ? {} : { outside: true as const }) } : {}),
+    ...(l.speakerName ? { name: member || l.speakerName, ...(l.userId ? {} : { outside: true as const }) } : {}),
     startMs: l.startMs,
     endMs: l.endMs,
     text: l.text,

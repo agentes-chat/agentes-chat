@@ -247,7 +247,8 @@ export async function undoGitHubLink(db: Database, token: string, now = new Date
         .from(users)
         .where(eq(users.id, undo.userId))
         .for("update");
-      const linked = now?.id === undo.accountId;
+      // Whichever is connected now: who connected this one may have put another in its place since.
+      const linked = Boolean(now?.id);
       if (linked) await dropMeetingGoogle(tx, undo.userId);
       await tx.delete(sessions).where(eq(sessions.userId, undo.userId));
       return { unlinked: linked, login: undo.login };

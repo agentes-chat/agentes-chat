@@ -592,6 +592,8 @@ export async function showInMeeting(
       : mayShowBut(sql`coalesce(${callMeetings.shownAgentId}, ${callMeetings.shownFileId})`),
   });
   if (!row) throw new ConflictError("This meeting has ended", "meeting.ended");
+  // Theirs no more while it opened: what ends with them was over before this was shown.
+  if (askedThere) await hideUnproven(deps, meetingId);
   return meetingCard(row);
 }
 
@@ -653,8 +655,8 @@ export async function endProven(deps: CallsEngine, meetingId: string, userId: st
     .from(callMeetings)
     .innerJoin(calls, eq(calls.id, callMeetings.callId))
     .where(and(eq(callMeetings.id, meetingId), live));
-  // Google may have been asked again by now, and it is them after all.
-  if (!row || (await memberThere(deps, row.call, userId)).speaker) return;
+  // Also with a tile that is theirs again by now: what was shown and asked may be another's, who had passed for them.
+  if (!row) return;
   const { m, call } = row;
   const shown = m.shownAgentId ?? m.shownFileId;
   if (m.mayShow.some((t) => t.id === shown && t.by === userId))
@@ -887,7 +889,7 @@ export const meetingsOn = (db: Executor, orgId: string) =>
     .where(and(eq(callMeetings.orgId, orgId), live));
 
 /** The live meeting Lodi is in from this conversation, or null. */
-export const meetingIn = async (db: Executor, orgId: string, channelId: string) =>
+const meetingIn = async (db: Executor, orgId: string, channelId: string) =>
   (await meetingsOn(db, orgId)).find((m) => m.channelId === channelId)?.meeting ?? null;
 
 /**

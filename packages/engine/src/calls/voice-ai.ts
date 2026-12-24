@@ -126,6 +126,8 @@ interface Seen {
   given?: { system: string; own?: string };
   /** What who sent it to an outside meeting was told already. */
   told: Set<string>;
+  /** See `asksAgain`. */
+  nobodys: { times: number; last?: string };
 }
 
 // ponytail: per process; another replica finds the same again at the cost of one refused try.
@@ -135,7 +137,7 @@ function seenOf(callId: string, agentId: string): Seen {
   const key = `${callId}:${agentId}`;
   let s = seen.get(key);
   if (!s) {
-    s = { ais: new Map(), refused: new Map(), misses: 0, open: new Map(), told: new Set() };
+    s = { ais: new Map(), refused: new Map(), misses: 0, open: new Map(), told: new Set(), nobodys: { times: 0 } };
     seen.set(key, s);
     // The oldest goes: calls whose end never came back here.
     for (const old of seen.keys()) {
@@ -144,6 +146,20 @@ function seenOf(callId: string, agentId: string): Seen {
     }
   }
   return s;
+}
+
+/** How many lines in a row that nobody's tile was lit for are asked for again: past them its page isn't telling. */
+const SAY_AGAIN = 2;
+
+/**
+ * Whether who said a line in an outside meeting that nobody's tile was lit for is asked to say it again. `line`: one
+ * more, as what its answer is given (the same asked for again is no other line); null: somebody's was.
+ */
+export function asksAgain(callId: string, agentId: string, line?: string | null) {
+  const s = seenOf(callId, agentId);
+  if (line === null) s.nobodys = { times: 0 };
+  else if (line !== undefined && line !== s.nobodys.last) s.nobodys = { times: s.nobodys.times + 1, last: line };
+  return s.nobodys.times <= SAY_AGAIN;
 }
 
 /**
@@ -438,7 +454,7 @@ type Listening = ReturnType<typeof listen>;
  * Whose words a process of an outside meeting may hold: one member's (`u:<id>`), who alone hears what it was told for
  * them, or everyone's (`room`). A CLI remembers its last answers with all it was given, so no two of them share one.
  */
-export type VoiceStanding = "room" | `u:${string}`;
+type VoiceStanding = "room" | `u:${string}`;
 
 export const memberStanding = (speaker: { userId: string }): VoiceStanding => `u:${speaker.userId}`;
 

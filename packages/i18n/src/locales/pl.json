@@ -28874,7 +28874,7 @@
     },
     "meeting": {
       "cantTell": "Nie wiem, kto o to prosi, więc nie mogę tego tutaj otworzyć.",
-      "cantTellYet": "Nie wiem, kto o to prosi, więc nie mogę tu otworzyć niczego z obszaru roboczego. Jeśli jesteś w zespole, połącz Google w agentes.chat, a cię rozpoznam.",
+      "cantTellYet": "Nie wiem, kto o to prosi, więc nie mogę tu otworzyć niczego z obszaru roboczego. Jeśli jesteś w zespole, połącz Google w aplikacji, a cię rozpoznam.",
       "whoSpoke": "Nie wiem, kto to powiedział. Możesz powtórzyć?",
       "needsYes": "To wymaga twojej zgody w aplikacji.",
       "failed": "Nie udało się. Powód jest w aplikacji.",

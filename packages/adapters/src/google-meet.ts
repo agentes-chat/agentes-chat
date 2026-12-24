@@ -1,6 +1,6 @@
 import { createGoogleTokens, GoogleAuthError, type GoogleServiceAccount } from "./google-token";
 
-export const GOOGLE_MEET_URL = "https://meet.googleapis.com/v2";
+const GOOGLE_MEET_URL = "https://meet.googleapis.com/v2";
 export const GOOGLE_MEET_SCOPE = "https://www.googleapis.com/auth/meetings.space.readonly";
 const PAGE = 250;
 const PAGES = 20;

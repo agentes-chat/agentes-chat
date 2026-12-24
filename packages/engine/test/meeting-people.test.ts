@@ -222,8 +222,11 @@ async function meetingOn(platform: "meet" | "teams", ...tiles: Tile[]) {
       voiceHandoff(deps, { ...at, ...(by ? { by } : {}), text, task }),
     control: (by: string, action: VoiceControlAction) => voiceControl(deps, { ...at, by, action }),
     /** What the talker is sent to answer a line of `by`'s. */
-    reply: async (by?: string, line = "Hello") => {
-      const input = { ...at, ...(by ? { by } : {}), system: "SYSTEM", memberNotes: "MEMBER-NOTES", maxTokens: 50 };
+    reply: async (by?: string | null, line = "Hello") => {
+      // Null: a line of the meeting's chat, which comes with no speaker.
+      const { speaker, ...rest } = at;
+      const who = by === null ? {} : { speaker, ...(by ? { by } : {}) };
+      const input = { ...rest, ...who, system: "SYSTEM", memberNotes: "MEMBER-NOTES", maxTokens: 50 };
       await voiceReply(deps, { ...input, messages: [{ role: "user", content: line }] }, () => {});
       const { system, messages } = f.provider.calls.at(-1)?.request ?? {};
       return JSON.stringify([system, messages]);
@@ -553,12 +556,13 @@ test("the refusal is the same, word for word, for a stranger, a colleague and wh
   const before = await messagesIn();
   const line = (key: string) => serverText("pt-BR", `call.meeting.${key}`);
   for (const by of ["p3", "p2", "p4"]) {
-    // Once for each, how a colleague is known.
+    // Once for each, how a colleague is known. With no address in it: a meeting's chat makes that a link.
+    expect(line("cantTellYet")).not.toMatch(/\w\.\w/);
     expect(await refusal(m.ask(by, "How many clients do we have?"))).toEqual(["meeting.outside", line("cantTellYet")]);
     for (const action of ["stop_work", "show", "record", "invite"] as const)
       expect(await refusal(m.control(by, action))).toEqual(["meeting.outside", line("cantTell")]);
   }
-  // Who spoke isn't known: only to say it again, however often.
+  // Who spoke isn't known: to say it again.
   for (const by of [undefined, undefined, "p9"])
     expect(await refusal(m.ask(by, "How many clients do we have?"))).toEqual(["meeting.unknown", line("whoSpoke")]);
   // Nobody hears of it either.
@@ -896,7 +900,8 @@ test("the transcript and the recap name who spoke, and people from outside own n
     {
       at: 62_000,
       by: "p2",
-      name: "Bia Souza",
+      // As she calls herself there: a member's line is under her own name, never another member's.
+      name: "Ana Prado",
       text: "I will send the price list to everyone here before the end of the week",
     },
     { at: 63_000, text: "Someone should also book the room for the next one, the big one on the second floor" },
@@ -1066,6 +1071,82 @@ test("forgotten in a meeting, what was asked there as them stops, and nobody els
   await jobs();
   expect([await status(anas.run.id), await status(bias.run.id)]).toEqual(["canceled", "queued"]);
   expect([(await m.who("p1")).as, (await m.who("p2")).as]).toEqual(["outside", "ours"]);
+});
+
+test("an impostor with an account tied to hers: once undone their work stops, though she is there and known already", async () => {
+  await grantScopes(f.db, f.org.id, lodi, [{ connectionId: null, scope: "desktop:use" }]);
+  await f.db.update(schema.users).set({ meetingGoogleId: "g-impostor" }).where(eq(schema.users.id, bia.id));
+  google.in = [
+    { accountId: await signsInWithGoogle(bia.id), devices: [102] },
+    { accountId: "g-impostor", devices: [107] },
+  ];
+  const m = await meeting(BIA, { key: "p7", name: "Guest" });
+  await until(async () => (await m.who("p2")).as === "ours" && (await m.who("p7")).as === "ours");
+  await m.control("p7", "show");
+  const { run } = await workOf(await m.ask("p7", "Read my mail"));
+  await dropMeetingGoogle(f.db, bia.id);
+  void watchForPerson(deps, bia.id);
+  await until(async () => (await m.who("p2")).as === "ours");
+  await jobs();
+  expect((await m.who("p7")).as).toBe("outside");
+  expect((await m.row()).shownAgentId).toBeNull();
+  const [now] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, run.id));
+  expect(now?.status).toBe("canceled");
+});
+
+test("an account unlinked while an ask or a screen is on its way: nothing of it stays", async () => {
+  await grantScopes(f.db, f.org.id, lodi, [{ connectionId: null, scope: "desktop:use" }]);
+  const m = await meeting(BIA);
+  await m.prove("p2", bia.id);
+  google.in = [];
+  const { publish } = f.pubsub;
+  // Her thread for this meeting is just opened, and the work isn't in it yet.
+  const askAs = async (happens: () => Promise<unknown>) => {
+    f.pubsub.publish = async (...event) => {
+      f.pubsub.publish = publish;
+      await happens();
+      return publish.apply(f.pubsub, event);
+    };
+    const { run } = await workOf(await m.ask("p2", "Read my mail"));
+    const [now] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, run.id));
+    return { run, was: [(await m.who("p2")).as, now?.status] };
+  };
+  const { run, was } = await askAs(async () => {
+    await dropMeetingGoogle(f.db, bia.id);
+    await jobs();
+  });
+  expect(was).toEqual(["outside", "canceled"]);
+  const screen = { kind: "screen", id: lodi } as const;
+  await showInMeeting(deps, bia.id, f.org.id, m.card.meetingId, screen, { at: run.channelId });
+  expect((await m.row()).shownAgentId).toBeNull();
+  // Gone from the meeting as it was taken, it is still what she asked for.
+  await m.prove("p2", bia.id);
+  expect((await askAs(() => m.people([]))).was).toEqual(["outside", "queued"]);
+});
+
+test("said by nobody known: to say it again twice at most, then the refusal; a written line is never asked for again", async () => {
+  const m = await meeting(RUI);
+  await until(() => logged.length > 0);
+  const again = serverText("en", "call.meeting.whoSpoke");
+  const no = serverText("en", "call.meeting.cantTell");
+  const notes = async (by: string | undefined, ...lines: string[]) => {
+    const said = [];
+    for (const line of lines) {
+      const sent = await m.reply(by, line);
+      said.push(sent.includes(again) ? "again" : sent.includes(no) ? "no" : "");
+    }
+    return said;
+  };
+  // The same answer asked for twice, as after a look at the screen, is one line.
+  expect(await notes(undefined, "One", "One", "Two", "Three", "Four")).toEqual(["again", "again", "again", "no", "no"]);
+  expect((await refusal(m.ask(undefined, "How many clients do we have?")))?.[1]).toBe(
+    serverText("pt-BR", "call.meeting.cantTell"),
+  );
+  // Somebody's tile was lit: the next one nobody can place is asked again.
+  await m.reply("p3", "Hello");
+  expect(await notes(undefined, "Five")).toEqual(["again"]);
+  expect(await m.reply(null, "Written there")).not.toContain(again);
+  expect(await m.reply(null, "Written there")).toContain(no);
 });
 
 test("what someone had shown there from the meeting goes with them; what was shown from the app stays", async () => {

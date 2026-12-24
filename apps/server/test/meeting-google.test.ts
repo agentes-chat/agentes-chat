@@ -221,6 +221,20 @@ test("each account connected emails the person; “This wasn't me” unlinks tha
   ).toEqual([]);
 });
 
+test("“This wasn't me” from the first email also unlinks the account whoever did it connected after that one", async () => {
+  const { ana, orgId } = await start();
+  await connect(ana, orgId, { sub: "g-eve", email: "eve@example.com" });
+  await connect(ana, orgId, { sub: "g-eve-2", email: "eve2@example.com" });
+  const emails = await t.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "email.send"));
+  const first = emails
+    .map((j) => j.payload as { template: { login: string; url: string } })
+    .find((p) => p.template.login === "eve@example.com");
+  const token = new URL(first?.template.url ?? "").searchParams.get("token");
+  const undone = await browser(t)("/api/app/github-link-undo", { json: { token } });
+  expect(await undone.json()).toMatchObject({ unlinked: true });
+  expect((await row("ana@example.com"))?.meetingGoogleId).toBeNull();
+});
+
 test("put off twice, it is offered no more; without the key, or signed out, nothing is", async () => {
   const { ana, orgId } = await start();
   for (const offer of [true, false, false]) {

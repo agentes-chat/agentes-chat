@@ -27194,7 +27194,7 @@
     },
     "meeting": {
       "cantTell": "Kimin sorduğunu anlayamıyorum, bu yüzden bunu burada açamam.",
-      "cantTellYet": "Kimin sorduğunu anlayamıyorum, bu yüzden burada bir çalışma alanından hiçbir şey açamam. Ekiptenseniz agentes.chat'te Google'ı bağlayın, sizi tanırım.",
+      "cantTellYet": "Kimin sorduğunu anlayamıyorum, bu yüzden burada bir çalışma alanından hiçbir şey açamam. Ekiptenseniz uygulamada Google'ı bağlayın, sizi tanırım.",
       "whoSpoke": "Bunu kimin söylediğini anlayamadım. Tekrar eder misin?",
       "needsYes": "Bunun için uygulamada onayın gerekiyor.",
       "failed": "Bu olmadı. Nedeni uygulamada.",
