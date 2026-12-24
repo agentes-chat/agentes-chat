@@ -98,9 +98,21 @@ first that fails or needs a person, and answers with what changed. The cursor sh
 An agent asked beside a page has the browser tool listed from the start, and is told that the work happens there.
 
 Several agents may work in one tab at the same time, which ADR 0304 refused. Each has a grant, a cursor and control
-references of its own, and nothing queues behind another agent. Each answer says who else is there and what they did
-since the agent last looked. A page that keeps its state after the `#` stays the same page. While others work in a tab,
+references of its own, and nothing queues behind another agent unless a plan asks for it. Each answer says who else is
+there and what they did since the agent last looked. A page that keeps its state after the `#` stays the same page. While others work in a tab,
 an agent can't take it to another address.
+
+Some pages have one of a thing for everybody: an editor's selection, its playhead, an open menu. A plan that leans on
+one says `alone`, and has the tab to itself until it ends: it waits for the plans already running there, and later ones
+wait for it, in the order they came. A menu another agent left open over the page is closed as its turn begins.
+
+A page of many controls stays readable. Those that only count up, as the steps of a drum machine or the days of a month,
+take one line that says which are on. `read` and `scroll` take a control's name for the part of the page around it. Two
+controls of one name are told apart by the words they stand among (`in`), which hold when the page draws itself again
+and a reference does not.
+
+With several browsers paired, work goes to the one the request was sent from, whose tab it is about, else to the only
+one online. The agent chooses only when neither says.
 
 One request can go to several agents (`meta.team`), in each one's own conversation. Each is told who else has it and
 their roles, does its own part and answers for it alone. The check of a turn's end (ADR 0097) reads the request with the
@@ -122,5 +134,5 @@ need the person.
 - An older server has no conversation route: the panel then offers what it offers today. An older extension keeps
   working on a newer server.
 - Agents in one tab can still undo each other's work, as people in one document can. Their roles and what each answer
-  says about the others keep them apart. Nothing locks a field.
+  says about the others keep them apart. Only an `alone` plan keeps the others out, and only while it runs.
 - One request to five agents costs five turns.
