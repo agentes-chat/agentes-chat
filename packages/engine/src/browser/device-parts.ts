@@ -5,9 +5,10 @@ import type { ToolContext } from "../tools/types";
 import { PERSONAL_BROWSER } from "./types";
 
 /**
- * Who does what of a request several agents got at once (ADR 0335 §7). Nobody plans for the others: that takes a
- * model several seconds, and they would all wait on it. Each says its part with its first steps, and the calibrated
- * judge tells, in the time of a click, whether a colleague is already on that same piece. The first to say it has it.
+ * Who does what of a request several agents got at once, once they are at work (ADR 0335 §7). What the request itself
+ * says is divided before they start (`divideRequest`). Whatever else one takes, it says with its first steps, and the
+ * calibrated judge tells, in the time of a click, whether a colleague is already on that same piece. The first to say
+ * it has it.
  */
 const { agentRuns, agentRunSteps: steps, agents, messages } = schema;
 
@@ -29,24 +30,31 @@ export async function sharedRequest({ db, orgId, runId }: Pick<ToolContext, "db"
     .from(agentRuns)
     .innerJoin(messages, and(eq(messages.orgId, orgId), eq(messages.id, agentRuns.triggerMessageId)))
     .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, runId)));
-  const all = Array.isArray(own?.meta?.team) ? (own.meta.team as { id?: unknown; name?: unknown }[]) : [];
-  const team = all.flatMap(({ id, name }) =>
-    typeof id === "string" && typeof name === "string" ? [{ id, name }] : [],
+  const all = Array.isArray(own?.meta?.team) ? (own.meta.team as Record<string, unknown>[]) : [];
+  const team = all.flatMap(({ id, name, part }) =>
+    typeof id === "string" && typeof name === "string"
+      ? [{ id, name, part: typeof part === "string" ? part : undefined }]
+      : [],
   );
   if (!own?.userId || !team.length) return;
+  /** This agent's own piece, settled before it started. */
+  const given = (own.meta?.own as { part?: unknown } | undefined)?.part;
   const same = and(
     eq(messages.authorUserId, own.userId),
     eq(messages.body, own.body),
     sql`${messages.createdAt} between ${own.at}::timestamptz - interval '1 minute' and ${own.at}::timestamptz + interval '1 minute'`,
   );
-  return { body: own.body, team, same };
+  return { body: own.body, team, same, given: typeof given === "string" ? given : undefined };
 }
 
-/** What each colleague on this same request last said its part is. `first`: before this agent said its own. */
+/**
+ * What each colleague on this same request was given, and last said its part is. `first`: before this agent said its
+ * own. `own`: this agent is only starting on the piece it was given.
+ */
 async function partsOf(call: Pick<ToolContext, "db" | "orgId" | "runId">) {
   const { db, orgId, runId } = call;
   const request = await sharedRequest(call);
-  if (!request) return { request: "", others: [] };
+  if (!request) return { request: "", others: [], own: false };
   const ids = request.team.map(({ id }) => id);
   // Its first line, in what that call asked for.
   const script = sql<string>`left(${steps.data} -> 'input' ->> 'do', 600)`;
@@ -75,10 +83,15 @@ async function partsOf(call: Pick<ToolContext, "db" | "orgId" | "runId">) {
   /** Said again in a later call, a part is still from when it was first said. */
   const since = (r: { runId: string; part: string }) => rows.findIndex((o) => o.runId === r.runId && o.part === r.part);
   const mine = last.get(runId);
-  const others = [...last.values()]
-    .filter((r) => r !== mine)
-    .map((r) => ({ name: r.name, part: r.part, first: !mine || since(r) < since(mine) }));
-  return { request: request.body, others };
+  const said = [...last.values()].filter((r) => r !== mine);
+  const others = [
+    ...request.team.flatMap(({ name, part }) => (part ? [{ name, part, first: true }] : [])),
+    ...said.map((r) => ({ name: r.name, part: r.part, first: !mine || since(r) < since(mine) })),
+  ];
+  // Its calls before this one. The page it starts with is a read of its own.
+  const before = calls.filter((c) => c.runId === runId).slice(0, -1);
+  const own = !!request.given && before.every((c) => readScript(c.script).steps.every((s) => s.action === "read"));
+  return { request: request.body, others, own };
 }
 
 /**
@@ -90,9 +103,9 @@ export async function takePart(
   call: Pick<ToolContext, "db" | "orgId" | "agentId" | "runId">,
   part: string,
 ): Promise<{ others: Part[]; same?: Part }> {
-  const { request, others } = await partsOf(call);
+  const { request, others, own } = await partsOf(call);
   const before = others.filter((o) => o.first);
-  if (!judge || !before.length) return { others };
+  if (!judge || own || !before.length) return { others };
   const { orgId, agentId, runId } = call;
   const answers = await judge
     .ask({

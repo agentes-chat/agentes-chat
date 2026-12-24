@@ -331,6 +331,26 @@ test("the first to say a piece of the request has it, and a colleague's own piec
   expect(await more).toMatchObject({ type: "result", output: { isError: false } });
 }, 30_000);
 
+test("the piece an agent was given is its own, and what one takes later is checked against everybody's", async () => {
+  const { agentIds, working, answer, next } = await setup(["Nina"], {
+    judge: (kind, _id, _state, question) => {
+      const { piece, other } = question.instructions as Record<string, string | undefined>;
+      if (kind === "browser_split") return piece?.includes("title") ? "Dev" : "Nina";
+      return kind === "browser_part" && other === "Opening title" ? 0.9 : undefined;
+    },
+  });
+  const [, nina] = await Promise.all(
+    agentIds.map((id) => working(id, { team: agentIds }, "Write a title that opens it, and find calm music for it")),
+  );
+  // It names it in its own words, before Dev did anything: nobody asks whose it is.
+  const first = nina?.invoke({ do: "# Opening title\nclick Music" });
+  await answer((await next()).id, { ok: true, text: "Clicked" });
+  expect(await first).toMatchObject({ type: "result", output: { isError: false } });
+  const more = await nina?.invoke({ do: "# Opening title\nclick Titles" });
+  expect(more).toMatchObject({ type: "result", output: { isError: true } });
+  expect(JSON.stringify(more)).toContain("- Dev: Write a title that opens it");
+}, 30_000);
+
 test("agents of one request wait for each other's pieces, and each then hears to look at the whole", async () => {
   const { agentIds, working, answer, next, extension, orgId } = await setup(["Nina", "Theo"]);
   const [dev, nina, theo] = await Promise.all(agentIds.map((id) => working(id, { team: agentIds })));

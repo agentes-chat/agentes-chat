@@ -14,6 +14,7 @@ import { listMessages, type MessageView, postPersonMessage } from "../messages";
 import { isQuietNotice } from "../notices";
 import { activeRunsIn } from "../recovery";
 import { keepReading } from "./device-link";
+import { divideRequest } from "./device-split";
 import { type BrowserDeviceRow, browserDeviceTopic, pairedBrowser } from "./devices";
 import { cleanPages } from "./page-ref";
 
@@ -22,7 +23,7 @@ import { cleanPages } from "./page-ref";
  * gave this browser, the same one the app shows. Every call here checks that grant again, and reaches nothing else: no
  * channel, no other DM, no thread of another conversation.
  */
-const { agentRuns, approvals, channels } = schema;
+const { agentRuns, agents: allAgents, approvals, channels } = schema;
 
 export interface PanelChatView {
   /** Null until the first message: the panel opens no conversation by looking. */
@@ -92,6 +93,27 @@ export async function readPanelChat(
   return { channelId, messages, approvals: worded, runs };
 }
 
+/** What each agent of one request does of it. Every one's own message asks, and they all get the same answer. */
+async function sharesOf(
+  { db, judge }: Pick<Parameters<typeof postPersonMessage>[0], "db" | "judge">,
+  orgId: string,
+  team: { id: string; name: string; role?: string }[],
+  request: string,
+  page?: string,
+) {
+  if (!judge || team.length < 2) return;
+  const ids = team.map(({ id }) => id);
+  const about = await db
+    .select({ id: allAgents.id, instructions: allAgents.instructions })
+    .from(allAgents)
+    .where(and(eq(allAgents.orgId, orgId), inArray(allAgents.id, ids)));
+  const asked = team.map(({ id, name, role = "" }) => {
+    const { instructions } = about.find((a) => a.id === id) ?? {};
+    return { id, name, role, about: instructions };
+  });
+  return divideRequest(judge, { orgId, request, team: asked, page });
+}
+
 /**
  * What the person typed in the panel, which is our own interface on a browser they paired: their own words
  * (`origin` `app`, ADR 0250). The pages it is about go apart from them, as outside text.
@@ -115,11 +137,16 @@ export async function postPanelMessage(
   },
 ): Promise<MessageView> {
   const agents = await requireGranted(deps.db, device, agentId);
-  const team = agents
-    .filter((a) => a.id !== agentId && input.team?.includes(a.id))
+  const all = agents
+    .filter((a) => a.id === agentId || input.team?.includes(a.id))
     .map(({ id, name, role }) => ({ id, name, role }));
   const { orgId, ownerUserId } = device;
-  const dm = await openDm(deps.db, ownerUserId, orgId, { agentId }, { pubsub: deps.pubsub });
+  const [dm, shares] = await Promise.all([
+    openDm(deps.db, ownerUserId, orgId, { agentId }, { pubsub: deps.pubsub }),
+    sharesOf(deps, orgId, all, input.body, input.seen),
+  ]);
+  const team = all.filter(({ id }) => id !== agentId).map((a) => ({ ...a, ...shares?.get(a.id) }));
+  const own = shares?.get(agentId);
   const pages = cleanPages(input.pages);
   const message = await postPersonMessage(deps, ownerUserId, orgId, dm.id, {
     body: input.body,
@@ -132,6 +159,7 @@ export async function postPanelMessage(
       browser: device.id,
       ...(pages.length ? { pages } : {}),
       ...(team.length ? { team } : {}),
+      ...(own && Object.keys(own).length ? { own } : {}),
       ...(input.draft ? { draft: true } : {}),
     },
   });

@@ -37,14 +37,22 @@ export const cleanPages = (raw: unknown): PageRef[] =>
 export const sentBesidePage = (meta: Record<string, unknown> | null | undefined): boolean =>
   meta?.draft !== true && cleanPages(meta?.pages).some((p) => p.tab);
 
-function teamNames(meta: Record<string, unknown> | null | undefined): string {
-  if (!Array.isArray(meta?.team)) return "";
-  return (meta.team as { name?: unknown; role?: unknown }[])
-    .map(({ name, role }) => {
-      const does = plain(role, 120);
-      return `${plain(name, 80)}${does ? ` (${does})` : ""}`;
-    })
-    .join(", ");
+interface Mate {
+  name: string;
+  role: string;
+  /** Its piece of the request, in the person's words, and where on the page it begins (`divideRequest`). */
+  part: string;
+  at: string;
+}
+const mate = (raw: unknown): Mate => {
+  const { name, role, part, at } = (raw ?? {}) as Record<string, unknown>;
+  return { name: plain(name, 80), role: plain(role, 120), part: plain(part, 4_000), at: plain(at, 160) };
+};
+const called = ({ name, role }: Mate) => `${name}${role ? ` (${role})` : ""}`;
+/** The others the same request went to (`meta.team`), and what of it is this agent's (`meta.own`). */
+function sharedWith(meta: Record<string, unknown> | null | undefined) {
+  const team = Array.isArray(meta?.team) ? meta.team.map(mate) : [];
+  return { team, own: mate(meta?.own), names: team.map(called).join(", ") };
 }
 
 /**
@@ -52,20 +60,33 @@ function teamNames(meta: Record<string, unknown> | null | undefined): string {
  * reads as one that stopped midway, and is sent back for what a colleague is doing.
  */
 export function ownPartOf(request: string, meta: Record<string, unknown> | null | undefined): string {
-  const names = teamNames(meta);
-  return names
-    ? `${request.slice(0, 1500)}\n(sent at the same time to this agent and to ${names}. Each does only its own part: this agent is done once its own part is, and the rest is the others'.)`
-    : request;
+  const { own, names } = sharedWith(meta);
+  if (!names) return request;
+  const its = own.part ? `, which is: ${own.part}` : "";
+  return `${request.slice(0, 1500)}\n(sent at the same time to this agent and to ${names}. Each does only its own part: this agent is done once its own part is${its}, and the rest is the others'.)`;
 }
+
+/** What every agent of one request is told, whoever settled its piece. */
+const TOGETHER = `When something of yours matters to a colleague's, tell them with say, by name, in a few words and at the place it is about. That wait ends once everybody's piece is in, and shows you the whole: make yours fit it, in one more call. When the whole still lacks a piece nobody has, take that one too, as a new part: with no place of its own on the page, it goes where the page has room for it. Exporting, publishing or sending is the person's, unless they asked for it. Go for the finished result a professional would hand over, and use only facts the person or the page gives: no made-up address, price, date or name. Answer for your part alone, in one line of at most 20 words that says the result: they read all of you side by side, and the page itself shows the details. Leave out what the others did, how you did it and what you didn't try.`;
 
 /**
  * One request the person sent to several agents at once from the panel (`meta.team`, ADR 0335 §7), each in their own
  * conversation: without this line all of them would do all of it.
  */
 export function teamLine(meta: Record<string, unknown> | null | undefined): string {
-  const names = teamNames(meta);
+  const { team, own, names } = sharedWith(meta);
   if (!names) return "";
-  return `\n(the person sent this same request, at the same time, to you and to ${names}, each in their own conversation. You all start now, and nobody divides the work for you: the finished result needs several pieces, from its beginning to its end. Take one piece, the one that fits what you do, that you can do without waiting for a colleague's, and leave the others theirs: never two joined together. Your first call is # and that piece, then the lines that do all of it, from opening its place to its last detail, and wait team as its last line. The browser tells you at once if a colleague has that piece, and what each of them is on. When something of yours matters to a colleague's, tell them with say, by name and in a few words. That wait ends once everybody's piece is in, and shows you the whole: make yours fit it, in one more call. When the whole still lacks a piece nobody has, take that one too, as a new part: with no place of its own on the page, it goes where the page has room for it. Exporting, publishing or sending is the person's, unless they asked for it. Go for the finished result a professional would hand over, and use only facts the person or the page gives: no made-up address, price, date or name. Answer for your part alone, in one line of at most 20 words that says the result: they read all of you side by side, and the page itself shows the details. Leave out what the others did, how you did it and what you didn't try.)`;
+  const sent = `the person sent this same request, at the same time, to you and to ${names}, each in their own conversation.`;
+  const takes = `Your first call is # and that piece, then the lines that do all of it, from opening its place to its last detail, and wait team as its last line. The browser tells you at once if a colleague has that piece, and what each of them is on.`;
+  const divided = own.part || team.some(({ part }) => part);
+  if (!divided)
+    return `\n(${sent} You all start now, and nobody divides the work for you: the finished result needs several pieces, from its beginning to its end. Take one piece, the one that fits what you do, that you can do without waiting for a colleague's, and leave the others theirs: never two joined together. ${takes} ${TOGETHER})`;
+  const has = ({ part }: Mate) => part || "none by name";
+  const list = [`- you: ${has(own)}`, ...team.map((one) => `- ${called(one)}: ${has(one)}`)];
+  const yours = own.part
+    ? "Your first call does your whole piece, from opening its place to its last detail: its first line is your first action, and its last one is wait team."
+    : `None of it is yours by name: take the piece that fits what you do and nobody above has. ${takes}`;
+  return `\n(${sent} Who does what is settled, in the person's own words:\n${list.join("\n")}\nWhat the request says of the whole, as its size, its key or its style, goes for every piece, and two with the same one do it together. You all start now. ${yours} Leave the others theirs. ${TOGETHER})`;
 }
 
 /** Asked for with Answer beside words they selected (`meta.draft`): the panel puts the block in the field in front. */
@@ -95,6 +116,9 @@ export function pagesLine(meta: Record<string, unknown> | null | undefined): str
       .filter(Boolean)
       .join("\n"),
   );
+  const { team, own } = sharedWith(meta);
+  const begin = [{ ...own, name: "you" }, ...team].filter(({ at }) => at).map(({ name, at }) => `- ${name}: ${at}`);
+  if (begin.length) said.push(`where on it each of you begins, as it names that:\n${begin.join("\n")}`);
   const what = pages.length === 1 ? "the page" : `the ${pages.length} pages`;
   return `\n(sent from beside ${what} open in their browser${open})\n${untrustedBlock("the person's open page", said.join("\n\n"), PAGE_LIMITS.context)}`;
 }

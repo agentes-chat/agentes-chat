@@ -52,8 +52,8 @@ export async function browserFixture(alsoAgents: string[] = [], options: Paramet
     read<BrowserWork>(await extension("poll", { wait: false, protocol: 2, ...input }));
   const answer = (id: string, reply: object) => extension("answer", { id, answer: reply });
   /** The agent at work on what its owner said beside the page, to several of them with a `team` in `extra`. */
-  const working = async (id = agentId, extra: object = {}) => {
-    await say("Do this on the page", extra, id);
+  const working = async (id = agentId, extra: object = {}, body = "Do this on the page") => {
+    await say(body, extra, id);
     const [run] = await t.db
       .update(schema.agentRuns)
       .set({ status: "running" })
