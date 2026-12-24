@@ -18,7 +18,10 @@ const REST_MS = 14_000;
 const pace = (distance: number, behind: number) =>
   Math.max(24, Math.min(210, 70 + distance * 420) * (behind > 12 ? 0.35 : behind > 3 ? 0.6 : 1));
 const SKIM = { most: 5, move: 620, stop: 380 };
-const SAID_MS = 5_000;
+const SAID = { ms: 5_000, most: 64 };
+/** One line beside a cursor. */
+const short = (text: string) =>
+  text.length > SAID.most ? `${text.slice(0, SAID.most).replace(/[\s,.;:]+\S*$/, "")}…` : text;
 
 /**
  * The web app's cursor, drawn in the same closed shadow tree as the takeover button. The action happens as it lands:
@@ -80,6 +83,8 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
   let frame = 0;
   let timer = 0;
   let words = 0;
+  /** How much room its words take beside it: more than its name, for which the web app's rule is. */
+  let wide = 0;
   /** Counts what it was told to do: the last one is what it does. */
   let turn = 0;
   /** Ends the way it is on: there, or given up for another one. */
@@ -111,7 +116,7 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
     previous = spot;
     const [x, y] = [Math.round(spot.x * innerWidth), Math.round(spot.y * innerHeight)];
     pointer.style.transform = `translate(${x}px,${y}px)`;
-    pointer.classList.toggle("is-flip", cursorTagFlips(x, innerWidth));
+    pointer.classList.toggle("is-flip", cursorTagFlips(x, innerWidth) || (x > wide && x + wide > innerWidth));
     pointer.classList.toggle("is-lift", cursorTagLifts(y, innerHeight));
     return [x, y] as const;
   }
@@ -220,13 +225,16 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
   /** Its own words for the others and for whoever watches, in place of its name for a moment. */
   function say(text: string) {
     clearTimeout(words);
-    label.textContent = text;
+    label.textContent = short(text);
     label.className = "is-words";
     words = window.setTimeout(() => {
       label.textContent = name;
       label.className = "";
-    }, SAID_MS);
+      wide = 0;
+    }, SAID.ms);
     if (layer.style.display === "none") void travel(null, "read");
+    wide = who.offsetWidth + 14;
+    if (previous) put(previous);
   }
   const remove = () => {
     clearTimeout(words);
