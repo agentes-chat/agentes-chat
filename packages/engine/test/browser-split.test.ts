@@ -1,0 +1,129 @@
+import { expect, test } from "bun:test";
+import { divideRequest, type Teammate } from "../src/browser/device-split";
+import { createFakeJudge, type JudgeAnswer } from "../src/judge";
+
+const team = (...all: [name: string, role: string][]): Teammate[] =>
+  all.map(([name, role]) => ({ id: name.toLowerCase(), name, role }));
+type Odds = Record<string, number>;
+type Rules = [RegExp, Odds][];
+
+/** Answers by the first rule that fits the piece, or the agent that looks for its place. No rule: it's everyone's. */
+const judge = (whose: Rules, where: Rules = []) =>
+  createFakeJudge((_kind, _id, _state, question): JudgeAnswer => {
+    if (question.type !== "choice") return {};
+    const { piece, agent } = question.instructions as Record<string, string | undefined>;
+    if (!agent) return { probabilities: whose.find(([says]) => says.test(piece ?? ""))?.[1] ?? { everyone: 1 } };
+    const line = where.find(([who]) => who.test(agent))?.[1] ?? {};
+    const options = Object.entries(question.criteria);
+    const odds = Object.entries(line).map(([words, p]) => [options.find(([, l]) => l.includes(words))?.[0], p]);
+    // What is left of it goes to all the others alike, as a judge that can't tell gives it.
+    const rest = (1 - Object.values(line).reduce((sum, p) => sum + p, 0)) / options.length;
+    return { probabilities: { ...Object.fromEntries(options.map(([id]) => [id, rest])), ...Object.fromEntries(odds) } };
+  });
+const shares = async (
+  judged: Parameters<typeof divideRequest>[0],
+  request: string,
+  all: Teammate[],
+  page?: string,
+): Promise<Record<string, unknown>> =>
+  Object.fromEntries(await divideRequest(judged, { orgId: "org", request, team: all, page }));
+
+const BAND = team(["Otto", "Drummer"], ["Lia", "Percussionist"], ["Theo", "Bassist"], ["Nina", "Pianist"]);
+const PAGE = `Controls:
+e1 link "Bass guitars"
+e2 button "Play"
+e3 button "Kit"
+32 button in a row, "Kick, step 1" to "Kick, step 32"
+32 button in a row, "Snare, step 1" to "Snare, step 32"
+32 button in a row, "Hi-Hat, step 1" to "Hi-Hat, step 32"
+e4 button "Notes" by "Bass Notes"
+32 button in a row, "Bass, step 1" to "Bass, step 32"
+e5 button "Notes" by "Melody Notes" expanded
+32 button in a row, "C4, step 1" to "C4, step 32"
+32 button in a row, "B3, step 1" to "B3, step 32"
+Text:
+e6 button "Kick, not a control"`;
+
+test("a request is cut where the person's own words part, and each agent gets its piece and a place to begin", async () => {
+  const jev = judge(
+    [
+      [/drums/, { Otto: 0.9, Lia: 0.1 }],
+      [/bells/, { Lia: 0.8, Otto: 0.2 }],
+      [/bass/, { Theo: 1 }],
+      [/theme|chords/, { Nina: 1 }],
+      [/play/, { nobody: 1 }],
+    ],
+    [
+      [/Otto/, { "Kick, step": 0.9 }],
+      [/Lia/, { "Kick, step": 0.5, "Hi-Hat, step": 0.4 }],
+      [/Theo/, { "Bass Notes": 0.4, "Bass, step": 0.4 }],
+      [/Nina/, { "Melody Notes": 1 }],
+    ],
+  );
+  const request =
+    "Write a song, 100 beats a minute, in C major: C, Am, F and G. Light drums with bells on every step, a bass that walks and a theme on top with its chords under it. It is on play already.";
+  expect(await shares(jev, request, BAND, PAGE)).toEqual({
+    otto: { part: "Light drums", at: "Kick, step 1" },
+    lia: { part: "bells on every step", at: "Hi-Hat, step 1" },
+    theo: { part: "a bass that walks", at: "Bass, step 1" },
+    nina: { part: "a theme on top with its chords under it", at: "Notes @ Melody Notes" },
+  });
+  // Each agent's own message asks: always the same question, which one answer serves.
+  expect(await shares(jev, request, [...BAND].reverse(), PAGE)).toMatchObject({ otto: { part: "Light drums" } });
+  expect(jev.calls[2]).toEqual(jev.calls[0] as never);
+});
+
+test("nobody is left with nothing while a colleague has two, and the only piece is done together", async () => {
+  const equal = team(["Ana", "Assistant"], ["Caio", "Assistant"]);
+  const both: Rules = [[/flat|boat/, { Ana: 0.6, Caio: 0.3 }]];
+  expect(await shares(judge(both), "Find a flat for four, and a trip by boat", equal)).toEqual({
+    ana: { part: "a trip by boat" },
+    caio: { part: "Find a flat for four" },
+  });
+  expect(await shares(judge(both), "Find a flat for four", equal)).toEqual({
+    ana: { part: "Find a flat for four" },
+    caio: { part: "Find a flat for four" },
+  });
+});
+
+test("how a thing is goes with what to do about it, and what is said of the whole is nobody's own", async () => {
+  const film = team(["Bia", "Colorist"], ["Otto", "Sound designer"]);
+  const jev = judge([
+    [/dark/, { nobody: 0.6, Bia: 0.4 }],
+    [/brighten/, { Bia: 1 }],
+    [/music/, { Otto: 1 }],
+    [/fades/, { Bia: 0.5, Otto: 0.45 }],
+  ]);
+  const request =
+    "It is for the guests. The photos are dark, brighten them. The music starts low, and fades at the end.";
+  expect(await shares(jev, request, film)).toEqual({
+    bia: { part: "The photos are dark, brighten them" },
+    otto: { part: "The music starts low, and fades at the end" },
+  });
+});
+
+test("an agent whose piece nobody named still learns where its own role begins, when that is sure", async () => {
+  const where: Rules = [
+    [/Otto/, { "Kick, step": 0.8 }],
+    [/Lia/, { Play: 0.2 }],
+    [/Nina/, { "C4, step": 0.9 }],
+  ];
+  expect(
+    await shares(judge([[/theme/, { Nina: 1 }]], where), "A Christmas song with a theme on top", BAND, PAGE),
+  ).toEqual({
+    otto: { at: "Kick, step 1" },
+    lia: {},
+    theo: {},
+    nina: { part: "a theme on top", at: "C4, step 1" },
+  });
+});
+
+test("with nobody to tell, no request is divided", async () => {
+  const jev = judge([[/drums/, { Otto: 1 }]]);
+  expect(await shares(undefined, "Light drums", BAND)).toEqual({});
+  expect(await shares(jev, "Light drums", BAND.slice(0, 1))).toEqual({});
+  expect(await shares(jev, "Light drums. ".repeat(400), BAND)).toEqual({});
+  expect(jev.calls).toEqual([]);
+  const broken = { name: "off", ask: () => Promise.reject(new Error("no key")) };
+  expect(await shares(broken, "Light drums", BAND)).toEqual({});
+});

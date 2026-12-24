@@ -1,0 +1,322 @@
+import type { Judge, JudgeAnswer, JudgeQuestion } from "../judge";
+
+/**
+ * Who does what of a request several agents got at once, and where on the page each begins (ADR 0335 §7), settled
+ * before any of them starts. A model that plans for the others takes seconds, and all of them would wait on it: here the
+ * request is cut where the person's own words part, and the calibrated judge says whose each piece is, in two asks of
+ * about a tenth of a second. A piece is the person's words and nothing else. Whatever the judge can't tell stays as it
+ * was: that agent says its own part with its first steps (`takePart`).
+ */
+export interface Share {
+  /** Its piece, in the person's words. None: nothing in the request is its own. Two with the same one do it together. */
+  part?: string;
+  /** Where on the page it begins, as a script names a control: `Notes @ Bass`. Written by the page. */
+  at?: string;
+}
+export interface Teammate {
+  id: string;
+  name: string;
+  role: string;
+  /** What the person who made it wrote of its work. */
+  about?: string;
+}
+
+/** Past these the request is a document: nobody waits for that to be cut up. */
+const MOST = { request: 4_000, pieces: 40, about: 280, lines: 160, line: 160 };
+/** One ask. Two follow each other, and the person's message waits for both. */
+const ASK_MS = 450;
+
+const AND = "e|y|and|et|und";
+const WITH = "com|con|with|avec|mit";
+const PARTS = new RegExp(`([.!?;:]\\s+|\\s*\\n\\s*)|,\\s+(?!\\d)|\\s+(?:${AND})\\s+`, "giu");
+const TOGETHER = new RegExp(`\\s+(?:${WITH})\\s+`, "giu");
+const BEFORE = new RegExp(`^[\\s,.;:•*-]+|^(?:${AND})\\s+`, "giu");
+const AFTER = new RegExp(`(?:\\s+(?:${AND}))?[\\s,.;:]*$`, "iu");
+const words = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+const trimmed = (text: string) => text.replace(BEFORE, "").replace(AFTER, "");
+
+interface Span {
+  from: number;
+  to: number;
+  /** It begins a sentence or a line. */
+  starts: boolean;
+  /** One thing "with" another: two pieces only where each clearly has somebody. */
+  soft: boolean;
+}
+
+/** The request cut at its sentences, its commas and its joining words. What says nothing alone goes with its neighbour. */
+export function pieces(text: string, names: string[]): Span[] {
+  const empty = new Set([...names.flatMap(words), ...AND.split("|"), "a", "o", "as", "os", "the"]);
+  const says = (from: number, to: number) => words(text.slice(from, to)).filter((word) => !empty.has(word)).length;
+  const all: Span[] = [];
+  let [from, starts] = [0, true];
+  const cut = (to: number, next: number) => {
+    const last = all.at(-1);
+    if (last && ((says(from, to) < 2 && !starts) || says(last.from, last.to) < 1)) last.to = to;
+    else if (words(text.slice(from, to)).length) all.push({ from, to, starts, soft: false });
+    from = next;
+  };
+  for (const { 0: sign, 1: end, index } of text.matchAll(PARTS)) {
+    const next = index + sign.length;
+    if (!end && !sign.startsWith(",")) {
+      const rest = /^[^.!?;:,\n]*/.exec(text.slice(next))?.[0] ?? "";
+      if (says(from, index) < 2 || says(next, next + rest.length) < 2) continue;
+    }
+    cut(index, next);
+    starts = !!end;
+  }
+  cut(text.length, text.length);
+  return all.flatMap((span) => {
+    const some: Span[] = [];
+    let at = span.from;
+    const add = (to: number) =>
+      some.push({ from: at, to, starts: at === span.from && span.starts, soft: at !== span.from });
+    for (const { 0: sign, index } of text.slice(span.from, span.to).matchAll(TOGETHER)) {
+      const to = span.from + index;
+      if (says(at, to) < 2 || says(to + sign.length, span.to) < 2) continue;
+      add(to);
+      at = to + sign.length;
+    }
+    add(span.to);
+    return some;
+  });
+}
+
+type Odds = Record<string, number>;
+const EVERYONE = "everyone";
+const NOBODY = "nobody";
+const oddsOf = (answer: JudgeAnswer | undefined): Odds => answer?.probabilities ?? {};
+
+/** Each one's piece, by the names the judge was given. */
+function settle(request: string, all: Span[], given: Odds[], names: string[]): Map<string, string> {
+  const spans = all.map((span) => ({ ...span }));
+  const odds = [...given];
+  const clear = (p: Odds | undefined) => Object.keys(p ?? {}).find((name) => (p?.[name] ?? 0) >= 0.6);
+  for (let i = spans.length - 1; i > 0; i--) {
+    const [before, span, p, q] = [spans[i - 1], spans[i], odds[i - 1], odds[i]];
+    if (!before || !span?.soft || !p || !q) continue;
+    const [one, other] = [clear(p), clear(q)];
+    if (one && other && one !== other) continue;
+    before.to = span.to;
+    odds[i - 1] = Object.fromEntries(Object.keys({ ...p, ...q }).map((k) => [k, ((p[k] ?? 0) + (q[k] ?? 0)) / 2]));
+    spans.splice(i, 1);
+    odds.splice(i, 1);
+  }
+  const owners: (string | undefined)[] = [];
+  for (const [i, p] of odds.entries()) {
+    const ranked = names.map((name) => ({ name, p: p[name] ?? 0 })).sort((a, b) => b.p - a.p);
+    const sum = ranked.reduce((all, one) => all + one.p, 0);
+    const [first] = ranked;
+    const before = spans[i]?.starts ? undefined : owners[i - 1];
+    const goesOn = first && ranked.find(({ name, p }) => name === before && p >= first.p * 0.85);
+    const has = ({ name }: { name: string }) => owners.filter((owner) => owner === name).length;
+    // Clearly one's: theirs. As good for whoever has what the sentence said before it: theirs too. Else who has least.
+    const near = !first || sum < 0.5 ? [] : goesOn ? [goesOn] : first.p >= sum * 0.55 ? [first] : ranked;
+    owners.push(near.filter(({ p }) => p >= (first?.p ?? 0) * 0.6).sort((a, b) => has(a) - has(b))[0]?.name);
+  }
+  // What says how a thing is, right before what to do about it, tells that one which thing.
+  for (let i = spans.length - 1; i > 0; i--) {
+    const [before, span, p, who] = [spans[i - 1], spans[i], odds[i - 1] ?? {}, owners[i]];
+    const about = who && !owners[i - 1] && !span?.starts && (p[NOBODY] ?? 0) >= 0.5 && (p[who] ?? 0) >= 0.1;
+    if (!before || !span || !about || names.some((name) => (p[name] ?? 0) > (p[who] ?? 0))) continue;
+    Object.assign(span, { from: before.from, starts: before.starts });
+    for (const list of [spans, odds, owners]) list.splice(i - 1, 1);
+  }
+  // One left with nothing takes a piece from a colleague who has another, or does the only one with them.
+  const shared = new Map<string, Span>();
+  for (const name of names) {
+    if (owners.includes(name)) continue;
+    const [best] = odds
+      .map((p, at) => ({ at, p: p[name] ?? 0 }))
+      .filter(({ at, p }) => owners[at] && p >= 0.2)
+      .sort((a, b) => b.p - a.p);
+    const theirs = best && owners[best.at];
+    const span = best && spans[best.at];
+    if (!theirs || !span) continue;
+    if (owners.filter((owner) => owner === theirs).length > 1) owners[best.at] = name;
+    else shared.set(name, span);
+  }
+  const said = (from: number, to: number) => trimmed(request.slice(from, to));
+  const parts = new Map<string, string[]>(names.map((name) => [name, []]));
+  let last: { who?: string; from: number } | undefined;
+  spans.forEach(({ from, to }, i) => {
+    const who = owners[i];
+    // Two in a row of the same one's read as the person wrote them.
+    const goesOn = who !== undefined && last?.who === who;
+    if (!goesOn) last = { who, from };
+    if (!who || !last) return;
+    const own = parts.get(who);
+    if (goesOn) own?.pop();
+    own?.push(said(last.from, to));
+  });
+  for (const [name, { from, to }] of shared) parts.set(name, [said(from, to)]);
+  return new Map([...parts].flatMap(([name, own]) => (own.length ? [[name, own.join(". ")] as const] : [])));
+}
+
+/** Its name, and the words it stands by. A row of controls is its first one. */
+const PLACE = /^(?:\d+ )?\S+ (?:in a row, )?("(?:[^"\\]|\\.)*")(?: by ("(?:[^"\\]|\\.)*"))?/;
+function placeOf(line: string): string | undefined {
+  const [, name, by] = PLACE.exec(line) ?? [];
+  try {
+    return name && [name, by].flatMap((said) => (said ? [String(JSON.parse(said))] : [])).join(" @ ");
+  } catch {
+    // Cut in the middle of a name.
+  }
+}
+/** Controls that can be begun at: a link leads away, and a question folded up is for reading. */
+const placesIn = (page: string) =>
+  (page.split("\nText:")[0] ?? "")
+    .split("\n")
+    .filter((line) => /^(e\d+|\d+) /.test(line) && !/^e\d+ (link|summary) /.test(line))
+    .slice(0, MOST.lines)
+    .map((line) => line.replace(/^e\d+ /, "").slice(0, MOST.line));
+
+const QUOTED = /"((?:[^"\\]|\\.)*)"/g;
+/** Lines near each other that share a word few others have are one place: a track's buttons and its row of steps. */
+function grouped(lines: string[]): number[] {
+  const quoted = lines.map((line) => [...line.matchAll(QUOTED)].map(([, said = ""]) => said));
+  const telling = (text: string) => text.toLowerCase().match(/\p{L}{3,}/gu) ?? [];
+  const said = quoted.map(([name = "", ...others]) => {
+    // Two called the same are each at a place of their own: only the rest of the line says where.
+    const twice = quoted.filter(([other]) => other === name).length > 1;
+    const own = new Set([name, ...others].flatMap(telling));
+    if (twice) for (const word of telling(name)) own.delete(word);
+    return own;
+  });
+  const often = new Map<string, number>();
+  for (const own of said) for (const word of own) often.set(word, (often.get(word) ?? 0) + 1);
+  const group = lines.map((_, i) => i);
+  for (let i = 0; i < lines.length; i++)
+    for (let j = Math.max(0, i - 4); j < i && group[i] === i; j++)
+      if ([...(said[i] ?? [])].some((word) => said[j]?.has(word) && (often.get(word) ?? 0) <= 5))
+        group[i] = group[j] ?? i;
+  return group;
+}
+
+/** How sure a place has to be: for one with a piece of its own, and for one that goes there by its role alone. */
+const SURE = { piece: 0.15, role: 0.35 };
+/** A place each, no two the same: the surest first, and the others go by what is left. */
+function placed(lines: string[], answers: Map<string, Odds>, parts: Map<string, string>): Map<string, string> {
+  const group = grouped(lines);
+  const at = new Map<string, string>();
+  const taken = new Set<number>();
+  const oddsAt = (name: string, place: number) =>
+    group.reduce((sum, g, i) => sum + (g === place ? (answers.get(name)?.[`p${i}`] ?? 0) : 0), 0);
+  while (true) {
+    const open = [...new Set(group)].filter((place) => !taken.has(place));
+    const sure = [...answers.keys()].flatMap((name) => {
+      if (at.has(name)) return [];
+      const all = open.map((place) => ({ name, place, p: oddsAt(name, place) }));
+      const left = Math.max(
+        0.05,
+        all.reduce((sum, { p }) => sum + p, 0),
+      );
+      const least = parts.has(name) ? SURE.piece : SURE.role;
+      return all.map((one) => ({ ...one, p: one.p / left })).filter(({ p }) => p >= least);
+    });
+    const [best] = sure.sort((a, b) => b.p - a.p);
+    if (!best) return at;
+    taken.add(best.place);
+    const own = lines.map((line, i) => ({ line, i })).filter(({ i }) => group[i] === best.place);
+    const p = ({ i }: { i: number }) => answers.get(best.name)?.[`p${i}`] ?? 0;
+    const line = own.find((one) => /^\d+ .* in a row/.test(one.line)) ?? own.sort((a, b) => p(b) - p(a))[0];
+    at.set(best.name, (line && placeOf(line.line)) ?? "");
+  }
+}
+
+const ALL_AT_ONCE = "The request went to all of these agents at once, and each does";
+
+/**
+ * Each agent's share, by its id. Empty when there is nothing to divide by: no judge that can tell, one agent, or a
+ * request too long. `page`: the page they all work on, as an agent reads it.
+ */
+export async function divideRequest(
+  judge: Judge | undefined,
+  { orgId, request, team, page }: { orgId: string; request: string; team: Teammate[]; page?: string },
+): Promise<Map<string, Share>> {
+  const none = new Map<string, Share>();
+  if (!judge || team.length < 2 || request.length > MOST.request) return none;
+  // Always asked the same way whoever asks: each agent's own message comes here, and one answer serves them all.
+  const all = [...team].sort((a, b) => (a.id < b.id ? -1 : 1));
+  const used = new Set([EVERYONE, NOBODY]);
+  const byName = new Map<string, Teammate>();
+  for (const agent of all) {
+    let name = agent.name;
+    for (let n = 2; used.has(name.toLowerCase()); n++) name = `${agent.name} ${n}`;
+    used.add(name.toLowerCase());
+    byName.set(name, agent);
+  }
+  const names = [...byName.keys()];
+  const agents = Object.fromEntries(
+    [...byName].map(([name, { role, about }]) => {
+      const does = about?.replace(/\s+/g, " ").trim().slice(0, MOST.about);
+      return [name, [role, does].filter(Boolean).join(". ") || name];
+    }),
+  );
+  const spans = pieces(request, names);
+  if (!spans.length || spans.length > MOST.pieces) return none;
+  const ask = (questions: Record<string, JudgeQuestion>) =>
+    judge
+      .ask({
+        orgId,
+        kind: "browser_split",
+        calibrated: true,
+        timeoutMs: ASK_MS,
+        state: { request, agents },
+        questions,
+      })
+      .catch(() => null);
+  const whose = await ask(
+    Object.fromEntries(
+      spans.map(({ from, to }, i) => [
+        `c${i}`,
+        {
+          type: "choice",
+          instructions: {
+            task: `${ALL_AT_ONCE} the part of it that fits what they do. Who does this piece of it?`,
+            piece: trimmed(request.slice(from, to)),
+          },
+          criteria: {
+            ...agents,
+            [EVERYONE]:
+              "Everyone: it says how the whole is or should be, as its size, key, style or mood, or what all of them do",
+            [NOBODY]: "Nobody: it says how things already are, what not to do, or what the person does on their own",
+          },
+        },
+      ]),
+    ),
+  );
+  if (!whose) return none;
+  const odds = spans.map((_, i) => oddsOf(whose[`c${i}`]));
+  const parts = settle(request, spans, odds, names);
+  // Of several with one role and no piece, nothing tells who begins where.
+  const alone = (name: string) => names.filter((other) => agents[other] === agents[name]).length === 1;
+  const going = names.filter((name) => parts.has(name) || alone(name));
+  const lines = page ? placesIn(page) : [];
+  const where =
+    going.length && lines.length > 1
+      ? await ask(
+          Object.fromEntries(
+            going.map((name, i) => [
+              `a${i}`,
+              {
+                type: "choice",
+                instructions: {
+                  task: `${ALL_AT_ONCE} their own piece of it, all at the same time on one page. Where on the page does this one begin? Each begins at a place of their own, and nobody exports, publishes or sends anything.`,
+                  agent: `${name}, ${agents[name]}`,
+                  ...(parts.has(name) ? { piece: parts.get(name) } : {}),
+                },
+                criteria: Object.fromEntries(lines.map((line, n) => [`p${n}`, line])),
+              },
+            ]),
+          ),
+        )
+      : null;
+  const at = where && placed(lines, new Map(going.map((name, i) => [name, oddsOf(where[`a${i}`])])), parts);
+  return new Map(
+    [...byName].map(([name, { id }]) => {
+      const [part, place] = [parts.get(name), at?.get(name)];
+      return [id, { ...(part ? { part } : {}), ...(place ? { at: place } : {}) }];
+    }),
+  );
+}
