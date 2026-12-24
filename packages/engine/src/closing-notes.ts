@@ -2,17 +2,17 @@ import { cutText } from "./format";
 import type { Judge, JudgeAnswer, JudgeQuestion } from "./judge";
 
 /**
- * A turn that acts before it thinks (`BrainTurn.thinking`) checks its work in the open: its last message may begin
- * with paragraphs to itself ("all of mine is in, nothing left to add"), at times in another language than the
- * person's, and only then answer. Those go with the work's own steps (ADR 0335 §7), never in the chat.
+ * A turn that acts before it thinks (`BrainTurn.thinking`) checks its work in the open: its last message may hold
+ * paragraphs to itself ("all of mine is in, nothing left to add"), most often ahead of its answer, at times in another
+ * language than the person's. Those go with the work's own steps (ADR 0335 §7), never in the chat.
  */
 
 /**
- * How sure the judge is before a paragraph stays out of the reply. Of 146 paragraphs ahead of a last one, nearly all
+ * How sure the judge is before a paragraph stays out of the reply. Of 165 paragraphs ahead of a last one, nearly all
  * from real runs, the notes read 0.82 to 1 and the words for the person under 0.4, but for two that the rest repeated.
  */
 const SURE = 0.8;
-/** Notes are a few and come first: the paragraphs asked about. */
+/** Notes are a few and come early: the paragraphs asked about. */
 const ASKED = 4;
 /** The reply waits on it: past this it goes out whole. */
 const WAIT_MS = 800;
@@ -30,7 +30,7 @@ const question = (paragraph: string): JudgeQuestion => ({
   },
 });
 
-/** A closing message as its reply to the person and the notes ahead of it, "" when there are none or nobody can tell. */
+/** A closing message as its reply to the person and the notes left out of it, "" when none or nobody can tell. */
 export async function closingNotes(
   judge: Judge | undefined,
   { text, request, ...run }: { orgId: string; agentId: string; runId: string; request: string; text: string },
@@ -49,7 +49,7 @@ export async function closingNotes(
       questions: Object.fromEntries(first.map((paragraph, i) => [`p${i}`, question(paragraph)])),
     })
     .catch((): Record<string, JudgeAnswer> => ({}));
-  const words = first.findIndex((_, i) => (answers[`p${i}`]?.probabilities?.note ?? 0) < SURE);
-  const at = words < 0 ? first.length : words;
-  return { reply: paragraphs.slice(at).join("\n\n"), notes: paragraphs.slice(0, at).join("\n\n") };
+  const note = (i: number) => (answers[`p${i}`]?.probabilities?.note ?? 0) >= SURE;
+  const part = (notes: boolean) => paragraphs.filter((_, i) => note(i) === notes).join("\n\n");
+  return { reply: part(false), notes: part(true) };
 }

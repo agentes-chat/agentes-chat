@@ -160,9 +160,12 @@ A turn that doesn't think has nowhere to work things out but in what it writes. 
 working-out for a request for its reasoning, and stopped the turn. The runner then sends that same turn once more, whole
 and thinking. Stopped again, the run ends and says that the model refused.
 
-It also checks its work in writing as it closes, in paragraphs ahead of the one for the person. The judge says of each,
-but never of the last, whether it is a note to itself (at 0.8, within 800 ms). The notes at the top go to the run's
-trail and what is left is the reply. In doubt, or with no judge, the message stays whole.
+It also checks its work in writing as it closes, mostly in paragraphs ahead of the one for the person. The judge says of
+each, but never of the last, whether it is a note to itself (at 0.8, within 800 ms). The notes go to the run's trail and
+what is left is the reply. In doubt, or with no judge, the message stays whole.
+
+The check at a turn's end reads the agent's own steps and the page as it was left, without what its colleagues did in
+the same tab: beside that, true work read as only claimed and was sent back.
 
 #### Who does what
 

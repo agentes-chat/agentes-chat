@@ -15,8 +15,8 @@ import { type Fixture, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
 
 /**
- * A turn that acts before it thinks checks its work in the open, and its last message may begin with those notes: the
- * person reads the reply alone, and the notes stay with the run's steps.
+ * A turn that acts before it thinks checks its work in the open, and its last message may hold those notes: the person
+ * reads the reply alone, and the notes stay with the run's steps.
  */
 
 let f: Fixture | undefined;
@@ -40,7 +40,7 @@ describe("a closing message", () => {
   const split = (reading: Parameters<typeof closingNotes>[0], ...paragraphs: string[]) =>
     closingNotes(reading, { ...ids, text: paragraphs.join("\n\n") });
 
-  test("loses the notes ahead of its reply, and nothing said to the person", async () => {
+  test("loses its notes, and nothing said to the person", async () => {
     expect(await split(judge([NOTE, "Done."]), NOTE, "Done.", REPLY)).toEqual({
       reply: REPLY,
       notes: `${NOTE}\n\nDone.`,
@@ -48,8 +48,7 @@ describe("a closing message", () => {
     const table = "| Dia | Horário |\n|---|---|\n| Segunda | 9h às 18h |";
     const report = [REPLY, table, "Sábado continua fechado."];
     expect((await split(judge([NOTE]), ...report)).reply).toBe(report.join("\n\n"));
-    // Only what comes first is a note: after words for the person, all of it is the reply.
-    expect((await split(judge([NOTE]), REPLY, NOTE, "Sábado continua fechado.")).notes).toBe("");
+    expect((await split(judge([NOTE]), REPLY, NOTE, table)).reply).toBe(`${REPLY}\n\n${table}`);
   });
 
   test("goes out whole when the judge isn't sure or can't answer, and a single paragraph is never asked about", async () => {
