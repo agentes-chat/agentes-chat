@@ -219,7 +219,7 @@ describe("its email", () => {
     await press(/^Waiting/);
     expect(words()).toContain("Nothing is waiting for approval");
     await press(/^Held back/);
-    expect(words()).toContain("Suspicious email waits here, and Ada never reads it.");
+    expect(words()).toContain("Suspicious email comes here before Ada reads it.");
     await press("All");
     await type("Search email", "invoice");
     await until(() => expect(words()).toContain("Nothing found for “invoice”"));

@@ -62,7 +62,7 @@ const SEARCH_AFTER_MS = 300;
 /** What the agent does over an address that isn't on: it waits for it, or it didn't come. */
 const STANDING_MOOD = { off: "wave", creating: "thinking", failed: "dizzy" } as const;
 
-const FILTERS: readonly AgentEmailFilter[] = ["all", "waiting", "held"];
+const FILTERS = ["all", "waiting", "held"] as const satisfies readonly AgentEmailFilter[];
 
 /** Opens an agent's email. */
 export const openAgentEmail = (id: string) => router.push({ pathname: "/agent-email/[id]", params: { id } });
