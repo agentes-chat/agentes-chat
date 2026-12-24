@@ -91,6 +91,7 @@ import {
   silence,
   useCallSession,
 } from "./session";
+import { ringIsHere, ringIsOver } from "./system-ring";
 import type { CallView } from "./types";
 
 /** A tile in the people's strip under live work: room for the face, the name and the ring. */
@@ -192,7 +193,7 @@ function Ring({
   // Answer pressed on the notification, or here before moving to the call's workspace: answered as the screen opens.
   const [answering, setAnswering] = useState(answer);
   const [finding, setFinding] = useState(false);
-  const { from, callId, channelId } = ring;
+  const { from, callId, channelId, ringId } = ring;
   const photo = usePersonPhoto(from?.image);
   const known = there || !from ? "" : dir.nameOf({ type: from.kind, id: from.id });
   const name = known || from?.name || "";
@@ -231,6 +232,7 @@ function Ring({
   /** Decline, pressed while an Answer still finds its way there, is the last word. */
   const declined = useRef(false);
   const accept = async () => {
+    ringIsOver(ringId);
     if (!there) return setAnswering(true);
     setFinding(true);
     try {
@@ -259,9 +261,12 @@ function Ring({
     if (done) close.current();
   }, [done]);
   const busy = acting || answering || finding || over;
-  // Away, the call's end can't reach this screen, and Android goes on with the vibration by itself: the repeated push
-  // rings meanwhile.
+  // Away, the call's end can't reach this screen, and Android goes on with the vibration by itself: the system's
+  // notification rings meanwhile, or the repeated push.
   const rings = useAppActive(INACTIVE_GRACE_MS) && !busy && focused;
+  useEffect(() => {
+    if (rings) ringIsHere(ringId);
+  }, [rings, ringId]);
   useEffect(() => {
     if (!rings) return;
     playSound("ring");
@@ -273,6 +278,7 @@ function Ring({
     };
   }, [rings]);
   const decline = async () => {
+    ringIsOver(ringId);
     declined.current = true;
     setAnswering(false);
     setDeclining(true);

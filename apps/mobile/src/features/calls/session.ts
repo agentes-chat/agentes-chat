@@ -203,6 +203,15 @@ const subscribe = (l: () => void) => {
 
 export const callNow = () => current;
 
+/** Runs `then` once, as this phone is no longer in that call. */
+export function onCallOver(callId: string, then: () => void) {
+  const off = subscribe(() => {
+    if (current?.callId === callId && current.status !== "ended") return;
+    off();
+    then();
+  });
+}
+
 /** The call this phone is in, or null. */
 export const useCallSession = () => useSyncExternalStore(subscribe, callNow, callNow);
 
