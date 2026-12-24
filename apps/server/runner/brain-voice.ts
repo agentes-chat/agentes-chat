@@ -402,6 +402,8 @@ interface Seat {
   last: Promise<unknown>;
   lastUsed: number;
   idle?: ReturnType<typeof setTimeout>;
+  /** `VoiceTurn.yields`, as last asked. */
+  yields?: boolean;
   /** Its agent left the call: what still waits here opens nothing, unless it is an answer or its coming back. */
   ended?: boolean;
 }
@@ -456,6 +458,7 @@ export class VoiceBrains implements RouteHolder {
     const seat = this.seat(req, ctx);
     return this.queue(seat, async () => {
       seat.ended = false;
+      seat.yields = voice.yields === true;
       const before = seat.cur;
       const final = await this.speak(seat, voice, req, ctx);
       // Behind this answer, so the one after it finds a process open: this one is worn, or didn't stop when asked.
@@ -588,6 +591,7 @@ export class VoiceBrains implements RouteHolder {
         this.shut(seat);
         return none;
       }
+      seat.yields = voice.yields === true;
       const launch = await this.launch(voice.system, req, ctx);
       if ("type" in launch) return none;
       if (this.open(seat, launch.sig)) return { open: true, started: false };
@@ -671,12 +675,12 @@ export class VoiceBrains implements RouteHolder {
     return n;
   }
 
-  /** Room for one more process of the agent's: the call that spoke least recently gives its own up. */
+  /** Room for one more process of the agent's: one that `yields`, else the call that spoke least recently, gives its own up. */
   private makeRoom(seat: Seat) {
     while (this.count(seat.agentId) >= VOICE_MAX_PROCESSES) {
-      let idle: Seat | undefined;
-      for (const s of this.seats.values())
-        if (s.agentId === seat.agentId && s.queued === 0 && (!idle || s.lastUsed < idle.lastUsed)) idle = s;
+      const [idle] = [...this.seats.values()]
+        .filter((s) => s.agentId === seat.agentId && s.queued === 0 && !seat.yields)
+        .sort((a, b) => Number(b.yields ?? false) - Number(a.yields ?? false) || a.lastUsed - b.lastUsed);
       if (!idle) throw new RunnerError("no_slot", "This agent already speaks in as many calls as it can at once");
       this.leave(idle);
     }

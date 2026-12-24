@@ -189,6 +189,29 @@ function seenOf(callId: string, agentId: string): Seen {
   return s;
 }
 
+/** The agent left that call: what this process opened for it there closes, and it opens nothing more. */
+function letGo(key: string) {
+  gone.set(key, true);
+  const open = seen.get(key)?.open.values() ?? [];
+  seen.delete(key);
+  for (const process of open) void process.close().catch(() => {});
+}
+
+/** Pub/sub topic on which every process of the server hears that an agent came into a call, or left it. */
+const CALL_AGENTS_TOPIC = "system:call-agents";
+const THIS_PROCESS = crypto.randomUUID();
+
+/**
+ * Any process of the server may be the one asked who answers, or told that an agent left: each closes what it opened for
+ * that agent itself. Returns the way to stop.
+ */
+export const shareCallAgents = (pubsub: Pick<VoiceAiDeps["pubsub"], "subscribe">) =>
+  pubsub.subscribe(CALL_AGENTS_TOPIC, ({ from, key, left }) => {
+    if (from === THIS_PROCESS || typeof key !== "string") return;
+    if (left) letGo(key);
+    else gone.delete(key);
+  });
+
 /** How many lines in a row that nobody's tile was lit for are asked for again: past them its page isn't telling. */
 const SAY_AGAIN = 2;
 
@@ -568,6 +591,15 @@ function processesOf(agentId: string) {
   });
 }
 
+/** Closes the process a request started, or would have: it is found by its session, whoever opened it. */
+const closerOf =
+  (deps: VoiceAiDeps, callId: string, ai: OnComputer, r: Awaited<ReturnType<typeof requestOf>>) => async () =>
+    deps.hub?.call<"brain.warm">(
+      ai.machineId,
+      { op: "brain.warm", ...r, voice: { callId, system: "", end: true } },
+      { timeoutMs: WARM_CALL_MS },
+    );
+
 /** Remembers the process a request starts, which the agent's leaving closes. The CLIs that start each time keep none. */
 function starts(
   deps: VoiceAiDeps,
@@ -585,16 +617,15 @@ function starts(
     known.usedAt = Date.now();
     return;
   }
-  const voice = { callId, system: "", end: true as const };
-  const close = async () =>
-    deps.hub?.call<"brain.warm">(ai.machineId, { op: "brain.warm", ...r, voice }, { timeoutMs: WARM_CALL_MS });
+  const close = closerOf(deps, callId, ai, r);
   const ofMember = (of: VoiceStanding | undefined) => of?.startsWith("u:") === true;
   const members = ofMember(standing) ? [...s.open].filter(([, p]) => ofMember(p.standing)) : [];
   for (const [id, process] of members.slice(0, Math.max(0, members.length - MEMBER_PROCESSES + 1))) {
     s.open.delete(id);
     void process.close().catch(() => {});
   }
-  // The one that decides makes room for one that speaks, never the other way round (`decider`).
+  // The one that decides makes room for one that speaks, never the other way round (`decider`). Its computer, which
+  // knows of the processes others here opened too, holds to the same (`VoiceTurn.yields`).
   const full = standing !== "who" && all.filter((p) => p.s.open.has(p.id)).length >= AGENT_PROCESSES;
   const gives = full && all.find((p) => p.process.standing === "who");
   if (gives) {
@@ -620,7 +651,9 @@ async function turnOnComputer(
   const { plan, machineId } = ai;
   const common = await requestOf(deps, call, agentId, ai, standing);
   const s = seenOf(call.id, agentId);
-  if (signal.aborted) return { failed: failure("canceled", "Canceled") };
+  // Its agent left meanwhile: nothing would close what opens now.
+  const over = signal.aborted || (standing === "who" && gone.get(`${call.id}:${agentId}`));
+  if (over) return { failed: failure("canceled", "Canceled") };
   starts(deps, s, call.id, agentId, ai, common, standing);
   const runId = crypto.randomUUID();
   let resetsAt: string | undefined;
@@ -1438,7 +1471,8 @@ async function askWho(
   if (ai.on === "computer") {
     const { hub } = deps;
     if (!hub) return { failed: failure("machine_offline", "No computers here") };
-    const voice = { callId: call.id, system: WHO_LIST_SYSTEM, messages: [], notes: `${roster}\n\n${turn}` };
+    const notes = `${roster}\n\n${turn}`;
+    const voice: VoiceTurn = { callId: call.id, system: WHO_LIST_SYSTEM, messages: [], notes, yields: true };
     return turnOnComputer({ ...deps, hub }, call, agentId, ai, voice, "who", { signal });
   }
   try {
@@ -1488,7 +1522,11 @@ async function openProcess(
   starts(deps, s, call.id, agentId, ai, request, standing);
   const reply = await deps.hub.call<"brain.warm">(
     ai.machineId,
-    { op: "brain.warm", ...request, voice: { callId: call.id, system } },
+    {
+      op: "brain.warm",
+      ...request,
+      voice: { callId: call.id, system, ...(standing === "who" ? { yields: true as const } : {}) },
+    },
     { timeoutMs: WARM_CALL_MS },
   );
   const process = s.open.get(request.session.id);
@@ -1509,26 +1547,30 @@ export async function ownVoiceWarm(
 ) {
   const { call, agentId, meeting, standing } = input;
   const key = `${call.id}:${agentId}`;
-  if (input.end) gone.set(key, true);
-  else gone.delete(key);
-  const on = await callsOnOwnAi(deps, call.orgId);
-  // Turned off meanwhile: what was opened before is still closed.
-  if (!on && !input.end) return;
   const s = seenOf(call.id, agentId);
-  if (!input.end) closeStale(s, call);
+  const known = new Set(s.open.keys());
+  if (input.end) letGo(key);
+  else gone.delete(key);
+  void deps.pubsub
+    .publish(CALL_AGENTS_TOPIC, { type: "call.agent", from: THIS_PROCESS, key, left: input.end === true })
+    .catch(() => {});
+  const on = await callsOnOwnAi(deps, call.orgId);
   const asker = askerOf({ ...input, speaker: null });
   if (input.end) {
-    // Opened by another process of this server: the one who brought it is whose it most likely is.
-    if (on && s.open.size === 0) {
-      const ai = await voiceAi(deps, call, agentId, asker);
-      if (ai.on === "computer")
-        starts(deps, s, call.id, agentId, ai, await requestOf(deps, call, agentId, ai, standing), standing);
-    }
-    seen.delete(key);
     void openDecider(deps, call).catch(() => {});
-    await Promise.all([...s.open.values()].map((p) => p.close().catch(() => {})));
+    if (!on) return;
+    // Opened by a process of this server that stopped since: the one who brought the agent is whose AI it most likely is.
+    const ai = await findAi(deps, call, agentId, asker, s);
+    if (ai.on !== "computer" || !staysOpen(ai.plan)) return;
+    for (const as of [standing, "who"] as const) {
+      const request = await requestOf(deps, call, agentId, ai, as);
+      // Back in the call meanwhile, it may have opened the same again.
+      if (!known.has(request.session.id) && gone.get(key)) await closerOf(deps, call.id, ai, request)().catch(() => {});
+    }
     return;
   }
+  if (!on) return;
+  closeStale(s, call);
   if (standing === "room") s.given = { system: input.system, ...(input.own ? { own: input.own } : {}) };
   let ai = await voiceAi(deps, call, agentId, asker);
   if (!ai.on && ai.cannot.code === "getting_ready" && ai.cannot.machineId) {

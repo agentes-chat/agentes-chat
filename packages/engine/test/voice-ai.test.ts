@@ -41,6 +41,7 @@ import {
   setPersonLimits,
   setPlanKeyFallback,
   setSurface,
+  shareCallAgents,
   startOrJoinCall,
   type VoiceAiDeps,
   voiceHandoff,
@@ -1243,6 +1244,93 @@ test("an agent told to leave decides nothing more, though its seat still says it
   expect([...open]).toEqual([]);
   expect((await w.who("is it out")).reason).toBe("rule");
   expect(w.turns).toHaveLength(0);
+});
+
+/** The module as another process of the server has it: its own memory, the same database, pub/sub and computers. */
+const otherProcess = async () => {
+  const path = `../src/calls/voice-ai?${crypto.randomUUID()}`;
+  return (await import(path)) as typeof import("../src/calls/voice-ai");
+};
+const openOn = (warms: Warm[]) => {
+  const open = new Set<string | undefined>();
+  for (const { session, voice } of warms) voice?.end ? open.delete(session?.id) : open.add(session?.id);
+  return [...open];
+};
+
+test("the process that decides closes with its agent, whichever process of the server opened it", async () => {
+  const w = await world();
+  await w.join(w.bia.id);
+  const other = await otherProcess();
+  const offs = [shareCallAgents(w.fx.pubsub), other.shareCallAgents(w.fx.pubsub)];
+  const at = { callId: w.call.id, agentId: w.agentId, system: "You talk in a call." };
+  await voiceWarm(w.calls, at);
+  await other.lookAtCallAis(w.calls, w.call.id);
+  await w.until(() => w.warms.length === 2);
+  expect(openOn(w.warms)).toHaveLength(2);
+  await voiceWarm(w.calls, { ...at, end: true });
+  await w.until(() => openOn(w.warms).length === 0);
+  expect(openOn(w.warms)).toEqual([]);
+
+  // Its seat still says it is here: the other process opens nothing for it, nor asks it.
+  const asked = w.warms.length;
+  await other.lookAtCallAis(w.calls, w.call.id);
+  await Bun.sleep(100);
+  expect(w.warms.slice(asked).filter((r) => !r.voice?.end)).toEqual([]);
+  // Back in the call, it decides again there too.
+  await voiceWarm(w.calls, at);
+  await other.lookAtCallAis(w.calls, w.call.id);
+  await w.until(() => w.warms.slice(asked).some(decides));
+  expect(w.warms.slice(asked).some(decides)).toBe(true);
+  for (const off of offs) off();
+});
+
+test("the process that decides closes with its agent, though whoever opened it is gone", async () => {
+  const w = await world();
+  await w.join(w.bia.id);
+  // A server that restarted since: nobody hears for it.
+  const before = await otherProcess();
+  await before.lookAtCallAis(w.calls, w.call.id);
+  await w.until(() => w.warms.length === 1);
+  const at = { callId: w.call.id, agentId: w.agentId, system: "You talk in a call." };
+  // What speaks is known here, and closes too.
+  await voiceWarm(w.calls, at);
+  await w.until(() => w.warms.length === 2);
+  await voiceWarm(w.calls, { ...at, end: true });
+  await w.until(() => openOn(w.warms).length === 0);
+  expect(openOn(w.warms)).toEqual([]);
+});
+
+test("a decision under way as its agent leaves opens nothing that nobody closes", async () => {
+  const w = await world();
+  await w.join(w.bia.id);
+  w.run(listing('["a1"]'));
+  const { hub } = w.calls;
+  const status = hub?.status;
+  let left: Promise<void> | undefined;
+  // It leaves while the decision still looks for whose AI decides.
+  if (hub)
+    hub.status = async (id) => {
+      left ??= voiceWarm(w.calls, { callId: w.call.id, agentId: w.agentId, system: "", end: true });
+      await left;
+      return (await status?.(id)) ?? null;
+    };
+  expect((await w.who("is it out")).reason).toBe("rule");
+  expect(w.turns).toHaveLength(0);
+});
+
+test("the process that decides asks its computer to take no other one's place: only it knows what every process of the server opened", async () => {
+  const w = await world();
+  await w.join(w.bia.id);
+  await w.look();
+  await w.until(() => w.warms.length === 1);
+  w.run(listing('["a1"]'));
+  await w.who("is it out");
+  await w.ask();
+  expect(w.warms[0]?.voice).toMatchObject({ yields: true });
+  expect(w.turns.map((t) => t.voice?.yields)).toEqual([true, undefined]);
+  // No room there: the rule, at once.
+  w.run(async () => failed("no_slot"));
+  expect((await w.who("is it out")).reason).toBe("rule");
 });
 
 test("a guest coming in during a decision: what opened after them stays, whatever the decision read before", async () => {

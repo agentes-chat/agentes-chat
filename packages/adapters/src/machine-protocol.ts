@@ -3559,6 +3559,11 @@ export interface VoiceTurn {
   notes: string;
   /** What people show now, as base64; `name` says whose and what, and the CLI gets one only when it changed. */
   pictures?: { name: string; mediaType: "image/png" | "image/jpeg"; data: string }[];
+  /**
+   * It says nothing out loud: its process never takes the place of another of the agent's, and gives its own up first.
+   * An older runner ignores it, and closes the one used least recently.
+   */
+  yields?: true;
 }
 
 /**
@@ -3808,7 +3813,7 @@ export type BrainWarmRequest = Pick<
   /** The run it warms for: the server signs its commits as the turn's (`agent.author`); the runner ignores it. */
   runId?: string;
   /** `VOICE_BRAIN_PROTOCOL`: opens the process that speaks for the agent in this call; `end`: closes it. */
-  voice?: { callId: string; system: string; end?: true };
+  voice?: { callId: string; system: string; yields?: true; end?: true };
 };
 
 /** `open`: the session has a CLI now; `started`: this request started it. */

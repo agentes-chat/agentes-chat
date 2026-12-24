@@ -491,6 +491,24 @@ test.if(posix)("three processes per agent at most: the call that spoke least rec
   ).toBe(true);
 });
 
+test.if(posix)(
+  "the one that decides who answers takes no other's place, and is the first to give its own",
+  async () => {
+    const s = setup("own");
+    const deciding = voice([], "Who answers?", { yields: true });
+    for (const session of [1, 2, 3]) await s.say(voice([them("Ana: hi")]), { session });
+    expect((await s.say(deciding, { session: 4 })).final).toMatchObject({ type: "error", code: "no_slot" });
+    expect(s.starts()).toHaveLength(3);
+    expect(s.starts().every((p) => alive(p.pid))).toBe(true);
+    // One call over, there is room for it, until one that speaks needs it: not the one used least recently.
+    await s.warm(true, 1);
+    expect((await s.say(deciding, { session: 4 })).final.type).toBe("done");
+    await s.say(voice([them("Ana: hi")]), { session: 5 });
+    await waitFor(() => !alive(s.starts()[3]?.pid));
+    expect(s.starts().map((p) => alive(p.pid))).toEqual([false, true, true, false, true]);
+  },
+);
+
 test.if(posix)("ten idle minutes close it, and a route on its sign-in stays out while it is open", async () => {
   const s = setup("own", { idleMs: 80 });
   let yielded = 0;

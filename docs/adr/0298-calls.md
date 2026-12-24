@@ -210,7 +210,10 @@ plan never leaves its computer.
   process apart from those that speak and only where the plan serves who brought that agent. When none can now, as when
   the processes that speak take all the room there is, or the one asked refuses, a rule picks: the agent the line names,
   else the one whose words came last, else the only one there, else nobody. The agent's seat shows nothing of it. Usage
-  is kind `voice`.
+  is kind `voice`. Any process of the server may be asked, and each remembers only what it opened itself. So the one told
+  that an agent left tells the others (`shareCallAgents`), and closes the session that decides by its id too, in case
+  whoever opened it stopped since. And the computer, which alone knows of all of them, never closes a process that speaks
+  for one that decides (`yields`): it refuses that one, and the rule picks. Workers leave the `call.ai` job to the app.
 - **Never the server's key.** With the switch on, no answer an agent says in a call, nor its recap, nor who answers next,
   uses `VOICE_REPLY_*`,
   `VOICE_TALK_MODEL` or a platform credential, after an error either. An agent with no AI says so. The same holds for the
