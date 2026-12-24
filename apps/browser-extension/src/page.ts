@@ -23,6 +23,7 @@ import {
 import { drawFace } from "./face";
 import { type Listed, listed } from "./listing";
 import { controlRisk } from "./risk";
+import { controlKey, controlOf, counted, type Learned, mapLines, ofInterface, type SiteMap } from "./site-map";
 
 type OnControl = Extract<BrowserCommand, { ref: string }>;
 type Reviewed = { risk?: BrowserRisk; link?: string };
@@ -36,7 +37,7 @@ export type PageTask = {
   /** `idle`: once the page has nothing more to do. */
   | { kind: "pulse"; idle?: boolean }
   /** The page in at most `room` characters: whole, or what changed since this agent last saw it. */
-  | { kind: "read"; room: number; changes?: boolean }
+  | { kind: "read"; room: number; changes?: boolean; known?: SiteMap }
   | { kind: "has"; words: string }
   | { kind: "scroll"; pixels: number }
   /**
@@ -69,6 +70,8 @@ export type PageResult =
       list?: boolean;
       /** The first number free for a new ref. */
       next?: number;
+      /** What clicks on this page turned out to open, since this was last told. */
+      learned?: Learned[];
       /** How often the page changed so far. */
       changes?: number;
       /** How many things on the page say they are loading (of an action: just before it). */
@@ -112,6 +115,8 @@ type Seat = {
   /** What it clicked last, and its name. */
   clicked?: string;
   target?: HTMLElement;
+  /** The openers of the site's map it was told about. */
+  told: Set<string>;
   /** What this agent was shown open. */
   open: WeakSet<HTMLElement>;
   held?: { id: string; ref: string; entry: Entry };
@@ -129,6 +134,9 @@ type PageState = {
   last?: { seat: Seat; before: Set<HTMLElement> };
   /** Whose click was the last of all. */
   by?: Seat;
+  /** The last control clicked, with what was on the page before it. */
+  opening?: { seat: Seat; by: string; before: Set<string> };
+  learned: Learned[];
   /** Who turned something on again and is about to use it: the others wait for that one action. */
   taken?: { seat: Seat; until: number };
   dispose: () => void;
@@ -175,7 +183,17 @@ function sharedPage(takeOver: string): PageState {
     for (const seat of state.seats.values()) seat.cursor.remove();
     chip.remove();
   };
-  const state: PageState = { chip, shadow, faces, names, seats: new Map(), changes: 0, clicks: new WeakMap(), dispose };
+  const state: PageState = {
+    chip,
+    shadow,
+    faces,
+    names,
+    seats: new Map(),
+    changes: 0,
+    clicks: new WeakMap(),
+    learned: [],
+    dispose,
+  };
   button.addEventListener("click", (event) => {
     const [handle] = state.seats.keys();
     if (!event.isTrusted || world.agentesTab !== state) return;
@@ -203,6 +221,11 @@ function drawChip({ seats, faces, names }: PageState) {
  * so agents that share the page never see each other's half-done action.
  */
 export function onPage(task: PageTask): PageResult {
+  const result = answer(task);
+  const learned = world.agentesTab?.learned.splice(0);
+  return result.ok && learned?.length ? { ...result, learned } : result;
+}
+function answer(task: PageTask): PageResult {
   if (window !== window.top || location.origin !== task.origin || !/^https?:$/.test(location.protocol)) return stale();
   if (task.kind === "show") {
     const old = world.agentesTab;
@@ -227,6 +250,7 @@ export function onPage(task: PageTask): PageResult {
       saw: new Map(),
       listed: new Map(),
       open: new WeakSet(),
+      told: new Set(),
       next: task.from,
     });
     drawChip(state);
@@ -284,7 +308,7 @@ export function onPage(task: PageTask): PageResult {
     const all = [...lines(seat, page, [...page.controls()].slice(0, LISTED))].map(([, line]) => line);
     return success(all.join("\n").slice(0, 20_000), { next: seat.next });
   }
-  if (task.kind === "read") return read(seat, page, task.room, task.changes);
+  if (task.kind === "read") return read(seat, page, task);
   return task.kind === "do" ? act(seat, page, task) : stale();
 }
 
@@ -388,10 +412,29 @@ function coveringMenu() {
   return document.querySelector('body > [aria-hidden="true"], body > [inert]') ? menu : undefined;
 }
 
+function namesOn(page: Look): Set<string> {
+  const names = new Set<string>();
+  for (const el of page.controls()) if (names.add(controlKey(page.kind(el), page.label(el))).size > LISTED) break;
+  return names;
+}
+/** What showed up since this agent's last click is what that click opens. */
+function opened(state: PageState | undefined, seat: Seat, page: Look, now = namesOn(page)) {
+  if (state?.opening?.seat !== seat) return;
+  const { by, before } = state.opening;
+  const fresh = [...now].filter((key) => !before.has(key) && ofInterface(...controlOf(key)));
+  if (!fresh.length) return;
+  state.opening = undefined;
+  // Many at once are another page, or data.
+  const opens = counted(fresh);
+  if (opens.length <= 80) state.learned.push({ by, opens });
+}
+
 function clicked(seat: Seat, page: Look, el: HTMLElement) {
   const state = world.agentesTab;
   state?.clicks.set(el, seat);
   if (state) {
+    const [kind, label] = [page.kind(el), page.label(el)];
+    state.opening = ofInterface(kind, label) ? { seat, by: controlKey(kind, label), before: namesOn(page) } : undefined;
     state.last = { seat, before: lit() };
     state.by = seat;
   }
@@ -526,7 +569,11 @@ const LINES = 250;
 /** Handles kept with those of controls that left the page, which may be drawn again. */
 const KEPT = 2_000;
 /** A control keeps its handle for as long as it is on the page, so an agent goes on with the ones it knows. */
-function read(seat: Seat, page: Look, room: number, changes = false): PageResult {
+function read(
+  seat: Seat,
+  page: Look,
+  { room: whole, changes = false, known }: Extract<PageTask, { kind: "read" }>,
+): PageResult {
   if (!changes) seat.cursor.point(null, "read");
   // What it was told of before stays good, listed again or not: a long page's controls don't all fit.
   if (seat.refs.size > KEPT)
@@ -536,6 +583,13 @@ function read(seat: Seat, page: Look, room: number, changes = false): PageResult
   const all: HTMLElement[] = [];
   for (const el of page.controls()) if (all.push(el) > LISTED) break;
   let more = all.length > LISTED;
+  const names = new Set(all.map((el) => controlKey(page.kind(el), page.label(el))));
+  opened(world.agentesTab, seat, page, names);
+  const inside = known ? mapLines(known, names, seat.told) : [];
+  const map = inside.length
+    ? `\nWhat opens what here, from earlier work on this site (not on the page now; name it with on, in the same call and right after the step that opens it):\n${inside.join("\n")}`
+    : "";
+  const room = whole - map.length;
   for (const [key, line] of lines(seat, page, all)) {
     if (controls.size >= LINES || used > room * 0.6) {
       more = true;
@@ -567,12 +621,13 @@ function read(seat: Seat, page: Look, room: number, changes = false): PageResult
       added.length && `Text added:\n${added.join("\n")}`,
       lost.length && `Text gone:\n${lost.slice(0, 12).join("\n").slice(0, 600)}`,
     ].filter(Boolean);
-    if (!parts.length) return success(`${place}\nNothing on the page changed.`, { next });
+    if (!parts.length) return success(`${place}\nNothing on the page changed.${map}`, { next });
     const changed = `${place}\nOnly this changed on the page:\n${parts.join("\n")}`;
-    if (changed.length < (used + text.join("\n").length) * 0.6) return success(changed.slice(0, room), { next });
+    if (changed.length < (used + text.join("\n").length) * 0.6)
+      return success(`${changed.slice(0, room)}${map}`, { next });
   }
-  const whole = `${place}\nControls:\n${[...controls.values()].join("\n")}${rest}\nText:\n${text.join("\n")}`;
-  return success(whole.slice(0, room), { next });
+  const listing = `${place}\nControls:\n${[...controls.values()].join("\n")}${rest}${map}\nText:\n${text.join("\n")}`;
+  return success(listing.slice(0, whole), { next });
 }
 
 const ID = 2;
@@ -775,6 +830,7 @@ function act(seat: Seat, page: Look, task: Extract<PageTask, { kind: "do" }>): P
       return success(name, { needs: { ref, ...(risk ? { risk } : {}), ...(link ? { link } : {}) } });
     }
   }
+  opened(state, seat, page);
   const other = command.action === "fill" || command.action === "select" ? movedOn(seat, page, el) : undefined;
   if (other) return reject(other);
   seat.saw.clear();

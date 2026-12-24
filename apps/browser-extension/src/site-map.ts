@@ -1,0 +1,103 @@
+/**
+ * What each control of a site opens, learned from the agents' own clicks and kept in this browser (ADR 0335 §7): the
+ * next one names what is inside a panel without opening it to look. A control is written as in the list the agents
+ * read, `button "Text"`, and only words of the interface are kept.
+ */
+export type SiteMap = Record<string, { opens: string[]; at: number }>;
+export type Learned = { by: string; opens: string[] };
+
+const LIMITS = { openers: 150, opens: 40, days: 60, name: 48, told: 3_500 };
+const ROW = 6;
+
+export const controlKey = (kind: string, label: string) => `${kind} ${JSON.stringify(label)}`;
+export const controlOf = (key: string): [kind: string, label: string] => {
+  const at = key.indexOf(" ");
+  return [key.slice(0, at), JSON.parse(key.slice(at + 1)) as string];
+};
+
+/** A control's own words and not somebody's: no link, address, long number or sentence. */
+export function ofInterface(kind: string, label: string): boolean {
+  return kind !== "link" && label.length > 1 && label.length <= LIMITS.name && !/@|\d{4}|https?:/i.test(label);
+}
+
+/** Names that only count up, as one: `Kick, step {1-16}`, as an agent writes them back. */
+export function counted(keys: string[]): string[] {
+  const rows = new Map<string, { numbers: number[]; all: string[] }>();
+  for (const key of keys) {
+    const [, before, digits, after] = /^(.*?)(\d{1,3})(\D*)$/.exec(key) ?? [];
+    const row = digits === undefined ? key : `${before}{}${after}`;
+    const { numbers, all } = rows.get(row) ?? { numbers: [], all: [] };
+    if (digits !== undefined) numbers.push(Number(digits));
+    rows.set(row, { numbers, all: [...all, key] });
+  }
+  return [...rows].flatMap(([row, { numbers, all }]) => {
+    const [min, max] = [Math.min(...numbers), Math.max(...numbers)];
+    return all.length >= ROW && max - min === all.length - 1 ? [row.replace("{}", `{${min}-${max}}`)] : all;
+  });
+}
+
+export function learn(map: SiteMap, { by, opens }: Learned, now = Date.now()): SiteMap {
+  const before = map[by]?.opens ?? [];
+  const all = [...new Set([...opens, ...before])].slice(0, LIMITS.opens);
+  const next = { ...map, [by]: { opens: all, at: now } };
+  const kept = Object.entries(next)
+    .filter(([, { at }]) => now - at < LIMITS.days * 86_400_000)
+    .sort(([, a], [, b]) => b.at - a.at)
+    .slice(0, LIMITS.openers);
+  return Object.fromEntries(kept);
+}
+
+/** `Select clip praia.mp4` opens what `Select clip ondas.mp4` did: one button for each item, the same words before. */
+function alike(a: string, b: string) {
+  const [[kindA, one], [kindB, other]] = [controlOf(a), controlOf(b)];
+  const [wordsA, wordsB] = [one.split(" "), other.split(" ")];
+  return kindA === kindB && wordsA.length > 2 && wordsA.slice(0, 2).join(" ") === wordsB.slice(0, 2).join(" ");
+}
+
+function byKind(keys: string[]) {
+  const kinds = new Map<string, string[]>();
+  for (const key of keys) {
+    const [kind] = controlOf(key);
+    kinds.set(kind, [...(kinds.get(kind) ?? []), key.slice(kind.length + 1)]);
+  }
+  return [...kinds].map(([kind, labels]) => `${kind} ${labels.join(", ")}`).join("; ");
+}
+
+/**
+ * What the controls on the page open that isn't on it now, and what those open in turn. `told`: openers this agent
+ * knows about, added to as they are said.
+ */
+export function mapLines(map: SiteMap, present: Set<string>, told: Set<string>): string[] {
+  const lines: string[] = [];
+  const said = new Set<string>();
+  let room = LIMITS.told;
+  let level = [...present];
+  for (let depth = 0; level.length && depth < 4; depth++) {
+    const next: string[] = [];
+    /** Those that open the same, on one line. */
+    const same = new Map<string, string[]>();
+    for (const key of level) {
+      const known = map[key] ? key : Object.keys(map).find((k) => alike(k, key));
+      const opens = known ? (map[known]?.opens.filter((k) => !present.has(k)) ?? []) : [];
+      if (!known || !opens.length || said.has(known)) continue;
+      const group = JSON.stringify(opens);
+      same.set(group, [...(same.get(group) ?? []), known]);
+      said.add(known);
+      next.push(...opens);
+    }
+    for (const [group, keys] of same) {
+      const [first = ""] = keys;
+      if (keys.every((key) => told.has(key))) continue;
+      const [kind, label] = controlOf(first);
+      const some = level.filter((key) => alike(first, key)).length > 1;
+      const name = some ? `${kind} "${label.split(" ").slice(0, 2).join(" ")} …"` : first;
+      const line = `${name} opens: ${byKind(JSON.parse(group) as string[])}`;
+      if (line.length > room) continue;
+      room -= line.length;
+      for (const key of keys) told.add(key);
+      lines.push(line);
+    }
+    level = next.filter((key) => !present.has(key));
+  }
+  return lines;
+}

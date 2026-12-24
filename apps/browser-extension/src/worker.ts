@@ -17,7 +17,7 @@ import {
   validOffer,
 } from "./protocol";
 import { TabIndicators } from "./tab-indicators";
-import { hide, Tabs } from "./tabs";
+import { forgetMaps, hide, Tabs } from "./tabs";
 import { Watcher } from "./watcher";
 
 const panel = chrome.runtime.getURL("panel.html");
@@ -322,6 +322,7 @@ class Session {
     try {
       await Promise.all([
         chrome.storage.local.remove(["credential", "paused"]),
+        forgetMaps(),
         watcher.keepOnly([]),
         this.tabs.clear(),
       ]);

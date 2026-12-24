@@ -29,6 +29,7 @@ import {
   type SharedTab,
   siteAccess,
 } from "./protocol";
+import { learn, type SiteMap } from "./site-map";
 import type { TabIndicators } from "./tab-indicators";
 import { Turns } from "./turns";
 
@@ -142,12 +143,23 @@ async function arrived(id: number, active: () => boolean) {
   throw new Refusal("This tab did not finish loading. Have the person share it when ready.");
 }
 
+const MAP = "map:";
+const siteMap = async (origin: string): Promise<SiteMap> =>
+  (await chrome.storage.local.get<Record<string, SiteMap>>(MAP + origin).catch(() => ({}) as Record<string, SiteMap>))[
+    MAP + origin
+  ] ?? {};
+/** What was learned goes with the pairing: the next person of this browser starts from nothing. */
+export async function forgetMaps() {
+  const keys = await chrome.storage.local.getKeys();
+  await chrome.storage.local.remove(keys.filter((key) => key.startsWith(MAP)));
+}
+
 /** How long a control or words may take to show up. */
 const FIND_MS = 6_000;
 /** With others waiting for the tab, or at work in it: a name that isn't there by then is most likely a wrong one. */
 const SHARED_FIND_MS = 1_500;
 /** With somebody to ask which control a name means, the rest of the wait comes after their answer. */
-const ASK_MS = 500;
+const ASK_MS = 250;
 const LOOKING = new Set<string>(["read", "scroll", "screenshot"]);
 const WAIT_MS = 15_000;
 /** After a change: the page answered once it changed and then stayed still. A page that keeps moving isn't waited for. */
@@ -186,6 +198,7 @@ export class Tabs {
   private logs = new Map<number, News[]>();
   private shots: Promise<unknown> = Promise.resolve();
   private turns = new Turns();
+  private maps = new Map<string, Promise<SiteMap>>();
   constructor(
     readonly server: string,
     private indicators: TabIndicators,
@@ -488,10 +501,26 @@ export class Tabs {
     return this.on(grant.tabId).some((g) => g !== grant && Date.now() - (g.acted ?? 0) < 2_000);
   }
 
+  /** What each control of the site opens, as agents in this browser found out (`site-map.ts`). */
+  private map(origin: string) {
+    const kept = this.maps.get(origin) ?? siteMap(origin);
+    this.maps.set(origin, kept);
+    return kept;
+  }
+  private async learned({ origin }: Grant, { learned }: Injected) {
+    if (!learned) return;
+    const next = this.map(origin).then((map) => learned.reduce((all, one) => learn(all, one), map));
+    this.maps.set(origin, next);
+    await chrome.storage.local.set({ [MAP + origin]: await next }).catch(() => {});
+  }
+
   private async read(grant: Grant, room: number, changes = false) {
     const around = this.around(grant);
-    const task: PageTask = { kind: "read", ...address(grant), changes, room: room - around.length };
-    const { text, next } = await inject(grant.tabId, task, grant.documentId);
+    const known = await this.map(grant.origin);
+    const task: PageTask = { kind: "read", ...address(grant), changes, known, room: room - around.length };
+    const result = await inject(grant.tabId, task, grant.documentId);
+    void this.learned(grant, result);
+    const { text, next } = result;
     grant.next = next ?? grant.next;
     return `${around}${text}`;
   }
@@ -622,6 +651,7 @@ export class Tabs {
           grant.next = result.next ?? grant.next;
           grant.busy = result.busy ?? grant.busy;
           grant.typed = command.action === "fill";
+          void this.learned(grant, result);
           return result;
         };
         let did: Injected;
