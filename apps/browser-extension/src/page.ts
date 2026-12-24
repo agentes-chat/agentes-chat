@@ -64,8 +64,6 @@ export type PageResult =
       missing?: boolean;
       /** The first number free for a new ref. */
       next?: number;
-      /** What this agent's last click opened and is still open. */
-      open?: string;
       /** How often the page changed so far. */
       changes?: number;
       /** How many things on the page say they are loading (of an action: just before it). */
@@ -73,7 +71,15 @@ export type PageResult =
     }
   | { ok: false; text: string };
 
-type Entry = { element: HTMLElement; fingerprint: string; submitter?: HTMLElement; review?: string };
+type Entry = {
+  element: HTMLElement;
+  label: string;
+  fingerprint: string;
+  submitter?: HTMLElement;
+  review?: string;
+  /** What was open for it to show, as a menu's button. */
+  opener?: Entry;
+};
 type Seen = { href: string; controls: Map<string, string>; text: string[] };
 /** One agent on this page: its own cursor, handles and memory of what it saw. */
 type Seat = {
@@ -81,13 +87,13 @@ type Seat = {
   cursor: ReturnType<typeof pageCursor>;
   face: HTMLCanvasElement;
   refs: Map<string, Entry>;
+  /** What opened the menu or the panel it saw each name in. */
+  inside: Map<string, Entry>;
   ids: WeakMap<HTMLElement, string>;
   next: number;
   seen?: Seen;
   /** What this agent was shown open. */
   open: WeakSet<HTMLElement>;
-  /** What it clicked last. */
-  last?: HTMLElement;
   held?: { id: string; ref: string; entry: Entry };
 };
 type PageState = {
@@ -187,6 +193,7 @@ export function onPage(task: PageTask): PageResult {
       cursor,
       face,
       refs: new Map(),
+      inside: new Map(),
       ids: new WeakMap(),
       open: new WeakSet(),
       next: task.from,
@@ -255,8 +262,32 @@ function refFor(seat: Seat, page: Look, el: HTMLElement) {
     ref = `e${seat.next++}`;
     seat.ids.set(el, ref);
   }
-  seat.refs.set(ref, { element: el, fingerprint: fingerprint(page, el), submitter: defaultSubmitter(el) });
+  seat.refs.set(ref, { ...entryOf(page, el), opener: seat.refs.get(ref)?.opener });
   return ref;
+}
+const entryOf = (page: Look, element: HTMLElement): Entry => ({
+  element,
+  label: page.label(element),
+  fingerprint: fingerprint(page, element),
+  submitter: defaultSubmitter(element),
+});
+
+/** The same control after the page drew it again: the only one alike in all that its handle stands for. */
+function drawnAgain(page: Look, { element, label, fingerprint: print }: Entry): HTMLElement | undefined {
+  if (element.isConnected) return element;
+  const alike = [...page.controls((el) => el.localName === element.localName)].filter(
+    (el) => page.label(el) === label && fingerprint(page, el) === print,
+  );
+  return alike.length === 1 ? alike[0] : undefined;
+}
+
+/** Opens what held a control again: in a shared tab somebody else's click closes a menu this agent goes on with. */
+function reopen(seat: Seat, page: Look, opener: Entry) {
+  const toggle = drawnAgain(page, opener);
+  if (!toggle || expanded(toggle) || !page.usable(toggle)) return;
+  if (riskFor(page, { action: "click", tab: "", ref: "" }, toggle)) return;
+  world.agentesTab?.clicks.set(toggle, seat);
+  press(toggle);
 }
 
 /** Controls read for one list. A row of a grid is many of them and one line. */
@@ -289,6 +320,17 @@ function* lines(seat: Seat, page: Look, controls: HTMLElement[]) {
     }
   }
   yield* listed(each());
+  for (const toggle of document.querySelectorAll<HTMLElement>('[aria-expanded="true"][aria-controls]')) {
+    const box = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
+    if (!box || !page.usable(toggle)) continue;
+    const opener = entryOf(page, toggle);
+    for (const { el, label } of all) {
+      if (el === toggle || !box.contains(el)) continue;
+      const entry = seat.refs.get(seat.ids.get(el) ?? "");
+      if (entry) entry.opener = opener;
+      seat.inside.set(clean(label).toLowerCase(), opener);
+    }
+  }
 }
 
 const PART = { controls: 60, text: 3_000 };
@@ -315,11 +357,14 @@ function readAround(seat: Seat, page: Look, el: HTMLElement, others: HTMLElement
 }
 
 const LINES = 250;
+/** Handles kept with those of controls that left the page, which may be drawn again. */
+const KEPT = 2_000;
 /** A control keeps its handle for as long as it is on the page, so an agent goes on with the ones it knows. */
 function read(seat: Seat, page: Look, room: number, changes = false): PageResult {
   if (!changes) seat.cursor.point(null, "read");
   // What it was told of before stays good, listed again or not: a long page's controls don't all fit.
-  for (const [ref, { element }] of seat.refs) if (!element.isConnected) seat.refs.delete(ref);
+  if (seat.refs.size > KEPT)
+    for (const [ref, { element }] of seat.refs) if (!element.isConnected) seat.refs.delete(ref);
   const controls = new Map<string, string>();
   let used = 0;
   const all: HTMLElement[] = [];
@@ -336,9 +381,7 @@ function read(seat: Seat, page: Look, room: number, changes = false): PageResult
   const text = page.pageText(Math.max(500, room - used - 300), false).split("\n");
   const before = seat.seen;
   seat.seen = { href: here(), controls, text };
-  const { last } = seat;
   const next = seat.next;
-  const about = { next, ...(changes && last?.isConnected && expanded(last) ? { open: page.label(last) } : {}) };
   const place = `${location.origin} | ${clean(document.title)}`;
   const rest = more
     ? "\nThe page has more controls than fit here. Name one with on, or read with on for the part around it."
@@ -356,12 +399,12 @@ function read(seat: Seat, page: Look, room: number, changes = false): PageResult
       added.length && `Text added:\n${added.join("\n")}`,
       lost.length && `Text gone:\n${lost.slice(0, 12).join("\n").slice(0, 600)}`,
     ].filter(Boolean);
-    if (!parts.length) return success(`${place}\nNothing on the page changed.`, about);
+    if (!parts.length) return success(`${place}\nNothing on the page changed.`, { next });
     const changed = `${place}\nOnly this changed on the page:\n${parts.join("\n")}`;
-    if (changed.length < (used + text.join("\n").length) * 0.6) return success(changed.slice(0, room), about);
+    if (changed.length < (used + text.join("\n").length) * 0.6) return success(changed.slice(0, room), { next });
   }
   const whole = `${place}\nControls:\n${[...controls.values()].join("\n")}${rest}\nText:\n${text.join("\n")}`;
-  return success(whole.slice(0, room), about);
+  return success(whole.slice(0, room), { next });
 }
 
 function fingerprint(page: Look, el: HTMLElement) {
@@ -468,9 +511,16 @@ function act(seat: Seat, page: Look, task: Extract<PageTask, { kind: "do" }>): P
     if (seat.held?.id !== task.held) return reject("The page changed since the person's answer. Read it and go on.");
     ({ ref, entry } = seat.held);
   } else if (task.on) {
-    const all = named(page, command.action, task.on);
+    const found = named(page, command.action, task.on);
+    // Of several, the only one it was shown is the one it means: another agent opened the rest since.
+    const shown = task.among ? [] : found.filter((el) => seat.ids.has(el));
+    const all = shown.length === 1 ? shown : found;
     const [el, ...others] = task.among && all.length > 1 ? standing(page, all, task.among) : all;
-    if (!el) return success("", { missing: true });
+    if (!el) {
+      const opener = seat.inside.get(clean(/"(.+)"$/.exec(task.on)?.[1] ?? task.on).toLowerCase());
+      if (opener) reopen(seat, page, opener);
+      return success("", { missing: true });
+    }
     // To read, all that carry the name are one part of the page.
     if (others.length && command.action === "read") return readAround(seat, page, el, others);
     if (others.length) {
@@ -485,7 +535,20 @@ function act(seat: Seat, page: Look, task: Extract<PageTask, { kind: "do" }>): P
     }
     ref = refFor(seat, page, el);
     entry = seat.refs.get(ref);
-  } else entry = seat.refs.get(ref);
+  } else {
+    entry = seat.refs.get(ref);
+    const again = entry && !reviewed && drawnAgain(page, entry);
+    if (entry && !again && !reviewed) {
+      if (!entry.opener) return replaced();
+      reopen(seat, page, entry.opener);
+      return success("", { missing: true });
+    }
+    if (entry && again && again !== entry.element) {
+      entry = { ...entry, element: again, submitter: defaultSubmitter(again) };
+      seat.ids.set(again, ref);
+      seat.refs.set(ref, entry);
+    }
+  }
   if (!entry) return replaced();
   const el = entry.element;
   const known = entry;
@@ -540,7 +603,6 @@ function act(seat: Seat, page: Look, task: Extract<PageTask, { kind: "do" }>): P
         return success(`${say(name)} is open already.`, did);
     }
     clicks?.set(el, seat);
-    seat.last = el;
     press(el);
     // The first of two clicks can redraw the control: there is nothing left to click then.
     if (command.action === "double_click" && el.isConnected) press(el, 2);

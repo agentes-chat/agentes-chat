@@ -227,6 +227,15 @@ try {
   assert(picked.content.includes("open already"), picked.content);
   await ask(0, { action: "click", on: "Nova faixa" });
   assert.equal(await menu(), "false");
+  // It goes on with what it saw in a menu somebody closed, by name or by a handle whose control was drawn again.
+  const again = await ask(0, { action: "click", on: "Pandeiro1" });
+  assert(!again.isError && (await menu()) === "true", again.content);
+  const list = await ask(0, { action: "read" });
+  const ref = /(e\d+) button "Pandeiro/.exec(list.content)?.[1];
+  assert(ref, list.content);
+  await page.evaluate("{ const p = document.querySelector('#more'); p.innerHTML = String(p.innerHTML) }");
+  const redrawn = await ask(0, { action: "click", ref });
+  assert(!redrawn.isError, redrawn.content);
   // A name that isn't there keeps nobody waiting, on a page that always says it is loading something too.
   const missing = await ask(1, { action: "click", on: "Reco-reco" });
   assert(missing.isError && missing.ms < 2_500, `${missing.ms} ms`);

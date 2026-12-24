@@ -458,13 +458,9 @@ export class Tabs {
   private async read(grant: Grant, room: number, changes = false) {
     const around = this.around(grant);
     const task: PageTask = { kind: "read", ...address(grant), changes, room: room - around.length };
-    const { text, next, open } = await inject(grant.tabId, task, grant.documentId);
+    const { text, next } = await inject(grant.tabId, task, grant.documentId);
     grant.next = next ?? grant.next;
-    const kept =
-      open && this.shares(grant)
-        ? `You left “${open}” open, and others here may close it. In your next call click it again first, then use what it holds.\n`
-        : "";
-    return `${kept}${around}${text}`;
+    return `${around}${text}`;
   }
 
   private log(grant: Grant, text: string) {
@@ -600,9 +596,11 @@ export class Tabs {
             grant,
             this.shares(grant) ? SHARED_FIND_MS : FIND_MS,
             active,
-            this.shares(grant)
-              ? `No control is named “${on}” now. Somebody else may have closed what holds it: open that and use it in the same call.`
-              : `No control is named “${on}”.`,
+            !on
+              ? "That control isn't there any more. Read the page, and name the control with on."
+              : this.shares(grant)
+                ? `No control is named “${on}” now. Somebody else may have closed what holds it: open that and use it in the same call.`
+                : `No control is named “${on}”.`,
             () => send(),
           );
           if (did.needs) {
