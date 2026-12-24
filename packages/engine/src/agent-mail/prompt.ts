@@ -1,6 +1,6 @@
 import { type AppAuthor, appAuthorOf } from "../integrations/author";
 import { promptName } from "../surfaces/outside-posts";
-import { untrustedBlock } from "../untrusted";
+import { UNTRUSTED_MAX_CHARS, untrustedBlock } from "../untrusted";
 
 /** An email to the agent's own address, as the message in its room carries it (`meta.mail`, written by the server). */
 export interface MailMessage {
@@ -33,8 +33,11 @@ const LIMITED = {
 
 const senderOf = ({ app }: MailMessage) => promptName(app.sender ?? "someone");
 
-/** An email's text for a prompt: its message holds it plain, and it is outside text whoever sent it. */
-export const mailText = (body: string) => untrustedBlock("email", body);
+/**
+ * An email's text for a prompt: its message holds it plain, and it is outside text whoever sent it. The message is
+ * already cut to a prompt's length (`roomMessage`), its end saying how to read on: this keeps that end.
+ */
+export const mailText = (body: string) => untrustedBlock("email", body, UNTRUSTED_MAX_CHARS * 2);
 
 /** What an email is to the agent: a member's may hold what others wrote, a stranger's has nobody behind it. */
 export const mailNote = (mail: MailMessage): string =>
