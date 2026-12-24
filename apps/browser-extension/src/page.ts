@@ -954,7 +954,7 @@ function aim(state: PageState, seat: Seat, step: Step, task: Act, again = false)
       return success(name, { needs: { ref, ...(risk ? { risk } : {}), ...(link ? { link } : {}) } });
     }
   }
-  const other = writes && does.action !== "press" ? movedOn(state, seat, page, el) : undefined;
+  const other = "text" in does && !holdsJust(el, does.text) ? movedOn(state, seat, page, el) : undefined;
   if (other) return reject(other);
   const done = (text: string): PageResult => {
     stage.goesOn(actor, performance.now(), task.rest ?? 0);
@@ -1211,6 +1211,12 @@ function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string
     ? `isn't on the page now: ${say(opener.entry.label)} showed it before`
     : "is in more than one closed part of the page. Open the one you mean first, in the same call";
   return missing(`${say(on)} ${where}.`, { kept: true });
+}
+
+/** What a step would write is there: a setting all of the page shares, which a colleague had just set the same. */
+function holdsJust(el: HTMLElement, text: string) {
+  const now = el instanceof HTMLSelectElement ? el.selectedOptions[0]?.label : "value" in el ? el.value : undefined;
+  return typeof now === "string" && plain(now) === plain(text);
 }
 
 /**

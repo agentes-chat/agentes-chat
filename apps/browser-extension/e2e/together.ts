@@ -292,6 +292,17 @@ try {
   const lower = await ask(5, "set Escala @ Baixo = Menor");
   assert(!lower.isError, lower.content);
   assert.equal(await scales(), '{"bass":"Menor","melody":"Maior"}');
+  // One key for the whole page, in each voice's settings: whoever comes second finds it as they want it.
+  await page.evaluate(
+    `document.querySelector("#band").innerHTML = '<p>Baixo <select aria-label="Tom"><option>A</option><option>C</option><option>D</option></select></p>'.repeat(2).replace("Baixo", "Melodia");
+     document.querySelector("#band").onchange = (e) => { for (const one of document.querySelectorAll("#band select")) one.value = e.target.value }`,
+  );
+  await ask(3, "read");
+  assert(!(await ask(1, "set Tom @ Melodia = C")).isError);
+  const key = await ask(3, "set Tom @ Baixo = C\nwait team");
+  assert(!key.isError, key.content);
+  assert((await ask(3, "read")) && !(await ask(1, "set Tom @ Melodia = D")).isError);
+  assert((await ask(3, "set Tom @ Baixo = A")).content.includes("somebody else"));
   await page.evaluate("document.querySelector('#band').remove()");
   // What somebody else selected meanwhile is never written over: what this agent selected comes back first, or it hears.
   await ask(0, "double Cena 1\nwait Editando cena 1\nread");
