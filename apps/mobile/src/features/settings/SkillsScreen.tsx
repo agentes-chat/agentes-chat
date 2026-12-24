@@ -94,6 +94,7 @@ import { router } from "@/ui/navigation";
 import { closeAgentChoose, openAgentChoose } from "../agents/agent-choose";
 import { Note } from "../ai/parts";
 import { MessageText } from "../chat/MessageText";
+import { AppOnlyRepos } from "../connectors/AppOnlyRepos";
 import { useConnectNow } from "../connectors/connect";
 import { FirstUse, LoadFailed, NoMatch } from "../shared/FirstUse";
 import { useColors, useDirectory, useErrorToast } from "../shared/hooks";
@@ -304,9 +305,9 @@ export function SkillsScreen() {
  * for; its SKILL.md drawn or edited (Ler / Editar, as the web's: the text over its preview, saved as a new version with
  * Desfazer); "Pedir ao Lodi", whose change shows as a diff and saves nothing until it is applied; its files (scripts
  * run on the agent's computer); then "Atualizar do link" for a skill that came from a link, and Remover (the
- * confirmation names the agents that lose it).
+ * confirmation names the agents that lose it). `teach`: just installed, so a team one no agent knows asks which do.
  */
-export function SkillScreen({ id }: { id: string }) {
+export function SkillScreen({ id, teach = false }: { id: string; teach?: boolean }) {
   const { t, i18n } = useTranslation();
   const c = useColors();
   const toast = useToast();
@@ -469,7 +470,7 @@ export function SkillScreen({ id }: { id: string }) {
               <Note icon={<SocialMark provider="github" color={c.muted} size={15} />}>{via}</Note>
             </View>
           ) : null}
-          {manages && admin ? <SkillAgents skill={s} users={users} /> : null}
+          {manages && admin ? <SkillAgents skill={s} users={users} teach={teach} /> : null}
           {manages ? <SourceUpdate skill={s} /> : null}
           {manages ? <AgentImprove skill={s} /> : null}
           <Gap />
@@ -721,7 +722,7 @@ function AskLodi({
 }
 
 /** How many agents have the skill on: a row that opens the list of them all, each tap saved (the web's "Escolher agentes"). */
-function SkillAgents({ skill, users }: { skill: SkillDetail; users: { id: string }[] }) {
+function SkillAgents({ skill, users, teach }: { skill: SkillDetail; users: { id: string }[]; teach: boolean }) {
   const { t, i18n } = useTranslation();
   const { orgId } = useOrg();
   const dir = useDirectory();
@@ -750,6 +751,18 @@ function SkillAgents({ skill, users }: { skill: SkillDetail; users: { id: string
         );
       },
     });
+  const open = () => {
+    choose(users.map((u) => u.id));
+    router.push("/agent-choose");
+  };
+  const asks = teach && !skill.ownerUserId && !skill.agentIds?.length && dir.agents.length > 0;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, as the page opens with it just installed
+  useEffect(() => {
+    if (!asks) return;
+    // Asked once: the page restored later doesn't ask again.
+    router.setParams({ teach: undefined });
+    open();
+  }, [asks]);
   return (
     <>
       <Gap />
@@ -762,10 +775,7 @@ function SkillAgents({ skill, users }: { skill: SkillDetail; users: { id: string
             label={t("skills.agents.title")}
             value={formatInt(i18n.language, users.length)}
             chevron
-            onPress={() => {
-              choose(users.map((u) => u.id));
-              router.push("/agent-choose");
-            }}
+            onPress={open}
           />
         </GroupedList>
       )}
@@ -1227,7 +1237,8 @@ function InstallSkill({
     leave();
     successHaptic();
     toast({ title: t("skills.installed", { name: s.name }), icon: "check" });
-    router.replace(`/settings/skills/${s.id}`);
+    // Installed for nobody in particular: its page asks which agents know it.
+    router.replace(`/settings/skills/${s.id}${forAgentId ? "" : "?teach=1"}`);
   };
   /** The ones picked of a link's or a .zip's: one opens its page, several go back to the list. */
   const donePicked = (installed: unknown) => {
@@ -1606,6 +1617,7 @@ function InstallSkill({
                 <GroupedFooter>{q.trim() ? t("common.noMatch", { q: q.trim() }) : t("repos.none")}</GroupedFooter>
               )}
               {found.length > REPOS_SHOWN ? <GroupedFooter>{t("skills.reposMore")}</GroupedFooter> : null}
+              <AppOnlyRepos />
             </>
           ) : null}
           {forCard ? (
