@@ -496,18 +496,22 @@ export function inFewWords(done: string[]): string[] {
   return all.map(({ did, names, text }) => (did ? did.replace("{}", () => folded(names).join("”, “")) : text));
 }
 
-/** Nobody is waited for longer than this. */
-const TEAM_MS = 12_000;
+/** Nobody is waited for longer: the first time, for the pieces themselves, and after that for what is made to fit. */
+const TEAM_MS = { first: 10_000, later: 5_000 };
 /**
  * Asks how a wait for colleagues (`PlanStep.team`) stands, until it is over. Each time in a request of its own: to a
  * server on HTTP/1.1 a browser opens six in all, and agents that each kept one while they waited left none to whoever
  * they waited for.
  */
-export async function untilOver<T extends { over: boolean }>(look: () => Promise<T>, active: () => boolean) {
-  const end = Date.now() + TEAM_MS;
+export async function untilOver<T extends { over: boolean; nth?: number }>(
+  look: () => Promise<T>,
+  active: () => boolean,
+) {
+  const from = Date.now();
   while (true) {
     const seen = await look();
-    if (seen.over || !active() || Date.now() >= end) return seen;
+    const most = (seen.nth ?? 1) > 1 ? TEAM_MS.later : TEAM_MS.first;
+    if (seen.over || !active() || Date.now() - from >= most) return seen;
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
 }
