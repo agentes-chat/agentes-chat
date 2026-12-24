@@ -17,6 +17,7 @@ import {
 } from "@agenteschat/client/lib/repos";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { setNavigateAway } from "@/lib/navigate";
+import { openMenu } from "./catalog";
 import { ADA_ID, createFakeApi, ENG_ID, meWithRole, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
@@ -192,8 +193,9 @@ describe("agent page: GitHub repositories", () => {
     // Nothing that still exists is chosen: the dialog's button says so and can't be used.
     expect(within(dialog).getByRole("button", { name: "Escolha pelo menos um" }).hasAttribute("disabled")).toBe(true);
     await click(within(dialog).getByRole("button", { name: "Cancelar" }));
-    // The one that no longer exists stays until someone removes it.
-    expect(row.textContent).toContain("acme/legacy não existe mais");
+    // The one that no longer exists stays until someone removes it, and its menu says what may have happened to it.
+    const gone = within(row).getByRole("button", { name: /^acme\/legacy não existe mais/ });
+    expect((await openMenu(gone)).textContent).toContain("saiu do GitHub conectado");
   });
 
   test("a refused repository in Atividade: Liberar opens the picker with it checked", async () => {

@@ -100,7 +100,7 @@ function RepoEntry({
           {t("repos.makeFirst")}
         </MenuItem>
       )}
-      <MenuItem icon="close" onSelect={onRemove}>
+      <MenuItem icon="close" description={gone ? tip : undefined} onSelect={onRemove}>
         {t("repos.remove")}
       </MenuItem>
     </Menu>
