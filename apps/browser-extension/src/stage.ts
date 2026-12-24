@@ -51,8 +51,9 @@ export interface Actor<E> {
   choices: Map<Group<E>, Choice<E>>;
   /** What was on when it last saw the page, by family. */
   saw: Map<E, string>;
-  /** Until when it is in the middle of its steps. */
+  /** Until when it is in the middle of its steps, and whether all that is left of those only looks. */
   until: number;
+  looks?: boolean;
   /** The fields it wrote in them: a playhead or a search is one for everybody too. */
   wrote: Set<E>;
   /** Since when it waits for others. */
@@ -149,8 +150,9 @@ export class Stage<E extends object> {
   }
 
   /** It is at its steps. `ms`: how long the next one may take to come. None: they are over. */
-  goesOn(actor: Actor<E>, now: number, ms: number) {
+  goesOn(actor: Actor<E>, now: number, ms: number, looks = false) {
     actor.until = now + ms;
+    actor.looks = looks;
     actor.since = undefined;
     if (!ms) actor.wrote.clear();
   }
@@ -317,11 +319,12 @@ export class Stage<E extends object> {
   }
 
   /** Whether clicking this takes from an agent the place it is at. Its place by now, whoever has it. */
-  private takes({ el, family }: Piece<E>, { choices, saw }: Actor<E>) {
-    for (const [group, { piece, marked, taken }] of choices)
-      if (group.families.has(family)) return piece.el !== el && (marked ? this.page.isOn(piece.el) : !taken);
-    // Another of a series of which it saw one on.
-    return [...saw].some(([seen, series]) => seen !== el && series === family && this.page.isOn(seen));
+  private takes({ el, family }: Piece<E>, { choices, saw, looks }: Actor<E>) {
+    for (const [group, { piece, marked, taken, seen }] of choices)
+      if (group.families.has(family) && !(looks && seen))
+        return piece.el !== el && (marked ? this.page.isOn(piece.el) : !taken);
+    // Another of a series of which it saw one on: it may lean on that, unless it only looks from here.
+    return !looks && [...saw].some(([seen, series]) => seen !== el && series === family && this.page.isOn(seen));
   }
 
   /** This agent was shown the page. What it saw on is where it is, until it chooses. */

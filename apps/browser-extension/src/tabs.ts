@@ -812,6 +812,8 @@ export class Tabs {
         return done("Said.", words);
       }
       if ("ref" in command) {
+        // Its words and a wait for its colleagues need nothing of the page to stay as it is for it.
+        const left = work.feed.steps.slice(index + 1).filter(({ team, action }) => !team && action !== "say");
         const task: Extract<PageTask, { kind: "do" }> = {
           kind: "do",
           command,
@@ -820,7 +822,8 @@ export class Tabs {
           step: crypto.randomUUID().slice(0, 8),
           after: after ?? (open && !behind ? undefined : ""),
           behind,
-          rest: behind ? GOES_ON_MS.behind : open ? GOES_ON_MS.open : 0,
+          rest: left.length ? GOES_ON_MS.behind : open ? GOES_ON_MS.open : 0,
+          looks: !open && left.every(({ action }) => LOOKING.has(action)),
           dry: !plan,
           once: row === "absent",
           plan: offer.id,

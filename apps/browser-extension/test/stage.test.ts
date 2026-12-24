@@ -263,6 +263,17 @@ test("an item that comes selected is where its maker is, and a field just writte
   expect([lost(lia, title), waits(lia, title), stage.pending]).toEqual([undefined, false, false]);
 });
 
+test("a part an agent only saw open is kept for it while it works, not once all it has left is to look", () => {
+  const tune: El = { name: "button Notes melody", on: true };
+  const bass: El = { name: "button Notes bass" };
+  const { agent, stage, waits } = page(tune, bass);
+  const [nina, theo] = [agent(), agent()];
+  stage.goesOn(nina, 0, 900);
+  expect(waits(theo, bass)).toBe(true);
+  stage.goesOn(nina, 0, 900, true);
+  expect(waits(theo, bass)).toBe(false);
+});
+
 test("a menu is open for whoever opened it until its steps are over", () => {
   const menu: El = { name: "menu" };
   const copy: El = { name: "menuitem Copy", box: menu };

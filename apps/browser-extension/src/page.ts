@@ -56,6 +56,8 @@ type Act = {
   /** Steps that wait behind it, and for how long the next one may take to come. 0: it was the last. */
   behind?: number;
   rest?: number;
+  /** All that is left of them only looks at the page. */
+  looks?: boolean;
   /** Only look. */
   dry?: boolean;
   /** One like it wasn't there a moment ago: not there either, it isn't waited for. */
@@ -1083,7 +1085,7 @@ function aim(state: PageState, seat: Seat, step: Step, task: Act, again = false)
   const other = "text" in does && !holdsJust(el, does.text) ? movedOn(state, seat, page, el) : undefined;
   if (other) return reject(other);
   const done = (text: string, already = false): PageResult => {
-    stage.goesOn(actor, performance.now(), task.rest ?? 0);
+    stage.goesOn(actor, performance.now(), task.rest ?? 0, task.looks);
     seat.last = { entry, name, at: performance.now() };
     seat.saw.clear();
     seat.held = undefined;
