@@ -966,7 +966,7 @@ test("told to go by someone in the meeting, it leaves the meeting too, and no ot
 /** The owner recognised in the meeting, and an ask of theirs to Lodi there. */
 const ownerIn = async (m: CallMeetingCard) => {
   await f.db.update(schema.callParticipants).set({ state: "in" }).where(eq(schema.callParticipants.callId, m.callId));
-  const items = [{ key: "p1", name: "Owner", userId: f.owner.id, sure: "app" as const, here: true }];
+  const items = [{ key: "p1", name: "Owner", userId: f.owner.id, sure: "google" as const, here: true }];
   await f.db
     .update(schema.callMeetings)
     .set({ people: { total: 1, fresh: true, items } })

@@ -78,17 +78,13 @@ import { agentCamera, officeLinks } from "./camera";
 import { controlNote, waitsForHandBack } from "./control";
 import {
   askPlace,
-  isCodeLine,
   type MemberSpeaker,
   meetingSpeaker,
   memberPart,
   memberThere,
-  type Proven,
-  proveByCode,
   provenTiles,
   readsCallFrom,
   refuseOutsider,
-  sayProven,
   speakerNote,
   tileName,
 } from "./meeting-people";
@@ -346,55 +342,29 @@ async function applyOne(deps: BridgeDeps, call: CallRow, event: VoiceEvent): Pro
       const meeting = await outsideMeetingOf(db, call);
       const guest = meeting && meetingIdentity(meeting.id).slice(2);
       const tiles = meeting ? await provenTiles(db, call) : null;
-      const rowOf = (item: (typeof event.items)[number]) => {
+      const rows = event.items.flatMap((item) => {
         const who = identityOf(item.speaker);
         const hand = item.mark === "hand" || item.mark === "hand_down";
         const there = who?.id === guest || (who?.kind === "person" ? people : team).has(who?.id ?? "");
-        if (!who || !there || (!hand && !item.text.trim())) return null;
-        return {
-          orgId: call.orgId,
-          callId: call.id,
-          speaker: item.speaker,
-          speakerName: who.id === guest && item.name ? tileName(item.name) || null : null,
-          userId: who.id === guest ? ((item.by && tiles?.get(item.by)) ?? null) : who.kind === "person" ? who.id : null,
-          agentId: who.kind === "agent" ? who.id : null,
-          startMs: item.startMs,
-          endMs: Math.max(item.startMs, item.endMs),
-          text: hand ? "" : item.text.trim(),
-          lang: item.lang,
-          mark: item.mark ?? null,
-        };
-      };
-      if (!meeting) {
-        const rows = event.items.flatMap((item) => rowOf(item) ?? []);
-        if (rows.length) await db.insert(callUtterances).values(rows).onConflictDoNothing();
-        return false;
-      }
-      // One at a time, in the order they were said: a line may prove whose the next ones are. One sent twice counts once.
-      const proven = await db.transaction(async (tx) => {
-        const found: { proof: Proven; lang: string | null }[] = [];
-        for (const item of [...event.items].sort((a, b) => a.startMs - b.startMs)) {
-          const row = rowOf(item);
-          if (!row) continue;
-          const [added] = await tx
-            .insert(callUtterances)
-            .values(row)
-            .onConflictDoNothing()
-            .returning({ id: callUtterances.id });
-          const proof = added && !row.agentId ? await proveByCode(tx, call, item) : null;
-          if (!added || !proof) continue;
-          await tx.update(callUtterances).set({ userId: proof.userId }).where(eq(callUtterances.id, added.id));
-          tiles?.set(proof.tile.key, proof.userId);
-          found.push({ proof, lang: item.lang });
-        }
-        return found;
+        if (!who || !there || (!hand && !item.text.trim())) return [];
+        return [
+          {
+            orgId: call.orgId,
+            callId: call.id,
+            speaker: item.speaker,
+            speakerName: who.id === guest && item.name ? tileName(item.name) || null : null,
+            userId:
+              who.id === guest ? ((item.by && tiles?.get(item.by)) ?? null) : who.kind === "person" ? who.id : null,
+            agentId: who.kind === "agent" ? who.id : null,
+            startMs: item.startMs,
+            endMs: Math.max(item.startMs, item.endMs),
+            text: hand ? "" : item.text.trim(),
+            lang: item.lang,
+            mark: item.mark ?? null,
+          },
+        ];
       });
-      for (const { proof, lang } of proven) {
-        await publishMessageCreated(deps.pubsub, messageView(proof.notice));
-        // Neither is waited for: the voice service waits on this answer to say anything.
-        void sayProven(deps, call, meeting, proof, lang).catch(() => {});
-        void warmFor(deps, call.id, proof.userId).catch(() => {});
-      }
+      if (rows.length) await db.insert(callUtterances).values(rows).onConflictDoNothing();
       return false;
     }
     case "transcript_closed": {
@@ -747,10 +717,6 @@ export function spokenMessages(messages: { role: "user" | "assistant"; content: 
   return spoken;
 }
 
-/** The words an answer is to, of a talk whose lines are "Name: words", without who said them. */
-const newestLine = (messages: { content: string }[]) =>
-  (messages.at(-1)?.content.trimEnd().split("\n").at(-1) ?? "").replace(/^[^:]*: /, "");
-
 /** Output tokens of a spoken answer on `talkModel`: what it thinks first counts too, so the caller's cap would cut it. */
 export const VOICE_TALK_MAX_TOKENS = 800;
 
@@ -788,8 +754,6 @@ export async function voiceReply(
 ): Promise<{ costNanoUsd: number; usageRecordId: string | null }> {
   const { call, agent, seat } = await liveCallWith(deps, input.callId, input.agentId);
   const outside = await outsideMeetingOf(deps.db, call);
-  if (outside && (await isCodeLine(deps, call, newestLine(input.messages))))
-    return { costNanoUsd: 0, usageRecordId: null };
   const screen = input.screen ? await screenSeen(deps, call, input.screen, outside) : null;
   const camera =
     input.camera && input.camera.speaker === input.speaker ? await screenSeen(deps, call, input.camera, outside) : null;
@@ -900,7 +864,7 @@ export async function voiceWarm(
 }
 
 /** The agent made ready to answer a member of an outside meeting: their first answer starts a process of its own. */
-async function warmFor(deps: BridgeDeps, callId: string, userId: string) {
+export async function warmFor(deps: BridgeDeps, callId: string, userId: string) {
   const [call] = await deps.db.select().from(calls).where(eq(calls.id, callId));
   const meeting = call && (await outsideMeetingOf(deps.db, call));
   if (!call || !meeting || meeting.state === "ended" || !(await ownAi(deps, call.orgId))) return;

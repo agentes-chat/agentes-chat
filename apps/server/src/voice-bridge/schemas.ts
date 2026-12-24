@@ -193,7 +193,6 @@ const SeatPeople = z
         z.object({
           key: Tile,
           name: TileName,
-          twice: z.literal(true).optional().openapi({ description: "Another tile has the same name." }),
         }),
       )
       .max(200),

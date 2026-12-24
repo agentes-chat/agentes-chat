@@ -476,7 +476,7 @@ test("in an outside meeting a member's turn and a stranger's never share a proce
   const [row] = await w.fx.db.select().from(schema.callMeetings);
   await w.fx.db.update(schema.users).set({ name: "Ana Prado" }).where(eq(schema.users.id, w.fx.owner.id));
   const items = [
-    { key: "p1", name: "Ana Prado", userId: w.fx.owner.id, sure: "app" as const, here: true },
+    { key: "p1", name: "Ana Prado", userId: w.fx.owner.id, sure: "google" as const, here: true },
     { key: "p2", name: "Rui Dias", userId: null, sure: null, here: true },
   ];
   await w.fx.db.update(schema.callMeetings).set({ people: { total: 2, fresh: true, items } });

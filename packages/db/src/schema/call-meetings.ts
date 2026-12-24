@@ -6,25 +6,11 @@ import { calls } from "./calls";
 import { artifacts } from "./storage";
 import { organizations } from "./tenancy";
 
-/** What says a tile is a member's, never its name. `app`: the code they got in the app was said from that tile. */
-export type MeetingProof = "app";
-/**
- * The code one member got in the app for one tile (`claimTile`), and where they asked: with which agent, in which of
- * their own conversations. `heard`: how many digits were said in the meeting since. At four it is over, right or wrong.
- */
-export type MeetingCode = {
-  digits: string;
-  userId: string;
-  at: string;
-  heard: number;
-  agentId: string;
-  channelId: string;
-  threadId: string | null;
-};
+/** What says a tile is a member's, never its name. `google`: Google says the account behind it is theirs. */
+export type MeetingProof = "google";
 /**
  * Someone the meeting's page shows, one per tile: `key` is the tile's own all meeting long. `sure`: what says now that it
  * is `userId`'s, a member of the workspace; null: nothing does, and `userId` is only who it was last, for the recap.
- * `twice`: another tile has the same name. `nobodys`: a member said it isn't them, and it stays nobody's.
  */
 export type MeetingPerson = {
   key: string;
@@ -32,9 +18,6 @@ export type MeetingPerson = {
   userId: string | null;
   sure: MeetingProof | null;
   here: boolean;
-  twice?: true;
-  code?: MeetingCode;
-  nobodys?: true;
 };
 /**
  * A file, or the screen of the agent `id`, that people in a meeting were shown; `by`: whose rights it is shown with; `at`:

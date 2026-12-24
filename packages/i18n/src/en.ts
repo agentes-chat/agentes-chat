@@ -23545,8 +23545,6 @@ export const en = {
         speakingInMeeting: "Spoke in the outside meeting",
         showingInMeeting: "Changed what the outside meeting sees",
         writingInMeeting: "Wrote in the outside meeting's chat",
-        knowingInMeeting: "Learned who is who in the outside meeting",
-        forgettingInMeetings: "Forgot who they are in outside meetings",
         invitingToCall: "Called someone into the call",
         settingCommitLine: "Adjusted the agents' line on commits",
         sendingFeedback: "Asked to send feedback",
@@ -23688,8 +23686,6 @@ export const en = {
       speakingInMeeting: "speaking in the outside meeting",
       showingInMeeting: "changing what the outside meeting sees",
       writingInMeeting: "writing in the outside meeting's chat",
-      knowingInMeeting: "learning who is who in the outside meeting",
-      forgettingInMeetings: "forgetting who they are in outside meetings",
       invitingToCall: "calling someone into the call",
       settingCommitLine: "adjusting the agents' line on commits",
       sendingFeedback: "preparing feedback",
@@ -29677,14 +29673,8 @@ export const en = {
     /** What Lodi says out loud in a meeting held elsewhere, one short sentence each: people from outside hear it. */
     meeting: {
       /** To anyone Lodi doesn't know there, a colleague or a stranger: the same words, so nobody learns which they are. */
-      noCode: "I can't do that here without a code: ask me for one in the app.",
+      cantTell: "I can't tell who's asking, so I can't open that here.",
       whoSpoke: "I couldn't tell who said that. Can you say it again?",
-      /** Said there once the code was: everyone hears whose account that person now speaks as. `name`: their first name. */
-      gotIt: "Got it, {{name}}.",
-      /** Written in the app, for one person alone. `name`: what the meeting shows for them; `code`: four digits. */
-      code: `You're "{{name}}" there. Say {{code}} in the meeting yourself, in the next two minutes. Give it to nobody: whoever says it there gets what you get.`,
-      /** Written in the app as the code is said there. The words in quotes are what they would write to Lodi. */
-      isYou: `In the meeting, "{{name}}" is you now. Not you? Write "forget me in meetings".`,
       /** What they asked for waits for their approval. */
       needsYes: "That needs your yes in the app.",
       failed: "That didn't work. The reason is in the app.",

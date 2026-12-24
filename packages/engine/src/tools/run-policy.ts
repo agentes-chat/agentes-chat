@@ -219,9 +219,6 @@ const HERE = new Set([
   "show_in_meeting",
   // Writes in its chat what they asked for (`meeting-tools.ts`).
   "write_in_meeting",
-  // Sends who writes here a code to say there, or forgets them there (`meeting-tools.ts`).
-  "that_is_me_in_meeting",
-  "forget_me_in_meetings",
   // Lets another agent's wait here go, with a note here (`parked-asks.ts`).
   "release_waiting_agent",
 ]);
