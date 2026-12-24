@@ -85,6 +85,7 @@ import {
   stallNote,
   stallWords,
 } from "./brain-silence";
+import { actsFirst, EXTRA_BODY, extraBody, keepsActing, REFUSED_ACTING } from "./brain-thinking";
 import { DEBUG_LOG_MIN_CLAUDE, debugLogMark, slowTurn, turnEvidence } from "./cli-debug";
 import { withGitBash } from "./cli-install";
 import { coAuthorLines, commitAuthorEnv } from "./co-authors";
@@ -550,6 +551,8 @@ export class ClaudeStreamParser {
   openBlocks = 0;
   /** Told of a call that can start as it is written (`LIVE_TOOLS`), at each line of it and at its end. */
   onWriting?: (call: WrittenCall) => void;
+  /** Told of each call of the main conversation as it opens, by its whole name, its input still to come. */
+  onCall?: (name: string) => void;
   private written: WrittenCall | null = null;
 
   private tools = new Map<string, InFlightTool>();
@@ -673,7 +676,10 @@ export class ClaudeStreamParser {
         const e = isObj(ev.event) ? ev.event : {};
         const delta = isObj(e.delta) ? e.delta : {};
         if (main && (e.type === "message_start" || e.type === "message_stop")) this.openBlocks = 0;
-        if (main && e.type === "content_block_start") this.openBlocks++;
+        if (main && e.type === "content_block_start") {
+          this.openBlocks++;
+          if (isObj(e.content_block) && e.content_block.type === "tool_use") this.onCall?.(str(e.content_block.name));
+        }
         if (main && e.type === "content_block_stop") this.openBlocks = Math.max(0, this.openBlocks - 1);
         if (main) this.writes(e, delta);
         if (main && e.type === "message_start") {
@@ -697,6 +703,8 @@ export class ClaudeStreamParser {
         // Claude Code's own frame for a provider's error (its `error` word set): its text is the provider's answer.
         if (typeof ev.error === "string") {
           const said = content.map((b) => (isObj(b) && b.type === "text" ? str(b.text) : "")).join("\n");
+          // Sent again thinking (`onLive`): nobody reads a refusal the turn gets past.
+          if (REFUSED_ACTING.test(said)) return { events: [] };
           const failure = providerFailure({ error: ev.error, text: said });
           if (failure.cause || failure.httpStatus) this.failure = failure;
         } else {
@@ -2313,6 +2321,10 @@ interface Live {
   /** The model and effort it runs on now: started with, or switched to since (`switchLive`). */
   model?: string;
   effort?: BrainEffort;
+  /** Its requests ask for no thinking before a call now (`brain-thinking.ts`). */
+  acts: boolean;
+  /** The env of the runner's own `--settings`, sent whole with each change of it (`setActing`). */
+  settingsEnv?: Record<string, string>;
   /** What `ran` remembers for it: the session, in its account. */
   ranKey: string;
   /** Where its session's first system text is kept (`sessionSystem`). */
@@ -2522,6 +2534,8 @@ export class BrainManager {
   private readonly ran = new Set<string>();
   /** Claude Code versions that left a control request of ours unanswered: they get a new process at once instead. */
   private readonly silentControls = new Set<string>();
+  /** The API refused a turn that acts first (`REFUSED_ACTING`): the turns after it think as usual. */
+  private refusedActing = false;
   private closed = false;
   /** The pids `onParked` last heard. */
   private parked: number[] = [];
@@ -3246,7 +3260,8 @@ export class BrainManager {
   private async switchLive(live: Live, req: BrainTurnRequest, ctx: BrainTurnContext): Promise<boolean> {
     const model = turnModel(req);
     const effort = isBrainEffort(req.effort) ? req.effort : undefined;
-    if (live.model === model && live.effort === effort) return true;
+    const acts = this.acts(req, live.settingsEnv);
+    if (live.model === model && live.effort === effort && live.acts === acts) return true;
     const version = live.proc.cliVersion ?? "?";
     if (this.silentControls.has(version)) return false;
     live.busy = true;
@@ -3270,7 +3285,8 @@ export class BrainManager {
       if (saidEffort === "ok") {
         live.model = model;
         live.effort = effort;
-        return true;
+        // One that can't be told to act first thinks as usual; one that can't be told to think again starts over.
+        if (acts === live.acts || (await this.setActing(live, acts, ms)) || acts) return true;
       }
       if (saidEffort === "silent") this.silentControls.add(version);
       this.log(
@@ -3280,6 +3296,20 @@ export class BrainManager {
     } finally {
       live.busy = false;
     }
+  }
+
+  /** This turn acts first (`actsFirst`), on a CLI and an API that never refused it. */
+  private acts(req: BrainTurnRequest, settingsEnv: Record<string, string> | undefined) {
+    return !this.refusedActing && actsFirst(req, settingsEnv, this.opts.claudeVersion?.());
+  }
+
+  /** An open process's next requests go without thinking first, or with it again; false when the CLI didn't take it. */
+  private async setActing(live: Live, acts: boolean, ms = this.opts.controlReplyMs ?? CONTROL_REPLY_MS) {
+    const env = { ...live.settingsEnv, [EXTRA_BODY]: extraBody(acts) };
+    const said = await live.proc.control({ subtype: "apply_flag_settings", settings: { env } }, ms);
+    if (said === "ok") live.acts = acts;
+    else this.log(`Claude Code ${live.proc.cliVersion ?? "?"} didn't take ${acts ? "acting first" : "thinking again"}`);
+    return said === "ok";
   }
 
   /**
@@ -3392,6 +3422,10 @@ export class BrainManager {
           ...(runToken && isRunToolToken(runToken) ? { serverToken: runToken } : {}),
         });
       }
+      // Past our tools it thinks again: the CLI's own may call other models, which refuse a request that acts first.
+      live.proc.parser.onCall = (name) => {
+        if (live.acts && !keepsActing(name)) void this.setActing(live, false);
+      };
       sent?.();
       // Resume was asked, but this process started a new session: it reads the conversation so far, not only what's new.
       const fresh = live.fresh ? freshPromptOf(req) : undefined;
@@ -3427,6 +3461,16 @@ export class BrainManager {
         ...(this.opts.steerBackgroundWaitMs !== undefined ? { backgroundWaitMs: this.opts.steerBackgroundWaitMs } : {}),
         ...(req.answers === "each" ? { eachAnswer: true } : {}),
       });
+      if (out.final?.type === "error" && REFUSED_ACTING.test(out.final.message)) {
+        this.log(`[${ctx.agent.handle}] the API refused a turn that acts first; sending it again, thinking`);
+        this.refusedActing = true;
+        const again = { ...req, thinking: undefined };
+        if (!(await this.setActing(live, false))) {
+          this.drop(live, "settings");
+          return { died: true };
+        }
+        return await this.onLive(live, again, ctx, stalledBefore);
+      }
       if (live.proc.breach) {
         this.log(`[${ctx.agent.handle}] turn stopped: ${live.proc.breach}`);
         this.drop(live);
@@ -3781,7 +3825,10 @@ export class BrainManager {
               ? {}
               : { env: accountSettingsEnv(undefined, model, process.env, true) }),
         };
-    writeFileSync(settingsFile, JSON.stringify(settings), { mode: fileMode });
+    // Never on a one-shot: a turn sent again after it stalled or died thinks as usual, and nothing can take it back there.
+    const acts = persistent && this.acts(req, settings.env);
+    const withBody = acts ? { ...settings, env: { ...settings.env, [EXTRA_BODY]: extraBody(true) } } : settings;
+    writeFileSync(settingsFile, JSON.stringify(withBody), { mode: fileMode });
     // Starting in one of its checkouts (`repos/owner/name`), the agent keeps its whole folder (its other checkouts).
     const addDirs =
       mode === "chat" || delegated
@@ -3848,6 +3895,8 @@ export class BrainManager {
       ...(repoPrint !== undefined ? { repoPrint } : {}),
       model: turnModel(req),
       effort: isBrainEffort(req.effort) ? req.effort : undefined,
+      acts,
+      ...(settings.env ? { settingsEnv: settings.env } : {}),
       ranKey,
       keptSystem,
       dir,

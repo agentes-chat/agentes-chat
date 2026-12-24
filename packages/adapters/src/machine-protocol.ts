@@ -3478,6 +3478,12 @@ export interface BrainTurnRequest {
   account?: string;
   /** Protocol 13: how hard it thinks; absent: the CLI's default. */
   effort?: BrainEffort;
+  /**
+   * Claude Code on Claude Sonnet 5.5: the turn acts first, with no thinking before its calls, only the short notes
+   * between them (ADR 0335 §7). The runner ends it as soon as the model reaches past our tools, and never sends it to
+   * another model. No protocol step: a runner that doesn't read it runs the turn thinking, as before.
+   */
+  thinking?: "between_tools";
   /** Protocol 46: `fast` asks for the provider's Fast mode on this turn; absent: standard speed. */
   speed?: BrainSpeed;
   /**

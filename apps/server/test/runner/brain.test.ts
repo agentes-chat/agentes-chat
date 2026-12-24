@@ -2181,6 +2181,57 @@ test.if(posix)(
   },
 );
 
+const ACTS = { model: "sonnet", effort: "high", thinking: "between_tools" } as const;
+const BODY = '{"thinking":{"type":"between_tools"}}';
+
+test.if(posix)(
+  "a turn that acts first goes without thinking, on its own process or an open one, and only it",
+  async () => {
+    const { spawns, turn } = setup();
+    const said = async (n: number, prompt: string, extra: Partial<BrainTurnRequest> = {}) => {
+      const { final } = await turn(n, prompt, { model: "sonnet", effort: "high", ...extra });
+      return final.type === "done" ? final.text : final;
+    };
+    expect(await said(1, "ECHOBODY", ACTS)).toBe(`body ${BODY}`);
+    expect(await said(2, "ECHOBODY")).toBe("body ");
+    expect(await said(3, "ECHOBODY", ACTS)).toBe(`body ${BODY}`);
+    // Above high the API refuses it, and no other model takes it.
+    expect(await said(4, "ECHOBODY", { ...ACTS, effort: "max" })).toBe("body ");
+    expect(await said(5, "ECHOBODY", { ...ACTS, model: "haiku" })).toBe("body ");
+    expect(await said(6, "ECHOBODY", { ...ACTS, model: "claude-sonnet-5-5" })).toBe(`body ${BODY}`);
+    expect(spawns()).toHaveLength(1);
+    // A newer Claude Code's `sonnet` is a model that always thinks.
+    const newer = setup({ claudeVersion: () => "2.1.354" });
+    expect((await newer.turn(1, "ECHOBODY", ACTS)).final).toMatchObject({ text: "body " });
+  },
+);
+
+test.if(posix)("a turn that acts first thinks again as it reaches for a tool of Claude Code's own", async () => {
+  const { turn } = setup();
+  const { final } = await turn(1, "OWNCALL", ACTS);
+  // The web page is read by another model, which refuses a request that acts first.
+  expect(final).toMatchObject({ text: `mcp__agentes__personal_browser: ${BODY}\nWebFetch: ` });
+  expect((await turn(2, "ECHOBODY", ACTS)).final).toMatchObject({ text: `body ${BODY}` });
+});
+
+test.if(posix)(
+  "an API that refuses a turn that acts first gets it again thinking, and the refusal is not shown",
+  async () => {
+    try {
+      process.env.FAKE_CLAUDE_REFUSES_BODY = "1";
+      const { spawns, turn } = setup();
+      const { final, events } = await turn(1, "ECHOBODY", ACTS);
+      expect(final).toMatchObject({ type: "done", text: "body " });
+      expect(JSON.stringify(events)).not.toContain("400");
+      // It doesn't try again.
+      expect((await turn(2, "ECHOBODY", ACTS)).final).toMatchObject({ type: "done", text: "body " });
+      expect(spawns()).toHaveLength(1);
+    } finally {
+      delete process.env.FAKE_CLAUDE_REFUSES_BODY;
+    }
+  },
+);
+
 test.if(posix)(
   "other lines for the agent's commits (turned off, the agent renamed) restart the process, resumed",
   async () => {
