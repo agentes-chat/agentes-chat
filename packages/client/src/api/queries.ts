@@ -97,7 +97,6 @@ import {
 } from "../lib/sidebar-items";
 import { repinAgent, SIDEBAR_VIEW_DEFAULT, unpinAgents } from "../lib/sidebar-view";
 import { playSound } from "../lib/sounds";
-import { linksShown } from "../lib/surface-links";
 import type { TeamWeekAct } from "../lib/team-week";
 import { threadStartOf } from "../lib/threads";
 import { landedAfter, postedAtOf, upsertMessage, withLocalCopies } from "../lib/timeline";
@@ -784,7 +783,9 @@ export function useLinksShown(): boolean | undefined {
   const bridged = useAuthConfig().data?.surface === true;
   const surfaces = useSurfaceLinks().data;
   const google = useMeetingGoogle();
-  if (linksShown(surfaces) || google.data?.available) return true;
+  // An older server names its one surface alone. Not read with lib/surface-links: it brings the connectors' code along.
+  const offered = surfaces?.surfaces ?? (surfaces?.surface ? [surfaces] : []);
+  if (offered.some((s) => s.allowed) || google.data?.available) return true;
   return google.isPending || (bridged && !surfaces) ? undefined : false;
 }
 
