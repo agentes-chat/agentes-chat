@@ -4057,7 +4057,10 @@
     "follows": "{{level}} · 工作区设置",
     "edit": "更改",
     "workspaceHelp": "每个智能体都跟随此选择，直到有人在智能体页面上更改它自己的设置。",
-    "ownAgents_other": "{{count}} 个智能体有自己的选择，不会改变。"
+    "ownAgents_other": "{{count}} 个智能体有自己的选择，不会改变。",
+    "actsAlone": "智能体会直接执行，不先请你审批。可在 设置 › 常规 中更改。",
+    "actsAloneAgent": "{{name}} 会直接执行，不先请你审批。可在 设置 › 常规 中更改。",
+    "actsAloneOwn": "{{name}} 会直接执行，不先请你审批。可在智能体的页面中更改。"
   },
   "brakes": {
     "title": "没人要求的工作",
@@ -6350,6 +6353,12 @@
         "calm": "沉稳",
         "natural": "自然",
         "expressive": "生动"
+      },
+      "pace": "语速",
+      "paces": {
+        "slower": "慢一些",
+        "normal": "正常",
+        "faster": "快一些"
       }
     },
     "camera": {
@@ -7654,7 +7663,9 @@
         "todoPersonal": "连接你的应用。",
         "todoDescPersonal": "邮件、日历和文件。读取不会改变任何东西。",
         "titlePersonal": "你的应用",
-        "descPersonal": "你的智能体会用到的排在前面。读取不会改变任何东西，发送、删除和付款需要你的批准。"
+        "descPersonal": "你的智能体会用到的排在前面。读取不会改变任何东西，发送、删除和付款需要你的批准。",
+        "read": "读取不会改变任何东西。",
+        "readPersonal": "你的智能体会用到的排在前面。读取不会改变任何东西。"
       },
       "people": {
         "todo": "叫上一起工作的人。",
@@ -8721,11 +8732,11 @@
     },
     "github_actions_run": {
       "label": "运行工作流",
-      "description": "启动 GitHub Actions 工作流（可能会部署）。始终需要审批。"
+      "description": "启动 GitHub Actions 工作流（可能会部署）。除非智能体设为从不询问，否则需要审批。"
     },
     "github_repo_admin": {
       "label": "管理仓库",
-      "description": "创建仓库，并用规则集保护分支。删除仓库和添加规则集始终需要审批。"
+      "description": "创建仓库，并用规则集保护分支。除非智能体设为从不询问，否则删除仓库和添加规则集需要审批。"
     },
     "github_discussions_read": {
       "label": "读取讨论",
@@ -8889,7 +8900,7 @@
     },
     "meta_ads_ads_write": {
       "label": "管理广告",
-      "description": "创建广告系列、广告组和广告（始终为暂停状态），编辑和暂停。开启和修改预算始终需要审批。归档和删除也需要审批。"
+      "description": "创建广告系列、广告组和广告（始终为暂停状态），编辑和暂停。除非智能体设为从不询问，否则开启、修改预算、归档和删除都需要审批。"
     },
     "tiktok_videos_read": {
       "label": "读取视频",
@@ -9172,9 +9183,10 @@
       "askAgain": "再次请求",
       "intro": "接手的人，无论是成员还是智能体，都会和进度一起显示在看板上。",
       "criteriaFound_other": "{{count}} 条验收标准",
-      "agentStarts": "任务一创建，{{name}} 就会开始。任何敏感操作都会先请你审批。",
-      "agentStarts_female": "任务一创建，{{name}} 就会开始。任何敏感操作都会先请你审批。",
-      "agentStartsAll": "任务一创建，{{name}} 就会带着描述、验收标准和附件开始。任何敏感操作都会先请你审批。",
+      "agentStarts": "任务一创建，{{name}} 就会开始。",
+      "agentStarts_female": "任务一创建，{{name}} 就会开始。",
+      "agentStartsAll": "任务一创建，{{name}} 就会带着描述、验收标准和附件开始。",
+      "asks": "任何敏感操作都会先请你审批。",
       "titleShort": "任务标题",
       "quickPlaceholder": "写下需要做什么。可以粘贴截图、拖入文件。以“-”开头的行会成为验收标准。",
       "pasteHint": "用 {{keys}} 粘贴截图，或把文件拖到这里。",
@@ -9313,8 +9325,6 @@
     }
   },
   "routines": {
-    "filters": "筛选例行工作",
-    "agentFilter": "智能体",
     "resume": "恢复",
     "pause": "暂停",
     "edit": "编辑",
@@ -9479,15 +9489,12 @@
       "skipped": "未运行"
     },
     "search": "搜索例行工作",
-    "statusLabel": "显示",
     "status": {
       "all": "全部",
       "active": "运行中",
       "paused": "已暂停",
       "event": "事件触发"
     },
-    "groupLive": "运行中",
-    "groupPaused": "已暂停",
     "noResults": "没有符合筛选条件的例行工作。",
     "emptyTitle": "把重复的工作交给智能体",
     "empty": "例行工作会在设定时间自动运行，并把结果送到你指定的地方。",
@@ -9514,7 +9521,6 @@
     "pausedToast": "例行工作已暂停。在你重新开启之前它不会运行。",
     "resumedToast": "例行工作已恢复。",
     "horizon": {
-      "label": "接下来几小时",
       "title": "接下来 {{count}} 小时",
       "lanes_other": "{{count}} 个定时例行工作",
       "later_other": "之后 {{count}} 个",
@@ -9523,16 +9529,9 @@
       "laneNone": "{{name}}：接下来几小时没有安排",
       "agentRoutines_other": "{{count}} 个例行工作",
       "andMore": "{{name}} 等另外 {{count}} 个",
-      "pick": "查看 {{name}} 的例行工作",
       "restLater_other": "另有 {{count}} 个智能体稍后运行",
       "restIdle_other": "{{count}} 个在接下来 {{hours}} 小时内没有安排",
-      "showAll": "全部显示",
-      "legend": {
-        "ok": "已回答",
-        "silent": "没有新内容",
-        "failed": "失败",
-        "next": "将运行"
-      }
+      "showAll": "全部显示"
     },
     "panel": {
       "label": "详情：{{name}}",
@@ -9590,7 +9589,7 @@
     },
     "ownActions": {
       "hint": "每次运行都会在你已连接的应用中直接执行这些操作和其他普通更改，无需询问。其他发送、删除、付款和邀请会先请人审批。智能体设为“始终询问”时，一切都需审批。设为“从不询问”时，都不需审批。",
-      "none": "在已连接的应用中，它会像在聊天中一样直接进行普通更改，无需询问。删除、发送、付款、邀请以及管理员设为需询问的操作，会先请人审批。若要让它自动发送，请在聊天中告诉智能体可以执行哪些操作。智能体设为“始终询问”时，一切都需审批。",
+      "none": "在已连接的应用中，它会像在聊天中一样直接进行普通更改，无需询问。删除、发送、付款、邀请以及管理员设为需询问的操作，会先请人审批。若要让它自动发送，请在聊天中告诉智能体可以执行哪些操作。智能体设为“始终询问”时，一切都需审批。设为“从不询问”时，什么都不需审批。",
       "hintShort": "每次运行都会直接执行这些操作，无需询问。",
       "noneShort": "只在发送、付款或永久删除前请人审批。",
       "remove": "之前再次询问：{{action}}"
@@ -10002,7 +10001,6 @@
     },
     "openInChat": "在对话中打开",
     "stop": "停止",
-    "stopName": "停止 {{name}}",
     "stoppedToast": "运行已停止。",
     "usagePause": {
       "line": "限额重置后会自动继续。不会在对话中发布任何内容。",
@@ -11049,54 +11047,47 @@
   },
   "calendar": {
     "title": "日历",
+    "timeRange": "{{from}} 至 {{to}}",
+    "callIn": "在 #{{channel}} 通话",
+    "mark": {
+      "call": "通话",
+      "event": "日程",
+      "reminder": "提醒",
+      "task": "任务到期"
+    },
+    "inCall_other": "{{count}} 人在通话中",
+    "whoIsIn_other": "{{names}} 在通话中",
+    "nothing": "暂无安排。",
+    "half": "日历或例行工作",
+    "people": "成员",
+    "agents": "智能体",
+    "joins": "{{name}} 加入",
+    "proposedBy": "{{name}} 的提议",
     "create": "创建",
-    "dayRoutines": "当天的例行工作",
-    "todayRoutines": "今天的例行工作",
     "allRoutines": "查看所有例行工作",
     "seeDayRoutines": "查看当天全部 {{total}} 项例行工作",
-    "next30": "未来 30 天",
-    "emptyDay": "当天没有安排。",
     "prev": {
-      "day": "前一天",
       "week": "上一周",
-      "month": "上个月",
-      "agenda": "上一时段"
+      "month": "上个月"
     },
     "next": {
-      "day": "后一天",
       "week": "下一周",
-      "month": "下个月",
-      "agenda": "下一时段"
+      "month": "下个月"
     },
     "today": "今天",
     "nav": "浏览日历",
     "view": "视图",
     "views": {
-      "day": "日",
       "week": "周",
       "month": "月",
       "agenda": "日程"
     },
-    "businessDays": "工作日",
-    "showPanel": "显示面板",
-    "hidePanel": "隐藏面板",
-    "panel": "日历面板",
-    "filters": "筛选",
     "filter": {
       "person": "成员",
-      "agent": "智能体",
-      "reminder": "提醒",
-      "deadline": "任务截止日期"
+      "agent": "智能体"
     },
-    "upcoming": "即将到来",
-    "upcomingEmpty": "近期没有安排。",
-    "owners": "智能体和成员",
-    "showOwner": "显示 {{name}}",
-    "viewZone": "日历时区",
     "miniMonth": "选择日期",
     "new": "新建日程",
-    "eventAria": "{{title}}，{{time}}",
-    "allDayAria": "{{title}}，全天",
     "deadline": "#{{number}} {{title}}",
     "proposal": "日程提议",
     "proposes": "<0>{{name}}</0> 建议了一个时间",
@@ -11115,25 +11106,14 @@
       "accept": "参加",
       "decline": "不参加",
       "accepted": "参加",
-      "declined": "不参加",
-      "mine": {
-        "needs_action": "你在此日程的受邀者之中。",
-        "accepted": "你会参加。",
-        "declined": "你不参加。"
-      }
+      "declined": "不参加"
     },
-    "deadlineDetail": "任务到期了。",
     "reminderBy": "由 {{name}} 设置",
-    "reminderPosted": "提醒 · 发布在 {{target}}",
+    "reminderPosted": "发布在 {{target}}",
     "cancelReminder": "取消提醒",
     "reminderCancelled": "提醒已取消",
     "openIssue": "打开任务",
-    "runHint": "{{name}} · {{agent}} · {{time}}",
     "upcomingMeta": "{{day}} · {{time}}",
-    "emptyHint": "没有安排。拖动即可创建，或按 N",
-    "agendaEmpty": "接下来 30 天的日程和提醒会显示在这里。",
-    "agendaEmptyTitle": "未来 30 天日程空闲",
-    "noResults": "此筛选下没有内容。",
     "more": "还有 {{count}} 项",
     "allDay": "全天",
     "now": "现在",
@@ -11154,7 +11134,6 @@
     },
     "form": {
       "title": "标题",
-      "titlePlaceholder": "例如：迭代规划",
       "editTitle": "编辑日程",
       "allDay": "全天",
       "startDate": "开始日期",
@@ -11172,11 +11151,11 @@
       "addDescription": "添加描述",
       "participantsSearch": "搜索成员和智能体",
       "participantsEmpty": "没有这个名字的人。",
+      "callIn": "在频道中通话",
+      "noCall": "移除通话",
       "location": "地点或链接",
       "locationPlaceholder": "会议室、地址或通话链接",
       "description": "描述",
-      "cancel": "取消",
-      "create": "创建日程",
       "created": "日程已创建。",
       "save": "保存"
     }
@@ -11922,6 +11901,8 @@
     "consultable_female": "其他智能体可以咨询 {{name}}",
     "consultableHint": "对于不在名单上的人，他只回复发起询问的智能体，绝不直接回复他们。敏感操作仍需负责他的人审批。",
     "consultableHint_female": "对于不在名单上的人，她只回复发起询问的智能体，绝不直接回复他们。敏感操作仍需负责她的人审批。",
+    "consultableHintAlone": "对于不在名单上的人，他只回复发起询问的智能体，绝不直接回复他们。",
+    "consultableHintAlone_female": "对于不在名单上的人，她只回复发起询问的智能体，绝不直接回复他们。",
     "agents": {
       "consulted": "这只适用于人。对于不在名单上的人，其他智能体仍然可以咨询 {{name}}。",
       "blocked": "这也适用于智能体。对于不在名单上的人，其他智能体都无法联系 {{name}}。",
@@ -14625,11 +14606,11 @@
   "repos": {
     "merge": {
       "label": "可不经询问直接合并",
-      "none": "未选择仓库。每次合并都需要审批。",
+      "none": "未选择仓库。除非智能体设为从不询问，否则每次合并都需要审批。",
       "help": "在这些仓库中，合并无需审批卡片，会记入审计，并在对话中留下回执。设为“始终询问”的智能体仍会询问。",
       "short": "在这些仓库中，合并无需审批卡片。",
       "dialogTitle": "{{name}}可不经询问直接合并的位置",
-      "dialogDesc": "仅限 {{name}} 已在使用的仓库。在其他位置合并需要审批。"
+      "dialogDesc": "仅限 {{name}} 已在使用的仓库。除非 {{name}} 设为从不询问，否则在其他位置合并需要审批。"
     },
     "label": "哪些仓库",
     "all": "所有仓库",
@@ -16965,7 +16946,7 @@
     "rulesLater": "之后你可以在每个智能体的页面上更改。",
     "rulesRead": "可读取的内容",
     "rulesSend": "可发送的对象",
-    "toolsLead": "智能体在 {{name}} 中可以做的事。关闭任何智能体都不该做的操作，也可以让起草和整理同样需要审批。发送、回复和转发始终会在聊天中请求审批，并显示收件人和正文。",
+    "toolsLead": "智能体在 {{name}} 中可以做的事。关闭任何智能体都不该做的操作，也可以让起草和整理同样需要审批。除非智能体设为从不询问，否则发送、回复和转发会在聊天中请求审批，并显示收件人和正文。",
     "toolsShort": "选择智能体可以用这个邮箱做什么。",
     "group": {
       "read": "读取",
@@ -17008,7 +16989,7 @@
       },
       "delete": {
         "name": "删除",
-        "text": "每个智能体都需要单独授权，而且仍需审批。"
+        "text": "每个智能体都需要单独授权，除非设为从不询问，否则需要审批。"
       }
     },
     "whoLead": "每个智能体的规则（文件夹、发件人、可发送对象）都在该智能体的页面上。",
@@ -17044,7 +17025,7 @@
       "title": "邮箱",
       "none": "{{org}} 还没有连接任何邮箱。",
       "canDelete": "可以删除邮件",
-      "canDeleteHelp": "即使开启，每次删除也都需要审批。",
+      "canDeleteHelp": "即使开启，除非智能体设为从不询问，否则每次删除都需要审批。",
       "rules": "规则",
       "rulesOf": "{{address}} 的规则",
       "rulesCount_other": "{{count}} 条规则",
@@ -17076,11 +17057,11 @@
       "windowUnit": "天",
       "windowHelp": "留空 = 不限时间。",
       "recipients": "只发送给",
-      "recipientsHelp": "地址或 @domain.com。留空 = 任何人，但每次都需要审批。",
+      "recipientsHelp": "地址或 @domain.com。留空 = 任何人，除非智能体设为从不询问，否则需要审批。",
       "cap": "每日发送上限",
       "sendWithoutAsking": "无需审批直接发送",
       "sendWithoutAskingHelp": "仅发送给“只发送给”中的人，不超过每日上限。",
-      "sendWithoutAskingLocked": "请先填写“只发送给”。没有这个名单，每次发送都需要审批。",
+      "sendWithoutAskingLocked": "请先填写“只发送给”。没有这个名单，除非智能体设为从不询问，否则每次发送都需要审批。",
       "from": "发件身份",
       "fromHelp": "自动：回复从收到邮件的那个地址发出。新邮件从 {{address}} 发出。",
       "fromAuto": "自动"
@@ -17335,13 +17316,16 @@
       "personNotHere": "只有这个对话里的人能加入它的通话。其他人请从你们共同所在的频道呼叫。",
       "personNotMember": "{{personName}} 不在这个频道里，只有频道创建者或管理员能添加成员。请让他们先添加 {{personName}}。",
       "personSelf": "你已经在这个通话中了。",
+      "personMayNot": "{{name}} 无法加入此工作区的通话。",
+      "guestInvite": "只有私聊中的人可以邀请他人或更改其中的智能体。",
       "notIn": "请先加入通话再录制。",
       "recording": {
         "forbidden": "你的角色不能录制通话。管理员可以在角色中允许。",
         "busy": "现在无法开始录制：正在录制的通话太多。请几分钟后再试。",
         "storageUnsupported": "录制需要支持直接上传的文件存储。管理员可以在设置的存储中更改。",
         "storageFull": "这个工作区的文件已没有空间保存录制。请在 Drive 中腾出空间。",
-        "off": "此处未开启通话录制。"
+        "off": "此处未开启通话录制。",
+        "guest": "只有私聊中的人可以录制此通话。"
       }
     },
     "meeting": {
@@ -18304,6 +18288,11 @@
       "agentCount_other": "{{count}} 个智能体",
       "noAgents": "没有智能体"
     },
+    "workFailed": {
+      "title_other": "{{count}} 个智能体无法在 {{computer}} 上运行任何内容",
+      "next": "命令、任务和浏览器都无法在那里启动。请重启这台电脑，如果问题仍在，请更新电脑上的 agentes.chat。",
+      "said": "电脑的提示：{{error}}"
+    },
     "permission": {
       "title": "正在等待 {{computer}} 上的“{{permission}}”权限",
       "next": "请在那台电脑上的 agentes.chat 应用中允许。",
@@ -18539,6 +18528,7 @@
       "wifi_asleep": "iPhone 没有通过 Wi-Fi 响应",
       "tunnel_down": "与 iPhone 的 Wi-Fi 连接断了",
       "wifi_untrusted": "iPhone 不信任这台 Mac",
+      "work_failed": "智能体无法在那里运行任何内容",
       "other": "设备上需要处理一些事",
       "iosTooOld": "它运行 iOS {{version}}，智能体需要 iOS 17 或更新版本"
     },
@@ -18568,6 +18558,7 @@
       "wifi_asleep": "唤醒并解锁 iPhone",
       "tunnel_down": "放在 Mac 附近，或插上数据线",
       "wifi_untrusted": "用数据线连接一次并点按“信任”",
+      "work_failed": "重启电脑",
       "other": "查看需要什么"
     },
     "facts": {
@@ -21367,9 +21358,9 @@
       "provider_back": "我的 AI 已恢复。",
       "confidential_removed": "已移除：机密文本保留 {{days}} 天。",
       "brain_queued": "仍在排队。轮到我时会马上回复。",
-      "brain_interrupted": "{{brain}} 在完成前停止了。请再问一次以继续。",
-      "brain_interrupted_timeout": "{{brain}} 超出时间限制，在完成前停止了。请再问一次以继续。",
-      "brain_interrupted_computer": "电脑在 {{brain}} 完成前让它停止了。请再问一次以继续。",
+      "brain_interrupted": "{{brain}} 在完成前停止了。",
+      "brain_interrupted_timeout": "{{brain}} 超出时间限制，在完成前停止了。",
+      "brain_interrupted_computer": "电脑在 {{brain}} 完成前让它停止了。",
       "plan_limit_cut": "我在 {{plan}} 套餐的限额处停了下来。{{when}}重置后，我会从停下的地方继续。",
       "plan_limit_cut_unknown": "我在 {{plan}} 套餐的限额处停了下来。重置后我会立即从停下的地方继续。",
       "plan_limit_wait": "{{plan}} 套餐已达限额。{{when}}重置后我会回复。如果在 {{plan}} 中提前解除，我会察觉并立即回复。",
@@ -21481,7 +21472,7 @@
         "updated": "记忆已更新：{{text}}",
         "remembered": "记忆已更新：{{text}}"
       },
-      "interrupted": "因服务器重启而中断。请再问一次以继续。",
+      "interrupted": "因服务器重启而中断。",
       "step_limit": "完成前步骤已用完。",
       "stuck": "我卡住了，在完成前停了下来。"
     }
@@ -23913,7 +23904,7 @@
   "agentPackage": {
     "how": "创建 .agentes 文件",
     "apps": "MCP 连接",
-    "grant": "你的个人账号会授予 {{agents}} 读写权限。敏感操作仍需批准。",
+    "grant": "你的个人账号会授予 {{agents}} 读写权限。除非智能体设为从不询问，否则敏感操作需要批准。",
     "access": "检查权限",
     "progress": "{{ready}} / {{total}}",
     "showApps": "查看全部 {{total}} 个应用",
@@ -26396,6 +26387,10 @@
     "invitePeople": "成员",
     "inviteAgents": "智能体",
     "inviteJoins": "还不在这个频道",
+    "inviteGuest": "不在此对话中，仅加入通话",
+    "guestName": "私聊通话",
+    "guestMark": "不在此对话中",
+    "guestChat": "此聊天、文字记录和录制内容都保留在私聊中。",
     "inviteIn": "已在通话中",
     "ringing": "正在呼叫",
     "inProgress": "通话进行中",
@@ -26508,7 +26503,6 @@
       "fixAdmins": "只有管理员可以解决。",
       "details": "{{status}}。{{name}} 为什么没有回答"
     },
-    "joiningSoon": "{{name}} 马上加入",
     "capped": "本月的语音时长已用完。{{name}} 会继续听、做笔记，并在聊天中回复。语音将于 {{date}} 恢复。",
     "micOff": "麦克风已关闭",
     "cameraOffFor": "关闭{{name}}的摄像头",
@@ -26539,6 +26533,7 @@
     "ended": {
       "idle": "安静 5 分钟后，通话已结束。",
       "ended": "通话已结束。",
+      "noAnswer": "{{name}} 未接听",
       "left": "你已离开通话。",
       "moved": "你已在另一台设备上加入此通话。",
       "removed": "你已被移出通话。",
@@ -26576,6 +26571,8 @@
       "failed": "我没能完成这件事。请稍后再让我试一次。",
       "noAi": "我现在没有可用的 AI，所以还做不了这件事。聊天里会显示缺少什么。",
       "inTurn": "我先完成手头的另一件事，接着马上做这个。",
+      "inChat": "答案在聊天里。",
+      "askInChat": "我在聊天里留了一个问题。",
       "wait": {
         "plan": "我的套餐已达限额。重置后我会马上做。",
         "planAt": "我的套餐已达限额。{{when}}重置后我会做。",

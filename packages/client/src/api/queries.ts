@@ -1768,6 +1768,7 @@ function agentPatchOf(input: Partial<AgentInput>, agent: Agent): Partial<Agent> 
   if (input.mediaReplies !== undefined) patch.mediaReplies = input.mediaReplies;
   if (input.voiceId !== undefined) patch.voiceId = input.voiceId;
   if (input.callLook !== undefined) patch.callLook = input.callLook;
+  if (input.callPace !== undefined) patch.callPace = input.callPace;
   // Null goes back to the default room: which one that is, the answer says.
   if (input.cameraScene) patch.cameraScene = input.cameraScene;
   if (input.shareOffice !== undefined) patch.shareOffice = input.shareOffice;
@@ -4454,6 +4455,9 @@ export const useSettings = (orgId: string) => {
   const api = useApi();
   return useQuery({ queryKey: keys.settings(orgId), queryFn: () => api.orgs.settings(orgId) });
 };
+
+/** The workspace's approvals level (ADR 0173), for lines that say whether sensitive actions ask (`asksLine`). */
+export const useWorkspaceApprovalsLevel = (orgId: string) => useSettings(orgId).data?.approvalsLevel;
 
 /** What `orgs.updateSettings` takes: the settings that change, each optional. */
 export type OrgSettingsInput = Parameters<ApiClient["orgs"]["updateSettings"]>[1];
