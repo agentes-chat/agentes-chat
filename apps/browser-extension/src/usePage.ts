@@ -1,5 +1,6 @@
 import { PAGE_LIMITS } from "@agenteschat/adapters/browser-device";
 import { useEffect, useState } from "react";
+import { samePage } from "./dom";
 import { allowedSite, currentTab } from "./protocol";
 
 /** The page in front of the person: what a message from the panel is about. */
@@ -52,7 +53,7 @@ export function usePage(server: string) {
         .catch(() => undefined);
       if (now !== turn) return;
       const selection = top?.selection.slice(0, PAGE_LIMITS.selection) || undefined;
-      const next = { ...found, key: `${tab.id} ${url.href}`, selection, fields: top?.fields ?? 0 };
+      const next = { ...found, key: `${tab.id} ${samePage(url.href)}`, selection, fields: top?.fields ?? 0 };
       setPage((last) => (last && JSON.stringify(last) === JSON.stringify(next) ? last : next));
     };
     const again = () => void read();

@@ -19,6 +19,8 @@ const NAMES = ",button,label,summary,[role=button],[role=tab],[role=menuitem],[r
 const PRIVATE =
   /password|passcode|passwd|senha|captcha|one.?time|otp\b|\bpin\b|security.?code|verification.?code|codigo de (acesso|seguranca|verificacao)|card.?number|credit.?card|cartao|cvv|cvc|cc-number|cc-exp|cc-csc|authenticat|private.?key|api.?key|access.?token|recovery.?code|codigo de recuperacao|secret.?key|chave privada|seed.?phrase/i;
 
+/** An address without the hash a page keeps its state in: `#data=…` is the same page, `#/orders/2` another one. */
+export const samePage = (href: string) => href.replace(/#(?![/!]).*$/, "");
 export const clean = (s: string | null | undefined) => s?.replace(/\s+/g, " ").trim().slice(0, 120) ?? "";
 const isButton = (el: Element): el is HTMLInputElement =>
   el instanceof HTMLInputElement && (el.type === "button" || el.type === "submit");

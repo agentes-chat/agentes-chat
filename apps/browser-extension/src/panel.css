@@ -613,18 +613,18 @@ main:has(> .chat) > .ac-notice {
   padding: 0;
   list-style: none;
 }
-.team li {
+.team > li {
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr);
   gap: var(--space-3);
 }
-.team li > div {
+.team > li > div {
   display: grid;
   align-content: center;
   gap: 2px;
   min-height: 36px;
 }
-.team b,
+.team > li > div > b,
 .rows b {
   font-size: var(--text-base);
   font-weight: 600;

@@ -16,6 +16,7 @@ import {
   rendered,
   roots,
   SECRET,
+  samePage,
   trigger,
 } from "./dom";
 import { drawFace } from "./face";
@@ -91,6 +92,9 @@ const world = globalThis as typeof globalThis & { agentesTab?: PageState };
 const success = (text: string, more: object = {}): PageResult => ({ ok: true, text, ...more });
 const reject = (text: string): PageResult => ({ ok: false, text });
 const stale = () => reject("The tab or control changed. Read the page again.");
+
+/** The page's address for what is on it. A hash that isn't a route is only where it keeps its state or its place. */
+const here = () => samePage(location.href);
 
 const busy = () =>
   document.querySelectorAll('[aria-busy="true"],[role="progressbar"]:not([aria-valuenow])').length +
@@ -239,11 +243,11 @@ function read(seat: Seat, page: Look, room: number, changes = false): PageResult
   }
   const text = page.pageText(Math.max(500, room - used - 300), false).split("\n");
   const before = seat.seen;
-  seat.seen = { href: location.href, controls, text };
+  seat.seen = { href: here(), controls, text };
   const next = seat.next;
   const place = `${location.origin} | ${clean(document.title)}`;
   const rest = more ? "\nThe page has more controls than fit here. Name one with on." : "";
-  if (changes && before?.href === location.href) {
+  if (changes && before && before.href === here()) {
     const drawn = [...controls].filter(([ref, line]) => before.controls.get(ref) !== line).map(([, line]) => line);
     const gone = [...before.controls.keys()].filter((ref) => !controls.has(ref));
     const old = new Set(before.text);
@@ -268,18 +272,25 @@ function fingerprint(page: Look, el: HTMLElement) {
   const form = formFor(el);
   const submit = defaultSubmitter(el);
   return JSON.stringify([
-    location.href,
+    here(),
     el.localName,
     el.id,
     el.getAttribute("name"),
     el.getAttribute("role"),
     el.getAttribute("type"),
     el.title,
-    submit && [page.label(submit), submit.formAction, submit.formMethod, submit.disabled, submit.id, submit.value],
+    submit && [
+      page.label(submit),
+      samePage(submit.formAction),
+      submit.formMethod,
+      submit.disabled,
+      submit.id,
+      submit.value,
+    ],
     page.label(el),
     el instanceof HTMLInputElement && ["button", "submit"].includes(el.type) ? el.value : null,
     el.closest<HTMLAnchorElement>("a[href]")?.href,
-    el instanceof HTMLButtonElement || el instanceof HTMLInputElement ? el.formAction : null,
+    el instanceof HTMLButtonElement || el instanceof HTMLInputElement ? samePage(el.formAction) : null,
     form?.action,
     form?.method,
     el instanceof HTMLSelectElement
@@ -425,13 +436,15 @@ function press(el: HTMLElement) {
     clientX: box.left + box.width / 2,
     clientY: box.top + box.height / 2,
     button: 0,
+    // A click without its count reads as the keyboard's: a page that answered the pointer already would answer twice.
+    detail: 1,
   };
-  const pointer = { ...at, pointerId: 1, pointerType: "mouse", isPrimary: true };
+  const pointer = { ...at, detail: 0, pointerId: 1, pointerType: "mouse", isPrimary: true };
   el.dispatchEvent(new PointerEvent("pointerdown", { ...pointer, buttons: 1 }));
   if (el.dispatchEvent(new MouseEvent("mousedown", { ...at, buttons: 1 }))) el.focus({ preventScroll: true });
   el.dispatchEvent(new PointerEvent("pointerup", pointer));
   el.dispatchEvent(new MouseEvent("mouseup", at));
-  el.click();
+  el.dispatchEvent(new PointerEvent("click", { ...pointer, detail: 1 }));
 }
 
 function choose(el: HTMLElement, text: string): string | undefined {
