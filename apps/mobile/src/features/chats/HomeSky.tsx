@@ -1,7 +1,7 @@
 import { memo, type ReactNode, useMemo } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { cloudSize, SKY_CELL, SkyCloud, SkyField, SkyStars, useSkyLook, useSkyMoves } from "@/sky/PixelSky";
+import { cloudSize, FROM_LEFT, SKY_CELL, SkyCloud, SkyField, SkyStars, useSkyLook, useSkyMoves } from "@/sky/PixelSky";
 import {
   BAR_CLOUDS,
   barCloudAt,
@@ -51,7 +51,7 @@ export const HomeSky = memo(function HomeSky({ at }: { at: ArtPlace }) {
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={StyleSheet.absoluteFill}
+      style={[StyleSheet.absoluteFill, FROM_LEFT]}
     >
       <SkyField look={look} width={width} height={tall} melt={SKY_MELT} style={styles.field} />
       {DEPTHS.map((depth) => (
@@ -128,7 +128,7 @@ export const HomeSkyBar = memo(function HomeSkyBar({ at }: { at: ArtPlace }) {
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.bar, { height }, folds]}
+      style={[styles.bar, FROM_LEFT, { height }, folds]}
     >
       <SkyField look={look} width={width} height={height} melt={BAR_MELT} lift={BAR_LIFT} style={styles.barField} />
       {clouds.map((place) => (

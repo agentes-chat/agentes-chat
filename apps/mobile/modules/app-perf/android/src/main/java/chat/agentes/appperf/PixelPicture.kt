@@ -252,8 +252,15 @@ class PixelPictureView(context: Context, appContext: AppContext) : ExpoView(cont
     cells.picture = picture
   }
 
+  /** Behind another app, or with the screen off, it goes by for nobody: frames keep coming there. */
+  override fun onWindowVisibilityChanged(visibility: Int) {
+    super.onWindowVisibilityChanged(visibility)
+    follow()
+  }
+
   private fun follow() {
-    if (moving && drift.isNotEmpty() && isAttachedToWindow) SkyClock.add(this) else SkyClock.remove(this)
+    val seen = isAttachedToWindow && windowVisibility == VISIBLE
+    if (moving && drift.isNotEmpty() && seen) SkyClock.add(this) else SkyClock.remove(this)
     place()
   }
 

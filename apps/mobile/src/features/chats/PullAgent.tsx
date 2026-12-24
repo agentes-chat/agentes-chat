@@ -16,7 +16,7 @@ import type { AgentLookInput } from "@/agent/looks";
 import { keepStill } from "@/agent/native-still";
 import { agentLayout, pressed, STILL_T } from "@/agent/poses";
 import { blowSky, PixelPictureView, StaticAvatarView } from "@/lib/app-perf";
-import { cloudSize, SkyCloud, useCloudPicture, useSkyLook, useSkyMoves } from "@/sky/PixelSky";
+import { cloudSize, FROM_LEFT, SkyCloud, useCloudPicture, useSkyLook, useSkyMoves } from "@/sky/PixelSky";
 import { placesOn, WIND_MARKS } from "@/sky/pixel-sky";
 import type { PullPlace } from "@/ui";
 import { useContentWidth } from "@/ui/pane";
@@ -139,7 +139,7 @@ export const PullAgent = memo(function PullAgent({
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.room, { top: bar - OVER }, shown]}
+      style={[styles.room, FROM_LEFT, { top: bar - OVER }, shown]}
     >
       {stage === "rest" || reduced ? null : <Wind blowing={away} width={width} />}
       <Animated.View style={[styles.out, goes]}>

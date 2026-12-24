@@ -1,6 +1,6 @@
 import { isDarkSurface, type SkyHour } from "@agenteschat/ui/sky/workspace";
-import { memo, useMemo, useSyncExternalStore } from "react";
-import { AppState, PixelRatio, type StyleProp, StyleSheet, type ViewStyle } from "react-native";
+import { memo, useMemo } from "react";
+import { PixelRatio, type StyleProp, StyleSheet, type ViewStyle } from "react-native";
 import { useLivePaused } from "@/agent/live";
 import { ditherPixels, hasPixels, keepPixels, type PixelPictureProps, PixelPictureView } from "@/lib/app-perf";
 import { useReducedMotion, useTheme } from "@/ui/theme";
@@ -43,18 +43,11 @@ export function useSkyLook(): SkyLook {
   return useMemo(() => ({ hour, surface, dark: isDarkSurface(surface) }), [hour, surface]);
 }
 
-const appAway = () => AppState.currentState === "background";
-function watchApp(changed: () => void): () => void {
-  const sub = AppState.addEventListener("change", changed);
-  return () => sub.remove();
-}
-
-/** Whether the sky goes by: not with Reduce Motion on, nor out of sight (`LivePause`), nor with the app away. */
+/** Whether the sky goes by: not with Reduce Motion on, nor out of sight (`LivePause`). With the app away it stops itself. */
 export function useSkyMoves(): boolean {
   const reduced = useReducedMotion();
   const paused = useLivePaused();
-  const away = useSyncExternalStore(watchApp, appAway, appAway);
-  return !reduced && !paused && !away;
+  return !reduced && !paused;
 }
 
 /** The picture called `key`, drawn if it isn't kept. */
@@ -189,6 +182,9 @@ export const SkyStars = memo(function SkyStars({
     />
   );
 });
+
+/** What holds these: they are placed from the left, whichever way the phone's language is read. */
+export const FROM_LEFT = { direction: "ltr" } as const;
 
 const styles = StyleSheet.create({
   drawing: { position: "absolute", left: 0 },
