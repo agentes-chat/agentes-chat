@@ -28,6 +28,7 @@ import {
   siteAccess,
 } from "./protocol";
 import type { TabIndicators } from "./tab-indicators";
+import { Turns } from "./turns";
 
 declare const agentesPage: typeof import("./page");
 
@@ -151,6 +152,7 @@ export class Tabs {
   /** What the agents did in a tab, for the others that share it. In memory, and gone with the tab's last grant. */
   private logs = new Map<number, { by: string; text: string }[]>();
   private shots: Promise<unknown> = Promise.resolve();
+  private turns = new Turns();
   constructor(
     readonly server: string,
     private indicators: TabIndicators,
@@ -364,6 +366,10 @@ export class Tabs {
       const { answer } = await step(command as PlanStep, undefined);
       return { answer, state, capture };
     }
+    const first = command.tab ? this.grants.get(command.tab) : this.last(agentId);
+    const end = first?.agentId === agentId ? await this.turns.take(first.tabId, command.alone === true) : undefined;
+    if (first && command.alone && this.logs.get(first.tabId)?.at(-1)?.by !== agentId)
+      await inject(first.tabId, { kind: "tidy", ...address(first) }, first.documentId).catch(() => {});
     const answer = await runSteps(
       {
         step,
@@ -376,8 +382,10 @@ export class Tabs {
           return success(await this.read(grant, room, true));
         },
       },
-      { ...command, tab: command.tab ?? this.last(agentId)?.handle },
-    ).catch(() => ({ ok: false, text: "The browser action could not be verified. Read the tab before trying again." }));
+      { ...command, tab: command.tab ?? first?.handle },
+    )
+      .catch(() => ({ ok: false, text: "The browser action could not be verified. Read the tab before trying again." }))
+      .finally(end);
     return { answer, state: context.active() ? state : "stopped", capture };
   }
 
@@ -532,13 +540,15 @@ export class Tabs {
           kind: "do",
           command,
           on,
+          among: one.in,
           dry: !plan,
           hold: crypto.randomUUID().slice(0, 8),
           ...address(grant),
         };
+        const looks = command.action === "read" || command.action === "scroll";
         const send = async (more: Partial<typeof task> = {}) => {
           // A click, a key or a choice can take the tab to another site. Its grant may follow there for a short while.
-          if (command.action !== "fill") grant.follow = { until: Date.now() + FOLLOW_MS, domains };
+          if (command.action !== "fill" && !looks) grant.follow = { until: Date.now() + FOLLOW_MS, domains };
           const result = await inject(tabId, { ...task, ...more }, documentId);
           grant.next = result.next ?? grant.next;
           grant.busy = result.busy;
@@ -578,6 +588,7 @@ export class Tabs {
           }
         }
         if (!active()) throw stopped();
+        if (looks) return done(did.text, on);
         this.log(grant, did.text);
         return done(did.text, /“(.*)”/s.exec(did.text)?.[1]);
       }
