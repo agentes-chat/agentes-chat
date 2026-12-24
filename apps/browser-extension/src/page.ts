@@ -1351,7 +1351,7 @@ function marks(
     for (const [one, held] of was)
       if (one.isConnected && after.holds(one) !== held) state.wrote.set(one, { seat, at: now });
     if (rest) state.marked = { seat, until: now + Math.min(rest, MARKED_MS) };
-    stage.goesOn(actor, now, rest, looks);
+    stage.goesOn(actor, now, rest, looks, pieceOf(after, el));
     seat.last = { entry: entryOf(after, el), name: on, at: now };
     seat.saw.clear();
     const text = `Selected the text from ${say(on)} to ${say(to)}: ${passage.count} word${passage.count > 1 ? "s" : ""}.`;
@@ -1597,7 +1597,7 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
   const which = at ? `${control.matches(CONTROLS) ? `${say(name)} at ` : ""}${task.on}` : `${say(name)}${by}`;
   const was = busy();
   const done = (text: string, already = false): PageResult => {
-    stage.goesOn(actor, performance.now(), task.rest ?? 0, task.looks);
+    stage.goesOn(actor, performance.now(), task.rest ?? 0, task.looks, piece);
     if (state.marked?.seat === seat) state.marked = undefined;
     seat.last = { entry, name, at: performance.now() };
     seat.saw.clear();
@@ -1716,7 +1716,7 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
       if (takes(el) === "list") {
         if (!expanded(el)) clickOn(state, seat, page, el);
         Object.assign(step, { list: name, from: performance.now(), found: undefined });
-        stage.goesOn(actor, performance.now(), ANSWERS_MS);
+        stage.goesOn(actor, performance.now(), ANSWERS_MS, false, piece);
         return waiting();
       }
       actor.wrote.set(el, performance.now());

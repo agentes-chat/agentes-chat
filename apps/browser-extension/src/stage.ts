@@ -231,12 +231,19 @@ export class Stage<E extends object> {
     actor.came = [];
     actor.box = undefined;
   }
-  /** It is at its steps. `ms`: how long the next one may take to come. None: they are over. */
-  goesOn(actor: Actor<E>, now: number, ms: number, looks = false) {
+  /**
+   * It is at its steps. `ms`: how long the next one may take to come. None: they are over. `used`: what this step was
+   * on, which says that it is still at the place that shows it.
+   */
+  goesOn(actor: Actor<E>, now: number, ms: number, looks = false, used?: Piece<E>) {
     actor.until = now + ms;
     actor.looks = looks;
     actor.since = actor.wants = undefined;
     if (!ms) actor.wrote.clear();
+    // A step that only sets itself can as well be made later: those go by turns.
+    if (!ms || !used || this.isPlain(used)) return;
+    for (const [group, choice] of actor.choices)
+      if (group.holder?.actor === actor && this.leans(group, choice, used)) group.holder.at = now;
   }
 
   /** A click that may turn something, or a drag, about to happen. `count`: how often the page changed so far. */

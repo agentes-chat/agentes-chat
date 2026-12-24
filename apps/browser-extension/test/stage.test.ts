@@ -62,6 +62,8 @@ function page(...els: El[]) {
     piece,
     agent,
     click,
+    /** A step of its own on this one, which turns nothing. */
+    uses: (actor: Actor<El>, el: El) => stage.goesOn(actor, now, 400, false, piece(el)),
     lost: (actor: Actor<El>, el: El) => stage.lost(actor, piece(el))?.el.name,
     waits: (actor: Actor<El>, el: El, action: "click" | "write" = "click") =>
       stage.waits(actor, piece(el), action, now),
@@ -167,6 +169,23 @@ test("two at work for long in one place have it by turns, not a step each", () =
   // Each has it for about a second: ten steps, not one.
   expect(turns.length).toBeGreaterThan(4);
   for (const steps of turns.slice(1, -1)) expect([6, 7, 8, 9, 10, 11]).toContain(steps);
+});
+
+test("one that goes on using what it selected keeps it until it is done, and what it does elsewhere keeps nothing", () => {
+  // How long another one waits for the place, with this one at its steps on that.
+  const waited = (on: "title" | "project") => {
+    const { agent, click, uses, waits, pass, beach, waves, ...more } = editor();
+    const [bia, theo] = [agent(), agent()];
+    click(theo, waves);
+    click(bia, beach);
+    let ms = 0;
+    for (; waits(theo, waves); ms += 100) {
+      uses(bia, more[on]);
+      pass(100);
+    }
+    return ms;
+  };
+  expect([waited("project"), waited("title")]).toEqual([1_000, 3_000]);
 });
 
 test("where the page says nothing of what is selected, a step on another's selection is stopped", () => {
