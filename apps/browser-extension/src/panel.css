@@ -358,6 +358,21 @@ main:has(> .chat) > .ac-notice {
 .page-chip :is(img, .ac-icon) {
   flex: none;
 }
+.page-chip > img {
+  border-radius: var(--radius-xs);
+}
+/* On the composer it turns with the composer's own corner, as the kit's pills and files there do, and its close is a
+   round key 4 in from the end, as far as from the top. */
+.ac-composer__pills > .page-chip {
+  height: var(--control-h-sm);
+  padding-inline: 10px var(--space-1);
+  border-radius: var(--composer-file-r);
+}
+.ac-composer__pills > .page-chip .ac-close {
+  width: calc(var(--control-h-sm) - 2 * var(--space-1));
+  height: calc(var(--control-h-sm) - 2 * var(--space-1));
+  border-radius: var(--radius-full);
+}
 .page-chip bdi {
   display: -webkit-box;
   overflow: hidden;
