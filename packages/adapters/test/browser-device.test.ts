@@ -1,5 +1,14 @@
 import { expect, test } from "bun:test";
-import { browserCommand, browserSite, DEVICE_LIMITS, inFewWords, PLAN_STEPS, spelledOut } from "../src/browser-device";
+import {
+  badStep,
+  browserCommand,
+  browserSite,
+  DEVICE_LIMITS,
+  inFewWords,
+  PLAN_STEPS,
+  type PlanStep,
+  spelledOut,
+} from "../src/browser-device";
 
 test("personal browser sites are web pages, the agent's allowlist matches whole hosts", () => {
   for (const url of [
@@ -71,4 +80,12 @@ test("the same thing done to controls in a row reads as one line", () => {
     "Filled “C”.",
     "Clicked “D”.",
   ]);
+});
+
+test("a key with no control named goes to the one just written in", () => {
+  const fill: PlanStep = { action: "fill", on: "Volume", text: "-12" };
+  const enter: PlanStep = { action: "press", key: "Enter" };
+  expect(spelledOut([fill, enter])[1]).toEqual({ ...enter, on: "Volume" });
+  expect(spelledOut([{ ...fill, on: undefined, ref: "e7" }, enter])[1]).toEqual({ ...enter, ref: "e7" });
+  expect(badStep(spelledOut([enter]))).toBe(0);
 });

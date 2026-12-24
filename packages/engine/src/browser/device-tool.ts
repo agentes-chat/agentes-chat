@@ -42,7 +42,11 @@ const fields = {
   in: { type: "string", maxLength: 120, description: 'With on, when several share the name: words by it, as "Bass".' },
   ref: { ...handle, description: "Instead of on: the control's handle from the page (e12)." },
   text: { type: "string", maxLength: DEVICE_LIMITS.input, description: "For fill, select and wait." },
-  key: { type: "string", enum: DEVICE_KEYS, description: "For press. Escape needs no control." },
+  key: {
+    type: "string",
+    enum: DEVICE_KEYS,
+    description: "For press. Without on or ref: in the control of the step before.",
+  },
   url: { type: "string", maxLength: DEVICE_LIMITS.url },
   pixels: { type: "integer", minimum: -4000, maximum: 4000 },
   tab: { ...handle, description: "Tab handle. Left out: the tab you used last." },
@@ -133,7 +137,7 @@ export function createPersonalBrowserToolSource(options: {
             alone: {
               type: "boolean",
               description:
-                "With steps, in a tab other agents use too: true when a step depends on something the page has one of for everybody, such as a selection, a playhead, a cursor position, a side panel or an open menu (video, image, slide, sheet and document editors). The others wait until these steps end. Somebody else moves it between your calls, and a menu you leave open is closed for the next one: open or select what you work on and change it all in this call.",
+                "With steps, in a tab other agents use too: true when a step depends on something the page has one of for everybody, such as a selection, a playhead, a cursor position, a side panel or an open menu (video, image, slide, sheet and document editors). The others wait until these steps end. Somebody else moves it between your calls. That needs nothing from you: a ref brings back what you had selected or open when you saw it, so go on with your refs. Create, set and check in as few calls as you can.",
             },
             deviceId: { ...handle, description: "Browser id from devices." },
             ...fields,

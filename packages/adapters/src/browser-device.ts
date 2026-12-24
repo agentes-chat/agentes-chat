@@ -265,12 +265,24 @@ function names(on: string): string[] {
   }
   return all;
 }
+/** A key pressed on nothing named goes to the control the step before it used, as after typing. */
+function onKeys(steps: PlanStep[]): PlanStep[] {
+  const all: PlanStep[] = [];
+  for (const step of steps) {
+    const last = all.at(-1);
+    const bare = step.action === "press" && step.key !== "Escape" && step.on === undefined && step.ref === undefined;
+    if (!bare || !last || (last.on === undefined && last.ref === undefined) || LIST.test(last.on ?? "")) all.push(step);
+    else if (last.ref !== undefined) all.push({ ...step, ref: last.ref });
+    else all.push({ ...step, on: last.on, ...(last.in === undefined ? {} : { in: last.in }) });
+  }
+  return all;
+}
 /**
  * The steps with each list of names as a step of its own, so an agent writes thirty clicks as one and starts sooner.
  * Always the same for the same steps: an approval goes on from a step's place among them.
  */
 export const spelledOut = (steps: PlanStep[]): PlanStep[] =>
-  steps.flatMap((step) => (named(step) ? names(step.on ?? "").map((on) => ({ ...step, on })) : [step]));
+  onKeys(steps).flatMap((step) => (named(step) ? names(step.on ?? "").map((on) => ({ ...step, on })) : [step]));
 
 /** The first step that can't be sent as written, before any runs. Half a plan is never the agent's slip. */
 export const badStep = (steps: PlanStep[]) => steps.findIndex((step) => !stepCommand(step, "tab"));
