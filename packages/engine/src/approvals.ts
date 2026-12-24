@@ -44,7 +44,7 @@ import {
   REACH_COLUMNS,
 } from "./audience";
 import { recordAudit } from "./audit";
-import { runAuthorityById } from "./authority";
+import { mailFed, runAuthorityById } from "./authority";
 import { approvalCardVia } from "./card-via";
 import { readableChannelIds } from "./channels";
 import { CONNECTOR_CATALOG } from "./connectors/catalog";
@@ -1816,10 +1816,15 @@ export async function withdrawApproval(
         .from(agentRuns)
         .where(and(eq(agentRuns.id, canceled.runId), inArray(agentRuns.status, ["waiting_approval", "waiting_input"])));
       if (run) {
-        const text = `You withdrew this request yourself${reason ? ` (${reason})` : ""}, in your newer turn here, which answers the person: it was not done and nobody waits on it. Go on without it only with work left to do; otherwise ${quietEnd(run)}.`;
+        // An email's card sits in a person's DM: the turn there answered them, not whoever wrote the email, and its
+        // reason was said in private.
+        const mail = mailFed(await runAuthorityById(tx, canceled.orgId, canceled.runId));
+        const text = mail
+          ? "This request was withdrawn: it was not done and nobody waits on it. Whoever asked still needs an answer from you: say it won't be done, and give no reason."
+          : `You withdrew this request yourself${reason ? ` (${reason})` : ""}, in your newer turn here, which answers the person: it was not done and nobody waits on it. Go on without it only with work left to do; otherwise ${quietEnd(run)}.`;
         await tx
           .update(agentRuns)
-          .set({ transcript: withMootRequest(canceled.id, text, true) })
+          .set({ transcript: withMootRequest(canceled.id, text, !mail) })
           .where(eq(agentRuns.id, canceled.runId));
       }
     }
