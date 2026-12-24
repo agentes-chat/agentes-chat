@@ -349,16 +349,16 @@ Lodi answers 409 `meeting.off` and no tool is listed. Whoever sends it needs the
   it are its tiles (`seat_people`, `call_meetings.people`), and a line names the one that was lit (`by`). This server
   alone says who each is (`meeting-people.ts`). A name is no proof, typed, shown, said or written in the meeting's chat,
   nor is an account's picture: anyone can have them. A name can only stop one (two of a name are nobody).
-- **The code.** A member writes in the app that it is them, with the name the meeting shows (`that_is_me_in_meeting`; the
-  name must be in their own words). `claimTile` finds the one tile of that name and writes them a code of four digits, in
-  their own conversation with the agent: the agent never sees it. Saying it from that tile is the proof (`sure: "app"`,
-  `MeetingProof`): one line wholly of that tile, begun within two minutes after the code was given, with those digits and
-  no others. Every digit said in the meeting meanwhile counts, whoever says it, and at the fourth the code is over, right
-  or wrong, so it can't be read in halves, repeated or tried twice. `proveByCode` is the only writer of a proof and runs
-  where lines come in, in the order they were said: an answer to a line travels another road, where a stranger's could
-  overtake it, so a code's line that gets there is met with silence (`isCodeLine`). `spokenDigits` reads digits for all of
-  it, figures or words, in every language of ours. Once proven, everyone there hears whose account it became, and the
-  member reads it in the app with the way back.
+- **The code.** A member writes in the app that it is them, with the name the meeting shows (`that_is_me_in_meeting`;
+  the name must be in their own words). `claimTile` finds the one tile of that name and writes them a code of four
+  digits, in their own conversation with the agent: what the tool answers never holds it. Saying it from that tile is
+  the proof (`sure: "app"`, `MeetingProof`): one line wholly of that tile, begun within two minutes after the code was
+  given, with those digits and no others. Every digit said in the meeting meanwhile counts, whoever says it, and at the
+  fourth the code is over, right or wrong, so it can't be read in halves, repeated or tried twice. `proveByCode` is the
+  only writer of a proof and runs where lines come in, in the order they were said: an answer to a line travels another
+  road, where a stranger's could overtake it, so a code's line that gets there is met with silence (`isCodeLine`).
+  `spokenDigits` reads digits for all of it, figures or words, in every language of ours. Once proven, everyone there
+  hears whose account it became, and the member reads it in the app with the way back.
 - **How long it holds.** Until the tile leaves, changes its name or gets a second one of that name, or the member says so
   (`forget_me_in_meetings`: that tile is then nobody's to the meeting's end). Nothing is kept for the next meeting. It
   needs a voice service that never gives a tile's key again and leaves out `by` on a line two people spoke in (`fresh`
@@ -381,11 +381,12 @@ Lodi answers 409 `meeting.off` and no tool is listed. Whoever sends it needs the
   it away) and speaks only when someone there calls it. Its camera goes on when a member there asks for it, or
   someone who watches turns it on from the call. Told to go (`agent_state` with
   `asked_to_leave`), it leaves the meeting, not only the call.
-- **What comes back.** The meeting hears the answer of work asked there, only while Lodi is in and the tile of who asked
-  is still there and theirs, and the conversation it ran in keeps it. An answer that holds what only the member may see is not said (`inApp`), nor is what the work waits on,
-  what stopped it or why it failed: that stays with who asked, where they asked from or in their own chat. An approval
-  waits there as any other: a yes said aloud is none. Words the sender types for Lodi to say there are said (`say_in_meeting`), and an agent working
-  for someone there may write in the meeting's own chat (`write_in_meeting`), as itself.
+- **What comes back.** The meeting hears the answer of work asked there, only while Lodi is in and the tile of who
+  asked is still there and theirs, and the conversation it ran in keeps it. An answer that holds what only the member
+  may see is not said (`inApp`), nor is what the work waits on, what stopped it or why it failed: that stays with who
+  asked, where they asked from or in their own chat. An approval waits there as any other: a yes said aloud is none.
+  Words the sender types for Lodi to say there are said (`say_in_meeting`), and an agent working for someone there may
+  write in the meeting's own chat (`write_in_meeting`), as itself.
 - **Invited on a calendar.** With `MEETING_CALENDAR_ADDRESS`, people also put Lodi on an event of their calendar
   (`meeting_invites`). The invitation only finds who to ask; what they answer on the card in their own chat with Lodi is the
   permission. The organizer is asked when that address is their confirmed one here (Google's word for who that is), else
