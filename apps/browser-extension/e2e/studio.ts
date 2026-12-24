@@ -88,6 +88,32 @@ try {
   const cut = await ask(2, "click Selecionar título Reserve pelo s…");
   assert(!cut.isError && cut.content.includes("Reserve pelo site"), cut.content);
 
+  // What comes after a colleague's work is written at once and done in its order: the colour, the cut, then the title.
+  await page.reload();
+  await page.evaluate(
+    "document.addEventListener('click', ({ target }) => (window.order ??= []).push(target.innerText), true)",
+  );
+  const ordered = await Promise.all([
+    ask(
+      1,
+      'wait Nina\nselect text "Bom, enfim" to "praia mesmo"\nclick Excluir palavras marcadas\nsay Nina: já cortei',
+    ),
+    ask(
+      2,
+      "click Selecionar praia.mp4\nset Saturação = 130\npress Enter\nsay Mel: a cor já está\nwait Mel\nset Cursor = 3\npress Enter\nclick Adicionar título",
+    ),
+  ]);
+  for (const one of ordered) {
+    show("in order", one);
+    assert(!one.isError, one.content);
+  }
+  const marks = ["praia.mp4", "Excluir palavras marcadas", "Adicionar título"];
+  const order = await page.evaluate<string[]>("window.order");
+  assert.deepEqual(
+    order.filter((name) => marks.includes(name)),
+    marks,
+  );
+
   // The whole video, all five at once, each at its own pace: what one of them selects is taken by the next one's click.
   await page.reload();
   await Promise.all(crew.map((i) => ask(i, "read")));

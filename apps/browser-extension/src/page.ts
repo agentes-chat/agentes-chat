@@ -106,8 +106,11 @@ export type PageTask = {
 } & (
   | { kind: "show"; takeOver: string; seats: Newcomer[] }
   | { kind: "hide" | "check" | "dismiss" }
-  /** Its colleagues are what it waits for now, unless its last step opened a part of the page: then `text` says which. */
-  | { kind: "waits" }
+  /**
+   * Its colleagues are what it waits for now, unless its last step opened a part of the page: then `text` says which.
+   * `some`: only those it names, whatever it opened.
+   */
+  | { kind: "waits"; some?: boolean }
   /** Before and `over`, after a picture of the page. */
   | { kind: "snap"; over: boolean }
   /** The list of those this can be done to. */
@@ -506,7 +509,7 @@ async function answer(task: PageTask): Promise<PageResult> {
         const page = look();
         digest(state, page);
         const brought = unseen(state, seat, page);
-        if (!brought) void seat.cursor.hold(null, "wait");
+        if (!brought || task.some) void seat.cursor.hold(null, "wait");
         return success(brought ?? "");
       });
     case "snap":

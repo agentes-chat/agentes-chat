@@ -20,7 +20,7 @@ import {
   scriptLines,
   stepCommand,
 } from "@agenteschat/adapters/browser-device";
-import { control, type Spot, spotIn } from "@agenteschat/adapters/browser-script";
+import { control, type Spot, saidTo, spotIn } from "@agenteschat/adapters/browser-script";
 import type { Point } from "./drag";
 import { pageFace } from "./face";
 import type { Behind, Coming, PageResult, PageTask } from "./page";
@@ -67,6 +67,13 @@ interface Grant extends SharedTab {
   held?: { id: string; command: OnControl; on?: string; risk?: BrowserRisk; link?: string };
 }
 type OnControl = Extract<BrowserCommand, { ref: string }>;
+/** Colleagues in the same tab that a step waits for by name, as they stand now. */
+export interface Waited {
+  /** The turns of those that told the agent something by name, once they had done something here. */
+  told: () => string[];
+  /** One of the others still has steps to do here. */
+  busy: () => boolean;
+}
 type State = "done" | "failed" | "denied" | "stopped" | "asked";
 export type Approve = (question: Prompt) => Promise<boolean>;
 export type Context = {
@@ -78,7 +85,7 @@ export type Context = {
   /** The server tells which control a name means, by its handle. None: nobody can tell. */
   find?: (miss: BrowserMiss) => Promise<{ ref: string; line: string } | undefined>;
   /** The server says when the agent's colleagues, whom the step at this place waits for, are there, and how often it waited. */
-  wait?: (step: number) => Promise<{ said: string; nth?: number }>;
+  wait?: (step: number, waited?: Waited) => Promise<{ said: string; over: boolean; nth?: number }>;
   /** Answers the agent while the steps after that are still being done. */
   tell?: (answer: BrowserAnswer) => void;
   /** The server checks this work's access again: before a command, and in a plan after the person was asked. */
@@ -198,7 +205,8 @@ const RECENT_MS = 30_000;
 /** The control what was done says it was done to. */
 const nameIn = (did: string) => /“(.*?)”/s.exec(did)?.[1];
 
-type News = { by: string; name: string; text: string };
+/** `said`: words of its own, and none of what it did. `run`: the turn it was in. */
+type News = { by: string; name: string; text: string; said?: string; run?: string; at: number };
 const NEWS_MOST = 600;
 /** A line for each agent, with what it did last. */
 const newsLines = (news: News[]) =>
@@ -254,6 +262,8 @@ interface Turn {
   /** How many of its waits for the colleagues its hands have come to, and since when they stand there. */
   nth: number;
   since?: number;
+  /** When it last waited for each of its colleagues by name. */
+  heard: Map<string, number>;
 }
 const TURNS = 60;
 /** What changes the page for everybody waits this long for those still at their pieces. */
@@ -261,7 +271,7 @@ const HOLDS_MS = 10_000;
 const LINES_MOST = 500;
 /** What is still to be done of all this, the step in hand first. */
 const stepsLeft = (works: Work[]) =>
-  works.flatMap(({ feed, at }) => feed.steps.slice(Math.max(0, at))).filter(({ team }) => !team);
+  works.flatMap(({ feed, at }) => feed.steps.slice(Math.max(0, at))).filter(({ team }) => team !== true);
 /** The same as its agent wrote it. */
 function leftOf(works: Work[]) {
   const text = scriptLines(stepsLeft(works)).join("; ");
@@ -523,7 +533,7 @@ export class Tabs {
     const wait = (at: number) => {
       const asked =
         waits.get(at) ??
-        (context.wait?.(at) ?? Promise.resolve({ said: "" })).then(({ said, nth }: { said: string; nth?: number }) => {
+        (context.wait?.(at) ?? Promise.resolve({ said: "", nth: 0 })).then(({ said, nth }) => {
           if (nth) work.nth.set(at, nth);
           return said;
         });
@@ -633,7 +643,7 @@ export class Tabs {
   }
 
   private turn(run: string) {
-    const turn = this.turns.get(run) ?? { nth: 0 };
+    const turn: Turn = this.turns.get(run) ?? { nth: 0, heard: new Map() };
     this.turns.set(run, turn);
     const [oldest] = this.turns.keys();
     if (this.turns.size > TURNS && oldest) this.turns.delete(oldest);
@@ -650,6 +660,31 @@ export class Tabs {
     if (!late || !turn.nth) return false;
     turn.since ??= Date.now();
     return Date.now() - turn.since < HOLDS_MS;
+  }
+  /** How those of its colleagues stand in this tab that an agent's step waits for by name. */
+  private waited(tabId: number, some: string[], me: BrowserAgent, turn: Turn): Waited {
+    const told = () =>
+      some.flatMap((by) => {
+        const log = (this.logs.get(tabId) ?? []).filter((one) => one.by === by && one.at > (turn.heard.get(by) ?? 0));
+        const run = log.at(-1)?.run;
+        const now = log.filter((one) => one.run === run);
+        const made = now.findIndex(({ said }) => !said);
+        return run && made >= 0 && now.slice(made).some(({ said }) => said && saidTo(me.name, said))
+          ? [{ by, run }]
+          : [];
+      });
+    const busy = () => {
+      const there = new Set(told().map(({ by }) => by));
+      return [...this.works].some(({ agentId, handle, feed, at }) => {
+        const here = this.grants.get(handle ?? "")?.tabId === tabId;
+        const left = feed.steps.slice(Math.max(0, at));
+        // How those stand that wait for somebody by name themselves, the server knows.
+        if (!here || !some.includes(agentId) || there.has(agentId) || Array.isArray(left[0]?.team)) return false;
+        const end = left.findIndex(({ team }) => team === true);
+        return end < 0 ? feed.open || left.length > 0 : left.slice(0, end).some(({ team }) => !team);
+      });
+    };
+    return { told: () => told().map(({ run }) => run), busy };
   }
   /** How many things the page says are wrong. */
   private async wrong(grant: Grant) {
@@ -705,10 +740,11 @@ export class Tabs {
     return `${around}${text}`;
   }
 
-  private log(grant: Grant, text: string) {
-    grant.acted = Date.now();
+  private log(grant: Grant, text: string, said?: string) {
+    const at = Date.now();
+    grant.acted = at;
     const log = this.logs.get(grant.tabId) ?? [];
-    log.push({ by: grant.agentId, name: grant.agent.name, text });
+    log.push({ by: grant.agentId, name: grant.agent.name, run: grant.run, text, said, at });
     this.logs.set(grant.tabId, log);
   }
 
@@ -734,7 +770,7 @@ export class Tabs {
   }
 
   private async step(
-    { offer, agent, approve, begin, active, step, find }: Context,
+    { offer, agent, approve, begin, active, step, find, wait: ask }: Context,
     one: PlanStep,
     current: string | undefined,
     { index, resume, coming, open, row }: StepPlace,
@@ -757,12 +793,23 @@ export class Tabs {
       };
     }
     if (one.team) {
-      const at = this.grants.get(current ?? "") ?? this.last(agentId);
+      const grant = this.grants.get(current ?? "") ?? this.last(agentId);
+      const at = grant?.agentId === agentId ? grant : undefined;
+      const some = Array.isArray(one.team) ? one.team : undefined;
       const seen =
-        at?.agentId === agentId
-          ? this.patiently(at, 0, active, () => inject(at.tabId, { kind: "waits", ...address(at) }, at.documentId))
-          : undefined;
+        at &&
+        this.patiently(at, 0, active, () =>
+          inject(at.tabId, { kind: "waits", some: !!some, ...address(at) }, at.documentId),
+        );
       const { text: brought } = (await seen?.catch(() => undefined)) ?? {};
+      if (some) {
+        const waited = at && this.waited(at.tabId, some, agent, turn);
+        const { said, over } = (await ask?.(index, waited)) ?? { said: "", over: true };
+        for (const id of some) turn.heard.set(id, Date.now());
+        // What comes after somebody's work can't be done before it.
+        if (!over) throw new Refusal(said);
+        return { answer: success(said) };
+      }
       // A call ends with a wait for all of them. One that only opened or added what its piece goes in has yet to begin.
       if (brought && /^\s*team\s*$/i.test(String(one.text)))
         return {
@@ -856,19 +903,23 @@ export class Tabs {
         const { text: words, ref } = command;
         const task: PageTask = { kind: "say", words, ref: on ? undefined : ref, on, among: one.in, ...address(grant) };
         const { text: at } = await inject(tabId, task, documentId);
-        this.log(grant, `says “${words}”${at ? ` at “${at.slice(0, 80)}”` : ""}`);
+        this.log(grant, `says “${words}”${at ? ` at “${at.slice(0, 80)}”` : ""}`, words);
         return done("Said.", words);
       }
       if ("ref" in command) {
         const { steps } = work.feed;
         /** What a step of the plan has behind it, as far as that is here. */
         const stands = (at: number) => {
-          // Its words and a wait for its colleagues need nothing of the page to stay as it is for it.
-          const left = steps.slice(at + 1).filter(({ team, action }) => !team && action !== "say");
+          const next = steps.slice(at + 1);
+          // Where it waits for a colleague, that one needs the page.
+          const till = next.findIndex(({ team }) => Array.isArray(team));
+          const now = till < 0 ? next : next.slice(0, till);
+          // Its words and a wait for all of them need nothing of the page to stay as it is for it.
+          const left = now.filter(({ team, action }) => !team && action !== "say");
           return {
             after: steps[at + 1]?.on ?? (open && !steps[at + 1] ? undefined : ""),
             behind: Math.max(0, steps.length - at - 1),
-            rest: left.length ? GOES_ON_MS.behind : open ? GOES_ON_MS.open : 0,
+            rest: left.length ? GOES_ON_MS.behind : open && till < 0 ? GOES_ON_MS.open : 0,
             looks: !open && left.every(({ action }) => LOOKING.has(action)),
           };
         };

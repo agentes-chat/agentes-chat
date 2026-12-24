@@ -243,7 +243,16 @@ class Session {
         agent,
         feed,
         find: (miss) => this.api.find(offer.id, miss),
-        wait: (step) => untilOver(() => this.api.wait(offer.id, step), active),
+        wait: (step, waited) =>
+          untilOver(
+            async () => {
+              const seen = await this.api.wait(offer.id, step, waited?.told() ?? []);
+              return { ...seen, over: seen.over && !waited?.busy() };
+            },
+            // Its answer has to get there in time.
+            () => active() && offer.expiresAt - Date.now() > 8_000,
+            () => (waited ? `${waited.told()} ${waited.busy()}` : ""),
+          ),
         tell: (answer) => {
           told = this.api.answer(offer.id, answer).catch(() => {});
         },
