@@ -1465,7 +1465,7 @@ function ChannelView({
     [t],
   );
   useChannelRealtime(org.id, channel.id, readable);
-  useNoAiAutoOpen(channel.id, isMember, chrome?.panel ? outerPanel : openAgentPanel);
+  useNoAiAutoOpen(channel.id, isMember);
 
   const channelAgents = useMemo(
     () =>
@@ -1950,6 +1950,8 @@ function ChannelView({
   const autoScrollUntil = useRef(0);
   // Where the last glide down was headed (its end then): the end moving past it is what the glide missed.
   const glideEnd = useRef(0);
+  // Until when the list lands at its end instead of gliding there (`toBottom`, sent from far up).
+  const landUntil = useRef(0);
   // The last wheel/touch/key/pointer on the list: scroll events without one are layout, not the person.
   const lastGesture = useRef(0);
   const markGesture = () => {
@@ -2148,7 +2150,8 @@ function ChannelView({
         return;
       }
     }
-    if (smooth && !reducedMotionRef.current && typeof el.scrollTo === "function") {
+    const lands = Date.now() < landUntil.current;
+    if (smooth && !lands && !reducedMotionRef.current && typeof el.scrollTo === "function") {
       autoScrollUntil.current = Date.now() + 600;
       glideEnd.current = el.scrollHeight - el.clientHeight;
       el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
@@ -2297,8 +2300,11 @@ function ChannelView({
   const previousLastKey = useRef(lastKey);
   // A glide down from far up, asked for (`toBottom`): it starts once the list is back to its latest page.
   const [leapAsked, setLeapAsked] = useState(0);
-  /** The person asked for the end (the round button, "Fim da resposta", a correction sent). */
-  const toBottom = (smooth = false) => {
+  /**
+   * The person asked for the end (the round button, "Fim da resposta", a correction sent). From far up, what they just
+   * sent (`sent`) is there at once: a glide would keep it under the fold for about a second.
+   */
+  const toBottom = (smooth = false, sent = false) => {
     const el = scroller.current;
     const glide = smooth && !reducedMotion && typeof el?.scrollTo === "function";
     // Far from the end, or away from the latest page, a glide would run through every row in the way, each drawn and
@@ -2311,6 +2317,7 @@ function ChannelView({
     markRead();
     setFar(false);
     if (leap) {
+      landUntil.current = sent ? Date.now() + 600 : 0;
       revealTo.current = null;
       anchor.current = null;
       setDrawnTop(null);
@@ -2388,6 +2395,11 @@ function ChannelView({
     markRead();
     stick.current = true;
     setHold(false);
+    if (Date.now() < landUntil.current) {
+      autoScrollUntil.current = 0;
+      el.scrollTop = el.scrollHeight;
+      return;
+    }
     el.scrollTop = el.scrollHeight - 2 * el.clientHeight;
     autoScrollUntil.current = Date.now() + 600;
     glideEnd.current = el.scrollHeight - el.clientHeight;
@@ -2901,7 +2913,7 @@ function ChannelView({
         });
       return;
     }
-    toBottom(true);
+    toBottom(true, true);
     setDraft("");
     const meta = localMeta(quote, quote ? dir.authorName(quote.author, quote.meta) : "", attached);
     setQuote(null);
@@ -2937,7 +2949,7 @@ function ChannelView({
   // at once like any message I send. The tabs read the latest handler, so they stay the same across keystrokes.
   const sendMediaNow = useRef<(media: MessageMedia) => void>(() => {});
   sendMediaNow.current = (media) => {
-    toBottom(true);
+    toBottom(true, true);
     const meta: Record<string, unknown> = {
       ...localMeta(quote, quote ? dir.authorName(quote.author, quote.meta) : "", []),
       media,
@@ -2982,7 +2994,7 @@ function ChannelView({
             const typed = draft.get().trim();
             const found = looksLikeApiKey(typed);
             const text = found ? "" : typed;
-            toBottom(true);
+            toBottom(true, true);
             setQuote(null);
             if (found) setKeyAsk({ text: typed, found });
             else if (text) setDraft("");
@@ -3318,7 +3330,7 @@ function ChannelView({
     seeRequest: (id) => seeAsk(id),
     requestCorrection: (message, text) => {
       const handle = message.author.type === "agent" ? dir.agentById.get(message.author.id ?? "")?.handle : undefined;
-      toBottom(true);
+      toBottom(true, true);
       send(
         handle ? `@${handle} ${text}` : text,
         thread ? thread.id : (message.threadId ?? null),
@@ -4980,6 +4992,7 @@ function StoppedLine({
         {owner && (
           <FailedRunFix
             code={workContinuable(message?.meta)?.code}
+            params={workContinuable(message?.meta)?.params}
             agentId={owner.agentId}
             className="ac-receipt__action"
           />
@@ -6111,7 +6124,9 @@ export const TimelineMessage = memo(function TimelineMessage({
                         : t("channel.runFailedNoReason", { agent: name }))}
                   </span>
                 </p>
-                {live.agentId && <FailedRunFix code={live.errorCode} agentId={live.agentId} />}
+                {live.agentId && (
+                  <FailedRunFix code={live.errorCode} params={live.errorParams} agentId={live.agentId} />
+                )}
                 <CloseButton onClick={() => dismissRun(live.runId)} />
               </div>
             )}
@@ -6648,7 +6663,7 @@ function ChannelDetails({
       searchLabel={t("channel.detailsSearch")}
       searchPlaceholder={t("channel.detailsSearch")}
       isEmpty={roster.isSuccess && shown.length === 0 && Boolean(needle)}
-      emptyText={t("channel.detailsEmpty", { q })}
+      emptyText={t("common.noMatch", { q })}
     >
       <p className="member-caption">
         {t(channel.visibility === "public" ? "channelMembers.captionOpen" : "channelMembers.caption")}
