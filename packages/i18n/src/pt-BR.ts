@@ -2329,8 +2329,16 @@ export const ptBR = {
         title: "Esperando você",
         help: "Aprovações, perguntas dos agentes, pedidos de ajuda no navegador",
       },
+      waitingEmail: {
+        title: "E-mail sobre aprovações esperando",
+        help: "Um e-mail quando aprovações esperam há horas",
+      },
       replies: { title: "Respostas dos agentes", help: "Quando um agente responde o que você pediu" },
       mentions: { title: "Menções e mensagens diretas", help: "Quando chamam você ou mandam mensagem" },
+      agentMentions: {
+        title: "Menções e mensagens de agentes",
+        help: "Quando um agente menciona você ou escreve primeiro, lembretes também",
+      },
       threads: { title: "Threads que você segue", help: "Respostas nas threads em que você escreveu ou que segue" },
       tasks: { title: "Tarefas", help: "Tarefa para você, comentários e quando muda de etapa" },
       routines: {
@@ -3256,6 +3264,7 @@ export const ptBR = {
     archivedCount_other: "{{count}} canais arquivados",
     archivedNone: "Nenhum canal arquivado para restaurar",
     archivedOn: "Arquivado em {{date}}",
+    deleteName: "Apagar #{{channel}}",
     restore: "Restaurar",
     restoreName: "Restaurar #{{channel}}",
     restored: "#{{channel}} voltou.",
@@ -5902,6 +5911,7 @@ export const ptBR = {
     endedPersonLeft: "{{person}} saiu do workspace antes de responder.",
     endedClosed: "Este pedido fechou antes da resposta. Peça de novo a {{agent}} se ainda precisar.",
     seeNewer: "Ver o pedido novo",
+    againBody: "@{{handle}} “{{title}}” expirou antes de eu responder. Peça de novo para mim.",
     computerAway:
       "O computador de {{agent}} não está respondendo agora. O pedido continua aberto até {{time}}. Tente de novo em instantes.",
     computerPaused: "O dono pausou o computador de {{agent}}. O pedido continua aberto até {{time}}.",
@@ -6643,7 +6653,7 @@ export const ptBR = {
       several_other: "Aprova os {{count}} e os próximos, com qualquer valor.",
       off: {
         level: "{{name}} está em Sempre perguntar.",
-        mail: "Ações de e-mail pedem o ok toda vez.",
+        mail: "E-mail pede o ok toda vez. Mude nas configurações da caixa, em Apps.",
         outside: "Veio de um webhook ou de um app integrado: vale só desta vez.",
         asked: "{{name}} pediu este ok de propósito.",
         once: "Este pedido vale só desta vez.",
@@ -8622,6 +8632,12 @@ export const ptBR = {
     unpin: "Desafixar",
     archive: "Arquivar",
     restore: "Restaurar",
+    archivedMany_one: "{{count}} memória arquivada.",
+    archivedMany_other: "{{count}} memórias arquivadas.",
+    restoredMany_one: "{{count}} memória restaurada.",
+    restoredMany_other: "{{count}} memórias restauradas.",
+    manyFailed_one: "{{count}} memória não mudou.",
+    manyFailed_other: "{{count}} memórias não mudaram.",
     actions: {
       decision: "Ações desta decisão",
       fact: "Ações deste fato",
@@ -10691,6 +10707,7 @@ export const ptBR = {
     },
   },
   routines: {
+    order: { next: "Próxima execução", used: "Mais usadas na semana" },
     resume: "Retomar",
     pause: "Pausar",
     edit: "Editar",
@@ -13574,6 +13591,7 @@ export const ptBR = {
     pcText: "rodar no PC do {{name}}",
     pcText_female: "rodar no PC da {{name}}",
     pcInsert: "rode no seu PC: ",
+    skillInsert: "use a skill “{{name}}” para ",
     /** The round "+" at the start of the message box and its menu (each item's name comes from elsewhere). */
     add: {
       button: "Adicionar",
@@ -16653,6 +16671,10 @@ export const ptBR = {
     loading: "Carregando repositórios…",
     unavailable: "Não deu para listar os repositórios agora. Tente de novo em instantes.",
     truncated: "Algumas contas têm repositórios demais para listar aqui: busque pelo nome.",
+    appOnly:
+      "Do GitHub, só aparecem aqui os repositórios onde o app agentes.chat está instalado. Para outros em que você trabalha, conecte uma conta do GitHub.",
+    appOnlyAsk:
+      "Do GitHub, só aparecem aqui os repositórios onde o app agentes.chat está instalado. Para outros em que você trabalha, peça a quem gerencia os apps para conectar uma conta do GitHub.",
     realTitle: "Os repositórios valem de verdade.",
     realText:
       "Fora da lista, o {{name}} não baixa nem envia código e não abre PR. Avisa no chat e mostra quem pode liberar.",
@@ -16796,7 +16818,6 @@ export const ptBR = {
       addAccount: "Adicionar outra conta",
       accountsText: "Cada conta tem quem usa e níveis próprios.",
       reconnect: "Reconectar",
-      replaceText: "Substitui o login atual. Quem usa continua igual.",
     },
     can: {
       github: {
@@ -18409,6 +18430,7 @@ export const ptBR = {
       refused: "O servidor não aceitou esses cabeçalhos. Confira os valores, ou conecte com uma chave de API.",
     },
     replace: "Substitui o login atual. Quem usa continua igual.",
+    replaceAccount: "Substitui o login de {{account}}. Quem usa continua igual.",
     replaceUnchecked: "Entre na mesma conta de antes. A gente não consegue conferir qual é, e quem usa continua igual.",
     newAccountUnchecked: "Entre numa conta que ainda não está conectada, a gente não consegue conferir.",
     addTitle: "Outra conta do {{name}}",
@@ -18969,6 +18991,10 @@ export const ptBR = {
     uploadVersion: "Enviar nova versão",
     uploadingVersion: "Enviando…",
     tooLarge: "“{{name}}” passa de {{max}}, o limite por arquivo.",
+    folderFull: "Esta pasta tem mais arquivos do que cabem aqui. Compacte em um .zip e adicione o .zip.",
+    folderEmpty: "Não há arquivos para adicionar nesta pasta.",
+    folderUnread:
+      "Não deu para ler tudo nesta pasta, então nada foi adicionado. Confira se os arquivos dela abrem no seu computador.",
     dropHint: "Solte para enviar ao Drive",
     previewLoading: "Carregando a prévia…",
     previewFailed: "Não deu para mostrar a prévia. Baixe o arquivo para abrir.",
@@ -21688,7 +21714,7 @@ export const ptBR = {
       usage: "As contas de IA do workspace, e quanto cada pessoa e agente usa.",
       audit: "O que os agentes fizeram fora da conversa e o que as pessoas mudaram.",
       import: "Traga agentes de outro app ou workspace, e leve este para onde quiser.",
-      billing: "O plano, o cartão e as faturas, numa página nossa fora do app.",
+      billing: "Troque o cartão, baixe faturas ou cancele na nossa página de cobrança.",
       media: "O que dá para mandar na conversa, e os GIFs e figurinhas dos agentes.",
       email: "Os endereços de email dos agentes.",
       voice: "Mensagens de voz nas conversas, e quem transforma a voz em texto.",

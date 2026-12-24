@@ -2247,6 +2247,10 @@
         "title": "Vous attend",
         "help": "Approbations, questions des agents, demandes d'aide dans le navigateur"
       },
+      "waitingEmail": {
+        "title": "E-mail sur les approbations en attente",
+        "help": "Un e-mail quand des approbations attendent depuis des heures"
+      },
       "replies": {
         "title": "Réponses des agents",
         "help": "Quand un agent répond à ce que vous avez demandé"
@@ -2254,6 +2258,10 @@
       "mentions": {
         "title": "Mentions et messages directs",
         "help": "Quand quelqu'un vous appelle ou vous envoie un message"
+      },
+      "agentMentions": {
+        "title": "Mentions et messages des agents",
+        "help": "Quand un agent vous mentionne ou vous écrit en premier, rappels compris"
       },
       "threads": {
         "title": "Fils que vous suivez",
@@ -3192,6 +3200,7 @@
     "archivedCount_other": "{{count}} canaux archivés",
     "archivedNone": "Aucun canal archivé à restaurer",
     "archivedOn": "Archivé le {{date}}",
+    "deleteName": "Supprimer #{{channel}}",
     "restore": "Restaurer",
     "restoreName": "Restaurer #{{channel}}",
     "restored": "#{{channel}} est de retour.",
@@ -5586,6 +5595,7 @@
     "endedPersonLeft": "{{person}} a quitté l'espace de travail avant de répondre.",
     "endedClosed": "Cette demande a été fermée avant toute réponse. Redemandez à {{agent}} si vous en avez encore besoin.",
     "seeNewer": "Voir la demande plus récente",
+    "againBody": "@{{handle}} « {{title}} » a expiré avant ma réponse. Redemande-le-moi.",
     "computerAway": "L'ordinateur de {{agent}} ne répond pas pour le moment. Cette demande reste ouverte jusqu'à {{time}}. Réessayez dans un instant.",
     "computerPaused": "L'ordinateur de {{agent}} est mis en pause par son propriétaire. Cette demande reste ouverte jusqu'à {{time}}.",
     "insecureContext": "Cette page n'est pas ouverte en https, le navigateur ne verrouille donc pas la clé. Ouvrez-la en https:// (ou localhost).",
@@ -6281,7 +6291,7 @@
       "several_other": "Approuve ces {{count}} demandes et les suivantes, avec n'importe quelles valeurs.",
       "off": {
         "level": "{{name}} est en mode Toujours demander.",
-        "mail": "Les actions d'e-mail demandent votre accord à chaque fois.",
+        "mail": "L'e-mail demande votre accord à chaque fois. Changez-le dans les réglages de la boîte mail, dans Applications.",
         "outside": "Vient d'un webhook ou d'une app intégrée : cette fois seulement.",
         "asked": "{{name}} a demandé cet accord exprès.",
         "once": "Cette demande vaut pour cette fois seulement.",
@@ -8179,6 +8189,15 @@
     "unpin": "Désépingler",
     "archive": "Archiver",
     "restore": "Restaurer",
+    "archivedMany_one": "{{count}} souvenir archivé.",
+    "archivedMany_many": "{{count}} souvenirs archivés.",
+    "archivedMany_other": "{{count}} souvenirs archivés.",
+    "restoredMany_one": "{{count}} souvenir restauré.",
+    "restoredMany_many": "{{count}} souvenirs restaurés.",
+    "restoredMany_other": "{{count}} souvenirs restaurés.",
+    "manyFailed_one": "{{count}} souvenir n'a pas changé.",
+    "manyFailed_many": "{{count}} souvenirs n'ont pas changé.",
+    "manyFailed_other": "{{count}} souvenirs n'ont pas changé.",
     "actions": {
       "decision": "Actions pour cette décision",
       "fact": "Actions pour ce fait",
@@ -10223,6 +10242,10 @@
     }
   },
   "routines": {
+    "order": {
+      "next": "Prochaine exécution",
+      "used": "Les plus utilisées cette semaine"
+    },
     "resume": "Reprendre",
     "pause": "Mettre en pause",
     "edit": "Modifier",
@@ -13148,6 +13171,7 @@
     "pcText": "exécuter sur le PC de {{name}}",
     "pcText_female": "exécuter sur le PC de {{name}}",
     "pcInsert": "exécutez ceci sur votre PC : ",
+    "skillInsert": "utilisez la compétence « {{name}} » pour ",
     "add": {
       "button": "Ajouter",
       "tipAttach": "joindre",
@@ -16092,6 +16116,8 @@
     "loading": "Chargement des dépôts…",
     "unavailable": "Impossible de lister les dépôts pour l'instant. Réessayez dans un instant.",
     "truncated": "Certains comptes ont trop de dépôts pour les lister ici : cherchez par nom.",
+    "appOnly": "Pour GitHub, seuls les dépôts où l'application agentes.chat est installée apparaissent ici. Pour les autres auxquels vous participez, connectez un compte GitHub.",
+    "appOnlyAsk": "Pour GitHub, seuls les dépôts où l'application agentes.chat est installée apparaissent ici. Pour les autres auxquels vous participez, demandez à la personne qui gère les applications de connecter un compte GitHub.",
     "realTitle": "Les dépôts sont appliqués.",
     "realText": "Hors de la liste, {{name}} ne télécharge ni n'envoie de code et n'ouvre pas de PR. Il le dit dans le chat et montre qui peut l'autoriser.",
     "realText_female": "Hors de la liste, {{name}} ne télécharge ni n'envoie de code et n'ouvre pas de PR. Elle le dit dans le chat et montre qui peut l'autoriser.",
@@ -16229,8 +16255,7 @@
       "can": "Ce que les agents pourront faire",
       "addAccount": "Ajouter un autre compte",
       "accountsText": "Chaque compte a ses propres agents et niveaux.",
-      "reconnect": "Reconnecter",
-      "replaceText": "Remplace la connexion actuelle. Ceux qui l'utilisent restent les mêmes."
+      "reconnect": "Reconnecter"
     },
     "can": {
       "github": {
@@ -18120,6 +18145,7 @@
       "refused": "Le serveur n'a pas accepté ces en-têtes. Vérifiez leurs valeurs, ou connectez-le avec une clé API."
     },
     "replace": "Remplace la connexion actuelle. Ceux qui l'utilisent restent les mêmes.",
+    "replaceAccount": "Remplace la connexion de {{account}}. Ceux qui l'utilisent restent les mêmes.",
     "replaceUnchecked": "Connectez-vous au même compte qu'avant. Nous ne pouvons pas vérifier lequel c'est, et ceux qui l'utilisent restent les mêmes.",
     "newAccountUnchecked": "Connectez-vous à un compte qui n'est pas encore connecté, nous ne pouvons pas le vérifier.",
     "addTitle": "Un autre compte {{name}}",
@@ -18741,6 +18767,9 @@
     "uploadVersion": "Importer une nouvelle version",
     "uploadingVersion": "Importation…",
     "tooLarge": "« {{name}} » dépasse {{max}}, la limite par fichier.",
+    "folderFull": "Ce dossier contient plus de fichiers qu'il n'y a de place ici. Compressez-le en .zip et ajoutez le .zip.",
+    "folderEmpty": "Il n'y a aucun fichier à ajouter dans ce dossier.",
+    "folderUnread": "Impossible de tout lire dans ce dossier, donc rien n'a été ajouté. Vérifiez que ses fichiers s'ouvrent sur votre ordinateur.",
     "dropHint": "Déposez pour importer dans le Drive",
     "previewLoading": "Chargement de l'aperçu…",
     "previewFailed": "Impossible d'afficher l'aperçu. Téléchargez le fichier pour l'ouvrir.",
@@ -21326,7 +21355,7 @@
       "usage": "Les comptes IA de l'espace de travail, et ce que chaque personne et chaque agent utilisent.",
       "audit": "Ce que les agents ont fait hors de la conversation et ce que les gens ont changé.",
       "import": "Importez des agents d'une autre app ou d'un autre espace, ou emportez celui-ci.",
-      "billing": "Le forfait, la carte et les factures, sur une page à nous hors de l'app.",
+      "billing": "Changez de carte, récupérez vos factures ou résiliez sur notre page de facturation.",
       "media": "Ce qu'on peut envoyer dans une conversation, et les GIF et stickers des agents.",
       "email": "Les adresses e-mail propres aux agents.",
       "voice": "Les messages vocaux dans les conversations, et qui transforme la voix en texte.",
