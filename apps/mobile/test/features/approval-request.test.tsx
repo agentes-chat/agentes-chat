@@ -152,12 +152,12 @@ describe("deciding a request", () => {
     expect(asked(state, "approvals.approve")).toEqual([]);
   });
 
-  test("Always approve waits behind the ⋯, and Approve alone never carries it", async () => {
+  test("Always approve goes with the approval only when it is turned on", async () => {
     const always = async (turnOn: boolean) => {
       const request = merge({ approveAlways: { tool: "github_merge_pull_request", actions: [] } });
       const { state } = await show(<Sheet id="merge" />, { state: withApprovals(request) });
-      if (turnOn) await press("More options");
-      await press(turnOn ? /^Always approve/ : "Approve");
+      if (turnOn) await press(/^Always approve/);
+      await press("Approve");
       return asked(state, "approvals.approve").map((args) => args[3]);
     };
     expect(await always(true)).toEqual([true]);
