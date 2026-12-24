@@ -640,7 +640,8 @@ export function chromeVersion(exe: string, platform: string = process.platform):
  * itself, which Chrome reads at its next start as a crash and asks to restore
  * its pages in a bubble people watching the agent's screen see: that bubble
  * stays off (`--hide-crash-restore-bubble`, and a clean exit written in the
- * profile before each start, `prepareProfile`).
+ * profile before each start, `prepareProfile`). The Translate bubble is off for
+ * the same people: it covers part of any page in another language.
  */
 export const CHROME_ARGS = [
   "--no-first-run",
@@ -650,7 +651,7 @@ export const CHROME_ARGS = [
   "--disable-updater-scheduler",
   "--disable-search-engine-choice-screen",
   "--force-prefers-reduced-motion",
-  "--disable-features=SigninPromoOnAvatarPill,MacAppCodeSignClone",
+  "--disable-features=SigninPromoOnAvatarPill,MacAppCodeSignClone,Translate",
   "--restore-last-session",
   "--enable-unsafe-swiftshader",
   "--hide-crash-restore-bubble",
