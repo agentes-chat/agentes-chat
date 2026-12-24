@@ -4789,6 +4789,7 @@
     "sentTeam": "Verzoek gestuurd naar wie voor {{name}} zorgt. {{name}} antwoordt hier als het mag.",
     "denied": "{{name}} antwoordt niet op dit bericht.",
     "composer": "{{name}} antwoordt je nog niet. Na het versturen kun je vragen om te praten.",
+    "nobodyHere": "Geen agent hier antwoordt je nog. Noem er een om te zien waarom.",
     "requestTitle": "{{person}} wil met {{name}} praten",
     "requestSub": "Nog niet bij ‘Wie mag praten’.",
     "once": "Deze keer antwoorden",
@@ -9924,6 +9925,8 @@
     "activity": "Activiteit",
     "noActivity": "Nog niets.",
     "discussion": "Gesprek",
+    "unreadElsewhere_one": "{{count}} taak met ongelezen berichten staat hier niet.",
+    "unreadElsewhere_other": "{{count}} taken met ongelezen berichten staan hier niet.",
     "conversation": {
       "button": "Gesprek",
       "toggle_one": "Gesprek, {{count}} bericht",
@@ -22487,6 +22490,7 @@
       "call_meeting": "{{name}}: externe vergadering",
       "meeting_invite": "{{name}}: uitnodiging voor een vergadering",
       "call_voice_capped": "De spreektijd voor deze maand is op. De agents in dit gesprek luisteren verder, maken notities en antwoorden hier in de chat. De stem komt terug op {{date}}.",
+      "call_missed": "Gemiste oproep",
       "routine_declined": "Oké, deze keer voer ik hem niet uit. Hij draait weer {{when}}.",
       "routine_declinedNoNext": "Oké, deze keer voer ik hem niet uit.",
       "lodi_slowed": "Ik merkte dat de dagelijkse samenvattingen je niet helpen, dus ik schrijf minder vaak. Als er iets is dat jou nodig heeft, zeg ik het je nog steeds dezelfde dag.",
@@ -27780,6 +27784,10 @@
       "removed": "Je bent uit het gesprek gehaald.",
       "again": "Opnieuw bellen",
       "joinHere": "Hier deelnemen"
+    },
+    "missed": {
+      "noAnswer": "Geen antwoord",
+      "callBack": "Terugbellen"
     },
     "problem": {
       "micBlocked": "Je microfoon is geblokkeerd voor deze site. Sta hem toe in de site-instellingen van je browser en probeer het opnieuw.",
