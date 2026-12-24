@@ -57,7 +57,8 @@ export const OWN_HOLD = "own-hold";
 /**
  * False while a finger holds a `HoldButton`. A message row's own hold (`useMessageHold`, a gesture that starts at
  * 380 ms) is on only while this is true: otherwise it took the finger from an approval's 700 ms hold inside the message
- * and opened the message's menu instead, on iOS and Android alike.
+ * and opened the message's menu instead, on iOS and Android alike. Turned off with the finger down, an iPhone's went on
+ * to its time all the same (`patches/react-native-gesture-handler@3.3.0.patch`).
  */
 export const holdFree = makeMutable(true);
 

@@ -208,7 +208,8 @@ export function useMessageHold({
   const presses = !reduced;
   const config = useMemo(
     (): PanGestureConfig => ({
-      // A finger on a control's own hold inside the row (hold to approve) turns it off until it lifts.
+      // A finger on a control's own hold inside the row (hold to approve) turns it off until it lifts. That takes the
+      // phone a moment, and nothing of the message answers the finger meanwhile (`holdFree`, below).
       enabled: on ? holdFree : false,
       activateAfterLongPress: HOLD_DELAY,
       maxPointers: 1,
@@ -222,12 +223,13 @@ export function useMessageHold({
         pressRest.value = withDelay(
           PRESS_AFTER,
           withTiming(1, { duration: 0 }, (rested) => {
-            if (rested && pressTurn.value === turn) scheduleOnRN(press, turn, x, y);
+            if (rested && holdFree.value && pressTurn.value === turn) scheduleOnRN(press, turn, x, y);
           }),
         );
       },
       onActivate: (e) => {
         "worklet";
+        if (!holdFree.value) return;
         pressTurn.value = 0;
         holdFinger.value = {
           x: e.absoluteX,

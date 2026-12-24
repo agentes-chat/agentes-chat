@@ -484,13 +484,17 @@ describe("a finger on a message", () => {
     const [merge] = state.approvals;
     if (merge)
       Object.assign(merge, { tool: "run_workflow", scope: "github:actions.run", title: "Run deploy workflow" });
-    await openChat({ state });
+    await openChat({ state, over: <HoldMenu /> });
     const button = toPress("Hold to approve");
     const own = holdOf(button);
     const waits = () => own?.enabled.get() === false;
     // Not even with the app too busy to hear of the press: it would open the message's menu over the hold.
     const finger = await rest(button, 700);
     expect([finger.taker, waits()]).toEqual([null, true]);
+    // Nor when it is told its time is up all the same, as an iPhone's was, turned off with the finger down.
+    await act(async () => own?.onActivate({ absoluteX: 0, absoluteY: 0 }));
+    await pass();
+    expect(on().queryByLabelText("Close")).toBeNull();
     await finger.lift();
     expect(waits()).toBe(false);
     await rest(button, 700);

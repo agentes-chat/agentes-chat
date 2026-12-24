@@ -106,3 +106,15 @@ held by `test/features/message-hold.test.ts`.
 - From Android 12 on the system blurs the app's screens as they are drawn, on its own thread, more as the menu comes in
   (`HoldBehind`, React Native's `filter`). Nothing is asked of them while no message is held.
 - An older Android has no such blur: there the veil alone stands between the menu and the conversation, deeper.
+
+## Addendum (2026-12-24): a control's own hold keeps the finger
+
+- A request that asks for a hold ("Hold to approve", 700 ms) sits inside a message whose own hold takes 380 ms: the
+  menu opened halfway through and the approval was lost. While a finger is on such a control the message's hold is off
+  (`holdFree`, `ui/HoldButton.tsx`), turned off on the UI thread where the finger lands, so a busy app doesn't let the
+  message win either. The message gives no sign of its own hold meanwhile.
+- Android ends a gesture turned off with the finger down. On an iPhone `react-native-gesture-handler` 3.3.0's pan that
+  waits for a long press went on waiting and said it was active all the same, so the message sank and its menu opened
+  over the hold. A patch ends it there (`patches/react-native-gesture-handler@3.3.0.patch`). Drop it when the library's
+  own does.
+- A plain button of a request held for longer than a tap still opens the message's menu.

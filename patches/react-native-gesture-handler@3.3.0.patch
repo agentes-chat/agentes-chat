@@ -1,0 +1,24 @@
+diff --git a/apple/Handlers/RNPanHandler.m b/apple/Handlers/RNPanHandler.m
+index e67d02c..f45abce 100644
+--- a/apple/Handlers/RNPanHandler.m
++++ b/apple/Handlers/RNPanHandler.m
+@@ -314,6 +314,19 @@
+ #endif
+ }
+ 
++#if !TARGET_OS_OSX
++// agentes: turned off with a finger down, a pan that waits for a long press ends there, as Android's does. UIKit only
++// takes the touch away from one that hasn't begun, with no reset: its wait went on, and when its time came it said it
++// was active all the same.
++- (void)setEnabled:(BOOL)enabled
++{
++  [super setEnabled:enabled];
++  if (!enabled && !isnan(_activateAfterLongPress)) {
++    [self reset];
++  }
++}
++#endif
++
+ - (void)updateHasCustomActivationCriteria
+ {
+   _hasCustomActivationCriteria = !isnan(_minDistSq) || !isnan(_minVelocityX) || !isnan(_minVelocityY) ||
