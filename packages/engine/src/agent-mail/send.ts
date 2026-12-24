@@ -448,13 +448,7 @@ export async function saysTheSame(db: Executor, threadId: string, to: string, te
   const [last] = await db
     .select({ text: agentMailItems.text })
     .from(agentMailItems)
-    .where(
-      and(
-        eq(agentMailItems.threadId, threadId),
-        OUTGOING,
-        sql`${to} = any(${recipientsSql})`,
-      ),
-    )
+    .where(and(eq(agentMailItems.threadId, threadId), OUTGOING, sql`${to} = any(${recipientsSql})`))
     .orderBy(desc(agentMailItems.at))
     .limit(1);
   return last?.text === text;

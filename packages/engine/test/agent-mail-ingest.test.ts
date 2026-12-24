@@ -735,7 +735,10 @@ describe("no answer", () => {
     await w.f.db
       .insert(agentMailItems)
       .values(
-        Array.from({ length: MAIL_LIMITS.runsByOutsider - 1 }, () => ({ ...row, providerEmailId: crypto.randomUUID() })),
+        Array.from({ length: MAIL_LIMITS.runsByOutsider - 1 }, () => ({
+          ...row,
+          providerEmailId: crypto.randomUUID(),
+        })),
       );
     expect(await heardAs({ from: leo.email })).toBe("none: limit");
     expect(await heardAs({ from: RUI })).toBe("outsider");

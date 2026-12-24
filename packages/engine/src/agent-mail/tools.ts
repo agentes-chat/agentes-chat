@@ -1,14 +1,7 @@
 import { AgentMailError, FileTooLargeError, MailAuthError, MailError } from "@agenteschat/adapters";
 import { and, desc, type Executor, eq, gte, ne, or, type SQL, schema, sql } from "@agenteschat/db";
 import type { ArtifactDeps } from "../artifacts";
-import {
-  mailFed,
-  mailWriterLeft,
-  type RunAuthority,
-  runAuthorityById,
-  strangerMail,
-  UUID,
-} from "../authority";
+import { mailFed, mailWriterLeft, type RunAuthority, runAuthorityById, strangerMail, UUID } from "../authority";
 import { sha256 } from "../crypto";
 import { saveMailAttachment } from "../mail/attachment";
 import { mailDetail, withoutReplyPrefix } from "../mail/preview";

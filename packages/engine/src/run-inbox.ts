@@ -525,9 +525,7 @@ export async function heldHereIds(
     .select({ id: approvals.id, runId: approvals.runId })
     .from(approvals)
     .innerJoin(agentRuns, eq(agentRuns.id, approvals.runId))
-    .where(
-      and(heldHereWhere(run), eq(approvals.channelId, run.channelId), lt(approvals.createdAt, run.createdAt)),
-    )
+    .where(and(heldHereWhere(run), eq(approvals.channelId, run.channelId), lt(approvals.createdAt, run.createdAt)))
     .limit(50);
   return (await forSameReader(db, run, rows)).map((r) => r.id);
 }
@@ -549,9 +547,7 @@ export async function heldHere(
     .from(approvals)
     .innerJoin(agentRuns, eq(agentRuns.id, approvals.runId))
     // The card of a run in a room no person opens is in the DM of who decides.
-    .where(
-      and(heldHereWhere(run), or(eq(approvals.channelId, run.channelId), eq(agentRuns.channelId, run.channelId))),
-    )
+    .where(and(heldHereWhere(run), or(eq(approvals.channelId, run.channelId), eq(agentRuns.channelId, run.channelId))))
     .orderBy(asc(approvals.createdAt))
     .limit(50);
   const rows = (await forSameReader(db, run, held)).slice(0, 10);

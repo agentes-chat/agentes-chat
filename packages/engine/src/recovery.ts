@@ -288,7 +288,8 @@ async function resume(db: Database, run: AgentRun, at: SweepTime, ran: string[],
       // would be done twice.
       const t = run.transcript as unknown as Transcript | null;
       const prev = t?.interruptedTurn;
-      const asked = prev?.prompt ?? t?.turnPrompt ?? (await getMessage(tx, run.orgId, run.triggerMessageId))?.body ?? "";
+      const asked =
+        prev?.prompt ?? t?.turnPrompt ?? (await getMessage(tx, run.orgId, run.triggerMessageId))?.body ?? "";
       const turn: Transcript["interruptedTurn"] = {
         prompt: unknown.length > 0 ? `${asked}\n\n${outcomeUnknown(unknown)}` : asked,
         executed: [...new Set([...(prev?.executed ?? []), ...ran])],
