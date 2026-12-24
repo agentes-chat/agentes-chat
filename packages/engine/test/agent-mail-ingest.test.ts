@@ -732,14 +732,12 @@ describe("no answer", () => {
     const [first] = await w.items();
     if (!first) throw new Error("no item");
     const { id: _, ...row } = first;
-    await w.f.db
-      .insert(agentMailItems)
-      .values(
-        Array.from({ length: MAIL_LIMITS.runsByOutsider - 1 }, () => ({
-          ...row,
-          providerEmailId: crypto.randomUUID(),
-        })),
-      );
+    await w.f.db.insert(agentMailItems).values(
+      Array.from({ length: MAIL_LIMITS.runsByOutsider - 1 }, () => ({
+        ...row,
+        providerEmailId: crypto.randomUUID(),
+      })),
+    );
     expect(await heardAs({ from: leo.email })).toBe("none: limit");
     expect(await heardAs({ from: RUI })).toBe("outsider");
   });
