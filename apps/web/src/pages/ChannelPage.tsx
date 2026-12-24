@@ -31,6 +31,7 @@ import {
   codeSessionNoticeOf,
   codeSuggestionOf,
   codingAcknowledged,
+  codingRefsOf,
   codingRoot,
   codingTaskId,
   codingUpdateLabel,
@@ -395,9 +396,14 @@ import { CorrectionAsk } from "@/components/CorrectionAsk";
 import { type ChannelActions, ChannelActionsContext, useChannelActions } from "@/components/channel-actions";
 import { CodeSessionLinkCard } from "@/components/code/CodeSessionLinkCard";
 import { CodeSuggestionCard } from "@/components/code/CodeSuggestionCard";
-import { CodingDetailsButton } from "@/components/code/CodingSideSection";
+import { CodingRef } from "@/components/code/CodingRef";
 import { CodingTaskCard } from "@/components/code/CodingTaskCard";
-import { CodingNextAction, CodingOrigin, CodingSessionIdentity } from "@/components/code/CodingThread";
+import {
+  CodingDetailsButton,
+  CodingNextAction,
+  CodingOrigin,
+  CodingSessionIdentity,
+} from "@/components/code/CodingThread";
 import {
   isPhoneCapture,
   PhoneMediaLine,
@@ -526,6 +532,7 @@ import { useMentionSearch } from "@/hooks/useMentionSearch";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useAgentLines } from "@/hooks/usePresence";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
+import { useSessionSearch } from "@/hooks/useSessionSearch";
 import { useSearchCarry } from "@/hooks/useWorkspaceSearch";
 import { TYPED_VALUES } from "@/i18n";
 import { Trans } from "@/i18n/Trans";
@@ -746,6 +753,7 @@ function DraftComposer({
   longNotice,
   onTyped,
   header,
+  mentions,
   ...props
 }: Omit<ComposerProps, "value" | "onChange" | "sendBlocked" | "notice"> & {
   draft: DraftStore;
@@ -760,9 +768,11 @@ function DraftComposer({
   const finishing = handed !== undefined && /:\s*$/.test(handed) && text === handed;
   const tooLong = tooLongToSend(text);
   const locked = useLockedMentions(text);
+  const sessions = useSessionSearch(text);
   return (
     <Composer
       {...props}
+      mentions={mentions && { ...mentions, search: (q) => [...mentions.search(q), ...sessions(q)] }}
       header={
         header || (finishing ? finishingHint : locked.length > 0 ? <TalkComposerHint agents={locked} /> : undefined)
       }
@@ -5605,6 +5615,9 @@ export const TimelineMessage = memo(function TimelineMessage({
           @{everyoneWord(i18n.language)}
         </Mention>
       );
+    // A session of someone's coding app, by the name it had when the message was written.
+    const session = codingRefsOf(m.meta)?.[handle.toLowerCase()];
+    if (session) return <CodingRef key={key} id={session} handle={handle} readOnly={readOnly} />;
     const a = dir.agentByHandle.get(handle.toLowerCase());
     const p = a ? undefined : dir.memberByHandle.get(handle.toLowerCase());
     if (!a && !p) return `@${handle}`;
@@ -5695,15 +5708,7 @@ export const TimelineMessage = memo(function TimelineMessage({
   const acknowledgement = codingAcknowledged(m);
   const codingCard = coding && !acknowledgement;
   const codingEntry = coding && (
-    <CodingTaskCard
-      agent={name}
-      key={coding}
-      id={coding}
-      message={m}
-      fallback={body}
-      readOnly={readOnly}
-      thread={ownThread}
-    />
+    <CodingTaskCard key={coding} id={coding} message={m} fallback={body} readOnly={readOnly} />
   );
   const codeSuggestion = m.author.type === "agent" && !m.local ? codeSuggestionOf(meta) : null;
   // Preparing the mission's copy of the project failed (ADR 0044): the card with "Tentar de novo".
