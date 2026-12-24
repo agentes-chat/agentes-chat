@@ -148,7 +148,7 @@ export const ActionRowsWithBody: Story = {
 export const ActionRowsDense: Story = {
   name: "Dense action rows",
   render: () => (
-    <div style={{ display: "grid", gap: 24 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 24 }}>
       {[720, 320].map((width) => (
         <div key={width} style={{ containerType: "inline-size", width, maxWidth: "100%" }}>
           <MediaRowButton

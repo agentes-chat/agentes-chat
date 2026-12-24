@@ -16958,9 +16958,6 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
   --mediarow-face: 24px;
   column-gap: var(--space-2);
 }
-.ac-mediarow--dense {
-  row-gap: var(--space-1);
-}
 /* A button with its plate, a select or a segmented control ending the name's line: the line's axis is its middle, so it
    keeps the row's padding above and below. */
 .ac-mediarow:has(> .ac-mediarow__end :is(.ac-btn--sm:not(.ac-btn--ghost), .ac-select, .ac-seg)) {
@@ -17123,6 +17120,12 @@ html:not([data-pointer]) .ac-mediarow--button:focus-visible {
 .ac-mediarow--beside:has(> .ac-mediarow__end > .ac-chip) > :is(.ac-mediarow__head, .ac-mediarow__end) {
   /* The chip's height (`.ac-chip`). */
   line-height: 22px;
+}
+.ac-mediarow--dense {
+  row-gap: var(--space-1);
+}
+.ac-mediarow--dense > .ac-mediarow__body {
+  gap: var(--space-1);
 }
 @container (max-width: 599px) {
   .ac-mediarow--dense > .ac-mediarow__head {
