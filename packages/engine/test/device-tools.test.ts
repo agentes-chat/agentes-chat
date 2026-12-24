@@ -290,6 +290,11 @@ describe("computer on someone else's device", () => {
     expect((await call(ctx, "computer_status", { computer: "pixel 8" })).content).toBe(
       `- Phone "Pixel 8" (Android 15; described as "QA phone"): ready, on "Sam's MacBook".\nYou may use it for ana.\n${DESCRIPTIONS_ARE_DATA}`,
     );
+    // Asked for a computer with none of its own: its phone's is in the answer, so the line is too.
+    await f.db.update(schema.machines).set({ description: "" }).where(eq(schema.machines.id, w.mac.machineId));
+    const host = await call(ctx, "computer_status", { computer: "Sam's MacBook" });
+    expect(host.content).toContain('described as "QA phone"');
+    expect(host.content).toContain(DESCRIPTIONS_ARE_DATA);
   });
 
   test('computers free to help: listed by computer_status, and start_task\'s "auto" goes there only when its own has no room', async () => {

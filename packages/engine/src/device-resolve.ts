@@ -779,7 +779,11 @@ export async function devicesForRequester(
         ? `- Phone ${phoneLine(phone, people)}, on "${phone.host.name}".`
         : "";
     const may = (computer ?? phone)?.mayUse;
-    const described = (computer ?? phone)?.description ? `\n${DESCRIPTIONS_ARE_DATA}` : "";
+    // A computer's line carries its phones' descriptions too.
+    const described =
+      (computer ?? phone)?.description || computer?.phones.some((p) => p.description)
+        ? `\n${DESCRIPTIONS_ARE_DATA}`
+        : "";
     return {
       text: "",
       only: {
