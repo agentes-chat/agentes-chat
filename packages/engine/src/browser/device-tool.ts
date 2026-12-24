@@ -59,14 +59,15 @@ type Snapshot = BrowserHold & { deviceId: string; tab?: string };
 /** Said when it is answered with its steps still being done. */
 const GOING =
   "Your lines are sure to be done, and are being done now. Write your next ones at once: they follow these, and none of these is written again. To take one back, set NAME = off. Never wait or read to see them done: you hear before you end if one came to nothing.";
+/** What the turn's last words are: "a few words" alone were notes on the work, at times not in the person's language. */
+const REPLY = "your reply to the person: one sentence, in their language, on what you yourself made";
 /** Said when a call ends in a wait for the colleagues. */
-const TOGETHER =
-  "Go by the whole as it is now, what is still being done included. In one more call make yours fit it, add what it still lacks and do your part of what the person asked for at the end. Then end in a few words.";
+const TOGETHER = `Go by the whole as it is now, what is still being done included. In one more call make yours fit it, add what it still lacks and do your part of what the person asked for at the end. Then end with ${REPLY}.`;
 /** Said from the call after that on. */
-const DONE = "You had your look at the whole. End in a few words, unless something in it is wrong.";
+const DONE = `You had your look at the whole. Unless something in it is wrong, end now with ${REPLY}.`;
 /** Said after either, when some of its own steps are among what is still being done. */
 const SURE =
-  "What is still being done is sure to be: never write it again, nor wait for it. To take one of those back, set NAME = off.";
+  "What is still being done is sure to be, and counts as done: never write it again, nor wait for it. To take one of those back, set NAME = off.";
 
 const RISK_WORDS = {
   payment: "Pay or commit money",
