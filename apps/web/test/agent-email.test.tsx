@@ -668,7 +668,7 @@ test("a domain whose email goes elsewhere says so once, in its field, and the na
 
 test("a domain says what really happened to it: broken, lost, never finished or let go", async () => {
   const said = {
-    conflict: "gets this domain's email first",
+    conflict: "this domain's email doesn't reach your agents",
     broken: "new email to this domain doesn't arrive",
     lost: "No record brings it back",
     expired: "weren't all found in 3 days",
@@ -712,8 +712,6 @@ test("a record to remove is what the dialog asks for, and it stands before the o
   await click(button(/^agents\.example\.org/));
   const dialog = screen().getByRole("dialog", { name: "Remove the other MX record of agents.example.org" });
   expect(dialog.textContent).not.toContain("Add these records");
-  const states = [...dialog.querySelectorAll(".email-record")].map((r) => r.textContent ?? "");
-  expect(states[0]).toContain("Remove its MX record.");
   // Its value is the one to remove, never ours, and there is nothing to copy.
   const [other, ...found] = [...dialog.querySelectorAll<HTMLElement>(".email-record")];
   expect(other?.querySelector(".email-record__facts")?.textContent).toContain("mx.other.example.net");
@@ -774,7 +772,7 @@ test("another server's record stands apart from ours still to add, and only the 
     change: (mail) => void mail.domain.show("brokenConflict", "agents.example.org"),
   });
   await click(button(/^agents\.example\.org/));
-  const broken = screen().getByRole("dialog", { name: "agents.example.org stopped working" });
+  const broken = screen().getByRole("dialog", { name: "Remove the other MX record of agents.example.org" });
   expect(broken.textContent).toContain("Remove it where you manage example.org");
   expect(broken.textContent).not.toContain("inbound.mail.example.net");
 });

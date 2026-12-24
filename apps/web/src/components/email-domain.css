@@ -44,7 +44,8 @@
 }
 .email-record__state {
   display: grid;
-  place-items: center;
+  /* On the line of the name and the value under it. */
+  place-items: center start;
   color: var(--faint);
 }
 .email-record__state[data-state="found"] {

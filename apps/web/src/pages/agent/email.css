@@ -67,6 +67,9 @@ html:not([data-pointer]) :is(.agp-mail__address, .agp-mail__who, .agp-mail__asks
   color: var(--ink);
   text-decoration: none;
 }
+.agp-mail__note:not(:last-child) {
+  padding-block-end: 0;
+}
 .agp-mail__note > div,
 .agp-mail__asks > span {
   flex: 1;

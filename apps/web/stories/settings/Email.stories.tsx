@@ -93,6 +93,8 @@ export const DomainRecordsLink: StoryObj = domainAt("pending", ["dns1.registrar-
 export const DomainProof: StoryObj = domainAt("proof");
 /** Another mail server is in front of the domain's own record. */
 export const DomainConflict: StoryObj = domainAt("conflict");
+/** The same with ours still to add. */
+export const DomainConflictMissing: StoryObj = domainAt("conflictMissing", ["ada.ns.cloudflare.com"]);
 export const DomainReady: StoryObj = domainAt("ready");
 export const DomainMoving: StoryObj = domainAt("moving");
 export const DomainUsed: StoryObj = domainAt("used");

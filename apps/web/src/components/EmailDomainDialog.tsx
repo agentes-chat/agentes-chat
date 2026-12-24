@@ -144,15 +144,11 @@ export function EmailDomainDialog({
     const { remove, add } = recordsLeft(records);
     // Only another server's record is in the way.
     const conflict = remove.length > 0 && add.every((r) => r.optional);
-    const [title, text] =
-      stage === "broken"
-        ? ([
-            "brokenTitle",
-            conflict ? "conflictText" : receivesNothing(records) ? "brokenReceiveText" : "brokenText",
-          ] as const)
-        : conflict
-          ? (["conflictTitle", "conflictText"] as const)
-          : (["title", "text"] as const);
+    const [title, text] = conflict
+      ? (["conflictTitle", "conflictText"] as const)
+      : stage === "broken"
+        ? (["brokenTitle", receivesNothing(records) ? "brokenReceiveText" : "brokenText"] as const)
+        : (["title", "text"] as const);
     const host = dnsHost(domain.nameServers)?.name;
     return step(t(`agentEmail.domain.records.${title}`, { domain: name }), {
       text:
@@ -368,7 +364,7 @@ function RecordSteps({
       </a>
     </Button>
   );
-  const conflicts = remove.length > 0 && <Records records={remove} state="attention" />;
+  const conflicts = remove.length > 0 && <Records records={remove} state="attention" told={add.length === 0} />;
   const toAdd = add.length > 0 && <Records records={add} state={missing ? "missing" : "waiting"} />;
   const count = add.length > 0 && (
     <span className="email-records__count">{t("agentEmail.domain.records.toAdd", { count: add.length })}</span>
@@ -446,9 +442,17 @@ const SIGN = { found: "check", waiting: "clock", missing: "alert", attention: "a
 
 /**
  * Records in one state, each on one line, opening to its name and value. `attention`: another server's, to remove, so
- * its own value and nothing to copy.
+ * its own value and nothing to copy. `told`: the dialog's own words say what to do with them.
  */
-function Records({ records, state }: { records: EmailDomainRecord[]; state: keyof typeof SIGN }) {
+function Records({
+  records,
+  state,
+  told = false,
+}: {
+  records: EmailDomainRecord[];
+  state: keyof typeof SIGN;
+  told?: boolean;
+}) {
   const { t } = useTranslation();
   const copy = useCopy();
   const remove = state === "attention";
@@ -478,7 +482,9 @@ function Records({ records, state }: { records: EmailDomainRecord[]; state: keyo
         const note = remove
           ? r.conflict === "."
             ? t("agentEmail.domain.records.refuses")
-            : t("agentEmail.domain.records.conflict", { server: r.conflict })
+            : told
+              ? undefined
+              : t("agentEmail.domain.records.conflict", { server: r.conflict })
           : r.purpose === "proof" && state !== "found"
             ? t("agentEmail.domain.records.proof")
             : undefined;

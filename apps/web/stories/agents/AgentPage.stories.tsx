@@ -396,6 +396,11 @@ export const EmailThreadAddresses: StoryObj = screen(page("?tab=email&mail=quote
   play: () => click("Northwind Supplies"),
 });
 export const EmailThread: StoryObj = screen(page("?tab=email&mail=quote"), { prepare: mail() });
+/** Unread again, or to Spam. */
+export const EmailThreadMenu: StoryObj = screen(page("?tab=email&mail=quote"), {
+  prepare: mail(),
+  play: () => click("More options"),
+});
 /** It waits for the person's answer: said once, with the way to it. */
 export const EmailThreadWaiting: StoryObj = screen(page("?tab=email&mail=demo"), { prepare: mail() });
 /** Emails that bounced, are still on their way, were held back or went unanswered, markup shown as the text it is. */
