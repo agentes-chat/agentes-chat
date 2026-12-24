@@ -1,0 +1,97 @@
+/* The workspace's own domain for its agents' addresses: its name anywhere it is long, and the records to add. */
+.email-domain__name {
+  overflow-wrap: anywhere;
+}
+.email-domain__suggested {
+  align-self: flex-start;
+}
+.email-records {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.email-record {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 2fr) minmax(0, 3fr) 96px;
+  align-items: start;
+  column-gap: var(--space-4);
+  row-gap: var(--space-2);
+  font-size: var(--text-md);
+  line-height: 20px;
+}
+/* What each column is, over the first record; on a phone over every one. */
+.email-record__label {
+  grid-column: 1 / -1;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.email-record:not(:first-child) .email-record__label {
+  display: none;
+}
+.email-record__type {
+  display: flex;
+  flex-direction: column;
+}
+.email-record__cell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--space-2);
+}
+.email-record__cell > .ac-btn {
+  margin-block: calc((20px - var(--control-h-sm)) / 2);
+}
+.email-record code {
+  overflow-wrap: anywhere;
+}
+/* A key is hundreds of letters nobody reads: three lines of it, all of it in the copy. */
+.email-record__cell > code {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.email-record small {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.email-record__state {
+  color: var(--muted);
+}
+.email-record:first-child > .email-record__state {
+  margin-block-start: 20px;
+}
+.email-record__state[data-found] {
+  color: var(--ok);
+}
+.email-record__note {
+  grid-column: 2 / -1;
+  margin: 0;
+  color: var(--ink);
+}
+@media (max-width: 760px) {
+  .email-record {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .email-record__type {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+  .email-record:first-child > .email-record__state {
+    margin-block-start: 0;
+  }
+  .email-record__cell,
+  .email-record__note {
+    grid-column: 1 / -1;
+  }
+  .email-record:not(:first-child) .email-record__cell > .email-record__label {
+    display: block;
+  }
+  .email-record__type > .email-record__label {
+    display: none;
+  }
+}

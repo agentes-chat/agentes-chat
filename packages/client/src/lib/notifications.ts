@@ -243,6 +243,10 @@ export function workspaceHeadline(n: Pick<AppNotification, "kind" | "latest">) {
     return n.latest.reason === "lent_offline" || n.latest.reason === "lent_stalled"
       ? (`machines.noInternetNotice.${n.latest.reason}` as const)
       : ("machines.noInternetNotice.own" as const);
+  if (n.kind === "mail_paused")
+    return n.latest.reason === "complaint"
+      ? ("agentEmail.pausedNotice.complaint" as const)
+      : ("agentEmail.pausedNotice.bounce" as const);
   if (n.kind === "computer_down") return "machines.outage.down" as const;
   if (n.kind === "computer_back") return "machines.outage.back" as const;
   if (n.kind === "skill_update") {
@@ -468,7 +472,8 @@ export type OpenTarget =
           | "approvals"
           | "right_hand"
           | "storage"
-          | "voice";
+          | "voice"
+          | "email";
       };
     }
   | { to: "/org/$orgId/home"; search?: { widget: string } }
@@ -523,6 +528,8 @@ export function openTarget(n: AppNotification): OpenTarget | null {
     return { to: "/org/$orgId/notifications", search: { filter: "proposals" } };
   // A sign-in on another device: Your account, where a new password ends every other session.
   if (n.kind === "new_sign_in") return { to: "/org/$orgId/settings/$section", params: { section: "account" } };
+  // The agents can't send email: Settings, Workspace, Email says until when and why.
+  if (n.kind === "mail_paused") return { to: "/org/$orgId/settings/$section", params: { section: "email" } };
   // Who approves for whom (ADR 0139) is set, seen and declined in Configurações › Avançado › Aprovações.
   if (n.kind === "approval_cover") return { to: "/org/$orgId/settings/$section", params: { section: "approvals" } };
   // What the right hand does without asking is on its own page, which its old settings address opens.

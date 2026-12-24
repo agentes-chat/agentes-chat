@@ -116,6 +116,12 @@ export function SystemFace({ n, className = "nt-av24" }: { n: AppNotification; c
         <Icon name="wallet" size={16} />
       </span>
     );
+  if (n.kind === "mail_paused")
+    return (
+      <span className={cx("nt-sys", className)} aria-hidden="true">
+        <Icon name="mail" size={16} />
+      </span>
+    );
   if (n.kind === "composio_limit")
     return (
       <span className={cx("nt-sys", className)} aria-hidden="true">

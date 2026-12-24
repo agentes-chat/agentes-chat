@@ -209,6 +209,7 @@ function sourceOf(t: TFunction, n: AppNotification, channelName: (id: string) =>
   else if (n.kind === "invitation_accepted") [icon, label] = ["members", t("notifications.source.members")];
   else if (n.kind === "composio_limit") [icon, label] = ["wallet", t("notifications.source.usage")];
   else if (n.kind === "platform_ai_refused") [icon, label] = ["wallet", t("settings.section.billing")];
+  else if (n.kind === "mail_paused") [icon, label] = ["mail", t("settings.section.email")];
   else if (n.kind === "skill_update") [icon, label] = ["book", t("skills.title")];
   // What agents applied themselves (ADR 0219): their history is Agent improvements.
   else if (n.kind === "proposal_applied") [icon, label] = ["bulb", t("proposals.title")];

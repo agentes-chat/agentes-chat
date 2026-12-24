@@ -4187,6 +4187,19 @@ export const en = {
       set_email_domain_use: "Put the agents' email addresses on <b>{{name}}</b>",
       set_email_domain_stop: "Take the agents' email addresses off <b>{{name}}</b>",
       set_email_domain_remove: "Remove the domain <b>{{name}}</b> and delete its inboxes for good",
+      /** {{agents}}, {{list}}: names or addresses in a row. `_listed`: the agent's saved list, unchanged. */
+      set_agent_email_on: "Turn on the email of <b>{{agent}}</b>",
+      set_agent_email_off: "Turn off the email of <b>{{agent}}</b>",
+      set_agent_email_anyone: "Let anyone write to <b>{{agent}}</b> by email",
+      set_agent_email_team: "Let only the team write to <b>{{agent}}</b> by email",
+      set_agent_email_list: "Let only <b>{{list}}</b> write to <b>{{agent}}</b> by email",
+      set_agent_email_listed: "Let only who is on its list write to <b>{{agent}}</b> by email",
+      set_workspace_email_all_on: "Turn on every agent's email",
+      set_workspace_email_all_off: "Turn off every agent's email",
+      set_workspace_email_some_on: "Turn on the email of <b>{{agents}}</b>",
+      set_workspace_email_some_off: "Turn off the email of <b>{{agents}}</b>",
+      set_workspace_email_new_on: "Give new agents an email address that is on",
+      set_workspace_email_new_off: "Leave new agents' email off",
       computer_rename: "Rename the computer <b>{{name}}</b>",
       computer_pause: "Pause the computer <b>{{name}}</b>",
       computer_resume: "Resume the computer <b>{{name}}</b>",
@@ -4922,6 +4935,240 @@ export const en = {
     ownAgents_one: "{{count}} agent has its own choice and won't change.",
     ownAgents_other: "{{count}} agents have their own choice and won't change.",
   },
+  /** Agents' own email (ADR 0333). {{name}}: the agent, {{org}}: the workspace, {{address}}: the agent's own address. */
+  agentEmail: {
+    copy: "Copy address",
+    copied: "Address copied",
+    settings: "Email settings",
+    search: "Search email",
+    /** The three views' name to a screen reader. */
+    show: "Show",
+    filter: { all: "All", waiting: "Waiting for you", held: "Held back" },
+    empty: {
+      title: "No email yet",
+      text: "Anyone can write to {{name}} at {{address}}.",
+      /** The same while only the workspace's people, or only who is on a list, can write. */
+      textTeam: "People in {{org}} can write to {{name}} at {{address}}.",
+      textList: "Who you listed can write to {{name}} at {{address}}.",
+      waiting: "Nothing is waiting for you",
+      held: "Nothing is held back",
+      heldText: "Suspicious email waits here, and {{name}} never reads it.",
+      noMatch: "No email matches “{{q}}”",
+    },
+    off: {
+      title: "{{name}}'s email is off",
+      text: "Turn it on so people and services can write to {{address}}.",
+      /** Before it ever had an address. */
+      textNew: "Turn it on so people and services can write to {{name}}.",
+      turnOn: "Turn on email",
+    },
+    creating: { title: "Setting up {{name}}'s address", text: "This takes about a minute." },
+    failed: { title: "{{name}}'s address isn't ready yet", text: "We keep trying. You can also try now." },
+    /** A conversation's state in the list, beside its subject. */
+    notAnswered: "Not answered",
+    notDelivered: "Not delivered",
+    runFailed: "Something went wrong while {{name}} was answering.",
+    ask: "Ask {{name}} about this",
+    /** What the message to the agent starts with. */
+    askDraft: "About the email “{{subject}}”: ",
+    waits: "{{name}} needs your answer to go on.",
+    seeRequest: "See the request",
+    /** The notification that the workspace's agents can't send, by why. */
+    pausedNotice: {
+      bounce: "Agents can't send email for now: too many of their emails came back",
+      complaint: "Agents can't send email for now: people marked their emails as spam",
+    },
+    /** Its state in a word or two, on the agent's overview, where its address stands while it works. */
+    state: { off: "Off", creating: "Setting up", failed: "Not ready yet" },
+    /** Why an email was held back, and why one got no answer. */
+    reason: {
+      phishing: "Looks like phishing",
+      orders: "Tries to give the agent orders",
+      virus: "Has a virus",
+      file: "Has a risky file",
+      sender: "We couldn't confirm who sent it",
+      unchecked: "We couldn't check it for safety",
+      automatic: "Automatic email",
+      team: "Only your team can write to {{name}}",
+      list: "Not on {{name}}'s list",
+      archived: "{{name}} is archived",
+      workspace: "{{org}} is paused",
+      audience: "{{name}} only talks to some people",
+      limit: "{{name}} reached today's limit",
+      sending: "Sending is paused for now",
+      undeliverable: "Answers to this address keep coming back",
+    },
+    /** On the email itself, {{reason}} from `reason`. */
+    heldBack: "Held back. {{reason}}. {{name}} never reads it.",
+    unanswered: "Not answered. {{reason}}.",
+    back: "All email",
+    /** Under a sender's name: who the email went to. {{people}}: their addresses. */
+    to: "to {{people}}",
+    cc: "cc {{people}}",
+    /** Under an email the agent sent: who let it out. The last two went with nobody's approval. */
+    approvedBy: "Approved by {{person}}",
+    approvedByGone: "Approved by someone who left",
+    answeredItself: "Answered by itself",
+    sentItself: "Sent by itself",
+    /** Under an email the agent sent: what became of it. */
+    sent: {
+      sending: "Sending",
+      bounced: "Bounced. The address doesn't accept email.",
+      cameBack: "Bounced. The address couldn't take it this time.",
+      spam: "Marked as spam by the person who got it.",
+      failed: "This email wasn't sent.",
+    },
+    notice: {
+      plan: "{{name}} can't answer people outside the team. The AI plan it uses only answers its owner.",
+      changePlan: "Change the AI plan",
+      workspacePaused: "{{org}} is paused, so {{name}} can't answer email.",
+    },
+    /** How the workspace's email fares. {{rate}}, {{limit}}: percentages, as "4.3%". */
+    health: {
+      bouncing: "Many of {{org}}'s emails are bouncing",
+      bouncingText:
+        "{{rate}} bounced in the last 7 days. At {{limit}} sending pauses for the whole workspace. Check the addresses your agents write to.",
+      spam: "People are marking {{org}}'s emails as spam",
+      spamText: "{{rate}} did in the last 7 days. At {{limit}} sending pauses for the whole workspace.",
+      /** {{when}}: a weekday and a time, "Friday 9:00 PM". */
+      paused: "Agents can't send email until {{when}}",
+      pausedOpen: "Agents can't send email for now",
+      pausedBounce:
+        "{{rate}} of {{org}}'s emails bounced in the last 2 days, and the limit is {{limit}}. Agents still receive email as usual.",
+      pausedSpam:
+        "{{rate}} of the people who got {{org}}'s emails marked them as spam, and the limit is {{limit}}. Agents still receive email as usual.",
+    },
+    /** The agent's email settings, in a dialog. */
+    dialog: {
+      title: "{{name}}'s email",
+      address: "Email address",
+      who: "Who can write to it",
+      anyone: "Anyone",
+      team: "People in {{org}}",
+      list: "Only who I list",
+      listLabel: "Who is on the list",
+      whoHelp: "Spam and suspicious email are held back before {{name}} reads them.",
+      /** What it does by itself, after how much it asks before acting (`approvalsLevel`). */
+      asks: {
+        risky: "Answers whoever wrote to it by itself. Asks you before writing to someone new.",
+        never:
+          "Writes to anyone without asking. When a stranger's email starts the work, it asks you before anything but the answer.",
+        always: "Asks you before every email.",
+      },
+      strangers: "Answers to strangers can use what is in {{name}}'s instructions and {{org}}'s description.",
+      done: "Done",
+    },
+    /** After the agent's @ changed. */
+    addressStays: "{{name}}'s email address stays {{address}}.",
+    /** Settings, Workspace, Email. */
+    workspace: {
+      domain: "Domain",
+      ready: "Ready",
+      included: "Works right away, nothing to set up",
+      oldStill: "Old addresses here still receive",
+      agents: "Agents",
+      newAgents: "New agents get an address",
+      settingUp: "Setting up its address",
+      notReady: "Its address isn't ready yet",
+      allOff: {
+        title: "Turn off email for all agents?",
+        text: "New email won't reach them. Their addresses stay reserved.",
+        confirm: "Turn off",
+      },
+    },
+    /** The workspace's own domain for its agents' addresses. {{domain}}: it, {{zone}}: where its records are managed. */
+    domain: {
+      use: "Use your own domain",
+      field: "Domain",
+      /** Under the field: what an agent's address becomes. */
+      becomes: "{{name}} becomes {{address}}",
+      subdomain: "Use a subdomain, like {{example}}, and the email you already have stays where it is.",
+      useSuggestion: "Use {{domain}}",
+      /** The domain's line in the list, by its state. */
+      line: {
+        making: "Getting its records",
+        found: "{{found}} of {{total}} records found",
+        conflict: "Another mail server still gets its email",
+        unused: "Ready, and no agent is on it yet",
+        moving_one: "Moving {{count}} agent",
+        moving_other: "Moving {{count}} agents",
+        used: "Used for new addresses",
+        broken: "A record is missing, so agents can't send from it",
+        lost: "It stopped working and has to be added again",
+        expired: "Its records weren't found in time",
+        letGo: "Its records were gone for 30 days, so agents left it",
+      },
+      waiting: "Waiting",
+      attention: "Needs you",
+      records: {
+        title: "Add these records for {{domain}}",
+        text: "Paste them where you manage {{zone}}. We keep checking, so you can close this.",
+        makingTitle: "Getting the records for {{domain}}",
+        makingText: "This takes about a minute. You can close this.",
+        brokenTitle: "{{domain}} stopped working",
+        brokenText:
+          "Put these records back where you manage {{zone}}, and agents can send from it again. They still receive email.",
+        type: "Type",
+        name: "Name",
+        value: "Value",
+        priority: "Priority {{number}}",
+        found: "Found",
+        waiting: "Waiting",
+        missing: "Missing",
+        optional: "Optional",
+        copyName: "Copy the name {{name}}",
+        copyValue: "Copy the value of {{name}}",
+        copyAll: "Copy all",
+        copied: "Copied",
+        check: "Check now",
+        /** Under the record that proves the domain is the workspace's. */
+        proof: "Someone else asked for this domain too. This record shows it's yours.",
+        /** Another mail server gets the domain's email. {{server}}: its name. */
+        conflict: "{{server}} gets this domain's email first. Remove its MX record.",
+        /** A record that says the domain takes no email at all. */
+        refuses: "An MX record says this domain takes no email. Remove it.",
+      },
+      ready: {
+        title: "{{domain}} is ready",
+        text: "Move your agents to it? Their old addresses keep receiving.",
+        /** With no agent that has an address. */
+        textNone: "Use it for your agents' addresses?",
+        later: "Not now",
+        move_one: "Move {{count}} agent",
+        move_other: "Move {{count}} agents",
+        moveNone: "Use it",
+      },
+      used: {
+        text: "Your agents write from @{{domain}}. Their old addresses keep receiving.",
+        moving_one: "{{count}} agent is on its way to @{{domain}}. You can close this.",
+        moving_other: "{{count}} agents are on their way to @{{domain}}. You can close this.",
+        stop: "Stop using it",
+        stopped: "Your agents write from {{domain}} again",
+      },
+      lost: {
+        title: "{{domain}} stopped working",
+        text: "No record brings it back. Remove it and add it again to get new records. The email in its inboxes is deleted, and what you see here stays.",
+        again: "Remove and add again",
+      },
+      expired: {
+        title: "{{domain}} wasn't finished",
+        text: "Its records weren't all found in 3 days, so we stopped checking. Start again to get new ones.",
+        letGoTitle: "We let {{domain}} go",
+        letGoText:
+          "Its records were gone for 30 days. Your agents write from {{home}} again. Start again to get new records.",
+        again: "Start again",
+      },
+      remove: "Remove domain",
+      removeTitle: "Remove {{domain}}?",
+      removeText:
+        "Your agents go back to {{home}}, and the domain's inboxes are deleted with the email in them. What you see here stays.",
+      /** One no agent is on now. */
+      removeIdle: "Any inbox it has is deleted with the email in it. What you see here stays.",
+      /** One whose records were never all there. */
+      removeUnused: "To use it later, you add it again with new records.",
+      removed: "{{domain}} was removed",
+    },
+  },
   /** Agent settings: what it may start that nobody asked for directly, and which agents it may call (ADR 0131). */
   brakes: {
     title: "Work nobody asked for",
@@ -5409,6 +5656,18 @@ export const en = {
       changed_set_email_domain_use: "Put the agents' email addresses on <b>{{name}}</b>",
       changed_set_email_domain_stop: "Took the agents' email addresses off <b>{{name}}</b>",
       changed_set_email_domain_remove: "Removed the domain <b>{{name}}</b> and its inboxes",
+      changed_set_agent_email_on: "Turned on the email of <b>{{agent}}</b>",
+      changed_set_agent_email_off: "Turned off the email of <b>{{agent}}</b>",
+      changed_set_agent_email_anyone: "Let anyone write to <b>{{agent}}</b> by email",
+      changed_set_agent_email_team: "Let only the team write to <b>{{agent}}</b> by email",
+      changed_set_agent_email_list: "Let only <b>{{list}}</b> write to <b>{{agent}}</b> by email",
+      changed_set_agent_email_listed: "Let only who is on its list write to <b>{{agent}}</b> by email",
+      changed_set_workspace_email_all_on: "Turned on every agent's email",
+      changed_set_workspace_email_all_off: "Turned off every agent's email",
+      changed_set_workspace_email_some_on: "Turned on the email of <b>{{agents}}</b>",
+      changed_set_workspace_email_some_off: "Turned off the email of <b>{{agents}}</b>",
+      changed_set_workspace_email_new_on: "New agents get an email address that is on",
+      changed_set_workspace_email_new_off: "New agents' email starts off",
       changed_computer_rename: "Renamed the computer <b>{{name}}</b>",
       changed_computer_pause: "Paused the computer <b>{{name}}</b>",
       changed_computer_resume: "Resumed the computer <b>{{name}}</b>",
@@ -8087,6 +8346,7 @@ export const en = {
       access: "Apps",
       skills: "Skills",
       memory: "Memory",
+      email: "Email",
       files: "Files",
       usage: "Usage",
       activity: "Activity",
@@ -21942,6 +22202,7 @@ export const en = {
       import: "Import and export",
       billing: "Plan and billing",
       media: "GIFs and stickers",
+      email: "Email",
       voice: "Voice",
       integrations: "Integrations",
       apps: "AI apps",
@@ -21984,6 +22245,7 @@ export const en = {
       import: "Bring agents from another app or workspace, or take this one along.",
       billing: "The plan, card and invoices, on a page of ours outside the app.",
       media: "What can be sent in a conversation, and the agents' GIFs and stickers.",
+      email: "The agents' own email addresses.",
       voice: "Voice messages in conversations, and who turns voice into text.",
       integrations: "Apps that post in channels as themselves, like a support bot.",
       apps: "Ask the agents for tasks from Claude, Cursor and other apps.",

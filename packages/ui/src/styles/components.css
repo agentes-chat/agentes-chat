@@ -17113,7 +17113,7 @@ html:not([data-pointer]) .ac-mediarow--button:focus-visible {
 }
 /* The loader's room is the row's end column, as wide as it; the loader stands there on the head's first line, out of
    the head's flow, so a role that wraps can't push it onto a line of its own. */
-.ac-mediarow--button > .ac-mediarow__end {
+.ac-mediarow--button > .ac-mediarow__end:empty {
   width: 14px;
 }
 .ac-mediarow__busy {

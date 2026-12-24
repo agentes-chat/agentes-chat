@@ -51,6 +51,8 @@ import {
   playAgentReaction,
   prefersReducedMotion,
   randomAppearance,
+  SettingRow,
+  Switch,
   setGaze,
   spriteTone,
   Textarea,
@@ -168,6 +170,8 @@ export interface Draft {
   skills: string[] | null;
   /** How it works: its instructions, edited on the card. */
   instructions: string;
+  /** Whether it gets an email address that is on; unset, as the workspace has it for new agents. */
+  email?: boolean;
   /** A proposal's own lines: the channels it joins (ids), the asker's mailboxes at their levels, its routine kept. */
   channels?: string[];
   mail?: Record<string, CardLevel>;
@@ -694,6 +698,7 @@ export function NewAgentDialog({
           consultable: true,
         },
         appearance: draft.look,
+        ...(org.agentMail && draft.email !== undefined ? { email: draft.email } : {}),
         // Made from a proposal: its card is marked created (ADR 0081).
         ...(reviewing && review ? { proposal: review.messageId } : {}),
       });
@@ -1419,6 +1424,22 @@ export function NewAgentDialog({
     </Field>
   );
   // Its role (Função, as on its page), one line that wraps when it is long, never cut.
+  const mail = org.agentMail;
+  const emailOn = draft.email ?? mail?.newAgents ?? false;
+  const emailRow = mail && (
+    <SettingRow
+      title={t("agentEmail.dialog.address")}
+      status={
+        emailOn && name && mail.suffix ? <span className="nac__email">{`${handle}${mail.suffix}`}</span> : undefined
+      }
+    >
+      <Switch
+        checked={emailOn}
+        aria-label={t("agentEmail.dialog.address")}
+        onCheckedChange={(email) => update({ email })}
+      />
+    </SettingRow>
+  );
   const roleField = (
     <Field label={t("agent.roleLabel")}>
       <Textarea
@@ -1693,6 +1714,7 @@ export function NewAgentDialog({
                         {nameField}
                         {roleField}
                       </div>
+                      {emailRow}
                       {ideasLine}
                       {sel !== "zero" && whatField}
                       {similarLine}

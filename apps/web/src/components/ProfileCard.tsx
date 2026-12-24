@@ -66,6 +66,7 @@ import { ModelPickerButton } from "@/components/ai/ModelPicker";
 import { useOpensComputer } from "@/components/computer/facts";
 import { useOpenComputer } from "@/components/computer/open";
 import { MenuEntries } from "@/components/DesktopMenus";
+import { useCopy } from "@/components/machine-bits";
 import { NoAiChip } from "@/components/NoAi";
 import { OpensAgent } from "@/components/OpensAgent";
 import { useOrg } from "@/components/org-context";
@@ -518,6 +519,31 @@ function AgentCard({ agentId, onDone }: { agentId: string; onDone: () => void })
  * with your permissions, talks only with you in your DM, replies in channels when called), what thinks for it, then
  * Mensagem, and Configurar for who manages agents.
  */
+/** The agent's own email address, while it takes email. */
+function EmailFact({ agent }: { agent: Agent }) {
+  const { t } = useTranslation();
+  const copy = useCopy();
+  if (agent.email?.state !== "on") return null;
+  const { address } = agent.email;
+  return (
+    <>
+      <dt>{t("agentPage.tabs.email")}</dt>
+      <dd className="profile-card__email">
+        <span>{address}</span>
+        <Button
+          size="sm"
+          variant="ghost"
+          iconOnly
+          icon="copy"
+          aria-label={t("agentEmail.copy")}
+          title={t("agentEmail.copy")}
+          onClick={() => void copy(address, t("agentEmail.copied"))}
+        />
+      </dd>
+    </>
+  );
+}
+
 function RightHandCardBody({ agent, onDone }: { agent: Agent; onDone: () => void }) {
   const { t } = useTranslation();
   const { org } = useOrg();
@@ -559,6 +585,7 @@ function RightHandCardBody({ agent, onDone }: { agent: Agent; onDone: () => void
             {thinks.text || shortModel(model)}
           </span>
         </dd>
+        <EmailFact agent={agent} />
       </dl>
       <div className="profile-card__actions profile-card__actions--split">
         <Button
@@ -755,6 +782,7 @@ function AgentCardBody({ agent, onDone }: { agent: Agent; onDone: () => void }) 
         )}
         <dt>{t("profile.owner")}</dt>
         <dd>{owner ?? t("profile.noOwner")}</dd>
+        <EmailFact agent={agent} />
       </dl>
       {details && (
         <Disclosure summary={t("common.details")} className="profile-card__more">

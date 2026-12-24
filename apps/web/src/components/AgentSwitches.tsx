@@ -17,10 +17,13 @@ export function AgentSwitches({
   value,
   onChange,
   all,
+  detail,
 }: {
   value: string[];
   onChange: (ids: string[]) => void;
   all?: { checked: boolean; onChange: (on: boolean) => void; label: string; detail?: string };
+  /** A line under an agent's name (its address, for the switches of their email). */
+  detail?: (agentId: string) => string | undefined;
 }) {
   const { t } = useTranslation();
   const { org } = useOrg();
@@ -55,6 +58,7 @@ export function AgentSwitches({
             <AgentAvatar agentId={a.id} name={a.name} size="sm" />
             <label className="cflow-agent__name" htmlFor={`${ids}-${a.id}`}>
               <span>{a.name}</span>
+              {detail?.(a.id) && <span className="small muted cflow-agent__detail">{detail(a.id)}</span>}
               {all && a.role && <span className="small muted">{a.role}</span>}
             </label>
             <Switch

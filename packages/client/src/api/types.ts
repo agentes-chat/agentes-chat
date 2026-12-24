@@ -6802,6 +6802,8 @@ export interface EmailDomain {
   checkedAt: string | null;
   /** When a pending one is given up. */
   expiresAt: string | null;
+  /** Its records were all there once: an `expired` one was let go for losing them, not never finished. */
+  wasReady: boolean;
 }
 
 /**
@@ -8820,6 +8822,11 @@ export type NotificationKind =
   /** ADR 0297: a call ringing the person (resolved when the ring stops), and one they missed. Open the conversation. */
   | "call_incoming"
   | "call_missed"
+  /**
+   * ADR 0333: too many emails of the workspace's agents came back or were reported as spam, so none leaves for now (who
+   * configures the workspace). `latest.reason`: `bounce` or `complaint`; `latest.percent`: the share. Done once over.
+   */
+  | "mail_paused"
   | "thread_reply"
   | "dm"
   | "agent_reply"

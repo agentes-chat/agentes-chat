@@ -1,0 +1,137 @@
+import type { TFunction } from "i18next";
+import { ApiError } from "../api/http";
+import type { AgentEmailHealth, AgentEmailItem, AgentEmailWriters, EmailDomain, EmailDomainRecord } from "../api/types";
+import { errorCode } from "./errors";
+import { formatShare, formatWeekdayTime } from "./format";
+import { agentGrammar } from "./grammar";
+
+/** Where sending pauses for the whole workspace. A warning's own `limit` is the line before these. */
+const PAUSES_AT = { bounce: 0.05, complaint: 0.001 } as const;
+
+const HELD = {
+  phishing: "phishing",
+  injection: "orders",
+  virus: "virus",
+  risky_attachment: "file",
+  failed_auth: "sender",
+  unauthenticated_sender: "sender",
+} as const;
+
+/** Why an email was set aside unread. One this build doesn't know: it wasn't found safe. */
+export const heldReason = (t: TFunction, reason: string | null) =>
+  t(`agentEmail.reason.${(reason && Object.hasOwn(HELD, reason) && HELD[reason as keyof typeof HELD]) || "unchecked"}`);
+
+const UNANSWERED = {
+  automatic: "automatic",
+  unverified: "sender",
+  archived: "archived",
+  workspace_paused: "workspace",
+  audience: "audience",
+  limit: "limit",
+  sending_paused: "sending",
+  undeliverable: "undeliverable",
+} as const;
+
+/** Why the last email that came in got no answer; null for a run that failed and for a reason this build doesn't know. */
+export function unansweredReason(
+  t: TFunction,
+  reason: string | null,
+  { agent, org, writers }: { agent: string; org: string; writers: AgentEmailWriters | undefined },
+): string | null {
+  const values = { ...agentGrammar(agent), org };
+  if (reason === "not_allowed") return t(`agentEmail.reason.${writers === "list" ? "list" : "team"}`, values);
+  if (!reason || !Object.hasOwn(UNANSWERED, reason)) return null;
+  return t(`agentEmail.reason.${UNANSWERED[reason as keyof typeof UNANSWERED]}`, values);
+}
+
+/** What became of an email the agent sent, when that is something to know; null once it is simply sent. */
+export function sentLine(t: TFunction, item: Pick<AgentEmailItem, "state" | "reason">): string | null {
+  if (item.state === "sending") return t("agentEmail.sent.sending");
+  if (item.state === "bounced") return t(`agentEmail.sent.${item.reason === "soft_bounce" ? "cameBack" : "bounced"}`);
+  if (item.state === "complained") return t("agentEmail.sent.spam");
+  if (item.state === "failed") return t("agentEmail.sent.failed");
+  return null;
+}
+
+/** What the workspace has to know of how its agents' email fares; null while all is well. */
+export function emailHealthNotice(
+  t: TFunction,
+  locale: string,
+  health: AgentEmailHealth | undefined,
+  org: string,
+): { paused: boolean; title: string; text: string } | null {
+  if (!health || health.status === "ok" || !health.metric) return null;
+  const spam = health.metric === "complaint";
+  const rate = formatShare(locale, health.rate);
+  if (health.status === "warning")
+    return {
+      paused: false,
+      title: t(spam ? "agentEmail.health.spam" : "agentEmail.health.bouncing", { org }),
+      text: t(spam ? "agentEmail.health.spamText" : "agentEmail.health.bouncingText", {
+        rate,
+        limit: formatShare(locale, PAUSES_AT[health.metric]),
+      }),
+    };
+  return {
+    paused: true,
+    title: health.resumesAt
+      ? t("agentEmail.health.paused", { when: formatWeekdayTime(locale, health.resumesAt) })
+      : t("agentEmail.health.pausedOpen"),
+    text: t(spam ? "agentEmail.health.pausedSpam" : "agentEmail.health.pausedBounce", {
+      org,
+      rate,
+      limit: formatShare(locale, health.limit),
+    }),
+  };
+}
+
+/** A name to type where a domain is asked for. */
+export const EMAIL_DOMAIN_EXAMPLE = "agents.example.com";
+
+/**
+ * Where the workspace's own domain is, as its screens tell it. `making`: its records are on their way. `records`: they
+ * wait to be added. `broken`: some are gone. `lost`: no record brings it back. `expired`: never finished. `letGo`: its
+ * records were gone for 30 days.
+ */
+export type EmailDomainStage = "making" | "records" | "ready" | "used" | "broken" | "lost" | "expired" | "letGo";
+
+export function emailDomainStage(d: EmailDomain): EmailDomainStage {
+  if (d.state === "expired") return d.wasReady ? "letGo" : "expired";
+  if (!d.records) return d.state === "pending" ? "making" : "lost";
+  if (d.state === "pending") return "records";
+  if (d.state === "broken") return "broken";
+  return d.inUse ? "used" : "ready";
+}
+
+/** What a person still has to put right: the records that are gone, or all of them when none says so. */
+export function missingRecords(records: EmailDomainRecord[]): EmailDomainRecord[] {
+  const missing = records.filter((r) => !r.optional && (!r.found || r.conflict));
+  return missing.length > 0 ? missing : records;
+}
+
+/** The name to use in place of one whose email goes somewhere else already, as the refusal gives it. */
+export const suggestedEmailDomain = (error: unknown): string | null =>
+  errorCode(error) === "agent_mail.domain_has_email" && error instanceof ApiError
+    ? String(error.params?.suggestion ?? "") || null
+    : null;
+
+/** The domain's line in Settings: one true sentence for where it is. */
+export function emailDomainLine(t: TFunction, d: EmailDomain): string {
+  const stage = emailDomainStage(d);
+  if (stage === "used")
+    return t(d.moving ? "agentEmail.domain.line.moving" : "agentEmail.domain.line.used", { count: d.moving });
+  if (stage === "ready") return t("agentEmail.domain.line.unused");
+  if (stage !== "records") return t(`agentEmail.domain.line.${stage}`);
+  const needed = (d.records ?? []).filter((r) => !r.optional);
+  if (needed.some((r) => r.conflict)) return t("agentEmail.domain.line.conflict");
+  return t("agentEmail.domain.line.found", { found: needed.filter((r) => r.found).length, total: needed.length });
+}
+
+/** The records as one text, for whoever manages the domain: a tab between columns, so it pastes into a sheet too. */
+export const recordsText = (t: TFunction, records: EmailDomainRecord[]) =>
+  [
+    [t("agentEmail.domain.records.type"), t("agentEmail.domain.records.name"), t("agentEmail.domain.records.value")],
+    ...records.map((r) => [r.type, r.host, r.priority === null ? r.value : `${r.priority} ${r.value}`]),
+  ]
+    .map((row) => row.join("\t"))
+    .join("\n");
