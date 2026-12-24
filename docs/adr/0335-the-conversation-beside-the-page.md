@@ -118,8 +118,10 @@ a call. The browser runs it all by itself: a round trip per call, not per click.
 
 A page is read once it has answered the click before, not while it still draws. An early look costs a whole turn of the
 agent's model, far more than the tenth of a second it saves. A page of many controls stays readable: those that only
-count up, as the steps of a drum machine or the days of a month, take one line that says which are on. Two controls of
-one name are told apart by the words they stand by (`Mute @ Bass`), which hold when the page draws itself again.
+count up, as the steps of a drum machine or the days of a month, take one line that says which are on. In a named group
+of a few buttons, the one that is on says what the others are, and the group is set as a list is. Two controls of one
+name are told apart by the words they stand by, or by the button that opened their panel (`Mute @ Bass`). Those hold
+when the page draws itself again.
 
 With several browsers paired, work goes to the one the request was sent from, whose tab it is about, else to the only
 one online. The agent chooses only when neither says.
@@ -130,7 +132,10 @@ A model takes about three seconds from hearing a request to its first line. What
 done before that, as the run opens and through the Tool Gateway like any call of the agent's. The calibrated judge says
 what it is in about a tenth of a second, while the message is stored. It never works anything out:
 
-- a setting or a number that the request names for a field of the page: "in C major", "at 50 BPM" (at 0.9 and 0.96);
+- a setting or a number that the request names for the page: "in C major", "with the 808 kit", "at 50 BPM". A setting
+  is a list to choose from, or a named group of buttons with one of them on. It takes two answers, 0.8 together: that
+  the words ask for this value, and that this setting is what they mean by it. "I want to hear the music grow" presses
+  no button called Music. A number takes 0.96;
 - the folded part of the page an agent's piece is made in, unless what it needs is in sight (at 0.45 and twice as sure
   as of anything else, or named whole by the words). Of several agents, the judge must also say, asked apart, that the
   piece begins beside that button (0.35), and one opens it for all who need it: a second click would shut it;
