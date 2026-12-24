@@ -585,7 +585,7 @@ async function look(db: Database, mail: AgentMail, own: OwnDomains, row: DomainR
   const its = and(eq(agentMailDomains.id, row.id), eq(agentMailDomains.state, row.state));
   if (row.state === "pending" && now >= row.expiresAt) return expire(db, row);
   if (!row.providerId) return attach(db, mail, own, row);
-  let provider = await mail.verifyDomain(row.providerId);
+  const provider = await mail.verifyDomain(row.providerId);
   if (!provider && row.state === "pending") {
     // Deleted there: the next look adds it again.
     await db.update(agentMailDomains).set({ providerId: null, records: null }).where(its);
@@ -595,9 +595,9 @@ async function look(db: Database, mail: AgentMail, own: OwnDomains, row: DomainR
   if (provider?.verified && !provider.receiving) {
     try {
       await mail.receiveOn(row.providerId);
-      // It lists the receiving record only from then on.
-      provider = (await mail.verifyDomain(row.providerId)) ?? provider;
       provider.receiving = true;
+      // It lists the receiving record only from then on.
+      provider.records = (await mail.verifyDomain(row.providerId))?.records ?? provider.records;
     } catch (error) {
       if (!(error instanceof AgentMailError) || error.retryable) throw error;
       // Not verified there any more, which the next look finds; anything else is thrown once what we saw is kept.
