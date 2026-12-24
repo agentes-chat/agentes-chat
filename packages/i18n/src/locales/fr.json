@@ -956,10 +956,10 @@
       },
       "account": "Votre compte",
       "usage": {
-        "ask": "Pour améliorer l'app, pouvons-nous enregistrer la façon dont vous l'utilisez, avec votre e-⁠mail ? Jamais ce que vous écrivez.",
+        "ask": "Pour améliorer l'app, pouvons-nous enregistrer la façon dont vous l'utilisez, avec votre e-⁠mail ?",
         "allow": "Autoriser",
         "deny": "Ne pas autoriser",
-        "on": "Pour améliorer l'app, nous enregistrons la façon dont vous l'utilisez, avec votre e-⁠mail. Jamais ce que vous écrivez.",
+        "on": "Pour améliorer l'app, nous enregistrons la façon dont vous l'utilisez, avec votre e-⁠mail.",
         "off": "Les données d'utilisation sont désactivées.",
         "turnOff": "Désactiver",
         "turnOn": "Activer"
@@ -7656,6 +7656,7 @@
         "provider_timeout": "Pas de réponse de {{provider}} à temps. Redemandez dans un moment.",
         "provider_unreachable": "La connexion de notre serveur à {{provider}} a échoué. Redemandez dans un moment.",
         "provider_said": "La réponse de {{provider}} : {{detail}}",
+        "provider_said_small_context": "Le serveur de modèles à {{provider}} donne à ce modèle trop peu de contexte pour un agent. Augmentez-y la taille du contexte (nous recommandons au moins 32 000 tokens) ou choisissez un autre modèle.",
         "provider_too_many_tools": "{{provider}} a refusé la requête pour trop d'outils, même avec les autres laissés à la recherche. Désactive les outils dont cet agent n'a pas besoin.",
         "canceled": "Quelqu'un a arrêté la tâche.",
         "interrupted": "Interrompue par un redémarrage du serveur.",
@@ -10638,6 +10639,7 @@
       "declined": "Pas exécutée cette fois : le propriétaire du forfait a dit non",
       "declinedBy": "Pas exécutée cette fois : {{name}} a dit non",
       "stalled": "Libérée : rien n'a avancé pendant 20 minutes",
+      "ahead_lapsed": "Une action approuvée pour cette heure n'a pas eu lieu",
       "no_report": "Terminée sans donner le résultat",
       "handoff_blocked": "Impossible de rapporter : la routine a été mise en pause ou la personne qui l'a créée ne peut plus publier ici",
       "deleted": "Arrêtée : la routine a été supprimée",
@@ -18638,6 +18640,7 @@
       "tooManyUploads": "Trop de fichiers sont envoyés en même temps. Attends que certains soient terminés, puis réessaie.",
       "serverKey": "Cette clé est définie dans les réglages du serveur.",
       "input": "Cela n'a pas abouti. Vérifiez ce que vous avez rempli et réessayez.",
+      "card": "Cette carte ne peut pas être appliquée telle quelle. Demandez-en une nouvelle à l'agent.",
       "conflict": "Ce n'est pas possible pour le moment. Actualisez et réessayez.",
       "computer": "L'ordinateur n'a pas pu faire ceci pour le moment. Vérifiez qu'il est allumé et réessayez."
     },
@@ -21006,7 +21009,7 @@
       "activityHelp": "Les outils utilisés et le temps que cela a pris. Pendant qu'ils travaillent, vous voyez toujours ce qu'ils font.",
       "activityFailed": "Impossible d'enregistrer. Réessayez.",
       "usage": "Envoyer les données d'utilisation",
-      "usageHelp": "Aide à améliorer l'app : la façon dont vous l'utilisez, avec votre e-⁠mail, jamais ce que vous écrivez. S'applique sur tous vos appareils.",
+      "usageHelp": "Aide à améliorer l'app : la façon dont vous l'utilisez, avec votre e-⁠mail. S'applique sur tous vos appareils.",
       "chat": {
         "title": "Discussions",
         "density": "Densité de la conversation",
