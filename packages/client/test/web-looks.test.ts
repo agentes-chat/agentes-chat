@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from "bun:test";
 import { applyChannelEvent, emptyStreams, type StreamsState, type WebLook } from "../src/index";
-import { SITES_SHOWN, webSites } from "../src/lib/web-sites";
+import { readingSites, SITES_SHOWN, webSites } from "../src/lib/web-sites";
 
 const run = { channelId: "c", threadId: null, runId: "r", agentId: "a" };
 let s: StreamsState;
@@ -37,4 +37,20 @@ test("a page told after the run ended brings nothing back", () => {
   s = applyChannelEvent(s, { type: "run.finished", ...run, status: "done" } as never);
   web("2", ["late.example", "open"]);
   expect(shown()).toEqual([]);
+});
+
+test("the number it reads is the call's from its first moment to its end, before and after its sites are told", () => {
+  const says = () => readingSites(((_key: string, o: { count: number }) => String(o.count)) as never, s.runs.r ?? {});
+  const tool = (name: string | null, detail?: string) => {
+    s = applyChannelEvent(s, { type: "agent.tool", ...run, threadId: "t", tool: name, toolUseId: "p", detail });
+  };
+  s = emptyStreams;
+  tool("web_fetch", "a.example +2");
+  expect(says()).toBe("3…");
+  web("p", ["a.example", "open"], ["b.example", "open"], ["c.example", "open"]);
+  expect(says()).toBe("3…");
+  web("p", ["a.example", "done"], ["b.example", "failed"], ["c.example", "done"]);
+  expect(says()).toBe("3…");
+  tool(null);
+  expect(says()).toBeNull();
 });

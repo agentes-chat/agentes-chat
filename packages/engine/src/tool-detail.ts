@@ -257,7 +257,9 @@ export function toolDetail(name: string, input: Record<string, unknown> | undefi
       return typeof i.query === "string" ? short(redactCredentials(i.query)) : undefined;
     case "web_fetch": {
       const sites = [i.url, ...(Array.isArray(i.urls) ? i.urls : [])].flatMap((u) => siteOf(u) ?? []);
-      return sites.length > 1 ? short([...new Set(sites.map((s) => s.split("/")[0]))].join(", ")) : sites[0];
+      // Several pages: their first site and how many more, "lonelyplanet.com +4", in any language.
+      const hosts = [...new Set(sites.map((s) => (s.split("/")[0] ?? s).replace(/^www\./, "")))];
+      return hosts.length > 1 ? `${short(hosts[0])} +${hosts.length - 1}` : sites[0];
     }
     // Where a file went: the host alone, since an upload address carries its signature.
     case "send_file_to_url":
