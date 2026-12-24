@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { type ApiClient, ApiError } from "@agenteschat/client";
 import type { ReactNode } from "react";
-import { ADA_ID, GENERAL_ID, press, show, until, words } from "../render";
+import { fakeDashboardsOf, LODI_ID, withRightHand } from "../../../web/test/fake-api";
+import { ADA_ID, ENG_ID, GENERAL_ID, meWithRole, press, pressable, seedState, show, until, words } from "../render";
 
 const { ActivityScreen } = await import("../../src/features/activity/ActivityScreen");
 const { ConversationListScreen } = await import("../../src/features/chats/ConversationListScreen");
@@ -38,6 +39,7 @@ const { ChatScreen } = await import("../../src/features/chat/ChatScreen");
 const { ConversationSwitcher } = await import("../../src/features/chat/ConversationSwitcher");
 const { FolderScreen } = await import("../../src/features/coding/FolderScreen");
 const { PeopleScreen } = await import("../../src/features/coding/PeopleScreen");
+const { ChannelWhoScreen } = await import("../../src/features/roles/ChannelsScreen");
 
 function ProjectsPicked() {
   openTaskPick({ what: "project", value: null, apply: () => {} });
@@ -100,6 +102,73 @@ test.each(SCREENS)(
     const before = asked;
     await press("Try again");
     expect(asked).toBeGreaterThan(before);
+  },
+);
+
+/** Each screen fed by several reads, the one that didn't answer, what the others brought, and who looks (an owner). */
+const PARTS: [string, ReactNode, string, string, string[]?][] = [
+  ["what is connected", <ConnectorsScreen key="" />, "customConnectors.list", "GitHub"],
+  ["the app store", <AppStoreScreen key="" />, "customConnectors.list", "Payments"],
+  ["a computer's proxy", <ProxyScreen key="" machineId="m1" />, "machines.list", "socks5://proxy.example.com:1080", []],
+  ["the team", <TeamScreen key="" />, "chat.channels", "Atlas"],
+  ["what the right hand learns", <MemoryScreen key="" agent={LODI_ID} />, "orgs.teamWeek", "Learns in this workspace"],
+  [
+    "who sees a channel",
+    <ChannelWhoScreen key="" roleId="role-everyone" channelId={ENG_ID} />,
+    "chat.members",
+    "Everyone",
+  ],
+];
+
+test.each(PARTS)(
+  "one read of %s that fails leaves what the others brought",
+  async (...[, ui, read, brought, permissions]) => {
+    const [area, method] = read.split(".") as [keyof ApiClient, string];
+    const state = seedState();
+    withRightHand(state);
+    if (permissions) meWithRole(state, permissions);
+    await show(ui, {
+      state,
+      server: (api) => {
+        const workspace = { label: "socks5://proxy.example.com:1080", hasAuth: true };
+        Object.assign(api, { agentProxies: { list: async () => ({ workspace, computers: {} }) } });
+        const down = async () => {
+          throw new ApiError(500, "internal", "Down");
+        };
+        Object.assign(api, { [area]: { ...api[area], [method]: down } });
+      },
+    });
+    expect(words()).toContain(brought);
+    expect(words()).toContain("Couldn't load this");
+  },
+);
+
+test("sharing a board without the roles says they didn't load, under who else may see it", async () => {
+  await show(<ShareScreen id="b1" />, {
+    server: (api) => {
+      fakeDashboardsOf.get(api)?.addBoard({ id: "b1", title: "Sales" });
+      api.roles.list = async () => {
+        throw new ApiError(500, "internal", "Down");
+      };
+    },
+  });
+  expect(words()).toContain("Everyone in the workspace");
+  expect(words()).toContain("Couldn't load this");
+});
+
+test.each([403, 404])(
+  "a load answered %i isn't offered to be tried again: it would get the same answer",
+  async (status) => {
+    await show(<VaultScreen />, {
+      server: (api) => {
+        const overview = async () => {
+          throw new ApiError(status, "refused", "Refused");
+        };
+        Object.assign(api, { vault: { ...api.vault, overview } });
+      },
+    });
+    expect(words()).toContain("Couldn't load this");
+    expect(pressable("Try again")).toBeNull();
   },
 );
 

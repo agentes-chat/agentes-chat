@@ -1,5 +1,5 @@
-import { ApiError, useWidget, type WidgetDetail, widgetNeedsAi } from "@agenteschat/client";
-import { isGone } from "@agenteschat/client/lib/errors";
+import { useWidget, type WidgetDetail, widgetNeedsAi } from "@agenteschat/client";
+import { isGone, isRefused } from "@agenteschat/client/lib/errors";
 import { replyWidgetsOf } from "@agenteschat/client/lib/reply-widgets";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -41,8 +41,9 @@ function ReplyWidget({ widgetId }: { widgetId: string }) {
   const widget = useWidget(orgId, widgetId);
   if (widget.isPending) return <ReplyBone />;
   if (widget.data) return <ReplyWidgetCard widget={widget.data} />;
-  const hidden = isGone(widget.error) || (widget.error instanceof ApiError && widget.error.status === 403);
-  return hidden ? null : <LoadFailed error={widget.error} onRetry={() => void widget.refetch()} />;
+  return isGone(widget.error) || isRefused(widget.error) ? null : (
+    <LoadFailed error={widget.error} onRetry={() => void widget.refetch()} />
+  );
 }
 
 /** While it loads: the card's shape, pulsing as the app's lists do, never a spinner. */

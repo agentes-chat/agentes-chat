@@ -4,7 +4,7 @@ import { accountTitle, type ExistingAi } from "@agenteschat/client/lib/ai-accoun
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { computerName, managedNamed } from "@agenteschat/client/lib/computer";
 import { CUSTOM_PROVIDER } from "@agenteschat/client/lib/endpoints";
-import { errorText, keyRefusal } from "@agenteschat/client/lib/errors";
+import { errorText, isRefused, keyRefusal } from "@agenteschat/client/lib/errors";
 import { firstName } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { brainTool } from "@agenteschat/client/lib/machines";
@@ -106,6 +106,8 @@ function useHave(f: Flow, one: Agent) {
   const [now, setNow] = useState<Thinks | null>(null);
   const { view } = gates;
   const stored = credentials.data ?? [];
+  // Whoever manages the agent and not the workspace's keys is refused them: there are none to pick, nothing failed.
+  const keysLost = credentials.isError && !credentials.data && !isRefused(credentials.error);
   const at: GateAt = (choice) => ({ gate: gates.gateOf(choice), computer: view?.computer });
 
   const put = async (move: () => Promise<Thinks>) => {
@@ -170,11 +172,11 @@ function useHave(f: Flow, one: Agent) {
     rows: view ? existingRows(t, view, stored, one.name, i18n.language) : [],
     notes: view ? existingNotes(t, view, stored) : [],
     loading: (!view && !gates.failed) || credentials.isLoading,
-    failed: gates.failed || (credentials.isError && !credentials.data),
+    failed: gates.failed || keysLost,
     error: gates.error ?? credentials.error,
     retry: () => {
       if (gates.failed) gates.retry();
-      if (credentials.isError) void credentials.refetch();
+      if (keysLost) void credentials.refetch();
     },
     at,
     edition: gates.edition,

@@ -21,6 +21,7 @@ import { useFailed } from "../routines/hooks";
 import { useUnsavedGuard } from "../settings/parts";
 import { AccessList, type AccessListRow } from "../shared/AccessList";
 import { Face } from "../shared/Face";
+import { LoadFailed } from "../shared/FirstUse";
 import { useMeId, useOrgId } from "../shared/hooks";
 import { goBack, PushedHeader, successHaptic } from "../shared/parts";
 import { useCustomRoles } from "./hooks";
@@ -56,7 +57,8 @@ function Form({ board }: { board: Dashboard }) {
   const toast = useToast();
   const failed = useFailed();
   const roles = useCustomRoles();
-  const rolesLoaded = useRoles(orgId).isSuccess;
+  const rolesQ = useRoles(orgId);
+  const rolesLoaded = rolesQ.isSuccess;
   const share = useShareDashboard(orgId);
   const [draft, setDraft] = useState<BoardShare>(() => boardShareOf(board));
   const [touched, setTouched] = useState(false);
@@ -157,6 +159,9 @@ function Form({ board }: { board: Dashboard }) {
             </Text>
             <AccessList levelName={levelName} rows={baseRows} />
             <AccessList title={t("share.groupRoles")} levelName={levelName} rows={roleRows} />
+            {rolesQ.isError && !rolesQ.data ? (
+              <LoadFailed error={rolesQ.error} onRetry={() => void rolesQ.refetch()} />
+            ) : null}
           </Locked>
         )}
       </ScrollView>

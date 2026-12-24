@@ -33,7 +33,7 @@ import {
   taskLimitLine,
   terminalInstall,
 } from "@agenteschat/client/lib/devices";
-import { errorText } from "@agenteschat/client/lib/errors";
+import { errorText, isRefused } from "@agenteschat/client/lib/errors";
 import { clockAt, firstName, formatTime, joinNames, lowerFirst, relativeTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import {
@@ -74,7 +74,7 @@ import { SHARED_SEAT, screenId } from "@agenteschat/client/lib/seat";
 import { helpUrl } from "@agenteschat/client/lib/server";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { countryFlagSvg } from "@agenteschat/ui/brand/flags";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { type UseQueryResult, useQueries, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -1014,9 +1014,12 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
       enabled: m.canManage,
     })),
   });
-  /** One read per agent: the rows' shape until they are all in, or the way to ask again; "nobody" only after. */
-  const reading = (reads: { isError: boolean; error: unknown; isPending: boolean; refetch: () => unknown }[]) => {
-    const lost = reads.filter((q) => q.isError);
+  /**
+   * One read per agent, under what the others brought: the rows' shape until they are all in, or the way to ask again
+   * for the ones that failed. A refusal is neither: the person may not see that agent.
+   */
+  const reading = (reads: Pick<UseQueryResult, "data" | "isError" | "error" | "isPending" | "refetch">[]) => {
+    const lost = reads.filter((q) => q.isError && q.data === undefined && !isRefused(q.error));
     if (lost.length > 0)
       return (
         <LoadFailed
@@ -1057,8 +1060,10 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
   const allowed = m.agents.flatMap((a, i) => {
     const grants = scopes[i]?.data as ScopeGrant[] | undefined;
     if (!grants?.some((g) => g.connectionId === null && g.scope === BROWSER_TOOL_SCOPE)) return [];
-    return [{ agent: a, domains: settings[i]?.data?.allowedDomains ?? null }];
+    return [{ agent: a, settings: settings[i]?.data }];
   });
+  const usesWait = reading(handoffs);
+  const allowedWait = reading([...scopes, ...settings]);
   const stop = (agentId: string, name: string) => {
     const g = agentGrammar(name);
     confirmAction({
@@ -1156,62 +1161,64 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
           ) : null}
         </>
       ) : null}
-      {ready && (uses.length > 0 || handoffs.every((h) => h !== undefined)) ? (
+      {ready && (uses.length > 0 || usesWait || handoffs.every((q) => q.data !== undefined)) ? (
         <>
           <GroupedHeader>{t("browser.machine.inUse")}</GroupedHeader>
-          {reading(handoffs) ??
-            (uses.length === 0 ? (
-              <GroupedFooter>{t("browser.machine.nobody")}</GroupedFooter>
-            ) : (
-              <GroupedList>
-                {uses.map(({ agent, open }) => {
-                  const waiting = open.status === "pending";
-                  return (
-                    <GroupedRow
-                      key={agent.id}
-                      leading={<AgentFace agentId={agent.id} size={rowFace(30)} mode={waiting ? "idle" : "think"} />}
-                      label={agent.name}
-                      {...(open.kind === "ask" && open.instructions
-                        ? { sub: open.instructions }
-                        : waiting
-                          ? {}
-                          : { sub: t("mobile.settings.machine.browserHelping") })}
-                      {...(waiting ? { value: t("browser.machine.waitingChip") } : {})}
-                      more
-                      onPress={() => use(agent.id, agent.name)}
-                    />
-                  );
-                })}
-              </GroupedList>
-            ))}
+          {uses.length > 0 ? (
+            <GroupedList>
+              {uses.map(({ agent, open }) => {
+                const waiting = open.status === "pending";
+                return (
+                  <GroupedRow
+                    key={agent.id}
+                    leading={<AgentFace agentId={agent.id} size={rowFace(30)} mode={waiting ? "idle" : "think"} />}
+                    label={agent.name}
+                    {...(open.kind === "ask" && open.instructions
+                      ? { sub: open.instructions }
+                      : waiting
+                        ? {}
+                        : { sub: t("mobile.settings.machine.browserHelping") })}
+                    {...(waiting ? { value: t("browser.machine.waitingChip") } : {})}
+                    more
+                    onPress={() => use(agent.id, agent.name)}
+                  />
+                );
+              })}
+            </GroupedList>
+          ) : usesWait ? null : (
+            <GroupedFooter>{t("browser.machine.nobody")}</GroupedFooter>
+          )}
+          {usesWait}
         </>
       ) : null}
-      {m.canManage && (allowed.length > 0 || scopes.every((q) => q.data)) ? (
+      {m.canManage && (allowed.length > 0 || allowedWait || scopes.every((q) => q.data)) ? (
         <>
           <GroupedHeader
             hint={{ name: t("common.about", { label: t("browser.machine.who") }), text: t("browser.machine.whoHelp") }}
           >
             {t("browser.machine.who")}
           </GroupedHeader>
-          {reading([...scopes, ...settings])}
           {allowed.length > 0 ? (
             <GroupedList>
-              {allowed.map(({ agent, domains }) => (
+              {allowed.map(({ agent, settings: sites }) => (
                 <GroupedRow
                   key={agent.id}
                   leading={<AgentFace agentId={agent.id} size={rowFace(30)} live={false} />}
                   label={agent.name}
-                  sub={
-                    domains?.length
-                      ? t("mobile.settings.machine.browserOnly", { sites: domains.join(", ") })
-                      : t("mobile.settings.machine.browserAny")
-                  }
+                  {...(sites
+                    ? {
+                        sub: sites.allowedDomains?.length
+                          ? t("mobile.settings.machine.browserOnly", { sites: sites.allowedDomains.join(", ") })
+                          : t("mobile.settings.machine.browserAny"),
+                      }
+                    : {})}
                 />
               ))}
             </GroupedList>
           ) : null}
           {/* Nobody yet: what to do now, under the header. */}
-          {allowed.length > 0 || reading([...scopes, ...settings]) ? null : (
+          {allowedWait}
+          {allowed.length > 0 || allowedWait ? null : (
             <GroupedFooter>
               {t("common.joinSentences", { a: t("browser.machine.whoNone"), b: t("browser.machine.whoHelp") })}
             </GroupedFooter>
