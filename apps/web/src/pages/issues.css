@@ -428,6 +428,13 @@ html:not([data-pointer]) .issue-card:focus-visible {
 .issue-card[data-status="canceled"] .issue-card__title {
   color: var(--muted);
 }
+/* The unread tasks the board doesn't show, each a button named by its title on one line. */
+.issues-unread__name {
+  max-width: 32ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 /* The red count of mentions of me sits with the conversation's count, a step past the fact's own gap. */
 .issue-card__facts .task-talk__mentions {
   margin-inline-start: 2px;
@@ -2229,6 +2236,10 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
 }
 .task-talk__summary > span:only-of-type {
   flex: 1;
+}
+/* A reply I haven't read in it: the whole line in ink, its first words already are. */
+.task-talk__summary[data-unread] {
+  color: var(--ink);
 }
 .task-talk__toggle .ac-countchip {
   margin-left: 2px;
