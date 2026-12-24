@@ -175,4 +175,6 @@ A link that says "Follow progress" makes people leave to see progress. The sessi
     reads the session until its turn ends (`coding.report`, for 3 days at most) and tells the agent with a
     `coding_session` notice, its words marked as outside data. The agent says what came of it. We chose this over the
     app's name as something to call (`@t3code`): the person keeps one place to ask, and the agent knows the
-    conversation.
+    conversation. A
+    session that changes state is announced to the conversation it was named in (`coding.session`, ids only), so its
+    name says it is at work the moment the agent writes, with nobody polling a session at rest.

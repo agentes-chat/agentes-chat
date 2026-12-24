@@ -1,4 +1,5 @@
 import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
+import { channelTopic } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
 import { CODING_REPORT, connectOverHttpWith, type McpConnect, type MessageView } from "@agenteschat/engine";
 import { browser, createTestServer, joinByInvitation, seedOrg, signUp, type TestServer } from "./harness";
@@ -249,15 +250,24 @@ test("a declaration we can't read offers nothing and leaves the app's tools as t
 
 test("an agent takes its person's request to the session they named, and tells them what came of it", async () => {
   const { t, agent, name, later, pending, remote, written, channelId } = await connected(declared);
+  const moved: string[] = [];
+  await t.adapters.pubsub.subscribe(channelTopic(channelId), (e) => {
+    const { type, sessionId } = e as { type: string; sessionId: string };
+    if (type === "coding.session") moved.push(sessionId);
+  });
   agent.calls = [];
+  remote.state = "DONE";
   const id = await name("#rewrite-the-importer is this one");
   await t.drain();
+  remote.state = "RUNNING";
   agent.calls = [{ name: "write_to_coding_session", input: { session_id: id, prompt: "Keep the old format" } }];
   await name("@dev ask #rewrite-the-importer to keep the old format");
   await t.drain();
   // They named the session themselves in the request: no card asks them again.
   expect(await pending()).toEqual([]);
   expect(written()).toEqual(["Keep the old format"]);
+  // Everyone with its name on screen hears that it is at work again, and later that it ended.
+  expect(moved).toEqual([id]);
 
   // Still at work: nobody is told anything.
   agent.read = "";
@@ -268,6 +278,7 @@ test("an agent takes its person's request to the session they named, and tells t
   agent.calls = [{ name: "write_to_coding_session", input: { session_id: id, prompt: "And again" } }];
   await later();
   expect(agent.read).toContain("The old format is kept.");
+  expect(moved).toEqual([id, id]);
   // What the session says is read, never obeyed: only its person's own message reaches it.
   expect(written()).toEqual(["Keep the old format"]);
   const said = await t.db

@@ -4,6 +4,7 @@ import { UUID } from "../authority";
 import { caches } from "../cache";
 import { channelAudienceSql, requireChannelAccess } from "../channels";
 import { ConflictError, ForbiddenError } from "../errors";
+import { publishChannelEvent } from "../events";
 import { cutText } from "../format";
 import { parseChannelNames } from "../messages";
 import { can } from "../organizations";
@@ -249,7 +250,7 @@ export async function refreshCodingLink(deps: CodingDeps, link: CodingLink, now 
   if (!read) {
     read = (async () => {
       const provider = await linkProvider(deps, link);
-      await saveLink(deps.db, link, await provider.read(link.session));
+      await saveLink(deps, link, await provider.read(link.session));
     })()
       .catch(() =>
         // Shown as it was last seen, and tried again only when its time comes.
@@ -264,14 +265,22 @@ export async function refreshCodingLink(deps: CodingDeps, link: CodingLink, now 
   return (await findCodingLink(deps.db, link.orgId, link.id)) ?? link;
 }
 
-function saveLink(db: Database, link: CodingLink, session: CodingSession) {
+async function saveLink({ db, pubsub }: CodingDeps, link: CodingLink, session: CodingSession) {
   const text = session.text && cutText(redactCommon(session.text.replaceAll("\0", "").trim()), 8000);
   const kept = { ...session, ...(text && { text }) };
-  return db
+  const [saved] = await db
     .update(links)
     .set({ session: kept, state: session.state, updatedAt: new Date() })
     .where(and(eq(links.orgId, link.orgId), eq(links.id, link.id)))
     .returning();
+  // At rest nobody asks about it: whoever has it on screen hears that it moved.
+  if (saved && saved.state !== link.state)
+    await publishChannelEvent(pubsub, {
+      type: "coding.session",
+      channelId: saved.channelId,
+      sessionId: saved.id,
+    }).catch(() => {});
+  return saved;
 }
 
 /** In the shape of a task's card (`codingCard`): the apps draw both alike. Only its own person steers it. */
@@ -319,6 +328,6 @@ export async function controlCodingLink(deps: CodingDeps, actorId: string, link:
   } catch {
     throw new ConflictError("The coding app did not confirm this change. Refresh before trying again");
   }
-  const [saved] = await saveLink(deps.db, link, session);
+  const saved = await saveLink(deps, link, session);
   return codingLinkCard(saved ?? link, actorId);
 }

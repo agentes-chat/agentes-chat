@@ -4,7 +4,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import type { ApiClient, CodingAction, CodingTask } from "@agenteschat/client";
-import { cleanup, within } from "@testing-library/react";
+import { act, cleanup, within } from "@testing-library/react";
 import { ADA_ID, createFakeApi, ENG_ID, type FakeState, ORG_ID, seedState } from "./fake-api";
 import { daysOfSteps, type FakeSession, FIXED_FILES, fixSteps, MANY_FILES, withSessions } from "./fakes/coding";
 import { click, press, typeIn } from "./new-agent-flow";
@@ -191,22 +191,35 @@ test("a person mentions one of their sessions, and the message carries which one
   expect(main).not.toContain("#new-checkout");
 });
 
-test("a mentioned session shows its title in the sentence and opens from it", async () => {
-  const { panel } = await chat(
-    { task: task({ kind: "link", threadId: null, state: "working", text: null }) },
-    (state) => {
-      const named = state.messages.at(-1);
-      if (named) {
-        named.body = "Look at #the-cart before lunch";
-        named.meta = {
-          codingRefs: {
-            "the-cart": { id: "cart", title: "Fix the cart total", app: { id: "t3", name: "T3 Code", icon: null } },
-          },
-        };
-      }
-    },
+test("a mentioned session shows its title in the sentence, says when it goes back to work, and opens from it", async () => {
+  const session: FakeSession = { task: task({ kind: "link", threadId: null }) };
+  const { app, panel } = await chat(session, (state) => {
+    const named = state.messages.at(-1);
+    if (named) {
+      named.body = "Look at #the-cart before lunch";
+      named.meta = {
+        codingRefs: {
+          "the-cart": { id: "cart", title: "Fix the cart total", app: { id: "t3", name: "T3 Code", icon: null } },
+        },
+      };
+    }
+  });
+  const named = (state: string) => screen().getByRole("button", { name: `Fix the cart total · T3 Code · ${state}` });
+  expect(named("Done")).toBeTruthy();
+  // An agent took a request to it: at rest nobody asks how it is, so the server says so.
+  session.task = { ...session.task, state: "working", text: null };
+  const socket = app.sockets.last();
+  await act(async () => socket.open());
+  await act(async () => socket.push({ type: "subscribed", channelId: ENG_ID }));
+  await act(async () =>
+    socket.push({
+      type: "event",
+      channelId: ENG_ID,
+      event: { type: "coding.session", channelId: ENG_ID, sessionId: "cart" },
+    }),
   );
-  await click(screen().getByRole("button", { name: /^Fix the cart total · T3 Code/ }));
+  await settle(6);
+  await click(named("In progress"));
   await settle(8);
   expect(panel().getByRole("heading", { name: "Fix the cart total" })).toBeTruthy();
 });
