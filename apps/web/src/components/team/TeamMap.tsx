@@ -18,9 +18,9 @@ import { type DragEvent, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar, PersonAvatar } from "@/components/AgentAvatar";
 import { useOrg } from "@/components/org-context";
+import { useWhen } from "@/hooks/useRoutine";
 import { lookOf } from "@/lib/look";
 import { useToast } from "@/lib/toast";
-import { useWhen } from "@/pages/RoutinesPage";
 import { useSetReportsTo } from "./ReportsTo";
 import { ChannelName, PersonRole, useTeamLookups } from "./shared";
 

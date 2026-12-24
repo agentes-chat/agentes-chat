@@ -20,9 +20,9 @@ import {
 } from "@/components/AgentGroups";
 import { useOrg } from "@/components/org-context";
 import { colorOf } from "@/components/Sky";
+import { useWhen } from "@/hooks/useRoutine";
 import type { MenuEntry } from "@/lib/context-menu";
 import { useToast } from "@/lib/toast";
-import { useWhen } from "@/pages/RoutinesPage";
 import { useSetReportsTo } from "./ReportsTo";
 import { ChannelName, NoSectors, SectorMark, sectorStyle, useTeamLookups } from "./shared";
 

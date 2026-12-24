@@ -83,10 +83,10 @@ import {
   MailConnectFlow,
   MailDisconnectDialog,
   type MailFlowState,
-  MailIcon,
   MailReconnectDialog,
   mailChoiceName,
 } from "@/components/MailConnect";
+import { MailIcon } from "@/components/MailIcon";
 import { CommandBlock } from "@/components/machine-bits";
 import { type OwnerTab, PersonalOf } from "@/components/OwnerScope";
 import { useOrg } from "@/components/org-context";

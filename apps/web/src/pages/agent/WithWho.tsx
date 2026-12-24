@@ -23,7 +23,7 @@ import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { usePersonalView } from "@/hooks/usePersonalView";
-import { isDoneOnce, useRoutineControls, useWhen } from "@/pages/RoutinesPage";
+import { isDoneOnce, useRoutineControls, useWhen } from "@/hooks/useRoutine";
 import { CardHead, useAgentEdit } from "./context";
 import { EditDialog } from "./EditDialog";
 import { AudienceEditor, ChannelsEditor, EditorsEditor, OwnerEditor } from "./SettingsTab";
