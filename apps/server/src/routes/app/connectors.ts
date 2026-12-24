@@ -562,7 +562,8 @@ export function connectorRoutes(deps: AppDeps) {
         await abandonComposioOAuth(connectorDeps, q.state);
       }
       if (started && isAppReturn(started.returnTo)) {
-        if (q.error || !q.code) return c.redirect(appOAuthRedirect({ error: q.error ?? "missing_code" }), 302);
+        if (q.error || !q.code)
+          return c.redirect(appOAuthRedirect({ state: q.state, error: q.error ?? "missing_code" }), 302);
         return c.redirect(appOAuthRedirect({ state: q.state, code: q.code }), 302);
       }
       // Started in the desktop app's window: the browser the provider opened in isn't signed in either. The app
@@ -572,7 +573,12 @@ export function connectorRoutes(deps: AppDeps) {
         if (q.error || !q.code) await told({ error: q.error ?? "missing_code" });
         const link =
           q.error || !q.code
-            ? desktopOAuthRedirect({ org, error: q.error ?? "missing_code" })
+            ? // The window lands by it where the account is connected: it is no app's.
+              desktopOAuthRedirect({
+                org,
+                state: started.connector === MEETING_GOOGLE_STATE ? MEETING_GOOGLE_STATE : undefined,
+                error: q.error ?? "missing_code",
+              })
             : desktopOAuthRedirect({ org, state: q.state, code: q.code, iss: query.iss });
         return c.redirect(desktopBackPage(base, link), 302);
       }

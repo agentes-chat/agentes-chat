@@ -29,6 +29,7 @@ import { BillingLinkButton } from "@/components/BillingLinkButton";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { useChannelActions } from "@/components/channel-actions";
 import { useBillingAccess } from "@/components/Limits";
+import { MeetingGoogleOffer } from "@/components/MeetingGoogle";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { TYPED_VALUES } from "@/i18n";
@@ -98,6 +99,7 @@ export function MeetingCard({
           {t(card.platform === "meet" ? "callMeeting.admitMeet" : "callMeeting.admitTeams")}
         </p>
       )}
+      <MeetingGoogleOffer card={card} />
       {card.state === "in" && card.shown && <Shown key={card.shown.id} shown={card.shown} />}
       <Ways org={org} me={me.user.id} message={message} card={card} />
     </Card>

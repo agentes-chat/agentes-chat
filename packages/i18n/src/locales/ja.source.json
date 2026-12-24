@@ -36943,6 +36943,27 @@
   "githubApp.server.removed": {
     "value": "GitHub app removed from this server."
   },
+  "meetingGoogle.offer": {
+    "value": "Connect Google once and Lodi knows you in every Meet."
+  },
+  "meetingGoogle.connect": {
+    "value": "Connect Google"
+  },
+  "meetingGoogle.connected": {
+    "value": "Connected. Lodi knows you in Google Meet."
+  },
+  "meetingGoogle.known": {
+    "value": "Lodi knows you as {{email}}."
+  },
+  "meetingGoogle.signedIn": {
+    "value": "Lodi knows you by the account you sign in with."
+  },
+  "meetingGoogle.none": {
+    "value": "Lodi will know you in every Google Meet."
+  },
+  "meetingGoogle.another": {
+    "value": "Connect another"
+  },
   "meetingGoogle.taken": {
     "value": "That Google account belongs to somebody else here. Pick another one."
   },

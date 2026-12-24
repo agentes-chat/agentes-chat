@@ -15107,6 +15107,13 @@
     }
   },
   "meetingGoogle": {
+    "offer": "Google'ı bir kez bağlayın, Lodi sizi her Meet'te tanısın.",
+    "connect": "Google'ı bağla",
+    "connected": "Bağlandı. Lodi sizi Google Meet'te tanıyor.",
+    "known": "Lodi sizi {{email}} olarak tanıyor.",
+    "signedIn": "Lodi sizi giriş yaptığınız hesaptan tanıyor.",
+    "none": "Lodi sizi her Google Meet'te tanıyacak.",
+    "another": "Başkasını bağla",
     "taken": "Bu Google hesabı buradan başka birine ait. Başka bir hesap seçin.",
     "undo": {
       "title": "Google hesabının bağlantısı kaldırılsın mı?",

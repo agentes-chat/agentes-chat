@@ -14567,6 +14567,13 @@
     }
   },
   "meetingGoogle": {
+    "offer": "Google을 한 번만 연결하면 Lodi가 모든 Meet에서 나를 알아봐요.",
+    "connect": "Google 연결",
+    "connected": "연결했어요. Lodi가 Google Meet에서 나를 알아봐요.",
+    "known": "Lodi가 {{email}} 계정으로 나를 알아봐요.",
+    "signedIn": "Lodi가 로그인하는 계정으로 나를 알아봐요.",
+    "none": "Lodi가 모든 Google Meet에서 나를 알아볼 거예요.",
+    "another": "다른 계정 연결",
     "taken": "그 Google 계정은 여기 다른 사람의 계정이에요. 다른 계정을 골라 주세요.",
     "undo": {
       "title": "Google 계정 연결을 해제할까요?",

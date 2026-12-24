@@ -16230,6 +16230,16 @@ export const ptBR = {
   /** Back from a provider's sign-in that didn't connect (`?connector_error=`, `?github_app_error=`). */
   /** The Google account a person is known by in an outside Google Meet: never a way to sign in. */
   meetingGoogle: {
+    /** On the card of a Google Meet Lodi was sent to, for who sent the link, beside `connect`. */
+    offer: "Conecte o Google uma vez e o Lodi reconhece você em todo Meet.",
+    connect: "Conectar o Google",
+    connected: "Conectado. O Lodi reconhece você no Google Meet.",
+    /** Under "Google Meet" in Linked accounts, one of the three. {{email}}: the account they connected. */
+    known: "O Lodi reconhece você como {{email}}.",
+    signedIn: "O Lodi reconhece você pela conta com que você entra.",
+    none: "O Lodi vai reconhecer você em todo Google Meet.",
+    /** Beside `signedIn`: a Google account besides the one they sign in with. */
+    another: "Conectar outra",
     taken: "Essa conta do Google é de outra pessoa daqui. Escolha outra.",
     /** The page the "linked" email's "This wasn't me" opens (`/email-undo?kind=google`), signed out. */
     undo: {

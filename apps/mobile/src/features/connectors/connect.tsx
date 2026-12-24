@@ -16,6 +16,7 @@ import {
   useCompleteOAuth,
   useConnectWithKey,
   useCustomServerAction,
+  useStartMeetingGoogle,
   useStartOAuth,
 } from "@agenteschat/client";
 import {
@@ -307,6 +308,7 @@ export function useConnectActions() {
   const { t } = useTranslation();
   const orgId = useOrgId();
   const start = useStartOAuth(orgId);
+  const startMeetingGoogle = useStartMeetingGoogle();
   const complete = useCompleteOAuth(orgId);
   const withKey = useConnectWithKey(orgId);
   const { connect } = useCustomServerAction(orgId);
@@ -365,6 +367,16 @@ export function useConnectActions() {
       restart,
     });
     return { kind: "closed" };
+  };
+
+  /** Google's page for the account Lodi knows them by in meetings (ADR 0298): no connection comes of it. */
+  const meetingGoogle = async (): Promise<ConnectEnd> => {
+    try {
+      const { authorizeUrl } = await startMeetingGoogle.mutateAsync({ orgId, returnTo: APP_OAUTH_RETURN });
+      return await signInWith(authorizeUrl, "Google", {});
+    } catch (error) {
+      return failed(error);
+    }
   };
 
   /** A catalog service's own sign-in page (ours, the vendor's or Composio's). */
@@ -455,7 +467,7 @@ export function useConnectActions() {
   };
 
   const busy = start.isPending || complete.isPending || withKey.isPending || connect.isPending || installer.busy;
-  return { busy, signIn, signInWithKey, byAddress, installApp };
+  return { busy, signIn, signInWithKey, byAddress, installApp, meetingGoogle };
 }
 
 /**

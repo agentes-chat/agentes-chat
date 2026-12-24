@@ -20,6 +20,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import type { CallMeetingCard } from "../calls/types";
 import { type AccessBefore, type Level, saveLevelsUndoable, undoLevels } from "../lib/access-levels";
 import { moveInGroups } from "../lib/agent-groups";
 import {
@@ -96,6 +97,7 @@ import {
 } from "../lib/sidebar-items";
 import { repinAgent, SIDEBAR_VIEW_DEFAULT, unpinAgents } from "../lib/sidebar-view";
 import { playSound } from "../lib/sounds";
+import { linksShown } from "../lib/surface-links";
 import type { TeamWeekAct } from "../lib/team-week";
 import { threadStartOf } from "../lib/threads";
 import { landedAfter, postedAtOf, upsertMessage, withLocalCopies } from "../lib/timeline";
@@ -671,10 +673,18 @@ export function useAnalyticsSwitch() {
   return { shown, on, ask, set: (value: boolean) => save.mutate(value), saving: save.isPending };
 }
 
-/** How Lodi knows me in a Google Meet, read only where something shows it (`enabled`). */
+/**
+ * How Lodi knows me in a Google Meet, read only where something shows it (`enabled`). No event tells it changed, so it
+ * is read again as the app comes back to the front: from Google's page, or from another device.
+ */
 export function useMeetingGoogle(enabled = true) {
   const api = useApi();
-  return useQuery({ queryKey: keys.meetingGoogle, queryFn: () => api.meetingGoogle.get(), enabled });
+  return useQuery({
+    queryKey: keys.meetingGoogle,
+    queryFn: () => api.meetingGoogle.get(),
+    enabled,
+    refetchOnWindowFocus: "always",
+  });
 }
 
 /** Google's page for connecting the account Lodi knows me by in meetings; its answer changes nothing yet. */
@@ -692,10 +702,28 @@ function useMeetingGoogleChange(change: "unlink" | "skip") {
   return useMutation({
     mutationFn: () => api.meetingGoogle[change](),
     onSettled: () => qc.invalidateQueries({ queryKey: keys.meetingGoogle }),
+    // Put off, it is gone from the card already: a refusal changes nothing they see.
+    meta: { silent: change === "skip" },
   });
 }
 export const useUnlinkMeetingGoogle = () => useMeetingGoogleChange("unlink");
-export const useSkipMeetingGoogle = () => useMeetingGoogleChange("skip");
+
+/** The meetings whose offer was closed here: the server only counts, and ends it for good with the second. */
+const closedOffers = new Set<string>();
+
+/** Connecting Google, offered on a meeting's card to who sent its link while Lodi is on it and can't know them there. */
+export function useMeetingGoogleOffer(card: CallMeetingCard, me: string | null | undefined) {
+  const may = card.platform === "meet" && card.state !== "ended" && Boolean(me) && card.byUserId === me;
+  const google = useMeetingGoogle(may);
+  const skip = useMeetingGoogleChange("skip");
+  return {
+    offered: may && google.data?.offer === true && !closedOffers.has(card.meetingId),
+    close: () => {
+      closedOffers.add(card.meetingId);
+      skip.mutate();
+    },
+  };
+}
 
 /**
  * My outside chat surface and links (ADR 0187), asked only where the server bridges one. Live through
@@ -705,6 +733,18 @@ export function useSurfaceLinks() {
   const api = useApi();
   const bridged = useAuthConfig().data?.surface === true;
   return useQuery({ queryKey: keys.surfaceLinks, queryFn: () => api.surfaces.list(), enabled: bridged });
+}
+
+/**
+ * Whether Linked accounts holds anything for me: a surface I may link, or the Google account Lodi knows me by in
+ * meetings. Undefined until that is known.
+ */
+export function useLinksShown(): boolean | undefined {
+  const bridged = useAuthConfig().data?.surface === true;
+  const surfaces = useSurfaceLinks().data;
+  const google = useMeetingGoogle();
+  if (linksShown(surfaces) || google.data?.available) return true;
+  return google.isPending || (bridged && !surfaces) ? undefined : false;
 }
 
 /**
@@ -4112,7 +4152,8 @@ export function useCompleteOAuth(orgId: string) {
         qc.invalidateQueries({ queryKey: keys.customServers(orgId) }),
         qc.invalidateQueries({ queryKey: keys.access(orgId) }),
         qc.invalidateQueries({ queryKey: keys.githubRepos(orgId) }),
-        qc.invalidateQueries({ queryKey: keys.meetingGoogle }),
+        // The card that offered it is off the screen in the desktop app's window: read before it shows again.
+        qc.invalidateQueries({ queryKey: keys.meetingGoogle, refetchType: "all" }),
       ]),
   });
 }

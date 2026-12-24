@@ -15180,6 +15180,13 @@
     }
   },
   "meetingGoogle": {
+    "offer": "Verbinde Google einmal, und Lodi erkennt dich in jedem Meet.",
+    "connect": "Google verbinden",
+    "connected": "Verbunden. Lodi erkennt dich in Google Meet.",
+    "known": "Lodi erkennt dich als {{email}}.",
+    "signedIn": "Lodi erkennt dich an dem Konto, mit dem du dich anmeldest.",
+    "none": "Lodi wird dich in jedem Google Meet erkennen.",
+    "another": "Anderes verbinden",
     "taken": "Dieses Google-Konto gehört hier jemand anderem. Wähle ein anderes.",
     "undo": {
       "title": "Google-Konto trennen?",

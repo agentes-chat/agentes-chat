@@ -16601,6 +16601,16 @@ export const en = {
   },
   /** The Google account a person is known by in an outside Google Meet: never a way to sign in. */
   meetingGoogle: {
+    /** On the card of a Google Meet Lodi was sent to, for who sent the link, beside `connect`. */
+    offer: "Connect Google once and Lodi knows you in every Meet.",
+    connect: "Connect Google",
+    connected: "Connected. Lodi knows you in Google Meet.",
+    /** Under "Google Meet" in Linked accounts, one of the three. {{email}}: the account they connected. */
+    known: "Lodi knows you as {{email}}.",
+    signedIn: "Lodi knows you by the account you sign in with.",
+    none: "Lodi will know you in every Google Meet.",
+    /** Beside `signedIn`: a Google account besides the one they sign in with. */
+    another: "Connect another",
     taken: "That Google account belongs to somebody else here. Pick another one.",
     /** The page the "linked" email's "This wasn't me" opens (`/email-undo?kind=google`), signed out. */
     undo: {

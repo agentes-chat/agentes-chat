@@ -2551,7 +2551,10 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         log("meetingGoogle.start", orgId, returnTo);
         return { authorizeUrl: "https://accounts.google.com/o/oauth2/v2/auth?state=s1" };
       },
-      unlink: async () => log("meetingGoogle.unlink"),
+      unlink: async () => {
+        log("meetingGoogle.unlink");
+        if (state.meetingGoogle) state.meetingGoogle = { ...state.meetingGoogle, email: null };
+      },
       skip: async () => log("meetingGoogle.skip"),
     },
     surfaces: {

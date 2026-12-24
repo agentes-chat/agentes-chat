@@ -16245,6 +16245,13 @@
     }
   },
   "meetingGoogle": {
+    "offer": "Подключите Google один раз, и Lodi будет узнавать вас в каждом Meet.",
+    "connect": "Подключить Google",
+    "connected": "Подключено. Lodi узнаёт вас в Google Meet.",
+    "known": "Lodi знает вас как {{email}}.",
+    "signedIn": "Lodi узнаёт вас по аккаунту, с которым вы входите.",
+    "none": "Lodi будет узнавать вас в каждом Google Meet.",
+    "another": "Подключить другой",
     "taken": "Этот аккаунт Google принадлежит здесь кому-то другому. Выберите другой.",
     "undo": {
       "title": "Отвязать аккаунт Google?",

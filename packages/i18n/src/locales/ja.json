@@ -14573,6 +14573,13 @@
     }
   },
   "meetingGoogle": {
+    "offer": "Google を一度連携すれば、Lodi はどの Meet でもあなたを認識します。",
+    "connect": "Google を連携",
+    "connected": "連携しました。Lodi は Google Meet であなたを認識します。",
+    "known": "Lodi はあなたを {{email}} として認識しています。",
+    "signedIn": "Lodi はログインに使うアカウントであなたを認識します。",
+    "none": "Lodi はどの Google Meet でもあなたを認識するようになります。",
+    "another": "別のアカウントを連携",
     "taken": "その Google アカウントは、ここの別の人のものです。別のアカウントを選んでください。",
     "undo": {
       "title": "Google アカウントの連携を解除しますか？",

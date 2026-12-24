@@ -31,6 +31,7 @@ import { useArtifacts } from "../files/source";
 import { useDirectory, useMeId, useNow, useOrgId } from "../shared/hooks";
 import { copyText } from "../shared/parts";
 import { callClock, callRecapOf } from "./logic";
+import { MeetingGoogleOffer } from "./MeetingGoogle";
 import { type MeetingAct, meetingActs, meetingClockFrom, meetingThere, meetingWords } from "./meeting";
 import { callKeys } from "./queries";
 import { openRecap } from "./RecapCard";
@@ -177,6 +178,7 @@ export function MeetingCard({
         )}
         {card.shown && card.state === "in" ? <Shown shown={card.shown} /> : null}
       </View>
+      <MeetingGoogleOffer card={card} />
       {acts.length > 1 ? (
         <AskButtons primary={button(acts[0], true)} secondary={button(acts[1], false)} />
       ) : (

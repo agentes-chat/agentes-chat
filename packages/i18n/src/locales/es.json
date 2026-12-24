@@ -15649,6 +15649,13 @@
     }
   },
   "meetingGoogle": {
+    "offer": "Conecta Google una vez y Lodi te reconocerá en todos los Meet.",
+    "connect": "Conectar Google",
+    "connected": "Conectado. Lodi te reconoce en Google Meet.",
+    "known": "Lodi te reconoce como {{email}}.",
+    "signedIn": "Lodi te reconoce por la cuenta con la que inicias sesión.",
+    "none": "Lodi te reconocerá en todos los Google Meet.",
+    "another": "Conectar otra",
     "taken": "Esa cuenta de Google es de otra persona de aquí. Elige otra.",
     "undo": {
       "title": "¿Desvincular la cuenta de Google?",

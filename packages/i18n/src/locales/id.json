@@ -14629,6 +14629,13 @@
     }
   },
   "meetingGoogle": {
+    "offer": "Hubungkan Google sekali saja, dan Lodi akan mengenalimu di setiap Meet.",
+    "connect": "Hubungkan Google",
+    "connected": "Terhubung. Lodi mengenalimu di Google Meet.",
+    "known": "Lodi mengenalimu sebagai {{email}}.",
+    "signedIn": "Lodi mengenalimu dari akun yang kamu pakai untuk masuk.",
+    "none": "Lodi akan mengenalimu di setiap Google Meet.",
+    "another": "Hubungkan yang lain",
     "taken": "Akun Google itu milik orang lain di sini. Pilih yang lain.",
     "undo": {
       "title": "Lepas tautan akun Google?",

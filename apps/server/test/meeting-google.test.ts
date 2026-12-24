@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { createFakeMeetAccounts, createFakeVoiceService } from "@agenteschat/adapters";
 import { eq, like, schema } from "@agenteschat/db";
-import { forgetVoiceConfig } from "@agenteschat/engine";
+import { desktopBackLink, forgetVoiceConfig } from "@agenteschat/engine";
 import {
   type Browser,
   browser,
@@ -184,6 +184,20 @@ test("the phone app and the desktop app's window finish it with their own sessio
       { connector: "meeting-google", outcome: "connected", ...(lands ? { returnTo: lands } : {}) },
     ]);
   }
+});
+
+test("canceled in the desktop app's browser: its window hears that it was this account's", async () => {
+  const { ana, orgId } = await start();
+  const { state } = await press(ana, orgId, "desktop:/settings/links");
+  const res = await browser(t)(
+    `/api/app/connectors/oauth/callback?error=access_denied&state=${encodeURIComponent(state)}`,
+  );
+  const link = new URL(desktopBackLink(res.headers.get("location") ?? ""));
+  expect(Object.fromEntries(link.searchParams)).toEqual({
+    org: orgId,
+    state: "meeting-google",
+    error: "access_denied",
+  });
 });
 
 test("each account connected emails the person; “This wasn't me” unlinks that one and ends every session", async () => {

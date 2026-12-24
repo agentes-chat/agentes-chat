@@ -15247,6 +15247,13 @@
     }
   },
   "meetingGoogle": {
+    "offer": "Koppel Google één keer en Lodi herkent je in elke Meet.",
+    "connect": "Google koppelen",
+    "connected": "Gekoppeld. Lodi herkent je in Google Meet.",
+    "known": "Lodi herkent je als {{email}}.",
+    "signedIn": "Lodi herkent je aan het account waarmee je inlogt.",
+    "none": "Lodi zal je in elke Google Meet herkennen.",
+    "another": "Andere koppelen",
     "taken": "Dat Google-account is hier van iemand anders. Kies een ander.",
     "undo": {
       "title": "Het Google-account ontkoppelen?",

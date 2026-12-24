@@ -14645,6 +14645,13 @@
     }
   },
   "meetingGoogle": {
+    "offer": "连接一次 Google，Lodi 就能在每场 Meet 中认出你。",
+    "connect": "连接 Google",
+    "connected": "已连接。Lodi 能在 Google Meet 中认出你。",
+    "known": "Lodi 通过 {{email}} 认出你。",
+    "signedIn": "Lodi 通过你登录所用的账号认出你。",
+    "none": "Lodi 将在每场 Google Meet 中认出你。",
+    "another": "连接其他账号",
     "taken": "这个 Google 账号属于这里的另一个人。请选择其他账号。",
     "undo": {
       "title": "解除关联这个 Google 账号？",

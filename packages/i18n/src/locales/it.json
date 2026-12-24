@@ -15752,6 +15752,13 @@
     }
   },
   "meetingGoogle": {
+    "offer": "Collega Google una volta e Lodi ti riconoscerà in ogni Meet.",
+    "connect": "Collega Google",
+    "connected": "Collegato. Lodi ti riconosce su Google Meet.",
+    "known": "Lodi ti riconosce come {{email}}.",
+    "signedIn": "Lodi ti riconosce dall’account con cui accedi.",
+    "none": "Lodi ti riconoscerà in ogni Google Meet.",
+    "another": "Collega un altro",
     "taken": "Quell’account Google è di un’altra persona qui. Scegline un altro.",
     "undo": {
       "title": "Scollegare l’account Google?",
