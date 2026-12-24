@@ -388,9 +388,9 @@ const PACES = ["slower", "normal", "faster"] as const satisfies CallPace[];
 
 /**
  * `set_call_voice` (ADR 0298): the agent changes its own voice in calls when someone asks ("fala com outra voz", "a
- * deeper voice"), saved as chosen, so no automatic pick takes it back, or how fast it speaks, saved when who asked may
- * change the agent and else for this call alone. Listed only in a run whose live call the agent is in (`callAt`): its
- * answer is then spoken in the new voice (`sayRunAnswer`).
+ * deeper voice"), saved as chosen, so no automatic pick takes it back, when who asked may change the agent; or how fast
+ * it speaks, saved for them too and for anyone else in this call alone. Listed only in a run whose live call the agent
+ * is in (`callAt`): its answer is then spoken in the new voice (`sayRunAnswer`).
  */
 export function createCallVoiceToolSource(deps: CallsDeps): ToolSource {
   const { voice } = deps;
@@ -446,21 +446,14 @@ export function createCallVoiceToolSource(deps: CallsDeps): ToolSource {
       );
       // A voice no other agent here has, while there is one.
       const pick = pool.find((v) => !taken.has(v.id)) ?? (pool[0] as VoiceWord);
-      // Asked by a guest of the call, it is theirs to change only when the agent is.
-      if (live && live.channelId !== ctx.channelId) {
-        const asker = await typedPersonBehindCall(ctx);
-        if (!asker || !(await changedAs(deps, asker, ctx, { voiceId: pick.id })))
-          return {
-            content: [paced, "Your voice wasn't changed: who asked can't change your settings. Say so in a few words."]
-              .filter(Boolean)
-              .join(" "),
-            isError: true,
-          };
-      } else
-        await ctx.db
-          .update(agents)
-          .set({ voiceId: pick.id, voiceSource: "chosen" })
-          .where(and(eq(agents.orgId, ctx.orgId), eq(agents.id, ctx.agentId)));
+      const asker = await typedPersonBehindCall(ctx);
+      if (!asker || !(await changedAs(deps, asker, ctx, { voiceId: pick.id })))
+        return {
+          content: [paced, "Your voice wasn't changed: who asked can't change your settings. Say so in a few words."]
+            .filter(Boolean)
+            .join(" "),
+          isError: true,
+        };
       return {
         content: [paced, `Your voice in calls is now the ${pick.word} one. Ask them in a few words how it sounds.`]
           .filter(Boolean)

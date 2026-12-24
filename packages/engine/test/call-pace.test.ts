@@ -5,6 +5,7 @@ import {
   applyVoiceEvents,
   type CallsEngine,
   createCallVoiceToolSource,
+  createChannel,
   forgetVoiceConfig,
   inviteAgent,
   invitePerson,
@@ -118,4 +119,22 @@ test("asked by someone who can't change it, the pace holds for this call alone, 
   const other = await asked(guest.id, { like: "other" });
   expect(other.out.isError).toBe(true);
   expect(other.voiceId).toBe("v1");
+});
+
+test("a member of the call's own conversation who can't change the agent changes no voice; who may, does", async () => {
+  const room = await createChannel(f.db, f.owner.id, f.org.id, { name: "voices", visibility: "public" }, calls);
+  const kim = await addMember(f.db, f.org.id, "member", "kim");
+  await f.db.insert(schema.channelMembers).values([
+    { orgId: f.org.id, channelId: room.id, agentId: f.agent.id },
+    { orgId: f.org.id, channelId: room.id, userId: kim.id },
+  ]);
+  callId = (await startOrJoinCall(calls, kim.id, f.org.id, room.id)).call.id;
+  await inviteAgent(calls, kim.id, f.org.id, callId, f.agent.id);
+  await arrive(kim.id);
+  const hers = await asked(kim.id, { like: "other" });
+  expect(hers).toMatchObject({ channelId: room.id, voiceId: "v1", out: { isError: true } });
+  expect(hers.out.content).toContain("who asked can't change your settings");
+  await startOrJoinCall(calls, f.owner.id, f.org.id, room.id);
+  await arrive(f.owner.id);
+  expect((await asked(f.owner.id, { like: "other" })).voiceId).not.toBe("v1");
 });

@@ -29,7 +29,7 @@ function platformOf(host: string): MeetingLink["platform"] | null {
 
 const PATHS = { meet: MEET, teams: TEAMS, zoom: ZOOM };
 
-/** The meeting an address opens; null for anything that isn't a Google Meet, Teams or Zoom meeting over https. */
+/** The meeting an address opens; null for anything that isn't a Google Meet, Teams or Zoom meeting. Always over https. */
 export function meetingLink(raw: string): MeetingLink | null {
   const text = raw.trim();
   if (!text || text.length > LINK_MAX) return null;
@@ -39,7 +39,8 @@ export function meetingLink(raw: string): MeetingLink | null {
   } catch {
     return null;
   }
-  if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
+  if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.port) return null;
+  url.protocol = "https:";
   const platform = platformOf(url.hostname);
   if (!platform || !PATHS[platform].test(url.pathname)) return null;
   // Teams' own links come both with and without `%3a` for `:`.

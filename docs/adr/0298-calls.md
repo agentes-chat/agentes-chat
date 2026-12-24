@@ -166,8 +166,8 @@ Told to stop, the service moves `stop_work` (`/control`), which stops the runs t
 would from the app (`cancelRun`), and drops what they asked and the agent hadn't read. A run may call someone into the
 call (`invite_to_call`), only as the person who asked for it in their own words and with their permissions; someone in
 the call already is left as they are and said to be there. An agent in a live call changes its
-own voice when asked (`set_call_voice`, saved as chosen), and its answer comes in the new voice. Short written
-answers go in as the agent's own line (`/chat`).
+own voice when asked (`set_call_voice`, saved as chosen), and its answer comes in the new voice. It is saved for every
+call, so only when whoever asked may change the agent. Short written answers go in as the agent's own line (`/chat`).
 
 **Its own AI.** An agent speaks on the AI a message of the same person would get (`voiceAi`, `calls/voice-ai.ts`): the
 plan it thinks with, through its CLI on its computer, or the workspace's key. It never runs on the server's key, and a
