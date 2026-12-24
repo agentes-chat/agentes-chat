@@ -364,26 +364,26 @@ Lodi answers 409 `meeting.off` and no tool is listed. Whoever sends it needs the
   nothing and takes nothing. It needs a voice service that never gives a tile's key again and leaves out `by` on a line
   two people spoke in (`fresh` in its list). On Teams, with a voice service that sends no number, or without the key,
   nobody is recognised.
-- **Which account.** The one they sign in with, or one they connect once for all their workspaces
-  (`/me/meeting-google`, `google-link.ts`): any Google account, kept on `users` as its id and address, with no token. It is
-  never a way to sign in and never a row of `accounts`. It is refused when somebody they share a workspace with signs in
-  with it or connected it. Its sign-in uses the server's own Google app, whose one return address for this is the
-  connectors' callback, with a state for one use by who started it; the "linked" email undoes it for
-  7 days, whichever account was connected in its place since.
+- **Which account.** The one they sign in with, or one they connect once for all their workspaces (`/me/meeting-google`,
+  `google-link.ts`): any Google account, kept on `users` as its id and address, with no token. It is never a way to sign
+  in and never a row of `accounts`. It is refused when somebody they share a workspace with signs in with it or
+  connected it. Its sign-in uses the server's own Google app, whose one return address for this is the connectors'
+  callback, with a state for one use by who started it; the "linked" email undoes it for 7 days, whichever account was
+  connected in its place since.
 - **Each speaker's own rights.** A member gets there what they would in the app: they hear the workspace's own context
   (`memberPart`), and the conversation Lodi was sent from only when they read it. What they ask starts work as them, with
   the lines said before it and the voice's own reading of the ask, both as other people's words: a stranger's may be in
   them. When they don't read that conversation, the work goes to their own chat with Lodi, in a thread for that meeting
   (`askPlace`), and its run reads that thread alone (`refs.apart`), since everyone there hears its answer.
-- **Everyone else has nothing.** A stranger, a colleague nothing proves yet and whoever has a colleague's name are treated
-  alike. A line of theirs that asks for work, a screen, a file or a camera is refused with the same words
+- **Everyone else has nothing.** A stranger, a colleague nothing proves yet and whoever has a colleague's name are
+  treated alike. A line of theirs that asks for work, a screen, a file or a camera is refused with the same words
   (`refuseOutsider`) before anything is looked up, so the answer never tells whether there is any, nor whether that name
   is one of ours. Where Google can say who people are, a tile's first refusal adds how a colleague is known. Nobody else
   is told, and no one is asked to allow it. A line with no tile (typed in the meeting's chat, or said by someone who
-  left as it was heard) is nobody's, even with one member alone there. Said
-  aloud, whoever it was is asked to say it again, twice in a row at most, then hears the same refusal (`asksAgain`). A member's turn and everyone else's never share a
-  process: one remembers what it was told (`VoiceStanding`). What everyone may hear is the first name of who sent Lodi,
-  their language, and the words and files named for that meeting (`outsideContext`).
+  left as it was heard) is nobody's, even with one member alone there. Said aloud, whoever it was is asked to say it
+  again, twice in a row at most, then hears the same refusal (`asksAgain`). A member's turn and everyone else's never
+  share a process: one remembers what it was told (`VoiceStanding`). What everyone may hear is the first name of who
+  sent Lodi, their language, and the words and files named for that meeting (`outsideContext`).
 - **Silent by default.** It comes in with its microphone and camera off, writes one line in the meeting's own chat
   (`call.outside.hello`, in the sender's language: an AI, who sent it, that it hears and sums up, how to call it and send
   it away) and speaks only when someone there calls it. Its camera goes on when a member there asks for it, or
@@ -421,10 +421,10 @@ Lodi answers 409 `meeting.off` and no tool is listed. Whoever sends it needs the
   call where its computer can hide them, and never an empty desktop: its browser opens first, or nothing is shown. The
   right hand's is the one of the place it works in for who asked. The page is no person's view: it closes the moment
   anyone takes that control, from a call too.
-- **What is said there** stays in the transcript under the name of its tile (`call_utterances.speaker_name`), a
-  member's under their own name here, and the recap names who else was there and is marked as outside content. An
-  agent working for someone who asked there reads that call's transcript (`read_call_transcript`), whichever conversation
-  the work is in.
+- **What is said there** stays in the transcript under the name of its tile (`call_utterances.speaker_name`), a member's
+  under their own name here, and the recap names who else was there and is marked as outside content. An agent working
+  for someone who asked there reads that call's transcript (`read_call_transcript`), whichever conversation the work is
+  in.
 - **Limits.** One Lodi a meeting, across workspaces (the voice service compares the link's `key`), three meetings at once
   and twenty a day for a workspace. A Meet link Lodi was let into for one workspace is refused to every other for 90 days
   (`other_workspace_before`): its host's yes was not for them.
