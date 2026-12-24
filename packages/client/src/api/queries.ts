@@ -1768,6 +1768,7 @@ function agentPatchOf(input: Partial<AgentInput>, agent: Agent): Partial<Agent> 
   if (input.mediaReplies !== undefined) patch.mediaReplies = input.mediaReplies;
   if (input.voiceId !== undefined) patch.voiceId = input.voiceId;
   if (input.callLook !== undefined) patch.callLook = input.callLook;
+  if (input.callPace !== undefined) patch.callPace = input.callPace;
   // Null goes back to the default room: which one that is, the answer says.
   if (input.cameraScene) patch.cameraScene = input.cameraScene;
   if (input.shareOffice !== undefined) patch.shareOffice = input.shareOffice;
@@ -4458,6 +4459,9 @@ export const useSettings = (orgId: string) => {
   const api = useApi();
   return useQuery({ queryKey: keys.settings(orgId), queryFn: () => api.orgs.settings(orgId) });
 };
+
+/** The workspace's approvals level (ADR 0173), for lines that say whether sensitive actions ask (`asksLine`). */
+export const useWorkspaceApprovalsLevel = (orgId: string) => useSettings(orgId).data?.approvalsLevel;
 
 /** What `orgs.updateSettings` takes: the settings that change, each optional. */
 export type OrgSettingsInput = Parameters<ApiClient["orgs"]["updateSettings"]>[1];
@@ -10136,16 +10140,26 @@ function clearThreadUnread(qc: QueryClient, orgId: string, threadId: string) {
   qc.setQueryData<ThreadInfo>(keys.threadInfo(orgId, threadId), (t) => (t ? { ...t, unread: 0 } : t));
 }
 
+/** Longer than the server's `thread.read` takes to come back to the app that marked the thread read. */
+export const THREAD_READ_REFRESH_MS = 150;
+
 /**
  * The thread lists, the Threads mark, the channels and DMs (a thread's replies count there too) and the tasks read
- * again.
+ * again. Asked for twice by one reading of a thread, by its answer and by its `thread.read` on my own topic: one round
+ * serves both.
  */
 function refreshThreadUnread(qc: QueryClient, orgId: string) {
-  void qc.invalidateQueries({ queryKey: keys.threads(orgId), predicate: (q) => q.queryKey[3] !== "one" });
-  void qc.invalidateQueries({ queryKey: keys.channels(orgId) });
-  void qc.invalidateQueries({ queryKey: keys.dms(orgId) });
-  void qc.invalidateQueries({ queryKey: keys.unreadTasks(orgId) });
-  void qc.invalidateQueries({ queryKey: keys.unreadFiles(orgId) });
+  readOncePerBurst(
+    `${orgId}:thread-read`,
+    () => {
+      void qc.invalidateQueries({ queryKey: keys.threads(orgId), predicate: (q) => q.queryKey[3] !== "one" });
+      void qc.invalidateQueries({ queryKey: keys.channels(orgId), exact: true });
+      void qc.invalidateQueries({ queryKey: keys.dms(orgId) });
+      void qc.invalidateQueries({ queryKey: keys.unreadTasks(orgId) });
+      void qc.invalidateQueries({ queryKey: keys.unreadFiles(orgId) });
+    },
+    THREAD_READ_REFRESH_MS,
+  );
 }
 
 /**
@@ -10245,18 +10259,15 @@ export const UNREAD_REFRESH_MS = 2000;
 export const UNREAD_SPREAD_MS = 3000;
 const activityTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
-/** Runs `read` once, `UNREAD_REFRESH_MS` plus some of `UNREAD_SPREAD_MS` after the first call for `key`; calls meanwhile join it. */
-function readOncePerBurst(key: string, read: () => void) {
+/** Runs `read` once, `wait` after the first call for `key`; calls meanwhile join it. */
+function readOncePerBurst(key: string, read: () => void, wait = UNREAD_REFRESH_MS + Math.random() * UNREAD_SPREAD_MS) {
   if (activityTimers.has(key)) return;
   activityTimers.set(
     key,
-    setTimeout(
-      () => {
-        activityTimers.delete(key);
-        read();
-      },
-      UNREAD_REFRESH_MS + Math.random() * UNREAD_SPREAD_MS,
-    ),
+    setTimeout(() => {
+      activityTimers.delete(key);
+      read();
+    }, wait),
   );
 }
 
@@ -10267,7 +10278,10 @@ function readOncePerBurst(key: string, read: () => void) {
  */
 export function readConversationListsOncePerBurst(qc: QueryClient, orgId: string) {
   readOncePerBurst(`${orgId}:dms`, () => void qc.invalidateQueries({ queryKey: keys.dms(orgId) }));
-  readOncePerBurst(`${orgId}:channels`, () => void qc.invalidateQueries({ queryKey: keys.channels(orgId) }));
+  readOncePerBurst(
+    `${orgId}:channels`,
+    () => void qc.invalidateQueries({ queryKey: keys.channels(orgId), exact: true }),
+  );
 }
 
 /**
@@ -10283,7 +10297,7 @@ export function readConversationListsNow(qc: QueryClient, orgId: string, message
     ["channels", keys.channels(orgId)],
   ] as const) {
     const underWay = qc.isFetching({ queryKey }) > 0;
-    void qc.invalidateQueries({ queryKey }, { cancelRefetch: false });
+    void qc.invalidateQueries({ queryKey, exact: true }, { cancelRefetch: false });
     const timer = activityTimers.get(`${orgId}:${list}`);
     if (underWay || timer === undefined) continue;
     clearTimeout(timer);
@@ -10341,7 +10355,11 @@ export function applyUnreadEvent(qc: QueryClient, orgId: string, event: { type: 
     // Its line goes into the list's row; without one (or when the list can't tell), the list reads once per burst.
     if (!patchConversationRow(qc, orgId, e)) {
       if (e.dm) readOncePerBurst(`${orgId}:dms`, () => void qc.invalidateQueries({ queryKey: keys.dms(orgId) }));
-      else readOncePerBurst(`${orgId}:channels`, () => void qc.invalidateQueries({ queryKey: keys.channels(orgId) }));
+      else
+        readOncePerBurst(
+          `${orgId}:channels`,
+          () => void qc.invalidateQueries({ queryKey: keys.channels(orgId), exact: true }),
+        );
     }
     if (e.threadId) {
       const store = threadActivityOf(qc);
@@ -10359,7 +10377,7 @@ export function applyUnreadEvent(qc: QueryClient, orgId: string, event: { type: 
     // read of them on its way that may predate this one, or a last line that came after the read.
     const after = clearUnread(qc, orgId, e.channelId, e.lastReadAt);
     for (const queryKey of [keys.channels(orgId), keys.dms(orgId)])
-      if (after || qc.isFetching({ queryKey }) > 0) void qc.invalidateQueries({ queryKey });
+      if (after || qc.isFetching({ queryKey, exact: true }) > 0) void qc.invalidateQueries({ queryKey, exact: true });
   } else if (e.type === "channel.muted") setMuted(qc, orgId, e.channelId, e.muted);
   else if (e.type === "chat.prefs") putChatPrefs(qc, orgId, e.chatPrefs);
   else if (e.type === "thread.read") {

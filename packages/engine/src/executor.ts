@@ -245,6 +245,7 @@ import type { ConnectorDeps } from "./connectors/connections";
 import { serverInstructionsPrompt } from "./connectors/mcp";
 import {
   announceConsultationChange,
+  answersAnotherAgent,
   answersHandOffs,
   answersOpen,
   asksThroughAsker,
@@ -1817,7 +1818,7 @@ async function executeRunInner(
       // Work asked out loud goes on once the agent's other run for that call is over, whoever asked it: two at once
       // would drive its one browser together (`startOrJoinRun`).
       const ask = held ? null : await callAskBehind(db, run);
-      const behind = ask && (await otherWork(db, { ...run, runId: run.id }, ask.callId));
+      const behind = ask && (await otherWork(db, { ...run, runId: run.id, callId: ask.callId }));
       if (behind) {
         const at = Date.now() + CALL_TURN_RETRY_MS;
         await enqueue(db, {
@@ -5991,7 +5992,7 @@ async function executeRunInner(
       return fail(`brain_interrupted: ${why}`, { code: failure.code, detail: why });
     }
     // Work another agent handed it is not done half-way: the asker hears it couldn't finish, and its trace says so.
-    const handed = Boolean(channelRow && answersHandOffs(channelRow));
+    const handed = channelRow ? await answersAnotherAgent(db, run, channelRow) : false;
     const ended = handed ? "failed" : "done";
     const error = handed ? `brain_interrupted: ${why}` : null;
     const reply = await db.transaction(async (tx) => {

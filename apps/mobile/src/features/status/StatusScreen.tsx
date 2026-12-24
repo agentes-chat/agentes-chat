@@ -68,6 +68,7 @@ function StatusEditor() {
   const edit = (patch: Partial<StatusDraft>) => setDraft((prev) => ({ ...(prev ?? draftOf(me)), ...patch }));
   const language = i18n.language || "en";
   const text = d.text.trim();
+  const changed = JSON.stringify(inputOf(d)) !== JSON.stringify(inputOf(draftOf(me)));
 
   const send = (input: Parameters<typeof set.mutate>[0], done: string) => {
     if (!meId) return;
@@ -150,7 +151,7 @@ function StatusEditor() {
   return (
     <SettingsPage
       title={t("mobile.status.title")}
-      action={{ label: t("common.save"), onPress: save, disabled: !meId || !me }}
+      action={{ label: t("common.save"), onPress: save, disabled: !meId || !me || !changed }}
       busy={set.isPending}
     >
       <GroupedHeader>{t("mobile.status.doing")}</GroupedHeader>

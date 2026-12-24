@@ -466,7 +466,6 @@ function ToolGroups({
               <GroupedRow
                 key={tool.name}
                 label={tool.label}
-                labelLines={2}
                 faint={g.level === "off"}
                 // "Nova" first; a tool found by its technical name shows that name under it.
                 {...(isNew(tool, touched)
@@ -582,7 +581,6 @@ function ToolList({
       <GroupedRow
         key={tool.name}
         label={tool.label}
-        labelLines={2}
         faint={level === "off"}
         {...under}
         value={t(`toolReview.short.${level}`)}

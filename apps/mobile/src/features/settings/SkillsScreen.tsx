@@ -218,7 +218,6 @@ export function SkillsScreen() {
               <GroupedList>
                 <GroupedRow
                   label={t("skills.agentsImprove")}
-                  labelLines={2}
                   hint={{
                     name: t("common.about", { label: t("skills.agentsImprove") }),
                     text: t("skills.agentsImproveHelp"),
@@ -570,7 +569,7 @@ export function SkillScreen({ id }: { id: string }) {
               <GroupedHeader>{t("skills.files")}</GroupedHeader>
               <GroupedList>
                 {s.files.slice(0, SKILL_FILES_SHOWN).map((f) => (
-                  <GroupedRow key={f.path} label={f.path} labelLines={2} {...fileFacts(f)} />
+                  <GroupedRow key={f.path} label={f.path} {...fileFacts(f)} />
                 ))}
                 {s.files.length > SKILL_FILES_SHOWN ? (
                   <GroupedRow label={t("skills.moreFiles", { count: s.files.length - SKILL_FILES_SHOWN })} />
@@ -585,7 +584,6 @@ export function SkillScreen({ id }: { id: string }) {
                 {s.ownerUserId ? null : (
                   <GroupedRow
                     label={t("skills.defaultForNew")}
-                    labelLines={2}
                     toggle={pendingPatch(action, s.id)?.defaultForNewAgents ?? s.defaultForNewAgents}
                     disabled={action.isPending}
                     onPress={() =>
@@ -892,7 +890,7 @@ function SourceUpdate({ skill: s }: { skill: SkillDetail }) {
           </View>
           <Gap />
           <GroupedList>
-            <GroupedRow icon="down" label={waiting.since} labelLines={2} />
+            <GroupedRow icon="down" label={waiting.since} />
             {by ? <GroupedRow icon="agent" label={by} labelLines={3} /> : null}
           </GroupedList>
           <PendingDiff skill={s} />
@@ -999,7 +997,6 @@ function ChangeRow({ skillId, change: c, agent }: { skillId: string; change: Ski
     <GroupedRow
       icon="eye"
       label={t("skills.agentChange", { agent, when: relativeTime(t, i18n.language, c.at) })}
-      labelLines={2}
       {...(c.undone ? { sub: t("skills.history.undone") } : {})}
       chevron
       onPress={() => router.push({ pathname: "/settings/skills/change", params: { id: skillId, change: c.id } })}
@@ -1069,7 +1066,6 @@ function AgentImprove({ skill: s }: { skill: SkillDetail }) {
       <GroupedList>
         <GroupedRow
           label={t("skills.agentsImproveThis")}
-          labelLines={2}
           toggle={on}
           onPress={() =>
             action.mutate({ type: "update", id: s.id, patch: { agentsImprove: !on } }, { onError: failed })

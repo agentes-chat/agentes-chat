@@ -349,7 +349,6 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
                   />
                 }
                 label={usageWords(t, use, names)}
-                labelLines={2}
                 sub={usageFacts(t, i18n.language, use, names, new Date(now))}
               />
             ))}

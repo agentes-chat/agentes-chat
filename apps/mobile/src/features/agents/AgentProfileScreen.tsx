@@ -347,7 +347,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
   );
   const memories = knownAboutMe(knows.data);
   const learned = byPlaybook(memories);
-  const uses = usesOf(access.data);
+  const uses = usesOf(access.data, agent?.approvalsLevel);
   // Who manages it changes a level right in its row and adds an app, saved at once with Undo (the web's overview).
   const apps = useAppLevels(agent, access.data);
   // The MCP servers on its person's computer: a setting of their own, apart from Run code (ADR 0252 addendum).
@@ -787,7 +787,6 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
                 key="own-mcp"
                 icon="plug"
                 label={t("agentPage.toolServers.title", { machine: ownMcpMachine })}
-                labelLines={2}
                 status={ownMcpSummary(t, ownMcp)}
                 subLines={2}
                 chevron
@@ -1028,14 +1027,13 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
               <GroupedRow
                 icon="shield"
                 label={t("rightHand.profile.permissions")}
-                labelLines={2}
                 hint={{
                   name: t("common.about", { label: t("rightHand.profile.permissions") }),
                   text: t("rightHand.profile.apps"),
                 }}
               />
-              <GroupedRow icon="lock" label={t("rightHand.profile.private")} labelLines={2} />
-              <GroupedRow icon="hash" label={t("rightHand.profile.channels")} labelLines={2} />
+              <GroupedRow icon="lock" label={t("rightHand.profile.private")} />
+              <GroupedRow icon="hash" label={t("rightHand.profile.channels")} />
               <GroupedRow
                 {...(agent.brain?.maker
                   ? { leading: <ProviderLogo id={agent.brain.maker} size="row" /> }
@@ -1312,7 +1310,6 @@ export function AlwaysApproved({ agentId, name, mayRemove }: { agentId: string; 
                 />
               }
               label={what}
-              labelLines={2}
               sub={
                 who
                   ? t("agentPage.access.always.by", { name: who, when: at })
@@ -1739,7 +1736,6 @@ function AudienceGroup({ agent }: { agent: Agent }) {
                 key="summary"
                 icon="members"
                 label={audienceSummary(t, agent, nameOf, roleName, org ?? undefined)}
-                labelLines={2}
               />,
             ]
           : picked}

@@ -421,7 +421,6 @@ const RosterRow = memo(function RosterRow({
       leading={kind === "agent" ? <OpensAgent agentId={id}>{face}</OpensAgent> : face}
       label={label}
       // A long name wraps once, an address keeps its line whole: who it is never ends in "…" early.
-      labelLines={2}
       sub={sub}
       subIcon={subIcon}
       subLines={2}
@@ -633,7 +632,6 @@ export function ChannelAgentScreen({ channelId, agentId }: { channelId: string; 
               <GroupedList>
                 <GroupedRow
                   label={t("channelMembers.lead")}
-                  labelLines={2}
                   hint={{
                     name: t("common.about", { label: t("channelMembers.lead") }),
                     text: t("channelMembers.leadHelp"),

@@ -71,7 +71,6 @@ export function AgentToolServersScreen({ agentId, server }: { agentId: string; s
           <GroupedRow
             icon="plug"
             label={t("agentPage.computer.ownMcp.title")}
-            labelLines={2}
             hint={{
               name: t("common.about", { label: t("agentPage.computer.ownMcp.title") }),
               text: t("agentPage.computer.ownMcp.hint", { machine, name: agent.name }),
@@ -143,9 +142,7 @@ export function AgentToolServersScreen({ agentId, server }: { agentId: string; s
                 })}
           />
         ))}
-        {used.length === 0 ? (
-          <GroupedRow faint label={t("agentPage.toolServers.none", { name: agent.name })} labelLines={2} />
-        ) : null}
+        {used.length === 0 ? <GroupedRow faint label={t("agentPage.toolServers.none", { name: agent.name })} /> : null}
         {addable.length > 0 ? (
           <GroupedRow
             icon="plus"
@@ -225,7 +222,6 @@ function ServerDetail({
               <GroupedRow
                 key={tool}
                 label={tool}
-                labelLines={2}
                 toggle={on}
                 // Hiding is open to whoever manages the agent; showing one again only to the computer's owner.
                 disabled={pending || (!on && !value.canAdd)}

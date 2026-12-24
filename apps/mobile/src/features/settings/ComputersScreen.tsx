@@ -95,7 +95,6 @@ export function HostComputerOff() {
             <GroupedRow
               icon="play"
               label={t("machines.host.use")}
-              labelLines={2}
               disabled={turnOn.isPending}
               onPress={() =>
                 turnOn.mutate(undefined, {

@@ -30,6 +30,7 @@ import {
 } from "@agenteschat/client/lib/action-cards";
 import { APP_PAGES, appPagePath } from "@agenteschat/client/lib/app-pages";
 import { proposalConfirmedText, proposalConfirmText, proposalDetail } from "@agenteschat/client/lib/calendar";
+import { proposalKind } from "@agenteschat/client/lib/calendar-kind";
 import { connectedItems, connectedSummary, itemName, personalServesAgents } from "@agenteschat/client/lib/connected";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { formatBytes } from "@agenteschat/client/lib/files";
@@ -42,6 +43,8 @@ import { View } from "react-native";
 import { useOrg } from "@/providers/org";
 import { Button, EventPillAction, EventPillText, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
+import { useCallPlaces } from "../calendar/hooks";
+import { whereText } from "../calendar/logic";
 import { AskButtons, AskDone, AskFoot, AskNote, AskWaiting } from "../chat/asks";
 import { useConnectNow } from "../connectors/connect";
 import { openWebPath } from "../links/open-web";
@@ -397,6 +400,7 @@ function CalendarProposalOffer({
   const meId = useMeId();
   const dir = useDirectory();
   const toast = useToast();
+  const placeOf = useCallPlaces();
   const decide = useCalendarProposal(orgId, { channelId: message.channelId, messageId: message.id });
   const p = card.proposal;
   if (p.status !== "pending") {
@@ -416,6 +420,8 @@ function CalendarProposalOffer({
       { onError: (error) => toast({ title: errorText(t, error, i18n.language), icon: "x" }) },
     );
   const requester = p.requesterUserId ? dir.nameOf({ type: "person", id: p.requesterUserId }) : "";
+  const kind = proposalKind(p);
+  const where = kind === "event" && !p.location ? "" : whereText(t, kind, p.location, placeOf(p.callChannelId));
   return (
     <AskWaiting
       forMe={mine}
@@ -441,6 +447,7 @@ function CalendarProposalOffer({
       below={
         <EventPillText>
           <Text variant="footnote">{proposalDetail(t, i18n.language, p, (a) => dir.nameOf(a))}</Text>
+          {where ? <Text variant="footnote">{where}</Text> : null}
           {p.note ? (
             <Text variant="footnote" tone="muted">
               {p.note}

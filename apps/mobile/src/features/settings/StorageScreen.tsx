@@ -317,13 +317,7 @@ function InUse({ config, place }: { config: StorageConfig; place: string }) {
       <CopyFiles config={config} place={place} />
       <Gap />
       <GroupedList>
-        <GroupedRow
-          icon="undo"
-          label={t("storage.back", { place })}
-          labelLines={2}
-          disabled={save.isPending}
-          onPress={back}
-        />
+        <GroupedRow icon="undo" label={t("storage.back", { place })} disabled={save.isPending} onPress={back} />
       </GroupedList>
     </>
   );

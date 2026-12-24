@@ -4,7 +4,7 @@ import { textOf } from "@agenteschat/providers";
 import { announceAgentStatus } from "./agent-status";
 import { publishApproval } from "./approvals";
 import { executesHere, RUN_STALE_MS } from "./cancel";
-import { onConsultedRunFinished } from "./consultations";
+import { answersAnotherAgent, onConsultedRunFinished } from "./consultations";
 import { reportRunFailure } from "./continuation";
 import { ValidationError } from "./errors";
 import { publishChannelEvent, publishMessageCreated } from "./events";
@@ -359,6 +359,13 @@ async function failInterrupted(deps: RecoveryDeps, run: AgentRun, at: SweepTime)
       .returning();
     const closedSecrets = await cancelSecretRequests(tx, run.id);
     for (const row of closedSecrets) await syncSecretMessage(tx, row);
+    // Work another agent handed it: its asker hears it failed and decides what comes next, so nobody continues it here.
+    const [channel] = await tx
+      .select({ kind: channels.kind, dmKey: channels.dmKey })
+      .from(channels)
+      .where(and(eq(channels.orgId, run.orgId), eq(channels.id, run.channelId)));
+    const handed = channel ? await answersAnotherAgent(tx, run, channel) : false;
+    const continuable = Boolean(t.messages?.length) && !handed;
     // A routine's background run never posts by itself (ADR 0053 §5): its ledger says it was cut off.
     const post = (thread: string | null) =>
       insertMessage(tx, {
@@ -369,7 +376,7 @@ async function failInterrupted(deps: RecoveryDeps, run: AgentRun, at: SweepTime)
         body: said ? `${said}\n\n${note}` : note,
         // `text`: what the agent wrote; the app explains the interruption in the person's language.
         // `continuable`: Continuar goes on from here (`continueRun`), when there is a conversation to go on with.
-        meta: { interrupted: { reason: "deploy", text: said, ...(t.messages?.length ? { continuable: true } : {}) } },
+        meta: { interrupted: { reason: "deploy", text: said, ...(continuable ? { continuable: true } : {}) } },
       });
     let message: Awaited<ReturnType<typeof post>> | null = null;
     // Background work has its own terminal message below. A generic interruption posted first would

@@ -326,7 +326,6 @@ export function GeneralScreen() {
     <GroupedList>
       <GroupedRow
         label={actionCheck}
-        labelLines={2}
         hint={{ name: t("common.about", { label: actionCheck }), text: t(modeKey(org, "settings.actionCheckHelp")) }}
         toggle={settings.data?.actionCheck ?? true}
         disabled={!editable || !settings.data}

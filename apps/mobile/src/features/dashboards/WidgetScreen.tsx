@@ -363,7 +363,6 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
               <GroupedRow
                 icon="bell"
                 label={alertLine}
-                labelLines={2}
                 // Where an alert goes, only with one set (as the web's): under "No alerts" it read as a broken line.
                 sub={w.alert.enabled ? t("widgets.alert.where") : undefined}
                 chevron={w.canEdit}
@@ -373,7 +372,6 @@ function Detail({ widget: w, refetch }: { widget: WidgetDetail; refetch: () => P
                 <GroupedRow
                   icon="server"
                   label={w.sources.join(" · ")}
-                  labelLines={2}
                   sub={t("widgets.panel.reads", { name: look.name })}
                 />
               ) : null}

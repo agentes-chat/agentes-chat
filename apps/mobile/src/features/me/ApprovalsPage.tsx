@@ -148,7 +148,6 @@ export function ApprovalsPage() {
                   <GroupedList>
                     <GroupedRow
                       label={t("approvalCover.risky")}
-                      labelLines={2}
                       sub={t("approvalCover.riskyOn")}
                       subLines={2}
                       toggle={cover.risky}
@@ -172,7 +171,6 @@ export function ApprovalsPage() {
             <GroupedRow
               leading={<AgentFace agentId={rightHand.id} size={28} live={false} />}
               label={t("rightHandApprovals.title", { name: rightHand.name })}
-              labelLines={2}
               chevron
               onPress={openRightHandSettings}
             />

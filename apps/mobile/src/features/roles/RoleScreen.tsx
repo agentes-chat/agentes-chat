@@ -237,7 +237,6 @@ function OwnerScreen({ people }: { people: Person[] }) {
             key={i.key}
             icon={i.icon}
             label={t(`rolesPage.owner.${i.key}`)}
-            labelLines={2}
             hint={{
               name: t("common.about", { label: t(`rolesPage.owner.${i.key}`) }),
               text: t(`rolesPage.owner.${i.key}Desc`),

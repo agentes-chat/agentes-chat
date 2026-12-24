@@ -6,7 +6,7 @@ import { SheetTitle } from "../shared/PromptForm";
 import { addMonths, monthStartOf, monthTitle, pagerMonths } from "./logic";
 import { MonthGrid } from "./MonthGrid";
 
-const NONE: ReadonlySet<string> = new Set();
+const NONE: ReadonlyMap<string, never[]> = new Map();
 
 /**
  * Any day, picked on a month's grid, inside a sheet: an event's dates, a reminder's day. The arrows page the months a
@@ -56,7 +56,7 @@ export function DayPick({
           month={month}
           today={today}
           selected={value}
-          busy={NONE}
+          kinds={NONE}
           bounds={bounds}
           onMonth={setMonth}
           onDay={onPick}

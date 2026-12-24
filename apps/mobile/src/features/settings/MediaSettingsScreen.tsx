@@ -166,7 +166,6 @@ function AgentMediaRow({ agent }: { agent: Agent }) {
     <GroupedRow
       leading={<AgentFace agentId={agent.id} size={rowFace(32)} live={false} />}
       label={agent.name}
-      labelLines={2}
       {...(agent.role ? { sub: agent.role } : {})}
       toggle={on}
       disabled={!managesAgent(agent)}

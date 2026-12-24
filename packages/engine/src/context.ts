@@ -19,7 +19,8 @@ import { type AppLocale, isAppLocale, localeInfo } from "@agenteschat/i18n/local
 import type { ModelMessage, SystemBlock } from "@agenteschat/providers";
 import { codingApps, isCodingApp } from "@agenteschat/providers/coding";
 import { UNDO_WINDOW_MS } from "./agent-actions";
-import { type MailMessage, mailNote, mailOf, mailPlace, mailText } from "./agent-mail/prompt";
+import { currentAddress } from "./agent-mail/addresses";
+import { type MailMessage, mailNote, mailOf, mailPlace, mailText, ownAddress } from "./agent-mail/prompt";
 import { agentStyleLine, isAgentStyle } from "./agent-style";
 import type { Agent } from "./agents";
 import { readerOf, readerOfMessage } from "./agents-dm-reads";
@@ -55,7 +56,7 @@ import {
 import { teamMemoryForPrompt } from "./context/tools";
 import { sha256 } from "./crypto";
 import { widgetRunContext } from "./dashboards/refresh-context";
-import { deviceRoster, osName, switchesOff } from "./device-resolve";
+import { DESCRIPTIONS_ARE_DATA, describedAs, deviceRoster, osName, switchesOff } from "./device-resolve";
 import { isAgentOnlyDm, personAgentDmKey } from "./dms";
 import { returnsBrief } from "./follow-through";
 import { ago, cutText, stringsOf } from "./format";
@@ -66,6 +67,7 @@ import { openTasksBrief } from "./issues";
 import { fileConversationBrief, liveRefLine } from "./live/conversation";
 import type { MachineCaller } from "./machine-hub";
 import { type TaskEnd, taskEndText } from "./machine-task-text";
+import { MACHINE_LIMITS } from "./machines";
 import { type MessageMedia, mediaOf } from "./media";
 import { type DescribedMessage, describeMessages, messageLink } from "./message-links";
 import { relayedPersonMessage } from "./message-origin";
@@ -1059,7 +1061,7 @@ async function strangerContext(
 ): Promise<RunContext> {
   const { org, channel, trigger, personal } = here;
   const inMailRoom = isMailRoomKey(channel.dmKey);
-  const [rows, zone, root] = await Promise.all([
+  const [rows, zone, root, own] = await Promise.all([
     db
       .select()
       .from(messages)
@@ -1075,6 +1077,7 @@ async function strangerContext(
       .limit(options.maxMessages),
     zoneOf(db, run.orgId, null),
     messageRoot(db, run.orgId, trigger.id),
+    currentAddress(db, agent.id),
   ]);
   const thread = root.kind === "app" ? root.conversation : null;
   const its = await Promise.all(
@@ -1098,6 +1101,7 @@ async function strangerContext(
     rulesText(run, agent, options, {}, personal, level),
     [workspaceLine(org.name, personal), aboutWorkspace(org.context, personal)].filter(Boolean).join("\n\n"),
     agentText(agent, personal),
+    ...(own ? [ownAddress(own.address)] : []),
   ];
   const system: ContextBlock[] = [
     ...settled.map((text, i) => ({ text, ...(i > 0 ? { cache: true } : {}) })),
@@ -3169,24 +3173,30 @@ export function workspaceComputerText({ billing }: WorkspaceComputer) {
  * so "use my Pixel" or "compile on our Windows machine" reads as a device; `computer_status` says which it may use.
  */
 export function devicesText(devices: {
-  computers: { name: string; os: string }[];
-  phones: { name: string; platform: string }[];
+  computers: { name: string; os: string; description?: string }[];
+  phones: { name: string; platform: string; description?: string }[];
 }) {
   const list = (items: string[]) =>
     items.slice(0, 8).join(", ") + (items.length > 8 ? ` and ${items.length - 8} more` : "");
+  // Its people's description, cut short here (every prompt names it); computer_status gives it whole.
+  const about = (d: { description?: string }) => {
+    const said = describedAs(d.description, MACHINE_LIMITS.promptDescriptionChars);
+    return said ? `, ${said}` : "";
+  };
   const parts = [
     devices.computers.length > 0
-      ? `computers ${list(devices.computers.map((c) => `"${c.name}" (${osName(c.os)})`))}`
+      ? `computers ${list(devices.computers.map((c) => `"${c.name}" (${osName(c.os)}${about(c)})`))}`
       : "",
     devices.phones.length > 0
-      ? `phones ${list(devices.phones.map((p) => `"${p.name}" (${p.platform === "ios" ? "iPhone" : "Android"})`))}`
+      ? `phones ${list(devices.phones.map((p) => `"${p.name}" (${p.platform === "ios" ? "iPhone" : "Android"}${about(p)})`))}`
       : "",
   ].filter(Boolean);
+  const described = [...devices.computers.slice(0, 8), ...devices.phones.slice(0, 8)].some((d) => d.description);
   return [
     "# Other devices",
     `People connected more devices here: ${parts.join("; ")}. computer_status says which you may use for the person you work for and how each is; name a computer with \`computer\` and a phone with the phone tools.${
       devices.computers.some((c) => c.os === "windows") ? " Commands on Windows run in cmd.exe." : ""
-    }`,
+    }${described ? ` ${DESCRIPTIONS_ARE_DATA}` : ""}`,
     devices.computers.some((c) => c.os === "darwin")
       ? "A screenshot of a person's Mac, when commands are on there: run `screencapture -x screen.png` in your folder there (run_code with `computer`), then upload_file it with the same `computer`. For one app's window, capture the screen: finding windows through osascript or System Events needs another permission (Automation). If the command says it waits for a permission, the agentes.chat app there is already asking the person and you will be told once it is allowed: say so in one line, don't ask them again and don't retry. A file there refused with \"Operation not permitted\" or \"Permission denied\" needs Full Disk Access, which the person turns on in the agentes.chat app there (Preferences › General › Permissions). Never suggest terminal flags, restarting programs or saving a file for you to read."
       : "",

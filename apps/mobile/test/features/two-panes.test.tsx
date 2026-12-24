@@ -54,6 +54,7 @@ test.each(["Save", "Clear status"])("%s: the status stays beside the list too, a
     const status = { emoji: null, text: "Away", until: null };
     state.statuses = new Map([["u-walter", { availability: "auto", status }]]);
     await show(width === WIDE ? <MeScreen /> : <StatusScreen />, { state, width });
+    if (name === "Save") await press("Busy");
     await press(name);
     expect(phone.back).toBe(back);
   }

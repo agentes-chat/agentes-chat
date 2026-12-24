@@ -124,9 +124,9 @@ test("its words in pt-BR, with the agent's gender", () => {
   );
   expect(teamWeekWhen(t, "pt-BR", { day: 5, weekHour: 17, dayHour: 9 }, "week")).toBe("Toda sexta às 17:00");
   expect(teamWeekWhen(t, "pt-BR", { day: 6, weekHour: 9, dayHour: 8 }, "week")).toBe("Todo sábado às 09:00");
-  expect(weekDay("pt-BR", "2026-11-06")).toBe("6 de nov.");
+  expect(weekDay("pt-BR", "2026-11-06")).toBe("6 nov");
   expect(serverBody(t, "Sua semana", { bodyCode: "team_week", bodyParams: card }, "pt-BR")).toBe(
-    "Como foi a semana do time, de 30 de out. a 6 de nov.",
+    "Como foi a semana do time, de 30 out a 6 nov",
   );
   // A list without the locale keeps the body the server wrote in the person's language.
   expect(serverBody(t, "Sua semana da equipe está pronta", { bodyCode: "team_week" })).toBe(
@@ -155,7 +155,7 @@ test("Resumo do dia: its title, its hour, its line, and who gets it", () => {
   expect(t(teamWeekTitleKey({ period: "day" }))).toBe("Resumo do dia");
   expect(teamWeekWhen(t, "pt-BR", { day: 5, weekHour: 17, dayHour: 9 }, "day")).toBe("Todo dia às 09:00");
   expect(serverBody(t, "Seu resumo", { bodyCode: "team_week", bodyParams: { ...card, period: "day" } }, "pt-BR")).toBe(
-    "Como foi o dia do time, até 6 de nov.",
+    "Como foi o dia do time, até 6 nov",
   );
   // The weekly card is an administrator's, the daily one anyone's, each unless stopped.
   const on = { weekOff: false, dayOff: false };

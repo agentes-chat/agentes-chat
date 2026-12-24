@@ -477,7 +477,7 @@ interface RowProps {
    * which still names the row for VoiceOver.
    */
   labelParts?: readonly { text: string; mark?: boolean }[];
-  /** Lines the label may take (default 1): a setting's long name beside its switch. 0: as many as it needs. */
+  /** Lines the label may take: 2, as a long language needs. 0: as many as it needs, as every label beside a switch. */
   labelLines?: number;
   /** A small line under the label: one sentence about the row, when it has no ⓘ. */
   sub?: string;
@@ -521,9 +521,9 @@ interface RowProps {
   /** Drawn just before the value (a picked agent's face, a format's glyph). */
   valueLeading?: ReactNode;
   /**
-   * The value is a name to read whole (the account an agent thinks with), never cut at half the row: under the label
-   * with its picture (`valueLeading`), always on Android, and on iOS where it would wrap at the row's end, as the
-   * system's value cell does.
+   * The value is a name to read whole (the account an agent thinks with), in as many lines as it needs and with its
+   * picture (`valueLeading`). Any value in words goes under the label on iOS where the two don't fit on one line, as in
+   * the system's value cell (always there on Android), but takes two lines at most.
    */
   wholeValue?: boolean;
   /**
@@ -641,7 +641,7 @@ function HintedRow({ hint, ...props }: RowProps & { hint: { name: string; text: 
 function Row({
   label,
   labelParts,
-  labelLines: requestedLabelLines,
+  labelLines: requestedLabelLines = 2,
   sub,
   subIcon,
   subLines: requestedSubLines,
@@ -697,7 +697,8 @@ function Row({
   const summaryLines = wholeValue ? 0 : layout.summaryLines;
   const valueMeasured = [width, fontScale, label, value].join("\n");
   const [valueWrapped, setValueWrapped] = useState<string | null>(null);
-  const stacked = layout.stacked || (wholeValue && valueWrapped === valueMeasured);
+  const dropsUnder = wholeValue || (!valueLeading && !valueNote && !figure);
+  const stacked = layout.stacked || (dropsUnder && valueWrapped === valueMeasured);
   // iOS: the row keeps the "…"'s room in its line and the menu is drawn over that room from outside the row's press,
   // where Android's "…" (an icon button of ours, which takes its own touch) stands in the line itself.
   const menuOver = !ANDROID && Boolean(actions?.items.length);
@@ -793,10 +794,14 @@ function Row({
   const measured = [width, fontScale, label, sub, action?.label].join("\n");
   const [squeezed, setSqueezed] = useState<string | null>(null);
   const actionUnder = action !== undefined && !flat && squeezed === measured;
+  const lineCounts = useRef({ label: 1, summary: 1, sub: 1 });
   const linesOf = (part: "label" | "summary" | "sub") => (e: TextLayoutEvent) => {
     const n = Math.max(1, e.nativeEvent.lines.length);
     setLaid((was) => (was[part] === n ? was : { ...was, [part]: n }));
-    if (action) setSqueezed((was) => buttonUnder(was, measured, n));
+    lineCounts.current[part] = n;
+    if (part === "label" && value && dropsUnder && !stacked)
+      setValueWrapped((was) => valueUnder(was, valueMeasured, n));
+    if (action) setSqueezed((was) => buttonUnder(was, measured, lineCounts.current));
   };
   // Where a wrapped label's last line ends, for the ⓘ after it (`labelAfter`): beside the first line it stood far from
   // the words that end the label, as if it were the switch's.
@@ -1061,7 +1066,7 @@ function Row({
       />
     </View>
   ) : null;
-  const endLines = wholeValue
+  const endLines = dropsUnder
     ? {
         numberOfLines: 0,
         onTextLayout: (e: TextLayoutEvent) => {

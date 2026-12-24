@@ -982,7 +982,7 @@ ones a self-hosted instance usually touches:
 | `LANDING_URL` | | The agentes.chat landing page's address, which turns on its waiting list. Leave it unset. |
 | `SMTP_URL` | | Email through your SMTP server: `smtps://user:password@smtp.example.com:465`, or `smtp://` for STARTTLS on 587, which is then required (`?requireTLS=false` at the end allows a relay without TLS on a trusted network). |
 | `MILLIONSEND_API_KEY`, `MILLIONSEND_API_URL` | `https://api.millionsend.com` for the URL | Email through a Resend-compatible API instead: MillionSend, your own MillionSend, or Resend (`https://api.resend.com`). |
-| `AGENT_MAIL_API_KEY`, `AGENT_MAIL_API_URL`, `AGENT_MAIL_WEBHOOK_SECRET`, `AGENT_MAIL_DOMAIN` | | Email addresses for agents, through MillionSend: all four or none (below). `AGENT_MAIL_ONLY_ORGS` keeps them to some workspaces. |
+| `AGENT_MAIL_API_KEY`, `AGENT_MAIL_API_URL`, `AGENT_MAIL_WEBHOOK_SECRET`, `AGENT_MAIL_DOMAIN` | | Email addresses for agents, through MillionSend: all four or none (below). `AGENT_MAIL_ONLY_ORGS` keeps them to some workspaces, and `AGENT_MAIL_OWN_DOMAIN_ORGS` says which may use a domain of their own. |
 | `EMAIL_FROM`, `EMAIL_REPLY_TO` | `agentes.chat <ping@HOST>`, HOST being the host of `PUBLIC_URL` | Sender of the app's emails. Its domain must be verified with your email provider. |
 | `EMAIL_ART` | `auto` | Where emails get their pictures (the logo, agents' faces): from this server's `/email/` when its address is public, else attached to each message. `attach` always attaches them, for a public address people outside still can't open (an access proxy, a VPN, an IP allowlist). |
 | `FILES_DIR` | `/data/files`, set by the compose file | Folder for uploaded files, on the `files` volume. |
@@ -1087,7 +1087,9 @@ links, and budget and approval alerts. `MILLIONSEND_API_KEY` wins when both are 
    each workspace's agents are on a name of their own under it. Besides the domain's own records it needs an MX record
    for `*.agents.example.com` to the same mail server, or email to agents never arrives. Use a domain with no other
    mailboxes, and a MillionSend team of its own: bounces and complaints about any agent's email count for the whole
-   team.
+   team. Its return path stays `send`, and its tracking subdomain, if you set one, has to be `links`, `link`, `track`,
+   `tracking`, `click` or `clicks`: MillionSend takes no inbox on those two names, and no workspace is given one of
+   these.
 2. Create an API key with full access, not limited to a domain or an inbox (`AGENT_MAIL_API_KEY`).
 3. Create a webhook to `{PUBLIC_URL}/api/webhooks/agent-mail` for the events `inbox.email.received`,
    `inbox.email.quarantined`, `email.delivered`, `email.bounced` and `email.complained`, and set its signing secret in
@@ -1096,6 +1098,14 @@ links, and budget and approval alerts. `MILLIONSEND_API_KEY` wins when both are 
    server doesn't start. For a MillionSend server of yours, `AGENT_MAIL_API_URL` is the same address as its own
    `PUBLIC_API_URL` (port 3001 of its dashboard's host where that is unset), not an internal one: emails' files are only
    downloaded from there. To try it with a few workspaces first, put their ids in `AGENT_MAIL_ONLY_ORGS`.
+
+A workspace can put its agents on **a domain of its own** instead (`ada@example.com`), if you list it in
+`AGENT_MAIL_OWN_DOMAIN_ORGS` (workspace ids, or `*` for every one). Whoever configures the workspace types the domain,
+adds the DNS records they are shown, and the server checks them by itself: every minute at first, for up to 3 days. The
+earlier addresses go on receiving. For this the server also looks up those domains in public DNS, through the resolvers
+of the machine it runs on. Each domain is added to your MillionSend team and deleted from it when the workspace removes
+it, or after 30 days without its DNS records, so its emails count for that team like all the others. A domain whose email already goes somewhere else is refused:
+a name under it, such as `agents.example.com`, works.
 
 **Password reset** needs email, so it shows only with `SMTP_URL` or `MILLIONSEND_API_KEY` set: "Forgot
 my password" on the sign-in page emails a link to the web app's reset page (`/reset-password`).
@@ -2371,6 +2381,10 @@ the runs, the app mostly holds the open apps' connections: give it `AGENTES_MEMO
 `OUTBOX_MAX_IN_FLIGHT_CEILING=32`, and each worker its own `AGENTES_WORKER_MEMORY` (`8g`, as above).
 A process that still grew past its limit is stopped alone and restarts, and every app on it
 reconnects to the others, instead of the whole machine swapping.
+
+A worker whose memory keeps it from taking the runs that wait, for two minutes, stops on its own as for a
+deploy (its log says `starts over`) and hands its work back: `restart: unless-stopped`, as above, starts
+it again. Elsewhere, have your supervisor start it again after any exit, a clean one too.
 
 When a process is overloaded (its event loop late by over `LOAD_SHED_EVENT_LOOP_MS`, or a database
 connection slower than `LOAD_SHED_DB_WAIT_MS` to come), it turns new connections and the apps' reads

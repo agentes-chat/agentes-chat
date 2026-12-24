@@ -139,7 +139,6 @@ function Invites() {
         key={r.id}
         leading={<PersonAvatar name={r.name} size={rowFace(30)} />}
         label={r.name}
-        labelLines={2}
         sub={requestLine(t, i18n.language, r, [])}
         subLines={0}
         {...(gives.length > 0 ? { belowText: gives.join(" · ") } : {})}

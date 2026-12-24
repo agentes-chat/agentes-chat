@@ -128,9 +128,9 @@ function RequestDetails({ approval: a }: { approval: Approval }) {
               // both show whole (0: every line).
               const key = `${i}-${label}`;
               return f.value.length > SHORT_VALUE || f.value.includes("\n") ? (
-                <GroupedRow key={key} label={label} labelLines={2} sub={f.value} subLines={0} />
+                <GroupedRow key={key} label={label} sub={f.value} subLines={0} />
               ) : (
-                <GroupedRow key={key} label={label} labelLines={2} value={f.value || t("agentPage.empty")} />
+                <GroupedRow key={key} label={label} value={f.value || t("agentPage.empty")} />
               );
             })}
           </GroupedList>
@@ -165,7 +165,6 @@ function RequestDetails({ approval: a }: { approval: Approval }) {
             <GroupedRow
               key="until"
               label={t("approval.validUntil", { when: upcomingAt(t, i18n.language, a.expiresAt) })}
-              labelLines={2}
             />
           ) : null}
         </GroupedList>

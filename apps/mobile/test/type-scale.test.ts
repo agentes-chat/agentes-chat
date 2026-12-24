@@ -302,9 +302,9 @@ describe("grouped text at accessibility sizes", () => {
     }
   });
 
-  test("a switch keeps its full description at accessibility sizes, whether on or off", () => {
+  test("a switch keeps its full description at every size, whether on or off", () => {
     for (const system of ["android", "ios"] as const) {
-      expect(listTextLayout(system, 1, 2, 1, true).labelLines).toBe(2);
+      expect(listTextLayout(system, 1, 2, 1, true).labelLines).toBe(0);
       expect(listTextLayout(system, 2, 2, 1, true)).toMatchObject({ labelLines: 0, subLines: 3 });
     }
   });

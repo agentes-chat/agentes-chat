@@ -13,6 +13,7 @@ import {
   deviceRows,
   phoneLine,
   rowLine,
+  shownStatus,
 } from "@agenteschat/client/lib/devices";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
@@ -237,9 +238,8 @@ function DeviceList({ data, pairs }: { data: DevicesList | undefined; pairs: boo
                 key={d.id}
                 leading={<DevicePortrait computer={d} />}
                 label={name(d)}
-                labelLines={2}
                 sub={rowLine(computerKindText(t, d), access(d))}
-                below={<StatusLine status={d.status} />}
+                below={<StatusLine status={shownStatus(d)} />}
                 chevron
                 {...(childAfter(part, i) ? { tree: "host" as const } : {})}
                 onPress={() => openComputer(d.id)}
@@ -253,7 +253,6 @@ function DeviceList({ data, pairs }: { data: DevicesList | undefined; pairs: boo
                 key={p.id}
                 leading={<DevicePortrait phone={p} />}
                 label={p.name}
-                labelLines={2}
                 sub={rowLine(phoneLine(t, p), access(p, row.host)) || undefined}
                 below={<StatusLine status={p.status} hostName={row.host ? name(row.host) : null} />}
                 chevron
@@ -270,7 +269,6 @@ function DeviceList({ data, pairs }: { data: DevicesList | undefined; pairs: boo
               key={b.id}
               icon="globe"
               label={browserName(t, b, host)}
-              labelLines={2}
               sub={browserLine(t, b, browserAccess(data, b).length, row.nested ? null : host)}
               below={<StatusLine status={browserStatus(b)} />}
               chevron

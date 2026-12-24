@@ -117,7 +117,7 @@ export function NewChannelForm() {
       roleIds: a.roleIds.includes(id) ? a.roleIds.filter((r) => r !== id) : [...a.roleIds, id],
     }));
   return (
-    <SheetScreen>
+    <SheetScreen fit>
       <SheetHeader title={title} />
       {/* The name in a group of its own, on the grouped rows' ruler, the fine print under it as every group's. */}
       <Locked when={busy}>

@@ -124,7 +124,6 @@ export function GitHubFilterFields({
             <GroupedRow
               icon="person"
               label={commenters.length > 0 ? joinNames(commenters, t) : t("repos.choose")}
-              labelLines={2}
               chevron
               onPress={() => {
                 openOptionPick({

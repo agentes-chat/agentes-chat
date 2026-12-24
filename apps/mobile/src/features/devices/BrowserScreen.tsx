@@ -149,7 +149,6 @@ function AgentToggles({
           key={a.id}
           label={a.name}
           leading={<Face who={{ type: "agent", id: a.id }} size={26} live={false} />}
-          labelLines={2}
           toggle={allowed.includes(a.id)}
           onPress={() => onChange(allowed.includes(a.id) ? allowed.filter((id) => id !== a.id) : [...allowed, a.id])}
         />
