@@ -149,9 +149,6 @@ pub fn finish(app: &AppHandle, state: &str) {
         End::GoesBack { keyboard } => {
             let Some(Forward { was, before, .. }) = take(app) else { return };
             system::put_back(&window, was, &before, keyboard);
-            if was == Was::Hidden {
-                crate::background::settle(app, None);
-            }
         }
     }
 }
@@ -164,7 +161,9 @@ fn take(app: &AppHandle) -> Option<Forward> {
 pub fn focused(app: &AppHandle, on: bool) {
     if !on {
         // Theirs, and left as it is: they are in another app now, and `theirs` may activate the window.
-        drop(take(app));
+        if take(app).is_some_and(|f| f.was == Was::Hidden) {
+            crate::background::showing(app);
+        }
         return;
     }
     // Told while the window is in use, when tao's `show` changes nothing on screen.
@@ -285,9 +284,11 @@ mod system {
             give_back(app, before);
         }
         match was {
+            // Hidden with its app, which keeps its place in the Dock.
             Was::Hidden if before.app_hidden => {}
             Was::Hidden => {
                 let _ = window.hide();
+                crate::background::settle(window.app_handle(), None);
             }
             Was::Minimized => {
                 let _ = window.minimize();

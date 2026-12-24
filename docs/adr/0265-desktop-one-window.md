@@ -241,14 +241,15 @@ notification gone in seconds and a bouncing icon: Answer was in a window nobody 
   nothing.
 - **A click meant for the app in use is no answer.** The window can appear under the pointer of someone clicking. When
   the page didn't have the focus as the call began to ring, it takes no press for the half second after the window came,
-  and a press beside the ring dialog never ends the ring (`ringCameToThem`): its buttons and Esc do.
+  and a press beside the ring dialog never silences the ring (`ringCameToThem`), as it does for someone who was there.
 - **How each system does it.** macOS: `orderFrontRegardless`, which also brings a minimized window out of the Dock and
   leaves the app in use active. A Mac spends the first click on another app's window on activating it, so while it rings,
   and only then, the site's web view takes that click too: one click on Answer is enough. Windows: the "no activate"
   forms of `ShowWindow` and `SetWindowPos`. A process that isn't in use may not go over the window in use by
   `HWND_TOP`, so the window is put on top of all and off it at once. Linux: on X11 the window appears asking for no focus,
   and the window manager may leave it behind. On Wayland a window can ask for neither, and one that appears may be handed
-  the keyboard, so it stays where it is.
+  the keyboard, so it stays where it is. On X11 the order of the windows isn't kept: a window that was behind others goes
+  below them all when the ring ends, and stays in front after Decline.
 - **When it doesn't come,** and the ring keeps its sound, notification and icon: the app's notifications are off, its
   settings cover the page, the window is full screen on another desktop or floats for another call, or the system says
   not to interrupt. On Windows that is `SHQueryUserNotificationState` (a full-screen app, a presentation) and Do Not
