@@ -489,15 +489,13 @@ export function cutAnswer(meta: Record<string, unknown> | undefined) {
     | { continuable?: unknown; continuedRunId?: unknown }
     | undefined;
   if (cut?.continuable !== true || meta?.workEnd) return null;
-  return {
-    code: undefined,
-    params: undefined,
-    continuedRunId: typeof cut.continuedRunId === "string" ? cut.continuedRunId : null,
-  };
+  return { code: undefined, continuedRunId: typeof cut.continuedRunId === "string" ? cut.continuedRunId : null };
 }
 
 /** What ended with no person stopping it and Continuar can go on from: a long work's end, or an answer cut off. */
-export const failedContinuable = (meta: Record<string, unknown> | undefined) =>
+export const failedContinuable = (
+  meta: Record<string, unknown> | undefined,
+): { code?: string | undefined; params?: Record<string, unknown>; continuedRunId: string | null } | null =>
   workContinuable(meta) ?? cutAnswer(meta);
 
 /** Who asked for a stopped job, even when its report is at the top level or the thread's root belongs to
