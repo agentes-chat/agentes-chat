@@ -72,5 +72,6 @@ changed, then one request per picture's details and per approval card. And no JS
 
 On a first visit nothing is kept, so every list was asked for on its own while the boot read brought it. Such a list's
 read now is its part of the boot read on its way (`bootFirst`), and it asks for itself only when that part, or the
-whole read, failed. A list that is read again because something changed asks at once, as before. The boot read leaves
+whole read, failed, or when the read left over three seconds ago: a server that doesn't answer is asked again the moment
+the person asks. A list that is read again because something changed asks at once, as before. The boot read leaves
 after what the page opening in the same turn asks for, so a conversation's messages go first.

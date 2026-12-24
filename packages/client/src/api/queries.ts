@@ -383,15 +383,20 @@ const BOOT_PART_NAMES = Object.keys(BOOT_SEEDS) as WorkspaceBootPart[];
 /** How long a landed first-screen read keeps its lists fresh: theirs (30 s), so a quick return reads nothing. */
 const BOOT_FRESH_MS = 30_000;
 
-/** The longest a list with nothing kept waits for the first-screen read before it asks for itself. */
+/** How long after the first-screen read left a list with nothing kept still waits for it. */
 const BOOT_WAIT_MS = 3_000;
 
 /** First-screen reads on their way, per workspace (whatever the query client: one per app). */
 const booting = new Map<string, number>();
-/** A first-screen read on its way: its answer (null when it failed, or is another session's), its landing, and the parts lists wait for in it. */
+/** A first-screen read on its way. */
 interface BootRead {
+  /** When it left. */
+  since: number;
+  /** Null when it failed, or is another session's. */
   answer: Promise<WorkspaceBoot | null>;
+  /** Its lists are in the cache. */
   landed: Promise<boolean>;
+  /** The parts lists wait for in it. */
   awaited: Set<WorkspaceBootPart>;
 }
 /** Each query client's first-screen read on its way, per workspace. */
@@ -415,19 +420,18 @@ function bootPart(boot: WorkspaceBoot, name: WorkspaceBootPart): unknown {
 
 /**
  * The read of a list the first-screen read brings: with nothing kept and that read on its way, the list is its part of
- * it, and it asks for itself only when that part, or the whole read, failed or is slow (`BOOT_WAIT_MS`). A list already kept that is read again
- * (something changed) asks at once: what is on its way may be older than the change.
+ * it, and it asks for itself only when that part, or the whole read, failed or is slow (`BOOT_WAIT_MS`). Once it is slow
+ * a list asks at once ("Tentar agora" on a server that doesn't answer), and so does a list already kept that is read
+ * again (something changed): what is on its way may be older than the change.
  */
 const bootFirst =
   <T>(name: WorkspaceBootPart, orgId: string, own: () => Promise<T>) =>
   async ({ client }: { client: QueryClient }): Promise<T> => {
     const going = bootReads.get(client)?.get(orgId);
-    if (!going || client.getQueryData(BOOT_SEEDS[name].key(orgId)) !== undefined) return own();
+    const wait = going ? going.since + BOOT_WAIT_MS - Date.now() : 0;
+    if (!going || wait <= 0 || client.getQueryData(BOOT_SEEDS[name].key(orgId)) !== undefined) return own();
     going.awaited.add(name);
-    const boot = await Promise.race([
-      going.answer,
-      new Promise<null>((resolve) => setTimeout(resolve, BOOT_WAIT_MS, null)),
-    ]);
+    const boot = await Promise.race([going.answer, new Promise<null>((resolve) => setTimeout(resolve, wait, null))]);
     const part = boot ? bootPart(boot, name) : undefined;
     return part === undefined ? own() : (part as T);
   };
@@ -506,7 +510,7 @@ export function readBoot(qc: QueryClient, api: ApiClient, orgId: string, { force
       else booting.delete(orgId);
       reads.delete(orgId);
     });
-  reads.set(orgId, { answer, landed, awaited });
+  reads.set(orgId, { since, answer, landed, awaited });
   return landed;
 }
 
