@@ -864,10 +864,10 @@ describe("an agent package's review", () => {
   const en = i18n.getFixedT("en") as unknown as TFunction;
   test("each routine says when it runs on its own: its days, its time on the zone's clock, and the zone", () => {
     expect(routineWhen(en, "en", { time: "09:00", timezone: "UTC", weekdays: ["MO", "FR"] })).toBe(
-      "Mon, Fri\u00a09:00\u00a0AM (UTC)",
+      "Mon, Fri\u00a09:00\u00a0AM · UTC",
     );
     expect(routineWhen(en, "en", { time: "18:30", timezone: "America/Sao_Paulo", weekdays: [] })).toBe(
-      "Every day\u00a06:30\u00a0PM (Brasília time)",
+      "Every day\u00a06:30\u00a0PM · Brasília time",
     );
   });
   test("a skill's whole text is its body, then its files with their sizes", () => {
