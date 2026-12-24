@@ -403,6 +403,13 @@ function SceneMap({
       contentInsetAdjustmentBehavior="never"
       androidLayerType="hardware"
       style={[StyleSheet.absoluteFill, styles.fill]}
+      // The web view's own waiting picture is a white page.
+      startInLoadingState
+      renderLoading={() => (
+        <View style={[StyleSheet.absoluteFill, styles.fill, styles.wait]}>
+          <ActivityIndicator color="#ffffff" />
+        </View>
+      )}
       // A page loading again (its process was ended) says `ready` again and is sent everything anew.
       onLoadStart={() => setReady(false)}
       onHttpError={onMissing}
@@ -424,6 +431,7 @@ const styles = StyleSheet.create({
   gone: { display: "none" },
   exit: { position: "absolute", right: 16 },
   views: { marginHorizontal: 16 },
+  wait: { alignItems: "center", justifyContent: "center" },
   center: { position: "absolute", left: 16, right: 16, top: "45%", alignItems: "center", gap: 12 },
   dim: { color: "rgba(255,255,255,0.72)", textAlign: "center" },
   foot: {

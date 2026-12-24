@@ -132,8 +132,6 @@ export function AccountPage() {
 
   const save = async () => {
     if (saving) return;
-    // Nothing to save (a new photo saves on its own): OK just closes, as it says.
-    if (!changed) return leavePage();
     if (problem) return setError(t(`mobile.me.account.${problem}`));
     setSaving(true);
     setError(null);
@@ -162,7 +160,7 @@ export function AccountPage() {
       title={t("mobile.me.account.title")}
       action={{
         label: t("common.save"),
-        disabled: saving,
+        disabled: saving || !changed,
         onPress: () => void save(),
       }}
       locked={saving}

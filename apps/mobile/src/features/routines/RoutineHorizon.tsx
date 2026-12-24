@@ -167,7 +167,7 @@ export const RoutineHorizon = memo(function RoutineHorizon({
 
 /**
  * An agent's lane: its face, then the track with the agent on its next run and that run's time and routine beside it
- * (before it past the track's middle, so it stays on the card). It opens that routine.
+ * (before it past the track's middle, so it stays on the card, and never over the "agora" line). It opens that routine.
  */
 function Lane({
   agent: a,
@@ -205,7 +205,7 @@ function Lane({
   const start = x === null ? 0 : (x - 4) * cx;
   const end = x === null ? 0 : (x - 4 + SPRITE) * cx;
   const place = before
-    ? { right: track - start + TAG_GAP, maxWidth: start - TAG_GAP }
+    ? { right: track - start + TAG_GAP, maxWidth: start - track * horizonPos(new Date(now), from, to) - 2 * TAG_GAP }
     : { left: end + TAG_GAP, maxWidth: track - end - TAG_GAP };
   const target = next?.routine ?? a.routines[0];
   const label = next

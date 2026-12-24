@@ -226,6 +226,7 @@ export function NewIssueForm() {
               icon={audience.mode === "everyone" ? "globe" : "lock"}
               label={t("whoSees.label")}
               value={seesLabel(audience)}
+              wholeValue
               chevron
               onPress={() => pickOn({ what: "sees", value: audience, apply: setAudience })}
             />

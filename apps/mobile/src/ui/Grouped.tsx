@@ -477,7 +477,7 @@ interface RowProps {
    * which still names the row for VoiceOver.
    */
   labelParts?: readonly { text: string; mark?: boolean }[];
-  /** Lines the label may take (default 1): a setting's long name beside its switch. 0: as many as it needs. */
+  /** Lines the label may take (default 1). 0: as many as it needs, as every label beside a switch. */
   labelLines?: number;
   /** A small line under the label: one sentence about the row, when it has no ⓘ. */
   sub?: string;
