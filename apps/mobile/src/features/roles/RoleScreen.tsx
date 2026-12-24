@@ -217,7 +217,7 @@ function OwnerScreen({ people }: { people: Person[] }) {
             icon: "check",
             action: {
               label: t("members.undo"),
-              onPress: () => change.mutate({ userId: p.userId, role: "owner" }, { onError: fail }),
+              onPress: () => void change.mutateAsync({ userId: p.userId, role: "owner" }).catch(fail),
             },
           });
         },

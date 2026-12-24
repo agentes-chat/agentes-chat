@@ -345,10 +345,9 @@ export function SkillScreen({ id }: { id: string }) {
     setMode("read");
   };
   const undoText = () =>
-    action.mutate(
-      { type: "undoUpdate", id },
-      { onSuccess: () => toast({ title: t("skills.one.undone", { name: s?.name ?? "" }), icon: "check" }) },
-    );
+    void action
+      .mutateAsync({ type: "undoUpdate", id })
+      .then(() => toast({ title: t("skills.one.undone", { name: s?.name ?? "" }), icon: "check" }), failed);
   /** Saves `text`; refused as changed meanwhile, `moved` gets the skill's new text to move the change onto. */
   const save = (
     text: VersionedText & { words?: string },

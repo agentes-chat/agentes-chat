@@ -7,7 +7,6 @@ import {
   useMuteChannel,
 } from "@agenteschat/client";
 import { managesAgent } from "@agenteschat/client/lib/audience";
-import { errorText } from "@agenteschat/client/lib/errors";
 import { managesChannel } from "@agenteschat/client/lib/permissions";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
@@ -21,7 +20,7 @@ import { openAgentDelete } from "../agents/DeleteAgentScreen";
 import type { ConversationRow } from "../chats/logic";
 import { usePins } from "../chats/pins";
 import { chatHref } from "../links/logic";
-import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
+import { useDirectory, useErrorToast, useMeId, useOrgId } from "../shared/hooks";
 import { SheetTitle } from "../shared/PromptForm";
 import { ActionList, ChannelTile } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
@@ -72,6 +71,7 @@ export function useRowMenus() {
   const { org } = useOrg();
   const meId = useMeId();
   const toast = useToast();
+  const failed = useErrorToast();
   const duplicate = useDuplicateChannel(orgId);
   const { mutate: muteChannel } = useMuteChannel(orgId);
   const { mutate: markRead } = useMarkChannelRead(orgId);
@@ -119,7 +119,7 @@ export function useRowMenus() {
                 icon: "circle",
                 symbol: "message.badge",
                 label: t("contextMenu.markUnread"),
-                run: () => markUnread(r.channelId),
+                run: () => markUnread(r.channelId, { onError: failed }),
               },
             ]
           : [];
@@ -139,7 +139,7 @@ export function useRowMenus() {
               icon: "mute" as const,
               symbol: "speaker.slash" as const,
               label: t(muted ? "mobile.chats.swipe.unmute" : "mobile.chats.swipe.mute"),
-              run: () => muteChannel({ channelId: channel.id, muted: !muted }),
+              run: () => muteChannel({ channelId: channel.id, muted: !muted }, { onError: failed }),
             },
           ]
         : []),
@@ -170,7 +170,7 @@ export function useRowMenus() {
                     });
                     router.push(chatHref(copy.id));
                   },
-                  onError: (e) => toast({ title: errorText(t, e), icon: "x" }),
+                  onError: failed,
                 }),
             },
           ]

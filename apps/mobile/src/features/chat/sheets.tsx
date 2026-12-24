@@ -24,7 +24,6 @@ import {
   useSidebarView,
   useThreadInfo,
   useThreadMutation,
-  type useToggleReaction,
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { formatInt } from "@agenteschat/client/lib/format";
@@ -76,6 +75,7 @@ import { useSheet } from "../shared/SheetHost";
 import { useWallpaperName } from "./ChatWallpaper";
 import { reactionName, reactionPills, threadMenuSubtitle } from "./logic";
 import { OpenThreadsSheet } from "./OpenThreadsSheet";
+import type { useReact } from "./row-reactions";
 import { wallpaperHrefs } from "./wallpaper-logic";
 
 // ── Long press on a message ──────────────────────────────────────────────────
@@ -115,12 +115,12 @@ export interface MessageActionHands {
   dir: Pick<Directory, "nameOf">;
   toast: ReturnType<typeof useToast>;
   qc: QueryClient;
-  /** Adds or takes back a reaction of mine (`useToggleReaction`). */
-  toggle: ReturnType<typeof useToggleReaction>["mutate"];
-  /** Pins or unpins (`usePinMessage`). */
-  pin: ReturnType<typeof usePinMessage>["mutate"];
+  /** Adds or takes back a reaction of mine (`useReact`). */
+  toggle: ReturnType<typeof useReact>;
+  /** Pins or unpins (`usePinMessage`). Its promise: the menu is gone before the answer. */
+  pin: ReturnType<typeof usePinMessage>["mutateAsync"];
   /** Resolves a comment on a picture, a video or a PDF, or opens it again (`useResolveComment`, ADR 0208). */
-  resolve: ReturnType<typeof useResolveComment>["mutate"];
+  resolve: ReturnType<typeof useResolveComment>["mutateAsync"];
 }
 
 /**
@@ -143,15 +143,12 @@ export function messageActionsOf(
     const next = !pinned;
     // The mark shows at once; the server's answer (or its event) confirms it.
     cachePinned(qc, orgId, m.channelId, m.id, next);
-    pin(
-      { channelId: m.channelId, messageId: m.id, pinned: next },
-      {
-        onSuccess: () => toast({ title: t(next ? "mobile.pins.pinned" : "mobile.pins.unpinned"), icon: "pin" }),
-        onError: (e) => {
-          cachePinned(qc, orgId, m.channelId, m.id, pinned);
-          const full = e instanceof ApiError && e.code === "pins.limit";
-          toast({ title: full ? t("mobile.pins.full") : errorText(t, e), icon: "x" });
-        },
+    pin({ channelId: m.channelId, messageId: m.id, pinned: next }).then(
+      () => toast({ title: t(next ? "mobile.pins.pinned" : "mobile.pins.unpinned"), icon: "pin" }),
+      (e: unknown) => {
+        cachePinned(qc, orgId, m.channelId, m.id, pinned);
+        const full = e instanceof ApiError && e.code === "pins.limit";
+        toast({ title: full ? t("mobile.pins.full") : errorText(t, e), icon: "x" });
       },
     );
   };
@@ -161,10 +158,12 @@ export function messageActionsOf(
   const resolved = resolvable && resolvedOf(m.meta) !== null;
   const toggleResolved = () => {
     close();
-    resolve(
-      { channelId: m.channelId, messageId: m.id, resolved: !resolved, by: { type: "person", id: meId ?? "" } },
-      { onError: (err) => toast({ title: errorText(t, err), icon: "x" }) },
-    );
+    resolve({
+      channelId: m.channelId,
+      messageId: m.id,
+      resolved: !resolved,
+      by: { type: "person", id: meId ?? "" },
+    }).catch((err: unknown) => toast({ title: errorText(t, err), icon: "x" }));
   };
   const agentName = m.author.type === "agent" ? dir.nameOf(m.author) : "";
   const rootId = m.threadId ?? m.id;

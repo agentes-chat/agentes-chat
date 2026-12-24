@@ -9,7 +9,7 @@ import { NavBarScrim, router, useScrolledBar } from "@/ui/navigation";
 import { usePane, useReadableSide } from "@/ui/pane";
 import { useRowMenus } from "../channel-sectors/menus";
 import { FirstUse, LoadFailed } from "../shared/FirstUse";
-import { useColors, useDirectory, useOrgId, usePullRefresh } from "../shared/hooks";
+import { useColors, useDirectory, useErrorToast, useOrgId, usePullRefresh } from "../shared/hooks";
 import { FocusLive, PushedHeader } from "../shared/parts";
 import { useWorkingNow } from "../shared/queries";
 import { SheetHostProvider } from "../shared/SheetHost";
@@ -78,11 +78,12 @@ function ConversationList() {
   // The home's own handlers for its rows: the long press's menu, the swipe's pin and a channel's silence.
   const { openRowMenu, rowActionsOf, pinLabelOf } = useRowMenus();
   const { mutate: muteChannel } = useMuteChannel(orgId);
+  const failed = useErrorToast();
   const muteRow = useCallback(
     (r: ConversationRow) => {
-      if (r.kind === "channel") muteChannel({ channelId: r.channelId, muted: !r.muted });
+      if (r.kind === "channel") muteChannel({ channelId: r.channelId, muted: !r.muted }, { onError: failed });
     },
-    [muteChannel],
+    [muteChannel, failed],
   );
   const holdLabel = t("sidebarFavorites.add");
   const renderRow = useCallback(

@@ -86,7 +86,7 @@ import { AdminAskAdd } from "../shared/AdminAsk";
 import { AgentFace, Face } from "../shared/Face";
 import { LoadFailed, NoResults } from "../shared/FirstUse";
 import { GroupFace } from "../shared/GroupFace";
-import { useColors, useDirectory, useNow, useOrgId, usePullRefresh, useWhen } from "../shared/hooks";
+import { useColors, useDirectory, useErrorToast, useNow, useOrgId, usePullRefresh, useWhen } from "../shared/hooks";
 import { Tile } from "../shared/parts";
 import { useWaitingApprovals } from "../shared/queries";
 import { RetryLine, TeamSkyEmpty } from "../shared/TeamSkyEmpty";
@@ -682,6 +682,7 @@ export const ActivityRow = memo(function ActivityRow({
   const c = useColors();
   const when = useWhen();
   const toast = useToast();
+  const refused = useErrorToast();
   // No screen of its own in the app (the workspace's billing hold): its page on the web, so a tap is never a dead end.
   const web = href ? null : notificationWebPath(n, orgId);
   const unread = n.readAt === null;
@@ -734,18 +735,21 @@ export const ActivityRow = memo(function ActivityRow({
 
   // The swipe taps on its own (SwipeRow); VoiceOver's actions call these too.
   const toggleRead = () => {
-    if (!busy) act({ type: "read", item: n, read: unread });
+    if (!busy) act({ type: "read", item: n, read: unread }, { onError: refused });
   };
   // In "Feitas" the same swipe moves it back to the inbox. Marked done, a toast offers the way back for a moment.
   const isDone = Boolean(n.doneAt);
   const done = () => {
     if (busy) return;
-    act({ type: "done", item: n, done: !isDone });
+    act({ type: "done", item: n, done: !isDone }, { onError: refused });
     if (!isDone)
       toast({
         title: t("mobile.activity.doneToast"),
         subtitle: title,
-        action: { label: t("mobile.activity.undo"), onPress: () => act({ type: "done", item: n, done: false }) },
+        action: {
+          label: t("mobile.activity.undo"),
+          onPress: () => act({ type: "done", item: n, done: false }, { onError: refused }),
+        },
       });
   };
   const doneLabel = isDone ? t("mobile.activity.restore") : t("mobile.activity.done");

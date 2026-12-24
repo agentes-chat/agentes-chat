@@ -266,7 +266,7 @@ function CliMissingCard({
       variant="secondary"
       label={t("common.cancel")}
       disabled={pending}
-      onPress={() => run.cancel.mutate()}
+      onPress={() => run.cancel.mutate(undefined, { onError: fail })}
     />
   ) : (
     <View style={styles.gap}>

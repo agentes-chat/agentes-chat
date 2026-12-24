@@ -1,4 +1,4 @@
-import { usePinMessage, useResolveComment, useToggleReaction } from "@agenteschat/client";
+import { usePinMessage, useResolveComment } from "@agenteschat/client";
 import {
   Blur,
   Canvas,
@@ -35,6 +35,7 @@ import { RowPressable } from "@/ui/RowPressable";
 import { useSaveAll } from "../../files/actions";
 import { useOrgId } from "../../shared/hooks";
 import { QUICK_REACTIONS } from "../logic";
+import { useReact } from "../row-reactions";
 import { type MessageAction, messageActionsOf } from "../sheets";
 import {
   albumActionsOf,
@@ -108,9 +109,9 @@ export function HoldView({ held, behind }: { held: Held; behind: RefObject<Nativ
   const qc = useQueryClient();
   const orgId = useOrgId();
   const m = held.context.message;
-  const toggle = useToggleReaction(orgId, m.id).mutate;
-  const pin = usePinMessage(orgId).mutate;
-  const resolve = useResolveComment(orgId).mutate;
+  const toggle = useReact(m.id);
+  const pin = usePinMessage(orgId).mutateAsync;
+  const resolve = useResolveComment(orgId).mutateAsync;
   const saveAll = useSaveAll();
   const root = useRef<NativeView>(null);
   const [origin, setOrigin] = useState<{ x: number; y: number } | null>(null);

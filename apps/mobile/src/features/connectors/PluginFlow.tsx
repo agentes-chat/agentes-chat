@@ -32,7 +32,7 @@ import { Button, CODE_INPUT, Icon, type IconName, Text, TextField, useToast } fr
 import { boldParts } from "../auth/links";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
-import { useColors, useDirectory, useOrgId } from "../shared/hooks";
+import { useColors, useDirectory, useErrorToast, useOrgId } from "../shared/hooks";
 import { SheetTitle } from "../shared/PromptForm";
 import { copyText, errorHaptic, MONO, successHaptic } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
@@ -105,6 +105,7 @@ function Flow({
   const name = pluginName(t, recipe.id);
   const install = useInstallPlugin(orgId);
   const remove = useRemovePlugin(orgId);
+  const failed = useErrorToast();
   const [installId, setInstallId] = useState<string | null>(startId);
   // Sent from this sheet just now: X's sign-in page opens by itself once it's ready, as on the web.
   const [sent, setSent] = useState(false);
@@ -139,7 +140,7 @@ function Flow({
     setAttempt((n) => n + 1);
   };
   const cancel = () => {
-    if (row && row.status !== "ready") remove.mutate(row.id);
+    if (row && row.status !== "ready") void remove.mutateAsync(row.id).catch(failed);
     sheet.close();
   };
   const done = row?.status === "ready";

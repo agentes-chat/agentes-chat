@@ -89,6 +89,7 @@ import { pickOne } from "../shared/PickerSheet";
 import { FocusLive, goBack, PushedHeader } from "../shared/parts";
 import { EventWebhookSetup } from "./EventWebhookSetup";
 import {
+  useFailed,
   useNextText,
   useRoutineControls,
   useRoutineMenu,
@@ -155,6 +156,7 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
   const dir = useDirectory();
   const say = useSay();
   const toast = useToast();
+  const failed = useFailed();
   const controls = useRoutineControls(r);
   // Pause leads the "…"; Resume stays on the screen, because it is a paused routine's way back.
   const menu = useRoutineMenu(
@@ -176,10 +178,7 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
   const title = routineTitle(r, "details");
   const own = splitOwnActions(r.ownActions ?? []);
   const setOwn = (ownActions: string[], onSuccess?: () => void) =>
-    controls.action.mutate(
-      { type: "update", id: r.id, patch: { ownActions } },
-      { ...(onSuccess ? { onSuccess } : {}) },
-    );
+    void controls.action.mutateAsync({ type: "update", id: r.id, patch: { ownActions } }).then(onSuccess, failed);
   /** Takes an action off what each run does without asking; Undo puts the list back as it was. */
   const askAgain = (dropped: (action: string) => boolean) => {
     const before = r.ownActions ?? [];

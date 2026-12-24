@@ -70,7 +70,7 @@ export function ApprovalsLevelRow({ agent }: { agent: Agent }) {
           toast({
             title: t("approvalsLevel.now", { name: agent.name, level: t(`approvalsLevel.${next}.title`) }),
             agentId: agent.id,
-            action: { label: t("approvalsLevel.undo"), onPress: () => undo.mutate({ before }, { onError: failed }) },
+            action: { label: t("approvalsLevel.undo"), onPress: () => void undo.mutateAsync({ before }).catch(failed) },
           }),
         onError: failed,
       },

@@ -20,7 +20,7 @@ import { useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
 import { useToast } from "@/ui";
-import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
+import { useDirectory, useErrorToast, useMeId, useOrgId } from "../shared/hooks";
 
 /** A row's kind of pin, as a favorite's (ADR 0260). */
 const KIND: Record<PinKind, FavoriteKind> = { agents: "agent", channels: "channel", people: "person" };
@@ -48,6 +48,7 @@ export function usePins(): {
   const { org } = useOrg();
   const meId = useMeId();
   const toast = useToast();
+  const failed = useErrorToast();
   const dir = useDirectory();
   const dms = useDms(orgId).data;
   const groups = useAgentGroups(orgId).data;
@@ -88,8 +89,8 @@ export function usePins(): {
     };
   }, [dms, dir.agents, dir.memberById, org, meId, groups, channels, view]);
   // `toggle` reads the latest of these: one function for every render.
-  const latest = useRef({ shown, setView, t, toast });
-  latest.current = { shown, setView, t, toast };
+  const latest = useRef({ shown, setView, t, toast, failed });
+  latest.current = { shown, setView, t, toast, failed };
   const toggle = useCallback((kind: PinKind, id: string) => {
     const at = latest.current;
     const key = favoriteKey(KIND[kind], id);
@@ -100,7 +101,7 @@ export function usePins(): {
     at.setView((now) => {
       const from = favoritesOf(now, at.shown.dayOne, at.shown.known);
       return { ...now, favorites: toggleFavorite(from, key) ?? from };
-    });
+    }, at.failed);
   }, []);
   const chosen = view?.favorites != null || view?.pins != null;
   return useMemo(

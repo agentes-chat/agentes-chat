@@ -26,7 +26,7 @@ import { ThemeSchemeOverride } from "@/ui/theme";
 import { Constellation } from "../constellation/Constellation";
 import { linkCount, mostLinked, pagesMap, type StarMap } from "../constellation/logic";
 import { chooseAction } from "../settings/parts";
-import { useDirectory, useOrgId } from "../shared/hooks";
+import { useDirectory, useErrorToast, useOrgId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { PushedHeader } from "../shared/parts";
 import { openWikiPage } from "./WikiScreen";
@@ -95,6 +95,7 @@ function NightMap() {
   const orgId = useOrgId();
   const chosen = wikiViewOf(useOrg().org?.chatPrefs);
   const setPrefs = useSetChatPrefs(orgId);
+  const failed = useErrorToast();
   // A server without the map's page: the plain graph, and a line saying why.
   const [noPage, setNoPage] = useState(false);
   const view: WikiView = noPage ? "graph" : chosen;
@@ -105,7 +106,7 @@ function NightMap() {
     setNoPage(false);
     setScenePick(null);
     if (next !== "graph") setLastScene(next);
-    setPrefs.mutate({ wikiView: next });
+    setPrefs.mutate({ wikiView: next }, { onError: failed });
   };
   const others = WIKI_SCENES.filter((v) => v !== shown).map((v) => ({
     icon: "star" as const,
