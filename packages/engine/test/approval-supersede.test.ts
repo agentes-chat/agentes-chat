@@ -1,6 +1,15 @@
 import { afterEach, expect, test } from "bun:test";
 import { asc, eq, inArray, schema } from "@agenteschat/db";
-import { approvalTarget, decideApproval, drainOutbox, postPersonMessage, type ToolSource } from "../src";
+import { systemText } from "@agenteschat/providers";
+import {
+  approvalTarget,
+  createChannel,
+  createWithdrawRequestToolSource,
+  decideApproval,
+  drainOutbox,
+  postPersonMessage,
+  type ToolSource,
+} from "../src";
 import { type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
@@ -166,6 +175,56 @@ test("a turn that asks two actions again keeps them on one new card; asking one 
   const second = rows.filter((r) => r.step === "passo 2");
   expect(second[0]?.card).toBe(second[1]?.card ?? "");
   expect(new Set(rows.map((r) => r.card)).size).toBe(3);
+});
+
+test("the person no longer wants it: the agent takes back what waits here, its card closes and the older run ends quietly", async () => {
+  sent.length = 0;
+  prompts.length = 0;
+  const systems: string[] = [];
+  f = await setup({
+    askUser: true,
+    toolSources: [mail, createWithdrawRequestToolSource()],
+    reply: (req, call) => {
+      prompts.push(JSON.stringify(req.messages));
+      if (call === 1) return { chunks: ["Rascunho pronto."], toolUses: [reply(EMAIL, "Oi, Rita.")] };
+      systems.push(systemText(req.system ?? ""));
+      const id = /- ([0-9a-f-]{36}): /.exec(systems[0] ?? "")?.[1] ?? "";
+      if (call === 2)
+        return { chunks: [], toolUses: [{ name: "withdraw_request", input: { id, reason: "Ficou para amanhã" } }] };
+      return { chunks: JSON.stringify(req.messages.at(-1)).includes("Withdrawn:") ? ["Ok, não envio."] : [] };
+    },
+  });
+  const post = (body: string) =>
+    postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, { body });
+  const ask = await post("@dev responde o feedback que chegou");
+  await drainOutbox(f.db, f.handlers);
+  const [waits] = await f.db.select().from(schema.approvals);
+  if (!waits) throw new Error("a request expected");
+  // From another conversation it isn't offered, nor taken back by its id.
+  const elsewhere = await createChannel(f.db, f.owner.id, f.org.id, { name: "random" });
+  const source = createWithdrawRequestToolSource();
+  const ctx = (agentId: string, channelId: string) => ({
+    db: f.db,
+    orgId: f.org.id,
+    agentId,
+    runId: crypto.randomUUID(),
+    channelId,
+    threadRootId: ask.id,
+    triggerMessageId: ask.id,
+  });
+  expect(await source.tools(ctx(f.agent.id, elsewhere.id))).toEqual([]);
+  const [tool] = await source.tools(ctx(f.agent.id, waits.channelId));
+  for (const other of [ctx(f.agent.id, elsewhere.id), ctx(crypto.randomUUID(), waits.channelId)])
+    expect((await tool?.execute({ id: waits.id }, other))?.content).toContain("No open request of yours");
+
+  await post("@dev deixa pra lá, não responde");
+  await drainOutbox(f.db, f.handlers);
+  const [row] = await f.db.select().from(schema.approvals);
+  expect(row).toMatchObject({ status: "canceled", decidedByUserId: null, reason: "Ficou para amanhã" });
+  expect(prompts.some((p) => p.includes("You withdrew this request yourself"))).toBe(true);
+  expect(sent).toEqual([]);
+  const runs = await f.db.select().from(schema.agentRuns);
+  expect(runs.map((r) => r.status)).toEqual(["done", "done"]);
 });
 
 test("an action's target: its ids and names, one level into a wrapped call; none, and nothing is ever replaced", () => {

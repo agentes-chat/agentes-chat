@@ -1775,6 +1775,53 @@ export async function releaseUnasked(
 }
 
 /**
+ * The agent takes back its own request nobody decided yet (`withdraw_request`, which checks it may from there): the
+ * action never runs, its card closes and the run waiting on it goes on. A person deciding at the same moment wins.
+ */
+export async function withdrawApproval(
+  deps: { db: Database; pubsub?: PubSub },
+  by: { orgId: string; agentId: string },
+  approvalId: string,
+  reason: string | null,
+): Promise<boolean> {
+  const row = await deps.db.transaction(async (tx) => {
+    const [canceled] = await tx
+      .update(approvals)
+      .set({ status: "canceled", decidedAt: new Date(), reason })
+      .where(
+        and(
+          eq(approvals.orgId, by.orgId),
+          eq(approvals.agentId, by.agentId),
+          eq(approvals.id, approvalId),
+          eq(approvals.status, "pending"),
+        ),
+      )
+      .returning();
+    if (!canceled) return null;
+    if (canceled.runId) {
+      const [run] = await tx
+        .select({ transcript: agentRuns.transcript })
+        .from(agentRuns)
+        .where(and(eq(agentRuns.id, canceled.runId), inArray(agentRuns.status, ["waiting_approval", "waiting_input"])));
+      if (run) {
+        const text = `You withdrew this request yourself${reason ? ` (${reason})` : ""}, in your newer turn here, which answers the person: it was not done and nobody waits on it. Go on without it only with work left to do; otherwise ${quietEnd(run)}.`;
+        await tx
+          .update(agentRuns)
+          .set({ transcript: withMootRequest(canceled.id, text, true) })
+          .where(eq(agentRuns.id, canceled.runId));
+      }
+    }
+    await enqueueResume(tx, canceled);
+    await settleAheadRoutine(tx, canceled);
+    await auditDecision(tx, canceled, null);
+    await wakeLine(tx, [canceled]);
+    return canceled;
+  });
+  if (row) await publishApproval(deps, row, "approval.decided").catch(() => {});
+  return row !== null;
+}
+
+/**
  * An approval's ending in the audit log: the person who approved or refused it, or the system when it
  * expired unanswered. The action it then ran is the agent's own row (`tool.call`, agent-audit.ts). A card of a
  * person's own connection names it as others do (`auditLabel`), its current name when it was renamed since; anyone
