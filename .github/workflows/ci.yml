@@ -556,6 +556,13 @@ jobs:
           restore-keys: react-compiler-${{ hashFiles('bun.lock', 'patches/**', 'apps/web/vite.config.ts') }}-
       - name: Build the web app
         run: bun run --filter '@agenteschat/web' build
+      - name: Keep the web app for a speed run
+        if: matrix.check == 'shifts' && matrix.size == 'desktop'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-dist
+          path: apps/web/dist
+          retention-days: 3
       # Opens a channel, its thread, a DM and older messages, and fails when anything on screen moves by itself: a
       # placeholder of the wrong size, a card growing when its data comes, a thread jumping to its end
       # (scripts/geometry/shifts.ts).
