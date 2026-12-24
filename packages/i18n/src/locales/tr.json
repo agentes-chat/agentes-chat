@@ -18801,6 +18801,12 @@
       "agentCount_other": "{{count}} ajan",
       "noAgents": "Ajan yok"
     },
+    "workFailed": {
+      "title_one": "{{count}} ajan {{computer}} üzerinde hiçbir şey çalıştıramıyor",
+      "title_other": "{{count}} ajan {{computer}} üzerinde hiçbir şey çalıştıramıyor",
+      "next": "Komutlar, görevler ve tarayıcı orada başlamıyor. Bilgisayarı yeniden başlatın, devam ederse üzerindeki agentes.chat uygulamasını güncelleyin.",
+      "said": "Bilgisayarın bildirdiği: {{error}}"
+    },
     "permission": {
       "title": "{{computer}} üzerinde {{permission}} izni bekleniyor",
       "next": "O bilgisayardaki agentes.chat uygulamasında izin verin.",
@@ -19040,6 +19046,7 @@
       "wifi_asleep": "iPhone Wi-Fi üzerinden yanıt vermedi",
       "tunnel_down": "iPhone ile Wi-Fi bağlantısı koptu",
       "wifi_untrusted": "iPhone bu Mac'e güvenmiyor",
+      "work_failed": "Ajanlar orada hiçbir şey çalıştıramıyor",
       "other": "Cihazda bir şey yapılması gerekiyor",
       "iosTooOld": "iOS {{version}} kullanıyor, ajanlar iOS 17 veya daha yenisini gerektirir"
     },
@@ -19069,6 +19076,7 @@
       "wifi_asleep": "iPhone'u uyandırıp kilidini açın",
       "tunnel_down": "Mac'in yakınında tutun veya kabloyla bağlayın",
       "wifi_untrusted": "Bir kez kabloyla bağlayıp Güven'e dokunun",
+      "work_failed": "Bilgisayarı yeniden başlatın",
       "other": "Neye ihtiyacı olduğuna bakın"
     },
     "facts": {
@@ -21905,9 +21913,9 @@
       "provider_back": "Yapay zekam geri döndü.",
       "confidential_removed": "Kaldırıldı: gizli metin {{days}} gün saklanır.",
       "brain_queued": "Hâlâ sıradayım. Sıram gelir gelmez yanıtlarım.",
-      "brain_interrupted": "{{brain}} bitirmeden durdu. Devam etmek için yeniden sorun.",
-      "brain_interrupted_timeout": "{{brain}} süre sınırını aştı ve bitirmeden durdu. Devam etmek için yeniden sorun.",
-      "brain_interrupted_computer": "Bilgisayar {{brain}} işini bitirmeden onu durdurdu. Devam etmek için yeniden sorun.",
+      "brain_interrupted": "{{brain}} bitirmeden durdu.",
+      "brain_interrupted_timeout": "{{brain}} süre sınırını aştı ve bitirmeden durdu.",
+      "brain_interrupted_computer": "Bilgisayar {{brain}} işini bitirmeden onu durdurdu.",
       "plan_limit_cut": "{{plan}} planının sınırında durdum. Sıfırlandığında, {{when}}, kaldığım yerden devam edeceğim.",
       "plan_limit_cut_unknown": "{{plan}} planının sınırında durdum. Sıfırlanır sıfırlanmaz kaldığım yerden devam edeceğim.",
       "plan_limit_wait": "{{plan}} planı sınırına ulaştı. Sıfırlandığında, {{when}}, yanıt vereceğim. {{plan}} tarafında daha önce açılırsa fark eder ve hemen yanıt veririm.",
@@ -22021,7 +22029,7 @@
         "updated": "Bellek güncellendi: {{text}}",
         "remembered": "Bellek güncellendi: {{text}}"
       },
-      "interrupted": "Sunucu yeniden başlatıldığı için kesildi. Devam etmek için yeniden sorun.",
+      "interrupted": "Sunucu yeniden başlatıldığı için kesildi.",
       "step_limit": "Bitirmeden adımlarım tükendi.",
       "stuck": "Takıldım ve bitirmeden durdum."
     }

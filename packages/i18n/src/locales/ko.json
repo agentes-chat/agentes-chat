@@ -4611,7 +4611,7 @@
     "name": "이름",
     "namePlaceholder": "예: 마케팅",
     "namePlaceholderPersonal": "예: 여행",
-    "nameInvalid": "영문 소문자, 숫자, 하이픈을 사용하고 영문자나 숫자로 시작하세요.",
+    "nameInvalid": "소문자, 숫자, 하이픈을 사용하고 문자나 숫자로 시작하세요.",
     "nameInvalidPersonal": "80자 이내로, 한 줄에 이름을 지어 주세요.",
     "nameTaken": "이미 #{{name}} 채널이 있어요.",
     "nameTakenPersonal": "“{{name}}”(이)라는 그룹 대화가 이미 있어요.",
@@ -18203,6 +18203,11 @@
       "agentCount_other": "에이전트 {{count}}개",
       "noAgents": "에이전트 없음"
     },
+    "workFailed": {
+      "title_other": "에이전트 {{count}}개가 {{computer}}에서 아무것도 실행하지 못해요",
+      "next": "명령, 작업, 브라우저가 그곳에서 시작되지 않아요. 컴퓨터를 다시 시작하고, 계속되면 그 컴퓨터의 agentes.chat을 업데이트하세요.",
+      "said": "컴퓨터가 알린 내용: {{error}}"
+    },
     "permission": {
       "title": "{{computer}}에서 {{permission}} 허용을 기다리는 중",
       "next": "그 컴퓨터의 agentes.chat 앱에서 허용하세요.",
@@ -18438,6 +18443,7 @@
       "wifi_asleep": "iPhone이 Wi-Fi로 응답하지 않았어요",
       "tunnel_down": "iPhone과의 Wi-Fi 연결이 끊겼어요",
       "wifi_untrusted": "iPhone이 이 Mac을 신뢰하지 않아요",
+      "work_failed": "에이전트가 그곳에서 아무것도 실행하지 못해요",
       "other": "기기에서 확인할 것이 있어요",
       "iosTooOld": "iOS {{version}} 사용 중, 에이전트에는 iOS 17 이상이 필요해요"
     },
@@ -18467,6 +18473,7 @@
       "wifi_asleep": "iPhone을 깨우고 잠금 해제",
       "tunnel_down": "Mac 가까이에 두거나 케이블로 연결",
       "wifi_untrusted": "한 번 케이블로 연결하고 신뢰 탭",
+      "work_failed": "컴퓨터 다시 시작",
       "other": "필요한 것 보기"
     },
     "facts": {
@@ -21257,9 +21264,9 @@
       "provider_back": "AI가 돌아왔어요.",
       "confidential_removed": "삭제됨: 기밀 텍스트는 {{days}}일 동안 보관됩니다.",
       "brain_queued": "아직 대기 중입니다. 차례가 오면 바로 답하겠습니다.",
-      "brain_interrupted": "{{brain}}이(가) 끝내기 전에 멈췄어요. 계속하려면 다시 요청하세요.",
-      "brain_interrupted_timeout": "{{brain}}이(가) 제한 시간을 넘겨 끝내기 전에 멈췄어요. 계속하려면 다시 요청하세요.",
-      "brain_interrupted_computer": "컴퓨터가 끝나기 전에 {{brain}}을(를) 멈췄어요. 계속하려면 다시 요청하세요.",
+      "brain_interrupted": "{{brain}}이(가) 끝내기 전에 멈췄어요.",
+      "brain_interrupted_timeout": "{{brain}}이(가) 제한 시간을 넘겨 끝내기 전에 멈췄어요.",
+      "brain_interrupted_computer": "컴퓨터가 끝나기 전에 {{brain}}을(를) 멈췄어요.",
       "plan_limit_cut": "{{plan}} 요금제 한도에서 멈췄어요. 초기화되는 {{when}}에 멈춘 곳부터 이어 갈게요.",
       "plan_limit_cut_unknown": "{{plan}} 요금제 한도에서 멈췄어요. 초기화되는 대로 멈춘 곳부터 이어 갈게요.",
       "plan_limit_wait": "{{plan}} 요금제가 한도에 도달했어요. 초기화되는 {{when}}에 답할게요. {{plan}}에서 더 일찍 풀리면 바로 알아채고 답할게요.",
@@ -21371,7 +21378,7 @@
         "updated": "메모리 업데이트: {{text}}",
         "remembered": "메모리 업데이트: {{text}}"
       },
-      "interrupted": "서버 재시작으로 중단됐어요. 계속하려면 다시 요청하세요.",
+      "interrupted": "서버 재시작으로 중단됐어요.",
       "step_limit": "끝내기 전에 단계를 모두 썼어요.",
       "stuck": "막혀서 끝내기 전에 멈췄어요."
     }
