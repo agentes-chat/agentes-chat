@@ -104,13 +104,14 @@ export function useServerDown(active: boolean): ServerDown | null {
     return () => setNextRetryAt(0);
   }, [waits]);
   useEffect(() => {
-    if (!nextRetryAt) return;
+    // A last try by hand can come as the server answers, its button on the way out: nothing waits any more.
+    if (!waits || !nextRetryAt) return;
     const timer = setTimeout(() => {
       setNextRetryAt(Date.now() + RETRY_EVERY_MS);
       void orgRetry();
     }, nextRetryAt - Date.now());
     return () => clearTimeout(timer);
-  }, [nextRetryAt, orgRetry]);
+  }, [waits, nextRetryAt, orgRetry]);
 
   return down && { ...down, checking, nextRetryAt, retry };
 }
