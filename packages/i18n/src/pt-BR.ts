@@ -16242,7 +16242,9 @@ export const ptBR = {
     unavailable: "Não deu para listar os repositórios agora. Tente de novo em instantes.",
     truncated: "Algumas contas têm repositórios demais para listar aqui: busque pelo nome.",
     appOnly:
-      "Aqui só aparecem os repositórios onde o app agentes.chat está instalado. Para outros em que você trabalha, conecte uma conta do GitHub.",
+      "Do GitHub, só aparecem aqui os repositórios onde o app agentes.chat está instalado. Para outros em que você trabalha, conecte uma conta do GitHub.",
+    appOnlyAsk:
+      "Do GitHub, só aparecem aqui os repositórios onde o app agentes.chat está instalado. Para outros em que você trabalha, peça a quem gerencia os apps para conectar uma conta do GitHub.",
     realTitle: "Os repositórios valem de verdade.",
     realText:
       "Fora da lista, o {{name}} não baixa nem envia código e não abre PR. Avisa no chat e mostra quem pode liberar.",
@@ -18559,6 +18561,8 @@ export const ptBR = {
     tooLarge: "“{{name}}” passa de {{max}}, o limite por arquivo.",
     folderFull: "Esta pasta tem mais arquivos do que cabem aqui. Compacte em um .zip e adicione o .zip.",
     folderEmpty: "Não há arquivos para adicionar nesta pasta.",
+    folderUnread:
+      "Não deu para ler tudo nesta pasta, então nada foi adicionado. Confira se os arquivos dela abrem no seu computador.",
     dropHint: "Solte para enviar ao Drive",
     previewLoading: "Carregando a prévia…",
     previewFailed: "Não deu para mostrar a prévia. Baixe o arquivo para abrir.",

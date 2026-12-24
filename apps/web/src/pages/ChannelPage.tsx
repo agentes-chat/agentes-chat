@@ -214,6 +214,7 @@ import { ConversationSeat } from "@agenteschat/client/lib/seat-context";
 import { seenMessageId } from "@agenteschat/client/lib/seen";
 import { sameSet } from "@agenteschat/client/lib/sets";
 import { shownReceipts } from "@agenteschat/client/lib/shown-receipts";
+import { skillsInRun } from "@agenteschat/client/lib/skills";
 import { type TalkNotice, talkFolds, talkSides } from "@agenteschat/client/lib/talk-line";
 import { hiddenCount, tasksOf, todayStart } from "@agenteschat/client/lib/task-manager";
 import { closedByItself, hiddenByThreads, rangeCandidates, threadStartOf } from "@agenteschat/client/lib/threads";
@@ -2573,15 +2574,13 @@ function ChannelView({
   const spokenSkills = useAgentSkills(org.id, spokenTo?.id ?? "", Boolean(spokenTo) && typesCommand);
   if (spokenTo)
     commands.push(
-      ...(spokenSkills.data ?? [])
-        .filter((s) => s.enabled)
-        .map((s) => ({
-          key: `skill:${s.id}`,
-          label: `/${s.name}`,
-          description: skillLine(s),
-          leading: <Icon name="bolt" size={16} />,
-          insert: `${commandPrefix}${t("composer.skillInsert", { name: skillTitle(s) })}`,
-        })),
+      ...skillsInRun(spokenSkills.data ?? [], me.user.id).map((s) => ({
+        key: `skill:${s.id}`,
+        label: `/${s.name}`,
+        description: skillLine(s),
+        leading: <Icon name="bolt" size={16} />,
+        insert: `${commandPrefix}${t("composer.skillInsert", { name: skillTitle(s) })}`,
+      })),
     );
   const createMission = useCreateMission(org.id);
   const missionControl = useMissionControl(org.id);

@@ -17,7 +17,7 @@ import {
 } from "@agenteschat/client/lib/repos";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { setNavigateAway } from "@/lib/navigate";
-import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
+import { ADA_ID, createFakeApi, ENG_ID, meWithRole, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
 afterEach(() => cleanup());
@@ -121,13 +121,14 @@ describe('"Pode fazer merge sem perguntar"', () => {
 
 describe("agent page: GitHub repositories", () => {
   test("GitHub through the app alone: the picker says why others are missing, and connects an account", async () => {
-    const note = /^Aqui só aparecem os repositórios onde o app agentes\.chat está instalado/;
-    const pick = async (authType: string) => {
+    const note = /^Do GitHub, só aparecem aqui os repositórios onde o app agentes\.chat está instalado/;
+    const pick = async (authType: string, permissions?: string[]) => {
       cleanup();
       const state = withRepos(["acme/app"]);
       const [connection] = state.connections;
       if (!connection) throw new Error("no GitHub");
       connection.authType = authType as typeof connection.authType;
+      if (permissions) meWithRole(state, permissions);
       await go("?tab=access", state);
       const github = screen().getByRole("radiogroup", { name: "Nível em GitHub" });
       await click(within(github).getByRole("radio", { name: "Ler e escrever" }));
@@ -135,6 +136,9 @@ describe("agent page: GitHub repositories", () => {
       return { state, dialog: screen().getByRole("dialog", { name: "Repositórios da Ada" }) };
     };
     expect(within((await pick("oauth")).dialog).queryByText(note)).toBeNull();
+    const member = within((await pick("github_app", ["manage_agents"])).dialog);
+    expect(member.getByText(note).textContent).toContain("peça a quem gerencia os apps");
+    expect(member.queryByRole("button", { name: "Conectar uma conta do GitHub" })).toBeNull();
     const left: string[] = [];
     setNavigateAway((url) => left.push(url));
     const { state, dialog } = await pick("github_app");

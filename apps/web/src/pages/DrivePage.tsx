@@ -23,6 +23,7 @@ import {
   Button,
   Checkbox,
   cx,
+  type DroppedFolder,
   EmptyState,
   GroupHeading,
   HintLine,
@@ -178,8 +179,8 @@ export function DrivePage({
     }),
   );
   const folderRefused = useFolderRefused();
-  const upload = (files: File[], fromFolder?: boolean) => {
-    if (fromFolder && folderRefused(files.length, MAX_FOLDER_FILES)) return;
+  const upload = (files: File[], folderDropped?: DroppedFolder) => {
+    if (folderRefused(folderDropped, files.length, MAX_FOLDER_FILES)) return;
     setUploadsHidden(false);
     void uploader.upload(files, { folderId: folder });
   };

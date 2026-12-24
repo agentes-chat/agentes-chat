@@ -1,7 +1,7 @@
 import type { AiAccounts, ApiClient, GitHubRepositories, Run } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
-import { type FakeState, fakeMachinesOf } from "../../test/fake-api";
+import { type FakeState, fakeMachinesOf, meWithRole } from "../../test/fake-api";
 import { ADA_ID, ENG_ID, NOW, ORG_ID, screen } from "../app";
 import { dialogOpen, press } from "../plays";
 
@@ -124,6 +124,25 @@ export const RepositoriesThroughTheApp: StoryObj = screen(page("?tab=access"), {
     await dialog("Ada's repositories");
     const connect = await body().findByRole("button", { name: "Connect a GitHub account" }, { timeout: 5000 });
     connect.scrollIntoView({ block: "end" });
+  },
+});
+
+/** The same for someone who doesn't manage apps: whom to ask, with no button. */
+export const RepositoriesThroughTheAppMember: StoryObj = screen(page("?tab=access"), {
+  state: (s) => {
+    const state = withRepos(s);
+    const github = state.connections.find((c) => c.connector === "github");
+    if (github) github.authType = "github_app";
+    meWithRole(state, ["manage_agents"]);
+    return state;
+  },
+  prepare: withGitHub,
+  play: async () => {
+    const block = await repoBlock(0);
+    await userEvent.click(block.getByRole("button", { name: "Change" }));
+    await dialog("Ada's repositories");
+    const ask = await body().findByText(/ask whoever manages apps/, {}, { timeout: 5000 });
+    ask.scrollIntoView({ block: "end" });
   },
 });
 

@@ -12,7 +12,7 @@ import { useOrg } from "@/components/org-context";
 /**
  * In a list of repositories, why one the person only collaborates on is missing: GitHub is connected through the
  * agentes.chat app alone, which reaches just where it is installed. Who manages apps connects an account from here and
- * comes back to the same page. Nothing while an account is connected.
+ * comes back to the same page, anyone else reads whom to ask. Nothing while an account is connected.
  */
 export function AppOnlyRepos() {
   const { t } = useTranslation();
@@ -24,10 +24,11 @@ export function AppOnlyRepos() {
   const github = connections.data?.find((c) => c.connector === "github" && !c.revokedAt && !c.ownerUserId);
   const def = catalog.data?.connectors.find((c) => c.id === "github");
   if (github?.authType !== GITHUB_APP_AUTH) return null;
+  const connects = can(org, "manage_connectors");
   return (
     <span className="repos-app-only small muted">
-      {t("repos.appOnly")}{" "}
-      {def && can(org, "manage_connectors") && (
+      {t(connects ? "repos.appOnly" : "repos.appOnlyAsk")}{" "}
+      {def && connects && (
         <Button type="button" variant="link" onClick={() => setFlow({ step: 0, def, account: true })}>
           {t("githubApp.connectAccount")}
         </Button>

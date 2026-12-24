@@ -222,15 +222,17 @@ const folderDrop = (...entries: FileSystemEntry[]) => ({
 });
 
 test("a dropped folder gives the files inside it, the system's left out; plain files stay as they came", async () => {
-  const got: [string[], boolean | undefined][] = [];
+  const got: [string[], string | undefined][] = [];
   const take = async (data: Parameters<typeof takeDrop>[0]) => {
     takeDrop(data, (files, folder) => got.push([files.map((f) => f.name), folder]));
     await new Promise((done) => setTimeout(done, 5));
     return got.pop();
   };
   const nested = entry("notes", [entry(".DS_Store"), entry("may.md"), entry("old", [entry("april.md")])]);
-  expect(await take(folderDrop(nested, entry("read.txt")))).toEqual([["may.md", "april.md", "read.txt"], true]);
-  expect(await take(folderDrop(entry("empty", [entry("Thumbs.db")])))).toEqual([[], true]);
+  expect(await take(folderDrop(nested, entry("read.txt")))).toEqual([["may.md", "april.md", "read.txt"], "read"]);
+  expect(await take(folderDrop(entry("empty", [entry("Thumbs.db")])))).toEqual([[], "read"]);
+  const locked = { ...entry("locked.txt"), file: (_ok: unknown, no: (e: Error) => void) => no(new Error("denied")) };
+  expect(await take(folderDrop(entry("part", [entry("a.txt"), locked])))).toEqual([[], "unread"]);
   const many = entry(
     "many",
     Array.from({ length: MAX_FOLDER_FILES + 50 }, (_, i) => entry(`${i}.txt`)),

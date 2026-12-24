@@ -1,13 +1,13 @@
-import { dragsFiles, takeDrop } from "@agenteschat/ui";
+import { type DroppedFolder, dragsFiles, takeDrop } from "@agenteschat/ui";
 import { type DragEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useToast } from "@/lib/toast";
 
 /**
  * Only computer files count. Nested elements enter/leave separately while the pointer stays over the surface.
- * `folder`: the files are what a dropped folder holds, none when it is empty.
+ * `folder`: the files are what a dropped folder holds, none when it is empty or couldn't be read.
  */
-export function useFileDrop(onFiles: (files: File[], folder?: boolean) => void, enabled: boolean) {
+export function useFileDrop(onFiles: (files: File[], folder?: DroppedFolder) => void, enabled: boolean) {
   const [depth, setDepth] = useState(0);
   // A portal can bubble through React while its DOM is outside this drop surface.
   const hasFiles = (e: DragEvent) =>
@@ -41,13 +41,14 @@ export function useFileDrop(onFiles: (files: File[], folder?: boolean) => void, 
   return { over: enabled && depth > 0, props };
 }
 
-/** Says why nothing of a dropped folder was taken, when so: it holds nothing, or more than the `room` there is. */
+/** Says why nothing of a drop's folder was taken, when so: it couldn't be read, is empty, or holds more than `room`. */
 export function useFolderRefused() {
   const { t } = useTranslation();
   const toast = useToast();
-  return (count: number, room: number) => {
-    if (count > 0 && count <= room) return false;
-    toast.show(t(count === 0 ? "files.folderEmpty" : "files.folderFull"), "error");
+  return (folder: DroppedFolder | undefined, count: number, room: number) => {
+    if (!folder || (count > 0 && count <= room)) return false;
+    const why = folder === "unread" ? "files.folderUnread" : count === 0 ? "files.folderEmpty" : "files.folderFull";
+    toast.show(t(why), "error");
     return true;
   };
 }

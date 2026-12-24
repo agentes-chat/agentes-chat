@@ -16616,7 +16616,10 @@ export const en = {
     truncated: "Some accounts have too many repositories to list here: search by name.",
     /** GitHub connected through the app alone, under the repositories; "Connect a GitHub account" follows. */
     appOnly:
-      "Only repositories where the agentes.chat app is installed show here. For others you work on, connect a GitHub account.",
+      "From GitHub, only repositories where the agentes.chat app is installed show here. For others you work on, connect a GitHub account.",
+    /** The same, for who can't connect it. */
+    appOnlyAsk:
+      "From GitHub, only repositories where the agentes.chat app is installed show here. For others you work on, ask whoever manages apps to connect a GitHub account.",
     realTitle: "The repositories are enforced.",
     realText:
       "Outside the list, {{name}} doesn't download or send code or open PRs. He says so in the chat and shows who can allow it.",
@@ -18990,6 +18993,8 @@ export const en = {
     /** A dropped folder of which nothing was taken. */
     folderFull: "This folder has more files than fit here. Zip it and add the zip.",
     folderEmpty: "There are no files to add in this folder.",
+    folderUnread:
+      "Couldn't read everything in this folder, so nothing was added. Check that its files open on your computer.",
     dropHint: "Drop to upload to the Drive",
     previewLoading: "Loading the preview…",
     previewFailed: "Couldn't show the preview. Download the file to open it.",

@@ -73,20 +73,27 @@ export function folderFiles(
 /** How many files of dropped folders are taken at once: past it, whoever takes them asks for a zip. */
 export const MAX_FOLDER_FILES = 100;
 
+/** What came of a dropped folder: its files, or none because something in it couldn't be read. */
+export type DroppedFolder = "read" | "unread";
+
 /** Files the system keeps in a folder, which nobody means to send. */
 const isSystemFile = (name: string) => name.startsWith(".") || name === "Thumbs.db" || name === "desktop.ini";
 
 /**
  * Hands over what was dropped: its files at once, or a folder's once read (`folder`), all of them up to one past
- * `MAX_FOLDER_FILES`, none when it is empty or can't be read.
+ * `MAX_FOLDER_FILES`, none when it is empty or when something in it can't be read ("unread").
  */
-export function takeDrop(data: Transfer | null | undefined, onFiles: (files: File[], folder?: boolean) => void) {
+export function takeDrop(data: Transfer | null | undefined, onFiles: (files: File[], folder?: DroppedFolder) => void) {
   const inside = folderFiles(data, (name) => !isSystemFile(name), MAX_FOLDER_FILES);
   if (inside) {
-    void inside
-      .then((found) => found.map((f) => f.file))
-      .catch(() => [])
-      .then((files) => onFiles(files, true));
+    void inside.then(
+      (found) =>
+        onFiles(
+          found.map((f) => f.file),
+          "read",
+        ),
+      () => onFiles([], "unread"),
+    );
     return;
   }
   const files = transferFiles(data);

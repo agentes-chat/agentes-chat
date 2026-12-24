@@ -10,7 +10,7 @@ import {
   previewKind,
   previewKindOfName,
 } from "@agenteschat/client/lib/files";
-import { ComposerFile, type IconName } from "@agenteschat/ui";
+import { ComposerFile, type DroppedFolder, type IconName } from "@agenteschat/ui";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
@@ -124,9 +124,9 @@ export function useComposerFiles(channelId: string | null, focus?: () => void) {
     setFiles((prev) => prev.map((f) => (f.key === key ? { ...f, status: "uploading", progress: undefined } : f)));
     send(key, file);
   };
-  const add = (list: File[], folder?: boolean) => {
+  const add = (list: File[], folder?: DroppedFolder) => {
     const room = MAX_ATTACHMENTS - files.length;
-    if (folder && folderRefused(list.length, room)) return;
+    if (folderRefused(folder, list.length, room)) return;
     if (list.length > room) toast.show(t("channel.tooManyFiles", { max: MAX_ATTACHMENTS }), "error");
     for (const file of list.slice(0, Math.max(0, room))) {
       if (!fitsUpload(file, maxBytes)) {

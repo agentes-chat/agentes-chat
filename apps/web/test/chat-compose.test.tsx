@@ -322,11 +322,12 @@ describe("attachments", () => {
 
   test("a folder dropped on the box attaches the files in it; one with more than fits attaches none and says to zip it", async () => {
     const { state } = await open();
-    const drop = async (names: string[]) => {
+    const drop = async (names: string[], unreadable?: string) => {
       const files = names.map((name) => ({
         name,
         isFile: true,
-        file: (ok: (f: File) => void) => ok(new File(["x"], name)),
+        file: (ok: (f: File) => void, no: (e: Error) => void) =>
+          name === unreadable ? no(new Error("denied")) : ok(new File(["x"], name)),
       }));
       const folder = {
         name: "notes",
@@ -343,6 +344,9 @@ describe("attachments", () => {
     expect(document.body.textContent).toContain("Esta pasta tem mais arquivos do que cabem aqui.");
     await drop([]);
     expect(document.body.textContent).toContain("Não há arquivos para adicionar nesta pasta.");
+    await drop(["a.md", "b.md"], "b.md");
+    expect(sent()).toEqual([]);
+    expect(document.body.textContent).toContain("Não deu para ler tudo nesta pasta, então nada foi adicionado.");
     await drop(["a.md", "b.md"]);
     expect(sent()).toEqual(["a.md", "b.md"]);
   });
@@ -356,6 +360,15 @@ describe("attachments", () => {
       { skillId: skill.id, enabled: true },
       { skillId: other.id, enabled: false },
     ]);
+    // Someone else's personal skill, on for the agent: a run of this person's doesn't have it.
+    const { forAgent } = api.skills;
+    api.skills.forAgent = async (...args) => {
+      const list = await forAgent(...args);
+      return [
+        ...list,
+        { ...skill, id: "theirs", name: "theirs", ownerUserId: "someone", enabled: true, agentWeekUses: 0 },
+      ];
+    };
     await renderApp(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, { api });
     await settle(8);
     const box = screen().getByRole("combobox", { name: "Mensagem para Ada" }) as HTMLTextAreaElement;
@@ -363,6 +376,7 @@ describe("attachments", () => {
     await settle(4);
     const list = screen().getByRole("listbox", { name: "Comandos" });
     expect(list.textContent).not.toContain(`/${other.name}`);
+    expect(list.textContent).not.toContain("/theirs");
     await act(async () => fireEvent.click(within(list).getByRole("option", { name: new RegExp(`^/${skill.name}`) })));
     expect(box.value).toBe(`use a skill “${skill.title ?? skill.name}” para `);
   });

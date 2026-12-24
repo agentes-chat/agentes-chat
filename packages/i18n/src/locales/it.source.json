@@ -36879,7 +36879,10 @@
     "value": "Some accounts have too many repositories to list here: search by name."
   },
   "repos.appOnly": {
-    "value": "Only repositories where the agentes.chat app is installed show here. For others you work on, connect a GitHub account."
+    "value": "From GitHub, only repositories where the agentes.chat app is installed show here. For others you work on, connect a GitHub account."
+  },
+  "repos.appOnlyAsk": {
+    "value": "From GitHub, only repositories where the agentes.chat app is installed show here. For others you work on, ask whoever manages apps to connect a GitHub account."
   },
   "repos.realTitle": {
     "value": "The repositories are enforced."
@@ -43220,6 +43223,9 @@
   },
   "files.folderEmpty": {
     "value": "There are no files to add in this folder."
+  },
+  "files.folderUnread": {
+    "value": "Couldn't read everything in this folder, so nothing was added. Check that its files open on your computer."
   },
   "files.dropHint": {
     "value": "Drop to upload to the Drive"
