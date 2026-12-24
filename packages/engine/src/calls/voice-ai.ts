@@ -9,14 +9,14 @@ import {
 import { and, asc, eq, inArray, isNotNull, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import type { AppLocale } from "@agenteschat/i18n/locale";
-import { AUTO_MODEL, ensureOpenRouterModels, isAutoModel, modelInfo } from "@agenteschat/providers";
+import { AUTO_MODEL, ensureOpenRouterModels, isAutoModel, type ModelTier, modelInfo } from "@agenteschat/providers";
 import { autoPlanModel, OWN_SIGN_IN, ownLimitsModel } from "@agenteschat/providers/plans";
 import { type Agent, getAgent } from "../agents";
 import { planKeyFallbackOn } from "../ai-accounts/fallback";
 import { planOnlyOwnerNameSql } from "../ai-accounts/reply";
 import { NO_AI_REASONS, type NoAiReason } from "../ai-status";
 import { canTalkTo, speakerFor } from "../audience";
-import { autoApplied, autoLine, autoModelFor, fallbackChoice, orgAutoModels, withAuto } from "../auto-model";
+import { autoLine, autoModelFor, brainModelForTier, fallbackChoice, orgAutoModels } from "../auto-model";
 import {
   accountFields,
   agentScopeFromDb,
@@ -38,7 +38,7 @@ import {
 import { BRAIN_NAMES, type BrainEvent, type BrainTurn, type ComputerBrainKind, planName } from "../brains/types";
 import { TtlCache } from "../cache";
 import { BudgetExceededError, ConflictError, MissingCredentialError, PersonLimitError } from "../errors";
-import { escapeRegExp, splitLines } from "../format";
+import { splitLines } from "../format";
 import { type GatewayCall, type ModelGateway, ownKeysOnly } from "../gateway";
 import { publishAccountsChanged } from "../machine-accounts";
 import { computerBackSoon, type MachineStatus } from "../machine-hub";
@@ -54,7 +54,18 @@ import { validateJson } from "../tools/json-schema";
 import { agentBudgetState, withEffectiveBudget } from "../usage";
 import { CALL_AI_JOB, type CallsDeps, callsOnOwnAi, outsideMeetingOf, publishCall } from "./calls";
 import type { CallAgentAi, CallAiCode } from "./types";
-import type { WhoInput } from "./who";
+import {
+  nameAt,
+  parseAside,
+  parseWho,
+  WHO_LIST_SYSTEM,
+  WHO_MAX_TOKENS,
+  WHO_TIMEOUT_MS,
+  type WhoDecision,
+  type WhoInput,
+  whoByRule,
+  whoPrompt,
+} from "./who";
 
 const { agents, callParticipants, calls, callUtterances, users } = schema;
 
@@ -70,6 +81,8 @@ const DEADLINES = {
   back: 5_000,
   /** For what is written after the call: nobody waits for it, but its job holds a worker. */
   write: 5 * 60_000,
+  /** For who answers next, whatever the AI that decides. */
+  who: WHO_TIMEOUT_MS,
 };
 /** Where a spoken answer is cut, however much more its AI writes: a CLI has no cap of its own to rely on. */
 export const VOICE_MAX_CHARS = 2_400;
@@ -132,25 +145,40 @@ interface Seen {
   /** Since when its computer has been getting ready. */
   readyingAt?: number;
   /** The processes that speak for it, by session: whether each has answered or said it is open, and what closes it. */
-  open: Map<string, { ready: boolean; close: () => Promise<unknown>; member?: true }>;
+  open: Map<
+    string,
+    { ready: boolean; usedAt: number; close: () => Promise<unknown>; standing?: VoiceStanding | undefined }
+  >;
   /** `calls.fresh_at` as those processes were opened. */
   freshAt?: number;
   /** In an outside meeting, what its answers there are given: a member met later is made ready for with it. */
   given?: { system: string; own?: string };
   /** What who sent it to an outside meeting was told already. */
   told: Set<string>;
+  /** As the AI that decides who answers: times too slow in a row, the last one, and until when it is passed over. */
+  deciding: { misses: number; missedAt: number; until: number };
   /** See `asksAgain`. */
   nobodys: { times: number; last?: string };
 }
 
 // ponytail: per process; another replica finds the same again at the cost of one refused try.
 const seen = new Map<string, Seen>();
+/** The agents that just left a call, by `seen`'s key: their seat says so only a moment later. */
+const gone = new TtlCache<true>(REFUSED_MS, CALLS_KEPT);
 
 function seenOf(callId: string, agentId: string): Seen {
   const key = `${callId}:${agentId}`;
   let s = seen.get(key);
   if (!s) {
-    s = { ais: new Map(), refused: new Map(), misses: 0, open: new Map(), told: new Set(), nobodys: { times: 0 } };
+    s = {
+      ais: new Map(),
+      refused: new Map(),
+      misses: 0,
+      open: new Map(),
+      told: new Set(),
+      deciding: { misses: 0, missedAt: 0, until: 0 },
+      nobodys: { times: 0 },
+    };
     seen.set(key, s);
     // The oldest goes: calls whose end never came back here.
     for (const old of seen.keys()) {
@@ -196,6 +224,9 @@ export function voiceAi(
   ai.catch(() => s.ais.delete(key));
   return ai;
 }
+
+/** The one CLI whose process stays open between answers (`brain-voice.ts`); any other starts anew for each. */
+const staysOpen = (plan: ComputerPlan) => plan.kind === "claude_code";
 
 const cannot = (c: Cannot): VoiceAi => ({ on: null, cannot: c });
 const NO_KEY: Cannot = { code: "no_ai", reason: "no_key", line: { key: "chat.body.no_ai" } };
@@ -287,7 +318,7 @@ async function findAi(
   if (over) return cannot(over);
   return {
     on: "computer",
-    plan: spokenModel(thinker, plan) as ComputerPlan,
+    plan: spokenModel(plan) as ComputerPlan,
     machineId: machineId as string,
     protocol: status?.protocol ?? 0,
     os: status?.os ?? "",
@@ -296,16 +327,25 @@ async function findAi(
 }
 
 /** The plan on the model it speaks with: the one chosen, else the everyday one its plan runs now. */
-function spokenModel(agent: Agent, given: BrainPlan): BrainPlan {
-  let plan: BrainPlan = { ...given, model: given.model ?? AUTO_MODEL };
+function spokenModel(given: BrainPlan): BrainPlan {
+  const plan: BrainPlan = { ...given, model: given.model ?? AUTO_MODEL };
   if (isAutoModel(plan.model)) {
-    plan = withAuto(agent, plan, autoApplied(agent, plan, fallbackChoice("none"), "anthropic")).plan;
-    const model = autoPlanModel(plan.account?.provider, plan.model, plan.usage);
+    const everyday = brainModelForTier(plan.kind, fallbackChoice("none").tier);
+    const model = autoPlanModel(plan.account?.provider, everyday, plan.usage);
     if (model) plan.model = model;
+    else delete plan.model;
   }
   const { model: _, ...rest } = plan;
   const { model } = skipRefusedModel(plan.kind, plan as Pick<BrainTurn, "model" | "session" | "account">);
   return { ...rest, ...(model ? { model } : {}), effort: "low" };
+}
+
+/** The model of that size on the line of the key an agent uses; null: it has none now. */
+async function lineModel(db: VoiceAiDeps["db"], agent: Agent, tier: ModelTier) {
+  const { provider, endpoint } = await autoLine(db, agent);
+  if (provider === "openrouter") await ensureOpenRouterModels();
+  const tiers = (await orgAutoModels(db, agent.orgId))[provider];
+  return { provider, model: autoModelFor(provider, tier, tiers, endpoint) };
 }
 
 /** The workspace's key, on the agent's model or the everyday one of its line; never the platform's key. */
@@ -313,10 +353,7 @@ async function keyAi(deps: VoiceAiDeps, given: Agent, personId: string | null, s
   const { db } = deps;
   let agent = given;
   if (isAutoModel(agent.model)) {
-    const { provider, endpoint } = await autoLine(db, agent);
-    if (provider === "openrouter") await ensureOpenRouterModels();
-    const tiers = (await orgAutoModels(db, agent.orgId))[provider];
-    const model = autoModelFor(provider, fallbackChoice("none").tier, tiers, endpoint);
+    const { provider, model } = await lineModel(db, agent, fallbackChoice("none").tier);
     // OpenRouter's list couldn't be read: its own outage.
     if (!model) return cannot(provider === "openrouter" ? NO_ANSWER : NO_KEY);
     agent = { ...agent, model };
@@ -458,9 +495,10 @@ function listen(input: { until: number; gapMs: number; signal?: AbortSignal; say
 /**
  * Whose words a process of an outside meeting may hold: one member's (`u:<id>`), who alone hears what it was told for
  * them, or everyone's (`room`). A CLI remembers its last answers with all it was given, so no two of them share one.
- * `after`: what is written once the call is over (`writeOnOwnAi`), from the whole call.
+ * `after`: what is written once the call is over (`writeOnOwnAi`), from the whole call. `who`: who answers next
+ * (`decideOnOwnAi`), never what is said.
  */
-type VoiceStanding = "room" | "after" | `u:${string}`;
+type VoiceStanding = "room" | "after" | "who" | `u:${string}`;
 
 export const memberStanding = (speaker: { userId: string }): VoiceStanding => `u:${speaker.userId}`;
 
@@ -479,10 +517,13 @@ const sessionOf = (
   resume: false,
 });
 
-/** Closes the processes from before the last guest came in: nothing answers with what they remember. */
+/**
+ * Closes the processes from before the last guest came in: nothing answers with what they remember. A row read before
+ * that guest closes none.
+ */
 function closeStale(s: Seen, call: Pick<CallRow, "freshAt">) {
-  const freshAt = call.freshAt?.getTime();
-  if (s.freshAt === freshAt) return;
+  const freshAt = call.freshAt?.getTime() ?? 0;
+  if (freshAt <= (s.freshAt ?? 0)) return;
   s.freshAt = freshAt;
   for (const process of s.open.values()) void process.close().catch(() => {});
   s.open.clear();
@@ -508,29 +549,59 @@ async function requestOf(
   };
 }
 
-/** An outside meeting's processes for one member each, beside everyone's: the newest kept open. */
-const MEMBER_PROCESSES = 2;
+/** What a computer keeps open for one agent's calls (`VOICE_MAX_PROCESSES` there): one more closes an idle one. */
+const AGENT_PROCESSES = 3;
+/** How long a computer keeps one that is asked nothing (`VOICE_IDLE_MS` there). It tells nobody it closed it. */
+const PROCESS_IDLE_MS = 10 * 60_000;
+/** An outside meeting's processes for one member each, beside everyone's and the one that decides: the newest kept. */
+const MEMBER_PROCESSES = 1;
+
+/** An agent's processes, in every call it is in. Those its computer closed by now are forgotten. */
+function processesOf(agentId: string) {
+  const all = [...seen].flatMap(([key, s]) =>
+    key.endsWith(`:${agentId}`) ? [...s.open].map(([id, process]) => ({ s, id, process })) : [],
+  );
+  return all.filter(({ s, id, process }) => {
+    const open = Date.now() - process.usedAt < PROCESS_IDLE_MS;
+    if (!open) s.open.delete(id);
+    return open;
+  });
+}
 
 /** Remembers the process a request starts, which the agent's leaving closes. The CLIs that start each time keep none. */
 function starts(
   deps: VoiceAiDeps,
   s: Seen,
   callId: string,
+  agentId: string,
   ai: OnComputer,
   r: Awaited<ReturnType<typeof requestOf>>,
   standing: VoiceStanding | undefined,
 ) {
-  if (ai.plan.kind !== "claude_code" || s.open.has(r.session.id)) return;
+  if (!staysOpen(ai.plan)) return;
+  const all = processesOf(agentId);
+  const known = s.open.get(r.session.id);
+  if (known) {
+    known.usedAt = Date.now();
+    return;
+  }
   const voice = { callId, system: "", end: true as const };
   const close = async () =>
     deps.hub?.call<"brain.warm">(ai.machineId, { op: "brain.warm", ...r, voice }, { timeoutMs: WARM_CALL_MS });
-  const member = standing?.startsWith("u:") === true;
-  const members = member ? [...s.open].filter(([, p]) => p.member) : [];
+  const ofMember = (of: VoiceStanding | undefined) => of?.startsWith("u:") === true;
+  const members = ofMember(standing) ? [...s.open].filter(([, p]) => ofMember(p.standing)) : [];
   for (const [id, process] of members.slice(0, Math.max(0, members.length - MEMBER_PROCESSES + 1))) {
     s.open.delete(id);
     void process.close().catch(() => {});
   }
-  s.open.set(r.session.id, { ready: false, close, ...(member ? { member } : {}) });
+  // The one that decides makes room for one that speaks, never the other way round (`decider`).
+  const full = standing !== "who" && all.filter((p) => p.s.open.has(p.id)).length >= AGENT_PROCESSES;
+  const gives = full && all.find((p) => p.process.standing === "who");
+  if (gives) {
+    gives.s.open.delete(gives.id);
+    void gives.process.close().catch(() => {});
+  }
+  s.open.set(r.session.id, { ready: false, usedAt: Date.now(), close, standing });
 }
 
 /**
@@ -550,7 +621,7 @@ async function turnOnComputer(
   const common = await requestOf(deps, call, agentId, ai, standing);
   const s = seenOf(call.id, agentId);
   if (signal.aborted) return { failed: failure("canceled", "Canceled") };
-  starts(deps, s, call.id, ai, common, standing);
+  starts(deps, s, call.id, agentId, ai, common, standing);
   const runId = crypto.randomUUID();
   let resetsAt: string | undefined;
   let streamed!: () => void;
@@ -606,6 +677,8 @@ async function turnOnComputer(
   } catch (error) {
     return failed(claudeCodeCallError(error));
   } finally {
+    const process = s.open.get(common.session.id);
+    if (process) process.usedAt = Date.now();
     setTimeout(off, USAGE_WAIT_MS);
   }
 }
@@ -682,7 +755,7 @@ export async function ownVoiceReply(deps: VoiceAiDeps, input: OwnVoiceInput, onD
     if (input.signal?.aborted) throw left();
     if (!ai.on) return refuse(deps, input, ai.cannot);
     const warm = ai.on === "computer" && s.open.get(sessionOf(call, agentId, ai.plan, input.standing).id)?.ready;
-    const each = ai.on === "computer" && ai.plan.kind !== "claude_code";
+    const each = ai.on === "computer" && !staysOpen(ai.plan);
     const a = listen({
       until: startedAt + (each ? deadlines.each : warm ? deadlines.open : deadlines.first),
       gapMs: deadlines.gap,
@@ -1213,6 +1286,8 @@ export async function lookAtCallAis(deps: VoiceAiDeps, callId: string) {
     .from(callParticipants)
     .where(and(eq(callParticipants.callId, callId), eq(callParticipants.kind, "agent"), here));
   await Promise.all(seats.map((p) => p.agentId && lookAtSeat(deps, call, p.agentId)));
+  // Whoever just came may be the first to leave it in doubt whom a line is for. The job never waits on a computer.
+  void openDecider(deps, call).catch(() => {});
 }
 
 /**
@@ -1236,9 +1311,7 @@ export async function unableToAnswer(
         .where(and(eq(callParticipants.callId, call.id), here, eq(sql`trim(${users.name})`, input.speaker.trim())));
   const speaker = named[0]?.id;
   if (!speaker || named.length > 1) return new Set();
-  const said = (name: string) =>
-    name === input.possiblySaid ||
-    new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(name.trim())}(?![\\p{L}\\p{N}])`, "iu").test(input.turn);
+  const said = (name: string) => name === input.possiblySaid || nameAt(input.turn, name) >= 0;
   const out = await Promise.all(
     input.agents.map(async ({ agentId, name }) => {
       if (said(name)) return [];
@@ -1249,7 +1322,185 @@ export async function unableToAnswer(
   return new Set(out.flat());
 }
 
+// ── Who answers next ─────────────────────────────────────────────────────────
+
+/**
+ * The AI that decides who answers in a call: of the first agent to have joined whose AI works now and answers at once (a
+ * key, or a process that stays open), asked for whoever brought it, so one process serves every speaker. On its plan's
+ * everyday model or its key's small one, whatever the agent speaks with. Null: nobody's can.
+ */
+async function decider(deps: VoiceAiDeps, call: CallRow) {
+  const { db } = deps;
+  const meeting = await outsideMeetingOf(db, call);
+  const seats = await db
+    .select({ agentId: callParticipants.agentId, invitedByUserId: callParticipants.invitedByUserId })
+    .from(callParticipants)
+    .where(and(eq(callParticipants.callId, call.id), isNotNull(callParticipants.agentId), here))
+    .orderBy(asc(callParticipants.joinedAt), asc(callParticipants.id));
+  for (const { agentId, invitedByUserId } of seats) {
+    if (!agentId || gone.get(`${call.id}:${agentId}`)) continue;
+    const s = seenOf(call.id, agentId);
+    if (s.deciding.until > Date.now()) continue;
+    closeStale(s, call);
+    const by = meeting ? meeting.byUserId : invitedByUserId;
+    const ai = await voiceAi(deps, call, agentId, by).catch(() => null);
+    if (ai?.on === "key") {
+      const { model } = await lineModel(db, ai.agent, "small");
+      const agent = { ...ai.agent, model: model ?? ai.agent.model };
+      // A line with no small model of its own decides on the one it speaks with.
+      const small = await deps.gateway.hasModelCredential(agent, true);
+      return { agentId, s, ai: { ...ai, agent: small ? agent : ai.agent } };
+    }
+    if (ai?.on !== "computer" || !staysOpen(ai.plan)) continue;
+    const { id } = sessionOf(call, agentId, ai.plan, "who");
+    const full = processesOf(agentId).length >= AGENT_PROCESSES;
+    if (full && !s.open.has(id)) continue;
+    return { agentId, s, ai: { ...ai, plan: spokenModel({ ...ai.plan, model: AUTO_MODEL }) as ComputerPlan } };
+  }
+  return null;
+}
+
+/** Opens the process that will decide, once a line may be for more than one: one person with one agent asks nothing. */
+async function openDecider(deps: VoiceAiDeps, call: CallRow) {
+  if (!(await callsOnOwnAi(deps, call.orgId))) return;
+  const there = await deps.db
+    .select({ agentId: callParticipants.agentId })
+    .from(callParticipants)
+    .innerJoin(calls, and(eq(calls.id, callParticipants.callId), eq(calls.state, "live")))
+    .where(and(eq(callParticipants.callId, call.id), here));
+  const stay = there.filter((p) => !gone.get(`${call.id}:${p.agentId}`));
+  const doubt = stay.length > 2 && stay.some((p) => !p.agentId);
+  if (!doubt && !(await outsideMeetingOf(deps.db, call))) return;
+  const by = await decider(deps, call);
+  if (by?.ai.on === "computer") await openProcess(deps, call, by.agentId, by.s, by.ai, "who", WHO_LIST_SYSTEM);
+}
+
+/**
+ * Who answers a person's line, on the agents' own AI (`decider`), never the server's key: a rule where none can decide
+ * now, or the one asked refuses. Too slow, or `hungUp`: it throws, and nobody answers. What fails here says nothing of
+ * the agent's own answers, so its seat shows nothing of it; another agent decides the next lines meanwhile.
+ */
+export async function decideOnOwnAi(
+  deps: VoiceAiDeps,
+  call: CallRow,
+  input: WhoInput,
+  hungUp?: AbortSignal,
+): Promise<WhoDecision> {
+  const late = AbortSignal.timeout({ ...DEADLINES, ...deps.voiceDeadlines }.who);
+  const signal = hungUp ? AbortSignal.any([late, hungUp]) : late;
+  if (signal.aborted) throw left();
+  const over = new Promise<never>((_, reject) => {
+    signal.addEventListener("abort", () => reject(hungUp?.aborted ? left() : new Error("No answer in time")), {
+      once: true,
+    });
+  });
+  const decided = async () => {
+    const by = await decider(deps, call);
+    if (!by || signal.aborted) return whoByRule(input);
+    const { s, ai } = by;
+    const startedAt = Date.now();
+    const passOver = (ms: number) => {
+      s.deciding = { ...s.deciding, misses: 0, until: Date.now() + ms };
+      void openDecider(deps, call).catch(() => {});
+    };
+    const { call: roster, turn, keys } = whoPrompt(input);
+    const told = await askWho(deps, call, by.agentId, ai, roster, turn, signal);
+    if (signal.aborted) {
+      // Lines asked at once wait on one process: they are late together, for one slow moment.
+      if (!hungUp?.aborted && startedAt >= s.deciding.missedAt) {
+        s.deciding.missedAt = Date.now();
+        if (++s.deciding.misses > 1) passOver(REFUSED_MS);
+      }
+      return whoByRule(input);
+    }
+    if ("failed" in told) {
+      const { code } = told.failed;
+      if (ai.on === "computer")
+        noteModelRefusal(ai.plan.kind, ai.plan as Pick<BrainTurn, "model" | "session" | "account">, told.failed);
+      passOver(code === "busy" || code === "machine_offline" ? CALL_READY_EVERY_MS : REFUSED_MS);
+      return whoByRule(input);
+    }
+    s.deciding.misses = 0;
+    const on = ai.on === "computer" ? "plan" : "key";
+    if (parseAside(told.text)) return { answer: [], aside: true, reason: `${on} aside` };
+    const answer = parseWho(told.text, keys);
+    return { answer, reason: `${on} ${answer.length}` };
+  };
+  return Promise.race([decided(), over]);
+}
+
+/**
+ * The question to the AI that decides. The call goes with each line, not with what a process reads once: people come and
+ * go, and another text there would start another process.
+ */
+async function askWho(
+  deps: VoiceAiDeps,
+  call: CallRow,
+  agentId: string,
+  ai: OnKey | OnComputer,
+  roster: string,
+  turn: string,
+  signal: AbortSignal,
+): Promise<{ text: string } | { failed: Failure }> {
+  if (ai.on === "computer") {
+    const { hub } = deps;
+    if (!hub) return { failed: failure("machine_offline", "No computers here") };
+    const voice = { callId: call.id, system: WHO_LIST_SYSTEM, messages: [], notes: `${roster}\n\n${turn}` };
+    return turnOnComputer({ ...deps, hub }, call, agentId, ai, voice, "who", { signal });
+  }
+  try {
+    return await deps.gateway.stream({
+      orgId: call.orgId,
+      agentId,
+      agent: ai.agent,
+      kind: "voice",
+      ownKeyOnly: true,
+      personId: ai.personId,
+      effort: "none",
+      system: WHO_LIST_SYSTEM,
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: roster, cache: true },
+            { type: "text", text: turn },
+          ],
+        },
+      ],
+      maxTokens: modelInfo(ai.agent.model)?.leastThinking === "off" ? WHO_MAX_TOKENS : THINKING_TOKENS,
+      signal,
+      onDelta: () => {},
+    });
+  } catch (error) {
+    return { failed: failure("model_failed", (error as Error)?.message ?? String(error)) };
+  }
+}
+
 // ── Before it speaks, and after ──────────────────────────────────────────────
+
+/** Its process there opened, or found open, before it is asked anything. The CLIs that start each time have none. */
+async function openProcess(
+  deps: VoiceAiDeps,
+  call: CallRow,
+  agentId: string,
+  s: Seen,
+  ai: OnComputer,
+  standing: VoiceStanding | undefined,
+  system: string,
+) {
+  if (!staysOpen(ai.plan) || !deps.hub) return;
+  const request = await requestOf(deps, call, agentId, ai, standing);
+  // It left meanwhile: nothing would close what opens now.
+  if (seen.get(`${call.id}:${agentId}`) !== s) return;
+  starts(deps, s, call.id, agentId, ai, request, standing);
+  const reply = await deps.hub.call<"brain.warm">(
+    ai.machineId,
+    { op: "brain.warm", ...request, voice: { callId: call.id, system } },
+    { timeoutMs: WARM_CALL_MS },
+  );
+  const process = s.open.get(request.session.id);
+  if (process && reply.open) process.ready = true;
+}
 
 /**
  * The agent will speak (`system`, `own`: what its answers will be given), or no longer (`end`). Its computer is woken,
@@ -1264,6 +1515,9 @@ export async function ownVoiceWarm(
   },
 ) {
   const { call, agentId, meeting, standing } = input;
+  const key = `${call.id}:${agentId}`;
+  if (input.end) gone.set(key, true);
+  else gone.delete(key);
   const on = await callsOnOwnAi(deps, call.orgId);
   // Turned off meanwhile: what was opened before is still closed.
   if (!on && !input.end) return;
@@ -1275,9 +1529,10 @@ export async function ownVoiceWarm(
     if (on && s.open.size === 0) {
       const ai = await voiceAi(deps, call, agentId, asker);
       if (ai.on === "computer")
-        starts(deps, s, call.id, ai, await requestOf(deps, call, agentId, ai, standing), standing);
+        starts(deps, s, call.id, agentId, ai, await requestOf(deps, call, agentId, ai, standing), standing);
     }
-    seen.delete(`${call.id}:${agentId}`);
+    seen.delete(key);
+    void openDecider(deps, call).catch(() => {});
     await Promise.all([...s.open.values()].map((p) => p.close().catch(() => {})));
     return;
   }
@@ -1288,17 +1543,7 @@ export async function ownVoiceWarm(
     ai = await voiceAi(deps, call, agentId, asker, true);
     await lookAtSeat(deps, call, agentId);
   }
-  if (ai.on !== "computer" || ai.plan.kind !== "claude_code" || !deps.hub) return;
-  const request = await requestOf(deps, call, agentId, ai, standing);
-  // It left meanwhile: nothing would close what opens now.
-  if (seen.get(`${call.id}:${agentId}`) !== s) return;
-  starts(deps, s, call.id, ai, request, standing);
-  const voice = { callId: call.id, system: wholeSystem(input.system, opensWithOwn(meeting) ? input.own : undefined) };
-  const reply = await deps.hub.call<"brain.warm">(
-    ai.machineId,
-    { op: "brain.warm", ...request, voice },
-    { timeoutMs: WARM_CALL_MS },
-  );
-  const process = s.open.get(request.session.id);
-  if (process && reply.open) process.ready = true;
+  if (ai.on !== "computer") return;
+  const system = wholeSystem(input.system, opensWithOwn(meeting) ? input.own : undefined);
+  await openProcess(deps, call, agentId, s, ai, standing, system);
 }
