@@ -275,6 +275,12 @@ try {
   assert(ready.content.includes('button "Adicionar faixa" opens: button "Shaker"\n'), ready.content);
   const shaken = await ask(2, "click Shaker");
   assert(!shaken.isError, shaken.content);
+  // What it really showed says more than what the page keeps in there while it is closed.
+  await page.evaluate(
+    "{ const sounds = document.querySelector('#sounds'); sounds.hidden = true; sounds.previousElementSibling.previousElementSibling.ariaExpanded = 'false'; sounds.insertAdjacentHTML('beforeend', '<button>Antigo</button>') }",
+  );
+  const mapped = await ask(3, "read");
+  assert(mapped.content.includes('opens: button "Shaker"\n'), mapped.content);
   // Two of one name, drawn again: each handle is still the one it was. A name reads what is called just that.
   const [, treble] = [...ready.content.matchAll(/(e\d+) button "Silenciar"/g)].map(([, ref]) => ref);
   const muted = await ask(2, `click Adicionar padrão\nclick ${treble}`);

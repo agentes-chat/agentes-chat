@@ -712,7 +712,7 @@ const partOf = (toggle: HTMLElement) =>
  * What is in the parts the page can open: from an open one, to open it again if somebody closes it, and from a closed
  * one what it keeps ready, as the page's own map of itself. A page that draws a part only once it opens says nothing.
  */
-function parts(state: PageState, page: Look, all: HTMLElement[]): SiteMap {
+function parts(state: PageState, page: Look, all: HTMLElement[], learned?: SiteMap): SiteMap {
   const map: SiteMap = {};
   const inner = look(true);
   state.closed.clear();
@@ -724,6 +724,8 @@ function parts(state: PageState, page: Look, all: HTMLElement[]): SiteMap {
       for (const el of all) if (el !== toggle && part.contains(el)) state.inside.set(plain(page.label(el)), opener);
       continue;
     }
+    // It was open once: what a page keeps ready in there may be of another time.
+    if (learned?.[keyOf(opener)]?.at) continue;
     const holds = Array.from(part.querySelectorAll<HTMLElement>(CONTROLS)).filter(
       (el) => el !== toggle && inner.usable(el) && comesWith(part, el),
     );
@@ -763,7 +765,8 @@ function read(state: PageState, seat: Seat, page: Look, { room: whole, changes =
   }
   for (const el of now.on) if (!state.entries.has(el)) state.entries.set(el, placed(page, el));
   // What a click showed says more than what is written ready: a page often fills a menu as it opens.
-  const site = { ...parts(state, page, all), ...(known ?? state.known) };
+  const learned = known ?? state.known;
+  const site = { ...parts(state, page, all, learned), ...learned };
   state.known = site;
   // What it was told of before stays good, listed again or not: a long page's controls don't all fit.
   if (seat.refs.size > KEPT)
