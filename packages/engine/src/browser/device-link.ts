@@ -110,6 +110,53 @@ export async function browsersForRun(db: Database, ctx: Run, deviceId?: string, 
 
 export type RunBrowser = Awaited<ReturnType<typeof browsersForRun>>[number];
 
+/** A reading this old no longer says how the page is. */
+const READING_MS = 8_000;
+/**
+ * The page beside a request, as the browser read it for this agent while the person sent that: the run it starts has
+ * it before it asks (`openPageNow`), and nobody waits for one more way there and back (ADR 0335 §7). Kept as an
+ * answered call of that run, under the run's own id, so there is one and it goes with the first look.
+ */
+export async function keepReading(
+  { db, secret }: Pick<BrowserLinkDeps, "db" | "secret">,
+  { id: deviceId, orgId }: BrowserDeviceRow,
+  { agentId, messageId, tab, url }: { agentId: string; messageId: string; tab: string; url: string },
+  text: string,
+) {
+  const [run] = await db
+    .select({ id: agentRuns.id, domains: agents.browserAllowedDomains })
+    .from(agentRuns)
+    .innerJoin(agents, and(eq(agents.orgId, orgId), eq(agents.id, agentRuns.agentId)))
+    .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.agentId, agentId), eq(agentRuns.triggerMessageId, messageId)));
+  if (!run || !browserSite(url, run.domains)) return;
+  const ids = { orgId, agentId, runId: run.id, id: run.id, deviceId };
+  const crypt = box(secret, ids);
+  await db
+    .insert(calls)
+    .values({
+      ...ids,
+      state: "done",
+      command: crypt.seal("request", { action: "read", tab }),
+      reply: crypt.seal("reply", { ok: true, text }),
+      expiresAt: new Date(Date.now() + READING_MS),
+    })
+    .onConflictDoNothing();
+}
+/** That reading, once, for a run that asks for just that page. */
+async function keptReading({ db, secret }: BrowserLinkDeps, ids: Run & { deviceId: string }, command: Request) {
+  const [step, another] = command.action === "plan" && !command.open ? command.steps : [];
+  if (step?.action !== "read" || another || step.on !== undefined || step.ref !== undefined) return;
+  const own = { ...ids, id: ids.runId };
+  const [row] = await db
+    .delete(calls)
+    .where(and(eq(calls.orgId, ids.orgId), eq(calls.id, own.id), eq(calls.deviceId, ids.deviceId)))
+    .returning();
+  if (!row?.reply || row.expiresAt.getTime() < Date.now()) return;
+  const crypt = box(secret, own);
+  const kept = crypt.open<Request>("request", row.command);
+  return "tab" in kept && kept.tab === step.tab ? crypt.open<BrowserAnswer>("reply", row.reply) : undefined;
+}
+
 const gone = () => new ConflictError("This browser request is no longer active");
 
 /** Rechecked when offering the action and again after any local permission prompt. */
@@ -208,6 +255,8 @@ export async function callPersonalBrowser(
   if (!sitesAllowed(command, target.domains)) return { ok: false, text: "This site isn't allowed." };
 
   const { orgId, agentId, runId } = ctx;
+  const kept = await keptReading(deps, { orgId, agentId, runId, deviceId }, command);
+  if (kept) return kept;
   const id = Bun.randomUUIDv7();
   const ids = { orgId, agentId, runId, id, deviceId };
   const crypt = box(deps.secret, ids);

@@ -13,6 +13,7 @@ import type { ChannelEvent } from "../events";
 import { listMessages, type MessageView, postPersonMessage } from "../messages";
 import { isQuietNotice } from "../notices";
 import { activeRunsIn } from "../recovery";
+import { keepReading } from "./device-link";
 import { type BrowserDeviceRow, browserDeviceTopic, pairedBrowser } from "./devices";
 import { cleanPages } from "./page-ref";
 
@@ -96,7 +97,7 @@ export async function readPanelChat(
  * (`origin` `app`, ADR 0250). The pages it is about go apart from them, as outside text.
  */
 export async function postPanelMessage(
-  deps: Parameters<typeof postPersonMessage>[0],
+  deps: Parameters<typeof postPersonMessage>[0] & { secret: string },
   device: BrowserDeviceRow,
   agentId: string,
   input: {
@@ -109,6 +110,8 @@ export async function postPanelMessage(
     team?: string[];
     /** They want words to put in the field they are writing in (ADR 0335 §4). */
     draft?: boolean;
+    /** The page beside it, as this agent's browser read it as the person sent this. */
+    seen?: string;
   },
 ): Promise<MessageView> {
   const agents = await requireGranted(deps.db, device, agentId);
@@ -118,7 +121,7 @@ export async function postPanelMessage(
   const { orgId, ownerUserId } = device;
   const dm = await openDm(deps.db, ownerUserId, orgId, { agentId }, { pubsub: deps.pubsub });
   const pages = cleanPages(input.pages);
-  return postPersonMessage(deps, ownerUserId, orgId, dm.id, {
+  const message = await postPersonMessage(deps, ownerUserId, orgId, dm.id, {
     body: input.body,
     clientId: input.clientId,
     attachments: input.attachments,
@@ -132,6 +135,10 @@ export async function postPanelMessage(
       ...(input.draft ? { draft: true } : {}),
     },
   });
+  const [page, another] = pages;
+  if (input.seen && page?.tab && !another)
+    await keepReading(deps, device, { agentId, messageId: message.id, tab: page.tab, url: page.url }, input.seen);
+  return message;
 }
 
 /**

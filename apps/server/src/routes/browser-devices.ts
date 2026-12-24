@@ -474,6 +474,10 @@ export function browserDeviceRoutes(deps: AppDeps) {
               draft: z.boolean().optional().openapi({
                 description: "I want words for the field I'm writing in: the answer brings them in one text block.",
               }),
+              seen: z.string().max(DEVICE_LIMITS.text).optional().openapi({
+                description:
+                  "The one page it is about, as this browser reads it for the agent now: the agent starts with it in hand.",
+              }),
             })
             .strict(),
         ),
@@ -487,8 +491,7 @@ export function browserDeviceRoutes(deps: AppDeps) {
       if (!allowed.allowed) return apiError(c, 429, "rate_limited", "Slow down");
       const message = await postPanelMessage(
         {
-          db,
-          pubsub,
+          ...link,
           judge: deps.extras?.context?.judge,
           talker: deps.extras?.talker,
           gifs: adapters.gifs,

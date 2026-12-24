@@ -224,6 +224,37 @@ test("asked beside a page, the agent has it in front of it before it thinks", as
   expect(JSON.stringify(server.provider.calls.at(-1))).toContain("Product name");
 }, 30_000);
 
+test("the page their browser read as they sent it is in front of the agent at once, that one time", async () => {
+  const { t: server, say, poll, agentIds, working, next, answer } = await setup(["Nina", "Theo"]);
+  const [, nina = "", theo = ""] = agentIds;
+  const pages = [{ url: "https://shop.example.com/new", title: "New product", tab: TAB }];
+  await say("Fill it in", { pages, seen: "Controls:\ne1 textbox “Product name”" });
+  await server.drain();
+  expect(JSON.stringify(server.provider.calls.at(-1))).toContain("Product name");
+  expect((await poll()).offers).toEqual([]);
+
+  const looking = async (id: string, seen: string) => {
+    const { invoke } = await working(id, { pages, seen });
+    return async () => JSON.stringify(await invoke({ do: `tab ${TAB}\nread` }));
+  };
+  const look = await looking(nina, "The page as it was");
+  expect(await look()).toContain("The page as it was");
+  // Asked again, the page may have changed: its browser reads it.
+  const again = look();
+  await answer((await next()).id, { ok: true, text: "The page as it is" });
+  expect(await again).toContain("The page as it is");
+
+  // A site outside its list is for its browser to refuse, whatever came with the message.
+  const { agents } = schema;
+  await server.db
+    .update(agents)
+    .set({ browserAllowedDomains: ["docs.example.com"] })
+    .where(eq(agents.id, theo));
+  const other = (await looking(theo, "Not for this agent"))();
+  await answer((await next()).id, { ok: false, text: "This site isn't allowed." });
+  expect(await other).not.toContain("Not for this agent");
+}, 30_000);
+
 test("the steps before a line nobody can run are done, and the agent hears which line it was", async () => {
   const { working, answer, next, agentId } = await setup();
   const { invoke } = await working();
