@@ -377,6 +377,13 @@ export const NOTIFICATION_KINDS = [
    * share. Done once sending is back.
    */
   "mail_paused",
+  /**
+   * The workspace's own domain for its agents' email, named in `latest.title` (ADR 0333), to who configures the
+   * workspace. `latest.reason` `broken`: its DNS records are gone, so email from its addresses waits. `given_up`: they
+   * stayed gone for 30 days and the server let the domain go, its agents back on the server's own addresses. One row
+   * for each; done once the domain works again or is removed.
+   */
+  "mail_domain",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

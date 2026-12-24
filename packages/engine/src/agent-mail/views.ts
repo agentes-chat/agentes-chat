@@ -36,6 +36,7 @@ import {
   setAddressEnabled,
   setAddressWriters,
 } from "./addresses";
+import { type EmailHealth, emailHealth } from "./limits";
 
 /**
  * What people see and set of the agents' own email (ADR 0333), one check for every way in: the app's routes, `/mcp`
@@ -112,6 +113,14 @@ export async function agentEmails(db: Executor, orgId: string, agentId?: string)
   return new Map(rows.map((r) => [r.agentId, { address: r.address, state: stateOf(r) }]));
 }
 
+/** `emailHealth` of the whole workspace as the app reads it. */
+export type AgentEmailHealth = Omit<EmailHealth, "resumesAt"> & { resumesAt: string | null };
+
+export async function agentEmailHealth(db: Executor, orgId: string): Promise<AgentEmailHealth> {
+  const health = await emailHealth(db, orgId);
+  return { ...health, resumesAt: health.resumesAt?.toISOString() ?? null };
+}
+
 // ── Its email ────────────────────────────────────────────────────────────────
 
 /** Why the agent answers nobody outside now, whatever its settings say. */
@@ -158,6 +167,7 @@ export interface AgentEmailPage {
   counts: { waiting: number; held: number };
   nextCursor: string | null;
   notice: AgentEmailNotice | null;
+  health: AgentEmailHealth;
 }
 
 async function noticeOf(db: Database, agent: Agent): Promise<AgentEmailNotice | null> {
@@ -235,7 +245,7 @@ export async function listAgentEmail(
     where n.agent_id = ${agentId} and n.direction = ${direction} order by n.at desc limit ${EMAIL_SEARCH_TEXTS})`;
   // Read once: no index serves it, and the emails of a busy agent take seconds to read whole.
   const worded = sql`(select s.thread_id from (${newest("in")} union all ${newest("out")}) s where s.text ilike ${like})`;
-  const [found, counted, notice] = await Promise.all([
+  const [found, counted, notice, health] = await Promise.all([
     db.execute(sql`with waiting(id) as ${waiting}, held(id) as ${held}
       select ${t.id} as id, ${t.counterpartName} as name, ${t.counterpart} as address, ${t.subject} as subject,
         ${micros(t.lastAt)} as at,
@@ -267,6 +277,7 @@ export async function listAgentEmail(
       sql`select (select count(*) from ${waiting} x)::int as waiting, (select count(*) from ${held} x)::int as held`,
     ),
     noticeOf(db, agent),
+    agentEmailHealth(db, orgId),
   ]);
   const rows = rowsOf<ThreadRow>(found);
   const page = rows.slice(0, limit);
@@ -286,6 +297,7 @@ export async function listAgentEmail(
     counts: rowsOf<AgentEmailPage["counts"]>(counted)[0] ?? { waiting: 0, held: 0 },
     nextCursor: rows.length > limit && last ? encodeCursor([last.at, last.id]) : null,
     notice,
+    health,
   };
 }
 
@@ -344,6 +356,7 @@ export interface AgentEmailSettings {
   state: AgentEmailState;
   writers: AgentEmailWriters;
   writerRules: string[];
+  health: AgentEmailHealth;
 }
 
 export interface AgentEmailInput {
@@ -353,12 +366,13 @@ export interface AgentEmailInput {
 }
 
 /** `newAgents`: what an agent with no address yet gets when the sweep reaches it. */
-const settingsOf = (row: AgentAddress | null, newAgents: boolean): AgentEmailSettings => ({
+const settingsOf = (row: AgentAddress | null, newAgents: boolean, health: AgentEmailHealth): AgentEmailSettings => ({
   address: row?.address ?? null,
   enabled: row?.enabled ?? newAgents,
   state: stateOf(row ?? { enabled: newAgents, state: "creating" }),
   writers: row?.writers ?? "anyone",
   writerRules: row?.writerRules ?? [],
+  health,
 });
 
 const workspaceSettings = async (db: Executor, orgId: string) => {
@@ -384,7 +398,8 @@ const currentOf = async (db: Executor, orgId: string, agentId: string) =>
 
 const readSettings = async (db: Executor, orgId: string, agentId: string) => {
   const row = await currentOf(db, orgId, agentId);
-  return settingsOf(row, row ? row.enabled : (await workspaceSettings(db, orgId)).newAgents);
+  const newAgents = row ? row.enabled : (await workspaceSettings(db, orgId)).newAgents;
+  return settingsOf(row, newAgents, await agentEmailHealth(db, orgId));
 };
 
 export async function getAgentEmail(
@@ -490,6 +505,7 @@ export interface WorkspaceEmail {
   /** Whether a new agent's email starts on. */
   newAgents: boolean;
   agents: { agentId: string; address: string | null; enabled: boolean; state: AgentEmailState }[];
+  health: AgentEmailHealth;
 }
 
 export interface WorkspaceEmailInput {
@@ -529,9 +545,10 @@ export async function emailSwitches(db: Executor, orgId: string, agentIds: strin
 export async function getWorkspaceEmail(db: Database, actorId: string, orgId: string): Promise<WorkspaceEmail> {
   const membership = await requirePermission(db, actorId, orgId, "configure");
   const { domain } = requireAgentMail(orgId);
-  const [{ slug, own, newAgents }, rows] = await Promise.all([
+  const [{ slug, own, newAgents }, rows, health] = await Promise.all([
     workspaceSettings(db, orgId),
     addressedAgents(db, orgId, actorId, membership),
+    agentEmailHealth(db, orgId),
   ]);
   return {
     domain,
@@ -543,6 +560,7 @@ export async function getWorkspaceEmail(db: Database, actorId: string, orgId: st
       enabled: row?.enabled ?? newAgents,
       state: stateOf(row ?? { enabled: newAgents, state: "creating" }),
     })),
+    health,
   };
 }
 

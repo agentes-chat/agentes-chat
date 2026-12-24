@@ -8825,6 +8825,12 @@ export type NotificationKind =
    * configures the workspace). `latest.reason`: `bounce` or `complaint`; `latest.percent`: the share. Done once over.
    */
   | "mail_paused"
+  /**
+   * ADR 0333: the workspace's own email domain, `latest.title` (who configures the workspace). `latest.reason`:
+   * `broken`, its DNS records are gone and email from it waits; `given_up`, gone for 30 days, so the agents are back on
+   * the default addresses. Opens the workspace's email settings. Done once the domain works again or is removed.
+   */
+  | "mail_domain"
   | "thread_reply"
   | "dm"
   | "agent_reply"

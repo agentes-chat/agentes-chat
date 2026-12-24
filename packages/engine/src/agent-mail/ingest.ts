@@ -21,7 +21,7 @@ import { insertMessageWithRuns } from "../messages";
 import { mailRoomKey } from "../routine-brief";
 import { openHiddenRoom } from "../routine-room";
 import { accountInUse, standingRefusal } from "../standing";
-import { type AgentAddress, agentMailFor, currentAddress } from "./addresses";
+import { type AgentAddress, agentMailFor, heldAddresses } from "./addresses";
 import { isAutomatic } from "./automatic";
 import {
   comesBack,
@@ -98,71 +98,59 @@ export async function teammatesAt(db: Executor, orgId: string, addresses: string
   };
 }
 
-export interface MailSettings extends Pick<AgentAddress, "enabled" | "writers" | "writerRules" | "receivesFrom"> {
-  /** The address itself: an agent may still be written to at one it had before. */
+export interface MailSettings {
+  /** What the person decided for the agent is on each of its addresses: it may be written to at one it had before. */
   address: AgentAddress;
   agent: { archivedAt: Date | null };
 }
 
-/**
- * An address as `where` finds it, with what the person decided for the agent, which its current address holds. Locked
- * (`lock`): deleting the agent takes the same row, and finds what is filed under it. Null: no such address, or its
- * agent is gone.
- */
+/** An address and its agent. Null: no such address, or its agent is gone. */
 export async function mailSettings(
   db: Executor,
   where: { id: string } | { inboxId: string },
-  lock = false,
 ): Promise<MailSettings | null> {
-  const query = db
+  const [address] = await db
     .select()
     .from(agentAddresses)
     .where("id" in where ? eq(agentAddresses.id, where.id) : eq(agentAddresses.inboxId, where.inboxId));
-  const [address] = await (lock ? query.for("update") : query);
   if (!address) return null;
   const [agent] = await db
     .select({ archivedAt: agents.archivedAt })
     .from(agents)
     .where(and(eq(agents.id, address.agentId), isNull(agents.deletedAt)));
-  if (!agent) return null;
-  const decided = address.isCurrent ? address : ((await currentAddress(db, address.agentId)) ?? address);
-  return {
-    address,
-    agent,
-    enabled: address.enabled && decided.enabled,
-    writers: decided.writers,
-    writerRules: decided.writerRules,
-    receivesFrom: new Date(Math.max(address.receivesFrom.getTime(), decided.receivesFrom.getTime())),
-  };
+  return agent ? { address, agent } : null;
 }
 
 /**
  * Reads one email an agent's inbox got and files it: held ones without their words, the others in their conversation,
- * with a run that answers when somebody may write to this agent. Whoever calls it, however often, one email is filed
- * once and starts one run.
+ * with a run that answers when somebody may write to this agent. Whoever calls it, however often, and for however many
+ * of the agent's addresses it reached, one email is filed once and starts one run.
  */
 export async function receiveMail(db: Database, ref: { inboxId: string; emailId: string }, now = new Date()) {
   const found = await mailSettings(db, { inboxId: ref.inboxId });
-  const mail = found?.enabled ? agentMailFor(found.address.orgId) : null;
+  const mail = found?.address.enabled ? agentMailFor(found.address.orgId) : null;
   if (!found || !mail) return;
   const email = await mail.received(ref.emailId, ref.inboxId);
   if (!email) return;
   if (email.verdict === "pending") throw new AgentMailError("The email is still being checked", true, "pending");
   await db.transaction(async (tx) => {
     await lockAgentMail(tx, found.address);
-    const settings = await mailSettings(tx, { inboxId: ref.inboxId }, true);
-    if (settings?.enabled && new Date(email.at) >= settings.receivesFrom) await file(tx, settings, email, now);
+    // Deleting the agent takes the same rows, and finds what is filed under them.
+    const addresses = await heldAddresses(tx, { id: found.address.agentId, orgId: found.address.orgId });
+    const settings = await mailSettings(tx, { inboxId: ref.inboxId });
+    if (settings?.address.enabled && new Date(email.at) >= settings.address.receivesFrom)
+      await file(tx, settings, addresses, email, now);
   });
 }
 
-async function file(tx: Executor, settings: MailSettings, email: ReceivedMail, now: Date) {
-  const { address } = settings;
-  const { orgId, agentId } = address;
+/** `addresses`: every one the agent has. */
+async function file(tx: Executor, reached: MailSettings, addresses: AgentAddress[], email: ReceivedMail, now: Date) {
+  const { orgId, agentId } = reached.address;
   const held = email.verdict !== "clean" && email.verdict !== "released";
   const [seen] = await tx
     .select()
     .from(agentMailItems)
-    .where(and(eq(agentMailItems.addressId, address.id), eq(agentMailItems.providerEmailId, email.emailId)));
+    .where(and(eq(agentMailItems.agentId, agentId), eq(agentMailItems.providerEmailId, email.emailId)));
   if (seen && (held || seen.state !== "held")) return;
 
   const from = normalizeAddress(email.from.address);
@@ -174,7 +162,24 @@ async function file(tx: Executor, settings: MailSettings, email: ReceivedMail, n
   const verified = !held && proven;
   const at = new Date(email.at);
 
-  let thread = await threadOf(tx, address.id, email.threadId, proven ? from : null, seen?.threadId);
+  // The same whichever of its inboxes told of the email first: where its sender's conversation is, else the address the
+  // agent writes from.
+  const places = addresses
+    .flatMap((a) => {
+      const threadId =
+        a.id === reached.address.id ? email.threadId : email.copies.find((c) => c.inboxId === a.inboxId)?.threadId;
+      return threadId ? [{ address: a, threadId }] : [];
+    })
+    .sort((a, b) => Number(b.address.isCurrent) - Number(a.address.isCurrent));
+  let { address, threadId: providerThreadId } = places[0] ?? { address: reached.address, threadId: email.threadId };
+  let thread: AgentMailThread | undefined;
+  for (const place of places) {
+    thread = await threadOf(tx, place.address.id, place.threadId, proven ? from : null, seen?.threadId);
+    if (!thread) continue;
+    ({ address, threadId: providerThreadId } = place);
+    break;
+  }
+  const settings = { ...reached, address };
   if (!thread) {
     [thread] = await tx
       .insert(agentMailThreads)
@@ -182,7 +187,7 @@ async function file(tx: Executor, settings: MailSettings, email: ReceivedMail, n
         orgId,
         agentId,
         addressId: address.id,
-        providerThreadId: email.threadId,
+        providerThreadId,
         subject: email.subject,
         counterpart: from,
         counterpartName: email.from.name ?? null,
@@ -193,6 +198,7 @@ async function file(tx: Executor, settings: MailSettings, email: ReceivedMail, n
     if (!thread) throw new Error("thread insert returned nothing");
   }
 
+  const ours = new Set(addresses.map((a) => a.address));
   // Whoever got a signed email can send it on unchanged, so only one written to this inbox speaks for its sender here.
   const written = writtenToInbox({ toAddresses: to, ccAddresses: cc }, address.address);
   const memberId =
@@ -204,7 +210,10 @@ async function file(tx: Executor, settings: MailSettings, email: ReceivedMail, n
   [thread] = await tx
     .update(agentMailThreads)
     .set({
-      participants: [...new Set([...thread.participants, ...joins])].filter((a) => a !== address.address),
+      // One made while its email was held may have been at another of the addresses.
+      addressId: address.id,
+      providerThreadId,
+      participants: [...new Set([...thread.participants, ...joins])].filter((a) => !ours.has(a)),
       outsider: thread.outsider || (!held && !memberId),
       lastAt: at > thread.lastAt ? at : thread.lastAt,
     })
@@ -262,14 +271,16 @@ async function threadOf(
     .select()
     .from(agentMailThreads)
     .where(
-      and(
-        eq(agentMailThreads.addressId, addressId),
-        eq(agentMailThreads.providerThreadId, providerThreadId),
-        or(
-          from ? arrayContains(agentMailThreads.participants, [from]) : undefined,
-          // Made for this email while it was held.
-          own ? and(eq(agentMailThreads.id, own), eq(agentMailThreads.participants, [])) : undefined,
-        ),
+      or(
+        from
+          ? and(
+              eq(agentMailThreads.addressId, addressId),
+              eq(agentMailThreads.providerThreadId, providerThreadId),
+              arrayContains(agentMailThreads.participants, [from]),
+            )
+          : undefined,
+        // Made for this email while it was held.
+        own ? and(eq(agentMailThreads.id, own), eq(agentMailThreads.participants, [])) : undefined,
       ),
     )
     .orderBy(desc(sql`${agentMailThreads.id} is not distinct from ${own ?? null}::uuid`), asc(agentMailThreads.id))
@@ -298,7 +309,7 @@ async function isFirst(tx: Executor, { id, addressId, providerThreadId }: AgentM
 
 /** Why the email itself, or who sent it, gets no answer; null: that is no reason. */
 function refusalOf(
-  { writers, writerRules }: MailSettings,
+  { address: { writers, writerRules } }: MailSettings,
   email: ReceivedMail,
   sender: { from: string; verified: boolean; insider: boolean },
 ): NotAnswered | null {

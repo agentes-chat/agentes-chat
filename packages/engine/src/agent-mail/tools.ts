@@ -11,6 +11,7 @@ import { approvalsLevelOf } from "../tools/run-policy";
 import type { CallCheck, ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
 import { type AgentAddress, agentMailFor } from "./addresses";
+import { isGoneThread } from "./domains";
 import { type AgentMailItem, distinctAddresses, mailLines, teammatesAt } from "./ingest";
 import { answersTooFast, emailHealth, OUTGOING, recipientsSql, sendLimitReached } from "./limits";
 import {
@@ -18,13 +19,14 @@ import {
   type OwnEmail,
   pausedWhy,
   type SendResult,
+  STOPPED,
   saysTheSame,
   sendOwnEmail,
   sendStopped,
   signed,
 } from "./send";
 
-const { agentAddresses, agentMailItems, agents, organizations } = schema;
+const { agentAddresses, agentMailItems, agentMailThreads, agents, organizations } = schema;
 
 const RECIPIENTS_MAX = 10;
 const THREAD_EMAILS = 30;
@@ -81,6 +83,16 @@ async function emailOf(reader: Reader, id: string): Promise<AgentMailItem | null
     .from(agentMailItems)
     .where(and(readable(reader), eq(agentMailItems.id, id)));
   return item ?? null;
+}
+
+/** Whether an email is of a conversation whose address was removed with its domain (`isGoneThread`). */
+async function isGone(db: Executor, { threadId }: AgentMailItem): Promise<boolean> {
+  if (!threadId) return false;
+  const [thread] = await db
+    .select({ providerThreadId: agentMailThreads.providerThreadId })
+    .from(agentMailThreads)
+    .where(eq(agentMailThreads.id, threadId));
+  return !!thread && isGoneThread(thread);
 }
 
 /** An email for the model: an outsider's words as data, the agent's own as they are. */
@@ -260,6 +272,8 @@ function ownMailTools(o: {
             const has = item?.direction === "in" && item.attachments.some((a) => a.id === str(input.attachment_id));
             if (!mail || !has || !item.providerEmailId || !got?.inboxId)
               return { content: "There is no such file here.", isError: true };
+            if (await isGone(ctx.db, item))
+              return { content: "Its files are gone with the address it was sent to.", isError: true };
             try {
               const file = await mail.attachment(got.inboxId, item.providerEmailId, str(input.attachment_id));
               return await saveMailAttachment(files, ctx, file, got.address);
@@ -295,6 +309,7 @@ function ownMailTools(o: {
       };
     const email = await emailOf(reader, str(input.email_id));
     if (email?.direction !== "in" || !email.addressId || !email.fromAddress) return NO_EMAIL;
+    if (await isGone(reader.ctx.db, email)) return STOPPED.address_gone;
     // From the address they wrote to, which may be one the agent had before.
     const [own] = await reader.ctx.db
       .select({ address: agentAddresses.address })

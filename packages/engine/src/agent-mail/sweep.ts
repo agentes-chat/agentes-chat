@@ -239,7 +239,11 @@ async function queueMissed(db: Database, mail: AgentMail, since: Date, held: boo
     const old = page.items.filter((i) => now.getTime() - Date.parse(i.at) > MISSED_AFTER_MS);
     if (old.length === 0) continue;
     const ours = await db
-      .select({ inboxId: agentAddresses.inboxId, receivesFrom: agentAddresses.receivesFrom })
+      .select({
+        inboxId: agentAddresses.inboxId,
+        agentId: agentAddresses.agentId,
+        receivesFrom: agentAddresses.receivesFrom,
+      })
       .from(agentAddresses)
       .where(
         and(
@@ -248,20 +252,20 @@ async function queueMissed(db: Database, mail: AgentMail, since: Date, held: boo
         ),
       );
     const filed = await db
-      .select({ emailId: agentMailItems.providerEmailId, inboxId: agentAddresses.inboxId })
+      .select({ emailId: agentMailItems.providerEmailId, agentId: agentMailItems.agentId })
       .from(agentMailItems)
-      .innerJoin(agentAddresses, eq(agentAddresses.id, agentMailItems.addressId))
       .where(
         inArray(
           agentMailItems.providerEmailId,
           old.map((i) => i.emailId),
         ),
       );
-    const seen = new Set(filed.map((f) => `${f.emailId}:${f.inboxId}`));
+    // Once for an agent, however many of its addresses it reached (`receiveMail`).
+    const seen = new Set(filed.map((f) => `${f.emailId}:${f.agentId}`));
     const jobs = old.flatMap(({ emailId, inboxIds, at }) =>
       ours
         .filter((a) => a.inboxId && inboxIds.includes(a.inboxId) && new Date(at) >= a.receivesFrom)
-        .filter((a) => !seen.has(`${emailId}:${a.inboxId}`))
+        .filter((a) => !seen.has(`${emailId}:${a.agentId}`))
         .map((a) => receivedJob(a.inboxId ?? "", emailId, "missed", now)),
     );
     await enqueueBatch(db, jobs);

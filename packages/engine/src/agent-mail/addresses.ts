@@ -190,12 +190,13 @@ export async function holdAgents(tx: Executor, orgId: string, which?: SQL): Prom
     .for("no key update");
 }
 
-/** Every address of the agent, held. */
-const heldAddresses = (tx: Executor, agent: { id: string; orgId: string }) =>
+/** Every address of the agent, held: always in one order, so two that hold them never wait for each other. */
+export const heldAddresses = (tx: Executor, agent: { id: string; orgId: string }) =>
   tx
     .select()
     .from(agentAddresses)
     .where(and(eq(agentAddresses.agentId, agent.id), eq(agentAddresses.orgId, agent.orgId)))
+    .orderBy(agentAddresses.id)
     .for("update");
 
 /**

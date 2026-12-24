@@ -1,14 +1,7 @@
 import { AgentMailError, MailAuthError } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, isNull, schema } from "@agenteschat/db";
 import type { NotificationDeps } from "../notifications";
-import {
-  BusyJobError,
-  enqueue,
-  type JobContext,
-  type JobHandlers,
-  type OutboxJob,
-  PermanentJobError,
-} from "../outbox";
+import { BusyJobError, enqueue, type JobContext, type JobHandlers, type OutboxJob, PermanentJobError } from "../outbox";
 import { claimSweep } from "../server-tasks";
 import { openOrg } from "../standing";
 import {
@@ -24,11 +17,13 @@ import {
 } from "./addresses";
 import {
   AGENT_MAIL_DOMAIN_JOB,
+  AGENT_MAIL_DOMAIN_NEWS_JOB,
   AGENT_MAIL_DOMAIN_RELEASE_JOB,
   AGENT_MAIL_MOVE_JOB,
   checkDomain,
   moveAgents,
   removeAtProvider,
+  tellOfDomain,
 } from "./domains";
 import { AGENT_MAIL_RECEIVED_JOB, receiveMail } from "./ingest";
 import { AGENT_MAIL_PAUSED_JOB } from "./limits";
@@ -184,6 +179,14 @@ export function agentMailJobHandlers({ db, pubsub }: Pick<NotificationDeps, "db"
       deleted(removeAtProvider(db, String(p.domain), idOrNull(p.providerId))),
     ),
     [AGENT_MAIL_MOVE_JOB]: run((p) => moveAgents(db, String(p.orgId))),
+    [AGENT_MAIL_DOMAIN_NEWS_JOB]: async ({ orgId, payload: { domainId, domain, since } }) => {
+      if (orgId)
+        await tellOfDomain({ db, pubsub }, orgId, {
+          domainId: String(domainId),
+          domain: String(domain),
+          since: String(since),
+        });
+    },
     [AGENT_MAIL_RECEIVED_JOB]: run((p) => receiveMail(db, { inboxId: String(p.inboxId), emailId: String(p.emailId) })),
     [AGENT_MAIL_STATUS_JOB]: async ({ payload }, { finalAttempt }) => {
       const written = await setSentStatus(db, payload as unknown as SentStatus);

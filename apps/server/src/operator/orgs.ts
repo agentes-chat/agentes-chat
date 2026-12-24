@@ -278,6 +278,19 @@ const Org = z
             complained: z.number().int().openapi({ description: "Of `sent`: reported as spam." }),
           })
           .openapi({ description: `In the last ${OPERATOR_AGENT_MAIL_DAYS} days.` }),
+        health: z
+          .object({
+            status: z.enum(["ok", "warning", "paused"]),
+            metric: z.enum(["bounce", "complaint"]).nullable(),
+            rate: z.number(),
+            limit: z.number(),
+            sent: z.number().int(),
+            resumesAt: z.string().nullable(),
+          })
+          .openapi({
+            description:
+              "By its bounces and spam reports, as shares (0.05 is 5%) of the `sent` emails they are counted over. `paused`: its agents send nothing until `resumesAt`. `metric` null while `ok`.",
+          }),
       })
       .nullable()
       .openapi({

@@ -6,6 +6,7 @@ import { recordOperatorEvent } from "../operator-events";
 import { enqueue } from "../outbox";
 import { standingRefusal } from "../standing";
 import { agentMailFor, provisionAgain } from "./addresses";
+import { sendingWaits } from "./domains";
 import { type AgentMailItem, distinctAddresses, mailSettings, teammatesAt } from "./ingest";
 import { emailHealth, lockAgentMail, sendLimitReached, tellOfPause } from "./limits";
 
@@ -43,7 +44,9 @@ export type SendResult =
   | { state: "refused"; message: string };
 
 /** What a send stopped by the server's own rules is told, by `agent_mail_items.reason`. */
-const STOPPED = {
+export const STOPPED = {
+  address_gone:
+    "The address this conversation was at has been removed, so nothing can be sent in it. Write a new email with mail_own_send instead.",
   off: "This email address is turned off, so nothing can be sent from it.",
   archived: "This agent is archived, so it sends no email.",
   workspace_paused: "Work here is paused, so no email goes out.",
@@ -66,12 +69,13 @@ export function signed(text: string, agent: string, workspace: string): string {
 /** Why nothing leaves this address now; null: it may. The admins hear of a pause met here (`tellOfPause`). */
 export async function sendStopped(
   db: Executor,
-  addressId: string,
+  addressId: string | null,
   now: Date,
 ): Promise<{ code: keyof typeof STOPPED; message: string } | null> {
-  const settings = await mailSettings(db, { id: addressId });
+  const settings = addressId ? await mailSettings(db, { id: addressId }) : null;
   const stopped = (code: keyof typeof STOPPED, more = "") => ({ code, message: `${STOPPED[code]}${more}` });
-  if (!settings?.enabled || !agentMailFor(settings.address.orgId)) return stopped("off");
+  if (!settings) return stopped("address_gone");
+  if (!settings.address.enabled || !agentMailFor(settings.address.orgId)) return stopped("off");
   const { orgId, agentId } = settings.address;
   if (settings.agent.archivedAt) return stopped("archived");
   if (await standingRefusal(db, orgId, agentId)) return stopped("workspace_paused");
@@ -159,13 +163,13 @@ export async function sendOwnEmail(
  */
 export async function deliver(db: Database, item: AgentMailItem, now = new Date()): Promise<SendResult> {
   const settings = item.addressId ? await mailSettings(db, { id: item.addressId }) : null;
-  const stopped = item.addressId ? await sendStopped(db, item.addressId, now) : { code: "off", message: STOPPED.off };
-  if (!settings || stopped) return fail(db, item, stopped?.code ?? "off", stopped?.message);
+  const stopped = await sendStopped(db, item.addressId, now);
+  if (!settings || stopped) return fail(db, item, stopped?.code ?? "address_gone", stopped?.message);
   if (now.getTime() - item.at.getTime() > KEY_LIFE_MS) return fail(db, item, "expired");
   const mail = agentMailFor(item.orgId);
   const { inboxId } = settings.address;
-  // Its inbox is being made again.
-  if (!mail || !inboxId) return LATER;
+  // Its inbox is being made again, or the workspace's domain is broken.
+  if (!mail || !inboxId || (await sendingWaits(db, settings.address))) return LATER;
   try {
     const sent = await hand(db, mail, inboxId, item);
     if (typeof sent === "string") return await fail(db, item, sent);
