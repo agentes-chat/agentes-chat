@@ -88,6 +88,8 @@ export const SCENARIOS: readonly Scenario[] = ["first", "windows", "linux", "clo
 /** The fake server here's options (`?phase=`, `?reach=1`, …, see above). */
 export interface HereOptions {
   phase?: LocalPhase;
+  /** With `foreign`: another app's data, which the person may use. */
+  keepable?: boolean;
   reach?: boolean;
   back?: string | null;
   run?: boolean;
@@ -301,6 +303,7 @@ export function createFakeHost(
           run: running,
           owner: here.owner !== false,
           phase: running ? (here.phase ?? "running") : "off",
+          keepable: !!here.keepable,
           url: LOCAL_URL,
           localUrl: running ? LOCAL_URL : null,
           publicUrl: here.reach ? peopleOf(savedWay) : null,

@@ -44,6 +44,7 @@ export function fakeHostAt(params: URLSearchParams): FakeHost {
       route,
       here: {
         phase: (params.get("phase") as LocalPhase | null) ?? undefined,
+        keepable: params.get("keepable") === "1",
         reach: params.get("reach") === "1",
         back: params.get("back"),
         run: params.get("run") !== "0",
