@@ -1,16 +1,5 @@
 import type { AgentMail, DomainDns } from "@agenteschat/adapters";
-import {
-  and,
-  type Database,
-  type Executor,
-  eq,
-  inArray,
-  isNotNull,
-  isNull,
-  type SQL,
-  schema,
-  sql,
-} from "@agenteschat/db";
+import { and, type Database, type Executor, eq, inArray, isNull, type SQL, schema, sql } from "@agenteschat/db";
 import { type EnqueueInput, enqueue, enqueueBatch } from "../outbox";
 import { localPart, nthName, reserveAddress, workspaceMailSlug } from "./names";
 
@@ -198,14 +187,23 @@ const heldAddresses = (tx: Executor, agent: { id: string; orgId: string }) =>
     .where(and(eq(agentAddresses.agentId, agent.id), eq(agentAddresses.orgId, agent.orgId)))
     .for("update");
 
+/** Inboxes one workspace asks for together, so many each so long: under what the provider makes in an hour, for all. */
+const INBOXES_AT_ONCE = 100;
+const INBOXES_EVERY_MS = 12 * 60_000;
+
+/** When the inbox after `asked` others of the same workspace is made. */
+export const inboxAt = (now: Date, asked: number) =>
+  new Date(now.getTime() + Math.floor(asked / INBOXES_AT_ONCE) * INBOXES_EVERY_MS);
+
 /**
  * Gives an agent its address, unless it has one, is gone, or the workspace has no agents' email. `enabled: false` only
- * reserves it: its inbox is made when someone turns it on. Never waits on the provider: a job makes the inbox.
+ * reserves it: its inbox is made when someone turns it on. Never waits on the provider: a job makes the inbox, `at`.
  */
 export async function giveAddress(
   tx: Executor,
   agent: { id: string; orgId: string },
   enabled = true,
+  at = new Date(),
 ): Promise<AgentAddress | null> {
   const mail = agentMailFor(agent.orgId);
   if (!mail) return null;
@@ -215,9 +213,9 @@ export async function giveAddress(
   const live = await liveAgent(tx, agent);
   if (!live || (await currentAddress(tx, agent.id))) return null;
   const on = own?.inUse && own.state === "ready" ? own : null;
-  const values = { orgId: agent.orgId, agentId: agent.id, enabled };
+  const values = { orgId: agent.orgId, agentId: agent.id, enabled, updatedAt: at };
   const row = await addAddress(tx, values, live.handle, on, `${slug}.${mail.domain}`);
-  if (enabled) await enqueue(tx, provisionJob(row));
+  if (enabled) await enqueue(tx, { ...provisionJob(row), runAt: at });
   return row;
 }
 
@@ -291,16 +289,21 @@ async function newAgentsGetAddress(db: Executor, orgId: string) {
 }
 
 /**
- * Has an address's inbox made (again): it never was, it failed, or it is gone at the provider. `state`: what it reads
- * meanwhile.
+ * Has an address's inbox made (again), `at`: it never was, it failed, or it is gone at the provider. `state`: what it
+ * reads meanwhile.
  */
-export async function provisionAgain(tx: Executor, addressId: string, state: AgentAddress["state"] = "creating") {
+export async function provisionAgain(
+  tx: Executor,
+  addressId: string,
+  state: AgentAddress["state"] = "creating",
+  at = new Date(),
+) {
   const [row] = await tx
     .update(agentAddresses)
-    .set({ inboxId: null, state, attempt: sql`${agentAddresses.attempt} + 1`, updatedAt: new Date() })
+    .set({ inboxId: null, state, attempt: sql`${agentAddresses.attempt} + 1`, updatedAt: at })
     .where(eq(agentAddresses.id, addressId))
     .returning();
-  if (row) await enqueue(tx, provisionJob(row));
+  if (row) await enqueue(tx, { ...provisionJob(row), runAt: at });
   return row ?? null;
 }
 
@@ -308,16 +311,17 @@ export async function provisionAgain(tx: Executor, addressId: string, state: Age
  * Turns an agent's email on or off, on every address it has; the caller checked who asks. Off keeps the addresses and
  * their inboxes: deleting one would delete its email there and answer senders that the address doesn't exist. On again,
  * email from before now stays out; on for one that failed, it is tried again. Returns the address it writes from, null
- * when there is no such agent, or no agents' email here.
+ * when there is no such agent, or no agents' email here. `at`: when an inbox it needs is made.
  */
 export async function setAddressEnabled(
   db: Database,
   agent: { id: string; orgId: string },
   enabled: boolean,
+  at = new Date(),
 ): Promise<AgentAddress | null> {
   if (!agentMailFor(agent.orgId)) return null;
   return db.transaction(async (tx) => {
-    const given = await giveAddress(tx, agent, enabled);
+    const given = await giveAddress(tx, agent, enabled, at);
     if (given) return given;
     let current: AgentAddress | null = null;
     for (const had of await heldAddresses(tx, agent)) {
@@ -332,7 +336,7 @@ export async function setAddressEnabled(
         row = changed ?? had;
       }
       const make = enabled && !row.inboxId && (!had.enabled || row.state === "failed");
-      if (make) row = (await provisionAgain(tx, row.id)) ?? row;
+      if (make) row = (await provisionAgain(tx, row.id, "creating", at)) ?? row;
       if (row.isCurrent) current = row;
     }
     return current;
@@ -367,18 +371,18 @@ export const renameJob = (addressId: string): EnqueueInput => ({
   payload: { addressId },
 });
 
-/** After an agent (`agentId`) or its whole workspace changed name: recipients see the new one. Addresses stay. */
+/**
+ * After an agent (`agentId`) or its whole workspace changed name: recipients see the new one. Addresses stay. With the
+ * inbox still being made too, and in the transaction that saves the name: the job then finds the inbox, or whoever is
+ * making it reads the new name once it is saved (`agent-mail/jobs.ts`).
+ */
 export async function renameInboxes(db: Executor, orgId: string, agentId?: string): Promise<void> {
   if (!agentMailFor(orgId)) return;
   const rows = await db
     .select({ id: agentAddresses.id })
     .from(agentAddresses)
     .where(
-      and(
-        eq(agentAddresses.orgId, orgId),
-        isNotNull(agentAddresses.inboxId),
-        agentId === undefined ? undefined : eq(agentAddresses.agentId, agentId),
-      ),
+      and(eq(agentAddresses.orgId, orgId), agentId === undefined ? undefined : eq(agentAddresses.agentId, agentId)),
     );
   await enqueueBatch(
     db,

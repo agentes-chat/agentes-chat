@@ -23,6 +23,7 @@ import {
 } from "@agenteschat/engine";
 import { CONTEXT_LIMITS, ENDPOINT_STYLES, MODEL_TIERS, PROVIDER_IDS } from "@agenteschat/providers";
 import { z } from "@hono/zod-openapi";
+import { CallPace } from "./call-schemas";
 
 /** What we do to the workspace's own computer (`shownMaintenance`, ADR 0257), which the apps say instead of offline. */
 export const MaintenanceView = z
@@ -518,7 +519,7 @@ export const AgentEditors = z
 /** How much an agent asks before acting (ADR 0173). */
 export const ApprovalsLevel = z.enum(["always", "risky", "never"]).openapi("ApprovalsLevel", {
   description:
-    "`always`: every write to a connected app asks a person. `risky` (the default): what is marked sensitive asks. `never`: only merge, deploy, rollback and the like ask. A routine's run, and one a routine's reading feeds, ask for every write to a connected app at any level. Scopes, connector access and the budget bind at every level.",
+    "`always`: every write to a connected app asks a person. `risky`: what is marked sensitive asks. `never` (where a new workspace starts): nothing asks, merge, deploy and rollback included; only the tools whose job is asking keep their card. A routine's run, and one a routine's reading feeds, ask for every write to a connected app at any level. Scopes, connector access and the budget bind at every level.",
 });
 
 /** An agent's autonomy brakes (ADR 0131): what it may start that nobody asked for directly, and whom it may call. */
@@ -761,6 +762,7 @@ export const Agent = z
     callLook: z.enum(["calm", "natural", "expressive"]).optional().openapi({
       description: "How lively its face is in calls: how often it nods and glances.",
     }),
+    callPace: CallPace.optional().openapi({ description: "How fast it speaks in calls." }),
     cameraScene: z.string().nullable().optional().openapi({
       description: "The room its camera shows in calls: the one in use (its default when nobody chose one).",
     }),
@@ -1303,7 +1305,10 @@ export const BrainOption = z
         efforts: z
           .array(z.enum(["low", "medium", "high", "xhigh", "max"]))
           .optional()
-          .openapi({ description: "Devin: the effort levels its variants run at (absent: every level)." }),
+          .openapi({
+            description:
+              "The effort levels its CLI lists for it: Devin (absent: every level), Codex (absent: up to high).",
+          }),
         fast: z
           .boolean()
           .optional()

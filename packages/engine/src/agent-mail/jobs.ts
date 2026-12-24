@@ -67,6 +67,8 @@ async function addressWithNames(db: Database, addressId: string) {
   return row ?? null;
 }
 
+type AddressNames = NonNullable<Awaited<ReturnType<typeof addressWithNames>>>;
+
 async function provision(
   { db, pubsub }: { db: Database; pubsub?: PubSub },
   addressId: string,
@@ -128,15 +130,22 @@ async function provision(
   });
   const now = await addressWithNames(db, addressId);
   if (!now) return releaseLate(db, { id: addressId, address: row.address, inboxId });
-  // Renamed while it was made, when there was no inbox to rename yet.
-  if (now.agent !== row.agent || now.workspace !== row.workspace) await enqueue(db, renameJob(addressId));
+  await renameIfChanged(db, row, now);
   if (!now.isCurrent) await settle();
   await publishAgentsChanged(pubsub, row.orgId);
 }
 
+/** Queues a rename for an inbox given the names of `sent` when it has others by now, however many jobs crossed. */
+async function renameIfChanged(db: Database, sent: AddressNames, now: AddressNames | null) {
+  if (now && (now.agent !== sent.agent || now.workspace !== sent.workspace)) await enqueue(db, renameJob(now.id));
+}
+
 async function rename(db: Database, addressId: string) {
   const row = await addressWithNames(db, addressId);
-  if (row?.inboxId) await agentMailFor(row.orgId)?.renameInbox(row.inboxId, fromNames(row.agent, row.workspace));
+  const mail = row && agentMailFor(row.orgId);
+  if (!row?.inboxId || !mail) return;
+  await mail.renameInbox(row.inboxId, fromNames(row.agent, row.workspace));
+  await renameIfChanged(db, row, await addressWithNames(db, addressId));
 }
 
 /**

@@ -4404,7 +4404,10 @@
     "workspaceHelp": "Cada agente sigue esta elección hasta que alguien cambie la suya en la página del agente.",
     "ownAgents_one": "{{count}} agente tiene su propia elección y no cambia.",
     "ownAgents_many": "{{count}} agentes tienen su propia elección y no cambian.",
-    "ownAgents_other": "{{count}} agentes tienen su propia elección y no cambian."
+    "ownAgents_other": "{{count}} agentes tienen su propia elección y no cambian.",
+    "actsAlone": "Los agentes actúan sin pedirte aprobación. Cámbialo en Configuración › General.",
+    "actsAloneAgent": "{{name}} actúa sin pedirte aprobación. Cámbialo en Configuración › General.",
+    "actsAloneOwn": "{{name}} actúa sin pedirte aprobación. Cámbialo en la página del agente."
   },
   "agentEmail": {
     "copy": "Copiar dirección",
@@ -7085,6 +7088,12 @@
         "calm": "Tranquilo",
         "natural": "Natural",
         "expressive": "Expresivo"
+      },
+      "pace": "Ritmo al hablar",
+      "paces": {
+        "slower": "Más lento",
+        "normal": "Normal",
+        "faster": "Más rápido"
       }
     },
     "camera": {
@@ -8431,7 +8440,9 @@
         "todoPersonal": "Conecta tus apps.",
         "todoDescPersonal": "Correo, calendario y archivos. Leer nunca cambia nada.",
         "titlePersonal": "Tus apps",
-        "descPersonal": "Primero las que usarían tus agentes. Leer nunca cambia nada, y enviar, borrar y pagar piden tu aprobación."
+        "descPersonal": "Primero las que usarían tus agentes. Leer nunca cambia nada, y enviar, borrar y pagar piden tu aprobación.",
+        "read": "Leer nunca cambia nada.",
+        "readPersonal": "Primero las que usarían tus agentes. Leer nunca cambia nada."
       },
       "people": {
         "todo": "Llama a quienes trabajan contigo.",
@@ -9555,11 +9566,11 @@
     },
     "github_actions_run": {
       "label": "Ejecutar workflows",
-      "description": "Iniciar workflows de GitHub Actions (pueden hacer deploy). Siempre pide aprobación."
+      "description": "Iniciar workflows de GitHub Actions (pueden hacer deploy). Pide aprobación, salvo que el agente nunca pregunte."
     },
     "github_repo_admin": {
       "label": "Administrar repositorios",
-      "description": "Crear repositorios y proteger sus ramas con conjuntos de reglas. Eliminar un repositorio y crear un conjunto de reglas siempre piden aprobación."
+      "description": "Crear repositorios y proteger sus ramas con conjuntos de reglas. Eliminar un repositorio y crear un conjunto de reglas piden aprobación, salvo que el agente nunca pregunte."
     },
     "github_discussions_read": {
       "label": "Leer discusiones",
@@ -9723,7 +9734,7 @@
     },
     "meta_ads_ads_write": {
       "label": "Gestionar anuncios",
-      "description": "Crear campañas, conjuntos de anuncios y anuncios (siempre en pausa), editarlos y pausarlos. Activar y cambiar un presupuesto siempre piden aprobación. Archivar y borrar piden."
+      "description": "Crear campañas, conjuntos de anuncios y anuncios (siempre en pausa), editarlos y pausarlos. Activar, cambiar un presupuesto, archivar y borrar piden aprobación, salvo que el agente nunca pregunte."
     },
     "tiktok_videos_read": {
       "label": "Leer videos",
@@ -10020,9 +10031,10 @@
       "criteriaFound_one": "{{count}} criterio de aceptación",
       "criteriaFound_many": "{{count}} criterios de aceptación",
       "criteriaFound_other": "{{count}} criterios de aceptación",
-      "agentStarts": "{{name}} empieza en cuanto se crea la tarea. Todo lo sensible pide tu aprobación.",
-      "agentStarts_female": "{{name}} empieza en cuanto se crea la tarea. Todo lo sensible pide tu aprobación.",
-      "agentStartsAll": "{{name}} empieza en cuanto se crea la tarea, con la descripción, los criterios y los adjuntos. Todo lo sensible pide tu aprobación.",
+      "agentStarts": "{{name}} empieza en cuanto se crea la tarea.",
+      "agentStarts_female": "{{name}} empieza en cuanto se crea la tarea.",
+      "agentStartsAll": "{{name}} empieza en cuanto se crea la tarea, con la descripción, los criterios y los adjuntos.",
+      "asks": "Todo lo sensible pide tu aprobación.",
       "titleShort": "Título de la tarea",
       "quickPlaceholder": "Describe lo que hace falta. Pega capturas, arrastra archivos. Las líneas que empiezan con “-” se convierten en criterios de aceptación.",
       "pasteHint": "Pega una captura con {{keys}} o arrastra archivos aquí.",
@@ -10169,8 +10181,6 @@
     }
   },
   "routines": {
-    "filters": "Filtrar rutinas",
-    "agentFilter": "Agente",
     "resume": "Reanudar",
     "pause": "Pausar",
     "edit": "Editar",
@@ -10336,15 +10346,12 @@
       "skipped": "no se ejecutó"
     },
     "search": "Buscar rutinas",
-    "statusLabel": "Mostrar",
     "status": {
       "all": "Todas",
       "active": "Activas",
       "paused": "En pausa",
       "event": "Por eventos"
     },
-    "groupLive": "Activas",
-    "groupPaused": "En pausa",
     "noResults": "Ninguna rutina coincide con estos filtros.",
     "emptyTitle": "Deja el trabajo repetitivo a tus agentes",
     "empty": "Una rutina se ejecuta sola a la hora fijada y entrega donde pidas.",
@@ -10371,7 +10378,6 @@
     "pausedToast": "Rutina en pausa. No se ejecutará hasta que la vuelvas a activar.",
     "resumedToast": "Rutina reanudada.",
     "horizon": {
-      "label": "Próximas horas",
       "title": "Próximas {{count}} horas",
       "lanes_one": "{{count}} rutina programada",
       "lanes_many": "{{count}} rutinas programadas",
@@ -10386,20 +10392,13 @@
       "agentRoutines_many": "{{count}} rutinas",
       "agentRoutines_other": "{{count}} rutinas",
       "andMore": "{{name}} y {{count}} más",
-      "pick": "Ver las rutinas de {{name}}",
       "restLater_one": "{{count}} agente más se ejecuta más tarde",
       "restLater_many": "{{count}} agentes más se ejecutan más tarde",
       "restLater_other": "{{count}} agentes más se ejecutan más tarde",
       "restIdle_one": "{{count}} sin nada en las próximas {{hours}} horas",
       "restIdle_many": "{{count}} sin nada en las próximas {{hours}} horas",
       "restIdle_other": "{{count}} sin nada en las próximas {{hours}} horas",
-      "showAll": "Mostrar todos",
-      "legend": {
-        "ok": "respondió",
-        "silent": "nada nuevo",
-        "failed": "falló",
-        "next": "se ejecutará"
-      }
+      "showAll": "Mostrar todos"
     },
     "panel": {
       "label": "Detalles: {{name}}",
@@ -10458,7 +10457,7 @@
     },
     "ownActions": {
       "hint": "Cada ejecución hace esto en tus apps conectadas sin preguntar, y también otros cambios comunes. Otros envíos, borrados, pagos e invitaciones piden aprobación antes. Si el agente siempre pregunta, todo pide aprobación. Si nunca pregunta, nada la pide.",
-      "none": "En las apps conectadas hace los cambios comunes sin preguntar, como en un chat. Borrar, enviar, pagar, invitar y lo que un admin marcó para preguntar piden aprobación antes. Para que envíe por su cuenta, dile al agente en el chat qué acciones puede hacer. Si el agente siempre pregunta, todo pide aprobación.",
+      "none": "En las apps conectadas hace los cambios comunes sin preguntar, como en un chat. Borrar, enviar, pagar, invitar y lo que un admin marcó para preguntar piden aprobación antes. Para que envíe por su cuenta, dile al agente en el chat qué acciones puede hacer. Si el agente siempre pregunta, todo pide aprobación. Si nunca pregunta, nada la pide.",
       "hintShort": "Cada ejecución hace esto sin preguntar.",
       "noneShort": "Solo pide aprobación antes de enviar, pagar o borrar para siempre.",
       "remove": "Volver a preguntar antes de: {{action}}"
@@ -10882,7 +10881,6 @@
     },
     "openInChat": "Abrir en la conversación",
     "stop": "Detener",
-    "stopName": "Detener {{name}}",
     "stoppedToast": "Ejecución detenida.",
     "usagePause": {
       "line": "Retoma sola cuando el límite se renueva. No se publica nada en la conversación.",
@@ -12097,54 +12095,51 @@
   },
   "calendar": {
     "title": "Calendario",
+    "timeRange": "{{from}} a {{to}}",
+    "callIn": "Llamada en #{{channel}}",
+    "mark": {
+      "call": "Llamada",
+      "event": "Evento",
+      "reminder": "Recordatorio",
+      "task": "Vence una tarea"
+    },
+    "inCall_one": "{{count}} en la llamada",
+    "inCall_many": "{{count}} en la llamada",
+    "inCall_other": "{{count}} en la llamada",
+    "whoIsIn_one": "{{names}} está en la llamada",
+    "whoIsIn_many": "{{names}} están en la llamada",
+    "whoIsIn_other": "{{names}} están en la llamada",
+    "nothing": "Nada planeado.",
+    "half": "Calendario o rutinas",
+    "people": "Personas",
+    "agents": "Agentes",
+    "joins": "{{name}} entra",
+    "proposedBy": "Propuesta de {{name}}",
     "create": "Crear",
-    "dayRoutines": "Rutinas del día",
-    "todayRoutines": "Rutinas de hoy",
     "allRoutines": "Ver todas las rutinas",
     "seeDayRoutines": "Ver las {{total}} del día",
-    "next30": "Próximos 30 días",
-    "emptyDay": "No hay nada programado para este día.",
     "prev": {
-      "day": "Día anterior",
       "week": "Semana anterior",
-      "month": "Mes anterior",
-      "agenda": "Período anterior"
+      "month": "Mes anterior"
     },
     "next": {
-      "day": "Día siguiente",
       "week": "Semana siguiente",
-      "month": "Mes siguiente",
-      "agenda": "Período siguiente"
+      "month": "Mes siguiente"
     },
     "today": "Hoy",
     "nav": "Moverse por el calendario",
     "view": "Vista",
     "views": {
-      "day": "Día",
       "week": "Semana",
       "month": "Mes",
       "agenda": "Agenda"
     },
-    "businessDays": "Días hábiles",
-    "showPanel": "Mostrar panel",
-    "hidePanel": "Ocultar panel",
-    "panel": "Panel del calendario",
-    "filters": "Filtros",
     "filter": {
       "person": "Personas",
-      "agent": "Agentes",
-      "reminder": "Recordatorios",
-      "deadline": "Fechas de entrega de tareas"
+      "agent": "Agentes"
     },
-    "upcoming": "Próximos",
-    "upcomingEmpty": "No hay nada próximo.",
-    "owners": "Agentes y personas",
-    "showOwner": "Mostrar a {{name}}",
-    "viewZone": "Zona horaria del calendario",
     "miniMonth": "Elige un día",
     "new": "Nuevo evento",
-    "eventAria": "{{title}}, {{time}}",
-    "allDayAria": "{{title}}, todo el día",
     "deadline": "#{{number}} {{title}}",
     "proposal": "Propuesta de evento",
     "proposes": "<0>{{name}}</0> sugiere un horario",
@@ -12163,26 +12158,15 @@
       "accept": "Voy",
       "decline": "No voy",
       "accepted": "va",
-      "declined": "no va",
-      "mine": {
-        "needs_action": "Estás entre los invitados de este evento.",
-        "accepted": "Vas.",
-        "declined": "No vas."
-      }
+      "declined": "no va"
     },
-    "deadlineDetail": "La tarea vence.",
     "reminderBy": "Creado por {{name}}",
-    "reminderPosted": "Recordatorio · se publica en {{target}}",
+    "reminderPosted": "Se publica en {{target}}",
     "cancelReminder": "Cancelar recordatorio",
     "reminderCancelled": "Recordatorio cancelado",
     "openIssue": "Abrir tarea",
-    "runHint": "{{name}} · {{agent}} · {{time}}",
     "upcomingMeta": "{{day}} · {{time}}",
-    "emptyHint": "Nada programado. Arrastra para crear o presiona N",
-    "agendaEmpty": "Los eventos y recordatorios de los próximos 30 días aparecen aquí.",
-    "agendaEmptyTitle": "Agenda libre los próximos 30 días",
-    "noResults": "Nada con este filtro.",
-    "more": "+{{count}} más",
+    "more": "{{count}} más",
     "allDay": "Todo el día",
     "now": "Ahora",
     "recurring": "Evento recurrente",
@@ -12202,7 +12186,6 @@
     },
     "form": {
       "title": "Título",
-      "titlePlaceholder": "Ej.: Planificación del sprint",
       "editTitle": "Editar evento",
       "allDay": "Todo el día",
       "startDate": "Fecha de inicio",
@@ -12220,11 +12203,11 @@
       "addDescription": "Añadir descripción",
       "participantsSearch": "Buscar personas y agentes",
       "participantsEmpty": "Nadie con ese nombre.",
+      "callIn": "Llamada en un canal",
+      "noCall": "Quitar la llamada",
       "location": "Lugar o enlace",
       "locationPlaceholder": "Sala, dirección o enlace de la llamada",
       "description": "Descripción",
-      "cancel": "Cancelar",
-      "create": "Crear evento",
       "created": "Evento creado.",
       "save": "Guardar"
     }
@@ -13013,6 +12996,8 @@
     "consultable": "Otros agentes pueden consultar a {{name}}",
     "consultableHint": "Para las personas que no están en la lista, responde solo al agente que preguntó, nunca a ellas directamente. Las acciones sensibles siguen necesitando la aprobación de las personas a cargo de él.",
     "consultableHint_female": "Para las personas que no están en la lista, responde solo al agente que preguntó, nunca a ellas directamente. Las acciones sensibles siguen necesitando la aprobación de las personas a cargo de ella.",
+    "consultableHintAlone": "Para las personas que no están en la lista, responde solo al agente que preguntó, nunca a ellas directamente.",
+    "consultableHintAlone_female": "Para las personas que no están en la lista, responde solo al agente que preguntó, nunca a ellas directamente.",
     "agents": {
       "consulted": "Vale solo para personas. Otros agentes aún pueden consultar a {{name}} por quienes no están en la lista.",
       "blocked": "Vale también para agentes. Ningún otro agente puede hablar con {{name}} por quienes no están en la lista.",
@@ -15877,11 +15862,11 @@
   "repos": {
     "merge": {
       "label": "Puede hacer merge sin preguntar",
-      "none": "Ningún repositorio elegido. Cada merge pide aprobación.",
+      "none": "Ningún repositorio elegido. Cada merge pide aprobación, salvo que el agente nunca pregunte.",
       "help": "En estos repositorios el merge se hace sin tarjeta de aprobación, queda en la auditoría y deja un recibo en la conversación. Un agente que pregunta siempre sigue preguntando.",
       "short": "En estos repositorios el merge se hace sin tarjeta de aprobación.",
       "dialogTitle": "Dónde {{name}} hace merge sin preguntar",
-      "dialogDesc": "Solo repositorios que {{name}} ya usa. Un merge en cualquier otro lugar necesita aprobación."
+      "dialogDesc": "Solo repositorios que {{name}} ya usa. Un merge en cualquier otro lugar necesita aprobación, salvo que {{name}} nunca pregunte."
     },
     "label": "Qué repositorios",
     "all": "Todos los repositorios",
@@ -18303,7 +18288,7 @@
     "rulesLater": "Puedes cambiar esto después en la página de cada agente.",
     "rulesRead": "Qué lee",
     "rulesSend": "A quién le escribe",
-    "toolsLead": "Qué pueden hacer los agentes en {{name}}. Desactiva lo que ningún agente debe hacer, o pide aprobación también para borradores y organización. Enviar, responder y reenviar siempre piden aprobación en el chat, mostrando el destinatario y el texto.",
+    "toolsLead": "Qué pueden hacer los agentes en {{name}}. Desactiva lo que ningún agente debe hacer, o pide aprobación también para borradores y organización. Enviar, responder y reenviar piden aprobación en el chat, mostrando el destinatario y el texto, salvo que el agente nunca pregunte.",
     "toolsShort": "Elige qué hacen los agentes con este correo.",
     "group": {
       "read": "Leen",
@@ -18346,7 +18331,7 @@
       },
       "delete": {
         "name": "Borrar",
-        "text": "Cada agente necesita su propio permiso, y aun así pide aprobación."
+        "text": "Cada agente necesita su propio permiso, y pide aprobación salvo que nunca pregunte."
       }
     },
     "whoLead": "Las reglas de cada agente (carpetas, remitentes, a quién le escribe) están en la página del agente.",
@@ -18382,7 +18367,7 @@
       "title": "Correo",
       "none": "{{org}} aún no conectó ningún correo.",
       "canDelete": "Puede borrar correos",
-      "canDeleteHelp": "Aunque esté activado, cada borrado pide aprobación.",
+      "canDeleteHelp": "Aunque esté activado, cada borrado pide aprobación, salvo que el agente nunca pregunte.",
       "rules": "Reglas",
       "rulesOf": "Reglas para {{address}}",
       "rulesCount_one": "{{count}} regla",
@@ -18416,11 +18401,11 @@
       "windowUnit": "días",
       "windowHelp": "Vacío = sin límite de tiempo.",
       "recipients": "Solo escribir a",
-      "recipientsHelp": "Direcciones o @dominio.com. Vacío = a cualquiera, siempre pidiendo aprobación.",
+      "recipientsHelp": "Direcciones o @dominio.com. Vacío = a cualquiera, pidiendo aprobación salvo que el agente nunca pregunte.",
       "cap": "Límite diario de envíos",
       "sendWithoutAsking": "Enviar sin pedir aprobación",
       "sendWithoutAskingHelp": "Solo a las personas de “Solo escribir a”, hasta el límite diario.",
-      "sendWithoutAskingLocked": "Primero completa “Solo escribir a”. Sin esa lista, cada envío pide aprobación.",
+      "sendWithoutAskingLocked": "Primero completa “Solo escribir a”. Sin esa lista, cada envío pide aprobación, salvo que el agente nunca pregunte.",
       "from": "Enviar como",
       "fromHelp": "Automático: las respuestas salen desde la dirección a la que se envió el correo. Los correos nuevos salen desde {{address}}.",
       "fromAuto": "Automático"
@@ -18697,13 +18682,16 @@
       "personNotHere": "Solo las personas de esta conversación entran en su llamada. Llama a cualquier otra persona desde un canal que compartan.",
       "personNotMember": "{{personName}} no está en este canal, y solo quien lo creó o un admin puede añadir personas. Pide a una de ellas que añada a {{personName}} primero.",
       "personSelf": "Ya estás en esta llamada.",
+      "personMayNot": "{{name}} no puede entrar en llamadas en este espacio.",
+      "guestInvite": "Solo las personas de la conversación directa pueden traer a otras o cambiar sus agentes.",
       "notIn": "Únete a la llamada antes de grabarla.",
       "recording": {
         "forbidden": "Tu rol no puede grabar llamadas. Un admin puede permitirlo en Roles.",
         "busy": "No se puede empezar a grabar ahora: se están grabando demasiadas llamadas. Vuelve a intentarlo en unos minutos.",
         "storageUnsupported": "Grabar necesita un almacenamiento de archivos que acepte subidas directas. Un admin puede cambiarlo en Configuración, Almacenamiento.",
         "storageFull": "No queda espacio en los archivos de este workspace para una grabación. Libera espacio en el Drive.",
-        "off": "La grabación de llamadas no está activada aquí."
+        "off": "La grabación de llamadas no está activada aquí.",
+        "guest": "Solo las personas de la conversación directa pueden grabar esta llamada."
       }
     },
     "meeting": {
@@ -19682,6 +19670,13 @@
       "agentCount_other": "{{count}} agentes",
       "noAgents": "Ningún agente"
     },
+    "workFailed": {
+      "title_one": "{{count}} agente no puede ejecutar nada en {{computer}}",
+      "title_many": "{{count}} de agentes no pueden ejecutar nada en {{computer}}",
+      "title_other": "{{count}} agentes no pueden ejecutar nada en {{computer}}",
+      "next": "Los comandos, las tareas y el navegador no se inician allí. Reinicia el equipo y, si sigue pasando, actualiza agentes.chat en él.",
+      "said": "Lo que dijo: {{error}}"
+    },
     "permission": {
       "title": "Esperando {{permission}} en {{computer}}",
       "next": "Permítelo en la app agentes.chat de ese equipo.",
@@ -19925,6 +19920,7 @@
       "wifi_asleep": "El iPhone no respondió por Wi-Fi",
       "tunnel_down": "Se cortó la conexión Wi-Fi con el iPhone",
       "wifi_untrusted": "El iPhone no confía en esta Mac",
+      "work_failed": "Los agentes no pueden ejecutar nada allí",
       "other": "Necesita algo en el dispositivo",
       "iosTooOld": "Usa iOS {{version}}, los agentes necesitan iOS 17 o posterior"
     },
@@ -19954,6 +19950,7 @@
       "wifi_asleep": "Activa y desbloquea el iPhone",
       "tunnel_down": "Déjalo cerca de la Mac o conecta el cable",
       "wifi_untrusted": "Conéctalo una vez y toca Confiar",
+      "work_failed": "Reinicia el equipo",
       "other": "Mira qué necesita"
     },
     "facts": {
@@ -22848,9 +22845,9 @@
       "provider_back": "Mi IA ha vuelto.",
       "confidential_removed": "Eliminado: el texto confidencial se guarda durante {{days}} días.",
       "brain_queued": "Sigo en la cola. Respondo en cuanto llegue mi turno.",
-      "brain_interrupted": "{{brain}} se detuvo antes de terminar. Vuelve a pedirlo para continuar.",
-      "brain_interrupted_timeout": "{{brain}} superó su tiempo límite y se detuvo antes de terminar. Vuelve a pedirlo para continuar.",
-      "brain_interrupted_computer": "La computadora detuvo {{brain}} antes de que terminara. Vuelve a pedirlo para continuar.",
+      "brain_interrupted": "{{brain}} se detuvo antes de terminar.",
+      "brain_interrupted_timeout": "{{brain}} superó su tiempo límite y se detuvo antes de terminar.",
+      "brain_interrupted_computer": "La computadora detuvo {{brain}} antes de que terminara.",
       "plan_limit_cut": "Me detuve en el límite del plan {{plan}}. Retomaré donde lo dejé {{when}}, cuando se renueve.",
       "plan_limit_cut_unknown": "Me detuve en el límite del plan {{plan}}. Retomaré donde lo dejé en cuanto se renueve.",
       "plan_limit_wait": "El plan {{plan}} llegó a su límite. Responderé {{when}}, cuando se renueve. Si se libera antes en {{plan}}, lo noto y respondo enseguida.",
@@ -22966,7 +22963,7 @@
         "updated": "Memoria actualizada: {{text}}",
         "remembered": "Memoria actualizada: {{text}}"
       },
-      "interrupted": "Interrumpido por un reinicio del servidor. Vuelve a pedirlo para continuar.",
+      "interrupted": "Interrumpido por un reinicio del servidor.",
       "step_limit": "Me quedé sin pasos antes de terminar.",
       "stuck": "Me trabé y me detuve antes de terminar."
     }
@@ -25423,7 +25420,7 @@
   "agentPackage": {
     "how": "Crea un archivo .agentes",
     "apps": "Conexiones MCP",
-    "grant": "Tu cuenta personal da acceso de lectura y escritura a {{agents}}. Las acciones delicadas siguen requiriendo aprobación.",
+    "grant": "Tu cuenta personal da acceso de lectura y escritura a {{agents}}. Las acciones delicadas requieren aprobación, salvo que un agente nunca pregunte.",
     "access": "Revisar acceso",
     "progress": "{{ready}} de {{total}}",
     "showApps": "Ver las {{total}} apps",
@@ -27963,6 +27960,10 @@
     "invitePeople": "Personas",
     "inviteAgents": "Agentes",
     "inviteJoins": "Aún no está en este canal",
+    "inviteGuest": "No está en esta conversación, entra solo a la llamada",
+    "guestName": "Llamada directa",
+    "guestMark": "No está en esta conversación",
+    "guestChat": "Este chat, la transcripción y la grabación se quedan en la conversación directa.",
     "inviteIn": "Ya está en la llamada",
     "ringing": "Sonando",
     "inProgress": "Llamada en curso",
@@ -28079,7 +28080,6 @@
       "fixAdmins": "Solo un admin puede resolverlo.",
       "details": "{{status}}. Por qué {{name}} no responde"
     },
-    "joiningSoon": "{{name}} se une en un momento",
     "capped": "Se agotó el tiempo de voz de este mes. {{name}} sigue escuchando, toma notas y responde en el chat. La voz vuelve el {{date}}.",
     "micOff": "Micrófono apagado",
     "cameraOffFor": "Apagar la cámara de {{name}}",
@@ -28110,6 +28110,7 @@
     "ended": {
       "idle": "La llamada terminó tras 5 minutos de silencio.",
       "ended": "La llamada terminó.",
+      "noAnswer": "{{name}} no contestó",
       "left": "Saliste de la llamada.",
       "moved": "Te uniste a esta llamada en otro dispositivo.",
       "removed": "Te sacaron de la llamada.",
@@ -28147,6 +28148,8 @@
       "failed": "No pude terminar eso. Pídemelo de nuevo en un momento.",
       "noAi": "Ahora mismo no tengo una IA con la que trabajar, así que todavía no puedo hacerlo. El chat muestra qué falta.",
       "inTurn": "Primero termino otra cosa. Hago esto justo después.",
+      "inChat": "La respuesta está en el chat.",
+      "askInChat": "Dejé una pregunta en el chat.",
       "wait": {
         "plan": "Mi plan llegó a su límite. Lo haré en cuanto se renueve.",
         "planAt": "Mi plan llegó a su límite. Lo haré {{when}}, cuando se renueve.",

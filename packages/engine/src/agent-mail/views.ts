@@ -30,9 +30,10 @@ import { isRightHand, rightHandPlanRefusal, thinkingAgent } from "../right-hand"
 import { standingRefusal } from "../standing";
 import {
   type AgentAddress,
-  addressForNewAgent,
   agentMailFor,
+  giveAddress,
   holdAgents,
+  inboxAt,
   provisionAgain,
   setAddressEnabled,
   setAddressWriters,
@@ -249,7 +250,7 @@ export async function listAgentEmail(
   const held = sql`(select distinct h.thread_id from ${i} h
     where h.agent_id = ${agentId} and h.direction = 'in' and h.state = 'held' and h.thread_id is not null)`;
   const newest = (direction: "in" | "out") => sql`(select n.thread_id, n.text from ${i} n
-    where n.agent_id = ${agentId} and n.direction = ${direction} order by n.at desc limit ${EMAIL_SEARCH_TEXTS})`;
+    where n.agent_id = ${agentId} and n.direction = ${direction} and n.state <> 'held' order by n.at desc limit ${EMAIL_SEARCH_TEXTS})`;
   // Read once: no index serves it, and the emails of a busy agent take seconds to read whole.
   const worded = sql`(select s.thread_id from (${newest("in")} union all ${newest("out")}) s where s.text ilike ${like})`;
   const [found, counted, notice] = await Promise.all([
@@ -445,6 +446,8 @@ async function switchEmails(tx: Database, orgId: string, enabled: boolean, which
     inArray(agentAddresses.agentId, tx.select({ id: agents.id }).from(agents).where(theirs)),
   );
   const now = new Date();
+  // One workspace's agents never take a whole hour of the inboxes the provider makes for the server.
+  let asked = 0;
   const switched = await tx
     .update(agentAddresses)
     .set({ enabled, updatedAt: now, ...(enabled ? { receivesFrom: now } : {}) })
@@ -461,9 +464,9 @@ async function switchEmails(tx: Database, orgId: string, enabled: boolean, which
       .from(agentAddresses)
       .where(and(ofThem, eq(agentAddresses.state, "failed"), isNull(agentAddresses.inboxId)));
     const make = new Set([...switched.filter((row) => !row.inboxId), ...failed].map((row) => row.id));
-    for (const id of make) await provisionAgain(tx, id);
+    for (const id of make) await provisionAgain(tx, id, "creating", inboxAt(now, asked++));
   }
-  for (const { id } of none) await setAddressEnabled(tx, { id, orgId }, enabled);
+  for (const { id } of none) await setAddressEnabled(tx, { id, orgId }, enabled, inboxAt(now, asked++));
   return { moved: switched.filter((row) => row.isCurrent).map((row) => row.agentId), given: none.map(({ id }) => id) };
 }
 
@@ -486,8 +489,10 @@ export async function updateAgentEmail(
   const saved = await db.transaction(async (raw) => {
     const tx = raw as unknown as Database;
     if (input.enabled !== undefined) await setAddressEnabled(tx, agent, input.enabled);
-    // Its rules need an address to be kept on: the one the sweep would give it later.
-    else if (!(await currentOf(tx, orgId, agentId))) await addressForNewAgent(tx, agent);
+    // Its rules need an address to be kept on: the one the sweep would give it later. Not `addressForNewAgent`, which
+    // hides a failure: the rules would be saved nowhere.
+    else if (!(await currentOf(tx, orgId, agentId)))
+      await giveAddress(tx, agent, (await workspaceSettings(tx, orgId)).newAgents);
     if (Object.keys(writers).length > 0) await setAddressWriters(tx, agent, writers);
     await recordAudit(tx, {
       orgId,

@@ -4,6 +4,7 @@ import {
   type ArtifactDeps,
   analyzeDatabase,
   type BrowserLive,
+  CALENDAR_JOINS_JOB,
   CALL_SWEEP_JOB,
   type CallsEngine,
   CLI_RELEASES_JOB,
@@ -40,6 +41,7 @@ import {
   type FeedbackFileDeps,
   fireDueRoutines,
   type GitHubPollDeps,
+  heldByMemory,
   isHandback,
   type JobHandlers,
   LANE_SLOW_FOR_MS,
@@ -183,6 +185,11 @@ export interface WorkerDeps {
   browserLive?: BrowserLive;
   /** Connected computers: plans stuck at their limit are read again there (`recheckStuckPlans`). */
   machines?: Pick<MachineCaller, "call" | "status">;
+  /**
+   * Stops this process as a deploy does, for its supervisor to start it again: a worker that memory keeps from taking
+   * runs (`heldByMemory`). Absent: a process that serves people, too, never does.
+   */
+  startOver?: () => void;
   /** Plugins on agents' computers (ADR 0280): installs left mid-way, invitations, and ready ones looked at again. */
   plugins?: PluginDeps;
   /** Agents' desktops (ADR 0058): the ones with an open handoff stay up. */
@@ -275,6 +282,9 @@ export const WAKE_TOPIC = "system:outbox-wake";
 
 /** Sites looked at at once by the daily look, which leaves room for the ones someone just named. */
 const SITE_ICON_SWEEP_RUNNING = 4;
+
+/** Workers that memory holds start over this far apart, and none sooner after its own start (`WorkerDeps.startOver`). */
+const WORKER_START_OVER_GAP_MS = 10 * 60_000;
 
 /** How often each background job runs. */
 export const WORKER_INTERVALS_MS = {
@@ -463,6 +473,7 @@ export function startWorkers(deps: WorkerDeps) {
       beat = now;
     }, WORKER_INTERVALS_MS.loopBeat),
   );
+  const held = heldByMemory(deps.outbox?.memoryBytes);
   every("outboxTune", WORKER_INTERVALS_MS.outboxTune, async () => {
     const t = await outboxPump.tune({ lateBeats });
     const lanes = { quick: t.quick, long: t.long, waits: t.waits, braked: t.braked, lateBeats };
@@ -474,6 +485,20 @@ export function startWorkers(deps: WorkerDeps) {
     for (const lane of t.slow) {
       const message = slowLaneMessage(lane, deps.builtInDatabase);
       log.error(message, { job: "outbox", lane, ...lanes, error: new Error(message) });
+    }
+    // One at a time across the workers, so the others take the runs meanwhile. Not one just started: its memory fills
+    // with the runs themselves, and starting over would only put them off.
+    if (
+      held(t) &&
+      deps.startOver &&
+      process.uptime() * 1000 > WORKER_START_OVER_GAP_MS &&
+      (await claimSweep(db, "worker.startOver", WORKER_START_OVER_GAP_MS))
+    ) {
+      log.warn(
+        "memory keeps this worker from taking the runs that wait: it hands its work back and starts over",
+        lanes,
+      );
+      deps.startOver();
     }
   });
 
@@ -597,6 +622,8 @@ export function startWorkers(deps: WorkerDeps) {
     every("calls", WORKER_INTERVALS_MS.calls, async () => {
       const minute = Math.floor(Date.now() / WORKER_INTERVALS_MS.calls);
       await enqueue(db, { orgId: null, kind: CALL_SWEEP_JOB, payload: {}, dedupeKey: `${CALL_SWEEP_JOB}:${minute}` });
+      const joins = `${CALENDAR_JOINS_JOB}:${minute}`;
+      await enqueue(db, { orgId: null, kind: CALENDAR_JOINS_JOB, payload: {}, dedupeKey: joins });
       if (calls.meetings?.calendar) {
         const dedupeKey = `${MEETING_INVITES_JOB}:${minute}`;
         await enqueue(db, { orgId: null, kind: MEETING_INVITES_JOB, payload: {}, dedupeKey });

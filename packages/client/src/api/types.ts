@@ -1238,6 +1238,8 @@ export interface Agent {
   /** Calls (ADR 0297): its voice (null until it gets one in its first call) and how much its face reacts. */
   voiceId?: string | null;
   callLook?: "calm" | "natural" | "expressive";
+  /** How fast it speaks in calls; absent from an older server (normal). */
+  callPace?: "slower" | "normal" | "faster";
   /** The room its camera shows in calls (`CAMERA_SCENES`): the one in use, its default when nobody chose one. */
   cameraScene?: string | null;
   /**
@@ -1499,6 +1501,8 @@ export interface AgentInput {
   /** Calls (ADR 0297): the voice the agent speaks with, and how much its face reacts. */
   voiceId?: string;
   callLook?: "calm" | "natural" | "expressive";
+  /** How fast it speaks in calls. */
+  callPace?: "slower" | "normal" | "faster";
   /** Its camera's room; null: its default room again. */
   cameraScene?: string | null;
   /** Whether it shares an office with teammates in calls. */
@@ -5933,7 +5937,14 @@ export interface CalendarEvent {
   participants: Actor[];
   /** Each invited person's answer. */
   rsvp: (Actor & { status: "needs_action" | "accepted" | "declined" })[];
+  /** Null too for a channel the viewer may not see. */
   channelId: string | null;
+  /** Held as a call in `channelId`: Join opens that channel's call (absent on an older server). */
+  call?: boolean;
+  /** Who is in that call, from 5 minutes before the event starts until it ends. */
+  inCall?: Actor[];
+  /** Why Lodi couldn't join this date's outside meeting: an error's code (`errorText`). */
+  joinError?: string | null;
   issueId: string | null;
   createdBy: Actor;
   /** Structured recurrence (`freq` once = a single event); day and time come from the event. */
@@ -5966,6 +5977,8 @@ export type CalendarEventPatch = Partial<
     | "participants"
     | "rule"
     | "location"
+    | "channelId"
+    | "call"
   >
 >;
 
@@ -5982,6 +5995,12 @@ export interface CalendarProposal {
   /** "livre para todos". */
   note: string | null;
   status: "pending" | "confirmed" | "dismissed";
+  /** Its place; null when it holds a meeting's link, which the card never shows (absent on an older server). */
+  location?: string | null;
+  /** The outside meeting it would be held in. */
+  meeting?: "meet" | "teams" | null;
+  /** The channel it would be held in as a call. */
+  callChannelId?: string | null;
 }
 
 export interface CalendarReminder {
@@ -6020,6 +6039,8 @@ export interface CalendarEventInput {
   recurrence: Recurrence;
   participants: Actor[];
   channelId?: string | null;
+  /** Hold it as a call in `channelId`. */
+  call?: boolean;
   issueId?: string | null;
   rule?: ApiRule | null;
   location?: string | null;
@@ -7971,7 +7992,7 @@ export interface BrainModelOption {
   inPlan?: boolean;
   /** OpenCode (ADR 0132): a model of OpenCode's free tier (no key, no cost). Devin (ADR 0253): one the plan serves at no cost. */
   free?: boolean;
-  /** Devin (ADR 0253): the effort levels its variants run at (absent: every level the apps offer). */
+  /** The effort levels its CLI lists for it: Devin (absent: every level the apps offer), Codex (absent: up to high). */
   efforts?: BrainEffort[];
   /** Devin: it has a faster variant, which Velocidade's "Rápida" runs. */
   fast?: boolean;
@@ -10805,6 +10826,11 @@ export interface ComputerDevice {
   commandsAllowed?: boolean;
   /** The OS permissions its agents' work waits on there, asked in its agentes.chat app; absent from an older server. */
   permissions?: PermissionNeed[];
+  /**
+   * The agents that can't run anything there, though it is online: since when and, for who manages the computer, what it
+   * said. Null: none. Absent from an older server.
+   */
+  workFailed?: { agentIds: string[]; since: string; error: string | null } | null;
   /** A Mac whose app opens Xcode and looks at its iPhone again for the iPhone guide; absent from an older server. */
   opensXcode?: boolean;
   lastSeenAt: string | null;

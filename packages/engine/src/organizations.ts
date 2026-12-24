@@ -399,8 +399,11 @@ export async function createOrganization(
     await recordFirstWorkspace(tx, userId, organization.id);
     await tx.insert(organizationMembers).values({ orgId: organization.id, userId, role: "owner" });
     // A personal workspace (ADR 0159) is one from the start: its first screens are already shaped for one person.
-    if (input.mode === "personal")
-      await tx.insert(schema.organizationSettings).values({ orgId: organization.id, mode: "personal" });
+    // Every workspace gets its row, so its approvals level (the column's default, `never`) is written down and an
+    // earlier release, which reads a missing row as `risky`, agrees with the level its agents copied.
+    await tx
+      .insert(schema.organizationSettings)
+      .values({ orgId: organization.id, ...(input.mode === "personal" ? { mode: "personal" as const } : {}) });
     await createDefaultRoles(tx, organization.id);
     await assignHandle(tx, organization.id, userId);
     // The team's right hand comes with the workspace (ADR 0137), after the owner's handle so `@lodi` stays theirs if
@@ -499,12 +502,12 @@ export async function updateOrganization(
 ) {
   await requirePermission(db, actorId, orgId, "configure");
   const { name } = input;
-  let renamed = false;
   const row = await db.transaction(async (tx) => {
     const from = name === undefined ? null : await followWorkspaceName(tx, orgId, name);
     const [saved] = await tx.update(organizations).set(input).where(eq(organizations.id, orgId)).returning();
     if (!saved) return undefined;
-    renamed = from !== null && from !== saved.name;
+    const renamed = from !== null && from !== saved.name;
+    if (renamed) await renameInboxes(tx, orgId);
     // The context goes into every agent's prompt: the audit says it changed, not what it says.
     await recordAudit(tx, {
       orgId,
@@ -519,8 +522,6 @@ export async function updateOrganization(
     });
     return saved;
   });
-  // Once committed: an inbox saved meanwhile then either is found here or reads the new name itself.
-  if (renamed) await renameInboxes(db, orgId);
   caches.orgs.delete(`${orgId}:`);
   caches.membership.deletePrefix(`${orgId}:`);
   return row;
