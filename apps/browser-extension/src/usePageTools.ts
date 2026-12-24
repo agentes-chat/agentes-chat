@@ -14,8 +14,8 @@ export type Heard = {
   picked: (element: { label: string; html: string }, view?: string) => void;
   value: (found: Found) => void;
 };
-type Field = { here: boolean; empty: boolean };
-const NO_FIELD: Field = { here: false, empty: false };
+type Field = { here: boolean; ready: boolean };
+const NO_FIELD: Field = { here: false, ready: false };
 
 /**
  * The line to `tools.js` on the page in front, for as long as the panel is open. The page only says what the person
@@ -72,7 +72,7 @@ export function usePageTools(page: OpenPage | undefined, agent: BrowserAgent | u
       const line = chrome.tabs.connect(tabId, { name: "tools", frameId: 0 });
       line.onMessage.addListener((message: FromPage) => {
         if (message.type === "act") listener.current.act(message.act, message.selection);
-        else if (message.type === "field") setField({ here: message.here, empty: message.empty });
+        else if (message.type === "field") setField({ here: message.here, ready: message.ready });
         else if (message.type === "done") {
           waiting.current.get(message.id)?.(message.ok);
           waiting.current.delete(message.id);

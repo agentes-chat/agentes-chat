@@ -60,7 +60,8 @@ in a private window, is not stored or logged, and has a switch in the panel's se
 - **Selected text** offers Answer, Ask and Make a task beside it while the panel is open, and the same in the browser's
   right-click menu at any time. The panel's settings turn the bar off. It never shows over a private field.
 - **An answer goes where the person is typing.** Asked for with Answer (`meta.draft`), the agent's words are put in the
-  field in front by themselves only when it is empty, marked, with Undo. Over words already there, the person presses
+  field in front by themselves only when it is empty, marked, with Undo. Written before the person opened a field, they
+  wait a minute for one with room for them, unless something else is said. Over words already there, the person presses
   the button. The person sends it.
 - **Point at the page** marks one element and sends its picture, address and markup, so "this is wrong" has a "this".
   With a private field in sight the picture stays out.

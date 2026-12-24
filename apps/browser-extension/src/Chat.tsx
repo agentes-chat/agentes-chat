@@ -59,6 +59,8 @@ const colorOf = (agent: BrowserAgent) => look(agent).color ?? "sky";
 const RECENT_MS = 30 * 60_000;
 /** How far this computer's clock may run ahead of the server's: what they just said shows either way. */
 const SKEW_MS = 5_000;
+/** How long words written for a field wait for the person to open one: later, an empty field is for something else. */
+const DRAFT_WAITS_MS = 60_000;
 
 function Face({ agent, size = "md", state }: { agent: BrowserAgent; size?: "sm" | "md" | "xl"; state?: "thinking" }) {
   return <Avatar kind="agent" size={size} name={agent.name} appearance={look(agent)} state={state} />;
@@ -487,7 +489,7 @@ export function ChatPanel({
   const watches = useWatches();
   const [placed, setPlaced] = useState<Record<string, Placed>>({});
   /** Drafts asked for here, by request, and the page they are for: their words go in its field by themselves. */
-  const wanted = useRef(new Map<string, string>());
+  const wanted = useRef(new Map<string, { key: string; until?: number }>());
   const openTabs = useOpenTabs(view.server ?? "", page);
   const act = useRef<(what: PageAct, selection?: string) => void>(() => {});
   const tools = usePageTools(page, first, {
@@ -567,20 +569,27 @@ export function ChatPanel({
   useEffect(() => setStarted(undefined), [latest]);
 
   // The words an agent wrote for a field go there by themselves, while it is empty and its page is the one in front.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only a message brings words.
+  // Written before the person opened one, they wait for it, until something else is said.
+  const { ready } = tools.field;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only a message brings words, and only a field takes them.
   useEffect(() => {
     for (const agent of to) {
       const all = chats[agent.id]?.messages ?? [];
-      for (const [request, key] of wanted.current) {
+      for (const [request, want] of wanted.current) {
         const at = all.findIndex((m) => requestOf(m) === request);
         const answer = at < 0 ? undefined : all.slice(at + 1).find((m) => !isMine(m) && draftIn(m.body));
         const draft = answer && draftIn(answer.body);
         if (!answer || !draft) continue;
+        const again = want.until !== undefined;
+        want.until ??= Date.now() + DRAFT_WAITS_MS;
+        const since = all.slice(all.indexOf(answer) + 1);
+        const late = Date.now() > want.until || !!placed[answer.id] || since.some(isMine);
+        if (!late && ((again && !ready) || want.key !== page?.key)) continue;
         wanted.current.delete(request);
-        if (key === page?.key) void put(answer.id, draft.text, true);
+        if (!late) void put(answer.id, draft.text, true).then((ok) => ok || wanted.current.set(request, want));
       }
     }
-  }, [chats]);
+  }, [chats, ready, page?.key]);
   // The browser's own right click opens the panel and leaves here what was chosen.
   useEffect(() => {
     if (!page || !first) return;
@@ -614,7 +623,9 @@ export function ChatPanel({
           : {}),
   });
   const put = async (id: string, words: string, auto = false) => {
-    if (await tools.put(words, auto)) setPlaced((all) => ({ ...all, [id]: "in" }));
+    const ok = await tools.put(words, auto);
+    if (ok) setPlaced((all) => ({ ...all, [id]: "in" }));
+    return ok;
   };
   const clear = () => {
     setAim(undefined);
@@ -680,7 +691,7 @@ export function ChatPanel({
       ...(extra.draft ? { draft: true } : {}),
       files: sent,
     });
-    if (extra.draft && page) wanted.current.set(request.id, page.key);
+    if (extra.draft && page) wanted.current.set(request.id, { key: page.key });
     await request.done;
   };
   act.current = (what, selection) => {

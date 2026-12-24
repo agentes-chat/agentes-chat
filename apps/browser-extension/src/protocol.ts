@@ -120,8 +120,8 @@ export type FromPage =
   | { type: "picked"; element: { label: string; html: string }; view?: string }
   | { type: "value"; value: string; label: string; locator: Locator }
   | { type: "unpicked" }
-  /** Whether the person is in a field that takes the agent's words, and whether it holds anything. */
-  | { type: "field"; here: boolean; empty: boolean }
+  /** Whether the person is in a field that takes the agent's words, and whether a whole answer goes there: empty, with room. */
+  | { type: "field"; here: boolean; ready: boolean }
   | { type: "done"; id: number; ok: boolean };
 
 /** What a page of the app asks through `bridge.ts`: who is there, and the panel, open on the person's click. */

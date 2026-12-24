@@ -306,7 +306,7 @@ function serve(port: chrome.runtime.Port) {
   }
   function tellField() {
     const el = writing();
-    const now: FromPage = { type: "field", here: !!el, empty: !!el && !written(el) };
+    const now: FromPage = { type: "field", here: !!el, ready: !!el && roomy(el) && !written(el) };
     if (JSON.stringify(now) === told) return;
     told = JSON.stringify(now);
     say(now);
