@@ -13,6 +13,7 @@ import {
   deleteAgent,
   drainOutbox,
   emailHealth,
+  enableOperatorEvents,
   enqueue,
   finishSends,
   heldHere,
@@ -42,6 +43,7 @@ import { addMember, addUser } from "./fixtures";
 let w: MailWorld;
 afterEach(async () => {
   setAgentMailServer(null);
+  enableOperatorEvents(false);
   const current = w;
   w = undefined as unknown as MailWorld;
   await current?.f.close();
@@ -731,6 +733,19 @@ describe("bounces and complaints", () => {
     expect(await status()).toBe("paused: bounce");
   });
 
+  test("the operator's events say which bounce was an answer nobody was asked about", async () => {
+    await world();
+    enableOperatorEvents();
+    const answer = { state: "sent" as const, answersId: crypto.randomUUID() };
+    await sentBefore(w, 1, { ...answer, providerEmailId: "e_unasked" });
+    await sentBefore(w, 1, { ...answer, providerEmailId: "e_approved", approvalId: crypto.randomUUID() });
+    await sentBefore(w, 1, { state: "sent", providerEmailId: "e_new" });
+    for (const emailId of ["e_unasked", "e_approved", "e_new"])
+      await setSentStatus(w.f.db, { emailId, kind: "bounced", permanent: true });
+    const events = await w.f.db.select().from(operatorEvents).where(eq(operatorEvents.type, "mail.bounced"));
+    expect(events.map((e) => (e.data as { unasked?: boolean }).unasked)).toEqual([true, undefined, undefined]);
+  });
+
   test("a pause that a new day begins is told once, from the first email it stops", async () => {
     const { ana } = await world();
     // Good ones of two days ago leave the window; what is left of yesterday is past the line.
@@ -782,6 +797,7 @@ describe("bounces and complaints", () => {
     await w.call(held.ctx, "mail_own_reply", { email_id: held.id, body: "On its way." });
     await sentBefore(w, 98);
     await sentBefore(w, 9, { state: "bounced" });
+    enableOperatorEvents();
     // Three more that come back, told by the webhook.
     await sentBefore(w, 3, { state: "sent" });
     const out = (await outgoing()).filter((i) => i.state === "sent");
@@ -799,6 +815,7 @@ describe("bounces and complaints", () => {
     const told = await w.f.db.select().from(notifications).where(eq(notifications.kind, "mail_paused"));
     expect(told).toMatchObject([{ userId: w.f.owner.id }]);
     const events = await w.f.db.select().from(operatorEvents);
+    expect(events.filter((e) => e.type === "mail.bounced")).toHaveLength(3);
     expect(events.every((e) => !JSON.stringify(e.data).includes("@"))).toBe(true);
 
     await finishSends(w.f.db, later(5 * MINUTE));

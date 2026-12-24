@@ -5,7 +5,7 @@ import { type NotificationDeps, notify, resolveNotifications } from "../notifica
 import { recordOperatorEvent } from "../operator-events";
 import { type EnqueueInput, enqueue } from "../outbox";
 import { AGENT_MAIL_RECEIVED_JOB } from "./ingest";
-import { emailHealth, lockWorkspaceMail, pausedJob, SOFT_BOUNCE, tellOfPause } from "./limits";
+import { emailHealth, lockWorkspaceMail, pausedJob, SOFT_BOUNCE, tellOfPause, UNASKED_ANSWER } from "./limits";
 
 const { agentMailItems } = schema;
 
@@ -89,12 +89,16 @@ export async function setSentStatus(
           ),
         ),
       )
-      .returning();
+      .returning({ id: agentMailItems.id, agentId: agentMailItems.agentId, unasked: UNASKED_ANSWER });
     if (!item || kind === "delivered") return;
     await recordOperatorEvent(tx, {
       type: `mail.${kind}`,
       orgId,
-      data: { agentId: item.agentId, itemId: item.id, ...(kind === "bounced" && { permanent: Boolean(permanent) }) },
+      data: {
+        agentId: item.agentId,
+        itemId: item.id,
+        ...(kind === "bounced" && { permanent: Boolean(permanent), ...(item.unasked && { unasked: true }) }),
+      },
     });
     await tellOfPause(tx, orgId, await emailHealth(tx, orgId, now), now);
   });

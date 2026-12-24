@@ -281,6 +281,7 @@ const Org = z
             received: z.number().int(),
             held: z.number().int().openapi({ description: "Of `received`: set aside unread, as spam or unsafe." }),
             sent: z.number().int(),
+            sent2Days: z.number().int().openapi({ description: "Of `sent`: in the last 2 days." }),
             bounced: z.number().int().openapi({ description: "Of `sent`." }),
             complained: z.number().int().openapi({ description: "Of `sent`: reported as spam." }),
           })
