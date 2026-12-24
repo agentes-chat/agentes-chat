@@ -18,7 +18,7 @@ import { WorkspaceRows } from "./WorkspaceRows";
 
 const ANDROID = Platform.OS === "android";
 /** The home's own sky goes on behind the menu, a little under it and gone by the places. */
-const SKY = { height: 300, strength: 0.6, fade: 0.05 } as const;
+const SKY = { height: 300, strength: 0.8, fade: 0.05 } as const;
 /** The words go out of sight under the status bar over the list's first points up. */
 const COVER_IN = 24;
 /** The rows take their lag by their place in the column; the foot comes last. */

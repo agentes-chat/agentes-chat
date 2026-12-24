@@ -1,5 +1,5 @@
 import { mixHex, rgbOf } from "@agenteschat/ui/agent/engine";
-import { cellHash, isDarkSurface, type SkyHour, workspaceInk, workspaceTones } from "@agenteschat/ui/sky/workspace";
+import { cellHash, isDarkSurface, type SkyHour, workspaceInk } from "@agenteschat/ui/sky/workspace";
 
 /**
  * The workspace's sky in cells, as the app opens under it and as it stands behind Conversas' bar: one field that melts
@@ -76,52 +76,55 @@ export type CloudShape = keyof typeof CLOUD_ART;
 export type Depth = "hero" | "near" | "mid" | "far";
 
 type Shades = readonly [string, string, string, string];
+/** Close to the sky each stands in: a cloud is a softer patch of it, and the agent's own the only one that stands out. */
 const CLOUD_TONES: Record<SkyHour, Record<"light" | "dark", Record<Depth, Shades>>> = {
   day: {
     dark: {
-      hero: ["#d6e4fb", "#8fb1e6", "#5682c4", "#335f9f"],
-      near: ["#7d9fd4", "#4c77b6", "#305a90", "#214473"],
-      mid: ["#5a84bf", "#3a6399", "#264b7c", "#1b3a64"],
-      far: ["#35598c", "#26487a", "#1b3861", "#152e53"],
+      hero: ["#c3d5f5", "#86a8de", "#5179ba", "#305794"],
+      near: ["#3f5f90", "#2d4874", "#1f3457", "#152541"],
+      mid: ["#2c456b", "#213656", "#182943", "#101d32"],
+      far: ["#1b2e4c", "#162640", "#111d33", "#0c1627"],
     },
     light: {
-      hero: ["#ffffff", "#f3f8ff", "#dbe9ff", "#bdd7ff"],
-      near: ["#ffffff", "#f3f8ff", "#dfecff", "#c6dcff"],
-      mid: ["#ffffff", "#eef5ff", "#d6e7ff", "#bdd8ff"],
-      far: ["#f2f8ff", "#e0edff", "#cbe0ff", "#b6d4ff"],
+      hero: ["#e9f2ff", "#d2e4ff", "#b1d0ff", "#90befc"],
+      near: ["#ffffff", "#f8fbff", "#ebf4ff", "#d9e9ff"],
+      mid: ["#ffffff", "#fafdff", "#eff6ff", "#e0edff"],
+      far: ["#ffffff", "#fbfdff", "#f1f7ff", "#e6f1ff"],
     },
   },
   dusk: {
     dark: {
-      hero: ["#e4defb", "#b3a8ea", "#8175c9", "#574b9f"],
-      near: ["#a89cdc", "#7a6fbf", "#554a94", "#3c3374"],
-      mid: ["#8578c4", "#5f549f", "#443a7d", "#332a63"],
-      far: ["#564b92", "#41377a", "#302760", "#272050"],
+      hero: ["#d8d1f8", "#a69be2", "#776bbd", "#514692"],
+      near: ["#5d528f", "#463d73", "#322b56", "#231e40"],
+      mid: ["#433b6b", "#352e57", "#282343", "#1c1832"],
+      far: ["#2e284c", "#262140", "#1e1a33", "#161327"],
     },
     light: {
-      hero: ["#ffffff", "#f7f4ff", "#e6e0ff", "#cec6ff"],
-      near: ["#ffffff", "#f7f5ff", "#e9e4ff", "#d6cfff"],
-      mid: ["#ffffff", "#f3f0ff", "#e2dcff", "#cfc7ff"],
-      far: ["#f7f5ff", "#eae5ff", "#dad3ff", "#c8c0fd"],
+      hero: ["#f0edff", "#dfdaff", "#c8c0ff", "#ada5f7"],
+      near: ["#ffffff", "#fbfaff", "#f1eeff", "#e2ddff"],
+      mid: ["#ffffff", "#fcfbff", "#f4f2ff", "#e8e4ff"],
+      far: ["#ffffff", "#fdfcff", "#f6f4ff", "#edeaff"],
     },
   },
 };
 /** The wind's marks, thinner than a cloud. */
 const WIND: Record<"light" | "dark", { color: string; alpha: number }> = {
-  dark: { color: "#a9c6f2", alpha: 0.42 },
-  light: { color: "#78aff5", alpha: 0.55 },
+  dark: { color: "#a9c6f2", alpha: 0.3 },
+  light: { color: "#78aff5", alpha: 0.45 },
 };
-/** A light sky's top: a step deeper than the workspace's own, which is only ever seen near its foot. */
-const LIGHT_TOP: Record<SkyHour, string> = { day: "#6aa9fb", dusk: "#8f8bee" };
 
-/**
- * The field's tones over a surface, from the bare one up. On a dark one a step stands between each two of the
- * workspace's and the last stays out: the words on it are white, and the dither between far tones was a mesh.
- */
+/** The deepest of the sky's tones, which only the opening and the top of a long pull come near. */
+const DEEPEST: Record<SkyHour, Record<"light" | "dark", string>> = {
+  day: { light: "#93c4ff", dark: "#224576" },
+  dusk: { light: "#b4adf7", dark: "#3a3377" },
+};
+/** How far each tone is from the page to the deepest: so near one another that the dither is a grain, never a mesh. */
+const STEPS = [0, 0.1, 0.2, 0.32, 0.44, 0.59, 0.78, 1];
+
+/** The field's tones over a surface, from the bare one up. */
 export function skyTones(hour: SkyHour, surface: string): string[] {
-  const [ground = surface, low = surface, mid = surface, high = surface] = workspaceTones(hour, surface);
-  if (!isDarkSurface(surface)) return [ground, low, mid, high, LIGHT_TOP[hour]];
-  return [ground, mixHex(ground, low, 0.62), low, mixHex(low, mid, 0.62), mid];
+  const deepest = DEEPEST[hour][isDarkSurface(surface) ? "dark" : "light"];
+  return STEPS.map((far) => mixHex(surface, deepest, far));
 }
 
 const clamp01 = (x: number) => {
@@ -167,9 +170,11 @@ export function fieldLines({
   for (let row = 0; row < rows; row++) {
     const over = (rows - row - 0.5) * cell;
     const up = over + lift;
-    // A black page's sky darkens again far up: a whole screen of it is a night's, not a poster's.
-    const deep = 0.62 * smooth(10, 150, up) + 0.38 * smooth(150, 460, up) - (dark ? 0.5 * smooth(520, 940, up) : 0);
-    lines[row * 4] = clamp01(deep);
+    // A haze behind a header, that deepens only far over it: with a pull, and as the app opens. A black page's darkens
+    // again farther up: a whole screen of it is a night's, not a poster's.
+    const deep = 0.4 * smooth(20, 210, up) + 0.35 * smooth(190, 460, up) + 0.25 * smooth(460, 900, up);
+    const night = dark ? 0.5 * smooth(520, 940, up) : 0;
+    lines[row * 4] = clamp01(deep - night);
     lines[row * 4 + 1] = up / 90;
     lines[row * 4 + 2] = 0.05 * smooth(0, 120, up);
     lines[row * 4 + 3] = smooth(0, melt, over);
@@ -241,16 +246,15 @@ export interface SkyPlace {
 const PLACED_ON = 402;
 
 /**
- * The sky's clouds. The first four stand in the header; the rest over it, where a pull uncovers them and the app opens
- * under them.
+ * The sky's clouds. The first two stand in the header, between the hour and the workspace's name; the rest over it,
+ * where a pull uncovers them and the app opens under them.
  */
 export const SKY_CLOUDS: readonly SkyPlace[] = [
-  { shape: "puff", depth: "far", x: 128, y: -76, pace: 1.4 },
-  { shape: "puff", depth: "far", x: 262, y: -76, pace: 1.2 },
-  { shape: "long", depth: "mid", x: 6, y: -16, pace: 2.2 },
-  { shape: "big", depth: "near", x: 236, y: -20, pace: 3.4 },
-  { shape: "mid", depth: "mid", x: 196, y: -150, pace: 2.2 },
-  { shape: "puff", depth: "far", x: 40, y: -182, pace: 1.1 },
+  { shape: "puff", depth: "far", x: 96, y: -74, pace: 1.4 },
+  { shape: "puff", depth: "far", x: 282, y: -70, pace: 1.2 },
+  { shape: "long", depth: "mid", x: 14, y: -148, pace: 2.2 },
+  { shape: "mid", depth: "near", x: 262, y: -152, pace: 3.4 },
+  { shape: "puff", depth: "far", x: 168, y: -186, pace: 1.1 },
   { shape: "long", depth: "mid", x: 16, y: -312, pace: 2.4 },
   { shape: "puff", depth: "far", x: 300, y: -378, pace: 1.2 },
   { shape: "big", depth: "near", x: -58, y: -542, pace: 4 },
@@ -262,9 +266,8 @@ export const SKY_CLOUDS: readonly SkyPlace[] = [
 
 /** The folded bar's own clouds: `y` from the screen's top, and how much of the list's way each goes up with it. */
 export const BAR_CLOUDS: readonly (SkyPlace & { up: number })[] = [
-  { shape: "puff", depth: "far", x: 120, y: 34, pace: 1.2, up: 0.05 },
-  { shape: "mid", depth: "mid", x: 276, y: 84, pace: 2.2, up: 0.09 },
-  { shape: "long", depth: "mid", x: 24, y: 8, pace: 2.2, up: 0.09 },
+  { shape: "puff", depth: "far", x: 104, y: 42, pace: 1.2, up: 0.05 },
+  { shape: "puff", depth: "mid", x: 286, y: 88, pace: 2.2, up: 0.09 },
 ];
 
 /**

@@ -8,6 +8,7 @@ import { useServer } from "@/lib/server";
 import { useTheme } from "@/ui/theme";
 import { Dither } from "./Dither";
 import { callTones, darkClouds, fromSurface } from "./math";
+import { skyTones } from "./pixel-sky";
 
 export interface SkyProps {
   color?: AgentColorName;
@@ -102,24 +103,26 @@ export function useSkyHour(host?: string): SkyHour {
   return skyHourOf(host ?? hostOf(current));
 }
 
+/** How many of the sky's tones a band of it goes up to: the last ones are the opening's and a long pull's. */
+const BAND_TONES = 6;
+
 /**
- * The workspace sky's palette as its shader takes it: the field's tones (0 to `top`), the deepest again to fill the
- * palette, then what is drawn over the field (6 and 7: a cloud's body and lit top, or a dim and a bright star). Another
- * server's (`host`), or the current one's.
+ * The workspace sky's palette as its shader takes it: the field's tones (0 to `top`), then what is drawn over the field
+ * (6 and 7: a cloud's body and lit top, or a dim and a bright star). Another server's (`host`), or the current one's.
  */
 export function useWorkspaceTones(host?: string): { hour: SkyHour; top: number; tones: string[] } {
   const { colors } = useTheme();
   const hour = useSkyHour(host);
-  const tones = workspaceTones(hour, colors.bg);
+  const tones = skyTones(hour, colors.bg).slice(0, BAND_TONES);
   const deepest = tones[tones.length - 1] ?? colors.bg;
   const ink = hour === "day" && isDarkSurface(colors.bg) ? darkClouds(deepest) : workspaceInk(hour, colors.bg);
-  return { hour, top: tones.length - 1, tones: [...tones, deepest, deepest, ink.dim, ink.bright] };
+  return { hour, top: tones.length - 1, tones: [...tones, ink.dim, ink.bright] };
 }
 
 /**
  * The workspace's sky in a band or a card (as behind its header on the web): the Cloud's is day with pixel clouds
  * drifting by, a server of one's own the same sky at dusk with a few stars (`@agenteschat/ui` sky/workspace, drawn by
- * the `workspace` shader). Tones 0..3 are the field's, 6 and 7 what is drawn over it. Conversas' own, with its clouds at
+ * the `workspace` shader). Tones 0..5 are the field's, 6 and 7 what is drawn over it. Conversas' own, with its clouds at
  * three depths, is `PixelSky.tsx`.
  */
 export function WorkspaceSky({

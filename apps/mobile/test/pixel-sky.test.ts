@@ -105,7 +105,7 @@ describe("a wider screen", () => {
     return Math.max(...at.map((x, i) => (at[i + 1] ?? width + (at[0] ?? 0)) - x));
   };
   test("its clouds stand no farther apart than a phone's, and none is lost off its side", () => {
-    const header = SKY_CLOUDS.slice(0, 4);
+    const header = SKY_CLOUDS.slice(0, 2);
     const phone = bare(placesOn(header, 402), 402);
     for (const width of [430, 744, 1024, 1366]) {
       const places = placesOn(header, width);
