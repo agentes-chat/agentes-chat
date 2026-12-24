@@ -271,6 +271,9 @@ describe("geometry check", () => {
       };
       expect(await at("loop.js")).toMatch(/^a \(.*loop\.ts:3\)$/);
       expect(await at("bare.js")).toBe(`a (bare.js:1:${script.indexOf(".toFixed") + 1})`);
+      // A script that names itself by something that isn't an address.
+      const named = { functionName: "a", location: { scriptId: "1", lineNumber: 0 } };
+      expect(await placeOf(named, "evalmachine")).toBe("a (evalmachine:1:1)");
     } finally {
       server.stop(true);
     }

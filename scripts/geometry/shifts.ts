@@ -749,6 +749,8 @@ export async function openTab(
   });
   // Raced only once work starts (`guard`): a failure before that must not end the process unsaid.
   stalled.catch(() => {});
+  /** The watchdog's report is under way. */
+  let hung = false;
   const watchdog = setInterval(() => {
     const ran = Date.now() - step.since;
     const slowest = [...took]
@@ -763,8 +765,11 @@ export async function openTab(
           : null;
     if (!over) return;
     clearInterval(watchdog);
-    void stuck().then((why) => {
-      const error = new Error(`${where()}: ${over}: ${why}`);
+    hung = true;
+    const stuckAt = where();
+    const report = stuck().catch((e: Error) => `no report (${e.message})`);
+    void report.then((why) => {
+      const error = new Error(`${stuckAt}: ${over}: ${why}`);
       // Said at once: closing a tab that hangs could keep it from being said at all.
       console.error(error.message);
       console.error(`The end of Chrome's own log:\n${browser.stderr() || "(empty)"}`);
@@ -838,8 +843,11 @@ export async function openTab(
     filming,
     take: () => run<Taken>("window.__shift.take()"),
     at,
-    /** `work`, failed by the watchdog when one of its steps runs past its time. */
-    guard: <T>(work: Promise<T>) => Promise.race([work, stalled]),
+    /**
+     * `work`, failed by the watchdog when one of its steps runs past its time, also where the report itself (a tab
+     * brought to the front) is what let the step end.
+     */
+    guard: <T>(work: Promise<T>) => Promise.race([work.finally(() => (hung ? stalled : undefined)), stalled]),
     close: () => {
       at("");
       clearInterval(watchdog);
@@ -877,7 +885,8 @@ export async function placeOf({ functionName, location: { lineNumber, columnNumb
     .catch(() => null);
   if (source && "originalSource" in source && source.originalSource)
     return `${name} (${source.originalSource.replace(/^(\.\.\/)+/, "")}:${source.originalLine + 1})`;
-  return `${name} (${basename(new URL(url).pathname)}:${lineNumber + 1}:${columnNumber + 1})`;
+  // Not `new URL`: a script may name itself by something that isn't an address.
+  return `${name} (${basename(url.replace(/[?#].*/, ""))}:${lineNumber + 1}:${columnNumber + 1})`;
 }
 
 /** What `work` gives, or null once `ms` passed without it. */
@@ -950,6 +959,7 @@ async function selfTest(browser: Browser) {
   const tab = await openTab(browser, SIZES[0], {});
   const wrong: string[] = [];
   try {
+    tab.at("shifts");
     for (const twin of TWINS) {
       await tab.navigate(`file://${join(HERE, "shifts-fixture.html")}?case=${twin}`);
       await tab.run("new Promise((ok) => setTimeout(ok, 900))");
@@ -957,6 +967,7 @@ async function selfTest(browser: Browser) {
       if (twin.startsWith("bad-") && total <= LIMIT) wrong.push(`missed ${twin} (${total.toFixed(4)})`);
       if (twin.startsWith("good-") && total > LIMIT) wrong.push(`flagged ${twin} (${total.toFixed(4)})`);
     }
+    tab.at("scrolls");
     for (const twin of SCROLL_TWINS) {
       await tab.navigate(`file://${join(HERE, "shifts-fixture.html")}?case=${twin}`);
       await tab.run("new Promise((ok) => setTimeout(ok, 300))");
@@ -965,6 +976,7 @@ async function selfTest(browser: Browser) {
       if (twin.startsWith("bad-") && !faults.length) wrong.push(`missed ${twin}`);
       if (twin.startsWith("good-") && faults.length) wrong.push(`flagged ${twin} (${faults.join(", ")})`);
     }
+    tab.at("settling");
     for (const twin of SETTLE_TWINS) {
       await tab.navigate(`file://${join(HERE, "shifts-fixture.html")}?case=${twin}`);
       const failed = await tab.settle(3000).then(
@@ -975,6 +987,7 @@ async function selfTest(browser: Browser) {
         wrong.push(`missed ${twin} (${failed || "settled"})`);
       if (twin.startsWith("good-") && failed) wrong.push(`flagged ${twin} (${failed})`);
     }
+    tab.at("a stuck page");
     for (const twin of STUCK_TWINS) {
       await tab.navigate(`file://${join(HERE, "shifts-fixture.html")}?case=${twin}`);
       await Bun.sleep(600);
@@ -992,6 +1005,7 @@ async function selfTest(browser: Browser) {
       // Its loop ends by itself: the next page waits for it.
       await tab.run("0");
     }
+    tab.at("a request in flight");
     // A request in flight keeps its page from settling, and is named; cut by a navigation, it keeps the next page no
     // longer. Served here: a file's page can't keep a request waiting.
     const slow = Bun.serve({
