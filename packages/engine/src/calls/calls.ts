@@ -20,7 +20,7 @@ import { rootMessageId, UUID } from "../authority";
 import { addChannelMember, postRefusal, readableChannelIds, readsOrMayJoin, requireChannelAccess } from "../channels";
 import { dmPeople, noDmRefusal, openPersonAgentDm, peopleDmOf } from "../dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
-import { publishChannelEvent, publishListChanged, publishUserEvent } from "../events";
+import { type CallRingEndedEvent, publishChannelEvent, publishListChanged, publishUserEvent } from "../events";
 import type { MachineCaller } from "../machine-hub";
 import { callAskOf } from "../notices";
 import { notify, resolveNotifications } from "../notifications";
@@ -527,6 +527,11 @@ async function setPerson(
 ) {
   const invite = invited ? { invitedByUserId: invited.by, guest: invited.guest } : {};
   const stamps = state === "joining" ? { leftAt: null } : state === "left" ? { leftAt: now } : ({} as object);
+  // A guest's Leave has no `leftAt` (`unlessGuest`), and its session may still be going: rung again, the seat
+  // keeps when they left.
+  const { state: was, leftAt, updatedAt } = callParticipants;
+  const left =
+    state === "ringing" ? { leftAt: sql`coalesce(${leftAt}, case when ${was} = 'left' then ${updatedAt} end)` } : {};
   await db
     .insert(callParticipants)
     .values({
@@ -542,7 +547,7 @@ async function setPerson(
     .onConflictDoUpdate({
       target: [callParticipants.callId, callParticipants.userId],
       targetWhere: sql`${callParticipants.kind} = 'person'`,
-      set: { state, updatedAt: now, ...invite, ...stamps },
+      set: { state, updatedAt: now, ...invite, ...stamps, ...left },
     });
 }
 
@@ -587,25 +592,29 @@ async function takeSeat(deps: CallsDeps, call: CallRow, userId: string, now: Dat
   try {
     await agentsForget(deps, call, now);
   } catch {
+    // A device of theirs may have opened its session on this seat already. One that can't be let go may still hear: they
+    // are as they were, but as one who just left, so the agents stay guarded, and with no seat it ends by itself.
+    // No drop: another device of theirs taking the seat meanwhile makes the agents forget too.
+    const out = await letGo(deps, call, userId, null).catch(() => null);
     const { state, leftAt, updatedAt } = row;
-    // Not one being taken out meanwhile.
-    const guests = and(theirs, eq(callParticipants.guest, true));
-    // A device of theirs may have opened its session on this seat already. One that can't be let go may still hear: as
-    // one who just left, so the agents stay guarded, and with no seat its session ends by itself.
-    const gone = await deps.voice.removePerson(call.orgId, call.id, `u:${userId}`).then(
-      () => true,
-      () => false,
-    );
-    if (!gone) {
-      await deps.db
-        .update(callParticipants)
-        .set({ state: "left", leftAt: null, updatedAt: now })
-        .where(and(guests, eq(callParticipants.state, "in")));
-    }
+    const back = out
+      ? { state, leftAt, updatedAt }
+      : state === "left"
+        ? { state, leftAt: null, updatedAt: now }
+        : { state, leftAt: now, updatedAt };
     await deps.db
       .update(callParticipants)
-      .set({ state, leftAt, updatedAt })
-      .where(and(guests, inArray(callParticipants.state, ["in", "joining"])));
+      .set(back)
+      .where(
+        and(
+          theirs,
+          // Not one being taken out meanwhile.
+          eq(callParticipants.guest, true),
+          out
+            ? and(eq(callParticipants.state, "left"), eq(callParticipants.updatedAt, out.at))
+            : inArray(callParticipants.state, ["in", "joining"]),
+        ),
+      );
     throw unavailable();
   }
   // Taken out while the agents were told.
@@ -649,8 +658,9 @@ export async function turnedAway(
 
 /** A guest is coming in: every agent in the call forgets what it heard, read and was doing. Throws when one may not have. */
 async function agentsForget(deps: CallsDeps, call: CallRow, now: Date) {
-  if (!(await voiceConfig(deps)).guests) throw unavailable();
+  // First: with none, a guest's seat guards nothing.
   await deps.db.update(calls).set({ freshAt: now }).where(eq(calls.id, call.id));
+  if (!(await voiceConfig(deps)).guests) throw unavailable();
   const here = await deps.db
     .select({ agentId: callParticipants.agentId })
     .from(callParticipants)
@@ -854,12 +864,12 @@ async function ring(deps: CallsDeps, call: CallRow, channel: ChannelRow, userId:
   }).catch(() => []);
 }
 
-/** The ring stops on every device of this person, and its inbox row goes. */
+/** The ring stops on every device of this person, or the call itself when they are taken out, and its inbox row goes. */
 async function stopRinging(
   deps: Pick<CallsDeps, "db" | "pubsub">,
   call: CallRow,
   userId: string,
-  reason: "answered" | "declined" | "missed" | "ended",
+  reason: CallRingEndedEvent["reason"],
 ) {
   await publishUserEvent(deps.pubsub, call.orgId, userId, {
     type: "call.ring_ended",
@@ -1496,16 +1506,18 @@ export async function removePerson(deps: CallsDeps, userId: string, orgId: strin
       .set({ ...set, guest: false })
       .where(and(theirs, eq(callParticipants.guest, true), where))
       .returning({ id: callParticipants.id });
-    if (done.length) await stopRinging(deps, call, personId, "ended");
     return done.length > 0;
   };
   // Again for a guest who took a seat while the media server let the last one go.
   do {
     const now = nowOf(deps);
     const rang = await uninvite({ state: "left", leftAt: now, updatedAt: now }, eq(callParticipants.state, "ringing"));
-    await letGo(deps, call, personId).catch((error) => {
+    const out = await letGo(deps, call, personId).catch((error) => {
       if (!rang) throw error;
     });
+    // Before a guest's seat goes: from then on the call answers their app that there is none, as after its end.
+    if (rang || out?.seated || (await isGuest(deps.db, call.id, personId)))
+      await stopRinging(deps, call, personId, "removed");
     // Stamped after the media server's answer: what it says late of a session from before it seats nobody.
     if (!rang)
       await uninvite({ updatedAt: nowOf(deps) }, notInArray(callParticipants.state, ["in", "joining", "ringing"]));
@@ -1517,9 +1529,9 @@ export async function removePerson(deps: CallsDeps, userId: string, orgId: strin
 /**
  * The media server lets a person's session go. Their seat is marked left before that: the media server tells the app only
  * that it was let go, the same as when the person's newer device takes the seat, and the app reads which from the call.
- * When it fails they are still there: their seat is as it was, and everyone sees it.
+ * When it fails they are still there: their seat is as it was, and everyone sees it. Returns when, and whether they had one.
  */
-async function letGo(deps: CallsDeps, call: CallRow, userId: string) {
+async function letGo(deps: CallsDeps, call: CallRow, userId: string, leftAt?: null) {
   const { db } = deps;
   const theirs = and(eq(callParticipants.callId, call.id), eq(callParticipants.userId, userId));
   const now = nowOf(deps);
@@ -1534,7 +1546,11 @@ async function letGo(deps: CallsDeps, call: CallRow, userId: string) {
       .from(callParticipants)
       .where(and(theirs, inArray(callParticipants.state, ["in", "joining"])))
       .for("update");
-    if (seat) await tx.update(callParticipants).set({ state: "left", leftAt: now, updatedAt: now }).where(theirs);
+    if (seat)
+      await tx
+        .update(callParticipants)
+        .set({ state: "left", leftAt: leftAt === null ? null : now, updatedAt: now })
+        .where(theirs);
     return seat;
   });
   try {
@@ -1550,7 +1566,7 @@ async function letGo(deps: CallsDeps, call: CallRow, userId: string) {
             theirs,
             eq(callParticipants.guest, guest),
             eq(callParticipants.state, "left"),
-            eq(callParticipants.leftAt, now),
+            eq(callParticipants.updatedAt, now),
             sql`${callParticipants.callId} in (select id from calls where state = 'live')`,
           ),
         )
@@ -1559,6 +1575,7 @@ async function letGo(deps: CallsDeps, call: CallRow, userId: string) {
     }
     throw error;
   }
+  return { at: now, seated: was !== undefined };
 }
 
 /** Turns someone's microphone off for everyone in the call (owners and admins); they turn it back on themselves. */
