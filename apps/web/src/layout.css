@@ -597,8 +597,7 @@ p {
   .thread-panel__page,
   .wiki-nav,
   .wiki__center,
-  .cal-side,
-  .cal-agenda,
+  .cal-list,
   .cal-week__scroll,
   .onb
 ):not(:hover, :has(:focus-visible)) {
@@ -2026,7 +2025,7 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
 .md__details[open] > summary {
   margin-bottom: 8px;
 }
-.md__details > :not(summary) + * {
+.md__details > :nth-child(n + 3) {
   margin-top: 10px;
 }
 .md__code {
@@ -3310,7 +3309,7 @@ html:not([data-pointer]) .table-card__more:focus-visible {
   max-width: none;
   line-height: inherit;
 }
-.md--message > * + * {
+.md--message > :where(:not(:first-child)) {
   margin-top: 12px;
 }
 /* Each block, and a code block's own scroller, highlights only its words in WebKit (the bubble's rule in components.css,
@@ -3479,8 +3478,7 @@ html:not([data-pointer]) .profile-trigger:focus-visible {
 /* A paragraph or a list in the app's own stacks takes the stack's gap, not its browser margins on top: an agent card's
    "só responde a" note sat 25px from the bar and the button around it, its gap 12. The kit does the same in its cards
    and forms; a class with margins of its own keeps them. */
-:where(.profile-card__body, .stack-4, .wiki-editor, .cal-side__section, .cflow__key, .cflow__headers, .imp-block)
-> :where(p, ul, ol) {
+:where(.profile-card__body, .stack-4, .wiki-editor, .cflow__key, .cflow__headers, .imp-block) > :where(p, ul, ol) {
   margin-block: 0;
 }
 .profile-card__name {
@@ -3747,7 +3745,7 @@ html:not([data-pointer]) .link-preview:focus-visible {
   background: var(--surface-sunken);
 }
 /* A long text an agent wrote, folded on a page (FoldedBody): the air between its blocks follows its smaller type. */
-.folded-body .md--message > * + * {
+.folded-body .md--message > :where(:not(:first-child)) {
   margin-top: 0.6em;
 }
 /* Words as written: their spaces and breaks kept, a space a line ends on wrapping with it (break-spaces) rather than
@@ -4595,6 +4593,11 @@ html:not([data-pointer]) .settings__link:focus-visible {
   background: none;
   box-shadow: none;
 }
+/* Leading a setting, as wide as the icon that leads the rows beside it: their titles start on one edge. */
+.ac-setrow__lead > .connector-icon--line {
+  width: 16px;
+  height: 16px;
+}
 .connector-icon--line > :is(.connector-icon__mark, .connector-icon__img) {
   width: 100%;
   height: 100%;
@@ -4902,9 +4905,17 @@ html:not([data-pointer]) .settings__link:focus-visible {
   background: var(--raised);
   box-shadow: var(--e1), var(--top);
 }
-.cflow-agent--all + .cflow-agents > .cflow-agent {
+.cflow-agent--all + .cflow-agents > :is(.cflow-agent, .cflow-agent-line) {
   padding-right: 14px;
   padding-left: 14px;
+}
+/* An agent with its address beside its name, or under it where the rows are narrow. */
+.cflow-agents:has(> .cflow-agent-line) {
+  container-type: inline-size;
+}
+.cflow-agent-line {
+  --mediarow-face: 24px;
+  padding-block: var(--space-2);
 }
 .cflow-agent__all-icon {
   flex: none;
@@ -6754,9 +6765,11 @@ p.run-canceled {
 /*
  * The conversation's last row while someone works here (`WorkingTail`), as a reply on its way: the agent at work in a
  * face's column in its aura, the app it is in on the face's corner, a message's padding and gap, then one line in the
- * message's text size, centred on the face, that says only what it does now.
+ * message's text size, centred on the face, that says only what it does now. Several at work are one group of faces.
  */
 .working-tail {
+  /* An agent at work's face, a step smaller than a message's (24, the small face). */
+  --tail-face: 24px;
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
@@ -6771,19 +6784,24 @@ p.run-canceled {
 .working-tail[data-browser="true"] {
   cursor: pointer;
 }
+/* One face stands in the middle of the faces' column, its words on the messages' text column. The others stand over it
+   one after another (`AvatarStack`) and move only the words, which keep the same gap from the last face. */
 .working-tail__face {
   display: flex;
-  flex: 0 0 var(--name-face);
+  flex: none;
   align-items: center;
-  justify-content: center;
-  width: var(--name-face);
   height: var(--name-face);
+  padding-inline: calc((var(--name-face) - var(--tail-face)) / 2);
 }
-/* The agent at work a step smaller than a message's face (24, the small face), its aura with it, centred in the
-   faces' column so its words keep the messages' text column. */
 .working-tail__face .ac-avatar:not(.ac-avatar--xs) {
-  width: 24px;
-  height: 24px;
+  width: var(--tail-face);
+  height: var(--tail-face);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .working-tail__face .ac-avatar + .ac-avatar,
+  .ac-typing[data-rest="true"] .ac-avatar {
+    animation: ac-typing-pop 0.4s var(--spring) both;
+  }
 }
 .working-tail__who {
   position: relative;
@@ -6835,19 +6853,6 @@ p.run-canceled {
     opacity: 0;
     transform: scale(0.6);
   }
-}
-/* The others at work stand in their own tile (no plate: the tile is its own), side by side so their auras never
-   overlap. */
-.working-tail .ac-typing__tok[data-agent] {
-  padding: 0;
-  background: none;
-}
-.working-tail .ac-typing__tok + .ac-typing__tok[data-agent],
-.working-tail .ac-typing__tok[data-agent] + .ac-typing__tok {
-  margin-left: 6px;
-}
-.working-tail .ac-typing__avatars:has(> .ac-typing__tok[data-agent]) {
-  margin-right: 2px;
 }
 /* What it does now in a light that runs across the words once a lap of the aura (2.8 s): the same light, so a line
    with no "…" still reads as going on. Several at work: the names stay in ink, the light runs over the rest. Still,
@@ -7006,10 +7011,10 @@ p.run-canceled {
 .ac-typing[data-rest="true"] {
   min-height: 28px;
   max-height: 28px;
-  padding: 2px 8px 2px 7px;
+  padding: 2px 8px;
   border-radius: var(--radius-full);
 }
-/* The faces' plates take the conversation's ground, at work and at rest. */
+/* The face's plate takes the conversation's ground. */
 .ac-typing .ac-typing__tok {
   background: var(--pane);
 }
@@ -9786,18 +9791,6 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   .agp-memstat > b {
     min-width: 2ch;
   }
-}
-/* The sentence's dialogs: the link by the buttons ("Conectar outro computador"). */
-.agp-wdlg__link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  font-weight: 600;
-  text-decoration: none;
-}
-.agp-wdlg__link:hover {
-  color: var(--ink);
 }
 .agp-wdlg__key {
   display: inline-grid;

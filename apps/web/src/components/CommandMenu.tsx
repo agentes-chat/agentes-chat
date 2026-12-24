@@ -1,15 +1,22 @@
 import {
   useAuthConfig,
   useChannels,
+  useLinksShown,
   useOverview,
   useRecents,
   useSidebarItems,
-  useSurfaceLinks,
   useWikiTree,
 } from "@agenteschat/client";
 import { AGENT_SECTIONS, AGENT_TABS, PERSONAL_AGENT_TABS } from "@agenteschat/client/lib/agent-edit";
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
-import { canTalk, listsAgent, managesAgent, startsDm, writesDm } from "@agenteschat/client/lib/audience";
+import {
+  canTalk,
+  listsAgent,
+  managesAgent,
+  readsAgentEmail,
+  startsDm,
+  writesDm,
+} from "@agenteschat/client/lib/audience";
 import { joinable } from "@agenteschat/client/lib/channel-access";
 import { setDraftFor } from "@agenteschat/client/lib/drafts";
 import { listTime } from "@agenteschat/client/lib/format";
@@ -18,7 +25,6 @@ import { settingsSectionNameKey } from "@agenteschat/client/lib/personal-view";
 import { recentFace, recentName, recentTarget, recentWhere } from "@agenteschat/client/lib/recents";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { offersCode } from "@agenteschat/client/lib/sidebar-items";
-import { linksShown } from "@agenteschat/client/lib/surface-links";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { Avatar, CommandPalette, Icon, type PaletteItem } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
@@ -89,8 +95,8 @@ function CommandMenuOpen({
   const dir = useDirectory(org.id);
   const channels = useChannels(org.id);
   const server = useAuthConfig().data;
-  // Linked accounts only for an account some bridged surface lets link, as in the settings list.
-  const links = linksShown(useSurfaceLinks().data);
+  // Linked accounts only for who has anything there, as in the settings list.
+  const links = useLinksShown() === true;
   // Code only where it has anything for me, as in the sidebar (ADR 0215 §12).
   const code = offersCode(useOverview(org.id).data?.code, useSidebarItems(org.id).data);
   const navigate = useNavigate();
@@ -228,6 +234,7 @@ function CommandMenuOpen({
           s.id === "usage" ? t("palette.keysKeywords") : "",
           s.id === "account" ? t("palette.accountKeywords") : "",
           s.id === "vault" ? t("palette.vaultKeywords") : "",
+          s.id === "links" ? t("meetingGoogle.none") : "",
           s.id === "devices" || s.id === "apps" ? t("palette.extensionKeywords") : "",
         ].join(" "),
         mark: s.id === "account" ? <MyFace size="xs" /> : <Icon name={s.icon} size={16} />,
@@ -282,7 +289,8 @@ function CommandMenuOpen({
           // "Quem pensa" opens from the address (`?sec=brain`).
           onSelect: () => void navigate({ to: "/org/$orgId/agents/$agentId", params, search: { sec: "brain" } }),
         });
-      for (const tab of tabs)
+      for (const tab of tabs) {
+        if (tab === "email" && !readsAgentEmail(a)) continue;
         list.push({
           key: `at:${a.id}:${tab}`,
           group: agentsGroup,
@@ -301,6 +309,7 @@ function CommandMenuOpen({
               search: { tab: tab === "overview" ? undefined : tab },
             }),
         });
+      }
       if (!edits) continue;
       for (const sec of AGENT_SECTIONS) {
         // "Quem pensa" is the model item above; archiving is for who manages the agent; the right hand's page has no
@@ -449,7 +458,7 @@ function CommandMenuOpen({
       label={t("palette.open")}
       placeholder={t("palette.placeholder")}
       listLabel={t("palette.results")}
-      emptyText={(q) => t("palette.empty", { q })}
+      emptyText={(q) => t("common.noMatch", { q })}
     />
   );
 }

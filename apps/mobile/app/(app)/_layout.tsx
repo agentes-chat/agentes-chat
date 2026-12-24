@@ -1,4 +1,11 @@
-import { RECENT_PREFETCH, type ReadyToSend, useBoot, usePrefetchRecent, useSendWaiting } from "@agenteschat/client";
+import {
+  RECENT_PREFETCH,
+  type ReadyToSend,
+  useBoot,
+  usePrefetchRecent,
+  useSendWaiting,
+  useWorkspaceApprovalsLevel,
+} from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { Sheet } from "@lodev09/react-native-true-sheet/navigation/expo-router";
 import type { ErrorBoundaryProps } from "expo-router";
@@ -7,7 +14,7 @@ import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import { useArrival } from "@/features/arrival/useArrival";
 import { usePlanTurnedOn } from "@/features/billing/PaidMoment";
-import { ControlTakenOver, useCallRings } from "@/features/calls/entry";
+import { CallerRing, ControlTakenOver, useCallRings } from "@/features/calls/entry";
 import { useCallRecordingSignals } from "@/features/calls/RecordingMark";
 import { HoldMenu } from "@/features/chat/hold/HoldMenu";
 import { readyLocalFiles } from "@/features/chat/send-files";
@@ -64,6 +71,7 @@ export default function AppLayout() {
         <AppSheets />
       </View>
       <AppWork />
+      <CallerRing />
       <ControlTakenOver />
       {/* A message held still, lifted over the conversation with its reactions and its actions (ADR 0310). */}
       <HoldMenu behind={screens} />
@@ -168,6 +176,9 @@ function AfterLaunchWork() {
   // The unread and latest conversations load while the app is idle, each with what its rows wait for before it shows
   // (`prefetchConversation`: the threads' links, the agents' questions): opening one is instant.
   usePrefetchRecent(orgId, RECENT_PREFETCH, { whole: true });
+  // Read now: a line that says whether sensitive actions ask (`asksLine`) then shows the workspace's level at once,
+  // never a promise it takes back as the settings arrive.
+  useWorkspaceApprovalsLevel(orgId);
   useEffect(() => afterLaunch(warmChatScreen), []);
   return null;
 }

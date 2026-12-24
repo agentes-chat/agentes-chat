@@ -23,6 +23,7 @@ import { isSelfWake, type NoticeKind, selfWakeSql } from "./notices";
 import { notifyRunFailed } from "./notification-producers";
 import { isPlatformCapError } from "./platform-cap";
 import { ANSWER_NUDGE } from "./reply-policy";
+import { isMailRoomKey } from "./routine-brief";
 import { deliverNoticeToRun } from "./run-resume";
 import type { AgentRun } from "./runs";
 import { isSayNow } from "./say-now";
@@ -856,7 +857,7 @@ export function callLine(name: string, input: unknown, result?: { content: strin
     : [];
   const arg = ["query", "url", "command", "q", "prompt", "question", "message", "text", "path", "name"]
     .map((k) => i[k])
-    .concat(asked.join(" / "))
+    .concat(asked.join(" / "), Array.isArray(i.urls) ? i.urls.join(" ") : "")
     .find((v): v is string => typeof v === "string" && v.trim() !== "");
   const outcome = !result ? "" : ` → ${result.isError ? "failed: " : ""}${oneLineCut(result.content, 90) || "(empty)"}`;
   return `${name}${arg ? `(${oneLineCut(arg, 80)})` : ""}${outcome}`;
@@ -1268,7 +1269,7 @@ export function advance(state: ContinuationState, d: TurnEndDecision, executed: 
 }
 
 /** Run errors the person already sees explained elsewhere, or that no one can act on. */
-const UNREPORTED = new Set(["agent_archived", "no_ai", "person_limit", "canceled"]);
+const UNREPORTED = new Set(["agent_archived", "no_ai", "person_limit", "canceled", "sender_left"]);
 
 /**
  * A conversation run failed for good (I5): the person accountable for it (the person behind it, else the routine's
@@ -1286,7 +1287,8 @@ export async function reportRunFailure(
   if (run.background || UNREPORTED.has(reason)) return;
   try {
     const channel = await getChannelCached(deps.db, run.orgId, run.channelId);
-    if (!channel) return;
+    // An email's room: a notification would lead to a conversation nobody can open.
+    if (!channel || isMailRoomKey(channel.dmKey)) return;
     // A hand-off's run in the agents' DM: no person can open that DM, and its failure already reaches the asker
     // and the hand-off's line where the work came from (`onConsultedRunFinished`).
     if (isAgentOnlyDm(channel) && (await handedOffRun(deps.db, run))) return;

@@ -7,6 +7,10 @@ import { type AppLocale, localeInfo } from "@agenteschat/i18n/locale";
  */
 export const cutText = (text: string, max: number) => text.slice(0, max).replace(/[\uD800-\uDBFF]$/, "");
 
+/** `cutText` for an item in a prompt that opens whole by its id: the cut says how, never passing for the whole. */
+export const cutExpandable = (text: string, max: number) =>
+  text.length > max ? `${cutText(text, max)}… [more with expand]` : text;
+
 /** `cutText` for text people read: a cut ends in "…", never passing for the whole. */
 export const cutMarked = (text: string, max: number) => (text.length > max ? `${cutText(text, max - 1)}…` : text);
 
@@ -373,6 +377,9 @@ export function dayAndTime(at: Date, timeZone: string, locale: AppLocale) {
     ),
   };
 }
+
+/** The start of the UTC day `now` is in: daily limits count from it. */
+export const utcDayStart = (now: Date) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 
 /** A `YYYY-MM-DD` day from 2000 to 2999 as the ms of its start in UTC, or null when it isn't a real day. */
 export function utcDayMs(day: string) {
