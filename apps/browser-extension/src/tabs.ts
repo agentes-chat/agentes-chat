@@ -12,8 +12,7 @@ import {
   type StepResult,
   stepCommand,
 } from "@agenteschat/adapters/browser-device";
-import { normalizeAppearance } from "@agenteschat/tokens/look";
-import { drawAccessory, drawAgent } from "@agenteschat/ui/agent/engine";
+import { pageFace } from "./face";
 import type { PageResult, PageTask } from "./page";
 import {
   allowedSite,
@@ -74,26 +73,10 @@ class Refusal extends Error {
     super(message);
   }
 }
-/** The same agent portrait as the app. Only pixels cross into the isolated page, with no network request. */
-function indicator(agent: BrowserAgent) {
-  const ctx = new OffscreenCanvas(48, 48).getContext("2d");
-  const { color, eyes, accessory } = normalizeAppearance(agent.appearance);
-  const withAccessory = accessory && accessory !== "none";
-  if (ctx) {
-    drawAgent(ctx, withAccessory ? 8 : 4, withAccessory ? 11 : 4, withAccessory ? 32 : 40, {
-      color,
-      eyes,
-      cells: 12,
-      after: withAccessory ? (g, size, frame) => drawAccessory(g, size, accessory, frame) : undefined,
-    });
-  }
-  return {
-    name: agent.name,
-    color: color ?? "sky",
-    face: ctx ? Array.from(ctx.getImageData(0, 0, 48, 48).data) : [],
-    takeOver: chrome.i18n.getMessage("takeOver"),
-  };
-}
+const indicator = (agent: BrowserAgent) => ({
+  ...pageFace(agent),
+  takeOver: chrome.i18n.getMessage("takeOver"),
+});
 
 const success = (text: string): BrowserAnswer => ({ ok: true, text });
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));

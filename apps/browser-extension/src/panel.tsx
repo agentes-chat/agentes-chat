@@ -639,6 +639,7 @@ function Panel() {
           profile={view.profile}
           settings={() => setSettings(true)}
           openApp={(agentId) => void openApp(view.server ?? "", view.profile as Profile, agentId)}
+          fail={setIssue}
           fallback={home}
         />
       ) : (

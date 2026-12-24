@@ -82,6 +82,30 @@ const words = {
   refused: ["refused", "recusado"],
   canceled: ["canceled", "cancelado"],
   hello: ["What are we doing?", "O que vamos fazer?"],
+  reply: ["Reply", "Responder"],
+  askThis: ["Ask", "Perguntar"],
+  toTask: ["Make a task", "Virar tarefa"],
+  replyThis: ["Write a reply to this", "Escreva uma resposta para isto"],
+  taskThis: ["Make a task from this", "Crie uma tarefa com isto"],
+  shorter: ["Shorter", "Mais curto"],
+  putThere: ["Put it in the field", "Pôr no campo"],
+  itsThere: ["It’s in the field. You send it.", "Coloquei no campo. Você envia."],
+  whichField: ["Click where it goes on the page.", "Clique na página onde o texto entra."],
+  undo: ["Undo", "Desfazer"],
+  copy: ["Copy", "Copiar"],
+  copied: ["Copied", "Copiado"],
+  otherTabs: ["Other tabs", "Outras abas"],
+  point: ["Point at the page", "Apontar na página"],
+  pointing: ["Click what you want to show me", "Clique no que você quer me mostrar"],
+  picture: ["Picture of the page", "Captura da página"],
+  file: ["File", "Arquivo"],
+  tooBig: ["Up to 5 MB", "Até 5 MB"],
+  remove: ["Remove", "Remover"],
+  seeThis: ["Look at this", "Veja isto"],
+  whatHere: ["What should I do here?", "O que eu faço aqui?"],
+  marked: ["Picture with the mark", "Captura com a marca"],
+  itsAddress: ["The page’s address", "Endereço da página"],
+  itsCode: ["That part of the code", "O trecho do código"],
   teamKnows: ["The team already knows", "O time já sabe"],
   knowsSetting: ["Show what the team knows about the page", "Mostrar o que o time sabe da página"],
   barSetting: ["Show buttons when I select text", "Mostrar botões ao selecionar um texto"],
@@ -232,7 +256,8 @@ export function dayName(day: Date, now = new Date()) {
   if (Math.abs(away) < 2) return new Intl.RelativeTimeFormat(lang, { numeric: "auto" }).format(away, "day");
   if (away > 1 && away < 7)
     return new Intl.DateTimeFormat(lang, { weekday: "long" }).format(day).replace(/-feira$/, "");
-  const year = day.getFullYear() === now.getFullYear() ? undefined : "numeric";
+  // Early in a year, last December needs no year either.
+  const year = Math.abs(away) < 180 ? undefined : "numeric";
   return new Intl.DateTimeFormat(lang, { day: "numeric", month: "long", year }).format(day);
 }
 /** Whose it is and when: `Rui em #comercial, ontem`, `Sua, para sexta`. */
@@ -242,8 +267,9 @@ export function byline({ kind, by, mine, channel, at, due }: Omit<Known, "id" | 
   const said = [who, place].filter(Boolean).join(" ");
   // A task's day is a date alone: at noon here, it is that same day anywhere.
   const day = due ? `${pt ? "para" : "for"} ${dayName(new Date(`${due}T12:00:00`))}` : dayName(new Date(at));
-  return said ? `${said}, ${day}` : day;
+  return said ? `${said}, ${day}` : day.charAt(0).toUpperCase() + day.slice(1);
 }
+export const tabsSaid = (n: number) => `${n} ${pt ? "abas" : "tabs"}`;
 export const together = (n: number) =>
   n ? `${n} ${pt ? "trabalhando juntos" : "working together"}` : pt ? "Cada um faz a sua parte" : "Each takes a part";
 

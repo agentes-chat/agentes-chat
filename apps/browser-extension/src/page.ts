@@ -7,6 +7,7 @@ import {
   defaultSubmitter,
   dialogFor,
   editor,
+  fill,
   formFor,
   type Look,
   linkFor,
@@ -16,8 +17,8 @@ import {
   roots,
   SECRET,
   trigger,
-  typed,
 } from "./dom";
+import { drawFace } from "./face";
 import { controlRisk } from "./risk";
 
 type OnControl = Extract<BrowserCommand, { ref: string }>;
@@ -157,11 +158,7 @@ export function onPage(task: PageTask): PageResult {
     const title = success(document.title.slice(0, 160));
     // The page moved without a new document: what the agent knows of it stays.
     if (state.seats.has(task.handle)) return title;
-    const face = document.createElement("canvas");
-    face.width = face.height = 48;
-    face.style.cssText = "width:24px;height:24px";
-    if (task.face.length)
-      face.getContext("2d")?.putImageData(new ImageData(new Uint8ClampedArray(task.face), 48, 48), 0, 0);
+    const face = drawFace(task.face, 24);
     const name = task.name.slice(0, 32);
     const cursor = pageCursor(state.shadow, name, face, task.color, state.seats.size);
     state.seats.set(task.handle, { name, cursor, face, refs: new Map(), ids: new WeakMap(), next: task.from });
@@ -435,22 +432,6 @@ function press(el: HTMLElement) {
   el.dispatchEvent(new PointerEvent("pointerup", pointer));
   el.dispatchEvent(new MouseEvent("mouseup", at));
   el.click();
-}
-
-function fill(el: HTMLElement, text: string): string | undefined {
-  if (editor(el)) {
-    getSelection()?.selectAllChildren(el);
-    // The one way every rich text editor takes as typing. It keeps the page's own undo.
-    document.execCommand(text ? "insertText" : "delete", false, text);
-    const words = (s: string) => s.replace(/\s+/g, "");
-    return words(el.innerText).includes(words(text)) ? undefined : "The editor didn't take this text.";
-  }
-  if (!typed(el) || el.readOnly) return "Not an editable text field.";
-  const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-  Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, text);
-  if (el.value !== text) return "The field rejected this value.";
-  el.dispatchEvent(new InputEvent("input", { bubbles: true, composed: true, inputType: "insertText", data: text }));
-  el.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
 function choose(el: HTMLElement, text: string): string | undefined {

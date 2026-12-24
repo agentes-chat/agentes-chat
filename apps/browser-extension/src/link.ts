@@ -79,8 +79,18 @@ export function deviceApi({ server, token }: Credential, signal: AbortSignal) {
     chat: (agent: string) => call<ChatPage>(`chat/${agent}?limit=40`),
     say: (
       agent: string,
-      message: { body: string; clientId: string; pages: PageRef[]; team?: string[]; steer?: "now" },
+      message: {
+        body: string;
+        clientId: string;
+        pages: PageRef[];
+        team?: string[];
+        attachments?: string[];
+        steer?: "now";
+        draft?: boolean;
+      },
     ) => call<ChatMessage>(`chat/${agent}`, message),
+    file: (agent: string, file: { name: string; contentType: string; data: string }) =>
+      call<{ id: string; title: string }>(`chat/${agent}/files`, file),
     read: (agent: string) => call<void>(`chat/${agent}/read`, {}),
     stop: (agent: string, runId: string) => call<void>(`chat/${agent}/stop`, { runId }),
     decide: (agent: string, approvalId: string, decision: "approve" | "refuse") =>

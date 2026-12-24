@@ -306,6 +306,8 @@ main:has(> .chat) > .ac-notice {
   overflow-y: auto;
   padding: var(--space-4);
   overscroll-behavior: contain;
+  font-size: var(--text-base);
+  line-height: 1.45;
 }
 /* Few words stand at the foot, beside the composer they came from. */
 .log > :first-child {
@@ -473,6 +475,47 @@ main:has(> .chat) > .ac-notice {
   margin-top: var(--space-2);
   overflow-y: auto;
 }
+.card.foot {
+  margin-top: auto;
+}
+.card h2 p {
+  font: inherit;
+}
+.card .words {
+  max-height: 40dvh;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+.card .placed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.card .placed:empty {
+  display: none;
+}
+.card .pointed {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  color: var(--muted);
+}
+.pointed img {
+  display: block;
+  width: 104px;
+  height: 68px;
+  border-radius: 8px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.pointed ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  line-height: 1.45;
+}
 .choices {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -519,6 +562,7 @@ main:has(> .chat) > .ac-notice {
 }
 .team b,
 .rows b {
+  font-size: var(--text-base);
   font-weight: 600;
   line-height: 1.3;
 }

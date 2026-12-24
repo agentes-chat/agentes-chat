@@ -20,9 +20,11 @@ export interface OpenPage {
 /** Runs in the page: the selected words, and how much there is to fill. */
 const glance = () => ({
   selection: String(getSelection() ?? "").trim(),
-  fields: document.querySelectorAll(
-    "input:not([type=hidden],[type=submit],[type=button],[type=password],[type=search]),textarea,select",
-  ).length,
+  fields: [
+    ...document.querySelectorAll<HTMLElement>(
+      "input:not([type=hidden],[type=submit],[type=button],[type=password],[type=search]),textarea,select",
+    ),
+  ].filter((el) => el.checkVisibility()).length,
 });
 
 export function usePage(server: string) {
@@ -74,4 +76,31 @@ export function usePage(server: string) {
     };
   }, [server]);
   return page;
+}
+
+export type OpenTab = Pick<OpenPage, "tabId" | "origin" | "url" | "title" | "icon">;
+/** The other tabs of this window a message can be about too. Read again when another page comes to the front. */
+export function useOpenTabs(server: string, page: OpenPage | undefined) {
+  const [tabs, setTabs] = useState<OpenTab[]>([]);
+  const { key, title } = page ?? {};
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a page that arrives or names itself changes the list.
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const front = await currentTab();
+      const all = front ? await chrome.tabs.query({ windowId: front.windowId }) : [];
+      const found = all.flatMap((tab) => {
+        const url = allowedSite(tab.url, server);
+        if (tab.id === undefined || tab.id === front?.id || !url || tab.discarded) return [];
+        return [
+          { tabId: tab.id, origin: url.origin, url: url.href, title: tab.title || url.host, icon: tab.favIconUrl },
+        ];
+      });
+      if (live) setTabs(found);
+    })().catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [server, key, title]);
+  return tabs;
 }

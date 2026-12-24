@@ -11,7 +11,14 @@ export interface ChatMessage {
   body: string;
   clientId?: string | null;
   createdAt: string;
-  meta: { approvalId?: string; pages?: PageRef[]; team?: { id: string }[]; notice?: unknown; sealed?: unknown };
+  meta: {
+    approvalId?: string;
+    pages?: PageRef[];
+    team?: { id: string }[];
+    /** They asked for words to put in the field they are writing in. */
+    draft?: boolean;
+    artifacts?: { id: string; title: string }[];
+  };
   /** Drawn before the server has it. */
   sending?: "now" | "failed";
 }
@@ -90,6 +97,14 @@ const merge = (chat: Chat, message: ChatMessage): Chat => {
   const messages = [...rest, message].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   return { ...chat, messages };
 };
+
+/** One file, as the server takes it. */
+async function encoded(file: File) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let text = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return { name: file.name, contentType: file.type || "application/octet-stream", data: btoa(text) };
+}
 
 /**
  * The conversations with these agents, live. The page asks the server itself, with the browser's own credential: a
@@ -189,21 +204,23 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
 
   /**
    * One request, to one agent or to several at once, each in their own conversation. It shows at once, with the page
-   * it is about; `tabs` says what each agent calls that page's tab, once they are on it.
+   * it is about; `tabs` says what each agent calls each page's tab, once they are on it.
    */
   const send = useCallback(
-    async (
+    (
       to: string[],
       body: string,
       about: PageRef[],
-      tabs: Promise<(id: string) => string | undefined>,
-      extra: { steer?: "now" } = {},
+      tabs: Promise<(id: string) => (string | undefined)[]>,
+      { files = [], ...extra }: { steer?: "now"; draft?: boolean; files?: File[] } = {},
     ) => {
-      if (!api) return;
       const request = crypto.randomUUID();
+      if (!api) return { id: request, done: Promise.resolve() };
       const team = to.length > 1 ? to : undefined;
       const now = new Date().toISOString();
-      await Promise.all(
+      const names = files.map((file, n) => ({ id: `${request}-${n}`, title: file.name }));
+      const uploads = Promise.all(files.map(encoded));
+      const done = Promise.all(
         to.map(async (id, i) => {
           const clientId = team ? `${request}:${i}` : request;
           const draft: ChatMessage = {
@@ -212,7 +229,12 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
             body,
             clientId,
             createdAt: now,
-            meta: { pages: about, ...(team ? { team: team.map((other) => ({ id: other })) } : {}) },
+            meta: {
+              pages: about,
+              ...(team ? { team: team.map((other) => ({ id: other })) } : {}),
+              ...(names.length ? { artifacts: names } : {}),
+              ...(extra.draft ? { draft: true } : {}),
+            },
             sending: "now",
           };
           let first = false;
@@ -221,9 +243,12 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
             return { ...merge(chat, draft), since: Date.now(), tools: [] };
           });
           try {
-            const tab = (await tabs)(id);
-            const pages = tab ? about.map((page) => ({ ...page, tab })) : about;
-            const sent = await api.say(id, { body, clientId, pages, team, ...extra });
+            const [on, ready] = await Promise.all([tabs, uploads]);
+            const pages = about.map((page, n) => ({ ...page, tab: on(id)[n] }));
+            // Each conversation has its own copy, as a file attached in the app does.
+            const added = await Promise.all(ready.map((file) => api.file(id, file)));
+            const attachments = added.length ? added.map((file) => file.id) : undefined;
+            const sent = await api.say(id, { body, clientId, pages, team, attachments, ...extra });
             change(id, (chat) => merge(chat, sent));
             soon(id);
             // A first message makes the conversation, which the open connection doesn't know.
@@ -233,6 +258,7 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
           }
         }),
       );
+      return { id: request, done: done.then(() => {}) };
     },
     [api, change, soon],
   );

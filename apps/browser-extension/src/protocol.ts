@@ -93,6 +93,25 @@ export type Message =
   | { type: "decide"; id: string; allow: boolean }
   | { type: "pause"; paused: boolean };
 
+/** What the buttons beside selected words, and the browser's own right click, ask the panel for. */
+export type PageAct = "reply" | "ask" | "task";
+/** The panel to the page in front, over a port that lives while the panel is open (`tools.ts`). */
+export type ToPage =
+  | { type: "look"; color: string; face: number[]; acts: [PageAct, string][]; bar: boolean }
+  | { type: "pick"; on: boolean }
+  | { type: "unmark" }
+  /** `auto`: only where nothing of the person's is written. */
+  | { type: "put"; id: number; text: string; auto: boolean }
+  | { type: "undo"; id: number };
+export type FromPage =
+  | { type: "act"; act: PageAct; selection: string }
+  /** `view`: where it stands, as a CSS inset of what is in sight. None: a private field is there, so no picture goes. */
+  | { type: "picked"; element: { label: string; html: string }; view?: string }
+  | { type: "unpicked" }
+  /** Whether the person is in a field that takes the agent's words, and whether it holds anything. */
+  | { type: "field"; here: boolean; empty: boolean }
+  | { type: "done"; id: number; ok: boolean };
+
 /** What a page of the app asks through `bridge.ts`: who is there, and the panel, open on the person's click. */
 export type BridgeMessage = "hello" | "open" | "pairing-gesture";
 

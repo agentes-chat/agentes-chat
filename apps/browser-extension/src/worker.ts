@@ -6,6 +6,7 @@ import {
   type Credential,
   type Issue,
   type Message,
+  type PageAct,
   Problem,
   type Profile,
   type Prompt,
@@ -452,7 +453,32 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 chrome.tabs.onRemoved.addListener((id) => {
   for (const handle of current?.tabs.handlesOn(id) ?? []) void current?.handle({ type: "unshare", handle });
 });
-chrome.runtime.onInstalled.addListener(() => void chrome.tabs.query({}).then((tabs) => tabs.forEach(greet)));
+/** The browser's own right click: the panel's actions on the words selected, and a question about the page. */
+const MENU: [PageAct, "selection" | "page", string][] = [
+  ["reply", "selection", "reply"],
+  ["ask", "selection", "askThis"],
+  ["task", "selection", "toTask"],
+  ["ask", "page", "askPage"],
+];
+chrome.runtime.onInstalled.addListener(() => {
+  void chrome.tabs.query({}).then((tabs) => tabs.forEach(greet));
+  chrome.contextMenus.removeAll(() => {
+    for (const [act, context, name] of MENU)
+      chrome.contextMenus.create({
+        id: `${act}-${context}`,
+        contexts: [context],
+        title: chrome.i18n.getMessage(name),
+        documentUrlPatterns: ["http://*/*", "https://*/*"],
+      });
+  });
+});
+chrome.contextMenus.onClicked.addListener(({ menuItemId, selectionText }, tab) => {
+  const item = MENU.find(([act, context]) => `${act}-${context}` === menuItemId);
+  if (!item || tab?.id === undefined || tab.incognito) return;
+  openPanel(tab.windowId);
+  // The panel may not be there yet: it finds this when it opens, on that tab. A page's own words, never the page.
+  void chrome.storage.session.set({ offer: { act: item[0], selection: selectionText, tabId: tab.id, at: Date.now() } });
+});
 chrome.tabs.onUpdated.addListener((id, change, tab) => {
   if (change.url || change.status === "complete") greet(tab);
   if (change.status === "loading" || change.url) current?.cancelPromptForTab(id);

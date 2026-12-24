@@ -251,6 +251,23 @@ export function linkFor(command: BrowserCommand, el: HTMLElement) {
   }
 }
 
+/** Writes in a field as typing does, in place of what it holds. Says what went wrong, if anything did. */
+export function fill(el: HTMLElement, text: string): string | undefined {
+  if (editor(el)) {
+    getSelection()?.selectAllChildren(el);
+    // The one way every rich text editor takes as typing. It keeps the page's own undo.
+    document.execCommand(text ? "insertText" : "delete", false, text);
+    const words = (s: string) => s.replace(/\s+/g, "");
+    return words(el.innerText).includes(words(text)) ? undefined : "The editor didn't take this text.";
+  }
+  if (!typed(el) || el.readOnly) return "Not an editable text field.";
+  const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, text);
+  if (el.value !== text) return "The field rejected this value.";
+  el.dispatchEvent(new InputEvent("input", { bubbles: true, composed: true, inputType: "insertText", data: text }));
+  el.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
 const loose = (s: string) => s.normalize("NFKC").replace(/\s+/g, " ").toLowerCase();
 const plain = (s: string | null | undefined) => clean(s).normalize("NFKC").toLowerCase();
 
