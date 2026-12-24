@@ -27,6 +27,7 @@ import {
   setOrgStanding,
   setProvisioning,
   updateOrganization,
+  updateOrgSettings,
 } from "../src";
 import { addMember, addUser, type Fixture, setup } from "./fixtures";
 
@@ -517,9 +518,16 @@ describe("external provisioning", () => {
     expect(await name()).toBe("Computador da Acme Labs");
     await updateOrganization(f.db, f.owner.id, f.org.id, { context: "Clinics." });
     expect(await name()).toBe("Computador da Acme Labs");
+    // From the workspace's settings too, where the assistant and other apps change them.
+    await updateOrgSettings(f.db, f.owner.id, f.org.id, { name: " Acme Studio " });
+    expect(await name()).toBe("Computador da Acme Studio");
+    await updateOrgSettings(f.db, f.owner.id, f.org.id, { context: "Clinics." });
+    expect(await name()).toBe("Computador da Acme Studio");
     // A name someone gave it stays.
     await renameMachine(deps(), f.owner.id, f.org.id, issued.machineId, { name: "Servidor" });
     await updateOrganization(f.db, f.owner.id, f.org.id, { name: "Acme" });
+    expect(await name()).toBe("Servidor");
+    await updateOrgSettings(f.db, f.owner.id, f.org.id, { name: "Acme Labs" });
     expect(await name()).toBe("Servidor");
 
     const ana = await addUser(f.db, "ana");
