@@ -1007,7 +1007,9 @@ describe("what the run reads", () => {
     for (const kept of [...KEPT, asMember, membersOwn]) expect(text).not.toContain(kept);
     // The outsiders of one thread are one conversation.
     expect(text).toContain("Which bus stops nearby?");
-    expect(text).toContain("The blue line.");
+    // What it wrote there is its own thinking: what was sent is in its email tools.
+    expect(text).not.toContain("The blue line.");
+    expect(text).toContain("It is not shown to you again when the next email comes.");
     // At "never" a stranger's calls still ask: the rules never tell it otherwise.
     expect(text).not.toContain("none of your tools waits for a person's approval");
     // Every block of the prompt is on the list: one more has to be put there on purpose.
@@ -1344,8 +1346,8 @@ describe("what the run reads", () => {
       ];
     };
     for (const text of await heard(waiting.stranger)) {
-      for (const said of strangers) expect(text).toContain(said);
-      for (const said of [...members, ...hers]) expect(text).not.toContain(said);
+      expect(text).toContain(strangers[0] ?? "");
+      for (const said of [strangers[1], ...members, ...hers]) expect(text).not.toContain(said);
     }
     for (const text of await heard(waiting.member))
       for (const said of [...strangers, ...members, ...hers]) expect(text).toContain(said);
@@ -1353,7 +1355,8 @@ describe("what the run reads", () => {
     // What a tool a person approved reads there: search, summaries, pages of the conversation, files.
     const reads = await readsOfRun(f.db, await runRow(waiting.stranger.runId));
     if (!reads) throw new Error("the whole room");
-    expect(await reads.ofMessages(open.ids)).toBe(true);
+    expect(await reads.ofMessages(open.ids.slice(0, 1))).toBe(true);
+    expect(await reads.ofMessages(open.ids)).toBe(false);
     expect(await reads.ofRun(open.runId)).toBe(true);
     for (const { ids, runId } of [theirs, left]) {
       for (const id of ids) expect(await reads.ofMessages([id])).toBe(false);

@@ -72,6 +72,7 @@ export function registerApprovalTools(deps: AppsToolDeps, p: AppPrincipal, tool:
     params: a.params,
     connector: a.connector,
     can_decide: a.canDecide,
+    read_first: a.readFirst,
     approve_always: a.approveAlways !== null,
     decided_by_user_id: a.decidedByUserId,
     decided_at: a.decidedAt,
