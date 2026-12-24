@@ -3473,6 +3473,10 @@
       "workspace_accent_default": "워크스페이스 강조 색상을 기본값으로 되돌리기",
       "usage_limits": "사람들의 월간 AI 지출 한도 변경",
       "sandbox_settings": "워크스페이스 코드 샌드박스 변경",
+      "set_email_domain_add": "에이전트 이메일용 도메인 <b>{{name}}</b> 요청",
+      "set_email_domain_use": "에이전트 이메일 주소를 <b>{{name}}</b> 도메인으로 옮기기",
+      "set_email_domain_stop": "에이전트 이메일 주소를 <b>{{name}}</b> 도메인에서 빼기",
+      "set_email_domain_remove": "도메인 <b>{{name}}</b> 제거 및 받은편지함 영구 삭제",
       "computer_rename": "컴퓨터 <b>{{name}}</b> 이름 변경",
       "computer_pause": "컴퓨터 <b>{{name}}</b> 일시 중지",
       "computer_resume": "컴퓨터 <b>{{name}}</b> 다시 시작",
@@ -4482,6 +4486,10 @@
       "changed_workspace_accent_default": "워크스페이스 강조 색상을 기본값으로 되돌렸어요",
       "changed_usage_limits": "사람들의 월간 AI 지출 한도를 변경했어요",
       "changed_sandbox_settings": "워크스페이스 코드 샌드박스를 변경했어요",
+      "changed_set_email_domain_add": "에이전트 이메일용 도메인 <b>{{name}}</b> 추가했어요",
+      "changed_set_email_domain_use": "에이전트 이메일 주소를 <b>{{name}}</b> 도메인으로 옮겼어요",
+      "changed_set_email_domain_stop": "에이전트 이메일 주소를 <b>{{name}}</b> 도메인에서 뺐어요",
+      "changed_set_email_domain_remove": "도메인 <b>{{name}}</b> 및 받은편지함을 제거했어요",
       "changed_computer_rename": "컴퓨터 <b>{{name}}</b> 이름을 바꿨어요",
       "changed_computer_pause": "컴퓨터 <b>{{name}}</b>을(를) 일시 중지했어요",
       "changed_computer_resume": "컴퓨터 <b>{{name}}</b>을(를) 다시 시작했어요",
@@ -17383,6 +17391,14 @@
       "conflict": "지금은 할 수 없어요. 새로고침하고 다시 시도해 주세요.",
       "computer": "컴퓨터가 지금은 이 일을 하지 못했어요. 켜져 있는지 확인하고 다시 시도해 주세요."
     },
+    "emailDomain": {
+      "invalid": "example.com처럼 가지고 있는 도메인을 입력하세요.",
+      "taken": "이 도메인은 여기서 쓸 수 없어요.",
+      "hasEmail": "이 도메인의 이메일은 이미 다른 곳으로 가요. 대신 {{suggestion}} 도메인을 쓰세요.",
+      "exists": "이 워크스페이스에는 이미 {{domain}} 도메인이 있어요. 먼저 제거하세요.",
+      "notReady": "도메인의 레코드가 아직 다 있지 않아요.",
+      "limit": "오늘은 새 도메인을 더 추가할 수 없어요. 내일 다시 시도하세요."
+    },
     "codeSession": {
       "noComputer": "이 에이전트는 아직 컴퓨터가 없어요. 함께 코딩하려면 에이전트 설정에서 컴퓨터를 지정하세요.",
       "cannotCode": "이 에이전트는 자기 컴퓨터에서 코딩할 수 없어요. 설정에서 코딩 앱을 지정하거나, 그 컴퓨터에서 코드를 실행할 수 있게 해 주세요.",
@@ -18292,6 +18308,13 @@
     "renameTitle": "기기 이름 바꾸기",
     "name": "이름",
     "nameHelp": "사람과 에이전트에게 이 이름으로 보여요.",
+    "description": {
+      "title": "설명",
+      "hint": "용도를 적어 두면 에이전트가 알맞은 기기를 고릅니다. 에이전트는 이를 설명으로만 읽고 지시로 받아들이지 않습니다.",
+      "none": "설명 없음",
+      "placeholder": "예: 테스트 서버, 테스트 앱 전용",
+      "saved": "설명을 저장했습니다."
+    },
     "remove": "삭제",
     "removeTitle": "{{name}}을(를) 삭제할까요?",
     "removeText": "에이전트가 더 이상 사용하지 않아요. 다시 연결하려면 새 링크가 필요해요.",
