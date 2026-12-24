@@ -69,7 +69,10 @@ const AGENTS_ONLY =
  * person who asked (`byUserId`), whom the apps name on it ("on behalf of …") so a reader never takes it for the agent's own
  * words to them. What they said stays where they said it.
  */
-const origin = (ctx: ToolContext, byUserId: string | null) => ({
+export const dmOrigin = (
+  ctx: Pick<ToolContext, "channelId" | "triggerMessageId" | "threadRootId">,
+  byUserId: string | null,
+) => ({
   fromChannelId: ctx.channelId,
   fromMessageId: ctx.triggerMessageId,
   fromThreadId: ctx.threadRootId,
@@ -482,7 +485,7 @@ export function createChatToolSource(deps: {
               ...(files.length > 0 ? { artifacts: files } : {}),
               // Kept as `send_gif` keeps it: no URL, and its title never reaches the model (ADR 0091 §6).
               ...(gif ? { media: gif } : {}),
-              ...(asReply ? {} : { postedFrom: origin(ctx, requester) }),
+              ...(asReply ? {} : { postedFrom: dmOrigin(ctx, requester) }),
               ...(unreached.length > 0 ? { unreachedAgents: unreached } : {}),
               ...(missed.length > 0 ? { unreachedPeople: missed } : {}),
               ...((await runReadOutsideById(ctx.db, ctx.orgId, ctx.runId)) ? { readOutside: true } : {}),
@@ -665,7 +668,7 @@ export function createChatToolSource(deps: {
               // Kept as `send_gif` keeps it: no URL, and its title never reaches the model (ADR 0091 §6).
               ...(gif ? { media: gif } : {}),
               // Sent to the person who asked: nobody else to name.
-              agentDm: origin(ctx, requester === to.userId ? null : requester),
+              agentDm: dmOrigin(ctx, requester === to.userId ? null : requester),
               ...(unreached.length > 0 ? { unreachedAgents: unreached } : {}),
               ...(missed.length > 0 ? { unreachedPeople: missed } : {}),
               ...(readOutside ? { readOutside: true } : {}),

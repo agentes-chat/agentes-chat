@@ -539,6 +539,8 @@ export interface CallRing {
   channelId?: string;
   kind: CallKind;
   from: { kind: CallParticipantKind; id: string; name: string; image: string | null };
+  /** Why, in my language: one line, when an agent calls. */
+  reason?: string;
   /** When it stops by itself (ISO). */
   endsAt: string;
 }

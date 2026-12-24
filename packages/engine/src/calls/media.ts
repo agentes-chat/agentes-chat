@@ -1,6 +1,7 @@
 import { type MediaInput, VoiceServiceError } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
 import { ConflictError, ForbiddenError, ValidationError } from "../errors";
+import { followAgentRing } from "./agent-rings";
 import {
   type CallsDeps,
   callHere,
@@ -55,7 +56,10 @@ export async function callMediaStep(
     publish: meeting ? WATCH_ONLY : PERSON_PUBLISH,
     request,
   });
-  if (answer.op === "open") await personSeated(deps, call, userId);
+  if (answer.op === "open") {
+    await personSeated(deps, call, userId);
+    if (call.agentRing) await followAgentRing(deps, call.id);
+  }
   if (answer.op === "state") await clearGone(deps, call, people, answer.members, seatedBy);
   return answer;
 }

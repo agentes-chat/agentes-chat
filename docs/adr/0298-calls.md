@@ -2,8 +2,8 @@
 
 - Status: Proposed
 - Date: 2026-12-12
-- Code: `packages/engine/src/calls/` (`calls.ts` start, join, ring, agents, idle end; `recap.ts` recap card and its
-  tasks; `bridge.ts` what the voice service reports and asks; `tools.ts` `read_call_transcript`), tables in
+- Code: `packages/engine/src/calls/` (`calls.ts` start, join, ring, agents, idle end; `agent-rings.ts` an agent
+  calling a person; `recap.ts` recap card and its tasks; `bridge.ts` what the voice service reports and asks; `tools.ts` `read_call_transcript`), tables in
   `packages/db/src/schema/calls.ts`, the voice-service adapter `packages/adapters/src/voice-service.ts`, app routes
   `apps/server/src/routes/app/calls.ts`, the voice bridge `apps/server/src/voice-bridge/app.ts`
 
@@ -94,7 +94,31 @@ a declined ring, a channel's call or a guest, whose conversation it isn't. It is
 words: a quiet notice (`call_missed`), so no unread, preview, search, notification or push comes of it (Activity's own
 `call_missed` says it), nobody quotes, answers or reacts to it, and agents read the bare fact (`missedCallText`), except
 one speaking in a call there, whose chat notes hold only what people typed. That notice has no `text`, so an app from
-before it shows the message's body, in the language of who missed the call. `meta.callMissed.from` may be an agent.
+before it shows the message's body, in the language of who missed the call.
+
+**An agent calls a person** (`agent-rings.ts`). One ring, no retry, always in their own direct conversation, kept on the
+call (`calls.agent_ring`), which `started_by_agent_id` names.
+
+- **On what ground.** They asked, in words of theirs the server finds: typed to that agent there or in their direct
+  conversation in the last 7 days (`ownTyped`, never a forwarded, relayed or deleted message), said to it in a call here,
+  or written in the routine that runs. With no such words it is urgent, and says so. Whom: the person the work is for;
+  someone else only in that person's words, told who asked; for a routine whoever made it; for work nobody asked for the
+  agent's owner. Never who may not talk to the agent, nor from what an outside app, an email or a confidential thread
+  started.
+- **How often.** Once for each matter, by any agent and whatever came of it (the message asked in, or the one the work
+  began with, else the reason's `signatureOf`). A routine's is each firing, three a day, and a decline closes that day.
+  Three a day they didn't ask for themselves and ten in all, for each person across agents and workspaces, under one
+  lock. From 22:00 to 8:00 on their clock, one urgent ring and none for somebody else. Only what rang counts.
+- **The agent comes in first**, and the ring starts after that, so an answer never meets silence. Before it no app lists
+  the call. It speaks on its own AI alone: with none for that person now, or no voice time left, or not in within 30 s, or
+  nothing of theirs that can ring, it doesn't ring, and what it had to say is left as a message, told as any it sends.
+- **Its first words** are the message it called with, given to the voice service once, as both are in; what is under a
+  line of `---` is written instead. What the call doesn't say whole goes to the chat.
+- **The end.** Its people alone keep such a call going. Missed or declined, it ends and leaves one ordinary message of
+  the agent's with those words and `meta.callMissed` (`from` the agent, `how`, `reason`, their own `words`), so an app
+  from before it shows what the agent wanted. It notifies nobody: a missed call has its notice, and a decline was seen.
+- **Who calls** is an agent in `call.ring`, `call.ringing`, `GET /calls/ringing`, the pushes and the missed call. `reason`
+  is optional there, in the person's language, written for a locked screen, and is those pushes' text.
 
 **Being called.** Nobody looks in a call before they can hear it. Someone called and not in yet, a person or an agent,
 rings on every device in it: their tile, their line in the people list, and nowhere counted. `callSeats`

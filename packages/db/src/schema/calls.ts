@@ -20,6 +20,31 @@ import { channels } from "./chat";
 import { artifacts } from "./storage";
 import { organizations } from "./tenancy";
 
+/** Why an agent called someone (ADR 0298, "An agent calls a person"): kept with the call, which is what its limits count. */
+export type AgentRing = {
+  /** Whom it called. */
+  personId: string;
+  /** One line, shown while it rings: read on a locked screen. */
+  reason: string;
+  /** What it says first, or leaves written when nobody hears it. */
+  message: string;
+  /** Who asked for the call in their own words; null: nobody did, the agent says it is urgent. */
+  askedBy: string | null;
+  /** Those words, only when they are the called person's own. */
+  words?: string;
+  /** What it is about: the message with those words, the one its work began with, `routine:<id>`, or `reason:<signature>`. */
+  matter: string;
+  /** The routine's firing it came from: one ring each. */
+  firing?: string;
+  runId: string;
+  /** Goes on the message left as it is on what `send_dm` sends. */
+  meta: Record<string, unknown>;
+  /** When it rang; absent: the agent isn't in the call yet, or never was. */
+  rungAt?: string;
+  /** When its first words were given to the call to say; absent: they are still to be left written. */
+  saidAt?: string;
+};
+
 /**
  * A call (ADR 0298): people and agents talking in a channel or DM, at most one live call per channel. The media goes
  * between the apps and the voice service; core keeps who is in it, when it last heard someone, and what it posted.
@@ -55,9 +80,14 @@ export const calls = pgTable(
     stageFileId: uuid().references(() => artifacts.id, { onDelete: "set null" }),
     /** When a guest last came in: what its agents heard and were asked before it is not for the guest. */
     freshAt: timestamp({ withTimezone: true }),
+    /** An agent called a person: why, and how far it got. `startedByAgentId` is that agent. */
+    agentRing: jsonb().$type<AgentRing>(),
   },
   (t) => [
     uniqueIndex("calls_one_live").on(t.channelId).where(sql`${t.state} = 'live'`),
+    index("calls_agent_ring")
+      .on(sql`(${t.agentRing}->>'personId')`, t.startedAt)
+      .where(sql`${t.agentRing} is not null`),
     index().on(t.orgId, t.state),
     unique().on(t.orgId, t.id),
     foreignKey({ columns: [t.orgId, t.channelId], foreignColumns: [channels.orgId, channels.id] }).onDelete("cascade"),

@@ -1137,6 +1137,7 @@ export function buildEngine(o: EngineOptions) {
         db,
         pubsub: adapters.pubsub,
         voice: adapters.voice,
+        presence: adapters.presence,
         hub: machineHub,
         gateway,
         replyModel: (orgId) => smallModelFor({ db, gateway }, orgId, smallModels),

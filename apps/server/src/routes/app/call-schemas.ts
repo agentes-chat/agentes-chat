@@ -284,6 +284,9 @@ const CallRing = z
     channelId: z.uuid().optional().openapi({ description: "Absent for a guest: the conversation isn't theirs." }),
     kind: z.enum(["dm", "channel"]),
     from: z.object({ kind: Who, id: z.string().max(64), name: z.string(), image: z.string().nullable() }),
+    reason: z.string().optional().openapi({
+      description: "Why, in the person's language: one line under the caller's name. Only when an agent calls.",
+    }),
     endsAt: Iso.openapi({ description: "When it stops by itself, unanswered." }),
   })
   .openapi("CallRing");

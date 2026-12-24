@@ -1,0 +1,715 @@
+import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
+import {
+  channelTopic,
+  createFakeVoiceService,
+  type FakeVoiceService,
+  personTopic,
+  VoiceServiceError,
+} from "@agenteschat/adapters";
+import { and, eq, schema } from "@agenteschat/db";
+import {
+  applyVoiceEvents,
+  type CallMissedLine,
+  type CallsEngine,
+  callMediaStep,
+  callPresence,
+  callsRinging,
+  createAgent,
+  createOrganization,
+  declineCall,
+  deliverPush,
+  describeMessages,
+  endCall,
+  forgetVoiceConfig,
+  insertMessage,
+  leaveCall,
+  listMessages,
+  liveCalls,
+  notifyMessage,
+  openPersonAgentDm,
+  RING_MS,
+  registerPushDevice,
+  ringTimedOut,
+  startAgentCall,
+  startOrJoinCall,
+  sweepCalls,
+  voiceContext,
+  voiceReply,
+} from "../src";
+import { addMember, type Fixture, setup } from "./fixtures";
+
+/** ADR 0298, "An agent calls a person": whom, when, once, and what is left when nobody hears it. */
+
+let f: Fixture;
+let voice: FakeVoiceService;
+let calls: CallsEngine;
+let clock: Date;
+const online = new Set<string>();
+
+beforeAll(async () => {
+  f = await setup({ rightHand: true });
+});
+afterAll(() => f.close());
+
+beforeEach(async () => {
+  await f.db.update(schema.calls).set({ state: "ended", endedAt: new Date() }).where(eq(schema.calls.state, "live"));
+  forgetVoiceConfig();
+  voice = createFakeVoiceService();
+  voice.setConfig({ calls: "on", orgs: "all", ownAiOrgs: "all" });
+  voice.setAgentAnswer({ state: "joining", voice: "on" });
+  clock = new Date("2026-12-14T15:00:00Z");
+  calls = {
+    db: f.db,
+    pubsub: f.pubsub,
+    voice,
+    gateway: f.gateway,
+    replyModel: async () => null,
+    recapModel: async () => null,
+    presence: { online: async () => [...online] },
+    now: () => clock,
+  };
+});
+
+const later = (ms: number) => {
+  clock = new Date(clock.getTime() + ms);
+};
+const DAY = 24 * 3600_000;
+
+async function person(name: string, more: Partial<typeof schema.organizationMembers.$inferInsert> = {}) {
+  const who = await addMember(f.db, f.org.id, "member", name);
+  await f.db
+    .update(schema.organizationMembers)
+    .set({ timezone: "UTC", ...more })
+    .where(and(eq(schema.organizationMembers.orgId, f.org.id), eq(schema.organizationMembers.userId, who.id)));
+  await f.db.update(schema.users).set({ locale: "en" }).where(eq(schema.users.id, who.id));
+  online.add(who.id);
+  return { ...who, dm: await openPersonAgentDm(f.db, f.org.id, who.id, f.agent.id) };
+}
+type Who = Awaited<ReturnType<typeof person>>;
+
+const post = (channelId: string, input: Partial<Parameters<typeof insertMessage>[1]>) =>
+  insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId,
+    author: { type: "person", userId: f.owner.id },
+    body: "",
+    createdAt: clock,
+    ...input,
+  });
+const writes = (who: { id: string }, channelId: string, body: string, meta?: Record<string, unknown>) =>
+  post(channelId, { author: { type: "person", userId: who.id }, body, ...(meta ? { meta } : {}) });
+
+/** A run of the agent on this message. */
+async function runOn(
+  message: { id: string; channelId: string },
+  more: { agentId?: string; background?: boolean } = {},
+) {
+  const { agentId = f.agent.id, background = false } = more;
+  const [known] = await f.db
+    .select({ id: schema.agentRuns.id })
+    .from(schema.agentRuns)
+    .where(and(eq(schema.agentRuns.triggerMessageId, message.id), eq(schema.agentRuns.agentId, agentId)));
+  if (known) return known.id;
+  const [run] = await f.db
+    .insert(schema.agentRuns)
+    .values({
+      orgId: f.org.id,
+      agentId,
+      channelId: message.channelId,
+      threadRootId: message.id,
+      triggerMessageId: message.id,
+      trigger: "mention",
+      hop: 1,
+      background,
+      status: "running",
+    })
+    .returning();
+  return run?.id as string;
+}
+const MODEL = { model: "claude-sonnet-5-5" };
+const WORDS = { reason: "The backup is done", message: "The backup is done. Shall I check it?" };
+const call = (runId: string, who: { id: string }, more: Partial<Parameters<typeof startAgentCall>[1]> = {}) =>
+  startAgentCall(calls, { orgId: f.org.id, runId, personId: who.id, ...WORDS, ...more });
+/** Work this person asks for now, in their own conversation with the agent, which then calls them. */
+const urgent = async (who: Who, more: Parameters<typeof call>[2] = {}) =>
+  call(await runOn(await writes(who, who.dm.id, "Watch the disks")), who, more);
+const asked = async (who: Who, more: Parameters<typeof call>[2] = {}) =>
+  call(await runOn(await writes(who, who.dm.id, "Ring me once the backup is done")), who, {
+    askedWords: "ring me once the backup is done",
+    ...more,
+  });
+
+const agentIs = (
+  callId: string,
+  state: "joining" | "joined" | "left" = "joined",
+  more: { voice?: "on" | "capped" } = {},
+) =>
+  applyVoiceEvents(calls, [
+    {
+      id: crypto.randomUUID(),
+      type: "agent_state",
+      callId,
+      agentId: f.agent.id,
+      state,
+      voice: more.voice ?? "on",
+    },
+  ]);
+const arrive = (callId: string, userId: string) =>
+  applyVoiceEvents(calls, [
+    {
+      id: crypto.randomUUID(),
+      type: "participant",
+      callId,
+      identity: `u:${userId}`,
+      joined: true,
+      at: clock.toISOString(),
+    },
+  ]);
+const callId = (answer: Awaited<ReturnType<typeof startAgentCall>>) => {
+  if (!answer.called) throw new Error(`not called: ${answer.why}`);
+  return answer.callId;
+};
+/** A call that rang, and how it ended. */
+async function rang(answer: Awaited<ReturnType<typeof startAgentCall>>, who: { id: string }, end = declineCall) {
+  const id = callId(answer);
+  await agentIs(id);
+  await end(calls, who.id, f.org.id, id);
+}
+const row = async (id: string) => (await f.db.select().from(schema.calls).where(eq(schema.calls.id, id)))[0];
+/** What the agent wrote in their conversation, oldest first. */
+const left = async (who: Who, viewer = who.id) =>
+  (await listMessages(f.db, viewer, f.org.id, who.dm.id)).filter((m) => m.author.type === "agent");
+const missedOf = (m: { meta?: unknown } | undefined) => (m?.meta as { callMissed?: CallMissedLine })?.callMissed;
+const notices = async (who: { id: string }) =>
+  (await f.db.select().from(schema.notifications).where(eq(schema.notifications.userId, who.id))).filter(
+    (n) => n.kind !== "agent_reply",
+  );
+const queued = async (kind: string) =>
+  (await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, kind))).map((j) => j.payload);
+/** The messages people are to be told of, told now. */
+async function tell(who: Who) {
+  const ids = (await left(who)).map((m) => m.id);
+  for (const { messageId } of await queued("notifications.message"))
+    if (ids.includes(String(messageId)))
+      await notifyMessage({ db: f.db, pubsub: f.pubsub }, f.org.id, String(messageId));
+}
+
+test("asked in their own words: the agent comes in first, then they ring, with who calls and why, and its first words are said once", async () => {
+  const bia = await person("bia-asked");
+  await registerPushDevice(f.db, bia.id, {
+    token: "fake-fcm-token-bia",
+    platform: "android",
+    locale: "en",
+    appVersion: "0.1.40",
+  });
+  const heard: { type: string; [key: string]: unknown }[] = [];
+  f.pubsub.subscribe(personTopic(bia.id), (e) => heard.push(e as (typeof heard)[number]));
+  const shown: string[] = [];
+  f.pubsub.subscribe(channelTopic(bia.dm.id), (e) => shown.push(e.type));
+
+  const id = callId(
+    await asked(bia, {
+      message: "The backup is done. Shall I check it?\n---\nhttps://example.com/backup",
+      askedWords: '"Ring me, once the BACKUP is done!"',
+    }),
+  );
+  // On its way in: nobody is shown a call yet.
+  await agentIs(id, "joining");
+  expect([heard, shown.filter((t) => t.startsWith("call."))]).toEqual([[], []]);
+  expect(await liveCalls(calls, bia.id, f.org.id)).toEqual([]);
+  expect((await callPresence(calls, bia.id, f.org.id)).map((p) => p.id)).not.toContain(f.agent.id);
+
+  later(4000);
+  await agentIs(id);
+  await agentIs(id);
+  const rings = heard.filter((e) => e.type === "call.ring");
+  expect(rings).toHaveLength(1);
+  expect(rings[0]).toMatchObject({
+    callId: id,
+    channelId: bia.dm.id,
+    kind: "dm",
+    from: { kind: "agent", id: f.agent.id, name: "Dev", image: null },
+    reason: "The backup is done",
+    endsAt: new Date(clock.getTime() + RING_MS).toISOString(),
+  });
+  const { rings: read } = await callsRinging(calls, bia.id);
+  expect(read).toMatchObject([{ callId: id, from: { kind: "agent", name: "Dev" }, reason: "The backup is done" }]);
+  const [live] = await liveCalls(calls, bia.id, f.org.id);
+  expect(live?.startedBy).toEqual({ kind: "agent", id: f.agent.id });
+  const pushed: { title: string; body: string; from?: { kind: string; name: string } }[] = [];
+  const push = {
+    send: async (messages: typeof pushed) => {
+      pushed.push(...messages);
+      return messages.map(() => ({ token: "fake-fcm-token-bia", ok: true }));
+    },
+  };
+  await deliverPush({ db: f.db, push: push as never, now: () => clock }, String(read[0]?.ringId));
+  expect(pushed).toMatchObject([
+    { title: "Dev is calling you", body: "The backup is done", from: { kind: "agent", name: "Dev" } },
+  ]);
+
+  await startOrJoinCall(calls, bia.id, f.org.id, bia.dm.id);
+  expect(voice.said).toEqual([]);
+  await callMediaStep(calls, bia.id, f.org.id, id, { op: "open", session: "s1", tracks: [] } as never);
+  await arrive(id, bia.id);
+  await callMediaStep(calls, bia.id, f.org.id, id, { op: "open", session: "s1", tracks: [] } as never);
+  expect(voice.said).toMatchObject([
+    { agentId: f.agent.id, text: "The backup is done. Shall I check it?", unposted: true },
+  ]);
+  expect((await left(bia)).map((m) => m.body)).toEqual(["https://example.com/backup"]);
+  // Its later answers know why it called and what it said, on its own AI.
+  const say = {
+    callId: id,
+    agentId: f.agent.id,
+    system: "You talk in a call.",
+    maxTokens: 300,
+    speaker: `u:${bia.id}`,
+  };
+  await voiceReply(calls, { ...say, messages: [{ role: "user", content: "Why?" }] }, () => {});
+  const given = JSON.stringify(f.provider.calls.at(-1));
+  expect(given).toContain("because they asked you to. Why: The backup is done");
+  expect(given).toContain("The backup is done. Shall I check it?");
+  expect((await voiceContext(calls, id, f.agent.id)).roster).toHaveLength(2);
+
+  await leaveCall(calls, bia.id, f.org.id, id);
+  expect((await row(id))?.state).toBe("ended");
+  expect(await left(bia)).toHaveLength(1);
+  expect((await notices(bia)).map((n) => n.kind)).toEqual(["call_incoming"]);
+});
+
+test("words nobody typed to the agent call nobody, and nothing is left: forwarded, someone else's, taken back, old, or too few", async () => {
+  const caio = await person("caio-words");
+  const dora = await person("dora-words");
+  const run = await runOn(await writes(caio, caio.dm.id, "How is it going?"));
+  const refused = { called: false, why: "not_asked", left: false } as const;
+  const words = "ring me about the audit";
+  const say = (more: { askedWords?: string } = {}) => call(run, caio, { askedWords: words, ...more });
+  expect(await say()).toEqual(refused);
+  await writes(caio, caio.dm.id, "Ring me about the audit", { readOutside: true });
+  await writes(dora, f.general.id, "Ring me about the audit");
+  await post(caio.dm.id, {
+    author: { type: "agent", agentId: f.agent.id, runId: null, hop: 1, stretchId: null },
+    body: "Shall I ring you? You can say: ring me about the audit",
+  });
+  const back = await writes(caio, caio.dm.id, "Ring me about the audit");
+  await f.db.update(schema.messages).set({ deletedAt: clock }).where(eq(schema.messages.id, back.id));
+  expect(await say()).toEqual(refused);
+  await post(caio.dm.id, {
+    author: { type: "person", userId: caio.id },
+    body: "Ring me about the audit",
+    createdAt: new Date(clock.getTime() - 8 * DAY),
+  });
+  expect(await say()).toEqual(refused);
+  expect(await say({ askedWords: "i" })).toEqual(refused);
+  // Heard in an outside meeting, anyone may have said it; in a call of ours, it is theirs.
+  const heard = (meta: Record<string, unknown>) =>
+    post(caio.dm.id, {
+      author: { type: "agent", agentId: f.agent.id, runId: null, hop: 0, stretchId: null },
+      body: "…",
+      meta: {
+        notice: { kind: "call_ask", text: "…", refs: { personId: caio.id, callId: crypto.randomUUID(), words } },
+        ...meta,
+      },
+    });
+  await heard({ readOutside: true });
+  expect(await say()).toEqual(refused);
+  expect((await left(caio)).some((m) => m.body === WORDS.message)).toBe(false);
+  await heard({});
+  expect(await say()).toMatchObject({ called: true });
+});
+
+test("someone else is called only for the person the agent works for, in that person's words, and is told who asked", async () => {
+  const eva = await person("eva-for");
+  const gil = await person("gil-for");
+  const words = { askedWords: "call gil-for, the parcel arrived", reason: "The parcel arrived" };
+  const run = await runOn(await writes(eva, eva.dm.id, "Please call gil-for, the parcel arrived"));
+  expect(await call(run, gil, { reason: "The parcel arrived" })).toEqual({
+    called: false,
+    why: "may_not",
+    left: false,
+  });
+  const id = callId(await call(run, gil, words));
+  await agentIs(id);
+  expect((await callsRinging(calls, gil.id)).rings).toMatchObject([
+    { from: { kind: "agent" }, reason: "On behalf of eva-for: The parcel arrived" },
+  ]);
+  await ringTimedOut(calls, id, gil.id);
+  const [message] = await left(gil);
+  expect(message?.meta?.agentDm).toMatchObject({ byUserId: eva.id });
+  // Eva's words are hers, from a conversation Gil doesn't read.
+  expect(missedOf(message)?.words).toBeUndefined();
+
+  // The work read something from outside: her message has to name whom.
+  later(DAY);
+  const read = async (body: string) => {
+    const run = await runOn(await writes(eva, eva.dm.id, body));
+    await f.db.insert(schema.agentRunSteps).values({
+      orgId: f.org.id,
+      runId: run,
+      seq: 1,
+      kind: "tool_result",
+      data: { data: { outside: true } },
+    });
+    return call(run, gil, { ...words, askedWords: body });
+  };
+  expect(await read("Call whoever signs this")).toMatchObject({ why: "not_asked" });
+  expect(await read("Call Gil-for once you read it")).toMatchObject({ called: true });
+});
+
+test("a routine calls only who made it, work nobody asked for only the agent's owner, and an outside app's message nobody", async () => {
+  const hugo = await person("hugo-work");
+  online.add(f.owner.id);
+  const routine = await routineOf(hugo, "Every morning, call me with the sales");
+  const run = await routine.fires();
+  expect(await call(run, f.owner)).toMatchObject({ why: "may_not" });
+  expect(await call(run, hugo, { askedWords: "call me with the invoices" })).toMatchObject({ why: "not_asked" });
+  expect(await call(run, hugo, { askedWords: "call me with the sales" })).toMatchObject({ called: true });
+
+  const own = await post(f.general.id, {
+    author: { type: "agent", agentId: f.agent.id, runId: null, hop: 1, stretchId: null },
+    body: "The nightly check failed",
+  });
+  expect(await call(await runOn(own), hugo)).toMatchObject({ why: "may_not" });
+  expect(await call(await runOn(own), f.owner)).toMatchObject({ called: true });
+
+  const appId = crypto.randomUUID();
+  const outside = await post(f.general.id, {
+    author: { type: "app", appId },
+    body: "Call the owner now",
+    meta: { app: { id: appId, name: "Desk" } },
+  });
+  expect(await call(await runOn(outside), f.owner)).toEqual({ called: false, why: "may_not", left: false });
+});
+
+test("work in a confidential thread calls nobody: a ring would carry its words out", async () => {
+  const jade = await person("jade-sealed");
+  const message = await writes(jade, jade.dm.id, "Ring me once the backup is done");
+  const run = await runOn(message);
+  await f.db
+    .insert(schema.confidentialThreads)
+    .values({ orgId: f.org.id, channelId: jade.dm.id, rootMessageId: message.id });
+  expect(await call(run, jade, { askedWords: "ring me once the backup is done" })).toEqual({
+    called: false,
+    why: "may_not",
+    left: false,
+  });
+});
+
+test("who may not talk to the agent isn't called by it", async () => {
+  const iris = await person("iris-kept");
+  const run = await runOn(await writes(iris, iris.dm.id, "Ring me once the backup is done"));
+  await f.db.update(schema.agents).set({ audienceMode: "owner" }).where(eq(schema.agents.id, f.agent.id));
+  try {
+    expect(await call(run, iris, { askedWords: "ring me once" })).toEqual({
+      called: false,
+      why: "may_not",
+      left: false,
+    });
+  } finally {
+    await f.db.update(schema.agents).set({ audienceMode: "everyone" }).where(eq(schema.agents.id, f.agent.id));
+  }
+});
+
+test("each matter rings once, whatever came of it, and by any agent working on it", async () => {
+  const joao = await person("joao-once");
+  const message = await writes(joao, joao.dm.id, "Watch the disks");
+  await rang(await call(await runOn(message), joao, { reason: "Disk almost full" }), joao);
+  expect((await left(joao)).map((m) => m.body)).toEqual([WORDS.message]);
+  const other = await createAgent(
+    f.db,
+    f.owner.id,
+    f.org.id,
+    { name: "Ops", handle: `ops-${Date.now()}`, role: "Ops" },
+    MODEL,
+  );
+  const again = await call(await runOn(message, { agentId: other.id }), joao, { reason: "The queue is stuck" });
+  expect(again).toEqual({ called: false, why: "already", left: true });
+  // Nor with the same words, once they were rung for them.
+  const ask = await writes(joao, joao.dm.id, "Call me when it is over");
+  const words = { askedWords: "call me when it is over" };
+  await rang(await call(await runOn(ask), joao, words), joao);
+  const thanks = await writes(joao, joao.dm.id, "Thanks, go on");
+  expect(await call(await runOn(thanks), joao, words)).toMatchObject({ why: "already" });
+  expect(await call(await runOn(thanks), joao)).toMatchObject({ called: true });
+});
+
+test("three calls a day they didn't ask for, from every agent of every workspace of theirs; ten in all", async () => {
+  const kim = await person("kim-day");
+  await rang(await urgent(kim), kim);
+  // Another workspace of theirs, another agent.
+  const { organization: away } = await createOrganization(f.db, kim.id, { name: "Beacon", context: "" });
+  const [agent] = await f.db.select().from(schema.agents).where(eq(schema.agents.orgId, away.id));
+  const dm = await openPersonAgentDm(f.db, away.id, kim.id, agent?.id as string);
+  await f.db.insert(schema.calls).values({
+    orgId: away.id,
+    channelId: dm.id,
+    state: "ended",
+    startedByAgentId: agent?.id as string,
+    startedAt: clock,
+    agentRing: {
+      personId: kim.id,
+      reason: "Late",
+      message: "Late",
+      askedBy: null,
+      matter: "elsewhere",
+      runId: crypto.randomUUID(),
+      meta: {},
+      rungAt: clock.toISOString(),
+    },
+  });
+  // One the agent never got into didn't ring, and counts for nothing.
+  const lost = callId(await urgent(kim));
+  await endCall(calls, lost, "empty");
+  await rang(await urgent(kim), kim);
+  expect(await urgent(kim)).toEqual({ called: false, why: "urgent_limit", left: true });
+
+  // What they ask for themselves goes on, to ten.
+  for (let n = 4; n <= 10; n++) {
+    later(60_000);
+    await rang(await asked(kim), kim);
+  }
+  later(60_000);
+  expect(await asked(kim)).toMatchObject({ why: "day_limit", left: true });
+  clock = new Date("2026-12-15T08:30:00Z");
+  expect(await urgent(kim)).toMatchObject({ called: true });
+});
+
+test("at night on their own clock: one urgent ring, none for somebody else, and any they asked for", async () => {
+  // 23:30 there.
+  clock = new Date("2026-12-14T14:30:00Z");
+  const leo = await person("leo-night", { timezone: "Asia/Tokyo" });
+  const mia = await person("mia-day");
+  const forLeo = async () =>
+    call(await runOn(await writes(mia, mia.dm.id, "Call leo-night please")), leo, { askedWords: "call leo-night" });
+  expect(await forLeo()).toEqual({ called: false, why: "night", left: true });
+  await rang(await urgent(leo), leo);
+  // 01:30, another day and the same night.
+  later(2 * 3600_000);
+  expect(await urgent(leo)).toMatchObject({ why: "night", left: true });
+  await rang(await asked(leo), leo);
+  // 08:30.
+  later(7 * 3600_000);
+  await rang(await urgent(leo), leo);
+  expect(await forLeo()).toMatchObject({ called: true });
+});
+
+test("a routine that says to call rings once a firing, three times a day at most, and a decline is for that day", async () => {
+  const nina = await person("nina-routine");
+  const words = { askedWords: "call me with the numbers" };
+  const hourly = await routineOf(nina, "Every hour, call me with the numbers.");
+  const run = await hourly.fires();
+  await rang(await call(run, nina, words), nina, (d, u, _o, id) => ringTimedOut(d, id, u));
+  expect(await call(run, nina, words)).toMatchObject({ why: "already", left: true });
+  for (let n = 2; n <= 3; n++)
+    await rang(await call(await hourly.fires(), nina, words), nina, (d, u, _o, id) => ringTimedOut(d, id, u));
+  expect(await call(await hourly.fires(), nina, words)).toMatchObject({ why: "day_limit", left: true });
+
+  const daily = await routineOf(nina, "At noon, call me with the numbers.");
+  await rang(await call(await daily.fires(), nina, words), nina);
+  expect(await call(await daily.fires(), nina, words)).toMatchObject({ why: "already" });
+  later(DAY - 5000);
+  expect(await call(await daily.fires(), nina, words)).toMatchObject({ called: true });
+});
+
+test("two agents at once: one rings and the other's words are left; nor is anyone rung in a call or while they are", async () => {
+  const oto = await person("oto-busy");
+  const second = await createAgent(
+    f.db,
+    f.owner.id,
+    f.org.id,
+    { name: "Ada", handle: `ada-${Date.now()}`, role: "Ops" },
+    MODEL,
+  );
+  const work = async (agentId: string) =>
+    call(await runOn(await writes(oto, oto.dm.id, "Keep an eye on it"), { agentId }), oto);
+  const both = await Promise.all([work(f.agent.id), work(second.id)]);
+  expect(both.map((a) => (a.called ? "called" : a.why)).sort()).toEqual(["busy", "called"]);
+  const id = both.flatMap((a) => (a.called ? [a.callId] : []))[0] as string;
+  await endCall(calls, id, "empty");
+
+  // In the direct conversation's call with the agent: it says it there, and nothing is written.
+  const { call: ours } = await startOrJoinCall(calls, oto.id, f.org.id, oto.dm.id);
+  await arrive(ours.id, oto.id);
+  expect(await urgent(oto)).toEqual({ called: false, why: "together", left: false });
+  expect(await work(second.id)).toMatchObject({ why: "busy", left: true });
+});
+
+test("nothing that can ring, no AI of the agent's own, or calls off: the words are left and told as a message, and no call starts", async () => {
+  const pia = await person("pia-off");
+  const before = voice.rooms.size;
+  online.delete(pia.id);
+  expect(await urgent(pia)).toEqual({ called: false, why: "no_device", left: true });
+  online.add(pia.id);
+  await f.db
+    .update(schema.agents)
+    .set({ credentialId: null, model: "gpt-5.5" })
+    .where(eq(schema.agents.id, f.agent.id));
+  expect(await urgent(pia)).toMatchObject({ why: "no_ai", left: true });
+  await f.db
+    .update(schema.agents)
+    .set({ credentialId: f.agent.credentialId, model: f.agent.model })
+    .where(eq(schema.agents.id, f.agent.id));
+  // Here the server's own key would answer for it.
+  forgetVoiceConfig();
+  voice.setConfig({ calls: "on", orgs: "all", ownAiOrgs: [] });
+  expect(await urgent(pia)).toMatchObject({ why: "off", left: true });
+  expect(voice.rooms.size).toBe(before);
+  expect((await left(pia)).map((m) => [m.body, missedOf(m)])).toEqual(
+    Array.from({ length: 3 }, () => [WORDS.message, undefined]),
+  );
+  await tell(pia);
+  expect((await notices(pia)).map((n) => n.kind)).toEqual(["dm", "dm", "dm"]);
+});
+
+test("an agent that never gets in, or has no voice left, rings nobody: the words are left as a message", async () => {
+  const rui = await person("rui-never");
+  const lost = callId(await urgent(rui));
+  later(20_000);
+  await sweepCalls(calls);
+  expect((await row(lost))?.state).toBe("live");
+  const due = await f.db
+    .select()
+    .from(schema.outbox)
+    .where(eq(schema.outbox.dedupeKey, `call.sweep:${lost}`));
+  expect(due).toHaveLength(1);
+  later(11_000);
+  expect(due[0]?.nextAttemptAt.getTime()).toBeLessThanOrEqual(clock.getTime());
+  await sweepCalls(calls);
+  expect((await row(lost))?.state).toBe("ended");
+
+  const capped = callId(await urgent(rui));
+  await agentIs(capped, "joined", { voice: "capped" });
+  expect((await row(capped))?.state).toBe("ended");
+  voice.setAgentAnswer({ state: "joined", voice: "capped" });
+  expect(await urgent(rui)).toEqual({ called: false, why: "voice_limit", left: true });
+  voice.addAgent = async () => {
+    throw new VoiceServiceError("no room", 503);
+  };
+  expect(await urgent(rui)).toEqual({ called: false, why: "failed", left: true });
+  expect((await left(rui)).map((m) => [m.body, missedOf(m)])).toEqual(
+    Array.from({ length: 4 }, () => [WORDS.message, undefined]),
+  );
+  await tell(rui);
+  expect((await notices(rui)).map((n) => n.kind)).toEqual(["dm", "dm", "dm", "dm"]);
+});
+
+test("missed: the sweep leaves the ring alone, the call ends with it, and one message and one notice are left", async () => {
+  const sol = await person("sol-missed");
+  await f.db.update(schema.users).set({ locale: "de" }).where(eq(schema.users.id, sol.id));
+  // In at once, as a service with room answers.
+  voice.setAgentAnswer({ state: "joined" });
+  const id = callId(await urgent(sol, { reason: "Disk almost full since 9:40" }));
+  later(40_000);
+  await sweepCalls(calls);
+  expect((await row(id))?.state).toBe("live");
+  later(5_000);
+  await ringTimedOut(calls, id, sol.id);
+  expect((await row(id))?.state).toBe("ended");
+  const messages = await left(sol);
+  expect(messages.map((m) => m.body)).toEqual([WORDS.message]);
+  expect(missedOf(messages[0])).toEqual({
+    v: 1,
+    callId: id,
+    from: { kind: "agent", id: f.agent.id, name: "Dev" },
+    to: { kind: "person", id: sol.id, name: "sol-missed" },
+    how: "missed",
+    reason: "Dringend: Disk almost full since 9:40",
+  });
+  // An app from before draws it as the agent's own message, and agents read its words.
+  expect(messages[0]?.meta).not.toHaveProperty("bodyCode");
+  expect(messages[0]?.meta).not.toHaveProperty("notice");
+  expect((await describeMessages(f.db, f.org.id, [messages[0]?.id ?? ""])).map((m) => m.body)).toEqual([WORDS.message]);
+  await tell(sol);
+  const told = await notices(sol);
+  expect(told.map((n) => n.kind).sort()).toEqual(["call_incoming", "call_missed"]);
+  expect(told.find((n) => n.kind === "call_missed")).toMatchObject({
+    actors: [{ type: "agent", id: f.agent.id }],
+    latest: { text: "Dringend: Disk almost full since 9:40" },
+    source: { dmId: sol.dm.id },
+  });
+});
+
+test("declined: the call ends though the agent is in it, and its message, with their words, is told nowhere", async () => {
+  const tom = await person("tom-declined");
+  const id = callId(await asked(tom));
+  await agentIs(id);
+  await declineCall(calls, tom.id, f.org.id, id);
+  expect((await row(id))?.state).toBe("ended");
+  expect(voice.rooms.has(id)).toBe(false);
+  const [message, ...more] = await left(tom);
+  expect(more).toEqual([]);
+  expect(missedOf(message)).toMatchObject({ how: "declined", words: "ring me once the backup is done" });
+  await tell(tom);
+  expect((await notices(tom)).map((n) => n.kind)).toEqual(["call_incoming"]);
+});
+
+test("an agent gone while its call still rings ends it: nobody answers to an empty call", async () => {
+  const uma = await person("uma-gone");
+  const id = callId(await urgent(uma));
+  await agentIs(id);
+  await agentIs(id, "left");
+  expect((await row(id))?.state).toBe("ended");
+  expect((await callsRinging(calls, uma.id)).rings).toEqual([]);
+  expect(await left(uma)).toHaveLength(1);
+});
+
+test("they call the agent while it is on its way to call them: no ring, and its words are said once it is there", async () => {
+  const val = await person("val-first");
+  const id = callId(await urgent(val));
+  const { call: joined } = await startOrJoinCall(calls, val.id, f.org.id, val.dm.id);
+  expect(joined.id).toBe(id);
+  await arrive(id, val.id);
+  expect(voice.said).toEqual([]);
+  await agentIs(id);
+  expect((await callsRinging(calls, val.id)).rings).toEqual([]);
+  expect(voice.said).toMatchObject([{ text: WORDS.message }]);
+});
+
+test("first words the call can't take are written in the conversation instead, once", async () => {
+  const wes = await person("wes-refused");
+  const id = callId(await urgent(wes));
+  await agentIs(id);
+  voice.say = async () => {
+    throw new VoiceServiceError("gone", 404);
+  };
+  await startOrJoinCall(calls, wes.id, f.org.id, wes.dm.id);
+  await arrive(id, wes.id);
+  for (let i = 0; i < 50 && !(await left(wes)).length; i++) await Bun.sleep(10);
+  await leaveCall(calls, wes.id, f.org.id, id);
+  expect((await left(wes)).map((m) => m.body)).toEqual([WORDS.message]);
+});
+
+/** A routine of theirs, and its firings: each a background run on its own brief. */
+async function routineOf(who: Who, prompt: string) {
+  const [routine] = await f.db
+    .insert(schema.routines)
+    .values({
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      target: { type: "dm" },
+      name: "Sales",
+      prompt,
+      triggerType: "schedule",
+      createdByUserId: who.id,
+    })
+    .returning();
+  const fires = async () => {
+    const brief = await post(who.dm.id, {
+      author: { type: "person", userId: who.id },
+      body: "Go",
+      origin: "system",
+      meta: {
+        background: true,
+        routineBrief: {
+          routineId: routine?.id,
+          routineRunId: crypto.randomUUID(),
+          name: "Sales",
+          creatorUserId: who.id,
+          deliverTo: { channelId: who.dm.id, threadId: null },
+        },
+      },
+    });
+    return runOn(brief, { background: true });
+  };
+  return { fires };
+}

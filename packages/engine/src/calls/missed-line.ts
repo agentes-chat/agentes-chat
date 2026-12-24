@@ -1,11 +1,15 @@
 import { and, type Executor, eq, isNull, schema } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
+import { splitAtRule } from "../format";
 import { insertMessageWithRuns, type MessageView, messageView } from "../messages";
+import { pushStrings } from "../push/messages";
 import { personLocale } from "../requester";
 import { personName } from "./calls";
 import type { CallMissedLine } from "./types";
 
-const { calls, callParticipants, channels, users } = schema;
+const { agents, calls, callParticipants, channels, users } = schema;
+
+type AgentRing = schema.AgentRing;
 
 /**
  * As a direct call ends, one line in its conversation when the person it rang never came in: nobody's words, stored as
@@ -61,4 +65,70 @@ export async function writeMissedLine(
     { startRuns: false, deliver: false, handled: true },
   );
   return messageView(message);
+}
+
+/** Why an agent calls someone, in their language: said to be urgent, for whoever asked it to, or just why. */
+export async function agentRingLine(db: Executor, ring: Pick<AgentRing, "personId" | "askedBy" | "reason">) {
+  const { personId, askedBy, reason } = ring;
+  if (askedBy === personId) return reason;
+  const strings = pushStrings(await personLocale(db, personId));
+  if (!askedBy) return strings.callUrgent(reason);
+  const by = await personName(db, askedBy);
+  return by ? `${strings.onBehalfOf(by)}: ${reason}` : reason;
+}
+
+/**
+ * What an agent called to say, written in its conversation with that person instead. `missed`: how its ring ended, which
+ * told them already, so the message notifies nobody (`quietForPeople`); with no ring it does, as any an agent sends them.
+ */
+export async function writeAgentWords(
+  db: Executor,
+  at: { orgId: string; channelId: string; agentId: string },
+  ring: Pick<AgentRing, "message" | "meta" | "runId">,
+  missed?: CallMissedLine,
+): Promise<MessageView> {
+  const { message } = await insertMessageWithRuns(
+    db,
+    {
+      orgId: at.orgId,
+      channelId: at.channelId,
+      author: { type: "agent", agentId: at.agentId, runId: ring.runId, hop: 1 },
+      body: splitAtRule(ring.message).filter(Boolean).join("\n\n"),
+      meta: { ...ring.meta, ...(missed ? { callMissed: missed } : {}) },
+    },
+    { startRuns: false, deliver: false, handled: true },
+  );
+  return messageView(message);
+}
+
+/** As a call an agent started ends without its first words given to it: they are left in the conversation, once. */
+export async function leaveAgentWords(
+  db: Executor,
+  call: Pick<typeof calls.$inferSelect, "id" | "orgId" | "channelId" | "startedByAgentId" | "agentRing">,
+): Promise<MessageView | null> {
+  const { agentRing: ring, startedByAgentId: agentId } = call;
+  if (!ring || ring.saidAt || !agentId) return null;
+  const [agent] = await db.select({ name: agents.name }).from(agents).where(eq(agents.id, agentId));
+  const [to] = await db
+    .select({ name: users.name, state: callParticipants.state, joinedAt: callParticipants.joinedAt })
+    .from(callParticipants)
+    .innerJoin(users, eq(users.id, callParticipants.userId))
+    .where(and(eq(callParticipants.callId, call.id), eq(callParticipants.userId, ring.personId)));
+  const how = !to?.joinedAt && (to?.state === "missed" || to?.state === "declined") ? to.state : null;
+  return writeAgentWords(
+    db,
+    { ...call, agentId },
+    ring,
+    how && to
+      ? {
+          v: 1,
+          callId: call.id,
+          from: { kind: "agent", id: agentId, name: agent?.name ?? "" },
+          to: { kind: "person", id: ring.personId, name: to.name },
+          how,
+          reason: await agentRingLine(db, ring),
+          ...(ring.words ? { words: ring.words } : {}),
+        }
+      : undefined,
+  );
 }
