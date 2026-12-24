@@ -1,8 +1,8 @@
 //! The Dock: the app is in it while one of its windows shows, and leaves it for the menu bar while it runs in the
-//! background (background.rs; the bundle is a regular app, so it can be kept in the Dock). Its badge shows how
-//! many notifications there are, and it bounces once when something new waits on the person while the app isn't in
-//! front. Windows shows a dot on the taskbar button (an overlay) and Linux the number on the launcher, where the
-//! desktop supports it.
+//! background (background.rs; the bundle is a regular app, so it can be kept in the Dock). Its badge shows what
+//! waits on the person (the number, or a dot when there is only unread), and it bounces once when something new
+//! waits while the app isn't in front. Windows shows the same on the taskbar button (an overlay dot) and Linux on the
+//! launcher, where the desktop supports it.
 
 use std::sync::Mutex;
 
@@ -17,18 +17,14 @@ pub struct Dock {
     last: Mutex<Option<(u32, u32)>>,
 }
 
-/// How many notifications the badge counts. One that waits may be unread too, so the two are never added.
-fn count(waiting: u32, unread: u32) -> u32 {
-    waiting.max(unread)
-}
-
-/// What the badge says: the count (9+ from 10), nothing at zero.
+/// What the badge says: the count (99+ past 99), a dot for unread only, nothing otherwise.
 #[cfg_attr(target_os = "linux", allow(dead_code))]
 pub fn label(waiting: u32, unread: u32) -> Option<String> {
-    match count(waiting, unread) {
-        0 => None,
-        n if n > 9 => Some("9+".into()),
-        n => Some(n.to_string()),
+    match (waiting, unread) {
+        (0, 0) => None,
+        (0, _) => Some("•".into()),
+        (n, _) if n > 99 => Some("99+".into()),
+        (n, _) => Some(n.to_string()),
     }
 }
 
@@ -74,7 +70,7 @@ pub fn set_badge(app: &AppHandle, waiting: u32, unread: u32) {
     #[cfg(target_os = "macos")]
     let _ = window.set_badge_label(label(waiting, unread));
     #[cfg(target_os = "linux")]
-    let _ = window.set_badge_count(Some(count(waiting, unread)).filter(|n| *n > 0).map(i64::from));
+    let _ = window.set_badge_count((waiting > 0).then_some(i64::from(waiting)));
     #[cfg(target_os = "windows")]
     let _ = window.set_overlay_icon(label(waiting, unread).map(|_| dot()));
     let in_front = app
@@ -93,10 +89,8 @@ mod tests {
     #[test]
     fn badge_labels() {
         assert_eq!(label(0, 0), None);
-        assert_eq!(label(0, 7), Some("7".into()));
-        assert_eq!(label(3, 0), Some("3".into()));
-        assert_eq!(label(3, 7), Some("7".into()));
-        assert_eq!(label(0, 9), Some("9".into()));
-        assert_eq!(label(10, 0), Some("9+".into()));
+        assert_eq!(label(0, 7), Some("•".into()));
+        assert_eq!(label(3, 7), Some("3".into()));
+        assert_eq!(label(120, 0), Some("99+".into()));
     }
 }
