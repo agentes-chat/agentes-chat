@@ -1,4 +1,5 @@
 import { usePinMessage, useResolveComment } from "@agenteschat/client";
+import { messageUsage, usageLine } from "@agenteschat/client/lib/chat";
 import {
   BlendMode,
   Canvas,
@@ -58,7 +59,7 @@ import {
 import { BarFade } from "@/ui/BarFade";
 import { withAlpha } from "@/ui/palette";
 import { RowPressable } from "@/ui/RowPressable";
-import { ANDROID_MENU_CORNER } from "@/ui/rhythm";
+import { ANDROID_MENU_CORNER, SPACE } from "@/ui/rhythm";
 import { useSaveAll } from "../../files/actions";
 import { useOrgId } from "../../shared/hooks";
 import { QUICK_REACTIONS } from "../logic";
@@ -240,7 +241,7 @@ function giveBack(
  * above and its menu under it need; a tap outside, Back or a pick closes it, and it lands back in its row.
  */
 export function HoldView({ held }: { held: Held }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { colors, scheme, reducedMotion, shadows } = useTheme();
   const insets = useSafeAreaInsets();
   const toast = useToast();
@@ -349,6 +350,8 @@ export function HoldView({ held }: { held: Held }) {
   });
   useEffect(() => () => settling.current.forEach(clearTimeout), []);
 
+  // The model, the tokens and who paid for a reply, as the web says behind its time.
+  const usage = m.author.type === "agent" ? messageUsage(m) : null;
   const actions = messageActionsOf(held.context, close, {
     t,
     orgId,
@@ -873,6 +876,7 @@ export function HoldView({ held }: { held: Held }) {
       {more && place && area ? (
         <MoreCard
           rows={moreRows}
+          foot={usage ? usageLine(t, i18n.language, usage) : null}
           title={t("mobile.chat.hold.more")}
           at={morePlace}
           widest={widest}
@@ -1157,6 +1161,7 @@ function MenuCard({
  */
 function MoreCard({
   rows,
+  foot,
   title,
   at,
   widest,
@@ -1168,6 +1173,8 @@ function MoreCard({
   onRun,
 }: {
   rows: Lit[];
+  /** A quiet line under the rows: what the reply spent. */
+  foot: string | null;
   title: string;
   at: { x: number; y: number } | null;
   widest: number;
@@ -1204,6 +1211,14 @@ function MoreCard({
           {rows.map((it) => (
             <MenuRow key={it.key} item={it} onPress={() => onRun(it.key)} />
           ))}
+          {foot ? (
+            <>
+              <Rule />
+              <Text variant="footnote" tone="muted" maxFontSizeMultiplier={CHROME_MAX_SCALE} style={styles.foot}>
+                {foot}
+              </Text>
+            </>
+          ) : null}
         </ScrollView>
       </MenuCard>
     </Animated.View>
@@ -1341,6 +1356,7 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   row: { flexDirection: "row", alignItems: "center" },
   label: { flexShrink: 1 },
+  foot: { paddingVertical: SPACE[2], paddingLeft: MENU.start, paddingRight: MENU.end },
   end: { marginStart: "auto" },
   strong: { fontWeight: "600" },
   preview: {
