@@ -495,7 +495,7 @@ export const thisMac = {
    * in a call. Only apps that say `callFloat`.
    */
   callFloat: (on: boolean) => invoke<unknown>({ kind: "callFloat", on }),
-  /** The Dock's badge: how many wait on the person, and unread (a dot when nothing waits). */
+  /** The Dock's badge: how many notifications wait on the person, and how many are unread. */
   badge: (waiting: number, unread: number) => invoke<unknown>({ kind: "badge", waiting, unread }),
   /** The Mac's Go menu: the person's organizations (⌘⌥1–9). */
   orgs: (orgs: { id: string; name: string }[]) => invoke<unknown>({ kind: "orgs", orgs }),
