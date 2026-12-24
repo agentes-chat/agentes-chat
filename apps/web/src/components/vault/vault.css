@@ -155,12 +155,22 @@ html:not([data-pointer]) .vlt-list .vlt-row:focus-visible {
 .vlt-row__chev {
   color: var(--faint);
 }
-/* A long name or address takes their columns, and they go under it, as on a narrow list. */
+/* A long name takes their columns, and the rest goes under it at the row's width, its lines on one edge: the tile never
+   owns a column beside them. */
 .vlt-row__text[data-long] {
-  grid-column: 2 / 5;
+  display: contents;
+}
+.vlt-row__text[data-long] > .vlt-row__name {
+  grid-area: 1 / 2 / auto / 5;
+}
+.vlt-row__text[data-long] > .vlt-row__sub {
+  grid-area: 2 / 1 / auto / -1;
+}
+.vlt-row__text[data-long] > .vlt-row__sub:empty {
+  display: none;
 }
 .vlt-row__text[data-long] + .vlt-row__meta {
-  grid-area: 2 / 1 / auto / -1;
+  grid-area: 3 / 1 / auto / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -174,7 +184,7 @@ html:not([data-pointer]) .vlt-list .vlt-row:focus-visible {
   .vlt-list .vlt-row {
     grid-template-columns: auto minmax(0, 1fr) auto;
   }
-  .vlt-row__text[data-long] {
+  .vlt-row__text[data-long] > .vlt-row__name {
     grid-column: 2;
   }
   .vlt-row__meta {

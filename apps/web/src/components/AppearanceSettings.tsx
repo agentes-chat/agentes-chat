@@ -76,7 +76,7 @@ function DeviceLook() {
             id="look-app-icon"
             lead={<AppIconPicture pick={icon} className="app-icon-pic--row" />}
             title={t("appIcon.title")}
-            status={iconName}
+            value={iconName}
             onOpen={() => setIconPicker(true)}
           />
         )}

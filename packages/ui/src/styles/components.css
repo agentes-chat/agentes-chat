@@ -16080,7 +16080,7 @@ html:not([data-pointer]) .ac-setrow--open:focus-visible {
 .ac-card__head + .ac-setrows {
   margin-top: 0;
 }
-.ac-setrows:has(+ .ac-card__foot) {
+.ac-setrows:has(+ :is(.ac-card__foot, .ac-disclosure)) {
   margin-bottom: calc(-1 * var(--space-3));
 }
 .ac-card:has(> .ac-setrows > :is(.ac-setrow--open, .ac-setrow--toggle)) {
@@ -17355,6 +17355,23 @@ html:not([data-pointer]) .ac-disclosure__summary:not(.ac-foldrow__head):focus-vi
   flex-direction: column;
   gap: var(--space-4);
   padding-top: var(--space-2);
+}
+/* After a card's settings rows, one of them: a row's height, and what it opens keeps the rows' rhythm to the card's
+   edges, its hovers inside the card's corners. */
+.ac-setrows + .ac-disclosure:last-child {
+  margin-bottom: calc(-1 * var(--card-py, var(--card-pad)));
+}
+.ac-setrows + .ac-disclosure > .ac-disclosure__summary {
+  min-height: calc(var(--control-h-sm) + 2 * var(--row-py));
+}
+.ac-setrows + .ac-disclosure > .ac-disclosure__body {
+  padding-top: 0;
+}
+.ac-disclosure__body > .ac-setrows {
+  margin-block: 0;
+}
+.ac-card:has(> .ac-setrows + .ac-disclosure) {
+  overflow: hidden;
 }
 /* A closed body still lays out when something measures it (content-visibility only skips painting), so its controls
    would read as spilling out of the row and its card; hidden, they are gone for good. */
