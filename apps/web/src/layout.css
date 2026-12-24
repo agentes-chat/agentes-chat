@@ -10398,6 +10398,8 @@ html:not([data-pointer]) .agp-chipbtn:focus-visible {
 .agp-copydialog .scope-row[data-off],
 .aa-detail .scope-row[data-off] {
   cursor: default;
+}
+:is(.agp-repogroup, .agp-copydialog, .aa-detail) .scope-row[data-off] > :is(.ac-avatar, .ac-icon) {
   opacity: 0.55;
 }
 /* "Todos os repositórios" on top of the list. */
@@ -13528,9 +13530,11 @@ html:not([data-pointer]) .store-item__open:focus-visible {
   line-height: 19px;
   color: var(--muted);
 }
-.store-item[data-soon] .connector-icon,
-.store-item[data-soon] .store-item__text b {
+.store-item[data-soon] .connector-icon {
   opacity: 0.55;
+}
+.store-item[data-soon] .store-item__text b {
+  color: var(--muted);
 }
 .store-state {
   font-size: var(--text-sm);

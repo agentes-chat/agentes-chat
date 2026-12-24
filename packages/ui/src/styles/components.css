@@ -9691,6 +9691,10 @@ article.ac-msg[data-bubble-face][data-bare]:is([data-run="end"], [data-run="solo
   color: color-mix(in srgb, currentColor 72%, transparent);
   user-select: none;
 }
+/* On a full color, some accents leave no room under the words' own contrast: the small size alone is quiet there. */
+.ac-msg[data-tone="strong"] .ac-msg__text > .ac-msg__in-time {
+  color: inherit;
+}
 /* Under a picture or a file with no bubble to hold it (`MessageTimeUnder`), a line of its own, nearer to it than to
    the turn's next row. */
 .ac-msg__stamp:has(> .ac-msg__in-time) {
