@@ -4,6 +4,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import { ApiError, type WikiGraph } from "@agenteschat/client";
+import { formatShortDate } from "@agenteschat/client/lib/format";
 import {
   labelWidth,
   outlineOf,
@@ -404,6 +405,8 @@ describe("the wiki", () => {
     await settle(6);
     expect(document.body.textContent).toContain("Páginas apagadas ficam aqui por 30 dias e depois somem.");
     const row = screen().getByText("Deploy").closest("li") as HTMLElement;
+    const gone = new Date(Date.now() + 30 * 86_400_000).toISOString();
+    expect(row.textContent).toContain(` · some em ${formatShortDate("pt-BR", gone)}`);
     await click(within(row).getByRole("button", { name: "Restaurar" }));
     await settle(6);
     expect(document.body.textContent).toContain("1 página restaurada.");
