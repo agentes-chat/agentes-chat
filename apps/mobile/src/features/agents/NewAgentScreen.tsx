@@ -48,6 +48,7 @@ import {
 import { addsAgentsTo, can } from "@agenteschat/client/lib/permissions";
 import { modelChoices, usableModels } from "@agenteschat/client/lib/providers";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
+import { mailLocalPart } from "@agenteschat/tokens/names";
 import { useNavigation } from "expo-router";
 import { HeaderHeightContext } from "expo-router/react-navigation";
 import { Fragment, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -1033,15 +1034,14 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
   );
   // Its own email address (ADR 0333), where the workspace gives agents one.
   const hasEmail = d.email ?? mail?.newAgents ?? false;
-  // The server gives a handle it keeps for itself ("postmaster") another ending.
-  const address = hasEmail && handle && mail?.suffix ? `${handle}${mail.suffix}` : null;
+  const address = hasEmail && handle && mail?.suffix ? `${mailLocalPart(handle)}${mail.suffix}` : null;
   const emailField = mail ? (
     <>
       <View style={styles.gap} />
       <GroupedList>
         <GroupedRow
           icon="mail"
-          label={t("mobile.agentMail.address")}
+          label={t("agentEmail.dialog.address")}
           labelLines={2}
           {...(address ? { sub: address, subLines: 0 } : {})}
           toggle={hasEmail}

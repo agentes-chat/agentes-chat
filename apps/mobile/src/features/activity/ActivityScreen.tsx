@@ -104,6 +104,7 @@ import {
   emojisOf,
   joinRequestLine,
   nextRoutine,
+  noticeIcon,
   placeOf,
   type SayWords,
   subtitleOf,
@@ -445,7 +446,7 @@ function WaitingRow({ item: n, divider }: { item: AppNotification; divider: bool
       ))}
     </FacePile>
   ) : (
-    <Tile icon="bell" size={LIST_AVATAR} />
+    <Tile icon={noticeIcon(n)} size={LIST_AVATAR} />
   );
   return (
     <View>
@@ -759,7 +760,7 @@ export const ActivityRow = memo(function ActivityRow({
   const faces = n.actors.slice(0, n.count > 1 ? 2 : 1);
   const leading =
     faces.length === 0 ? (
-      <Tile icon="bell" size={LIST_AVATAR} />
+      <Tile icon={noticeIcon(n)} size={LIST_AVATAR} />
     ) : faces.length === 1 ? (
       <Face who={faceOf(faces[0])} size={LIST_AVATAR} live={false} />
     ) : (

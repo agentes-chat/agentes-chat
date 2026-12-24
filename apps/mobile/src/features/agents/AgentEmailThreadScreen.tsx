@@ -9,8 +9,11 @@ import {
   useAgentEmailThread,
 } from "@agenteschat/client";
 import { editsAgent, mayAsk, writesDm } from "@agenteschat/client/lib/audience";
+import { errorText } from "@agenteschat/client/lib/errors";
 import { formatBytes } from "@agenteschat/client/lib/files";
-import { isolate } from "@agenteschat/client/lib/format";
+import { formatShortDate, isolate } from "@agenteschat/client/lib/format";
+import { agentGrammar } from "@agenteschat/client/lib/grammar";
+import { isEmail, sentLine, sentText, visibleText } from "@agenteschat/client/lib/text";
 import { type InfiniteData, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -35,7 +38,7 @@ import { Gap, SettingsPage } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useRefetchOnReturn, useWhen } from "../shared/hooks";
-import { type EmailNames, itemMarks } from "./agent-email";
+import { type EmailNames, itemMarks, senderOf, unansweredLine } from "./agent-email";
 
 /** Opens one conversation of an agent's email. */
 export const openAgentEmailThread = (id: string, thread: string) =>
@@ -44,10 +47,12 @@ export const openAgentEmailThread = (id: string, thread: string) =>
 /**
  * One conversation of an agent's email (ADR 0333), the oldest email first: who wrote, to whom and when, its words, its
  * files' names, and how each of the agent's own went out. What strangers wrote is drawn as plain text: no HTML, no
- * live link, no picture. "Ask Ada about this" opens our conversation with it, the subject already in the message.
+ * live link, no picture, the characters that turn a text's direction written out. "Ask Ada about this" opens our
+ * conversation with it, the message begun with who the emails are with and when: none of the stranger's words, which
+ * would go to the agent as the person's own.
  */
 export function AgentEmailThreadScreen({ id, thread: threadId }: { id: string; thread: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { orgId, org } = useOrg();
   const qc = useQueryClient();
   const dir = useDirectory();
@@ -70,7 +75,7 @@ export function AgentEmailThreadScreen({ id, thread: threadId }: { id: string; t
   const refresh = useCallback(() => qc.invalidateQueries({ queryKey: keys.agentEmail(orgId, id) }), [qc, orgId, id]);
   useRefetchOnReturn(refresh);
   const openDm = useOpenDm();
-  const title = t("mobile.agentMail.title");
+  const title = t("agentPage.tabs.email");
   if (!agent || !reads)
     return (
       <SettingsPage title={title}>
@@ -80,9 +85,16 @@ export function AgentEmailThreadScreen({ id, thread: threadId }: { id: string; t
   // Email is erased in time: an old link finds none, and trying again brings nothing back.
   const gone = thread.error instanceof ApiError && thread.error.status === 404;
   const conversation = gone ? undefined : thread.data;
-  const subject = conversation?.subject || t("approval.email.noSubject");
-  const names: EmailNames = { name: agent.name, org: org?.name ?? "", writers: settings.data?.writers };
-  const asks = conversation && mayAsk(org, agent) && writesDm(org, agent);
+  const items = conversation?.items ?? [];
+  const subject = sentLine(conversation?.subject ?? "") || t("approval.email.noSubject");
+  const names: EmailNames = { agent: agent.name, org: org?.name ?? "", writers: settings.data?.writers };
+  const g = agentGrammar(agent.name);
+  const lastIn = items.findLast((item) => item.direction === "in");
+  const unanswered = conversation ? unansweredLine(t, row, lastIn, names) : null;
+  // The agent never reads one held back.
+  const last = items.findLast((item) => item.state !== "held");
+  const other = last && (last.direction === "in" ? last.fromAddress : last.to[0]);
+  const asks = last && mayAsk(org, agent) && writesDm(org, agent);
   return (
     <SettingsPage
       title={title}
@@ -94,11 +106,22 @@ export function AgentEmailThreadScreen({ id, thread: threadId }: { id: string; t
                 variant="primary"
                 wide
                 wrap
-                label={t("mobile.agentMail.thread.ask", { name: agent.name })}
+                label={t("agentEmail.ask", g)}
                 onPress={() =>
                   void openDm(
                     { agentId: id },
-                    { compose: true, push: true, text: t("mobile.agentMail.thread.askDraft", { subject }) },
+                    {
+                      compose: true,
+                      push: true,
+                      ...(other && isEmail(other)
+                        ? {
+                            text: t("agentEmail.askDraft", {
+                              address: visibleText(other),
+                              date: formatShortDate(i18n.language, last.at),
+                            }),
+                          }
+                        : {}),
+                    },
                   )
                 }
               />
@@ -117,18 +140,27 @@ export function AgentEmailThreadScreen({ id, thread: threadId }: { id: string; t
               <Notice
                 icon="wait"
                 style={styles.notice}
-                action={{
-                  label: t("mobile.agentMail.thread.seeRequest"),
-                  onPress: () => router.push({ pathname: "/activity", params: { filter: "waiting" } }),
-                }}
+                {...(row.mine
+                  ? {
+                      action: {
+                        label: t("agentEmail.seeRequest"),
+                        onPress: () => router.push({ pathname: "/activity", params: { filter: "waiting" } }),
+                      },
+                    }
+                  : {})}
               >
                 <Text variant="small" tone="ink2">
-                  {t("mobile.agentMail.thread.waits", { name: agent.name })}
+                  {t(row.mine ? "agentEmail.waits" : "agentEmail.waitsOther", g)}
                 </Text>
               </Notice>
             </>
           ) : null}
-          {conversation.items.map((item, i, all) => (
+          {conversation.more ? (
+            <Text variant="footnote" tone="muted" style={styles.subject}>
+              {t("agentEmail.earlier")}
+            </Text>
+          ) : null}
+          {items.map((item, i) => (
             <View key={item.id}>
               <Gap />
               <GroupedList>
@@ -136,15 +168,15 @@ export function AgentEmailThreadScreen({ id, thread: threadId }: { id: string; t
                   item={item}
                   agent={agent}
                   names={names}
-                  answers={all.slice(0, i).some((before) => before.direction === "in")}
-                  failed={row?.reason === "run_failed" && i === all.length - 1}
+                  answers={conversation.more || items.slice(0, i).some((before) => before.direction === "in")}
+                  unanswered={item === lastIn ? unanswered : null}
                 />
               </GroupedList>
             </View>
           ))}
         </>
       ) : gone ? (
-        <EmptyState size="page" icon="mail" title={t("common.gone")} />
+        <EmptyState size="page" icon="mail" title={errorText(t, thread.error)} />
       ) : thread.isError ? (
         <LoadFailed onRetry={() => void thread.refetch()} />
       ) : (
@@ -156,31 +188,31 @@ export function AgentEmailThreadScreen({ id, thread: threadId }: { id: string; t
 
 /**
  * One email. One held for safety gives its sender and why, never its words. `answers`: something came in before it.
- * `failed`: the agent's work on it ended in an error.
+ * `unanswered`: why it got no answer, when the conversation knows and the email doesn't.
  */
 function EmailCard({
   item,
   agent,
   names,
   answers,
-  failed,
+  unanswered,
 }: {
   item: AgentEmailItem;
   agent: Agent;
   names: EmailNames;
   answers: boolean;
-  failed: boolean;
+  unanswered: string | null;
 }) {
   const { t, i18n } = useTranslation();
   const c = useColors();
   const when = useWhen();
   const dir = useDirectory();
   const ours = item.direction === "out";
-  const name = ours ? agent.name : item.fromName?.trim();
-  const who = name || item.fromAddress;
+  const from = senderOf(item.fromName, item.fromAddress);
+  const who = ours ? agent.name : from.who;
+  const people = (all: string[]) => ({ people: all.map(visibleText).join(", ") });
   const marks = itemMarks(t, item, { answers, nameOf: (userId) => dir.memberById.get(userId)?.name ?? null }, names);
-  if (failed)
-    marks.push({ icon: "info", text: t("mobile.agentMail.runFailed", { name: agent.name }), tone: "neutral" });
+  if (unanswered) marks.push({ icon: "info", text: unanswered, tone: "neutral" });
   return (
     <View style={styles.email}>
       <MediaRow
@@ -192,17 +224,18 @@ function EmailCard({
           )
         }
         name={who}
+        dense
       >
         <View>
           {/* With no name of its own, the address is the name already. */}
-          {ours || name ? (
+          {ours || from.name ? (
             <Text variant="footnote" selectable>
-              {ours ? t("mobile.agentMail.thread.to", { people: item.to.join(", ") }) : item.fromAddress}
+              {ours ? t("agentEmail.to", people(item.to)) : from.address}
             </Text>
           ) : null}
           {item.cc.length > 0 ? (
             <Text variant="footnote" selectable>
-              {t("mobile.agentMail.thread.cc", { people: item.cc.join(", ") })}
+              {t("agentEmail.cc", people(item.cc))}
             </Text>
           ) : null}
           <Text variant="footnote">{`${when.day(item.at)} · ${when.time(item.at)}`}</Text>
@@ -210,7 +243,7 @@ function EmailCard({
       </MediaRow>
       {item.text ? (
         <Text variant="body" selectable>
-          {item.text}
+          {sentText(item.text)}
         </Text>
       ) : null}
       {item.attachments.map((file, i) => (
@@ -218,7 +251,7 @@ function EmailCard({
         <View key={i} style={styles.line}>
           <LineIcon name="file" variant="small" size={15} color={c.muted} />
           <Text variant="small" style={styles.grow}>
-            {`${isolate(file.name)} · ${formatBytes(i18n.language, file.size)}`}
+            {`${isolate(sentLine(file.name) || t("live.conversation.untitled"))} · ${formatBytes(i18n.language, file.size)}`}
           </Text>
         </View>
       ))}

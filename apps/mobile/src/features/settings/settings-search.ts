@@ -259,8 +259,7 @@ function workspace(reach: SettingsReach): SettingEntry[] {
     id: s.id,
     scope: "workspace",
     icon: (personal ? PERSONAL_ICON[s.id] : undefined) ?? s.icon,
-    // Email has only the phone's own name, in a personal workspace too.
-    label: (personal && s.id !== "email" ? undefined : SECTION_SHORT[s.id]) ?? settingsSectionNameKey(org, s.id),
+    label: (personal ? undefined : SECTION_SHORT[s.id]) ?? settingsSectionNameKey(org, s.id),
     path,
     href: s.href,
     // IA e uso is found by its name; what people call its tabs finds the tab.

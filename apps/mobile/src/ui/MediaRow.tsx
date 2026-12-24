@@ -13,8 +13,9 @@ export interface MediaRowProps {
   meta?: string;
   /** At the end of the name's line: a time, a count, an icon's control. A labelled action goes under, never beside. */
   end?: ReactNode;
-  /** Under the name's line, at the row's full width, 8 apart. */
+  /** Under the name's line, at the row's full width, 8 apart; `dense`: 4, for lines of small text. */
   children?: ReactNode;
+  dense?: boolean;
   /** `card` (face 32) in a card's head, `row` (face 24) in a list. */
   size?: MediaRowSize;
   /** A quieter name (a step done, or waiting on another): in this tone, at the text's own weight. */
@@ -22,11 +23,11 @@ export interface MediaRowProps {
 }
 
 /** A face, the name and what it is on one line, and the rest under them at full width (the web's MediaRow). */
-export function MediaRow({ face, name, meta, end, children, size = "card", quiet }: MediaRowProps) {
+export function MediaRow({ face, name, meta, end, children, size = "card", quiet, dense }: MediaRowProps) {
   const { face: side, gap } = MEDIA_ROW[size];
   const axis = mediaRowAxis(side, textLineOf("subhead", useFontScale()));
   return (
-    <View style={styles.row}>
+    <View style={dense ? styles.dense : styles.row}>
       <View style={[styles.head, { gap }]}>
         <View style={{ width: side, height: side, marginTop: axis.face }}>{face}</View>
         <Text variant="subhead" style={[styles.words, { paddingTop: axis.words }]}>
@@ -48,6 +49,7 @@ export function MediaRow({ face, name, meta, end, children, size = "card", quiet
 
 const styles = StyleSheet.create({
   row: { gap: MEDIA_ROW.under },
+  dense: { gap: MEDIA_ROW.dense },
   head: { flexDirection: "row", alignItems: "flex-start" },
   // As tall as the face, or as the name's line where larger text makes that taller, what ends the line centred on both:
   // a taller control reaches as far above as below.

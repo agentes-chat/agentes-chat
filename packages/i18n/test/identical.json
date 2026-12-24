@@ -4982,7 +4982,6 @@
       "live.card.shapes",
       "aiHub.orderGroup",
       "aiHub.choice.api",
-      "agentMail.thread.cc",
       "calendar.line"
     ],
     "es": [
@@ -5025,7 +5024,6 @@
       "aiHub.audience.rolesCount",
       "voice.nowPlayingFile",
       "files.album.videos",
-      "agentMail.thread.cc",
       "calendar.line"
     ],
     "fr": [
@@ -5124,8 +5122,6 @@
       "settings.machine.agents",
       "settings.machine.version",
       "files.album.photos",
-      "agentMail.workspace.agents",
-      "agentMail.thread.cc",
       "calendar.line"
     ],
     "de": [
@@ -5212,11 +5208,6 @@
       "me.connectors",
       "connectors.title",
       "settings.section.connectors",
-      "agentMail.workspace.domain",
-      "agentMail.domain.field",
-      "agentMail.domain.name",
-      "agentMail.domain.optional",
-      "agentMail.thread.cc",
       "calendar.line"
     ],
     "it": [
@@ -5280,9 +5271,6 @@
       "voice.nowPlayingFile",
       "taskManager.routine",
       "files.album.videos",
-      "settings.section.email",
-      "agentMail.title",
-      "agentMail.thread.cc",
       "calendar.line"
     ],
     "nl": [
@@ -5387,8 +5375,6 @@
       "voice.nowPlayingFile",
       "settings.machine.agents",
       "files.album.videos",
-      "agentMail.workspace.agents",
-      "agentMail.thread.cc",
       "calendar.line"
     ],
     "ja": [
@@ -5480,11 +5466,6 @@
       "aiHub.choice.api",
       "aiHub.missionAi",
       "voice.nowPlayingFile",
-      "settings.section.email",
-      "agentMail.title",
-      "agentMail.workspace.domain",
-      "agentMail.domain.field",
-      "agentMail.thread.cc",
       "calendar.line"
     ],
     "tr": [
@@ -5506,7 +5487,6 @@
       "aiHub.choice.model",
       "aiHub.choice.api",
       "files.album.videos",
-      "agentMail.thread.cc",
       "calendar.line"
     ],
     "pl": [
@@ -5544,7 +5524,6 @@
       "aiHub.choice.api",
       "aiHub.missionAi",
       "voice.nowPlayingFile",
-      "agentMail.thread.cc",
       "calendar.line"
     ],
     "ru": [

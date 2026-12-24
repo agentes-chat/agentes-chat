@@ -220,10 +220,10 @@ function useAgentEmailRow(agent: Agent | undefined): GroupedRowProps | null {
   if (!works && !opens) return null;
   return {
     icon: "mail",
-    label: t("mobile.agentMail.title"),
-    sub: works ? address : t(`mobile.agentMail.state.${state}`),
+    label: t("agentPage.tabs.email"),
+    sub: works ? address : t(`agentEmail.state.${state}`),
     subLines: 0,
-    ...(works ? { buttons: [{ icon: "copy", label: t("mobile.agentMail.copy"), onPress: () => copy(address) }] } : {}),
+    ...(works ? { buttons: [{ icon: "copy", label: t("agentEmail.copy"), onPress: () => copy(address) }] } : {}),
     ...(opens ? { chevron: true, onPress: () => openAgentEmail(agent.id) } : {}),
   };
 }

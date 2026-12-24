@@ -243,7 +243,7 @@ export function AgentEditScreen({ id }: { id: string }) {
           </GroupedList>
           {moved && !handleIssue && agent.email ? (
             <GroupedFooter>
-              {t("mobile.agentMail.stays", { name: draft.name, address: agent.email.address })}
+              {t("agentEmail.addressStays", { ...agentGrammar(draft.name), address: agent.email.address })}
             </GroupedFooter>
           ) : null}
           {handleIssue ? (

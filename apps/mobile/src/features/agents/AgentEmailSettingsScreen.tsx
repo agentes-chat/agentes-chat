@@ -7,6 +7,7 @@ import {
 import { approvalsLevelOf } from "@agenteschat/client/lib/approvals-level";
 import { editsAgent } from "@agenteschat/client/lib/audience";
 import { settingsFrozen } from "@agenteschat/client/lib/deletion";
+import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { splitAddresses } from "@agenteschat/client/lib/mail";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -53,11 +54,11 @@ export function AgentEmailSettingsScreen({ id }: { id: string }) {
   const [wrong, setWrong] = useState(false);
   if (!agent || !reads)
     return (
-      <SettingsPage title={t("mobile.agentMail.settings")}>
+      <SettingsPage title={t("agentEmail.settings")}>
         {dir.loading ? <SkeletonList rows={4} /> : <EmptyState size="page" icon="mail" title={t("common.gone")} />}
       </SettingsPage>
     );
-  const facts = { name: agent.name, org: org?.name ?? "" };
+  const facts = { ...agentGrammar(agent.name), org: org?.name ?? "" };
   // What is being saved shows at once.
   const shown = settings.data && { ...settings.data, ...(update.isPending ? update.variables : {}) };
   const save = (input: AgentEmailInput, onSuccess?: () => void) =>
@@ -70,7 +71,7 @@ export function AgentEmailSettingsScreen({ id }: { id: string }) {
   };
   return (
     <SettingsPage
-      title={t("mobile.agentMail.settings")}
+      title={t("agentEmail.settings")}
       subtitle={agent.name}
       frozen={settingsFrozen(org, "email")}
       locked={update.isPending}
@@ -88,14 +89,17 @@ export function AgentEmailSettingsScreen({ id }: { id: string }) {
           <GroupedList>
             <GroupedRow
               icon="mail"
-              label={t("mobile.agentMail.address")}
+              label={t("agentEmail.dialog.address")}
               labelLines={2}
               sub={
                 shown.enabled && (shown.state === "creating" || shown.state === "failed")
-                  ? t(`mobile.agentMail.${shown.state}.text`)
+                  ? t(`agentEmail.${shown.state}.text`)
                   : (shown.address ?? agent.email?.address ?? "")
               }
               subLines={0}
+              {...(shown.enabled && shown.state === "failed"
+                ? { action: { label: t("common.retry"), onPress: () => save({ enabled: true }) } }
+                : {})}
               toggle={shown.enabled}
               onPress={() => save({ enabled: !shown.enabled })}
             />
@@ -104,17 +108,17 @@ export function AgentEmailSettingsScreen({ id }: { id: string }) {
             <>
               <GroupedHeader
                 hint={{
-                  name: t("common.about", { label: t("mobile.agentMail.writers.title") }),
-                  text: t("mobile.agentMail.writers.hint", facts),
+                  name: t("common.about", { label: t("agentEmail.dialog.who") }),
+                  text: t("agentEmail.dialog.whoHelp", facts),
                 }}
               >
-                {t("mobile.agentMail.writers.title")}
+                {t("agentEmail.dialog.who")}
               </GroupedHeader>
               <GroupedList>
                 {WRITERS.map((who) => (
                   <GroupedRow
                     key={who}
-                    label={t(`mobile.agentMail.writers.${who}`, facts)}
+                    label={t(`agentEmail.dialog.${who}`, facts)}
                     labelLines={0}
                     checked={shown.writers === who}
                     onPress={() => {
@@ -124,11 +128,18 @@ export function AgentEmailSettingsScreen({ id }: { id: string }) {
                 ))}
               </GroupedList>
               {shown.writers === "team" ? null : (
-                <GroupedFooter>{t("mobile.agentMail.writers.strangers", facts)}</GroupedFooter>
+                <GroupedFooter>
+                  {t(
+                    shown.writers === "list" && shown.writerRules.length === 0
+                      ? "agentEmail.nobody"
+                      : "agentEmail.dialog.strangers",
+                    facts,
+                  )}
+                </GroupedFooter>
               )}
               {shown.writers === "list" ? (
                 <>
-                  <GroupedHeader>{t("mobile.agentMail.writers.listTitle")}</GroupedHeader>
+                  <GroupedHeader>{t("agentEmail.dialog.listLabel")}</GroupedHeader>
                   <GroupedList>
                     {shown.writerRules.map((rule) => (
                       <GroupedRow
@@ -142,7 +153,7 @@ export function AgentEmailSettingsScreen({ id }: { id: string }) {
                       />
                     ))}
                     <GroupedTextField
-                      label={t("mobile.agentMail.writers.add")}
+                      label={t("members.suggest.email")}
                       stacked
                       value={typed}
                       onChangeText={(text) => {
@@ -158,16 +169,14 @@ export function AgentEmailSettingsScreen({ id }: { id: string }) {
                       submitBehavior="submit"
                       onSubmitEditing={add}
                     />
-                    {typed.trim() ? (
-                      <GroupedRow icon="plus" accent label={t("mobile.agentMail.writers.add")} onPress={add} />
-                    ) : null}
+                    {typed.trim() ? <GroupedRow icon="plus" accent label={t("mail.list.add")} onPress={add} /> : null}
                   </GroupedList>
                   {wrong ? <Problem text={t("mail.list.invalid")} /> : null}
                 </>
               ) : null}
               <Gap />
               <ApprovalsLevelRow agent={agent} />
-              <GroupedFooter>{t(`mobile.agentMail.writers.level.${approvalsLevelOf(agent)}`)}</GroupedFooter>
+              <GroupedFooter>{t(`agentEmail.dialog.asks.${approvalsLevelOf(agent)}`)}</GroupedFooter>
             </>
           ) : null}
         </Loaded>

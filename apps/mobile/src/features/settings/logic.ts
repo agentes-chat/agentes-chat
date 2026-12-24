@@ -157,7 +157,6 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = ["org", "people", "ai",
  */
 export const SECTION_SHORT: Partial<Record<SettingsSection, string>> = {
   computers: "mobile.devices.title",
-  email: "mobile.settings.section.email",
   members: "mobile.settings.section.members",
   invites: "settings.section.invites",
   roles: "mobile.settings.section.roles",

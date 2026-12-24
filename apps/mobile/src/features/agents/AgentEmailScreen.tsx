@@ -7,8 +7,10 @@ import {
   useAgentEmailSettings,
   useSettled,
 } from "@agenteschat/client";
+import { emailHealthNotice } from "@agenteschat/client/lib/agent-email";
 import { editsAgent } from "@agenteschat/client/lib/audience";
-import { clockHour, dateFormat } from "@agenteschat/client/lib/format";
+import { agentGrammar } from "@agenteschat/client/lib/grammar";
+import { breaksAfterAt, sentLine } from "@agenteschat/client/lib/text";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
@@ -49,7 +51,7 @@ import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { copyText } from "../shared/parts";
 import { openAgentEmailSettings } from "./AgentEmailSettingsScreen";
 import { openAgentEmailThread } from "./AgentEmailThreadScreen";
-import { type EmailNames, healthNotice, threadMark } from "./agent-email";
+import { type EmailNames, senderOf, threadMark } from "./agent-email";
 
 const ANDROID = Platform.OS === "android";
 
@@ -69,17 +71,14 @@ export function useCopyAddress() {
   const { t } = useTranslation();
   const toast = useToast();
   return (address: string) =>
-    void copyText(address, { confirm: () => toast({ title: t("mobile.agentMail.copied"), icon: "check" }) });
+    void copyText(address, { confirm: () => toast({ title: t("agentEmail.copied"), icon: "check" }) });
 }
 
 /** Many of the workspace's emails come back or are marked as spam, or sending stopped for it. `gap`: room above it. */
 export function EmailHealthNotice({ health, gap = false }: { health: AgentEmailHealth | undefined; gap?: boolean }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
-  const locale = i18n.language;
-  const notice = healthNotice(t, locale, health, org?.name ?? "", (iso) =>
-    dateFormat(locale, { weekday: "long", hour: clockHour(locale), minute: "2-digit" }).format(new Date(iso)),
-  );
+  const notice = emailHealthNotice(t, i18n.language, health, org?.name ?? "");
   if (!notice) return null;
   return (
     <>
@@ -100,7 +99,8 @@ export function EmailHealthNotice({ health, gap = false }: { health: AgentEmailH
  * An agent's own email (ADR 0333), as the web's Email tab: its address, what stops it from answering, and its
  * conversations with the filters and the search. An address on its way, off or refused is said over them, or in their
  * place while there are none: a new address leaves the email there was. For who edits the agent (the server refuses
- * the rest). A conversation held for safety is only named: nobody opens it.
+ * the rest). Every name, subject and text here was typed by a stranger: shown as text, the characters that turn its
+ * direction written out.
  */
 export function AgentEmailScreen({ id }: { id: string }) {
   const { t } = useTranslation();
@@ -123,7 +123,7 @@ export function AgentEmailScreen({ id }: { id: string }) {
   const pull = usePullRefresh(() => Promise.allSettled([settings.refetch(), list.refetch()]));
   const threads = useMemo(() => list.data?.pages.flatMap((p) => p.threads) ?? [], [list.data]);
   const first = list.data?.pages[0];
-  const title = t("mobile.agentMail.title");
+  const title = t("agentPage.tabs.email");
 
   if (!agent || !reads) {
     return (
@@ -133,8 +133,9 @@ export function AgentEmailScreen({ id }: { id: string }) {
     );
   }
 
-  const names: EmailNames = { name: agent.name, org: org?.name ?? "", writers: settings.data?.writers };
-  const facts = { ...names, address };
+  const writers = settings.data?.writers;
+  const names: EmailNames = { agent: agent.name, org: org?.name ?? "", writers };
+  const facts = { ...agentGrammar(agent.name), org: names.org, address };
   const plain = filter === "all" && !search;
   // The last filter's conversations stand while the next one's load: an empty one says nothing of the next.
   const loading = list.isPending || (list.isPlaceholderData && threads.length === 0);
@@ -144,7 +145,7 @@ export function AgentEmailScreen({ id }: { id: string }) {
   const turnOn =
     standing === "off" || standing === "failed"
       ? {
-          label: t(standing === "failed" ? "common.retry" : "mobile.agentMail.off.turnOn"),
+          label: t(standing === "failed" ? "common.retry" : "agentEmail.off.turnOn"),
           loading: update.isPending,
           onPress: () => update.mutate({ agentId: id, enabled: true }, { onError: failed }),
         }
@@ -159,7 +160,7 @@ export function AgentEmailScreen({ id }: { id: string }) {
         {
           icon: "filter",
           sf: "gearshape",
-          label: t("mobile.agentMail.settings"),
+          label: t("agentEmail.settings"),
           onPress: () => openAgentEmailSettings(id),
         },
       ]}
@@ -169,33 +170,33 @@ export function AgentEmailScreen({ id }: { id: string }) {
           <GroupedRow
             label={address}
             labelLines={0}
-            buttons={[{ icon: "copy", label: t("mobile.agentMail.copy"), onPress: () => copyAddress(address) }]}
+            buttons={[{ icon: "copy", label: t("agentEmail.copy"), onPress: () => copyAddress(address) }]}
           />
         </GroupedList>
         <EmailHealthNotice health={first?.health} />
-        {state !== "on" ? null : first?.notice === "plan" ? (
+        {first?.notice === "plan" && state === "on" ? (
           <Notice
             icon="info"
             style={styles.notice}
             {...(changesAgentAi(dir.memberById, meId, agent)
-              ? { action: { label: t("mobile.agentMail.notice.changePlan"), onPress: () => openAgentAi(id) } }
+              ? { action: { label: t("agentEmail.notice.changePlan"), onPress: () => openAgentAi(id) } }
               : {})}
           >
             <Text variant="small" tone="ink2">
-              {t("mobile.agentMail.notice.plan", facts)}
+              {t("agentEmail.notice.plan", facts)}
             </Text>
           </Notice>
-        ) : first?.notice === "workspace_paused" ? (
+        ) : first?.notice === "workspace_paused" && (state === "on" || state === "creating") ? (
           <Notice icon="info" style={styles.notice}>
             <Text variant="small" tone="ink2">
-              {t("mobile.agentMail.notice.workspacePaused", facts)}
+              {t("agentEmail.notice.workspacePaused", facts)}
             </Text>
           </Notice>
         ) : null}
         {some && standing ? (
           <Notice icon="mail" style={styles.notice} {...(turnOn ? { action: turnOn } : {})}>
             <Text variant="small" tone="ink2">
-              {t(`mobile.agentMail.${standing}.title`, facts)}
+              {t(`agentEmail.${standing}.title`, facts)}
             </Text>
           </Notice>
         ) : null}
@@ -203,8 +204,8 @@ export function AgentEmailScreen({ id }: { id: string }) {
           <SearchField
             value={q}
             onChangeText={setQ}
-            placeholder={t("mobile.agentMail.search")}
-            accessibilityLabel={t("mobile.agentMail.search")}
+            placeholder={t("agentEmail.search")}
+            accessibilityLabel={t("agentEmail.search")}
             returnKeyType="search"
           />
         ) : null}
@@ -213,7 +214,7 @@ export function AgentEmailScreen({ id }: { id: string }) {
         <Filters
           items={FILTERS.map((key) => ({
             key,
-            label: t(`mobile.agentMail.filter.${key}`),
+            label: t(`agentEmail.filter.${key}`),
             ...(key !== "all" && first?.counts[key] ? { count: first.counts[key] } : {}),
           }))}
           value={filter}
@@ -230,29 +231,42 @@ export function AgentEmailScreen({ id }: { id: string }) {
             onPress={() => setQ("")}
           />
         ) : filter === "waiting" ? (
-          <EmptyState size="panel" icon="check" title={t("mobile.agentMail.empty.waiting")} />
+          <EmptyState size="panel" icon="check" title={t("agentEmail.empty.waiting")} />
         ) : filter === "held" ? (
           <EmptyState
             size="panel"
-            icon="shield"
-            title={t("mobile.agentMail.empty.held")}
-            subtitle={t("mobile.agentMail.empty.heldText", facts)}
+            icon="eyeoff"
+            title={t("agentEmail.empty.held")}
+            subtitle={t("agentEmail.empty.heldText", facts)}
           />
         ) : standing ? (
           <EmptyState
             size="panel"
             agent={agentLook(agent)}
             mood={STANDING_MOOD[standing]}
-            title={t(`mobile.agentMail.${standing}.title`, facts)}
-            subtitle={t(`mobile.agentMail.${standing}.text`, facts)}
+            title={t(`agentEmail.${standing}.title`, facts)}
+            subtitle={t(`agentEmail.${standing}.text`, facts)}
             {...(turnOn ? { action: <Button variant="primary" size="sm" wrap {...turnOn} /> } : {})}
           />
         ) : (
           <EmptyState
             size="panel"
             agent={agentLook(agent)}
-            title={t("mobile.agentMail.empty.title")}
-            {...(names.writers ? { subtitle: t(`mobile.agentMail.empty.${names.writers}`, facts) } : {})}
+            title={t("agentEmail.empty.title")}
+            {...(writers
+              ? {
+                  subtitle: t(
+                    writers === "anyone"
+                      ? "agentEmail.empty.text"
+                      : writers === "team"
+                        ? "agentEmail.empty.textTeam"
+                        : settings.data?.writerRules.length
+                          ? "agentEmail.empty.textList"
+                          : "agentEmail.nobody",
+                    facts,
+                  ),
+                }
+              : {})}
           />
         )}
         {threads.map((thread, i) => (
@@ -280,7 +294,7 @@ export function AgentEmailScreen({ id }: { id: string }) {
   );
 }
 
-/** One conversation: who it is with, its subject, and how it stands or how its last email starts. */
+/** One conversation: who it is with and when, its subject, then how it stands or how its last email starts. */
 function ThreadRow({
   thread,
   names,
@@ -295,18 +309,16 @@ function ThreadRow({
   const { t } = useTranslation();
   const c = useColors();
   const when = useWhen();
-  const who = thread.name?.trim() || thread.address;
+  const { name, address, who } = senderOf(thread.name, thread.address);
   const mark = threadMark(t, thread, names);
-  const held = thread.state === "held";
+  const snippet = sentLine(thread.snippet);
   return (
     <View>
       {divider && !ANDROID ? <View style={[styles.divider, { backgroundColor: c.separator }]} /> : null}
-      <RowPressable
-        style={styles.row}
-        {...(held ? { disabled: true } : { hold: true, accessibilityRole: "button", onPress: onOpen })}
-      >
+      <RowPressable style={styles.row} hold accessibilityRole="button" onPress={onOpen}>
         <MediaRow
           size="row"
+          dense
           face={<PersonAvatar name={who} size={MEDIA_ROW.row.face} />}
           name={who}
           end={
@@ -315,21 +327,30 @@ function ThreadRow({
             </Text>
           }
         >
-          <View style={styles.lines}>
-            <Text variant="small" tone="ink2" numberOfLines={2}>
-              {thread.subject || t("approval.email.noSubject")}
+          {/* Whoever writes picks the name: only the address tells two of one name apart. */}
+          {name ? (
+            <Text variant="footnote" tone="muted">
+              {breaksAfterAt(address)}
             </Text>
-            {mark ? (
-              <Chip icon={mark.icon} label={mark.text} tone={mark.tone === "wait" ? "wait" : "neutral"} />
-            ) : thread.snippet ? (
-              <View style={styles.last}>
-                {thread.lastIsOurs ? <LineIcon name="replyTo" variant="small" size={14} color={c.muted} /> : null}
-                <Text variant="small" numberOfLines={1} style={styles.shrink}>
-                  {thread.snippet}
-                </Text>
-              </View>
-            ) : null}
-          </View>
+          ) : null}
+          <Text variant="small" tone="ink2" numberOfLines={2}>
+            {sentLine(thread.subject) || t("approval.email.noSubject")}
+          </Text>
+          {mark ? (
+            <Chip icon={mark.icon} label={mark.text} tone={mark.tone === "wait" ? "wait" : "neutral"} />
+          ) : snippet ? (
+            <View style={styles.last}>
+              {thread.lastIsOurs ? <LineIcon name="replyTo" variant="small" size={14} color={c.muted} /> : null}
+              <Text
+                variant="small"
+                numberOfLines={1}
+                style={styles.shrink}
+                {...(thread.lastIsOurs ? { accessibilityLabel: `${names.agent}: ${snippet}` } : {})}
+              >
+                {snippet}
+              </Text>
+            </View>
+          ) : null}
         </MediaRow>
       </RowPressable>
     </View>
@@ -342,7 +363,6 @@ const styles = StyleSheet.create({
   strong: { fontWeight: "600" },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: SCREEN_X },
   row: { paddingHorizontal: SCREEN_X, paddingVertical: SPACE[3] },
-  lines: { gap: SPACE[1] },
   last: { flexDirection: "row", gap: SPACE[1] },
   shrink: { flexShrink: 1 },
   more: { alignItems: "center", paddingTop: SPACE[4] },
