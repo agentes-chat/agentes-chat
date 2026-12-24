@@ -99,6 +99,7 @@ import {
   sweepPlugins,
   sweepSupportRequests,
   sweepWidgetDrafts,
+  sweptBefore,
   type VoiceDeps,
   type WikiGitSyncDeps,
   wakeParkedWithRoom,
@@ -582,11 +583,13 @@ export function startWorkers(deps: WorkerDeps) {
       },
       bootDelay,
     );
-    daily("agentMailRetention", async () => {
-      const deleted = await cleanAgentMail(db);
-      if (deleted > 0) log.info("deleted old agent email", { conversations: deleted });
-    });
   }
+  daily("agentMailRetention", async () => {
+    // Turned off since, the email there is still goes in its time; where it was never on, nothing of it is read.
+    if (!deps.agentMail && !(await sweptBefore(db, "agentMail"))) return;
+    const deleted = await cleanAgentMail(db);
+    if (deleted > 0) log.info("deleted old agent email", { conversations: deleted });
+  });
   const icons = deps.siteIcons;
   if (icons) {
     every(

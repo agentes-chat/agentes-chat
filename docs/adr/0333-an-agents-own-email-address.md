@@ -48,8 +48,12 @@ address is on for every agent.
    own words in it never reach them: what its members and agents wrote, and what the agent answered them. So its members
    and agents have a run of their own there, which sees the whole conversation and has an outsider's limits, and each
    collaborator has one that sees what was said with them. A colleague agent alone makes no conversation an outsider's.
+   Who takes part, and whether the member is still one, is read again each time a run acts, so a follow-up or a run at
+   work changes class when somebody outside comes in. An agent's address on a domain without its records proves nothing:
+   somebody else may have the name by now.
 7. **An outsider's run asks for everything but its own conversation**, whatever the approvals level. It reads the
-   conversation and its files, searches the web, and answers whoever wrote. Any other read, any other recipient and
+   conversation and its files, searches the web, and answers whoever wrote. Opening a web page asks as well in a run
+   that reads what somebody here wrote, since an address can carry it out. Any other read, any other recipient and
    any other action posts a card. At "never" too: "never ask" is what a person decided about their own requests, and a
    stranger's are not theirs. A webhook's or an integration app's run at "never" stays refused, as in ADR 0173.
 8. **Its prompt is built from a short list**: the rules, the workspace's name and description, the agent's role and
@@ -65,8 +69,10 @@ address is on for every agent.
 12. **We only count on ids from the webhook.** It is signed, the job reads the email again, and a catch-up asks for
     what arrived lately: an endpoint that was turned off gets nothing sent again.
 13. **A send happens once.** The email is a row before it leaves, its idempotency key comes from that row, and the
-    same key goes with every attempt.
-14. **Limits are ours**: emails and new recipients a day, runs strangers start, answers in one conversation, and a pause
+    same key goes with every attempt. A run that a restart cut off may word its answer again: it is told once what had
+    left. A yes to an answer that comes after a later email of theirs was answered sends nothing.
+14. **Limits are ours**: emails and new recipients a day, runs outsiders start (outside collaborators too, each email on
+    the day it arrived), answers in one conversation, and a pause
     of the workspace's sending, never of its receiving, when too large a share of its email bounces or is marked as
     spam. All the workspaces of a server share one team at the provider, and one of them must not stop the email of the
     others. An answer nobody asked for that bounces is not counted, or a stranger could stop a workspace's email with
@@ -93,6 +99,7 @@ address is on for every agent.
   processes run, and a workspace on hold has its new agents' names kept and their inboxes made once it is open.
 - Deleting an agent deletes its email, its rooms and its inbox. What it sent in the last 7 days stays as rows with no
   words, names or recipients, so that deleting an agent doesn't clear the workspace's bounces.
+- A server where the feature is turned off later still deletes the email it has in its time.
 - Turning an address off keeps it and its inbox. Email that arrives meanwhile is not brought in later.
 - Resetting a workspace deletes its agents, so its assistant gets a new address: the old name can't be told apart from
   one given again.

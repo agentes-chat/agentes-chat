@@ -82,7 +82,7 @@ async function thread(agent: Pick<Agent, "id">, subject: string, items: Item[], 
   return row.id;
 }
 
-async function run(agentId: string, status: "waiting_approval" | "failed", error: string | null = null) {
+async function run(agentId: string, status: "waiting_approval" | "failed" | "done", error: string | null = null) {
   const [row] = await f.db
     .insert(agentRuns)
     .values({
@@ -167,6 +167,35 @@ describe("an agent's email", () => {
     const held = await listAgentEmail(f.db, f.owner.id, f.org.id, agent.id, { filter: "held" });
     expect(held.threads.map((t) => t.subject)).toEqual(["Spam"]);
     expect(held.counts).toEqual({ waiting: 1, held: 1 });
+  });
+
+  test("one whose answer nobody approved in time, or that could no longer leave, says it has none", async () => {
+    await world();
+    const ended = async (subject: string, more: Partial<typeof approvals.$inferInsert>, out: object[] = []) => {
+      const done = await run(f.agent.id, "done");
+      const card = await asking(done, "approved");
+      await f.db
+        .update(approvals)
+        .set({ tool: "mail_own_reply", ...more })
+        .where(eq(approvals.id, card.id));
+      const id = crypto.randomUUID();
+      const sent = out.map((o) => ({ direction: "out" as const, answersId: id, ...o }));
+      await thread(f.agent, subject, [{ id, direction: "in", runId: done.id }, ...sent]);
+      return id;
+    };
+    const failed = { result: { content: "This agent is archived.", isError: true } };
+    await ended("Too late", { status: "expired" });
+    await ended("Stopped", failed);
+    await ended("Refused", { status: "refused" });
+    await ended("Something else", { ...failed, tool: "send_email" });
+    await ended("Written again", failed, [{ text: "Here it is." }]);
+    expect(states(await listAgentEmail(f.db, f.owner.id, f.org.id, f.agent.id))).toEqual({
+      "Too late": ["not_answered", "expired"],
+      Stopped: ["not_answered", "not_sent"],
+      Refused: [null, null],
+      "Something else": [null, null],
+      "Written again": [null, null],
+    });
   });
 
   test("an email its run sent doesn't wait with what the run asks about something else", async () => {

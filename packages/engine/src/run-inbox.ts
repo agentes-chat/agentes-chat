@@ -32,8 +32,18 @@ import type { StoredTranscript } from "./run-resume";
 import { inChannelRun } from "./run-scope";
 import { type AgentRun, addRunStep, BOUNDARY_IN_FLIGHT, longWaitOf, replyThreadOf } from "./runs";
 
-const { agentConsultations, agentRunSteps, agentRuns, agentWorks, agents, approvals, channels, messages, users } =
-  schema;
+const {
+  agentConsultations,
+  agentMailItems,
+  agentRunSteps,
+  agentRuns,
+  agentWorks,
+  agents,
+  approvals,
+  channels,
+  messages,
+  users,
+} = schema;
 
 /**
  * A run's inbox (`agent_runs.pending_message_ids`): messages sent to the agent's conversation while
@@ -698,33 +708,45 @@ async function handOn(
   if (!last) return null;
   const trigger = await triggerFor(db, run, last);
   const started = await db.transaction(async (tx) => {
-    // A question or note from another agent is answered by the run that has it now (ADR 0095).
-    const adopt = (runId: string, messageIds: string[]) =>
-      tx
+    // A question or note from another agent (ADR 0095), or an email, is answered by the run that has it now.
+    const adopt = async (runId: string, adopted: Message[]) => {
+      await tx
         .update(agentConsultations)
         .set({ targetRunId: runId })
         .where(
           and(
             eq(agentConsultations.orgId, run.orgId),
-            inArray(agentConsultations.messageId, messageIds),
+            inArray(
+              agentConsultations.messageId,
+              adopted.map((m) => m.id),
+            ),
             isNull(agentConsultations.targetRunId),
             eq(agentConsultations.status, "open"),
           ),
         );
+      const emails = adopted.flatMap((m) =>
+        m.authorType === "app" ? ((m.meta.mail as { itemId?: string } | undefined)?.itemId ?? []) : [],
+      );
+      if (emails.length > 0)
+        await tx
+          .update(agentMailItems)
+          .set({ runId })
+          .where(and(eq(agentMailItems.orgId, run.orgId), inArray(agentMailItems.id, emails)));
+    };
     // Where the run answered (ADR 0214): what it took goes on there.
     const out = await startOrJoinRun(tx, last, run.agentId, trigger, { after: run });
     if (!out) return out;
     const taker = "created" in out ? out.created.id : out.joined;
     // A new run that answers under the message that asked (ADR 0214) reads that thread, not the main timeline.
     const thread = "created" in out && out.created.replyInThread ? out.created.threadRootId : null;
-    const taken = [last.id];
+    const taken = [last];
     for (const m of rows) {
       if (m.id === last.id) continue;
       // One that may not reach the run that took them (a routine's report next to a person's message,
       // ADR 0053 §4) goes its own way.
       if (!(await mayJoin(tx, m, taker))) {
         const own = await startOrJoinRun(tx, m, run.agentId, await triggerFor(tx, run, m), { after: run });
-        if (own) await adopt("created" in own ? own.created.id : own.joined, [m.id]);
+        if (own) await adopt("created" in own ? own.created.id : own.joined, [m]);
         continue;
       }
       // Joined a run that already read its context: the rest go to it too, or wait with the first for the end of the
@@ -733,7 +755,7 @@ async function handOn(
       if ("joined" in out && out.waits) await waitOnRun(tx, taker, m.id);
       else if ("joined" in out || (thread && m.id !== thread && m.threadId !== thread))
         await queueOnRun(tx, taker, m.id);
-      taken.push(m.id);
+      taken.push(m);
     }
     await adopt(taker, taken);
     return out;

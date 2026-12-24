@@ -21,6 +21,7 @@ import {
   updateAgent,
 } from "../src";
 import { MAIL_LIMITS } from "../src/agent-mail/limits";
+import { releaseInbox } from "../src/run-inbox";
 import { type MailWorld, mailWorld, RUI, sentBefore } from "./agent-mail-fixtures";
 import { addMember, addUser } from "./fixtures";
 
@@ -113,6 +114,22 @@ describe("who is a member", () => {
 });
 
 describe("whose conversation it is", () => {
+  test("an email handed on by a run that waits belongs to the run that has it now", async () => {
+    await world();
+    const first = await w.arrives({});
+    const second = await w.arrives({ threadId: first.threadId, trust: "known_thread" });
+    const [parked] = await w.f.db
+      .update(agentRuns)
+      .set({ status: "waiting_approval" })
+      .where(eq(agentRuns.id, first.item.runId ?? ""))
+      .returning();
+    expect(second.item.runId).toBe(parked?.id ?? "");
+    if (!parked) throw new Error("no run");
+    const taker = await releaseInbox(w.f.db, w.f.pubsub, parked, { reason: "held" });
+    expect(taker?.runId).not.toBe(parked.id);
+    expect((await w.items()).map((i) => i.runId)).toEqual([parked.id, taker?.runId ?? ""]);
+  });
+
   test("a stranger who quotes another thread gets one of their own, and nothing of the first", async () => {
     const { ana } = await world();
     const { threadId, item } = await w.arrives({ from: ana, text: "The launch code word is marmalade." });

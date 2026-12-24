@@ -1152,6 +1152,9 @@ describe("what the run reads", () => {
       const before = f.provider.calls.length;
       const by = { orgId: f.org.id, agentId: f.agent.id };
       expect(await withdrawApproval({ db: f.db, pubsub: f.pubsub }, by, card?.id ?? "", reason)).toBe(true);
+      const [parked] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, runId));
+      expect(parked?.transcript).toHaveProperty("mootRequests");
+      expect(parked?.transcript).not.toHaveProperty("requestMoot");
       await drainOutbox(f.db, f.handlers);
       expect(f.provider.calls.length).toBeGreaterThan(before);
       const read = JSON.stringify(f.provider.calls.at(-1)?.request.messages);

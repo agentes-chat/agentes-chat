@@ -204,7 +204,8 @@ type ThreadRow = {
   last_reason: string | null;
   last_text: string | null;
   in_reason: string | null;
-  in_failed: "run_failed" | "sender_left" | null;
+  /** `expired`: its answer waited for a yes that never came. `not_sent`: approved, and it could not go out any more. */
+  in_failed: "run_failed" | "sender_left" | "expired" | "not_sent" | null;
   held_reason: string | null;
 };
 
@@ -259,8 +260,15 @@ export async function listAgentEmail(
       from ${t}
       left join lateral (select l.direction, l.state, l.reason, l.text from ${i} l where l.thread_id = ${t.id}
         order by l.at desc, l.id desc limit 1) last on true
-      left join lateral (select n.reason, (select case r.error when 'sender_left' then r.error else 'run_failed' end
-          from agent_runs r where r.id = n.run_id and r.status = 'failed') as failed
+      left join lateral (select n.reason, (select case r.status
+          when 'failed' then case r.error when 'sender_left' then r.error else 'run_failed' end
+          when 'done' then (select case a.status when 'expired' then 'expired' else 'not_sent' end from ${approvals} a
+            where a.org_id = r.org_id and a.agent_id = r.agent_id and a.run_id = r.id
+              and a.tool in ('mail_own_reply', 'mail_own_send')
+              and (a.status = 'expired' or (a.status = 'approved' and a.result->>'isError' = 'true'))
+              and not exists (select 1 from ${i} o where o.thread_id = n.thread_id and o.answers_id = n.id)
+            order by a.created_at desc limit 1) end
+          from agent_runs r where r.id = n.run_id) as failed
         from ${i} n where n.thread_id = ${t.id} and n.direction = 'in' order by n.at desc, n.id desc limit 1) newest_in on true
       where ${t.orgId} = ${orgId} and ${t.agentId} = ${agentId}
         ${query.filter === "waiting" ? sql`and ${t.id} in (select id from waiting)` : sql``}

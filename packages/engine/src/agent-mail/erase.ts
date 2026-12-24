@@ -55,6 +55,7 @@ export async function eraseAgentMail(tx: Executor, orgId: string, agentId: strin
       // Not left to the foreign keys: deleting the address clears both at once, and each is checked against the other.
       threadId: null,
       addressId: null,
+      fromAddress: null,
       fromName: null,
       toAddresses: [],
       // What says it was an answer to its sender alone stays: its bounce counts no more than before (`emailHealth`).
@@ -67,6 +68,7 @@ export async function eraseAgentMail(tx: Executor, orgId: string, agentId: strin
       subject: null,
       text: null,
       attachments: [],
+      draftId: null,
       state: sql`case when ${unsent} then 'failed' else ${agentMailItems.state} end`,
       reason: sql`case when ${unsent} then 'agent_deleted' else ${agentMailItems.reason} end`,
     })
