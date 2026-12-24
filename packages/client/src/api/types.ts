@@ -6773,8 +6773,8 @@ export interface EmailDomain {
   /** The DNS zone it is managed in. */
   zone: string;
   /**
-   * Null while they are being made, and once it expired. Null on a `broken` one: the email provider lost the domain, and
-   * no record brings it back. It has to be removed and added again.
+   * Null while they are being made, and once it expired. Null on a `ready` or `broken` one: the email provider lost the
+   * domain, and no record brings it back. It has to be removed and added again.
    */
   records: EmailDomainRecord[] | null;
   checkedAt: string | null;

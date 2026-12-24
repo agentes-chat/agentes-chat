@@ -99,8 +99,8 @@ export interface OwnDomain {
   moving: number;
   zone: string;
   /**
-   * Null while the provider doesn't have the domain. On a `broken` one that is for good, whatever its DNS has: it has to
-   * be removed and added again, which gives other records.
+   * Null while the provider doesn't have the domain. On a `ready` or `broken` one that is for good, whatever its DNS
+   * has: it has to be removed and added again, which gives other records.
    */
   records: OwnDomainRecord[] | null;
   checkedAt: Date | null;
@@ -619,7 +619,8 @@ async function look(db: Database, mail: AgentMail, own: OwnDomains, row: DomainR
   const failed = !sends || receives === false;
   const since = failed ? (row.failingSince ?? now) : row.failingSince;
   const failingMs = failed && since ? now.getTime() - since.getTime() : 0;
-  if (row.state === "broken" && failingMs >= GIVEN_UP_MS) return giveUp(db, row, now);
+  // Not for what the server's own key was refused: that says nothing of whose the domain is.
+  if (row.state === "broken" && !refused && failingMs >= GIVEN_UP_MS) return giveUp(db, row, now);
   const found = works
     ? { state: "ready" as const, failingSince: null, nextCheckAt: new Date(now.getTime() + DAY_MS) }
     : {

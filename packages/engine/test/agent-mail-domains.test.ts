@@ -218,11 +218,22 @@ describe("whose a domain is", () => {
     await look(acme, later(DAY));
     expect(await look(acme, later(DAY + 2 * HOUR))).toBe("broken");
     expect(await look(acme, later(30 * DAY))).toBe("broken");
+    // The key's trouble is not the domain's.
+    const [there] = [...ms.domains.values()].filter((d) => d.name === NAME);
+    const verifyDomain: typeof ms.mail.verifyDomain = async (id) => {
+      const now = await ms.mail.verifyDomain(id);
+      return now && { ...now, verified: true, receiving: false };
+    };
+    setAgentMailServer({ ...ms.mail, verifyDomain }, null, own());
+    ms.next(`PATCH /domains/${there?.id}`, { status: 403, name: "restricted_api_key" });
+    await expect(look(acme, later(32 * DAY))).rejects.toThrow(/restricted_api_key/);
+    expect(await stateOf(acme)).toBe("broken");
+    setAgentMailServer(ms.mail, null, own());
     expect((await refusal(add(globex))).code).toBe("agent_mail.domain_taken");
-    expect(await look(acme, later(31 * DAY + MINUTE))).toBe("expired");
+    expect(await look(acme, later(33 * DAY))).toBe("expired");
     expect(await getOwnDomain(f.db, acme.owner, acme.org)).toMatchObject({ inUse: false, moving: 0, records: null });
     expect(await address(ada.id)).toBe("ada@acme.agents.example.com");
-    await drain(later(32 * DAY));
+    await drain(later(34 * DAY));
     expect([inboxes(), names()]).toEqual([["ada@acme.agents.example.com"], ["agents.example.com"]]);
     const [last] = (await f.db.select().from(schema.auditLog)).filter((row) => row.details.op === "given_up");
     expect(last).toMatchObject({ actorType: "system", orgId: acme.org });

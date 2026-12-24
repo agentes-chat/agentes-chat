@@ -42,7 +42,7 @@ const DomainView = z
       .nullable()
       .openapi({
         description:
-          "Null while they are being made, and once it expired. Null on a `broken` one: the email provider lost the domain, and no record brings it back. Remove it and add it again.",
+          "Null while they are being made, and once it expired. Null on a `ready` or `broken` one: the email provider lost the domain, and no record brings it back. Remove it and add it again.",
       }),
     checkedAt: z.string().nullable(),
     expiresAt: z.string().nullable(),
