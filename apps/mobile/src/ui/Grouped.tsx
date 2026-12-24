@@ -32,7 +32,7 @@ import { Icon, type IconName } from "./Icon";
 import { IconTile, ROW_TILE } from "./IconTile";
 import { InfoHint, useInfoHint } from "./InfoHint";
 import { InlineIcon } from "./InlineIcon";
-import { alignToLabel, buttonUnder, valueUnder } from "./list-row";
+import { alignToLabel, buttonUnder, fieldWordFits, valueUnder } from "./list-row";
 import { MarkIcon } from "./MarkIcon";
 import { MEDIA_ROW } from "./media-row";
 import { PRESS_DELAY } from "./PressScale";
@@ -1369,7 +1369,7 @@ interface GroupedFieldProps {
  */
 export function GroupedField({ label, hint, children, onPress, stacked = false }: GroupedFieldProps) {
   const layout = listTextLayout(ANDROID ? "android" : "ios", useFontScale());
-  if (stacked || layout.stacked)
+  if (stacked || layout.stacked || !fieldWordFits(label))
     return (
       <StackedField label={label} {...(hint ? { hint } : {})} {...(onPress ? { onPress } : {})}>
         {children}
@@ -1567,6 +1567,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: GROUPED_ROW.padX,
   },
   headed: { flex: 1, minWidth: 0, alignSelf: "stretch", paddingVertical: 8 },
+  // `fieldWordFits` counts on this width.
   key: { width: 96 },
   keyLine: { flexDirection: "row", alignItems: "flex-start", gap: 4 },
   // A stacked field: its label's line, the value 4 under it, the row's own 10 above and below.

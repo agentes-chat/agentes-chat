@@ -116,3 +116,9 @@ export const buttonUnder = (was: string | null, words: string, lines: { label: n
  */
 export const valueUnder = (was: string | null, words: string, lines: number) =>
   was === words || lines > 1 ? words : null;
+
+/**
+ * Whether every word of a field's label fits its column (96 pt at 16 pt type): "Benutzername" broke in the middle there.
+ * Counted in letters, wider in Cyrillic. Chinese, Japanese and Korean may break anywhere.
+ */
+export const fieldWordFits = (label: string): boolean => !/[A-Za-zÀ-ɏ()’']{12}|[Ѐ-ӿ()]{11}/.test(label);
