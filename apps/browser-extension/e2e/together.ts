@@ -104,8 +104,10 @@ try {
     ["Azul", "Areia", "Grafite"].map((c) => `set Nova cor = ${c}\nclick Adicionar cor\nwait ${c}`).join("\n"),
     "set Peso em gramas = 850\nset Prazo em dias = 4\nclick Consultar frete\nwait R$ 18,90",
   ];
-  type Said = { ms: number; content: string; isError?: boolean };
+  type Said = { ms: number; told: number; content: string; isError?: boolean };
   /** `pace`: the script comes a line at a time, that many ms apart, as a model writes it. */
+  const [dev] = agents;
+  const tool = dev && (await t.engine.tools.granted(dev.ctx)).find(({ name }) => name === "personal_browser");
   const ask = async (i: number, script: string, pace = 0): Promise<Said> => {
     const from = performance.now();
     const agent = agents[i];
@@ -121,10 +123,19 @@ try {
     if (pace && lines.length < 2) live.write(live.input, false);
     const result = await asked;
     if (result.type !== "result") throw new Error(`agent ${i}: ${result.type}`);
-    return { ms: Math.round(performance.now() - from), content: result.output.content, isError: result.output.isError };
+    const told = Math.round(performance.now() - from);
+    // Answered before its steps were done, it hears of what came to nothing as its turn ends.
+    const { content, isError } = result.output;
+    const left = content.includes("are being done now") ? await tool?.left?.(agent.ctx) : "";
+    return {
+      ms: Math.round(performance.now() - from),
+      told,
+      content: `${content}${left ? `\n${left}` : ""}`,
+      isError: isError || !!left,
+    };
   };
-  const show = (name: string, { ms, content, isError }: Said) =>
-    console.log(`${name}: ${ms} ms${isError ? " FAILED" : ""}\n${content.slice(0, 1400)}\n`);
+  const show = (name: string, { ms, told, content, isError }: Said) =>
+    console.log(`${name}: ${ms} ms, told at ${told}${isError ? " FAILED" : ""}\n${content.slice(0, 1400)}\n`);
   const first = await ask(0, "read");
   show("read", first);
   assert(!first.isError);
@@ -443,7 +454,10 @@ try {
   const missing = await ask(1, "click Reco-reco");
   assert(missing.isError && missing.ms < 3_500, `${missing.ms} ms`);
   const row = await ask(2, "click Bumbo, passo {20-23}");
-  assert(row.content.includes("Clicked “Bumbo, passo {20-23}”"), row.content);
+  assert(!row.isError && row.told < row.ms, `told at ${row.told} of ${row.ms} ms: ${row.content}`);
+  const lit =
+    "[...document.querySelectorAll('.step[aria-pressed=true]')].map((s) => s.ariaLabel.split(' ').at(-1)).join()";
+  assert.equal(await page.evaluate(lit), "5,9,20,21,22,23");
   console.log("AN EDITOR WITH ONE SELECTION: ok");
   const leave = await ask(0, `go ${new URL(url).origin}/outro`);
   assert(leave.isError && leave.content.includes("is working in this tab"), leave.content);
