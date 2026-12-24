@@ -4544,7 +4544,7 @@
       "listLabel": "Chi è nella lista",
       "whoHelp": "Lo spam e le email sospette vengono trattenuti prima che {{name}} li legga.",
       "asks": {
-        "risky": "Risponde in autonomia a chi gli ha scritto. Ti chiede prima di scrivere a qualcuno di nuovo.",
+        "risky": "Risponde in autonomia a chi gli scrive. Ti chiede prima di scrivere a qualcuno di nuovo.",
         "never": "Scrive a chiunque senza chiedere. Quando è l'email di uno sconosciuto ad avviare il lavoro, ti chiede prima di fare altro oltre alla risposta.",
         "always": "Ti chiede prima di ogni email."
       },
