@@ -650,7 +650,7 @@ export interface AskAnswer {
  * agent's words in ink for a card that offers a change. At the end of the title's line its ⋯ (`menu`: "Always approve",
  * when its agent asks, the details), or the chevron of what a touch opens. Other approvers have their own line. Then
  * what to read or fill in (`notice`, `well`, `body`), and the decision last, its main action the one strong
- * button (`DecisionRow`, through `AskButtons`' `request`), 8 from the card's edges, whose corner is the buttons' and
+ * button (`DecisionRow`, through `AskButtons`), 8 from the card's edges, whose corner is the buttons' and
  * those 8 (`REQUEST_RADIUS`). Nothing counts down on it (ADR 0273). In Bolhas the card is the agent's bubble itself, its
  * keys white on the gray; elsewhere the page's quiet card (`useMessageCardFrame`, `askKey`). In a conversation the card
  * tells it where it is (`id`), for the line above the composer.
@@ -731,7 +731,7 @@ export function AskCard({
   body?: ReactNode;
   /** "Details": a screen of its own with the rest, never opened inside the card: a touch on the card's words. */
   see?: { label: string; onPress: () => void } | null;
-  /** The ⋯ at the end of the title's line in a conversation: what else can be done about it, `see` among it. */
+  /** The ⋯ at the end of the title's line: what else can be done about it, in a conversation `see` among it. */
   menu?: { label: string; onPress: () => void; disabled?: boolean } | null;
   /** Link to the message when answering a request from another conversation. */
   origin?: ReactNode;
@@ -1042,7 +1042,12 @@ export function AskCard({
         <Text variant="cardKind" tone="ink2" style={styles.shrink}>
           {kindNote ? `${awayWords} · ${kindNote}` : awayWords}
         </Text>
-        {shut ? <View style={styles.awayEnd}>{shut}</View> : null}
+        {dots || shut ? (
+          <View style={styles.awayEnd}>
+            {dots}
+            {shut}
+          </View>
+        ) : null}
       </View>
     );
   const awayHeading =
@@ -1812,7 +1817,7 @@ const styles = StyleSheet.create({
   // What ends the title line: centred on its first line, never making it taller. An icon button's own room is the gap.
   ends: { position: "absolute", flexDirection: "row", alignItems: "center" },
   // Away from a conversation, the × at the first line's end.
-  awayEnd: { marginLeft: "auto" },
+  awayEnd: { marginLeft: "auto", flexDirection: "row" },
   // Who else asks, a card's step: quiet beside what it asks.
   quietWords: { fontWeight: weights.regular },
   // The agent's words in ink under what it offers: a line's room under the title.
