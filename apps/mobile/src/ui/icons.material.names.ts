@@ -36,6 +36,7 @@ export const MATERIAL_NAMES: Record<IconName, string | null> = {
   list: "format_list_bulleted",
   filter: "filter_list",
   menu: null,
+  gear: "settings",
   reply: "chat",
   copy: "content_copy",
   link: "link",

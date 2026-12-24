@@ -1086,6 +1086,7 @@ export const featureKeysPtBR = {
       computer_back_other: "Um computador voltou",
       app_created_one: "Um app de IA criou coisas para você",
       app_created_other: "Um app de IA criou coisas para você",
+      unknown: "Atualize o app para ver esta notificação",
     },
     markRead: "Marcar como lida",
     markUnread: "Marcar como não lida",
@@ -1148,6 +1149,7 @@ export const featureKeysPtBR = {
     placeholder: "Buscar nas configurações",
     workspace: "Configurações do workspace",
     words: {
+      email: "endereço, domínio, caixa de entrada, correio",
       status: "ausente, ocupado, presença, online",
       account: "nome, foto, e-mail, fuso, senha, @",
       deleteAccount: "excluir, remover, encerrar conta",
