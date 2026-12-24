@@ -2,17 +2,24 @@ import { inflateSync } from "node:zlib";
 import { PDF_MEDIA_TYPE, type ToolImage } from "@agenteschat/providers";
 import { MODEL_IMAGE_BYTES, sniffModelImage } from "./avatars";
 import { decodeXmlEntities, formatBytes, tableToCsv, textOfBytes } from "./format";
+import { imageSize } from "./image-size";
 import { untrustedBlock } from "./untrusted";
-import { inflateZipEntry, listZip, type ZipListing } from "./zip";
+import { inflateZipEntry, listZip, type ZipListing, zipEntryStart } from "./zip";
 
 /**
  * Any file as an AI reads it (`fileForModel`, `read_file`): a picture or a PDF as itself, text and code as text,
- * Word and PowerPoint as their text, a spreadsheet as CSV per sheet, a zip as its listing. What can't be shown gets a
- * note with the exact cause and one way out, never a bare "binary".
+ * Word and PowerPoint as their text, a spreadsheet as CSV per sheet, a zip as its listing and its text files. What
+ * can't be shown gets a note with the exact cause and one way out, never a bare "binary".
  */
 
 /** A file past this is never read whole to be shown: a note says so. */
 export const MODEL_FILE_READ_BYTES = 50_000_000;
+/** The longest side a picture shown to an AI may have (Anthropic refuses the whole request past it). */
+const MODEL_IMAGE_SIDE = 8_000;
+/** The copy made of a picture past either limit: its longest side, the most a request with many pictures takes. */
+const SMALLER_SIDE = 2_000;
+/** Bigger pictures aren't decoded here: their pixels alone would take hundreds of MB. */
+const DECODE_PIXELS = 50_000_000;
 /** The biggest PDF shown at once: its base64 fits a computer's 8 MB frame (`MAX_FRAME_BYTES`) with room to spare. */
 export const MODEL_PDF_BYTES = 5_000_000;
 /** The most pages a PDF shown at once may have (Anthropic's limit per request). */
@@ -29,6 +36,7 @@ export const MODEL_PDF_TEXT_CHARS = 50_000;
 const PDF_TEXT_PAGES = 500;
 const PDF_TEXT_MS = 20_000;
 const ZIP_LIST_MAX = 300;
+const ZIP_TEXT_BYTES = 10_000_000;
 const SHEET_ROWS_MAX = 5000;
 /** Excel's last column (XFD): a cell past it is no real cell, and would make every row that wide. */
 const SHEET_COLUMNS_MAX = 16_384;
@@ -129,14 +137,16 @@ export function readForModel(file: { name: string; contentType: string; bytes: U
   const size = formatBytes(bytes.byteLength);
   const picture = sniffModelImage(bytes);
   if (picture) {
-    if (bytes.byteLength <= MODEL_IMAGE_BYTES) {
+    const px = imageSize(bytes);
+    const tooWide = px !== null && Math.max(px.width, px.height) > MODEL_IMAGE_SIDE;
+    if (bytes.byteLength <= MODEL_IMAGE_BYTES && !tooWide) {
       return {
         images: [{ mediaType: picture, data: Buffer.from(bytes).toString("base64") }],
         note: "It is a picture: shown to you with this result.",
       };
     }
     return {
-      note: `It is a picture of ${size}, past the ${formatBytes(MODEL_IMAGE_BYTES)} an AI is shown at once, so it can't be shown to you here. Tell the person exactly that: a screenshot or a smaller copy of it would go through. ${WITH_COMPUTER}`,
+      note: `It is a picture of ${tooWide ? `${px.width} × ${px.height} pixels, past the ${MODEL_IMAGE_SIDE} a side` : `${size}, past the ${formatBytes(MODEL_IMAGE_BYTES)}`} an AI is shown at once, so it can't be shown to you here. Tell the person exactly that: a screenshot or a smaller copy of it would go through. ${WITH_COMPUTER}`,
     };
   }
   if (isPdf(bytes)) {
@@ -177,6 +187,23 @@ export function readForModel(file: { name: string; contentType: string; bytes: U
   };
 }
 
+let decoding: Promise<unknown> = Promise.resolve();
+
+/** A picture's smaller copy, one at a time (each takes 4 bytes a pixel while it decodes); null when none can be made. */
+function smallerPicture(bytes: Uint8Array): Promise<Uint8Array | null> {
+  const made = decoding.then(() =>
+    new Bun.Image(bytes, { maxPixels: DECODE_PIXELS })
+      .resize(SMALLER_SIDE, SMALLER_SIDE, { fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 85 })
+      .bytes(),
+  );
+  decoding = made.catch(() => undefined);
+  return made.then(
+    (small) => (small.byteLength <= MODEL_IMAGE_BYTES ? small : null),
+    () => null,
+  );
+}
+
 /** A PDF's text, page by page, as far as `PDF_TEXT_PAGES` and `PDF_TEXT_MS` go: "" when none can be read (a scan). */
 export async function pdfText(bytes: Uint8Array): Promise<{ text: string; pages: number; read: number }> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
@@ -212,10 +239,19 @@ export async function pdfText(bytes: Uint8Array): Promise<{ text: string; pages:
 
 /**
  * `readForModel` with a PDF's own text read out of it: beside a PDF shown as itself, for the connections that take no
- * PDFs (`ToolImage.text`), and in place of one too big to show, for every AI.
+ * PDFs (`ToolImage.text`), and in place of one too big to show, for every AI. A picture too big to show is shown as a
+ * smaller copy of it.
  */
 export async function openForModel(file: { name: string; contentType: string; bytes: Uint8Array }): Promise<ModelFile> {
   const read = readForModel(file);
+  if (!read.images && sniffModelImage(file.bytes)) {
+    const small = await smallerPicture(file.bytes);
+    if (!small) return read;
+    return {
+      images: [{ mediaType: "image/webp", data: Buffer.from(small).toString("base64") }],
+      note: `It is a picture too big to show as it is (${formatBytes(file.bytes.byteLength)}): a smaller copy of it, at most ${SMALLER_SIDE} pixels a side, is shown to you with this result. If the answer hangs on a detail too small to read in it, say so: a picture of that part alone would show it.`,
+    };
+  }
   if (!isPdf(file.bytes)) return read;
   const { text, pages, read: pagesRead } = await pdfText(file.bytes);
   if (!text) return read;
@@ -268,15 +304,41 @@ function zipForModel(ext: string, bytes: Uint8Array, size: string): ModelFile {
       note: `It is an Office file (${size}) that couldn't be read: ${error instanceof Error ? error.message : String(error)}. Tell the person exactly that. ${WITH_COMPUTER}`,
     };
   }
-  const listed = entries
-    .slice(0, ZIP_LIST_MAX)
-    .map((e) => `${e.path} (${formatBytes(e.size)})`)
-    .join("\n");
-  const more = entries.length > ZIP_LIST_MAX ? `\n…and ${entries.length - ZIP_LIST_MAX} more files` : "";
   return {
-    text: `${listed}${more}`,
-    note: `It is a zip archive (${size}, ${entries.length} files), listed below; their contents aren't shown here. With a computer, import_file copies it there to unpack it.`,
+    text: zipText(bytes, entries),
+    note: `It is a zip archive (${size}, ${entries.length} files), listed below. The contents of its text files follow the list; a file left out says why beside its name. If the answer hangs on one of those, tell the person exactly that: that file sent on its own may go through. With a computer, import_file copies it there to unpack it.`,
   };
+}
+
+function zipText(bytes: Uint8Array, entries: ZipListing[]): string {
+  let left = ZIP_TEXT_BYTES;
+  const open = (e: ZipListing): { text: string } | { why: string } => {
+    if (e.flags & 0x1) return { why: "password-protected" };
+    if (e.symlink) return { why: "a link to another file" };
+    try {
+      const cost = Math.max(e.size, e.compressed);
+      if (cost > ANY_TEXT_BYTES) return { why: `past the ${formatBytes(ANY_TEXT_BYTES)} read of one file` };
+      if (cost > left) return { why: `past the ${formatBytes(ZIP_TEXT_BYTES)} read of one zip` };
+      const start = zipEntryStart(bytes, e);
+      if (isPdf(start) || textOfBytes(start) === null) return { why: "not plain text" };
+      left -= cost;
+      const text = textOfBytes(inflateZipEntry(bytes, e));
+      return text === null ? { why: "not plain text" } : { text };
+    } catch {
+      return { why: "damaged, or compressed in a way that can't be read here" };
+    }
+  };
+  const list: string[] = [];
+  const texts: string[] = [];
+  for (const e of entries.slice(0, ZIP_LIST_MAX)) {
+    const read = open(e);
+    list.push(`${e.path} (${formatBytes(e.size)}${"why" in read ? `, not shown: ${read.why}` : ""})`);
+    if ("text" in read) texts.push(`## ${e.path}\n${read.text}`);
+  }
+  if (entries.length > ZIP_LIST_MAX) {
+    list.push(`…and ${entries.length - ZIP_LIST_MAX} more files, not listed or shown`);
+  }
+  return [list.join("\n"), ...texts].join("\n\n");
 }
 
 const decodeUtf8 = (b: Uint8Array) => new TextDecoder("utf-8").decode(b);

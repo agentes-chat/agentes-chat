@@ -19,6 +19,7 @@ export const keys = {
   phoneSignIn: ["phone-sign-in"] as const,
   /** My outside chat surface links (ADR 0187): per account, not per workspace. */
   surfaceLinks: ["surface-links"] as const,
+  meetingGoogle: ["meeting-google"] as const,
   /** The server's Web Push key (ADR 0071); `null` = Web Push off on this server. */
   webPushKey: ["push", "web-key"] as const,
   models: ["models"] as const,
@@ -27,6 +28,9 @@ export const keys = {
   org: (orgId: string) => ["org", orgId] as const,
   conversationCoding: (orgId: string, channelId: string) => ["org", orgId, "conversation-coding", channelId] as const,
   codingTask: (orgId: string, id: string) => ["org", orgId, "coding-task", id] as const,
+  codingActivity: (orgId: string, id: string) => ["org", orgId, "coding-activity", id] as const,
+  codingFiles: (orgId: string, id: string) => ["org", orgId, "coding-files", id] as const,
+  codingSessions: (orgId: string) => ["org", orgId, "coding-sessions"] as const,
   /** The workspace's first-screen read (`GET …/boot`, ADR 0268): when it last landed; it writes each list's own key. */
   boot: (orgId: string) => ["org", orgId, "boot"] as const,
   members: (orgId: string) => ["org", orgId, "members"] as const,
@@ -321,6 +325,8 @@ export const keys = {
   browserProfiles: (orgId: string) => ["org", orgId, "browser", "profiles"] as const,
   /** Under the devices list: `devices.changed` reads it again too. */
   agentProxies: (orgId: string) => ["org", orgId, "machines", "devices", "proxies"] as const,
+  /** The workspace's own domain for its agents' email (ADR 0333). */
+  emailDomain: (orgId: string) => ["org", orgId, "email", "domain"] as const,
   /** Plugins (ADR 0280): the catalog, the workspace's installs (the prefix `plugins.changed` refreshes) and one. */
   plugins: (orgId: string) => ["org", orgId, "plugins"] as const,
   pluginCatalog: (orgId: string) => ["org", orgId, "plugins", "catalog"] as const,

@@ -129,6 +129,7 @@ import { rankTools } from "./tools/directory";
 import { type JsonSchema, validateJson } from "./tools/json-schema";
 import { APPROVALS_LEVELS, type ApprovalsLevel } from "./tools/run-policy";
 import type { ToolContext, ToolDefinition, ToolOutput } from "./tools/types";
+import { resumePlanWaits } from "./usage-pause";
 import { setWorkspaceApprovalsLevel, workspaceApprovalsLevel } from "./workspace-approvals";
 
 const {
@@ -253,6 +254,8 @@ export interface WorkspaceAction {
    * one that doesn't know the action reads "a change in the workspace", so its click is refused (`knows`).
    */
   mustBeRead?: true;
+  /** Only a look: what it tells the model, as `person` sees it. Null: `input` asks for a change. */
+  look?(ctx: ToolContext, person: string, input: Input): Promise<string | null>;
   /** Whether this workspace has what it changes; left out, it always does. Without it the action isn't offered. */
   here?(orgId: string): boolean;
   /** Names read as ids for `person`, or why not (English). What a card keeps and its click runs. */
@@ -919,7 +922,7 @@ const notificationsAction: WorkspaceAction = {
       category: {
         enum: [...NOTICE_CATEGORIES],
         description:
-          "waiting: approvals and questions for them; replies: agents' answers; mentions: mentions and DMs; threads: threads they follow; tasks; routines: routines and missions; computers; reactions.",
+          "waiting: approvals and questions for them; waitingEmail: the email about approvals still waiting; replies: agents' answers; mentions: people's mentions and DMs; agentMentions: agents' mentions and DMs; threads: threads they follow; tasks; routines: routines and missions; computers; reactions.",
       },
       on: { type: "boolean" },
     },
@@ -1884,7 +1887,7 @@ const stopWorkAction: WorkspaceAction = {
 
 const continueWorkAction: WorkspaceAction = {
   id: "continue_work",
-  does: "Let an agent go on with work it stopped: stopped by a person, or cut off by its AI.",
+  does: "Let an agent go on with work it stopped: stopped by a person, cut off by its AI, or waiting for its plan's limit (it asks the plan again now).",
   input: { type: "object", properties: { agent: agentRef }, required: ["agent"], additionalProperties: false },
   mode: "now",
   needs: null,
@@ -1894,6 +1897,18 @@ const continueWorkAction: WorkspaceAction = {
     return { input: { agentId: agent.id, name: agent.name }, words: { agent: agent.name } };
   },
   async run(deps, actorId, orgId, input) {
+    const resumed = {
+      target: { type: "agent", id: str(input.agentId), title: str(input.name) },
+      words: { agent: str(input.name) },
+      final: true,
+    } as const;
+    let refused: unknown = null;
+    try {
+      if ((await resumePlanWaits(deps, actorId, orgId, str(input.agentId))) > 0) return resumed;
+    } catch (error) {
+      if (!(error instanceof ForbiddenError)) throw error;
+      refused = error;
+    }
     // Its newest stopped run in a conversation the person reads: an ordinary answer since is no reason to give up.
     const ended = await deps.db
       .select({ id: agentRuns.id, channelId: agentRuns.channelId })
@@ -1907,17 +1922,12 @@ const continueWorkAction: WorkspaceAction = {
       )
       .orderBy(desc(agentRuns.updatedAt))
       .limit(20);
-    let refused: unknown = null;
     for (const r of ended) {
       // Someone else's conversation isn't theirs to wake, nor to learn of.
       if (!(await requireChannelAccess(deps.db, actorId, orgId, r.channelId).catch(() => null))) continue;
       try {
         await continueRun(deps, actorId, orgId, r.id);
-        return {
-          target: { type: "agent", id: str(input.agentId), title: str(input.name) },
-          words: { agent: str(input.name) },
-          final: true,
-        };
+        return resumed;
       } catch (error) {
         if (error instanceof ForbiddenError) refused ??= error;
         else if (!(error instanceof ConflictError && error.code === "run.not_continuable")) throw error;
@@ -2130,7 +2140,7 @@ const computerHelpAction: WorkspaceAction = {
 // ── Approvals ────────────────────────────────────────────────────────────────
 
 const LEVELS_SAID =
-  "always: asks before any change, here, on its computer or in an app. risky (the default): asks before deleting, sending or paying. never: asks nothing, merge, deploy and payments included; still, in a run that text from outside the team started (a call to a routine's webhook, an app's message), code on its computer and changes in connected apps beyond the routine's own actions are refused, unless the routine's creator marked its webhook as coming from the team's own systems (\"Vem de um sistema nosso\").";
+  "always: asks before any change, here, on its computer or in an app. risky: asks before deleting, sending or paying. never (where a new workspace starts): asks nothing, merge, deploy and payments included; still, in a run that text from outside the team started (a call to a routine's webhook, an app's message), code on its computer and changes in connected apps beyond the routine's own actions are refused, unless the routine's creator marked its webhook as coming from the team's own systems (\"Vem de um sistema nosso\").";
 
 /**
  * When agents ask comes from the person's own words alone (ADR 0250): never from text the run read, a colleague's
@@ -2681,7 +2691,7 @@ export function workspaceActionTool(
   return {
     name: WORKSPACE_ACTION_TOOL,
     description:
-      "Do anything else the app lets this person do, as them and never more: roles and people's roles; channels (settings, people, permissions, departments, copies; joining, muting and pins for themselves); routines' runs and webhooks; connected apps, mailboxes, browser profiles, databases and integration apps; AI keys and plans; approvals and who covers them; invitations, invite links and requests to join; the workspace's settings, accent, usage limits and sandbox; computers; wiki pages, Drive files, skills, dashboards, tasks and their own calendar; their own status, notifications, time zone, handle and language; stopping or continuing an agent's work. First call it with `find` (what they want, in a few words), then with `action`, its `input` and `why`. A change they may make and asked for is made at once with Undo; anything else, and always what can't be undone (deleting, disconnecting, an invite), becomes a card for whoever may. The result says which: say that and no more.",
+      "Do anything else the app lets this person do, as them and never more: roles and people's roles; channels (settings, people, permissions, departments, copies; joining, muting and pins for themselves); routines' runs and webhooks; connected apps, mailboxes, browser profiles, databases and integration apps; AI keys and plans; approvals and who covers them; invitations, invite links and requests to join; the workspace's settings, accent, usage limits, sandbox and its own domain for agents' email; computers; wiki pages, Drive files, skills, dashboards, tasks and their own calendar; their own status, notifications, time zone, handle and language; stopping or continuing an agent's work. First call it with `find` (what they want, in a few words), then with `action`, its `input` and `why`. A change they may make and asked for is made at once with Undo; anything else, and always what can't be undone (deleting, disconnecting, an invite), becomes a card for whoever may. The result says which: say that and no more.",
     scope: "setup:write",
     inputSchema: {
       type: "object",
@@ -2716,6 +2726,8 @@ export function workspaceActionTool(
         const errors = validateJson(a.input, given);
         if (errors.length > 0)
           return { content: `Wrong input: ${errors.join("; ")}. Input: ${JSON.stringify(a.input)}`, isError: true };
+        const seen = await a.look?.(ctx, person, given);
+        if (seen) return { content: seen };
         const resolved = await a.resolve(ctx, person, given);
         if (typeof resolved === "string") return { content: resolved, isError: true };
         let refused = "";

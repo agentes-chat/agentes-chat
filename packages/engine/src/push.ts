@@ -143,11 +143,11 @@ type NotificationRow = typeof notifications.$inferSelect;
 
 /** Whether a notification should be on the person's devices (now), given their choices in its workspace. */
 export function pushWorthy(
-  row: Pick<NotificationRow, "kind" | "waiting" | "readAt" | "doneAt" | "snoozedUntil">,
+  row: Pick<NotificationRow, "kind" | "waiting" | "actors" | "latest" | "readAt" | "doneAt" | "snoozedUntil">,
   now: Date,
   prefs: NoticePrefs = {},
 ): boolean {
-  if (!noticeOn(prefs, row.kind, row.waiting)) return false;
+  if (!noticeOn(prefs, row)) return false;
   if (row.readAt || row.doneAt) return false;
   return !(row.snoozedUntil && row.snoozedUntil.getTime() > now.getTime());
 }
@@ -638,6 +638,8 @@ async function stalledRoutines(db: Database, row: NotificationRow) {
         isNull(notifications.doneAt),
         gte(notifications.createdAt, new Date(row.createdAt.getTime() - ROUTINE_STALLED_GATHER_MS)),
         sql`${notifications.source}->>'machineId' = ${machineId}`,
+        // Away and unable to run an AI are two pushes: each says its own cause.
+        sql`coalesce(${notifications.latest}->>'reason', '') = ${(row.latest as NotificationLatest).reason ?? ""}`,
       ),
     )
     .orderBy(asc(notifications.createdAt), asc(notifications.id));

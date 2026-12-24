@@ -79,7 +79,15 @@ import { agentWorkspace } from "../../runner/paths";
 import { withRateLimit } from "../../runner/plan-usage";
 import { claudeSessionFile } from "../../runner/tasks";
 import { runnerVault } from "../../runner/vault";
-import { errorCode, removeDirs, tempDir, waitFor } from "./helpers";
+import {
+  errorCode,
+  LINUX_ARGUMENT_BYTES,
+  LONG_INSTRUCTIONS,
+  longestArgument,
+  removeDirs,
+  tempDir,
+  waitFor,
+} from "./helpers";
 
 const dirs: string[] = [];
 const managers: BrainManager[] = [];
@@ -1818,6 +1826,17 @@ test.if(posix)("a turn in one of its checkouts keeps the agent's whole folder (-
   expect(r.final).toMatchObject({ type: "done" });
   const args = spawns()[0]?.args ?? [];
   expect(args[args.indexOf("--add-dir") + 1]).toBe(folder);
+});
+
+test.if(posix)("a folder granted to the agent is one of its folders for the command check too", async () => {
+  const { spawns, turn, ws } = setup();
+  const folder = await agentWorkspace(ws, AGENT);
+  const shared = tempDir("brain-shared-");
+  dirs.push(shared);
+  await turn(1, "hi", {}, undefined, { grants: [shared] });
+  const args = spawns()[0]?.args ?? [];
+  const config = JSON.parse(readFileSync(args[args.indexOf("--mcp-config") + 1] as string, "utf8"));
+  expect(config.mcpServers.agentes.env.AGENTES_MCP_FOLDERS.split(path.delimiter)).toEqual([folder, shared]);
 });
 
 test.if(posix)(
@@ -4405,3 +4424,12 @@ test.if(posix)(
     }
   },
 );
+
+test.if(posix)("200 KB of instructions reach Claude Code whole, in its file, never in an argument", async () => {
+  const { spawns, turn } = setup();
+  const { final } = await turn(1, "first", { system: LONG_INSTRUCTIONS });
+  expect(final).toMatchObject({ type: "done", text: "echo 1: first" });
+  const [started] = spawns();
+  expect(longestArgument(started?.args)).toBeLessThan(LINUX_ARGUMENT_BYTES);
+  expect(started?.system).toContain(LONG_INSTRUCTIONS);
+});

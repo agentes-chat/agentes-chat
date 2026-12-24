@@ -70,6 +70,7 @@ import type {
   MachineAccount,
   MachineAccountKind,
   Me,
+  MeetingGoogle,
   Member,
   MemberPresence,
   MemberStatus,
@@ -625,6 +626,8 @@ export interface FakeState {
     /** Thrown by `views.open` before it looks at the token (a busy or restarting server). */
     openFails?: unknown;
   };
+  /** How Lodi knows the person in a Google Meet (`meetingGoogle.get`); unset: this server can't connect one. */
+  meetingGoogle?: MeetingGoogle;
   /**
    * The outside chat surface (`surfaces.*`, ADR 0187); unset: the server bridges none. Set, `authConfig.surface` is
    * true. `undo` is what `surfaces.undo` answers, or the error it throws.
@@ -2555,6 +2558,21 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         },
       };
     })(),
+    meetingGoogle: {
+      get: async () => {
+        log("meetingGoogle.get");
+        return state.meetingGoogle ?? { available: false, signsIn: false, email: null, offer: false };
+      },
+      start: async (orgId, returnTo) => {
+        log("meetingGoogle.start", orgId, returnTo);
+        return { authorizeUrl: "https://accounts.google.com/o/oauth2/v2/auth?state=s1" };
+      },
+      unlink: async () => {
+        log("meetingGoogle.unlink");
+        if (state.meetingGoogle) state.meetingGoogle = { ...state.meetingGoogle, email: null };
+      },
+      skip: async () => log("meetingGoogle.skip"),
+    },
     surfaces: {
       list: async () => {
         log("surfaces.list");
@@ -3345,6 +3363,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       },
     },
     agentEmail: agentEmail.client,
+    emailDomain: agentEmail.domain.client,
     agents: {
       performance: async () => ({
         week: {
@@ -4644,10 +4663,11 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       },
       deleteChannel: async (orgId, channelId, name) => {
         log("chat.deleteChannel", orgId, channelId, name);
-        const c = state.channels.find((x) => x.id === channelId);
+        const c = [...state.channels, ...(state.archivedChannels ?? [])].find((x) => x.id === channelId);
         if (!c || c.name !== name.trim().replace(/^#/, "").toLowerCase())
           throw new ApiError(400, "channel.delete_name", "Type the channel's name to delete it");
         state.channels = state.channels.filter((x) => x.id !== channelId);
+        state.archivedChannels = state.archivedChannels?.filter((x) => x.id !== channelId);
       },
       update: async (orgId, channelId, input) => {
         log("chat.update", orgId, channelId, input);
@@ -4758,9 +4778,13 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         const inChannel = state.messages.filter((m) => m.channelId === channelId);
         if (options.threadId) {
           const root = inChannel.find((m) => m.id === options.threadId);
+          // The latest `limit` replies before `before`, under the root.
+          const replies = inChannel.filter(
+            (m) => m.threadId === options.threadId && (!options.before || m.createdAt < options.before),
+          );
           return structuredClone([
             ...(root ? [root] : []),
-            ...inChannel.filter((m) => m.threadId === options.threadId),
+            ...(options.limit ? replies.slice(-options.limit) : replies),
           ]);
         }
         if (options.around || options.after) log("chat.messages", channelId, options);
@@ -5192,7 +5216,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
     memory: {
       list: async (_orgId, agentId) => structuredClone(state.memories.filter((m) => m.agentId === agentId)),
       listAll: async () => structuredClone(state.memories),
-      edit: async (orgId, id, text) => patchMemory(orgId, id, { text }),
+      edit: async (orgId, id, to) => patchMemory(orgId, id, to),
       setPinned: async (orgId, id, pinned) => patchMemory(orgId, id, { pinned }),
       setArchived: async (orgId, id, archived) => patchMemory(orgId, id, { archived }),
       confirm: async (orgId, id) => patchMemory(orgId, id, { confirmed: true }),
@@ -5538,7 +5562,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
   function patchMemory(
     orgId: string,
     id: string,
-    patch: { text?: string; pinned?: boolean; archived?: boolean; confirmed?: boolean },
+    patch: { text?: string; title?: string; pinned?: boolean; archived?: boolean; confirmed?: boolean },
   ) {
     log("memory.patch", orgId, id, patch);
     const m = state.memories.find((x) => x.id === id);
@@ -5549,6 +5573,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       m.editedByUserId = state.me?.user.id ?? null;
       m.verified = true;
     }
+    if (patch.title !== undefined) m.summary = patch.title || null;
     if (patch.pinned !== undefined) m.pinned = patch.pinned;
     if (patch.archived !== undefined) m.archived = patch.archived;
     if (patch.confirmed) {
@@ -6078,6 +6103,13 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
       act: async () => {
         throw new Error("no external coding task");
       },
+      activity: async () => ({ state: "completed", steps: [], words: [], after: 0, behind: false }),
+      sessionFiles: async () => ({ from: "edits", files: [], total: 0 }),
+      sessionDiff: async (_orgId, _id, path) => ({ path, patch: "", partial: false }),
+      merge: async () => {
+        throw new Error("no external coding task");
+      },
+      ownSessions: async () => ({ connected: false, sessions: [] }),
       agentCoding: async () => ({
         provider: null,
         connectionId: null,

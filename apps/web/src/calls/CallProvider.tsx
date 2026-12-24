@@ -408,7 +408,7 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
   );
 
   const start = useCallback(
-    async (channelId: string, guestId?: string) => {
+    async (channelId: string, guestId?: string, rung?: string) => {
       const now = store.get();
       if (now.channelId === channelId && (now.callId || now.status === "connecting")) return;
       if (now.callId) leave();
@@ -423,7 +423,10 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
       const signal = newDial();
       const early = webrtcMissing() ? undefined : openMicEarly(signal);
       try {
-        const { call, join } = await api.calls.start(orgId, channelId, clientId);
+        // A call that rang me is joined by its own id: once it is over, starting would call the caller back.
+        const { call, join } = rung
+          ? { join: await api.calls.token(orgId, rung), call: await api.calls.get(orgId, rung) }
+          : await api.calls.start(orgId, channelId, clientId);
         const held = seatHeld(call, me);
         if (!current()) {
           // Left (or moved to another call) while this one was starting. Joined again meanwhile, the seat is that
@@ -463,6 +466,11 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
         await handle.setMic(mic).catch((error) => store.set({ micOn: false, problem: mic ? problemOf(error) : null }));
       } catch (error) {
         if (!current()) return;
+        if (rung && error instanceof ApiError && (error.code === "call.ended" || error.code === "call.not_found")) {
+          // Wherever they are: a guest of that call has no conversation to say it in.
+          toast.show(t("call.ended.ended"), "info");
+          return finish(null);
+        }
         dial.current?.abort();
         media.current?.disconnect();
         media.current = null;
@@ -471,10 +479,14 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
         // other device holds stays with it.
         const started = store.get().callId;
         if (started && !seatElsewhere.current) void api.calls.leave(orgId, started).catch(() => {});
-        store.set({ status: "idle", callId: null, problem: problemOf(error) });
+        const problem = problemOf(error);
+        // The server's no to this person: its reason, never their connection.
+        const refused = problem === "connect" && error instanceof ApiError && error.status === 403;
+        if (refused) toast.show(errorText(t, error), "error");
+        store.set({ status: "idle", callId: null, problem: refused ? null : problem });
       }
     },
-    [api, clientId, connectMedia, leave, me, newDial, orgId, qc, store, t, toast, videos],
+    [api, clientId, connectMedia, finish, leave, me, newDial, orgId, qc, store, t, toast, videos],
   );
 
   // A recording of the call started or stopped: the toast, the sound and the mark.
@@ -883,7 +895,7 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
       answer: async () => {
         if (!ringing) return;
         setRinging(null);
-        await start(ringing.channelId);
+        await start(ringing.channelId, undefined, ringing.callId);
       },
       setAgentCamera: (agentId, on) => void media.current?.setAgentCamera(agentId, on).catch(() => {}),
       attachVideo: videos.attach,

@@ -88,6 +88,7 @@ import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
 import { ConnectDialog, type ConnectStart } from "./ConnectDialog";
 import { WifiIphoneOffer } from "./ConnectPhone";
+import { DescriptionRow } from "./DescriptionRow";
 import {
   DeviceRemoveDialog,
   DeviceRenameDialog,
@@ -497,9 +498,7 @@ function ComputerPage({ machineId }: { machineId: string }) {
         />
         <StatusLine
           status={status}
-          text={
-            pausedFromApps ?? (status.kind === "busy" && !d.maintenance ? taskLimitLine(t, d, tasksEditable) : null)
-          }
+          text={pausedFromApps ?? (status.kind === "busy" && !d.maintenance ? taskLimitLine(t, d) : null)}
           maintenance={d.maintenance}
           cli={terminalInstall(machine)}
         />
@@ -551,6 +550,15 @@ function ComputerPage({ machineId }: { machineId: string }) {
       {!d.mayManage && <ReadOnlyNote userId={d.ownerUserId} />}
       <Card aria-label={t("devices.sharing")}>
         <SettingRows>
+          {(d.mayManage || d.description) && (
+            <DescriptionRow
+              key={`${d.id}-about`}
+              id="dv-pc-about"
+              description={d.description}
+              editable={d.mayManage}
+              onSave={(description) => save({ id: d.id, description }, t("devices.description.saved"))}
+            />
+          )}
           <WhoCanUseRow
             key={d.id}
             idPrefix="dv-pc"
@@ -583,7 +591,15 @@ function ComputerPage({ machineId }: { machineId: string }) {
           )}
           {/* Only once the computer says its limit: a guess here would be a setting that changes nothing. */}
           {!d.taskRoom && d.maxTasks !== null && (
-            <SettingRow id="dv-pc-tasks" title={t("devices.maxTasks")} hint={t("devices.maxTasksHint")}>
+            <SettingRow
+              id="dv-pc-tasks"
+              title={t("devices.maxTasks")}
+              hint={
+                tasksEditable
+                  ? t("devices.maxTasksHint")
+                  : t("common.joinSentences", { a: t("devices.maxTasksHint"), b: t("devices.line.tasksOwner") })
+              }
+            >
               <Select
                 size="sm"
                 align="end"
@@ -621,7 +637,7 @@ function ComputerPage({ machineId }: { machineId: string }) {
           {!owner && d.mayManage && d.machineKind === "connected" && !d.systemMode && (
             <SettingRow
               id="dv-pc-spill"
-              title={t("devices.spillOwn")}
+              title={t("devices.helpUse")}
               hint={t(d.belongsToWorkspace ? "devices.spillTeamHint" : "devices.spillOwnHint")}
               status={helpOff ? t("devices.spillWorkspaceOff") : undefined}
             >
@@ -860,6 +876,23 @@ function PhonePage({ phoneId }: { phoneId: string }) {
       <PhoneLiveCard key={p.id} phone={p} host={host.name} />
       <Card aria-label={t("devices.sharing")}>
         <SettingRows>
+          {(p.mayManage || p.description) && (
+            <DescriptionRow
+              key={`${p.id}-about`}
+              id="dv-phone-about"
+              description={p.description}
+              editable={p.mayManage}
+              onSave={(description) =>
+                update.mutate(
+                  { id: p.id, description },
+                  {
+                    onSuccess: () => toast.show(t("devices.description.saved")),
+                    onError: (err) => toast.show(errorText(t, err), "error"),
+                  },
+                )
+              }
+            />
+          )}
           {p.audience ? (
             <WhoCanUseRow
               key={p.id}
