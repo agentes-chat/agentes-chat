@@ -87,8 +87,12 @@ export function tableAt(
   return { table: { type: "table", header, rows, align }, next: j };
 }
 
-/** `<details>`, an optional `<summary>…</summary>`, then the start of the body, all on the line that opens it. */
-export const DETAILS_OPEN = /^\s*<details>\s*(?:<summary>(.*?)<\/summary>)?(.*)$/i;
+/**
+ * `<details>`, an optional `<summary>…</summary>`, then the start of the body, all on the line that opens it. The body
+ * takes whatever is left: a `.` stops at a line separator, and going back over the spaces before it takes time
+ * quadratic in a long line.
+ */
+export const DETAILS_OPEN = /^\s*<details>\s*(?:<summary>(.*?)<\/summary>)?([\s\S]*)$/i;
 const SUMMARY = /^\s*<summary>(.*?)<\/summary>(.*)/i;
 /** `</details>` ends the line that closes the block, after the body's last words or on its own. */
 export const DETAILS_CLOSE = /<\/details>\s*$/i;

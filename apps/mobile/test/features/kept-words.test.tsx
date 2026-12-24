@@ -94,9 +94,9 @@ const PLACES: [
   [
     "why a request to join is denied",
     <JoinRequestsScreen key="" />,
-    () => press("Deny"),
-    /^Deny/,
-    "Deny",
+    () => press("Refuse"),
+    /^Refuse/,
+    "Refuse",
     "joinRequests.deny",
   ],
   [
