@@ -174,8 +174,8 @@ type Seat = {
   plan?: string;
   /** The words by which it last told one from several, in the steps it is at. */
   among?: string;
-  /** The value it is on its way to give a control. */
-  sets?: { el: HTMLElement; text: string };
+  /** The value it is on its way to give a control, which the page may draw again meanwhile. */
+  sets?: { el: HTMLElement; name: string; text: string };
   held?: Found & { id: string };
   step?: Step;
 };
@@ -987,7 +987,12 @@ function harmless(page: Look, el: HTMLElement) {
 }
 
 /** Where an agent goes next, and what it does there. `text`: the value it gives the control. */
-type Aim = { el: HTMLElement; gesture: Gesture; text?: string; act: () => PageResult | Promise<PageResult> };
+type Aim = {
+  el: HTMLElement;
+  gesture: Gesture;
+  sets?: Seat["sets"];
+  act: () => PageResult | Promise<PageResult>;
+};
 /** A page draws what a click opens a moment after it. */
 const DRAWS_MS = 250;
 /** What another agent turned off and doesn't come on again by then won't. */
@@ -1006,7 +1011,7 @@ async function act(state: PageState, seat: Seat, task: Act): Promise<PageResult>
     const aimed = aim(state, seat, step, task);
     if (!("act" in aimed)) return aimed;
     reveal(state, seat, aimed.el);
-    seat.sets = aimed.text === undefined ? undefined : { el: aimed.el, text: aimed.text };
+    seat.sets = aimed.sets;
     const there = await seat.cursor.travel(aimed.el, aimed.gesture, task.behind);
     seat.sets = undefined;
     if (!there) return aimed.act();
@@ -1101,6 +1106,33 @@ function aim(state: PageState, seat: Seat, step: Step, task: Act, again = false)
   }
   const piece = pieceOf(page, el);
   if (task.hold && !onlySets(state, page, command, el)) return waiting();
+  const name = page.label(control);
+  // Of several of one name, which one it was.
+  const which = `${say(name)}${control === el && entry.place?.by ? ` by ${say(entry.place.by)}` : ""}`;
+  const was = busy();
+  const done = (text: string, already = false): PageResult => {
+    stage.goesOn(actor, performance.now(), task.rest ?? 0, task.looks);
+    seat.last = { entry, name, at: performance.now() };
+    seat.saw.clear();
+    seat.held = undefined;
+    return success(text, { next: seat.next, busy: was, ...(already ? { already } : {}) });
+  };
+  const text = does.action === "fill" || does.action === "select" ? does.text : undefined;
+  /** Why there is nothing to do. Null: only the next step tells. */
+  const already = () => {
+    if (step.list) return;
+    if (text !== undefined) return holdsJust(el, text) ? `${which} is ${clean(text).slice(0, 80)} already.` : undefined;
+    if (command.action === "set") {
+      const on = turnsOn(command.text);
+      const is = isOn(el) === on || (el instanceof HTMLInputElement && el.checked === on);
+      return is ? `${which} is ${on ? "on" : "off"} already.` : undefined;
+    }
+    return does.action === "click" ? there(state, seat, page, piece, task.after) : undefined;
+  };
+  const nothing = (): PageResult | undefined => {
+    const so = already();
+    return so === null ? success("", { asks: true }) : so ? done(so, true) : undefined;
+  };
   const writes = does.action === "fill" || does.action === "select" || does.action === "press";
   if (!reviewed) {
     const lost = stage.lost(actor, piece, none);
@@ -1116,11 +1148,11 @@ function aim(state: PageState, seat: Seat, step: Step, task: Act, again = false)
       return reject(
         `${say(state.entries.get(off.el)?.label ?? off.family)}, which you had selected, isn't any more: somebody else selected another. Nothing was done. Select it again and go on, in the same call.`,
       );
+    // Nobody is waited for, and no cursor goes there, for what is as it is to be.
+    const so = task.dry ? undefined : nothing();
+    if (so) return so;
     if (stage.waits(actor, piece, writes ? "write" : "click", now)) return waiting();
   }
-  const name = page.label(control);
-  // Of several of one name, which one it was.
-  const which = `${say(name)}${control === el && entry.place?.by ? ` by ${say(entry.place.by)}` : ""}`;
   const risk = riskFor(page, does, el);
   const link = linkFor(does, el);
   const gesture = does.action === "fill" || does.action === "press" ? "type" : "click";
@@ -1130,6 +1162,8 @@ function aim(state: PageState, seat: Seat, step: Step, task: Act, again = false)
     // The option of a list it was let open is what was asked about.
     if (!same && !step.list) return reject("The page changed since the person's answer. Read it and go on.");
     if (task.dry) return success(name);
+    const so = nothing();
+    if (so) return so;
   } else {
     const critical = risk || command.risk || leaves(link);
     if (critical || task.dry) {
@@ -1142,20 +1176,11 @@ function aim(state: PageState, seat: Seat, step: Step, task: Act, again = false)
   }
   const other = "text" in does && !holdsJust(el, does.text) ? movedOn(state, seat, page, el) : undefined;
   if (other) return reject(other);
-  const done = (text: string, already = false): PageResult => {
-    stage.goesOn(actor, performance.now(), task.rest ?? 0, task.looks);
-    seat.last = { entry, name, at: performance.now() };
-    seat.saw.clear();
-    seat.held = undefined;
-    return success(text, { next: seat.next, busy: was, ...(already ? { already } : {}) });
-  };
-  const was = busy();
-  const text = does.action === "fill" || does.action === "select" ? does.text : undefined;
+  // Somebody else is about to give it the same.
   if (text !== undefined && !step.list) {
-    if (holdsJust(el, text)) return done(`${which} is ${clean(text).slice(0, 80)} already.`, true);
-    // Somebody else is about to give it the same.
-    if ([...state.seats.values()].some((s) => s !== seat && s.sets?.el === el && plain(s.sets.text) === plain(text)))
-      return waiting();
+    const same = ({ sets }: Seat) =>
+      sets && plain(sets.text) === plain(text) && (sets.el.isConnected ? sets.el === el : sets.name === name);
+    if ([...state.seats.values()].some((s) => s !== seat && same(s))) return waiting();
   }
   const click = (text: string, count = 1) => {
     clickOn(state, seat, page, el, count);
@@ -1164,23 +1189,15 @@ function aim(state: PageState, seat: Seat, step: Step, task: Act, again = false)
   if (does.action === "click" || does.action === "double_click") {
     const act = () => {
       if (step.list) return click(`Set ${say(step.list)} to ${name.slice(0, 80)}.`);
-      if (command.action === "set") {
-        const on = /^(on|yes|true|sim|ligad[oa]|ativad[oa]|marcad[oa]|1)$/i.test(command.text.trim());
-        if (isOn(el) === on || (el instanceof HTMLInputElement && el.checked === on))
-          return done(`${which} is ${on ? "on" : "off"} already.`, true);
-        return click(`Turned ${which} ${on ? "on" : "off"}.`);
-      }
-      if (does.action === "double_click") return click(`Double-clicked ${which}.`, 2);
-      const already = there(state, seat, page, piece, task.after);
-      if (already === null) return success("", { asks: true });
-      return already ? done(already, true) : click(`Clicked ${which}.`);
+      if (command.action === "set") return click(`Turned ${which} ${turnsOn(command.text) ? "on" : "off"}.`);
+      return does.action === "double_click" ? click(`Double-clicked ${which}.`, 2) : click(`Clicked ${which}.`);
     };
     return { el, gesture, act };
   }
   return {
     el,
     gesture,
-    text,
+    ...(text === undefined ? {} : { sets: { el, name, text } }),
     act: async () => {
       if (does.action === "press") {
         doing(state);
@@ -1448,6 +1465,8 @@ function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string
   return missing(`${say(on)} ${where}.`, { kept: true });
 }
 
+/** What a switch is given to be on. */
+const turnsOn = (text: string) => /^(on|yes|true|sim|ligad[oa]|ativad[oa]|marcad[oa]|1)$/i.test(text.trim());
 /** What a step would write is there: a setting all of the page shares, which a colleague had just set the same. */
 function holdsJust(el: HTMLElement, text: string) {
   const now = el instanceof HTMLSelectElement ? el.selectedOptions[0]?.label : "value" in el ? el.value : undefined;
