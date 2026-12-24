@@ -671,6 +671,14 @@ export class Tabs {
           }
         }
         if (!active()) throw stopped();
+        if (did.list && command.action === "select") {
+          const { text } = command;
+          const option = { ...command, action: "click" as const, ref: "named" };
+          await this.appears(grant, SHARED_FIND_MS, active, `The list of “${did.text}” has no “${text}”.`, () =>
+            send({ command: option, on: `option ${JSON.stringify(text)}`, among: undefined, dry: false }),
+          );
+          did = { ...did, text: `Chose an option in “${did.text}”.` };
+        }
         if (looks) return done(did.text, on);
         this.log(grant, did.text);
         return done(did.text, /“(.*)”/s.exec(did.text)?.[1]);

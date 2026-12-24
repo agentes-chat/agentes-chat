@@ -18,6 +18,7 @@ import {
   SECRET,
   samePage,
   trigger,
+  typed,
 } from "./dom";
 import { drawFace } from "./face";
 import { type Listed, listed } from "./listing";
@@ -64,6 +65,8 @@ export type PageResult =
       needs?: Reviewed & { ref: string };
       /** No control has that name now. */
       missing?: boolean;
+      /** A list of the page's own was opened: the option is still to be clicked. */
+      list?: boolean;
       /** The first number free for a new ref. */
       next?: number;
       /** How often the page changed so far. */
@@ -479,7 +482,7 @@ function readAround(seat: Seat, page: Look, el: HTMLElement, others: HTMLElement
   while (part.parentElement && part !== document.body && !others.every((o) => part.contains(o)))
     part = part.parentElement;
   for (let up = part.parentElement; up && up !== document.body; up = up.parentElement) {
-    if (up.querySelectorAll(CONTROLS).length > PART.controls * 4 || page.plainText(up, PART.text).length >= PART.text)
+    if (up.querySelectorAll(CONTROLS).length > PART.controls * 1.5 || page.plainText(up, PART.text).length >= PART.text)
       break;
     part = up;
   }
@@ -490,6 +493,18 @@ function readAround(seat: Seat, page: Look, el: HTMLElement, others: HTMLElement
   return success(`Around ${say(name)}:\nControls:\n${list.join("\n")}\nText:\n${page.plainText(part, PART.text)}`, {
     next: seat.next,
   });
+}
+
+/** The one of these it just used, or that is on now. Else the part that holds them all, or each one's when that is most of the page. */
+function readAll(seat: Seat, page: Look, all: HTMLElement[]): PageResult {
+  const on = all.filter(isOn);
+  const one = all.find((el) => el === seat.target) ?? (on.length === 1 ? on[0] : undefined);
+  const [first, ...others] = one ? [one] : all;
+  if (!first) return stale();
+  const together = readAround(seat, page, first, others);
+  if (!others.length || !together.ok || together.text.split("\n").length < PART.controls) return together;
+  const parts = all.slice(0, 3).map((el) => readAround(seat, page, el));
+  return success(parts.map((part) => part.text).join("\n"), { next: seat.next });
 }
 
 /** The first place on the page that says these words. */
@@ -680,10 +695,8 @@ function act(seat: Seat, page: Look, task: Extract<PageTask, { kind: "do" }>): P
       reopen(seat, page, step, seat.inside.get(clean(/"(.+)"$/.exec(task.on)?.[1] ?? task.on).toLowerCase()));
       return success("", { missing: true });
     }
-    // To read, the one it just used, else all that carry the name are one part of the page.
-    if (others.length && command.action === "read" && seat.target && all.includes(seat.target))
-      return readAround(seat, page, seat.target);
-    if (others.length && command.action === "read") return readAround(seat, page, el, others);
+    // To read, the one it just used, else all that carry the name.
+    if (others.length && command.action === "read") return readAll(seat, page, all);
     if (others.length) {
       const list = [el, ...others].slice(0, 8).map((o) => {
         const { inside, after } = page.around(o, all);
@@ -714,8 +727,9 @@ function act(seat: Seat, page: Look, task: Extract<PageTask, { kind: "do" }>): P
   if (!entry) return replaced();
   const el = entry.element;
   // What it selected to get to this control was taken over by somebody else: it is selected again first.
-  if (!reviewed && !switches(el) && command.action !== "read" && command.action !== "scroll") {
-    const openers = entry.openers ?? seat.inside.get(clean(page.label(el)).toLowerCase());
+  if (!reviewed && command.action !== "read" && command.action !== "scroll") {
+    const known = entry.openers ?? seat.inside.get(clean(page.label(el)).toLowerCase());
+    const openers = known?.filter((o) => o.element !== el);
     const { again } = seat;
     const drawing = again?.step === step && Date.now() - again.at < DRAWS_MS;
     const off = openers?.some((o) => {
@@ -794,6 +808,11 @@ function act(seat: Seat, page: Look, task: Extract<PageTask, { kind: "do" }>): P
     keyed(el, command.key, page);
     return success(`Pressed ${command.key} in ${say(page.label(el))}.`, did);
   }
+  if (command.action === "select" && !(el instanceof HTMLSelectElement) && opensList(el)) {
+    clicked(seat, page, el);
+    if (!expanded(el)) press(el);
+    return success(name, { ...did, list: true });
+  }
   const failed = command.action === "fill" ? fill(el, command.text) : choose(el, command.text);
   if (failed) return reject(failed);
   return success(`${command.action === "fill" ? "Filled" : "Chose an option in"} ${say(name)}.`, did);
@@ -821,6 +840,10 @@ function press(el: HTMLElement, count = 1) {
   el.dispatchEvent(new PointerEvent("click", { ...pointer, detail: count }));
   if (count === 2) el.dispatchEvent(new MouseEvent("dblclick", at));
 }
+
+/** A choice drawn by the page itself: its options show up in a list once it is clicked. */
+const opensList = (el: HTMLElement) =>
+  !typed(el) && (el.getAttribute("role") === "combobox" || el.getAttribute("aria-haspopup") === "listbox");
 
 function choose(el: HTMLElement, text: string): string | undefined {
   if (!(el instanceof HTMLSelectElement)) return "Not a select control. Click it, then click the option.";

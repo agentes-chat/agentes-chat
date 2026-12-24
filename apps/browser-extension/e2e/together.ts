@@ -309,6 +309,16 @@ try {
   assert.deepEqual(JSON.parse(String(await texts())), { "Camada céu": "Azul claro", "Camada mar": "Verde escuro" });
   const heading = await ask(0, { action: "read", on: "Painel ·" });
   assert(!heading.isError && heading.content.includes("Around “Painel ·”"), heading.content);
+  // A choice the page draws itself takes one step, as the browser's own does.
+  await page.evaluate(
+    `document.body.insertAdjacentHTML("beforeend", '<button role="combobox" aria-label="Entrada" aria-expanded="false">Nenhuma</button>');
+     const box = document.querySelector("[role=combobox]"); box.onclick = () => { box.ariaExpanded = "true"; setTimeout(() => {
+       document.body.insertAdjacentHTML("beforeend", '<div role="listbox"><div role="option">Surgir</div><div role="option">Surgir de baixo</div></div>');
+       for (const o of document.querySelectorAll("[role=option]")) o.onclick = () => { box.textContent = o.textContent; box.ariaExpanded = "false"; document.querySelector("[role=listbox]").remove() } }, 80) }`,
+  );
+  const drawn = await ask(1, { action: "select", on: "Entrada", text: "Surgir" });
+  assert(!drawn.isError, drawn.content);
+  assert.equal(await page.evaluate("document.querySelector('[role=combobox]').textContent"), "Surgir");
   // A name that isn't there keeps nobody waiting, on a page that always says it is loading something too.
   const missing = await ask(1, { action: "click", on: "Reco-reco" });
   assert(missing.isError && missing.ms < 3_500, `${missing.ms} ms`);
