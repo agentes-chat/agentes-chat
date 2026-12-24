@@ -238,15 +238,7 @@ export async function startOrJoinRun(
       // A run at work takes it before background work it would wait for.
       .orderBy(sql`${keepsThread} desc`, sql`${agentRuns.createdAt} desc`)
       .limit(10);
-    // Another agent's message answers no question put to one person either (`holdsMessages`), except in the agents' own
-    // DMs, where what it asks waits its turn.
-    const writer =
-      message.authorUserId ??
-      (active.length > 0 &&
-      message.authorAgentId !== agentId &&
-      !(await inAgentOnlyDm({ db: tx, orgId: message.orgId, channelId: message.channelId }))
-        ? message.authorAgentId
-        : null);
+    const writer = active.length > 0 ? await writerFor(tx, message, agentId) : null;
     /** Work asked out loud in the same call by someone else, under way (below). */
     let ahead: string | null = null;
     for (const run of active) {
@@ -339,6 +331,21 @@ export async function startOrJoinRun(
     maxAttempts: 4,
   });
   return { created: run };
+}
+
+/**
+ * Who wrote a message, for a question put to one person (`holdsMessages`): another agent's message doesn't answer it
+ * either, except in the agents' own DMs, where what it asks waits its turn (null).
+ */
+export async function writerFor(
+  db: Executor,
+  message: Pick<Message, "orgId" | "channelId" | "authorUserId" | "authorAgentId">,
+  agentId: string,
+): Promise<string | null> {
+  if (message.authorUserId || !message.authorAgentId || message.authorAgentId === agentId) return message.authorUserId;
+  return (await inAgentOnlyDm({ db, orgId: message.orgId, channelId: message.channelId }))
+    ? null
+    : message.authorAgentId;
 }
 
 /**
