@@ -61,7 +61,7 @@ export function TextField({
   const { colors } = useTheme();
   const text = useFieldText("body");
   const words = [styles.words, text, { color: colors.ink }];
-  const shared = { ref, accessibilityLabel: label, placeholderTextColor: colors.faint, ...input };
+  const shared = { ref, placeholderTextColor: colors.faint, ...input };
   const field = (
     <View
       style={[
@@ -71,9 +71,14 @@ export function TextField({
       ]}
     >
       {secret ? (
-        <SecretInput lines={lines} {...shared} style={[lines ? null : styles.fill, ...words]} />
+        <SecretInput
+          accessibilityLabel={label}
+          lines={lines}
+          {...shared}
+          style={[lines ? null : styles.fill, ...words]}
+        />
       ) : (
-        <TextInput {...shared} style={[styles.fill, ...words]} />
+        <TextInput accessibilityLabel={label} {...shared} style={[styles.fill, ...words]} />
       )}
       {end}
     </View>

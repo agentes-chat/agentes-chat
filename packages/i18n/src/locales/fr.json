@@ -51,6 +51,7 @@
     "tableRowCount_one": "{{count}} ligne",
     "tableRowCount_many": "{{count}} lignes",
     "tableRowCount_other": "{{count}} lignes",
+    "chartItem": "Élément",
     "chartShare": "Part",
     "you": "vous",
     "saved": "Enregistré",

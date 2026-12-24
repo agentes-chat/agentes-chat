@@ -53,6 +53,7 @@
     "tableRowCount_few": "{{count}} wiersze",
     "tableRowCount_many": "{{count}} wierszy",
     "tableRowCount_other": "{{count}} wiersza",
+    "chartItem": "Element",
     "chartShare": "Udział",
     "you": "ty",
     "saved": "Zapisano",
