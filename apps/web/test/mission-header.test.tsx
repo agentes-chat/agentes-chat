@@ -7,6 +7,7 @@ import type { MachineTask, Mission } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { openMenu } from "./catalog";
 import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
+import { hintOf, shownText } from "./hint";
 import { renderApp, screen, settle } from "./render";
 
 afterEach(() => {
@@ -106,19 +107,27 @@ const theHeader = () => {
 };
 
 describe("a mission's thread: the header is the mission's", () => {
-  test("one title and one line: what runs, the items, '#eng'; who programs in its tip, the rest in ⋯", async () => {
+  test("one title and one line: what runs, the items, '#eng'; who programs behind its ⓘ, the rest in ⋯", async () => {
     await missionThread();
     const header = theHeader();
     expect(within(header).getAllByText("App mobile")).toHaveLength(1);
     expect(within(header).getByRole("heading", { level: 1, name: "App mobile" })).toBeTruthy();
     expect(header.textContent).not.toContain("mensagem direta");
     const line = header.querySelector(".mh__meta") as HTMLElement;
-    expect(line.textContent).toBe("1 rodando · 1 de 3 itens · #eng");
-    expect(line.title).toContain("Claude Code");
+    expect(shownText(line)).toBe("1 rodando · 1 de 3 itens · #eng");
+    expect(hintOf("App mobile", header).text).toContain("Claude Code");
     // What runs is said by the agent's face in its aura too (ADR 0084 §26).
     expect(header.querySelector(".mh__lead .ac-avatar--running")).toBeTruthy();
     expect(within(header).getByRole("button", { name: "Arquivos" })).toBeTruthy();
     expect(document.querySelector(".mi-pinned")).toBeNull();
+  });
+
+  test("the project couldn't be prepared: the line says so, why is behind its ⓘ, never only in a tooltip", async () => {
+    await missionThread({ worktreeState: "failed", worktreeError: "bun install\nerror: lockfile had changes\n" });
+    const line = theHeader().querySelector(".mh__meta") as HTMLElement;
+    expect(shownText(line)).toContain("Não deu para preparar o projeto");
+    expect(hintOf("App mobile", line).text).toContain("error: lockfile had changes");
+    expect(theHeader().querySelector(".mh__meta[title], .mh__meta [title]")).toBeNull();
   });
 
   test("a long title wraps whole: its line under it, the header's buttons after them as one group", async () => {
