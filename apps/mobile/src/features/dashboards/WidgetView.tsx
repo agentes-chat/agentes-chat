@@ -1399,7 +1399,7 @@ export function WidgetCard({
   const [bodyTop, setBodyTop] = useState(0);
   const [dataHeight, setDataHeight] = useState(0);
   // From where the data ends to the card's bottom edge, its padding included (as the web measures it).
-  const room = frame.height + PAD_Y - (bodyTop + dataHeight);
+  const room = frame.height - (bodyTop + dataHeight);
   // The trend closes the card (under the agent's word, or on a card with no foot of the agent's) and runs into its
   // bottom edge; only over the agent at rest does it end short of it, its dither thinned out by then. Closing the card,
   // a growing trend's least height takes in that margin too, so no card changes size.
@@ -1437,8 +1437,6 @@ export function WidgetCard({
       </View>
     ) : null;
   const footShown = Boolean((!anchored && !portrait && said) || trend || rests || buttons);
-  // Over the whole card, out to its edges: a pressable card's content sits inside its padding.
-  const edges = onPress ? [styles.edgeOut, { left: -padX, right: -padX }] : StyleSheet.absoluteFill;
   const reading = (
     <>
       <View
@@ -1527,7 +1525,7 @@ export function WidgetCard({
           corner={resting ? widgetTones(tone, dark).stroke : null}
           round={CARD_ROUND}
           cut={layout && !boardMode ? CARD_ROUND : CARD_CUT}
-          style={edges}
+          style={StyleSheet.absoluteFill}
         />
       ) : null}
       <CardLookProvider value={cardLookValue}>
@@ -1541,17 +1539,17 @@ export function WidgetCard({
                 onLayout={(e) => {
                   const { width, height } = e.nativeEvent.layout;
                   setFrame((f) => (f.width === width && f.height === height ? f : { width, height }));
-                  frameRef.current?.measureInWindow((x) => setWaveX(Math.round(x - padX)));
+                  frameRef.current?.measureInWindow((x) => setWaveX(Math.round(x)));
                 }}
               />
               {dataHeight > 0 && frame.width > 0 ? (
                 <CardHorizon
-                  width={frame.width + 2 * padX}
+                  width={frame.width}
                   room={room}
                   surface={compact ? c.raised : soft.backgroundColor}
                   x={waveX}
                   {...(compact ? { minRoom: COMPACT_HORIZON_ROOM } : {})}
-                  style={compact ? [styles.horizon, styles.horizonCompact] : styles.horizon}
+                  style={styles.horizon}
                 />
               ) : null}
             </>
@@ -1643,11 +1641,9 @@ export function WidgetCard({
           )}
           {/* A resting card hides the stripes and aligns its actions with the other cards. */}
           {taped && !resting && !compact ? <View style={styles.tapeRoom} /> : null}
-          {taped && !resting ? (
-            <Tape style={[styles.tape, onPress ? { left: -padX, right: -padX, bottom: -PAD_Y } : null]} />
-          ) : null}
+          {taped && !resting ? <Tape style={styles.tape} /> : null}
           {working ? (
-            <View pointerEvents="none" style={edges}>
+            <View pointerEvents="none" style={StyleSheet.absoluteFill}>
               <LoadingEdge color={look.color} round={CARD_ROUND} cut={CARD_CUT} />
             </View>
           ) : null}
@@ -1666,8 +1662,9 @@ export function WidgetCard({
       {...(resting ? { onPressIn: () => setPressed(true), onPressOut: () => setPressed(false) } : {})}
       accessibilityRole="button"
       accessibilityLabel={label ?? title}
-      style={cardStyle}
-      contentStyle={compact ? [styles.cardIn, styles.cardInCompact] : styles.cardIn}
+      // Its padding is inside what is pressed: the press is the whole card's, and so is what it draws.
+      style={[cardStyle, styles.bare]}
+      contentStyle={[styles.cardIn, styles.padded, compact && styles.cardInCompact]}
       fill={false}
     >
       {inside}
@@ -1837,7 +1834,9 @@ const styles = StyleSheet.create({
   speaking: { alignItems: "flex-end", gap: 8 },
   speech: { flexShrink: 1, borderRadius: 16, borderBottomLeftRadius: 4, paddingHorizontal: 12, paddingVertical: 8 },
   cardIn: { gap: GAP, flexGrow: 1 },
-  cardInCompact: { gap: GAP_COMPACT },
+  bare: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0 },
+  padded: { paddingHorizontal: PAD_X, paddingVertical: PAD_Y },
+  cardInCompact: { gap: GAP_COMPACT, paddingHorizontal: COMPACT_PAD },
   head: { flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0 },
   // A big card's title may take two lines: the 16 face on the first (its line is 16 tall).
   headTop: { alignItems: "flex-start" },
@@ -1923,7 +1922,6 @@ const styles = StyleSheet.create({
   },
   footName: { fontWeight: "600" },
   tabular: { fontVariant: ["tabular-nums"] },
-  edgeOut: { position: "absolute", top: -PAD_Y, bottom: -PAD_Y },
   // A custom widget's buttons, under its data or what its agent says.
   buttons: { paddingTop: 12 },
   // Its tape along the card's foot, out to its sides (the card's corners clip it), and the room kept over it.
@@ -1937,8 +1935,8 @@ const styles = StyleSheet.create({
   tip: { position: "absolute", paddingHorizontal: 9, paddingVertical: 5, borderRadius: 9 },
   tipText: { fontWeight: "600", fontVariant: ["tabular-nums"] },
   dim: { opacity: 0.45 },
-  // Out to the card's sides and bottom edge, under its text: the card's corners clip it.
-  horizon: { left: -PAD_X, bottom: -PAD_Y },
+  // Along the card's bottom edge, under its text: the card's corners clip it.
+  horizon: { left: 0, bottom: 0 },
   compact: { flexGrow: 0, gap: 8, paddingHorizontal: COMPACT_PAD },
   fill: { flex: 1, minHeight: 0 },
   compactBars: { gap: 4 },
@@ -1954,5 +1952,4 @@ const styles = StyleSheet.create({
   numRow: { flexDirection: "row", alignItems: "center", gap: 12, minWidth: 0 },
   delta: { marginTop: 2 },
   bleedBoxCompact: { marginHorizontal: -COMPACT_PAD },
-  horizonCompact: { left: -COMPACT_PAD },
 });
