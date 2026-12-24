@@ -1,32 +1,17 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { liveInput } from "../../../packages/engine/src/tools/live";
-import { browserFixture } from "../../server/test/browser-fixture";
-import { launch } from "./launch";
+import { crewOn, show } from "./crew";
 
 /**
  * Six agents fill one page in the same tab at the same time, in a real browser with the real extension and server. Only
  * the models are missing: each agent's plan is written here. Prints how long everything took.
  */
-const port = Number(process.env.EXTENSION_TEST_PORT ?? 49784);
-const origin = `http://127.0.0.1:${port}`;
-const fixture = await browserFixture(["Mel", "Nina", "Otto", "Rui", "Tina"], {
-  env: { PUBLIC_URL: origin },
-  // The judge, for a control named in words the page doesn't use.
-  judge: (kind, id, state) => {
-    if (kind !== "screen_target" || state.target !== "Show the menu") return undefined;
-    const { elements } = state.screen as { elements: string };
-    return id === "which" ? /(e\d+): .*Abrir menu/.exec(elements)?.[1] : id === "present" ? 1 : 0;
-  },
-});
-const { t, api, owner, agentIds, paired, working } = fixture;
 const site = Bun.serve({
   port: 0,
   hostname: "127.0.0.1",
   fetch: () => new Response(Bun.file(resolve(import.meta.dir, "product.html"))),
 });
 const url = `http://localhost:${site.port}/produto`;
-const server = Bun.serve({ port, hostname: "127.0.0.1", idleTimeout: 120, fetch: (r) => t.app.fetch(r) });
 const voices = ["Baixo", "Melodia"].map(
   (name) =>
     `<div><b>${name}</b><label>Timbre <select><option>Piano</option><option>Sino</option></select></label></div>`,
@@ -56,43 +41,25 @@ document.addEventListener("keydown", (e) => {
   document.querySelector("[role=menu]")?.remove();
   main.removeAttribute("aria-hidden");
 });`;
-const ctx = await launch();
+const { page, popup, tell, tabId, agentIds, seen, ask, close } = await crewOn(
+  url,
+  ["Mel", "Nina", "Otto", "Rui", "Tina"],
+  {
+    // The judge, for a control named in words the page doesn't use.
+    judge: (kind, id, state) => {
+      if (kind !== "screen_target" || state.target !== "Show the menu") return undefined;
+      const { elements } = state.screen as { elements: string };
+      return id === "which" ? /(e\d+): .*Abrir menu/.exec(elements)?.[1] : id === "present" ? 1 : 0;
+    },
+  },
+);
 try {
-  const page = ctx.pages()[0] ?? (await ctx.newPage());
-  await page.goto(url);
-  const sw = ctx.serviceWorkers()[0] ?? (await ctx.waitForEvent("serviceworker"));
-  const popup = await ctx.newPage();
-  await popup.goto(`chrome-extension://${new URL(sw.url()).host}/panel.html`);
-  const tell = <T>(message: object) => popup.evaluate<T>(`chrome.runtime.sendMessage(${JSON.stringify(message)})`);
-  const agents = await Promise.all(agentIds.map((agent) => working(agent, { team: agentIds })));
-  // This browser in place of the fixture's own.
-  const { code } = (await (await owner(`${api}/devices/browsers`, { json: { agentIds } })).json()) as { code: string };
-  await owner(`${api}/devices/browsers/${paired.id}`, { method: "DELETE" });
-  assert((await tell<{ ok: boolean }>({ type: "pair", pairing: `${origin} ${code}`, name: "Work" })).ok, "pair");
-  for (let i = 0; i < 40; i++) {
-    const { value } = await tell<{ value?: { online?: boolean } }>({ type: "view" });
-    if (value?.online) break;
-    await Bun.sleep(100);
-  }
-  const tabId = await popup.evaluate<number>(`chrome.tabs.query({url:${JSON.stringify(`${url}*`)}}).then(([t])=>t.id)`);
-  // Sharing takes the tab in front.
-  await page.bringToFront();
-  const sharing = performance.now();
-  const shared = await tell<{ ok: boolean; issue?: string; value: { seen?: Record<string, string> } }>({
-    type: "share",
-    agentIds,
-    tabId,
-    origin: new URL(url).origin,
-    look: agentIds,
-  });
-  assert(shared.ok, `share: ${shared.issue}`);
-  console.log(`shared with six, each with the page in hand: ${Math.round(performance.now() - sharing)} ms`);
   // Each has it as it reads it itself: who else is here, and handles of its own.
   for (const [i, id] of agentIds.entries()) {
-    const seen = shared.value.seen?.[id] ?? "";
+    const page = seen[id] ?? "";
     assert(
-      /Also working in this tab: (\S+ ?){5}\n/.test(seen) && /e\d+ text "Nome do produto"/.test(seen),
-      `${i}: ${seen}`,
+      /Also working in this tab: (\S+ ?){5}\n/.test(page) && /e\d+ text "Nome do produto"/.test(page),
+      `${i}: ${page}`,
     );
   }
   await tell({ type: "begin", agentId: agentIds[0], tabId, words: "o nome e a marca", at: "Nome do produto" });
@@ -104,42 +71,10 @@ try {
     ["Azul", "Areia", "Grafite"].map((c) => `set Nova cor = ${c}\nclick Adicionar cor\nwait ${c}`).join("\n"),
     "set Peso em gramas = 850\nset Prazo em dias = 4\nclick Consultar frete\nwait R$ 18,90",
   ];
-  type Said = { ms: number; told: number; content: string; isError?: boolean };
-  /** `pace`: the script comes a line at a time, that many ms apart, as a model writes it. */
-  const [dev] = agents;
-  const tool = dev && (await t.engine.tools.granted(dev.ctx)).find(({ name }) => name === "personal_browser");
-  const ask = async (i: number, script: string, pace = 0): Promise<Said> => {
-    const from = performance.now();
-    const agent = agents[i];
-    if (!agent) throw new Error(`no agent ${i}`);
-    const lines = script.split("\n");
-    const live = liveInput({ do: `${lines[0]}\n` });
-    const call = { toolUseId: crypto.randomUUID(), name: "personal_browser", input: live.input };
-    const asked = pace ? t.engine.tools.invoke({ ...agent.ctx, live }, call) : agent.invoke({ do: script });
-    for (let at = 2; pace && at <= lines.length; at++) {
-      await Bun.sleep(pace);
-      live.write({ do: `${lines.slice(0, at).join("\n")}\n` }, at < lines.length);
-    }
-    if (pace && lines.length < 2) live.write(live.input, false);
-    const result = await asked;
-    if (result.type !== "result") throw new Error(`agent ${i}: ${result.type}`);
-    const told = Math.round(performance.now() - from);
-    // Answered before its steps were done, it hears of what came to nothing as its turn ends.
-    const { content, isError } = result.output;
-    const left = content.includes("Still being done") ? await tool?.left?.(agent.ctx) : "";
-    return {
-      ms: Math.round(performance.now() - from),
-      told,
-      content: `${content}${left ? `\n${left}` : ""}`,
-      isError: isError || !!left,
-    };
-  };
-  const show = (name: string, { ms, told, content, isError }: Said) =>
-    console.log(`${name}: ${ms} ms, told at ${told}${isError ? " FAILED" : ""}\n${content.slice(0, 1400)}\n`);
   const first = await ask(0, "read");
   show("read", first);
   assert(!first.isError);
-  const known = /(e\d+) text "Nome do produto"/.exec(shared.value.seen?.[agentIds[0] ?? ""] ?? "")?.[1];
+  const known = /(e\d+) text "Nome do produto"/.exec(seen[agentIds[0] ?? ""] ?? "")?.[1];
   assert(known && first.content.includes(`${known} text "Nome do produto"`), "the handles it was given are its own");
   const from = performance.now();
   const all = await Promise.all(plans.map((script, i) => ask(i, script, 120)));
@@ -568,8 +503,7 @@ try {
   assert(leave.isError && leave.content.includes("is working in this tab"), leave.content);
   show("open another", await ask(0, `open ${new URL(url).origin}/outro\nset Marca = Outra`));
 } finally {
-  await ctx.close();
-  await Promise.all([server.stop(true), site.stop(true)]);
-  await t.close();
+  await close();
+  await site.stop(true);
 }
 process.exit(0);
