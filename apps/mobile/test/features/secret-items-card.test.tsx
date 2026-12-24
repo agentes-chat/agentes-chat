@@ -15,7 +15,7 @@ const key = (name: string): SecretRequestItem => ({
   state: null,
 });
 
-test("a card that asks for several keys: Save and Stop are its buttons, Back and Skip words under the field", async () => {
+test("a card that asks for several keys has the web's actions in the web's order", async () => {
   const request: SecretRequest = {
     id: "s1",
     agentId: ADA_ID,
@@ -36,7 +36,7 @@ test("a card that asks for several keys: Save and Stop are its buttons, Back and
   };
   await show(<SecretItemsCard request={request} />);
   await until(() => expect(words()).toContain("2 of 2"));
-  expect(controls().filter((c) => c !== "Second key")).toEqual(["Back", "Skip", "Save", "Stop here"]);
+  expect(controls().filter((c) => c !== "Second key")).toEqual(["Save", "Skip", "Back", "Stop here"]);
   await press("Back");
   expect(words()).toContain("1 of 2");
   expect(controls()).toEqual(["Next", "Stop here"]);
