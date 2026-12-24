@@ -5,7 +5,6 @@ import {
   type Member,
   type OrgRole,
   type RealtimeConnection,
-  type SnapshotTab,
   useAllAgents,
   useAuthConfig,
   useComputerSetup,
@@ -30,7 +29,6 @@ import { useTranslation } from "react-i18next";
 import { AppState, type AppStateStatus } from "react-native";
 import { rememberAgentLooks } from "@/agent/looks";
 import { endOnce } from "@/lib/nav";
-import { hydrateSavedTab } from "@/lib/snapshot";
 import { useOrgId } from "@/providers/org";
 import { useRealtime } from "@/providers/realtime";
 import { haptics } from "@/ui/haptics";
@@ -51,11 +49,6 @@ export { useOrgId };
  */
 export function useEdition(): Edition | null {
   return computerEdition(useComputerSetup(useOrgId()).data, useAuthConfig().data?.workspaceComputer);
-}
-
-/** Puts the first page this phone kept of a tab in the cache, before the tab reads its lists (`hydrateSavedTab`). */
-export function useSavedTab(orgId: string, tab: SnapshotTab | null): void {
-  useMemo(() => tab !== null && hydrateSavedTab(orgId, tab), [orgId, tab]);
 }
 
 /** Whether lines about where things run name the computer here (`namesComputers`); false while the list loads. */

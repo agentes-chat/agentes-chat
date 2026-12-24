@@ -87,7 +87,7 @@ import { AdminAskAdd } from "../shared/AdminAsk";
 import { AgentFace, Face } from "../shared/Face";
 import { LoadFailed, NoResults } from "../shared/FirstUse";
 import { GroupFace } from "../shared/GroupFace";
-import { useColors, useDirectory, useNow, useOrgId, usePullRefresh, useSavedTab, useWhen } from "../shared/hooks";
+import { useColors, useDirectory, useNow, useOrgId, usePullRefresh, useWhen } from "../shared/hooks";
 import { Tile } from "../shared/parts";
 import { useWaitingApprovals } from "../shared/queries";
 import { RetryLine, TeamSkyEmpty } from "../shared/TeamSkyEmpty";
@@ -135,7 +135,6 @@ export function ActivityScreen() {
   const setFilter = (filter: ActivityFilter) => router.setParams({ filter });
   const historyView = isHistoryFilter(filter);
   const listFilter = inboxListFilter(filter);
-  useSavedTab(orgId, "inbox");
   const list = useNotifications(orgId, listFilter);
   const proposals = useProposals(orgId, filter === "proposals");
   const approvals = useApprovals(orgId);
