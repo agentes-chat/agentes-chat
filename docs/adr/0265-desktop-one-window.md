@@ -207,9 +207,13 @@ and no ring, while the tray icon made it look like the app was listening.
   in `lib.rs`). Its page runs as it does closed to the tray: conversations live, notifications, the badge, the other
   servers' news. The popover and the tray are as before, a Mac keeps the app out of the Dock, and the window takes no
   focus as it is made. Opening the app shows the page already loaded.
-- At login the network is often not up yet. A server that didn't answer is asked every 5 s until it does, and the page
-  loads again then (`load_when_reached`); the server here says itself when it is up. A click on a notification of a page
-  that runs out of sight goes to its conversation in the page, without loading it again: a call it rings goes on.
+- At login the network is often not up yet. Until the page is there, the server is asked every 5 s and the page loads
+  again (`load_until_there`): at once when the server answers after it didn't, else after 15 s, then twice as long each
+  time. The server here says itself when it is up. A click on a notification of a page that runs out of sight goes to
+  its conversation in the page, without loading it again: a call it rings goes on.
+- Out of sight nothing is read: the site marks the open conversation or thread read only when the window can be seen
+  (`onInView`). On Windows the page of a hidden window says it is visible, so there it counts as out of sight until the
+  app says otherwise (`followWindowSeen`, ADR 0228), from the page's first moment.
 - A call's notification skips the 3 s gap between notifications, and counts toward the 60 an hour.
 - A window made hidden marks its opening (`cover::opening`) when it first shows, unless its page painted before: out of
   sight a page may never paint (macOS and Linux draw nothing for a window that isn't on screen), and the mark would

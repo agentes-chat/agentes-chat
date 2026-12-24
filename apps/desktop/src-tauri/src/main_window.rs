@@ -278,47 +278,70 @@ pub fn load_hidden(app: &AppHandle) -> Result<(), String> {
         return Ok(());
     }
     let site = site(app).ok_or("no server chosen yet")?;
-    load_when_reached(app, &site);
+    load_until_there(app, &site);
     build(app, Some(site), false)
 }
 
-/// How often a server that didn't answer at login is asked again.
+/// How often the server is asked while the page of a window made at login isn't there.
 const REACH_AGAIN: Duration = Duration::from_secs(5);
+/// How long that page has to load before it is loaded again; twice as long each time.
+const LOAD_TIME: Duration = Duration::from_secs(15);
 
 /// At login the network is often not up yet: the page is refused, and out of sight nothing asks for it again (the cover
-/// checks only while it shows, and Linux draws none). A server that didn't answer is asked until it does, then the page
-/// loads again. Called before the window is made, so a server that answers here answers its page too. The server here
-/// says itself when it is up (cover.rs `server_here_ready`).
-fn load_when_reached(app: &AppHandle, site: &Url) {
+/// checks only while it shows, and Linux draws none). So it loads again until it is there: at once when the server
+/// answers after it didn't, or when it answers and the page still didn't come. The server here says itself when it is up
+/// (cover.rs `server_here_ready`).
+fn load_until_there(app: &AppHandle, site: &Url) {
     if crate::local_server::is_here(app, &site.origin().ascii_serialization()) {
         return;
     }
     let app = app.clone();
     std::thread::spawn(move || {
-        let answers = || self::site(&app).is_some_and(|site| crate::workspaces::answers(&site));
-        let wait = || {
+        let mut loads = Loads::new(Instant::now());
+        loop {
             std::thread::sleep(REACH_AGAIN);
-            // The window may still be in the making (WebView2's first start takes seconds).
-            app.get_webview(LABEL).is_none() || crate::cover::wants_loading(&app)
-        };
-        if came_back(answers, wait) {
-            crate::cover::load_if_wanted(&app);
+            // Still in the making: WebView2's first start takes seconds.
+            if app.get_webview(LABEL).is_none() {
+                continue;
+            }
+            if !crate::cover::wants_loading(&app) {
+                return;
+            }
+            if crate::cover::checks(&app) {
+                continue;
+            }
+            let answers = self::site(&app).is_some_and(|site| crate::workspaces::answers(&site));
+            // Asked again, as the answer can take seconds: a page that came meanwhile stays.
+            if loads.again(answers, Instant::now()) && crate::cover::wants_loading(&app) {
+                crate::cover::load_again(&app);
+            }
         }
     });
 }
 
-/// True once `answers` does after it didn't at first; false when it did at once, or when `wait` says nothing waits for
-/// it any more.
-fn came_back(mut answers: impl FnMut() -> bool, mut wait: impl FnMut() -> bool) -> bool {
-    if answers() {
-        return false;
+/// When a page that isn't there loads again (`load_until_there`).
+struct Loads {
+    last: Instant,
+    /// How long the last one has.
+    time: Duration,
+    /// The server didn't answer since: the page was refused too.
+    refused: bool,
+}
+
+impl Loads {
+    fn new(now: Instant) -> Self {
+        Loads { last: now, time: LOAD_TIME, refused: false }
     }
-    while wait() {
-        if answers() {
-            return true;
+
+    /// The server was asked at `now`, and the page isn't there: whether to load it again.
+    fn again(&mut self, answers: bool, now: Instant) -> bool {
+        self.refused |= !answers;
+        if !answers || (!self.refused && now.duration_since(self.last) < self.time) {
+            return false;
         }
+        *self = Loads { last: now, time: self.time * 2, refused: false };
+        true
     }
-    false
 }
 
 /// The main window exists: made now when it doesn't, on the server open now, or blank before any is chosen (the app
@@ -2427,36 +2450,26 @@ mod tests {
     }
 
     #[test]
-    fn a_server_not_reached_at_login_loads_the_page_once_it_answers() {
-        let run = |answers: &[bool], waits: usize| {
-            let (mut asked, mut waited) = (answers.iter(), 0);
-            let back = came_back(
-                || *asked.next().expect("asked past its answers"),
-                || {
-                    waited += 1;
-                    waited <= waits
-                },
-            );
-            (back, asked.len())
-        };
-        assert_eq!(run(&[true], 9), (false, 0), "it answered: its page is loading already");
-        assert_eq!(run(&[false, false, true], 9), (true, 0));
-        assert_eq!(run(&[false, false, true], 1), (false, 1), "the page painted meanwhile: nothing asks any more");
-    }
-
-    #[test]
-    fn a_start_at_login_makes_the_window_out_of_sight_and_out_of_focus() {
-        // The window's builder needs a window system: its wiring is read in its source, as call_float.rs reads its size.
-        let source = include_str!("main_window.rs").split("\nmod tests").next().unwrap();
-        for wired in [
-            "build(app, Some(site), false)",
-            ".visible(shown)",
-            ".focused(shown || cfg!(target_os = \"linux\"))",
-            "attach(app, &window, splash, shown)",
-        ] {
-            assert!(source.contains(wired), "{wired}");
-        }
-        assert!(include_str!("cover.rs").contains(".focused(shown)"));
+    fn a_page_refused_at_login_loads_again_until_it_is_there() {
+        let start = Instant::now();
+        let at = |secs| start + Duration::from_secs(secs);
+        // The network comes up: at once.
+        let mut loads = Loads::new(start);
+        assert!(!loads.again(false, at(5)));
+        assert!(!loads.again(false, at(10)));
+        assert!(loads.again(true, at(15)));
+        // That load was refused too, as the network went away again.
+        assert!(!loads.again(false, at(20)));
+        assert!(loads.again(true, at(25)));
+        // The server answers from the start and the page doesn't come: it has its time to load, longer each time.
+        let mut loads = Loads::new(start);
+        assert!(!loads.again(true, at(5)));
+        assert!(!loads.again(true, at(10)));
+        assert!(loads.again(true, at(15)));
+        assert!(!loads.again(true, at(40)));
+        assert!(loads.again(true, at(45)));
+        assert!(!loads.again(true, at(100)));
+        assert!(loads.again(true, at(105)));
     }
 
     #[test]

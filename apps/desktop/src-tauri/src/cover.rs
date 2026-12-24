@@ -427,6 +427,8 @@ pub fn opening(app: &AppHandle, shown: bool) {
     if shown {
         mark(&path, crate::graphics::marker());
     } else {
+        // The last opening's mark did its work above: left there, every login would clear the cache until a window shows.
+        let _ = std::fs::remove_file(&path);
         lock(app).made_hidden();
     }
 }
@@ -476,15 +478,13 @@ pub fn wants_loading(app: &AppHandle) -> bool {
     lock(app).wants_loading(out_of_sight)
 }
 
-/// The site loads again unless it is there already.
-pub fn load_if_wanted(app: &AppHandle) {
-    if wants_loading(app) {
-        load_again(app);
-    }
+/// The cover shows over the site and checks the server itself (src/cover/main.ts), which it doesn't out of sight.
+pub fn checks(app: &AppHandle) -> bool {
+    OVER_THE_SITE && !out_of_sight(app)
 }
 
 /// The site, from its server again (a first load that never arrived leaves nothing to reload).
-fn load_again(app: &AppHandle) {
+pub fn load_again(app: &AppHandle) {
     if let (Some(page), Some(site)) = (app.get_webview(main_window::LABEL), main_window::site(app)) {
         let _ = page.navigate(site);
     }
