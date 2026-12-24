@@ -3407,8 +3407,29 @@
     {
       "idx": 527,
       "version": "7",
-      "when": 1798092765159,
-      "tag": "0527_account_named",
+      "when": 1798055841045,
+      "tag": "0527_calendar_calls",
+      "breakpoints": true
+    },
+    {
+      "idx": 528,
+      "version": "7",
+      "when": 1798063756303,
+      "tag": "0528_call_guests_and_pace",
+      "breakpoints": true
+    },
+    {
+      "idx": 529,
+      "version": "7",
+      "when": 1798097712116,
+      "tag": "0529_new_workspaces_never_ask",
+      "breakpoints": true
+    },
+    {
+      "idx": 530,
+      "version": "7",
+      "when": 1798101591864,
+      "tag": "0530_account_named",
       "breakpoints": true
     }
   ]
