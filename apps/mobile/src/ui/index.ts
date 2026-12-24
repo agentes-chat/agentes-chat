@@ -89,7 +89,13 @@ export { ItemRows } from "./ItemRows";
 export { ICON_NAMES } from "./icons.data";
 export { SF_SYMBOLS, sfSymbolOf, TILE_TINTS, type TileTint } from "./icons.sf";
 export { LargeTitleHead, useLargeTitleScroll } from "./LargeTitleHead";
-export { type ArtPlace, LargeTitleScreen, type LargeTitleScreenProps, type ListSight } from "./LargeTitleScreen";
+export {
+  type ArtPlace,
+  LargeTitleScreen,
+  type LargeTitleScreenProps,
+  type ListSight,
+  type PullPlace,
+} from "./LargeTitleScreen";
 export { LineIcon, type LineIconProps } from "./LineIcon";
 export {
   LIST_AVATAR,

@@ -267,14 +267,17 @@ export const BAR_CLOUDS: readonly (SkyPlace & { up: number })[] = [
   { shape: "long", depth: "mid", x: 24, y: 8, pace: 2.2, up: 0.09 },
 ];
 
-/** What the wind carries while a pull loads: `y` from the bar's foot. */
+/**
+ * What the wind carries while a pull loads: `y` from the bar's foot on a page at rest, all of it in the sky that a page
+ * waiting some 60 to 80 points down uncovers.
+ */
 export const WIND_MARKS: readonly SkyPlace[] = [
-  { shape: "breeze", depth: "near", x: 40, y: -24, pace: 6 },
-  { shape: "gust", depth: "near", x: 137, y: 12, pace: 7.8 },
-  { shape: "breeze", depth: "near", x: 234, y: -34, pace: 9.6 },
-  { shape: "gust", depth: "near", x: 331, y: 26, pace: 6.8 },
-  { shape: "breeze", depth: "near", x: 90, y: 44, pace: 8.4 },
-  { shape: "gust", depth: "near", x: 290, y: -4, pace: 9 },
+  { shape: "breeze", depth: "near", x: 40, y: -60, pace: 6 },
+  { shape: "gust", depth: "near", x: 137, y: -18, pace: 7.8 },
+  { shape: "breeze", depth: "near", x: 234, y: -74, pace: 9.6 },
+  { shape: "gust", depth: "near", x: 331, y: -34, pace: 6.8 },
+  { shape: "breeze", depth: "near", x: 90, y: -46, pace: 8.4 },
+  { shape: "gust", depth: "near", x: 290, y: -6, pace: 9 },
 ];
 
 /** The same clouds on a screen of another width: as far apart on a wide one, never fewer than it needs. */

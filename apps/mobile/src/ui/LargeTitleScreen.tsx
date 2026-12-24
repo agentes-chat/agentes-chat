@@ -10,6 +10,7 @@ import Animated, {
   useAnimatedReaction,
   useAnimatedRef,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -23,8 +24,10 @@ import { chatScrollAnchor } from "./EdgeBlur";
 import { type HeaderAction, useHeaderActionOptions } from "./headerActions";
 import { LargeTitleHead, useLargeTitleScroll } from "./LargeTitleHead";
 import { useScrollUnderPushedOptions } from "./navigation";
+import { PullDown, PulledContent, type PulledPage, useFinger, usePulledPage } from "./PullDown";
 import { PULL_TINT, PullOrbit } from "./PullOrbit";
 import { ReadableColumn, usePane, usePaneHeader } from "./pane";
+import { type PullStage, usePullStage } from "./pull-stage";
 import { RefreshControl } from "./RefreshControl";
 import { SCREEN_X } from "./rhythm";
 import { closeWaitingRows } from "./swipe-open";
@@ -81,6 +84,12 @@ export interface LargeTitleScreenProps {
    * drawn, the pixel orbit in the gap a pull-down opens, the wheel hidden on iOS (`PullOrbit`).
    */
   pull?: PullRefresh;
+  /**
+   * Art that tells the pull in the orbit's place, over the `backdrop` and behind `below` (Conversas: an agent up from
+   * behind its cloud). It goes with the page and reads what the pull is at (`PullPlace`). Android's list then goes down
+   * with the finger as the iPhone's does (`PullDown`). Used with `drawnTitle` and `pull`, always or never.
+   */
+  pullArt?: (at: PullPlace) => ReactNode;
   /** Room under the content (default 24; the system already keeps content clear of the tab bar). */
   bottomInset?: number;
   /** The person starts scrolling the list (Conversas closes its open "Esperando você" card). */
@@ -133,6 +142,11 @@ export interface ArtPlace {
   y: SharedValue<number>;
   bar: number;
   head: SharedValue<number>;
+}
+
+/** And what its pull is at, for the art that tells it (`pullArt`). */
+export interface PullPlace extends ArtPlace, Omit<PulledPage, "down"> {
+  stage: PullStage;
 }
 
 /**
@@ -189,6 +203,8 @@ function useStillList(then: {
   onScrollEndDrag?: ((e: ScrollEvent) => void) | undefined;
   onMomentumScrollEnd?: ((e: ScrollEvent) => void) | undefined;
   onScrollEnd?: (() => void) | undefined;
+  /** Told whether a finger has the list. */
+  held?: SharedValue<boolean> | undefined;
 }) {
   const { hold, settle } = useStillWhileScrolling();
   const {
@@ -196,19 +212,22 @@ function useStillList(then: {
     onScrollEndDrag: dragEnded,
     onMomentumScrollEnd: glideEnded,
     onScrollEnd: ended,
+    held,
   } = then;
   const onScrollBeginDrag = useCallback(() => {
+    held?.set(true);
     hold();
     closeWaitingRows();
     began?.();
-  }, [hold, began]);
+  }, [hold, began, held]);
   const onScrollEndDrag = useCallback(
     (e: ScrollEvent) => {
+      held?.set(false);
       settle();
       dragEnded?.(e);
       ended?.();
     },
-    [settle, dragEnded, ended],
+    [settle, dragEnded, ended, held],
   );
   const onMomentumScrollEnd = useCallback(
     (e: ScrollEvent) => {
@@ -218,7 +237,7 @@ function useStillList(then: {
     },
     [settle, glideEnded, ended],
   );
-  return { onScrollBeginDrag, onScrollEndDrag, onMomentumScrollBegin: hold, onMomentumScrollEnd };
+  return { onScrollBeginDrag, onScrollEndDrag, onMomentumScrollBegin: hold, onMomentumScrollEnd, settle };
 }
 
 /**
@@ -342,6 +361,7 @@ function DrawnTitleScreen({
   barGround,
   children,
   pull,
+  pullArt,
   bottomInset = 24,
   onScrollBeginDrag,
   onScrollEnd,
@@ -366,17 +386,34 @@ function DrawnTitleScreen({
   // from the top, under the bar. Folded away for a search or standing in the bar itself, there is no title to settle.
   const inBar = barTitle !== undefined;
   const titled = useLargeTitleScroll(IOS ? headerHeight : 0, { snap: !collapsed && !inBar });
+  const told = pull !== undefined && pullArt !== undefined;
+  // Android's own pull moves what the list holds, and the finger is that gesture's to tell.
+  const ownPull = told && !IOS;
+  const page = usePulledPage();
+  const stage = usePullStage(pull?.refreshing ?? false, told);
   // The title's settling once the list stops, and the faces held still while it moves.
   const still = useStillList({
     onScrollBeginDrag,
     onScrollEndDrag: titled.onScrollEndDrag,
     onMomentumScrollEnd: titled.onMomentumScrollEnd,
     onScrollEnd,
+    held: told && IOS ? page.held : undefined,
   });
+  const { settle } = still;
+  const onPullEnd = useCallback(() => {
+    settle();
+    onScrollEnd?.();
+  }, [settle, onScrollEnd]);
   const scroll = { ...titled, ...still };
   const { y } = scroll;
   const head = useSharedValue(0);
-  const at = useMemo(() => ({ y, bar: headerHeight, head }), [y, headerHeight, head]);
+  const artY = useArtY(y, page);
+  const onFinger = useFinger(y, page);
+  const at = useMemo(() => ({ y: artY, bar: headerHeight, head }), [artY, headerHeight, head]);
+  const pullAt = useMemo(
+    () => ({ ...at, held: page.held, finger: page.finger, armed: page.armed, stage }),
+    [at, page, stage],
+  );
   const nearEnd = useNearEnd(y, grows);
   useStartsOver(scroll.ref, IOS ? headerHeight : 0, of);
   const least = useHeldPlace({ of, shows, y, screen: nearEnd.screen, inset: IOS ? headerHeight + endInset : 0 });
@@ -416,76 +453,108 @@ function DrawnTitleScreen({
     scroll: { y, from: FOLD.barFrom, to: FOLD.barTo },
   });
   const ground = grouped ? colors.grouped : colors.bg;
+  const art = Boolean(backdrop) || told;
+  const held = (
+    <>
+      {/* The bar's ground is ours (`BarGround`): the system's own edge under it is off while this list shows. */}
+      {pane ? null : chatScrollAnchor}
+      {/* The art reaches up behind the clear bar and the status bar on both platforms (no band above it). */}
+      <View
+        style={art ? { marginTop: -headerHeight, paddingTop: headerHeight } : undefined}
+        onLayout={backdrop ? (e) => head.set(e.nativeEvent.layout.height - headerHeight) : undefined}
+      >
+        {backdrop?.(at)}
+        {told ? pullArt?.(pullAt) : null}
+        {inBar ? null : (
+          <LargeTitleHead y={y} title={title} subtitle={subtitle} collapsed={collapsed} tight={Boolean(below)} />
+        )}
+        {below}
+      </View>
+      <LayoutAnimationConfig skipEntering>
+        <ReadableColumn>{children}</ReadableColumn>
+      </LayoutAnimationConfig>
+      {/* Under the bar's search the keyboard is the search's, whose own list keeps the room. */}
+      {IOS || covered ? null : <KeyboardRoom under={ownBar ? footRoom : NAV_BAR + safe.bottom} />}
+      {pull && !told ? (
+        // On iOS the content starts under the bar's inset: the gap opens above that.
+        <View pointerEvents="none" style={[styles.pullMark, { top: -PULL_MARK - (IOS ? headerHeight : 0) }]}>
+          <PullOrbit refreshing={pull.refreshing} />
+        </View>
+      ) : null}
+    </>
+  );
+  const list = (
+    <Animated.ScrollView
+      ref={scroll.ref}
+      // The search over it takes the tap on the status bar while it is open: with two lists it goes to neither.
+      scrollsToTop={!covered}
+      onScroll={scroll.onScroll}
+      onScrollBeginDrag={scroll.onScrollBeginDrag}
+      onScrollEndDrag={scroll.onScrollEndDrag}
+      onMomentumScrollBegin={scroll.onMomentumScrollBegin}
+      onMomentumScrollEnd={scroll.onMomentumScrollEnd}
+      onLayout={nearEnd.onLayout}
+      onContentSizeChange={nearEnd.onContentSizeChange}
+      {...(told && IOS ? { onTouchStart: onFinger, onTouchMove: onFinger } : {})}
+      scrollEventThrottle={16}
+      // The screen's art or the pixel orbit stands in for the wheel, hidden on iOS, and the page stays down until the
+      // art is back (`usePullStage`). Android keeps its own over the content where there is no art: it comes down under
+      // the clear bar (the list starts under it, at the top of the screen: from there it stopped under the status bar,
+      // behind the bar's buttons).
+      refreshControl={
+        pull && !ownPull ? (
+          <RefreshControl
+            refreshing={told ? stage !== "rest" : pull.refreshing}
+            onRefresh={pull.onRefresh}
+            tintColor={PULL_TINT}
+            {...(IOS ? {} : { progressViewOffset: headerHeight })}
+          />
+        ) : undefined
+      }
+      contentInsetAdjustmentBehavior="never"
+      {...(IOS
+        ? {
+            contentInset: { top: headerHeight, bottom: endInset },
+            scrollIndicatorInsets: { top: headerHeight, bottom: endInset },
+            contentOffset: { x: 0, y: -headerHeight },
+          }
+        : {})}
+      keyboardDismissMode="on-drag"
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{
+        paddingTop: IOS || ownPull ? 0 : headerHeight,
+        paddingBottom: bottomInset + (IOS ? 0 : footRoom),
+        minHeight: least,
+      }}
+    >
+      {ownPull ? (
+        <PulledContent page={page} top={headerHeight}>
+          {held}
+        </PulledContent>
+      ) : (
+        held
+      )}
+    </Animated.ScrollView>
+  );
   return (
     <View style={[styles.screen, { backgroundColor: ground }]}>
       {pane ? null : <Stack.Screen options={options} />}
       <TitleFocus covered={covered}>
-        <Animated.ScrollView
-          ref={scroll.ref}
-          // The search over it takes the tap on the status bar while it is open: with two lists it goes to neither.
-          scrollsToTop={!covered}
-          onScroll={scroll.onScroll}
-          onScrollBeginDrag={scroll.onScrollBeginDrag}
-          onScrollEndDrag={scroll.onScrollEndDrag}
-          onMomentumScrollBegin={scroll.onMomentumScrollBegin}
-          onMomentumScrollEnd={scroll.onMomentumScrollEnd}
-          onLayout={nearEnd.onLayout}
-          onContentSizeChange={nearEnd.onContentSizeChange}
-          scrollEventThrottle={16}
-          // The pixel orbit stands in for the wheel, hidden on iOS (Android keeps its own over the content). Android's
-          // comes down under the clear bar (the list starts under it, at the top of the screen: from there it stopped
-          // under the status bar, behind the bar's buttons).
-          refreshControl={
-            pull ? (
-              <RefreshControl
-                refreshing={pull.refreshing}
-                onRefresh={pull.onRefresh}
-                tintColor={PULL_TINT}
-                {...(IOS ? {} : { progressViewOffset: headerHeight })}
-              />
-            ) : undefined
-          }
-          contentInsetAdjustmentBehavior="never"
-          {...(IOS
-            ? {
-                contentInset: { top: headerHeight, bottom: endInset },
-                scrollIndicatorInsets: { top: headerHeight, bottom: endInset },
-                contentOffset: { x: 0, y: -headerHeight },
-              }
-            : {})}
-          keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{
-            paddingTop: IOS ? 0 : headerHeight,
-            paddingBottom: bottomInset + (IOS ? 0 : footRoom),
-            minHeight: least,
-          }}
-        >
-          {/* The bar's ground is ours (`BarGround`): the system's own edge under it is off while this list shows. */}
-          {pane ? null : chatScrollAnchor}
-          {/* The art reaches up behind the clear bar and the status bar on both platforms (no band above it). */}
-          <View
-            style={backdrop ? { marginTop: -headerHeight, paddingTop: headerHeight } : undefined}
-            onLayout={backdrop ? (e) => head.set(e.nativeEvent.layout.height - headerHeight) : undefined}
+        {pull && ownPull ? (
+          <PullDown
+            page={page}
+            list={scroll.ref}
+            y={y}
+            loading={stage !== "rest"}
+            onRefresh={pull.onRefresh}
+            onBegan={still.onScrollBeginDrag}
+            onEnded={onPullEnd}
           >
-            {backdrop?.(at)}
-            {inBar ? null : (
-              <LargeTitleHead y={y} title={title} subtitle={subtitle} collapsed={collapsed} tight={Boolean(below)} />
-            )}
-            {below}
-          </View>
-          <LayoutAnimationConfig skipEntering>
-            <ReadableColumn>{children}</ReadableColumn>
-          </LayoutAnimationConfig>
-          {/* Under the bar's search the keyboard is the search's, whose own list keeps the room. */}
-          {IOS || covered ? null : <KeyboardRoom under={ownBar ? footRoom : NAV_BAR + safe.bottom} />}
-          {pull ? (
-            // On iOS the content starts under the bar's inset: the gap opens above that.
-            <View pointerEvents="none" style={[styles.pullMark, { top: -PULL_MARK - (IOS ? headerHeight : 0) }]}>
-              <PullOrbit refreshing={pull.refreshing} />
-            </View>
-          ) : null}
-        </Animated.ScrollView>
+            {list}
+          </PullDown>
+        ) : (
+          list
+        )}
       </TitleFocus>
       {/* Over the list's rows, under the team standing past its end, which stays whole. */}
       {ownBar ? (
@@ -637,6 +706,12 @@ function KeyboardRoom({ under }: { under: number }) {
 }
 
 const IOS = Platform.OS === "ios";
+/** Where a page is for its art, pulled down too: Android's own pull moves the page and not the list. */
+const useArtY: (y: SharedValue<number>, page: PulledPage) => SharedValue<number> = IOS
+  ? (y) => y
+  : function useDownY(y, { down }) {
+      return useDerivedValue(() => y.get() - down.get());
+    };
 /**
  * The bar's own title where its leading item is the title: a view with nothing in it. Never null: the iPhone's bar then
  * draws the screen's `title` beside it, which stays set for the way back's menu and VoiceOver.

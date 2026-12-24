@@ -5,14 +5,17 @@
  */
 export const pullHolds = (online: boolean): number => (online ? 8_000 : 700);
 
-/** Ends when `reads` do, whichever way, or after `most`: what comes later still lands where it goes. */
-export function endsBy(reads: Promise<unknown>, most: number): Promise<void> {
+/**
+ * Ends when `reads` do, whichever way, or after `most`: what comes later still lands where it goes. True when they came
+ * by then.
+ */
+export function endsBy(reads: Promise<unknown>, most: number): Promise<boolean> {
   return new Promise((done) => {
-    const timer = setTimeout(done, most);
-    const end = () => {
+    const timer = setTimeout(() => done(false), most);
+    const end = (came: boolean) => () => {
       clearTimeout(timer);
-      done();
+      done(came);
     };
-    reads.then(end, end);
+    reads.then(end(true), end(false));
   });
 }

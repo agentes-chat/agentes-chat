@@ -6,6 +6,7 @@ import {
   drawSleep,
   type Expression,
   EYE_COLOR,
+  type Pose,
   sleepCells,
 } from "@agenteschat/ui/agent/engine";
 import { avatarSkyCell, avatarSkyCells, avatarSkyTones } from "@agenteschat/ui/sky/avatar";
@@ -113,6 +114,8 @@ export function agentFrame(
     bodyless?: boolean | undefined;
     sky?: boolean | undefined;
     px?: number;
+    /** Held in this pose, whatever its mode has it do. */
+    pose?: Pose | undefined;
     /** A nod playing, from `at` on the clock (`nodded`). */
     nod?: { at: number; amp: number } | undefined;
   },
@@ -128,7 +131,7 @@ export function agentFrame(
   // Away on a routine: the frame keeps its sky and waits for it.
   if (frame && extra?.bodyless) return compile(rec.commands);
   // Member portraits face forward so even a wide accessory fits on the canvas.
-  const base = frame?.member ? {} : poseFor(mode, t, seed, reduced);
+  const base = extra?.pose ?? (frame?.member ? {} : poseFor(mode, t, seed, reduced));
   const looked = nodded(extra?.gaze ? { ...base, ...GAZE[extra.gaze] } : base, t, extra?.nod, reduced);
   const px = extra?.px ?? 1;
   rec.save();
