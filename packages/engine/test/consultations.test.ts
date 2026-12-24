@@ -1121,6 +1121,7 @@ describe("ask_agent", () => {
       .update(schema.agentRuns)
       .set({ status: "running", startedAt: long, heartbeatAt: long })
       .where(eq(schema.agentRuns.id, target.id));
+    await addRunStep(f.db, target, "tool_call", { toolUseId: "toolu_cut", name: "long_task", input: {} });
 
     expect((await recoverStaleRuns({ db: f.db })).failed).toEqual([target.id]);
     await drainOutbox(f.db, handlers);
