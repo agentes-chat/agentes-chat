@@ -255,6 +255,8 @@ export interface ComposerAddLabels {
   tip?: string;
   /** With `mentions`: the item that puts an "@" at the caret ("Chamar um agente"). */
   mention?: string;
+  /** What only this app can put in the message, as `MenuItem`s ("Outras abas", "Apontar na página"): it leads. */
+  items?: ReactNode;
 }
 
 /**
@@ -1178,7 +1180,7 @@ export function Composer({
   const canCall = Boolean(mentions && add?.mention);
   // A command starts the message: offered while the box is empty, where a "/" opens their list.
   const canCommand = Boolean(commands && commands.list.length > 0 && !value);
-  const addMenu = add && (canAttach || emoji || canCall || canCommand) && (
+  const addMenu = add && (add.items || canAttach || emoji || canCall || canCommand) && (
     <span className="ac-composer__add">
       <Menu
         side="top"
@@ -1207,6 +1209,7 @@ export function Composer({
           />
         }
       >
+        {add.items}
         {canAttach && (
           <MenuItem icon="attach" onSelect={onAttach ?? (() => fileInput.current?.click())}>
             {attachLabel}
