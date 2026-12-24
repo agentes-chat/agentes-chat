@@ -364,7 +364,7 @@ function EmailRow({
   );
 }
 
-/** One conversation, the oldest email first. `row`: its line in the list, once that loaded. */
+/** One conversation, the oldest email first. `row`: its line in the list, shown until the conversation comes. */
 function EmailThread({
   id,
   row,
@@ -384,15 +384,16 @@ function EmailThread({
   const thread = useAgentEmailThread(org.id, agent.id, id);
   const back = useRef<HTMLButtonElement>(null);
   useEffect(() => back.current?.focus(), []);
-  const subject = sentWords((thread.data ?? row)?.subject ?? "") || t("approval.email.noSubject");
+  const now = thread.data ?? row;
+  const subject = sentWords(now?.subject ?? "") || t("approval.email.noSubject");
   const items = thread.data?.items ?? [];
   // The agent never reads one held back.
   const last = items.findLast((item) => item.state !== "held");
   // What became of its answer is the conversation's to say: the email that waited for it carries no reason of its own.
-  const why = row && unansweredReason(t, row.reason, { agent: agent.name, org: org.name, writers });
+  const why = now && unansweredReason(t, now.reason, { agent: agent.name, org: org.name, writers });
   const unanswered =
-    thread.data && row?.state === "not_answered" && !items.findLast((item) => item.direction === "in")?.reason
-      ? row.reason === "run_failed"
+    thread.data?.state === "not_answered" && !items.findLast((item) => item.direction === "in")?.reason
+      ? thread.data.reason === "run_failed"
         ? t("agentEmail.runFailed", g)
         : why && t("agentEmail.unanswered", { reason: why })
       : null;
@@ -408,7 +409,7 @@ function EmailThread({
         <Card as="section" className="agp-card" aria-labelledby="agent-mail-subject">
           <CardHeader
             id="agent-mail-subject"
-            title={<span className="agp-mail__address">{thread.data || row ? subject : t("common.loading")}</span>}
+            title={<span className="agp-mail__address">{now ? subject : t("common.loading")}</span>}
             action={
               last && (
                 <AskAgentButton
@@ -428,11 +429,11 @@ function EmailThread({
               )
             }
           />
-          {row?.state === "waiting" && (
+          {now?.state === "waiting" && (
             <Notice
               icon="waiting"
               action={
-                row.mine && (
+                now.mine && (
                   <Button
                     size="sm"
                     onClick={() =>
@@ -448,7 +449,7 @@ function EmailThread({
                 )
               }
             >
-              {t(row.mine ? "agentEmail.waits" : "agentEmail.waitsOther", g)}
+              {t(now.mine ? "agentEmail.waits" : "agentEmail.waitsOther", g)}
             </Notice>
           )}
           {thread.isLoading ? (

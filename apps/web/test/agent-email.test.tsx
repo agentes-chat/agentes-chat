@@ -105,6 +105,16 @@ test("what waits asks only the person who may decide it", async () => {
   expect(screen().queryByRole("button", { name: "See the request" })).toBeNull();
 });
 
+test("a conversation opened by its link says what waits in it, though its line isn't in the list's first page", async () => {
+  await open(`${TAB}&mail=quote`, {
+    change: (mail) => {
+      mail.threads.set(ADA_ID, []);
+      Object.assign(mail.conversations.get("quote") ?? {}, { state: "waiting", mine: true });
+    },
+  });
+  expect(button("See the request")).toBeDefined();
+});
+
 test("a search that finds nothing says so and clears in one press", async () => {
   await open(TAB);
   await type(screen().getByRole("searchbox", { name: "Search email" }), "zebra");

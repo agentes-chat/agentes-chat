@@ -172,9 +172,7 @@ export function agentMailRoutes(deps: AppDeps) {
       request: { params: AgentParams.extend({ threadId: z.uuid() }) },
       responses: {
         200: json(
-          z.object({
-            id: z.uuid(),
-            subject: z.string(),
+          Thread.pick({ id: true, subject: true, state: true, reason: true, mine: true }).extend({
             items: z.array(Item),
             more: z.boolean().openapi({ description: "It has earlier emails than these." }),
           }),
