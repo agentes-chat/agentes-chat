@@ -8,6 +8,8 @@ export type Learned = { by: string; opens: string[] };
 
 const LIMITS = { openers: 150, opens: 40, days: 60, name: 48, told: 3_500 };
 const ROW = 6;
+/** More alike in one row than any instrument has are somebody's data, as the rows of a table. */
+const ROW_MOST = 128;
 
 export const controlKey = (kind: string, label: string) => `${kind} ${JSON.stringify(label)}`;
 export const controlOf = (key: string): [kind: string, label: string] => {
@@ -20,7 +22,7 @@ export function ofInterface(kind: string, label: string): boolean {
   return kind !== "link" && label.length > 1 && label.length <= LIMITS.name && !/@|\d{4}|https?:/i.test(label);
 }
 
-/** Names that only count up, as one: `Kick, step {1-16}`, as an agent writes them back. */
+/** Names that only count up, as one: `Kick, step {1-16}`, as an agent writes them back. Rows of data are left out. */
 export function counted(keys: string[]): string[] {
   const rows = new Map<string, { numbers: number[]; all: string[] }>();
   for (const key of keys) {
@@ -31,6 +33,7 @@ export function counted(keys: string[]): string[] {
     rows.set(row, { numbers, all: [...all, key] });
   }
   return [...rows].flatMap(([row, { numbers, all }]) => {
+    if (all.length > ROW_MOST) return [];
     const [min, max] = [Math.min(...numbers), Math.max(...numbers)];
     return all.length >= ROW && max - min === all.length - 1 ? [row.replace("{}", `{${min}-${max}}`)] : all;
   });
@@ -100,4 +103,32 @@ export function mapLines(map: SiteMap, present: Set<string>, told: Set<string>):
     level = next.filter((key) => !present.has(key));
   }
   return lines;
+}
+
+const plain = (name: string) => name.normalize("NFKC").toLowerCase();
+/** Whether a control's words are these, one of a counted row too: `Kick, step {1-16}` holds `Kick, step 5`. */
+function names(key: string, wanted: string) {
+  const [, label] = controlOf(key);
+  const [, before = "", from, to, after = ""] = /^(.*)\{(\d+)-(\d+)\}(.*)$/.exec(plain(label)) ?? [];
+  if (from === undefined) return plain(label) === wanted;
+  if (!wanted.startsWith(before) || !wanted.endsWith(after)) return false;
+  const number = wanted.slice(before.length, wanted.length - after.length);
+  return /^\d+$/.test(number) && Number(number) >= Number(from) && Number(number) <= Number(to);
+}
+
+/**
+ * What to click now to get to a control that isn't on the page: the one there that opens it, or that opens what does.
+ * None when several could: which one is the agent's to say.
+ */
+export function wayTo(map: SiteMap, present: ReadonlySet<string>, name: string): string | undefined {
+  const known = Object.entries(map);
+  let level = known.filter(([, { opens }]) => opens.some((key) => names(key, plain(name)))).map(([by]) => by);
+  const tried = new Set<string>();
+  for (let depth = 0; level.length && depth < 4; depth++) {
+    const here = level.filter((key) => present.has(key));
+    if (here.length) return here.length === 1 ? here[0] : undefined;
+    const next = level.filter((key) => !tried.has(key));
+    for (const key of next) tried.add(key);
+    level = known.filter(([, { opens }]) => next.some((key) => opens.includes(key))).map(([by]) => by);
+  }
 }
