@@ -8,6 +8,7 @@ export const DEVICE_ACTIONS = [
   "scroll",
   "click",
   "double_click",
+  "drag",
   "fill",
   "select",
   "set",
@@ -40,6 +41,8 @@ type BrowserStep =
   | { action: "focus" | "read" | "screenshot" | "close"; tab: string }
   | { action: "click"; tab: string; ref: string }
   | { action: "double_click"; tab: string; ref: string }
+  /** From its control `to` another place, in the agent's own words for it (`spotIn` in `browser-script.ts`). */
+  | { action: "drag"; tab: string; ref: string; to: string }
   /** `set`: whatever the control takes, a text, one of its options, a slider's number or a switch's on and off. */
   | { action: "fill" | "select" | "set"; tab: string; ref: string; text: string }
   | { action: "press"; tab: string; ref: string; key: (typeof DEVICE_KEYS)[number] }
@@ -226,7 +229,7 @@ export function browserCommand(input: unknown): BrowserCommand | null {
 
 function browserStep(input: unknown): BrowserStep | null {
   if (!input || typeof input !== "object") return null;
-  const { action, tab, url, ref, text, key, pixels } = input as Record<string, unknown>;
+  const { action, tab, url, ref, text, key, pixels, to } = input as Record<string, unknown>;
   if (action === "tabs") return { action };
   if (action === "open") return typeof url === "string" && browserSite(url) ? { action, url } : null;
   if (!handle(tab)) return null;
@@ -252,6 +255,8 @@ function browserStep(input: unknown): BrowserStep | null {
     case "click":
     case "double_click":
       return handle(ref) ? { action, tab, ref } : null;
+    case "drag":
+      return handle(ref) && typeof to === "string" && to.trim() && to.length <= 240 ? { action, tab, ref, to } : null;
     case "press":
       // Escape is the page's own: it closes what is open there, whatever has the focus.
       if (key === "Escape" && ref === undefined) return { action, tab, ref: PAGE_KEYS, key };
@@ -483,11 +488,11 @@ function folded(names: string[]): string[] {
 /** Steps as their agent writes them, a row of them as one line. */
 export function scriptLines(steps: PlanStep[]): string[] {
   const all: { verb: string; rest: string; names: string[] }[] = [];
-  for (const { action, on, in: among, ref, text, key, url } of steps) {
+  for (const { action, on, in: among, ref, text, key, url, to } of steps) {
     const name = typeof on === "string" ? on : typeof ref === "string" ? ref : "";
     const press = typeof key === "string" ? `press ${key}` : "";
     const verb = press ? `${press}${name && " @"}` : action === "double_click" ? "double" : action;
-    const value = action === "set" ? ` = ${text}` : "";
+    const value = action === "set" ? ` = ${text}` : action === "drag" ? ` to ${to}` : "";
     const rest = `${among ? ` @ ${among}` : ""}${value}`;
     const last = all.at(-1);
     if (action === "say" || !name) all.push({ verb: [verb, text ?? url ?? ""].join(" ").trim(), rest: "", names: [] });

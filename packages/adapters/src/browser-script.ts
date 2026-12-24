@@ -17,7 +17,20 @@ export interface BrowserScript {
   bad?: { line: string; why: string };
 }
 
-type Verb = "set" | "press" | "wait" | "read" | "scroll" | "open" | "go" | "say" | "tab" | "browser" | "risk" | Plain;
+type Verb =
+  | "set"
+  | "drag"
+  | "press"
+  | "wait"
+  | "read"
+  | "scroll"
+  | "open"
+  | "go"
+  | "say"
+  | "tab"
+  | "browser"
+  | "risk"
+  | Plain;
 type Plain = "click" | "double_click" | "tabs" | "screenshot" | "focus" | "close";
 /** What models call them too. A line that starts with none of these is a name to click. */
 const VERBS: Record<string, Verb> = {
@@ -27,6 +40,7 @@ const VERBS: Record<string, Verb> = {
   double: "double_click",
   doubleclick: "double_click",
   double_click: "double_click",
+  drag: "drag",
   set: "set",
   fill: "set",
   type: "set",
@@ -61,6 +75,21 @@ export function control(text: string): Pick<PlanStep, "on" | "in"> & { ref?: str
   const at = text.lastIndexOf(" @ ");
   if (at <= 0) return { on: unquoted(text) };
   return { on: unquoted(text.slice(0, at).trim()), in: unquoted(text.slice(at + 3).trim()) };
+}
+
+export const SIDES = ["left", "right", "top", "bottom"] as const;
+export type Side = (typeof SIDES)[number];
+/** A place on the page: a control, one of its edges, or a pixel of the last screenshot from its top left. */
+export type Spot = ReturnType<typeof control> & { side?: Side; at?: [x: number, y: number] };
+/** Without a leading zero: “1,000” is a number, that a control can be called by. */
+const POINT = /^\(?(0|[1-9]\d{0,3})\s*,\s*(0|[1-9]\d{0,3})\)?$/;
+const EDGE = /^(?:the\s+)?(left|right|top|bottom)\s+edge\s+of\s+(.+)$/i;
+/** `Intro`, `right edge of Intro @ Titles` or `231,630`: the last stands for a control only if one is called that. */
+export function spotIn(text: string): Spot {
+  const [, edge, of = text] = EDGE.exec(text) ?? [];
+  const side = SIDES.find((s) => s === edge?.toLowerCase());
+  const [, x, y] = POINT.exec(text) ?? [];
+  return { ...control(of), ...(side ? { side } : {}), ...(x && y ? { at: [Number(x), Number(y)] } : {}) };
 }
 
 /** The name and the value of `Name = value`. Values hold line breaks written as `\n`. */
@@ -118,6 +147,12 @@ function stepOf(verb: Verb | undefined, rest: string, line: string): PlanStep | 
     case "click":
     case "double_click":
       return rest ? { action: verb, ...control(rest) } : "Name what to click.";
+    case "drag": {
+      const [, from, to] = /^(?:from\s+)?(.+)\s(?:to|onto|->|→)\s+(.+)$/i.exec(rest) ?? [];
+      return from && to
+        ? { action: "drag", ...control(from.trim()), to: to.trim() }
+        : "Write it as drag FROM to TO, each a name, an edge as in right edge of NAME, or a point X,Y of a screenshot.";
+    }
     default:
       // `Close` or `Focus mode` can be a control's name: with more after the word, it is.
       return verb && !rest ? { action: verb as PlanStep["action"] } : { action: "click", ...control(line) };

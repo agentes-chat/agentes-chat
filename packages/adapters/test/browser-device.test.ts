@@ -47,6 +47,7 @@ test("a page action is closed over known verbs, handles, keys and limits", () =>
   expect(browserCommand({ ...at, action: "click", code: "extra" })).toEqual({ ...at, action: "click" });
   expect(browserCommand({ ...at, action: "press", key: "Enter" })).toMatchObject({ key: "Enter" });
   expect(browserCommand({ ...at, action: "fill", text: "" })).toMatchObject({ text: "" });
+  expect(browserCommand({ ...at, action: "drag", to: "Done" })).toEqual({ ...at, action: "drag", to: "Done" });
   for (const value of [
     null,
     { action: "eval" },
@@ -55,6 +56,8 @@ test("a page action is closed over known verbs, handles, keys and limits", () =>
     { tab: "first", action: "scroll", pixels: 0.1 },
     { ...at, action: "press", key: "Ctrl+V" },
     { ...at, action: "click", ref: "#send" },
+    { ...at, action: "drag" },
+    { ...at, action: "drag", to: "A".repeat(241) },
     { ...at, action: "fill", text: "A".repeat(DEVICE_LIMITS.input + 1) },
   ]) {
     expect(browserCommand(value)).toBeNull();
@@ -198,6 +201,7 @@ test("steps read back as the lines they were written in", () => {
     "set Sound @ Tune = Bell",
     "press Enter @ Tempo",
     "read Tune",
+    "drag Card {1,2} @ To do to Done",
     "click Save",
   ];
   expect(scriptLines(spelledOut(readScript(lines.join("\n")).steps))).toEqual(lines);

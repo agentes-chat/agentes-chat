@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { badStep, spelledOut } from "../src/browser-device";
-import { readScript, scriptOf } from "../src/browser-script";
+import { readScript, scriptOf, spotIn } from "../src/browser-script";
 
 const steps = (text: string) => readScript(text).steps;
 
@@ -50,6 +50,29 @@ test("a name that starts like a verb, or a line with no verb, is a control to cl
     { action: "set", on: "Category", text: "Home" },
     { action: "close" },
   ]);
+});
+
+test("a thing is dragged from one place to another, each a name, an edge or a point", () => {
+  expect(
+    steps(`drag Card 12 @ To do to Done
+drag from right edge of Intro @ Titles to left edge of Beach
+drag Welcome to the shop to 518,630
+click 231,630`),
+  ).toEqual([
+    { action: "drag", on: "Card 12", in: "To do", to: "Done" },
+    { action: "drag", on: "right edge of Intro", in: "Titles", to: "left edge of Beach" },
+    { action: "drag", on: "Welcome to the shop", to: "518,630" },
+    { action: "click", on: "231,630" },
+  ]);
+  expect(readScript("drag Card 12 right by 40").bad?.why).toContain("drag FROM to TO");
+  expect(["right edge of Intro @ Titles", "top edge of e12", "(231, 630)", "Done"].map(spotIn)).toEqual([
+    { on: "Intro", in: "Titles", side: "right" },
+    { ref: "e12", side: "top" },
+    { on: "(231, 630)", at: [231, 630] },
+    { on: "Done" },
+  ]);
+  // Numbers a page writes are names.
+  for (const name of ["1,000", "12,5 kg", "3 of 4"]) expect(spotIn(name)).toEqual({ on: name });
 });
 
 test("the page itself, in whatever words, is read whole", () => {
@@ -109,6 +132,7 @@ test("what is still being written stands for the beginning of what the whole doe
 click Notes @ Bass
 set Volume = 80
 press Enter
+drag Fill to right edge of Pattern B
 click {C2,G2}, step {1-31/2}
 set Notes = """one
 two"""
@@ -118,7 +142,7 @@ wait 2s
 say The chorus starts in pattern B
 `;
   const all = readScript(whole);
-  expect(all.steps.length).toBe(7);
+  expect(all.steps.length).toBe(8);
   expect(badStep(spelledOut(all.steps))).toBe(-1);
   for (let at = 0; at < whole.length; at++) {
     const now = readScript(whole.slice(0, at), true);
