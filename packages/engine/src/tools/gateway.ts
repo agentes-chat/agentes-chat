@@ -8,7 +8,7 @@ import {
   type PubSub,
 } from "@agenteschat/adapters";
 import { startInFlight } from "@agenteschat/adapters/in-flight";
-import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, or, schema, sql } from "@agenteschat/db";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, or, type SQL, schema, sql } from "@agenteschat/db";
 import {
   auditsCall,
   callSubject,
@@ -133,6 +133,7 @@ import {
   DEFAULT_APPROVALS_LEVEL,
   isOwnMail,
   OUTSIDE_REFUSAL,
+  onlyLooks,
   opensPullRequest,
   opensPullRequestName,
   outsideFed,
@@ -692,24 +693,25 @@ async function emailLine(db: ToolContext["db"], orgId: string, authority: RunAut
  * itself. Null where it is no read, or the answer asks (`asksNobody` of the agent's own mail).
  */
 async function readAnswersTo(ctx: ToolContext, authority: RunAuthority | null, tool: ToolDefinition) {
-  if (!mailFed(authority) || !strangerMail(authority) || toolKind(tool).kind !== "read") return null;
+  if (!mailFed(authority) || !strangerMail(authority) || !onlyLooks(tool)) return null;
+  const { itemId } = authority.mail;
+  const root = (column: SQL) => sql`(select ${column} from ${agentMailItems} i where i.id = ${itemId}::uuid)`;
+  // A teammate the email's run asked reads for that run: it answers, by its own agent's level.
   const items = await ctx.db
-    .select({
-      id: agentMailItems.id,
-      agentId: agentMailItems.agentId,
-      from: agentMailItems.fromAddress,
-      replyTo: agentMailItems.replyTo,
-    })
+    .select({ agentId: agentMailItems.agentId, from: agentMailItems.fromAddress, replyTo: agentMailItems.replyTo })
     .from(agentMailItems)
     .where(
       and(
         eq(agentMailItems.orgId, ctx.orgId),
         eq(agentMailItems.direction, "in"),
-        sql`${agentMailItems.threadId} = (select i.thread_id from ${agentMailItems} i where i.id = ${authority.mail.itemId}::uuid)`,
-        or(eq(agentMailItems.id, authority.mail.itemId), eq(agentMailItems.runId, ctx.runId)),
+        sql`${agentMailItems.threadId} = ${root(sql`i.thread_id`)}`,
+        or(
+          eq(agentMailItems.id, itemId),
+          eq(agentMailItems.runId, ctx.runId),
+          and(ne(agentMailItems.agentId, ctx.agentId), sql`${agentMailItems.runId} = ${root(sql`i.run_id`)}`),
+        ),
       ),
     );
-  // A teammate this run asked reads for the agent the email is to, whose own level says whether its answer asks.
   const [first] = items;
   if (!first || (await approvalsLevelOf(ctx.db, ctx.orgId, first.agentId)) === "always") return null;
   const alone = items.filter(({ from, replyTo }) => replyTo.every((a) => a === from));
