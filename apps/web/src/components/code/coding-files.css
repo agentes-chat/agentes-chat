@@ -160,8 +160,8 @@
 .coding-line__add:focus-visible {
   opacity: 1;
 }
-.coding-line:has(.coding-line__add:hover) > code {
-  background: color-mix(in srgb, var(--ink) 5%, transparent);
+.coding-line:has(.coding-line__add:hover) {
+  background-image: linear-gradient(color-mix(in srgb, var(--ink) 5%, transparent) 0 0);
 }
 .coding-note {
   display: grid;
