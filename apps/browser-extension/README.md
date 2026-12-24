@@ -161,6 +161,7 @@ checks their native group and confirms the edit on the requested page only, all 
 checks a click to another site, pinned tabs, personal groups, moving an unshared tab into a group, background
 actions, decision counts, delayed responses, the device request limit, denial, stale forms, interrupted capture,
 takeover and sites limited in the browser's settings.
-No API key is required. Set `EXTENSION_DARK=1` for dark mode, `EXTENSION_MANUAL=1` for the code path or
-`EXTENSION_TEST_PORT` to change the default loopback port of 49783. Omit `EXTENSION_SHOTS` to skip captures.
+No API key is required. Set `EXTENSION_DARK=1` for dark mode, `EXTENSION_MANUAL=1` for the code path,
+`EXTENSION_TEST_PORT` to change the default loopback port of 49783 or `EXTENSION_SIZE=1920x1080` for a display of
+that size. Omit `EXTENSION_SHOTS` to skip captures.
 Manual-pairing screenshots can contain a one-time code and should stay private.

@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { BrowserContext, Page } from "playwright-core";
+import { height, width } from "./launch";
 
 const display = (...args: string[]) => execFileSync("xdotool", args, { encoding: "utf8" }).trim();
 const shots = process.env.EXTENSION_SHOTS;
@@ -12,7 +13,7 @@ export async function picture(name: string, delay = 620) {
   if (!shots) return;
   mkdirSync(shots, { recursive: true });
   if (delay) await Bun.sleep(delay);
-  display("mousemove", "1", "950");
+  display("mousemove", "1", String(height - 20));
   execFileSync("scrot", ["-o", join(shots, `${name}.png`)]);
 }
 
@@ -21,7 +22,8 @@ const film = process.env.EXTENSION_FILM;
 export const pause = (ms: number) => (film ? Bun.sleep(ms) : undefined);
 export function record() {
   if (!film) return async () => {};
-  const input = ["-f", "x11grab", "-framerate", "30", "-video_size", "1440x970", "-i", process.env.DISPLAY ?? ":0"];
+  const size = `${width}x${height}`;
+  const input = ["-f", "x11grab", "-framerate", "30", "-video_size", size, "-i", process.env.DISPLAY ?? ":0"];
   const output = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p", film];
   const run = Bun.spawn(["ffmpeg", "-y", "-v", "error", ...input, ...output], { stdin: "pipe" });
   return async () => {
@@ -31,7 +33,7 @@ export function record() {
   };
 }
 /** Where the side panel's page begins in the window, and the tab's. */
-const PANEL = { x: 1070, y: 126 };
+const PANEL = { x: width - 370, y: 126 };
 const TAB = { x: 0, y: 87 };
 let mouse = { x: 900, y: 760 };
 export async function glide(to: { x: number; y: number }, panel = true) {
