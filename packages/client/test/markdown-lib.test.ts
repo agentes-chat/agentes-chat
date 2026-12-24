@@ -19,6 +19,14 @@ describe("mentions", () => {
     expect(firstMentioned("mande para lia@acme.com.br", team)).toBeUndefined();
     expect(firstMentioned("bom dia, time", team)).toBeUndefined();
   });
+
+  test("an accented name mentions nobody by its first letters; a word in another script right after a handle does", () => {
+    const team = [{ handle: "jo" }];
+    for (const text of ["@João, pode ver?", "@João".normalize("NFD"), "@Joệ viu"])
+      expect(firstMentioned(text, team)).toBeUndefined();
+    for (const text of ["@joさん", "@jo你好", "@jo님", "@jo — viu", "“@jo”"])
+      expect(firstMentioned(text, team)).toBe(team[0]);
+  });
 });
 
 const TABLE = [
@@ -44,6 +52,14 @@ describe("tables", () => {
     const marked = tableAt(["| a | b | c |", "|:---:|:---|---:|", "| x | 1 | y |"], 0);
     expect(marked?.table.align).toEqual(["center", "left", "right"]);
     expect(marked?.next).toBe(3);
+  });
+
+  test("an escaped pipe stays in its cell, also at the row's end", () => {
+    const table = tableAt(["| Command | Does |", "|---|---|", "| `ls \\| wc` | counts |", "| a | b \\|"], 0)?.table;
+    expect(table?.rows).toEqual([
+      ["`ls | wc`", "counts"],
+      ["a", "b |"],
+    ]);
   });
 
   test("a line with pipes but no rule under it is text", () => {

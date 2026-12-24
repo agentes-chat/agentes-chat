@@ -97,8 +97,12 @@ const noop = () => {};
 export const phone = {
   opened: [] as unknown[],
   links: [] as string[],
+  /** What a provider's sign-in page does with the person: the link it comes back by, or null for one they close. */
+  signInPage: (async () => null) as (url: string) => Promise<string | null>,
   /** A text the system may show in its preview of the copy, or `secret`, one it may not. */
   copied: [] as (string | { secret: string })[],
+  /** What went to the system's share sheet, by address. */
+  shared: [] as string[],
   /** The system refuses to copy. */
   refusesCopy: false,
   said: [] as string[],
@@ -195,7 +199,9 @@ export function resetPhone() {
   Object.assign(phone, {
     opened: [],
     links: [],
+    signInPage: async () => null,
     copied: [],
+    shared: [],
     refusesCopy: false,
     said: [],
     vibrating: false,
@@ -338,13 +344,18 @@ function View({ ref, children, ...p }: Props) {
 }
 
 function Text({ ref, children, onPress, ...p }: Props) {
+  // The innermost thing pressed takes the finger: a link's press never reaches the button it stands in.
+  const pressed = (e: { stopPropagation: () => void }) => {
+    e.stopPropagation();
+    onPress(press());
+  };
   return (
     // biome-ignore lint: the stand-in of a native text, pressable or not
     <span
       ref={useNative(ref, p)}
       {...aria(p)}
       data-selectable={p.selectable ? "" : undefined}
-      onClick={onPress && !p.disabled ? () => onPress(press()) : undefined}
+      onClick={onPress && !p.disabled ? pressed : undefined}
     >
       {children}
     </span>
@@ -1293,7 +1304,11 @@ const openBrowserAsync = async (url: string) => {
 };
 standIn("expo-web-browser", () => ({
   openBrowserAsync,
-  openAuthSessionAsync: openBrowserAsync,
+  openAuthSessionAsync: async (url: string) => {
+    const closed = await openBrowserAsync(url);
+    const back = await phone.signInPage(url);
+    return back ? { type: "success", url: back } : closed;
+  },
   dismissBrowser: noop,
   WebBrowserPresentationStyle: {},
 }));
@@ -1565,7 +1580,11 @@ class File {
 standIn("expo-file-system", () => ({
   Directory,
   File,
-  Paths: only("Paths", { cache: { uri: "cache" }, document: { uri: "documents" } }),
+  Paths: only("Paths", { cache: { uri: "cache" }, document: { uri: "documents" }, bundle: { uri: "app" } }),
+}));
+standIn("expo-sharing", () => ({
+  isAvailableAsync: async () => true,
+  shareAsync: async (uri: string) => void phone.shared.push(uri),
 }));
 standIn("expo-document-picker", () => ({
   getDocumentAsync: async () => ({ canceled: phone.picks.length === 0, assets: phone.picks }),
@@ -1580,5 +1599,6 @@ standIn("expo-notifications", () => ({
   addNotificationResponseReceivedListener: (run: (what: unknown) => void) => hear("notification tapped", run),
   addPushTokenListener: listener,
   setBadgeCountAsync: async () => true,
+  getPresentedNotificationsAsync: async () => [],
   getPermissionsAsync: unasked,
 }));

@@ -1,4 +1,5 @@
 import { EVERYONE_WORDS } from "@agenteschat/i18n/everyone";
+import { HANDLE_END } from "@agenteschat/tokens/handle-end";
 
 /**
  * The parsing half of a small, safe Markdown renderer for chat messages and
@@ -45,12 +46,13 @@ export function nestLevel(indent: number, open: number[]): number {
 export type TableAlign = "left" | "center" | "right";
 
 const LIST = /^\s*([-*+]|\d+[.)])\s+(.*)$/;
-const splitRow = (line: string) =>
+/** A table line's cells. `\|` is a pipe in a cell, not the cell's end. */
+export const splitRow = (line: string) =>
   line
     .trim()
-    .replace(/^\||\|$/g, "")
-    .split("|")
-    .map((c) => c.trim());
+    .replace(/^\||(?<!\\)\|$/g, "")
+    .split(/(?<!\\)\|/)
+    .map((c) => c.trim().replaceAll("\\|", "|"));
 /** Tested on the trimmed line: a `\s*` at each end beside another reads a long blank run quadratically. */
 const TABLE_RULE = /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$/;
 // "429", "-17,2%", "~6,7%", "R$ 1.200", "$3.5k": numbers as people write them in a table. The spaces before the
@@ -360,7 +362,7 @@ const OTHER_SCRIPT_EVERYONE = EVERYONE_WORDS.filter((w) => !/^[a-z0-9_-]+$/.test
  * script (`@全員`), as the backend reads it (`mentionsEveryone`).
  */
 export const MENTION = new RegExp(
-  `(^|[^\\w@.])@([a-zA-Z0-9][a-zA-Z0-9_-]{1,31}(?![\\w@-])|(?:${OTHER_SCRIPT_EVERYONE.join("|")})(?![\\p{L}\\p{N}_@-]))`,
+  `(^|[^\\w@.])@([a-zA-Z0-9][a-zA-Z0-9_-]{1,31}${HANDLE_END}|(?:${OTHER_SCRIPT_EVERYONE.join("|")})(?![\\p{L}\\p{N}_@-]))`,
   "giu",
 );
 

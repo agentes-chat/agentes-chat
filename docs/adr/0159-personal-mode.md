@@ -62,6 +62,9 @@ same shape.
   and delete, and its built-in areas, databases and rules. Skills is a tab of its own since Skills became a page of its
   own (ADR 0020, amendment of 2026-11-25): what an agent knows is something one person looks for, not a setting to dig
   for. Every tab and section keeps its address: one that points into Advanced opens it there.
+  Amended on 2026-12-23: since Settings shows one section at a time and the bar shows every tab that fits, the page has a
+  team's tabs, names and sections, with no Advanced tab. Only Apps differs: its built-in areas, databases and rules are
+  under one fold. An address into Advanced opens Settings.
 - **On the phone:** the same, from the same shared numbers and helpers: the first question's two cards side by side
   with the same drawings (`@agenteschat/client/lib/purpose-scene`); an agent's brakes, who it reports to, its rules
   for good, its repositories and deleting it on an Advanced screen of its own, a row away from its edit screen and its
@@ -221,3 +224,12 @@ On the phone, tapping the count in the list shows the participants outside the p
 conversation. From there the full member list is one tap away. In the iPhone header, the name overlaps the bottom
 of the picture slightly, so its count moves to the upper right. The picture opens the other participants when there
 are any. The name always opens the full list.
+
+## Amendment (2026-12-22): a team's channel is named in any script
+
+A team's channel kept lower-case names of a-z only, so the name field dropped what a person typed in Korean, Japanese,
+Russian or Hindi. `CHANNEL_NAME` (`packages/tokens/src/channel-refs.ts`), one rule for the server and the apps, now also
+takes letters and digits of other scripts. Latin names are as before, ASCII and lower case ("Ação" → `acao`). Words may
+run on past a `#name` in a script that puts no space there ("#마케팅에서"): the longest channel name it starts with is the
+link and the rest stays text (`channelRefNames`). That holds for Hangul, Han, Hiragana, Katakana, Thai, Lao, Khmer and
+Myanmar. A word of any other script, Latin or Russian, is never cut.

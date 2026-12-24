@@ -519,9 +519,9 @@ interface RowProps {
   /** Drawn just before the value (a picked agent's face, a format's glyph). */
   valueLeading?: ReactNode;
   /**
-   * The value is a name to read whole (the account an agent thinks with), never cut at half the row: under the label
-   * with its picture (`valueLeading`), always on Android, and on iOS where it would wrap at the row's end, as the
-   * system's value cell does.
+   * The value is read whole (the account an agent thinks with, how much it asks), never cut at half the row: under
+   * the label with its picture (`valueLeading`), always on Android, and on iOS where it would wrap at the row's end,
+   * as the system's value cell does.
    */
   wholeValue?: boolean;
   /**
@@ -790,11 +790,12 @@ function Row({
   const [belowLines, setBelowLines] = useState(1);
   const measured = [width, fontScale, label, sub, action?.label].join("\n");
   const [squeezed, setSqueezed] = useState<string | null>(null);
-  const actionUnder = action !== undefined && !flat && squeezed === measured;
+  const actionUnder = action !== undefined && squeezed === measured;
   const linesOf = (part: "label" | "summary" | "sub") => (e: TextLayoutEvent) => {
     const n = Math.max(1, e.nativeEvent.lines.length);
     setLaid((was) => (was[part] === n ? was : { ...was, [part]: n }));
-    if (action) setSqueezed((was) => buttonUnder(was, measured, n));
+    // A media row's small line has the row's width already: only its label stands beside the button.
+    if (action && !(flat && part === "sub")) setSqueezed((was) => buttonUnder(was, measured, n));
   };
   // Where a wrapped label's last line ends, for the ⓘ after it (`labelAfter`): beside the first line it stood far from
   // the words that end the label, as if it were the switch's.
@@ -1116,11 +1117,6 @@ function Row({
           <ToggleSwitch value={toggle} />
         </View>
       ) : null}
-      {chevron && !ANDROID ? (
-        <View style={[onLine(ROW_MARK.disclosure), dim]}>
-          <Disclosure />
-        </View>
-      ) : null}
       {remove ? (
         // A finger's target around the glyph, lit under the finger as the row's other buttons are (Android: Material's
         // ripple around it); it takes the glyph's place in the row (the circle reaches into the row's padding), so the
@@ -1180,6 +1176,11 @@ function Row({
         )
       ) : null}
       {/* After the row's own buttons: the mark says what a tap on the rest of the row opens. */}
+      {chevron && !ANDROID ? (
+        <View style={[onLine(ROW_MARK.disclosure), dim]}>
+          <Disclosure />
+        </View>
+      ) : null}
       {more ? (
         <View style={[onLine(MORE_GLYPH), dim]}>
           <Icon name="more" size={MORE_GLYPH} color={quiet} />
@@ -1280,6 +1281,7 @@ function Row({
           </View>
           {/* Under the face and the words, never under the choice's mark: the mark answers for the whole row. */}
           {hasUnder ? <View style={leadingChoice ? m3.underMark : null}>{under}</View> : null}
+          {actionUnder ? button : null}
         </>
       ) : action && (below || belowText || actionUnder) ? (
         <>

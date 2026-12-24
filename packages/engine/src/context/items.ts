@@ -25,6 +25,7 @@ import { can, getMembership, type Membership, requirePermission } from "../organ
 import { enqueue } from "../outbox";
 import { hasContact } from "../outside";
 import { isRightHandId, rightHandId } from "../right-hand";
+import { isMailRoomKey } from "../routine-brief";
 import { enqueueIndex, userVisibleChannels } from "../search";
 import { type Plan, planConsolidation } from "./judgments";
 
@@ -330,7 +331,9 @@ export async function howToChannels(
   channel: { id: string; kind: string; dmKey: string | null },
   text: string,
 ): Promise<string[]> {
-  return isAgentOnlyDm(channel) && !(await namesSomeone(db, orgId, text)) ? [] : [channel.id];
+  // What a stranger wrote never reaches the agent's other work by itself.
+  if (!isAgentOnlyDm(channel) || isMailRoomKey(channel.dmKey)) return [channel.id];
+  return (await namesSomeone(db, orgId, text)) ? [channel.id] : [];
 }
 
 // ── Writing ──────────────────────────────────────────────────────────────────
@@ -362,6 +365,9 @@ export interface NewContextItem {
   disputed?: boolean;
 }
 
+/** The most text one item keeps. */
+export const MAX_ITEM_CHARS = 8000;
+
 /** Inserts an item (content checked) and enqueues its indexing, in the caller's transaction. */
 export async function insertContextItem(tx: Executor, input: NewContextItem): Promise<ContextItem> {
   const link = memoryLink(input.link);
@@ -377,7 +383,7 @@ export async function insertContextItem(tx: Executor, input: NewContextItem): Pr
       agentId: input.agentId ?? null,
       subjectKey: normalizeSubject(input.subject ?? input.title ?? input.content.slice(0, 120)),
       title: (input.title ?? "").slice(0, 300),
-      content: input.content.slice(0, 8000),
+      content: input.content.slice(0, MAX_ITEM_CHARS),
       link,
       sourceIds: input.sourceIds ?? [],
       channelIds: [...new Set(input.channelIds ?? [])],
