@@ -415,7 +415,6 @@ html:not([data-pointer]) .wg__resolve:focus-visible {
 
 /* Failed: the last data greys out. */
 .wg[data-state="failed"] .wg__body {
-  opacity: 0.5;
   filter: grayscale(1);
 }
 /*

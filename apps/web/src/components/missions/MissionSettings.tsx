@@ -32,6 +32,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { brainModelLabel } from "@/components/AgentBrain";
 import { AiChoicePicker } from "@/components/ai/AiChoice";
+import { ErrorState, LoadingLine } from "@/components/Loading";
 import { MachineIcon } from "@/components/machine-bits";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -212,7 +213,11 @@ function SettingsBody({
           text: t("missions.settings.rules.sub"),
         }}
       >
-        {data && data.rules.length > 0 ? (
+        {settings.isError && !data ? (
+          <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />
+        ) : settings.isLoading ? (
+          <LoadingLine />
+        ) : data && data.rules.length > 0 ? (
           <ul className="ac-setlist" aria-label={t("missions.settings.rules.title")}>
             {data.rules.map((r) => {
               const command = ruleText(r.rule);

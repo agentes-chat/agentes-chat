@@ -762,6 +762,8 @@ function WikiHome({
             <div className="wiki-panel">
               {reads.isLoading ? (
                 <LoadingList count={3} />
+              ) : reads.isError && !reads.data ? (
+                <ErrorState error={reads.error} onRetry={() => void reads.refetch()} />
               ) : top.length === 0 ? (
                 <p className="wiki-panel__empty small muted">{t("wiki.topReadsEmpty")}</p>
               ) : (

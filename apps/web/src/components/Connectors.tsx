@@ -101,6 +101,7 @@ import { navigateAway } from "@/lib/navigate";
 import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
 import "./connectors.css";
+import { ErrorState } from "@/components/Loading";
 
 /** One connection as the Connected tab and its page show it, whatever its kind (a service, a mailbox, a database). */
 interface Linked {
@@ -636,6 +637,7 @@ export function ConnectorsSection({
       });
     }
   }
+  const failed = [connections, servers, mailAccounts, databases, catalog].find((q) => q.isError && !q.data);
   // Nothing connected yet shows the empty state; this server's GitHub app still lists under it.
   const noneYet =
     loaded &&
@@ -654,7 +656,8 @@ export function ConnectorsSection({
   const appStore = useAppStore();
   // One skeleton until the list, the mailboxes, the databases and the catalog are all in.
   const loading =
-    !loaded ||
+    connections.isLoading ||
+    servers.isLoading ||
     devices.isLoading ||
     maestri.isLoading ||
     mailAccounts.isLoading ||
@@ -798,9 +801,10 @@ export function ConnectorsSection({
           {composio.data && nearComposioLimit(composio.data) && (
             <p className="small muted">{composioUsageText(t, i18n.language, composio.data)}</p>
           )}
+          {!loading && failed && <ErrorState error={failed.error} onRetry={() => void failed.refetch()} />}
           {loading ? (
             <ConnectedSkeleton />
-          ) : noneYet ? (
+          ) : noneYet && !failed ? (
             <EmptyState
               size="panel"
               agent={look}

@@ -98,7 +98,7 @@ export function AccountSection() {
             id="account-profile"
             lead={<MyFace className="account-face" />}
             title={me.user.name}
-            status={mine?.handle && `@${mine.handle}`}
+            value={mine?.handle && `@${mine.handle}`}
             onOpen={() => setProfile(true)}
           />
           <SettingRow
@@ -176,7 +176,12 @@ export function AccountSection() {
       )}
       <Card aria-label={t("deleteAccount.menu")} className="settings-danger">
         <SettingRows>
-          <SettingRow id="account-delete" title={t("deleteAccount.menu")} onOpen={() => setAccount("delete")} />
+          <SettingRow
+            id="account-delete"
+            title={t("deleteAccount.menu")}
+            status={t("deleteAccount.card.text")}
+            onOpen={() => setAccount("delete")}
+          />
         </SettingRows>
       </Card>
       <ProfileDialog open={profile} onClose={() => setProfile(false)} />

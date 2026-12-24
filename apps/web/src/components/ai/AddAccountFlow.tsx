@@ -21,7 +21,18 @@ import {
 } from "@agenteschat/client/lib/machines";
 import { GEMINI_ENTERPRISE_PROVIDER, planKeyFits, signInKey } from "@agenteschat/client/lib/plans";
 import { accountCodeAad, INSECURE_CONTEXT, sealSecret } from "@agenteschat/client/lib/secret-box";
-import { AffixInput, Button, cx, Icon, InfoHint, Locked, ProviderLogo, SettingNote, SwapLabel } from "@agenteschat/ui";
+import {
+  AffixInput,
+  BusyRow,
+  Button,
+  cx,
+  Icon,
+  InfoHint,
+  Locked,
+  ProviderLogo,
+  SettingNote,
+  SwapLabel,
+} from "@agenteschat/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -78,7 +89,10 @@ export interface AddAccountProps {
   email?: string | null;
   /** False while the computer isn't ready: nothing starts there yet, but the fields and the makers' pages work. */
   ready?: boolean;
-  /** It just got ready and the page is still asking about it: what starts there shows it's loading. */
+  /**
+   * It just got ready and the page is still asking about it, or an account from here is being given to its agent: what
+   * starts there shows it's loading.
+   */
   loading?: boolean;
   /**
    * A key sealed to one login per target: each agent of "All agents", or each login of an account getting a new
@@ -338,6 +352,8 @@ function AddAccountFlow({
   const [other, setOther] = useState<MachineAccount | null>(null);
   // "Usar" on another account a sign-in again came back as (`keptSignIn`): on its way, or why it didn't go.
   const [keeping, setKeeping] = useState(false);
+  // The account that came back is on its way to who asked: here (`keep`), or where this block stands (`loading`).
+  const applying = keeping || loading;
   const [keepFailed, setKeepFailed] = useState<string | null>(null);
   // The logins a key went to (`fanOut`), and the first of them that didn't end signed in.
   const [fan, setFan] = useState<{ id: string; loginId: string }[]>([]);
@@ -707,7 +723,7 @@ function AddAccountFlow({
     <Button
       size="sm"
       icon="refresh"
-      disabled={keeping}
+      disabled={applying}
       onClick={() => {
         // A new login that came back as another account goes; one signed in again stays the person's account.
         if (other && !again) void api.machines.removeAccount(orgId, machineId, other.id).catch(() => undefined);
@@ -1077,11 +1093,12 @@ function AddAccountFlow({
       )}
       {(other || ended) && quiet && actionsAt ? (
         // The place above says why; its way on is the dialog's footer: skipping, the account that came back, again.
+        // A row of its own: React's context follows this tree, not the footer the buttons are drawn in.
         createPortal(
-          <>
+          <BusyRow>
             {endActions}
             {instead && (
-              <Button loading={keeping} disabled={keeping} onClick={instead.use}>
+              <Button loading={applying} disabled={applying} onClick={instead.use}>
                 <span className="ai-panel__use">{instead.label}</span>
               </Button>
             )}
@@ -1089,7 +1106,6 @@ function AddAccountFlow({
               <Button
                 variant="primary"
                 icon="refresh"
-                disabled={keeping}
                 onClick={() => {
                   if (other && !again)
                     void api.machines.removeAccount(orgId, machineId, other.id).catch(() => undefined);
@@ -1099,7 +1115,7 @@ function AddAccountFlow({
                 {t("common.retry")}
               </Button>
             )}
-          </>,
+          </BusyRow>,
           actionsAt,
         )
       ) : other || ended ? (
@@ -1111,7 +1127,7 @@ function AddAccountFlow({
           {instead ? (
             <span className="ac-acts">
               {retry}
-              <Button size="sm" loading={keeping} disabled={keeping} onClick={instead.use}>
+              <Button size="sm" loading={applying} disabled={applying} onClick={instead.use}>
                 <span className="ai-panel__use">{instead.label}</span>
               </Button>
             </span>

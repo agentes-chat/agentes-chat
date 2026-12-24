@@ -101,7 +101,7 @@ function VaultRow({ item, onOpen, picked }: { item: VaultItem; onOpen: () => voi
     <>
       <VaultTile kind={item.kind} website={item.website} />
       <span className="vlt-row__text" data-long={longWords(item) || undefined}>
-        <span className="vlt-row__name">
+        <span className={longWords(item) ? "vlt-row__name ac-captop" : "vlt-row__name"}>
           <span className="vlt-row__title">{item.title}</span>
           <ItemChips item={item} />
         </span>
@@ -228,7 +228,7 @@ export function VaultSection() {
             </Button>
           }
         >
-          {t("vault.list.noMatch")}
+          {query.trim() ? t("common.noMatch", { q: query.trim() }) : t("vault.list.noMatch")}
         </EmptyState>
       );
     if (current === "personal")

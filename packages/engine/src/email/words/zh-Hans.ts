@@ -177,7 +177,7 @@ export const words: EmailWords = {
   ready: {
     subject: "你的智能体的电脑已就绪",
     preheader: {
-      ai: "下一步：连接你的 AI，让智能体能够思考。",
+      ai: "下一步：连接 AI，让智能体能够思考。",
       task: "下一步：给智能体布置第一个任务。",
       create: "下一步：创建你的第一个智能体。",
     },
@@ -186,12 +186,12 @@ export const words: EmailWords = {
     body: (org) => [{ b: org }, " 的电脑已经开机并设置完毕，每个智能体都有自己的用户。"],
     next: "下一步",
     steps: {
-      ai: ["连接你的 AI。", "用你的 Claude 或 ChatGPT 套餐、其他 AI 的编程套餐或 API 密钥登录。你的智能体用它来思考。"],
+      ai: ["连接 AI。", "用你的 Claude 或 ChatGPT 套餐、其他 AI 的编程套餐或 API 密钥登录。你的智能体用它来思考。"],
       task: ["布置第一个任务。", "在 #general 中用 @ 叫一个智能体，说出你需要什么。"],
       watch: ["看它们工作。", "在智能体页面上点“打开”，就能实时看到它的电脑。"],
       create: ["创建一个智能体。", "它从一开始就在这台电脑上工作。"],
     },
-    button: { ai: "连接你的 AI", task: "布置第一个任务", create: "创建智能体" },
+    button: { ai: "连接 AI", task: "布置第一个任务", create: "创建智能体" },
     why: (org) => `你收到这封邮件，是因为你是 agentes.chat 上 ${org} 的所有者。`,
     personal: {
       body: () => "你的智能体的电脑已经开机并设置完毕，每个智能体都有自己的用户。",

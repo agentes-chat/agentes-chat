@@ -897,6 +897,7 @@
       "wider": "Solo io significa tu, e gli agenti che lavorano per te. Gli agenti delle altre persone girano qui come {{user}} e possono leggere i tuoi file.",
       "phoneWho": "{{who}} può usarlo",
       "signedOut": "Accedi a {{server}} nell'app per vedere chi può usare questo {{device}}.",
+      "phonesSignedOut": "Accedi a {{server}} nell'app per vedere i telefoni su questo {{device}}.",
       "unreachable": "Impossibile raggiungere {{server}}. Controlla la connessione e riprova.",
       "placeHere": "Su questo {{device}}",
       "placeCloud": "agentes.chat Cloud",
@@ -954,7 +955,8 @@
       "failedTitle": "L'account non è stato aggiunto",
       "failedExpired": "Il tempo per accedere è scaduto. Riprova.",
       "failedLogin": "L'accesso non è stato completato. Riprova.",
-      "failedError": "Non è stato possibile avviare l'accesso ora. Riprova."
+      "failedError": "Non è stato possibile avviare l'accesso ora. Riprova.",
+      "loadFailed": "Impossibile caricare gli account."
     },
     "updates": {
       "title": "Aggiornamenti",
@@ -1053,6 +1055,7 @@
       "brainMaxDesc": "Quante ne restano aperte in ogni spazio di lavoro. Più sono, più rispondono in fretta, ma usano più memoria.",
       "brainIdle": "Chiudi una conversazione inattiva dopo",
       "mixed": "Non è uguale ovunque: {{values}}. Una modifica qui vale per tutti.",
+      "loadFailed": "Impossibile caricare questi limiti.",
       "folder": "Cartella degli agenti",
       "folderDesc": "Una cartella per spazio di lavoro, con una cartella per ogni agente."
     }
@@ -1252,7 +1255,6 @@
   "menu": {
     "about": "Informazioni su agentes.chat",
     "updates": "Controlla aggiornamenti",
-    "prefs": "Preferenze dell'app",
     "orgSettings": "Impostazioni dello spazio di lavoro",
     "services": "Servizi",
     "hide": "Nascondi agentes.chat",
@@ -1299,6 +1301,7 @@
     "helpCenter": "Centro assistenza",
     "sendFeedback": "Invia feedback",
     "whatsNew": "Novità",
-    "downloaded": "Download completato"
+    "downloaded": "Download completato",
+    "downloadFailed": "Download non riuscito"
   }
 }

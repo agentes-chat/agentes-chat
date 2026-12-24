@@ -5,10 +5,12 @@ setupDom();
 
 import type { WikiGraph } from "@agenteschat/client";
 import { buildWikiScene } from "@agenteschat/client/lib/wiki-scene";
+import { applyStyles, styleOf } from "@agenteschat/ui/testing";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { mountWikiScene, type SceneKind } from "@/wiki-scene";
 import { boundTarget, orbitZoom } from "@/wiki-scene/brain";
 import { boundPan, boundZoom, KEEP_IN_VIEW, Stage } from "@/wiki-scene/core";
+import { appCss } from "./app-css";
 import { createFakeApi, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
@@ -301,6 +303,30 @@ describe("the map's view toggle", () => {
     expect(within(again).getByRole("radio", { name: "Estantes" }).getAttribute("aria-checked")).toBe("true");
     expect(screen().getByRole("img", { name: /^Estantes com/ })).toBeTruthy();
   });
+});
+
+test("the map ends where the page does, whatever stands over it: it takes the room left, never a share of the window", async () => {
+  await renderApp(`/org/${ORG_ID}/wiki`, { api: createFakeApi(seedState()) });
+  await settle(8);
+  await act(async () => fireEvent.click(screen().getByRole("button", { name: /^Grafo/ })));
+  await settle(6);
+  const undo = applyStyles(await appCss("pages/wiki.css"), { width: 880 });
+  try {
+    const center = document.querySelector(".wiki__center") as HTMLElement;
+    // The Pages button over the map's head at this width.
+    expect(styleOf(center.querySelector(":scope > .wiki__navbtn") as Element, "display")).not.toBe("none");
+    let box = center.querySelector(".wiki-scene") as HTMLElement;
+    expect(styleOf(box, "height")).not.toContain("vh");
+    while (box !== center) {
+      let parent = box.parentElement as HTMLElement;
+      while (styleOf(parent, "display") === "contents") parent = parent.parentElement as HTMLElement;
+      expect([box.className, styleOf(box, "flex-grow")]).toEqual([box.className, "1"]);
+      expect([parent.className, styleOf(parent, "flex-direction")]).toEqual([parent.className, "column"]);
+      box = parent;
+    }
+  } finally {
+    undo();
+  }
 });
 
 describe("the map in full screen", () => {

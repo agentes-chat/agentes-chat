@@ -328,19 +328,16 @@ function ConsentForm({
           )}
           {inlineError && <Alert>{t(`apps.consent.error.${inlineError}`)}</Alert>}
           {!inlineError && nonePickable && (
-            <Alert>
-              {t(only ? "apps.consent.error.onlyPaused" : "apps.consent.error.allPaused")}{" "}
-              <Link
-                to="/org/$orgId"
-                params={{ orgId: only?.id ?? consent.workspaces[0]?.id ?? "" }}
-                className="ac-link"
-              >
+            <Alert>{t(only ? "apps.consent.error.onlyPaused" : "apps.consent.error.allPaused")}</Alert>
+          )}
+          {/* Every workspace paused: nothing can be allowed, so the way on is the workspace. */}
+          {nonePickable ? (
+            <Button asChild variant="primary" size="lg" block>
+              <Link to="/org/$orgId" params={{ orgId: only?.id ?? consent.workspaces[0]?.id ?? "" }}>
                 {t("apps.consent.error.openWorkspace")}
               </Link>
-            </Alert>
-          )}
-          {/* Every workspace paused: nothing can be allowed, so the alert is all there is to read before Cancel. */}
-          {!nonePickable && (
+            </Button>
+          ) : (
             <>
               <Field label={t("apps.tokens.access")} id="consent-access" group hint={never}>
                 {/* One access asked for is no choice: its title and line, not a lone selected card. */}

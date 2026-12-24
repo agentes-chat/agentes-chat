@@ -258,10 +258,10 @@ html:not([data-pointer]) .nw-quiet:focus-visible {
   flex-direction: column;
   gap: 10px;
 }
+/* Its words still read: the notice over it says it changed since. */
 .nwc[data-stale] .nwc-content,
 .nwc-was[data-stale] {
-  opacity: 0.38;
-  filter: grayscale(0.7);
+  filter: grayscale(1);
 }
 .nwc[data-stale] .wg__bleed {
   opacity: 0.38;

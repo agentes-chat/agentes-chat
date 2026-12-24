@@ -270,7 +270,7 @@ describe("no AI connected: above the composer", () => {
     }
   });
 
-  test("the ready email's Connect your AI: the picker on Claude, with the computer said ready first; not from the banner", async () => {
+  test("the ready email's Connect an AI: the picker on Claude, with the computer said ready first; not from the banner", async () => {
     const state = walters(seedState({ aiStatus: aiStatus(false, ADA_ID, ATLAS_ID) }), ADA_ID);
     const api = createFakeApi(state);
     noOwnSignIn(api);

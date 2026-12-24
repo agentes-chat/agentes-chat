@@ -583,6 +583,19 @@ describe("pairing from the app", () => {
       expect(el.querySelector(".dk-sh__lead")?.textContent).toBe("Check the connection and try again.");
       expect(button(el, "Cancel")).toBeTruthy();
     });
+    // Failed only once Connect was pressed: the same ways out.
+    await mount({ screen: "pairLink", server: FAKE_SERVER, code: FAKE_LINKS.live }, layer, async (el, host) => {
+      await until(() => button(el, "Connect"));
+      const send = host.send;
+      host.send = async (home, line) => {
+        if (JSON.parse(line).type === "pair.start") throw new Error("Offline");
+        await send(home, line);
+      };
+      await act(async () => button(el, "Connect")?.click());
+      await until(() => button(el, "Try again"));
+      expect(button(el, "Cancel")).toBeTruthy();
+      expect(button(el, "Not now")).toBeUndefined();
+    });
   });
 
   test("Settings › This Mac › Overview: the permissions' row turns each on again; asking for the screen keeps Settings to reopen", async () => {

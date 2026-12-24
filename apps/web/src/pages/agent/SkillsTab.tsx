@@ -12,7 +12,7 @@ import { Button, Card, EmptyState, GroupHeading, MenuItem, MoreMenu, SettingRow,
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { LoadingList } from "@/components/Loading";
+import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { SkillMark, skillLine, skillTitle } from "@/components/skills/common";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -109,8 +109,8 @@ export function SkillsCard() {
       />
       {skills.isLoading ? (
         <LoadingList count={3} avatar={false} />
-      ) : skills.isError ? (
-        <span className="muted">{t("skills.unavailable")}</span>
+      ) : skills.isError && !skills.data ? (
+        <ErrorState error={skills.error} onRetry={() => void skills.refetch()} />
       ) : mine.length === 0 ? (
         <EmptyState
           size="panel"

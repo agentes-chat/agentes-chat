@@ -52,7 +52,7 @@ import {
 import { type KeyboardEvent, type DragEvent as ReactDragEvent, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useInviteDialog } from "@/components/invite/InviteDialog";
-import { LoadingList } from "@/components/Loading";
+import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { SettingsHeadActions } from "@/components/SettingsHead";
 import { openContextMenu } from "@/lib/context-menu";
@@ -90,6 +90,7 @@ export function RolesSection({ roleId, tab, create }: { roleId?: string; tab?: R
         </Alert>
       </div>
     );
+  if (people.isError && !people.data) return <ErrorState error={people.error} onRetry={() => void people.refetch()} />;
   if (!roles.data || people.isLoading) return <RolesLoading page={roleId !== undefined} />;
   const list = sortRoles(roles.data.roles);
   for (const r of list) seen.current.add(r.id);

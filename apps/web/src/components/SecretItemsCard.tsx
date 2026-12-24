@@ -26,6 +26,7 @@ import { AskAgentButton } from "./ApprovalAsk";
 import { SiteIcon } from "./browser/SiteIcon";
 import { useOrg } from "./org-context";
 import { type RequestAnswer, RequestCard, RequestChoices, useExpired } from "./RequestCard";
+import { SecretInput } from "./SecretInput";
 
 /** On a request that ran out of time: a message to the agent, where it asked, to open it again. */
 export function AskSecretAgain({ request, title }: { request: SecretRequest; title: string }) {
@@ -222,15 +223,12 @@ export function SecretItemsCard({ request, runId = null }: { request: SecretRequ
                       data-1p-ignore
                     />
                   )}
-                  <Input
-                    type="password"
-                    autoComplete="off"
-                    spellCheck={false}
+                  <SecretInput
                     value={value}
                     placeholder={t(item.kind === "login" ? "vault.field.password" : "secret.items.keyPlaceholder")}
                     aria-label={itemLabel}
                     invalid={Boolean(error)}
-                    onChange={(e) => setValue(e.target.value)}
+                    onValue={setValue}
                     data-1p-ignore
                   />
                 </div>

@@ -44,6 +44,7 @@ import {
   KEY_GUIDES,
   type KeyGuideId,
   keyGuideOf,
+  keyPageOf,
   sameServer,
 } from "@agenteschat/client/lib/custom-tools";
 import { errorCode, errorText } from "@agenteschat/client/lib/errors";
@@ -64,6 +65,7 @@ import {
   savedHeadersUnreadable,
 } from "@agenteschat/client/lib/request-headers";
 import { connectorBrand, connectorDescription, connectorName } from "@agenteschat/client/lib/scopes";
+import { siteHost } from "@agenteschat/client/lib/secret-requests";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
   Alert,
@@ -94,7 +96,7 @@ import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { offerTaken, useRoutineOffer, useStartRoutine } from "@/components/ConnectRoutine";
 import { useConnectHere } from "@/components/connect-here";
 import { FlowTitle } from "@/components/FlowTitle";
-import { useStepText } from "@/components/Loading";
+import { ErrorState, useStepText } from "@/components/Loading";
 import { CommandBlock } from "@/components/machine-bits";
 import { useOrg } from "@/components/org-context";
 import { KindTag } from "@/components/plugins/plugin-store";
@@ -738,6 +740,7 @@ function ConnectStep({
   const preset = catalog.data?.connectors.find((c) => c.kind === "remote_mcp" && sameServer(c.serverUrl, serverUrl));
   const guide = preset?.id === "meta-ads" ? t("connectFlow.ownClient.guide.metaAds") : null;
   const keyGuide = keyGuideOf(preset?.id);
+  const keyPage = keyPageOf(def?.id ?? preset?.id, typedAddress);
   const keyForm = (
     <form
       className="cflow__key"
@@ -783,6 +786,12 @@ function ConnectStep({
           onChange={(e) => setApiKey(e.target.value)}
         />
       </Field>
+      {keyPage && (
+        <a className="ac-link small mail-howto__link" href={keyPage} target="_blank" rel="noreferrer noopener">
+          <Icon name="external" size={14} />
+          {t("secret.items.help", { host: siteHost(keyPage) })}
+        </a>
+      )}
     </form>
   );
   const ownFields =
@@ -1095,6 +1104,7 @@ function OwnClient({
   const [secret, setSecret] = useState("");
   const [scopes, setScopes] = useState("");
   const [touched, setTouched] = useState(false);
+  const [removing, setRemoving] = useState(false);
   useEffect(() => {
     if (!saved) return;
     setClientId(saved.clientId);
@@ -1105,7 +1115,7 @@ function OwnClient({
       <div className="cflow__key">
         {alert}
         {own.current.error ? (
-          <Alert tone="neutral">{errorText(t, own.current.error, i18n.language)}</Alert>
+          <ErrorState error={own.current.error} onRetry={() => void own.current.refetch()} />
         ) : (
           <Skeleton height={120} />
         )}
@@ -1189,9 +1199,23 @@ function OwnClient({
       </Field>
       {saved && (
         <div className="ac-acts">
+          <Button variant="ghost" disabled={disabled || own.remove.isPending} onClick={() => setRemoving(true)}>
+            {t("connectFlow.ownClient.remove")}
+          </Button>
+        </div>
+      )}
+      <Dialog
+        open={removing}
+        onOpenChange={setRemoving}
+        title={t("connectFlow.ownClient.removeAsk.title")}
+        description={t("connectFlow.ownClient.removeAsk.text")}
+        size="sm"
+      >
+        <DialogFooter>
+          <Button onClick={() => setRemoving(false)}>{t("common.cancel")}</Button>
           <Button
-            variant="ghost"
-            disabled={disabled || own.remove.isPending}
+            variant="danger"
+            loading={own.remove.isPending}
             onClick={() =>
               own.remove.mutate(issuer, {
                 onSuccess: () => {
@@ -1200,13 +1224,14 @@ function OwnClient({
                   toast.show(t("connectFlow.ownClient.removed"));
                 },
                 onError: (error) => toast.show(errorText(t, error, i18n.language), "error"),
+                onSettled: () => setRemoving(false),
               })
             }
           >
             {t("connectFlow.ownClient.remove")}
           </Button>
-        </div>
-      )}
+        </DialogFooter>
+      </Dialog>
     </form>
   );
 }

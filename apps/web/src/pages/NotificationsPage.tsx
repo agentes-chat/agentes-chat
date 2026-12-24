@@ -41,6 +41,7 @@ import {
   canClearAll,
   channelOf,
   groupByDay,
+  headlineName,
   headlineNames,
   INBOX_FILTERS,
   type InboxFilter,
@@ -217,6 +218,7 @@ function sourceOf(t: TFunction, n: AppNotification, channelName: (id: string) =>
   else if (n.kind === "invitation_accepted") [icon, label] = ["members", t("notifications.source.members")];
   else if (n.kind === "composio_limit") [icon, label] = ["wallet", t("notifications.source.usage")];
   else if (n.kind === "platform_ai_refused") [icon, label] = ["wallet", t("settings.section.billing")];
+  else if (n.kind === "mail_paused" || n.kind === "mail_domain") [icon, label] = ["mail", t("settings.section.email")];
   else if (n.kind === "skill_update") [icon, label] = ["book", t("skills.title")];
   // What agents applied themselves (ADR 0219): their history is Agent improvements.
   else if (n.kind === "proposal_applied") [icon, label] = ["bulb", t("proposals.title")];
@@ -410,6 +412,7 @@ function ThreadReplies({
   const thread = useThreadMessages(org.id, at ? at.channelId : (channelOf(n) ?? undefined), rootId);
   // The root the channel holds stands in until the replies are read: they are what this shows.
   if (thread.isPending || thread.isPlaceholderData) return <LoadingCards count={1} className="nt-reps" />;
+  if (thread.isError && !thread.data) return <ErrorState error={thread.error} onRetry={() => void thread.refetch()} />;
   // Replies with words or a GIF or a sticker (cards like an approval or a question have none of their own).
   const replies = (thread.data ?? [])
     .filter((m) => m.id !== rootId && !m.local && (m.body.trim() || messageMediaOf(m.meta)))
@@ -725,7 +728,7 @@ function InboxRow({
   // member yet, and a notice that someone joined names them itself, ADR 0090), else who it is from.
   const asked = n.kind === "join_request" ? askersOf(n) : null;
   const label = own
-    ? t(own, { name: n.source.label })
+    ? t(own, { name: headlineName(n) })
     : n.kind === "app_created"
       ? appCreatedLine(t, n)
       : asked
@@ -1836,89 +1839,92 @@ export function NotificationsPage({
             className="ib-head"
             title={title}
             meta={meta}
+            // Mark all as read lives here alone, in sight while something is unread (the filter menu has no copy). On the
+            // title's row: in the count's line, with the filter, a phone has no room for the three.
+            actions={
+              !historyView &&
+              !doneView &&
+              Boolean(counts?.unread) && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  icon="checks"
+                  className="ib-readall"
+                  aria-label={t("notifications.readAll")}
+                  title={t("notifications.readAll")}
+                  disabled={action.isPending || bulk}
+                  onClick={readAll}
+                />
+              )
+            }
             // At the end of the count's line: beside the title, a filter's name would squeeze it in the narrow list column.
-            // Mark all as read lives here alone, in sight while something is unread (the filter menu has no copy).
             metaActions={
-              <>
-                {!historyView && !doneView && Boolean(counts?.unread) && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    iconOnly
-                    icon="checks"
-                    className="ib-readall"
-                    aria-label={t("notifications.readAll")}
-                    title={t("notifications.readAll")}
-                    disabled={action.isPending || bulk}
-                    onClick={readAll}
-                  />
-                )}
-                <Menu
-                  align="end"
+              <Menu
+                align="end"
+                label={t("notifications.filters")}
+                onClosed={() => {
+                  const moved = movedByMenu.current ? keyState.current.cur : null;
+                  if (moved) element(moved)?.focus({ preventScroll: true });
+                  movedByMenu.current = false;
+                }}
+                trigger={
+                  <Button variant="ghost" size="sm" className="ib-filter" aria-label={t("notifications.filters")}>
+                    {filterWords(filter)}
+                    <Icon name="chevronDown" size={14} />
+                  </Button>
+                }
+              >
+                <MenuRadioGroup
                   label={t("notifications.filters")}
-                  onClosed={() => {
-                    const moved = movedByMenu.current ? keyState.current.cur : null;
-                    if (moved) element(moved)?.focus({ preventScroll: true });
-                    movedByMenu.current = false;
-                  }}
-                  trigger={
-                    <Button variant="ghost" size="sm" className="ib-filter" aria-label={t("notifications.filters")}>
-                      {filterWords(filter)}
-                      <Icon name="chevronDown" size={14} />
-                    </Button>
-                  }
-                >
-                  <MenuRadioGroup
-                    label={t("notifications.filters")}
-                    value={filter}
-                    onValueChange={(f) => chooseFilter(f as InboxFilter)}
-                    options={INBOX_FILTERS.map((f) => ({
-                      value: f,
-                      label:
-                        !isHistoryFilter(f) && f !== "done" && counts?.[f] ? (
-                          <span className="ib-menu__opt">
-                            {filterWords(f)}
-                            <span className="ib-menu__n">{counts[f]}</span>
-                          </span>
-                        ) : (
-                          filterWords(f)
-                        ),
-                    }))}
-                  />
-                  {/* Mark all as read is the header's own button, in sight while something is unread. */}
-                  {!historyView && (
-                    <>
-                      <MenuSeparator />
-                      <MenuItem
-                        icon="archive"
-                        disabled={!canClearAll(listFilter, counts, items) || action.isPending || bulk}
-                        onSelect={doneAll}
-                      >
-                        {t("notifications.doneAll")}
-                      </MenuItem>
-                    </>
-                  )}
-                  {/* The keys, where there is a keyboard: a finger has none to learn. */}
-                  {!historyView && keys && (
-                    <>
-                      <MenuSeparator />
-                      <MenuHeading>{t("notifications.keys.title")}</MenuHeading>
-                      <MenuItem hint="J · K" disabled={items.length === 0} onSelect={() => menuPress("j")}>
-                        {t("notifications.keys.move")}
-                      </MenuItem>
-                      <MenuItem hint="E" disabled={!curItem} onSelect={() => menuPress("e")}>
-                        {t("notifications.keys.done")}
-                      </MenuItem>
-                      <MenuItem hint="R" disabled={!curItem} onSelect={() => menuPress("r")}>
-                        {t("notifications.keys.reply")}
-                      </MenuItem>
-                      <MenuItem hint="↵" disabled={!curItem} onSelect={() => menuPress("enter")}>
-                        {t("notifications.keys.open")}
-                      </MenuItem>
-                    </>
-                  )}
-                </Menu>
-              </>
+                  value={filter}
+                  onValueChange={(f) => chooseFilter(f as InboxFilter)}
+                  options={INBOX_FILTERS.map((f) => ({
+                    value: f,
+                    label:
+                      !isHistoryFilter(f) && f !== "done" && counts?.[f] ? (
+                        <span className="ib-menu__opt">
+                          {filterWords(f)}
+                          <span className="ib-menu__n">{counts[f]}</span>
+                        </span>
+                      ) : (
+                        filterWords(f)
+                      ),
+                  }))}
+                />
+                {/* Mark all as read is the header's own button, in sight while something is unread. */}
+                {!historyView && (
+                  <>
+                    <MenuSeparator />
+                    <MenuItem
+                      icon="archive"
+                      disabled={!canClearAll(listFilter, counts, items) || action.isPending || bulk}
+                      onSelect={doneAll}
+                    >
+                      {t("notifications.doneAll")}
+                    </MenuItem>
+                  </>
+                )}
+                {/* The keys, where there is a keyboard: a finger has none to learn. */}
+                {!historyView && keys && (
+                  <>
+                    <MenuSeparator />
+                    <MenuHeading>{t("notifications.keys.title")}</MenuHeading>
+                    <MenuItem hint="J · K" disabled={items.length === 0} onSelect={() => menuPress("j")}>
+                      {t("notifications.keys.move")}
+                    </MenuItem>
+                    <MenuItem hint="E" disabled={!curItem} onSelect={() => menuPress("e")}>
+                      {t("notifications.keys.done")}
+                    </MenuItem>
+                    <MenuItem hint="R" disabled={!curItem} onSelect={() => menuPress("r")}>
+                      {t("notifications.keys.reply")}
+                    </MenuItem>
+                    <MenuItem hint="↵" disabled={!curItem} onSelect={() => menuPress("enter")}>
+                      {t("notifications.keys.open")}
+                    </MenuItem>
+                  </>
+                )}
+              </Menu>
             }
           />
 

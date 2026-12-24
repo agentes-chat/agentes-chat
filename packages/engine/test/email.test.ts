@@ -216,9 +216,9 @@ describe("the look", () => {
     expect(html).toContain('<i style="mso-font-width:107%;mso-text-raise:187%" hidden>&emsp;</i>');
     expect(html).toContain('<i style="mso-font-width:107%" hidden>&emsp;&#8203;</i>');
     expect(html).toContain('<span style="mso-text-raise:93%;color:#fbfbfa">Approve</span>');
-    expect(html).toContain('<span style="mso-text-raise:93%">Deny</span>');
+    expect(html).toContain('<span style="mso-text-raise:93%">Refuse</span>');
     expect(html).not.toMatch(/<a [^>]*mso-line-height-rule:exactly/);
-    // Deny 16 px after the button, as the app spaces its actions, a quiet link in the text's ink, never an alarm's red.
+    // Refuse 16 px after the button, as the app spaces its actions, a quiet link in the text's ink, never an alarm's red.
     // Four spaces where the width is ignored.
     expect(html).toContain(
       '<span class="also-sp" style="display:inline-block;width:16px;font-size:15px;line-height:20px">&nbsp;&nbsp;&nbsp;&nbsp;</span><a class="ln also"',
@@ -552,25 +552,25 @@ describe("the computer ready email's button: its first step", () => {
   };
 
   test("connect the AI, give a first task, or create an agent first, from the workspace's URL of any job", () => {
-    expect(button(true, true)).toBe(`Connect your AI ${base.url}?connect=ai`);
+    expect(button(true, true)).toBe(`Connect an AI ${base.url}?connect=ai`);
     expect(button(false, true)).toBe(`Give a first task ${base.url}`);
     expect(button(true, false)).toBe(`Create an agent ${base.url}/agents/new`);
     expect(button(false, false)).toBe(`Create an agent ${base.url}/agents/new`);
-    expect(button(true, true, `${base.url}?connect=ai`)).toBe(`Connect your AI ${base.url}?connect=ai`);
-    expect(button(true, true, `${base.url}/`)).toBe(`Connect your AI ${base.url}?connect=ai`);
+    expect(button(true, true, `${base.url}?connect=ai`)).toBe(`Connect an AI ${base.url}?connect=ai`);
+    expect(button(true, true, `${base.url}/`)).toBe(`Connect an AI ${base.url}?connect=ai`);
   });
 
   test("the steps count only those shown, in both parts", () => {
     const steps = (t: Partial<typeof base>) => renderEmail({ ...base, ...t }, art).text;
     expect(steps({})).toContain(
-      "Next steps\n\n1. Connect your AI. Sign in with your Claude or ChatGPT plan, another AI's coding plan, or an API key. Your agents think with it.\n2. Give a first task.",
+      "Next steps\n\n1. Connect an AI. Sign in with your Claude or ChatGPT plan, another AI's coding plan, or an API key. Your agents think with it.\n2. Give a first task.",
     );
     expect(steps({ needsAi: false })).toContain("Next steps\n\n1. Give a first task.");
     expect(steps({ needsAi: false })).toContain("\n2. Watch them work.");
     expect(steps({ hasAgents: false })).toContain(
-      "\n1. Create an agent. It works on this computer from the start.\n2. Connect your AI.",
+      "\n1. Create an agent. It works on this computer from the start.\n2. Connect an AI.",
     );
-    expect(steps({ hasAgents: false, needsAi: false })).not.toContain("Connect your AI");
+    expect(steps({ hasAgents: false, needsAi: false })).not.toContain("Connect an AI");
     // Its size is the computer's page's to say: the email keeps to what to do next.
     expect(steps({})).not.toContain("CPUs");
     const html = renderEmail(base, art).html;

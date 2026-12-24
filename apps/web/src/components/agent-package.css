@@ -298,8 +298,11 @@
   color: var(--muted);
   font-size: var(--text-sm);
 }
-.agent-package__item[data-off] :is(.agent-package__lead, .agent-package__text, .agent-package__full) {
+.agent-package__item[data-off] .agent-package__lead {
   opacity: 0.5;
+}
+.agent-package__item[data-off] :is(.agent-package__row-title, .agent-package__full) {
+  color: var(--muted);
 }
 /* What ends the line, on the name's line however tall its plate. */
 .agent-package__open {
@@ -316,8 +319,11 @@
   gap: var(--form-gap);
   padding-block-end: var(--space-2);
 }
-/* A portrait the sender left out in the review: still in the hand, quiet. */
-.agent-package__card[data-off] .agent-package__print {
+/* A portrait the sender left out in the review: still in the hand, quiet, its name still read. */
+.agent-package__card[data-off] .agent-package__art {
   opacity: 0.45;
   filter: grayscale(1);
+}
+.agent-package__card[data-off] .agent-package__name {
+  color: var(--muted);
 }

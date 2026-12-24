@@ -22,7 +22,7 @@ import {
 } from "@agenteschat/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LoadingList } from "@/components/Loading";
+import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useCalls } from "./CallProvider";
 
@@ -105,6 +105,8 @@ export function VoiceCallsCard({ agent, editable }: { agent: Agent; editable: bo
         under={
           voices.isPending ? (
             <LoadingList />
+          ) : voices.isError && !voices.data ? (
+            <ErrorState error={voices.error} onRetry={() => void voices.refetch()} />
           ) : (
             <RadioGroup
               className="call-voices"

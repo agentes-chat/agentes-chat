@@ -1,12 +1,20 @@
 import { useSetOrgAccent } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
-import { accentPalette, Button, ColorPicker, DEFAULT_ACCENT, Popover, SettingRow } from "@agenteschat/ui";
+import {
+  type AccentTokens,
+  accentPalette,
+  Button,
+  ColorPicker,
+  DEFAULT_ACCENT,
+  Popover,
+  SettingRow,
+} from "@agenteschat/ui";
 import { AGENT_GRADIENTS } from "@agenteschat/ui/agent/engine";
 import { type CSSProperties, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
-import { useTheme } from "@/lib/theme";
+import { ACCENT_VARS, useTheme } from "@/lib/theme";
 import { useToast } from "@/lib/toast";
 
 /**
@@ -18,12 +26,18 @@ const PRESETS = Object.entries(AGENT_GRADIENTS).map(([name, [, bottom]]) => ({
   hex: name === "sky" ? DEFAULT_ACCENT : bottom,
 }));
 
+const paint = (tokens: AccentTokens) =>
+  Object.fromEntries(
+    Object.entries(ACCENT_VARS).map(([k, name]) => [name, tokens[k as keyof AccentTokens]]),
+  ) as CSSProperties;
+
 /** A drag in the picker says every color it passes: the one it rests on is saved. */
 const REST_MS = 400;
 
 /**
  * Settings › Workspace › "Accent color" (ADR 0193): the color the agents' frames, mentions, links and selected states
- * take for everyone here. Admins pick it in the kit's picker or from the suggestions, and it applies at once.
+ * take for everyone here. Admins pick it in the kit's picker or from the suggestions, a mention and a link in it
+ * under them as it moves, and it applies at once.
  */
 export function AccentRow() {
   const { t } = useTranslation();
@@ -110,6 +124,14 @@ export function AccentRow() {
               }}
               labels={{ area: t("look.colorArea"), hue: t("look.hue"), hex: t("look.hex") }}
             />
+            <p
+              className="settings-accent__sample"
+              style={paint(accentPalette(draft)[resolved])}
+              data-testid="accent-sample"
+            >
+              <span className="settings-accent__mention">{t("orgAccent.sampleMention")}</span>{" "}
+              <span className="settings-accent__link">{t("orgAccent.sampleLink")}</span>
+            </p>
           </div>
         </Popover>
       )}

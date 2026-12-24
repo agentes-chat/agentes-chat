@@ -1161,8 +1161,8 @@ html:not([data-pointer]) .code-tabs :is(.code-tabs__tab, .code-tabs__open):focus
   .code-gutter {
     display: none;
   }
-  /* Stacked, no tabs beside it to line up with: who is in it goes under a title that doesn't fit beside them, which
-     then shows whole on the row's width instead of in a column a few words wide. */
+  /* Stacked, no tabs beside it to line up with: the title shows whole, who is in it beside a short one and under a
+     longer one, never squeezing its words. */
   .code-head {
     flex-wrap: wrap;
     padding-inline: var(--space-4);

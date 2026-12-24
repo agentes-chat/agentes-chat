@@ -129,10 +129,6 @@ p {
   padding: 0 5px;
   border-radius: 6px;
   background: var(--plate);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
 }
 /* An `.ac-link` that may carry an icon beside its words. */
 .dk-link {

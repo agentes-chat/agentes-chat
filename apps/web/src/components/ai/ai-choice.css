@@ -217,7 +217,8 @@
 .who-list .scope-row[data-off] {
   cursor: default;
 }
-.who-list .scope-row[data-off] > :not(:first-child) {
+/* The face alone steps back: the name and why it can't change still read. */
+.who-list .scope-row[data-off]:not(.who-list__all) > :nth-child(2) {
   opacity: 0.6;
 }
 .who-list__all {

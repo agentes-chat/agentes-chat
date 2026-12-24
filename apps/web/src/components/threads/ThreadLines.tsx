@@ -22,11 +22,13 @@ import { HeaderList } from "@/components/HeaderList";
 import { useNow } from "@/components/missions/MissionBits";
 import { useOrg } from "@/components/org-context";
 import { WaitMark } from "@/components/RequestCard";
+import { UnreadCount } from "@/components/Sidebar";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useStorePart, type ValueStore } from "@/lib/value-store";
 import { useStreams } from "@/realtime/context";
 import { ThreadStatusChip, useThreadWork } from "./ThreadBits";
 import "./threads.css";
+import { ErrorState, LoadingList } from "@/components/Loading";
 
 /**
  * What a channel shows of its threads:
@@ -123,7 +125,7 @@ export function OpenThread({
  * Under a message someone answered with "Responder":
  * who is in it, "N respostas", how its work stands (ADR 0084 addendum: Esperando você, Trabalhando, what it waits on,
  * work handed off from it included) and for how long, else the last reply's time. Opens the thread in the panel beside
- * the channel; pressed while open there.
+ * the channel; pressed while open there. Its unread for me wears the red count its channel has in the sidebar.
  */
 export function ThreadReplyLine({ thread, count }: { thread: ThreadInfo; count: number }) {
   const { t } = useTranslation();
@@ -133,9 +135,11 @@ export function ThreadReplyLine({ thread, count }: { thread: ThreadInfo; count: 
   const at = thread.lastMessage?.createdAt ?? thread.lastActivityAt;
   const replies = t("threads.line.replies", { count });
   const open = openId === thread.id;
+  const unread = open ? 0 : (thread.unread ?? 0);
   return (
     <OpenThread threadId={thread.id} channelId={thread.channelId} className="thread-line" pressed={open}>
       <ThreadLineBody people={people} label={replies} work={work} at={at} closed={thread.state === "closed"} />
+      {unread > 0 && <UnreadCount count={unread} mentions />}
     </OpenThread>
   );
 }
@@ -441,7 +445,9 @@ export function ChannelThreadsButton({
         </button>
       }
     >
-      {threads.length === 0 && <p className="thread-pop__empty">{t("threads.popover.empty")}</p>}
+      {list.isLoading && <LoadingList count={3} />}
+      {list.isError && !list.data && <ErrorState error={list.error} onRetry={() => void list.refetch()} />}
+      {list.isSuccess && threads.length === 0 && <p className="thread-pop__empty">{t("threads.popover.empty")}</p>}
       <div className="thread-pop__list">
         {threads.map((thread) => (
           <button
