@@ -899,7 +899,8 @@ export class Tabs {
         }
         if (!active()) throw stopped();
         if (looks) return done(did.text, on);
-        this.log(grant, did.text);
+        if (did.already) grant.acted = Date.now();
+        else this.log(grant, did.text);
         return done(`${meant}${did.text}`, /“(.*?)”/s.exec(did.text)?.[1]);
       }
       if (!plan) await goAhead();

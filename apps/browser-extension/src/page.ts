@@ -115,6 +115,8 @@ export type PageResult =
       waiting?: boolean;
       /** Nothing was done: what the next step names decides this one, and it isn't known yet (`after`). */
       asks?: boolean;
+      /** Nothing had to be done: it is so already. */
+      already?: boolean;
       /** The first number free for a new ref. */
       next?: number;
       /** What clicks on this page turned out to open, since this was last told. */
@@ -1080,17 +1082,17 @@ function aim(state: PageState, seat: Seat, step: Step, task: Act, again = false)
   }
   const other = "text" in does && !holdsJust(el, does.text) ? movedOn(state, seat, page, el) : undefined;
   if (other) return reject(other);
-  const done = (text: string): PageResult => {
+  const done = (text: string, already = false): PageResult => {
     stage.goesOn(actor, performance.now(), task.rest ?? 0);
     seat.last = { entry, name, at: performance.now() };
     seat.saw.clear();
     seat.held = undefined;
-    return success(text, { next: seat.next, busy: was });
+    return success(text, { next: seat.next, busy: was, ...(already ? { already } : {}) });
   };
   const was = busy();
   const text = does.action === "fill" || does.action === "select" ? does.text : undefined;
   if (text !== undefined && !step.list) {
-    if (holdsJust(el, text)) return done(`${which} is ${clean(text).slice(0, 80)} already.`);
+    if (holdsJust(el, text)) return done(`${which} is ${clean(text).slice(0, 80)} already.`, true);
     // Somebody else is about to give it the same.
     if ([...state.seats.values()].some((s) => s !== seat && s.sets?.el === el && plain(s.sets.text) === plain(text)))
       return waiting();
@@ -1105,13 +1107,13 @@ function aim(state: PageState, seat: Seat, step: Step, task: Act, again = false)
       if (command.action === "set") {
         const on = /^(on|yes|true|sim|ligad[oa]|ativad[oa]|marcad[oa]|1)$/i.test(command.text.trim());
         if (isOn(el) === on || (el instanceof HTMLInputElement && el.checked === on))
-          return done(`${which} is ${on ? "on" : "off"} already.`);
+          return done(`${which} is ${on ? "on" : "off"} already.`, true);
         return click(`Turned ${which} ${on ? "on" : "off"}.`);
       }
       if (does.action === "double_click") return click(`Double-clicked ${which}.`, 2);
       const already = there(state, seat, page, piece, task.after);
       if (already === null) return success("", { asks: true });
-      return already ? done(already) : click(`Clicked ${which}.`);
+      return already ? done(already, true) : click(`Clicked ${which}.`);
     };
     return { el, gesture, act };
   }
