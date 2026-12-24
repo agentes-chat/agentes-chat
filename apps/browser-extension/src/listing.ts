@@ -5,11 +5,14 @@ export interface Listed {
   label: string;
   /** What it holds, as the list writes it: ` = "x"`, ` checked`, or nothing. */
   holds: string;
+  /** Words it stands by, when others on the list have its name. */
+  by?: string;
 }
 type Numbered = { kind: string; before: string; after: string; from: number; items: Listed[] };
 
 const ROW = 6;
-const written = ({ ref, kind, label, holds }: Listed) => [ref(), `${kind} ${JSON.stringify(label)}${holds}`] as const;
+const written = ({ ref, kind, label, holds, by }: Listed) =>
+  [ref(), `${kind} ${JSON.stringify(label)}${by ? ` by ${JSON.stringify(by)}` : ""}${holds}`] as const;
 
 function numbered(item: Listed): Numbered | null {
   // A value of its own is worth its line.

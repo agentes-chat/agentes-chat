@@ -181,6 +181,7 @@ try {
   const named = await page.evaluate("[...document.querySelectorAll('.clip')].map((c) => c.dataset.name).join()");
   assert.equal(named, clips.join());
   const unsaid = await ask(3, { action: "select", on: "Timbre", text: "Sino" });
+  assert(grid.content.includes('select "Timbre" by "'), grid.content);
   assert(unsaid.isError && unsaid.content.includes("Melodia"), unsaid.content);
   const chosen = await ask(3, { action: "select", on: "Timbre", in: "Melodia", text: "Sino" });
   assert(!chosen.isError, chosen.content);
@@ -217,6 +218,13 @@ try {
     both.some((said) => said.content.includes("open already")),
     both.map((said) => said.content).join(),
   );
+  // Clicked again to use what it holds: it isn't closed first.
+  await page.evaluate(
+    "{ const m = document.querySelector('[aria-expanded]'); m.setAttribute('aria-controls', 'more'); m.nextElementSibling.outerHTML = '<p id=\"more\"><button onclick=\"this.textContent += 1\">Pandeiro</button></p>' }",
+  );
+  const picked = await ask(0, { steps: ["Nova faixa", "Pandeiro"].map((on) => ({ action: "click", on })) });
+  assert(!picked.isError && (await menu()) === "true", picked.content);
+  assert(picked.content.includes("open already"), picked.content);
   await ask(0, { action: "click", on: "Nova faixa" });
   assert.equal(await menu(), "false");
   // A name that isn't there keeps nobody waiting, on a page that always says it is loading something too.

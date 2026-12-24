@@ -8,6 +8,7 @@ import {
   type BrowserRisk,
   DEVICE_LIMITS,
   inFewWords,
+  type PlanDriver,
   type PlanStep,
   runSteps,
   type StepResult,
@@ -365,9 +366,9 @@ export class Tabs {
     let state: State = "done";
     let capture = false;
     /** A step's failure is its answer: the agent reads it with what the steps before it did. */
-    const step = async (one: PlanStep, tab: string | undefined, resume?: string): Promise<StepResult> => {
+    const step: PlanDriver["step"] = async (one, tab, resume, then) => {
       try {
-        return await this.step(context, one, tab, resume);
+        return await this.step(context, one, tab, resume, then);
       } catch (error) {
         const handle = tab ?? one.tab;
         const grant = typeof handle === "string" ? this.grants.get(handle) : undefined;
@@ -457,9 +458,13 @@ export class Tabs {
   private async read(grant: Grant, room: number, changes = false) {
     const around = this.around(grant);
     const task: PageTask = { kind: "read", ...address(grant), changes, room: room - around.length };
-    const { text, next } = await inject(grant.tabId, task, grant.documentId);
+    const { text, next, open } = await inject(grant.tabId, task, grant.documentId);
     grant.next = next ?? grant.next;
-    return `${around}${text}`;
+    const kept =
+      open && this.shares(grant)
+        ? `You left “${open}” open, and others here may close it. In your next call click it again first, then use what it holds.\n`
+        : "";
+    return `${kept}${around}${text}`;
   }
 
   private log(grant: Grant, text: string) {
@@ -486,6 +491,7 @@ export class Tabs {
     one: PlanStep,
     current: string | undefined,
     resume?: string,
+    then?: string,
   ): Promise<StepResult> {
     const { agentId, expiresAt } = offer;
     const plan = offer.command.action === "plan";
@@ -569,6 +575,7 @@ export class Tabs {
           command,
           on,
           among: one.in,
+          then,
           dry: !plan,
           hold: crypto.randomUUID().slice(0, 8),
           ...address(grant),

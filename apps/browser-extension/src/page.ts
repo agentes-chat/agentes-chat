@@ -20,7 +20,7 @@ import {
   trigger,
 } from "./dom";
 import { drawFace } from "./face";
-import { listed } from "./listing";
+import { type Listed, listed } from "./listing";
 import { controlRisk } from "./risk";
 
 type OnControl = Extract<BrowserCommand, { ref: string }>;
@@ -46,6 +46,8 @@ export type PageTask = {
       command: OnControl;
       on?: string;
       among?: string;
+      /** What the plan's next step names. */
+      then?: string;
       dry?: boolean;
       hold?: string;
       held?: string;
@@ -62,6 +64,8 @@ export type PageResult =
       missing?: boolean;
       /** The first number free for a new ref. */
       next?: number;
+      /** What this agent's last click opened and is still open. */
+      open?: string;
       /** How often the page changed so far. */
       changes?: number;
       /** How many things on the page say they are loading (of an action: just before it). */
@@ -82,6 +86,8 @@ type Seat = {
   seen?: Seen;
   /** What this agent was shown open. */
   open: WeakSet<HTMLElement>;
+  /** What it clicked last. */
+  last?: HTMLElement;
   held?: { id: string; ref: string; entry: Entry };
 };
 type PageState = {
@@ -253,12 +259,33 @@ function refFor(seat: Seat, page: Look, el: HTMLElement) {
   return ref;
 }
 
-function* lines(seat: Seat, page: Look, controls: Iterable<HTMLElement>) {
-  function* each() {
-    for (const el of controls) {
+/** Controls read for one list. A row of a grid is many of them and one line. */
+const LISTED = 1_500;
+/** With more of one name than this it is a list's own button, and its place says little. */
+const NAMESAKES = 6;
+/** For controls of one name, the words that tell each from the others, as `in` takes them. None when nothing does. */
+function wordsBy(page: Look, same: HTMLElement[]): string[] {
+  const places = same.map((el) => page.around(el, same));
+  const said = [places.map((p) => p.inside.slice(0, 30).trim()), places.map((p) => p.after.slice(-30).trim())];
+  return said.find((words) => new Set(words).size === same.length && words.every(Boolean)) ?? [];
+}
+
+function* lines(seat: Seat, page: Look, controls: HTMLElement[]) {
+  const all = controls.map((el) => ({ el, kind: page.kind(el), label: page.label(el) }));
+  const names = new Map<string, HTMLElement[]>();
+  for (const { el, kind, label } of all) {
+    const key = `${kind} ${label}`;
+    names.set(key, [...(names.get(key) ?? []).slice(0, NAMESAKES), el]);
+  }
+  const by = new Map<HTMLElement, string>();
+  for (const same of names.values())
+    if (same.length > 1 && same.length <= NAMESAKES)
+      for (const [i, words] of wordsBy(page, same).entries()) if (same[i]) by.set(same[i], words);
+  function* each(): Generator<Listed> {
+    for (const { el, kind, label } of all) {
       if (expanded(el)) seat.open.add(el);
       else seat.open.delete(el);
-      yield { ref: () => refFor(seat, page, el), kind: page.kind(el), label: page.label(el), holds: page.holds(el) };
+      yield { ref: () => refFor(seat, page, el), kind, label, holds: page.holds(el), by: by.get(el) };
     }
   }
   yield* listed(each());
@@ -266,9 +293,11 @@ function* lines(seat: Seat, page: Look, controls: Iterable<HTMLElement>) {
 
 const PART = { controls: 60, text: 3_000 };
 /** The part of the page a control stands in: as much around it as says what it belongs to. */
-function readAround(seat: Seat, page: Look, el: HTMLElement): PageResult {
+function readAround(seat: Seat, page: Look, el: HTMLElement, others: HTMLElement[] = []): PageResult {
   let part: HTMLElement = el;
-  for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
+  while (part.parentElement && part !== document.body && !others.every((o) => part.contains(o)))
+    part = part.parentElement;
+  for (let up = part.parentElement; up && up !== document.body; up = up.parentElement) {
     if (up.querySelectorAll(CONTROLS).length > PART.controls * 4 || page.plainText(up, PART.text).length >= PART.text)
       break;
     part = up;
@@ -285,6 +314,7 @@ function readAround(seat: Seat, page: Look, el: HTMLElement): PageResult {
   );
 }
 
+const LINES = 250;
 /** A control keeps its handle for as long as it is on the page, so an agent goes on with the ones it knows. */
 function read(seat: Seat, page: Look, room: number, changes = false): PageResult {
   if (!changes) seat.cursor.point(null, "read");
@@ -292,17 +322,23 @@ function read(seat: Seat, page: Look, room: number, changes = false): PageResult
   for (const [ref, { element }] of seat.refs) if (!element.isConnected) seat.refs.delete(ref);
   const controls = new Map<string, string>();
   let used = 0;
-  let more = false;
-  for (const [key, line] of lines(seat, page, page.controls())) {
-    more = controls.size >= 250 || used > room * 0.6;
-    if (more) break;
+  const all: HTMLElement[] = [];
+  for (const el of page.controls()) if (all.push(el) > LISTED) break;
+  let more = all.length > LISTED;
+  for (const [key, line] of lines(seat, page, all)) {
+    if (controls.size >= LINES || used > room * 0.6) {
+      more = true;
+      break;
+    }
     controls.set(key, line);
     used += line.length + 1;
   }
   const text = page.pageText(Math.max(500, room - used - 300), false).split("\n");
   const before = seat.seen;
   seat.seen = { href: here(), controls, text };
+  const { last } = seat;
   const next = seat.next;
+  const about = { next, ...(changes && last?.isConnected && expanded(last) ? { open: page.label(last) } : {}) };
   const place = `${location.origin} | ${clean(document.title)}`;
   const rest = more
     ? "\nThe page has more controls than fit here. Name one with on, or read with on for the part around it."
@@ -320,12 +356,12 @@ function read(seat: Seat, page: Look, room: number, changes = false): PageResult
       added.length && `Text added:\n${added.join("\n")}`,
       lost.length && `Text gone:\n${lost.slice(0, 12).join("\n").slice(0, 600)}`,
     ].filter(Boolean);
-    if (!parts.length) return success(`${place}\nNothing on the page changed.`, { next });
+    if (!parts.length) return success(`${place}\nNothing on the page changed.`, about);
     const changed = `${place}\nOnly this changed on the page:\n${parts.join("\n")}`;
-    if (changed.length < (used + text.join("\n").length) * 0.6) return success(changed.slice(0, room), { next });
+    if (changed.length < (used + text.join("\n").length) * 0.6) return success(changed.slice(0, room), about);
   }
   const whole = `${place}\nControls:\n${[...controls.values()].join("\n")}${rest}\nText:\n${text.join("\n")}`;
-  return success(whole.slice(0, room), { next });
+  return success(whole.slice(0, room), about);
 }
 
 function fingerprint(page: Look, el: HTMLElement) {
@@ -435,6 +471,8 @@ function act(seat: Seat, page: Look, task: Extract<PageTask, { kind: "do" }>): P
     const all = named(page, command.action, task.on);
     const [el, ...others] = task.among && all.length > 1 ? standing(page, all, task.among) : all;
     if (!el) return success("", { missing: true });
+    // To read, all that carry the name are one part of the page.
+    if (others.length && command.action === "read") return readAround(seat, page, el, others);
     if (others.length) {
       const list = [el, ...others].slice(0, 8).map((o) => {
         const { inside, after } = page.around(o, all);
@@ -493,9 +531,16 @@ function act(seat: Seat, page: Look, task: Extract<PageTask, { kind: "do" }>): P
     const clicks = world.agentesTab?.clicks;
     const last = clicks?.get(el);
     // Two agents that go to open the same menu: the second click would close it on both.
-    if (command.action === "click" && expanded(el) && last && last !== seat && !seat.open.has(el))
-      return success(`${say(name)} is open already: ${last.name} opened it.`, did);
+    if (command.action === "click" && expanded(el)) {
+      if (last && last !== seat && !seat.open.has(el))
+        return success(`${say(name)} is open already: ${last.name} opened it.`, did);
+      // Clicked to get to what it holds, which is there.
+      const held = document.getElementById(el.getAttribute("aria-controls") ?? "");
+      if (held && task.then && named(page, "click", task.then).some((next) => held.contains(next)))
+        return success(`${say(name)} is open already.`, did);
+    }
     clicks?.set(el, seat);
+    seat.last = el;
     press(el);
     // The first of two clicks can redraw the control: there is nothing left to click then.
     if (command.action === "double_click" && el.isConnected) press(el, 2);
