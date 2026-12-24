@@ -106,7 +106,9 @@ export function useRings(orgId: string, inCall: () => string | null) {
   /** What ended in another tab, or here before a reload, is over in this one. */
   const heedOtherTabs = useCallback(() => {
     const news = savedOver().filter((o) => !rings.current.over.some(sameEnd(o)));
-    if (news.length) become(news.reduce((all, o) => endRing(all, o, Date.now()), rings.current));
+    if (!news.length) return;
+    ends.current.push(...news.map((o) => ({ ringId: o.ringId })));
+    become(news.reduce((all, o) => endRing(all, o, Date.now()), rings.current));
   }, [become]);
 
   const hear = useCallback(
@@ -137,8 +139,10 @@ export function useRings(orgId: string, inCall: () => string | null) {
    */
   const ask = useCallback(
     async (ringId: string) => {
+      heedOtherTabs();
       const before = ends.current.length;
       const answer = await api.calls.ringing(ringId).catch(() => null);
+      heedOtherTabs();
       const ring = answer?.rings.find((r) => r.ringId === ringId);
       const ended = ends.current.slice(before).find((e) => e.ringId === ringId);
       if (ended?.reason) return { ring: undefined, over: ended.reason };
@@ -148,9 +152,11 @@ export function useRings(orgId: string, inCall: () => string | null) {
         become({ ...rings.current, over });
         hear(ringOf(ring, Date.now()));
       }
+      const up = rings.current.on.find((r) => r.ringId === ringId);
+      if (up && answer?.over) end(up);
       return answer && { ring, over: answer.over };
     },
-    [api, become, hear],
+    [api, become, end, hear, heedOtherTabs],
   );
 
   /** What rings now, and how what rang here ended while nobody could say so. */

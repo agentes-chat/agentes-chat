@@ -402,6 +402,37 @@ describe("it ends while the server is asked about it", () => {
     expect(document.body.textContent).toContain("A chamada terminou.");
   });
 
+  test("silenced in another tab meanwhile: the late answer brings it back in neither", async () => {
+    const { api } = await open({ rings: [ring()] });
+    const answers = slowRead(api, ring());
+    await clickOn(ring());
+    const entry = [{ ringId: RING_ID, callId: "call-1", until: Date.now() + 30_000 }];
+    storage.set(STORAGE_KEYS.ringsOver, JSON.stringify(entry));
+    await act(async () => window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEYS.ringsOver })));
+    await answers();
+    expect(dialog()).toBeNull();
+    expect(storage.get(STORAGE_KEYS.ringsOver)).toContain(RING_ID);
+    // The browser may tell this tab after the answer.
+    cleanup();
+    localStorage.clear();
+    const late = await open({ rings: [ring()] });
+    const answersLate = slowRead(late.api, ring());
+    await clickOn(ring());
+    storage.set(STORAGE_KEYS.ringsOver, JSON.stringify(entry));
+    await answersLate();
+    expect(dialog()).toBeNull();
+    expect(storage.get(STORAGE_KEYS.ringsOver)).toContain(RING_ID);
+  });
+
+  test("over by the server's word, though its end never came: the dialog goes too", async () => {
+    const { api } = await open({ rings: [ring()] });
+    expect(dialog()).not.toBeNull();
+    api.calls.ringing = async () => ({ rings: [], over: "ended" });
+    await clickOn(ring());
+    await settle(8);
+    expect(dialog()).toBeNull();
+  });
+
   test("a ring heard past its end by this clock", async () => {
     const past = ring({ endsAt: new Date(Date.now() - 1000).toISOString() });
     const { api, says } = await open();

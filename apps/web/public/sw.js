@@ -158,11 +158,11 @@ async function followRing(open, tag) {
   if (Date.now() >= endsAt) for (const notification of await shown()) notification.close();
 }
 
-/** The missed call's notice takes the place of its ring's, never of a newer ring of the same call. */
-async function closeRingsOf(callId) {
+/** The missed call's notice takes the place of its ring's, never of a newer ring of the same call or another account's. */
+async function closeRingsOf({ callId, user }) {
   for (const notification of await self.registration.getNotifications()) {
     const open = notification.data?.open;
-    if (open?.kind !== "call_incoming" || open.callId !== callId) continue;
+    if (open?.kind !== "call_incoming" || open.callId !== callId || open.user !== user) continue;
     const answer = await jsonOf(await askRing(open.notificationId, RING_ASK_MS));
     if (!answer?.rings?.some?.((r) => r.ringId === open.notificationId)) notification.close();
   }
@@ -197,8 +197,8 @@ self.addEventListener("push", (event) => {
         const shown = await self.registration.getNotifications({ tag });
         for (const notification of shown) notification.close();
       } else await self.registration.showNotification(payload.title, options);
-      const missed = payload.open?.kind === "call_missed" ? payload.open.callId : undefined;
-      if (missed) await closeRingsOf(missed).catch(() => {});
+      const missed = payload.open?.kind === "call_missed" ? payload.open : null;
+      if (missed?.callId) await closeRingsOf(missed).catch(() => {});
       if (ring) await followRing(ring, options.tag).catch(() => {});
     })(),
   );

@@ -613,6 +613,19 @@ describe("the service worker", () => {
       expect(sw.shown[0]?.closedAt).toBeGreaterThanOrEqual(20);
     });
 
+    test("two accounts rung by one call: one's missed notice leaves the other's ring up", async () => {
+      // Signed in as Bia: Ana's ring isn't hers, so the server says it ended.
+      const bia: FakeServer = (path) =>
+        path === "/api/app/me" ? { body: { user: { id: "u-bia" } } } : { body: { rings: [], over: "ended" } };
+      const sw = await loadWorker([], bia, SAFARI);
+      await sw.push(RING);
+      const data = { ...RING.data, kind: "call_missed", notificationId: "n-missed" };
+      await sw.push({ ...PAYLOAD, tag: "n-missed", data: { ...data, user: "u-bia" } });
+      expect(sw.shown.map((n) => n.closedAt)).toEqual([undefined, undefined]);
+      await sw.push({ ...PAYLOAD, tag: "n-missed-2", data });
+      expect(sw.shown[0]?.closedAt).toBeDefined();
+    });
+
     test("a click hands the open tab the call it rings for", async () => {
       const tab = fakeWindow(`${ORIGIN}/org/${ORG}/c/c9`);
       const sw = await loadWorker([tab]);
