@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   buttonUnder,
+  fieldWordFits,
   LIST_ROW,
   type LineBox,
   listRowBand,
@@ -239,4 +240,11 @@ test("a name asked whole goes under its label once the row's end would wrap it, 
   expect(valueUnder(long, long, 1)).toBe(long);
   // Another account picked, or another width, is measured at the row's end anew.
   expect(valueUnder(long, "Conta do time", 1)).toBeNull();
+});
+
+test("a field's label whose word is longer than its column goes above the value", () => {
+  for (const label of ["Name", "Repository", "Repositório", "E-postadaki not", "クライアントシークレット設定"])
+    expect(fieldWordFits(label)).toBe(true);
+  for (const label of ["Benutzername", "Zugriffsschlüssel", "Folder (opcjonalnie)", "Репозиторий"])
+    expect(fieldWordFits(label)).toBe(false);
 });
