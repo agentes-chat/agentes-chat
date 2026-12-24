@@ -55,7 +55,7 @@ const REF = /^(e\d+)(?:\s+\S+\s+".*)?$/;
 const unquoted = (text: string) => /^"([^"]*)"$/.exec(text)?.[1] ?? /^“([^”]*)”$/.exec(text)?.[1] ?? text;
 
 /** `Mute @ Bass`: the control, and the words it stands by when several share the name. A handle stands alone. */
-function control(text: string): Pick<PlanStep, "on" | "in"> & { ref?: string } {
+export function control(text: string): Pick<PlanStep, "on" | "in"> & { ref?: string } {
   const ref = REF.exec(text)?.[1];
   if (ref) return { ref };
   const at = text.lastIndexOf(" @ ");

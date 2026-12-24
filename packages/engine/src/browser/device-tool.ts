@@ -215,7 +215,7 @@ export function createPersonalBrowserToolSource(options: {
             steps: [...feed.steps],
             ...(feed.open ? { open: true } : {}),
             ...(decided?.tab ? { tab: decided.tab } : {}),
-            ...(decided ? { resume: decided.id } : {}),
+            ...(decided ? { resume: decided.id } : part ? { part } : {}),
             ...(plans && judge && finds?.() ? { ask: true } : {}),
           };
           const send = (command: Parameters<typeof callPersonalBrowser>[3]) =>
