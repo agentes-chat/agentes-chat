@@ -138,7 +138,7 @@ index 4c3bc01..45fe0be 100644
      listenToPosition: (key: string, callback: (value: number) => void) => () => void;
      positionAtIndex: (index: number) => number;
 diff --git a/react-native.js b/react-native.js
-index 87720de..ef6c7db 100644
+index 87720de..f1c1e23 100644
 --- a/react-native.js
 +++ b/react-native.js
 @@ -563,6 +563,19 @@ function getContentInsetTop(ctx) {
@@ -181,6 +181,15 @@ index 87720de..ef6c7db 100644
    if (shouldMVCP) {
      if (!isWeb && state.pendingNativeMVCPAdjust && scrollTarget === void 0) {
        maybeApplyPredictedNativeMVCPAdjust(ctx);
+@@ -2039,7 +2065,7 @@ function prepareMVCP(ctx, dataChanged, adjustmentSource) {
+           if ((scrollingTo == null ? void 0 : scrollingTo.key) === targetId) scrollingTo.index = targetIndex;
+           const totalSize = getContentSize(ctx);
+           let diff = newPosition - prevPosition;
+-          if (diff !== 0 && isEndAnchoredScrollTarget && state.scroll + state.scrollLength > totalSize) {
++          if (diff !== 0 && !agentesGlides && isEndAnchoredScrollTarget && state.scroll + state.scrollLength > totalSize) {
+             if (diff > 0) {
+               diff = Math.max(0, totalSize - state.scroll - state.scrollLength);
+             } else {
 @@ -2078,6 +2104,17 @@ function prepareMVCP(ctx, dataChanged, adjustmentSource) {
            scrollingTo.itemSize = newSize;
          }
@@ -199,18 +208,20 @@ index 87720de..ef6c7db 100644
        updateAnchorLock(state, {
          anchorId: anchorIdForLock,
          anchorPosition: anchorPositionForLock,
-@@ -2095,6 +2132,11 @@ function prepareMVCP(ctx, dataChanged, adjustmentSource) {
+@@ -2095,7 +2132,12 @@ function prepareMVCP(ctx, dataChanged, adjustmentSource) {
          }
          positionDiff = endOffset - state.scroll;
        }
-+      // agentes: on iOS too, only what the scroll view didn't do by itself. Unpatched, a row that got shorter over the last
-+      // one took the list past its end by as much again, and it glided back.
-+      if (Platform.OS === "ios" && !dataChanged && scrollTarget === void 0 && positionDiff < 0) {
+-      if (Platform.OS === "android" && !dataChanged && scrollTarget === void 0) {
++      // agentes: on iOS too, only what the scroll view didn't do by itself, also while the end is glided to. Unpatched, a
++      // row that got shorter over the last one took the list past its end by as much again, and it glided back.
++      if (Platform.OS === "ios" && !dataChanged && (scrollTarget === void 0 || agentesGlides) && positionDiff < 0) {
 +        positionDiff = agentesAfterClamp(ctx, positionDiff);
 +      }
-       if (Platform.OS === "android" && !dataChanged && scrollTarget === void 0) {
++      if (Platform.OS === "android" && !dataChanged && (scrollTarget === void 0 || agentesGlides)) {
          const maxScroll = getScrollRangeEnd(ctx);
          if (state.scroll > maxScroll + MVCP_POSITION_EPSILON) {
+           const targetScroll = Math.max(0, Math.min(state.scroll + positionDiff, maxScroll));
 @@ -2115,7 +2157,7 @@ function prepareMVCP(ctx, dataChanged, adjustmentSource) {
          return;
        }
@@ -298,28 +309,39 @@ index 87720de..ef6c7db 100644
    } else {
      state.scroll = targetOffset;
    }
-@@ -4960,6 +5034,20 @@ function schedulePendingDataChangeLayout(ctx) {
+@@ -4960,6 +5034,31 @@ function schedulePendingDataChangeLayout(ctx) {
      }
    }, "dataChangeLayout");
  }
 +// agentes: how many rows the range reaches far past the screen mount in one pass (`calculateItemsInView`).
 +var AGENTES_MOUNT_CAP = 3;
-+// agentes: on iOS, whether a move asked of the scroll view (or its own way back to an end that came closer) is still to
-+// be heard from it. Rows measured above in two goes can reach it as one change, where the content that got longer and
-+// then shorter never got shorter: it didn't come back to its end, and the conversation stood past it for some frames
-+// (UIKit takes any offset it is given, Android's scroll view keeps it in its range). Never waited for longer than this.
-+var AGENTES_HEARD_MS = 200;
++// agentes: on iOS, whether the list still has something to hear: the heights of the rows it mounted last, on a list at
++// rest, or a move asked of the scroll view (its own way back to an end that came closer among them). Rows measured above
++// in two goes can reach it as one change, where the content that got longer and then shorter never got shorter: it
++// didn't come back to its end, and the conversation stood past it for some frames (UIKit takes any offset it is given,
++// Android's scroll view keeps it in its range). Never waited for longer than this.
++var AGENTES_HEARD_MS = 400;
 +function agentesUnheard(state) {
 +  if (Platform.OS !== "ios" || state.scrollingTo && !state.maintainingScrollAtEnd) return false;
-+  if (state.lastNativeScroll === void 0 || Math.abs(state.scroll - state.lastNativeScroll) <= 1) return false;
++  if (state.lastNativeScroll === void 0) return false;
++  if (Math.abs(state.scroll - state.lastNativeScroll) <= 1 && !agentesMeasures(state)) {
++    state.agentesUnheardAt = void 0;
++    return false;
++  }
 +  const now = Date.now();
 +  if (state.agentesUnheardAt === void 0) state.agentesUnheardAt = now;
 +  return now - state.agentesUnheardAt < AGENTES_HEARD_MS;
 +}
++// agentes: whether a row that is mounted has its height still to come, on a list no finger or fling moves.
++function agentesMeasures(state) {
++  if (state.isDragging || state.isMomentumScrolling) return false;
++  for (const id of state.containerItemKeys.keys()) if (!state.sizesKnown.has(id)) return true;
++  return false;
++}
  function calculateItemsInView(ctx, params = {}) {
    const state = ctx.state;
    if (state.didDataChange && !state.isFirst && !params.dataChanged && state.previousIndexByKey !== state.indexByKey) {
-@@ -5289,6 +5377,41 @@ function calculateItemsInView(ctx, params = {}) {
+@@ -5289,6 +5388,41 @@ function calculateItemsInView(ctx, params = {}) {
            needNewContainers.push(i);
          }
        }
@@ -327,8 +349,8 @@ index 87720de..ef6c7db 100644
 +      // nearest first, instead of all in the frame that reached them (a turn of the scroll's direction or a wider
 +      // reach takes in a screen of rows at once); the rest mount on the next frames, long before they show. Rows on
 +      // the screen or within half a screen of it always mount at once, and a data change, a programmatic scroll, an
-+      // anchor correction and the first placement are never capped. The far ones wait, too, for the scroll view to be
-+      // where the rows measured before them left the list (`agentesUnheard`), its own follow of its end among it.
++      // anchor correction and the first placement are never capped. The far ones wait, too, for the ones before them to
++      // be measured and for the scroll view to be where these left the list (`agentesUnheard`).
 +      const agentesWaits = needNewContainers.length > 0 && agentesUnheard(state);
 +      const agentesCaps = needNewContainers.length > AGENTES_MOUNT_CAP && !doMVCP && !state.scrollingTo;
 +      if ((agentesWaits || agentesCaps) && !dataChanged && !forceFullItemPositions && !suppressInitialScrollSideEffects && !hasActiveInitialScroll(state) && !state.pendingNativeMVCPAdjust && peek$(ctx, "readyToRender")) {
@@ -361,7 +383,7 @@ index 87720de..ef6c7db 100644
        for (const index of alwaysRenderIndicesArr) {
          addPinnedIndex(index);
        }
-@@ -6978,14 +7101,30 @@ function shouldAdjustForHeaderSizeChange(ctx, previousHeaderSize, nextHeaderSize
+@@ -6978,14 +7112,30 @@ function shouldAdjustForHeaderSizeChange(ctx, previousHeaderSize, nextHeaderSize
    const previousHeaderEnd = (leadingPadding || 0) + previousHeaderSize;
    return Platform.OS === "web" && props.maintainVisibleContentPosition.size && didContainersLayout && didFinishInitialScroll && !scrollingTo && scroll >= previousHeaderEnd - SCROLL_ADJUST_EPSILON && Math.abs(sizeDiff) > SCROLL_ADJUST_EPSILON;
  }
@@ -392,7 +414,7 @@ index 87720de..ef6c7db 100644
      if (hasMeasuredOrEstimatedHeaderBaseline && shouldAdjustForHeaderSizeChange(ctx, previousHeaderSize, size)) {
        requestAdjust(ctx, size - previousHeaderSize);
      }
-@@ -7042,7 +7181,8 @@ function useStableRenderComponent(renderComponent, mapProps) {
+@@ -7042,7 +7192,8 @@ function useStableRenderComponent(renderComponent, mapProps) {
  var LayoutView = ({ onLayoutChange, refView, ...rest }) => {
    const localRef = React2.useRef(null);
    const ref = refView != null ? refView : localRef;
@@ -402,7 +424,7 @@ index 87720de..ef6c7db 100644
    return /* @__PURE__ */ React2__namespace.createElement(ReactNative.View, { ...rest, onLayout, ref });
  };
  var enabled = false;
-@@ -7774,6 +7914,7 @@ function onScroll(ctx, event, notify = true) {
+@@ -7774,6 +7925,7 @@ function onScroll(ctx, event, notify = true) {
    }
    const previousNativeScroll = state.lastNativeScroll;
    state.lastNativeScroll = newScroll;
@@ -410,7 +432,7 @@ index 87720de..ef6c7db 100644
    state.lastNativeScrollTime = Date.now();
    if (state.scheduledWork.has("appScrollRearm")) armAppScrollRearm(ctx);
    if (!state.props.hasExternalScroll && state.scrollingTo && !state.scrollingTo.animated && state.scrollingTo.offset >= newScroll) {
-@@ -7912,7 +8053,9 @@ var ScrollAdjustHandler = class {
+@@ -7912,7 +8064,9 @@ var ScrollAdjustHandler = class {
    }
    requestAdjust(add) {
      const scrollingTo = this.ctx.state.scrollingTo;
@@ -421,7 +443,7 @@ index 87720de..ef6c7db 100644
        this.pendingAdjust += add;
        set$(this.ctx, "scrollAdjustPending", this.pendingAdjust);
      } else {
-@@ -7920,6 +8063,7 @@ var ScrollAdjustHandler = class {
+@@ -7920,6 +8074,7 @@ var ScrollAdjustHandler = class {
        if (Platform.OS === "web") this.webAdjustSignal = this.appliedAdjust;
        set$(this.ctx, "scrollAdjust", this.appliedAdjust);
      }
@@ -429,7 +451,7 @@ index 87720de..ef6c7db 100644
      if (this.ctx.state.scrollingTo) {
        checkFinishedScroll(this.ctx);
      }
-@@ -7979,6 +8123,9 @@ function scrollToEnd(ctx, options) {
+@@ -7979,6 +8134,9 @@ function scrollToEnd(ctx, options) {
    if (index === -1) {
      return false;
    }
@@ -439,7 +461,7 @@ index 87720de..ef6c7db 100644
    const paddingBottom = getStylePaddingEnd(state.props);
    const footerSize = peek$(ctx, "footerSize") || 0;
    scrollToIndex(ctx, {
-@@ -8357,9 +8504,17 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
+@@ -8357,9 +8515,17 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
      (_b = state.triggerCalculateItemsInView) == null ? void 0 : _b.call(state, { doMVCP: mode === "sizes", forceFullItemPositions: true });
    };
    const reportContentInset = (inset, follow = true) => {
@@ -457,7 +479,7 @@ index 87720de..ef6c7db 100644
        const didRetargetInitial = retargetActiveInitialScrollAtEnd(ctx);
        if (!didRetargetInitial) doMaintainScrollAtEnd(ctx);
      }
-@@ -8412,6 +8567,8 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
+@@ -8412,6 +8578,8 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
        isAtStart: peek$(ctx, "isAtStart"),
        isEndReached: state.isEndReached,
        isFollowingEnd: !!peek$(ctx, "isFollowingEnd"),
@@ -466,7 +488,7 @@ index 87720de..ef6c7db 100644
        isNearEnd: peek$(ctx, "isNearEnd"),
        isNearStart: peek$(ctx, "isNearStart"),
        isStartReached: state.isStartReached,
-@@ -8433,6 +8590,12 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
+@@ -8433,6 +8601,12 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
      }),
      reportContentInset,
      reportContentInsetForScrollInternal: (inset) => reportContentInset(inset, false),
@@ -479,7 +501,7 @@ index 87720de..ef6c7db 100644
      reportViewabilityInsetEndInternal: (inset) => {
        var _a3;
        const next = Number.isFinite(inset) ? Math.max(0, inset) : 0;
-@@ -9151,10 +9314,14 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
+@@ -9151,10 +9325,14 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
      set$(ctx, "lastItemKeys", memoizedLastItemKeys);
      set$(ctx, "numColumns", numColumnsProp);
      const prevPaddingTop = peek$(ctx, "stylePaddingTop");
@@ -494,7 +516,7 @@ index 87720de..ef6c7db 100644
      if (shouldAdjustPadding && maintainVisibleContentPositionConfig.size && paddingDiff && prevPaddingTop !== void 0 && Platform.OS === "ios") {
        const distanceFromStart = state.scroll + getContentInsetTop(ctx);
        if (distanceFromStart < 0) {
-@@ -9410,6 +9577,11 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
+@@ -9410,6 +9588,11 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
        if ((_b2 = state.props.maintainScrollAtEnd) == null ? void 0 : _b2.onItemLayout) doMaintainScrollAtEnd(ctx);
      }
    }, [!!getFixedItemSize, extraData]);
@@ -507,7 +529,7 @@ index 87720de..ef6c7db 100644
      var _a4;
      set$(ctx, "extraData", extraData);
 diff --git a/react-native.mjs b/react-native.mjs
-index 90faccd..de70b02 100644
+index 90faccd..256b00a 100644
 --- a/react-native.mjs
 +++ b/react-native.mjs
 @@ -542,6 +542,19 @@ function getContentInsetTop(ctx) {
@@ -550,6 +572,15 @@ index 90faccd..de70b02 100644
    if (shouldMVCP) {
      if (!isWeb && state.pendingNativeMVCPAdjust && scrollTarget === void 0) {
        maybeApplyPredictedNativeMVCPAdjust(ctx);
+@@ -2018,7 +2044,7 @@ function prepareMVCP(ctx, dataChanged, adjustmentSource) {
+           if ((scrollingTo == null ? void 0 : scrollingTo.key) === targetId) scrollingTo.index = targetIndex;
+           const totalSize = getContentSize(ctx);
+           let diff = newPosition - prevPosition;
+-          if (diff !== 0 && isEndAnchoredScrollTarget && state.scroll + state.scrollLength > totalSize) {
++          if (diff !== 0 && !agentesGlides && isEndAnchoredScrollTarget && state.scroll + state.scrollLength > totalSize) {
+             if (diff > 0) {
+               diff = Math.max(0, totalSize - state.scroll - state.scrollLength);
+             } else {
 @@ -2057,6 +2083,17 @@ function prepareMVCP(ctx, dataChanged, adjustmentSource) {
            scrollingTo.itemSize = newSize;
          }
@@ -568,18 +599,20 @@ index 90faccd..de70b02 100644
        updateAnchorLock(state, {
          anchorId: anchorIdForLock,
          anchorPosition: anchorPositionForLock,
-@@ -2074,6 +2111,11 @@ function prepareMVCP(ctx, dataChanged, adjustmentSource) {
+@@ -2074,7 +2111,12 @@ function prepareMVCP(ctx, dataChanged, adjustmentSource) {
          }
          positionDiff = endOffset - state.scroll;
        }
-+      // agentes: on iOS too, only what the scroll view didn't do by itself. Unpatched, a row that got shorter over the last
-+      // one took the list past its end by as much again, and it glided back.
-+      if (Platform.OS === "ios" && !dataChanged && scrollTarget === void 0 && positionDiff < 0) {
+-      if (Platform.OS === "android" && !dataChanged && scrollTarget === void 0) {
++      // agentes: on iOS too, only what the scroll view didn't do by itself, also while the end is glided to. Unpatched, a
++      // row that got shorter over the last one took the list past its end by as much again, and it glided back.
++      if (Platform.OS === "ios" && !dataChanged && (scrollTarget === void 0 || agentesGlides) && positionDiff < 0) {
 +        positionDiff = agentesAfterClamp(ctx, positionDiff);
 +      }
-       if (Platform.OS === "android" && !dataChanged && scrollTarget === void 0) {
++      if (Platform.OS === "android" && !dataChanged && (scrollTarget === void 0 || agentesGlides)) {
          const maxScroll = getScrollRangeEnd(ctx);
          if (state.scroll > maxScroll + MVCP_POSITION_EPSILON) {
+           const targetScroll = Math.max(0, Math.min(state.scroll + positionDiff, maxScroll));
 @@ -2094,7 +2136,7 @@ function prepareMVCP(ctx, dataChanged, adjustmentSource) {
          return;
        }
@@ -667,28 +700,39 @@ index 90faccd..de70b02 100644
    } else {
      state.scroll = targetOffset;
    }
-@@ -4939,6 +5013,20 @@ function schedulePendingDataChangeLayout(ctx) {
+@@ -4939,6 +5013,31 @@ function schedulePendingDataChangeLayout(ctx) {
      }
    }, "dataChangeLayout");
  }
 +// agentes: how many rows the range reaches far past the screen mount in one pass (`calculateItemsInView`).
 +var AGENTES_MOUNT_CAP = 3;
-+// agentes: on iOS, whether a move asked of the scroll view (or its own way back to an end that came closer) is still to
-+// be heard from it. Rows measured above in two goes can reach it as one change, where the content that got longer and
-+// then shorter never got shorter: it didn't come back to its end, and the conversation stood past it for some frames
-+// (UIKit takes any offset it is given, Android's scroll view keeps it in its range). Never waited for longer than this.
-+var AGENTES_HEARD_MS = 200;
++// agentes: on iOS, whether the list still has something to hear: the heights of the rows it mounted last, on a list at
++// rest, or a move asked of the scroll view (its own way back to an end that came closer among them). Rows measured above
++// in two goes can reach it as one change, where the content that got longer and then shorter never got shorter: it
++// didn't come back to its end, and the conversation stood past it for some frames (UIKit takes any offset it is given,
++// Android's scroll view keeps it in its range). Never waited for longer than this.
++var AGENTES_HEARD_MS = 400;
 +function agentesUnheard(state) {
 +  if (Platform.OS !== "ios" || state.scrollingTo && !state.maintainingScrollAtEnd) return false;
-+  if (state.lastNativeScroll === void 0 || Math.abs(state.scroll - state.lastNativeScroll) <= 1) return false;
++  if (state.lastNativeScroll === void 0) return false;
++  if (Math.abs(state.scroll - state.lastNativeScroll) <= 1 && !agentesMeasures(state)) {
++    state.agentesUnheardAt = void 0;
++    return false;
++  }
 +  const now = Date.now();
 +  if (state.agentesUnheardAt === void 0) state.agentesUnheardAt = now;
 +  return now - state.agentesUnheardAt < AGENTES_HEARD_MS;
 +}
++// agentes: whether a row that is mounted has its height still to come, on a list no finger or fling moves.
++function agentesMeasures(state) {
++  if (state.isDragging || state.isMomentumScrolling) return false;
++  for (const id of state.containerItemKeys.keys()) if (!state.sizesKnown.has(id)) return true;
++  return false;
++}
  function calculateItemsInView(ctx, params = {}) {
    const state = ctx.state;
    if (state.didDataChange && !state.isFirst && !params.dataChanged && state.previousIndexByKey !== state.indexByKey) {
-@@ -5268,6 +5356,41 @@ function calculateItemsInView(ctx, params = {}) {
+@@ -5268,6 +5367,41 @@ function calculateItemsInView(ctx, params = {}) {
            needNewContainers.push(i);
          }
        }
@@ -696,8 +740,8 @@ index 90faccd..de70b02 100644
 +      // nearest first, instead of all in the frame that reached them (a turn of the scroll's direction or a wider
 +      // reach takes in a screen of rows at once); the rest mount on the next frames, long before they show. Rows on
 +      // the screen or within half a screen of it always mount at once, and a data change, a programmatic scroll, an
-+      // anchor correction and the first placement are never capped. The far ones wait, too, for the scroll view to be
-+      // where the rows measured before them left the list (`agentesUnheard`), its own follow of its end among it.
++      // anchor correction and the first placement are never capped. The far ones wait, too, for the ones before them to
++      // be measured and for the scroll view to be where these left the list (`agentesUnheard`).
 +      const agentesWaits = needNewContainers.length > 0 && agentesUnheard(state);
 +      const agentesCaps = needNewContainers.length > AGENTES_MOUNT_CAP && !doMVCP && !state.scrollingTo;
 +      if ((agentesWaits || agentesCaps) && !dataChanged && !forceFullItemPositions && !suppressInitialScrollSideEffects && !hasActiveInitialScroll(state) && !state.pendingNativeMVCPAdjust && peek$(ctx, "readyToRender")) {
@@ -730,7 +774,7 @@ index 90faccd..de70b02 100644
        for (const index of alwaysRenderIndicesArr) {
          addPinnedIndex(index);
        }
-@@ -6957,14 +7080,30 @@ function shouldAdjustForHeaderSizeChange(ctx, previousHeaderSize, nextHeaderSize
+@@ -6957,14 +7091,30 @@ function shouldAdjustForHeaderSizeChange(ctx, previousHeaderSize, nextHeaderSize
    const previousHeaderEnd = (leadingPadding || 0) + previousHeaderSize;
    return Platform.OS === "web" && props.maintainVisibleContentPosition.size && didContainersLayout && didFinishInitialScroll && !scrollingTo && scroll >= previousHeaderEnd - SCROLL_ADJUST_EPSILON && Math.abs(sizeDiff) > SCROLL_ADJUST_EPSILON;
  }
@@ -761,7 +805,7 @@ index 90faccd..de70b02 100644
      if (hasMeasuredOrEstimatedHeaderBaseline && shouldAdjustForHeaderSizeChange(ctx, previousHeaderSize, size)) {
        requestAdjust(ctx, size - previousHeaderSize);
      }
-@@ -7021,7 +7160,8 @@ function useStableRenderComponent(renderComponent, mapProps) {
+@@ -7021,7 +7171,8 @@ function useStableRenderComponent(renderComponent, mapProps) {
  var LayoutView = ({ onLayoutChange, refView, ...rest }) => {
    const localRef = useRef(null);
    const ref = refView != null ? refView : localRef;
@@ -771,7 +815,7 @@ index 90faccd..de70b02 100644
    return /* @__PURE__ */ React2.createElement(View$1, { ...rest, onLayout, ref });
  };
  var enabled = false;
-@@ -7753,6 +7893,7 @@ function onScroll(ctx, event, notify = true) {
+@@ -7753,6 +7904,7 @@ function onScroll(ctx, event, notify = true) {
    }
    const previousNativeScroll = state.lastNativeScroll;
    state.lastNativeScroll = newScroll;
@@ -779,7 +823,7 @@ index 90faccd..de70b02 100644
    state.lastNativeScrollTime = Date.now();
    if (state.scheduledWork.has("appScrollRearm")) armAppScrollRearm(ctx);
    if (!state.props.hasExternalScroll && state.scrollingTo && !state.scrollingTo.animated && state.scrollingTo.offset >= newScroll) {
-@@ -7891,7 +8032,9 @@ var ScrollAdjustHandler = class {
+@@ -7891,7 +8043,9 @@ var ScrollAdjustHandler = class {
    }
    requestAdjust(add) {
      const scrollingTo = this.ctx.state.scrollingTo;
@@ -790,7 +834,7 @@ index 90faccd..de70b02 100644
        this.pendingAdjust += add;
        set$(this.ctx, "scrollAdjustPending", this.pendingAdjust);
      } else {
-@@ -7899,6 +8042,7 @@ var ScrollAdjustHandler = class {
+@@ -7899,6 +8053,7 @@ var ScrollAdjustHandler = class {
        if (Platform.OS === "web") this.webAdjustSignal = this.appliedAdjust;
        set$(this.ctx, "scrollAdjust", this.appliedAdjust);
      }
@@ -798,7 +842,7 @@ index 90faccd..de70b02 100644
      if (this.ctx.state.scrollingTo) {
        checkFinishedScroll(this.ctx);
      }
-@@ -7958,6 +8102,9 @@ function scrollToEnd(ctx, options) {
+@@ -7958,6 +8113,9 @@ function scrollToEnd(ctx, options) {
    if (index === -1) {
      return false;
    }
@@ -808,7 +852,7 @@ index 90faccd..de70b02 100644
    const paddingBottom = getStylePaddingEnd(state.props);
    const footerSize = peek$(ctx, "footerSize") || 0;
    scrollToIndex(ctx, {
-@@ -8336,9 +8483,17 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
+@@ -8336,9 +8494,17 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
      (_b = state.triggerCalculateItemsInView) == null ? void 0 : _b.call(state, { doMVCP: mode === "sizes", forceFullItemPositions: true });
    };
    const reportContentInset = (inset, follow = true) => {
@@ -826,7 +870,7 @@ index 90faccd..de70b02 100644
        const didRetargetInitial = retargetActiveInitialScrollAtEnd(ctx);
        if (!didRetargetInitial) doMaintainScrollAtEnd(ctx);
      }
-@@ -8391,6 +8546,8 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
+@@ -8391,6 +8557,8 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
        isAtStart: peek$(ctx, "isAtStart"),
        isEndReached: state.isEndReached,
        isFollowingEnd: !!peek$(ctx, "isFollowingEnd"),
@@ -835,7 +879,7 @@ index 90faccd..de70b02 100644
        isNearEnd: peek$(ctx, "isNearEnd"),
        isNearStart: peek$(ctx, "isNearStart"),
        isStartReached: state.isStartReached,
-@@ -8412,6 +8569,12 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
+@@ -8412,6 +8580,12 @@ function createImperativeHandle(ctx, scheduleImperativeScrollCommit) {
      }),
      reportContentInset,
      reportContentInsetForScrollInternal: (inset) => reportContentInset(inset, false),
@@ -848,7 +892,7 @@ index 90faccd..de70b02 100644
      reportViewabilityInsetEndInternal: (inset) => {
        var _a3;
        const next = Number.isFinite(inset) ? Math.max(0, inset) : 0;
-@@ -9130,10 +9293,14 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
+@@ -9130,10 +9304,14 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
      set$(ctx, "lastItemKeys", memoizedLastItemKeys);
      set$(ctx, "numColumns", numColumnsProp);
      const prevPaddingTop = peek$(ctx, "stylePaddingTop");
@@ -863,7 +907,7 @@ index 90faccd..de70b02 100644
      if (shouldAdjustPadding && maintainVisibleContentPositionConfig.size && paddingDiff && prevPaddingTop !== void 0 && Platform.OS === "ios") {
        const distanceFromStart = state.scroll + getContentInsetTop(ctx);
        if (distanceFromStart < 0) {
-@@ -9389,6 +9556,11 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
+@@ -9389,6 +9567,11 @@ var LegendListInner = typedForwardRef(function LegendListInner2(props, forwarded
        if ((_b2 = state.props.maintainScrollAtEnd) == null ? void 0 : _b2.onItemLayout) doMaintainScrollAtEnd(ctx);
      }
    }, [!!getFixedItemSize, extraData]);
