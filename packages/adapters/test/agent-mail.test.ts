@@ -654,7 +654,7 @@ test("an email's status is the last thing that happened to it, and since when Mi
   const { ms, mail, answer } = await setup();
   const sent = await mail.reply({ ...answer, text: "Hi", key: "k" });
   if (sent.state !== "sent") throw new Error("expected it sent");
-  const takenAt = ms.sent[0]?.at.toISOString();
+  const takenAt = ms.sent[0]?.at.toISOString() ?? "";
   for (const last of ["sent", "queued", "bounced"]) {
     Object.assign(ms.sent[0] ?? {}, { lastEvent: last });
     expect(await mail.emailStatus(sent.emailId)).toEqual({ last, takenAt });
