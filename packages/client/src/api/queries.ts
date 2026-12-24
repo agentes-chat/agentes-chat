@@ -50,7 +50,7 @@ import {
   wifiPairLive,
   XCODE_FIX_POLL_MS,
   xcodeFixLive,
-} from "../lib/devices";
+} from "../lib/device-polls";
 import {
   answerWithin,
   isGone,
