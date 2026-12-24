@@ -396,6 +396,13 @@ const SAYS = ["placeholder", "aria-label", "title", "name"];
 export const isNamed = (page: Look, el: HTMLElement, name: string) =>
   [page.label(el), ...SAYS.map((a) => el.getAttribute(a))].some((said) => plain(said) === plain(name));
 
+/** The place and the name together are what it is called: `3 @ C4, step` is “C4, step 3”. */
+export function isBoth(page: Look, el: HTMLElement, name: string, among: string) {
+  const words = (text: string): string[] => plain(text).match(/[^\s,.;:()"“”]+/g) ?? [];
+  const own = words(page.label(el));
+  return [...words(name), ...words(among)].every((word) => own.includes(word));
+}
+
 /** Those of one name that stand among these words, or right after them. All, or `only` those, when no such words are there. */
 export function standing(page: Look, all: HTMLElement[], among: string, only = false) {
   const places = all.map((el) => ({ el, ...page.around(el, all) }));

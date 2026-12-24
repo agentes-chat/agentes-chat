@@ -14,6 +14,7 @@ import {
   fill,
   fits,
   formFor,
+  isBoth,
   isNamed,
   LISTED,
   type Look,
@@ -1173,7 +1174,9 @@ function unsure(state: PageState, seat: Seat, steps: Coming[]): number {
   return steps.findIndex(({ action, on, among, ref = "", text = "" }) => {
     if (action === "say") return false;
     const entry = seat.refs.get(ref);
-    const [el, ...others] = on ? meant(copy, page, named(page, action, on), among) : [entry && drawnAgain(page, entry)];
+    const [el, ...others] = on
+      ? meant(copy, page, named(page, action, on), on, among)
+      : [entry && drawnAgain(page, entry)];
     if (!el || others.length || !page.usable(el)) return true;
     copy.last = { entry: entryOf(page, el), name: page.label(el), at: performance.now() };
     return !onlySets(state, page, { action, tab: "", ref, text } as OnControl, el);
@@ -1420,9 +1423,9 @@ function holder({ inside, closed }: PageState, page: Look, name: string) {
 
 /**
  * Those that stand by these words: as the page is now, or as it was when this agent was told of them, since a colleague
- * may have changed what stands there. All, when nothing says which.
+ * may have changed what stands there. All, when nothing says which. `on`: the name they were found by.
  */
-function standsBy(seat: Seat, page: Look, found: HTMLElement[], words: string): HTMLElement[] {
+function standsBy(seat: Seat, page: Look, found: HTMLElement[], words: string, on = ""): HTMLElement[] {
   if (found.length < 2) return found;
   keepHandles(seat, page, found);
   const told = (el: HTMLElement) => (seat.refs.get(seat.ids.get(el) ?? "")?.told ?? []).map(loose);
@@ -1430,6 +1433,7 @@ function standsBy(seat: Seat, page: Look, found: HTMLElement[], words: string): 
     () => found.filter((el) => told(el)[0] === loose(words)),
     () => standing(page, found, words, true),
     () => found.filter((el) => told(el).some((by) => by.includes(loose(words)))),
+    () => (on ? found.filter((el) => isBoth(page, el, on, words)) : []),
   ];
   for (const way of ways) {
     const those = way();
@@ -1439,10 +1443,10 @@ function standsBy(seat: Seat, page: Look, found: HTMLElement[], words: string): 
 }
 
 /** Of the controls a name fits, those it can mean: one alone, once something tells. */
-function meant(seat: Seat, page: Look, found: HTMLElement[], among?: string): HTMLElement[] {
+function meant(seat: Seat, page: Look, found: HTMLElement[], on: string, among?: string): HTMLElement[] {
   // Words that told one row from the others hold for the steps after it: it is still at that row.
   if (among) seat.among = among;
-  if (among) return standsBy(seat, page, found, among);
+  if (among) return standsBy(seat, page, found, among, on);
   if (found.length < 2) return found;
   keepHandles(seat, page, found);
   const { last } = seat;
@@ -1507,7 +1511,7 @@ function locate(
   const called = menu ? all.filter((el) => menu.contains(el)) : all;
   // One called just that in a part that is closed now, before what only holds the words.
   const kept = !called.some((el) => isNamed(page, el, on)) && holder(state, page, on) !== undefined;
-  const those = meant(seat, page, kept ? [] : called, among);
+  const those = meant(seat, page, kept ? [] : called, on, among);
   const [el, ...others] = those;
   if (el && !others.length && command.action !== "read") return own(el, called.length > 1 ? page.place(el) : undefined);
   // To read, all called just that, or the place that says just that, before what only holds the words.

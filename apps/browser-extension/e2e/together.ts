@@ -219,6 +219,10 @@ try {
   const heard = await ask(1, "read");
   assert(heard.content.includes("says “Mel, entra aqui” at “Timbre”"), heard.content);
   await ask(0, "click Bumbo, passo {31,32}");
+  // The words of a control's name on both sides of the @ are still that control's.
+  const pressed = () => page.evaluate("document.querySelectorAll('[aria-pressed=true]').length");
+  assert(!(await ask(0, "click {10,11} @ Bumbo, passo")).isError && (await pressed()) === 2);
+  assert(!(await ask(0, "click {10,11} @ Bumbo")).isError && (await pressed()) === 0);
   // All of them wait for each other at once, more of them than the connections a browser opens to a server.
   const waits = await Promise.all(agentIds.map((_, i) => ask(i, `click Bumbo, passo ${20 + i}\nwait team`)));
   for (const each of waits) assert(each.content.includes("Everyone's piece is in."), each.content);
@@ -241,7 +245,6 @@ try {
   assert.equal(await cursors(".is-spin > svg"), 0);
   await ask(0, "click Bumbo, passo {20-25}");
   // Two of them turn the same step on: it is on. Whoever saw it on turns it off.
-  const pressed = () => page.evaluate("document.querySelectorAll('[aria-pressed=true]').length");
   const twice = await Promise.all([0, 1].map((i) => ask(i, "click Bumbo, passo 13")));
   assert.equal(await pressed(), 1);
   const [on] = twice.filter((said) => said.content.includes("“Bumbo, passo 13” is on already: "));
