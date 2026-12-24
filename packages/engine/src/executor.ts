@@ -147,6 +147,7 @@ import {
 } from "./brains/types";
 import { splitLastQuestion } from "./brakes";
 import { hasPersonalBrowser } from "./browser/devices";
+import { browserElsewhere } from "./browser/handoff";
 import { takeBrowserRun } from "./browser/pictures";
 import { agentBrowserProfiles } from "./browser/profiles";
 import { browserPlacePrompt, browsersPrompt, forgetMovedBrowser } from "./browser/tools";
@@ -3396,7 +3397,9 @@ async function executeRunInner(
           ? agentBrowserProfiles(db, run.orgId, agent.id).then((p) => browsersPrompt(p, agent.browserProfileId))
           : "",
         granted.some((t) => t.name === "browser_open")
-          ? browserPlacePrompt(db, agent.browserMachineId ?? agent.machineId).catch(() => "")
+          ? browserElsewhere(db, agent)
+              .then((at) => browserPlacePrompt(db, at ?? agent.machineId))
+              .catch(() => "")
           : "",
         // A person's own message in their DM with it, and none of their browsers is its to use.
         browsesFor && inTheirDm && !granted.some((t) => t.name === PERSONAL_BROWSER) ? PERSONAL_BROWSER_HINT : "",

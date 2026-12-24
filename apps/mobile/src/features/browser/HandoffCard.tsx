@@ -312,7 +312,7 @@ function ScreenPeek({ agentId, name, color }: { agentId: string; name: string; c
             <Text variant="footnote" tone="muted" style={styles.why}>
               {say === "hidden"
                 ? t("browser.inCard.hiddenHelp", agentGrammar(name))
-                : isShut(say)
+                : isShut(say) || say === "blocked"
                   ? t("browser.live.ended", agentGrammar(name))
                   : t(pageGapKey(say, genderOf(name), cloud), { name })}
             </Text>

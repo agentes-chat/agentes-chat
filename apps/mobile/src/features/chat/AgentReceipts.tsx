@@ -105,6 +105,7 @@ interface RowAction {
 export function FailureActions({
   failedAgent,
   code,
+  params,
   runId,
   first = [],
 }: {
@@ -112,6 +113,7 @@ export function FailureActions({
   first?: RowAction[];
   failedAgent: string | null;
   code: string | undefined;
+  params?: Record<string, unknown>;
   runId: string | undefined;
 }) {
   const { t } = useRowEnv();
@@ -122,11 +124,15 @@ export function FailureActions({
   const sheet = useSheetIfAny();
   const reports = useProblemReports();
   const failed = failedAgent ? dir.agentById.get(failedAgent) : undefined;
-  const fix = failedRunFix(code, {
-    keys: can(org, "manage_credentials") && !held,
-    admin: managesAgent(failed),
-    owner: ownsIn(dir.memberById, meId, failed),
-  });
+  const fix = failedRunFix(
+    code,
+    {
+      keys: can(org, "manage_credentials") && !held,
+      admin: managesAgent(failed),
+      owner: ownsIn(dir.memberById, meId, failed),
+    },
+    params,
+  );
   const all: RowAction[] = [
     ...first,
     ...(fix && failedAgent
@@ -323,6 +329,7 @@ export const AgentReceiptLine = memo(function AgentReceiptLine({
         <FailureActions
           failedAgent={failedAgent}
           code={failure?.code}
+          params={failure?.params}
           runId={receipt?.runOf?.[failedAgent]}
           first={[...(link ? [link] : []), ...(again ? [again] : [])]}
         />

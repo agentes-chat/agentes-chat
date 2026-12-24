@@ -505,7 +505,7 @@ html:not([data-pointer]) .uso-cut:focus-visible {
 .uso-week__row > i:hover {
   outline: 1px solid var(--ink);
 }
-.uso-week__hours > span + span {
+.uso-week__hours > span:where(:not(:first-child)) {
   grid-column: span 6;
 }
 

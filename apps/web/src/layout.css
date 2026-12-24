@@ -13691,7 +13691,7 @@ html:not([data-pointer]) .store-back:focus-visible {
   gap: 3px;
   padding: 16px 20px;
 }
-.store-strip > div + div {
+.store-strip > div:where(:not(:first-child)) {
   box-shadow: inset 1px 0 0 var(--line);
 }
 .store-strip > div:first-child {
@@ -13829,7 +13829,7 @@ html:not([data-pointer]) .store-back:focus-visible {
   .store-strip > div {
     padding-inline: 0;
   }
-  .store-strip > div + div {
+  .store-strip > div:where(:not(:first-child)) {
     box-shadow: inset 0 1px 0 var(--line);
   }
   .store-page__head {

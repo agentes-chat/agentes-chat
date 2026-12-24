@@ -965,10 +965,10 @@
       },
       "account": "Twoje konto",
       "usage": {
-        "ask": "Czy możemy zapisywać, jak korzystasz z aplikacji, razem z twoim e-⁠mailem, aby ją ulepszać? Nigdy tego, co piszesz.",
+        "ask": "Czy możemy zapisywać, jak korzystasz z aplikacji, razem z twoim e-⁠mailem, aby ją ulepszać?",
         "allow": "Zezwól",
         "deny": "Nie zezwalaj",
-        "on": "Aby ulepszać aplikację, zapisujemy, jak z niej korzystasz, razem z twoim e-⁠mailem. Nigdy tego, co piszesz.",
+        "on": "Aby ulepszać aplikację, zapisujemy, jak z niej korzystasz, razem z twoim e-⁠mailem.",
         "off": "Dane o użyciu są wyłączone.",
         "turnOff": "Wyłącz",
         "turnOn": "Włącz"
@@ -7907,6 +7907,7 @@
         "provider_timeout": "Brak odpowiedzi od {{provider}} na czas. Poproś ponownie za chwilę.",
         "provider_unreachable": "Połączenie naszego serwera z {{provider}} się nie powiodło. Poproś ponownie za chwilę.",
         "provider_said": "Odpowiedź od {{provider}}: {{detail}}",
+        "provider_said_small_context": "Serwer modeli pod adresem {{provider}} daje temu modelowi za mało kontekstu dla agenta. Zwiększ tam rozmiar kontekstu (zalecamy co najmniej 32 000 tokenów) lub wybierz inny model.",
         "provider_too_many_tools": "{{provider}} odrzucił żądanie z powodu zbyt wielu narzędzi, nawet po pozostawieniu reszty wyszukiwaniu. Wyłącz narzędzia, których ten agent nie potrzebuje.",
         "canceled": "Ktoś zatrzymał zadanie.",
         "interrupted": "Przerwane przez restart serwera.",
@@ -21566,7 +21567,7 @@
       "activityHelp": "Narzędzia, z których skorzystali, i ile to trwało. W trakcie pracy dalej widzisz, co robią.",
       "activityFailed": "Nie udało się tego zapisać. Spróbuj ponownie.",
       "usage": "Wysyłaj dane o użyciu",
-      "usageHelp": "Pomaga ulepszać aplikację: jak z niej korzystasz, razem z twoim e-⁠mailem, nigdy to, co piszesz. Działa na wszystkich twoich urządzeniach.",
+      "usageHelp": "Pomaga ulepszać aplikację: jak z niej korzystasz, razem z twoim e-⁠mailem. Działa na wszystkich twoich urządzeniach.",
       "chat": {
         "title": "Rozmowy",
         "density": "Gęstość rozmowy",

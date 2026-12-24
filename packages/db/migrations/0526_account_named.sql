@@ -1,1 +1,0 @@
-ALTER TABLE "machine_accounts" ADD COLUMN "named" boolean DEFAULT false NOT NULL;

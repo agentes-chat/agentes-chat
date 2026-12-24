@@ -2265,7 +2265,7 @@
     "value": "Your account"
   },
   "onboarding.flow.usage.ask": {
-    "value": "To improve the app, can we record how you use it, along with your email? Never what you write."
+    "value": "To improve the app, can we record how you use it, along with your email?"
   },
   "onboarding.flow.usage.allow": {
     "value": "Allow"
@@ -2274,7 +2274,7 @@
     "value": "Don't allow"
   },
   "onboarding.flow.usage.on": {
-    "value": "To improve the app, we record how you use it, along with your email. Never what you write."
+    "value": "To improve the app, we record how you use it, along with your email."
   },
   "onboarding.flow.usage.off": {
     "value": "Usage data is off."
@@ -18124,6 +18124,9 @@
   },
   "agentPage.activity.errors.provider_said": {
     "value": "The answer from {{provider}}: {{detail}}"
+  },
+  "agentPage.activity.errors.provider_said_small_context": {
+    "value": "The model server at {{provider}} gives this model too little context for an agent. Raise the context size there (we recommend at least 32,000 tokens) or choose another model."
   },
   "agentPage.activity.errors.provider_too_many_tools": {
     "value": "{{provider}} refused the request for listing too many tools, even after the extra ones were left for search. Turn off tools this agent doesn't need."
@@ -49505,7 +49508,7 @@
     "value": "Send usage data"
   },
   "settings.account.usageHelp": {
-    "value": "Helps improve the app: how you use it, along with your email, never what you write. Applies on all your devices."
+    "value": "Helps improve the app: how you use it, along with your email. Applies on all your devices."
   },
   "settings.account.chat.title": {
     "value": "Conversations"
