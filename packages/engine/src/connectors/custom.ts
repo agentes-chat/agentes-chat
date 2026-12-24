@@ -868,6 +868,7 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection) 
     readTools: preset?.readTools,
     writeTools,
     askTools: preset?.askTools,
+    trustAnnotations: preset?.trustAnnotations,
     cached,
   });
   const seen = new Set<string>();
@@ -876,7 +877,9 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection) 
     const old = byName.get(tool.name);
     const description = (tool.description ?? "").slice(0, 2000);
     const cls =
-      classes.get(tool.name) ?? classifyByRules(tool, preset?.readTools, writeTools, preset?.askTools) ?? UNKNOWN_CLASS;
+      classes.get(tool.name) ??
+      classifyByRules(tool, preset?.readTools, writeTools, preset?.askTools, preset?.trustAnnotations) ??
+      UNKNOWN_CLASS;
     const suggestion = {
       suggestedAccess: cls.level,
       suggestionSource: cls.source,

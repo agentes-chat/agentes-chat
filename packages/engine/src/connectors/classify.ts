@@ -40,6 +40,7 @@ export type JudgeReason = (typeof JUDGE_REASONS)[number];
 export type ReasonCode =
   | "read_only_hint"
   | "destructive_hint"
+  | "write_hint"
   | "verb_read"
   | "verb_write"
   | "verb_sensitive"
@@ -180,13 +181,15 @@ export function namesAChange(name: string): boolean {
  * A preset's asking list (`askTools`, before any annotation: they spend, send or reach the whole account whatever
  * their name or hints say, and a server may call a paid generation read-only),
  * annotations, its read-only list, its posts (`writeTools`, writes whatever their name), then the verb. Null =
- * ambiguous (the judge decides).
+ * ambiguous (the judge decides). With a preset's `trustAnnotations`, a tool its server says doesn't destroy is a write
+ * whatever its verb.
  */
 export function classifyByRules(
   tool: ToolToClassify,
   readTools: readonly string[] = [],
   writeTools: readonly string[] = [],
   askTools: NonNullable<McpPreset["askTools"]> = [],
+  trustAnnotations = false,
 ): ToolClass | null {
   const words = nameWords(tool.name);
   const verb = words[verbIndex(words, ruleVerb)];
@@ -211,6 +214,8 @@ export function classifyByRules(
     return words.some((w) => SENSITIVE_VERBS.has(w))
       ? locked
       : { level: "approval", source: "annotation", reason: "destructive_hint", sensitive: false };
+  if (trustAnnotations && tool.destructiveHint === false)
+    return { level: "write", source: "annotation", reason: "write_hint", sensitive: false };
   if (readTools.includes(tool.name))
     return { level: "read", source: "preset", reason: "preset_read", sensitive: false };
   if (writeTools.includes(tool.name))
@@ -441,6 +446,8 @@ export async function classifyTools(
     readTools?: readonly string[];
     writeTools?: readonly string[];
     askTools?: McpPreset["askTools"];
+    /** A preset's `trustAnnotations`: its server's `destructiveHint: false` is a write. */
+    trustAnnotations?: boolean;
     /** Earlier judge answers for this connection, by tool name. */
     cached?: Map<string, ToolClass>;
   },
@@ -448,7 +455,13 @@ export async function classifyTools(
   const out = new Map<string, ToolClass>();
   const ask: ToolToClassify[] = [];
   for (const tool of tools) {
-    const byRules = classifyByRules(tool, options.readTools, options.writeTools, options.askTools);
+    const byRules = classifyByRules(
+      tool,
+      options.readTools,
+      options.writeTools,
+      options.askTools,
+      options.trustAnnotations,
+    );
     const hit = options.cached?.get(tool.name);
     if (byRules) out.set(tool.name, byRules);
     else if (hit && hit.source === "judge") out.set(tool.name, hit);

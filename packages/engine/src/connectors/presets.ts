@@ -66,6 +66,12 @@ export interface McpPreset {
   askTools?: readonly (string | { match: RegExp; reason: "spends_money" | "verb_write" })[];
   /** The scopes its sign-in asks for, instead of all the server lists: a narrower grant than the vendor offers. */
   scopes?: readonly string[];
+  /**
+   * The server annotates every tool, and its annotations decide over the verb in a tool's name:
+   * `destructiveHint: false` is a write, `true` asks. Only for an official server whose annotations were read when it
+   * joined the catalog.
+   */
+  trustAnnotations?: true;
   /** The vendor hasn't approved agentes.chat yet: listed greyed out ("Em breve"), not connectable in one click. */
   soon?: true;
   /**
@@ -1834,6 +1840,18 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     description: "Queries on MotherDuck and DuckDB data.",
     icon: "motherduck",
     serverUrl: "https://api.motherduck.com/mcp",
+  },
+  {
+    id: "trypost",
+    category: "social",
+    label: "TryPost",
+    description: "TryPost social media post automation.",
+    icon: "trypost",
+    serverUrl: "https://app.trypost.it/mcp/trypost",
+    // A sign-in reaches the one workspace picked on TryPost's consent screen; this tool names it.
+    account: { tool: "get-workspace-tool", id: ["id"], name: "name" },
+    // Every TryPost tool says whether it only reads and whether it destroys (`IsReadOnly`, `IsDestructive`).
+    trustAnnotations: true,
   },
 ];
 
