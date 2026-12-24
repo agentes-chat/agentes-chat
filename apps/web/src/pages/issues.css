@@ -2235,7 +2235,7 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
   color: var(--ink);
 }
 /* On a phone the arrow alone says the line opens: the room goes to how many are unread and when it last moved, whole. */
-@media (max-width: 480px) {
+@media (max-width: 640px) {
   .task-talk__open {
     display: none;
   }
