@@ -205,6 +205,8 @@ type Seat = {
   sets?: { el: HTMLElement; name: string; text: string };
   held?: Found & { id: string };
   step?: Step;
+  /** The last thing it clicked that opens and folds, and what that said before the click. */
+  folds?: { el: HTMLElement; was: string; at: number };
 };
 type PageState = {
   chip: HTMLElement;
@@ -619,6 +621,9 @@ const crowded = ({ seats }: PageState, seat: Seat, now: number) =>
 async function still(state: PageState, seat: Seat, from: number): Promise<PageResult> {
   const { did, moved } = state;
   const now = performance.now();
+  // What opens or folds says itself that it did. All that moves until then is others' work, or the page's own.
+  const { el, was, at } = seat.folds ?? {};
+  if (el?.isConnected && el.getAttribute("aria-expanded") === was && now - (at ?? 0) < MOST_MS.moves) return waiting();
   const answered = moved >= did.at;
   const loads = busy() > did.busy;
   const enough = answered ? STILL_MS : did.typed ? TYPED_MS : BEGINS_MS;
@@ -726,6 +731,8 @@ function clickOn(state: PageState, seat: Seat, page: Look, el: HTMLElement, coun
     state.clicked = { opener, names, at: now, layers: new Set(layers()) };
     state.entries.set(el, opener);
   }
+  const was = el.getAttribute("aria-expanded");
+  seat.folds = was === null ? undefined : { el, was, at: performance.now() };
   state.clicks.set(piece.name, { el, seat, at: performance.now() });
   state.stage.clicked(seat.actor, el, performance.now());
   doing(state);

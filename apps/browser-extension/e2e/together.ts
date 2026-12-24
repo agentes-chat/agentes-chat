@@ -456,6 +456,15 @@ try {
   await page.evaluate("{ const p = document.querySelector('#more'); p.innerHTML = String(p.innerHTML) }");
   const redrawn = await ask(0, `click ${ref}`);
   assert(!redrawn.isError, redrawn.content);
+  // It opens late, on a page that others are changing meanwhile: the answer still has what came out of that click.
+  await ask(0, "click Nova faixa");
+  await page.evaluate(
+    "{ const m = document.querySelector('[aria-expanded]'); const turn = m.onclick; m.onclick = () => setTimeout(() => turn.call(m), 400) }",
+  );
+  await ask(1, "click Bumbo, passo 30");
+  const slow = await ask(0, "click Nova faixa");
+  assert(/e\d+ button "Pandeiro/.test(slow.content), slow.content);
+  await ask(1, "click Bumbo, passo 30");
   // A list whose items each fill one panel: whoever selected an item writes in its panel, whatever the others select.
   await page.evaluate(
     `document.body.insertAdjacentHTML("beforeend", '<section><button class="layer" aria-pressed="false">Camada céu</button><button class="layer" aria-pressed="false">Camada mar</button><h3>Painel · <b>nada</b></h3><div id="panel"></div></section>');
