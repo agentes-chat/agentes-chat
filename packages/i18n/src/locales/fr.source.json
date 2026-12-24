@@ -5337,6 +5337,12 @@
   "noticePrefs.category.waiting.help": {
     "value": "Approvals, agents' questions, requests for help in the browser"
   },
+  "noticePrefs.category.waitingEmail.title": {
+    "value": "Email about waiting approvals"
+  },
+  "noticePrefs.category.waitingEmail.help": {
+    "value": "One email when approvals have waited for hours"
+  },
   "noticePrefs.category.replies.title": {
     "value": "Agents' replies"
   },
@@ -5348,6 +5354,12 @@
   },
   "noticePrefs.category.mentions.help": {
     "value": "When someone calls you or sends you a message"
+  },
+  "noticePrefs.category.agentMentions.title": {
+    "value": "Agents' mentions and messages"
+  },
+  "noticePrefs.category.agentMentions.help": {
+    "value": "When an agent mentions you or writes to you first, reminders included"
   },
   "noticePrefs.category.threads.title": {
     "value": "Threads you follow"
@@ -7532,6 +7544,9 @@
   },
   "channel.archivedOn": {
     "value": "Archived {{date}}"
+  },
+  "channel.deleteName": {
+    "value": "Delete #{{channel}}"
   },
   "channel.restore": {
     "value": "Restore"
@@ -13274,6 +13289,9 @@
   "secret.seeNewer": {
     "value": "See the newer request"
   },
+  "secret.againBody": {
+    "value": "@{{handle}} “{{title}}” expired before I answered. Ask me for it again."
+  },
   "secret.computerAway": {
     "value": "{{agent}}'s computer isn't answering right now. This request stays open until {{time}}. Try again in a moment."
   },
@@ -14925,7 +14943,7 @@
     "value": "{{name}} is set to Always ask."
   },
   "approval.always.off.mail": {
-    "value": "Email actions ask every time."
+    "value": "Email asks every time. Change it in the mailbox's settings in Apps."
   },
   "approval.always.off.outside": {
     "value": "This came from an email, a webhook or an integrated app: this time only."
@@ -19447,6 +19465,24 @@
   },
   "memory.restore": {
     "value": "Restore"
+  },
+  "memory.archivedMany": {
+    "value": {
+      "one": "{{count}} memory archived.",
+      "other": "{{count}} memories archived."
+    }
+  },
+  "memory.restoredMany": {
+    "value": {
+      "one": "{{count}} memory restored.",
+      "other": "{{count}} memories restored."
+    }
+  },
+  "memory.manyFailed": {
+    "value": {
+      "one": "{{count}} memory didn't change.",
+      "other": "{{count}} memories didn't change."
+    }
   },
   "memory.actions.decision": {
     "value": "Actions for this decision"
@@ -23987,6 +24023,12 @@
   },
   "issues.event.agent_asked": {
     "value": "asked {{name}} to do it"
+  },
+  "routines.order.next": {
+    "value": "Next run"
+  },
+  "routines.order.used": {
+    "value": "Most used this week"
   },
   "routines.resume": {
     "value": "Resume"
@@ -30740,6 +30782,9 @@
   },
   "composer.pcInsert": {
     "value": "run this on your PC: "
+  },
+  "composer.skillInsert": {
+    "value": "use the skill “{{name}}” to "
   },
   "composer.add.button": {
     "value": "Add"
@@ -37802,6 +37847,12 @@
   "repos.truncated": {
     "value": "Some accounts have too many repositories to list here: search by name."
   },
+  "repos.appOnly": {
+    "value": "From GitHub, only repositories where the agentes.chat app is installed show here. For others you work on, connect a GitHub account."
+  },
+  "repos.appOnlyAsk": {
+    "value": "From GitHub, only repositories where the agentes.chat app is installed show here. For others you work on, ask whoever manages apps to connect a GitHub account."
+  },
   "repos.realTitle": {
     "value": "The repositories are enforced."
   },
@@ -38147,9 +38198,6 @@
   },
   "connectors.detail.reconnect": {
     "value": "Reconnect"
-  },
-  "connectors.detail.replaceText": {
-    "value": "Replaces the current sign-in. Who uses it stays the same."
   },
   "connectors.can.github.1": {
     "value": "Read code, issues and pull requests"
@@ -42753,6 +42801,9 @@
   "connectFlow.replace": {
     "value": "Replaces the current sign-in. Who uses it stays the same."
   },
+  "connectFlow.replaceAccount": {
+    "value": "Replaces the sign-in of {{account}}. Who uses it stays the same."
+  },
   "connectFlow.replaceUnchecked": {
     "value": "Sign in to the same account as before. We can't check which one it is, and who uses it stays the same."
   },
@@ -44144,6 +44195,15 @@
   },
   "files.tooLarge": {
     "value": "“{{name}}” is over {{max}}, the limit per file."
+  },
+  "files.folderFull": {
+    "value": "This folder has more files than fit here. Zip it and add the zip."
+  },
+  "files.folderEmpty": {
+    "value": "There are no files to add in this folder."
+  },
+  "files.folderUnread": {
+    "value": "Couldn't read everything in this folder, so nothing was added. Check that its files open on your computer."
   },
   "files.dropHint": {
     "value": "Drop to upload to the Drive"
@@ -50499,7 +50559,7 @@
     "value": "Bring agents from another app or workspace, or take this one along."
   },
   "settings.sectionText.billing": {
-    "value": "The plan, card and invoices, on a page of ours outside the app."
+    "value": "Change the card, get invoices or cancel on our billing page."
   },
   "settings.sectionText.media": {
     "value": "What can be sent in a conversation, and the agents' GIFs and stickers."

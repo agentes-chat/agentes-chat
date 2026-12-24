@@ -2432,8 +2432,16 @@ export const en = {
         title: "Waiting for you",
         help: "Approvals, agents' questions, requests for help in the browser",
       },
+      waitingEmail: {
+        title: "Email about waiting approvals",
+        help: "One email when approvals have waited for hours",
+      },
       replies: { title: "Agents' replies", help: "When an agent answers what you asked" },
       mentions: { title: "Mentions and direct messages", help: "When someone calls you or sends you a message" },
+      agentMentions: {
+        title: "Agents' mentions and messages",
+        help: "When an agent mentions you or writes to you first, reminders included",
+      },
       threads: { title: "Threads you follow", help: "Replies in threads you wrote in or follow" },
       tasks: { title: "Tasks", help: "Tasks for you, comments and when one changes stage" },
       routines: {
@@ -3508,6 +3516,7 @@ export const en = {
     archivedCount_other: "{{count}} archived channels",
     archivedNone: "No archived channels to restore",
     archivedOn: "Archived {{date}}",
+    deleteName: "Delete #{{channel}}",
     restore: "Restore",
     restoreName: "Restore #{{channel}}",
     restored: "#{{channel}} is back.",
@@ -6216,6 +6225,8 @@ export const en = {
     endedPersonLeft: "{{person}} left the workspace before answering.",
     endedClosed: "This request closed before anyone answered. Ask {{agent}} again if you still need it.",
     seeNewer: "See the newer request",
+    /** What Ask again on a request that ran out of time posts, in the person's name. */
+    againBody: "@{{handle}} “{{title}}” expired before I answered. Ask me for it again.",
     /** Sending failed, but the request is still open: only its computer can't take it now. */
     computerAway:
       "{{agent}}'s computer isn't answering right now. This request stays open until {{time}}. Try again in a moment.",
@@ -6977,7 +6988,7 @@ export const en = {
       /** Why "Always approve" is faint on a request, in one line beside it. `name`: the agent. */
       off: {
         level: "{{name}} is set to Always ask.",
-        mail: "Email actions ask every time.",
+        mail: "Email asks every time. Change it in the mailbox's settings in Apps.",
         outside: "This came from an email, a webhook or an integrated app: this time only.",
         asked: "{{name}} asked for this on purpose.",
         once: "This request is for this time only.",
@@ -8991,6 +9002,13 @@ export const en = {
     unpin: "Unpin",
     archive: "Archive",
     restore: "Restore",
+    archivedMany_one: "{{count}} memory archived.",
+    archivedMany_other: "{{count}} memories archived.",
+    restoredMany_one: "{{count}} memory restored.",
+    restoredMany_other: "{{count}} memories restored.",
+    /** Some of the picked memories stayed as they were; they stay picked. */
+    manyFailed_one: "{{count}} memory didn't change.",
+    manyFailed_other: "{{count}} memories didn't change.",
     /** The ⋯ of one memory (Edit, Pin, Archive), by its kind. */
     actions: {
       decision: "Actions for this decision",
@@ -11028,6 +11046,8 @@ export const en = {
     },
   },
   routines: {
+    /** The list's order. */
+    order: { next: "Next run", used: "Most used this week" },
     resume: "Resume",
     pause: "Pause",
     edit: "Edit",
@@ -13896,6 +13916,8 @@ export const en = {
     pc: "/pc",
     pcText: "run on {{name}}'s PC",
     pcInsert: "run this on your PC: ",
+    /** What "/" writes for one of the agent's skills, for the person to go on: `name` is the skill's. */
+    skillInsert: "use the skill “{{name}}” to ",
     /** The round "+" at the start of the message box and its menu (each item's name comes from elsewhere). */
     add: {
       button: "Add",
@@ -17027,6 +17049,12 @@ export const en = {
     loading: "Loading repositories…",
     unavailable: "Couldn't list the repositories right now. Try again in a moment.",
     truncated: "Some accounts have too many repositories to list here: search by name.",
+    /** GitHub connected through the app alone, under the repositories; "Connect a GitHub account" follows. */
+    appOnly:
+      "From GitHub, only repositories where the agentes.chat app is installed show here. For others you work on, connect a GitHub account.",
+    /** The same, for who can't connect it. */
+    appOnlyAsk:
+      "From GitHub, only repositories where the agentes.chat app is installed show here. For others you work on, ask whoever manages apps to connect a GitHub account.",
     realTitle: "The repositories are enforced.",
     realText:
       "Outside the list, {{name}} doesn't download or send code or open PRs. He says so in the chat and shows who can allow it.",
@@ -17171,7 +17199,6 @@ export const en = {
       addAccount: "Add another account",
       accountsText: "Each account has its own agents and levels.",
       reconnect: "Reconnect",
-      replaceText: "Replaces the current sign-in. Who uses it stays the same.",
     },
     can: {
       github: {
@@ -18846,6 +18873,7 @@ export const en = {
       refused: "The server didn't accept these headers. Check their values, or connect with an API key.",
     },
     replace: "Replaces the current sign-in. Who uses it stays the same.",
+    replaceAccount: "Replaces the sign-in of {{account}}. Who uses it stays the same.",
     replaceUnchecked:
       "Sign in to the same account as before. We can't check which one it is, and who uses it stays the same.",
     newAccountUnchecked: "Sign in to an account that isn't connected yet, we can't check.",
@@ -19399,6 +19427,11 @@ export const en = {
     uploadVersion: "Upload new version",
     uploadingVersion: "Uploading…",
     tooLarge: "“{{name}}” is over {{max}}, the limit per file.",
+    /** A dropped folder of which nothing was taken. */
+    folderFull: "This folder has more files than fit here. Zip it and add the zip.",
+    folderEmpty: "There are no files to add in this folder.",
+    folderUnread:
+      "Couldn't read everything in this folder, so nothing was added. Check that its files open on your computer.",
     dropHint: "Drop to upload to the Drive",
     previewLoading: "Loading the preview…",
     previewFailed: "Couldn't show the preview. Download the file to open it.",
@@ -22345,7 +22378,7 @@ export const en = {
       usage: "The workspace's AI accounts, and how much each person and agent uses.",
       audit: "What agents did outside the conversation and what people changed.",
       import: "Bring agents from another app or workspace, or take this one along.",
-      billing: "The plan, card and invoices, on a page of ours outside the app.",
+      billing: "Change the card, get invoices or cancel on our billing page.",
       media: "What can be sent in a conversation, and the agents' GIFs and stickers.",
       email: "The agents' own email addresses.",
       voice: "Voice messages in conversations, and who turns voice into text.",
