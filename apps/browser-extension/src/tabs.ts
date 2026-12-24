@@ -140,7 +140,7 @@ async function arrived(id: number, active: () => boolean) {
 /** How long a control or words may take to show up. */
 const FIND_MS = 6_000;
 /** With others waiting for the tab, or at work in it: a name that isn't there by then is most likely a wrong one. */
-const SHARED_FIND_MS = 1_200;
+const SHARED_FIND_MS = 1_500;
 /** With somebody to ask which control a name means, the rest of the wait comes after their answer. */
 const ASK_MS = 500;
 const LOOKING = new Set<string>(["read", "scroll"]);
@@ -149,11 +149,11 @@ const WAIT_MS = 15_000;
 const FIRST_MS = 250;
 /** Typing seldom changes anything else on a page, and what it does change comes at once. */
 const TYPED_MS = 60;
-const STILL_MS = 100;
+const STILL_MS = 150;
 const SETTLE_MS = 1_200;
 const BUSY_MS = 2_500;
 /** With others at work in the tab it never stays still. */
-const CROWD_MS = 300;
+const CROWD_MS = 500;
 /** An agent that acted here this recently is still at work here. */
 const RECENT_MS = 30_000;
 
