@@ -62,7 +62,14 @@ mock.module("expo-splash-screen", () => ({
   hideAsync: async () => {},
 }));
 mock.module("expo-status-bar", () => ({ StatusBar: nothing }));
-mock.module("../src/features/launch/LaunchSplash", () => ({ LaunchSplash: nothing }));
+/** The opening's own word that its first frame is up. */
+let firstFrameUp: () => void = nothing;
+mock.module("../src/features/launch/LaunchSplash", () => ({
+  LaunchSplash: ({ onShown }: { onShown: () => void }) => {
+    firstFrameUp = onShown;
+    return null;
+  },
+}));
 mock.module("../src/features/share/ShareInbox", () => ({ ShareInbox: nothing }));
 mock.module("../src/lib/last-crash", () => ({ keepLastCrash: nothing }));
 const orientation = await import("../src/lib/orientation");
@@ -94,6 +101,14 @@ async function startsWith(data: object) {
       <RootLayout />
       <AppLayout />
     </PushProvider>,
+    {
+      server: (api) => {
+        api.orgs.boot = async () => {
+          started.add("the first screen's lists");
+          return { parts: {} };
+        };
+      },
+    },
   );
   await settle(8);
   // The first is `show`'s own, which starts each drawing from the home screen.
@@ -104,14 +119,19 @@ test("the notification that opened the app opens at once, the tabs under it; wha
   expect(await startsWith({ orgId: ORG_ID, kind: "mention", channelId: ENG_ID })).toEqual([
     [`/chat/${ENG_ID}?end=1`, { withAnchor: true }],
   ]);
+  // Drawn along with the opening's first frame, the app would hold it back.
+  expect([...started]).toEqual(["the first screen's lists"]);
+  firstFrameUp();
+  await settle(8);
   // The lightbox is there from the start: mounted later than a sheet's own, it would open pictures behind that sheet.
-  expect([...started]).toEqual(["the lightbox"]);
+  expect([...started]).toEqual(["the first screen's lists", "the lightbox"]);
   await settle(8);
   noteLaunched();
   await settle(8);
   expect([...started].sort()).toEqual([
     "push",
     "the Live Activity",
+    "the first screen's lists",
     "the latest conversations",
     "the lightbox",
     "where errors are reported",

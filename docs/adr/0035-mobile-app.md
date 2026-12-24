@@ -782,7 +782,8 @@ cloud is the right hand.
   which Android takes away with every tab one leaves.
 - **Opening** (`src/features/launch`) starts on the launch image to the pixel, which goes with no fade. The sky opens
   cell by cell out of the agent and a cloud comes up under its feet, both by the system's own animations, since
-  JavaScript is busy with the first screen then. Once the app is ready that sky folds up into the home's, each cloud
+  JavaScript is busy with the first screen then. That first frame comes alone, with nothing but the first screen's read
+  asked for: the app's own screens, drawn with it, held the launch image still for 0.4 s more. Once the app is ready that sky folds up into the home's, each cloud
   landing on the one it becomes, the page comes up after it, and the agent leaps into the right hand's field, taking its
   look on the way.
 - **It keeps nobody waiting.** The least it takes is 0.42 s and 0.69 s to leave, and a touch reaches the home as soon as

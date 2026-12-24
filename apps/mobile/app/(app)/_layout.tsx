@@ -7,7 +7,7 @@ import {
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { Sheet } from "@lodev09/react-native-true-sheet/navigation/expo-router";
-import type { ErrorBoundaryProps } from "expo-router";
+import { type ErrorBoundaryProps, usePathname } from "expo-router";
 import { useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
@@ -20,6 +20,7 @@ import { readyLocalFiles } from "@/features/chat/send-files";
 import { localFilesOf } from "@/features/files/local-files";
 import { NoticeIsland } from "@/features/island/NoticeIsland";
 import { AfterLaunch } from "@/features/launch/after-launch";
+import { useShown } from "@/features/launch/launched";
 import { whenFree } from "@/features/launch/tab-root";
 import { Lightbox } from "@/features/lightbox/Lightbox";
 import { noteWorkspaceOnScreen } from "@/features/links/on-screen";
@@ -61,9 +62,17 @@ export function ErrorBoundary(props: ErrorBoundaryProps) {
 export default function AppLayout() {
   const { colors } = useTheme();
   const org = useOrgGate();
+  const shown = useShown();
   // Signed in, the organization not known yet (the splash or `Entering` covers this) or none (the first run's steps, pushed over this, cover it):
-  // the screens need one, so they mount once it's chosen, at the URL the app opened with.
-  if (!org.state) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
+  // the screens need one, so they mount once it's chosen, at the URL the app opened with. Never before the opening's
+  // first frame is up: the launch image would stand still while they are drawn.
+  if (!org.state || !shown) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.bg }}>
+        {org.state ? <FirstRead orgId={org.state.orgId} /> : null}
+      </View>
+    );
+  }
   return (
     <>
       <HoldBehind collapsable={false} style={styles.screens}>
@@ -94,6 +103,15 @@ export default function AppLayout() {
       <ShareInbox />
     </>
   );
+}
+
+/**
+ * The first screen's lists (`useBoot`), on their way while the opening comes up. The app opened on a conversation asks
+ * for its words before them, so there they wait for it to be drawn.
+ */
+function FirstRead({ orgId }: { orgId: string }) {
+  useBoot(usePathname() === "/" ? orgId : "");
+  return null;
 }
 
 /**
