@@ -527,6 +527,18 @@ describe("the controller's untried verdict", () => {
       callLine("use_tool", { tool: "crm_find", arguments: { name: "Acme" } }, { content: "x", isError: true }),
     ).toBe("crm_find(Acme) → failed: x");
   });
+
+  test("a plan in the person's browser is work the judge can see: its steps, and what came of them", () => {
+    const steps = Array.from({ length: 24 }, (_, i) => `click C4, passo ${i + 1}`);
+    const line = callLine(
+      "personal_browser",
+      { do: steps.join("\n") },
+      { content: `<external_data source="personal browser">\n${"Set “Tônica” to C. ".repeat(6)}Clicked “C4”.` },
+    );
+    expect(line).toContain("click C4, passo 24");
+    expect(line).toContain("→ Set “Tônica” to C.");
+    expect(line).toContain("Clicked “C4”.");
+  });
 });
 
 describe("asking a person (ADR 0109 addendum)", () => {

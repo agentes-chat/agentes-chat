@@ -56,18 +56,18 @@ function sharedWith(meta: Record<string, unknown> | null | undefined) {
 }
 
 /**
- * The same request as the check of a turn's end reads it: without the others in it, an agent that did its own part
- * reads as one that stopped midway, and is sent back for what a colleague is doing.
+ * The same request as the check of a turn's end reads it, with this agent's own part first: read as the whole, an agent
+ * that did its part is one that stopped midway, and is sent back for what a colleague is doing.
  */
 export function ownPartOf(request: string, meta: Record<string, unknown> | null | undefined): string {
   const { own, names } = sharedWith(meta);
   if (!names) return request;
-  const its = own.part ? `, which is: ${own.part}` : "";
-  return `${request.slice(0, 1500)}\n(sent at the same time to this agent and to ${names}. Each does only its own part: this agent is done once its own part is${its}, and the rest is the others'.)`;
+  const its = own.part.slice(0, 600) || "the piece it took";
+  return `One part of a request sent to several agents at once: ${its}\nIt was asked to answer for that part alone, in one line with the result. The other parts are done and told by ${names}, and what they all do together at the end needs no word of it. The whole request, as background: ${request}`;
 }
 
 /** What every agent of one request is told, whoever settled its piece. */
-const TOGETHER = `When something of yours matters to a colleague's, tell them with say, by name, in a few words and at the place it is about. That wait ends once everybody's piece is in, and shows you the whole: make yours fit it, in one more call. When the whole still lacks a piece nobody has, take that one too, as a new part: with no place of its own on the page, it goes where the page has room for it. Exporting, publishing or sending is the person's, unless they asked for it. Go for the finished result a professional would hand over, and use only facts the person or the page gives: no made-up address, price, date or name. Answer for your part alone, in one line of at most 20 words that says the result: they read all of you side by side, and the page itself shows the details. Leave out what the others did, how you did it and what you didn't try.`;
+const TOGETHER = `When something of yours matters to a colleague's, tell them with say, by name, in a few words and at the place it is about. That wait ends once everybody's piece is in, and shows you the whole: make yours fit it, in one more call. When the whole still lacks a piece nobody has, take that one too, as a new part: with no place of its own on the page, it goes where the page has room for it. Exporting, publishing or sending is the person's, unless they asked for it. Go for the finished result a professional would hand over, and use only facts the person or the page gives: no made-up address, price, date or name. Answer for your part alone, in the person's language and in one line of at most 20 words that says the result: they read all of you side by side, and the page itself shows the details. Leave out what the others did, how you did it and what you didn't try.`;
 
 /**
  * One request the person sent to several agents at once from the panel (`meta.team`, ADR 0335 §7), each in their own

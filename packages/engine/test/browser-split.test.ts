@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
 import { divideRequest, type Teammate } from "../src/browser/device-split";
+import { ownPartOf } from "../src/browser/page-ref";
+import { continuationVerdict } from "../src/continuation";
 import { createFakeJudge, type JudgeAnswer } from "../src/judge";
 
 const team = (...all: [name: string, role: string][]): Teammate[] =>
@@ -126,4 +128,18 @@ test("with nobody to tell, no request is divided", async () => {
   expect(jev.calls).toEqual([]);
   const broken = { name: "off", ask: () => Promise.reject(new Error("no key")) };
   expect(await shares(broken, "Light drums", BAND)).toEqual({});
+});
+
+test("an agent done with its piece is judged by it, however long the request it came from is", async () => {
+  let read = "";
+  const judged = createFakeJudge((_kind, _id, state) => {
+    read = String((state as { request: string }).request);
+    return "done";
+  });
+  const request = `Make a song. ${"Everything in C major. ".repeat(200)}A bass that walks.`;
+  const meta = { own: { part: "A bass that walks." }, team: [{ name: "Lia", role: "Percussionist" }] };
+  const turn = { orgId: "org", agentId: "a", runId: "r", means: [], tried: [], runKind: "conversation" as const };
+  await continuationVerdict(judged, { ...turn, request: ownPartOf(request, meta), reply: "The bass walks." });
+  expect(read).toContain("A bass that walks.");
+  expect(read).toContain("Lia (Percussionist)");
 });

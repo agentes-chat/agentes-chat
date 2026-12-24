@@ -5,6 +5,7 @@ import { getAgentCached } from "./agents";
 import { unreachableWhy } from "./audience";
 import { accountablePerson, runAuthority } from "./authority";
 import { endsAsking } from "./brakes";
+import { PERSONAL_BROWSER } from "./browser/types";
 import { CONFIDENTIAL_NOT_SHOWN, CONFIDENTIAL_OUTBOUND, isConfidential } from "./confidential";
 import { type ContextBlock, getChannelCached } from "./context";
 import { publishDelivery } from "./delivery";
@@ -854,12 +855,19 @@ export function callLine(name: string, input: unknown, result?: { content: strin
   const asked = Array.isArray(i.questions)
     ? i.questions.map((q) => (q as { question?: unknown } | null)?.question).filter((q) => typeof q === "string")
     : [];
-  const arg = ["query", "url", "command", "q", "prompt", "question", "message", "text", "path", "name"]
+  // A plan in the person's browser is a whole piece of work in one call: cut like the others, work that was done reads
+  // as only claimed, or as still to do.
+  const plan = name === PERSONAL_BROWSER;
+  const arg = (
+    plan ? ["do"] : ["query", "url", "command", "q", "prompt", "question", "message", "text", "path", "name"]
+  )
     .map((k) => i[k])
     .concat(asked.join(" / "))
     .find((v): v is string => typeof v === "string" && v.trim() !== "");
-  const outcome = !result ? "" : ` → ${result.isError ? "failed: " : ""}${oneLineCut(result.content, 90) || "(empty)"}`;
-  return `${name}${arg ? `(${oneLineCut(arg, 80)})` : ""}${outcome}`;
+  const [asks, says] = plan ? [600, 400] : [80, 90];
+  const said = plan ? result?.content.replace(/<\/?external_data[^>]*>/g, "") : result?.content;
+  const outcome = !result ? "" : ` → ${result.isError ? "failed: " : ""}${oneLineCut(said ?? "", says) || "(empty)"}`;
+  return `${name}${arg ? `(${oneLineCut(arg, asks)})` : ""}${outcome}`;
 }
 
 const oneLineCut = (text: string, max: number) => cutText(text.replace(/\s+/g, " ").trim(), max);
