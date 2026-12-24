@@ -67,7 +67,7 @@ export function roots(): (Document | ShadowRoot)[] {
   for (const root of found) {
     for (const el of root.querySelectorAll("*")) {
       const inner = el.shadowRoot;
-      if (inner && !el.closest(`${SECRET},[hidden],[inert],[aria-hidden="true"]`)) found.push(inner);
+      if (inner && !el.closest(`${SECRET},${HIDES}`)) found.push(inner);
     }
   }
   return found;
@@ -109,11 +109,15 @@ const NAMESAKES = 6;
 /** With more buttons than this a group is a gallery, whose items bring what they show, and not one setting. */
 const CHOICES = 12;
 
+/** What a page says of a part that isn't to be used. */
+export const HIDES = '[hidden],[inert],[aria-hidden="true"]';
+
 /**
  * One look at the page. What it learns of an element (seen, named, private) holds for this look only, so a page of
  * thousands of nodes asks the browser for each once. `closed`: what nobody sees counts too, as what a menu holds.
+ * `under`: parts that count as they are though a menu lies over them.
  */
-export function look(closed = false) {
+export function look(closed = false, under: Element[] = []) {
   const seen = new Map<Element, boolean>();
   const names = new Map<Element, string>();
   const forms = new Map<HTMLFormElement, boolean>();
@@ -126,7 +130,8 @@ export function look(closed = false) {
   function visible(el: HTMLElement): boolean {
     const known = seen.get(el);
     if (known !== undefined) return known;
-    const is = el.isConnected && (closed || (!el.closest('[hidden],[inert],[aria-hidden="true"]') && rendered(el)));
+    const hidden = el.closest(HIDES);
+    const is = el.isConnected && (closed || ((!hidden || under.includes(hidden)) && rendered(el)));
     seen.set(el, is);
     return is;
   }
@@ -468,12 +473,26 @@ export function buttonsFor(page: Look, setting: string, value: string) {
   return all.filter((el) => isIt(page.group(el)?.name) || heads(el));
 }
 
+/** A name as a picture shows a long one, with only its beginning: `Reserve pelo s…`. */
+const CUT = /^(.{3,}?)\s*(?:…|\.{3})$/;
 /** The controls a name fits for this action. `tab "Audio"`: as the page's list writes one, its kind before its name. */
 export function named(page: Look, action: BrowserAction, name: string): HTMLElement[] {
   const [, kind, quoted, bare] = /^([a-z]+) (?:"(.+)"|(.+))$/.exec(name.trim()) ?? [];
-  const found = quoted ? [] : called(page, action, name);
   const own = quoted ?? bare;
-  return found.length || !own ? found : called(page, action, own, (el) => page.kind(el) === kind);
+  const isKind = (el: HTMLElement) => page.kind(el) === kind;
+  const begins = (el: HTMLElement, by: string) => plain(page.label(el)).startsWith(plain(by));
+  const [cut, ownCut] = [name.trim(), own ?? ""].map((said) => CUT.exec(said)?.[1]);
+  const ways = [
+    () => (quoted ? [] : called(page, action, name)),
+    () => (own ? called(page, action, own, isKind) : []),
+    () => (cut && !quoted ? called(page, action, cut, (el) => begins(el, cut)) : []),
+    () => (ownCut ? called(page, action, ownCut, (el) => isKind(el) && begins(el, ownCut)) : []),
+  ];
+  for (const way of ways) {
+    const found = way();
+    if (found.length) return found;
+  }
+  return [];
 }
 
 /** The same words first, else the ones that hold them. */
