@@ -93,6 +93,11 @@ public class AppPerfModule: Module {
       DispatchQueue.main.async { SkyClock.shared.blow(blowing) }
     }
 
+    // UIKit loads its haptics at the first one asked of it, on the main thread, and what that touch moves waits.
+    Function("warmHaptics") {
+      DispatchQueue.main.async { UISelectionFeedbackGenerator().prepare() }
+    }
+
     View(StaticAvatarView.self) {
       Prop("avatarKey") { (view, key: String) in
         view.setAvatarKey(key)

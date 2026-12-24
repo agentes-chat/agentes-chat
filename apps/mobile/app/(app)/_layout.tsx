@@ -30,6 +30,7 @@ import { useVaultEvents } from "@/features/vault/live";
 import { useVoiceOutbox } from "@/features/voice/useVoiceOutbox";
 import { useWatchLink } from "@/features/watch/link";
 import { afterLaunch } from "@/lib/after-launch";
+import { warmHaptics } from "@/lib/app-perf";
 import { hydrateSavedChat } from "@/lib/snapshot";
 import { useSounds } from "@/lib/sounds";
 import { useOrg, useOrgGate } from "@/providers/org";
@@ -177,6 +178,8 @@ function AfterLaunchWork() {
   const saved = useCallback((channelId: string) => hydrateSavedChat(orgId, channelId), [orgId]);
   useReadAhead(orgId, { saved, whenFree });
   useEffect(() => afterLaunch(warmChatScreen), []);
+  // On the main thread for a moment: never with something moving under a finger.
+  useEffect(() => whenFree(warmHaptics), []);
   return null;
 }
 

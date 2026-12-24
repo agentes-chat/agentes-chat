@@ -15,6 +15,8 @@ interface AppPerfNativeModule {
   keepPixels?(key: string, columns: number, cells: Uint8Array): boolean;
   ditherPixels?(key: string, columns: number, lines: Float32Array, tones: Uint8Array, wave: number): boolean;
   blowSky?(blowing: boolean): void;
+  /** The iPhone alone. */
+  warmHaptics?(): void;
 }
 
 const native = requireOptionalNativeModule<AppPerfNativeModule>("AppPerf");
@@ -104,6 +106,14 @@ export function ditherPixels(
 /** The wind: everything that goes by in the sky speeds up while it blows (a pull that is loading). */
 export function blowSky(blowing: boolean): void {
   native?.blowSky?.(blowing);
+}
+
+/**
+ * Has the iPhone load its haptics ahead of the first one. It loads them on the main thread, and the first touch felt
+ * after a launch paid for it: a filter's plate stood still for a quarter of a second or more before it moved.
+ */
+export function warmHaptics(): void {
+  native?.warmHaptics?.();
 }
 
 /** Whether Android draws a still picture from its numbers by itself (`drawNativeAvatar`). */
