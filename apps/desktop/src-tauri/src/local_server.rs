@@ -130,6 +130,11 @@ impl Folder {
     fn page(&self) -> Option<PathBuf> {
         current_version(self).map(|v| self.copy(&v).join("web").join("index.html"))
     }
+    /// The web pages of the copies of the server there, the one that ran last included.
+    fn pages(&self) -> Vec<PathBuf> {
+        let Ok(copies) = fs::read_dir(self.apps()) else { return Vec::new() };
+        copies.flatten().map(|copy| copy.path().join("web").join("index.html")).collect()
+    }
     /// The server's entry in a version's copy (`scripts/native-package.ts`).
     pub fn entry(&self, version: &str) -> PathBuf {
         self.copy(version).join("server").join("native.js")
@@ -1134,9 +1139,10 @@ fn new_folder(app: &AppHandle) -> Option<PathBuf> {
 
 /// Whether the folder holds another app's data, which nothing here opens until the person says to use it.
 fn others(app: &AppHandle, folder: &Folder) -> bool {
+    let id = &app.config().identifier;
     !app.state::<LocalServer>().keep.load(SeqCst)
         && folder.db().is_dir()
-        && crate::ownership::others_server(&folder.0, &folder.env(), folder.page().as_deref(), &app.config().identifier)
+        && crate::ownership::others_server(&folder.0, &folder.env(), folder.page().as_deref(), &folder.pages(), id)
 }
 
 /// The app's version of the server in the folder, which is this app's from here on. Data another app left, and the

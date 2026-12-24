@@ -4,12 +4,12 @@
 //! it: this app opens what is its own, and asks before it opens the rest (ADR 0066 §9).
 //!
 //! What this app makes from now on carries its identifier (`STAMP`). For what was made before there was a stamp, the
-//! folder's own files tell: the `.env` names the app that wrote it, and the copy of the server that ran last carries
-//! that app's web page.
+//! folder's own files tell: the `.env` names the app that wrote it, and each copy of the server kept there carries its
+//! app's web page.
 
 use std::fs;
 use std::io::{self, Read};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// The identifier of the app that made the folder.
 const STAMP: &str = "made-by";
@@ -51,16 +51,24 @@ fn page_title(html: &str) -> Option<&str> {
     (!title.is_empty()).then_some(title)
 }
 
+/// Whether the page at `path` is another app's; one that isn't there or has no title says nothing.
+fn others_page(path: &Path) -> bool {
+    head(path).as_deref().and_then(page_title).is_some_and(|title| !title.starts_with(NAME))
+}
+
 /// Whether the server's data folder is another app's, seen from the app `id`. `env`: its settings. `page`: the web page
 /// of the copy of the server it ran last. That copy comes first: an app that took over a folder made by this one ran it
-/// with its own.
-pub fn others_server(folder: &Path, env: &Path, page: Option<&Path>, id: &str) -> bool {
-    let page = page.and_then(head);
-    if page.as_deref().and_then(page_title).is_some_and(|title| !title.starts_with(NAME)) {
+/// with its own. `before`: the pages of the other copies there. This app opened such data before it could tell, and
+/// kept that app's copy as its previous one; the `.env` may still say `NAME`, from an app that didn't change that line.
+pub fn others_server(folder: &Path, env: &Path, page: Option<&Path>, before: &[PathBuf], id: &str) -> bool {
+    if page.is_some_and(others_page) {
         return true;
     }
     if let Some(app) = stamped(folder) {
         return app != id;
+    }
+    if before.iter().any(|page| others_page(page)) {
+        return true;
     }
     head(env).as_deref().and_then(env_app).is_some_and(|app| app != NAME)
 }
@@ -77,7 +85,6 @@ pub fn own_home(dir: &Path, server: Option<&str>, servers: &[String], id: &str) 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
 
     const ID: &str = "chat.agentes.desktop";
 
@@ -94,7 +101,7 @@ mod tests {
             Data(dir)
         }
         fn others(&self) -> bool {
-            others_server(&self.0, &self.0.join(".env"), Some(&self.0.join("index.html")), ID)
+            others_server(&self.0, &self.0.join(".env"), Some(&self.0.join("index.html")), &[self.0.join("before.html")], ID)
         }
     }
 
@@ -109,6 +116,15 @@ mod tests {
         assert!(Data::new("left", "Acme", "Acme").others());
         assert!(Data::new("adopted", "Acme", "agentes.chat").others(), "this app ran it before it could tell");
         assert!(Data::new("took-over", "agentes.chat", "Acme").others(), "made here, then run by the other app");
+    }
+
+    #[test]
+    fn data_opened_here_before_this_app_could_tell_is_asked_about_once() {
+        let data = Data::new("opened", "agentes.chat", "agentes.chat · Your team and your agents");
+        fs::write(data.0.join("before.html"), "<title>Acme</title>").unwrap();
+        assert!(data.others());
+        stamp(&data.0, ID).unwrap();
+        assert!(!data.others(), "the person said to use it");
     }
 
     #[test]
