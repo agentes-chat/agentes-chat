@@ -421,6 +421,11 @@ export interface ListedFor {
 /** Supplies tools for a run. The gateway filters them by the agent's scopes. */
 export interface ToolSource {
   readonly name: string;
+  /**
+   * The names of tools that this source alone gives: a call of one asks this source and no other, where listing asks
+   * them all. For a tool that is called many times in a row and whose agent waits on each.
+   */
+  readonly serves?: readonly string[];
   /** `run`: unset only where the gateway reads no authority (an approved action's call). */
   tools(ctx: ToolContext, run?: ListedFor): Promise<ToolDefinition[]>;
 }

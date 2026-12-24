@@ -880,7 +880,12 @@ export function createToolGateway(deps: {
    * Every source's tools, by name. `authority`: who is behind the run, as this listing or call reads it anyway, handed
    * to the sources (`ListedFor`) so none reads the run again. `claimed`: the run itself, when the caller just read it.
    */
-  async function allTools(ctx: ToolContext, authority?: Promise<RunAuthority | null>, claimed?: RunRow) {
+  async function allTools(
+    ctx: ToolContext,
+    authority?: Promise<RunAuthority | null>,
+    claimed?: RunRow,
+    sources = deps.sources,
+  ) {
     const byName = new Map<string, ToolDefinition>();
     let mission: ReturnType<typeof missionOfRun> | undefined;
     let sandbox: ReturnType<typeof getSandboxSettings> | undefined;
@@ -914,7 +919,7 @@ export function createToolGateway(deps: {
     };
     const [agent, lists] = await Promise.all([
       getAgentCached(ctx.db, ctx.orgId, ctx.agentId),
-      Promise.all(deps.sources.map(timed)),
+      Promise.all(sources.map(timed)),
     ]);
     const rightHand = isRightHand(agent);
     for (const list of lists) {
@@ -939,6 +944,13 @@ export function createToolGateway(deps: {
       }
     }
     return byName;
+  }
+
+  /** What a call of `name` is looked up in: the source that alone gives it, or all of them when it doesn't now. */
+  async function toolsFor(name: string, ctx: ToolContext, authority: Promise<RunAuthority | null>) {
+    const its = deps.sources.filter((source) => source.serves?.includes(name));
+    const found = its.length ? await allTools(ctx, authority, ctx.readRun, its) : undefined;
+    return found?.has(name) ? found : allTools(ctx, authority, ctx.readRun);
   }
 
   /**
@@ -1742,7 +1754,7 @@ export function createToolGateway(deps: {
       // for the sources too.
       const behind = authorityOf(ctx);
       const [all, authority, [level, rules], sealed] = await Promise.all([
-        allTools(ctx, behind, ctx.readRun),
+        toolsFor(raw.name, ctx, behind),
         behind,
         levelAndWholeToolRules(ctx, ctx.runId !== ""),
         ctx.runId ? runConfidentiality(ctx.db, ctx.orgId, ctx.runId) : null,

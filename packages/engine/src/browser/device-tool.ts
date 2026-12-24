@@ -117,6 +117,7 @@ export function createPersonalBrowserToolSource(options: {
   const { judge, finds } = options;
   return {
     name: "personal-browser",
+    serves: [PERSONAL_BROWSER],
     async tools(ctx) {
       const found = await browsersForRun(ctx.db, ctx);
       const foundAt = Date.now();
