@@ -226,3 +226,12 @@ test("what an agent may spend is set only by who manages it, not by who else edi
   expect(await budget(true)).toBe(true);
   expect(await budget(false)).toBe(false);
 });
+
+test("what it did leads to its audit log only for who may read one", async () => {
+  const did = <AgentProfileScreen id={ADA_ID} view="did" />;
+  await show(did, { state: as("view_audit") });
+  await press("See what Ada did");
+  expect(phone.opened).toEqual([{ pathname: "/settings/audit", params: { agent: ADA_ID } }]);
+  await show(did, { state: as() });
+  expect(words()).not.toContain("See what Ada did");
+});

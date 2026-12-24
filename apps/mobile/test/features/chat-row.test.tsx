@@ -306,6 +306,21 @@ describe("a finger on a message", () => {
     }
   });
 
+  test("behind More, an agent's reply says what it spent and who paid", async () => {
+    const state = seedState();
+    const paidBy = { plan: "Claude · Max", owner: "João" };
+    const usage = { model: "claude-sonnet-5-5", inputTokens: 1000, outputTokens: 240, paidBy };
+    state.messages = [message({ body: "done", author: { type: "agent", id: ADA_ID }, usage } as never)];
+    await openChat({ state, over: <HoldMenu /> });
+    await act(async () => holdOf(said("done"))?.onActivate({ absoluteX: 0, absoluteY: 0 }));
+    await pass();
+    await act(async () => layOut(sized(toPress("Close")), { width: 390, height: 844 }));
+    await pass();
+    await act(async () => layOut(sized(toPress("Reply")), { width: 250, height: 300 }));
+    await press("More");
+    expect(words()).toMatch(/1,240 tokens · Claude · Max · João's account/);
+  });
+
   test("slid onto an action, the finger picks it as it lifts, not as a call coming in takes it away", async () => {
     const state = seedState();
     state.messages = [message({ body: "words of João" })];
@@ -426,7 +441,7 @@ describe("a finger on a message", () => {
 
   test.each([
     ["Message pinned", true],
-    ["That didn't work", false],
+    ["Something went wrong", false],
   ])("a pin's answer is said after the menu is gone: %s; its mark stays only with a yes", async (says, yes) => {
     const state = seedState();
     state.messages = [message({ body: "words of João" })];

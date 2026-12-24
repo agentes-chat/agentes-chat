@@ -16,6 +16,7 @@ import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  confirmAction,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
@@ -27,7 +28,8 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
-import { confirmAction, moreAction, ReadOnlyNote, SettingsPage, useUnsavedGuard } from "../settings/parts";
+import { AppOnlyRepos } from "../connectors/AppOnlyRepos";
+import { Gap, moreAction, ReadOnlyNote, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
@@ -57,7 +59,7 @@ export function WikiGitSyncScreen() {
   if (config.isError && !config.data)
     return (
       <SettingsPage title={title}>
-        <LoadFailed onRetry={() => void config.refetch()} />
+        <LoadFailed error={config.error} onRetry={() => void config.refetch()} />
       </SettingsPage>
     );
   const submit = (command: WikiGitAction) =>
@@ -116,7 +118,7 @@ function Setup({ orgId, busy, submit }: Controls & { orgId: string }) {
   if (form.connections.isError)
     return (
       <SettingsPage title={title}>
-        <LoadFailed onRetry={() => void form.connections.refetch()} />
+        <LoadFailed error={form.connections.error} onRetry={() => void form.connections.refetch()} />
       </SettingsPage>
     );
   if (!form.accounts.length)
@@ -213,7 +215,8 @@ function Setup({ orgId, busy, submit }: Controls & { orgId: string }) {
           {form.listing.isFetching ? t("common.loading") : t("wiki.gitSync.repositoryExample")}
         </GroupedFooter>
       )}
-      <GroupedHeader>{t("wiki.gitSync.repository")}</GroupedHeader>
+      {form.account?.connector === "github" ? <AppOnlyRepos /> : null}
+      <Gap />
       <GroupedList>
         <GroupedTextField
           label={t("wiki.gitSync.branch")}
@@ -277,7 +280,6 @@ function Status({
             title: t("wiki.gitSync.disconnect"),
             text: t("wiki.gitSync.disconnectHint"),
             action: t("wiki.gitSync.disconnect"),
-            cancel: t("common.cancel"),
             onConfirm: () => submit({ type: "disconnect" }),
           }),
       },
@@ -367,7 +369,11 @@ function Review({ orgId, id, ...controls }: ReviewControls & { orgId: string; id
   if (!detail.data)
     return (
       <SettingsPage title={t("wiki.gitSync.resolve")} action={{ label: t("common.back"), onPress: controls.back }}>
-        {detail.isError ? <LoadFailed onRetry={() => void detail.refetch()} /> : <SkeletonList rows={3} />}
+        {detail.isError ? (
+          <LoadFailed error={detail.error} onRetry={() => void detail.refetch()} />
+        ) : (
+          <SkeletonList rows={3} />
+        )}
       </SettingsPage>
     );
   return <Resolve conflict={detail.data} {...controls} />;
@@ -384,7 +390,6 @@ function Resolve({ conflict, busy, submit, back }: ReviewControls & { conflict: 
       ? confirmAction({
           title: t("common.discardChanges"),
           action: t("common.discard"),
-          cancel: t("common.keepEditing"),
           onConfirm: back,
         })
       : back();
@@ -409,7 +414,6 @@ function Resolve({ conflict, busy, submit, back }: ReviewControls & { conflict: 
         title: t("wiki.gitSync.acceptDeletion"),
         text: conflict.path,
         action: t("wiki.gitSync.acceptDeletion"),
-        cancel: t("common.cancel"),
         onConfirm: send,
       });
     else send();

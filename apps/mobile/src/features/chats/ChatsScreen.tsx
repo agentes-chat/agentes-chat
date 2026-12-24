@@ -35,13 +35,11 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useFieldGlass } from "@/ui/useFieldSurface";
-import { LiveCallNotices } from "../calls/entry";
 import { useRowMenus } from "../channel-sectors/menus";
 import { betweenGestures, prepareRecent, prepareScreen } from "../chat/prepare-screen";
 import { useRowMyHandle, useRowNamesComputers } from "../chat/row-data";
 import { useRowEnv } from "../chat/row-env";
 import { whenIdle } from "../chat/screen/reach";
-import { SetupNotice } from "../computer/SetupWait";
 import { foldClock, useTellsDrawn } from "../launch/fold";
 import { LOGO_LOOK, pageAt } from "../launch/logic";
 import { chatHref } from "../links/logic";
@@ -49,7 +47,6 @@ import { useOpenStart } from "../me/useStart";
 import { useMenuFrame } from "../menu/PullToMenu";
 import { WorkspaceTitle } from "../menu/WorkspaceTitle";
 import { useOpenDm } from "../new/useOpenDm";
-import { OutageNotices } from "../outages/OutageNotice";
 import { useMachineOutages } from "../outages/queries";
 import { RightHandAsk } from "../right-hand/Pin";
 import { teamArrivals } from "../right-hand/team-arrivals";
@@ -64,10 +61,10 @@ import { useUnanswered } from "../shared/unanswered";
 import { alongInAccessory } from "../work-along/logic";
 import { useHasWorkAlong } from "../work-along/WorkAlong";
 import { ChatsSplit, OpenFirstChat, SplitHandoff } from "./ChatsSplit";
-import { ConfirmEmailNotice } from "./ConfirmEmailNotice";
 import { DeletingNotice } from "./DeletingNotice";
 import { filterCounts, filterRows, type ListFilter } from "./filter";
 import { FirstAgentEmpty, Greeting } from "./Greeting";
+import { HomeNotices } from "./HomeNotices";
 import { HomeRow } from "./HomeRow";
 import {
   CollapsibleSection,
@@ -83,7 +80,6 @@ import { HomeSky, HomeSkyBar } from "./HomeSky";
 import { HomeWidgets } from "./HomeWidgets";
 import { type HidablePart, type HomePart, LAST_PART, setShown, shows } from "./home-layout";
 import { holdChatsHome } from "./home-push";
-import { InvitedNotice } from "./InvitedNotice";
 import { ListFilters, NoneLeft } from "./ListFilters";
 import {
   agentStarters,
@@ -652,17 +648,7 @@ function Home() {
       />
       {opener ? <OpenFirstChat channelId={first?.channelId ?? null} threadId={first?.threadId ?? null} /> : null}
       {/* Being deleted, its line comes first and alone: its work stopped, nothing else is news (ADR 0088 §7). */}
-      {org?.deletion ? (
-        <DeletingNotice />
-      ) : (
-        <>
-          <ConfirmEmailNotice />
-          <InvitedNotice />
-          <LiveCallNotices />
-          <SetupNotice />
-          <OutageNotices />
-        </>
-      )}
+      {org?.deletion ? <DeletingNotice /> : <HomeNotices />}
       {old ? <HomeServerNotice retry={list.refetch} /> : null}
       {/* One box for the stand-ins and the rows that take their place: the stand-ins fade over the rows as they land.
           A notice that comes or goes over it moves it there, instead of a jump as tall as the notice. */}

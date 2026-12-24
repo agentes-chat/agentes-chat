@@ -49,7 +49,7 @@ export function useAppLevels(agent: Agent | undefined, access: AgentAccess | und
                 ? t("agentPage.overview.builtinSaved", agentGrammar(name))
                 : t(`agentPage.overview.appsNow.${next}`, { agent: name, name: label }),
             agentId: agent.id,
-            action: { label: t("agentPage.undo"), onPress: () => quick.undo.mutate(before, { onError: failed }) },
+            action: { label: t("agentPage.undo"), onPress: () => void quick.undo.mutateAsync(before).catch(failed) },
           }),
         onError: failed,
       },

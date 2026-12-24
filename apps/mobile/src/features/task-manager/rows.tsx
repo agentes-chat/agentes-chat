@@ -33,8 +33,10 @@ import {
   PixelFail,
   PixelOrbit,
   PixelStopped,
+  Pressable,
   RowPressable,
   SectionHeader,
+  slopOf,
   Text,
   type TextTone,
   textLineOf,
@@ -234,17 +236,14 @@ function BusyLine({ computer }: { computer: ComputerSummary }) {
   const c = useColors();
   const openQueue = useOpenQueue();
   return (
-    <Text variant="small" tone="muted" style={[LIST_PREVIEW, styles.why]}>
-      {t("mobile.taskManager.computerBusy", { name: computer.name })}{" "}
-      <Text
-        variant="small"
-        onPress={() => openQueue(computer.id)}
-        accessibilityRole="link"
-        style={[styles.semibold, { color: c.agent }]}
-      >
-        {t("taskManager.queue.see")}
+    <Pressable onPress={() => openQueue(computer.id)} accessibilityRole="link" hitSlop={slopOf(26)}>
+      <Text variant="small" tone="muted" style={[LIST_PREVIEW, styles.why]}>
+        {t("mobile.taskManager.computerBusy", { name: computer.name })}{" "}
+        <Text variant="small" style={[styles.semibold, { color: c.agent }]}>
+          {t("taskManager.queue.see")}
+        </Text>
       </Text>
-    </Text>
+    </Pressable>
   );
 }
 

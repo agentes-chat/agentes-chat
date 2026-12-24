@@ -100,6 +100,13 @@ test("Portuguese spells it e-mail", () => {
   expect(trees.flatMap((tree) => unplainLeaves(tree, EMAIL_WITHOUT_HYPHEN))).toEqual([]);
 });
 
+test("no error sends to refresh a page: the phone has none", () => {
+  const { errors } = resources.en.translation;
+  const said = entries(errors).filter(([, text]) => /\brefresh|\breload/i.test(String(text)));
+  // The roles' order alone, which the phone says itself beside a Reload of its own (`mobile.roles.orderChanged`).
+  expect(said.map(([key]) => key)).toEqual(["role.orderIncomplete"]);
+});
+
 test("every command, path and setting the phone shows is code", () => {
   const trees = [featureKeysEn, featureKeysPtBR, mobileEn, mobilePtBR, nativeEn, nativePtBR];
   expect(trees.flatMap((tree) => uncodedCommands(tree))).toEqual([]);

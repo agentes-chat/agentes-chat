@@ -95,7 +95,6 @@ export function HostComputerOff() {
             <GroupedRow
               icon="play"
               label={t("machines.host.use")}
-              labelLines={2}
               disabled={turnOn.isPending}
               onPress={() =>
                 turnOn.mutate(undefined, {
@@ -150,7 +149,7 @@ export function AgentComputers() {
       {agents.isLoading || machines.isLoading ? (
         <SkeletonList rows={3} />
       ) : agents.isError && !agents.data ? (
-        <LoadFailed onRetry={() => void agents.refetch()} />
+        <LoadFailed error={agents.error} onRetry={() => void agents.refetch()} />
       ) : list.length === 0 ? (
         <GroupedFooter>{t("computers.agents.empty")}</GroupedFooter>
       ) : (
@@ -213,7 +212,7 @@ export function AgentComputerScreen({ agentId }: { agentId: string }) {
         {agents.isLoading ? (
           <SkeletonList rows={3} />
         ) : agents.isError ? (
-          <LoadFailed onRetry={() => void agents.refetch()} />
+          <LoadFailed error={agents.error} onRetry={() => void agents.refetch()} />
         ) : (
           <EmptyState size="inline" title={t("common.gone")} />
         )}

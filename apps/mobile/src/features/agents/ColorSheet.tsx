@@ -7,7 +7,7 @@ import { StyleSheet, TextInput, View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import { Button, fieldText, Sheet } from "@/ui";
+import { Button, fieldText, Sheet, TOUCH } from "@/ui";
 import { useColors } from "../shared/hooks";
 import { SheetTitle } from "../shared/PromptForm";
 import { hsvRgb, rgbHex, tileOf } from "./color-pick";
@@ -37,20 +37,19 @@ export function ColorSheet({
   open,
   value,
   onChange,
+  onUse,
   onClose,
   title,
-  done: doneLabel,
-  onDone,
 }: {
   open: boolean;
   value: string;
-  onChange: (hex: `#${string}`) => void;
+  /** Each color as it is let go of, for a form that draws it under the sheet. */
+  onChange?: (hex: `#${string}`) => void;
+  /** The color shown when "Use this color" is pressed. Closing the sheet any other way says nothing. */
+  onUse?: (hex: `#${string}`) => void;
   onClose: () => void;
-  /** Its title and button; the agent's custom color's by default. */
+  /** The agent's custom color's by default. */
   title?: string;
-  done?: string;
-  /** Called with the color on the button instead of `onChange`: for a color only kept when it is pressed. */
-  onDone?: (hex: `#${string}`) => void;
 }) {
   const { t } = useTranslation();
   const c = useColors();
@@ -72,7 +71,7 @@ export function ColorSheet({
     setHsv([nh, ns, nv]);
     const out = hsvToHex(nh, ns, nv);
     setText(out);
-    onChange(out as `#${string}`);
+    onChange?.(out as `#${string}`);
   };
   /** A color chosen at once (a screen reader's step): the thumbs move to it, and it is chosen as a release is. */
   const set = (next: [number, number, number]) => {
@@ -150,7 +149,8 @@ export function ColorSheet({
 
   // Applied even untouched: the color shown is the color chosen.
   const done = () => {
-    (onDone ?? onChange)(hex as `#${string}`);
+    onChange?.(hex as `#${string}`);
+    onUse?.(hex as `#${string}`);
     onClose();
   };
 
@@ -226,7 +226,7 @@ export function ColorSheet({
                 sat.set(typed[1]);
                 val.set(typed[2]);
                 setHsv(typed);
-                onChange(next.toLowerCase() as `#${string}`);
+                onChange?.(next.toLowerCase() as `#${string}`);
               }
             }}
             onEndEditing={() => setText(hex)}
@@ -238,11 +238,14 @@ export function ColorSheet({
             style={[styles.hex, fieldText("body"), { backgroundColor: c.raised, color: c.ink, borderColor: c.line }]}
           />
         </View>
-        <Button variant="primary" wide label={doneLabel ?? t("look.useColor")} onPress={done} />
+        <Button variant="primary" wide label={t("look.useColor")} onPress={done} />
       </View>
     </Sheet>
   );
 }
+
+const BAR = 16;
+const BAR_ROOM = (TOUCH - BAR) / 2;
 
 const styles = StyleSheet.create({
   // The sheet already gives its 18 pt sides: the color sheet's title and area line up with every other sheet's.
@@ -263,10 +266,10 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
     shadowOffset: { width: 0, height: 1 },
   },
-  // Centred on the 16 pt bar.
-  hueThumb: { top: -3 },
-  bar: { height: 16, justifyContent: "center" },
-  barTrack: { borderRadius: 999 },
+  hueThumb: { top: (TOUCH - THUMB) / 2 },
+  // A finger's target around the track, over the sheet's gaps above and below it: the track stands where a bar would.
+  bar: { height: TOUCH, marginVertical: -BAR_ROOM },
+  barTrack: { top: BAR_ROOM, bottom: BAR_ROOM, borderRadius: 999 },
   foot: { flexDirection: "row", alignItems: "center", gap: 12 },
   tile: { width: TILE, height: TILE },
   hex: { flex: 1, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14, paddingVertical: 12 },

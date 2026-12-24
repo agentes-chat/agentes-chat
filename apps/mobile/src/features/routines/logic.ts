@@ -18,8 +18,9 @@ import { createsRoutinesFor } from "@agenteschat/client/lib/audience";
 import { githubFilterOf, isGitHubPrEvent, sameGitHubFilter } from "@agenteschat/client/lib/routine-github";
 import { doneByScript, habitShown } from "@agenteschat/client/lib/routine-script";
 import {
-  hasFired,
+  isDoneOnce,
   isEventDriven,
+  isPaused,
   isRunning,
   pausedFix,
   type RoutineFix,
@@ -33,7 +34,10 @@ import { defaultRule, fromApiRule, onceAt, onceRule, type RecurrenceRule, toApiR
 export { scriptChoices } from "@agenteschat/client/lib/routine-script";
 export {
   hasFired,
+  isAtWork,
+  isDoneOnce,
   isEventDriven,
+  isPaused,
   isRunning,
   type NextLine,
   nextLine,
@@ -64,13 +68,6 @@ export const mailTrouble = (r: Pick<Routine, "trigger">) =>
   (r.trigger.type === "email" || r.trigger.type === "connector") && r.trigger.status && r.trigger.status !== "active"
     ? r.trigger.status
     : null;
-/** A run of it is at work: working, waiting for a person or its computer, or paused near its plan's limit. */
-export const isAtWork = (r: Pick<Routine, "state">) =>
-  isRunning(r) || r.state === "waiting_person" || r.state === "waiting_computer" || r.state === "usage_paused";
-/** A one-off that fired and whose run ended: shown muted, under "Concluídos" (while its run works, it is live). */
-export const isDoneOnce = (r: Pick<Routine, "trigger" | "active" | "state">) => hasFired(r) && !isAtWork(r);
-/** Paused: inactive and not a one-off (a fired one-off is done, or live while its run works). */
-export const isPaused = (r: Pick<Routine, "trigger" | "active">) => !r.active && r.trigger.type !== "once";
 /** A plain reminder from the chat: the agent's own message at a time, no run (nothing to run or stop). */
 export const isReminder = (r: Pick<Routine, "target">) =>
   r.target.type === "conversation" && r.target.reminder === true;

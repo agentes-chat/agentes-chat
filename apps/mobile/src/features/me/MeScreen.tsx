@@ -25,6 +25,7 @@ import { useStageScroll } from "@/features/preview/stage";
 import { useOrg } from "@/providers/org";
 import { WorkspaceSky } from "@/sky/Sky";
 import {
+  confirmAction,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
@@ -43,7 +44,7 @@ import { ROW_TILE } from "@/ui/IconTile";
 import { router } from "@/ui/navigation";
 import { useReadableSide } from "@/ui/pane";
 import { openPage } from "../ai/parts";
-import { confirmAction, Uploading } from "../settings/parts";
+import { Uploading } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
 import { useColors, useDirectory, useMeId, useOwnsAgent } from "../shared/hooks";
 import { FocusLive, goBack, MentionCount, PushedHeader, UnreadDot } from "../shared/parts";
@@ -262,7 +263,13 @@ function MePage() {
     ),
     // The same screens Settings opens, with Settings' icons.
     members: (
-      <GroupedRow key="members" icon="members" label={t("members.title")} chevron onPress={() => open("/me/members")} />
+      <GroupedRow
+        key="members"
+        icon="members"
+        label={t("settings.section.membersPersonal")}
+        chevron
+        onPress={() => open("/me/members")}
+      />
     ),
     // The app store (ADR 0016 addendum of 2026-12-13), as the web's sidebar row under the inbox: Apps, what is
     // connected, is in Settings and one tap inside the store.
@@ -385,7 +392,6 @@ function MePage() {
       title: t("mobile.me.signOutConfirm"),
       text: t("mobile.me.signOutConfirmText"),
       action: t("mobile.me.signOut"),
-      cancel: t("mobile.common.cancel"),
       onConfirm: () => {
         goBack();
         void signOut();

@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
 import { GroupedFooter, GroupedList, GroupedRow, SheetScreen } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SheetHeader } from "../new/parts";
+import { Gap } from "../settings/parts";
 import { goBack } from "../shared/parts";
 import { useOpenWorkspaceRow, useWorkspacesAcross, WorkspaceGroups } from "./WorkspacesPages";
 
@@ -20,7 +20,7 @@ export function WorkspacesSheet() {
     <SheetScreen>
       <SheetHeader title={t("mobile.me.workspaces")} />
       <WorkspaceGroups groups={groups} onOpen={open} />
-      <View style={styles.gap} />
+      <Gap />
       <GroupedList>
         <GroupedRow
           icon="plus"
@@ -37,7 +37,3 @@ export function WorkspacesSheet() {
     </SheetScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  gap: { height: 16 },
-});

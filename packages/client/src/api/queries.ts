@@ -9532,11 +9532,11 @@ export function useSetSidebarView(orgId: string) {
       if (qc.isMutating({ mutationKey }) <= 1) qc.setQueryData(key, view);
     },
   });
-  return (change: (now: SidebarView) => SidebarView) => {
+  return (change: (now: SidebarView) => SidebarView, onError: (error: unknown) => void = () => {}) => {
     void qc.cancelQueries({ queryKey: key });
     const next = change(qc.getQueryData<SidebarView>(key) ?? SIDEBAR_VIEW_DEFAULT);
     qc.setQueryData(key, next);
-    save.mutate(next);
+    save.mutateAsync(next).catch(onError);
   };
 }
 

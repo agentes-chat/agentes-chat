@@ -4,8 +4,10 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
-import { GroupedList, GroupedRow, SCREEN_X, Text, useToast } from "@/ui";
+import { confirmAction, GroupedList, GroupedRow, SCREEN_X, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
+import { useFileActions } from "../files/actions";
+import { type FileRuns, fileMenuOf } from "../files/logic";
 import { shareFile } from "../files/source";
 import { useOrgId } from "../shared/hooks";
 import { pickOne, showActionSheet } from "../shared/PickerSheet";
@@ -39,6 +41,7 @@ export function useFolderActions() {
   const qc = useQueryClient();
   const folders = useDriveFolders(orgId);
   const arrange = useDriveArrange(orgId);
+  const files = useFileActions(undefined);
   const all = folders.data ?? [];
   const failed = (e: unknown) => toast({ title: errorText(t, e), icon: "x" });
 
@@ -106,12 +109,6 @@ export function useFolderActions() {
   };
 
   const deleteFolder = async (f: DriveFolder) => {
-    const sure = await pickOne({
-      title: t("drive.deleteFolderTitle", { name: f.name }),
-      note: t("drive.deleteFolderBody"),
-      options: [{ key: "delete", label: t("drive.deleteFolder"), destructive: true }],
-    });
-    if (sure !== "delete") return;
     try {
       const r = await arrange.deleteFolder.mutateAsync(f.id);
       toast({
@@ -128,17 +125,22 @@ export function useFolderActions() {
     }
   };
 
-  const deleteFile = async (a: Artifact) => {
-    const sure = await pickOne({
-      title: t("artifacts.deleteTitle", { title: a.title }),
-      note: t("artifacts.deleteBody"),
-      options: [{ key: "delete", label: t("artifacts.deleteConfirm"), destructive: true }],
-    });
-    if (sure !== "delete") return;
+  const deleteFile = async (a: Artifact, onDeleted?: () => void) => {
     try {
       await api.artifacts.remove(orgId, a.id);
       void qc.invalidateQueries({ queryKey: keys.artifacts(orgId) });
-      toast({ title: t("artifacts.deleted"), icon: "check" });
+      toast({
+        title: t("artifacts.deleted"),
+        icon: "check",
+        action: {
+          label: t("channelCategories.undo"),
+          onPress: () =>
+            void api.artifacts
+              .restore(orgId, a.id)
+              .then(() => qc.invalidateQueries({ queryKey: keys.artifacts(orgId) }), failed),
+        },
+      });
+      onDeleted?.();
     } catch (e) {
       failed(e);
     }
@@ -158,6 +160,22 @@ export function useFolderActions() {
       arrange.rename.mutateAsync({ id: a.id, title }),
     );
 
+  /** What changes a file, by who may: a new name, another folder, the trash (`onDeleted`, once it is there). */
+  const fileRuns = (a: Artifact, may: boolean, onDeleted?: () => void): FileRuns => ({
+    ...(may ? { rename: () => renameFile(a), move: () => void moveFile(a) } : {}),
+    ...(a.canDelete
+      ? {
+          delete: () =>
+            confirmAction({
+              title: t("artifacts.deleteTitle", { title: a.title }),
+              text: t("artifacts.deleteBody"),
+              action: t("artifacts.deleteConfirm"),
+              onConfirm: () => void deleteFile(a, onDeleted),
+            }),
+        }
+      : {}),
+  });
+
   const folderArrange = (f: DriveFolder) => [
     {
       label: t("drive.rename"),
@@ -168,7 +186,18 @@ export function useFolderActions() {
         ),
     },
     { label: t("drive.moveToMenu"), icon: "right" as const, onPress: () => void moveFolder(f) },
-    { label: t("drive.deleteFolder"), icon: "trash" as const, destructive: true, onPress: () => void deleteFolder(f) },
+    {
+      label: t("drive.deleteFolder"),
+      icon: "trash" as const,
+      destructive: true,
+      onPress: () =>
+        confirmAction({
+          title: t("drive.deleteFolderTitle", { name: f.name }),
+          text: t("drive.deleteFolderBody"),
+          action: t("drive.deleteFolder"),
+          onConfirm: () => void deleteFolder(f),
+        }),
+    },
   ];
 
   return {
@@ -184,40 +213,19 @@ export function useFolderActions() {
         { label: t("drive.openFolder"), icon: "drive", onPress: () => openFolder(f.id) },
         ...(may ? folderArrange(f) : []),
       ]),
-    /**
-     * A file's long press: the web's right click. Open, Compartilhar (who sees it, ADR 0157) and send a copy for all;
-     * the rest by permission.
-     */
+    fileRuns,
+    /** A file's own menu, from its card's ⋯ and its long press. */
     fileMenu: (a: Artifact, open: () => void, may: boolean) =>
-      showActionSheet(a.title, [
-        { label: t("artifacts.openFile"), icon: "doc", onPress: open },
-        ...(a.inDrive !== false
-          ? [
-              {
-                label: t("share.button"),
-                icon: "person" as const,
-                onPress: () => router.push({ pathname: "/file-share", params: { id: a.id } }),
-              },
-            ]
-          : []),
-        { label: t("mobile.files.sendCopy"), icon: "share", onPress: () => void sendCopy(a) },
-        ...(may
-          ? [
-              { label: t("drive.rename"), icon: "pen" as const, onPress: () => renameFile(a) },
-              { label: t("drive.moveToMenu"), icon: "right" as const, onPress: () => void moveFile(a) },
-            ]
-          : []),
-        ...(a.canDelete
-          ? [
-              {
-                label: t("artifacts.delete"),
-                icon: "trash" as const,
-                destructive: true,
-                onPress: () => void deleteFile(a),
-              },
-            ]
-          : []),
-      ]),
+      showActionSheet(
+        a.title,
+        fileMenuOf("other", a.inDrive !== false, {
+          open,
+          download: () => void files.download(a),
+          sendCopy: () => void sendCopy(a),
+          share: () => router.push({ pathname: "/file-share", params: { id: a.id } }),
+          ...fileRuns(a, may),
+        }).map((c) => ({ ...c, label: t(c.label) })),
+      ),
   };
 }
 

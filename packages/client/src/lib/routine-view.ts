@@ -10,6 +10,7 @@ import type {
   WebhookProvider,
 } from "../api/types";
 import { clockAt, whenAt } from "./format";
+import { routineTitle } from "./routines";
 
 /** How a run went, as its pixel and words say it. */
 export type RunStatus = "ok" | "silent" | "failed" | "skipped";
@@ -462,9 +463,25 @@ export function healthWords(h: Routine["health"]): Words[] | null {
 export const whereItRuns = (brain: Routine["brain"], namesComputer: boolean): string | null =>
   namesComputer ? brain.machineName : null;
 
+/** A run of it is at work: working, waiting for a person or its computer, or paused near its plan's limit. */
+export const isAtWork = (r: Pick<Routine, "state">) =>
+  isRunning(r) || r.state === "waiting_person" || r.state === "waiting_computer" || r.state === "usage_paused";
+/** A one-off that fired and whose run ended: shown muted, under "Concluídos" (while its run works, it is live). */
+export const isDoneOnce = (r: Pick<Routine, "trigger" | "active" | "state">) => hasFired(r) && !isAtWork(r);
+/** Paused: inactive and not a one-off (a fired one-off is done, or live while its run works). */
+export const isPaused = (r: Pick<Routine, "trigger" | "active">) => !r.active && r.trigger.type !== "once";
+
 /** The orders of Rotinas' list. */
 export const ROUTINE_ORDERS = ["next", "used"] as const;
 export type RoutineOrder = (typeof ROUTINE_ORDERS)[number];
+
+/** What runs next first; what waits for something to happen after it; what is paused last. */
+export const byNextRun = (a: Routine, b: Routine) => {
+  const at = (r: Routine) =>
+    isPaused(r) ? Number.POSITIVE_INFINITY : isAtWork(r) ? 0 : r.nextRunAt ? Date.parse(r.nextRunAt) : Number.MAX_VALUE;
+  const [x, y] = [at(a), at(b)];
+  return x === y ? routineTitle(a).localeCompare(routineTitle(b)) : x - y;
+};
 
 /** Most tokens this week first (the plan's and the API's alike); equal use keeps the order they came in. */
 export const byWeekUse = (a: Pick<Routine, "usage">, b: Pick<Routine, "usage">) => b.usage.tokens - a.usage.tokens;

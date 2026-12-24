@@ -6,6 +6,7 @@ import { holdsAll, isEveryone, peopleWith, roleLock, roleName } from "@agentesch
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import {
+  confirmAction,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
@@ -18,7 +19,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { Note } from "../ai/parts";
-import { chooseAction, confirmAction, Gap, SettingsPage } from "../settings/parts";
+import { chooseAction, Gap, SettingsPage } from "../settings/parts";
 import { Face } from "../shared/Face";
 import { goBack, successHaptic } from "../shared/parts";
 import { OWNER_ROLE, tabValues } from "./logic";
@@ -106,7 +107,6 @@ function CargoPage({ role, people }: { role: OrgRole; people: Person[] }) {
       title: t("rolesPage.deleteTitle", { name }),
       text: t("common.joinSentences", { a: t("rolesPage.deleteText"), b: t("common.cantUndo") }),
       action: t("rolesPage.delete"),
-      cancel: t("common.cancel"),
       onConfirm: () =>
         remove.mutate(role.id, {
           onSuccess: () => {
@@ -146,7 +146,7 @@ function CargoPage({ role, people }: { role: OrgRole; people: Person[] }) {
   const more: HeaderAction = {
     icon: "more",
     sf: "ellipsis",
-    label: name,
+    label: t("common.more"),
     disabled: busy,
     onPress: () => chooseAction(name, choices, t("common.cancel")),
     menu: choices,
@@ -202,7 +202,6 @@ function OwnerScreen({ people }: { people: Person[] }) {
           title: t("mobile.roles.people.selfTitle", { name: owner }),
           text: t("mobile.roles.people.selfText", { name: owner }),
         },
-        t("common.cancel"),
         t("rolesPage.remove"),
         true,
       );
@@ -218,7 +217,7 @@ function OwnerScreen({ people }: { people: Person[] }) {
             icon: "check",
             action: {
               label: t("members.undo"),
-              onPress: () => change.mutate({ userId: p.userId, role: "owner" }, { onError: fail }),
+              onPress: () => void change.mutateAsync({ userId: p.userId, role: "owner" }).catch(fail),
             },
           });
         },
@@ -238,7 +237,6 @@ function OwnerScreen({ people }: { people: Person[] }) {
             key={i.key}
             icon={i.icon}
             label={t(`rolesPage.owner.${i.key}`)}
-            labelLines={2}
             hint={{
               name: t("common.about", { label: t(`rolesPage.owner.${i.key}`) }),
               text: t(`rolesPage.owner.${i.key}Desc`),

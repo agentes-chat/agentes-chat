@@ -58,7 +58,6 @@ export const featureKeysEn = {
   },
   chart: {
     table: "Table",
-    item: "Item",
     share: "Share",
     gone: "This chart is no longer open.",
   },
@@ -258,14 +257,14 @@ export const featureKeysEn = {
         mission: "Mission",
       },
       review: "Review",
-      more_one: "and {{count}} more waiting on you",
-      more_other: "and {{count}} more waiting on you",
+      more_one: "and {{count}} more waiting for you",
+      more_other: "and {{count}} more waiting for you",
       open: "See what waits on you",
     },
     thread: "Thread",
     missionState: {
       working: "working…",
-      waiting: "Waiting on you",
+      waiting: "Waiting for you",
       paused: "Paused",
       done: "Done",
       canceled: "Canceled",
@@ -373,6 +372,7 @@ export const featureKeysEn = {
     waiting: "Receiving…",
     nothing: "Nothing to share",
     nothingHint: "Open what you want to send and tap Share.",
+    noneTakes: "No agent here takes messages from you",
     noAgents: "No agents yet",
     noAgentsHint: "Create one and it shows here, ready to receive.",
     createAgent: "Create agent",
@@ -923,6 +923,7 @@ export const featureKeysEn = {
     sectorBackup: "{{name}} stands in",
   },
   agentEdit: {
+    reports: "Who reports to {{name}}: {{names}}.",
     missing: "This agent no longer exists.",
     saved: "Changes saved",
     /** Under the instructions, for who can't edit them: neither its owner, who manages it, nor its "Who can edit". */
@@ -930,7 +931,6 @@ export const featureKeysEn = {
     discardTitle: "Discard your changes?",
     discardText: "What you changed hasn't been saved yet.",
     discard: "Discard",
-    keepEditing: "Keep editing",
   },
   newAgent: {
     planHint: "Or connect your AI plan: {{name}} then thinks with it, without spending the key.",
@@ -1219,7 +1219,7 @@ export const featureKeysEn = {
       aiAccounts: "key, API, provider, plan, model",
       general: "name, logo, time zone, context",
       media: "GIFs, stickers",
-      members: "people, team",
+      members: "members, people, team",
       invites: "invite, link",
       roles: "permissions",
       usage: "costs, spend, plan, tokens, budget, AI usage charts, consumption, models",
@@ -1304,6 +1304,8 @@ export const featureKeysEn = {
     notificationsPhone: "Notifications on this phone",
     /** Conversa, under "When opening a conversation": what the last-read choice shows. */
     chatOpenAtHelp: "Where you stopped, a “New” line marks what came after.",
+    /** Linked accounts, opened by a link where this server offers none. */
+    linksNone: "Nothing to link to your account here.",
     notificationsOnHint: "They also arrive in the browser and the desktop app, if they're on there.",
     notificationsOffHint: "Turn them on to get notifications here. The kinds below apply to all your devices.",
     notificationsKindsHint: "Activity keeps everything. This applies to this workspace, on all your devices.",
@@ -1341,8 +1343,7 @@ export const featureKeysEn = {
     /** A server in Workspaces that didn't answer. */
     workspacesUnreachable: "No answer right now",
     addWorkspace: "Add workspace",
-    addWorkspaceCreate: "Create a new workspace",
-    addWorkspaceCreateSub: "On agentes.chat",
+    addWorkspaceCreate: "New workspace on agentes.chat",
     /** The sheet from holding the workspace's mark in the bar, and its shorter words (ADR 0154). */
     workspacesHoldHint: "Hold to switch workspace",
     addWorkspaceTeamShort: "Sign in to a server",
@@ -1369,7 +1370,6 @@ export const featureKeysEn = {
     },
     account: {
       title: "Account",
-      save: "OK",
       changePhoto: "Change photo",
       fromLibrary: "Choose from library",
       fromCamera: "Take photo",
@@ -1579,7 +1579,6 @@ export const featureKeysEn = {
       due: "Due",
       dueChoice: { none: "None", today: "Today", tomorrow: "Tomorrow", friday: "Friday", nextWeek: "In a week" },
       created: "Task #{{number}} created",
-      createFailed: "Couldn't create the task.",
     },
   },
   drive: {
@@ -1618,6 +1617,8 @@ export const featureKeysEn = {
     title: "Memory",
     search: "Search memories",
     all: "All",
+    /** Beside "Just learned", with one agent picked: all that agent knows. */
+    seeAll: "See all",
     recent: "Just learned",
     mostUsed: "Most used",
     gone: "This memory no longer exists.",
@@ -1654,6 +1655,7 @@ export const featureKeysEn = {
     undoneByYou: "Undone by you",
   },
   wiki: {
+    noPages: "No pages yet.",
     /** The wiki's links as a sky: a page's section over its neighbours. */
     graph: "Connections",
     /** Under a page's title in the graph: how many links touch it. */
@@ -1681,7 +1683,6 @@ export const featureKeysEn = {
     discardTitle: "Leave without saving?",
     discardText: "What you wrote here will be lost.",
     discard: "Discard",
-    keepWriting: "Keep writing",
     conflictText: "The saved version is now v{{version}}. See the difference and choose which one stays.",
     conflictDiff: "Difference: saved → yours",
     createAndWrite: "Create and write",
@@ -1711,8 +1712,6 @@ export const featureKeysEn = {
     proposalBy_female: "{{name}}'s proposal",
     /** Who a proposal is with, under where it is held: people and agents. */
     withNames: "With {{names}}",
-    /** A proposal's answer that makes it an event and sends the invitations. */
-    confirm: "Confirm",
     /** A day's heading in the schedule, before its weekday. */
     tomorrow: "Tomorrow",
     /** A quiet button over today's rows: shows what is already over today. */
@@ -1780,7 +1779,7 @@ export const featureKeysEn = {
     /** A commit's diff, by its short hash. */
     commit: "Commit {{short}}",
     /** The list's first group: the sessions whose agent waits on me. */
-    waiting: "Waiting on you",
+    waiting: "Waiting for you",
     /** Where the branch stands before its next git step (the line over the composer, the Git view's button). */
     next: {
       pr: "Branch sent, no pull request yet",
@@ -1807,7 +1806,7 @@ export const featureKeysEn = {
     title: "In progress",
     /** The task manager's sections (and an agent's tasks'), by how each task stands. */
     sections: {
-      you: "Waiting on you",
+      you: "Waiting for you",
       working: "Working",
       later: "Later",
     },
@@ -1836,10 +1835,8 @@ export const featureKeysEn = {
     stopAll_other: "Stop all {{count}} tasks",
     /** The group over who asked for the task, on its screen. */
     request: "Request",
-    /** The system alert before stopping one task from its screen. */
+    /** The question before stopping a routine's run. */
     stopTitle: "Stop “{{title}}”?",
-    stopBody: "{{name}} stops now and tells the conversation what was done so far.",
-    stopBody_female: "{{name}} stops now and tells the conversation what was done so far.",
   },
   // intentional: chats/activity/ui
   homeNow: {
@@ -1884,7 +1881,7 @@ export const featureKeysEn = {
     answer: "Reply",
     open: "Open",
     clear: {
-      title: "Nothing waiting on you",
+      title: "Nothing waiting for you",
       text: "When an agent needs you, it shows up here first.",
     },
     next: {
@@ -1899,9 +1896,9 @@ export const featureKeysEn = {
   // end intentional: chats/activity/ui
   // intentional: agents
   intentAgents: {
-    waitingSection: "Waiting on you",
-    waitingMore_one: "{{title}} · and {{count}} more waiting on you",
-    waitingMore_other: "{{title}} · and {{count}} more waiting on you",
+    waitingSection: "Waiting for you",
+    waitingMore_one: "{{title}} · and {{count}} more waiting for you",
+    waitingMore_other: "{{title}} · and {{count}} more waiting for you",
     waitingLabel: "{{name}}, waiting for you",
     owner: "Owner: {{name}}",
     ownerYou: "Owner: you",
@@ -2239,7 +2236,7 @@ export const featureKeysEn = {
       showHow: "Show me how",
       name: "Name",
       stop: "Stop {{name}}",
-      /** The system alert before stopping who uses the phone now. */
+      /** The question before stopping who uses the phone now. */
       stopTitle: "Stop {{name}} on {{device}}?",
       stopText: "What runs on it stops now. You can ask again later.",
       stopped: "{{device}} is back from {{name}}",
@@ -2418,9 +2415,8 @@ export const featureKeysEn = {
       internet_shared: "Agents now open websites through the internet of {{device}}",
       allowOnce: "Allow once",
       always: "Always allow {{name}}",
-      no: "No",
       stop: "Stop",
-      /** The system alert before stopping an agent on this person's phone, from the inbox. */
+      /** The question before stopping an agent on this person's phone, from the inbox. */
       stopTitle: "Stop the use of {{device}}?",
     },
     /** A run waiting for a device, in its conversation. */
@@ -2546,6 +2542,7 @@ export const featureKeysEn = {
   },
   /** Convidar pessoas and the sent invitations' sheet (ADR 0090); the other words are the shared `members.*`. */
   invitePeople: {
+    noChannels: "No channels yet.",
     optional: "Optional",
     ok: "OK",
     noteHelp: "It shows in the email with your name. Up to {{max}} characters.",
@@ -2651,6 +2648,7 @@ export const featureKeysEn = {
     home: "Go to chats",
   },
   settings: {
+    onWebsite: "Opens the website",
     edit: "Edit workspace",
     /** The page's four groups. */
     group: {
@@ -2659,7 +2657,6 @@ export const featureKeysEn = {
     },
     /** Shorter names for the rows whose group already says the rest (the web's are `settings.section.*`). */
     section: {
-      members: "Members",
       roles: "Roles",
       access: "Agents' access",
       connectors: "Apps",
@@ -2755,7 +2752,6 @@ export const featureKeysEn = {
     orderChanged: "The roles changed while you were moving them. Reload and try again.",
     none: "No roles yet. Create one to give some people more.",
     tooMany: "This workspace already has 100 roles. Delete one to create another.",
-    loadFailed: "Couldn't load the roles. {{cause}}",
     /** A role nobody holds yet, at the start of its glance line. */
     nobody: "Nobody",
     /** What a role adds to what Everyone can, under its name: "+3 permissions · +2 channels · +1 agent". */
@@ -2871,7 +2867,7 @@ export const featureKeysEn = {
       ungrouped: "Channels",
       /** "Who sees #channel": everyone, some roles, or only who is added. */
       whoSees: "Who sees",
-      invited: "Only who is added",
+      invited: "Only people added",
       unsee: "Those in it stay. No longer see it: {{names}}.",
     },
     agents: {
@@ -2908,6 +2904,7 @@ export const featureKeysEn = {
     },
   },
   vault: {
+    env: { tapToSee: "Tap a key to see its value." },
     newItem: "New item",
     search: "Search the Vault",
     missing: "Missing",
@@ -3065,11 +3062,9 @@ export const featureKeysEn = {
       everyone: "Everyone in the workspace",
       everyoneText: "Anyone here sees it, and agents use it for them.",
       everyoneIn: "Yes",
-      everyoneOut: "No",
       levelIn: "Has access",
-      levelOut: "No access",
       managersHelp: "People who manage the workspace's keys always see team items.",
-      managersOnly: "Only who manages keys",
+      managersOnly: "Only whoever manages keys",
       inRole: "people in {{role}}",
       saved: "Access saved",
       useConnection: "Follow the connection's access",
@@ -3460,6 +3455,8 @@ export const featureKeysEn = {
         colsLeft_other: "Insert {{count}} columns to the left",
         colsRight_one: "Insert a column to the right",
         colsRight_other: "Insert {{count}} columns to the right",
+        rowsCols: "Rows and columns",
+        sort: "Sort",
         sortUp: "Sort A to Z",
         sortDown: "Sort Z to A",
         deleteRows_one: "Delete the row",
@@ -3609,14 +3606,12 @@ export const featureKeysEn = {
   },
   /** "Contas de IA" (ADR 0059, ADR 0041 §6): every AI account of the workspace, its permissions, the order of use. */
   aiHub: {
+    ownerSignsIn: "{{name}} has to sign in again.",
     /** The header's button to the order of use, and that screen's title. */
     order: "Order of use",
     orderSub: "At a limit, agents go on with the next account.",
-    /** After a signed-out account in the order: runs skip it. */
-    skipped: "skipped",
     /** The order's group of a computer: its maker and the computer ("Claude · Walter's MacBook"). */
     orderGroup: "{{plan}} · {{computer}}",
-    noOrder: "With two accounts of the same AI on one computer, their order shows here.",
     keyFallback: "Go on with the API key when every plan is at its limit",
     keyFallbackHint:
       "After the last account, agents go on with the workspace's API key, which is paid per use. Missions never move to the key.",

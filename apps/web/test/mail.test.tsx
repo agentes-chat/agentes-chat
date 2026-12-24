@@ -113,7 +113,7 @@ describe("Apps → Email", () => {
     const list = store.textContent;
     // How it connects lives on the service's page.
     const google = (await openLine(store, "Gmail")).textContent;
-    expect(google).toContain("Um clique");
+    expect(google).toContain("Você entra na conta");
     await backToList();
     const back = document.querySelector(".app-store") as HTMLElement;
     await click(within(tabs(back)).getByRole("button", { name: "E-mail" }));

@@ -110,7 +110,7 @@ export function EventScreen() {
         {range.isLoading ? (
           <SkeletonList rows={3} />
         ) : range.isError ? (
-          <LoadFailed onRetry={() => void range.refetch()} />
+          <LoadFailed error={range.error} onRetry={() => void range.refetch()} />
         ) : (
           <EmptyState size="panel" title={t("common.gone")} />
         )}
@@ -140,10 +140,9 @@ export function EventScreen() {
   };
   const remove = () => {
     const run = (scope?: SeriesScope) => {
-      action.mutate(
-        { type: "remove", id: event.id, ...(scope ? { series: seriesOf(event, scope) } : {}) },
-        { onError: failed },
-      );
+      void action
+        .mutateAsync({ type: "remove", id: event.id, ...(scope ? { series: seriesOf(event, scope) } : {}) })
+        .catch(failed);
       // Gone from the list at once (a single event; a series once the answer comes): back to it.
       goBack(BACK);
     };

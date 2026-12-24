@@ -17,13 +17,12 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { Button, EventPillAction, EventPillText, Text } from "@/ui";
+import { Button, confirmAction, EventPillAction, EventPillText, Text } from "@/ui";
 import { openAgentEdit } from "../agents/AgentEditScreen";
 import { AskDone, AskWaiting } from "../chat/asks";
 import { UsageQueueSheet } from "../queue/UsageQueueSheet";
 import { useFailed } from "../routines/hooks";
-import { confirmAction } from "../settings/parts";
-import { useDirectory, useMeId, useNow } from "../shared/hooks";
+import { useDirectory, useMeId, useNow, useOwnsAgent } from "../shared/hooks";
 import { useSheetIfAny } from "../shared/SheetHost";
 import { openAgentAi } from "./AgentAiScreen";
 import { openConnectAi } from "./NoAiCard";
@@ -58,7 +57,6 @@ function useDontRun(runId: string | null) {
       title: t("mobile.ai.dontRunTitle"),
       text: t("mobile.ai.dontRunText"),
       action: t("usageCard.dontRun"),
-      cancel: t("common.cancel"),
       onConfirm: () => void cancel(),
     });
   };
@@ -132,8 +130,9 @@ export function AnswerAnywayButton({
 
 /**
  * Under an agent's "I'll answer when the plan resets" (the web's): one waiting pill, the waiting square and who waits
- * until when, everything else behind its ⋯: the way out for whoever may take it, "Ver fila" and "Não rodar". Once the
- * catch-up was skipped as already handled, "Responder mesmo assim" until someone presses it.
+ * until when, everything else behind its ⋯: the way out for whoever may take it (one more account, or another AI it
+ * has), "Ver fila" and "Não rodar". Once the catch-up was skipped as already handled, "Responder mesmo assim" until
+ * someone presses it.
  */
 export function UsageWaitCancel({ message: m }: { message: Message }) {
   const { t, i18n } = useTranslation();
@@ -143,11 +142,13 @@ export function UsageWaitCancel({ message: m }: { message: Message }) {
   const now = useNow(60_000);
   const wait = m.author.type === "agent" ? usageWaitOf(m.meta) : null;
   const dontRun = useDontRun(wait?.runId ?? null);
+  const owns = useOwnsAgent();
   const skipped = wait?.closed && !wait.continuedByUserId ? wait.closed : null;
   if (!wait || (!skipped && (wait.canceled || wait.ended))) return null;
   const agentId = m.author.id ?? "";
   const author = dir.agentById.get(agentId);
-  const owner = author?.ownerUserId;
+  // Its owner: the person, or whoever holds the role that answers for it (ADR 0085, addendum of 2026-11-21).
+  const owner = owns(author) ? meId : null;
   // Who manages the agent (the server's `canManage`), as on its page.
   const admin = managesAgent(author);
   const openQueue =
@@ -170,7 +171,7 @@ export function UsageWaitCancel({ message: m }: { message: Message }) {
       </View>
     );
   }
-  const fix = agentId ? usageWaitFix(m.meta, { admin, owner: owner === meId }) : null;
+  const fix = agentId ? usageWaitFix(m.meta, { admin, owner: owner !== null }) : null;
   // At a plan's limit, one more account of its AI for it, on that plan's page when it is Claude's or ChatGPT's.
   const brain = author?.brain;
   const plan = !brain?.provider && (brain?.kind === "claude_code" || brain?.kind === "codex") ? brain.kind : null;
@@ -186,6 +187,7 @@ export function UsageWaitCancel({ message: m }: { message: Message }) {
       words={usageWaitTitle(t, i18n.language, m.meta, wait, author?.name ?? t("channel.unknownAgent"), new Date(now))}
       more={[
         ...(fix ? [{ label: t(`usageCard.${fix}`), onPress: openFix }] : []),
+        ...(fix === "addAccount" ? [{ label: t("usageCard.chooseBrain"), onPress: () => openAgentAi(agentId) }] : []),
         ...(openQueue ? [{ label: t("queue.see"), onPress: openQueue }] : []),
         ...(mayStop
           ? [

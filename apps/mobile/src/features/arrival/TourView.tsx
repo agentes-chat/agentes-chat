@@ -171,8 +171,8 @@ function TourPageView({
       break;
     default: {
       const left = ready.filter((r) => r.state !== "done").length;
-      title = t("arrival.welcome.ready.title");
-      lead = left > 0 ? t("arrival.welcome.ready.left", { count: left }) : "";
+      title = left > 0 ? t("arrival.welcome.ready.left", { count: left }) : t("arrival.welcome.ready.title");
+      lead = "";
       art = <ReadyArt words={words} />;
     }
   }
@@ -190,7 +190,6 @@ function TourPageView({
                 key={row.key}
                 leading={<RowMark state={row.state} color={words.lead.look.color} />}
                 label={row.text}
-                labelLines={2}
                 {...(row.action ? { action: row.action } : {})}
               />
             ))}

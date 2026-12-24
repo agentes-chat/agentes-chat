@@ -173,7 +173,7 @@ export function ComputerSetupSheet({ onClose }: { onClose: () => void }) {
  * computador da Acme" (in line, its name alone) and the time left (or where it is). It opens the whole wait in a
  * sheet. Everyone sees it.
  */
-export function SetupNotice() {
+export function useSetupNotice() {
   const { t } = useTranslation();
   const c = useColors();
   const surface = useSurface();
@@ -184,7 +184,7 @@ export function SetupNotice() {
   const title = t(modeKey(org, setupNoticeTitleKey(view)), { org: org?.name ?? "" });
   const line = setupNoticeLine(t, view, wait.eta, wait.emailed);
   return (
-    <View style={styles.list}>
+    <View key="setup" style={styles.list}>
       {/* It opens a screen: the press shows, with no haptic (plain navigation). */}
       <PressScale
         haptic={false}

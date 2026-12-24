@@ -117,7 +117,7 @@ export const HomeWidgets = memo(function HomeWidgets({
       {...(hold ? { hold: hold(title) } : {})}
     >
       {home.error ? (
-        <LoadFailed size="inline" onRetry={() => void home.refetch()} />
+        <LoadFailed size="inline" error={home.error} onRetry={() => void home.refetch()} />
       ) : home.loading ? (
         <StripLoading />
       ) : widgets.length > 0 ? (

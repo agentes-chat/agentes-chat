@@ -101,7 +101,8 @@ export function NoAgentEmail({ rows }: { rows: number }) {
   const { t } = useTranslation();
   const agents = useAllAgents(useOrg().orgId);
   if (useDirectory().loading) return <SkeletonList rows={rows} />;
-  if (agents.isError && !agents.data) return <LoadFailed size="page" onRetry={() => void agents.refetch()} />;
+  if (agents.isError && !agents.data)
+    return <LoadFailed size="page" error={agents.error} onRetry={() => void agents.refetch()} />;
   return <EmptyState size="page" icon="mail" title={t("common.gone")} />;
 }
 
@@ -234,7 +235,7 @@ export function AgentEmailScreen({ id }: { id: string }) {
       ) : null}
       <Refreshing busy={list.isPlaceholderData} label={t("common.loading")}>
         {loading ? <SkeletonList rows={5} /> : null}
-        {list.isError && !list.data ? <LoadFailed onRetry={() => void list.refetch()} /> : null}
+        {list.isError && !list.data ? <LoadFailed error={list.error} onRetry={() => void list.refetch()} /> : null}
         {!nothing ? null : search ? (
           <NoResults
             title={t("common.noMatch", { q: search })}

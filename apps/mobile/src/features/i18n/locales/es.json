@@ -53,7 +53,6 @@
   },
   "chart": {
     "table": "Tabla",
-    "item": "Elemento",
     "share": "Compartir",
     "gone": "Este gráfico ya no está abierto."
   },
@@ -337,6 +336,7 @@
     "waiting": "Recibiendo…",
     "nothing": "Nada para compartir",
     "nothingHint": "Abre lo que quieres enviar y toca Compartir.",
+    "noneTakes": "Ningún agente de aquí recibe mensajes tuyos",
     "noAgents": "Todavía no hay agentes",
     "noAgentsHint": "Crea uno y aparecerá aquí, listo para recibir.",
     "createAgent": "Crear agente"
@@ -855,13 +855,13 @@
     "sectorBackup": "Suplente: {{name}}"
   },
   "agentEdit": {
+    "reports": "Quién responde a {{name}}: {{names}}.",
     "missing": "Este agente ya no existe.",
     "saved": "Cambios guardados",
     "adminsOnly": "Solo quien puede editar este agente cambia su rol y sus instrucciones. El nombre, solo los admins.",
     "discardTitle": "¿Descartar tus cambios?",
     "discardText": "Lo que cambiaste todavía no se guardó.",
-    "discard": "Descartar",
-    "keepEditing": "Seguir editando"
+    "discard": "Descartar"
   },
   "newAgent": {
     "planHint": "O conecta tu plan de IA: así {{name}} piensa con él, sin gastar la clave.",
@@ -1182,7 +1182,7 @@
       "aiAccounts": "clave, API, proveedor, plan, modelo",
       "general": "nombre, logo, zona horaria, contexto",
       "media": "GIF, pegatinas, stickers",
-      "members": "personas, equipo",
+      "members": "miembros, personas, equipo",
       "invites": "invitar, invitación, enlace",
       "roles": "permisos, roles",
       "usage": "costos, gastos, plan, tokens, presupuesto, gráficos de uso de IA, consumo, modelos",
@@ -1259,6 +1259,7 @@
     "off": "Desactivadas",
     "notificationsPhone": "Notificaciones en este teléfono",
     "chatOpenAtHelp": "Donde te quedaste, una línea “Nuevo” marca lo que llegó después.",
+    "linksNone": "Aquí no hay nada que vincular a tu cuenta.",
     "notificationsOnHint": "También llegan al navegador y a la app de escritorio, si están activadas ahí.",
     "notificationsOffHint": "Actívalas para recibir notificaciones aquí. Los tipos de abajo se aplican a todos tus dispositivos.",
     "notificationsKindsHint": "Actividad lo guarda todo. Esto se aplica a este espacio de trabajo, en todos tus dispositivos.",
@@ -1285,8 +1286,7 @@
     "workspacesFoot": "Sigues conectado en cada uno y recibes los avisos de todos.",
     "workspacesUnreachable": "Sin respuesta ahora",
     "addWorkspace": "Añadir workspace",
-    "addWorkspaceCreate": "Crear un workspace nuevo",
-    "addWorkspaceCreateSub": "En agentes.chat",
+    "addWorkspaceCreate": "Nuevo espacio de trabajo en agentes.chat",
     "workspacesHoldHint": "Mantén presionado para cambiar de espacio de trabajo",
     "addWorkspaceTeamShort": "Entrar en un servidor",
     "addWorkspaceTeamSubShort": "Dirección o código QR de la computadora",
@@ -1305,7 +1305,6 @@
     },
     "account": {
       "title": "Cuenta",
-      "save": "OK",
       "changePhoto": "Cambiar foto",
       "fromLibrary": "Elegir de la galería",
       "fromCamera": "Tomar foto",
@@ -1504,8 +1503,7 @@
         "friday": "Viernes",
         "nextWeek": "En una semana"
       },
-      "created": "Tarea #{{number}} creada",
-      "createFailed": "No se pudo crear la tarea."
+      "created": "Tarea #{{number}} creada"
     }
   },
   "drive": {
@@ -1546,6 +1544,7 @@
     "title": "Memoria",
     "search": "Buscar recuerdos",
     "all": "Todos",
+    "seeAll": "Ver todo",
     "recent": "Recién aprendido",
     "mostUsed": "Más usados",
     "gone": "Este recuerdo ya no existe.",
@@ -1576,6 +1575,7 @@
     "undoneByYou": "Deshecho por ti"
   },
   "wiki": {
+    "noPages": "Todavía no hay páginas.",
     "graph": "Conexiones",
     "links_one": "{{count}} enlace",
     "links_other": "{{count}} enlaces",
@@ -1600,7 +1600,6 @@
     "discardTitle": "¿Salir sin guardar?",
     "discardText": "Lo que escribiste aquí se va a perder.",
     "discard": "Descartar",
-    "keepWriting": "Seguir escribiendo",
     "conflictText": "La versión guardada ahora es la v{{version}}. Mira la diferencia y elige cuál se queda.",
     "conflictDiff": "Diferencia: guardada → la tuya",
     "createAndWrite": "Crear y escribir",
@@ -1620,7 +1619,6 @@
   "calendar": {
     "proposalBy": "Propuesta de {{name}}",
     "withNames": "Con {{names}}",
-    "confirm": "Confirmar",
     "tomorrow": "Mañana",
     "earlier": "Más temprano hoy",
     "line": "{{what}}, {{more}}",
@@ -1699,8 +1697,7 @@
     "stopAll_many": "Detener las {{count}} tareas",
     "stopAll_other": "Detener las {{count}} tareas",
     "request": "Pedido",
-    "stopTitle": "¿Detener “{{title}}”?",
-    "stopBody": "{{name}} se detiene ahora y cuenta en la conversación lo que hizo hasta el momento."
+    "stopTitle": "¿Detener “{{title}}”?"
   },
   "homeNow": {
     "working_one": "{{count}} trabajando",
@@ -2262,7 +2259,6 @@
       "internet_shared": "Los agentes ahora abren sitios web a través del internet de {{device}}",
       "allowOnce": "Permitir una vez",
       "always": "Permitir siempre a {{name}}",
-      "no": "No",
       "stop": "Detener",
       "stopTitle": "¿Dejar de usar {{device}}?"
     },
@@ -2371,6 +2367,7 @@
     "blocked": "La verificación no cargó. Prueba con otra red."
   },
   "invitePeople": {
+    "noChannels": "Todavía no hay canales.",
     "optional": "Opcional",
     "ok": "OK",
     "noteHelp": "Aparece en el correo con tu nombre. Hasta {{max}} caracteres.",
@@ -2463,13 +2460,13 @@
     "home": "Ir a los chats"
   },
   "settings": {
+    "onWebsite": "Abre el sitio web",
     "edit": "Editar espacio de trabajo",
     "group": {
       "org": "Espacio de trabajo",
       "people": "Personas"
     },
     "section": {
-      "members": "Miembros",
       "roles": "Roles",
       "access": "Acceso de los agentes",
       "connectors": "Aplicaciones"
@@ -2541,7 +2538,6 @@
     "orderChanged": "La lista de roles cambió mientras la movías. Recarga e inténtalo de nuevo.",
     "none": "Todavía no hay roles. Crea uno para darles más a algunas personas.",
     "tooMany": "Este espacio de trabajo ya tiene 100 roles. Elimina uno para crear otro.",
-    "loadFailed": "No pude cargar los roles. {{cause}}",
     "nobody": "Nadie",
     "reach": {
       "permissions_one": "{{count}} permiso",
@@ -2683,6 +2679,9 @@
     }
   },
   "vault": {
+    "env": {
+      "tapToSee": "Toca una clave para ver su valor."
+    },
     "newItem": "Nuevo elemento",
     "search": "Buscar en el Vault",
     "missing": "Ya no está",
@@ -2838,9 +2837,7 @@
       "everyone": "Todos en el espacio de trabajo",
       "everyoneText": "Cualquiera aquí lo ve, y los agentes lo usan para esa persona.",
       "everyoneIn": "Sí",
-      "everyoneOut": "No",
       "levelIn": "Tiene acceso",
-      "levelOut": "Sin acceso",
       "managersHelp": "Quienes administran las claves del espacio de trabajo siempre ven los elementos del equipo.",
       "managersOnly": "Solo quien administra las claves",
       "inRole": "personas de {{role}}",
@@ -3229,6 +3226,8 @@
         "colsRight_one": "Insertar una columna a la derecha",
         "colsRight_many": "Insertar {{count}} columnas a la derecha",
         "colsRight_other": "Insertar {{count}} columnas a la derecha",
+        "rowsCols": "Filas y columnas",
+        "sort": "Ordenar",
         "sortUp": "Ordenar de A a Z",
         "sortDown": "Ordenar de Z a A",
         "deleteRows_one": "Eliminar la fila",
@@ -3369,11 +3368,10 @@
     }
   },
   "aiHub": {
+    "ownerSignsIn": "{{name}} tiene que volver a iniciar sesión.",
     "order": "Orden de uso",
     "orderSub": "En el límite, los agentes siguen con la siguiente cuenta.",
-    "skipped": "omitida",
     "orderGroup": "{{plan}} · {{computer}}",
-    "noOrder": "Con dos cuentas de la misma IA en un ordenador, su orden aparece aquí.",
     "keyFallback": "Seguir con la clave de API cuando todos los planes estén en el límite",
     "keyFallbackHint": "Tras la última cuenta, los agentes siguen con la clave de API del workspace, que cobra por uso. Las misiones nunca pasan a la clave.",
     "keyFallbackLocked": "Solo un admin cambia esto.",

@@ -118,7 +118,8 @@ export function CallScreen({ callId, answer = false }: { callId: string; answer?
   if (call.isPending) return <SheetSurface>{null}</SheetSurface>;
   // Not mine to see (any more): a guest taken out while it rang, or whose call ended. The last answer stays in the cache.
   if (call.isError && rejoinIsOver(call.error)) return <Ended session={null} call={undefined} />;
-  if (!call.data) return <SheetSurface>{<LoadFailed onRetry={() => void call.refetch()} />}</SheetSurface>;
+  if (!call.data)
+    return <SheetSurface>{<LoadFailed error={call.error} onRetry={() => void call.refetch()} />}</SheetSurface>;
   if (ringsHere(call.data, meId)) return <Ring call={call.data} meId={meId} answer={answer} />;
   if (call.data.state === "live") return <Join call={call.data} />;
   return <Ended session={null} call={call.data} />;

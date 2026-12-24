@@ -74,6 +74,7 @@ import { MediaPickerSheet } from "../MediaPickerSheet";
 import { MentionPicker } from "../MentionPicker";
 import { newMissionHref } from "../new-mission";
 import { ReplyQuote } from "../QuoteLine";
+import { SkillPicker } from "../SkillPicker";
 import { uploadLocalFile } from "../send-files";
 import { datedBehind } from "../send-order";
 import { MissionSummaryView, PlusActions, type PlusPick } from "../sheets";
@@ -446,7 +447,7 @@ export function useChatSend({
                 });
                 if (m.threadId !== threadId) router.push(chatHref(m.channelId, m.threadId));
               },
-              onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
+              onError: (err) => toast({ title: errorText(t, err, i18n.language), icon: "x" }),
             },
           );
         else openNewMission(cmd.arg);
@@ -471,7 +472,7 @@ export function useChatSend({
           { missionId: mission.id, action },
           {
             onSuccess: () => toast({ title: t(`mobile.chat.missionDone.${action}`), agentId: mission.agentId }),
-            onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
+            onError: (err) => toast({ title: errorText(t, err, i18n.language), icon: "x" }),
           },
         );
       }
@@ -964,10 +965,15 @@ export function useChatSend({
   );
   const everyoneOffered = offersEveryone(org, Boolean(dm));
   const peopleOnly = dm?.with.type === "person";
+  // The one agent spoken to here, whose skills "/" lists: its own conversation's, or the only one of the channel.
+  const spokenTo = dmAgentId ?? (talkable.length === 1 ? talkable[0]?.id : undefined);
+  const spokenPrefix = dmAgentId ? "" : `@${talkable[0]?.handle} `;
   const mentionCard = useCallback<NonNullable<ComposerProps["mention"]>>(
     ({ query, sigil, pick }) =>
       sigil === "#" ? (
         <ChannelPicker query={query} pick={pick} />
+      ) : sigil === "/" ? (
+        spokenTo && <SkillPicker query={query} agentId={spokenTo} prefix={spokenPrefix} pick={pick} />
       ) : (
         <MentionPicker
           query={query}
@@ -979,7 +985,7 @@ export function useChatSend({
           onAgent={(agentId) => sendIntent("mention", agentId)}
         />
       ),
-    [channelId, mentionMembers, peopleOnly, everyoneOffered, sendIntent],
+    [channelId, mentionMembers, peopleOnly, everyoneOffered, sendIntent, spokenTo, spokenPrefix],
   );
   const onType = useCallback((text: string) => sendTyping(threadId, text), [sendTyping, threadId]);
   const onFocusField = useCallback(() => sendIntent("focus"), [sendIntent]);
