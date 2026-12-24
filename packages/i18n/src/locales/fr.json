@@ -13035,7 +13035,7 @@
     "title": "Ce qui transforme la voix en texte",
     "remove": {
       "key": "Supprimer la clé enregistrée ?",
-      "address": "Retirer l'adresse de ce serveur ?",
+      "address": "Supprimer l'adresse de ce serveur ?",
       "model": "Supprimer le modèle vocal ?",
       "text": "Si rien d'autre n'est activé ici, les agents n'entendent pas les messages vocaux."
     },

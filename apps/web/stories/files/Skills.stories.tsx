@@ -27,6 +27,15 @@ const page = () => within(document.body);
 /** What the team knows: each skill, where it came from and how many agents use it. */
 export const List: StoryObj = screen(skills, {});
 
+/** The skills couldn't be read: what happened and Try again, never an empty library. */
+export const ListFailed: StoryObj = screen(skills, {
+  prepare: (api) => {
+    api.skills.list = async () => {
+      throw new Error("offline");
+    };
+  },
+});
+
 /** No skill yet. */
 export const Empty: StoryObj = screen(skills, {
   prepare: (api) => {

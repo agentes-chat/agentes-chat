@@ -12568,7 +12568,7 @@
     "title": "Was Sprache in Text umwandelt",
     "remove": {
       "key": "Gespeicherten Schlüssel löschen?",
-      "address": "Adresse dieses Servers entfernen?",
+      "address": "Adresse dieses Servers löschen?",
       "model": "Sprachmodell löschen?",
       "text": "Wenn hier nichts anderes eingeschaltet ist, hören Agenten keine Sprachnachrichten."
     },

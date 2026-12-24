@@ -13432,7 +13432,7 @@ export const ptBR = {
     /** Asked before Remove; `text` under each. */
     remove: {
       key: "Apagar a chave salva?",
-      address: "Remover o endereço deste servidor?",
+      address: "Apagar o endereço deste servidor?",
       model: "Apagar o modelo de voz?",
       text: "Se nada mais aqui estiver ligado, os agentes não ouvem as mensagens de voz.",
     },

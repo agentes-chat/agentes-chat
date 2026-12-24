@@ -12500,7 +12500,7 @@
     "title": "Sesi metne dönüştüren",
     "remove": {
       "key": "Kayıtlı anahtar silinsin mi?",
-      "address": "Bu sunucunun adresi kaldırılsın mı?",
+      "address": "Bu sunucunun adresi silinsin mi?",
       "model": "Ses modeli silinsin mi?",
       "text": "Burada başka bir şey açık değilse ajanlar sesli mesajları duyamaz."
     },

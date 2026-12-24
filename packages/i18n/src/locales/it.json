@@ -13063,7 +13063,7 @@
     "title": "Cosa trasforma la voce in testo",
     "remove": {
       "key": "Eliminare la chiave salvata?",
-      "address": "Rimuovere l'indirizzo di questo server?",
+      "address": "Eliminare l'indirizzo di questo server?",
       "model": "Eliminare il modello vocale?",
       "text": "Se qui non è attivo altro, gli agenti non sentono i messaggi vocali."
     },

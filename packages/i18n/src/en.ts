@@ -13763,7 +13763,7 @@ export const en = {
     /** Asked before Remove; `text` under each. */
     remove: {
       key: "Delete the saved key?",
-      address: "Remove this server's address?",
+      address: "Delete this server's address?",
       model: "Delete the voice model?",
       text: "If nothing else here is on, agents can't hear voice messages.",
     },

@@ -12963,7 +12963,7 @@
     "title": "Qué convierte la voz en texto",
     "remove": {
       "key": "¿Borrar la clave guardada?",
-      "address": "¿Quitar la dirección de este servidor?",
+      "address": "¿Borrar la dirección de este servidor?",
       "model": "¿Borrar el modelo de voz?",
       "text": "Si no hay nada más activado aquí, los agentes no pueden oír los mensajes de voz."
     },

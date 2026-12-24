@@ -30487,7 +30487,7 @@
     "value": "Delete the saved key?"
   },
   "voiceSetup.remove.address": {
-    "value": "Remove this server's address?"
+    "value": "Delete this server's address?"
   },
   "voiceSetup.remove.model": {
     "value": "Delete the voice model?"
