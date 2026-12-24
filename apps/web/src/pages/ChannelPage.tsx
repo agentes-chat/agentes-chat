@@ -5710,6 +5710,8 @@ export const TimelineMessage = memo(function TimelineMessage({
   const codingEntry = coding && (
     <CodingTaskCard key={coding} id={coding} message={m} fallback={body} readOnly={readOnly} />
   );
+  // Never between an agent's "I'll look into it" and the session it opened.
+  const pushOffer = pushAsk?.messageId === m.id && !readOnly && <PushAskInline agent={agent} onClose={pushAsk.close} />;
   const codeSuggestion = m.author.type === "agent" && !m.local ? codeSuggestionOf(meta) : null;
   // Preparing the mission's copy of the project failed (ADR 0044): the card with "Tentar de novo".
   const missionSetup = missionSetupOf(meta);
@@ -6287,7 +6289,7 @@ export const TimelineMessage = memo(function TimelineMessage({
               {actionCard && <ActionCard message={m} />}
               {filesFix && m.author.id && <FailedRunFix code={filesFix} agentId={m.author.id} />}
               {m.author.type === "agent" && !m.local && m.meta?.replyChips ? <ReplyChips message={m} /> : null}
-              {pushAsk?.messageId === m.id && !readOnly && <PushAskInline agent={agent} onClose={pushAsk.close} />}
+              {!(acknowledgement && inChannel) && pushOffer}
               {usageWait?.closed ? (
                 <UsageWaitClosed message={m} wait={{ ...usageWait, closed: usageWait.closed }} />
               ) : (
@@ -6328,7 +6330,12 @@ export const TimelineMessage = memo(function TimelineMessage({
               {/* Everyone's reactions (👍/👎 on an agent's reply are its feedback, in the same pills). */}
               {!m.local && !readOnly && <MessageReactions reactions={reactions} />}
               {/* A "Responder" thread went on from here: its line (opens the panel). */}
-              {acknowledgement && inChannel && codingEntry}
+              {acknowledgement && inChannel && (
+                <>
+                  {codingEntry}
+                  {pushOffer}
+                </>
+              )}
               {threadLine && !talkFile && !coding && (!inWorkThread(m.longWork) || workOver) && (
                 <ThreadReplyLine thread={threadLine.thread} count={threadLine.count} />
               )}
