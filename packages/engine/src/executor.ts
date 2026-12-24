@@ -209,6 +209,7 @@ import {
   verbOfTool,
 } from "./cli-tools";
 import { isCliWork } from "./cli-work";
+import { closingNotes } from "./closing-notes";
 import {
   type CodeSessionContext,
   codeSessionContext,
@@ -4633,6 +4634,17 @@ async function executeRunInner(
           : null,
       instructions: agent.instructions,
     }).catch(() => "");
+  /** What a turn that acts before it thinks wrote to the person, apart from its notes to itself (`closingNotes`). */
+  const apartFromNotes = async (text: string) =>
+    plan.thinking
+      ? closingNotes(judge, {
+          orgId: run.orgId,
+          agentId: run.agentId,
+          runId: run.id,
+          request: transcript?.request ?? triggerMessage?.body ?? triggerText,
+          text,
+        })
+      : { reply: text, notes: "" };
   /**
    * `working`: a subagent or a workflow the brain started still works (`tool_progress`): what it said meanwhile ("the
    * workflow is running") is no promise left untried, so no judge holds it back to join its outcome.
@@ -4644,7 +4656,8 @@ async function executeRunInner(
     if (isSentinelOnly(answer)) return true;
     if (endsWithSentinel(answer)) return false;
     // This turn's lines on the way (`say_now`) reach the transcript when the turn ends: the conversation has them now.
-    const said = withoutSaidNow(stripSentinel(answer), await linesSaid(db, run).catch(() => t.saidNow ?? []));
+    const { reply } = await apartFromNotes(answer);
+    const said = withoutSaidNow(stripSentinel(reply), await linesSaid(db, run).catch(() => t.saidNow ?? []));
     if (!said.trim() || repeatsLastPost(said)) return true;
     const request = t.request ?? triggerMessage?.body ?? triggerText;
     const plain = !t.repo && !t.system.some((b) => b.text === TECHNICAL_STYLE_LINE);
@@ -7786,7 +7799,9 @@ async function executeRunInner(
       if (result.content.length > 0) transcript.messages.push({ role: "assistant", content: result.content });
       // Text before tool calls is narration of the work: kept on the model call's step for its activity, never live.
       const joined = dropSquashedEcho(`${transcript.cutReply ?? ""}${textOf(result.content)}`.trim());
-      const turnText = isComputerBrain(plan.kind) ? dropRestated(joined) : joined;
+      const whole = isComputerBrain(plan.kind) ? dropRestated(joined) : joined;
+      const { reply: turnText, notes: checks } =
+        result.stopReason === "end_turn" ? await apartFromNotes(whole) : { reply: whole, notes: "" };
       // Text it wrote before its calls, without the line it said on the way in the same response (`say_now`).
       const lines = result.toolCalls.filter((c) => isSayNow(c.name));
       // Notes its API kept apart (Claude's progress updates, a reasoning summary) narrate the same work.
@@ -7797,7 +7812,7 @@ async function executeRunInner(
               worded,
               lines.map((c) => ({ text: sayNowText((c.input as { text?: unknown }).text) })),
             )
-          : "";
+          : checks;
       // The calls a computer turn ran itself (Codex's commands and edits, Claude Code's Bash, WebSearch…):
       // the report tells action from talk by them. Ours through the bridge have steps of their own.
       const ours = new Set(turnTools.map((t) => t.name));
