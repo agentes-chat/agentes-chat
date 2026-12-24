@@ -73,7 +73,7 @@ import { type MessageMedia, mediaOf } from "./media";
 import { type DescribedMessage, describeMessages, messageLink } from "./message-links";
 import { relayedPersonMessage } from "./message-origin";
 import { postedBySql } from "./message-place";
-import { voiceOf } from "./message-preview";
+import { snippetOf, voiceOf } from "./message-preview";
 import { type Message, type QuoteRef, type ReplyRef, unreachedNote } from "./messages";
 import { missionBrief } from "./mission-brief";
 import { notebookPrompt } from "./notebook";
@@ -2165,10 +2165,7 @@ async function rightHandBlock(
 }
 
 /** A quote of another agent's words or the agent's own note, short and with no @mention to copy into a reply. */
-function handOffQuote(text: string) {
-  const plain = text.replace(/@/g, "").replace(/\s+/g, " ").trim();
-  return plain.length > 140 ? `${plain.slice(0, 140)}…` : plain;
-}
+const handOffQuote = (text: string) => snippetOf(text.replace(/@/g, ""), 140);
 
 /** Where the colleague of a hand-off still out is, from its run. */
 function handOffState(h: HandOff) {
