@@ -170,10 +170,13 @@ function GitHubEventCard({
             {!action && clock}
             {label}
             {action && (
-              <span className="cn-github__end">
-                {clock}
-                {action}
-              </span>
+              <>
+                {" "}
+                <span className="cn-github__end">
+                  {clock}
+                  {action}
+                </span>
+              </>
             )}
           </div>
         )}

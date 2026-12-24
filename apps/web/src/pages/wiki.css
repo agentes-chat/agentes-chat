@@ -1741,6 +1741,15 @@ html:not([data-pointer]) .wiki-graph__node:focus-visible {
   overflow: hidden;
   color: var(--ink);
 }
+/* Beside the pages it takes the page down to its foot, which keeps the room its sides have. */
+@media (min-width: 761px) {
+  .wiki__center:has(.wiki-scene) {
+    padding-bottom: var(--page-x);
+  }
+  .wiki-scene {
+    height: calc(100vh - var(--shell-top, 0px) - 116px);
+  }
+}
 .wiki-scene__canvas {
   position: absolute;
   inset: 0;
