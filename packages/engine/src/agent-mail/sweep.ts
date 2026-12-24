@@ -22,7 +22,7 @@ import { AGENT_MAIL_RECEIVED_JOB } from "./ingest";
 import { deliver } from "./send";
 import { setSentStatus } from "./status";
 
-const { agentAddresses, agentMailItems } = schema;
+const { agentAddresses, agentMailItems, organizations } = schema;
 
 /** Inboxes asked for in one turn: at one a minute, half of what the provider creates in an hour stays for new agents. */
 export const INBOXES_PER_TURN = 5;
@@ -106,10 +106,12 @@ async function retryInboxes(db: Database, onlyOrgs: string[] | null, now: Date):
   const due = await db
     .select({ id: agentAddresses.id, state: agentAddresses.state, attempt: agentAddresses.attempt })
     .from(agentAddresses)
+    .innerJoin(organizations, eq(organizations.id, agentAddresses.orgId))
     .where(
       and(
         isNull(agentAddresses.inboxId),
         agentAddresses.enabled,
+        openOrg,
         onlyOrgs ? inArray(agentAddresses.orgId, onlyOrgs) : undefined,
         or(before("creating", STUCK_MS), before("failed", FAILED_RETRY_MS)),
       ),
@@ -118,13 +120,19 @@ async function retryInboxes(db: Database, onlyOrgs: string[] | null, now: Date):
     .limit(INBOXES_PER_TURN);
   let asked = 0;
   for (const { id, state, attempt } of due) {
-    if (state === "creating" && attempt + 1 >= ATTEMPTS) {
-      await db.update(agentAddresses).set({ state: "failed", updatedAt: now }).where(eq(agentAddresses.id, id));
-      continue;
-    }
-    // One that failed still reads so while it is tried again.
-    await db.transaction((tx) => provisionAgain(tx, id, state));
-    asked++;
+    asked += await db.transaction(async (tx) => {
+      // A job that waited long may have saved the inbox since the look above.
+      const unmade = and(eq(agentAddresses.id, id), isNull(agentAddresses.inboxId));
+      const [still] = await tx.select({ id: agentAddresses.id }).from(agentAddresses).where(unmade).for("update");
+      if (!still) return 0;
+      if (state === "creating" && attempt + 1 >= ATTEMPTS) {
+        await tx.update(agentAddresses).set({ state: "failed", updatedAt: now }).where(unmade);
+        return 0;
+      }
+      // One that failed still reads so while it is tried again.
+      await provisionAgain(tx, id, state);
+      return 1;
+    });
   }
   return asked;
 }

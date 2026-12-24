@@ -3,7 +3,9 @@ import { createFakeMillionSend } from "@agenteschat/adapters";
 import { and, countQueries, eq, inArray, isNull, rowsOf, schema, sql, tracingLogger } from "@agenteschat/db";
 import { issuedBy } from "@agenteschat/db/testing";
 import {
+  AGENT_MAIL_PROVISION_JOB,
   AGENT_MAIL_RELEASE_JOB,
+  AGENT_MAIL_RENAME_JOB,
   addressForNewAgent,
   BACKFILL_PAGES,
   cleanAgentMail,
@@ -29,6 +31,7 @@ import {
   sha256,
   updateAgent,
   updateOrganization,
+  updateOrgSettings,
 } from "../src";
 import { addUser, type Fixture, insertRuns, setup } from "./fixtures";
 
@@ -128,6 +131,7 @@ describe("names", () => {
   test("reserved, non-Latin, empty and long names still make an address", async () => {
     await world();
     expect(await firstAddress("Support")).toBe("ada@support-2.agents.example.com");
+    expect(await firstAddress("Links")).toBe("ada@links-2.agents.example.com");
     expect(await firstAddress("Ação & Reação")).toBe("ada@acao-reacao.agents.example.com");
     expect(await firstAddress("example.com")).toBe("ada@example-com.agents.example.com");
     expect(await firstAddress("佐藤商店")).toMatch(/^ada@team-[a-z0-9]{6}\.agents\.example\.com$/);
@@ -186,11 +190,18 @@ describe("names", () => {
     await updateOrganization(f.db, f.owner.id, f.org.id, { name: "Globex" });
     await drain();
     expect(sender()).toBe("Ada, AI agent at Globex");
+    // From the settings screens too; saving the name it has asks for nothing.
+    await updateOrgSettings(f.db, f.owner.id, f.org.id, { name: "Initech" });
+    await drain();
+    expect(sender()).toBe("Ada, AI agent at Initech");
+    const asked = (await jobs(AGENT_MAIL_RENAME_JOB)).length;
+    await updateOrgSettings(f.db, f.owner.id, f.org.id, { name: " Initech ", context: "We print reports." });
+    expect(await jobs(AGENT_MAIL_RENAME_JOB)).toHaveLength(asked);
     expect(await address(ada.id)).toBe("ada@acme.agents.example.com");
     expect(await address((await make("Bob")).id)).toBe("bob@acme.agents.example.com");
   });
 
-  test("renamed while its inbox was being made, the inbox gets the new name", async () => {
+  test("renamed while its inbox was being made, the inbox gets the new name, late if the provider is busy", async () => {
     await world();
     const ada = await make("Ada");
     const { createInbox } = ms.mail;
@@ -199,7 +210,22 @@ describe("names", () => {
       await updateAgent(f.db, f.owner.id, f.org.id, ada.id, { name: "Grace" });
       return made;
     };
+    ms.next("PATCH /inboxes", { status: 429, name: "rate_limit_exceeded" });
     await drain();
+    expect((await currentAddress(f.db, ada.id))?.state).toBe("ready");
+    await drain(later(MINUTE));
+    expect([...ms.inboxes.values()].map((i) => i.fromName)).toEqual(["Grace, AI agent at Acme"]);
+  });
+
+  test("renamed between two attempts, the first having made the inbox, the second puts the new name on it", async () => {
+    await world();
+    ms.next("POST /inboxes", "lost");
+    const ada = await make("Ada");
+    await drain();
+    expect([...ms.inboxes.values()].map((i) => i.fromName)).toEqual(["Ada, AI agent at Acme"]);
+    await updateAgent(f.db, f.owner.id, f.org.id, ada.id, { name: "Grace" });
+    await drain(later(MINUTE));
+    expect((await currentAddress(f.db, ada.id))?.state).toBe("ready");
     expect([...ms.inboxes.values()].map((i) => i.fromName)).toEqual(["Grace, AI agent at Acme"]);
   });
 
@@ -279,15 +305,69 @@ describe("making the inbox", () => {
     expect((await currentAddress(f.db, ada.id))?.state).toBe("ready");
   });
 
-  test("a key the provider refuses is reported once an hour, not once per agent", async () => {
+  test("what fails every agent's inbox alike is reported once an hour, not once per agent", async () => {
     await world();
+    const reported = async (names: string[], attempts = 0) => {
+      for (const name of names) await make(name);
+      await f.db.update(outbox).set({ attempts }).where(eq(outbox.status, "pending"));
+      const seen: unknown[] = [];
+      await drainOutbox(f.db, f.handlers, {
+        onError: (_, error) => seen.push((error as { reported?: boolean }).reported ?? false),
+      });
+      await f.db.update(outbox).set({ status: "done" });
+      return seen.sort();
+    };
+    ms.next("POST /inboxes", { status: 403, name: "plan_limit_reached" }, 3);
+    expect(await reported(["Ada", "Bob", "Eve"])).toEqual([false, true, true]);
+    // An outage counts once its last attempts fail; the ones before take no turn.
+    ms.next("POST /inboxes", "unreachable", 4);
+    expect(await reported(["Dan", "Kim"])).toEqual([false, false]);
+    expect(await reported(["Lea", "Max"], 4)).toEqual([false, true]);
     ms.state.apiKey = "another-key-not-real";
-    for (const name of ["Ada", "Bob", "Eve"]) await make(name);
-    const reported: unknown[] = [];
-    await drainOutbox(f.db, f.handlers, {
-      onError: (_, error) => reported.push((error as { reported?: boolean }).reported ?? false),
-    });
-    expect(reported.sort()).toEqual([false, true, true]);
+    expect(await reported(["Noa", "Pia", "Sam"])).toEqual([false, true, true]);
+  });
+
+  test("an inbox saved while the sweep was at it is kept", async () => {
+    await world();
+    const [ada, bob, eve] = [await make("Ada"), await make("Bob"), await make("Eve")];
+    const set = (agentId: string, values: Partial<typeof agentAddresses.$inferInsert>) =>
+      f.db.update(agentAddresses).set(values).where(eq(agentAddresses.agentId, agentId));
+    await set(ada.id, { updatedAt: new Date(0) });
+    await set(bob.id, { updatedAt: new Date(1000), attempt: 5 });
+    await set(eve.id, { updatedAt: new Date(2000) });
+    // The two others' jobs end as the sweep, which has read all three, comes to the first.
+    await f.db.execute(sql`create function others_ready() returns trigger language plpgsql as $$ begin
+      update agent_addresses set inbox_id = id::text, state = 'ready' where agent_id <> new.agent_id;
+      return null; end $$`);
+    await f.db.execute(
+      sql.raw(`create trigger others_ready after update on agent_addresses
+        for each row when (new.agent_id = '${ada.id}') execute function others_ready()`),
+    );
+    await createAgentMailSweep(f.db)();
+    expect(await currentAddress(f.db, ada.id)).toMatchObject({ state: "creating", attempt: 1 });
+    for (const { id } of [bob, eve]) {
+      const own = await currentAddress(f.db, id);
+      expect(own).toMatchObject({ state: "ready", inboxId: own?.id });
+    }
+  });
+
+  test("a workspace on hold has its agents' addresses kept, and their inboxes made once it is open", async () => {
+    await world();
+    const standing = (value: "hold" | "active") =>
+      f.db.update(schema.organizations).set({ standing: value }).where(eq(schema.organizations.id, f.org.id));
+    await standing("hold");
+    const ada = await make("Ada");
+    const bob = await make("Bob", { email: false });
+    await setAddressEnabled(f.db, bob, true);
+    await drain();
+    const turn = createAgentMailSweep(f.db);
+    expect(await turn(later(DAY))).toBe(0);
+    expect(ms.calls).toEqual([]);
+    expect(await currentAddress(f.db, ada.id)).toMatchObject({ state: "creating", attempt: 0 });
+    await standing("active");
+    await turn(later(DAY));
+    await drain();
+    for (const { id } of [ada, bob]) expect((await currentAddress(f.db, id))?.state).toBe("ready");
   });
 
   test("an address the provider already has is taken over, not made twice", async () => {
@@ -326,6 +406,38 @@ describe("making the inbox", () => {
       .set({ status: "done" })
       .where(and(eq(outbox.kind, AGENT_MAIL_RELEASE_JOB), eq(outbox.status, "pending")));
     await drain(later(MINUTE));
+    expect(inboxes()).toEqual([]);
+  });
+
+  test("nor does one deleted during the last attempt, whose inbox the provider makes late and never tells", async () => {
+    await world();
+    const ada = await make("Ada");
+    const { createInbox } = ms.mail;
+    ms.mail.createInbox = async (input) => {
+      await remove(ada.id);
+      await drainOutbox(f.db, { [AGENT_MAIL_RELEASE_JOB]: f.handlers[AGENT_MAIL_RELEASE_JOB] as never });
+      ms.next("POST /inboxes", "lost");
+      return createInbox(input);
+    };
+    await f.db.update(outbox).set({ attempts: 4 }).where(eq(outbox.kind, AGENT_MAIL_PROVISION_JOB));
+    await drain();
+    expect((await jobs(AGENT_MAIL_PROVISION_JOB)).map((j) => j.status)).toEqual(["failed"]);
+    expect(inboxes()).toEqual(["ada@acme.agents.example.com"]);
+    await drain(later(5 * MINUTE));
+    expect(inboxes()).toEqual([]);
+  });
+
+  test("an inbox's deletion is tried again whatever refused it", async () => {
+    await world();
+    const ada = await make("Ada");
+    await drain();
+    await remove(ada.id);
+    ms.next("GET /inboxes", { status: 403, name: "restricted_api_key" });
+    ms.next("DELETE /inboxes", { status: 408 });
+    await drain();
+    await drain(later(MINUTE));
+    expect(inboxes()).toHaveLength(1);
+    await drain(later(10 * MINUTE));
     expect(inboxes()).toEqual([]);
   });
 });

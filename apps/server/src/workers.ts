@@ -54,7 +54,6 @@ import {
   MEETING_INVITES_JOB,
   type OutboxJob,
   onceOnDatabase,
-  oneAtATime,
   type PluginDeps,
   pollGitHub,
   pollMailWatches,
@@ -274,9 +273,6 @@ export const WAKE_TOPIC = "system:outbox-wake";
 
 /** Sites looked at at once by the daily look, which leaves room for the ones someone just named. */
 const SITE_ICON_SWEEP_RUNNING = 4;
-
-/** Past this, another process takes a turn of agents' addresses for dead. */
-const AGENT_MAIL_LEASE_MS = 5 * 60_000;
 
 /** How often each background job runs. */
 export const WORKER_INTERVALS_MS = {
@@ -542,10 +538,10 @@ export function startWorkers(deps: WorkerDeps) {
       WORKER_INTERVALS_MS.agentMail,
       async () => {
         if (!(await sweepsHere(db, deps.role))) return;
-        await oneAtATime(db, "agentMail", AGENT_MAIL_LEASE_MS, async () => {
-          const asked = await turn();
-          if (asked > 0) log.info("agents' inboxes asked for", { asked });
-        });
+        // A turn is the whole database's, however many processes sweep: the provider makes only so many inboxes an hour.
+        if (!(await claimSweep(db, "agentMail", WORKER_INTERVALS_MS.agentMail - 5_000))) return;
+        const asked = await turn();
+        if (asked > 0) log.info("agents' inboxes asked for", { asked });
       },
       bootDelay,
     );
@@ -554,10 +550,9 @@ export function startWorkers(deps: WorkerDeps) {
       WORKER_INTERVALS_MS.agentMail,
       async () => {
         if (!(await sweepsHere(db, deps.role))) return;
-        await oneAtATime(db, "agentMailSends", AGENT_MAIL_LEASE_MS, async () => {
-          const tried = await finishSends(db);
-          if (tried > 0) log.info("went on with agents' unsent email", { tried });
-        });
+        if (!(await claimSweep(db, "agentMailSends", WORKER_INTERVALS_MS.agentMail - 5_000))) return;
+        const tried = await finishSends(db);
+        if (tried > 0) log.info("went on with agents' unsent email", { tried });
       },
       bootDelay,
     );
@@ -567,12 +562,11 @@ export function startWorkers(deps: WorkerDeps) {
       WORKER_INTERVALS_MS.agentMailCatchUp,
       async () => {
         if (!(await sweepsHere(db, deps.role))) return;
-        await oneAtATime(db, "agentMailCatchUp", AGENT_MAIL_LEASE_MS, async () => {
-          const { queued, webhook } = await catchUp();
-          if (queued > 0) log.info("agents' email found without its webhook", { queued });
-          if (webhook === "reenabled") log.warn("agents' email webhook was off at the provider: turned on again");
-          if (webhook === "missing") log.error("agents' email webhook isn't registered at the provider");
-        });
+        if (!(await claimSweep(db, "agentMailCatchUp", WORKER_INTERVALS_MS.agentMailCatchUp - 5_000))) return;
+        const { queued, webhook } = await catchUp();
+        if (queued > 0) log.info("agents' email found without its webhook", { queued });
+        if (webhook === "reenabled") log.warn("agents' email webhook was off at the provider: turned on again");
+        if (webhook === "missing") log.error("agents' email webhook isn't registered at the provider");
       },
       bootDelay,
     );

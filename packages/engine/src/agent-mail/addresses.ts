@@ -19,6 +19,8 @@ export const AGENT_MAIL_RENAME_JOB = "agent_mail.rename";
 const PROVISION_ATTEMPTS = 5;
 /** About three days: once its row is gone, nothing but this job knows of the inbox. */
 const RELEASE_ATTEMPTS = 30;
+/** Longer than making an inbox takes: one asked for before its address went is there by then, its answer lost or not. */
+const INBOX_LANDS_MS = 3 * 60_000;
 
 let running: { mail: AgentMail; onlyOrgs: string[] | null } | null = null;
 
@@ -57,10 +59,14 @@ export const releaseLate = (db: Executor, address: string) =>
 
 /** Queues the deletion of the inboxes behind the addresses that match, whose rows the same transaction deletes. */
 export async function releaseAddresses(tx: Executor, which: SQL): Promise<void> {
-  const rows = await tx.select({ address: agentAddresses.address }).from(agentAddresses).where(which);
+  const rows = await tx
+    .select({ address: agentAddresses.address, inboxId: agentAddresses.inboxId })
+    .from(agentAddresses)
+    .where(which);
+  const landed = new Date(Date.now() + INBOX_LANDS_MS);
   await enqueueBatch(
     tx,
-    rows.map((row) => releaseJob(row.address)),
+    rows.map((row) => ({ ...releaseJob(row.address), runAt: row.inboxId ? undefined : landed })),
   );
 }
 
@@ -175,6 +181,13 @@ export async function setAddressEnabled(
   });
 }
 
+/** No dedupe key: one is remembered for months, and a name may come back to what it was within them. */
+export const renameJob = (addressId: string): EnqueueInput => ({
+  orgId: null,
+  kind: AGENT_MAIL_RENAME_JOB,
+  payload: { addressId },
+});
+
 /** After an agent (`agentId`) or its whole workspace changed name: recipients see the new one. Addresses stay. */
 export async function renameInboxes(db: Executor, orgId: string, agentId?: string): Promise<void> {
   if (!agentMailFor(orgId)) return;
@@ -188,9 +201,8 @@ export async function renameInboxes(db: Executor, orgId: string, agentId?: strin
         agentId === undefined ? undefined : eq(agentAddresses.agentId, agentId),
       ),
     );
-  // No dedupe key: one is remembered for months, and a name may come back to what it was within them.
   await enqueueBatch(
     db,
-    rows.map(({ id }) => ({ orgId: null, kind: AGENT_MAIL_RENAME_JOB, payload: { addressId: id } })),
+    rows.map(({ id }) => renameJob(id)),
   );
 }
