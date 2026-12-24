@@ -1183,7 +1183,7 @@ export function NewAgentDialog({
           <span className="nac__none">{t("newAgentCard.band.asleep")}</span>
           {connectAi && (
             <Button size="sm" icon="bolt" onClick={addAi}>
-              {t("noAi.banner.orgAction")}
+              {t("connectAi.title.any")}
             </Button>
           )}
         </span>
@@ -1765,7 +1765,7 @@ export function NewAgentDialog({
                 {discardLink}
                 {!brain.hasAi && connectAi && (
                   <Button size="sm" icon="bolt" onClick={addAi}>
-                    {t("noAi.banner.orgAction")}
+                    {t("connectAi.title.any")}
                   </Button>
                 )}
               </span>

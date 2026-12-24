@@ -37,6 +37,7 @@ import {
   messagePrincipal,
   openAgentDm,
   openPersonAgentDm,
+  openRequestHere,
   openRequestsOf,
   ownMcpFields,
   personReach,
@@ -63,6 +64,7 @@ import {
 } from "../src";
 import { readsOfRun } from "../src/agents-dm-reads";
 import { insertPlanAsk } from "../src/ai-accounts/plan-ask";
+import { withdrawApproval } from "../src/approvals";
 import { howToChannels } from "../src/context/items";
 import { reportRunFailure } from "../src/continuation";
 import { mailDetail } from "../src/mail/preview";
@@ -1111,6 +1113,31 @@ describe("what the run reads", () => {
       expect(toStranger).toContain(`(${mark}): ${note}`);
     });
 
+  for (const member of [false, true])
+    test(`a card withdrawn from the DM leaves ${member ? "a member" : "a stranger"} an answer, without the reason`, async () => {
+      const reason = "Walter is selling the boat.";
+      await world("risky", {
+        toolSources: [source],
+        reply: (_, call) =>
+          call === 1
+            ? { chunks: [], toolUses: [{ name: "desk_write", input: { id: "1", why: WHY } }] }
+            : { chunks: ["ok"] },
+      });
+      const { runId } = await email(await mailRoom(), member ? { memberId: f.owner.id } : {});
+      await drainOutbox(f.db, f.handlers);
+      const [card] = await cards();
+      expect(card).toMatchObject({ runId, status: "pending" });
+      const before = f.provider.calls.length;
+      const by = { orgId: f.org.id, agentId: f.agent.id };
+      expect(await withdrawApproval({ db: f.db, pubsub: f.pubsub }, by, card?.id ?? "", reason)).toBe(true);
+      await drainOutbox(f.db, f.handlers);
+      expect(f.provider.calls.length).toBeGreaterThan(before);
+      const read = JSON.stringify(f.provider.calls.at(-1)?.request.messages);
+      expect(read).toContain("still needs an answer from you");
+      expect(read).not.toContain(reason);
+      expect(read).not.toContain("without writing anything");
+    });
+
   test("in the agents' DM, a stranger's run hears nothing of what waits there for a member", async () => {
     await world();
     const mate = await infra();
@@ -1681,7 +1708,32 @@ test("withdraw_request in an email's run takes back only what its own conversati
     expect((await openRequestsOf(f.db, ctx)).map((r) => r.id)).not.toContain(change?.id);
   const own = await ask(stranger);
   expect((await openRequestsOf(f.db, stranger)).map((r) => r.id)).toEqual([own]);
-  for (const id of [membersOwn, change?.id ?? ""])
+  const card = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: room.id,
+    author: { type: "agent", agentId: f.agent.id, runId: member.runId, hop: 0 },
+    body: "Send it?",
+  });
+  const [approval] = await f.db
+    .insert(schema.approvals)
+    .values({
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      channelId: room.id,
+      messageId: card.id,
+      threadRootId: card.id,
+      runId: member.runId,
+      toolUseId: crypto.randomUUID(),
+      tool: "mail_own_send",
+      scope: "",
+      title: "Send it",
+      params: {},
+      actionHash: crypto.randomUUID(),
+      expiresAt: new Date(Date.now() + 3_600_000),
+    } as typeof schema.approvals.$inferInsert)
+    .returning();
+  expect(await openRequestHere(f.db, member, approval?.id ?? "")).toMatchObject({ kind: "approval" });
+  for (const id of [membersOwn, approval?.id ?? "", change?.id ?? ""])
     expect(await invoke(stranger, "withdraw_request", { id })).toMatchObject({
       output: { content: expect.stringContaining("No open request of yours has that id") },
     });

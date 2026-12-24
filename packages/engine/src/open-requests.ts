@@ -245,9 +245,8 @@ async function askedHere(db: Executor, caller: Caller, rows: OpenRequest[]) {
 
 /** One of the agent's open requests `withdraw_request` may take back from this conversation. */
 export async function openRequestHere(db: Executor, caller: Caller, id: string): Promise<OpenRequest | undefined> {
-  return [...(await openRequestsOf(db, caller)), ...(await openRequestQueries(db, caller).approvals)].find(
-    (r) => r.id === id,
-  );
+  const cards = await askedHere(db, caller, await openRequestQueries(db, caller).approvals);
+  return [...(await openRequestsOf(db, caller)), ...cards].find((r) => r.id === id);
 }
 
 const KIND_TEXT: Record<OpenRequest["kind"], string> = {
