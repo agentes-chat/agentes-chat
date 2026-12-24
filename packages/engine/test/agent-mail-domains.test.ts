@@ -415,8 +415,41 @@ describe("the provider's side", () => {
     ms.next("POST /domains", "lost");
     expect(await add(acme)).toMatchObject({ state: "pending", records: null });
     await look(acme);
-    expect((await getOwnDomain(f.db, acme.owner, acme.org))?.records).toHaveLength(5);
+    const found = await getOwnDomain(f.db, acme.owner, acme.org);
+    // The proof too: nothing says whose request made it.
+    expect(found?.records).toHaveLength(6);
     expect(names()).toEqual(["agents.example.com", NAME]);
+    publish(found as OwnDomain);
+    await look(acme);
+    expect(await look(acme)).toBe("ready");
+    await removeOwnDomain(f.db, acme.owner, acme.org);
+    await drain();
+    expect(names()).toEqual(["agents.example.com"]);
+  });
+
+  test("one added there by hand after a request that got no answer is nobody's without the proof, and stays", async () => {
+    ms.next("POST /domains", "unreachable");
+    await add(acme);
+    await byHand(NAME);
+    await look(acme);
+    const found = await getOwnDomain(f.db, acme.owner, acme.org);
+    publish(found as OwnDomain, "proof");
+    await look(acme);
+    expect(await look(acme)).toBe("pending");
+    await removeOwnDomain(f.db, acme.owner, acme.org);
+    await drain();
+    expect(names()).toContain(NAME);
+  });
+
+  test("a request that got no answer keeps no other workspace from the name, and leaves nothing behind", async () => {
+    ms.next("POST /domains", "lost");
+    await add(acme);
+    await look(acme);
+    expect(await add(globex)).toMatchObject({ state: "pending" });
+    for (const who of [acme, globex]) await removeOwnDomain(f.db, who.owner, who.org);
+    await drain();
+    expect(names()).toEqual(["agents.example.com"]);
+    expect((await add(globex)).records).toHaveLength(6);
   });
 
   test("past its limit the domain waits as long as it was told to", async () => {

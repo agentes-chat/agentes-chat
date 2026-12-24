@@ -16,6 +16,7 @@ import {
   eq,
   gt,
   inArray,
+  isNotNull,
   isNull,
   lt,
   lte,
@@ -401,10 +402,14 @@ async function attach(db: Database, mail: AgentMail, own: OwnDomains, row: Domai
     return error;
   };
   let provider: AgentMailDomain | null;
+  // Whether it is there because of us. Vouched for only by an ask whose answer never came, someone else may have added it.
+  let ours = true;
   const there = await mail.findDomain(domain);
   if (there) {
     // Read after the provider answered: whoever added it had said so here first.
-    if (!(await asked(or(others, and(its, agentMailDomains.asked))))) throw taken();
+    ours = await asked();
+    const unsure = and(eq(agentMailDomains.domain, domain), isNotNull(agentMailDomains.providerId));
+    if (!ours && !(await asked(or(unsure, and(its, agentMailDomains.asked))))) throw taken();
     provider = await mail.verifyDomain(there);
   } else {
     await db.update(agentMailDomains).set({ asked: true }).where(its);
@@ -428,23 +433,26 @@ async function attach(db: Database, mail: AgentMail, own: OwnDomains, row: Domai
   const zone = await zoneOf(own, domain);
   const [kept] = await db
     .update(agentMailDomains)
-    .set({ providerId: provider.id, asked: true, records, zone, expiresAt })
+    .set({ providerId: provider.id, asked: ours, records, zone, expiresAt, ...(ours ? {} : { needsProof: true }) })
     .where(and(its, eq(agentMailDomains.state, "pending")))
     .returning({ id: agentMailDomains.id });
-  if (!kept) await releaseDomain(db, { domain, providerId: provider.id, asked: true });
+  if (!kept) await releaseDomain(db, { domain, providerId: provider.id, asked: ours });
 }
 
-/** Queues the deletion of a domain at the provider, if it was ever asked for there. */
+/**
+ * Queues the deletion of a domain at the provider, if it was ever asked for there. One that may be somebody else's goes
+ * without its id: then only an unfinished one is deleted (`removeAtProvider`).
+ */
 async function releaseDomain(
   tx: Executor,
   { domain, providerId, asked }: Pick<DomainRow, "domain" | "providerId" | "asked">,
 ) {
-  if (!asked) return;
+  if (!asked && !providerId) return;
   await enqueue(tx, {
     // Outlives the workspace's rows.
     orgId: null,
     kind: AGENT_MAIL_DOMAIN_RELEASE_JOB,
-    payload: { domain, providerId },
+    payload: { domain, providerId: asked ? providerId : null },
     maxAttempts: RELEASE_ATTEMPTS,
   });
 }
@@ -657,7 +665,10 @@ async function becomeReady(db: Database, looked: DomainRow, now: Date): Promise<
       .set({
         records,
         proofFound,
-        ...(ready ? { state: "ready" as const, readyAt: now, nextCheckAt: new Date(now.getTime() + DAY_MS) } : {}),
+        // With its proof there, it is this workspace's to delete too.
+        ...(ready
+          ? { state: "ready" as const, asked: true, readyAt: now, nextCheckAt: new Date(now.getTime() + DAY_MS) }
+          : {}),
       })
       .where(eq(agentMailDomains.id, row.id));
     if (!ready) return;

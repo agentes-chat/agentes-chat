@@ -67,14 +67,18 @@ export const agentMailDomains = pgTable(
     providerId: text(),
     /**
      * Set before the provider is asked for the name, and false again once it refused or ours was let go: only then is one
-     * found there ours.
+     * found there ours. False with a `providerId`: found there after an ask that got no answer, so it may be somebody
+     * else's until the `proof` is in its DNS.
      */
     asked: boolean().notNull().default(false),
     /** `broken`: it was ready and its records are gone. `expired`: never finished, or broken for too long: its records are no good any more. */
     state: text().$type<"pending" | "ready" | "broken" | "expired">().notNull().default("pending"),
     /** The agents' addresses are on it. */
     inUse: boolean().notNull().default(false),
-    /** Another workspace asked for this name too, now or before: the `proof` has to be in its DNS. Never false again. */
+    /**
+     * Another workspace asked for this name too, now or before, or it may be somebody else's at the provider (`asked`):
+     * the `proof` has to be in its DNS. Never false again.
+     */
     needsProof: boolean().notNull().default(false),
     proof: text().notNull(),
     /** The DNS zone it is in. */
