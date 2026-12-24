@@ -277,6 +277,15 @@ try {
   // One that only opened the part its piece goes in is told what is in there, and waits for nobody.
   const peek = await ask(2, "click Notas\nwait team");
   assert(peek.content.includes("“Notas” is open now") && peek.content.includes('select "Oitava"'), peek.content);
+  // So is one that only added what its piece goes in.
+  await page.evaluate(
+    `document.querySelector("#notes").insertAdjacentHTML("beforeend", '<button>Shaker</button><p></p>');
+     document.querySelector("#notes > button").onclick = () => { document.querySelector("#notes > p").innerHTML =
+       [1, 2, 3, 4].map((n) => '<button aria-pressed="false">Shaker, passo ' + n + "</button>").join("") }`,
+  );
+  const more = await ask(2, "click Shaker\nwait team");
+  assert(more.content.includes("“Shaker” brought up something new") && more.content.includes("passo 4"), more.content);
+  assert(more.ms < 1_500, `it waited ${more.ms} ms with its piece still to do`);
   // Right after a menu opened, a name is of something in it, and not of what holds the word elsewhere.
   await page.evaluate(
     `document.querySelector("#notes").insertAdjacentHTML("beforeend", '<button onclick="this.textContent += 1">Ouvir Caxixi</button>')`,

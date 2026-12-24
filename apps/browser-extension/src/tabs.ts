@@ -705,13 +705,11 @@ export class Tabs {
         at?.agentId === agentId
           ? this.patiently(at, 0, active, () => inject(at.tabId, { kind: "waits", ...address(at) }, at.documentId))
           : undefined;
-      const { text: opened } = (await seen?.catch(() => undefined)) ?? {};
-      // A call ends with a wait for all of them. One that only opened the part its piece goes in has yet to begin that.
-      if (opened && /^\s*team\s*$/i.test(String(one.text)))
+      const { text: brought } = (await seen?.catch(() => undefined)) ?? {};
+      // A call ends with a wait for all of them. One that only opened or added what its piece goes in has yet to begin.
+      if (brought && /^\s*team\s*$/i.test(String(one.text)))
         return {
-          answer: success(
-            `${opened} is open now, and nobody was waited for: do your piece with what it shows, then wait team.`,
-          ),
+          answer: success(`${brought}, and nobody was waited for: do your piece with what it shows, then wait team.`),
         };
       return { answer: success(await wait(index)) };
     }

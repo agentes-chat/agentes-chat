@@ -438,9 +438,9 @@ async function answer(task: PageTask): Promise<PageResult> {
         if (state.stage.settling(performance.now(), state.moves)) return waiting();
         const page = look();
         digest(state, page);
-        const opened = unseen(state, seat, page);
-        if (opened === undefined) void seat.cursor.hold(null, "wait");
-        return success(opened === undefined ? "" : say(opened));
+        const brought = unseen(state, seat, page);
+        if (!brought) void seat.cursor.hold(null, "wait");
+        return success(brought ?? "");
       });
     case "snap":
       return snap(state, task.over);
@@ -1404,14 +1404,14 @@ const justBy = ({ last }: Seat, by: string) => !!last && keyOf(last.entry) === b
 /** The menu its last step opened: the next name is of something in there. */
 const menuAt = ({ stage }: PageState, seat: Seat) =>
   seat.actor.box && justBy(seat, seat.actor.box.by) ? stage.menuOf(seat.actor) : undefined;
-/** The part of the page its last step opened, and it wasn't shown yet: what it goes on with is in there. */
+/** What its last step opened or added, and it wasn't shown yet: what it goes on with is in there. */
 function unseen(state: PageState, seat: Seat, page: Look): string | undefined {
   const { actor, last, looked } = seat;
   const { box } = actor;
-  if (!box?.closed || !last || last.at < looked || !justBy(seat, box.by)) return;
+  if (!box || !last || last.at < looked || !justBy(seat, box.by)) return;
   const entry = state.entries.get(box.one);
   const one = entry && drawnAgain(page, entry);
-  return one && page.usable(one) ? last.name : undefined;
+  if (one && page.usable(one)) return `${say(last.name)} ${box.closed ? "is open now" : "brought up something new"}`;
 }
 
 /** What opens the part that holds a control of this name, where it can be opened from here. Null: more than one does. */
