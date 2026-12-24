@@ -366,9 +366,9 @@ function Home() {
   // In the split with nothing open yet, the most recent conversation opens beside the list (the right hand's after
   // every row of Recentes: it is never one of them).
   const first = opener ? firstChatOf(pinned.pin ? [...recent, pinned.pin] : recent) : null;
-  // A list that failed to load isn't an empty workspace: it says the server didn't answer. A #general left out of
-  // sight still counts: the home keeps the right hand's field.
-  const failed = list.failed && list.rows.length === 0;
+  // A list that failed to load isn't an empty workspace: it says the server didn't answer, through every new try until
+  // it does. A #general left out of sight still counts: the home keeps the right hand's field.
+  const failed = list.unanswered && list.rows.length === 0;
   // Who peeks past the end: the right hand in the middle, then the agents of the latest conversations (none hidden);
   // nobody while the work line stands over a wide window's bar, or while the list isn't there.
   const along = useHasWorkAlong();

@@ -138,6 +138,8 @@ export function useConversations() {
     // The server didn't answer: nothing to show (`failed`), or the kept rows weren't loaded again (`stale`).
     failed: lists.some((q) => q.isError && !q.data),
     stale: lists.some((q) => q.isError && q.data),
+    // It hasn't yet, however often it was asked: a list asked again has neither failed nor come.
+    unanswered: lists.some((q) => q.errorUpdateCount > 0 && !q.data),
     refetch: () => Promise.all([channels.refetch(), dms.refetch(), threads.refetch()]),
   };
 }
