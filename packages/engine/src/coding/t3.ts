@@ -212,30 +212,67 @@ function checkLaunchRejection(error: unknown, text: string) {
     throw new CodingLaunchRejected(/\bbase ?ref\b/i.test(invalid?.message ?? text) ? "worktree" : "parameters");
 }
 
-export function t3Provider(callTool: CodingMcpCall): CodingProvider {
-  async function call<T>(name: string, args: Record<string, unknown>, schema: z.ZodType<T>): Promise<T> {
-    const result = await callTool(name, args).catch((error: unknown) => {
-      if (name === t3Adapter.actions.start) checkLaunchRejection(error, error instanceof Error ? error.message : "");
-      throw error;
-    });
-    // T3 can send a JSON failure in a text block without structuredContent.
-    let data = result.structuredContent;
-    if (data === undefined) {
-      try {
-        data = JSON.parse(result.content);
-      } catch {
-        // Plain-text errors are handled below. A missing success payload fails schema validation.
-      }
+const listed = z.object({
+  threads: z.array(
+    standing.extend({
+      threadId: id,
+      projectId: id,
+      title: z.string(),
+      updatedAt: z.iso.datetime({ offset: true }),
+      readOnly: z.unknown().optional(),
+    }),
+  ),
+});
+
+/** The person's own sessions, for the `@` menu: the latest, or those whose title has these words. */
+export async function t3Sessions(callTool: CodingMcpCall, query: string) {
+  const { threads } = await t3Call(
+    callTool,
+    "t3_thread_list",
+    { allProjects: true, limit: 30, ...(query && { titleContains: query.slice(0, 200) }) },
+    listed,
+  );
+  return threads.map((thread) => ({
+    id: thread.threadId,
+    projectId: thread.projectId,
+    title: thread.title,
+    state: stateOf(thread),
+    updatedAt: thread.updatedAt,
+  }));
+}
+
+async function t3Call<T>(
+  callTool: CodingMcpCall,
+  name: string,
+  args: Record<string, unknown>,
+  schema: z.ZodType<T>,
+): Promise<T> {
+  const result = await callTool(name, args).catch((error: unknown) => {
+    if (name === t3Adapter.actions.start) checkLaunchRejection(error, error instanceof Error ? error.message : "");
+    throw error;
+  });
+  // T3 can send a JSON failure in a text block without structuredContent.
+  let data = result.structuredContent;
+  if (data === undefined) {
+    try {
+      data = JSON.parse(result.content);
+    } catch {
+      // Plain-text errors are handled below. A missing success payload fails schema validation.
     }
-    // A refusal or a malformed result may echo credentials or a private prompt.
-    if (result.isError) {
-      if (name === t3Adapter.actions.start) checkLaunchRejection(data, result.content);
-      throw new Error(`T3 Code refused ${name}`);
-    }
-    const parsed = schema.safeParse(data);
-    if (!parsed.success) throw new Error(`Invalid T3 Code response to ${name}`);
-    return parsed.data;
   }
+  // A refusal or a malformed result may echo credentials or a private prompt.
+  if (result.isError) {
+    if (name === t3Adapter.actions.start) checkLaunchRejection(data, result.content);
+    throw new Error(`T3 Code refused ${name}`);
+  }
+  const parsed = schema.safeParse(data);
+  if (!parsed.success) throw new Error(`Invalid T3 Code response to ${name}`);
+  return parsed.data;
+}
+
+export function t3Provider(callTool: CodingMcpCall): CodingProvider {
+  const call = <T>(name: string, args: Record<string, unknown>, schema: z.ZodType<T>) =>
+    t3Call(callTool, name, args, schema);
 
   async function readQuestion(threadId: string, requestId: string) {
     const response = await call(t3Adapter.question.name, { action: "read", threadId, requestId }, pending);

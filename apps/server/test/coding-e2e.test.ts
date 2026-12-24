@@ -23,6 +23,7 @@ const mcpUrl = "https://coding.example.com/mcp";
 const auth = "https://login.example.com";
 const threadId = "mcp:launch:demo";
 const secondId = "mcp:launch:second";
+const ownId = "ana:own-session";
 const prUrl = "https://github.com/demo/shop/pull/12";
 const couponQuestion = "Why does the coupon matter?";
 const explanation = "T3 Code needs a specific discount to reproduce the checkout issue.";
@@ -38,7 +39,7 @@ const T3_ACTIONS = {
   send: "t3_thread_send",
   stop: "t3_thread_interrupt",
 } as const;
-const reads = new Set<string>([T3_ACTIONS.projects, T3_ACTIONS.read, "orchestrator_capabilities"]);
+const reads = new Set<string>([T3_ACTIONS.projects, T3_ACTIONS.read, "t3_thread_list", "orchestrator_capabilities"]);
 const credential = "test-t3-account-token";
 
 /** Real app, login, OAuth client, chat, approval, Tool Gateway, jobs and Postgres. Only the services across the wire are scripted. */
@@ -63,6 +64,8 @@ function services(enabled: string[]) {
     duringRead: undefined as (() => Promise<void>) | undefined,
     /** What `view: "activity"` answers with, as T3 stores it. */
     activity: [] as Record<string, unknown>[],
+    /** The same, of the session the person started in T3 Code by themselves. */
+    own: [] as Record<string, unknown>[],
     pullFiles: [] as Record<string, unknown>[],
     merges: [] as unknown[],
   };
@@ -191,6 +194,35 @@ function services(enabled: string[]) {
       if (name === T3_ACTIONS.send) return ok({ threadId: secondId, runId: "run2" });
       throw new Error("Unexpected call on the second task");
     }
+    if (name === "t3_thread_list")
+      return ok({
+        threads: [
+          { threadId, projectId: "store", title: "Fix checkout", status: "running", updatedAt: "2026-05-07T09:00:00Z" },
+          {
+            threadId: ownId,
+            projectId: "store",
+            title: "Refatorar o login do app",
+            status: "completed",
+            updatedAt: "2026-05-07T10:00:00Z",
+          },
+        ].filter((s) => !args.titleContains || s.title.includes(String(args.titleContains))),
+      });
+    if (args.threadId === ownId && !remote.down) {
+      if (name === T3_ACTIONS.send) return ok({ threadId: ownId, runId: "run2" });
+      if (args.view === "activity") {
+        const items = remote.own.filter((i) => Number(i.position) > Number(args.afterPosition));
+        return ok({
+          thread: { threadId: ownId, status: "completed", worktreePath: "/home/ana/shop" },
+          items,
+          nextPosition: items.at(-1)?.position ?? null,
+          hasMore: false,
+        });
+      }
+      return ok({
+        thread: { threadId: ownId, status: "completed", branch: "login", latestRunId: "run1" },
+        items: [{ position: 9, type: "assistant_message", runId: "run1", text: "The login is one screen now." }],
+      });
+    }
     if (args.threadId !== threadId || remote.down) throw new Error("Unavailable");
     if (name === T3_ACTIONS.read) await remote.duringRead?.();
     if (name === T3_ACTIONS.read && args.view === "activity") {
@@ -317,8 +349,8 @@ async function setup(
       }
       ask ??= nextCalls.shift();
       const tool = req.tools?.find((tool) =>
-        ask?.name === "ask_user"
-          ? tool.name === "ask_user"
+        ask?.name === "ask_user" || ask?.name === "read_coding_session"
+          ? tool.name === ask.name
           : tool.name.startsWith(`${ask?.name}__${ask?.provider ?? "t3"}_`),
       );
       if (!ask || !tool || !req.tools) return { chunks: ["I will report back here."] };
@@ -1485,4 +1517,74 @@ test("someone who can't see the conversation can't read its session's steps, fil
   const outsider = await joinByInvitation(t, owner, orgId, "outsider@example.com", { role: "member" });
   for (const path of ["/activity", "/files", "/diff?path=src%2Fa.ts"])
     expect([403, 404]).toContain((await outsider(base + task + path)).status);
+});
+
+test("a person mentions a session of their own: the conversation watches it, an agent reads it, only they steer it", async () => {
+  const { calls, remote, api, allow, member, base, path, request, prompt, t } = await setup();
+  const { task } = await allow();
+  remote.own = [
+    step(0, "user_message", "Make the login one screen"),
+    step(1, "file_change", "/home/ana/shop/src/login.tsx\n+8 -3\n@@ -1,1 +1,2 @@\n-old\n+new"),
+    step(2, "assistant_message", "The login is one screen now."),
+  ].map((item) => ({ ...item, sourceThreadId: ownId }));
+  const mine = (await (await api("/coding-sessions?q=")).json()) as {
+    connected: boolean;
+    sessions: { connectionId: string; id: string; handle: string }[];
+  };
+  expect(mine).toMatchObject({
+    connected: true,
+    sessions: [
+      { id: threadId, handle: "fix-checkout", project: "demo/shop", state: "working" },
+      { id: ownId, handle: "refatorar-o-login-do-app", state: "completed" },
+    ],
+  });
+  // Someone who connected nothing has nothing to offer, not the team's list.
+  expect(await (await member(`${base}/coding-sessions`)).json()).toEqual({ connected: false, sessions: [] });
+
+  const [started, own] = mine.sessions.map(({ connectionId, id: sessionId, handle }) => ({
+    connectionId,
+    sessionId,
+    handle,
+  }));
+  if (!started || !own) throw new Error("Missing sessions");
+  const post = async (send: typeof api, body: string, codingRefs: unknown[]) => {
+    const res = await send(path, { json: { body, codingRefs } });
+    expect(res.status).toBe(201);
+    return ((await res.json()) as MessageView).meta.codingRefs as Record<string, string> | undefined;
+  };
+  const refs = await post(api, "look at @refatorar-o-login-do-app and @fix-checkout", [started, own]);
+  // The one an agent started here is the task people already see.
+  expect(refs?.["fix-checkout"]).toBe(task.split("/").at(-1));
+  const id = refs?.["refatorar-o-login-do-app"];
+  const link = `/coding-tasks/${id}`;
+
+  expect(await (await api(link)).json()).toMatchObject({
+    kind: "link",
+    title: "Refatorar o login do app",
+    project: "demo/shop",
+    branch: "login",
+    state: "completed",
+    canControl: true,
+  });
+  expect(await (await member(base + link)).json()).toMatchObject({ canControl: false, canMerge: false });
+  expect(await (await member(`${base}${link}/activity`)).json()).toMatchObject({
+    steps: [
+      { kind: "me", body: "Make the login one screen" },
+      { kind: "edit", label: "src/login.tsx" },
+      { kind: "say", body: "The login is one screen now." },
+    ],
+  });
+  expect((await member(base + link, { json: { action: "send", prompt: "Undo it" } })).status).toBe(403);
+  expect((await api(link, { json: { action: "send", prompt: "Now the tests" } })).status).toBe(200);
+  expect(calls.at(-1)).toMatchObject({ name: T3_ACTIONS.send, args: { threadId: ownId } });
+
+  // Nobody shows a session that isn't theirs, nor one under the name of someone here.
+  expect(await post((p, init) => member(base + p, init), "see @refatorar-o-login-do-app", [own])).toBeUndefined();
+  expect(await post(api, "hi @dev", [{ ...own, handle: "dev" }])).toBeUndefined();
+  await t.drain();
+
+  await request("@dev what is left in that login session?", { name: "read_coding_session", input: { session_id: id } });
+  expect(prompt()).toContain(`@refatorar-o-login-do-app (session ${id})`);
+  expect(prompt()).toContain("src/login.tsx +8 -3");
+  expect(prompt()).not.toContain("/home/ana");
 });

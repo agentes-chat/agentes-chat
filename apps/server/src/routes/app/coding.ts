@@ -6,11 +6,12 @@ import {
   codingFiles,
   codingProjects,
   codingSettings,
-  controlCodingTask,
-  getCodingTask,
+  controlCodingSession,
+  getCodingSession,
   type MachinePairing,
   maestriPairing,
   mergeCodingTask,
+  ownCodingSessions,
   setCodingDestination,
 } from "@agenteschat/engine";
 import { codingAppIds } from "@agenteschat/providers/coding";
@@ -113,6 +114,20 @@ const reference = card
     updatedAt: true,
   })
   .extend({ agentId: z.uuid(), threadState: z.enum(["open", "closed", "archived"]).nullable() });
+const own = z.object({
+  connected: z.boolean().openapi({ description: "Whether I connected a coding app whose sessions can be mentioned" }),
+  sessions: z.array(
+    z.object({
+      connectionId: z.uuid(),
+      id: z.string(),
+      handle: z.string(),
+      title: z.string(),
+      project: z.string(),
+      state: card.shape.state,
+      updatedAt: z.string(),
+    }),
+  ),
+});
 const action = z.discriminatedUnion("action", [
   z.object({ action: z.literal("send"), prompt: z.string().trim().min(1).max(16_000) }).strict(),
   z.object({ action: z.literal("stop") }).strict(),
@@ -131,17 +146,21 @@ const wirePairing = z
   })
   .strict();
 
-export function codingRoutes(deps: AppDeps) {
-  const app = createAppRouter(deps);
-  app.use("/organizations/*", requireSession(deps.auth));
+export function codingServices(deps: AppDeps): CodingDeps {
   const github = githubAccess(deps);
-  const services: CodingDeps = {
+  return {
     db: deps.db,
     pubsub: deps.adapters.pubsub,
     connectors: routineConnectorDeps(deps),
     hub: deps.extras?.sandbox?.machines?.hub,
     github: { app: () => github.app, http: github.http },
   };
+}
+
+export function codingRoutes(deps: AppDeps) {
+  const app = createAppRouter(deps);
+  app.use("/organizations/*", requireSession(deps.auth));
+  const services = codingServices(deps);
   registerPairing(app, services, maestriPairing, wirePairing);
   app.openapi(
     createRoute({
@@ -209,6 +228,22 @@ export function codingRoutes(deps: AppDeps) {
   app.openapi(
     createRoute({
       method: "get",
+      path: "/organizations/{orgId}/coding-sessions",
+      tags,
+      security,
+      summary: "My sessions in the coding app I connected, to mention one",
+      request: { params: OrgParams, query: z.object({ q: z.string().trim().max(100).default("") }) },
+      responses: { 200: json(own), ...errors },
+    }),
+    async (c) =>
+      c.json(
+        await ownCodingSessions(services, c.get("user").id, c.req.valid("param").orgId, c.req.valid("query").q),
+        200,
+      ),
+  );
+  app.openapi(
+    createRoute({
+      method: "get",
       path: taskPath,
       tags,
       security,
@@ -218,7 +253,7 @@ export function codingRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { orgId, id } = c.req.valid("param");
-      return c.json(await getCodingTask(services, c.get("user").id, orgId, id), 200);
+      return c.json(await getCodingSession(services, c.get("user").id, orgId, id), 200);
     },
   );
   app.openapi(
@@ -233,7 +268,7 @@ export function codingRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { orgId, id } = c.req.valid("param");
-      return c.json(await controlCodingTask(services, c.get("user").id, orgId, id, c.req.valid("json")), 200);
+      return c.json(await controlCodingSession(services, c.get("user").id, orgId, id, c.req.valid("json")), 200);
     },
   );
   app.openapi(

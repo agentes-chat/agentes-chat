@@ -28,6 +28,7 @@ import { audienceSql, notifyBlocked } from "./audience";
 import { missionPrincipal, principalColumns, principalOfRun } from "./authority";
 import { postRefusal, requireChannelAccess } from "./channels";
 import { admitCodeMembers, codeAgentSql } from "./code-sessions";
+import { codingRefsOf } from "./coding/links";
 import { visibleCodingTask } from "./coding/visibility";
 import { CONFIDENTIAL_STUB, confidentialThreadSql, threadIsConfidential, unsealed } from "./confidential";
 import { requireDmWriter } from "./dms";
@@ -988,7 +989,10 @@ export async function insertMessageWithRuns(
       length: body.length,
       max: MAX_MESSAGE_LENGTH,
     });
-  const mentions = await currentHandles(tx, input.orgId, parseMentionHandles(body));
+  // `@session` names a coding session the sender showed (ADR 0320), so it calls nobody.
+  const sessions = codingRefsOf(input.meta);
+  const named = parseMentionHandles(body).filter((handle) => !sessions[handle.toLowerCase()]);
+  const mentions = await currentHandles(tx, input.orgId, named);
   const person = input.author.type === "person";
   // An integration app's message (ADR 0251) addresses agents as a person's does (mentions, routing, runs), but it is
   // nobody's: it answers no question, mentions no one for everyone, and joins only the runs answering that same app.

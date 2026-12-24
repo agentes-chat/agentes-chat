@@ -32,7 +32,7 @@ import type { ToolContext } from "../tools/types";
 import { codingComputers, installedCodingComputers, requireCodingComputer } from "./computers";
 import { requestedApp } from "./project-request";
 import { projectOptions } from "./projects";
-import type { CodingProvider, McpCodingAdapter, ProjectImport } from "./provider";
+import type { CodingMcpCall, CodingProvider, McpCodingAdapter, ProjectImport } from "./provider";
 import { bindCodingMcp, codingAdapters, codingLaunchTools, directCodingApps, pairedCodingApps } from "./registry";
 
 const { codingDestinations, connectorConnections, customTools } = schema;
@@ -214,7 +214,7 @@ export interface CodingAccess {
 
 /** Resolve from the stored target every time, including polls. A different computer/account never inherits a task. */
 export async function resolveCoding(deps: CodingDeps, dest: Destination, userId: string): Promise<CodingAccess> {
-  const { db, connectors } = deps;
+  const { db } = deps;
   const { orgId, agentId, targetId } = dest;
   if (!isCodingApp(dest.provider)) throw new ForbiddenError("Unknown coding app");
   const adapter = codingAdapters[dest.provider];
@@ -270,29 +270,63 @@ export async function resolveCoding(deps: CodingDeps, dest: Destination, userId:
   };
   return {
     mcp: { prefix, key: connectorKeyOf(connection), adapter },
-    ...bindCodingMcp(adapter, label, allowed, async (name, args) => {
-      try {
-        const headers = await connectionHeaders(connectors, connection);
-        const session = await (connectors.connect ?? connectOverHttp)(connection, headers);
-        try {
-          const result = await session.callTool(name, args);
-          if (result.meta?.[CONFIDENTIAL_META_KEY] === true) throw new ForbiddenError();
-          // A server can echo an opaque bearer token even in a successful structured reply.
-          const output = JSON.stringify(result.structuredContent ?? result.content);
-          for (const value of Object.values(headers)) {
-            const secret = value.replace(/^Bearer /i, "");
-            if (secret.length >= 8 && output.includes(JSON.stringify(secret).slice(1, -1))) throw new ForbiddenError();
-          }
-          return result;
-        } finally {
-          await session.close().catch(() => {});
-        }
-      } catch (error) {
-        await noteRefusedSignIn(db, connection, error);
-        throw error;
-      }
-    }),
+    ...bindCodingMcp(adapter, label, allowed, codingMcpCall(deps, connection)),
   };
+}
+
+/** Calls the connection's server with its own sign-in. Whoever may call what is decided before this. */
+function codingMcpCall(
+  { db, connectors }: CodingDeps,
+  connection: typeof connectorConnections.$inferSelect,
+): CodingMcpCall {
+  return async (name, args) => {
+    try {
+      const headers = await connectionHeaders(connectors, connection);
+      const session = await (connectors.connect ?? connectOverHttp)(connection, headers);
+      try {
+        const result = await session.callTool(name, args);
+        if (result.meta?.[CONFIDENTIAL_META_KEY] === true) throw new ForbiddenError();
+        // A server can echo an opaque bearer token even in a successful structured reply.
+        const output = JSON.stringify(result.structuredContent ?? result.content);
+        for (const value of Object.values(headers)) {
+          const secret = value.replace(/^Bearer /i, "");
+          if (secret.length >= 8 && output.includes(JSON.stringify(secret).slice(1, -1))) throw new ForbiddenError();
+        }
+        return result;
+      } finally {
+        await session.close().catch(() => {});
+      }
+    } catch (error) {
+      await noteRefusedSignIn(db, connection, error);
+      throw error;
+    }
+  };
+}
+
+/**
+ * The connections this person signed in to themselves, for what is theirs to show (ADR 0320): their own sessions in
+ * the app. Never someone else's: an account's sessions belong to whoever connected it.
+ */
+export async function ownCodingConnections(deps: CodingDeps, userId: string, orgId: string, connectionId?: string) {
+  const rows = await deps.db
+    .select({ connection: connectorConnections, tool: customTools.name })
+    .from(connectorConnections)
+    .innerJoin(customTools, and(eq(customTools.connectionId, connectorConnections.id), eq(customTools.orgId, orgId)))
+    .where(
+      and(
+        activeService(orgId),
+        eq(connectorConnections.createdByUserId, userId),
+        isNull(connectorConnections.ownerUserId),
+        eq(connectorConnections.status, "active"),
+        eq(connectorConnections.authType, "oauth"),
+        eq(customTools.name, codingAdapters.t3.actions.start),
+        isNull(customTools.removedAt),
+        connectionId ? eq(connectorConnections.id, connectionId) : undefined,
+      ),
+    );
+  return rows
+    .filter(({ connection }) => isCustom(connection))
+    .map(({ connection }) => ({ id: connection.id, provider: "t3" as const, call: codingMcpCall(deps, connection) }));
 }
 
 async function selected(deps: CodingDeps, actorId: string, orgId: string, agentId: string, input: DestinationInput) {

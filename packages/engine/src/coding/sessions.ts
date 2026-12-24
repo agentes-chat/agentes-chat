@@ -1,13 +1,30 @@
 import { redactCommon } from "@agenteschat/adapters";
 import { and, asc, type Database, eq, isNull, schema, sql } from "@agenteschat/db";
-import { reportsSteps } from "@agenteschat/providers/coding";
+import { codingApps, reportsSteps } from "@agenteschat/providers/coding";
+import { UUID } from "../authority";
 import { NotFoundError } from "../errors";
 import { cutText } from "../format";
 import type { CodingDeps, CodingTask } from "./access";
 import { readPullFiles } from "./github";
+import {
+  codingLinkCard,
+  codingLinkFor,
+  controlCodingLink,
+  findCodingLink,
+  linkProvider,
+  refreshCodingLink,
+} from "./links";
 import type { CodingProvider } from "./provider";
 import { codingStepsAfter, codingStepView, editedFiles, editsOf, syncCodingSteps, type Watched } from "./steps";
-import { currentAccess, readFor, reconcileCodingTask } from "./tasks";
+import {
+  type CodingAction,
+  controlCodingTask,
+  currentAccess,
+  getCodingTask,
+  readFor,
+  reconcileCodingTask,
+} from "./tasks";
+import { visibleCodingTask } from "./visibility";
 
 /** A read of the app never keeps a person waiting longer than this. What it brings is there on the next one. */
 const PATIENCE_MS = 2500;
@@ -18,8 +35,28 @@ interface Source {
   open: () => Promise<CodingProvider>;
 }
 
+/** The card of a task an agent started here or of a session a person mentioned: the same routes serve both. */
+export async function getCodingSession(deps: CodingDeps, actorId: string, orgId: string, id: string) {
+  const link = await codingLinkFor(deps.db, actorId, orgId, id);
+  if (link) return codingLinkCard(await refreshCodingLink(deps, link), actorId);
+  return getCodingTask(deps, actorId, orgId, id);
+}
+
+export async function controlCodingSession(
+  deps: CodingDeps,
+  actorId: string,
+  orgId: string,
+  id: string,
+  input: CodingAction,
+) {
+  const link = await codingLinkFor(deps.db, actorId, orgId, id);
+  return link ? controlCodingLink(deps, actorId, link, input) : controlCodingTask(deps, actorId, orgId, id, input);
+}
+
 /** The session as this person may see it, and the way in to its app: as whoever started it. */
 async function sourceFor(deps: CodingDeps, actorId: string, orgId: string, id: string): Promise<Source> {
+  const link = await codingLinkFor(deps.db, actorId, orgId, id);
+  if (link) return { watched: { kind: "link", row: link }, open: () => linkProvider(deps, link) };
   const { row } = await readFor(deps.db, actorId, orgId, id);
   return { watched: { kind: "task", row }, open: async () => (await currentAccess(deps, row)).provider };
 }
@@ -31,7 +68,9 @@ async function refresh(deps: CodingDeps, { watched, open }: Source) {
   if (!running) {
     running = (async () => {
       const state = await syncCodingSteps(deps.db, watched, open);
-      if (state && state !== row.state) await reconcileCodingTask(deps, row.orgId, row.id, state);
+      if (!state || state === row.state) return;
+      if (watched.kind === "link") await refreshCodingLink(deps, watched.row, true);
+      else await reconcileCodingTask(deps, row.orgId, row.id, state);
     })()
       // The app may be off, or its access gone: the card's own poll says so. What was read stays.
       .catch(() => {})
@@ -148,4 +187,45 @@ export async function codingFileDiff(deps: CodingDeps, actorId: string, orgId: s
       .join("\n"),
   );
   return { path, patch: cutText(patch, PATCH), partial: more || patch.length > PATCH };
+}
+
+/** For an agent of the conversation that has the session: its words, its files and where it stands, never code. */
+export async function mentionedCodingSession(deps: CodingDeps, orgId: string, channelId: string, id: string) {
+  const watched = await sessionHere(deps, orgId, channelId, id);
+  if (!watched) return null;
+  await refresh(deps, watched);
+  const now = (await sessionHere(deps, orgId, channelId, id))?.watched;
+  if (!now) return null;
+  const { row } = now;
+  const [rows, changed] = await Promise.all([codingStepsAfter(deps.db, now, -1), editedFiles(deps.db, now)]);
+  const said = rows.filter((step) => step.kind === "say" && step.body).slice(-6);
+  const current = rows.at(-1);
+  return {
+    title: row.title,
+    project: row.project,
+    app: codingApps[row.provider].label,
+    state: row.state,
+    branch: row.session?.branch,
+    pullRequest: row.session?.prUrl && { url: row.session.prUrl, state: row.prState, checks: row.ci },
+    now: row.state === "working" && current && current.kind !== "say" ? `${current.kind}: ${current.label}` : undefined,
+    steps: rows.length,
+    said: said.length ? said.map((step) => cutText(step.body ?? "", 1500)) : row.session?.text,
+    files: changed.slice(0, 40).map((f) => `${f.path} +${f.additions} -${f.deletions}`),
+    moreFiles: Math.max(0, changed.length - 40) || undefined,
+  };
+}
+
+async function sessionHere(deps: CodingDeps, orgId: string, channelId: string, id: string): Promise<Source | null> {
+  if (!UUID.test(id)) return null;
+  const link = await findCodingLink(deps.db, orgId, id);
+  if (link)
+    return link.channelId === channelId
+      ? { watched: { kind: "link", row: link }, open: () => linkProvider(deps, link) }
+      : null;
+  const { codingTasks: tasks } = schema;
+  const [row] = await deps.db
+    .select()
+    .from(tasks)
+    .where(and(eq(tasks.orgId, orgId), eq(tasks.channelId, channelId), eq(tasks.id, id), visibleCodingTask));
+  return row ? { watched: { kind: "task", row }, open: async () => (await currentAccess(deps, row)).provider } : null;
 }

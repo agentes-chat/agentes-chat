@@ -1,6 +1,6 @@
 import { and, type Database, eq, gt, isNull, lt, lte, or, schema, sql } from "@agenteschat/db";
 import type { CodingTask } from "./access";
-import type { CodingProvider } from "./provider";
+import type { CodingProvider, CodingStep } from "./provider";
 
 const { codingLinks: links, codingSteps: steps, codingTasks: tasks } = schema;
 
@@ -36,6 +36,22 @@ async function claimRead(db: Database, { kind, row }: Watched) {
 }
 
 /**
+ * The words a person typed in the app itself are theirs, except in a session they showed. There, what an agent of
+ * this workspace asked for stays private to it, as in its own task: only `mcp` says a message came that way.
+ */
+async function shownSteps(db: Database, { kind, row }: Watched, read: CodingStep[]) {
+  if (kind === "task") return read.filter((step) => step.kind !== "me");
+  const [task] = await db
+    .select({ id: tasks.id })
+    .from(tasks)
+    .where(and(eq(tasks.orgId, row.orgId), sql`${tasks.session}->>'id' = ${row.remoteId}`))
+    .limit(1);
+  return read
+    .filter((step) => !(task && step.kind === "me" && step.label === "mcp"))
+    .map((step) => (step.kind === "me" ? { ...step, label: "" } : step));
+}
+
+/**
  * Brings what the session did since the last read, only while someone looks at it (ADR 0320): a session nobody opens
  * costs its app nothing more than the poll of its state. Returns the state the app reported, or null without a read.
  */
@@ -45,8 +61,7 @@ export async function syncCodingSteps(db: Database, watched: Watched, open: () =
   const provider = await open();
   if (!provider.activity) return null;
   const { state, steps: read, after, behind } = await provider.activity(row.session, row.stepsAfter);
-  // The words a person typed in the app itself are theirs. In a link they are the session that person showed.
-  const kept = watched.kind === "task" ? read.filter((step) => step.kind !== "me") : read;
+  const kept = await shownSteps(db, watched, read);
   const owner = watched.kind === "task" ? { taskId: row.id } : { linkId: row.id };
   await db.transaction(async (tx) => {
     // PGlite and Postgres cap a statement's parameters.

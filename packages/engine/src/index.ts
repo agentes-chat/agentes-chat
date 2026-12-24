@@ -114,6 +114,7 @@ export * from "./code-sessions";
 export * from "./code-suggestions";
 export * from "./codes";
 export * from "./coding/access";
+export { type CodingRefInput, linkCodingSessions, ownCodingSessions } from "./coding/links";
 export { maestriPairing } from "./coding/maestri";
 export * from "./coding/sessions";
 export * from "./coding/tasks";

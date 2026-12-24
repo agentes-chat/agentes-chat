@@ -254,6 +254,7 @@ const READS = new Set([
   "phone_logs",
   "list_repositories",
   "wait_for_code",
+  "read_coding_session",
 ]);
 
 /**
