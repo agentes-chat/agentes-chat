@@ -1156,6 +1156,11 @@ export const PUSH_PARTS_PROTOCOL = 123;
  */
 export const VOICE_BRAIN_PROTOCOL = 124;
 /**
+ * From this protocol on, the runner reads `voice.yields`. An older one would close a process that speaks for one that
+ * decides, so the server never asks it to decide.
+ */
+export const VOICE_YIELDS_PROTOCOL = 125;
+/**
  * From this protocol on, `brain.warm` starts a session's Codex too (`kind: "codex"`). An older runner opens nothing for
  * it, yet hands it a shared ChatGPT sign-in that is due for its refresh, which the person's own turn would then wait
  * for: the server never asks one.
@@ -3565,6 +3570,11 @@ export interface VoiceTurn {
   notes: string;
   /** What people show now, as base64; `name` says whose and what, and the CLI gets one only when it changed. */
   pictures?: { name: string; mediaType: "image/png" | "image/jpeg"; data: string }[];
+  /**
+   * `VOICE_YIELDS_PROTOCOL`: it says nothing out loud, so its process never takes the place of another of the agent's,
+   * and gives its own up first.
+   */
+  yields?: true;
 }
 
 /**
@@ -3815,7 +3825,7 @@ export type BrainWarmRequest = Pick<
   /** The run it warms for: the server signs its commits as the turn's (`agent.author`); the runner ignores it. */
   runId?: string;
   /** `VOICE_BRAIN_PROTOCOL`: opens the process that speaks for the agent in this call; `end`: closes it. */
-  voice?: { callId: string; system: string; end?: true };
+  voice?: { callId: string; system: string; yields?: true; end?: true };
 };
 
 /** `open`: the session has a CLI now; `started`: this request started it. */
