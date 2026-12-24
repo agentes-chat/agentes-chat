@@ -29024,6 +29024,7 @@ export const ptBR = {
       dm: "Chamada de voz",
       decline: "Recusar",
       answer: "Atender",
+      over: "Esta chamada parou de tocar.",
     },
     stillHere: {
       title: "Ainda está aí?",
