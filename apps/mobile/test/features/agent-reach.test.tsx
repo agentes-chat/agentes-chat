@@ -107,6 +107,9 @@ describe("an archived agent", () => {
   test("comes back from Agents, after a choice and not by the tap alone", async () => {
     const state = archived(true);
     await show(<AgentsScreen />, { state });
+    // Folded at first, with how many there are.
+    expect(words()).not.toContain("Olga");
+    await press(/^Archived · 1/);
     await press(/^Olga/);
     expect(asked(state, "agents.unarchive")).toEqual([]);
     await press("Restore");
@@ -117,7 +120,7 @@ describe("an archived agent", () => {
   test("shows only to who manages it", async () => {
     await show(<AgentsScreen />, { state: archived(false) });
     expect(offers("Ada")).toBe(true);
-    expect(words()).not.toContain("Olga");
+    expect(words()).not.toContain("Archived");
   });
 });
 

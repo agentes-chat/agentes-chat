@@ -16,6 +16,7 @@ import { type WorkLine, workLine, workLineText } from "@agenteschat/client/lib/a
 import { listsAgent, startsDm } from "@agenteschat/client/lib/audience";
 import { inCallWords } from "@agenteschat/client/lib/call-card";
 import { errorText } from "@agenteschat/client/lib/errors";
+import { formatInt } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { waitingComputerByAgent } from "@agenteschat/client/lib/machine-outages";
 import { previewBody } from "@agenteschat/client/lib/message-body";
@@ -288,6 +289,7 @@ function AgentsList() {
   // Archived agents have no profile: who manages each one brings it back, or deletes it for good (ADR 0082), from here;
   // the server's `canManage` on it (ADR 0085 addendum of 2026-11-17), so someone's private agent stays out of reach.
   const archived = (useFormerAgents(orgId).data ?? []).filter((a) => a.canManage === true && !a.deleted);
+  const [showArchived, setShowArchived] = useState(false);
   const restore = useUnarchiveAgent(orgId);
   const toast = useToast();
   const c = useColors();
@@ -472,38 +474,44 @@ function AgentsList() {
             {archived.length > 0 ? (
               // Under the departments: it travels with them when one closes or opens.
               <LandRow moves>
-                <SectionHeader title={t("team.archived")} count={archived.length} />
-                {archived.map((a, i) => (
-                  <SwipeRow
-                    key={a.id}
-                    left={{
-                      label: t("team.restore"),
-                      word: t("mobile.chats.swipe.restore"),
-                      icon: "undo",
-                      onAction: () => restoreOne(a),
-                    }}
-                  >
-                    {/* The swipe's key stands under the row, so the row is opaque. */}
-                    <View style={{ backgroundColor: c.bg }}>
-                      <ListRow
-                        onPress={() => archivedActions(a)}
-                        accessibilityRole="button"
-                        accessibilityLabel={[a.name, t("mobile.agents.state.archived")].join(", ")}
-                        accessibilityActions={[{ name: "restore", label: t("team.restore") }]}
-                        onAccessibilityAction={() => restoreOne(a)}
-                        divider={i > 0}
-                        leading={<AgentFace agentId={a.id} size={LIST_AVATAR} mode="rest" live={false} />}
-                        title={a.name}
-                        titleLines={2}
-                        sub={
-                          <Text variant="small" tone="faint" numberOfLines={1} style={LIST_PREVIEW}>
-                            {t("mobile.agents.state.archived")}
-                          </Text>
-                        }
-                      />
-                    </View>
-                  </SwipeRow>
-                ))}
+                {/* Folded until asked for, its count beside the title: nobody works with an archived agent. */}
+                <CollapsibleSection
+                  title={[t("team.archived"), formatInt(i18n.language, archived.length)].join(" · ")}
+                  collapsed={!showArchived}
+                  onToggle={() => setShowArchived((v) => !v)}
+                >
+                  {archived.map((a, i) => (
+                    <SwipeRow
+                      key={a.id}
+                      left={{
+                        label: t("team.restore"),
+                        word: t("mobile.chats.swipe.restore"),
+                        icon: "undo",
+                        onAction: () => restoreOne(a),
+                      }}
+                    >
+                      {/* The swipe's key stands under the row, so the row is opaque. */}
+                      <View style={{ backgroundColor: c.bg }}>
+                        <ListRow
+                          onPress={() => archivedActions(a)}
+                          accessibilityRole="button"
+                          accessibilityLabel={[a.name, t("mobile.agents.state.archived")].join(", ")}
+                          accessibilityActions={[{ name: "restore", label: t("team.restore") }]}
+                          onAccessibilityAction={() => restoreOne(a)}
+                          divider={i > 0}
+                          leading={<AgentFace agentId={a.id} size={LIST_AVATAR} mode="rest" live={false} />}
+                          title={a.name}
+                          titleLines={2}
+                          sub={
+                            <Text variant="small" tone="faint" numberOfLines={1} style={LIST_PREVIEW}>
+                              {t("mobile.agents.state.archived")}
+                            </Text>
+                          }
+                        />
+                      </View>
+                    </SwipeRow>
+                  ))}
+                </CollapsibleSection>
               </LandRow>
             ) : null}
           </LayoutAnimationConfig>
