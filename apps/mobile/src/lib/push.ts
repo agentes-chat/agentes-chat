@@ -62,14 +62,18 @@ const isHere = (data: PushData) =>
   pushPlace(data.server, placeKey(), signedInServers(), { user: data.user, accounts: placeAccounts() }).kind === "here";
 
 /**
- * Takes down the shown notifications `stale` picks, by the ids of those of this server and account: the others are
- * theirs to settle, and unknown to the server asked. Never throws.
+ * Takes down the shown notifications `stale` picks, by the ids of those that say they are this account's: the server
+ * calls any other stale, so one that doesn't say whose it is stays, wherever a tap would open it. Never throws.
  */
 export async function clearShownPushes(stale: (ids: string[]) => readonly string[] | Promise<readonly string[]>) {
+  const me = placeAccounts()[placeKey()]?.id;
+  if (!me) return;
   try {
     const shown = (await Notifications.getPresentedNotificationsAsync()).flatMap(({ request }) => {
       const data = readPushData(request.content.data);
-      return data.notificationId && isHere(data) ? [{ id: data.notificationId, key: request.identifier }] : [];
+      return data.notificationId && data.user === me && isHere(data)
+        ? [{ id: data.notificationId, key: request.identifier }]
+        : [];
     });
     if (shown.length === 0) return;
     const gone = new Set(await stale(shown.map((n) => n.id)));

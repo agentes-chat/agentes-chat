@@ -1,4 +1,4 @@
-import { afterEach, expect, mock, test } from "bun:test";
+import { afterEach, beforeEach, expect, mock, test } from "bun:test";
 import { moveTo, openChat, toMe } from "../chat";
 import { asked, ORG_ID, seedState } from "../render";
 
@@ -16,7 +16,9 @@ mock.module("expo-notifications", () => ({
 const { PushProvider } = await import("../../src/providers/push");
 const { noteLaunched } = await import("../../src/lib/after-launch");
 const { useUserEvents } = await import("../../src/features/shared/userEvents");
-const { forgetAccount, markSignedIn, placeKey, rememberAccount, serverUrl } = await import("../../src/lib/server");
+const { forgetAccount, markSignedIn, markSignedOut, placeKey, rememberAccount, serverUrl } = await import(
+  "../../src/lib/server"
+);
 
 function News() {
   useUserEvents();
@@ -34,16 +36,19 @@ const OPEN = "0192f1a0-7c3e-7a11-9b2c-3d4e5f607183";
 const shown = (identifier: string, data: Record<string, string>) => ({
   request: { identifier, content: { data: { server: serverUrl(), user: ME, orgId: ORG_ID, ...data } } },
 });
+const others = ["https://work.example.com", `${serverUrl()}#second`];
 const left = () => tray.map((n) => n.request.identifier);
 
+beforeEach(() => rememberAccount(placeKey(), { id: ME, name: "Walter", email: "walter@example.com" }));
 afterEach(() => {
   tray = [];
   forgetAccount(placeKey());
+  for (const place of others) markSignedOut(place);
 });
 
 test("back in front, the phone takes down what was settled elsewhere, and only of this server and account", async () => {
-  rememberAccount(placeKey(), { id: ME, name: "Walter", email: "walter@example.com" });
-  markSignedIn("https://work.example.com");
+  // The second on this server is one whose account the phone hasn't read yet.
+  for (const place of others) markSignedIn(place);
   const state = { ...seedState(), stalePushIds: [RING] };
   noteLaunched();
   await openChat({ state, over });
@@ -52,12 +57,14 @@ test("back in front, the phone takes down what was settled elsewhere, and only o
     shown("open", { kind: "mention", notificationId: OPEN }),
     shown("work", { server: "https://work.example.com", notificationId: RING }),
     shown("theirs", { user: "u-other", notificationId: RING }),
+    // From a server too old to say which it is, or whose.
+    { request: { identifier: "older", content: { data: { notificationId: RING } } } },
     { request: { identifier: "local", content: { data: {} } } },
   ];
   await moveTo({ app: "background" });
   expect(asked(state, "push.stale")).toEqual([]);
   await moveTo({ app: "active" });
-  expect(left()).toEqual(["open", "work", "theirs", "local"]);
+  expect(left()).toEqual(["open", "work", "theirs", "older", "local"]);
   expect(asked(state, "push.stale")).toHaveLength(1);
 });
 
