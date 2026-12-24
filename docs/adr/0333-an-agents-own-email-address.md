@@ -105,12 +105,12 @@ address is on for every agent.
   one given again.
 - An email MillionSend released from its quarantine, or one with a virus, follows its rules there: the operator of that
   MillionSend decides, and there is no button for it here.
-- Migration 0529 adds `agent_mail_domains` and `agent_addresses.domain_id`. While an own domain's records are gone,
+- Migration 0530 adds `agent_mail_domains` and `agent_addresses.domain_id`. While an own domain's records are gone,
   emails from it wait and it goes on receiving. Removing it deletes its inboxes at the provider: their conversations
   stay readable on the agent's other address, and nobody can go on with them. After 30 days without its records the
   server removes it the same way: whoever has the name by then may be somebody else, whom the one here would keep out.
   Who configures the workspace is told when it breaks and when it is let go.
-- Migration 0530 adds to `agent_mail_items` who an email answers, whose account it is of, whether it is the workspace's
+- Migration 0531 adds to `agent_mail_items` who an email answers, whose account it is of, whether it is the workspace's
   own and where its sender wants answers.
 
 ## Alternatives considered

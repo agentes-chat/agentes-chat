@@ -3421,15 +3421,22 @@
     {
       "idx": 529,
       "version": "7",
-      "when": 1798097487158,
-      "tag": "0529_agent_mail_domains",
+      "when": 1798097712116,
+      "tag": "0529_new_workspaces_never_ask",
       "breakpoints": true
     },
     {
       "idx": 530,
       "version": "7",
-      "when": 1798097547158,
-      "tag": "0530_agent_mail_answers",
+      "when": 1798100890944,
+      "tag": "0530_agent_mail_domains",
+      "breakpoints": true
+    },
+    {
+      "idx": 531,
+      "version": "7",
+      "when": 1798101520578,
+      "tag": "0531_agent_mail_answers",
       "breakpoints": true
     }
   ]

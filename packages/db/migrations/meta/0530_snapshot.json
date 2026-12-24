@@ -1,6 +1,6 @@
 {
-  "id": "2b6d2de4-fbe2-4f90-9c7f-823ef3896f05",
-  "prevId": "45d82bbe-83ce-4ca2-b049-dfb767a0d65c",
+  "id": "8fd20ffe-230d-431f-9b4f-1a515bcdfa42",
+  "prevId": "02184e2c-d254-4420-8e6e-8d45d5dd5464",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -498,13 +498,6 @@
           "notNull": true,
           "default": "'{}'::text[]"
         },
-        "reply_to": {
-          "name": "reply_to",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
         "subject": {
           "name": "subject",
           "type": "text",
@@ -542,25 +535,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "member_id": {
-          "name": "member_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "internal": {
-          "name": "internal",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "answers_id": {
-          "name": "answers_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
         },
         "run_id": {
           "name": "run_id",
@@ -687,60 +661,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "agent_mail_items_recipients": {
-          "name": "agent_mail_items_recipients",
-          "columns": [
-            {
-              "expression": "(\"to_addresses\" || \"cc_addresses\" || \"bcc_addresses\")",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"agent_mail_items\".\"direction\" = 'out'",
-          "concurrently": false,
-          "method": "gin",
-          "with": {}
-        },
-        "agent_mail_items_senders": {
-          "name": "agent_mail_items_senders",
-          "columns": [
-            {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "from_address",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"agent_mail_items\".\"direction\" = 'in'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "agent_mail_items_one_answer": {
-          "name": "agent_mail_items_one_answer",
-          "columns": [
-            {
-              "expression": "answers_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"agent_mail_items\".\"state\" = 'sending'",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -2090,7 +2010,7 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "'risky'"
+          "default": "'never'"
         },
         "devices_help": {
           "name": "devices_help",
