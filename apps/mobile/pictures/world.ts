@@ -44,6 +44,17 @@ let built: Built | null = null;
 /** The made-up workspace, built once per process. */
 export function current(): Built {
   if (built) return built;
+  // biome-ignore lint/suspicious/noExplicitAny: a test branch's own clock.
+  const watch = (globalThis as any).__watch;
+  watch?.open("fake", "world");
+  try {
+    return make();
+  } finally {
+    watch?.close();
+  }
+}
+
+function make(): Built {
   const seeded = inEnglish(seedState());
   const state = inEnglish(team(seeded));
   const measuring = process.env.EXPO_PUBLIC_PERF_LOG === "1" && Platform.OS === "ios";

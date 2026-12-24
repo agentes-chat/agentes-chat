@@ -121,4 +121,4 @@ config.transformer.getTransformOptions = async () => ({
   transform: { experimentalImportSupport: true, inlineRequires: true, nonInlinedRequires: NOT_INLINED },
 });
 
-module.exports = config;
+module.exports = require("./metro.watch.cjs")(config, projectRoot);

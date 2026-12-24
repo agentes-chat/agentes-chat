@@ -34,10 +34,28 @@ function withIds<T extends object>(target: T, path: string): T {
         if (!wrapped.has(value))
           wrapped.set(value, (...args: unknown[]) => {
             const { ids } = current();
-            const call = () => value.apply(object, swapped(args, ids.in));
+            // biome-ignore lint/suspicious/noExplicitAny: a test branch's own clock.
+            const watch = (globalThis as any).__watch;
+            const call = () => {
+              watch?.open("fake", at);
+              try {
+                return value.apply(object, swapped(args, ids.in));
+              } finally {
+                watch?.close();
+              }
+            };
             // A URL is made at once; any other call reaches the fake once the fixed ids are known.
             const out = ids.known || key.endsWith("Url") ? call() : ids.ready.then(call);
-            return out instanceof Promise ? out.then((answer) => swapped(answer, ids.out)) : out;
+            return out instanceof Promise
+              ? out.then((answer) => {
+                  watch?.open("fake", `${at} answer`);
+                  try {
+                    return swapped(answer, ids.out);
+                  } finally {
+                    watch?.close();
+                  }
+                })
+              : out;
           });
         return wrapped.get(value);
       }
