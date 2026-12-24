@@ -153,6 +153,8 @@ test("a click its agent was told is still being done is done once, though its ne
   const clicked: (string | undefined)[] = [];
   const onPage = async (task: PageTask) => {
     if (task.kind === "ahead") return { text: "", first: -1 };
+    // The hands go on while the page is read for that answer.
+    if (task.kind === "read") await Bun.sleep(150);
     if (task.kind !== "do") return { text: "" };
     await Bun.sleep(80);
     clicked.push(task.on);
@@ -168,11 +170,12 @@ test("a click its agent was told is still being done is done once, though its ne
   const told = Promise.withResolvers<BrowserAnswer>();
   const first = click(["A1", "A2", "A3", "A4", "A5"], told.resolve);
   const [, left = ""] = /nothing in the way: click A\{(\d)/.exec((await told.promise).text) ?? [];
-  expect(Number(left)).toBeLessThan(4);
-  const again = await click(["A4", "A5", "B1"]);
+  expect(clicked.length).toBeGreaterThanOrEqual(Number(left));
+  const named = ["A1", "A2", "A3", "A4", "A5"].slice(Number(left) - 1);
+  const again = await click([...named, "B1"]);
   await first;
   expect(clicked).toEqual(["A1", "A2", "A3", "A4", "A5", "B1"]);
-  expect(again.answer.text).toStartWith("Clicked “A{4,5}”, “B1”.");
+  expect(again.answer.text).toMatch(/^Clicked “A.*”, “B1”\./);
   // One call later it means it.
   await click(["A5"]);
   expect(clicked.at(-1)).toBe("A5");

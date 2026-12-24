@@ -540,6 +540,8 @@ export class Tabs {
     this.works.add(work);
     const ends = Promise.withResolvers<BrowserAnswer>();
     let wrong = 0;
+    /** The clicks the early answer says are still being done. Its hands go on while the page is read for it. */
+    let owed: Set<string> | undefined;
     const answer = await runSteps(
       {
         step,
@@ -565,7 +567,9 @@ export class Tabs {
           if (first >= 0) return coming[first]?.i ?? from;
           const said: string[] = [];
           for (const [i, { team }] of feed.steps.entries()) if (i >= from && team) said.push(await wait(i));
-          const left = leftOf([...this.works].filter((w) => w.agentId === agentId && w.handle === tab));
+          const mine = [...this.works].filter((w) => w.agentId === agentId && w.handle === tab);
+          const left = leftOf(mine);
+          owed = new Set(stepsLeft(mine).map(clickOf));
           // Nothing but the wait was left: its end is the answer.
           return left ? [...said, `Still being done, with nothing in the way: ${left}.`].join("\n") : from;
         },
@@ -581,7 +585,7 @@ export class Tabs {
       context.tell &&
         ((early) => {
           turn.ends = ends.promise;
-          turn.owed = new Set(stepsLeft([...this.works].filter((w) => w.agentId === agentId)).map(clickOf));
+          turn.owed = owed;
           context.tell?.(early);
         }),
     ).catch(() => ({
