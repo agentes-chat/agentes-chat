@@ -15,8 +15,8 @@ import {
   GroupedList,
   GroupedRow,
   SHEET_X,
-  SheetBar,
   SheetScreen,
+  SheetTitle,
   SkeletonList,
 } from "@/ui";
 import { goBack } from "@/ui/navigation";
@@ -63,7 +63,7 @@ export function ApprovalDetailsScreen({ id }: { id: string }) {
   const query = useApproval(useOrgId(), id);
   return (
     <SheetScreen>
-      <SheetBar inset icon="back" title={t("approval.requestDetails")} onClose={goBack} />
+      <SheetTitle title={t("approval.requestDetails")} onBack={goBack} />
       <Loaded query={query}>{(a) => <RequestDetails approval={a} />}</Loaded>
     </SheetScreen>
   );
@@ -210,7 +210,7 @@ export function ApprovalTextScreen({ id }: { id: string }) {
   const title = a?.email ? t("mobile.approval.sheet.emailTitle") : writes ? t(`approval.change.${writes.kind}`) : "";
   return (
     <SheetScreen>
-      <SheetBar inset icon="back" title={title} onClose={goBack} />
+      <SheetTitle title={title} onBack={goBack} />
       <Loaded query={query}>
         {(r) =>
           r.email ? (

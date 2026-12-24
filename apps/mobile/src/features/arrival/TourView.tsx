@@ -9,9 +9,9 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from "react-native-reanimated";
-import { Button, GroupedList, GroupedRow, SHEET_X, SheetBar, useTheme } from "@/ui";
+import { Button, GroupedList, GroupedRow, SHEET_X, SheetTitle, useTheme } from "@/ui";
 import { SheetLists } from "@/ui/Grouped";
-import { SHEET_TOP } from "@/ui/Sheet";
+import { SHEET_TOP } from "@/ui/rhythm";
 import { ChannelsArt, ComputerArt, HelloArt, LockArt, MemoryArt, ReadyArt, type TourWords, WikiArt } from "./art";
 import { TOUR_PAGES, type TourPage } from "./logic";
 import { Head } from "./parts";
@@ -100,7 +100,7 @@ export function TourView({
       </Animated.ScrollView>
       {/* × over the sky, where every sheet has its close. */}
       <View style={styles.bar} pointerEvents="box-none">
-        <SheetBar inset onClose={onClose} />
+        <SheetTitle onClose={onClose} />
       </View>
       <View style={styles.foot}>
         <Dots x={x} width={width} label={t("arrival.welcome.stepOf", { n: page + 1, total: TOUR_PAGES.length })} />

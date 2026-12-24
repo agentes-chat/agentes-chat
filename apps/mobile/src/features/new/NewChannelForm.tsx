@@ -27,14 +27,16 @@ import {
   type IconName,
   Locked,
   RoleMark,
+  SheetFoot,
   SheetScreen,
+  SheetTitle,
 } from "@/ui";
 import { chatHref } from "../links/logic";
 import { usePersonalView } from "../settings/hooks";
 import { NEXT_FIELD } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useErrorToast, useOrgId } from "../shared/hooks";
-import { closeSheetsAndOpen, SheetHeader } from "./parts";
+import { closeSheetsAndOpen } from "./parts";
 
 /** A team's words for who sees a channel, as the web's new channel says them. */
 const TEAM_ACCESS = {
@@ -118,7 +120,7 @@ export function NewChannelForm() {
     }));
   return (
     <SheetScreen fit>
-      <SheetHeader title={title} />
+      <SheetTitle title={title} />
       {/* The name in a group of its own, on the grouped rows' ruler, the fine print under it as every group's. */}
       <Locked when={busy}>
         <GroupedList>
@@ -186,14 +188,16 @@ export function NewChannelForm() {
           </>
         )}
       </Locked>
-      <Button
-        variant="primary"
-        wide
-        label={t(modeKey(org, "mobile.chats.createChannel"))}
-        loading={busy}
-        disabled={!ready}
-        onPress={submit}
-      />
+      <SheetFoot>
+        <Button
+          variant="primary"
+          wide
+          label={t(modeKey(org, "mobile.chats.createChannel"))}
+          loading={busy}
+          disabled={!ready}
+          onPress={submit}
+        />
+      </SheetFoot>
     </SheetScreen>
   );
 }

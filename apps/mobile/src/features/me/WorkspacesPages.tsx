@@ -30,6 +30,7 @@ import {
   Locked,
   PersonAvatar,
   SheetScreen,
+  SheetTitle,
   useToast,
 } from "@/ui";
 import { AuthField } from "@/ui/auth/AuthField";
@@ -37,7 +38,6 @@ import { AuthScaffold } from "@/ui/auth/AuthScaffold";
 import { Button } from "@/ui/Button";
 import { router } from "@/ui/navigation";
 import { Text } from "@/ui/Text";
-import { SheetHeader } from "../new/parts";
 import { OrgAvatar } from "../shared/OrgAvatar";
 import { goBack, PushedHeader } from "../shared/parts";
 import { usePersonPhoto } from "../shared/photo";
@@ -277,7 +277,7 @@ export function WorkspacesPage() {
 }
 
 /**
- * Adicionar workspace, a short sheet (the system's form sheet, sized to its rows): on a server of one's own, a new one
+ * Adicionar workspace, a short sheet, or the next page of the workspaces' one: on a server of one's own, a new one
  * there first; a new one on agentes.chat, or the team's own server; one line under them says nothing is lost.
  */
 export function AddWorkspacePage() {
@@ -292,9 +292,7 @@ export function AddWorkspacePage() {
   };
   return (
     <SheetScreen fit>
-      {/* The sheets' bar: × closes it (over the list in Você, or with the workspaces' sheet already gone), the title
-          centered. */}
-      <SheetHeader title={t("mobile.me.addWorkspace")} />
+      <SheetTitle title={t("mobile.me.addWorkspace")} />
       <GroupedList>
         {offersNewWorkspaceHere(server, me) ? (
           <GroupedRow
