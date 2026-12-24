@@ -4,6 +4,7 @@ import { and, asc, type Database, type Executor, eq, inArray, isNull, like, sche
 import { releaseUnasked } from "../approvals";
 import { recordAudit } from "../audit";
 import { caches } from "../cache";
+import { readDeclaration, SESSIONS_META_KEY } from "../coding/declared";
 import { type ConnectorEventId, connectorEventsOf } from "../connector-triggers";
 import { randomToken, sealSecret, sha256 } from "../crypto";
 import { ConflictError, isUniqueViolation, NotFoundError, ValidationError } from "../errors";
@@ -140,10 +141,16 @@ const EXECUTOR_FIELDS: Readonly<Record<string, "string" | "boolean">> = {
   session_id: "string",
 };
 
+/** A Composio action's slug (`INSTAGRAM_CREATE_POST`), never one of its meta tools: run only through the executor. */
+export const isComposioSlug = (name: string) =>
+  name.length <= 128 && COMPOSIO_SLUG.test(name) && !name.startsWith("COMPOSIO_");
+
 /**
  * The action slugs one call of Composio's executor runs (each once), or null when its input isn't the
  * documented shape: then nothing is guessed, and the call asks a person like any other. A slug of another
- * meta tool (`COMPOSIO_…`, the workbench above all) never counts as one of its actions.
+ * meta tool (`COMPOSIO_…`, the workbench above all) never counts as one of its actions. An item's `account`
+ * picks which of the person's accounts in that app runs it (Composio's multi-account mode, by an id or an alias):
+ * it changes who acts, never what, and stays in the exact call a person approves.
  */
 export function composioActions(input: Record<string, unknown>): string[] | null {
   for (const [key, value] of Object.entries(input)) {
@@ -156,10 +163,11 @@ export function composioActions(input: Record<string, unknown>): string[] | null
   const slugs: string[] = [];
   for (const item of tools) {
     if (!isPlainObject(item)) return null;
-    const { tool_slug: slug, arguments: args, ...rest } = item;
+    const { tool_slug: slug, arguments: args, account, ...rest } = item;
     if (Object.keys(rest).length > 0 || (args !== undefined && !isPlainObject(args))) return null;
-    if (typeof slug !== "string" || slug.length > 128 || !COMPOSIO_SLUG.test(slug) || slug.startsWith("COMPOSIO_"))
+    if (account !== undefined && (typeof account !== "string" || account.length === 0 || account.length > 128))
       return null;
+    if (typeof slug !== "string" || !isComposioSlug(slug)) return null;
     slugs.push(slug);
   }
   return [...new Set(slugs)];
@@ -870,6 +878,9 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection) 
     const description = (tool.description ?? "").slice(0, 2000);
     const cls =
       classes.get(tool.name) ?? classifyByRules(tool, preset?.readTools, writeTools, preset?.askTools) ?? UNKNOWN_CLASS;
+    // Kept as sent, once it reads: whether its tools may be called so is asked on every use.
+    const said = tool.meta?.[SESSIONS_META_KEY];
+    const sessions = readDeclaration(said) ? said : null;
     const suggestion = {
       suggestedAccess: cls.level,
       suggestionSource: cls.source,
@@ -890,6 +901,7 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection) 
         .update(customTools)
         .set({
           description,
+          sessions,
           readOnlyHint: tool.readOnlyHint ?? null,
           destructiveHint: tool.destructiveHint ?? null,
           ...suggestion,
@@ -909,6 +921,7 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection) 
         connectionId: c.id,
         name: tool.name,
         description,
+        sessions,
         readOnlyHint: tool.readOnlyHint ?? null,
         destructiveHint: tool.destructiveHint ?? null,
         ...suggestion,
@@ -1120,8 +1133,16 @@ export async function beginMcpOAuth(
   // Worked out again each time: a client still in use keeps the scope it was registered with, maybe without
   // offline_access.
   const asked = oauthScope(meta, [...(presetForServer(input.serverUrl)?.scopes ?? input.scopes)]);
+  const https = oauthRedirectUri(deps.publicUrl);
+  // Started at the server's loopback origin (ADR 0265 §5): back there when its client was registered with it, since
+  // this computer's own browser may not reach `PUBLIC_URL`; else `PUBLIC_URL`'s, as everywhere else.
+  const loopback = deps.atLoopback && deps.loopbackUrl ? oauthRedirectUri(deps.loopbackUrl) : null;
+  // Where this sign-in may come back to this server: a client that lists none of them was registered for another
+  // address of it (`PUBLIC_URL` changed) and is never sent one it doesn't know.
+  const returns = loopback ? [loopback, https] : [https];
   const client = await ensureOAuthClient(deps, orgId, input.issuer, meta, {
     redirectUris: oauthRedirectUris(deps),
+    returns,
     scope: asked,
     preferCimd: !wantsRelay && presetForServer(input.serverUrl)?.prefersCimd === true,
     relay: wantsRelay,
@@ -1142,11 +1163,13 @@ export async function beginMcpOAuth(
     };
   }
   if (!client) return { status: "needs_key" };
-  const https = oauthRedirectUri(deps.publicUrl);
   const registered = client.redirectUris ?? [];
-  // An admin's own app returns where they registered it. A client whose server refused our https callback returns
-  // only through the desktop app, whoever asks.
-  const relay = !client.providedByPerson && (wantsRelay || (registered.length > 0 && !registered.includes(https)));
+  // An admin's own app returns where they registered it. A client that lists none of this sign-in's returns (its
+  // server refused our https callback, or it was registered for this server's old address and nobody registers
+  // anew now) returns only through the desktop app, whoever asks.
+  const relay =
+    !client.providedByPerson &&
+    (wantsRelay || (registered.length > 0 && !returns.some((uri) => registered.includes(uri))));
   // The spelling of this computer's address the vendor takes, else the other one it was registered with.
   const preferred = relayRedirectUri(computer?.loopback);
   const relayUri = relay ? (registered.includes(preferred) ? preferred : registered.find(isRelayRedirect)) : undefined;
@@ -1155,10 +1178,8 @@ export async function beginMcpOAuth(
     if (computer) throw closed();
     return { status: "needs_key", reason: "not_approved" };
   }
-  // Started at the server's loopback origin (ADR 0265 §5): back there when its client was registered with it, since
-  // this computer's own browser may not reach `PUBLIC_URL`; else `PUBLIC_URL`'s, as everywhere else.
-  const loopback = deps.atLoopback && deps.loopbackUrl ? oauthRedirectUri(deps.loopbackUrl) : null;
-  const redirectUri = relayUri ?? (loopback && registered.includes(loopback) ? loopback : https);
+  const redirectUri =
+    relayUri ?? (!client.providedByPerson && loopback && registered.includes(loopback) ? loopback : https);
   // An admin's own app asks for the scopes they typed, when they typed any.
   const scope = (client.providedByPerson && client.scope) || asked;
   const state = randomToken(32);

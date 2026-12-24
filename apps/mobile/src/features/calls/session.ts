@@ -1,11 +1,32 @@
-import { type Rejoiner, rejoinIsOver, startReconnectSounds, startRejoin } from "@agenteschat/client/lib/call-reconnect";
+import { callRemovedIn } from "@agenteschat/client";
+import { heardVolume, type MicTrouble } from "@agenteschat/client/lib/call-audio";
+import { applyFaceEvent, type CaptionLine, FACE_IDLE, withoutWaitsBefore } from "@agenteschat/client/lib/call-faces";
+import {
+  dropShown,
+  type Rejoiner,
+  rejoinIsOver,
+  startReconnectSounds,
+  startRejoin,
+} from "@agenteschat/client/lib/call-reconnect";
+import {
+  HAND_SPEECH_MS,
+  handComesDown,
+  MY_SPEECH_IDLE,
+  type MySpeech,
+  mySpeechAfter,
+  seatHeld,
+  takenOut,
+} from "@agenteschat/client/lib/call-room";
+import { callMediaReporter } from "@agenteschat/client/lib/call-roster";
 import {
   callSoundsBetween,
   RING_BACK_FIRST_MS,
   RING_EVERY_MS,
   RING_GIVE_UP_MS,
-  ringsBack,
 } from "@agenteschat/client/lib/call-sounds";
+import { receiveCaption } from "@agenteschat/client/lib/call-store";
+import { mediaViews } from "@agenteschat/client/lib/call-views";
+import { answerWithin, deviceFailure } from "@agenteschat/client/lib/errors";
 import { playSound } from "@agenteschat/client/lib/sounds";
 import { requestRecordingPermissionsAsync } from "expo-audio";
 import { Camera } from "expo-camera";
@@ -14,22 +35,24 @@ import * as Notifications from "expo-notifications";
 import { useSyncExternalStore } from "react";
 import { AppState } from "react-native";
 import { callAudio, endCallAudio } from "@/lib/audio-mode";
+import { reportError } from "@/lib/error-reports";
 import { i18n } from "@/providers/i18n";
 import { stopPlayback } from "../voice/playback";
 import type { CallsApi } from "./api";
 import { startCallService, stopCallService } from "./call-service";
 import {
   activityDue,
-  type CaptionLine,
+  agentsBusy,
+  type CallEnd,
   captionOf,
-  captionsAfter,
+  endTellsServer,
   faceEventOf,
   type IdlePhase,
   idlePhase,
   peopleIn,
   type RoomMember,
 } from "./logic";
-import type { RoomControl } from "./room";
+import type { CallRealtime, CameraFacing, RoomControl, RoomHandlers, VideoName } from "./room-sfu";
 import type { CallJoin } from "./types";
 
 /**
@@ -43,7 +66,7 @@ import type { CallJoin } from "./types";
  * limit, and the person chooses Try again or Leave.
  */
 export type CallStatus = "connecting" | "connected" | "reconnecting" | "lost" | "ended";
-export type CallEnd = "left" | "idle" | "ended" | "failed";
+export type { CallEnd } from "./logic";
 
 export interface FaceState {
   gaze: string | null;
@@ -51,15 +74,23 @@ export interface FaceState {
   nodAt: number;
   /** Until when it smiles. */
   happyUntil: number;
+  /** Its last reaction and when it came (ms since the epoch). */
+  reaction?: { id: string; at: number };
+  /** Its walk to another agent's desk in their shared office: when it set off and started back (ms). */
+  walk?: { to: string; at: number; back: number | null } | null;
 }
 
 export interface CallSession {
   orgId: string;
   callId: string;
   channelId: string;
+  /** I am a guest in it: in the call alone, never in the conversation it is of. */
+  guest: boolean;
   /** This person's own identity in the room (`u:<id>`). */
   me: string;
   startedAt: number;
+  /** Joined with the conversation's Call button, which starts one when none is live: Try again does the same. */
+  started: boolean;
   status: CallStatus;
   /** When the connection dropped (ms since the epoch), while it reconnects. */
   droppedAt: number | null;
@@ -67,6 +98,8 @@ export interface CallSession {
   members: RoomMember[];
   mic: boolean;
   camera: boolean;
+  /** Which camera: the front one unless the person switched. */
+  facing: CameraFacing;
   speaker: boolean;
   captions: boolean;
   captionLines: CaptionLine[];
@@ -75,28 +108,56 @@ export interface CallSession {
   idle: IdlePhase;
   /** The microphone was refused: the call goes on listen-only, and the screen offers Settings. */
   micBlocked: boolean;
+  /** My connection has been poor for a while: the screen says so. */
+  poorLink: boolean;
+  /** My camera is on but sends nothing: the screen says others can't see it. */
+  cameraStuck: boolean;
+  /** My microphone is on and brings nothing, or only a very faint voice: the screen says so. */
+  micTrouble: MicTrouble | null;
+  /** Who this phone turned down ("Mute for me"): room identities. */
+  silenced: string[];
+  /** Every voice in the call silenced on this phone, the microphone off with them. */
+  deafened: boolean;
+  /** My own speech, for my raised hand coming down. */
+  mySpeech: MySpeech;
 }
 
 let current: CallSession | null = null;
 let room: RoomControl | null = null;
+/** The videos on screen, watched again on each room: one drawn before the room connected, or kept over a rejoin, shows. */
+const watched = mediaViews<RoomControl, { identity: string; width: number; name: VideoName }>((r, v) =>
+  r.watch(v.identity, v.width, v.name),
+);
+/**
+ * The room being joined, to stop on leaving: `done` settles once it let go of the microphone and the audio session.
+ * `seated`: the media server gave this phone the person's seat.
+ */
+let connecting: { stop(): void; done: Promise<unknown>; seated: boolean } | null = null;
 let api: CallsApi | null = null;
 let lastPosted: number | null = null;
 let idleTimer: ReturnType<typeof setInterval> | null = null;
 const listeners = new Set<() => void>();
-/** The call's kind when this phone started it (a DM rings back until someone comes), else null. */
-let startedKind: string | null = null;
-/** Someone besides me was in the room: no more ringing back, even if they leave. */
-let met = false;
 let ringBack: { first: ReturnType<typeof setTimeout>; every: ReturnType<typeof setInterval> } | null = null;
 /** Our own rejoin while it runs. */
 let rejoiner: Rejoiner | null = null;
+/** The workspace's realtime connection, for a call through our own media signaling. */
+let realtime: CallRealtime | null = null;
 /** Each room connected gets the next number: a room let go of can't move the call any more. */
 let generation = 0;
 let stopDropSounds: ((back: boolean) => void) | null = null;
 let networkWatch: { remove(): void } | null = null;
+/** For the whole call: the phone offline shows Reconnecting at once, though the media may not have noticed yet. */
+let offlineWatch: { remove(): void } | null = null;
+let offline = false;
+/** For the whole call, a rejoin included: someone taking me out is told on my own events. */
+let removedWatch: (() => void) | undefined;
+/** The media's own last word was Reconnecting: the phone back online doesn't end the drop by itself. */
+let mediaDown = false;
+/** The microphone as it was when the person deafened: it comes back so. */
+let micBeforeDeafen = true;
 
-/** The caller's ring, while I wait alone in a DM I called (stops by itself when the server would have given up). */
-function ringBackWhile(on: boolean) {
+/** The caller's ring, while a direct call I placed is calling someone (it stops by itself after the server's limit). */
+export function ringBackWhile(on: boolean) {
   if (on === (ringBack !== null)) return;
   if (ringBack) {
     clearTimeout(ringBack.first);
@@ -111,20 +172,25 @@ function ringBackWhile(on: boolean) {
   ringBack = { first: setTimeout(ring, RING_BACK_FIRST_MS), every: setInterval(ring, RING_EVERY_MS) };
 }
 
+/** This phone's microphone and camera go to the server too: the sidebar shows them to people outside the call. */
+const media = callMediaReporter((callId, m) => api?.marks(current?.orgId ?? "", callId, m) ?? Promise.resolve());
+
 const set = (patch: Partial<CallSession>) => {
   if (!current) return;
   const prev = current;
   current = { ...current, ...patch };
-  // The call's sounds: in, out, who came or went, and the caller's ring.
-  for (const sound of callSoundsBetween(prev, current, current.me)) playSound(sound);
+  if (current.status === "connected") {
+    media.report(current.callId, { micOn: current.mic, cameraOn: current.camera, screenOn: false });
+  } else if (current.status === "ended") media.reset();
+  // The call's sounds: in, out, who came or went, and the caller's ring; deafened, none.
+  if (!current.deafened) for (const sound of callSoundsBetween(prev, current, current.me)) playSound(sound);
   if (current.status === "reconnecting" && prev.status !== "reconnecting")
     stopDropSounds = startReconnectSounds(playSound, { heard: prev.status === "lost" });
   else if (prev.status === "reconnecting" && current.status !== "reconnecting") {
     stopDropSounds?.(current.status === "connected");
     stopDropSounds = null;
   }
-  if (current.members.some((m) => m.identity !== current?.me)) met = true;
-  ringBackWhile(!met && ringsBack(startedKind, current, current.me));
+  if (current.status === "ended") ringBackWhile(false);
   for (const l of listeners) l();
 };
 
@@ -155,7 +221,7 @@ function onData(topic: string, from: string, text: string) {
   if (!current) return;
   if (topic === "captions") {
     const c = captionOf(text);
-    if (c) set({ captionLines: captionsAfter(current.captionLines, c, Date.now()) });
+    if (c) receiveCaption(c, (next) => current && set({ captionLines: next(current.captionLines) }));
     return;
   }
   if (topic !== "face") return;
@@ -170,7 +236,11 @@ function onData(topic: string, from: string, text: string) {
         ? { ...was, nodAt: now }
         : e.k === "expr"
           ? { ...was, happyUntil: now + Math.min(e.ms, 4000) }
-          : was;
+          : e.k === "react"
+            ? { ...was, reaction: { id: e.r, at: now } }
+            : e.k === "walk"
+              ? { ...was, walk: applyFaceEvent({ ...FACE_IDLE, walk: was.walk ?? null }, e, now).walk }
+              : was;
   if (next !== was) set({ faces: { ...current.faces, [from]: next } });
 }
 
@@ -185,6 +255,7 @@ async function endNotice(reason: CallEnd) {
 
 function tick() {
   if (!current || current.status === "ended") return;
+  if (peopleIn(current.members) === 1 && agentsBusy(current.members)) markActive();
   const phase = idlePhase(peopleIn(current.members), current.lastActiveAt, Date.now());
   if (phase === "leave") void leaveCall("idle");
   else if (phase !== current.idle) set({ idle: phase });
@@ -204,26 +275,36 @@ export async function joinCall(input: {
   join: CallJoin;
   /** The call's kind, when this phone started it. */
   kind?: string;
+  /** I am a guest in it (`CallView.guest`). */
+  guest?: boolean | undefined;
+  /** The workspace's realtime connection: the call's media list and room events come over it. */
+  realtime?: CallRealtime | null;
 }) {
   if (current?.callId === input.callId && current.status !== "ended") return;
-  if (current) await leaveCall("left");
+  if (current) {
+    void leaveCall("left");
+    await callLeft();
+  }
+  realtime = input.realtime ?? null;
   api = input.calls;
   lastPosted = null;
-  startedKind = input.kind ?? null;
-  met = false;
+  connecting = null;
   const now = Date.now();
   current = {
     orgId: input.orgId,
     callId: input.callId,
     channelId: input.channelId,
+    guest: input.guest === true,
     me: `u:${input.meId}`,
     startedAt: now,
+    started: input.kind !== undefined,
     status: "connecting",
     droppedAt: null,
     end: null,
     members: [],
     mic: true,
     camera: false,
+    facing: "user",
     speaker: true,
     captions: false,
     captionLines: [],
@@ -231,15 +312,27 @@ export async function joinCall(input: {
     lastActiveAt: now,
     idle: "awake",
     micBlocked: false,
+    poorLink: false,
+    cameraStuck: false,
+    micTrouble: null,
+    silenced: [],
+    deafened: false,
+    mySpeech: MY_SPEECH_IDLE,
   };
   for (const l of listeners) l();
   const callId = input.callId;
+  removedWatch = realtime?.onUserEvent((event) => {
+    if (callRemovedIn(event, callId)) void leaveCall("removed");
+  });
   // Left (or another call joined) while this one waited: it must not take the room or the audio session back.
   const stale = () => current?.callId !== callId || current.status === "ended";
   const mic = await requestRecordingPermissionsAsync().catch(() => ({ granted: false }));
   if (stale()) return;
   if (!mic.granted) set({ micBlocked: true, mic: false });
   callAudio(stopPlayback);
+  // Before it connects: Android refuses a microphone service started from the background, and the person may lock the
+  // phone meanwhile.
+  startCallService(i18n.t("mobile.phoneCall.ongoing"), mic.granted, false);
   try {
     const joined = await connectMedia(input.join, mic.granted);
     if (stale()) {
@@ -247,21 +340,30 @@ export async function joinCall(input: {
       return;
     }
     room = joined;
-    startCallService(i18n.t("mobile.phoneCall.ongoing"), mic.granted, false);
+    watched.set(joined);
+    mediaDown = false;
+    watchOffline();
     idleTimer = setInterval(tick, 5_000);
-  } catch {
-    if (!stale()) await leaveCall("failed");
+  } catch (error) {
+    if (stale()) return;
+    if (deviceFailure(error)) reportError(error, { where: "call.join" });
+    await leaveCall("failed");
   }
 }
 
 /** The room for a join, its events moving the call until another room takes over. */
-function connectMedia(join: CallJoin, mic: boolean): Promise<RoomControl> {
+function connectMedia(join: CallJoin, mic: boolean, muted = false): Promise<RoomControl> {
   const gen = ++generation;
   const live = () => gen === generation && current !== null && current.status !== "ended";
-  const { connectRoom } = require("./room") as typeof import("./room");
-  return connectRoom(join.url, join.token, mic, {
+  const handlers: RoomHandlers = {
     onMembers: (members) => {
-      if (live()) set({ members });
+      if (!live() || !current) return;
+      const mine = members.find((m) => m.identity === current?.me);
+      set({ members, mySpeech: mySpeechAfter(current.mySpeech, Boolean(mine?.speaking), Date.now()) });
+      // Someone who left and came back (or just came, while deafened) is a new participant, at full volume.
+      for (const m of members)
+        if (m.identity !== current.me && heardVolume(m.identity, current) === 0) room?.setVolume(m.identity, 0);
+      lowerHandAfterSpeech();
     },
     onLocalSpeech: () => {
       if (live()) markActive();
@@ -269,20 +371,83 @@ function connectMedia(join: CallJoin, mic: boolean): Promise<RoomControl> {
     onData: (topic, from, text) => {
       if (live()) onData(topic, from, text);
     },
-    // While a rejoin runs, a room that failed to connect is that try's failure, not a new drop.
     onStatus: (status) => {
-      if (live() && !rejoiner) onRoomStatus(status);
+      const now = current;
+      if (!live() || !now) return;
+      if (status === "moved") void leaveCall("moved");
+      else if (status === "removed") {
+        if (api) void whyLetGo(api, now, () => !live());
+        else void leaveCall("ended");
+      }
+      // While a rejoin runs, a room that failed to connect is that try's failure, not a new drop.
+      else if (!rejoiner) onRoomStatus(status);
     },
+    onMicOff: () => {
+      if (live()) set({ mic: false });
+    },
+    onLink: ({ poor, cameraStuck }) => {
+      if (live()) set({ poorLink: poor, cameraStuck });
+    },
+    onMicTrouble: (micTrouble) => {
+      if (live()) set({ micTrouble });
+    },
+  };
+  const call = current;
+  const calls = api;
+  if (!call || !calls) return Promise.reject(new Error("no call to connect"));
+  const { connectSfuRoom } = require("./room-sfu") as typeof import("./room-sfu");
+  const abort = new AbortController();
+  const attempt = { stop: () => abort.abort(), done: Promise.resolve() as Promise<unknown>, seated: false };
+  const opened = connectSfuRoom(
+    {
+      join,
+      callId: call.callId,
+      channelId: call.channelId,
+      guest: call.guest,
+      me: call.me,
+      mic,
+      muted,
+      media: async (req) => {
+        const answer = await calls.media(call.orgId, call.callId, req);
+        if (answer.op === "open") attempt.seated = true;
+        return answer;
+      },
+      refresh: () => calls.token(call.orgId, call.callId),
+      realtime,
+      signal: abort.signal,
+    },
+    handlers,
+  );
+  attempt.done = opened.catch(() => undefined);
+  connecting = attempt;
+  return opened;
+}
+
+/** Reconnecting or connected, from the network and the media's own last word. */
+function showDrop() {
+  if (!current || rejoiner) return;
+  const next = dropShown(current.status, { offline, mediaDown });
+  if (next === "reconnecting") set({ status: "reconnecting", droppedAt: Date.now() });
+  else if (next === "connected") set({ status: "connected", droppedAt: null });
+}
+
+function watchOffline() {
+  offlineWatch?.remove();
+  offline = false;
+  offlineWatch = Network.addNetworkStateListener((state) => {
+    offline = state.isConnected === false;
+    showDrop();
   });
 }
 
 function onRoomStatus(status: "connected" | "reconnecting" | "lost" | "gone" | "ended") {
   const now = current;
   if (!now) return;
-  if (status === "reconnecting") {
-    if (now.status === "connected") set({ status: "reconnecting", droppedAt: Date.now() });
-  } else if (status === "connected") {
-    set({ status: "connected", droppedAt: null });
+  if (status === "reconnecting" || status === "connected") {
+    mediaDown = status === "reconnecting";
+    // The room's first word: the call is on.
+    if (status === "connected" && now.status === "connecting") set({ status: "connected", droppedAt: null });
+    else showDrop();
   } else if (status === "ended") {
     void leaveCall("ended");
   } else if (status === "lost") {
@@ -326,25 +491,38 @@ function rejoin(since: number) {
   generation++;
   const old = room;
   room = null;
+  watched.set(null);
   void old?.disconnect().catch(() => undefined);
-  set({ status: "reconnecting", droppedAt: since });
+  // A line's final may be lost with the old room: its bars go now, not after their wait.
+  set({
+    status: "reconnecting",
+    droppedAt: since,
+    captionLines: withoutWaitsBefore(was.captionLines, Date.now()),
+    micTrouble: null,
+  });
   const same = () => current?.callId === was.callId && current.status !== "ended";
   rejoiner = startRejoin({
     since,
     attempt: async () => {
       const join = await calls.token(was.orgId, was.callId);
       if (!same() || !current) return;
-      const joined = await connectMedia(join, !current.micBlocked && current.mic);
+      const muted = !current.mic;
+      const joined = await connectMedia(join, !current.micBlocked, muted);
       if (!same() || !current) {
         await joined.disconnect().catch(() => undefined);
         return;
       }
       room = joined;
+      watched.set(joined);
+      // Turned on or off while it connected.
+      if (current.mic === muted) await joined.setMic(current.mic).catch(() => undefined);
+      await joined.setFacing(current.facing).catch(() => undefined);
       if (current.camera) await joined.setCamera(true).catch(() => set({ camera: false }));
       if (!current.speaker) await joined.setSpeaker(false).catch(() => undefined);
     },
     onBack: () => {
       stopRejoin();
+      mediaDown = false;
       set({ status: "connected", droppedAt: null });
     },
     onOver: () => {
@@ -362,32 +540,70 @@ function rejoin(since: number) {
   });
 }
 
-/** Try again after Couldn't reconnect: another round of rejoins, as long as the first. */
+/**
+ * Try again after Couldn't reconnect: another round of rejoins, as long as the first. With a microphone nobody hears,
+ * the same: back in the call with the audio session and the microphone opened anew.
+ */
 export function reconnectCall() {
-  if (current?.status === "lost") rejoin(Date.now());
+  if (current?.status === "lost" || current?.micTrouble) rejoin(Date.now());
 }
 
-/** Leaves the call: the room, the server, the audio session back to the app's sounds, the notification gone. */
-export async function leaveCall(reason: CallEnd = "left") {
-  const was = current;
-  if (!was || was.status === "ended") return;
+/** Let go by the media server: taken out by an owner or admin, or my other device took the seat (no removal). */
+async function whyLetGo(calls: CallsApi, was: CallSession, stale: () => boolean) {
+  const why = await calls.get(was.orgId, was.callId).then(
+    (now): CallEnd => (takenOut(now, was.me) ? "removed" : "moved"),
+    // A guest taken out sees nothing of the call any more; its end comes as `ended`.
+    (): CallEnd => (was.guest ? "removed" : "ended"),
+  );
+  if (!stale()) await leaveCall(why);
+}
+
+/** The last call's leaving, settled once the server knows and the audio session is the app's again. */
+let leaving: Promise<void> = Promise.resolve();
+
+/** How long the next join waits for the last leave: with no network, its request may never be answered. */
+const LEAVE_WAIT_MS = 5_000;
+
+/** Awaited before asking for a seat again: a leave landing after it would take this phone out of the call. */
+export const callLeft = () => answerWithin(leaving, LEAVE_WAIT_MS).catch(() => undefined);
+
+/** Leaves the call: the room, the audio session back to the app's sounds, the notification gone, the server told. */
+export function leaveCall(reason: CallEnd = "left"): Promise<void> {
+  if (current && current.status !== "ended") leaving = letGo(current, reason);
+  return leaving;
+}
+
+async function letGo(was: CallSession, reason: CallEnd) {
   if (idleTimer) clearInterval(idleTimer);
   idleTimer = null;
   stopRejoin();
+  offlineWatch?.remove();
+  offlineWatch = null;
+  removedWatch?.();
+  removedWatch = undefined;
   set({ status: "ended", end: reason, idle: "awake", droppedAt: null });
   const r = room;
+  const calls = api;
+  const attempt = connecting;
   room = null;
+  watched.set(null);
+  attempt?.stop();
+  await attempt?.done;
   await r?.disconnect().catch(() => undefined);
-  if (reason !== "ended" && api) await api.leave(was.orgId, was.callId).catch(() => undefined);
   stopCallService();
   await endCallAudio();
+  if (calls && endTellsServer(reason)) {
+    // Left before this phone had its seat, it may be my other device's: a leave would take the call from that one.
+    const seatElsewhere =
+      was.status === "connecting" &&
+      !attempt?.seated &&
+      (await calls.get(was.orgId, was.callId).then(
+        (call) => seatHeld(call, was.me),
+        () => false,
+      ));
+    if (!seatElsewhere) await calls.leave(was.orgId, was.callId).catch(() => undefined);
+  }
   await endNotice(reason);
-}
-
-/** Picture builds only (apps/mobile/pictures): this phone in a call, with no room or sounds behind it. */
-export function showCallForPictures(session: CallSession) {
-  current = session;
-  for (const l of listeners) l();
 }
 
 /** The ended call's state goes, once its screen said so. */
@@ -403,6 +619,11 @@ const dropped = () => current?.status === "reconnecting" || current?.status === 
 export async function setMic(on: boolean) {
   if (!current || current.micBlocked || (!room && !dropped())) return;
   playSound(on ? "unmute" : "mute");
+  // Talking again while deafened: the call's voices come back too.
+  if (on && current.deafened) {
+    set({ deafened: false });
+    hearAll();
+  }
   if (!room) return set({ mic: on });
   set({ mic: on });
   markActive();
@@ -424,6 +645,17 @@ export async function setCamera(on: boolean) {
   return true;
 }
 
+/** The front camera to the back one and back, while the camera is on; it turns on with that one next. */
+export async function flipCamera() {
+  if (!room || !current?.camera) return;
+  const facing = current.facing === "user" ? "environment" : "user";
+  markActive();
+  await room
+    .setFacing(facing)
+    .then(() => set({ facing }))
+    .catch(() => undefined);
+}
+
 export async function setSpeaker(on: boolean) {
   if (!room || !current) return;
   set({ speaker: on });
@@ -431,10 +663,80 @@ export async function setSpeaker(on: boolean) {
   await room.setSpeaker(on).catch(() => set({ speaker: !on }));
 }
 
+/** Turns an agent's camera on or off for everyone in the call: the voice service hears it and every phone follows. */
+export async function setAgentCamera(agentId: string, on: boolean) {
+  if (!room || !current) return;
+  markActive();
+  await room.setAgentCamera(agentId, on).catch(() => undefined);
+}
+
 export function setCaptions(on: boolean) {
   set({ captions: on });
   markActive();
 }
 
-/** A person's camera (or this phone's own) to draw in a tile. */
-export const videoOf = (identity: string) => room?.videoOf(identity) ?? null;
+/** My hand is up: raised or lowered for everyone in the call. */
+export const myHand = (s: CallSession) => s.members.find((m) => m.identity === s.me)?.marks.hand ?? null;
+
+export async function setHand(up: boolean) {
+  if (!room || !current) return;
+  markActive();
+  await room.setHand(up).catch(() => undefined);
+}
+
+let handTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** My raised hand comes down once I have the floor: speaking a moment after raising it. */
+function lowerHandAfterSpeech() {
+  if (handTimer) clearTimeout(handTimer);
+  handTimer = null;
+  const s = current;
+  if (!s?.mySpeech.speaking || s.mySpeech.since === null) return;
+  const hand = myHand(s);
+  const since = s.mySpeech.since;
+  if (hand === null || since < hand) return;
+  handTimer = setTimeout(
+    () => {
+      handTimer = null;
+      if (current && handComesDown(myHand(current), current.mySpeech.speaking ? since : null, Date.now()))
+        void setHand(false);
+    },
+    Math.max(0, since + HAND_SPEECH_MS - Date.now()),
+  );
+}
+
+/** Each voice at its volume: none while deafened, those turned down here silent. */
+function hearAll() {
+  const s = current;
+  if (!s) return;
+  for (const m of s.members) if (m.identity !== s.me) room?.setVolume(m.identity, heardVolume(m.identity, s));
+}
+
+/** Silences every voice in the call on this phone and the microphone with them; back on, the microphone is as it was. */
+export async function setDeafened(on: boolean) {
+  if (!current || current.deafened === on) return;
+  playSound(on ? "mute" : "unmute");
+  if (on) micBeforeDeafen = current.mic;
+  set({ deafened: on });
+  hearAll();
+  markActive();
+  const mic = !on && micBeforeDeafen && !current.micBlocked;
+  if (mic === current.mic) return;
+  set({ mic });
+  await room?.setMic(mic).catch(() => set({ mic: !mic }));
+}
+
+/** Turns someone down on this phone only ("Mute for me"), or back up. */
+export function silence(identity: string, on: boolean) {
+  if (!current) return;
+  room?.setVolume(identity, on || current.deafened ? 0 : 1);
+  set({
+    silenced: on ? [...new Set([...current.silenced, identity])] : current.silenced.filter((x) => x !== identity),
+  });
+}
+
+/** A person's camera (or this phone's own), or the screen they share, to draw. */
+export const videoOf = (identity: string, name: VideoName) => room?.videoOf(identity, name) ?? null;
+
+/** A view shows this person's camera at `width`, or their screen; the returned function says it stopped. */
+export const watchVideo = (identity: string, width: number, name: VideoName) => watched.add({ identity, width, name });

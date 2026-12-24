@@ -120,7 +120,7 @@ export function fileFacts(name: string, size: number | undefined, locale: string
   const ext = extensionOf(name).toUpperCase();
   return [ext, size === undefined ? "" : formatBytes(locale, size)].filter(Boolean).join(" · ");
 }
-const TEXT_EXT = new Set(["txt", "log", "csv", "tsv", "json", "yml", "yaml", "toml", "xml", "ini", "env"]);
+const TEXT_EXT = new Set(["txt", "log", "csv", "tsv", "json", "yml", "yaml", "toml", "xml", "ini", "env", "mmd"]);
 
 /** Non-file artifacts: the extension their download gets (as the server names them). */
 const KIND_EXT: Record<Exclude<ArtifactKind, "file">, string> = {
@@ -494,8 +494,8 @@ export const BAR_TAP_MS = 600;
 
 /**
  * The page's tap was the bars' own (`BAR_TAP_MS`). Both times come from a clock that only runs forward
- * (`performance.now()`): the wall clock can stand still or jump (the picture builds fix it), and then a touch on the
- * bars kept every later tap.
+ * (`performance.now()`): the wall clock can stand still or jump, and then a touch on the bars kept every later
+ * tap.
  */
 export const barsTookTap = (now: number, barsTouchedAt: number | null) =>
   barsTouchedAt !== null && now - barsTouchedAt <= BAR_TAP_MS;
@@ -710,6 +710,18 @@ export function albumOffsets(heights: readonly number[], gap: number) {
 export function albumCounts(views: readonly (MediaView | undefined)[]) {
   const videos = views.filter((v) => v === "video").length;
   return { photos: views.length - videos, videos };
+}
+
+/**
+ * The soft edge under an album's clear bar (iOS): from the screen's top down to where its first item rests, `gap` under
+ * the bar (`bar`, the status bar's height included), the page's color held strong under the status bar (`hold`, a share
+ * of the band). Nothing at rest lies under it; an item scrolled up blurs and fades under the bar's title and buttons, as
+ * under the system's own edge. None before the bar is measured.
+ */
+export function albumEdge(bar: number, statusBar: number, gap: number) {
+  if (bar <= 0) return null;
+  const band = bar + gap;
+  return { band, hold: Math.min(1, Math.max(0, statusBar / band)) };
 }
 
 /** Names that are never a picture or a video: they open the file screen without asking for the details first. */

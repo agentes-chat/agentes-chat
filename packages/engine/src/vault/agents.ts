@@ -150,6 +150,7 @@ export async function listUsableVault(
   const person = given ?? (await vaultPersonOfRun(deps.db, run));
   const state = await loadVault(deps.db, run.orgId);
   let items = state.items.filter((item) => usable(item, connectionOf(state, item), person, run.agentId));
+  const ownNames = new Set(items.filter((item) => item.ownerUserId).map((item) => item.keyName));
   if (filter.kind) items = items.filter((item) => item.kind === filter.kind);
   const site = filter.site?.trim();
   if (site) items = items.filter((item) => forSite(item, site));
@@ -174,13 +175,45 @@ export async function listUsableVault(
     listed.filter((item) => item.kind === "contact").map((item) => item.id),
   );
   const inList = new Set(listed.map((item) => item.id));
-  return items.map((item) =>
-    agentView(
+  return items.map((item) => ({
+    ...agentView(
       item,
       inList.has(item.id) ? (contacts.get(item.id) ?? null) : null,
       placeOf(deps.sources, connectionOf(state, item)),
     ),
-  );
+    ...(item.keyName && !item.ownerUserId && ownNames.has(item.keyName) ? { behindOwn: true as const } : {}),
+  }));
+}
+
+/**
+ * The team's logins and keys this agent may not use, that the person behind the run sees in the app
+ * (`runAccess` = `not_shared`): what lets it ask for the one it needs instead of a value already kept. Names only,
+ * narrowed like the list; never a contact's fields, never a value. `shares`: that person may share it from the
+ * request's card in one press (they manage it).
+ */
+export async function listUnsharedTeamVault(
+  deps: VaultDeps,
+  run: VaultRun,
+  filter: { kind?: VaultItemKind; site?: string; query?: string },
+  person: VaultRunPerson,
+): Promise<{ item: VaultItemForAgent; shares: boolean }[]> {
+  if (!person.personId) return [];
+  const state = await loadVault(deps.db, run.orgId);
+  const site = filter.site?.trim();
+  const query = filter.query?.trim().toLowerCase();
+  return state.items.flatMap((item) => {
+    if (item.ownerUserId || item.kind === "contact" || item.missing || !hasValue(item)) return [];
+    if (filter.kind && item.kind !== filter.kind) return [];
+    if (site && !forSite(item, site)) return [];
+    if (query && !haystack(item, null).includes(query)) return [];
+    const connection = connectionOf(state, item);
+    const now = effectiveColumns(item, connection);
+    if (runAccess(null, now, person, run.agentId) !== "not_shared") return [];
+    // As the card's one press would share it (`shareSavedWithRequest`): this agent added, for a person who manages it.
+    const added = { ...now, agentIds: [...now.agentIds, run.agentId] };
+    const shares = person.manages && runAccess(null, added, person, run.agentId) === "use";
+    return [{ item: agentView(item, null, placeOf(deps.sources, connection)), shares }];
+  });
 }
 
 /** A connection whose items this run uses by default: a login saved there is one the agent can type afterwards. */

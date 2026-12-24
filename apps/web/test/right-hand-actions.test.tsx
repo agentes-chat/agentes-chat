@@ -196,6 +196,27 @@ describe("opening a screen", () => {
     expect(router.state.location.search).toMatchObject({ delete: 1 });
   });
 
+  test("Linked accounts opens for who has something there: with neither an outside app nor Google, it says it can't", async () => {
+    for (const available of [true, false]) {
+      const state = withLodiCard(seedState(), {
+        kind: "open_page",
+        forUserId: "u-walter",
+        params: { page: "linked_accounts", why: "Conecte sua conta do Google." },
+      });
+      state.meetingGoogle = { available, signsIn: false, email: null, offer: available };
+      const { router } = await go(state);
+      const button = within(offerIn("m-card")).queryByRole("button", { name: /Contas vinculadas/ });
+      if (available) {
+        await click(button as HTMLElement);
+        expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings/links`);
+      } else {
+        expect(button).toBeNull();
+        expect(offerIn("m-card").textContent).toContain("Peça a um admin para abrir “Contas vinculadas”.");
+      }
+      cleanup();
+    }
+  });
+
   test("an existing Agent improvements card opens the history in the inbox", async () => {
     const state = withLodiCard(seedState(), {
       kind: "open_page",
@@ -275,7 +296,7 @@ describe("opening a screen", () => {
     expect(button.classList.contains("ac-btn--wrap")).toBe(true);
   });
 
-  test("who can't use the screen reads it beside its button, which stays off", async () => {
+  test("who can't use the screen reads who can open it, with no button", async () => {
     const state = withLodiCard(seedState(), {
       kind: "open_page",
       forUserId: "u-walter",
@@ -284,8 +305,8 @@ describe("opening a screen", () => {
     meWithRole(state, []);
     await go(state);
     const offer = offerIn("m-card");
-    expect(offer.textContent).toContain("Você não tem acesso a esta tela");
-    expect(within(offer).getByRole("button", { name: "Abrir “Cargos”" }).hasAttribute("disabled")).toBe(true);
+    expect(offer.textContent).toContain("Peça a um admin para abrir “Cargos”.");
+    expect(within(offer).queryByRole("button", { name: "Abrir “Cargos”" })).toBeNull();
   });
 });
 
@@ -408,6 +429,52 @@ describe("a change in the workspace that names all it does", () => {
     );
   });
 
+  test("a tap the server refuses says why on the card, in the reader's words; one already done ends as nothing to change", async () => {
+    const channelCard: WorkspaceActionCard = {
+      ...invite(),
+      params: {
+        action: "update_channel",
+        input: { channelId: "c-vendas", audienceRoleIds: ["r-vendas"] },
+        words: { channel: "vendas" },
+        needs: "manage_channels",
+        why: "Só o time de vendas lê o canal.",
+      },
+    };
+    const state = withLodiCard(seedState(), channelCard);
+    let tries = 0;
+    const api: ApiClient = {
+      ...createFakeApi(state),
+      actionCards: {
+        get: async (_orgId, messageId) => ({ messageId, channelId: DM, threadId: null, card: channelCard }),
+        decide: async () => {
+          tries++;
+          if (tries === 1)
+            throw new ApiError(400, "channel.roles_private", "Only a private channel is limited to roles");
+          return {
+            card: {
+              ...channelCard,
+              params: { ...channelCard.params, stale: true },
+              state: "dismissed",
+              decidedByUserId: "u-walter",
+              decidedAt: new Date().toISOString(),
+            },
+          };
+        },
+      },
+    };
+    await renderApp(`/org/${ORG_ID}/dm/agent/${LODI_ID}`, { api });
+    await settle(8);
+    await click(within(cardGroup()).getByRole("button", { name: "Aplicar" }));
+    expect(within(cardGroup()).getByRole("alert").textContent).toBe(
+      "Só um canal privado pode ser limitado a funções. Torne o canal privado primeiro.",
+    );
+    // Said once, on the card: no toast repeats it.
+    expect(document.querySelector(".ac-toast")).toBeNull();
+    await click(within(cardGroup()).getByRole("button", { name: "Aplicar" }));
+    expect(cardGroup().textContent).toContain("Já estava assim, nada a mudar");
+    expect(within(cardGroup()).queryByRole("alert")).toBeNull();
+  });
+
   test("removing an API key names the key and its provider, on a danger button", async () => {
     const state = withLodiCard(seedState(), removeKey);
     await goWith(state, removeKey);
@@ -440,7 +507,7 @@ describe("a change in the workspace that names all it does", () => {
     const c = cardGroup();
     expect(c.querySelector(".rq__wt b")?.textContent).toBe("Mudar as aprovações do workspace para Nunca perguntar");
     expect(c.querySelector(".rq__wt small")?.textContent).toBe(
-      "Não pergunta nada, nem em merge, deploy e pagamentos. Exceção: numa execução iniciada pelo webhook de uma rotina ou por um app integrado, não roda comandos no computador nem muda apps conectados além das ações da rotina, a menos que o webhook venha de um sistema nosso.",
+      "Não pergunta nada, nem em merge, deploy e pagamentos. Exceção: numa execução iniciada pelo webhook de uma rotina ou por uma integração, não roda comandos no computador nem muda apps conectados além das ações da rotina, a menos que o webhook venha de um sistema nosso.",
     );
     await click(within(c).getByRole("button", { name: "Aplicar" }));
     expect(state.calls.find((x) => x.method === "actionCards.decide")?.args.slice(2)).toEqual([

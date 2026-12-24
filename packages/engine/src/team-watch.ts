@@ -384,7 +384,7 @@ export async function enqueueTeamWatches(db: Database, now: Date = new Date()): 
 
 /**
  * A look at the workspace now, before the sweep's next one: an AI sign-in just ended or was refused, which is told at
- * once. `key` names that event, so one event queues one look.
+ * once, or came back, and what told it leaves. `key` names that event, so one event queues one look.
  */
 export const queueTeamWatch = (db: Executor, orgId: string, key: string) =>
   enqueue(db, {
@@ -559,7 +559,7 @@ async function problemsOf(db: Database, orgId: string, now: Date): Promise<TeamW
   // (they left) whoever may set the workspace up. Since its last sign-in or turn, not since its row last moved: every
   // usage report of its computer rewrites the row of a plan that is still signed out.
   const plans = rowsOf<AccountNameRow & { id: string; by: string | null; since: string; ends: string | null }>(
-    await db.execute(sql`select ma.id, ma.kind, ma.label, ma.provider, ma.plan, ma.email, ma.created_by as "ownerId",
+    await db.execute(sql`select ma.id, ma.kind, ma.label, ma.named, ma.provider, ma.plan, ma.email, ma.created_by as "ownerId",
         ma.created_by as by, ${planSince} as since,
         case when ${planOut} then null else ${tokenEnds} end as ends
       from machine_accounts ma
@@ -604,7 +604,7 @@ async function problemsOf(db: Database, orgId: string, now: Date): Promise<TeamW
   // A plan its provider holds (on hold, restricted) while an agent thinks with it: whose plan it is and the owners of
   // the agents on it hear it, each able to do one of the ways out (appeal, or switch the agents to another account).
   const held = rowsOf<AccountNameRow & { id: string; by: string | null; since: string; owners: string[] | null }>(
-    await db.execute(sql`select ma.id, ma.kind, ma.label, ma.provider, ma.plan, ma.email, ma.created_by as "ownerId",
+    await db.execute(sql`select ma.id, ma.kind, ma.label, ma.named, ma.provider, ma.plan, ma.email, ma.created_by as "ownerId",
         ma.created_by as by, ${heldSince} as since,
         array(select distinct a.owner_user_id from agents a where a.org_id = ma.org_id and a.brain_account_id = ma.id
           and a.archived_at is null and a.owner_user_id is not null) as owners

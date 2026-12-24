@@ -13,10 +13,12 @@ import {
   connectOverHttp,
   connectorGrantValidator,
   connectorListing,
+  connectorsInReview,
   createApiKeyConnection,
   desktopBackPage,
   desktopOAuthRedirect,
   desktopReturnPath,
+  finishMeetingGoogle,
   GITHUB_APP_AUTH,
   isAgentesCloud,
   isAppReturn,
@@ -26,6 +28,7 @@ import {
   isViewReturn,
   listConnections,
   listGitHubAppInstallations,
+  MEETING_GOOGLE_STATE,
   moveConnectionToTeam,
   NotFoundError,
   openOnComputer,
@@ -67,6 +70,7 @@ import {
   security,
   signInPage,
 } from "./context";
+import { meetingGoogleDeps } from "./meeting-google";
 
 const tags = ["Connectors"];
 /** Refusals of one account's sign-in that the callback hands back as their code (`connector_error=other_account`). */
@@ -76,6 +80,7 @@ const ACCOUNT_REFUSALS = [
   "connector.gone",
   "connector.unfinished",
   "connector.unavailable",
+  "meeting_google.taken",
 ];
 /** Errors of our own the callback sets before anything is traded, handed back as they are (not as a cancel). */
 const OWN_RETURN_ERRORS = new Set(["connector.unfinished", "connector.wrong_issuer", "connector.missing_issuer"]);
@@ -141,7 +146,7 @@ const CatalogEntry = z
       .openapi({ description: "Signs in with OAuth here: our OAuth app, the vendor's MCP OAuth, or Composio's." }),
     available: z.boolean().openapi({ description: "Can be connected on this server." }),
     soon: z.boolean().openapi({
-      description: "A one-click server whose vendor hasn't approved agentes.chat yet: listed, not connectable.",
+      description: "A connector whose vendor hasn't approved agentes.chat yet: listed, not connectable.",
     }),
     needsApp: z.boolean().optional().openapi({
       description:
@@ -211,9 +216,11 @@ export function connectorRoutes(deps: AppDeps) {
     c.req.path.endsWith("/connectors/oauth/callback") ? next() : session(c, next),
   );
   const oauthApps = connectorOAuthApps(config);
+  const inReview = connectorsInReview(oauthApps, isAgentesCloud(config.PUBLIC_URL), config.CONNECTOR_META_ADS_APPROVED);
   const composio = composioConnectorsOf(adapters.mail);
   const connectorDeps: ConnectorDeps = {
     db,
+    inReview,
     keyWrappers: [adapters.keyWrapper],
     oauthApps,
     publicUrl: config.PUBLIC_URL,
@@ -249,6 +256,7 @@ export function connectorRoutes(deps: AppDeps) {
             mail: adapters.mail,
             composio,
             cloud: isAgentesCloud(config.PUBLIC_URL),
+            inReview,
           }),
           builtinScopes: Object.entries(BUILTIN_SCOPES).map(([id, s]) => ({
             id,
@@ -554,7 +562,8 @@ export function connectorRoutes(deps: AppDeps) {
         await abandonComposioOAuth(connectorDeps, q.state);
       }
       if (started && isAppReturn(started.returnTo)) {
-        if (q.error || !q.code) return c.redirect(appOAuthRedirect({ error: q.error ?? "missing_code" }), 302);
+        if (q.error || !q.code)
+          return c.redirect(appOAuthRedirect({ state: q.state, error: q.error ?? "missing_code" }), 302);
         return c.redirect(appOAuthRedirect({ state: q.state, code: q.code }), 302);
       }
       // Started in the desktop app's window: the browser the provider opened in isn't signed in either. The app
@@ -564,7 +573,12 @@ export function connectorRoutes(deps: AppDeps) {
         if (q.error || !q.code) await told({ error: q.error ?? "missing_code" });
         const link =
           q.error || !q.code
-            ? desktopOAuthRedirect({ org, error: q.error ?? "missing_code" })
+            ? // The window lands by it where the account is connected: it is no app's.
+              desktopOAuthRedirect({
+                org,
+                state: started.connector === MEETING_GOOGLE_STATE ? MEETING_GOOGLE_STATE : undefined,
+                error: q.error ?? "missing_code",
+              })
             : desktopOAuthRedirect({ org, state: q.state, code: q.code, iss: query.iss });
         return c.redirect(desktopBackPage(base, link), 302);
       }
@@ -589,6 +603,12 @@ export function connectorRoutes(deps: AppDeps) {
       // No session in this browser: the sign-in page first, and the return finishes once signed in.
       if (!user) return c.redirect(signInPage(c.req.url), 302);
       try {
+        const google = started?.connector === MEETING_GOOGLE_STATE ? meetingGoogleDeps(deps) : null;
+        if (google) {
+          const { returnTo } = await finishMeetingGoogle(google, user, { state: q.state, code: q.code });
+          const sep = returnTo.includes("?") ? "&" : "?";
+          return c.redirect(`${base}${returnTo}${sep}connected=${MEETING_GOOGLE_STATE}&outcome=connected`, 302);
+        }
         const { connection, returnTo, outcome } = await completeOAuth(connectorDeps, user, {
           state: q.state,
           code: q.code,
@@ -632,7 +652,9 @@ export function connectorRoutes(deps: AppDeps) {
       responses: {
         200: json(
           z.object({
-            connectionId: z.uuid(),
+            connectionId: z.uuid().optional().openapi({
+              description: "Absent for `meeting-google`, the account I'm known by in meetings: it makes no connection.",
+            }),
             connector: z.string(),
             outcome: Outcome,
             returnTo: z.string().optional(),
@@ -664,6 +686,12 @@ export function connectorRoutes(deps: AppDeps) {
       if (issuerError) throw new ValidationError("The sign-in came back from another server", issuerError);
       const told = (end: Parameters<typeof relayDone>[3]) =>
         relayed ? relayDone(connectorDeps, user.id, relayed.id, end) : Promise.resolve();
+      const google = started.connector === MEETING_GOOGLE_STATE ? meetingGoogleDeps(deps) : null;
+      if (google) {
+        const { returnTo } = await finishMeetingGoogle(google, user, input);
+        const landing = isDesktopReturn(returnTo) ? { returnTo: desktopReturnPath(returnTo) } : {};
+        return c.json({ connector: MEETING_GOOGLE_STATE, outcome: "connected" as const, ...landing }, 200);
+      }
       const { connection, returnTo, outcome } = await completeOAuth(connectorDeps, user, {
         state: input.state,
         code: input.code,

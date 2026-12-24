@@ -291,7 +291,7 @@
     "value": "asks for your approval"
   },
   "approval.refuse": {
-    "value": "Decline"
+    "value": "Refuse"
   },
   "approval.approve": {
     "value": "Approve"
@@ -300,10 +300,10 @@
     "value": "Hold to approve"
   },
   "approval.refuseTitle": {
-    "value": "Decline the request"
+    "value": "Refuse the request"
   },
   "approval.refuseAsk": {
-    "value": "Decline the request?"
+    "value": "Refuse the request?"
   },
   "approval.leaves": {
     "value": "goes outside the company"
@@ -390,7 +390,7 @@
     "value": "It runs by itself {{when}}, without asking again."
   },
   "approval.refused": {
-    "value": "Declined"
+    "value": "Refused"
   },
   "approval.refusedSubF": {
     "value": "{{name}} will remember next time."
@@ -431,32 +431,11 @@
   "approval.notFound": {
     "value": "This request no longer exists or you can't see it."
   },
-  "approval.trait.production": {
-    "value": "For everyone, in production"
-  },
-  "approval.trait.irreversible": {
-    "value": "Can't be undone"
-  },
-  "approval.trait.reversible": {
-    "value": "Can be undone"
-  },
-  "approval.trait.external": {
-    "value": "Leaves the company"
-  },
-  "approval.trait.externalPersonal": {
-    "value": "Leaves your workspace"
-  },
-  "approval.trait.unsent": {
-    "value": "Nothing is sent"
-  },
-  "approval.trait.deletable": {
-    "value": "Can be deleted"
-  },
   "approval.status.approved": {
     "value": "Already approved."
   },
   "approval.status.refused": {
-    "value": "Already declined."
+    "value": "Already refused."
   },
   "approval.status.expired": {
     "value": "Expired without an answer."
@@ -493,6 +472,9 @@
   },
   "chats.view.sections": {
     "value": "Sections"
+  },
+  "chats.view.sectors": {
+    "value": "Sectors"
   },
   "chats.view.dms": {
     "value": "Direct messages"
@@ -907,9 +889,6 @@
   "chat.switchPeople": {
     "value": "People"
   },
-  "chat.switchNone": {
-    "value": "No conversation with that name."
-  },
   "chat.switchWorking": {
     "value": "working"
   },
@@ -957,12 +936,6 @@
   },
   "chat.stopped.plain": {
     "value": "Stopped here"
-  },
-  "chat.stopped.limit": {
-    "value": "At the step limit"
-  },
-  "chat.stopped.stuck": {
-    "value": "Stopped because it got stuck"
   },
   "chat.stopped.continue": {
     "value": "Continue"
@@ -2226,6 +2199,12 @@
       "other": "Routine paused"
     }
   },
+  "activity.kind.routine_script": {
+    "value": {
+      "one": "Routine became a habit",
+      "other": "Routines became habits"
+    }
+  },
   "activity.kind.routine_stalled": {
     "value": {
       "one": "Routine waiting for the computer",
@@ -2408,6 +2387,12 @@
       "other": "{{model}} left {{plan}}. {{names}} is using {{runs}} for now"
     }
   },
+  "activity.kind.audience_narrowed": {
+    "value": {
+      "one": "Only you can talk to {{names}} now: someone else's plan left it",
+      "other": "Only you can talk to {{names}} now: someone else's plan left them"
+    }
+  },
   "activity.kind.computer_disk_full": {
     "value": {
       "one": "A computer's disk is almost full",
@@ -2437,6 +2422,9 @@
       "one": "An AI app created things for you",
       "other": "An AI app created things for you"
     }
+  },
+  "activity.kind.unknown": {
+    "value": "Update the app to see this notification"
   },
   "activity.markRead": {
     "value": "Mark as read"
@@ -2494,9 +2482,6 @@
   },
   "find.filter.all": {
     "value": "All"
-  },
-  "find.nothing": {
-    "value": "Nothing for “{{q}}”."
   },
   "find.filters": {
     "value": "Filters"
@@ -2572,6 +2557,9 @@
   },
   "settingsSearch.workspace": {
     "value": "Workspace settings"
+  },
+  "settingsSearch.words.email": {
+    "value": "address, domain, inbox, mail"
   },
   "settingsSearch.words.status": {
     "value": "away, busy, presence, online"
@@ -2671,6 +2659,12 @@
   },
   "settingsSearch.words.audit": {
     "value": "log, history"
+  },
+  "settingsSearch.words.contact": {
+    "value": "help, support, contact, question, chat"
+  },
+  "settingsSearch.words.feedback": {
+    "value": "bug, problem, idea, suggestion, report"
   },
   "homeLayout.title": {
     "value": "Customize Chats"
@@ -2855,6 +2849,15 @@
   "me.workspace": {
     "value": "Workspace"
   },
+  "me.help": {
+    "value": "Help"
+  },
+  "me.helpCenter": {
+    "value": "Help center"
+  },
+  "me.whatsNew": {
+    "value": "What's new"
+  },
   "me.workspaceMore": {
     "value": {
       "one": "{{count}} more",
@@ -3031,9 +3034,6 @@
   },
   "me.zone.all": {
     "value": "All"
-  },
-  "me.zone.none": {
-    "value": "No time zone by that name"
   },
   "delete.introGrace": {
     "value": "You have 7 days to change your mind."
@@ -3247,9 +3247,6 @@
   },
   "issues.search": {
     "value": "Search tasks"
-  },
-  "issues.noMatch": {
-    "value": "No task by that name."
   },
   "issues.list.mine": {
     "value": "For you"
@@ -3539,9 +3536,6 @@
   "memory.mostUsed": {
     "value": "Most used"
   },
-  "memory.noMatch": {
-    "value": "No memory with that."
-  },
   "memory.gone": {
     "value": "This memory no longer exists."
   },
@@ -3713,44 +3707,59 @@
     "value": "{{name}}'s proposal",
     "female": "{{name}}'s proposal"
   },
+  "calendar.withNames": {
+    "value": "With {{names}}"
+  },
   "calendar.confirm": {
     "value": "Confirm"
   },
-  "calendar.due": {
-    "value": "due"
+  "calendar.tomorrow": {
+    "value": "Tomorrow"
+  },
+  "calendar.earlier": {
+    "value": "Earlier today"
+  },
+  "calendar.line": {
+    "value": "{{what}}, {{more}}"
+  },
+  "calendar.event": {
+    "value": "Event"
+  },
+  "calendar.call": {
+    "value": "Call"
+  },
+  "calendar.callIn": {
+    "value": "Call in {{place}}"
+  },
+  "calendar.callWith": {
+    "value": "Call with {{name}}"
+  },
+  "calendar.taskDue": {
+    "value": "Task due"
   },
   "calendar.allDay": {
     "value": "all day"
   },
-  "calendar.until": {
-    "value": "until {{time}}"
+  "calendar.areIn": {
+    "value": {
+      "one": "{{names}} is in",
+      "other": "{{names}} are in"
+    }
+  },
+  "calendar.lodiJoins": {
+    "value": "{{name}} joins"
+  },
+  "calendar.callInChannel": {
+    "value": "Call in a channel"
   },
   "calendar.nothingThatDay": {
     "value": "Nothing planned."
-  },
-  "calendar.after": {
-    "value": "Later"
-  },
-  "calendar.showWeek": {
-    "value": "Show only the week"
-  },
-  "calendar.showMonth": {
-    "value": "Show the month"
-  },
-  "calendar.day": {
-    "value": "Day"
-  },
-  "calendar.time": {
-    "value": "Time"
   },
   "calendar.repeats": {
     "value": "Repeats"
   },
   "calendar.going": {
     "value": "Are you going?"
-  },
-  "calendar.participantsCount": {
-    "value": "Participants · {{count}}"
   },
   "calendar.timeRange": {
     "value": "{{from}} to {{to}}"
@@ -3761,17 +3770,11 @@
   "calendar.noAnswer": {
     "value": "No answer yet"
   },
-  "calendar.agentPrepares": {
-    "value": "Prepares a summary before it starts"
-  },
   "calendar.task": {
     "value": "Task"
   },
   "calendar.conversation": {
     "value": "Conversation"
-  },
-  "calendar.deleteEvent": {
-    "value": "Delete event"
   },
   "calendar.deleteAsk": {
     "value": "Delete this event?"
@@ -3781,9 +3784,6 @@
   },
   "calendar.ends": {
     "value": "Ends"
-  },
-  "calendar.noRepeat": {
-    "value": "Doesn't repeat"
   },
   "calendar.addPeople": {
     "value": "Add a person or agent"
@@ -4057,7 +4057,7 @@
     "value": "You approved"
   },
   "intentAgents.did.youRefused": {
-    "value": "You declined"
+    "value": "You refused"
   },
   "intentAgents.did.action.issueCreated": {
     "value": "Opened task #{{number}}"
@@ -4862,13 +4862,13 @@
     "value": "Let it join"
   },
   "devices.join.deny": {
-    "value": "Deny"
+    "value": "Refuse"
   },
   "devices.join.joined": {
     "value": "{{name}} joined"
   },
   "devices.join.denied": {
-    "value": "{{name}} was denied"
+    "value": "{{name}} was refused"
   },
   "devices.connect.title": {
     "value": "Connect a device"
@@ -5275,12 +5275,6 @@
   "connectors.seeAll": {
     "value": "See all"
   },
-  "connectors.noResults": {
-    "value": "No app by that name. Try its address."
-  },
-  "connectors.soon": {
-    "value": "Soon"
-  },
   "connectors.adminsOnly": {
     "value": "Only an admin of {{org}} connects apps. Ask one of them."
   },
@@ -5392,9 +5386,6 @@
   },
   "connectors.page.address": {
     "value": "Address"
-  },
-  "connectors.fromAgent": {
-    "value": "Connect an app"
   },
   "connectors.githubApp.createInBrowser": {
     "value": "Create in the browser"
@@ -5626,9 +5617,6 @@
   "ai.change": {
     "value": "Change"
   },
-  "ai.how": {
-    "value": "How to connect"
-  },
   "ai.whose": {
     "value": "Whose key"
   },
@@ -5669,27 +5657,8 @@
   "ai.another": {
     "value": "Another AI"
   },
-  "ai.question": {
-    "value": "How will {{name}} think?",
-    "female": "How will {{name}} think?"
-  },
-  "ai.questionAny": {
-    "value": "How will the agents think?"
-  },
-  "ai.planRow": {
-    "value": "My AI plan"
-  },
-  "ai.planRowSub": {
-    "value": "Signs in on the agent's computer, no key"
-  },
-  "ai.keyRow": {
-    "value": "A key"
-  },
-  "ai.keyRowSub": {
-    "value": "You pay per use, straight to the maker"
-  },
-  "ai.stepOf": {
-    "value": "{{step}} of {{total}}"
+  "ai.whoUses": {
+    "value": "Who uses this AI?"
   },
   "ai.useOn": {
     "value": "Use on {{name}}",
@@ -5786,7 +5755,7 @@
     "value": "View screen"
   },
   "settings.machine.specs": {
-    "value": "{{cpus}} CPUs · {{memoryGb}} GB · {{diskGb}} GB disk"
+    "value": "{{cpus}} CPUs · {{memoryGb}} GB · {{storage}} storage"
   },
   "settings.machine.folders": {
     "value": "Folders"
@@ -5864,7 +5833,7 @@
     "value": "Version"
   },
   "settings.machine.disk": {
-    "value": "Disk"
+    "value": "Storage"
   },
   "settings.import.preparing": {
     "value": "Preparing the file…"
@@ -5901,9 +5870,6 @@
   },
   "roles.none": {
     "value": "No roles yet. Create one to give some people more."
-  },
-  "roles.noMatch": {
-    "value": "No role matches “{{q}}”."
   },
   "roles.tooMany": {
     "value": "This workspace already has 100 roles. Delete one to create another."
@@ -6021,9 +5987,6 @@
   },
   "roles.notHeld": {
     "value": "You don't have this permission."
-  },
-  "roles.noPermissionMatch": {
-    "value": "No permission matches “{{q}}”."
   },
   "roles.advanced": {
     "value": "Advanced"
@@ -6166,9 +6129,6 @@
   "roles.channels.onlyGeneral": {
     "value": "There's only #general for now."
   },
-  "roles.channels.noMatch": {
-    "value": "No channel matches “{{q}}”."
-  },
   "roles.channels.ungrouped": {
     "value": "Channels"
   },
@@ -6253,9 +6213,6 @@
   },
   "vault.search": {
     "value": "Search the Vault"
-  },
-  "vault.noResults": {
-    "value": "Nothing matches “{{q}}”."
   },
   "vault.missing": {
     "value": "Missing"
@@ -6902,6 +6859,15 @@
   "dashboards.example.share4": {
     "value": "Free"
   },
+  "dashboards.example.customUnit": {
+    "value": "days"
+  },
+  "dashboards.example.customCaption": {
+    "value": "Record: {record} days"
+  },
+  "dashboards.example.customButton": {
+    "value": "Reset"
+  },
   "dashboards.formatAuto": {
     "value": "{{name}} picks the best one"
   },
@@ -6925,9 +6891,6 @@
   },
   "dashboards.agentPick.search": {
     "value": "Search agents"
-  },
-  "dashboards.agentPick.noMatch": {
-    "value": "No agent with that name or role."
   },
   "dashboards.agentPick.note": {
     "value": "Each agent reads only the apps it was given access to."
@@ -7233,7 +7196,7 @@
     "value": "Whoever manages apps connects the first one."
   },
   "empty.access.action": {
-    "value": "Connect an app"
+    "value": "Add an app"
   },
   "empty.board.title": {
     "value": "See what matters on one board"
@@ -7787,12 +7750,6 @@
   "live.doc.notHere": {
     "value": "This part is edited on the computer"
   },
-  "aiHub.accounts": {
-    "value": "Accounts"
-  },
-  "aiHub.accountsHint": {
-    "value": "Every plan and API key in this workspace, whoever connected it. Tap an account for its limits and who may use it."
-  },
   "aiHub.order": {
     "value": "Order of use"
   },
@@ -7952,6 +7909,12 @@
   "surface.orType": {
     "value": "Or send this code there"
   },
+  "surface.appCodeText": {
+    "value": "Sign in with {{surface}} on the page that opens, then come back here."
+  },
+  "surface.appOpenFailed": {
+    "value": "Couldn't open the page on this phone. Try again, or link from a computer."
+  },
   "arrival.ai.more": {
     "value": "More options"
   },
@@ -8072,6 +8035,18 @@
       "other": "A call is on here with {{count}} people"
     }
   },
+  "phoneCall.liveIn": {
+    "value": {
+      "one": "A call is on with {{count}} person",
+      "other": "A call is on with {{count}} people"
+    }
+  },
+  "phoneCall.inElsewhere": {
+    "value": "You're in this call on another device"
+  },
+  "phoneCall.inElsewhereHome": {
+    "value": "You're in a call on another device"
+  },
   "phoneCall.minimize": {
     "value": "Minimize the call"
   },
@@ -8106,10 +8081,10 @@
     "value": "Hide captions"
   },
   "phoneCall.inviteAgent": {
-    "value": "Invite an agent"
+    "value": "Invite"
   },
   "phoneCall.inviteTitle": {
-    "value": "Invite an agent to the call"
+    "value": "Invite to the call"
   },
   "phoneCall.you": {
     "value": "You"
@@ -8120,11 +8095,17 @@
   "phoneCall.chip.thinking": {
     "value": "Thinking"
   },
+  "phoneCall.chip.working": {
+    "value": "Working"
+  },
   "phoneCall.chip.ringing": {
     "value": "Ringing"
   },
-  "phoneCall.chip.joining": {
-    "value": "{{name}} will join in a moment"
+  "phoneCall.chip.sharing": {
+    "value": "Sharing its screen"
+  },
+  "phoneCall.watchScreen": {
+    "value": "Watch {{name}}'s screen"
   },
   "phoneCall.connecting": {
     "value": "Connecting"
@@ -8134,6 +8115,9 @@
   },
   "phoneCall.micBlocked": {
     "value": "Your microphone is blocked, so nobody hears you. Allow it in Settings."
+  },
+  "phoneCall.micTroubleBody": {
+    "value": "Check that nothing covers it and that it isn't muted on the headset, then try again."
   },
   "phoneCall.openSettings": {
     "value": "Open Settings"
@@ -8174,6 +8158,9 @@
   "phoneCall.endedTitle": {
     "value": "Call ended"
   },
+  "phoneCall.endedRemoved": {
+    "value": "You were removed from the call."
+  },
   "phoneCall.endedIdle": {
     "value": "The call ended after a quiet while."
   },
@@ -8182,6 +8169,15 @@
   },
   "phoneCall.endedOther": {
     "value": "Everyone left the call."
+  },
+  "phoneCall.movedTitle": {
+    "value": "On another device"
+  },
+  "phoneCall.movedText": {
+    "value": "You joined this call on another device."
+  },
+  "phoneCall.joinHere": {
+    "value": "Join here"
   },
   "phoneCall.failedTitle": {
     "value": "The call didn't connect"
@@ -8207,6 +8203,9 @@
   "phoneCall.recap.title": {
     "value": "Call recap"
   },
+  "phoneCall.recap.outside": {
+    "value": "Outside meeting"
+  },
   "phoneCall.recap.meta": {
     "value": {
       "one": "{{count}} minute · {{people}} in the call",
@@ -8217,6 +8216,12 @@
     "value": {
       "one": "{{count}} minute",
       "other": "{{count}} minutes"
+    }
+  },
+  "phoneCall.recap.seconds": {
+    "value": {
+      "one": "{{count}} second",
+      "other": "{{count}} seconds"
     }
   },
   "phoneCall.recap.actionItems": {
@@ -8255,6 +8260,12 @@
   "phoneCall.recap.tabTranscript": {
     "value": "Transcript"
   },
+  "phoneCall.recap.shareText": {
+    "value": "Share as text"
+  },
+  "phoneCall.recap.shareCsv": {
+    "value": "Share as CSV"
+  },
   "phoneCall.recap.noTranscript": {
     "value": "This call has no transcript"
   },
@@ -8269,6 +8280,177 @@
   },
   "phoneCall.recap.readTranscript": {
     "value": "Read the transcript"
+  },
+  "phoneCall.recording.record": {
+    "value": "Record"
+  },
+  "phoneCall.recording.stop": {
+    "value": "Stop recording"
+  },
+  "phoneCall.recording.starting": {
+    "value": "Starting the recording"
+  },
+  "phoneCall.recording.mark": {
+    "value": "Recording"
+  },
+  "phoneCall.recording.markSaid": {
+    "value": "Recording, {{time}}"
+  },
+  "phoneCall.recording.confirmTitle": {
+    "value": "Record this call?"
+  },
+  "phoneCall.recording.confirmText": {
+    "value": "Everyone in the call will be notified and see that it's recording. The video is saved in this conversation."
+  },
+  "phoneCall.recording.toast.youStarted": {
+    "value": "You started recording"
+  },
+  "phoneCall.recording.toast.started": {
+    "value": "{{name}} started recording"
+  },
+  "phoneCall.recording.toast.youStopped": {
+    "value": "You stopped recording"
+  },
+  "phoneCall.recording.toast.stopped": {
+    "value": "{{name}} stopped recording"
+  },
+  "phoneCall.recording.toast.stoppedOther": {
+    "value": "Recording stopped"
+  },
+  "phoneCall.recording.toast.callEnded": {
+    "value": "Recording stopped: the call ended"
+  },
+  "phoneCall.recording.toast.limit": {
+    "value": "Recording stopped at the 3-hour limit"
+  },
+  "phoneCall.recording.toast.noStart": {
+    "value": "Recording didn't start. Try again in a minute."
+  },
+  "phoneCall.recording.toast.recorder": {
+    "value": "Recording stopped: the recorder failed. Start it again to keep recording."
+  },
+  "phoneCall.recording.toast.disk": {
+    "value": "Recording stopped: the recording server ran out of space. Try again later."
+  },
+  "phoneCall.recording.toast.beingRecorded": {
+    "value": "This call is being recorded"
+  },
+  "phoneCall.recording.cardTitle": {
+    "value": "Call recording"
+  },
+  "phoneCall.recording.saving": {
+    "value": "Saving the recording"
+  },
+  "phoneCall.recording.download": {
+    "value": "Download"
+  },
+  "phoneCall.recording.failed.recorder": {
+    "value": "The recorder stopped, so this call has no video."
+  },
+  "phoneCall.recording.failed.upload": {
+    "value": "The video couldn't be saved to the Drive."
+  },
+  "phoneCall.recording.failed.disk": {
+    "value": "The recording server ran out of space, so this call has no video."
+  },
+  "phoneCall.recording.failed.storage": {
+    "value": "The workspace's file storage refused the video. An admin can check it in Settings › Storage."
+  },
+  "phoneCall.meeting.starting": {
+    "value": "Lodi is on the way"
+  },
+  "phoneCall.meeting.waiting": {
+    "value": "Lodi is asking to join. The host has to let Lodi in."
+  },
+  "phoneCall.meeting.admit.meet": {
+    "value": "In Meet, open People. Under “With potential risks”, press ⋮ beside Lodi AI, then Admit entry."
+  },
+  "phoneCall.meeting.admit.teams": {
+    "value": "In Teams, open People and admit Lodi AI. Look under “Suspected threats” too."
+  },
+  "phoneCall.meeting.in": {
+    "value": "Lodi is in the meeting"
+  },
+  "phoneCall.meeting.sees.file": {
+    "value": "The meeting sees “{{title}}”"
+  },
+  "phoneCall.meeting.sees.someFile": {
+    "value": "The meeting sees a file"
+  },
+  "phoneCall.meeting.sees.screen": {
+    "value": "The meeting sees {{name}}'s screen"
+  },
+  "phoneCall.meeting.sees.someScreen": {
+    "value": "The meeting sees an agent's screen"
+  },
+  "phoneCall.meeting.stopShowing": {
+    "value": "Stop showing"
+  },
+  "phoneCall.meeting.again": {
+    "value": "Ask again"
+  },
+  "phoneCall.meeting.otherLink": {
+    "value": "Send another link"
+  },
+  "phoneCall.meeting.sameLink": {
+    "value": "Send the link again"
+  },
+  "phoneCall.meeting.copySetting": {
+    "value": "Copy the setting's name"
+  },
+  "phoneCall.meeting.otherWorks": {
+    "value": "A {{place}} link works."
+  },
+  "phoneCall.meeting.ended.not_admitted": {
+    "value": "Nobody let Lodi in"
+  },
+  "phoneCall.meeting.ended.refused_by_host": {
+    "value": "The host said no"
+  },
+  "phoneCall.meeting.ended.refused_by_platform": {
+    "value": "{{place}} turned Lodi away before the host saw anything"
+  },
+  "phoneCall.meeting.ended.sign_in_needed": {
+    "value": "This meeting only lets in people who are signed in, so Lodi can't join"
+  },
+  "phoneCall.meeting.ended.check_needed": {
+    "value": "This meeting asked for a check only a person can do, so Lodi left"
+  },
+  "phoneCall.meeting.ended.bots_blocked": {
+    "value": "This company doesn't let AI guests in. Their Teams admin can change that."
+  },
+  "phoneCall.meeting.ended.removed": {
+    "value": "Lodi was removed from the meeting"
+  },
+  "phoneCall.meeting.ended.meeting_ended": {
+    "value": "The meeting ended"
+  },
+  "phoneCall.meeting.ended.asked_to_leave": {
+    "value": "Lodi was asked to leave"
+  },
+  "phoneCall.meeting.ended.alone": {
+    "value": "Everyone left, so Lodi did too"
+  },
+  "phoneCall.meeting.ended.quiet": {
+    "value": "Nobody spoke for 15 minutes, so Lodi left"
+  },
+  "phoneCall.meeting.ended.time_limit": {
+    "value": "Lodi left after 3 hours"
+  },
+  "phoneCall.meeting.ended.lost": {
+    "value": "Lodi lost the connection"
+  },
+  "phoneCall.meeting.ended.page_changed": {
+    "value": "Lodi couldn't get into {{place}}. We're on it."
+  },
+  "phoneCall.meeting.ended.left": {
+    "value": "Lodi left the meeting"
+  },
+  "phoneCall.meeting.ended.canceled": {
+    "value": "Lodi stopped asking to join"
+  },
+  "phoneCall.meeting.ended.other": {
+    "value": "Lodi is out of the meeting"
   },
   "phoneCall.voice.title": {
     "value": "Voice and calls"

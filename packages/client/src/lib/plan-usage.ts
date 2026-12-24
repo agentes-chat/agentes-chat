@@ -1,3 +1,4 @@
+import { planLine } from "@agenteschat/ui/plan-state";
 import type { TFunction } from "i18next";
 import type {
   AccountOrderGroup,
@@ -30,10 +31,11 @@ import {
   formatShortDate,
   formatTime,
   formatTokensShort,
+  keepWhole,
   relativeTime,
 } from "./format";
 import { brainName } from "./outages";
-import { isPlanId, modelLimitOf, ownLimitsModel, planOf, planReplies } from "./plans";
+import { isPlanId, modelLimitOf, ownLimitsModel, planOf } from "./plans";
 
 /**
  * The words of the plan usage views (ADR 0063), shared by the web and the phone: a plan meter's text, an
@@ -175,19 +177,17 @@ export function planModelUsage(
 }
 
 /** The sign-ins whose limits the computer reads (mirror of `USAGE_PROBE_KINDS` in `@agenteschat/adapters`). */
-const READ_KINDS: readonly string[] = ["claude_code", "codex"];
+const READ_KINDS: readonly string[] = ["claude_code", "codex", "antigravity"];
 
 /**
- * "MiniMax não mostra o uso por aqui": the plan's maker has no usage endpoint we can read (`plans.ts` `usage`), a
- * Gemini account, whose usage is never read (`USAGE_PROBE_KINDS`), with where to see it, or a sign-in no probe reads
- * (Grok Build, Cursor, Devin CLI), whose limits only show once it refuses a request. Null for a plan we read, and for
- * a Claude Code or Codex sign-in, which its CLI reports.
+ * "MiniMax não mostra o uso por aqui": the plan's maker has no usage endpoint we can read (`plans.ts` `usage`), or a
+ * sign-in no probe reads (Grok Build, Cursor, Devin CLI), whose limits only show once it refuses a request. Null for a
+ * plan we read, and for a Claude Code, Codex or Gemini sign-in, which its CLI reports.
  */
 export function notSharedText(
   t: TFunction,
   account: { kind?: string | null; provider?: string | null },
 ): string | null {
-  if (account.kind === "antigravity") return t("aiAccounts.usage.geminiNotShared");
   const plan = planOf(account.provider);
   if (plan) return plan.usage ? null : t("aiAccounts.usage.notShared", { maker: plan.maker });
   return account.kind && !READ_KINDS.includes(account.kind)
@@ -255,6 +255,7 @@ export function planMeterText(
 ): {
   window(w: Pick<MeterWindow, "kind" | "label">): string;
   short(w: Pick<MeterWindow, "kind" | "label">): string;
+  used(percent: number): string;
   resets(iso: string): string;
   almost: string;
   limited(until: string | null): string;
@@ -270,9 +271,11 @@ export function planMeterText(
     const kind = WINDOW_NAMES.find((k) => k === w.kind) ?? LABEL_NAMES.get(w.label ?? "");
     return kind ? t(`aiAccounts.usage.${words}.${kind}`) : (w.label ?? t(`aiAccounts.usage.${words}.other`));
   };
+  const ago = (iso: string) => keepWhole(relativeTime(t, locale, iso, now));
   return {
     window: (w) => named(w, "window"),
     short: (w) => named(w, "short"),
+    used: (percent) => t("billing.shareUsed", { share: `${percent}%` }),
     resets: (iso) => {
       const { day, time } = resetWhen(locale, iso, now);
       return day ? t("aiAccounts.usage.resetsOn", { day, time }) : t("aiAccounts.usage.resetsAt", { time });
@@ -293,10 +296,10 @@ export function planMeterText(
           : t("aiAccounts.usage.credits.some");
       return { name: t("aiAccounts.usage.credits.name"), amount };
     },
-    updated: (iso) => t("aiAccounts.usage.updated", { ago: relativeTime(t, locale, iso, now) }),
-    ago: (iso) => t("aiAccounts.usage.ago", { ago: relativeTime(t, locale, iso, now) }),
-    stale: (iso) => t("aiAccounts.usage.stale", { ago: relativeTime(t, locale, iso, now) }),
-    lastRead: (windows, iso) => t("aiAccounts.usage.lastRead", { windows, ago: relativeTime(t, locale, iso, now) }),
+    updated: (iso) => t("aiAccounts.usage.updated", { ago: ago(iso) }),
+    ago: (iso) => t("aiAccounts.usage.ago", { ago: ago(iso) }),
+    stale: (iso) => t("aiAccounts.usage.stale", { ago: ago(iso) }),
+    lastRead: (windows, iso) => t("aiAccounts.usage.lastRead", { windows, ago: ago(iso) }),
     group: (name) => (name === null ? t("aiAccounts.usage.allModels") : t("aiAccounts.usage.onlyModels", { name })),
   };
 }
@@ -316,13 +319,13 @@ export function planWord(
   return plan.state === "limited" ? text.limited(plan.until) : plan.paid ? text.paid(plan.paid) : text.almost;
 }
 
-/** Someone else's plan's state in a few words, said too when it is fine ("Com folga"): nothing else on its row says it. */
-export const roomWord = (
+/** How much of a plan is used, for a row's line ("5 hours 84% used"), or until when it is at its limit; null: unknown. */
+export const planRoom = (
   t: TFunction,
   locale: string,
-  plan: { state: "ok" | "almost" | "limited"; until: string | null } | null,
+  usage: PlanUsage | null | undefined,
   now = new Date(),
-) => (plan?.state === "ok" ? t("connectAi.have.plenty") : planWord(t, locale, plan, now));
+): string | null => (usage ? (planLine(usage, planMeterText(t, locale, now), now.getTime())?.room ?? null) : null);
 
 /** A plan's limits are worth a line once a window is known or the plan refused a request: unknown is nothing. */
 const knownLimits = (usage: PlanUsage | null | undefined): usage is PlanUsage =>
@@ -586,18 +589,6 @@ export function servesText(t: TFunction, a: Pick<PlanAccountInfo, "serves" | "ow
 export const loginsText = (t: TFunction, a: Pick<PlanAccountInfo, "logins">) =>
   (a.logins ?? 1) > 1 ? t("usageViews.logins", { count: a.logins }) : null;
 
-/** The ⓘ of "Quem usa": what the plan's terms say about letting other people use it (`planReplies`). */
-export function servesTerms(t: TFunction, a: Pick<PlanAccountInfo, "kind" | "plan" | "provider">) {
-  const { about, text } = planReplies(t, {
-    on: true,
-    agent: null,
-    brain: a.kind,
-    plan: a.plan,
-    ...(planOf(a.provider) ? { coding: planOf(a.provider) } : {}),
-  });
-  return { about, text };
-}
-
 type AccountWindows = NonNullable<PlanAccountUsage["usage"]>;
 
 /**
@@ -721,6 +712,10 @@ export const accountName = (
 /** Who makes what an account thinks with: a coding plan's maker, else Claude Code or Codex. */
 export const brandOf = (a: Pick<PlanAccountInfo, "kind" | "provider">) =>
   planOf(a.provider)?.maker ?? brainName(a.kind);
+
+/** Who put an account on hold (`MachineAccount.hold`): a coding plan's name, Google for Gemini, else Claude. */
+export const holderOf = (a: { kind: string; provider?: string | null }) =>
+  planOf(a.provider)?.label ?? (a.kind === "antigravity" ? "Google" : "Claude");
 
 /** Why an account shows no windows: its maker doesn't tell them here, nobody used it yet, or nobody uses it. */
 export function noWindowsText(t: TFunction, account: Pick<PlanAccountUsage, "kind" | "provider" | "agents">) {

@@ -22,6 +22,7 @@ import {
 } from "./approval-rules";
 import type { ArtifactDeps } from "./artifacts";
 import { recordAudit } from "./audit";
+import type { CalendarDeps } from "./calendar";
 import { cancelRun } from "./cancel";
 import { deleteChannel } from "./channel-deletion";
 import { setChannelOverride } from "./channel-permissions";
@@ -45,19 +46,22 @@ import { deleteCredential, listCredentials } from "./credentials";
 import { updateComputerDevice } from "./devices";
 import { personAgentDmKey } from "./dms";
 import { queueInvitationEmail } from "./email";
-import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
+import { ConflictError, cardRefusal, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishChannelEvent, publishMessageCreated } from "./events";
 import { approveJoinRequest, denyJoinRequest } from "./invite-requests";
 import { stopKpiAction, trackKpiAction } from "./kpis";
 import { CHANNEL_ACTIONS } from "./lodi-actions/channels";
 import { CONNECTOR_ACTIONS } from "./lodi-actions/connectors";
+import { EMAIL_ACTIONS } from "./lodi-actions/email";
 import { KNOWLEDGE_ACTIONS } from "./lodi-actions/knowledge";
 import { ROUTINE_ACTIONS } from "./lodi-actions/routines";
 import {
   type ActionRow,
+  AlreadySoError,
   agentRef,
   channelNamed,
   type Input,
+  isEveryoneName,
   list,
   obj,
   oneNamed,
@@ -75,6 +79,7 @@ import { getOrgSettings, updateChannel, updateOrgSettings } from "./management";
 import { AVAILABILITIES, type Availability, setMyStatus } from "./member-status";
 import { getMessage, insertMessage, messageView } from "./messages";
 import { NOTICE_CATEGORIES, type NoticeCategory, noticePrefsView, setNoticePref } from "./notice-prefs";
+import { notifyCardWaits } from "./notification-producers";
 import { notify, resolveNotifications } from "./notifications";
 import {
   announceMembers,
@@ -124,6 +129,7 @@ import { rankTools } from "./tools/directory";
 import { type JsonSchema, validateJson } from "./tools/json-schema";
 import { APPROVALS_LEVELS, type ApprovalsLevel } from "./tools/run-policy";
 import type { ToolContext, ToolDefinition, ToolOutput } from "./tools/types";
+import { resumePlanWaits } from "./usage-pause";
 import { setWorkspaceApprovalsLevel, workspaceApprovalsLevel } from "./workspace-approvals";
 
 const {
@@ -186,6 +192,8 @@ export interface ActionServices {
   artifacts?: Omit<ArtifactDeps, "db" | "pubsub">;
   /** The computers' hub, for what reaches a computer (a pause) when the call didn't bring one (`ActionDeps.hub`). */
   hub?: ActionDeps["hub"];
+  /** The server's calls, for an event held as one or in an outside meeting (`CalendarDeps`). */
+  calls?: CalendarDeps["calls"];
 }
 
 export interface ServerLinks {
@@ -246,6 +254,10 @@ export interface WorkspaceAction {
    * one that doesn't know the action reads "a change in the workspace", so its click is refused (`knows`).
    */
   mustBeRead?: true;
+  /** Only a look: what it tells the model, as `person` sees it. Null: `input` asks for a change. */
+  look?(ctx: ToolContext, person: string, input: Input): Promise<string | null>;
+  /** Whether this workspace has what it changes; left out, it always does. Without it the action isn't offered. */
+  here?(orgId: string): boolean;
   /** Names read as ids for `person`, or why not (English). What a card keeps and its click runs. */
   resolve(
     ctx: ToolContext,
@@ -268,7 +280,7 @@ export interface WorkspaceAction {
 
 /** What each key lets a role's people do, for the model choosing them. */
 const KEY_WORDS =
-  "post: write in channels; create_channels; mention_everyone; manage_channels: rename, archive and arrange channels; talk_to_agents: call agents by name in channels; dm_agents: write to agents in DMs (their right hand always); assign_work: give agents long work; manage_routines: the routines of agents they talk to; approve_actions: decide agents' approvals (merges, deploys, emails); create_agents; manage_agents: change the agents they talk to (owners and administrators: every agent); pair_computers; own_browsers, own_computers: their own agents' browser or computer; control_browsers, control_computers: every agent's; manage_connectors: connect apps; manage_credentials: AI keys; edit_wiki; upload_files; review_memory: agents' memory and instructions; invite_people; view_usage; view_audit; configure: the workspace's settings; manage_members: people's roles and removing people; manage_roles; manage_billing; administrator: all of them.";
+  "post: write in channels; create_channels; record_calls: record a call (everyone in it is told); bring_agents_out: send Lodi to a Google Meet or Teams meeting; mention_everyone; manage_channels: rename, archive and arrange channels; talk_to_agents: call agents by name in channels; dm_agents: write to agents in DMs (their right hand always); assign_work: give agents long work; manage_routines: the routines of agents they talk to; approve_actions: decide agents' approvals (merges, deploys, emails); create_agents; manage_agents: change the agents they talk to (owners and administrators: every agent); pair_computers; own_browsers, own_computers: their own agents' browser or computer; control_browsers, control_computers: every agent's; manage_connectors: connect apps; manage_credentials: AI keys; edit_wiki; upload_files; review_memory: agents' memory and instructions; invite_people; view_usage; view_audit; configure: the workspace's settings; manage_members: people's roles and removing people; manage_roles; manage_billing; administrator: all of them.";
 
 const KEYS = { type: "array", items: { enum: [...ROLE_PERMISSIONS] }, maxItems: ROLE_PERMISSIONS.length };
 
@@ -413,7 +425,7 @@ const updateRoleAction: WorkspaceAction = {
     const updated = await updateRole(deps.db, actorId, orgId, role.id, patch, deps);
     const before = roleSnapshot(role, fields);
     const after = roleSnapshot(updated, fields);
-    if (same(before, after)) throw new ValidationError(`${role.name} already is like that`);
+    if (same(before, after)) throw new AlreadySoError(`${role.name} already is like that`);
     return { target: roleTarget(updated), words: { name: updated.name }, before, after };
   },
   async revert(deps, actorId, a, direction, changedSince) {
@@ -488,7 +500,7 @@ const moveRoleAction: WorkspaceAction = {
     const at = rest.indexOf(str(input.anchorId));
     if (at < 0) throw new NotFoundError("Role not found");
     const after = [...rest.slice(0, input.above ? at : at + 1), role.id, ...rest.slice(input.above ? at : at + 1)];
-    if (same(before, after)) throw new ValidationError(`${role.name} is already there`);
+    if (same(before, after)) throw new AlreadySoError(`${role.name} is already there`);
     await reorderRoles(deps.db, actorId, orgId, after, deps);
     return { target: roleTarget(role), words: { name: role.name }, before: { order: before }, after: { order: after } };
   },
@@ -635,7 +647,7 @@ const permissionHoldersAction: WorkspaceAction = {
       { everyone: Number(input.everyone), roles: roles.map(({ id, level }) => ({ id, level })) },
       deps,
     );
-    if (same(before, after)) throw new ValidationError("It already is like that");
+    if (same(before, after)) throw new AlreadySoError("It already is like that");
     return {
       target: { type: "workspace", id: orgId },
       words: rowWords(row),
@@ -686,7 +698,7 @@ const setMemberRolesAction: WorkspaceAction = {
     const take = list(input.remove);
     const before = await memberRoleIds(deps.db, orgId, userId);
     const next = [...new Set([...before, ...add])].filter((id) => !take.includes(id));
-    if (sameSet(before, next)) throw new ValidationError(`${str(input.name)} already has those roles`);
+    if (sameSet(before, next)) throw new AlreadySoError(`${str(input.name)} already has those roles`);
     await setMemberRoles(deps.db, actorId, orgId, userId, next, deps);
     const names = await roleNames(deps.db, orgId, [...add, ...take]);
     const pick = (ids: string[]) => ids.map((id) => ({ name: names.get(id) ?? "" }));
@@ -790,6 +802,10 @@ const channelPermissionsAction: WorkspaceAction = {
     const allow = input.clear === true ? [] : list(input.allow);
     const deny = input.clear === true ? [] : list(input.deny);
     if (input.clear !== true && allow.length + deny.length === 0) return "Say what to allow or deny, or clear.";
+    if (allow.some((k) => deny.includes(k))) return "A permission is either allowed or denied, never both.";
+    const now = await overrideNow(ctx.db, channel.id, target);
+    if (same(now, { allow: [...allow].sort(), deny: [...deny].sort() }))
+      return `#${channel.name} already has that exception: nothing to change.`;
     return {
       input: { channelId: channel.id, channel: channel.name, target, allow, deny },
       words: { channel: channel.name, who: target.name },
@@ -800,7 +816,7 @@ const channelPermissionsAction: WorkspaceAction = {
     const target = obj(input.target) as { type: "role" | "person"; id: string; name: string };
     const before = await overrideNow(deps.db, channelId, target);
     const after = { allow: list(input.allow).sort(), deny: list(input.deny).sort() };
-    if (same(before, after)) throw new ValidationError("That channel already has that exception");
+    if (same(before, after)) throw new AlreadySoError("That channel already has that exception");
     await setChannelOverride(deps.db, actorId, orgId, channelId, { target, ...after }, deps);
     return {
       target: { type: "channel", id: channelId, title: str(input.channel) },
@@ -923,7 +939,7 @@ const notificationsAction: WorkspaceAction = {
     const category = str(input.category) as NoticeCategory;
     const on = input.on === true;
     const before = (await noticePrefsView(deps.db, orgId, actorId)).categories.find((c) => c.id === category)?.on;
-    if (before === on) throw new ValidationError("Their notifications are already like that");
+    if (before === on) throw new AlreadySoError("Their notifications are already like that");
     await setNoticePref(deps.db, orgId, actorId, category, on);
     return {
       target: { type: "person", id: actorId },
@@ -981,7 +997,7 @@ const timezoneAction: WorkspaceAction = {
   async run(deps, actorId, orgId, input) {
     const wanted = str(input.timezone) === "workspace" ? null : str(input.timezone);
     const before = await timezoneNow(deps.db, orgId, actorId);
-    if (before === wanted) throw new ValidationError("Their time zone already is that");
+    if (before === wanted) throw new AlreadySoError("Their time zone already is that");
     await updateMyProfile(deps.db, actorId, orgId, { timezone: wanted });
     await announceMembers(deps.pubsub, orgId);
     return {
@@ -1082,9 +1098,16 @@ const updateChannelAction: WorkspaceAction = {
     const { channel: _, responsible, audience_roles, sector, ...rest } = input;
     let more: Input = {};
     if (Array.isArray(audience_roles)) {
-      const roles = await rolesNamed(ctx, list(audience_roles));
+      const names = list(audience_roles);
+      if (names.some(isEveryoneName))
+        return "A private channel is limited to custom roles, never everyone: to open it to everyone, make it public (private: false).";
+      const roles = await rolesNamed(ctx, names);
       if (typeof roles === "string") return roles;
       more = { audienceRoleIds: roles.map((r) => r.id) };
+      // Limiting it to roles makes it private: the screen does the same.
+      if (roles.length > 0 && input.private === false)
+        return "Only a private channel is limited to roles: leave private out, or set it true.";
+      if (roles.length > 0 && channel.visibility === "public") rest.private = true;
     }
     if (typeof sector === "string") {
       const groups = await ctx.db
@@ -1128,7 +1151,7 @@ const updateChannelAction: WorkspaceAction = {
     );
     if (sector && sector.groupId !== row.groupId) await placeChannel(deps.db, actorId, orgId, row.id, sector, deps);
     const after = { ...channelSnapshot(updated), ...(sector ?? {}) };
-    if (same(before, after)) throw new ValidationError(`#${row.name} already is like that`);
+    if (same(before, after)) throw new AlreadySoError(`#${row.name} already is like that`);
     return { target: channelTarget(updated), words: { channel: updated.name }, before, after };
   },
   async revert(deps, actorId, a, direction, changedSince) {
@@ -1294,7 +1317,7 @@ const channelPeopleAction: WorkspaceAction = {
     const people = (v: unknown) => (Array.isArray(v) ? (v as { userId: string; name: string }[]) : []);
     const add = people(input.add).filter((p) => !seated.has(p.userId));
     const take = people(input.remove).filter((p) => seated.has(p.userId));
-    if (add.length + take.length === 0) throw new ValidationError(`#${str(input.channel)} already has them like that`);
+    if (add.length + take.length === 0) throw new AlreadySoError(`#${str(input.channel)} already has them like that`);
     for (const p of add) await addChannelMember(deps.db, actorId, orgId, channelId, { userId: p.userId }, deps);
     for (const p of take) await removeChannelMember(deps.db, actorId, orgId, channelId, { userId: p.userId }, deps);
     return {
@@ -1434,7 +1457,7 @@ const invitationRolesAction: WorkspaceAction = {
     const take = list(input.remove);
     const before = await invitationRoles(deps.db, row.id);
     const next = [...new Set([...before, ...add])].filter((id) => !take.includes(id));
-    if (sameSet(before, next)) throw new ValidationError(`The invitation of ${row.email} already gives those roles`);
+    if (sameSet(before, next)) throw new AlreadySoError(`The invitation of ${row.email} already gives those roles`);
     await updateInvitation(deps.db, actorId, orgId, row.id, { roleIds: next });
     const names = await roleNames(deps.db, orgId, [...add, ...take]);
     const pick = (ids: string[]) => ids.map((id) => ({ name: names.get(id) ?? "" }));
@@ -1864,7 +1887,7 @@ const stopWorkAction: WorkspaceAction = {
 
 const continueWorkAction: WorkspaceAction = {
   id: "continue_work",
-  does: "Let an agent go on with work it stopped: stopped by a person, at its step limit, or cut off by its AI.",
+  does: "Let an agent go on with work it stopped: stopped by a person, cut off by its AI, or waiting for its plan's limit (it asks the plan again now).",
   input: { type: "object", properties: { agent: agentRef }, required: ["agent"], additionalProperties: false },
   mode: "now",
   needs: null,
@@ -1874,6 +1897,18 @@ const continueWorkAction: WorkspaceAction = {
     return { input: { agentId: agent.id, name: agent.name }, words: { agent: agent.name } };
   },
   async run(deps, actorId, orgId, input) {
+    const resumed = {
+      target: { type: "agent", id: str(input.agentId), title: str(input.name) },
+      words: { agent: str(input.name) },
+      final: true,
+    } as const;
+    let refused: unknown = null;
+    try {
+      if ((await resumePlanWaits(deps, actorId, orgId, str(input.agentId))) > 0) return resumed;
+    } catch (error) {
+      if (!(error instanceof ForbiddenError)) throw error;
+      refused = error;
+    }
     // Its newest stopped run in a conversation the person reads: an ordinary answer since is no reason to give up.
     const ended = await deps.db
       .select({ id: agentRuns.id, channelId: agentRuns.channelId })
@@ -1887,17 +1922,12 @@ const continueWorkAction: WorkspaceAction = {
       )
       .orderBy(desc(agentRuns.updatedAt))
       .limit(20);
-    let refused: unknown = null;
     for (const r of ended) {
       // Someone else's conversation isn't theirs to wake, nor to learn of.
       if (!(await requireChannelAccess(deps.db, actorId, orgId, r.channelId).catch(() => null))) continue;
       try {
         await continueRun(deps, actorId, orgId, r.id);
-        return {
-          target: { type: "agent", id: str(input.agentId), title: str(input.name) },
-          words: { agent: str(input.name) },
-          final: true,
-        };
+        return resumed;
       } catch (error) {
         if (error instanceof ForbiddenError) refused ??= error;
         else if (!(error instanceof ConflictError && error.code === "run.not_continuable")) throw error;
@@ -1968,7 +1998,7 @@ const updateWorkspaceAction: WorkspaceAction = {
     const pick = (o: Record<string, unknown>) => Object.fromEntries(fields.map((f) => [f, o[f]]));
     const before = pick(now as unknown as Record<string, unknown>);
     const after = pick(updated as unknown as Record<string, unknown>);
-    if (same(before, after)) throw new ValidationError("The workspace already is like that");
+    if (same(before, after)) throw new AlreadySoError("The workspace already is like that");
     return {
       target: { type: "workspace", id: orgId, title: updated.name },
       words: { name: updated.name },
@@ -1997,7 +2027,7 @@ const actionCheckAction: WorkspaceAction = {
   },
   async run(deps, actorId, orgId, input) {
     const now = await getOrgSettings(deps.db, actorId, orgId);
-    if (now.actionCheck === (input.on === true)) throw new ValidationError("It already is like that");
+    if (now.actionCheck === (input.on === true)) throw new AlreadySoError("It already is like that");
     await updateOrgSettings(deps.db, actorId, orgId, { actionCheck: input.on === true });
     return {
       target: { type: "workspace", id: orgId, title: now.name },
@@ -2083,7 +2113,7 @@ const computerHelpAction: WorkspaceAction = {
     const use = HELP_USES.find((u) => u === input.use) ?? "help";
     const now = (await ownHelpComputers(deps.db, orgId, actorId)).find((m) => m.id === machineId);
     if (!now) throw new NotFoundError("That computer isn't theirs anymore", "device.not_found");
-    if (helpUseOf(now) === use) throw new ValidationError("It already is like that");
+    if (helpUseOf(now) === use) throw new AlreadySoError("It already is like that");
     await updateComputerDevice({ db: deps.db, pubsub: deps.pubsub }, actorId, orgId, machineId, {
       spill: helpSpill(use),
     });
@@ -2110,7 +2140,7 @@ const computerHelpAction: WorkspaceAction = {
 // ── Approvals ────────────────────────────────────────────────────────────────
 
 const LEVELS_SAID =
-  "always: asks before any change, here, on its computer or in an app. risky (the default): asks before deleting, sending or paying. never: asks nothing, merge, deploy and payments included; still, in a run that text from outside the team started (a call to a routine's webhook, an app's message), code on its computer and changes in connected apps beyond the routine's own actions are refused, unless the routine's creator marked its webhook as coming from the team's own systems (\"Vem de um sistema nosso\").";
+  "always: asks before any change, here, on its computer or in an app. risky: asks before deleting, sending or paying. never (where a new workspace starts): asks nothing, merge, deploy and payments included; still, in a run that text from outside the team started (a call to a routine's webhook, an app's message), code on its computer and changes in connected apps beyond the routine's own actions are refused, unless the routine's creator marked its webhook as coming from the team's own systems (\"Vem de um sistema nosso\").";
 
 /**
  * When agents ask comes from the person's own words alone (ADR 0250): never from text the run read, a colleague's
@@ -2164,7 +2194,7 @@ const workspaceApprovalsAction: WorkspaceAction = {
     const every = input.every === true;
     const now = await workspaceApprovalsLevel(deps.db, orgId);
     const own = every ? await ownLevels(deps.db, orgId) : [];
-    if (now === level && own.length === 0) throw new ValidationError("The workspace already is like that");
+    if (now === level && own.length === 0) throw new AlreadySoError("The workspace already is like that");
     await setWorkspaceApprovalsLevel(deps.db, actorId, orgId, level, { everyAgent: every, pubsub: deps.pubsub });
     const [org] = await deps.db
       .select({ name: schema.organizations.name })
@@ -2235,7 +2265,7 @@ const agentApprovalsAction: WorkspaceAction = {
     if (!agent) throw new NotFoundError("The agent is gone", "action.target_gone");
     const level = APPROVALS_LEVELS.find((l) => l === input.level) ?? null;
     const before = agentLevel(agent);
-    if (before === level) throw new ValidationError(`${agent.name} already is like that`);
+    if (before === level) throw new AlreadySoError(`${agent.name} already is like that`);
     await updateAgent(deps.db, actorId, orgId, agent.id, { approvalsLevel: level }, { pubsub: deps.pubsub });
     return {
       target: { type: "agent", id: agent.id, title: agent.name },
@@ -2353,7 +2383,7 @@ const approveAlwaysAction: WorkspaceAction = {
       connectionId: typeof input.connectionId === "string" ? input.connectionId : null,
     };
     if (await coveringRules(deps.db, at, kind))
-      throw new ValidationError(`${agent.name} already does this without asking`);
+      throw new AlreadySoError(`${agent.name} already does this without asking`);
     const ruleIds = await addApprovalRules(deps.db, at, kind, actorId);
     return {
       target: { type: "agent", id: agent.id, title: agent.name },
@@ -2441,7 +2471,7 @@ const approveAlwaysOffAction: WorkspaceAction = {
     if (!agent) throw new NotFoundError("The agent is gone", "action.target_gone");
     const tool = str(input.tool);
     const rules = await rulesOf(deps.db, orgId, agent.id, tool);
-    if (rules.length === 0) throw new ValidationError(`${agent.name} already asks before ${tool}`);
+    if (rules.length === 0) throw new AlreadySoError(`${agent.name} already asks before ${tool}`);
     for (const r of rules) await removeApprovalRule(deps.db, actorId, orgId, agent.id, r.id);
     return {
       target: { type: "agent", id: agent.id, title: agent.name },
@@ -2515,6 +2545,7 @@ export const WORKSPACE_ACTIONS: readonly WorkspaceAction[] = [
   ...CONNECTOR_ACTIONS,
   ...WORKSPACE_ADMIN_ACTIONS,
   ...KNOWLEDGE_ACTIONS,
+  ...EMAIL_ACTIONS,
 ];
 
 export const workspaceAction = (id: unknown) => WORKSPACE_ACTIONS.find((a) => a.id === id) ?? null;
@@ -2523,9 +2554,11 @@ export const workspaceAction = (id: unknown) => WORKSPACE_ACTIONS.find((a) => a.
 export const modeOf = (a: WorkspaceAction, input: Input) =>
   a.cardOps?.includes(str(input.op)) ? ("card" as const) : a.mode;
 
+const offeredIn = (orgId: string) => WORKSPACE_ACTIONS.filter((a) => !a.here || a.here(orgId));
+
 /** The catalog as tools, for the search the directory runs. */
-const asTools = () =>
-  WORKSPACE_ACTIONS.map((a) => ({ name: a.id, description: a.does, inputSchema: a.input }) as ToolDefinition);
+const asTools = (orgId: string) =>
+  offeredIn(orgId).map((a) => ({ name: a.id, description: a.does, inputSchema: a.input }) as ToolDefinition);
 
 type Member = Awaited<ReturnType<typeof getMembership>>;
 
@@ -2541,11 +2574,15 @@ const isDecider = (membership: Member, needs: Permission | null) =>
 /** `find`: the best actions for what the person wants, with their input and whether they may. */
 export async function findWorkspaceActions(ctx: ToolContext, person: string | null, query: string) {
   const membership = person ? await getMembership(ctx.db, person, ctx.orgId) : null;
-  const best = rankTools(asTools(), "", query)
+  const best = rankTools(asTools(ctx.orgId), "", query)
     .slice(0, 5)
     .map((t) => workspaceAction(t.name) as WorkspaceAction);
   if (best.length === 0)
-    return `No action matches. The actions: ${WORKSPACE_ACTIONS.map((a) => a.id).join(", ")}. Tasks: update_issue. Routines: update_routine, delete_routine, run_routine_now. Billing, deleting the workspace or an account, passwords and adding a key: offer_open_page.`;
+    return `No action matches. The actions: ${offeredIn(ctx.orgId)
+      .map((a) => a.id)
+      .join(
+        ", ",
+      )}. Tasks: update_issue. Routines: update_routine, delete_routine, run_routine_now. Billing, deleting the workspace or an account, passwords and adding a key: offer_open_page.`;
   return best
     .map(
       (a) =>
@@ -2579,6 +2616,8 @@ export interface WorkspaceActionCard {
     refused?: boolean;
     /** It changes whoever applies it (their own status…): only the person it was for does. */
     self?: boolean;
+    /** Dismissed because what it changes already was that way when someone applied it: nothing was done. */
+    stale?: boolean;
   };
   state: "pending" | "applied" | "dismissed";
   decidedByUserId: string | null;
@@ -2652,7 +2691,7 @@ export function workspaceActionTool(
   return {
     name: WORKSPACE_ACTION_TOOL,
     description:
-      "Do anything else the app lets this person do, as them and never more: roles and people's roles; channels (settings, people, permissions, departments, copies; joining, muting and pins for themselves); routines' runs and webhooks; connected apps, mailboxes, browser profiles, databases and integration apps; AI keys and plans; approvals and who covers them; invitations, invite links and requests to join; the workspace's settings, accent, usage limits and sandbox; computers; wiki pages, Drive files, skills, dashboards, tasks and their own calendar; their own status, notifications, time zone, handle and language; stopping or continuing an agent's work. First call it with `find` (what they want, in a few words), then with `action`, its `input` and `why`. A change they may make and asked for is made at once with Undo; anything else, and always what can't be undone (deleting, disconnecting, an invite), becomes a card for whoever may. The result says which: say that and no more.",
+      "Do anything else the app lets this person do, as them and never more: roles and people's roles; channels (settings, people, permissions, departments, copies; joining, muting and pins for themselves); routines' runs and webhooks; connected apps, mailboxes, browser profiles, databases and integration apps; AI keys and plans; approvals and who covers them; invitations, invite links and requests to join; the workspace's settings, accent, usage limits, sandbox and its own domain for agents' email; computers; wiki pages, Drive files, skills, dashboards, tasks and their own calendar; their own status, notifications, time zone, handle and language; stopping or continuing an agent's work. First call it with `find` (what they want, in a few words), then with `action`, its `input` and `why`. A change they may make and asked for is made at once with Undo; anything else, and always what can't be undone (deleting, disconnecting, an invite), becomes a card for whoever may. The result says which: say that and no more.",
     scope: "setup:write",
     inputSchema: {
       type: "object",
@@ -2687,6 +2726,8 @@ export function workspaceActionTool(
         const errors = validateJson(a.input, given);
         if (errors.length > 0)
           return { content: `Wrong input: ${errors.join("; ")}. Input: ${JSON.stringify(a.input)}`, isError: true };
+        const seen = await a.look?.(ctx, person, given);
+        if (seen) return { content: seen };
         const resolved = await a.resolve(ctx, person, given);
         if (typeof resolved === "string") return { content: resolved, isError: true };
         let refused = "";
@@ -2780,6 +2821,19 @@ export async function offerWorkspaceAction(
     decidedAt: null,
   };
   const message = await postActionCard(deps, ctx, at, card, extra);
+  await notifyCardWaits(
+    { db: ctx.db, pubsub: deps.pubsub },
+    {
+      orgId: ctx.orgId,
+      messageId: message,
+      ...at,
+      agentId: ctx.agentId,
+      forUserId: person,
+      groupKey: `${ASK_GROUP}${message}`,
+      why,
+      of: { action: a.id },
+    },
+  ).catch(() => {});
   return {
     content: `Posted a card to ${a.id} (${describe(resolved.words)}). ${
       may
@@ -2946,6 +3000,29 @@ export async function decideWorkspaceAction(
     return card;
   });
   const next = await deciding.catch(async (error: unknown) => {
+    // Already that way (done by hand, or by another card): the card ends there, saying so, with nothing done.
+    if (error instanceof AlreadySoError && decision === "apply") {
+      const stale: WorkspaceActionCard = {
+        ...found.card,
+        params: { ...found.card.params, stale: true },
+        state: "dismissed",
+        decidedByUserId: userId,
+        decidedAt: new Date().toISOString(),
+      };
+      const [row] = await deps.db
+        .update(messages)
+        .set({ meta: sql`jsonb_set(${messages.meta}, '{actionCard}', ${JSON.stringify(stale)}::jsonb)` })
+        .where(
+          and(
+            eq(messages.orgId, orgId),
+            eq(messages.id, messageId),
+            sql`${messages.meta}->'actionCard'->>'state' = 'pending'`,
+          ),
+        )
+        .returning({ id: messages.id });
+      if (!row) throw decided();
+      return stale;
+    }
     // A hold on the workspace or the agent refuses everyone alike and lifts: no reason to send the card on.
     const held =
       error instanceof OrgPausedError || error instanceof OrgDeletingError || error instanceof AgentHeldError;
@@ -2973,7 +3050,7 @@ export async function decideWorkspaceAction(
         .returning({ id: messages.id });
       if (row) await announceCard(deps, found.message, { ...found.card, params: { ...found.card.params, ...patch } });
     }
-    throw error;
+    throw cardRefusal(error);
   });
   await events.flush();
   await resolveNotifications(deps, orgId, { groupKey: `${ASK_GROUP}${messageId}` }).catch(() => 0);
@@ -3012,6 +3089,8 @@ export async function askWorkspaceAction(deps: ActionDeps, userId: string, orgId
     )
     .returning({ id: messages.id });
   if (!row) throw new ConflictError("It was already sent", "action_card.asked");
+  // It waits on whoever may now, no longer on who sent it.
+  await resolveNotifications(deps, orgId, { groupKey: `${ASK_GROUP}${messageId}`, userIds: [userId] }).catch(() => 0);
   // A card that must be read says all of it in the inbox too (every address and role), in no language's own words.
   // By key: the stored card keeps no order, and this puts an invite's addresses before its roles.
   const all = a.mustBeRead

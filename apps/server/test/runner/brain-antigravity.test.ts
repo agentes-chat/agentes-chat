@@ -43,11 +43,11 @@ import {
   isOurAgyTool,
   parseAgyError,
 } from "../../runner/brain-antigravity";
-import type { CodexBrainEvent } from "../../runner/brain-codex";
+import { type CodexBrainEvent, CodexThreads } from "../../runner/brain-codex";
 import { detectExecutors, inHomeDirs, parseAgyModels } from "../../runner/executors";
 import { addUsualDirs } from "../../runner/login-path";
 import { CODEX_MCP_SERVER } from "../../runner/mcp";
-import { resetFromWords } from "../../runner/plan-usage";
+import { antigravityUsage, resetFromWords } from "../../runner/plan-usage";
 import type { Spawn } from "../../runner/scope-gate";
 import { removeDirs, tempDir, waitFor } from "./helpers";
 
@@ -260,7 +260,7 @@ test("a turn that went wrong: AGY_ERROR's quota is a plan limit with its reset, 
   expect(parseAgyError('AGY_ERROR: {"reason":"sandbox setup"}')?.message).toBe('{"reason":"sandbox setup"}');
 });
 
-test("the CLI's words: its models, its sign-in status, its sign-in link and when a quota resets", () => {
+test("the CLI's words: its models, its sign-in status, its sign-in link and its /usage quotas", () => {
   expect(parseAgyModels("gemini-4-argon-high       Gemini 4 Argon (High)\n...\n")).toEqual([
     { id: "gemini-4-argon-high", label: "Gemini 4 Argon (High)" },
   ]);
@@ -307,7 +307,37 @@ test("the CLI's words: its models, its sign-in status, its sign-in link and when
   expect(loginFailureOf("panic: something else")).toBe("cli_exit");
   expect(cutAtWord("Eligibility check failed: PERMISSION_DENIED", 30)).toBe("Eligibility check failed:…");
   expect(cutAtWord("short", 30)).toBe("short");
+  const usage = antigravityUsage(
+    "Model quotas\n\nGemini Models\nWeekly Limit Remaining\n75%\nFive Hour Limit Remaining\n40% · resets in 2h 30m\n\nClaude and GPT models\nWeekly Limit Remaining\n100%\n",
+    "probe",
+    NOW,
+  );
+  expect(usage?.windows).toEqual([
+    { kind: "seven_day", usedPercent: 25 },
+    { kind: "five_hour", usedPercent: 60, resetsAt: "2026-11-04T14:30:00.000Z" },
+    { kind: "other", label: "Claude and GPT models · 7d", usedPercent: 0 },
+  ]);
+  // A CLI that answers `/usage` with words that hold no quota leaves no reading.
+  expect(antigravityUsage("Unknown command: /usage", "probe", NOW)).toBeNull();
   expect(resetFromWords("Resets at 2026-11-05T10:00:00Z")).toBe("2026-11-05T10:00:00.000Z");
+});
+
+test("the CLI's real /usage: one tab-separated row per quota, each model group its own, disabled ones skipped", () => {
+  // `agy -p /usage` of Antigravity CLI 1.5.6, 2026-11-14: group, quota, percent left (or "disabled"), its reset.
+  const report = [
+    "Gemini Models\tWeekly Limit Remaining\t98%\t2026-11-21T21:48:50Z",
+    "Gemini Models\tFive Hour Limit Remaining\t97%\t2026-11-15T02:48:50Z",
+    "Claude and GPT models\tWeekly Limit Remaining\t0%\t2026-11-17T04:21:04Z",
+    "Claude and GPT models\tFive Hour Limit Remaining\tdisabled\t",
+    "Gemini 4 Argon\tGemini 4 Argon Weekly Limit\t99%\t2026-11-21T21:45:50Z",
+    "",
+  ].join("\n");
+  expect(antigravityUsage(report, "probe", NOW)?.windows).toEqual([
+    { kind: "seven_day", usedPercent: 2, resetsAt: "2026-11-21T21:48:50.000Z" },
+    { kind: "five_hour", usedPercent: 3, resetsAt: "2026-11-15T02:48:50.000Z" },
+    { kind: "other", label: "Claude and GPT models · 7d", usedPercent: 100, resetsAt: "2026-11-17T04:21:04.000Z" },
+    { kind: "other", label: "Gemini 4 Argon · 7d", usedPercent: 1, resetsAt: "2026-11-21T21:45:50.000Z" },
+  ]);
 });
 
 test("an account's folder is the CLI's whole home: no keyring, no Gemini key or ADC from the runner, no updates", () => {
@@ -565,6 +595,50 @@ test.skipIf(!posix)(
     expect(again?.args).not.toContain("--conversation");
     expect(again?.args[1]).toBe("You are Dev, the team's developer.\n\nrun the tests");
     expect(JSON.parse(readFileSync(antigravityChatsFile(home), "utf8"))).toEqual({ [`${ACCOUNT}:${SESSION}`]: FIRST });
+  },
+  20_000,
+);
+
+test.skipIf(!posix)(
+  "a conversation the CLI refused for quota is never resumed: a new one reads the whole conversation",
+  async () => {
+    const root = tempDir("brain-agy-");
+    dirs.push(root);
+    const { ctx: bare, home, accountDir } = turnContext(root);
+    const chats = new CodexThreads(antigravityChatsFile(home));
+    const ctx = { ...bare, chats };
+    signIn(accountDir);
+    const log = path.join(root, "agy.log");
+    process.env.FAKE_AGY_LOG = log;
+    const resumed = (n: string, prompt: string) =>
+      run(
+        ctx,
+        turn({
+          runId: RUN.replace(/1$/, n),
+          session: { id: SESSION, resume: true },
+          prompt,
+          promptFresh: `So far: hi. ${prompt}`,
+        }),
+      );
+    const refusal = await run(ctx, turn({ prompt: "LIMIT" }));
+    expect(refusal.at(-1)).toMatchObject({ type: "error", code: "plan_limit" });
+    expect((await resumed("2", "one")).at(-1)).toMatchObject({ type: "done" });
+    expect(logOf(log)).toHaveLength(2);
+    expect(logOf(log).at(-1)?.args).not.toContain("--conversation");
+
+    // One refused before: its first turn goes again on a new conversation, told once.
+    chats.set(`${ACCOUNT}:${SESSION}`, FIRST);
+    const again = await resumed("3", "two");
+    expect(again.at(-1)).toMatchObject({ type: "done" });
+    expect(again.some((e) => e.type === "limit" || e.type === "error")).toBe(false);
+    expect(again.filter((e) => e.type === "session_fresh")).toHaveLength(1);
+    const [old, fresh] = logOf(log).slice(2);
+    expect(old?.args).toContain(FIRST);
+    expect(fresh?.args[1]).toEndWith("So far: hi. two");
+
+    // Out of quota for real: asked twice at most, then the plan's limit.
+    expect((await resumed("4", "LIMIT")).at(-1)).toMatchObject({ code: "plan_limit" });
+    expect(logOf(log)).toHaveLength(6);
   },
   20_000,
 );
@@ -942,11 +1016,15 @@ test.skipIf(!posix)(
     expect(grant).toEqual({ kind: "agy_auth", auth: { ...TOKEN, home: dir }, type: "oauth-personal" });
     await looking;
     delete process.env.FAKE_AGY_REFRESH_MS;
-    // Its plan's usage is never read, following Google's guidance for third-party apps: no `/usage`, nothing reported.
+    // Its plan's usage, from its CLI's `/usage` in root's folder.
     m.probeUsage([ACCOUNT]);
-    await new Promise((r) => setTimeout(r, 300));
-    expect(logOf(log).some((l) => l.args.includes("/usage"))).toBe(false);
-    expect(m.snapshot()?.[0]?.usage).toBeUndefined();
+    await waitFor(() => m.snapshot()?.[0]?.usage !== undefined, 5000);
+    expect(
+      logOf(log)
+        .filter((l) => l.args.includes("/usage"))
+        .map((l) => l.home),
+    ).toEqual([dir]);
+    expect(m.snapshot()?.[0]?.usage?.windows[0]).toEqual({ kind: "seven_day", usedPercent: 25 });
     const worker = (n: number, given: typeof grant) => {
       const { ctx, home: runner } = turnContext(path.join(home, `agent-${n}`));
       const folders: AccountFolders = { accountDir: () => null, agentHome: (k, id) => agentAccountHome(runner, k, id) };

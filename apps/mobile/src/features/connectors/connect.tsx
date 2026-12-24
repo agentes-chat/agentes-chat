@@ -1,6 +1,7 @@
 import {
   type Agent,
   APP_OAUTH_RETURN,
+  type CodingProvider,
   type Connection,
   type ConnectOutcome,
   type ConnectorDef,
@@ -15,6 +16,7 @@ import {
   useCompleteOAuth,
   useConnectWithKey,
   useCustomServerAction,
+  useStartMeetingGoogle,
   useStartOAuth,
 } from "@agenteschat/client";
 import {
@@ -87,9 +89,13 @@ export const openWhoPick = (id: string, fresh = false) =>
   router.push(connectorsHref("/who-pick", { id, fresh: fresh ? "1" : undefined }) as never);
 
 /** "Conectar pelo endereço": `url`, an address already typed (the search's, a card's). */
-export const openAddress = (opts: { url?: string | undefined; personal?: boolean } = {}) =>
+export const openAddress = (opts: { url?: string | undefined; personal?: boolean; codingApp?: CodingProvider } = {}) =>
   router.push(
-    connectorsHref("/address", { url: opts.url || undefined, personal: opts.personal ? "1" : undefined }) as never,
+    connectorsHref("/address", {
+      url: opts.url || undefined,
+      personal: opts.personal ? "1" : undefined,
+      codingApp: opts.codingApp,
+    }) as never,
   );
 
 /** What a server answered when it needs a key: why (`not_approved`: only apps it approved), in its own words. */
@@ -302,6 +308,7 @@ export function useConnectActions() {
   const { t } = useTranslation();
   const orgId = useOrgId();
   const start = useStartOAuth(orgId);
+  const startMeetingGoogle = useStartMeetingGoogle();
   const complete = useCompleteOAuth(orgId);
   const withKey = useConnectWithKey(orgId);
   const { connect } = useCustomServerAction(orgId);
@@ -330,7 +337,7 @@ export function useConnectActions() {
         return { kind: "failed", error: null, text: own ?? t("mobile.connectors.refused", { name }) };
       }
       const done = await complete.mutateAsync({ state: answer.state, code: answer.code });
-      await announce(done.connectionId, done.outcome ?? "connected", landing);
+      if (done.connectionId) await announce(done.connectionId, done.outcome ?? "connected", landing);
       return { kind: "done" };
     } catch (error) {
       return failed(error);
@@ -360,6 +367,16 @@ export function useConnectActions() {
       restart,
     });
     return { kind: "closed" };
+  };
+
+  /** Google's page for the account Lodi knows them by in meetings (ADR 0298): no connection comes of it. */
+  const meetingGoogle = async (): Promise<ConnectEnd> => {
+    try {
+      const { authorizeUrl } = await startMeetingGoogle.mutateAsync({ orgId, returnTo: APP_OAUTH_RETURN });
+      return await signInWith(authorizeUrl, "Google", {});
+    } catch (error) {
+      return failed(error);
+    }
   };
 
   /** A catalog service's own sign-in page (ours, the vendor's or Composio's). */
@@ -450,7 +467,7 @@ export function useConnectActions() {
   };
 
   const busy = start.isPending || complete.isPending || withKey.isPending || connect.isPending || installer.busy;
-  return { busy, signIn, signInWithKey, byAddress, installApp };
+  return { busy, signIn, signInWithKey, byAddress, installApp, meetingGoogle };
 }
 
 /**

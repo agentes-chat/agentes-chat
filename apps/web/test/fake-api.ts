@@ -70,6 +70,7 @@ import type {
   MachineAccount,
   MachineAccountKind,
   Me,
+  MeetingGoogle,
   Member,
   MemberPresence,
   MemberStatus,
@@ -121,12 +122,15 @@ import type {
   TeamConsultation,
   TeamProposalCard,
   TeamTemplate,
+  ThreadAfterReturn,
   UnreadTask,
   UsageOutlook,
   UsageOverview,
   UsageOverviewNamed,
   UsageOverviewSource,
   UsageQueue,
+  WikiGitConflictDetail,
+  WikiGitSync,
   WorkspaceLimits,
 } from "@agenteschat/client";
 import { ApiError, codeSuggestionOf } from "@agenteschat/client";
@@ -156,6 +160,7 @@ import type {
 import { outlookSource } from "@agenteschat/client/lib/usage-overview";
 import { driveFolder, isSecretFile } from "@agenteschat/ui/names";
 import { createFakeAccess } from "./fakes/access";
+import { createFakeAgentEmail, type FakeAgentEmail } from "./fakes/agent-email";
 import { createFakeApps, type FakeApps } from "./fakes/apps";
 import { createMockArtifacts } from "./fakes/artifacts";
 import { createFakeBrowser, type FakeBrowser } from "./fakes/browser";
@@ -176,6 +181,7 @@ import { createFakeSandbox } from "./fakes/sandbox";
 import { createFakeSkills } from "./fakes/skills";
 import { createMockStorage } from "./fakes/storage";
 import { createFakeThreads } from "./fakes/threads";
+import { withParts } from "./fakes/usage-parts";
 import { createFakeWiki } from "./fakes/wiki";
 
 export const NOW = new Date("2026-10-14T13:44:00.000Z");
@@ -276,7 +282,7 @@ export function fakeSteps(
 export function fakeUsageOverview(money: boolean, period: UsageOverview["period"] = "month"): UsageOverview {
   const { usage, agents: _a, monthTokens: _m, equivalentUsd: _e, ...account } = fakePlanAccount(money);
   const now = Date.now();
-  // The phone pictures use this server too. Only the current month has days left to project.
+  // Only the current month has days left to project.
   const dayMs = 86_400_000;
   const date = (ms: number) => new Date(ms).toISOString().slice(0, 10);
   const at = new Date(now);
@@ -328,7 +334,7 @@ export function fakeUsageOverview(money: boolean, period: UsageOverview["period"
       cacheWrite: Math.round((opus + sonnet) * 0.05),
     },
     responses: 40 * days.length,
-    before: null,
+    before: Math.round((opus + sonnet) * 0.86),
     ...(money ? { usd: 77, billedUsd: 1 } : {}),
     models: [
       {
@@ -529,6 +535,18 @@ export function narrowView(view: UsageOverview, key: string): UsageOverview {
   const scale = (n: number) => Math.round(n * share);
   const priced = (usd: number | null | undefined) =>
     usd === undefined ? {} : { usd: usd === null ? null : usd * share };
+  const kinds = (k: UsageOverview["kinds"]) => ({
+    input: scale(k.input),
+    output: scale(k.output),
+    cacheRead: scale(k.cacheRead),
+    cacheWrite: scale(k.cacheWrite),
+  });
+  const parts = (p: Pick<UsageOverview["agents"][number], "tokens" | "responses" | "hours" | "kinds">) => ({
+    tokens: scale(p.tokens),
+    ...(p.responses === undefined ? {} : { responses: scale(p.responses) }),
+    ...(p.hours ? { hours: p.hours.map(scale) } : {}),
+    ...(p.kinds ? { kinds: kinds(p.kinds) } : {}),
+  });
   return {
     ...view,
     account: key,
@@ -540,20 +558,18 @@ export function narrowView(view: UsageOverview, key: string): UsageOverview {
         date: d.date,
         tokens: Object.fromEntries(Object.entries(d.tokens).map(([model, n]) => [model, n * part])),
         sources: mine > 0 ? { [key]: mine } : {},
+        agents: Object.fromEntries(Object.entries(d.agents ?? {}).map(([id, n]) => [id, n * part])),
       };
     }),
     tokens: source?.tokens ?? 0,
-    kinds: {
-      input: scale(view.kinds.input),
-      output: scale(view.kinds.output),
-      cacheRead: scale(view.kinds.cacheRead),
-      cacheWrite: scale(view.kinds.cacheWrite),
-    },
+    kinds: kinds(view.kinds),
     responses: source?.responses ?? 0,
     before: view.before === null ? null : scale(view.before) || null,
     ...(view.money ? { usd: source?.usd ?? null, billedUsd: key === "api" ? (source?.usd ?? 0) : 0 } : {}),
-    models: view.models.map((m) => ({ ...m, tokens: scale(m.tokens), ...priced(m.usd) })).filter((m) => m.tokens > 0),
-    agents: view.agents.map((a) => ({ ...a, tokens: scale(a.tokens), ...priced(a.usd) })).filter((a) => a.tokens > 0),
+    hours: view.hours?.map(scale),
+    ...(view.savedUsd ? { savedUsd: view.savedUsd * share } : {}),
+    models: view.models.map((m) => ({ ...m, ...parts(m), ...priced(m.usd) })).filter((m) => m.tokens > 0),
+    agents: view.agents.map((a) => ({ ...a, ...parts(a), ...priced(a.usd) })).filter((a) => a.tokens > 0),
     outlook: !source ? null : outlookSource(view) === key ? view.outlook : fakeOutlook(source),
     accounts: [],
     api: null,
@@ -565,6 +581,8 @@ const NO_NOTEBOOK = { shared: EMPTY_PAGE, mine: EMPTY_PAGE };
 
 export interface FakeState {
   me: Me | null;
+  gitSync?: WikiGitSync | null;
+  gitConflict?: WikiGitConflictDetail;
   /** "Ver modelos de time" (`agents.teamTemplates`; default none). */
   teamTemplates?: TeamTemplate[];
   /** What a one-click proposed agent thinks with (default: what its draft suggested). */
@@ -608,12 +626,18 @@ export interface FakeState {
     /** Thrown by `views.open` before it looks at the token (a busy or restarting server). */
     openFails?: unknown;
   };
+  /** How Lodi knows the person in a Google Meet (`meetingGoogle.get`); unset: this server can't connect one. */
+  meetingGoogle?: MeetingGoogle;
   /**
    * The outside chat surface (`surfaces.*`, ADR 0187); unset: the server bridges none. Set, `authConfig.surface` is
    * true. `undo` is what `surfaces.undo` answers, or the error it throws.
    */
   surface?: {
     name: string;
+    /** The surface's id, when it isn't the lower-cased name (a name that is a symbol). */
+    id?: string;
+    /** `app`: listed as a surface whose replies stay in the app (ADR 0322), alone in `surfaces`. */
+    reply?: "app";
     allowed?: boolean;
     links: SurfaceLink[];
     /** The workspaces the link can answer in; unset: the answer names none, as an older server's. */
@@ -678,7 +702,7 @@ export interface FakeState {
   /** Its `params`: the provider's name and words. */
   keyRefusalParams?: Record<string, unknown>;
   /** What an endpoint lists (ADR 0146); absent: nothing. */
-  endpointList?: { baseURL: string; models: { id: string }[]; error?: string };
+  endpointList?: { baseURL: string; models: { id: string; images?: boolean }[]; error?: string };
   /** The coding plans' models as the server read them from their makers' lists; absent: an older server. */
   planModels?: Partial<Record<string, readonly PlanModel[]>>;
   /** Each model's test result when an endpoint is saved; absent: `ok`. */
@@ -818,10 +842,13 @@ export interface FakeState {
   actionErrors?: Record<string, ApiError>;
   /** Set by `createFakeApi`: `chat.post` with `openThread` marks the thread (the threads fake). */
   openThread?: (orgId: string, threadId: string, at: string) => Promise<void>;
+  syncWorkThread?: (orgId: string, threadId: string, inThread: boolean) => Promise<ThreadAfterReturn | undefined>;
   /** Set by `createFakeApi`: the server closing a thread by itself (the threads fake). */
   closeThreadByItself?: (orgId: string, threadId: string) => Promise<void>;
   /** Set by `createFakeApi`: the Drive an import copies the agents' files into (the artifacts fake). */
   drive?: ApiClient["artifacts"];
+  /** Set by `createFakeApi`: the agents' own email (off until a test turns it on, `fakeAgentEmailOf`). */
+  agentEmail?: FakeAgentEmail;
   /** Make `chat.post` fail (optimistic send tests): `true` is the server refusing it, or this error. */
   failPosts?: boolean | ApiError;
   /** `chat.post` waits for this (to see the pending state). */
@@ -937,6 +964,8 @@ export interface FakeState {
   deletionError?: ApiError;
   /** Make `orgs.deletionCode` and `account.deletionCode` fail with this error (`reauth.code_wait`…). */
   codeError?: ApiError;
+  /** Make `account.addPassword` fail with this error (`reauth.sign_in`…). */
+  addPasswordError?: ApiError;
   /** What `account.changeEmail` answers without a code; unset: a code goes to my address first (`code`). */
   emailChange?: EmailChange;
   /** Make `account.changeEmail` fail with this error (`email.held`, `reauth.code_wrong`…). */
@@ -1769,6 +1798,7 @@ type FakedParts =
   | "invites"
   | "joinRequests"
   | "storage"
+  | "captcha"
   | "artifacts"
   | "issues"
   | "routines"
@@ -1812,6 +1842,15 @@ function presenceOf(state: FakeState, userId: string): Pick<Person, "online" | "
 export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
   const log = (method: string, ...args: unknown[]): void => {
     state.calls.push({ method, args });
+  };
+  /**
+   * A waiting request as the server reads it now (`alwaysOffOf`): one that offers "Aprovar sempre" is off with `level`
+   * while its agent always asks, whatever it was when it asked; a reason of the reader's own comes first.
+   */
+  const offNow = <A extends Approval>(a: A): A => {
+    if (a.status !== "pending" || !a.approveAlways || (a.approveAlwaysOff && a.approveAlwaysOff !== "level")) return a;
+    const always = state.agents.find((x) => x.id === a.agentId)?.approvalsLevel === "always";
+    return { ...a, approveAlwaysOff: always ? "level" : null };
   };
   const requireMe = () => {
     if (!state.me) throw new ApiError(401, "unauthorized", "Sign in to continue");
@@ -1905,9 +1944,15 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
   };
   // A person who picked Portuguese, as the screens' tests read it (`useServerLocale` keeps the app in it), and who said
   // their own area already (the onboarding asks it once per account): a test of that screen sets `workArea: null`.
-  const meNow = () =>
-    state.me &&
-    withPermissions({ ...state.me, user: { locale: "pt-BR", localeAuto: false, workArea: "dev", ...state.me.user } });
+  const meNow = () => {
+    if (!state.me) return state.me;
+    const mail = state.agentEmail?.org;
+    return withPermissions({
+      ...state.me,
+      ...(mail ? { organizations: state.me.organizations.map((o) => ({ ...o, agentMail: { ...mail } })) } : {}),
+      user: { locale: "pt-BR", localeAuto: false, workArea: "dev", ...state.me.user },
+    });
+  };
   /** What finishing a workspace's onboarding answers, as the server does: where it opens, and `/me` now. */
   const opened = () => ({
     rightHandId: state.agents.find((a) => a.builtin === "right_hand")?.id ?? null,
@@ -1968,6 +2013,13 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
     const canEdit = a.canEdit ?? (a.ownerUserId === me || canManage || named);
     const canManageRoutines = a.canManageRoutines ?? (canEdit || (holds("manage_routines") && reach));
     return { canManage, canEdit, canManageRoutines };
+  };
+  const agentEmail = createFakeAgentEmail(log, () => state.agents.map((a) => ({ ...a, ...rightsOf(a) })));
+  state.agentEmail = agentEmail;
+  /** Its address, to whoever sees it listed; absent while agents have no email. */
+  const emailLine = (a: Agent) => {
+    const s = agentEmail.settings.get(a.id);
+    return s?.address && listsToMe(a) ? { email: { address: s.address, state: s.state } } : {};
   };
   /** The agent with what I may do with it and its "Who can edit", as the server sends it (`toAgent`). */
   const withRights = (a: Agent, seesDetails: boolean) => ({
@@ -2206,6 +2258,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       },
       addPassword: async (password) => {
         log("account.addPassword", { password });
+        if (state.addPasswordError) throw state.addPasswordError;
         if (state.me) state.me.user.hasPassword = true;
       },
       signIns: async () => ({ providers: state.signIns ?? [] }),
@@ -2505,10 +2558,31 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         },
       };
     })(),
+    meetingGoogle: {
+      get: async () => {
+        log("meetingGoogle.get");
+        return state.meetingGoogle ?? { available: false, signsIn: false, email: null, offer: false };
+      },
+      start: async (orgId, returnTo) => {
+        log("meetingGoogle.start", orgId, returnTo);
+        return { authorizeUrl: "https://accounts.google.com/o/oauth2/v2/auth?state=s1" };
+      },
+      unlink: async () => {
+        log("meetingGoogle.unlink");
+        if (state.meetingGoogle) state.meetingGoogle = { ...state.meetingGoogle, email: null };
+      },
+      skip: async () => log("meetingGoogle.skip"),
+    },
     surfaces: {
       list: async () => {
         log("surfaces.list");
         const sf = state.surface;
+        if (sf?.reply === "app") {
+          const { name, reply, links, workspaces = [] } = sf;
+          const id = sf.id ?? name.toLowerCase();
+          const entry = { id, name, reply, allowed: sf.allowed ?? true, links, workspaces };
+          return { surfaces: [entry], surface: null, allowed: false, links: [] };
+        }
         return sf
           ? {
               surface: { name: sf.name },
@@ -2518,8 +2592,8 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
             }
           : { surface: null, allowed: false, links: [] };
       },
-      mintCode: async (orgId) => {
-        log("surfaces.mintCode", orgId);
+      mintCode: async (orgId, surface) => {
+        log("surfaces.mintCode", orgId, ...(state.surface?.reply ? [surface] : []));
         const sf = state.surface;
         if (!sf) throw new ApiError(404, "surface.off", "Outside chat surfaces are off on this server");
         if (sf.mintError) throw sf.mintError;
@@ -3171,7 +3245,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       usageOverview: async (_orgId, period = "month", account = null) => {
         const money = seesCost();
         if (account && state.usageOverviewOf) return state.usageOverviewOf(money, period, account);
-        const view = (state.usageOverview ?? fakeUsageOverview)(money, period);
+        const view = withParts((state.usageOverview ?? fakeUsageOverview)(money, period));
         return account ? narrowView(view, account) : view;
       },
       planUsage: async () =>
@@ -3273,12 +3347,23 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         for (const c of state.channels) if (c.groupId === groupId) c.groupId = null;
         return structuredClone(state.agentGroups);
       },
+      merge: async (orgId, groupId, into) => {
+        state.calls.push({ method: "agentGroups.merge", args: [orgId, groupId, into] });
+        const from = (state.agentGroups ?? []).find((g) => g.id === groupId);
+        state.agentGroups = (state.agentGroups ?? [])
+          .filter((g) => g.id !== groupId)
+          .map((g) => (g.id === into ? { ...g, agentIds: [...g.agentIds, ...(from?.agentIds ?? [])] } : g));
+        for (const c of state.channels) if (c.groupId === groupId) c.groupId = into;
+        return structuredClone(state.agentGroups);
+      },
       move: async (orgId, agentId, input) => {
         state.calls.push({ method: "agentGroups.move", args: [orgId, agentId, input] });
         state.agentGroups = moveInGroups(state.agentGroups ?? [], agentId, input.groupId, input.index);
         return structuredClone(state.agentGroups);
       },
     },
+    agentEmail: agentEmail.client,
+    emailDomain: agentEmail.domain.client,
     agents: {
       performance: async () => ({
         week: {
@@ -3413,6 +3498,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
             ...withRights(a, seesDetails),
             seesDetails,
             listed: listsToMe(a),
+            ...emailLine(a),
           };
         }),
       create: async (orgId, input) => {
@@ -3439,8 +3525,9 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           setup: { role: input.setup?.role ?? null, done: ["who", "how"] },
         };
         state.agents.push(agent);
+        agentEmail.add(agent, input.email);
         if (input.proposal) Object.assign(proposalCard(input.proposal).card, { state: "created", agentId: agent.id });
-        return agent;
+        return { ...agent, ...emailLine(agent) };
       },
       proposal: async (_orgId, messageId) => proposalView(messageId),
       // The right hand's team card (ADR 0137 §10): the card in its message changes as the server's does.
@@ -4079,6 +4166,26 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         log("agents.continueRun", orgId, runId);
         return { runId: `${runId}-continued` };
       },
+      setWorkThread: async (orgId, runId, inThread) => {
+        log("agents.setWorkThread", orgId, runId, inThread);
+        const anchor = state.messages.find((m) => m.longWork?.runId === runId);
+        const work = anchor?.longWork;
+        if (!anchor || !work) throw new Error("No job");
+        const threadId = inThread ? anchor.id : null;
+        const fresh = { ...work, threadId, homeThreadId: threadId };
+        anchor.longWork = fresh;
+        const messageIds: string[] = [];
+        for (const message of state.messages) {
+          if (message.id === work.question?.messageId || message.id === work.approval?.messageId) {
+            messageIds.push(message.id);
+            message.threadId = threadId;
+            const question = message.meta?.question as AgentQuestion | undefined;
+            if (question) question.threadId = threadId;
+          }
+        }
+        const threadAfterReturn = await state.syncWorkThread?.(orgId, anchor.id, inThread);
+        return { work: fresh, messageIds, ...(threadAfterReturn !== undefined ? { threadAfterReturn } : {}) };
+      },
       activeRuns: async (_orgId, channelId) => {
         log("agents.activeRuns", channelId);
         return state.activeRuns ? (state.activeRuns[channelId] ?? []) : null;
@@ -4670,9 +4777,13 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         const inChannel = state.messages.filter((m) => m.channelId === channelId);
         if (options.threadId) {
           const root = inChannel.find((m) => m.id === options.threadId);
+          // The latest `limit` replies before `before`, under the root.
+          const replies = inChannel.filter(
+            (m) => m.threadId === options.threadId && (!options.before || m.createdAt < options.before),
+          );
           return structuredClone([
             ...(root ? [root] : []),
-            ...inChannel.filter((m) => m.threadId === options.threadId),
+            ...(options.limit ? replies.slice(-options.limit) : replies),
           ]);
         }
         if (options.around || options.after) log("chat.messages", channelId, options);
@@ -4783,26 +4894,29 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
     approvals: {
       list: async (_orgId, filter = {}) => {
         log("approvals.list", filter);
-        const all = structuredClone(state.approvals).filter(
-          (a) =>
-            (!filter.agentId || a.agentId === filter.agentId) &&
-            (!filter.messageId || a.messageId === filter.messageId) &&
-            (!filter.status || (filter.status === "pending") === (a.status === "pending")),
-        );
+        const all = structuredClone(state.approvals)
+          .map(offNow)
+          .filter(
+            (a) =>
+              (!filter.agentId || a.agentId === filter.agentId) &&
+              (!filter.messageId || a.messageId === filter.messageId) &&
+              (!filter.status || (filter.status === "pending") === (a.status === "pending")),
+          );
         if (filter.messageId || state.approvalsWindow === undefined) return all;
         return all.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, state.approvalsWindow);
       },
       get: async (_orgId, id) => {
         const a = state.approvals.find((x) => x.id === id);
         if (!a) throw new ApiError(404, "not_found", "Approval not found");
-        return structuredClone(a);
+        return offNow(structuredClone(a));
       },
       approve: async (orgId, approvalId, reason, always, via) => {
         if (via) log("via", via);
         if (!always) return decide(orgId, approvalId, "approved", reason);
         const a = state.approvals.find((x) => x.id === approvalId);
         const kind = a?.approveAlways;
-        if (!a || !kind)
+        // The server refuses it where it says why it's off for this person too (ADR 0273, addendum of 2026-12-16).
+        if (!a || !kind || offNow(a).approveAlwaysOff)
           throw new ApiError(409, "approval.always_unavailable", "This request can't be approved for good");
         const decided = await decide(orgId, approvalId, "approved", reason, true);
         const mine = state.approvalRules?.[a.agentId] ?? [];
@@ -5101,7 +5215,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
     memory: {
       list: async (_orgId, agentId) => structuredClone(state.memories.filter((m) => m.agentId === agentId)),
       listAll: async () => structuredClone(state.memories),
-      edit: async (orgId, id, text) => patchMemory(orgId, id, { text }),
+      edit: async (orgId, id, to) => patchMemory(orgId, id, to),
       setPinned: async (orgId, id, pinned) => patchMemory(orgId, id, { pinned }),
       setArchived: async (orgId, id, archived) => patchMemory(orgId, id, { archived }),
       confirm: async (orgId, id) => patchMemory(orgId, id, { confirmed: true }),
@@ -5189,6 +5303,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         log("reads.markAllThreadsRead", orgId);
         const n = state.unreadThreads ?? 0;
         state.unreadThreads = 0;
+        state.unreadTasks = [];
         return n;
       },
       unreadTasks: async () => structuredClone(state.unreadTasks ?? []),
@@ -5446,7 +5561,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
   function patchMemory(
     orgId: string,
     id: string,
-    patch: { text?: string; pinned?: boolean; archived?: boolean; confirmed?: boolean },
+    patch: { text?: string; title?: string; pinned?: boolean; archived?: boolean; confirmed?: boolean },
   ) {
     log("memory.patch", orgId, id, patch);
     const m = state.memories.find((x) => x.id === id);
@@ -5457,6 +5572,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       m.editedByUserId = state.me?.user.id ?? null;
       m.verified = true;
     }
+    if (patch.title !== undefined) m.summary = patch.title || null;
     if (patch.pinned !== undefined) m.pinned = patch.pinned;
     if (patch.archived !== undefined) m.archived = patch.archived;
     if (patch.confirmed) {
@@ -5555,6 +5671,9 @@ export const fakeDevicesOf = new WeakMap<ApiClient, FakeDevices>();
 /** The mailboxes fake behind each `createFakeApi` client (tests add mailboxes and failures with it). */
 export const fakeMailOf = new WeakMap<ApiClient, FakeMail>();
 
+/** The agents' own email behind each `createFakeApi` client: off until a test calls its `on()`. */
+export const fakeAgentEmailOf = new WeakMap<ApiClient, FakeAgentEmail>();
+
 /** The databases fake behind each `createFakeApi` client (tests add failures and tables with it). */
 export const fakeDatabasesOf = new WeakMap<ApiClient, FakeDatabases>();
 
@@ -5578,6 +5697,8 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
   const http = createFakeHttpApi(state);
   const ctx: MockContext = {
     seed: options.seed ?? true,
+    gitSync: state.gitSync,
+    gitConflict: state.gitConflict,
     now: () => new Date(),
     lookup: {
       me: () => http.account.me(),
@@ -5591,6 +5712,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
   const threads = createFakeThreads(ctx, (method, ...args) => state.calls.push({ method, args }));
   const missions = createFakeMissions(ctx, (method, ...args) => state.calls.push({ method, args }));
   state.openThread = threads.openByReply;
+  state.syncWorkThread = threads.syncWorkThread;
   state.closeThreadByItself = threads.closeByItself;
   const machines = createFakeMachines(ctx, (method, ...args) => state.calls.push({ method, args }));
   const devices = createFakeDevices(
@@ -5684,6 +5806,10 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
       },
     },
     missions,
+    threadFollows: {
+      follow: (orgId, threadId) => threads.setFollowing(orgId, threadId, true),
+      unfollow: (orgId, threadId) => threads.setFollowing(orgId, threadId, false),
+    },
     skills: createFakeSkills(
       ctx,
       (method, ...args) => state.calls.push({ method, args }),
@@ -5904,6 +6030,55 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
         state.suggestions = state.suggestions?.filter((s) => s.id !== requestId);
       },
     },
+    captcha: {
+      get: async (orgId) => {
+        state.calls.push({ method: "captcha.get", args: [orgId] });
+        return {
+          policy: {
+            enabled: true,
+            fallback: true,
+            domains: [],
+            disclosures: ["page_url", "sitekey", "action", "user_agent"],
+            providerConfigured: true,
+            monthlyCapNanoUsd: 2_000_000_000,
+            dailyCapNanoUsd: 2_000_000_000,
+            maxAttemptsPerChallenge: 1,
+            maxAttemptsPerRun: 1,
+            concurrency: 1,
+            minimumScore: 0.9,
+            version: 0,
+          },
+          usage: {
+            capNanoUsd: 2_000_000_000,
+            spentNanoUsd: 0,
+            reservedNanoUsd: 0,
+            remainingNanoUsd: 2_000_000_000,
+            attempts: 0,
+            accepted: 0,
+            rejected: 0,
+            pending: 0,
+          },
+        };
+      },
+      save: async (orgId, input) => {
+        state.calls.push({ method: "captcha.save", args: [orgId, input] });
+        return {
+          enabled: input.enabled ?? true,
+          fallback: true,
+          domains: [],
+          disclosures: ["page_url", "sitekey", "action", "user_agent"],
+          providerConfigured: true,
+          monthlyCapNanoUsd: 2_000_000_000,
+          dailyCapNanoUsd: 2_000_000_000,
+          maxAttemptsPerChallenge: 1,
+          maxAttemptsPerRun: 1,
+          concurrency: 1,
+          minimumScore: 0.9,
+          version: 1,
+        };
+      },
+      cancel: async () => ({ state: "cancelled", cancellationRequested: true }),
+    },
     storage: createMockStorage(
       () => state.storagePlatform,
       () => state.storageUsage,
@@ -5917,6 +6092,40 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
     calls: createFakeCalls(state, (method, ...args) => state.calls.push({ method, args })),
     // Code sessions (ADR 0215): none in these tests.
     code: {
+      maestri: async () => ({ computers: [], links: [] }),
+      pairMaestri: async () => {},
+      forgetMaestri: async () => {},
+      conversationTasks: async () => [],
+      task: async () => {
+        throw new Error("no external coding task");
+      },
+      act: async () => {
+        throw new Error("no external coding task");
+      },
+      activity: async () => ({ state: "completed", steps: [], words: [], after: 0, behind: false }),
+      sessionFiles: async () => ({ from: "edits", files: [], total: 0 }),
+      sessionDiff: async (_orgId, _id, path) => ({ path, patch: "", partial: false }),
+      merge: async () => {
+        throw new Error("no external coding task");
+      },
+      ownSessions: async () => ({ connected: false, sessions: [] }),
+      agentCoding: async () => ({
+        provider: null,
+        connectionId: null,
+        projectId: null,
+        connections: [],
+        computers: [],
+        defaultComputerId: null,
+        hasComputer: false,
+      }),
+      setAgentCoding: async (_orgId, _agentId, input) => ({
+        ...input,
+        connections: [],
+        computers: [],
+        defaultComputerId: null,
+        hasComputer: false,
+      }),
+      projects: async () => [],
       list: async () => [],
       start: async () => ({ agents: [] }),
       create: async () => {
@@ -6051,6 +6260,24 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
   // unless a test's `setAiAccounts` gave one. Permissions start at their defaults (Gerenciar: its owner and admins,
   // Usar em agentes: as "Quem usa" was, Atender todos: the agent's owner) and keep what a test saved.
   const permissionsSaved = new Map<string, AccountPermissions>();
+  // Who thinks with each account, as the server lists it from then on.
+  const putOn = (agentId: string, accountId: string | null | undefined) =>
+    machines.putOn({ id: agentId, name: state.agents.find((a) => a.id === agentId)?.name ?? "" }, accountId ?? null);
+  const seededBrain = client.agents.setBrain;
+  client.agents.setBrain = async (...args) => {
+    const next = await seededBrain(...args);
+    putOn(args[1], next.brain === "model" ? null : next.account);
+    return next;
+  };
+  const seededSetup = client.agents.applySetup;
+  client.agents.applySetup = async (orgId, input) => {
+    const results = await seededSetup(orgId, input);
+    if (input.preview) return results;
+    const { setup } = input;
+    for (const r of results)
+      if (r.status === "applied" && !r.keeps) putOn(r.agentId, setup.brain === "model" ? null : setup.account);
+    return results;
+  };
   const seededPermissions = client.machines.setAccountPermissions;
   client.machines.setAccountPermissions = async (orgId, accountId, input) => {
     const saved = await seededPermissions(orgId, accountId, input);
@@ -6060,8 +6287,12 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
   };
   const seededAi = client.machines.aiAccounts;
   client.machines.aiAccounts = async (...args) => {
-    const view = await seededAi(...args);
-    if (view.hub) return view;
+    const answer = await seededAi(...args);
+    if (answer.hub) return answer;
+    // As the server's, who uses each account by id too (a test names them).
+    const idOf = (name: string) => state.agents.find((x) => x.name === name)?.id ?? [];
+    const accounts = answer.accounts.map((a) => ({ ...a, usedByIds: a.usedByIds ?? a.usedBy.flatMap(idOf) }));
+    const view = { ...answer, accounts };
     const nobody = { userIds: [], roleIds: [] };
     const { groups, keyFallback, canConfigure } = await client.machines.accountOrder(args[0]);
     return {
@@ -6103,6 +6334,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
             label: c.label,
             keyHint: c.keyHint,
             isDefault: c.id === (state.defaultCredentialId ?? null),
+            ...(c.usedBy ? { usedBy: c.usedBy } : {}),
             ...(c.endpoint ? { endpoint: c.endpoint } : {}),
           })),
         order: groups,
@@ -6152,6 +6384,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
   fakeMachinesOf.set(client, machines);
   fakeDevicesOf.set(client, devices);
   fakeMailOf.set(client, mail);
+  if (state.agentEmail) fakeAgentEmailOf.set(client, state.agentEmail);
   fakeDatabasesOf.set(client, databases);
   fakeDashboardsOf.set(client, dashboards);
   fakeLiveOf.set(client, live);

@@ -120,7 +120,7 @@ export function toggleTask(body: string, line: number): string {
   const lines = body.split("\n");
   const at = lines[line];
   if (at === undefined) return body;
-  const next = at.replace(/^(\s*[-*]\s+\[)([ xX])\]/, (_m, open: string, mark: string) =>
+  const next = at.replace(/^(\s*(?:[-*+]|\d+[.)])\s+\[)([ xX])\]/, (_m, open: string, mark: string) =>
     mark === " " ? `${open}x]` : `${open} ]`,
   );
   if (next === at) return body;
@@ -417,6 +417,17 @@ export function wikiAccessDraft(a: WikiAccess): WikiAccessDraft {
     agentRows: rowLevels(a.agentIds, a.agentEditorIds),
   };
 }
+
+const sameLevels = (a: Record<string, WikiLevel>, b: Record<string, WikiLevel>) =>
+  [...Object.keys(a), ...Object.keys(b)].every((id) => (a[id] ?? "none") === (b[id] ?? "none"));
+
+/** Whether two drafts give the same access: a row taken back to "none" is as one never added. */
+export const sameWikiAccess = (a: WikiAccessDraft, b: WikiAccessDraft) =>
+  a.people === b.people &&
+  a.agents === b.agents &&
+  sameLevels(a.roles, b.roles) &&
+  sameLevels(a.users, b.users) &&
+  sameLevels(a.agentRows, b.agentRows);
 
 const idsAt = (rows: Record<string, WikiLevel>, levels: WikiLevel[]) =>
   Object.keys(rows).filter((id) => levels.includes(rows[id] ?? "none"));

@@ -280,7 +280,9 @@ describe("the block's logos are the services' own", () => {
       img.dispatchEvent(new Event("error"));
     });
     expect(logos.querySelector(".connector-icon__img")).toBeNull();
-    expect(logos.querySelector(".connector-icon--initial")?.textContent).toBe("AT");
+    // The plug on a neutral tile, never the server's initials.
+    const plain = logos.querySelector(".connector-icon--initial");
+    expect([plain?.textContent, Boolean(plain?.querySelector(".ac-icon"))]).toEqual(["", true]);
   });
 
   test("a saved reply's closed head shows its services' logos from meta.work, before any step loads", async () => {
@@ -351,7 +353,7 @@ describe("⌘K palette", () => {
     const input = screen().getByRole("combobox", { name: "Ir para, ou pedir a um agente" });
     await type(input, "Ada, resume a semana");
     const ask = within(screen().getByRole("listbox", { name: "Resultados" })).getByRole("option", {
-      name: /Ada, resume a semana/,
+      name: /Pedir a Ada: resume a semana/,
     });
     await click(ask);
     await settle(8);

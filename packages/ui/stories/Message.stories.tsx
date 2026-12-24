@@ -10,6 +10,7 @@ import {
   MessageLookContext,
   type MessageProps,
   MessageText,
+  MessageTimeUnder,
 } from "../src/components/Message";
 import { Card } from "../src/components/Surfaces";
 import { VoicePlayer, type VoicePlayerLabels } from "../src/components/VoicePlayer";
@@ -41,7 +42,7 @@ const inLook = (value: MessageLook) => (Story: () => ReactNode) => (
 const meta = {
   title: "Kit/Chat/Message",
   component: Message,
-  subcomponents: { MessageText, MessageBubbleEnd, DayDivider, MessageLookContext },
+  subcomponents: { MessageText, MessageTimeUnder, MessageBubbleEnd, DayDivider, MessageLookContext },
   parameters: { layout: "padded" },
   decorators: [
     (Story) => (
@@ -80,7 +81,7 @@ export const Grouped: Story = {
   render: (args) => (
     <>
       <Message {...args} />
-      <Message {...args} grouped avatar={undefined} time="9:42 AM" gutterTime="9:42">
+      <Message {...args} grouped avatar={undefined} time="9:42 AM">
         <MessageText>Also the Acme Labs ones, if you have a minute.</MessageText>
       </Message>
     </>
@@ -163,7 +164,9 @@ export const Stacked: Story = {
     children: (
       <>
         <MessageText>I need your approval to merge this change.</MessageText>
-        <div style={{ border: "1px solid var(--line)", padding: 12, borderRadius: 8 }}>Approval card goes here</div>
+        <div className="ac-msgcard" style={{ padding: 12 }}>
+          Approval card goes here
+        </div>
       </>
     ),
   },
@@ -213,7 +216,7 @@ export const LookBubbles: Story = {
 };
 export const GroupedBubbles: Story = {
   name: "Look: grouped bubbles in a channel",
-  decorators: [inLook(look("bubbles", { tone: "ink" }))],
+  decorators: [inLook(look("bubbles"))],
   render: (args) => (
     <>
       <Message {...args} run="start">
@@ -266,6 +269,31 @@ export const CardInBubbles: Story = {
   ),
 };
 
+export const FileInBubbles: Story = {
+  name: "A file with no words, its time under it",
+  decorators: [inLook(look("bubbles", { tone: "ink" }))],
+  render: (args) => (
+    <Message {...args} author="João" timeText="9:45 AM" bare timeUnder>
+      <Card style={{ padding: "var(--space-3)", width: "var(--bubble-w)" }}>
+        <strong>plan.pdf</strong>
+      </Card>
+      <MessageTimeUnder />
+    </Message>
+  ),
+};
+
+export const LookBubblesNeutral: Story = {
+  name: "Look: bubbles, neutral tone",
+  decorators: [inLook(look("bubbles", { tone: "ink" }))],
+  render: (args) => (
+    <>
+      <Message {...args} />
+      <Message {...args} own time="9:45 AM">
+        <MessageText>Thanks, Ada.</MessageText>
+      </Message>
+    </>
+  ),
+};
 export const LookBubblesStrong: Story = {
   name: "Look: bubbles, strong tone, no names or faces",
   decorators: [inLook(look("bubbles", { tone: "strong", names: false, faces: false }))],
@@ -286,6 +314,8 @@ const voiceLabels: VoicePlayerLabels = {
   expired: "No longer available",
   cantPlay: "The audio could not be played.",
   retry: "Try again",
+  more: "See more",
+  less: "Show less",
 };
 const peaks = Array.from({ length: 48 }, (_, i) => 0.15 + 0.8 * Math.abs(Math.sin(i * 0.7) * Math.cos(i * 0.23)));
 const voice = (words: string, durationMs: number) => (

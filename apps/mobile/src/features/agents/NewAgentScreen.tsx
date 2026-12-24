@@ -26,6 +26,7 @@ import { aiChoiceRows } from "@agenteschat/client/lib/ai-choice";
 import {
   brainPickOptions,
   newPlanAccountOption,
+  ownSignInOption,
   planAccountOption,
   planAccountOptionOf,
 } from "@agenteschat/client/lib/brain-picker";
@@ -47,6 +48,7 @@ import {
 import { addsAgentsTo, can } from "@agenteschat/client/lib/permissions";
 import { modelChoices, usableModels } from "@agenteschat/client/lib/providers";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
+import { mailLocalPart } from "@agenteschat/tokens/names";
 import { useNavigation } from "expo-router";
 import { HeaderHeightContext } from "expo-router/react-navigation";
 import { Fragment, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -89,7 +91,7 @@ import {
 import { CoverBarBackdrop, CoverParallax, useCoverScroll, useScrollFade } from "@/ui/cover";
 import { router } from "@/ui/navigation";
 import { useReadableSide } from "@/ui/pane";
-import { AiChoiceFields } from "../ai/AiChoice";
+import { AiChoiceFields, addAiExtra } from "../ai/AiChoice";
 import { choiceText } from "../ai/hub";
 import { chosenAi, newAgentAi, newAgentChoice, pickedAi } from "../ai/logic";
 import { openConnectAi } from "../ai/NoAiCard";
@@ -140,11 +142,16 @@ import {
   useNewAgent,
 } from "./new-agent-flow";
 import { RoleInput } from "./RoleInput";
-import { agentImportNow, closeAgentImport, openAgentImport, resetAgentImport, useAgentImport } from "./useAgentImport";
+import {
+  agentImportNow,
+  closeAgentImport,
+  finishAgentImport,
+  openAgentImport,
+  resetAgentImport,
+  useAgentImport,
+} from "./useAgentImport";
 
 const NEW_AGENT = { kind: "newAgent" } as const;
-/** "Conectar uma IA" at the end of Quem pensa's accounts. */
-const CONNECT = "connect";
 /** The server keeps at most this many apps in a new agent's setup (`SETUP_APPS_MAX`, ADR 0164). */
 const SETUP_APPS_MAX = 12;
 /** The longest name and bubble sentence the card takes (the web card's). */
@@ -495,10 +502,11 @@ function useNewAgentThinks(d: NewAgentDraft) {
   // "Conectar uma IA" from the card (the same screens as Settings, for the agents I create): a plan account that
   // wasn't among the choices when it opened is what the agent thinks with, over a pick made before; nothing new keeps
   // the pick.
-  const ownPlan = planAccountOption(brainOptions);
+  const ownPlan = planAccountOption(brainOptions) ?? ownSignInOption(brainOptions, aiAccounts.data?.computers);
   const askedPlan = d.accountId ? planAccountOptionOf(brainOptions, d.accountId) : undefined;
   const connectedHere = optionsBefore ? newPlanAccountOption(brainOptions, optionsBefore) : undefined;
-  // No last setup to start from: a plan account of mine that can think for it (one connected before I had an agent).
+  // No last setup to start from: a plan account of mine that can think for it (one connected before I had an agent),
+  // else a computer of mine whose Claude Code or Codex is signed in on its own.
   const pick = connectedHere ? null : aiPick;
   const chosen = connectedHere ?? (pick ? null : (askedPlan ?? (proposed || start ? null : (ownPlan ?? null))));
   const thinks = pick
@@ -540,6 +548,7 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
   const personal = isPersonal(org);
   // Giving a new agent apps is for who edits any agent: anyone else's starts without them (ADR 0085 §5).
   const managesAgents = can(org, "manage_agents");
+  const mail = org?.agentMail;
   const meId = useMeId();
   const dir = useDirectory();
   const create = useCreateAgent(orgId);
@@ -760,6 +769,7 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
         appearance: look,
         ...(from ? { proposal: from.messageId } : {}),
         ...(thinks.autonomy ? { autonomy: thinks.autonomy } : {}),
+        ...(mail && d.email !== null ? { email: d.email } : {}),
       });
       // It exists: leaving the flow from here on asks nothing.
       finishNewAgent();
@@ -775,7 +785,14 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
             joined.map((ch) => ({ channelId: ch.id })),
           ),
         );
-      const grants = Object.fromEntries(granted.map((i) => [`connector:${i.id}`, apps[i.id] as Level]));
+      // Every connected app comes on with it (`createAgent`): a catalog app the card doesn't give goes to none, as the
+      // web's card does, and so does any app the card holds at none (a custom server a proposal listed, turned off).
+      const grants = Object.fromEntries([
+        ...(managesAgents
+          ? items.filter((i) => (i.def && !i.custom) || i.id in apps).map((i) => [`connector:${i.id}`, "none"])
+          : []),
+        ...granted.map((i) => [`connector:${i.id}`, apps[i.id] as Level]),
+      ]) as Record<string, Level>;
       if (Object.keys(grants).length > 0) await savePart(failures, () => saveLevels(api, orgId, agent.id, grants));
       const list = library.data ?? [];
       if (list.length > 0)
@@ -1015,6 +1032,24 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
       placeholder={t("newAgentCard.rolePlaceholder")}
     />
   );
+  // Its own email address (ADR 0333), where the workspace gives agents one.
+  const hasEmail = d.email ?? mail?.newAgents ?? false;
+  const address = hasEmail && handle && mail?.suffix ? `${mailLocalPart(handle)}${mail.suffix}` : null;
+  const emailField = mail ? (
+    <>
+      <View style={styles.gap} />
+      <GroupedList>
+        <GroupedRow
+          icon="mail"
+          label={t("agentEmail.dialog.address")}
+          labelLines={2}
+          {...(address ? { sub: address, subLines: 0 } : {})}
+          toggle={hasEmail}
+          onPress={() => changeCard({ email: !hasEmail })}
+        />
+      </GroupedList>
+    </>
+  ) : null;
   // On the card's step a button brings the field in (`howShown`): what it does, in the bubble, already says the job.
   const how = !howShown({ part, asked: howAsked, instructions }) ? (
     <View style={styles.howAsk}>
@@ -1063,17 +1098,7 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
           target={NEW_AGENT}
           value={choice}
           onChange={(next) => editNewAgent({ aiPick: next, optionsBefore: null })}
-          extras={[
-            {
-              option: {
-                key: CONNECT,
-                label: t("aiAccounts.page.connect"),
-                leading: { kind: "icon", name: "plus" },
-                section: " ",
-              },
-              onPick: connect,
-            },
-          ]}
+          extras={[addAiExtra(t("aiAccounts.page.connect"), connect)]}
         />
       ) : (
         <GroupedList>
@@ -1142,6 +1167,7 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
         {bubble}
         {lookPart}
         {roleField}
+        {emailField}
         {how}
       </>
     ) : (
@@ -1149,6 +1175,7 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
         {bubble}
         {lookPart}
         {roleField}
+        {emailField}
         {uses}
         {how}
         {thinksPart}
@@ -1327,6 +1354,7 @@ export function NewAgentImportPreviewScreen() {
       const counts = reportCounts(report, imp.picks.length);
       // Under Criar agente: its screens go too, without asking.
       finishNewAgent();
+      finishAgentImport();
       successHaptic();
       const first = report.find((i) => i.kind === "agent" && i.targetId === ids[0]);
       toast({

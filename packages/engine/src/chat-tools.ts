@@ -3,20 +3,28 @@ import { and, count, desc, eq, isNull, or, schema, sql } from "@agenteschat/db";
 import { type ArtifactDeps, shareArtifact } from "./artifacts";
 import { recordAudit } from "./audit";
 import { channelNameIs, typedChannelName } from "./channels";
-import { answersAgentsOnly, askerSpeaksIn } from "./consultations";
+import { answersAgentsOnly, answersQuestion, askerSpeaksIn } from "./consultations";
 import { addAgentReaction, isValidReaction, normalizeReaction } from "./context/feedback";
 import { openPersonAgentDm } from "./dms";
 import { publishMessageCreated } from "./events";
 import { cutText, firstName, looseName } from "./format";
+import { talkFileOfRoot } from "./live/conversation";
 import type { GifMedia } from "./media";
 import type { AgentGifPoster } from "./media-tools";
-import { messageLink } from "./message-links";
-import { insertMessage, messageView, unreachedAgents, unreachedNote, unreachedPeople } from "./messages";
+import { describeMessages, messageIdOf, messageLink } from "./message-links";
+import {
+  insertMessage,
+  isThreadArchived,
+  messageView,
+  unreachedAgents,
+  unreachedNote,
+  unreachedPeople,
+} from "./messages";
 import { enqueue } from "./outbox";
 import { runReadOutsideById } from "./outside";
 import { actingRoutineOfCall, personBehindCall, triggerPerson } from "./requester";
 import { isRightHandId } from "./right-hand";
-import { isRoutineRoomKey } from "./routine-brief";
+import { isHiddenRoomKey } from "./routine-brief";
 import { personCanPost } from "./routine-state";
 import type { ArtifactLink } from "./run-tools";
 import { replyThreadOf } from "./runs";
@@ -269,7 +277,7 @@ const SEND_DM_PERSONAL = {
  * the way `share_artifact` does it (the same file when it's visible there, a
  * copy from a DM or a private channel the person is in). The post is an
  * agent message like any reply (same run and hop, so mentions follow the hop
- * limit). Audited. With `gif` (listed when the agent may send GIFs, called for a person or a routine), the same
+ * limit). `reply_to` posts in the thread of a message of that channel. Audited. With `gif` (listed when the agent may send GIFs, called for a person or a routine), the same
  * message carries a GIF, drawn under its text by the apps (ADR 0091 addenda 2026-11-05 and 2026-11-09).
  */
 export function createChatToolSource(deps: {
@@ -284,7 +292,7 @@ export function createChatToolSource(deps: {
     {
       name: POST_MESSAGE_TOOL,
       description:
-        'Post a new message in another channel, e.g. "manda no #geral". `channel`: its name. `move_here`: asked to continue in a channel or out of a thread (its own channel too): your replies and background work go on at its top level, and a line here links there. Files: `artifact_ids`; one from a DM goes as a copy. Only channels the person who asked is in (when nobody asked, yours). Then say where you posted. From a thread, its own channel posts at its top level.',
+        'Post a new message in another channel, e.g. "manda no #geral". `channel`: its name. `move_here`: asked to continue in a channel or out of a thread (its own channel too): your replies and background work go on at its top level, and a line here links there. Files: `artifact_ids`; one from a DM goes as a copy. Only channels the person who asked is in (when nobody asked, yours). Then say where you posted. From a thread, its own channel posts at its top level. `reply_to` (message id/link): its thread.',
       scope: "",
       inputSchema: {
         type: "object",
@@ -292,6 +300,7 @@ export function createChatToolSource(deps: {
           channel: { type: "string", minLength: 1, maxLength: 100 },
           text: { type: "string" },
           move_here: { type: "boolean" },
+          reply_to: { type: "string" },
           artifact_ids: {
             type: "array",
             items: { type: "string", minLength: 36, maxLength: 36 },
@@ -332,7 +341,7 @@ export function createChatToolSource(deps: {
               ),
             );
           // A routine's room is never a place to post in (nor named to anyone).
-          const channel = found && !isRoutineRoomKey(found.dmKey) ? found : undefined;
+          const channel = found && !isHiddenRoomKey(found.dmKey) ? found : undefined;
           const members = channel
             ? await ctx.db
                 .select({ userId: channelMembers.userId, agentId: channelMembers.agentId })
@@ -359,7 +368,32 @@ export function createChatToolSource(deps: {
           if (!here && (await askerSpeaksIn(ctx.db, ctx.orgId, ctx.runId, channel.id))) {
             return { content: askerSpeaksThere(channel.name), isError: true };
           }
-          const moving = input.move_here === true;
+          const ownThread = replyThreadOf(ctx);
+          const inThread = ownThread !== null;
+          let threadId: string | null = null;
+          if (str(input.reply_to).trim()) {
+            if (input.move_here === true)
+              return { content: "Give `reply_to` or `move_here`, not both.", isError: true };
+            const id = messageIdOf(str(input.reply_to), ctx.orgId);
+            const [target] = id ? await describeMessages(ctx.db, ctx.orgId, [id]) : [];
+            if (target?.channelId !== channel.id) {
+              return { content: `\`reply_to\`: no such message in #${channel.name}.`, isError: true };
+            }
+            threadId = target.threadId ?? target.id;
+            if (await isThreadArchived(ctx.db, ctx.orgId, threadId)) {
+              return { content: "That thread is archived: nothing more is posted there.", isError: true };
+            }
+            if (poster && (await talkFileOfRoot(ctx.db, poster, ctx.orgId, channel.id, threadId))) {
+              return {
+                content: "That message is a file: its talk is in the file's comments, not a thread.",
+                isError: true,
+              };
+            }
+          }
+          // Where its reply goes, its conversation's top level or its own thread: the post is that reply, and nothing
+          // moves.
+          const asReply = here && threadId === ownThread;
+          const moving = input.move_here === true && !asReply;
           const [run] = await ctx.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, ctx.runId));
           // A channel that replies in threads keeps a run there (ADR 0214): it never moves to a main timeline. A run
           // under its own first message (ADR 0261) was asked in a main timeline: it moves like one.
@@ -379,10 +413,8 @@ export function createChatToolSource(deps: {
           const keptHere = Boolean(run?.replyInThread) && !(moving && (await underOwnLine()));
           const threadsOnly = keptHere || channel.replyInThreads;
           if (moving && threadsOnly) return { content: threadsOnlyText(keptHere, channel.name), isError: true };
-          const inThread = replyThreadOf(ctx) !== null;
-          const movable = (moving || (here && inThread)) && !threadsOnly && !!run && (await movableRun(ctx.db, run));
           // From a thread of the same channel, a post there is a new message at its top level: what was asked.
-          if (here && !inThread) return { content: SAME_CONVERSATION, isError: true };
+          const movable = (moving || (here && inThread)) && !threadsOnly && !!run && (await movableRun(ctx.db, run));
           if (moving && !movable) {
             return { content: "This work stays where it is: post without `move_here`.", isError: true };
           }
@@ -443,19 +475,30 @@ export function createChatToolSource(deps: {
           const message = await insertMessage(ctx.db, {
             orgId: ctx.orgId,
             channelId: channel.id,
-            threadId: null,
+            threadId,
             author: { type: "agent", agentId: ctx.agentId, runId: ctx.runId, hop: run?.hop ?? 0 },
             body: text,
             meta: {
               ...(files.length > 0 ? { artifacts: files } : {}),
               // Kept as `send_gif` keeps it: no URL, and its title never reaches the model (ADR 0091 §6).
               ...(gif ? { media: gif } : {}),
-              postedFrom: origin(ctx, requester),
+              ...(asReply ? {} : { postedFrom: origin(ctx, requester) }),
               ...(unreached.length > 0 ? { unreachedAgents: unreached } : {}),
               ...(missed.length > 0 ? { unreachedPeople: missed } : {}),
               ...((await runReadOutsideById(ctx.db, ctx.orgId, ctx.runId)) ? { readOutside: true } : {}),
             },
           });
+          if (asReply) {
+            if (deps.pubsub) {
+              const [view] = await withWikiLinks(ctx.db, ctx.orgId, [messageView(message)]);
+              if (view) await publishMessageCreated(deps.pubsub, view, { goesOn: true });
+            }
+            const note = unreachedNote(unreached, `#${channel.name}`, true, missed, routine !== null);
+            return {
+              content: `Posted here as your reply. End your turn without repeating it.${note ? ` ${note}` : ""}`,
+              data: { message: { id: message.id, channelId: channel.id }, repliedHere: text },
+            };
+          }
           await recordAudit(ctx.db, {
             orgId: ctx.orgId,
             actor: { type: "agent", id: ctx.agentId },
@@ -480,7 +523,7 @@ export function createChatToolSource(deps: {
             ? `Your replies land there from now on, at its top level, your background work's updates and report too; the people where you were see a line linking to it. Go on with the work.`
             : "Tell the person it's there.";
           return {
-            content: `Posted in #${channel.name}${gif ? " with a GIF" : ""}${files.length > 0 ? ` with ${files.length} file(s)` : ""}: ${messageLink(ctx.orgId, message)}. ${next}${note ? ` ${note}` : ""}`,
+            content: `Posted in ${threadId ? "that thread of " : ""}#${channel.name}${gif ? " with a GIF" : ""}${files.length > 0 ? ` with ${files.length} file(s)` : ""}: ${messageLink(ctx.orgId, message)}. ${next}${note ? ` ${note}` : ""}`,
             data: { message: { id: message.id, channelId: channel.id } },
           };
         } catch (error) {
@@ -716,7 +759,8 @@ export function createChatToolSource(deps: {
     tools: async (ctx) => {
       const gif = ctx.runId && deps.gif ? await deps.gif.offered(ctx) : false;
       const surface = surfaceOn();
-      const listed = gif ? toolsWithGif : tools;
+      const all = gif ? toolsWithGif : tools;
+      const listed = (await answersQuestion(ctx)) ? all.filter((tool) => tool.name !== POST_MESSAGE_TOOL) : all;
       // The right hand alone may reach a teammate's linked outside chat (ADR 0187 §13), and only while there is one.
       const own =
         surface && (await isRightHandId(ctx.db, ctx.orgId, ctx.agentId))

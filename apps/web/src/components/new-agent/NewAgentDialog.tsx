@@ -44,6 +44,7 @@ import {
   Icon,
   LimitLine,
   limitShown,
+  mailLocalPart,
   OptionList,
   overLimit,
   PixelSky,
@@ -51,6 +52,8 @@ import {
   playAgentReaction,
   prefersReducedMotion,
   randomAppearance,
+  SettingRow,
+  Switch,
   setGaze,
   spriteTone,
   Textarea,
@@ -106,6 +109,7 @@ import {
   takenHandles,
 } from "@/lib/new-agent";
 import { proposedRoutineWhen } from "@/lib/recurrence";
+import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
 import { AgentStage } from "./AgentStage";
 import { AppsPickerDialog } from "./AppsPicker";
@@ -168,6 +172,8 @@ export interface Draft {
   skills: string[] | null;
   /** How it works: its instructions, edited on the card. */
   instructions: string;
+  /** Whether it gets an email address that is on; unset, as the workspace has it for new agents. */
+  email?: boolean;
   /** A proposal's own lines: the channels it joins (ids), the asker's mailboxes at their levels, its routine kept. */
   channels?: string[];
   mail?: Record<string, CardLevel>;
@@ -272,6 +278,8 @@ export function NewAgentDialog({
     aiPick,
   );
   const connectAi = useConnectAi();
+  // Over this form: what is added there thinks for the agent being made.
+  const addAi = () => connectAi?.open({ forNewAgent: true, onAdded: setAiPick });
   // The rows "Quem pensa" shows, for its choice's mark on the stage.
   const aiChoice = useAiChoice(org.id, NEW_AGENT);
   const qc = useQueryClient();
@@ -692,6 +700,7 @@ export function NewAgentDialog({
           consultable: true,
         },
         appearance: draft.look,
+        ...(org.agentMail && draft.email !== undefined ? { email: draft.email } : {}),
         // Made from a proposal: its card is marked created (ADR 0081).
         ...(reviewing && review ? { proposal: review.messageId } : {}),
       });
@@ -720,7 +729,12 @@ export function NewAgentDialog({
       if (managesAgents) {
         const chosen: Record<string, Level> = {};
         for (const item of items) {
-          if (!item.def || item.custom) continue;
+          // A custom server isn't on the card: it keeps the level its proposal gave it, else `createAgent`'s write.
+          if (!item.def || item.custom) {
+            const line = reviewing ? proposed?.access.find((a) => a.connectionId === item.id) : undefined;
+            if (line) chosen[`connector:${item.id}`] = line.level;
+            continue;
+          }
           chosen[`connector:${item.id}`] = draft.apps[item.def.id] ?? "none";
         }
         if (Object.keys(chosen).length > 0) await savePart(failures, () => saveLevels(api, org.id, agent.id, chosen));
@@ -1161,8 +1175,7 @@ export function NewAgentDialog({
           value={brain.choice}
           onChange={setAiPick}
           disabled={busy}
-          // Connect over this form: a plan connected there thinks for the agents the person creates.
-          {...(connectAi ? { onAdd: () => connectAi.open({ forNewAgent: true }) } : {})}
+          {...(connectAi ? { onAdd: addAi } : {})}
         />
       </section>
     ) : staged && !brain.hasAi && !brain.loading ? (
@@ -1171,8 +1184,8 @@ export function NewAgentDialog({
         <span className="nac__noai ac-actline">
           <span className="nac__none">{t("newAgentCard.band.asleep")}</span>
           {connectAi && (
-            <Button size="sm" icon="bolt" onClick={() => connectAi.open({ forNewAgent: true })}>
-              {t("noAi.banner.orgAction")}
+            <Button size="sm" icon="bolt" onClick={addAi}>
+              {t("connectAi.title.any")}
             </Button>
           )}
         </span>
@@ -1413,6 +1426,24 @@ export function NewAgentDialog({
     </Field>
   );
   // Its role (Função, as on its page), one line that wraps when it is long, never cut.
+  const mail = org.agentMail;
+  const emailOn = draft.email ?? mail?.newAgents ?? false;
+  const emailRow = mail && (
+    <SettingRow
+      title={t("agentEmail.dialog.address")}
+      status={
+        emailOn && name && mail.suffix ? (
+          <span className="nac__email">{softBreaks(`${mailLocalPart(handle)}${mail.suffix}`, "@.")}</span>
+        ) : undefined
+      }
+    >
+      <Switch
+        checked={emailOn}
+        aria-label={t("agentEmail.dialog.address")}
+        onCheckedChange={(email) => update({ email })}
+      />
+    </SettingRow>
+  );
   const roleField = (
     <Field label={t("agent.roleLabel")}>
       <Textarea
@@ -1687,6 +1718,7 @@ export function NewAgentDialog({
                         {nameField}
                         {roleField}
                       </div>
+                      {emailRow}
                       {ideasLine}
                       {sel !== "zero" && whatField}
                       {similarLine}
@@ -1736,8 +1768,8 @@ export function NewAgentDialog({
               <span className="nac__foot-left">
                 {discardLink}
                 {!brain.hasAi && connectAi && (
-                  <Button size="sm" icon="bolt" onClick={() => connectAi.open({ forNewAgent: true })}>
-                    {t("noAi.banner.orgAction")}
+                  <Button size="sm" icon="bolt" onClick={addAi}>
+                    {t("connectAi.title.any")}
                   </Button>
                 )}
               </span>

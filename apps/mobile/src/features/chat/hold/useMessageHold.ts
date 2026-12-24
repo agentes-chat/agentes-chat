@@ -7,7 +7,7 @@ import { type PanGestureConfig, usePanGesture } from "react-native-gesture-handl
 import { useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { useScreenReaderOn } from "@/lib/screen-reader";
-import { haptics } from "@/ui";
+import { haptics, holdFree } from "@/ui";
 import { useRowLook } from "../look";
 import { useRowDirectory, useRowMeId } from "../row-data";
 import { useLatest } from "../screen/hooks";
@@ -50,15 +50,7 @@ const PREVIEW_LINES = 8;
  * A finger that moves before the hold fails it at once (the system's own allowance, 10 points), so a scroll and a
  * swipe to answer start as before; the swipe waits for that (`SwipeReply`'s `waitFor`).
  */
-export function useMessageHold({
-  context,
-  mine,
-  enabled,
-}: {
-  context: MessageActionsContext;
-  mine: boolean;
-  enabled: boolean;
-}) {
+export function useMessageHold({ context, mine }: { context: MessageActionsContext; mine: boolean }) {
   const { t } = useTranslation();
   const meId = useRowMeId();
   const dir = useRowDirectory();
@@ -121,10 +113,11 @@ export function useMessageHold({
   });
 
   // One config for the row's life, as the swipe's: a new one on each render sent its settings to the native side again.
-  const on = enabled && !reader;
+  const on = !reader;
   const config = useMemo(
     (): PanGestureConfig => ({
-      enabled: on,
+      // A finger on a control's own hold inside the row (hold to approve) turns it off until it lifts.
+      enabled: on ? holdFree : false,
       activateAfterLongPress: HOLD_DELAY,
       maxPointers: 1,
       onActivate: (e) => {
@@ -161,5 +154,5 @@ export function useMessageHold({
   );
   const gesture = usePanGesture(config);
   const style = useAnimatedStyle(() => ({ opacity: shown.value }));
-  return { rowRef, parts, gesture, style, open: reader && enabled ? lift : undefined };
+  return { rowRef, parts, gesture, style, open: reader ? lift : undefined };
 }

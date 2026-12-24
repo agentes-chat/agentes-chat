@@ -44,7 +44,7 @@ import {
   xcodeFixStage,
 } from "@agenteschat/client/lib/devices";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { computerKind } from "@agenteschat/client/lib/machines";
+import { computerKind, computerShape } from "@agenteschat/client/lib/machines";
 import { DOWNLOAD_URL } from "@agenteschat/i18n/docs";
 import {
   Button,
@@ -52,6 +52,7 @@ import {
   CardHeader,
   ComputerIcon,
   DialogBody,
+  Disclosure,
   Field,
   Icon,
   InfoHint,
@@ -495,7 +496,7 @@ function HostSelect({
       options={hosts.map((h) => ({
         value: h.id,
         label: t(h.status.kind === "offline" ? "devices.host.offline" : "devices.host.online", { name: h.name }),
-        leading: <ComputerIcon kind={computerKind(h.os)} size={16} />,
+        leading: <ComputerIcon kind={computerShape(h)} size={16} />,
         description: computerLine(t, h),
       }))}
     />
@@ -1159,6 +1160,31 @@ export function IphoneFlow({
       <span>{t("devices.iphone.noMacNote")}</span>
     </span>
   );
+  const step = (s: IphoneStep) => (
+    <Step
+      key={s}
+      state={states[s]}
+      title={s === "xcode" && blocked ? t("devices.iphone.xcodeBlockedTitle") : t(`devices.iphone.steps.${s}`)}
+      text={text[s]}
+    >
+      {s === at && (more[s] || stalled || (looking && plugged)) ? (
+        <>
+          {more[s]}
+          {(stalled || (looking && plugged)) && s !== "developerMode" && (
+            <p className="dv-step__stall ac-iconline small" role="status">
+              <Icon name="info" size={14} />
+              <span>{t(`devices.iphone.stall.${s}`, { mac: macName })}</span>
+            </p>
+          )}
+        </>
+      ) : null}
+    </Step>
+  );
+  // Done in a row from the start: folded once there are two. Every step after the first one ahead keeps its place.
+  const first = IPHONE_STEPS.findIndex((s) => states[s] !== "done");
+  const until = first < 0 ? IPHONE_STEPS.length : first;
+  const done = until > 1 ? IPHONE_STEPS.slice(0, until) : [];
+  const ahead = IPHONE_STEPS.slice(done.length);
   return (
     <>
       <DialogBody>
@@ -1176,30 +1202,17 @@ export function IphoneFlow({
                 <span>{t("devices.android.hostOffline", { computer: mac.name })}</span>
               </p>
             ) : (
-              <ol className="dv-steps">
-                {IPHONE_STEPS.map((s) => (
-                  <Step
-                    key={s}
-                    state={states[s]}
-                    title={
-                      s === "xcode" && blocked ? t("devices.iphone.xcodeBlockedTitle") : t(`devices.iphone.steps.${s}`)
-                    }
-                    text={text[s]}
-                  >
-                    {s === at && (more[s] || stalled || (looking && plugged)) ? (
-                      <>
-                        {more[s]}
-                        {(stalled || (looking && plugged)) && s !== "developerMode" && (
-                          <p className="dv-step__stall ac-iconline small" role="status">
-                            <Icon name="info" size={14} />
-                            <span>{t(`devices.iphone.stall.${s}`, { mac: macName })}</span>
-                          </p>
-                        )}
-                      </>
-                    ) : null}
-                  </Step>
-                ))}
-              </ol>
+              <>
+                {/* What is done waits behind one line; the list starts at the step that is up. */}
+                {done.length > 1 && (
+                  <Disclosure summary={t("missions.sessions.done", { count: done.length })}>
+                    <ol className="dv-steps">{done.map(step)}</ol>
+                  </Disclosure>
+                )}
+                <ol className="dv-steps" style={{ counterReset: `dv-step ${done.length}` }}>
+                  {ahead.map(step)}
+                </ol>
+              </>
             )}
             {ready && phone && (
               <p className="setup-progress setup-progress--line ac-iconline" role="status">

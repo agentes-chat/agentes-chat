@@ -6,7 +6,7 @@ import {
   chartTable,
   formatChartValue,
 } from "@agenteschat/client/lib/chart";
-import type { AgentColorName } from "@agenteschat/ui/agent/engine";
+import type { AgentColorName, SkyPair } from "@agenteschat/ui/agent/engine";
 import {
   areaCells,
   areaClip,
@@ -230,7 +230,6 @@ function ChartTable({ spec }: { spec: ChartSpec }) {
   const c = useColors();
   const { t, i18n } = useTranslation();
   const { header, rows } = chartTable(spec, i18n.language, {
-    item: t("mobile.chart.item"),
     share: t("mobile.chart.share"),
   });
   const cell = (text: string): Inline[] => [{ kind: "text", text }];
@@ -619,7 +618,8 @@ export function Line({
   onPick,
 }: {
   spec: ChartSpec;
-  accent: AgentColorName;
+  /** Its agent's color, or a widget's look's tone (ADR 0324). */
+  accent: AgentColorName | SkyPair;
   big: boolean;
   spark?: boolean;
   height?: number;

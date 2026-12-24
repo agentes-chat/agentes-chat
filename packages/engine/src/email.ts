@@ -34,6 +34,7 @@ import {
   EMAIL_PICTURES,
   type EmailArt,
   type EmailDoc,
+  type EmailHelp,
   type EmailLocale,
   type Inline,
   type Look,
@@ -56,7 +57,7 @@ import { withoutTrailingSlashes } from "./url-text";
 import { budgetPercent } from "./usage";
 import { isPersonalWorkspace } from "./workspace-mode";
 
-export { EMAIL_DARK_HEAD, EMAIL_PICTURES, type EmailArt, type EmailLocale } from "./email/layout";
+export { EMAIL_DARK_HEAD, EMAIL_PICTURES, type EmailArt, type EmailHelp, type EmailLocale } from "./email/layout";
 
 const {
   users,
@@ -146,7 +147,7 @@ export type EmailTemplate =
   | { kind: "invite_request"; locale?: EmailLocale; orgName: string; email: string; url: string; personal?: true }
   /**
    * Someone asks to join through the workspace's invitation link (ADR 0068), to its owners and admins at most
-   * once an hour. Approve and Deny open the request in the app: a link in an email never acts by itself, because
+   * once an hour. Approve and Refuse open the request in the app: a link in an email never acts by itself, because
    * mail scanners open every link. The note the person typed never goes out.
    */
   | {
@@ -233,9 +234,17 @@ export type EmailTemplate =
   | { kind: "email_changed"; locale: EmailLocale; email: string; newEmail: string; url: string }
   /**
    * A GitHub account, `login`, was linked to the account at `at` (ISO), shown in the reader's `timeZone`: `url` is "This
-   * wasn't me", a page whose button unlinks it for 7 days (`GITHUB_UNDO_MS`).
+   * wasn't me", a page whose button unlinks it for 7 days (`GITHUB_UNDO_MS`). Or a Google account, `login` its address,
+   * was connected for the person to be known by in meetings.
    */
-  | { kind: "github_linked"; locale: EmailLocale; login: string; at: string; timeZone: string; url: string }
+  | {
+      kind: "github_linked" | "google_linked";
+      locale: EmailLocale;
+      login: string;
+      at: string;
+      timeZone: string;
+      url: string;
+    }
   /**
    * An outside chat surface was linked to the account (ADR 0187): `display` is how the surface shows the sender, `url`
    * the undo page that unlinks it, for 7 days.
@@ -278,7 +287,7 @@ export type EmailTemplate =
    * nothing was linked, and an admin can change it. `url`: the app.
    */
   | ({ kind: "surface_unavailable"; locale: EmailLocale; surface: string; display: string; url: string } & Beside)
-  /** The surface unlinked the account because the sender's identity there changed. `url`: the server, for the pictures. */
+  /** The surface unlinked the account because the sender's identity there changed. `url`: the app's linked accounts. */
   | ({ kind: "surface_unlinked"; locale: EmailLocale; surface: string; display: string; url: string } & Beside)
   /**
    * Double opt-in for the landing page's waiting list, in the language they
@@ -648,9 +657,20 @@ function withoutQuery(url: string): string {
  * One email's content: our words in the subject, preheader, headline and buttons; what people typed or
  * agents wrote only in the body, made inert. `sender`: the self-hosted server's host, or null on agentes.chat.
  */
-function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
+function docOf(t: EmailTemplate, sender: string | null, help?: EmailHelp): EmailDoc {
   const lang = emailLocale(t.locale);
   const w = wordsFor(lang);
+  // Not where the body already says whom to write to (`support`), nor on an invite to an event, which may go outside.
+  const reach =
+    !help || "support" in t || t.kind === "calendar_invite"
+      ? null
+      : help.chat
+        ? help.replies
+          ? w.help.replyOrApp
+          : w.help.app
+        : help.email
+          ? w.help.write(help.email)
+          : null;
   const doc = (
     subject: string,
     preheader: string,
@@ -666,7 +686,7 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
     scene,
     blocks,
     // The logo says who sent it; a self-hosted server also names itself.
-    footer: sender ? [why, w.sentBy(sender)] : [why],
+    footer: [why, ...(reach ? [reach] : []), ...(sender ? [w.sentBy(sender)] : [])],
   });
   const fallback = (url: string): Block => ({ fallback: w.fallback, url });
   switch (t.kind) {
@@ -859,7 +879,7 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         c.preheader,
         c.subject[t.level],
         [
-          { p: c.used(gb(t.usedGb), gb(t.sizeGb), inertText(t.computerName), inertText(t.orgName)) },
+          { p: c.used(gb(t.usedGb), gb(t.sizeGb), inertText(t.computerName)) },
           { p: c.fills },
           ...(t.level === "last" && t.biggerGb ? [{ p: c.bigger(gb(t.biggerGb)) }] : []),
           { button: c.button, url: t.url },
@@ -1000,14 +1020,14 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         return doc(
           c.subjectReset(t.code),
           c.preheader,
-          c.headline,
+          c.headline.reset,
           [{ p: c.reset(org) }, { code: t.code }, { small: help }],
           c.whyReset(org),
         );
       return doc(
         org === null ? c.subjectAccount(t.code) : c.subjectWorkspace(t.code),
         c.preheader,
-        c.headline,
+        org === null ? c.headline.account : c.headline.workspace,
         [{ p: org === null ? c.account(inertText(t.email)) : c.workspace(org) }, { code: t.code }, { small: help }],
         org === null ? c.whyAccount : c.whyWorkspace(org),
       );
@@ -1065,8 +1085,9 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         c.why,
       );
     }
-    case "github_linked": {
-      const c = w.githubLinked;
+    case "github_linked":
+    case "google_linked": {
+      const c = { ...w.githubLinked, ...(t.kind === "google_linked" ? w.googleLinked : {}) };
       const { day, time } = dayAndTime(new Date(t.at), t.timeZone, lang);
       return doc(
         c.subject,
@@ -1135,7 +1156,7 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
       return doc(
         w.joinCode.subject(t.code),
         c.preheader,
-        w.joinCode.headline,
+        c.headline,
         [{ p: c.body(t.surface, inertSender(t.display)) }, { code: t.code }, { small: c.small }],
         c.why(t.surface),
       );
@@ -1163,7 +1184,12 @@ function docOf(t: EmailTemplate, sender: string | null): EmailDoc {
         c.subject(t.surface),
         c.preheader,
         c.headline(t.surface),
-        [{ p: c.body(t.surface, inertSender(t.display)) }, { small: c.small }],
+        [
+          { p: c.body(t.surface, inertSender(t.display)) },
+          { p: c.next },
+          { button: c.button, url: t.url },
+          fallback(t.url),
+        ],
         c.why(t.surface),
         { crew: surfaceCrew(t.assistant), phone: { alt: c.picture, on: false } },
       );
@@ -1432,7 +1458,7 @@ export function renderEmail(
   art: EmailArt = emailArtAt(t.url && URL.canParse(t.url) ? new URL(t.url).origin : ""),
 ) {
   const sender = URL.canParse(art.home) && !isAgentesCloud(art.home) ? new URL(art.home).host : null;
-  const doc = docOf(t, sender);
+  const doc = docOf(t, sender, art.help);
   return { subject: doc.subject, preheader: doc.preheader, ...renderDoc(doc, art) };
 }
 

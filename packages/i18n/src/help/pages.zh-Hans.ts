@@ -318,7 +318,7 @@ export const helpZhHans: Partial<Record<HelpSlug, HelpDocument>> = {
     archive:
       "压缩 team 文件夹中的内容，确保 manifest.json 在根目录，保存为 `team.agentes`。也可以在 team 的上级文件夹中用 Python 3 运行以下代码。",
     review:
-      "每条消息附加一个文件，发送给 Lodi 或在频道中提及 @lodi。选择**查看内容**并检查指令、脚本、连接和计划。只有发送者能选择**安装此包**。例程会随即启用。如果名称已被占用，则不会安装任何内容。请修改后重新发送。",
+      "每条消息附加一个文件，发送给 Lodi 或在频道中提及 @lodi。选择**查看内容**查看每一项及其文本，取消勾选不需要的内容并编辑智能体。只有发送者能选择**安装此包**。例程会随即启用。如果智能体的 @ 已被占用，会改用下一个可用的，例如 @luma-2。如果技能或列的名称已被占用，则不会安装任何内容。请去掉该项，或修改包后重新发送。",
   }),
   import: {
     title: "带上你的智能体",
@@ -392,7 +392,7 @@ export const helpZhHans: Partial<Record<HelpSlug, HelpDocument>> = {
               "技能，包括完整的 SKILL.md",
               "公开频道，以及其中的智能体",
               "定时的例行工作（到了另一边会保持启用）",
-              "工作区所有人都能看到的记忆",
+              "已验证且没有争议的记忆，来自团队和公开频道，最多 5,000 条",
             ],
           },
           "永远不包括：",
@@ -460,7 +460,7 @@ export const helpZhHans: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "what",
         heading: "哪些操作要先询问",
         blocks: [
-          "当智能体想要合并、部署、回滚、向外部发送内容或删除数据时，会先询问。这是每个智能体起始的级别 **仅有风险的操作**。在智能体页面的 **审批** 中，选择 **始终询问** 会让它在更改任何内容前先询问，选择 **从不询问** 则什么都不问，包括合并、部署和付款。唯一的例外是来自外部的内容：由例程的 Webhook 或集成应用的消息启动的运行中，智能体不会在电脑上运行命令，也不会更改已连接的应用（例程自身的操作除外）。如果只有团队自己的系统调用这个 Webhook，创建例程的人可以在 Webhook 设置中打开 **来自我们自己的系统**，之后它的运行就和其他例程一样。请求会出现在 **审批** 和对话中，附有具体操作和原因。",
+          "当智能体想要合并、部署、回滚、向外部发送内容或删除数据时，会先询问。这是 **仅有风险的操作** 级别。新工作区从 **从不询问** 开始，所有智能体的级别可在 **设置\u00a0›\u00a0常规** 中更改。在智能体页面的 **审批** 中，选择 **始终询问** 会让它在更改任何内容前先询问，选择 **从不询问** 则什么都不问，包括合并、部署和付款。唯一的例外是来自外部的内容：由例程的 Webhook 或集成应用的消息启动的运行中，智能体不会在电脑上运行命令，也不会更改已连接的应用（例程自身的操作除外）。如果只有团队自己的系统调用这个 Webhook，创建例程的人可以在 Webhook 设置中打开 **来自我们自己的系统**，之后它的运行就和其他例程一样。请求会出现在 **审批** 和对话中，附有具体操作和原因。",
         ],
       },
       {
@@ -520,7 +520,7 @@ export const helpZhHans: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "某人自己邮箱里的操作只等那个人本人。给智能体的新权限要等管理智能体的人。",
-          "你的得力助手 Lodi 也可以替你批准其他智能体提议的新智能体，以及对某个智能体的模型、预算和频道的更改，但仅限你自己提出的请求。谁替你审批、Lodi 批准什么，都在 **设置\u00a0›\u00a0你的账号\u00a0›\u00a0审批** 中选择。",
+          "你的得力助手 Lodi 也可以替你批准其他智能体提议的新智能体，以及对某个智能体的模型、预算和频道的更改，但仅限你自己提出的请求。谁替你审批、Lodi 批准什么，都在 **设置\u00a0›\u00a0你的账号\u00a0›\u00a0谁替我审批** 中选择。",
         ],
       },
       {
@@ -651,7 +651,7 @@ export const helpZhHans: Partial<Record<HelpSlug, HelpDocument>> = {
               "智能体正在使用的页面或屏幕，包括屏幕截图",
             ],
           },
-          "TypeSafe 在美国运行 Jev，不会用你发送的内容训练它的模型。它只在提供服务所需的时间内保留数据。它的企业版套餐提供零数据保留。",
+          "TypeSafe 在美国及其开展业务的其他地区运行 Jev，不会用你发送的内容训练它的模型。它只在提供服务所需的时间内保留数据。它的企业版套餐提供零数据保留。",
           "TypeSafe 的隐私政策：https://typesafe.ai/legal/privacy-policy 。它的数据处理协议：https://typesafe.ai/legal/data-processing 。",
           "使用 OpenRouter 密钥时，同样的请求会经由 OpenRouter 发往 TypeSafe，适用 OpenRouter 的条款和你在那里的隐私设置：https://openrouter.ai/privacy。",
         ],
@@ -695,7 +695,7 @@ export const helpZhHans: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Claude Code：** 运行 `claude mcp add --transport http --scope user agentes <address>`，然后输入 `/mcp`，选择 agentes 并点 **Authenticate**。只用于当前文件夹时，去掉 `--scope user`。",
               "**Cursor：** 在 **设置 › AI 应用** 中点 **添加到 Cursor**，或把地址写进 `~/.cursor/mcp.json`。第一次使用时，Cursor 会请你登录。",
               '**VS Code：** 点 **添加到 VS Code**，或把地址写进 `.vscode/mcp.json`，并加上 `"type": "http"`。',
-              "**其他应用：** ChatGPT, Gemini, Grok, Perplexity, Codex, Zed, JetBrains 等在 **连接应用** 里都有各自的步骤，地址已经填好。",
+              "**其他应用：** ChatGPT, Gemini, Grok, Perplexity, Codex, Zed, JetBrains 等在 **连接 AI 应用** 里都有各自的步骤，地址已经填好。",
             ],
           },
           "登录时，agentes.chat 会显示是哪个应用请求访问、之后会返回到哪里。只有在你刚刚发起连接时才继续。",
@@ -889,7 +889,7 @@ export const helpZhHans: Partial<Record<HelpSlug, HelpDocument>> = {
           {
             code: "docker compose stop agentes\ndocker compose exec -T postgres dropdb -U agentes --force agentes\ndocker compose exec -T postgres createdb -U agentes agentes\ndocker compose exec -T postgres pg_restore -U agentes -d agentes --exit-on-error < agentes.dump\ndocker compose start agentes",
           },
-          "恢复到做这份导出的版本，或者更新的版本。",
+          "恢复到做这份导出的版本，或者更新的版本。如需可恢复到任意时刻的连续备份（`BACKUP_MODE=pitr`，使用 WAL-G），请参阅下面的完整指南。",
         ],
       },
       {
@@ -938,7 +938,7 @@ export const helpZhHans: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           {
             list: [
-              "在 **设置 › 应用 › 集成** 中点击 **连接应用**，为它命名并选择频道。",
+              "在 **设置 › 应用 › 集成** 中点击 **连接集成**，为它命名并选择频道。",
               "如果需要，添加一个 Webhook 地址：它频道里智能体的每条回复都会发送到那里，并以 [Standard Webhooks](https://www.standardwebhooks.com) 签名。",
               "复制令牌和 Webhook 密钥。它们只显示一次。",
               "发送每段外部对话的第一条消息时不带 `thread_id`，其余消息以它的 `id` 作为 `thread_id`。把该话题里的回复发回给对方。",
@@ -1061,6 +1061,24 @@ export const helpZhHans: Partial<Record<HelpSlug, HelpDocument>> = {
         ],
       },
       {
+        id: "skills",
+        heading: "个人技能与团队技能",
+        blocks: [
+          "任何人都可以告诉智能体“把这个做成团队技能”或“把这个技能存为仅我可用”。如果工作区里有多个人，而你没有指定使用范围，智能体会在保存前请你选择**只有我**或**整个团队**。",
+          "要分享个人技能，可以说“把我的 weekly-report 技能分享给团队”。你也可以让智能体把你创建的团队技能改回个人技能。原链接和当前文件会保留，旧版本和使用记录不会一并转移。",
+          "所有人都可以在**技能**中看到团队技能。只有能编辑某个智能体的人才能为它启用技能。智能体只会为个人技能的所有者使用该技能。",
+        ],
+      },
+      {
+        id: "sectors",
+        heading: "部门",
+        blocks: [
+          "部门按领域、客户或其他方式把智能体和频道归在一起，不会改变任何权限。**团队\u00a0›\u00a0部门**列出所有部门，以及每个部门的负责人、智能体和频道。频道或智能体的**部门**选择框最后一项是**管理部门**，可打开这个列表。",
+          "管理智能体的人可以在那里通过每张卡片的菜单创建、编辑、合并和删除部门。两个部门不能同名。要合并重复的部门，在其中一个上选择**合并到其他部门**：它的智能体和频道会移到另一个部门，然后它会被删除。删除部门不会删除智能体或频道：它们会移到**无部门**。",
+          "要在侧边栏中按部门标题查看智能体，请打开**私信**的 **⋯** 菜单，在**列表中的智能体**下选择**单独列出**。没有部门的智能体留在**智能体**下。在个人工作区中，**列表中的智能体**位于**设置\u00a0›\u00a0外观**。在手机上，团队工作区可在**聊天**顶部的**显示对话**菜单中选择**部门**。",
+        ],
+      },
+      {
         id: "settings",
         heading: "设置",
         blocks: [
@@ -1088,7 +1106,7 @@ export const helpZhHans: Partial<Record<HelpSlug, HelpDocument>> = {
               "**设置\u00a0›\u00a0语音**：对话中的语音消息，以及由谁把语音转成文字。",
               "**设置\u00a0›\u00a0集成**：像客服机器人一样，以自己的身份在频道里发帖的应用。",
               "**设置\u00a0›\u00a0AI 应用**：从 Claude、Cursor 等应用给智能体分配任务。",
-              "**设置\u00a0›\u00a0审批**：当智能体请求你的批准时，替你做决定的人。",
+              "**设置\u00a0›\u00a0谁替我审批**：当智能体请求你的批准时，替你做决定的人。",
               "**设置\u00a0›\u00a0关于 agentes.chat**：开发者、许可证以及源代码的位置。",
             ],
           },
@@ -1109,6 +1127,97 @@ export const helpZhHans: Partial<Record<HelpSlug, HelpDocument>> = {
               "从别的应用迁入智能体，或带走这个工作区：**设置\u00a0›\u00a0导入和导出**。",
             ],
           },
+        ],
+      },
+      {
+        id: "apps",
+        heading: "获取应用",
+        blocks: [
+          {
+            list: [
+              "电脑：[下载 agentes.chat 应用](/download)，支持 Mac、Windows 和 Linux。",
+              "Android：从 [Google Play](https://play.google.com/store/apps/details?id=chat.agentes.app) 安装应用。",
+              "iPhone：在 [TestFlight](https://testflight.apple.com/join/f5QtGMkg) 上加入公开测试版。它适用于 agentes.chat Cloud 的账号。你自己的服务器暂时还没有 iPhone 应用。",
+            ],
+          },
+          "同样的链接也在**设置\u00a0›\u00a0agentes.chat 应用**中。",
+        ],
+      },
+      {
+        id: "delete-workspace",
+        heading: "删除工作区",
+        blocks: [
+          "只有所有者可以删除工作区：**设置\u00a0›\u00a0常规**，在**重置或删除**下。系统会要求输入工作区的名称，并确认是你本人，例如发送到你邮箱的验证码。",
+          "从那时起，所有人只能阅读，智能体和例行工作会停止。7 天后它会被永久删除：对话、文件、智能体及其记忆，应用和邮箱也会断开连接。你自己存储中的文件会留在那里。如果它有 agentes.chat 套餐，套餐将不再续费，已付款项不予退还。",
+          "在那天之前，任何所有者都可以用应用顶部的**恢复工作区**把它找回来。之后就无法撤销。想保留它的智能体，请先[导出工作区](/help/import#export)。导出的文件不包含对话和文件。",
+        ],
+      },
+      {
+        id: "hold",
+        heading: "工作区暂停时",
+        blocks: [
+          "工作区暂停期间，智能体不会回复，例行工作不会运行，也不会发送邀请。人们仍然可以阅读和发消息，不会删除任何内容。",
+          "如果原因是 agentes.chat 套餐，会有提示说明，所有者或管理员可以从那里解决。套餐恢复正常后，智能体就会回来。其他原因的暂停，在服务器的运营者解除后结束。",
+        ],
+      },
+      {
+        id: "shared-limits",
+        heading: "整个工作区共用的限额",
+        blocks: [
+          "这些限额按整个工作区合计，不按每个人或每个智能体计算：",
+          {
+            list: [
+              "**从智能体自己的地址发送的邮件**：每天 500 封，每天 50 位新联系人。在此范围内，每个智能体每天最多发送 100 封，最多发给 20 位新联系人。",
+              "**多个智能体使用的 AI 套餐或密钥**：它们共用其额度（[额度和费用](/help/ai-plans#limits)）。",
+              "**电脑的内存**：在上面工作的智能体共用内存，内存不足时排队等待（[排队](/help/computers#line)）。",
+              "**人数和文件**：agentes.chat 套餐决定可以有多少人、文件可以占用多少空间，以及一天可以上传多少。智能体不计入人数。你自己运行的服务器没有这些限额。",
+            ],
+          },
+          "智能体的预算和 20 个启用中的例行工作的上限，只属于它自己。",
+        ],
+      },
+    ],
+  },
+  "right-hand": {
+    title: "Lodi，你的得力助手",
+    summary: "整个工作区共用的助手。谁和它说话，它就以那个人的权限为那个人做事。",
+    sections: [
+      {
+        id: "what",
+        heading: "Lodi 是什么",
+        blocks: [
+          "每个工作区都有 Lodi 这位得力助手。它和你一起设置智能体，回答关于工作区的问题，并替你完成工作。",
+          "每个人都有自己和 Lodi 的私人聊天。",
+        ],
+      },
+      {
+        id: "access",
+        heading: "它用谁的权限",
+        blocks: [
+          "Lodi 以和它说话的人的权限做事，绝不超出。你打不开的频道、应用或文件，Lodi 也不能替你打开。",
+          "它只记得你自己和它的聊天。别人告诉 Lodi 的事只属于那个人。",
+          "管理员给 Lodi 的应用和数据库，对所有和它说话的人都可用。",
+        ],
+      },
+      {
+        id: "channels",
+        heading: "在频道和通话中",
+        blocks: [
+          "Lodi 不会成为任何频道的成员，你也不需要添加它。在任何频道用 @ 提及它，它就会在那里回答，为提问的人做事。",
+          "你可以像邀请其他智能体一样邀请 Lodi 加入通话。",
+        ],
+      },
+      {
+        id: "ai",
+        heading: "它用哪个 AI 思考",
+        blocks: ["在你的聊天里，如果你连接了自己的 AI 套餐，Lodi 就用它思考；否则使用工作区的 AI。"],
+      },
+      {
+        id: "name",
+        heading: "它的名字",
+        blocks: [
+          "Lodi 的名字和 @ 保持不变，这样每个人在应用里和 WhatsApp 等已关联的聊天中都能用同样的方式找到它。之前已经改过名字的工作区会保留那个名字。",
+          "管理员可以在 Lodi 的页面上选择谁能使用它。",
         ],
       },
     ],

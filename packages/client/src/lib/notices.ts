@@ -30,6 +30,8 @@ export const NOTICE_KINDS = [
   "first_delivery",
   "code_session",
   "video_result",
+  "coding_session",
+  "call_ask",
 ] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
@@ -65,6 +67,10 @@ export const AGENT_ONLY_NOTICES: ReadonlySet<string> = new Set<NoticeKind>([
   "first_delivery",
   // A clip it started ended (ADR 0293): the clip posts by itself; a failure, the agent tells.
   "video_result",
+  // A coding session it wrote to ended its turn (ADR 0320): the agent tells what came of it.
+  "coding_session",
+  // Work asked out loud in a call (ADR 0298): people heard the ask, and hear the answer.
+  "call_ask",
 ]);
 
 /** A message that is a notice only its agent reads: left out of the conversation. */
@@ -132,10 +138,16 @@ export function joinLineOf(meta: Meta): JoinLine | null {
 }
 
 /** What the server posts in its own words, whoever is stored as its author: the workspace speaking, not a voice. */
-const SYSTEM_BODIES: ReadonlySet<unknown> = new Set(["call_recap", "call_voice_capped"]);
+const SYSTEM_BODIES: ReadonlySet<unknown> = new Set([
+  "call_recap",
+  "call_recording",
+  "call_meeting",
+  "meeting_invite",
+  "call_voice_capped",
+]);
 
 /**
- * A line the workspace posts itself (a call's recap, the month's voice time used up): drawn with no sender, no face,
+ * A line the workspace posts itself (a call's recap or recording, the month's voice time used up): drawn with no sender, no face,
  * name or time header, its time in the line or card. The author it is stored with stays for data and audit.
  */
 export const isSystemLine = (meta: Meta) => SYSTEM_BODIES.has(meta?.bodyCode);
@@ -331,6 +343,8 @@ export function noticeView(
     case "run_stopped":
     case "first_delivery":
     case "video_result":
+    case "coding_session":
+    case "call_ask":
       return line("chat.notice.other", { name: names.author });
     default:
       kind satisfies never;

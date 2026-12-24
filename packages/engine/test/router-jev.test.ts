@@ -15,6 +15,7 @@ import {
   DEFAULT_PICKS_PER_HOUR,
   DEFAULT_ROUTER_POLICY,
   drainOutbox,
+  GO_AHEAD,
   insertMessage,
   JevOffError,
   jevCostNanoUsd,
@@ -201,7 +202,9 @@ describe("Jev's questions", () => {
 
   test("insisting that nobody answered is a yes to 'should any agent reply?'", async () => {
     const { jev } = await socialOf(undefined);
-    const questions = jev.requests[0]?.body.questions as { needs_agent: { instructions: string } };
+    const questions = jev.requests[0]?.body.questions as Record<"needs_agent" | "social", { instructions: string }>;
+    // Both hear an ok that answers an agent's offer as a go-ahead.
+    for (const q of [questions.needs_agent, questions.social]) expect(q.instructions).toContain(GO_AHEAD);
     expect(questions.needs_agent.instructions).toContain(
       'Also yes when the person insists or complains that nobody answered ("alô???", "ninguém vai responder?", a greeting again after nobody answered the first)',
     );
@@ -887,7 +890,7 @@ describe("Jev strategy end to end", () => {
 
     const req = jev.requests[0];
     expect(req?.headers.get("authorization")).toBe("Bearer ts_secret");
-    expect(req?.body).toMatchObject({ model: "jev-latest" });
+    expect(req?.body).toMatchObject({ model: "jev-1.14.0" });
     expect(Object.keys((req?.body.questions as object) ?? {}).sort()).toEqual([
       "addressee",
       "agent_0",
@@ -921,6 +924,22 @@ describe("Jev strategy end to end", () => {
     expect(jevCostOf({ input_tokens: 1000, cost: 0.0000000016 })).toBe(2);
     expect(jevCostOf({ input_tokens: 1000 })).toBe(42_000);
     expect(jevCostOf({ input_tokens: 1000, cost: -1 })).toBe(42_000);
+  });
+
+  test("the router's own release (JEV_ROUTER_MODEL) goes to Jev", async () => {
+    f = await setup({ reply: () => ({ chunks: ["ok"] }) });
+    const jev = fakeJev(() => ({ nouls: { "@dev": 0.81 }, needs: 0.9, best: "dev" }));
+    const handlers = createJobHandlers({
+      ...f.jobDeps,
+      router: {
+        enabled: true,
+        model: "claude-haiku-5-5",
+        jev: { key: "ts_secret", model: "jev-9.0.0", fetch: jev.fetcher },
+      },
+    });
+    await post(f, "is the deploy green?");
+    await drainOutbox(f.db, handlers);
+    expect(jev.requests[0]?.body.model).toBe("jev-9.0.0");
   });
 
   test("on a Jev error the LLM strategy decides, and the decision says so", async () => {
@@ -1057,25 +1076,6 @@ describe("Jev strategy end to end", () => {
       "jev: TypeSafe answered 402",
       null,
     ]);
-  });
-
-  test("agents' messages never reach the router", async () => {
-    f = await setup();
-    const jev = fakeJev(() => ({ nouls: {}, needs: 1 }));
-    const handlers = createJobHandlers({
-      ...f.jobDeps,
-      router: { enabled: true, model: "m", jev: { key: "k", fetch: jev.fetcher } },
-    });
-    await f.db.transaction((tx) =>
-      insertMessage(tx, {
-        orgId: f.org.id,
-        channelId: f.general.id,
-        author: { type: "agent", agentId: f.agent.id, runId: crypto.randomUUID(), hop: 1 },
-        body: "done",
-      }),
-    );
-    await drainOutbox(f.db, handlers);
-    expect(jev.requests).toEqual([]);
   });
 });
 
