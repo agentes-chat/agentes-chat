@@ -1,12 +1,12 @@
 import { createMemoryPubSub } from "@agenteschat/adapters";
 import { and, eq, inArray, isNull, schema } from "@agenteschat/db";
 import { LOCALE_CODES } from "@agenteschat/i18n/locale";
+import { ownDomainAllowed } from "../agent-mail/addresses";
 import {
   addOwnDomain,
   checkNewDomain,
   checkOwnDomain,
   getOwnDomain,
-  ownDomainAllowed,
   removeOwnDomain,
   setOwnDomainInUse,
 } from "../agent-mail/domains";
@@ -665,6 +665,7 @@ const emailDomainAction: WorkspaceAction = {
   mode: "now",
   cardOps: ["remove"],
   needs: "configure",
+  here: ownDomainAllowed,
   async look(ctx, person, input) {
     if (input.op !== "show" && input.op !== "check") return null;
     const own = await getOwnDomain(ctx.db, person, ctx.orgId);

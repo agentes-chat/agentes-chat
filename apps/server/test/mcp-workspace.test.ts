@@ -427,7 +427,7 @@ test("a member without the right gets the app's own refusal from each tool", asy
 test("the agents' own email domain: added with its records, checked, used, removed only when confirmed", async () => {
   const { app } = await start();
   const domain = (op: string, extra: Record<string, unknown> = {}) =>
-    act(app.access, "workspace_admin", "set_email_domain", { op, ...extra }, { idempotency_key: `domain-${op}` });
+    act(app.access, "workspace_admin", "email_domain", { op, ...extra }, { idempotency_key: `domain-${op}` });
   expect((await domain("add", { domain: "example.org" })).ok).toBe(false);
   const ms = createFakeMillionSend();
   setAgentMailServer(ms.mail, null, { orgs: null, appHost: "chat.example.net", dns: ms.resolver });
@@ -442,7 +442,7 @@ test("the agents' own email domain: added with its records, checked, used, remov
     expect((await domain("use")).ok).toBe(true);
     expect(JSON.stringify(await read(app.access, "email_domain"))).toContain('"inUse":true');
     expect((await domain("remove")).text).toContain("confirm");
-    const gone = await act(app.access, "workspace_admin", "set_email_domain", { op: "remove" }, { confirm: true });
+    const gone = await act(app.access, "workspace_admin", "email_domain", { op: "remove" }, { confirm: true });
     expect(gone.ok).toBe(true);
     expect(await t.db.$count(schema.agentMailDomains)).toBe(0);
   } finally {

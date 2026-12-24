@@ -61,6 +61,12 @@ export const agentMailServer = () => running;
 export const agentMailFor = (orgId: string): AgentMail | null =>
   running && (!running.onlyOrgs || running.onlyOrgs.includes(orgId)) ? running.mail : null;
 
+/** Whether a workspace may put its agents' addresses on a domain of its own. */
+export function ownDomainAllowed(orgId: string): boolean {
+  const own = agentMailFor(orgId) && running?.own;
+  return Boolean(own && (!own.orgs || own.orgs.includes(orgId)));
+}
+
 const provisionJob = ({ id, address, attempt }: Pick<AgentAddress, "id" | "address" | "attempt">): EnqueueInput => ({
   // No workspace's job: a reset or a purge would drop it with the inbox half made.
   orgId: null,
@@ -167,6 +173,22 @@ const liveAgent = async (tx: Executor, agent: { id: string; orgId: string }) => 
     .for("no key update");
   return live ?? null;
 };
+
+/**
+ * The workspace's agents that match, held like one (`liveAgent`), after what giving any of them an address locks: a move
+ * under way ends first, so the addresses read or changed from here on are all there are.
+ */
+export async function holdAgents(tx: Executor, orgId: string, which?: SQL): Promise<void> {
+  await workspaceMailSlug(tx, orgId);
+  await heldDomain(tx, orgId);
+  await tx
+    .select({ id: agents.id })
+    .from(agents)
+    .where(and(eq(agents.orgId, orgId), isNull(agents.deletedAt), which))
+    // Two of these at once take them in one order.
+    .orderBy(agents.id)
+    .for("no key update");
+}
 
 /** Every address of the agent, held. */
 const heldAddresses = (tx: Executor, agent: { id: string; orgId: string }) =>
@@ -317,18 +339,21 @@ export async function setAddressEnabled(
   });
 }
 
-/** Who may write to an agent, on every address it has; the caller checked who asks and what `writerRules` holds. */
+/**
+ * Who may write to an agent, on every address it has; what is left out stays. The caller checked who asks and what
+ * `writerRules` holds.
+ */
 export async function setAddressWriters(
   db: Database,
   agent: { id: string; orgId: string },
-  { writers, writerRules }: Pick<AgentAddress, "writers" | "writerRules">,
+  { writers, writerRules }: Partial<Pick<AgentAddress, "writers" | "writerRules">>,
 ): Promise<AgentAddress | null> {
   return db.transaction(async (tx) => {
     // A move under way copies these to an address this update would not see.
     if (!(await liveAgent(tx, agent))) return null;
     const rows = await tx
       .update(agentAddresses)
-      .set({ writers, writerRules })
+      .set({ writers, writerRules, updatedAt: new Date() })
       .where(and(eq(agentAddresses.agentId, agent.id), eq(agentAddresses.orgId, agent.orgId)))
       .returning();
     return rows.find((row) => row.isCurrent) ?? null;

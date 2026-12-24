@@ -34,6 +34,7 @@ import {
   agentMailServer,
   FIRST_ID,
   type OwnDomains,
+  ownDomainAllowed,
   releaseAddresses,
   releasing,
   settleAddress,
@@ -106,12 +107,6 @@ export interface OwnDomain {
   checkedAt: Date | null;
   /** When a pending one is given up. */
   expiresAt: Date | null;
-}
-
-/** Whether a workspace may put its agents' addresses on a domain of its own. */
-export function ownDomainAllowed(orgId: string): boolean {
-  const own = agentMailFor(orgId) && agentMailServer()?.own;
-  return Boolean(own && (!own.orgs || own.orgs.includes(orgId)));
 }
 
 /** Whether emails from an address wait: it is on an own domain whose records are gone. Receiving goes on. */

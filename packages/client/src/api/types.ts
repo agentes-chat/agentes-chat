@@ -650,9 +650,14 @@ export interface OrgSummary {
 export interface OrgAgentMail {
   /** The server's domain for addresses, `agents.example.com`. */
   domain: string;
-  /** `@acme.agents.example.com`; null until its first agent has an address. */
+  /**
+   * What a new agent's address ends with: `@acme.agents.example.com`, or the workspace's own domain while its agents are
+   * on it. Null until its first agent has an address.
+   */
   suffix: string | null;
   newAgents: boolean;
+  /** The workspace may put its agents' addresses on a domain of its own (`emailDomain`); false: don't offer it. */
+  ownDomain: boolean;
 }
 
 /** Who a workspace is for (ADR 0159): the server's `WORKSPACE_MODES`. */
@@ -11013,6 +11018,25 @@ export type AgentEmailState = "creating" | "on" | "off" | "failed";
 export type AgentEmailWriters = "anyone" | "team" | "list";
 export type AgentEmailFilter = "all" | "waiting" | "held";
 
+/**
+ * How the whole workspace's emails fare, on each read of its agents' email; absent from a server that doesn't count
+ * them. `warning`: too many come back or are marked as spam. `paused`: so many that no agent here sends until
+ * `resumesAt`; receiving goes on.
+ */
+export interface AgentEmailHealth {
+  status: "ok" | "warning" | "paused";
+  /** What it is about; null while all is well. The numbers are this one's, 0 for null. */
+  metric: "bounce" | "complaint" | null;
+  /** Shares, like `limit`: 0.05 is 5%. */
+  rate: number;
+  /** The line it is past: the warning's, or the pause's. */
+  limit: number;
+  /** The emails the rate is of. */
+  sent: number;
+  /** When sending comes back if nothing else goes wrong; null unless paused. */
+  resumesAt: string | null;
+}
+
 /** One conversation of an agent's email. */
 export interface AgentEmailThread {
   id: string;
@@ -11046,6 +11070,7 @@ export interface AgentEmailPage {
   nextCursor: string | null;
   /** Why it answers nobody outside now: its AI plan answers only some people, or work here is paused. */
   notice: "plan" | "workspace_paused" | null;
+  health?: AgentEmailHealth;
 }
 
 export interface AgentEmailItem {
@@ -11081,12 +11106,14 @@ export interface AgentEmailSettings {
   writers: AgentEmailWriters;
   /** Addresses and `@domains`, lowercased. */
   writerRules: string[];
+  health?: AgentEmailHealth;
 }
 
 /** What is left out stays. */
 export type AgentEmailInput = Partial<Pick<AgentEmailSettings, "enabled" | "writers" | "writerRules">>;
 
-export interface WorkspaceEmail extends OrgAgentMail {
+export interface WorkspaceEmail extends Omit<OrgAgentMail, "ownDomain"> {
+  health?: AgentEmailHealth;
   agents: { agentId: string; address: string | null; enabled: boolean; state: AgentEmailState }[];
 }
 

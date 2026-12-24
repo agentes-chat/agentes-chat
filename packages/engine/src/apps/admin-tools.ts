@@ -134,7 +134,7 @@ const ACTIONS = [
   "credential_rotate",
   "credential_default",
   "credential_check",
-  "set_email_domain",
+  "email_domain",
 ] as const;
 
 /** What creates something new each time, or hands out a new secret: refused without an idempotency key. */
@@ -904,7 +904,7 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
                 check: await checkCredential(deps.db, gateway, p.userId, p.orgId, credential()),
               };
             }
-            case "set_email_domain":
+            case "email_domain":
               switch (needArgs(args, a, "op").op) {
                 case "add":
                   return data(await addOwnDomain(deps.db, p.userId, p.orgId, needArgs(args, a, "domain").domain));

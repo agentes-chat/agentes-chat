@@ -24,10 +24,18 @@ import { pgSafeText } from "../format";
 import { normalizeAddressRule, oneLine } from "../mail/text";
 import { escapeLike } from "../notifications";
 import { micros, olderThan, UuidCursor } from "../operator-paging";
-import { agentEmailSuffix, type Membership, requirePermission } from "../organizations";
+import { agentEmailSuffix, type Membership, newAgentsDomain, requirePermission } from "../organizations";
 import { isRightHand, rightHandPlanRefusal, thinkingAgent } from "../right-hand";
 import { standingRefusal } from "../standing";
-import { type AgentAddress, addressForNewAgent, agentMailFor, provisionAgain, setAddressEnabled } from "./addresses";
+import {
+  type AgentAddress,
+  addressForNewAgent,
+  agentMailFor,
+  holdAgents,
+  provisionAgain,
+  setAddressEnabled,
+  setAddressWriters,
+} from "./addresses";
 
 /**
  * What people see and set of the agents' own email (ADR 0333), one check for every way in: the app's routes, `/mcp`
@@ -35,7 +43,8 @@ import { type AgentAddress, addressForNewAgent, agentMailFor, provisionAgain, se
  * there, so whoever may only talk to the agent sees its address and nothing else.
  */
 
-const { agentAddresses, agentMailItems, agentMailThreads, agents, approvals, organizationSettings } = schema;
+const { agentAddresses, agentMailDomains, agentMailItems, agentMailThreads, agents, approvals, organizationSettings } =
+  schema;
 
 export const AGENT_EMAIL_WRITERS = ["anyone", "team", "list"] as const;
 export type AgentEmailWriters = (typeof AGENT_EMAIL_WRITERS)[number];
@@ -354,10 +363,15 @@ const settingsOf = (row: AgentAddress | null, newAgents: boolean): AgentEmailSet
 
 const workspaceSettings = async (db: Executor, orgId: string) => {
   const [row] = await db
-    .select({ slug: organizationSettings.mailSlug, newAgents: organizationSettings.mailNewAgents })
+    .select({
+      slug: organizationSettings.mailSlug,
+      newAgents: organizationSettings.mailNewAgents,
+      own: agentMailDomains.domain,
+    })
     .from(organizationSettings)
+    .leftJoin(agentMailDomains, newAgentsDomain)
     .where(eq(organizationSettings.orgId, orgId));
-  return { slug: row?.slug ?? null, newAgents: row?.newAgents ?? true };
+  return { slug: row?.slug ?? null, own: row?.own ?? null, newAgents: row?.newAgents ?? true };
 };
 
 const currentOf = async (db: Executor, orgId: string, agentId: string) =>
@@ -394,14 +408,13 @@ function writerRulesOf(raw: string[]): string[] {
 }
 
 /**
- * Turns the email of the workspace's agents on or off (`which`: some of them; archived ones too) at every address each
- * ever had: an old one that still answers is as much its email as the one it writes from. On, one whose inbox was never
- * made or failed is tried again. The caller checked who asks. `moved`: whose current address changed; `given`: who had
+ * `setAddressEnabled` for many of the workspace's agents in a few statements (`which`: some of them; archived ones too):
+ * at every address each has, since an old one that still answers is as much its email as the one it writes from. The caller checked who asks. `moved`: whose current address changed; `given`: who had
  * no address yet.
  */
 async function switchEmails(tx: Database, orgId: string, enabled: boolean, which?: SQL) {
+  await holdAgents(tx, orgId, which);
   const theirs = and(eq(agents.orgId, orgId), isNull(agents.deletedAt), which);
-  // Read before the update: an address the sweep gives in between is either in that update or found below.
   const none = await tx
     .select({ id: agents.id })
     .from(agents)
@@ -449,16 +462,13 @@ export async function updateAgentEmail(
     ...(input.writers !== undefined ? { writers: input.writers } : {}),
     ...(input.writerRules !== undefined ? { writerRules: writerRulesOf(input.writerRules) } : {}),
   };
+  const agent = { id: agentId, orgId };
   const saved = await db.transaction(async (raw) => {
     const tx = raw as unknown as Database;
-    if (input.enabled !== undefined) await switchEmails(tx, orgId, input.enabled, eq(agents.id, agentId));
+    if (input.enabled !== undefined) await setAddressEnabled(tx, agent, input.enabled);
     // Its rules need an address to be kept on: the one the sweep would give it later.
-    else if (!(await currentOf(tx, orgId, agentId))) await addressForNewAgent(tx, { id: agentId, orgId });
-    if (Object.keys(writers).length > 0)
-      await tx
-        .update(agentAddresses)
-        .set({ ...writers, updatedAt: new Date() })
-        .where(and(eq(agentAddresses.orgId, orgId), eq(agentAddresses.agentId, agentId)));
+    else if (!(await currentOf(tx, orgId, agentId))) await addressForNewAgent(tx, agent);
+    if (Object.keys(writers).length > 0) await setAddressWriters(tx, agent, writers);
     await recordAudit(tx, {
       orgId,
       actor: { type: "person", id: actorId },
@@ -519,13 +529,13 @@ export async function emailSwitches(db: Executor, orgId: string, agentIds: strin
 export async function getWorkspaceEmail(db: Database, actorId: string, orgId: string): Promise<WorkspaceEmail> {
   const membership = await requirePermission(db, actorId, orgId, "configure");
   const { domain } = requireAgentMail(orgId);
-  const [{ slug, newAgents }, rows] = await Promise.all([
+  const [{ slug, own, newAgents }, rows] = await Promise.all([
     workspaceSettings(db, orgId),
     addressedAgents(db, orgId, actorId, membership),
   ]);
   return {
     domain,
-    suffix: agentEmailSuffix(domain, slug),
+    suffix: agentEmailSuffix(domain, slug, own),
     newAgents,
     agents: rows.map(({ agent, row }) => ({
       agentId: agent.id,

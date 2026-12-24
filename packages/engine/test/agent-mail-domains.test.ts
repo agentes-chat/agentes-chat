@@ -7,6 +7,7 @@ import {
   AGENT_MAIL_RELEASE_JOB,
   addOwnDomain,
   addressForNewAgent,
+  agentEmails,
   checkDomain,
   checkNewDomain,
   checkOwnDomain,
@@ -17,8 +18,10 @@ import {
   deleteAgent,
   drainOutbox,
   getOwnDomain,
+  getWorkspaceEmail,
   giveAddress,
   isGoneThread,
+  listMemberships,
   moveAgents,
   type OwnDomain,
   ownDomainAllowed,
@@ -34,6 +37,8 @@ import {
   setAddressWriters,
   setAgentMailServer,
   setOwnDomainInUse,
+  updateAgentEmail,
+  updateWorkspaceEmail,
 } from "../src";
 import { addUser, type Fixture, setup } from "./fixtures";
 
@@ -808,6 +813,60 @@ describe("the agents' addresses", () => {
     expect(written).toBeGreaterThan(held ?? 0);
   });
 
+  test("the app's switches and lists reach every address too, and show the one the agent writes from", async () => {
+    const [ada, bob] = [await make("Ada"), await make("Bob")];
+    await drain();
+    await readyDomain(acme, { inUse: true });
+    const [at, all] = [[f.db, acme.owner, acme.org] as const, { agentIds: "all" as const }];
+    const both = async (id: string) =>
+      (await addressesOf(id)).map((r) => [r.enabled, r.writers, r.writerRules.join()]).sort();
+    expect((await agentEmails(f.db, acme.org)).get(ada.id)).toEqual({ address: "ada@example.org", state: "on" });
+
+    await updateAgentEmail(...at, ada.id, { writers: "list", writerRules: ["@example.edu"] });
+    // Only what is given changes.
+    const saved = await updateAgentEmail(...at, ada.id, { enabled: false, writerRules: ["bia@example.edu"] });
+    expect(saved).toMatchObject({ address: "ada@example.org", state: "off", writers: "list" });
+    expect(await both(ada.id)).toEqual(Array(2).fill([false, "list", "bia@example.edu"]));
+
+    const off = await updateWorkspaceEmail(...at, { ...all, enabled: false });
+    expect(off.agents.map((a) => a.address)).toContain("bob@example.org");
+    expect([ada, bob].map(({ id }) => off.changed.includes(id))).toEqual([false, true]);
+    expect(await both(bob.id)).toEqual(Array(2).fill([false, "anyone", ""]));
+    await updateWorkspaceEmail(...at, { ...all, enabled: true });
+    expect([...(await both(ada.id)), ...(await both(bob.id))].every(([enabled]) => enabled)).toBe(true);
+  });
+
+  test("a switch of many holds the domain, then the agents, before it changes an address", async () => {
+    await make("Ada");
+    await readyDomain(acme, { inUse: true });
+    const issued = await issuedBy(() =>
+      updateWorkspaceEmail(f.db, acme.owner, acme.org, { agentIds: "all", enabled: false }),
+    );
+    // Else a move under way would leave the old answer on the address it makes, or each would wait for the other.
+    const order = ["for share", "for no key update", 'update "agent_addresses"'].map((part) =>
+      issued.findIndex((query) => query.includes(part)),
+    );
+    expect(order[0]).toBeGreaterThanOrEqual(0);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  test("what a new agent's address ends with follows the domain, on every screen that says it", async () => {
+    const says = async () => [
+      (await listMemberships(f.db, acme.owner)).find((m) => m.orgId === acme.org)?.agentMail?.suffix,
+      (await getWorkspaceEmail(f.db, acme.owner, acme.org)).suffix,
+    ];
+    await make("Ada");
+    const home = Array(2).fill("@acme.agents.example.com");
+    await readyDomain();
+    expect(await says()).toEqual(home);
+    await setOwnDomainInUse(f.db, acme.owner, acme.org, true);
+    expect(await says()).toEqual(["@example.org", "@example.org"]);
+    // While it is broken a new agent gets one on the server's.
+    await f.db.update(agentMailDomains).set({ state: "broken" });
+    expect(await says()).toEqual(home);
+    expect(await address((await make("Bob")).id)).toBe("bob@acme.agents.example.com");
+  });
+
   /** 1,000 agents with a working address each. */
   async function thousandAgents(domain: string, domainId: string | null = null) {
     const many = Array.from({ length: 1000 }, (_, i) => ({
@@ -938,6 +997,8 @@ describe("who may", () => {
   test("nothing is asked, read or shown where the operator didn't turn it on", async () => {
     setAgentMailServer(ms.mail, null, own([globex.org]));
     expect([ownDomainAllowed(acme.org), ownDomainAllowed(globex.org)]).toEqual([false, true]);
+    const said = await Promise.all([acme, globex].map((w) => listMemberships(f.db, w.owner)));
+    expect(said.map(([m]) => m?.agentMail?.ownDomain)).toEqual([false, true]);
     expect((await refusal(add(acme))).code).toBe("agent_mail.off");
     setAgentMailServer(ms.mail);
     expect(ownDomainAllowed(globex.org)).toBe(false);
