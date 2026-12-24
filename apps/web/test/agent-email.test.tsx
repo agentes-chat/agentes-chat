@@ -1,0 +1,228 @@
+import { afterEach, expect, test } from "bun:test";
+import { setupDom } from "@agenteschat/ui/testing/dom";
+
+setupDom();
+
+import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
+import { englishAnswers, inEnglish } from "../stories/english";
+import { ADA_ID, createFakeApi, ENG_ID, fakeAgentEmailOf, ORG_ID, seedState, withRightHand } from "./fake-api";
+import { EMAIL_HEALTH, type FakeAgentEmail } from "./fakes/agent-email";
+import { sampleAgentEmail } from "./fakes/agent-email-sample";
+import { emailDomainRefusals } from "./fakes/email-domain";
+import { renderApp, screen, settle, showIn } from "./render";
+
+afterEach(() => {
+  cleanup();
+  sessionStorage.clear();
+});
+
+type Mail = { on?: boolean; own?: boolean; change?: (fake: FakeAgentEmail) => void; readsIt?: boolean };
+async function open(path: string, { on = true, own = false, change, readsIt = true }: Mail = {}) {
+  const state = inEnglish(withRightHand(seedState()) ?? seedState());
+  if (state.me) state.me.user = { ...state.me.user, locale: "en", localeAuto: false };
+  if (!readsIt) for (const agent of state.agents) agent.canEdit = false;
+  const api = createFakeApi(state);
+  const fake = fakeAgentEmailOf.get(api);
+  if (!fake) throw new Error("no fake");
+  if (on) fake.on(undefined, own);
+  sampleAgentEmail(fake, ADA_ID);
+  change?.(fake);
+  englishAnswers(api);
+  const app = await renderApp(`/org/${ORG_ID}${path}`, { api });
+  await settle(6);
+  await showIn(app.services, "en");
+  await settle(6);
+  return { ...app, state, fake };
+}
+const click = async (el: Element | undefined) => {
+  if (!el) throw new Error("nothing to click");
+  await act(async () => fireEvent.click(el));
+  await settle(6);
+};
+const button = (name: string | RegExp) => screen().getAllByRole("button", { name })[0];
+const type = async (el: Element, value: string) => {
+  await act(async () => fireEvent.change(el, { target: { value } }));
+  await settle(6);
+};
+const shown = () => document.body.textContent ?? "";
+const TAB = `/agents/${ADA_ID}?tab=email`;
+
+test("a server where agents have no email shows no trace of it, and a member no agent's email", async () => {
+  await open(TAB, { on: false });
+  expect(screen().queryByRole("tab", { name: "Email" })).toBeNull();
+  expect(shown()).not.toContain("agents.example.com");
+  cleanup();
+  await open("/settings/email", { on: false });
+  expect(screen().queryByRole("switch", { name: "New agents get an address" })).toBeNull();
+  cleanup();
+  await open(TAB, { readsIt: false });
+  expect(screen().queryByRole("tab", { name: "Email" })).toBeNull();
+  expect(shown()).not.toContain("Quote for 40 desk chairs");
+});
+
+test("each conversation says its state in words, and one held back opens nothing", async () => {
+  await open(TAB);
+  for (const words of ["Waiting for you", "Looks like phishing", "Not answered", "Automatic email", "Not delivered"])
+    expect(shown()).toContain(words);
+  expect(screen().queryByRole("button", { name: /Urgent: new bank details/ })).toBeNull();
+  await click(screen().getByRole("radio", { name: /Held back/ }));
+  expect(shown()).toContain("Urgent: new bank details");
+  expect(shown()).not.toContain("Quote for 40 desk chairs");
+});
+
+test("a search that finds nothing says so and clears in one press", async () => {
+  await open(TAB);
+  await type(screen().getByRole("searchbox", { name: "Search email" }), "zebra");
+  expect(shown()).toContain("No email matches “zebra”");
+  await click(button("Clear search"));
+  expect(shown()).toContain("Quote for 40 desk chairs");
+});
+
+test("a conversation opens in place, and closed it gives the keyboard back to its row", async () => {
+  await open(TAB);
+  await click(button(/Quote for 40 desk chairs/));
+  expect(shown()).toContain("Approved by Walter");
+  expect(shown()).toContain("quote-1042.pdf");
+  expect(document.activeElement).toBe(button("All email") ?? null);
+  await click(button("All email"));
+  await waitFor(() => expect(document.activeElement).toBe(button(/Quote for 40 desk chairs/) ?? null));
+});
+
+test("what a stranger wrote is text: no markup, no picture and no link of theirs", async () => {
+  await open(`${TAB}&mail=long`);
+  const thread = document.querySelector(".agp-mail__thread");
+  expect(thread?.textContent).toContain('<img src="https://example.com/p.png"> <b>Look</b>');
+  expect(thread?.querySelector('[src^="https://example.com"], .agp-mail__text b, a')).toBeNull();
+  expect(thread?.textContent).toContain("Held back. Tries to give the agent orders. Ada never reads it.");
+  expect(thread?.textContent).toContain("Approved by someone who left");
+});
+
+test("switched off, one button turns it on", async () => {
+  const { fake } = await open(TAB, {
+    change: (mail) => {
+      mail.threads.clear();
+      Object.assign(mail.settings.get(ADA_ID) ?? {}, { enabled: false, state: "off" });
+    },
+  });
+  expect(shown()).toContain("Ada's email is off");
+  await click(button("Turn on email"));
+  expect(fake.settings.get(ADA_ID)?.enabled).toBe(true);
+  expect(shown()).toContain("Anyone can write to Ada at ada@acme.agents.example.com.");
+});
+
+test("who may write saves as it is chosen: a list takes addresses and whole domains", async () => {
+  const { fake } = await open(TAB, {
+    change: (mail) => void Object.assign(mail.settings.get(ADA_ID) ?? {}, { writers: "list" }),
+  });
+  await click(button("Email settings"));
+  const dialog = within(screen().getByRole("dialog", { name: "Ada's email" }));
+  const field = dialog.getByRole("textbox", { name: "Who is on the list" });
+  await type(field, "@northwind.example.com");
+  await act(async () => fireEvent.keyDown(field, { key: "Enter" }));
+  await settle(6);
+  expect(fake.settings.get(ADA_ID)?.writerRules).toEqual(["@northwind.example.com"]);
+});
+
+test("the workspace's sending on hold is said over the list and in Settings, from the same numbers", async () => {
+  const change = (mail: FakeAgentEmail) => {
+    mail.health = EMAIL_HEALTH.bouncePaused;
+  };
+  await open(TAB, { change });
+  expect(screen().getByRole("alert").textContent).toContain("Agents can't send email until");
+  cleanup();
+  await open("/settings/email", { change });
+  expect(screen().getByRole("alert").textContent).toContain("6.2% of Acme's emails bounced");
+});
+
+test("Settings turns one agent off at once, and all of them after one question", async () => {
+  const { fake } = await open("/settings/email");
+  await click(screen().getByRole("switch", { name: /^Ada/ }));
+  expect(fake.settings.get(ADA_ID)?.enabled).toBe(false);
+  await click(screen().getByRole("switch", { name: /^Ada/ }));
+  await click(screen().getByRole("switch", { name: "All agents" }));
+  expect(fake.settings.get(ADA_ID)?.enabled).toBe(true);
+  await click(within(screen().getByRole("dialog")).getByRole("button", { name: "Turn off" }));
+  expect([...fake.settings.values()].some((s) => s.enabled)).toBe(false);
+});
+
+test("a workspace that may have no domain of its own is offered none", async () => {
+  await open("/settings/email");
+  expect(shown()).toContain("agents.example.com");
+  expect(screen().queryByRole("button", { name: "Use your own domain" })).toBeNull();
+});
+
+test("a domain whose email goes elsewhere says so once, in its field, and the name offered goes on", async () => {
+  const { fake } = await open("/settings/email", {
+    own: true,
+    change: (mail) => {
+      mail.domain.refuse = emailDomainRefusals.hasEmail("example.org");
+    },
+  });
+  await click(button("Use your own domain"));
+  const dialog = within(screen().getByRole("dialog"));
+  await type(dialog.getByRole("textbox"), "example.org");
+  await click(dialog.getByRole("button", { name: "Continue" }));
+  expect(screen().getAllByText(/already goes somewhere else/)).toHaveLength(1);
+  fake.domain.refuse = null;
+  await click(dialog.getByRole("button", { name: "Use agents.example.org" }));
+  expect(screen().getByRole("dialog").textContent).toContain("agents.example.org");
+});
+
+test("a domain says what really happened to it: broken, lost, never finished or let go", async () => {
+  const said = {
+    conflict: "gets this domain's email first",
+    broken: "Put these records back",
+    lost: "No record brings it back",
+    expired: "weren't all found in 3 days",
+    letGo: "were gone for 30 days",
+  } as const;
+  for (const [state, words] of Object.entries(said)) {
+    await open("/settings/email", {
+      own: true,
+      change: (mail) => void mail.domain.show(state as keyof typeof said, "agents.example.org"),
+    });
+    await click(button(/^agents\.example\.org/));
+    expect({ state, text: screen().getByRole("dialog").textContent }).toEqual({
+      state,
+      text: expect.stringContaining(words),
+    });
+    cleanup();
+  }
+});
+
+test("removing a domain asks first and says what goes with it", async () => {
+  await open("/settings/email", {
+    own: true,
+    change: (mail) => void mail.domain.show("used", "agents.example.org"),
+  });
+  await click(button(/^agents\.example\.org/));
+  await click(button("Remove domain"));
+  const ask = screen().getByRole("dialog", { name: "Remove agents.example.org?" });
+  expect(ask.textContent).toContain("are deleted with the email in them");
+  await click(within(ask).getByRole("button", { name: "Remove domain" }));
+  expect(screen().queryByRole("dialog")).toBeNull();
+  expect(button("Use your own domain")).toBeDefined();
+});
+
+test("an agent's card shows its address with a button that copies it", async () => {
+  await open(`/c/${ENG_ID}`);
+  await click(button("Profile of Ada"));
+  const card = within(screen().getByRole("dialog"));
+  expect(card.getByText("ada@acme.agents.example.com")).toBeDefined();
+  expect(card.getByRole("button", { name: "Copy address" })).toBeDefined();
+});
+
+test("Create agent follows the name with its address, and left off the agent gets none", async () => {
+  const { fake, state } = await open("/team");
+  await click(button("Create agent"));
+  const dialog = screen().getByRole("dialog", { name: "Create agent" });
+  await click(within(dialog).getByRole("option", { name: /^Iris/ }));
+  await click(within(dialog).getByRole("button", { name: /^Continue/ }));
+  expect(dialog.textContent).toContain("iris@acme.agents.example.com");
+  await click(within(dialog).getByRole("switch", { name: "Email address" }));
+  expect(dialog.textContent).not.toContain("iris@acme.agents.example.com");
+  await click(within(dialog).getByRole("button", { name: /^Create Iris/ }));
+  await settle(8);
+  const iris = state.agents.find((a) => a.name === "Iris");
+  expect(fake.settings.get(iris?.id ?? "")?.enabled).toBe(false);
+});

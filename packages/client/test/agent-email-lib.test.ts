@@ -1,0 +1,161 @@
+import { describe, expect, test } from "bun:test";
+import { resources } from "@agenteschat/i18n";
+import i18next, { type TFunction } from "i18next";
+import { ApiError } from "../src/api/http";
+import type { AgentEmailHealth, AppNotification, EmailDomain, EmailDomainRecord } from "../src/api/types";
+import { actionTextValues } from "../src/lib/actions";
+import {
+  emailDomainLine,
+  emailDomainStage,
+  emailHealthNotice,
+  heldReason,
+  missingRecords,
+  recordsText,
+  sentLine,
+  suggestedEmailDomain,
+  unansweredReason,
+} from "../src/lib/agent-email";
+import { formatShare, formatWeekdayTime } from "../src/lib/format";
+import { openTarget, workspaceHeadline } from "../src/lib/notifications";
+
+const i18n = i18next.createInstance();
+await i18n.init({ lng: "en", resources, interpolation: { escapeValue: false } });
+const t = i18n.t as TFunction;
+const who = { agent: "Ada", org: "Acme", writers: "anyone" as const };
+
+describe("why an email was held back or got no answer", () => {
+  test("a reason this build doesn't know never shows raw, and never says the email was safe", () => {
+    expect(heldReason(t, "phishing")).toBe("Looks like phishing");
+    for (const reason of ["something_new", "constructor", "", null])
+      expect(heldReason(t, reason)).toBe("We couldn't check it for safety");
+  });
+
+  test("who may write decides the words of one that wasn't allowed", () => {
+    expect(unansweredReason(t, "not_allowed", { ...who, writers: "team" })).toBe("Only your team can write to Ada");
+    expect(unansweredReason(t, "not_allowed", { ...who, writers: "list" })).toBe("Not on Ada's list");
+    expect(unansweredReason(t, "workspace_paused", who)).toBe("Acme is paused");
+    for (const reason of ["run_failed", "toString", null]) expect(unansweredReason(t, reason, who)).toBeNull();
+  });
+
+  test("what became of a sent one is said only when it is something to know", () => {
+    expect(sentLine(t, { state: "delivered", reason: null })).toBeNull();
+    expect(sentLine(t, { state: "bounced", reason: "soft_bounce" })).toContain("this time");
+    expect(sentLine(t, { state: "bounced", reason: null })).toContain("doesn't accept");
+  });
+});
+
+test("the workspace's notice says the share as the reader writes it, and where sending pauses", () => {
+  const health = (patch: Partial<AgentEmailHealth>) =>
+    ({ status: "warning", metric: "bounce", rate: 0.043, limit: 0.04, resumesAt: null, ...patch }) as AgentEmailHealth;
+  expect(emailHealthNotice(t, "en", undefined, "Acme")).toBeNull();
+  expect(emailHealthNotice(t, "en", health({ status: "ok", metric: null }), "Acme")).toBeNull();
+  const warning = emailHealthNotice(t, "en", health({}), "Acme");
+  expect(warning).toMatchObject({ paused: false, title: "Many of Acme's emails are bouncing." });
+  expect(warning?.text).toContain("4.3% bounced");
+  expect(warning?.text).toContain("At 5%");
+  const paused = emailHealthNotice(
+    t,
+    "en",
+    health({ status: "paused", metric: "complaint", rate: 0.002, limit: 0.001 }),
+    "Acme",
+  );
+  expect(paused).toMatchObject({ paused: true, title: "Agents can't send email for now." });
+  expect(paused?.text).toContain("the limit is 0.1%");
+  expect(formatShare("pt-BR", 0.0012)).toBe("0,12%");
+  expect(formatWeekdayTime("en", "2026-12-25T21:00:00")).toBe("Friday 9:00 PM");
+});
+
+describe("the workspace's own domain", () => {
+  const record = (patch: Partial<EmailDomainRecord>): EmailDomainRecord => ({
+    type: "TXT",
+    name: "agents.example.org",
+    host: "agents",
+    value: "v",
+    priority: null,
+    purpose: "return",
+    optional: false,
+    found: false,
+    ...patch,
+  });
+  const domain = (patch: Partial<EmailDomain>) =>
+    ({
+      domain: "agents.example.org",
+      zone: "example.org",
+      state: "pending",
+      records: null,
+      inUse: false,
+      moving: 0,
+      wasReady: false,
+      ...patch,
+    }) as EmailDomain;
+
+  test("one stage for each thing a person can do about it", () => {
+    const records = [record({})];
+    const stage = (patch: Partial<EmailDomain>) => emailDomainStage(domain(patch));
+    expect(stage({})).toBe("making");
+    expect(stage({ records })).toBe("records");
+    expect(stage({ state: "ready", records })).toBe("ready");
+    expect(stage({ state: "ready", records, inUse: true })).toBe("used");
+    expect(stage({ state: "broken", records, inUse: true })).toBe("broken");
+    expect(stage({ state: "broken", inUse: true })).toBe("lost");
+    expect(stage({ state: "expired" })).toBe("expired");
+    expect(stage({ state: "expired", wasReady: true })).toBe("letGo");
+  });
+
+  test("its line counts what is needed, and a mail server in front of it comes first", () => {
+    const records = [record({ found: true }), record({ host: "b" }), record({ host: "c", optional: true })];
+    expect(emailDomainLine(t, domain({ records }))).toBe("1 of 2 records found");
+    expect(emailDomainLine(t, domain({ records: [...records, record({ conflict: "mx.other.example" })] }))).toBe(
+      "Another mail server still gets its email",
+    );
+    expect(missingRecords(records).map((r) => r.host)).toEqual(["b"]);
+    expect(missingRecords([record({ found: true })])).toHaveLength(1);
+  });
+
+  test("every record copies as one text, a priority before its value", () => {
+    expect(recordsText(t, [record({ type: "MX", priority: 10, value: "in.example.net" })])).toBe(
+      "Type\tName\tValue\nMX\tagents\t10 in.example.net",
+    );
+  });
+
+  test("only a refusal for a domain with email offers another name", () => {
+    const error = (code: string) => new ApiError(409, code, code, { suggestion: "agents.example.org" });
+    expect(suggestedEmailDomain(error("agent_mail.domain_has_email"))).toBe("agents.example.org");
+    expect(suggestedEmailDomain(error("agent_mail.domain_taken"))).toBeNull();
+    expect(suggestedEmailDomain(new Error("offline"))).toBeNull();
+  });
+});
+
+test("a change to an agent's email is a sentence with nothing left to fill in, who may write named or not", () => {
+  const said = (action: string, words: Record<string, string>) => {
+    const values = actionTextValues(
+      { kind: "workspace.changed", target: {}, params: { action, ...words } } as never,
+      t,
+    );
+    return t("agentActions.workspace.changed", { ...values, defaultValue: "" } as never) as unknown as string;
+  };
+  for (const variant of ["on", "off", "anyone", "team"])
+    expect(said("set_agent_email", { agent: "Ada", variant })).toMatch(/^[^{]*<b>Ada<\/b>[^{]*$/);
+  expect(said("set_agent_email", { agent: "Ada", variant: "list", list: "jo@example.net" })).toContain(
+    "jo@example.net",
+  );
+  expect(said("set_agent_email", { agent: "Ada", variant: "list" })).toBe(
+    "Let only who is on its list write to <b>Ada</b> by email",
+  );
+});
+
+test("sending on hold is a notice with its own words by cause, and it opens the workspace's email settings", () => {
+  const n = (reason?: string) =>
+    ({
+      id: "n",
+      kind: "mail_paused",
+      waiting: false,
+      actors: [],
+      count: 1,
+      source: {},
+      latest: { reason },
+    }) as unknown as AppNotification;
+  expect(t(workspaceHeadline(n("complaint")) as string)).toContain("marked their emails as spam");
+  for (const reason of ["bounce", undefined]) expect(t(workspaceHeadline(n(reason)) as string)).toContain("came back");
+  expect(openTarget(n("bounce"))).toMatchObject({ params: { section: "email" } });
+});

@@ -118,6 +118,32 @@ export const ActionRows: Story = {
   ),
 };
 
+/** What is under a `MediaRowButton`'s name (an email's subject and state), and its time at the line's end. */
+export const ActionRowsWithBody: Story = {
+  name: "Action rows with a body",
+  render: () => (
+    <div style={{ display: "grid", gap: 2 }}>
+      <MediaRowButton
+        face={<Avatar name="Priya Nair" size="sm" />}
+        name="Priya Nair"
+        end={<small>Yesterday</small>}
+        onClick={fn()}
+      >
+        <span>Can we move the demo to Thursday?</span>
+        <Chip>Waiting for you</Chip>
+      </MediaRowButton>
+      <MediaRowButton
+        face={<Avatar name="Aleksandra" size="sm" />}
+        name="Aleksandra Wiśniewska-Kowalczyk Montgomery-Fitzgerald III"
+        end={<small>3:27 AM</small>}
+        onClick={fn()}
+      >
+        <span>A subject long enough to wrap onto another line under the face, never in a column beside it</span>
+      </MediaRowButton>
+    </div>
+  ),
+};
+
 /** `MediaRowButton` at rest: the soft plate comes under the pointer. */
 export const ActionRowsIdle: Story = {
   name: "Action rows at rest",
