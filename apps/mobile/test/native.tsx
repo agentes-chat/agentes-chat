@@ -358,6 +358,11 @@ function View({ ref, children, ...p }: Props) {
 }
 
 function Text({ ref, children, onPress, ...p }: Props) {
+  // The innermost thing pressed takes the finger: a link's press never reaches the button it stands in.
+  const pressed = (e: Any) => {
+    e.stopPropagation();
+    onPress(press(e.clientX, e.clientY));
+  };
   return (
     // biome-ignore lint: the stand-in of a native text, pressable or not
     <span
@@ -365,7 +370,7 @@ function Text({ ref, children, onPress, ...p }: Props) {
       {...aria(p)}
       data-selectable={p.selectable ? "" : undefined}
       onTouchStart={onPress ? () => p.onResponderGrant?.(press()) : undefined}
-      onClick={onPress && !p.disabled ? (e: Any) => onPress(press(e.clientX, e.clientY)) : undefined}
+      onClick={onPress && !p.disabled ? pressed : undefined}
     >
       {children}
     </span>

@@ -44,6 +44,7 @@ import { firstName, joinNames, nextLabel, whenAt } from "@agenteschat/client/lib
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { MAX_MESSAGE_LENGTH } from "@agenteschat/client/lib/message-length";
 import { breaksAfterSlashes } from "@agenteschat/client/lib/text";
+import { plainInline } from "@agenteschat/ui/markdown";
 import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { type ReactNode, useContext, useRef, useState } from "react";
@@ -1001,7 +1002,7 @@ export function AskChoices({
             disabled={busy}
             onPress={() => onPick(i)}
             accessibilityRole="button"
-            accessibilityLabel={[o.mark, o.label, o.detail].filter(Boolean).join(". ")}
+            accessibilityLabel={[o.mark, o.label, o.detail && plainInline(o.detail)].filter(Boolean).join(". ")}
             accessibilityState={{ selected: on, disabled: busy }}
             style={row(on, true)}
             contentStyle={[styles.opt, edges ? styles.optIn : null]}
@@ -1018,7 +1019,7 @@ export function AskChoices({
                 </Text>
                 {o.detail ? (
                   <Text variant="footnote" style={{ color: on ? c.bg : c.muted }}>
-                    {o.detail}
+                    <Spans inline={parseInline(o.detail)} ink={on ? c.bg : undefined} />
                   </Text>
                 ) : null}
               </View>
