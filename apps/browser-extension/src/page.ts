@@ -459,7 +459,9 @@ function* lines(seat: Seat, page: Look, controls: HTMLElement[]) {
     // A list cut short by its room says as much about what it did hold.
     const items = about();
     for (const el of items) seat.on.add(el);
-    const openers = [...own, ...items.map((el) => entryOf(page, el))];
+    // What added the item would add another.
+    const kept = items.length ? own.filter((o) => o.element !== seat.target) : own;
+    const openers = [...kept, ...items.map((el) => entryOf(page, el))];
     if (openers.length) for (const { el, label } of fresh) if (!items.includes(el)) showed(el, label, openers);
     for (const toggle of document.querySelectorAll<HTMLElement>('[aria-expanded="true"][aria-controls]')) {
       const box = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
