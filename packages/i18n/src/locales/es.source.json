@@ -29231,9 +29231,6 @@
   "aiHub.order.oneAgents": {
     "value": "Only one agent uses it · skipped"
   },
-  "aiHub.order.none": {
-    "value": "With two accounts of the same AI on one computer, their order shows here."
-  },
   "aiHub.order.fallback": {
     "value": "Continue with the API key when every plan is at its limit"
   },
@@ -32491,6 +32488,12 @@
   },
   "orgAccent.suggested": {
     "value": "Suggested colors"
+  },
+  "orgAccent.sampleMention": {
+    "value": "@Agent"
+  },
+  "orgAccent.sampleLink": {
+    "value": "A link"
   },
   "orgAccent.save": {
     "value": "Save color"

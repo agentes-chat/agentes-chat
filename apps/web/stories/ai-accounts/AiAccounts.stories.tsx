@@ -252,6 +252,12 @@ export const Disconnect: StoryObj = list({ play: fromMenu("Disconnect") });
 
 /** Which account agents use first, from the row about what happens at a limit. */
 export const OrderOfUse: StoryObj = list({
+  prepare: withAccounts([
+    { ...WORK, shared: true, useOrder: 0 },
+    account("personal", { label: "Personal", shared: true, useOrder: 1 }),
+    CHATGPT,
+    KEY,
+  ]),
   play: async () => {
     await openDialog(/^Order of use/);
   },

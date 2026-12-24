@@ -13142,7 +13142,6 @@ export const en = {
       held: "On hold · skipped",
       /** A sign-in made for one agent alone, which no other agent's runs may move to. */
       oneAgents: "Only one agent uses it · skipped",
-      none: "With two accounts of the same AI on one computer, their order shows here.",
       fallback: "Continue with the API key when every plan is at its limit",
       fallbackHint:
         "Off: agents wait for the first plan to renew. On: they go on with the workspace's API key, which is paid per use. A mission never does.",
@@ -14692,6 +14691,8 @@ export const en = {
     useDefault: "Use the default",
     suggested: "Suggested colors",
     reset: "Back to the default color.",
+    sampleMention: "@Agent",
+    sampleLink: "A link",
     save: "Save color",
     saved: "Accent color updated.",
   },

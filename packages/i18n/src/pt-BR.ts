@@ -12798,7 +12798,6 @@ export const ptBR = {
       held: "Em espera · pulada",
       /** A sign-in made for one agent alone, which no other agent's runs may move to. */
       oneAgents: "Só um agente usa · pulada",
-      none: "Com duas contas da mesma IA num computador, a ordem delas aparece aqui.",
       fallback: "Continuar com a chave de API quando todos os planos estiverem no limite",
       fallbackHint:
         "Desligado: os agentes esperam o primeiro plano renovar. Ligado: eles seguem com a chave de API do workspace, paga por uso. Uma missão nunca segue.",
@@ -14366,6 +14365,8 @@ export const ptBR = {
     useDefault: "Usar a padrão",
     suggested: "Cores sugeridas",
     reset: "De volta à cor padrão.",
+    sampleMention: "@Agente",
+    sampleLink: "Um link",
     save: "Salvar cor",
     saved: "Cor de destaque atualizada.",
   },

@@ -347,6 +347,12 @@ describe("IA e uso › Contas: the order of use at a limit (ADR 0041 §6)", () =
     expect(boxes[1]?.querySelector(".plan-row__title")?.textContent).toBe("acct_x@example.com");
   });
 
+  test("one account of each AI: nothing to put in order, so no row that opens on nothing", async () => {
+    await go("settings/usage?tab=accounts", onPlans(), [ORDER[0], ORDER[3]] as AiAccounts["accounts"]);
+    const limit = screen().getByRole("region", { name: "Quando uma conta chega no limite" });
+    expect(within(limit).queryByRole("button", { name: /^Ordem de uso/ })).toBeNull();
+  });
+
   test("an account a run never moves to keeps its row in the order with no number, starting where the others do", async () => {
     await go("settings/usage?tab=accounts", onPlans(), [
       ...ORDER,

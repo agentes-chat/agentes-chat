@@ -12506,7 +12506,6 @@
       "signedOut": "Disconnesso · saltato",
       "held": "Sospeso · saltato",
       "oneAgents": "Lo usa un solo agente · saltato",
-      "none": "Con due account della stessa IA su un computer, il loro ordine compare qui.",
       "fallback": "Continuare con la chiave API quando tutti i piani sono al limite",
       "fallbackHint": "Spento: gli agenti aspettano il rinnovo del primo piano. Acceso: continuano con la chiave API dello spazio di lavoro, pagata a consumo. Mai per una missione."
     },
@@ -13896,6 +13895,8 @@
     "change": "Cambia colore",
     "useDefault": "Usa quello predefinito",
     "suggested": "Colori suggeriti",
+    "sampleMention": "@Agente",
+    "sampleLink": "Un link",
     "save": "Salva colore",
     "saved": "Colore di accento aggiornato.",
     "reset": "Di nuovo il colore predefinito."

@@ -11611,7 +11611,6 @@
       "signedOut": "Sudah keluar · dilewati",
       "held": "Ditangguhkan · dilewati",
       "oneAgents": "Hanya dipakai satu agen · dilewati",
-      "none": "Jika ada dua akun dari AI yang sama di satu komputer, urutannya muncul di sini.",
       "fallback": "Lanjut dengan kunci API saat semua paket mencapai batas",
       "fallbackHint": "Mati: agen menunggu paket pertama diperbarui. Nyala: agen lanjut dengan kunci API ruang kerja, yang dibayar per pemakaian. Misi tidak pernah."
     },
@@ -12928,6 +12927,8 @@
     "change": "Ganti warna",
     "useDefault": "Pakai bawaan",
     "suggested": "Warna yang disarankan",
+    "sampleMention": "@Agen",
+    "sampleLink": "Sebuah tautan",
     "save": "Simpan warna",
     "saved": "Warna aksen diperbarui.",
     "reset": "Kembali ke warna bawaan."

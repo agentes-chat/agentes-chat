@@ -12479,7 +12479,6 @@
       "signedOut": "Déconnecté · ignoré",
       "held": "Suspendu · ignoré",
       "oneAgents": "Un seul agent l'utilise · ignoré",
-      "none": "Avec deux comptes de la même IA sur un ordinateur, leur ordre apparaît ici.",
       "fallback": "Continuer avec la clé d'API quand tous les forfaits sont à leur limite",
       "fallbackHint": "Désactivé : les agents attendent que le premier forfait se renouvelle. Activé : ils continuent avec la clé d'API de l'espace de travail, payée à l'usage. Jamais pour une mission."
     },
@@ -13867,6 +13866,8 @@
     "change": "Changer la couleur",
     "useDefault": "Utiliser la couleur par défaut",
     "suggested": "Couleurs suggérées",
+    "sampleMention": "@Agent",
+    "sampleLink": "Un lien",
     "save": "Enregistrer la couleur",
     "saved": "Couleur d’accent mise à jour.",
     "reset": "Retour à la couleur par défaut."
