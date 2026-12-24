@@ -120,7 +120,7 @@ held by `test/features/message-hold.test.ts`.
 - A plain button of a request held for longer than a tap still opens the message's menu.
 - The hold runs on the UI thread from its own gesture, so a phone busy with the conversation fills on time. The finger
   may roll 24 points while it holds. A frame counts for 100 ms at most: a phone that stood still under the finger
-  confirms nothing the person didn't see go by.
+  confirms nothing the person didn't see go by. Full, it stays full until the card shows the answer.
 - A finger that lands on a list going by only stops it: what came under it is neither held to approve nor lifted with
   its menu (`ui/list-glide.ts`). Slower than 60 points a second, about to stop, the list answers as at rest: by then the
   finger lands on what the person went for.

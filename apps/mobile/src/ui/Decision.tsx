@@ -21,6 +21,7 @@ import Animated, {
 import { BUTTON_SIZES, buttonLabel, primaryLook } from "./Button";
 import { evenHalves } from "./button-sizes";
 import { DecisionEdges, DecisionKeys, DecisionMade, type DecisionOutcome } from "./decision-context";
+import { HoldButton, heldFill } from "./HoldButton";
 import { Icon } from "./Icon";
 import { SPACE } from "./rhythm";
 import { SparkCheck } from "./SparkCheck";
@@ -101,6 +102,7 @@ export function DecisionRow({ main, other }: { main?: ReactNode; other?: ReactNo
   // The key that decided it: the main one, or the one beside it. A row with only one of them says it with that one.
   const first = others[0] ? String(others[0].key) : MAIN;
   const by = made ? (made.done && main ? MAIN : first) : null;
+  const key = by === MAIN ? main : others[0];
   const from = by ? frames.current.get(by) : undefined;
   const leaving = by && from ? GONE : HERE;
   return (
@@ -126,7 +128,13 @@ export function DecisionRow({ main, other }: { main?: ReactNode; other?: ReactNo
         </Animated.View>
       ))}
       {made && from ? (
-        <MadeKey made={made} from={from} width={width.current} said={wordsOf(by === MAIN ? main : others[0]) ?? ""} />
+        <MadeKey
+          made={made}
+          from={from}
+          width={width.current}
+          said={wordsOf(key) ?? ""}
+          held={isValidElement(key) && key.type === HoldButton}
+        />
       ) : null}
     </View>
   );
@@ -141,12 +149,15 @@ function MadeKey({
   from,
   width,
   said,
+  held,
 }: {
   made: DecisionOutcome;
   from: KeyFrame;
   width: number;
   /** What the key said until now. */
   said: string;
+  /** A finger held it until it was full. */
+  held: boolean;
 }) {
   const theme = useTheme();
   const keys = useContext(DecisionKeys);
@@ -164,6 +175,8 @@ function MadeKey({
     left: from.x * (1 - grow.get()),
     width: from.width + (width - from.width) * grow.get(),
   }));
+  // A key held full goes on from its fill: the plain key at once over it was a jump in color.
+  const filled = useAnimatedStyle(() => ({ opacity: 1 - grow.get() }));
   const before = useAnimatedStyle(() => ({ opacity: interpolate(turn.get(), [0, 0.25], [1, 0], "clamp") }));
   const after = useAnimatedStyle(() => {
     const p = interpolate(turn.get(), [0.25, 1], [0, 1], "clamp");
@@ -179,6 +192,15 @@ function MadeKey({
         frame,
       ]}
     >
+      {held ? (
+        <Animated.View
+          style={[
+            StyleSheet.absoluteFill,
+            { borderRadius: size.radius, backgroundColor: heldFill(fill, theme.colors.bg) },
+            filled,
+          ]}
+        />
+      ) : null}
       <Animated.View style={[styles.saying, before]}>
         <RNText numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE} style={[label, { color: ink }]}>
           {said}

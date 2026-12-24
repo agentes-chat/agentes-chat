@@ -10,6 +10,7 @@ import Animated, {
   type SharedValue,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withSequence,
   withTiming,
 } from "react-native-reanimated";
@@ -29,6 +30,11 @@ const ANDROID = Platform.OS === "android";
 /** Let go early, the fill snaps back fast; once confirmed it drains a little slower, the decision made. */
 const LET_GO = { duration: motion.base, easing: motion.easeOut };
 const DRAIN = { duration: motion.panel, easing: motion.easeOut };
+/**
+ * Confirmed, it stays full until what it asked for shows and takes its place, or for this long when nothing does (ms):
+ * emptied at once, on a phone slow to draw the card's answer the hold looked as if it had failed.
+ */
+const STAYS = 1200;
 
 export interface HoldButtonProps {
   /** "Segure para aprovar". One label: a shorter one while held would shrink the button under the finger. */
@@ -60,6 +66,9 @@ export const OWN_HOLD = "own-hold";
  * to its time all the same (`patches/react-native-gesture-handler@3.3.0.patch`).
  */
 export const holdFree = makeMutable(true);
+
+/** The fill of a hold over the button's own: 30% toward the page, so the words keep their contrast over it. */
+export const heldFill = (fill: string, page: string) => mixHex(fill, page, 0.3);
 
 /** Longer than any finger stays (an hour): the gesture below never takes the touch, it only knows one is there. */
 const NEVER = 3_600_000;
@@ -145,12 +154,12 @@ function begin(h: Hold, long: number, reduced: boolean, filled: (drawn: number) 
   globalThis.requestAnimationFrame(frame);
 }
 
-/** JavaScript heard of a hold that filled: until then it stays full, the sign that the finger was enough. */
-function drain(h: Hold, reduced: boolean) {
+/** JavaScript heard of a hold that filled. It stays full, the sign that the finger was enough. */
+function heard(h: Hold, reduced: boolean) {
   "worklet";
   if (h.stage.value !== "full") return;
   h.stage.value = "heard";
-  h.fill.value = withTiming(0, DRAIN);
+  h.fill.value = withDelay(STAYS, withTiming(0, DRAIN));
   if (!ANDROID) h.press.value = reduced ? 0 : withTiming(0, PRESS_OUT);
 }
 
@@ -166,6 +175,13 @@ function letGo(h: Hold, reduced: boolean) {
   h.stage.value = "rest";
   h.fill.value = withTiming(0, LET_GO);
   if (!ANDROID) h.press.value = reduced ? 0 : withTiming(0, PRESS_OUT);
+}
+
+/** Off, with a finger on it or not: its fill goes with its look. */
+function turnOff(h: Hold, reduced: boolean) {
+  "worklet";
+  letGo(h, reduced);
+  if (h.stage.value === "heard") h.fill.value = withTiming(0, DRAIN);
 }
 
 /** A press that ended on the button and wasn't a hold. */
@@ -231,7 +247,7 @@ export function HoldButton({ label, onConfirm, durationMs = 700, disabled = fals
   );
   const confirm = useCallback(
     (at: number) => {
-      scheduleOnUI(drain, hold, reduced);
+      scheduleOnUI(heard, hold, reduced);
       const ask = asks.get(at);
       if (!ask) return;
       haptics.success();
@@ -263,7 +279,7 @@ export function HoldButton({ label, onConfirm, durationMs = 700, disabled = fals
   const finger = useLongPressGesture(config);
   // Off with the finger still down (the request decided elsewhere), or approved and its card gone with it.
   useEffect(() => {
-    if (disabled) scheduleOnUI(letGo, hold, reduced);
+    if (disabled) scheduleOnUI(turnOff, hold, reduced);
   }, [disabled, hold, reduced]);
   useEffect(() => () => scheduleOnUI(letGo, hold, true), [hold]);
   const tooSoon = () => {
@@ -274,8 +290,7 @@ export function HoldButton({ label, onConfirm, durationMs = 700, disabled = fals
   const pressStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: nudge.value }, { scale: 1 - 0.03 * press.value }],
   }));
-  // What the sweep goes toward: the page.
-  const bg = theme.colors.bg;
+  const { bg } = theme.colors;
 
   return (
     <GestureDetector gesture={finger}>
@@ -304,10 +319,9 @@ export function HoldButton({ label, onConfirm, durationMs = 700, disabled = fals
           style={[styles.face, { borderRadius: s.radius, paddingHorizontal: s.padding }]}
         >
           {off ? null : <LinearGradient colors={look.gradient} style={StyleSheet.absoluteFill} />}
-          {/* The sweep: the fill 30% toward the page, so the words keep their contrast over it. */}
           <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: "left" }, fillStyle]} pointerEvents="none">
             <LinearGradient
-              colors={[mixHex(look.gradient[0], bg, 0.3), mixHex(look.gradient[1], bg, 0.3)] as const}
+              colors={[heldFill(look.gradient[0], bg), heldFill(look.gradient[1], bg)] as const}
               style={StyleSheet.absoluteFill}
             />
           </Animated.View>
