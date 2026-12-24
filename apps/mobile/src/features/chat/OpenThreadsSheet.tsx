@@ -30,7 +30,7 @@ export function OpenThreadsSheet({ channelId }: { channelId: string }) {
     <>
       <SheetTitle leading={<Tile icon="reply" />} title={t("coding.openThreads")} />
       {failed ? (
-        <LoadFailed onRetry={() => void list.refetch()} />
+        <LoadFailed error={list.error} onRetry={() => void list.refetch()} />
       ) : list.isPending || list.isPlaceholderData || coding.isLoading ? (
         <SkeletonList rows={3} />
       ) : rows.length > 0 ? (

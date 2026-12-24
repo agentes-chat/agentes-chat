@@ -159,7 +159,7 @@ export function QueueSheet({ machineId, computer }: { machineId: string; compute
   const reduced = useReducedMotion();
   if (!q.data) {
     return q.isError ? (
-      <LoadFailed onRetry={() => void q.refetch()} />
+      <LoadFailed error={q.error} onRetry={() => void q.refetch()} />
     ) : (
       // Loading: the line's own rows (a face and two lines), at the sheet's edges as a list's rows, never a spinner.
       <View style={styles.bleed}>

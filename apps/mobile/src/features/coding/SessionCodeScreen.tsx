@@ -90,7 +90,7 @@ export function SessionCodeScreen({ sessionId }: { sessionId: string }) {
       ) : !s ? (
         <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: c.grouped }}>
           {session.isError ? (
-            <LoadFailed onRetry={() => void session.refetch()} />
+            <LoadFailed error={session.error} onRetry={() => void session.refetch()} />
           ) : (
             <EmptyState size="page" icon="code" title={t("codeSessions.view.gone")} />
           )}
@@ -172,7 +172,7 @@ function GitPane({ session, log }: { session: CodeSession; log: ReturnType<typeo
   const { t, i18n } = useTranslation();
   const base = session.baseBranch ?? "main";
   if (log.isLoading) return <SkeletonList rows={4} />;
-  if (log.isError || !log.data) return <LoadFailed onRetry={() => void log.refetch()} />;
+  if (log.isError || !log.data) return <LoadFailed error={log.error} onRetry={() => void log.refetch()} />;
   const data = log.data;
   const all = session.stat.at ? `+${session.stat.added} −${session.stat.removed}` : null;
   return (
@@ -255,7 +255,7 @@ export function FilesPane({
   const { t } = useTranslation();
   const [q, setQ] = useState("");
   if (files.isLoading) return <SkeletonList rows={6} />;
-  if (files.isError || !files.data) return <LoadFailed onRetry={() => void files.refetch()} />;
+  if (files.isError || !files.data) return <LoadFailed error={files.error} onRetry={() => void files.refetch()} />;
   const changed = new Map(files.data.changes.map((ch) => [ch.path, ch.status]));
   const query = q.trim().toLowerCase();
   const found = query ? files.data.paths.filter((p) => p.toLowerCase().includes(query)).slice(0, 200) : null;

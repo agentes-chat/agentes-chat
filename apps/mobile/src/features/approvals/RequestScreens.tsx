@@ -42,7 +42,7 @@ function Loaded({ query, children }: { query: ReturnType<typeof useApproval>; ch
   const a = query.data;
   if (a) return <>{children(a)}</>;
   if (isGone(query.error)) return <EmptyState size="inline" title={t("mobile.approval.notFound")} />;
-  if (query.isError) return <LoadFailed onRetry={() => void query.refetch()} />;
+  if (query.isError) return <LoadFailed error={query.error} onRetry={() => void query.refetch()} />;
   return (
     <View style={styles.bleed}>
       <SkeletonList rows={3} />

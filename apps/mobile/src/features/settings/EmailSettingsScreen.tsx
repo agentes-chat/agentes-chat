@@ -137,7 +137,7 @@ export function EmailSettingsScreen() {
             ) : null}
           </GroupedList>
         ) : own.isError ? (
-          <LoadFailed size="inline" onRetry={() => void own.refetch()} />
+          <LoadFailed size="inline" error={own.error} onRetry={() => void own.refetch()} />
         ) : (
           <SkeletonList rows={1} />
         )}

@@ -80,7 +80,7 @@ export function CodingScreen() {
         // Loading: the rows' own shape, never a spinner.
         <SkeletonList rows={4} />
       ) : sessions.isError && !sessions.data ? (
-        <LoadFailed onRetry={() => void sessions.refetch()} size="page" />
+        <LoadFailed error={sessions.error} onRetry={() => void sessions.refetch()} size="page" />
       ) : waiting.length + groups.length === 0 ? (
         <FirstUse place="coding" acts label={t("codeSessions.list.new")} onPress={openNew} />
       ) : (

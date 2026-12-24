@@ -208,7 +208,7 @@ export function ReturnsSheet({
       {query.isLoading ? (
         <SkeletonList rows={2} />
       ) : query.isError && !query.data ? (
-        <LoadFailed onRetry={() => void query.refetch()} />
+        <LoadFailed error={query.error} onRetry={() => void query.refetch()} />
       ) : (
         <GroupedList>
           {list.map((r) => {

@@ -90,7 +90,7 @@ export function EditEventRoute() {
       {range.isLoading ? (
         <SkeletonList rows={3} />
       ) : range.isError ? (
-        <LoadFailed onRetry={() => void range.refetch()} />
+        <LoadFailed error={range.error} onRetry={() => void range.refetch()} />
       ) : (
         <EmptyState size="panel" title={t("common.gone")} />
       )}

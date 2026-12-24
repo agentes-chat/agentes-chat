@@ -3,11 +3,11 @@ import { gifLabel, gifMediaUrl, stickerLabel } from "@agenteschat/client/lib/med
 import { Image } from "expo-image";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { StickerCanvas, useStickerLive } from "@/agent/StickerCanvas";
 import { appHeaders, useSessionCookie } from "@/lib/auth";
 import { serverUrl } from "@/lib/server";
-import { CHROME_MAX_SCALE, Icon, Text } from "@/ui";
+import { CHROME_MAX_SCALE, Icon, Pressable, Text } from "@/ui";
 import { useReducedMotion } from "@/ui/theme";
 import { useColors, useOrgId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";

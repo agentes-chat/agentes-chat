@@ -83,7 +83,7 @@ export function NewMissionScreen({
       {eligible.isPending ? (
         <SkeletonList rows={2} />
       ) : eligible.isError ? (
-        <LoadFailed onRetry={() => void eligible.refetch()} />
+        <LoadFailed error={eligible.error} onRetry={() => void eligible.refetch()} />
       ) : list.length === 0 ? (
         <GroupedFooter>{waitCloud ?? t("mobile.newMission.noAgents")}</GroupedFooter>
       ) : (

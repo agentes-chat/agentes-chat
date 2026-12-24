@@ -121,7 +121,7 @@ export function PinsSheet({
         <SkeletonList rows={3} />
       ) : pins.isError ? (
         // What happened, and the way to ask again from the sheet itself.
-        <LoadFailed onRetry={() => void pins.refetch()} />
+        <LoadFailed error={pins.error} onRetry={() => void pins.refetch()} />
       ) : list.length === 0 ? (
         <EmptyState size="inline" title={t("mobile.pins.empty")} />
       ) : (

@@ -969,7 +969,7 @@ export function MissionSummaryView({ missionId }: { missionId: string }) {
     <>
       <SheetTitle leading={<Tile icon="sparkle" />} title={t("mobile.plus.summary")} />
       {summary.isError ? (
-        <LoadFailed onRetry={() => void summary.refetch()} />
+        <LoadFailed error={summary.error} onRetry={() => void summary.refetch()} />
       ) : !summary.data ? (
         <SkeletonList rows={2} />
       ) : (

@@ -92,7 +92,9 @@ export function AgentUsageScreen({ agentId }: { agentId: string }) {
         contentContainerStyle={[styles.in, { paddingBottom: insets.bottom + 24 }]}
       >
         {usage.isLoading ? <SkeletonList rows={3} /> : null}
-        {!usage.isLoading && !data ? <LoadFailed onRetry={() => void usage.refetch()} size="page" /> : null}
+        {!usage.isLoading && !data ? (
+          <LoadFailed error={usage.error} onRetry={() => void usage.refetch()} size="page" />
+        ) : null}
         {data ? (
           <View style={styles.stack}>
             <Month data={data} name={name} tones={tones} />

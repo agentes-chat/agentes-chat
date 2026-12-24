@@ -61,7 +61,7 @@ export function QuestionScreen({ id }: { id: string }) {
         {list.isPending ? (
           <SkeletonList rows={2} />
         ) : list.isError ? (
-          <LoadFailed onRetry={() => void list.refetch()} />
+          <LoadFailed error={list.error} onRetry={() => void list.refetch()} />
         ) : (
           // Answered somewhere else in the meantime: nothing waits here.
           <EmptyState size="inline" title={t("notifications.noneWaiting")} />

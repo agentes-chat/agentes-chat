@@ -52,7 +52,7 @@ export function TerminalScreen({ sessionId }: { sessionId: string }) {
       ) : !s ? (
         <ScrollView style={{ backgroundColor: c.bg }}>
           {session.isError ? (
-            <LoadFailed onRetry={() => void session.refetch()} />
+            <LoadFailed error={session.error} onRetry={() => void session.refetch()} />
           ) : (
             <EmptyState size="page" icon="code" title={t("codeSessions.view.gone")} />
           )}

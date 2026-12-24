@@ -22,7 +22,7 @@ import {
 import type { AgentColorName } from "@agenteschat/ui/agent/engine";
 import { memo, type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 import { STORED } from "@/lib/storage";
 import {
@@ -33,6 +33,7 @@ import {
   PixelFail,
   PixelOrbit,
   PixelStopped,
+  Pressable,
   RowPressable,
   SectionHeader,
   slopOf,

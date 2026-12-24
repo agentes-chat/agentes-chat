@@ -65,7 +65,11 @@ export function EmailDomainScreen() {
   if (query.data === undefined)
     return (
       <SettingsPage title={title}>
-        {query.isError ? <LoadFailed onRetry={() => void query.refetch()} /> : <SkeletonList rows={4} />}
+        {query.isError ? (
+          <LoadFailed error={query.error} onRetry={() => void query.refetch()} />
+        ) : (
+          <SkeletonList rows={4} />
+        )}
       </SettingsPage>
     );
   const domain = query.data;

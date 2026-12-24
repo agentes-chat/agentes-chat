@@ -217,7 +217,7 @@ export const SearchResults = memo(function SearchResults({ q, onClear }: { q: st
         </View>
       </Refreshing>
       {words && hits.isLoading ? <SkeletonList rows={3} /> : null}
-      {failed ? <LoadFailed onRetry={() => void hits.refetch()} /> : null}
+      {failed ? <LoadFailed error={hits.error} onRetry={() => void hits.refetch()} /> : null}
       {words && !failed && isEmpty(r) && settingItems.length === 0 && !hits.isFetching ? (
         <NoMatch q={q} onClear={onClear} />
       ) : null}

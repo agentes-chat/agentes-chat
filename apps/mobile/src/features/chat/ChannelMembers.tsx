@@ -315,7 +315,7 @@ export function ChannelMembersScreen({ channelId }: { channelId: string }) {
           {roster.isPending ? (
             <SkeletonList rows={4} />
           ) : roster.isError ? (
-            <LoadFailed onRetry={() => void roster.refetch()} />
+            <LoadFailed error={roster.error} onRetry={() => void roster.refetch()} />
           ) : needle && shown.length === 0 ? (
             <EmptyState
               size="inline"
@@ -586,7 +586,7 @@ export function ChannelAgentScreen({ channelId, agentId }: { channelId: string; 
       {roster.isPending ? (
         <SkeletonList rows={3} />
       ) : roster.isError ? (
-        <LoadFailed onRetry={() => void roster.refetch()} />
+        <LoadFailed error={roster.error} onRetry={() => void roster.refetch()} />
       ) : member ? (
         <>
           <Gap />
@@ -799,7 +799,7 @@ export function AddChannelMembersScreen({ channelId }: { channelId: string }) {
         <SkeletonList rows={4} />
       ) : roster.isError ? (
         // Who is in already didn't load: listing everyone would offer to add them again.
-        <LoadFailed onRetry={() => void roster.refetch()} />
+        <LoadFailed error={roster.error} onRetry={() => void roster.refetch()} />
       ) : rows.length === 0 ? (
         <EmptyState
           size="inline"

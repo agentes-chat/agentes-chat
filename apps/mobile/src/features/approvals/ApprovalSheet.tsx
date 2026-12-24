@@ -109,7 +109,7 @@ export function ApprovalSheet({
       approval.error instanceof ApiError && approval.error.status === 404 ? (
         <EmptyState size="inline" title={t("mobile.approval.notFound")} />
       ) : approval.isError ? (
-        <LoadFailed onRetry={() => void approval.refetch()} />
+        <LoadFailed error={approval.error} onRetry={() => void approval.refetch()} />
       ) : (
         // Loading: the request's own shape, never a spinner; its rows at the sheet's edges.
         <View style={styles.bleed}>

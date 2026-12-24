@@ -47,7 +47,7 @@ export function UsageQueueSheet({ agentId, tab: initialTab = "queued" }: { agent
   const agent = dir.anyAgent(agentId)?.name ?? t("channel.unknownAgent");
   if (!q.data)
     return q.isError ? (
-      <LoadFailed onRetry={() => void q.refetch()} />
+      <LoadFailed error={q.error} onRetry={() => void q.refetch()} />
     ) : (
       // Loading: rows of the line's shape at the sheet's edges, as a list's rows, never a spinner.
       <View style={styles.bleed}>
