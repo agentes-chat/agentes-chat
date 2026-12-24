@@ -171,6 +171,8 @@ type Seat = {
   plan?: string;
   /** The words by which it last told one from several, in the steps it is at. */
   among?: string;
+  /** The value it is on its way to give a control. */
+  sets?: { el: HTMLElement; text: string };
   held?: Found & { id: string };
   step?: Step;
 };
@@ -923,8 +925,8 @@ function harmless(page: Look, el: HTMLElement) {
   return !riskFor(page, click, el) && !leaves(linkFor(click, el));
 }
 
-/** Where an agent goes next, and what it does there. */
-type Aim = { el: HTMLElement; gesture: Gesture; act: () => PageResult | Promise<PageResult> };
+/** Where an agent goes next, and what it does there. `text`: the value it gives the control. */
+type Aim = { el: HTMLElement; gesture: Gesture; text?: string; act: () => PageResult | Promise<PageResult> };
 /** A page draws what a click opens a moment after it. */
 const DRAWS_MS = 250;
 /** What another agent turned off and doesn't come on again by then won't. */
@@ -943,7 +945,10 @@ async function act(state: PageState, seat: Seat, task: Act): Promise<PageResult>
     const aimed = aim(state, seat, step, task);
     if (!("act" in aimed)) return aimed;
     reveal(state, seat, aimed.el);
-    if (!(await seat.cursor.travel(aimed.el, aimed.gesture, task.behind))) return aimed.act();
+    seat.sets = aimed.text === undefined ? undefined : { el: aimed.el, text: aimed.text };
+    const there = await seat.cursor.travel(aimed.el, aimed.gesture, task.behind);
+    seat.sets = undefined;
+    if (!there) return aimed.act();
     if (world.agentesTab !== state || seat.step !== step) return stale();
     // Everything again: others acted on the page while it was on its way.
     const still = aim(state, seat, step, task, true);
@@ -1083,6 +1088,13 @@ function aim(state: PageState, seat: Seat, step: Step, task: Act, again = false)
     return success(text, { next: seat.next, busy: was });
   };
   const was = busy();
+  const text = does.action === "fill" || does.action === "select" ? does.text : undefined;
+  if (text !== undefined && !step.list) {
+    if (holdsJust(el, text)) return done(`${which} is ${clean(text).slice(0, 80)} already.`);
+    // Somebody else is about to give it the same.
+    if ([...state.seats.values()].some((s) => s !== seat && s.sets?.el === el && plain(s.sets.text) === plain(text)))
+      return waiting();
+  }
   const click = (text: string, count = 1) => {
     clickOn(state, seat, page, el, count);
     return done(text);
@@ -1106,6 +1118,7 @@ function aim(state: PageState, seat: Seat, step: Step, task: Act, again = false)
   return {
     el,
     gesture,
+    text,
     act: async () => {
       if (does.action === "press") {
         el.focus({ preventScroll: true });

@@ -334,6 +334,23 @@ try {
   const lower = await ask(5, "set Escala @ Baixo = Menor");
   assert(!lower.isError, lower.content);
   assert.equal(await scales(), '{"bass":"Menor","melody":"Maior"}');
+  // What a request says of the page is set by all of them as they open it: one hand for each, and whoever reads the page
+  // reads it with all of them done.
+  await page.evaluate(
+    `document.querySelector("#band").innerHTML = '<label>Tônica <select><option>A</option><option>C</option></select></label><label>Modo <select><option>Menor</option><option>Maior</option></select></label><button aria-expanded="false">Notas</button><button aria-expanded="false" aria-haspopup="menu">Mais</button>';
+     window.set = []; document.querySelector("#band").onchange = (e) => window.set.push(e.target.value)`,
+  );
+  const wishes = ["set Tônica = C", "set Modo = Maior"];
+  const opened = await Promise.all(
+    [0, 1, 2, 3].map((i) => ask(i, [...wishes.slice(i % 2), ...wishes.slice(0, i % 2), "read"].join("\n"))),
+  );
+  for (const { content, isError } of opened)
+    assert(
+      !isError && /"Tônica" = "C"[\s\S]*"Modo" = "Maior"[\s\S]*"Notas" collapsed\n\S+ button "Mais"\n/.test(content),
+      content,
+    );
+  assert.equal(await page.evaluate("[...window.set].sort().join()"), "C,Maior");
+  console.log(`four open it with the same two settings: ${Math.max(...opened.map(({ ms }) => ms))} ms`);
   // One key for the whole page, in each voice's settings: whoever comes second finds it as they want it.
   await page.evaluate(
     `document.querySelector("#band").innerHTML = '<p>Baixo <b>A</b><select aria-label="Tom"><option>A</option><option>C</option><option>D</option></select></p>'.repeat(2).replace("Baixo", "Melodia");
