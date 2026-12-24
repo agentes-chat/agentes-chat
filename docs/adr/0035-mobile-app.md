@@ -712,10 +712,9 @@ on sliding over the list. The slide itself read as slow: half of its 400 ms went
   screen, that one gives way by 30%, as on the iPhone, where both used to move the whole width. Less motion is still a
   cross-fade (`pushAnimation`).
 - **No holes on a tab's way in and out.** A Skia canvas draws nothing until its surface is up, and Android takes the
-  surface away with every tab one leaves, so faces and the home's sky blinked out for a few frames both ways. What
-  stands in a screen from its first frame has a plain picture of itself under its canvas: a face's still (every living
-  face in a tile, `StaticAvatarView`), and the home's sky as a gradient of its own mean color (`PageSky`), which the
-  canvas covers whole.
+  surface away with every tab one leaves, so faces and the home's sky blinked out for a few frames both ways. Every
+  living face in a tile has its still under its canvas (`StaticAvatarView`), which covers it whole, and the home's sky
+  is no canvas any more (addendum of 2026-12-24).
 - **What fades in always arrives.** Reanimated 4.7.1 starts an entrance as the change is read, and Android can put the
   view on screen only after that: on a busy or slow phone every frame of a 160 ms fade ran before its view existed, and
   the view then stayed invisible for good (the Drive with its title and filters and nothing under them). 4.7.2 holds the
@@ -726,9 +725,8 @@ on sliding over the list. The slide itself read as slow: half of its 400 ms went
 
 Web: its conversations change in place.
 
-Code: `patches/react-native-screens`, `src/lib/nav.ts`, `src/agent/AgentAvatar.tsx`, `src/sky/{Sky.tsx,math.ts}`,
-`src/ui/LargeTitleScreen.tsx`, `src/features/shared/PushedLargeTitle.tsx`; tests
-`apps/mobile/test/{nav,sky-math}.test.ts`.
+Code: `patches/react-native-screens`, `src/lib/nav.ts`, `src/agent/AgentAvatar.tsx`, `src/ui/LargeTitleScreen.tsx`,
+`src/features/shared/PushedLargeTitle.tsx`; tests `apps/mobile/test/nav.test.ts`.
 
 ## Addendum (2026-12-23): Android draws its agents in the window's own pass, and a conversation is placed once
 
@@ -742,9 +740,10 @@ went to one end, then aimed again for each thing learned meanwhile, behind the s
   shows with the rest of the window (`LiveAvatarView` in `modules/app-perf`). An outline is a layer wiped around it,
   because before Android 11 a clipped path has a jagged edge. An agent's aura is a view of the same module (`AuraView`)
   on the display's clock, which the app holds still with the faces at work. iOS keeps Skia, whose canvases are layers
-  there and cost no swap, and so do the skies and the widgets' charts on both systems.
-- **A sky rests while something moves.** It only decorates, so it holds with the idle faces: while a list moves, while a
-  screen slides in and once it is scrolled out of sight.
+  there and cost no swap, and so do the widgets' charts and every sky but Conversas' (addendum of 2026-12-24) on both
+  systems.
+- **A sky on a canvas rests while something moves.** It only decorates, so it holds with the idle faces: while a list
+  moves, while a screen slides in and once it is scrolled out of sight.
 - **What it gave**, both versions in one run on GitHub's emulator (Android 15, 4 cores, no GPU): a frame of the list
   under the finger went from 200 ms to about 115, 65% more of them in the same gesture, and what the app asks of the
   main thread in each from about 80 ms to under 1. A conversation, with few living faces, costs what it did.
@@ -765,3 +764,45 @@ Code: `src/agent/{AgentAvatar.tsx,AuraFace.tsx,aura-layout.ts,native-still.ts}`,
 `src/features/chat/screen/{ChatList.tsx,rows.ts,useDockFollow.ts,useFollowEnd.ts}`, `src/features/chat/scroll.ts`,
 `patches/@legendapp%2Flist`; tests `apps/mobile/test/{drawing-numbers,aura-layout,clock}.test.ts`,
 `features/{asks,chat-prepare,chat-open-send}.test.ts`, `features/chat-reading.test.tsx`.
+
+## Addendum (2026-12-24): the app opens on its sky, and a pull brings the right hand
+
+The app opened on a game of hide and seek that took 1.7 s of its own before the home could be touched, over a page with
+nothing in common with it. Conversas' sky was one flat picture that a pull only stretched, under a circle of small
+faces. They are now one place: the sky the app opens on is the one that ends up behind the bar, and the agent on its
+cloud is the right hand.
+
+- **The sky is light, and it has depth** (`src/sky/pixel-sky.ts`). At rest it is a pale haze with two faint clouds, so
+  what stands over it leads. Its clouds are at three depths, which a pull and the scroll leave behind one another, and
+  more of them, over deeper tones, come from above the screen as the page is pulled. Under the list it folds to the bar,
+  where clouds go up far slower than the rows and melt with them.
+- **It costs the list nothing.** Each drawing is made once, a texel a cell, and the GPU draws it large
+  (`PixelPictureView` in `modules/app-perf`): a whole screen of sky keeps about 100 KB. The finger moves them as
+  transforms, and the clouds go by on a clock of the module's own, about ten steps a second. Nothing of it is a canvas,
+  which Android takes away with every tab one leaves.
+- **Opening** (`src/features/launch`) starts on the launch image to the pixel, which goes with no fade. The sky opens
+  cell by cell out of the agent and a cloud comes up under its feet, both by the system's own animations, since
+  JavaScript is busy with the first screen then. Once the app is ready that sky folds up into the home's, each cloud
+  landing on the one it becomes, the page comes up after it, and the agent leaps into the right hand's field, taking its
+  look on the way.
+- **It keeps nobody waiting.** The least it takes is 0.42 s and 0.69 s to leave, and a touch reaches the home as soon as
+  it starts to. It waits 1.2 s at most for a home not drawn yet. Over any other screen (a conversation a notification
+  opened, signing in) the sky lifts off whole. Past 2.5 s one line says why it is still there, and with a server that
+  doesn't answer the sky goes up to make room for the reason and its button.
+- **A pull brings the right hand** (`src/features/chats/PullAgent.tsx`). It comes up from behind a cloud with its eyes
+  on the finger, is off in the wind for as long as the news take, the sky rushing by, and lands glad only when they
+  came. Its faces are thirteen stills drawn once, at free moments after the launch, and what moves is on the UI thread.
+  The other places keep the circle of faces.
+- **That pull is ours on both systems** (`src/ui/PullDown.tsx`). Android's own brings a disc down over a list that stays
+  where it is, with nothing behind it. The iPhone's, on a page that makes room for its bar by itself, asked for the news
+  only some 216 points down: an ordinary pull showed the agent and refreshed nothing. Both now take at 70 points, under
+  the finger on the iPhone and on letting go on Android, as each system's lists do, and the page waits 82 down.
+- **Reduced motion**: the launch image fades, the sky and the clouds stand still, and so does the agent.
+
+Web: its first load already has a sky of its own (`BootSplash`), and the browser is what reloads a page there.
+
+Code: `src/features/launch/{LaunchSplash.tsx,Opening.tsx,logic.ts,fold.ts}`, `src/sky/{pixel-sky.ts,PixelSky.tsx}`,
+`src/features/chats/{HomeSky.tsx,PullAgent.tsx,pull-agent.ts}`,
+`src/ui/{PullDown.tsx,pull-down.ts,pull-stage.ts,list-events.ts,LargeTitleScreen.tsx}`, `modules/app-perf`; tests
+`apps/mobile/test/pixel-sky.test.ts`, `pull-down.test.tsx`, `features/{launch,pull-agent,pull}.test.ts`,
+`features/launch-splash.test.tsx`.
