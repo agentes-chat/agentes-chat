@@ -189,6 +189,8 @@ export interface BrainTurn {
   account?: BrainAccount;
   /** How hard it thinks (absent: the CLI's or the API's default); the model brain only gets one from "Automático". */
   effort?: BrainEffort;
+  /** Claude Code on Claude Sonnet 5.5: it acts first, with no thinking before its calls (`AutoApplied.thinking`). */
+  thinking?: "between_tools";
   /** Codex: `fast` on a conversation's turn of an agent set to it (`brainSpeedFor`); absent: standard speed. */
   speed?: BrainSpeed;
   /** Computer brains: the agent's context limit in tokens (`agents.context_tokens`); absent: the model's window. */

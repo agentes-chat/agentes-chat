@@ -147,7 +147,7 @@ import {
 } from "./brains/types";
 import { splitLastQuestion } from "./brakes";
 import { openPageNow } from "./browser/open-page";
-import { ownPartOf } from "./browser/page-ref";
+import { ownPartOf, sentBesidePage } from "./browser/page-ref";
 import { takeBrowserRun } from "./browser/pictures";
 import { agentBrowserProfiles } from "./browser/profiles";
 import { browserPlacePrompt, browsersPrompt, forgetMovedBrowser } from "./browser/tools";
@@ -2748,6 +2748,7 @@ async function executeRunInner(
           mission,
           computer,
           tools: hasTools,
+          page: sentBesidePage(trigger?.meta),
           group: startGroup,
           until: built,
           ...(typeof routineCalled === "string"
@@ -4502,6 +4503,7 @@ async function executeRunInner(
       const chosen = {
         tier: choice.tier,
         effort: applied.effort ?? null,
+        ...(brainPlan.thinking ? { thinking: brainPlan.thinking } : {}),
         brain: brainPlan.kind,
         model: (brainPlan.kind === "model" ? thinker.model : brainPlan.model) ?? null,
         reason: choice.reason,
@@ -9130,6 +9132,7 @@ function brainTurnOf(
     ...(plan.session ? { session: sessionSent(plan.session, t.sessionLost) } : {}),
     ...(plan.account ? { account: plan.account } : {}),
     ...(plan.effort ? { effort: plan.effort } : {}),
+    ...(plan.thinking ? { thinking: plan.thinking } : {}),
     ...(speed ? { speed } : {}),
     ...(agent.contextTokens ? { contextTokens: agent.contextTokens } : {}),
     ...(plan.kind !== "model" && zone ? { timeZone: zone } : {}),

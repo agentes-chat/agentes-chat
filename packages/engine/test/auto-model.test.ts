@@ -200,6 +200,23 @@ describe("chooseAutoModel", () => {
     expect(await chooseAutoModel(judged("medium", 0.4), { ...asked, mission: true })).toMatchObject({ effort: "high" });
   });
 
+  test("beside a page it is asked whether the agent can act at once, and does only when the judge is sure", async () => {
+    const page = (choice: string, probabilities?: Record<string, number>) =>
+      createFakeJudge((kind, id) => {
+        if (kind !== "auto_model") return undefined;
+        return id === "tier" ? "large" : id === "effort" ? "high" : { choice, probabilities };
+      });
+    const beside = { ...input, mission: false, page: true };
+    const sure = await chooseAutoModel(page("act", { act: 0.9, answer: 0.1 }), beside);
+    expect(sure).toMatchObject({ tier: "large", effort: "high", acts: true });
+    expect((await chooseAutoModel(page("act", { act: 0.5, answer: 0.4 }), beside)).acts).toBeUndefined();
+    expect((await chooseAutoModel(page("work_out", { act: 0.1, work_out: 0.9 }), beside)).acts).toBeUndefined();
+    // Not sent from beside a page: not asked.
+    const judge = page("act", { act: 1 });
+    expect((await chooseAutoModel(judge, input)).acts).toBeUndefined();
+    expect(Object.keys(judge.calls[0]?.questions ?? {})).not.toContain("page");
+  });
+
   test("never blocks the run: a timeout, a failure or an answer off the list is medium/medium, and says why", async () => {
     const slow: Judge = { name: "slow", ask: () => new Promise(() => {}) };
     expect(await chooseAutoModel(slow, { ...input, timeoutMs: 5 })).toEqual({
@@ -362,6 +379,37 @@ describe("one decision, mapped per brain", () => {
     expect(autoApplied(agent, plan, { ...choice, apiModel: "claude-opus-5-5" }, "openai").apiModel).toBe(
       "claude-opus-5-5",
     );
+  });
+
+  test("acting first: only Claude Code on Automático, on the model that can, and a pinned model stays", () => {
+    const auto = { model: "auto", brain: "claude_code", brainModel: "auto", brainEffort: "auto" } as const;
+    const acts = { tier: "large", effort: "high", acts: true } as const;
+    const on = (agent: Parameters<typeof autoApplied>[0], plan: Parameters<typeof autoApplied>[1]) =>
+      autoApplied(agent, plan, acts, "anthropic");
+    expect(on(auto, { kind: "claude_code", model: "auto" })).toEqual({
+      brainModel: "claude-sonnet-5-5",
+      effort: "high",
+      thinking: "between_tools",
+    });
+    expect(on({ ...auto, brainModel: "sonnet" }, { kind: "claude_code", model: "sonnet" })).toEqual({
+      effort: "high",
+      thinking: "between_tools",
+    });
+    // A model the person chose always thinks, an effort they chose is how hard, and another provider's has neither.
+    expect(on({ ...auto, brainModel: "opus" }, { kind: "claude_code", model: "opus" })).toEqual({ effort: "high" });
+    expect(on({ ...auto, brainEffort: "medium" }, { kind: "claude_code", model: "auto" })).toEqual({
+      brainModel: "opus",
+    });
+    expect(on(auto, { kind: "claude_code", model: "auto", account: { id: "x", provider: "zai" } as never })).toEqual({
+      brainModel: "opus",
+      effort: "high",
+    });
+    expect(on({ ...auto, brain: "codex" }, { kind: "codex", model: "auto" }).thinking).toBeUndefined();
+    // The next message that asks for words goes back to the conversation's own choice.
+    const before = { updatedAt: new Date(), autoModel: { ...acts, source: "judge", chosenAt: Date.now() } };
+    const next = keptAutoChoice({ tier: "medium", effort: "low", reason: "", source: "judge" }, before as never);
+    expect(next).toMatchObject({ tier: "large", effort: "high", source: "conversation" });
+    expect(next.acts).toBeUndefined();
   });
 
   test("a computer brain: its model and effort when they are auto; never another brain", () => {

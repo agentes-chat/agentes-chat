@@ -33,6 +33,10 @@ export const cleanPages = (raw: unknown): PageRef[] =>
         .filter((p) => p !== null)
     : [];
 
+/** Sent from beside a page the agent may work in: a tab shared with it, and not only words asked for (`draftLine`). */
+export const sentBesidePage = (meta: Record<string, unknown> | null | undefined): boolean =>
+  meta?.draft !== true && cleanPages(meta?.pages).some((p) => p.tab);
+
 function teamNames(meta: Record<string, unknown> | null | undefined): string {
   if (!Array.isArray(meta?.team)) return "";
   return (meta.team as { name?: unknown; role?: unknown }[])
