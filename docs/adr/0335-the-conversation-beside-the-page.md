@@ -90,52 +90,133 @@ says when it last looked. A page that signs out, or no longer has the element, s
 
 ### 7. The agents work fast, and together
 
-`personal_browser` takes a list of up to 60 steps for one tab, as `browser_do` does, and the browser runs the whole plan
-by itself: a round trip per plan, not per click. A step names its control by the words on it, so a plan needs no reading
-first when the agent knows what it will meet. The extension checks each step as it checks a single action, stops at the
-first that fails or needs a person, and answers with what changed. The cursor shows the work and never holds it back.
+Several agents, asked once and with no plan written for them, work in the tab the person is looking at. The first of
+them moves a second or two after the request is sent, and they go on without long stops until it is done.
 
-A step may name several controls, `Kick, step {1,5,9-12}`, and the server writes it out, up to 200 actions: the agent
-writes one line and starts sooner. A key with no control named goes to the one the step before used.
+#### One call does a whole piece of work
 
-An agent asked beside a page has the browser tool listed from the start, and is told that the work happens there. The
-server reads that page while it prepares the request, through the same gateway, and the agent has it before it thinks.
+`personal_browser` takes a script, one action a line, each control named by the words on it:
+`set Kick, step {1,5,9-12} = on`. A line may name several controls, and is written out by the server, up to 400 actions
+a call. The browser runs it all by itself: a round trip per call, not per click.
+
+- **It runs while it is written.** The call is read as the model writes it. A line goes to the browser as soon as it is
+  whole, and those after it join the same plan.
+- **Several steps in one visit.** Steps that need nothing seen between them are done in one entry to the page. Each is
+  still checked as a single action is. A script stops at the first line that can't run or needs a person, and answers
+  with the page as it is then. A button that a row doesn't have is left out, and the ones beside it are done.
+- **`set` says the end.** `set NAME = on` leaves alone what is on already. A switch that stays as it was after its click
+  is clicked once more, and told if it still does.
+- **A name is enough.** When no control has the name a line gives, or several do, the calibrated judge picks the one it
+  means from the page's own list, as it does for `browser_do` (ADR 0054). It gets the names of controls, never what a
+  field holds, and the address without its query. Not sure, the line fails as it would have.
+- **What isn't on the page yet can be named too.** The extension keeps, for each site and in that browser alone, which
+  control opens what, as its agents' own clicks showed. Only words of the interface are kept: no link, address, long
+  number or sentence. So a line names what is inside a closed panel, and the panel is opened first.
+- **The answer comes before the hands are done.** Once a script is whole and nothing can get in the way of its last
+  clicks, the agent is answered with the page and with what is still being done, and writes on while they are made. It
+  hears at the end if one of them came to nothing, and its run doesn't end before they are over.
 
 A page is read once it has answered the click before, not while it still draws. An early look costs a whole turn of the
-agent's model, far more than the tenth of a second it saves.
-
-When no control has the name a step gives, or several do, the extension sends back the page's list of controls and the
-calibrated judge picks the one it means, as it does for `browser_do` (ADR 0054). The plan goes on from there with no turn
-of the agent's model. The judge gets the names of the page's controls, never what a field holds, and the address
-without its query, and only then. Without Jev, or when it is not sure, the step fails as before. What the control does
-is still checked in the page.
-
-Several agents may work in one tab at the same time, which ADR 0304 refused. Each has a grant, a cursor and control
-references of its own, and nothing queues behind another agent unless a plan asks for it. Each answer says who else is
-there and what they did since the agent last looked. A page that keeps its state after the `#` stays the same page. While
-others work in a tab, an agent can't take it to another address.
-
-Some pages have one of a thing for everybody: an editor's selection, its playhead, an open menu. A plan that leans on
-one says `alone`, and has the tab to itself until it ends: it waits for the plans already running there, and later ones
-wait for it, in the order they came. A menu another agent left open over the page is closed as its turn begins.
-
-What an agent had selected or open is part of what it knows. The page script keeps, for each control, what this agent
-clicked for it to show: an item of a list, a panel's tab, a menu's button. When somebody else changed that since, using
-the control turns it on again first, and the others wait for that one action. A control the page drew again is the same
-one if it is alike in everything but its id. A field that holds other words than the agent saw is not written over: it
-is told, once.
-
-A page of many controls stays readable. Those that only count up, as the steps of a drum machine or the days of a month,
-take one line that says which are on. `read` and `scroll` take a control's name for the part of the page around it. Two
-controls of one name are told apart by the words they stand among (`in`), which hold when the page draws itself again
-and a reference does not.
+agent's model, far more than the tenth of a second it saves. A page of many controls stays readable: those that only
+count up, as the steps of a drum machine or the days of a month, take one line that says which are on. Two controls of
+one name are told apart by the words they stand by (`Mute @ Bass`), which hold when the page draws itself again.
 
 With several browsers paired, work goes to the one the request was sent from, whose tab it is about, else to the only
 one online. The agent chooses only when neither says.
 
-One request can go to several agents (`meta.team`), in each one's own conversation. Each is told who else has it and
-their roles, does its own part and answers for it alone. The check of a turn's end (ADR 0097) reads the request with the
-same note, so an agent is not sent back for a colleague's part.
+#### The first moves come from the request itself
+
+A model takes about three seconds from hearing a request to its first line. What the person's own words already say is
+done before that, as the run opens and through the Tool Gateway like any call of the agent's. The calibrated judge says
+what it is in about a tenth of a second, while the message is stored. It never works anything out:
+
+- a setting or a number that the request names for a field of the page: "in C major", "at 50 BPM" (at 0.9 and 0.96);
+- the folded part of the page an agent's piece is made in, unless what it needs is in sight (at 0.45 and twice as sure
+  as of anything else, or named whole by the words). Of several agents who need the same one, one opens it: a second
+  click would shut it;
+- the controls it spells out of a row: "the snare on steps 29 to 32", "the kick on every odd one" (at 0.99 for a single
+  one and 0.95 for a whole row). A row with one of them in doubt is left to the agent whole. So is a row whose name
+  doesn't say all that is asked, as a C5 where the page only has a row called Melody.
+
+It is done only when the judge says that the request asks for something to be done on the page (at 0.6), and never for
+an agent whose Approvals are set to ask before everything. A second to answer is all the judge has. The agent then reads
+the page as it became, told what was done for it, and a click it writes again isn't made twice. Its run holds its own
+other reads until this first call is on its way, 400 ms at most.
+
+An agent asked beside a page has the browser tool listed from the start, and the page with the request. While the person
+writes in the panel, the agent's computer opens the program it thinks with, which otherwise costs the first seconds.
+
+#### Acting first
+
+Thinking before the first call is most of what a person waits for, and in an editor, a form or a board the page itself
+answers each step. So where the judge says that an agent's own piece is to be done in the page's controls (0.6, asked of
+its piece and not of the whole request), and its effort is on Automatic, it goes without thinking first: Claude Sonnet
+5.5 with its thinking between calls only (`between_tools`). A model the person chose stays, and one that can't do this
+thinks as usual, as does any agent whose piece has to be worked out before the page is touched. The runner takes the
+setting back as soon as the turn reaches for a tool that isn't ours: it goes on every request the CLI makes, and other
+models refuse it.
+
+A turn that doesn't think has nowhere to work things out but in what it writes. The model's safeguards have taken a long
+working-out for a request for its reasoning, and stopped the turn. The runner then sends that same turn once more, whole
+and thinking. Stopped again, the run ends and says that the model refused.
+
+#### Who does what
+
+One request can go to several agents (`meta.team`), in each one's own conversation. Nobody plans for the others: a model
+that did took from 3 to 13 seconds, and everybody waited for it. The server cuts the request where the person's own
+words part, at its sentences, commas and joining words, and the judge says whose each piece is, by what each agent does,
+and where on the page each begins, no two at one place. Two asks of about a tenth of a second. A piece is the person's
+words and nothing else. What the request says of the whole goes for everybody.
+
+What the judge can't tell is settled as they work: an agent says its part with its first line, and one that takes a
+piece a colleague has already is told so before it does anything (0.3, which stopped 9 of 14 repeats and none of 24 that
+were not). Each agent answers for its own part alone, in one sentence. The check of a turn's end (ADR 0097) reads the
+request with the same division, and counts what was done as the run opened.
+
+#### Several agents in one tab
+
+ADR 0304 refused this. Each now has a grant, a cursor and control references of its own, and nobody gets the page to
+themselves. While others work in a tab, an agent can't take it to another address. A page that keeps its state after the
+`#` stays the same page.
+
+Some pages have one of a thing for everybody: a tab in front, a selected item, an open panel. Each agent keeps the place
+it chose. Before a step of its that leans on it, what another agent turned is turned back. One in the middle of its
+steps keeps its place for a moment, so two that need one place work in it by turns, several steps each. What is a place,
+and what it shows, is learned from what each click did. Most clicks take nothing from anybody and wait for nobody. A
+control the page drew again is the same one if it is alike in everything but its id. A field that holds other words than
+the agent saw is not written over: it is told, once.
+
+#### They know of each other
+
+- Every answer says who else is in the tab, what each did since the agent last looked, what each is doing now, in the
+  lines they wrote, and where each one's cursor is.
+- `say WORDS @ PLACE` tells a colleague something at the place it is about, in sight of the person. Whoever it names
+  hears it with their next answer, and at the end when there is none. One who speaks to a colleague that has finished is
+  told that nobody will hear it.
+- `wait team` waits until each colleague came to as many waits of its own, ended, or has been silent for 3.5 seconds: 10
+  seconds at most the first time and 5 after that. The answer shows everybody's work, and the agent makes its own fit it
+  in one more call.
+- Agents that got one request don't ask each other about it in conversations of their own (`ask_agent`, `tell_agent`):
+  they are sent back to the page, where the others are.
+
+#### What the person sees
+
+The cursor shows the work and never holds it back. It appears at its place with the agent's piece as soon as the request
+is divided, lands where a step is done, and goes about the place of its own piece while its agent reads. While an agent
+waits for the others, it shows a spinner. A trip is handed to the browser as one animation, so a page that is busy
+doesn't make it jump. What several agents set as one is shown by one of them.
+
+#### What was tried and left out
+
+- **One agent that leads**, or one model that moves every cursor: everybody waits for one model, and it writes the lines
+  of five one after the other.
+- **A program in Rust or a native helper**: the clicks of a call take milliseconds. The time is in the rounds with the
+  model and was in our own waits.
+- **Doing the first moves in the extension**, outside a run: every action goes through the Tool Gateway.
+- **The smallest model without thinking**: it began in under a second, and only the drums it wrote were right.
+- **Warming the model's cache while the person types**: it costs on every message begun, sent or not.
+- **A lock on the tab, or a tab each**: behind a lock the agents wait for one another. In tabs of their own they don't
+  see each other's work, and the person sees none of it.
 
 ### 8. Permissions
 
@@ -152,6 +233,8 @@ need the person.
   It stays revocable in Devices, limited to one workspace and one person, and kept where only extension pages read it.
 - An older server has no conversation route: the panel then offers what it offers today. An older extension keeps
   working on a newer server.
-- Agents in one tab can still undo each other's work, as people in one document can. Their roles and what each answer
-  says about the others keep them apart. Only an `alone` plan keeps the others out, and only while it runs.
-- One request to five agents costs five turns.
+- Agents in one tab can still undo each other's work, as people in one document can. Their pieces, and what each answer
+  says about the others, keep them apart.
+- One request to five agents costs five turns, and a few questions to the judge.
+- Without Jev there are no first moves, no division of the request and no names by meaning: each agent takes a piece as
+  it starts, and its first line comes when its model writes it.
