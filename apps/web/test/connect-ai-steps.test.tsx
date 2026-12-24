@@ -2112,8 +2112,8 @@ describe("All agents: one plan for the team, a login per agent", () => {
     expect(calls(state, "machines.beginAccountLogin").map((c) => c.args)).toEqual([
       [ORG_ID, "machine_1", "claude_code", { accountId: "acct_max", email: "walt@acme.com" }],
     ]);
-    // Nothing on screen names the address, before the code or after.
-    expect(shownText(panel)).not.toContain("walt@acme.com");
+    // Which account it is, said as everywhere one signs in again; nothing asks for it, before the code or after.
+    expect(shownText(panel)).toContain("Entre de novo como walt@acme.com.");
     expect([...panel.querySelectorAll("input")].map((i) => i.getAttribute("aria-label"))).toEqual(["Código do Claude"]);
   });
 
