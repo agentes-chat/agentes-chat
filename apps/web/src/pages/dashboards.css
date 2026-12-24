@@ -122,7 +122,7 @@ html:not([data-pointer]) .db-card:focus-visible {
 
 /* An agent's request to publish the board (ADR 0135 §11): a line in its tone above the grid. */
 /* A MediaRow: the agent's face and what it asks on one line, its two buttons at that line's end (under the words in a
-   banner under 480px), for whom and why under them. */
+   banner under 440px), for whom and why under them. */
 .db-proposal {
   padding: 12px 14px;
   border-radius: 16px;

@@ -88,6 +88,13 @@
   line-height: calc(var(--text-md) * 1.25);
   white-space: nowrap;
 }
+/* A card behind the front one keeps its name out from under it: the cards' overlap and what the turn hides of it. */
+.agent-package__card:has(~ [data-front="true"]) .agent-package__name {
+  margin-inline-end: calc(10cqi - var(--space-4));
+}
+[data-front="true"] ~ .agent-package__card .agent-package__name {
+  margin-inline-start: calc(10cqi - var(--space-4));
+}
 .agent-package__name[data-form="1"] {
   font-size: var(--text-sm);
 }
