@@ -268,7 +268,10 @@ const other = ["Working", "Done", "Trabalhando", "Feito"] as const;
 export function doing(action: string, state: Activity["state"], target?: string) {
   const act = acts[action] ?? kinds.find(([word]) => word.test(action))?.[1] ?? other;
   const words = act[(pt ? 2 : 0) + (state === "done" ? 1 : 0)];
-  const said = target ? `${words} ${target}` : (words ?? "").replace(/ (em|in|para|to|for)$/, "");
+  // What it says to a colleague is a sentence of its own, and not the thing it did something to.
+  const said = target
+    ? `${words}${action === "say" ? ":" : ""} ${target}`
+    : (words ?? "").replace(/ (em|in|para|to|for)$/, "");
   return state === "failed" || state === "denied" || state === "stopped" ? `${said} · ${t(state).toLowerCase()}` : said;
 }
 /** `ontem`, `sexta`, `18 de dezembro`: how a day is said, seen from today. */
