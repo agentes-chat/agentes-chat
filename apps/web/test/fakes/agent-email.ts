@@ -12,6 +12,7 @@ import type {
   WorkspaceEmail,
 } from "@agenteschat/client";
 import { ApiError } from "@agenteschat/client";
+import { mailLocalPart } from "@agenteschat/ui/names";
 import { clone } from "./context";
 import { createFakeEmailDomain, type FakeEmailDomain } from "./email-domain";
 
@@ -130,7 +131,7 @@ export function createFakeAgentEmail(
     add(agent, enabled = fake.org?.newAgents ?? true) {
       if (!fake.org) return;
       fake.settings.set(agent.id, {
-        address: `${agent.handle}${fake.org.suffix ?? `@${EMAIL_DOMAIN}`}`,
+        address: `${mailLocalPart(agent.handle)}${fake.org.suffix ?? `@${EMAIL_DOMAIN}`}`,
         enabled,
         state: enabled ? "on" : "off",
         writers: "anyone",
