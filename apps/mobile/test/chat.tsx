@@ -295,7 +295,7 @@ export async function heldOnGlide(state: FakeState, points: number | null) {
   const size = { width: 390, height: 700 };
   const list = { contentSize: size, layoutMeasurement: size, contentInset: { top: 0, bottom: 0 } };
   const tell = (eventName: string, y = 0) =>
-    act(() => void scroll({ eventName, contentOffset: { x: 0, y }, velocity: { x: 0, y: -2 }, ...list }));
+    act(() => void scroll({ eventName, contentOffset: { x: 0, y }, velocity: { x: 0, y: 0 }, ...list }));
   for (const told of ["onScrollEndDrag", "onMomentumScrollBegin"]) tell(told);
   if (points !== null) {
     tell("onScroll");

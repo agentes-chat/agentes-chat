@@ -21,7 +21,7 @@ const JUST = 50;
 
 /** How a list goes on after a finger let go of it, as the UI thread sees it. */
 export interface Glide {
-  /** Points a second: as the finger let it go, then by the last two places it was seen in. */
+  /** Points a second, by the last two places it was seen in. `Infinity` before that. */
   speed: SharedValue<number>;
   /** When it came to rest, or a finger took it (ms). `Infinity` while it goes. */
   over: SharedValue<number>;
@@ -49,9 +49,9 @@ export function useListGlide(list: AnimatedRef<Animated.ScrollView>): Glide {
     "worklet";
     const now = Date.now();
     if (e.eventName.endsWith(GOES)) {
-      // A finger that stops it at once, on a phone slow to draw, lands before it was seen in two places. Android says
-      // how fast it was let go (points a millisecond), and the iPhone's only word is that it goes on.
-      speed.value = ANDROID ? Math.abs(e.velocity?.y ?? 0) * 1000 : Infinity;
+      // A finger that stops it at once, on a phone slow to draw, lands before it was seen in two places. The speed
+      // Android says it was let go at is no answer: a flick of few frames is told as 0, and goes.
+      speed.value = Infinity;
       at.value = 0;
       over.value = Infinity;
     } else if (!e.eventName.endsWith("onScroll")) {
