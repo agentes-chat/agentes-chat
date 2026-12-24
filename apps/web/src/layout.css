@@ -670,22 +670,12 @@ p {
         .cal-list,
         .cal-week__scroll,
         .onb
-      ):not(:hover, :has(:focus-visible))::-webkit-scrollbar-thumb,
+      ):not(:hover, :has(:focus-visible))::-webkit-scrollbar-thumb {
+      background-color: transparent;
+    }
+    /* The second rule draws nothing. WebKit leaves a thumb as it was when the first is all that changed for it, and looks
+       at the box again when a `:hover` rule from outside names it. */
     :is(
-        .sidebar__scroll,
-        .shell__main:not(.shell__main--chat),
-        .channel__messages,
-        .shell__main .page-split > *,
-        .issues-col > .issues-col__cards,
-        .side-col__scroll,
-        .thread-panel__page,
-        .wiki-nav,
-        .wiki__center,
-        .cal-list,
-        .cal-week__scroll,
-        .onb
-      ):not(:hover, :has(:focus-visible))
-      :is(
         pre,
         textarea,
         .ac-approval__detail,
@@ -716,8 +706,41 @@ p {
         .wiki-editor__preview,
         .wiki-history__list,
         .wiki-scene__panel
-      )::-webkit-scrollbar-thumb {
-      background-color: transparent;
+      ) {
+      :is(
+          .sidebar__scroll,
+          .shell__main:not(.shell__main--chat),
+          .channel__messages,
+          .shell__main .page-split > *,
+          .issues-col > .issues-col__cards,
+          .side-col__scroll,
+          .thread-panel__page,
+          .wiki-nav,
+          .wiki__center,
+          .cal-list,
+          .cal-week__scroll,
+          .onb
+        ):not(:hover, :has(:focus-visible))
+        &::-webkit-scrollbar-thumb {
+        background-color: transparent;
+      }
+      :is(
+          .sidebar__scroll,
+          .shell__main:not(.shell__main--chat),
+          .channel__messages,
+          .shell__main .page-split > *,
+          .issues-col > .issues-col__cards,
+          .side-col__scroll,
+          .thread-panel__page,
+          .wiki-nav,
+          .wiki__center,
+          .cal-list,
+          .cal-week__scroll,
+          .onb
+        ):is(:hover, :has(:focus-visible))
+        & {
+        --column-lit: 1;
+      }
     }
   }
 }
