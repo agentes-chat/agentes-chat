@@ -21,6 +21,9 @@ export const JOIN_GRACE_MS = 60_000;
 export const present = (now: Date, graceMs: number) =>
   sql`(${callParticipants.state} = 'in' or (${callParticipants.state} = 'joining' and ${callParticipants.updatedAt} > ${new Date(now.getTime() - graceMs).toISOString()}::timestamptz))`;
 
+/** Not an outside meeting's call, which nobody joins from here. */
+export const heldHere = sql`not exists (select 1 from ${callMeetings} where ${callMeetings.callId} = ${calls.id})`;
+
 /** Whether they were brought into this call from outside its conversation. */
 export async function isGuest(db: Executor, callId: string, userId: string): Promise<boolean> {
   const [seat] = await db

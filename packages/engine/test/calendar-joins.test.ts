@@ -24,6 +24,7 @@ import {
   removeAgent,
   rightHandId,
   runCalendarJoins,
+  startMeeting,
   startOrJoinCall,
   updateCalendarEvent,
 } from "../src";
@@ -352,6 +353,25 @@ describe("an event held as a call", () => {
     const third = await callIn(hall.id);
     await run();
     expect(await seat(third)).toBeNull();
+  });
+
+  test("Lodi in an outside meeting sent from its channel is in no call of the event's, and taken out of it still comes to that one", async () => {
+    const hall = await room();
+    await event({ call: true, channelId: hall.id, participants: [lodi] });
+    const { callId } = await startMeeting(deps, f.owner.id, f.org.id, hall.id, { link: link() });
+    await f.db.update(schema.callParticipants).set({ state: "in" }).where(eq(schema.callParticipants.callId, callId));
+    expect((await seen())[0]?.inCall).toEqual([]);
+    later(MIN);
+    // Its seat goes a moment before that call ends.
+    const ticking = () => {
+      later(1);
+      return clock;
+    };
+    await removeAgent({ ...deps, now: ticking }, f.owner.id, f.org.id, callId, lodi.id);
+    later(MIN);
+    const held = await callIn(hall.id);
+    await run();
+    expect(await seat(held, lodi)).toBe("in");
   });
 
   test("taken out while the job that read the call still brings others: it isn't brought back", async () => {

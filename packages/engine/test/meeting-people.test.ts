@@ -751,6 +751,14 @@ test("another member's work goes to their own chat with Lodi, as theirs, with no
     return results.map((r) => String(r?.content).includes("MY-OWN-SECRET"));
   };
   expect(await finds(ctx)).toEqual([false, false, false]);
+  // What was said in that meeting it reads from her chat too, and of no other one.
+  const other = await meeting(ANA);
+  await other.say([{ by: "p1", name: "Ana Prado", text: "ANOTHER-MEETING" }]);
+  await m.say([{ by: "p3", name: "Rui Dias", text: "We need red ones" }]);
+  const heard = async (call_id: string) =>
+    String((await tools.find((t) => t.name === "read_call_transcript")?.execute({ call_id }, ctx))?.content);
+  expect(await heard(m.card.callId)).toContain("We need red ones");
+  expect(await heard(other.card.callId)).not.toContain("ANOTHER-MEETING");
   // Asked by her in that chat itself, all three find it.
   const typed = await insertMessage(f.db, {
     orgId: f.org.id,
