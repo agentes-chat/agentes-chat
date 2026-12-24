@@ -37,6 +37,7 @@ setupDom();
 
 const { act, cleanup, configure, fireEvent, render, within } = testing;
 const { ApiProvider } = await import("@agenteschat/client");
+const { busyRetryDelay, retryBusy } = await import("@agenteschat/client/lib/busy-retry");
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
 const { I18nextProvider } = await import("react-i18next");
 const { setupI18n } = await import("../src/providers/i18n");
@@ -106,7 +107,8 @@ function InWorkspace({ children }: { children: ReactNode }) {
 /**
  * Draws `ui` for the person `state` has signed in (the seed's: an owner of "Acme"), on its fake server. `server` changes
  * what that one answers; `width`: the window's (`phone.width`), `fontScale`: the system's text size; `seed: false` leaves
- * out the content it makes up (files, tasks, wiki pages).
+ * out the content it makes up (files, tasks, wiki pages); `retries`: a read that fails is tried again as in the app,
+ * where without it it has failed for good.
  */
 export async function show(
   ui: ReactNode,
@@ -117,6 +119,7 @@ export async function show(
     width?: number;
     fontScale?: number;
     seed?: boolean;
+    retries?: boolean;
   } = {},
 ) {
   const { state = seedState(), server, params = {} } = options;
@@ -132,7 +135,12 @@ export async function show(
   session.user = state.me?.user ?? null;
   if (state.me) state.me.user = { locale: "en", localeAuto: false, ...state.me.user };
   // Back in the app, only what asks for it is read again, as in the app's own (`createQueryClient`).
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } } });
+  const retry = options.retries ? retryBusy((count) => count < 1) : false;
+  const client = new QueryClient({
+    defaultOptions: {
+      queries: { retry, retryDelay: busyRetryDelay, refetchOnWindowFocus: false, networkMode: "always" },
+    },
+  });
   render(
     <ThemeProvider>
       <I18nextProvider i18n={i18n}>

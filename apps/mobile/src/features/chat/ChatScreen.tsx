@@ -1,4 +1,4 @@
-import { isMediaKind, type Message, useAiStatus, useApi, useCodeSession } from "@agenteschat/client";
+import { isMediaKind, keys, type Message, useAiStatus, useApi, useCodeSession } from "@agenteschat/client";
 import { dockRequestsOf } from "@agenteschat/client/lib/chat-look";
 import { questionWorkTitle, workIsOver, worksBelow } from "@agenteschat/client/lib/long-work";
 import { pinsIn } from "@agenteschat/client/lib/pins";
@@ -48,6 +48,7 @@ import { FirstUse } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useMyHandle, useOrgId, useWhen } from "../shared/hooks";
 import { FocusLive } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
+import { useUnanswered } from "../shared/unanswered";
 import { MAX_PENDING } from "./AttachmentStrip";
 import { AskStore, DOCK_STAYS } from "./ask-store";
 import { AskProbes, AskStoreProvider, useAwayAsk } from "./asks";
@@ -73,7 +74,7 @@ import type { RowHands } from "./screen/ChatMessage";
 import { DOCK_REST, DOCK_SIDE, JUMP_END, UNDER_BAR_FADE } from "./screen/constants";
 import { createValueStore, useLatest, useTurnEndTap } from "./screen/hooks";
 import { useSettled } from "./screen/opening";
-import { ChannelGreeting, DockGestureArea, DockRoom, OpeningMark, ReadMark } from "./screen/parts";
+import { ChannelGreeting, DockGestureArea, DockRoom, NoAnswer, OpeningMark, overDock, ReadMark } from "./screen/parts";
 import { firstListFrame, initialListFrame } from "./screen/reach";
 import { threadPageLoading } from "./screen/rows";
 import { useChatData } from "./screen/useChatData";
@@ -569,7 +570,14 @@ function Chat({
         })
       : null;
   const connectInline = banner === null;
-  const loading = isThread ? threadPageLoading(threadMessages, thread.data?.replyCount, focusId) : top.isLoading;
+  const read = isThread ? threadMessages : top;
+  const waits = isThread ? threadPageLoading(threadMessages, thread.data?.replyCount, focusId) : top.isLoading;
+  // None of its messages come: said in their place, never that there are none.
+  const unanswered = useUnanswered(
+    readable ? [{ data: waits ? undefined : read.data, isError: read.isError, failureCount: read.failureCount }] : [],
+    placeKey(channelId, threadId),
+  );
+  const loading = waits || unanswered;
 
   // ── Asking for notifications where it makes sense ──
   // Right after an agent says it will take a while (a long work it is still on, ADR 0121), once, under that
@@ -1025,16 +1033,8 @@ function Chat({
                     // the dock (its height read here alone).
                     <DockRoom dock={dock}>
                       {(dockHeight) => {
-                        // A DM's intro before its first message (the right hand's greeting, a new agent's checklist): below
-                        // the bar, above the box, its buttons answering the first tap while the keyboard is up, the
-                        // keyboard going with a drag and its last rows reachable above it.
-                        const introScroll = {
-                          contentContainerStyle: { paddingTop: headerHeight, paddingBottom: dockHeight },
-                          scrollIndicatorInsets: { top: headerHeight, bottom: dockHeight },
-                          keyboardShouldPersistTaps: "handled" as const,
-                          keyboardDismissMode: "interactive" as const,
-                          automaticallyAdjustKeyboardInsets: true,
-                        };
+                        // A DM's intro before its first message: the right hand's greeting, a new agent's checklist.
+                        const introScroll = overDock(headerHeight, dockHeight);
                         return (
                           <View style={StyleSheet.absoluteFill}>
                             {!readable ? (
@@ -1093,14 +1093,24 @@ function Chat({
               {/* The messages on their way, or the list still placing itself at its end: their shape, never a blank screen. */}
               <DockRoom dock={dock}>
                 {(dockHeight) => (
-                  <ChatSkeleton
-                    up={skeleton}
-                    drawing={!loading}
-                    look={rowLook}
-                    top={hasPin ? 0 : headerHeight}
-                    bottom={dockHeight}
-                    shown={showList ? listShown : undefined}
-                  />
+                  <>
+                    <ChatSkeleton
+                      up={skeleton && !unanswered}
+                      drawing={!loading}
+                      look={rowLook}
+                      top={hasPin ? 0 : headerHeight}
+                      bottom={dockHeight}
+                      shown={showList ? listShown : undefined}
+                    />
+                    {unanswered ? (
+                      <NoAnswer
+                        read={threadId ? keys.thread(orgId, channelId, threadId) : keys.messages(orgId, channelId)}
+                        error={read.error}
+                        top={hasPin ? 0 : headerHeight}
+                        bottom={dockHeight}
+                      />
+                    ) : null}
+                  </>
                 )}
               </DockRoom>
               {underBar}

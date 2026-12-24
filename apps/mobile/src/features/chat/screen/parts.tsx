@@ -1,5 +1,8 @@
 import { useMarkChannelRead, useMarkThreadRead, useThreadActivity } from "@agenteschat/client";
 import { listNames } from "@agenteschat/client/lib/activity";
+import { askNow } from "@agenteschat/client/lib/ask-now";
+import { isGone } from "@agenteschat/client/lib/errors";
+import { type QueryKey, useQueryClient } from "@tanstack/react-query";
 import {
   type ComponentProps,
   createContext,
@@ -13,7 +16,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, StyleSheet, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import { KeyboardGestureArea } from "react-native-keyboard-controller";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { markChatOpening, PERF_BENCH } from "@/lib/perf-bench";
@@ -22,6 +25,8 @@ import {
   Composer,
   type ComposerProps,
   Count,
+  EmptyState,
+  FADE_IN,
   Icon,
   liquidHere,
   PressScale,
@@ -31,6 +36,7 @@ import {
 } from "@/ui";
 import { composerGlass } from "@/ui/field-surface";
 import { usePane } from "@/ui/pane";
+import { LoadFailed } from "../../shared/FirstUse";
 import { useDirectory } from "../../shared/hooks";
 import { useVoiceComposer } from "../../voice/useVoiceComposer";
 import type { VoiceTarget } from "../../voice/useVoiceTake";
@@ -65,6 +71,59 @@ export function DockGestureArea({ dock, lift, children }: { dock: DockHeight; li
 export function DockRoom({ dock, children }: { dock: DockHeight; children: (height: number) => ReactNode }) {
   const height = useDockHeight(dock);
   return <>{children(height)}</>;
+}
+
+/**
+ * What stands where the messages will, scrolling: under the clear bar and over the dock, its buttons answering the first
+ * tap while the keyboard is up, the keyboard going with a drag and the last of it reachable above it.
+ */
+export const overDock = (top: number, bottom: number) => ({
+  contentContainerStyle: { paddingTop: top, paddingBottom: bottom },
+  scrollIndicatorInsets: { top, bottom },
+  keyboardShouldPersistTaps: "handled" as const,
+  keyboardDismissMode: "interactive" as const,
+  automaticallyAdjustKeyboardInsets: true,
+});
+
+/**
+ * In the messages' place when they aren't coming (`useUnanswered`): so it says, with the way to ask for `read` now, or
+ * that the conversation is gone.
+ */
+export function NoAnswer({
+  read,
+  error,
+  top,
+  bottom,
+}: {
+  read: QueryKey;
+  error: unknown;
+  top: number;
+  bottom: number;
+}) {
+  const { t } = useTranslation();
+  const client = useQueryClient();
+  const reduced = useReducedMotion();
+  const room = overDock(top, bottom);
+  const [asking, setAsking] = useState(false);
+  const ask = () => {
+    setAsking(true);
+    void askNow(client, read).then(() => setAsking(false));
+  };
+  return (
+    <Animated.View
+      entering={reduced ? undefined : FADE_IN}
+      style={StyleSheet.absoluteFill}
+      accessibilityLiveRegion="polite"
+    >
+      <ScrollView {...room} contentContainerStyle={[room.contentContainerStyle, styles.fills]}>
+        {isGone(error) ? (
+          <EmptyState size="page" icon="chat" title={t("common.gone")} />
+        ) : (
+          <LoadFailed size="page" busy={asking} onRetry={ask} />
+        )}
+      </ScrollView>
+    </Animated.View>
+  );
 }
 
 /**
@@ -337,6 +396,7 @@ const JUMP_BOX = {
 
 const styles = StyleSheet.create({
   grow: { flex: 1 },
+  fills: { flexGrow: 1 },
   // Centered over the capsule's last button under it (`JUMP_END`).
   jumpAt: {
     alignSelf: "flex-end",

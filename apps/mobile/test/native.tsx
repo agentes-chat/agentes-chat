@@ -469,11 +469,16 @@ const flatten = (style: Any): Props =>
 
 /** Less motion is asked of the phone, so nothing plays in a test unless it says otherwise. */
 export const motion = { less: true };
-/** A pull down the list on screen, which asks for it again. */
+/** A pull down the list on screen, which asks for it again: the system's control, or the list's own (`useBouncePull`). */
 let refresh: (() => void) | null = null;
 export const pullDown = () => {
-  if (!refresh) throw new Error("nothing on screen reads its list again on a pull");
-  refresh();
+  if (refresh) return refresh();
+  if (scrollHears.size === 0) throw new Error("nothing on screen reads its list again on a pull");
+  // Well past any header: a finger takes the list, brings it down and lets it go.
+  const down = { x: 0, y: -600 };
+  scroll({ eventName: "onScrollBeginDrag", contentOffset: { x: 0, y: 0 } });
+  scroll({ eventName: "onScroll", contentOffset: down });
+  scroll({ eventName: "onScrollEndDrag", contentOffset: down, targetContentOffset: down });
 };
 
 const WINDOW = {
