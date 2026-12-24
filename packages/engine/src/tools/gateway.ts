@@ -547,7 +547,26 @@ const INPUT_ALIASES = new Map<string, (input: Record<string, unknown>) => Record
           }
         : input,
   ],
+  [
+    "personal_browser",
+    (input) =>
+      Array.isArray(input.steps) ? { ...input, steps: input.steps.map(browserAction) } : browserAction(input),
+  ],
 ]);
+/** What a model calls an action when it thinks of the control: a refusal would cost it the whole plan again. */
+const ACTIONS: Record<string, string> = {
+  switch: "click",
+  toggle: "click",
+  tap: "click",
+  type: "fill",
+  key: "press",
+  choose: "select",
+};
+const browserAction = <T>(step: T): T => {
+  const said = step && typeof step === "object" && "action" in step ? step.action : undefined;
+  const action = typeof said === "string" ? ACTIONS[said] : undefined;
+  return action ? { ...step, action } : step;
+};
 
 /** Whether a call of this tool opens an approval card, by the policy's answer or the tool's own marks. */
 const needsApproval = (tool: ToolDefinition, decision: PolicyDecision) =>
