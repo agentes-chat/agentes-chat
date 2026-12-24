@@ -35050,6 +35050,9 @@
   "artifacts.downloadDocx": {
     "value": "Download DOCX"
   },
+  "artifacts.downloading": {
+    "value": "Downloading…"
+  },
   "artifacts.copyLink": {
     "value": "Copy link"
   },

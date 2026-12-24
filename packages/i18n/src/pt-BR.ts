@@ -15447,6 +15447,7 @@ export const ptBR = {
     downloadCsv: "Baixar CSV",
     downloadPdf: "Baixar PDF",
     downloadDocx: "Baixar DOCX",
+    downloading: "Baixando…",
     copyLink: "Copiar link",
     linkCopied: "Link copiado.",
     close: "Fechar",

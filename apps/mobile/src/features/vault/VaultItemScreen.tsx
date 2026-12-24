@@ -262,6 +262,7 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
                 value={form.secret}
                 onChange={(secret) => set({ secret })}
                 secureTextEntry
+                lines={item.kind === "key"}
                 textContentType="none"
                 autoComplete="off"
                 autoCapitalize="none"
