@@ -111,7 +111,9 @@ export function WithWho() {
         <SettingRow
           id="agent-channels"
           title={t("newAgent.channels")}
-          value={channels.length ? channels.map((c) => `#${c.name}`).join(", ") : t("agentPage.none")}
+          value={
+            channels.length ? channels.map((c) => `#${c.name}`).join(", ") : detail.data ? t("agentPage.none") : ""
+          }
           onOpen={() => setOpen("channels")}
         />
         {mine.length > 0 && (
