@@ -82,6 +82,8 @@ export interface BrowserPlan {
 
 export interface BrowserOffer {
   id: string;
+  /** The agent's turn it is of: what comes in the same turn follows what is still being done of it. */
+  run?: string;
   agentId: string;
   agentName: string;
   expiresAt: number;
@@ -130,6 +132,11 @@ export interface BrowserAnswer {
   image?: string;
   /** With `ok` false: the plan stopped before this action, which a person decides. */
   hold?: BrowserHold;
+  /**
+   * With `ok`: the steps after these are sure to be done, and still are being, while their agent writes what comes next.
+   * A second answer ends the plan. It says nothing when all of it was done.
+   */
+  going?: boolean;
 }
 
 export interface BrowserAgent {
@@ -398,10 +405,19 @@ export interface StepPlace {
 }
 export interface PlanDriver {
   step(step: PlanStep, tab: string | undefined, place: StepPlace): Promise<StepResult>;
-  /** The page as it is after what the plan did, in at most `room` characters. */
-  look(tab: string, room: number): Promise<BrowserAnswer>;
+  /** The page as it is after what the plan did, in at most `room` characters. `going`: with steps still being done. */
+  look(tab: string, room: number, going?: boolean): Promise<BrowserAnswer>;
   /** Milliseconds this plan still has. */
   left(): number;
+  /** Settles once what its agent wrote before this plan is done, with how that ended. */
+  ready?(): Promise<BrowserAnswer | undefined>;
+  /**
+   * What is still to be done from this step on, in words, once nothing can get in its way. Else the step its agent has
+   * to see done first. Asked while the steps go on.
+   */
+  ahead?(from: number, tab: string): Promise<string | number>;
+  /** What the page says is wrong since its agent was answered that way. None: nothing. */
+  wrong?(tab: string): Promise<string | undefined>;
 }
 /** An agent writes a line in a fraction of this. */
 const NEXT_MS = 800;
@@ -442,6 +458,24 @@ function folded(names: string[]): string[] {
     of && numbers.length > 1 ? of.replace("{}", () => `{${ranges(numbers)}}`) : name,
   );
 }
+/** Steps as their agent writes them, a row of them as one line. */
+export function scriptLines(steps: PlanStep[]): string[] {
+  const all: { verb: string; rest: string; names: string[] }[] = [];
+  for (const { action, on, in: among, ref, text, key, url } of steps) {
+    const name = typeof on === "string" ? on : typeof ref === "string" ? ref : "";
+    const press = typeof key === "string" ? `press ${key}` : "";
+    const verb = press ? `${press}${name && " @"}` : action === "double_click" ? "double" : action;
+    const value = action === "set" ? ` = ${text}` : "";
+    const rest = `${among ? ` @ ${among}` : ""}${value}`;
+    const last = all.at(-1);
+    if (action === "say" || !name) all.push({ verb: [verb, text ?? url ?? ""].join(" ").trim(), rest: "", names: [] });
+    else if (last?.names.length && last.verb === verb && last.rest === rest) last.names.push(name);
+    else all.push({ verb, rest, names: [name] });
+  }
+  return all.flatMap(({ verb, rest, names }) =>
+    names.length ? folded(names).map((name) => `${verb} ${name}${rest}`) : [verb],
+  );
+}
 /** What was done in few words: the same said of several controls in a row reads as one line. */
 export function inFewWords(done: string[]): string[] {
   const all: { did?: string; names: string[]; text: string }[] = [];
@@ -462,39 +496,98 @@ const TEAM_MS = 12_000;
  * server on HTTP/1.1 a browser opens six in all, and agents that each kept one while they waited left none to whoever
  * they waited for.
  */
-export async function untilOver(look: () => Promise<{ said: string; over: boolean }>, active: () => boolean) {
+export async function untilOver<T extends { over: boolean }>(look: () => Promise<T>, active: () => boolean) {
   const end = Date.now() + TEAM_MS;
   while (true) {
-    const { said, over } = await look();
-    if (over || !active() || Date.now() >= end) return said;
+    const seen = await look();
+    if (seen.over || !active() || Date.now() >= end) return seen;
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
 }
+
+/** With fewer steps left than this, the answer that comes once they are done is as soon. */
+const MANY_LEFT = 3;
+/** How often it is looked at whether the steps got past the one that has to be seen first. */
+const AHEAD_MS = 40;
+const SETS = new Set<BrowserAction>(["click", "set", "say"]);
+/** Not one that can only set what is in the tab the plan is on. Of the others the page tells. */
+const hasToBeSeen = ({ action, risk, tab, team }: PlanStep, on?: string) =>
+  !team && (!SETS.has(action) || !!risk || (!!tab && tab !== on));
 
 /**
  * Runs a plan's steps in order. It stops at the first that fails or that a person must decide, says what was done, and
  * ends with the page after a change, so the agent never spends a turn asking for it. A click on one of a series that
  * the page doesn't have is left out, and the ones beside it are done: nothing after them counts on it.
+ *
+ * `tell`: answers the agent before that, once its script is whole and nothing can get in the way of what is left of it
+ * (`BrowserAnswer.going`). A hand takes as long over thirty steps as a model over its next call: one waits for the
+ * other no more, and what this returns then is only how the rest ended.
  */
 export async function runSteps(
   driver: PlanDriver,
   plan: BrowserPlan,
   feed = new PlanFeed(plan.steps, plan.open),
+  tell?: (answer: BrowserAnswer) => void,
 ): Promise<BrowserAnswer> {
-  const done: string[] = [];
+  let done: string[] = [];
+  /** What came to nothing: said by the plan before, and this one's names that weren't there. */
+  let lost: string[] = [];
+  let absent: string[] = [];
   let stopped = "";
   let { tab } = plan;
   let image: string | undefined;
   let changed = false;
   let ok = true;
   let hold: BrowserHold | undefined;
-  const absent: string[] = [];
   const doneOf = new Set<string>();
   let before: { series?: string; row?: StepPlace["row"] } = {};
+  /** The step in hand, and whether there are more. */
+  let at = -1;
+  let over = false;
+  let told: Promise<void> | undefined;
+  const missed = () => [
+    ...lost,
+    ...(absent.length ? [`Not on the page, so nothing was done there: “${folded(absent).join("”, “")}”.`] : []),
+  ];
+  const pageNow = async (on: string, lines: string[], going?: boolean) => {
+    const said = lines.join("\n").length;
+    const page = await driver.look(on, DEVICE_LIMITS.text - Math.min(said, DEVICE_LIMITS.text / 2) - 2, going);
+    return [...lines, ...(page.ok ? [page.text] : [])].join("\n").slice(0, DEVICE_LIMITS.text);
+  };
+  const early = async (answer: (answer: BrowserAnswer) => void) => {
+    while (feed.open && !over) await feed.changed();
+    /** The step that the page said has to be seen first. */
+    let first = -1;
+    while (!over && ok && driver.left() > 0) {
+      const from = Math.max(0, at);
+      const rest = feed.steps.slice(from);
+      if (rest.length < MANY_LEFT && !rest.some((step) => step.team)) return;
+      const on = tab;
+      const plain = from > first && !rest.some((step) => hasToBeSeen(step, on));
+      const left = on && plain ? await driver.ahead?.(from, on) : undefined;
+      if (typeof left === "number") first = left;
+      else if (on && left !== undefined && !over && ok) {
+        const lines = [...missed(), ...inFewWords(done), left].filter(Boolean);
+        [done, lost, absent] = [[], [], []];
+        told = pageNow(on, lines, true).then((text) => answer({ ok: true, text, going: true }));
+        return told;
+      }
+      await new Promise((resolve) => setTimeout(resolve, AHEAD_MS));
+    }
+  };
+  if (tell && driver.ahead && !plan.resume) early(tell).catch(() => {});
+  const earlier = await driver.ready?.();
+  if (earlier?.ok && earlier.text) lost.push(earlier.text);
+  if (earlier?.ok === false) {
+    over = true;
+    await told?.catch(() => {});
+    return { ok: false, text: `${earlier.text}\nNothing of what you wrote after that was done.` };
+  }
   // What a person approved comes before the first step.
   for (let index = plan.resume ? -1 : 0; ok; index++) {
     const step: PlanStep | undefined = index < 0 ? { action: "click" } : await feed.at(index, driver.left());
     if (!step) break;
+    at = index;
     const behind = feed.steps.length - index - 1;
     const coming = async () => (await feed.at(index + 1, Math.min(NEXT_MS, driver.left())))?.on;
     const series = step.action === "click" && !step.risk ? seriesOf(step.on) : undefined;
@@ -537,17 +630,17 @@ export async function runSteps(
     if (feed.open) stopped += "\nThe steps after it didn't run.";
     else if (rest) stopped += `\n${rest} more ${rest === 1 ? "step" : "steps"} didn't run.`;
   }
-  const missed = absent.length ? [`Not on the page, so nothing was done there: “${folded(absent).join("”, “")}”.`] : [];
-  const lines = [...missed, ...inFewWords(done), ...(stopped ? [stopped] : [])];
-  const said = lines.join("\n");
+  over = true;
+  await told?.catch(() => {});
+  const wrong = told && ok && tab ? await driver.wrong?.(tab) : undefined;
+  if (wrong) [ok, stopped] = [false, wrong];
+  // Told before, its agent knows what was to be done, and hears only of what came to nothing.
+  const lines = [...missed(), ...(told && ok ? [] : inFewWords(done)), ...(stopped ? [stopped] : [])];
   // After a failure too: the page as it is is what the agent needs to go on.
-  if (tab && !hold && (changed || !ok) && driver.left() > 0) {
-    const page = await driver.look(tab, DEVICE_LIMITS.text - Math.min(said.length, DEVICE_LIMITS.text / 2) - 2);
-    if (page.ok) lines.push(page.text);
-  }
+  const looks = tab && !hold && ((changed && !told) || !ok) && driver.left() > 0;
   return {
     ok,
-    text: lines.join("\n").slice(0, DEVICE_LIMITS.text),
+    text: tab && looks ? await pageNow(tab, lines) : lines.join("\n").slice(0, DEVICE_LIMITS.text),
     ...(image && ok ? { image } : {}),
     ...(hold ? { hold } : {}),
   };

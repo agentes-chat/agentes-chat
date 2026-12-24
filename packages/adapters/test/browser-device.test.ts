@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import {
+  type BrowserAnswer,
   badStep,
   browserCommand,
   browserPlan,
@@ -7,11 +8,14 @@ import {
   DEVICE_LIMITS,
   inFewWords,
   PLAN_STEPS,
+  type PlanDriver,
   PlanFeed,
   type PlanStep,
   runSteps,
+  scriptLines,
   spelledOut,
 } from "../src/browser-device";
+import { readScript } from "../src/browser-script";
 
 test("personal browser sites are web pages, the agent's allowlist matches whole hosts", () => {
   for (const url of [
@@ -186,4 +190,64 @@ test("a step can wait for what the next one names, or for the end of the plan", 
   feed.add([], false);
   await answer;
   expect(next).toEqual([undefined, "Sound", undefined, undefined]);
+});
+
+test("steps read back as the lines they were written in", () => {
+  const lines = [
+    "click Kick, step {1,5-7}",
+    "set Sound @ Tune = Bell",
+    "press Enter @ Tempo",
+    "read Tune",
+    "click Save",
+  ];
+  expect(scriptLines(spelledOut(readScript(lines.join("\n")).steps))).toEqual(lines);
+});
+
+test("its agent is answered once what is left is sure, and after that hears only of what came to nothing", async () => {
+  const run = async (fails: string, more: Partial<PlanDriver> = {}) => {
+    const did: string[] = [];
+    const told: BrowserAnswer[] = [];
+    const end = await runSteps(
+      {
+        step: async ({ on = "" }) => {
+          await Bun.sleep(80);
+          did.push(on);
+          return {
+            answer: on === fails ? { ok: false, text: "Not there." } : { ok: true, text: `Clicked “${on}”.` },
+            tab: "one",
+          };
+        },
+        look: async (_tab, _room, going) => ({ ok: true, text: going ? "The page so far" : "The page" }),
+        left: () => 5_000,
+        ahead: async (from) => (from < 1 ? 0 : "The rest is sure."),
+        ...more,
+      },
+      { action: "plan", steps: ["Notes", "A", "B", "C", "D"].map((on) => ({ action: "click", on, tab: "one" })) },
+      undefined,
+      (answer) => told.push(answer),
+    );
+    return { did, told, end };
+  };
+  const first = { ok: true, going: true, text: "Clicked “Notes”.\nThe rest is sure.\nThe page so far" };
+  expect(await run("")).toMatchObject({ told: [first], end: { ok: true, text: "" } });
+  expect(await run("C")).toMatchObject({
+    told: [first],
+    end: {
+      ok: false,
+      text: "Clicked “A”, “B”.\nStopped at click “C”: Not there.\n1 more step didn't run.\nThe page",
+    },
+  });
+  const { end } = await run("", { wrong: async () => "It says no." });
+  expect(end).toEqual({ ok: false, text: "Clicked “A”, “B”, “C”, “D”.\nIt says no.\nThe page" });
+  // What the page has to show first, or nobody can tell, is waited for.
+  expect(await run("", { ahead: async (from) => from })).toMatchObject({
+    told: [],
+    end: { ok: true, text: "Clicked “Notes”, “A”, “B”, “C”, “D”.\nThe page" },
+  });
+  // Written to follow lines that came to nothing, these don't run.
+  expect(await run("", { ready: async () => ({ ok: false, text: "Stopped at A." }) })).toEqual({
+    did: [],
+    told: [],
+    end: { ok: false, text: "Stopped at A.\nNothing of what you wrote after that was done." },
+  });
 });
