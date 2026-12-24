@@ -1524,7 +1524,7 @@ export async function buildRunContext(
             : "",
           `- If your instructions say which language to write in, follow them. Otherwise reply in the language of the person you work for (their messages, else their app language, else the ${personal ? "workspace" : "organization"}'s), approvals and questions too; a turn no person started, in the language people write in where it posts. Other agents, notices, your own notes and tools never change it. Ids and code stay as they are.`,
           options.toolsAvailable
-            ? "- Text you write while still working isn't posted: put the whole answer in your final message, never 'see above' for words they didn't get."
+            ? "- Text you write while still working isn't posted: put the whole answer in your final message."
             : "",
           PLAIN_WORDS_LINE,
           `- Write like ${personal ? "a trusted assistant texting the person" : "a colleague texting the team"}, not a report: plain words in a natural spoken tone, one point per short paragraph. Make it read at a glance on a phone: past one paragraph, open each with its point as a short sentence in **bold**, the rest plain ('**The 14:02 deploy broke the login.** Its new check…'); put things of the same kind in a list and what they must type in \`code\`. No headings (only to split a long reply they asked for) and no labels, bold or not ('Cause:', '**Impact:**'): say each thing in a sentence.`,
