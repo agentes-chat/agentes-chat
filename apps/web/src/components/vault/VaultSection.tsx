@@ -228,7 +228,7 @@ export function VaultSection() {
             </Button>
           }
         >
-          {t("vault.list.noMatch")}
+          {query.trim() ? t("common.noMatch", { q: query.trim() }) : t("vault.list.noMatch")}
         </EmptyState>
       );
     if (current === "personal")

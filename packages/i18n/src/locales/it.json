@@ -11943,7 +11943,6 @@
     "clear": "Cancella {{name}}",
     "search": "Cerca",
     "searchPlaceholder": "Cerca…",
-    "noResults": "Niente con quel nome.",
     "channels_one": "{{count}} canale",
     "channels_many": "{{count}} canali",
     "channels_other": "{{count}} canali",
@@ -12251,7 +12250,6 @@
       "addLocation": "Aggiungi luogo o link",
       "addDescription": "Aggiungi descrizione",
       "participantsSearch": "Cerca persone e agenti",
-      "participantsEmpty": "Nessuno con quel nome.",
       "callIn": "Chiamata in un canale",
       "noCall": "Togli la chiamata",
       "location": "Luogo o link",
@@ -13329,6 +13327,12 @@
   },
   "voiceSetup": {
     "title": "Cosa trasforma la voce in testo",
+    "remove": {
+      "key": "Eliminare la chiave salvata?",
+      "address": "Eliminare l'indirizzo di questo server?",
+      "model": "Eliminare il modello vocale?",
+      "text": "Se qui non è attivo altro, gli agenti non sentono i messaggi vocali."
+    },
     "switch": {
       "title": "Messaggi vocali",
       "on": "Qui si possono inviare audio, e gli agenti li leggono come testo.",
@@ -16107,7 +16111,6 @@
       "appStores": "Pubblicazione di app"
     },
     "emptyCategory": "Ancora nessuna app in questa categoria",
-    "soon": "In arrivo",
     "connectName": "Collega {{name}}",
     "reconnectName": "Ricollega {{name}}",
     "addAccountName": "Aggiungi un altro account {{name}}",
@@ -17999,6 +18002,10 @@
       "scopesHelp": "Cosa chiede ogni accesso, separato da spazi. Lascia vuoto per usare quello che indica il server.",
       "save": "Salva e continua",
       "remove": "Rimuovi",
+      "removeAsk": {
+        "title": "Rimuovere la tua app OAuth?",
+        "text": "L'ID client e il segreto vengono eliminati."
+      },
       "removed": "La tua app è stata rimossa."
     },
     "headers": {
@@ -19276,7 +19283,7 @@
       "computer": "Ogni persona sceglie dove lavora il proprio braccio destro, in Computer nella sua pagina.",
       "name": "Il braccio destro mantiene il suo nome e la sua @, così tutti lo raggiungono allo stesso modo nell'app e nelle chat collegate.",
       "updateApp": "Questa app è troppo vecchia per applicare questa scheda. Aggiornala o fai la modifica nelle Impostazioni.",
-      "nobodyNew": "Tutte le persone di questa scheda sono già qui o già invitate. Scarta la scheda o invia di nuovo un invito in Membri e inviti."
+      "nobodyNew": "Tutte le persone di questa scheda sono già qui o già invitate. Scarta la scheda o invia di nuovo un invito nella pagina Inviti."
     },
     "agent": {
       "ownerOrAdmin": "Solo il responsabile dell'agente o un admin può farlo.",
@@ -19365,6 +19372,10 @@
     "save": "Salva",
     "test": "Prova",
     "remove": "Rimuovi",
+    "removeAsk": {
+      "title": "Rimuovere il proxy?",
+      "text": "L'indirizzo e l'accesso vengono eliminati e gli agenti non escono più da lì."
+    },
     "exit": "Gli agenti escono da {{ip}}",
     "exitIn": "Gli agenti escono da {{ip}}, in {{country}}",
     "failed": {

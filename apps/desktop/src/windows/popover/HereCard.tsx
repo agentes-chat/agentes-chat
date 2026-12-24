@@ -93,7 +93,11 @@ export function HereCard({
             </small>
           ) : (
             line && (
-              <small data-tone={local.held ? "warn" : state.tone} className={state.busy ? "dk-shimmer" : undefined}>
+              // The light running across the words is their colour: a tone on top would hide it.
+              <small
+                data-tone={local.held ? "warn" : state.busy ? undefined : state.tone}
+                className={state.busy && !local.held ? "dk-shimmer" : undefined}
+              >
                 {line}
               </small>
             )

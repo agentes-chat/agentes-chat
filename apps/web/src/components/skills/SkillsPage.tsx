@@ -25,7 +25,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
-import { LoadingList } from "@/components/Loading";
+import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { InstallSkillDialog } from "@/components/Skills";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -407,6 +407,7 @@ export function SkillsPage({
       )}
 
       {skills.isLoading && <LoadingList count={5} avatar={false} />}
+      {skills.isError && !skills.data && <ErrorState error={skills.error} onRetry={() => void skills.refetch()} />}
       {skills.isSuccess && everything.length === 0 && (
         <EmptyState size="page" agent={look} title={t("skills.emptyTitle")} actions={teachButton}>
           {t("skills.emptyText")}

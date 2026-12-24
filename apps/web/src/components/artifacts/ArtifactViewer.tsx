@@ -37,6 +37,7 @@ import { useTranslation } from "react-i18next";
 import { ActorAvatar } from "@/components/AgentAvatar";
 import { MenuEntries } from "@/components/DesktopMenus";
 import { UploadProgress } from "@/components/drive/DriveUploads";
+import { ErrorState, LoadingList } from "@/components/Loading";
 import { ViewerCommentsButton } from "@/components/live/media/ViewerBits";
 import { ViewerComments } from "@/components/live/media/ViewerComments";
 import { FilePanelContext, openLivePage } from "@/components/live/open";
@@ -584,6 +585,10 @@ function Versions({
         <h3 className="ac-eyebrow">{t("artifacts.history")}</h3>
         <CloseButton label={t("artifacts.closeVersions")} onClick={onClose} />
       </div>
+      {versions.isLoading && <LoadingList count={3} avatar={false} />}
+      {versions.isError && !versions.data && (
+        <ErrorState error={versions.error} onRetry={() => void versions.refetch()} />
+      )}
       <ol>
         {(versions.data ?? []).map((v) => {
           const current = v.version === artifact.shownVersion;

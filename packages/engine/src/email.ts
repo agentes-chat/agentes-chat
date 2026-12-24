@@ -147,7 +147,7 @@ export type EmailTemplate =
   | { kind: "invite_request"; locale?: EmailLocale; orgName: string; email: string; url: string; personal?: true }
   /**
    * Someone asks to join through the workspace's invitation link (ADR 0068), to its owners and admins at most
-   * once an hour. Approve and Deny open the request in the app: a link in an email never acts by itself, because
+   * once an hour. Approve and Refuse open the request in the app: a link in an email never acts by itself, because
    * mail scanners open every link. The note the person typed never goes out.
    */
   | {

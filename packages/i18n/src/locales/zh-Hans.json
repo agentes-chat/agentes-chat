@@ -11097,7 +11097,6 @@
     "clear": "清除 {{name}}",
     "search": "搜索",
     "searchPlaceholder": "搜索…",
-    "noResults": "没有这个名称的结果。",
     "channels_other": "{{count}} 个频道",
     "people_other": "{{count}} 个成员或智能体",
     "kinds_other": "{{count}} 种类型",
@@ -11381,7 +11380,6 @@
       "addLocation": "添加地点或链接",
       "addDescription": "添加描述",
       "participantsSearch": "搜索成员和智能体",
-      "participantsEmpty": "没有这个名字的人。",
       "callIn": "在频道中通话",
       "noCall": "移除通话",
       "location": "地点或链接",
@@ -12400,6 +12398,12 @@
   },
   "voiceSetup": {
     "title": "把语音转成文字的服务",
+    "remove": {
+      "key": "删除已保存的密钥？",
+      "address": "删除此服务器的地址？",
+      "model": "删除语音模型？",
+      "text": "如果这里没有开启其他选项，智能体就听不到语音消息。"
+    },
     "switch": {
       "title": "语音消息",
       "on": "这里的人可以发送语音，智能体会以文字读取。",
@@ -14989,7 +14993,6 @@
       "appStores": "应用发布"
     },
     "emptyCategory": "这个分类下还没有应用",
-    "soon": "即将推出",
     "connectName": "连接 {{name}}",
     "reconnectName": "重新连接 {{name}}",
     "addAccountName": "添加另一个 {{name}} 账号",
@@ -16841,6 +16844,10 @@
       "scopesHelp": "每次登录请求的范围，用空格分隔。留空则使用服务器列出的范围。",
       "save": "保存并继续",
       "remove": "移除",
+      "removeAsk": {
+        "title": "移除你的 OAuth 应用？",
+        "text": "它的客户端 ID 和密钥会被删除。"
+      },
       "removed": "你的应用已移除。"
     },
     "headers": {
@@ -18070,7 +18077,7 @@
       "computer": "每个人在得力助手页面的“电脑”中，自己选择它在哪里工作。",
       "name": "得力助手的名字和 @ 保持不变，这样每个人在应用和已关联的聊天中都能用同样的方式找到它。",
       "updateApp": "此应用版本太旧，无法应用这张卡片。请更新应用，或在设置中进行更改。",
-      "nobodyNew": "这张卡片上的人都已加入或已收到邀请。请放弃这张卡片，或在“成员和邀请”中重新发送邀请。"
+      "nobodyNew": "这张卡片上的人都已加入或已收到邀请。请放弃这张卡片，或在“邀请”页面重新发送邀请。"
     },
     "agent": {
       "ownerOrAdmin": "只有智能体负责人或管理员可以执行此操作。",
@@ -18159,6 +18166,10 @@
     "save": "保存",
     "test": "测试",
     "remove": "移除",
+    "removeAsk": {
+      "title": "移除代理？",
+      "text": "代理的地址和登录信息会被删除，智能体不再通过它上网。"
+    },
     "exit": "智能体的出口地址是 {{ip}}",
     "exitIn": "智能体的出口地址是 {{ip}}（{{country}}）",
     "failed": {

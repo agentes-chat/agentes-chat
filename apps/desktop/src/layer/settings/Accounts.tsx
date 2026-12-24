@@ -479,7 +479,9 @@ function AddAccountDialog({
           ) : undefined
         }
       >
-        <Button onClick={onClose}>{t("desktop.common.cancel")}</Button>
+        <Button stops onClick={onClose}>
+          {t("desktop.common.cancel")}
+        </Button>
         {takesCode && (
           <Button type="submit" form={CODE_FORM} variant="primary" loading={sending} disabled={!codeOk || sending}>
             {t("desktop.link.connect")}

@@ -228,7 +228,7 @@ export const en = {
   ready: {
     subject: "Your agents' computer is ready",
     preheader: {
-      ai: "Next: connect your AI, so your agents can think.",
+      ai: "Next: connect an AI, so your agents can think.",
       task: "Next: give your agents a first task.",
       create: "Next: create your first agent.",
     },
@@ -239,14 +239,14 @@ export const en = {
     next: "Next steps",
     steps: {
       ai: [
-        "Connect your AI.",
+        "Connect an AI.",
         "Sign in with your Claude or ChatGPT plan, another AI's coding plan, or an API key. Your agents think with it.",
       ] as Step,
       task: ["Give a first task.", "In #general, call an agent with @ and say what you need."] as Step,
       watch: ["Watch them work.", "On an agent's page, press Open to see its computer live."] as Step,
       create: ["Create an agent.", "It works on this computer from the start."] as Step,
     },
-    button: { ai: "Connect your AI", task: "Give a first task", create: "Create an agent" },
+    button: { ai: "Connect an AI", task: "Give a first task", create: "Create an agent" },
     why: (org: string) => `You got this email because you own ${org} on agentes.chat.`,
     /** A personal workspace's (ADR 0159): the person's computer for their agents, who they talk to directly. */
     personal: {
@@ -259,7 +259,7 @@ export const en = {
   },
   joinRequest: {
     subject: "Someone asks to join your workspace",
-    preheader: "Approve or deny it. Nothing happens until you answer.",
+    preheader: "Approve or refuse it. Nothing happens until you answer.",
     headline: "A request to join is waiting",
     body: (org: string): Text => ["They opened ", { b: org }, "'s invitation link and asked to join."],
     /** In place of `body` for an outside collaborator's request (ADR 0191): `by`, who they work for. */
@@ -270,7 +270,7 @@ export const en = {
     ],
     note: "Approve only people you expect." as Text,
     approve: "Approve",
-    deny: "Deny",
+    deny: "Refuse",
     why: (org: string) => `You got this email because you're an owner or admin of ${org}.`,
     personal: {
       body: (): Text => "They opened your workspace's invitation link and asked to join.",

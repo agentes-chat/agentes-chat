@@ -128,7 +128,7 @@ export {
   type BrainPortraitState,
 } from "./components/Brain";
 export { BulkBar, type BulkBarProps, useSelection } from "./components/BulkBar";
-export { Button, type ButtonProps, ButtonTint, type ButtonVariant, SwapLabel } from "./components/Button";
+export { BusyRow, Button, type ButtonProps, ButtonTint, type ButtonVariant, SwapLabel } from "./components/Button";
 export {
   CallControls,
   type CallControlsProps,

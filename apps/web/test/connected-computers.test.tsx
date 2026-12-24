@@ -867,7 +867,7 @@ describe("an agent's folder request in the chat (ADR 0036 §8)", () => {
     expect(taskNoticeOf({ bodyCode: "machine_access_maybe" })).toBeNull();
     const en = createI18n("en");
     expect(en.t("missions.notice.machine_access_denied", { ...params, agent: "Ada", folder: "loja-v5" })).toBe(
-      "Declined: Ada won't use loja-v5 on MacBook do Walter",
+      "Refused: Ada won't use loja-v5 on MacBook do Walter",
     );
   });
 });

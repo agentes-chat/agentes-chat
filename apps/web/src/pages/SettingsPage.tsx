@@ -797,6 +797,8 @@ function KeyRows() {
     );
   const all = (credentials.data ?? []).filter((c) => !c.revokedAt);
   const live = shownKeys(credentials.data ?? []);
+  if (credentials.isError && !credentials.data)
+    return <ErrorState error={credentials.error} onRetry={() => void credentials.refetch()} />;
   if (live.length === 0) return null;
   const usersOf = (c: Credential) => keyAgents(c, dir.agents);
   return (

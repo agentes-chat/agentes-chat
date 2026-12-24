@@ -991,3 +991,24 @@ describe("the column's Threads", () => {
     expect(threads.querySelector(".side-sec__body")).toBeTruthy();
   });
 });
+
+test("the threads that couldn't be read say so with Try again, never that there are none", async () => {
+  widthIs(COMPACT_QUERY);
+  const api = createFakeApi(withRightHand(seedState()));
+  const { inChannel } = api.threads;
+  api.threads.inChannel = async () => {
+    throw new Error("offline");
+  };
+  await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+  await settle(6);
+  await act(async () => fireEvent.click(toggle()));
+  await settle(2);
+  await act(async () => fireEvent.click(within(sheet() as HTMLElement).getByRole("button", { name: /^Threads/ })));
+  await settle(3);
+  const list = within(screen().getByRole("dialog", { name: "Threads em #eng" }));
+  expect(list.queryByText("Nenhuma thread neste canal.")).toBeNull();
+  api.threads.inChannel = inChannel;
+  await act(async () => fireEvent.click(list.getByRole("button", { name: "Tentar de novo" })));
+  await settle(3);
+  expect(list.queryByRole("button", { name: "Tentar de novo" })).toBeNull();
+});

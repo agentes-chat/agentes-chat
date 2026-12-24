@@ -28,6 +28,7 @@ import { useStorePart, type ValueStore } from "@/lib/value-store";
 import { useStreams } from "@/realtime/context";
 import { ThreadStatusChip, useThreadWork } from "./ThreadBits";
 import "./threads.css";
+import { ErrorState, LoadingList } from "@/components/Loading";
 
 /**
  * What a channel shows of its threads:
@@ -444,7 +445,9 @@ export function ChannelThreadsButton({
         </button>
       }
     >
-      {threads.length === 0 && <p className="thread-pop__empty">{t("threads.popover.empty")}</p>}
+      {list.isLoading && <LoadingList count={3} />}
+      {list.isError && !list.data && <ErrorState error={list.error} onRetry={() => void list.refetch()} />}
+      {list.isSuccess && threads.length === 0 && <p className="thread-pop__empty">{t("threads.popover.empty")}</p>}
       <div className="thread-pop__list">
         {threads.map((thread) => (
           <button

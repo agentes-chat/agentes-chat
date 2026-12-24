@@ -79,6 +79,7 @@ import { FoldedBody } from "@/chat/FoldedBody";
 import { ActorAvatar, AgentAvatar, WorkingFace } from "@/components/AgentAvatar";
 import { ArtifactCard } from "@/components/artifacts/ArtifactCard";
 import { useChannelActions } from "@/components/channel-actions";
+import { ErrorState } from "@/components/Loading";
 import { MachineIcon, TerminalFallback } from "@/components/machine-bits";
 import { useOrg } from "@/components/org-context";
 import { ShowRequestsButton, useIsThisMac } from "@/components/ThisMac";
@@ -239,6 +240,8 @@ export function MissionPlanCard({ plan: meta }: { plan: MissionPlanMeta }) {
           <Skeleton width="60%" />
           <Skeleton width="45%" />
         </div>
+      ) : plan.isError && !plan.data ? (
+        <ErrorState error={plan.error} onRetry={() => void plan.refetch()} />
       ) : items.length > 0 ? (
         <PlanBoxes items={items.slice(0, PLAN_SHOWN)} />
       ) : waitPlan ? (

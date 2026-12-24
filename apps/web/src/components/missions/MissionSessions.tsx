@@ -14,6 +14,7 @@ import { Button, DetailsDialog, Icon, type IconName, Segmented } from "@agentesc
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { WorkingFace } from "@/components/AgentAvatar";
+import { ErrorState } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useNamesComputers } from "@/components/WorkspaceComputer";
 import { useNow } from "./MissionBits";
@@ -279,6 +280,7 @@ function TaskLog({ task, live }: { task: MachineTask; live: boolean }) {
     if (live) setLines((prev) => appendOutputLine(prev, task.lastLine));
   }, [live, task.lastLine]);
   const empty = lines.length === 0;
+  if (output.isError && empty) return <ErrorState error={output.error} onRetry={() => void output.refetch()} />;
   return (
     <div className="mi-log-wrap">
       {output.data?.source === "saved" && !empty && (

@@ -8707,7 +8707,7 @@
     "value": "Let <b>{{email}}</b> into the workspace"
   },
   "rightHand.action.decide_join_request_deny": {
-    "value": "Turn down the request of <b>{{email}}</b> to join"
+    "value": "Refuse the request of <b>{{email}}</b> to join"
   },
   "rightHand.action.stop_work": {
     "value": "Stop what <b>{{agent}}</b> is doing"
@@ -11791,7 +11791,7 @@
     "value": "Let <b>{{email}}</b> into the workspace"
   },
   "agentActions.workspace.changed_decide_join_request_deny": {
-    "value": "Turned down the request of <b>{{email}}</b> to join"
+    "value": "Refused the request of <b>{{email}}</b> to join"
   },
   "agentActions.workspace.changed_stop_work": {
     "value": "Stopped what <b>{{agent}}</b> was doing"
@@ -16056,7 +16056,7 @@
     "value": "<b>{{name}}</b> raised your limit for this month"
   },
   "notifications.what.usageLimitRefused": {
-    "value": "<b>{{name}}</b> turned down your request for more"
+    "value": "<b>{{name}}</b> refused your request for more"
   },
   "notifications.usageLimit.runs": {
     "value": {
@@ -22099,10 +22099,10 @@
     "value": "Approve"
   },
   "members.requests.deny": {
-    "value": "Deny"
+    "value": "Refuse"
   },
   "members.requests.denyTitle": {
-    "value": "Deny {{name}}'s request?"
+    "value": "Refuse {{name}}'s request?"
   },
   "members.requests.reason": {
     "value": "Tell them why"
@@ -22123,7 +22123,7 @@
     "value": "This server doesn't send email. The link works for 7 days."
   },
   "members.requests.denied": {
-    "value": "Request denied."
+    "value": "Request refused."
   },
   "members.requests.gone": {
     "value": "Someone already answered this request, or it expired."
@@ -26700,7 +26700,7 @@
     "value": "Allowed: {{agent}} can now use {{folder}} on {{computer}}"
   },
   "missions.notice.machine_access_denied": {
-    "value": "Declined: {{agent}} won't use {{folder}} on {{computer}}"
+    "value": "Refused: {{agent}} won't use {{folder}} on {{computer}}"
   },
   "missions.notice.machine_access_expired": {
     "value": "The request for the folder {{folder}} on {{computer}} got no answer"
@@ -27919,9 +27919,6 @@
   "filters.searchPlaceholder": {
     "value": "Search…"
   },
-  "filters.noResults": {
-    "value": "Nothing by that name."
-  },
   "filters.channels": {
     "value": {
       "one": "{{count}} channel",
@@ -28641,9 +28638,6 @@
   },
   "calendar.form.participantsSearch": {
     "value": "Search people and agents"
-  },
-  "calendar.form.participantsEmpty": {
-    "value": "Nobody by that name."
   },
   "calendar.form.callIn": {
     "value": "Call in a channel"
@@ -31136,6 +31130,18 @@
   },
   "voiceSetup.title": {
     "value": "What turns voice into text"
+  },
+  "voiceSetup.remove.key": {
+    "value": "Delete the saved key?"
+  },
+  "voiceSetup.remove.address": {
+    "value": "Delete this server's address?"
+  },
+  "voiceSetup.remove.model": {
+    "value": "Delete the voice model?"
+  },
+  "voiceSetup.remove.text": {
+    "value": "If nothing else here is on, agents can't hear voice messages."
   },
   "voiceSetup.switch.title": {
     "value": "Voice messages"
@@ -37788,9 +37794,6 @@
   "connectors.emptyCategory": {
     "value": "No apps in this category yet"
   },
-  "connectors.soon": {
-    "value": "Soon"
-  },
   "connectors.connectName": {
     "value": "Connect {{name}}"
   },
@@ -42405,6 +42408,12 @@
   "connectFlow.ownClient.remove": {
     "value": "Remove"
   },
+  "connectFlow.ownClient.removeAsk.title": {
+    "value": "Remove your OAuth app?"
+  },
+  "connectFlow.ownClient.removeAsk.text": {
+    "value": "Its client ID and secret are deleted."
+  },
   "connectFlow.ownClient.removed": {
     "value": "Your app was removed."
   },
@@ -45412,7 +45421,7 @@
     "value": "This app is too old to apply this card. Update it, or make the change in Settings."
   },
   "errors.rightHand.nobodyNew": {
-    "value": "Everyone on this card is already here or already invited. Dismiss it, or resend an invitation in Members and invitations."
+    "value": "Everyone on this card is already here or already invited. Dismiss it, or resend an invitation on the Invitations page."
   },
   "errors.agent.ownerOrAdmin": {
     "value": "Only the agent's owner or an admin can do this."
@@ -45626,6 +45635,12 @@
   },
   "agentProxy.remove": {
     "value": "Remove"
+  },
+  "agentProxy.removeAsk.title": {
+    "value": "Remove the proxy?"
+  },
+  "agentProxy.removeAsk.text": {
+    "value": "Its address and sign-in are deleted, and agents stop going out through it."
   },
   "agentProxy.exit": {
     "value": "Agents come out at {{ip}}"
@@ -47427,7 +47442,7 @@
     "value": "Let it join"
   },
   "devices.request.deny": {
-    "value": "Deny"
+    "value": "Refuse"
   },
   "devices.request.denied": {
     "value": "{{name}} won't join."
@@ -47604,7 +47619,7 @@
     "value": "This line expired."
   },
   "devices.link.denied": {
-    "value": "You denied that computer."
+    "value": "You refused that computer."
   },
   "devices.link.again": {
     "value": "Make a new line"
@@ -51951,13 +51966,13 @@
     "value": "{{name}} raised the limit for this month"
   },
   "peopleUsage.card.refused": {
-    "value": "{{name}} turned down the request. The limit renews on {{date}}."
+    "value": "{{name}} refused the request. The limit renews on {{date}}."
   },
   "peopleUsage.actions.raise": {
     "value": "Raise to {{amount}} this month"
   },
   "peopleUsage.actions.refuse": {
-    "value": "Decline"
+    "value": "Refuse"
   },
   "peopleUsage.actions.see": {
     "value": "See their usage"
@@ -61185,7 +61200,7 @@
     "value": "{{name}} asks for your OK"
   },
   "arrival.welcome.routines.refuse": {
-    "value": "Decline"
+    "value": "Refuse"
   },
   "arrival.welcome.routines.approve": {
     "value": "Approve"

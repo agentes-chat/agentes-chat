@@ -2,7 +2,7 @@ import { type NoticeCategory, useNoticePrefs, useSetNoticePref } from "@agentesc
 import { Card, CardHeader, SettingRow, SettingRows, Switch } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { LoadingLine } from "@/components/Loading";
+import { ErrorState, LoadingLine } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { OpenThisMacButton } from "@/components/ThisMac";
 import { useBrowserNotices } from "@/components/WebPush";
@@ -91,7 +91,7 @@ export function NoticePrefsSection() {
             ))}
           </SettingRows>
         ) : prefs.isError ? (
-          <p className="muted">{t("noticePrefs.loadFailed")}</p>
+          <ErrorState message={t("noticePrefs.loadFailed")} onRetry={() => void prefs.refetch()} />
         ) : (
           <LoadingLine width={320} />
         )}

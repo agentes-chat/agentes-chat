@@ -11916,7 +11916,6 @@
     "clear": "Effacer {{name}}",
     "search": "Rechercher",
     "searchPlaceholder": "Rechercher…",
-    "noResults": "Aucun résultat pour ce nom.",
     "channels_one": "{{count}} canal",
     "channels_many": "{{count}} canaux",
     "channels_other": "{{count}} canaux",
@@ -12224,7 +12223,6 @@
       "addLocation": "Ajouter un lieu ou un lien",
       "addDescription": "Ajouter une description",
       "participantsSearch": "Rechercher des personnes et des agents",
-      "participantsEmpty": "Personne de ce nom.",
       "callIn": "Appel dans un canal",
       "noCall": "Retirer l'appel",
       "location": "Lieu ou lien",
@@ -13301,6 +13299,12 @@
   },
   "voiceSetup": {
     "title": "Ce qui transforme la voix en texte",
+    "remove": {
+      "key": "Supprimer la clé enregistrée ?",
+      "address": "Supprimer l'adresse de ce serveur ?",
+      "model": "Supprimer le modèle vocal ?",
+      "text": "Si rien d'autre n'est activé ici, les agents n'entendent pas les messages vocaux."
+    },
     "switch": {
       "title": "Messages vocaux",
       "on": "Ici, on peut envoyer de l'audio, et les agents le lisent en texte.",
@@ -16084,7 +16088,6 @@
       "appStores": "Publication d'apps"
     },
     "emptyCategory": "Aucune app dans cette catégorie pour l'instant",
-    "soon": "Bientôt",
     "connectName": "Connecter {{name}}",
     "reconnectName": "Reconnecter {{name}}",
     "addAccountName": "Ajouter un autre compte {{name}}",
@@ -17976,6 +17979,10 @@
       "scopesHelp": "Ce que demande chaque connexion, séparé par des espaces. Laissez vide pour ce que le serveur indique.",
       "save": "Enregistrer et continuer",
       "remove": "Retirer",
+      "removeAsk": {
+        "title": "Retirer votre app OAuth ?",
+        "text": "Son ID client et son secret sont supprimés."
+      },
       "removed": "Votre app a été retirée."
     },
     "headers": {
@@ -19253,7 +19260,7 @@
       "computer": "Chaque personne choisit où travaille son propre bras droit, sous Ordinateur sur sa page.",
       "name": "Le bras droit garde son nom et son @, pour que tout le monde le joigne de la même façon dans l'app et dans les chats liés.",
       "updateApp": "Cette application est trop ancienne pour appliquer cette carte. Mettez-la à jour ou faites le changement dans les Paramètres.",
-      "nobodyNew": "Toutes les personnes de cette carte sont déjà là ou déjà invitées. Ignorez la carte ou renvoyez une invitation dans Membres et invitations."
+      "nobodyNew": "Toutes les personnes de cette carte sont déjà là ou déjà invitées. Ignorez la carte ou renvoyez une invitation sur la page Invitations."
     },
     "agent": {
       "ownerOrAdmin": "Seuls le responsable de l'agent ou un admin peuvent faire cela.",
@@ -19342,6 +19349,10 @@
     "save": "Enregistrer",
     "test": "Tester",
     "remove": "Retirer",
+    "removeAsk": {
+      "title": "Retirer le proxy ?",
+      "text": "Son adresse et ses identifiants sont supprimés, et les agents ne sortent plus par lui."
+    },
     "exit": "Les agents sortent par {{ip}}",
     "exitIn": "Les agents sortent par {{ip}}, en {{country}}",
     "failed": {

@@ -12330,7 +12330,6 @@
     "clear": "Wyczyść: {{name}}",
     "search": "Szukaj",
     "searchPlaceholder": "Szukaj…",
-    "noResults": "Nic o tej nazwie.",
     "channels_one": "{{count}} kanał",
     "channels_few": "{{count}} kanały",
     "channels_many": "{{count}} kanałów",
@@ -12650,7 +12649,6 @@
       "addLocation": "Dodaj miejsce lub link",
       "addDescription": "Dodaj opis",
       "participantsSearch": "Szukaj osób i agentów",
-      "participantsEmpty": "Nikt o tej nazwie.",
       "callIn": "Rozmowa na kanale",
       "noCall": "Usuń rozmowę",
       "location": "Miejsce lub link",
@@ -13757,6 +13755,12 @@
   },
   "voiceSetup": {
     "title": "Co zamienia głos na tekst",
+    "remove": {
+      "key": "Usunąć zapisany klucz?",
+      "address": "Usunąć adres tego serwera?",
+      "model": "Usunąć model głosu?",
+      "text": "Jeśli nic innego nie jest tu włączone, agenci nie słyszą wiadomości głosowych."
+    },
     "switch": {
       "title": "Wiadomości głosowe",
       "on": "Tutaj można wysyłać audio, a agenci czytają je jako tekst.",
@@ -16669,7 +16673,6 @@
       "appStores": "Publikowanie aplikacji"
     },
     "emptyCategory": "W tej kategorii nie ma jeszcze aplikacji",
-    "soon": "Wkrótce",
     "connectName": "Połącz {{name}}",
     "reconnectName": "Połącz ponownie {{name}}",
     "addAccountName": "Dodaj kolejne konto {{name}}",
@@ -18581,6 +18584,10 @@
       "scopesHelp": "O co prosi każde logowanie, oddzielone spacjami. Zostaw puste, aby użyć tego, co podaje serwer.",
       "save": "Zapisz i kontynuuj",
       "remove": "Usuń",
+      "removeAsk": {
+        "title": "Usunąć twoją aplikację OAuth?",
+        "text": "Jej identyfikator i klucz tajny klienta zostaną usunięte."
+      },
       "removed": "Twoja aplikacja została usunięta."
     },
     "headers": {
@@ -19885,7 +19892,7 @@
       "computer": "Każda osoba wybiera, gdzie pracuje jej prawa ręka, w sekcji Komputer na jej stronie.",
       "name": "Prawa ręka zachowuje nazwę i @, żeby każdy docierał do niej tak samo w aplikacji i w połączonych czatach.",
       "updateApp": "Ta aplikacja jest zbyt stara, żeby zastosować tę kartę. Zaktualizuj ją albo wprowadź zmianę w Ustawieniach.",
-      "nobodyNew": "Wszyscy z tej karty już tu są albo mają już zaproszenie. Odrzuć kartę albo wyślij zaproszenie ponownie w sekcji Członkowie i zaproszenia."
+      "nobodyNew": "Wszyscy z tej karty już tu są albo mają już zaproszenie. Odrzuć kartę albo wyślij zaproszenie ponownie na stronie Zaproszenia."
     },
     "agent": {
       "ownerOrAdmin": "Może to zrobić tylko właściciel agenta albo administrator.",
@@ -19974,6 +19981,10 @@
     "save": "Zapisz",
     "test": "Testuj",
     "remove": "Usuń",
+    "removeAsk": {
+      "title": "Usunąć proxy?",
+      "text": "Jego adres i dane logowania zostaną usunięte, a agenci przestaną przez nie wychodzić."
+    },
     "exit": "Agenci wychodzą pod adresem {{ip}}",
     "exitIn": "Agenci wychodzą pod adresem {{ip}}, kraj: {{country}}",
     "failed": {
@@ -20698,7 +20709,7 @@
       "title": "{{name}} chce dołączyć do {{org}}",
       "list": "Prośby o dołączenie",
       "letJoin": "Wpuść",
-      "deny": "Odmów",
+      "deny": "Odrzuć",
       "denied": "{{name}} nie dołączy."
     },
     "empty": {

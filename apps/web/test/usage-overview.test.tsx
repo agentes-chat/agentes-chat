@@ -259,7 +259,7 @@ test("a long list folds past five rows and opens whole, with a search and what e
   expect(agents.getAllByRole("listitem")).toHaveLength(1);
   expect(text(agents.getByText("Jade").closest("li"))).toContain("1% · ≈ US$ 0,77");
   await act(async () => fireEvent.change(search, { target: { value: "zzzz" } }));
-  expect(agents.getByText("Nada com esse nome.")).toBeTruthy();
+  expect(agents.getByText("Nada encontrado com “zzzz”.")).toBeTruthy();
   await press(agents.getByRole("button", { name: "Fechar" }));
   expect(screen().queryByRole("dialog")).toBeNull();
   expect(document.activeElement).toBe(more);
