@@ -69,3 +69,20 @@ have one").
 4. **Not done here.** API brains still search with our tool: the providers' server-side search tools change the
    transcript's blocks and are priced per search. The Cloud's fallback is a real search service only once
    `BRAVE_SEARCH_API_KEY` or `SEARXNG_URL` is set.
+
+## Addendum (2026-12-24): several pages at the same time
+
+Asked to research a subject, an agent read ten pages one after another. Claude Code and Codex run the calls of one step
+at the same time only for MCP tools marked `readOnlyHint`, and ours marked only `get_context`. Measured on Claude Code
+2.1.353 and Codex 0.177.3 with a made-up `web_fetch` that takes 3 s, ten calls in one step: 30 s without the mark, 5 s
+and 3 s with it. API brains already ran a step's reads side by side, four at a time.
+
+1. **The mark.** The runner's bridge lists `web_search`, `web_fetch` and `image_search` as read only
+   (`READ_ONLY_TOOLS` in `runner/mcp.ts`). `show_image` saves a file, so it isn't. An older runner goes on as before.
+2. **API brains read ten web pages at a time** (`PARALLEL_WEB_READS`); a step that also reads a connected app keeps the
+   four, because of the app's rate limits.
+3. **The text of `web_fetch`** says to ask for several pages in the same step. Nothing else makes a model do it.
+4. **What can't be shared waits its turn.** A search that falls to the agent's browser has one tab, so an agent's
+   searches there go one at a time; a run makes at most four at once on DuckDuckGo's page, where a burst gets a bot
+   check. The text of recent pages, kept for `offset` and `find`, is bounded by its size and no longer by eight pages,
+   which ten read together would already push out.
