@@ -309,7 +309,7 @@
     for (const el of document.body.children) el.ariaHidden = "true";
     document.body.insertAdjacentHTML(
       "beforeend",
-      `<div role="menu" aria-labelledby="${by}" style="left: 40%"><button role="menuitem">Esmaecer</button><button role="menuitem">Cortina</button></div>`,
+      `<div role="menu" aria-labelledby="${by}" style="left: 40%"><button role="menuitem" aria-labelledby="fade"><b id="fade">Esmaecer</b></button><button role="menuitem">Cortina</button></div>`,
     );
     document.body.lastElementChild.onclick = (e) => {
       then(e.target.textContent);

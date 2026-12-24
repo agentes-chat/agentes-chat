@@ -188,7 +188,8 @@ export function look(closed = false, under: Element[] = []) {
 
   /** The name the page gives an element, apart from the words in it. */
   function given(el: HTMLElement) {
-    const root = el.getRootNode() as Document | ShadowRoot;
+    // One the page took away since stands in no document.
+    const root = el.isConnected ? (el.getRootNode() as Document | ShadowRoot) : document;
     const by = el
       .getAttribute("aria-labelledby")
       ?.split(/\s+/)

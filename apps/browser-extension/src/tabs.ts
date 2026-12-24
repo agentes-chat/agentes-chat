@@ -143,7 +143,9 @@ async function inject(tabId: number, task: PageTask, documentId?: string): Promi
         : agentesPage.onPage(input),
     args: [task],
   });
-  if (top?.frameId !== 0 || !top.documentId || !top.result) throw stopped();
+  if (top?.frameId !== 0 || !top.documentId) throw stopped();
+  // Something in the page script failed. Nobody stopped anything.
+  if (!top.result) throw new Refusal("That didn't work on this page now. Read it and go on.");
   if (!top.result.ok) throw new Refusal(top.result.text, "failed", top.result.unnamed);
   return { documentId: top.documentId, ...top.result };
 }
