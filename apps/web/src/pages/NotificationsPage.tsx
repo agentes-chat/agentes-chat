@@ -410,6 +410,7 @@ function ThreadReplies({
   const thread = useThreadMessages(org.id, at ? at.channelId : (channelOf(n) ?? undefined), rootId);
   // The root the channel holds stands in until the replies are read: they are what this shows.
   if (thread.isPending || thread.isPlaceholderData) return <LoadingCards count={1} className="nt-reps" />;
+  if (thread.isError && !thread.data) return <ErrorState error={thread.error} onRetry={() => void thread.refetch()} />;
   // Replies with words or a GIF or a sticker (cards like an approval or a question have none of their own).
   const replies = (thread.data ?? [])
     .filter((m) => m.id !== rootId && !m.local && (m.body.trim() || messageMediaOf(m.meta)))

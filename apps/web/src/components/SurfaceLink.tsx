@@ -62,7 +62,7 @@ import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { Step } from "@/components/devices/Step";
-import { LoadingLine } from "@/components/Loading";
+import { ErrorState, LoadingLine } from "@/components/Loading";
 import { MeetingGoogleRow } from "@/components/MeetingGoogle";
 import { useOrg } from "@/components/org-context";
 import { useImageLoads } from "@/hooks/useImageLoads";
@@ -135,7 +135,7 @@ export function LinkedAccountsSection() {
         <LoadingLine width={320} />
       ) : (
         <>
-          {links.isLoadingError && <p className="muted">{errorText(t, links.error)}</p>}
+          {links.isLoadingError && <ErrorState error={links.error} onRetry={() => void links.refetch()} />}
           <SettingRows>
             {surfacesOf(links.data).map((entry) => (
               <SurfacePrefRow key={entry.id} entry={entry} />

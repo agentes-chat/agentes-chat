@@ -52,7 +52,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ConnectFlow, type FlowState } from "@/components/ConnectFlow";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
-import { LoadingLine, useStepText } from "@/components/Loading";
+import { ErrorState, LoadingLine, useStepText } from "@/components/Loading";
 import { ForWhom, type OwnerTab } from "@/components/OwnerScope";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -794,7 +794,9 @@ function ConnectedRepos({ onPick, onBack }: { onPick: (fullName: string) => void
           <LoadingLine width={220} />
         </div>
       ) : listing.isError ? (
-        <p className="ac-dialog__empty">{t("repos.unavailable")}</p>
+        <div className="ac-dialog__body">
+          <ErrorState message={t("repos.unavailable")} onRetry={() => void listing.refetch()} />
+        </div>
       ) : (
         <DialogSearchList
           query={q}

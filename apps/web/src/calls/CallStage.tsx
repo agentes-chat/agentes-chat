@@ -49,7 +49,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { ActorAvatar, AgentAvatar, PersonAvatar } from "@/components/AgentAvatar";
-import { LoadingList } from "@/components/Loading";
+import { ErrorState, LoadingList } from "@/components/Loading";
 import { FilePanelContext } from "@/components/live/open";
 import { useOrg } from "@/components/org-context";
 import { type GripDock, PanelGrip } from "@/components/PanelGrip";
@@ -412,6 +412,7 @@ function InviteDialog({
       .map((a) => ({ kind: "agent" as const, id: a.id, name: a.name, busy: a.busy })),
   ];
   const none = choices.people.length + choices.agents.length === 0;
+  const failed = [agents, members].find((q) => q.isError && !q.data);
   const done = { onSuccess: () => onOpenChange(false), onError: (error: unknown) => toast.show(errorText(t, error)) };
   const headed = [people, shownAgents, here].filter((group) => group.length > 0).length > 1;
   return (
@@ -419,6 +420,10 @@ function InviteDialog({
       {agents.isLoading || members.isLoading ? (
         <DialogBody>
           <LoadingList count={3} />
+        </DialogBody>
+      ) : failed ? (
+        <DialogBody>
+          <ErrorState error={failed.error} onRetry={() => void failed.refetch()} />
         </DialogBody>
       ) : (
         <Locked when={pending}>
