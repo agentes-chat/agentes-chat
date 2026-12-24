@@ -209,6 +209,7 @@ describe("receiving", () => {
     expect(got).toEqual({
       emailId,
       threadId,
+      copies: [],
       verdict: "clean",
       trust: "external",
       heldReason: null,
@@ -275,6 +276,13 @@ describe("receiving", () => {
     const { emailId } = ms.deliver({ to: [ADA, leo], from: "bia@example.com", verdicts: { [leo]: "quarantined" } });
     expect(await mail.received(emailId, inboxId)).toMatchObject({ verdict: "clean", text: "Hello there." });
     expect(await mail.received(emailId, other.inboxId)).toMatchObject({ verdict: "quarantined", text: null });
+    // The copy that is held is not one to read this email at; with one verdict each names the other.
+    expect((await mail.received(emailId, inboxId))?.copies).toEqual([]);
+    const both = ms.deliver({ to: [ADA, leo], from: "bia@example.com" });
+    const [ours, theirs] = await Promise.all(
+      [inboxId, other.inboxId].map((inbox) => mail.received(both.emailId, inbox)),
+    );
+    expect(ours?.copies).toEqual([{ inboxId: other.inboxId, threadId: theirs?.threadId ?? "" }]);
     // Gone, and another inbox's.
     expect(await mail.received(NONE, inboxId)).toBeNull();
     expect(await mail.received(emailId, NONE)).toBeNull();

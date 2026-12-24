@@ -579,9 +579,36 @@
                 },
                 "required": ["received", "held", "sent", "bounced", "complained"],
                 "description": "In the last 7 days."
+              },
+              "health": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": ["ok", "warning", "paused"]
+                  },
+                  "metric": {
+                    "type": ["string", "null"],
+                    "enum": ["bounce", "complaint", null]
+                  },
+                  "rate": {
+                    "type": "number"
+                  },
+                  "limit": {
+                    "type": "number"
+                  },
+                  "sent": {
+                    "type": "integer"
+                  },
+                  "resumesAt": {
+                    "type": ["string", "null"]
+                  }
+                },
+                "required": ["status", "metric", "rate", "limit", "sent", "resumesAt"],
+                "description": "By its bounces and spam reports, as shares (0.05 is 5%) of the `sent` emails they are counted over. `paused`: its agents send nothing until `resumesAt`. `metric` null while `ok`."
               }
             },
-            "required": ["addresses", "emails"],
+            "required": ["addresses", "emails", "health"],
             "description": "Its agents' own email (ADR 0333), in counts: no address. Null where agents have none."
           }
         },

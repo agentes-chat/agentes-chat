@@ -82,7 +82,7 @@ async function thread(agent: Pick<Agent, "id">, subject: string, items: Item[], 
   return row.id;
 }
 
-async function run(agentId: string, status: "waiting_approval" | "failed") {
+async function run(agentId: string, status: "waiting_approval" | "failed", error: string | null = null) {
   const [row] = await f.db
     .insert(agentRuns)
     .values({
@@ -94,6 +94,7 @@ async function run(agentId: string, status: "waiting_approval" | "failed") {
       trigger: "mention",
       hop: 0,
       status,
+      error,
     })
     .returning();
   if (!row) throw new Error("no run");
@@ -132,6 +133,7 @@ describe("an agent's email", () => {
     await thread(agent, "Answered", [{ direction: "in" }, { direction: "out", text: "Sure,\n\nhere it is." }]);
     await thread(agent, "Nobody allowed", [{ direction: "in", reason: "not_allowed" }]);
     await thread(agent, "Run failed", [{ direction: "in", runId: (await run(agent.id, "failed")).id }]);
+    await thread(agent, "Sender left", [{ direction: "in", runId: (await run(agent.id, "failed", "sender_left")).id }]);
     await thread(agent, "Bounced", [{ direction: "in" }, { direction: "out", state: "bounced" }]);
     await thread(agent, "Spam", [{ direction: "in", state: "held", reason: "spam", text: "Buy now" }]);
     const parked = await run(agent.id, "waiting_approval");
@@ -146,6 +148,7 @@ describe("an agent's email", () => {
       Spam: ["held", "spam"],
       Bounced: ["failed", "bounced"],
       "Run failed": ["not_answered", "run_failed"],
+      "Sender left": ["not_answered", "sender_left"],
       "Nobody allowed": ["not_answered", "not_allowed"],
       Answered: [null, null],
     });
@@ -476,6 +479,38 @@ test("where agents have no email, every read refuses with one code and nothing n
     await expect(read()).rejects.toMatchObject({ code: "agent_mail.off" });
   expect((await listMemberships(f.db, who))[0]).not.toHaveProperty("agentMail");
   expect((await operatorOrg(f.db, org))?.agentMail).toBeNull();
+});
+
+test("how the workspace's emails fare is in every read of it, the operator's too", async () => {
+  await world();
+  const fares = async (state: "delivered" | "bounced", count: number) =>
+    void (await thread(
+      f.agent,
+      state,
+      Array.from({ length: count }, () => ({ direction: "out" as const, state, at: new Date() })),
+    ));
+  await fares("delivered", 180);
+  const reads = async () => {
+    const [list, settings, workspace, operator] = await Promise.all([
+      listAgentEmail(f.db, f.owner.id, f.org.id, f.agent.id),
+      getAgentEmail(f.db, f.owner.id, f.org.id, f.agent.id),
+      getWorkspaceEmail(f.db, f.owner.id, f.org.id),
+      operatorOrg(f.db, f.org.id),
+    ]);
+    const all = [list.health, settings.health, workspace.health, operator?.agentMail?.health];
+    for (const health of all) expect(health).toEqual(list.health);
+    return list.health;
+  };
+  expect(await reads()).toEqual({ status: "ok", metric: null, rate: 0, limit: 0, sent: 0, resumesAt: null });
+  await fares("bounced", 20);
+  expect(await reads()).toEqual({
+    status: "paused",
+    metric: "bounce",
+    rate: 0.1,
+    limit: 0.05,
+    sent: 200,
+    resumesAt: expect.stringMatching(/T00:00:00\.000Z$/),
+  });
 });
 
 test("the operator reads counts by state, of the last days, and no address", async () => {

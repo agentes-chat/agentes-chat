@@ -204,7 +204,7 @@ type ThreadRow = {
   last_reason: string | null;
   last_text: string | null;
   in_reason: string | null;
-  in_failed: boolean | null;
+  in_failed: "run_failed" | "sender_left" | null;
   held_reason: string | null;
 };
 
@@ -216,7 +216,7 @@ function threadState(r: ThreadRow): Pick<AgentEmailThread, "state" | "reason"> {
       ? { state: "failed", reason: r.last_reason ?? r.last_state }
       : { state: null, reason: null };
   if (r.in_reason) return { state: "not_answered", reason: r.in_reason };
-  return r.in_failed ? { state: "not_answered", reason: "run_failed" } : { state: null, reason: null };
+  return r.in_failed ? { state: "not_answered", reason: r.in_failed } : { state: null, reason: null };
 }
 
 /**
@@ -259,7 +259,8 @@ export async function listAgentEmail(
       from ${t}
       left join lateral (select l.direction, l.state, l.reason, l.text from ${i} l where l.thread_id = ${t.id}
         order by l.at desc, l.id desc limit 1) last on true
-      left join lateral (select n.reason, (select r.status = 'failed' from agent_runs r where r.id = n.run_id) as failed
+      left join lateral (select n.reason, (select case r.error when 'sender_left' then r.error else 'run_failed' end
+          from agent_runs r where r.id = n.run_id and r.status = 'failed') as failed
         from ${i} n where n.thread_id = ${t.id} and n.direction = 'in' order by n.at desc, n.id desc limit 1) newest_in on true
       where ${t.orgId} = ${orgId} and ${t.agentId} = ${agentId}
         ${query.filter === "waiting" ? sql`and ${t.id} in (select id from waiting)` : sql``}

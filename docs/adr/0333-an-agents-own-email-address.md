@@ -78,7 +78,7 @@ address is on for every agent.
     count there: an agent made again gets its address back, once the old inbox is gone.
 16. **An agent has one address it writes from and may have others that receive.** Moving to another domain makes a new
     inbox first and writes from it only then. Conversations go on from the address they began at. The switch and who may
-    write hold for all of them.
+    write hold for all of them. An email that reaches several of them is one email, and starts one run.
 
 ## Consequences
 
@@ -99,6 +99,9 @@ address is on for every agent.
   emails from it wait and it goes on receiving. Removing it deletes its inboxes at the provider: their conversations
   stay readable on the agent's other address, and nobody can go on with them. After 30 days without its records the
   server removes it the same way: whoever has the name by then may be somebody else, whom the one here would keep out.
+  Who configures the workspace is told when it breaks and when it is let go.
+- Migration 0528 adds to `agent_mail_items` who an email answers, which member it is of and where its sender wants
+  answers.
 
 ## Alternatives considered
 

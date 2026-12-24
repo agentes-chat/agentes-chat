@@ -11068,8 +11068,9 @@ export interface AgentEmailThread {
   state: "waiting" | "held" | "not_answered" | "failed" | null;
   /**
    * Why, as a code. `not_answered`: `automatic`, `not_allowed`, `unverified`, `archived`, `workspace_paused`,
-   * `audience`, `sending_paused`, `limit`, `run_failed`; `failed`: `bounced`, `failed` or the server's own; `held`: the
-   * mail service's word. One this build doesn't know reads as the state alone.
+   * `audience`, `sending_paused`, `undeliverable`, `limit`, `run_failed`, `sender_left` (the member who wrote is no
+   * member any more); `failed`: `bounced`, `soft_bounce`, `suppressed`, `address_gone` or another of the server's;
+   * `held`: the mail service's word. One this build doesn't know reads as the state alone.
    */
   reason: string | null;
 }
