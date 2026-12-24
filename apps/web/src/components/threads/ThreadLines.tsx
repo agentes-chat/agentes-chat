@@ -10,6 +10,7 @@ import {
 } from "@agenteschat/client/lib/agent-work";
 import { formatTime, joinNames, relativeTime } from "@agenteschat/client/lib/format";
 import { threadMessageCount, threadTitle } from "@agenteschat/client/lib/threads";
+import { badgeCount } from "@agenteschat/client/lib/unread";
 import { AvatarStack, Button, CountBadge, Icon } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { createContext, type ReactNode, useContext, useState } from "react";
@@ -122,7 +123,7 @@ export function OpenThread({
  * Under a message someone answered with "Responder":
  * who is in it, "N respostas", how its work stands (ADR 0084 addendum: Esperando você, Trabalhando, what it waits on,
  * work handed off from it included) and for how long, else the last reply's time. Opens the thread in the panel beside
- * the channel; pressed while open there.
+ * the channel; pressed while open there. Its unread for me wears the red count its channel has in the sidebar.
  */
 export function ThreadReplyLine({ thread, count }: { thread: ThreadInfo; count: number }) {
   const { t } = useTranslation();
@@ -132,9 +133,15 @@ export function ThreadReplyLine({ thread, count }: { thread: ThreadInfo; count: 
   const at = thread.lastMessage?.createdAt ?? thread.lastActivityAt;
   const replies = t("threads.line.replies", { count });
   const open = openId === thread.id;
+  const unread = open ? 0 : (thread.unread ?? 0);
   return (
     <OpenThread threadId={thread.id} channelId={thread.channelId} className="thread-line" pressed={open}>
       <ThreadLineBody people={people} label={replies} work={work} at={at} closed={thread.state === "closed"} />
+      {unread > 0 && (
+        <CountBadge className="sidebar__unread" role="img" aria-label={t("shell.unreadForYou", { count: unread })}>
+          {badgeCount(unread)}
+        </CountBadge>
+      )}
     </OpenThread>
   );
 }
