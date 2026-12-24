@@ -497,26 +497,30 @@ export async function updateOrganization(
   orgId: string,
   input: { name?: string; context?: string },
 ) {
-  const before = await requirePermission(db, actorId, orgId, "configure");
-  const [row] = await db.update(organizations).set(input).where(eq(organizations.id, orgId)).returning();
-  if (row && row.name !== before.orgName) {
-    await followWorkspaceName(db, orgId, before.orgName, row.name);
-    await renameInboxes(db, orgId);
-  }
-  if (row) {
+  await requirePermission(db, actorId, orgId, "configure");
+  const { name } = input;
+  let renamed = false;
+  const row = await db.transaction(async (tx) => {
+    const from = name === undefined ? null : await followWorkspaceName(tx, orgId, name);
+    const [saved] = await tx.update(organizations).set(input).where(eq(organizations.id, orgId)).returning();
+    if (!saved) return undefined;
+    renamed = from !== null && from !== saved.name;
     // The context goes into every agent's prompt: the audit says it changed, not what it says.
-    await recordAudit(db, {
+    await recordAudit(tx, {
       orgId,
       actor: { type: "person", id: actorId },
       action: "organization.updated",
       target: { type: "organization", id: orgId },
       details: {
-        name: row.name,
-        ...(row.name !== before.orgName ? { from: before.orgName } : {}),
+        name: saved.name,
+        ...(renamed ? { from } : {}),
         ...(input.context !== undefined ? { contextChanged: true } : {}),
       },
     });
-  }
+    return saved;
+  });
+  // Once committed: an inbox saved meanwhile then either is found here or reads the new name itself.
+  if (renamed) await renameInboxes(db, orgId);
   caches.orgs.delete(`${orgId}:`);
   caches.membership.deletePrefix(`${orgId}:`);
   return row;
