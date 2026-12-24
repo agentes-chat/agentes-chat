@@ -4457,6 +4457,10 @@
       "bounce": "Por ahora los agentes no pueden enviar correos: demasiados fueron devueltos",
       "complaint": "Por ahora los agentes no pueden enviar correos: hubo quien los marcó como spam"
     },
+    "domainNotice": {
+      "broken": "{{name}} dejó de funcionar, así que los correos de tus agentes esperan",
+      "givenUp": "Los registros de {{name}} faltaron 30 días, así que tus agentes lo dejaron"
+    },
     "state": {
       "off": "Desactivado",
       "creating": "En preparación",
@@ -4469,16 +4473,21 @@
       "file": "Tiene un archivo peligroso",
       "sender": "No pudimos confirmar quién lo envió",
       "unchecked": "No pudimos revisar si es seguro",
+      "allowlist": "No está en la lista de remitentes permitidos",
+      "unsafe": "Parece peligroso",
       "automatic": "Correo automático",
       "team": "Solo tu equipo puede escribir a {{name}}",
       "list": "No está en la lista de {{name}}",
       "notAllowed": "No podía escribir a {{name}} en ese momento",
-      "archived": "{{name}} está en el archivo",
+      "archived": "{{name}} estaba en el archivo",
       "workspace": "El trabajo de {{name}} estaba en pausa",
       "audience": "{{name}} solo habla con algunas personas",
-      "limit": "{{name}} llegó al límite de hoy",
-      "sending": "El envío está en pausa por ahora",
-      "undeliverable": "Las respuestas a esta dirección siempre son devueltas"
+      "limit": "Demasiados correos de fuera ese día",
+      "sending": "El envío estaba en pausa",
+      "undeliverable": "Las respuestas a esta dirección siempre son devueltas",
+      "senderLeft": "Quien lo envió dejó {{org}}",
+      "noApproval": "Nadie aprobó la respuesta a tiempo",
+      "notSent": "La respuesta aprobada no pudo enviarse"
     },
     "heldBack": "Retenido. {{reason}}. {{name}} nunca lo lee.",
     "unanswered": "Sin responder. {{reason}}.",
@@ -4494,7 +4503,20 @@
       "bounced": "Devuelto. La dirección no acepta correos.",
       "cameBack": "Devuelto. La dirección no pudo recibirlo esta vez.",
       "spam": "Quien lo recibió lo marcó como spam.",
-      "failed": "Este correo no se envió."
+      "failed": "Este correo no se envió.",
+      "addressGone": "No enviado. Se eliminó la dirección desde la que salía.",
+      "off": "No enviado. El correo del agente ya estaba apagado.",
+      "archived": "No enviado. El agente ya estaba en el archivo.",
+      "workspacePaused": "No enviado. El trabajo del espacio estaba en pausa.",
+      "sendingPaused": "No enviado. El envío del espacio de trabajo estaba en pausa.",
+      "expired": "No enviado. No pudo salir en 24 horas.",
+      "secret": "No enviado. Tenía una contraseña o un código de acceso.",
+      "loop": "No enviado. Podía empezar un intercambio sin fin con otra máquina.",
+      "redirect": "No enviado. Quien escribió quería la respuesta en otra dirección.",
+      "gone": "No enviado. El correo que responde ya no existe.",
+      "refused": "No enviado. Esta dirección ya rechazó correos antes.",
+      "canceled": "No enviado. Se canceló antes.",
+      "service": "No enviado. El servicio de correo desistió."
     },
     "notice": {
       "plan": "{{name}} no puede responder a personas de fuera del equipo. El plan de IA que usa solo responde a su dueño.",
@@ -4503,9 +4525,9 @@
     },
     "health": {
       "bouncing": "Muchos correos de {{org}} están siendo devueltos.",
-      "bouncingText": "El {{rate}} fue devuelto en los últimos 7 días. Al llegar al {{limit}}, el envío se pausa para todo el espacio de trabajo. Revisa las direcciones a las que escriben tus agentes.",
+      "bouncingText": "El {{rate}} fue devuelto en los últimos 7 días. Si vuelven más, el envío se pausa para todo el espacio de trabajo. Revisa las direcciones a las que escriben tus agentes.",
       "spam": "Hay quien marca los correos de {{org}} como spam.",
-      "spamText": "Lo hizo el {{rate}} en los últimos 7 días. Al llegar al {{limit}}, el envío se pausa para todo el espacio de trabajo.",
+      "spamText": "Lo hizo el {{rate}} en los últimos 7 días. Si lo hacen más, el envío se pausa para todo el espacio de trabajo.",
       "paused": "Los agentes no pueden enviar correos hasta el {{when}}.",
       "pausedOpen": "Los agentes no pueden enviar correos por ahora.",
       "pausedBounce": "El {{rate}} de los correos de {{org}} fue devuelto en los últimos 2 días, y el límite es {{limit}}. Los agentes siguen recibiendo correos como siempre.",

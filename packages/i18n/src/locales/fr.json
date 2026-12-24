@@ -4462,6 +4462,10 @@
       "bounce": "Les agents ne peuvent pas envoyer d'e-mails pour l'instant : trop de leurs e-mails sont revenus",
       "complaint": "Les agents ne peuvent pas envoyer d'e-mails pour l'instant : des destinataires les ont marqués comme spam"
     },
+    "domainNotice": {
+      "broken": "{{name}} ne fonctionne plus, donc les e-mails de vos agents attendent",
+      "givenUp": "Les enregistrements de {{name}} ont manqué pendant 30 jours, donc vos agents l'ont quitté"
+    },
     "state": {
       "off": "Désactivé",
       "creating": "En préparation",
@@ -4474,16 +4478,21 @@
       "file": "Contient un fichier à risque",
       "sender": "Nous n'avons pas pu confirmer l'expéditeur",
       "unchecked": "Nous n'avons pas pu vérifier s'il est sûr",
+      "allowlist": "Pas dans la liste des expéditeurs autorisés",
+      "unsafe": "Semble dangereux",
       "automatic": "E-mail automatique",
       "team": "Seule votre équipe peut écrire à {{name}}",
       "list": "Pas dans la liste de {{name}}",
       "notAllowed": "Ne pouvait pas écrire à {{name}} à ce moment-là",
-      "archived": "{{name}} est dans les archives",
+      "archived": "{{name}} était dans les archives",
       "workspace": "Le travail de {{name}} était en pause",
       "audience": "{{name}} ne parle qu'à certaines personnes",
-      "limit": "{{name}} a atteint la limite du jour",
-      "sending": "L'envoi est en pause pour l'instant",
-      "undeliverable": "Les réponses à cette adresse reviennent toujours"
+      "limit": "Trop d'e-mails de l'extérieur ce jour-là",
+      "sending": "L'envoi était en pause",
+      "undeliverable": "Les réponses à cette adresse reviennent toujours",
+      "senderLeft": "L'expéditeur a quitté {{org}}",
+      "noApproval": "Personne n'a approuvé la réponse à temps",
+      "notSent": "La réponse approuvée n'a pas pu partir"
     },
     "heldBack": "Retenu. {{reason}}. {{name}} ne le lit jamais.",
     "unanswered": "Sans réponse. {{reason}}.",
@@ -4499,7 +4508,20 @@
       "bounced": "Revenu. L'adresse n'accepte pas les e-mails.",
       "cameBack": "Revenu. L'adresse n'a pas pu le recevoir cette fois.",
       "spam": "Marqué comme spam par la personne qui l'a reçu.",
-      "failed": "Cet e-mail n'a pas été envoyé."
+      "failed": "Cet e-mail n'a pas été envoyé.",
+      "addressGone": "Non envoyé. Son adresse d'envoi a été supprimée.",
+      "off": "Non envoyé. L'e-mail de l'agent était déjà désactivé.",
+      "archived": "Non envoyé. L'agent était déjà dans les archives.",
+      "workspacePaused": "Non envoyé. Le travail de l'espace était en pause.",
+      "sendingPaused": "Non envoyé. L'envoi de l'espace de travail était en pause.",
+      "expired": "Non envoyé. Il n'a pas pu partir en 24 heures.",
+      "secret": "Non envoyé. Il contenait un mot de passe ou un code de connexion.",
+      "loop": "Non envoyé. Il risquait de lancer un échange sans fin avec une autre machine.",
+      "redirect": "Non envoyé. L'expéditeur voulait la réponse à une autre adresse.",
+      "gone": "Non envoyé. L'e-mail auquel il répond n'existe plus.",
+      "refused": "Non envoyé. Cette adresse a déjà refusé des e-mails.",
+      "canceled": "Non envoyé. Il a été annulé avant.",
+      "service": "Non envoyé. Le service d'e-mail a abandonné."
     },
     "notice": {
       "plan": "{{name}} ne peut pas répondre aux personnes extérieures à l'équipe. Le forfait d'IA utilisé ne répond qu'à son propriétaire.",
@@ -4508,9 +4530,9 @@
     },
     "health": {
       "bouncing": "Beaucoup d'e-mails de {{org}} reviennent.",
-      "bouncingText": "{{rate}} sont revenus ces 7 derniers jours. À {{limit}}, l'envoi se met en pause pour tout l'espace de travail. Vérifiez les adresses auxquelles vos agents écrivent.",
+      "bouncingText": "{{rate}} sont revenus ces 7 derniers jours. Si d'autres reviennent, l'envoi se met en pause pour tout l'espace de travail. Vérifiez les adresses auxquelles vos agents écrivent.",
       "spam": "Des destinataires marquent les e-mails de {{org}} comme spam.",
-      "spamText": "{{rate}} l'ont fait ces 7 derniers jours. À {{limit}}, l'envoi se met en pause pour tout l'espace de travail.",
+      "spamText": "{{rate}} l'ont fait ces 7 derniers jours. Si d'autres le font, l'envoi se met en pause pour tout l'espace de travail.",
       "paused": "Les agents ne peuvent pas envoyer d'e-mails jusqu'à {{when}}.",
       "pausedOpen": "Les agents ne peuvent pas envoyer d'e-mails pour l'instant.",
       "pausedBounce": "{{rate}} des e-mails de {{org}} sont revenus ces 2 derniers jours, et la limite est de {{limit}}. Les agents reçoivent toujours les e-mails normalement.",

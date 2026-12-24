@@ -1,6 +1,10 @@
 /* The agent's Email tab. A row's plate reaches out by its padding, so its face stays on the edge of what is above it. */
 .agp-mail {
   margin-inline: calc(-1 * var(--space-3));
+  container-type: inline-size;
+}
+.agp-mail .ac-mediarow__body {
+  gap: var(--space-1);
 }
 .agp-mail__address,
 .agp-mail__subject,
@@ -33,6 +37,7 @@
 }
 .agp-mail__thread {
   gap: var(--space-6);
+  container-type: inline-size;
 }
 .agp-mail__people,
 .agp-mail__fact {

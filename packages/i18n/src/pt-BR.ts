@@ -4705,6 +4705,11 @@ export const ptBR = {
       bounce: "Os agentes não podem enviar email por enquanto: muitos emails deles voltaram",
       complaint: "Os agentes não podem enviar email por enquanto: marcaram emails deles como spam",
     },
+    /** The notification about the workspace's own domain for its agents' email. {{name}}: the domain. */
+    domainNotice: {
+      broken: "{{name}} parou de funcionar, então os emails dos seus agentes esperam",
+      givenUp: "Os registros de {{name}} sumiram por 30 dias, então seus agentes saíram dele",
+    },
     /** Its state in a word or two, on the agent's overview, where its address stands while it works. */
     state: { off: "Desligado", creating: "Preparando", failed: "Ainda não está pronto" },
     /** Why an email was held back, and why one got no answer. */
@@ -4715,17 +4720,23 @@ export const ptBR = {
       file: "Tem um arquivo arriscado",
       sender: "Não conseguimos confirmar quem enviou",
       unchecked: "Não conseguimos verificar se é seguro",
+      /** The mail service keeps a list of who may write to this address. */
+      allowlist: "Fora da lista de remetentes permitidos",
+      unsafe: "Parece perigoso",
       automatic: "Email automático",
       team: "Só o seu time pode escrever para {{name}}",
       list: "Fora da lista de {{name}}",
       /** Not allowed when it came, and since then anyone can write. */
       notAllowed: "Não podia escrever para {{name}} naquele momento",
-      archived: "{{name}} está no arquivo",
+      archived: "{{name}} estava no arquivo",
       workspace: "O trabalho de {{name}} estava em pausa",
       audience: "{{name}} só fala com algumas pessoas",
-      limit: "{{name}} chegou ao limite de hoje",
-      sending: "O envio está em pausa por enquanto",
+      limit: "Emails demais de fora naquele dia",
+      sending: "O envio estava em pausa",
       undeliverable: "As respostas para este endereço sempre voltam",
+      senderLeft: "Quem enviou saiu de {{org}}",
+      noApproval: "Ninguém aprovou a resposta a tempo",
+      notSent: "A resposta aprovada não pôde ser enviada",
     },
     /** On the email itself, {{reason}} from `reason`. */
     heldBack: "Retido. {{reason}}. {{name}} nunca lê.",
@@ -4746,6 +4757,20 @@ export const ptBR = {
       cameBack: "Voltou. O endereço não pôde receber desta vez.",
       spam: "Marcado como spam por quem recebeu.",
       failed: "Este email não foi enviado.",
+      addressGone: "Não enviado. O endereço de onde ele sairia foi removido.",
+      off: "Não enviado. O email do agente já estava desligado.",
+      archived: "Não enviado. O agente já estava no arquivo.",
+      workspacePaused: "Não enviado. O trabalho no workspace estava em pausa.",
+      sendingPaused: "Não enviado. O envio do workspace estava em pausa.",
+      expired: "Não enviado. Não conseguiu sair em 24 horas.",
+      secret: "Não enviado. Tinha uma senha ou um código de acesso.",
+      /** Two automatic senders that answer each other. */
+      loop: "Não enviado. Poderia começar uma troca sem fim com outra máquina.",
+      redirect: "Não enviado. Quem escreveu queria a resposta em outro endereço.",
+      gone: "Não enviado. O email que ele responde não existe mais.",
+      refused: "Não enviado. Este endereço já recusou email antes.",
+      canceled: "Não enviado. Foi cancelado antes.",
+      service: "Não enviado. O serviço de email desistiu dele.",
     },
     notice: {
       plan: "{{name}} não consegue responder a quem é de fora do time. O plano de IA que usa só responde a quem é dono dele.",
@@ -4756,9 +4781,9 @@ export const ptBR = {
     health: {
       bouncing: "Muitos emails de {{org}} estão voltando.",
       bouncingText:
-        "{{rate}} voltaram nos últimos 7 dias. Em {{limit}}, o envio pausa para o workspace inteiro. Confira os endereços para onde seus agentes escrevem.",
+        "{{rate}} voltaram nos últimos 7 dias. Se mais voltarem, o envio pausa para o workspace inteiro. Confira os endereços para onde seus agentes escrevem.",
       spam: "Tem gente marcando emails de {{org}} como spam.",
-      spamText: "{{rate}} marcaram nos últimos 7 dias. Em {{limit}}, o envio pausa para o workspace inteiro.",
+      spamText: "{{rate}} marcaram nos últimos 7 dias. Se mais marcarem, o envio pausa para o workspace inteiro.",
       /** {{when}}: a weekday and a time, "Friday 9:00 PM". */
       paused: "Os agentes não podem enviar email até {{when}}.",
       pausedOpen: "Os agentes não podem enviar email por enquanto.",

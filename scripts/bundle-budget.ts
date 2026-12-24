@@ -52,9 +52,10 @@ export const BUDGET = {
    * 0298; 396: a GIF that is gone, stickers with no agents yet, and an account sign-in's refusal that says why; 398:
    * people brought into a direct call as its guests, what marks them and what they are refused, and how fast an agent
    * speaks in calls, ADR 0298, and a computer where agents can't run anything, its line, its page's notice and what
-   * to do, ADR 0096.
+   * to do, ADR 0096; 400: the agents' own email, its page, settings, notices and a domain's records with each way they
+   * can fail, ADR 0333.
    */
-  locale: 398,
+  locale: 400,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

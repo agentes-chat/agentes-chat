@@ -17,7 +17,7 @@ import {
   unansweredReason,
 } from "../src/lib/agent-email";
 import { formatShare, formatWeekdayTime } from "../src/lib/format";
-import { openTarget, workspaceHeadline } from "../src/lib/notifications";
+import { headlineName, openTarget, workspaceHeadline } from "../src/lib/notifications";
 
 const i18n = i18next.createInstance();
 await i18n.init({ lng: "en", resources, interpolation: { escapeValue: false } });
@@ -27,8 +27,32 @@ const who = { agent: "Ada", org: "Acme", writers: "anyone" as const };
 describe("why an email was held back or got no answer", () => {
   test("a reason this build doesn't know never shows raw, and never says the email was safe", () => {
     expect(heldReason(t, "phishing")).toBe("Looks like phishing");
-    for (const reason of ["something_new", "constructor", "", null])
-      expect(heldReason(t, reason)).toBe("We couldn't check it for safety");
+    for (const reason of ["suspicious", "something_new", "constructor", "", null])
+      expect(heldReason(t, reason)).toBe("Looks unsafe");
+  });
+
+  test("every word the server and the mail service have for it reads as a reason of its own", () => {
+    const held = ["phishing", "injection", "virus", "risky_attachment", "failed_auth", "not_allowlisted", "unscreened"];
+    expect(new Set([...held.map((r) => heldReason(t, r)), "Looks unsafe"]).size).toBe(held.length + 1);
+    expect(heldReason(t, "screening_cap")).toBe(heldReason(t, "unscreened"));
+    const unanswered = [
+      "automatic",
+      "not_allowed",
+      "unverified",
+      "archived",
+      "workspace_paused",
+      "audience",
+      "sending_paused",
+      "undeliverable",
+      "limit",
+      "sender_left",
+      "expired",
+      "not_sent",
+    ];
+    const said = unanswered.map((r) => unansweredReason(t, r, who));
+    expect(said).not.toContain(null);
+    expect(new Set(said).size).toBe(unanswered.length);
+    expect(unansweredReason(t, "sender_left", who)).toBe("The sender left Acme");
   });
 
   test("who may write decides the words of one that wasn't allowed", () => {
@@ -44,6 +68,33 @@ describe("why an email was held back or got no answer", () => {
     expect(sentLine(t, { state: "delivered", reason: null })).toBeNull();
     expect(sentLine(t, { state: "bounced", reason: "soft_bounce" })).toContain("this time");
     expect(sentLine(t, { state: "bounced", reason: null })).toContain("doesn't accept");
+    expect(sentLine(t, { state: "complained", reason: null })).toContain("spam");
+  });
+
+  test("one that never left says what kept it, whatever the word for it brings after a colon", () => {
+    const failed = (reason: string | null) => sentLine(t, { state: "failed", reason });
+    for (const reason of [
+      "address_gone",
+      "off",
+      "archived",
+      "workspace_paused",
+      "sending_paused",
+      "expired",
+      "private_code",
+      "loop_burst",
+      "reply_to_redirect",
+      "not_found",
+      "suppressed",
+      "all_recipients_suppressed",
+      "canceled",
+      "failed",
+      "held_by_provider",
+    ])
+      expect({ reason, said: failed(reason) }).toEqual({ reason, said: expect.stringMatching(/^Not sent\. .+\.$/) });
+    expect(failed("loop_guard:auto_reply")).toBe(failed("loop_guard"));
+    expect(failed("bounced")).toContain("doesn't accept");
+    for (const reason of ["something_new", "toString", "", null])
+      expect(failed(reason)).toBe("This email wasn't sent.");
   });
 });
 
@@ -55,7 +106,8 @@ test("the workspace's notice says the share as the reader writes it, and where s
   const warning = emailHealthNotice(t, "en", health({}), "Acme");
   expect(warning).toMatchObject({ paused: false, title: "Many of Acme's emails are bouncing." });
   expect(warning?.text).toContain("4.3% bounced");
-  expect(warning?.text).toContain("At 5%");
+  // Where it pauses is a line the answer doesn't carry: its `limit` is the warning's own.
+  expect(warning?.text.match(/[\d.]+%/g)).toEqual(["4.3%"]);
   const paused = emailHealthNotice(
     t,
     "en",
@@ -172,4 +224,22 @@ test("sending on hold is a notice with its own words by cause, and it opens the 
   expect(t(workspaceHeadline(n("complaint")) as string)).toContain("marked their emails as spam");
   for (const reason of ["bounce", undefined]) expect(t(workspaceHeadline(n(reason)) as string)).toContain("came back");
   expect(openTarget(n("bounce"))).toMatchObject({ params: { section: "email" } });
+});
+
+test("the workspace's own domain broken, or let go, is a notice that names it and opens its settings", () => {
+  const said = (reason: string) => {
+    const n = {
+      id: "n",
+      kind: "mail_domain",
+      waiting: false,
+      actors: [],
+      count: 1,
+      source: {},
+      latest: { reason, title: "agents.example.org" },
+    } as unknown as AppNotification;
+    expect(openTarget(n)).toMatchObject({ params: { section: "email" } });
+    return t(workspaceHeadline(n) as string, { name: headlineName(n) });
+  };
+  expect(said("broken")).toBe("agents.example.org stopped working, so your agents' email waits");
+  expect(said("given_up")).toBe("The records of agents.example.org were gone for 30 days, so your agents left it");
 });

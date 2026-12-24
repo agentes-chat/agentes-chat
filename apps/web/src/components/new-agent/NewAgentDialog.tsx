@@ -44,6 +44,7 @@ import {
   Icon,
   LimitLine,
   limitShown,
+  mailLocalPart,
   OptionList,
   overLimit,
   PixelSky,
@@ -108,6 +109,7 @@ import {
   takenHandles,
 } from "@/lib/new-agent";
 import { proposedRoutineWhen } from "@/lib/recurrence";
+import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
 import { AgentStage } from "./AgentStage";
 import { AppsPickerDialog } from "./AppsPicker";
@@ -1430,7 +1432,9 @@ export function NewAgentDialog({
     <SettingRow
       title={t("agentEmail.dialog.address")}
       status={
-        emailOn && name && mail.suffix ? <span className="nac__email">{`${handle}${mail.suffix}`}</span> : undefined
+        emailOn && name && mail.suffix ? (
+          <span className="nac__email">{softBreaks(`${mailLocalPart(handle)}${mail.suffix}`, "@.")}</span>
+        ) : undefined
       }
     >
       <Switch

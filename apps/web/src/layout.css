@@ -4904,14 +4904,13 @@ html:not([data-pointer]) .settings__link:focus-visible {
   padding-right: 14px;
   padding-left: 14px;
 }
-/* An agent with a line under its name (its address): the line has the row's whole width. */
+/* An agent with its address beside its name, or under it where the rows are narrow. */
+.cflow-agents:has(> .cflow-agent-line) {
+  container-type: inline-size;
+}
 .cflow-agent-line {
   --mediarow-face: 24px;
-  row-gap: var(--space-1);
   padding-block: var(--space-2);
-}
-.cflow-agent-line__under {
-  overflow-wrap: anywhere;
 }
 .cflow-agent__all-icon {
   flex: none;

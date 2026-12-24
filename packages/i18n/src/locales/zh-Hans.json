@@ -4126,6 +4126,10 @@
       "bounce": "智能体暂时无法发送邮件：退回的邮件太多",
       "complaint": "智能体暂时无法发送邮件：有收件人把邮件标为垃圾邮件"
     },
+    "domainNotice": {
+      "broken": "{{name}} 已停止工作，智能体的邮件正在等待",
+      "givenUp": "{{name}} 的记录缺失了 30 天，智能体已不再使用"
+    },
     "state": {
       "off": "已关闭",
       "creating": "准备中",
@@ -4138,16 +4142,21 @@
       "file": "含有危险文件",
       "sender": "我们无法确认发件人",
       "unchecked": "我们无法检查它是否安全",
+      "allowlist": "不在允许的发件人名单中",
+      "unsafe": "看起来不安全",
       "automatic": "自动邮件",
       "team": "只有你的团队可以给 {{name}} 发邮件",
       "list": "不在 {{name}} 的名单中",
       "notAllowed": "当时不允许给 {{name}} 发邮件",
-      "archived": "{{name}} 已归档",
+      "archived": "{{name}} 当时已归档",
       "workspace": "{{name}} 的工作当时已暂停",
       "audience": "{{name}} 只与部分人对话",
-      "limit": "{{name}} 已达到今天的上限",
-      "sending": "发送暂时停止",
-      "undeliverable": "发往此地址的回复一直被退回"
+      "limit": "当天来自外部的邮件太多",
+      "sending": "发送当时已暂停",
+      "undeliverable": "发往此地址的回复一直被退回",
+      "senderLeft": "发件人已离开 {{org}}",
+      "noApproval": "没有人及时批准回复",
+      "notSent": "已批准的回复未能发出"
     },
     "heldBack": "已拦下。{{reason}}。{{name}} 不会读到。",
     "unanswered": "未回复。{{reason}}。",
@@ -4163,7 +4172,20 @@
       "bounced": "已退回。该地址不接收邮件。",
       "cameBack": "已退回。该地址这次没能收下。",
       "spam": "收件人把它标为垃圾邮件。",
-      "failed": "这封邮件没有发出。"
+      "failed": "这封邮件没有发出。",
+      "addressGone": "未发送。发件地址已被移除。",
+      "off": "未发送。智能体的邮箱当时已关闭。",
+      "archived": "未发送。智能体当时已归档。",
+      "workspacePaused": "未发送。工作区的工作当时已暂停。",
+      "sendingPaused": "未发送。工作区的发送当时已暂停。",
+      "expired": "未发送。24 小时内未能发出。",
+      "secret": "未发送。其中有密码或登录验证码。",
+      "loop": "未发送。它可能会和另一台机器陷入无休止的往来。",
+      "redirect": "未发送。发件人希望回复到另一个地址。",
+      "gone": "未发送。要回复的邮件已不存在。",
+      "refused": "未发送。该地址之前拒收过邮件。",
+      "canceled": "未发送。它先被取消了。",
+      "service": "未发送。邮件服务放弃了发送。"
     },
     "notice": {
       "plan": "{{name}} 无法回复团队以外的人。它使用的 AI 套餐只回复套餐的主人。",
@@ -4172,9 +4194,9 @@
     },
     "health": {
       "bouncing": "{{org}} 的很多邮件被退回。",
-      "bouncingText": "过去 7 天有 {{rate}} 被退回。达到 {{limit}} 时，整个工作区会暂停发送。请检查智能体写信的地址。",
+      "bouncingText": "过去 7 天有 {{rate}} 被退回。如果继续增加，整个工作区会暂停发送。请检查智能体写信的地址。",
       "spam": "有人把 {{org}} 的邮件标为垃圾邮件。",
-      "spamText": "过去 7 天有 {{rate}} 的收件人这样做。达到 {{limit}} 时，整个工作区会暂停发送。",
+      "spamText": "过去 7 天有 {{rate}} 的收件人这样做。如果继续增加，整个工作区会暂停发送。",
       "paused": "智能体在 {{when}} 之前无法发送邮件。",
       "pausedOpen": "智能体暂时无法发送邮件。",
       "pausedBounce": "过去 2 天 {{org}} 有 {{rate}} 的邮件被退回，上限是 {{limit}}。智能体仍可照常收邮件。",

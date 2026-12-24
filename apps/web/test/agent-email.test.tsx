@@ -5,10 +5,20 @@ setupDom();
 
 import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { englishAnswers, inEnglish } from "../stories/english";
-import { ADA_ID, createFakeApi, ENG_ID, fakeAgentEmailOf, ORG_ID, seedState, withRightHand } from "./fake-api";
+import {
+  ADA_ID,
+  createFakeApi,
+  ENG_ID,
+  type FakeState,
+  fakeAgentEmailOf,
+  ORG_ID,
+  seedState,
+  withRightHand,
+} from "./fake-api";
 import { EMAIL_HEALTH, type FakeAgentEmail } from "./fakes/agent-email";
 import { sampleAgentEmail } from "./fakes/agent-email-sample";
 import { emailDomainRefusals } from "./fakes/email-domain";
+import { notification } from "./fakes/notifications";
 import { renderApp, screen, settle, showIn } from "./render";
 
 afterEach(() => {
@@ -16,7 +26,12 @@ afterEach(() => {
   sessionStorage.clear();
 });
 
-type Mail = { on?: boolean; own?: boolean; change?: (fake: FakeAgentEmail) => void; readsIt?: boolean };
+type Mail = {
+  on?: boolean;
+  own?: boolean;
+  change?: (fake: FakeAgentEmail, state: FakeState) => void;
+  readsIt?: boolean;
+};
 async function open(path: string, { on = true, own = false, change, readsIt = true }: Mail = {}) {
   const state = inEnglish(withRightHand(seedState()) ?? seedState());
   if (state.me) state.me.user = { ...state.me.user, locale: "en", localeAuto: false };
@@ -26,7 +41,7 @@ async function open(path: string, { on = true, own = false, change, readsIt = tr
   if (!fake) throw new Error("no fake");
   if (on) fake.on(undefined, own);
   sampleAgentEmail(fake, ADA_ID);
-  change?.(fake);
+  change?.(fake, state);
   englishAnswers(api);
   const app = await renderApp(`/org/${ORG_ID}${path}`, { api });
   await settle(6);
@@ -109,6 +124,36 @@ test("back from a search with nothing in it, the list is on its way, never empty
   await click(button("Clear search"));
   expect(shown()).not.toContain("No email yet");
   expect(screen().getByRole("searchbox", { name: "Search email" })).toBeDefined();
+});
+
+test("back from a filter with nothing in it, the same", async () => {
+  const { api, services } = await open(TAB, {
+    change: (mail) => void mail.threads.set(ADA_ID, mail.threads.get(ADA_ID)?.filter((r) => !r.state) ?? []),
+  });
+  await click(screen().getByRole("radio", { name: /^Waiting/ }));
+  expect(shown()).toContain("Nothing is waiting for approval");
+  if (!api.agentEmail) throw new Error("no email");
+  api.agentEmail.list = () => new Promise(() => {});
+  await act(async () => services.queryClient.removeQueries({ predicate: (q) => q.getObserversCount() === 0 }));
+  await click(screen().getByRole("radio", { name: /^All/ }));
+  expect(shown()).not.toContain("No email yet");
+  expect(screen().getByRole("searchbox", { name: "Search email" })).toBeDefined();
+});
+
+test("what became of an answer is said in its conversation, and what kept an email from leaving under it", async () => {
+  await open(`${TAB}&mail=parking`, {
+    change: (mail) => {
+      const row = mail.threads.get(ADA_ID)?.find((r) => r.id === "parking");
+      const troubles = mail.conversations.get("long")?.items.find((i) => i.state === "complained");
+      if (!row || !troubles) throw new Error("no sample");
+      row.reason = "expired";
+      Object.assign(troubles, { state: "failed", reason: "private_code" });
+    },
+  });
+  expect(shown()).toContain("Not answered. Nobody approved the answer in time.");
+  await click(button("All email"));
+  await click(button(/Aleksandra/));
+  expect(shown()).toContain("Not sent. It had a password or a sign-in code in it.");
 });
 
 test("a conversation opens in place, and closed it gives the keyboard back to its row", async () => {
@@ -314,4 +359,33 @@ test("Create agent follows the name with its address, and left off the agent get
   await settle(8);
   const iris = state.agents.find((a) => a.name === "Iris");
   expect(fake.settings.get(iris?.id ?? "")?.enabled).toBe(false);
+});
+
+test("Create agent shows the address the server gives for a name it keeps for itself", async () => {
+  const { fake, state } = await open("/team");
+  await click(button("Create agent"));
+  const dialog = screen().getByRole("dialog", { name: "Create agent" });
+  await click(within(dialog).getByRole("option", { name: /^Iris/ }));
+  await click(within(dialog).getByRole("button", { name: /^Continue/ }));
+  await type(within(dialog).getByRole("textbox", { name: /^Name/ }), "Admin");
+  expect(dialog.textContent).toContain("admin-agent@acme.agents.example.com");
+  await click(within(dialog).getByRole("button", { name: /^Create Admin/ }));
+  await settle(8);
+  const admin = state.agents.find((a) => a.name === "Admin");
+  expect(fake.settings.get(admin?.id ?? "")?.address).toBe("admin-agent@acme.agents.example.com");
+});
+
+test("sending on hold and a domain that broke are in the inbox by name, and open the workspace's email settings", async () => {
+  const { router } = await open("/notifications", {
+    change: (_, state) => {
+      state.notifications = [
+        notification({ id: "n1", kind: "mail_paused", latest: { reason: "bounce", percent: 6.2 } }),
+        notification({ id: "n2", kind: "mail_domain", latest: { reason: "broken", title: "agents.example.org" } }),
+      ];
+    },
+  });
+  expect(shown()).toContain("too many of their emails came back");
+  await click(button(/^agents\.example\.org stopped working/));
+  await click(button("Open"));
+  expect(router.state.location.pathname).toContain("/settings/email");
 });

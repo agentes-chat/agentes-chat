@@ -16936,6 +16936,8 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
  * `__end--wrap` drops what ends the head under the body, at its start, when the box holding the rows (with
  * `container-type: inline-size`: a card, a list) is under 480px: a thread or a side panel counts as narrow. A task's
  * number sits inline before its title, in the title's own words (`.ac-mediarow__num`), never in a column.
+ * `--dense`: a list of many. Its lines are 4 apart, and the words beside the name (an address) go under it, at the row's
+ * full width, when the box holding the rows is under 600px, as long names and addresses don't share a line there.
  */
 /* Last in the file: on a row it is mixed with (an `.ac-list__row`, an option) its grid wins at the same weight. The
    name's first line sits on the line's axis however many lines the head wraps to, and what ends that line on it too
@@ -16955,6 +16957,9 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
 .ac-mediarow--row {
   --mediarow-face: 24px;
   column-gap: var(--space-2);
+}
+.ac-mediarow--dense {
+  row-gap: var(--space-1);
 }
 /* A button with its plate, a select or a segmented control ending the name's line: the line's axis is its middle, so it
    keeps the row's padding above and below. */
@@ -17118,6 +17123,21 @@ html:not([data-pointer]) .ac-mediarow--button:focus-visible {
 .ac-mediarow--beside:has(> .ac-mediarow__end > .ac-chip) > :is(.ac-mediarow__head, .ac-mediarow__end) {
   /* The chip's height (`.ac-chip`). */
   line-height: 22px;
+}
+@container (max-width: 599px) {
+  .ac-mediarow--dense > .ac-mediarow__head {
+    display: contents;
+  }
+  .ac-mediarow--dense > .ac-mediarow__head > b {
+    grid-area: 1 / 2;
+    align-self: inherit;
+    min-width: 0;
+    padding-block-start: inherit;
+  }
+  .ac-mediarow--dense > .ac-mediarow__head > .ac-mediarow__meta {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
 }
 @container (max-width: 479px) {
   .ac-mediarow__end--wrap {

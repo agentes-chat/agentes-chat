@@ -4286,6 +4286,10 @@
       "bounce": "Ajanlar şimdilik e-posta gönderemiyor: çok fazla e-postaları geri döndü",
       "complaint": "Ajanlar şimdilik e-posta gönderemiyor: alıcılar e-postalarını spam olarak işaretledi"
     },
+    "domainNotice": {
+      "broken": "{{name}} çalışmayı durdurdu, bu yüzden ajanlarınızın e-postaları bekliyor",
+      "givenUp": "{{name}} kayıtları 30 gün boyunca yoktu, bu yüzden ajanlarınız bıraktı"
+    },
     "state": {
       "off": "Kapalı",
       "creating": "Hazırlanıyor",
@@ -4298,16 +4302,21 @@
       "file": "Riskli bir dosya içeriyor",
       "sender": "Kimin gönderdiğini doğrulayamadık",
       "unchecked": "Güvenli olup olmadığını denetleyemedik",
+      "allowlist": "İzin verilen gönderenler listesinde değil",
+      "unsafe": "Güvenli görünmüyor",
       "automatic": "Otomatik e-posta",
       "team": "{{name}} ajanına yalnızca ekibiniz yazabilir",
       "list": "{{name}} listesinde değil",
       "notAllowed": "O sırada {{name}} ajanına yazma izni yoktu",
-      "archived": "{{name}} arşivde",
+      "archived": "{{name}} arşivdeydi",
       "workspace": "{{name}} ajanının çalışması duraklatılmıştı",
       "audience": "{{name}} yalnızca bazı kişilerle konuşur",
-      "limit": "{{name}} bugünkü sınırına ulaştı",
-      "sending": "Gönderim şimdilik duraklatıldı",
-      "undeliverable": "Bu adrese verilen yanıtlar hep geri dönüyor"
+      "limit": "O gün dışarıdan çok fazla e-posta geldi",
+      "sending": "Gönderim duraklatılmıştı",
+      "undeliverable": "Bu adrese verilen yanıtlar hep geri dönüyor",
+      "senderLeft": "Gönderen {{org}} alanından ayrıldı",
+      "noApproval": "Yanıtı zamanında kimse onaylamadı",
+      "notSent": "Onaylanan yanıt gönderilemedi"
     },
     "heldBack": "Alıkondu. {{reason}}. {{name}} bunu hiç okumaz.",
     "unanswered": "Yanıtlanmadı. {{reason}}.",
@@ -4323,7 +4332,20 @@
       "bounced": "Geri döndü. Adres e-posta kabul etmiyor.",
       "cameBack": "Geri döndü. Adres bu kez alamadı.",
       "spam": "Alan kişi spam olarak işaretledi.",
-      "failed": "Bu e-posta gönderilmedi."
+      "failed": "Bu e-posta gönderilmedi.",
+      "addressGone": "Gönderilmedi. Gönderen adres kaldırıldı.",
+      "off": "Gönderilmedi. Ajanın e-postası kapatılmıştı.",
+      "archived": "Gönderilmedi. Ajan arşivlenmişti.",
+      "workspacePaused": "Gönderilmedi. Çalışma alanındaki işler duraklatılmıştı.",
+      "sendingPaused": "Gönderilmedi. Çalışma alanının gönderimi duraklatılmıştı.",
+      "expired": "Gönderilmedi. 24 saat içinde çıkamadı.",
+      "secret": "Gönderilmedi. İçinde parola veya giriş kodu vardı.",
+      "loop": "Gönderilmedi. Başka bir makineyle sonsuz bir yazışma başlatabilirdi.",
+      "redirect": "Gönderilmedi. Gönderen yanıtı başka bir adrese istedi.",
+      "gone": "Gönderilmedi. Yanıtladığı e-posta artık yok.",
+      "refused": "Gönderilmedi. Bu adres daha önce e-postayı reddetti.",
+      "canceled": "Gönderilmedi. Önce iptal edildi.",
+      "service": "Gönderilmedi. E-posta hizmeti vazgeçti."
     },
     "notice": {
       "plan": "{{name}} ekip dışındaki kişilere yanıt veremez. Kullandığı yapay zekâ planı yalnızca sahibine yanıt verir.",
@@ -4332,9 +4354,9 @@
     },
     "health": {
       "bouncing": "{{org}} e-postalarının birçoğu geri dönüyor.",
-      "bouncingText": "Son 7 günde {{rate}} geri döndü. {{limit}} olduğunda gönderim tüm çalışma alanı için duraklar. Ajanlarınızın yazdığı adresleri kontrol edin.",
+      "bouncingText": "Son 7 günde {{rate}} geri döndü. Artarsa gönderim tüm çalışma alanı için duraklar. Ajanlarınızın yazdığı adresleri kontrol edin.",
       "spam": "Alıcılar {{org}} e-postalarını spam olarak işaretliyor.",
-      "spamText": "Son 7 günde alıcıların {{rate}} kadarı bunu yaptı. {{limit}} olduğunda gönderim tüm çalışma alanı için duraklar.",
+      "spamText": "Son 7 günde alıcıların {{rate}} kadarı bunu yaptı. Artarsa gönderim tüm çalışma alanı için duraklar.",
       "paused": "Ajanlar şu zamana kadar e-posta gönderemez: {{when}}.",
       "pausedOpen": "Ajanlar şimdilik e-posta gönderemiyor.",
       "pausedBounce": "Son 2 günde {{org}} e-postalarının {{rate}} kadarı geri döndü, sınır {{limit}}. Ajanlar e-posta almaya devam ediyor.",

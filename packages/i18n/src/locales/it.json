@@ -4471,6 +4471,10 @@
       "bounce": "Per ora gli agenti non possono inviare email: troppe delle loro email sono tornate indietro",
       "complaint": "Per ora gli agenti non possono inviare email: qualcuno le ha segnate come spam"
     },
+    "domainNotice": {
+      "broken": "{{name}} non funziona più, quindi le email dei tuoi agenti aspettano",
+      "givenUp": "I record di {{name}} sono mancati per 30 giorni, quindi i tuoi agenti lo hanno lasciato"
+    },
     "state": {
       "off": "Disattivata",
       "creating": "In preparazione",
@@ -4483,16 +4487,21 @@
       "file": "Contiene un file rischioso",
       "sender": "Non abbiamo potuto confermare chi l'ha inviata",
       "unchecked": "Non abbiamo potuto verificare se è sicura",
+      "allowlist": "Non è nella lista dei mittenti ammessi",
+      "unsafe": "Sembra pericolosa",
       "automatic": "Email automatica",
       "team": "Solo il tuo team può scrivere a {{name}}",
       "list": "Non è nella lista di {{name}}",
       "notAllowed": "In quel momento non poteva scrivere a {{name}}",
-      "archived": "{{name}} è in archivio",
+      "archived": "{{name}} era in archivio",
       "workspace": "Il lavoro di {{name}} era in pausa",
       "audience": "{{name}} parla solo con alcune persone",
-      "limit": "{{name}} ha raggiunto il limite di oggi",
-      "sending": "L'invio è in pausa per ora",
-      "undeliverable": "Le risposte a questo indirizzo tornano sempre indietro"
+      "limit": "Troppe email da fuori quel giorno",
+      "sending": "L'invio era in pausa",
+      "undeliverable": "Le risposte a questo indirizzo tornano sempre indietro",
+      "senderLeft": "Chi l'ha inviata ha lasciato {{org}}",
+      "noApproval": "Nessuno ha approvato la risposta in tempo",
+      "notSent": "La risposta approvata non è potuta partire"
     },
     "heldBack": "Trattenuta. {{reason}}. {{name}} non la legge mai.",
     "unanswered": "Senza risposta. {{reason}}.",
@@ -4508,7 +4517,20 @@
       "bounced": "Tornata indietro. L'indirizzo non accetta email.",
       "cameBack": "Tornata indietro. L'indirizzo non ha potuto riceverla questa volta.",
       "spam": "Segnata come spam da chi l'ha ricevuta.",
-      "failed": "Questa email non è stata inviata."
+      "failed": "Questa email non è stata inviata.",
+      "addressGone": "Non inviata. L'indirizzo da cui partiva è stato rimosso.",
+      "off": "Non inviata. L'email dell'agente era già spenta.",
+      "archived": "Non inviata. L'agente era già in archivio.",
+      "workspacePaused": "Non inviata. Il lavoro nello spazio era in pausa.",
+      "sendingPaused": "Non inviata. L'invio dello spazio di lavoro era in pausa.",
+      "expired": "Non inviata. Non è riuscita a partire in 24 ore.",
+      "secret": "Non inviata. Conteneva una password o un codice di accesso.",
+      "loop": "Non inviata. Poteva avviare uno scambio senza fine con un'altra macchina.",
+      "redirect": "Non inviata. Chi ha scritto voleva la risposta a un altro indirizzo.",
+      "gone": "Non inviata. L'email a cui risponde non c'è più.",
+      "refused": "Non inviata. Questo indirizzo ha già rifiutato email.",
+      "canceled": "Non inviata. È stata annullata prima.",
+      "service": "Non inviata. Il servizio email ha rinunciato."
     },
     "notice": {
       "plan": "{{name}} non può rispondere a persone esterne al team. Il piano di IA che usa risponde solo al suo proprietario.",
@@ -4517,9 +4539,9 @@
     },
     "health": {
       "bouncing": "Molte email di {{org}} tornano indietro.",
-      "bouncingText": "Il {{rate}} è tornato indietro negli ultimi 7 giorni. Al {{limit}} l'invio va in pausa per tutto lo spazio di lavoro. Controlla gli indirizzi a cui scrivono i tuoi agenti.",
+      "bouncingText": "Il {{rate}} è tornato indietro negli ultimi 7 giorni. Se ne tornano altre, l'invio va in pausa per tutto lo spazio di lavoro. Controlla gli indirizzi a cui scrivono i tuoi agenti.",
       "spam": "Qualcuno segna le email di {{org}} come spam.",
-      "spamText": "Lo ha fatto il {{rate}} negli ultimi 7 giorni. Al {{limit}} l'invio va in pausa per tutto lo spazio di lavoro.",
+      "spamText": "Lo ha fatto il {{rate}} negli ultimi 7 giorni. Se lo fanno altri, l'invio va in pausa per tutto lo spazio di lavoro.",
       "paused": "Gli agenti non possono inviare email fino a {{when}}.",
       "pausedOpen": "Gli agenti non possono inviare email per ora.",
       "pausedBounce": "Il {{rate}} delle email di {{org}} è tornato indietro negli ultimi 2 giorni, e il limite è {{limit}}. Gli agenti ricevono ancora le email come sempre.",

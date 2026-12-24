@@ -9,6 +9,7 @@ import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import {
   askersOf,
   channelOf,
+  headlineName,
   runFailedGroupOf,
   widgetNoticeOf,
   workspaceHeadline,
@@ -116,7 +117,7 @@ export function SystemFace({ n, className = "nt-av24" }: { n: AppNotification; c
         <Icon name="wallet" size={16} />
       </span>
     );
-  if (n.kind === "mail_paused")
+  if (n.kind === "mail_paused" || n.kind === "mail_domain")
     return (
       <span className={cx("nt-sys", className)} aria-hidden="true">
         <Icon name="mail" size={16} />
@@ -299,7 +300,7 @@ export function Headline({
   );
   const own = workspaceHeadline(n);
   if (own === "computerSetup.notification.ready" && personal) return t("computerSetup.notification.readyPersonal");
-  if (own) return t(own, { name: n.source.label });
+  if (own) return t(own, { name: headlineName(n) });
   if (n.kind === "app_created") return appCreatedLine(t, n);
   if (n.kind === "new_sign_in") return newSignInLine(t, n);
   if (deviceNoticeOf(n)) return <DeviceHeadline n={n} dir={dir} />;

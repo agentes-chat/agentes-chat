@@ -4977,6 +4977,11 @@ export const en = {
       bounce: "Agents can't send email for now: too many of their emails came back",
       complaint: "Agents can't send email for now: people marked their emails as spam",
     },
+    /** The notification about the workspace's own domain for its agents' email. {{name}}: the domain. */
+    domainNotice: {
+      broken: "{{name}} stopped working, so your agents' email waits",
+      givenUp: "The records of {{name}} were gone for 30 days, so your agents left it",
+    },
     /** Its state in a word or two, on the agent's overview, where its address stands while it works. */
     state: { off: "Off", creating: "Setting up", failed: "Not ready yet" },
     /** Why an email was held back, and why one got no answer. */
@@ -4987,17 +4992,23 @@ export const en = {
       file: "Has a risky file",
       sender: "We couldn't confirm who sent it",
       unchecked: "We couldn't check it for safety",
+      /** The mail service keeps a list of who may write to this address. */
+      allowlist: "Not on the list of allowed senders",
+      unsafe: "Looks unsafe",
       automatic: "Automatic email",
       team: "Only your team can write to {{name}}",
       list: "Not on {{name}}'s list",
       /** Not allowed when it came, and since then anyone can write. */
       notAllowed: "Not allowed to write to {{name}} then",
-      archived: "{{name}} is archived",
+      archived: "{{name}} was archived",
       workspace: "{{name}}'s work was paused",
       audience: "{{name}} only talks to some people",
-      limit: "{{name}} reached today's limit",
-      sending: "Sending is paused for now",
+      limit: "Too many emails from outside that day",
+      sending: "Sending was paused",
       undeliverable: "Answers to this address keep coming back",
+      senderLeft: "The sender left {{org}}",
+      noApproval: "Nobody approved the answer in time",
+      notSent: "The approved answer couldn't be sent",
     },
     /** On the email itself, {{reason}} from `reason`. */
     heldBack: "Held back. {{reason}}. {{name}} never reads it.",
@@ -5018,6 +5029,20 @@ export const en = {
       cameBack: "Bounced. The address couldn't take it this time.",
       spam: "Marked as spam by the person who got it.",
       failed: "This email wasn't sent.",
+      addressGone: "Not sent. The address it was leaving from was removed.",
+      off: "Not sent. The agent's email was off by then.",
+      archived: "Not sent. The agent was archived by then.",
+      workspacePaused: "Not sent. Work in the workspace was paused.",
+      sendingPaused: "Not sent. The workspace's sending was paused.",
+      expired: "Not sent. It couldn't leave within 24 hours.",
+      secret: "Not sent. It had a password or a sign-in code in it.",
+      /** Two automatic senders that answer each other. */
+      loop: "Not sent. It could start an endless exchange with another machine.",
+      redirect: "Not sent. The sender wanted the answer at another address.",
+      gone: "Not sent. The email it answers is gone.",
+      refused: "Not sent. This address refused email before.",
+      canceled: "Not sent. It was canceled first.",
+      service: "Not sent. The mail service gave up on it.",
     },
     notice: {
       plan: "{{name}} can't answer people outside the team. The AI plan it uses only answers its owner.",
@@ -5028,9 +5053,9 @@ export const en = {
     health: {
       bouncing: "Many of {{org}}'s emails are bouncing.",
       bouncingText:
-        "{{rate}} bounced in the last 7 days. At {{limit}} sending pauses for the whole workspace. Check the addresses your agents write to.",
+        "{{rate}} bounced in the last 7 days. If more do, sending pauses for the whole workspace. Check the addresses your agents write to.",
       spam: "People are marking {{org}}'s emails as spam.",
-      spamText: "{{rate}} did in the last 7 days. At {{limit}} sending pauses for the whole workspace.",
+      spamText: "{{rate}} did in the last 7 days. If more do, sending pauses for the whole workspace.",
       /** {{when}}: a weekday and a time, "Friday 9:00 PM". */
       paused: "Agents can't send email until {{when}}.",
       pausedOpen: "Agents can't send email for now.",

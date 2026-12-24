@@ -130,6 +130,7 @@ const BY_KIND: Partial<Record<NotificationKind, SoundName>> = {
   dashboard_proposal: "attention",
   widget_failed: "error",
   mail_paused: "error",
+  mail_domain: "error",
 };
 
 /** In the background only what matters plays: something waits on you, someone called you, work ended. */

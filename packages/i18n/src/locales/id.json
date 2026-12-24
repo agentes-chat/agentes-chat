@@ -4141,6 +4141,10 @@
       "bounce": "Agen belum bisa mengirim email untuk saat ini: terlalu banyak email mereka yang kembali",
       "complaint": "Agen belum bisa mengirim email untuk saat ini: ada penerima yang menandainya sebagai spam"
     },
+    "domainNotice": {
+      "broken": "{{name}} berhenti berfungsi, jadi email agenmu menunggu",
+      "givenUp": "Record {{name}} hilang selama 30 hari, jadi agenmu tidak memakainya lagi"
+    },
     "state": {
       "off": "Nonaktif",
       "creating": "Sedang disiapkan",
@@ -4153,16 +4157,21 @@
       "file": "Berisi file berisiko",
       "sender": "Kami tidak bisa memastikan siapa pengirimnya",
       "unchecked": "Kami tidak bisa memeriksa keamanannya",
+      "allowlist": "Tidak ada di daftar pengirim yang diizinkan",
+      "unsafe": "Tampak tidak aman",
       "automatic": "Email otomatis",
       "team": "Hanya timmu yang bisa menulis ke {{name}}",
       "list": "Tidak ada di daftar {{name}}",
       "notAllowed": "Saat itu tidak boleh menulis ke {{name}}",
-      "archived": "{{name}} sudah diarsipkan",
+      "archived": "{{name}} sudah diarsipkan saat itu",
       "workspace": "Pekerjaan {{name}} sedang dijeda saat itu",
       "audience": "{{name}} hanya berbicara dengan orang tertentu",
-      "limit": "{{name}} sudah mencapai batas hari ini",
-      "sending": "Pengiriman sedang dijeda untuk saat ini",
-      "undeliverable": "Balasan ke alamat ini selalu kembali"
+      "limit": "Terlalu banyak email dari luar hari itu",
+      "sending": "Pengiriman sedang dijeda saat itu",
+      "undeliverable": "Balasan ke alamat ini selalu kembali",
+      "senderLeft": "Pengirimnya sudah keluar dari {{org}}",
+      "noApproval": "Tidak ada yang menyetujui balasannya tepat waktu",
+      "notSent": "Balasan yang disetujui tidak bisa dikirim"
     },
     "heldBack": "Ditahan. {{reason}}. {{name}} tidak pernah membacanya.",
     "unanswered": "Belum dijawab. {{reason}}.",
@@ -4178,7 +4187,20 @@
       "bounced": "Kembali. Alamat ini tidak menerima email.",
       "cameBack": "Kembali. Alamat ini tidak bisa menerimanya kali ini.",
       "spam": "Ditandai sebagai spam oleh penerimanya.",
-      "failed": "Email ini tidak terkirim."
+      "failed": "Email ini tidak terkirim.",
+      "addressGone": "Tidak dikirim. Alamat pengirimnya sudah dihapus.",
+      "off": "Tidak dikirim. Email agen sudah dimatikan.",
+      "archived": "Tidak dikirim. Agen sudah diarsipkan.",
+      "workspacePaused": "Tidak dikirim. Pekerjaan di ruang kerja sedang dijeda.",
+      "sendingPaused": "Tidak dikirim. Pengiriman ruang kerja sedang dijeda.",
+      "expired": "Tidak dikirim. Email ini tidak bisa keluar dalam 24 jam.",
+      "secret": "Tidak dikirim. Isinya ada kata sandi atau kode masuk.",
+      "loop": "Tidak dikirim. Ini bisa memulai balas-membalas tanpa akhir dengan mesin lain.",
+      "redirect": "Tidak dikirim. Pengirim meminta balasan ke alamat lain.",
+      "gone": "Tidak dikirim. Email yang dibalas sudah tidak ada.",
+      "refused": "Tidak dikirim. Alamat ini pernah menolak email.",
+      "canceled": "Tidak dikirim. Sudah dibatalkan lebih dulu.",
+      "service": "Tidak dikirim. Layanan email menyerah."
     },
     "notice": {
       "plan": "{{name}} tidak bisa menjawab orang di luar tim. Paket AI yang dipakai hanya menjawab pemiliknya.",
@@ -4187,9 +4209,9 @@
     },
     "health": {
       "bouncing": "Banyak email {{org}} yang kembali.",
-      "bouncingText": "{{rate}} kembali dalam 7 hari terakhir. Pada {{limit}}, pengiriman dijeda untuk seluruh ruang kerja. Periksa alamat yang dituju agenmu.",
+      "bouncingText": "{{rate}} kembali dalam 7 hari terakhir. Jika bertambah, pengiriman dijeda untuk seluruh ruang kerja. Periksa alamat yang dituju agenmu.",
       "spam": "Ada yang menandai email {{org}} sebagai spam.",
-      "spamText": "{{rate}} melakukannya dalam 7 hari terakhir. Pada {{limit}}, pengiriman dijeda untuk seluruh ruang kerja.",
+      "spamText": "{{rate}} melakukannya dalam 7 hari terakhir. Jika bertambah, pengiriman dijeda untuk seluruh ruang kerja.",
       "paused": "Agen tidak bisa mengirim email sampai {{when}}.",
       "pausedOpen": "Agen tidak bisa mengirim email untuk saat ini.",
       "pausedBounce": "{{rate}} email {{org}} kembali dalam 2 hari terakhir, dan batasnya {{limit}}. Agen tetap menerima email seperti biasa.",

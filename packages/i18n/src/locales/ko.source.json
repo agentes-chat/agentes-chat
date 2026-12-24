@@ -10380,6 +10380,15 @@
       "other": "{{count}} agents have their own choice and won't change."
     }
   },
+  "approvalsLevel.actsAlone": {
+    "value": "Agents act without asking you first. Change it in Settings › General."
+  },
+  "approvalsLevel.actsAloneAgent": {
+    "value": "{{name}} acts without asking you first. Change it in Settings › General."
+  },
+  "approvalsLevel.actsAloneOwn": {
+    "value": "{{name}} acts without asking you first. Change it on the agent's page."
+  },
   "agentEmail.copy": {
     "value": "Copy address"
   },
@@ -10485,6 +10494,12 @@
   "agentEmail.pausedNotice.complaint": {
     "value": "Agents can't send email for now: people marked their emails as spam"
   },
+  "agentEmail.domainNotice.broken": {
+    "value": "{{name}} stopped working, so your agents' email waits"
+  },
+  "agentEmail.domainNotice.givenUp": {
+    "value": "The records of {{name}} were gone for 30 days, so your agents left it"
+  },
   "agentEmail.state.off": {
     "value": "Off"
   },
@@ -10512,6 +10527,12 @@
   "agentEmail.reason.unchecked": {
     "value": "We couldn't check it for safety"
   },
+  "agentEmail.reason.allowlist": {
+    "value": "Not on the list of allowed senders"
+  },
+  "agentEmail.reason.unsafe": {
+    "value": "Looks unsafe"
+  },
   "agentEmail.reason.automatic": {
     "value": "Automatic email"
   },
@@ -10525,7 +10546,7 @@
     "value": "Not allowed to write to {{name}} then"
   },
   "agentEmail.reason.archived": {
-    "value": "{{name}} is archived"
+    "value": "{{name}} was archived"
   },
   "agentEmail.reason.workspace": {
     "value": "{{name}}'s work was paused"
@@ -10534,13 +10555,22 @@
     "value": "{{name}} only talks to some people"
   },
   "agentEmail.reason.limit": {
-    "value": "{{name}} reached today's limit"
+    "value": "Too many emails from outside that day"
   },
   "agentEmail.reason.sending": {
-    "value": "Sending is paused for now"
+    "value": "Sending was paused"
   },
   "agentEmail.reason.undeliverable": {
     "value": "Answers to this address keep coming back"
+  },
+  "agentEmail.reason.senderLeft": {
+    "value": "The sender left {{org}}"
+  },
+  "agentEmail.reason.noApproval": {
+    "value": "Nobody approved the answer in time"
+  },
+  "agentEmail.reason.notSent": {
+    "value": "The approved answer couldn't be sent"
   },
   "agentEmail.heldBack": {
     "value": "Held back. {{reason}}. {{name}} never reads it."
@@ -10584,6 +10614,45 @@
   "agentEmail.sent.failed": {
     "value": "This email wasn't sent."
   },
+  "agentEmail.sent.addressGone": {
+    "value": "Not sent. The address it was leaving from was removed."
+  },
+  "agentEmail.sent.off": {
+    "value": "Not sent. The agent's email was off by then."
+  },
+  "agentEmail.sent.archived": {
+    "value": "Not sent. The agent was archived by then."
+  },
+  "agentEmail.sent.workspacePaused": {
+    "value": "Not sent. Work in the workspace was paused."
+  },
+  "agentEmail.sent.sendingPaused": {
+    "value": "Not sent. The workspace's sending was paused."
+  },
+  "agentEmail.sent.expired": {
+    "value": "Not sent. It couldn't leave within 24 hours."
+  },
+  "agentEmail.sent.secret": {
+    "value": "Not sent. It had a password or a sign-in code in it."
+  },
+  "agentEmail.sent.loop": {
+    "value": "Not sent. It could start an endless exchange with another machine."
+  },
+  "agentEmail.sent.redirect": {
+    "value": "Not sent. The sender wanted the answer at another address."
+  },
+  "agentEmail.sent.gone": {
+    "value": "Not sent. The email it answers is gone."
+  },
+  "agentEmail.sent.refused": {
+    "value": "Not sent. This address refused email before."
+  },
+  "agentEmail.sent.canceled": {
+    "value": "Not sent. It was canceled first."
+  },
+  "agentEmail.sent.service": {
+    "value": "Not sent. The mail service gave up on it."
+  },
   "agentEmail.notice.plan": {
     "value": "{{name}} can't answer people outside the team. The AI plan it uses only answers its owner."
   },
@@ -10597,13 +10666,13 @@
     "value": "Many of {{org}}'s emails are bouncing."
   },
   "agentEmail.health.bouncingText": {
-    "value": "{{rate}} bounced in the last 7 days. At {{limit}} sending pauses for the whole workspace. Check the addresses your agents write to."
+    "value": "{{rate}} bounced in the last 7 days. If more do, sending pauses for the whole workspace. Check the addresses your agents write to."
   },
   "agentEmail.health.spam": {
     "value": "People are marking {{org}}'s emails as spam."
   },
   "agentEmail.health.spamText": {
-    "value": "{{rate}} did in the last 7 days. At {{limit}} sending pauses for the whole workspace."
+    "value": "{{rate}} did in the last 7 days. If more do, sending pauses for the whole workspace."
   },
   "agentEmail.health.paused": {
     "value": "Agents can't send email until {{when}}."
@@ -10883,15 +10952,6 @@
   },
   "agentEmail.domain.removed": {
     "value": "{{domain}} was removed"
-  },
-  "approvalsLevel.actsAlone": {
-    "value": "Agents act without asking you first. Change it in Settings › General."
-  },
-  "approvalsLevel.actsAloneAgent": {
-    "value": "{{name}} acts without asking you first. Change it in Settings › General."
-  },
-  "approvalsLevel.actsAloneOwn": {
-    "value": "{{name}} acts without asking you first. Change it on the agent's page."
   },
   "brakes.title": {
     "value": "Work nobody asked for"

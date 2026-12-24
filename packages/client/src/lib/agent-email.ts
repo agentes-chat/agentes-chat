@@ -5,9 +5,6 @@ import { errorCode } from "./errors";
 import { formatShare, formatWeekdayTime } from "./format";
 import { agentGrammar } from "./grammar";
 
-/** Where sending pauses for the whole workspace. A warning's own `limit` is the line before these. */
-const PAUSES_AT = { bounce: 0.05, complaint: 0.001 } as const;
-
 const HELD = {
   phishing: "phishing",
   injection: "orders",
@@ -15,11 +12,14 @@ const HELD = {
   risky_attachment: "file",
   failed_auth: "sender",
   unauthenticated_sender: "sender",
+  not_allowlisted: "allowlist",
+  unscreened: "unchecked",
+  screening_cap: "unchecked",
 } as const;
 
 /** Why an email was set aside unread. One this build doesn't know: it wasn't found safe. */
 export const heldReason = (t: TFunction, reason: string | null) =>
-  t(`agentEmail.reason.${(reason && Object.hasOwn(HELD, reason) && HELD[reason as keyof typeof HELD]) || "unchecked"}`);
+  t(`agentEmail.reason.${(reason && Object.hasOwn(HELD, reason) && HELD[reason as keyof typeof HELD]) || "unsafe"}`);
 
 const UNANSWERED = {
   automatic: "automatic",
@@ -30,6 +30,9 @@ const UNANSWERED = {
   limit: "limit",
   sending_paused: "sending",
   undeliverable: "undeliverable",
+  sender_left: "senderLeft",
+  expired: "noApproval",
+  not_sent: "notSent",
 } as const;
 
 /**
@@ -48,13 +51,37 @@ export function unansweredReason(
   return t(`agentEmail.reason.${UNANSWERED[reason as keyof typeof UNANSWERED]}`, values);
 }
 
-/** What became of an email the agent sent, when that is something to know; null once it is simply sent. */
+const NOT_SENT = {
+  bounced: "bounced",
+  address_gone: "addressGone",
+  off: "off",
+  archived: "archived",
+  workspace_paused: "workspacePaused",
+  sending_paused: "sendingPaused",
+  expired: "expired",
+  private_code: "secret",
+  loop_guard: "loop",
+  loop_burst: "loop",
+  reply_to_redirect: "redirect",
+  not_found: "gone",
+  suppressed: "refused",
+  all_recipients_suppressed: "refused",
+  canceled: "canceled",
+  failed: "service",
+  held_by_provider: "service",
+} as const;
+
+/**
+ * What became of an email the agent sent, when that is something to know; null once it is simply sent. The mail
+ * service's word may say more after a colon (`loop_guard:auto_reply`); one this build doesn't know only says it wasn't sent.
+ */
 export function sentLine(t: TFunction, item: Pick<AgentEmailItem, "state" | "reason">): string | null {
   if (item.state === "sending") return t("agentEmail.sent.sending");
   if (item.state === "bounced") return t(`agentEmail.sent.${item.reason === "soft_bounce" ? "cameBack" : "bounced"}`);
   if (item.state === "complained") return t("agentEmail.sent.spam");
-  if (item.state === "failed") return t("agentEmail.sent.failed");
-  return null;
+  if (item.state !== "failed") return null;
+  const why = item.reason?.split(":")[0] ?? "";
+  return t(`agentEmail.sent.${Object.hasOwn(NOT_SENT, why) ? NOT_SENT[why as keyof typeof NOT_SENT] : "failed"}`);
 }
 
 /** What the workspace has to know of how its agents' email fares; null while all is well. */
@@ -71,10 +98,7 @@ export function emailHealthNotice(
     return {
       paused: false,
       title: t(spam ? "agentEmail.health.spam" : "agentEmail.health.bouncing", { org }),
-      text: t(spam ? "agentEmail.health.spamText" : "agentEmail.health.bouncingText", {
-        rate,
-        limit: formatShare(locale, PAUSES_AT[health.metric]),
-      }),
+      text: t(spam ? "agentEmail.health.spamText" : "agentEmail.health.bouncingText", { rate }),
     };
   return {
     paused: true,

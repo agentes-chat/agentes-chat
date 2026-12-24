@@ -229,9 +229,13 @@ export const askersOf = (n: Pick<AppNotification, "count" | "latest">) => ({
   total: n.count,
 });
 
+/** The `name` of `workspaceHeadline`'s words: the held agent's, the computer's, or the email domain itself. */
+export const headlineName = (n: Pick<AppNotification, "kind" | "source" | "latest">) =>
+  n.kind === "mail_domain" ? n.latest.title : n.source.label;
+
 /**
  * What the workspace itself tells, with nobody behind it (its computer is ready, its standing changed, one of its
- * agents was held): its headline's key, the held agent's name as `name` (`source.label`); null for what someone did.
+ * agents was held): its headline's key, what `headlineName` gives as `name`; null for what someone did.
  */
 export function workspaceHeadline(n: Pick<AppNotification, "kind" | "latest">) {
   if (n.kind === "computer_ready") return "computerSetup.notification.ready" as const;
@@ -247,6 +251,10 @@ export function workspaceHeadline(n: Pick<AppNotification, "kind" | "latest">) {
     return n.latest.reason === "complaint"
       ? ("agentEmail.pausedNotice.complaint" as const)
       : ("agentEmail.pausedNotice.bounce" as const);
+  if (n.kind === "mail_domain")
+    return n.latest.reason === "given_up"
+      ? ("agentEmail.domainNotice.givenUp" as const)
+      : ("agentEmail.domainNotice.broken" as const);
   if (n.kind === "computer_down") return "machines.outage.down" as const;
   if (n.kind === "computer_back") return "machines.outage.back" as const;
   if (n.kind === "skill_update") {
@@ -528,8 +536,9 @@ export function openTarget(n: AppNotification): OpenTarget | null {
     return { to: "/org/$orgId/notifications", search: { filter: "proposals" } };
   // A sign-in on another device: Your account, where a new password ends every other session.
   if (n.kind === "new_sign_in") return { to: "/org/$orgId/settings/$section", params: { section: "account" } };
-  // The agents can't send email: Settings, Workspace, Email says until when and why.
-  if (n.kind === "mail_paused") return { to: "/org/$orgId/settings/$section", params: { section: "email" } };
+  // The agents can't send email, or the workspace's own domain went: Settings, Workspace, Email says why and what to do.
+  if (n.kind === "mail_paused" || n.kind === "mail_domain")
+    return { to: "/org/$orgId/settings/$section", params: { section: "email" } };
   // Who approves for whom (ADR 0139) is set, seen and declined in Configurações › Avançado › Aprovações.
   if (n.kind === "approval_cover") return { to: "/org/$orgId/settings/$section", params: { section: "approvals" } };
   // What the right hand does without asking is on its own page, which its old settings address opens.

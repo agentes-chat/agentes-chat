@@ -42,6 +42,7 @@ import { useCopy } from "@/components/machine-bits";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { lookOf } from "@/lib/look";
+import { softBreaks } from "@/lib/soft-breaks";
 import { CardHead, useAgentEdit } from "./context";
 import { AgentEmailDialog } from "./EmailDialog";
 import "./email.css";
@@ -109,7 +110,9 @@ export function EmailTab({ mail, onMail }: { mail?: string; onMail?: (threadId: 
       <CardHead
         id="agent-email"
         icon="mail"
-        title={<span className="agp-mail__address">{address ?? t("agentPage.tabs.email")}</span>}
+        title={
+          <span className="agp-mail__address">{address ? softBreaks(address, "@.") : t("agentPage.tabs.email")}</span>
+        }
         action={
           <span className="ac-acts ac-acts--icons">
             {address && (
@@ -338,13 +341,14 @@ function EmailRow({
   return (
     <MediaRowButton
       data-mail={thread.id}
+      className="ac-mediarow--row ac-mediarow--dense"
       face={<Avatar kind="person" name={who} size="sm" />}
-      name={who}
+      name={softBreaks(who, "@.")}
+      // Whoever writes picks the name: only the address tells two of one name apart.
+      meta={thread.name ? softBreaks(address, "@.") : undefined}
       end={<span className="agp-mail__when">{listTime(t, i18n.language, thread.at)}</span>}
       onClick={onOpen}
     >
-      {/* Whoever writes picks the name: only the address tells two of one name apart. */}
-      {thread.name && <span className="agp-mail__people">{address}</span>}
       <span className="agp-mail__subject">{sentWords(thread.subject) || t("approval.email.noSubject")}</span>
       {chip ??
         (thread.snippet && (
@@ -381,6 +385,14 @@ function EmailThread({
   const items = thread.data?.items ?? [];
   // The agent never reads one held back.
   const last = items.findLast((item) => item.state !== "held");
+  // What became of its answer is the conversation's to say: the email that waited for it carries no reason of its own.
+  const why = row && unansweredReason(t, row.reason, { agent: agent.name, org: org.name, writers });
+  const unanswered =
+    thread.data && row?.state === "not_answered" && !items.findLast((item) => item.direction === "in")?.reason
+      ? row.reason === "run_failed"
+        ? t("agentEmail.runFailed", g)
+        : why && t("agentEmail.unanswered", { reason: why })
+      : null;
   const other = last && (last.direction === "in" ? last.fromAddress : last.to[0]);
   return (
     <>
@@ -451,7 +463,7 @@ function EmailThread({
               ))}
             </ol>
           )}
-          {row?.reason === "run_failed" && <FactLine icon="alert">{t("agentEmail.runFailed", g)}</FactLine>}
+          {unanswered && <FactLine icon="alert">{unanswered}</FactLine>}
         </Card>
       )}
     </>
@@ -484,14 +496,12 @@ function EmailItem({
   const ours = item.direction === "out";
   const held = item.state === "held";
   const who = ours ? agent.name : sentWords(item.fromName || item.fromAddress);
-  const people = [
-    ours
-      ? t("agentEmail.to", { people: sentWords(item.to.join(", ")) })
-      : item.fromName
-        ? sentWords(item.fromAddress)
-        : null,
-    item.cc.length > 0 ? t("agentEmail.cc", { people: sentWords(item.cc.join(", ")) }) : null,
-  ].filter(Boolean);
+  const to = ours ? t("agentEmail.to", { people: sentWords(item.to.join(", ")) }) : null;
+  const cc = item.cc.length > 0 ? t("agentEmail.cc", { people: sentWords(item.cc.join(", ")) }) : null;
+  // One address fits beside the name. More of them take the row's width under it.
+  const toOne = item.to.length < 2 && !cc;
+  const beside = ours ? toOne && to : item.fromName && sentWords(item.fromAddress);
+  const people = [toOne ? null : to, cc].filter(Boolean);
   const sent = ours ? sentLine(t, item) : null;
   const unanswered =
     !ours && !held ? unansweredReason(t, item.reason, { agent: agent.name, org: org.name, writers }) : null;
@@ -499,7 +509,7 @@ function EmailItem({
   const left = item.state !== "sending" && item.state !== "failed";
   const approverName = approver && dir.memberById.get(approver)?.name;
   return (
-    <li className="ac-mediarow">
+    <li className="ac-mediarow ac-mediarow--dense">
       <span className="ac-mediarow__face">
         {ours ? (
           <AgentAvatar agentId={agent.id} name={agent.name} size="sm" />
@@ -508,13 +518,14 @@ function EmailItem({
         )}
       </span>
       <span className="ac-mediarow__head">
-        <b>{who}</b>
+        <b>{softBreaks(who, "@.")}</b>
+        {beside && <span className="ac-mediarow__meta">{softBreaks(beside, "@.")}</span>}
       </span>
       <time className="ac-mediarow__end agp-mail__when" dateTime={item.at}>
         {clockAt(i18n.language, item.at)}
       </time>
       <div className="ac-mediarow__body">
-        {people.length > 0 && <span className="agp-mail__people">{people.join(" · ")}</span>}
+        {people.length > 0 && <span className="agp-mail__people">{softBreaks(people.join(" · "), "@.")}</span>}
         {held ? (
           <FactLine icon="shield">{t("agentEmail.heldBack", { ...g, reason: heldReason(t, item.reason) })}</FactLine>
         ) : (
