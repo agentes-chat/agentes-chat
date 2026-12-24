@@ -21711,6 +21711,7 @@
         "showingInMeeting": "Dış toplantının gördüğünü değiştirdi",
         "writingInMeeting": "Dış toplantının sohbetine yazdı",
         "knowingInMeeting": "Dış toplantıda kimin kim olduğunu öğrendi",
+        "forgettingInMeetings": "Kişinin dış toplantılarda kim olduğunu unuttu",
         "invitingToCall": "Görüşmeye birini davet etti",
         "settingCommitLine": "Commit'lerdeki ajan satırını ayarladı",
         "sendingFeedback": "Geri bildirim göndermeyi istedi",
@@ -21852,6 +21853,7 @@
       "showingInMeeting": "dış toplantının gördüğünü değiştiriyor",
       "writingInMeeting": "dış toplantının sohbetine yazıyor",
       "knowingInMeeting": "dış toplantıda kimin kim olduğunu öğreniyor",
+      "forgettingInMeetings": "kişinin dış toplantılarda kim olduğunu unutuyor",
       "invitingToCall": "görüşmeye birini davet ediyor",
       "settingCommitLine": "commit'lerdeki ajan satırını ayarlıyor",
       "sendingFeedback": "geri bildirim hazırlıyor",
@@ -27177,15 +27179,16 @@
       "notYours": "Sana yanıt veremiyorum: burada yalnızca bazı kişilere yanıt veriyorum."
     },
     "meeting": {
-      "notShared": "Üzgünüm, bunu burada paylaşamam ya da yapamam.",
-      "whoSpoke": "Bunu kimin söylediğini anlayamadım. Kimdi, tekrar eder misin?",
-      "notSure": "Buradan sen olduğunu doğrulayamıyorum. Uygulamada bana sen olduğunu söyle.",
+      "noCode": "Bunu burada kod olmadan yapamam: uygulamada benden bir kod iste.",
+      "whoSpoke": "Bunu kimin söylediğini anlayamadım. Tekrar eder misin?",
+      "gotIt": "Tamam, {{name}}.",
+      "code": "Orada \"{{name}}\" sensin. İki dakika içinde toplantıda {{code}} kodunu kendin söyle. Kimseye verme: orada bu kodu söyleyen, senin aldığın her şeyi alır.",
+      "isYou": "Toplantıdaki \"{{name}}\" artık sensin. Sen değil misin? \"Toplantılarda beni unut\" yaz.",
       "needsYes": "Bunun için uygulamada onayın gerekiyor.",
       "failed": "Bu olmadı. Nedeni uygulamada.",
       "inApp": "Yanıtı uygulamada bıraktım.",
       "noChat": "Bu toplantının sohbeti bana kapalı.",
-      "asks": "Toplantıda benden istediklerini burada yanıtlıyorum.",
-      "asksByName": "Adını taşıyan biri bir toplantıda benden bir şeyler istiyor. Burada yanıtlıyorum. Bu sensen bana söyle."
+      "asks": "Toplantıda benden istediklerini burada yanıtlıyorum."
     },
     "outside": {
       "hello": "Merhaba, ben {{name}}, bir yapay zekâyım ve {{sender}} adına buradayım. Bu toplantıyı dinliyor ve {{sender}} için özetini yazıyorum. Çağrılmadıkça konuşmam: \"{{name}}\" deyip sorun. Beni göndermek için \"{{name}}, toplantıdan çık\" deyin.",
@@ -27307,7 +27310,7 @@
     "seconds_other": "{{count}} saniye",
     "joined_one": "{{count}} katılımcı",
     "joined_other": "{{count}} katılımcı",
-    "outsiders": "Dışarıdan: {{names}}",
+    "outsiders": "Orada olan diğerleri: {{names}}",
     "actionItems": "Yapılacaklar",
     "decisions": "Kararlar",
     "summary": "Özet",

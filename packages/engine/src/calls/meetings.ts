@@ -48,7 +48,7 @@ import {
   setScreenBy,
   voiceConfig,
 } from "./calls";
-import { type MemberSpeaker, workPlace } from "./meeting-people";
+import { forgetInMeetings, type MemberSpeaker, workPlace } from "./meeting-people";
 import { somethingToShow } from "./tools";
 
 const { agentRuns, agents, calls, callMeetings, callParticipants, channels, messages } = schema;
@@ -525,8 +525,6 @@ export async function leaveMeeting(deps: CallsEngine, userId: string, orgId: str
   return (await endMeeting(deps, meeting.id, "left")) ?? getMeeting(deps, userId, orgId, meetingId);
 }
 
-type AgentReader = Parameters<typeof publicLinkFile>[4];
-
 /**
  * Whether this person may show `thing` to people from outside: a file only as who could give it a public link, a
  * screen only as who may watch it, never with an empty desktop. A file in the meeting is a live one: the page draws no
@@ -535,7 +533,7 @@ type AgentReader = Parameters<typeof publicLinkFile>[4];
 async function requireShowable(
   deps: Pick<CallsEngine, "db" | "files" | "hub">,
   userId: string,
-  { orgId, channelId, byName }: { orgId: string; channelId: string; byName?: AgentReader | undefined },
+  { orgId, channelId }: { orgId: string; channelId: string },
   t: MeetingThing,
 ) {
   if (t.kind === "screen") {
@@ -551,7 +549,7 @@ async function requireShowable(
     return;
   }
   if (!deps.files) throw new NotFoundError("File not found", "artifact.not_found");
-  const file = await publicLinkFile(deps.files, orgId, userId, t.id, byName);
+  const file = await publicLinkFile(deps.files, orgId, userId, t.id);
   if (!isLiveArtifactKind(file.kind)) {
     throw new ValidationError(
       "Only documents, spreadsheets, slides and canvases can be shown in a meeting.",
@@ -567,8 +565,7 @@ const mayShowBut = (id: SQL) =>
 /**
  * One person's word to show one thing to everyone in the meeting, in place of what is shown, with their rights. Null:
  * nothing is shown. `askedThere`: they asked in the meeting itself, so they need not read its conversation; `at` is where
- * the agent works for them (`workPlace`), `byName` the run they asked it in when only a name says they are them, which
- * opens less than they do.
+ * the agent works for them (`workPlace`).
  */
 export async function showInMeeting(
   deps: CallsEngine,
@@ -576,14 +573,14 @@ export async function showInMeeting(
   orgId: string,
   meetingId: string,
   thing: MeetingThing | null,
-  askedThere?: { at: string; byName?: AgentReader | undefined },
+  askedThere?: { at: string },
 ) {
   const { meeting, call, membership } = askedThere
     ? await meetingAsMember(deps, userId, orgId, meetingId)
     : await meetingFor(deps, userId, orgId, meetingId);
   if (!membership || !can(membership, "post")) throw new ForbiddenError();
   const at = askedThere?.at ?? call.channelId;
-  if (thing) await requireShowable(deps, userId, { orgId, channelId: at, byName: askedThere?.byName }, thing);
+  if (thing) await requireShowable(deps, userId, { orgId, channelId: at }, thing);
   const allowed = thing && [{ ...thing, by: userId, at }];
   const row = await setShown(deps, meeting.id, thing, {
     mayShow: allowed
@@ -626,6 +623,17 @@ async function setShown(deps: CallsEngine, meetingId: string, thing: MeetingThin
   if (thing) await setScreenBy(deps.db, row.callId, row.agentId, "ask", true);
   await deps.voice.shareAgent(row.orgId, row.callId, row.agentId, thing !== null).catch(() => {});
   return row;
+}
+
+/** A member is forgotten in the meetings going on, and what they had shown there with their rights goes too. */
+export async function forgetMe(deps: CallsEngine, userId: string, orgId: string) {
+  const forgot = await forgetInMeetings(deps, userId, orgId);
+  for (const m of forgot) {
+    const shown = m.shownAgentId ?? m.shownFileId;
+    if (m.mayShow.some((t) => t.id === shown && t.by === userId))
+      await setShown(deps, m.id, null, { mayShow: mayShowBut(sql`${shown}::text`) });
+  }
+  return forgot.length > 0;
 }
 
 /** Someone there told Lodi to stop showing: the window empties. */

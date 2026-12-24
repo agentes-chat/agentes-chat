@@ -119,7 +119,7 @@ export type CallRecapCard = {
   recordings?: { recordingId: string; messageId: string; artifactId: string | null; durationMs: number | null }[];
   /** Of an outside meeting; absent: an ordinary call. */
   outside?: true;
-  /** People of that meeting who aren't of the workspace, by the name it showed: they own nothing here. */
+  /** People of that meeting nothing proved to be the workspace's, by the name it showed: they own nothing here. */
   outsiders?: { name: string }[];
 };
 

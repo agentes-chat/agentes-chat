@@ -101,7 +101,7 @@ export function callRecapOf(meta: unknown): CallRecapCard | null {
   };
 }
 
-/** Everyone a recap names: the workspace's own, then the people from outside its meeting showed, with no account here. */
+/** Everyone a recap names: the workspace's own, then the people its meeting showed that nobody recognised. */
 export const recapPeople = (
   card: Pick<CallRecapCard, "participants" | "outsiders">,
 ): { kind: CallParticipantKind; id: string | null; name: string }[] => [

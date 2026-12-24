@@ -403,13 +403,13 @@ test("the recap names who was there from outside, and who said each line; an old
     return words();
   };
   const long = "Wolfeschlegelsteinhausenbergerdorff".repeat(3).slice(0, 80);
-  expect(await drawn([{ name: "R" }, { name: long }])).toContain(`From outside: R, ${long}`);
+  expect(await drawn([{ name: "R" }, { name: long }])).toContain(`Also there: R, ${long}`);
   await press("Transcript");
   await settle();
   expect(words()).toMatch(
     /Rui Prado.*The dates look good\..*Bia Lemos.*I agree\..*Someone.*Who was that\?.*Walter.*It was me\./,
   );
-  for (const none of [undefined, []]) expect(await drawn(none)).not.toContain("From outside");
+  for (const none of [undefined, []]) expect(await drawn(none)).not.toContain("Also there");
   const forty = await drawn(Array.from({ length: 40 }, (_, i) => ({ name: `Guest ${i}` })));
   expect([forty.includes("Guest 0,"), forty.includes("Guest 39")]).toEqual([true, true]);
 });

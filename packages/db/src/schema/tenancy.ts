@@ -133,8 +133,6 @@ export const organizationMembers = pgTable(
     handle: text(),
     /** The person's IANA time zone ("hora local"); null = the organization's. */
     timezone: text(),
-    /** What meetings held elsewhere call them, when it isn't their name here: they told the right hand so. */
-    meetingName: text(),
     /**
      * What the person chose to show: `auto` (online while connected), `away` (out for a while), `busy`
      * (online but not to be interrupted) or `hidden` (seen as offline by everyone else). Checked in

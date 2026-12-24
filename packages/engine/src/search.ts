@@ -269,7 +269,7 @@ async function loadAgentChannels(db: Database, orgId: string, agentId: string) {
  * that routine's own runs: never by another routine's run or a conversation's.
  * A routine's run also reads the conversation it reports to, private or a DM, its files included, while its creator
  * is still in it (`routineReportChannel`): everyone who reads its report reads them already (ADR 0053 §2).
- * `runId`: work heard apart from its conversation (`HeardApart`) reads its thread alone there, so nothing of it here.
+ * `runId`: work heard apart from its conversation (`RunAuthority`) reads its thread alone there, so nothing of it here.
  */
 export async function agentSearchChannels(
   db: Database,

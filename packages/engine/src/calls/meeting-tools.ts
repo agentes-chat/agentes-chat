@@ -7,17 +7,21 @@ import { agentsByHandle } from "../agents";
 import { readableTitles } from "../artifacts";
 import { accountablePerson, fedByInbound, fedByWebhook, runAuthorityById } from "../authority";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
+import { openPersonAgentDm } from "../dms";
 import { ownTypedSql } from "../message-origin";
-import { callAuthority, personLocale, relayedRefusal, typedPersonBehindCall } from "../requester";
+import { callAuthority, personLocale, relayedRefusal, triggerPerson, typedPersonBehindCall } from "../requester";
+import { readsAlone } from "../right-hand";
 import { replyInApp, surfaceById } from "../surfaces/config";
+import { replyThreadOf } from "../runs";
 import { noAgentText } from "../team";
 import type { ToolContext, ToolDefinition, ToolSource } from "../tools/types";
 import { callAskBehind } from "./asked";
 import type { CallsEngine } from "./bridge";
 import { outsideMeetingOf } from "./calls";
-import { claimTile } from "./meeting-people";
+import { claimTile, memberThere, tileName } from "./meeting-people";
 import {
   endMeeting,
+  forgetMe,
   MEETING_BRIEF_CHARS,
   MEETING_FILES,
   MEETING_PLATFORM,
@@ -36,17 +40,19 @@ export const SAY_IN_MEETING_TOOL = "say_in_meeting";
 export const SHOW_IN_MEETING_TOOL = "show_in_meeting";
 export const WRITE_IN_MEETING_TOOL = "write_in_meeting";
 export const THAT_IS_ME_TOOL = "that_is_me_in_meeting";
+export const FORGET_ME_TOOL = "forget_me_in_meetings";
 
 /** How far back the link a person typed counts as this ask's. */
 const OWN_LINES = 30;
 const MEETING_WRITE_CHARS = 2000;
 
 /**
- * `join_meeting`, `leave_meeting`, `show_in_meeting`, `say_in_meeting`, `write_in_meeting` and `that_is_me_in_meeting`,
- * for every agent: the workspace's right hand goes to a meeting held elsewhere when someone gives its link, with that
+ * `join_meeting`, `leave_meeting`, `show_in_meeting`, `say_in_meeting`, `write_in_meeting`, `that_is_me_in_meeting` and
+ * `forget_me_in_meetings`, for every agent: the workspace's right hand goes to a meeting held elsewhere when someone gives its link, with that
  * person's permissions. A link they typed themselves, or wrote in the routine that now runs, takes it there at once; one
  * that came any other way (forwarded, quoted, read somewhere) waits for a person's yes. The others act in the meeting a
- * run was asked in, wherever that run is, else in the one sent from its conversation, always with the rights of who asked.
+ * run was asked in, wherever that run is, while who asked is still there and known, else in the one sent from its
+ * conversation, always with the rights of who asked.
  * Listed only while the voice service seats someone somewhere. `calls`: read at each listing, made after the tools.
  */
 export function createMeetingToolSource(calls: () => CallsEngine | undefined): ToolSource {
@@ -113,14 +119,17 @@ export function createMeetingToolSource(calls: () => CallsEngine | undefined): T
   });
   /**
    * The meeting this run is about: the one it was asked in (`there`), else the one sent from this conversation. What was
-   * asked in one that ended is about no other: the people there never heard it asked.
+   * asked in one that ended is about no other: the people there never heard it asked. `known`: nobody asked there, or
+   * the tile of who did is still theirs.
    */
   const about = async (ctx: ToolContext) => {
     const live = await meetingsOn(ctx.db, ctx.orgId);
     const ask = live.length ? await callAskBehind(ctx.db, ctx, undefined, { unheard: true }) : null;
     const there = !!ask && (await outsideMeetingOf(ctx.db, { id: ask.callId, orgId: ctx.orgId })) !== null;
     const found = live.find((m) => (there ? m.meeting.callId === ask.callId : m.channelId === ctx.channelId));
-    return { meeting: found?.meeting ?? null, there, some: live.length > 0 };
+    const call = there && { id: ask.callId, orgId: ctx.orgId };
+    const known = !call || (!!ask.personId && (await memberThere(ctx, call, ask.personId)).speaker !== null);
+    return { meeting: found?.meeting ?? null, there, known, some: live.length > 0 };
   };
   type About = Awaited<ReturnType<typeof about>>;
   const leave = (deps: CallsEngine): ToolDefinition => ({
@@ -183,7 +192,8 @@ export function createMeetingToolSource(calls: () => CallsEngine | undefined): T
         .slice(0, MEETING_WRITE_CHARS);
       const { meeting } = on;
       const gone = { content: "Nothing was written: Lodi isn't in a meeting from here now.", isError: true };
-      if (!meeting || !text || !(on.there ? meeting.state === "in" : await mayBeSaid(ctx, on))) return gone;
+      const may = on.there ? on.known && meeting?.state === "in" : await mayBeSaid(ctx, on);
+      if (!meeting || !text || !may) return gone;
       const answer = await deps.voice.writeInMeeting(ctx.orgId, meeting.callId, meeting.id, text);
       if (answer === "written") return { content: "It is in the meeting's chat now. Say so in a few words." };
       if (answer === "gone") return gone;
@@ -192,16 +202,11 @@ export function createMeetingToolSource(calls: () => CallsEngine | undefined): T
     },
   });
   /** Whose rights decide what this run shows: who typed what woke it, or the member who asked for it in the meeting. */
-  const showsFor = async (ctx: ToolContext, { meeting, there }: About) => {
-    if (meeting?.state !== "in") return null;
+  const showsFor = async (ctx: ToolContext, { meeting, there, known }: About) => {
+    if (meeting?.state !== "in" || !known) return null;
     const asked = await callAuthority(ctx);
     if (!asked) return null;
-    const { agentId, channelId, runId } = ctx;
-    if (there && asked.byName) {
-      const byName = { type: "agent" as const, agentId, channelId, runId };
-      return { userId: asked.personId, askedThere: { at: meeting.callId, byName } };
-    }
-    if (there) return { userId: asked.personId, askedThere: { at: channelId } };
+    if (there) return { userId: asked.personId, askedThere: { at: ctx.channelId } };
     return asked.relayed ? null : { userId: asked.personId };
   };
   const show = (deps: CallsEngine): ToolDefinition => ({
@@ -248,7 +253,7 @@ export function createMeetingToolSource(calls: () => CallsEngine | undefined): T
   const thatIsMe = (deps: CallsEngine): ToolDefinition => ({
     name: THAT_IS_ME_TOOL,
     description:
-      'The person writing here says which name is theirs in an outside meeting Lodi is in now ("that\'s me in the meeting, as Ana M."): from then on Lodi there does what that person asks as theirs. `name`: as the meeting shows it, in their own words. Never guess it, and never do this for somebody else.',
+      'The person writing here says which name is theirs in an outside meeting Lodi is in now ("that\'s me in the meeting, as Ana M."), so Lodi there does what they ask as theirs. A name proves nothing: this sends them a code to say there themselves. `name`: as the meeting shows it, copied from their message. With no name in it, ask what the meeting shows for them: never fill in the name you know them by, and never do this for somebody else.',
     scope: "",
     inputSchema: {
       type: "object",
@@ -258,17 +263,37 @@ export function createMeetingToolSource(calls: () => CallsEngine | undefined): T
     },
     describe: () => ({ title: "Know them in the meeting" }),
     async execute(input, ctx) {
-      const person = await typedPersonBehindCall(ctx);
+      const person = await triggerPerson(ctx);
       if (!person || (await about(ctx)).there) return relayedRefusal();
-      const claimed = await claimTile(deps, person, ctx.orgId, String(input.name ?? ""));
-      if (!claimed)
+      const name = tileName(String(input.name ?? ""));
+      if (!name || !tileName(person.body).toLowerCase().includes(name.toLowerCase())) {
         return {
-          content:
-            "Nobody in a meeting Lodi is in now has exactly that name, or more than one does. Ask them for the name as the meeting shows it, or to change it there to one nobody else has.",
+          content: "Not done: they didn't write that name. Ask which name the meeting shows for them.",
           isError: true,
         };
-      if (claimed.taken) return { content: "Lodi knows that name as somebody else of the workspace.", isError: true };
-      return { content: "Lodi knows them in the meeting now. Tell them so, and to ask there again." };
+      }
+      // The code is for whoever says it there: nobody else may read it.
+      const here = await readsAlone(ctx.db, ctx.channelId, person.id, ctx.agentId);
+      const at = here
+        ? { channelId: ctx.channelId, threadId: replyThreadOf(ctx) }
+        : { channelId: (await openPersonAgentDm(ctx.db, ctx.orgId, person.id, ctx.agentId)).id, threadId: null };
+      const place = { orgId: ctx.orgId, agentId: ctx.agentId, ...at };
+      return claimed(await claimTile(deps, person.id, name, place), here);
+    },
+  });
+  const forget = (deps: CallsEngine): ToolDefinition => ({
+    name: FORGET_ME_TOOL,
+    description:
+      'The person writing here asks to be forgotten in outside meetings, or says that who Lodi took for them there isn\'t them ("forget me in meetings"): at once, in the ones going on, Lodi does nothing more as theirs.',
+    scope: "",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    describe: () => ({ title: "Forget them in meetings" }),
+    async execute(_input, ctx) {
+      const person = await triggerPerson(ctx);
+      if (!person || (await about(ctx)).there) return relayedRefusal();
+      return (await forgetMe(deps, person.id, ctx.orgId))
+        ? { content: "Done: nobody in a meeting is them now, to its end. Say so in a few words." }
+        : { content: "Nobody in a meeting was known as them, and a code they had is over. Say so in a few words." };
     },
   });
   return {
@@ -283,8 +308,8 @@ export function createMeetingToolSource(calls: () => CallsEngine | undefined): T
         ...(on.meeting ? [leave(deps)] : []),
         ...((await showsFor(ctx, on)) ? [show(deps)] : []),
         ...(said ? [say(deps)] : []),
-        ...(said || (on.there && on.meeting?.state === "in") ? [write(deps)] : []),
-        ...(on.some && !on.there && (await typedPersonBehindCall(ctx)) ? [thatIsMe(deps)] : []),
+        ...(said || (on.there && on.known && on.meeting?.state === "in") ? [write(deps)] : []),
+        ...(on.some && !on.there && (await triggerPerson(ctx)) ? [thatIsMe(deps), forget(deps)] : []),
       ];
     },
   };
@@ -323,6 +348,24 @@ async function typedLink(ctx: ToolContext, link: string): Promise<{ surface?: st
   if (!said) return null;
   const { surface } = (said.meta?.via ?? {}) as { surface?: unknown };
   return typeof surface === "string" ? { surface } : {};
+}
+
+/** What the agent says of a claim. It never holds the code: that is in the server's own line, for them alone. */
+function claimed(how: Awaited<ReturnType<typeof claimTile>>, here: boolean) {
+  const say = {
+    given: here
+      ? "Their code is in a line of its own here in the app, just above your reply, with what to do. Say only that."
+      : 'Say only: "I sent it to you." It is in your own conversation with them, for them alone.',
+    none: 'Say: "I don\'t see that name there now. Say something in the meeting, then ask me again."',
+    two: 'Say: "There are two of that name there. Ask me again when only one is left."',
+    unseen: "Say that the meeting doesn't show Lodi everybody who is there, so it can't know them in this one.",
+    known: "Lodi knows them there already. Tell them so.",
+    another: "That name is somebody else's of the workspace there. Say so.",
+    nobodys:
+      "That one was said not to be them: it stays so until the meeting ends. They may leave it and come back in.",
+  }[how];
+  const ok = how === "given" || how === "known";
+  return { content: `${say} In their language.`, ...(ok ? {} : { isError: true }) };
 }
 
 function refused(error: unknown) {

@@ -1,7 +1,7 @@
 import type { PhoneReason, PubSub } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, gt, inArray, isNull, rowsOf, schema, sql } from "@agenteschat/db";
 import { getAgentCached } from "./agents";
-import { accountablePerson, heardByName, runAuthorityById } from "./authority";
+import { accountablePerson, runAuthorityById } from "./authority";
 import { caches, cachesEnabled } from "./cache";
 import { announceCodeSessionById } from "./code-session-events";
 import {
@@ -133,10 +133,9 @@ export const phoneAliases = (p: MachinePhoneRow) => [p.model, p.serial].filter(B
  * Whom the agent works for on a device: the person behind the message (a hand-off's root person), a woken task's or
  * mission's requester, a routine's creator, else the agent's owner. The right hand's owner is only accountable for it
  * (the workspace's), not someone it works for: a run of it with nobody behind it works for no one, so it gets only
- * what is open to everyone, never the owner's own computers. Nor does one that only a name puts a person behind.
+ * what is open to everyone, never the owner's own computers.
  */
 export async function deviceRequester(ctx: ToolContext): Promise<string | null> {
-  if (await heardByName(ctx.db, ctx.orgId, ctx.runId)) return null;
   const person = await taskRequester(ctx).catch(() => null);
   if (person) return person;
   const routine = accountablePerson(await runAuthorityById(ctx.db, ctx.orgId, ctx.runId));

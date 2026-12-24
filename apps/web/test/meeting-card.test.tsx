@@ -284,11 +284,11 @@ describe("an outside meeting's card", () => {
 
     test("the recap names them after the workspace's own; an older one, or a meeting of our own, says nothing", async () => {
       await open([], (s) => s.messages.push(recapped([{ name: "R" }, { name: long }])));
-      expect((await opened()).textContent).toContain(`De fora: R, ${long}`);
+      expect((await opened()).textContent).toContain(`Também na reunião: R, ${long}`);
       cleanup();
       for (const none of [undefined, []]) {
         await open([], (s) => s.messages.push(recapped(none)));
-        expect((await opened()).textContent).not.toContain("De fora");
+        expect((await opened()).textContent).not.toContain("Também na reunião");
         cleanup();
       }
       const forty = Array.from({ length: 40 }, (_, i) => ({ name: `Guest ${i}` }));

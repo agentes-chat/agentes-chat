@@ -21794,6 +21794,7 @@
         "showingInMeeting": "Hat geändert, was das externe Meeting sieht",
         "writingInMeeting": "Hat in den Chat des externen Meetings geschrieben",
         "knowingInMeeting": "Hat gelernt, wer wer im externen Meeting ist",
+        "forgettingInMeetings": "Hat vergessen, wer die Person in externen Meetings ist",
         "invitingToCall": "Hat jemanden zum Anruf eingeladen",
         "settingCommitLine": "Die Zeile der Agenten in Commits angepasst",
         "sendingFeedback": "Um das Senden von Feedback gebeten",
@@ -21935,6 +21936,7 @@
       "showingInMeeting": "ändert, was das externe Meeting sieht",
       "writingInMeeting": "schreibt in den Chat des externen Meetings",
       "knowingInMeeting": "lernt, wer wer im externen Meeting ist",
+      "forgettingInMeetings": "vergisst, wer die Person in externen Meetings ist",
       "invitingToCall": "lädt jemanden zum Anruf ein",
       "settingCommitLine": "Anpassen der Zeile der Agenten in Commits",
       "sendingFeedback": "Feedback vorbereiten",
@@ -27262,15 +27264,16 @@
       "notYours": "Ich kann dir nicht antworten: Ich antworte hier nur bestimmten Personen."
     },
     "meeting": {
-      "notShared": "Das kann ich hier leider weder weitergeben noch tun.",
-      "whoSpoke": "Ich konnte nicht erkennen, wer das gesagt hat. Wer war das, und kannst du es wiederholen?",
-      "notSure": "Von hier aus kann ich nicht bestätigen, dass du es bist. Sag mir in der App, dass du es bist.",
+      "noCode": "Das kann ich hier ohne Code nicht machen: Frag mich in der App nach einem.",
+      "whoSpoke": "Ich konnte nicht erkennen, wer das gesagt hat. Kannst du es wiederholen?",
+      "gotIt": "Alles klar, {{name}}.",
+      "code": "Dort bist du „{{name}}“. Sag {{code}} selbst in der Besprechung, in den nächsten zwei Minuten. Gib den Code niemandem: Wer ihn dort sagt, bekommt, was du bekommst.",
+      "isYou": "In der Besprechung bist „{{name}}“ jetzt du. Das bist nicht du? Schreib „vergiss mich in Besprechungen“.",
       "needsYes": "Dafür brauche ich dein Ja in der App.",
       "failed": "Das hat nicht geklappt. Der Grund steht in der App.",
       "inApp": "Die Antwort steht in der App.",
       "noChat": "Der Chat dieser Besprechung ist für mich geschlossen.",
-      "asks": "Was du mich in der Besprechung fragst, beantworte ich hier.",
-      "asksByName": "Jemand mit deinem Namen bittet mich in einer Besprechung um Dinge. Ich antworte hier. Wenn du das bist, sag es mir."
+      "asks": "Was du mich in der Besprechung fragst, beantworte ich hier."
     },
     "outside": {
       "hello": "Hallo, ich bin {{name}}, eine KI, und bin für {{sender}} hier. Ich höre dieses Meeting und schreibe {{sender}} eine Zusammenfassung. Ich bleibe still, außer ihr ruft mich: Sagt „{{name}}“ und fragt. Um mich wegzuschicken, sagt „{{name}}, verlass das Meeting“.",
@@ -27392,7 +27395,7 @@
     "seconds_other": "{{count}} Sekunden",
     "joined_one": "{{count}} Teilnehmer",
     "joined_other": "{{count}} Teilnehmende",
-    "outsiders": "Von außerhalb: {{names}}",
+    "outsiders": "Auch dabei: {{names}}",
     "actionItems": "Nächste Schritte",
     "decisions": "Entscheidungen",
     "summary": "Zusammenfassung",

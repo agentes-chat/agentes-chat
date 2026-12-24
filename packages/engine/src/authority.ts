@@ -41,23 +41,16 @@ export type RunAuthority =
    * `answerOnly`: the asker's DM copy of a question whose answer uses wiki content their conversation (`channelId`) may
    * not see (`wiki-dm.ts`): it only answers and changes that content, the run where they asked does the rest
    * (`run-policy.ts`), until the asker writes into it (`steeredBy`).
-   * `apart` and `byName`: see `HeardApart`.
+   * `apart`: work a member asked for in an outside meeting (`askPlace`), and all that comes of it: its answer is heard by
+   * others than who reads its conversation, so it reads nothing written there but its own thread.
    */
-  | ({ kind: "person"; personId: string; relayed?: true; answerOnly?: { channelId: string } } & HeardApart)
+  | { kind: "person"; personId: string; relayed?: true; apart?: true; answerOnly?: { channelId: string } }
   | { kind: "routine"; personId: null; brief: RoutineBrief | null }
   /**
    * `brief`: the routine whose report or work woke it (reasons `routine_report` and `routine`), whose bounds it keeps.
    * `appId`: the integration app whose message it answers (reason `app`).
    */
   | { kind: "unattended"; personId: null; reason: UnattendedReason; brief?: RoutineBrief | null; appId?: string };
-
-/**
- * Work a member asked for in an outside meeting (`askPlace`), and all that comes of it. `apart`: its answer is heard by
- * others than who reads its conversation, so it reads nothing written there but its own thread. `byName`: only a name on
- * the meeting's page says who asked, so it works with that member's place in the workspace and with nothing that is
- * theirs alone (their mailbox, Vault, direct messages, notebook, computer).
- */
-export type HeardApart = { apart?: true; byName?: true };
 
 /**
  * Why nobody is behind an unattended run: a routine's report woke it (`routine_report`), its chain roots in a
@@ -77,14 +70,15 @@ const conversationOf = (at: RootAt) => `${at.channelId}:${at.threadId ?? at.mess
 
 /** What a message's chain roots in. `at`: the message the walk stopped at (none when the chain couldn't be read). */
 export type MessageRoot =
-  /** `relayed`: that person's message wasn't typed in our apps (`ownTyped`, ADR 0250). `answerOnly`: see `RunAuthority`. */
-  | ({
+  /** `relayed`: that person's message wasn't typed in our apps (`ownTyped`, ADR 0250). The rest: see `RunAuthority`. */
+  | {
       kind: "person";
       personId: string;
       relayed?: true;
+      apart?: true;
       answerOnly?: { channelId: string };
       at?: RootAt;
-    } & HeardApart)
+    }
   /** `briefMessageId`: the routine's brief the chain started from, when known. */
   | { kind: "routine"; briefMessageId: string | null }
   /** `backgroundRunId`: the routine's run that handed it off (the notice's `refs.runId`). */
@@ -307,13 +301,12 @@ async function walkRoot(
     ) {
       const personId = notice.refs?.personId;
       if (typeof personId !== "string" || !personId) return { kind: "agent", at };
-      const { relayed, apart, byName } = notice.refs ?? {};
+      const { relayed, apart } = notice.refs ?? {};
       return {
         kind: "person",
         personId,
         ...(relayed === "1" ? { relayed: true } : {}),
         ...(notice.kind === "call_ask" && apart === "1" ? { apart: true } : {}),
-        ...(notice.kind === "call_ask" && byName === "1" ? { byName: true } : {}),
         at,
       };
     }
@@ -470,12 +463,6 @@ export async function personOfMessage(db: Executor, orgId: string, messageId: st
 export async function runPerson(db: Executor, orgId: string, runId: string | undefined) {
   const person = runId ? (await runAuthorityById(db, orgId, runId)).personId : null;
   return person && (await getMembership(db, person, orgId)) ? person : null;
-}
-
-/** Whether a name on an outside meeting's page is all that puts a person behind the run (`HeardApart`). */
-export async function heardByName(db: Executor, orgId: string, runId: string | null | undefined) {
-  const authority = runId ? await runAuthorityById(db, orgId, runId) : null;
-  return authority?.kind === "person" && authority.byName === true;
 }
 
 /** The run fields the gate reads. */
@@ -694,11 +681,11 @@ export async function messagePrincipal(
   const root = await readRoot(db, orgId, messageId);
   if (!root) return null;
   if (root.kind === "person") {
-    // Someone a name alone says is them never shares their work.
-    const person = root.byName ? `named:${root.personId}` : `person:${root.personId}`;
-    const mission = root.at && !root.byName ? await missionPrincipal(db, orgId, root.at, root.personId) : null;
+    const mission = root.at ? await missionPrincipal(db, orgId, root.at, root.personId) : null;
     if (mission) return mission;
-    return options.origin && root.at ? `${person}@${await audienceOf(db, orgId, root.at)}` : person;
+    return options.origin && root.at
+      ? `person:${root.personId}@${await audienceOf(db, orgId, root.at)}`
+      : `person:${root.personId}`;
   }
   if (root.kind === "agent") {
     if (!root.at) return null;

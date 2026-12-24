@@ -31,7 +31,6 @@ import {
   MachineOfflineError,
   MachineRequestError,
   type MachineStatus,
-  meetPeople,
   openDm,
   RIGHT_HAND,
   setPersonLimits,
@@ -476,9 +475,11 @@ test("in an outside meeting a member's turn and a stranger's never share a proce
   await w.fx.db.update(schema.organizations).set({ context: "ORG-CONTEXT" });
   const [row] = await w.fx.db.select().from(schema.callMeetings);
   await w.fx.db.update(schema.users).set({ name: "Ana Prado" }).where(eq(schema.users.id, w.fx.owner.id));
-  const items = ["Ana Prado", "Rui Dias"].map((name, i) => ({ key: `p${i + 1}`, name }));
-  const seen = { type: "seat_people" as const, callId: w.call.id, seatId: row?.id ?? "", total: 2, items };
-  await meetPeople(w.calls, seen);
+  const items = [
+    { key: "p1", name: "Ana Prado", userId: w.fx.owner.id, sure: "app" as const, here: true },
+    { key: "p2", name: "Rui Dias", userId: null, sure: null, here: true },
+  ];
+  await w.fx.db.update(schema.callMeetings).set({ people: { total: 2, fresh: true, items } });
   const ask = (by?: string) =>
     w.ask(null, { speaker: `u:meet_${row?.id}`, memberNotes: "MEMBER-NOTES", ...(by ? { by } : {}) });
   await ask("p1");
@@ -492,14 +493,6 @@ test("in an outside meeting a member's turn and a stranger's never share a proce
   // A process remembers what it was told: the strangers' is one of its own, all call long.
   expect(stranger?.[0]).not.toBe(member?.[0]);
   expect([unknown?.[0], again?.[0]]).toEqual([stranger?.[0], member?.[0]]);
-  // Nor is what she was told, once her account says who she is, for whoever comes with only her name.
-  const people = {
-    total: 1,
-    items: [{ key: "p1", name: "Ana Prado", userId: w.fx.owner.id, sure: "app", here: true }],
-  };
-  await w.fx.db.update(schema.callMeetings).set({ people } as never);
-  await ask("p1");
-  expect([stranger?.[0], member?.[0]]).not.toContain(w.turns.at(-1)?.session?.id);
   expect(w.turns.every((t) => t.permissions?.mode === "chat" && t.mcp.token === "")).toBe(true);
 });
 

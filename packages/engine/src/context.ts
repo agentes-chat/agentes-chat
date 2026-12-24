@@ -955,7 +955,7 @@ export async function buildRunContext(
   // What people asked every agent to keep (ADR 0167): with the org's context, in the cached prompt.
   const teamMemory = teamMemoryForPrompt(db, run.orgId).catch(() => "");
   // Its notebook (ADR 0167, addendum of 2026-12-02): the shared page, and in a person's own DM theirs.
-  const notebookHere = notebookPrompt(db, { orgId: run.orgId, agentId: agent.id, channelId: run.channelId }).catch(
+  const notebook = notebookPrompt(db, { orgId: run.orgId, agentId: agent.id, channelId: run.channelId }).catch(
     () => null,
   );
   // Those two are only for the text, at the end: nothing below waits on them.
@@ -1022,10 +1022,9 @@ export async function buildRunContext(
   const trigger = triggerRows[0];
   if (!org || !channel || !trigger) throw new Error("run context is incomplete (org, channel or trigger missing)");
   const requester = trigger.authorUserId;
-  // Heard apart from this conversation (`HeardApart`): of all that was said and done here, it reads its thread alone.
+  // Heard apart from this conversation (`RunAuthority`): of all that was said and done here, it reads its thread alone.
   const authority = channel.kind === "dm" && !requester ? await runAuthority(db, run, trigger) : null;
-  const { apart = false, byName = false } = authority?.kind === "person" ? authority : {};
-  const notebook = byName ? notebookPrompt(db, { orgId: run.orgId, agentId: agent.id, channelId: null }) : notebookHere;
+  const apart = authority?.kind === "person" && authority.apart === true;
   // A routine's background run (ADR 0053 §4): its room's history (earlier briefs) is no conversation;
   // it reads its brief, and what people said where it reports comes in the routine block.
   const background = run.background;
@@ -1255,7 +1254,7 @@ export async function buildRunContext(
       : null;
   routedRead?.catch(() => {});
   const rightHandRead = isRightHand(agent)
-    ? rightHandBlock(db, run, agent, channel, trigger, options.seat ?? seatPlace(db, run), { ...options, byName })
+    ? rightHandBlock(db, run, agent, channel, trigger, options.seat ?? seatPlace(db, run), options)
     : null;
   rightHandRead?.catch(() => {});
   const routineRead = background ? routineContext(db, run, agent, trigger, zone, personal) : null;
@@ -1989,7 +1988,7 @@ async function rightHandBlock(
   channel: typeof channels.$inferSelect,
   trigger: Message,
   seat: ReturnType<typeof seatPlace>,
-  deps: { ai?: Omit<AiStatusDeps, "db">; workspaceComputer?: WorkspaceComputer; byName: boolean },
+  deps: { ai?: Omit<AiStatusDeps, "db">; workspaceComputer?: WorkspaceComputer },
 ): Promise<string> {
   seat.catch(() => {});
   // A webhook's run talks to nobody (`fedByWebhook`): it gets the nobody-behind block, not its creator's.
@@ -2003,7 +2002,7 @@ async function rightHandBlock(
       agent,
       personId: talksTo,
       // Only that person's own DM with it: an agents' room or a routine's is no one's to read.
-      inDm: !deps.byName && !!talksTo && channel.kind === "dm" && (await readsAlone(db, channel.id, talksTo, agent.id)),
+      inDm: !!talksTo && channel.kind === "dm" && (await readsAlone(db, channel.id, talksTo, agent.id)),
       inChannel: channel.kind === "channel",
       seat,
     },

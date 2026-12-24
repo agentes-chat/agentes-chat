@@ -48,7 +48,7 @@ async function start(env: Record<string, string> = {}) {
     db: server.db,
     config: server.config,
     version: "test",
-    log: createLogger("error"),
+    log: { ...createLogger("error"), info: note, warn: note, error: note },
     calls: server.engine.calls,
     surface: server.services,
   });
@@ -77,6 +77,10 @@ async function start(env: Record<string, string> = {}) {
   };
   return { server, voice, owner, base, bring, voiceApi, page, on, lodi, tools, ...org };
 }
+
+/** Every line the voice service's side logged, whole. */
+const logged: string[] = [];
+const note = (msg: string, fields?: Record<string, unknown>) => void logged.push(JSON.stringify([msg, fields]));
 
 const code = async (res: Response) => ((await res.json()) as { error: { code: string } }).error.code;
 
@@ -158,6 +162,7 @@ test("a guest's page, the voice service's events and the end of the meeting", as
   expect(card).toMatchObject({ asks: [] });
   expect((await s.owner(`${s.base}/meetings/${m.meetingId}/asks/one`, { json: { do: true } })).status).toBe(404);
 
+  // An older voice service still sends one: it says nothing here.
   const picture = "https://lh3.googleusercontent.com/a/face=s192";
   const people = (items: object[]) => event({ type: "seat_people", total: items.length, items });
   expect((await people([{ key: "one", name: "X" }])).status).toBe(400);
@@ -184,6 +189,56 @@ test("a guest's page, the voice service's events and the end of the meeting", as
   expect((await event({ type: "seat", state: "ended", reason: "quiet", at })).ok).toBe(true);
   expect(await state()).toMatchObject({ state: "ended", reason: "quiet" });
   for (const path of ["session", "events"]) expect((await s.page(`/api/meeting/v1/${path}`, token)).status).toBe(401);
+});
+
+test("who is recognised in a meeting leaves counts in the log: no name, no account, no code and no address", async () => {
+  const s = await start();
+  s.on();
+  const m = (await (await s.bring()).json()) as { meetingId: string; callId: string };
+  const { db } = s.server;
+  const event = (body: Record<string, unknown>) =>
+    s.voiceApi("/events", { events: [{ id: crypto.randomUUID(), callId: m.callId, seatId: m.meetingId, ...body }] });
+  await event({ type: "seat", state: "in", at: new Date().toISOString() });
+  await db.update(schema.callParticipants).set({ state: "in" });
+  const name = "Kitchen Laptop";
+  const people = (total: number) => event({ type: "seat_people", total, fresh: true, items: [{ key: "p1", name }] });
+  logged.length = 0;
+  await people(2);
+  const [owner] = await db.select().from(schema.users);
+  const [typed] = await db
+    .insert(schema.messages)
+    .values({
+      orgId: s.orgId,
+      channelId: s.channelId,
+      authorType: "person",
+      authorUserId: owner?.id,
+      body: `that's me, ${name}`,
+      origin: "app",
+      meta: {},
+    } as typeof schema.messages.$inferInsert)
+    .returning();
+  const place = { channelId: s.channelId, threadRootId: typed?.id ?? "", triggerMessageId: typed?.id ?? "" };
+  const [run] = await db
+    .insert(schema.agentRuns)
+    .values({ ...place, orgId: s.orgId, agentId: s.lodi, trigger: "mention", hop: 1 })
+    .returning();
+  const ctx = { ...place, db, orgId: s.orgId, agentId: s.lodi, runId: run?.id ?? "" } as ToolContext;
+  const claim = (await s.server.engine.tools.list(ctx)).find((x) => x.name === "that_is_me_in_meeting");
+  await claim?.execute({ name }, ctx);
+  const tile = async () => (await db.select().from(schema.callMeetings))[0]?.people?.items[0];
+  const digits = (await tile())?.code?.digits ?? "none";
+  const line = { speaker: `u:meet_${m.meetingId}`, by: "p1", name, text: digits, lang: "en" };
+  const startMs = 60_000;
+  await event({ type: "utterances", items: [{ ...line, startMs, endMs: startMs + 900 }] });
+  expect(await tile()).toMatchObject({ userId: owner?.id, sure: "app" });
+  await people(1);
+  expect(logged.filter((l) => l.includes("meeting proof")).map((l) => JSON.parse(l)[1])).toEqual([
+    { tiles: 1, hidden: 1, twins: 0, ours: 0, lost: 0, fresh: true },
+    { tiles: 1, hidden: 0, twins: 0, ours: 1, lost: 0, fresh: true },
+  ]);
+  const all = logged.join("\n");
+  for (const secret of [name, owner?.id, owner?.name, owner?.email, digits, "abc-defg-hij"])
+    expect([secret, all.includes(secret ?? "none")]).toEqual([secret, false]);
 });
 
 test("whoever knows a meeting's id but not its secret can't use up its page's limits", async () => {

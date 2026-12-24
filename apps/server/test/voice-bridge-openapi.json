@@ -664,6 +664,11 @@
                 "maximum": 1000,
                 "description": "How many people are in besides the agent. Above the list: some of them aren't seen."
               },
+              "fresh": {
+                "type": "boolean",
+                "enum": [true],
+                "description": "No key here was ever another tile's, and a line with two voices in it has no `by`. Left out: this server takes nobody there for a member, whatever they say."
+              },
               "items": {
                 "type": "array",
                 "items": {
@@ -677,11 +682,6 @@
                     "name": {
                       "type": "string",
                       "maxLength": 80
-                    },
-                    "picture": {
-                      "type": "string",
-                      "maxLength": 500,
-                      "description": "The account's picture as the page loads it. Compared here and never kept."
                     },
                     "twice": {
                       "type": "boolean",

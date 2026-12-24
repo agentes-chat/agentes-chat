@@ -123,7 +123,7 @@ export async function vaultPersonOfRun(db: Executor, run: VaultRun): Promise<Vau
   const candidate = authority.personId ?? (webhook ? null : routineCreatorOf(authority));
   const mayAsk = toolPolicy(authority, { name: "request_secret", scope: "" }).action !== "refuse";
   const nobody = { personId: null, roleIds: [], manages: false, routineId, mayAsk };
-  if (!candidate || (authority.kind === "person" && authority.byName)) return nobody;
+  if (!candidate) return nobody;
   // One right hand answers everyone, and others read its reply in a channel: a person's own things and the team
   // items of their audience only in their own DM with it (ADR 0137).
   if (await rightHandAwayRun(db, run)) return authority.personId ? { ...nobody, awayFrom: authority.personId } : nobody;

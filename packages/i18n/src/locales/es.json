@@ -22372,6 +22372,7 @@
         "showingInMeeting": "Cambió lo que ve la reunión externa",
         "writingInMeeting": "Escribió en el chat de la reunión externa",
         "knowingInMeeting": "Aprendió quién es quién en la reunión externa",
+        "forgettingInMeetings": "Olvidó quién es la persona en las reuniones externas",
         "invitingToCall": "Invitó a alguien a la llamada",
         "settingCommitLine": "Ajustó la línea de los agentes en los commits",
         "sendingFeedback": "Pidió enviar comentarios",
@@ -22513,6 +22514,7 @@
       "showingInMeeting": "cambiando lo que ve la reunión externa",
       "writingInMeeting": "escribiendo en el chat de la reunión externa",
       "knowingInMeeting": "aprendiendo quién es quién en la reunión externa",
+      "forgettingInMeetings": "olvidando quién es la persona en las reuniones externas",
       "invitingToCall": "invitando a alguien a la llamada",
       "settingCommitLine": "ajustando la línea de los agentes en los commits",
       "sendingFeedback": "preparando comentarios",
@@ -27957,15 +27959,16 @@
       "notYours": "No puedo responderte: aquí solo respondo a algunas personas."
     },
     "meeting": {
-      "notShared": "Lo siento, aquí no puedo compartir ni hacer eso.",
-      "whoSpoke": "No pude ver quién habló. ¿Quién es? ¿Puedes repetirlo?",
-      "notSure": "Desde aquí no puedo confirmar que eres tú. Dime en la app que eres tú.",
+      "noCode": "Eso no puedo hacerlo aquí sin un código: pídeme uno en la app.",
+      "whoSpoke": "No pude ver quién habló. ¿Puedes repetirlo?",
+      "gotIt": "Listo, {{name}}.",
+      "code": "Allí eres \"{{name}}\". Di {{code}} tú mismo en la reunión, en los próximos dos minutos. No se lo des a nadie: quien lo diga allí recibe lo que recibes tú.",
+      "isYou": "En la reunión, \"{{name}}\" ahora eres tú. ¿No eres tú? Escribe \"olvídame en las reuniones\".",
       "needsYes": "Eso necesita tu sí en la app.",
       "failed": "No funcionó. El motivo está en la app.",
       "inApp": "Dejé la respuesta en la app.",
       "noChat": "El chat de esta reunión está cerrado para mí.",
-      "asks": "Lo que me pides en la reunión lo respondo aquí.",
-      "asksByName": "Alguien con tu nombre me está pidiendo cosas en una reunión. Respondo aquí. Si eres tú, dímelo."
+      "asks": "Lo que me pides en la reunión lo respondo aquí."
     },
     "outside": {
       "hello": "Hola, soy {{name}}, una IA, y vengo de parte de {{sender}}. Escucho esta reunión y le escribo un resumen a {{sender}}. Me quedo en silencio a menos que me llamen: digan «{{name}}» y pregunten. Para que me vaya, digan «{{name}}, sal de la reunión».",
@@ -28090,7 +28093,7 @@
     "joined_one": "{{count}} participante",
     "joined_many": "{{count}} participantes",
     "joined_other": "{{count}} participantes",
-    "outsiders": "De fuera: {{names}}",
+    "outsiders": "También estaban: {{names}}",
     "actionItems": "Próximos pasos",
     "decisions": "Decisiones",
     "summary": "Resumen",

@@ -62,7 +62,7 @@ export function callTranscriptTool(readable: (ctx: ToolContext) => Promise<{ cha
       if (lines.length === 0) return { content: "Nothing was heard in this call." };
       const text = lines
         .map((l) => {
-          const who = l.name ? `${l.name}${l.outside ? " (from outside)" : ""}` : l.speaker;
+          const who = l.name ? `${l.name}${l.outside ? " (not recognised)" : ""}` : l.speaker;
           return `[${clockOf(l.startMs / 1000)}] ${who}: ${markedLine(l)}`;
         })
         .join("\n");

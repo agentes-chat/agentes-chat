@@ -215,7 +215,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
    * The right hand in a person's DM reads what they may (ADR 0137 §13); anywhere else, the rule above, the agent's code
    * sessions everyone here also reads (ADR 0215 §19; never in a background run, whose work goes on to conversations
    * other people read) and the asker's own DM with this agent (`askerDm`). `own`: without that DM. Work heard apart
-   * from its conversation (`HeardApart`) reads nothing of it.
+   * from its conversation (`RunAuthority`) reads nothing of it.
    */
   const recallScope = async (ctx: ToolContext) => {
     const reader = await rightHandReader(ctx);
@@ -1264,8 +1264,7 @@ async function inSessionOrigin(ctx: ToolContext, origin: DescribedMessage) {
  * told it there is theirs to use in another agent's request for them.
  */
 async function dmWithRunPerson(ctx: ToolContext): Promise<string | null> {
-  const authority = ctx.runId ? await runAuthorityById(ctx.db, ctx.orgId, ctx.runId) : null;
-  const person = authority?.kind === "person" && !authority.byName ? authority.personId : null;
+  const person = ctx.runId ? (await runAuthorityById(ctx.db, ctx.orgId, ctx.runId)).personId : null;
   if (!person || !ctx.runId) return null;
   const dms = schema.channels;
   const [row] = await ctx.db
@@ -1867,7 +1866,7 @@ export async function retrieveForRun(
      * default, and never for a background run, whose work goes on (`hand_off`) to conversations other people read.
      */
     withSessions?: boolean;
-    /** Its answer is heard apart from `channelId` (`HeardApart`): nothing kept from there. */
+    /** Its answer is heard apart from `channelId` (`RunAuthority`): nothing kept from there. */
     heardApart?: boolean;
   },
 ): Promise<{ text: string; itemIds: string[]; matchedIds: string[] }> {

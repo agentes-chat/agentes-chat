@@ -347,34 +347,44 @@ Lodi answers 409 `meeting.off` and no tool is listed. Whoever sends it needs the
   that came in a forwarded or quoted message, or from text outsiders write, waits for one.
 - **Who is ours.** A meeting is one member of the call (`u:meet_<id>`) that sends sound and hears agents; the people in
   it are its tiles (`seat_people`, `call_meetings.people`), and a line names the one that was lit (`by`). This server
-  alone says who each is (`meeting-people.ts`): a member by what they told Lodi in the app, else by their Google picture,
-  else by their exact full name when no other tile has it. Anyone else, and a line nobody can place, is an outsider,
-  even with one member alone there: a line typed in the meeting's chat, or said by someone who left as it was heard,
-  comes with no tile. A name said aloud changes nothing. No permission of the page, and none of Lodi's sender, stands in for the
-  speaker's.
+  alone says who each is (`meeting-people.ts`). A name is no proof, typed, shown, said or written in the meeting's chat,
+  nor is an account's picture: anyone can have them. A name can only stop one (two of a name are nobody).
+- **The code.** A member writes in the app that it is them, with the name the meeting shows (`that_is_me_in_meeting`; the
+  name must be in their own words). `claimTile` finds the one tile of that name and writes them a code of four digits, in
+  their own conversation with the agent: the agent never sees it. Saying it from that tile is the proof (`sure: "app"`,
+  `MeetingProof`): one line wholly of that tile, begun within two minutes after the code was given, with those digits and
+  no others. Every digit said in the meeting meanwhile counts, whoever says it, and at the fourth the code is over, right
+  or wrong, so it can't be read in halves, repeated or tried twice. `proveByCode` is the only writer of a proof and runs
+  where lines come in, in the order they were said: an answer to a line travels another road, where a stranger's could
+  overtake it, so a code's line that gets there is met with silence (`isCodeLine`). `spokenDigits` reads digits for all of
+  it, figures or words, in every language of ours. Once proven, everyone there hears whose account it became, and the
+  member reads it in the app with the way back.
+- **How long it holds.** Until the tile leaves, changes its name or gets a second one of that name, or the member says so
+  (`forget_me_in_meetings`: that tile is then nobody's to the meeting's end). Nothing is kept for the next meeting. It
+  needs a voice service that never gives a tile's key again and leaves out `by` on a line two people spoke in (`fresh`
+  in its list): without its word nobody is recognised. On Teams, whose page puts who speaks in somebody else's place, it
+  also needs a page that draws everyone it counts.
 - **Each speaker's own rights.** A member gets there what they would in the app: they hear the workspace's own context
-  (`memberSystem`), and the conversation Lodi was sent from only when they read it. What they ask starts work as them, with
-  the lines said before it. When they don't read that conversation, or only a name says who they are, the work goes to
-  their own chat with Lodi, in a thread for that meeting (`askPlace`), and its run reads that thread alone
-  (`refs.apart`). With a name alone (`refs.byName`) what is only theirs stays out: their mailbox, their Vault, what they
-  connected for themselves (their own git account included), direct messages, what is remembered for them, their
-  reminders and devices, and the files, tasks and pages that are in a direct message, theirs or given to them by name
-  (`fileByNameSql`, `taskByNameSql`); and nothing is taught. What a role of theirs or a channel they read gives stays.
-  They say in the app which tile is theirs to have it (`that_is_me_in_meeting`), until that tile leaves.
-- **An outsider has nothing.** A line of theirs that asks for work, a screen, a file or a camera is refused with the
-  words to say (`refuseOutsider`) before anything is looked up, so the answer never tells whether there is any. Told to
-  nobody else, and no one is asked to allow it. A member's turn and an outsider's never share a process: one remembers
-  what it was told (`VoiceStanding`). What an outsider may hear is the first name of who sent Lodi, their language, and
-  the words and files named for that meeting (`outsideContext`).
+  (`memberPart`), and the conversation Lodi was sent from only when they read it. What they ask starts work as them, with
+  the lines said before it and the voice's own reading of the ask, both as other people's words: a stranger's may be in
+  them. When they don't read that conversation, the work goes to their own chat with Lodi, in a thread for that meeting
+  (`askPlace`), and its run reads that thread alone (`refs.apart`), since everyone there hears its answer.
+- **Everyone else has nothing.** A stranger, a colleague nothing proves yet and whoever has a colleague's name are treated
+  alike. A line of theirs that asks for work, a screen, a file or a camera is refused with the same words
+  (`refuseOutsider`) before anything is looked up, so the answer never tells whether there is any, nor whether that name
+  is one of ours. Nobody else is told, and no one is asked to allow it. A line with no tile (typed in the meeting's chat,
+  or said by someone who left as it was heard) is nobody's, even with one member alone there. A member's turn and
+  everyone else's never share a process: one remembers what it was told (`VoiceStanding`). What everyone may hear is the
+  first name of who sent Lodi, their language, and the words and files named for that meeting (`outsideContext`).
 - **Silent by default.** It comes in with its microphone and camera off, writes one line in the meeting's own chat
   (`call.outside.hello`, in the sender's language: an AI, who sent it, that it hears and sums up, how to call it and send
   it away) and speaks only when someone there calls it. Its camera goes on when a member there asks for it, or
   someone who watches turns it on from the call. Told to go (`agent_state` with
   `asked_to_leave`), it leaves the meeting, not only the call.
-- **What comes back.** The meeting hears the answer of work asked there, only while Lodi is in, and the conversation it
-  ran in keeps it. An answer that holds what only the member may see is not said (`inApp`), nor is what the work waits on,
+- **What comes back.** The meeting hears the answer of work asked there, only while Lodi is in and the tile of who asked
+  is still there and theirs, and the conversation it ran in keeps it. An answer that holds what only the member may see is not said (`inApp`), nor is what the work waits on,
   what stopped it or why it failed: that stays with who asked, where they asked from or in their own chat. An approval
-  waits there as any other. Words the sender types for Lodi to say there are said (`say_in_meeting`), and an agent working
+  waits there as any other: a yes said aloud is none. Words the sender types for Lodi to say there are said (`say_in_meeting`), and an agent working
   for someone there may write in the meeting's own chat (`write_in_meeting`), as itself.
 - **Invited on a calendar.** With `MEETING_CALENDAR_ADDRESS`, people also put Lodi on an event of their calendar
   (`meeting_invites`). The invitation only finds who to ask; what they answer on the card in their own chat with Lodi is the
@@ -401,7 +411,7 @@ Lodi answers 409 `meeting.off` and no tool is listed. Whoever sends it needs the
   right hand's is the one of the place it works in for who asked. The page is no person's view: it closes the moment
   anyone takes that control, from a call too.
 - **What is said there** stays in the transcript under the name of its tile, matched to the member it was
-  (`call_utterances.speaker_name`), and the recap names who was there from outside and is marked as outside content. An
+  (`call_utterances.speaker_name`), and the recap names who else was there and is marked as outside content. An
   agent working for someone who asked there reads that call's transcript (`read_call_transcript`), whichever conversation
   the work is in.
 - **Limits.** One Lodi a meeting, across workspaces (the voice service compares the link's `key`), three meetings at once

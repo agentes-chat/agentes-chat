@@ -23153,6 +23153,7 @@
         "showingInMeeting": "Zmienił to, co widzi spotkanie zewnętrzne",
         "writingInMeeting": "Napisał na czacie zewnętrznego spotkania",
         "knowingInMeeting": "Dowiedział się, kto jest kim na zewnętrznym spotkaniu",
+        "forgettingInMeetings": "Zapomniał, kim jest ta osoba na zewnętrznych spotkaniach",
         "invitingToCall": "Zaprosił kogoś do rozmowy",
         "settingCommitLine": "Dostosowano linię agentów w commitach",
         "sendingFeedback": "Poproszono o wysłanie opinii",
@@ -23294,6 +23295,7 @@
       "showingInMeeting": "zmienia to, co widzi spotkanie zewnętrzne",
       "writingInMeeting": "pisze na czacie zewnętrznego spotkania",
       "knowingInMeeting": "dowiaduje się, kto jest kim na zewnętrznym spotkaniu",
+      "forgettingInMeetings": "zapomina, kim jest ta osoba na zewnętrznych spotkaniach",
       "invitingToCall": "zaprasza kogoś do rozmowy",
       "settingCommitLine": "dostosowywanie linii agentów w commitach",
       "sendingFeedback": "przygotowywanie opinii",
@@ -28857,15 +28859,16 @@
       "notYours": "Nie mogę ci odpowiedzieć: odpowiadam tu tylko niektórym osobom."
     },
     "meeting": {
-      "notShared": "Przepraszam, nie mogę tu tego podać ani zrobić.",
-      "whoSpoke": "Nie wiem, kto to powiedział. Kto to był? Możesz powtórzyć?",
-      "notSure": "Stąd nie mogę potwierdzić, że to ty. Napisz mi w aplikacji, że to ty.",
+      "noCode": "Nie mogę tego tutaj zrobić bez kodu: poproś mnie o niego w aplikacji.",
+      "whoSpoke": "Nie wiem, kto to powiedział. Możesz powtórzyć?",
+      "gotIt": "Jasne, {{name}}.",
+      "code": "Tam jesteś jako „{{name}}”. Powiedz {{code}} na spotkaniu własnym głosem, w ciągu dwóch minut. Nie podawaj go nikomu: kto go tam powie, dostanie to, co ty.",
+      "isYou": "Na spotkaniu „{{name}}” to teraz ty. To nie ty? Napisz „zapomnij mnie na spotkaniach”.",
       "needsYes": "To wymaga twojej zgody w aplikacji.",
       "failed": "Nie udało się. Powód jest w aplikacji.",
       "inApp": "Odpowiedź jest w aplikacji.",
       "noChat": "Czat tego spotkania jest dla mnie zamknięty.",
-      "asks": "Na to, o co prosisz mnie na spotkaniu, odpowiadam tutaj.",
-      "asksByName": "Ktoś o twoim imieniu i nazwisku prosi mnie o różne rzeczy na spotkaniu. Odpowiadam tutaj. Jeśli to ty, daj mi znać."
+      "asks": "Na to, o co prosisz mnie na spotkaniu, odpowiadam tutaj."
     },
     "outside": {
       "hello": "Cześć, tu {{name}}, AI. Wysyła mnie {{sender}}. Słucham tego spotkania i piszę z niego podsumowanie, które dostanie {{sender}}. Nie odzywam się, chyba że mnie zawołacie: powiedzcie „{{name}}” i zapytajcie. Żeby mnie odesłać, powiedzcie „{{name}}, wyjdź ze spotkania”.",
@@ -28993,7 +28996,7 @@
     "joined_few": "{{count}} uczestników",
     "joined_many": "{{count}} uczestników",
     "joined_other": "{{count}} uczestnika",
-    "outsiders": "Spoza zespołu: {{names}}",
+    "outsiders": "Byli też: {{names}}",
     "actionItems": "Kolejne kroki",
     "decisions": "Decyzje",
     "summary": "Podsumowanie",

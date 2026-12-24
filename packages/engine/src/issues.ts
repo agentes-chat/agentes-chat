@@ -18,7 +18,7 @@ import { plainLine, plainLines } from "@agenteschat/ui/markdown";
 import { getAgent } from "./agents";
 import { audienceError, canTalkTo, speakerFor } from "./audience";
 import { recordAudit } from "./audit";
-import { heardByName, runAuthorityById, runPerson, UUID } from "./authority";
+import { runAuthorityById, runPerson, UUID } from "./authority";
 import { requireChannelAccess } from "./channels";
 import { traceHandOff } from "./consultations";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
@@ -63,14 +63,7 @@ import { routineCreatorReader } from "./right-hand";
 import { queueTaskCheck, queueTaskEnd, tellTaskEnd } from "./right-hand-follow";
 import { fireRoutineEvent } from "./routines";
 import { agentSearchChannels, enqueueIndex, registerDocumentBuilder } from "./search";
-import {
-  AUDIENCE_MAX,
-  type Audience,
-  admitTaskAgents,
-  fileConversationReaderSql,
-  taskByNameSql,
-  taskSeenSql,
-} from "./task-access";
+import { AUDIENCE_MAX, type Audience, admitTaskAgents, fileConversationReaderSql, taskSeenSql } from "./task-access";
 import {
   ensureTaskConversation,
   type TaskConversationRef,
@@ -468,20 +461,9 @@ async function runReader(db: Database, orgId: string, actor: AgentActor) {
   return creator && (await getMembership(db, creator, orgId)) ? creator : null;
 }
 
-/** Of `ids`, the tasks a run may open: all of them but where only a name puts a person behind it (`taskByNameSql`). */
-async function openByName(db: Database, actor: AgentActor, orgId: string, ids: string[]) {
-  if (!ids.length || !actor.runId || !(await heardByName(db, orgId, actor.runId))) return new Set(ids);
-  const rows = await db
-    .select({ id: issues.id })
-    .from(issues)
-    .where(and(inArray(issues.id, ids), taskByNameSql("issues", actor.runId)));
-  return new Set(rows.map((r) => r.id));
-}
-
 /** By id, an agent working for a person also reaches what that person reaches (ADR 0151). */
 export async function canSee(db: Database, actor: IssueActor, orgId: string, t: TaskRef) {
   if (actor.type === "person") return personSees(db, actor.userId, orgId, t);
-  if (t.id && !(await openByName(db, actor, orgId, [t.id])).has(t.id)) return false;
   if (await agentReaches(db, actor, orgId, t)) return true;
   const person = await runReader(db, orgId, actor);
   return person !== null && personSees(db, person, orgId, t);
@@ -1002,12 +984,7 @@ export async function createIssue(
     .map((text) => ({ id: Bun.randomUUIDv7(), text, done: false }));
   const [parent] = input.parentIssueId
     ? await db
-        .select({
-          id: issues.id,
-          channelId: issues.channelId,
-          restricted: issues.restricted,
-          audienceUserIds: issues.audienceUserIds,
-        })
+        .select({ channelId: issues.channelId, restricted: issues.restricted, audienceUserIds: issues.audienceUserIds })
         .from(issues)
         .where(and(eq(issues.id, input.parentIssueId), eq(issues.orgId, orgId)))
     : [];
@@ -1249,15 +1226,8 @@ export async function listIssues(
         rows.map((r) => r.id),
       )
     : new Set<string>();
-  const open = await openByName(
-    db,
-    actor,
-    orgId,
-    rows.map((r) => r.id),
-  );
   const visible: IssueRow[] = [];
-  for (const r of rows)
-    if (open.has(r.id) && (shared.has(r.id) || (await agentReaches(db, actor, orgId, r)))) visible.push(r);
+  for (const r of rows) if (shared.has(r.id) || (await agentReaches(db, actor, orgId, r))) visible.push(r);
   return views(db, visible);
 }
 

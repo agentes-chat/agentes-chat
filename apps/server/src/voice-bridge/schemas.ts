@@ -184,14 +184,15 @@ const SeatPeople = z
     total: z.number().int().min(0).max(1000).openapi({
       description: "How many people are in besides the agent. Above the list: some of them aren't seen.",
     }),
+    fresh: z.literal(true).optional().openapi({
+      description:
+        "No key here was ever another tile's, and a line with two voices in it has no `by`. Left out: this server takes nobody there for a member, whatever they say.",
+    }),
     items: z
       .array(
         z.object({
           key: Tile,
           name: TileName,
-          picture: z.string().max(500).optional().openapi({
-            description: "The account's picture as the page loads it. Compared here and never kept.",
-          }),
           twice: z.literal(true).optional().openapi({ description: "Another tile has the same name." }),
         }),
       )

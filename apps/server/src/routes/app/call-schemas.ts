@@ -324,7 +324,7 @@ export const CallRecapCard = z
       .array(z.object({ name: z.string().max(80) }))
       .max(100)
       .optional()
-      .openapi({ description: "People of an outside meeting who aren't of the workspace, by the name it showed." }),
+      .openapi({ description: "People of an outside meeting who aren't known to be of the workspace, by the name it showed." }),
   })
   .openapi("CallRecapCard");
 

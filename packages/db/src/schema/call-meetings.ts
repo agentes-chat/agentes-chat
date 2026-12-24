@@ -6,17 +6,35 @@ import { calls } from "./calls";
 import { artifacts } from "./storage";
 import { organizations } from "./tenancy";
 
+/** What says a tile is a member's, never its name. `app`: the code they got in the app was said from that tile. */
+export type MeetingProof = "app";
 /**
- * Someone the meeting's page shows, one per tile: `key` is the tile's own all meeting long, `userId` the member of the
- * workspace it was matched to (null: from outside) and `sure` what says so. `twice`: another tile has the same name.
+ * The code one member got in the app for one tile (`claimTile`), and where they asked: with which agent, in which of
+ * their own conversations. `heard`: how many digits were said in the meeting since. At four it is over, right or wrong.
+ */
+export type MeetingCode = {
+  digits: string;
+  userId: string;
+  at: string;
+  heard: number;
+  agentId: string;
+  channelId: string;
+  threadId: string | null;
+};
+/**
+ * Someone the meeting's page shows, one per tile: `key` is the tile's own all meeting long. `sure`: what says now that it
+ * is `userId`'s, a member of the workspace; null: nothing does, and `userId` is only who it was last, for the recap.
+ * `twice`: another tile has the same name. `nobodys`: a member said it isn't them, and it stays nobody's.
  */
 export type MeetingPerson = {
   key: string;
   name: string;
   userId: string | null;
-  sure: "app" | "picture" | "name" | null;
+  sure: MeetingProof | null;
   here: boolean;
   twice?: true;
+  code?: MeetingCode;
+  nobodys?: true;
 };
 /**
  * A file, or the screen of the agent `id`, that people in a meeting were shown; `by`: whose rights it is shown with; `at`:
@@ -80,10 +98,10 @@ export const callMeetings = pgTable(
      */
     mayShow: jsonb().$type<MeetingShowable[]>().notNull().default([]),
     /**
-     * Who the meeting's page shows, those who left too; `total`: how many it says are in. `askedWho`: Lodi asked who
-     * was speaking, and no line was told apart since. Null until the page says.
+     * Who the meeting's page shows, those who left too; `total`: how many it says are in. `fresh`: its voice service
+     * tells its tiles apart well enough to prove who one is. Null until the page says.
      */
-    people: jsonb().$type<{ total: number; items: MeetingPerson[]; askedWho?: true }>(),
+    people: jsonb().$type<{ total: number; fresh?: true; items: MeetingPerson[] }>(),
     /** No longer written. */
     asks: jsonb().$type<unknown[]>().notNull().default([]),
     /** No longer written. */

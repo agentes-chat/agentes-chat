@@ -436,13 +436,11 @@ type Listening = ReturnType<typeof listen>;
 
 /**
  * Whose words a process of an outside meeting may hold: one member's (`u:<id>`), who alone hears what it was told for
- * them, whoever only their name says is them (`n:<id>`), or everyone's (`room`). A CLI remembers its last answers with
- * all it was given, so no two of them share one.
+ * them, or everyone's (`room`). A CLI remembers its last answers with all it was given, so no two of them share one.
  */
-export type VoiceStanding = "room" | `u:${string}` | `n:${string}`;
+export type VoiceStanding = "room" | `u:${string}`;
 
-export const memberStanding = (speaker: { userId: string; sure: string }): VoiceStanding =>
-  `${speaker.sure === "name" ? "n" : "u"}:${speaker.userId}`;
+export const memberStanding = (speaker: { userId: string }): VoiceStanding => `u:${speaker.userId}`;
 
 const sessionOf = (callId: string, agentId: string, plan: BrainPlan, standing?: VoiceStanding) => ({
   id: brainSessionId(

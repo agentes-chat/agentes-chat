@@ -31,11 +31,11 @@ export interface ResolvedWikiLink {
 
 /**
  * Whether the person `userId` sees a wiki page, as a condition over `wiki_pages` (ADR 0023 addendum, ADR 0151): an open
- * page, or a restricted one they administer the workspace of, hold one of its audience roles or are named in (`named`
- * false leaves that last one out). `userId` may be a column, to ask it for every row of another table.
+ * page, or a restricted one they administer the workspace of, hold one of its audience roles or are named in. `userId`
+ * may be a column, to ask it for every row of another table.
  */
-export function wikiPageVisibleSql(userId: string | SQL, named = true) {
-  return sql<boolean>`(not ${wikiPages.restricted} ${named ? sql`or ${userId} = any(${wikiPages.audienceUserIds})` : sql``}
+export function wikiPageVisibleSql(userId: string | SQL) {
+  return sql<boolean>`(not ${wikiPages.restricted} or ${userId} = any(${wikiPages.audienceUserIds})
     or ${maySql(wikiPages.orgId, userId, "administrator")}
     or exists (select 1 from organization_member_roles vr
       where vr.org_id = ${wikiPages.orgId} and vr.user_id = ${userId} and vr.role_id = any(${wikiPages.audienceRoleIds})))`;
@@ -54,8 +54,6 @@ export interface WikiRun {
   agentId: string;
   /** Null when nobody is behind it: no limited page is read for nobody. */
   personId: string | null;
-  /** Only a name says it is that person (`HeardApart`): no page that is theirs by name. */
-  byName?: boolean;
   channelId: string | null;
 }
 
@@ -68,7 +66,7 @@ export interface WikiRun {
 export function wikiPageRunVisibleSql(run: WikiRun) {
   const parts = [
     wikiPageAgentVisibleSql(run.agentId),
-    run.personId ? wikiPageVisibleSql(run.personId, !run.byName) : sql`not ${wikiPages.restricted}`,
+    run.personId ? wikiPageVisibleSql(run.personId) : sql`not ${wikiPages.restricted}`,
   ];
   if (run.channelId) {
     const inChannel = eq(channelMembers.channelId, run.channelId);

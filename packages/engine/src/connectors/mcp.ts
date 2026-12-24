@@ -709,8 +709,7 @@ export function createConnectorToolSource(
     const url = new URL(connection.serverUrl);
     // Who the audit log's `tool.call` row says is behind the run; a call with no run has nobody.
     const authority = ctx.runId ? await runAuthorityById(ctx.db, ctx.orgId, ctx.runId) : null;
-    // Only a name on a meeting's page is no word of ours that it is them.
-    const user = authority?.kind === "person" && authority.byName ? null : (authority?.personId ?? null);
+    const user = authority?.personId ?? null;
     // Outside text feeds the run (`outsideText`): the server may hold such a call to less than its key allows.
     const fed = fromApp(authority)
       ? "app"

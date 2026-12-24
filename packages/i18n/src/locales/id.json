@@ -21130,6 +21130,7 @@
         "showingInMeeting": "Mengubah yang dilihat rapat luar",
         "writingInMeeting": "Menulis di obrolan rapat luar",
         "knowingInMeeting": "Mengenali siapa saja di rapat luar",
+        "forgettingInMeetings": "Melupakan siapa orang itu di rapat luar",
         "invitingToCall": "Mengundang seseorang ke panggilan",
         "settingCommitLine": "Menyesuaikan baris agen di commit",
         "sendingFeedback": "Meminta mengirim masukan",
@@ -21271,6 +21272,7 @@
       "showingInMeeting": "mengubah yang dilihat rapat luar",
       "writingInMeeting": "menulis di obrolan rapat luar",
       "knowingInMeeting": "mengenali siapa saja di rapat luar",
+      "forgettingInMeetings": "melupakan siapa orang itu di rapat luar",
       "invitingToCall": "mengundang seseorang ke panggilan",
       "settingCommitLine": "menyesuaikan baris agen di commit",
       "sendingFeedback": "menyiapkan masukan",
@@ -26563,15 +26565,16 @@
       "notYours": "Aku tidak bisa menjawabmu: di sini aku hanya menjawab orang tertentu."
     },
     "meeting": {
-      "notShared": "Maaf, itu tidak bisa saya bagikan atau lakukan di sini.",
-      "whoSpoke": "Saya tidak tahu siapa yang bicara tadi. Siapa ya? Bisa diulangi?",
-      "notSure": "Dari sini saya tidak bisa memastikan itu kamu. Beri tahu saya di aplikasi bahwa itu kamu.",
+      "noCode": "Saya tidak bisa melakukannya di sini tanpa kode: minta kodenya ke saya di aplikasi.",
+      "whoSpoke": "Saya tidak tahu siapa yang bicara tadi. Bisa diulangi?",
+      "gotIt": "Baik, {{name}}.",
+      "code": "Di sana kamu \"{{name}}\". Ucapkan sendiri {{code}} di rapat, dalam dua menit ke depan. Jangan berikan ke siapa pun: siapa pun yang mengucapkannya di sana mendapat apa yang kamu dapat.",
+      "isYou": "Di rapat, \"{{name}}\" sekarang adalah kamu. Bukan kamu? Tulis \"lupakan saya di rapat\".",
       "needsYes": "Itu perlu persetujuanmu di aplikasi.",
       "failed": "Itu tidak berhasil. Alasannya ada di aplikasi.",
       "inApp": "Jawabannya saya taruh di aplikasi.",
       "noChat": "Chat rapat ini tertutup untuk saya.",
-      "asks": "Yang kamu minta di rapat saya jawab di sini.",
-      "asksByName": "Seseorang dengan namamu meminta sesuatu kepada saya di rapat. Saya jawab di sini. Kalau itu kamu, beri tahu saya."
+      "asks": "Yang kamu minta di rapat saya jawab di sini."
     },
     "outside": {
       "hello": "Halo, saya {{name}}, sebuah AI, hadir untuk {{sender}}. Saya mendengarkan rapat ini dan menulis ringkasannya untuk {{sender}}. Saya diam kecuali dipanggil: sebut \"{{name}}\" lalu bertanya. Agar saya pergi, katakan \"{{name}}, keluar dari rapat\".",
@@ -26690,7 +26693,7 @@
     "minutes_other": "{{count}} menit",
     "seconds_other": "{{count}} detik",
     "joined_other": "{{count}} peserta",
-    "outsiders": "Dari luar: {{names}}",
+    "outsiders": "Juga hadir: {{names}}",
     "actionItems": "Tindak lanjut",
     "decisions": "Keputusan",
     "summary": "Ringkasan",

@@ -20,8 +20,8 @@ const { agentRuns, channels, codeSessions, users } = schema;
  *   (`open_pull_request`, `githubCallAuth`).
  *
  * Their token stays on the server, as the workspace's does: the agent's computer gets a name and an address. A run
- * nobody asked for (a routine, a check that woke the agent), or that only a name says who asked for, another
- * conversation, another repository, a person who left or who connected no account: the workspace's connection, as before. In a session with several people it
+ * nobody asked for (a routine, a check that woke the agent), another conversation, another repository, a person who
+ * left or who connected no account: the workspace's connection, as before. In a session with several people it
  * follows who asked that turn, so nobody acts as someone else.
  */
 export interface PersonAccount {
@@ -66,9 +66,7 @@ export async function personAccountOfRun(
     const ref = run && isHostedRepo(run.repo) ? parseRepoRef(run.repo) : null;
     if (!run || !ref) return null;
     const authority = await runAuthorityById(db, orgId, runId);
-    return authority.kind === "person" && !authority.byName
-      ? { personId: authority.personId, repo: run.repo, host: ref.host }
-      : null;
+    return authority.kind === "person" ? { personId: authority.personId, repo: run.repo, host: ref.host } : null;
   });
   if (!who) return null;
   // Read when asked: the machine hub and the sandbox load this file, and these load them.

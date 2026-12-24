@@ -7,7 +7,7 @@ import { agentsByHandle, currentHandles, getAgentCached } from "./agents";
 import { decidesAgentApprovals } from "./approval-rules";
 import { cancelAheadApproval, cancelableAhead } from "./approvals";
 import { canTalkTo, NO_OWNER, OWNER_COLUMNS, speakerFor } from "./audience";
-import { heardByName, runAuthorityById } from "./authority";
+import { runAuthorityById } from "./authority";
 import { ASK_CHOICES_TOOL, someoneAnswers } from "./blocks";
 import { channelNameIs, typedChannelName } from "./channels";
 import { cardPlace } from "./consultations";
@@ -1232,7 +1232,6 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
         try {
           const requester = await requesterOf(ctx);
           if (!requester) return noRequester;
-          if (await relayedRequest(ctx)) return relayedRefusal();
           const id = str(input.id);
           // The right hand deletes or runs any agent's routine the person may manage (checked as them).
           const own = await ownRoutine(ctx, id, isRightHand(await getAgentCached(ctx.db, ctx.orgId, ctx.agentId)));
@@ -1291,7 +1290,6 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
         try {
           const requester = await requesterOf(ctx);
           if (!requester) return noRequester;
-          if (await heardByName(ctx.db, ctx.orgId, ctx.runId)) return relayedRefusal();
           const list = await listReminders(ctx.db, requester, ctx.orgId);
           if (list.length === 0) return { content: "No pending reminders." };
           return { content: list.map((r) => `${r.id} — ${r.description}: ${r.message}`).join("\n") };
@@ -1314,7 +1312,6 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
         try {
           const requester = await requesterOf(ctx);
           if (!requester) return noRequester;
-          if (await heardByName(ctx.db, ctx.orgId, ctx.runId)) return relayedRefusal();
           const r = await cancelReminder(routineDeps(ctx), requester, ctx.orgId, str(input.id));
           return { content: `Cancelled the reminder for ${r.description}: ${r.message}` };
         } catch (error) {

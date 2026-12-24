@@ -23546,6 +23546,7 @@ export const en = {
         showingInMeeting: "Changed what the outside meeting sees",
         writingInMeeting: "Wrote in the outside meeting's chat",
         knowingInMeeting: "Learned who is who in the outside meeting",
+        forgettingInMeetings: "Forgot who they are in outside meetings",
         invitingToCall: "Called someone into the call",
         settingCommitLine: "Adjusted the agents' line on commits",
         sendingFeedback: "Asked to send feedback",
@@ -23688,6 +23689,7 @@ export const en = {
       showingInMeeting: "changing what the outside meeting sees",
       writingInMeeting: "writing in the outside meeting's chat",
       knowingInMeeting: "learning who is who in the outside meeting",
+      forgettingInMeetings: "forgetting who they are in outside meetings",
       invitingToCall: "calling someone into the call",
       settingCommitLine: "adjusting the agents' line on commits",
       sendingFeedback: "preparing feedback",
@@ -29674,11 +29676,15 @@ export const en = {
     },
     /** What Lodi says out loud in a meeting held elsewhere, one short sentence each: people from outside hear it. */
     meeting: {
-      /** To someone who isn't of the workspace, or whatever isn't for them. Never says there is something to hide. */
-      notShared: "Sorry, I can't share or do that here.",
-      whoSpoke: "I couldn't tell who said that. Who is it, and can you say it again?",
-      /** The same again: a name said out loud proves nothing. */
-      notSure: "I can't confirm it's you from here. Tell me in the app that it's you.",
+      /** To anyone Lodi doesn't know there, a colleague or a stranger: the same words, so nobody learns which they are. */
+      noCode: "I can't do that here without a code: ask me for one in the app.",
+      whoSpoke: "I couldn't tell who said that. Can you say it again?",
+      /** Said there once the code was: everyone hears whose account that person now speaks as. `name`: their first name. */
+      gotIt: "Got it, {{name}}.",
+      /** Written in the app, for one person alone. `name`: what the meeting shows for them; `code`: four digits. */
+      code: `You're "{{name}}" there. Say {{code}} in the meeting yourself, in the next two minutes. Give it to nobody: whoever says it there gets what you get.`,
+      /** Written in the app as the code is said there. The words in quotes are what they would write to Lodi. */
+      isYou: `In the meeting, "{{name}}" is you now. Not you? Write "forget me in meetings".`,
       /** What they asked for waits for their approval. */
       needsYes: "That needs your yes in the app.",
       failed: "That didn't work. The reason is in the app.",
@@ -29687,8 +29693,6 @@ export const en = {
       noChat: "This meeting's chat is closed to me.",
       /** Written in the app, over the answers to what a member asks Lodi in a meeting someone else sent it to. */
       asks: "What you ask me in the meeting, I answer here.",
-      /** The same when only the name on the meeting's page says it is them. */
-      asksByName: "Someone with your name is asking me things in a meeting. I answer here. If it's you, tell me.",
     },
     /** Written once by the agent in the chat of a meeting held elsewhere, as it is let in; people from outside read it. */
     outside: {
@@ -29856,8 +29860,8 @@ export const en = {
     seconds_other: "{{count}} seconds",
     joined_one: "{{count}} joined",
     joined_other: "{{count}} joined",
-    /** Of an outside meeting: its people who aren't of the workspace, by the names it showed. */
-    outsiders: "From outside: {{names}}",
+    /** Of an outside meeting, by the names it showed: the people nobody recognised, guests or colleagues who never said who they are. */
+    outsiders: "Also there: {{names}}",
     actionItems: "Action items",
     decisions: "Decisions",
     summary: "Summary",

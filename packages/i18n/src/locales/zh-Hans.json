@@ -21150,6 +21150,7 @@
         "showingInMeeting": "更改了外部会议看到的内容",
         "writingInMeeting": "在外部会议的聊天中发了消息",
         "knowingInMeeting": "弄清了外部会议中谁是谁",
+        "forgettingInMeetings": "忘记了此人在外部会议中的身份",
         "invitingToCall": "邀请他人加入了通话",
         "settingCommitLine": "调整了提交中的智能体署名行",
         "sendingFeedback": "请求发送反馈",
@@ -21291,6 +21292,7 @@
       "showingInMeeting": "正在更改外部会议看到的内容",
       "writingInMeeting": "正在外部会议的聊天中发消息",
       "knowingInMeeting": "正在弄清外部会议中谁是谁",
+      "forgettingInMeetings": "正在忘记此人在外部会议中的身份",
       "invitingToCall": "正在邀请他人加入通话",
       "settingCommitLine": "调整提交中的智能体署名行",
       "sendingFeedback": "准备反馈",
@@ -26644,15 +26646,16 @@
       "notYours": "我无法回答你：我在这里只回复部分成员。"
     },
     "meeting": {
-      "notShared": "抱歉，这件事我在这里不能透露，也不能处理。",
-      "whoSpoke": "我没听出是谁说的。请问是哪位？可以再说一遍吗？",
-      "notSure": "我在这里无法确认是你本人。请在应用里告诉我是你。",
+      "noCode": "没有验证码，我在这里做不了这件事：请在应用里向我要一个。",
+      "whoSpoke": "我没听出是谁说的。可以再说一遍吗？",
+      "gotIt": "好的，{{name}}。",
+      "code": "你在会议里是“{{name}}”。请在两分钟内亲自在会议里说出 {{code}}。不要告诉任何人：谁在会议里说出它，谁就能得到你能得到的一切。",
+      "isYou": "会议里的“{{name}}”现在就是你。不是你？请写“在会议里忘掉我”。",
       "needsYes": "这需要你在应用里同意。",
       "failed": "没有成功。原因在应用里。",
       "inApp": "我把答案留在应用里了。",
       "noChat": "这场会议的聊天对我关闭了。",
-      "asks": "你在会议里问我的，我在这里回答。",
-      "asksByName": "有个和你同名的人正在会议里向我提要求。我在这里回答。如果是你，请告诉我。"
+      "asks": "你在会议里问我的，我在这里回答。"
     },
     "outside": {
       "hello": "大家好，我是 AI {{name}}，应 {{sender}} 的请求来参加。我会听这场会议，并为 {{sender}} 写一份总结。除非有人叫我，否则我不会说话：说“{{name}}”，然后提问。要让我离开，请说“{{name}}，离开会议”。",
@@ -26771,7 +26774,7 @@
     "minutes_other": "{{count}} 分钟",
     "seconds_other": "{{count}} 秒",
     "joined_other": "{{count}} 人参加",
-    "outsiders": "外部人员：{{names}}",
+    "outsiders": "其他在场的人：{{names}}",
     "actionItems": "待办事项",
     "decisions": "决定",
     "summary": "摘要",

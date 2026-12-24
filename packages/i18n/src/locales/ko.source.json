@@ -53280,6 +53280,9 @@
   "chat.work.step.knowingInMeeting": {
     "value": "Learned who is who in the outside meeting"
   },
+  "chat.work.step.forgettingInMeetings": {
+    "value": "Forgot who they are in outside meetings"
+  },
   "chat.work.step.invitingToCall": {
     "value": "Called someone into the call"
   },
@@ -53693,6 +53696,9 @@
   },
   "chat.activity.knowingInMeeting": {
     "value": "learning who is who in the outside meeting"
+  },
+  "chat.activity.forgettingInMeetings": {
+    "value": "forgetting who they are in outside meetings"
   },
   "chat.activity.invitingToCall": {
     "value": "calling someone into the call"
@@ -66270,14 +66276,20 @@
   "call.aiSay.notYours": {
     "value": "I can't answer you: I only answer some people here."
   },
-  "call.meeting.notShared": {
-    "value": "Sorry, I can't share or do that here."
+  "call.meeting.noCode": {
+    "value": "I can't do that here without a code: ask me for one in the app."
   },
   "call.meeting.whoSpoke": {
-    "value": "I couldn't tell who said that. Who is it, and can you say it again?"
+    "value": "I couldn't tell who said that. Can you say it again?"
   },
-  "call.meeting.notSure": {
-    "value": "I can't confirm it's you from here. Tell me in the app that it's you."
+  "call.meeting.gotIt": {
+    "value": "Got it, {{name}}."
+  },
+  "call.meeting.code": {
+    "value": "You're \"{{name}}\" there. Say {{code}} in the meeting yourself, in the next two minutes. Give it to nobody: whoever says it there gets what you get."
+  },
+  "call.meeting.isYou": {
+    "value": "In the meeting, \"{{name}}\" is you now. Not you? Write \"forget me in meetings\"."
   },
   "call.meeting.needsYes": {
     "value": "That needs your yes in the app."
@@ -66293,9 +66305,6 @@
   },
   "call.meeting.asks": {
     "value": "What you ask me in the meeting, I answer here."
-  },
-  "call.meeting.asksByName": {
-    "value": "Someone with your name is asking me things in a meeting. I answer here. If it's you, tell me."
   },
   "call.outside.hello": {
     "value": "Hi, I'm {{name}}, an AI, here for {{sender}}. I hear this meeting and write {{sender}} a summary of it. I stay quiet unless you call me: say \"{{name}}\" and ask. To send me away, say \"{{name}}, leave the meeting\"."
@@ -66586,7 +66595,7 @@
     }
   },
   "callRecap.outsiders": {
-    "value": "From outside: {{names}}"
+    "value": "Also there: {{names}}"
   },
   "callRecap.actionItems": {
     "value": "Action items"

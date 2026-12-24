@@ -33,6 +33,7 @@ import {
   grantScopes,
   guestMediaStep,
   insertMessage,
+  keepMeetingPeople,
   inviteAgent,
   invitePerson,
   leaveCall,
@@ -48,7 +49,6 @@ import {
   meetingMediaList,
   meetingPlatforms,
   meetingSession,
-  meetPeople,
   openDm,
   outsideContext,
   postCallRecap,
@@ -963,16 +963,14 @@ test("told to go by someone in the meeting, it leaves the meeting too, and no ot
   expect(await callState(m.callId)).toBe("ended");
 });
 
-const OWNER_PICTURE = "https://lh3.googleusercontent.com/a/owner-face";
-/** The owner in the meeting under the picture of their Google account, and an ask of theirs to Lodi there. */
+/** The owner recognised in the meeting, and an ask of theirs to Lodi there. */
 const ownerIn = async (m: CallMeetingCard) => {
-  await f.db
-    .update(schema.users)
-    .set({ image: `${OWNER_PICTURE}=s96-c` })
-    .where(eq(schema.users.id, f.owner.id));
   await f.db.update(schema.callParticipants).set({ state: "in" }).where(eq(schema.callParticipants.callId, m.callId));
-  const items = [{ key: "p1", name: "Owner", picture: `${OWNER_PICTURE}=s192` }];
-  await meetPeople(deps, { type: "seat_people", callId: m.callId, seatId: m.meetingId, total: 1, items });
+  const items = [{ key: "p1", name: "Owner", userId: f.owner.id, sure: "app" as const, here: true }];
+  await f.db
+    .update(schema.callMeetings)
+    .set({ people: { total: 1, fresh: true, items } })
+    .where(eq(schema.callMeetings.id, m.meetingId));
   const at = { callId: m.callId, agentId: lodi, speaker: `u:meet_${m.meetingId}`, by: "p1" };
   return (text: string) => voiceHandoff(deps, { ...at, text });
 };
@@ -1002,7 +1000,7 @@ test("the meeting hears an answer, or in one sentence that the rest is in the ap
     });
   await end("done", "Too soon.");
   await seat(m, "in");
-  await f.db.update(schema.callParticipants).set({ state: "in" }).where(eq(schema.callParticipants.callId, m.callId));
+  await ownerIn(m);
   // Nothing is said, and the voice service hears that the work is over.
   await end("canceled");
   expect(voice.said.splice(0).map((x) => x.text)).toEqual([""]);
@@ -1304,7 +1302,7 @@ test("the talker there knows nothing of the workspace's own work: no step, no li
     body: "We can go down to 30",
   });
   const items = ["Owner", "Rui Dias"].map((name, i) => ({ key: `p${i + 1}`, name }));
-  await meetPeople(deps, { type: "seat_people", callId: m.callId, seatId: m.meetingId, total: 2, items });
+  await keepMeetingPeople(deps, { type: "seat_people", callId: m.callId, seatId: m.meetingId, total: 2, items });
   const heard: boolean[] = [];
   await voiceReply(
     deps,
@@ -1321,7 +1319,7 @@ test("the talker there knows nothing of the workspace's own work: no step, no li
   );
   const notes = f.provider.calls.at(-1)?.request.messages.at(-1)?.content.at(-1);
   const told = expect.stringMatching(
-    /^This line is from "Rui Dias", who is not of your workspace\.[^\n]*\n\n# Now\n[^\n]*$/,
+    /^This line is from "Rui Dias", and nothing proves who that is[^\n]*\n\n# Now\n[^\n]*$/,
   );
   expect(notes).toMatchObject({ type: "text", text: told });
   expect(heard).not.toContain(true);

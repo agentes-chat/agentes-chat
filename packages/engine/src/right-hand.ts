@@ -16,7 +16,7 @@ import { ForbiddenError } from "./errors";
 import type { ModelGateway } from "./gateway";
 import type { MachineStatus } from "./machine-hub";
 import type { NoAiCardReason } from "./no-ai";
-import { callAuthority, personBehindCall } from "./requester";
+import { personBehindCall } from "./requester";
 import type { RoutineBrief } from "./routine-brief";
 import { runnerUpdateWay } from "./runner-update";
 import { type AgentRun, isCliFailure } from "./runs";
@@ -301,17 +301,14 @@ export async function scrubRightHandReply(
  * Who a run of the right hand reads for (ADR 0137 §13): the person behind it, in their own DM with it. A routine's own
  * run reads for its creator where only they read what it says (`readByCreatorAlone`): only they set what it does
  * (`updateRoutine`), unless a webhook's calls feed it (`fedByWebhook`). Null anywhere else, since others read a reply in
- * a channel, for who only a name says is them (`HeardApart`), and for any other agent.
+ * a channel, and for any other agent.
  */
 export async function rightHandReader(
   ctx: Pick<ToolContext, "orgId" | "agentId" | "channelId" | "runId" | "triggerMessageId"> & { db: Executor },
 ): Promise<string | null> {
   if (!(await isRightHandId(ctx.db, ctx.orgId, ctx.agentId))) return null;
-  const asked = await callAuthority(ctx);
-  if (asked) {
-    const alone = !asked.byName && (await readsAlone(ctx.db, ctx.channelId, asked.personId, ctx.agentId));
-    return alone ? asked.personId : null;
-  }
+  const behind = await personBehindCall(ctx);
+  if (behind) return (await readsAlone(ctx.db, ctx.channelId, behind, ctx.agentId)) ? behind : null;
   const authority = ctx.runId ? await runAuthorityById(ctx.db, ctx.orgId, ctx.runId) : null;
   const creator = authority && !fedByWebhook(authority) ? accountablePerson(authority) : null;
   if (!creator) return null;

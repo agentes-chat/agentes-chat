@@ -3,7 +3,6 @@ import { appLocale } from "@agenteschat/i18n/locale";
 import {
   accountablePerson,
   fedByRoutine,
-  type HeardApart,
   messageRoot,
   personOfMessage,
   type RunAuthority,
@@ -61,7 +60,7 @@ export const relayedRefusal = () => ({
 /** `personBehindCall` with how their request came. */
 export async function callAuthority(
   ctx: Pick<ToolContext, "orgId" | "runId" | "triggerMessageId"> & { db: Executor },
-): Promise<({ personId: string; relayed?: true } & HeardApart) | null> {
+): Promise<{ personId: string; relayed?: true; apart?: true } | null> {
   const [run] = ctx.runId
     ? await ctx.db
         .select({
@@ -229,8 +228,7 @@ export const wikiPersonOf = (authority: RunAuthority): string | null =>
 export async function wikiActorOfCall(
   ctx: Pick<ToolContext, "orgId" | "runId" | "triggerMessageId" | "agentId" | "channelId"> & { db: Executor },
 ): Promise<WikiActor> {
-  const asked = await callAuthority(ctx);
-  const requestedByUserId = asked?.personId ?? (await routineCreatorOfCall(ctx));
-  const byName = asked?.byName === true;
-  return { type: "agent", agentId: ctx.agentId, requestedByUserId, byName, channelId: ctx.channelId };
+  const person = await personBehindCall(ctx);
+  const requestedByUserId = person ?? (await routineCreatorOfCall(ctx));
+  return { type: "agent", agentId: ctx.agentId, requestedByUserId, channelId: ctx.channelId };
 }

@@ -24,7 +24,7 @@ const { calls, callMeetings, callParticipants, callUtterances, channels, agents,
 export const RECAP_MIN_WORDS = 40;
 /** A question and its answer: below this, an exchange with an agent is a greeting. */
 const ANSWERED_MIN_WORDS = 8;
-/** People from outside a card names, of a meeting that says hundreds came. */
+/** People nobody recognised a card names, of a meeting that says hundreds came. */
 const OUTSIDERS = 100;
 /** About three hours of talk, and what a model with room for 128,000 tokens can still read with its answer. */
 const TRANSCRIPT_CHARS = 200_000;
@@ -47,11 +47,11 @@ export interface RecapDeps {
 }
 
 const RECAP_SYSTEM = `You write the recap of a call between people and AI agents, from its transcript.
-Each line of the transcript is "[m:ss] <speaker id> <name>: <words>"; a person's id starts with "u", an agent's with "a", that of someone from outside the workspace with "g". A line that ends in "[cut off]" or "—" was cut off there by someone talking over it: what comes before was heard. "[raised a hand]" and "[lowered the hand]" are someone's raised hand, no words.
+Each line of the transcript is "[m:ss] <speaker id> <name>: <words>"; a person's id starts with "u", an agent's with "a", that of someone in a meeting held elsewhere whom nothing says is of the workspace with "g". A line that ends in "[cut off]" or "—" was cut off there by someone talking over it: what comes before was heard. "[raised a hand]" and "[lowered the hand]" are someone's raised hand, no words.
 The lines come from speech recognition, which mishears names: a word that sounds like one of the names and products listed before the transcript is that one, written as listed.
 Answer in the language most of the call was spoken in.
 Every action item, decision and section has "at": the time in brackets of the transcript line it comes from, copied as it is there ("4:05"). One that no line says is left out.
-- actionItems: every distinct problem, request, idea to build and to-do raised in the call, each its own item even when nobody took it, at most ${RECAP_ITEMS}, each one short and concrete. It says what its line says and no more: never a cause, a failure or a figure nobody spoke of. Something praised, or said to work, is no problem and no item. Two mentions of the same thing are one item. Something said and then taken back ("actually, leave it", "não, esquece"), and something said as a joke, is no item and no decision: read on for how it ended. What someone asked an agent and it answered or did during the call is no item. owner is the speaker id ("u1", "a2") of who said they would do it or agreed when asked, else null: null too for someone from outside, whose name the item's text then says, and when the call says the people in it won't act on it themselves (feedback or reports for someone else). due is a date (YYYY-MM-DD) only when one was said ("Friday" is the first one after the call's date), else null.
+- actionItems: every distinct problem, request, idea to build and to-do raised in the call, each its own item even when nobody took it, at most ${RECAP_ITEMS}, each one short and concrete. It says what its line says and no more: never a cause, a failure or a figure nobody spoke of. Something praised, or said to work, is no problem and no item. Two mentions of the same thing are one item. Something said and then taken back ("actually, leave it", "não, esquece"), and something said as a joke, is no item and no decision: read on for how it ended. What someone asked an agent and it answered or did during the call is no item. owner is the speaker id ("u1", "a2") of who said they would do it or agreed when asked, else null: null too for one whose id starts with "g", whose name the item's text then says, and when the call says the people in it won't act on it themselves (feedback or reports for someone else). due is a date (YYYY-MM-DD) only when one was said ("Friday" is the first one after the call's date), else null.
 - decisions: what was decided, at most 10, each text one line.
 - sections: the call's parts in order, at most 8, each with a short title and two or three sentences; its at is the line where it starts.
 Write people's names as the lines have them, and never decide who a line with no name is from.
@@ -332,7 +332,7 @@ export async function postCallRecap(deps: RecapDeps, callId: string): Promise<st
       const who =
         l.speaker !== guest || l.userId
           ? speakers.get(l.userId ? `u:${l.userId}` : l.speaker)
-          : // Not in the roster, so nothing in the recap is ever theirs: they aren't of the workspace.
+          : // Not in the roster, so nothing in the recap is ever theirs: nothing says they are of the workspace.
             { short: `g${strangers.indexOf(l.speakerName ?? "") + 1}`, name: l.speakerName ?? MEETING_NAME };
       return `[${clockOf(l.startMs / 1000)}] ${who?.short ?? "?"} ${who?.name ?? ""}: ${markedLine(l)}`;
     }),
@@ -522,7 +522,7 @@ export async function makeRecapTasks(
   return card;
 }
 
-/** The people from outside a meeting showed, by name alone: they have no account here. */
+/** The people a meeting showed that nothing proved to be the workspace's, by name alone. */
 async function outsiderNames(db: Database, call: Pick<typeof calls.$inferSelect, "id" | "orgId">) {
   const [row] = await db
     .select({ people: callMeetings.people })

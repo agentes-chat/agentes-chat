@@ -3449,14 +3449,10 @@ async function executeRunInner(
           (trigger?.authorUserId && !run.background
             ? Promise.resolve({ personId: trigger.authorUserId, heardApart: false })
             : authority()
-                .then((a) => {
-                  const person = a.kind === "person" ? a : null;
-                  const none = fedByWebhook(a) || person?.byName;
-                  return {
-                    personId: none ? null : (trigger?.authorUserId ?? a.personId),
-                    heardApart: Boolean(person?.apart),
-                  };
-                })
+                .then((a) => ({
+                  personId: fedByWebhook(a) ? null : (trigger?.authorUserId ?? a.personId),
+                  heardApart: a.kind === "person" && a.apart === true,
+                }))
                 // Nobody can be told: nothing of the conversation's either.
                 .catch(() => ({ personId: null, heardApart: true }))
           )
@@ -3491,16 +3487,12 @@ async function executeRunInner(
               // The full listing tool loads on demand. Its grant still controls the titles in the prompt.
               withIndex: granted.some((t) => t.name === "list_wiki_pages" && !t.connectionId),
               queryEmbedding,
-              reader: async () => {
-                const a = await authority();
-                return {
-                  type: "agent",
-                  agentId: agent.id,
-                  requestedByUserId: wikiPersonOf(a),
-                  byName: a.kind === "person" && a.byName === true,
-                  channelId: run.channelId,
-                };
-              },
+              reader: async () => ({
+                type: "agent",
+                agentId: agent.id,
+                requestedByUserId: wikiPersonOf(await authority()),
+                channelId: run.channelId,
+              }),
             },
           ).catch(() => ({ text: "", pageIds: [] as string[], held: false }))
         : Promise.resolve({ text: "", pageIds: [] as string[], held: false }),
