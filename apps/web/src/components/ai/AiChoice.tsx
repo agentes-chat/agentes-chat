@@ -323,6 +323,7 @@ export function AiChoiceFields({
   onManage,
   onAgain,
   extra = [],
+  accountNote,
   open = false,
   disabled = false,
   className,
@@ -344,6 +345,8 @@ export function AiChoiceFields({
   onAgain?: (row: AiChoiceRow) => void;
   /** Ways to think the accounts don't list, each in its group (`AiChoiceExtra`). */
   extra?: readonly AiChoiceExtra[];
+  /** Under Conta: what stops the account in use, with its way out. */
+  accountNote?: ReactNode;
   /** The Conta list opens shown (a link that leads to the choice). */
   open?: boolean;
   disabled?: boolean;
@@ -504,6 +507,7 @@ export function AiChoiceFields({
           />
         </Field>
       )}
+      {accountNote}
       {(showModel || showEffort) && (
         <div className={cx("aa-pair", !(showModel && showEffort) && "aa-pair--one")}>
           {showModel && (
