@@ -230,8 +230,8 @@ describe("/mcp", () => {
     expect((await t.db.select().from(schema.agents).where(eq(schema.agents.id, agentId)))[0]?.role).not.toBe("Changed");
 
     const threadId = await conversation(agentId);
-    for (const args of [{ emails: "all" }, { email_thread: threadId }]) {
-      const res = await call("read_agent", { agent: "@dev", ...args });
+    for (const email of ["all", threadId]) {
+      const res = await call("read_agent", { agent: "@dev", email });
       const [head, ...rest] = said(res).split(/BEGIN MESSAGE/);
       // The address, the subject and the text are all a stranger's.
       for (const word of ["Order 7", "rui@example.com", "Where is my order?"]) {
@@ -259,8 +259,8 @@ describe("/mcp", () => {
     const app = await connectApp(t, bia, orgId, MANAGE);
     const call = (name: string, args: Record<string, unknown>) => callTool(t, app.access, name, args);
     for (const [name, args] of [
-      ["read_agent", { agent: "@dev", emails: "all" }],
-      ["read_agent", { agent: "@dev", email_thread: threadId }],
+      ["read_agent", { agent: "@dev", email: "all" }],
+      ["read_agent", { agent: "@dev", email: threadId }],
       ["update_agent", { agent: "@dev", email: false }],
       ["workspace_admin", { action: "email_settings", fields: { new_agents: false } }],
     ] as const) {

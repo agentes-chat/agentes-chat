@@ -50,6 +50,7 @@ import {
   setAgentAudience,
 } from "../audience";
 import { recordAudit } from "../audit";
+import { UUID } from "../authority";
 import { autonomySettings } from "../autonomy-settings";
 import { BRAIN_KINDS, getAgentBrain, setAgentBrain } from "../brain-settings";
 import { setAgentBrowserProfile } from "../browser/profiles";
@@ -286,13 +287,12 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
       scope: "read",
       title: "Read an agent's settings",
       description:
-        "An agent's settings as its page shows them to this person; instructions, with the instructions_version update_agent_instructions checks, to who sees its details. memory: true adds its memory. emails lists its email threads, email_thread reads one: to who edits it.",
+        "An agent's settings as its page shows them to this person; instructions, with the instructions_version update_agent_instructions checks, to who sees its details. memory: true adds its memory. email: all, waiting or held lists its email, a thread's id reads one.",
       input: z
         .object({
           agent: AGENT_REF,
           memory: z.boolean().optional(),
-          emails: z.enum(AGENT_EMAIL_FILTERS).optional(),
-          email_thread: ID.optional(),
+          email: text(64, 1).optional(),
           limit: int(1, 50).optional(),
           cursor: text(200).optional(),
         })
@@ -312,13 +312,15 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
       ]);
       if (hidesAgentPage(a, p.userId, viewer)) throw new NotFoundError("Agent not found");
       // Asked for by itself, and refused as its route refuses it.
-      if (args.email_thread !== undefined) {
-        const thread = await readAgentEmailThread(deps.db, p.userId, p.orgId, id, args.email_thread);
+      const filter = AGENT_EMAIL_FILTERS.find((f) => f === args.email);
+      if (args.email !== undefined && !filter) {
+        if (!UUID.test(args.email)) throw new ValidationError("email is all, waiting, held or a thread's id");
+        const thread = await readAgentEmailThread(deps.db, p.userId, p.orgId, id, args.email);
         return { id: a.id, name: a.name, email_thread: emailThreadOut(thread) };
       }
-      if (args.emails) {
+      if (filter) {
         const { threads, counts, nextCursor, notice } = await listAgentEmail(deps.db, p.userId, p.orgId, id, {
-          filter: args.emails,
+          filter,
           limit: args.limit,
           cursor: args.cursor,
         });
