@@ -7,6 +7,7 @@ import {
   ApiError,
   type NotificationKind,
 } from "@agenteschat/client";
+import { isolate } from "@agenteschat/client/lib/format";
 import i18next from "i18next";
 import { useState } from "react";
 import { fakeAgentEmailOf } from "../../../web/test/fake-api";
@@ -387,7 +388,8 @@ describe("a conversation", () => {
         text: "Thanks.",
       }),
     ]);
-    expect(words()).toContain("quote-1042.pdf · 47 kB");
+    // Its direction is its own, or a Hebrew name would carry the size into it.
+    expect(words()).toContain(`${isolate("quote-1042.pdf")} · 47 kB`);
     expect(words()).toContain("to orders@northwind.example.com");
     expect(words()).toContain("Answered by itself");
     await press("Ask Ada about this");
@@ -476,9 +478,11 @@ describe("a conversation", () => {
   });
 
   test("one held gives why, never its words", async () => {
-    await open([item({ state: "held", reason: "injection", text: null })]);
+    await open([item({ state: "held", reason: "injection", text: null, fromName: null })]);
     expect(words()).toContain("Tries to give the agent orders");
     expect(words()).toContain("Ada never reads it.");
+    // With no name, the address stands for it and isn't said again under it.
+    expect(words().split("orders@northwind.example.com")).toHaveLength(2);
   });
 });
 
@@ -656,6 +660,7 @@ describe("the workspace's own domain", () => {
   test("another mail server first: which record to remove", async () => {
     await open((m) => m.domain.show("conflict"));
     expect(words()).toMatch(/gets this domain's email first\. Remove its MX record\./);
+    expect(words().indexOf("Waiting")).toBeLessThan(words().indexOf("Found"));
   });
 
   test("broken shows what is missing, lost and expired start again", async () => {

@@ -32,7 +32,7 @@ function domainRow(t: TFunction, domain: EmailDomain) {
   const waits = stage === "making" || (stage === "records" && !domain.records?.some((r) => r.conflict));
   return waits
     ? { sub, value: t("mobile.agentMail.domain.waiting") }
-    : { sub, subTone: "amber" as const, value: t("mobile.agentMail.domain.attention") };
+    : { sub, value: t("mobile.agentMail.domain.attention"), valueTone: "amber" as const };
 }
 
 /**
@@ -84,7 +84,7 @@ export function EmailSettingsScreen() {
       onRefresh={() => Promise.allSettled([email.refetch(), ...(ownDomain ? [own.refetch()] : [])])}
     >
       <Loaded>
-        <EmailHealthNotice health={email.data.health} />
+        <EmailHealthNotice health={email.data.health} gap />
         <GroupedHeader>{t("mobile.agentMail.workspace.domain")}</GroupedHeader>
         {!ownDomain || own.data !== undefined ? (
           <GroupedList>

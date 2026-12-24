@@ -120,7 +120,7 @@ export function EmailDomainScreen() {
           loading={use.isPending}
           onPress={() => use.mutate(true, { onSuccess: successHaptic, onError: failed })}
         />
-        <Button variant="text" label={t("mobile.agentMail.domain.ready.later")} disabled={busy} onPress={goBack} />
+        <Button variant="text" wide label={t("mobile.agentMail.domain.ready.later")} disabled={busy} onPress={goBack} />
       </View>
     ) : stage === "expired" || stage === "letGo" || stage === "lost" ? (
       <Button
@@ -167,9 +167,7 @@ export function EmailDomainScreen() {
           {step.text}
         </Text>
       </View>
-      {records.map((r) => (
-        <RecordGroup key={`${r.type} ${r.name} ${r.purpose}`} record={r} missing={stage === "broken"} />
-      ))}
+      {records.length > 0 ? <Records records={records} missing={stage === "broken"} /> : null}
       {records.length > 0 ? <PassOn records={records} /> : null}
       <Gap />
       <GroupedList>
@@ -297,6 +295,18 @@ function AddDomain({ add }: { add: ReturnType<typeof useEmailDomainMutations>["a
   );
 }
 
+const recordKey = (r: EmailDomainRecord) => `${r.type} ${r.name} ${r.purpose}`;
+
+/**
+ * The records, those still to add first as the screen opens: with most of them found, the one left was the last of five
+ * cards. One found while the screen is open keeps its place.
+ */
+function Records({ records, missing }: { records: readonly EmailDomainRecord[]; missing: boolean }) {
+  const [done] = useState(() => new Set(records.filter((r) => r.found && !r.conflict).map(recordKey)));
+  const ordered = [...records].sort((a, b) => Number(done.has(recordKey(a))) - Number(done.has(recordKey(b))));
+  return ordered.map((r) => <RecordGroup key={recordKey(r)} record={r} missing={missing} />);
+}
+
 /** One record to add: its type and whether it was found, then its name and value, each to copy. `missing`: it was there. */
 function RecordGroup({ record: r, missing }: { record: EmailDomainRecord; missing: boolean }) {
   const { t } = useTranslation();
@@ -318,7 +328,7 @@ function RecordGroup({ record: r, missing }: { record: EmailDomainRecord; missin
           label={r.type}
           {...(r.optional ? { sub: t("mobile.agentMail.domain.optional") } : {})}
           value={t(`mobile.agentMail.domain.${found ? "found" : missing ? "missing" : "waiting"}`)}
-          {...(found ? { valueTone: "ok" as const } : {})}
+          {...(found ? { valueTone: "ok" as const } : missing ? { valueTone: "amber" as const } : {})}
         />
         <GroupedRow
           label={t("mobile.agentMail.domain.name")}
@@ -335,7 +345,8 @@ function RecordGroup({ record: r, missing }: { record: EmailDomainRecord; missin
         <GroupedRow
           label={t("mobile.agentMail.domain.value")}
           sub={r.value}
-          subLines={0}
+          // A signing key runs to eight lines nobody reads: its button copies it whole.
+          subLines={3}
           buttons={[
             {
               icon: "copy",

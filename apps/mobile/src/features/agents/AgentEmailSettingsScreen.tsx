@@ -83,7 +83,7 @@ export function AgentEmailSettingsScreen({ id }: { id: string }) {
         )
       ) : (
         <Loaded>
-          <EmailHealthNotice health={shown.health} />
+          <EmailHealthNotice health={shown.health} gap />
           <Gap />
           <GroupedList>
             <GroupedRow

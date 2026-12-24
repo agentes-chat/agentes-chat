@@ -10,6 +10,7 @@ import {
 } from "@agenteschat/client";
 import { editsAgent, mayAsk, writesDm } from "@agenteschat/client/lib/audience";
 import { formatBytes } from "@agenteschat/client/lib/files";
+import { isolate } from "@agenteschat/client/lib/format";
 import { type InfiniteData, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -18,12 +19,12 @@ import { useOrg } from "@/providers/org";
 import {
   Button,
   EmptyState,
-  GroupedFooter,
   GroupedList,
   LineIcon,
+  MEDIA_ROW,
+  MediaRow,
   Notice,
   PersonAvatar,
-  SCREEN_X,
   SkeletonList,
   Text,
 } from "@/ui";
@@ -35,8 +36,6 @@ import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useRefetchOnReturn, useWhen } from "../shared/hooks";
 import { type EmailNames, itemMarks } from "./agent-email";
-
-const FACE = 36;
 
 /** Opens one conversation of an agent's email. */
 export const openAgentEmailThread = (id: string, thread: string) =>
@@ -113,18 +112,21 @@ export function AgentEmailThreadScreen({ id, thread: threadId }: { id: string; t
             {subject}
           </Text>
           {row?.state === "waiting" ? (
-            <Notice
-              icon="wait"
-              style={styles.notice}
-              action={{
-                label: t("mobile.agentMail.thread.seeRequest"),
-                onPress: () => router.push({ pathname: "/activity", params: { filter: "waiting" } }),
-              }}
-            >
-              <Text variant="small" tone="ink2">
-                {t("mobile.agentMail.thread.waits", { name: agent.name })}
-              </Text>
-            </Notice>
+            <>
+              <Gap />
+              <Notice
+                icon="wait"
+                style={styles.notice}
+                action={{
+                  label: t("mobile.agentMail.thread.seeRequest"),
+                  onPress: () => router.push({ pathname: "/activity", params: { filter: "waiting" } }),
+                }}
+              >
+                <Text variant="small" tone="ink2">
+                  {t("mobile.agentMail.thread.waits", { name: agent.name })}
+                </Text>
+              </Notice>
+            </>
           ) : null}
           {conversation.items.map((item, i, all) => (
             <View key={item.id}>
@@ -135,13 +137,11 @@ export function AgentEmailThreadScreen({ id, thread: threadId }: { id: string; t
                   agent={agent}
                   names={names}
                   answers={all.slice(0, i).some((before) => before.direction === "in")}
+                  failed={row?.reason === "run_failed" && i === all.length - 1}
                 />
               </GroupedList>
             </View>
           ))}
-          {row?.reason === "run_failed" ? (
-            <GroupedFooter>{t("mobile.agentMail.runFailed", { name: agent.name })}</GroupedFooter>
-          ) : null}
         </>
       ) : gone ? (
         <EmptyState size="page" icon="mail" title={t("common.gone")} />
@@ -154,36 +154,52 @@ export function AgentEmailThreadScreen({ id, thread: threadId }: { id: string; t
   );
 }
 
-/** One email. One held for safety gives its sender and why, never its words. `answers`: something came in before it. */
+/**
+ * One email. One held for safety gives its sender and why, never its words. `answers`: something came in before it.
+ * `failed`: the agent's work on it ended in an error.
+ */
 function EmailCard({
   item,
   agent,
   names,
   answers,
+  failed,
 }: {
   item: AgentEmailItem;
   agent: Agent;
   names: EmailNames;
   answers: boolean;
+  failed: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const c = useColors();
   const when = useWhen();
   const dir = useDirectory();
   const ours = item.direction === "out";
-  const who = ours ? agent.name : item.fromName?.trim() || item.fromAddress;
+  const name = ours ? agent.name : item.fromName?.trim();
+  const who = name || item.fromAddress;
   const marks = itemMarks(t, item, { answers, nameOf: (userId) => dir.memberById.get(userId)?.name ?? null }, names);
+  if (failed)
+    marks.push({ icon: "info", text: t("mobile.agentMail.runFailed", { name: agent.name }), tone: "neutral" });
   return (
     <View style={styles.email}>
-      <View style={styles.head}>
-        {ours ? <AgentFace agentId={agent.id} size={FACE} live={false} /> : <PersonAvatar name={who} size={FACE} />}
-        <View style={styles.who}>
-          <Text variant="body" style={styles.strong}>
-            {who}
-          </Text>
-          <Text variant="footnote" selectable>
-            {ours ? t("mobile.agentMail.thread.to", { people: item.to.join(", ") }) : item.fromAddress}
-          </Text>
+      <MediaRow
+        face={
+          ours ? (
+            <AgentFace agentId={agent.id} size={MEDIA_ROW.card.face} live={false} />
+          ) : (
+            <PersonAvatar name={who} size={MEDIA_ROW.card.face} />
+          )
+        }
+        name={who}
+      >
+        <View>
+          {/* With no name of its own, the address is the name already. */}
+          {ours || name ? (
+            <Text variant="footnote" selectable>
+              {ours ? t("mobile.agentMail.thread.to", { people: item.to.join(", ") }) : item.fromAddress}
+            </Text>
+          ) : null}
           {item.cc.length > 0 ? (
             <Text variant="footnote" selectable>
               {t("mobile.agentMail.thread.cc", { people: item.cc.join(", ") })}
@@ -191,7 +207,7 @@ function EmailCard({
           ) : null}
           <Text variant="footnote">{`${when.day(item.at)} · ${when.time(item.at)}`}</Text>
         </View>
-      </View>
+      </MediaRow>
       {item.text ? (
         <Text variant="body" selectable>
           {item.text}
@@ -202,7 +218,7 @@ function EmailCard({
         <View key={i} style={styles.line}>
           <LineIcon name="file" variant="small" size={15} color={c.muted} />
           <Text variant="small" style={styles.grow}>
-            {`${file.name} · ${formatBytes(i18n.language, file.size)}`}
+            {`${isolate(file.name)} · ${formatBytes(i18n.language, file.size)}`}
           </Text>
         </View>
       ))}
@@ -220,11 +236,8 @@ function EmailCard({
 
 const styles = StyleSheet.create({
   subject: { paddingHorizontal: SPACE[4], paddingTop: SPACE[4] },
-  notice: { marginHorizontal: SCREEN_X, marginTop: SPACE[2] },
+  notice: { marginBottom: 0 },
   email: { padding: SPACE[4], gap: SPACE[3] },
-  head: { flexDirection: "row", gap: SPACE[3] },
-  who: { flex: 1, minWidth: 0 },
-  strong: { fontWeight: "600" },
   line: { flexDirection: "row", gap: SPACE[2] },
   grow: { flex: 1, minWidth: 0 },
 });

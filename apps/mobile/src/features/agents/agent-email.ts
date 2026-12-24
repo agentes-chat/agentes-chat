@@ -74,7 +74,7 @@ export function threadMark(
     case "waiting":
       return { icon: "wait", text: t("mobile.agentMail.filter.waiting"), tone: "wait" };
     case "held":
-      return { icon: "shield", text: heldText(t, reason), tone: "neutral" };
+      return { icon: "eyeoff", text: heldText(t, reason), tone: "neutral" };
     case "failed":
       return { icon: "x", text: t("mobile.agentMail.notDelivered"), tone: "danger" };
     case "not_answered":
@@ -120,7 +120,7 @@ export function itemMarks(
 ): EmailMark[] {
   if (item.state === "held") {
     const facts = { name: names.name, reason: heldText(t, item.reason) };
-    return [{ icon: "shield", text: t("mobile.agentMail.thread.heldBack", facts), tone: "neutral" }];
+    return [{ icon: "eyeoff", text: t("mobile.agentMail.thread.heldBack", facts), tone: "neutral" }];
   }
   if (item.direction === "in") {
     const reason = unansweredText(t, item.reason, names);

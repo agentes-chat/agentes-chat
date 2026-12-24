@@ -39,7 +39,7 @@ export function MediaRow({ face, name, meta, end, children, size = "card", quiet
             </Text>
           ) : null}
         </Text>
-        {end ? <View style={[styles.end, { height: side, marginTop: axis.face }]}>{end}</View> : null}
+        {end ? <View style={[styles.end, { height: side + 2 * axis.face }]}>{end}</View> : null}
       </View>
       {children}
     </View>
@@ -49,7 +49,8 @@ export function MediaRow({ face, name, meta, end, children, size = "card", quiet
 const styles = StyleSheet.create({
   row: { gap: MEDIA_ROW.under },
   head: { flexDirection: "row", alignItems: "flex-start" },
-  // As tall as the face, what ends the line centred on it: a taller control reaches as far above as below.
+  // As tall as the face, or as the name's line where larger text makes that taller, what ends the line centred on both:
+  // a taller control reaches as far above as below.
   end: { justifyContent: "center" },
   words: { flex: 1, minWidth: 0 },
   name: { fontWeight: weights.semibold },
