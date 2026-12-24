@@ -1010,8 +1010,7 @@ html:not([data-pointer]) .thread-line:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.thread-line__state,
-.thread-line > .ac-count {
+.thread-line__state {
   flex: none;
 }
 .thread-line__when {
