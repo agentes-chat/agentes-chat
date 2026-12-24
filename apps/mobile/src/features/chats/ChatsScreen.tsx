@@ -625,7 +625,7 @@ function Home() {
       pastEnd={(scroll, sight) => (
         <>
           {peekers ? <TeamPeek scroll={scroll} agents={peekers} /> : null}
-          <UnreadHint scroll={scroll} sight={sight} off={listed === "unread" || bare} />
+          <UnreadHint scroll={scroll} sight={sight} parts={layout} off={listed === "unread" || bare} />
         </>
       )}
     >

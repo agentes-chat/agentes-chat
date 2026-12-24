@@ -37,6 +37,7 @@ import { SPACE, TOOL_H } from "@/ui/rhythm";
 import { OnGlass, Rises, useFieldGlass, useFieldSurface } from "@/ui/useFieldSurface";
 import { useLeaving } from "@/ui/useLeaving";
 import { useColors } from "../shared/hooks";
+import type { HomeLayout } from "./home-layout";
 import { goesTo, PAST, pastEdges, sightNow } from "./unread-hint";
 
 type Edge = "above" | "below";
@@ -89,16 +90,19 @@ export function useUnreadSpot(of: Unread | null, at: number): RefObject<Spot | n
  * "Não lidas ↓" over the list's foot while an unread conversation is wholly out of sight below and the words that count
  * them are gone (`WORDS`), "Não lidas ↑" under the bar for one above, as the web's sidebar: a press scrolls the
  * list to the closest one, a row's height in from the edge; it opens nothing and counts nothing. The rows are placed
- * when they change, never while the list scrolls: then the UI thread only compares. `off`: a list of nothing but unread
- * ones, which needs no telling.
+ * when they change or the list's parts do (`parts`: in another order the same rows stand elsewhere, in as long a list),
+ * never while the list scrolls: then the UI thread only compares. `off`: a list of nothing but unread ones, which needs
+ * no telling.
  */
 export function UnreadHint({
   scroll,
   sight,
+  parts,
   off = false,
 }: {
   scroll: AnimatedRef<Animated.ScrollView>;
   sight: ListSight;
+  parts: HomeLayout;
   off?: boolean;
 }) {
   const reduced = useReducedMotion();
@@ -139,11 +143,12 @@ export function UnreadHint({
   useEffect(() => {
     if (!registry) return;
     registry.heard.add(look);
-    look();
     return () => {
       registry.heard.delete(look);
     };
   }, [registry, look]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the same rows stand elsewhere once the parts change places
+  useEffect(look, [look, parts]);
   // Something over them opened or closed.
   useAnimatedReaction(
     () => content.get(),
