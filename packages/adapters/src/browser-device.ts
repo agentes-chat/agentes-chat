@@ -455,6 +455,22 @@ export function inFewWords(done: string[]): string[] {
   return all.map(({ did, names, text }) => (did ? did.replace("{}", () => folded(names).join("”, “")) : text));
 }
 
+/** Nobody is waited for longer than this. */
+const TEAM_MS = 12_000;
+/**
+ * Asks how a wait for colleagues (`PlanStep.team`) stands, until it is over. Each time in a request of its own: to a
+ * server on HTTP/1.1 a browser opens six in all, and agents that each kept one while they waited left none to whoever
+ * they waited for.
+ */
+export async function untilOver(look: () => Promise<{ said: string; over: boolean }>, active: () => boolean) {
+  const end = Date.now() + TEAM_MS;
+  while (true) {
+    const { said, over } = await look();
+    if (over || !active() || Date.now() >= end) return said;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+}
+
 /**
  * Runs a plan's steps in order. It stops at the first that fails or that a person must decide, says what was done, and
  * ends with the page after a change, so the agent never spends a turn asking for it. A click on one of a series that

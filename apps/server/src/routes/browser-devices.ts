@@ -361,17 +361,17 @@ export function browserDeviceRoutes(deps: AppDeps) {
       path: "/wait",
       tags,
       security,
-      summary: "Wait for the agent's colleagues, where a step says so",
+      summary: "Whether the agent's colleagues are there, where a step waits for them",
+      description: "Answers at once. The extension asks again until `over`, or for a while.",
       request: { body: body(z.object({ id: z.uuid(), step: Steps })) },
       responses: {
-        200: json(z.object({ said: z.string().openapi({ description: "How it ended, for the agent." }) })),
+        200: json(
+          z.object({ said: z.string().openapi({ description: "How it stands, for the agent." }), over: z.boolean() }),
+        ),
         ...refused,
       },
     }),
-    async (c) => {
-      const said = await waitInBrowserPlan(link, c.get("device"), c.req.valid("json"), c.req.raw.signal);
-      return c.json({ said }, 200);
-    },
+    async (c) => c.json(await waitInBrowserPlan(link, c.get("device"), c.req.valid("json")), 200),
   );
   app.openapi(
     createRoute({

@@ -7,16 +7,13 @@ import { PERSONAL_BROWSER } from "./types";
 /**
  * `wait team` (ADR 0335 §7): an agent lets its colleagues on the same request finish their pieces before its next
  * line, so what it then does, or is shown, has all of them in it, and no turn of a model goes on it. The browser asks
- * here once it gets to that line. Any number may wait for each other: each one's waits are counted, and a colleague
- * that came to as many of its own is there too.
+ * here again and again once it gets to that line. Any number may wait for each other: each one's waits are counted,
+ * and a colleague that came to as many of its own is there too.
  */
 const { agentRuns, agentRunSteps: steps, messages } = schema;
 
-/** Nobody is waited for longer than this. */
-const MOST_MS = 12_000;
 /** One between two calls thinks for less than this. Longer, it has done its piece and is writing its answer. */
 const THINKS_MS = 3_500;
-const LOOK_MS = 200;
 
 type Run = Pick<ToolContext, "db" | "orgId" | "runId">;
 type Shared = NonNullable<Awaited<ReturnType<typeof sharedRequest>>>;
@@ -95,28 +92,27 @@ async function atWork({ db, orgId }: Run, { same }: Shared, who: Colleague[], nt
   return who.filter(({ id }) => busy.has(id));
 }
 
-/** Waits for the colleagues the step at this place of a call's names, and says how that ended. */
-export async function waitForColleagues(run: Run, all: PlanStep[], at: number, signal?: AbortSignal): Promise<string> {
+/** One look at the colleagues that the step at this place of a call waits for: how it stands, in words, and if it is over. */
+export async function lookForColleagues(
+  run: Run,
+  all: PlanStep[],
+  at: number,
+): Promise<{ said: string; over: boolean }> {
   const { db, orgId } = run;
   const request = await sharedRequest(run);
   const step = all[at];
   const who = request && step && waitedFor(step, request.team);
-  if (!who) return "Nobody else is on this request.";
+  if (!who) return { said: "Nobody else is on this request.", over: true };
   const [now, ...before] = await waitsOf(run);
   const inThisCall = all.slice(0, at + 1).filter(({ team }) => team).length;
   const nth = Math.max(0, ...before.map(({ waits }) => waits)) + inThisCall;
-  if (now)
+  if (now && now.waits < nth)
     await db
       .update(steps)
       .set({ data: sql`jsonb_set(${steps.data}, '{waits}', ${`${nth}`}::jsonb)` })
       .where(and(eq(steps.orgId, orgId), eq(steps.id, now.id)));
-  const end = Date.now() + MOST_MS;
-  let left = await atWork(run, request, who, nth);
-  while (left.length && Date.now() < end && !signal?.aborted) {
-    await new Promise((resolve) => setTimeout(resolve, LOOK_MS));
-    left = await atWork(run, request, who, nth);
-  }
+  const left = await atWork(run, request, who, nth);
   const names = (left.length ? left : who).map(({ name }) => name).join(", ");
-  if (left.length) return `Still at their pieces: ${names}.`;
-  return who.length === request.team.length ? "Everyone's piece is in." : `In by now: ${names}.`;
+  if (left.length) return { said: `Still at their pieces: ${names}.`, over: false };
+  return { said: who.length === request.team.length ? "Everyone's piece is in." : `In by now: ${names}.`, over: true };
 }

@@ -1,4 +1,10 @@
-import { type BrowserAction, type BrowserOffer, DEVICE_LIMITS, PlanFeed } from "@agenteschat/adapters/browser-device";
+import {
+  type BrowserAction,
+  type BrowserOffer,
+  DEVICE_LIMITS,
+  PlanFeed,
+  untilOver,
+} from "@agenteschat/adapters/browser-device";
 import type { ExtensionState } from "@agenteschat/client/lib/browser-extension";
 import { deviceApi, exchange } from "./link";
 import {
@@ -235,7 +241,7 @@ class Session {
         agent,
         feed,
         find: (miss) => this.api.find(offer.id, miss),
-        wait: (step) => this.api.wait(offer.id, step),
+        wait: (step) => untilOver(() => this.api.wait(offer.id, step), active),
         approve: (prompt) => (active() ? this.confirm(prompt, job.handle) : Promise.resolve(false)),
         begin: () => this.api.begin(offer.id),
         active,

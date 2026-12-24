@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import type { BrowserMore, BrowserOffer, BrowserPlan } from "@agenteschat/adapters/browser-device";
+import { type BrowserMore, type BrowserOffer, type BrowserPlan, untilOver } from "@agenteschat/adapters/browser-device";
 import { eq, schema, sql } from "@agenteschat/db";
 import { cancelRun, liveInput, type ToolContext } from "@agenteschat/engine";
 import { browserFixture, read } from "./browser-fixture";
@@ -355,8 +355,11 @@ test("agents of one request wait for each other's pieces, and each then hears to
   const { agentIds, working, answer, next, extension, orgId } = await setup(["Nina", "Theo"]);
   const [dev, nina, theo] = await Promise.all(agentIds.map((id) => working(id, { team: agentIds })));
   if (!dev || !nina || !theo) throw new Error("no agents");
-  const wait = async (id: string, step: number) =>
-    (await read<{ said: string }>(await extension("wait", { id, step }))).said;
+  const wait = (id: string, step: number) =>
+    untilOver(
+      async () => read(await extension("wait", { id, step })),
+      () => true,
+    );
   const drums = dev.invoke({ do: "# Drums\nclick Kick\nwait team" });
   const first = await next();
   expect(first.plan.steps).toEqual([

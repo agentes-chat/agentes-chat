@@ -208,6 +208,12 @@ try {
   const heard = await ask(1, "read");
   assert(heard.content.includes("says “Mel, entra aqui” at “Timbre”"), heard.content);
   await ask(0, "click Bumbo, passo {31,32}");
+  // All of them wait for each other at once, more of them than the connections a browser opens to a server.
+  const waits = await Promise.all(agentIds.map((_, i) => ask(i, `click Bumbo, passo ${20 + i}\nwait team`)));
+  for (const each of waits) assert(each.content.includes("Everyone's piece is in."), each.content);
+  console.log(`six wait for each other: ${Math.max(...waits.map((each) => each.ms))} ms`);
+  assert(waits.every((each) => each.ms < 4_000));
+  await ask(0, "click Bumbo, passo {20-25}");
   // Two of them turn the same step on: it is on. Whoever saw it on turns it off.
   const pressed = () => page.evaluate("document.querySelectorAll('[aria-pressed=true]').length");
   const twice = await Promise.all([0, 1].map((i) => ask(i, "click Bumbo, passo 13")));

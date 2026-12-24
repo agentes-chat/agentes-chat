@@ -11,6 +11,7 @@ import {
   type PlanStep,
   runSteps,
   spelledOut,
+  untilOver,
 } from "@agenteschat/adapters/browser-device";
 import { type BrowserScript, readScript, scriptOf } from "@agenteschat/adapters/browser-script";
 import type { Judge } from "../judge";
@@ -20,7 +21,7 @@ import { untrustedBlock } from "../untrusted";
 import { browsersForRun, callPersonalBrowser, type RunBrowser, siteAllowed } from "./device-link";
 import { partLines, takePart } from "./device-parts";
 import { steppedDriver } from "./device-plan";
-import { waitedBefore, waitForColleagues, withWaits } from "./device-wait";
+import { lookForColleagues, waitedBefore, withWaits } from "./device-wait";
 import { browserDeviceView, shownName } from "./devices";
 import { BROWSER_SCOPE, PERSONAL_BROWSER } from "./types";
 
@@ -221,7 +222,11 @@ export function createPersonalBrowserToolSource(options: {
           const send = (command: Parameters<typeof callPersonalBrowser>[3]) =>
             callPersonalBrowser({ db: call.db, ...options }, call, picked.device.id, command, picked, feed);
           const single = !plans && plan.steps.length === 1 && plan.steps[0] && browserCommand(plan.steps[0]);
-          const team = (at: number) => waitForColleagues(call, plan.steps, at, call.signal);
+          const team = (at: number) =>
+            untilOver(
+              () => lookForColleagues(call, plan.steps, at),
+              () => !call.signal?.aborted,
+            );
           const answer = await (plans || single
             ? send(single || plan)
             : runSteps(steppedDriver(send, team, Date.now() + 110_000), plan));
