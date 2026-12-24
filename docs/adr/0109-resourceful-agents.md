@@ -81,7 +81,11 @@ and 3 s with it. API brains already ran a step's reads side by side, four at a t
    (`READ_ONLY_TOOLS` in `runner/mcp.ts`). `show_image` saves a file, so it isn't. An older runner goes on as before.
 2. **API brains read ten web pages at a time** (`PARALLEL_WEB_READS`); a step that also reads a connected app keeps the
    four, because of the app's rate limits.
-3. **The text of `web_fetch`** says to ask for several pages in the same step. Nothing else makes a model do it.
+3. **One call reads up to ten pages** (`urls` on `web_fetch`), opened at the same time on the server, so it depends
+   neither on how an AI runs its calls nor on how fast it writes them. They share 44,000 characters: the short ones come
+   whole and the long ones get equal parts, each cut saying where to read on. A page that fails says why under its own
+   address and the others stand. One the outbound check refuses is told by its place in the list, never by its address:
+   an address in a web result counts as seen and could be opened next.
 4. **What can't be shared waits its turn.** A search that falls to the agent's browser has one tab, so an agent's
    searches there go one at a time; a run makes at most four at once on DuckDuckGo's page, where a burst gets a bot
    check. The text of recent pages, kept for `offset` and `find`, is bounded by its size and no longer by eight pages,
@@ -90,6 +94,10 @@ and 3 s with it. API brains already ran a step's reads side by side, four at a t
    ours is always listed, so agents called ours first and, with no search service set and a bot check on DuckDuckGo's
    page, guessed page addresses. The text of `web_search`, and its answer when it finds nothing, now say to load
    `WebSearch` with ToolSearch and never to guess an address.
+6. **People see the sites while it looks.** Each search and page tells the conversation as it opens and as it ends
+   (`agent.web`, `web-looks.ts`: the words, the sites found, a page's site and path, credentials masked), our tools' and
+   an AI's own alike: Claude Code's `WebSearch` and `WebFetch`, and the pages Codex opens in its own search, which were
+   dropped before.
 
 Measured with the real app and Claude Sonnet on one research question, no search service set: 53 of 90 pages failed to
 open over four runs before point 5 (404 on guessed addresses, 403), 1 of 16 over three runs after it. Reading at the same
