@@ -146,6 +146,7 @@ import {
   type ToolResult,
 } from "./brains/types";
 import { splitLastQuestion } from "./brakes";
+import { openPageNow } from "./browser/open-page";
 import { ownPartOf } from "./browser/page-ref";
 import { takeBrowserRun } from "./browser/pictures";
 import { agentBrowserProfiles } from "./browser/profiles";
@@ -3330,6 +3331,10 @@ async function executeRunInner(
   }
   if (!transcript) {
     const contextDeps = deps.context;
+    const openPage =
+      deps.tools && granted.some((t) => t.name === PERSONAL_BROWSER)
+        ? openPageNow(deps.tools, ctx, trigger?.meta).catch(() => "")
+        : "";
     // The tools the context names are core ones: listed whatever groups the judge loads, so it needn't wait for it.
     // A connector's tool of the same name could come with a group: then it waits.
     if (judging && !granted.every((t) => isCore(t) || !CONTEXT_TOOLS.includes(t.name))) await judging;
@@ -3557,6 +3562,8 @@ async function executeRunInner(
         });
     }
     // Per turn like memory: who the run acts for picks the rules, so they never move the cached prompt.
+    const page = await openPage;
+    if (page) system.push({ turn: true, found: true, text: page });
     if (rules.text) {
       system.push({ turn: true, found: true, text: rules.text });
       const ids = rules.itemIds;

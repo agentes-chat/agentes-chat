@@ -79,7 +79,7 @@ export function pagesLine(meta: Record<string, unknown> | null | undefined): str
   if (!pages.length) return "";
   const tabs = pages.flatMap((p) => (p.tab ? [p.tab] : []));
   const open = tabs.length
-    ? `, shared with you as tab ${tabs.join(", ")}. They have it in front and mean it even when they don't say so: read it with ${PERSONAL_BROWSER} first, and what can be done there do there, in that tab, not in words. Answer in words alone when words are what they want`
+    ? `, shared with you as tab ${tabs.join(", ")}. They have it in front and mean it even when they don't say so: read it with ${PERSONAL_BROWSER} first, unless this turn already gives you the page, and what can be done there do there, in that tab, not in words. Answer in words alone when words are what they want`
     : "";
   const said = pages.map((p) =>
     [

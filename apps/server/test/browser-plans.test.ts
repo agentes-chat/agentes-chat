@@ -155,3 +155,28 @@ test("with two browsers paired, work goes to the one the request was sent from",
   if (result.type !== "result") throw new Error(result.type);
   expect(result.output.content).toContain("Orders");
 }, 30_000);
+
+test("asked beside a page, the agent has it in front of it before it thinks", async () => {
+  const { t: server, say, poll, answer } = await setup();
+  await say("Fill it in", { pages: [{ url: "https://shop.example.com/new", title: "New product", tab: "shop" }] });
+  const thinking = server.drain();
+  const [offer] = (await poll({ wait: true })).offers;
+  if (!offer) throw new Error("nobody read the page");
+  expect(planOf(offer).steps).toEqual([{ action: "read", tab: "shop" }]);
+  await answer(offer.id, { ok: true, text: "Controls:\ne1 textbox “Product name”" });
+  await thinking;
+  expect(JSON.stringify(server.provider.calls.at(-1))).toContain("Product name");
+}, 30_000);
+
+test("a step with a list of names reaches the browser as all its clicks, and too many are refused", async () => {
+  const { working, poll, answer } = await setup();
+  const { invoke } = await working();
+  const asked = invoke({ tab: "beat", steps: [{ action: "click", on: "Kick, step {1,5-6}" }] });
+  const [offer] = (await poll({ wait: true })).offers;
+  if (!offer) throw new Error("no work");
+  expect(planOf(offer).steps.map((s) => s.on)).toEqual(["Kick, step 1", "Kick, step 5", "Kick, step 6"]);
+  await answer(offer.id, { ok: true, text: "Done" });
+  await asked;
+  const refused = await invoke({ tab: "beat", steps: [{ action: "click", on: "Kick, step {1-900}" }] });
+  expect(refused).toMatchObject({ type: "result", output: { isError: true } });
+}, 30_000);
