@@ -46,13 +46,12 @@ export function hydrateSavedTab(orgId: string | null | undefined, tab: SnapshotT
   return orgId && activeSnapshot ? activeSnapshot.hydrateTab(orgId, tab) : false;
 }
 
-/** When this run of the app began. */
-const BEGAN = Date.now();
 /**
- * Whether a list read at `readAt` is what the phone kept, from a run before this one: of some it keeps only a part (of
- * the decided requests, `keptRequests`), so a screen that shows the whole list waits for the server's.
+ * Whether what the app has of a list is what the phone kept of it, with no answer from the server since
+ * (`SnapshotController.isSaved`): of some it keeps only a part (of the decided requests), so a screen that shows the
+ * whole list waits for the server's.
  */
-export const keptFromBefore = (readAt: number): boolean => readAt < BEGAN;
+export const isSavedOnly = (key: readonly unknown[]): boolean => activeSnapshot?.isSaved(key) ?? false;
 
 /** Chat keys (`<orgId>/<channelId>`) persisted in tier-2 storage for the active place, most recent first. */
 export function storedSnapshotChats(): string[] {

@@ -107,24 +107,52 @@ test("See more, pressed while the inbox is being read again, brings the next pag
   }
 });
 
+test("See more, pressed once the inbox couldn't be read again, reads it first: nothing that came since is left out", async () => {
+  const state = team();
+  await saved((await show(<ActivityScreen />, { state, server: twoPages })).client);
+  state.notifications?.push(notification({ id: "n3", latest: { text: "The invoice is ready" } }));
+  setSystemTime(new Date(Date.now() + 60 * 60_000));
+  try {
+    let offline = true;
+    await show(<ActivityScreen />, {
+      state,
+      kept: true,
+      server: (api) => {
+        twoPages(api);
+        const list = api.notifications.list.bind(api.notifications);
+        api.notifications.list = (...of) => (offline ? Promise.reject(new Error("offline")) : list(...of));
+      },
+    });
+    await press("See more");
+    await settle();
+    expect(words()).not.toContain("From long ago");
+    offline = false;
+    await press("See more");
+    await settle();
+    expect(words()).toContain("The invoice is ready");
+    expect(words()).toContain("From long ago");
+  } finally {
+    setSystemTime();
+  }
+});
+
 test("the decided requests come whole from the server, never as the few of them the phone kept", async () => {
   const state = team();
   state.approvals?.push(approval({ id: "ended", agentId: ATLAS_ID, channelId: ENG_ID, status: "approved" }));
   const params = { filter: "requests" };
-  // Read before this run of the app began.
-  setSystemTime(new Date(Date.now() - 60 * 60_000));
+  await saved((await show(<ActivityScreen />, { state })).client);
+  setSystemTime(new Date(Date.now() + 60 * 60_000));
   try {
-    await saved((await show(<ActivityScreen />, { state })).client);
+    await show(<ActivityScreen />, { state, params, kept: true, server: silent });
+    expect(words()).not.toContain("No request decided yet");
+    const down = () => Promise.reject(new Error("offline"));
+    await show(<ActivityScreen />, { state, params, kept: true, server: (api) => (api.approvals.list = down) });
+    await press("Try again");
+    await show(<ActivityScreen />, { state, params, kept: true });
+    expect(words()).toContain("Merge");
   } finally {
     setSystemTime();
   }
-  await show(<ActivityScreen />, { state, params, kept: true, server: silent });
-  expect(words()).not.toContain("No request decided yet");
-  const down = () => Promise.reject(new Error("offline"));
-  await show(<ActivityScreen />, { state, params, kept: true, server: (api) => (api.approvals.list = down) });
-  await press("Try again");
-  await show(<ActivityScreen />, { state, params, kept: true });
-  expect(words()).toContain("Merge");
 });
 
 test("signing out of a place, open or not, leaves none of its pages on the phone", async () => {

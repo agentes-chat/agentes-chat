@@ -79,8 +79,11 @@ beforeAll(() => {
     { preconnect: () => {} },
   );
 });
+/** Stops the snapshot of the last screen drawn from following its cache. */
+let unfollow = () => {};
 afterEach(() => {
   cleanup();
+  unfollow();
   session.cookies = {};
   // The app takes the same push twice in a moment as one double tap: the last test's is not this one's.
   router.push("/");
@@ -155,10 +158,13 @@ export async function show(
       queries: { retry, retryDelay: busyRetryDelay, refetchOnWindowFocus: false, networkMode: "always" },
     },
   });
-  const snapshot = createSnapshot(client, snapshotStoreFor("test"), { revalidate: "stale" });
+  // Followed as in the app, and never saved by its clock: a test says when (`saved`).
+  const snapshot = createSnapshot(client, snapshotStoreFor("test"), { revalidate: "stale", saveAfterMs: 2 ** 31 - 1 });
   const kept = options.kept ? savedSnapshotFor("test") : null;
   if (kept) snapshot.restoreSaved(kept);
   setActiveSnapshot(snapshot);
+  unfollow();
+  unfollow = snapshot.start();
   render(
     <ThemeProvider>
       <I18nextProvider i18n={i18n}>
