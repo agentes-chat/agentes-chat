@@ -362,9 +362,9 @@ describe("the right hand elsewhere", () => {
     expect(none.textContent).not.toContain("Configurações");
     await click(within(none).getByRole("button", { name: "Adicionar um computador" }));
     expect(screen().getByRole("dialog", { name: "Conectar um dispositivo" })).toBeTruthy();
-    // On a self-hosted server: no browser yet, and the guide to making this server the agents' computer.
+    // On a self-hosted server: the guide to making this server the agents' computer.
     const server = await page({ available: false, reason: "no_home" }, false);
-    expect(server.textContent).toContain("Ainda sem navegador.");
+    expect(server.textContent).toContain("Ainda sem computador. Configure");
     const guide = [...server.querySelectorAll("a")].find((a) => a.textContent?.startsWith("este servidor"));
     expect(guide?.getAttribute("href")).toContain("install-on-a-server");
     // A computer that runs every agent as one user still gives a place, and its line says what that keeps apart.

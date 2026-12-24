@@ -3853,7 +3853,7 @@ export const en = {
     /** The row where it has none for anyone: the workspace has no computer of its own. */
     computerNoHome: "No computer yet. There will be one when this workspace has a computer of its own.",
     /** The same row on a self-hosted server: this server made the agents' computer gives it one. `guide`: the setup guide. */
-    computerNoHomeServer: "No browser yet. To add one, set up <guide>this server as the agents' computer</guide>.",
+    computerNoHomeServer: "No computer yet. To add one, set up <guide>this server as the agents' computer</guide>.",
     addComputer: "Add a computer",
     /** Its "Computador" row where the workspace's computer runs every agent as one OS user: the place is a folder. */
     computerOneUser:

@@ -8,5 +8,8 @@ const meta = {
 } satisfies Meta;
 export default meta;
 
-/** Settings › Voice, as the workspace's owner sees it. */
-export const Voice: StoryObj = { ...settingsScreen(`/org/${ORG_ID}/settings/voice`), tags: ["long-text"] };
+/** Settings › Voice, which only a self-hosted server has, as the workspace's owner sees it. */
+export const Voice: StoryObj = {
+  ...settingsScreen(`/org/${ORG_ID}/settings/voice`, { state: { edition: "selfhost" } }),
+  tags: ["long-text"],
+};

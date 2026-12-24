@@ -256,6 +256,8 @@ describe("Criar agente: steps", () => {
     await proceed();
     expect(title()).toBe("Tudo certo com a Iris?");
     expect(document.querySelector(".newag__review")?.textContent).toContain("Automático ·");
+    // The look as it was picked, beside the name: this step has no preview.
+    expect(document.querySelector(".newag__review .ac-avatar--agent")).not.toBeNull();
     await click(screen().getByRole("button", { name: "Criar Iris" }));
     await settle(8);
     expect(createdWith(state)).toMatchObject({

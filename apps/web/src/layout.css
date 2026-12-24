@@ -8877,6 +8877,15 @@ html:not([data-pointer]) .onb__step:focus-visible {
   background: var(--pane);
   box-sizing: border-box;
 }
+/* What scrolls under it fades out, never sliced mid-letter: over the step's own room under its last card. */
+.newag__foot::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100%;
+  height: var(--space-6);
+  background: linear-gradient(to top, var(--pane), transparent);
+  pointer-events: none;
+}
 /* As a dialog's footer note: beside the buttons while it fits on one line, on a line of its own above them when not. */
 .newag__foot:has(> .newag__hint) {
   flex-wrap: wrap;

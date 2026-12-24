@@ -1010,11 +1010,11 @@ html:not([data-pointer]) .nt-fails .nt-rep:focus-visible {
     max-width: 100%;
   }
 }
-/* The count's line ends in Mark all as read, one small icon, and the filter, whose words set the line's baseline: an
-   icon has none of its own. */
+/* Mark all as read ends the title's row and the filter the count's line under it: one end edge. */
 .ib-filter {
   flex: none;
-  align-self: baseline;
+  /* The plate's own air: any more sends it under the count on a phone. */
+  padding-inline: var(--ghost-plate);
   color: var(--muted);
 }
 .ib-readall {
