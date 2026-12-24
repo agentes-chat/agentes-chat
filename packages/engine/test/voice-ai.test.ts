@@ -3,8 +3,10 @@ import {
   brainTopic,
   createFakeVoiceService,
   type FakeVoiceService,
+  MACHINE_PROTOCOL_VERSION,
   type MachineRequest,
   VOICE_BRAIN_PROTOCOL,
+  VOICE_YIELDS_PROTOCOL,
   type VoiceServiceConfig,
   type WireBrainEvent,
 } from "@agenteschat/adapters";
@@ -102,7 +104,7 @@ async function world(
   f = fx;
   const { machineId } = await pairMachine({ db: fx.db, pubsub: fx.pubsub }, fx.owner.id, fx.org.id, {
     name: "MacBook",
-    protocol: VOICE_BRAIN_PROTOCOL,
+    protocol: MACHINE_PROTOCOL_VERSION,
   });
   const bia = await addMember(fx.db, fx.org.id, "member", "Bia");
   const account = (id: string, createdBy: string, more: Partial<typeof schema.machineAccounts.$inferInsert> = {}) =>
@@ -137,7 +139,7 @@ async function world(
     online: true,
     execAllowed: true,
     os: "darwin",
-    protocol: VOICE_BRAIN_PROTOCOL,
+    protocol: MACHINE_PROTOCOL_VERSION,
     executors: { claude: { version: "2.1.318", loggedIn: true }, detectedAt: new Date().toISOString() },
   };
   const turns: Turn[] = [];
@@ -1284,6 +1286,37 @@ test("the process that decides closes with its agent, whichever process of the s
   for (const off of offs) off();
 });
 
+test("word that an agent left, heard after it came back: what speaks for it stays open, and it goes on deciding", async () => {
+  const w = await world();
+  await w.join(w.bia.id);
+  const other = await otherProcess();
+  const heard: (() => void)[] = [];
+  let held = true;
+  const slow: typeof w.fx.pubsub.subscribe = (topic, hear) =>
+    w.fx.pubsub.subscribe(topic, (e) => void (held && e.left ? heard.push(() => hear(e)) : hear(e)));
+  const offs = [shareCallAgents(w.fx.pubsub), other.shareCallAgents({ subscribe: slow })];
+  const at = { callId: w.call.id, agentId: w.agentId, system: "You talk in a call." };
+  const [call] = await w.fx.db.select().from(schema.calls).where(eq(schema.calls.id, w.call.id));
+  if (!call) throw new Error("no call");
+  const opened = () => openOn(w.warms).length;
+  await voiceWarm(w.calls, at);
+  await w.until(() => opened() === 1);
+  await voiceWarm(w.calls, { ...at, end: true });
+  await w.until(() => opened() === 0 && heard.length === 1);
+  await other.ownVoiceWarm(w.calls, { ...at, call, meeting: null, seat: { ai: null, invitedByUserId: w.fx.owner.id } });
+  await other.lookAtCallAis(w.calls, w.call.id);
+  await w.until(() => opened() === 2);
+  held = false;
+  for (const hear of heard) hear();
+  await Bun.sleep(50);
+  expect(opened()).toBe(2);
+  // It leaves for good: heard, wherever it is told so.
+  await voiceWarm(w.calls, { ...at, end: true });
+  await w.until(() => opened() === 0);
+  expect(opened()).toBe(0);
+  for (const off of offs) off();
+});
+
 test("the process that decides closes with its agent, though whoever opened it is gone", async () => {
   const w = await world();
   await w.join(w.bia.id);
@@ -1331,6 +1364,22 @@ test("the process that decides asks its computer to take no other one's place: o
   // No room there: the rule, at once.
   w.run(async () => failed("no_slot"));
   expect((await w.who("is it out")).reason).toBe("rule");
+});
+
+test("a computer's program too old to spare the processes that speak never decides: the rule, and it still answers", async () => {
+  const w = await world();
+  await w.join(w.bia.id);
+  w.status.protocol = VOICE_YIELDS_PROTOCOL - 1;
+  await w.look();
+  expect(await w.who("is it out")).toEqual({ answer: [w.agentId], reason: "rule" });
+  expect(w.warms).toHaveLength(0);
+  expect(w.turns).toHaveLength(0);
+  expect((await w.ask()).said).toBe("On it.");
+  // Updated: it decides.
+  w.status.protocol = VOICE_YIELDS_PROTOCOL;
+  await w.look();
+  w.run(listing('["a1"]'));
+  expect((await w.who("is it out")).reason).toBe("plan 1");
 });
 
 test("a guest coming in during a decision: what opened after them stays, whatever the decision read before", async () => {

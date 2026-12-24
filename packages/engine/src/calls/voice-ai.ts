@@ -3,6 +3,7 @@ import {
   brainTopic,
   parseBrainEvent,
   VOICE_BRAIN_PROTOCOL,
+  VOICE_YIELDS_PROTOCOL,
   type VoiceTurn,
   type WireBrainEvent,
 } from "@agenteschat/adapters";
@@ -163,8 +164,9 @@ interface Seen {
 
 // ponytail: per process; another replica finds the same again at the cost of one refused try.
 const seen = new Map<string, Seen>();
-/** The agents that just left a call, by `seen`'s key: their seat says so only a moment later. */
-const gone = new TtlCache<true>(REFUSED_MS, CALLS_KEPT);
+/** The agents that just came into a call or left it, by `seen`'s key, and when: their seat says so only a moment later. */
+const moves = new TtlCache<{ left: boolean; at: number }>(REFUSED_MS, CALLS_KEPT);
+const gone = (callId: string, agentId: string | null) => moves.get(`${callId}:${agentId}`)?.left === true;
 
 function seenOf(callId: string, agentId: string): Seen {
   const key = `${callId}:${agentId}`;
@@ -189,9 +191,10 @@ function seenOf(callId: string, agentId: string): Seen {
   return s;
 }
 
-/** The agent left that call: what this process opened for it there closes, and it opens nothing more. */
-function letGo(key: string) {
-  gone.set(key, true);
+/** The agent came into that call; or left it: what this process opened for it there closes, and it opens nothing more. */
+function moved(key: string, left: boolean, at: number) {
+  moves.set(key, { left, at });
+  if (!left) return;
   const open = seen.get(key)?.open.values() ?? [];
   seen.delete(key);
   for (const process of open) void process.close().catch(() => {});
@@ -203,13 +206,12 @@ const THIS_PROCESS = crypto.randomUUID();
 
 /**
  * Any process of the server may be the one asked who answers, or told that an agent left: each closes what it opened for
- * that agent itself. Returns the way to stop.
+ * that agent itself. Word of a move from before the last one known says nothing. Returns the way to stop.
  */
 export const shareCallAgents = (pubsub: Pick<VoiceAiDeps["pubsub"], "subscribe">) =>
-  pubsub.subscribe(CALL_AGENTS_TOPIC, ({ from, key, left }) => {
-    if (from === THIS_PROCESS || typeof key !== "string") return;
-    if (left) letGo(key);
-    else gone.delete(key);
+  pubsub.subscribe(CALL_AGENTS_TOPIC, ({ from, key, left, at }) => {
+    if (from === THIS_PROCESS || typeof key !== "string" || typeof at !== "number") return;
+    if (at > (moves.get(key)?.at ?? 0)) moved(key, left === true, at);
   });
 
 /** How many lines in a row that nobody's tile was lit for are asked for again: past them its page isn't telling. */
@@ -652,7 +654,7 @@ async function turnOnComputer(
   const common = await requestOf(deps, call, agentId, ai, standing);
   const s = seenOf(call.id, agentId);
   // Its agent left meanwhile: nothing would close what opens now.
-  const over = signal.aborted || (standing === "who" && gone.get(`${call.id}:${agentId}`));
+  const over = signal.aborted || (standing === "who" && gone(call.id, agentId));
   if (over) return { failed: failure("canceled", "Canceled") };
   starts(deps, s, call.id, agentId, ai, common, standing);
   const runId = crypto.randomUUID();
@@ -1364,7 +1366,7 @@ async function decider(deps: VoiceAiDeps, call: CallRow) {
     .where(and(eq(callParticipants.callId, call.id), isNotNull(callParticipants.agentId), here))
     .orderBy(asc(callParticipants.joinedAt), asc(callParticipants.id));
   for (const { agentId, invitedByUserId } of seats) {
-    if (!agentId || gone.get(`${call.id}:${agentId}`)) continue;
+    if (!agentId || gone(call.id, agentId)) continue;
     const s = seenOf(call.id, agentId);
     if (s.deciding.until > Date.now()) continue;
     closeStale(s, call);
@@ -1377,7 +1379,7 @@ async function decider(deps: VoiceAiDeps, call: CallRow) {
       const small = await deps.gateway.hasModelCredential(agent, true);
       return { agentId, s, ai: { ...ai, agent: small ? agent : ai.agent } };
     }
-    if (ai?.on !== "computer" || !staysOpen(ai.plan)) continue;
+    if (ai?.on !== "computer" || !staysOpen(ai.plan) || ai.protocol < VOICE_YIELDS_PROTOCOL) continue;
     const { id } = sessionOf(call, agentId, ai.plan, "who");
     const full = processesOf(agentId).length >= AGENT_PROCESSES;
     if (full && !s.open.has(id)) continue;
@@ -1394,7 +1396,7 @@ async function openDecider(deps: VoiceAiDeps, call: CallRow) {
     .from(callParticipants)
     .innerJoin(calls, and(eq(calls.id, callParticipants.callId), eq(calls.state, "live")))
     .where(and(eq(callParticipants.callId, call.id), here));
-  const stay = there.filter((p) => !gone.get(`${call.id}:${p.agentId}`));
+  const stay = there.filter((p) => !gone(call.id, p.agentId));
   const doubt = stay.length > 2 && stay.some((p) => !p.agentId);
   if (!doubt && !(await outsideMeetingOf(deps.db, call))) return;
   const by = await decider(deps, call);
@@ -1549,10 +1551,12 @@ export async function ownVoiceWarm(
   const key = `${call.id}:${agentId}`;
   const s = seenOf(call.id, agentId);
   const known = new Set(s.open.keys());
-  if (input.end) letGo(key);
-  else gone.delete(key);
+  const left = input.end === true;
+  // After the last one known, though another computer's clock is ahead.
+  const at = Math.max(Date.now(), (moves.get(key)?.at ?? 0) + 1);
+  moved(key, left, at);
   void deps.pubsub
-    .publish(CALL_AGENTS_TOPIC, { type: "call.agent", from: THIS_PROCESS, key, left: input.end === true })
+    .publish(CALL_AGENTS_TOPIC, { type: "call.agent", from: THIS_PROCESS, key, left, at })
     .catch(() => {});
   const on = await callsOnOwnAi(deps, call.orgId);
   const asker = askerOf({ ...input, speaker: null });
@@ -1565,7 +1569,8 @@ export async function ownVoiceWarm(
     for (const as of [standing, "who"] as const) {
       const request = await requestOf(deps, call, agentId, ai, as);
       // Back in the call meanwhile, it may have opened the same again.
-      if (!known.has(request.session.id) && gone.get(key)) await closerOf(deps, call.id, ai, request)().catch(() => {});
+      if (!known.has(request.session.id) && gone(call.id, agentId))
+        await closerOf(deps, call.id, ai, request)().catch(() => {});
     }
     return;
   }

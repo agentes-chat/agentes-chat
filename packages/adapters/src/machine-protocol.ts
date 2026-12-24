@@ -8,7 +8,7 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 124;
+export const MACHINE_PROTOCOL_VERSION = 125;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1155,6 +1155,11 @@ export const PUSH_PARTS_PROTOCOL = 123;
  * of its own that can use no tool. An older runner would run it as an ordinary turn, so the server never sends it one.
  */
 export const VOICE_BRAIN_PROTOCOL = 124;
+/**
+ * From this protocol on, the runner reads `voice.yields`. An older one would close a process that speaks for one that
+ * decides, so the server never asks it to decide.
+ */
+export const VOICE_YIELDS_PROTOCOL = 125;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */
@@ -3560,8 +3565,8 @@ export interface VoiceTurn {
   /** What people show now, as base64; `name` says whose and what, and the CLI gets one only when it changed. */
   pictures?: { name: string; mediaType: "image/png" | "image/jpeg"; data: string }[];
   /**
-   * It says nothing out loud: its process never takes the place of another of the agent's, and gives its own up first.
-   * An older runner ignores it, and closes the one used least recently.
+   * `VOICE_YIELDS_PROTOCOL`: it says nothing out loud, so its process never takes the place of another of the agent's,
+   * and gives its own up first.
    */
   yields?: true;
 }
