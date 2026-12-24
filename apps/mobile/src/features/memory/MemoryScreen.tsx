@@ -52,6 +52,7 @@ import { genderOf } from "../shared/logic";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { goBack, PushedHeader, successHaptic } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
+import { openAgentMemories } from "./AgentMemoriesScreen";
 import { agentFilters, inAgent, justLearned, mostUsed, searchMemories } from "./logic";
 
 const openMemory = (id: string) => router.push(`/memory/${id}`);
@@ -92,6 +93,8 @@ export function MemoryScreen({ agent: initialAgent }: { agent?: string } = {}) {
       onPress={() => openMemory(m.id)}
     />
   );
+  // One agent's: a way on to all of it, archived too, where many are archived or restored at once.
+  const seeAll = agent === "all" ? null : { label: t("mobile.memory.seeAll"), onPress: () => openAgentMemories(agent) };
   // Worked out again only when the memories or the words change, not at each render (each letter, before it settles).
   const found = useMemo(() => (search ? searchMemories(shown, search) : []), [shown, search]);
   const recent = useMemo(() => justLearned(shown), [shown]);
@@ -149,7 +152,7 @@ export function MemoryScreen({ agent: initialAgent }: { agent?: string } = {}) {
         <Animated.View key="lists" {...fade}>
           {lodi && agent === lodi.id ? (
             // The right hand's, as its Memory tab groups them: what is the viewer's alone, then each channel's.
-            memoryAudienceGroups(justLearned(shown, shown.length)).map((group) => (
+            memoryAudienceGroups(justLearned(shown, shown.length)).map((group, i) => (
               <View key={group.key}>
                 <SectionHeader
                   title={
@@ -159,13 +162,14 @@ export function MemoryScreen({ agent: initialAgent }: { agent?: string } = {}) {
                         ? t("agentPage.memory.learning.everyoneIn", { channel: group.channel })
                         : t("agentPage.memory.learning.everyone")
                   }
+                  action={i === 0 ? seeAll : null}
                 />
                 {group.items.map(row)}
               </View>
             ))
           ) : (
             <>
-              <SectionHeader title={t("mobile.memory.recent")} />
+              <SectionHeader title={t("mobile.memory.recent")} action={seeAll} />
               {recent.map(row)}
               <SectionHeader title={t("mobile.memory.mostUsed")} />
               {used.map(row)}

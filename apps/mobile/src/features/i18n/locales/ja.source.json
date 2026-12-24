@@ -2864,6 +2864,9 @@
   "me.chatOpenAtHelp": {
     "value": "Where you stopped, a “New” line marks what came after."
   },
+  "me.linksNone": {
+    "value": "Nothing to link to your account here."
+  },
   "me.notificationsOnHint": {
     "value": "They also arrive in the browser and the desktop app, if they're on there."
   },
@@ -3562,6 +3565,9 @@
   },
   "memory.all": {
     "value": "All"
+  },
+  "memory.seeAll": {
+    "value": "See all"
   },
   "memory.recent": {
     "value": "Just learned"

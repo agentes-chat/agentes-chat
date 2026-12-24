@@ -122,6 +122,7 @@ import { KeptRunningList } from "../computer/KeptRunning";
 import { ConnectorIcon } from "../connectors/ConnectorIcon";
 import { openFile } from "../files/open";
 import { chatHref } from "../links/logic";
+import { openAgentMemories } from "../memory/AgentMemoriesScreen";
 import { UsageQueueSheet } from "../queue/UsageQueueSheet";
 import { openRightHandSettings, RightHandMine } from "../right-hand/SettingsScreen";
 import { useConnectedById } from "../settings/hooks";
@@ -675,6 +676,20 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
         <LoadFailed error={forYou.error} onRetry={() => void forYou.refetch()} />
       ) : null}
       <PerformanceSection orgId={orgId} agentId={id} enabled={decides} />
+      {/* What it did outside the conversation, for who may read the audit log. */}
+      {can(org, "view_audit") ? (
+        <View style={styles.apart}>
+          <GroupedList>
+            <GroupedRow
+              icon="list"
+              label={t("rightHand.settings.audit", agentGrammar(name))}
+              labelLines={0}
+              chevron
+              onPress={() => router.push({ pathname: "/settings/audit", params: { agent: id } } as never)}
+            />
+          </GroupedList>
+        </View>
+      ) : null}
     </TabPage>
   );
 
@@ -926,6 +941,18 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
       {knows.data ? memoryKnows : knows.isError ? memoryFailed : null}
       {/* What people told it to always do, under what it learned, as the web's Memória. */}
       <GivenRules agentId={id} name={name} rightHand={rightHand} />
+      {/* Everything it knows, from anyone: the lists to search, archive and restore. */}
+      <View style={styles.apart}>
+        <GroupedList>
+          <GroupedRow
+            icon="brain"
+            label={t("memory.title", agentGrammar(name))}
+            labelLines={0}
+            chevron
+            onPress={() => openAgentMemories(id)}
+          />
+        </GroupedList>
+      </View>
     </TabPage>
   );
 

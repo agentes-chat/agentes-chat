@@ -1304,6 +1304,8 @@ export const featureKeysEn = {
     notificationsPhone: "Notifications on this phone",
     /** Conversa, under "When opening a conversation": what the last-read choice shows. */
     chatOpenAtHelp: "Where you stopped, a “New” line marks what came after.",
+    /** Linked accounts, opened by a link where this server offers none. */
+    linksNone: "Nothing to link to your account here.",
     notificationsOnHint: "They also arrive in the browser and the desktop app, if they're on there.",
     notificationsOffHint: "Turn them on to get notifications here. The kinds below apply to all your devices.",
     notificationsKindsHint: "Activity keeps everything. This applies to this workspace, on all your devices.",
@@ -1615,6 +1617,8 @@ export const featureKeysEn = {
     title: "Memory",
     search: "Search memories",
     all: "All",
+    /** Beside "Just learned", with one agent picked: all that agent knows. */
+    seeAll: "See all",
     recent: "Just learned",
     mostUsed: "Most used",
     gone: "This memory no longer exists.",

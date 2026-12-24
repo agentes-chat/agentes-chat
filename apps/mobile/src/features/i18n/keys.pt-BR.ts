@@ -1252,6 +1252,8 @@ export const featureKeysPtBR = {
     notificationsPhone: "Notificações no celular",
     /** Conversa, under "Ao abrir uma conversa": what the last-read choice shows. */
     chatOpenAtHelp: "Onde você parou, a linha “Novas” marca o que chegou depois.",
+    /** Linked accounts, opened by a link where this server offers none. */
+    linksNone: "Nada para vincular à sua conta aqui.",
     notificationsOnHint: "Também chegam no navegador e no app do computador, se estiverem ligadas lá.",
     notificationsOffHint: "Ligue para receber avisos aqui. Os tipos abaixo valem para todos os seus aparelhos.",
     notificationsKindsHint: "A Atividade guarda tudo. Vale para este workspace, em todos os seus aparelhos.",
@@ -1531,6 +1533,7 @@ export const featureKeysPtBR = {
     title: "Memória",
     search: "Buscar nas lembranças",
     all: "Tudo",
+    seeAll: "Ver tudo",
     recent: "Aprenderam agora há pouco",
     mostUsed: "Mais usadas",
     gone: "Esta lembrança não existe mais.",
