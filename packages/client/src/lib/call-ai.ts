@@ -1,7 +1,8 @@
 import type { TFunction } from "i18next";
 import type { Agent, AgentStatus, AiStatus } from "../api/types";
-import type { CallAgentAi, CallAiCode } from "../calls/types";
-import { managesAgent, planKeepsOut, planOwnerOnlyText } from "./audience";
+import type { CallAgentAi, CallAiCode, CallRecapCard } from "../calls/types";
+import { ownsAgentMe } from "./agent-owner";
+import { audienceNotice, canTalk, managesAgent, planKeepsOut, planOwnerOnlyText } from "./audience";
 import { firstName } from "./format";
 import { agentGrammar } from "./grammar";
 import {
@@ -90,12 +91,13 @@ const NAMES_MORE: ReadonlySet<string> = new Set<RightHandPlanLine>([
   "plans_not_yours",
 ]);
 
-/** The one sentence behind the chip. `nameOf`: a person's name by their id. */
+/** The one sentence behind the chip. `nameOf`, `roleName`: a person's and a role's name by their id. */
 export function callAiLine(
   t: TFunction,
   ai: CallAgentAi,
   agent: CallAgent,
   nameOf: (userId: string) => string | undefined,
+  roleName?: (roleId: string) => string | undefined,
 ): string {
   const g = agentGrammar(agent.name);
   switch (ai.code) {
@@ -107,6 +109,8 @@ export function callAiLine(
         ? t("errors.images.personLimit")
         : t("notifications.teamWatch.budget_out", { names: agent.name, count: 1 });
     case "not_yours":
+      // Whom it answers keeps them out, or their own roles do: nothing about its plan.
+      if (!canTalk(agent)) return audienceNotice(t, agent as Agent, nameOf, roleName) || t("audience.notice.noTalk");
       return isRightHand(agent)
         ? t("noAi.rightHand.plan_not_shared", g)
         : planOwnerOnlyText(t, agent, nameOf) || t("audience.notice.planOwnerOnly", g);
@@ -137,16 +141,44 @@ export function callAiFix(
   if (ai.code === "getting_ready" || ai.code === "failing") return null;
   if (ai.code === "not_yours" && !isRightHand(agent)) return planKeepsOut(agent) ? "share" : null;
   if (ai.code === "budget") return managesAgent(agent) && !ai.people ? "budget" : "ask";
+  // Its computer is its owner's to choose too, and the right hand's each person's own.
   if (ai.code === "offline" || ai.reason === "runner_outdated" || ai.reason === "commands_off")
-    return managesAgent(agent) ? "computer" : "ask";
+    return managesAgent(agent) || ownsAgentMe(agent, meId) || isRightHand(agent) ? "computer" : "ask";
   return mayConnectAi(agent, meId, org) ? "connect" : "ask";
+}
+
+/**
+ * Why a call's recap has no summary (`CallRecapCard.ai`), in one sentence, and whether connecting an AI to `agent` (the
+ * one whose AI that is) is a way out for this person. `now`: how that agent's AI is by now (`aiStateOf`): one connected
+ * since is no longer the reason.
+ */
+export function recapWhy(
+  t: TFunction,
+  card: Pick<CallRecapCard, "ai" | "state">,
+  agent: CallAgent | undefined,
+  meId: string,
+  org: Parameters<typeof mayConnectAi>[2],
+  now: AiStatus["agents"][number]["state"] | undefined,
+): { text: string; connect: boolean } {
+  const { ai } = card;
+  const waits = card.state === "writing";
+  const none = ai?.code === "no_ai" && !(ai.reason && RIGHT_HAND_PLAN_LINES.has(ai.reason));
+  if (none && now && now !== "no_ai") return { text: t("callRecap.failed"), connect: false };
+  if (ai && (none || ai.code === "limit"))
+    return {
+      text: t(none ? "callRecap.noAi" : waits ? "callRecap.waitsLimit" : "callRecap.atLimit"),
+      connect: agent !== undefined && callAiFix(ai, agent, meId, org) === "connect",
+    };
+  // Only while it is true: a card that is over says nothing of how a computer is now.
+  const away = waits && ai?.code === "offline" && agent;
+  return { text: away ? callAiLine(t, ai, agent, () => undefined) : t("callRecap.failed"), connect: false };
 }
 
 /** Who can fix it, for whoever can't (`ask`). `owner`: the name of the agent's owner, a person's or a role's. */
 export function callAiAsk(t: TFunction, ai: CallAgentAi, agent: CallAgent, owner: string | undefined): string {
   if (ai.code === "no_ai" || ai.code === "limit") return noAiLockedLine(t, agent, owner);
-  // A person's own limit is the workspace's to raise, never the agent's owner's.
-  return owner && !(ai.code === "budget" && ai.people)
+  // A budget is for who manages agents to raise, and a person's own limit for an admin: never its owner.
+  return owner && ai.code !== "budget"
     ? t("call.ai.fixOwner", { owner: agent.ownerRoleId ? owner : firstName(owner) })
     : t("call.ai.fixAdmins");
 }

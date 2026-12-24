@@ -622,6 +622,7 @@ export function ApprovalGroupAsk({
   members,
   who,
   tail,
+  more = true,
 }: {
   items: Approval[];
   agent: Agent | undefined;
@@ -630,6 +631,8 @@ export function ApprovalGroupAsk({
   who?: ReactNode;
   /** After the decision at the footer's end (the notifications' Remind me later and Done). */
   tail?: ReactNode;
+  /** Off where the page holds their ⋯ (the inbox's open item). */
+  more?: boolean;
 }) {
   const { t } = useTranslation();
   const { org, me } = useOrg();
@@ -708,7 +711,7 @@ export function ApprovalGroupAsk({
         ids.length > 1 ? (
           <>
             <ApproveAll items={items} />
-            <ApprovalGroupMore items={items} agent={agent} />
+            {more && <ApprovalGroupMore items={items} agent={agent} />}
           </>
         ) : solo && refusing ? (
           <RefuseBox approval={solo} agent={agent} onCancel={() => setRefusing(false)} />
@@ -716,7 +719,7 @@ export function ApprovalGroupAsk({
           <>
             <SoloApprove approval={solo} />
             <RefuseButton approval={solo} onRefusing={() => setRefusing(true)} />
-            <ApprovalMore approval={solo} agent={agent} />
+            {more && <ApprovalMore approval={solo} agent={agent} />}
           </>
         ) : undefined
       }
@@ -729,18 +732,18 @@ export function ApprovalGroupAsk({
 }
 
 /**
- * Asks the agent in the request's conversation, mentioning it (`body`): "Pedir de novo" on an expired request, "Pedir
- * para mim" on one only its asker decides.
+ * Asks the agent in the request's conversation, mentioning it (`body`): "Pedir de novo" on an expired request (an
+ * approval's or a secret's), "Pedir para mim" on one only its asker decides.
  */
 export function AskAgentButton({
-  approval,
+  request,
   body,
   icon,
   link = false,
   title,
   children,
 }: {
-  approval: Approval;
+  request: Pick<Approval, "agentId" | "channelId" | "threadId">;
   body: string;
   icon?: IconName;
   /** The card's quiet action: its words alone, at the line's size. */
@@ -751,9 +754,9 @@ export function AskAgentButton({
   const { t } = useTranslation();
   const { org, me } = useOrg();
   const toast = useToast();
-  const post = usePostMessage(org.id, approval.channelId, {
+  const post = usePostMessage(org.id, request.channelId, {
     me: { id: me.user.id },
-    mentioned: () => [approval.agentId],
+    mentioned: () => [request.agentId],
     onSent: () => toast.show(t("approvals.againSent"), "info"),
   });
   return (
@@ -766,7 +769,7 @@ export function AskAgentButton({
       disabled={post.isPending || post.isSuccess}
       onClick={(e) => {
         e.stopPropagation();
-        sendHelpers(post).send(body, approval.threadId);
+        sendHelpers(post).send(body, request.threadId);
       }}
     >
       {children}
@@ -785,7 +788,7 @@ function AskForMe({ items, agent, waits }: { items: Approval[]; agent: Agent | u
   const title = items.map((a) => approvalTitle(t, a)).join(", ");
   return (
     <AskAgentButton
-      approval={first}
+      request={first}
       link
       title={t("approval.askerOnly", { name: waits })}
       body={t("approval.askForMeBody", { handle: agent.handle, title })}

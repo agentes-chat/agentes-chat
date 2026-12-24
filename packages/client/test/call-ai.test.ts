@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { resources } from "@agenteschat/i18n";
 import i18next, { type TFunction } from "i18next";
 import type { Agent } from "../src/api/types";
@@ -11,6 +11,7 @@ import {
   callAiLine,
   callAiShort,
   callAiSilent,
+  recapWhy,
 } from "../src/lib/call-ai";
 import type { can } from "../src/lib/permissions";
 
@@ -27,6 +28,48 @@ const admin = { permissions: ["manage_credentials"] } as unknown as Org;
 const ada = { id: "ada", name: "Ada", ownerUserId: "ana" } as Agent;
 const lodi = { id: "lodi", name: "Lodi", builtin: "right_hand" } as Agent;
 const nameOf = (id: string) => ({ ana: "Ana Example", bo: "Bo Example" })[id];
+
+describe("why a call's recap has no summary", () => {
+  const why = (ai: CallAgentAi | null, state: "writing" | "failed" = "failed", me = "ana", org = member, agent = ada) =>
+    recapWhy(t, { state, ...(ai ? { ai: { ...ai, agentId: "ada" } } : {}) }, agent, me, org, now);
+  let now: Parameters<typeof recapWhy>[5];
+  afterEach(() => {
+    now = undefined;
+  });
+
+  test("an AI connected since is no longer the reason, nor is one offered", () => {
+    now = "no_ai";
+    expect(why({ code: "no_ai", reason: "no_key" }).connect).toBe(true);
+    for (now of ["ready", "waiting"] as const)
+      expect(why({ code: "no_ai", reason: "no_key" })).toEqual({
+        text: "The recap couldn't be written",
+        connect: false,
+      });
+    now = "ready";
+    expect(why({ code: "limit" }).text).toBe("No recap: the agents' AI reached its limit.");
+  });
+
+  test("no AI or its limit: said in one sentence, and connecting one is offered to who may", () => {
+    const none = "No recap: no agent in the call has an AI connected.";
+    expect(why({ code: "no_ai", reason: "no_key" })).toEqual({ text: none, connect: true });
+    expect(why({ code: "no_ai", reason: "not_signed_in" }, "failed", "bo")).toEqual({ text: none, connect: false });
+    expect(why({ code: "limit" }).text).toBe("No recap: the agents' AI reached its limit.");
+    expect(why({ code: "limit" }, "writing")).toEqual({
+      text: "The recap comes when the agents' AI limit resets.",
+      connect: true,
+    });
+  });
+
+  test("anything else is only that it couldn't be written; a computer that is away, while it is waited for", () => {
+    const failed = { text: "The recap couldn't be written", connect: false };
+    expect(why(null)).toEqual(failed);
+    for (const ai of [{ code: "offline" }, { code: "budget" }, { code: "no_ai", reason: "runner_outdated" }] as const)
+      expect(why(ai)).toEqual(failed);
+    expect(why({ code: "offline", reason: "computer_away" }, "writing").text).toBe(
+      "Ada can't answer now: the computer the plan is signed in on is away.",
+    );
+  });
+});
 
 describe("why an agent's AI can't answer in a call", () => {
   test("a cause with people is theirs alone; without, everyone's, and only then the agent goes silent", () => {
@@ -77,6 +120,9 @@ describe("why an agent's AI can't answer in a call", () => {
     const kept = { ...ada, brain: { planOwnerOnly: { ownerUserId: "ana", canOpen: false } } } as Agent;
     expect(line({ code: "not_yours", people: ["bo"] }, kept)).toBe("Ada answers only Ana, with Ana's plan.");
     expect(line({ code: "not_yours", people: ["bo"] }, lodi)).toContain("Connect your own plan to talk to Lodi");
+    // Not its plan: whom it answers keeps them out.
+    const some = { ...ada, canTalk: false, audience: { mode: "owner", userIds: [] } } as unknown as Agent;
+    expect(line({ code: "not_yours", people: ["bo"] }, some)).toBe("Ada only replies to Ana Example.");
     const all: CallAiCode[] = ["no_ai", "limit", "budget", "not_yours", "getting_ready", "offline", "failing"];
     for (const lng of Object.keys(resources))
       for (const code of all)
@@ -104,11 +150,17 @@ describe("why an agent's AI can't answer in a call", () => {
     expect(callAiFix({ code: "offline" }, managed, "bo", member)).toBe("computer");
     expect(callAiFix({ code: "no_ai", reason: "runner_outdated" }, managed, "bo", member)).toBe("computer");
     expect(callAiFix({ code: "offline" }, ada, "bo", member)).toBe("ask");
+    // Its owner, who manages no agents, picks its computer; the right hand's is each person's own to pick.
+    expect(callAiFix({ code: "offline" }, ada, "ana", member)).toBe("computer");
+    expect(callAiFix({ code: "offline" }, lodi, "bo", member)).toBe("computer");
+    expect(callAiFix({ code: "budget" }, ada, "ana", member)).toBe("ask");
     expect(callAiFix({ code: "getting_ready" }, managed, "bo", admin)).toBeNull();
     expect(callAiFix({ code: "failing" }, managed, "bo", admin)).toBeNull();
 
     expect(callAiAsk(t, { code: "no_ai" }, ada, "Ana Example")).toContain("Ana, with their own plan");
-    expect(callAiAsk(t, { code: "budget" }, ada, "Ana Example")).toBe("Ana or an admin can fix it.");
+    expect(callAiAsk(t, { code: "offline" }, ada, "Ana Example")).toBe("Ana or an admin can fix it.");
+    // A budget is never its owner's to raise.
+    expect(callAiAsk(t, { code: "budget" }, ada, "Ana Example")).toBe("Only an admin can fix it.");
     expect(callAiAsk(t, { code: "budget", people: ["bo"] }, ada, "Ana Example")).toBe("Only an admin can fix it.");
     expect(callAiAsk(t, { code: "offline" }, ada, undefined)).toBe("Only an admin can fix it.");
   });
