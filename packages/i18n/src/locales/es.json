@@ -51,6 +51,7 @@
     "tableRowCount_one": "{{count}} fila",
     "tableRowCount_many": "{{count}} filas",
     "tableRowCount_other": "{{count}} filas",
+    "chartItem": "Elemento",
     "chartShare": "Proporción",
     "you": "tú",
     "saved": "Guardado",

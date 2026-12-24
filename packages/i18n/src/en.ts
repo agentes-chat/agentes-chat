@@ -69,6 +69,7 @@ export const en = {
     /** Under the title of a table in full screen. */
     tableRowCount_one: "{{count}} row",
     tableRowCount_other: "{{count}} rows",
+    chartItem: "Item",
     chartShare: "Share",
     you: "you",
     saved: "Saved",

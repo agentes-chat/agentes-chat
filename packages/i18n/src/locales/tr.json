@@ -49,6 +49,7 @@
     "tableSeeAll": "{{count}} satırın tümünü gör",
     "tableRowCount_one": "{{count}} satır",
     "tableRowCount_other": "{{count}} satır",
+    "chartItem": "Öğe",
     "chartShare": "Pay",
     "you": "siz",
     "saved": "Kaydedildi",
