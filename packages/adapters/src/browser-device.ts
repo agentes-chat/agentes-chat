@@ -281,7 +281,8 @@ export function browserPlan(input: unknown): BrowserPlan | null {
 /** What a step leaves behind for the next: its answer and the tab the agent is on now (null: it closed it). */
 export type StepResult = { answer: BrowserAnswer; tab?: string | null };
 export interface PlanDriver {
-  step(step: PlanStep, tab: string | undefined, resume?: string): Promise<StepResult>;
+  /** `then`: what the step after this one names, which may be in what this one opens. */
+  step(step: PlanStep, tab: string | undefined, resume?: string, then?: string): Promise<StepResult>;
   /** The page as it is after what the plan did, in at most `room` characters. */
   look(tab: string, room: number): Promise<BrowserAnswer>;
   /** Milliseconds this plan still has. */
@@ -320,7 +321,7 @@ export async function runSteps(driver: PlanDriver, plan: BrowserPlan): Promise<B
   for (const [i, { step, resume }] of queue.entries()) {
     const { answer, tab: next }: StepResult =
       driver.left() > 0
-        ? await driver.step(step, tab, resume)
+        ? await driver.step(step, tab, resume, queue[i + 1]?.step.on)
         : { answer: { ok: false, text: "Out of time. Send the steps that are left." } };
     const part = step.on !== undefined || step.ref !== undefined;
     const read = answer.ok && ((step.action === "read" && !part) || step.action === "tabs");
