@@ -475,7 +475,7 @@ export function createWebToolSource(deps: WebToolDeps = {}): ToolSource {
     scope: "",
     external: true,
     description:
-      "Search the public web: titles, links and snippets. When you have a web search of your own (WebSearch, web_search built into your model), use that first; this one is for when it fails. Read a result with web_fetch. When it finds nothing useful, change the words (shorter, other terms, another language) or the source before concluding.",
+      "Search the public web: titles, links and snippets. When you have a web search of your own (WebSearch, web_search built into your model), use that first; this one is for when it fails. When WebSearch is only named among your deferred tools, load it with ToolSearch (`select:WebSearch`). Read a result with web_fetch: open the addresses a search or a page gave you, never one you guess. When it finds nothing useful, change the words (shorter, other terms, another language) or the source before concluding.",
     inputSchema: {
       type: "object",
       properties: {
@@ -518,7 +518,7 @@ export function createWebToolSource(deps: WebToolDeps = {}): ToolSource {
         };
       }
       return {
-        content: `Nothing found for "${query}" (${failed.join("; ")}). Change the words or the language, or open a site you know with web_fetch.`,
+        content: `Nothing found for "${query}" (${failed.join("; ")}). Use your own web search (WebSearch, loaded with ToolSearch when it is deferred) if you have one; otherwise change the words or the language, or open a site you know with web_fetch. Guessed page addresses mostly don't exist.`,
         data: { provider: null, failed },
       };
     },
