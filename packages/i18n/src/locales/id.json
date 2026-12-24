@@ -4072,7 +4072,10 @@
     "follows": "{{level}} · dari workspace",
     "edit": "Ubah",
     "workspaceHelp": "Setiap agen mengikuti pilihan ini sampai seseorang mengubah pilihannya di halaman agen.",
-    "ownAgents_other": "{{count}} agen punya pilihan sendiri dan tidak berubah."
+    "ownAgents_other": "{{count}} agen punya pilihan sendiri dan tidak berubah.",
+    "actsAlone": "Agen bertindak tanpa meminta persetujuanmu. Ubah di Pengaturan › Umum.",
+    "actsAloneAgent": "{{name}} bertindak tanpa meminta persetujuanmu. Ubah di Pengaturan › Umum.",
+    "actsAloneOwn": "{{name}} bertindak tanpa meminta persetujuanmu. Ubah di halaman agen."
   },
   "brakes": {
     "title": "Pekerjaan yang tidak diminta siapa pun",
@@ -6362,6 +6365,12 @@
         "calm": "Tenang",
         "natural": "Alami",
         "expressive": "Ekspresif"
+      },
+      "pace": "Tempo bicara",
+      "paces": {
+        "slower": "Lebih lambat",
+        "normal": "Normal",
+        "faster": "Lebih cepat"
       }
     },
     "camera": {
@@ -7641,7 +7650,9 @@
         "todoPersonal": "Hubungkan aplikasimu.",
         "todoDescPersonal": "Email, kalender, dan file. Membaca tidak pernah mengubah apa pun.",
         "titlePersonal": "Aplikasimu",
-        "descPersonal": "Yang akan dipakai agenmu muncul lebih dulu. Membaca tidak pernah mengubah apa pun, dan mengirim, menghapus, serta membayar meminta persetujuanmu."
+        "descPersonal": "Yang akan dipakai agenmu muncul lebih dulu. Membaca tidak pernah mengubah apa pun, dan mengirim, menghapus, serta membayar meminta persetujuanmu.",
+        "read": "Membaca tidak pernah mengubah apa pun.",
+        "readPersonal": "Yang akan dipakai agenmu muncul lebih dulu. Membaca tidak pernah mengubah apa pun."
       },
       "people": {
         "todo": "Ajak orang yang bekerja denganmu.",
@@ -8716,11 +8727,11 @@
     },
     "github_actions_run": {
       "label": "Jalankan workflow",
-      "description": "Mulai workflow GitHub Actions (bisa melakukan deploy). Selalu minta persetujuan."
+      "description": "Mulai workflow GitHub Actions (bisa melakukan deploy). Minta persetujuan, kecuali agen tidak pernah bertanya."
     },
     "github_repo_admin": {
       "label": "Kelola repositori",
-      "description": "Buat repositori dan lindungi branch-nya dengan ruleset. Menghapus repositori dan menambahkan ruleset selalu minta persetujuan."
+      "description": "Buat repositori dan lindungi branch-nya dengan ruleset. Menghapus repositori dan menambahkan ruleset minta persetujuan, kecuali agen tidak pernah bertanya."
     },
     "github_discussions_read": {
       "label": "Baca diskusi",
@@ -8884,7 +8895,7 @@
     },
     "meta_ads_ads_write": {
       "label": "Kelola iklan",
-      "description": "Buat kampanye, set iklan, dan iklan (selalu dijeda), ubah dan jeda. Mengaktifkan dan mengubah anggaran selalu meminta persetujuan. Mengarsipkan dan menghapus meminta."
+      "description": "Buat kampanye, set iklan, dan iklan (selalu dijeda), ubah dan jeda. Mengaktifkan, mengubah anggaran, mengarsipkan, dan menghapus meminta persetujuan, kecuali agen tidak pernah bertanya."
     },
     "tiktok_videos_read": {
       "label": "Baca video",
@@ -9167,9 +9178,10 @@
       "askAgain": "Minta lagi",
       "intro": "Siapa pun yang mengambilnya, orang atau agen, tampil di papan beserta progresnya.",
       "criteriaFound_other": "{{count}} kriteria penerimaan",
-      "agentStarts": "{{name}} langsung mulai begitu tugas dibuat. Apa pun yang sensitif akan meminta persetujuanmu.",
-      "agentStarts_female": "{{name}} langsung mulai begitu tugas dibuat. Apa pun yang sensitif akan meminta persetujuanmu.",
-      "agentStartsAll": "{{name}} langsung mulai begitu tugas dibuat, dengan deskripsi, kriteria, dan lampirannya. Apa pun yang sensitif akan meminta persetujuanmu.",
+      "agentStarts": "{{name}} langsung mulai begitu tugas dibuat.",
+      "agentStarts_female": "{{name}} langsung mulai begitu tugas dibuat.",
+      "agentStartsAll": "{{name}} langsung mulai begitu tugas dibuat, dengan deskripsi, kriteria, dan lampirannya.",
+      "asks": "Apa pun yang sensitif akan meminta persetujuanmu.",
       "titleShort": "Judul tugas",
       "quickPlaceholder": "Jelaskan apa yang dibutuhkan. Tempel tangkapan layar, seret file. Baris yang diawali “-” menjadi kriteria penerimaan.",
       "pasteHint": "Tempel tangkapan layar dengan {{keys}} atau seret file ke sini.",
@@ -9308,8 +9320,6 @@
     }
   },
   "routines": {
-    "filters": "Saring rutinitas",
-    "agentFilter": "Agen",
     "resume": "Lanjutkan",
     "pause": "Jeda",
     "edit": "Ubah",
@@ -9475,15 +9485,12 @@
       "skipped": "tidak jalan"
     },
     "search": "Cari rutinitas",
-    "statusLabel": "Tampilkan",
     "status": {
       "all": "Semua",
       "active": "Aktif",
       "paused": "Dijeda",
       "event": "Saat ada peristiwa"
     },
-    "groupLive": "Berjalan",
-    "groupPaused": "Dijeda",
     "noResults": "Tidak ada rutinitas yang cocok dengan filter ini.",
     "emptyTitle": "Serahkan pekerjaan berulang ke agenmu",
     "empty": "Rutinitas berjalan sendiri pada waktu yang ditentukan dan mengirim hasil ke tempat yang kamu minta.",
@@ -9510,7 +9517,6 @@
     "pausedToast": "Rutinitas dijeda. Tidak akan jalan sampai kamu mengaktifkannya lagi.",
     "resumedToast": "Rutinitas dilanjutkan.",
     "horizon": {
-      "label": "Beberapa jam ke depan",
       "title": "{{count}} jam ke depan",
       "lanes_other": "{{count}} rutinitas terjadwal",
       "later_other": "{{count}} setelahnya",
@@ -9519,16 +9525,9 @@
       "laneNone": "{{name}}: tidak ada dalam beberapa jam ke depan",
       "agentRoutines_other": "{{count}} rutinitas",
       "andMore": "{{name}} dan {{count}} lainnya",
-      "pick": "Lihat rutinitas {{name}}",
       "restLater_other": "{{count}} agen lagi berjalan nanti",
       "restIdle_other": "{{count}} tanpa jadwal dalam {{hours}} jam ke depan",
-      "showAll": "Tampilkan semua",
-      "legend": {
-        "ok": "menjawab",
-        "silent": "tidak ada yang baru",
-        "failed": "gagal",
-        "next": "akan jalan"
-      }
+      "showAll": "Tampilkan semua"
     },
     "panel": {
       "label": "Detail: {{name}}",
@@ -9587,7 +9586,7 @@
     },
     "ownActions": {
       "hint": "Setiap jalannya melakukan ini di aplikasi terhubung kamu tanpa bertanya, begitu juga perubahan biasa lainnya. Pengiriman, penghapusan, pembayaran, dan undangan lainnya meminta persetujuan seseorang dulu. Jika agen selalu bertanya, semuanya meminta persetujuan. Jika agen tidak pernah bertanya, tidak ada yang meminta.",
-      "none": "Di aplikasi terhubung, rutinitas ini membuat perubahan biasa tanpa bertanya, seperti di chat. Menghapus, mengirim, membayar, mengundang, dan hal yang diatur admin untuk bertanya perlu persetujuan seseorang dulu. Agar bisa mengirim sendiri, beri tahu agen di chat tindakan apa saja yang boleh dilakukan. Jika agen selalu bertanya, semuanya meminta persetujuan.",
+      "none": "Di aplikasi terhubung, rutinitas ini membuat perubahan biasa tanpa bertanya, seperti di chat. Menghapus, mengirim, membayar, mengundang, dan hal yang diatur admin untuk bertanya perlu persetujuan seseorang dulu. Agar bisa mengirim sendiri, beri tahu agen di chat tindakan apa saja yang boleh dilakukan. Jika agen selalu bertanya, semuanya meminta persetujuan. Jika tidak pernah bertanya, tidak ada yang meminta.",
       "hintShort": "Setiap jalannya melakukan ini tanpa bertanya.",
       "noneShort": "Rutinitas ini hanya meminta persetujuan seseorang sebelum mengirim, membayar, atau menghapus permanen.",
       "remove": "Tanya lagi sebelum: {{action}}"
@@ -9999,7 +9998,6 @@
     },
     "openInChat": "Buka di percakapan",
     "stop": "Hentikan",
-    "stopName": "Hentikan {{name}}",
     "stoppedToast": "Proses dihentikan.",
     "usagePause": {
       "line": "Dia lanjut sendiri saat batasnya diatur ulang. Tidak ada yang diposting di percakapan.",
@@ -11058,54 +11056,47 @@
   },
   "calendar": {
     "title": "Kalender",
+    "timeRange": "{{from}} sampai {{to}}",
+    "callIn": "Panggilan di #{{channel}}",
+    "mark": {
+      "call": "Panggilan",
+      "event": "Acara",
+      "reminder": "Pengingat",
+      "task": "Tenggat tugas"
+    },
+    "inCall_other": "{{count}} dalam panggilan",
+    "whoIsIn_other": "{{names}} ada di panggilan",
+    "nothing": "Belum ada rencana.",
+    "half": "Kalender atau rutinitas",
+    "people": "Orang",
+    "agents": "Agen",
+    "joins": "{{name}} ikut",
+    "proposedBy": "Usulan dari {{name}}",
     "create": "Buat",
-    "dayRoutines": "Rutinitas pada hari tersebut",
-    "todayRoutines": "Rutinitas hari ini",
     "allRoutines": "Lihat semua rutinitas",
     "seeDayRoutines": "Lihat {{total}} rutinitas pada hari tersebut",
-    "next30": "30 hari ke depan",
-    "emptyDay": "Tidak ada jadwal pada hari tersebut.",
     "prev": {
-      "day": "Hari sebelumnya",
       "week": "Minggu sebelumnya",
-      "month": "Bulan sebelumnya",
-      "agenda": "Periode sebelumnya"
+      "month": "Bulan sebelumnya"
     },
     "next": {
-      "day": "Hari berikutnya",
       "week": "Minggu berikutnya",
-      "month": "Bulan berikutnya",
-      "agenda": "Periode berikutnya"
+      "month": "Bulan berikutnya"
     },
     "today": "Hari ini",
     "nav": "Jelajahi kalender",
     "view": "Tampilan",
     "views": {
-      "day": "Hari",
       "week": "Minggu",
       "month": "Bulan",
       "agenda": "Agenda"
     },
-    "businessDays": "Hari kerja",
-    "showPanel": "Tampilkan panel",
-    "hidePanel": "Sembunyikan panel",
-    "panel": "Panel kalender",
-    "filters": "Filter",
     "filter": {
       "person": "Orang",
-      "agent": "Agen",
-      "reminder": "Pengingat",
-      "deadline": "Tenggat tugas"
+      "agent": "Agen"
     },
-    "upcoming": "Mendatang",
-    "upcomingEmpty": "Tidak ada yang akan datang.",
-    "owners": "Agen dan orang",
-    "showOwner": "Tampilkan {{name}}",
-    "viewZone": "Zona waktu kalender",
     "miniMonth": "Pilih hari",
     "new": "Acara baru",
-    "eventAria": "{{title}}, {{time}}",
-    "allDayAria": "{{title}}, sepanjang hari",
     "deadline": "#{{number}} {{title}}",
     "proposal": "Usulan acara",
     "proposes": "<0>{{name}}</0> menyarankan waktu",
@@ -11124,26 +11115,15 @@
       "accept": "Hadir",
       "decline": "Tidak hadir",
       "accepted": "hadir",
-      "declined": "tidak hadir",
-      "mine": {
-        "needs_action": "Kamu termasuk yang diundang ke acara ini.",
-        "accepted": "Kamu hadir.",
-        "declined": "Kamu tidak hadir."
-      }
+      "declined": "tidak hadir"
     },
-    "deadlineDetail": "Tugas ini jatuh tempo.",
     "reminderBy": "Dibuat oleh {{name}}",
-    "reminderPosted": "Pengingat · diposting di {{target}}",
+    "reminderPosted": "Diposting di {{target}}",
     "cancelReminder": "Batalkan pengingat",
     "reminderCancelled": "Pengingat dibatalkan",
     "openIssue": "Buka tugas",
-    "runHint": "{{name}} · {{agent}} · {{time}}",
     "upcomingMeta": "{{day}} · {{time}}",
-    "emptyHint": "Tidak ada jadwal. Seret untuk membuat atau tekan N",
-    "agendaEmpty": "Acara dan pengingat 30 hari ke depan muncul di sini.",
-    "agendaEmptyTitle": "Agenda kosong 30 hari ke depan",
-    "noResults": "Tidak ada apa pun dengan filter ini.",
-    "more": "+{{count}} lainnya",
+    "more": "{{count}} lagi",
     "allDay": "Sepanjang hari",
     "now": "Sekarang",
     "recurring": "Acara berulang",
@@ -11163,7 +11143,6 @@
     },
     "form": {
       "title": "Judul",
-      "titlePlaceholder": "Misalnya Perencanaan sprint",
       "editTitle": "Ubah acara",
       "allDay": "Sepanjang hari",
       "startDate": "Tanggal mulai",
@@ -11181,11 +11160,11 @@
       "addDescription": "Tambahkan deskripsi",
       "participantsSearch": "Cari orang dan agen",
       "participantsEmpty": "Tidak ada yang bernama itu.",
+      "callIn": "Panggilan di kanal",
+      "noCall": "Hapus panggilan",
       "location": "Lokasi atau tautan",
       "locationPlaceholder": "Ruangan, alamat, atau tautan panggilan",
       "description": "Deskripsi",
-      "cancel": "Batal",
-      "create": "Buat acara",
       "created": "Acara dibuat.",
       "save": "Simpan"
     }
@@ -11920,6 +11899,8 @@
     "consultable": "Agen lain bisa berkonsultasi dengan {{name}}",
     "consultableHint": "Untuk orang yang tidak ada di daftar, dia hanya menjawab agen yang bertanya, tidak pernah langsung ke mereka. Tindakan sensitif tetap butuh persetujuan dari orang yang mengurusnya.",
     "consultableHint_female": "Untuk orang yang tidak ada di daftar, dia hanya menjawab agen yang bertanya, tidak pernah langsung ke mereka. Tindakan sensitif tetap butuh persetujuan dari orang yang mengurusnya.",
+    "consultableHintAlone": "Untuk orang yang tidak ada di daftar, dia hanya menjawab agen yang bertanya, tidak pernah langsung ke mereka.",
+    "consultableHintAlone_female": "Untuk orang yang tidak ada di daftar, dia hanya menjawab agen yang bertanya, tidak pernah langsung ke mereka.",
     "agents": {
       "consulted": "Ini hanya berlaku untuk orang. Agen lain tetap bisa berkonsultasi dengan {{name}} untuk orang yang tidak ada di daftar.",
       "blocked": "Ini juga berlaku untuk agen. Tidak ada agen lain yang bisa menghubungi {{name}} untuk orang yang tidak ada di daftar.",
@@ -14608,11 +14589,11 @@
   "repos": {
     "merge": {
       "label": "Boleh merge tanpa bertanya",
-      "none": "Tidak ada repositori yang dipilih. Setiap merge meminta persetujuan.",
+      "none": "Tidak ada repositori yang dipilih. Setiap merge meminta persetujuan, kecuali agen tidak pernah bertanya.",
       "help": "Di repositori ini merge berjalan tanpa kartu persetujuan, tercatat di audit, dan meninggalkan tanda terima di percakapan. Agen yang selalu bertanya tetap bertanya.",
       "short": "Di repositori ini merge berjalan tanpa kartu persetujuan.",
       "dialogTitle": "Tempat {{name}} merge tanpa bertanya",
-      "dialogDesc": "Hanya repositori yang sudah digunakan {{name}}. Merge di tempat lain perlu persetujuan."
+      "dialogDesc": "Hanya repositori yang sudah digunakan {{name}}. Merge di tempat lain perlu persetujuan, kecuali {{name}} tidak pernah bertanya."
     },
     "label": "Repositori mana",
     "all": "Semua repositori",
@@ -16952,7 +16933,7 @@
     "rulesLater": "Kamu bisa mengubah ini nanti di halaman tiap agen.",
     "rulesRead": "Yang dibaca",
     "rulesSend": "Yang dikirim",
-    "toolsLead": "Apa yang bisa dilakukan agen di {{name}}. Matikan yang tidak boleh dilakukan agen mana pun, atau minta persetujuan juga untuk draf dan pengaturan email. Mengirim, membalas, dan meneruskan selalu meminta persetujuan di chat, dengan menampilkan penerima dan isinya.",
+    "toolsLead": "Apa yang bisa dilakukan agen di {{name}}. Matikan yang tidak boleh dilakukan agen mana pun, atau minta persetujuan juga untuk draf dan pengaturan email. Mengirim, membalas, dan meneruskan meminta persetujuan di chat, dengan menampilkan penerima dan isinya, kecuali agen tidak pernah bertanya.",
     "toolsShort": "Pilih apa yang dilakukan agen dengan email ini.",
     "group": {
       "read": "Membaca",
@@ -16995,7 +16976,7 @@
       },
       "delete": {
         "name": "Hapus",
-        "text": "Tiap agen perlu izinnya sendiri, dan tetap meminta persetujuan."
+        "text": "Tiap agen perlu izinnya sendiri, dan meminta persetujuan kecuali tidak pernah bertanya."
       }
     },
     "whoLead": "Aturan tiap agen (folder, pengirim, penerima) ada di halaman agen tersebut.",
@@ -17031,7 +17012,7 @@
       "title": "Email",
       "none": "{{org}} belum menghubungkan email apa pun.",
       "canDelete": "Boleh menghapus email",
-      "canDeleteHelp": "Meski aktif, setiap penghapusan tetap perlu persetujuan.",
+      "canDeleteHelp": "Meski aktif, setiap penghapusan perlu persetujuan, kecuali agen tidak pernah bertanya.",
       "rules": "Aturan",
       "rulesOf": "Aturan untuk {{address}}",
       "rulesCount_other": "{{count}} aturan",
@@ -17063,11 +17044,11 @@
       "windowUnit": "hari",
       "windowHelp": "Kosong = tanpa batas waktu.",
       "recipients": "Hanya kirim ke",
-      "recipientsHelp": "Alamat atau @domain.com. Kosong = siapa pun, selalu dengan persetujuan.",
+      "recipientsHelp": "Alamat atau @domain.com. Kosong = siapa pun, dengan persetujuan kecuali agen tidak pernah bertanya.",
       "cap": "Batas kirim harian",
       "sendWithoutAsking": "Kirim tanpa minta persetujuan",
       "sendWithoutAskingHelp": "Hanya ke orang di “Hanya kirim ke”, sampai batas harian.",
-      "sendWithoutAskingLocked": "Isi “Hanya kirim ke” dulu. Tanpa daftar itu, setiap pengiriman perlu persetujuan.",
+      "sendWithoutAskingLocked": "Isi “Hanya kirim ke” dulu. Tanpa daftar itu, setiap pengiriman perlu persetujuan, kecuali agen tidak pernah bertanya.",
       "from": "Kirim sebagai",
       "fromHelp": "Otomatis: balasan dikirim dari alamat tujuan email itu dikirim. Email baru dikirim dari {{address}}.",
       "fromAuto": "Otomatis"
@@ -17322,13 +17303,16 @@
       "personNotHere": "Hanya orang di percakapan ini yang bergabung ke panggilannya. Panggil orang lain dari kanal yang sama-sama kalian ikuti.",
       "personNotMember": "{{personName}} tidak ada di kanal ini, dan hanya pembuatnya atau admin yang bisa menambahkan orang. Minta salah satu dari mereka menambahkan {{personName}} dulu.",
       "personSelf": "Kamu sudah ada di panggilan ini.",
+      "personMayNot": "{{name}} tidak bisa bergabung ke panggilan di ruang kerja ini.",
+      "guestInvite": "Hanya orang di percakapan langsung yang bisa mengajak orang lain atau mengubah agennya.",
       "notIn": "Gabung ke panggilan dulu untuk merekamnya.",
       "recording": {
         "forbidden": "Peranmu tidak bisa merekam panggilan. Admin bisa mengizinkannya di Peran.",
         "busy": "Rekaman belum bisa dimulai sekarang: terlalu banyak panggilan yang sedang direkam. Coba lagi beberapa menit lagi.",
         "storageUnsupported": "Rekaman butuh penyimpanan file yang menerima unggahan langsung. Admin bisa mengubahnya di Pengaturan, Penyimpanan.",
         "storageFull": "Tidak ada ruang lagi di file workspace ini untuk rekaman. Kosongkan ruang di Drive.",
-        "off": "Perekaman panggilan belum dinyalakan di sini."
+        "off": "Perekaman panggilan belum dinyalakan di sini.",
+        "guest": "Hanya orang di percakapan langsung yang bisa merekam panggilan ini."
       }
     },
     "meeting": {
@@ -18291,6 +18275,11 @@
       "agentCount_other": "{{count}} agen",
       "noAgents": "Tidak ada agen"
     },
+    "workFailed": {
+      "title_other": "{{count}} agen tidak bisa menjalankan apa pun di {{computer}}",
+      "next": "Perintah, tugas, dan browser tidak bisa dimulai di sana. Mulai ulang komputer itu dan, jika masih terjadi, perbarui agentes.chat di sana.",
+      "said": "Pesan darinya: {{error}}"
+    },
     "permission": {
       "title": "Menunggu {{permission}} di {{computer}}",
       "next": "Izinkan di aplikasi agentes.chat di komputer itu.",
@@ -18526,6 +18515,7 @@
       "wifi_asleep": "iPhone tidak menjawab lewat Wi-Fi",
       "tunnel_down": "Sambungan Wi-Fi ke iPhone terputus",
       "wifi_untrusted": "iPhone tidak memercayai Mac ini",
+      "work_failed": "Agen tidak bisa menjalankan apa pun di sana",
       "other": "Ada yang perlu dilakukan di perangkat",
       "iosTooOld": "Ini memakai iOS {{version}}, agen butuh iOS 17 atau lebih baru"
     },
@@ -18555,6 +18545,7 @@
       "wifi_asleep": "Bangunkan dan buka kunci iPhone",
       "tunnel_down": "Dekatkan ke Mac atau colokkan kabel",
       "wifi_untrusted": "Colokkan sekali dan ketuk Percayai",
+      "work_failed": "Mulai ulang komputer",
       "other": "Lihat apa yang dibutuhkan"
     },
     "facts": {
@@ -23831,7 +23822,7 @@
   "agentPackage": {
     "how": "Membuat file .agentes",
     "apps": "Koneksi MCP",
-    "grant": "Akun pribadi Anda memberi {{agents}} akses baca dan tulis. Tindakan sensitif tetap memerlukan persetujuan.",
+    "grant": "Akun pribadi Anda memberi {{agents}} akses baca dan tulis. Tindakan sensitif memerlukan persetujuan, kecuali agen tidak pernah bertanya.",
     "access": "Tinjau akses",
     "progress": "{{ready}} dari {{total}}",
     "showApps": "Lihat semua {{total}} aplikasi",
@@ -26314,6 +26305,10 @@
     "invitePeople": "Orang",
     "inviteAgents": "Agen",
     "inviteJoins": "Belum ada di kanal ini",
+    "inviteGuest": "Tidak ada di percakapan ini, hanya ikut panggilan",
+    "guestName": "Panggilan langsung",
+    "guestMark": "Tidak ada di percakapan ini",
+    "guestChat": "Chat ini, transkrip, dan rekaman tetap di percakapan langsung.",
     "inviteIn": "Sudah dalam panggilan",
     "ringing": "Berdering",
     "inProgress": "Panggilan berlangsung",
@@ -26426,7 +26421,6 @@
       "fixAdmins": "Hanya admin yang bisa memperbaikinya.",
       "details": "{{status}}. Alasan {{name}} tidak menjawab"
     },
-    "joiningSoon": "{{name}} akan bergabung sebentar lagi",
     "capped": "Waktu suara bulan ini sudah habis. {{name}} tetap mendengarkan, mencatat, dan menjawab di chat. Suara kembali pada {{date}}.",
     "micOff": "Mikrofon mati",
     "cameraOffFor": "Matikan kamera {{name}}",
@@ -26457,6 +26451,7 @@
     "ended": {
       "idle": "Panggilan berakhir setelah 5 menit hening.",
       "ended": "Panggilan berakhir.",
+      "noAnswer": "{{name}} tidak mengangkat",
       "left": "Kamu keluar dari panggilan.",
       "moved": "Kamu bergabung ke panggilan ini di perangkat lain.",
       "removed": "Kamu dikeluarkan dari panggilan.",
@@ -26494,6 +26489,8 @@
       "failed": "Aku tidak bisa menyelesaikannya. Minta lagi sebentar lagi, ya.",
       "noAi": "Saat ini aku tidak punya AI untuk bekerja, jadi ini belum bisa kulakukan. Chat menunjukkan apa yang kurang.",
       "inTurn": "Aku selesaikan hal lain dulu. Setelah itu langsung kukerjakan ini.",
+      "inChat": "Jawabannya ada di chat.",
+      "askInChat": "Aku meninggalkan pertanyaan di chat.",
       "wait": {
         "plan": "Paketku mencapai batasnya. Aku akan melakukannya begitu batasnya direset.",
         "planAt": "Paketku mencapai batasnya. Aku akan melakukannya {{when}}, saat batasnya direset.",

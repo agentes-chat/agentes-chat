@@ -4054,7 +4054,10 @@
     "follows": "{{level}} · 워크스페이스 설정",
     "edit": "변경",
     "workspaceHelp": "누군가 에이전트 페이지에서 따로 바꾸기 전까지 각 에이전트는 이 선택을 따릅니다.",
-    "ownAgents_other": "에이전트 {{count}}개는 자체 선택이 있어 바뀌지 않습니다."
+    "ownAgents_other": "에이전트 {{count}}개는 자체 선택이 있어 바뀌지 않습니다.",
+    "actsAlone": "에이전트가 승인을 요청하지 않고 실행해요. 설정 › 일반에서 바꿀 수 있어요.",
+    "actsAloneAgent": "{{name}}은(는) 승인을 요청하지 않고 실행해요. 설정 › 일반에서 바꿀 수 있어요.",
+    "actsAloneOwn": "{{name}}은(는) 승인을 요청하지 않고 실행해요. 에이전트 페이지에서 바꿀 수 있어요."
   },
   "brakes": {
     "title": "아무도 요청하지 않은 작업",
@@ -4611,7 +4614,7 @@
     "name": "이름",
     "namePlaceholder": "예: 마케팅",
     "namePlaceholderPersonal": "예: 여행",
-    "nameInvalid": "영문 소문자, 숫자, 하이픈을 사용하고 영문자나 숫자로 시작하세요.",
+    "nameInvalid": "소문자, 숫자, 하이픈을 사용하고 문자나 숫자로 시작하세요.",
     "nameInvalidPersonal": "80자 이내로, 한 줄에 이름을 지어 주세요.",
     "nameTaken": "이미 #{{name}} 채널이 있어요.",
     "nameTakenPersonal": "“{{name}}”(이)라는 그룹 대화가 이미 있어요.",
@@ -6339,6 +6342,12 @@
         "calm": "차분하게",
         "natural": "자연스럽게",
         "expressive": "풍부하게"
+      },
+      "pace": "말하는 속도",
+      "paces": {
+        "slower": "느리게",
+        "normal": "보통",
+        "faster": "빠르게"
       }
     },
     "camera": {
@@ -7615,7 +7624,9 @@
         "todoPersonal": "앱을 연결해요.",
         "todoDescPersonal": "이메일, 캘린더, 파일. 읽기는 아무것도 바꾸지 않아요.",
         "titlePersonal": "내 앱",
-        "descPersonal": "에이전트가 쓸 앱이 먼저 나와요. 읽기는 아무것도 바꾸지 않고, 보내기·삭제·결제는 승인이 필요해요."
+        "descPersonal": "에이전트가 쓸 앱이 먼저 나와요. 읽기는 아무것도 바꾸지 않고, 보내기·삭제·결제는 승인이 필요해요.",
+        "read": "읽기는 아무것도 바꾸지 않아요.",
+        "readPersonal": "에이전트가 쓸 앱이 먼저 나와요. 읽기는 아무것도 바꾸지 않아요."
       },
       "people": {
         "todo": "함께 일하는 사람들을 불러요.",
@@ -8681,11 +8692,11 @@
     },
     "github_actions_run": {
       "label": "워크플로 실행",
-      "description": "GitHub Actions 워크플로를 시작해요(배포될 수 있어요). 항상 승인을 요청해요."
+      "description": "GitHub Actions 워크플로를 시작해요(배포될 수 있어요). 에이전트가 묻지 않기로 설정되지 않았다면 승인을 요청해요."
     },
     "github_repo_admin": {
       "label": "저장소 관리",
-      "description": "저장소를 만들고 규칙 세트로 브랜치를 보호해요. 저장소 삭제와 규칙 세트 추가는 항상 승인을 요청해요."
+      "description": "저장소를 만들고 규칙 세트로 브랜치를 보호해요. 저장소 삭제와 규칙 세트 추가는 에이전트가 묻지 않기로 설정되지 않았다면 승인을 요청해요."
     },
     "github_discussions_read": {
       "label": "디스커션 읽기",
@@ -8849,7 +8860,7 @@
     },
     "meta_ads_ads_write": {
       "label": "광고 관리",
-      "description": "캠페인, 광고 세트, 광고를 만들고(항상 일시 중지 상태) 수정하고 일시 중지합니다. 활성화와 예산 변경은 항상 승인을 요청합니다. 보관과 삭제도 승인을 요청합니다."
+      "description": "캠페인, 광고 세트, 광고를 만들고(항상 일시 중지 상태) 수정하고 일시 중지합니다. 활성화, 예산 변경, 보관, 삭제는 에이전트가 묻지 않기로 설정되지 않았다면 승인을 요청합니다."
     },
     "tiktok_videos_read": {
       "label": "동영상 읽기",
@@ -9127,8 +9138,9 @@
       "askAgain": "다시 요청",
       "intro": "맡은 사람이나 에이전트가 진행 상황과 함께 보드에 표시돼요.",
       "criteriaFound_other": "완료 조건 {{count}}개",
-      "agentStarts": "작업이 만들어지는 대로 {{name}}이(가) 시작해요. 민감한 작업은 승인을 요청해요.",
-      "agentStartsAll": "작업이 만들어지는 대로 {{name}}이(가) 설명, 완료 조건, 첨부 파일을 받아 시작해요. 민감한 작업은 승인을 요청해요.",
+      "agentStarts": "작업이 만들어지는 대로 {{name}}이(가) 시작해요.",
+      "agentStartsAll": "작업이 만들어지는 대로 {{name}}이(가) 설명, 완료 조건, 첨부 파일을 받아 시작해요.",
+      "asks": "민감한 작업은 승인을 요청해요.",
       "titleShort": "작업 제목",
       "quickPlaceholder": "필요한 내용을 적어 주세요. 스크린샷을 붙여 넣거나 파일을 끌어다 놓을 수 있어요. “-”로 시작하는 줄은 완료 조건이 돼요.",
       "pasteHint": "{{keys}}로 스크린샷을 붙여 넣거나 여기로 파일을 끌어다 놓으세요.",
@@ -9265,8 +9277,6 @@
     }
   },
   "routines": {
-    "filters": "루틴 필터",
-    "agentFilter": "에이전트",
     "resume": "재개",
     "pause": "일시 중지",
     "edit": "편집",
@@ -9432,15 +9442,12 @@
       "skipped": "실행 안 됨"
     },
     "search": "루틴 검색",
-    "statusLabel": "표시",
     "status": {
       "all": "전체",
       "active": "활성",
       "paused": "일시 중지됨",
       "event": "이벤트 기반"
     },
-    "groupLive": "실행 중",
-    "groupPaused": "일시 중지됨",
     "noResults": "이 필터에 맞는 루틴이 없어요.",
     "emptyTitle": "반복되는 일은 에이전트에게 맡겨 보세요",
     "empty": "루틴은 정한 시간에 알아서 실행되고 원하는 곳에 결과를 전달해요.",
@@ -9467,7 +9474,6 @@
     "pausedToast": "루틴을 일시 중지했어요. 다시 켤 때까지 실행되지 않아요.",
     "resumedToast": "루틴을 재개했어요.",
     "horizon": {
-      "label": "다음 몇 시간",
       "title": "다음 {{count}}시간",
       "lanes_other": "예약된 루틴 {{count}}개",
       "later_other": "그 후 {{count}}개",
@@ -9476,16 +9482,9 @@
       "laneNone": "{{name}}: 다음 몇 시간 동안 일정 없음",
       "agentRoutines_other": "루틴 {{count}}개",
       "andMore": "{{name}} 외 {{count}}개",
-      "pick": "{{name}}의 루틴 보기",
       "restLater_other": "에이전트 {{count}}개는 나중에 실행",
       "restIdle_other": "{{count}}개는 다음 {{hours}}시간 동안 일정 없음",
-      "showAll": "모두 보기",
-      "legend": {
-        "ok": "답함",
-        "silent": "새 소식 없음",
-        "failed": "실패",
-        "next": "실행 예정"
-      }
+      "showAll": "모두 보기"
     },
     "panel": {
       "label": "세부 정보: {{name}}",
@@ -9544,7 +9543,7 @@
     },
     "ownActions": {
       "hint": "실행할 때마다 연결된 앱에서 이 작업과 그 밖의 일반적인 변경을 묻지 않고 수행해요. 그 밖의 전송, 삭제, 결제, 초대는 먼저 사람의 승인을 받아요. 에이전트가 항상 묻도록 설정되어 있으면 모두 묻고, 묻지 않도록 설정되어 있으면 아무것도 묻지 않아요.",
-      "none": "연결된 앱에서는 채팅에서처럼 일반적인 변경을 묻지 않고 수행해요. 삭제, 전송, 결제, 초대와 관리자가 묻도록 설정한 작업은 먼저 사람의 승인을 받아요. 직접 보내게 하려면 채팅에서 에이전트에게 어떤 작업을 해도 되는지 알려 주세요. 에이전트가 항상 묻도록 설정되어 있으면 모두 물어봐요.",
+      "none": "연결된 앱에서는 채팅에서처럼 일반적인 변경을 묻지 않고 수행해요. 삭제, 전송, 결제, 초대와 관리자가 묻도록 설정한 작업은 먼저 사람의 승인을 받아요. 직접 보내게 하려면 채팅에서 에이전트에게 어떤 작업을 해도 되는지 알려 주세요. 에이전트가 항상 묻도록 설정되어 있으면 모두 물어봐요. 묻지 않기로 설정되어 있으면 아무것도 묻지 않아요.",
       "hintShort": "실행할 때마다 이 작업을 묻지 않고 수행해요.",
       "noneShort": "전송, 결제, 영구 삭제 전에만 사람의 승인을 받아요.",
       "remove": "다시 묻기: {{action}}"
@@ -9956,7 +9955,6 @@
     },
     "openInChat": "대화에서 열기",
     "stop": "중지",
-    "stopName": "{{name}} 중지",
     "stoppedToast": "실행을 중지했어요.",
     "usagePause": {
       "line": "한도가 초기화되면 자동으로 이어서 해요. 대화에는 아무것도 게시되지 않아요.",
@@ -11000,54 +10998,47 @@
   },
   "calendar": {
     "title": "캘린더",
+    "timeRange": "{{from}}~{{to}}",
+    "callIn": "#{{channel}}에서 통화",
+    "mark": {
+      "call": "통화",
+      "event": "일정",
+      "reminder": "리마인더",
+      "task": "작업 마감"
+    },
+    "inCall_other": "{{count}}명 통화 중",
+    "whoIsIn_other": "{{names}} 통화 중",
+    "nothing": "예정된 일정이 없습니다.",
+    "half": "캘린더 또는 루틴",
+    "people": "사람",
+    "agents": "에이전트",
+    "joins": "{{name}} 참여",
+    "proposedBy": "{{name}}의 제안",
     "create": "만들기",
-    "dayRoutines": "선택한 날의 루틴",
-    "todayRoutines": "오늘의 루틴",
     "allRoutines": "모든 루틴 보기",
     "seeDayRoutines": "이날의 루틴 {{total}}개 모두 보기",
-    "next30": "향후 30일",
-    "emptyDay": "이날은 일정이 없습니다.",
     "prev": {
-      "day": "이전 날",
       "week": "이전 주",
-      "month": "이전 달",
-      "agenda": "이전 기간"
+      "month": "이전 달"
     },
     "next": {
-      "day": "다음 날",
       "week": "다음 주",
-      "month": "다음 달",
-      "agenda": "다음 기간"
+      "month": "다음 달"
     },
     "today": "오늘",
     "nav": "캘린더 이동",
     "view": "보기",
     "views": {
-      "day": "일",
       "week": "주",
       "month": "월",
       "agenda": "일정 목록"
     },
-    "businessDays": "평일",
-    "showPanel": "패널 표시",
-    "hidePanel": "패널 숨기기",
-    "panel": "캘린더 패널",
-    "filters": "필터",
     "filter": {
       "person": "사람",
-      "agent": "에이전트",
-      "reminder": "리마인더",
-      "deadline": "작업 마감일"
+      "agent": "에이전트"
     },
-    "upcoming": "다가오는 일정",
-    "upcomingEmpty": "다가오는 일정이 없어요.",
-    "owners": "에이전트와 사람",
-    "showOwner": "{{name}} 표시",
-    "viewZone": "캘린더 시간대",
     "miniMonth": "날짜 선택",
     "new": "새 일정",
-    "eventAria": "{{title}}, {{time}}",
-    "allDayAria": "{{title}}, 종일",
     "deadline": "#{{number}} {{title}}",
     "proposal": "일정 제안",
     "proposes": "<0>{{name}}</0>이(가) 시간을 제안해요",
@@ -11066,26 +11057,15 @@
       "accept": "참석",
       "decline": "불참",
       "accepted": "참석",
-      "declined": "불참",
-      "mine": {
-        "needs_action": "이 일정에 초대받았어요.",
-        "accepted": "참석해요.",
-        "declined": "참석하지 않아요."
-      }
+      "declined": "불참"
     },
-    "deadlineDetail": "작업 마감일이에요.",
     "reminderBy": "{{name}} 님이 설정",
-    "reminderPosted": "리마인더 · {{target}}에 게시",
+    "reminderPosted": "{{target}}에 게시",
     "cancelReminder": "리마인더 취소",
     "reminderCancelled": "리마인더를 취소했습니다",
     "openIssue": "작업 열기",
-    "runHint": "{{name}} · {{agent}} · {{time}}",
     "upcomingMeta": "{{day}} · {{time}}",
-    "emptyHint": "예약된 일정이 없어요. 드래그하거나 N을 눌러 만드세요",
-    "agendaEmpty": "앞으로 30일의 일정과 리마인더가 여기에 표시돼요.",
-    "agendaEmptyTitle": "앞으로 30일은 일정이 비어 있어요",
-    "noResults": "이 필터에 해당하는 항목이 없어요.",
-    "more": "+{{count}}개 더",
+    "more": "{{count}}개 더",
     "allDay": "종일",
     "now": "지금",
     "recurring": "반복 일정",
@@ -11105,7 +11085,6 @@
     },
     "form": {
       "title": "제목",
-      "titlePlaceholder": "예: 스프린트 계획",
       "editTitle": "일정 편집",
       "allDay": "종일",
       "startDate": "시작 날짜",
@@ -11123,11 +11102,11 @@
       "addDescription": "설명 추가",
       "participantsSearch": "사람과 에이전트 검색",
       "participantsEmpty": "그 이름을 가진 사람이 없어요.",
+      "callIn": "채널에서 통화",
+      "noCall": "통화 빼기",
       "location": "장소 또는 링크",
       "locationPlaceholder": "회의실, 주소 또는 통화 링크",
       "description": "설명",
-      "cancel": "취소",
-      "create": "일정 만들기",
       "created": "일정을 만들었어요.",
       "save": "저장"
     }
@@ -11862,6 +11841,8 @@
     "consultable": "다른 에이전트가 {{name}}에게 물어볼 수 있어요",
     "consultableHint": "목록에 없는 사람의 경우, 물어본 에이전트에게만 답하고 그 사람에게 직접 답하지는 않아요. 민감한 작업은 여전히 담당자의 승인이 필요해요.",
     "consultableHint_female": "목록에 없는 사람의 경우, 물어본 에이전트에게만 답하고 그 사람에게 직접 답하지는 않아요. 민감한 작업은 여전히 담당자의 승인이 필요해요.",
+    "consultableHintAlone": "목록에 없는 사람의 경우, 물어본 에이전트에게만 답하고 그 사람에게 직접 답하지는 않아요.",
+    "consultableHintAlone_female": "목록에 없는 사람의 경우, 물어본 에이전트에게만 답하고 그 사람에게 직접 답하지는 않아요.",
     "agents": {
       "consulted": "사람에게만 적용돼요. 목록에 없는 사람을 위해 다른 에이전트는 계속 {{name}}에게 물어볼 수 있어요.",
       "blocked": "에이전트에게도 적용돼요. 목록에 없는 사람을 위해 {{name}}에게 연락할 수 있는 다른 에이전트는 없어요.",
@@ -14546,11 +14527,11 @@
   "repos": {
     "merge": {
       "label": "묻지 않고 병합 가능",
-      "none": "선택한 저장소가 없어요. 모든 병합은 승인을 요청해요.",
+      "none": "선택한 저장소가 없어요. 에이전트가 묻지 않기로 설정되지 않았다면 모든 병합은 승인을 요청해요.",
       "help": "이 저장소에서는 병합이 승인 카드 없이 실행되고, 감사 기록에 남으며, 대화에 영수증을 남겨요. 항상 묻는 에이전트는 계속 물어봐요.",
       "short": "이 저장소에서는 병합이 승인 카드 없이 실행돼요.",
       "dialogTitle": "{{name}}이 묻지 않고 병합하는 곳",
-      "dialogDesc": "{{name}}이(가) 이미 사용하는 저장소만 가능해요. 다른 곳의 병합은 승인이 필요해요."
+      "dialogDesc": "{{name}}이(가) 이미 사용하는 저장소만 가능해요. 다른 곳의 병합은 {{name}}이(가) 묻지 않기로 설정되지 않았다면 승인이 필요해요."
     },
     "label": "저장소",
     "all": "모든 저장소",
@@ -16890,7 +16871,7 @@
     "rulesLater": "나중에 각 에이전트의 페이지에서 바꿀 수 있어요.",
     "rulesRead": "읽는 것",
     "rulesSend": "보내는 것",
-    "toolsLead": "{{name}}에서 에이전트가 할 수 있는 일이에요. 어떤 에이전트도 하면 안 되는 일은 끄고, 초안 작성과 정리에도 승인을 요청하게 할 수 있어요. 보내기, 답장, 전달은 항상 채팅에서 받는 사람과 내용을 보여 주며 승인을 요청해요.",
+    "toolsLead": "{{name}}에서 에이전트가 할 수 있는 일이에요. 어떤 에이전트도 하면 안 되는 일은 끄고, 초안 작성과 정리에도 승인을 요청하게 할 수 있어요. 보내기, 답장, 전달은 에이전트가 묻지 않기로 설정되지 않았다면 채팅에서 받는 사람과 내용을 보여 주며 승인을 요청해요.",
     "toolsShort": "이 이메일로 에이전트가 할 일을 선택하세요.",
     "group": {
       "read": "읽기",
@@ -16933,7 +16914,7 @@
       },
       "delete": {
         "name": "삭제",
-        "text": "각 에이전트마다 별도 권한이 필요하고, 그래도 승인을 요청해요."
+        "text": "각 에이전트마다 별도 권한이 필요하고, 묻지 않기로 설정되지 않았다면 승인을 요청해요."
       }
     },
     "whoLead": "각 에이전트의 규칙(폴더, 보낸 사람, 받는 사람)은 에이전트 페이지에 있어요.",
@@ -16969,7 +16950,7 @@
       "title": "이메일",
       "none": "{{org}}에 아직 연결된 이메일이 없어요.",
       "canDelete": "이메일 삭제 가능",
-      "canDeleteHelp": "켜 두어도 삭제할 때마다 승인을 요청해요.",
+      "canDeleteHelp": "켜 두어도 에이전트가 묻지 않기로 설정되지 않았다면 삭제할 때마다 승인을 요청해요.",
       "rules": "규칙",
       "rulesOf": "{{address}}의 규칙",
       "rulesCount_other": "규칙 {{count}}개",
@@ -17001,11 +16982,11 @@
       "windowUnit": "일",
       "windowHelp": "비워 두면 기간 제한이 없어요.",
       "recipients": "이 주소로만 보내기",
-      "recipientsHelp": "주소 또는 @domain.com. 비워 두면 누구에게나 보내되, 항상 승인을 요청해요.",
+      "recipientsHelp": "주소 또는 @domain.com. 비워 두면 누구에게나 보내되, 에이전트가 묻지 않기로 설정되지 않았다면 승인을 요청해요.",
       "cap": "하루 발송 한도",
       "sendWithoutAsking": "승인 없이 보내기",
       "sendWithoutAskingHelp": "“이 주소로만 보내기”에 있는 사람에게만, 하루 한도까지 보내요.",
-      "sendWithoutAskingLocked": "먼저 “이 주소로만 보내기”를 입력하세요. 이 목록이 없으면 보낼 때마다 승인을 요청해요.",
+      "sendWithoutAskingLocked": "먼저 “이 주소로만 보내기”를 입력하세요. 이 목록이 없으면 에이전트가 묻지 않기로 설정되지 않은 한 보낼 때마다 승인을 요청해요.",
       "from": "발신 주소",
       "fromHelp": "자동: 답장은 이메일을 받은 주소로 나가요. 새 이메일은 {{address}}에서 나가요.",
       "fromAuto": "자동"
@@ -17260,13 +17241,16 @@
       "personNotHere": "이 대화에 있는 사람만 통화에 참여할 수 있어요. 다른 사람은 함께 있는 채널에서 전화하세요.",
       "personNotMember": "{{personName}}님은 이 채널에 없고, 사람을 추가할 수 있는 건 채널을 만든 사람이나 관리자뿐이에요. 그중 한 명에게 {{personName}}님을 먼저 추가해 달라고 요청하세요.",
       "personSelf": "이미 이 통화에 참여 중이에요.",
+      "personMayNot": "{{name}}님은 이 워크스페이스의 통화에 참여할 수 없어요.",
+      "guestInvite": "다이렉트 대화에 있는 사람만 다른 사람을 부르거나 에이전트를 바꿀 수 있어요.",
       "notIn": "녹화하려면 먼저 통화에 참여하세요.",
       "recording": {
         "forbidden": "내 역할로는 통화를 녹화할 수 없어요. 관리자가 역할에서 허용할 수 있어요.",
         "busy": "지금은 녹화를 시작할 수 없어요. 녹화 중인 통화가 너무 많아요. 몇 분 뒤에 다시 시도하세요.",
         "storageUnsupported": "녹화하려면 직접 업로드를 받는 파일 저장소가 필요해요. 관리자가 설정의 저장 공간에서 바꿀 수 있어요.",
         "storageFull": "이 워크스페이스의 파일에 녹화를 저장할 공간이 없어요. Drive에서 공간을 비우세요.",
-        "off": "여기서는 통화 녹화가 켜져 있지 않아요."
+        "off": "여기서는 통화 녹화가 켜져 있지 않아요.",
+        "guest": "다이렉트 대화에 있는 사람만 이 통화를 녹화할 수 있어요."
       }
     },
     "meeting": {
@@ -18227,6 +18211,11 @@
       "agentCount_other": "에이전트 {{count}}개",
       "noAgents": "에이전트 없음"
     },
+    "workFailed": {
+      "title_other": "에이전트 {{count}}개가 {{computer}}에서 아무것도 실행하지 못해요",
+      "next": "명령, 작업, 브라우저가 그곳에서 시작되지 않아요. 컴퓨터를 다시 시작하고, 계속되면 그 컴퓨터의 agentes.chat을 업데이트하세요.",
+      "said": "컴퓨터가 알린 내용: {{error}}"
+    },
     "permission": {
       "title": "{{computer}}에서 {{permission}} 허용을 기다리는 중",
       "next": "그 컴퓨터의 agentes.chat 앱에서 허용하세요.",
@@ -18462,6 +18451,7 @@
       "wifi_asleep": "iPhone이 Wi-Fi로 응답하지 않았어요",
       "tunnel_down": "iPhone과의 Wi-Fi 연결이 끊겼어요",
       "wifi_untrusted": "iPhone이 이 Mac을 신뢰하지 않아요",
+      "work_failed": "에이전트가 그곳에서 아무것도 실행하지 못해요",
       "other": "기기에서 확인할 것이 있어요",
       "iosTooOld": "iOS {{version}} 사용 중, 에이전트에는 iOS 17 이상이 필요해요"
     },
@@ -18491,6 +18481,7 @@
       "wifi_asleep": "iPhone을 깨우고 잠금 해제",
       "tunnel_down": "Mac 가까이에 두거나 케이블로 연결",
       "wifi_untrusted": "한 번 케이블로 연결하고 신뢰 탭",
+      "work_failed": "컴퓨터 다시 시작",
       "other": "필요한 것 보기"
     },
     "facts": {
@@ -23721,7 +23712,7 @@
   "agentPackage": {
     "how": ".agentes 파일 만들기",
     "apps": "MCP 연결",
-    "grant": "개인 계정을 통해 {{agents}}에게 읽기 및 쓰기 권한을 부여합니다. 민감한 작업에는 계속 승인이 필요합니다.",
+    "grant": "개인 계정을 통해 {{agents}}에게 읽기 및 쓰기 권한을 부여합니다. 에이전트가 묻지 않기로 설정되지 않았다면 민감한 작업에는 승인이 필요합니다.",
     "access": "권한 검토",
     "progress": "{{total}}개 중 {{ready}}개",
     "showApps": "앱 {{total}}개 모두 보기",
@@ -26203,6 +26194,10 @@
     "invitePeople": "사람",
     "inviteAgents": "에이전트",
     "inviteJoins": "아직 이 채널에 없음",
+    "inviteGuest": "이 대화에 없는 사람, 통화에만 참여해요",
+    "guestName": "다이렉트 통화",
+    "guestMark": "이 대화에 없는 사람",
+    "guestChat": "이 채팅과 대화록, 녹화는 다이렉트 대화에 남아요.",
     "inviteIn": "이미 통화 중",
     "ringing": "전화 거는 중",
     "inProgress": "통화 중",
@@ -26315,7 +26310,6 @@
       "fixAdmins": "관리자만 해결할 수 있어요.",
       "details": "{{status}}. {{name}}이(가) 답하지 않는 이유"
     },
-    "joiningSoon": "{{name}}이(가) 곧 참여해요",
     "capped": "이번 달 음성 시간을 다 썼어요. {{name}}은(는) 계속 듣고 메모하며 채팅으로 답해요. 음성은 {{date}}에 돌아와요.",
     "micOff": "마이크 꺼짐",
     "cameraOffFor": "{{name}}의 카메라 끄기",
@@ -26346,6 +26340,7 @@
     "ended": {
       "idle": "5분 동안 조용해서 통화가 끝났어요.",
       "ended": "통화가 끝났어요.",
+      "noAnswer": "{{name}}이(가) 받지 않았어요",
       "left": "통화에서 나왔어요.",
       "moved": "다른 기기에서 이 통화에 참여했어요.",
       "removed": "통화에서 내보내졌어요.",
@@ -26383,6 +26378,8 @@
       "failed": "끝내지 못했어요. 잠시 후에 다시 부탁해 주세요.",
       "noAi": "지금은 쓸 수 있는 AI가 없어서 아직 할 수 없어요. 무엇이 필요한지 채팅에 나와 있어요.",
       "inTurn": "먼저 하던 일을 끝낼게요. 이건 바로 다음에 할게요.",
+      "inChat": "답은 채팅에 있어요.",
+      "askInChat": "채팅에 질문을 남겼어요.",
       "wait": {
         "plan": "제 요금제가 한도에 도달했어요. 초기화되는 대로 할게요.",
         "planAt": "제 요금제가 한도에 도달했어요. 초기화되는 {{when}}에 할게요.",
