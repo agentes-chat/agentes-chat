@@ -250,6 +250,7 @@ pub fn page_ready(
     if site == Some(true) {
         crate::vitals::painted();
         crate::bench::painted(&app, &webview);
+        crate::popover_in(&app, crate::POPOVER_AFTER_PAINT);
     }
     crate::title_bar::page_painted(&app, frame == Some(true));
     hide(&app);

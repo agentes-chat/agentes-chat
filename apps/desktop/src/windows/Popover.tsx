@@ -421,8 +421,6 @@ export function Popover() {
         )
         .catch(() => {});
     });
-    // Requests the site sent while this window was starting were waiting for this (main_window.rs).
-    void host.thisMacListening().catch(() => {});
     return off;
   }, [host, store, i18n]);
 
@@ -473,6 +471,11 @@ export function Popover() {
       }),
     [host, t],
   );
+  // The app makes this window after the site's first paint, and what came before (a menu's choice, the site's requests,
+  // the counts) waits for this (main_window.rs `popover_listens`): last, once everything above listens.
+  useEffect(() => {
+    void host.thisMacListening().catch(() => {});
+  }, [host]);
 
   /** Asks first only while agents work here or agentes.chat runs here; otherwise quits at once, like any app. */
   const quit = () => {

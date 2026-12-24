@@ -132,17 +132,96 @@ fn is_help_page(url: &str) -> bool {
     path.starts_with("docs/")
 }
 
-/// The popover, right under the menu bar icon (made at start, `tauri.conf.json`).
+/// The hidden popover (`tauri.conf.json`, `create: false`), made once, the first time it is wanted: its web view would
+/// hold the main window's first paint back. It always ends up made, on every system: it owns the updates, the menus'
+/// words, the tray and the person's choices (Popover.tsx). Never called on the main thread once the app runs: its maker
+/// waits for that thread (`with_popover` is for there).
+fn ensure_popover(app: &AppHandle) -> Result<tauri::WebviewWindow, String> {
+    static MAKING: Mutex<()> = Mutex::new(());
+    let _one = MAKING.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(window) = app.get_webview_window("popover") {
+        return Ok(window);
+    }
+    let config = app.config().app.windows.iter().find(|w| w.label == "popover").ok_or("no popover in the config")?;
+    let window = tauri::WebviewWindowBuilder::from_config(app, config)
+        .and_then(tauri::WebviewWindowBuilder::build)
+        .map_err(|e| e.to_string())?;
+    #[cfg(target_os = "macos")]
+    {
+        let panel = window.clone();
+        let _ = window.run_on_main_thread(move || {
+            if let Ok(ns) = panel.ns_window() {
+                keep_out_of_window_list(ns);
+            }
+        });
+    }
+    // On Linux the popover is never shown (the tray uses a native menu): disable unused WebGL, WebAudio,
+    // page cache, and hardware acceleration on its background WebKitWebProcess to save memory and CPU.
+    #[cfg(target_os = "linux")]
+    let _ = window.with_webview(|view| {
+        use webkit2gtk::{HardwareAccelerationPolicy, SettingsExt, WebViewExt};
+        if let Some(settings) = view.inner().settings() {
+            settings.set_enable_webgl(false);
+            settings.set_enable_webaudio(false);
+            settings.set_enable_page_cache(false);
+            settings.set_hardware_acceleration_policy(HardwareAccelerationPolicy::Never);
+        }
+    });
+    Ok(window)
+}
+
+/// `then`, once the popover listens, made now when it isn't there yet. On a thread of its own: anything may call this.
+pub(crate) fn with_popover(app: &AppHandle, then: impl FnOnce(&AppHandle) + Send + 'static) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        if let Err(e) = ensure_popover(&app) {
+            health::note(&app, &format!("the popover couldn't be made: {e}"));
+            return;
+        }
+        main_window::popover_listens(&app);
+        then(&app);
+    });
+}
+
+/// From the site's first paint to the popover's making: what the page does right after it comes first.
+const POPOVER_AFTER_PAINT: Duration = Duration::from_millis(1500);
+/// The popover is made by now even when the site never painted (offline, a server that is down).
+const POPOVER_BY: Duration = Duration::from_secs(8);
+
+/// The popover in a while, when nothing asked for it before.
+pub(crate) fn popover_in(app: &AppHandle, wait: Duration) {
+    if app.get_webview_window("popover").is_some() {
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(wait);
+        with_popover(&app, |_| {});
+    });
+}
+
+/// The popover, right under the menu bar icon (made first when the app just opened).
 pub(crate) fn present(app: &AppHandle, name: &str) -> Result<(), String> {
     if !WINDOWS.contains(&name) {
         return Err(format!("unknown window: {name}"));
     }
-    let window = app.get_webview_window(name).ok_or("window not found")?;
+    let Some(window) = app.get_webview_window(name) else {
+        with_popover(app, |app| {
+            if let Some(window) = app.get_webview_window("popover") {
+                let _ = show_popover(app, &window);
+            }
+        });
+        return Ok(());
+    };
+    show_popover(app, &window)
+}
+
+fn show_popover(app: &AppHandle, window: &tauri::WebviewWindow) -> Result<(), String> {
     let _ = window.move_window(Position::TrayCenter);
     let _ = window.unminimize();
     window.show().map_err(|e| e.to_string())?;
     window.set_focus().map_err(|e| e.to_string())?;
-    let _ = app.emit("window://shown", name);
+    let _ = app.emit("window://shown", "popover");
     Ok(())
 }
 
@@ -177,11 +256,12 @@ pub(crate) fn open_app(app: &AppHandle) {
 
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) fn toggle_popover(app: &AppHandle) {
-    let Some(window) = app.get_webview_window("popover") else { return };
     POPOVER_KEPT.store(false, Ordering::Release);
-    if window.is_visible().unwrap_or(false) {
-        let _ = window.hide();
-        return;
+    if let Some(window) = app.get_webview_window("popover") {
+        if window.is_visible().unwrap_or(false) {
+            let _ = window.hide();
+            return;
+        }
     }
     let clock = app.state::<PopoverClock>();
     let just_hid = clock
@@ -956,27 +1036,9 @@ pub fn run() {
         .setup(move |app| {
             let handle = app.handle().clone();
             health::start(&handle);
-            // Before the tray (it lists them).
+            // Before the tray and the menu bar (they list the servers, in the words of the last opening).
             servers::load(&handle);
-            tray::create(&handle)?;
-            #[cfg(target_os = "macos")]
-            if let Some(ns) = handle.get_webview_window("popover").and_then(|w| w.ns_window().ok()) {
-                keep_out_of_window_list(ns);
-            }
-            // On Linux the popover is never shown (the tray uses a native menu): disable unused WebGL, WebAudio,
-            // page cache, and hardware acceleration on its background WebKitWebProcess to save memory and boot CPU.
-            #[cfg(target_os = "linux")]
-            if let Some(popover) = handle.get_webview_window("popover") {
-                let _ = popover.with_webview(|view| {
-                    use webkit2gtk::{HardwareAccelerationPolicy, SettingsExt, WebViewExt};
-                    if let Some(settings) = view.inner().settings() {
-                        settings.set_enable_webgl(false);
-                        settings.set_enable_webaudio(false);
-                        settings.set_enable_page_cache(false);
-                        settings.set_hardware_acceleration_policy(HardwareAccelerationPolicy::Never);
-                    }
-                });
-            }
+            menus::load_saved(&handle);
             // The server here first (reads one small JSON file; migrates its address before the window opens and
             // starts the local server early if configured).
             local_server::load(&handle);
@@ -993,10 +1055,12 @@ pub fn run() {
             }
             deep_link::setup(&handle);
             // Started at login: in the background (the popover, the tray). Opened by hand: the main window opens
-            // immediately BEFORE sidecar runners and background loops start so the site begins loading on frame 0.
+            // immediately BEFORE the tray, the sidecar runners and the background loops start so the site begins
+            // loading on frame 0, and the popover comes after its first paint (`cover::page_ready`).
             let at_login = started_at_login(std::env::args(), reopened);
             if at_login {
                 health::set_active(false);
+                ensure_popover(&handle)?;
             }
             let resume = prepare::resume(&handle, at_login);
             if servers::current(&handle).is_none() {
@@ -1009,6 +1073,11 @@ pub fn run() {
             if let Some(resume) = resume {
                 let _ = app_layer::show(&handle, resume.route);
             }
+            tray::create(&handle)?;
+            let _ = menus::rebuild(&handle);
+            // The site's paint makes it sooner; the first run, with no site, needs it for this computer's part.
+            let popover_by = if servers::current(&handle).is_some() { POPOVER_BY } else { POPOVER_AFTER_PAINT };
+            popover_in(&handle, popover_by);
             // The last opening with the graphics card never painted: this one draws without it, and the app's
             // settings say so (when they next open, after a start at login).
             if graphics::fall_back(&handle) && !at_login {

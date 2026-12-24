@@ -21,6 +21,9 @@ pub struct Saved {
     pub maximized: bool,
     /// Index into the zoom steps (menus.rs).
     pub zoom: Option<usize>,
+    /// The person turned the site's notifications off (`notify_site_set`): known before the popover says it again.
+    #[serde(default)]
+    pub notices_off: bool,
 }
 
 /// A frame in logical points, in the desktop's coordinates (top left of the primary display at 0, 0).
@@ -224,7 +227,7 @@ mod tests {
 
     #[test]
     fn saved_reads_back_and_tolerates_missing_fields() {
-        let saved = Saved { x: Some(10.0), y: Some(20.0), width: Some(1200.0), height: Some(780.0), maximized: true, zoom: Some(4) };
+        let saved = Saved { x: Some(10.0), y: Some(20.0), width: Some(1200.0), height: Some(780.0), maximized: true, zoom: Some(4), notices_off: false };
         let json = serde_json::to_vec(&saved).unwrap();
         assert_eq!(serde_json::from_slice::<Saved>(&json).unwrap(), saved);
         assert_eq!(serde_json::from_slice::<Saved>(b"{}").unwrap(), Saved::default());

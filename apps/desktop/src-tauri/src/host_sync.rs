@@ -116,7 +116,10 @@ pub fn sync_now(app: &AppHandle, rotate: &[String]) -> Result<(), String> {
     }
     for (org, fresh) in &homes {
         if *fresh && runners.has(org) {
-            let _ = app.emit_to("popover", NEW_HOME_EVENT, org);
+            let org = org.clone();
+            crate::with_popover(app, move |app| {
+                let _ = app.emit_to("popover", NEW_HOME_EVENT, org);
+            });
         }
     }
     let running = runners.list();

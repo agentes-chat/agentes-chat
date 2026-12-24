@@ -11,6 +11,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -286,7 +287,19 @@ fn refresh(app: &AppHandle, all: bool) {
         tell(app, &server, &org, count, Some(&account));
     }
     if changed {
+        CHANGED.store(true, Ordering::Relaxed);
         crate::emit_to_views(app, &["popover", crate::app_layer::LABEL], CHANGED_EVENT, ());
+    }
+}
+
+/// The workspaces were told to the app's views at least once since it opened.
+static CHANGED: AtomicBool = AtomicBool::new(false);
+
+/// The popover started to listen after they were first told: it reads the list that a later sign-in is new against
+/// (control/pair.ts `nextOffer`). Nothing before that: an unread list would make every session look new.
+pub fn tell_popover(app: &AppHandle) {
+    if CHANGED.load(Ordering::Relaxed) {
+        crate::emit_to_views(app, &["popover"], CHANGED_EVENT, ());
     }
 }
 

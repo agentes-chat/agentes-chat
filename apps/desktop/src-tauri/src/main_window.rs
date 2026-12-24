@@ -346,10 +346,13 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
     let on_title = app.clone();
     let on_permission = app.clone();
     let saved = crate::window_state::load(app);
+    if saved.notices_off {
+        app.state::<Notices>().0.lock().unwrap_or_else(|e| e.into_inner()).on = false;
+    }
     let size = (saved.width.unwrap_or(1240.0), saved.height.unwrap_or(800.0));
     let place = crate::window_state::restore(app, &saved, size.0, size.1);
     let version = app.package_info().version.to_string();
-    // The popover is made at start, so it already knows the system's appearance.
+    // The popover knows the system's appearance; before it is made, the window itself does, right after `build`.
     let theme = app
         .get_webview_window("popover")
         .and_then(|w| w.theme().ok())
@@ -494,6 +497,11 @@ fn build(app: &AppHandle, page: Option<Url>) -> Result<(), String> {
         // The buttons are placed by `place_lights` (on every fit), not with `traffic_light_position`.
         .hidden_title(true);
     let built = builder.build().map_err(|e| e.to_string())?;
+    if let Ok(actual) = built.theme() {
+        if actual != theme {
+            let _ = built.set_background_color(Some(backdrop(actual)));
+        }
+    }
     crate::bench::window_built();
     if warm_cache {
         crate::cache::warm_async(app, origin);
@@ -1238,8 +1246,9 @@ const SIGN_IN_GAP: Duration = Duration::from_secs(10);
 
 /// How long the popover has to answer (`connect` waits for the runner's code).
 const BRIDGE_TIMEOUT: Duration = Duration::from_secs(30);
-/// How long a request waits for the popover to start listening (the app just opened).
-const LISTEN_TIMEOUT: Duration = Duration::from_secs(10);
+/// How long a request waits for the popover to start listening: it is made up to 8 s after the app opens
+/// (`POPOVER_BY`), and a slow computer takes a while to load it.
+const LISTEN_TIMEOUT: Duration = Duration::from_secs(20);
 /// Requests waiting at once; more are refused (each holds a thread while it waits).
 const MAX_WAITING: usize = 16;
 /// Organizations in the Go menu (⌘⌥1–9 for the first nine).
@@ -1636,6 +1645,7 @@ pub fn notify_site_set(app: AppHandle, webview: tauri::Webview, on: bool) -> Res
         return Err("only the app's own windows set this".into());
     }
     app.state::<Notices>().0.lock().unwrap_or_else(|e| e.into_inner()).on = on;
+    crate::window_state::update(&app, |saved| saved.notices_off = !on);
     Ok(())
 }
 
@@ -1944,13 +1954,14 @@ pub async fn this_mac(app: AppHandle, webview: tauri::Webview, request: Value) -
         }
         waiting.insert(id, tx);
     }
+    // What the page asks by itself as it opens waits for the popover, made after its first paint; what a person asked
+    // makes it now.
+    if !matches!(request["kind"].as_str(), Some("status" | "locale")) {
+        crate::popover_in(&app, Duration::ZERO);
+    }
     tauri::async_runtime::spawn_blocking(move || {
-        // Right after the app opens, the popover may not listen yet: the request waits for it.
+        popover_listens(&app);
         let bridge = app.state::<Bridge>();
-        let since = Instant::now();
-        while !bridge.listening.load(Ordering::Relaxed) && since.elapsed() < LISTEN_TIMEOUT {
-            std::thread::sleep(Duration::from_millis(50));
-        }
         let sent = app.emit_to("popover", "this-mac://request", json!({ "id": id, "request": request }));
         let answer = match sent {
             Ok(()) => rx.recv_timeout(BRIDGE_TIMEOUT).unwrap_or_else(|_| Err("this computer didn't answer".into())),
@@ -1963,13 +1974,24 @@ pub async fn this_mac(app: AppHandle, webview: tauri::Webview, request: Value) -
     .map_err(|e| e.to_string())?
 }
 
-/// The popover listens for `this_mac` requests now.
+/// Waits for the popover to listen, `LISTEN_TIMEOUT` at most (the app just opened). Never on the main thread.
+pub fn popover_listens(app: &AppHandle) {
+    let bridge = app.state::<Bridge>();
+    let since = Instant::now();
+    while !bridge.listening.load(Ordering::Relaxed) && since.elapsed() < LISTEN_TIMEOUT {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+/// The popover listens now, for `this_mac` requests and the rest: it hears what was told before it did.
 #[tauri::command]
 pub fn this_mac_listening(app: AppHandle, window: tauri::Window) -> Result<(), String> {
     if window.label() != "popover" {
         return Err("only the popover listens".into());
     }
     app.state::<Bridge>().listening.store(true, Ordering::Relaxed);
+    crate::dock::tell_popover(&app);
+    crate::workspaces::tell_popover(&app);
     Ok(())
 }
 

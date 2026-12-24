@@ -51,6 +51,14 @@ fn dot() -> tauri::image::Image<'static> {
     tauri::image::Image::new(rgba.as_slice(), N, N)
 }
 
+/// The popover started to listen: the counts the site told before that.
+pub fn tell_popover(app: &AppHandle) {
+    let last = *app.state::<Dock>().last.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((waiting, unread)) = last {
+        let _ = app.emit_to("popover", "badge://counts", json!({ "waiting": waiting, "unread": unread }));
+    }
+}
+
 /// The site's counts (`this_mac` `badge`): the badge, a bounce when more waits than before, and the popover's
 /// "3 waiting for you".
 pub fn set_badge(app: &AppHandle, waiting: u32, unread: u32) {

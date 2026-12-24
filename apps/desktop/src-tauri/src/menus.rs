@@ -172,7 +172,10 @@ pub fn on_event(app: &AppHandle, id: &str) {
         // Servers tab and pausing.
         "updates" | "quit" | "requests" | "thisMac" | "servers" | "pause1h" | "pauseTomorrow" | "pauseManual"
         | "resume" | "hereRestart" => {
-            let _ = app.emit_to("popover", "menu://action", action);
+            let action = action.to_owned();
+            crate::with_popover(app, move |app| {
+                let _ = app.emit_to("popover", "menu://action", action);
+            });
         }
         "reload" => to_site(app, "location.reload()".into()),
         "print" => {
@@ -405,14 +408,49 @@ pub fn here_changed(app: &AppHandle) {
     let _ = rebuild(app);
 }
 
+/// The popover's labels as this version last got them, for an opening's menus before the popover is made.
+const LABELS_FILE: &str = "menu-labels.json";
+
+#[derive(serde::Serialize, Deserialize)]
+struct SavedLabels {
+    /// Another version may name other keys, and a missing one would show as itself.
+    version: String,
+    labels: HashMap<String, String>,
+}
+
+fn labels_file(app: &AppHandle) -> Option<std::path::PathBuf> {
+    app.path().app_config_dir().ok().map(|dir| dir.join(LABELS_FILE))
+}
+
+fn labels_fit(labels: &HashMap<String, String>) -> bool {
+    labels.len() <= 100 && labels.iter().all(|(k, v)| k.len() <= 40 && v.chars().count() <= MAX_LABEL)
+}
+
+fn saved_labels(text: &str, version: &str) -> Option<HashMap<String, String>> {
+    let saved: SavedLabels = serde_json::from_str(text).ok()?;
+    (saved.version == version && labels_fit(&saved.labels)).then_some(saved.labels)
+}
+
+pub fn load_saved(app: &AppHandle) {
+    let version = app.package_info().version.to_string();
+    let text = labels_file(app).and_then(|path| std::fs::read_to_string(path).ok());
+    if let Some(labels) = text.and_then(|text| saved_labels(&text, &version)) {
+        *app.state::<MenuParts>().labels.lock().unwrap_or_else(|e| e.into_inner()) = labels;
+    }
+}
+
 /// The popover's labels for the menu bar (it knows the app's language); only the popover sets them.
 #[tauri::command]
 pub fn app_menu_set(app: AppHandle, window: tauri::Window, labels: HashMap<String, String>) -> Result<(), String> {
     if window.label() != "popover" {
         return Err("only the popover sets the menu".into());
     }
-    if labels.len() > 100 || labels.iter().any(|(k, v)| k.len() > 40 || v.chars().count() > MAX_LABEL) {
+    if !labels_fit(&labels) {
         return Err("bad labels".into());
+    }
+    let saved = SavedLabels { version: app.package_info().version.to_string(), labels: labels.clone() };
+    if let (Some(path), Ok(text)) = (labels_file(&app), serde_json::to_string(&saved)) {
+        tauri::async_runtime::spawn_blocking(move || std::fs::write(path, text));
     }
     *app.state::<MenuParts>().labels.lock().unwrap_or_else(|e| e.into_inner()) = labels;
     crate::tray::refresh(&app);
@@ -563,6 +601,17 @@ pub fn context_menu(app: AppHandle, webview: tauri::Webview, token: u32, items: 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saved_labels_come_back_only_to_the_version_that_wrote_them() {
+        let labels = HashMap::from([("quit".to_string(), "Sair".to_string())]);
+        let text = |labels| serde_json::to_string(&SavedLabels { version: "1.2.0".into(), labels }).unwrap();
+        assert_eq!(saved_labels(&text(labels.clone()), "1.2.0"), Some(labels.clone()));
+        assert_eq!(saved_labels(&text(labels), "1.3.0"), None);
+        let long = HashMap::from([("quit".to_string(), "x".repeat(MAX_LABEL + 1))]);
+        assert_eq!(saved_labels(&text(long), "1.2.0"), None);
+        assert_eq!(saved_labels("not json", "1.2.0"), None);
+    }
 
     #[test]
     fn the_server_here_in_the_menu_bar() {

@@ -15,6 +15,7 @@
     "windows": [
       {
         "label": "popover",
+        "create": false,
         "url": "index.html",
         "title": "agentes.chat",
         "width": 380,
