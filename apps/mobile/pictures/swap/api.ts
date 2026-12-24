@@ -1,28 +1,30 @@
-import type { ApiClient } from "@agenteschat/client";
+import { type ApiClient, NetworkError } from "@agenteschat/client";
 import type { QueryClient } from "@tanstack/react-query";
-import { current } from "../world";
+import { busy, current, showing } from "../world";
 import { swapped } from "../worlds";
 
 const absent = new Set<string>();
 
 /**
  * A part the made-up workspace lacks reads as absent, as on the web tests' fake (the client checks for some, such as
- * `orgs.boot`), and the log says which were asked for, once each.
+ * `orgs.boot`), and the log says which were asked for, once per shot.
  */
 function lacking(path: string) {
-  if (absent.has(path)) return;
-  absent.add(path);
+  const id = `${showing.key} ${path}`;
+  if (absent.has(id)) return;
+  absent.add(id);
   console.log(`[pictures] api-missing ${path}`);
 }
 
-const wrapped = new WeakMap<object, unknown>();
+const counted = new WeakMap<object, unknown>();
 
 /**
- * Swaps the workspace's fixed ids for the fake's own on the way in and back (`firstFile`), in every call at any depth.
- * The same part gives the same wrapper every time it is read.
+ * Counts every call in flight, at any depth, so the settle probe knows when the screen has its data, and swaps the
+ * world's fixed ids for the fake's own on the way in and back (`World.made`). The same part gives the same wrapper
+ * every time it is read.
  */
-function withIds<T extends object>(target: T, path: string): T {
-  const known = wrapped.get(target);
+function watched<T extends object>(target: T, path: string): T {
+  const known = counted.get(target);
   if (known) return known as T;
   const proxy = new Proxy(target, {
     get(object, key, receiver) {
@@ -31,20 +33,32 @@ function withIds<T extends object>(target: T, path: string): T {
       const at = path ? `${path}.${key}` : key;
       if (value === undefined && key !== "then") lacking(at);
       if (typeof value === "function") {
-        if (!wrapped.has(value))
-          wrapped.set(value, (...args: unknown[]) => {
-            const { ids } = current();
-            const call = () => value.apply(object, swapped(args, ids.in));
-            // A URL is made at once; any other call reaches the fake once the fixed ids are known.
+        if (!counted.has(value))
+          counted.set(value, (...args: unknown[]) => {
+            const { ids, world, since } = current();
+            const silent = !key.endsWith("Url") && world.silent?.(at, performance.now() - since);
+            const call = () => {
+              if (silent) return Promise.reject(new NetworkError(new TypeError("Network request failed")));
+              return value.apply(object, swapped(args, ids.in));
+            };
+            // A URL is made at once; any other call reaches the fake once the world's own part is made.
             const out = ids.known || key.endsWith("Url") ? call() : ids.ready.then(call);
-            return out instanceof Promise ? out.then((answer) => swapped(answer, ids.out)) : out;
+            if (!(out instanceof Promise)) return out;
+            busy.calls++;
+            const way = world.net ? new Promise((there) => setTimeout(there, world.net)) : null;
+            return (way ? Promise.allSettled([out, way]).then(() => out) : out)
+              .then((answer) => swapped(answer, ids.out))
+              .finally(() => {
+                busy.calls--;
+                busy.last = performance.now();
+              });
           });
-        return wrapped.get(value);
+        return counted.get(value);
       }
-      return value && typeof value === "object" ? withIds(value, at) : value;
+      return value && typeof value === "object" ? watched(value, at) : value;
     },
   });
-  wrapped.set(target, proxy);
+  counted.set(target, proxy);
   return proxy;
 }
 
@@ -52,15 +66,17 @@ let api: ApiClient | null = null;
 
 /** The made-up workspace's server, whatever the place. */
 export const createApi = (_place: string): ApiClient => {
-  api ??= withIds(current().api, "");
+  api ??= watched(current().api, "");
   return api;
 };
 
 export const startupRequestCount = (): number => 0;
 
-export const refreshCookieOnRefusal =
-  (_queryClient: QueryClient): (() => void) =>
-  () => {};
+/** Called with the app's query client as it starts: the settle probe keeps it. */
+export const refreshCookieOnRefusal = (queryClient: QueryClient): (() => void) => {
+  busy.queries = queryClient;
+  return () => {};
+};
 
 type Real = typeof import("@/lib/api");
 type Mine = typeof import("./api");
