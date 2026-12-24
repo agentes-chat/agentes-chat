@@ -55,12 +55,14 @@ test("who may add an AI is offered one when the plan runs out, anyone else only 
 test("a press leaves one agent alone on the page, another press gives the page back", async () => {
   await open();
   expect(words()).toContain("so far");
+  // The month's count grows with today's date.
+  const responses = () => Number(/tokens in ([\d,]+) responses/.exec(words())?.[1]?.replaceAll(",", ""));
+  const everyone = responses();
   await press("Ada");
   expect(controls().filter((c) => /^(Ada|Atlas), /.test(c))).toHaveLength(2);
-  expect(words()).toContain("736 responses");
-  expect(words()).not.toContain("920 responses");
+  expect(responses()).toBeLessThan(everyone);
   await press("Ada");
-  expect(words()).toContain("920 responses");
+  expect(responses()).toBe(everyone);
 });
 
 test("a long list folds, and opens whole", async () => {
