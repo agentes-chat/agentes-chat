@@ -835,6 +835,9 @@ function press(el: HTMLElement, count = 1) {
     detail: count,
   };
   const pointer = { ...at, detail: 0, pointerId: 1, pointerType: "mouse", isPrimary: true };
+  // A mouse gets somewhere before it presses: some lists ignore the press of one that never moved.
+  el.dispatchEvent(new PointerEvent("pointermove", pointer));
+  el.dispatchEvent(new MouseEvent("mousemove", { ...at, detail: 0 }));
   el.dispatchEvent(new PointerEvent("pointerdown", { ...pointer, buttons: 1 }));
   if (el.dispatchEvent(new MouseEvent("mousedown", { ...at, buttons: 1 }))) el.focus({ preventScroll: true });
   el.dispatchEvent(new PointerEvent("pointerup", pointer));
