@@ -823,7 +823,7 @@ describe("People › Convites › Esperando você", () => {
     expect(reason.value).toBe("Só a equipe");
   });
 
-  test("the email's links, to Members' old address: Convites opens, Deny's dialog, Approve focused, a gone request said", async () => {
+  test("the email's links, to Members' old address: Convites opens, Refuse's dialog, Approve focused, a gone request said", async () => {
     const { router } = await members("?request=r2&do=deny", {}, "members");
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings/invites`);
     expect(screen().getByRole("dialog", { name: "Recusar o pedido de Bruno Lima?" })).toBeTruthy();

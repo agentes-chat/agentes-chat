@@ -79,7 +79,7 @@ export const desktopEn = {
     open: "Open",
     remove: "Remove",
     retry: "Try again",
-    soon: "Soon",
+    soon: "Coming soon",
     less: "Less",
     more: "More",
     /** A ⋯ menu's name for one thing (a program, an account). */

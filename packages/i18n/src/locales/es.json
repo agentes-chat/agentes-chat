@@ -11602,7 +11602,6 @@
     "clear": "Borrar {{name}}",
     "search": "Buscar",
     "searchPlaceholder": "Buscar…",
-    "noResults": "No hay nada con ese nombre.",
     "channels_one": "{{count}} canal",
     "channels_many": "{{count}} canales",
     "channels_other": "{{count}} canales",
@@ -11910,7 +11909,6 @@
       "addLocation": "Añadir lugar o enlace",
       "addDescription": "Añadir descripción",
       "participantsSearch": "Buscar personas y agentes",
-      "participantsEmpty": "Nadie con ese nombre.",
       "callIn": "Llamada en un canal",
       "noCall": "Quitar la llamada",
       "location": "Lugar o enlace",
@@ -12963,6 +12961,12 @@
   },
   "voiceSetup": {
     "title": "Qué convierte la voz en texto",
+    "remove": {
+      "key": "¿Borrar la clave guardada?",
+      "address": "¿Quitar la dirección de este servidor?",
+      "model": "¿Borrar el modelo de voz?",
+      "text": "Si no hay nada más activado aquí, los agentes no pueden oír los mensajes de voz."
+    },
     "switch": {
       "title": "Mensajes de voz",
       "on": "Aquí se puede enviar audio, y los agentes lo leen como texto.",
@@ -15741,7 +15745,6 @@
       "appStores": "Publicar apps"
     },
     "emptyCategory": "Todavía no hay apps en esta categoría",
-    "soon": "Pronto",
     "connectName": "Conectar {{name}}",
     "reconnectName": "Volver a conectar {{name}}",
     "addAccountName": "Agregar otra cuenta de {{name}}",
@@ -17633,6 +17636,10 @@
       "scopesHelp": "Lo que pide cada inicio de sesión, separado por espacios. Déjalo vacío para usar lo que indica el servidor.",
       "save": "Guardar y continuar",
       "remove": "Quitar",
+      "removeAsk": {
+        "title": "¿Quitar tu app OAuth?",
+        "text": "Se borran su ID y su secreto de cliente."
+      },
       "removed": "Se quitó tu app."
     },
     "headers": {
@@ -18910,7 +18917,7 @@
       "computer": "Cada persona elige dónde trabaja su propia mano derecha, en Computadora en su página.",
       "name": "La mano derecha mantiene su nombre y su @, para que todos la encuentren igual en la app y en los chats vinculados.",
       "updateApp": "Esta app es demasiado antigua para aplicar esta tarjeta. Actualízala o haz el cambio en Configuración.",
-      "nobodyNew": "Todas las personas de esta tarjeta ya están aquí o ya tienen invitación. Descarta la tarjeta o reenvía una invitación en Miembros e invitaciones."
+      "nobodyNew": "Todas las personas de esta tarjeta ya están aquí o ya tienen invitación. Descarta la tarjeta o reenvía una invitación en la página Invitaciones."
     },
     "agent": {
       "ownerOrAdmin": "Solo el dueño del agente o un admin puede hacer esto.",
@@ -18999,6 +19006,10 @@
     "save": "Guardar",
     "test": "Probar",
     "remove": "Quitar",
+    "removeAsk": {
+      "title": "¿Quitar el proxy?",
+      "text": "Se borran su dirección y su inicio de sesión, y los agentes dejan de salir por él."
+    },
     "exit": "Los agentes salen en {{ip}}",
     "exitIn": "Los agentes salen en {{ip}}, en {{country}}",
     "failed": {

@@ -11184,7 +11184,6 @@
     "clear": "Temizle: {{name}}",
     "search": "Ara",
     "searchPlaceholder": "Ara…",
-    "noResults": "Bu adla bir şey yok.",
     "channels_one": "{{count}} kanal",
     "channels_other": "{{count}} kanal",
     "people_one": "{{count}} kişi veya ajan",
@@ -11480,7 +11479,6 @@
       "addLocation": "Konum veya bağlantı ekle",
       "addDescription": "Açıklama ekle",
       "participantsSearch": "Kişi ve ajan ara",
-      "participantsEmpty": "Bu adda kimse yok.",
       "callIn": "Bir kanalda arama",
       "noCall": "Aramayı kaldır",
       "location": "Konum veya bağlantı",
@@ -12500,6 +12498,12 @@
   },
   "voiceSetup": {
     "title": "Sesi metne dönüştüren",
+    "remove": {
+      "key": "Kayıtlı anahtar silinsin mi?",
+      "address": "Bu sunucunun adresi kaldırılsın mı?",
+      "model": "Ses modeli silinsin mi?",
+      "text": "Burada başka bir şey açık değilse ajanlar sesli mesajları duyamaz."
+    },
     "switch": {
       "title": "Sesli mesajlar",
       "on": "Burada ses gönderilebilir ve ajanlar onu metin olarak okur.",
@@ -15191,7 +15195,6 @@
       "appStores": "Uygulama yayınlama"
     },
     "emptyCategory": "Bu kategoride henüz uygulama yok",
-    "soon": "Yakında",
     "connectName": "{{name}} bağla",
     "reconnectName": "{{name}} yeniden bağla",
     "addAccountName": "Başka bir {{name}} hesabı ekle",
@@ -17063,6 +17066,10 @@
       "scopesHelp": "Her girişte istenenler, boşlukla ayrılmış. Sunucunun listelediklerini kullanmak için boş bırak.",
       "save": "Kaydet ve devam et",
       "remove": "Kaldır",
+      "removeAsk": {
+        "title": "OAuth uygulaman kaldırılsın mı?",
+        "text": "İstemci kimliği ve gizli anahtarı silinir."
+      },
       "removed": "Uygulaman kaldırıldı."
     },
     "headers": {
@@ -18317,7 +18324,7 @@
       "computer": "Herkes kendi sağ kolunun nerede çalışacağını, sayfasındaki Bilgisayar bölümünden seçer.",
       "name": "Sağ kol adını ve @'ini korur, böylece herkes ona uygulamada ve bağlı sohbetlerde aynı şekilde ulaşır.",
       "updateApp": "Bu uygulama bu kartı uygulamak için çok eski. Uygulamayı güncelleyin veya değişikliği Ayarlar'dan yapın.",
-      "nobodyNew": "Bu karttaki herkes zaten burada ya da zaten davet edilmiş. Karttan vazgeçin veya Üyeler ve davetler bölümünden daveti yeniden gönderin."
+      "nobodyNew": "Bu karttaki herkes zaten burada ya da zaten davet edilmiş. Karttan vazgeçin veya Davetler sayfasından daveti yeniden gönderin."
     },
     "agent": {
       "ownerOrAdmin": "Bunu yalnızca ajanın sahibi veya bir yönetici yapabilir.",
@@ -18406,6 +18413,10 @@
     "save": "Kaydet",
     "test": "Test et",
     "remove": "Kaldır",
+    "removeAsk": {
+      "title": "Proxy kaldırılsın mı?",
+      "text": "Adresi ve giriş bilgileri silinir, ajanlar artık onun üzerinden çıkmaz."
+    },
     "exit": "Ajanlar {{ip}} adresinden çıkıyor",
     "exitIn": "Ajanlar {{ip}} adresinden çıkıyor, {{country}}",
     "failed": {

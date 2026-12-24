@@ -12015,7 +12015,6 @@ export const ptBR = {
     clear: "Limpar {{name}}",
     search: "Buscar",
     searchPlaceholder: "Buscar…",
-    noResults: "Nada com esse nome.",
     channels_one: "{{count}} canal",
     channels_other: "{{count}} canais",
     people_one: "{{count}} pessoa ou agente",
@@ -12273,7 +12272,6 @@ export const ptBR = {
       addLocation: "Adicionar local ou link",
       addDescription: "Adicionar descrição",
       participantsSearch: "Buscar pessoas e agentes",
-      participantsEmpty: "Ninguém com esse nome.",
       callIn: "Chamada em um canal",
       noCall: "Tirar a chamada",
       location: "Local ou link",
@@ -13431,6 +13429,13 @@ export const ptBR = {
   },
   voiceSetup: {
     title: "O que transforma a voz em texto",
+    /** Asked before Remove; `text` under each. */
+    remove: {
+      key: "Apagar a chave salva?",
+      address: "Remover o endereço deste servidor?",
+      model: "Apagar o modelo de voz?",
+      text: "Se nada mais aqui estiver ligado, os agentes não ouvem as mensagens de voz.",
+    },
     switch: {
       title: "Mensagens de voz",
       on: "Quem está aqui pode mandar áudio, e os agentes leem como texto.",
@@ -16350,7 +16355,6 @@ export const ptBR = {
       appStores: "Publicar apps",
     },
     emptyCategory: "Nenhum app nesta categoria ainda",
-    soon: "Em breve",
     connectName: "Conectar {{name}}",
     reconnectName: "Reconectar {{name}}",
     addAccountName: "Adicionar outra conta do {{name}}",
@@ -17968,6 +17972,7 @@ export const ptBR = {
       scopesHelp: "O que toda entrada pede, separado por espaços. Em branco, vale o que o servidor lista.",
       save: "Salvar e continuar",
       remove: "Remover",
+      removeAsk: { title: "Remover o seu app OAuth?", text: "O ID e a chave secreta do cliente são apagados." },
       removed: "Seu app foi removido.",
     },
     headers: {
@@ -19265,7 +19270,7 @@ export const ptBR = {
       name: "O braço direito mantém o nome e o @, para todo mundo o encontrar do mesmo jeito no app e nos chats conectados.",
       updateApp: "Este app é antigo demais para aplicar este card. Atualize o app ou faça a mudança nas Configurações.",
       nobodyNew:
-        "Todo mundo deste card já está aqui ou já foi convidado. Descarte o card ou reenvie um convite em Membros e convites.",
+        "Todo mundo deste card já está aqui ou já foi convidado. Descarte o card ou reenvie um convite na página Convites.",
     },
     agent: {
       ownerOrAdmin: "Só o dono do agente ou um admin pode fazer isso.",
@@ -19360,6 +19365,10 @@ export const ptBR = {
     save: "Salvar",
     test: "Testar",
     remove: "Remover",
+    removeAsk: {
+      title: "Remover o proxy?",
+      text: "O endereço e o login dele são apagados, e os agentes param de sair por ele.",
+    },
     exit: "Os agentes saem em {{ip}}",
     exitIn: "Os agentes saem em {{ip}}, em {{country}}",
     failed: {

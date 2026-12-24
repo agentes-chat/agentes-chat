@@ -11250,7 +11250,6 @@
     "clear": "{{name}} zurücksetzen",
     "search": "Suchen",
     "searchPlaceholder": "Suchen…",
-    "noResults": "Nichts mit diesem Namen.",
     "channels_one": "{{count}} Kanal",
     "channels_other": "{{count}} Kanäle",
     "people_one": "{{count}} Person oder Agent",
@@ -11546,7 +11545,6 @@
       "addLocation": "Ort oder Link hinzufügen",
       "addDescription": "Beschreibung hinzufügen",
       "participantsSearch": "Personen und Agenten suchen",
-      "participantsEmpty": "Niemand mit diesem Namen.",
       "callIn": "Anruf in einem Kanal",
       "noCall": "Anruf entfernen",
       "location": "Ort oder Link",
@@ -12568,6 +12566,12 @@
   },
   "voiceSetup": {
     "title": "Was Sprache in Text umwandelt",
+    "remove": {
+      "key": "Gespeicherten Schlüssel löschen?",
+      "address": "Adresse dieses Servers entfernen?",
+      "model": "Sprachmodell löschen?",
+      "text": "Wenn hier nichts anderes eingeschaltet ist, hören Agenten keine Sprachnachrichten."
+    },
     "switch": {
       "title": "Sprachnachrichten",
       "on": "Hier kann man Audio senden, und Agenten lesen es als Text.",
@@ -15266,7 +15270,6 @@
       "appStores": "App-Veröffentlichung"
     },
     "emptyCategory": "Noch keine Apps in dieser Kategorie",
-    "soon": "Bald",
     "connectName": "{{name}} verbinden",
     "reconnectName": "{{name}} erneut verbinden",
     "addAccountName": "Weiteres {{name}}-Konto hinzufügen",
@@ -17138,6 +17141,10 @@
       "scopesHelp": "Was jede Anmeldung anfragt, durch Leerzeichen getrennt. Leer lassen für das, was der Server angibt.",
       "save": "Speichern und weiter",
       "remove": "Entfernen",
+      "removeAsk": {
+        "title": "Deine OAuth-App entfernen?",
+        "text": "Client-ID und Client-Geheimnis werden gelöscht."
+      },
       "removed": "Deine App wurde entfernt."
     },
     "headers": {
@@ -18392,7 +18399,7 @@
       "computer": "Jede Person wählt selbst, wo ihre rechte Hand arbeitet, unter Computer auf ihrer Seite.",
       "name": "Die rechte Hand behält ihren Namen und ihr @, damit alle sie in der App und in verknüpften Chats gleich erreichen.",
       "updateApp": "Diese App ist zu alt, um diese Karte anzuwenden. Aktualisiere sie oder nimm die Änderung in den Einstellungen vor.",
-      "nobodyNew": "Alle auf dieser Karte sind schon dabei oder schon eingeladen. Verwirf die Karte oder sende eine Einladung unter Mitglieder und Einladungen erneut."
+      "nobodyNew": "Alle auf dieser Karte sind schon dabei oder schon eingeladen. Verwirf die Karte oder sende eine Einladung auf der Seite Einladungen erneut."
     },
     "agent": {
       "ownerOrAdmin": "Nur der Inhaber des Agenten oder ein Admin kann das tun.",
@@ -18481,6 +18488,10 @@
     "save": "Speichern",
     "test": "Testen",
     "remove": "Entfernen",
+    "removeAsk": {
+      "title": "Proxy entfernen?",
+      "text": "Adresse und Anmeldung werden gelöscht, und Agenten gehen nicht mehr darüber ins Netz."
+    },
     "exit": "Agenten kommen bei {{ip}} heraus",
     "exitIn": "Agenten kommen bei {{ip}} heraus, in {{country}}",
     "failed": {

@@ -108,7 +108,7 @@ function Places({ onClose, make }: { onClose: () => void; make: () => Promise<Fi
         searchPlaceholder={t("usageShare.search")}
         listLabel={t("usageShare.toChat")}
         isEmpty={shown.length === 0}
-        emptyText={t("filters.noResults")}
+        emptyText={t("common.noMatch", { q: query.trim() })}
       >
         <SettingRows dialog>
           {shown.map((p) => (

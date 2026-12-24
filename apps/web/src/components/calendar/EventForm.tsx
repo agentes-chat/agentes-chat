@@ -92,7 +92,7 @@ function Guests({
         listLabel={t("calendar.form.participantsSearch")}
         placeholder={t("calendar.form.participantsSearch")}
         morePlaceholder={t("calendar.form.addGuest")}
-        empty={() => t("calendar.form.participantsEmpty")}
+        empty={(q) => t("common.noMatch", { q: q.trim() })}
         onPick={({ value, picked }) => {
           if (picked) return remove(value);
           const person = actorFromKey(value);

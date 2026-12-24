@@ -215,9 +215,9 @@ describe("the look", () => {
     expect(html).toContain('<i style="mso-font-width:107%;mso-text-raise:187%" hidden>&emsp;</i>');
     expect(html).toContain('<i style="mso-font-width:107%" hidden>&emsp;&#8203;</i>');
     expect(html).toContain('<span style="mso-text-raise:93%;color:#fbfbfa">Approve</span>');
-    expect(html).toContain('<span style="mso-text-raise:93%">Deny</span>');
+    expect(html).toContain('<span style="mso-text-raise:93%">Refuse</span>');
     expect(html).not.toMatch(/<a [^>]*mso-line-height-rule:exactly/);
-    // Deny 16 px after the button, as the app spaces its actions, a quiet link in the text's ink, never an alarm's red.
+    // Refuse 16 px after the button, as the app spaces its actions, a quiet link in the text's ink, never an alarm's red.
     // Four spaces where the width is ignored.
     expect(html).toContain(
       '<span class="also-sp" style="display:inline-block;width:16px;font-size:15px;line-height:20px">&nbsp;&nbsp;&nbsp;&nbsp;</span><a class="ln also"',

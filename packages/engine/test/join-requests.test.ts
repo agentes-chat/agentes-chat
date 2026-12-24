@@ -1164,7 +1164,7 @@ describe("words", () => {
   test("the admins' email: our words up top; the typed name inert and cut in the body; the address copies whole; both actions", () => {
     const name = `<script> ${"Souza ".repeat(20)}`.trim();
     for (const [locale, subject, deny] of [
-      ["en", "Someone asks to join your workspace", "Deny"],
+      ["en", "Someone asks to join your workspace", "Refuse"],
       ["pt-BR", "Alguém pede para entrar no seu workspace", "Recusar"],
     ] as const) {
       const e = renderEmail({

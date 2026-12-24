@@ -11289,7 +11289,6 @@
     "clear": "{{name}} wissen",
     "search": "Zoeken",
     "searchPlaceholder": "Zoeken…",
-    "noResults": "Niets met die naam.",
     "channels_one": "{{count}} kanaal",
     "channels_other": "{{count}} kanalen",
     "people_one": "{{count}} persoon of agent",
@@ -11585,7 +11584,6 @@
       "addLocation": "Locatie of link toevoegen",
       "addDescription": "Beschrijving toevoegen",
       "participantsSearch": "Mensen en agents zoeken",
-      "participantsEmpty": "Niemand met die naam.",
       "callIn": "Gesprek in een kanaal",
       "noCall": "Gesprek weghalen",
       "location": "Locatie of link",
@@ -12634,6 +12632,12 @@
   },
   "voiceSetup": {
     "title": "Wat spraak omzet in tekst",
+    "remove": {
+      "key": "De opgeslagen sleutel verwijderen?",
+      "address": "Het adres van deze server verwijderen?",
+      "model": "Het spraakmodel verwijderen?",
+      "text": "Als hier niets anders aanstaat, horen agents geen spraakberichten."
+    },
     "switch": {
       "title": "Spraakberichten",
       "on": "Hier kan iedereen audio sturen, en agents lezen het als tekst.",
@@ -15329,7 +15333,6 @@
       "appStores": "Apps publiceren"
     },
     "emptyCategory": "Nog geen apps in deze categorie",
-    "soon": "Binnenkort",
     "connectName": "{{name}} koppelen",
     "reconnectName": "{{name}} opnieuw koppelen",
     "addAccountName": "Nog een {{name}}-account toevoegen",
@@ -17201,6 +17204,10 @@
       "scopesHelp": "Wat elke aanmelding vraagt, gescheiden door spaties. Laat leeg voor wat de server opgeeft.",
       "save": "Opslaan en doorgaan",
       "remove": "Verwijderen",
+      "removeAsk": {
+        "title": "Je OAuth-app verwijderen?",
+        "text": "De client-ID en het clientgeheim worden verwijderd."
+      },
       "removed": "Je app is verwijderd."
     },
     "headers": {
@@ -18455,7 +18462,7 @@
       "computer": "Iedereen kiest zelf waar de eigen rechterhand werkt, onder Computer op de pagina ervan.",
       "name": "De rechterhand houdt zijn naam en @, zodat iedereen hem in de app en in gekoppelde chats op dezelfde manier bereikt.",
       "updateApp": "Deze app is te oud om deze kaart toe te passen. Werk de app bij of maak de wijziging in Instellingen.",
-      "nobodyNew": "Iedereen op deze kaart is er al of is al uitgenodigd. Negeer de kaart of stuur een uitnodiging opnieuw in Leden en uitnodigingen."
+      "nobodyNew": "Iedereen op deze kaart is er al of is al uitgenodigd. Negeer de kaart of stuur een uitnodiging opnieuw op de pagina Uitnodigingen."
     },
     "agent": {
       "ownerOrAdmin": "Alleen de eigenaar van de agent of een beheerder kan dit doen.",
@@ -18544,6 +18551,10 @@
     "save": "Opslaan",
     "test": "Testen",
     "remove": "Verwijderen",
+    "removeAsk": {
+      "title": "De proxy verwijderen?",
+      "text": "Het adres en de aanmelding worden verwijderd en agents gaan er niet meer via naar buiten."
+    },
     "exit": "Agents komen naar buiten op {{ip}}",
     "exitIn": "Agents komen naar buiten op {{ip}}, in {{country}}",
     "failed": {
@@ -21085,7 +21096,7 @@
     },
     "actions": {
       "raise": "Verhogen naar {{amount}} deze maand",
-      "refuse": "Afwijzen",
+      "refuse": "Weigeren",
       "see": "Gebruik bekijken"
     }
   },

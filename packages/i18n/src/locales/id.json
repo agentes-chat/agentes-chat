@@ -10845,7 +10845,6 @@
     "clear": "Hapus {{name}}",
     "search": "Cari",
     "searchPlaceholder": "Cari…",
-    "noResults": "Tidak ada yang bernama itu.",
     "channels_other": "{{count}} kanal",
     "people_other": "{{count}} orang atau agen",
     "kinds_other": "{{count}} jenis",
@@ -11129,7 +11128,6 @@
       "addLocation": "Tambahkan lokasi atau tautan",
       "addDescription": "Tambahkan deskripsi",
       "participantsSearch": "Cari orang dan agen",
-      "participantsEmpty": "Tidak ada yang bernama itu.",
       "callIn": "Panggilan di kanal",
       "noCall": "Hapus panggilan",
       "location": "Lokasi atau tautan",
@@ -12121,6 +12119,12 @@
   },
   "voiceSetup": {
     "title": "Yang mengubah suara menjadi teks",
+    "remove": {
+      "key": "Hapus kunci yang tersimpan?",
+      "address": "Hapus alamat server ini?",
+      "model": "Hapus model suara?",
+      "text": "Jika tidak ada pilihan lain yang aktif di sini, agen tidak bisa mendengar pesan suara."
+    },
     "switch": {
       "title": "Pesan suara",
       "on": "Orang di sini bisa mengirim audio, dan agen membacanya sebagai teks.",
@@ -14712,7 +14716,6 @@
       "appStores": "Rilis aplikasi"
     },
     "emptyCategory": "Belum ada aplikasi di kategori ini",
-    "soon": "Segera",
     "connectName": "Hubungkan {{name}}",
     "reconnectName": "Hubungkan ulang {{name}}",
     "addAccountName": "Tambah akun {{name}} lain",
@@ -16564,6 +16567,10 @@
       "scopesHelp": "Yang diminta setiap kali masuk, dipisahkan spasi. Biarkan kosong untuk memakai yang dicantumkan server.",
       "save": "Simpan dan lanjutkan",
       "remove": "Hapus",
+      "removeAsk": {
+        "title": "Hapus aplikasi OAuth Anda?",
+        "text": "Client ID dan client secret-nya dihapus."
+      },
       "removed": "Aplikasi Anda sudah dihapus."
     },
     "headers": {
@@ -17793,7 +17800,7 @@
       "computer": "Setiap orang memilih tempat tangan kanannya sendiri bekerja, di Komputer pada halamannya.",
       "name": "Tangan kanan tetap memakai nama dan @ yang sama, agar semua orang menjangkaunya dengan cara yang sama di aplikasi dan di chat yang terhubung.",
       "updateApp": "Aplikasi ini terlalu lama untuk menerapkan kartu ini. Perbarui aplikasinya atau lakukan perubahan di Pengaturan.",
-      "nobodyNew": "Semua orang di kartu ini sudah ada di sini atau sudah diundang. Abaikan kartunya atau kirim ulang undangan di Anggota dan undangan."
+      "nobodyNew": "Semua orang di kartu ini sudah ada di sini atau sudah diundang. Abaikan kartunya atau kirim ulang undangan di halaman Undangan."
     },
     "agent": {
       "ownerOrAdmin": "Hanya pemilik agen atau Admin yang bisa melakukan ini.",
@@ -17882,6 +17889,10 @@
     "save": "Simpan",
     "test": "Uji",
     "remove": "Hapus",
+    "removeAsk": {
+      "title": "Hapus proxy ini?",
+      "text": "Alamat dan data masuknya dihapus, dan agen tidak lagi keluar lewat proxy ini."
+    },
     "exit": "Agen keluar di {{ip}}",
     "exitIn": "Agen keluar di {{ip}}, di {{country}}",
     "failed": {
