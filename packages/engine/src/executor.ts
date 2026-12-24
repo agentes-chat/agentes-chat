@@ -2786,12 +2786,16 @@ async function executeRunInner(
             previousHere(),
           ]);
           const kept = keptToolGroups(previous, granted);
+          const browser = toolGroupKey({ scope: BROWSER_SCOPE });
+          const besidePage = Array.isArray(trigger?.meta.pages) && trigger.meta.pages.length > 0;
           // A picture's, a video's or a PDF's conversation sees the file with the Drive's tools too (ADR 0208).
           const media = live && (await isMediaConversation(db, run.orgId, run.channelId).catch(() => false));
           const keep = [
             ...kept.used,
             ...kept.listed,
             ...(live ? [LIVE_FILES_GROUP, ...(media ? [toolGroupKey({ scope: "drive:read" })] : [])] : []),
+            // Asked beside a page: the person's browser is where the work is (ADR 0335 §1).
+            ...(besidePage ? [browser] : []),
           ];
           const choice = await chooseToolGroups(judge, {
             orgId: run.orgId,
@@ -2816,8 +2820,7 @@ async function executeRunInner(
           ctx.loadedGroups = choice.groups;
           tools = welcomeOnly(presentTools(granted, isSensitive, ctx.loadedGroups));
           // Listed only to keep the prompt cache: nothing says this message needs the browser.
-          const browser = toolGroupKey({ scope: BROWSER_SCOPE });
-          if (choice.groups.includes(browser) && !kept.listed.includes(browser)) {
+          if (choice.groups.includes(browser) && !kept.listed.includes(browser) && !besidePage) {
             deps.warmBrowser?.({ orgId: run.orgId, agentId: agent.id, threadRootId: run.threadRootId });
           }
         })()

@@ -47,7 +47,7 @@ type BrowserStep =
  * started (ADR 0335 §7). Before that: one command at a time, begun by a request of its own.
  */
 export const BROWSER_PROTOCOL = 2;
-export const PLAN_STEPS = 20;
+export const PLAN_STEPS = 40;
 
 /** One step of a plan: a command whose tab may be the plan's own and whose control may be named by its words (`on`). */
 export type PlanStep = { action: BrowserAction; on?: string } & Record<string, unknown>;

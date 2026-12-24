@@ -43,7 +43,7 @@ export function teamLine(meta: Record<string, unknown> | null | undefined): stri
     const does = plain(role, 120);
     return `${plain(name, 80)}${does ? ` (${does})` : ""}`;
   });
-  return `\n(the person sent this same request, at the same time, to you and to ${names.join(", ")}, each in their own conversation. Do the part that fits you best and leave the others theirs: in a tab you share, the browser tells you what they did. When no part is clearly yours, take one nobody has started. Answer for your part alone, in a line or two.)`;
+  return `\n(the person sent this same request, at the same time, to you and to ${names.join(", ")}, each in their own conversation. Do the part that fits you best and leave the others theirs: in a tab you share, the browser tells you what they did. When no part is clearly yours, take one nobody has started. Answer for your part alone, in one short line that says the result: they read all of you side by side. Leave out what the others did, how you did it and what you didn't try.)`;
 }
 
 /** Asked for with Answer beside words they selected (`meta.draft`): the panel puts the block in the field in front. */
@@ -61,7 +61,7 @@ export function pagesLine(meta: Record<string, unknown> | null | undefined): str
   if (!pages.length) return "";
   const tabs = pages.flatMap((p) => (p.tab ? [p.tab] : []));
   const open = tabs.length
-    ? `, shared with you as tab ${tabs.join(", ")}: read it with ${PERSONAL_BROWSER} before you answer about what is on it`
+    ? `, shared with you as tab ${tabs.join(", ")}. They have it in front and mean it even when they don't say so: read it with ${PERSONAL_BROWSER} first, and what can be done there do there, in that tab, not in words. Answer in words alone when words are what they want`
     : "";
   const said = pages.map((p) =>
     [
