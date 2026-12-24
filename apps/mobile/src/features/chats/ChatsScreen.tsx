@@ -38,22 +38,19 @@ import {
   useWide,
 } from "@/ui";
 import { router } from "@/ui/navigation";
-import { LiveCallNotices } from "../calls/entry";
 import { useRowMenus } from "../channel-sectors/menus";
 import { betweenGestures, prepareRecent, prepareScreen } from "../chat/prepare-screen";
 import { useRowMyHandle, useRowNamesComputers } from "../chat/row-data";
 import { useRowEnv } from "../chat/row-env";
 import { whenIdle } from "../chat/screen/reach";
-import { SetupNotice } from "../computer/SetupWait";
 import { chatHref } from "../links/logic";
 import { useOpenStart } from "../me/useStart";
 import { useOpenDm } from "../new/useOpenDm";
-import { OutageNotices } from "../outages/OutageNotice";
 import { useMachineOutages } from "../outages/queries";
 import { RightHandAsk } from "../right-hand/Pin";
 import { teamArrivals } from "../right-hand/team-arrivals";
 import { FirstUse } from "../shared/FirstUse";
-import { useDirectory, useMeId, useOrgId, usePullRefresh } from "../shared/hooks";
+import { useDirectory, useErrorToast, useMeId, useOrgId, usePullRefresh } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { ChannelTile } from "../shared/parts";
 import { useHiddenAgents, useWorkingNow } from "../shared/queries";
@@ -63,10 +60,10 @@ import { alongInAccessory } from "../work-along/logic";
 import { useHasWorkAlong } from "../work-along/WorkAlong";
 import { useSwipeToYouFrame } from "../you-sky/SwipeToYou";
 import { ChatsSplit, OpenFirstChat, SplitHandoff } from "./ChatsSplit";
-import { ConfirmEmailNotice } from "./ConfirmEmailNotice";
 import { DeletingNotice } from "./DeletingNotice";
 import { FirstAgentEmpty, Greeting, GreetingSky } from "./Greeting";
 import { useHomeEntrance, useWake } from "./HomeEntrance";
+import { HomeNotices } from "./HomeNotices";
 import { HomeRow } from "./HomeRow";
 import {
   CollapsibleSection,
@@ -80,7 +77,6 @@ import { HomeServerError, HomeServerNotice } from "./HomeServerError";
 import { HomeWidgets } from "./HomeWidgets";
 import { type HidablePart, type HomePart, LAST_PART, setShown, shows } from "./home-layout";
 import { holdChatsHome } from "./home-push";
-import { InvitedNotice } from "./InvitedNotice";
 import {
   agentStarters,
   type ConversationRow,
@@ -382,11 +378,12 @@ function Home() {
   const opener = useChatOpener();
   const menus = useRowMenus();
   const { mutate: muteChannel } = useMuteChannel(orgId);
+  const refused = useErrorToast();
   const muteRow = useCallback(
     (r: ConversationRow) => {
-      if (r.kind === "channel") muteChannel({ channelId: r.channelId, muted: !r.muted });
+      if (r.kind === "channel") muteChannel({ channelId: r.channelId, muted: !r.muted }, { onError: refused });
     },
-    [muteChannel],
+    [muteChannel, refused],
   );
 
   const outages = useMachineOutages();
@@ -682,17 +679,7 @@ function Home() {
         />
         {opener ? <OpenFirstChat channelId={first?.channelId ?? null} threadId={first?.threadId ?? null} /> : null}
         {/* Being deleted, its line comes first and alone: its work stopped, nothing else is news (ADR 0088 §7). */}
-        {org?.deletion ? (
-          <DeletingNotice />
-        ) : (
-          <>
-            <ConfirmEmailNotice />
-            <InvitedNotice />
-            <LiveCallNotices />
-            <SetupNotice />
-            <OutageNotices />
-          </>
-        )}
+        {org?.deletion ? <DeletingNotice /> : <HomeNotices />}
         {list.stale && !failed ? <HomeServerNotice retry={list.refetch} /> : null}
         {failed ? (
           <HomeServerError retry={list.refetch} />

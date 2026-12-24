@@ -2,19 +2,20 @@ import { useMe } from "@agenteschat/client";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/ui";
 import { router } from "@/ui/navigation";
-import { HomeNotice } from "./HomeNotice";
+import { HomeNotice, useNoticeClosed } from "./HomeNotice";
 
 /**
  * On top of Conversas while an email invitation to another workspace waits for this account (`me.invitations`), as
  * the web's line: someone who made a workspace of their own on the way in can still join the one that invited them.
  */
-export function InvitedNotice() {
+export function useInvitedNotice() {
   const { t } = useTranslation();
   const invitation = useMe().data?.invitations?.[0];
-  if (!invitation) return null;
+  const notice = useNoticeClosed(`invited.${invitation?.token}`);
+  if (!invitation || notice.closed) return null;
   const org = invitation.orgName;
   return (
-    <HomeNotice icon="mail" waiting title={t("invite.invitedYouNoName", { org })}>
+    <HomeNotice key="invited" icon="mail" waiting title={t("invite.invitedYouNoName", { org })} onClose={notice.close}>
       <Button
         variant="primary"
         size="sm"
