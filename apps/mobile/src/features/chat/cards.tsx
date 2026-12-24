@@ -352,7 +352,12 @@ function WaitingGroup({
   const partial =
     blocked > 0 && ids.length > 0 ? (
       <Text variant="footnote" tone="muted">
-        {t("approval.all.partial", { mine: ids.length, count, who: owner ?? t("approval.all.partialAdmin") })}
+        {t("approval.all.partial", {
+          mine: ids.length,
+          // Not one of mine to read first, which no one else decides.
+          count: ids.length + blocked,
+          who: owner ?? t("approval.all.partialAdmin"),
+        })}
       </Text>
     ) : null;
   return (

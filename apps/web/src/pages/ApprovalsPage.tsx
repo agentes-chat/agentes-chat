@@ -4,6 +4,7 @@ import {
   useApprovalsDeciding,
   useCatalog,
   useChannels,
+  useChatApproval,
   useCustomServers,
   useDecideApproval,
   useDecideApprovals,
@@ -637,11 +638,12 @@ export function ApproveAllByAgent({ list }: { list: readonly Approval[] }) {
 
 /** Said when this person may decide only some of a card's requests: "Aprovar tudo" covers only those. */
 export function approveAllPartial(t: TFunction, items: Approval[], who: string | undefined) {
-  const { ids, waiting, blocked } = approveAllScope(items);
+  const { ids, blocked } = approveAllScope(items);
   if (blocked === 0 || ids.length === 0) return null;
   return t("approval.all.partial", {
     mine: ids.length,
-    count: waiting,
+    // Not one of mine to read first, which no one else decides.
+    count: ids.length + blocked,
     who: who ?? t("approval.all.partialAdmin"),
   });
 }
@@ -1141,7 +1143,8 @@ function ReviewBody({ approval: a, channel }: { approval: Approval; channel: str
 /**
  * The decision, in one bar of buttons: Refuse and Approve ("Aprovar sempre" before them where its kind offers it), what
  * each lets the agent do in its tip (Approve: once, with these values); refusing opens the reason in its place. Pinned
- * to the bottom of the page's pane; the details dialog's footer elsewhere. Nothing while it isn't yours to decide.
+ * to the bottom of the page's pane; the details dialog's footer elsewhere, or its end for one to read first. Nothing
+ * while it isn't yours to decide.
  */
 function DecisionBar({
   approval: a,
@@ -1273,15 +1276,14 @@ function AskAgain({ approval, agent }: { approval: Approval; agent: Agent | unde
 /** A request's details over whatever page is open (`DetailsHost`): a routine's run, an audit row. */
 export function ApprovalDetailsDialog({ approvalId, onClose }: { approvalId: string; onClose: () => void }) {
   const { org } = useOrg();
-  const approvals = useApprovals(org.id);
+  // One the list no longer reaches is read by its id, as its card does.
+  const { approval, list, gone } = useChatApproval(org.id, approvalId);
   const channels = useChannels(org.id);
   const [refusing, setRefusing] = useState(false);
-  const all = useMemo(() => approvals.data ?? [], [approvals.data]);
-  const lines = useMemo(() => approvalLines(all), [all]);
-  const approval = all.find((a) => a.id === approvalId);
+  const lines = useMemo(() => approvalLines(list ?? []), [list]);
   useEffect(() => {
-    if (approvals.isSuccess && !approval) onClose();
-  }, [approvals.isSuccess, approval, onClose]);
+    if (gone) onClose();
+  }, [gone, onClose]);
   if (!approval) return null;
   return (
     <LinesContext.Provider value={lines}>
@@ -1319,6 +1321,9 @@ function ApprovalDetails({
   const agent = dir.agentById.get(a.agentId);
   const name = agent?.name ?? t("channel.unknownAgent");
   const p = usePhase(a);
+  const decision = <DecisionBar approval={a} refusing={refusing} onRefuse={onRefuse} onCancelRefuse={onCancelRefuse} />;
+  // One to read first is decided after all of it: held at the dialog's foot, Approve would show before the words do.
+  const atEnd = a.readFirst && p === "waiting" && a.canDecide;
   return (
     <DetailsDialog
       open
@@ -1357,9 +1362,10 @@ function ApprovalDetails({
             .join(" · ")}
         </span>
       }
-      footer={<DecisionBar approval={a} refusing={refusing} onRefuse={onRefuse} onCancelRefuse={onCancelRefuse} />}
+      footer={atEnd ? undefined : decision}
     >
       <ReviewBody approval={a} channel={channel} />
+      {atEnd && <div className="ac-details__section">{decision}</div>}
     </DetailsDialog>
   );
 }

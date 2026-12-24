@@ -3734,14 +3734,22 @@ function usePreviousApprovalData<T>(orgId: string, id: string, data: T, loading:
   return loading && last.current?.orgId === orgId && last.current.id === id ? last.current.data : undefined;
 }
 
-/** The card and the phone's jump bar observe the same request, including optimistic decisions. */
+/**
+ * The card and the phone's jump bar observe the same request, including optimistic decisions. `gone`: neither the list
+ * nor its own read has it.
+ */
 export function useChatApproval(orgId: string, id: string) {
   const list = useApprovals(orgId);
   const listed = list.data?.find((a) => a.id === id);
   const one = useApproval(orgId, id, !listed && !list.isPending);
   const current = listed ?? one.data;
   const previous = usePreviousApprovalData(orgId, id, current, !listed && one.isLoading);
-  return { approval: current ?? previous, list: list.data, outside: !listed && list.isSuccess };
+  return {
+    approval: current ?? previous,
+    list: list.data,
+    outside: !listed && list.isSuccess,
+    gone: !current && one.isError,
+  };
 }
 
 /** Keep a group together if the request by id arrives before the other rows of its message. */

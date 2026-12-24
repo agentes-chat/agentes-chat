@@ -18,7 +18,7 @@ import {
   requesterDecidesLine,
 } from "@agenteschat/client/lib/approval-words";
 import { nextLabel, upcomingAt, upperFirst, whenAt } from "@agenteschat/client/lib/format";
-import { Button, Locked } from "@agenteschat/ui";
+import { Button, cx, Locked } from "@agenteschat/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -44,7 +44,7 @@ import "./request-card.css";
  * object as the title, where it acts (and a link to it), the agent's why, the message its run answers (with a way to
  * it), then the whole text it will write (or the email as it goes out), its details (the one warning first) folded,
  * unless they are what has to be read first (`Approval.readFirst`),
- * "Next time", and the decision held at the pane's foot.
+ * "Next time", and the decision held at the pane's foot, or after all of it for one to read first.
  * No countdown: when it runs out is in its details. Decided, the same read says who decided and when in the decision's place.
  */
 export function ApprovalRead({
@@ -157,7 +157,8 @@ export function ApprovalRead({
           </div>
         )}
       </section>
-      <div className="rqp__dock">
+      {/* One to read first is decided after all of it: held at the foot, Approve would show before the words do. */}
+      <div className={cx("rqp__dock", approval.readFirst && pending && "rqp__dock--end")}>
         {pending ? (
           approval.canDecide ? (
             <Locked when={deciding}>

@@ -41,6 +41,13 @@ const approveIn = (el: Element) => within(el as HTMLElement).queryByRole("button
 const readIt = (el: Element) => within(el as HTMLElement).queryByRole("link", { name: "Ler" });
 const cardOf = () => screen().getByRole("group", { name: "Pedido de aprovação" });
 const dialog = () => screen().getByRole("dialog");
+/** What `el` holds of the request comes before its decision, which nothing keeps in view over it. */
+function decidedAfterAll(el: Element) {
+  const bar = approveIn(el) as HTMLElement;
+  expect(bar.closest(".ac-details__foot, .rqp__dock:not(.rqp__dock--end)") === null).toBe(true);
+  const last = el.querySelector(".email-letter__body, .ap-exact") as HTMLElement;
+  expect(last.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+}
 const statusOf = (state: FakeState, id = "ap-merge") => state.approvals.find((a) => a.id === id)?.status;
 const open = async (state: FakeState, path = `/c/${ENG_ID}`) => {
   await renderApp(`/org/${ORG_ID}${path}`, { api: createFakeApi(state) });
@@ -115,6 +122,7 @@ describe("the card in its conversation", () => {
     await click(readIt(cardOf()) as Element);
     expect(statusOf(state)).toBe("pending");
     showsWholeEmail(dialog(), a);
+    decidedAfterAll(dialog());
     await click(approveIn(dialog()) as Element);
     expect(statusOf(state)).toBe("approved");
   });
@@ -129,6 +137,7 @@ describe("the card in its conversation", () => {
     // Not under the details' fold.
     expect(dialog().querySelector(".ap-review__more .ap-exact")).toBeNull();
     showsWholePages(dialog(), a);
+    decidedAfterAll(dialog());
   });
 
   test("a long question folds, and See more shows it whole, where the answer never folds", async () => {
@@ -212,6 +221,36 @@ test("docked over its own conversation's composer, a few lines high: only Read i
   showsWholeEmail(dialog(), a);
 });
 
+test("past what the list of requests reaches, Read it still opens it, from the dock and from a folded card", async () => {
+  for (const dockRequests of [true, false]) {
+    const state = withChatPrefs(seedState(), { dockRequests });
+    const a = emailToReadFirst(state, { long: true });
+    beside(state, { id: "ap-newer", messageId: null, createdAt: new Date().toISOString() });
+    state.approvalsWindow = 1;
+    await open(state);
+    if (!dockRequests) await click(within(cardOf()).getByRole("button", { name: "Ocultar detalhes" }));
+    await click(readIt(cardOf()) as Element);
+    showsWholeEmail(dialog(), a);
+    await click(approveIn(dialog()) as Element);
+    expect(statusOf(state)).toBe("approved");
+    cleanup();
+  }
+});
+
+test("any other request keeps its decision at the foot of its details and of the inbox", async () => {
+  const state = inbox(seedState());
+  emailToReadFirst(state).readFirst = false;
+  await open(state, "/notifications?approval=ap-merge");
+  expect(approveIn(document.body)?.closest(".rqp__dock")?.className).toBe("rqp__dock");
+  cleanup();
+  await renderPage(<ApprovalDetailsDialog approvalId="ap-merge" onClose={() => {}} />, {
+    api: createFakeApi(state),
+    org: true,
+  });
+  await settle(6);
+  expect(Boolean(approveIn(dialog())?.closest(".ac-details__foot"))).toBe(true);
+});
+
 describe("several on one card", () => {
   test("each to read first is open with its own decision, and the foot has none beside it", async () => {
     const state = seedState();
@@ -238,6 +277,16 @@ describe("several on one card", () => {
     expect(state.calls.find((c) => c.method === "approvals.decideMany")?.args[1]).toEqual(["ap-three", "ap-two"]);
     expect(statusOf(state)).toBe("pending");
   });
+
+  test("the line on whom the rest waits counts only those somebody else decides", async () => {
+    const state = seedState();
+    emailToReadFirst(state);
+    beside(state, { id: "ap-two" });
+    beside(state, { id: "ap-three" });
+    beside(state, { id: "ap-theirs", canDecide: false });
+    await open(state);
+    expect(cardOf().textContent).toContain("Você pode decidir 2 de 3:");
+  });
 });
 
 describe("in the inbox", () => {
@@ -247,6 +296,7 @@ describe("in the inbox", () => {
     await open(state, "/notifications?approval=ap-merge");
     const read = document.querySelector(".ib-read .rqp") as HTMLElement;
     showsWholeEmail(read, a);
+    decidedAfterAll(read);
     await click(approveIn(read) as Element);
     expect(statusOf(state)).toBe("approved");
   });

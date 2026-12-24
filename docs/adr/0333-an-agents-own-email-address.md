@@ -143,8 +143,9 @@ address is on for every agent.
   approved it, or when a chat, a member's email or a follow-up had the agent write it: those runs may read the
   workspace, and what they sent carries no mark of it. A plain answer to one leaves the other's as they were.
 - After looking inside, an outsider's run can't set a follow-up.
-- A phone app from before this can refuse such a request but not approve it. The watch offers no decision on one: it
-  says to read it on the iPhone.
+- A phone app from before this can refuse such a request but not approve it. Its "Approve all" leaves one waiting, and
+  hides it over the message field as if it were decided: its card in the conversation and the inbox still show it. The
+  watch offers no decision on one: it says to answer on the iPhone.
 - Reads that ask nobody ship only after the version that holds the answers is the only one running: an older process
   would let the answer go.
 - Migration 0533 adds to `agent_mail_items` who an email answers, whose account it is of, whether it is the workspace's

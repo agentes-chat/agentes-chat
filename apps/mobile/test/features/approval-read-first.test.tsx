@@ -28,7 +28,7 @@ const Sheet = ({ of: a }: { of: Approval }) => <ApprovalSheet id={a.id} onClose=
 const Card = ({ of: a }: { of: Approval }) => <ApprovalInline approvalId={a.id} messageId={a.messageId ?? ""} />;
 
 /** The seed with only this request in it, and these on its card. */
-function only(make: (state: FakeState) => Approval, ...others: { id: string }[]) {
+function only(make: (state: FakeState) => Approval, ...others: (Partial<Approval> & { id: string })[]) {
   const state = seedState();
   const first = make(state);
   const { agentId, channelId, messageId } = first;
@@ -87,6 +87,12 @@ describe("a request to read first", () => {
     expect(approved(state).toSorted()).toEqual(["x", "y"]);
     await press("Read it");
     opens(first);
+  });
+
+  test("the line on whom the rest waits counts only those somebody else decides", async () => {
+    const { state, first } = only(emailToReadFirst, { id: "x" }, { id: "y" }, { id: "z", canDecide: false });
+    await show(<Card of={first} />, { state });
+    expect(words()).toContain("You can decide 2 of 3:");
   });
 
   test("beside one other request the card has no Approve for either, only the way to read it", async () => {
