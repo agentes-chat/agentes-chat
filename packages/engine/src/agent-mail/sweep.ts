@@ -187,6 +187,11 @@ export async function finishSends(db: Database, now = new Date()): Promise<numbe
   return tried;
 }
 
+interface CaughtUp {
+  queued: number;
+  webhook?: "on" | "reenabled" | "missing";
+}
+
 /**
  * Finds what no webhook told: the provider keeps none of those it couldn't deliver. Emails that arrived, held ones an
  * operator has released since (their time of arrival stays old, so only looking at each says it), and what became of
@@ -196,7 +201,7 @@ export async function finishSends(db: Database, now = new Date()): Promise<numbe
 export function createAgentMailCatchUp(db: Database, webhookUrl: string) {
   let started = false;
 
-  async function look(now: Date): Promise<{ queued: number; webhook?: "on" | "reenabled" | "missing" }> {
+  async function look(now: Date): Promise<CaughtUp> {
     const mail = agentMailServer()?.mail;
     if (!mail) return { queued: 0 };
     const farBack = (await claimSweep(db, "agentMail:farBack", DAY_MS, now)) || !started;
@@ -210,7 +215,7 @@ export function createAgentMailCatchUp(db: Database, webhookUrl: string) {
   }
 
   return (now = new Date()) =>
-    look(now).catch(async (error) => {
+    look(now).catch(async (error): Promise<CaughtUp> => {
       await throwOnceAnHour(db, error);
       return { queued: 0 };
     });
