@@ -59,6 +59,7 @@ import {
 import { extraUsageLeft, PLAN_NOTICE, PLAN_PAUSE, planFull } from "@agenteschat/ui/plan-state";
 import { pendingConnectors } from "./access";
 import { linkRunActions, publishMessageActions } from "./agent-actions";
+import { FOR_YOU_ALONE } from "./agent-mail/prompt";
 import { withTimeout } from "./agent-media";
 import { announceAgentStatus, askRunStatus, soleStatusPick, startRunStatus, statusCandidates } from "./agent-status";
 import { TECHNICAL_STYLE_LINE } from "./agent-style";
@@ -1441,14 +1442,18 @@ const NOT_RUN_BY_RESTART =
 const CUT_BY_RESTART =
   "A server restart began while this call ran: it may have stopped partway, after doing part of its work. Check before running it again. What it returned:";
 
-/** `by`: the name of the person who refused it, when known. */
-const toolResultFor = (approval: Approval | undefined, by?: string | null): { content: string; isError: boolean } => {
+/** `by`: the name of the person who refused it, when known. `stranger`: a stranger's email is behind the run. */
+const toolResultFor = (
+  approval: Approval | undefined,
+  by: string | undefined,
+  stranger: boolean,
+): { content: string; isError: boolean } => {
   if (!approval) return { content: "The approval request is missing.", isError: true };
   // Asked ahead (`schedule_action`): the action was for later, so the answer says what happens then.
   const ahead = approval.runAt !== null;
   if (approval.status === "refused") {
     return {
-      content: `${by ?? "A person"} refused this action${ahead ? " ahead: it won't run at its time" : ""}. Do not retry it.${approval.reason ? ` Reason: ${approval.reason}` : ""}`,
+      content: `${by ?? "A person"} refused this action${ahead ? " ahead: it won't run at its time" : ""}. Do not retry it.${approval.reason ? ` Reason${stranger ? ` (${FOR_YOU_ALONE})` : ""}: ${approval.reason}` : ""}`,
       isError: true,
     };
   }
@@ -3866,8 +3871,10 @@ async function executeRunInner(
      * (`decidedByLine` says whom its reply is for).
      */
     const deciders = new Map<string, string>();
+    /** Its answer leaves with no card, so it never learns who here decided. */
+    const stranger = strangerMail(await authority());
     const addDecider = (userId: string, name: string) => {
-      if (!deciders.has(userId)) deciders.set(userId, name);
+      if (!stranger && !deciders.has(userId)) deciders.set(userId, name);
     };
     /** Its requests withdrawn because their need was met here (`parked-asks.ts`): what each call reads instead. */
     const moot = transcript.mootRequests ?? {};
@@ -3987,7 +3994,7 @@ async function executeRunInner(
           // decided here.
           result = { isError: false, content: mootText };
         } else {
-          result = toolResultFor(approval, approval?.status === "refused" ? decider : undefined);
+          result = toolResultFor(approval, stranger ? undefined : decider, stranger);
           if (approval?.status === "refused" && !call.bridged) {
             transcript.refusedToolIds ??= [];
             transcript.refusedToolIds.push(call.toolUseId);
