@@ -33,7 +33,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  mask-image: linear-gradient(to bottom, transparent, #000 var(--space-3)), var(--scroll-strip);
+  mask-image: linear-gradient(to bottom, transparent, black var(--space-3)), var(--scroll-strip);
 }
 .coding-panel__flow {
   display: flex;
