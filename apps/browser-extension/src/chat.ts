@@ -63,6 +63,8 @@ export type Chat = ChatPage & {
 export const requestOf = (message: ChatMessage) => (message.clientId ?? message.id).split(":")[0] as string;
 
 const empty: Chat = { channelId: null, messages: [], approvals: [], runs: [], tools: [] };
+/** The server hears that they are writing to an agent this often at most. */
+const TYPING_EVERY_MS = 60_000;
 const WORKING = new Set(["queued", "running"]);
 export const workingRun = (chat: Chat | undefined) => chat?.runs.find((r) => WORKING.has(r.status));
 export const waitsFor = (chat: Chat | undefined) => chat?.approvals.find((a) => a.status === "pending" && a.canDecide);
@@ -295,5 +297,17 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
     [api, change, soon],
   );
   const read = useCallback((id: string) => void api?.read(id).catch(() => {}), [api]);
-  return { chats, older, send, stop, decide, read };
+  const said = useRef(new Map<string, number>());
+  /** They are writing to these: their computers get ready to answer. Not a word of it leaves the panel before Send. */
+  const typing = useCallback(
+    (to: string[]) => {
+      for (const id of to) {
+        if (Date.now() - (said.current.get(id) ?? 0) < TYPING_EVERY_MS) continue;
+        said.current.set(id, Date.now());
+        void api?.typing(id).catch(() => {});
+      }
+    },
+    [api],
+  );
+  return { chats, older, send, stop, decide, read, typing };
 }

@@ -26,6 +26,7 @@ import {
   stopPanelRun,
   teamKnows,
   tellPageWatch,
+  typingInPanel,
   updatePersonalBrowser,
   waitInBrowserPlan,
 } from "@agenteschat/engine";
@@ -597,6 +598,23 @@ export function browserDeviceRoutes(deps: AppDeps) {
     }),
     async (c) => {
       await readUpPanelChat({ db, pubsub }, c.get("device"), c.req.valid("param").agentId);
+      return c.body(null, 204);
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/chat/{agentId}/typing",
+      tags,
+      security,
+      summary: "I am writing to this agent",
+      description: "Nothing of what I write. The agent's computer gets ready to answer.",
+      request: { params: ChatParams },
+      responses: { ...noContent, ...refused },
+    }),
+    async (c) => {
+      const warm = deps.extras?.warmWhileTyping;
+      await typingInPanel({ db, warm }, c.get("device"), c.req.valid("param").agentId);
       return c.body(null, 204);
     },
   );

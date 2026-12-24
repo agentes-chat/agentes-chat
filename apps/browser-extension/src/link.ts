@@ -126,6 +126,7 @@ export function deviceApi({ server, token }: Credential, signal: AbortSignal) {
       return call<void>(`chat/${agent}/watch`, { ...news, url, title, label, was, when });
     },
     read: (agent: string) => call<void>(`chat/${agent}/read`, {}),
+    typing: (agent: string) => call<void>(`chat/${agent}/typing`, {}),
     stop: (agent: string, runId: string) => call<void>(`chat/${agent}/stop`, { runId }),
     decide: (agent: string, approvalId: string, decision: "approve" | "refuse") =>
       call<void>(`chat/${agent}/decide`, { approvalId, decision }),

@@ -472,7 +472,7 @@ export function ChatPanel({
   const onTab = view.tabs.filter((g) => g.tabId === page?.tabId);
   const first = chosen[0] ?? agents.find((a) => a.id === onTab[0]?.agentId) ?? agents[0];
   const to = chosen.length ? chosen : first ? [first] : [];
-  const { chats, older, send, stop, decide, read } = useChats(
+  const { chats, older, send, stop, decide, read, typing } = useChats(
     credential,
     to.map((a) => a.id),
   );
@@ -912,7 +912,10 @@ export function ChatPanel({
         <Composer
           textareaRef={field}
           value={text}
-          onChange={setText}
+          onChange={(next) => {
+            setText(next);
+            if (next) typing(to.map((a) => a.id));
+          }}
           onSend={(body, opts) => void say(body, { interrupt: opts?.interrupt })}
           label={`${t("ask")} ${name}`}
           placeholder={working.length ? t("steer") : waiting ? t("askChange") : `${t("ask")} ${name}`}

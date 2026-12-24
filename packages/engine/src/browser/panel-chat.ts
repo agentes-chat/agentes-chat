@@ -13,6 +13,7 @@ import type { ChannelEvent } from "../events";
 import { listMessages, type MessageView, postPersonMessage } from "../messages";
 import { isQuietNotice } from "../notices";
 import { activeRunsIn } from "../recovery";
+import type { TypingWhere } from "../typing-warm";
 import { keepReading } from "./device-link";
 import { openingFor } from "./device-opening";
 import { divideRequest } from "./device-split";
@@ -205,6 +206,19 @@ export async function readUpPanelChat(
 ) {
   const channelId = await requireDm(db, device, agentId);
   await markChannelRead(db, device.ownerUserId, device.orgId, channelId, new Date(), pubsub);
+}
+
+/** They are writing to it: its computer gets ready, as in the app (`warmWhileTyping`). None before the first message. */
+export async function typingInPanel(
+  { db, warm }: { db: Database; warm?: (where: TypingWhere) => Promise<void> },
+  device: BrowserDeviceRow,
+  agentId: string,
+) {
+  await requireGranted(db, device, agentId);
+  const { orgId, ownerUserId: userId } = device;
+  const channelId = await findDm(db, device, agentId);
+  // A guess: the panel doesn't wait for it, and one that fails costs nothing.
+  if (channelId) warm?.({ orgId, channelId, threadId: null, userId }).catch(() => {});
 }
 
 /** Stop: a run of this conversation, by the app's own rule for who may stop it. */

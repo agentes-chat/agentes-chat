@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, spyOn, test } from "bun:test";
 import { and, eq, schema } from "@agenteschat/db";
 import { attachedLine, type MessageView, runAuthorityById, toolPolicy } from "@agenteschat/engine";
 import { browserFixture, read } from "./browser-fixture";
@@ -85,6 +85,22 @@ test("a browser reaches only its own agents' conversations, never another one's 
     })
     .returning();
   expect((await extension(`chat/${agentId}/decide`, { approvalId: ask?.id, decision: "approve" })).status).toBe(404);
+});
+
+test("writing to an agent in the panel gets its computer ready, in their conversation and in no other", async () => {
+  const { owner, orgId, api, agentId, chat, extension, say } = await setup();
+  const warm = spyOn(t.engine, "warmWhileTyping").mockResolvedValue();
+  const typing = async (id: string) => (await extension(`chat/${id}/typing`, {})).status;
+  // Nothing was said yet: there is no conversation to get ready for.
+  expect(await typing(agentId)).toBe(204);
+  expect(warm).not.toHaveBeenCalled();
+  await say("Hello");
+  expect(await typing(agentId)).toBe(204);
+  const { channelId } = await chat();
+  expect(warm.mock.calls).toEqual([[expect.objectContaining({ orgId, channelId, threadId: null })]]);
+  const mel = await read<{ id: string }>(await owner(`${api}/agents`, { json: { name: "Mel", handle: "mel" } }), 201);
+  expect(await typing(mel.id)).toBe(404);
+  expect(warm).toHaveBeenCalledTimes(1);
 });
 
 test("one request goes to several agents, and each is told who has the rest", async () => {
