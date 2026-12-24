@@ -133,6 +133,10 @@
 }
 /* In a narrow message the two arrows would leave less than one line for the role and handle. */
 @container agent-package (max-width: 260px) {
+  /* The hand takes the card's width, so a name of three words keeps to two lines. */
+  .agent-package__hand {
+    padding-inline: var(--space-1);
+  }
   .agent-package__caption {
     flex-wrap: wrap;
     row-gap: var(--space-1);
