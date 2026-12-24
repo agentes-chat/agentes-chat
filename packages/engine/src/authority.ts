@@ -64,8 +64,9 @@ export type RunAuthority =
  * An email to the agent's own address, as the server marked its message (`meta.mail`). `itemId`: the email that started
  * the work, so a follow-up still knows whom it may answer; `messageId`: its message in the room; `conversation`: its room
  * (which is flat) and whether a member wrote: a stranger's email never joins a run that reads the workspace, nor does its
- * run read a member's. `memberId`: the member it was proven to come from, absent for anyone else, and from a run's
- * authority once they are no member. An email is not a session: it never puts that member behind the run.
+ * run read a member's. `memberId`: the member it was proven to come from, absent for anyone else, for a member writing
+ * where someone outside takes part (`fromMember`, a third conversation), and from a run's authority once they are no
+ * member. An email is not a session: it never puts that member behind the run.
  */
 export interface MailRoot {
   mail?: { itemId: string; messageId: string; conversation: string };
@@ -122,12 +123,16 @@ type MessageLink = {
   threadId: string | null;
 };
 
-/** The email an app message's `meta.mail` marks; undefined for any other. Only `app` authors are asked. */
+/**
+ * The email an app message's `meta.mail` marks; undefined for any other. Only `app` authors are asked. `fromMember`: a
+ * member wrote it, in a thread someone outside takes part in. Its run has a stranger's limits, and a conversation of its
+ * own keeps the member's words from the outsiders' runs.
+ */
 function mailRootOf({ channelId, messageId }: RootAt, meta: Record<string, unknown>) {
-  const mail = meta.mail as { itemId?: unknown; memberId?: unknown } | undefined;
+  const mail = meta.mail as { itemId?: unknown; memberId?: unknown; fromMember?: unknown } | undefined;
   if (typeof mail?.itemId !== "string") return undefined;
   const memberId = typeof mail.memberId === "string" && mail.memberId ? mail.memberId : undefined;
-  const conversation = `${channelId}:${memberId ? "member" : "outsider"}`;
+  const conversation = `${channelId}:${memberId ? "member" : mail.fromMember === true ? "member-limited" : "outsider"}`;
   return { mail: { itemId: mail.itemId, messageId, conversation }, ...(memberId && { memberId }) };
 }
 
