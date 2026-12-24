@@ -501,6 +501,23 @@ describe("schedule tools: routines", () => {
       timezone: "Asia/Tokyo",
       nextRunAt: new Date("2100-01-05T06:30:00Z"),
     });
+    // Undone, it fires at the moment it had; so does one the agent paused or deleted.
+    const undo = async (kind: string, fields?: string[]) => {
+      const receipt = (await receipts(ctx.runId)).find(
+        (r) => r.kind === kind && r.targetId === once && (!fields || Bun.deepEquals(r.params.fields, fields)),
+      );
+      await undoAgentAction({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, receipt?.id ?? "");
+    };
+    await undo("routine.updated", ["schedule"]);
+    const asBefore = { timezone: "UTC", active: true, nextRunAt: new Date("2100-01-05T15:30:00Z") };
+    expect(await routineOf(once)).toMatchObject(asBefore);
+    await call("update_routine", { id: once, active: false });
+    expect((await routineOf(once)).nextRunAt).toBeNull();
+    await undo("routine.updated", ["active"]);
+    expect(await routineOf(once)).toMatchObject(asBefore);
+    await call("delete_routine", { id: once });
+    await undo("routine.deleted");
+    expect(await routineOf(once)).toMatchObject(asBefore);
     expect((await call("update_routine", { id: once, timezone: "Lisbon" })).content).toContain("Unknown time zone");
   });
 

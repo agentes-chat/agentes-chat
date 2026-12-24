@@ -1177,23 +1177,26 @@ export function createScheduleToolSource(deps: Omit<RoutineDeps, "db">): ToolSou
               receipt = true;
               const words = [
                 ...new Set(
-                  fields.map((f) =>
-                    [
-                      "triggerType",
-                      "phrase",
-                      "cron",
-                      "timezone",
-                      "description",
-                      "event",
-                      "rule",
-                      "methods",
-                      "groupBy",
-                    ].includes(f)
-                      ? "schedule"
-                      : f === "ownActions" || f === "trusted"
-                        ? "access"
-                        : f,
-                  ),
+                  // A one-off's moment is in its description too, and a pause empties it: no word of its own.
+                  fields
+                    .filter((f) => f !== "nextRunAt")
+                    .map((f) =>
+                      [
+                        "triggerType",
+                        "phrase",
+                        "cron",
+                        "timezone",
+                        "description",
+                        "event",
+                        "rule",
+                        "methods",
+                        "groupBy",
+                      ].includes(f)
+                        ? "schedule"
+                        : f === "ownActions" || f === "trusted"
+                          ? "access"
+                          : f,
+                    ),
                 ),
               ];
               await recordAgentActions(ctx.db, ctx, [
