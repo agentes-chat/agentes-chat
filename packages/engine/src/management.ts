@@ -179,7 +179,7 @@ export async function updateOrgSettings(
     autoModels?: Partial<Record<string, Partial<Record<ModelTier, string | null>>>>;
   },
 ): Promise<OrgSettings> {
-  const before = await requirePermission(db, actorId, orgId, "configure");
+  await requirePermission(db, actorId, orgId, "configure");
   if (input.name !== undefined && input.name.trim() === "") throw new ValidationError("name can't be empty");
   for (const model of [input.routerModel, input.summaryModel]) {
     if (!model) continue;
@@ -257,6 +257,7 @@ export async function updateOrgSettings(
         .where(eq(organizationSettings.orgId, orgId));
       return (row?.autoModels ?? {}) as AutoModels;
     };
+    if (input.name !== undefined) await followWorkspaceName(tx, orgId, input.name.trim());
     if (input.name !== undefined || input.context !== undefined) {
       await tx
         .update(organizations)
@@ -266,7 +267,6 @@ export async function updateOrgSettings(
         })
         .where(eq(organizations.id, orgId));
     }
-    if (input.name !== undefined) await followWorkspaceName(tx, orgId, before.orgName, input.name.trim());
     const settings = {
       ...(input.defaultCredentialId !== undefined ? { defaultCredentialId: input.defaultCredentialId } : {}),
       ...(input.defaultCredentialIds !== undefined
