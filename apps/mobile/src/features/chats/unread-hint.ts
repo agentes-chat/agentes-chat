@@ -13,14 +13,14 @@ export function sightNow(y: number, screen: number, edges: Pick<ListSight, "top"
 }
 
 /**
- * Where a press takes a list that has gone `y`, `way` points further, in its own points: never past its end. The
- * iPhone's goes wherever it is told, past its end too (`scrollToOverflowEnabled`, for its page that waits pulled down).
+ * Where a press takes a list that has gone `y`, `way` points further, in its own points: never past either end. The
+ * iPhone's goes wherever it is told, past its ends too (`scrollToOverflowEnabled`, for its page that waits pulled down).
  */
 export function goesTo(y: number, way: number, screen: number, content: number, edges: ListSides): number {
   const { top, bottom, lead } = edges;
   // Where the bars' room is not in the content itself, the list goes on under them by as much.
   const end = content - screen + (lead === 0 ? top + bottom : 0);
-  return Math.min(y + way, Math.max(end, 0)) - (top - lead);
+  return Math.min(Math.max(y + way, 0), Math.max(end, 0)) - (top - lead);
 }
 
 /**

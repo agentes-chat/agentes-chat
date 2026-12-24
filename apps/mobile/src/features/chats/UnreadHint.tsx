@@ -41,6 +41,10 @@ import { goesTo, PAST, pastEdges, sightNow } from "./unread-hint";
 
 type Edge = "above" | "below";
 type Spot = ComponentRef<typeof View>;
+/** The words over the list, which count what is unread in it: the hint at its foot waits for them to go. */
+export const WORDS = Symbol("words");
+/** What a box of Conversas is to the hint: an unread row, by its conversation's key, or those words. */
+export type Unread = string | typeof WORDS;
 
 /**
  * Conversas' rows with an unread or a mention mark, by key, the words over them, and who to tell when one comes, goes
@@ -58,50 +62,32 @@ export function UnreadRows({ children }: { children: ReactNode }) {
   return <Registry.Provider value={registry}>{children}</Registry.Provider>;
 }
 
-/** Holds the words over the list, which count what is unread in it: the hint at its foot waits for them to go. */
-export function UnreadWords({ children }: { children: ReactNode }) {
-  const registry = useContext(Registry);
-  const ref = useRef<Spot>(null);
-  useEffect(() => {
-    if (!registry) return;
-    registry.words = ref.current;
-    for (const tell of registry.heard) tell();
-    return () => {
-      registry.words = null;
-      for (const tell of registry.heard) tell();
-    };
-  }, [registry]);
-  return (
-    <View ref={ref} collapsable={false}>
-      {children}
-    </View>
-  );
-}
-
 /**
- * A row's own box, for the hint to find while the row carries an unread mark (`hasUnreadMark`): its key then, null
- * otherwise. `at`: its place in the list, so the hint looks again when it moves.
+ * A box of the list for the hint to find: a row's while it carries an unread mark (`hasUnreadMark`), by its key, or the
+ * words' (`WORDS`). Null otherwise. `at`: its place in the list, so the hint looks again when it moves.
  */
-export function useUnreadSpot(id: string | null, at: number): RefObject<Spot | null> {
+export function useUnreadSpot(of: Unread | null, at: number): RefObject<Spot | null> {
   const registry = useContext(Registry);
   const ref = useRef<Spot>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a row that moved is told again, with nothing else new
   useEffect(() => {
     const view = ref.current;
-    if (!registry || id === null || !view) return;
-    registry.rows.set(id, view);
+    if (!registry || of === null || !view) return;
+    if (of === WORDS) registry.words = view;
+    else registry.rows.set(of, view);
     for (const tell of registry.heard) tell();
     return () => {
-      if (registry.rows.get(id) === view) registry.rows.delete(id);
+      if (of === WORDS) registry.words = null;
+      else if (registry.rows.get(of) === view) registry.rows.delete(of);
       for (const tell of registry.heard) tell();
     };
-  }, [registry, id, at]);
+  }, [registry, of, at]);
   return ref;
 }
 
 /**
  * "Não lidas ↓" over the list's foot while an unread conversation is wholly out of sight below and the words that count
- * them are gone (`UnreadWords`), "Não lidas ↑" under the bar for one above, as the web's sidebar: a press scrolls the
+ * them are gone (`WORDS`), "Não lidas ↑" under the bar for one above, as the web's sidebar: a press scrolls the
  * list to the closest one, a row's height in from the edge; it opens nothing and counts nothing. The rows are placed
  * when they change, never while the list scrolls: then the UI thread only compares. `off`: a list of nothing but unread
  * ones, which needs no telling.

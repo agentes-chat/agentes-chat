@@ -35,7 +35,7 @@ import { HAS_SYSTEM_MENU, type MenuSymbol, SystemMenu, SystemMenuActions } from 
 import { useColors } from "../shared/hooks";
 import { showActionSheet } from "../shared/PickerSheet";
 import { HOME_SECTIONS, type HomeSection, parseCollapsed, toggleCollapsed } from "./logic";
-import { useUnreadSpot } from "./UnreadHint";
+import { type Unread, useUnreadSpot } from "./UnreadHint";
 
 /**
  * The sections the person collapsed, remembered across launches: Conversas' by default (Início's widgets, the pinned
@@ -93,8 +93,8 @@ export function LandRow({
   fresh?: boolean;
   index?: number;
   moves?: boolean;
-  /** The conversation's key while it carries an unread mark: what the hint over the list finds (`UnreadHint`). */
-  unread?: string | null;
+  /** The conversation's key while it carries an unread mark, or `WORDS`: what the hint over the list finds. */
+  unread?: Unread | null;
   children: ReactNode;
 }) {
   const reduced = useReducedMotion();

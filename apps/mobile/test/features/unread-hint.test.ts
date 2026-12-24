@@ -49,7 +49,7 @@ describe("the words over the list's edges while an unread conversation is out of
       }
   });
 
-  test("a press never takes the list past its end, with the bars' room in its content or around it", () => {
+  test("a press never takes the list past its ends, with the bars' room in its content or around it", () => {
     // Fifteen rows, the last one under the bar at the foot.
     const long = 15 * ROW;
     const around = { top: 100, bottom: 100, lead: 0 };
@@ -58,6 +58,8 @@ describe("the words over the list's edges while an unread conversation is out of
     const inside = { top: 100, bottom: 100, lead: 100 };
     expect(goesTo(400, 60, 800, long + 200, inside)).toBe(460);
     expect(goesTo(400, 900, 800, long + 200, inside)).toBe(long + 200 - 800);
-    expect(goesTo(300, -500, 800, long, around)).toBe(-200 - 100);
+    // A row at the head of the list, under words a press needn't bring back.
+    expect(goesTo(300, -500, 800, long, around)).toBe(-100);
+    expect(goesTo(300, -500, 800, long + 200, inside)).toBe(0);
   });
 });

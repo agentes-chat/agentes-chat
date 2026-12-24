@@ -105,7 +105,7 @@ import { RecentPlaceRow } from "./RecentPlaceRow";
 import { firstChatOf, useChatOpener } from "./split";
 import { TeamPeek } from "./TeamPeek";
 import { teamPeekers } from "./team-peek";
-import { UnreadHint, UnreadRows, UnreadWords } from "./UnreadHint";
+import { UnreadHint, UnreadRows, WORDS } from "./UnreadHint";
 import { getHomeLayout, setHomeLayout, useHomeLayout } from "./useHomeLayout";
 import { useRowStates } from "./useHomeNow";
 import { openArrange, useHomeViews } from "./useHomeViews";
@@ -562,10 +562,8 @@ function Home() {
       <Fragment key="recent">
         {recent.length > 0 ? (
           // Glass is never brought in by an opacity (`Glass`): there it is just in its place.
-          <LandRow land={load.landing && !glass} index={1} moves>
-            <UnreadWords>
-              <ListFilters value={filter} onChange={choose} counts={counts} menu={listMenu} />
-            </UnreadWords>
+          <LandRow land={load.landing && !glass} index={1} moves unread={WORDS}>
+            <ListFilters value={filter} onChange={choose} counts={counts} menu={listMenu} />
           </LandRow>
         ) : null}
         {/* Another choice of conversations is another list: it comes in whole, fading, rather than rows crossing each
