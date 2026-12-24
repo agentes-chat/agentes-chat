@@ -2785,8 +2785,17 @@ export interface ApiClient {
       agentId: string,
       query?: { filter?: AgentEmailFilter; q?: string; cursor?: string },
     ): Promise<AgentEmailPage>;
-    /** 404 `agent_mail.thread_not_found`. */
+    /** 404 `agent_mail.thread_not_found`. Reading it doesn't mark it read. */
     thread(orgId: string, agentId: string, threadId: string): Promise<AgentEmailConversation>;
+    /** Read or unread, for me alone. */
+    markRead(orgId: string, agentId: string, threadId: string, read: boolean): Promise<void>;
+    /** The text of an email held as spam, asked for by a person. 410 `agent_mail.held_gone`. */
+    heldText(orgId: string, agentId: string, threadId: string, itemId: string): Promise<{ text: string }>;
+    /**
+     * "Not spam": out of Spam, for the agent to read and answer. 409 `agent_mail.still_held` (the mail service holds it
+     * all the same), `agent_mail.release_off` (the agent takes no email now); 410 `agent_mail.held_gone`.
+     */
+    release(orgId: string, agentId: string, threadId: string, itemId: string): Promise<AgentEmailConversation>;
     settings(orgId: string, agentId: string): Promise<AgentEmailSettings>;
     /** 422 `agent_mail.rule` (`params.entry`: the one that is neither an address nor a domain); nothing is saved. */
     update(orgId: string, agentId: string, input: AgentEmailInput): Promise<AgentEmailSettings>;

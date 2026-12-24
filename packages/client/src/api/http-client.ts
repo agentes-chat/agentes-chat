@@ -616,6 +616,19 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         }),
       thread: (orgId, agentId, threadId) =>
         request<AgentEmailConversation>(`${org(orgId)}/agents/${enc(agentId)}/email/threads/${enc(threadId)}`),
+      markRead: (orgId, agentId, threadId, read) =>
+        request<void>(`${org(orgId)}/agents/${enc(agentId)}/email/threads/${enc(threadId)}/read`, {
+          method: read ? "POST" : "DELETE",
+        }),
+      heldText: (orgId, agentId, threadId, itemId) =>
+        request<{ text: string }>(
+          `${org(orgId)}/agents/${enc(agentId)}/email/threads/${enc(threadId)}/items/${enc(itemId)}/text`,
+        ),
+      release: (orgId, agentId, threadId, itemId) =>
+        request<AgentEmailConversation>(
+          `${org(orgId)}/agents/${enc(agentId)}/email/threads/${enc(threadId)}/items/${enc(itemId)}/release`,
+          { json: {} },
+        ),
       settings: (orgId, agentId) => request<AgentEmailSettings>(`${org(orgId)}/agents/${enc(agentId)}/email/settings`),
       update: (orgId, agentId, input) =>
         request<AgentEmailSettings>(`${org(orgId)}/agents/${enc(agentId)}/email/settings`, {

@@ -1,10 +1,11 @@
-import { afterEach, expect, setSystemTime, test } from "bun:test";
+import { afterEach, expect, setSystemTime, spyOn, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import { keys } from "@agenteschat/client";
+import { ApiError, keys } from "@agenteschat/client";
 import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
+import { fileSaver } from "../src/components/artifacts/fileSaver";
 import { englishAnswers, inEnglish } from "../stories/english";
 import {
   ADA_ID,
@@ -76,34 +77,155 @@ test("a server where agents have no email shows no trace of it, and a member no 
   expect(shown()).not.toContain("Quote for 40 desk chairs");
 });
 
-test("each conversation says its state in words, and one held back opens without its text", async () => {
+const folder = (name: string) => click(screen().getByRole("radio", { name: new RegExp(`^${name}`) }));
+const names = () => [...document.querySelectorAll(".agp-mail__name")].map((e) => e.textContent);
+
+test("the inbox says who, what about and when, and keeps the rest for the conversation", async () => {
   await open(TAB);
-  for (const words of ["Waiting for you", "Looks like phishing", "Not answered", "Automatic email", "Not delivered"])
-    expect(shown()).toContain(words);
-  // Whoever writes picks the name a row shows: its address stands beside it.
-  expect(button(/Priya Nair/)?.textContent).toContain("priya@example.net");
-  await click(screen().getByRole("radio", { name: /Held back/ }));
-  expect(shown()).not.toContain("Quote for 40 desk chairs");
-  await click(button(/Urgent: new bank details/));
-  expect(shown()).toContain("Held back. Looks like phishing. Ada never reads it.");
-  // Nothing in it the agent ever read, so nothing to ask it about.
-  expect(screen().queryByRole("button", { name: /^Ask Ada/ })).toBeNull();
+  expect(names()).toContain("Priya Nair");
+  // Held back, or the agent's own with no answer: each in its folder.
+  expect(shown()).not.toContain("Urgent: new bank details");
+  expect(names()).not.toContain("sales@example.org");
+  for (const words of ["priya@example.net", "Automatic email", "Not answered", "Not delivered"])
+    expect(shown()).not.toContain(words);
+  await folder("Sent");
+  expect(names()).toContain("sales@example.org");
+  expect(names()).not.toContain("Priya Nair");
+  await folder("Spam");
+  expect(names()).toContain("accounts@example.net");
+  expect(shown()).not.toContain("Pay the open invoice");
 });
 
-test("what waits asks only the person who may decide it", async () => {
+test("a name that reads as an address gives way to the real one", async () => {
+  await open(TAB, {
+    change: (mail) => {
+      const row = mail.threads.get(ADA_ID)?.find((r) => r.id === "demo");
+      Object.assign(row ?? {}, { name: "ceo@acme.example.com" });
+    },
+  });
+  expect(names()).toContain("priya@example.net");
+  expect(shown()).not.toContain("ceo@acme.example.com");
+});
+
+test("opened, a conversation is read, and it can be marked unread again", async () => {
+  const { fake, api } = await open(TAB);
+  const row = () => document.querySelector<HTMLElement>('[data-mail="quote"]') ?? undefined;
+  const inbox = () => screen().getByRole("radio", { name: /^Inbox/ }).textContent;
+  expect(within(row() as HTMLElement).getByRole("img", { name: "Unread" })).toBeDefined();
+  expect(inbox()).toBe("Inbox2");
+  await click(row());
+  expect(fake.threads.get(ADA_ID)?.find((r) => r.id === "quote")?.unread).toBe(false);
+  await click(button("Inbox"));
+  expect(row()?.dataset.unread).toBeUndefined();
+  expect(inbox()).toBe("Inbox1");
+  await click(row());
+  await click(button("Mark as unread"));
+  expect(row()?.dataset.unread).toBe("true");
+  expect(inbox()).toBe("Inbox2");
+  // Both show at once, before the server has answered.
+  if (!api.agentEmail) throw new Error("no email");
+  api.agentEmail.markRead = () => new Promise(() => {});
+  api.agentEmail.list = () => new Promise(() => {});
+  await click(row());
+  await click(button("Inbox"));
+  expect(row()?.dataset.unread).toBeUndefined();
+});
+
+test("an email in Spam says why, and shows its text only when asked, as text", async () => {
+  await open(TAB);
+  await folder("Spam");
+  await click(button(/Urgent: new bank details/));
+  expect(shown()).toContain("This looks like phishing, so Ada hasn't read it.");
+  expect(shown()).not.toContain("Pay the open invoice");
+  // Nothing in it the agent ever read, so nothing to ask it about.
+  expect(screen().queryByRole("button", { name: /^Ask Ada/ })).toBeNull();
+  await click(button("Show text"));
+  const text = document.querySelector(".agp-mail__text");
+  expect(text?.textContent).toContain("https://example.net/pay");
+  expect(text?.querySelector("a, img")).toBeNull();
+  expect(document.activeElement).toBe(text);
+  // Asked for again each time: it goes with the screen.
+  await click(button("Spam"));
+  await click(button(/Urgent: new bank details/));
+  expect(shown()).not.toContain("Pay the open invoice");
+});
+
+test("not spam goes to the inbox, and one that stays says so", async () => {
+  const { fake } = await open(TAB, {
+    change: (mail) => {
+      mail.refuse = new ApiError(409, "agent_mail.still_held", "The mail service still holds it");
+    },
+  });
+  await folder("Spam");
+  await click(button(/Urgent: new bank details/));
+  await click(button("Not spam"));
+  expect(shown()).toContain("It stays in Spam.");
+  expect(button("Not spam")).toBeDefined();
+  fake.refuse = null;
+  await click(button("Not spam"));
+  expect(shown()).toContain("Moved to the inbox, where Ada can read it");
+  expect(document.querySelector(".agp-mail__text")?.textContent).toContain("Pay the open invoice");
+  await click(button("Spam"));
+  expect(shown()).not.toContain("Urgent: new bank details");
+  await folder("Inbox");
+  expect(shown()).toContain("Urgent: new bank details");
+});
+
+test("an email that can't be let out offers only its text", async () => {
+  await open(`${TAB}&mail=bank`, {
+    change: (mail) =>
+      void Object.assign(mail.conversations.get("bank")?.items[0] ?? {}, { reason: "virus", releasable: false }),
+  });
+  expect(shown()).toContain("This has a virus, so Ada hasn't read it.");
+  expect(screen().queryByRole("button", { name: "Not spam" })).toBeNull();
+  expect(button("Show text")).toBeDefined();
+});
+
+test("what waits asks only the person who may decide it, and opens that very request", async () => {
+  const { state } = await open(TAB, {
+    change: (mail, state) => {
+      mail.approvalId = state.approvals[0]?.id ?? "";
+    },
+  });
+  const line = screen().getByRole("link", { name: /Ada needs your answer on an email/ });
+  expect(line.getAttribute("href")).toContain(state.approvals[0]?.id ?? "none");
+  await click(line);
+  expect(screen().getAllByRole("dialog").length).toBeGreaterThan(0);
+  cleanup();
   await open(`${TAB}&mail=demo`);
-  expect(shown()).toContain("Ada needs your answer to go on.");
-  expect(button("See the request")).toBeDefined();
+  expect(screen().getByRole("link", { name: /Ada needs your answer to go on/ })).toBeDefined();
   cleanup();
   await open(TAB, {
     change: (mail) => {
       for (const row of mail.threads.get(ADA_ID) ?? []) if (row.state === "waiting") row.mine = false;
     },
   });
-  expect(shown()).not.toContain("Waiting for you");
+  expect(screen().queryByRole("link", { name: /needs your answer/ })).toBeNull();
+  expect(screen().queryByRole("img", { name: "Waiting for you" })).toBeNull();
   await click(button(/Can we move the demo/));
   expect(shown()).toContain("Ada is waiting for an approval to go on.");
-  expect(screen().queryByRole("button", { name: "See the request" })).toBeNull();
+});
+
+test("the arrows go from row to row, and Esc from a conversation back to its row", async () => {
+  await open(TAB);
+  const row = (id: string) => document.querySelector<HTMLElement>(`[data-mail="${id}"]`);
+  row("quote")?.focus();
+  await act(async () => fireEvent.keyDown(row("quote") as HTMLElement, { key: "ArrowDown" }));
+  expect(document.activeElement).toBe(row("demo"));
+  await click(row("demo") ?? undefined);
+  await act(async () => fireEvent.keyDown(document.activeElement as Element, { key: "Escape" }));
+  await settle(6);
+  expect(document.activeElement).toBe(row("demo"));
+});
+
+test("the addresses are behind the name", async () => {
+  await open(`${TAB}&mail=quote`);
+  expect(document.querySelector(".agp-mail__facts:not([hidden])")).toBeNull();
+  await click(button("Northwind Supplies"));
+  expect(button("Northwind Supplies")?.getAttribute("aria-expanded")).toBe("true");
+  expect(document.querySelector(".agp-mail__facts:not([hidden])")?.textContent).toContain(
+    "orders@northwind.example.com",
+  );
 });
 
 test("a conversation opened by its link says what waits in it, though its line isn't in the list's first page", async () => {
@@ -113,12 +235,17 @@ test("a conversation opened by its link says what waits in it, though its line i
       Object.assign(mail.conversations.get("quote") ?? {}, { state: "waiting", mine: true });
     },
   });
-  expect(button("See the request")).toBeDefined();
+  expect(screen().getByRole("link", { name: /Ada needs your answer/ })).toBeDefined();
 });
+
+const search = async (words: string) => {
+  await click(button("Search email"));
+  await type(screen().getByRole("searchbox", { name: "Search inbox" }), words);
+};
 
 test("a search that finds nothing says so and clears in one press", async () => {
   await open(TAB);
-  await type(screen().getByRole("searchbox", { name: "Search email" }), "zebra");
+  await search("zebra");
   expect(shown()).toContain("Nothing found for “zebra”");
   await click(button("Clear search"));
   expect(shown()).toContain("Quote for 40 desk chairs");
@@ -126,29 +253,29 @@ test("a search that finds nothing says so and clears in one press", async () => 
 
 test("back from a search with nothing in it, the list is on its way, never empty", async () => {
   const { api, services } = await open(TAB, {
-    change: (mail) => void mail.threads.set(ADA_ID, mail.threads.get(ADA_ID)?.filter((r) => !r.state) ?? []),
+    change: (mail) => void mail.threads.set(ADA_ID, mail.threads.get(ADA_ID)?.filter((r) => r.id === "quote") ?? []),
   });
-  await type(screen().getByRole("searchbox", { name: "Search email" }), "zebra");
+  await search("zebra");
   if (!api.agentEmail) throw new Error("no email");
   api.agentEmail.list = () => new Promise(() => {});
   await act(async () => services.queryClient.removeQueries({ predicate: (q) => q.getObserversCount() === 0 }));
   await click(button("Clear search"));
   expect(shown()).not.toContain("No email yet");
-  expect(screen().getByRole("searchbox", { name: "Search email" })).toBeDefined();
+  expect(screen().getByRole("radio", { name: /^Inbox/ })).toBeDefined();
 });
 
-test("back from a filter with nothing in it, the same", async () => {
+test("back from a folder with nothing in it, the same", async () => {
   const { api, services } = await open(TAB, {
-    change: (mail) => void mail.threads.set(ADA_ID, mail.threads.get(ADA_ID)?.filter((r) => !r.state) ?? []),
+    change: (mail) => void mail.threads.set(ADA_ID, mail.threads.get(ADA_ID)?.filter((r) => r.id === "quote") ?? []),
   });
-  await click(screen().getByRole("radio", { name: /^Waiting/ }));
-  expect(shown()).toContain("Nothing is waiting for approval");
+  await folder("Spam");
+  expect(shown()).toContain("No spam");
   if (!api.agentEmail) throw new Error("no email");
   api.agentEmail.list = () => new Promise(() => {});
   await act(async () => services.queryClient.removeQueries({ predicate: (q) => q.getObserversCount() === 0 }));
-  await click(screen().getByRole("radio", { name: /^All/ }));
+  await folder("Inbox");
   expect(shown()).not.toContain("No email yet");
-  expect(screen().getByRole("searchbox", { name: "Search email" })).toBeDefined();
+  expect(screen().getByRole("radio", { name: /^Inbox/ })).toBeDefined();
 });
 
 test("what became of an answer is said in its conversation, and what kept an email from leaving under it", async () => {
@@ -162,8 +289,9 @@ test("what became of an answer is said in its conversation, and what kept an ema
     },
   });
   expect(shown()).toContain("Not answered. Nobody approved the answer in time.");
-  await click(button("All email"));
+  await click(button("Inbox"));
   await click(button(/Aleksandra/));
+  await click(button(/^Show 4 earlier emails/));
   expect(shown()).toContain("Not sent. It had a password or a sign-in code in it.");
 });
 
@@ -204,17 +332,18 @@ test("a conversation opens in place, and closed it gives the keyboard back to it
   await click(button(/Quote for 40 desk chairs/));
   expect(shown()).toContain("Approved by Walter");
   expect(shown()).toContain("quote-1042.pdf");
-  expect(document.activeElement).toBe(button("All email") ?? null);
-  await click(button("All email"));
+  expect(document.activeElement).toBe(button("Inbox") ?? null);
+  await click(button("Inbox"));
   await waitFor(() => expect(document.activeElement).toBe(button(/Quote for 40 desk chairs/) ?? null));
 });
 
 test("what a stranger wrote is text: no markup, no picture and no link of theirs", async () => {
   await open(`${TAB}&mail=long`);
+  await click(button(/^Show 4 earlier emails/));
   const thread = document.querySelector(".agp-mail__thread");
   expect(thread?.textContent).toContain('<img src="https://example.com/p.png"> <b>Look</b>');
   expect(thread?.querySelector('[src^="https://example.com"], .agp-mail__text b, a')).toBeNull();
-  expect(thread?.textContent).toContain("Held back. Tries to give the agent orders. Ada never reads it.");
+  expect(thread?.textContent).toContain("This tries to give your agent orders, so Ada hasn't read it.");
   expect(thread?.textContent).toContain("Approved by someone who left");
   // Not sent yet: nobody says it was.
   const last = [...(thread?.querySelectorAll("li") ?? [])].find((e) => e.textContent?.includes("Sending now"));
@@ -257,19 +386,18 @@ test("a name or a subject nobody can see counts as none, and an address hides no
   });
   const shownAs = "ceo\\u{200b}@northwind.example.com";
   const line = [...document.querySelectorAll("[data-mail]")].find((r) => r.textContent?.includes("ceo"));
-  expect(line?.querySelector("b")?.textContent).toBe(shownAs);
+  expect(line?.querySelector(".agp-mail__name")?.textContent).toBe(shownAs);
   expect(line?.textContent).toContain("(no subject)");
   await click(line);
   expect(screen().getByRole("heading", { name: "(no subject)" })).toBeDefined();
-  expect(shown()).toContain(`to ${shownAs}`);
+  expect(document.querySelector(".agp-mail__facts")?.textContent).toContain(shownAs);
   expect(shown()).toContain("Untitled file");
   expect(shown()).not.toContain("\u200b");
 });
 
-test("a row says whose words its last line is, to who can't see the arrow", async () => {
+test("a row says whose words it starts with", async () => {
   await open(TAB);
-  const row = button(/Quote for 40 desk chairs/);
-  expect(within(row as HTMLElement).getByRole("img", { name: "Ada:" })).toBeDefined();
+  expect(button(/Quote for 40 desk chairs/)?.textContent).toContain("Ada: Thanks.");
 });
 
 test("a conversation longer than what is read says so, and its first answer is still an answer", async () => {
@@ -449,7 +577,38 @@ test("a record to remove is what the dialog asks for, and it stands before the o
   expect(dialog.textContent).not.toContain("Add these records");
   const states = [...dialog.querySelectorAll(".email-record")].map((r) => r.textContent ?? "");
   expect(states[0]).toContain("Remove its MX record.");
-  expect(states.slice(1).every((r) => r.includes("Found"))).toBe(true);
+  const found = [...dialog.querySelectorAll(".email-record")].slice(1);
+  expect(found.every((r) => within(r as HTMLElement).queryByRole("img", { name: "Found" }))).toBe(true);
+});
+
+test("where the domain is managed is said with a link, and a file takes every record there at once", async () => {
+  const saved = spyOn(fileSaver, "save").mockImplementation(() => {});
+  const shows = async (nameServers: string[] | null) => {
+    cleanup();
+    await open("/settings/email", {
+      own: true,
+      change: (mail) => {
+        mail.domain.nameServers = nameServers;
+        mail.domain.show("pending", "agents.example.org");
+      },
+    });
+    await click(button(/^agents\.example\.org/));
+    return within(screen().getByRole("dialog"));
+  };
+  let dialog = await shows(["ada.ns.cloudflare.com", "bob.ns.cloudflare.com"]);
+  expect(dialog.getByRole("link", { name: /Open Cloudflare/ }).getAttribute("href")).toContain("dash.cloudflare.com");
+  await click(dialog.getByRole("button", { name: "Download" }));
+  expect(saved).toHaveBeenCalledWith(expect.any(String), "agents.example.org.txt");
+  // No import there: the link, and the records at once.
+  dialog = await shows(["dns1.registrar-servers.com"]);
+  expect(dialog.getByRole("link", { name: /Open Namecheap/ })).toBeDefined();
+  expect(dialog.queryByRole("button", { name: "Download" })).toBeNull();
+  // Nobody we can name: neither, and where to go in words.
+  dialog = await shows(null);
+  expect(dialog.queryByRole("link")).toBeNull();
+  expect(screen().getByRole("dialog").textContent).toContain("where you manage example.org");
+  expect(document.querySelector("details[open]")).toBeNull();
+  saved.mockRestore();
 });
 
 test("a domain no longer used says its agents are going back, not that they are there", async () => {

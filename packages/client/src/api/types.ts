@@ -6834,6 +6834,8 @@ export interface EmailDomain {
   moving: number;
   /** The DNS zone it is managed in. */
   zone: string;
+  /** The zone's name servers, which tell where it is managed (`dnsHost`); null or absent when they couldn't be read. */
+  nameServers?: string[] | null;
   /**
    * Null while they are being made, and once it expired. Null on a `ready` or `broken` one: the email provider lost the
    * domain, and no record brings it back. It has to be removed and added again.
@@ -11088,7 +11090,11 @@ export interface IntegrationAppSecrets {
 export type AgentEmailState = "creating" | "on" | "off" | "failed";
 /** Whose emails it reads and answers: anyone's, the members', or the ones `writerRules` names. */
 export type AgentEmailWriters = "anyone" | "team" | "list";
-export type AgentEmailFilter = "all" | "waiting" | "held";
+/**
+ * `inbox`: something in it came in and wasn't held. `sent`: the agent wrote in it. `held`: Spam, an email in it was set
+ * aside. A conversation can be in several. A server older than the folders knows only `all`, `waiting` and `held`.
+ */
+export type AgentEmailFilter = "all" | "waiting" | "held" | "inbox" | "sent";
 
 /**
  * How the whole workspace's emails fare, on each read of its agents' email; absent from a server that doesn't count
@@ -11137,12 +11143,16 @@ export interface AgentEmailThread {
   reason: string | null;
   /** Only while `waiting`: whether what waits in it is mine to decide. */
   mine?: boolean;
+  /** An email came in that I haven't opened. Mine alone: another person has their own. */
+  unread?: boolean;
 }
 
 export interface AgentEmailPage {
   threads: AgentEmailThread[];
-  /** Of all its conversations, whatever the filter. */
-  counts: { waiting: number; held: number };
+  /** Of all its conversations, whatever the filter. `unread`: in the inbox, by me. `all`: in any folder. */
+  counts: { waiting: number; held: number; unread?: number; all?: number };
+  /** What waits for my decision: in how many conversations, and the request that has waited longest. */
+  asks?: { count: number; approvalId: string } | null;
   nextCursor: string | null;
   /** Why it answers nobody outside now: its AI plan answers only some people, or work here is paused. */
   notice: "plan" | "workspace_paused" | null;
@@ -11162,13 +11172,18 @@ export interface AgentEmailItem {
   /** `received`, `held`; the agent's own: `sending`, `sent`, `delivered`, `bounced`, `complained`, `failed`. */
   state: string;
   reason: string | null;
+  /** Only while held: whether "Not spam" can let it out. */
+  releasable?: boolean;
   attachments: { name: string; size: number }[];
   /** The person who approved it, or `itself`; null for one that came in. */
   sentBy: "itself" | { userId: string } | null;
 }
 
 /** The oldest email first. */
-export interface AgentEmailConversation extends Pick<AgentEmailThread, "id" | "subject" | "state" | "reason" | "mine"> {
+export interface AgentEmailConversation
+  extends Pick<AgentEmailThread, "id" | "subject" | "state" | "reason" | "mine" | "unread"> {
+  /** Only while `mine`: the request to decide. */
+  approvalId?: string;
   items: AgentEmailItem[];
   /** It has earlier emails than these. */
   more: boolean;

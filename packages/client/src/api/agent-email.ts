@@ -1,8 +1,14 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type InfiniteData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ApiClient } from "./client";
 import { useApi } from "./context";
 import { keys } from "./keys";
-import type { AgentEmailFilter, AgentEmailInput, WorkspaceEmailInput } from "./types";
+import type {
+  AgentEmailConversation,
+  AgentEmailFilter,
+  AgentEmailInput,
+  AgentEmailPage,
+  WorkspaceEmailInput,
+} from "./types";
 
 /** The agents' own email (ADR 0333). `OrgSummary.agentMail` says whether the workspace has it: ask only then. */
 const emailOf = (api: ApiClient) => {
@@ -52,6 +58,68 @@ export function useAgentEmailThread(orgId: string, agentId: string, threadId: st
     refetchInterval: LIST_POLL_MS,
     refetchOnWindowFocus: true,
   });
+}
+
+/**
+ * What a person does with one agent's conversations. Read and unread show at once, in every view of the list and in the
+ * inbox's count.
+ */
+export function useAgentEmailActions(orgId: string, agentId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const lists = { queryKey: keys.agentEmailLists(orgId, agentId) };
+  const thread = (id: string) => keys.agentEmailThread(orgId, agentId, id);
+  const show = (id: string, unread: boolean) => {
+    const inbox = keys.agentEmailList(orgId, agentId, "inbox", "").slice(0, -1);
+    const turns = qc
+      .getQueriesData<InfiniteData<AgentEmailPage>>({ queryKey: inbox })
+      .some(([, data]) => data?.pages.some((p) => p.threads.some((t) => t.id === id && Boolean(t.unread) !== unread)));
+    const step = turns ? (unread ? 1 : -1) : 0;
+    qc.setQueriesData<InfiniteData<AgentEmailPage>>(
+      lists,
+      (data) =>
+        data && {
+          ...data,
+          pages: data.pages.map((page) => ({
+            ...page,
+            counts: { ...page.counts, unread: Math.max(0, (page.counts.unread ?? 0) + step) },
+            threads: page.threads.map((t) => (t.id === id ? { ...t, unread } : t)),
+          })),
+        },
+    );
+  };
+  return {
+    markRead: useMutation({
+      meta: { silent: true },
+      mutationFn: (id: string) => emailOf(api).markRead(orgId, agentId, id, true),
+      onMutate: (id) => {
+        show(id, false);
+        qc.setQueryData<AgentEmailConversation>(thread(id), (now) => now && { ...now, unread: false });
+      },
+      onError: () => void qc.invalidateQueries(lists),
+    }),
+    markUnread: useMutation({
+      mutationFn: (id: string) => emailOf(api).markRead(orgId, agentId, id, false),
+      onMutate: (id) => show(id, true),
+      onSettled: (_, __, id) => {
+        void qc.invalidateQueries(lists);
+        // Read again when it is opened: what is kept of it says it is read.
+        qc.removeQueries({ queryKey: thread(id), type: "inactive" });
+      },
+    }),
+    release: useMutation({
+      mutationFn: ({ threadId, itemId }: { threadId: string; itemId: string }) =>
+        emailOf(api).release(orgId, agentId, threadId, itemId),
+      onSuccess: (now, { threadId }) => qc.setQueryData(thread(threadId), now),
+      onSettled: () => void qc.invalidateQueries(lists),
+    }),
+    /** Asked for each time, and kept nowhere: it goes with the screen that shows it. */
+    heldText: useMutation({
+      gcTime: 0,
+      mutationFn: ({ threadId, itemId }: { threadId: string; itemId: string }) =>
+        emailOf(api).heldText(orgId, agentId, threadId, itemId),
+    }),
+  };
 }
 
 export function useAgentEmailSettings(orgId: string, agentId: string, enabled = true) {

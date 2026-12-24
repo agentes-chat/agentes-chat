@@ -30,6 +30,8 @@ export interface FakeEmailDomain {
   now: EmailDomain | null;
   /** Agents a move leaves on their way; 0: they are there at once. */
   moving: number;
+  /** Its zone's name servers, as every read says them. */
+  nameServers: string[] | null;
   /** What the next call that changes something fails with. */
   refuse: ApiError | null;
   show(state: EmailDomainShown, domain?: string): EmailDomain;
@@ -150,9 +152,11 @@ export function createFakeEmailDomain(
     if (!fake.now) throw new ApiError(404, "agent_mail.no_domain", "This workspace has no domain of its own");
     return fake.now;
   };
+  const now = () => clone(fake.now && { ...fake.now, nameServers: fake.nameServers });
   const fake: FakeEmailDomain = {
     now: null,
     moving: 0,
+    nameServers: null,
     refuse: null,
     show(state, domain) {
       fake.now = fakeEmailDomain(state, domain ?? fake.now?.domain, fake.moving || undefined);
@@ -163,7 +167,7 @@ export function createFakeEmailDomain(
       get: async (orgId) => {
         log("emailDomain.get", orgId);
         allowed();
-        return clone(fake.now);
+        return now();
       },
       add: async (orgId, typed) => {
         log("emailDomain.add", orgId, typed);
@@ -174,23 +178,24 @@ export function createFakeEmailDomain(
         if (fake.now && fake.now.domain !== domain) throw emailDomainRefusals.exists(fake.now.domain);
         if (!fake.now || fake.now.state === "expired")
           fake.now = { ...fakeEmailDomain("pending", domain), records: emailDomainRecords(domain, () => false) };
-        return clone(fake.now);
+        return now();
       },
       check: async (orgId) => {
         log("emailDomain.check", orgId);
         refused();
-        return clone(its());
+        its();
+        return now();
       },
       use: async (orgId, inUse) => {
         log("emailDomain.use", orgId, inUse);
         refused();
-        const now = its();
-        if (inUse && !now.inUse && now.state !== "ready") throw emailDomainRefusals.notReady();
-        if (now.inUse !== inUse) {
-          Object.assign(now, { inUse, moving: fake.moving });
-          changed(now);
+        const own = its();
+        if (inUse && !own.inUse && own.state !== "ready") throw emailDomainRefusals.notReady();
+        if (own.inUse !== inUse) {
+          Object.assign(own, { inUse, moving: fake.moving });
+          changed(own);
         }
-        return clone(now);
+        return now();
       },
       remove: async (orgId) => {
         log("emailDomain.remove", orgId);

@@ -8,6 +8,8 @@ import {
   emailDomainLine,
   emailDomainStage,
   emailHealthNotice,
+  emailWho,
+  heldLine,
   heldReason,
   missingRecords,
   onlyConflict,
@@ -115,6 +117,19 @@ describe("why an email was held back or got no answer", () => {
     for (const reason of ["something_new", "toString", "", null])
       expect(failed(reason)).toBe("This email wasn't sent.");
   });
+});
+
+test("a line names who wrote, never by a name that passes for an address", () => {
+  expect(emailWho("Priya Nair", "priya@example.net")).toBe("Priya Nair");
+  for (const name of [null, "", "\u2060", "ceo@acme.example.com", "ceo\uff20acme.example.com"])
+    expect({ name, who: emailWho(name, "priya@example.net") }).toEqual({ name, who: "priya@example.net" });
+  expect(emailWho(null, "ceo\u200b@example.net")).toBe("ceo\\u{200b}@example.net");
+});
+
+test("why an email is in Spam is one sentence, and a reason this build doesn't know still says it", () => {
+  expect(heldLine(t, "injection", "Ada")).toBe("This tries to give your agent orders, so Ada hasn't read it.");
+  for (const reason of ["something_new", "toString", null])
+    expect(heldLine(t, reason, "Ada")).toBe("This looks unsafe, so Ada hasn't read it.");
 });
 
 test("a value with nothing to see in it reads as empty, and an address hides no character", () => {

@@ -4,6 +4,7 @@ import type { AgentEmailHealth, AgentEmailItem, AgentEmailWriters, EmailDomain, 
 import { errorCode } from "./errors";
 import { formatShare, formatWeekdayTime } from "./format";
 import { agentGrammar } from "./grammar";
+import { sentLine as oneLine, visibleText } from "./text";
 
 const HELD = {
   phishing: "phishing",
@@ -17,9 +18,24 @@ const HELD = {
   screening_cap: "unchecked",
 } as const;
 
+const heldKey = (reason: string | null) =>
+  (reason && Object.hasOwn(HELD, reason) && HELD[reason as keyof typeof HELD]) || "unsafe";
+
 /** Why an email was set aside unread. One this build doesn't know: it wasn't found safe. */
-export const heldReason = (t: TFunction, reason: string | null) =>
-  t(`agentEmail.reason.${(reason && Object.hasOwn(HELD, reason) && HELD[reason as keyof typeof HELD]) || "unsafe"}`);
+export const heldReason = (t: TFunction, reason: string | null) => t(`agentEmail.reason.${heldKey(reason)}`);
+
+/** The same as one sentence, over the email itself in Spam. */
+export const heldLine = (t: TFunction, reason: string | null, agent: string) =>
+  t(`agentEmail.spam.${heldKey(reason)}`, agentGrammar(agent));
+
+/**
+ * Who an email is from or to, in a line with no room for the address. Whoever writes picks the name, so one that itself
+ * reads as an address is left out for the real one: a name can't pass for an address it isn't.
+ */
+export function emailWho(name: string | null, address: string): string {
+  const said = oneLine(name ?? "");
+  return said && !/[@＠﹫]/.test(said) ? said : visibleText(address);
+}
 
 const UNANSWERED = {
   automatic: "automatic",
@@ -126,6 +142,9 @@ export function emailHealthNotice(
     }),
   };
 }
+
+/** How much of an email's start its row in the list says: a hint of it, however wide the list. */
+export const EMAIL_START_MAX = 44;
 
 /** The longest text the server searches an agent's email for. */
 export const EMAIL_SEARCH_MAX = 200;

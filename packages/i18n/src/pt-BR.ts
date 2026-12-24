@@ -4650,6 +4650,11 @@ export const ptBR = {
     /** The three views' name to a screen reader. */
     show: "Mostrar",
     filter: { all: "Todos", waiting: "Esperando", held: "Retidos" },
+    folder: { inbox: "Entrada", sent: "Enviados", spam: "Spam" },
+    searchIn: { inbox: "Buscar na entrada", sent: "Buscar nos enviados", spam: "Buscar no spam" },
+    unread: "Não lido",
+    asks_one: "{{name}} precisa da sua resposta em um e-mail",
+    asks_other: "{{name}} precisa da sua resposta em {{count}} e-mails",
     empty: {
       title: "Nenhum e-mail ainda",
       text: "Qualquer pessoa pode escrever para {{name}} em {{address}}.",
@@ -4658,7 +4663,10 @@ export const ptBR = {
       textList: "Quem está na sua lista pode escrever para {{name}} em {{address}}.",
       waiting: "Nada esperando aprovação",
       held: "Nada retido",
-      heldText: "E-mail suspeito fica aqui, e {{name}} nunca lê.",
+      heldText: "E-mail suspeito vem para cá antes de {{name}} ler.",
+      inbox: "Nada na entrada",
+      sent: "Nada enviado ainda",
+      spam: "Nenhum spam",
     },
     /** Only who is on a list can write, and the list is empty. */
     nobody: "Ninguém pode escrever para {{name}} até você listar alguém.",
@@ -4727,12 +4735,30 @@ export const ptBR = {
       noApproval: "Ninguém aprovou a resposta a tempo",
       notSent: "A resposta aprovada não pôde ser enviada",
     },
+    /** Over an email in Spam: why it is there, in one sentence. */
+    spam: {
+      phishing: "Isto parece phishing, então {{name}} não leu.",
+      orders: "Isto tenta dar ordens ao seu agente, então {{name}} não leu.",
+      virus: "Isto tem vírus, então {{name}} não leu.",
+      file: "Isto tem um arquivo arriscado, então {{name}} não leu.",
+      sender: "Não conseguimos confirmar quem enviou, então {{name}} não leu.",
+      unchecked: "Não conseguimos verificar se é seguro, então {{name}} não leu.",
+      allowlist: "Quem enviou está fora da lista de remetentes permitidos, então {{name}} não leu.",
+      unsafe: "Isto parece perigoso, então {{name}} não leu.",
+      not: "Não é spam",
+      show: "Mostrar texto",
+      noText: "Não tem texto.",
+      moved: "Foi para a entrada, onde {{name}} pode ler",
+    },
     /** On the email itself, {{reason}} from `reason`. */
     heldBack: "Retido. {{reason}}. {{name}} nunca lê.",
     unanswered: "Sem resposta. {{reason}}.",
     back: "Todos os e-mails",
     /** Over a very long conversation: only its newest emails are shown. */
     earlier: "E-mails anteriores não aparecem aqui.",
+    showEarlier_one: "Mostrar {{count}} e-mail anterior",
+    showEarlier_other: "Mostrar {{count}} e-mails anteriores",
+    date: "Data",
     /** Under a sender's name: who the email went to. {{people}}: their addresses. */
     to: "para {{people}}",
     cc: "cc {{people}}",
@@ -4807,13 +4833,13 @@ export const ptBR = {
     },
     /** After the agent's @ changed. */
     addressStays: "O endereço de e-mail de {{name}} continua sendo {{address}}.",
-    /** Settings, Workspace, Email. */
+    /** Settings, Workspace, Agents' email. */
     workspace: {
-      domain: "Domínio",
+      domain: "Domínio do e-mail dos agentes",
       ready: "Pronto",
       included: "Já funciona, sem nada para configurar",
       oldStill: "Os endereços antigos aqui continuam recebendo",
-      agents: "Agentes",
+      agents: "Endereços de e-mail dos agentes",
       newAgents: "Agentes novos ganham um endereço",
       settingUp: "Preparando o endereço",
       notReady: "O endereço ainda não está pronto",
@@ -4850,6 +4876,14 @@ export const ptBR = {
       records: {
         title: "Adicione estes registros de {{domain}}",
         text: "Cole onde você gerencia {{zone}}. Continuamos verificando, então pode fechar.",
+        textAt: "{{zone}} é gerenciado em {{host}}. Continuamos verificando, então pode fechar.",
+        file: "Baixe todos os registros em um arquivo",
+        download: "Baixar",
+        importAt: "Importe em {{host}}",
+        copyText: "Copie todos os registros de uma vez",
+        pasteAt: "Cole em {{host}}",
+        open: "Abrir {{host}}",
+        byHand: "Adicionar um por um",
         /** In place of those two while the only thing left is another MX record, whose email comes before the agents'. */
         conflictTitle: "Remova o outro registro MX de {{domain}}",
         conflictText:
@@ -19259,6 +19293,11 @@ export const ptBR = {
       conflict: "Não dá para fazer isso agora. Atualize e tente de novo.",
       computer: "O computador não conseguiu fazer isso agora. Confira se ele está ligado e tente de novo.",
     },
+    agentEmail: {
+      stillHeld: "Continua no spam. Ainda não é seguro deixar passar.",
+      releaseOff: "Este agente não recebe e-mail agora. Ligue o e-mail dele antes.",
+      heldGone: "Este e-mail não está mais guardado, então não dá para abrir.",
+    },
     emailDomain: {
       invalid: "Digite um domínio seu, como example.com.",
       taken: "Este domínio não pode ser usado aqui.",
@@ -21678,7 +21717,7 @@ export const ptBR = {
       import: "Importar e exportar",
       billing: "Plano e cobrança",
       media: "GIFs e figurinhas",
-      email: "E-mail",
+      email: "E-mail dos agentes",
       voice: "Voz",
       integrations: "Integrações",
       apps: "Apps de IA",
