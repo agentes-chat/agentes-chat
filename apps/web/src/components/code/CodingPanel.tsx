@@ -2,27 +2,25 @@ import {
   type CodingNote,
   type CodingStep,
   type CodingTask,
-  codeVersion,
   codingAppLabel,
-  codingIndicator,
-  codingQuestion,
   codingTaskView,
   type FlowDay,
   type FlowPart,
   linesOf,
-  noteText,
+  type SessionTalk,
   type Stretch,
-  sentNotes,
+  sessionNow,
+  sessionStopped,
   stepText,
-  useCodingFiles,
   useCodingSession,
   useMergeCodingSession,
+  useSessionTalk,
   workGist,
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { dayLabel } from "@agenteschat/client/lib/format";
 import { Button, CloseButton, Composer, Disclosure, Icon, PixelSpinner } from "@agenteschat/ui";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MessageBody } from "@/chat/MessageBody";
 import { ErrorState, LoadingLine } from "@/components/Loading";
@@ -31,7 +29,7 @@ import { SidePanel } from "@/components/SidePanel";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useEscClose } from "@/hooks/useEscClose";
 import { CodingFiles } from "./CodingFiles";
-import { Answers, DecideButton, SessionTime, StoppedWords, useSessionNow } from "./CodingTaskCard";
+import { Answers, DecideButton, SessionTime } from "./CodingTaskCard";
 import { ChecksFact, LineCounts, PullFact, SessionPlace } from "./SessionParts";
 import { SessionTrace } from "./SessionTrace";
 import type { OpenCodingSession } from "./session-context";
@@ -137,24 +135,10 @@ export function CodingPanel({
 
 function Flow({ session, data, opened }: { session: Session; data: CodingTask; opened: Opened }) {
   const { org } = useOrg();
-  const { act, days, live, files: edited, read } = session;
-  const view = codingTaskView(data, opened.readOnly);
-  const asks = data.state === "waiting";
-  const answerable = asks && codingIndicator(data).kind === "answer";
-  const version = codeVersion(data, edited);
-  const changes = useCodingFiles(org.id, data.id, version, edited.length > 0 || !!data.prUrl);
-  const files = changes.data?.files ?? (data.prUrl ? [] : edited);
-  const notes = useMemo(() => sentNotes(days, live), [days, live]);
+  const { days, live, read } = session;
+  const talk = useSessionTalk(org.id, session, data, !!opened.readOnly);
+  const { asks, files, pending, question, asking } = talk;
   const jump = opened.at === undefined ? null : { at: opened.at, press: opened.press };
-
-  // What was just sent shows at once, until the session's own copy of it comes.
-  const [sent, setSent] = useState<{ text: string; after: number } | null>(null);
-  const spoken = days.reduce((n, d) => n + d.parts.filter((p) => p.kind === "talk" && p.who === "person").length, 0);
-  const pending = sent && spoken <= sent.after ? sent.text : null;
-  const send = (prompt: string) => {
-    setSent({ text: prompt, after: spoken });
-    act.mutate({ action: "send", prompt }, { onError: () => setSent(null) });
-  };
 
   const box = useRef<HTMLDivElement>(null);
   const changed = useRef<HTMLElement>(null);
@@ -178,14 +162,14 @@ function Flow({ session, data, opened }: { session: Session; data: CodingTask; o
     const el = box.current;
     if (!el || landed.current || !ready) return;
     if (reviewing.current) {
-      if (!files.length || !changes.data) return;
+      if (!files.length || !talk.from) return;
       // From a pull request every file comes in one read. Told by its edits, each file is several.
-      setOpen(files.length > 8 ? [] : (changes.data.from === "pull" ? files : files.slice(0, 1)).map((f) => f.path));
+      setOpen(files.length > 8 ? [] : (talk.from === "pull" ? files : files.slice(0, 1)).map((f) => f.path));
       if (changed.current)
         el.scrollTop += changed.current.getBoundingClientRect().top - el.getBoundingClientRect().top - 8;
     } else if (!several && !jump) el.scrollTop = el.scrollHeight;
     landed.current = true;
-  }, [ready, changes.data]);
+  }, [ready, talk.from]);
   // The end follows what arrives, but never takes the page from someone reading further up, or reading code.
   const stamp = `${days.reduce((n, d) => n + d.parts.length, 0)}:${session.steps.length}:${asks}:${pending ?? ""}`;
   // biome-ignore lint/correctness/useExhaustiveDependencies: by what arrived
@@ -197,13 +181,6 @@ function Flow({ session, data, opened }: { session: Session; data: CodingTask; o
       el.scrollTo?.({ top: el.scrollHeight, behavior: "smooth" });
   }, [stamp]);
 
-  const { question } = codingQuestion(answerable ? data.text : null);
-  const lastPart = days.at(-1)?.parts.at(-1);
-  // The question the app is waiting on: without its options, which are the buttons below.
-  const asking =
-    question && lastPart?.kind === "talk" && lastPart.who === "app" && lastPart.text.includes(question)
-      ? lastPart
-      : null;
   const parts = (day: FlowDay) =>
     day.parts.map((part, i) =>
       part === asking ? (
@@ -242,21 +219,19 @@ function Flow({ session, data, opened }: { session: Session; data: CodingTask; o
       <CodingFiles
         key="files"
         id={data.id}
-        version={version}
+        version={talk.version}
         files={files}
-        total={changes.data?.total ?? files.length}
+        total={talk.total}
         open={open}
         onOpen={setOpen}
-        notes={notes}
-        onComment={view.canSend && !asks ? (note: CodingNote) => send(noteText(note)) : null}
+        notes={talk.notes}
+        onComment={talk.comment}
         sectionRef={changed}
       />,
     );
   if (asked) flow.push(asked);
   if (pending) flow.push(<Bubble key="pending" text={pending} pending />);
-  const waits = live && (pending || lastPart?.kind !== "work");
-  if (waits)
-    flow.push(<Working key="now" session={session} data={data} read={!!pending || lastPart?.kind === "talk"} />);
+  if (talk.reading) flow.push(<Working key="now" session={session} data={data} read={talk.heard} />);
   if (!flow.length) flow.push(<Empty key="empty" session={session} data={data} />);
 
   return (
@@ -266,49 +241,26 @@ function Flow({ session, data, opened }: { session: Session; data: CodingTask; o
           {flow}
         </div>
       </div>
-      <Foot
-        session={session}
-        data={data}
-        view={view}
-        answerable={answerable}
-        readOnly={!!opened.readOnly}
-        onSend={send}
-      />
+      <Foot session={session} data={data} talk={talk} />
     </>
   );
 }
 
-function Foot({
-  session,
-  data,
-  view,
-  answerable,
-  readOnly,
-  onSend,
-}: {
-  session: Session;
-  data: CodingTask;
-  readOnly: boolean;
-  view: ReturnType<typeof codingTaskView>;
-  answerable: boolean;
-  onSend: (prompt: string) => void;
-}) {
+function Foot({ session, data, talk }: { session: Session; data: CodingTask; talk: SessionTalk }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
-  const { act, live } = session;
+  const { act, live, steps } = session;
+  const { view, answerable, permission } = talk;
   const { app, url, prUrl } = view;
   const merge = useMergeCodingSession(org.id, data.id);
   const [text, setText] = useState("");
   const error = merge.error ?? act.error;
   const quiet = data.state === "disconnected" || data.state === "failed" || data.state === "stopped";
-  const permission = data.state === "waiting" && !answerable;
   const rows: ReactNode[] = [];
   if (quiet)
     rows.push(
       <div key="quiet" className="coding-panel__row" data-quiet="">
-        <span>
-          <StoppedWords session={session} data={data} app={app} />
-        </span>
+        <span>{sessionStopped(t, data, steps)}</span>
         {data.state === "disconnected" && view.refresh && (
           <Button size="sm" icon="refresh" loading={act.isPending} onClick={() => act.mutate({ action: "refresh" })}>
             {t("coding.checkConnection")}
@@ -329,7 +281,7 @@ function Foot({
       <div key="ship" className="coding-panel__row">
         <ChecksFact task={data} />
         <PullFact url={prUrl} />
-        {data.canMerge && !readOnly && !live && (
+        {talk.mergeable && (
           <Button
             variant="primary"
             disabled={data.ci === "failed" || data.ci === "pending" || merge.data?.queued}
@@ -357,7 +309,7 @@ function Foot({
         placeholder={t(`coding.session.${answerable ? "orAnswer" : live ? "steer" : "another"}` as const)}
         sendLabel={t("channel.send")}
         onSend={(words) => {
-          onSend(words);
+          talk.send(words);
           setText("");
         }}
         working={
@@ -372,18 +324,14 @@ function Foot({
 
 /** Nothing told yet: what the app last said of itself. */
 function Empty({ session, data }: { session: Session; data: CodingTask }) {
+  const { t } = useTranslation();
   if (session.read.isPending) return <LoadingLine />;
-  return data.text ? (
-    <Said text={data.text} />
-  ) : (
-    <StoppedWords session={session} data={data} app={codingAppLabel(data.provider)} />
-  );
+  return data.text ? <Said text={data.text} /> : sessionStopped(t, data, session.steps);
 }
 
 function Working({ session, data, read }: { session: Session; data: CodingTask; read: boolean }) {
   const { t } = useTranslation();
-  const now = useSessionNow(session, data);
-  const words = read && data.state === "working" ? t("coding.session.reading") : now;
+  const words = read && data.state === "working" ? t("coding.session.reading") : sessionNow(t, data, session.steps);
   return (
     <p className="coding-work__now" role="status">
       <PixelSpinner size={16} />

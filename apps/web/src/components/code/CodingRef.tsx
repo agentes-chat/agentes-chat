@@ -1,10 +1,17 @@
-import { type CodingTask, codingAppLabel, codingStateKeys, type Stretch, useCodingSession } from "@agenteschat/client";
+import {
+  type CodingTask,
+  codingAppLabel,
+  codingStateKeys,
+  type Stretch,
+  sessionNow,
+  useCodingSession,
+} from "@agenteschat/client";
 import { Button, Icon, Mention, PixelSpinner, Popover, ProviderLogo, useHoverCard } from "@agenteschat/ui";
 import { type MouseEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { HOVER_OPEN_MS } from "@/components/ProfileCard";
-import { SessionTime, useSessionNow } from "./CodingTaskCard";
+import { SessionTime } from "./CodingTaskCard";
 import { ChecksFact, FilesFact, SessionPlace } from "./SessionParts";
 import { SessionTrace } from "./SessionTrace";
 import { useOpenCodingSession } from "./session-context";
@@ -64,7 +71,7 @@ export function CodingRef({ id, handle, readOnly }: { id: string; handle: string
         {steps.length > 0 && (
           <SessionTrace steps={steps} live={live} asking={data.state === "waiting"} onPeek={setPeek} onPick={open} />
         )}
-        <p className="coding-card__now">{live ? <Now session={session} data={data} /> : state}</p>
+        <p className="coding-card__now">{live ? sessionNow(t, data, steps) : state}</p>
         <div className="coding-card__facts">
           <SessionTime session={session} data={data} />
           <ChecksFact task={data} />
@@ -73,10 +80,6 @@ export function CodingRef({ id, handle, readOnly }: { id: string; handle: string
       </div>
     </Popover>
   );
-}
-
-function Now({ session, data }: { session: ReturnType<typeof useCodingSession>; data: CodingTask }) {
-  return <>{useSessionNow(session, data)}</>;
 }
 
 /** At work, waiting on someone, or over: one small sign after the title. */

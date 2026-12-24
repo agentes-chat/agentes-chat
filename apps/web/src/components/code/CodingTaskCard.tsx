@@ -8,12 +8,13 @@ import {
   type Message,
   type Stretch,
   sessionMs,
-  stepText,
+  sessionNow,
+  sessionResult,
+  sessionStopped,
   useCodingSession,
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { durationText } from "@agenteschat/client/lib/format";
-import { quoteExcerpt } from "@agenteschat/client/lib/reply";
 import { Button, Icon } from "@agenteschat/ui";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -25,8 +26,6 @@ import { ChecksFact, FilesFact, PullFact, SessionPlace } from "./SessionParts";
 import { SessionTrace } from "./SessionTrace";
 import { useOpenCodingSession } from "./session-context";
 import "./coding-task.css";
-
-const RESULT_CHARS = 280;
 
 /** A session an agent started, live under the message that started it. The whole of it opens beside the chat. */
 export function CodingTaskCard({
@@ -72,16 +71,6 @@ export function CodingTaskCard({
   );
 }
 
-/** What it does this moment: the step under way, or the app's own progress where it tells no steps. */
-export function useSessionNow(session: CodingSessionView, data: CodingTask) {
-  const { t } = useTranslation();
-  const last = session.steps.at(-1);
-  const app = codingAppLabel(data.provider);
-  if (last) return stepText(t, last);
-  if (data.state === "starting" || !data.text?.trim()) return t("coding.session.opening", { app });
-  return quoteExcerpt(data.text, 110);
-}
-
 export function SessionTime({ session, data }: { session: CodingSessionView; data: CodingTask }) {
   const { t } = useTranslation();
   const now = useNow(session.live ? 1000 : false);
@@ -107,7 +96,7 @@ function SessionCard({
   const app = codingAppLabel(data.provider);
   const view = codingTaskView(data, readOnly);
   const { state } = data;
-  const now = useSessionNow(session, data);
+  const now = sessionNow(t, data, steps);
   const open = (extra: { review?: boolean; at?: number | undefined } = {}) =>
     openSession({
       id: data.id,
@@ -124,7 +113,7 @@ function SessionCard({
       <PullFact url={view.prUrl} />
     </>
   );
-  const result = state === "completed" && data.prState !== "merged" && quoteExcerpt(data.text ?? "", RESULT_CHARS);
+  const result = sessionResult(data);
   // Before its first steps came, the room they will take. Past that, an app that told none has no trace.
   const traced = data.tracksSteps && (steps.length > 0 || live || read.isPending);
 
@@ -185,7 +174,7 @@ function SessionCard({
     body = (
       <>
         <p className="coding-card__words" data-quiet="">
-          <StoppedWords session={session} data={data} app={app} />
+          {sessionStopped(t, data, steps)}
         </p>
         <div className="coding-card__facts">{facts}</div>
         {state === "disconnected" && view.refresh && (
@@ -224,16 +213,6 @@ function SessionCard({
       )}
     </section>
   );
-}
-
-/** How a session that isn't working and didn't finish ended, in one line. */
-export function StoppedWords({ session, data, app }: { session: CodingSessionView; data: CodingTask; app: string }) {
-  const { t } = useTranslation();
-  if (data.state === "disconnected") return t("coding.session.offline", { app });
-  if (data.state === "failed")
-    return data.text?.trim() ? quoteExcerpt(data.text, RESULT_CHARS) : t("coding.session.broke", { app });
-  const ms = sessionMs(data, session.steps, 0);
-  return ms === null ? t("agentPage.activity.canceled") : t("coding.session.stopped", { time: durationText(t, ms) });
 }
 
 function Waiting({

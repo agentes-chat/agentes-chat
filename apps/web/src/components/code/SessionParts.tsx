@@ -1,4 +1,15 @@
-import { type CodingTask, codingAppLabel, linesOf, type Stretch, sessionPlace, stretchText } from "@agenteschat/client";
+import {
+  type CodingFile,
+  type CodingTask,
+  codingAppLabel,
+  linesOf,
+  pullName,
+  type Stretch,
+  sessionChecks,
+  sessionPlace,
+  sessionSize,
+  stretchText,
+} from "@agenteschat/client";
 import { Icon, ProviderLogo } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
 import "./session-parts.css";
@@ -33,23 +44,17 @@ export function SessionPlace({ task, peek }: { task: CodingTask; peek?: Stretch 
   );
 }
 
-/** "Checks passaram", "Merge feito": nothing when nobody reported any. */
+/** "Checks passed", "Merged": nothing when nobody reported any. */
 export function ChecksFact({ task }: { task: CodingTask }) {
   const { t } = useTranslation();
-  if (task.prState === "merged")
-    return (
-      <span className="session-fact" data-ci="passed">
-        <Icon name="checks" size={14} />
-        {t("coding.session.merged")}
-      </span>
-    );
-  if (task.prState === "closed") return <span className="session-fact">{t("coding.pr.closed")}</span>;
-  if (!task.ci) return null;
-  const icon = { pending: "clock", passed: "check", failed: "alert" } as const;
+  const checks = sessionChecks(t, task);
+  if (!checks) return null;
+  if (checks.kind === "closed") return <span className="session-fact">{checks.label}</span>;
+  const icon = { merged: "checks", pending: "clock", passed: "check", failed: "alert" } as const;
   return (
-    <span className="session-fact" data-ci={task.ci}>
-      <Icon name={icon[task.ci]} size={14} />
-      {t(`coding.session.checks.${task.ci}`)}
+    <span className="session-fact" data-ci={checks.kind === "merged" ? "passed" : checks.kind}>
+      <Icon name={icon[checks.kind]} size={14} />
+      {checks.label}
     </span>
   );
 }
@@ -57,24 +62,22 @@ export function ChecksFact({ task }: { task: CodingTask }) {
 export function PullFact({ url }: { url: string | null }) {
   const { t } = useTranslation();
   if (!url) return null;
-  const number = /\/(?:pull|merge_requests|pull-requests)\/(\d+)/.exec(url)?.[1];
   return (
     <a className="session-fact session-pr" href={url} target="_blank" rel="noopener noreferrer">
       <Icon name="gitPull" size={14} />
-      {number ? `PR #${number}` : t("linkPills.pull")}
+      {pullName(t, url)}
     </a>
   );
 }
 
-export function FilesFact({ task, files }: { task: CodingTask; files: { additions: number; deletions: number }[] }) {
+export function FilesFact({ task, files }: { task: CodingTask; files: CodingFile[] }) {
   const { t } = useTranslation();
-  const count = task.changes ? task.changes.files : files.length;
-  const lines = task.changes ?? linesOf(files);
-  if (!count && !lines.additions && !lines.deletions) return null;
+  const size = sessionSize(task, files);
+  if (!size) return null;
   return (
     <span className="session-fact">
-      {count ? t("coding.session.files", { count }) : null}
-      <LineCounts {...lines} />
+      {size.count ? t("coding.session.files", { count: size.count }) : null}
+      <LineCounts {...size} />
     </span>
   );
 }

@@ -1,12 +1,12 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useApi } from "../api/context";
 import { ApiError } from "../api/http";
 import { keys } from "../api/keys";
-import { dayLabel, formatTime } from "../lib/format";
+import { dayLabel, durationText, formatTime } from "../lib/format";
 import { quoteExcerpt } from "../lib/reply";
-import { type CodingTask, codingAppLabel, useCodingTask } from "./coding";
+import { type CodingTask, codingAppLabel, codingIndicator, codingTaskView, useCodingTask } from "./coding";
 
 /** What a coding session does, for the web and the phone (ADR 0320): its steps, its talk, its files, its trace. */
 export interface CodingStep {
@@ -230,6 +230,50 @@ export function sessionMs(task: CodingTask, steps: readonly CodingStep[], now: n
   return Math.max(0, end - Date.parse(start));
 }
 
+const RESULT_CHARS = 280;
+/** What it does this moment: the step under way, or the app's own progress where it tells no steps. */
+export function sessionNow(t: TFunction, task: CodingTask, steps: readonly CodingStep[]) {
+  const last = steps.at(-1);
+  if (last) return stepText(t, last);
+  if (task.state === "starting" || !task.text?.trim())
+    return t("coding.session.opening", { app: codingAppLabel(task.provider) });
+  return quoteExcerpt(task.text, 110);
+}
+
+/** What it said as it finished. A merged one is past that. */
+export const sessionResult = (task: CodingTask) =>
+  task.state === "completed" && task.prState !== "merged" ? quoteExcerpt(task.text ?? "", RESULT_CHARS) : "";
+
+/** How a session that isn't working and didn't finish ended, in one line. */
+export function sessionStopped(t: TFunction, task: CodingTask, steps: readonly CodingStep[]) {
+  const app = codingAppLabel(task.provider);
+  if (task.state === "disconnected") return t("coding.session.offline", { app });
+  if (task.state === "failed")
+    return task.text?.trim() ? quoteExcerpt(task.text, RESULT_CHARS) : t("coding.session.broke", { app });
+  const ms = sessionMs(task, steps, 0);
+  return ms === null ? t("agentPage.activity.canceled") : t("coding.session.stopped", { time: durationText(t, ms) });
+}
+
+/** "Checks passed", "Merged". Null when nobody reported any. */
+export function sessionChecks(t: TFunction, { prState, ci }: Pick<CodingTask, "prState" | "ci">) {
+  if (prState === "merged") return { kind: "merged", label: t("coding.session.merged") } as const;
+  if (prState === "closed") return { kind: "closed", label: t("coding.pr.closed") } as const;
+  return ci ? { kind: ci, label: t(`coding.session.checks.${ci}`) } : null;
+}
+
+/** "PR #87" */
+export function pullName(t: TFunction, url: string) {
+  const number = /\/(?:pull|merge_requests|pull-requests)\/(\d+)/.exec(url)?.[1];
+  return number ? `PR #${number}` : t("linkPills.pull");
+}
+
+/** How much changed: as the app counts it, or by the edits seen so far. */
+export function sessionSize(task: Pick<CodingTask, "changes">, files: readonly CodingFile[]) {
+  const count = task.changes ? (task.changes.files ?? 0) : files.length;
+  const { additions, deletions } = task.changes ?? linesOf(files);
+  return count || additions || deletions ? { count, additions, deletions } : null;
+}
+
 /** The files its edits touched so far, the most changed first: what the card counts before there is a pull request. */
 export function editedFiles(steps: readonly CodingStep[]): CodingFile[] {
   const files = new Map<string, CodingFile>();
@@ -438,6 +482,56 @@ export function useCodingDiff(orgId: string, id: string, path: string, version: 
   });
 }
 
+/**
+ * The conversation of an open session: what was sent and hasn't come back yet, the question it stands on, what changed
+ * and who may say what now. The web's panel and the phone's screen draw the same one.
+ */
+export function useSessionTalk(orgId: string, session: CodingSessionView, data: CodingTask, readOnly: boolean) {
+  const { act, days, live, files: edited } = session;
+  const view = codingTaskView(data, readOnly);
+  const asks = data.state === "waiting";
+  const answerable = asks && codingIndicator(data).kind === "answer";
+  const version = codeVersion(data, edited);
+  const changes = useCodingFiles(orgId, data.id, version, edited.length > 0 || !!data.prUrl);
+  const files = changes.data?.files ?? (data.prUrl ? [] : edited);
+  const notes = useMemo(() => sentNotes(days, live), [days, live]);
+  // What was just sent shows at once, until the session's own copy of it comes.
+  const [sent, setSent] = useState<{ text: string; after: number } | null>(null);
+  const spoken = days.reduce((n, d) => n + d.parts.filter((p) => p.kind === "talk" && p.who === "person").length, 0);
+  const pending = sent && spoken <= sent.after ? sent.text : null;
+  const send = (prompt: string) => {
+    setSent({ text: prompt, after: spoken });
+    act.mutate({ action: "send", prompt }, { onError: () => setSent(null) });
+  };
+  const { question } = codingQuestion(answerable ? data.text : null);
+  const last = days.at(-1)?.parts.at(-1);
+  // The question the app is waiting on: shown without its options, which are the buttons under it.
+  const asking = question && last?.kind === "talk" && last.who === "app" && last.text.includes(question) ? last : null;
+  return {
+    view,
+    asks,
+    answerable,
+    permission: asks && !answerable,
+    version,
+    files,
+    total: changes.data?.total ?? files.length,
+    /** Where the files were read from. Null while they are only counted from the steps. */
+    from: changes.data?.from ?? null,
+    notes,
+    pending,
+    send,
+    comment: view.canSend && !asks ? (note: CodingNote) => send(noteText(note)) : null,
+    question,
+    asking,
+    last,
+    /** It works and shows nothing yet of what it was told: say what it does. */
+    reading: live && (!!pending || last?.kind !== "work"),
+    heard: !!pending || last?.kind === "talk",
+    mergeable: !!data.canMerge && !readOnly && !live,
+  };
+}
+export type SessionTalk = ReturnType<typeof useSessionTalk>;
+
 export function useMergeCodingSession(orgId: string, id: string) {
   const api = useApi();
   const qc = useQueryClient();
@@ -450,7 +544,6 @@ export function useMergeCodingSession(orgId: string, id: string) {
   });
 }
 
-/** My sessions in the app I connected, for the `@` menu. */
 /** The sessions the @ menu showed, by handle: a message names one by it, and the server needs to know which it was. */
 const offered = new Map<string, OwnCodingSession>();
 
@@ -477,6 +570,7 @@ export function codingPicksOf(meta: Record<string, unknown> | null | undefined):
   return Array.isArray(meta?.codingPicks) ? (meta.codingPicks as CodingPick[]) : [];
 }
 
+/** My sessions in the app I connected, for the `@` menu. */
 export function useOwnCodingSessions(orgId: string, q: string, enabled = true) {
   const api = useApi();
   return useQuery({
