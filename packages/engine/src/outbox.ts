@@ -13,6 +13,7 @@ import {
 } from "@agenteschat/db";
 import { errorNumber } from "./errors";
 import { percentile } from "./format";
+import { RUN_TOOL_TOKEN_TTL_MS } from "./run-tool-tokens";
 
 const { outbox } = schema;
 
@@ -81,6 +82,12 @@ export const DEFAULT_LEASE_MS = 2 * 60_000;
 
 /** A handler still running after this (hung on a socket) stops renewing: its lease expires and another worker retries. */
 export const MAX_RENEWED_MS = 6 * 3600_000;
+/**
+ * The same for an agent's run, whose one turn on a computer may take as long as its tool token lives
+ * (`requestTimeoutMs`): with its lease lapsed, a second job of the run would no longer see the first at work and would
+ * run it beside it.
+ */
+export const MAX_RUN_RENEWED_MS = RUN_TOOL_TOKEN_TTL_MS + 3600_000;
 
 /** Delay before attempt n+1 after n failed attempts (last value repeats). */
 export const RETRY_BACKOFF_MS = [5_000, 30_000, 2 * 60_000, 10 * 60_000, 30 * 60_000, 60 * 60_000, 3 * 3600_000];
@@ -166,6 +173,14 @@ export const LONG_JOB_KINDS = [
   "clis.releases",
   // A file uploaded in parts is read whole, as a stream, for its hash.
   "file.hash",
+  // An agent's inbox at the email provider: a workspace renamed or purged queues one per agent (`agent-mail/`). And
+  // its own domain: looked at there and in DNS, and all its agents moved onto it.
+  "agent_mail.provision",
+  "agent_mail.release",
+  "agent_mail.rename",
+  "agent_mail.domain",
+  "agent_mail.domain_release",
+  "agent_mail.move",
 ];
 
 const longJobSql = inArray(outbox.kind, LONG_JOB_KINDS);
@@ -300,6 +315,9 @@ const turnKey = sql`coalesce(${outbox.orgId}::text, ${outbox.kind}) collate "C"`
  * one up by its id, with room for the ones another worker is taking. With `cap`, a workspace holds at most that many
  * of the lane's jobs while another one has jobs due or running in it: one workspace's burst of slow jobs can't take
  * every slot and every database connection before the others' jobs come in. Alone in the lane, it takes them all.
+ * The rows are locked in a CTE of their own, which runs once: a planner that expects a job or two in the table joins by
+ * running a plain subquery again for each row of it, and each time `skip locked` passes the ones just claimed and
+ * `limit` lets the next ones through.
  */
 function claimWhere(db: Database, options: ClaimOptions, now: Date, filter: SQL, limit: number, cap?: number) {
   const leaseUntil = new Date(now.getTime() + (options.leaseMs ?? DEFAULT_LEASE_MS));
@@ -355,12 +373,14 @@ function claimWhere(db: Database, options: ClaimOptions, now: Date, filter: SQL,
           where ${capped}
           order by turn, c.due_at
           limit ${room}
+        ), taken as materialized (
+          select ${outbox.id} as id from ${outbox} join turns t on t.id = ${outbox.id}
+          where ${due}
+          order by t.turn, t.due_at
+          limit ${limit}
+          for update of ${outbox} skip locked
         )
-        select ${outbox.id} from ${outbox} join turns t on t.id = ${outbox.id}
-        where ${due}
-        order by t.turn, t.due_at
-        limit ${limit}
-        for update of ${outbox} skip locked)`,
+        select id from taken)`,
     )
     .returning();
 }
@@ -519,7 +539,7 @@ async function runJob(db: Database, handlers: JobHandlers, job: OutboxJob, optio
   const handler = handlers[job.kind];
   // A long handler (an agent run can outlast the lease) keeps its lease so no other worker re-claims it mid-run.
   const leaseMs = options.leaseMs ?? DEFAULT_LEASE_MS;
-  const until = Date.now() + MAX_RENEWED_MS;
+  const until = Date.now() + (job.kind === RUN_JOB ? MAX_RUN_RENEWED_MS : MAX_RENEWED_MS);
   const renew = setInterval(() => {
     if (Date.now() > until) return clearInterval(renew);
     // Taken over (our lease lapsed, or a stale-run recovery ended it): renewing again can't help.
@@ -602,6 +622,8 @@ export type Brake = "processor" | "database" | "memory";
 
 export interface PumpTune extends LaneSlots {
   waits: Record<Lane, number>;
+  /** The long jobs running now: more than the lane's slots for as long as those it shed them from last. */
+  longRunning: number;
   resized: boolean;
   braked: Brake[];
   /** The lanes to tell about now (`laneAlarm`), this process being the one to tell. */
@@ -735,6 +757,25 @@ export function laneAlarm() {
     if (now - since < LANE_SLOW_FOR_MS || now - toldAt < LANE_SLOW_EVERY_MS) return false;
     toldAt = now;
     return true;
+  };
+}
+
+/** Steps in a row, of 30 s, that memory holds a lane with work waiting before the process starts over (`heldByMemory`). */
+export const MEMORY_HELD_STEPS = 4;
+
+/**
+ * Whether a process of `memoryBytes` should start over, told at each step (`heldByMemory(bytes)(tune)`): memory held its
+ * long lane while runs waited past `LANE_SLOW_MS`, `MEMORY_HELD_STEPS` steps in a row, and the runs under way explain
+ * less than half of `RUNS_MEMORY_SHARE`. Shedding gives back what runs hold, never what the process itself keeps (a leak, an
+ * allocator's pages): the lane then stays where it was cut however few runs are left, and only a fresh process takes
+ * them again. One full of runs has its work to finish: starting over would only put it off.
+ */
+export function heldByMemory(memoryBytes = 0) {
+  let steps = 0;
+  return ({ braked, waits, longRunning }: Pick<PumpTune, "braked" | "waits" | "longRunning">) => {
+    const full = longRunning * RUN_MEMORY_BYTES >= (memoryBytes * RUNS_MEMORY_SHARE) / 2;
+    steps = braked.includes("memory") && waits.long > LANE_SLOW_MS.long && !full ? steps + 1 : 0;
+    return steps >= MEMORY_HELD_STEPS;
   };
 }
 
@@ -919,7 +960,7 @@ export function createOutboxPump(
       for (const lane of LANES)
         if (alarms[lane](w[lane] > LANE_SLOW_MS[lane], now.getTime()) && (await claimLaneAlarm(db, lane, now)))
           slow.push(lane);
-      return { ...slots, waits: w, resized, braked, slow };
+      return { ...slots, waits: w, longRunning, resized, braked, slow };
     },
   };
 }
@@ -992,6 +1033,8 @@ export const UNREPEATABLE_JOB_KINDS = [
   "call.sweep",
   // The calendar the right hand is invited on: its keys name a minute, or the moment of a yes.
   "meeting.invites",
+  // Who the calendar sends to calls and meetings: its keys name a minute, or the moment someone came in.
+  "calendar.joins",
   // The CLIs' releases (ADR 0327): its keys name an hour.
   "clis.releases",
   // A recording's start watch and length limit, once per recording.
@@ -1030,14 +1073,16 @@ export async function pruneDoneJobs(
   let jobs = 0;
   for (;;) {
     const [gone] = rowsOf<{ n: number; at: string | null; id: string | null }>(
-      await db.execute(sql`with gone as (
-          delete from ${outbox} where ${outbox.id} in (
-            select o.id from ${outbox} o
-            where o.created_at < ${before} ${after} and o.status = 'done' and o.kind <> all(${kept}::text[])
-              and not (o.kind = 'agent_run.execute' and coalesce(${runOfJobKey} = any(${openRuns}::uuid[]), false))
-            order by o.created_at, o.id
-            limit ${options.batch ?? 5000}
-            for update of o skip locked)
+      // Locked in a CTE of their own, as a claim's are (`claimWhere`): in a plain subquery the limit may not hold.
+      await db.execute(sql`with taken as materialized (
+          select o.id from ${outbox} o
+          where o.created_at < ${before} ${after} and o.status = 'done' and o.kind <> all(${kept}::text[])
+            and not (o.kind = 'agent_run.execute' and coalesce(${runOfJobKey} = any(${openRuns}::uuid[]), false))
+          order by o.created_at, o.id
+          limit ${options.batch ?? 5000}
+          for update of o skip locked
+        ), gone as (
+          delete from ${outbox} where ${outbox.id} in (select id from taken)
           returning id, org_id, kind, dedupe_key, created_at
         ), archived as (
           insert into ${schema.outboxDedupe} (dedupe_key, org_id, created_at)
