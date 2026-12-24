@@ -81,6 +81,7 @@ function ApprovalForm({
   return (
     <Said>
       <ApprovalCard
+        wide
         status="waiting"
         who={
           <Trans

@@ -818,6 +818,10 @@ html:not([data-pointer]) .roles-iconpick:focus-visible {
   min-width: 0;
   font-weight: 500;
 }
+/* Its heading names the person and never widens a menu: the short role names under it leave it room for a full name. */
+.roles-picker__menu {
+  min-width: max(200px, var(--radix-dropdown-menu-trigger-width));
+}
 .roles-picker__value {
   flex: 1;
   min-width: 0;

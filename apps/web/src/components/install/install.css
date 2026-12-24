@@ -1274,9 +1274,6 @@
     grid-template-columns: 1fr;
     gap: 14px;
   }
-  .ist__text {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 /* ---------- The /download page ---------- */

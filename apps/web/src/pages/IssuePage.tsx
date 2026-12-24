@@ -126,7 +126,7 @@ export function IssuePage({ number }: { number: number }) {
       <div className="page page--full">
         <div className="issue-page__main">
           <div className="issue-page__bar">
-            <Link to="/org/$orgId/issues" params={{ orgId: org.id }} className="ac-back">
+            <Link to="/org/$orgId/issues" params={{ orgId: org.id }} className="ac-back issue-page__back">
               <Icon name="chevronLeft" />
               {t("issues.back")}
             </Link>
