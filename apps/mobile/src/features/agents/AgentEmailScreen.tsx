@@ -117,7 +117,7 @@ export function AgentEmailScreen({ id }: { id: string }) {
     );
   }
 
-  const names: EmailNames = { name: agent.name, workspace: org?.name ?? "", writers: settings.data?.writers };
+  const names: EmailNames = { name: agent.name, org: org?.name ?? "", writers: settings.data?.writers };
   const facts = { ...names, address };
   const turnOn = (label: string) => (
     <Button
@@ -152,6 +152,7 @@ export function AgentEmailScreen({ id }: { id: string }) {
         title={address}
         titleLines={0}
         opens={false}
+        accessibilityRole="button"
         accessibilityLabel={`${t("mobile.agentMail.copy")}, ${address}`}
         trailing={<IconButton icon="copy" label={t("mobile.agentMail.copy")} onPress={() => copyAddress(address)} />}
         onPress={() => copyAddress(address)}
@@ -172,7 +173,7 @@ export function AgentEmailScreen({ id }: { id: string }) {
             <Notice
               icon="info"
               style={styles.notice}
-              action={{ label: t("mobile.agentMail.notice.planAction"), onPress: () => openAgentAi(id) }}
+              action={{ label: t("mobile.agentMail.notice.changePlan"), onPress: () => openAgentAi(id) }}
             >
               <Text variant="small" tone="ink2">
                 {t("mobile.agentMail.notice.plan", facts)}
@@ -181,7 +182,7 @@ export function AgentEmailScreen({ id }: { id: string }) {
           ) : first?.notice === "workspace_paused" ? (
             <Notice icon="info" style={styles.notice}>
               <Text variant="small" tone="ink2">
-                {t("mobile.agentMail.notice.workspace", facts)}
+                {t("mobile.agentMail.notice.workspacePaused", facts)}
               </Text>
             </Notice>
           ) : null}
@@ -212,7 +213,7 @@ export function AgentEmailScreen({ id }: { id: string }) {
               icon="mail"
               style={styles.notice}
               action={{
-                label: t("mobile.agentMail.off.action"),
+                label: t("mobile.agentMail.off.turnOn"),
                 loading: update.isPending,
                 onPress: () => update.mutate({ agentId: id, enabled: true }, { onError: failed }),
               }}
@@ -246,7 +247,7 @@ export function AgentEmailScreen({ id }: { id: string }) {
               mood="wave"
               title={t("mobile.agentMail.off.title", facts)}
               subtitle={t("mobile.agentMail.off.text", facts)}
-              action={turnOn(t("mobile.agentMail.off.action"))}
+              action={turnOn(t("mobile.agentMail.off.turnOn"))}
             />
           ) : (
             <EmptyState
@@ -310,15 +311,10 @@ function ThreadRow({
       sub={
         <View style={styles.lines}>
           <Text variant="small" tone="ink2" numberOfLines={2}>
-            {thread.subject || t("mobile.agentMail.thread.noSubject")}
+            {thread.subject || t("approval.email.noSubject")}
           </Text>
           {mark ? (
-            <>
-              <View style={styles.chip}>
-                <Chip icon={mark.icon} label={mark.text} tone={mark.tone === "wait" ? "wait" : "neutral"} />
-              </View>
-              {mark.why ? <Text variant="small">{mark.why}</Text> : null}
-            </>
+            <Chip icon={mark.icon} label={mark.text} tone={mark.tone === "wait" ? "wait" : "neutral"} />
           ) : thread.snippet ? (
             <View style={styles.last}>
               {thread.lastIsOurs ? <LineIcon name="replyTo" variant="small" size={14} color={c.muted} /> : null}
@@ -329,7 +325,7 @@ function ThreadRow({
           ) : null}
         </View>
       }
-      {...(held ? { opens: false, disabled: true } : { onPress: onOpen })}
+      {...(held ? { opens: false, disabled: true } : { accessibilityRole: "button", onPress: onOpen })}
     />
   );
 }
@@ -339,7 +335,6 @@ const styles = StyleSheet.create({
   notice: { marginHorizontal: SCREEN_X, marginTop: SPACE[2] },
   strong: { fontWeight: "600" },
   lines: { gap: SPACE[1] },
-  chip: { flexDirection: "row" },
   last: { flexDirection: "row", gap: SPACE[1] },
   shrink: { flexShrink: 1 },
   more: { alignItems: "center", paddingTop: SPACE[4] },

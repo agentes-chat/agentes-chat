@@ -56,7 +56,7 @@ export function AgentEmailSettingsScreen({ id }: { id: string }) {
         <EmptyState size="page" icon="mail" title={t("common.gone")} />
       </SettingsPage>
     );
-  const facts = { name: agent.name, workspace: org?.name ?? "" };
+  const facts = { name: agent.name, org: org?.name ?? "" };
   // What is being saved shows at once.
   const shown = settings.data && { ...settings.data, ...(update.isPending ? update.variables : {}) };
   const save = (input: AgentEmailInput, onSuccess?: () => void) =>

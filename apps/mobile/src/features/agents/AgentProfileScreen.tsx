@@ -206,24 +206,26 @@ export const openAgentView = (id: string, view: ProfileView) =>
   router.push({ pathname: "/agent-view/[id]", params: { id, v: view } });
 
 /**
- * The agent's own email address (ADR 0333), to copy; whoever edits the agent opens its email from it. One that is off
- * says so, and its address goes with it.
+ * The agent's own email address (ADR 0333), to copy; whoever edits the agent opens its email from it. One that doesn't work
+ * says why in its address's place, to them alone.
  */
 function AgentEmailRow({ agent }: { agent: Agent }) {
   const { t } = useTranslation();
   const copy = useCopyAddress();
   if (!agent.email) return null;
   const { address, state } = agent.email;
-  const off = state === "off";
+  const works = state === "on";
   const opens = editsAgent(agent);
-  if (off && !opens) return null;
+  if (!works && !opens) return null;
   return (
     <GroupedRow
       icon="mail"
       label={t("mobile.agentMail.title")}
-      sub={off ? t("mobile.agentMail.off.row") : address}
+      sub={works ? address : t(`mobile.agentMail.state.${state}`)}
       subLines={0}
-      {...(off ? {} : { buttons: [{ icon: "copy", label: t("mobile.agentMail.copy"), onPress: () => copy(address) }] })}
+      {...(works
+        ? { buttons: [{ icon: "copy", label: t("mobile.agentMail.copy"), onPress: () => copy(address) }] }
+        : {})}
       {...(opens ? { chevron: true, onPress: () => openAgentEmail(agent.id) } : {})}
     />
   );

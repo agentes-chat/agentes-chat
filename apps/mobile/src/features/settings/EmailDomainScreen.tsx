@@ -27,7 +27,15 @@ import {
   useToast,
 } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
-import { type DomainView, domainView, exampleAgent, recordsText } from "../agents/agent-email";
+import {
+  type DomainStage,
+  domainLine,
+  domainStage,
+  domainWasReady,
+  exampleAgent,
+  missingRecords,
+  recordsText,
+} from "../agents/agent-email";
 import { Problem } from "../connectors/Problem";
 import { useFailed } from "../routines/hooks";
 import { LoadFailed } from "../shared/FirstUse";
@@ -36,7 +44,7 @@ import { copyText, goBack, successHaptic } from "../shared/parts";
 import { confirmAction, Gap, SettingsPage } from "./parts";
 
 /** A domain to type, as an example: nothing on it is anyone's. */
-const EXAMPLE = { domain: "agents.example.com", zone: "example.com" };
+const EXAMPLE = "agents.example.com";
 
 /**
  * The workspace's own domain for its agents' email (ADR 0333), one step at a time as the web's dialogs: type it, add
@@ -51,7 +59,10 @@ export function EmailDomainScreen() {
   const watch = useIsFocused();
   const query = useEmailDomain(orgId, { enabled: opens, watch });
   const { add, check, use, remove } = useEmailDomainMutations(orgId);
-  const agents = useWorkspaceEmail(orgId, opens).data?.agents.length ?? 0;
+  const toast = useToast();
+  // Those with an address: the ones a ready domain moves.
+  const agents = useWorkspaceEmail(orgId, opens).data?.agents.filter((a) => a.address).length ?? 0;
+  const home = org?.agentMail?.domain ?? "";
   const title = t("mobile.agentMail.workspace.domain");
   if (!opens)
     return (
@@ -66,62 +77,80 @@ export function EmailDomainScreen() {
       </SettingsPage>
     );
   const domain = query.data;
-  const view = domainView(domain);
-  const busy = add.isPending || use.isPending || remove.isPending;
   if (!domain) return <AddDomain add={add} />;
-  const step = stepOf(t, domain, view);
+  const stage = domainStage(domain);
+  const busy = add.isPending || use.isPending || remove.isPending;
+  const step = stepOf(t, domain, stage, { home, agents });
   // The email provider lost it: what is left of it goes first, and the same name then starts over.
   const startAgain = async () => {
     try {
-      if (view === "lost") await remove.mutateAsync();
+      if (stage === "lost") await remove.mutateAsync();
       await add.mutateAsync(domain.domain);
     } catch (error) {
       failed(error);
     }
   };
   const button =
-    view === "records" || view === "broken" ? (
+    stage === "records" || stage === "broken" ? (
       <Button
         variant="primary"
         wide
         label={t("mobile.agentMail.domain.check")}
         loading={check.isPending}
-        onPress={() => check.mutate(undefined, { onError: failed })}
+        onPress={() =>
+          check.mutate(undefined, {
+            onError: failed,
+            // Ready turns the screen over by itself; still waiting has to answer the press.
+            onSuccess: (now) => {
+              if (now && now.state === domain.state) toast({ title: domainLine(t, now) });
+            },
+          })
+        }
       />
-    ) : view === "ready" ? (
+    ) : stage === "ready" ? (
       <View style={styles.choice}>
         <Button
           variant="primary"
           wide
           wrap
-          label={t("mobile.agentMail.domain.move", { count: agents })}
+          label={
+            agents > 0
+              ? t("mobile.agentMail.domain.ready.move", { count: agents })
+              : t("mobile.agentMail.domain.ready.moveNone")
+          }
           loading={use.isPending}
           onPress={() => use.mutate(true, { onSuccess: successHaptic, onError: failed })}
         />
-        <Button variant="text" label={t("mobile.agentMail.domain.notNow")} disabled={busy} onPress={goBack} />
+        <Button variant="text" label={t("mobile.agentMail.domain.ready.later")} disabled={busy} onPress={goBack} />
       </View>
-    ) : view === "expired" || view === "lost" ? (
+    ) : stage === "expired" || stage === "letGo" || stage === "lost" ? (
       <Button
         variant="primary"
         wide
-        label={t("mobile.agentMail.domain.startAgain")}
+        wrap
+        label={t(stage === "lost" ? "mobile.agentMail.domain.lost.again" : "mobile.agentMail.domain.expired.again")}
         loading={add.isPending || remove.isPending}
         onPress={() => void startAgain()}
       />
     ) : null;
   const records =
-    view === "records"
-      ? (domain.records ?? [])
-      : view === "broken"
-        ? (domain.records ?? []).filter((r) => !r.found && !r.optional)
-        : [];
+    stage === "records" ? (domain.records ?? []) : stage === "broken" ? missingRecords(domain.records ?? []) : [];
   const askRemove = () =>
     confirmAction({
       title: t("mobile.agentMail.domain.removeTitle", { domain: domain.domain }),
-      text: t("mobile.agentMail.domain.removeText"),
+      text: domain.inUse
+        ? t("mobile.agentMail.domain.removeText", { home })
+        : t(domainWasReady(domain) ? "mobile.agentMail.domain.removeIdle" : "mobile.agentMail.domain.removeUnused"),
       action: t("mobile.agentMail.domain.remove"),
       cancel: t("common.cancel"),
-      onConfirm: () => remove.mutate(undefined, { onSuccess: () => goBack(), onError: failed }),
+      onConfirm: () =>
+        remove.mutate(undefined, {
+          onSuccess: () => {
+            goBack();
+            toast({ title: t("mobile.agentMail.domain.removed", { domain: domain.domain }) });
+          },
+          onError: failed,
+        }),
     });
   return (
     <SettingsPage
@@ -140,44 +169,52 @@ export function EmailDomainScreen() {
         </Text>
       </View>
       {records.map((r) => (
-        <RecordGroup key={`${r.type} ${r.name} ${r.value}`} record={r} />
+        <RecordGroup key={`${r.type} ${r.name} ${r.purpose}`} record={r} missing={stage === "broken"} />
       ))}
       {records.length > 0 ? <PassOn records={records} /> : null}
       <Gap />
       <GroupedList>
+        {stage === "used" ? (
+          <GroupedRow
+            label={t("mobile.agentMail.domain.used.stop")}
+            labelLines={0}
+            accent
+            centered
+            onPress={() =>
+              use.mutate(false, {
+                onSuccess: () => {
+                  goBack();
+                  toast({ title: t("mobile.agentMail.domain.used.stopped", { domain: home }) });
+                },
+                onError: failed,
+              })
+            }
+          />
+        ) : null}
         <GroupedRow label={t("mobile.agentMail.domain.remove")} labelLines={0} danger centered onPress={askRemove} />
       </GroupedList>
     </SettingsPage>
   );
 }
 
-/** What the domain is at, and what that means or asks for. */
-function stepOf(t: TFunction, d: EmailDomain, view: DomainView) {
-  const facts = { domain: d.domain, zone: d.zone };
-  switch (view) {
-    case "making":
-      return { title: t("mobile.agentMail.domain.preparing"), text: t("mobile.agentMail.domain.preparingText") };
-    case "records":
-      return { title: t("mobile.agentMail.domain.addTitle", facts), text: t("mobile.agentMail.domain.addText", facts) };
-    case "ready":
-      return { title: t("mobile.agentMail.domain.readyTitle", facts), text: t("mobile.agentMail.domain.readyText") };
-    case "moving":
-      return {
-        title: t("mobile.agentMail.domain.moving", { count: d.moving }),
-        text: t("mobile.agentMail.workspace.inUse"),
-      };
-    case "broken":
-      return { title: t("mobile.agentMail.domain.brokenTitle", facts), text: t("mobile.agentMail.domain.brokenText") };
-    case "lost":
-      return { title: t("mobile.agentMail.domain.lostTitle", facts), text: t("mobile.agentMail.domain.lostText") };
-    case "expired":
-      return {
-        title: t("mobile.agentMail.domain.expiredTitle", facts),
-        text: t("mobile.agentMail.domain.expiredText"),
-      };
-    default:
-      return { title: t("mobile.agentMail.domain.readyTitle", facts), text: t("mobile.agentMail.workspace.inUse") };
-  }
+/** What the domain is at, and what that means or asks for. `home`: the domain every agent has without one. */
+function stepOf(t: TFunction, d: EmailDomain, stage: DomainStage, { home, agents }: { home: string; agents: number }) {
+  const facts = { domain: d.domain, zone: d.zone, home };
+  if (stage === "used")
+    return {
+      title: d.domain,
+      text:
+        d.moving > 0
+          ? t("mobile.agentMail.domain.used.moving", { ...facts, count: d.moving })
+          : t("mobile.agentMail.domain.used.text", facts),
+    };
+  return {
+    title: t(`mobile.agentMail.domain.${stage}.title`, facts),
+    text:
+      stage === "ready" && agents === 0
+        ? t("mobile.agentMail.domain.ready.textNone")
+        : t(`mobile.agentMail.domain.${stage}.text`, facts),
+  };
 }
 
 /** The first step: the domain, what an address becomes on it, and the way out when its email already goes elsewhere. */
@@ -196,7 +233,7 @@ function AddDomain({ add }: { add: ReturnType<typeof useEmailDomainMutations>["a
   };
   return (
     <SettingsPage
-      title={t("mobile.agentMail.domain.own")}
+      title={t("mobile.agentMail.domain.use")}
       locked={add.isPending}
       bottom={
         <Button
@@ -219,7 +256,7 @@ function AddDomain({ add }: { add: ReturnType<typeof useEmailDomainMutations>["a
             setTyped(text);
             if (add.isError) add.reset();
           }}
-          placeholder={EXAMPLE.domain}
+          placeholder={EXAMPLE}
           keyboardType="url"
           autoCapitalize="none"
           autoCorrect={false}
@@ -238,7 +275,7 @@ function AddDomain({ add }: { add: ReturnType<typeof useEmailDomainMutations>["a
               variant="secondary"
               wide
               wrap
-              label={t("mobile.agentMail.domain.use", { domain: suggestion })}
+              label={t("mobile.agentMail.domain.useSuggestion", { domain: suggestion })}
               onPress={() => {
                 setTyped(suggestion);
                 send(suggestion);
@@ -249,25 +286,31 @@ function AddDomain({ add }: { add: ReturnType<typeof useEmailDomainMutations>["a
       ) : (
         <>
           <GroupedFooter>
-            {t("mobile.agentMail.domain.example", {
+            {t("mobile.agentMail.domain.becomes", {
               name: example.name,
-              address: `${example.handle}@${name || EXAMPLE.domain}`,
+              address: `${example.handle}@${name || EXAMPLE}`,
             })}
           </GroupedFooter>
-          {/* "Like this one": the example shown, so only while the field holds nothing else. */}
-          {name ? null : (
-            <GroupedFooter>{t("mobile.agentMail.domain.subdomain", { zone: EXAMPLE.zone })}</GroupedFooter>
-          )}
+          <GroupedFooter>{t("mobile.agentMail.domain.subdomain", { example: EXAMPLE })}</GroupedFooter>
         </>
       )}
     </SettingsPage>
   );
 }
 
-/** One record to add: its type and whether it was found, then its name and value, each to copy. */
-function RecordGroup({ record: r }: { record: EmailDomainRecord }) {
+/** One record to add: its type and whether it was found, then its name and value, each to copy. `missing`: it was there. */
+function RecordGroup({ record: r, missing }: { record: EmailDomainRecord; missing: boolean }) {
   const { t } = useTranslation();
   const copy = useCopied();
+  const found = r.found && !r.conflict;
+  const note =
+    r.conflict === "."
+      ? t("mobile.agentMail.domain.refuses")
+      : r.conflict
+        ? t("mobile.agentMail.domain.conflict", { server: r.conflict })
+        : r.purpose === "proof"
+          ? t("mobile.agentMail.domain.proof")
+          : null;
   return (
     <>
       <Gap />
@@ -275,32 +318,38 @@ function RecordGroup({ record: r }: { record: EmailDomainRecord }) {
         <GroupedRow
           label={r.type}
           {...(r.optional ? { sub: t("mobile.agentMail.domain.optional") } : {})}
-          value={r.found ? t("mobile.agentMail.domain.found") : t("mobile.agentMail.domain.waiting")}
-          {...(r.found ? { valueTone: "ok" as const } : {})}
+          value={t(`mobile.agentMail.domain.${found ? "found" : missing ? "missing" : "waiting"}`)}
+          {...(found ? { valueTone: "ok" as const } : {})}
         />
         <GroupedRow
           label={t("mobile.agentMail.domain.name")}
           sub={r.host}
           subLines={0}
-          buttons={[{ icon: "copy", label: t("mobile.agentMail.domain.copyName"), onPress: () => copy(r.host) }]}
+          buttons={[
+            {
+              icon: "copy",
+              label: t("mobile.agentMail.domain.copyName", { name: r.host }),
+              onPress: () => copy(r.host),
+            },
+          ]}
         />
         <GroupedRow
           label={t("mobile.agentMail.domain.value")}
           sub={r.value}
           subLines={0}
-          buttons={[{ icon: "copy", label: t("mobile.agentMail.domain.copyValue"), onPress: () => copy(r.value) }]}
+          buttons={[
+            {
+              icon: "copy",
+              label: t("mobile.agentMail.domain.copyValue", { name: r.host }),
+              onPress: () => copy(r.value),
+            },
+          ]}
         />
         {r.priority === null ? null : (
-          <GroupedRow label={t("mobile.agentMail.domain.priority")} value={String(r.priority)} />
+          <GroupedRow label={t("mobile.agentMail.domain.priority", { number: r.priority })} />
         )}
       </GroupedList>
-      {r.conflict ? (
-        <GroupedFooter>
-          {r.conflict === "."
-            ? t("mobile.agentMail.domain.noMail")
-            : t("mobile.agentMail.domain.conflict", { host: r.conflict })}
-        </GroupedFooter>
-      ) : null}
+      {note ? <GroupedFooter>{note}</GroupedFooter> : null}
     </>
   );
 }

@@ -13,7 +13,7 @@ import { useOrg } from "@/providers/org";
 import { EmptyState, GroupedHeader, GroupedList, GroupedRow, rowFace, SkeletonList } from "@/ui";
 import { router } from "@/ui/navigation";
 import { EmailHealthNotice } from "../agents/AgentEmailScreen";
-import { type DomainView, domainView } from "../agents/agent-email";
+import { domainLine, domainStage } from "../agents/agent-email";
 import { useFailed } from "../routines/hooks";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
@@ -23,30 +23,16 @@ import { confirmAction, SettingsPage } from "./parts";
 
 const openEmailDomain = () => router.push("/settings/email-domain");
 
-/** The workspace's own domain in one row: how it stands, and what its addresses are for once they are on it. */
-function domainRow(t: TFunction, domain: EmailDomain, view: DomainView) {
-  switch (view) {
-    case "making":
-      return { sub: t("mobile.agentMail.domain.preparing") };
-    case "records":
-      return { value: t("mobile.agentMail.domain.waiting") };
-    case "moving":
-      return { sub: t("mobile.agentMail.domain.moving", { count: domain.moving }) };
-    case "used":
-      return {
-        sub: t("mobile.agentMail.workspace.inUse"),
-        value: t("mobile.agentMail.workspace.ready"),
-        valueTone: "ok" as const,
-      };
-    case "ready":
-      return { value: t("mobile.agentMail.workspace.ready"), valueTone: "ok" as const };
-    case "broken":
-      return { sub: t("mobile.agentMail.domain.missing"), subTone: "amber" as const };
-    case "lost":
-      return { sub: t("mobile.agentMail.domain.lostTitle", { domain: domain.domain }), subTone: "amber" as const };
-    default:
-      return { sub: t("mobile.agentMail.domain.expiredTitle", { domain: domain.domain }), subTone: "amber" as const };
-  }
+/** The workspace's own domain in one row: a word for how it is, and the sentence for where it stands. */
+function domainRow(t: TFunction, domain: EmailDomain) {
+  const stage = domainStage(domain);
+  const sub = domainLine(t, domain);
+  if (stage === "ready" || stage === "used")
+    return { sub, value: t("mobile.agentMail.workspace.ready"), valueTone: "ok" as const };
+  const waits = stage === "making" || (stage === "records" && !domain.records?.some((r) => r.conflict));
+  return waits
+    ? { sub, value: t("mobile.agentMail.domain.waiting") }
+    : { sub, subTone: "amber" as const, value: t("mobile.agentMail.domain.attention") };
 }
 
 /**
@@ -88,7 +74,6 @@ export function EmailSettingsScreen() {
   const newAgents = saving?.newAgents ?? email.data.newAgents;
   const all = agents.length > 0 && agents.every(isOn);
   const setAll = (enabled: boolean) => update.mutate({ agentIds: "all", enabled }, { onError: failed });
-  const view = domainView(own.data);
   return (
     <SettingsPage
       title={title}
@@ -106,7 +91,7 @@ export function EmailSettingsScreen() {
               label={own.data.domain}
               labelLines={0}
               subLines={0}
-              {...domainRow(t, own.data, view)}
+              {...domainRow(t, own.data)}
               chevron
               onPress={openEmailDomain}
             />
@@ -115,7 +100,7 @@ export function EmailSettingsScreen() {
             icon="mail"
             label={email.data.domain}
             labelLines={0}
-            sub={own.data?.inUse ? t("mobile.agentMail.workspace.old") : t("mobile.agentMail.workspace.included")}
+            sub={own.data?.inUse ? t("mobile.agentMail.workspace.oldStill") : t("mobile.agentMail.workspace.included")}
             subLines={0}
             {...(own.data?.inUse ? {} : { value: t("mobile.agentMail.workspace.ready"), valueTone: "ok" as const })}
           />
@@ -123,7 +108,7 @@ export function EmailSettingsScreen() {
             <GroupedRow
               icon="plus"
               accent
-              label={t("mobile.agentMail.domain.own")}
+              label={t("mobile.agentMail.domain.use")}
               labelLines={0}
               onPress={openEmailDomain}
             />
@@ -162,9 +147,9 @@ export function EmailSettingsScreen() {
             const sub = !on
               ? null
               : a.state === "creating"
-                ? t("mobile.agentMail.workspace.creating")
+                ? t("mobile.agentMail.workspace.settingUp")
                 : a.state === "failed"
-                  ? t("mobile.agentMail.workspace.failed")
+                  ? t("mobile.agentMail.workspace.notReady")
                   : a.address;
             return (
               <GroupedRow

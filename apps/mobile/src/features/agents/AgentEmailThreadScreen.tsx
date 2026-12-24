@@ -1,19 +1,35 @@
-import { type Agent, type AgentEmailItem, useAgentEmailSettings, useAgentEmailThread } from "@agenteschat/client";
+import {
+  type Agent,
+  type AgentEmailItem,
+  useAgentEmail,
+  useAgentEmailSettings,
+  useAgentEmailThread,
+} from "@agenteschat/client";
 import { editsAgent, mayAsk, writesDm } from "@agenteschat/client/lib/audience";
 import { formatBytes } from "@agenteschat/client/lib/files";
-import { whenAt } from "@agenteschat/client/lib/format";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { Button, EmptyState, GroupedList, LineIcon, PersonAvatar, SkeletonList, Text } from "@/ui";
+import {
+  Button,
+  EmptyState,
+  GroupedFooter,
+  GroupedList,
+  LineIcon,
+  Notice,
+  PersonAvatar,
+  SCREEN_X,
+  SkeletonList,
+  Text,
+} from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { useOpenDm } from "../new/useOpenDm";
 import { Gap, SettingsPage } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
-import { useColors, useDirectory, useRefetchOnReturn } from "../shared/hooks";
-import { type EmailNames, itemMark } from "./agent-email";
+import { useColors, useDirectory, useRefetchOnReturn, useWhen } from "../shared/hooks";
+import { type EmailNames, itemMarks } from "./agent-email";
 
 const FACE = 36;
 
@@ -33,6 +49,9 @@ export function AgentEmailThreadScreen({ id, thread: threadId }: { id: string; t
   const reads = Boolean(agent?.email) && editsAgent(agent);
   const thread = useAgentEmailThread(orgId, id, reads ? threadId : null);
   const settings = useAgentEmailSettings(orgId, id, reads);
+  // Its line in the list knows what its emails don't: that it waits on a person, or that the answer failed.
+  const list = useAgentEmail(orgId, id, { filter: "all", q: "", enabled: reads });
+  const row = list.data?.pages.flatMap((p) => p.threads).find((one) => one.id === threadId);
   useRefetchOnReturn(thread.refetch);
   const openDm = useOpenDm();
   const title = t("mobile.agentMail.title");
@@ -42,8 +61,8 @@ export function AgentEmailThreadScreen({ id, thread: threadId }: { id: string; t
         <EmptyState size="page" icon="mail" title={t("common.gone")} />
       </SettingsPage>
     );
-  const subject = thread.data?.subject || t("mobile.agentMail.thread.noSubject");
-  const names: EmailNames = { name: agent.name, workspace: org?.name ?? "", writers: settings.data?.writers };
+  const subject = thread.data?.subject || t("approval.email.noSubject");
+  const names: EmailNames = { name: agent.name, org: org?.name ?? "", writers: settings.data?.writers };
   const asks = thread.data && mayAsk(org, agent) && writesDm(org, agent);
   return (
     <SettingsPage
@@ -73,14 +92,36 @@ export function AgentEmailThreadScreen({ id, thread: threadId }: { id: string; t
           <Text variant="title2" accessibilityRole="header" selectable style={styles.subject}>
             {subject}
           </Text>
-          {thread.data.items.map((item) => (
+          {row?.state === "waiting" ? (
+            <Notice
+              icon="wait"
+              style={styles.notice}
+              action={{
+                label: t("mobile.agentMail.thread.seeRequest"),
+                onPress: () => router.push({ pathname: "/activity", params: { filter: "waiting" } }),
+              }}
+            >
+              <Text variant="small" tone="ink2">
+                {t("mobile.agentMail.thread.waits", { name: agent.name })}
+              </Text>
+            </Notice>
+          ) : null}
+          {thread.data.items.map((item, i, all) => (
             <View key={item.id}>
               <Gap />
               <GroupedList>
-                <EmailCard item={item} agent={agent} names={names} />
+                <EmailCard
+                  item={item}
+                  agent={agent}
+                  names={names}
+                  answers={all.slice(0, i).some((before) => before.direction === "in")}
+                />
               </GroupedList>
             </View>
           ))}
+          {row?.reason === "run_failed" ? (
+            <GroupedFooter>{t("mobile.agentMail.runFailed", { name: agent.name })}</GroupedFooter>
+          ) : null}
         </>
       ) : thread.isError ? (
         <LoadFailed onRetry={() => void thread.refetch()} />
@@ -91,17 +132,25 @@ export function AgentEmailThreadScreen({ id, thread: threadId }: { id: string; t
   );
 }
 
-/** One email. One held for safety gives its sender and why, never its words. */
-function EmailCard({ item, agent, names }: { item: AgentEmailItem; agent: Agent; names: EmailNames }) {
+/** One email. One held for safety gives its sender and why, never its words. `answers`: something came in before it. */
+function EmailCard({
+  item,
+  agent,
+  names,
+  answers,
+}: {
+  item: AgentEmailItem;
+  agent: Agent;
+  names: EmailNames;
+  answers: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const c = useColors();
+  const when = useWhen();
   const dir = useDirectory();
   const ours = item.direction === "out";
   const who = ours ? agent.name : item.fromName?.trim() || item.fromAddress;
-  const approver =
-    item.sentBy && item.sentBy !== "itself" ? (dir.memberById.get(item.sentBy.userId)?.name ?? null) : null;
-  const mark = itemMark(t, item, approver, names);
-  const color = mark?.tone === "danger" ? c.danger : c.muted;
+  const marks = itemMarks(t, item, { answers, nameOf: (userId) => dir.memberById.get(userId)?.name ?? null }, names);
   return (
     <View style={styles.email}>
       <View style={styles.head}>
@@ -111,14 +160,14 @@ function EmailCard({ item, agent, names }: { item: AgentEmailItem; agent: Agent;
             {who}
           </Text>
           <Text variant="footnote" selectable>
-            {ours ? t("mobile.agentMail.thread.to", { address: item.to.join(", ") }) : item.fromAddress}
+            {ours ? t("mobile.agentMail.thread.to", { people: item.to.join(", ") }) : item.fromAddress}
           </Text>
           {item.cc.length > 0 ? (
             <Text variant="footnote" selectable>
-              {t("mobile.agentMail.thread.copyTo", { address: item.cc.join(", ") })}
+              {t("mobile.agentMail.thread.cc", { people: item.cc.join(", ") })}
             </Text>
           ) : null}
-          <Text variant="footnote">{whenAt(t, i18n.language, item.at)}</Text>
+          <Text variant="footnote">{`${when.day(item.at)} · ${when.time(item.at)}`}</Text>
         </View>
       </View>
       {item.text ? (
@@ -135,23 +184,21 @@ function EmailCard({ item, agent, names }: { item: AgentEmailItem; agent: Agent;
           </Text>
         </View>
       ))}
-      {mark ? (
-        <View style={styles.line}>
-          <LineIcon name={mark.icon} variant="small" size={15} color={color} />
+      {marks.map((mark) => (
+        <View key={mark.text} style={styles.line}>
+          <LineIcon name={mark.icon} variant="small" size={15} color={mark.tone === "danger" ? c.danger : c.muted} />
           <Text variant="small" tone={mark.tone === "danger" ? "danger" : "muted"} style={styles.grow}>
             {mark.text}
           </Text>
         </View>
-      ) : null}
-      {item.state === "held" ? (
-        <Text variant="small">{t("mobile.agentMail.thread.unread", { name: agent.name })}</Text>
-      ) : null}
+      ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   subject: { paddingHorizontal: SPACE[4], paddingTop: SPACE[4] },
+  notice: { marginHorizontal: SCREEN_X, marginTop: SPACE[2] },
   email: { padding: SPACE[4], gap: SPACE[3] },
   head: { flexDirection: "row", gap: SPACE[3] },
   who: { flex: 1, minWidth: 0 },

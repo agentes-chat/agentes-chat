@@ -27,7 +27,6 @@ export const SETTINGS_SCREENS: Record<string, string> = {
   links: "/me/linked-accounts",
   apps: "/settings/apps",
   general: "/settings/general",
-  email: "/settings/email",
   members: "/me/members",
   invites: "/settings/invites",
   audit: "/settings/audit",
