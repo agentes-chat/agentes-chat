@@ -177,9 +177,9 @@ async function open({ joined = true } = {}) {
 }
 let presses = 0;
 /** The ring's own notification pressed: its body, or a button on it. */
-async function pressNotice(r: CallRing, actionIdentifier = "open") {
-  const data = { kind: "call_incoming", orgId: r.orgId, callId: r.callId, notificationId: r.ringId };
-  const request = { identifier: `ring-${presses++}`, content: { data } };
+async function pressNotice(r: CallRing, actionIdentifier = "open", more: Record<string, string> = {}) {
+  const data = { kind: "call_incoming", orgId: r.orgId, callId: r.callId, notificationId: r.ringId, ...more };
+  const request = { identifier: more.line ?? `ring-${presses++}`, content: { data } };
   await act(async () => tell("notification tapped", { actionIdentifier, notification: { request } }));
   await pass();
 }
@@ -408,6 +408,22 @@ test("the ring's own notification pressed with its screen up: a tap keeps it rin
   expect(words()).not.toBe("Home");
 });
 
+test("under one identifier, the ring, Answer on it pushed again and its missed call each open, once", async () => {
+  await open();
+  const r = ring({ orgId: ORG_ID, channelId: "dm-1" });
+  const line = r.ringId;
+  const missed = { line, kind: "call_missed", notificationId: "n-missed", channelId: "dm-1" };
+  await pressNotice(r, "open", { line });
+  await pressNotice(r, "open", { line });
+  expect(opened()).toHaveLength(1);
+  await pressNotice(r, "answer", { line });
+  expect(opened()).toHaveLength(2);
+  phone.opened = [];
+  await pressNotice(r, "open", missed);
+  expect(phone.opened).toHaveLength(1);
+  expect(opened()).toEqual([]);
+});
+
 test("put away here, the ring is still answered by the button on its notification", async () => {
   await open();
   const r = ring({ orgId: ORG_ID, channelId: "dm-1" });
@@ -514,6 +530,26 @@ test("its notification answered in a workspace that can't be found, the ring giv
   await press("Decline");
   await pass();
   expect(asked).toEqual([["decline", NORTH, CALL]]);
+});
+
+test("two rings up, one answered: the other's screen under the call makes no sound", async () => {
+  await open();
+  await says(ring({ orgId: ORG_ID, channelId: "dm-1", callId: "0192f1a0-7c3e-7a11-9b2c-3d4e5f600003" }));
+  await says(ring({ orgId: ORG_ID, channelId: "dm-1" }));
+  await press("Answer");
+  await pass();
+  expect(callNow()?.callId).toBe(CALL);
+  sounds = [];
+  await act(async () => router.back());
+  await pass(620);
+  expect(sounds).not.toContain("ring");
+});
+
+test("the end of an older ring, heard after the call's next one began, leaves that one ringing", async () => {
+  await open();
+  await says(ring());
+  await saysOver(ring(), "missed");
+  expect(pressable("Answer")).not.toBeNull();
 });
 
 test("back with two rings up, each is asked about: neither rings on after its end", async () => {
