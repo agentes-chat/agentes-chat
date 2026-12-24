@@ -371,7 +371,11 @@ async function writtenByAgents(
   await failCallRecap(
     deps,
     call.id,
-    cannot.find((c) => c.code === "limit") ?? cannot.find((c) => c.code !== "no_ai") ?? cannot[0],
+    // Why nobody's could, before why one person's couldn't.
+    cannot.find((c) => c.code === "limit") ??
+      cannot.find((c) => c.code !== "no_ai" && c.code !== "not_yours") ??
+      cannot.find((c) => c.code === "no_ai") ??
+      cannot[0],
   );
   return null;
 }

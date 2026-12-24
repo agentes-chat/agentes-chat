@@ -339,7 +339,7 @@ moments, passed on as `call.room`: to each person in the call and, while it is f
 **Transcript and recap.** Only calls with an agent are heard. What was said is kept in `call_utterances` (a phrase
 is keyed by its speaker and start, so a resend is a no-op), read by people through `GET /calls/{id}/transcript` and
 by agents through `read_call_transcript`, both with the reader's access to the conversation. When such a call ends
-with 40 words or more, the `call.recap` job (long lane, once per call) sums it up on an agent's own AI, or on the
+with 40 words or more, the `call.recap` job (quick lane, once per call) sums it up on an agent's own AI, or on the
 workspace's summary model where the switch leaves it out, and the right hand posts one card in the conversation
 (`meta.callRecap`: action items with owners first, then decisions and the call's parts). Each names the time of the line it comes from, as the transcript shows it: the server
 turns it into that line's start for the parts, and drops an item or decision whose time is no line's. Something said and taken back, or said as a joke, is neither. "Make tasks" makes one task per item in that conversation, its owner assigned,
