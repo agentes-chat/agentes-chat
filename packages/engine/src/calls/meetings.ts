@@ -32,7 +32,7 @@ import { rightHandId, seesSharedSeat } from "../right-hand";
 import { viewerSeat } from "../right-hand-seats";
 import { ACTIVE_RUN_STATUSES } from "../run-inbox";
 import { tellSurfaceMeeting } from "../surfaces/deliveries";
-import { type CallsEngine, callVocabulary, HEARING_NAMES } from "./bridge";
+import { type CallsEngine, callVocabulary, HEARING_NAMES, stopCallWork } from "./bridge";
 import {
   callFor,
   callsAvailable,
@@ -48,7 +48,14 @@ import {
   setScreenBy,
   voiceConfig,
 } from "./calls";
-import { forgetInMeetings, type MemberSpeaker, workPlace } from "./meeting-people";
+import {
+  forgetInMeetings,
+  keepMeetingPeople,
+  type MemberSpeaker,
+  memberThere,
+  type SeatPeopleEvent,
+  workPlace,
+} from "./meeting-people";
 import { somethingToShow } from "./tools";
 
 const { agentRuns, agents, calls, callMeetings, callParticipants, channels, messages } = schema;
@@ -581,7 +588,7 @@ export async function showInMeeting(
   if (!membership || !can(membership, "post")) throw new ForbiddenError();
   const at = askedThere?.at ?? call.channelId;
   if (thing) await requireShowable(deps, userId, { orgId, channelId: at }, thing);
-  const allowed = thing && [{ ...thing, by: userId, at }];
+  const allowed = thing && [{ ...thing, by: userId, ...(askedThere ? { at } : {}) }];
   const row = await setShown(deps, meeting.id, thing, {
     mayShow: allowed
       ? sql`${mayShowBut(sql`${thing.id}::text`)} || ${JSON.stringify(allowed)}::jsonb`
@@ -612,7 +619,9 @@ export async function showOwnScreen(deps: CallsEngine, call: CallRow, member: Me
 }
 
 /** What the shared window shows from now on, which Lodi in the meeting is told too. */
-async function setShown(deps: CallsEngine, meetingId: string, thing: MeetingThing | null, set: { mayShow: SQL }) {
+type ShowDeps = Pick<CallsEngine, "db" | "pubsub" | "now" | "voice">;
+
+async function setShown(deps: ShowDeps, meetingId: string, thing: MeetingThing | null, set: { mayShow: SQL }) {
   const row = await change(deps, meetingId, {
     ...set,
     shownFileId: thing?.kind === "file" ? thing.id : null,
@@ -625,10 +634,34 @@ async function setShown(deps: CallsEngine, meetingId: string, thing: MeetingThin
   return row;
 }
 
-/** A member is forgotten in the meetings going on, and what they had shown there with their rights goes too. */
+/** Who the meeting's page shows now (`keepMeetingPeople`), and what is shown with it. */
+export async function seatPeople(deps: CallsEngine, event: SeatPeopleEvent) {
+  const seen = await keepMeetingPeople(deps, event);
+  if (seen) await hideUnproven(deps, event.seatId);
+  return seen;
+}
+
+/**
+ * What a member had shown by asking in the meeting goes once no tile there is proven to be theirs, or strangers would go
+ * on watching their agent at work.
+ */
+export async function hideUnproven(deps: ShowDeps, meetingId: string) {
+  const [m] = await deps.db.select().from(callMeetings).where(eq(callMeetings.id, meetingId));
+  const shown = m && shownThing(m);
+  const by = m?.mayShow.find((t) => t.id === shown?.id && t.at)?.by;
+  if (m && shown && by && !(await memberThere(deps, { id: m.callId, orgId: m.orgId }, by)).speaker)
+    await setShown(deps, m.id, null, { mayShow: mayShowBut(sql`${shown.id}::text`) });
+}
+
+/**
+ * A member is forgotten in the meetings going on: what they had shown there with their rights goes too, and the work
+ * asked there as them stops.
+ */
 export async function forgetMe(deps: CallsEngine, userId: string, orgId: string) {
   const forgot = await forgetInMeetings(deps, userId, orgId);
   for (const m of forgot) {
+    const [call] = await deps.db.select().from(calls).where(eq(calls.id, m.callId));
+    if (call) await stopCallWork(deps, call, m.agentId, userId, { theirs: true });
     const shown = m.shownAgentId ?? m.shownFileId;
     if (m.mayShow.some((t) => t.id === shown && t.by === userId))
       await setShown(deps, m.id, null, { mayShow: mayShowBut(sql`${shown}::text`) });

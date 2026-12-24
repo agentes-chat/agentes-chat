@@ -35,7 +35,6 @@ import {
   insertMessage,
   inviteAgent,
   invitePerson,
-  keepMeetingPeople,
   leaveCall,
   leaveMeeting,
   type MachineCaller,
@@ -59,6 +58,7 @@ import {
   rightHandId,
   type SeatEvent,
   sayRunAnswer,
+  seatPeople,
   setSurface,
   showInMeeting,
   stageNote,
@@ -1302,7 +1302,7 @@ test("the talker there knows nothing of the workspace's own work: no step, no li
     body: "We can go down to 30",
   });
   const items = ["Owner", "Rui Dias"].map((name, i) => ({ key: `p${i + 1}`, name }));
-  await keepMeetingPeople(deps, { type: "seat_people", callId: m.callId, seatId: m.meetingId, total: 2, items });
+  await seatPeople(deps, { type: "seat_people", callId: m.callId, seatId: m.meetingId, total: 2, items });
   const heard: boolean[] = [];
   await voiceReply(
     deps,

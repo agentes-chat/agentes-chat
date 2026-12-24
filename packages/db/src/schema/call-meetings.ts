@@ -38,7 +38,7 @@ export type MeetingPerson = {
 };
 /**
  * A file, or the screen of the agent `id`, that people in a meeting were shown; `by`: whose rights it is shown with; `at`:
- * where the agent worked for them, absent for the call's own conversation.
+ * asked for in the meeting itself, so it goes when they do, and where the agent worked for them; absent: from the app.
  */
 export type MeetingShowable = { kind: "file" | "screen"; id: string; by: string; at?: string };
 export type MeetingPlatform = "meet" | "teams";

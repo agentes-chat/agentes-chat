@@ -23,7 +23,6 @@ import {
   forgetVoiceConfig,
   grantScopes,
   insertMessage,
-  keepMeetingPeople,
   meetingAgentViewer,
   openDm,
   outsideContext,
@@ -31,6 +30,7 @@ import {
   removeMember,
   rightHandId,
   sayRunAnswer,
+  seatPeople,
   showInMeeting,
   startMeeting,
   type VoiceControlAction,
@@ -147,7 +147,7 @@ async function meeting(...tiles: Tile[]) {
   await applySeatEvent(deps, { type: "seat", callId, seatId: meetingId, state: "in", at: new Date().toISOString() });
   await f.db.update(schema.callParticipants).set({ state: "in" }).where(eq(schema.callParticipants.callId, callId));
   const people = (items: Tile[], { total = items.length, fresh = true } = {}) =>
-    keepMeetingPeople(deps, {
+    seatPeople(deps, {
       type: "seat_people",
       callId,
       seatId: meetingId,
@@ -1080,4 +1080,71 @@ test("work that ends is told as it went: an answer with nothing to say aloud is 
   const before = voice.said.length;
   expect([await end(null), await end(null, { status: "canceled" })]).toEqual(["", ""]);
   expect(voice.said).toHaveLength(before + 2);
+});
+
+test('"forget me in meetings" stops what was asked there as them, and nobody else\'s', async () => {
+  const m = await meeting(ANA, BIA);
+  await m.prove("p1", f.owner.id, "Ana Prado");
+  await m.prove("p2", bia.id, "Bia Souza");
+  const status = async (id: string) =>
+    (await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, id)))[0]?.status;
+  const [anas, bias] = [await workOf(await m.ask("p1", "Read my mail")), await workOf(await m.ask("p2", "And mine"))];
+  // An admin's word stops their own, never a colleague's.
+  const ctx = await typed(f.owner.id, "forget me in meetings");
+  await (await toolOf(ctx, "forget_me_in_meetings"))?.execute({}, ctx);
+  expect([await status(anas.run.id), await status(bias.run.id)]).toEqual(["canceled", "queued"]);
+  expect([(await m.who("p1")).as, (await m.who("p2")).as]).toEqual(["outside", "ours"]);
+});
+
+test("what someone had shown there from the meeting goes with them; what was shown from the app stays", async () => {
+  await grantScopes(f.db, f.org.id, lodi, [{ connectionId: null, scope: "desktop:use" }]);
+  const m = await meeting(ANA, BIA, RUI);
+  await m.prove("p2", bia.id, "Bia Souza");
+  await m.control("p2", "show");
+  await m.people([ANA, BIA]);
+  expect((await m.row()).shownAgentId).toBe(lodi);
+  await m.people([ANA, RUI]);
+  expect(await m.row()).toMatchObject({ shownAgentId: null, mayShow: [] });
+  await showInMeeting(deps, f.owner.id, f.org.id, m.card.meetingId, { kind: "screen", id: lodi });
+  await m.people([RUI]);
+  expect((await m.row()).shownAgentId).toBe(lodi);
+});
+
+test("work that goes on from what was asked there acts in the meeting no more than its asker may", async () => {
+  await grantScopes(f.db, f.org.id, lodi, [{ connectionId: null, scope: "desktop:use" }]);
+  const m = await meeting(ANA, RUI);
+  await m.prove("p1", f.owner.id, "Ana Prado");
+  const { run, ctx } = await workOf(await m.ask("p1", "Read my mail, and go on later"));
+  await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, run.id));
+  const later = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: run.channelId,
+    author: { type: "agent", agentId: lodi, runId: run.id, hop: 1 },
+    body: "Going on with it",
+  });
+  const place = { channelId: run.channelId, threadRootId: later.id, triggerMessageId: later.id };
+  const values = { ...place, orgId: f.org.id, agentId: lodi, trigger: "mention" as const, hop: 1 };
+  const [next] = await f.db.insert(schema.agentRuns).values(values).returning();
+  const goesOn = { ...ctx, ...place, runId: next?.id ?? "" };
+  expect(await runAuthorityById(f.db, f.org.id, goesOn.runId)).toMatchObject({ personId: f.owner.id });
+  await m.people([RUI]);
+  for (const name of ["say_in_meeting", "write_in_meeting", "show_in_meeting"])
+    expect([name, await toolOf(goesOn, name)]).toEqual([name, undefined]);
+});
+
+test("an ask that waits for a colleague's says so there in the meeting's voice, to its asker's tile", async () => {
+  const m = await meeting(ANA, BIA);
+  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: m.room.id, userId: bia.id });
+  await m.prove("p1", f.owner.id, "Ana Prado");
+  await m.prove("p2", bia.id, "Bia Souza");
+  await f.db.update(schema.agents).set({ voiceId: "own-voice" }).where(eq(schema.agents.id, lodi));
+  const { run } = await workOf(await m.ask("p1", "Count the chairs"));
+  await f.db.update(schema.agentRuns).set({ status: "running" }).where(eq(schema.agentRuns.id, run.id));
+  await m.ask("p2", "Count the tables");
+  while (!voice.said.length) await Bun.sleep(1);
+  await f.db.update(schema.agents).set({ voiceId: null }).where(eq(schema.agents.id, lodi));
+  expect(voice.said).toMatchObject([
+    { text: serverText("en", "call.spoken.inTurn"), askedBy: `u:meet_${m.card.meetingId}#p2` },
+  ]);
+  expect(voice.said[0]?.voiceId ?? null).toBeNull();
 });

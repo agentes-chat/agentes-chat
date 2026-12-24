@@ -78,7 +78,6 @@ export * from "./calls/camera";
 export * from "./calls/control";
 export * from "./calls/media";
 export * from "./calls/meeting-invites";
-export { keepMeetingPeople } from "./calls/meeting-people";
 export * from "./calls/meeting-tools";
 export * from "./calls/meetings";
 export * from "./calls/now";

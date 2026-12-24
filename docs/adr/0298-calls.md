@@ -386,7 +386,8 @@ Lodi answers 409 `meeting.off` and no tool is listed. Whoever sends it needs the
   may see is not said (`inApp`), nor is what the work waits on, what stopped it or why it failed: that stays with who
   asked, where they asked from or in their own chat. An approval waits there as any other: a yes said aloud is none.
   Words the sender types for Lodi to say there are said (`say_in_meeting`), and an agent working for someone there may
-  write in the meeting's own chat (`write_in_meeting`), as itself.
+  write in the meeting's own chat (`write_in_meeting`), as itself. Work that goes on from an ask in a later run acts on
+  no meeting: nobody there hears it.
 - **Invited on a calendar.** With `MEETING_CALENDAR_ADDRESS`, people also put Lodi on an event of their calendar
   (`meeting_invites`). The invitation only finds who to ask; what they answer on the card in their own chat with Lodi is the
   permission. The organizer is asked when that address is their confirmed one here (Google's word for who that is), else
@@ -405,7 +406,8 @@ Lodi answers 409 `meeting.off` and no tool is listed. Whoever sends it needs the
 - **Shown.** The meeting sees one thing at a time on Lodi's shared window: a live file, or an agent's screen, watch only
   (`shown_file_id`, `shown_agent_id`). Someone who writes in the conversation shows it (`show_in_meeting`), or a member
   there asks for it, each with their own rights (`may_show`): a file only as who could give it a public link, a screen
-  only as who may watch it, asked again every two seconds. The page's secret opens that one screen while it is shown.
+  only as who may watch it, asked again every two seconds. What a member asked for there goes as soon as no tile is
+  theirs. The page's secret opens that one screen while it is shown.
   While the agent's work in a conversation that person doesn't read runs or waits on someone, or someone controls the
   screen, the window says so in place of it. A screen shows whatever is on it, its browser's other tabs hidden as in any
   call where its computer can hide them, and never an empty desktop: its browser opens first, or nothing is shown. The

@@ -5,10 +5,11 @@ import { plainLine } from "@agenteschat/ui/markdown";
 import { meetingLink, meetingLinksIn } from "@agenteschat/ui/meeting-link";
 import { agentsByHandle } from "../agents";
 import { readableTitles } from "../artifacts";
-import { accountablePerson, fedByInbound, fedByWebhook, runAuthorityById } from "../authority";
+import { accountablePerson, fedByInbound, fedByWebhook, rootMessageId, runAuthorityById } from "../authority";
 import { openPersonAgentDm } from "../dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { ownTypedSql } from "../message-origin";
+import { callAskOf } from "../notices";
 import { callAuthority, personLocale, relayedRefusal, triggerPerson, typedPersonBehindCall } from "../requester";
 import { readsAlone } from "../right-hand";
 import { replyThreadOf } from "../runs";
@@ -120,14 +121,17 @@ export function createMeetingToolSource(calls: () => CallsEngine | undefined): T
   /**
    * The meeting this run is about: the one it was asked in (`there`), else the one sent from this conversation. What was
    * asked in one that ended is about no other: the people there never heard it asked. `known`: nobody asked there, or
-   * the tile of who did is still theirs.
+   * the tile of who did is still theirs. What goes on from work asked there in a run of its own isn't heard there
+   * (`callAskBehind`), so it is about none.
    */
   const about = async (ctx: ToolContext) => {
     const live = await meetingsOn(ctx.db, ctx.orgId);
     const ask = live.length ? await callAskBehind(ctx.db, ctx, undefined, { unheard: true }) : null;
-    const there = !!ask && (await outsideMeetingOf(ctx.db, { id: ask.callId, orgId: ctx.orgId })) !== null;
-    const found = live.find((m) => (there ? m.meeting.callId === ask.callId : m.channelId === ctx.channelId));
-    const call = there && { id: ask.callId, orgId: ctx.orgId };
+    const began = ask ?? (live.length ? await askAtRoot(ctx) : null);
+    const there = !!began && (await outsideMeetingOf(ctx.db, { id: began.callId, orgId: ctx.orgId })) !== null;
+    if (there && !ask) return { meeting: null, there, known: false, some: true };
+    const found = live.find((m) => (there ? m.meeting.callId === ask?.callId : m.channelId === ctx.channelId));
+    const call = there && ask && { id: ask.callId, orgId: ctx.orgId };
     const known = !call || (!!ask.personId && (await memberThere(ctx, call, ask.personId)).speaker !== null);
     return { meeting: found?.meeting ?? null, there, known, some: live.length > 0 };
   };
@@ -313,6 +317,17 @@ export function createMeetingToolSource(calls: () => CallsEngine | undefined): T
       ];
     },
   };
+}
+
+/** The ask said in a call that a run's work began with, however it got to this one. */
+async function askAtRoot(ctx: ToolContext) {
+  const root = await rootMessageId(ctx.db, ctx.orgId, ctx.triggerMessageId);
+  if (!root || root === ctx.triggerMessageId) return null;
+  const [m] = await ctx.db
+    .select({ meta: messages.meta })
+    .from(messages)
+    .where(and(eq(messages.orgId, ctx.orgId), eq(messages.id, root)));
+  return callAskOf(m?.meta);
 }
 
 /**

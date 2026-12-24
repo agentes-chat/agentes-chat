@@ -1235,7 +1235,9 @@ export async function voiceHandoff(
   );
   await publishDelivery(deps.pubsub, delivered);
   // The work is taken either way: failing here would have it handed over twice.
-  if (delivered.runs.length === 0) await reachWork(deps, call, agent, who.id, delivered.message.id).catch(() => {});
+  const tile = meeting && input.by ? `${meetingIdentity(meeting.id)}#${input.by}` : null;
+  if (delivered.runs.length === 0)
+    await reachWork(deps, call, agent, who.id, delivered.message.id, tile).catch(() => {});
   return { messageId: delivered.message.id };
 }
 
@@ -1250,6 +1252,8 @@ async function reachWork(
   agent: { id: string; voiceId: string | null },
   personId: string,
   messageId: string,
+  /** In an outside meeting, who asked as its voice service knows them. It speaks there in no voice of the workspace's. */
+  tile: string | null,
 ) {
   const { db, pubsub } = deps;
   const inTurn = sql<boolean>`${messageId}::uuid = any(${agentRuns.afterMessageIds})`;
@@ -1270,7 +1274,10 @@ async function reachWork(
     const line = async () => {
       const locale = await personLocale(db, personId, await spokenLang(db, call.id, personId));
       const text = serverText(locale, "call.spoken.inTurn");
-      await deps.voice.say(call.orgId, call.id, agent.id, text, agent.voiceId, { askedBy: `u:${personId}` });
+      const { askedBy, voiceId } = tile
+        ? { askedBy: tile, voiceId: null }
+        : { askedBy: `u:${personId}`, voiceId: agent.voiceId };
+      await deps.voice.say(call.orgId, call.id, agent.id, text, voiceId, { askedBy });
     };
     void line().catch(() => {});
   } else if (run.status === "running" && pubsub)
@@ -1368,9 +1375,15 @@ export async function inviteByName(deps: CallsDeps, userId: string, call: { orgI
 /**
  * Stops the agent's runs that work asked out loud in this call started, as `userId` would from the app: theirs, and
  * anyone's when they may stop that agent (`cancelRun`). What they asked and it hasn't read goes too, or the stop would
- * hand it on to a run of its own. Refused only when nothing of it was theirs to stop.
+ * hand it on to a run of its own. Refused only when nothing of it was theirs to stop. `theirs`: only what they asked.
  */
-async function stopCallWork(deps: BridgeDeps, call: CallRow, agentId: string, userId: string) {
+export async function stopCallWork(
+  deps: Pick<BridgeDeps, "db" | "pubsub" | "wake">,
+  call: Pick<CallRow, "id" | "orgId" | "channelId" | "startedAt">,
+  agentId: string,
+  userId: string,
+  { theirs }: { theirs?: boolean } = {},
+) {
   const { db } = deps;
   // An outside meeting's work may be in the asker's own conversation (`askPlace`).
   const [own] = await db
@@ -1407,8 +1420,10 @@ async function stopCallWork(deps: BridgeDeps, call: CallRow, agentId: string, us
     .where(and(active, sql`(${agentRuns.pendingMessageIds} || ${agentRuns.afterMessageIds}) && ${mine}`))
     .returning({ id: agentRuns.id });
   const runs = [];
-  for (const run of await db.select().from(agentRuns).where(active))
-    if ((await callAskBehind(db, run))?.callId === call.id) runs.push(run);
+  for (const run of await db.select().from(agentRuns).where(active)) {
+    const ask = await callAskBehind(db, run);
+    if (ask?.callId === call.id && (!theirs || ask.personId === userId)) runs.push(run);
+  }
   let stopped = 0;
   let refused: unknown = null;
   for (const run of runs) {
