@@ -7,6 +7,7 @@ import {
   type Expression,
   EYE_COLOR,
   type Pose,
+  type SkyPair,
   sleepCells,
 } from "@agenteschat/ui/agent/engine";
 import { avatarSkyCell, avatarSkyCells, avatarSkyTones } from "@agenteschat/ui/sky/avatar";
@@ -116,6 +117,8 @@ export function agentFrame(
     px?: number;
     /** Held in this pose, whatever its mode has it do. */
     pose?: Pose | undefined;
+    /** Its body in these, whatever its color is by now (`sky` follows the workspace's accent). */
+    body?: SkyPair | undefined;
     /** A nod playing, from `at` on the clock (`nodded`). */
     nod?: { at: number; amp: number } | undefined;
   },
@@ -137,7 +140,7 @@ export function agentFrame(
   rec.save();
   rec.scale(1 / px, 1 / px);
   drawAgent(asCtx(rec), box.x * px, box.y * px, box.inner * px, {
-    color: agent.color,
+    color: extra?.body ?? agent.color,
     eyes: agent.eyes,
     cells: box.cells,
     pose: expression ? { ...looked, expression, blink: false } : looked,

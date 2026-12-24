@@ -1,4 +1,4 @@
-import { drawnKey, type Pose } from "@agenteschat/ui/agent/engine";
+import { DEFAULT_SKY, gradientOf, type Pose, type SkyPair } from "@agenteschat/ui/agent/engine";
 import { memo, type ReactNode, useMemo } from "react";
 import { Image, PixelRatio, Platform, StyleSheet, type ViewStyle } from "react-native";
 import Animated, { type AnimatedStyle, type SharedValue, useAnimatedStyle } from "react-native-reanimated";
@@ -9,6 +9,7 @@ import { agentLayout, pressed, STILL_T } from "@/agent/poses";
 import { type PixelPictureProps, PixelPictureView, StaticAvatarView } from "@/lib/app-perf";
 import {
   cloudSize,
+  FROM_LEFT,
   SKY_CELL,
   SkyCloud,
   SkyField,
@@ -100,7 +101,7 @@ export const OpeningSky = memo(function OpeningSky({
     return { transform: [{ translateY: skyAt(fold.value, up.value, asks, foot - full) }] };
   });
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, left]} needsOffscreenAlphaCompositing>
+    <Animated.View style={[StyleSheet.absoluteFill, FROM_LEFT, left]} needsOffscreenAlphaCompositing>
       <Animated.View style={[StyleSheet.absoluteFill, field]}>
         <SkyField look={look} width={width} height={full} melt={SKY_MELT} open={open} style={styles.field} />
       </Animated.View>
@@ -223,8 +224,8 @@ export function OpeningAgent({
   const asks = agentAsks(stage);
   const away = cloudsGo("hero", stage, landing?.sky ? landing.sky.bar : null);
   const to = landing?.face ? landing.face.stand : null;
-  const glad = useStill(landing ? LOGO_LOOK : null, GLAD, "glad");
-  const shut = useStill(waits ? LOGO_LOOK : null, SHUT, "shut");
+  const glad = useStill(landing ? LOGO_LOOK : null, GLAD, "glad", DEFAULT_SKY);
+  const shut = useStill(waits ? LOGO_LOOK : null, SHUT, "shut", DEFAULT_SKY);
   const hand = useStill(landing?.face ? landing.face.look : null, LEAPING, "leaping");
   const moves = useAnimatedStyle(() => {
     const f = fold.value;
@@ -273,20 +274,24 @@ interface AgentStill {
   tile: number;
 }
 
-/** The agent in a pose, drawn once into native memory when there is a `look` to draw. */
-function useStill(look: AgentLookInput | null, pose: Pose, name: string): AgentStill | null {
+/**
+ * The agent in a pose, drawn once into native memory when there is a `look` to draw. `body`: the launch image's own blue,
+ * for a workspace's accent, there by now, makes another color of `sky`.
+ */
+function useStill(look: AgentLookInput | null, pose: Pose, name: string, body?: SkyPair): AgentStill | null {
   const dark = useTheme().scheme === "dark";
   return useMemo(() => {
     if (!look || !StaticAvatarView) return null;
     const { color, eyes, accessory } = look;
     const px = PixelRatio.get();
     const tile = LOGO / agentLayout(1, accessory !== undefined && accessory !== "none").inner;
-    const key = `launch|${name}|${drawnKey(color)}|${eyes}|${accessory ?? ""}|${dark}|${px}`;
+    const key = `launch|${name}|${gradientOf(body ?? color).join()}|${eyes}|${accessory ?? ""}|${dark}|${px}`;
+    const extra = { px, pose, body };
     const kept = keepStill(key, tile, tile, px, () =>
-      agentFrame({ color, eyes, accessory }, tile, "idle", STILL_T, 0, true, undefined, undefined, dark, { px, pose }),
+      agentFrame({ color, eyes, accessory }, tile, "idle", STILL_T, 0, true, undefined, undefined, dark, extra),
     );
     return kept ? { key, tile } : null;
-  }, [look, pose, name, dark]);
+  }, [look, pose, name, body, dark]);
 }
 
 const styles = StyleSheet.create({

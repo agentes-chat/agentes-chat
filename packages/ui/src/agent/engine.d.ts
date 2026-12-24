@@ -43,7 +43,7 @@ export interface BodyFrame {
 }
 
 export interface DrawAgentOptions {
-  color?: AgentColorName;
+  color?: AgentColorName | SkyPair;
   eyes?: EyeStyle;
   pose?: Pose;
   cells?: number;
