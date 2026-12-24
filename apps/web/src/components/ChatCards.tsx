@@ -12,7 +12,7 @@ import { formatTime, whenAt } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { MAX_MESSAGE_LENGTH } from "@agenteschat/client/lib/message-length";
 import { messagePath } from "@agenteschat/client/lib/message-links";
-import { appLabel, cardProposalIds, settingLineText } from "@agenteschat/client/lib/proposals";
+import { accessLines, appLabel, cardProposalIds, settingLineText } from "@agenteschat/client/lib/proposals";
 import { sealSecret, secretAad } from "@agenteschat/client/lib/secret-box";
 import {
   asksUsername,
@@ -143,7 +143,7 @@ export function SettingChange({ p }: { p: Proposal }) {
     );
   return (
     <span className="proposal-change proposal-change--apps">
-      {(p.access ?? []).map((l) => (
+      {accessLines(p.access).map((l) => (
         <Chip key={l.id} icon={l.on ? "plus" : "dash"}>
           {t(l.on ? "proposals.accessOn" : "proposals.accessOff", { app: appLabel(t, l) })}
         </Chip>
