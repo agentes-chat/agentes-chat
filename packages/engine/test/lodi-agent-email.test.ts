@@ -122,6 +122,9 @@ test("one agent's switch and who may write, at once, with Undo and Redo", async 
   await expect(undoAgentAction(deps(), f.owner.id, f.org.id, off)).rejects.toMatchObject({
     code: "action.changed_since",
   });
+  // Its receipt has one sentence: a second change in the call is refused, not left unsaid.
+  const both = await act(f.owner.id, "set_agent_email", { agent: at, on: true, writers: "anyone" });
+  expect(both).toMatchObject({ isError: true, content: expect.stringContaining("One change a call") });
   const wrong = await act(f.owner.id, "set_agent_email", { agent: at, list: ["everyone"] });
   expect(wrong.content).toContain("everyone");
   expect(await email()).toMatchObject({ writers: "list", writerRules: ["rui@example.com", "@shop.example"] });
@@ -134,10 +137,13 @@ test("the workspace's: Undo turns back only the agents it moved", async () => {
   const on = async () =>
     Object.fromEntries((await getWorkspaceEmail(f.db, f.owner.id, f.org.id)).agents.map((a) => [a.agentId, a.enabled]));
   const before = await on();
-  await act(f.owner.id, "set_workspace_email", { on: false, new_agents: false });
+  await act(f.owner.id, "set_workspace_email", { on: false });
   expect(Object.values(await on()).some(Boolean)).toBe(false);
   await undoAgentAction(deps(), f.owner.id, f.org.id, await receipt());
   expect(await on()).toEqual(before);
+  await act(f.owner.id, "set_workspace_email", { new_agents: false });
+  expect((await getWorkspaceEmail(f.db, f.owner.id, f.org.id)).newAgents).toBe(false);
+  await undoAgentAction(deps(), f.owner.id, f.org.id, await receipt());
   expect(before).toMatchObject({ [ada.id]: true, [bob.id]: false });
   expect((await getWorkspaceEmail(f.db, f.owner.id, f.org.id)).newAgents).toBe(true);
 });

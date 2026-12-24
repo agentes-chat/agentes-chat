@@ -23,6 +23,8 @@ import { AlreadySoError, agentRef, fromTo, list, pickOf, same, str, words } from
 
 const here = (orgId: string) => agentMailFor(orgId) !== null;
 const NONE_HERE = "Agents have no email of their own here.";
+/** A card and a receipt say one change: a second one in the same call would go unsaid. */
+const ONE_CHANGE = "One change a call:";
 
 /** An agent the person sees, by its @handle, or why not. */
 async function agentSeen(ctx: ToolContext, person: string, handle: string): Promise<Agent | string> {
@@ -49,7 +51,7 @@ const emailWords = (agent: string, { enabled, writers, writerRules }: AgentEmail
 
 const agentEmailAction: WorkspaceAction = {
   id: "set_agent_email",
-  does: "One agent's own email address (Email on its page): turn it on or off, and who may write to it: anyone, the team, or a list of addresses and @domains.",
+  does: "One agent's own email address (Email on its page): turn it on or off, or set who may write to it (anyone, the team, or a list of addresses and @domains). One of the two a call.",
   input: {
     type: "object",
     properties: {
@@ -79,6 +81,8 @@ const agentEmailAction: WorkspaceAction = {
     if (bad) return `Not an address or @domain: ${bad}`;
     const writers = input.writers ?? (given ? "list" : undefined);
     if (typeof input.on !== "boolean" && writers === undefined) return "Say what changes.";
+    if (typeof input.on === "boolean" && writers !== undefined)
+      return `${ONE_CHANGE} on or off, or who may write to it.`;
     if (given && writers !== "list") return "A list goes with writers: list.";
     const change = emailInput({ enabled: input.on, writers, ...(given ? { writerRules: given } : {}) });
     return { input: { agentId: agent.id, ...change }, words: emailWords(agent.name, change) };
@@ -112,7 +116,7 @@ const agentEmailAction: WorkspaceAction = {
 
 const workspaceEmailAction: WorkspaceAction = {
   id: "set_workspace_email",
-  does: "The agents' own email addresses, for the workspace: whether new agents get one that is on, and turning every agent's email (or several agents') on or off at once.",
+  does: "The agents' own email addresses, for the workspace: whether new agents get one that is on, or turning every agent's email (or several agents') on or off at once. One of the two a call.",
   input: {
     type: "object",
     properties: {
@@ -131,6 +135,7 @@ const workspaceEmailAction: WorkspaceAction = {
     const on = typeof input.on === "boolean" ? input.on : undefined;
     const newAgents = typeof input.new_agents === "boolean" ? input.new_agents : undefined;
     if (on === undefined && newAgents === undefined) return "Say what changes.";
+    if (on !== undefined && newAgents !== undefined) return `${ONE_CHANGE} the agents there are, or the ones to come.`;
     const named: Agent[] = [];
     for (const handle of list(input.agents)) {
       const agent = await agentSeen(ctx, person, handle);
