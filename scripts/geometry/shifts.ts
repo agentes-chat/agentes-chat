@@ -525,6 +525,9 @@ export async function openTab(
     // The check's own scripts have no address, and run every frame: a pause passes them by.
     await s("Debugger.setBlackboxPatterns", { patterns: [], skipAnonymous: true });
   };
+  // On from the start, though that could hide a hang that depends on timing: a page kept by a script takes
+  // `Debugger.enable` only once the script ends, so turned on in `stack` it read none (measured in CI, Chrome on Linux).
+  await debug();
   await s("Emulation.setDeviceMetricsOverride", {
     width: size.width,
     height: size.height,
@@ -628,11 +631,12 @@ export async function openTab(
     const stopped = new Promise<CallFrame[]>((ok) => {
       paused = ok;
     });
-    debug().catch(() => {});
     s("Debugger.pause").catch(() => {});
     const frames = await within(1000, stopped);
     // Lets the page go on, or takes back a pause no script came to.
-    s("Debugger.disable").catch(() => {});
+    s("Debugger.disable")
+      .then(debug)
+      .catch(() => {});
     if (!frames) return "no script of the page ran in 1 s";
     const places = frames.slice(0, 12).map((f) => placeOf(f, scripts.get(f.location.scriptId)));
     return `in the script ${(await Promise.all(places)).join(" < ")}`;
@@ -1021,7 +1025,6 @@ async function selfTest(browser: Browser) {
   } finally {
     await tab.close();
   }
-  console.error(`The end of Chrome's own log:\n${browser.stderr()}`);
   if (wrong.length) throw new Error(`Self-test: ${wrong.join(", ")}`);
 }
 

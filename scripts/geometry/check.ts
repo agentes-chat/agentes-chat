@@ -298,12 +298,16 @@ export async function launch(bin: string, profile: string, touch = false, wholeF
     url = log.match(/ws:\/\/\S+/)?.[0];
   }
   // Kept draining: a full stderr pipe would block Chrome mid-run (Linux runners log to it freely). Its last 40 lines
-  // stay, for a hang to print.
+  // stay, for a hang to print, less those of the desktop's message bus, which a runner has not and Chrome keeps trying.
   void (async () => {
     for (;;) {
       const { value, done } = await reader.read();
       if (done) return;
-      log = (log + decoder.decode(value, { stream: true })).split("\n").slice(-41).join("\n");
+      const lines = (log + decoder.decode(value, { stream: true })).split("\n");
+      log = lines
+        .filter((line) => !line.includes(":ERROR:dbus/"))
+        .slice(-41)
+        .join("\n");
     }
   })();
   const ws = new WebSocket(url);
