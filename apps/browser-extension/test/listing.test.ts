@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
 import { isLong, type Listed, listed } from "../src/listing";
 
-const list = (items: [label: string, holds?: string][]) => {
+const list = (items: [label: string, holds?: string, shows?: string][]) => {
   let next = 1;
   const controls = items.map(
-    ([label, holds = ""]): Listed => ({ ref: () => `e${next++}`, kind: "button", label, holds }),
+    ([label, holds = "", shows]): Listed => ({ ref: () => `e${next++}`, kind: "button", label, holds, shows }),
   );
   return [...listed(controls)].map(([, line]) => line);
 };
@@ -21,6 +21,18 @@ test("controls that count up take one line, with the ones that are on", () => {
     '16 button in a row, "Snare, step 1" to "Snare, step 16"',
     'e2 button "Clear"',
   ]);
+});
+
+test("what buttons show under other names is told, in a row too", () => {
+  const captions = ["Good morning", "and welcome"].map((words, i): [string, string, string] => {
+    return [`Edit caption ${i + 1}`, i ? "" : " pressed", `0:0${i} ${words}`];
+  });
+  expect(list(captions)).toEqual([
+    'e1 button "Edit caption 1" showing "0:00 Good morning" pressed',
+    'e2 button "Edit caption 2" showing "0:01 and welcome"',
+  ]);
+  const more = Array.from({ length: 6 }, (_, i): [string, string, string] => [`Slide ${i + 3}`, "", i ? "" : "Prices"]);
+  expect(list(more)).toEqual(['6 button in a row, "Slide 3" to "Slide 8", showing: 3 "Prices"']);
 });
 
 test("numbers that don't count up, a short row and fields with a value keep a line each", () => {

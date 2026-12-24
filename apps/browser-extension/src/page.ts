@@ -947,7 +947,8 @@ function* lines(seat: Seat, page: Look, controls: HTMLElement[]) {
       if (written(el)) seat.saw.set(el, { name: `${kind} ${label}`, holds });
       const one = holds && page.choice(el);
       const of = one ? `, one of ${JSON.stringify(one.name)}: ${one.all.join(" | ")}` : "";
-      yield { ref: () => tell(seat, page, el, place.by, place), kind, label, holds: holds + of, by: place.by };
+      const ref = () => tell(seat, page, el, place.by, place);
+      yield { ref, kind, label, holds: holds + of, by: place.by, shows: page.shows(el) };
     }
   }
   yield* listed(each());

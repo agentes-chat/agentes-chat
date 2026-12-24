@@ -16,7 +16,8 @@ const GROUPS = '[role="group"],[role="radiogroup"],fieldset';
 const TYPED = "text,search,email,url,tel,number,date,time,month,week,datetime-local".split(",");
 const INPUTS = new Set([...TYPED, "button", "submit", "checkbox", "radio", "range", "color"]);
 /** Whose text the list of controls already gives. A link stays in the text: it is often part of a sentence. */
-const NAMES = ",button,label,summary,[role=button],[role=tab],[role=menuitem],[role=option],[contenteditable]";
+const NAMES =
+  "button,label,summary,[role=button],[role=tab],[role=menuitem],[role=option],[role=combobox],[contenteditable]";
 const PRIVATE =
   /password|passcode|passwd|senha|captcha|one.?time|otp\b|\bpin\b|security.?code|verification.?code|codigo de (acesso|seguranca|verificacao)|card.?number|credit.?card|cartao|cvv|cvc|cc-number|cc-exp|cc-csc|authenticat|private.?key|api.?key|access.?token|recovery.?code|codigo de recuperacao|secret.?key|chave privada|seed.?phrase/i;
 
@@ -302,9 +303,17 @@ export function look(closed = false, under: Element[] = []) {
     for (const root of roots()) {
       if (text.length >= limit) break;
       const from = root instanceof Document ? (root.body ?? root.documentElement) : root;
-      text += `${text ? "\n" : ""}${plainText(from, limit - text.length, controls ? "" : NAMES)}`;
+      text += `${text ? "\n" : ""}${plainText(from, limit - text.length, controls ? "" : `,${NAMES}`)}`;
     }
     return text.trim();
+  }
+
+  /** What a button shows that its name doesn't say, as one called “Edit caption 3” with the words of that caption on it. */
+  function shows(el: HTMLElement): string {
+    if (!el.matches(NAMES) || el.isContentEditable || !given(el)) return "";
+    const words = (text: string | null): string[] => plain(text).match(/[\p{L}\p{N}]+/gu) ?? [];
+    const own = words(label(el));
+    return words(el.textContent).every((word) => own.includes(word)) ? "" : clean(plainText(el, 90)).slice(0, 80);
   }
 
   /** What an ordinary field holds now. A private one is never `usable`, so it never gets here. */
@@ -395,7 +404,7 @@ export function look(closed = false, under: Element[] = []) {
 
   return {
     ...{ visible, plainText, label, calls, sensitive, usable, controls, all, namesakes },
-    ...{ pageText, holds, group, choice, kind, part, around, place },
+    ...{ pageText, shows, holds, group, choice, kind, part, around, place },
   };
 }
 export type Look = ReturnType<typeof look>;
@@ -516,19 +525,21 @@ export function named(page: Look, action: BrowserAction, name: string): HTMLElem
   return [];
 }
 
-/** The same words first, else the ones that hold them. */
+/** The same words first, else the ones that hold them, else those that show them under another name. */
 function called(page: Look, action: BrowserAction, name: string, only?: (el: HTMLElement) => boolean): HTMLElement[] {
   const wanted = plain(name);
   const letters = loose(name);
   const partial: HTMLElement[] = [];
   const exact: HTMLElement[] = [];
+  const shown: HTMLElement[] = [];
   const may = (el: HTMLElement) =>
     (page.calls(el).includes(letters) || el.hasAttribute("aria-labelledby")) && fits(action, el) && (!only || only(el));
   for (const el of page.controls(may)) {
     if (isNamed(page, el, name)) exact.push(el);
     else if (plain(page.label(el)).includes(wanted)) partial.push(el);
+    else if (plain(page.shows(el)).includes(wanted)) shown.push(el);
   }
-  const all = exact.length ? exact : partial;
+  const all = exact.length ? exact : partial.length ? partial : shown;
   // A value goes in a field before it turns a switch that shares its name.
   const fields = action === "set" && all.length > 1 ? all.filter((el) => takes(el) !== "switch") : [];
   const found = fields.length ? fields : all;

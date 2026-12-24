@@ -7,12 +7,16 @@ export interface Listed {
   holds: string;
   /** Words it stands by, when others on the list have its name. */
   by?: string;
+  /** What it shows that its name doesn't say. */
+  shows?: string;
 }
 type Numbered = { kind: string; before: string; after: string; from: number; items: Listed[] };
 
 const ROW = 6;
-const written = ({ ref, kind, label, holds, by }: Listed) =>
-  [ref(), `${kind} ${JSON.stringify(label)}${by ? ` by ${JSON.stringify(by)}` : ""}${holds}`] as const;
+const written = ({ ref, kind, label, holds, by, shows }: Listed) => {
+  const more = [by && ` by ${JSON.stringify(by)}`, shows && ` showing ${JSON.stringify(shows)}`];
+  return [ref(), `${kind} ${JSON.stringify(label)}${more.filter(Boolean).join("")}${holds}`] as const;
+};
 
 function numbered(item: Listed): Numbered | null {
   // A value of its own is worth its line.
@@ -45,7 +49,9 @@ export function* listed(controls: Iterable<Listed>): Generator<[key: string, lin
       return `, ${state}: ${on.join(", ")}`;
     });
     const names = `${JSON.stringify(first.label)} to ${JSON.stringify(last.label)}`;
-    yield [names, `${items.length} ${kind} in a row, ${names}${marks.join("")}`];
+    const shown = items.flatMap(({ shows }, i) => (shows ? [`${from + i} ${JSON.stringify(shows)}`] : []));
+    const showing = shown.length ? `, showing: ${shown.join(", ")}` : "";
+    yield [names, `${items.length} ${kind} in a row, ${names}${marks.join("")}${showing}`];
   }
   for (const item of controls) {
     const one = numbered(item);
