@@ -337,6 +337,8 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
       }
       const details = seesAgentDetails(a, p.userId, viewer);
       const hub = deps.services?.cards.hub ?? undefined;
+      // How it works: the parts the app's page hides from whoever doesn't see its details (`agentDetailsGate`).
+      const ofDetails = <T>(read: () => Promise<T>) => (details ? orNull(read()) : null);
       const [
         access,
         scopes,
@@ -353,29 +355,30 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
         email,
         addresses,
       ] = await Promise.all([
-        orNull(getAgentAccess(deps.db, p.userId, p.orgId, id)),
-        orNull(agentScopesFor(deps.db, p.userId, p.orgId, id)),
-        orNull(listApprovalRules(deps.db, p.userId, p.orgId, id)),
+        ofDetails(() => getAgentAccess(deps.db, p.userId, p.orgId, id)),
+        ofDetails(() => agentScopesFor(deps.db, p.userId, p.orgId, id)),
+        ofDetails(() => listApprovalRules(deps.db, p.userId, p.orgId, id)),
         orNull(getAgentBrain({ db: deps.db }, p.userId, p.orgId, id, "mine")),
-        orNull(getAgentMail(deps.db, p.userId, p.orgId, id)),
-        orNull(agentSkillList(deps.db, p.userId, p.orgId, id)),
-        orNull(getAgentRepositories(deps.db, p.userId, p.orgId, id)),
-        orNull(getAgentMergeRepositories(deps.db, p.userId, p.orgId, id)),
-        orNull(getAgentBrowser(deps.db, hub, p.userId, p.orgId, id)),
+        ofDetails(() => getAgentMail(deps.db, p.userId, p.orgId, id)),
+        ofDetails(() => agentSkillList(deps.db, p.userId, p.orgId, id)),
+        ofDetails(() => getAgentRepositories(deps.db, p.userId, p.orgId, id)),
+        ofDetails(() => getAgentMergeRepositories(deps.db, p.userId, p.orgId, id)),
+        ofDetails(() => getAgentBrowser(deps.db, hub, p.userId, p.orgId, id)),
         orNull(listAgentGroups(deps.db, p.userId, p.orgId)),
-        orNull(listPlugins({ db: deps.db }, p.userId, p.orgId, id)),
-        orNull(listAgentSecrets(deps.db, p.userId, p.orgId, id)),
+        ofDetails(() => listPlugins({ db: deps.db }, p.userId, p.orgId, id)),
+        ofDetails(() => listAgentSecrets(deps.db, p.userId, p.orgId, id)),
         orNull(getAgentEmail(deps.db, p.userId, p.orgId, id)),
         agentEmails(deps.db, p.orgId, id),
       ]);
-      const memory = args.memory
-        ? page(
-            await listContextItems(deps.db, p.userId, p.orgId, { agentId: id, limit: 500 }),
-            args.cursor,
-            args.limit,
-            `memory:${id}`,
-          )
-        : null;
+      const memory =
+        args.memory && details
+          ? page(
+              await listContextItems(deps.db, p.userId, p.orgId, { agentId: id, limit: 500 }),
+              args.cursor,
+              args.limit,
+              `memory:${id}`,
+            )
+          : null;
       return {
         id: a.id,
         name: a.name,
