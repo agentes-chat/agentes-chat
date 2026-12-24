@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
+import { liveInput } from "../../../packages/engine/src/tools/live";
 import { browserFixture } from "../../server/test/browser-fixture";
 import { launch } from "./launch";
 
@@ -86,54 +87,42 @@ try {
     assert(shared.ok, `share: ${shared.issue}`);
   }
   const plans = [
-    [
-      { action: "fill", on: "Nome do produto", text: "Vaso Orla de cerâmica" },
-      { action: "fill", on: "Marca", text: "Aurora" },
-      { action: "select", on: "Categoria", text: "Casa" },
-    ],
-    [
-      { action: "fill", on: "Preço de venda", text: "189,90" },
-      { action: "fill", on: "Custo", text: "74,00" },
-      { action: "click", on: "Calcular margem" },
-    ],
-    [
-      { action: "fill", on: "Texto da descrição", text: "Feito à mão, com esmalte azul e base sem brilho." },
-      { action: "fill", on: "Resumo para o Google", text: "Vaso de cerâmica feito à mão." },
-    ],
-    [
-      { action: "fill", on: "Código", text: "VAS-014" },
-      { action: "fill", on: "Quantidade", text: "24" },
-      { action: "select", on: "Depósito", text: "Recife" },
-    ],
-    ["Azul", "Areia", "Grafite"].flatMap((text) => [
-      { action: "fill", on: "Nova cor", text },
-      { action: "click", on: "Adicionar cor" },
-      { action: "wait", text },
-    ]),
-    [
-      { action: "fill", on: "Peso em gramas", text: "850" },
-      { action: "fill", on: "Prazo em dias", text: "4" },
-      { action: "click", on: "Consultar frete" },
-      { action: "wait", text: "R$ 18,90" },
-    ],
+    "set Nome do produto = Vaso Orla de cerâmica\nset Marca = Aurora\nset Categoria = Casa",
+    "set Preço de venda = 189,90\nset Custo = 74,00\nclick Calcular margem",
+    "set Texto da descrição = Feito à mão, com esmalte azul e base sem brilho.\nset Resumo para o Google = Vaso de cerâmica feito à mão.",
+    "set Código = VAS-014\nset Quantidade = 24\nset Depósito = Recife",
+    ["Azul", "Areia", "Grafite"].map((c) => `set Nova cor = ${c}\nclick Adicionar cor\nwait ${c}`).join("\n"),
+    "set Peso em gramas = 850\nset Prazo em dias = 4\nclick Consultar frete\nwait R$ 18,90",
   ];
   type Said = { ms: number; content: string; isError?: boolean };
-  const ask = async (i: number, input: Record<string, unknown>): Promise<Said> => {
+  /** `pace`: the script comes a line at a time, that many ms apart, as a model writes it. */
+  const ask = async (i: number, script: string, pace = 0): Promise<Said> => {
     const from = performance.now();
-    const result = await agents[i]?.invoke(input);
-    if (result?.type !== "result") throw new Error(`agent ${i}: ${result?.type}`);
+    const agent = agents[i];
+    if (!agent) throw new Error(`no agent ${i}`);
+    const lines = script.split("\n");
+    const live = liveInput({ do: `${lines[0]}\n` });
+    const call = { toolUseId: crypto.randomUUID(), name: "personal_browser", input: live.input };
+    const asked = pace ? t.engine.tools.invoke({ ...agent.ctx, live }, call) : agent.invoke({ do: script });
+    for (let at = 2; pace && at <= lines.length; at++) {
+      await Bun.sleep(pace);
+      live.write({ do: `${lines.slice(0, at).join("\n")}\n` }, at < lines.length);
+    }
+    if (pace && lines.length < 2) live.write(live.input, false);
+    const result = await asked;
+    if (result.type !== "result") throw new Error(`agent ${i}: ${result.type}`);
     return { ms: Math.round(performance.now() - from), content: result.output.content, isError: result.output.isError };
   };
   const show = (name: string, { ms, content, isError }: Said) =>
     console.log(`${name}: ${ms} ms${isError ? " FAILED" : ""}\n${content.slice(0, 1400)}\n`);
-  const first = await ask(0, { action: "read" });
+  const first = await ask(0, "read");
   show("read", first);
   assert(!first.isError);
   const from = performance.now();
-  const all = await Promise.all(plans.map((steps, i) => ask(i, { steps })));
+  const all = await Promise.all(plans.map((script, i) => ask(i, script, 120)));
   const total = Math.round(performance.now() - from);
   for (const [i, said] of all.entries()) show(`agent ${i}`, said);
-  console.log(`SIX AGENTS, ${plans.flat().length} STEPS IN ONE TAB: ${total} ms`);
+  console.log(`SIX AGENTS, ${plans.join("\n").split("\n").length} STEPS IN ONE TAB: ${total} ms`);
   assert(all.every((r) => !r.isError));
   const values = await page.evaluate<Record<string, string>>(
     `Object.fromEntries([...document.querySelectorAll("input,select,textarea")].map(e=>[e.name,e.value]).concat([["text",document.querySelector(".editor").innerText],["variants",[...document.querySelectorAll("li")].map(l=>l.textContent).join()],["freight",document.querySelector("#freight").textContent]]))`,
@@ -159,88 +148,59 @@ try {
   });
   const order = await page.evaluate<[number, string][]>("window.edits");
   console.log("edits interleaved:", order.map(([, name]) => name).join(" "));
-  show("what another agent hears", await ask(0, { action: "read" }));
-  show("one click", await ask(1, { action: "click", on: "Publicar por R$ 4,90" }));
+  show("what another agent hears", await ask(0, "read"));
+  show("one click", await ask(1, "click Publicar por R$ 4,90"));
   await page.evaluate(
     `document.querySelector("main").insertAdjacentHTML("afterend","<table>"+Array.from({length:3000},(_,i)=>"<tr><td>Pedido "+i+"</td><td><a href='#"+i+"'>Cliente "+i+"</a></td><td><button>Ver "+i+"</button></td></tr>").join("")+"</table>")`,
   );
-  const heavy = await ask(1, { action: "read" });
+  const heavy = await ask(1, "read");
   console.log(`read of a page with 9,000 more cells: ${heavy.ms} ms, ${heavy.content.length} characters`);
-  const deep = await ask(1, { action: "click", on: "Ver 2100" });
+  const deep = await ask(1, "click Ver 2100");
   show("a click by name far down it", deep);
   // An editor: one selection for everybody, a grid of steps, two controls of one name and a menu over the page.
   await page.evaluate(`document.body.innerHTML = ${JSON.stringify(editor)}`);
   await page.addScriptTag({ content: editorScript });
-  const grid = await ask(2, { action: "read" });
+  const grid = await ask(2, "read");
   assert(grid.content.includes('32 button in a row, "Bumbo, passo 1" to "Bumbo, passo 32"'), grid.content);
+  // One field for all four: each selects its own clip, whose name comes a moment later and with no mark of it.
   const clips = ["Praia", "Ondas", "Farol", "Dunas"];
-  const renamed = await Promise.all(
-    clips.map((clip, i) =>
-      ask(i, {
-        alone: true,
-        steps: [
-          { action: "double_click", on: `Cena ${i + 1}` },
-          { action: "wait", text: `Editando cena ${i + 1}` },
-          { action: "fill", on: "Nome", text: clip },
-        ],
-      }),
-    ),
-  );
-  for (const [i, said] of renamed.entries()) assert(!said.isError, `alone ${i}: ${said.content}`);
-  const named = await page.evaluate("[...document.querySelectorAll('.clip')].map((c) => c.dataset.name).join()");
-  assert.equal(named, clips.join());
-  const unsaid = await ask(3, { action: "select", on: "Timbre", text: "Sino" });
+  const rename = (n: number, name: string) => `double Cena ${n}\nwait Editando cena ${n}\nset Nome = ${name}`;
+  const renamed = await Promise.all(clips.map((clip, i) => ask(i, rename(i + 1, clip))));
+  for (const [i, said] of renamed.entries()) assert(!said.isError, `clip ${i}: ${said.content}`);
+  const names = () => page.evaluate("[...document.querySelectorAll('.clip')].map((c) => c.dataset.name).join()");
+  assert.equal(await names(), clips.join());
+  console.log(`FOUR AGENTS, ONE SELECTION: ${Math.max(...renamed.map((r) => r.ms))} ms`);
+  const unsaid = await ask(3, "set Timbre = Sino");
   assert(grid.content.includes('select "Timbre" by "'), grid.content);
   assert(unsaid.isError && unsaid.content.includes("Melodia"), unsaid.content);
-  const chosen = await ask(3, { action: "select", on: "Timbre", in: "Melodia", text: "Sino" });
+  const chosen = await ask(3, "set Timbre @ Melodia = Sino");
   assert(!chosen.isError, chosen.content);
   assert.equal(
     await page.evaluate("[...document.querySelectorAll('select')].map((s) => s.value).join()"),
     "Piano,Sino",
   );
-  const part = await ask(3, { action: "read", on: "Timbre", in: "Baixo" });
+  const part = await ask(3, "read Timbre @ Baixo");
   assert(part.content.includes("Around “Timbre”"), part.content);
-  // What somebody else selected meanwhile is never written over: the field no longer holds what this agent saw.
-  await ask(0, {
-    steps: [{ action: "double_click", on: "Cena 1" }, { action: "wait", text: "Editando cena 1" }, { action: "read" }],
-  });
-  await ask(1, { action: "double_click", on: "Cena 3" });
-  const astray = await ask(0, { action: "fill", on: "Nome", text: "Enseada" });
-  assert(astray.isError && astray.content.includes("Farol") && astray.content.includes("again"), astray.content);
-  const right = await ask(0, {
-    alone: true,
-    steps: [
-      { action: "double_click", on: "Cena 1" },
-      { action: "wait", text: "Editando cena 1" },
-      { action: "fill", on: "Nome", text: "Enseada" },
-    ],
-  });
-  assert(!right.isError, right.content);
-  const kept = await page.evaluate("[...document.querySelectorAll('.clip')].map((c) => c.dataset.name).join()");
-  assert.equal(kept, "Enseada,Ondas,Farol,Dunas");
+  // What somebody else selected meanwhile is never written over: what this agent selected comes back first, or it hears.
+  await ask(0, "double Cena 1\nwait Editando cena 1\nread");
+  await ask(1, "double Cena 3");
+  const late = await ask(0, "set Nome = Enseada");
+  assert(late.isError ? late.content.includes("again") : (await names()) === "Enseada,Ondas,Farol,Dunas", late.content);
+  if (late.isError) assert(!(await ask(0, rename(1, "Enseada"))).isError);
+  assert.equal(await names(), "Enseada,Ondas,Farol,Dunas");
   // A menu one of them left open is closed for the next one's turn, and Escape alone closes it too.
-  assert(!(await ask(0, { action: "click", on: "Abrir menu" })).isError);
-  const past = await ask(1, { alone: true, steps: [{ action: "click", on: "Bumbo, passo 5" }] });
+  assert(!(await ask(0, "click Abrir menu")).isError);
+  const past = await ask(1, "click Bumbo, passo 5");
   assert(!past.isError, past.content);
-  await ask(0, { action: "click", on: "Abrir menu" });
-  const closed = await ask(0, {
-    steps: [
-      { action: "press", key: "Escape" },
-      { action: "click", on: "Bumbo, passo 9" },
-    ],
-  });
+  await ask(0, "click Abrir menu");
+  const closed = await ask(0, "press Escape\nclick Bumbo, passo 9");
   assert(!closed.isError, closed.content);
-  const steps = await ask(2, { action: "read" });
+  const steps = await ask(2, "read");
   assert(steps.content.includes("pressed: 5, 9"), steps.content);
-  const meant = await ask(0, {
-    steps: [
-      { action: "click", on: "Show the menu" },
-      { action: "click", on: "Copiar" },
-    ],
-  });
+  const meant = await ask(0, "click Show the menu\nclick Copiar");
   assert(!meant.isError && meant.content.includes("“Show the menu” is"), meant.content);
   console.log(`a control found by meaning: ${meant.ms} ms`);
-  await ask(0, { action: "press", key: "Escape" });
+  await ask(0, "press Escape");
   // Two of them go to open the same menu: it stays open for both. Whoever saw it open closes it with its click.
   await page.evaluate(
     `document.body.insertAdjacentHTML("beforeend", '<nav aria-busy="true"></nav><button aria-expanded="false">Nova faixa</button><p hidden>Pandeiro</p>');
@@ -248,7 +208,7 @@ try {
      more.onclick = () => { const open = more.ariaExpanded !== "true"; more.ariaExpanded = String(open); more.nextElementSibling.hidden = !open }`,
   );
   const menu = () => page.evaluate<string>("document.querySelector('[aria-expanded]').ariaExpanded");
-  const both = await Promise.all([0, 1].map((i) => ask(i, { action: "click", on: "Nova faixa" })));
+  const both = await Promise.all([0, 1].map((i) => ask(i, "click Nova faixa")));
   assert.equal(await menu(), "true");
   assert(
     both.some((said) => said.content.includes("open already")),
@@ -258,19 +218,19 @@ try {
   await page.evaluate(
     "{ const m = document.querySelector('[aria-expanded]'); m.setAttribute('aria-controls', 'more'); m.nextElementSibling.outerHTML = '<p id=\"more\"><button onclick=\"this.textContent += 1\">Pandeiro</button></p>' }",
   );
-  const picked = await ask(0, { steps: ["Nova faixa", "Pandeiro"].map((on) => ({ action: "click", on })) });
+  const picked = await ask(0, "click Nova faixa\nclick Pandeiro");
   assert(!picked.isError && (await menu()) === "true", picked.content);
   assert(picked.content.includes("open already"), picked.content);
-  await ask(0, { action: "click", on: "Nova faixa" });
+  await ask(0, "click Nova faixa");
   assert.equal(await menu(), "false");
   // It goes on with what it saw in a menu somebody closed, by name or by a handle whose control was drawn again.
-  const again = await ask(0, { action: "click", on: "Pandeiro1" });
+  const again = await ask(0, "click Pandeiro1");
   assert(!again.isError && (await menu()) === "true", again.content);
-  const list = await ask(0, { action: "read" });
+  const list = await ask(0, "read");
   const ref = /(e\d+) button "Pandeiro/.exec(list.content)?.[1];
   assert(ref, list.content);
   await page.evaluate("{ const p = document.querySelector('#more'); p.innerHTML = String(p.innerHTML) }");
-  const redrawn = await ask(0, { action: "click", ref });
+  const redrawn = await ask(0, `click ${ref}`);
   assert(!redrawn.isError, redrawn.content);
   // A list whose items each fill one panel: whoever selected an item writes in its panel, whatever the others select.
   await page.evaluate(
@@ -284,30 +244,27 @@ try {
        field.value = texts[key] ?? ""; field.oninput = () => { texts[key] = field.value };
        document.querySelector("#panel button").onclick = () => { texts[key] = field.value = "" } }`,
   );
-  const layer = (i: number, on: string) =>
-    ask(i, { alone: true, steps: [{ action: "click", on }, { action: "read" }] });
-  const sky = await layer(0, "Camada céu");
-  await layer(1, "Camada mar");
+  const sky = await ask(0, "click Camada céu\nread");
+  await ask(1, "click Camada mar\nread");
   const field = /(e\d+) text "Legenda"/.exec(sky.content)?.[1];
   assert(field, sky.content);
-  const wrote = await Promise.all([
-    ask(0, { action: "fill", ref: field, text: "Azul claro" }),
-    ask(1, { action: "fill", on: "Legenda", text: "Verde" }),
-  ]);
+  const wrote = await Promise.all([ask(0, `set ${field} = Azul claro`), ask(1, "set Legenda = Verde")]);
   assert(!wrote.some((said) => said.isError), wrote.map((said) => said.content).join());
   const texts = () => page.evaluate("JSON.stringify(window.texts)");
   assert.deepEqual(JSON.parse(String(await texts())), { "Camada céu": "Azul claro", "Camada mar": "Verde" });
   // Its own next choice is its own: the first item doesn't come back.
-  await ask(0, { action: "click", on: "Camada céu" });
-  const next = await ask(0, {
-    steps: [
-      { action: "click", on: "Camada mar" },
-      { action: "fill", on: "Legenda", text: "Verde escuro" },
-    ],
-  });
+  await ask(0, "click Camada céu");
+  const next = await ask(0, "click Camada mar\nset Legenda = Verde escuro");
   assert(!next.isError, next.content);
   assert.deepEqual(JSON.parse(String(await texts())), { "Camada céu": "Azul claro", "Camada mar": "Verde escuro" });
-  const heading = await ask(0, { action: "read", on: "Painel ·" });
+  // Both at work for long in that one panel, each on its own item: nothing of one lands in the other's.
+  const many = (key: string) =>
+    [`click Camada ${key}`, ...[1, 2, 3, 4].map((n) => `set Legenda = ${key} ${n}`)].join("\n");
+  const long = await Promise.all([ask(0, many("céu"), 100), ask(1, many("mar"), 100)]);
+  assert(!long.some((said) => said.isError), long.map((said) => said.content).join());
+  assert.deepEqual(JSON.parse(String(await texts())), { "Camada céu": "céu 4", "Camada mar": "mar 4" });
+  console.log(`TWO AGENTS, ONE PANEL, FIVE STEPS EACH: ${Math.max(...long.map((r) => r.ms))} ms`);
+  const heading = await ask(0, "read Painel ·");
   assert(!heading.isError && heading.content.includes("Around “Painel ·”"), heading.content);
   // A choice the page draws itself takes one step, as the browser's own does.
   await page.evaluate(
@@ -316,26 +273,18 @@ try {
        document.body.insertAdjacentHTML("beforeend", '<div role="listbox"><div role="option">Surgir</div><div role="option">Surgir de baixo</div></div>');
        for (const o of document.querySelectorAll("[role=option]")) o.onclick = () => { box.textContent = o.textContent; box.ariaExpanded = "false"; document.querySelector("[role=listbox]").remove() } }, 80) }`,
   );
-  const drawn = await ask(1, { action: "select", on: "Entrada", text: "Surgir" });
+  const drawn = await ask(1, "set Entrada = Surgir");
   assert(!drawn.isError, drawn.content);
   assert.equal(await page.evaluate("document.querySelector('[role=combobox]').textContent"), "Surgir");
   // A name that isn't there keeps nobody waiting, on a page that always says it is loading something too.
-  const missing = await ask(1, { action: "click", on: "Reco-reco" });
+  const missing = await ask(1, "click Reco-reco");
   assert(missing.isError && missing.ms < 3_500, `${missing.ms} ms`);
-  const row = await ask(2, { action: "click", on: "Bumbo, passo {20-23}" });
+  const row = await ask(2, "click Bumbo, passo {20-23}");
   assert(row.content.includes("“Bumbo, passo 20”, “Bumbo, passo 21”"), row.content);
   console.log("AN EDITOR WITH ONE SELECTION: ok");
-  const leave = await ask(0, { action: "navigate", url: `${new URL(url).origin}/outro` });
-  assert(leave.isError && leave.content.includes("is working in this tab"));
-  show(
-    "open another",
-    await ask(0, {
-      steps: [
-        { action: "open", url: `${new URL(url).origin}/outro` },
-        { action: "fill", on: "Marca", text: "Outra" },
-      ],
-    }),
-  );
+  const leave = await ask(0, `go ${new URL(url).origin}/outro`);
+  assert(leave.isError && leave.content.includes("is working in this tab"), leave.content);
+  show("open another", await ask(0, `open ${new URL(url).origin}/outro\nset Marca = Outra`));
 } finally {
   await ctx.close();
   await Promise.all([server.stop(true), site.stop(true)]);
