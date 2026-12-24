@@ -6,8 +6,9 @@ setupDom();
 import { localMeta, quoteExcerpt, replyOf } from "@agenteschat/client/lib/reply";
 import { installTitleTips, TITLE_TIP_ID, TITLE_TIP_OPEN_MS } from "@agenteschat/ui";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { objectUrls } from "@/components/artifacts/FileView";
-import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState, withChatPrefs } from "./fake-api";
+import { queryVisible } from "@/lib/activity-dom";
+import { objectUrls } from "@/lib/object-urls";
+import { ADA_ID, createFakeApi, ENG_ID, GENERAL_ID, ORG_ID, seedState, withChatPrefs } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
 afterEach(() => {
@@ -431,6 +432,59 @@ describe("attachments", () => {
       expect(tiles[1]?.textContent).toMatch(/notas\.txt\s*TXT\s·\s2\s?(byte|B)/);
       await act(async () => fireEvent.click(screen().getByRole("button", { name: "Remover foto.png" })));
       expect(revoked).toEqual(["blob:local-1"]);
+    } finally {
+      objectUrls.create = realCreate;
+      objectUrls.revoke = realRevoke;
+    }
+  });
+
+  test("files wait in their own conversation while another is open, and one still going up lands there", async () => {
+    const realCreate = objectUrls.create;
+    const realRevoke = objectUrls.revoke;
+    const revoked: string[] = [];
+    objectUrls.create = () => "blob:local-1";
+    objectUrls.revoke = (url) => {
+      revoked.push(url);
+    };
+    try {
+      const state = seedState();
+      const api = createFakeApi(state);
+      const upload = api.artifacts.upload;
+      let arrive = () => {};
+      const held = new Promise<void>((done) => {
+        arrive = done;
+      });
+      api.artifacts.upload = async (...args) => {
+        await held;
+        return upload(...args);
+      };
+      const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+      await settle(6);
+      const go = async (id: string, search = {}) => {
+        await act(async () => r.router.navigate({ to: `/org/${ORG_ID}/c/${id}`, search }));
+        await settle(6);
+      };
+      const shot = new File(["png"], "foto.png", { type: "image/png" });
+      await act(async () => fireEvent.paste(composer(), { clipboardData: { files: [shot] } }));
+      await settle(4);
+      const card = () => queryVisible(".ac-composer__file");
+      expect(card()?.dataset.status).toBe("uploading");
+      await go(GENERAL_ID);
+      expect(composer().getAttribute("aria-label")).toBe("Mensagem para #general");
+      expect(card() === null).toBe(true);
+      arrive();
+      await settle(4);
+      expect([card() === null, revoked]).toEqual([true, []]);
+      // A jump to one of its messages opens the conversation again, none of its last state kept.
+      await go(ENG_ID, { m: "m-1" });
+      expect(card()?.dataset.status).toBe("done");
+      expect(card()?.querySelector("img")?.getAttribute("src")).toBe("blob:local-1");
+      await act(async () => fireEvent.click(screen().getByRole("button", { name: "Enviar" })));
+      await settle(4);
+      const post = state.calls.find((c) => c.method === "chat.post");
+      expect(post?.args[1]).toBe(ENG_ID);
+      expect(post?.args[2]).toMatchObject({ attachments: [expect.any(String)] });
+      expect([card() === null, revoked]).toEqual([true, ["blob:local-1"]]);
     } finally {
       objectUrls.create = realCreate;
       objectUrls.revoke = realRevoke;
