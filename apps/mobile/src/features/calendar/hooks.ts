@@ -3,7 +3,7 @@ import type { CalItem } from "@agenteschat/client/lib/calendar";
 import { useCallback } from "react";
 import { Linking } from "react-native";
 import { useStartCall } from "../calls/entry";
-import { inCall, liveCallIn } from "../calls/logic";
+import { liveCallIn } from "../calls/logic";
 import { useCallsAvailable, useLiveCalls } from "../calls/queries";
 import { openLink } from "../links/open-link";
 import { useOrgId } from "../shared/hooks";
@@ -40,7 +40,7 @@ export function useWhoIsIn(enabled: boolean): (e: Held) => Actor[] {
       if (!live) return e.inCall ?? [];
       const call = liveCallIn(live, e.channelId);
       if (!call || call.meetingId) return [];
-      return call.participants.filter(inCall).map((p) => ({ type: p.kind, id: p.id }));
+      return call.participants.filter((p) => p.state === "in").map((p) => ({ type: p.kind, id: p.id }));
     },
     [live],
   );

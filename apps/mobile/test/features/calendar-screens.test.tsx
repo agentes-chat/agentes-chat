@@ -89,7 +89,10 @@ const bothIn = (state: FakeState) => {
     startedAt: ago(5),
     endedAt: null,
     endReason: null,
-    participants: [walter, joao].map(({ id }) => ({ kind: "person", id, state: "in" })),
+    participants: [
+      ...[walter, joao].map(({ id }) => ({ kind: "person", id, state: "in" })),
+      { kind: "agent", id: ADA_ID, state: "joining" },
+    ],
   } as never);
   return state;
 };
