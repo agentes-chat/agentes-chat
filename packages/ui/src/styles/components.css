@@ -2649,6 +2649,8 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   font-size: var(--text-xs);
   font-weight: 600;
   line-height: 16px;
+  /* Beside its icon, also over two lines in a column that ends on the right. */
+  text-align: start;
   white-space: nowrap;
   border-radius: 11px;
   background: var(--chip-fill);
