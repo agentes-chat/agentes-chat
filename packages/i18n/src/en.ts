@@ -4902,6 +4902,13 @@ export const en = {
     workspaceHelp: "Each agent follows this choice until someone changes its own on the agent's page.",
     ownAgents_one: "{{count}} agent has its own choice and won't change.",
     ownAgents_other: "{{count}} agents have their own choice and won't change.",
+    /**
+     * Said instead of a line that promises sensitive actions ask, when the level is "never" (`asksLine`): the
+     * workspace's, an agent's that follows it, an agent's own.
+     */
+    actsAlone: "Agents act without asking you first. Change it in Settings › General.",
+    actsAloneAgent: "{{name}} acts without asking you first. Change it in Settings › General.",
+    actsAloneOwn: "{{name}} acts without asking you first. Change it on the agent's page.",
   },
   /** Agent settings: what it may start that nobody asked for directly, and which agents it may call (ADR 0131). */
   brakes: {
@@ -7521,6 +7528,13 @@ export const en = {
         natural: "Natural",
         expressive: "Expressive",
       },
+      /** How fast the agent speaks in calls, beside its voice. */
+      pace: "Speaking pace",
+      paces: {
+        slower: "Slower",
+        normal: "Normal",
+        faster: "Faster",
+      },
     },
     /** Settings › Camera: the room the agent's camera shows in calls, picked from live previews. */
     camera: {
@@ -9016,6 +9030,9 @@ export const en = {
         titlePersonal: "Your apps",
         descPersonal:
           "The ones your agents would use come first. Reading never changes anything, and sending, deleting and paying ask for your approval.",
+        /** `desc` without what asks, at the "never" level, followed by `approvalsLevel.actsAlone`. */
+        read: "Reading never changes anything.",
+        readPersonal: "The ones your agents would use come first. Reading never changes anything.",
       },
       people: {
         todo: "Bring in the people you work with.",
@@ -10147,12 +10164,12 @@ export const en = {
     },
     github_actions_run: {
       label: "Run workflows",
-      description: "Start GitHub Actions workflows (may deploy). Always asks for approval.",
+      description: "Start GitHub Actions workflows (may deploy). Asks for approval unless the agent never asks.",
     },
     github_repo_admin: {
       label: "Manage repositories",
       description:
-        "Create repositories and protect their branches with rulesets. Deleting a repository and adding a ruleset always ask for approval.",
+        "Create repositories and protect their branches with rulesets. Deleting a repository and adding a ruleset ask for approval unless the agent never asks.",
     },
     github_discussions_read: {
       label: "Read discussions",
@@ -10318,7 +10335,7 @@ export const en = {
     meta_ads_ads_write: {
       label: "Manage ads",
       description:
-        "Create campaigns, ad sets and ads (always paused), edit and pause them. Turning one on and changing a budget always ask. Archiving and deleting ask.",
+        "Create campaigns, ad sets and ads (always paused), edit and pause them. Turning one on, changing a budget, archiving and deleting ask, unless the agent never asks.",
     },
     tiktok_videos_read: {
       label: "Read videos",
@@ -10586,9 +10603,11 @@ export const en = {
       intro: "Whoever takes it, a person or an agent, shows on the board with its progress.",
       criteriaFound_one: "{{count}} acceptance criterion",
       criteriaFound_other: "{{count}} acceptance criteria",
-      agentStarts: "{{name}} starts as soon as the task is created. Anything sensitive asks for your approval.",
+      /** Followed by `asks`, or by what says it acts without asking (`approvalsLevel.actsAlone*`). */
+      agentStarts: "{{name}} starts as soon as the task is created.",
       agentStartsAll:
-        "{{name}} starts as soon as the task is created, with the description, the criteria and the attachments. Anything sensitive asks for your approval.",
+        "{{name}} starts as soon as the task is created, with the description, the criteria and the attachments.",
+      asks: "Anything sensitive asks for your approval.",
       titleShort: "Task title",
       quickPlaceholder:
         "Describe what's needed. Paste screenshots, drop files. Lines starting with “-” become acceptance criteria.",
@@ -10729,8 +10748,6 @@ export const en = {
     },
   },
   routines: {
-    filters: "Filter routines",
-    agentFilter: "Agent",
     resume: "Resume",
     pause: "Pause",
     edit: "Edit",
@@ -10918,10 +10935,7 @@ export const en = {
       skipped: "didn't run",
     },
     search: "Search routines",
-    statusLabel: "Show",
     status: { all: "All", active: "Active", paused: "Paused", event: "On events" },
-    groupLive: "Live",
-    groupPaused: "Paused",
     noResults: "No routines match these filters.",
     emptyTitle: "Hand repeat work to your agents",
     empty: "A routine runs on its own at the set time and delivers where you ask.",
@@ -10948,7 +10962,6 @@ export const en = {
     pausedToast: "Routine paused. It won't run until you turn it back on.",
     resumedToast: "Routine resumed.",
     horizon: {
-      label: "Next hours",
       title: "Next {{count}} hours",
       lanes_one: "{{count}} scheduled routine",
       lanes_other: "{{count}} scheduled routines",
@@ -10960,13 +10973,11 @@ export const en = {
       agentRoutines_one: "{{count}} routine",
       agentRoutines_other: "{{count}} routines",
       andMore: "{{name}} and {{count}} more",
-      pick: "See {{name}}'s routines",
       restLater_one: "{{count}} more agent runs later",
       restLater_other: "{{count}} more agents run later",
       restIdle_one: "{{count}} with nothing in the next {{hours}} hours",
       restIdle_other: "{{count}} with nothing in the next {{hours}} hours",
       showAll: "Show all",
-      legend: { ok: "answered", silent: "nothing new", failed: "failed", next: "will run" },
     },
     panel: {
       label: "Details: {{name}}",
@@ -11018,7 +11029,7 @@ export const en = {
     /** The connected-app actions a routine's runs do without asking: the job its creator set it up for. */
     ownActions: {
       hint: "Every run does these in your connected apps without asking, and other ordinary changes too. Other sends, deletes, payments and invites ask a person first. If the agent always asks, everything asks. If it never asks, nothing does.",
-      none: "In connected apps it makes ordinary changes without asking, as in a chat. Deleting, sending, paying, inviting and what an admin set to ask need a person's approval first. To let it send on its own, tell the agent in the chat which actions it may do. If the agent always asks, everything asks.",
+      none: "In connected apps it makes ordinary changes without asking, as in a chat. Deleting, sending, paying, inviting and what an admin set to ask need a person's approval first. To let it send on its own, tell the agent in the chat which actions it may do. If the agent always asks, everything asks. If it never asks, nothing does.",
       /** The one line a screen shows, with `hint` (or `none`) behind its ⓘ. */
       hintShort: "Every run does these without asking.",
       noneShort: "It asks a person only before sending, paying or deleting for good.",
@@ -11448,7 +11459,6 @@ export const en = {
     },
     openInChat: "Open in the conversation",
     stop: "Stop",
-    stopName: "Stop {{name}}",
     stoppedToast: "Run stopped.",
     /** A run paused near its plan's or budget's limit (state `usage_paused`). */
     usagePause: {
@@ -12560,40 +12570,40 @@ export const en = {
   },
   calendar: {
     title: "Calendar",
+    timeRange: "{{from}} to {{to}}",
+    /** Where an event is held: a call in that channel. */
+    callIn: "Call in #{{channel}}",
+    /** What an item is, said to a screen reader: its icon says it to the eye. */
+    mark: { call: "Call", event: "Event", reminder: "Reminder", task: "Task due" },
+    /** How many are in a call on now; every language counts. */
+    inCall_one: "{{count}} in the call",
+    inCall_other: "{{count}} in the call",
+    /** Under a call on now: who is in it (`names` a list). */
+    whoIsIn_one: "{{names}} is in",
+    whoIsIn_other: "{{names}} are in",
+    nothing: "Nothing planned.",
+    /** The two-way switch in the page's header. */
+    half: "Calendar or routines",
+    people: "People",
+    agents: "Agents",
+    /** The switch that sends Lodi (`name`) into an outside meeting. */
+    joins: "{{name}} joins",
+    proposedBy: "Proposed by {{name}}",
     create: "Create",
-    dayRoutines: "Routines for the day",
-    todayRoutines: "Today’s routines",
     allRoutines: "View all routines",
     seeDayRoutines: "View all {{total}} for the day",
-    next30: "Next 30 days",
-    emptyDay: "Nothing scheduled for this day.",
-    prev: { day: "Previous day", week: "Previous week", month: "Previous month", agenda: "Previous period" },
-    next: { day: "Next day", week: "Next week", month: "Next month", agenda: "Next period" },
+    prev: { week: "Previous week", month: "Previous month" },
+    next: { week: "Next week", month: "Next month" },
     today: "Today",
     nav: "Move through the calendar",
     view: "View",
-    views: { day: "Day", week: "Week", month: "Month", agenda: "Agenda" },
-    businessDays: "Weekdays",
-    showPanel: "Show panel",
-    hidePanel: "Hide panel",
-    panel: "Calendar panel",
-    filters: "Filters",
+    views: { week: "Week", month: "Month", agenda: "Schedule" },
     filter: {
       person: "People",
       agent: "Agents",
-      reminder: "Reminders",
-      deadline: "Task due dates",
     },
-    upcoming: "Upcoming",
-    upcomingEmpty: "Nothing coming up.",
-    /** The side panel's list of whose items are in view, each with a box that shows or hides them. */
-    owners: "Agents and people",
-    showOwner: "Show {{name}}",
-    viewZone: "Calendar time zone",
     miniMonth: "Pick a day",
     new: "New event",
-    eventAria: "{{title}}, {{time}}",
-    allDayAria: "{{title}}, all day",
     deadline: "#{{number}} {{title}}",
     proposal: "Event proposal",
     proposes: "<0>{{name}}</0> suggests a time",
@@ -12615,27 +12625,15 @@ export const en = {
       decline: "Not going",
       accepted: "going",
       declined: "not going",
-      mine: {
-        needs_action: "You're invited to this event.",
-        accepted: "You're going.",
-        declined: "You're not going.",
-      },
     },
-    deadlineDetail: "The task is due.",
     reminderBy: "Set by {{name}}",
     /** Under a reminder's title in its details; the agent that posts it is the line above. */
-    reminderPosted: "Reminder · posts in {{target}}",
+    reminderPosted: "Posts in {{target}}",
     cancelReminder: "Cancel reminder",
     reminderCancelled: "Reminder cancelled",
     openIssue: "Open task",
-    /** An item's hover: its name, whose it is, when. */
-    runHint: "{{name}} · {{agent}} · {{time}}",
     upcomingMeta: "{{day}} · {{time}}",
-    emptyHint: "Nothing scheduled. Drag to create or press N",
-    agendaEmpty: "Events and reminders in the next 30 days show up here.",
-    agendaEmptyTitle: "A clear calendar for the next 30 days",
-    noResults: "Nothing with this filter.",
-    more: "+{{count}} more",
+    more: "{{count}} more",
     allDay: "All day",
     now: "Now",
     recurring: "Recurring event",
@@ -12655,7 +12653,6 @@ export const en = {
     },
     form: {
       title: "Title",
-      titlePlaceholder: "E.g. Sprint planning",
       editTitle: "Edit event",
       allDay: "All day",
       startDate: "Start date",
@@ -12673,11 +12670,11 @@ export const en = {
       addDescription: "Add description",
       participantsSearch: "Search people and agents",
       participantsEmpty: "Nobody by that name.",
+      callIn: "Call in a channel",
+      noCall: "Remove the call",
       location: "Location or link",
       locationPlaceholder: "Room, address or call link",
       description: "Description",
-      cancel: "Cancel",
-      create: "Create event",
       created: "Event created.",
       save: "Save",
     },
@@ -13505,6 +13502,10 @@ export const en = {
       "For people not on the list, he answers only the agent that asked, never them directly. Sensitive actions still need approval from the people who look after him.",
     consultableHint_female:
       "For people not on the list, she answers only the agent that asked, never them directly. Sensitive actions still need approval from the people who look after her.",
+    /** `consultableHint` for an agent at the "never" level, followed by `approvalsLevel.actsAlone*`. */
+    consultableHintAlone: "For people not on the list, he answers only the agent that asked, never them directly.",
+    consultableHintAlone_female:
+      "For people not on the list, she answers only the agent that asked, never them directly.",
     /** Under a narrowed audience: whether it holds for other agents too (`agentsReach`). */
     agents: {
       consulted: "This covers people only. Other agents can still consult {{name}} for anyone not on the list.",
@@ -16587,12 +16588,13 @@ export const en = {
     /** A per-agent permission: in the chosen repositories its merges need no approval card. */
     merge: {
       label: "Can merge without asking",
-      none: "No repositories chosen. Every merge asks for approval.",
+      none: "No repositories chosen. Every merge asks for approval, unless the agent never asks.",
       help: "In these repositories a merge runs with no approval card, goes in the audit and leaves a receipt in the conversation. An agent that always asks still asks.",
       /** The one line a screen shows, with `help` behind its ⓘ. */
       short: "In these repositories a merge runs with no approval card.",
       dialogTitle: "Where {{name}} merges without asking",
-      dialogDesc: "Only repositories {{name}} already uses. A merge anywhere else asks for approval.",
+      dialogDesc:
+        "Only repositories {{name}} already uses. A merge anywhere else asks for approval, unless {{name}} never asks.",
     },
     label: "Which repositories",
     all: "All repositories",
@@ -18794,7 +18796,7 @@ export const en = {
     rulesRead: "What it reads",
     rulesSend: "What it sends",
     toolsLead:
-      "What agents can do in {{name}}. Turn off what no agent should do, or ask for approval for drafts and organizing too. Sending, replying and forwarding always ask for approval in the chat, showing who it goes to and the text.",
+      "What agents can do in {{name}}. Turn off what no agent should do, or ask for approval for drafts and organizing too. Sending, replying and forwarding ask for approval in the chat, showing who it goes to and the text, unless the agent never asks.",
     /** The one line a screen shows, with `toolsLead` behind its ⓘ. */
     toolsShort: "Choose what agents do with this email.",
     group: {
@@ -18812,7 +18814,10 @@ export const en = {
       send: { name: "Send", text: "A new email." },
       reply: { name: "Reply", text: "Answers in the same conversation." },
       forward: { name: "Forward", text: "Forwards an email received." },
-      delete: { name: "Delete", text: "Each agent needs its own permission, and it still asks for approval." },
+      delete: {
+        name: "Delete",
+        text: "Each agent needs its own permission, and it asks for approval unless it never asks.",
+      },
     },
     whoLead: "Each agent's rules (folders, senders, who it sends to) are on the agent's page.",
     status: { pending: "Connecting", active: "Active", needs_reconnect: "Needs reconnecting" },
@@ -18844,7 +18849,7 @@ export const en = {
       title: "Email",
       none: "{{org}} hasn't connected any email yet.",
       canDelete: "Can delete email",
-      canDeleteHelp: "Even when on, every deletion asks for approval.",
+      canDeleteHelp: "Even when on, every deletion asks for approval, unless the agent never asks.",
       rules: "Rules",
       rulesOf: "Rules for {{address}}",
       rulesCount_one: "{{count}} rule",
@@ -18878,11 +18883,12 @@ export const en = {
       windowUnit: "days",
       windowHelp: "Empty = no time limit.",
       recipients: "Only send to",
-      recipientsHelp: "Addresses or @domain.com. Empty = anyone, always asking for approval.",
+      recipientsHelp: "Addresses or @domain.com. Empty = anyone, asking for approval unless the agent never asks.",
       cap: "Daily send limit",
       sendWithoutAsking: "Send without asking for approval",
       sendWithoutAskingHelp: "Only to the people in “Only send to”, up to the daily limit.",
-      sendWithoutAskingLocked: "Fill in “Only send to” first. Without that list, every send asks for approval.",
+      sendWithoutAskingLocked:
+        "Fill in “Only send to” first. Without that list, every send asks for approval, unless the agent never asks.",
       from: "Send as",
       fromHelp: "Automatic: replies go out from the address the email was sent to. New emails go out from {{address}}.",
       fromAuto: "Automatic",
@@ -19138,6 +19144,8 @@ export const en = {
       personNotMember:
         "{{personName}} isn't in this channel, and only its creator or an admin can add people. Ask one of them to add {{personName}} first.",
       personSelf: "You're in this call already.",
+      personMayNot: "{{name}} can't join calls in this workspace.",
+      guestInvite: "Only people in the direct conversation can bring others or change its agents.",
       notIn: "Join the call first to record it.",
       /** Refusals of Record. */
       recording: {
@@ -19147,6 +19155,7 @@ export const en = {
           "Recording needs file storage that takes direct uploads. An admin can change it in Settings, Storage.",
         storageFull: "There's no room left in this workspace's files for a recording. Free some space in the Drive.",
         off: "Call recording isn't turned on here.",
+        guest: "Only people in the direct conversation can record this call.",
       },
     },
     /** Sending Lodi to a meeting held elsewhere (Google Meet, Teams). */
@@ -20300,6 +20309,14 @@ export const en = {
       agentCount_other: "{{count}} agents",
       noAgents: "No agents",
     },
+    /** On an online computer's page: agents whose commands, tasks and browser don't start there at all. */
+    workFailed: {
+      title_one: "{{count}} agent can't run anything on {{computer}}",
+      title_other: "{{count}} agents can't run anything on {{computer}}",
+      next: "Their commands, tasks and browser don't start there. Restart the computer and, if it goes on, update agentes.chat on it.",
+      /** `{{error}}`: the computer's own words, for who takes care of it. */
+      said: "What it said: {{error}}",
+    },
     permission: {
       title: "Waiting for {{permission}} on {{computer}}",
       next: "Allow it in the agentes.chat app there.",
@@ -20575,6 +20592,8 @@ export const en = {
       wifi_asleep: "The iPhone didn't answer over Wi-Fi",
       tunnel_down: "The Wi-Fi link to the iPhone dropped",
       wifi_untrusted: "The iPhone doesn't trust this Mac",
+      /** A computer that is online, where agents' commands don't start. */
+      work_failed: "Agents can't run anything there",
       other: "It needs something on the device",
       /** An iPhone below iOS 17. */
       iosTooOld: "It runs iOS {{version}}, agents need iOS 17 or newer",
@@ -20606,6 +20625,7 @@ export const en = {
       wifi_asleep: "Wake and unlock the iPhone",
       tunnel_down: "Keep it near the Mac, or plug it in",
       wifi_untrusted: "Plug it in once and tap Trust",
+      work_failed: "Restart the computer",
       other: "See what it needs",
     },
     facts: {
@@ -23827,10 +23847,9 @@ export const en = {
       provider_back: "My AI is back.",
       confidential_removed: "Removed: confidential text is kept for {{days}} days.",
       brain_queued: "Still in line. I'll answer as soon as my turn comes.",
-      brain_interrupted: "{{brain}} stopped before finishing. Ask again to continue.",
-      brain_interrupted_timeout:
-        "{{brain}} ran past its time limit and stopped before finishing. Ask again to continue.",
-      brain_interrupted_computer: "The computer stopped {{brain}} before it finished. Ask again to continue.",
+      brain_interrupted: "{{brain}} stopped before finishing.",
+      brain_interrupted_timeout: "{{brain}} ran past its time limit and stopped before finishing.",
+      brain_interrupted_computer: "The computer stopped {{brain}} before it finished.",
       plan_limit_cut: "I stopped at the {{plan}} plan's limit. I'll pick up where I left off {{when}}, when it resets.",
       plan_limit_cut_unknown:
         "I stopped at the {{plan}} plan's limit. I'll pick up where I left off as soon as it resets.",
@@ -24013,7 +24032,7 @@ export const en = {
         updated: "Memory updated: {{text}}",
         remembered: "Memory updated: {{text}}",
       },
-      interrupted: "Interrupted by a server restart. Ask again to continue.",
+      interrupted: "Interrupted by a server restart.",
       step_limit: "I ran out of steps before finishing.",
       stuck: "I got stuck and stopped before finishing.",
     },
@@ -26635,7 +26654,8 @@ export const en = {
   agentPackage: {
     how: "Create an .agentes file",
     apps: "MCP connections",
-    grant: "This personal account gives {{agents}} read and write access. Sensitive actions still need approval.",
+    grant:
+      "This personal account gives {{agents}} read and write access. Sensitive actions need approval, unless an agent never asks.",
     access: "Review access",
     progress: "{{ready}} of {{total}}",
     showApps: "Show all {{total}} apps",
@@ -29343,6 +29363,14 @@ export const en = {
     inviteAgents: "Agents",
     /** Under a person who isn't in the channel: inviting them adds them to it. */
     inviteJoins: "Not in this channel yet",
+    /** Under a person outside a direct conversation in its call's invite list: inviting them is to this call alone. */
+    inviteGuest: "Not in this conversation, joins the call only",
+    /** The call's name for a guest: someone in a direct call who isn't in its conversation, so never named to them. */
+    guestName: "Direct call",
+    /** Under a guest's name, for everyone in the call. */
+    guestMark: "Not in this conversation",
+    /** All a guest's chat panel holds: where the chat and what is said here stay. */
+    guestChat: "This chat, the transcript and any recording stay in the direct conversation.",
     /** Under someone in the invite list who can't be picked: they are in this call now. */
     inviteIn: "Already in the call",
     /** A person's tile while the call rings them. */
@@ -29514,8 +29542,6 @@ export const en = {
       /** What pressing the chip opens, for a screen reader, after the chip's own words. */
       details: "{{status}}. Why {{name}} isn't answering",
     },
-    /** An agent waiting for its voice to start: never "full" or "unavailable". */
-    joiningSoon: "{{name}} will join in a moment",
     /** The muted mark's tooltip, when the workspace's voice time for the month is used up. */
     capped:
       "Voice time for this month is used up. {{name}} still listens, takes notes and answers in the chat. Voice comes back on {{date}}.",
@@ -29554,6 +29580,8 @@ export const en = {
     ended: {
       idle: "The call ended after 5 quiet minutes.",
       ended: "The call ended.",
+      /** A direct call rang and nobody answered: who was called, a person or an agent. */
+      noAnswer: "{{name}} didn't pick up",
       left: "You left the call.",
       /** This device's seat went to the same person's newer device (one device per person in a call). */
       moved: "You joined this call on another device.",
@@ -29601,6 +29629,9 @@ export const en = {
       noAi: "I have no AI to work with right now, so I can't do this yet. The chat shows what's missing.",
       /** Another person's ask in the same call is under way: this one starts when that ends. */
       inTurn: "I'm finishing something else first. I'll do this right after.",
+      /** Someone who can't read this conversation hears the call: the answer, or its question, isn't said to them. */
+      inChat: "The answer is in the chat.",
+      askInChat: "I left a question in the chat.",
       /**
        * Its work can't go on for now, and goes on by itself later. {{when}}: "at 3:00 PM", "Friday at 3:00 PM", "on
        * January 1", "in 2 hours".

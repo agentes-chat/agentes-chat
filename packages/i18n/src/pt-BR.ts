@@ -4631,6 +4631,9 @@ export const ptBR = {
     workspaceHelp: "Cada agente segue esta escolha até alguém mudar a dele na página do agente.",
     ownAgents_one: "{{count}} agente tem a própria escolha e não muda.",
     ownAgents_other: "{{count}} agentes têm a própria escolha e não mudam.",
+    actsAlone: "Os agentes agem sem pedir sua aprovação. Mude isso em Configurações › Geral.",
+    actsAloneAgent: "{{name}} age sem pedir sua aprovação. Mude isso em Configurações › Geral.",
+    actsAloneOwn: "{{name}} age sem pedir sua aprovação. Mude isso na página do agente.",
   },
   /** Configurações do agente: o que ele pode começar sem ninguém pedir diretamente, e quais agentes pode chamar (ADR 0131). */
   brakes: {
@@ -7173,6 +7176,12 @@ export const ptBR = {
         natural: "Natural",
         expressive: "Expressiva",
       },
+      pace: "Ritmo da fala",
+      paces: {
+        slower: "Mais devagar",
+        normal: "Normal",
+        faster: "Mais rápido",
+      },
     },
     camera: {
       title: "Câmera",
@@ -8654,6 +8663,8 @@ export const ptBR = {
         titlePersonal: "Os seus apps",
         descPersonal:
           "Os que os seus agentes usariam vêm primeiro. Ler nunca muda nada, e enviar, apagar e pagar pedem a sua aprovação.",
+        read: "Ler nunca muda nada.",
+        readPersonal: "Os que os seus agentes usariam vêm primeiro. Ler nunca muda nada.",
       },
       people: {
         todo: "Chame quem trabalha com você.",
@@ -9810,12 +9821,13 @@ export const ptBR = {
     },
     github_actions_run: {
       label: "Rodar workflows",
-      description: "Iniciar workflows do GitHub Actions (pode fazer deploy). Sempre pede aprovação.",
+      description:
+        "Iniciar workflows do GitHub Actions (pode fazer deploy). Pede aprovação a não ser que o agente nunca pergunte.",
     },
     github_repo_admin: {
       label: "Gerenciar repositórios",
       description:
-        "Criar repositórios e proteger as branches com conjuntos de regras. Apagar um repositório e criar um conjunto de regras sempre pedem aprovação.",
+        "Criar repositórios e proteger as branches com conjuntos de regras. Apagar um repositório e criar um conjunto de regras pedem aprovação a não ser que o agente nunca pergunte.",
     },
     github_discussions_read: {
       label: "Ler discussões",
@@ -9981,7 +9993,7 @@ export const ptBR = {
     meta_ads_ads_write: {
       label: "Gerenciar anúncios",
       description:
-        "Criar campanhas, conjuntos de anúncios e anúncios (sempre pausados), editar e pausar. Ativar e mudar um orçamento sempre pedem aprovação. Arquivar e apagar pedem.",
+        "Criar campanhas, conjuntos de anúncios e anúncios (sempre pausados), editar e pausar. Ativar, mudar um orçamento, arquivar e apagar pedem aprovação, a não ser que o agente nunca pergunte.",
     },
     tiktok_videos_read: {
       label: "Ler vídeos",
@@ -10249,12 +10261,12 @@ export const ptBR = {
       intro: "Quem pegar, pessoa ou agente, aparece no quadro com o progresso.",
       criteriaFound_one: "{{count}} critério de aceite",
       criteriaFound_other: "{{count}} critérios de aceite",
-      agentStarts: "O {{name}} começa assim que a tarefa for criada. O que for sensível pede sua aprovação.",
-      agentStarts_female: "A {{name}} começa assim que a tarefa for criada. O que for sensível pede sua aprovação.",
-      agentStartsAll:
-        "O {{name}} começa assim que a tarefa for criada, com a descrição, os critérios e os anexos. O que for sensível pede sua aprovação.",
+      agentStarts: "O {{name}} começa assim que a tarefa for criada.",
+      agentStarts_female: "A {{name}} começa assim que a tarefa for criada.",
+      agentStartsAll: "O {{name}} começa assim que a tarefa for criada, com a descrição, os critérios e os anexos.",
       agentStartsAll_female:
-        "A {{name}} começa assim que a tarefa for criada, com a descrição, os critérios e os anexos. O que for sensível pede sua aprovação.",
+        "A {{name}} começa assim que a tarefa for criada, com a descrição, os critérios e os anexos.",
+      asks: "O que for sensível pede sua aprovação.",
       titleShort: "Título da tarefa",
       quickPlaceholder:
         "Descreva o que precisa. Cole prints, arraste arquivos. Linhas começando com “-” viram critérios de aceite.",
@@ -10394,8 +10406,6 @@ export const ptBR = {
     },
   },
   routines: {
-    filters: "Filtrar rotinas",
-    agentFilter: "Agente",
     resume: "Retomar",
     pause: "Pausar",
     edit: "Editar",
@@ -10578,10 +10588,7 @@ export const ptBR = {
       skipped: "não rodou",
     },
     search: "Buscar rotinas",
-    statusLabel: "Mostrar",
     status: { all: "Todas", active: "Ativas", paused: "Pausadas", event: "Por evento" },
-    groupLive: "No ar",
-    groupPaused: "Pausadas",
     noResults: "Nenhuma rotina com esses filtros.",
     emptyTitle: "Deixe o trabalho repetido com os agentes",
     empty: "Uma rotina roda sozinha na hora marcada e entrega o resultado onde você pedir.",
@@ -10608,7 +10615,6 @@ export const ptBR = {
     pausedToast: "Rotina pausada. Ela não roda até você ligar de novo.",
     resumedToast: "Rotina retomada.",
     horizon: {
-      label: "Próximas horas",
       title: "Próximas {{count}} horas",
       lanes_one: "{{count}} rotina agendada",
       lanes_other: "{{count}} rotinas agendadas",
@@ -10620,13 +10626,11 @@ export const ptBR = {
       agentRoutines_one: "{{count}} rotina",
       agentRoutines_other: "{{count}} rotinas",
       andMore: "{{name}} e mais {{count}}",
-      pick: "Ver as rotinas de {{name}}",
       restLater_one: "mais {{count}} agente roda depois",
       restLater_other: "mais {{count}} agentes rodam depois",
       restIdle_one: "{{count}} sem nada nas próximas {{hours}} horas",
       restIdle_other: "{{count}} sem nada nas próximas {{hours}} horas",
       showAll: "Mostrar todos",
-      legend: { ok: "respondeu", silent: "nada novo", failed: "falhou", next: "vai rodar" },
     },
     panel: {
       label: "Detalhes: {{name}}",
@@ -10677,7 +10681,7 @@ export const ptBR = {
     },
     ownActions: {
       hint: "Cada execução faz isso nos seus apps conectados sem pedir, e as outras mudanças comuns também. Outros envios, exclusões, pagamentos e convites pedem aprovação antes. Se o agente sempre pergunta, tudo pede aprovação. Se nunca pergunta, nada pede.",
-      none: "Nos apps conectados, ela faz as mudanças comuns sem pedir, como numa conversa. Apagar, enviar, pagar, convidar e o que um admin marcou para perguntar pedem aprovação antes. Para ela enviar sozinha, diga ao agente no chat quais ações pode fazer. Se o agente sempre pergunta, tudo pede aprovação.",
+      none: "Nos apps conectados, ela faz as mudanças comuns sem pedir, como numa conversa. Apagar, enviar, pagar, convidar e o que um admin marcou para perguntar pedem aprovação antes. Para ela enviar sozinha, diga ao agente no chat quais ações pode fazer. Se o agente sempre pergunta, tudo pede aprovação. Se nunca pergunta, nada pede.",
       /** The one line a screen shows, with `hint` (or `none`) behind its ⓘ. */
       hintShort: "Cada execução faz isso sem pedir.",
       noneShort: "Só pede aprovação antes de enviar, pagar ou apagar de vez.",
@@ -11113,7 +11117,6 @@ export const ptBR = {
     },
     openInChat: "Abrir na conversa",
     stop: "Parar",
-    stopName: "Parar {{name}}",
     stoppedToast: "Execução parada.",
     /** A run paused near its plan's or budget's limit (state `usage_paused`). */
     usagePause: {
@@ -12211,40 +12214,40 @@ export const ptBR = {
   },
   calendar: {
     title: "Calendário",
+    timeRange: "{{from}} às {{to}}",
+    /** Where an event is held: a call in that channel. */
+    callIn: "Chamada em #{{channel}}",
+    /** What an item is, said to a screen reader: its icon says it to the eye. */
+    mark: { call: "Chamada", event: "Evento", reminder: "Lembrete", task: "Prazo de tarefa" },
+    /** How many are in a call on now; every language counts. */
+    inCall_one: "{{count}} na chamada",
+    inCall_other: "{{count}} na chamada",
+    /** Under a call on now: who is in it (`names` a list). */
+    whoIsIn_one: "{{names}} está na chamada",
+    whoIsIn_other: "{{names}} estão na chamada",
+    nothing: "Nada marcado.",
+    /** The two-way switch in the page's header. */
+    half: "Calendário ou rotinas",
+    people: "Pessoas",
+    agents: "Agentes",
+    /** The switch that sends Lodi (`name`) into an outside meeting. */
+    joins: "{{name}} entra",
+    proposedBy: "Proposta de {{name}}",
     create: "Criar",
-    dayRoutines: "Rotinas do dia",
-    todayRoutines: "Rotinas de hoje",
     allRoutines: "Ver todas as rotinas",
     seeDayRoutines: "Ver as {{total}} do dia",
-    next30: "Próximos 30 dias",
-    emptyDay: "Nada marcado para este dia.",
-    prev: { day: "Dia anterior", week: "Semana anterior", month: "Mês anterior", agenda: "Período anterior" },
-    next: { day: "Próximo dia", week: "Próxima semana", month: "Próximo mês", agenda: "Próximo período" },
+    prev: { week: "Semana anterior", month: "Mês anterior" },
+    next: { week: "Próxima semana", month: "Próximo mês" },
     today: "Hoje",
     nav: "Navegar no calendário",
     view: "Visualização",
-    views: { day: "Dia", week: "Semana", month: "Mês", agenda: "Agenda" },
-    businessDays: "Dias úteis",
-    showPanel: "Mostrar painel",
-    hidePanel: "Esconder painel",
-    panel: "Painel do calendário",
-    filters: "Filtros",
+    views: { week: "Semana", month: "Mês", agenda: "Agenda" },
     filter: {
       person: "Pessoas",
       agent: "Agentes",
-      reminder: "Lembretes",
-      deadline: "Prazos de tarefas",
     },
-    upcoming: "Próximos",
-    upcomingEmpty: "Nada marcado pela frente.",
-    /** The side panel's list of whose items are in view, each with a box that shows or hides them. */
-    owners: "Agentes e pessoas",
-    showOwner: "Mostrar {{name}}",
-    viewZone: "Fuso do calendário",
     miniMonth: "Escolher dia",
     new: "Novo evento",
-    eventAria: "{{title}}, {{time}}",
-    allDayAria: "{{title}}, dia todo",
     deadline: "#{{number}} {{title}}",
     proposal: "Proposta de evento",
     proposes: "<0>{{name}}</0> propõe um horário",
@@ -12266,27 +12269,15 @@ export const ptBR = {
       decline: "Não vou",
       accepted: "vai",
       declined: "não vai",
-      mine: {
-        needs_action: "Você está entre os convidados deste evento.",
-        accepted: "Você vai.",
-        declined: "Você não vai.",
-      },
     },
-    deadlineDetail: "Prazo da tarefa.",
     reminderBy: "Criado por {{name}}",
     /** Under a reminder's title in its details; the agent that posts it is the line above. */
-    reminderPosted: "Lembrete · postado em {{target}}",
+    reminderPosted: "Postado em {{target}}",
     cancelReminder: "Cancelar lembrete",
     reminderCancelled: "Lembrete cancelado",
     openIssue: "Abrir tarefa",
-    /** An item's hover: its name, whose it is, when. */
-    runHint: "{{name}} · {{agent}} · {{time}}",
     upcomingMeta: "{{day}} · {{time}}",
-    emptyHint: "Nada marcado. Arraste para criar ou aperte N",
-    agendaEmpty: "Eventos e lembretes dos próximos 30 dias aparecem aqui.",
-    agendaEmptyTitle: "Agenda livre nos próximos 30 dias",
-    noResults: "Nada com esse filtro.",
-    more: "+{{count}} mais",
+    more: "Mais {{count}}",
     allDay: "Dia todo",
     now: "Agora",
     recurring: "Evento recorrente",
@@ -12306,7 +12297,6 @@ export const ptBR = {
     },
     form: {
       title: "Título",
-      titlePlaceholder: "Ex.: Planejamento da sprint",
       editTitle: "Editar evento",
       allDay: "Dia todo",
       startDate: "Data de início",
@@ -12324,11 +12314,11 @@ export const ptBR = {
       addDescription: "Adicionar descrição",
       participantsSearch: "Buscar pessoas e agentes",
       participantsEmpty: "Ninguém com esse nome.",
+      callIn: "Chamada em um canal",
+      noCall: "Tirar a chamada",
       location: "Local ou link",
       locationPlaceholder: "Sala, endereço ou link da chamada",
       description: "Descrição",
-      cancel: "Cancelar",
-      create: "Criar evento",
       created: "Evento criado.",
       save: "Salvar",
     },
@@ -13164,6 +13154,10 @@ export const ptBR = {
       "Para quem não está na lista, ele responde só ao agente que perguntou, nunca direto à pessoa. Ações sensíveis continuam pedindo aprovação de quem cuida dele.",
     consultableHint_female:
       "Para quem não está na lista, ela responde só ao agente que perguntou, nunca direto à pessoa. Ações sensíveis continuam pedindo aprovação de quem cuida dela.",
+    consultableHintAlone:
+      "Para quem não está na lista, ele responde só ao agente que perguntou, nunca direto à pessoa.",
+    consultableHintAlone_female:
+      "Para quem não está na lista, ela responde só ao agente que perguntou, nunca direto à pessoa.",
     agents: {
       consulted: "Vale só para pessoas. Outros agentes ainda podem consultar o {{name}} por quem não está na lista.",
       consulted_female:
@@ -16212,12 +16206,13 @@ export const ptBR = {
   repos: {
     merge: {
       label: "Pode fazer merge sem perguntar",
-      none: "Nenhum repositório escolhido. Todo merge pede aprovação.",
+      none: "Nenhum repositório escolhido. Todo merge pede aprovação, a não ser que o agente nunca pergunte.",
       help: "Nestes repositórios o merge roda sem cartão de aprovação, entra na auditoria e deixa um recibo na conversa. Um agente que sempre pergunta continua pedindo.",
       /** The one line a screen shows, with `help` behind its ⓘ. */
       short: "Nestes repositórios o merge roda sem cartão de aprovação.",
       dialogTitle: "Onde {{name}} faz merge sem perguntar",
-      dialogDesc: "Só repositórios que {{name}} já usa. Um merge em qualquer outro lugar pede aprovação.",
+      dialogDesc:
+        "Só repositórios que {{name}} já usa. Um merge em qualquer outro lugar pede aprovação, a não ser que {{name}} nunca pergunte.",
     },
     label: "Em quais repositórios",
     all: "Todos os repositórios",
@@ -18361,7 +18356,7 @@ export const ptBR = {
     rulesRead: "O que lê",
     rulesSend: "O que envia",
     toolsLead:
-      "O que os agentes podem fazer em {{name}}. Desligue o que nenhum agente deve fazer, ou peça aprovação também para rascunhos e para organizar. Enviar, responder e encaminhar sempre pedem aprovação no chat, mostrando para quem vai e o texto.",
+      "O que os agentes podem fazer em {{name}}. Desligue o que nenhum agente deve fazer, ou peça aprovação também para rascunhos e para organizar. Enviar, responder e encaminhar pedem aprovação no chat, mostrando para quem vai e o texto, a não ser que o agente nunca pergunte.",
     /** The one line a screen shows, with `toolsLead` behind its ⓘ. */
     toolsShort: "Escolha o que os agentes fazem com este email.",
     group: {
@@ -18379,7 +18374,10 @@ export const ptBR = {
       send: { name: "Enviar", text: "Um email novo." },
       reply: { name: "Responder", text: "Responde na mesma conversa." },
       forward: { name: "Encaminhar", text: "Encaminha um email recebido." },
-      delete: { name: "Apagar", text: "Cada agente precisa de permissão própria, e mesmo assim pede aprovação." },
+      delete: {
+        name: "Apagar",
+        text: "Cada agente precisa de permissão própria, e pede aprovação a não ser que nunca pergunte.",
+      },
     },
     whoLead: "As regras de cada agente (pastas, remetentes, para quem envia) ficam na página do agente.",
     status: { pending: "Conectando", active: "Ativo", needs_reconnect: "Precisa reconectar" },
@@ -18411,7 +18409,7 @@ export const ptBR = {
       title: "Email",
       none: "A {{org}} ainda não conectou nenhum email.",
       canDelete: "Pode apagar emails",
-      canDeleteHelp: "Mesmo ligado, cada exclusão pede aprovação.",
+      canDeleteHelp: "Mesmo ligado, cada exclusão pede aprovação, a não ser que o agente nunca pergunte.",
       rules: "Regras",
       rulesOf: "Regras de {{address}}",
       rulesCount_one: "{{count}} regra",
@@ -18445,11 +18443,13 @@ export const ptBR = {
       windowUnit: "dias",
       windowHelp: "Vazio = sem limite de tempo.",
       recipients: "Só enviar para",
-      recipientsHelp: "Endereços ou @dominio.com. Vazio = qualquer pessoa, sempre pedindo aprovação.",
+      recipientsHelp:
+        "Endereços ou @dominio.com. Vazio = qualquer pessoa, pedindo aprovação a não ser que o agente nunca pergunte.",
       cap: "Limite de envios por dia",
       sendWithoutAsking: "Enviar sem pedir aprovação",
       sendWithoutAskingHelp: "Só para quem está em “Só enviar para”, até o limite do dia.",
-      sendWithoutAskingLocked: "Preencha “Só enviar para” antes. Sem essa lista, todo envio pede aprovação.",
+      sendWithoutAskingLocked:
+        "Preencha “Só enviar para” antes. Sem essa lista, todo envio pede aprovação, a não ser que o agente nunca pergunte.",
       from: "Enviar como",
       fromHelp: "Automático: as respostas saem pelo endereço que recebeu o email. Emails novos saem de {{address}}.",
       fromAuto: "Automático",
@@ -18712,6 +18712,8 @@ export const ptBR = {
       personNotMember:
         "{{personName}} não está neste canal, e só quem o criou ou um admin pode adicionar pessoas. Peça para um deles adicionar {{personName}} antes.",
       personSelf: "Você já está nesta chamada.",
+      personMayNot: "{{name}} não pode entrar em chamadas neste espaço.",
+      guestInvite: "Só quem está na conversa direta pode chamar outras pessoas ou mudar os agentes.",
       notIn: "Entre na chamada antes para gravá-la.",
       recording: {
         forbidden: "Seu cargo não pode gravar chamadas. Um admin pode permitir em Cargos.",
@@ -18720,6 +18722,7 @@ export const ptBR = {
           "Gravar precisa de um armazenamento de arquivos que aceite envio direto. Um admin pode mudar em Configurações, Armazenamento.",
         storageFull: "Não há mais espaço nos arquivos deste workspace para uma gravação. Libere espaço no Drive.",
         off: "A gravação de chamadas não está ligada aqui.",
+        guest: "Só quem está na conversa direta pode gravar esta chamada.",
       },
     },
     surface: {
@@ -19768,6 +19771,12 @@ export const ptBR = {
       agentCount_other: "{{count}} agentes",
       noAgents: "Nenhum agente",
     },
+    workFailed: {
+      title_one: "{{count}} agente não consegue rodar nada em {{computer}}",
+      title_other: "{{count}} agentes não conseguem rodar nada em {{computer}}",
+      next: "Comandos, tarefas e o navegador não abrem lá. Reinicie o computador e, se continuar, atualize o agentes.chat nele.",
+      said: "O que ele disse: {{error}}",
+    },
     permission: {
       title: "Aguardando {{permission}} em {{computer}}",
       next: "Permita no app agentes.chat nesse computador.",
@@ -20016,6 +20025,7 @@ export const ptBR = {
       wifi_asleep: "O iPhone não respondeu pelo Wi-Fi",
       tunnel_down: "A ligação pelo Wi-Fi com o iPhone caiu",
       wifi_untrusted: "O iPhone não confia neste Mac",
+      work_failed: "Os agentes não conseguem rodar nada lá",
       other: "Ele precisa de algo no dispositivo",
       iosTooOld: "Ele usa o iOS {{version}}, os agentes precisam do iOS 17 ou mais novo",
     },
@@ -20045,6 +20055,7 @@ export const ptBR = {
       wifi_asleep: "Acorde e desbloqueie o iPhone",
       tunnel_down: "Deixe perto do Mac ou conecte o cabo",
       wifi_untrusted: "Conecte uma vez e toque em Confiar",
+      work_failed: "Reinicie o computador",
       other: "Veja do que ele precisa",
     },
     facts: {
@@ -23121,10 +23132,9 @@ export const ptBR = {
       provider_back: "Minha IA voltou.",
       confidential_removed: "Removido: texto confidencial fica guardado por {{days}} dias.",
       brain_queued: "Ainda estou na fila. Respondo assim que chegar a minha vez.",
-      brain_interrupted: "O {{brain}} parou antes de terminar. Peça de novo para continuar.",
-      brain_interrupted_timeout:
-        "O {{brain}} passou do tempo limite e parou antes de terminar. Peça de novo para continuar.",
-      brain_interrupted_computer: "O computador parou o {{brain}} antes de terminar. Peça de novo para continuar.",
+      brain_interrupted: "O {{brain}} parou antes de terminar.",
+      brain_interrupted_timeout: "O {{brain}} passou do tempo limite e parou antes de terminar.",
+      brain_interrupted_computer: "O computador parou o {{brain}} antes de terminar.",
       plan_limit_cut: "Parei no limite do plano do {{plan}}. Continuo de onde parei {{when}}, quando ele renovar.",
       plan_limit_cut_unknown: "Parei no limite do plano do {{plan}}. Continuo de onde parei assim que ele renovar.",
       plan_limit_wait:
@@ -23274,7 +23284,7 @@ export const ptBR = {
         updated: "Memória atualizada: {{text}}",
         remembered: "Memória atualizada: {{text}}",
       },
-      interrupted: "Interrompida porque o servidor reiniciou. Peça de novo para continuar.",
+      interrupted: "Interrompida porque o servidor reiniciou.",
       step_limit: "Meus passos acabaram antes de eu terminar.",
       stuck: "Travei e parei antes de terminar.",
     },
@@ -25895,7 +25905,7 @@ export const ptBR = {
     how: "Como criar um arquivo .agentes",
     apps: "Conexões MCP",
     grant:
-      "Sua conta é pessoal. Você libera leitura e escrita para {{agents}}. Ações sensíveis continuam pedindo aprovação.",
+      "Sua conta é pessoal. Você libera leitura e escrita para {{agents}}. Ações sensíveis pedem aprovação, a não ser que um agente nunca pergunte.",
     access: "Revisar acesso",
     progress: "{{ready}} de {{total}}",
     showApps: "Ver os {{total}} apps",
@@ -28454,6 +28464,10 @@ export const ptBR = {
     invitePeople: "Pessoas",
     inviteAgents: "Agentes",
     inviteJoins: "Ainda não está neste canal",
+    inviteGuest: "Não está nesta conversa, entra só na chamada",
+    guestName: "Chamada direta",
+    guestMark: "Não está nesta conversa",
+    guestChat: "Este chat, a transcrição e a gravação ficam na conversa direta.",
     inviteIn: "Já está na chamada",
     ringing: "Chamando",
     inProgress: "Chamada em andamento",
@@ -28569,7 +28583,6 @@ export const ptBR = {
       fixAdmins: "Só um admin pode resolver.",
       details: "{{status}}. Por que {{name}} não está respondendo",
     },
-    joiningSoon: "{{name}} entra em instantes",
     capped:
       "O tempo de voz deste mês acabou. {{name}} continua ouvindo, anotando e respondendo no chat. A voz volta em {{date}}.",
     micOff: "Microfone desligado",
@@ -28601,6 +28614,7 @@ export const ptBR = {
     ended: {
       idle: "A chamada terminou depois de 5 minutos em silêncio.",
       ended: "A chamada terminou.",
+      noAnswer: "{{name}} não atendeu",
       left: "Você saiu da chamada.",
       moved: "Você entrou nesta chamada em outro dispositivo.",
       removed: "Tiraram você da chamada.",
@@ -28639,6 +28653,8 @@ export const ptBR = {
       failed: "Não consegui terminar isso. Me peça de novo daqui a pouco.",
       noAi: "Estou sem uma IA para trabalhar agora, então ainda não consigo fazer isso. O chat mostra o que falta.",
       inTurn: "Estou terminando outra coisa antes. Faço isso logo em seguida.",
+      inChat: "A resposta está no chat.",
+      askInChat: "Deixei uma pergunta no chat.",
       wait: {
         plan: "Meu plano chegou ao limite. Faço isso assim que ele renovar.",
         planAt: "Meu plano chegou ao limite. Faço isso {{when}}, quando ele renovar.",
