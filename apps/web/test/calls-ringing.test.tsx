@@ -8,6 +8,7 @@ import type { CallMember } from "@agenteschat/client/lib/call-store";
 import { type SoundName, setSoundPlayer } from "@agenteschat/client/lib/sounds";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { STALE_MS } from "../src/app/query-client";
+import { openMenu } from "./catalog";
 import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedDm, seedState } from "./fake-api";
 import { fakeMediaRooms, fakeVoiceCalls } from "./fakes/calls";
 import { renderApp, screen, settle } from "./render";
@@ -252,6 +253,25 @@ test("a guest being called rings like anyone: on their tile, marked, uncounted a
   expect(rows[2]?.textContent).toContain("João");
   expect(rows[2]?.textContent).toContain("Não está nesta conversa");
   expect(rows[2]?.textContent).toContain("Chamando");
+});
+
+test("a guest still being called can be taken out, from their tile and from the people", async () => {
+  const seats = [joao("ringing"), seat("agent", ADA_ID, "in", T0)];
+  const { state, says } = await inCall("ada", seats, {}, true);
+  const removed = () => state.calls.filter((c) => c.method === "calls.removePerson" && c.args[1] === "u-joao").length;
+  const choices = (menu: HTMLElement) => within(menu).getAllByRole("menuitem");
+  let menu = await openMenu("Ações para João");
+  // Nothing to mute or pin in someone who isn't there.
+  expect(choices(menu).map((e) => e.textContent)).toEqual(["Ver perfil", "Tirar da chamada"]);
+  await click(choices(menu)[1] as HTMLElement);
+  expect(removed()).toBe(1);
+  // Rung again.
+  await says(seats);
+  await click(screen().getByRole("button", { name: "Pessoas" }));
+  const people = within(screen().getByRole("complementary", { name: "Ao lado da chamada" }));
+  menu = await openMenu(people.getByRole("button", { name: "Ações para João" }));
+  await click(within(menu).getByRole("menuitem", { name: "Tirar da chamada" }));
+  expect(removed()).toBe(2);
 });
 
 test("a guest whose silence ended the call is named, and Call again rings them into the next one", async () => {

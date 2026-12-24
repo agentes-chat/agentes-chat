@@ -146,7 +146,7 @@ function CallPerson({ member, hand = false }: { member: CallMember; hand?: boole
         {member.kind === "person" && !member.micOn && !joining && (
           <Icon name="micOff" size={16} tone="faint" label={t("call.micOff")} />
         )}
-        {!joining && (
+        {menu && (
           <MoreMenu label={t("call.tile.actions", { name })} align="end">
             <MenuEntries entries={() => menu().filter((e) => e.kind !== "header")} />
           </MoreMenu>

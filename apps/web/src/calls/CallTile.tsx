@@ -131,7 +131,8 @@ const FACE_STATE: Record<NonNullable<CallMember["activity"]>, AgentState> = {
  * What can be done to someone in the call from their tile, by its right click and its ⋯: an agent stopped from
  * speaking (or let speak), its camera off or on and its screen off for everyone, muted for me, its profile, taken out
  * of the call; a person muted for me, their profile, taken out by owners and admins; my own hand. Only what the server
- * would allow shows. `takeScreen`: takes control of the computer its tile shows.
+ * would allow shows. `takeScreen`: takes control of the computer its tile shows. Null for someone still being called,
+ * except a guest I can take out: only that and their profile.
  */
 export function useTileMenu(
   member: CallMember,
@@ -161,6 +162,7 @@ export function useTileMenu(
   const pin = useContext(StagePin);
   const failed = (error: unknown) => toast.show(errorText(t, error));
   const mine = member.kind === "person" && member.id === me.user.id;
+  if (member.waits && !(member.guest && removes)) return null;
   return (): MenuEntry[] => {
     if (!calls) return [];
     const head: MenuEntry[] = [
@@ -206,6 +208,15 @@ export function useTileMenu(
         viewProfile,
       ];
     }
+    const removeEntry: MenuEntry = {
+      kind: "item",
+      id: "remove",
+      label: t("call.tile.remove"),
+      icon: "leave",
+      danger: true,
+      run: () => (member.kind === "agent" ? removeAgent : removePerson).mutate(member.id, { onError: failed }),
+    };
+    if (member.waits) return [...head, viewProfile, { kind: "separator" }, removeEntry];
     return tidy([
       ...head,
       ...(takeScreen
@@ -268,29 +279,7 @@ export function useTileMenu(
       },
       viewProfile,
       { kind: "separator" },
-      ...(talks && removes
-        ? ([
-            {
-              kind: "item",
-              id: "remove",
-              label: t("call.tile.remove"),
-              icon: "leave",
-              danger: true,
-              run: () => removeAgent.mutate(member.id, { onError: failed }),
-            },
-          ] satisfies MenuEntry[])
-        : member.kind === "person" && removes
-          ? ([
-              {
-                kind: "item",
-                id: "remove",
-                label: t("call.tile.remove"),
-                icon: "leave",
-                danger: true,
-                run: () => removePerson.mutate(member.id, { onError: failed }),
-              },
-            ] satisfies MenuEntry[])
-          : []),
+      ...(removes && (talks || member.kind === "person") ? [removeEntry] : []),
     ]);
   };
 }
@@ -475,7 +464,7 @@ export function CallTile({
   ) : null;
   const faceGaze: readonly [number, number] | null =
     handUp && member.activity !== "speaking" && member.activity !== "thinking" ? HAND_GAZE : gaze;
-  const onMenu = joining || plain ? undefined : contextMenuHandler(menu);
+  const onMenu = plain || !menu ? undefined : contextMenuHandler(menu);
   const pin = useContext(StagePin);
   // In control, a press on the picture and every key are the computer's. One that zooms takes its own presses: the
   // tile's menu lets it go.
@@ -495,7 +484,7 @@ export function CallTile({
       ref={setBox}
       className="call-tile-slot"
       data-call-identity={member.identity}
-      data-own-menu={joining || plain ? undefined : ""}
+      data-own-menu={onMenu && ""}
       data-pinned={pin?.pinned === member.identity ? "" : undefined}
       data-main={main || undefined}
       data-sharing={sharing || undefined}
@@ -585,7 +574,7 @@ export function CallTile({
             : undefined
         }
         actions={
-          joining || plain || control.mine ? undefined : (
+          plain || !menu || control.mine ? undefined : (
             <MoreMenu label={t("call.tile.actions", { name })} align="end">
               <MenuEntries entries={menu().filter((e) => e.kind !== "header" || e.plain)} />
             </MoreMenu>
