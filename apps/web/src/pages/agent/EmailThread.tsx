@@ -268,7 +268,7 @@ function EmailItem({
           onClick={() => setOpen(!open)}
         >
           <b>{softBreaks(who, "@.")}</b>
-          <Icon name="chevronDown" size={14} inline />
+          <Icon name="chevronDown" size={14} inline className="agp-mail__more" />
         </Button>
       </span>
       <time className="ac-mediarow__end agp-mail__when" dateTime={item.at}>

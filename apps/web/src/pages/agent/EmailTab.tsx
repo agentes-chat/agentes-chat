@@ -168,7 +168,7 @@ export function EmailTab({ mail, onMail }: { mail?: string; onMail?: (threadId: 
                 onClick={() => void copy(address, t("agentEmail.copied"))}
               >
                 <span>{softBreaks(address, "@.")}</span>
-                <Icon name="copy" size={16} label={t("agentEmail.copy")} />
+                <Icon name="copy" size={16} className="agp-mail__copy" label={t("agentEmail.copy")} />
               </Button>
             ) : (
               t("agentPage.tabs.email")

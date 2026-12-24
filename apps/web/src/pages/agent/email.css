@@ -8,11 +8,11 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.agp-mail__address > .ac-icon {
+.agp-mail__copy {
   flex: none;
   color: var(--muted);
 }
-.agp-mail__address:hover > .ac-icon {
+.agp-mail__address:hover > .agp-mail__copy {
   color: var(--ink);
 }
 html:not([data-pointer]) :is(.agp-mail__address, .agp-mail__who, .agp-mail__asks, .agp-mail__row):focus-visible {
@@ -112,7 +112,7 @@ html:not([data-pointer]) :is(.agp-mail__address, .agp-mail__who, .agp-mail__asks
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.agp-mail__end > .ac-icon {
+.agp-mail__end > .agp-mail__waits {
   margin-inline-end: var(--space-2);
 }
 @container (max-width: 599px) {
@@ -145,14 +145,14 @@ html:not([data-pointer]) :is(.agp-mail__address, .agp-mail__who, .agp-mail__asks
   container-type: inline-size;
   outline: none;
 }
-.agp-mail__who > .ac-icon {
+.agp-mail__more {
   margin-inline-start: var(--space-1);
   color: var(--faint);
 }
-.agp-mail__who:hover > .ac-icon {
+.agp-mail__who:hover > .agp-mail__more {
   color: var(--ink);
 }
-.agp-mail__who[aria-expanded="true"] > .ac-icon {
+.agp-mail__who[aria-expanded="true"] > .agp-mail__more {
   rotate: 180deg;
 }
 .agp-mail__who > b {
