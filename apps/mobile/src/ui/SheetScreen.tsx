@@ -28,6 +28,8 @@ function RouteSheet({ children, fit = false }: SheetScreenProps) {
   const [tray] = useState(createTray);
   const leaving = useRef(false);
   const leave = () => {
+    // Once: a second one, with this sheet already on its way, would take what opened after it.
+    if (leaving.current) return;
     leaving.current = true;
     goBack();
   };

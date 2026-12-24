@@ -1,4 +1,4 @@
-import { FadeOut, Keyframe } from "react-native-reanimated";
+import { FadeOut, Keyframe, LinearTransition } from "react-native-reanimated";
 import { motion } from "./theme";
 
 /*
@@ -37,3 +37,9 @@ export const POP_IN = new Keyframe({
 
 /** Fades out, quicker than it came. */
 export const FADE_OUT = FadeOut.duration(motion.fast);
+
+/**
+ * What opens in place grows to its new height, and what stands under it goes down with it, as the sheet they are in
+ * grows to what it holds.
+ */
+export const MOVES_WITH = LinearTransition.duration(motion.unfold).easing(motion.easeOut);

@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { IconButton, SOFT_BUTTON } from "./IconButton";
 import { InfoHint } from "./InfoHint";
 import { SHEET_GAP, SHEET_TOP, SHEET_X } from "./rhythm";
@@ -165,21 +166,17 @@ export function useTrayEdges(tray: Tray, onClose: () => void): TrayEdges {
   const header = useMemo(() => {
     if (!headed) return undefined;
     return (
-      <View>
-        <OnSheet>
-          <PinnedHead tray={tray} onClose={() => latest.current()} />
-        </OnSheet>
-      </View>
+      <TrayEdge>
+        <PinnedHead tray={tray} onClose={() => latest.current()} />
+      </TrayEdge>
     );
   }, [headed, tray]);
   const footer = useMemo(() => {
     if (!footed) return undefined;
     return (
-      <View>
-        <OnSheet>
-          <PinnedFoot tray={tray} />
-        </OnSheet>
-      </View>
+      <TrayEdge>
+        <PinnedFoot tray={tray} />
+      </TrayEdge>
     );
   }, [footed, tray]);
   return useMemo(() => ({ ...(header ? { header } : {}), ...(footer ? { footer } : {}) }), [header, footer]);
@@ -189,6 +186,13 @@ export interface TrayEdges {
   header?: ReactElement;
   footer?: ReactElement;
 }
+
+/** Outside the sheet's content, so with a gesture root of its own (a button held to approve stands in a foot). */
+const TrayEdge = ({ children }: { children: ReactNode }) => (
+  <GestureHandlerRootView style={styles.edge}>
+    <OnSheet>{children}</OnSheet>
+  </GestureHandlerRootView>
+);
 
 function PinnedHead({ tray, onClose }: { tray: Tray; onClose: () => void }) {
   const { slots, key, deep } = useTrayTop(tray);
@@ -213,6 +217,7 @@ function PinnedFoot({ tray }: { tray: Tray }) {
 }
 
 const styles = StyleSheet.create({
+  edge: { alignSelf: "stretch" },
   pinned: { paddingTop: SHEET_TOP, paddingHorizontal: SHEET_X, paddingBottom: SHEET_GAP },
   head: { gap: SHEET_GAP },
   row: { flexDirection: "row", alignItems: "flex-start", gap: SHEET_GAP, minHeight: SOFT_BUTTON },

@@ -33,7 +33,7 @@ export {
 } from "./Composer";
 export { Count, type CountProps } from "./Count";
 export { confirmAction } from "./confirm";
-export { DECISION_CLEAR, DecisionRow, useDecisionMade } from "./Decision";
+export { DECISION_CLEAR, DECISION_STAYS, DecisionRow, useDecisionMade } from "./Decision";
 export { DiffView } from "./DiffView";
 export { DecisionEdges, DecisionKeys, DecisionMade, type DecisionOutcome } from "./decision-context";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
@@ -46,8 +46,10 @@ export {
   EventPillText,
   EventPillUnderName,
 } from "./EventPill";
-export { CLICK_IN, FADE_IN, FADE_OUT, POP_IN, RISE_IN } from "./entrances";
+export { Excerpt } from "./Excerpt";
+export { CLICK_IN, FADE_IN, FADE_OUT, MOVES_WITH, POP_IN, RISE_IN } from "./entrances";
 export { FacePile } from "./FacePile";
+export { FACT_MARK, Fact, type FactProps, Facts } from "./Facts";
 export { type FilterItem, Filters, type FiltersProps } from "./Filters";
 export { focusField } from "./focus-field";
 export {
@@ -160,7 +162,6 @@ export {
   GROUPED_ROW,
   MESSAGE_CARD_X,
   SCREEN_X,
-  SHEET_BAR,
   SHEET_GAP,
   SHEET_TOP,
   SHEET_X,
