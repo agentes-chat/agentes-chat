@@ -858,6 +858,8 @@ describe("the agent's no-AI card", () => {
       "claude_code",
       { accountId: "acct_ada", email: "walter@acme.com.br" },
     ]);
+    // Which login, in words: the one to sign in again as.
+    expect(shownText(plan)).toContain("Entre de novo como walter@acme.com.br.");
   });
 
   test("her ChatGPT login signed out: Entrar de novo opens on ChatGPT and signs that login in again, never Claude", async () => {
