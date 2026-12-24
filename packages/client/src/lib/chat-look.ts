@@ -150,9 +150,10 @@ export function firstUnreadId(
  * A conversation opened with something unread and nothing new at its end: the unread is a reply in a thread, which
  * the conversation shows as one line under the thread's root. The root to bring into view: the thread whose last
  * reply (not mine) is the latest after `lastReadAt`, among the roots in `messages` (the latest page, its own rows,
- * no replies), one with something for me (`unread`) before the others. Null: something new is in the conversation itself, no thread has a reply since, or its root is older
- * than the latest page: a reply in a weeks-old thread would land the person on a message read long ago, so the
- * conversation opens at its end and the thread's line and the Threads mark carry the unread.
+ * no replies), one with something for me (`unread`) before the others. Null: something new is in the conversation
+ * itself, no thread has a reply since, or its root is older than the latest page: a reply in a weeks-old thread would
+ * land the person on a message read long ago, so the conversation opens at its end and the thread's line and the
+ * Threads mark carry the unread.
  */
 export function unreadThreadRootId(
   messages: Parameters<typeof firstUnreadId>[0],
