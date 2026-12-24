@@ -47,6 +47,6 @@ export async function openPageNow(
   if (!read) return "";
   const how = done
     ? "What the request itself says of its settings is done there already, and this is how it is now"
-    : `Read just now with ${PERSONAL_BROWSER}`;
+    : "Read just now";
   return `# The page beside the request (tab ${tab})\n${how}: you have it, with its handles. Act on it straight away, never read it again first.\n${read}`;
 }

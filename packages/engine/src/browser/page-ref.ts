@@ -1,6 +1,5 @@
 import { browserSite, PAGE_LIMITS, type PageRef } from "@agenteschat/adapters/browser-device";
 import { untrustedBlock } from "../untrusted";
-import { PERSONAL_BROWSER } from "./types";
 
 const plain = (value: unknown, max: number) =>
   typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "";
@@ -101,14 +100,15 @@ export const draftLine = (meta: Record<string, unknown> | null | undefined): str
 
 /**
  * The pages a message is about (`meta.pages`, ADR 0335 §1), under it in the agent's context. Everything a page wrote
- * (its title, the selected words, the markup) is outside text. The person's request is the message alone.
+ * (its title, the selected words, the markup) is outside text. The person's request is the message alone. The tool goes
+ * unnamed: a computer's CLI has it under a longer name, and an agent told to start with the call has called it by ours.
  */
 export function pagesLine(meta: Record<string, unknown> | null | undefined): string {
   const pages = cleanPages(meta?.pages);
   if (!pages.length) return "";
   const tabs = pages.flatMap((p) => (p.tab ? [p.tab] : []));
   const open = tabs.length
-    ? `, shared with you as tab ${tabs.join(", ")}. They have it in front and mean it even when they don't say so: read it with ${PERSONAL_BROWSER} first, unless this turn already gives you the page, and what can be done there do there, in that tab, not in words. They watch it happen: start with the call itself, and write nothing before it. Answer in words alone when words are what they want`
+    ? `, shared with you as tab ${tabs.join(", ")}. They have it in front and mean it even when they don't say so: read it first, unless this turn already gives you the page, and what can be done there do there, in that tab, not in words. They watch it happen: start with the call itself, and write nothing before it. Answer in words alone when words are what they want`
     : "";
   const said = pages.map((p) =>
     [
