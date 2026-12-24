@@ -1307,7 +1307,14 @@ function marks(
   const lost = stage.held(actor)?.el;
   if (lost && untried(state, seat, step, lost) && harmless(page, lost)) return first(state, seat, page, step, lost);
   const [passage, ...others] = passages(page, on, to);
-  if (!passage) return missing(`No text of the page goes from ${say(on)} to ${say(to)}.`);
+  if (!passage) {
+    // It read them in a panel or a tab that somebody else has turned since.
+    const brings = stage
+      .showed(actor, (el) => !!pieceOf(page, el).place)
+      .find((el) => page.usable(el) && untried(state, seat, step, el) && harmless(page, el));
+    if (brings) return first(state, seat, page, step, brings);
+    return missing(`No text of the page goes from ${say(on)} to ${say(to)}.`);
+  }
   if (others.length)
     return reject(`${others.length + 1} places of the page begin with ${say(on)}. Write more of its first words.`);
   const { el } = passage.first;

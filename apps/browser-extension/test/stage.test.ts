@@ -94,6 +94,22 @@ function editor() {
   return { ...page(...clips, title, project), beach: clips[0], waves: clips[1], title, project };
 }
 
+test("words an agent read are looked for in the tab they were in, once a colleague has turned it", () => {
+  const [transcript, effects, captions] = tabs(
+    ["Transcript", "Effects", "Captions"].map((name, i) => ({ name: `tab ${name}`, place: true, on: !i })),
+  ) as [El, El, El];
+  const { stage, agent, click } = page(transcript, effects, captions);
+  const [otto, bia] = [agent(), agent()];
+  const showed = () => stage.showed(otto, ({ place }) => !!place).map(({ name }) => name);
+  expect(showed()).toEqual([]);
+  click(bia, effects);
+  expect(showed()).toEqual([transcript.name]);
+  // The one it went to itself comes first.
+  click(otto, captions);
+  click(bia, effects);
+  expect(showed()).toEqual([captions.name, transcript.name]);
+});
+
 test("what another agent selected is turned back for a step that leans on it, and only for one that does", () => {
   const { agent, click, lost, pass, beach, waves, title, project } = editor();
   const [bia, theo] = [agent(), agent()];

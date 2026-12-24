@@ -586,6 +586,16 @@ export class Stage<E extends object> {
       if (its) return its;
     }
   }
+  /**
+   * What may show again what this agent read and isn't on the page now, the likeliest first: the places it was at that
+   * another one turned off, and then those that were on as it read. `isPlace`: whether the page says one of them is.
+   */
+  showed({ choices, saw }: Actor<E>, isPlace: (el: E) => boolean): E[] {
+    const its = [...choices.values()].reverse();
+    const own = its.flatMap((choice) => (this.opensMenu(choice.piece) ? [] : (this.again(choice)?.el ?? [])));
+    const on = [...saw.keys()].flatMap((el) => this.page.now(el) ?? []);
+    return [...new Set([...own, ...on.filter((el) => !this.page.isOn(el) && isPlace(el))])];
+  }
   /** Whether this agent had that by then, and another one's click took it or closed what it had opened since. */
   lostSince({ choices, box }: Actor<E>, el: E, since: number) {
     const [taken = 0, shut = 0] = [
