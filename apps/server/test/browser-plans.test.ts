@@ -148,6 +148,60 @@ test("a person's Stop ends what the agent left in the browser, whatever thinks f
   await asked;
 }, 30_000);
 
+test("an agent goes on while its lines are being done, and puts right what came to nothing before it answers", async () => {
+  const beat = (steps: string) => ({
+    chunks: [],
+    toolUses: [{ name: "personal_browser", input: { do: `click Kick, step ${steps}` } }],
+  });
+  const read: string[] = [];
+  const { say, answer, next, chat } = await setup([], {
+    reply: ({ messages }) => {
+      const last = JSON.stringify(messages.at(-1));
+      read.push(last);
+      if (last.includes("are being done now")) return { chunks: ["The beat is in."] };
+      if (last.includes("Not posted")) return beat("9");
+      return last.includes("Clicked it") ? { chunks: ["The whole beat is in."] } : beat("{1-9}");
+    },
+  });
+  await say("Write a beat");
+  const thinking = t.drain();
+  const { id } = await next();
+  await answer(id, { ok: true, going: true, text: "Still being done" });
+  while (!read.at(-1)?.includes("are being done now")) await Bun.sleep(5);
+  await answer(id, { ok: false, text: "Stopped at click “Kick, step 9”" });
+  await answer((await next()).id, { ok: true, text: "Clicked it" });
+  await thinking;
+  expect(read.at(-2)).toContain("Stopped at click “Kick, step 9”");
+  expect((await chat()).messages.map((m) => m.body)).toEqual(["Write a beat", "The whole beat is in."]);
+  expect(await t.db.select().from(schema.browserDeviceCalls)).toEqual([]);
+}, 30_000);
+
+test("the call after lines still being done says how those ended, and a Stop ends them too", async () => {
+  const { working, poll, answer, next, orgId } = await setup();
+  const { ctx, invoke } = await working();
+  const begin = async (script: string) => {
+    const asked = invoke({ do: script });
+    const offer = await next();
+    await answer(offer.id, { ok: true, going: true, text: "Still being done" });
+    expect(JSON.stringify(await asked)).toContain("Write your next ones at once");
+    return offer.id;
+  };
+  const first = await begin("click Kick, step {1-9}");
+  const second = invoke({ do: "read" });
+  await answer(first, { ok: true, text: "Not there: step 9" });
+  // Its browser says it with the second one's answer.
+  await answer((await next()).id, { ok: true, text: "The page" });
+  await second;
+  const tool = (await t.engine.tools.granted(ctx)).find(({ name }) => name === "personal_browser");
+  expect(await tool?.left?.(ctx)).toBe("");
+  const third = await begin("click Snare, step {1-9}");
+  const listening = poll({ wait: true, running: [third] });
+  const [owner] = await t.db.select().from(schema.organizationMembers);
+  if (!owner) throw new Error("nobody owns it");
+  await cancelRun({ db: t.db, pubsub: t.adapters.pubsub }, owner.userId, orgId, ctx.runId);
+  expect((await listening).ended).toEqual([third]);
+}, 30_000);
+
 test("an extension from before plans gets the same steps one command at a time", async () => {
   const { working, poll, answer, extension, agentIds } = await setup(["Mel"]);
   await poll({ protocol: 1 });
@@ -355,11 +409,14 @@ test("agents of one request wait for each other's pieces, and each then hears to
   const { agentIds, working, answer, next, extension, orgId } = await setup(["Nina", "Theo"]);
   const [dev, nina, theo] = await Promise.all(agentIds.map((id) => working(id, { team: agentIds })));
   if (!dev || !nina || !theo) throw new Error("no agents");
-  const wait = (id: string, step: number) =>
-    untilOver(
-      async () => read(await extension("wait", { id, step })),
+  type Seen = { said: string; over: boolean; nth: number };
+  const wait = async (id: string, step: number) => {
+    const { said, nth } = await untilOver(
+      async () => read<Seen>(await extension("wait", { id, step })),
       () => true,
     );
+    return `${nth}. ${said}`;
+  };
   const drums = dev.invoke({ do: "# Drums\nclick Kick\nwait team" });
   const first = await next();
   expect(first.plan.steps).toEqual([
@@ -377,7 +434,7 @@ test("agents of one request wait for each other's pieces, and each then hears to
   const all = Promise.all([heard, wait(second.id, 1)]);
   expect(await Promise.race([all, Bun.sleep(600).then(() => "waiting")])).toBe("waiting");
   await t.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, theo.ctx.runId));
-  expect(await all).toEqual(["Everyone's piece is in.", "In by now: Theo."]);
+  expect(await all).toEqual(["1. Everyone's piece is in.", "1. In by now: Theo."]);
   await answer(first.id, { ok: true, text: "Clicked" });
   await answer(second.id, { ok: true, text: "Clicked" });
   expect(JSON.stringify(await drums)).toContain("Look at the whole now");
@@ -388,7 +445,7 @@ test("agents of one request wait for each other's pieces, and each then hears to
   // Nina answered long ago, and is writing what to say.
   const long = sql`now() - interval '1 minute'`;
   await t.db.update(schema.agentRunSteps).set({ createdAt: long }).where(eq(schema.agentRunSteps.orgId, orgId));
-  expect(await wait(third.id, 1)).toBe("Everyone's piece is in.");
+  expect(await wait(third.id, 1)).toBe("2. Everyone's piece is in.");
   await answer(third.id, { ok: true, text: "Clicked" });
   expect(JSON.stringify(await more)).toContain("You had your look");
 }, 30_000);

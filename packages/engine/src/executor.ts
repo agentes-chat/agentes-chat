@@ -8396,6 +8396,8 @@ async function executeRunInner(
         granted.some((g) => g.name === WITHDRAW_REQUEST_TOOL)
           ? openRequestNudge((await openRequestsOf(db, run).catch(() => [])).filter((r) => detachedIds.includes(r.id)))
           : "";
+      // Work a call of this run went on with after its answer: what the reply says of it is only true once it is over.
+      const undone = capped ? [] : await Promise.all(granted.map((g) => g.left?.(ctx).catch(() => "")));
       const request = t.request ?? triggerMessage?.body ?? triggerText;
       // Only this turn's words, when they are posted: a reply it held back (`held`) was read already. A person who chose
       // technical replies welcomes tool names and paths (ADR 0147), and in a repository's or a mission's work they are
@@ -8454,6 +8456,7 @@ async function executeRunInner(
         relayed,
         waitsForChoice: t.artifacts?.some((a) => a.waitsForChoice === true),
         openRequest,
+        undone: undone.filter(Boolean).join("\n"),
         namedTools,
         localPaths,
         language,
@@ -8626,6 +8629,7 @@ async function executeRunInner(
         unbacked: "unbacked",
         unposted: "unposted",
         open_request: "open_request",
+        undone: "undone",
         tool_names: "tool_names",
         local_paths: "local_paths",
         language: "language",
@@ -8699,13 +8703,14 @@ async function executeRunInner(
           decision.rule === "secret" ||
           decision.rule === "unbacked" ||
           decision.rule === "unposted" ||
+          decision.rule === "undone" ||
           wording ||
           decision.rule === "pause"
         ) {
           // Its text is never picked up again as unposted words: as the closing line of a turn that writes nothing, in
           // what a stopped run wrote, or by the restart sweep. A give-up judged untried still goes out if nothing better
           // comes (`held`), and so does a reply held for its wording (`heldWording`).
-          if (wording || ["secret", "unbacked", "unposted", "pause"].includes(decision.rule))
+          if (wording || ["secret", "unbacked", "unposted", "undone", "pause"].includes(decision.rule))
             t.postedUpTo = t.messages.length;
           // Held for its wording only, it is still an answer: posted wherever the run ends before its next words. Its
           // text already carries a reply held back before it (`heldWords`). A later reply held for what it says

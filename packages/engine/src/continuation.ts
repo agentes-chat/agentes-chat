@@ -547,6 +547,10 @@ export async function languageHold(
   return language && language !== "en" ? languageNudge(language, rows.length > 0 ? "people" : "instructions") : "";
 }
 
+/** What a run reads when work that went on after its call was answered came to nothing: its reply is not posted. */
+export const undoneNudge = (how: string) =>
+  `Not posted: not all of what you had left under way was done.\n${how}\nPut that right now with your tools, then answer. Nobody saw that reply: write your answer whole.`;
+
 /**
  * What a run reads, once, when its reply says something was made, sent or done that none of its calls did (ADR 0167):
  * its reply is not posted, since it claims a result nobody gets.
@@ -1013,6 +1017,8 @@ export interface TurnEnd {
    * says once whether it still needs them before ending.
    */
   openRequest?: string;
+  /** What came to nothing of the work its calls had left under way (`ToolDefinition.left`, "" none). */
+  undone?: string;
   /** A widget's run whose data `update_widget` hasn't taken (ADR 0135 §5): it is told once (`WIDGET_NUDGE`). */
   widgetOwed?: boolean;
   /** Something durable other than its own returns brings it back (`wakesLater`), read only when the judgment would run. */
@@ -1076,6 +1082,7 @@ const UNPOSTED = new Set([
   "unbacked_cap",
   "unposted",
   "ask_elsewhere",
+  "undone",
 ]);
 
 /** A person's conversation only: another agent may use a tool's name, read its computer's shared folder, or English. */
@@ -1098,6 +1105,7 @@ async function answerTurnEnd(t: TurnEnd): Promise<TurnEndDecision> {
   if (t.bound) return { outcome: "done", rule: t.bound };
   // Quiet or not, a widget's run speaks only through update_widget: without it, nobody gets anything.
   if (t.widgetOwed && canNudge) return { outcome: "continue", rule: "widget", nudge: WIDGET_NUDGE };
+  if (t.undone && canNudge) return { outcome: "continue", rule: "undone", nudge: undoneNudge(t.undone) };
   if (t.quiet) return { outcome: "done", rule: "quiet" };
   if (t.decided && canNudge) return { outcome: "continue", rule: "decision", nudge: decisionNudge(t.decided) };
   if (t.unanswered && canNudge) return { outcome: "continue", rule: "answer", nudge: ANSWER_NUDGE };
