@@ -130,10 +130,14 @@ describe("the agent page's one entry: its status line", () => {
     expect(line(await entryOf({ machine: { paused: { until } } }))).toMatch(/^Pausado no Mac mini até \d\d:\d\d$/);
   });
 
-  test("a computer I see only through a call has no entry, as one I may not watch", async () => {
+  test("a computer I see only through a call says nothing of its state and doesn't open, as one I may not watch", async () => {
+    const seen = (row: HTMLElement | null) => [line(row) !== null, !!row?.querySelector('[aria-label^="Abrir"]')];
     const through = await entryOf({ desktop: { available: true, reason: null, running: true, viaCall: true } });
     cleanup();
-    expect([Boolean(through), Boolean(await entryOf())]).toEqual([false, true]);
+    expect([seen(through), seen(await entryOf())]).toEqual([
+      [false, false],
+      [true, true],
+    ]);
   });
 
   test("who has the agent's browser alone keeps the entry while a call shows them its screen", async () => {
