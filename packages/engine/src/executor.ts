@@ -2566,17 +2566,21 @@ async function executeRunInner(
   };
   const unlisted = new Map<string, UnlistedWhy>();
   ctx.unlistedConnection = (connectionId, why) => unlisted.set(connectionId, why);
+  const triggerRead = !needsContext
+    ? Promise.resolve([])
+    : topTrigger
+      ? Promise.resolve(embedEarly([topTrigger]))
+      : db
+          .select()
+          .from(schema.messages)
+          .where(and(eq(schema.messages.orgId, run.orgId), eq(schema.messages.id, run.triggerMessageId)))
+          .then(embedEarly);
+  // The gateway checks this read as any call, so it needn't wait for the run's own list of tools.
+  const { tools: gate } = deps;
+  const openPage = gate && triggerRead.then(([row]) => openPageNow(gate, ctx, row?.meta)).catch(() => "");
   // Independent reads together: the trigger, the tools it may use, and whether a new run's agent can think.
   const [triggerRows, granted, ai] = await Promise.all([
-    !needsContext
-      ? Promise.resolve([])
-      : topTrigger
-        ? Promise.resolve(embedEarly([topTrigger]))
-        : db
-            .select()
-            .from(schema.messages)
-            .where(and(eq(schema.messages.orgId, run.orgId), eq(schema.messages.id, run.triggerMessageId)))
-            .then(embedEarly),
+    triggerRead,
     deps.tools ? deps.tools.granted(ctx, heldBack, { run, authority: authority() }) : Promise.resolve([]),
     needsContext && agent && !agent.archivedAt
       ? agentAiState({ db, gateway: deps.gateway, machines: deps.machines }, agent, run)
@@ -3331,10 +3335,6 @@ async function executeRunInner(
   }
   if (!transcript) {
     const contextDeps = deps.context;
-    const openPage =
-      deps.tools && granted.some((t) => t.name === PERSONAL_BROWSER)
-        ? openPageNow(deps.tools, ctx, trigger?.meta).catch(() => "")
-        : "";
     // The tools the context names are core ones: listed whatever groups the judge loads, so it needn't wait for it.
     // A connector's tool of the same name could come with a group: then it waits.
     if (judging && !granted.every((t) => isCore(t) || !CONTEXT_TOOLS.includes(t.name))) await judging;
