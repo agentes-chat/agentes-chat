@@ -1137,7 +1137,7 @@ a.mi-pr:hover {
 }
 /* A mission card's header: avatar | title over one meta line, on the title's left edge | chip and menu. */
 /* A MediaRow: the agent's face, the mission's title and its chip and menu on one line, what it runs on under them; in
-   a card under 480px the chip and menu go under, at the start. */
+   a card under 440px the chip and menu go under, at the start. */
 .mi-head {
   container-type: inline-size;
 }

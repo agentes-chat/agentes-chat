@@ -2453,6 +2453,11 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
     order: 2;
     flex-basis: 100%;
   }
+  /* Their plates share the line, so three short actions fit it. */
+  .ac-bulkbar__acts > .ac-btn--ghost:not(:only-child):has(> .ac-btn__label:first-child) {
+    flex: 1 1 auto;
+    padding-inline: var(--ghost-plate);
+  }
   /* On a phone an action with an icon is its icon in a small square, its words for screen readers only, so the bar
      keeps to one line where it can. */
   .ac-bulkbar .ac-btn:has(> .ac-icon) > .ac-btn__label {
@@ -3826,7 +3831,7 @@ html:not([data-pointer]) .ac-tab:focus-visible {
   mask-image: linear-gradient(transparent, #000 80%);
 }
 .ac-dialog {
-  --dialog-nav-width: 200px;
+  --dialog-nav-width: 208px;
   /* Its own face, for what sticks over its scroll (inside, `--raised` is the next step up). */
   --dialog-face: var(--surface-raised);
   position: fixed;
@@ -12808,7 +12813,12 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2) calc(2 * var(--ghost-plate));
+}
+/* "Add time" starts on the times' own edge when it wraps under them. */
+.ac-recur__times > .ac-btn--ghost {
+  margin-inline-start: calc(-1 * var(--ghost-plate));
+  padding-inline: var(--ghost-plate);
 }
 .ac-recur__time {
   display: inline-flex;
@@ -13219,6 +13229,11 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   gap: 8px 12px;
   min-width: 0;
 }
+/* Its tabs slide inside the bar instead of running past it. */
+.ac-pagehead__bar .ac-tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 /* A phone: the buttons take their own row under the title, as wide as it, without their keys. */
 @media (max-width: 760px) {
   .ac-pagehead__label,
@@ -13242,7 +13257,7 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
     flex-basis: auto;
     align-self: center;
   }
-  .ac-pagehead__actions > .ac-btn:not(.ac-btn--icon) {
+  .ac-pagehead__actions > .ac-btn:not(.ac-btn--icon, .ac-btn--sm) {
     flex: 1 1 auto;
   }
   /* A lone button keeps its width at the end of the title's line, as a toolbar's does, while the title and the line
@@ -13250,7 +13265,10 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   .ac-pagehead__row:has(> .ac-pagehead__actions > .ac-btn:only-child) > .ac-pagehead__text > .ac-pagehead__meta {
     contain: none;
   }
-  .ac-pagehead__actions:has(> .ac-btn:only-child) {
+  /* Small buttons and a slot's (Settings' own actions) stand there the same way. */
+  .ac-pagehead__actions:has(> .ac-btn:only-child),
+  .ac-pagehead__actions:has(> .ac-acts:only-child > :not([role="status"])),
+  .ac-pagehead__actions:has(> .ac-btn--sm):not(:has(> .ac-btn:not(.ac-btn--sm))) {
     flex-basis: auto;
     margin-inline-start: 0;
   }
@@ -14387,6 +14405,12 @@ html:not([data-pointer]) .ac-filter__option:focus-visible {
     margin-inline: 0;
     max-width: none;
   }
+  /* A ⋯ under them stands in their middle, not left behind at the start. */
+  :is(.ac-dialog, .ac-details)
+    :is(.ac-dialog__foot, .ac-dialog__foot-acts, .ac-details__foot):has(> .ac-btn ~ .ac-btn)
+    > .ac-btn--icon {
+    align-self: center;
+  }
   :is(.ac-dialog, .ac-details) :is(.ac-dialog__foot, .ac-details__foot):has(> .ac-btn ~ .ac-btn) > :not(.ac-btn) {
     order: 1;
   }
@@ -14946,8 +14970,9 @@ html:not([data-pointer]) .ac-optrow[data-state="checked"]:focus-visible {
     opacity 0.2s var(--out),
     filter 0.2s var(--out);
 }
-/* An icon leading a name with a line under it belongs to the name's line, a picture or a face to both. */
-.ac-optlist:not(.ac-optlist--cards, .ac-optlist--tiles, .ac-optlist--list)
+/* An icon leading a name with a line under it belongs to the name's line, a picture or a face to both. Among rows led by
+   pictures an icon keeps their gap, so every name starts on one edge. */
+.ac-optlist:not(.ac-optlist--cards, .ac-optlist--tiles, .ac-optlist--list, :has(.ac-optrow__lead > :not(.ac-icon)))
 .ac-optrow:has(> .ac-optrow__lead > .ac-icon) {
   column-gap: var(--icon-gap-lg);
 }
@@ -16372,6 +16397,22 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
   flex: none;
   width: 132px;
 }
+/* Narrow: a short name's level stays on its line, a long name takes the line beside its face and the level goes under. */
+@container (max-width: 439px) {
+  .ac-access__row.ac-mediarow:not(:has(> .ac-access__level)) {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+  }
+  .ac-access__row:not(:has(> .ac-access__level)) > .ac-mediarow__head {
+    flex: 1 1 auto;
+    flex-direction: column;
+    max-width: calc(100% - var(--mediarow-face) - var(--space-3));
+  }
+  .ac-access__row > .ac-mediarow__end:not(.ac-access__level) {
+    margin-inline-start: auto;
+  }
+}
 .ac-access__slot {
   flex: none;
   width: var(--control-h-sm);
@@ -16668,6 +16709,11 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
 .ac-props__sep {
   flex-basis: 100%;
   height: 0;
+}
+/* A ghost that starts that line: its words on the strip's edge. */
+.ac-props__sep + .ac-btn--ghost {
+  margin-inline-start: calc(-1 * var(--ghost-plate));
+  padding-inline: var(--ghost-plate);
 }
 
 /* ── Step track: a run's steps in one row of nodes joined by a line, and one line under it that tells one step whole ── */
@@ -16982,7 +17028,7 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
  *   .ac-mediarow > .ac-mediarow__face, .ac-mediarow__head (<b>name</b> <span .ac-mediarow__meta>role</span>),
  *   .ac-mediarow__end (on the name's line, at its end), .ac-mediarow__body (under, full width).
  * `__end--wrap` drops what ends the head under the body, at its start, when the box holding the rows (with
- * `container-type: inline-size`: a card, a list) is under 480px: a thread or a side panel counts as narrow. A task's
+ * `container-type: inline-size`: a card, a list) is under 440px: a thread or a side panel counts as narrow. A task's
  * number sits inline before its title, in the title's own words (`.ac-mediarow__num`), never in a column.
  */
 /* Last in the file: on a row it is mixed with (an `.ac-list__row`, an option) its grid wins at the same weight. The
@@ -17162,7 +17208,7 @@ html:not([data-pointer]) .ac-mediarow--button:focus-visible {
   /* The chip's height (`.ac-chip`). */
   line-height: 22px;
 }
-@container (max-width: 479px) {
+@container (max-width: 439px) {
   .ac-mediarow__end--wrap {
     grid-area: auto / 1 / auto / -1;
     order: 1;
@@ -17190,7 +17236,7 @@ html:not([data-pointer]) .ac-mediarow--button:focus-visible {
  * summary over the row's whole width (the row's padding is the line's, so its hover and its ring reach the list's
  * edges), a MediaRow with a fourth column for the chevron, which stays on the name's line when what ends that line goes
  * under it. Under it what it holds: the details, then the row's actions (`.ac-acts`). A row that opens a dialog borrows
- * the line alone (`.ac-foldrow__head` on its button). The row is the box its line measures: under 480 what ends the line
+ * the line alone (`.ac-foldrow__head` on its button). The row is the box its line measures: under 440 what ends the line
  * goes under it in any list, not only one that is a container (a row alone squeezes its name beside its state).
  */
 .ac-list__row.ac-disclosure--row {
@@ -17246,7 +17292,7 @@ html:not([data-pointer]) .ac-foldrow__head:focus-visible {
 
 /* In a narrow list what ends the line goes under it: the chevron takes its column, so no empty one (and its gap)
    narrows the name. */
-@container (max-width: 479px) {
+@container (max-width: 439px) {
   .ac-foldrow__head.ac-mediarow {
     grid-template-columns: auto minmax(0, 1fr) auto;
   }

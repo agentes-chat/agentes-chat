@@ -25,7 +25,7 @@
 }
 /* "Prefere mandar um link?": a well pressed into the dialog, its icon on a key-like tile. */
 /* A MediaRow on a well: the tile, the question and its button on one line, what it means under them; the button under
-   that too where the well is under 480px. */
+   that too where the well is under 440px. */
 .invite-orlink {
   container-type: inline-size;
   padding: 12px 14px;
