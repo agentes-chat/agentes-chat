@@ -4645,7 +4645,8 @@
       "undeliverable": "Odpowiedzi na ten adres ciągle wracają",
       "senderLeft": "Nadawca nie należy już do {{org}}",
       "noApproval": "Nikt nie zatwierdził odpowiedzi na czas",
-      "notSent": "Zatwierdzonej odpowiedzi nie udało się wysłać"
+      "notSent": "Zatwierdzonej odpowiedzi nie udało się wysłać",
+      "notNeeded": "Odpowiedź nie była potrzebna"
     },
     "heldBack": "Zatrzymano. {{reason}}. {{name}} nigdy go nie czyta.",
     "unanswered": "Bez odpowiedzi. {{reason}}.",
@@ -5055,6 +5056,7 @@
     "sentTeam": "Wysłano prośbę do osób, które opiekują się: {{name}}. {{name}} odpowie tutaj, jeśli dostanie zgodę.",
     "denied": "{{name}} nie odpowie na tę wiadomość.",
     "composer": "{{name}} jeszcze ci nie odpowiada. Po wysłaniu możesz poprosić o rozmowę.",
+    "nobodyHere": "Żaden agent tutaj jeszcze ci nie odpowiada. Wspomnij jednego, aby zobaczyć dlaczego.",
     "requestTitle": "{{person}} chce porozmawiać z: {{name}}",
     "requestSub": "Jeszcze nie ma w „Kto może rozmawiać”.",
     "once": "Odpowiedz tym razem",
@@ -6522,7 +6524,7 @@
       "off": {
         "level": "Agent {{name}} ma ustawione Zawsze pytaj.",
         "mail": "E-mail za każdym razem wymaga twojej zgody. Zmienisz to w ustawieniach skrzynki, w sekcji Aplikacje.",
-        "outside": "Przyszło z webhooka lub zintegrowanej aplikacji: tylko tym razem.",
+        "outside": "Przyszło z e-maila, webhooka lub zintegrowanej aplikacji: tylko tym razem.",
         "asked": "Agent {{name}} celowo poprosił o tę zgodę.",
         "once": "Ta prośba dotyczy tylko tego razu.",
         "cover": "Zastępując kogoś, zatwierdzasz tylko tym razem.",
@@ -6625,6 +6627,7 @@
     "asksYou": "<b>{{name}}</b> prosi o twoje zatwierdzenie",
     "asksAny": "<b>{{name}}</b> prosi o zatwierdzenie",
     "openIn": "Otwórz w {{service}}",
+    "answersTo": "To, co zostanie znalezione, może trafić do odpowiedzi dla {{address}}, wysyłanej bez ponownego pytania.",
     "from": "z {{mailbox}}",
     "nextTime": "Następnym razem",
     "ahead": {
@@ -10481,6 +10484,10 @@
     "activity": "Aktywność",
     "noActivity": "Jeszcze nic.",
     "discussion": "Dyskusja",
+    "unreadElsewhere_one": "{{count}} zadania z nieprzeczytanymi wiadomościami tu nie widać.",
+    "unreadElsewhere_few": "{{count}} zadań z nieprzeczytanymi wiadomościami tu nie widać.",
+    "unreadElsewhere_many": "{{count}} zadań z nieprzeczytanymi wiadomościami tu nie widać.",
+    "unreadElsewhere_other": "{{count}} zadania z nieprzeczytanymi wiadomościami tu nie widać.",
     "conversation": {
       "button": "Rozmowa",
       "toggle_one": "Rozmowa, {{count}} wiadomość",
@@ -23730,6 +23737,7 @@
       "call_meeting": "{{name}}: spotkanie zewnętrzne",
       "meeting_invite": "{{name}}: zaproszenie na spotkanie",
       "call_voice_capped": "Czas głosu na ten miesiąc się skończył. Agenci w tej rozmowie nadal słuchają, robią notatki i odpowiadają tutaj na czacie. Głos wróci {{date}}.",
+      "call_missed": "Nieodebrane połączenie",
       "routine_declined": "Dobrze, tym razem jej nie uruchomię. Uruchomi się znowu {{when}}.",
       "routine_declinedNoNext": "Dobrze, tym razem jej nie uruchomię.",
       "lodi_slowed": "Zauważyłem, że codzienne podsumowania ci nie pomagają, więc będę pisać rzadziej. Gdy coś będzie wymagać twojej uwagi, dam ci znać tego samego dnia.",
@@ -29148,6 +29156,10 @@
       "removed": "Usunięto cię z rozmowy.",
       "again": "Zadzwoń ponownie",
       "joinHere": "Dołącz tutaj"
+    },
+    "missed": {
+      "noAnswer": "Brak odpowiedzi",
+      "callBack": "Oddzwoń"
     },
     "problem": {
       "micBlocked": "Mikrofon jest zablokowany dla tej strony. Zezwól na niego w ustawieniach witryny w przeglądarce i spróbuj ponownie.",

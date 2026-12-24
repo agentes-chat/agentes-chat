@@ -3002,8 +3002,13 @@ export interface ApprovalEmail {
   original: { subject: string; from: string | null } | null;
 }
 
-/** Who asked when nobody was watching (`approvals.origin`). */
-export type ApprovalOrigin = { kind: "routine"; routineId: string; routineName: string } | { kind: "unattended" };
+/**
+ * Who asked when nobody was watching (`approvals.origin`). `answersTo`: on a read an outsider's email asked for, who gets
+ * the agent's answer, sent without asking again.
+ */
+export type ApprovalOrigin =
+  | { kind: "routine"; routineId: string; routineName: string }
+  | { kind: "unattended"; answersTo?: string };
 
 export interface ScopeInfo {
   id: string;
@@ -7647,6 +7652,9 @@ export interface ThreadContext {
 /** A task's conversation with something I haven't read (`GET …/unread-tasks`, ADR 0145). */
 export interface UnreadTask {
   issueId: string;
+  /** What names and opens it where the task isn't loaded; a server from before it sends neither. */
+  number?: number;
+  title?: string;
   /** Replies I haven't read: every one where I follow the conversation, else only those that mention me. */
   unread: number;
   mentions: number;
@@ -11131,7 +11139,8 @@ export interface AgentEmailThread {
    * Why, as a code. `not_answered`: `automatic`, `not_allowed`, `unverified`, `archived`, `workspace_paused`,
    * `audience`, `sending_paused`, `undeliverable`, `limit`, `run_failed`, `sender_left` (the member who wrote is no
    * member any more), `expired` (nobody approved its answer in time), `not_sent` (approved, and it could not go out any
-   * more); `failed`: `bounced`, `soft_bounce`, `suppressed`, `address_gone` or another of the server's;
+   * more), `not_needed` (the agent read it and ended without an answer); `failed`: `bounced`, `soft_bounce`,
+   * `suppressed`, `address_gone` or another of the server's;
    * `held`: the mail service's word. One this build doesn't know reads as the state alone.
    */
   reason: string | null;
