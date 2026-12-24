@@ -20,7 +20,7 @@ export async function openPageNow(
   if (!page?.tab || another) return "";
   const late = AbortSignal.timeout(OPEN_PAGE_MS);
   const signal = ctx.signal ? AbortSignal.any([ctx.signal, late]) : late;
-  const call = { toolUseId: `page-${ctx.runId}`, name: PERSONAL_BROWSER, input: { action: "read", tab: page.tab } };
+  const call = { toolUseId: `page-${ctx.runId}`, name: PERSONAL_BROWSER, input: { do: `tab ${page.tab}\nread` } };
   const read = await tools.invoke({ ...ctx, signal }, call);
   if (read.type !== "result" || read.output.isError) return "";
   return `# The page beside the request (tab ${page.tab})\nRead just now with ${PERSONAL_BROWSER}: you have it, with its handles. Act on it straight away, never read it again first.\n${read.output.content}`;
