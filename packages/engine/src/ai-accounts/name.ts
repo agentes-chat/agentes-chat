@@ -80,7 +80,7 @@ export function accountDisplayName(a: AccountNameRow, viewerId: string | null = 
  * gone, was the computer's own sign-in (`kind`, the row's provider) or its owner typed an email as its name.
  */
 export function publicAccountName(a: AccountNameRow | null, kind: string): string {
-  const row = a ?? { kind, label: "", provider: null, plan: null, email: null, ownerId: null };
+  const row = a ?? { kind, label: "", named: false, provider: null, plan: null, email: null, ownerId: null };
   const known = isAccountKind(row.kind) ? row.kind : "claude_code";
   const label = !row.label || row.label.includes("@") ? labelBase(known, row.provider) : row.label;
   return accountDisplayName({ ...row, label });
