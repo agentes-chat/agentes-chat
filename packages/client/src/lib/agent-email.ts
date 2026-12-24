@@ -94,6 +94,7 @@ const UNANSWERED = {
   sender_left: "senderLeft",
   expired: "noApproval",
   not_sent: "notSent",
+  not_needed: "notNeeded",
 } as const;
 
 /**
