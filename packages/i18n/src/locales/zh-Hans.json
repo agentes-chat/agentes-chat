@@ -23546,7 +23546,7 @@
     "create": {
       "title": "新建仪表盘",
       "name": "名称",
-      "namePlaceholder": "例如：销售、黑色星期五、季度目标",
+      "namePlaceholder": "例如：销售、黑色星期五",
       "askHint": "你也可以在聊天中请智能体帮你搭建一个。",
       "submit": "创建仪表盘",
       "created": "已创建“{{title}}”"

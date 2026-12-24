@@ -1681,8 +1681,6 @@ export const featureKeysEn = {
     proposalBy_female: "{{name}}'s proposal",
     /** Who a proposal is with, under where it is held: people and agents. */
     withNames: "With {{names}}",
-    /** A proposal's answer that makes it an event and sends the invitations. */
-    confirm: "Confirm",
     /** A day's heading in the schedule, before its weekday. */
     tomorrow: "Tomorrow",
     /** A quiet button over today's rows: shows what is already over today. */

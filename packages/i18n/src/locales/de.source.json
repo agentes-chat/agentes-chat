@@ -58521,7 +58521,7 @@
     "value": "Name"
   },
   "dashboards.create.namePlaceholder": {
-    "value": "E.g.: Sales, Black Friday, Quarter goals"
+    "value": "E.g.: Sales, Black Friday"
   },
   "dashboards.create.askHint": {
     "value": "You can also ask an agent in a chat to build one."

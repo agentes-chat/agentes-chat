@@ -1581,7 +1581,6 @@ export const featureKeysPtBR = {
     proposalBy: "Proposta do {{name}}",
     proposalBy_female: "Proposta da {{name}}",
     withNames: "Com {{names}}",
-    confirm: "Confirmar",
     tomorrow: "Amanhã",
     earlier: "Mais cedo hoje",
     line: "{{what}}, {{more}}",

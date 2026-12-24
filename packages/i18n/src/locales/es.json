@@ -24780,7 +24780,7 @@
     "create": {
       "title": "Nuevo panel",
       "name": "Nombre",
-      "namePlaceholder": "Ej.: Ventas, Black Friday, Metas del trimestre",
+      "namePlaceholder": "Ej.: Ventas, Black Friday",
       "askHint": "También puedes pedirle a un agente en un chat que arme uno.",
       "submit": "Crear panel",
       "created": "“{{title}}” creado"

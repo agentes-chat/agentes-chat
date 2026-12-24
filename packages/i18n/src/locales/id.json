@@ -23465,7 +23465,7 @@
     "create": {
       "title": "Dasbor baru",
       "name": "Nama",
-      "namePlaceholder": "Mis.: Penjualan, Black Friday, Target kuartal",
+      "namePlaceholder": "Mis.: Penjualan, Black Friday",
       "askHint": "Kamu juga bisa meminta agen di obrolan untuk membuatnya.",
       "submit": "Buat dasbor",
       "created": "“{{title}}” dibuat"

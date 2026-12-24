@@ -24296,7 +24296,7 @@
     "create": {
       "title": "Nieuw dashboard",
       "name": "Naam",
-      "namePlaceholder": "Bijv.: Verkoop, Black Friday, Kwartaaldoelen",
+      "namePlaceholder": "Bijv.: Verkoop, Black Friday",
       "askHint": "Je kunt ook in een chat een agent vragen er een te maken.",
       "submit": "Dashboard maken",
       "created": "“{{title}}” gemaakt"

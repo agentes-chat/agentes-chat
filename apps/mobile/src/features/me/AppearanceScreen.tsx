@@ -56,6 +56,7 @@ export function AppearancePage() {
           <GroupedRow
             icon="agent"
             label={t("mobile.me.agentStyle")}
+            labelLines={2}
             value={
               org.org.agentStyle === "technical"
                 ? t("settings.account.agentStyleTechnical")

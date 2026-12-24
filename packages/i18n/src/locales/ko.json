@@ -23356,7 +23356,7 @@
     "create": {
       "title": "새 대시보드",
       "name": "이름",
-      "namePlaceholder": "예: 매출, 블랙 프라이데이, 분기 목표",
+      "namePlaceholder": "예: 매출, 블랙 프라이데이",
       "askHint": "채팅에서 에이전트에게 만들어 달라고 할 수도 있어요.",
       "submit": "대시보드 만들기",
       "created": "“{{title}}”을(를) 만들었어요"

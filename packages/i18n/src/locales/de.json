@@ -24118,7 +24118,7 @@
     "create": {
       "title": "Neues Dashboard",
       "name": "Name",
-      "namePlaceholder": "Z. B.: Vertrieb, Black Friday, Quartalsziele",
+      "namePlaceholder": "Z. B.: Vertrieb, Black Friday",
       "askHint": "Du kannst auch einen Agenten in einem Chat bitten, eins zu bauen.",
       "submit": "Dashboard erstellen",
       "created": "„{{title}}“ erstellt"

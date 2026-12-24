@@ -101,13 +101,14 @@ export function listRowPlaces(lead: number, text: number, band: number) {
 }
 
 /**
- * A grouped row's word button (`GroupedRow`'s `action`) leaves the words' side once it squeezes the label or the small
- * line past two lines: it goes under them, at their start, and they have the row's width. `words` is what the lines were
- * counted on (the row's words and width), and the button stays there while they are the same: with the width back they
- * take fewer lines, which would call it beside them again. Null: beside them.
+ * A grouped row's word button (`GroupedRow`'s `action`) leaves the words' side once it squeezes the label and the small
+ * line past three lines together (one of them on three, or both wrapped): it goes under them, at their start, and they
+ * have the row's width. `words` is what the lines were counted on (the row's words and width), and the button stays
+ * there while they are the same: with the width back they take fewer lines, which would call it beside them again.
+ * Null: beside them.
  */
-export const buttonUnder = (was: string | null, words: string, lines: number) =>
-  was === words || lines > 2 ? words : null;
+export const buttonUnder = (was: string | null, words: string, lines: { label: number; sub: number }) =>
+  was === words || lines.label + lines.sub > 3 ? words : null;
 
 /**
  * A grouped row's name asked whole (`wholeValue`) leaves the row's end for the line under the label once it takes more

@@ -25530,7 +25530,7 @@ export const ptBR = {
     create: {
       title: "Novo painel",
       name: "Nome",
-      namePlaceholder: "Ex.: Comercial, Black Friday, Metas do trimestre",
+      namePlaceholder: "Ex.: Comercial, Black Friday",
       askHint: "Você também pode pedir a um agente, numa conversa, que monte um.",
       submit: "Criar painel",
       created: "“{{title}}” criado",

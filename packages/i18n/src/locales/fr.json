@@ -24928,7 +24928,7 @@
     "create": {
       "title": "Nouveau tableau de bord",
       "name": "Nom",
-      "namePlaceholder": "Ex. : Ventes, Black Friday, Objectifs du trimestre",
+      "namePlaceholder": "Ex. : Ventes, Black Friday",
       "askHint": "Vous pouvez aussi demander à un agent, dans une discussion, d'en créer un.",
       "submit": "Créer le tableau de bord",
       "created": "« {{title}} » créé"

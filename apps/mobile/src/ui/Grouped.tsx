@@ -793,10 +793,12 @@ function Row({
   const measured = [width, fontScale, label, sub, action?.label].join("\n");
   const [squeezed, setSqueezed] = useState<string | null>(null);
   const actionUnder = action !== undefined && !flat && squeezed === measured;
+  const lineCounts = useRef({ label: 1, summary: 1, sub: 1 });
   const linesOf = (part: "label" | "summary" | "sub") => (e: TextLayoutEvent) => {
     const n = Math.max(1, e.nativeEvent.lines.length);
     setLaid((was) => (was[part] === n ? was : { ...was, [part]: n }));
-    if (action) setSqueezed((was) => buttonUnder(was, measured, n));
+    lineCounts.current[part] = n;
+    if (action) setSqueezed((was) => buttonUnder(was, measured, lineCounts.current));
   };
   // Where a wrapped label's last line ends, for the ⓘ after it (`labelAfter`): beside the first line it stood far from
   // the words that end the label, as if it were the switch's.

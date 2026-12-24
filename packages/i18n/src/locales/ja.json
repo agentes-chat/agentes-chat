@@ -23364,7 +23364,7 @@
     "create": {
       "title": "新しいダッシュボード",
       "name": "名前",
-      "namePlaceholder": "例: 売上、ブラックフライデー、四半期の目標",
+      "namePlaceholder": "例: 売上、ブラックフライデー",
       "askHint": "チャットでエージェントに作成を頼むこともできます。",
       "submit": "ダッシュボードを作成",
       "created": "「{{title}}」を作成しました"

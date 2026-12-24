@@ -24948,7 +24948,7 @@
     "create": {
       "title": "Nuova dashboard",
       "name": "Nome",
-      "namePlaceholder": "Es.: Vendite, Black Friday, Obiettivi del trimestre",
+      "namePlaceholder": "Es.: Vendite, Black Friday",
       "askHint": "Puoi anche chiedere a un agente in una chat di crearne una.",
       "submit": "Crea dashboard",
       "created": "“{{title}}” creata"

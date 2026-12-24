@@ -24038,7 +24038,7 @@
     "create": {
       "title": "Yeni pano",
       "name": "Ad",
-      "namePlaceholder": "Örn.: Satışlar, Black Friday, Çeyrek hedefleri",
+      "namePlaceholder": "Örn.: Satışlar, Black Friday",
       "askHint": "Bir sohbette bir ajandan da pano oluşturmasını isteyebilirsiniz.",
       "submit": "Pano oluştur",
       "created": "“{{title}}” oluşturuldu"

@@ -26252,7 +26252,7 @@ export const en = {
     create: {
       title: "New dashboard",
       name: "Name",
-      namePlaceholder: "E.g.: Sales, Black Friday, Quarter goals",
+      namePlaceholder: "E.g.: Sales, Black Friday",
       /** Under the name: an agent builds a dashboard when asked in a chat. */
       askHint: "You can also ask an agent in a chat to build one.",
       submit: "Create dashboard",

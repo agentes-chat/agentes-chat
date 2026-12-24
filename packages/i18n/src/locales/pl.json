@@ -25619,7 +25619,7 @@
     "create": {
       "title": "Nowy dashboard",
       "name": "Nazwa",
-      "namePlaceholder": "Np.: Sprzedaż, Black Friday, Cele kwartalne",
+      "namePlaceholder": "Np.: Sprzedaż, Black Friday",
       "askHint": "Możesz też poprosić agenta na czacie, żeby go zbudował.",
       "submit": "Utwórz dashboard",
       "created": "Utworzono „{{title}}”"
