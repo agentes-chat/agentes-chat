@@ -18,6 +18,7 @@ import { objectUrls } from "@/components/artifacts/FileView";
 import { PdfCover } from "@/components/artifacts/PdfCover";
 import { useUploadFailed } from "@/components/Limits";
 import { useOrg } from "@/components/org-context";
+import { useFolderRefused } from "@/hooks/useFileDrop";
 import { useLeaveGuard } from "@/lib/leave-guard";
 import { useToast } from "@/lib/toast";
 
@@ -69,6 +70,7 @@ export function useComposerFiles(channelId: string | null, focus?: () => void) {
   const api = useApi();
   const toast = useToast();
   const failed = useUploadFailed();
+  const folderRefused = useFolderRefused();
   const maxBytes = useMaxFileBytes();
   const [files, setFiles] = useState<PendingFile[]>([]);
   // Thumbnails and the files behind stills and first pages are object URLs: freed when a file leaves the box and when
@@ -122,8 +124,9 @@ export function useComposerFiles(channelId: string | null, focus?: () => void) {
     setFiles((prev) => prev.map((f) => (f.key === key ? { ...f, status: "uploading", progress: undefined } : f)));
     send(key, file);
   };
-  const add = (list: File[]) => {
+  const add = (list: File[], folder?: boolean) => {
     const room = MAX_ATTACHMENTS - files.length;
+    if (folder && folderRefused(list.length, room)) return;
     if (list.length > room) toast.show(t("channel.tooManyFiles", { max: MAX_ATTACHMENTS }), "error");
     for (const file of list.slice(0, Math.max(0, room))) {
       if (!fitsUpload(file, maxBytes)) {
