@@ -18894,6 +18894,12 @@
       "agentCount_other": "{{count}} Agenten",
       "noAgents": "Keine Agenten"
     },
+    "workFailed": {
+      "title_one": "{{count}} Agent kann auf {{computer}} nichts ausführen",
+      "title_other": "{{count}} Agenten können auf {{computer}} nichts ausführen",
+      "next": "Befehle, Aufgaben und der Browser starten dort nicht. Starte den Computer neu und aktualisiere agentes.chat darauf, wenn es weiter passiert.",
+      "said": "Das hat er gemeldet: {{error}}"
+    },
     "permission": {
       "title": "Wartet auf {{permission}} auf {{computer}}",
       "next": "Erlaube es dort in der agentes.chat-App.",
@@ -19133,6 +19139,7 @@
       "wifi_asleep": "Das iPhone hat über WLAN nicht geantwortet",
       "tunnel_down": "Die WLAN-Verbindung zum iPhone ist abgebrochen",
       "wifi_untrusted": "Das iPhone vertraut diesem Mac nicht",
+      "work_failed": "Agenten können dort nichts ausführen",
       "other": "Auf dem Gerät fehlt noch etwas",
       "iosTooOld": "Es läuft mit iOS {{version}}, Agenten brauchen iOS 17 oder neuer"
     },
@@ -19162,6 +19169,7 @@
       "wifi_asleep": "Weck das iPhone auf und entsperr es",
       "tunnel_down": "Lass es nah am Mac oder schließ es an",
       "wifi_untrusted": "Schließ es einmal an und tippe auf Vertrauen",
+      "work_failed": "Starte den Computer neu",
       "other": "Sieh nach, was fehlt"
     },
     "facts": {
@@ -22004,9 +22012,9 @@
       "provider_back": "Meine KI ist wieder da.",
       "confidential_removed": "Entfernt: Vertraulicher Text wird {{days}} Tage aufbewahrt.",
       "brain_queued": "Ich stehe noch in der Warteschlange. Ich antworte, sobald ich dran bin.",
-      "brain_interrupted": "{{brain}} hat aufgehört, bevor es fertig war. Frag noch einmal, um weiterzumachen.",
-      "brain_interrupted_timeout": "{{brain}} hat sein Zeitlimit überschritten und aufgehört, bevor es fertig war. Frag noch einmal, um weiterzumachen.",
-      "brain_interrupted_computer": "Der Computer hat {{brain}} gestoppt, bevor es fertig war. Frag noch einmal, um weiterzumachen.",
+      "brain_interrupted": "{{brain}} hat aufgehört, bevor es fertig war.",
+      "brain_interrupted_timeout": "{{brain}} hat sein Zeitlimit überschritten und aufgehört, bevor es fertig war.",
+      "brain_interrupted_computer": "Der Computer hat {{brain}} gestoppt, bevor es fertig war.",
       "plan_limit_cut": "Ich habe am Limit des {{plan}}-Abos aufgehört. Ich mache {{when}} weiter, wo ich war, wenn es sich zurücksetzt.",
       "plan_limit_cut_unknown": "Ich habe am Limit des {{plan}}-Abos aufgehört. Ich mache dort weiter, wo ich war, sobald es sich zurücksetzt.",
       "plan_limit_wait": "Das {{plan}}-Abo hat sein Limit erreicht. Ich antworte {{when}}, wenn es sich zurücksetzt. Wird es in {{plan}} früher freigegeben, merke ich das und antworte sofort.",
@@ -22120,7 +22128,7 @@
         "updated": "Gedächtnis aktualisiert: {{text}}",
         "remembered": "Gedächtnis aktualisiert: {{text}}"
       },
-      "interrupted": "Durch einen Neustart des Servers unterbrochen. Frag noch einmal, um weiterzumachen.",
+      "interrupted": "Durch einen Neustart des Servers unterbrochen.",
       "step_limit": "Mir sind die Schritte ausgegangen, bevor ich fertig war.",
       "stuck": "Ich bin hängen geblieben und habe aufgehört, bevor ich fertig war."
     }

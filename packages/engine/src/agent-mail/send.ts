@@ -189,7 +189,7 @@ export async function deliver(db: Database, item: AgentMailItem, now = new Date(
   } catch (error) {
     if (!(error instanceof AgentMailError)) throw error;
     if (error.code === "inbox_missing")
-      await db.transaction((tx) => provisionAgain(tx, settings.address.id, "creating", inboxId));
+      await db.transaction((tx) => provisionAgain(tx, settings.address.id, "creating", undefined, inboxId));
     if (error.retryable) throw error;
     return fail(db, item, error.code);
   }

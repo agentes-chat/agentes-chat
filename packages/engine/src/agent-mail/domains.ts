@@ -36,6 +36,7 @@ import {
   agentMailServer,
   FIRST_ID,
   holdAgents,
+  inboxAt,
   type OwnDomains,
   ownDomainAllowed,
   releaseAddresses,
@@ -81,9 +82,6 @@ const ADDED_PER_DAY = 5;
 const LABELS_UNDER_SITE = 4;
 const DUE_PER_TURN = 50;
 const AGENTS_PER_PAGE = 100;
-/** New inboxes of a move, so many each so long: under what the provider makes in an hour, with room for new agents. */
-const MOVED_AT_ONCE = 100;
-const MOVE_EVERY_MS = 12 * MINUTE_MS;
 /** About three days, like an inbox's. */
 const RELEASE_ATTEMPTS = 30;
 
@@ -770,10 +768,6 @@ export async function setOwnDomainInUse(
   });
   return view(db, row);
 }
-
-/** When the inbox after `asked` others is made. */
-const inboxAt = (now: Date, asked: number) =>
-  new Date(now.getTime() + Math.floor(asked / MOVED_AT_ONCE) * MOVE_EVERY_MS);
 
 /** The job of `queueMove`: a transaction each, so nobody waits for a whole workspace. */
 export async function moveAgents(db: Database, orgId: string, now = new Date()): Promise<void> {

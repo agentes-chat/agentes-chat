@@ -18957,6 +18957,12 @@
       "agentCount_other": "{{count}} agenten",
       "noAgents": "Geen agenten"
     },
+    "workFailed": {
+      "title_one": "{{count}} agent kan niets uitvoeren op {{computer}}",
+      "title_other": "{{count}} agents kunnen niets uitvoeren op {{computer}}",
+      "next": "Opdrachten, taken en de browser starten daar niet. Start de computer opnieuw op en werk agentes.chat erop bij als het blijft gebeuren.",
+      "said": "Dit meldde de computer: {{error}}"
+    },
     "permission": {
       "title": "Wacht op {{permission}} op {{computer}}",
       "next": "Sta het toe in de agentes.chat-app op die computer.",
@@ -19196,6 +19202,7 @@
       "wifi_asleep": "De iPhone gaf geen antwoord via wifi",
       "tunnel_down": "De wifiverbinding met de iPhone is weggevallen",
       "wifi_untrusted": "De iPhone vertrouwt deze Mac niet",
+      "work_failed": "Agents kunnen daar niets uitvoeren",
       "other": "Er is iets nodig op het apparaat",
       "iosTooOld": "Hij draait iOS {{version}}, agents hebben iOS 17 of nieuwer nodig"
     },
@@ -19225,6 +19232,7 @@
       "wifi_asleep": "Maak de iPhone wakker en ontgrendel hem",
       "tunnel_down": "Houd hem bij de Mac of sluit hem aan",
       "wifi_untrusted": "Sluit hem één keer aan en tik op Vertrouw",
+      "work_failed": "Start de computer opnieuw op",
       "other": "Bekijk wat er nodig is"
     },
     "facts": {
@@ -22076,9 +22084,9 @@
       "provider_back": "Mijn AI is terug.",
       "confidential_removed": "Verwijderd: vertrouwelijke tekst wordt {{days}} dagen bewaard.",
       "brain_queued": "Nog in de wachtrij. Ik antwoord zodra ik aan de beurt ben.",
-      "brain_interrupted": "{{brain}} stopte voordat het klaar was. Vraag het opnieuw om verder te gaan.",
-      "brain_interrupted_timeout": "{{brain}} ging over zijn tijdslimiet en stopte voordat het klaar was. Vraag het opnieuw om verder te gaan.",
-      "brain_interrupted_computer": "De computer stopte {{brain}} voordat het klaar was. Vraag het opnieuw om verder te gaan.",
+      "brain_interrupted": "{{brain}} stopte voordat het klaar was.",
+      "brain_interrupted_timeout": "{{brain}} ging over zijn tijdslimiet en stopte voordat het klaar was.",
+      "brain_interrupted_computer": "De computer stopte {{brain}} voordat het klaar was.",
       "plan_limit_cut": "Ik ben gestopt bij de limiet van het {{plan}}-abonnement. Ik ga {{when}} verder waar ik was, als de limiet reset.",
       "plan_limit_cut_unknown": "Ik ben gestopt bij de limiet van het {{plan}}-abonnement. Ik ga verder waar ik was zodra de limiet reset.",
       "plan_limit_wait": "Het {{plan}}-abonnement heeft de limiet bereikt. Ik antwoord {{when}}, als de limiet is gereset. Wordt het eerder vrijgegeven in {{plan}}, dan merk ik dat en antwoord ik meteen.",
@@ -22192,7 +22200,7 @@
         "updated": "Geheugen bijgewerkt: {{text}}",
         "remembered": "Geheugen bijgewerkt: {{text}}"
       },
-      "interrupted": "Onderbroken door een herstart van de server. Vraag het opnieuw om verder te gaan.",
+      "interrupted": "Onderbroken door een herstart van de server.",
       "step_limit": "Mijn stappen waren op voordat ik klaar was.",
       "stuck": "Ik liep vast en stopte voordat ik klaar was."
     }
