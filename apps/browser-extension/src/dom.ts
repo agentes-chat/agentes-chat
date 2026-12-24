@@ -220,10 +220,16 @@ export function look() {
               : el.localName),
     );
 
-  /** Where it stands, for telling two controls of one name apart. */
-  function around(el: HTMLElement) {
-    const box = dialogFor(el) ?? el.closest('li,tr,article,section,fieldset,form,[role="row"],[role="listitem"]');
-    return box ? clean(plainText(box, 120)).slice(0, 80) : "";
+  /** Where it stands, for telling it from the `others` of its name: the widest part it alone is in, and what is before it. */
+  function around(el: HTMLElement, others: HTMLElement[]) {
+    let box = el;
+    for (let up = el.parentElement; up && !others.some((o) => o !== el && up?.contains(o)); up = up.parentElement)
+      box = up;
+    const before = box.previousElementSibling;
+    return {
+      inside: clean(plainText(box, 120)).slice(0, 80),
+      after: before instanceof HTMLElement ? clean(plainText(before, 120)).slice(-80) : "",
+    };
   }
 
   return { visible, plainText, label, sensitive, usable, controls, pageText, holds, kind, around };
@@ -238,6 +244,7 @@ export function trigger(command: BrowserCommand, el: HTMLElement) {
 export function linkFor(command: BrowserCommand, el: HTMLElement) {
   if (
     command.action !== "click" &&
+    command.action !== "double_click" &&
     !(command.action === "press" && (command.key === "Enter" || command.key === "Space"))
   )
     return;
@@ -270,19 +277,29 @@ export function fill(el: HTMLElement, text: string): string | undefined {
   el.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
-const loose = (s: string) => s.normalize("NFKC").replace(/\s+/g, " ").toLowerCase();
+/** Without its spaces: the words of two elements side by side have none between them in `textContent`. */
+const loose = (s: string) => s.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
 const plain = (s: string | null | undefined) => clean(s).normalize("NFKC").toLowerCase();
 
-/** The controls a name fits for this action: the same words first, else the ones that hold them. */
+/** The controls a name fits for this action. `tab "Audio"`: as the page's list writes one, its kind before its name. */
 export function named(page: Look, action: BrowserAction, name: string): HTMLElement[] {
+  const [, kind, quoted, bare] = /^([a-z]+) (?:"(.+)"|(.+))$/.exec(name.trim()) ?? [];
+  const found = quoted ? [] : called(page, action, name);
+  const own = quoted ?? bare;
+  return found.length || !own ? found : called(page, action, own, (el) => page.kind(el) === kind);
+}
+
+/** The same words first, else the ones that hold them. */
+function called(page: Look, action: BrowserAction, name: string, only?: (el: HTMLElement) => boolean): HTMLElement[] {
   const wanted = plain(name);
+  const letters = loose(name);
   const fits = (el: HTMLElement) =>
     action === "fill" ? typed(el) || editor(el) : action === "select" ? el instanceof HTMLSelectElement : true;
   const partial: HTMLElement[] = [];
   const exact: HTMLElement[] = [];
   const parts = (el: HTMLElement) => ["placeholder", "aria-label", "title", "name"].map((a) => el.getAttribute(a));
   const may = (el: HTMLElement) => {
-    if (!fits(el)) return false;
+    if (!fits(el) || (only && !only(el))) return false;
     const labels =
       el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement;
     return (
@@ -292,7 +309,7 @@ export function named(page: Look, action: BrowserAction, name: string): HTMLElem
         labels ? el.labels?.[0]?.textContent : el.textContent,
         isButton(el) ? el.value : null,
         el.firstElementChild ? el.querySelector("img[alt]")?.getAttribute("alt") : null,
-      ].some((words) => words && loose(words).includes(wanted))
+      ].some((words) => words && loose(words).includes(letters))
     );
   };
   for (const el of page.controls(may)) {

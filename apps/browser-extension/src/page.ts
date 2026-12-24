@@ -1,4 +1,4 @@
-import type { BrowserCommand, BrowserRisk } from "@agenteschat/adapters/browser-device";
+import { type BrowserCommand, type BrowserRisk, PAGE_KEYS } from "@agenteschat/adapters/browser-device";
 
 import { pageCursor } from "./cursor";
 import {
@@ -20,6 +20,7 @@ import {
   trigger,
 } from "./dom";
 import { drawFace } from "./face";
+import { listed } from "./listing";
 import { controlRisk } from "./risk";
 
 type OnControl = Extract<BrowserCommand, { ref: string }>;
@@ -29,7 +30,8 @@ export type PageTask = {
   handle: string;
 } & (
   | { kind: "show"; name: string; takeOver: string; face: number[]; color: string; from: number }
-  | { kind: "hide" | "check" | "dismiss" | "pulse" | "snap" }
+  /** `tidy`: closes the menu somebody else left open over the page. */
+  | { kind: "hide" | "check" | "dismiss" | "pulse" | "snap" | "tidy" }
   /** The page in at most `room` characters: whole, or what changed since this agent last saw it. */
   | { kind: "read"; room: number; changes?: boolean }
   | { kind: "has"; words: string }
@@ -43,6 +45,7 @@ export type PageTask = {
       kind: "do";
       command: OnControl;
       on?: string;
+      among?: string;
       dry?: boolean;
       hold?: string;
       held?: string;
@@ -189,6 +192,12 @@ export function onPage(task: PageTask): PageResult {
   if (task.kind === "pulse") {
     return success("", { changes: state.changes, busy: busy() });
   }
+  if (task.kind === "tidy") {
+    const menu = Array.from(document.querySelectorAll<HTMLElement>('[role="menu"],[role="listbox"]')).find(rendered);
+    // One that hides the page: a list that is always there, or a panel's own menu bar, stays as it is.
+    if (menu && document.querySelector('body > [aria-hidden="true"], body > [inert]')) pressEscape(menu);
+    return success("");
+  }
   if (task.kind === "snap") {
     for (const other of state.seats.values()) other.cursor.clear();
     const page = look();
@@ -226,19 +235,47 @@ function refFor(seat: Seat, page: Look, el: HTMLElement) {
   return ref;
 }
 
+function* lines(seat: Seat, page: Look, controls: Iterable<HTMLElement>) {
+  function* each() {
+    for (const el of controls)
+      yield { ref: () => refFor(seat, page, el), kind: page.kind(el), label: page.label(el), holds: page.holds(el) };
+  }
+  yield* listed(each());
+}
+
+const PART = { controls: 60, text: 3_000 };
+/** The part of the page a control stands in: as much around it as says what it belongs to. */
+function readAround(seat: Seat, page: Look, el: HTMLElement): PageResult {
+  let part: HTMLElement = el;
+  for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
+    if (up.querySelectorAll(CONTROLS).length > PART.controls * 4 || page.plainText(up, PART.text).length >= PART.text)
+      break;
+    part = up;
+  }
+  const own = Array.from(part.querySelectorAll<HTMLElement>(CONTROLS)).filter(page.usable);
+  if (!own.includes(el)) own.unshift(el);
+  const list = [...lines(seat, page, own)].slice(0, PART.controls).map(([, line]) => line);
+  seat.cursor.point(el, "read");
+  return success(
+    `Around ${say(page.label(el))}:\nControls:\n${list.join("\n")}\nText:\n${page.plainText(part, PART.text)}`,
+    {
+      next: seat.next,
+    },
+  );
+}
+
 /** A control keeps its handle for as long as it is on the page, so an agent goes on with the ones it knows. */
 function read(seat: Seat, page: Look, room: number, changes = false): PageResult {
   if (!changes) seat.cursor.point(null, "read");
-  seat.refs.clear();
+  // What it was told of before stays good, listed again or not: a long page's controls don't all fit.
+  for (const [ref, { element }] of seat.refs) if (!element.isConnected) seat.refs.delete(ref);
   const controls = new Map<string, string>();
   let used = 0;
   let more = false;
-  for (const el of page.controls()) {
+  for (const [key, line] of lines(seat, page, page.controls())) {
     more = controls.size >= 250 || used > room * 0.6;
     if (more) break;
-    const ref = refFor(seat, page, el);
-    const line = `${ref} ${page.kind(el)} ${JSON.stringify(page.label(el))}${page.holds(el)}`;
-    controls.set(ref, line);
+    controls.set(key, line);
     used += line.length + 1;
   }
   const text = page.pageText(Math.max(500, room - used - 300), false).split("\n");
@@ -246,7 +283,9 @@ function read(seat: Seat, page: Look, room: number, changes = false): PageResult
   seat.seen = { href: here(), controls, text };
   const next = seat.next;
   const place = `${location.origin} | ${clean(document.title)}`;
-  const rest = more ? "\nThe page has more controls than fit here. Name one with on." : "";
+  const rest = more
+    ? "\nThe page has more controls than fit here. Name one with on, or read with on for the part around it."
+    : "";
   if (changes && before && before.href === here()) {
     const drawn = [...controls].filter(([ref, line]) => before.controls.get(ref) !== line).map(([, line]) => line);
     const gone = [...before.controls.keys()].filter((ref) => !controls.has(ref));
@@ -350,25 +389,39 @@ function riskFor(page: Look, command: OnControl, el: HTMLElement) {
   return controlRisk(command, page.label(control), identity, context);
 }
 
+const letters = (s: string) => s.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
+/** Those of one name that stand among these words, or right after them. All of them when no such words are there. */
+function standing(page: Look, all: HTMLElement[], among: string) {
+  const places = all.map((el) => ({ el, ...page.around(el, all) }));
+  const inside = places.filter((p) => letters(p.inside).includes(letters(among)));
+  const near = inside.length ? inside : places.filter((p) => letters(p.after).includes(letters(among)));
+  return near.length ? near.map((p) => p.el) : all;
+}
 const say = (name: string) => `“${name.slice(0, 80)}”`;
 
 function act(seat: Seat, page: Look, task: Extract<PageTask, { kind: "do" }>): PageResult {
   const { command, reviewed } = task;
+  if (command.action === "press" && command.key === "Escape" && command.ref === PAGE_KEYS && !task.on) {
+    pressEscape(document.body);
+    return success("Pressed Escape.", { next: seat.next, busy: busy() });
+  }
   let ref = command.ref;
   let entry: Entry | undefined;
   if (task.held) {
     if (seat.held?.id !== task.held) return reject("The page changed since the person's answer. Read it and go on.");
     ({ ref, entry } = seat.held);
   } else if (task.on) {
-    const [el, ...others] = named(page, command.action, task.on);
+    const all = named(page, command.action, task.on);
+    const [el, ...others] = task.among && all.length > 1 ? standing(page, all, task.among) : all;
     if (!el) return success("", { missing: true });
     if (others.length) {
       const list = [el, ...others].slice(0, 8).map((o) => {
-        const where = page.around(o);
-        return `${refFor(seat, page, o)} ${page.kind(o)}${where ? ` in ${JSON.stringify(where)}` : ""}`;
+        const { inside, after } = page.around(o, all);
+        const where = [inside && ` in ${JSON.stringify(inside)}`, after && ` after ${JSON.stringify(after)}`];
+        return `${refFor(seat, page, o)} ${page.kind(o)}${where.join("")}`;
       });
       return reject(
-        `${others.length + 1} controls are named ${say(task.on)}. Use the ref of the one you mean:\n${list.join("\n")}`,
+        `${others.length + 1} controls are named ${say(task.on)}. Add in, with words that only the one you mean stands by, or use its ref:\n${list.join("\n")}`,
       );
     }
     ref = refFor(seat, page, el);
@@ -385,6 +438,12 @@ function act(seat: Seat, page: Look, task: Extract<PageTask, { kind: "do" }>): P
     (control === el || (control === known.submitter && now.usable(control)));
   if (!original(page))
     return task.held ? reject("The page changed since the person's answer. Read it and go on.") : stale();
+  if (command.action === "read") return readAround(seat, page, el);
+  if (command.action === "scroll") {
+    el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+    seat.cursor.point(el, "read");
+    return success(`Scrolled to ${say(page.label(el))}.`, { next: seat.next });
+  }
   const name = page.label(control);
   const risk = riskFor(page, command, el);
   const link = linkFor(command, el);
@@ -409,9 +468,11 @@ function act(seat: Seat, page: Look, task: Extract<PageTask, { kind: "do" }>): P
   const did = { next: seat.next, busy: busy() };
   el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
   seat.cursor.point(el, gesture);
-  if (command.action === "click") {
+  if (command.action === "click" || command.action === "double_click") {
     press(el);
-    return success(`Clicked ${say(name)}.`, did);
+    // The first of two clicks can redraw the control: there is nothing left to click then.
+    if (command.action === "double_click" && el.isConnected) press(el, 2);
+    return success(`${command.action === "click" ? "Clicked" : "Double-clicked"} ${say(name)}.`, did);
   }
   el.focus({ preventScroll: true });
   const root = el.getRootNode() as Document | ShadowRoot;
@@ -426,7 +487,7 @@ function act(seat: Seat, page: Look, task: Extract<PageTask, { kind: "do" }>): P
 }
 
 /** The events a person's click makes, in order: menus often open on the pointer and not on the click. */
-function press(el: HTMLElement) {
+function press(el: HTMLElement, count = 1) {
   const box = el.getBoundingClientRect();
   const at = {
     bubbles: true,
@@ -437,14 +498,15 @@ function press(el: HTMLElement) {
     clientY: box.top + box.height / 2,
     button: 0,
     // A click without its count reads as the keyboard's: a page that answered the pointer already would answer twice.
-    detail: 1,
+    detail: count,
   };
   const pointer = { ...at, detail: 0, pointerId: 1, pointerType: "mouse", isPrimary: true };
   el.dispatchEvent(new PointerEvent("pointerdown", { ...pointer, buttons: 1 }));
   if (el.dispatchEvent(new MouseEvent("mousedown", { ...at, buttons: 1 }))) el.focus({ preventScroll: true });
   el.dispatchEvent(new PointerEvent("pointerup", pointer));
   el.dispatchEvent(new MouseEvent("mouseup", at));
-  el.dispatchEvent(new PointerEvent("click", { ...pointer, detail: 1 }));
+  el.dispatchEvent(new PointerEvent("click", { ...pointer, detail: count }));
+  if (count === 2) el.dispatchEvent(new MouseEvent("dblclick", at));
 }
 
 function choose(el: HTMLElement, text: string): string | undefined {
@@ -461,6 +523,12 @@ function choose(el: HTMLElement, text: string): string | undefined {
   el.selectedIndex = choice.index;
   el.dispatchEvent(new Event("input", { bubbles: true }));
   el.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+/** Where the focus is, as the key a person presses, or else on `el`. */
+function pressEscape(el: HTMLElement) {
+  const at = document.activeElement;
+  keyed(at instanceof HTMLElement && at !== document.body ? at : el, "Escape", look());
 }
 
 function keyed(el: HTMLElement, name: string, page: Look): undefined {
