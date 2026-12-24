@@ -4,7 +4,7 @@ import { press } from "./events";
 
 /** A passage of the page's own text, marked as a hand marks it: for all that works on marked words. */
 
-type Word = { node: Text; el: HTMLElement; from: number; to: number; said: string };
+type Word = { node: Text; el: HTMLElement; from: number; to: number; word: string; said: string };
 export type Passage = { first: Word; last: Word; count: number };
 
 /** What a press here would do more than begin to mark, or shows no words. What is written in is text like any other. */
@@ -23,24 +23,30 @@ function* wordsOf(page: Look): Generator<Word> {
     const el = node.parentElement;
     if (!el || !node.data.trim() || el.closest(NOT_TEXT) || !page.visible(el)) continue;
     for (const { 0: word, index } of node.data.matchAll(WORD))
-      yield { node, el, from: index, to: index + word.length, said: plain(word) };
+      yield { node, el, from: index, to: index + word.length, word, said: plain(word) };
   }
 }
 
-/** Every place that begins with the first words, up to where the last ones end next. */
+/**
+ * Every place that begins with the first words, up to where the last ones end next. Of several, those that begin just as
+ * they are written, capitals and all: “Never …” begins a sentence, and “They never …” has the same words in it.
+ */
 export function passages(page: Look, from: string, to: string): Passage[] {
-  const [first, last] = [from, to].map((text) => (text.match(WORD) ?? []).map(plain)) as [string[], string[]];
+  const written = from.match(WORD) ?? [];
+  const [first, last] = [written.map(plain), (to.match(WORD) ?? []).map(plain)];
   if (!first.length || !last.length) return [];
   const all = [...wordsOf(page)];
   const says = (words: string[], at: number) => words.every((word, i) => all[at + i]?.said === word);
-  return all.flatMap((word, at) => {
+  const those = all.flatMap((word, at) => {
     if (!says(first, at)) return [];
     for (let end = at + Math.max(first.length, last.length); end <= all.length; end++) {
       const it = all[end - 1];
-      if (it && says(last, end - last.length)) return [{ first: word, last: it, count: end - at }];
+      if (it && says(last, end - last.length)) return [{ at, first: word, last: it, count: end - at }];
     }
     return [];
   });
+  const just = those.filter(({ at }) => written.every((word, i) => all[at + i]?.word === word));
+  return just.length ? just : those;
 }
 
 /** The middle of the letter a passage begins or ends with. */

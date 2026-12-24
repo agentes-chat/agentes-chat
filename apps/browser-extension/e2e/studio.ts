@@ -76,6 +76,9 @@ try {
     await page.evaluate("window.speech()"),
     "Bom dia, pessoal. Hoje a gente vai falar da praia. A pousada fica a dez minutos daqui.",
   );
+  // A sentence that begins so is meant, and not the note that has the same words in the middle of one.
+  const begins = await ask(3, 'select text "A pousada fica a dez minutos"');
+  assert(!begins.isError && begins.content.includes("6 words"), begins.content);
   // Where the page leaves it to the browser, the browser's own marking.
   const noted = await ask(2, 'select text "dez minutos do centro"');
   assert(!noted.isError && noted.content.includes("4 words"), noted.content);
