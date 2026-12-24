@@ -155,7 +155,7 @@ function Store({ personal: asked, fromApps }: { personal: boolean | undefined; f
       // The search's results make room for the keyboard, which a drag takes away.
       keyboard
     >
-      {failed ? null : (
+      {failed && !catalog.data ? null : (
         <View style={styles.search}>
           <SearchField
             value={q}
@@ -173,17 +173,19 @@ function Store({ personal: asked, fromApps }: { personal: boolean | undefined; f
             <GroupedRow
               icon="plug"
               label={t("appStore.manage")}
-              {...(connected > 0 ? { value: String(connected), figure: true } : {})}
+              {...(connected > 0 && !failed ? { value: String(connected), figure: true } : {})}
               chevron
               onPress={() => router.push(CONNECTORS as never)}
             />
           </GroupedList>
         </View>
       )}
+      {/* The store is all here: only what is already connected isn't known. */}
+      {failed && catalog.data ? <LoadFailed error={failed.error} onRetry={failed.retry} /> : null}
       {catalog.isLoading || connections.isLoading || servers.isLoading ? (
         // Loading: the rows' own shape, never a spinner.
         <SkeletonList rows={4} />
-      ) : failed ? (
+      ) : failed && !catalog.data ? (
         <LoadFailed error={failed.error} onRetry={failed.retry} size="panel" />
       ) : searching ? (
         <>

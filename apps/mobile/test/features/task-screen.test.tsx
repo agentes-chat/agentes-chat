@@ -123,6 +123,7 @@ test("stopping every task of an agent stops the agents they asked too", async ()
     },
   });
   await press("Stop all 2 tasks");
+  await press(/^Stop \d/);
   expect(sent).toEqual([
     ["r1", undefined, true],
     ["r2", undefined, true],

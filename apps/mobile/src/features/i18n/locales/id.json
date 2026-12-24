@@ -1500,7 +1500,8 @@
     "progress": "Kemajuan",
     "allSteps_other": "Lihat semua {{count}} langkah",
     "stopAll_other": "Hentikan semua {{count}} tugas",
-    "request": "Permintaan"
+    "request": "Permintaan",
+    "stopTitle": "Hentikan “{{title}}”?"
   },
   "homeNow": {
     "working_other": "{{count}} sedang bekerja",
@@ -1887,6 +1888,8 @@
       "showHow": "Tunjukkan caranya",
       "name": "Nama",
       "stop": "Hentikan {{name}}",
+      "stopTitle": "Hentikan {{name}} di {{device}}?",
+      "stopText": "Yang sedang berjalan di sana berhenti sekarang. Kamu bisa meminta lagi nanti.",
       "stopped": "{{device}} sudah dilepas oleh {{name}}",
       "forget": "Lupakan ponsel ini",
       "forgetTitle": "Lupakan {{name}}?",
@@ -2038,7 +2041,8 @@
       "internet_shared": "Agen kini membuka situs web lewat internet {{device}}",
       "allowOnce": "Izinkan sekali",
       "always": "Selalu izinkan {{name}}",
-      "stop": "Hentikan"
+      "stop": "Hentikan",
+      "stopTitle": "Hentikan penggunaan {{device}}?"
     },
     "wait": {
       "waiting": "Menunggu {{device}}",

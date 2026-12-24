@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import { lastCookie } from "@/lib/auth";
 import { serverUrl } from "@/lib/server";
-import { Button, EmptyState, GROUPED_ROW, KeyCap, SkeletonList, Text, useTheme } from "@/ui";
+import { Button, EmptyState, KeyCap, SkeletonList, Text, useTheme } from "@/ui";
 import { sessionCookieScript } from "../computer/screen-page";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
@@ -244,7 +244,6 @@ function KeyRow({
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   grow: { flex: 1, minWidth: 0 },
-  note: { paddingHorizontal: GROUPED_ROW.padX, paddingTop: 16 },
   // Over the shell while it opens, where its first line will be (xterm's own padding).
   opening: { position: "absolute", top: 8, left: 12 },
   // What the screen says around the shell: on the sunken ground, at the rows' inset.
@@ -252,7 +251,4 @@ const styles = StyleSheet.create({
   end: { flexDirection: "row", alignItems: "center", gap: 12 },
   row: { paddingTop: 6, borderTopWidth: StyleSheet.hairlineWidth },
   keys: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8 },
-  off: { opacity: 0.4 },
-  medium: { fontWeight: "500" },
-  mono: { fontWeight: "500", fontVariant: ["tabular-nums"] },
 });

@@ -43,6 +43,7 @@ import { Button, haptics, Icon, IconButton, LineIcon, Pressable, slopOf, Text, u
 import { router } from "@/ui/navigation";
 import { CHAT_CARD_EDGES, SPACE, TOUCH } from "@/ui/rhythm";
 import { chatHref, routineHref } from "../links/logic";
+import { askToStopRun } from "../routines/hooks";
 import { AgentFace } from "../shared/Face";
 import { useColors, useNow, useOrgId } from "../shared/hooks";
 import { ownsIn } from "../shared/owner";
@@ -193,7 +194,7 @@ function Line({
       label: t("work.stop"),
       danger: true,
       disabled: stop.isPending,
-      // At once, as everywhere an agent stops: Continue picks it up.
+      // At once: Continue picks it up.
       onPress: () => {
         haptics.firm();
         stop.mutate(runId);
@@ -484,13 +485,14 @@ export function RoutineRunBubble({ routineRef }: { routineRef: RoutineRunRef }) 
           label: t("work.stop"),
           danger: true,
           disabled: stop.isPending,
-          onPress: () => {
-            haptics.firm();
-            stop.mutate(
-              { type: "stop", id: routine.id },
-              { onError: () => toast({ title: t("work.stopFailed"), icon: "x" }) },
-            );
-          },
+          onPress: () =>
+            askToStopRun(t, routine, () => {
+              haptics.firm();
+              stop.mutate(
+                { type: "stop", id: routine.id },
+                { onError: () => toast({ title: t("work.stopFailed"), icon: "x" }) },
+              );
+            }),
         }
       : undefined;
   return (

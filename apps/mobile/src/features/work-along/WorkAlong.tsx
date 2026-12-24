@@ -279,13 +279,14 @@ export function AlongFace() {
 }
 
 /**
- * A long press on the line: "Ver passos" (the task's screen) and, for who may, "Parar", from the task manager's list
- * (asked again unless it was read in the last half minute). A run that list doesn't show the reader opens its place
- * instead (`runMenuItems`).
+ * A long press on the line: "Ver passos" (the task's screen) and, for who may, "Parar" (asked first when other agents
+ * stop with it), from the task manager's list (asked again unless it was read in the last half minute). A run that list
+ * doesn't show the reader opens its place instead (`runMenuItems`).
  */
 function useRunMenu() {
   const { t } = useTranslation();
   const orgId = useOrgId();
+  const dir = useDirectory();
   const tasks = useTaskManager(orgId, { since: todayStart(), enabled: false, pollMs: false });
   const { stop } = useStopper();
   return async (lead: WorkItem, runId: string, words: string) => {
@@ -313,7 +314,8 @@ function useRunMenu() {
               icon: "stop" as const,
               label: t("taskManager.actions.stop"),
               destructive: true,
-              onPress: () => stop([task.runId], undefined, true),
+              onPress: () =>
+                stop([task.runId], dir.anyAgent(task.agentId)?.name ?? t("mobile.along.agent"), task.helpers),
             },
       ),
       t("mobile.common.cancel"),

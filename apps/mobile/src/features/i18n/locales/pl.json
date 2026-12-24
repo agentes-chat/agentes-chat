@@ -1797,7 +1797,8 @@
     "stopAll_few": "Zatrzymaj {{count}} zadania",
     "stopAll_many": "Zatrzymaj {{count}} zadań",
     "stopAll_other": "Zatrzymaj {{count}} zadania",
-    "request": "Prośba"
+    "request": "Prośba",
+    "stopTitle": "Zatrzymać „{{title}}”?"
   },
   "homeNow": {
     "working_one": "{{count}} pracuje",
@@ -2217,6 +2218,8 @@
       "showHow": "Pokaż jak",
       "name": "Nazwa",
       "stop": "Zatrzymaj: {{name}}",
+      "stopTitle": "Zatrzymać {{name}} na {{device}}?",
+      "stopText": "To, co na nim działa, zatrzyma się teraz. Możesz poprosić ponownie później.",
       "stopped": "{{name}} już nie używa {{device}}",
       "forget": "Zapomnij ten telefon",
       "forgetTitle": "Zapomnieć {{name}}?",
@@ -2368,7 +2371,8 @@
       "internet_shared": "Agenci otwierają teraz strony przez internet komputera {{device}}",
       "allowOnce": "Zezwól raz",
       "always": "Zawsze zezwalaj: {{name}}",
-      "stop": "Zatrzymaj"
+      "stop": "Zatrzymaj",
+      "stopTitle": "Przestać używać {{device}}?"
     },
     "wait": {
       "waiting": "Czekam na {{device}}",

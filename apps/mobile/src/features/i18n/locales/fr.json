@@ -1694,7 +1694,8 @@
     "stopAll_one": "Arrêter la tâche",
     "stopAll_many": "Arrêter les {{count}} tâches",
     "stopAll_other": "Arrêter les {{count}} tâches",
-    "request": "Demande"
+    "request": "Demande",
+    "stopTitle": "Arrêter « {{title}} » ?"
   },
   "homeNow": {
     "working_one": "{{count}} au travail",
@@ -2103,6 +2104,8 @@
       "showHow": "Montrez-moi comment",
       "name": "Nom",
       "stop": "Arrêter {{name}}",
+      "stopTitle": "Arrêter {{name}} sur {{device}} ?",
+      "stopText": "Ce qui s’y exécute s’arrête maintenant. Vous pourrez redemander plus tard.",
       "stopped": "{{device}} est revenu de {{name}}",
       "forget": "Oublier ce téléphone",
       "forgetTitle": "Oublier {{name}} ?",
@@ -2254,7 +2257,8 @@
       "internet_shared": "Les agents ouvrent désormais les sites web via la connexion internet de {{device}}",
       "allowOnce": "Autoriser une fois",
       "always": "Toujours autoriser {{name}}",
-      "stop": "Arrêter"
+      "stop": "Arrêter",
+      "stopTitle": "Arrêter d’utiliser {{device}} ?"
     },
     "wait": {
       "waiting": "En attente de {{device}}",

@@ -12,7 +12,6 @@ import { useTranslation } from "react-i18next";
 import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import {
   EmptyState,
-  GROUPED_ROW,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
@@ -331,7 +330,6 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: SCREEN_X, paddingTop: 8, paddingBottom: 40 },
   views: { paddingBottom: 12 },
   search: { paddingBottom: 12 },
-  note: { paddingHorizontal: GROUPED_ROW.padX, paddingTop: 16 },
   failed: { marginHorizontal: SCREEN_X, marginTop: 8 },
   strong: { fontWeight: "600" },
   // The step's button and its words, on the grouped gray above the first group, at the groups' inset.

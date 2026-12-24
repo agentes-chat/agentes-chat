@@ -1704,6 +1704,8 @@ export const featureKeysPtBR = {
     stopAll_other: "Parar as {{count}} tarefas",
     /** The group over who asked for the task, on its screen. */
     request: "Pedido",
+    /** The question before stopping a routine's run. */
+    stopTitle: "Parar “{{title}}”?",
   },
   // intentional: chats/activity/ui
   homeNow: {
@@ -2099,6 +2101,9 @@ export const featureKeysPtBR = {
       showHow: "Mostrar como",
       name: "Nome",
       stop: "Parar {{name}}",
+      /** The question before stopping who uses the phone now. */
+      stopTitle: "Parar {{name}} no {{device}}?",
+      stopText: "O que está rodando nele para agora. Dá para pedir de novo depois.",
       stopped: "{{device}} voltou de {{name}}",
       forget: "Esquecer este celular",
       forgetTitle: "Esquecer {{name}}?",
@@ -2257,6 +2262,8 @@ export const featureKeysPtBR = {
       allowOnce: "Permitir uma vez",
       always: "Sempre permitir {{name}}",
       stop: "Parar",
+      /** The question before stopping an agent on this person's phone, from the inbox. */
+      stopTitle: "Parar o uso do {{device}}?",
     },
     wait: {
       waiting: "Esperando {{device}}",

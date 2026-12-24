@@ -6,7 +6,7 @@ import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import { GroupedList, GroupedRow, useToast } from "@/ui";
 import { ColorSheet } from "../agents/ColorSheet";
-import { useColors } from "../shared/hooks";
+import { useColors, useErrorToast } from "../shared/hooks";
 import { errorHaptic, successHaptic } from "../shared/parts";
 import { chooseAction } from "./parts";
 
@@ -22,21 +22,24 @@ export function AccentRow({ editable }: { editable: boolean }) {
   const { org, orgId } = useOrg();
   const c = useColors();
   const toast = useToast();
+  const failed = useErrorToast();
   const save = useSetOrgAccent(orgId);
   const saved = org?.accent ?? null;
   const [opens, setOpens] = useState(0);
   const [picking, setPicking] = useState(false);
 
-  const commit = (accent: string | null) => {
-    if (accent === (saved ?? DEFAULT_ACCENT)) return;
-    save.mutate(accent === DEFAULT_ACCENT ? null : accent, {
+  const commit = (picked: string | null) => {
+    const accent = picked === DEFAULT_ACCENT ? null : picked;
+    // The last color sent, even while its answer is on its way.
+    if (accent === (save.isPending ? save.variables : saved)) return;
+    save.mutate(accent, {
       onSuccess: (r) => {
         successHaptic();
         if (!r.accent) toast({ title: t("orgAccent.reset") });
       },
-      onError: () => {
+      onError: (error) => {
         errorHaptic();
-        toast({ title: t("mobile.app.failed"), icon: "x" });
+        failed(error);
       },
     });
   };
@@ -70,7 +73,7 @@ export function AccentRow({ editable }: { editable: boolean }) {
         open={picking}
         value={saved ?? DEFAULT_ACCENT}
         title={t("orgAccent.label")}
-        onChange={commit}
+        onUse={commit}
         onClose={() => setPicking(false)}
       />
     </>

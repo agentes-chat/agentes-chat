@@ -19,7 +19,7 @@ import { longWork, managedTask, message, notification } from "./fixtures";
 const { MemoryFix } = await import("../../src/features/agents/AgentProfileScreen");
 const { UsagePauseCard } = await import("../../src/features/ai/UsagePauseCard");
 const { RowPartContext } = await import("../../src/features/chat/look");
-const { MessageWorkLine } = await import("../../src/features/chat/WorkLine");
+const { MessageWorkLine, RoutineRunBubble } = await import("../../src/features/chat/WorkLine");
 const { PeopleScreen } = await import("../../src/features/coding/PeopleScreen");
 const { DeviceNoticeActions } = await import("../../src/features/devices/notices");
 const { PhoneScreen } = await import("../../src/features/devices/PhoneScreen");
@@ -246,20 +246,111 @@ const ASKS: [string, Ask][] = [
       sent: [["k1", true]],
     },
   ],
-];
-
-/** An agent stops at once: Continue picks it up. */
-const STOPS: [string, Pick<Ask, "ui" | "seed" | "server" | "press" | "method" | "sent">][] = [
+  [
+    "stopping every task of an agent, by how many",
+    {
+      ...stop,
+      ui: <AgentTasksScreen agentId={ADA_ID} from={null} />,
+      seed: tasks(task({}), task({ runId: "r2", label: "Send the report" }), task({ runId: "r3", canStop: false })),
+      press: ["Stop all 2 tasks"],
+      title: "Stop Ada's 2 tasks?",
+      yes: "Stop 2",
+      sent: [
+        ["r1", undefined, undefined],
+        ["r2", undefined, undefined],
+      ],
+    },
+  ],
+  [
+    "stopping a task that asked other agents",
+    {
+      ...stopTask,
+      ui: <TaskScreen runId="r1" />,
+      seed: tasks(task({ helpers: 2 })),
+      press: ["Stop task"],
+      title: "Stop Ada and 2 helpers?",
+      yes: "Stop 3",
+    },
+  ],
+  [
+    "stopping a run in a computer's line that asked other agents",
+    {
+      ...stopTask,
+      ui: inSheet(<QueueSheet machineId="m1" />),
+      seed: tasks(task({ helpers: 1 })),
+      server: queued,
+      press: ["Stop"],
+      title: "Stop Ada and 1 helper?",
+      yes: "Stop 2",
+    },
+  ],
+  [
+    "not running a routine's run that waits for a limit",
+    {
+      ui: <RoutineScreen id="rt" />,
+      server: routineIs({ name: "Morning digest", state: "usage_paused" }),
+      press: ["Don't run it"],
+      title: "Don't run this request?",
+      yes: "Don't run it",
+      method: "routines.stop",
+      sent: [["rt"]],
+    },
+  ],
+  [
+    "stopping a routine's run from the conversation it started in",
+    {
+      ui: <RoutineRunBubble routineRef={{ routineId: "rt", runId: "run" }} />,
+      server: routineIs({
+        name: "Morning digest",
+        recentRuns: [{ id: "run", status: "running", at: AT } as Routine["recentRuns"][number]],
+      }),
+      press: ["Stop"],
+      title: "Stop “Morning digest”?",
+      yes: "Stop",
+      method: "routines.stop",
+      sent: [["rt"]],
+    },
+  ],
   [
     "stopping a routine's run",
     {
       ui: <RoutineScreen id="rt" />,
       server: routineIs({ name: "Morning digest", state: "running" }),
       press: ["Stop"],
+      title: "Stop “Morning digest”?",
+      yes: "Stop",
       method: "routines.stop",
       sent: [["rt"]],
     },
   ],
+  [
+    "stopping who uses a phone, on its page",
+    {
+      ui: <PhoneScreen phoneId="p1" />,
+      server: phoneInUse,
+      press: ["Stop Ada"],
+      title: "Stop Ada on Pixel 8?",
+      yes: "Stop",
+      method: "devices.stopPhone",
+      sent: [["p1"]],
+    },
+  ],
+  [
+    "stopping who uses a phone, from the inbox",
+    {
+      ui: <DeviceNoticeActions item={inUse} />,
+      server: phoneInUse,
+      press: ["Stop"],
+      title: "Stop the use of Pixel 8?",
+      yes: "Stop",
+      method: "devices.stopPhone",
+      sent: [["p1"]],
+    },
+  ],
+];
+
+/** One piece of work stops at once: Continue picks it up. */
+const STOPS: [string, Pick<Ask, "ui" | "seed" | "server" | "press" | "method" | "sent">][] = [
   [
     "stopping a task's work from its menu",
     {
@@ -279,26 +370,6 @@ const STOPS: [string, Pick<Ask, "ui" | "seed" | "server" | "press" | "method" | 
     },
   ],
   [
-    "stopping who uses a phone, on its page",
-    {
-      ui: <PhoneScreen phoneId="p1" />,
-      server: phoneInUse,
-      press: ["Stop Ada"],
-      method: "devices.stopPhone",
-      sent: [["p1"]],
-    },
-  ],
-  [
-    "stopping who uses a phone, from the inbox",
-    {
-      ui: <DeviceNoticeActions item={inUse} />,
-      server: phoneInUse,
-      press: ["Stop"],
-      method: "devices.stopPhone",
-      sent: [["p1"]],
-    },
-  ],
-  [
     "stopping work from its card in a message",
     {
       ...stop,
@@ -313,19 +384,6 @@ const STOPS: [string, Pick<Ask, "ui" | "seed" | "server" | "press" | "method" | 
       ui: <TaskScreen runId="r1" />,
       seed: tasks(task({})),
       press: ["Stop task"],
-    },
-  ],
-  [
-    "stopping every task of an agent, by how many",
-    {
-      ...stop,
-      ui: <AgentTasksScreen agentId={ADA_ID} from={null} />,
-      seed: tasks(task({}), task({ runId: "r2", label: "Send the report" }), task({ runId: "r3", canStop: false })),
-      press: ["Stop all 2 tasks"],
-      sent: [
-        ["r1", undefined, undefined],
-        ["r2", undefined, undefined],
-      ],
     },
   ],
 ];

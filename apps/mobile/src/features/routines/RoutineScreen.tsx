@@ -733,7 +733,6 @@ function RunItem({ run: x, routine: r, last }: { run: RoutineRun; routine: Routi
   const c = useColors();
   const dir = useDirectory();
   const say = useSay();
-  const _toast = useToast();
   const node = useNode(x);
   const outcome = say(runOutcome(x, (id) => dir.memberById.get(id)?.name ?? null));
   const link = runMessageLink(x);

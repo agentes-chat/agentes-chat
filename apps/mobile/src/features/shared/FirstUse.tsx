@@ -1,4 +1,4 @@
-import { errorText } from "@agenteschat/client/lib/errors";
+import { errorText, isGone, isRefused } from "@agenteschat/client/lib/errors";
 import { rightHandOf } from "@agenteschat/client/lib/right-hand";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import type { StickerLook, StickerMood } from "@agenteschat/ui/agent/stickers";
@@ -18,7 +18,8 @@ export function useEmptyLook(): StickerLook | true {
 /**
  * A load that failed, never drawn as an empty place, a default or an endless wait. `error`: what the request threw, so
  * the line says its cause (offline, refused, gone) in place of "check your connection". `onRetry` asks again for
- * exactly what failed. A failed page gets its own space, a row among other useful results stays compact.
+ * exactly what failed, and isn't offered where asking again gets the same answer (refused, gone). A failed page gets
+ * its own space, a row among other useful results stays compact.
  */
 export function LoadFailed({
   onRetry,
@@ -44,14 +45,16 @@ export function LoadFailed({
       title={title ?? t(failure.title)}
       {...(cause ? { subtitle: cause } : {})}
       action={
-        <Button
-          variant={failure.variant}
-          size="sm"
-          wrap
-          label={t("mobile.common.retry")}
-          loading={busy}
-          onPress={onRetry}
-        />
+        isRefused(error) || isGone(error) ? undefined : (
+          <Button
+            variant={failure.variant}
+            size="sm"
+            wrap
+            label={t("mobile.common.retry")}
+            loading={busy}
+            onPress={onRetry}
+          />
+        )
       }
     />
   );

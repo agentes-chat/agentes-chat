@@ -83,8 +83,8 @@ export function TeamScreen() {
   const pull = usePullRefresh(() =>
     Promise.allSettled([team.refetch(), groups.refetch(), channels.refetch(), members.refetch(), roles.refetch()]),
   );
-  // Without its channels and roles the chart would put everyone in "no channel" under nameless heads.
-  const reads = [team, channels, roles];
+  // Without its roles the chart would stand under nameless heads.
+  const reads = [team, roles];
   const lost = reads.filter((q) => q.isError && !q.data);
   const lodi = rightHandOf(dir.agents);
   const agents = (team.data?.agents ?? []).filter((a) => a.id !== lodi?.id);
@@ -135,7 +135,7 @@ export function TeamScreen() {
           }}
           size="page"
         />
-      ) : reads.some((q) => q.isPending) ? (
+      ) : reads.some((q) => q.isPending) || channels.isPending ? (
         // The rows' own shape while the team loads, never an empty chart counting nobody.
         <SkeletonList rows={4} />
       ) : (
@@ -146,6 +146,7 @@ export function TeamScreen() {
           rooms={rooms}
           outside={outside}
           agents={agents}
+          channels={channels}
           channelName={channelName}
           sectors={sectors}
           groups={groups}
@@ -166,6 +167,7 @@ function TeamBody({
   rooms,
   outside,
   agents,
+  channels,
   channelName,
   sectors,
   groups,
@@ -179,6 +181,7 @@ function TeamBody({
   rooms: ReturnType<typeof mapColumns>;
   outside: TeamAgent[];
   agents: TeamAgent[];
+  channels: ReturnType<typeof useChannels>;
   channelName: (id: string) => string;
   sectors: ReturnType<typeof teamSections>;
   groups: ReturnType<typeof useAgentGroups>;
@@ -205,7 +208,12 @@ function TeamBody({
         </>
       ) : null}
 
-      {rooms.length > 0 || outside.length > 0 ? (
+      {channels.isError && !channels.data ? (
+        <>
+          <SectionHeader title={t("team.sectors.channels")} />
+          <LoadFailed error={channels.error} onRetry={() => void channels.refetch()} />
+        </>
+      ) : rooms.length > 0 || outside.length > 0 ? (
         <>
           <SectionHeader title={t("team.sectors.channels")} count={rooms.length} />
           <View style={styles.grid}>

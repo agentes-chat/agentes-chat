@@ -60,7 +60,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useNow, useOrgId } from "../shared/hooks";
 import { SheetTitle } from "../shared/PromptForm";
 import { useSheet } from "../shared/SheetHost";
-import { useStopper } from "../task-manager/hooks";
+import { useStopper, useTasksToday } from "../task-manager/hooks";
 import { StopButton } from "../task-manager/parts";
 import { machineOfAgents, queuePlace } from "./logic";
 
@@ -147,10 +147,15 @@ export function QueueSheet({ machineId, computer }: { machineId: string; compute
   const now = useNow(30_000);
   const words = useQueueWords();
   const { stopping, stop } = useStopper();
+  const tasks = useTasksToday();
   const sheet = useSheet();
   const act: RowActions = {
     stopping,
-    stop: (runId) => stop([runId], undefined, true),
+    // The line doesn't say whether a turn asked other agents, which stop with it: the task manager's list does.
+    stop: async (runId, agentId) => {
+      const list = tasks.data ?? (await tasks.refetch()).data;
+      stop([runId], words.agentName(agentId), list?.tasks.find((x) => x.runId === runId)?.helpers);
+    },
     open: (runId) => {
       sheet.close();
       router.push(`/task-manager/${runId}` as const);
@@ -334,7 +339,7 @@ type Words = ReturnType<typeof useQueueWords>;
 /** What a row does for who may: opens its task, stops it. */
 interface RowActions {
   stopping: ReadonlySet<string>;
-  stop: (runId: string) => void;
+  stop: (runId: string, agentId: string) => Promise<void>;
   open: (runId: string) => void;
 }
 
@@ -363,7 +368,7 @@ function ActiveLine({
   act,
   children,
 }: {
-  row: { runId: string; canStop?: boolean };
+  row: { runId: string; agentId: string; canStop?: boolean };
   act: RowActions;
   children: ReactNode;
 }) {
@@ -377,7 +382,7 @@ function ActiveLine({
             compact
             label={t("taskManager.actions.stop")}
             stopping={act.stopping.has(row.runId)}
-            onPress={() => act.stop(row.runId)}
+            onPress={() => void act.stop(row.runId, row.agentId)}
           />
         </View>
       ) : null}

@@ -9,7 +9,7 @@ import Animated, { Easing, FadeInUp } from "react-native-reanimated";
 import { signOut } from "@/features/account";
 import { agentLook } from "@/features/shared/logic";
 import { useSession } from "@/providers/session";
-import { AgentAvatar, type AgentMode, Button, FacePile, LineIcon, Text, useTheme } from "@/ui";
+import { AgentAvatar, type AgentMode, Button, confirmAction, FacePile, LineIcon, Text, useTheme } from "@/ui";
 import { AuthLink } from "@/ui/auth/AuthLink";
 import { CENTER } from "@/ui/auth/AuthScaffold";
 import { router } from "@/ui/navigation";
@@ -32,26 +32,42 @@ export function CloseIfFirst() {
 }
 
 /**
- * Leaves an invitation that leads nowhere for the sign-in: signed in, out of this account first. A button, often the
- * only way on.
+ * The way on from an invitation that leads this person nowhere. Signed out: the sign-in. Signed in: another account,
+ * which asks first because it signs this one out (`stay`: the invitation goes on from there, signed out), and apart
+ * from it the way back to the app (`CloseIfFirst`).
  */
-export function LeaveButton() {
+export function LeaveButton({ stay = false }: { stay?: boolean }) {
   const { t } = useTranslation();
   const session = useSession();
   const [leaving, setLeaving] = useState(false);
   const leave = async () => {
     setLeaving(true);
-    if (session.signedIn) await signOut();
-    router.replace("/sign-in");
+    await signOut();
+    if (stay) setLeaving(false);
+    else router.replace("/sign-in");
   };
+  if (!session.signedIn && !leaving)
+    return (
+      <Button variant="secondary" wide label={t("mobile.reset.toSignIn")} onPress={() => router.replace("/sign-in")} />
+    );
   return (
-    <Button
-      variant="secondary"
-      wide
-      label={t(session.signedIn || leaving ? "mobile.invite.otherAccount" : "mobile.reset.toSignIn")}
-      loading={leaving}
-      onPress={() => void leave()}
-    />
+    <>
+      <Button
+        variant="secondary"
+        wide
+        label={t("mobile.invite.otherAccount")}
+        loading={leaving}
+        onPress={() =>
+          confirmAction({
+            title: t("mobile.me.signOutConfirm"),
+            text: t("mobile.me.signOutConfirmText"),
+            action: t("mobile.me.signOut"),
+            onConfirm: () => void leave(),
+          })
+        }
+      />
+      {leaving ? null : <CloseIfFirst />}
+    </>
   );
 }
 

@@ -389,7 +389,7 @@ function Apps() {
       {loading ? (
         // Loading: the rows' own shape, never a spinner.
         <SkeletonList rows={4} />
-      ) : failed ? (
+      ) : failed && (!catalog.data || connectedCount === 0) ? (
         <LoadFailed error={failed.error} onRetry={failed.retry} size="panel" />
       ) : (
         <>
@@ -400,7 +400,7 @@ function Apps() {
                 <GroupedRow
                   icon="apps"
                   label={t("connectors.store.browse")}
-                  {...(offered > 0 ? { sub: t("connectors.store.bandTitle", { count: offered }) } : {})}
+                  {...(offered > 0 && !failed ? { sub: t("connectors.store.bandTitle", { count: offered }) } : {})}
                   chevron
                   onPress={toStore}
                 />
@@ -435,7 +435,7 @@ function Apps() {
                     }
                   : {})}
               >
-                {`${t("mobile.connectors.connected")} · ${connectedCount}`}
+                {failed ? t("mobile.connectors.connected") : `${t("mobile.connectors.connected")} · ${connectedCount}`}
               </GroupedHeader>
               <GroupedList>
                 {/* Mailboxes first, as on the web, by their name ("Suporte"). */}
@@ -473,6 +473,7 @@ function Apps() {
               />
             </View>
           )}
+          {failed ? <LoadFailed error={failed.error} onRetry={failed.retry} /> : null}
           {installed.length > 0 ? (
             <View style={styles.group}>
               <InstalledPlugins installs={installed} recipes={pluginCatalog.data?.plugins ?? []} />
@@ -516,9 +517,10 @@ function Category({ category, personal }: { category: string; personal: boolean 
   ];
   return (
     <PushedLargeTitle title={t(`connectors.category.${category}`)} grouped>
+      {failed && catalog.data ? <LoadFailed error={failed.error} onRetry={failed.retry} /> : null}
       {catalog.isLoading || connections.isLoading || servers.isLoading ? (
         <SkeletonList rows={4} />
-      ) : failed ? (
+      ) : failed && !catalog.data ? (
         <LoadFailed error={failed.error} onRetry={failed.retry} />
       ) : rows.length === 0 ? (
         <EmptyState size="inline" title={t("connectors.emptyCategory")} />
