@@ -96,7 +96,8 @@ export function useAgentEmailActions(orgId: string, agentId: string) {
         show(id, false);
         qc.setQueryData<AgentEmailConversation>(thread(id), (now) => now && { ...now, unread: false });
       },
-      onError: () => void qc.invalidateQueries(lists),
+      // A list asked for before the server knew still says unread.
+      onSettled: () => void qc.invalidateQueries(lists),
     }),
     markUnread: useMutation({
       mutationFn: (id: string) => emailOf(api).markRead(orgId, agentId, id, false),
