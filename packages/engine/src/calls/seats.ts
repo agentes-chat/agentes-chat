@@ -1,9 +1,10 @@
 import { and, type Executor, eq, inArray, schema, sql } from "@agenteschat/db";
+import { confidentialThreadSql } from "../confidential";
 import { personAgentDmKey } from "../dms";
 
 /** Who is in a call, read by what loads before the call engine (`calls.ts`). */
 
-const { calls, callParticipants, channels, users } = schema;
+const { agentRuns, calls, callParticipants, channels, users } = schema;
 
 /**
  * A call whose last person dropped (the voice service saw them go, they never pressed Leave) stays live this long, so
@@ -70,3 +71,23 @@ export async function workChannels(db: Executor, callId: string, agentId: string
     .where(and(eq(channels.orgId, call.orgId), inArray(channels.dmKey, keys)));
   return [call.channelId, ...dms.map((d) => d.id)];
 }
+
+/** The agent's work begun and not over, wherever it is: what its screen may show. One that waits left its half there. */
+export const startedRuns = (db: Executor, orgId: string, agentId: string) =>
+  db
+    .select({
+      id: agentRuns.id,
+      orgId: agentRuns.orgId,
+      agentId: agentRuns.agentId,
+      channelId: agentRuns.channelId,
+      triggerMessageId: agentRuns.triggerMessageId,
+      confidential: confidentialThreadSql(sql`${agentRuns.orgId}`, sql`${agentRuns.threadRootId}`).mapWith(Boolean),
+    })
+    .from(agentRuns)
+    .where(
+      and(
+        eq(agentRuns.orgId, orgId),
+        eq(agentRuns.agentId, agentId),
+        inArray(agentRuns.status, ["running", "waiting_approval", "waiting_input"]),
+      ),
+    );

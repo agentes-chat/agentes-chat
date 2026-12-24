@@ -296,7 +296,9 @@ computer, so a frozen one is no obstacle.
 **What takes the main place.** A person's shared screen at once; an agent's only once its picture is up, waiting on its
 own tile until then (the phone's tiles draw no screen: there it opens out of sight). The recording films a screen or a
 live file at the page's whole height, with the call's name, the people and the captions in a column beside it, and only
-captions that fit whole.
+captions that fit whole. It leaves an agent's screen out, its face in its place, while the agent has work under way
+that is neither this conversation's nor asked in the call, or any in a confidential thread: the video goes to everyone
+who reads the conversation. That is checked every two seconds, and the screen comes back once such work ends.
 
 **What an agent needs to show its screen.** Its tile shows its desktop, so its browser has to run there. For an agent
 in a live call `browser:use` is enough: `showsDesktop` puts its browser on its desktop and lets who may watch the
