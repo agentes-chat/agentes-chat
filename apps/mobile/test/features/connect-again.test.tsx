@@ -1,0 +1,48 @@
+import { describe, expect, test } from "bun:test";
+import { ADA_ID, controls, meWithRole, seedState, show, words } from "../render";
+
+const { AppOnlyRepos } = await import("../../src/features/connectors/AppOnlyRepos");
+const { ConnectionScreen } = await import("../../src/features/connectors/ConnectionScreen");
+const { MergeReposScreen } = await import("../../src/features/agents/MergeReposSection");
+
+/** The workspace with its GitHub connected this way. */
+const github = (over: Partial<ReturnType<typeof seedState>["connections"][number]>) => {
+  const state = seedState();
+  state.connections = state.connections.map((c) => ({ ...c, ...over }));
+  return state;
+};
+const APP = { authType: "github_app" as never, accountLabel: null };
+
+describe("connecting GitHub again", () => {
+  test("a sign-in to renew names the account it replaces, when it is known", async () => {
+    await show(<ConnectionScreen id="conn-gh" />, { state: github({ status: "needs_reconnect" as never }) });
+    expect(words()).toContain("Replaces the sign-in of");
+    await show(<ConnectionScreen id="conn-gh" />, {
+      state: github({ status: "needs_reconnect" as never, accountLabel: null }),
+    });
+    expect(words()).toContain("Replaces the current sign-in.");
+  });
+
+  test("through the app alone nothing is replaced", async () => {
+    await show(<ConnectionScreen id="conn-gh" />, { state: github(APP) });
+    expect(words()).not.toContain("Replaces the");
+  });
+});
+
+describe("why some repositories are missing", () => {
+  test("a list through the app alone says so, with an account to connect for who manages apps", async () => {
+    const state = github(APP);
+    await show(<MergeReposScreen agentId={ADA_ID} />, { state });
+    expect(words()).toContain("only repositories where the agentes.chat app is installed show here");
+    expect(controls()).toContain("Connect a GitHub account");
+    meWithRole(state, []);
+    await show(<AppOnlyRepos />, { state });
+    expect(words()).toContain("ask whoever manages apps");
+    expect(controls()).toEqual([]);
+  });
+
+  test("with an account connected there is nothing to say", async () => {
+    await show(<AppOnlyRepos />, { state: github({}) });
+    expect(words()).not.toContain("From GitHub");
+  });
+});

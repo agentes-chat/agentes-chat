@@ -8,7 +8,14 @@ import {
 } from "@agenteschat/client";
 import { brandLook } from "@agenteschat/client/lib/brand-look";
 import { composioConnectText } from "@agenteschat/client/lib/composio";
-import { connectedItems, itemName, personalAllowed } from "@agenteschat/client/lib/connected";
+import {
+  accountUnchecked,
+  connectedItems,
+  connectionReplaced,
+  itemName,
+  personalAllowed,
+  replacesText,
+} from "@agenteschat/client/lib/connected";
 import { MCP_ICON, signInUnreachable } from "@agenteschat/client/lib/connector-use";
 import {
   isGitHostAddress,
@@ -196,6 +203,7 @@ function Form({
   const { def, item, mode, initialAgentIds } = target;
   const { scheme } = useTheme();
   const directory = useDirectory();
+  const userId = useMeId();
   const admin = can(org, "manage_connectors");
   const members = useMembers(orgId).data?.length ?? 0;
   // For whom: only who may add the team's chooses, and only a new connection (an account keeps its owner).
@@ -213,6 +221,14 @@ function Form({
   // An account of a server by address: its own address, whatever the catalog says.
   const fixed = item?.server?.serverUrl ?? target.mcpUrl ?? null;
   const serverUrl = fixed ?? def?.serverUrl ?? "";
+  // The sign-in a new one takes the place of: the account's own again, or the one a catalog service keeps.
+  const connections = useConnections(orgId);
+  const replaced =
+    mode === "reconnect" && item?.server
+      ? item.server
+      : byAddress
+        ? null
+        : connectionReplaced(connections.data, def?.id, own ? userId : null);
   const listed =
     fixed === null ? def : (catalog.find((d) => d.kind === "remote_mcp" && sameServer(d.serverUrl, fixed)) ?? null);
   const name = def ? connectorName(t, def) : item ? itemName(t, item) : (serverUrl.split("/")[2] ?? serverUrl);
@@ -513,6 +529,13 @@ function Form({
         </>
       ) : null}
       {wayInAdvanced ? null : wayFields}
+      {replaced ? (
+        <GroupedFooter>
+          {byAddress && accountUnchecked([item?.server])
+            ? t("connectFlow.replaceUnchecked")
+            : replacesText(t, replaced.accountLabel)}
+        </GroupedFooter>
+      ) : null}
       {hasAdvanced ? (
         <View style={styles.more}>
           <Button
