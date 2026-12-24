@@ -12,7 +12,8 @@ import * as vaultHooks from "../src/vault/hooks";
 test("the parts few screens open are re-exported by name, each of their values from the package's root", () => {
   const fromRoot = new Map(Object.entries<unknown>(root));
   for (const part of [browser, code, dashboards, desktop, live, vaultHooks]) {
-    for (const [name, value] of Object.entries<unknown>(part)) expect([name, fromRoot.get(name)]).toEqual([name, value]);
+    for (const [name, value] of Object.entries<unknown>(part))
+      expect([name, fromRoot.get(name)]).toEqual([name, value]);
   }
 });
 
