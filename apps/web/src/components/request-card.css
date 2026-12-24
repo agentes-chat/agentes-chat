@@ -867,7 +867,7 @@ html:not([data-pointer]) .rq__choice-linked > .rq__choice:focus-visible::after {
    line: the key is 2 taller than their line. */
 .rq__choice-linked > .rq__choice-detail {
   margin-top: -2px;
-  padding: 0 12px 9px 44px;
+  padding: 0 12px 8px 44px;
   overflow-wrap: anywhere;
 }
 .rq__choice-linked > .rq__choice-detail :is(a, button) {
