@@ -3829,6 +3829,8 @@ type ApprovalDecision = {
   reason?: string;
   /** On a plan ask (`answer_with_plan`), "Always for <person>" or `"everyone"`. */
   always?: boolean | "everyone";
+  /** Approved where the whole of it was shown (`Approval.readFirst`). */
+  read?: boolean;
 };
 
 /** `always` ("Aprovar sempre"): approves this one and the agent's next calls of its kind. */
@@ -3842,9 +3844,9 @@ export function useDecideApproval(orgId: string) {
   );
   return useMutation({
     mutationKey: decidingKey(orgId),
-    mutationFn: ({ id, decision, reason, always }: ApprovalDecision) =>
+    mutationFn: ({ id, decision, reason, always, read }: ApprovalDecision) =>
       decision === "approve"
-        ? api.approvals.approve(orgId, id, reason, always, via)
+        ? api.approvals.approve(orgId, id, reason, always, via, read)
         : api.approvals.refuse(orgId, id, reason, via),
     onMutate: shown.onMutate,
     onError: (error, vars, context) => {

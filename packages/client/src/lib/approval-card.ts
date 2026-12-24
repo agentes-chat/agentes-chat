@@ -23,12 +23,14 @@ export function approvalCardItems(list: readonly Approval[] | undefined, message
 
 /**
  * What "Aprovar tudo" covers: the items still waiting that this person may decide, as listed now (the ids
- * sent, so one joining during the click is never approved unseen), and how many waiting ones they can't.
+ * sent, so one joining during the click is never approved unseen), and how many waiting ones they can't. One to read
+ * first (`Approval.readFirst`) is theirs, and still approved only by itself.
  */
 export function approveAllScope(items: readonly Approval[], now = Date.now()) {
   const waiting = items.filter((a) => a.status === "pending" && new Date(a.expiresAt).getTime() > now);
-  const ids = waiting.filter((a) => a.canDecide).map((a) => a.id);
-  return { ids, waiting: waiting.length, blocked: waiting.length - ids.length };
+  const mine = waiting.filter((a) => a.canDecide);
+  const ids = mine.filter((a) => !a.readFirst).map((a) => a.id);
+  return { ids, waiting: waiting.length, blocked: waiting.length - mine.length };
 }
 
 /**
