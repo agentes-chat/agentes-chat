@@ -683,10 +683,11 @@
                       "type": "string",
                       "maxLength": 80
                     },
-                    "twice": {
-                      "type": "boolean",
-                      "enum": [true],
-                      "description": "Another tile has the same name."
+                    "session": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 999999999,
+                      "description": "On Google Meet, the number the tile's own id ends in (`spaces/{space}/devices/{number}`): Google says whose account is behind it. Left out when its id isn't so: that tile is nobody's."
                     }
                   },
                   "required": ["key", "name"]
