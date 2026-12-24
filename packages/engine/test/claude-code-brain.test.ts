@@ -477,6 +477,21 @@ test("a turn cut mid-way (the link dropped, the agent's worker stopped) waits fo
   }
 });
 
+test("the end of the turn our restart stopped doesn't end the run's next one; a person's cancel still does", async () => {
+  const canceled: WireBrainEvent = { type: "error", code: "canceled", message: "The turn was canceled." };
+  const pubsub = createMemoryPubSub();
+  // The run's turn before this one, stopped on the computer, says so only now, on the same run's stream.
+  const { hub } = fakeHub(pubsub, { events: [canceled, { type: "text_delta", text: "Hello world" }] });
+  expect(await collect(brainWith(pubsub, hub).run(turn(), io()))).toEqual([
+    { type: "text_delta", text: "Hello world" },
+    { type: "done", text: "Hello world", session: { id: SESSION } },
+  ]);
+  const person = new AbortController();
+  person.abort(new Error("run canceled"));
+  const stopped = await collect(brainWith(pubsub, hub).run(turn(), io(person.signal)));
+  expect(stopped).toEqual([expect.objectContaining({ type: "error", code: "canceled" })]);
+});
+
 describe("a turn whose computer dropped mid-way (HELD_TURN_PROTOCOL)", () => {
   /**
    * The link drops once mid-turn; the computer is back after `awayMs`. `held`: the runner kept the turn and the
@@ -527,6 +542,54 @@ describe("a turn whose computer dropped mid-way (HELD_TURN_PROTOCOL)", () => {
     expect(events.some((e) => e.type === "error")).toBe(false);
     // One turn on the computer: the second ask takes it over, it never starts one.
     expect(calls.map((r) => (r as { reattach?: boolean }).reattach === true)).toEqual([false, true]);
+  });
+
+  /** A hub on a computer where the run's turn already runs (`held`), started by a worker that is gone. */
+  function takingHub(pubsub: PubSub, held: boolean) {
+    const calls: MachineRequest[] = [];
+    const hub = {
+      // Nothing about starting a turn is asked of it: its CLI reads as signed out.
+      status: async () => status({ protocol: HELD_TURN_PROTOCOL, executors: {} }),
+      call: async (_machineId: string, request: MachineRequest) => {
+        calls.push(request);
+        if (!held) throw new MachineRequestError("not_found", "The turn stopped on the computer");
+        const runId = (request as { runId: string }).runId;
+        const final = { type: "done", text: "Done.", session: { id: SESSION } } as const;
+        await pubsub.publish(brainTopic(runId), { type: "brain.event", machineId: MACHINE, event: final });
+        await pubsub.publish(brainTopic(runId), { type: "brain.done", machineId: MACHINE });
+        return { runId, final } as never;
+      },
+    };
+    let prepared = 0;
+    const brain = createClaudeCodeBrain({
+      hub,
+      pubsub,
+      agentScope: async (t) => ({ id: t.agentId, handle: "dev" }),
+      prepare: async () => {
+        prepared++;
+        return null;
+      },
+      finalGraceMs: 20,
+      heldTurnWaitMs: 2_000,
+    });
+    return { brain, calls, prepared: () => prepared };
+  }
+
+  test("a turn another worker started (`reattach`): the first ask takes it over, with nothing prepared", async () => {
+    const pubsub = createMemoryPubSub();
+    const { brain, calls, prepared } = takingHub(pubsub, true);
+    const events = await collect(brain.run({ ...turn(), reattach: true }, io()));
+    expect(events.at(-1)).toEqual(expect.objectContaining({ type: "done", text: "Done." }));
+    expect(calls.map((r) => (r as { reattach?: unknown }).reattach)).toEqual([true]);
+    expect(prepared()).toBe(0);
+  });
+
+  test("a turn to take over that isn't there any more is `turn_gone`, never started again here", async () => {
+    const pubsub = createMemoryPubSub();
+    const { brain, calls } = takingHub(pubsub, false);
+    const events = await collect(brain.run({ ...turn(), reattach: true }, io()));
+    expect(events).toEqual([expect.objectContaining({ type: "error", code: "turn_gone", retryable: false })]);
+    expect(calls).toHaveLength(1);
   });
 
   test("the runner no longer has it, an older runner, or a computer not back in time: the drop stands", async () => {

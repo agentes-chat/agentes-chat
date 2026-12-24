@@ -3,6 +3,7 @@ import {
   type Adapters,
   type BrainTurnRequest,
   createGoogleCalendar,
+  createMeetAccounts,
   type ErrorReporter,
   type S3Fetch,
   type SpeechFetch,
@@ -47,6 +48,7 @@ import {
   connectorMediaLinks,
   connectorsInReview,
   createAgentGifPoster,
+  createAgentMailToolSource,
   createAgentStyleToolSource,
   createApprovalRequestToolSource,
   createArtifactToolSource,
@@ -749,6 +751,8 @@ export function buildEngine(o: EngineOptions) {
           resolveHost: o.resolveHost,
         }),
       }),
+      // The agent's own address (ADR 0333). Before people's mailboxes: `mail_own_…` names are its own.
+      createAgentMailToolSource({ artifacts }),
       // People's mailboxes (ADR 0038): only when the server has a mail path (Composio, IMAP).
       createMailToolSource({
         keyWrappers,
@@ -1141,6 +1145,15 @@ export function buildEngine(o: EngineOptions) {
                       }),
                     }
                   : {}),
+                ...(config.MEETING_GOOGLE_ADDRESS && config.MEETING_GOOGLE_KEY && config.GOOGLE_CLIENT_ID
+                  ? {
+                      google: createMeetAccounts({
+                        address: config.MEETING_GOOGLE_ADDRESS,
+                        account: config.MEETING_GOOGLE_KEY,
+                      }),
+                    }
+                  : {}),
+                ...(o.log ? { log: o.log } : {}),
               },
             }
           : {}),
