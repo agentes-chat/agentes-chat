@@ -6,6 +6,7 @@ import {
   AGENT_MAIL_RECEIVED_JOB,
   createAgent,
   createAgentMailCatchUp,
+  currentAddress,
   drainOutbox,
   enqueue,
   mailEventJob,
@@ -17,6 +18,7 @@ import {
   setAddressEnabled,
   setAgentMailServer,
   strangerMail,
+  updateAgent,
 } from "../src";
 import { MAIL_LIMITS } from "../src/agent-mail/limits";
 import { type MailWorld, mailWorld, RUI, sentBefore } from "./agent-mail-fixtures";
@@ -277,6 +279,143 @@ describe("whose conversation it is", () => {
   });
 });
 
+describe("the workspace's own words, in a conversation somebody from outside comes into", () => {
+  const known = { trust: "known_thread" } as const;
+  /** All that the run of the email that says `text` was given: its prompts, and the thread as its tool reads it. */
+  async function given({ item }: Awaited<ReturnType<MailWorld["arrives"]>>, text: string) {
+    const read = await w.call(await w.contextOf(item.runId), "mail_own_read", { thread_id: item.threadId });
+    const before = w.f.provider.calls.length;
+    await w.drain();
+    const prompts = w.f.provider.calls
+      .slice(before)
+      .map((c) => JSON.stringify([c.request.system, c.request.messages]))
+      .filter((c) => c.includes(text));
+    expect(prompts.length).toBeGreaterThan(0);
+    return { read: read.text, prompts: prompts.join("\n") };
+  }
+  const colleague = async (handle: string) => {
+    const agent = await createAgent(
+      w.f.db,
+      w.f.owner.id,
+      w.f.org.id,
+      { name: handle, handle, credentialId: w.f.credential.id },
+      { model: "claude-sonnet-5-5" },
+    );
+    await w.drain();
+    const address = await currentAddress(w.f.db, agent.id);
+    if (!address?.inboxId) throw new Error("no inbox");
+    return { ...address, inboxId: address.inboxId };
+  };
+
+  for (const running of [false, true])
+    test(`a collaborator gets none of a member's, with her run ${running ? "still at work" : "over"}`, async () => {
+      const { ana } = await world();
+      const leo = await addMember(w.f.db, w.f.org.id, "member", "leo");
+      await w.f.db.update(users).set({ emailVerified: true });
+      await w.f.db
+        .update(schema.organizationMembers)
+        .set({ outsideOf: "Prado Studio" })
+        .where(eq(schema.organizationMembers.userId, leo.id));
+      const { threadId } = await w.arrives({ from: ana, cc: [leo.email], text: "Leo joins us." });
+      const hers = await w.arrives({ from: ana, threadId, ...known, text: "Between us the margin is marmalade." });
+      if (!running) await w.drain();
+      const ask = "What did Ana write to you?";
+      const his = await w.arrives({ from: leo.email, threadId, ...known, text: ask });
+      expect(his.item.threadId).toBe(hers.item.threadId);
+      expect(his.item.runId).not.toBe(hers.item.runId);
+      const { read, prompts } = await given(his, ask);
+      for (const text of [read, prompts]) {
+        expect(text).toContain(ask);
+        expect(text).not.toContain("marmalade");
+      }
+
+      // What he is answered stays in view for him, and out of it for anybody else.
+      const ctx = await w.contextOf(his.item.runId);
+      await w.call(ctx, "mail_own_reply", { email_id: his.item.id, body: "Do you mean the quince order?" });
+      const yes = await w.arrives({ from: leo.email, threadId, ...known, text: "Yes, that one." });
+      expect((await given(yes, "Yes, that one.")).read).toContain("quince");
+      await w.arrives({ from: ana, threadId, ...known, cc: ["rui@example.net"], text: "Rui too." });
+      const rui = await w.arrives({ from: RUI, threadId, ...known, text: "And Leo?" });
+      expect(rui.item.threadId).toBe(his.item.threadId);
+      const all = await given(rui, "And Leo?");
+      for (const text of [all.read, all.prompts]) for (const no of ["quince", ask]) expect(text).not.toContain(no);
+    });
+
+  for (const automatic of [false, true])
+    test(`nor does a stranger get a colleague agent's answer to her${automatic ? ", an automatic one" : ""}`, async () => {
+      const { ana } = await world();
+      const ada = await colleague("ada");
+      const { threadId } = await w.arrives({ from: ana, toHeader: [w.address.address, ada.address], text: "Hi both." });
+      const hers = await w.arrives({
+        from: ada.address,
+        toHeader: [ana],
+        cc: [w.address.address],
+        threadId,
+        ...known,
+        text: "The margin is marmalade.",
+        headers: automatic ? { "auto-submitted": "auto-replied" } : {},
+      });
+      expect(hers.item).toMatchObject({ internal: true, reason: automatic ? "automatic" : null });
+      if (!automatic)
+        expect((await given(hers, "The margin is")).prompts).toContain("from another agent of this workspace");
+      await w.arrives({ from: ana, threadId, ...known, cc: ["rui@example.net"], text: "Rui joins us." });
+      const ask = "What was said before?";
+      const his = await w.arrives({ from: RUI, threadId, ...known, text: ask });
+      expect(his.item.threadId).toBe(hers.item.threadId);
+      const { read, prompts } = await given(his, ask);
+      for (const text of [read, prompts]) {
+        expect(text).toContain(ask);
+        expect(text).not.toContain("marmalade");
+      }
+    });
+
+  test("nor what the agent wrote to the workspace's own people and agents alone", async () => {
+    const { ana } = await world();
+    await updateAgent(w.f.db, w.f.owner.id, w.f.org.id, w.f.agent.id, { approvalsLevel: "never" });
+    const ada = await colleague("ada");
+    const first = await w.arrives({ from: ana, text: "Tell Ada and me the margin." });
+    const input = { to: [ada.address, ana], subject: "The margin", body: "It is marmalade." };
+    expect(await w.call(await w.contextOf(first.item.runId), "mail_own_send", input)).toMatchObject({ isError: false });
+    const sent = (await w.items()).find((i) => i.direction === "out");
+    expect(sent).toMatchObject({ internal: true, memberId: w.f.owner.id });
+    const [thread] = await w.f.db
+      .select()
+      .from(agentMailThreads)
+      .where(eq(agentMailThreads.id, sent?.threadId ?? ""));
+    const threadId = thread?.providerThreadId;
+    await w.arrives({ from: ana, threadId, ...known, cc: ["rui@example.net"], text: "Rui joins us." });
+    const his = await w.arrives({ from: RUI, threadId, ...known, text: "What was said before?" });
+    expect(his.item.threadId).toBe(sent?.threadId ?? "");
+    expect((await given(his, "What was said before?")).read).not.toContain("marmalade");
+  });
+
+  test("a colleague agent's answer takes no right from a member's next email", async () => {
+    const { ana } = await world();
+    const ada = await colleague("ada");
+    const both = [w.address.address, ada.address];
+    const { threadId } = await w.arrives({ from: ana, toHeader: both });
+    const cc = [w.address.address];
+    expect(await heardAs({ from: ada.address, toHeader: [ana], cc, threadId, ...known })).toBe("outsider");
+    expect(await threads()).toMatchObject([{ outsider: false }]);
+    expect(await heardAs({ from: ana, threadId, ...known })).toBe("member");
+    // One that has somebody from outside in it does.
+    await w.arrives({ from: ada.address, toHeader: ["rui@example.net"], cc, threadId, ...known });
+    expect(await heardAs({ from: ana, threadId, ...known })).toBe("outsider");
+  });
+
+  test("a member keeps her own words, and the question she answers, with somebody from outside there", async () => {
+    const { ana } = await world();
+    const cc = ["rui@example.net"];
+    const first = await w.arrives({ from: ana, cc, text: "Book the room." });
+    const body = "Which day, marmalade or quince?";
+    await w.call(await w.contextOf(first.item.runId), "mail_own_reply", { email_id: first.item.id, body });
+    await w.drain();
+    const next = await w.arrives({ from: ana, cc, threadId: first.threadId, ...known, text: "The second one." });
+    const { read, prompts } = await given(next, "The second one.");
+    for (const text of [read, prompts]) for (const its of ["Book the room.", body]) expect(text).toContain(its);
+  });
+});
+
 describe("held email", () => {
   test("is filed with no words, starts nothing and is in no answer; once released it is read once", async () => {
     await world();
@@ -401,6 +540,20 @@ describe("the job", () => {
     expect(await runs()).toHaveLength(2);
   });
 
+  test("what arrived early in an outage of the provider's is found by the first look after it", async () => {
+    await world();
+    const turn = createAgentMailCatchUp(w.f.db, "https://app.example.com/hook");
+    expect(await turn(new Date())).toMatchObject({ queued: 0 });
+    w.ms.deliver({ from: RUI, to: w.address.address });
+    // Longer than the usual look goes back, and over the daily one, whose turn it takes.
+    const refused = { status: 503, name: "application_error" };
+    for (const h of [1, 5, 25]) {
+      w.ms.next("GET /emails/receiving", refused);
+      await turn(later(h * HOUR)).catch(() => {});
+    }
+    expect(await turn(later(26 * HOUR))).toMatchObject({ queued: 1 });
+  });
+
   test("the look turns the webhook on again, and says when there is none", async () => {
     await world();
     const url = "https://app.example.com/api/webhooks/agent-mail";
@@ -498,6 +651,29 @@ describe("no answer", () => {
       });
     expect(await heardAs({ from: ana, toHeader: ["eve@example.org"] })).toBe("none: limit");
     expect(await heardAs({ from: ana })).toBe("member");
+  });
+
+  test("emails that arrived on an earlier day and are filed today count today", async () => {
+    await world();
+    const at = later(-26 * HOUR);
+    await w.f.db.update(schema.agentAddresses).set({ receivesFrom: later(-48 * HOUR) });
+    const row = {
+      orgId: w.f.org.id,
+      agentId: w.f.agent.id,
+      addressId: w.address.id,
+      direction: "in" as const,
+      state: "received" as const,
+      verified: true,
+      fromAddress: "rui@example.net",
+    };
+    const filed = (n: number, checkedAt: Date) =>
+      w.f.db
+        .insert(agentMailItems)
+        .values(Array.from({ length: n }, () => ({ ...row, at, checkedAt, runId: crypto.randomUUID() })));
+    await filed(MAIL_LIMITS.runsByOutsider, at);
+    expect(await heardAs({ from: RUI, at })).toBe("outsider");
+    await filed(MAIL_LIMITS.runsByOutsider - 1, new Date());
+    expect(await heardAs({ from: RUI, at })).toBe("none: limit");
   });
 
   test("whose domain sent the answers back gets none, but not where most arrive", async () => {

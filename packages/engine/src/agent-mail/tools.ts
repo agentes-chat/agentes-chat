@@ -1,5 +1,5 @@
 import { AgentMailError, FileTooLargeError, MailAuthError, MailError } from "@agenteschat/adapters";
-import { and, desc, type Executor, eq, gte, isNull, ne, or, type SQL, schema, sql } from "@agenteschat/db";
+import { and, desc, type Executor, eq, gte, ne, or, type SQL, schema, sql } from "@agenteschat/db";
 import type { ArtifactDeps } from "../artifacts";
 import { mailFed, type RunAuthority, runAuthorityById, strangerMail, UUID } from "../authority";
 import { sha256 } from "../crypto";
@@ -12,7 +12,7 @@ import type { CallCheck, ToolContext, ToolDefinition, ToolOutput, ToolSource } f
 import { untrustedBlock } from "../untrusted";
 import { type AgentAddress, agentMailFor } from "./addresses";
 import { isGoneThread } from "./domains";
-import { type AgentMailItem, distinctAddresses, mailLines, teammatesAt } from "./ingest";
+import { type AgentMailItem, distinctAddresses, forWriterOf, mailLines, teammatesAt } from "./ingest";
 import { answersTooFast, emailHealth, OUTGOING, recipientsSql, sendLimitReached } from "./limits";
 import {
   everyone,
@@ -61,18 +61,14 @@ interface Reader {
   outsideItem: string | null;
 }
 
-/** The agent's emails this run may read. Never a held one; in an outsider's run, never what a member wrote or got. */
+/** The agent's emails this run may read. Never a held one; in an outsider's run, only what its writer may get. */
 function readable({ ctx, outsideItem }: Reader): SQL {
   const its = and(eq(agentMailItems.agentId, ctx.agentId), ne(agentMailItems.state, "held")) as SQL;
   if (!outsideItem) return its;
   return and(
     its,
     sql`${agentMailItems.threadId} = (select i.thread_id from ${agentMailItems} i where i.id = ${outsideItem}::uuid)`,
-    or(
-      isNull(agentMailItems.memberId),
-      eq(agentMailItems.runId, ctx.runId),
-      sql`${agentMailItems.id} = ${outsideItem}::uuid`,
-    ),
+    or(forWriterOf(outsideItem), eq(agentMailItems.runId, ctx.runId), sql`${agentMailItems.id} = ${outsideItem}::uuid`),
   ) as SQL;
 }
 
@@ -406,7 +402,8 @@ function ownMailTools(o: {
         orgId: ctx.orgId,
         agentId: ctx.agentId,
         runId: ctx.runId,
-        key: sha256(`${ctx.runId}:${ctx.toolUseId ?? crypto.randomUUID()}`),
+        // What it sends too: a model server that names calls by their place gives two emails of a run one id.
+        key: sha256(JSON.stringify([ctx.runId, ctx.toolUseId ?? crypto.randomUUID(), verb, callOf(input)])),
         approvalId: ctx.approvalId,
       },
       email,

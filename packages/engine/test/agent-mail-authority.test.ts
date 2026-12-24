@@ -206,7 +206,7 @@ async function mailRoom(threadId = crypto.randomUUID(), agentId = f.agent.id) {
 /** An email that reached the agent, and the run it started or joined. */
 async function email(
   room: { id: string },
-  from: { memberId?: string; fromMember?: true; sender?: string } = {},
+  from: { memberId?: string; fromMember?: string; sender?: string } = {},
   body = "Can you tell me your opening hours?",
 ) {
   const appId = "00000000-0000-4000-8000-0000000000aa";
@@ -227,7 +227,7 @@ async function email(
             itemId: crypto.randomUUID(),
             subject: "Opening hours",
             ...(from.memberId ? { memberId: from.memberId } : {}),
-            ...(from.fromMember ? { fromMember: true } : {}),
+            ...(from.fromMember ? { fromMember: from.fromMember } : {}),
           },
         },
       },
@@ -1003,7 +1003,7 @@ describe("what the run reads", () => {
     const outsiders = "Which bus stops nearby?";
     const rui = await email(room, {}, outsiders);
     const membersOwn = "Between us: we would accept nine hundred.";
-    const ana = { fromMember: true as const, sender: "Ana <ana@example.com>" };
+    const ana = { fromMember: f.owner.id, sender: "Ana <ana@example.com>" };
     const hers = await email(room, ana, membersOwn);
     // Never in the outsider's run, waiting or at work; her next email joins hers.
     expect(hers.started).toBe(true);
@@ -1201,27 +1201,30 @@ describe("what the run reads", () => {
     for (const kept of ["And on Saturdays?", "harbour office"]) expect(prompt()).not.toContain(kept);
   });
 
-  test("one waiting on an approval when they leave does what was approved, and thinks no more", async () => {
-    await world("risky", {
-      reply: (_, call) =>
-        call === 1
-          ? { chunks: [], toolUses: [{ name: "desk_write", input: { id: "1", why: WHY } }] }
-          : { chunks: ["ok"] },
+  for (const mark of ["memberId", "fromMember"])
+    test(`one waiting on an approval when they leave (${mark}) does what was approved, and thinks no more`, async () => {
+      await world("risky", {
+        reply: (_, call) =>
+          call === 1
+            ? { chunks: [], toolUses: [{ name: "desk_write", input: { id: "1", why: WHY } }] }
+            : { chunks: ["ok"] },
+      });
+      const bia = await addMember(f.db, f.org.id, "member", "Bia");
+      const { runId } = await email(await mailRoom(), { [mark]: bia.id });
+      await drainOutbox(f.db, f.handlers);
+      const [card] = await cards();
+      expect(card).toMatchObject({ runId, status: "pending" });
+      const turns = f.provider.calls.length;
+      await removeMember(f.db, f.owner.id, f.org.id, bia.id);
+      await decideApproval({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, card?.id ?? "", {
+        decision: "approve",
+      });
+      await drainOutbox(f.db, f.handlers);
+      expect(ran).toEqual(["desk_write"]);
+      expect(f.provider.calls).toHaveLength(turns);
+      const [run] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, runId));
+      expect(run).toMatchObject({ status: "failed", error: "sender_left" });
     });
-    const bia = await addMember(f.db, f.org.id, "member", "Bia");
-    const { runId } = await email(await mailRoom(), { memberId: bia.id });
-    await drainOutbox(f.db, f.handlers);
-    const [card] = await cards();
-    expect(card).toMatchObject({ runId, status: "pending" });
-    const turns = f.provider.calls.length;
-    await removeMember(f.db, f.owner.id, f.org.id, bia.id);
-    await decideApproval({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, card?.id ?? "", { decision: "approve" });
-    await drainOutbox(f.db, f.handlers);
-    expect(ran).toEqual(["desk_write"]);
-    expect(f.provider.calls).toHaveLength(turns);
-    const [run] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, runId));
-    expect(run).toMatchObject({ status: "failed", error: "sender_left" });
-  });
 
   test("back from a wait, a stranger's run hears nothing of a member's in that thread; a member's hears it all", async () => {
     await world();
@@ -1448,8 +1451,9 @@ describe("its room", () => {
   });
 
   /** A follow-up a run set there, with the run over, and what waking it starts. */
-  async function followUp(memberId?: string) {
-    const { ctx, room } = await mailRun(memberId);
+  async function followUp(from: Parameters<typeof email>[1] = {}) {
+    const room = await mailRoom();
+    const ctx = await contextOf((await email(room, from)).runId);
     const before = await runAuthorityById(f.db, f.org.id, ctx.runId);
     const set = await f.tools?.invoke(ctx, {
       toolUseId: "tu_follow",
@@ -1479,7 +1483,7 @@ describe("its room", () => {
     await world("risky", { toolSources: [createFollowUpToolSource({})] });
     const bia = await addMember(f.db, f.org.id, "member", "Bia");
     for (const memberId of [undefined, bia.id]) {
-      const { before, wake } = await followUp(memberId);
+      const { before, wake } = await followUp({ memberId });
       const woken = await wake();
       expect(woken).toBeDefined();
       expect(await runAuthorityById(f.db, f.org.id, woken?.id ?? "")).toEqual(before);
@@ -1508,10 +1512,12 @@ describe("its room", () => {
 
   test("a follow-up for a member who left the workspace since brings nothing back", async () => {
     await world("risky", { toolSources: [createFollowUpToolSource({})] });
-    const bia = await addMember(f.db, f.org.id, "member", "Bia");
-    const { wake } = await followUp(bia.id);
-    await removeMember(f.db, f.owner.id, f.org.id, bia.id);
-    expect(await wake()).toBeUndefined();
+    for (const mark of ["memberId", "fromMember"]) {
+      const bia = await addMember(f.db, f.org.id, "member", `Bia-${mark}`);
+      const { wake } = await followUp({ [mark]: bia.id });
+      await removeMember(f.db, f.owner.id, f.org.id, bia.id);
+      expect(await wake()).toBeUndefined();
+    }
   });
 });
 

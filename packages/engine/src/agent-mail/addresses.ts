@@ -293,13 +293,18 @@ async function newAgentsGetAddress(db: Executor, orgId: string) {
 
 /**
  * Has an address's inbox made (again): it never was, it failed, or it is gone at the provider. `state`: what it reads
- * meanwhile.
+ * meanwhile. `gone`: the inbox found missing there; one made since stays.
  */
-export async function provisionAgain(tx: Executor, addressId: string, state: AgentAddress["state"] = "creating") {
+export async function provisionAgain(
+  tx: Executor,
+  addressId: string,
+  state: AgentAddress["state"] = "creating",
+  gone?: string,
+) {
   const [row] = await tx
     .update(agentAddresses)
     .set({ inboxId: null, state, attempt: sql`${agentAddresses.attempt} + 1`, updatedAt: new Date() })
-    .where(eq(agentAddresses.id, addressId))
+    .where(and(eq(agentAddresses.id, addressId), gone ? eq(agentAddresses.inboxId, gone) : undefined))
     .returning();
   if (row) await enqueue(tx, provisionJob(row));
   return row ?? null;

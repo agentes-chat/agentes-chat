@@ -116,7 +116,8 @@ export async function sendOwnEmail(
         .where(and(eq(agentMailItems.answersId, mail.answers.id), eq(agentMailItems.state, "sending")));
       if (other) return refused("Another answer to this email is on its way out. Wait for it before you write again.");
     }
-    const { members } = await teammatesAt(tx, orgId, recipients);
+    const { members, inside } = await teammatesAt(tx, orgId, recipients);
+    const ours = recipients.every((a) => members.has(a) || inside.has(a));
     const [from] = await tx.select({ name: agents.name }).from(agents).where(eq(agents.id, agentId));
     const [item] = await tx
       .insert(agentMailItems)
@@ -126,8 +127,8 @@ export async function sendOwnEmail(
         addressId: mail.addressId,
         threadId: mail.answers?.threadId,
         answersId: mail.answers?.id,
-        memberId:
-          mail.answers?.memberId ?? (recipients.every((a) => members.has(a)) ? members.get(recipients[0] ?? "") : null),
+        memberId: mail.answers?.memberId ?? (ours ? recipients.flatMap((a) => members.get(a) ?? [])[0] : null),
+        internal: mail.answers?.internal || recipients.every((a) => inside.has(a)),
         direction: "out",
         fromName: from?.name,
         toAddresses: mail.to,
@@ -177,7 +178,8 @@ export async function deliver(db: Database, item: AgentMailItem, now = new Date(
     return { state: "sent" };
   } catch (error) {
     if (!(error instanceof AgentMailError)) throw error;
-    if (error.code === "inbox_missing") await db.transaction((tx) => provisionAgain(tx, settings.address.id));
+    if (error.code === "inbox_missing")
+      await db.transaction((tx) => provisionAgain(tx, settings.address.id, "creating", inboxId));
     if (error.retryable) throw error;
     return fail(db, item, error.code);
   }
@@ -235,8 +237,8 @@ async function hand(
   try {
     return await mail.sendDraft({ inboxId, draftId, key: `${item.id}:draft` });
   } catch (error) {
-    // Its words may be another's by now: the next attempt writes it again.
-    if (error instanceof AgentMailError && error.code === "draft_changed")
+    // Its words may be another's by now, or it went with its inbox: the next attempt writes it again.
+    if (error instanceof AgentMailError && (error.code === "draft_changed" || error.code === "inbox_missing"))
       await db
         .update(agentMailItems)
         .set({ draftId: null })

@@ -20,6 +20,7 @@ import { openOrg } from "../standing";
 import { type AgentAddress, agentMailServer, FIRST_ID, giveAddress, provisionAgain } from "./addresses";
 import { AGENT_MAIL_RECEIVED_JOB } from "./ingest";
 import { mailJobError } from "./jobs";
+import { HELD_LOOKED_AT_MS } from "./limits";
 import { deliver } from "./send";
 import { setSentStatus } from "./status";
 
@@ -150,7 +151,6 @@ const MISSED_AFTER_MS = 10 * 60_000;
 const LOOK_BACK_MS = 2 * HOUR_MS;
 /** At the start and once a day: the provider's webhooks may have been off for as long. */
 const LOOK_FAR_BACK_MS = 3 * DAY_MS;
-const HELD_LOOKED_AT_MS = 30 * DAY_MS;
 const PER_PASS = 50;
 
 /** Throws a sweep's failure to have it logged: what fails every email alike, a sweep a minute, once an hour. */
@@ -200,15 +200,17 @@ interface CaughtUp {
  * queued, and whether the provider knows the webhook.
  */
 export function createAgentMailCatchUp(db: Database, webhookUrl: string) {
-  let started = false;
+  /** When this process last finished looking for missed ones: what arrived in an outage is older than the usual look. */
+  let looked = 0;
 
   async function look(now: Date): Promise<CaughtUp> {
     const mail = agentMailServer()?.mail;
     if (!mail) return { queued: 0 };
-    const farBack = (await claimSweep(db, "agentMail:farBack", DAY_MS, now)) || !started;
-    const since = new Date(now.getTime() - (farBack ? LOOK_FAR_BACK_MS : LOOK_BACK_MS));
+    const farthest = now.getTime() - LOOK_FAR_BACK_MS;
+    const farBack = await claimSweep(db, "agentMail:farBack", DAY_MS, now);
+    const since = new Date(farBack ? farthest : Math.max(farthest, looked - LOOK_BACK_MS));
     const queued = (await queueMissed(db, mail, since, false, now)) + (await queueMissed(db, mail, since, true, now));
-    started = true;
+    looked = now.getTime();
     await queueHeld(db, now);
     await readStatuses(db, mail, now);
     if (!(await claimSweep(db, "agentMail:webhook", HOUR_MS, now))) return { queued };

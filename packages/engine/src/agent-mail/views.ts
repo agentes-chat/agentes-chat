@@ -238,7 +238,7 @@ export async function listAgentEmail(
   const [t, i] = [agentMailThreads, agentMailItems];
   const waiting = sql`(select distinct w.thread_id from ${approvals} join ${i} w on w.run_id = ${approvals.runId}
     where ${approvals.orgId} = ${orgId} and ${approvals.agentId} = ${agentId} and ${approvals.status} = 'pending'
-      and w.agent_id = ${agentId} and w.thread_id is not null)`;
+      and w.agent_id = ${agentId} and w.direction = 'in' and w.thread_id is not null)`;
   const held = sql`(select distinct h.thread_id from ${i} h
     where h.agent_id = ${agentId} and h.direction = 'in' and h.state = 'held' and h.thread_id is not null)`;
   const newest = (direction: "in" | "out") => sql`(select n.thread_id, n.text from ${i} n

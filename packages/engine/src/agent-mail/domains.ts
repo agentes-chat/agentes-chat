@@ -35,6 +35,7 @@ import {
   agentMailFor,
   agentMailServer,
   FIRST_ID,
+  holdAgents,
   type OwnDomains,
   ownDomainAllowed,
   releaseAddresses,
@@ -818,10 +819,21 @@ async function domainToEnd(tx: Executor, orgId: string): Promise<DomainRow | nul
 async function letGo(tx: Executor, row: DomainRow, now = new Date()): Promise<void> {
   await tx.update(agentMailDomains).set({ inUse: false }).where(eq(agentMailDomains.id, row.id));
   const its = eq(agentAddresses.domainId, row.id);
-  const onIt = await tx.select({ id: agentAddresses.agentId }).from(agentAddresses).where(its);
+  const onIt = tx.select({ id: agentAddresses.agentId }).from(agentAddresses).where(its);
+  await holdAgents(tx, row.orgId, inArray(agents.id, onIt));
+  const homeless = await tx
+    .select({ id: agentAddresses.agentId })
+    .from(agentAddresses)
+    .where(
+      and(
+        its,
+        sql`not exists (select 1 from ${agentAddresses} home
+          where home.agent_id = ${agentAddresses.agentId} and home.domain_id is null)`,
+      ),
+    );
   // ponytail: one transaction for them all; only an agent made while it was in use has an address to be given here.
   let asked = 0;
-  for (const { id } of onIt) {
+  for (const { id } of homeless) {
     if (await settleAddress(tx, { id, orgId: row.orgId }, inboxAt(now, asked))) asked++;
   }
   // Whoever's other address has no inbox yet writes from it all the same: this one is going.

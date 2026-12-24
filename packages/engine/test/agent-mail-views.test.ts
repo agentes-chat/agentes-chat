@@ -169,6 +169,16 @@ describe("an agent's email", () => {
     expect(held.counts).toEqual({ waiting: 1, held: 1 });
   });
 
+  test("an email its run sent doesn't wait with what the run asks about something else", async () => {
+    await world();
+    const parked = await run(f.agent.id, "waiting_approval");
+    await asking(parked);
+    await thread(f.agent, "To Ana", [{ direction: "out", runId: parked.id }]);
+    const page = await listAgentEmail(f.db, f.owner.id, f.org.id, f.agent.id);
+    expect(states(page)).toEqual({ "To Ana": [null, null] });
+    expect(page.counts.waiting).toBe(0);
+  });
+
   test("a page at a time, and a search in names, addresses, subjects and texts, its wildcards plain", async () => {
     await world();
     for (let n = 0; n <= EMAIL_THREADS_PAGE; n++) await thread(f.agent, `Note ${n}`, [{ direction: "in" }]);

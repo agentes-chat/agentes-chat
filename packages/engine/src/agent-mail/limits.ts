@@ -20,6 +20,9 @@ export const MAIL_LIMITS = {
   runsByOutsider: 20,
 } as const;
 
+/** How long a held email is looked at for somebody having let it through at the provider. */
+export const HELD_LOOKED_AT_MS = 30 * DAY_MS;
+
 /**
  * Answers in one conversation with no person's yes among them. Past these an answer waits for a person: two programs
  * that answer each other would otherwise go on until the day's limit.
@@ -136,7 +139,10 @@ export async function outsiderRunLeft(
       and(
         eq(agentMailItems.orgId, orgId),
         eq(agentMailItems.direction, "in"),
-        gte(agentMailItems.at, utcDayStart(now)),
+        // By when it was filed: what arrived on an earlier day, in an outage or held, starts its run today. `at` is there
+        // for the index, a day past the oldest that is still let in.
+        gte(agentMailItems.checkedAt, utcDayStart(now)),
+        gte(agentMailItems.at, new Date(now.getTime() - HELD_LOOKED_AT_MS - DAY_MS)),
         sql`${agentMailItems.runId} is not null`,
         // A colleague's email spends nothing, but a forged one or a copy sent on does (`writtenToInbox`).
         sql`not (${agentMailItems.verified} and ${agentMailItems.memberId} is not null and exists (

@@ -1,5 +1,5 @@
 {
-  "id": "898b3aee-02fc-4733-9206-ab464dfdbd20",
+  "id": "01f10243-6eaa-4961-a11d-58522a75fce3",
   "prevId": "4f61079e-5b01-4694-a787-378625ce29ce",
   "version": "7",
   "dialect": "postgresql",
@@ -548,6 +548,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "internal": {
+          "name": "internal",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "answers_id": {
           "name": "answers_id",

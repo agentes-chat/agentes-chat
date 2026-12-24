@@ -12,6 +12,7 @@ import {
   lt,
   notInArray,
   or,
+  type SQL,
   schema,
   sql,
 } from "@agenteschat/db";
@@ -201,10 +202,9 @@ async function file(tx: Executor, reached: MailSettings, addresses: AgentAddress
   const ours = new Set(addresses.map((a) => a.address));
   // Whoever got a signed email can send it on unchanged, so only one written to this inbox speaks for its sender here.
   const written = writtenToInbox({ toAddresses: to, ccAddresses: cc }, address.address);
-  const memberId =
-    member && verified && written && !thread.outsider && inside.has(from) && others.every((a) => inside.has(a))
-      ? member
-      : null;
+  /** Nobody from outside has a part in it. A colleague agent's is one too, though no member is behind it. */
+  const ownWork = verified && written && [from, ...others].every((a) => inside.has(a));
+  const memberId = ownWork && !thread.outsider ? member : null;
   // An email that doesn't prove who wrote it stays alone: nobody goes on with its conversation, its From neither.
   const joins = !verified ? [] : written && (await isFirst(tx, thread)) ? [from, ...others] : [from];
   [thread] = await tx
@@ -214,7 +214,7 @@ async function file(tx: Executor, reached: MailSettings, addresses: AgentAddress
       addressId: address.id,
       providerThreadId,
       participants: [...new Set([...thread.participants, ...joins])].filter((a) => !ours.has(a)),
-      outsider: thread.outsider || (!held && !memberId),
+      outsider: thread.outsider || (!held && !ownWork),
       lastAt: at > thread.lastAt ? at : thread.lastAt,
     })
     .where(eq(agentMailThreads.id, thread.id))
@@ -240,6 +240,7 @@ async function file(tx: Executor, reached: MailSettings, addresses: AgentAddress
     reason: held ? (email.heldReason ?? email.verdict) : null,
     verified,
     memberId: member,
+    internal: inside.has(from),
     at,
     checkedAt: now,
   };
@@ -359,7 +360,7 @@ async function answer(
       channelId: room.id,
       threadId: null,
       author: { type: "app", appId: address.id },
-      body: await roomMessage(tx, thread, item, memberId),
+      body: await roomMessage(tx, thread, item),
       meta: {
         app: { id: address.id, name: "Email", sender: formatAddress(senderOf(item)) },
         readOutside: true,
@@ -367,7 +368,7 @@ async function answer(
           threadId: thread.id,
           itemId: item.id,
           ...(subject && { subject }),
-          ...(memberId ? { memberId } : item.memberId && item.verified ? { fromMember: true } : {}),
+          ...(memberId ? { memberId } : writerMark(item)),
         },
       },
     },
@@ -377,6 +378,28 @@ async function answer(
   const run = await startOrJoinRun(tx, message, agentId, "dm");
   return { runId: run && ("created" in run ? run.created.id : run.joined), reason: null };
 }
+
+/** Whose it is by proof, in an email with a stranger's limits: `mailRootOf` keeps each kind in a conversation apart. */
+const writerMark = ({ verified, internal, memberId }: AgentMailItem) =>
+  !verified
+    ? {}
+    : internal
+      ? memberId
+        ? { fromMember: memberId }
+        : { fromAgent: true }
+      : memberId
+        ? { fromAccount: memberId }
+        : {};
+
+/**
+ * Which emails of a conversation the writer of the email `itemId` may get, when proven to be who its From says: all of
+ * them for a member or a colleague agent; for anyone else none that is the workspace's own (`internal`) nor another
+ * account's, and for who has an account here theirs too.
+ */
+export const forWriterOf = (itemId: string): SQL => sql`exists (select 1 from ${agentMailItems} w
+  where w.id = ${itemId}::uuid and ((w.verified and w.internal)
+    or (${agentMailItems.memberId} is null and not ${agentMailItems.internal})
+    or (w.verified and ${agentMailItems.memberId} = w.member_id)))`;
 
 export const senderOf = (item: Pick<AgentMailItem, "fromAddress" | "fromName">) => ({
   address: item.fromAddress ?? "",
@@ -403,7 +426,7 @@ export function mailLines(item: AgentMailItem): string {
  * The email as its room holds it, below the last one this agent sent its sender since they last wrote: from any
  * conversation of the provider's thread, as who got a blind copy answers in one of their own.
  */
-async function roomMessage(tx: Executor, thread: AgentMailThread, item: AgentMailItem, memberId: string | null) {
+async function roomMessage(tx: Executor, thread: AgentMailThread, item: AgentMailItem) {
   const from = item.fromAddress ?? "";
   const [ours] = await tx
     .select()
@@ -417,7 +440,7 @@ async function roomMessage(tx: Executor, thread: AgentMailThread, item: AgentMai
         eq(agentMailItems.direction, "out"),
         notInArray(agentMailItems.state, ["sending", "failed"]),
         sql`${from} = any(${recipientsSql})`,
-        memberId ? undefined : isNull(agentMailItems.memberId),
+        forWriterOf(item.id),
         sql`${agentMailItems.at} > coalesce((select max(i.at) from ${agentMailItems} i where i.thread_id = ${thread.id}
           and i.from_address = ${from} and i.run_id is not null), '-infinity')`,
       ),

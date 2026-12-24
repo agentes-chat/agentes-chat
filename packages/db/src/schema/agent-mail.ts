@@ -245,17 +245,23 @@ export const agentMailItems = pgTable(
     /** The sender proved to be who the From says, by the check a member has to pass. */
     verified: boolean().notNull().default(false),
     /**
-     * In: the member whose account address its From is, proven or not. Out: a member it went to, when nobody else got
-     * it. An outsider's run never sees either. No foreign key: it stays so once that person has left.
+     * In: whose account here has the address in its From, proven or not. Out: an account it went to, when only the
+     * workspace's own got it. Nobody else from outside ever sees either. No foreign key: it stays so once that person
+     * has left.
      */
     memberId: text(),
+    /**
+     * The workspace's own words: In: from a member or one of its agents, by its From. Out: it went to nobody else, or
+     * answers such an email. An outside collaborator's are not, though they have an account.
+     */
+    internal: boolean().notNull().default(false),
     /** Out: the email it answers. No foreign key: that one may be deleted first. */
     answersId: uuid(),
     /** In: the run it started or joined. Out: the run that sent it. No foreign key: runs go before their emails. */
     runId: uuid(),
     /** Out: the approval a person gave it. */
     approvalId: uuid(),
-    /** Out: sha256 of the run and tool call, so the same call never sends twice. */
+    /** Out: sha256 of the run, the tool call and what it asked to send, so the same call never sends twice. */
     sendKey: text().unique(),
     /** Out: its draft at the provider, once made. */
     draftId: text(),

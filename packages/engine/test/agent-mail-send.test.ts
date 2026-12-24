@@ -6,6 +6,7 @@ import {
   createAgent,
   createAgentMailCatchUp,
   createOrganization,
+  currentAddress,
   decideApproval,
   deleteAgent,
   drainOutbox,
@@ -21,6 +22,7 @@ import {
   setSentStatus,
   updateAgent,
 } from "../src";
+import { agentMailFor } from "../src/agent-mail/addresses";
 import { MAIL_LIMITS, sendLimitReached } from "../src/agent-mail/limits";
 import { AGENT_MAIL_REFUSED_JOB, deliver, signed } from "../src/agent-mail/send";
 import { type MailWorld, mailWorld, RUI, sentBefore } from "./agent-mail-fixtures";
@@ -340,6 +342,46 @@ describe("one email, once", () => {
     // The very words again, in another call.
     expect(await w.call(ctx, "mail_own_reply", input)).toMatchObject({ isError: true });
     expect(w.ms.sent).toHaveLength(1);
+  });
+
+  test("two emails under one call id, as from a model server that names calls by their place, both leave", async () => {
+    const { ana } = await world();
+    const bia = await addMember(w.f.db, w.f.org.id, "member", "bia");
+    await w.f.db.update(users).set({ emailVerified: true });
+    const ctx = await chat();
+    for (const to of [ana, bia.email, bia.email]) await w.call(ctx, "mail_own_send", hello(to), "call_0");
+    expect(w.ms.sent.map((e) => e.to)).toEqual([[ana], [bia.email]]);
+  });
+
+  test("a draft that went with its inbox is written again in the one made since, which another email leaves alone", async () => {
+    const { ana } = await world();
+    const ctx = await chat();
+    for (const body of ["One.", "Two."]) {
+      w.ms.next("/send", "unreachable");
+      expect((await w.call(ctx, "mail_own_send", hello(ana, body))).text).toContain("by itself");
+    }
+    const [one, two] = await outgoing();
+    if (!one?.draftId || !two?.draftId) throw new Error("no draft");
+    await w.ms.mail.deleteInbox(w.address.inboxId);
+    // Both under way with the inbox that is gone; the second is told only once the new one is there.
+    const provider = agentMailFor(w.f.org.id);
+    if (!provider) throw new Error("no provider");
+    const sendDraft = provider.sendDraft.bind(provider);
+    setAgentMailServer({
+      ...provider,
+      sendDraft: async (d) => {
+        if (d.draftId === two.draftId) await w.drain();
+        return sendDraft(d);
+      },
+    });
+    await Promise.allSettled([deliver(w.f.db, two), deliver(w.f.db, one)]);
+    setAgentMailServer(w.ms.mail);
+    await w.drain();
+    const address = await currentAddress(w.f.db, w.f.agent.id);
+    expect(address).toMatchObject({ state: "ready", attempt: 1 });
+    await finishSends(w.f.db, later(3 * MINUTE));
+    expect((await outgoing()).map((i) => i.state)).toEqual(["sent", "sent"]);
+    expect(w.ms.sent.map((e) => e.text.split("\n")[0]).sort()).toEqual(["One.", "Two."]);
   });
 
   test("a draft already there for that email leaves with the words approved, not with its old ones", async () => {
