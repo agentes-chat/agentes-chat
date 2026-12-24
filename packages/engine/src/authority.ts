@@ -1,12 +1,11 @@
-import { and, type Executor, eq, gte, inArray, isNull, schema, sql } from "@agenteschat/db";
+import { and, type Executor, eq, gte, inArray, schema, sql } from "@agenteschat/db";
 import { caches, cachesEnabled } from "./cache";
 import { threadIsConfidential } from "./confidential";
 import { ownTyped } from "./message-origin";
 import { OPEN_MISSION_STATUSES } from "./mission-limits";
-import { getMembership } from "./organizations";
+import { getMembership, outsideOfMember } from "./organizations";
 import { type RoutineBrief, routineBriefOf } from "./routine-brief";
 import { RUN_STATE_KEYS, runState } from "./run-state";
-import { accountInUse } from "./standing";
 
 const {
   agentMailItems,
@@ -16,9 +15,7 @@ const {
   messages,
   missionParticipants,
   missions,
-  organizationMembers,
   routineRuns,
-  users,
 } = schema;
 
 /**
@@ -94,19 +91,7 @@ export async function mailWriterLeft(
 ): Promise<boolean> {
   const writer = root.memberId ?? root.limitedMemberId;
   if (!writer) return false;
-  const [member] = await db
-    .select({ id: users.id })
-    .from(organizationMembers)
-    .innerJoin(users, eq(users.id, organizationMembers.userId))
-    .where(
-      and(
-        eq(organizationMembers.orgId, orgId),
-        eq(users.id, writer),
-        isNull(organizationMembers.outsideOf),
-        accountInUse,
-      ),
-    );
-  return !member;
+  return !(await getMembership(db, writer, orgId)) || (await outsideOfMember(db, orgId, writer)) !== null;
 }
 
 /** Whether someone outside takes part by now in the conversation of the email a member's run works on. */
