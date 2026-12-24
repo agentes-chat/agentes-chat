@@ -7,7 +7,7 @@ import {
   type PubSub,
   type RealtimeEvent,
 } from "@agenteschat/adapters";
-import { type Database, eq, schema } from "@agenteschat/db";
+import { and, type Database, eq, schema, sql } from "@agenteschat/db";
 import {
   createEgressFetch,
   createEgressRelay,
@@ -540,7 +540,7 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
    * A `run_code` still running on the computer when its worker dies: `end` ends the command. The socket's process has
    * the same tools, as every process does.
    */
-  async function leftRunning() {
+  async function leftRunning(input: Record<string, unknown> = {}) {
     f = await setup({ machines: true });
     const paired = await pair();
     await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "sandbox:run" }]);
@@ -594,7 +594,8 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
     await turnFrom(worker, paired.machineId, runner, token, { runId });
     const execs = () =>
       runner.sent.filter((s) => s.type === "request" && s.op === "exec") as { id: string; answers?: unknown }[];
-    const run_code = () => runner.callFrame("call-1", { language: "bash", code: "make release" }, token, "run_code");
+    const run_code = () =>
+      runner.callFrame("call-1", { language: "bash", code: "make release", ...input }, token, "run_code");
     await run_code();
     await until(() => execs().length === 1, "the command on the computer");
     const steps = async (kind: string) =>
@@ -608,7 +609,24 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
         ok: true,
         data: { exitCode: 0, stdout, stderr: "", timedOut: false },
       });
-    return { life, worker, runner, execs, run_code, steps, end };
+    /** Makes the command and its call `ms` older, then has a process clean old rows up. */
+    const age = async (ms: number) => {
+      const createdAt = new Date(Date.now() - ms);
+      const command = and(
+        eq(schema.machineRpc.machineId, paired.machineId),
+        sql`${schema.machineRpc.request}->'answers'->>'callId' = 'call-1'`,
+      );
+      const { machineMcpCalls: calls } = schema;
+      expect(await f.db.update(schema.machineRpc).set({ createdAt }).where(command).returning()).toHaveLength(1);
+      expect(await f.db.update(calls).set({ createdAt }).where(eq(calls.callId, "call-1")).returning()).toHaveLength(1);
+      const kept = { orgId: f.org.id, machineId: paired.machineId, result: { ok: true, text: "old" } };
+      await f.db.insert(calls).values({ ...kept, callId: "answered-before", createdAt });
+      await runner.call("another", {}, `${TOKEN}9`);
+      const answered = () => f.db.select().from(calls).where(eq(calls.callId, "answered-before"));
+      for (const since = Date.now(); (await answered()).length > 0; await Bun.sleep(10))
+        if (Date.now() - since > 5_000) throw new Error("no process cleaned old rows up");
+    };
+    return { life, worker, runner, execs, run_code, steps, end, age };
   }
 
   test.each(["killed", "stopped"])(
@@ -645,6 +663,47 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
         expect(await runner.answer("call-1", 2)).toMatchObject({ ok: true, text: (answer as { text: string }).text });
         expect(execs()).toHaveLength(1);
         expect(await steps("tool_call")).toHaveLength(1);
+      } finally {
+        life.dead = false;
+      }
+    },
+  );
+
+  // 15 minutes: past what an answer is kept for. An hour and 2 s: past what an ordinary request's row is, and within the
+  // longest command's time.
+  test.each([
+    [15 * 60_000, "killed"],
+    [3_602_000, "killed"],
+    [3_602_000, "alive"],
+  ])(
+    "before: a command %d ms old lost its result; now its call gets it (its process %s), run once",
+    async (ms, how) => {
+      const { life, runner, execs, run_code, steps, end, age } = await leftRunning({ timeout_seconds: 3600 });
+      await age(ms);
+      life.dead = how === "killed";
+      try {
+        await Bun.sleep(1_500);
+        expect(runner.answers("call-1")).toEqual([]);
+        await end("released 1.2");
+        expect(await runner.answer("call-1")).toMatchObject({
+          ok: true,
+          text: expect.stringContaining("released 1.2"),
+        });
+        expect(await steps("tool_result")).toEqual([
+          expect.objectContaining({
+            data: expect.objectContaining({ isError: false, content: expect.stringContaining("released 1.2") }),
+          }),
+        ]);
+        // A copy is given the same answer, kept from when it was given and not from when the call was made.
+        const { machineMcpCalls: calls } = schema;
+        const [row] = await f.db.select().from(calls).where(eq(calls.callId, "call-1"));
+        expect(Date.now() - (row?.createdAt.getTime() ?? 0)).toBeLessThan(60_000);
+        await run_code();
+        expect(await runner.answer("call-1", 2)).toMatchObject({
+          ok: true,
+          text: expect.stringContaining("released 1.2"),
+        });
+        expect(execs()).toHaveLength(1);
       } finally {
         life.dead = false;
       }

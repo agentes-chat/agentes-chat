@@ -49,7 +49,7 @@ import {
   TASKS_PROTOCOL,
   type Unsubscribe,
 } from "@agenteschat/adapters";
-import { and, type Database, desc, eq, gt, inArray, lt, or, schema, sql } from "@agenteschat/db";
+import { and, type Database, desc, eq, gt, inArray, isNotNull, lt, or, schema, sql } from "@agenteschat/db";
 import type { ToolImage } from "@agenteschat/providers";
 import type { CliPins } from "@agenteschat/providers/cli-pins";
 import { proxyForMachine } from "./agent-proxies";
@@ -628,7 +628,10 @@ const pauseActive = (pause: { until: string | null } | null, now = Date.now()) =
 const pauseOf = (p: RunnerPause | undefined): { until: string | null; by: string | null } | null =>
   p?.paused ? { until: p.until ?? null, by: p.by ?? null } : null;
 
-/** `machine_rpc` rows older than this are deleted (opportunistically), except a brain turn's, kept this long past its answer. */
+/**
+ * `machine_rpc` rows older than this are deleted (opportunistically), except a brain turn's and a command's that answers
+ * a call (`ExecAnswers`), kept this long past their answer.
+ */
 export const MACHINE_RPC_KEEP_MS = 60 * 60_000;
 /** What another process waits to read is written this many times, 2 s apart, before it is given up: about a database restart. */
 const RPC_REPLY_TRIES = 60;
@@ -639,8 +642,10 @@ const RPC_REPLY_TRIES = 60;
 const SCREEN_PICTURE_OPS: ReadonlySet<MachineOp> = new Set(["browser.picture", "desktop.capture", "browser.capture"]);
 
 /**
- * An `mcp.call`'s answer is kept this long by its `callId` (`machine_mcp_calls`): the runner sends a call
- * cut by a reconnect again within its own timeout (6 minutes), and the copy gets the first answer.
+ * An `mcp.call`'s answer is kept this long by its `callId` (`machine_mcp_calls`), from when it was given: the runner
+ * sends a call cut by a reconnect again within its own timeout (6 minutes), and the copy gets the first answer. A call
+ * not answered yet keeps its row for as long as its turn's tools work (`RUN_TOOL_TOKEN_TTL_MS`): its command may run
+ * for an hour, and without the row a copy would run it again.
  */
 export const MCP_CALL_KEEP_MS = 10 * 60_000;
 
@@ -1529,7 +1534,7 @@ export function createMachineHub(deps: MachineHubDeps) {
     const out: McpOutcome = await run().catch(bridgeFailed);
     const kept: McpOutcome = out.ok ? { ...out, text: cutText(out.text, MCP_TEXT_CHARS) } : out;
     const write = async (result: McpOutcome) => {
-      await db.update(machineMcpCalls).set({ result }).where(callKey(machineId, frame.callId));
+      await db.update(machineMcpCalls).set({ result, createdAt: new Date() }).where(callKey(machineId, frame.callId));
     };
     // Text Postgres refuses (a NUL in a command's output) must not lose the answer to a process that reads it there.
     const store = () => write(kept).catch(() => write(pgSafeJson(kept)));
@@ -1581,7 +1586,7 @@ export function createMachineHub(deps: MachineHubDeps) {
       .where(
         and(
           eq(machineRpc.orgId, orgId),
-          gt(machineRpc.createdAt, new Date(Date.now() - MCP_CALL_KEEP_MS)),
+          gt(machineRpc.createdAt, new Date(Date.now() - RUN_TOOL_TOKEN_TTL_MS)),
           sql`${machineRpc.request}->'answers'->>'callId' = ${frame.callId}`,
         ),
       )
@@ -1605,8 +1610,11 @@ export function createMachineHub(deps: MachineHubDeps) {
         .catch(() => null);
       const row = rows?.[0];
       if (row?.result) return row.result as McpOutcome;
-      if (Date.now() > until || (rows && (!row || row.status === "failed"))) return null;
-      if (row?.status !== "done") continue;
+      if (rows && (!row || row.status === "failed")) return null;
+      if (row?.status !== "done") {
+        if (Date.now() > until) return null;
+        continue;
+      }
       // Its process may be out of hearing only: it gets the time to answer the call itself.
       over ||= Date.now();
       if (Date.now() - over < mcpTakeMs) continue;
@@ -2049,9 +2057,10 @@ export function createMachineHub(deps: MachineHubDeps) {
       .where(
         and(
           lt(machineRpc.createdAt, new Date(Date.now() - MACHINE_RPC_KEEP_MS)),
-          // The process that asked reads the turn's answer from its row, however long the turn took.
+          // The process that asked reads the turn's answer from its row, however long the turn took; another reads a
+          // command's there when the one that asked is gone (`leftCommand`).
           or(
-            sql`${machineRpc.request}->>'op' is distinct from 'brain.turn'`,
+            sql`${machineRpc.request}->>'op' is distinct from 'brain.turn' and ${machineRpc.request}->'answers' is null`,
             lt(machineRpc.repliedAt, new Date(Date.now() - MACHINE_RPC_KEEP_MS)),
             lt(machineRpc.createdAt, new Date(Date.now() - RUN_TOOL_TOKEN_TTL_MS - MACHINE_RPC_KEEP_MS)),
           ),
@@ -2060,7 +2069,15 @@ export function createMachineHub(deps: MachineHubDeps) {
       .catch(() => undefined);
     await db
       .delete(machineMcpCalls)
-      .where(lt(machineMcpCalls.createdAt, new Date(Date.now() - MCP_CALL_KEEP_MS)))
+      .where(
+        and(
+          lt(machineMcpCalls.createdAt, new Date(Date.now() - MCP_CALL_KEEP_MS)),
+          or(
+            isNotNull(machineMcpCalls.result),
+            lt(machineMcpCalls.createdAt, new Date(Date.now() - RUN_TOOL_TOKEN_TTL_MS)),
+          ),
+        ),
+      )
       .catch(() => undefined);
   }
 
