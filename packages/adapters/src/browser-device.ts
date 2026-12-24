@@ -140,6 +140,8 @@ export interface BrowserAnswer {
    */
   going?: boolean;
 }
+/** What opens the line of those steps in such an answer. */
+export const STILL_BEING_DONE = "Still being done, with nothing in the way:";
 
 export interface BrowserAgent {
   id: string;

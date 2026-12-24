@@ -13,6 +13,7 @@ import {
   PlanFeed,
   type PlanStep,
   runSteps,
+  STILL_BEING_DONE,
   type StepPlace,
   type StepResult,
   scriptLines,
@@ -574,7 +575,7 @@ export class Tabs {
           const left = leftOf(mine);
           owed = new Set(stepsLeft(mine).map(clickOf));
           // Nothing but the wait was left: its end is the answer.
-          return left ? [...said, `Still being done, with nothing in the way: ${left}.`].join("\n") : from;
+          return left ? [...said, `${STILL_BEING_DONE} ${left}.`].join("\n") : from;
         },
         wrong: async (tab) => {
           const grant = this.grants.get(tab);

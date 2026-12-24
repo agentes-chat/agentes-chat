@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { STILL_BEING_DONE } from "@agenteschat/adapters/browser-device";
 import {
   askVerdict,
   createWebToolSource,
@@ -538,6 +539,15 @@ describe("the controller's untried verdict", () => {
     expect(line).toContain("click C4, passo 24");
     expect(line).toContain("→ Set “Tônica” to C.");
     expect(line).toContain("Clicked “C4”.");
+  });
+
+  test("steps an answer left being done are done by the turn's end, and the judge reads them so", () => {
+    const line = callLine(
+      "personal_browser",
+      { do: "click Kick\nclick Snare" },
+      { content: `Clicked “Kick”.\n${STILL_BEING_DONE} click Snare.` },
+    );
+    expect(line).toEndWith("→ Clicked “Kick”. Done right after: click Snare.");
   });
 });
 
