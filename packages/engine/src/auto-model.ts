@@ -119,7 +119,7 @@ const EFFORT_CRITERIA: Record<AutoEffort, string> = {
  * Asked beside a page they share (ADR 0335 §7): whether the agent can go straight to its hands. Thinking first is what
  * makes a person wait, and in an editor, a form or a board the page itself answers each step.
  */
-const PAGE_CRITERIA = {
+export const PAGE_CRITERIA = {
   act: "Doing things in that page's own controls: opening, clicking, choosing, filling in, writing, drawing, arranging, building, editing or composing there. What to do is said, or is a matter of craft and taste, and a wrong step shows on the page and is put right there.",
   work_out:
     "Something has to be worked out before touching the page: a calculation, matching figures or records, finding why something fails, a decision with consequences, or a step that can't be undone.",

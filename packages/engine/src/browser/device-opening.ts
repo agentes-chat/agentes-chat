@@ -1,0 +1,161 @@
+import { readScript } from "@agenteschat/adapters/browser-script";
+import { ACTS_P, PAGE_CRITERIA } from "../auto-model";
+import type { Judge, JudgeAnswer, JudgeQuestion } from "../judge";
+import { calledAs, type PageLine, pageLine, pageLines, placesIn } from "./page-lines";
+
+/**
+ * What a request itself says of the page it was sent from beside, done as its run opens (ADR 0335 §7): a setting it
+ * names, as the key of "a jingle in C major", a number that is a field's own, and the folded part its piece is made in.
+ * The calibrated judge tells them in about a tenth of a second, while the message is stored. The person sees the first
+ * of what they asked for before a model could have read the page, and what the agent then reads is the page as it is to
+ * be worked on: a key changes the names of a melody's rows. Only what the request leaves no doubt of.
+ */
+export interface Opening {
+  /** The request asks for things to be done on the page. */
+  acts: boolean;
+  /** `set Key = C`, one a setting. */
+  lines: string[];
+  /** `click Notes @ Bass`: the folded part that an agent alone with the request opens. */
+  open?: string;
+}
+
+const MOST = { request: 4_000, fields: 16, numbers: 12, parts: 40, lines: 8 };
+const ASK_MS = 450;
+const FOLDED = " collapsed";
+/** How sure a folded part has to be. Opening one more than was needed costs nothing. */
+const OPENS_P = 0.6;
+
+const TASK = "The person sent this request from beside a page, for it to be done there.";
+/** `sure`: a number that is another thing's, or one to be added to what is there, was never above it. */
+const ASKS = {
+  setting: {
+    sure: 0.9,
+    task: `${TASK} Which of these do their own words ask this setting of the page to be? Go by what the request says, and not by what would suit it.`,
+    none: "None: the request doesn't say, or it is about something else than this setting",
+  },
+  field: {
+    sure: 0.96,
+    task: `${TASK} Which of the numbers in it is what this field of the page is to hold, as it stands? Go by what the request says of this very field.`,
+    none: "None: the request says no value for this field, or one that has to be worked out first",
+  },
+};
+interface Field {
+  as: keyof typeof ASKS;
+  line: PageLine;
+  now: string;
+  /** What it may be given: as the judge reads it, and as it is written there. */
+  values: { says: string; text: string }[];
+}
+
+const choice = (instructions: JudgeQuestion["instructions"], all: string[], none: string): JudgeQuestion => ({
+  type: "choice",
+  instructions,
+  criteria: { ...Object.fromEntries(all.map((one, i) => [`o${i}`, one])), none },
+});
+/** The one it chose, by its place in `all`. */
+function chosen(answer: JudgeAnswer | undefined, sure: number): number | undefined {
+  const [first] = Object.entries(answer?.probabilities ?? {}).sort(([, a], [, b]) => b - a);
+  return first && first[0] !== "none" && first[1] >= sure ? Number(first[0].slice(1)) : undefined;
+}
+
+/** A field for numbers takes them with a point. One whose sign may stand for thousands is left to the agent. */
+function writtenIn(kind: string, number: string) {
+  if (!["number", "range", "slider"].includes(kind)) return number;
+  return /^\d+([.,]\d{1,2})?$/.test(number) ? number.replace(",", ".") : undefined;
+}
+
+function fieldsOf(page: string, request: string): Field[] {
+  const numbers = [...request.matchAll(/\d+(?:[.,:]\d+)*/g)].slice(0, MOST.numbers).map(({ 0: number, index }) => {
+    const around = request.slice(Math.max(0, index - 30), index + number.length + 30).replace(/\s+/g, " ");
+    return { number, says: `${number}, as in “${around}”` };
+  });
+  const [settings, fields]: [Field[], Field[]] = [[], []];
+  for (const line of pageLines(page).flatMap((text) => pageLine(text) ?? [])) {
+    const { kind, holds } = line;
+    const [, option = "", options] = /^ = "(.*)" \[(.*)\]$/.exec(holds) ?? [];
+    if (kind === "select" && options) {
+      const values = options.split(" | ").flatMap((text) => (text ? [{ says: text, text }] : []));
+      settings.push({ as: "setting", line, now: option, values });
+    }
+    const [, now = ""] = /^ = "?([\d.,:%+ -]*)"?$/.exec(holds) ?? [];
+    if (!["text", "number", "tel", "range", "slider"].includes(kind) || (holds && !now)) continue;
+    const values = numbers.flatMap(({ number, says }) => {
+      const text = writtenIn(kind, number);
+      return text ? [{ says, text }] : [];
+    });
+    if (values.length) fields.push({ as: "field", line, now, values });
+  }
+  return [...settings.slice(0, MOST.fields), ...fields.slice(0, MOST.fields)];
+}
+
+/** A line of a script, when it reads back as that one step on that control. */
+function sound(verb: "set" | "click", line: PageLine, text?: string): string | undefined {
+  const said = `${verb} ${calledAs(line)}${text === undefined ? "" : ` = ${text}`}`;
+  const { steps, bad } = readScript(said);
+  const [step, another] = steps;
+  const same = step?.action === verb && step.on === line.name && (step.in ?? "") === line.by && step.text === text;
+  return same && !another && !bad && !/[{}]/.test(said) ? said : undefined;
+}
+
+/** The parts of a page that are folded, by the buttons that open them, and what it shows of its controls. */
+export function foldedIn(lines: string[]) {
+  const shut = lines.filter((line) => line.endsWith(FOLDED)).slice(0, MOST.parts);
+  return { folded: shut.flatMap((line) => pageLine(line) ?? []), sight: lines.filter((line) => !shut.includes(line)) };
+}
+/**
+ * Which one an agent has to open first. `mine`: its piece of a request that several got. Asked with what is in sight
+ * in the state: without it a part is opened for what stands beside its button.
+ */
+export function whichToOpen(folded: PageLine[], mine?: { agent: string; piece: string }): JudgeQuestion {
+  const page =
+    "Parts of that page are folded, with these buttons to open them. `in_sight` is what the page shows of its controls now.";
+  const task = mine
+    ? `The request went to all of these agents at once, and each does their own piece of it on one page. ${page} Which folded part does this agent have to open before anything else, since what its piece is made with is in there and not in sight?`
+    : `One agent does this whole request on a page. ${page} Which folded part does the agent have to open before anything else, since what the request is done with is in there and not in sight?`;
+  const parts = folded.map(({ kind, name, by }) => `${kind} "${name}"${by ? ` by "${by}"` : ""}`);
+  return choice(
+    { task, ...mine },
+    parts,
+    "None: what it needs is in sight, or nothing says that it is in one of these",
+  );
+}
+export function toOpen(folded: PageLine[], answer: JudgeAnswer | undefined): string | undefined {
+  const line = folded[chosen(answer, OPENS_P) ?? -1];
+  return line && sound("click", line);
+}
+
+/** `alone`: no other agent got the same request. Which part each of several opens goes with its piece. */
+export async function openingFor(
+  judge: Judge | undefined,
+  { orgId, request, page, alone }: { orgId: string; request: string; page: string; alone: boolean },
+): Promise<Opening> {
+  if (!judge || request.length > MOST.request) return { acts: false, lines: [] };
+  const fields = fieldsOf(page, request);
+  const { folded, sight } = foldedIn(placesIn(page));
+  const ask = (state: Record<string, unknown>, questions: Record<string, JudgeQuestion>) =>
+    judge
+      .ask({ orgId, kind: "browser_opening", calibrated: true, timeoutMs: ASK_MS, state, questions })
+      .catch(() => null);
+  const questions = fields.map(({ as, line, now, values }, i) => {
+    const { task, none } = ASKS[as];
+    const says = values.map((value) => value.says);
+    return [`f${i}`, choice({ task, [as]: calledAs(line), now: now || "empty" }, says, none)] as const;
+  });
+  const kind: JudgeQuestion = {
+    type: "choice",
+    instructions:
+      "The person sent this from beside a page open in their browser, which they share with an agent that can use it. What does it ask for?",
+    criteria: PAGE_CRITERIA,
+  };
+  const [said, inside] = await Promise.all([
+    ask({ request }, { kind, ...Object.fromEntries(questions) }),
+    alone && folded.length ? ask({ request, in_sight: sight }, { open: whichToOpen(folded) }) : null,
+  ]);
+  if ((said?.kind?.probabilities?.act ?? 0) < ACTS_P) return { acts: false, lines: [] };
+  const lines = fields.flatMap(({ as, line, now, values }, i) => {
+    const value = values[chosen(said?.[`f${i}`], ASKS[as].sure) ?? -1];
+    return (value && value.text !== now && sound("set", line, value.text)) || [];
+  });
+  const open = toOpen(folded, inside?.open);
+  return { acts: true, lines: lines.slice(0, MOST.lines), ...(open ? { open } : {}) };
+}
