@@ -69,6 +69,8 @@ export interface DialogProps {
    * Esc and a press outside still call `onOpenChange`, which decides.
    */
   closable?: boolean;
+  /** The × in its place but off, while a save is on its way: closing then would look like undoing it. */
+  closeDisabled?: boolean;
   /**
    * One width per kind: `sm` 440 (a confirm, a short form), `md` 600 (a form or a list, the default), `lg` 960 (an
    * editor, a dialog with `DialogSections`), `xl` 1200 (a store of many things beside its sections, the app store),
@@ -288,6 +290,7 @@ export function Dialog({
   descriptionAside,
   closeLabel,
   closable = true,
+  closeDisabled,
   size = "md",
   children,
   className,
@@ -350,7 +353,7 @@ export function Dialog({
           {closable && (
             <span className="ac-dialog__close ac-acts">
               <RDialog.Close asChild>
-                <CloseButton label={closeLabel} />
+                <CloseButton label={closeLabel} disabled={closeDisabled} />
               </RDialog.Close>
             </span>
           )}
