@@ -59,6 +59,7 @@ import {
 import { extraUsageLeft, PLAN_NOTICE, PLAN_PAUSE, planFull } from "@agenteschat/ui/plan-state";
 import { pendingConnectors } from "./access";
 import { linkRunActions, publishMessageActions } from "./agent-actions";
+import { FOR_YOU_ALONE } from "./agent-mail/prompt";
 import { withTimeout } from "./agent-media";
 import { announceAgentStatus, askRunStatus, soleStatusPick, startRunStatus, statusCandidates } from "./agent-status";
 import { TECHNICAL_STYLE_LINE } from "./agent-style";
@@ -78,9 +79,11 @@ import {
   fedByRoutine,
   fedByWebhook,
   fromApp,
+  mailFed,
   noteRunTrigger,
   personOfMessage,
   runAuthority,
+  strangerMail,
 } from "./authority";
 import {
   type AutoChoice,
@@ -146,6 +149,8 @@ import {
   type ToolResult,
 } from "./brains/types";
 import { splitLastQuestion } from "./brakes";
+import { hasPersonalBrowser } from "./browser/devices";
+import { browserElsewhere } from "./browser/handoff";
 import { takeBrowserRun } from "./browser/pictures";
 import { agentBrowserProfiles } from "./browser/profiles";
 import { browserPlacePrompt, browsersPrompt, forgetMovedBrowser } from "./browser/tools";
@@ -173,6 +178,7 @@ import {
   COMPUTER_SECTIONS_LINE,
   describeCapabilities,
   forComputerBrain,
+  PERSONAL_BROWSER_ELSEWHERE,
   PERSONAL_BROWSER_HINT,
   withComputerLimit,
 } from "./capabilities";
@@ -1439,14 +1445,18 @@ const NOT_RUN_BY_RESTART =
 const CUT_BY_RESTART =
   "A server restart began while this call ran: it may have stopped partway, after doing part of its work. Check before running it again. What it returned:";
 
-/** `by`: the name of the person who refused it, when known. */
-const toolResultFor = (approval: Approval | undefined, by?: string | null): { content: string; isError: boolean } => {
+/** `by`: the name of the person who refused it, when known. `stranger`: a stranger's email is behind the run. */
+const toolResultFor = (
+  approval: Approval | undefined,
+  by: string | undefined,
+  stranger: boolean,
+): { content: string; isError: boolean } => {
   if (!approval) return { content: "The approval request is missing.", isError: true };
   // Asked ahead (`schedule_action`): the action was for later, so the answer says what happens then.
   const ahead = approval.runAt !== null;
   if (approval.status === "refused") {
     return {
-      content: `${by ?? "A person"} refused this action${ahead ? " ahead: it won't run at its time" : ""}. Do not retry it.${approval.reason ? ` Reason: ${approval.reason}` : ""}`,
+      content: `${by ?? "A person"} refused this action${ahead ? " ahead: it won't run at its time" : ""}. Do not retry it.${approval.reason ? ` Reason${stranger ? ` (${FOR_YOU_ALONE})` : ""}: ${approval.reason}` : ""}`,
       isError: true,
     };
   }
@@ -1795,7 +1805,7 @@ async function executeRunInner(
       // Work asked out loud goes on once the agent's other run for that call is over, whoever asked it: two at once
       // would drive its one browser together (`startOrJoinRun`).
       const ask = held ? null : await callAskBehind(db, run);
-      const behind = ask && (await otherWork(db, { ...run, runId: run.id }, ask.callId));
+      const behind = ask && (await otherWork(db, { ...run, runId: run.id, callId: ask.callId }));
       if (behind) {
         const at = Date.now() + CALL_TURN_RETRY_MS;
         await enqueue(db, {
@@ -2531,6 +2541,11 @@ async function executeRunInner(
   const every = listsEveryTool(ctx);
   let behind: ReturnType<typeof runAuthority> | undefined;
   const authority = () => (behind ??= runAuthority(db, run, claimedTrigger ?? undefined));
+  /** Read again each time: they may leave while it works. */
+  const senderLeft = async () => {
+    const now = await runAuthority(db, run, claimedTrigger ?? undefined);
+    return mailFed(now) && now.senderLeft === true;
+  };
   /**
    * The trigger's query vector is asked as soon as the trigger is read, so the provider's answer comes while the reads
    * below run; memory and the wiki search ask the same words later and share the call (`gateway.embed`). Not for a
@@ -3331,7 +3346,10 @@ async function executeRunInner(
     if (judging && !granted.every((t) => isCore(t) || !CONTEXT_TOOLS.includes(t.name))) await judging;
     // Someone outside reads what a run an app's message started replies (ADR 0252): nothing of memory or the wiki
     // comes in by itself, found by their words; each read of them asks a person. A person's message roots in them.
-    const appRun = trigger?.authorType !== "person" && fromApp(await authority().catch(() => null));
+    const behindRun = trigger?.authorType === "person" ? null : await authority();
+    const appRun = fromApp(behindRun);
+    // A stranger's email: nothing but the short list `buildRunContext` makes for it reaches the prompt.
+    const stranger = strangerMail(behindRun);
     // A routine's instructions name what it checks; the wiki stays one `read_wiki_page` away.
     const searchesWiki = tools.some((t) => t.name === "read_wiki_page" && !t.connectionId) && !viaRoutine && !appRun;
     // Read beside the context, not before it: a thin trigger's earlier messages are a round trip of their own.
@@ -3348,6 +3366,16 @@ async function executeRunInner(
         )
       : undefined;
     const queryEmbedding = embedQuery ? () => embedQuery.then((embed) => embed()) : undefined;
+    /** The person whose own message this run answers, when the agent has a browser. */
+    const browsesFor =
+      triggerMessage?.authorType === "person" && granted.some((t) => t.name === "browser_open")
+        ? triggerMessage.authorUserId
+        : null;
+    const inTheirDm = channelRow?.kind === "dm" && channelRow.dmKey === personAgentDmKey(browsesFor ?? "", agent.id);
+    const theirBrowserElsewhere =
+      browsesFor && !inTheirDm && !run.background
+        ? hasPersonalBrowser(db, run.orgId, agent.id, browsesFor).catch(() => false)
+        : false;
     // Only the prompt's text needs these: the context, memory, the wiki and the rules are read beside them.
     const facts = Promise.all([
       deps.tools
@@ -3372,16 +3400,12 @@ async function executeRunInner(
           ? agentBrowserProfiles(db, run.orgId, agent.id).then((p) => browsersPrompt(p, agent.browserProfileId))
           : "",
         granted.some((t) => t.name === "browser_open")
-          ? browserPlacePrompt(db, agent.browserMachineId ?? agent.machineId).catch(() => "")
+          ? browserElsewhere(db, agent)
+              .then((at) => browserPlacePrompt(db, at ?? agent.machineId))
+              .catch(() => "")
           : "",
         // A person's own message in their DM with it, and none of their browsers is its to use.
-        granted.some((t) => t.name === "browser_open") &&
-        !granted.some((t) => t.name === PERSONAL_BROWSER) &&
-        triggerMessage?.authorType === "person" &&
-        channelRow?.kind === "dm" &&
-        channelRow.dmKey === personAgentDmKey(triggerMessage.authorUserId ?? "", agent.id)
-          ? PERSONAL_BROWSER_HINT
-          : "",
+        browsesFor && inTheirDm && !granted.some((t) => t.name === PERSONAL_BROWSER) ? PERSONAL_BROWSER_HINT : "",
       ]).then((parts) => parts.filter(Boolean).join(" ")),
       // Listed in every run of the agent (`EVERY_TOOL`): the prompt speaks of them only where they apply.
       every ? workMayStart(ctx, run) : true,
@@ -3442,6 +3466,7 @@ async function executeRunInner(
         ai: { gateway: deps.gateway, machines: deps.machines },
         workspaceComputer: deps.workspaceComputer,
         unseal: brainOf(agent.brain) === "model",
+        stranger,
       }),
       contextDeps && !appRun
         ? // A person's own message already names who is behind the run: no read for it. A routine's brief names its
@@ -3491,7 +3516,9 @@ async function executeRunInner(
             },
           ).catch(() => ({ text: "", pageIds: [] as string[], held: false }))
         : Promise.resolve({ text: "", pageIds: [] as string[], held: false }),
-      rulesForRun(db, run, agent).catch(() => ({ text: "", itemIds: [] as string[] })),
+      stranger
+        ? { text: "", itemIds: [] as string[] }
+        : rulesForRun(db, run, agent).catch(() => ({ text: "", itemIds: [] as string[] })),
     ]);
     const [, , repositories, browsers] = await facts;
     prof.part("build");
@@ -3511,7 +3538,7 @@ async function executeRunInner(
     }
     const issueId = context.issueId;
     if (issueId) later(() => linkRunToIssue({ db, pubsub: deps.pubsub }, run, issueId));
-    const system: ContextBlock[] = [...context.system];
+    let system: ContextBlock[] = [...context.system];
     if (contextDeps && context.stats.truncated) {
       // Long thread: a kept version that covers what the history leaves out stands in at once, the same one while
       // the history's anchor holds so the cached history after it is read again (ADR 0050); one covering the newest
@@ -3628,6 +3655,9 @@ async function executeRunInner(
       personal: context.personal,
     });
     if (places) system.push({ turn: true, found: true, text: places });
+    // Per turn: who writes in a channel changes from one message to the next, and its cached prompt doesn't.
+    if (await theirBrowserElsewhere) system.push({ turn: true, found: true, text: PERSONAL_BROWSER_ELSEWHERE });
+    if (stranger) system = [...context.system];
     const stats = {
       ...context.stats,
       model: agent.model,
@@ -3852,8 +3882,10 @@ async function executeRunInner(
      * (`decidedByLine` says whom its reply is for).
      */
     const deciders = new Map<string, string>();
+    /** Its answer leaves with no card, so it never learns who here decided. */
+    const stranger = strangerMail(await authority());
     const addDecider = (userId: string, name: string) => {
-      if (!deciders.has(userId)) deciders.set(userId, name);
+      if (!stranger && !deciders.has(userId)) deciders.set(userId, name);
     };
     /** Its requests withdrawn because their need was met here (`parked-asks.ts`): what each call reads instead. */
     const moot = transcript.mootRequests ?? {};
@@ -3973,7 +4005,7 @@ async function executeRunInner(
           // decided here.
           result = { isError: false, content: mootText };
         } else {
-          result = toolResultFor(approval, approval?.status === "refused" ? decider : undefined);
+          result = toolResultFor(approval, stranger ? undefined : decider, stranger);
           if (approval?.status === "refused" && !call.bridged) {
             transcript.refusedToolIds ??= [];
             transcript.refusedToolIds.push(call.toolUseId);
@@ -5951,7 +5983,15 @@ async function executeRunInner(
     const reply = await db.transaction(async (tx) => {
       const m = await post(tx, await workThread(tx), said ? `${said}\n\n${note}` : note, {
         ...(takeMemoryUpdates(t) ?? {}),
-        brainInterrupted: { brain: from, code: failure.code, message: why, text: said, tools: executed },
+        brainInterrupted: {
+          brain: from,
+          code: failure.code,
+          message: why,
+          text: said,
+          tools: executed,
+          // Continuar goes on from here (`continueRun`); a handed work's asker and a long work's end have their own way on.
+          ...(handed || run.workId ? {} : { continuable: true }),
+        },
         ...workEnd("run.brain_interrupted"),
       });
       t.postedUpTo = t.messages.length;
@@ -6521,7 +6561,7 @@ async function executeRunInner(
     const reading = await usageReading(plan.usage ?? null);
     transcript.system = transcript.system.filter((b) => !(b as ContextBlock).usage);
     const usesExtra = reading !== null && "extra" in reading && reading.extra === true;
-    if (reading && reading.used >= PLAN_NOTICE) {
+    if (reading && reading.used >= PLAN_NOTICE && !strangerMail(await authority())) {
       const name = planName(plan.kind, plan.account?.provider);
       const t = transcript as Transcript;
       const granted = Boolean(t.usageGrant) || overrideHolds(t.usagePause?.override);
@@ -6675,6 +6715,9 @@ async function executeRunInner(
       turnSync.since = null;
       if (await isCanceled()) return stopCanceled("");
       closing = false;
+      // An email of a member who has left since: what it read, and an answer to it, are for a member. What a person had
+      // approved ran above. Before the inbox is read, so what waits there gets a run of its own.
+      if (mailFed(await authority()) && (await senderLeft())) return fail("sender_left");
       // At a stuck end the inbox stays as it is: a message never gets marked read and then lost (the run's end
       // hands it to a run of its own). A routine's run fails there (its ledger says so); any other says it got stuck.
       // Its answer about its routine's script gets the turns it was asked with (ADR 0317 §1): past them the firing ends
@@ -10000,9 +10043,10 @@ const withFallback = (t: Transcript, meta: Record<string, unknown> | undefined) 
 /**
  * The conversation a "Continuar" run starts from: the stopped run's messages (what it wrote
  * before the stop is in them), calls it never ran closed as not run, and `line` from the person.
- * Everything in it was already shown, so nothing of it is posted again.
+ * Everything in it was already shown, so nothing of it is posted again. `cut`: no person stopped it, it was cut off
+ * while a call may have been running, so nothing says that call didn't happen.
  */
-export function continuedTranscript(stopped: Transcript, line: string): Transcript {
+export function continuedTranscript(stopped: Transcript, line: string, cut = false): Transcript {
   const t: Transcript = {
     system: stopped.system,
     messages: structuredClone(stopped.messages),
@@ -10033,7 +10077,9 @@ export function continuedTranscript(stopped: Transcript, line: string): Transcri
       content: unanswered.map((toolUseId) => ({
         type: "tool_result" as const,
         toolUseId,
-        content: "Not run: a person stopped you before it ran.",
+        content: cut
+          ? "You were cut off before its result came: it may have run. Check before doing it again."
+          : "Not run: a person stopped you before it ran.",
         isError: true,
       })),
     });
