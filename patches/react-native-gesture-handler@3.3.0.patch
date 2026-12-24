@@ -1,8 +1,22 @@
 diff --git a/apple/Handlers/RNPanHandler.m b/apple/Handlers/RNPanHandler.m
-index e67d02c..f45abce 100644
+index e67d02c..370943e 100644
 --- a/apple/Handlers/RNPanHandler.m
 +++ b/apple/Handlers/RNPanHandler.m
-@@ -314,6 +314,19 @@
+@@ -118,6 +118,13 @@
+ {
+ #if TARGET_OS_OSX
+   _blockAutomaticActivation = NO;
++#else
++  // agentes: only a finger that still waits becomes a long press. UIKit resets a recognizer that failed a little after
++  // the finger lifted: with the phone kept busy in between (the system's alert that very tap asked for), the wait's time
++  // came first, and a quick tap said it was held.
++  if (self.state != UIGestureRecognizerStatePossible || self.numberOfTouches == 0) {
++    return;
++  }
+ #endif
+   self.state = UIGestureRecognizerStateBegan;
+   // Send event in ACTIVE state because UIGestureRecognizerStateBegan is mapped to RNGestureHandlerStateBegan
+@@ -314,6 +321,19 @@
  #endif
  }
  

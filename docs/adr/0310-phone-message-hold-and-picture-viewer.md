@@ -117,6 +117,9 @@ held by `test/features/message-hold.test.ts`.
   waits for a long press went on waiting and said it was active all the same, so the message sank and its menu opened
   over the hold. A patch ends it there (`patches/react-native-gesture-handler@3.3.0.patch`). Drop it when the library's
   own does.
+- The same pan went on waiting after a quick tap too, until UIKit got to reset it. A tap that asks for a system alert
+  ("Decline") keeps the phone busy for longer than the 380 ms, and the message's menu opened under the question. The
+  patch has the wait's end check that a finger is still there.
 - A plain button of a request held for longer than a tap still opens the message's menu.
 - The hold runs on the UI thread from its own gesture, so a phone busy with the conversation fills on time. The finger
   may roll 24 points while it holds. A frame counts for 100 ms at most: a phone that stood still under the finger
