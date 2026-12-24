@@ -1062,6 +1062,7 @@ export const featureKeysPtBR = {
       computer_back_other: "Um computador voltou",
       app_created_one: "Um app de IA criou coisas para você",
       app_created_other: "Um app de IA criou coisas para você",
+      unknown: "Atualize o app para ver esta notificação",
     },
     markRead: "Marcar como lida",
     markUnread: "Marcar como não lida",

@@ -1001,7 +1001,8 @@
       "computer_back_one": "Bir bilgisayar geri geldi",
       "computer_back_other": "Bir bilgisayar geri geldi",
       "app_created_one": "Bir yapay zeka uygulaması sizin için bir şeyler oluşturdu",
-      "app_created_other": "Bir yapay zeka uygulaması sizin için bir şeyler oluşturdu"
+      "app_created_other": "Bir yapay zeka uygulaması sizin için bir şeyler oluşturdu",
+      "unknown": "Bu bildirimi görmek için uygulamayı güncelle"
     },
     "markRead": "Okundu olarak işaretle",
     "markUnread": "Okunmadı olarak işaretle",

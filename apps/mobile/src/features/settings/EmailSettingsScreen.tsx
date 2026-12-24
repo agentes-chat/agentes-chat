@@ -1,6 +1,7 @@
 import {
   type EmailDomain,
   useAgentEmailMutations,
+  useAllAgents,
   useEmailDomain,
   useWorkspaceEmail,
   type WorkspaceEmail,
@@ -8,7 +9,9 @@ import {
 import { emailDomainLine, emailDomainStage } from "@agenteschat/client/lib/agent-email";
 import { settingsFrozen } from "@agenteschat/client/lib/deletion";
 import { can } from "@agenteschat/client/lib/permissions";
+import { useIsFocused } from "expo-router";
 import type { TFunction } from "i18next";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
 import { EmptyState, GroupedHeader, GroupedList, GroupedRow, rowFace, SkeletonList, useRevealCount } from "@/ui";
@@ -43,14 +46,19 @@ export function EmailSettingsScreen() {
   const { t } = useTranslation();
   const { orgId, org } = useOrg();
   const dir = useDirectory();
+  const team = useAllAgents(orgId);
   const failed = useFailed();
   const mail = org?.agentMail;
   const opens = Boolean(mail) && can(org, "configure");
   const email = useWorkspaceEmail(orgId, opens);
   const ownDomain = opens && mail?.ownDomain === true;
-  const own = useEmailDomain(orgId, { enabled: ownDomain });
+  const own = useEmailDomain(orgId, { enabled: ownDomain, watch: useIsFocused() });
   const { updateWorkspace: update } = useAgentEmailMutations(orgId);
-  useRefetchOnReturn(email.refetch);
+  const refresh = useCallback(
+    () => Promise.allSettled([email.refetch(), ...(ownDomain ? [own.refetch()] : [])]),
+    [email.refetch, own.refetch, ownDomain],
+  );
+  useRefetchOnReturn(refresh);
   const reveal = useRevealCount();
   const title = t("settings.section.email");
   if (!opens)
@@ -59,12 +67,18 @@ export function EmailSettingsScreen() {
         <EmptyState size="page" icon="mail" title={t("common.gone")} />
       </SettingsPage>
     );
-  if (!email.data || dir.loading)
+  if (!email.data || !team.data || dir.loading) {
+    const failedReads = [email, team].filter((read) => read.isError && !read.data);
     return (
       <SettingsPage title={title}>
-        {!email.data && email.isError ? <LoadFailed onRetry={() => void email.refetch()} /> : <SkeletonList rows={4} />}
+        {failedReads.length > 0 ? (
+          <LoadFailed onRetry={() => void Promise.all(failedReads.map((read) => read.refetch()))} />
+        ) : (
+          <SkeletonList rows={4} />
+        )}
       </SettingsPage>
     );
+  }
   // What is being saved shows at once.
   const saving = update.isPending ? update.variables : undefined;
   const isOn = (a: WorkspaceEmail["agents"][number]) =>
@@ -77,12 +91,7 @@ export function EmailSettingsScreen() {
   const all = agents.length > 0 && agents.every(isOn);
   const setAll = (enabled: boolean) => update.mutate({ agentIds: "all", enabled }, { onError: failed });
   return (
-    <SettingsPage
-      title={title}
-      frozen={settingsFrozen(org, "email")}
-      locked={update.isPending}
-      onRefresh={() => Promise.allSettled([email.refetch(), ...(ownDomain ? [own.refetch()] : [])])}
-    >
+    <SettingsPage title={title} frozen={settingsFrozen(org, "email")} locked={update.isPending} onRefresh={refresh}>
       <Loaded>
         <EmailHealthNotice health={email.data.health} gap />
         <GroupedHeader>{t("agentEmail.workspace.domain")}</GroupedHeader>
@@ -154,11 +163,11 @@ export function EmailSettingsScreen() {
             const a = emailOf.get(agent.id);
             if (!a) return null;
             const on = isOn(a);
-            const sub = !on
-              ? null
-              : a.state === "creating"
+            // Off, it keeps its address, and the row its line.
+            const sub =
+              on && a.state === "creating"
                 ? t("agentEmail.workspace.settingUp")
-                : a.state === "failed"
+                : on && a.state === "failed"
                   ? t("agentEmail.workspace.notReady")
                   : a.address;
             return (

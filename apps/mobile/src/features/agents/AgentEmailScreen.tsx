@@ -5,9 +5,10 @@ import {
   useAgentEmail,
   useAgentEmailMutations,
   useAgentEmailSettings,
+  useAllAgents,
   useSettled,
 } from "@agenteschat/client";
-import { emailHealthNotice } from "@agenteschat/client/lib/agent-email";
+import { EMAIL_SEARCH_MAX, emailHealthNotice } from "@agenteschat/client/lib/agent-email";
 import { editsAgent } from "@agenteschat/client/lib/audience";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { breaksAfterAt, sentLine } from "@agenteschat/client/lib/text";
@@ -95,6 +96,15 @@ export function EmailHealthNotice({ health, gap = false }: { health: AgentEmailH
   );
 }
 
+/** In place of an agent's email that can't be shown: the agents still load, they didn't, or it isn't there. */
+export function NoAgentEmail({ rows }: { rows: number }) {
+  const { t } = useTranslation();
+  const agents = useAllAgents(useOrg().orgId);
+  if (useDirectory().loading) return <SkeletonList rows={rows} />;
+  if (agents.isError && !agents.data) return <LoadFailed size="page" onRetry={() => void agents.refetch()} />;
+  return <EmptyState size="page" icon="mail" title={t("common.gone")} />;
+}
+
 /**
  * An agent's own email (ADR 0333), as the web's Email tab: its address, what stops it from answering, and its
  * conversations with the filters and the search. An address on its way, off or refused is said over them, or in their
@@ -128,7 +138,7 @@ export function AgentEmailScreen({ id }: { id: string }) {
   if (!agent || !reads) {
     return (
       <PushedLargeTitle title={title}>
-        {dir.loading ? <SkeletonList rows={5} /> : <EmptyState size="page" icon="mail" title={t("common.gone")} />}
+        <NoAgentEmail rows={5} />
       </PushedLargeTitle>
     );
   }
@@ -158,7 +168,7 @@ export function AgentEmailScreen({ id }: { id: string }) {
       refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
       actions={[
         {
-          icon: "filter",
+          icon: "gear",
           sf: "gearshape",
           label: t("agentEmail.settings"),
           onPress: () => openAgentEmailSettings(id),
@@ -207,6 +217,7 @@ export function AgentEmailScreen({ id }: { id: string }) {
             placeholder={t("agentEmail.search")}
             accessibilityLabel={t("agentEmail.search")}
             returnKeyType="search"
+            maxLength={EMAIL_SEARCH_MAX}
           />
         ) : null}
       </View>

@@ -12,15 +12,7 @@ import { splitAddresses } from "@agenteschat/client/lib/mail";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
-import {
-  EmptyState,
-  GroupedFooter,
-  GroupedHeader,
-  GroupedList,
-  GroupedRow,
-  GroupedTextField,
-  SkeletonList,
-} from "@/ui";
+import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, GroupedTextField, SkeletonList } from "@/ui";
 import { router } from "@/ui/navigation";
 import { Problem } from "../connectors/Problem";
 import { useFailed } from "../routines/hooks";
@@ -28,7 +20,7 @@ import { Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory } from "../shared/hooks";
 import { Loaded } from "../shared/parts";
-import { EmailHealthNotice } from "./AgentEmailScreen";
+import { EmailHealthNotice, NoAgentEmail } from "./AgentEmailScreen";
 import { ApprovalsLevelRow } from "./ApprovalsLevelRow";
 import { withWriters } from "./agent-email";
 
@@ -55,7 +47,7 @@ export function AgentEmailSettingsScreen({ id }: { id: string }) {
   if (!agent || !reads)
     return (
       <SettingsPage title={t("agentEmail.settings")}>
-        {dir.loading ? <SkeletonList rows={4} /> : <EmptyState size="page" icon="mail" title={t("common.gone")} />}
+        <NoAgentEmail rows={4} />
       </SettingsPage>
     );
   const facts = { ...agentGrammar(agent.name), org: org?.name ?? "" };

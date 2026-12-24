@@ -11,11 +11,11 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import { formatBytes } from "@agenteschat/client/lib/files";
 import { formatShortDate, isolate } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import { isEmail, sentLine, sentText, visibleText } from "@agenteschat/client/lib/text";
+import { breaksAfterAt, isEmail, sentLine, sentText, visibleText } from "@agenteschat/client/lib/text";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   Button,
@@ -36,6 +36,7 @@ import { Gap, SettingsPage } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useRefetchOnReturn, useWhen } from "../shared/hooks";
+import { NoAgentEmail, useCopyAddress } from "./AgentEmailScreen";
 import { type EmailNames, itemMarks, senderOf, unansweredLine } from "./agent-email";
 
 /** Opens one conversation of an agent's email. */
@@ -66,7 +67,7 @@ export function AgentEmailThreadScreen({ id, thread: threadId }: { id: string; t
   if (!agent || !reads)
     return (
       <SettingsPage title={title}>
-        {dir.loading ? <SkeletonList rows={3} /> : <EmptyState size="page" icon="mail" title={t("common.gone")} />}
+        <NoAgentEmail rows={3} />
       </SettingsPage>
     );
   // Email is erased in time: an old link finds none, and trying again brings nothing back.
@@ -174,6 +175,26 @@ export function AgentEmailThreadScreen({ id, thread: threadId }: { id: string; t
 }
 
 /**
+ * Addresses on a line of their own, breaking where an address may. Held, it copies them: a system selection would take
+ * the breaks along, and no mail server knows an address with those in it.
+ */
+function Addresses({ all, say = (people) => people }: { all: string[]; say?: (people: string) => string }) {
+  const { t } = useTranslation();
+  const copyAddress = useCopyAddress();
+  const people = all.map(visibleText).join(", ");
+  const copy = () => copyAddress(people);
+  return (
+    <Pressable
+      onLongPress={copy}
+      accessibilityActions={[{ name: "longpress", label: t("agentEmail.copy") }]}
+      onAccessibilityAction={copy}
+    >
+      <Text variant="footnote">{say(breaksAfterAt(people))}</Text>
+    </Pressable>
+  );
+}
+
+/**
  * One email. One held for safety gives its sender and why, never its words. `answers`: something came in before it.
  * `unanswered`: why it got no answer, when the conversation knows and the email doesn't.
  */
@@ -197,7 +218,6 @@ function EmailCard({
   const ours = item.direction === "out";
   const from = senderOf(item.fromName, item.fromAddress);
   const who = ours ? agent.name : from.who;
-  const people = (all: string[]) => ({ people: all.map(visibleText).join(", ") });
   const marks = itemMarks(t, item, { answers, nameOf: (userId) => dir.memberById.get(userId)?.name ?? null }, names);
   if (unanswered) marks.push({ icon: "info", text: unanswered, tone: "neutral" });
   return (
@@ -215,16 +235,12 @@ function EmailCard({
       >
         <View>
           {/* With no name of its own, the address is the name already. */}
-          {ours || from.name ? (
-            <Text variant="footnote" selectable>
-              {ours ? t("agentEmail.to", people(item.to)) : from.address}
-            </Text>
+          {ours ? (
+            <Addresses all={item.to} say={(people) => t("agentEmail.to", { people })} />
+          ) : from.name ? (
+            <Addresses all={[item.fromAddress]} />
           ) : null}
-          {item.cc.length > 0 ? (
-            <Text variant="footnote" selectable>
-              {t("agentEmail.cc", people(item.cc))}
-            </Text>
-          ) : null}
+          {item.cc.length > 0 ? <Addresses all={item.cc} say={(people) => t("agentEmail.cc", { people })} /> : null}
           <Text variant="footnote">{`${when.day(item.at)} · ${when.time(item.at)}`}</Text>
         </View>
       </MediaRow>

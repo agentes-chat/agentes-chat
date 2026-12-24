@@ -1001,7 +1001,8 @@
       "computer_back_one": "Een computer is terug",
       "computer_back_other": "Een computer is terug",
       "app_created_one": "Een AI-app heeft dingen voor je aangemaakt",
-      "app_created_other": "AI-apps hebben dingen voor je aangemaakt"
+      "app_created_other": "AI-apps hebben dingen voor je aangemaakt",
+      "unknown": "Werk de app bij om deze melding te zien"
     },
     "markRead": "Markeren als gelezen",
     "markUnread": "Markeren als ongelezen",

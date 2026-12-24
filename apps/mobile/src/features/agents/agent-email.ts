@@ -119,15 +119,36 @@ export function itemMarks(
 /** The writers' list with what was typed added: each once, a domain's "@" as the server keeps it. */
 export const withWriters = (rules: readonly string[], typed: readonly string[]) => [...new Set([...rules, ...typed])];
 
-/** The records as one text to paste or to send to who manages the domain: a block each, for a message has no columns. */
-export const recordsMessage = (t: TFunction, records: readonly EmailDomainRecord[]) =>
-  records
-    .map((r) =>
+/** What a record needs said: another mail server in its way, or whose it proves the domain to be. */
+export const recordNote = (t: TFunction, r: Pick<EmailDomainRecord, "conflict" | "purpose">): string | null =>
+  r.conflict === "."
+    ? t("agentEmail.domain.records.refuses")
+    : r.conflict
+      ? t("agentEmail.domain.records.conflict", { server: r.conflict })
+      : r.purpose === "proof"
+        ? t("agentEmail.domain.records.proof")
+        : null;
+
+/**
+ * The records as one text to paste or to send to who manages the domain: what it is about first (the records' names
+ * are only the part before the domain), then a block each, for a message has no columns.
+ */
+export const recordsMessage = (
+  t: TFunction,
+  about: { title: string; text: string },
+  records: readonly EmailDomainRecord[],
+) =>
+  [
+    `${about.title}\n${about.text}`,
+    ...records.map((r) =>
       [
         r.type,
         `${t("agentEmail.domain.records.name")}: ${r.host}`,
         `${t("agentEmail.domain.records.value")}: ${r.value}`,
-        ...(r.priority === null ? [] : [t("agentEmail.domain.records.priority", { number: r.priority })]),
-      ].join("\n"),
-    )
-    .join("\n\n");
+        r.priority === null ? null : t("agentEmail.domain.records.priority", { number: r.priority }),
+        recordNote(t, r),
+      ]
+        .filter((line) => line !== null)
+        .join("\n"),
+    ),
+  ].join("\n\n");

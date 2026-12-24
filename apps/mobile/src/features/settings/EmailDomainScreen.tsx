@@ -31,7 +31,7 @@ import {
   useToast,
 } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
-import { recordsMessage } from "../agents/agent-email";
+import { recordNote, recordsMessage } from "../agents/agent-email";
 import { Problem } from "../connectors/Problem";
 import { useFailed } from "../routines/hooks";
 import { LoadFailed } from "../shared/FirstUse";
@@ -70,16 +70,18 @@ export function EmailDomainScreen() {
   const domain = query.data;
   if (!domain) return <AddDomain add={add} />;
   const stage = emailDomainStage(domain);
-  const busy = add.isPending || use.isPending || remove.isPending;
+  const busy = add.isPending || check.isPending || use.isPending || remove.isPending;
   const step = stepOf(t, domain, stage, home);
   // The email provider lost it: what is left of it goes first, and the same name then starts over.
   const startAgain = async () => {
+    if (stage !== "lost") return add.mutate(domain.domain, { onError: failed });
     try {
-      if (stage === "lost") await remove.mutateAsync();
-      await add.mutateAsync(domain.domain);
+      await remove.mutateAsync();
     } catch (error) {
-      failed(error);
+      return failed(error);
     }
+    // With the old one gone the first step is on screen: it says what the add was refused for.
+    add.mutate(domain.domain);
   };
   const button =
     stage === "records" || stage === "broken" ? (
@@ -88,6 +90,7 @@ export function EmailDomainScreen() {
         wide
         label={t("agentEmail.domain.records.check")}
         loading={check.isPending}
+        disabled={busy}
         onPress={() =>
           check.mutate(undefined, {
             onError: failed,
@@ -106,6 +109,7 @@ export function EmailDomainScreen() {
           wrap
           label={t("agentEmail.domain.ready.move")}
           loading={use.isPending}
+          disabled={busy}
           onPress={() => use.mutate(true, { onSuccess: successHaptic, onError: failed })}
         />
         <Button variant="text" wide label={t("agentEmail.domain.ready.later")} disabled={busy} onPress={goBack} />
@@ -117,6 +121,7 @@ export function EmailDomainScreen() {
         wrap
         label={t(stage === "lost" ? "agentEmail.domain.lost.again" : "agentEmail.domain.expired.again")}
         loading={add.isPending || remove.isPending}
+        disabled={busy}
         onPress={() => void startAgain()}
       />
     ) : null;
@@ -156,7 +161,7 @@ export function EmailDomainScreen() {
         </Text>
       </View>
       {records.length > 0 ? <Records records={records} missing={stage === "broken"} /> : null}
-      {records.length > 0 ? <PassOn records={records} /> : null}
+      {records.length > 0 ? <PassOn text={recordsMessage(t, step, records)} /> : null}
       <Gap />
       <GroupedList>
         {stage === "used" ? (
@@ -209,7 +214,9 @@ function stepOf(t: TFunction, d: EmailDomain, stage: EmailDomainStage, home: str
 function AddDomain({ add }: { add: ReturnType<typeof useEmailDomainMutations>["add"] }) {
   const { t } = useTranslation();
   const dir = useDirectory();
-  const [typed, setTyped] = useState("");
+  const [edited, setTyped] = useState<string | null>(null);
+  // Refused, the name asked for stays to be put right, also when it was asked for before this step came.
+  const typed = edited ?? add.variables ?? "";
   const name = typed.trim().toLowerCase();
   const example = dir.agents[0] ?? { name: "Ada", handle: "ada" };
   const suggestion = suggestedEmailDomain(add.error);
@@ -302,14 +309,7 @@ function RecordGroup({ record: r, missing }: { record: EmailDomainRecord; missin
   const { t } = useTranslation();
   const copy = useCopied();
   const found = r.found && !r.conflict;
-  const note =
-    r.conflict === "."
-      ? t("agentEmail.domain.records.refuses")
-      : r.conflict
-        ? t("agentEmail.domain.records.conflict", { server: r.conflict })
-        : r.purpose === "proof"
-          ? t("agentEmail.domain.records.proof")
-          : null;
+  const note = recordNote(t, r);
   return (
     <>
       <Gap />
@@ -363,10 +363,9 @@ function RecordGroup({ record: r, missing }: { record: EmailDomainRecord; missin
 }
 
 /** All the records at once: on the clipboard, or to the person who manages the domain. */
-function PassOn({ records }: { records: readonly EmailDomainRecord[] }) {
+function PassOn({ text }: { text: string }) {
   const { t } = useTranslation();
   const copy = useCopied();
-  const text = recordsMessage(t, records);
   return (
     <>
       <Gap />
