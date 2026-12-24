@@ -1483,12 +1483,15 @@ test("a person watches the session step by step, opens a file, answers, and merg
   expect(await activity(4)).toMatchObject({ words: [{ text: "WINTER" }] });
 
   remote.state = "completed";
-  remote.check = "success";
   remote.pullFiles = [
     { filename: "src/a.ts", status: "added", additions: 1, deletions: 0, patch: "@@ -0,0 +1 @@\n+a" },
     { filename: "src/cart/total.ts", status: "modified", additions: 40, deletions: 0 },
   ];
   await tick();
+  expect(await view()).toMatchObject({ prState: "open", ci: "pending" });
+  // Whoever waits in the session for its checks sees them pass before the next poll.
+  remote.check = "success";
+  await activity(4);
   expect(await view()).toMatchObject({ prState: "open", ci: "passed", canMerge: true, kind: "task" });
   expect(await (await api(`${task}/files`)).json()).toMatchObject({
     files: [{ path: "src/cart/total.ts" }, { path: "src/a.ts", change: "create" }],

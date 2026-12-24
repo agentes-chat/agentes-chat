@@ -16,6 +16,8 @@ import {
 } from "./links";
 import type { CodingProvider } from "./provider";
 import {
+  awaitsChecks,
+  claimRead,
   codingStepsAfter,
   codingStepView,
   editedFiles,
@@ -71,12 +73,15 @@ async function sourceFor(deps: CodingDeps, actorId: string, orgId: string, id: s
 
 async function refresh(deps: CodingDeps, { watched, open }: Source) {
   const { row } = watched;
-  if (!reportsSteps(row.provider)) return;
+  const checks = awaitsChecks(watched);
+  if (!reportsSteps(row.provider) && !checks) return;
   let running = syncing.get(row.id);
   if (!running) {
     running = (async () => {
-      const state = await syncCodingSteps(deps.db, watched, open);
-      if (!state || state === row.state) return;
+      const state = reportsSteps(row.provider)
+        ? await syncCodingSteps(deps.db, watched, open)
+        : (await claimRead(deps.db, watched)) && row.state;
+      if (!state || (state === row.state && !checks)) return;
       if (watched.kind === "link") await refreshCodingLink(deps, watched.row, true);
       else await reconcileCodingTask(deps, row.orgId, row.id, state);
     })()

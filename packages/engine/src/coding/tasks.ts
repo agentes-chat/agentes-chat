@@ -57,6 +57,7 @@ import {
   type CodingSession,
   type PendingCodingLaunch,
 } from "./provider";
+import { awaitsChecks } from "./steps";
 import { chosenT3Model, type T3Model } from "./t3-models";
 import { visibleCodingTask } from "./visibility";
 
@@ -302,9 +303,10 @@ export async function mergeCodingTask(deps: CodingDeps, actorId: string, orgId: 
 }
 
 /** A read of its steps saw the session in another state than the card's. The usual refresh settles and announces it. */
-export async function reconcileCodingTask(deps: CodingDeps, orgId: string, id: string, state: CodingSession["state"]) {
+export async function reconcileCodingTask(deps: CodingDeps, orgId: string, id: string, state: CodingTask["state"]) {
   const row = await findTask(deps.db, orgId, id);
-  if (!row?.session || row.state === state || row.state === "starting") return;
+  if (!row?.session || row.state === "starting") return;
+  if (row.state === state && !awaitsChecks({ kind: "task", row })) return;
   if (row.leaseUntil && row.leaseUntil > new Date()) return;
   const access = await currentAccess(deps, row);
   await changeTask(deps, row, access, { action: "refresh" }, { type: "agent", id: row.agentId });

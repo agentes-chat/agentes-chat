@@ -137,7 +137,7 @@ A link that says "Follow progress" makes people leave to see progress. The sessi
    file's content and the code of an edit are never kept. The agent's private brief isn't either, and the panel says
    nothing of it.
 4. **Read only while someone looks.** The apps have no push we could rely on, so a session is read again when a reader
-   asks for it: at most every 3 seconds while it works, 20 while it rests, one read for every reader and replica
+   asks for it: at most every 3 seconds while it works, 8 while its pull request's checks run, 20 while it rests, one read for every reader and replica
    (`steps_at` is the lock). A session nobody opens costs the app what it did before, the poll of its state.
 5. **A session of days** has thousands of steps. The trace groups them into the columns that fit, by time worked,
    and marks where a day starts. The panel opens on today, with each day before in one line.

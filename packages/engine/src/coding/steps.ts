@@ -14,10 +14,16 @@ const ownSteps = ({ kind, row }: Watched) =>
 /** Working, it is read as fast as a person follows it. Otherwise only to notice that it went on. */
 const WORKING_MS = 3000;
 const RESTING_MS = 20_000;
+/** Done, with its pull request's checks still running: whoever looks is waiting for them to merge. */
+const CHECKS_MS = 8000;
+export const awaitsChecks = ({ kind, row }: Watched) =>
+  kind === "task" && row.state === "completed" && row.prState === "open" && row.ci === "pending";
 
 /** One read at a time for every reader and replica: whoever moves the clock reads. */
-async function claimRead(db: Database, { kind, row }: Watched) {
-  const every = row.stepsBehind ? 500 : row.state === "working" ? WORKING_MS : RESTING_MS;
+export async function claimRead(db: Database, watched: Watched) {
+  const { kind, row } = watched;
+  const resting = awaitsChecks(watched) ? CHECKS_MS : RESTING_MS;
+  const every = row.stepsBehind ? 500 : row.state === "working" ? WORKING_MS : resting;
   const now = new Date();
   if (row.stepsAt && now.getTime() - row.stepsAt.getTime() < every) return false;
   const table = kind === "task" ? tasks : links;
