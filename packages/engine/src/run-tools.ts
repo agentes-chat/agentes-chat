@@ -6,6 +6,7 @@ import { PLAN_ANSWER_TOOL } from "./ai-accounts/reply";
 import { openApprovalCard, publishApproval, replacedApprovals, supersedeApprovals } from "./approvals";
 import { authorityOfRun } from "./authority";
 import type { BrainTool, ToolResult } from "./brains/types";
+import { PERSONAL_BROWSER } from "./browser/types";
 import { readableChannelIds } from "./channels";
 import { codeSessionContext } from "./code-sessions";
 import { type CodeSuggestion, codeSuggestionOf } from "./code-suggestions";
@@ -924,9 +925,12 @@ export async function bridgeToolsFor(deps: RunToolsDeps, id: BridgeIdentity, rea
   // Our own tools before the connectors': a cap on the list (`MCP_TOOLS_MAX`) only ever drops connector tools.
   const ordered = [...tools.filter((t) => !t.connectionId), ...tools.filter((t) => t.connectionId)];
   const authority = await behind;
-  // The line before slow work (ADR 0207) is in hand from the first round, never behind a computer brain's tool search.
+  // In hand from the first round, never behind a computer brain's tool search: the line before slow work (ADR 0207),
+  // and the person's browser, whose request waits beside the page (ADR 0335 §7).
   if (!(authority?.kind === "routine" && authority.brief?.widget))
-    return ordered.map((t) => (isSayNow(t.name) ? { ...brainToolOf(t), upFront: true } : brainToolOf(t)));
+    return ordered.map((t) =>
+      isSayNow(t.name) || t.name === PERSONAL_BROWSER ? { ...brainToolOf(t), upFront: true } : brainToolOf(t),
+    );
   // A widget's refresh (ADR 0135 §5): what it reads with and answers through, in hand from the first round.
   let room = WIDGET_UP_FRONT_MAX;
   return ordered.map((t) => (widgetUpFront(t) && room-- > 0 ? { ...brainToolOf(t), upFront: true } : brainToolOf(t)));
