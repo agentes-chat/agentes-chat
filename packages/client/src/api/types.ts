@@ -10756,6 +10756,8 @@ export interface PhoneDevice {
   platform: "android" | "ios";
   phoneKind: "device" | "emulator" | "simulator";
   name: string;
+  /** What it is for, in its people's words, which its agents read with its name; empty: none. */
+  description: string;
   model: string;
   osVersion: string;
   hostMachineId: string | null;
@@ -10789,6 +10791,8 @@ export interface ComputerDevice {
   id: string;
   machineKind: "connected" | "host" | "managed";
   name: string;
+  /** As `PhoneDevice.description`. */
+  description: string;
   os: string;
   arch: string;
   hostname: string;
@@ -11001,6 +11005,8 @@ export type WifiPairFailure =
 
 export interface ComputerDeviceInput {
   name?: string;
+  /** Up to `DEVICE_DESCRIPTION_MAX` characters, kept on one line; empty clears it. */
+  description?: string;
   audience?: DeviceAudience;
   belongsToWorkspace?: boolean;
   maxTasks?: number;
@@ -11014,6 +11020,8 @@ export interface ComputerDeviceInput {
 
 export interface PhoneDeviceInput {
   name?: string;
+  /** As `ComputerDeviceInput.description`. */
+  description?: string;
   audience?: DeviceAudience;
 }
 
