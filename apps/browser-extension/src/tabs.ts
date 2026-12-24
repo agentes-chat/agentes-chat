@@ -10,16 +10,17 @@ import {
   DEVICE_LIMITS,
   inFewWords,
   type PlanDriver,
-  type PlanFeed,
+  PlanFeed,
   type PlanStep,
   runSteps,
   type StepPlace,
   type StepResult,
+  scriptLines,
   stepCommand,
 } from "@agenteschat/adapters/browser-device";
 import { control } from "@agenteschat/adapters/browser-script";
 import { pageFace } from "./face";
-import type { PageResult, PageTask } from "./page";
+import type { Coming, PageResult, PageTask } from "./page";
 import {
   allowedSite,
   currentTab,
@@ -70,8 +71,10 @@ export type Context = {
   feed?: PlanFeed;
   /** The server tells which control a name means, by its handle. None: nobody can tell. */
   find?: (miss: BrowserMiss) => Promise<{ ref: string; line: string } | undefined>;
-  /** The server says when the agent's colleagues, whom the step at this place waits for, are there. */
-  wait?: (step: number) => Promise<string>;
+  /** The server says when the agent's colleagues, whom the step at this place waits for, are there, and how often it waited. */
+  wait?: (step: number) => Promise<{ said: string; nth?: number }>;
+  /** Answers the agent while the steps after that are still being done. */
+  tell?: (answer: BrowserAnswer) => void;
   /** The server checks this work's access again: before a command, and in a plan after the person was asked. */
   begin: () => Promise<{ domains: string[] | null }>;
   active: () => boolean;
@@ -196,9 +199,40 @@ const newsLines = (news: News[]) =>
     return `- ${all[0]?.name}: ${from > 0 ? "… " : ""}${from < 0 ? `… ${did.at(-1)?.slice(-NEWS_MOST)}` : did.slice(from).join(" ")}`;
   });
 
+/** A plan under way, or one whose turn comes after its agent's last. */
+interface Work {
+  agentId: string;
+  feed: PlanFeed;
+  /** The step in hand. -1 before the first. */
+  at: number;
+  handle?: string;
+  /** Its waits for the colleagues, by their place among the steps: the how manieth of its turn each is. */
+  nth: Map<number, number>;
+}
+/** An agent's turn, over all the plans of it. */
+interface Turn {
+  /** How the steps end that it was answered about before they were done. */
+  ends?: Promise<BrowserAnswer>;
+  /** How many of its waits for the colleagues its hands have come to, and since when they stand there. */
+  nth: number;
+  since?: number;
+}
+const TURNS = 60;
+/** What changes the page for everybody waits this long for those still at their pieces. */
+const HOLDS_MS = 10_000;
+const LINES_MOST = 500;
+/** What is still to be done of all this, as its agent wrote it. */
+function leftOf(works: Work[]) {
+  const steps = works.flatMap(({ feed, at }) => feed.steps.slice(Math.max(0, at))).filter(({ team }) => !team);
+  const text = scriptLines(steps).join("; ");
+  return text.length > LINES_MOST ? `${text.slice(0, LINES_MOST)} … and more` : text;
+}
+
 /** A grant covers exactly one agent, one tab and one origin. No tab ID is sent off the device. */
 export class Tabs {
   private grants = new Map<string, Grant>();
+  private works = new Set<Work>();
+  private turns = new Map<string, Turn>();
   /** What the agents did in a tab, for the others that share it. In memory, and gone with the tab's last grant. */
   private logs = new Map<number, News[]>();
   private shots: Promise<unknown> = Promise.resolve();
@@ -431,13 +465,32 @@ export class Tabs {
   }
 
   async run(context: Context): Promise<Outcome> {
-    const { command, agentId } = context.offer;
+    const { command, agentId, id, run = id } = context.offer;
     let state: State = "done";
     let capture = false;
+    const turn = this.turn(run);
+    const { feed = new PlanFeed() } = context;
+    const work: Work = { agentId, feed, at: -1, nth: new Map() };
+    /** Asked once for each: the agent may be answered at a wait its hands have yet to come to. */
+    const waits = new Map<number, Promise<string>>();
+    const wait = (at: number) => {
+      const asked =
+        waits.get(at) ??
+        (context.wait?.(at) ?? Promise.resolve({ said: "" })).then(({ said, nth }: { said: string; nth?: number }) => {
+          if (nth) work.nth.set(at, nth);
+          return said;
+        });
+      waits.set(at, asked);
+      return asked;
+    };
     /** A step's failure is its answer: the agent reads it with what the steps before it did. */
     const step: PlanDriver["step"] = async (one, tab, place) => {
+      [work.at, work.handle] = [place.index, tab ?? work.handle];
       try {
-        return await this.step(context, one, tab, place);
+        const answer = await this.step(context, one, tab, place, { work, turn, wait });
+        const nth = work.nth.get(place.index);
+        if (nth) [turn.nth, turn.since] = [nth, undefined];
+        return answer;
       } catch (error) {
         // Its cursor stays: the others of the row are next.
         if (error instanceof Refusal && error.own === "series")
@@ -466,28 +519,90 @@ export class Tabs {
     const first = command.tab ? this.grants.get(command.tab) : this.last(agentId);
     if (first?.agentId === agentId) {
       first.called = Date.now();
+      work.handle = first.handle;
       if (command.part) void this.begin(first.tabId, agentId, command.part);
     }
+    const earlier = turn.ends;
+    turn.ends = undefined;
+    this.works.add(work);
+    const ends = Promise.withResolvers<BrowserAnswer>();
+    let wrong = 0;
     const answer = await runSteps(
       {
         step,
         // An answer a few seconds late is lost, and with it what the steps did.
         left: () => (context.active() ? context.offer.expiresAt - Date.now() - 5_000 : 0),
-        look: async (tab, room) => {
+        look: async (tab, room, going) => {
           const grant = await this.loaded(tab, context.active);
           if (!grant || grant.agentId !== agentId || state === "stopped") return { ok: false, text: "" };
+          if (going) wrong = await this.wrong(grant);
+          else await this.settle(grant, context.active);
+          return success(await this.read(grant, room, true, going));
+        },
+        ready: async () => earlier,
+        ahead: async (from, tab) => {
+          const grant = this.grants.get(tab);
+          if (!grant || grant.agentId !== agentId) return from;
+          const coming = feed.steps.map((step, i) => ({ i, step })).filter(({ i, step }) => i >= from && !step.team);
+          const steps = coming.map(({ step: { action, on, in: among, ref, text } }) => {
+            return { action, on, among, ref, text } as Coming;
+          });
+          const task: PageTask = { kind: "ahead", steps, ...address(grant) };
+          const { first = 0 } = await inject(grant.tabId, task, grant.documentId);
+          if (first >= 0) return coming[first]?.i ?? from;
+          const said: string[] = [];
+          for (const [i, { team }] of feed.steps.entries()) if (i >= from && team) said.push(await wait(i));
+          const left = leftOf([...this.works].filter((w) => w.agentId === agentId && w.handle === tab));
+          // Nothing but the wait was left: its end is the answer.
+          return left ? [...said, `Still being done, with nothing in the way: ${left}.`].join("\n") : from;
+        },
+        wrong: async (tab) => {
+          const grant = this.grants.get(tab);
+          if (!grant) return;
           await this.settle(grant, context.active);
-          return success(await this.read(grant, room, true));
+          return (await this.wrong(grant)) > wrong ? "The page says that something is wrong now." : undefined;
         },
       },
       { ...command, tab: command.tab ?? first?.handle },
-      context.feed,
+      feed,
+      context.tell &&
+        ((early) => {
+          turn.ends = ends.promise;
+          context.tell?.(early);
+        }),
     ).catch(() => ({
       ok: false,
       text: "The browser action could not be verified. Read the tab before trying again.",
     }));
+    this.works.delete(work);
+    ends.resolve(answer);
     const ended = state === "done" && !answer.ok && !("hold" in answer) ? "failed" : state;
     return { answer, state: context.active() ? ended : "stopped", capture };
+  }
+
+  private turn(run: string) {
+    const turn = this.turns.get(run) ?? { nth: 0 };
+    this.turns.set(run, turn);
+    const [oldest] = this.turns.keys();
+    if (this.turns.size > TURNS && oldest) this.turns.delete(oldest);
+    return turn;
+  }
+  /** Its hands have come to where they wait for the colleagues, and one of those in this tab still has steps before there. */
+  private waitsFor(work: Work, turn: Turn, tabId: number) {
+    const late = [...this.works].some(
+      ({ agentId, handle, at, nth }) =>
+        agentId !== work.agentId &&
+        this.grants.get(handle ?? "")?.tabId === tabId &&
+        [...nth].some(([place, n]) => n === turn.nth && at < place),
+    );
+    if (!late || !turn.nth) return false;
+    turn.since ??= Date.now();
+    return Date.now() - turn.since < HOLDS_MS;
+  }
+  /** How many things the page says are wrong. */
+  private async wrong(grant: Grant) {
+    const pulse: PageTask = { kind: "pulse", ...address(grant) };
+    return (await inject(grant.tabId, pulse, grant.documentId).catch(() => undefined))?.wrong ?? 0;
   }
 
   /** The tab this agent used last, for a plan that names none. */
@@ -546,10 +661,10 @@ export class Tabs {
     await chrome.storage.local.set({ [MAP + origin]: await next }).catch(() => {});
   }
 
-  private async read(grant: Grant, room: number, changes = false) {
+  private async read(grant: Grant, room: number, changes = false, going = false) {
     const around = this.around(grant);
     const known = await this.map(grant.origin);
-    const task: PageTask = { kind: "read", ...address(grant), changes, known, room: room - around.length };
+    const task: PageTask = { kind: "read", ...address(grant), changes, going, known, room: room - around.length };
     const result = await inject(grant.tabId, task, grant.documentId);
     void this.learned(grant, result);
     const { text, next } = result;
@@ -564,7 +679,7 @@ export class Tabs {
     this.logs.set(grant.tabId, log);
   }
 
-  /** Who else is in this tab, and what they did since this agent last looked. */
+  /** Who else is in this tab, what they did since this agent last looked, and what they are at. */
   private around(grant: Grant) {
     const others = this.on(grant.tabId).filter((g) => g !== grant);
     const log = this.logs.get(grant.tabId) ?? [];
@@ -573,19 +688,29 @@ export class Tabs {
     if (!others.length && !news.length) return "";
     const names = others.map((g) => g.agent.name).join(", ");
     const did = newsLines(news);
-    return `${names ? `Also working in this tab: ${names}.\n` : ""}${did.length ? `What they did since you last looked:\n${did.join("\n")}\n` : ""}`;
+    const doing = others.flatMap(({ handle, agent }) => {
+      const left = leftOf([...this.works].filter((work) => work.handle === handle));
+      return left ? [`- ${agent.name}: ${left}`] : [];
+    });
+    return [
+      ...(names ? [`Also working in this tab: ${names}.`] : []),
+      ...(did.length ? ["What they did since you last looked:", ...did] : []),
+      ...(doing.length ? ["What they are doing now, as they wrote it:", ...doing] : []),
+      "",
+    ].join("\n");
   }
 
   private async step(
-    { offer, agent, approve, begin, active, step, find, wait }: Context,
+    { offer, agent, approve, begin, active, step, find }: Context,
     one: PlanStep,
     current: string | undefined,
     { index, resume, after, coming, behind, open, row }: StepPlace,
+    { work, turn, wait }: { work: Work; turn: Turn; wait: (at: number) => Promise<string> },
   ): Promise<StepResult> {
     const { agentId, expiresAt } = offer;
     const plan = offer.command.action === "plan";
     if (!active()) throw stopped();
-    if (one.team && wait) {
+    if (one.team) {
       const at = this.grants.get(current ?? "") ?? this.last(agentId);
       const seen =
         at?.agentId === agentId
@@ -698,13 +823,15 @@ export class Tabs {
           rest: behind ? GOES_ON_MS.behind : open ? GOES_ON_MS.open : 0,
           dry: !plan,
           once: row === "absent",
+          plan: offer.id,
           ...address(grant),
         };
         const looks = command.action === "read" || command.action === "scroll";
         const send = async (more: Partial<typeof task> = {}): Promise<Injected> => {
           // A click, a key or a choice can take the tab to another site. Its grant may follow there for a short while.
           if (command.action !== "fill" && !looks) grant.follow = { until: Date.now() + FOLLOW_MS, domains };
-          const result = await inject(tabId, { ...task, ...more }, documentId);
+          const hold = this.waitsFor(work, turn, tabId);
+          const result = await inject(tabId, { ...task, hold, ...more }, documentId);
           if (result.asks) return send({ ...more, after: (await coming()) ?? "" });
           grant.next = result.next ?? grant.next;
           if (!result.missing && !result.waiting) {

@@ -72,16 +72,21 @@ export function pressEscape(page: Look, el = document.body) {
   keyed(at instanceof HTMLElement && at !== document.body ? at : el, "Escape", page);
 }
 
+const optionsOf = (el: HTMLSelectElement) => Array.from(el.options).filter((o) => !o.matches(":disabled"));
+/** The option of the browser's own list that these words are. */
+export function optionOf(el: HTMLSelectElement, text: string) {
+  const [options, wanted] = [optionsOf(el), clean(text)];
+  return (
+    options.find((o) => clean(o.label) === wanted) ??
+    options.find((o) => clean(o.label).toLowerCase() === wanted.toLowerCase())
+  );
+}
 /** Picks an option of the browser's own list. Says what went wrong, if anything did. */
 export function choose(el: HTMLElement, text: string): string | undefined {
   if (!(el instanceof HTMLSelectElement)) return "Not a select control. Click it, then click the option.";
-  const options = Array.from(el.options).filter((o) => !o.matches(":disabled"));
-  const wanted = clean(text);
-  const choice =
-    options.find((o) => clean(o.label) === wanted) ??
-    options.find((o) => clean(o.label).toLowerCase() === wanted.toLowerCase());
+  const choice = optionOf(el, text);
   if (!choice)
-    return `No option has that name. It has: ${options
+    return `No option has that name. It has: ${optionsOf(el)
       .slice(0, 30)
       .map((o) => clean(o.label))
       .join(" | ")}`;

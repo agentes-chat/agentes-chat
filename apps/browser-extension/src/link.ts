@@ -98,8 +98,8 @@ export function deviceApi({ server, token }: Credential, signal: AbortSignal) {
       const { ref, line } = await call<{ ref?: string; line?: string }>("find", { id, ...miss });
       return ref ? { ref, line: line ?? ref } : undefined;
     },
-    /** Whether the agent's colleagues are there, where a step waits for them. */
-    wait: (id: string, step: number) => call<{ said: string; over: boolean }>("wait", { id, step }),
+    /** Whether the agent's colleagues are there, where a step waits for them, and the how manieth wait of its turn it is. */
+    wait: (id: string, step: number) => call<{ said: string; over: boolean; nth?: number }>("wait", { id, step }),
     begin: (id: string) => call<{ domains: string[] | null }>("begin", { id }),
     answer: (id: string, answer: BrowserAnswer) => call<void>("answer", { id, answer }),
     pause: (paused: boolean) => call<void>("pause", { paused }),

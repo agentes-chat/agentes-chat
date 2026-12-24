@@ -30,7 +30,7 @@ import {
   takes,
   trigger,
 } from "./dom";
-import { choose, keyed, press, pressEscape, slide } from "./events";
+import { choose, keyed, optionOf, press, pressEscape, slide } from "./events";
 import { drawFace } from "./face";
 import { isLong, type Listed, listed } from "./listing";
 import { beside, drawnAgain, type Entry, entryOf, fingerprint, mayBe, placed } from "./redrawn";
@@ -60,9 +60,15 @@ type Act = {
   dry?: boolean;
   /** One like it wasn't there a moment ago: not there either, it isn't waited for. */
   once?: boolean;
+  /** Its agent waited for the others, and one is still at its piece: what changes the page for them waits. */
+  hold?: boolean;
+  /** The call of its agent's it is of. */
+  plan?: string;
   held?: string;
   reviewed?: Reviewed;
 };
+/** A step still to come, by what names its control. */
+export type Coming = { action: BrowserAction; on?: string; among?: string; ref?: string; text?: string };
 /** An agent that comes to the page. `from`: the first number free for a control's handle. */
 export type Newcomer = { handle: string; name: string; face: number[]; color: string; from: number };
 export type PageTask = {
@@ -84,12 +90,15 @@ export type PageTask = {
   /** The same for several agents, looked at once: how each of them reads it, in this order. */
   | { kind: "reads"; seats: { handle: string; room: number }[]; known?: SiteMap }
   | { kind: "has"; words: string }
+  /** The first of these that isn't sure to be done as the page is now, or that shows its agent something (`first`). */
+  | { kind: "ahead"; steps: Coming[] }
   /** `start`: where its piece begins, before its first action. The window stays where the person left it. */
   | { kind: "say"; words?: string; ref?: string; on?: string; among?: string; start?: boolean }
   | { kind: "scroll"; pixels: number }
   | Act
 );
-type Read = { kind: "read"; room: number; changes?: boolean; known?: SiteMap };
+/** `going`: steps of this agent are still being done. */
+type Read = { kind: "read"; room: number; changes?: boolean; going?: boolean; known?: SiteMap };
 export type PageResult =
   | {
       ok: true;
@@ -116,6 +125,10 @@ export type PageResult =
       changes?: number;
       /** How many things on the page say they are loading (of an action: just before it). */
       busy?: number;
+      /** How many say that something is wrong. */
+      wrong?: number;
+      /** Of `ahead`: which of the steps has to be seen done. -1: none. */
+      first?: number;
     }
   | { ok: false; text: string; unnamed?: boolean };
 
@@ -152,6 +165,10 @@ type Seat = {
   told: Set<string>;
   /** When it was last shown the page. */
   looked: number;
+  /** The page as it was shown while steps of its were still being done: its next call is written with that in view. */
+  ahead?: { at: number; page: Shown<HTMLElement> };
+  /** The call its last step was of. */
+  plan?: string;
   /** The words by which it last told one from several, in the steps it is at. */
   among?: string;
   held?: Found & { id: string };
@@ -204,6 +221,11 @@ const here = () => samePage(location.href);
 const busy = () =>
   document.querySelectorAll('[aria-busy="true"],[role="progressbar"]:not([aria-valuenow])').length +
   (document.readyState === "loading" ? 1 : 0);
+
+const wrongs = () =>
+  Array.from(document.querySelectorAll<HTMLElement>('[role="alert"],[aria-invalid="true"],:user-invalid')).filter(
+    (el) => rendered(el) && (el.matches("input,textarea,select") || !!el.textContent?.trim()),
+  ).length;
 
 const STATES = ["aria-expanded", "aria-pressed", "aria-selected", "aria-checked"];
 const isOn = (el: HTMLElement) =>
@@ -339,7 +361,9 @@ async function answer(task: PageTask): Promise<PageResult> {
     case "pulse":
       // Work the page still has to do comes first: a busy one answers a click late.
       if (task.idle && !document.hidden) await new Promise((resolve) => requestIdleCallback(resolve, { timeout: 200 }));
-      return success("", { changes: state.changes, busy: busy() });
+      return success("", { changes: state.changes, busy: busy(), wrong: wrongs() });
+    case "ahead":
+      return success("", { first: unsure(state, seat, task.steps) });
     case "say":
       return speak(state, seat, task);
     case "waits":
@@ -757,23 +781,32 @@ function comesWith(part: HTMLElement, el: HTMLElement) {
   return true;
 }
 
+/** The page this agent's next steps are written with in view. */
+function sees({ stage }: PageState, seat: Seat, at: number, page: Shown<HTMLElement>) {
+  stage.shows(seat.actor, page);
+  seat.looked = at;
+}
+
 const LINES = 250;
 /** Handles kept with those of controls that left the page, which may be drawn again. */
 const KEPT = 2_000;
 /** A control keeps its handle for as long as it is on the page, so an agent goes on with the ones it knows. */
-function read(state: PageState, seat: Seat, page: Look, { room: whole, changes = false, known }: Read): PageResult {
+function read(
+  state: PageState,
+  seat: Seat,
+  page: Look,
+  { room: whole, changes = false, going = false, known }: Read,
+): PageResult {
   const { stage } = state;
-  digest(state, page);
+  if (!going || !stage.settling(performance.now(), state.moves)) digest(state, page);
   const now = shown(page);
   const all = [...now.controls.keys()];
   opened(state, page, all);
-  stage.shows(seat.actor, now);
-  seat.looked = performance.now();
+  // The steps still being done were written with the page before this one in view.
+  seat.ahead = going ? { at: performance.now(), page: now } : undefined;
+  if (!going) sees(state, seat, performance.now(), now);
   // Its steps are over: nobody waits for it now.
-  if (changes) {
-    stage.goesOn(seat.actor, performance.now(), 0);
-    seat.among = undefined;
-  }
+  if (changes && !going) stage.goesOn(seat.actor, performance.now(), 0);
   for (const el of now.on) if (!state.entries.has(el)) state.entries.set(el, placed(page, el));
   // What a click showed says more than what is written ready: a page often fills a menu as it opens.
   const learned = known ?? state.known;
@@ -901,7 +934,11 @@ const none: ReadonlySet<HTMLElement> = new Set();
 /** One step: the cursor goes there, and what it does happens as it lands, on the page as it is then. */
 async function act(state: PageState, seat: Seat, task: Act): Promise<PageResult> {
   if (seat.step?.id !== task.step) seat.step = { id: task.step, from: performance.now(), tried: new Map() };
-  const { step } = seat;
+  const { step, ahead } = seat;
+  if (task.plan !== seat.plan) {
+    if (ahead) sees(state, seat, ahead.at, ahead.page);
+    [seat.plan, seat.ahead, seat.among] = [task.plan, undefined, undefined];
+  }
   const attempt = async () => {
     const aimed = aim(state, seat, step, task);
     if (!("act" in aimed)) return aimed;
@@ -934,6 +971,30 @@ function concrete(command: OnControl, el: HTMLElement): OnControl {
   return way === "switch"
     ? { ...command, action: "click" }
     : { ...command, action: way === "option" || way === "list" ? "select" : "fill" };
+}
+
+/** All it does is give this control a value it takes: nobody's place changes with it, and no person decides it. */
+function onlySets({ stage }: PageState, page: Look, command: OnControl, el: HTMLElement): boolean {
+  const does = concrete(command, el);
+  const way = takes(el);
+  if (!way || way === "list" || (does.action === "click" ? way !== "switch" : command.action !== "set")) return false;
+  const piece = pieceOf(page, el);
+  if (piece.place && !stage.isPlain(piece)) return false;
+  if (el instanceof HTMLSelectElement && "text" in does && !optionOf(el, does.text)) return false;
+  return !riskFor(page, does, el) && !leaves(linkFor(does, el));
+}
+/** The first of these that isn't on the page now or does more than set what it is. Asking changes nothing. */
+function unsure(state: PageState, seat: Seat, steps: Coming[]): number {
+  const page = look();
+  const copy = { ...seat };
+  return steps.findIndex(({ action, on, among, ref = "", text = "" }) => {
+    if (action === "say") return false;
+    const entry = seat.refs.get(ref);
+    const [el, ...others] = on ? meant(copy, page, named(page, action, on), among) : [entry && drawnAgain(page, entry)];
+    if (!el || others.length || !page.usable(el)) return true;
+    copy.last = { entry: entryOf(page, el), name: page.label(el), at: performance.now() };
+    return !onlySets(state, page, { action, tab: "", ref, text } as OnControl, el);
+  });
 }
 
 /** What this step does next: where and what, or an answer. `again`: the control it was on its way to is the one. */
@@ -972,6 +1033,7 @@ function aim(state: PageState, seat: Seat, step: Step, task: Act, again = false)
     return success(`Scrolled to ${say(page.label(el))}.`, { next: seat.next });
   }
   const piece = pieceOf(page, el);
+  if (task.hold && !onlySets(state, page, command, el)) return waiting();
   const writes = does.action === "fill" || does.action === "select" || does.action === "press";
   if (!reviewed) {
     const lost = stage.lost(actor, piece, none);

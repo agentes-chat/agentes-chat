@@ -235,6 +235,8 @@ class Session {
       !this.profile?.paused &&
       offer.expiresAt > Date.now();
     publish();
+    /** What its agent goes on with while the rest is being done: the end of it is only good after that. */
+    let told: Promise<unknown> | undefined;
     try {
       const { answer, state, capture } = await this.tabs.run({
         offer: { ...offer, command },
@@ -242,6 +244,9 @@ class Session {
         feed,
         find: (miss) => this.api.find(offer.id, miss),
         wait: (step) => untilOver(() => this.api.wait(offer.id, step), active),
+        tell: (answer) => {
+          told = this.api.answer(offer.id, answer).catch(() => {});
+        },
         approve: (prompt) => (active() ? this.confirm(prompt, job.handle) : Promise.resolve(false)),
         begin: () => this.api.begin(offer.id),
         active,
@@ -257,6 +262,7 @@ class Session {
       this.jobs.delete(offer.id);
       publish();
       if (state === "stopped" && !reply.text) return;
+      await told;
       await this.api.answer(offer.id, reply);
     } catch (error) {
       if (issue(error) === "revoked" && this === current) await this.forget("revoked");
