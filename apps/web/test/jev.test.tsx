@@ -172,6 +172,8 @@ describe("Jev's key in Configurações › IA e uso", () => {
     // No reassurance under the field: it describes nothing until it has an error.
     expect(field().hasAttribute("aria-describedby")).toBe(false);
     const save = () => within(card()).getByRole("button", { name: "Salvar chave" });
+    // In sight before there is a key, so Cancelar is never the only button under the field.
+    expect(save().hasAttribute("disabled")).toBe(true);
     await type(field(), "ts_1234");
     expect(save().hasAttribute("disabled")).toBe(true);
     expect(site.className).not.toContain("ac-btn--primary");

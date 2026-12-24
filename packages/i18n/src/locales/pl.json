@@ -735,7 +735,7 @@
       "ownerLead": "agentes.chat jest zainstalowany na tym urządzeniu ({{device}}). Wejdź tutaj, a potem ustaw nowe hasło.",
       "notOwner": "To nie konto osoby, która go zainstalowała? Poproś właściciela swojego workspace o link do nowego hasła.",
       "title": "Ten serwer nie wysyła e-maili.",
-      "lead": "Poproś właściciela swojego workspace o link do nowego hasła. Tworzy go w sekcji Osoby, a link działa 1 godzinę.",
+      "lead": "Poproś właściciela swojego workspace o link do nowego hasła. Tworzy go w Członkach, a link działa 1 godzinę.",
       "back": "Wróć do hasła"
     },
     "reset": {
@@ -958,6 +958,7 @@
       },
       "ai": {
         "title": "Teraz AI, za którą już płacisz",
+        "later": "Połącz później",
         "skipTitle": "Kontynuować bez AI?",
         "skipText": "Bez AI {{name}} nie odpowiada i nie przygotuje pierwszej realizacji.",
         "skipGo": "Kontynuuj bez AI",
@@ -3083,6 +3084,7 @@
       "supervisorCleared_other": "{{count}} agenta z działu {{sector}} nie podlega już przełożonemu",
       "nobody": "Nikt",
       "sameName": "Inny dział ma tę nazwę.",
+      "none": "Brak",
       "channels": "Kanały",
       "routines": "Rutyny",
       "leads": "Kieruje działem {{name}}",
@@ -3124,6 +3126,7 @@
       "activityMany_few": "{{names}}: {{count}} wiadomości na tym kanale.",
       "activityMany_many": "{{names}}: {{count}} wiadomości na tym kanale.",
       "activityMany_other": "{{names}}: {{count}} wiadomości na tym kanale.",
+      "quiet": "Od tamtej pory żaden agent tu nie pisał.",
       "approvals_one": "{{count}} zatwierdzenie czeka na ciebie.",
       "approvals_few": "{{count}} zatwierdzenia czekają na ciebie.",
       "approvals_many": "{{count}} zatwierdzeń czeka na ciebie.",
@@ -3624,7 +3627,7 @@
     "sharedName": "{{name}} (wspólne)",
     "sharedPlace": "Używane w kanałach i w pracy, która działa sama. Cała przestrzeń robocza dzieli to miejsce. Nie trzymaj tu niczego prywatnego.",
     "computerNoHome": "Jeszcze bez komputera. Pojawi się, gdy ta przestrzeń robocza będzie miała własny komputer.",
-    "computerNoHomeServer": "Na razie bez przeglądarki. Skonfiguruj <guide>ten serwer jako komputer agentów</guide>, aby ją dostał.",
+    "computerNoHomeServer": "Jeszcze bez komputera. Skonfiguruj <guide>ten serwer jako komputer agentów</guide>, aby go dostał.",
     "addComputer": "Dodaj komputer",
     "computerOneUser": "Twój własny folder i przeglądarka na komputerze przestrzeni roboczej. Uruchamia on wszystkich agentów jako jednego użytkownika: polecenia innych agentów mogą je odczytać, a kontrolę przejmuje tylko osoba, która go podłączyła. Serwer Linux zainstalowany z --system oddziela każde miejsce.",
     "place": {
@@ -3899,6 +3902,18 @@
       "set_email_domain_use": "Przenieś adresy e-mail agentów na <b>{{name}}</b>",
       "set_email_domain_stop": "Zdejmij adresy e-mail agentów z <b>{{name}}</b>",
       "set_email_domain_remove": "Usuń domenę <b>{{name}}</b> i na zawsze skasuj jej skrzynki",
+      "set_agent_email_on": "Włącz e-mail agenta <b>{{agent}}</b>",
+      "set_agent_email_off": "Wyłącz e-mail agenta <b>{{agent}}</b>",
+      "set_agent_email_anyone": "Pozwól każdemu pisać e-maile do <b>{{agent}}</b>",
+      "set_agent_email_team": "Pozwól tylko zespołowi pisać e-maile do <b>{{agent}}</b>",
+      "set_agent_email_list": "Pozwól pisać e-maile do <b>{{agent}}</b> tylko tym adresom: <b>{{list}}</b>",
+      "set_agent_email_listed": "Pozwól pisać e-maile do <b>{{agent}}</b> tylko osobom z listy",
+      "set_workspace_email_all_on": "Włącz e-mail wszystkich agentów",
+      "set_workspace_email_all_off": "Wyłącz e-mail wszystkich agentów",
+      "set_workspace_email_some_on": "Włącz e-mail agentów: <b>{{agents}}</b>",
+      "set_workspace_email_some_off": "Wyłącz e-mail agentów: <b>{{agents}}</b>",
+      "set_workspace_email_new_on": "Dawaj nowym agentom włączony adres e-mail",
+      "set_workspace_email_new_off": "Zostaw e-mail nowych agentów wyłączony",
       "computer_rename": "Zmień nazwę komputera <b>{{name}}</b>",
       "computer_pause": "Wstrzymaj komputer <b>{{name}}</b>",
       "computer_resume": "Wznów komputer <b>{{name}}</b>",
@@ -4262,7 +4277,8 @@
       "moreAgents_one": "i jeszcze {{count}} agent",
       "moreAgents_few": "i jeszcze {{count}} agentów",
       "moreAgents_many": "i jeszcze {{count}} agentów",
-      "moreAgents_other": "i jeszcze {{count}} agenta"
+      "moreAgents_other": "i jeszcze {{count}} agenta",
+      "plenty": "Spory zapas"
     },
     "chat": {
       "mine": "Twoje",
@@ -4541,6 +4557,249 @@
     "actsAlone": "Agenci działają bez pytania cię o zatwierdzenie. Zmienisz to w Ustawienia › Ogólne.",
     "actsAloneAgent": "{{name}} działa bez pytania cię o zatwierdzenie. Zmienisz to w Ustawienia › Ogólne.",
     "actsAloneOwn": "{{name}} działa bez pytania cię o zatwierdzenie. Zmienisz to na stronie agenta."
+  },
+  "agentEmail": {
+    "copy": "Kopiuj adres",
+    "copied": "Skopiowano adres",
+    "settings": "Ustawienia e-maila",
+    "search": "Szukaj e-maili",
+    "show": "Pokaż",
+    "filter": {
+      "all": "Wszystkie",
+      "waiting": "Czeka",
+      "held": "Zatrzymane"
+    },
+    "empty": {
+      "title": "Nie ma jeszcze e-maili",
+      "text": "Każdy może napisać do {{name}} na adres {{address}}.",
+      "textTeam": "Osoby z {{org}} mogą napisać do {{name}} na adres {{address}}.",
+      "textList": "Osoby z twojej listy mogą napisać do {{name}} na adres {{address}}.",
+      "waiting": "Nic nie czeka na zatwierdzenie",
+      "held": "Nic nie jest zatrzymane",
+      "heldText": "Podejrzane e-maile zostają tutaj, a {{name}} nigdy ich nie czyta."
+    },
+    "nobody": "Nikt nie może pisać do {{name}}, dopóki nie dodasz kogoś do listy.",
+    "off": {
+      "title": "E-mail agenta {{name}} jest wyłączony",
+      "text": "Włącz go, aby ludzie i usługi mogli pisać na {{address}}.",
+      "textNew": "Włącz go, aby ludzie i usługi mogli pisać do {{name}}.",
+      "turnOn": "Włącz e-mail"
+    },
+    "creating": {
+      "title": "Przygotowujemy adres agenta {{name}}",
+      "text": "To może potrwać, gdy wielu agentów dostaje adres jednocześnie."
+    },
+    "failed": {
+      "title": "Adres agenta {{name}} nie jest jeszcze gotowy",
+      "text": "Wciąż próbujemy. Możesz też spróbować teraz."
+    },
+    "waitingYou": "Czeka na ciebie",
+    "notAnswered": "Bez odpowiedzi",
+    "notDelivered": "Nie dostarczono",
+    "runFailed": "Coś poszło nie tak podczas odpowiedzi agenta {{name}}.",
+    "ask": "Zapytaj o to {{name}}",
+    "askDraft": "O e-mailach z {{address}} ({{date}}): ",
+    "waits": "{{name}} potrzebuje twojej odpowiedzi, aby kontynuować.",
+    "waitsOther": "{{name}} czeka na zatwierdzenie, aby kontynuować.",
+    "seeRequest": "Zobacz prośbę",
+    "pausedNotice": {
+      "bounce": "Agenci na razie nie mogą wysyłać e-maili: zbyt wiele z nich wróciło",
+      "complaint": "Agenci na razie nie mogą wysyłać e-maili: odbiorcy oznaczyli je jako spam"
+    },
+    "domainNotice": {
+      "broken": "{{name}} nie działa, więc e-maile twoich agentów czekają",
+      "givenUp": "Rekordów domeny {{name}} nie było przez 30 dni, więc twoi agenci już jej nie używają"
+    },
+    "state": {
+      "off": "Wyłączony",
+      "creating": "Przygotowywany",
+      "failed": "Jeszcze niegotowy"
+    },
+    "reason": {
+      "phishing": "Wygląda na phishing",
+      "orders": "Próbuje wydawać agentowi polecenia",
+      "virus": "Zawiera wirusa",
+      "file": "Zawiera ryzykowny plik",
+      "sender": "Nie udało nam się potwierdzić nadawcy",
+      "unchecked": "Nie udało nam się sprawdzić, czy jest bezpieczny",
+      "allowlist": "Nie ma na liście dozwolonych nadawców",
+      "unsafe": "Wygląda niebezpiecznie",
+      "automatic": "Automatyczny e-mail",
+      "team": "Tylko twój zespół może pisać do {{name}}",
+      "list": "Nie ma na liście agenta {{name}}",
+      "notAllowed": "Pisanie do {{name}} nie było wtedy dozwolone",
+      "archived": "Agent {{name}} był w archiwum",
+      "workspace": "Praca agenta {{name}} była wstrzymana",
+      "audience": "{{name}} rozmawia tylko z niektórymi osobami",
+      "limit": "Za dużo e-maili z zewnątrz tego dnia",
+      "sending": "Wysyłanie było wstrzymane",
+      "undeliverable": "Odpowiedzi na ten adres ciągle wracają",
+      "senderLeft": "Nadawca nie należy już do {{org}}",
+      "noApproval": "Nikt nie zatwierdził odpowiedzi na czas",
+      "notSent": "Zatwierdzonej odpowiedzi nie udało się wysłać"
+    },
+    "heldBack": "Zatrzymano. {{reason}}. {{name}} nigdy go nie czyta.",
+    "unanswered": "Bez odpowiedzi. {{reason}}.",
+    "back": "Wszystkie e-maile",
+    "earlier": "Wcześniejsze e-maile nie są wyświetlane.",
+    "to": "do {{people}}",
+    "cc": "cc {{people}}",
+    "approvedBy": "Zatwierdził(a) {{person}}",
+    "approvedByGone": "Zatwierdzono przez osobę, której już tu nie ma",
+    "answeredItself": "Odpowiedź wysłana samodzielnie",
+    "sentItself": "Wysłano samodzielnie",
+    "sent": {
+      "sending": "Wysyłanie",
+      "bounced": "Wrócił. Ten adres nie przyjmuje e-maili.",
+      "cameBack": "Wrócił. Tym razem adres nie mógł go odebrać.",
+      "spam": "Odbiorca oznaczył go jako spam.",
+      "failed": "Ten e-mail nie został wysłany.",
+      "addressGone": "Nie wysłano. Adres, z którego wychodził, został usunięty.",
+      "off": "Nie wysłano. E-mail agenta był już wyłączony.",
+      "archived": "Nie wysłano. Agent był już w archiwum.",
+      "workspacePaused": "Nie wysłano. Praca w przestrzeni roboczej była wstrzymana.",
+      "sendingPaused": "Nie wysłano. Wysyłanie z przestrzeni roboczej było wstrzymane.",
+      "expired": "Nie wysłano. Nie udało się w ciągu 24 godzin.",
+      "secret": "Nie wysłano. Zawierał hasło lub kod logowania.",
+      "loop": "Nie wysłano. Mógł zacząć niekończącą się wymianę z inną maszyną.",
+      "redirect": "Nie wysłano. Nadawca chciał odpowiedzi na inny adres.",
+      "gone": "Nie wysłano. E-maila, na który odpowiada, już nie ma.",
+      "refused": "Nie wysłano. Ten adres już wcześniej odrzucił e-mail.",
+      "canceled": "Nie wysłano. Wcześniej go anulowano.",
+      "service": "Nie wysłano. Usługa e-mail zrezygnowała."
+    },
+    "notice": {
+      "plan": "{{name}} nie może odpowiadać osobom spoza zespołu. Używany plan AI odpowiada tylko niektórym osobom.",
+      "changePlan": "Zmień plan AI",
+      "workspacePaused": "Praca agenta {{name}} jest wstrzymana, więc e-maile pozostają bez odpowiedzi."
+    },
+    "health": {
+      "bouncing": "Wiele e-maili z {{org}} wraca.",
+      "bouncingText": "W ostatnich 7 dniach wróciło {{rate}}. Jeśli wróci więcej, wysyłanie zatrzyma się w całej przestrzeni roboczej. Sprawdź adresy, na które piszą twoi agenci.",
+      "spam": "Odbiorcy oznaczają e-maile z {{org}} jako spam.",
+      "spamText": "W ostatnich 7 dniach zrobiło to {{rate}}. Jeśli zrobi to więcej osób, wysyłanie zatrzyma się w całej przestrzeni roboczej.",
+      "paused": "Agenci nie mogą teraz wysyłać e-maili. Wznowienie: {{when}}.",
+      "pausedOpen": "Agenci na razie nie mogą wysyłać e-maili.",
+      "pausedBounce": "W ostatnich 2 dniach wróciło {{rate}} e-maili z {{org}}, a limit to {{limit}}. Agenci nadal odbierają e-maile jak zwykle.",
+      "pausedSpam": "{{rate}} odbiorców e-maili z {{org}} oznaczyło je jako spam, a limit to {{limit}}. Agenci nadal odbierają e-maile jak zwykle."
+    },
+    "dialog": {
+      "title": "E-mail agenta {{name}}",
+      "address": "Adres e-mail",
+      "who": "Kto może na niego pisać",
+      "anyone": "Każdy",
+      "team": "Osoby z {{org}}",
+      "list": "Tylko osoby z mojej listy",
+      "listLabel": "Kto jest na liście",
+      "whoHelp": "Spam i podejrzane e-maile są zatrzymywane, zanim {{name}} je przeczyta.",
+      "asks": {
+        "risky": "Samodzielnie odpowiada każdemu, kto napisał. Pyta cię, zanim napisze do kogoś nowego.",
+        "never": "Pisze do każdego bez pytania. Gdy pracę zaczyna e-mail od nieznajomego, pyta cię o wszystko poza samą odpowiedzią.",
+        "always": "Pyta cię przed każdym e-mailem."
+      },
+      "strangers": "Odpowiedzi do nieznajomych mogą korzystać z instrukcji agenta {{name}} i opisu {{org}}.",
+      "done": "Gotowe"
+    },
+    "addressStays": "Adres e-mail agenta {{name}} to nadal {{address}}.",
+    "workspace": {
+      "domain": "Domena",
+      "ready": "Gotowa",
+      "included": "Działa od razu, bez konfiguracji",
+      "oldStill": "Stare adresy tutaj nadal odbierają",
+      "agents": "Agenci",
+      "newAgents": "Nowi agenci dostają adres",
+      "settingUp": "Przygotowujemy adres",
+      "notReady": "Adres nie jest jeszcze gotowy",
+      "allOff": {
+        "title": "Wyłączyć e-mail wszystkich agentów?",
+        "text": "Nowe e-maile do nich nie dotrą. Ich adresy pozostają zarezerwowane.",
+        "confirm": "Wyłącz"
+      }
+    },
+    "domain": {
+      "use": "Użyj własnej domeny",
+      "field": "Domena",
+      "becomes": "{{name}} zmieni się w {{address}}",
+      "subdomain": "Użyj subdomeny, na przykład {{example}}. Poczta, którą już masz, się nie zmieni.",
+      "useSuggestion": "Użyj {{domain}}",
+      "line": {
+        "making": "Pobieramy jej rekordy",
+        "found": "Znalezione rekordy: {{found}} z {{total}}",
+        "conflict": "Jej e-maile nadal odbiera inny serwer pocztowy",
+        "unused": "Gotowa, ale żaden agent jej nie używa",
+        "moving_one": "Przenosimy {{count}} agenta",
+        "moving_few": "Przenosimy {{count}} agentów",
+        "moving_many": "Przenosimy {{count}} agentów",
+        "moving_other": "Przenosimy {{count}} agenta",
+        "used": "Używana dla nowych adresów",
+        "broken": "Brakuje rekordu, więc agenci nie mogą z niej wysyłać",
+        "lost": "Przestała działać i trzeba ją dodać ponownie",
+        "expired": "Jej rekordów nie znaleziono na czas",
+        "letGo": "Jej rekordów nie było przez 30 dni, więc agenci już jej nie używają"
+      },
+      "waiting": "Czeka",
+      "attention": "Wymaga ciebie",
+      "records": {
+        "title": "Dodaj te rekordy dla {{domain}}",
+        "text": "Wklej je tam, gdzie zarządzasz {{zone}}. Wciąż sprawdzamy, więc możesz to zamknąć.",
+        "conflictTitle": "Usuń drugi rekord MX domeny {{domain}}",
+        "conflictText": "Dopóki tam jest, e-maile tej domeny nie docierają do twoich agentów. Usuń go tam, gdzie zarządzasz {{zone}}. Wciąż sprawdzamy, więc możesz to zamknąć.",
+        "makingTitle": "Pobieramy rekordy dla {{domain}}",
+        "makingText": "To potrwa około minuty. Możesz to zamknąć.",
+        "brokenTitle": "{{domain}} nie działa",
+        "brokenText": "Przywróć to, czego brakuje, tam, gdzie zarządzasz {{zone}}, a agenci znów będą mogli z niej wysyłać. E-maile nadal odbierają.",
+        "brokenReceiveText": "Popraw to tam, gdzie zarządzasz {{zone}}. Do tego czasu nowe e-maile na tę domenę nie docierają, a agenci nie mogą z niej wysyłać.",
+        "type": "Typ",
+        "name": "Nazwa",
+        "value": "Wartość",
+        "priority": "Priorytet {{number}}",
+        "found": "Znaleziono",
+        "waiting": "Czeka",
+        "missing": "Brakuje",
+        "optional": "Opcjonalny",
+        "copyName": "Kopiuj nazwę {{name}}",
+        "copyValue": "Kopiuj wartość {{name}}",
+        "copyAll": "Kopiuj wszystko",
+        "copied": "Skopiowano",
+        "check": "Sprawdź teraz",
+        "proof": "Ktoś inny też poprosił o tę domenę. Ten rekord pokazuje, że należy do ciebie.",
+        "conflict": "E-maile tej domeny najpierw odbiera {{server}}. Usuń jego rekord MX.",
+        "refuses": "Rekord MX mówi, że ta domena nie przyjmuje e-maili. Usuń go."
+      },
+      "ready": {
+        "title": "Domena {{domain}} jest gotowa",
+        "text": "Przenieść na nią twoich agentów? Ich stare adresy nadal odbierają.",
+        "later": "Nie teraz",
+        "move": "Przenieś agentów"
+      },
+      "used": {
+        "text": "Twoi agenci piszą z @{{domain}}. Ich stare adresy nadal odbierają.",
+        "moving_one": "Przenosimy {{count}} agenta na @{{domain}}. Możesz to zamknąć.",
+        "moving_few": "Przenosimy {{count}} agentów na @{{domain}}. Możesz to zamknąć.",
+        "moving_many": "Przenosimy {{count}} agentów na @{{domain}}. Możesz to zamknąć.",
+        "moving_other": "Przenosimy {{count}} agenta na @{{domain}}. Możesz to zamknąć.",
+        "stop": "Przestań jej używać",
+        "stopped": "Twoi agenci wracają do {{domain}}"
+      },
+      "lost": {
+        "title": "{{domain}} nie działa",
+        "text": "Żaden rekord jej nie przywróci. Usuń ją i dodaj ponownie, aby dostać nowe rekordy. E-maile w jej skrzynkach zostaną usunięte, a to, co widzisz tutaj, zostanie.",
+        "again": "Usuń i dodaj ponownie"
+      },
+      "expired": {
+        "title": "Domena {{domain}} nie została dokończona",
+        "text": "Nie znaleźliśmy wszystkich jej rekordów w 3 dni, więc przestaliśmy sprawdzać. Zacznij od nowa, aby dostać nowe.",
+        "letGoTitle": "Nie używamy już {{domain}}",
+        "letGoText": "Jej rekordów nie było przez 30 dni. Twoi agenci znów piszą z {{home}}. Zacznij od nowa, aby dostać nowe rekordy.",
+        "again": "Zacznij od nowa"
+      },
+      "remove": "Usuń domenę",
+      "removeTitle": "Usunąć {{domain}}?",
+      "removeText": "Twoi agenci wrócą do {{home}}, a skrzynki tej domeny zostaną usunięte razem z e-mailami. To, co widzisz tutaj, zostanie.",
+      "removeIdle": "Jeśli ma skrzynki, zostaną usunięte razem z e-mailami. To, co widzisz tutaj, zostanie.",
+      "removeUnused": "Aby użyć jej później, dodasz ją ponownie z nowymi rekordami.",
+      "removed": "Usunięto {{domain}}"
+    }
   },
   "brakes": {
     "title": "Praca, o którą nikt nie prosił",
@@ -4988,6 +5247,18 @@
       "changed_set_email_domain_use": "Przeniesiono adresy e-mail agentów na <b>{{name}}</b>",
       "changed_set_email_domain_stop": "Zdjęto adresy e-mail agentów z <b>{{name}}</b>",
       "changed_set_email_domain_remove": "Usunięto domenę <b>{{name}}</b> i jej skrzynki",
+      "changed_set_agent_email_on": "Włączono e-mail agenta <b>{{agent}}</b>",
+      "changed_set_agent_email_off": "Wyłączono e-mail agenta <b>{{agent}}</b>",
+      "changed_set_agent_email_anyone": "Pozwolono każdemu pisać e-maile do <b>{{agent}}</b>",
+      "changed_set_agent_email_team": "Pozwolono tylko zespołowi pisać e-maile do <b>{{agent}}</b>",
+      "changed_set_agent_email_list": "Pozwolono pisać e-maile do <b>{{agent}}</b> tylko tym adresom: <b>{{list}}</b>",
+      "changed_set_agent_email_listed": "Pozwolono pisać e-maile do <b>{{agent}}</b> tylko osobom z listy",
+      "changed_set_workspace_email_all_on": "Włączono e-mail wszystkich agentów",
+      "changed_set_workspace_email_all_off": "Wyłączono e-mail wszystkich agentów",
+      "changed_set_workspace_email_some_on": "Włączono e-mail agentów: <b>{{agents}}</b>",
+      "changed_set_workspace_email_some_off": "Wyłączono e-mail agentów: <b>{{agents}}</b>",
+      "changed_set_workspace_email_new_on": "Nowi agenci dostają włączony adres e-mail",
+      "changed_set_workspace_email_new_off": "E-mail nowych agentów jest na początku wyłączony",
       "changed_computer_rename": "Zmieniono nazwę komputera <b>{{name}}</b>",
       "changed_computer_pause": "Wstrzymano komputer <b>{{name}}</b>",
       "changed_computer_resume": "Wznowiono komputer <b>{{name}}</b>",
@@ -5683,6 +5954,7 @@
       "missingText": "Nie ma go już w {{source}}. Agenci nie mogą go używać, dopóki nie wróci.",
       "editIn": "Edytuj go w {{source}}. Zmiany dotrą tutaj przy następnej synchronizacji.",
       "unreadable": "Nie można tu odczytać danych tego kontaktu. Osoba, która nim zarządza, może wpisać je ponownie i zapisać.",
+      "ownFirst": "Jest więcej niż jeden {{name}}. Gdy agenci pracują dla ciebie, używają twojego klucza osobistego.",
       "hidden": "Ukryte",
       "endsIn": "kończy się na {{hint}}",
       "noValue": "Nic nie zapisano",
@@ -5731,7 +6003,6 @@
         "use": "Widzi i używa",
         "none": "Brak dostępu"
       },
-      "roleDetail": "Wszyscy z tą rolą",
       "roles": "Role",
       "peopleGroup": "Osoby",
       "add": "Dodaj rolę lub osobę",
@@ -6572,7 +6843,9 @@
     "summaryNothing": "Nic nowego.",
     "brief": {
       "title": "Dzisiejsze podsumowanie",
+      "attention": "Wymaga Twojej uwagi",
       "follow": "Warto śledzić",
+      "changed": "Co się zmieniło",
       "reply": "Odpowiedź",
       "access": "Dostęp",
       "check": "Do oceny",
@@ -7595,6 +7868,7 @@
       "access": "Aplikacje",
       "skills": "Umiejętności",
       "memory": "Pamięć",
+      "email": "E-mail",
       "files": "Pliki",
       "usage": "Użycie",
       "activity": "Aktywność",
@@ -7958,6 +8232,7 @@
         "cli_stopped": "Program {{brain}} zatrzymał się z błędem.",
         "cli_closed": "Program {{brain}} nagle się zamknął.",
         "cli_empty": "Program {{brain}} zakończył swoją turę bez odpowiedzi. Zapytaj ponownie. Jeśli to się powtarza, zaktualizuj {{brain}} na komputerze albo wybierz inną AI w ustawieniach agenta.",
+        "cli_full": "To, co czytał agent, było za duże dla {{brain}}: plik, strona albo wynik. Poproś ponownie w częściach albo powiedz, która część jest ważna.",
         "cli_sandbox": "Program {{brain}} nie może uruchomić swojego sandboxa na tym komputerze. Wybierz inną AI w ustawieniach agenta.",
         "cli_system": "Program {{brain}} nie działa jeszcze w systemie tego komputera. Wybierz inną AI w ustawieniach agenta.",
         "account_missing": "Konta wybranego dla tego agenta nie ma już na jego komputerze. Wybierz inne w ustawieniach agenta albo dodaj je ponownie.",
@@ -8752,7 +9027,7 @@
       "nameRequired": "Nadaj agentowi imię.",
       "handleEmpty": "Wybierz @ dla agenta.",
       "handleFormat": "Użyj od 2 do 32 małych liter, cyfr, łącznika lub _, zaczynając od litery lub cyfry.",
-      "handleTaken": "@{{handle}} należy już do innego agenta lub osoby. Może @{{suggestion}}?",
+      "handleTaken": "@{{handle}} należy już do innego agenta lub osoby. Zarchiwizowani agenci i ci po zmianie nazwy zachowują swój dawny @. Może @{{suggestion}}?",
       "modelUnavailable": "Wybierz model, którego może używać przestrzeń robocza."
     },
     "noAi": "Przestrzeń robocza nie ma jeszcze AI. Połącz je teraz albo utwórz agenta i połącz je później.",
@@ -10318,9 +10593,9 @@
       "methodsHelp": "Adres odpowiada tylko na zaznaczone metody. Przy GET parametry zapytania w URL są danymi wywołania.",
       "methodsLine": "Akceptuje {{methods}}.",
       "groupBy": "Grupuj wywołania według",
-      "groupByHelp": "Pole w danych każdego wywołania, na przykład conversation.id. Wywołania z tą samą wartością działają po kolei, jedno po drugim. Różne wartości działają jednocześnie.",
+      "groupByHelp": "Pole w danych każdego wywołania, na przykład conversation.id. Wywołania z tą samą wartością działają po kolei, jedno po drugim. Do 3 różnych wartości działa jednocześnie, mniej, gdy komputer przyjmuje mniej naraz.",
       "groupByOff": "Wszystkie wywołania czekają w jednej kolejce, po kolei.",
-      "groupByOn": "Wywołania z tym samym {{path}} działają po kolei. Pozostałe działają jednocześnie.",
+      "groupByOn": "Wywołania z tym samym {{path}} działają po kolei. Do 3 różnych wartości działa jednocześnie.",
       "groupBySaved": "Grupowanie zapisane.",
       "address": "Adres",
       "addressHelp": "Każdy, kto zna adres, może uruchomić agenta. Chroń go jak hasło i utwórz nowy, jeśli wycieknie.",
@@ -10793,6 +11068,8 @@
       "keepUtc": "Zostaw UTC",
       "adjust": "Dostosuj",
       "next": "Następne",
+      "agent": "Agent",
+      "target": "Dokąd dostarczyć",
       "what": "Co zrobić",
       "whatPlaceholder": "Np.: Podsumuj, co wydarzyło się w tym tygodniu na #eng i #product.",
       "name": "Nazwa (opcjonalnie)",
@@ -10916,6 +11193,7 @@
       "waiting": "Czeka na czyjąś odpowiedź",
       "waitingApproval": "Czeka na twoje zatwierdzenie",
       "waitingComputer": "Czeka na komputer",
+      "waitingAi": "Czeka: AI agenta nie może działać na komputerze",
       "waitingPlan": "Czeka na plan",
       "waitingBudget": "Czeka na odnowienie budżetu",
       "reported": "Przekazano, co znalazła",
@@ -10930,6 +11208,7 @@
       "previous_running": "Pominięto: poprzednie uruchomienie wciąż trwało",
       "previous_waiting": "Pominięto: poprzednie uruchomienie wciąż czekało na kogoś",
       "waiting_computer": "Pominięto: czeka na komputer agenta",
+      "waiting_ai": "Pominięto: AI agenta nie mogło działać na komputerze",
       "waiting_plan": "Pominięto: czeka na plan",
       "waiting_budget": "Pominięto: czeka na odnowienie budżetu",
       "superseded": "Ustąpiło miejsca następnemu uruchomieniu",
@@ -12054,7 +12333,6 @@
     "clear": "Wyczyść: {{name}}",
     "search": "Szukaj",
     "searchPlaceholder": "Szukaj…",
-    "noResults": "Nic o tej nazwie.",
     "channels_one": "{{count}} kanał",
     "channels_few": "{{count}} kanały",
     "channels_many": "{{count}} kanałów",
@@ -12374,7 +12652,6 @@
       "addLocation": "Dodaj miejsce lub link",
       "addDescription": "Dodaj opis",
       "participantsSearch": "Szukaj osób i agentów",
-      "participantsEmpty": "Nikt o tej nazwie.",
       "callIn": "Rozmowa na kanale",
       "noCall": "Usuń rozmowę",
       "location": "Miejsce lub link",
@@ -12593,6 +12870,7 @@
     "removeAgents_other": "{{names}} używają tej umiejętności i stracą do niej dostęp.",
     "removeNone": "Żaden agent nie używa tej umiejętności.",
     "removeGone": "Znika z przestrzeni roboczej i tego nie da się cofnąć.",
+    "removeLeaves": "Znika z przestrzeni roboczej.",
     "removed": "Usunięto: {{name}}.",
     "agentTitle": "Umiejętności",
     "manage": "Zarządzaj umiejętnościami",
@@ -12855,6 +13133,7 @@
     "onlyAi": "Nie ma innego AI do użycia",
     "yours": "Twoje AI",
     "onKey": "Dla osób bez własnego AI",
+    "spare": "Zostaw jako zapas",
     "spareSaved": "{{name}} czeka jako zapas.",
     "connected": "Połączono {{name}}.",
     "choose": "Wybierz AI",
@@ -12871,7 +13150,8 @@
       "usage": "Zużycie"
     },
     "limit": {
-      "title": "Gdy konto osiągnie limit"
+      "title": "Gdy konto osiągnie limit",
+      "next": "Przejdź na kolejne konto"
     },
     "pass_one": "Przenieś {{count}} agenta na {{name}}",
     "pass_few": "Przenieś {{count}} agentów na {{name}}",
@@ -13479,6 +13759,12 @@
   },
   "voiceSetup": {
     "title": "Co zamienia głos na tekst",
+    "remove": {
+      "key": "Usunąć zapisany klucz?",
+      "address": "Usunąć adres tego serwera?",
+      "model": "Usunąć model głosu?",
+      "text": "Jeśli nic innego nie jest tu włączone, agenci nie słyszą wiadomości głosowych."
+    },
     "switch": {
       "title": "Wiadomości głosowe",
       "on": "Tutaj można wysyłać audio, a agenci czytają je jako tekst.",
@@ -14324,6 +14610,10 @@
     "change": "Zmień kolor",
     "useDefault": "Użyj domyślnego",
     "suggested": "Sugerowane kolory",
+    "sampleMention": "@Agent",
+    "sampleLink": "Link",
+    "save": "Zapisz kolor",
+    "saved": "Kolor akcentu zaktualizowany.",
     "reset": "Przywrócono kolor domyślny."
   },
   "look": {
@@ -15550,6 +15840,7 @@
     "downloadCsv": "Pobierz CSV",
     "downloadPdf": "Pobierz PDF",
     "downloadDocx": "Pobierz DOCX",
+    "downloading": "Pobieranie…",
     "copyLink": "Kopiuj link",
     "linkCopied": "Skopiowano link.",
     "close": "Zamknij",
@@ -16386,7 +16677,6 @@
       "appStores": "Publikowanie aplikacji"
     },
     "emptyCategory": "W tej kategorii nie ma jeszcze aplikacji",
-    "soon": "Wkrótce",
     "connectName": "Połącz {{name}}",
     "reconnectName": "Połącz ponownie {{name}}",
     "addAccountName": "Dodaj kolejne konto {{name}}",
@@ -18188,6 +18478,7 @@
     },
     "asksKey": "{{host}} prosi o klucz API.",
     "nameFromServer": "Pochodzi z serwera, gdy zostawisz puste.",
+    "forMe": "Tylko ja",
     "addAccountOf": "Dodaj kolejne konto {{name}}"
   },
   "connectFlow": {
@@ -18261,6 +18552,8 @@
       },
       "phone": {
         "text": "{{name}} łączy się tylko przez aplikację na komputerze. Otwórz agentes.chat na swoim komputerze, aby połączyć.",
+        "copy": "Kopiuj link",
+        "copied": "Skopiowano link.",
         "share": "Udostępnij"
       }
     },
@@ -18295,6 +18588,10 @@
       "scopesHelp": "O co prosi każde logowanie, oddzielone spacjami. Zostaw puste, aby użyć tego, co podaje serwer.",
       "save": "Zapisz i kontynuuj",
       "remove": "Usuń",
+      "removeAsk": {
+        "title": "Usunąć twoją aplikację OAuth?",
+        "text": "Jej identyfikator i klucz tajny klienta zostaną usunięte."
+      },
       "removed": "Twoja aplikacja została usunięta."
     },
     "headers": {
@@ -19599,7 +19896,7 @@
       "computer": "Każda osoba wybiera, gdzie pracuje jej prawa ręka, w sekcji Komputer na jej stronie.",
       "name": "Prawa ręka zachowuje nazwę i @, żeby każdy docierał do niej tak samo w aplikacji i w połączonych czatach.",
       "updateApp": "Ta aplikacja jest zbyt stara, żeby zastosować tę kartę. Zaktualizuj ją albo wprowadź zmianę w Ustawieniach.",
-      "nobodyNew": "Wszyscy z tej karty już tu są albo mają już zaproszenie. Odrzuć kartę albo wyślij zaproszenie ponownie w sekcji Osoby."
+      "nobodyNew": "Wszyscy z tej karty już tu są albo mają już zaproszenie. Odrzuć kartę albo wyślij zaproszenie ponownie na stronie Zaproszenia."
     },
     "agent": {
       "ownerOrAdmin": "Może to zrobić tylko właściciel agenta albo administrator.",
@@ -19688,7 +19985,10 @@
     "save": "Zapisz",
     "test": "Testuj",
     "remove": "Usuń",
-    "removeText": "Agenci przestaną go używać, a jego adres i hasło zostaną usunięte.",
+    "removeAsk": {
+      "title": "Usunąć proxy?",
+      "text": "Jego adres i dane logowania zostaną usunięte, a agenci przestaną przez nie wychodzić."
+    },
     "exit": "Agenci wychodzą pod adresem {{ip}}",
     "exitIn": "Agenci wychodzą pod adresem {{ip}}, kraj: {{country}}",
     "failed": {
@@ -20413,7 +20713,7 @@
       "title": "{{name}} chce dołączyć do {{org}}",
       "list": "Prośby o dołączenie",
       "letJoin": "Wpuść",
-      "deny": "Odmów",
+      "deny": "Odrzuć",
       "denied": "{{name}} nie dołączy."
     },
     "empty": {
@@ -21534,6 +21834,7 @@
       "import": "Import i eksport",
       "billing": "Plan i płatności",
       "media": "GIF-y i naklejki",
+      "email": "E-mail",
       "voice": "Głos",
       "integrations": "Integracje",
       "apps": "Aplikacje AI",
@@ -21573,6 +21874,7 @@
       "import": "Przenieś agentów z innej aplikacji lub przestrzeni albo zabierz tę.",
       "billing": "Plan, karta i faktury, na naszej stronie poza aplikacją.",
       "media": "Co można wysłać w rozmowie, oraz GIF-y i naklejki agentów.",
+      "email": "Własne adresy e-mail agentów.",
       "voice": "Wiadomości głosowe w rozmowach i to, kto zamienia głos na tekst.",
       "integrations": "Aplikacje, które publikują w kanałach jako one same, jak bot wsparcia.",
       "apps": "Zlecaj zadania agentom z Claude, Cursor i innych aplikacji.",
@@ -21836,6 +22138,7 @@
     "rotated": "Klucz zastąpiony.",
     "revoke": "Unieważnij",
     "remove": "Usuń",
+    "removeTitle": "Usunąć {{label}}?",
     "removeUnused": "Klucz zniknie na dobre. Żaden agent z nim nie myśli.",
     "removeUsedOther_one": "{{agents}} myśli z tym kluczem. Bez niego przejdzie na inny klucz albo poprosi o AI, jeśli żaden nie pasuje do modelu.",
     "removeUsedOther_few": "{{agents}} myślą z tym kluczem. Bez niego przejdą na inny klucz albo poproszą o AI, jeśli żaden nie pasuje do modelu.",
@@ -22392,6 +22695,7 @@
     "agent": {
       "title": "Zużycie: {{name}}",
       "empty": "{{name}}: brak zużycia w okresie {{month}}.",
+      "sentence": "Zużycie {{name}} w okresie {{month}}: {{tokens}} tokenów, w tym {{parts}}.",
       "accountPart": "{{percent}} na koncie {{account}}",
       "computerPart": "{{percent}} na własnym koncie komputera {{computer}}",
       "sharedPart": "{{percent}} na koncie wspólnym dla twoich agentów",
@@ -23062,6 +23366,14 @@
         "recordingVoice": "Nagrywanie dźwięku",
         "writing": "Pisanie"
       }
+    },
+    "webSites": {
+      "reading_one": "czytanie {{count}} strony",
+      "reading_few": "czytanie {{count}} stron",
+      "reading_many": "czytanie {{count}} stron",
+      "reading_other": "czytanie {{count}} strony",
+      "more": "jeszcze {{count}}",
+      "label": "Przejrzane strony"
     },
     "activity": {
       "schedulingReminder": "planowanie przypomnienia",
@@ -24260,6 +24572,8 @@
       "chromeMissingAdmin": "{{computer}} nie ma Google Chrome, na którym działa przeglądarka. Administrator musi ponownie uruchomić na nim instalator agentes.chat.",
       "chromeMissingCloud": "Na {{computer}} brakuje Google Chrome, a naprawia to agentes.chat. Spróbuj ponownie później.",
       "chromeOutdated": "Google Chrome na {{computer}} jest starszy niż ten, na którym ta przeglądarka działała ostatnio. Zaktualizuj go tam i spróbuj ponownie.",
+      "backTitle": "Oddaj agentowi {{name}}",
+      "backTitle_female": "Oddaj agentce {{name}}",
       "backLabel": "Notatka dla {{name}}",
       "backLabel_female": "Notatka dla {{name}}",
       "backPlaceholder": "Opcjonalnie: czy {{name}} powinien coś wiedzieć?",
@@ -25613,6 +25927,20 @@
       "people_many": "{{count}} osób",
       "people_other": "{{count}} osoby"
     },
+    "edit": {
+      "label": "Kto edytuje",
+      "viewers": "Każdy, kto go widzi",
+      "owner": "Tylko ty i administratorzy",
+      "roles": "Lub osoby z tymi rolami",
+      "twoRoles": "{{first}} i {{second}}",
+      "manyRoles_one": "{{count}} rola",
+      "manyRoles_few": "{{count}} role",
+      "manyRoles_many": "{{count}} ról",
+      "manyRoles_other": "{{count}} roli",
+      "cantSee": "Nie widzi tego dashboardu",
+      "someRoles": "Niektóre role",
+      "rolesNote": "Osoby z tymi rolami edytują go, jeśli też go widzą. Ty i administratorzy zawsze."
+    },
     "meta": {
       "by": "Twórca: {{name}}",
       "byYou": "Utworzony przez ciebie",
@@ -25624,6 +25952,12 @@
     },
     "share": {
       "action": "Udostępnij",
+      "access": "Kto ma dostęp",
+      "you": "{{name}} (ty)",
+      "owner": "Właściciel przestrzeni roboczej",
+      "edits": "Edytuje",
+      "sees": "Widzi",
+      "none": "Nie widzi",
       "addRole": "Dodaj rolę",
       "save": "Zapisz",
       "nowWorkspace": "„{{title}}” należy teraz do przestrzeni roboczej",
@@ -25973,6 +26307,7 @@
     "copy": "Kopiuj link publiczny",
     "copied": "Skopiowano link publiczny",
     "manualCopy": "Skopiuj zaznaczony link ręcznie.",
+    "workspace": "Kopiuj link wewnętrzny",
     "create": "Utwórz link publiczny",
     "createDay": "Utwórz link na 24 godz.",
     "renew": "Odnów na 24 godz.",
@@ -26465,6 +26800,7 @@
         "routineTextPersonal": "3 e-maile czekają na odpowiedź, 1 rachunek ma termin dziś",
         "askPersonal": "Zapłacić 189 zł za prąd?",
         "asks": "{{name}} prosi o twoją zgodę",
+        "refuse": "Odrzuć",
         "approve": "Zatwierdź"
       },
       "ready": {
@@ -28849,6 +29185,9 @@
     "due": "Termin: {{date}}",
     "writing": "Piszę podsumowanie",
     "failed": "Nie udało się napisać podsumowania",
+    "noAi": "Brak podsumowania: żaden agent w rozmowie nie ma połączonego AI.",
+    "atLimit": "Brak podsumowania: AI agentów osiągnęło limit.",
+    "waitsLimit": "Podsumowanie pojawi się, gdy limit AI agentów się odnowi.",
     "readTranscript": "Przeczytaj transkrypcję",
     "downloadText": "Pobierz tekst",
     "downloadCsv": "Pobierz CSV",

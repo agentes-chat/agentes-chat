@@ -16,6 +16,7 @@ export const AGENT_TABS = [
   "access",
   "skills",
   "memory",
+  "email",
   "files",
   "usage",
   "activity",
@@ -82,13 +83,14 @@ export const shownAgentTab = (tab: AgentTab): Exclude<AgentTab, "advanced"> => (
  * `?tab=settings&sec=brain` (unknown values are dropped; the old `sec=model` lands on "Quem pensa"), with `&brain=model`
  * (or `more`, `switch`, `add`, `key`, `key:<provider>`, `add:<plan>`: a `BrainLink`) opening "Who thinks" on that screen.
  * `?computer=1` opens the agent's computer; `?browser=1`, `?desktop=1` and `?terminal=1` are older links to it
- * (notifications, the Mac app's tray).
+ * (notifications, the Mac app's tray). `?tab=email&mail=` opens one email conversation.
  */
 export function agentSearch(search: Record<string, unknown>): {
   tab?: AgentTab;
   sec?: AgentSection;
   brain?: BrainLink;
   computer?: 1;
+  mail?: string;
 } {
   const sec = search.sec === "model" ? "brain" : search.sec;
   const on = (v: unknown) => v === 1 || v === "1" || v === true;
@@ -97,6 +99,9 @@ export function agentSearch(search: Record<string, unknown>): {
     sec: isAgentSection(sec) ? sec : undefined,
     ...(sec === "brain" && isBrainLink(search.brain) ? { brain: search.brain } : {}),
     ...([search.computer, search.browser, search.desktop, search.terminal].some(on) ? { computer: 1 as const } : {}),
+    ...(search.tab === "email" && typeof search.mail === "string" && /^[\w-]{1,64}$/.test(search.mail)
+      ? { mail: search.mail }
+      : {}),
   };
 }
 

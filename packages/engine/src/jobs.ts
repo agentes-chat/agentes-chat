@@ -151,7 +151,7 @@ import { NO_INTERNET_NOTICE_JOB, noticeAgentsNoInternet } from "./no-internet-no
 import { notifyAudienceNarrowed, notifyMessage } from "./notification-producers";
 import { ORG_FILES_PURGE_ATTEMPTS, ORG_FILES_PURGE_JOB, USER_FILES_PURGE_JOB } from "./organizations";
 import { outOfOfficeIds } from "./out-of-office";
-import { enqueue, type JobHandlers, type OutboxJob, PermanentJobError } from "./outbox";
+import { enqueue, isHandback, type JobHandlers, type OutboxJob, PermanentJobError } from "./outbox";
 import { checkParkedRun, EARLY_CHECK_JOB, scheduleParkedChecks } from "./parked-asks";
 import { PARTNER_WAITLIST_CONTACT_JOB, savePartnerWaitlistContact } from "./partner-waitlist";
 import { notifyPersonLimit, PERSON_LIMIT_JOB } from "./person-usage";
@@ -183,7 +183,6 @@ import { type AgentRun, NO_AI } from "./runs";
 import type { SandboxDeps } from "./sandbox";
 import { indexSource, reindexOrg } from "./search";
 import { activateDeliveredSecret, discardClosedSecret } from "./secrets";
-import type { SiteIcons } from "./site-icons";
 import { describeSkill, SKILL_DESCRIBE_JOB } from "./skill-library";
 import { runSkillUpdates, SKILL_UPDATES_JOB } from "./skill-updates";
 import type { SkillDeps } from "./skills";
@@ -285,8 +284,6 @@ export interface JobDeps extends RunExecutorDeps {
   githubApp?: GitHubAppAccess;
   /** People's mailboxes: job `org.delete` has Composio forget a workspace's mailboxes before its rows go. */
   mail?: MailAdapters | null;
-  /** Websites' icons (ADR 0278 §9): the sites a new message names; absent: none are fetched. */
-  siteIcons?: SiteIcons;
   /** The coding CLIs follow their vendors' releases (job `clis.releases`, ADR 0327); absent: never read. */
   cliReleases?: Omit<CliReleaseDeps, "db" | "pubsub">;
   /** What a deleted workspace leaves in the server's log (job `org.delete`). */
@@ -956,6 +953,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       await queryTrace.run({ count: 0 }, () =>
         executeRun(deps, String(job.payload.runId), {
           ...ctx,
+          attempt: job.attempts,
           jobId: job.id,
           ...(wait ? { wait } : {}),
           ...(lineSince ? { lineSince } : {}),
@@ -1134,7 +1132,8 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         await postCallRecap(recap, callId);
       } catch (error) {
         // The card says "writing" until the last try, then that the recap couldn't be written.
-        if (error instanceof PermanentJobError || job.attempts >= job.maxAttempts) await failCallRecap(recap, callId);
+        const last = error instanceof PermanentJobError || job.attempts >= job.maxAttempts;
+        if (last && !isHandback(error)) await failCallRecap(recap, callId);
         throw error;
       }
     },
@@ -1525,8 +1524,8 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     },
     // What else the right hand does by itself: each lane's own jobs (`right-hand-lane.ts`).
     ...lodiLaneHandlers(deps),
-    // Agents' own email addresses (ADR 0333): their inboxes made, renamed and deleted at the provider.
-    ...agentMailJobHandlers(deps.db),
+    // Agents' own email (ADR 0333): their inboxes at the provider, what arrives, and what became of what they sent.
+    ...agentMailJobHandlers(deps),
     // Live files (ADR 0196): their changes folded into the state, and a version after a quiet spell.
     ...liveJobHandlers({ artifacts: deps.artifacts, pubsub: deps.pubsub, log: deps.log }),
     // Pictures asked for on a canvas (ADR 0197): made through the gateway, placed where their placeholders wait.

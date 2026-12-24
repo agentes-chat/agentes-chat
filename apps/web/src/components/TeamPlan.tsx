@@ -67,6 +67,7 @@ import { lookOf } from "@/lib/look";
 import { proposedRoutineWhen } from "@/lib/recurrence";
 import { useToast } from "@/lib/toast";
 import "./team-plan.css";
+import { ErrorState } from "@/components/Loading";
 import { useNewAgent } from "@/components/new-agent/new-agent-context";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -841,7 +842,8 @@ export function TeamTemplatesDialog({
   const [failed, setFailed] = useState<string | null>(null);
   const templates = list.data ?? [];
   const chosen = templates.find((x) => x.id === (picked ?? initial)) ?? templates[0];
-  let preview: ReactNode = <Spinner />;
+  let preview: ReactNode =
+    list.isError && !list.data ? <ErrorState error={list.error} onRetry={() => void list.refetch()} /> : <Spinner />;
   if (chosen) {
     preview = (
       <>

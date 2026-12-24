@@ -889,6 +889,7 @@
       "wider": "“仅我”指你，以及为你工作的智能体。其他人的智能体在这里以 {{user}} 的身份运行，可以读取你的文件。",
       "phoneWho": "{{who}}可以使用",
       "signedOut": "在应用中登录 {{server}}，即可查看谁可以使用这台 {{device}}。",
+      "phonesSignedOut": "在应用中登录 {{server}}，即可查看这台 {{device}} 上的手机。",
       "unreachable": "无法连接 {{server}}。请检查网络后重试。",
       "placeHere": "在这台 {{device}} 上",
       "placeCloud": "agentes.chat Cloud",
@@ -946,7 +947,8 @@
       "failedTitle": "账号未添加",
       "failedExpired": "登录超时了，请重试。",
       "failedLogin": "登录没有完成，请重试。",
-      "failedError": "暂时无法开始登录，请重试。"
+      "failedError": "暂时无法开始登录，请重试。",
+      "loadFailed": "账号未能加载。"
     },
     "updates": {
       "title": "更新",
@@ -1045,6 +1047,7 @@
       "brainMaxDesc": "每个工作区中保持打开的对话数量。越多回复越快，但会占用更多内存。",
       "brainIdle": "空闲对话关闭时间",
       "mixed": "各工作区不一致：{{values}}。在这里更改会应用到所有工作区。",
+      "loadFailed": "这些限制未能加载。",
       "folder": "智能体文件夹",
       "folderDesc": "每个工作区一个文件夹，其中每个智能体各有一个文件夹。"
     }
@@ -1242,7 +1245,6 @@
   "menu": {
     "about": "关于 agentes.chat",
     "updates": "检查更新",
-    "prefs": "应用偏好设置",
     "orgSettings": "工作区设置",
     "services": "服务",
     "hide": "隐藏 agentes.chat",
@@ -1289,6 +1291,7 @@
     "helpCenter": "帮助中心",
     "sendFeedback": "发送反馈",
     "whatsNew": "新功能",
-    "downloaded": "下载完成"
+    "downloaded": "下载完成",
+    "downloadFailed": "下载失败"
   }
 }

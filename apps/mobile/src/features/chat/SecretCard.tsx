@@ -296,6 +296,7 @@ export function SecretCard({ request }: { request: SecretRequest }) {
                 <TextField
                   bare
                   secret
+                  lines={r.target.kind !== "site" && !r.site}
                   invalid={Boolean(error)}
                   value={value}
                   onChangeText={(v) => {

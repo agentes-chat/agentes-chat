@@ -175,8 +175,8 @@ export function ProxyScreen({ machineId }: { machineId: string | null }) {
                 disabled={busy}
                 onPress={() =>
                   confirmAction({
-                    title: t("devices.removeTitle", { name: own.label }),
-                    text: t("agentProxy.removeText"),
+                    title: t("agentProxy.removeAsk.title"),
+                    text: t("agentProxy.removeAsk.text"),
                     action: t("agentProxy.remove"),
                     onConfirm: () => {
                       setTest(null);

@@ -25,10 +25,12 @@ export const BUDGET = {
    */
   startCss: 120,
   /**
-   * Any one script of the app, a page's or a library's (not the diagram frame's own files). The biggest is the
-   * conversation's page.
+   * Any one script of the app, a page's or a library's (not the diagram frame's own files). The biggest is what the
+   * app's pages share (238: the notifications of agents' own email, and its addresses shown with no unseen character,
+   * ADR 0333; its pages load on their own; 239: a routine that waits for its agent's AI and not for the computer, a few
+   * lines on code that already filled 238).
    */
-  chunk: 237,
+  chunk: 239,
   /**
    * One language's words (loaded with the app, the person's language only; 365: the widgets' six kinds, ADR 0135; 366:
    * an AI account its provider put on hold, a state of its own, and product analytics' note and switch, ADR 0274; 367:
@@ -52,9 +54,11 @@ export const BUDGET = {
    * 0298; 396: a GIF that is gone, stickers with no agents yet, an account sign-in's refusal that says why, and what an
    * agent does in that meeting and who was there, ADR 0298; 398: people brought into a direct call as its guests, what
    * marks them and what they are refused, and how fast an agent speaks in calls, ADR 0298, and a computer where agents
-   * can't run anything, its line, its page's notice and what to do, ADR 0096.
+   * can't run anything, its line, its page's notice and what to do, ADR 0096; 400: the agents' own email, its page,
+   * settings, notices and a domain's records with each way they can fail, ADR 0333; 401: what an app's connection, a
+   * long read and a file say when they stop, four sentences on words that already filled 400.
    */
-  locale: 398,
+  locale: 401,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

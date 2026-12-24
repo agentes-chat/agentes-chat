@@ -1,4 +1,4 @@
-import { ApiError, type CallRecapCard, type CallRecordingCard, type CallView, type Message } from "@agenteschat/client";
+import type { CallRecapCard, CallRecordingCard, CallView, Message } from "@agenteschat/client";
 import { CALL_AUDIO_KEY } from "@agenteschat/client/lib/call-audio";
 import { RECORD_CONFIRMED_KEY } from "@agenteschat/client/lib/call-store";
 import {
@@ -1032,6 +1032,18 @@ export const RecapFailed: StoryObj = screen(ENG, {
   },
 });
 
+/** No agent of the call had an AI to write it with: it says so, with one to connect and the transcript. */
+export const RecapNoAi: StoryObj = screen(ENG, {
+  state: (s) => {
+    withRecap("failed")(s);
+    const card = s.messages.find((m) => m.id === "m-recap")?.meta?.callRecap as CallRecapCard | undefined;
+    const ai = { agentId: ADA_ID, code: "no_ai", reason: "no_key" };
+    if (card) Object.assign(card, { actionItems: [], decisions: [], sections: [], ai });
+    s.aiStatus = { any: true, agents: [{ agentId: ADA_ID, state: "no_ai" }] };
+    return s;
+  },
+});
+
 /** Tasks made: each item names its task. */
 export const RecapTasksMade: StoryObj = screen(ENG, { state: withRecap("tasks_made"), play: recapShown });
 
@@ -1109,19 +1121,6 @@ export const AgentVoice: StoryObj = screen(`/org/${ORG_ID}/agents/${ADA_ID}?tab=
     const ada = s.agents.find((a) => a.id === ADA_ID);
     if (ada) ada.voiceId = "v-warm";
     return s;
-  },
-});
-
-/** The voices didn't load: the reason and Try again where they would be. */
-export const AgentVoiceFailed: StoryObj = screen(`/org/${ORG_ID}/agents/${ADA_ID}?tab=settings&sec=calls`, {
-  state: (s) => {
-    s.voiceCalls = fakeVoiceCalls();
-    return s;
-  },
-  prepare: (api) => {
-    api.calls.voices = async () => {
-      throw new ApiError(500, "internal", "Server fallback");
-    };
   },
 });
 

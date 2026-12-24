@@ -280,7 +280,7 @@ export function AuthPage({
   // The e-mail's Continue carries "Último usado" too, on the first step, as the providers' buttons do.
   const emailWasLast = step === "email" && lastSignIn() === "email";
   // Where this sign-in leads, in place of the general line, read from the address alone: only what the page before
-  // already showed (an invitation's workspace, by its token; the ready email's Connect your AI or Create an agent).
+  // already showed (an invitation's workspace, by its token; the ready email's Connect an AI or Create an agent).
   const goal = signInFor(redirect);
   const invite = goal && "invite" in goal ? goal.invite : "";
   const invitation = useQuery({ ...invitationQuery(api, invite), enabled: invite !== "" });

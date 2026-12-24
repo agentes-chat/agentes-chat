@@ -30,7 +30,7 @@ import {
 } from "@/components/AccessLevels";
 import { AppStoreLink } from "@/components/app-store-context";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
-import { LoadingLine } from "@/components/Loading";
+import { ErrorState, LoadingLine } from "@/components/Loading";
 import { PersonalOf } from "@/components/OwnerScope";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -60,6 +60,7 @@ export function AccessTab() {
   const { t } = useTranslation();
   const { org, me } = useOrg();
   const { agent, g, viewer, draft, setLevel, can, changeOf, resources: every, accessState } = useAgentEdit();
+  const access = useAgentAccess(org.id, agent.id);
   // Every built-in area, the skills' own with them: the Skills tab has what the agent knows, not its access.
   const resources = every;
   // Other people's personal connections this agent holds, for who may take them off (`seesOthersOnAgent`).
@@ -238,7 +239,7 @@ export function AccessTab() {
             </Card>
           ) : accessState === "unavailable" ? (
             <Card className="agp-card">
-              <span className="muted">{t("access.unavailable")}</span>
+              <ErrorState error={access.error} onRetry={() => void access.refetch()} />
             </Card>
           ) : (
             <>

@@ -16,7 +16,7 @@ import { SITE_NOTIFY_PREF } from "../../control/notify";
 import { useLocalServer, usePending, usePref } from "../../hooks";
 import { autoLocale, LOCALE_PREF, locales, switchDesktopLocale } from "../../i18n/runtime";
 import { hintFor } from "../../ui/settings";
-import { useToast } from "../../ui/Toast";
+import { useFailed, useToast } from "../../ui/Toast";
 import { Advanced } from "./Advanced";
 import { ReachChooser, ReachRows, useReach } from "./fixes";
 import { Servers } from "./Servers";
@@ -284,6 +284,7 @@ export function AppSettings({ ctx }: { ctx: SettingsContext }) {
 function HereChoices() {
   const { t } = useTranslation();
   const host = useHost();
+  const failed = useFailed();
   const toast = useToast();
   const local = useLocalServer();
   const reach = useReach();
@@ -353,7 +354,7 @@ function HereChoices() {
           <Button
             size="sm"
             disabled={!running}
-            onClick={() => void host.openExternal(`${local.publicUrl ?? local.url ?? ""}/?open=jev`).catch(() => {})}
+            onClick={() => void host.openExternal(`${local.publicUrl ?? local.url ?? ""}/?open=jev`).catch(failed)}
           >
             {t("desktop.servers.open")}
           </Button>

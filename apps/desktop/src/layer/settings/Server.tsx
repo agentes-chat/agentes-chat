@@ -42,7 +42,7 @@ import { useLocalServer, useNoPassword, usePending } from "../../hooks";
 import { useThisComputerShape } from "../../ui/bits";
 import { CopyDetails } from "../../ui/here";
 import { PageHead } from "../../ui/settings";
-import { useToast } from "../../ui/Toast";
+import { useFailed, useToast } from "../../ui/Toast";
 import { backupsFolder, clock, elapsedClock, folderLabel, logsFolder, nightAt, shortPath } from "../../ui/time";
 import { essentialLine, FixButton, type FixContext, ReachChooser, ReachRows, useReach } from "./fixes";
 import type { SettingsContext } from "./Settings";
@@ -117,6 +117,7 @@ const HEALTH_LINE = {
 function Running({ local, ctx }: { local: LocalServerStatus; ctx: SettingsContext }) {
   const { t, i18n } = useTranslation();
   const host = useHost();
+  const failed = useFailed();
   const toast = useToast();
   const reach = useReach();
   const [busy, run] = usePending<"restart" | "stop" | "start" | "backup" | "restore">();
@@ -230,7 +231,7 @@ function Running({ local, ctx }: { local: LocalServerStatus; ctx: SettingsContex
     failing: (
       <>
         {/* Why it didn't start is in its logs. */}
-        <Button size="sm" icon="drive" onClick={() => void host.revealFolder(logsFolder(local.dir)).catch(() => {})}>
+        <Button size="sm" icon="drive" onClick={() => void host.revealFolder(logsFolder(local.dir)).catch(failed)}>
           {t("desktop.server.showLogs")}
         </Button>
         {start}
@@ -650,6 +651,7 @@ function SignInProblemLine({ signIn }: { signIn: ShownSignIn }) {
 function PhonePanel({ signIn, tailscale }: { signIn: ShownSignIn; tailscale: boolean }) {
   const { t } = useTranslation();
   const host = useHost();
+  const failed = useFailed();
   const now = useSecond(signIn.link !== null);
   const stores = phoneStores(false);
   const left = elapsedClock(signIn.endsAt - now);
@@ -677,7 +679,7 @@ function PhonePanel({ signIn, tailscale }: { signIn: ShownSignIn; tailscale: boo
                 </Button>
               )}
               {stores.map((s) => (
-                <Button key={s.id} size="sm" onClick={() => void host.openExternal(s.href).catch(() => {})}>
+                <Button key={s.id} size="sm" onClick={() => void host.openExternal(s.href).catch(failed)}>
                   <ProviderLogo id={s.mark} size="xs" />
                   {t(s.mark === "apple" ? "desktop.settings.server.appStore" : "desktop.settings.server.googlePlay")}
                 </Button>
@@ -798,6 +800,7 @@ function TeamPanel({
 }) {
   const { t } = useTranslation();
   const host = useHost();
+  const failed = useFailed();
   return (
     <>
       <SettingRow
@@ -812,7 +815,7 @@ function TeamPanel({
       </SettingRow>
       {tailscale && (
         <SettingRow title={t("desktop.settings.server.teamShare")} status={t("desktop.settings.server.teamShareSub")}>
-          <Button size="sm" icon="external" onClick={() => void host.openTailscale("admin").catch(() => {})}>
+          <Button size="sm" icon="external" onClick={() => void host.openTailscale("admin").catch(failed)}>
             {t("desktop.settings.server.share")}
           </Button>
         </SettingRow>
@@ -843,6 +846,7 @@ function Backups({
 }) {
   const { t, i18n } = useTranslation();
   const host = useHost();
+  const failed = useFailed();
   const toast = useToast();
   const { backups } = local;
   const lastBackup = backups.files[0];
@@ -907,7 +911,7 @@ function Backups({
           </MenuItem>
           <MenuItem
             icon="drive"
-            onSelect={() => void host.revealFolder(lastBackup ? backupsFolder(local.dir) : local.dir).catch(() => {})}
+            onSelect={() => void host.revealFolder(lastBackup ? backupsFolder(local.dir) : local.dir).catch(failed)}
           >
             {host.platform === "mac" ? t("desktop.server.reveal") : t("desktop.server.revealFiles")}
           </MenuItem>

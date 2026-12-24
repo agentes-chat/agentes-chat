@@ -502,7 +502,7 @@ function AtTheLimit({ hub }: { hub: AiHub }) {
     <Card aria-labelledby="ai-limit">
       <CardHeader id="ai-limit" title={t("aiFlow.limit.title")} />
       <SettingRows>
-        {hub.order.length > 0 && <SettingRow title={t("aiHub.order.title")} onOpen={() => setOrdering(true)} />}
+        {hasOrder(hub.order) && <SettingRow title={t("aiHub.order.title")} onOpen={() => setOrdering(true)} />}
         <SettingRow
           title={label}
           hint={{ name: t("common.about", { label }), text: t("aiHub.order.fallbackHint") }}
@@ -1049,17 +1049,15 @@ function OrderDialog({ hub, onClose }: { hub: AiHub; onClose: () => void }) {
       open
       onOpenChange={(o) => !o && onClose()}
       title={t("aiHub.order.title")}
-      description={t(hasOrder(groups) ? "aiHub.order.sub" : "aiHub.order.none")}
+      description={t("aiHub.order.sub")}
       closeLabel={t("common.close")}
       className="aa-order"
     >
-      {hasOrder(groups) && (
-        <div className="ac-dialog__body">
-          {groups.map((g) => (
-            <OrderGroup key={`${g.machineId}:${g.kind}`} group={g} computer={several} />
-          ))}
-        </div>
-      )}
+      <div className="ac-dialog__body">
+        {groups.map((g) => (
+          <OrderGroup key={`${g.machineId}:${g.kind}`} group={g} computer={several} />
+        ))}
+      </div>
     </Dialog>
   );
 }

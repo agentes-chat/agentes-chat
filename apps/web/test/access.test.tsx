@@ -266,7 +266,7 @@ describe("Configurações → Agentes e acesso: the agents, each with the apps i
     await pick("GitHub", "Ler e escrever");
     await settle(6);
     expect(lastSaved(state).connectors["conn-gh"]).toBe(true);
-    expect(dialog().getByText("Pede aprovação: Fazer merge de um PR")).toBeTruthy();
+    expect(dialog().getByText("Pede aprovação: Fazer merge de um PR").closest("[hidden]")).toBeNull();
     await pick("Linear", "Ler e escrever");
     await settle(6);
     const toast = screen().getByText("Ada agora lê e escreve em GitHub.").closest(".ac-toast") as HTMLElement;

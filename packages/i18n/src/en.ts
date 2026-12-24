@@ -774,7 +774,7 @@ export const en = {
       ownerLead: "You set up agentes.chat on this {{device}}. Sign in here, then create a new password.",
       notOwner: "Not the account of whoever set it up? Ask an owner of your workspace for a new-password link.",
       title: "This server doesn't send email.",
-      lead: "Ask an owner of your workspace for a new-password link. They make it in People, and it works for 1 hour.",
+      lead: "Ask an owner of your workspace for a new-password link. They make it in Members, and it works for 1 hour.",
       back: "Back to the password",
     },
     reset: {
@@ -1024,6 +1024,7 @@ export const en = {
         skipText: "Without an AI, {{name}} doesn't answer or make the first delivery.",
         skipGo: "Continue without AI",
         connectNow: "Connect now",
+        later: "Connect later",
       },
       account: "Your account",
       /**
@@ -3297,6 +3298,7 @@ export const en = {
       /** For who can't create one. */
       emptyViewerTitle: "See who looks after what",
       emptyViewer: "Whoever manages the agents creates departments, and they show up here.",
+      none: "None",
     },
     /** Responde a (ADR 0148 addendum): who an agent reports to. It grants nothing. */
     reportsTo: {
@@ -3330,6 +3332,7 @@ export const en = {
       read: "Read",
       /** Opens the requests waiting for me in the inbox. */
       see: "See",
+      quiet: "No agent has written here since then.",
     },
     boot: "Opening your workspace",
     busy: { thinking: "working", writing: "writing" },
@@ -3850,7 +3853,7 @@ export const en = {
     /** The row where it has none for anyone: the workspace has no computer of its own. */
     computerNoHome: "No computer yet. There will be one when this workspace has a computer of its own.",
     /** The same row on a self-hosted server: this server made the agents' computer gives it one. `guide`: the setup guide. */
-    computerNoHomeServer: "No browser yet. To add one, set up <guide>this server as the agents' computer</guide>.",
+    computerNoHomeServer: "No computer yet. To add one, set up <guide>this server as the agents' computer</guide>.",
     addComputer: "Add a computer",
     /** Its "Computador" row where the workspace's computer runs every agent as one OS user: the place is a folder. */
     computerOneUser:
@@ -4071,7 +4074,7 @@ export const en = {
       revoke_invitation: "Cancel the invitation of <b>{{email}}</b>",
       resend_invitation: "Send the invitation to <b>{{email}}</b> again",
       decide_join_request_approve: "Let <b>{{email}}</b> into the workspace",
-      decide_join_request_deny: "Turn down the request of <b>{{email}}</b> to join",
+      decide_join_request_deny: "Refuse the request of <b>{{email}}</b> to join",
       stop_work: "Stop what <b>{{agent}}</b> is doing",
       continue_work: "Let <b>{{agent}}</b> go on",
       update_workspace: "Change the workspace <b>{{name}}</b>",
@@ -4162,6 +4165,19 @@ export const en = {
       set_email_domain_use: "Put the agents' email addresses on <b>{{name}}</b>",
       set_email_domain_stop: "Take the agents' email addresses off <b>{{name}}</b>",
       set_email_domain_remove: "Remove the domain <b>{{name}}</b> and delete its inboxes for good",
+      /** {{agents}}, {{list}}: names or addresses in a row. `_listed`: the agent's saved list, unchanged. */
+      set_agent_email_on: "Turn on the email of <b>{{agent}}</b>",
+      set_agent_email_off: "Turn off the email of <b>{{agent}}</b>",
+      set_agent_email_anyone: "Let anyone write to <b>{{agent}}</b> by email",
+      set_agent_email_team: "Let only the team write to <b>{{agent}}</b> by email",
+      set_agent_email_list: "Let only <b>{{list}}</b> write to <b>{{agent}}</b> by email",
+      set_agent_email_listed: "Let only who is on its list write to <b>{{agent}}</b> by email",
+      set_workspace_email_all_on: "Turn on every agent's email",
+      set_workspace_email_all_off: "Turn off every agent's email",
+      set_workspace_email_some_on: "Turn on the email of <b>{{agents}}</b>",
+      set_workspace_email_some_off: "Turn off the email of <b>{{agents}}</b>",
+      set_workspace_email_new_on: "Give new agents an email address that is on",
+      set_workspace_email_new_off: "Leave new agents' email off",
       computer_rename: "Rename the computer <b>{{name}}</b>",
       computer_pause: "Pause the computer <b>{{name}}</b>",
       computer_resume: "Resume the computer <b>{{name}}</b>",
@@ -4575,6 +4591,7 @@ export const en = {
       /** After the email of one's own account made for all agents: how many other agents think with it. */
       moreAgents_one: "and {{count}} more agent",
       moreAgents_other: "and {{count}} more agents",
+      plenty: "Plenty left",
     },
     /** Connect opened from an agent's conversation (ADR 0160, addendum): what is already connected, to pick from. */
     chat: {
@@ -4886,6 +4903,279 @@ export const en = {
     actsAlone: "Agents act without asking you first. Change it in Settings › General.",
     actsAloneAgent: "{{name}} acts without asking you first. Change it in Settings › General.",
     actsAloneOwn: "{{name}} acts without asking you first. Change it on the agent's page.",
+  },
+  /** Agents' own email (ADR 0333). {{name}}: the agent, {{org}}: the workspace, {{address}}: the agent's own address. */
+  agentEmail: {
+    copy: "Copy address",
+    copied: "Address copied",
+    settings: "Email settings",
+    search: "Search email",
+    /** The three views' name to a screen reader. */
+    show: "Show",
+    filter: { all: "All", waiting: "Waiting", held: "Held back" },
+    empty: {
+      title: "No email yet",
+      text: "Anyone can write to {{name}} at {{address}}.",
+      /** The same while only the workspace's people, or only who is on a list, can write. */
+      textTeam: "People in {{org}} can write to {{name}} at {{address}}.",
+      textList: "Who you listed can write to {{name}} at {{address}}.",
+      waiting: "Nothing is waiting for approval",
+      held: "Nothing is held back",
+      heldText: "Suspicious email waits here, and {{name}} never reads it.",
+    },
+    /** Only who is on a list can write, and the list is empty. */
+    nobody: "Nobody can write to {{name}} until you list someone.",
+    off: {
+      title: "{{name}}'s email is off",
+      text: "Turn it on so people and services can write to {{address}}.",
+      /** Before it ever had an address. */
+      textNew: "Turn it on so people and services can write to {{name}}.",
+      turnOn: "Turn on email",
+    },
+    creating: {
+      title: "Setting up {{name}}'s address",
+      text: "This can take a while when many agents get one at once.",
+    },
+    failed: { title: "{{name}}'s address isn't ready yet", text: "We keep trying. You can also try now." },
+    /** A conversation's state in the list, beside its subject. `waitingYou`: the person reading decides what waits. */
+    waitingYou: "Waiting for you",
+    notAnswered: "Not answered",
+    notDelivered: "Not delivered",
+    runFailed: "Something went wrong while {{name}} was answering.",
+    ask: "Ask {{name}} about this",
+    /** What the message to the agent starts with. {{address}}: who the emails are with, {{date}}: the last one's. */
+    askDraft: "About the emails with {{address}} ({{date}}): ",
+    waits: "{{name}} needs your answer to go on.",
+    /** The same to who may not decide it. */
+    waitsOther: "{{name}} is waiting for an approval to go on.",
+    seeRequest: "See the request",
+    /** The notification that the workspace's agents can't send, by why. */
+    pausedNotice: {
+      bounce: "Agents can't send email for now: too many of their emails came back",
+      complaint: "Agents can't send email for now: people marked their emails as spam",
+    },
+    /** The notification about the workspace's own domain for its agents' email. {{name}}: the domain. */
+    domainNotice: {
+      broken: "{{name}} stopped working, so your agents' email waits",
+      givenUp: "The records of {{name}} were gone for 30 days, so your agents left it",
+    },
+    /** Its state in a word or two, on the agent's overview, where its address stands while it works. */
+    state: { off: "Off", creating: "Setting up", failed: "Not ready yet" },
+    /** Why an email was held back, and why one got no answer. */
+    reason: {
+      phishing: "Looks like phishing",
+      orders: "Tries to give the agent orders",
+      virus: "Has a virus",
+      file: "Has a risky file",
+      sender: "We couldn't confirm who sent it",
+      unchecked: "We couldn't check it for safety",
+      /** The mail service keeps a list of who may write to this address. */
+      allowlist: "Not on the list of allowed senders",
+      unsafe: "Looks unsafe",
+      automatic: "Automatic email",
+      team: "Only your team can write to {{name}}",
+      list: "Not on {{name}}'s list",
+      /** Not allowed when it came, and since then anyone can write. */
+      notAllowed: "Not allowed to write to {{name}} then",
+      archived: "{{name}} was archived",
+      workspace: "{{name}}'s work was paused",
+      audience: "{{name}} only talks to some people",
+      limit: "Too many emails from outside that day",
+      sending: "Sending was paused",
+      undeliverable: "Answers to this address keep coming back",
+      senderLeft: "The sender left {{org}}",
+      noApproval: "Nobody approved the answer in time",
+      notSent: "The approved answer couldn't be sent",
+    },
+    /** On the email itself, {{reason}} from `reason`. */
+    heldBack: "Held back. {{reason}}. {{name}} never reads it.",
+    unanswered: "Not answered. {{reason}}.",
+    back: "All email",
+    /** Over a very long conversation: only its newest emails are shown. */
+    earlier: "Earlier emails aren't shown.",
+    /** Under a sender's name: who the email went to. {{people}}: their addresses. */
+    to: "to {{people}}",
+    cc: "cc {{people}}",
+    /** Under an email the agent sent: who let it out. The last two went with nobody's approval. */
+    approvedBy: "Approved by {{person}}",
+    approvedByGone: "Approved by someone who left",
+    answeredItself: "Answered by itself",
+    sentItself: "Sent by itself",
+    /** Under an email the agent sent: what became of it. */
+    sent: {
+      sending: "Sending",
+      bounced: "Bounced. The address doesn't accept email.",
+      cameBack: "Bounced. The address couldn't take it this time.",
+      spam: "Marked as spam by the person who got it.",
+      failed: "This email wasn't sent.",
+      addressGone: "Not sent. The address it was leaving from was removed.",
+      off: "Not sent. The agent's email was off by then.",
+      archived: "Not sent. The agent was archived by then.",
+      workspacePaused: "Not sent. Work in the workspace was paused.",
+      sendingPaused: "Not sent. The workspace's sending was paused.",
+      expired: "Not sent. It couldn't leave within 24 hours.",
+      secret: "Not sent. It had a password or a sign-in code in it.",
+      /** Two automatic senders that answer each other. */
+      loop: "Not sent. It could start an endless exchange with another machine.",
+      redirect: "Not sent. The sender wanted the answer at another address.",
+      gone: "Not sent. The email it answers is gone.",
+      refused: "Not sent. This address refused email before.",
+      canceled: "Not sent. It was canceled first.",
+      service: "Not sent. The mail service gave up on it.",
+    },
+    notice: {
+      plan: "{{name}} can't answer people outside the team. The AI plan it uses only answers some people.",
+      changePlan: "Change the AI plan",
+      workspacePaused: "{{name}}'s work is paused, so it can't answer email.",
+    },
+    /** How the workspace's email fares. {{rate}}, {{limit}}: percentages, as "4.3%". */
+    health: {
+      bouncing: "Many of {{org}}'s emails are bouncing.",
+      bouncingText:
+        "{{rate}} bounced in the last 7 days. If more do, sending pauses for the whole workspace. Check the addresses your agents write to.",
+      spam: "People are marking {{org}}'s emails as spam.",
+      spamText: "{{rate}} did in the last 7 days. If more do, sending pauses for the whole workspace.",
+      /** {{when}}: a weekday and a time, "Friday 9:00 PM". */
+      paused: "Agents can't send email until {{when}}.",
+      pausedOpen: "Agents can't send email for now.",
+      pausedBounce:
+        "{{rate}} of {{org}}'s emails bounced in the last 2 days, and the limit is {{limit}}. Agents still receive email as usual.",
+      pausedSpam:
+        "{{rate}} of the people who got {{org}}'s emails marked them as spam, and the limit is {{limit}}. Agents still receive email as usual.",
+    },
+    /** The agent's email settings, in a dialog. */
+    dialog: {
+      title: "{{name}}'s email",
+      address: "Email address",
+      who: "Who can write to it",
+      anyone: "Anyone",
+      team: "People in {{org}}",
+      list: "Only who I list",
+      listLabel: "Who is on the list",
+      whoHelp: "Spam and suspicious email are held back before {{name}} reads them.",
+      /** What it does by itself, after how much it asks before acting (`approvalsLevel`). */
+      asks: {
+        risky: "Answers whoever wrote to it by itself. Asks you before writing to someone new.",
+        never:
+          "Writes to anyone without asking. When a stranger's email starts the work, it asks you before anything but the answer.",
+        always: "Asks you before every email.",
+      },
+      strangers: "Answers to strangers can use what is in {{name}}'s instructions and {{org}}'s description.",
+      done: "Done",
+    },
+    /** After the agent's @ changed. */
+    addressStays: "{{name}}'s email address stays {{address}}.",
+    /** Settings, Workspace, Email. */
+    workspace: {
+      domain: "Domain",
+      ready: "Ready",
+      included: "Works right away, nothing to set up",
+      oldStill: "Old addresses here still receive",
+      agents: "Agents",
+      newAgents: "New agents get an address",
+      settingUp: "Setting up its address",
+      notReady: "Its address isn't ready yet",
+      allOff: {
+        title: "Turn off email for all agents?",
+        text: "New email won't reach them. Their addresses stay reserved.",
+        confirm: "Turn off",
+      },
+    },
+    /** The workspace's own domain for its agents' addresses. {{domain}}: it, {{zone}}: where its records are managed. */
+    domain: {
+      use: "Use your own domain",
+      field: "Domain",
+      /** Under the field: what an agent's address becomes. */
+      becomes: "{{name}} becomes {{address}}",
+      subdomain: "Use a subdomain, like {{example}}. The email you already have doesn't change.",
+      useSuggestion: "Use {{domain}}",
+      /** The domain's line in the list, by its state. */
+      line: {
+        making: "Getting its records",
+        found: "{{found}} of {{total}} records found",
+        conflict: "Another mail server still gets its email",
+        unused: "Ready, and no agent is on it",
+        moving_one: "Moving {{count}} agent",
+        moving_other: "Moving {{count}} agents",
+        used: "Used for new addresses",
+        broken: "A record is missing, so agents can't send from it",
+        lost: "It stopped working and has to be added again",
+        expired: "Its records weren't found in time",
+        letGo: "Its records were gone for 30 days, so agents left it",
+      },
+      waiting: "Waiting",
+      attention: "Needs you",
+      records: {
+        title: "Add these records for {{domain}}",
+        text: "Paste them where you manage {{zone}}. We keep checking, so you can close this.",
+        /** In place of those two while the only thing left is another MX record, whose email comes before the agents'. */
+        conflictTitle: "Remove the other MX record of {{domain}}",
+        conflictText:
+          "While it is there, this domain's email doesn't reach your agents. Remove it where you manage {{zone}}. We keep checking, so you can close this.",
+        makingTitle: "Getting the records for {{domain}}",
+        makingText: "This takes about a minute. You can close this.",
+        brokenTitle: "{{domain}} stopped working",
+        brokenText:
+          "Put back what is missing where you manage {{zone}}, and agents can send from it again. They still receive email.",
+        /** When the record that brings its email in is the one to fix. */
+        brokenReceiveText:
+          "Fix this where you manage {{zone}}. Until then new email to this domain doesn't arrive, and agents can't send from it.",
+        type: "Type",
+        name: "Name",
+        value: "Value",
+        priority: "Priority {{number}}",
+        found: "Found",
+        waiting: "Waiting",
+        missing: "Missing",
+        optional: "Optional",
+        copyName: "Copy the name {{name}}",
+        copyValue: "Copy the value of {{name}}",
+        copyAll: "Copy all",
+        copied: "Copied",
+        check: "Check now",
+        /** Under the record that proves the domain is the workspace's. */
+        proof: "Someone else asked for this domain too. This record shows it's yours.",
+        /** Another mail server gets the domain's email. {{server}}: its name. */
+        conflict: "{{server}} gets this domain's email first. Remove its MX record.",
+        /** A record that says the domain takes no email at all. */
+        refuses: "An MX record says this domain takes no email. Remove it.",
+      },
+      ready: {
+        title: "{{domain}} is ready",
+        text: "Move your agents to it? Their old addresses keep receiving.",
+        later: "Not now",
+        move: "Move your agents",
+      },
+      used: {
+        text: "Your agents write from @{{domain}}. Their old addresses keep receiving.",
+        moving_one: "{{count}} agent is on its way to @{{domain}}. You can close this.",
+        moving_other: "{{count}} agents are on their way to @{{domain}}. You can close this.",
+        stop: "Stop using it",
+        stopped: "Your agents are going back to {{domain}}",
+      },
+      lost: {
+        title: "{{domain}} stopped working",
+        text: "No record brings it back. Remove it and add it again to get new records. The email in its inboxes is deleted, and what you see here stays.",
+        again: "Remove and add again",
+      },
+      expired: {
+        title: "{{domain}} wasn't finished",
+        text: "Its records weren't all found in 3 days, so we stopped checking. Start again to get new ones.",
+        letGoTitle: "We let {{domain}} go",
+        letGoText:
+          "Its records were gone for 30 days. Your agents write from {{home}} again. Start again to get new records.",
+        again: "Start again",
+      },
+      remove: "Remove domain",
+      removeTitle: "Remove {{domain}}?",
+      removeText:
+        "Your agents go back to {{home}}, and the domain's inboxes are deleted with the email in them. What you see here stays.",
+      /** One no agent is on now. */
+      removeIdle: "Any inbox it has is deleted with the email in it. What you see here stays.",
+      /** One whose records were never all there. */
+      removeUnused: "To use it later, you add it again with new records.",
+      removed: "{{domain}} was removed",
+    },
   },
   /** Agent settings: what it may start that nobody asked for directly, and which agents it may call (ADR 0131). */
   brakes: {
@@ -5298,7 +5588,7 @@ export const en = {
       changed_revoke_invitation: "Canceled the invitation of <b>{{email}}</b>",
       changed_resend_invitation: "Sent the invitation to <b>{{email}}</b> again",
       changed_decide_join_request_approve: "Let <b>{{email}}</b> into the workspace",
-      changed_decide_join_request_deny: "Turned down the request of <b>{{email}}</b> to join",
+      changed_decide_join_request_deny: "Refused the request of <b>{{email}}</b> to join",
       changed_stop_work: "Stopped what <b>{{agent}}</b> was doing",
       changed_continue_work: "Let <b>{{agent}}</b> go on",
       changed_update_workspace: "Changed the workspace <b>{{name}}</b>",
@@ -5374,6 +5664,18 @@ export const en = {
       changed_set_email_domain_use: "Put the agents' email addresses on <b>{{name}}</b>",
       changed_set_email_domain_stop: "Took the agents' email addresses off <b>{{name}}</b>",
       changed_set_email_domain_remove: "Removed the domain <b>{{name}}</b> and its inboxes",
+      changed_set_agent_email_on: "Turned on the email of <b>{{agent}}</b>",
+      changed_set_agent_email_off: "Turned off the email of <b>{{agent}}</b>",
+      changed_set_agent_email_anyone: "Let anyone write to <b>{{agent}}</b> by email",
+      changed_set_agent_email_team: "Let only the team write to <b>{{agent}}</b> by email",
+      changed_set_agent_email_list: "Let only <b>{{list}}</b> write to <b>{{agent}}</b> by email",
+      changed_set_agent_email_listed: "Let only who is on its list write to <b>{{agent}}</b> by email",
+      changed_set_workspace_email_all_on: "Turned on every agent's email",
+      changed_set_workspace_email_all_off: "Turned off every agent's email",
+      changed_set_workspace_email_some_on: "Turned on the email of <b>{{agents}}</b>",
+      changed_set_workspace_email_some_off: "Turned off the email of <b>{{agents}}</b>",
+      changed_set_workspace_email_new_on: "New agents get an email address that is on",
+      changed_set_workspace_email_new_off: "New agents' email starts off",
       changed_computer_rename: "Renamed the computer <b>{{name}}</b>",
       changed_computer_pause: "Paused the computer <b>{{name}}</b>",
       changed_computer_resume: "Resumed the computer <b>{{name}}</b>",
@@ -6098,6 +6400,8 @@ export const en = {
       editIn: "Edit it in {{source}}. Changes arrive here at the next sync.",
       /** A contact whose saved details don't open here (its key is gone): someone who manages it types them again. */
       unreadable: "This contact's details can't be read here. Whoever manages it can type them again and save.",
+      /** On a key, the person's own or the team's, when both have the same name: whose value agents get. */
+      ownFirst: "There is more than one {{name}}. When agents work for you, they use your personal key.",
       hidden: "Hidden",
       /** Next to a hidden key: the last characters it ends with. */
       endsIn: "ends in {{hint}}",
@@ -6147,7 +6451,6 @@ export const en = {
         use: "Can see and use",
         none: "No access",
       },
-      roleDetail: "Everyone with this role",
       roles: "Roles",
       peopleGroup: "People",
       add: "Add a role or a person",
@@ -6993,6 +7296,8 @@ export const en = {
       updates_one: "{{count}} update",
       updates_other: "{{count}} updates",
       review: "Review",
+      attention: "Needs your attention",
+      changed: "What changed",
     },
     readAll: "Mark all as read",
     /** Everything in the filter to Done, except what waits on the person. */
@@ -7169,7 +7474,7 @@ export const en = {
       usageLimitReached: "<b>{{name}}</b> reached their {{amount}} limit",
       usageLimitRequest: "<b>{{name}}</b> reached their {{amount}} limit and asks for more",
       usageLimitRaised: "<b>{{name}}</b> raised your limit for this month",
-      usageLimitRefused: "<b>{{name}}</b> turned down your request for more",
+      usageLimitRefused: "<b>{{name}}</b> refused your request for more",
     },
     /** Under a person's limit notice to who decides (ADR 0141): "64 requests this month, 80% with Zara. The Sales role's limit." */
     usageLimit: {
@@ -8045,6 +8350,7 @@ export const en = {
       access: "Apps",
       skills: "Skills",
       memory: "Memory",
+      email: "Email",
       files: "Files",
       usage: "Usage",
       activity: "Activity",
@@ -8436,6 +8742,9 @@ export const en = {
         /** The agent's CLI ended its turn with nothing in it (no answer, no step), even after being asked again. */
         cli_empty:
           "The {{brain}} program ended its turn without an answer. Ask again. If it keeps happening, update {{brain}} on the computer or choose another AI in the agent's settings.",
+        /** What the agent read (a file, a page, a command's output) didn't fit in its CLI, even in a fresh session. */
+        cli_full:
+          "What the agent read was too large for {{brain}}: a file, a page or a result. Ask again in parts, or say which part matters.",
         /**
          * The agent's CLI couldn't start its sandbox on its computer (bubblewrap refused), before the model was asked.
          * No "update the computer": on Cloud nobody in the workspace can.
@@ -9239,7 +9548,8 @@ export const en = {
       nameRequired: "Give the agent a name.",
       handleEmpty: "Choose an @ for the agent.",
       handleFormat: "Use 2 to 32 lowercase letters, numbers, hyphen or _, starting with a letter or number.",
-      handleTaken: "@{{handle}} already belongs to another agent or person. How about @{{suggestion}}?",
+      handleTaken:
+        "@{{handle}} already belongs to another agent or person. Archived and renamed agents keep their old @. How about @{{suggestion}}?",
       modelUnavailable: "Pick a model the workspace can use.",
     },
     /** The model step with nothing to think with yet: the agent is created all the same. */
@@ -9895,15 +10205,15 @@ export const en = {
       unverified: "Not verified",
       roleOf: "Roles for {{name}}",
       approve: "Approve",
-      deny: "Deny",
-      denyTitle: "Deny {{name}}'s request?",
+      deny: "Refuse",
+      denyTitle: "Refuse {{name}}'s request?",
       reason: "Tell them why",
       reasonHelp: "Optional. They'll read it in the email.",
       joined: "{{name}} is in.",
       invited: "Invitation sent to {{email}}.",
       copyTitle: "Send {{name}} this link",
       copyText: "This server doesn't send email. The link works for 7 days.",
-      denied: "Request denied.",
+      denied: "Request refused.",
       gone: "Someone already answered this request, or it expired.",
       empty: "Nobody is waiting.",
       note: "“{{note}}”",
@@ -10762,11 +11072,11 @@ export const en = {
       methodsLine: "Accepts {{methods}}.",
       groupBy: "Group calls by",
       groupByHelp:
-        "A field in each call's data, like conversation.id. Calls with the same value run one at a time, in order. Different values run side by side.",
+        "A field in each call's data, like conversation.id. Calls with the same value run one at a time, in order. Up to 3 different values run side by side, fewer when the computer takes fewer at once.",
       /** Under "Group calls by" when it is empty. */
       groupByOff: "Every call waits in one line, in order.",
       /** Under "Group calls by" when it is set: `path` is what was typed ("conversation.id"). */
-      groupByOn: "Calls with the same {{path}} run in order. Others run side by side.",
+      groupByOn: "Calls with the same {{path}} run in order. Up to 3 different values run side by side.",
       groupBySaved: "Grouping saved.",
       address: "Address",
       addressHelp:
@@ -11276,6 +11586,8 @@ export const en = {
         when_nonexistent: "That time doesn't exist in this time zone (daylight saving).",
         when_unreadable: "Couldn't tell when. Try “tomorrow at 9am”.",
       },
+      agent: "Agent",
+      target: "Where to deliver",
     },
     copyName: "{{name}} (copy)",
     state: {
@@ -11348,6 +11660,8 @@ export const en = {
       waiting: "Waiting for someone to answer",
       waitingApproval: "Waiting for your approval",
       waitingComputer: "Waiting for the computer",
+      /** The computer is on, but the agent's AI can't work there now (signed out, turned off or out of date). */
+      waitingAi: "Waiting: the agent's AI can't run on the computer",
       waitingPlan: "Waiting on the plan",
       waitingBudget: "Waiting for the budget to renew",
       reported: "Told what it found",
@@ -11362,6 +11676,8 @@ export const en = {
       previous_running: "Skipped: the previous one was still running",
       previous_waiting: "Skipped: the previous one was still waiting for someone",
       waiting_computer: "Skipped: waiting for the agent's computer",
+      /** The computer was on, but the agent's AI couldn't work there (signed out, turned off or out of date). */
+      waiting_ai: "Skipped: the agent's AI couldn't run on the computer",
       waiting_plan: "Skipped: waiting on the plan",
       waiting_budget: "Skipped: waiting for the budget to reset",
       superseded: "Gave way to the next run",
@@ -11870,7 +12186,7 @@ export const en = {
       machine_access_requested:
         "{{agent}} asked for the folder {{folder}} on {{computer}}. Waiting for the answer there.",
       machine_access_granted: "Allowed: {{agent}} can now use {{folder}} on {{computer}}",
-      machine_access_denied: "Declined: {{agent}} won't use {{folder}} on {{computer}}",
+      machine_access_denied: "Refused: {{agent}} won't use {{folder}} on {{computer}}",
       machine_access_expired: "The request for the folder {{folder}} on {{computer}} got no answer",
     },
     suggestion: {
@@ -12353,7 +12669,6 @@ export const en = {
     clear: "Clear {{name}}",
     search: "Search",
     searchPlaceholder: "Search…",
-    noResults: "Nothing by that name.",
     channels_one: "{{count}} channel",
     channels_other: "{{count}} channels",
     people_one: "{{count}} person or agent",
@@ -12614,7 +12929,6 @@ export const en = {
       addLocation: "Add location or link",
       addDescription: "Add description",
       participantsSearch: "Search people and agents",
-      participantsEmpty: "Nobody by that name.",
       callIn: "Call in a channel",
       noCall: "Remove the call",
       location: "Location or link",
@@ -12822,6 +13136,7 @@ export const en = {
     removeAgents_other: "{{names}} use this skill and lose access to it.",
     removeNone: "No agent uses this skill.",
     removeGone: "It leaves the workspace and this can't be undone.",
+    removeLeaves: "It leaves the workspace.",
     removed: "{{name}} removed.",
     agentTitle: "Skills",
     manage: "Manage skills",
@@ -13086,6 +13401,7 @@ export const en = {
     },
     limit: {
       title: "When an account hits its limit",
+      next: "Move on to the next account",
     },
     /** At an account's limit: its agents onto one with room. */
     pass_one: "Move {{count}} agent to {{name}}",
@@ -13098,6 +13414,7 @@ export const en = {
     eachOwner: "With this AI, each one answers only its own owner.",
     /** An agent's AI in the Agents tab, for a screen reader. */
     changeOf: "Change {{name}}'s AI, now {{ai}}",
+    spare: "Keep as backup",
   },
   /** "Contas" (IA e uso's first tab), an account's permissions, the order of use, and the one "Quem pensa" picker. */
   aiHub: {
@@ -13752,6 +14069,13 @@ export const en = {
    */
   voiceSetup: {
     title: "What turns voice into text",
+    /** Asked before Remove; `text` under each. */
+    remove: {
+      key: "Delete the saved key?",
+      address: "Delete this server's address?",
+      model: "Delete the voice model?",
+      text: "If nothing else here is on, agents can't hear voice messages.",
+    },
     /** The workspace's switch on Settings › Voice; the line under it follows the switch. */
     switch: {
       title: "Voice messages",
@@ -14682,6 +15006,10 @@ export const en = {
     useDefault: "Use the default",
     suggested: "Suggested colors",
     reset: "Back to the default color.",
+    sampleMention: "@Agent",
+    sampleLink: "A link",
+    save: "Save color",
+    saved: "Accent color updated.",
   },
   look: {
     previous: "Previous",
@@ -15813,6 +16141,7 @@ export const en = {
     downloadCsv: "Download CSV",
     downloadPdf: "Download PDF",
     downloadDocx: "Download DOCX",
+    downloading: "Downloading…",
     copyLink: "Copy link",
     linkCopied: "Link copied.",
     close: "Close",
@@ -16709,7 +17038,6 @@ export const en = {
       appStores: "App publishing",
     },
     emptyCategory: "No apps in this category yet",
-    soon: "Soon",
     connectName: "Connect {{name}}",
     reconnectName: "Reconnect {{name}}",
     addAccountName: "Add another {{name}} account",
@@ -18240,6 +18568,7 @@ export const en = {
     /** Under the name field of a server by address. */
     nameFromServer: "Comes from the server when left empty.",
     addAccountOf: "Add another {{name}} account",
+    forMe: "Only me",
   },
   connectFlow: {
     connectTitle: "Connect {{name}}",
@@ -18338,6 +18667,8 @@ export const en = {
       phone: {
         text: "{{name}} only connects through an app on a computer. Open agentes.chat on your computer to connect.",
         share: "Share",
+        copy: "Copy link",
+        copied: "Link copied.",
       },
     },
     serverSaid: "The server answered: {{detail}}",
@@ -18380,6 +18711,7 @@ export const en = {
       scopesHelp: "What every sign-in asks for, separated by spaces. Leave it empty for what the server lists.",
       save: "Save and continue",
       remove: "Remove",
+      removeAsk: { title: "Remove your OAuth app?", text: "Its client ID and secret are deleted." },
       removed: "Your app was removed.",
     },
     /**
@@ -19727,7 +20059,7 @@ export const en = {
       updateApp: "This app is too old to apply this card. Update it, or make the change in Settings.",
       /** `action_card.nobody_new`: an invite card whose addresses all belong to members or hold an invitation. */
       nobodyNew:
-        "Everyone on this card is already here or already invited. Dismiss it, or resend an invitation in People.",
+        "Everyone on this card is already here or already invited. Dismiss it, or resend an invitation on the Invitations page.",
     },
     agent: {
       ownerOrAdmin: "Only the agent's owner or an admin can do this.",
@@ -19831,8 +20163,10 @@ export const en = {
     save: "Save",
     test: "Test",
     remove: "Remove",
-    /** The question before removing it (its title is `devices.removeTitle`). */
-    removeText: "Agents stop using it, and its address and password are deleted.",
+    removeAsk: {
+      title: "Remove the proxy?",
+      text: "Its address and sign-in are deleted, and agents stop going out through it.",
+    },
     exit: "Agents come out at {{ip}}",
     exitIn: "Agents come out at {{ip}}, in {{country}}",
     failed: {
@@ -20637,7 +20971,7 @@ export const en = {
       title: "{{name}} wants to join {{org}}",
       list: "Asking to join",
       letJoin: "Let it join",
-      deny: "Deny",
+      deny: "Refuse",
       denied: "{{name}} won't join.",
     },
     empty: {
@@ -20708,7 +21042,7 @@ export const en = {
       waitingServer: "Waiting for the server…",
       waitingComputer: "Waiting for the computer…",
       expired: "This line expired.",
-      denied: "You denied that computer.",
+      denied: "You refused that computer.",
       again: "Make a new line",
       failed: "Couldn't make the line. Try again in a moment.",
       readScript: "Read the script first",
@@ -21860,14 +22194,15 @@ export const en = {
       import: "Import and export",
       billing: "Plan and billing",
       media: "GIFs and stickers",
+      email: "Email",
       voice: "Voice",
       integrations: "Integrations",
       apps: "AI apps",
       approvals: "Who approves for me",
       about: "About agentes.chat",
-      // General in a personal workspace's own words (ADR 0159).
+      // A personal workspace's names (ADR 0159): General and Members in their own words.
       generalPersonal: "About you",
-      /** The people page's name in every workspace: its settings entry, its title and every row that opens it. */
+      /** Members and invitations, in the short list once someone else is a member. */
       membersPersonal: "People",
     },
     /** A personal workspace's settings list ends with this row, which shows or hides every other section. */
@@ -21902,6 +22237,7 @@ export const en = {
       import: "Bring agents from another app or workspace, or take this one along.",
       billing: "The plan, card and invoices, on a page of ours outside the app.",
       media: "What can be sent in a conversation, and the agents' GIFs and stickers.",
+      email: "The agents' own email addresses.",
       voice: "Voice messages in conversations, and who turns voice into text.",
       integrations: "Apps that post in channels as themselves, like a support bot.",
       apps: "Ask the agents for tasks from Claude, Cursor and other apps.",
@@ -22264,6 +22600,7 @@ export const en = {
         jevLink: "Set up Jev",
       },
     },
+    removeTitle: "Delete {{label}}?",
   },
   /**
    * Switching a workspace between team and personal (ADR 0159 §4), and the question inviting asks in a personal one.
@@ -22632,9 +22969,9 @@ export const en = {
       other: "{{name}} reached their usage limit for this month",
       raised: "{{name}} raised your limit for this month. You can go on.",
       raisedOther: "{{name}} raised the limit for this month",
-      refused: "{{name}} turned down the request. The limit renews on {{date}}.",
+      refused: "{{name}} refused the request. The limit renews on {{date}}.",
     },
-    actions: { raise: "Raise to {{amount}} this month", refuse: "Decline", see: "See their usage" },
+    actions: { raise: "Raise to {{amount}} this month", refuse: "Refuse", see: "See their usage" },
   },
   /** Settings › AI and usage: what a plan's use was for, under an account's agents. */
   usage: {
@@ -22740,6 +23077,7 @@ export const en = {
       oldSub: "Usage from before the account was recorded",
       ofMonth: "{{percent}} of the month",
       shareLabel: "{{source}}: {{percent}} of the month",
+      sentence: "In {{month}}, {{name}} used {{tokens}} tokens: {{parts}}.",
     },
   },
   budget: {
@@ -23498,6 +23836,15 @@ export const en = {
         recordingVoice: "Recorded audio",
         writing: "Wrote",
       },
+    },
+    /** An agent reading web pages: the row that says it works, and the sites under it. */
+    webSites: {
+      reading_one: "reading {{count}} site",
+      reading_other: "reading {{count}} sites",
+      /** After the sites' names, for the ones not shown. */
+      more: "{{count}} more",
+      /** What a screen reader calls the list. */
+      label: "Sites it looked at",
     },
     activity: {
       schedulingReminder: "scheduling a reminder",
@@ -24797,6 +25144,7 @@ export const en = {
       /** Types the note into the page's focused field instead of sending it. */
       typeInPage: "Type it in the page",
       sendAnyway: "Send anyway",
+      backTitle: "Hand back to {{name}}",
     },
     now: {
       ready: "Ready on {{computer}}",
@@ -26269,6 +26617,12 @@ export const en = {
       nowWorkspace: "“{{title}}” is the workspace's now",
       nowPrivate: "Only you see “{{title}}”",
       nowRoles: "{{roles}} see “{{title}}”",
+      access: "Who has access",
+      you: "{{name}} (you)",
+      owner: "Workspace owner",
+      edits: "Edits",
+      sees: "Sees",
+      none: "Doesn't see",
     },
     proposal: {
       title: "{{name}} built this dashboard for you",
@@ -26437,6 +26791,18 @@ export const en = {
       allowChanged: "What this widget needs has changed. Check it again.",
     },
     // end of dashboards
+    edit: {
+      label: "Who edits",
+      viewers: "Whoever sees it",
+      owner: "Only you and admins",
+      roles: "Or people with these roles",
+      twoRoles: "{{first}} and {{second}}",
+      manyRoles_one: "{{count}} role",
+      manyRoles_other: "{{count}} roles",
+      cantSee: "Doesn't see this dashboard",
+      someRoles: "Some roles",
+      rolesNote: "People with these roles edit it when they also see it. You and admins always do.",
+    },
   },
   teamPlan: {
     start: {
@@ -26663,6 +27029,7 @@ export const en = {
     permissionOne: "Anyone can open “{{name}}” without signing in for {{minutes}} min.",
     permissionPeriodOne: "{{duration}} · Anyone can open “{{name}}” without signing in.",
     replace: "This replaces the current link.",
+    workspace: "Copy internal link",
   },
   share: {
     button: "Share",
@@ -27149,6 +27516,7 @@ export const en = {
         /** `{{name}}`: the agent asking. */
         asks: "{{name}} asks for your OK",
         approve: "Approve",
+        refuse: "Refuse",
       },
       ready: {
         title: "All set to begin",
@@ -29761,6 +30129,11 @@ export const en = {
     due: "Due {{date}}",
     writing: "Writing the recap",
     failed: "The recap couldn't be written",
+    /** Why the recap has no summary: the agents that were in the call write it on their own AI. */
+    noAi: "No recap: no agent in the call has an AI connected.",
+    atLimit: "No recap: the agents' AI reached its limit.",
+    /** The same limit, while the recap still comes by itself. */
+    waitsLimit: "The recap comes when the agents' AI limit resets.",
     readTranscript: "Read the transcript",
     /** The transcript tab's downloads: plain text, and a spreadsheet's CSV (time, speaker, words). */
     downloadText: "Download text",

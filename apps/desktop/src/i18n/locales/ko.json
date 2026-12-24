@@ -889,6 +889,7 @@
       "wider": "나만은 나와 나를 위해 일하는 에이전트를 뜻해요. 다른 사람의 에이전트는 여기서 {{user}}(으)로 실행되고 내 파일을 읽을 수 있어요.",
       "phoneWho": "{{who}} 사용할 수 있어요",
       "signedOut": "이 {{device}}를 사용할 수 있는 사람을 보려면 앱에서 {{server}}에 로그인하세요.",
+      "phonesSignedOut": "이 {{device}}의 휴대폰을 보려면 앱에서 {{server}}에 로그인하세요.",
       "unreachable": "{{server}}에 연결하지 못했어요. 연결을 확인하고 다시 시도하세요.",
       "placeHere": "이 {{device}}에서",
       "placeCloud": "agentes.chat Cloud",
@@ -946,7 +947,8 @@
       "failedTitle": "계정이 추가되지 않았어요",
       "failedExpired": "로그인 시간이 지났어요. 다시 시도해 주세요.",
       "failedLogin": "로그인이 끝나지 않았어요. 다시 시도해 주세요.",
-      "failedError": "지금은 로그인을 시작할 수 없어요. 다시 시도해 주세요."
+      "failedError": "지금은 로그인을 시작할 수 없어요. 다시 시도해 주세요.",
+      "loadFailed": "계정을 불러오지 못했습니다."
     },
     "updates": {
       "title": "업데이트",
@@ -1045,6 +1047,7 @@
       "brainMaxDesc": "워크스페이스마다 열어 둘 대화 수예요. 많을수록 답이 빠르지만 메모리를 더 써요.",
       "brainIdle": "유휴 대화를 닫을 시간",
       "mixed": "워크스페이스마다 달라요: {{values}}. 여기서 바꾸면 모두에 적용돼요.",
+      "loadFailed": "이 한도를 불러오지 못했습니다.",
       "folder": "에이전트 폴더",
       "folderDesc": "워크스페이스마다 폴더 하나, 그 안에 에이전트별 폴더가 있어요."
     }
@@ -1242,7 +1245,6 @@
   "menu": {
     "about": "agentes.chat 정보",
     "updates": "업데이트 확인",
-    "prefs": "앱 환경설정",
     "orgSettings": "워크스페이스 설정",
     "services": "서비스",
     "hide": "agentes.chat 가리기",
@@ -1289,6 +1291,7 @@
     "helpCenter": "도움말 센터",
     "sendFeedback": "피드백 보내기",
     "whatsNew": "새로운 기능",
-    "downloaded": "다운로드 완료"
+    "downloaded": "다운로드 완료",
+    "downloadFailed": "다운로드 실패"
   }
 }

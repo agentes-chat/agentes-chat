@@ -2423,6 +2423,9 @@
       "other": "An AI app created things for you"
     }
   },
+  "activity.kind.unknown": {
+    "value": "Update the app to see this notification"
+  },
   "activity.markRead": {
     "value": "Mark as read"
   },
@@ -2554,6 +2557,9 @@
   },
   "settingsSearch.workspace": {
     "value": "Workspace settings"
+  },
+  "settingsSearch.words.email": {
+    "value": "address, domain, inbox, mail"
   },
   "settingsSearch.words.status": {
     "value": "away, busy, presence, online"
@@ -4834,13 +4840,13 @@
     "value": "Let it join"
   },
   "devices.join.deny": {
-    "value": "Deny"
+    "value": "Refuse"
   },
   "devices.join.joined": {
     "value": "{{name}} joined"
   },
   "devices.join.denied": {
-    "value": "{{name}} was denied"
+    "value": "{{name}} was refused"
   },
   "devices.connect.title": {
     "value": "Connect a device"
@@ -5240,9 +5246,6 @@
   },
   "connectors.seeAll": {
     "value": "See all"
-  },
-  "connectors.soon": {
-    "value": "Soon"
   },
   "connectors.adminsOnly": {
     "value": "Only an admin of {{org}} connects apps. Ask one of them."

@@ -40,6 +40,9 @@ const Thread = z
         "`waiting`: something in it waits for a person's approval. `held`: an email in it was set aside unread, as spam or unsafe. `failed`: the agent's last email didn't arrive. `not_answered`: the last one that came in got no answer.",
     }),
     reason: z.string().nullable().openapi({ description: "Why, as a code; null while waiting." }),
+    mine: z.boolean().optional().openapi({
+      description: "Only while `waiting`: whether the person asking may decide what waits in it.",
+    }),
   })
   .openapi("AgentEmailThread");
 
@@ -66,6 +69,20 @@ const Item = z
   })
   .openapi("AgentEmailItem");
 
+const Health = z
+  .object({
+    status: z.enum(["ok", "warning", "paused"]),
+    metric: z.enum(["bounce", "complaint"]).nullable().openapi({ description: "What it is about; null while `ok`." }),
+    rate: z.number().openapi({ description: "A share, like `limit`: 0.05 is 5%." }),
+    limit: z.number(),
+    sent: z.number().int().openapi({ description: "The emails the rate is of." }),
+    resumesAt: z.string().nullable(),
+  })
+  .openapi("AgentEmailHealth", {
+    description:
+      "How the whole workspace's emails fare. `warning`: too many come back or are reported as spam. `paused`: so many that none of its agents sends until `resumesAt`; receiving goes on.",
+  });
+
 const Settings = z
   .object({
     address: z.string().nullable().openapi({ description: "Null while its address is still on the way." }),
@@ -76,6 +93,7 @@ const Settings = z
         "Whose emails it reads and answers: `anyone`, `team` (the workspace's members), or `list` (`writerRules`).",
     }),
     writerRules: z.array(z.string()).openapi({ description: "Addresses and `@domains`, lowercased." }),
+    health: Health,
   })
   .openapi("AgentEmailSettings");
 
@@ -87,6 +105,7 @@ const Workspace = z
     agents: z.array(
       z.object({ agentId: z.uuid(), address: z.string().nullable(), enabled: z.boolean(), state: State }),
     ),
+    health: Health,
   })
   .openapi("WorkspaceEmail");
 
@@ -130,6 +149,7 @@ export function agentMailRoutes(deps: AppDeps) {
               description:
                 "Why it answers nobody outside now: its AI plan answers only some people, or work here is paused.",
             }),
+            health: Health,
           }),
         ),
         ...errors,
@@ -151,7 +171,12 @@ export function agentMailRoutes(deps: AppDeps) {
       description: `Its newest 200 emails. ${WHO}`,
       request: { params: AgentParams.extend({ threadId: z.uuid() }) },
       responses: {
-        200: json(z.object({ id: z.uuid(), subject: z.string(), items: z.array(Item) })),
+        200: json(
+          Thread.pick({ id: true, subject: true, state: true, reason: true, mine: true }).extend({
+            items: z.array(Item),
+            more: z.boolean().openapi({ description: "It has earlier emails than these." }),
+          }),
+        ),
         ...errors,
       },
     }),

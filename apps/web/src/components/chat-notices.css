@@ -72,7 +72,10 @@
 .cn-github--inline .cn-github__main {
   padding: 0;
   padding-inline-start: var(--space-1);
-  text-wrap: balance;
+}
+/* Parted from the words by a space, which a line of its own drops. */
+.cn-github__end > .cn-github__time {
+  margin-inline-start: 0;
 }
 .cn-github--inline .cn-github__mark {
   display: inline-flex;

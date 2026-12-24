@@ -918,7 +918,8 @@
       "computer_no_chrome_other": "电脑需要 Google Chrome。请在 google.com/chrome 下载",
       "computer_down_other": "一台电脑没有响应",
       "computer_back_other": "一台电脑已恢复",
-      "app_created_other": "一个 AI 应用为你创建了内容"
+      "app_created_other": "一个 AI 应用为你创建了内容",
+      "unknown": "更新应用后即可查看此通知"
     },
     "markRead": "标为已读",
     "markUnread": "标为未读",
@@ -979,6 +980,7 @@
     "placeholder": "搜索设置",
     "workspace": "工作区设置",
     "words": {
+      "email": "地址, 域名, 收件箱, 邮箱, mail",
       "status": "离开, 忙碌, 状态, 在线",
       "account": "名字, 照片, 邮箱, 时区, 密码, 用户名",
       "deleteAccount": "删除, 移除, 注销账户",
@@ -2031,7 +2033,6 @@
     "search": "搜索或粘贴地址",
     "connected": "已连接",
     "seeAll": "查看全部",
-    "soon": "即将推出",
     "adminsOnly": "只有 {{org}} 的管理员可以连接应用。请联系其中一位。",
     "adminsOnlyPersonal": "只有管理这个工作区的人可以连接应用。请联系对方。",
     "asks": "{{text}} · 需要你审批",

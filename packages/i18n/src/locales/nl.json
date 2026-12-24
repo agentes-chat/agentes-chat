@@ -709,7 +709,7 @@
       "ownerLead": "Je hebt agentes.chat op deze {{device}} geïnstalleerd. Meld je hier aan en maak daarna een nieuw wachtwoord.",
       "notOwner": "Niet het account van wie het installeerde? Vraag een eigenaar van je workspace om een link voor een nieuw wachtwoord.",
       "title": "Deze server verstuurt geen e-mail.",
-      "lead": "Vraag een eigenaar van je workspace om een link voor een nieuw wachtwoord. Die maakt hem bij Mensen, en de link werkt 1 uur.",
+      "lead": "Vraag een eigenaar van je workspace om een link voor een nieuw wachtwoord. Die maakt hem bij Leden, en de link werkt 1 uur.",
       "back": "Terug naar het wachtwoord"
     },
     "reset": {
@@ -924,6 +924,7 @@
       },
       "ai": {
         "title": "Nu de AI waar je al voor betaalt",
+        "later": "Later koppelen",
         "skipTitle": "Doorgaan zonder AI?",
         "skipText": "Zonder AI antwoordt {{name}} niet en maakt de eerste levering niet.",
         "skipGo": "Doorgaan zonder AI",
@@ -2866,6 +2867,7 @@
       "supervisorCleared_other": "{{count}} agenten van {{sector}} rapporteren niet meer aan een supervisor",
       "nobody": "Niemand",
       "sameName": "Een andere afdeling heeft deze naam.",
+      "none": "Geen",
       "channels": "Kanalen",
       "routines": "Routines",
       "leads": "Hoofd van {{name}}",
@@ -2903,6 +2905,7 @@
       "activityOne_other": "{{names}} liet {{count}} berichten achter in dit kanaal.",
       "activityMany_one": "{{names}} liet {{count}} berichten achter in dit kanaal.",
       "activityMany_other": "{{names}} lieten {{count}} berichten achter in dit kanaal.",
+      "quiet": "Sindsdien heeft geen agent hier geschreven.",
       "approvals_one": "{{count}} goedkeuring wacht op jou.",
       "approvals_other": "{{count}} goedkeuringen wachten op jou.",
       "dismiss": "Samenvatting sluiten",
@@ -3353,7 +3356,7 @@
     "sharedName": "{{name}} (gedeeld)",
     "sharedPlace": "Wordt gebruikt in kanalen en bij werk dat vanzelf draait. De hele workspace deelt deze plek. Bewaar hier niets privés.",
     "computerNoHome": "Nog geen computer. Die komt er zodra deze workspace een eigen computer heeft.",
-    "computerNoHomeServer": "Nog geen browser. Stel <guide>deze server in als computer van de agents</guide> om er een te krijgen.",
+    "computerNoHomeServer": "Nog geen computer. Stel <guide>deze server in als computer van de agents</guide> om er een te krijgen.",
     "addComputer": "Computer toevoegen",
     "computerOneUser": "Je eigen map en browser op de computer van de workspace. Die draait alle agents als één gebruiker: commando's van andere agents daar kunnen ze lezen, en alleen wie hem heeft gekoppeld neemt de besturing over. Een Linux-server die met --system is ingericht, houdt elke plek gescheiden.",
     "place": {
@@ -3612,6 +3615,18 @@
       "set_email_domain_use": "De e-mailadressen van de agents op <b>{{name}}</b> zetten",
       "set_email_domain_stop": "De e-mailadressen van de agents van <b>{{name}}</b> af halen",
       "set_email_domain_remove": "Het domein <b>{{name}}</b> verwijderen en de inboxen ervan voorgoed wissen",
+      "set_agent_email_on": "E-mail van <b>{{agent}}</b> aanzetten",
+      "set_agent_email_off": "E-mail van <b>{{agent}}</b> uitzetten",
+      "set_agent_email_anyone": "Iedereen <b>{{agent}}</b> laten mailen",
+      "set_agent_email_team": "Alleen het team <b>{{agent}}</b> laten mailen",
+      "set_agent_email_list": "Alleen <b>{{list}}</b> laten mailen naar <b>{{agent}}</b>",
+      "set_agent_email_listed": "Alleen wie op de lijst staat <b>{{agent}}</b> laten mailen",
+      "set_workspace_email_all_on": "E-mail van alle agents aanzetten",
+      "set_workspace_email_all_off": "E-mail van alle agents uitzetten",
+      "set_workspace_email_some_on": "E-mail van <b>{{agents}}</b> aanzetten",
+      "set_workspace_email_some_off": "E-mail van <b>{{agents}}</b> uitzetten",
+      "set_workspace_email_new_on": "Nieuwe agents een e-mailadres geven dat aanstaat",
+      "set_workspace_email_new_off": "E-mail van nieuwe agents uit laten",
       "computer_rename": "Computer <b>{{name}}</b> hernoemen",
       "computer_pause": "Computer <b>{{name}}</b> pauzeren",
       "computer_resume": "Computer <b>{{name}}</b> hervatten",
@@ -3958,7 +3973,8 @@
       "onlyOwner_one": "Nog {{count}} account dat alleen {{name}} kan geven.",
       "onlyOwner_other": "Nog {{count}} accounts die alleen {{name}} kan geven.",
       "moreAgents_one": "en nog {{count}} agent",
-      "moreAgents_other": "en nog {{count}} agents"
+      "moreAgents_other": "en nog {{count}} agents",
+      "plenty": "Ruim genoeg"
     },
     "chat": {
       "mine": "Van jou",
@@ -4228,6 +4244,245 @@
     "actsAlone": "Agents handelen zonder jou eerst te vragen. Wijzig dit in Instellingen › Algemeen.",
     "actsAloneAgent": "{{name}} handelt zonder jou eerst te vragen. Wijzig dit in Instellingen › Algemeen.",
     "actsAloneOwn": "{{name}} handelt zonder jou eerst te vragen. Wijzig dit op de pagina van de agent."
+  },
+  "agentEmail": {
+    "copy": "Adres kopiëren",
+    "copied": "Adres gekopieerd",
+    "settings": "E-mailinstellingen",
+    "search": "E-mail zoeken",
+    "show": "Tonen",
+    "filter": {
+      "all": "Alle",
+      "waiting": "Wacht",
+      "held": "Tegengehouden"
+    },
+    "empty": {
+      "title": "Nog geen e-mail",
+      "text": "Iedereen kan {{name}} mailen op {{address}}.",
+      "textTeam": "Mensen in {{org}} kunnen {{name}} mailen op {{address}}.",
+      "textList": "Wie op je lijst staat, kan {{name}} mailen op {{address}}.",
+      "waiting": "Er wacht niets op goedkeuring",
+      "held": "Er is niets tegengehouden",
+      "heldText": "Verdachte e-mail blijft hier, en {{name}} leest die nooit."
+    },
+    "nobody": "Niemand kan {{name}} mailen tot je iemand op de lijst zet.",
+    "off": {
+      "title": "De e-mail van {{name}} staat uit",
+      "text": "Zet hem aan zodat mensen en diensten kunnen mailen naar {{address}}.",
+      "textNew": "Zet hem aan zodat mensen en diensten kunnen mailen naar {{name}}.",
+      "turnOn": "E-mail aanzetten"
+    },
+    "creating": {
+      "title": "Adres van {{name}} wordt ingesteld",
+      "text": "Dit kan even duren als veel agents er tegelijk een krijgen."
+    },
+    "failed": {
+      "title": "Het adres van {{name}} is nog niet klaar",
+      "text": "We blijven het proberen. Je kunt het ook nu proberen."
+    },
+    "waitingYou": "Wacht op jou",
+    "notAnswered": "Niet beantwoord",
+    "notDelivered": "Niet bezorgd",
+    "runFailed": "Er ging iets mis terwijl {{name}} antwoordde.",
+    "ask": "{{name}} hierover vragen",
+    "askDraft": "Over de e-mails met {{address}} ({{date}}): ",
+    "waits": "{{name}} heeft je antwoord nodig om verder te gaan.",
+    "waitsOther": "{{name}} wacht op een goedkeuring om verder te gaan.",
+    "seeRequest": "Verzoek bekijken",
+    "pausedNotice": {
+      "bounce": "Agents kunnen voorlopig geen e-mail versturen: te veel van hun e-mails kwamen terug",
+      "complaint": "Agents kunnen voorlopig geen e-mail versturen: ontvangers markeerden hun e-mails als spam"
+    },
+    "domainNotice": {
+      "broken": "{{name}} werkt niet meer, dus de e-mail van je agents wacht",
+      "givenUp": "De records van {{name}} waren 30 dagen weg, dus je agents gebruiken het niet meer"
+    },
+    "state": {
+      "off": "Uit",
+      "creating": "Wordt ingesteld",
+      "failed": "Nog niet klaar"
+    },
+    "reason": {
+      "phishing": "Lijkt op phishing",
+      "orders": "Probeert de agent opdrachten te geven",
+      "virus": "Bevat een virus",
+      "file": "Bevat een riskant bestand",
+      "sender": "We konden de afzender niet bevestigen",
+      "unchecked": "We konden niet controleren of het veilig is",
+      "allowlist": "Niet op de lijst van toegestane afzenders",
+      "unsafe": "Lijkt onveilig",
+      "automatic": "Automatische e-mail",
+      "team": "Alleen je team kan {{name}} mailen",
+      "list": "Niet op de lijst van {{name}}",
+      "notAllowed": "Mocht {{name}} toen niet mailen",
+      "archived": "{{name}} was gearchiveerd",
+      "workspace": "Het werk van {{name}} was gepauzeerd",
+      "audience": "{{name}} praat alleen met bepaalde mensen",
+      "limit": "Te veel e-mail van buiten die dag",
+      "sending": "Versturen was gepauzeerd",
+      "undeliverable": "Antwoorden aan dit adres komen steeds terug",
+      "senderLeft": "De afzender heeft {{org}} verlaten",
+      "noApproval": "Niemand keurde het antwoord op tijd goed",
+      "notSent": "Het goedgekeurde antwoord kon niet worden verstuurd"
+    },
+    "heldBack": "Tegengehouden. {{reason}}. {{name}} leest dit nooit.",
+    "unanswered": "Niet beantwoord. {{reason}}.",
+    "back": "Alle e-mail",
+    "earlier": "Eerdere e-mails worden niet getoond.",
+    "to": "aan {{people}}",
+    "cc": "cc {{people}}",
+    "approvedBy": "Goedgekeurd door {{person}}",
+    "approvedByGone": "Goedgekeurd door iemand die weg is",
+    "answeredItself": "Zelfstandig beantwoord",
+    "sentItself": "Zelfstandig verstuurd",
+    "sent": {
+      "sending": "Wordt verstuurd",
+      "bounced": "Teruggekomen. Het adres accepteert geen e-mail.",
+      "cameBack": "Teruggekomen. Het adres kon de e-mail deze keer niet ontvangen.",
+      "spam": "Door de ontvanger als spam gemarkeerd.",
+      "failed": "Deze e-mail is niet verstuurd.",
+      "addressGone": "Niet verstuurd. Het adres waar het vandaan kwam is verwijderd.",
+      "off": "Niet verstuurd. De e-mail van de agent stond al uit.",
+      "archived": "Niet verstuurd. De agent was al gearchiveerd.",
+      "workspacePaused": "Niet verstuurd. Het werk in de werkruimte was gepauzeerd.",
+      "sendingPaused": "Niet verstuurd. Versturen was gepauzeerd voor de werkruimte.",
+      "expired": "Niet verstuurd. Het lukte niet binnen 24 uur.",
+      "secret": "Niet verstuurd. Er stond een wachtwoord of inlogcode in.",
+      "loop": "Niet verstuurd. Het kon een eindeloze uitwisseling met een andere machine starten.",
+      "redirect": "Niet verstuurd. De afzender wilde het antwoord op een ander adres.",
+      "gone": "Niet verstuurd. De e-mail waarop het antwoordt is weg.",
+      "refused": "Niet verstuurd. Dit adres weigerde eerder e-mail.",
+      "canceled": "Niet verstuurd. Het werd eerst geannuleerd.",
+      "service": "Niet verstuurd. De e-maildienst gaf het op."
+    },
+    "notice": {
+      "plan": "{{name}} kan mensen buiten het team niet antwoorden. Het gebruikte AI-abonnement antwoordt alleen bepaalde mensen.",
+      "changePlan": "AI-abonnement wijzigen",
+      "workspacePaused": "Het werk van {{name}} is gepauzeerd, dus e-mails blijven onbeantwoord."
+    },
+    "health": {
+      "bouncing": "Veel e-mails van {{org}} komen terug.",
+      "bouncingText": "{{rate}} kwam de afgelopen 7 dagen terug. Als er meer terugkomt, pauzeert het versturen voor de hele werkruimte. Controleer de adressen waar je agents naar mailen.",
+      "spam": "Mensen markeren e-mails van {{org}} als spam.",
+      "spamText": "{{rate}} deed dat de afgelopen 7 dagen. Als meer mensen dat doen, pauzeert het versturen voor de hele werkruimte.",
+      "paused": "Agents kunnen tot {{when}} geen e-mail versturen.",
+      "pausedOpen": "Agents kunnen voorlopig geen e-mail versturen.",
+      "pausedBounce": "{{rate}} van de e-mails van {{org}} kwam de afgelopen 2 dagen terug, en de limiet is {{limit}}. Agents ontvangen nog gewoon e-mail.",
+      "pausedSpam": "{{rate}} van de ontvangers van e-mails van {{org}} markeerde ze als spam, en de limiet is {{limit}}. Agents ontvangen nog gewoon e-mail."
+    },
+    "dialog": {
+      "title": "E-mail van {{name}}",
+      "address": "E-mailadres",
+      "who": "Wie ernaar kan mailen",
+      "anyone": "Iedereen",
+      "team": "Mensen in {{org}}",
+      "list": "Alleen wie op mijn lijst staat",
+      "listLabel": "Wie op de lijst staat",
+      "whoHelp": "Spam en verdachte e-mail worden tegengehouden voordat {{name}} ze leest.",
+      "asks": {
+        "risky": "Antwoordt zelfstandig wie heeft gemaild. Vraagt het jou voordat er een e-mail naar iemand nieuws gaat.",
+        "never": "Mailt iedereen zonder te vragen. Als de e-mail van een onbekende het werk start, vraagt het jou eerst toestemming voor alles behalve het antwoord zelf.",
+        "always": "Vraagt het jou voor elke e-mail."
+      },
+      "strangers": "Antwoorden aan onbekenden kunnen gebruiken wat in de instructies van {{name}} en de beschrijving van {{org}} staat.",
+      "done": "Klaar"
+    },
+    "addressStays": "Het e-mailadres van {{name}} blijft {{address}}.",
+    "workspace": {
+      "domain": "Domein",
+      "ready": "Klaar",
+      "included": "Werkt meteen, niets in te stellen",
+      "oldStill": "Oude adressen hier ontvangen nog",
+      "agents": "Agents",
+      "newAgents": "Nieuwe agents krijgen een adres",
+      "settingUp": "Adres wordt ingesteld",
+      "notReady": "Het adres is nog niet klaar",
+      "allOff": {
+        "title": "E-mail voor alle agents uitzetten?",
+        "text": "Nieuwe e-mail bereikt ze dan niet. Hun adressen blijven gereserveerd.",
+        "confirm": "Uitzetten"
+      }
+    },
+    "domain": {
+      "use": "Je eigen domein gebruiken",
+      "field": "Domein",
+      "becomes": "{{name}} wordt {{address}}",
+      "subdomain": "Gebruik een subdomein, zoals {{example}}. De e-mail die je al hebt verandert niet.",
+      "useSuggestion": "{{domain}} gebruiken",
+      "line": {
+        "making": "Records worden opgehaald",
+        "found": "{{found}} van {{total}} records gevonden",
+        "conflict": "Een andere mailserver krijgt de e-mail nog",
+        "unused": "Klaar, en geen agent gebruikt het",
+        "moving_one": "{{count}} agent wordt verplaatst",
+        "moving_other": "{{count}} agents worden verplaatst",
+        "used": "Gebruikt voor nieuwe adressen",
+        "broken": "Er ontbreekt een record, dus agents kunnen er niet vanaf versturen",
+        "lost": "Het werkt niet meer en moet opnieuw worden toegevoegd",
+        "expired": "De records zijn niet op tijd gevonden",
+        "letGo": "De records waren 30 dagen weg, dus agents gebruiken het niet meer"
+      },
+      "waiting": "Wacht",
+      "attention": "Heeft jou nodig",
+      "records": {
+        "title": "Voeg deze records toe voor {{domain}}",
+        "text": "Plak ze waar je {{zone}} beheert. We blijven controleren, dus je kunt dit sluiten.",
+        "conflictTitle": "Verwijder het andere MX-record van {{domain}}",
+        "conflictText": "Zolang het er staat, komt e-mail van dit domein niet bij je agents. Verwijder het waar je {{zone}} beheert. We blijven controleren, dus je kunt dit sluiten.",
+        "makingTitle": "Records voor {{domain}} worden opgehaald",
+        "makingText": "Dit duurt ongeveer een minuut. Je kunt dit sluiten.",
+        "brokenTitle": "{{domain}} werkt niet meer",
+        "brokenText": "Zet terug wat ontbreekt waar je {{zone}} beheert, dan kunnen agents er weer vanaf versturen. Ze ontvangen nog steeds e-mail.",
+        "brokenReceiveText": "Herstel dit waar je {{zone}} beheert. Tot die tijd komt nieuwe e-mail naar dit domein niet aan en kunnen agents er niet vanaf versturen.",
+        "type": "Type",
+        "name": "Naam",
+        "value": "Waarde",
+        "priority": "Prioriteit {{number}}",
+        "found": "Gevonden",
+        "waiting": "Wacht",
+        "missing": "Ontbreekt",
+        "optional": "Optioneel",
+        "copyName": "De naam {{name}} kopiëren",
+        "copyValue": "De waarde van {{name}} kopiëren",
+        "copyAll": "Alles kopiëren",
+        "copied": "Gekopieerd",
+        "check": "Nu controleren",
+        "proof": "Iemand anders heeft dit domein ook aangevraagd. Dit record laat zien dat het van jou is.",
+        "conflict": "{{server}} krijgt de e-mail van dit domein eerst. Verwijder dat MX-record.",
+        "refuses": "Een MX-record zegt dat dit domein geen e-mail accepteert. Verwijder het."
+      },
+      "ready": {
+        "title": "{{domain}} is klaar",
+        "text": "Je agents hiernaar verplaatsen? Hun oude adressen blijven ontvangen.",
+        "later": "Niet nu",
+        "move": "Je agents verplaatsen"
+      },
+      "used": {
+        "text": "Je agents mailen vanaf @{{domain}}. Hun oude adressen blijven ontvangen.",
+        "moving_one": "{{count}} agent is onderweg naar @{{domain}}. Je kunt dit sluiten.",
+        "moving_other": "{{count}} agents zijn onderweg naar @{{domain}}. Je kunt dit sluiten.",
+        "stop": "Niet meer gebruiken",
+        "stopped": "Je agents gaan terug naar {{domain}}"
+      },
+      "lost": {
+        "title": "{{domain}} werkt niet meer",
+        "text": "Geen record brengt het terug. Verwijder het en voeg het opnieuw toe om nieuwe records te krijgen. De e-mail in de mailboxen wordt verwijderd, en wat je hier ziet blijft.",
+        "again": "Verwijderen en opnieuw toevoegen"
+      },
+      "expired": {
+        "title": "{{domain}} is niet afgerond",
+        "text": "Niet alle records zijn in 3 dagen gevonden, dus we controleren niet meer. Begin opnieuw om nieuwe te krijgen.",
+        "letGoTitle": "We hebben {{domain}} losgelaten",
+        "letGoText": "De records waren 30 dagen weg. Je agents mailen weer vanaf {{home}}. Begin opnieuw om nieuwe records te krijgen.",
+        "again": "Opnieuw beginnen"
+      },
+      "remove": "Domein verwijderen",
+      "removeTitle": "{{domain}} verwijderen?",
+      "removeText": "Je agents gaan terug naar {{home}}, en de mailboxen van het domein worden verwijderd met de e-mail erin. Wat je hier ziet blijft.",
+      "removeIdle": "Als er mailboxen zijn, worden ze verwijderd met de e-mail erin. Wat je hier ziet blijft.",
+      "removeUnused": "Om het later te gebruiken, voeg je het opnieuw toe met nieuwe records.",
+      "removed": "{{domain}} is verwijderd"
+    }
   },
   "brakes": {
     "title": "Werk waar niemand om vroeg",
@@ -4662,6 +4917,18 @@
       "changed_set_email_domain_use": "E-mailadressen van de agents op <b>{{name}}</b> gezet",
       "changed_set_email_domain_stop": "E-mailadressen van de agents van <b>{{name}}</b> af gehaald",
       "changed_set_email_domain_remove": "Domein <b>{{name}}</b> en de inboxen ervan verwijderd",
+      "changed_set_agent_email_on": "E-mail van <b>{{agent}}</b> aangezet",
+      "changed_set_agent_email_off": "E-mail van <b>{{agent}}</b> uitgezet",
+      "changed_set_agent_email_anyone": "Iedereen mag <b>{{agent}}</b> nu mailen",
+      "changed_set_agent_email_team": "Alleen het team mag <b>{{agent}}</b> nu mailen",
+      "changed_set_agent_email_list": "Alleen <b>{{list}}</b> mag nu mailen naar <b>{{agent}}</b>",
+      "changed_set_agent_email_listed": "Alleen wie op de lijst staat mag <b>{{agent}}</b> nu mailen",
+      "changed_set_workspace_email_all_on": "E-mail van alle agents aangezet",
+      "changed_set_workspace_email_all_off": "E-mail van alle agents uitgezet",
+      "changed_set_workspace_email_some_on": "E-mail van <b>{{agents}}</b> aangezet",
+      "changed_set_workspace_email_some_off": "E-mail van <b>{{agents}}</b> uitgezet",
+      "changed_set_workspace_email_new_on": "Nieuwe agents krijgen een e-mailadres dat aanstaat",
+      "changed_set_workspace_email_new_off": "De e-mail van nieuwe agents staat eerst uit",
       "changed_computer_rename": "Computer <b>{{name}}</b> hernoemd",
       "changed_computer_pause": "Computer <b>{{name}}</b> gepauzeerd",
       "changed_computer_resume": "Computer <b>{{name}}</b> hervat",
@@ -5327,6 +5594,7 @@
       "missingText": "Het staat niet meer in {{source}}. Agenten kunnen het niet gebruiken tot het terug is.",
       "editIn": "Bewerk het in {{source}}. Wijzigingen komen hier binnen bij de volgende synchronisatie.",
       "unreadable": "De gegevens van dit contact kunnen hier niet worden gelezen. Wie het beheert, kan ze opnieuw invullen en opslaan.",
+      "ownFirst": "Er is meer dan één {{name}}. Als agents voor jou werken, gebruiken ze je persoonlijke sleutel.",
       "hidden": "Verborgen",
       "endsIn": "eindigt op {{hint}}",
       "noValue": "Niets opgeslagen",
@@ -5373,7 +5641,6 @@
         "use": "Mag zien en gebruiken",
         "none": "Geen toegang"
       },
-      "roleDetail": "Iedereen met deze rol",
       "roles": "Rollen",
       "peopleGroup": "Mensen",
       "add": "Een rol of persoon toevoegen",
@@ -6122,7 +6389,9 @@
     "summaryNothing": "Niets nieuws hier.",
     "brief": {
       "title": "Samenvatting van vandaag",
+      "attention": "Vraagt je aandacht",
       "follow": "Om te volgen",
+      "changed": "Wat er is veranderd",
       "reply": "Antwoord",
       "access": "Toegang",
       "check": "Controle",
@@ -7093,6 +7362,7 @@
       "access": "Apps",
       "skills": "Skills",
       "memory": "Geheugen",
+      "email": "E-mail",
       "files": "Bestanden",
       "usage": "Gebruik",
       "activity": "Activiteit",
@@ -7426,6 +7696,7 @@
         "cli_stopped": "Het programma {{brain}} is gestopt met een fout.",
         "cli_closed": "Het programma {{brain}} werd onverwacht afgesloten.",
         "cli_empty": "Het programma {{brain}} beëindigde zijn beurt zonder antwoord. Vraag het opnieuw. Blijft het gebeuren, werk {{brain}} dan bij op de computer of kies een andere AI in de instellingen van de agent.",
+        "cli_full": "Wat de agent las, was te groot voor {{brain}}: een bestand, een pagina of een resultaat. Vraag het opnieuw in delen, of zeg welk deel belangrijk is.",
         "cli_sandbox": "Het programma {{brain}} kan zijn sandbox niet starten op deze computer. Kies een andere AI in de instellingen van de agent.",
         "cli_system": "Het programma {{brain}} werkt nog niet op het systeem van deze computer. Kies een andere AI in de instellingen van de agent.",
         "account_missing": "Het account dat voor deze agent gekozen is staat niet meer op zijn computer. Kies een ander in de instellingen van de agent of voeg het opnieuw toe.",
@@ -8200,7 +8471,7 @@
       "nameRequired": "Geef de agent een naam.",
       "handleEmpty": "Kies een @ voor de agent.",
       "handleFormat": "Gebruik 2 tot 32 kleine letters, cijfers, koppelteken of _, beginnend met een letter of cijfer.",
-      "handleTaken": "@{{handle}} is al van een andere agent of persoon. Wat dacht je van @{{suggestion}}?",
+      "handleTaken": "@{{handle}} is al van een andere agent of persoon. Gearchiveerde en hernoemde agents houden hun oude @. Wat dacht je van @{{suggestion}}?",
       "modelUnavailable": "Kies een model dat de werkruimte kan gebruiken."
     },
     "noAi": "De werkruimte heeft nog geen AI. Koppel er nu een, of maak de agent en koppel er daarna een.",
@@ -9700,9 +9971,9 @@
       "methodsHelp": "Het adres reageert alleen op de aangevinkte methoden. Bij GET zijn de queryparameters van de URL de gegevens van de aanroep.",
       "methodsLine": "Accepteert {{methods}}.",
       "groupBy": "Aanroepen groeperen op",
-      "groupByHelp": "Een veld in de gegevens van elke aanroep, zoals conversation.id. Aanroepen met dezelfde waarde lopen een voor een, op volgorde. Verschillende waarden lopen tegelijk.",
+      "groupByHelp": "Een veld in de gegevens van elke aanroep, zoals conversation.id. Aanroepen met dezelfde waarde lopen een voor een, op volgorde. Tot 3 verschillende waarden lopen tegelijk, minder als de computer er minder tegelijk aankan.",
       "groupByOff": "Alle aanroepen wachten in één rij, op volgorde.",
-      "groupByOn": "Aanroepen met dezelfde {{path}} lopen op volgorde. De andere lopen tegelijk.",
+      "groupByOn": "Aanroepen met dezelfde {{path}} lopen op volgorde. Tot 3 verschillende waarden lopen tegelijk.",
       "groupBySaved": "Groepering opgeslagen.",
       "address": "Adres",
       "addressHelp": "Iedereen met het adres kan de agent starten. Bewaar het als een wachtwoord en maak een nieuw als het uitlekt.",
@@ -10165,6 +10436,8 @@
       "keepUtc": "UTC houden",
       "adjust": "Aanpassen",
       "next": "Volgende",
+      "agent": "Agent",
+      "target": "Waar leveren",
       "what": "Wat te doen",
       "whatPlaceholder": "Bijv.: Vat samen wat er deze week in #eng en #product gebeurde.",
       "name": "Naam (optioneel)",
@@ -10276,6 +10549,7 @@
       "waiting": "Wacht tot iemand antwoordt",
       "waitingApproval": "Wacht op jouw goedkeuring",
       "waitingComputer": "Wacht op de computer",
+      "waitingAi": "Wacht: de AI van de agent kan niet op de computer draaien",
       "waitingPlan": "Wacht op het abonnement",
       "waitingBudget": "Wacht tot het budget vernieuwt",
       "reported": "Heeft gemeld wat hij vond",
@@ -10290,6 +10564,7 @@
       "previous_running": "Overgeslagen: de vorige draaide nog",
       "previous_waiting": "Overgeslagen: de vorige wachtte nog op iemand",
       "waiting_computer": "Overgeslagen: wacht op de computer van de agent",
+      "waiting_ai": "Overgeslagen: de AI van de agent kon niet op de computer draaien",
       "waiting_plan": "Overgeslagen: wacht op het abonnement",
       "waiting_budget": "Overgeslagen: wacht tot het budget opnieuw begint",
       "superseded": "Maakte plaats voor de volgende run",
@@ -11281,7 +11556,6 @@
     "clear": "{{name}} wissen",
     "search": "Zoeken",
     "searchPlaceholder": "Zoeken…",
-    "noResults": "Niets met die naam.",
     "channels_one": "{{count}} kanaal",
     "channels_other": "{{count}} kanalen",
     "people_one": "{{count}} persoon of agent",
@@ -11577,7 +11851,6 @@
       "addLocation": "Locatie of link toevoegen",
       "addDescription": "Beschrijving toevoegen",
       "participantsSearch": "Mensen en agents zoeken",
-      "participantsEmpty": "Niemand met die naam.",
       "callIn": "Gesprek in een kanaal",
       "noCall": "Gesprek weghalen",
       "location": "Locatie of link",
@@ -11780,6 +12053,7 @@
     "removeAgents_other": "{{names}} gebruiken deze skill en verliezen de toegang ertoe.",
     "removeNone": "Geen agent gebruikt deze skill.",
     "removeGone": "Hij verlaat de werkruimte en dit kan niet ongedaan worden gemaakt.",
+    "removeLeaves": "Hij verlaat de werkruimte.",
     "removed": "{{name}} verwijderd.",
     "agentTitle": "Skills",
     "manage": "Skills beheren",
@@ -12024,6 +12298,7 @@
     "onlyAi": "Er is geen andere AI om te gebruiken",
     "yours": "Jouw AI",
     "onKey": "Voor wie geen eigen AI heeft",
+    "spare": "Als reserve houden",
     "spareSaved": "{{name}} staat klaar als reserve.",
     "connected": "{{name}} is verbonden.",
     "choose": "Een AI kiezen",
@@ -12038,7 +12313,8 @@
       "usage": "Gebruik"
     },
     "limit": {
-      "title": "Als een account de limiet bereikt"
+      "title": "Als een account de limiet bereikt",
+      "next": "Doorgaan met het volgende account"
     },
     "pass_one": "{{count}} agent overzetten naar {{name}}",
     "pass_other": "{{count}} agents overzetten naar {{name}}",
@@ -12624,6 +12900,12 @@
   },
   "voiceSetup": {
     "title": "Wat spraak omzet in tekst",
+    "remove": {
+      "key": "De opgeslagen sleutel verwijderen?",
+      "address": "Het adres van deze server verwijderen?",
+      "model": "Het spraakmodel verwijderen?",
+      "text": "Als hier niets anders aanstaat, horen agents geen spraakberichten."
+    },
     "switch": {
       "title": "Spraakberichten",
       "on": "Hier kan iedereen audio sturen, en agents lezen het als tekst.",
@@ -13444,6 +13726,10 @@
     "change": "Kleur wijzigen",
     "useDefault": "Standaard gebruiken",
     "suggested": "Voorgestelde kleuren",
+    "sampleMention": "@Agent",
+    "sampleLink": "Een link",
+    "save": "Kleur opslaan",
+    "saved": "Accentkleur bijgewerkt.",
     "reset": "Terug naar de standaardkleur."
   },
   "look": {
@@ -14535,6 +14821,7 @@
     "downloadCsv": "CSV downloaden",
     "downloadPdf": "PDF downloaden",
     "downloadDocx": "DOCX downloaden",
+    "downloading": "Downloaden…",
     "copyLink": "Link kopiëren",
     "linkCopied": "Link gekopieerd.",
     "close": "Sluiten",
@@ -15317,7 +15604,6 @@
       "appStores": "Apps publiceren"
     },
     "emptyCategory": "Nog geen apps in deze categorie",
-    "soon": "Binnenkort",
     "connectName": "{{name}} koppelen",
     "reconnectName": "{{name}} opnieuw koppelen",
     "addAccountName": "Nog een {{name}}-account toevoegen",
@@ -17079,6 +17365,7 @@
     },
     "asksKey": "{{host}} vraagt om een API-sleutel.",
     "nameFromServer": "Komt van de server als je het leeg laat.",
+    "forMe": "Alleen ik",
     "addAccountOf": "Nog een {{name}}-account toevoegen"
   },
   "connectFlow": {
@@ -17152,6 +17439,8 @@
       },
       "phone": {
         "text": "{{name}} maakt alleen verbinding via een app op een computer. Open agentes.chat op je computer om te verbinden.",
+        "copy": "Link kopiëren",
+        "copied": "Link gekopieerd.",
         "share": "Delen"
       }
     },
@@ -17186,6 +17475,10 @@
       "scopesHelp": "Wat elke aanmelding vraagt, gescheiden door spaties. Laat leeg voor wat de server opgeeft.",
       "save": "Opslaan en doorgaan",
       "remove": "Verwijderen",
+      "removeAsk": {
+        "title": "Je OAuth-app verwijderen?",
+        "text": "De client-ID en het clientgeheim worden verwijderd."
+      },
       "removed": "Je app is verwijderd."
     },
     "headers": {
@@ -18440,7 +18733,7 @@
       "computer": "Iedereen kiest zelf waar de eigen rechterhand werkt, onder Computer op de pagina ervan.",
       "name": "De rechterhand houdt zijn naam en @, zodat iedereen hem in de app en in gekoppelde chats op dezelfde manier bereikt.",
       "updateApp": "Deze app is te oud om deze kaart toe te passen. Werk de app bij of maak de wijziging in Instellingen.",
-      "nobodyNew": "Iedereen op deze kaart is er al of is al uitgenodigd. Negeer de kaart of stuur een uitnodiging opnieuw in Mensen."
+      "nobodyNew": "Iedereen op deze kaart is er al of is al uitgenodigd. Negeer de kaart of stuur een uitnodiging opnieuw op de pagina Uitnodigingen."
     },
     "agent": {
       "ownerOrAdmin": "Alleen de eigenaar van de agent of een beheerder kan dit doen.",
@@ -18529,7 +18822,10 @@
     "save": "Opslaan",
     "test": "Testen",
     "remove": "Verwijderen",
-    "removeText": "Agents gebruiken hem niet meer, en het adres en wachtwoord worden verwijderd.",
+    "removeAsk": {
+      "title": "De proxy verwijderen?",
+      "text": "Het adres en de aanmelding worden verwijderd en agents gaan er niet meer via naar buiten."
+    },
     "exit": "Agents komen naar buiten op {{ip}}",
     "exitIn": "Agents komen naar buiten op {{ip}}, in {{country}}",
     "failed": {
@@ -20318,6 +20614,7 @@
       "import": "Importeren en exporteren",
       "billing": "Abonnement en facturatie",
       "media": "GIF's en stickers",
+      "email": "E-mail",
       "voice": "Spraak",
       "integrations": "Integraties",
       "apps": "AI-apps",
@@ -20357,6 +20654,7 @@
       "import": "Haal agents uit een andere app of werkruimte, of neem deze mee.",
       "billing": "Het abonnement, de kaart en de facturen, op een pagina van ons buiten de app.",
       "media": "Wat je in een gesprek kunt sturen, en de gifs en stickers van de agents.",
+      "email": "De eigen e-mailadressen van de agents.",
       "voice": "Spraakberichten in gesprekken, en wie spraak omzet in tekst.",
       "integrations": "Apps die als zichzelf in kanalen posten, zoals een supportbot.",
       "apps": "Geef de agents taken vanuit Claude, Cursor en andere apps.",
@@ -20612,6 +20910,7 @@
     "rotated": "Sleutel vervangen.",
     "revoke": "Intrekken",
     "remove": "Verwijderen",
+    "removeTitle": "{{label}} verwijderen?",
     "removeUnused": "De sleutel is voorgoed weg. Geen enkele agent denkt ermee.",
     "removeUsedOther_one": "{{agents}} denkt met deze sleutel. Zonder hem gaat de agent naar een andere sleutel, of vraagt om een AI als er geen bij zijn model past.",
     "removeUsedOther_other": "{{agents}} denken met deze sleutel. Zonder hem gaan ze naar een andere sleutel, of vragen om een AI als er geen bij hun model past.",
@@ -21070,7 +21369,7 @@
     },
     "actions": {
       "raise": "Verhogen naar {{amount}} deze maand",
-      "refuse": "Afwijzen",
+      "refuse": "Weigeren",
       "see": "Gebruik bekijken"
     }
   },
@@ -21136,6 +21435,7 @@
     "agent": {
       "title": "Gebruik van {{name}}",
       "empty": "{{name}} heeft in {{month}} nog niets gebruikt.",
+      "sentence": "In {{month}} gebruikte {{name}} {{tokens}} tokens: {{parts}}.",
       "accountPart": "{{percent}} op het account {{account}}",
       "computerPart": "{{percent}} op het eigen account van {{computer}}",
       "sharedPart": "{{percent}} op het account dat je agents delen",
@@ -21783,6 +22083,12 @@
         "recordingVoice": "Audio opgenomen",
         "writing": "Geschreven"
       }
+    },
+    "webSites": {
+      "reading_one": "{{count}} site aan het lezen",
+      "reading_other": "{{count}} sites aan het lezen",
+      "more": "nog {{count}}",
+      "label": "Bekeken sites"
     },
     "activity": {
       "schedulingReminder": "een herinnering aan het plannen",
@@ -22967,6 +23273,8 @@
       "chromeMissingAdmin": "{{computer}} heeft geen Google Chrome, waar de browser op draait. De beheerder moet het installatieprogramma van agentes.chat daar opnieuw uitvoeren.",
       "chromeMissingCloud": "Op {{computer}} ontbreekt Google Chrome, en agentes.chat lost dat op. Probeer het later opnieuw.",
       "chromeOutdated": "Google Chrome op {{computer}} is ouder dan de versie waarop deze browser het laatst draaide. Werk het daar bij en probeer het opnieuw.",
+      "backTitle": "Teruggeven aan {{name}}",
+      "backTitle_female": "Teruggeven aan {{name}}",
       "backLabel": "Notitie voor {{name}}",
       "backLabel_female": "Notitie voor {{name}}",
       "backPlaceholder": "Optioneel: iets wat {{name}} moet weten?",
@@ -24292,6 +24600,18 @@
       "people_one": "{{count}} persoon",
       "people_other": "{{count}} personen"
     },
+    "edit": {
+      "label": "Wie bewerkt",
+      "viewers": "Wie het ziet",
+      "owner": "Alleen jij en beheerders",
+      "roles": "Of mensen met deze rollen",
+      "twoRoles": "{{first}} en {{second}}",
+      "manyRoles_one": "{{count}} rol",
+      "manyRoles_other": "{{count}} rollen",
+      "cantSee": "Ziet dit dashboard niet",
+      "someRoles": "Enkele rollen",
+      "rolesNote": "Mensen met deze rollen bewerken het als ze het ook zien. Jij en beheerders altijd."
+    },
     "meta": {
       "by": "Gemaakt door {{name}}",
       "byYou": "Door jou gemaakt",
@@ -24301,6 +24621,12 @@
     },
     "share": {
       "action": "Delen",
+      "access": "Wie toegang heeft",
+      "you": "{{name}} (jij)",
+      "owner": "Eigenaar van de werkruimte",
+      "edits": "Bewerkt",
+      "sees": "Ziet",
+      "none": "Ziet niet",
       "addRole": "Rol toevoegen",
       "save": "Opslaan",
       "nowWorkspace": "“{{title}}” is nu van de werkruimte",
@@ -24642,6 +24968,7 @@
     "copy": "Openbare link kopiëren",
     "copied": "Openbare link gekopieerd",
     "manualCopy": "Kopieer de geselecteerde link handmatig.",
+    "workspace": "Interne link kopiëren",
     "create": "Openbare link maken",
     "createDay": "Link voor 24 uur maken",
     "renew": "Voor 24 uur verlengen",
@@ -25130,6 +25457,7 @@
         "routineTextPersonal": "3 e-mails wachten op antwoord, 1 rekening moet vandaag betaald",
         "askPersonal": "De stroomrekening van € 89 betalen?",
         "asks": "{{name}} vraagt om je akkoord",
+        "refuse": "Weigeren",
         "approve": "Goedkeuren"
       },
       "ready": {
@@ -27439,6 +27767,9 @@
     "due": "Deadline {{date}}",
     "writing": "Samenvatting wordt geschreven",
     "failed": "De samenvatting kon niet worden geschreven",
+    "noAi": "Geen samenvatting: geen enkele agent in het gesprek heeft een AI gekoppeld.",
+    "atLimit": "Geen samenvatting: de AI van de agents heeft zijn limiet bereikt.",
+    "waitsLimit": "De samenvatting komt zodra de AI-limiet van de agents wordt vernieuwd.",
     "readTranscript": "Transcript lezen",
     "downloadText": "Tekst downloaden",
     "downloadCsv": "CSV downloaden",

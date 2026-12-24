@@ -65,7 +65,7 @@ import { AskAgentButton } from "@/components/AskAgentButton";
 import { BillingLinkButton } from "@/components/BillingLinkButton";
 import { Step } from "@/components/devices/Step";
 import { StorageMeter, useBillingAccess } from "@/components/Limits";
-import { LoadingCards } from "@/components/Loading";
+import { ErrorState, LoadingCards } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useRevealsFiles } from "@/components/ThisMac";
 import { managedOf, useComputerEdition } from "@/components/WorkspaceComputer";
@@ -189,6 +189,9 @@ export function StorageSection() {
       <Card aria-label={t("storage.title")}>
         <StorageMeter />
         {(storage.isLoading || (storage.data && !edition)) && <LoadingCards count={2} />}
+        {storage.isError && !storage.data && (
+          <ErrorState error={storage.error} onRetry={() => void storage.refetch()} />
+        )}
         {config && (
           <>
             <RadioGroup

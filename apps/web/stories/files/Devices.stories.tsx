@@ -24,7 +24,6 @@ const meta = {
         "components/devices/WhoCanUse.tsx",
         "components/devices/flow.tsx",
         "components/devices/dialogs.tsx",
-        "components/computer/AgentProxy.tsx",
       ],
     },
   },
@@ -171,20 +170,6 @@ export const Empty: StoryObj = screen(devices, {
 export const RowMenu: StoryObj = withDevices(devices, async () => {
   await press("Sam's MacBook Pro actions");
   await expect(await page().findByRole("menu", {}, { timeout: 5000 })).toBeVisible();
-});
-
-/** Removing the workspace's proxy asks first. */
-export const ProxyRemove: StoryObj = screen(devices, {
-  state,
-  prepare: (api) => {
-    fakeDevicesOf.get(api)?.set(acmeDevices(NOW));
-    const view = { label: "socks5://proxy.example.com:1080", hasAuth: true };
-    Object.assign(api, { agentProxies: { list: async () => ({ workspace: view, computers: {} }) } });
-  },
-  play: async () => {
-    await press("Remove");
-    await dialogOpen("Remove socks5://proxy.example.com:1080?");
-  },
 });
 
 /** Connect a device: the computers and phones it can be. */
@@ -526,7 +511,7 @@ export const RemoveDialog: StoryObj = fromRowMenu("Sam's MacBook Pro", "Remove",
 /** Forget a phone, after one confirmation. */
 export const ForgetPhoneDialog: StoryObj = fromRowMenu("Pixel 8", "Forget", "Forget Pixel 8?");
 
-/** A computer that ran a connect link asks to join: its facts and its name, then Let it join or Deny. */
+/** A computer that ran a connect link asks to join: its facts and its name, then Let it join or Refuse. */
 export const JoinRequestDialog: StoryObj = withDevices(devices, async () => {
   await press("Let it join");
   await dialogOpen("ci-runner wants to join Acme");

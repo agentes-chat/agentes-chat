@@ -7,7 +7,7 @@ import { useHost } from "../../app";
 import { AUTO_UPDATE_PREF, autoUpdateOn, noteLines } from "../../control/version";
 import { readPref, type UpdateCheck, useAppInfo, useLocalServer } from "../../hooks";
 import { hintFor } from "../../ui/settings";
-import { useToast } from "../../ui/Toast";
+import { useFailed, useToast } from "../../ui/Toast";
 import { writeAutoUpdate } from "./fixes";
 
 /**
@@ -19,6 +19,7 @@ import { writeAutoUpdate } from "./fixes";
 export function Updates({ update }: { update: UpdateCheck }) {
   const { t } = useTranslation();
   const host = useHost();
+  const failed = useFailed();
   const toast = useToast();
   const { latest, available, required } = update.state;
   const [installing, setInstalling] = useState(false);
@@ -103,11 +104,7 @@ export function Updates({ update }: { update: UpdateCheck }) {
                     {whole ? t("desktop.prefs.updates.installing") : t("desktop.prefs.updates.downloading")}
                   </span>
                   {!whole && (
-                    <Button
-                      size="sm"
-                      className="dk-upd__cancel"
-                      onClick={() => void host.cancelUpdate().catch(() => {})}
-                    >
+                    <Button size="sm" className="dk-upd__cancel" onClick={() => void host.cancelUpdate().catch(failed)}>
                       {t("desktop.common.cancel")}
                     </Button>
                   )}
@@ -177,7 +174,11 @@ export function Updates({ update }: { update: UpdateCheck }) {
                 <p className="dk-help">{t("desktop.prefs.updates.installerNote")}</p>
               )}
               <div className="dk-ver__acts">
-                <Button variant="primary" icon="download" onClick={() => void host.openExternal(latest.url)}>
+                <Button
+                  variant="primary"
+                  icon="download"
+                  onClick={() => void host.openExternal(latest.url).catch(failed)}
+                >
                   {t("desktop.prefs.updates.download", { version: latest.version })}
                 </Button>
               </div>
@@ -202,8 +203,9 @@ export function Updates({ update }: { update: UpdateCheck }) {
 /** An outside page, opened in the browser. */
 function Out({ href, children }: { href: string; children?: ReactNode }) {
   const host = useHost();
+  const failed = useFailed();
   return (
-    <button type="button" className="ac-link dk-link" onClick={() => void host.openExternal(href).catch(() => {})}>
+    <button type="button" className="ac-link dk-link" onClick={() => void host.openExternal(href).catch(failed)}>
       {children}
     </button>
   );

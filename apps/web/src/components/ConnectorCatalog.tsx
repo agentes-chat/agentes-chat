@@ -666,7 +666,7 @@ export function StoreRows({ entries, onOpen }: { entries: CatalogEntry[]; onOpen
             !e.available && (
               <span className="store-state" data-s="soon">
                 <Icon name="lock" size={14} />
-                {t("connectors.soon")}
+                {t("common.soon")}
               </span>
             )
           )}
@@ -838,7 +838,7 @@ export function ServiceDialog({
               </Button>
             ) : (
               <Button variant="primary" disabled>
-                {t("connectors.soon")}
+                {t("common.soon")}
               </Button>
             )}
           </DialogFooter>

@@ -1124,11 +1124,6 @@ function Row({
           <ToggleSwitch value={toggle} />
         </View>
       ) : null}
-      {chevron && !ANDROID ? (
-        <View style={[onLine(ROW_MARK.disclosure), dim]}>
-          <Disclosure />
-        </View>
-      ) : null}
       {remove ? (
         // A finger's target around the glyph, lit under the finger as the row's other buttons are (Android: Material's
         // ripple around it); it takes the glyph's place in the row (the circle reaches into the row's padding), so the
@@ -1188,6 +1183,11 @@ function Row({
         )
       ) : null}
       {/* After the row's own buttons: the mark says what a tap on the rest of the row opens. */}
+      {chevron && !ANDROID ? (
+        <View style={[onLine(ROW_MARK.disclosure), dim]}>
+          <Disclosure />
+        </View>
+      ) : null}
       {more ? (
         <View style={[onLine(MORE_GLYPH), dim]}>
           <Icon name="more" size={MORE_GLYPH} color={quiet} />

@@ -84,6 +84,15 @@ async function pane(
   }
 }
 
+/** The runners don't answer requests of `type` while `down()`. */
+function refuse(host: FakeHost, type: string, down: () => boolean) {
+  const send = host.send;
+  host.send = async (home, line) => {
+    if (down() && JSON.parse(line).type === type) throw new Error("Offline");
+    await send(home, line);
+  };
+}
+
 /** What an element is described by, each description in order (a hint's text is in the page while it's closed). */
 const describedBy = (el: Element | null | undefined) =>
   (el?.getAttribute("aria-describedby") ?? "")
@@ -1411,6 +1420,53 @@ describe("Settings › This computer › Folders and tools", () => {
         );
       },
     ));
+
+  test("accounts that couldn't be read say so, and Try again brings them back", () => {
+    let down = true;
+    return pane(
+      "selfhost",
+      <Settings section="folders" />,
+      (el) => rowEl(el, "Couldn't load the accounts."),
+      async (el) => {
+        // The cards stay, with nothing to add to until the list is known.
+        expect(cardUnder(el, "Claude accounts")).toBeTruthy();
+        expect((buttonIn(el, "Add account") as HTMLButtonElement).disabled).toBe(true);
+        down = false;
+        await act(async () => buttonIn(rowEl(el, "Couldn't load the accounts.") as HTMLElement, "Try again")?.click());
+        await until(() => !(buttonIn(el, "Add account") as HTMLButtonElement).disabled);
+        expect(rowEl(el, "Couldn't load the accounts.")).toBeUndefined();
+      },
+      { host: (h) => refuse(h, "accounts.list", () => down) },
+    );
+  });
+
+  test("another workspace picked after a failed read isn't said to have failed before it answers", () => {
+    let hang = false;
+    return pane(
+      "selfhost",
+      <Settings section="folders" />,
+      (el) => rowEl(el, "Couldn't load the accounts."),
+      async (el) => {
+        hang = true;
+        const other = [...el.querySelectorAll<HTMLElement>('.dk-orgpick [role="radio"]')].find(
+          (r) => r.getAttribute("aria-checked") === "false",
+        );
+        expect(other).toBeTruthy();
+        await act(async () => other?.click());
+        expect(!!rowEl(el, "Couldn't load the accounts.")).toBe(false);
+        expect(cardUnder(el, "Claude accounts")).toBeTruthy();
+      },
+      {
+        host: (h) => {
+          const send = h.send;
+          h.send = async (home, line) => {
+            if (JSON.parse(line).type !== "accounts.list") return send(home, line);
+            if (!hang) throw new Error("Offline");
+          };
+        },
+      },
+    );
+  });
 });
 
 describe("Settings › This computer › Activity", () => {
@@ -1762,6 +1818,24 @@ describe("App settings › Updates", () => {
 });
 
 describe("App settings › Advanced", () => {
+  test("limits that couldn't be read never show the defaults as the saved ones", () => {
+    let down = true;
+    return pane(
+      "selfhost",
+      <Advanced />,
+      (el) => rowEl(el, "Couldn't load these limits."),
+      async (el) => {
+        expect(el.querySelector('[role="radiogroup"], .dk-stepper')).toBeNull();
+        expect((buttonIn(el, "Back to defaults") as HTMLButtonElement).disabled).toBe(true);
+        down = false;
+        await act(async () => buttonIn(el, "Try again")?.click());
+        await until(() => rowEl(el, "At the same time"));
+        expect(rowEl(el, "Couldn't load these limits.")).toBeUndefined();
+      },
+      { host: (h) => refuse(h, "config.get", () => down) },
+    );
+  });
+
   test("workspaces at different limits: the row says each one's number until a change sets all", () =>
     pane(
       "selfhost",

@@ -1692,7 +1692,7 @@
     "value": "This server doesn't send email."
   },
   "auth.forgotHere.lead": {
-    "value": "Ask an owner of your workspace for a new-password link. They make it in People, and it works for 1 hour."
+    "value": "Ask an owner of your workspace for a new-password link. They make it in Members, and it works for 1 hour."
   },
   "auth.forgotHere.back": {
     "value": "Back to the password"
@@ -2248,6 +2248,9 @@
   },
   "onboarding.flow.ai.title": {
     "value": "Now, the AI you already pay for"
+  },
+  "onboarding.flow.ai.later": {
+    "value": "Connect later"
   },
   "onboarding.flow.ai.skipTitle": {
     "value": "Continue without an AI?"
@@ -7020,6 +7023,9 @@
   "team.sectors.sameName": {
     "value": "Another department has this name."
   },
+  "team.sectors.none": {
+    "value": "None"
+  },
   "team.sectors.channels": {
     "value": "Channels"
   },
@@ -7100,6 +7106,9 @@
       "one": "{{names}} left {{count}} messages in this channel.",
       "other": "{{names}} left {{count}} messages in this channel."
     }
+  },
+  "sky.welcome.quiet": {
+    "value": "No agent has written here since then."
   },
   "sky.welcome.approvals": {
     "value": {
@@ -8239,7 +8248,7 @@
     "value": "No computer yet. There will be one when this workspace has a computer of its own."
   },
   "rightHand.computerNoHomeServer": {
-    "value": "No browser yet. To add one, set up <guide>this server as the agents' computer</guide>."
+    "value": "No computer yet. To add one, set up <guide>this server as the agents' computer</guide>."
   },
   "rightHand.addComputer": {
     "value": "Add a computer"
@@ -8698,7 +8707,7 @@
     "value": "Let <b>{{email}}</b> into the workspace"
   },
   "rightHand.action.decide_join_request_deny": {
-    "value": "Turn down the request of <b>{{email}}</b> to join"
+    "value": "Refuse the request of <b>{{email}}</b> to join"
   },
   "rightHand.action.stop_work": {
     "value": "Stop what <b>{{agent}}</b> is doing"
@@ -8945,6 +8954,42 @@
   },
   "rightHand.action.set_email_domain_remove": {
     "value": "Remove the domain <b>{{name}}</b> and delete its inboxes for good"
+  },
+  "rightHand.action.set_agent_email_on": {
+    "value": "Turn on the email of <b>{{agent}}</b>"
+  },
+  "rightHand.action.set_agent_email_off": {
+    "value": "Turn off the email of <b>{{agent}}</b>"
+  },
+  "rightHand.action.set_agent_email_anyone": {
+    "value": "Let anyone write to <b>{{agent}}</b> by email"
+  },
+  "rightHand.action.set_agent_email_team": {
+    "value": "Let only the team write to <b>{{agent}}</b> by email"
+  },
+  "rightHand.action.set_agent_email_list": {
+    "value": "Let only <b>{{list}}</b> write to <b>{{agent}}</b> by email"
+  },
+  "rightHand.action.set_agent_email_listed": {
+    "value": "Let only who is on its list write to <b>{{agent}}</b> by email"
+  },
+  "rightHand.action.set_workspace_email_all_on": {
+    "value": "Turn on every agent's email"
+  },
+  "rightHand.action.set_workspace_email_all_off": {
+    "value": "Turn off every agent's email"
+  },
+  "rightHand.action.set_workspace_email_some_on": {
+    "value": "Turn on the email of <b>{{agents}}</b>"
+  },
+  "rightHand.action.set_workspace_email_some_off": {
+    "value": "Turn off the email of <b>{{agents}}</b>"
+  },
+  "rightHand.action.set_workspace_email_new_on": {
+    "value": "Give new agents an email address that is on"
+  },
+  "rightHand.action.set_workspace_email_new_off": {
+    "value": "Leave new agents' email off"
   },
   "rightHand.action.computer_rename": {
     "value": "Rename the computer <b>{{name}}</b>"
@@ -9716,6 +9761,9 @@
       "other": "and {{count}} more agents"
     }
   },
+  "connectAi.have.plenty": {
+    "value": "Plenty left"
+  },
   "connectAi.chat.mine": {
     "value": "Yours"
   },
@@ -10301,6 +10349,579 @@
   },
   "approvalsLevel.actsAloneOwn": {
     "value": "{{name}} acts without asking you first. Change it on the agent's page."
+  },
+  "agentEmail.copy": {
+    "value": "Copy address"
+  },
+  "agentEmail.copied": {
+    "value": "Address copied"
+  },
+  "agentEmail.settings": {
+    "value": "Email settings"
+  },
+  "agentEmail.search": {
+    "value": "Search email"
+  },
+  "agentEmail.show": {
+    "value": "Show"
+  },
+  "agentEmail.filter.all": {
+    "value": "All"
+  },
+  "agentEmail.filter.waiting": {
+    "value": "Waiting"
+  },
+  "agentEmail.filter.held": {
+    "value": "Held back"
+  },
+  "agentEmail.empty.title": {
+    "value": "No email yet"
+  },
+  "agentEmail.empty.text": {
+    "value": "Anyone can write to {{name}} at {{address}}."
+  },
+  "agentEmail.empty.textTeam": {
+    "value": "People in {{org}} can write to {{name}} at {{address}}."
+  },
+  "agentEmail.empty.textList": {
+    "value": "Who you listed can write to {{name}} at {{address}}."
+  },
+  "agentEmail.empty.waiting": {
+    "value": "Nothing is waiting for approval"
+  },
+  "agentEmail.empty.held": {
+    "value": "Nothing is held back"
+  },
+  "agentEmail.empty.heldText": {
+    "value": "Suspicious email waits here, and {{name}} never reads it."
+  },
+  "agentEmail.nobody": {
+    "value": "Nobody can write to {{name}} until you list someone."
+  },
+  "agentEmail.off.title": {
+    "value": "{{name}}'s email is off"
+  },
+  "agentEmail.off.text": {
+    "value": "Turn it on so people and services can write to {{address}}."
+  },
+  "agentEmail.off.textNew": {
+    "value": "Turn it on so people and services can write to {{name}}."
+  },
+  "agentEmail.off.turnOn": {
+    "value": "Turn on email"
+  },
+  "agentEmail.creating.title": {
+    "value": "Setting up {{name}}'s address"
+  },
+  "agentEmail.creating.text": {
+    "value": "This can take a while when many agents get one at once."
+  },
+  "agentEmail.failed.title": {
+    "value": "{{name}}'s address isn't ready yet"
+  },
+  "agentEmail.failed.text": {
+    "value": "We keep trying. You can also try now."
+  },
+  "agentEmail.waitingYou": {
+    "value": "Waiting for you"
+  },
+  "agentEmail.notAnswered": {
+    "value": "Not answered"
+  },
+  "agentEmail.notDelivered": {
+    "value": "Not delivered"
+  },
+  "agentEmail.runFailed": {
+    "value": "Something went wrong while {{name}} was answering."
+  },
+  "agentEmail.ask": {
+    "value": "Ask {{name}} about this"
+  },
+  "agentEmail.askDraft": {
+    "value": "About the emails with {{address}} ({{date}}): "
+  },
+  "agentEmail.waits": {
+    "value": "{{name}} needs your answer to go on."
+  },
+  "agentEmail.waitsOther": {
+    "value": "{{name}} is waiting for an approval to go on."
+  },
+  "agentEmail.seeRequest": {
+    "value": "See the request"
+  },
+  "agentEmail.pausedNotice.bounce": {
+    "value": "Agents can't send email for now: too many of their emails came back"
+  },
+  "agentEmail.pausedNotice.complaint": {
+    "value": "Agents can't send email for now: people marked their emails as spam"
+  },
+  "agentEmail.domainNotice.broken": {
+    "value": "{{name}} stopped working, so your agents' email waits"
+  },
+  "agentEmail.domainNotice.givenUp": {
+    "value": "The records of {{name}} were gone for 30 days, so your agents left it"
+  },
+  "agentEmail.state.off": {
+    "value": "Off"
+  },
+  "agentEmail.state.creating": {
+    "value": "Setting up"
+  },
+  "agentEmail.state.failed": {
+    "value": "Not ready yet"
+  },
+  "agentEmail.reason.phishing": {
+    "value": "Looks like phishing"
+  },
+  "agentEmail.reason.orders": {
+    "value": "Tries to give the agent orders"
+  },
+  "agentEmail.reason.virus": {
+    "value": "Has a virus"
+  },
+  "agentEmail.reason.file": {
+    "value": "Has a risky file"
+  },
+  "agentEmail.reason.sender": {
+    "value": "We couldn't confirm who sent it"
+  },
+  "agentEmail.reason.unchecked": {
+    "value": "We couldn't check it for safety"
+  },
+  "agentEmail.reason.allowlist": {
+    "value": "Not on the list of allowed senders"
+  },
+  "agentEmail.reason.unsafe": {
+    "value": "Looks unsafe"
+  },
+  "agentEmail.reason.automatic": {
+    "value": "Automatic email"
+  },
+  "agentEmail.reason.team": {
+    "value": "Only your team can write to {{name}}"
+  },
+  "agentEmail.reason.list": {
+    "value": "Not on {{name}}'s list"
+  },
+  "agentEmail.reason.notAllowed": {
+    "value": "Not allowed to write to {{name}} then"
+  },
+  "agentEmail.reason.archived": {
+    "value": "{{name}} was archived"
+  },
+  "agentEmail.reason.workspace": {
+    "value": "{{name}}'s work was paused"
+  },
+  "agentEmail.reason.audience": {
+    "value": "{{name}} only talks to some people"
+  },
+  "agentEmail.reason.limit": {
+    "value": "Too many emails from outside that day"
+  },
+  "agentEmail.reason.sending": {
+    "value": "Sending was paused"
+  },
+  "agentEmail.reason.undeliverable": {
+    "value": "Answers to this address keep coming back"
+  },
+  "agentEmail.reason.senderLeft": {
+    "value": "The sender left {{org}}"
+  },
+  "agentEmail.reason.noApproval": {
+    "value": "Nobody approved the answer in time"
+  },
+  "agentEmail.reason.notSent": {
+    "value": "The approved answer couldn't be sent"
+  },
+  "agentEmail.heldBack": {
+    "value": "Held back. {{reason}}. {{name}} never reads it."
+  },
+  "agentEmail.unanswered": {
+    "value": "Not answered. {{reason}}."
+  },
+  "agentEmail.back": {
+    "value": "All email"
+  },
+  "agentEmail.earlier": {
+    "value": "Earlier emails aren't shown."
+  },
+  "agentEmail.to": {
+    "value": "to {{people}}"
+  },
+  "agentEmail.cc": {
+    "value": "cc {{people}}"
+  },
+  "agentEmail.approvedBy": {
+    "value": "Approved by {{person}}"
+  },
+  "agentEmail.approvedByGone": {
+    "value": "Approved by someone who left"
+  },
+  "agentEmail.answeredItself": {
+    "value": "Answered by itself"
+  },
+  "agentEmail.sentItself": {
+    "value": "Sent by itself"
+  },
+  "agentEmail.sent.sending": {
+    "value": "Sending"
+  },
+  "agentEmail.sent.bounced": {
+    "value": "Bounced. The address doesn't accept email."
+  },
+  "agentEmail.sent.cameBack": {
+    "value": "Bounced. The address couldn't take it this time."
+  },
+  "agentEmail.sent.spam": {
+    "value": "Marked as spam by the person who got it."
+  },
+  "agentEmail.sent.failed": {
+    "value": "This email wasn't sent."
+  },
+  "agentEmail.sent.addressGone": {
+    "value": "Not sent. The address it was leaving from was removed."
+  },
+  "agentEmail.sent.off": {
+    "value": "Not sent. The agent's email was off by then."
+  },
+  "agentEmail.sent.archived": {
+    "value": "Not sent. The agent was archived by then."
+  },
+  "agentEmail.sent.workspacePaused": {
+    "value": "Not sent. Work in the workspace was paused."
+  },
+  "agentEmail.sent.sendingPaused": {
+    "value": "Not sent. The workspace's sending was paused."
+  },
+  "agentEmail.sent.expired": {
+    "value": "Not sent. It couldn't leave within 24 hours."
+  },
+  "agentEmail.sent.secret": {
+    "value": "Not sent. It had a password or a sign-in code in it."
+  },
+  "agentEmail.sent.loop": {
+    "value": "Not sent. It could start an endless exchange with another machine."
+  },
+  "agentEmail.sent.redirect": {
+    "value": "Not sent. The sender wanted the answer at another address."
+  },
+  "agentEmail.sent.gone": {
+    "value": "Not sent. The email it answers is gone."
+  },
+  "agentEmail.sent.refused": {
+    "value": "Not sent. This address refused email before."
+  },
+  "agentEmail.sent.canceled": {
+    "value": "Not sent. It was canceled first."
+  },
+  "agentEmail.sent.service": {
+    "value": "Not sent. The mail service gave up on it."
+  },
+  "agentEmail.notice.plan": {
+    "value": "{{name}} can't answer people outside the team. The AI plan it uses only answers some people."
+  },
+  "agentEmail.notice.changePlan": {
+    "value": "Change the AI plan"
+  },
+  "agentEmail.notice.workspacePaused": {
+    "value": "{{name}}'s work is paused, so it can't answer email."
+  },
+  "agentEmail.health.bouncing": {
+    "value": "Many of {{org}}'s emails are bouncing."
+  },
+  "agentEmail.health.bouncingText": {
+    "value": "{{rate}} bounced in the last 7 days. If more do, sending pauses for the whole workspace. Check the addresses your agents write to."
+  },
+  "agentEmail.health.spam": {
+    "value": "People are marking {{org}}'s emails as spam."
+  },
+  "agentEmail.health.spamText": {
+    "value": "{{rate}} did in the last 7 days. If more do, sending pauses for the whole workspace."
+  },
+  "agentEmail.health.paused": {
+    "value": "Agents can't send email until {{when}}."
+  },
+  "agentEmail.health.pausedOpen": {
+    "value": "Agents can't send email for now."
+  },
+  "agentEmail.health.pausedBounce": {
+    "value": "{{rate}} of {{org}}'s emails bounced in the last 2 days, and the limit is {{limit}}. Agents still receive email as usual."
+  },
+  "agentEmail.health.pausedSpam": {
+    "value": "{{rate}} of the people who got {{org}}'s emails marked them as spam, and the limit is {{limit}}. Agents still receive email as usual."
+  },
+  "agentEmail.dialog.title": {
+    "value": "{{name}}'s email"
+  },
+  "agentEmail.dialog.address": {
+    "value": "Email address"
+  },
+  "agentEmail.dialog.who": {
+    "value": "Who can write to it"
+  },
+  "agentEmail.dialog.anyone": {
+    "value": "Anyone"
+  },
+  "agentEmail.dialog.team": {
+    "value": "People in {{org}}"
+  },
+  "agentEmail.dialog.list": {
+    "value": "Only who I list"
+  },
+  "agentEmail.dialog.listLabel": {
+    "value": "Who is on the list"
+  },
+  "agentEmail.dialog.whoHelp": {
+    "value": "Spam and suspicious email are held back before {{name}} reads them."
+  },
+  "agentEmail.dialog.asks.risky": {
+    "value": "Answers whoever wrote to it by itself. Asks you before writing to someone new."
+  },
+  "agentEmail.dialog.asks.never": {
+    "value": "Writes to anyone without asking. When a stranger's email starts the work, it asks you before anything but the answer."
+  },
+  "agentEmail.dialog.asks.always": {
+    "value": "Asks you before every email."
+  },
+  "agentEmail.dialog.strangers": {
+    "value": "Answers to strangers can use what is in {{name}}'s instructions and {{org}}'s description."
+  },
+  "agentEmail.dialog.done": {
+    "value": "Done"
+  },
+  "agentEmail.addressStays": {
+    "value": "{{name}}'s email address stays {{address}}."
+  },
+  "agentEmail.workspace.domain": {
+    "value": "Domain"
+  },
+  "agentEmail.workspace.ready": {
+    "value": "Ready"
+  },
+  "agentEmail.workspace.included": {
+    "value": "Works right away, nothing to set up"
+  },
+  "agentEmail.workspace.oldStill": {
+    "value": "Old addresses here still receive"
+  },
+  "agentEmail.workspace.agents": {
+    "value": "Agents"
+  },
+  "agentEmail.workspace.newAgents": {
+    "value": "New agents get an address"
+  },
+  "agentEmail.workspace.settingUp": {
+    "value": "Setting up its address"
+  },
+  "agentEmail.workspace.notReady": {
+    "value": "Its address isn't ready yet"
+  },
+  "agentEmail.workspace.allOff.title": {
+    "value": "Turn off email for all agents?"
+  },
+  "agentEmail.workspace.allOff.text": {
+    "value": "New email won't reach them. Their addresses stay reserved."
+  },
+  "agentEmail.workspace.allOff.confirm": {
+    "value": "Turn off"
+  },
+  "agentEmail.domain.use": {
+    "value": "Use your own domain"
+  },
+  "agentEmail.domain.field": {
+    "value": "Domain"
+  },
+  "agentEmail.domain.becomes": {
+    "value": "{{name}} becomes {{address}}"
+  },
+  "agentEmail.domain.subdomain": {
+    "value": "Use a subdomain, like {{example}}. The email you already have doesn't change."
+  },
+  "agentEmail.domain.useSuggestion": {
+    "value": "Use {{domain}}"
+  },
+  "agentEmail.domain.line.making": {
+    "value": "Getting its records"
+  },
+  "agentEmail.domain.line.found": {
+    "value": "{{found}} of {{total}} records found"
+  },
+  "agentEmail.domain.line.conflict": {
+    "value": "Another mail server still gets its email"
+  },
+  "agentEmail.domain.line.unused": {
+    "value": "Ready, and no agent is on it"
+  },
+  "agentEmail.domain.line.moving": {
+    "value": {
+      "one": "Moving {{count}} agent",
+      "other": "Moving {{count}} agents"
+    }
+  },
+  "agentEmail.domain.line.used": {
+    "value": "Used for new addresses"
+  },
+  "agentEmail.domain.line.broken": {
+    "value": "A record is missing, so agents can't send from it"
+  },
+  "agentEmail.domain.line.lost": {
+    "value": "It stopped working and has to be added again"
+  },
+  "agentEmail.domain.line.expired": {
+    "value": "Its records weren't found in time"
+  },
+  "agentEmail.domain.line.letGo": {
+    "value": "Its records were gone for 30 days, so agents left it"
+  },
+  "agentEmail.domain.waiting": {
+    "value": "Waiting"
+  },
+  "agentEmail.domain.attention": {
+    "value": "Needs you"
+  },
+  "agentEmail.domain.records.title": {
+    "value": "Add these records for {{domain}}"
+  },
+  "agentEmail.domain.records.text": {
+    "value": "Paste them where you manage {{zone}}. We keep checking, so you can close this."
+  },
+  "agentEmail.domain.records.conflictTitle": {
+    "value": "Remove the other MX record of {{domain}}"
+  },
+  "agentEmail.domain.records.conflictText": {
+    "value": "While it is there, this domain's email doesn't reach your agents. Remove it where you manage {{zone}}. We keep checking, so you can close this."
+  },
+  "agentEmail.domain.records.makingTitle": {
+    "value": "Getting the records for {{domain}}"
+  },
+  "agentEmail.domain.records.makingText": {
+    "value": "This takes about a minute. You can close this."
+  },
+  "agentEmail.domain.records.brokenTitle": {
+    "value": "{{domain}} stopped working"
+  },
+  "agentEmail.domain.records.brokenText": {
+    "value": "Put back what is missing where you manage {{zone}}, and agents can send from it again. They still receive email."
+  },
+  "agentEmail.domain.records.brokenReceiveText": {
+    "value": "Fix this where you manage {{zone}}. Until then new email to this domain doesn't arrive, and agents can't send from it."
+  },
+  "agentEmail.domain.records.type": {
+    "value": "Type"
+  },
+  "agentEmail.domain.records.name": {
+    "value": "Name"
+  },
+  "agentEmail.domain.records.value": {
+    "value": "Value"
+  },
+  "agentEmail.domain.records.priority": {
+    "value": "Priority {{number}}"
+  },
+  "agentEmail.domain.records.found": {
+    "value": "Found"
+  },
+  "agentEmail.domain.records.waiting": {
+    "value": "Waiting"
+  },
+  "agentEmail.domain.records.missing": {
+    "value": "Missing"
+  },
+  "agentEmail.domain.records.optional": {
+    "value": "Optional"
+  },
+  "agentEmail.domain.records.copyName": {
+    "value": "Copy the name {{name}}"
+  },
+  "agentEmail.domain.records.copyValue": {
+    "value": "Copy the value of {{name}}"
+  },
+  "agentEmail.domain.records.copyAll": {
+    "value": "Copy all"
+  },
+  "agentEmail.domain.records.copied": {
+    "value": "Copied"
+  },
+  "agentEmail.domain.records.check": {
+    "value": "Check now"
+  },
+  "agentEmail.domain.records.proof": {
+    "value": "Someone else asked for this domain too. This record shows it's yours."
+  },
+  "agentEmail.domain.records.conflict": {
+    "value": "{{server}} gets this domain's email first. Remove its MX record."
+  },
+  "agentEmail.domain.records.refuses": {
+    "value": "An MX record says this domain takes no email. Remove it."
+  },
+  "agentEmail.domain.ready.title": {
+    "value": "{{domain}} is ready"
+  },
+  "agentEmail.domain.ready.text": {
+    "value": "Move your agents to it? Their old addresses keep receiving."
+  },
+  "agentEmail.domain.ready.later": {
+    "value": "Not now"
+  },
+  "agentEmail.domain.ready.move": {
+    "value": "Move your agents"
+  },
+  "agentEmail.domain.used.text": {
+    "value": "Your agents write from @{{domain}}. Their old addresses keep receiving."
+  },
+  "agentEmail.domain.used.moving": {
+    "value": {
+      "one": "{{count}} agent is on its way to @{{domain}}. You can close this.",
+      "other": "{{count}} agents are on their way to @{{domain}}. You can close this."
+    }
+  },
+  "agentEmail.domain.used.stop": {
+    "value": "Stop using it"
+  },
+  "agentEmail.domain.used.stopped": {
+    "value": "Your agents are going back to {{domain}}"
+  },
+  "agentEmail.domain.lost.title": {
+    "value": "{{domain}} stopped working"
+  },
+  "agentEmail.domain.lost.text": {
+    "value": "No record brings it back. Remove it and add it again to get new records. The email in its inboxes is deleted, and what you see here stays."
+  },
+  "agentEmail.domain.lost.again": {
+    "value": "Remove and add again"
+  },
+  "agentEmail.domain.expired.title": {
+    "value": "{{domain}} wasn't finished"
+  },
+  "agentEmail.domain.expired.text": {
+    "value": "Its records weren't all found in 3 days, so we stopped checking. Start again to get new ones."
+  },
+  "agentEmail.domain.expired.letGoTitle": {
+    "value": "We let {{domain}} go"
+  },
+  "agentEmail.domain.expired.letGoText": {
+    "value": "Its records were gone for 30 days. Your agents write from {{home}} again. Start again to get new records."
+  },
+  "agentEmail.domain.expired.again": {
+    "value": "Start again"
+  },
+  "agentEmail.domain.remove": {
+    "value": "Remove domain"
+  },
+  "agentEmail.domain.removeTitle": {
+    "value": "Remove {{domain}}?"
+  },
+  "agentEmail.domain.removeText": {
+    "value": "Your agents go back to {{home}}, and the domain's inboxes are deleted with the email in them. What you see here stays."
+  },
+  "agentEmail.domain.removeIdle": {
+    "value": "Any inbox it has is deleted with the email in it. What you see here stays."
+  },
+  "agentEmail.domain.removeUnused": {
+    "value": "To use it later, you add it again with new records."
+  },
+  "agentEmail.domain.removed": {
+    "value": "{{domain}} was removed"
   },
   "brakes.title": {
     "value": "Work nobody asked for"
@@ -11170,7 +11791,7 @@
     "value": "Let <b>{{email}}</b> into the workspace"
   },
   "agentActions.workspace.changed_decide_join_request_deny": {
-    "value": "Turned down the request of <b>{{email}}</b> to join"
+    "value": "Refused the request of <b>{{email}}</b> to join"
   },
   "agentActions.workspace.changed_stop_work": {
     "value": "Stopped what <b>{{agent}}</b> was doing"
@@ -11393,6 +12014,42 @@
   },
   "agentActions.workspace.changed_set_email_domain_remove": {
     "value": "Removed the domain <b>{{name}}</b> and its inboxes"
+  },
+  "agentActions.workspace.changed_set_agent_email_on": {
+    "value": "Turned on the email of <b>{{agent}}</b>"
+  },
+  "agentActions.workspace.changed_set_agent_email_off": {
+    "value": "Turned off the email of <b>{{agent}}</b>"
+  },
+  "agentActions.workspace.changed_set_agent_email_anyone": {
+    "value": "Let anyone write to <b>{{agent}}</b> by email"
+  },
+  "agentActions.workspace.changed_set_agent_email_team": {
+    "value": "Let only the team write to <b>{{agent}}</b> by email"
+  },
+  "agentActions.workspace.changed_set_agent_email_list": {
+    "value": "Let only <b>{{list}}</b> write to <b>{{agent}}</b> by email"
+  },
+  "agentActions.workspace.changed_set_agent_email_listed": {
+    "value": "Let only who is on its list write to <b>{{agent}}</b> by email"
+  },
+  "agentActions.workspace.changed_set_workspace_email_all_on": {
+    "value": "Turned on every agent's email"
+  },
+  "agentActions.workspace.changed_set_workspace_email_all_off": {
+    "value": "Turned off every agent's email"
+  },
+  "agentActions.workspace.changed_set_workspace_email_some_on": {
+    "value": "Turned on the email of <b>{{agents}}</b>"
+  },
+  "agentActions.workspace.changed_set_workspace_email_some_off": {
+    "value": "Turned off the email of <b>{{agents}}</b>"
+  },
+  "agentActions.workspace.changed_set_workspace_email_new_on": {
+    "value": "New agents get an email address that is on"
+  },
+  "agentActions.workspace.changed_set_workspace_email_new_off": {
+    "value": "New agents' email starts off"
   },
   "agentActions.workspace.changed_computer_rename": {
     "value": "Renamed the computer <b>{{name}}</b>"
@@ -13046,6 +13703,9 @@
   "vault.item.unreadable": {
     "value": "This contact's details can't be read here. Whoever manages it can type them again and save."
   },
+  "vault.item.ownFirst": {
+    "value": "There is more than one {{name}}. When agents work for you, they use your personal key."
+  },
   "vault.item.hidden": {
     "value": "Hidden"
   },
@@ -13165,9 +13825,6 @@
   },
   "vault.access.level.none": {
     "value": "No access"
-  },
-  "vault.access.roleDetail": {
-    "value": "Everyone with this role"
   },
   "vault.access.roles": {
     "value": "Roles"
@@ -14954,8 +15611,14 @@
   "notifications.brief.title": {
     "value": "Today’s summary"
   },
+  "notifications.brief.attention": {
+    "value": "Needs your attention"
+  },
   "notifications.brief.follow": {
     "value": "For your information"
+  },
+  "notifications.brief.changed": {
+    "value": "What changed"
   },
   "notifications.brief.reply": {
     "value": "Reply"
@@ -15393,7 +16056,7 @@
     "value": "<b>{{name}}</b> raised your limit for this month"
   },
   "notifications.what.usageLimitRefused": {
-    "value": "<b>{{name}}</b> turned down your request for more"
+    "value": "<b>{{name}}</b> refused your request for more"
   },
   "notifications.usageLimit.runs": {
     "value": {
@@ -17422,6 +18085,9 @@
   "agentPage.tabs.memory": {
     "value": "Memory"
   },
+  "agentPage.tabs.email": {
+    "value": "Email"
+  },
   "agentPage.tabs.files": {
     "value": "Files"
   },
@@ -18247,6 +18913,9 @@
   },
   "agentPage.activity.errors.cli_empty": {
     "value": "The {{brain}} program ended its turn without an answer. Ask again. If it keeps happening, update {{brain}} on the computer or choose another AI in the agent's settings."
+  },
+  "agentPage.activity.errors.cli_full": {
+    "value": "What the agent read was too large for {{brain}}: a file, a page or a result. Ask again in parts, or say which part matters."
   },
   "agentPage.activity.errors.cli_sandbox": {
     "value": "The {{brain}} program can't start its sandbox on this computer. Choose another AI in the agent's settings."
@@ -19971,7 +20640,7 @@
     "value": "Use 2 to 32 lowercase letters, numbers, hyphen or _, starting with a letter or number."
   },
   "newAgent.errors.handleTaken": {
-    "value": "@{{handle}} already belongs to another agent or person. How about @{{suggestion}}?"
+    "value": "@{{handle}} already belongs to another agent or person. Archived and renamed agents keep their old @. How about @{{suggestion}}?"
   },
   "newAgent.errors.modelUnavailable": {
     "value": "Pick a model the workspace can use."
@@ -21433,10 +22102,10 @@
     "value": "Approve"
   },
   "members.requests.deny": {
-    "value": "Deny"
+    "value": "Refuse"
   },
   "members.requests.denyTitle": {
-    "value": "Deny {{name}}'s request?"
+    "value": "Refuse {{name}}'s request?"
   },
   "members.requests.reason": {
     "value": "Tell them why"
@@ -21457,7 +22126,7 @@
     "value": "This server doesn't send email. The link works for 7 days."
   },
   "members.requests.denied": {
-    "value": "Request denied."
+    "value": "Request refused."
   },
   "members.requests.gone": {
     "value": "Someone already answered this request, or it expired."
@@ -23419,13 +24088,13 @@
     "value": "Group calls by"
   },
   "routines.webhook.groupByHelp": {
-    "value": "A field in each call's data, like conversation.id. Calls with the same value run one at a time, in order. Different values run side by side."
+    "value": "A field in each call's data, like conversation.id. Calls with the same value run one at a time, in order. Up to 3 different values run side by side, fewer when the computer takes fewer at once."
   },
   "routines.webhook.groupByOff": {
     "value": "Every call waits in one line, in order."
   },
   "routines.webhook.groupByOn": {
-    "value": "Calls with the same {{path}} run in order. Others run side by side."
+    "value": "Calls with the same {{path}} run in order. Up to 3 different values run side by side."
   },
   "routines.webhook.groupBySaved": {
     "value": "Grouping saved."
@@ -24465,6 +25134,12 @@
   "routines.form.next": {
     "value": "Next"
   },
+  "routines.form.agent": {
+    "value": "Agent"
+  },
+  "routines.form.target": {
+    "value": "Where to deliver"
+  },
   "routines.form.what": {
     "value": "What to do"
   },
@@ -24724,6 +25399,9 @@
   "routines.outcome.waitingComputer": {
     "value": "Waiting for the computer"
   },
+  "routines.outcome.waitingAi": {
+    "value": "Waiting: the agent's AI can't run on the computer"
+  },
   "routines.outcome.waitingPlan": {
     "value": "Waiting on the plan"
   },
@@ -24759,6 +25437,9 @@
   },
   "routines.code.waiting_computer": {
     "value": "Skipped: waiting for the agent's computer"
+  },
+  "routines.code.waiting_ai": {
+    "value": "Skipped: the agent's AI couldn't run on the computer"
   },
   "routines.code.waiting_plan": {
     "value": "Skipped: waiting on the plan"
@@ -26028,7 +26709,7 @@
     "value": "Allowed: {{agent}} can now use {{folder}} on {{computer}}"
   },
   "missions.notice.machine_access_denied": {
-    "value": "Declined: {{agent}} won't use {{folder}} on {{computer}}"
+    "value": "Refused: {{agent}} won't use {{folder}} on {{computer}}"
   },
   "missions.notice.machine_access_expired": {
     "value": "The request for the folder {{folder}} on {{computer}} got no answer"
@@ -27247,9 +27928,6 @@
   "filters.searchPlaceholder": {
     "value": "Search…"
   },
-  "filters.noResults": {
-    "value": "Nothing by that name."
-  },
   "filters.channels": {
     "value": {
       "one": "{{count}} channel",
@@ -27970,9 +28648,6 @@
   "calendar.form.participantsSearch": {
     "value": "Search people and agents"
   },
-  "calendar.form.participantsEmpty": {
-    "value": "Nobody by that name."
-  },
   "calendar.form.callIn": {
     "value": "Call in a channel"
   },
@@ -28492,6 +29167,9 @@
   },
   "skills.removeGone": {
     "value": "It leaves the workspace and this can't be undone."
+  },
+  "skills.removeLeaves": {
+    "value": "It leaves the workspace."
   },
   "skills.removed": {
     "value": "{{name}} removed."
@@ -29081,6 +29759,9 @@
   "aiFlow.onKey": {
     "value": "For whoever has no AI of their own"
   },
+  "aiFlow.spare": {
+    "value": "Keep as backup"
+  },
   "aiFlow.spareSaved": {
     "value": "{{name}} is ready as backup."
   },
@@ -29116,6 +29797,9 @@
   },
   "aiFlow.limit.title": {
     "value": "When an account hits its limit"
+  },
+  "aiFlow.limit.next": {
+    "value": "Move on to the next account"
   },
   "aiFlow.pass": {
     "value": {
@@ -30458,6 +31142,18 @@
   },
   "voiceSetup.title": {
     "value": "What turns voice into text"
+  },
+  "voiceSetup.remove.key": {
+    "value": "Delete the saved key?"
+  },
+  "voiceSetup.remove.address": {
+    "value": "Delete this server's address?"
+  },
+  "voiceSetup.remove.model": {
+    "value": "Delete the voice model?"
+  },
+  "voiceSetup.remove.text": {
+    "value": "If nothing else here is on, agents can't hear voice messages."
   },
   "voiceSetup.switch.title": {
     "value": "Voice messages"
@@ -32461,6 +33157,18 @@
   },
   "orgAccent.suggested": {
     "value": "Suggested colors"
+  },
+  "orgAccent.sampleMention": {
+    "value": "@Agent"
+  },
+  "orgAccent.sampleLink": {
+    "value": "A link"
+  },
+  "orgAccent.save": {
+    "value": "Save color"
+  },
+  "orgAccent.saved": {
+    "value": "Accent color updated."
   },
   "orgAccent.reset": {
     "value": "Back to the default color."
@@ -35051,6 +35759,9 @@
   "artifacts.downloadDocx": {
     "value": "Download DOCX"
   },
+  "artifacts.downloading": {
+    "value": "Downloading…"
+  },
   "artifacts.copyLink": {
     "value": "Copy link"
   },
@@ -37094,9 +37805,6 @@
   },
   "connectors.emptyCategory": {
     "value": "No apps in this category yet"
-  },
-  "connectors.soon": {
-    "value": "Soon"
   },
   "connectors.connectName": {
     "value": "Connect {{name}}"
@@ -41445,6 +42153,9 @@
   "connectorUse.nameFromServer": {
     "value": "Comes from the server when left empty."
   },
+  "connectorUse.forMe": {
+    "value": "Only me"
+  },
   "connectorUse.addAccountOf": {
     "value": "Add another {{name}} account"
   },
@@ -41628,6 +42339,12 @@
   "connectFlow.computer.phone.text": {
     "value": "{{name}} only connects through an app on a computer. Open agentes.chat on your computer to connect."
   },
+  "connectFlow.computer.phone.copy": {
+    "value": "Copy link"
+  },
+  "connectFlow.computer.phone.copied": {
+    "value": "Link copied."
+  },
   "connectFlow.computer.phone.share": {
     "value": "Share"
   },
@@ -41702,6 +42419,12 @@
   },
   "connectFlow.ownClient.remove": {
     "value": "Remove"
+  },
+  "connectFlow.ownClient.removeAsk.title": {
+    "value": "Remove your OAuth app?"
+  },
+  "connectFlow.ownClient.removeAsk.text": {
+    "value": "Its client ID and secret are deleted."
   },
   "connectFlow.ownClient.removed": {
     "value": "Your app was removed."
@@ -44710,7 +45433,7 @@
     "value": "This app is too old to apply this card. Update it, or make the change in Settings."
   },
   "errors.rightHand.nobodyNew": {
-    "value": "Everyone on this card is already here or already invited. Dismiss it, or resend an invitation in People."
+    "value": "Everyone on this card is already here or already invited. Dismiss it, or resend an invitation on the Invitations page."
   },
   "errors.agent.ownerOrAdmin": {
     "value": "Only the agent's owner or an admin can do this."
@@ -44925,8 +45648,11 @@
   "agentProxy.remove": {
     "value": "Remove"
   },
-  "agentProxy.removeText": {
-    "value": "Agents stop using it, and its address and password are deleted."
+  "agentProxy.removeAsk.title": {
+    "value": "Remove the proxy?"
+  },
+  "agentProxy.removeAsk.text": {
+    "value": "Its address and sign-in are deleted, and agents stop going out through it."
   },
   "agentProxy.exit": {
     "value": "Agents come out at {{ip}}"
@@ -46728,7 +47454,7 @@
     "value": "Let it join"
   },
   "devices.request.deny": {
-    "value": "Deny"
+    "value": "Refuse"
   },
   "devices.request.denied": {
     "value": "{{name}} won't join."
@@ -46905,7 +47631,7 @@
     "value": "This line expired."
   },
   "devices.link.denied": {
-    "value": "You denied that computer."
+    "value": "You refused that computer."
   },
   "devices.link.again": {
     "value": "Make a new line"
@@ -49406,6 +50132,9 @@
   "settings.section.media": {
     "value": "GIFs and stickers"
   },
+  "settings.section.email": {
+    "value": "Email"
+  },
   "settings.section.voice": {
     "value": "Voice"
   },
@@ -49492,6 +50221,9 @@
   },
   "settings.sectionText.media": {
     "value": "What can be sent in a conversation, and the agents' GIFs and stickers."
+  },
+  "settings.sectionText.email": {
+    "value": "The agents' own email addresses."
   },
   "settings.sectionText.voice": {
     "value": "Voice messages in conversations, and who turns voice into text."
@@ -50170,6 +50902,9 @@
   },
   "settings.remove": {
     "value": "Delete"
+  },
+  "settings.removeTitle": {
+    "value": "Delete {{label}}?"
   },
   "settings.removeUnused": {
     "value": "The key is gone for good. No agent thinks with it."
@@ -51243,13 +51978,13 @@
     "value": "{{name}} raised the limit for this month"
   },
   "peopleUsage.card.refused": {
-    "value": "{{name}} turned down the request. The limit renews on {{date}}."
+    "value": "{{name}} refused the request. The limit renews on {{date}}."
   },
   "peopleUsage.actions.raise": {
     "value": "Raise to {{amount}} this month"
   },
   "peopleUsage.actions.refuse": {
-    "value": "Decline"
+    "value": "Refuse"
   },
   "peopleUsage.actions.see": {
     "value": "See their usage"
@@ -51385,6 +52120,9 @@
   },
   "usageViews.agent.empty": {
     "value": "{{name}} hasn't used anything in {{month}} yet."
+  },
+  "usageViews.agent.sentence": {
+    "value": "In {{month}}, {{name}} used {{tokens}} tokens: {{parts}}."
   },
   "usageViews.agent.accountPart": {
     "value": "{{percent}} on the {{account}} account"
@@ -53016,6 +53754,18 @@
   },
   "chat.work.step.writing": {
     "value": "Wrote"
+  },
+  "chat.webSites.reading": {
+    "value": {
+      "one": "reading {{count}} site",
+      "other": "reading {{count}} sites"
+    }
+  },
+  "chat.webSites.more": {
+    "value": "{{count}} more"
+  },
+  "chat.webSites.label": {
+    "value": "Sites it looked at"
   },
   "chat.activity.schedulingReminder": {
     "value": "scheduling a reminder"
@@ -55593,6 +56343,9 @@
   },
   "browser.inCard.chromeOutdated": {
     "value": "Google Chrome on {{computer}} is older than the one this browser last ran on. Update it there, then try again."
+  },
+  "browser.inCard.backTitle": {
+    "value": "Hand back to {{name}}"
   },
   "browser.inCard.backLabel": {
     "value": "Note for {{name}}"
@@ -58517,6 +59270,36 @@
       "other": "{{count}} people"
     }
   },
+  "dashboards.edit.label": {
+    "value": "Who edits"
+  },
+  "dashboards.edit.viewers": {
+    "value": "Whoever sees it"
+  },
+  "dashboards.edit.owner": {
+    "value": "Only you and admins"
+  },
+  "dashboards.edit.roles": {
+    "value": "Or people with these roles"
+  },
+  "dashboards.edit.twoRoles": {
+    "value": "{{first}} and {{second}}"
+  },
+  "dashboards.edit.manyRoles": {
+    "value": {
+      "one": "{{count}} role",
+      "other": "{{count}} roles"
+    }
+  },
+  "dashboards.edit.cantSee": {
+    "value": "Doesn't see this dashboard"
+  },
+  "dashboards.edit.someRoles": {
+    "value": "Some roles"
+  },
+  "dashboards.edit.rolesNote": {
+    "value": "People with these roles edit it when they also see it. You and admins always do."
+  },
   "dashboards.meta.by": {
     "value": "Created by {{name}}"
   },
@@ -58534,6 +59317,24 @@
   },
   "dashboards.share.action": {
     "value": "Share"
+  },
+  "dashboards.share.access": {
+    "value": "Who has access"
+  },
+  "dashboards.share.you": {
+    "value": "{{name}} (you)"
+  },
+  "dashboards.share.owner": {
+    "value": "Workspace owner"
+  },
+  "dashboards.share.edits": {
+    "value": "Edits"
+  },
+  "dashboards.share.sees": {
+    "value": "Sees"
+  },
+  "dashboards.share.none": {
+    "value": "Doesn't see"
   },
   "dashboards.share.addRole": {
     "value": "Add a role"
@@ -59416,6 +60217,9 @@
   },
   "publicLink.manualCopy": {
     "value": "Copy the selected link manually."
+  },
+  "publicLink.workspace": {
+    "value": "Copy internal link"
   },
   "publicLink.create": {
     "value": "Create public link"
@@ -60406,6 +61210,9 @@
   },
   "arrival.welcome.routines.asks": {
     "value": "{{name}} asks for your OK"
+  },
+  "arrival.welcome.routines.refuse": {
+    "value": "Refuse"
   },
   "arrival.welcome.routines.approve": {
     "value": "Approve"
@@ -66185,6 +66992,15 @@
   },
   "callRecap.failed": {
     "value": "The recap couldn't be written"
+  },
+  "callRecap.noAi": {
+    "value": "No recap: no agent in the call has an AI connected."
+  },
+  "callRecap.atLimit": {
+    "value": "No recap: the agents' AI reached its limit."
+  },
+  "callRecap.waitsLimit": {
+    "value": "The recap comes when the agents' AI limit resets."
   },
   "callRecap.readTranscript": {
     "value": "Read the transcript"

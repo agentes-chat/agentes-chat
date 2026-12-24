@@ -25,6 +25,7 @@ import {
   editorsValueOf,
   editsAgent,
   managesAgent,
+  readsAgentEmail,
   seesDetails,
 } from "@agenteschat/client/lib/audience";
 import { errorText } from "@agenteschat/client/lib/errors";
@@ -93,6 +94,7 @@ import { useToast } from "@/lib/toast";
 import { AccessTab } from "./agent/AccessTab";
 import { ActivityTab } from "./agent/ActivityTab";
 import { type AgentEdit, AgentEditProvider, type Change, type Draft } from "./agent/context";
+import { EmailTab } from "./agent/EmailTab";
 import { FilesTab } from "./agent/FilesTab";
 import { AgentHero } from "./agent/Hero";
 import { InstructionsTab } from "./agent/InstructionsTab";
@@ -112,6 +114,7 @@ const sortIds = (ids: string[]) => [...ids].sort();
 /** The tabs in the bar, as many as fit its width: only what doesn't fit goes into its "More" menu, the last ones first. */
 const TABS: readonly AgentTab[] = [
   "overview",
+  "email",
   "access",
   "instructions",
   "skills",
@@ -121,10 +124,11 @@ const TABS: readonly AgentTab[] = [
   "usage",
   "settings",
 ];
-const RIGHT_HAND_TABS: readonly AgentTab[] = ["settings", "instructions", "access", "skills", "memory"];
+const RIGHT_HAND_TABS: readonly AgentTab[] = ["settings", "instructions", "access", "skills", "memory", "email"];
 /** Each tab's mark in the "More" menu, where any of them may go on a narrow window. */
 const TAB_ICON: Partial<Record<AgentTab, IconName>> = {
   overview: "agent",
+  email: "mail",
   instructions: "document",
   skills: "bolt",
   memory: "book",
@@ -143,6 +147,9 @@ export interface AgentPageProps {
   brainAt?: BrainLink;
   /** The memory or skill a link opened Memória at. */
   item?: string;
+  /** The email conversation open in Email, where the address keeps it (`onMail`); in a panel the tab keeps its own. */
+  mail?: string;
+  onMail?: (threadId: string | null) => void;
   /** Changes the tab (and section) in the URL. */
   onNavigate: (tab: AgentTab, section?: AgentSection) => void;
   /** Shown in the panel beside its DM (like a thread's), not as a page: closes the panel. */
@@ -200,6 +207,8 @@ function AgentProfile({
   section,
   brainAt,
   item,
+  mail,
+  onMail,
   onNavigate,
   onClose,
   closeRequest,
@@ -225,7 +234,10 @@ function AgentProfile({
   // The right hand's page (ADR 0137): its settings, its instructions as any agent's, what it may use and what it
   // keeps for the viewer. It is in no channel and on no computer, so the other tabs have nothing of its own.
   const rightHand = isRightHand(agent);
-  const view = rightHand ? (RIGHT_HAND_TABS.includes(tab) ? tab : "settings") : shownAgentTab(tab);
+  // Email only for who reads it, on an agent that has an address; its link lands on the first tab for anyone else.
+  const hasTab = (id: AgentTab) => id !== "email" || readsAgentEmail(agent);
+  const asked = hasTab(tab) ? tab : "overview";
+  const view = rightHand ? (RIGHT_HAND_TABS.includes(asked) ? asked : "settings") : shownAgentTab(asked);
   const models = useModels();
   const detail = useAgentDetail(org.id, agent.id);
   const settings = useSettings(org.id);
@@ -659,7 +671,10 @@ function AgentProfile({
     }
     setEdits((e) => dropFields(e, done));
     setSaving(false);
-    if (!failed) toast.show(t("agent.savedToast", agentGrammar(draft.name.trim() || agent.name)));
+    const g = agentGrammar(draft.name.trim() || agent.name);
+    // Its email address keeps the @ it was made with.
+    const address = done.includes("handle") ? agent.email?.address : undefined;
+    if (!failed) toast.show(address ? t("agentEmail.addressStays", { ...g, address }) : t("agent.savedToast", g));
     return !failed;
   };
 
@@ -793,7 +808,7 @@ function AgentProfile({
               label={t("agentPage.tabsLabel", g)}
               value={view}
               onValueChange={(next) => goTo(next)}
-              items={RIGHT_HAND_TABS.map(tabItem)}
+              items={RIGHT_HAND_TABS.filter(hasTab).map(tabItem)}
               more={{ label: t("agentPage.tabs.more"), items: [], badge: moreBadge }}
             >
               {null}
@@ -807,6 +822,8 @@ function AgentProfile({
             <SkillsTab />
           ) : view === "memory" ? (
             <MemoryTab item={item} />
+          ) : view === "email" ? (
+            <EmailTab mail={mail} onMail={onMail} />
           ) : (
             <RightHandSettingsSection agent={agent} />
           )}
@@ -833,7 +850,7 @@ function AgentProfile({
               label={t("agentPage.tabsLabel", g)}
               value={view}
               onValueChange={(next) => goTo(next)}
-              items={TABS.map(tabItem)}
+              items={TABS.filter(hasTab).map(tabItem)}
               more={{ label: t("agentPage.tabs.more"), items: [], badge: moreBadge }}
             >
               <TabPanel value={view}>
@@ -843,6 +860,7 @@ function AgentProfile({
                   {view === "access" && <AccessTab />}
                   {view === "skills" && <SkillsTab />}
                   {view === "memory" && <MemoryTab item={item} />}
+                  {view === "email" && <EmailTab mail={mail} onMail={onMail} />}
                   {view === "files" && <FilesTab />}
                   {view === "usage" && <UsageTab />}
                   {view === "activity" && <ActivityTab />}

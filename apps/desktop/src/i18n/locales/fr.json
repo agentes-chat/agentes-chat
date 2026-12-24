@@ -897,6 +897,7 @@
       "wider": "Moi seulement veut dire vous, et les agents qui travaillent pour vous. Les agents des autres personnes s'exécutent ici en tant que {{user}} et peuvent lire vos fichiers.",
       "phoneWho": "{{who}} peut l'utiliser",
       "signedOut": "Connectez-vous à {{server}} dans l'app pour voir qui peut utiliser ce {{device}}.",
+      "phonesSignedOut": "Connectez-vous à {{server}} dans l'app pour voir les téléphones sur ce {{device}}.",
       "unreachable": "Impossible de joindre {{server}}. Vérifiez la connexion et réessayez.",
       "placeHere": "Sur ce {{device}}",
       "placeCloud": "agentes.chat Cloud",
@@ -954,7 +955,8 @@
       "failedTitle": "Le compte n'a pas été ajouté",
       "failedExpired": "Le temps de connexion est écoulé. Réessayez.",
       "failedLogin": "La connexion n'a pas abouti. Réessayez.",
-      "failedError": "Impossible de lancer la connexion pour le moment. Réessayez."
+      "failedError": "Impossible de lancer la connexion pour le moment. Réessayez.",
+      "loadFailed": "Impossible de charger les comptes."
     },
     "updates": {
       "title": "Mises à jour",
@@ -1053,6 +1055,7 @@
       "brainMaxDesc": "Combien restent ouvertes dans chaque espace de travail. Plus il y en a, plus elles répondent vite, mais elles utilisent plus de mémoire.",
       "brainIdle": "Fermer une conversation inactive après",
       "mixed": "Pas pareil partout : {{values}}. Une modification ici s'applique à tous.",
+      "loadFailed": "Impossible de charger ces limites.",
       "folder": "Dossier des agents",
       "folderDesc": "Un dossier par espace de travail, avec un dossier pour chaque agent."
     }
@@ -1252,7 +1255,6 @@
   "menu": {
     "about": "À propos d'agentes.chat",
     "updates": "Rechercher des mises à jour",
-    "prefs": "Préférences de l'app",
     "orgSettings": "Paramètres de l'espace de travail",
     "services": "Services",
     "hide": "Masquer agentes.chat",
@@ -1299,6 +1301,7 @@
     "helpCenter": "Centre d'aide",
     "sendFeedback": "Envoyer un retour",
     "whatsNew": "Nouveautés",
-    "downloaded": "Téléchargement terminé"
+    "downloaded": "Téléchargement terminé",
+    "downloadFailed": "Échec du téléchargement"
   }
 }

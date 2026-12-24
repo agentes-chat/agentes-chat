@@ -57,6 +57,7 @@ import { useTextLimit } from "@/hooks/useTextLimit";
 import { useToast } from "@/lib/toast";
 import { CommandApprovalSelect, executorOptions } from "./MissionBits";
 import "./missions.css";
+import { ErrorState, LoadingList } from "@/components/Loading";
 
 /**
  * The mission dialogs: "Nova missão" (objective, agent, where
@@ -674,6 +675,10 @@ export function ShareMissionDialog({
                   </span>
                 }
               />
+              {people.isLoading && <LoadingList count={2} />}
+              {people.isError && !people.data && (
+                <ErrorState error={people.error} onRetry={() => void people.refetch()} />
+              )}
               <ul className="mi-people">
                 {list?.owner && (
                   <li className="mi-person">

@@ -63,7 +63,7 @@ import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { offerTaken, RoutineOfferRow, useRoutineOffer, useStartRoutine } from "@/components/ConnectRoutine";
 import { useConnectHere } from "@/components/connect-here";
 import { FlowTitle } from "@/components/FlowTitle";
-import { LoadingList, useStepText } from "@/components/Loading";
+import { ErrorState, LoadingList, useStepText } from "@/components/Loading";
 import { MailRulesPanel } from "@/components/MailRules";
 import { useOrg } from "@/components/org-context";
 import { SocialMark } from "@/components/SocialButtons";
@@ -768,6 +768,8 @@ function WhoStep({
         <DialogBody className="cflow__body">
           {agents.isLoading ? (
             <LoadingList count={3} />
+          ) : agents.isError && !agents.data ? (
+            <ErrorState error={agents.error} onRetry={() => void agents.refetch()} />
           ) : list.length === 0 ? (
             <p className="muted">{t("connectFlow.noAgents")}</p>
           ) : (
@@ -944,6 +946,8 @@ function AgentRules({
   const { org } = useOrg();
   const saved = useAgentMail(org.id, agentId);
   if (saved.isLoading) return <LoadingList count={2} />;
+  // Never the default rules in place of its own: saved from there, they would replace them.
+  if (saved.isError && !saved.data) return <ErrorState error={saved.error} onRetry={() => void saved.refetch()} />;
   const mine = saved.data?.find((m) => m.accountId === account.id);
   const shown = policy ?? (mine ? { ...defaultPolicy(), ...mine.policy } : defaultPolicy());
   return (

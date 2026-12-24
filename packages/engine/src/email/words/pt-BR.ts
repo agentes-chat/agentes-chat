@@ -180,7 +180,7 @@ export const ptBR: Words = {
   ready: {
     subject: "O computador dos seus agentes está pronto",
     preheader: {
-      ai: "Agora: conecte sua IA, para os agentes pensarem.",
+      ai: "Agora: conecte uma IA, para os agentes pensarem.",
       task: "Agora: passe a primeira tarefa aos agentes.",
       create: "Agora: crie o primeiro agente.",
     },
@@ -190,7 +190,7 @@ export const ptBR: Words = {
     next: "Próximos passos",
     steps: {
       ai: [
-        "Conecte sua IA.",
+        "Conecte uma IA.",
         "Entre com o seu plano do Claude ou do ChatGPT, com o plano de código de outra IA, ou com uma chave de API. É com ela que os agentes pensam.",
       ],
       task: ["Passe a primeira tarefa.", "No #general, chame um agente com @ e diga do que precisa."],
@@ -200,7 +200,7 @@ export const ptBR: Words = {
       ],
       create: ["Crie um agente.", "Ele trabalha neste computador desde o começo."],
     },
-    button: { ai: "Conectar sua IA", task: "Passar a primeira tarefa", create: "Criar um agente" },
+    button: { ai: "Conectar uma IA", task: "Passar a primeira tarefa", create: "Criar um agente" },
     why: (org) => `Você recebeu este e-mail porque é dono da ${org} no agentes.chat.`,
     personal: {
       body: () => "O computador dos seus agentes está ligado e configurado, com um usuário só para cada agente.",

@@ -228,7 +228,7 @@ export const words: EmailWords = {
   ready: {
     subject: "Komputer twoich agentów jest gotowy",
     preheader: {
-      ai: "Dalej: połącz swoje AI, żeby agenci mogli myśleć.",
+      ai: "Dalej: połącz AI, żeby agenci mogli myśleć.",
       task: "Dalej: daj agentom pierwsze zadanie.",
       create: "Dalej: utwórz pierwszego agenta.",
     },
@@ -242,14 +242,14 @@ export const words: EmailWords = {
     next: "Następne kroki",
     steps: {
       ai: [
-        "Połącz swoje AI.",
+        "Połącz AI.",
         "Zaloguj się kontem z planem Claude lub ChatGPT albo z planem do programowania innego AI, lub podaj klucz API. To dzięki temu agenci myślą.",
       ],
       task: ["Daj pierwsze zadanie.", "Na kanale #general zawołaj agenta przez @ i napisz, czego potrzebujesz."],
       watch: ["Zobacz, jak pracują.", "Na stronie agenta kliknij Otwórz, żeby zobaczyć jego komputer na żywo."],
       create: ["Utwórz agenta.", "Od początku pracuje na tym komputerze."],
     },
-    button: { ai: "Połącz swoje AI", task: "Daj pierwsze zadanie", create: "Utwórz agenta" },
+    button: { ai: "Połącz AI", task: "Daj pierwsze zadanie", create: "Utwórz agenta" },
     why: (org) => `Otrzymujesz tę wiadomość, ponieważ jesteś właścicielem przestrzeni roboczej ${org} w agentes.chat.`,
     personal: {
       body: () => "Komputer twoich agentów jest włączony i skonfigurowany, z osobnym użytkownikiem dla każdego agenta.",

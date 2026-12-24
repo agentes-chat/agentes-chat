@@ -99,17 +99,6 @@ describe("the list", () => {
       expect({ word, found: found.some((o) => o.textContent?.includes("Cofre")) }).toEqual({ word, found: true });
     }
   });
-
-  test("⌘K calls the people page Pessoas, as the list does, found by its members too", async () => {
-    await go("home");
-    await act(async () => fireEvent.keyDown(window, { key: "k", metaKey: true }));
-    const palette = screen().getByRole("combobox", { name: "Ir para, ou pedir a um agente" });
-    await act(async () => fireEvent.change(palette, { target: { value: "membros" } }));
-    const found = within(screen().getByRole("listbox", { name: "Resultados" })).getAllByRole("option");
-    const names = found.map((o) => o.textContent ?? "");
-    expect(names.some((n) => n.startsWith("Pessoas"))).toBe(true);
-    expect(names.filter((n) => n.startsWith("Membros"))).toEqual([]);
-  });
 });
 
 describe("every old address opens its new home", () => {

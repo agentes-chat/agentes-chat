@@ -257,7 +257,7 @@ export function DevicesSection({ start }: { start?: ConnectStart | null }) {
   );
 }
 
-/** A computer that ran a connect link: its facts, and Let it join or Deny (for the link's maker and admins). */
+/** A computer that ran a connect link: its facts, and Let it join or Refuse (for the link's maker and admins). */
 function JoinRow({ request: r, onLetJoin }: { request: DeviceJoinRequest; onLetJoin: () => void }) {
   const { t } = useTranslation();
   const { org } = useOrg();

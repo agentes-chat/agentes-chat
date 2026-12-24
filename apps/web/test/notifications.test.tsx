@@ -215,7 +215,22 @@ describe("Notificações", () => {
     expect(meta?.textContent).toBe("1 coisa esperando você");
   });
 
-  test("a compact header: the title alone on its row; the count, Marcar tudo como lido and the filter on the next", async () => {
+  test("a routine whose agent's AI can't run on its computer says so, never that it waits for the computer", async () => {
+    const stalled = (id: string, latest: object) =>
+      notification({
+        id,
+        kind: "routine_stalled",
+        actors: [{ type: "agent", id: ATLAS_ID }],
+        source: { routineId: id, machineId: "mac-1", label: id },
+        latest: { title: id, text: "Studio Mac", ...latest },
+      });
+    await go(seed([stalled("Backup", {}), stalled("Resumo", { reason: "waiting_ai" })]));
+    const line = (id: string) => row(id).querySelector(".ib-row__line")?.textContent;
+    expect(line("Backup")).toBe("Atlas espera o computador para rodar uma rotina");
+    expect(line("Resumo")).toBe("Esperando: a IA do agente não consegue rodar no computador");
+  });
+
+  test("a compact header: Marcar tudo como lido ends the title's row; the count and the filter share the next", async () => {
     await go();
     const head = document.querySelector(".ib-head") as HTMLElement;
     // Two rows, no third one for the filter alone.
@@ -223,11 +238,11 @@ describe("Notificações", () => {
     expect(head.querySelector(".ac-pagehead__bar")).toBeNull();
     const titleRow = head.querySelector(".ac-pagehead__row") as HTMLElement;
     expect(titleRow.querySelector("h1")?.textContent).toBe("Caixa de entrada");
-    // On the title's row its box would reach over the filter's, right under it.
-    expect(titleRow.querySelector("button")).toBeNull();
+    expect(titleRow.querySelector(".ac-pagehead__actions > .ib-readall")).not.toBeNull();
     const line = head.querySelector(".ac-pagehead__metaline") as HTMLElement;
     expect(line.firstElementChild?.textContent).toBe("3 não lidas");
-    expect(line.querySelector(".ac-pagehead__metaacts > .ib-readall")).not.toBeNull();
+    // The filter alone beside the count: with a second button there a phone sends both to a line of their own.
+    expect(line.querySelectorAll("button")).toHaveLength(1);
     expect(line.querySelector(".ac-pagehead__metaacts .ib-filter")?.textContent).toBe("Tudo");
     const css = (await Bun.file(new URL("../src/pages/notifications.css", import.meta.url).pathname).text()).replace(
       /\/\*[\s\S]*?\*\//g,

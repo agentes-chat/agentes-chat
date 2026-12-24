@@ -31,7 +31,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
-import { LoadingLine } from "@/components/Loading";
+import { ErrorState, LoadingLine } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { usePersonalView } from "@/hooks/usePersonalView";
@@ -61,7 +61,8 @@ export function ApprovalsSection() {
   const rightHand = dir.agents.find(isRightHand);
   const decline = useDeclineApprovalCover(org.id);
   const failed = () => toast.show(t("approvalCover.failed"), "error");
-  if (!covers.data) return covers.isError ? <p className="muted">{t("approvalCover.failed")}</p> : <LoadingLine />;
+  if (!covers.data)
+    return covers.isError ? <ErrorState error={covers.error} onRetry={() => void covers.refetch()} /> : <LoadingLine />;
   const cover = covers.data.cover;
   const save = (patch: Partial<ApprovalCoverInput>) => {
     const next = {

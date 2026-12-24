@@ -168,6 +168,10 @@ describe("Configurações › Workspace › Cor de destaque", () => {
     expect(hex.value).toBe(PURPLE);
     await act(async () => fireEvent.change(hex, { target: { value: "#F97316" } }));
     expect(state.calls.some((c) => c.method === "orgs.setAccent")).toBe(false);
+    // A mention and a link already wear it, before it is saved for everyone.
+    expect(within(popover()).getByTestId("accent-sample").style.getPropertyValue("--agent")).toBe(
+      accentPalette("#f97316").light.agent,
+    );
     await act(async () => new Promise((r) => setTimeout(r, 450)));
     await settle(2);
     expect((screen().getByRole("button", { name: "Usar a padrão" }) as HTMLButtonElement).disabled).toBe(true);

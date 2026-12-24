@@ -1187,13 +1187,21 @@ function HistoryDialog({ page, open, onClose }: { page: WikiPageData; open: bool
   const names = useNames();
   const note = useNoteText();
   const [diff, setDiff] = useState<{ version: number; before: string; after: string } | null>(null);
+  const [failed, setFailed] = useState<{ version: number; error: unknown } | null>(null);
   useEffect(() => {
-    if (!open) setDiff(null);
+    if (open) return;
+    setDiff(null);
+    setFailed(null);
   }, [open]);
   const show = async (version: number) => {
-    const after = await api.wiki.version(org.id, page.slug, version);
-    const before = version > 1 ? await api.wiki.version(org.id, page.slug, version - 1) : { body: "" };
-    setDiff({ version, before: before.body, after: after.body });
+    setFailed(null);
+    try {
+      const after = await api.wiki.version(org.id, page.slug, version);
+      const before = version > 1 ? await api.wiki.version(org.id, page.slug, version - 1) : { body: "" };
+      setDiff({ version, before: before.body, after: after.body });
+    } catch (error) {
+      setFailed({ version, error });
+    }
   };
   return (
     <Dialog
@@ -1208,6 +1216,11 @@ function HistoryDialog({ page, open, onClose }: { page: WikiPageData; open: bool
         <div className="wiki-history">
           <ol className="wiki-history__list">
             {history.isLoading && <LoadingList count={3} />}
+            {history.isError && !history.data && (
+              <li>
+                <ErrorState error={history.error} onRetry={() => void history.refetch()} />
+              </li>
+            )}
             {(history.data ?? []).map((v) => {
               const { name, behalf } = names(v.author);
               return (
@@ -1231,7 +1244,9 @@ function HistoryDialog({ page, open, onClose }: { page: WikiPageData; open: bool
             })}
           </ol>
           <div className="wiki-history__diff">
-            {diff ? (
+            {failed ? (
+              <ErrorState error={failed.error} onRetry={() => void show(failed.version)} />
+            ) : diff ? (
               <Diff
                 lines={diffLines(diff.before.split("\n"), diff.after.split("\n"))}
                 addedLabel={t("wiki.added")}

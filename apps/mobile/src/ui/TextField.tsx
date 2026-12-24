@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { InfoHint } from "./InfoHint";
 import { TOUCH } from "./rhythm";
+import { SecretInput } from "./SecretInput";
 import { Text, useFieldText } from "./Text";
 import { useTheme } from "./theme";
 
@@ -30,6 +31,8 @@ export interface TextFieldProps extends Omit<TextInputProps, "ref" | "style"> {
   hint?: { name: string; text: string };
   /** Dots in place of the value, and `CODE_INPUT`. */
   secret?: boolean;
+  /** With `secret`: the value may hold several lines (`SecretInput`). */
+  lines?: boolean;
   /** Refused: the edge turns red (the reason goes in a line under the form). */
   invalid?: boolean;
   /** Inside the field at its end (a Paste button). */
@@ -47,6 +50,7 @@ export function TextField({
   bare = false,
   hint,
   secret = false,
+  lines = false,
   invalid = false,
   end,
   ref,
@@ -55,6 +59,12 @@ export function TextField({
 }: TextFieldProps) {
   const { colors } = useTheme();
   const text = useFieldText("body");
+  const typed = {
+    ref,
+    placeholderTextColor: colors.faint,
+    ...input,
+    style: [styles.input, lines && styles.lines, text, { color: colors.ink }],
+  };
   const field = (
     <View
       style={[
@@ -63,14 +73,11 @@ export function TextField({
         bare && style,
       ]}
     >
-      <TextInput
-        ref={ref}
-        accessibilityLabel={label}
-        placeholderTextColor={colors.faint}
-        {...(secret ? { secureTextEntry: true, textContentType: "none", ...CODE_INPUT } : null)}
-        {...input}
-        style={[styles.input, text, { color: colors.ink }]}
-      />
+      {secret ? (
+        <SecretInput accessibilityLabel={label} {...typed} value={input.value ?? ""} lines={lines} />
+      ) : (
+        <TextInput accessibilityLabel={label} {...typed} />
+      )}
       {end}
     </View>
   );
@@ -106,4 +113,6 @@ const styles = StyleSheet.create({
   },
   // Its own height is the box's, so a tap anywhere in it types. The words start where a row's do (16 in).
   input: { flex: 1, minWidth: 0, alignSelf: "stretch", paddingLeft: 16, paddingRight: 8, paddingVertical: 8 },
+  // Nothing stretches it there: one line and its room are the box's height.
+  lines: { paddingVertical: 11 },
 });

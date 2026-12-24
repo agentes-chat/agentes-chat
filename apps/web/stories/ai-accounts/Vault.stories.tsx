@@ -174,6 +174,14 @@ export const LongTitles: StoryObj = {
             keyName: "ACME_".concat("X".repeat(60)),
             keyHint: "9z8y",
           }),
+          item({
+            id: "vi-described",
+            kind: "key",
+            title: "Billing key",
+            keyName: "BILLING_KEY",
+            keyHint: "4w3x",
+            description: "The restricted key the billing page uses to read invoices and refunds",
+          }),
           ...Array.from({ length: 25 }, (_, n) =>
             item({
               id: `vi-${n}`,

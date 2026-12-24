@@ -204,7 +204,7 @@ export const words: EmailWords = {
   ready: {
     subject: "Ajanlarınızın bilgisayarı hazır",
     preheader: {
-      ai: "Sırada: ajanlarınız düşünebilsin diye yapay zekanızı bağlayın.",
+      ai: "Sırada: ajanlarınız düşünebilsin diye bir yapay zeka bağlayın.",
       task: "Sırada: ajanlarınıza ilk görevi verin.",
       create: "Sırada: ilk ajanınızı oluşturun.",
     },
@@ -217,14 +217,14 @@ export const words: EmailWords = {
     next: "Sonraki adımlar",
     steps: {
       ai: [
-        "Yapay zekanızı bağlayın.",
+        "Bir yapay zeka bağlayın.",
         "Claude ya da ChatGPT planınızla, başka bir yapay zekanın kodlama planıyla ya da bir API anahtarıyla giriş yapın. Ajanlarınız onunla düşünür.",
       ],
       task: ["İlk görevi verin.", "#general kanalında @ ile bir ajanı çağırın ve neye ihtiyacınız olduğunu söyleyin."],
       watch: ["Çalışmalarını izleyin.", "Bir ajanın sayfasında Aç'a basın ve bilgisayarını canlı görün."],
       create: ["Bir ajan oluşturun.", "En baştan bu bilgisayarda çalışır."],
     },
-    button: { ai: "Yapay zekayı bağla", task: "İlk görevi ver", create: "Ajan oluştur" },
+    button: { ai: "Yapay zeka bağla", task: "İlk görevi ver", create: "Ajan oluştur" },
     why: (org) => `Bu e-postayı, agentes.chat'teki ${org} çalışma alanının sahibi olduğunuz için aldınız.`,
     personal: {
       body: () => "Ajanlarınızın bilgisayarı açık ve kurulu, her ajan için ayrı bir kullanıcısı var.",

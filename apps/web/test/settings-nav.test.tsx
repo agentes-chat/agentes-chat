@@ -353,7 +353,9 @@ describe("finding the settings", () => {
     const link = within(nav).getByRole("link", { name: "Sua conta" });
     expect(link.querySelector(".ac-avatar")?.textContent).toBe("W");
     expect(link.querySelector(".ac-icon")).toBeNull();
-    await click(screen().getByRole("button", { name: /^Walter/ }));
+    const row = screen().getByRole("button", { name: /^Walter/ });
+    expect(row.querySelector(".ac-setrow__value")?.textContent).toBe("@walter");
+    await click(row);
     await settle(2);
     const dialog = screen().getByRole("dialog", { name: "Seu perfil neste workspace" });
     await type(within(dialog).getByLabelText("Seu @"), "walt");

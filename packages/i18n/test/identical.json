@@ -391,7 +391,10 @@
       "usagePoster.receipt.total",
       "usageShare.formats.post",
       "usageShare.formats.story",
-      "agentPage.voice.paces.normal"
+      "agentPage.voice.paces.normal",
+      "agentEmail.cc",
+      "agentPage.tabs.email",
+      "settings.section.email"
     ],
     "es": [
       "meetingInvite.answer.no",
@@ -723,7 +726,9 @@
       "usagePoster.receipt.responses",
       "usagePoster.receipt.tokens",
       "usagePoster.receipt.total",
-      "agentPage.voice.paces.normal"
+      "agentPage.voice.paces.normal",
+      "dashboards.edit.manyRoles",
+      "agentEmail.cc"
     ],
     "fr": [
       "call.voice.noise.standard",
@@ -1165,6 +1170,7 @@
       "onboarding.import.choose.step.image",
       "settings.account.chat.wallpaper.name.crowd",
       "newAgentCard.proposal.routine.label",
+      "orgAccent.sampleMention",
       "live.canvas.bar.title",
       "live.canvas.count.html",
       "live.canvas.count.image",
@@ -1318,7 +1324,11 @@
       "usagePoster.receipt.agent",
       "usagePoster.receipt.total",
       "calendar.agents",
-      "agentPage.voice.paces.normal"
+      "agentPage.voice.paces.normal",
+      "routines.form.agent",
+      "agentEmail.cc",
+      "agentEmail.workspace.agents",
+      "agentEmail.domain.records.type"
     ],
     "de": [
       "connectors.store.apps",
@@ -1810,6 +1820,7 @@
       "settings.account.chat.wallpaper.neutral.sand",
       "newAgentCard.proposal.routine.label",
       "newAgentCard.proposal.routine.lead",
+      "orgAccent.sampleMention",
       "teamWeek.budget.item",
       "connectFlow.ownClient.scopes",
       "shell.code",
@@ -1891,7 +1902,13 @@
       "usagePoster.agent",
       "usagePoster.receipt.agent",
       "usagePoster.receipt.tokens",
-      "agentPage.voice.paces.normal"
+      "agentPage.voice.paces.normal",
+      "routines.form.agent",
+      "agentEmail.cc",
+      "agentEmail.workspace.domain",
+      "agentEmail.domain.field",
+      "agentEmail.domain.records.name",
+      "agentEmail.domain.records.optional"
     ],
     "it": [
       "meetingInvite.answer.no",
@@ -2347,7 +2364,10 @@
       "widgets.look.voices.display",
       "widgets.look.voices.mono",
       "usageShare.pictures.team",
-      "usageShare.formats.post"
+      "usageShare.formats.post",
+      "agentPage.tabs.email",
+      "settings.section.email",
+      "agentEmail.cc"
     ],
     "nl": [
       "call.voice.camera",
@@ -2976,6 +2996,7 @@
       "settings.account.chat.wallpaper.name.crowd",
       "newAgentCard.proposal.routine.label",
       "newAgentCard.proposal.routine.lead",
+      "orgAccent.sampleMention",
       "artifacts.kind.spreadsheet",
       "drive.kindMany.spreadsheet",
       "live.slides.link.placeholder",
@@ -3110,7 +3131,11 @@
       "usagePoster.receipt.agent",
       "usagePoster.receipt.tokens",
       "routines.panel.model",
-      "calendar.agents"
+      "calendar.agents",
+      "routines.form.agent",
+      "agentEmail.cc",
+      "agentEmail.workspace.agents",
+      "agentEmail.domain.records.type"
     ],
     "ja": [
       "artifacts.versionShort",
@@ -4043,7 +4068,12 @@
       "usageShare.formats.story",
       "usagePoster.receipt.total",
       "routines.panel.model",
-      "agentPage.voice.paces.normal"
+      "agentPage.voice.paces.normal",
+      "agentPage.tabs.email",
+      "settings.section.email",
+      "agentEmail.cc",
+      "agentEmail.workspace.domain",
+      "agentEmail.domain.field"
     ],
     "tr": [
       "artifacts.versionShort",
@@ -4280,7 +4310,8 @@
       "widgets.look.voices.display",
       "widgets.look.voices.mono",
       "routines.panel.model",
-      "agentPage.voice.paces.normal"
+      "agentPage.voice.paces.normal",
+      "agentEmail.cc"
     ],
     "pl": [
       "call.page.agent",
@@ -4570,6 +4601,7 @@
       "storage.connect.provider.s3",
       "storage.connect.provider.b2",
       "storage.connect.region",
+      "orgAccent.sampleMention",
       "live.slides.link.placeholder",
       "live.doc.link.title",
       "live.doc.keys.link",
@@ -4643,7 +4675,9 @@
       "usageShare.formats.post",
       "usagePoster.agent",
       "usagePoster.receipt.agent",
-      "routines.panel.model"
+      "routines.panel.model",
+      "routines.form.agent",
+      "agentEmail.cc"
     ],
     "ru": [
       "artifacts.versionShort",
@@ -4898,7 +4932,8 @@
       "live.card.shapes",
       "aiHub.orderGroup",
       "aiHub.choice.api",
-      "calendar.line"
+      "calendar.line",
+      "chart.item"
     ],
     "es": [
       "dashboards.example.share2",
@@ -5381,7 +5416,8 @@
       "aiHub.choice.api",
       "aiHub.missionAi",
       "voice.nowPlayingFile",
-      "calendar.line"
+      "calendar.line",
+      "chart.item"
     ],
     "tr": [
       "devices.os.android",

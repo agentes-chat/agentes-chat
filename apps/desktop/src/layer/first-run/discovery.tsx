@@ -23,6 +23,7 @@ import {
 import { type LocalServerStatus, tailscaleFrom } from "../../control/local-server";
 import { useTailnet } from "../../hooks";
 import { TailscaleGlyph } from "../../ui/reach-way";
+import { useFailed } from "../../ui/Toast";
 
 const wait = (ms: number) => new Promise<"late">((r) => setTimeout(() => r("late"), ms));
 
@@ -145,6 +146,7 @@ const PROBLEM_HOSTLESS: ReadonlySet<ConnectProblem> = new Set(["invalid"]);
 export function ProblemText({ problem, host: where }: { problem: ConnectProblem; host: string }) {
   const { t } = useTranslation();
   const host = useHost();
+  const failed = useFailed();
   const tailnet = useTailnet();
   const action =
     problem === "app-too-old"
@@ -153,7 +155,7 @@ export function ProblemText({ problem, host: where }: { problem: ConnectProblem;
           run: () => void host.showLayer({ screen: "settings", section: "overview", focus: "updates" }).catch(() => {}),
         }
       : problem === "unreachable-tailnet" && tailscaleFrom(host.platform, tailnet) === "app"
-        ? { label: t("desktop.here.openTailscale"), run: () => void host.openTailscale("app").catch(() => {}) }
+        ? { label: t("desktop.here.openTailscale"), run: () => void host.openTailscale("app").catch(failed) }
         : null;
   return (
     <span role="alert">
