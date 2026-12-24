@@ -3677,6 +3677,15 @@ html:not([data-pointer]) .ac-option[aria-pressed="true"]:focus-visible {
   display: flex;
   flex: none;
 }
+/* A button there is taller than the title's line: on a card with nothing under its title, the radio and the title
+   centre on it. */
+.ac-option:has(> .ac-option__text > .ac-option__head:only-child > .ac-option__aside > .ac-btn),
+.ac-option__head:only-child:has(> .ac-option__aside > .ac-btn) {
+  align-items: center;
+}
+.ac-option:has(> .ac-option__text > .ac-option__head:only-child > .ac-option__aside > .ac-btn) > .ac-radio {
+  margin-top: 0;
+}
 .ac-option:is([data-disabled], :disabled, :has(> .ac-radio:disabled)) {
   cursor: not-allowed;
 }
