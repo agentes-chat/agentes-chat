@@ -185,6 +185,8 @@ type Seat = {
   seen?: Seen;
   /** What each field held as it was last shown, until this agent does something itself. */
   saw: Map<HTMLElement, { name: string; holds: string }>;
+  /** Where its piece of the request begins. */
+  home?: Entry;
   /** What it used last, and when. */
   last?: { entry: Entry; name: string; at: number };
   /** The openers of the site's map it was told about. */
@@ -523,6 +525,7 @@ async function speak(
   const entry = ref ? seat.refs.get(ref) : undefined;
   const found = on ? named(page, "click", on) : [entry && drawnAgain(page, entry)];
   const [el] = among ? standsBy(seat, page, found as HTMLElement[], among) : found;
+  if (start) seat.home = el && placed(page, el);
   if (el && start) void seat.cursor.skim([el]);
   else if (el) {
     reveal(state, seat, el);
@@ -893,6 +896,16 @@ function sees({ stage }: PageState, seat: Seat, at: number, page: Shown<HTMLElem
   seat.looked = at;
 }
 
+/**
+ * What its cursor goes over while its agent reads: what is about the place of its piece, so each of several is seen at
+ * its own work and none lies over another. None without a place.
+ */
+function skims({ home }: Seat, page: Look, all: HTMLElement[]): HTMLElement[] | undefined {
+  const el = home && drawnAgain(page, home);
+  const at = el ? all.indexOf(el) : -1;
+  return at < 0 ? undefined : [0, 5, 2, 9].flatMap((more) => all[at + more] ?? []);
+}
+
 const LINES = 250;
 /** Handles kept with those of controls that left the page, which may be drawn again. */
 const KEPT = 2_000;
@@ -948,6 +961,7 @@ function read(
     ? "\nThe page has more controls than fit here. Name one all the same, or read NAME for the part around it."
     : "";
   const elements = (refs: string[]) => refs.flatMap((ref) => seat.refs.get(ref)?.element ?? []);
+  const own = skims(seat, page, all);
   if (changes && before && before.href === here()) {
     const drawn = [...controls].filter(([ref, line]) => before.controls.get(ref) !== line);
     const gone = [...before.controls.keys()].filter((ref) => !controls.has(ref));
@@ -955,7 +969,7 @@ function read(
     const kept = new Set(text);
     const added = text.filter((line) => !old.has(line));
     const lost = before.text.filter((line) => !kept.has(line));
-    void seat.cursor.skim(elements(drawn.map(([ref]) => ref)));
+    void seat.cursor.skim(own ?? elements(drawn.map(([ref]) => ref)));
     const parts = [
       drawn.length && `Controls new or changed:\n${drawn.map(([, line]) => line).join("\n")}`,
       gone.length && `Controls gone: ${gone.slice(0, 40).join(" ")}${gone.length > 40 ? " and more" : ""}`,
@@ -967,9 +981,10 @@ function read(
     if (changed.length < (used + text.join("\n").length) * 0.6)
       return success(`${changed.slice(0, room)}${map}`, { next });
   }
-  // A look around, each agent's own.
-  const [own, refs] = [[...state.seats.values()].indexOf(seat), [...controls.keys()]];
-  if (!changes) void seat.cursor.skim(elements([1, 4, 2, 5].map((i) => refs[(i * 11 + own * 5) % refs.length] ?? "")));
+  // A look around, no two agents' the same.
+  const [nth, refs] = [[...state.seats.values()].indexOf(seat), [...controls.keys()]];
+  const around = () => elements([1, 4, 2, 5].map((i) => refs[(i * 11 + nth * 5) % refs.length] ?? ""));
+  if (!changes) void seat.cursor.skim(own ?? around());
   const listing = `${place}\nControls:\n${[...controls.values()].join("\n")}${rest}${map}\nText:\n${text.join("\n")}`;
   return success(listing.slice(0, whole), { next });
 }

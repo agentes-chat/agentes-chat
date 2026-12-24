@@ -244,6 +244,17 @@ try {
   assert.equal(await cursors(".brw-cur:not(.is-idle)"), 6);
   assert.equal(await cursors(".is-spin > svg"), 0);
   await ask(0, "click Bumbo, passo {20-25}");
+  // While its agent reads, its cursor goes about the place of its own piece.
+  await tell({ type: "begin", agentId: agentIds[1], tabId, at: "Bumbo, passo 1" });
+  await ask(1, "read");
+  await Bun.sleep(1_500);
+  const under = await popup.evaluate<string>(
+    `chrome.scripting.executeScript({ target: { tabId: ${tabId} }, func: () => {
+      const { e, f } = new DOMMatrix(getComputedStyle(globalThis.agentesTab.shadow.querySelectorAll(".brw-cur")[1]).transform);
+      return document.elementFromPoint(e, f).ariaLabel;
+    } }).then(([{ result }]) => result)`,
+  );
+  assert.match(String(under), /^Bumbo, passo ([2-9]|10)$/);
   // Two of them turn the same step on: it is on. Whoever saw it on turns it off.
   const twice = await Promise.all([0, 1].map((i) => ask(i, "click Bumbo, passo 13")));
   assert.equal(await pressed(), 1);
