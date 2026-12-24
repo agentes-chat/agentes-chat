@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8" />
+<title>Estúdio</title>
+<style>
+  body {
+    margin: 0;
+    background: #17181c;
+    color: #eceef2;
+    font: 14px system-ui;
+  }
+  main {
+    display: grid;
+    grid-template-columns: 1fr 240px;
+    gap: 16px;
+    padding: 16px;
+  }
+  #screen {
+    display: grid;
+    place-items: center;
+    height: 260px;
+    background: #2b3a55;
+    font-size: 34px;
+  }
+  #panel,
+  #effects {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+  }
+  nav,
+  footer {
+    display: flex;
+    gap: 8px;
+    padding: 0 16px;
+    align-items: center;
+    position: relative;
+  }
+  #ruler {
+    height: 18px;
+    margin: 12px 16px 0;
+    background: repeating-linear-gradient(90deg, #888 0 1px, #24262c 1px 40px);
+  }
+  .track {
+    position: relative;
+    height: 44px;
+    margin: 6px 16px;
+    background: #202228;
+  }
+  .item {
+    position: absolute;
+    top: 0;
+    height: 44px;
+    box-sizing: border-box;
+    overflow: hidden;
+    padding: 12px;
+    background: #3f5b8c;
+    border: 1px solid #17181c;
+  }
+  .item[aria-pressed="true"] {
+    outline: 2px solid #ffd166;
+  }
+  .item i {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 8px;
+    height: 100%;
+    background: #ffffff55;
+    cursor: ew-resize;
+  }
+  .join {
+    position: absolute;
+    top: 12px;
+    width: 20px;
+    height: 20px;
+    margin-left: -10px;
+    border-radius: 50%;
+    background: #ddd;
+    z-index: 1;
+  }
+  .join[data-effect] {
+    background: #ffd166;
+  }
+  [role="menu"] {
+    position: absolute;
+    top: 30px;
+    display: grid;
+    background: #333;
+    z-index: 2;
+  }
+</style>
+<main>
+  <div id="screen"></div>
+  <aside id="panel"></aside>
+</main>
+<nav>
+  <label>Cursor <input id="time" value="0" size="5" /></label>
+  <button id="add">Adicionar título</button>
+  <button id="clip" aria-haspopup="menu" aria-expanded="false">Clipe</button>
+  <span id="effects" draggable="true">Dissolver</span>
+</nav>
+<div id="ruler"></div>
+<div class="track" id="titles" role="group" aria-label="Títulos"></div>
+<div class="track" id="scenes" role="group" aria-label="Cenas"></div>
+<div class="track" id="sounds" role="group" aria-label="Som"></div>
+<script>
+  const SECOND = 40;
+  const $ = (id) => document.getElementById(id);
+  const scenes = ["praia", "ondas", "farol", "dunas"].map((name, i) => ({
+    ...{ name: `${name}.mp4`, track: "scenes", from: i * 4, to: i * 4 + 4 },
+    fields: { Saturação: "100", Temperatura: "0" },
+  }));
+  const sound = { name: "trilha.mp3", track: "sounds", from: 0, to: 16, fields: { Volume: "0", Entrada: "0" } };
+  const items = [...scenes, sound];
+  const effects = {};
+  let [picked, held, time] = [undefined, undefined, 0];
+  window.studio = () => ({ items: items.map(({ el, ...item }) => item), effects, time });
+
+  /** Everything is drawn again after every change, on the elements that were there. */
+  function draw() {
+    for (const item of items) {
+      if (!item.el) {
+        item.el = document.createElement("div");
+        item.el.className = "item";
+        item.el.tabIndex = 0;
+        item.el.setAttribute("role", "button");
+        item.el.onclick = () => pick(item);
+        const trim = document.createElement("i");
+        trim.onpointerdown = (e) => {
+          e.preventDefault();
+          held = { item, x: e.clientX, to: item.to };
+        };
+        item.el.append(document.createElement("span"), trim);
+        $(item.track).append(item.el);
+      }
+      const name = item.fields.Texto ?? item.name;
+      item.el.firstChild.textContent = name;
+      item.el.ariaLabel = `${item.track === "titles" ? "Selecionar título" : "Selecionar"} ${name}`;
+      item.el.ariaPressed = String(item === picked);
+      item.el.style.left = `${item.from * SECOND}px`;
+      item.el.style.width = `${(item.to - item.from) * SECOND}px`;
+    }
+    for (const [i, scene] of scenes.slice(1).entries()) {
+      const id = `join-${i}`;
+      const join = $(id) ?? document.createElement("button");
+      join.id = id;
+      join.className = "join";
+      join.ariaLabel = `Corte ${i + 1}`;
+      join.style.left = `${scene.from * SECOND}px`;
+      join.ondragover = (e) => e.preventDefault();
+      join.ondrop = (e) => {
+        e.preventDefault();
+        join.dataset.effect = effects[i + 1] = e.dataTransfer.getData("text/plain");
+      };
+      $("scenes").append(join);
+    }
+    const title = items.find((item) => item.track === "titles" && item.from <= time && time < item.to);
+    $("screen").textContent = title?.fields.Texto ?? "";
+  }
+  /** The panel is one for them all, and shows whatever is selected. */
+  function pick(item) {
+    picked = item;
+    $("panel").replaceChildren(
+      ...Object.entries(item?.fields ?? {}).map(([name, value]) => {
+        const label = document.createElement("label");
+        const field = document.createElement("input");
+        field.value = value;
+        field.onchange = () => {
+          item.fields[name] = field.value;
+          draw();
+        };
+        label.append(`${name} `, field);
+        return label;
+      }),
+    );
+    draw();
+  }
+  window.addEventListener("pointermove", (e) => {
+    if (!held) return;
+    held.item.to = Math.max(held.item.from + 0.5, Math.round((held.to + (e.clientX - held.x) / SECOND) * 10) / 10);
+    draw();
+  });
+  window.addEventListener("pointerup", () => {
+    held = undefined;
+  });
+  const move = (to) => {
+    time = to;
+    $("time").value = String(time);
+    draw();
+  };
+  $("time").onkeydown = (e) => e.key === "Enter" && move(Number(e.target.value));
+  $("ruler").onclick = (e) => move(Math.round(((e.clientX - $("ruler").getBoundingClientRect().left) / SECOND) * 10) / 10);
+  $("add").onclick = () => {
+    const title = { name: "Novo título", track: "titles", from: time, to: time + 5, fields: { Texto: "Novo título" } };
+    items.push(title);
+    pick(title);
+  };
+  $("effects").ondragstart = (e) => e.dataTransfer.setData("text/plain", "Dissolver");
+  const shut = () => {
+    document.querySelector("[role=menu]")?.remove();
+    $("clip").ariaExpanded = "false";
+  };
+  $("clip").onclick = () => {
+    if ($("clip").ariaExpanded === "true") return shut();
+    $("clip").ariaExpanded = "true";
+    $("clip").insertAdjacentHTML(
+      "afterend",
+      '<div role="menu"><button role="menuitem">Cortar o fim no cursor</button><button role="menuitem">Duplicar</button></div>',
+    );
+    document.querySelector("[role=menuitem]").onclick = () => {
+      if (picked && picked.from < time) picked.to = Math.min(picked.to, time);
+      shut();
+      draw();
+    };
+  };
+  document.addEventListener("pointerdown", (e) => {
+    if (!e.target.closest("[role=menu],#clip")) shut();
+  });
+  draw();
+</script>
+</html>
