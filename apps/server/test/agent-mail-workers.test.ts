@@ -93,7 +93,7 @@ test("however many processes sweep, they ask for one turn's inboxes a minute", a
   expect(await given()).toBe(INBOXES_PER_TURN);
 });
 
-test("a provider that sends nothing is an error in the log, once, with nobody's address", async () => {
+test("email that waits at the provider is an error in the log, once, with nobody's address", async () => {
   const ms = createFakeMillionSend();
   setAgentMailServer(ms.mail);
   const [agent] = await db.select().from(schema.agents);
@@ -125,10 +125,11 @@ test("a provider that sends nothing is an error in the log, once, with nobody's 
   });
   const errors = spyOn(console, "error").mockImplementation(() => {});
   try {
-    const said = () => errors.mock.calls.map(([line]) => String(line)).filter((line) => line.includes("isn't sending"));
+    const said = () =>
+      errors.mock.calls.map(([line]) => String(line)).filter((line) => line.includes("waiting at the provider"));
     await working(true, async () => said().length > 0);
     expect(said().map((line) => JSON.parse(line))).toEqual([
-      expect.objectContaining({ level: "error", emails: 1, oldestMinutes: 20 }),
+      expect.objectContaining({ level: "error", emailsSeen: 1, oldestSeenMinutes: 20 }),
     ]);
     expect(said().join()).not.toMatch(new RegExp(`example|Opening|${email.id}`));
   } finally {

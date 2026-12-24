@@ -194,15 +194,15 @@ export async function finishSends(db: Database, now = new Date()): Promise<numbe
 interface CaughtUp {
   queued: number;
   webhook?: "on" | "reenabled" | "missing";
-  /** The provider sends nothing now: the emails seen waiting there. Said once an hour. */
-  notSending?: { emails: number; oldestMinutes: number };
+  /** Emails waiting at the provider, of the `PER_PASS` a pass looks at. Said once an hour. */
+  waiting?: { emailsSeen: number; oldestSeenMinutes: number };
 }
 
 /**
  * Finds what no webhook told: the provider keeps none of those it couldn't deliver. Emails that arrived, held ones an
  * operator has released since (their time of arrival stays old, so only looking at each says it), and what became of
  * those sent. `webhookUrl`: this server's, turned on again there when it was turned off. Returns how many emails it
- * queued, whether the provider knows the webhook, and whether it stopped sending.
+ * queued, whether the provider knows the webhook, and the emails that wait there.
  */
 export function createAgentMailCatchUp(db: Database, webhookUrl: string) {
   /** When this process last finished looking for missed ones: what arrived in an outage is older than the usual look. */
@@ -221,7 +221,7 @@ export function createAgentMailCatchUp(db: Database, webhookUrl: string) {
     const found: CaughtUp = { queued };
     if (await claimSweep(db, "agentMail:webhook", HOUR_MS, now)) found.webhook = await mail.keepWebhookOn(webhookUrl);
     // Last: a claim taken before a call that fails would keep it unsaid for the hour.
-    if (waiting && (await claimSweep(db, "agentMail:notSending", HOUR_MS, now))) found.notSending = waiting;
+    if (waiting && (await claimSweep(db, "agentMail:waiting", HOUR_MS, now))) found.waiting = waiting;
     return found;
   }
 
@@ -336,8 +336,11 @@ async function queueHeld(db: Database, now: Date) {
   );
 }
 
-/** What became of the emails no webhook told of. Returns those the provider has kept waiting, when it sends nothing. */
-async function readStatuses(db: Database, mail: AgentMail, now: Date): Promise<CaughtUp["notSending"]> {
+/** The provider's words for an email that left it. */
+const LEFT = new Set(["sent", "delivery_delayed", "delivered", "opened", "clicked", "bounced", "complained"]);
+
+/** What became of the emails no webhook told of. Returns those waiting there, none after them known to have left. */
+async function readStatuses(db: Database, mail: AgentMail, now: Date): Promise<CaughtUp["waiting"]> {
   const quiet = await nextToCheck(
     db,
     and(
@@ -347,13 +350,17 @@ async function readStatuses(db: Database, mail: AgentMail, now: Date): Promise<C
     ),
     now,
   );
-  const waiting: number[] = [];
+  const queued: number[] = [];
+  let lastLeft = 0;
   for (const { id, emailId, at } of quiet) {
     const status = await mail.emailStatus(emailId);
-    const kind = status?.last;
-    if (status && kind === "queued") waiting.push(Date.parse(status.takenAt));
+    const last = status?.last;
+    if (status && last === "queued") queued.push(Date.parse(status.takenAt));
+    if (status && last && LEFT.has(last)) lastLeft = Math.max(lastLeft, Date.parse(status.takenAt));
     // Its webhook may still come, and only that says whether a bounce is for good.
-    if (now.getTime() - at.getTime() < HOUR_MS) continue;
+    if (last === "bounced" && now.getTime() - at.getTime() < HOUR_MS) continue;
+    // Whoever opened it has it.
+    const kind = last === "opened" || last === "clicked" ? "delivered" : last;
     // One read here isn't held against the workspace.
     if (kind === "delivered" || kind === "bounced" || kind === "complained")
       await setSentStatus(db, { emailId, kind }, now);
@@ -364,16 +371,16 @@ async function readStatuses(db: Database, mail: AgentMail, now: Date): Promise<C
         .set({ state: "failed", reason: kind })
         .where(and(eq(agentMailItems.id, id), eq(agentMailItems.state, "sent")));
   }
-  return stoppedSending(db, waiting, now);
+  return waitingThere(db, queued, lastLeft, now);
 }
 
 /**
- * An email a slow server hasn't answered for isn't `queued` any more, so it is never in `taken` (when the provider took
- * each one it still holds). One held for a reason of its own is told apart by a later one that got out: only those
- * after the last that did say that nothing leaves.
+ * `queued`: when the provider took each email it still holds. One a slow server hasn't answered for has left, so it is
+ * never among them. One held for a reason of its own is told apart only by a later one that left (`lastLeft`, or one
+ * whose news is written here), so an email with none after it counts: a provider that sends nothing looks the same.
  */
-async function stoppedSending(db: Database, taken: number[], now: Date): Promise<CaughtUp["notSending"]> {
-  const long = taken.filter((at) => now.getTime() - at >= WAITING_AT_PROVIDER_MS);
+async function waitingThere(db: Database, queued: number[], lastLeft: number, now: Date): Promise<CaughtUp["waiting"]> {
+  const long = queued.filter((at) => at > lastLeft && now.getTime() - at >= WAITING_AT_PROVIDER_MS);
   if (long.length === 0) return;
   const [last] = await db
     .select({ at: agentMailItems.at })
@@ -389,5 +396,5 @@ async function stoppedSending(db: Database, taken: number[], now: Date): Promise
     .limit(1);
   const held = long.filter((at) => at > (last?.at.getTime() ?? 0));
   if (held.length === 0) return;
-  return { emails: held.length, oldestMinutes: Math.floor((now.getTime() - Math.min(...held)) / 60_000) };
+  return { emailsSeen: held.length, oldestSeenMinutes: Math.floor((now.getTime() - Math.min(...held)) / 60_000) };
 }

@@ -85,6 +85,9 @@ describe("why an email was held back or got no answer", () => {
     expect(line("delivered", null, 6)).toBeNull();
     expect(line("bounced", null, 6)).toBe(line("bounced", null, 0));
     expect(line("sending", null, 6)).toBe("Sending");
+    // Nobody asks what became of it any more.
+    expect(line("sent", null, 3 * 24 * 60 - 1)).toBe("Still on its way.");
+    expect(line("sent", null, 3 * 24 * 60)).toBeNull();
   });
 
   test("one that never left says what kept it, whatever the word for it brings after a colon", () => {
