@@ -441,6 +441,7 @@ export function WikiScreen({ folder = "" }: { folder?: string }) {
                   divider={i > 0}
                   leading={<Tile icon="drive" size={ROW_TILE} />}
                   title={f.name}
+                  titleLines={2}
                   sub={t("wiki.pageCount", { count: f.count })}
                   subLines={1}
                   onPress={() => router.push({ pathname: "/wiki", params: { folder: f.path } })}
@@ -504,6 +505,7 @@ const WikiPageRow = memo(function WikiPageRow({
       divider={divider}
       leading={<PageTile page={{ locked }} icon={pinned ? "pin" : undefined} />}
       title={title}
+      titleLines={2}
       sub={sub}
       subLines={1}
       onPress={() => openWikiPage(slug)}
@@ -900,6 +902,7 @@ export function WikiPageScreen({ slug }: { slug: string }) {
                     divider={i > 0}
                     leading={<PageTile page={x} />}
                     title={x.title}
+                    titleLines={2}
                     sub={x.folder || t("wiki.root")}
                     subLines={1}
                     chevron
@@ -924,6 +927,7 @@ export function WikiPageScreen({ slug }: { slug: string }) {
                     <Face who={{ type: "agent", id: readers[0]?.agentId ?? null }} size={ROW_TILE} live={false} />
                   }
                   title={readers.map((r) => dir.nameOf({ type: "agent", id: r.agentId })).join(", ")}
+                  titleLines={2}
                   sub={t("mobile.wiki.readsWeek", { count: p.reads?.total ?? 0 })}
                   subLines={1}
                 />
@@ -985,6 +989,7 @@ function BacklinkRow({ link: b, divider }: { link: WikiBacklink; divider: boolea
           divider={divider}
           leading={<Tile icon="file" size={ROW_TILE} />}
           title={b.title}
+          titleLines={2}
           {...(b.excerpt ? { sub: b.excerpt, subLines: 2 } : {})}
           chevron
           onPress={() => openWikiPage(b.slug)}
@@ -1008,6 +1013,7 @@ function BacklinkRow({ link: b, divider }: { link: WikiBacklink; divider: boolea
           divider={divider}
           leading={<Tile icon="checkc" size={ROW_TILE} />}
           title={b.title}
+          titleLines={2}
           sub={`#${b.number}`}
           subLines={1}
           chevron

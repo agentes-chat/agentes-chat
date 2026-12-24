@@ -92,8 +92,9 @@ export const ResultGroup = memo(function ResultGroup({ title, query, items, term
               {...row}
               key={item.key}
               leading={item.leading}
+              titleLines={2}
               title={
-                <Text variant={LIST_TITLE_VARIANT} numberOfLines={1}>
+                <Text variant={LIST_TITLE_VARIANT} numberOfLines={2}>
                   <MarkedTerms text={item.label} terms={terms} variant={LIST_TITLE_VARIANT} />
                 </Text>
               }

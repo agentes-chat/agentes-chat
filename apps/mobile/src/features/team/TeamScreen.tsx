@@ -279,6 +279,7 @@ function TeamBody({
               divider={i > 0}
               leading={<Tile icon="members" size={LIST_AVATAR} />}
               title={s.title ?? ""}
+              titleLines={2}
               sub={who || t("team.sectors.nobody")}
               subLines={1}
               time={t("team.agents", { count: s.agents.length })}
