@@ -961,10 +961,10 @@
       },
       "account": "Tu cuenta",
       "usage": {
-        "ask": "Para mejorar la app, ¿podemos registrar cómo la usas, junto con tu correo? Nunca lo que escribes.",
+        "ask": "Para mejorar la app, ¿podemos registrar cómo la usas, junto con tu correo?",
         "allow": "Permitir",
         "deny": "No permitir",
-        "on": "Para mejorar la app, registramos cómo la usas, junto con tu correo. Nunca lo que escribes.",
+        "on": "Para mejorar la app, registramos cómo la usas, junto con tu correo.",
         "off": "Los datos de uso están desactivados.",
         "turnOff": "Desactivar",
         "turnOn": "Activar"
@@ -7637,6 +7637,7 @@
         "provider_timeout": "Sin respuesta de {{provider}} a tiempo. Pide de nuevo en un rato.",
         "provider_unreachable": "Falló la conexión de nuestro servidor con {{provider}}. Pide de nuevo en un rato.",
         "provider_said": "La respuesta de {{provider}}: {{detail}}",
+        "provider_said_small_context": "El servidor de modelos en {{provider}} le da a este modelo muy poco contexto para un agente. Aumenta ahí el tamaño del contexto (recomendamos al menos 32,000 tokens) o elige otro modelo.",
         "provider_too_many_tools": "{{provider}} rechazó la solicitud por demasiadas herramientas, incluso con las demás dejadas para la búsqueda. Desactiva las herramientas que este agente no necesita.",
         "canceled": "Alguien detuvo la tarea.",
         "interrupted": "Interrumpida por un reinicio del servidor.",
@@ -10617,6 +10618,7 @@
       "declined": "No se ejecutó esta vez: el dueño del plan dijo que no",
       "declinedBy": "No se ejecutó esta vez: {{name}} dijo que no",
       "stalled": "Liberada: nada avanzó en ella durante 20 minutos",
+      "ahead_lapsed": "Una acción aprobada para esta hora no se ejecutó",
       "no_report": "Terminó sin contar el resultado",
       "handoff_blocked": "No pudo contarlo: la rutina se pausó o quien la creó ya no puede publicar allí",
       "deleted": "Detenida: la rutina se eliminó",
@@ -18615,6 +18617,7 @@
       "tooManyUploads": "Se están subiendo demasiados archivos a la vez. Espera a que terminen algunos e inténtalo de nuevo.",
       "serverKey": "Esta clave está en la configuración del servidor.",
       "input": "No funcionó. Revisa lo que completaste e inténtalo de nuevo.",
+      "card": "Esta tarjeta no se puede aplicar tal como está. Pídele una nueva al agente.",
       "conflict": "Eso no se puede hacer ahora. Actualiza e inténtalo de nuevo.",
       "computer": "La computadora no pudo hacer esto ahora. Revisa que esté encendida e inténtalo de nuevo."
     },
@@ -20985,7 +20988,7 @@
       "activityHelp": "Las herramientas que usaron y cuánto tardaron. Mientras trabajan, sigues viendo lo que están haciendo.",
       "activityFailed": "No se pudo guardar. Inténtalo de nuevo.",
       "usage": "Enviar datos de uso",
-      "usageHelp": "Ayuda a mejorar la app: cómo la usas, junto con tu correo, nunca lo que escribes. Vale en todos tus dispositivos.",
+      "usageHelp": "Ayuda a mejorar la app: cómo la usas, junto con tu correo. Vale en todos tus dispositivos.",
       "chat": {
         "title": "Conversaciones",
         "density": "Densidad de la conversación",
