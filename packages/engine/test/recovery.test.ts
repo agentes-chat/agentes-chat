@@ -694,7 +694,7 @@ describe("server restarts", () => {
     const { run } = await interruptedRun();
     await orphan(run.id);
     await addRunStep(f.db, run, "tool_call", { toolUseId: "toolu_cut", name: "long_task", input: {} });
-    expect((await recoverStaleRuns({ db: f.db, pubsub: f.pubsub })).failed).toEqual([run.id]);
+    expect((await sweepLater()).failed).toEqual([run.id]);
     await drainOutbox(f.db, f.handlers);
     expect((await f.db.select().from(schema.notifications)).map((n) => [n.kind, n.userId])).toEqual([
       ["agent_reply", f.owner.id],
@@ -738,7 +738,7 @@ describe("server restarts", () => {
     await f.db.update(schema.agentRuns).set({ triggerMessageId: mention.id }).where(eq(schema.agentRuns.id, run.id));
     await orphan(run.id);
     await addRunStep(f.db, run, "tool_call", { toolUseId: "toolu_cut", name: "long_task", input: {} });
-    expect((await recoverStaleRuns({ db: f.db, pubsub: f.pubsub })).failed).toEqual([run.id]);
+    expect((await sweepLater()).failed).toEqual([run.id]);
 
     const told = (await f.db.select().from(schema.messages)).map((m) => m.meta.notice as { text?: string } | undefined);
     expect(told.filter((n) => n?.text?.startsWith("It couldn't finish what your mention handed it"))).toHaveLength(1);
