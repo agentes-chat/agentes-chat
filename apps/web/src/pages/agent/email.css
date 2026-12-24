@@ -1,15 +1,40 @@
 /* The agent's Email tab. */
 
-/* The address is what most people come for: pressed anywhere, it is copied. */
-.agp-mail__address {
-  display: inline-flex;
+/* The address, the folders, then the search and the settings: one line, or the folders on one of their own under it. */
+.agp-mail__top {
+  container-type: inline-size;
+  margin-block: calc(var(--action-clear) - var(--agp-card-py)) calc(-1 * var(--space-1));
+}
+.agp-mail__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--space-2);
-  min-width: 0;
+}
+.agp-mail__head > h2 {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: 20px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.agp-mail__head > :last-child {
+  grid-column: -2;
+}
+@container (max-width: 599px) {
+  .agp-mail__head {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .agp-mail__head > [role="radiogroup"] {
+    grid-area: 2 / 1 / auto / -1;
+  }
+}
+/* The address is what most people come for: pressed anywhere, it is copied. */
+.agp-mail__address {
   overflow-wrap: anywhere;
 }
 .agp-mail__copy {
-  flex: none;
+  margin-inline-start: var(--space-2);
   color: var(--muted);
 }
 .agp-mail__address:hover > .agp-mail__copy {
@@ -19,12 +44,6 @@ html:not([data-pointer]) :is(.agp-mail__address, .agp-mail__who, .agp-mail__asks
   outline: none;
   border-radius: var(--radius-sm);
   box-shadow: var(--focus-ring);
-}
-.agp-mail__tools {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
 }
 
 /* What waits for the person: one line, its plate as wide as the rows'. */

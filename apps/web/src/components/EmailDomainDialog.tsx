@@ -35,6 +35,7 @@ import { fileSaver } from "@/components/artifacts/fileSaver";
 import { useCopy } from "@/components/machine-bits";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
+import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
 import "./email-domain.css";
 
@@ -360,7 +361,7 @@ function RecordSteps({
     <>
       <div className="ac-actline">
         <span className="email-records__found">{pending && toRemove.length === 0 && emailDomainLine(t, domain)}</span>
-        <span className="ac-acts">
+        <span className="ac-acts email-records__acts">
           {records.length > 1 && (
             <Button size="sm" variant="ghost" icon="copy" onClick={() => void copy(recordsText(t, records), copied)}>
               {t("agentEmail.domain.records.copyAll")}
@@ -457,8 +458,10 @@ function Records({ records, missing }: { records: EmailDomainRecord[]; missing: 
             summary={
               <span className="email-record__line">
                 <b>{r.type}</b>
-                <code>{r.host}</code>
-                {r.optional && <small>{t("agentEmail.domain.records.optional")}</small>}
+                <span>
+                  <code>{softBreaks(r.host, ".")}</code>{" "}
+                  {r.optional && <small>{t("agentEmail.domain.records.optional")}</small>}
+                </span>
               </span>
             }
             meta={note && <span className="email-record__note">{note}</span>}

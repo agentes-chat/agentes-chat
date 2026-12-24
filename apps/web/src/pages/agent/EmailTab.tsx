@@ -11,18 +11,7 @@ import { listTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { sentLine } from "@agenteschat/client/lib/text";
-import {
-  Button,
-  Card,
-  CardHeader,
-  EmptyState,
-  Icon,
-  Notice,
-  Refreshing,
-  SearchField,
-  Segmented,
-  Toolbar,
-} from "@agenteschat/ui";
+import { Button, Card, EmptyState, Icon, Notice, Refreshing, SearchField, Segmented, Toolbar } from "@agenteschat/ui";
 import { clipText } from "@agenteschat/ui/widgets/spec";
 import { type KeyboardEvent, useDeferredValue, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -109,9 +98,11 @@ export function EmailTab({ mail, onMail }: { mail?: string; onMail?: (threadId: 
   const coming = list.isPlaceholderData && threads.length === 0;
   const any = threads.length > 0 || coming || folder !== "inbox" || Boolean(search) || Boolean(counts?.all);
   const paused = first?.notice === "workspace_paused" && (state === "on" || state === "creating");
+  const foldered = any || list.isLoading;
   const folders = (
     <Segmented
       size="sm"
+      block
       label={t("agentEmail.show")}
       value={folder}
       onValueChange={setFolder}
@@ -158,45 +149,41 @@ export function EmailTab({ mail, onMail }: { mail?: string; onMail?: (threadId: 
           {folders}
         </Toolbar>
       ) : (
-        <CardHeader
-          title={
-            address ? (
-              <Button
-                variant="bare"
-                className="agp-mail__address"
-                title={t("agentEmail.copy")}
-                onClick={() => void copy(address, t("agentEmail.copied"))}
-              >
-                <span>{softBreaks(address, "@.")}</span>
-                <Icon name="copy" size={16} className="agp-mail__copy" label={t("agentEmail.copy")} />
-              </Button>
-            ) : (
-              t("agentPage.tabs.email")
-            )
-          }
-          action={
-            any || list.isLoading ? (
-              <span className="agp-mail__tools">
-                {folders}
-                <span className="ac-acts ac-acts--icons">
-                  <Button
-                    ref={opener}
-                    size="sm"
-                    variant="ghost"
-                    iconOnly
-                    icon="search"
-                    aria-label={t("agentEmail.search")}
-                    title={t("agentEmail.search")}
-                    onClick={() => setSearching(true)}
-                  />
-                  {cog}
-                </span>
-              </span>
-            ) : (
-              <span className="ac-acts ac-acts--icons">{cog}</span>
-            )
-          }
-        />
+        <div className="agp-mail__top">
+          <div className="agp-mail__head">
+            <h2>
+              {address ? (
+                <Button
+                  variant="bare"
+                  className="agp-mail__address"
+                  title={t("agentEmail.copy")}
+                  onClick={() => void copy(address, t("agentEmail.copied"))}
+                >
+                  {softBreaks(address, "@.")}
+                  <Icon name="copy" size={16} inline className="agp-mail__copy" label={t("agentEmail.copy")} />
+                </Button>
+              ) : (
+                t("agentPage.tabs.email")
+              )}
+            </h2>
+            {foldered && folders}
+            <span className="ac-acts">
+              {foldered && (
+                <Button
+                  ref={opener}
+                  size="sm"
+                  variant="ghost"
+                  iconOnly
+                  icon="search"
+                  aria-label={t("agentEmail.search")}
+                  title={t("agentEmail.search")}
+                  onClick={() => setSearching(true)}
+                />
+              )}
+              {cog}
+            </span>
+          </div>
+        </div>
       )}
       {/* One at a time, the one that stops the most first. */}
       {paused ? (
