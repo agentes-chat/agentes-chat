@@ -645,7 +645,7 @@ describe("deleting your account (Configurações › Sua conta)", () => {
     const cards = document.querySelectorAll(".settings__body .ac-tabpanel > .ac-card");
     expect(cards[cards.length - 1]).toBe(card);
     expect(card.classList.contains("settings-danger")).toBe(true);
-    await click(within(card).getByRole("button", { name: "Apagar conta" }));
+    await click(within(card).getByRole("button", { name: /^Apagar conta/ }));
     await settle(6);
     // Kept in the address: a sign-in again comes back to it.
     expect(router.state.location.search).toMatchObject({ account: "delete" });
@@ -799,7 +799,7 @@ describe("deleting your account (Configurações › Sua conta)", () => {
     await open(`/org/${ORG_ID}/settings/account`);
     const card = screen().getByRole("region", { name: "Apagar conta" });
     expect(within(card).getAllByRole("button").length).toBe(1);
-    expect(card.textContent).toBe("Apagar conta");
+    expect(card.textContent).toBe("Apagar contaApaga a sua conta em 7 dias, em todos os workspaces.");
     expect(screen().queryByRole("button", { name: "Apagar workspace" })).toBeNull();
     cleanup();
     const { router } = await open(`/org/${ORG_ID}/settings/general`);
@@ -816,7 +816,7 @@ describe("deleting your account (Configurações › Sua conta)", () => {
   test("someone who can't delete the workspace gets the account's row alone, under its own name", async () => {
     await open(`/org/${ORG_ID}/settings/account`, { role: "member" });
     const card = screen().getByRole("region", { name: "Apagar conta" });
-    expect(card.textContent).toBe("Apagar conta");
+    expect(card.textContent).toBe("Apagar contaApaga a sua conta em 7 dias, em todos os workspaces.");
     expect(within(card).queryAllByRole("link")).toEqual([]);
   });
 

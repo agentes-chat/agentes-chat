@@ -366,12 +366,18 @@ export function RolePermissions({ role, data, people }: { role: OrgRole; data: O
   );
 }
 
-/** Opens "Quem pode…" on a cargo's row that no chip says who holds: Todos (the default, said in its tip), or nobody. */
+/** Opens "Quem pode…" on a cargo's row that no chip says who holds: "Todos" in plain words, or a mark for nobody. */
 function WhoButton({ label, everyone, onClick }: { label: string; everyone: boolean; onClick: () => void }) {
   const { t } = useTranslation();
   return (
     <Tip tip={everyone ? t("rolesPage.everyoneTip") : label} look="ac-msg__note-tip ac-glass" button>
-      <Button size="sm" variant="ghost" iconOnly icon="members" aria-label={label} onClick={onClick} />
+      {everyone ? (
+        <Button size="sm" variant="ghost" aria-label={`${t("rolesPage.everyoneName")} · ${label}`} onClick={onClick}>
+          {t("rolesPage.everyoneName")}
+        </Button>
+      ) : (
+        <Button size="sm" variant="ghost" iconOnly icon="members" aria-label={label} onClick={onClick} />
+      )}
     </Tip>
   );
 }

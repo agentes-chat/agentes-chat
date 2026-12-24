@@ -435,7 +435,7 @@ describe("a cargo's page (W2, W3, W4)", () => {
         .map((t) => t.textContent),
     ).toEqual(["Permissões", "Canais", "Agentes", "Pessoas 2"]);
     const create = permRow("Criar canais");
-    expect(within(create).getByRole("button", { name: "Quem pode criar canais" })).toBeTruthy();
+    expect(within(create).getByRole("button", { name: /Quem pode criar canais/ }).textContent).toBe("Todos");
     const toggle = within(create).getByRole("switch");
     expect(toggle.getAttribute("aria-checked")).toBe("true");
     expect((toggle as HTMLButtonElement).disabled).toBe(false);
