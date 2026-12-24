@@ -356,24 +356,27 @@ function EmailItem({
         )}
       </span>
       <span className="ac-mediarow__head">
-        <Button
-          ref={sender}
-          variant="bare"
-          className="agp-mail__who"
-          aria-expanded={open}
-          aria-controls={factsId}
-          onClick={() => setOpen(!open)}
-        >
-          <AddressWithIcon text={who}>
-            <Icon name="chevronDown" size={14} inline className="agp-mail__more" />
-          </AddressWithIcon>
-        </Button>
-        {/* Whose answer it is says nothing of who got it. */}
-        {ours && to && (
-          <span className="agp-mail__to">
-            {t("agentEmail.to", { people: `\u2068${nameOf(to)}\u2069${more > 0 ? ` +${more}` : ""}` })}
-          </span>
-        )}
+        {/* One box: narrow, the kit lays each part of a head out on its own. */}
+        <span className="agp-mail__names">
+          <Button
+            ref={sender}
+            variant="bare"
+            className="agp-mail__who"
+            aria-expanded={open}
+            aria-controls={factsId}
+            onClick={() => setOpen(!open)}
+          >
+            <AddressWithIcon text={who}>
+              <Icon name="chevronDown" size={14} inline className="agp-mail__more" />
+            </AddressWithIcon>
+          </Button>
+          {/* Whose answer it is says nothing of who got it. */}
+          {ours && to && (
+            <span className="agp-mail__to">
+              {t("agentEmail.to", { people: `\u2068${nameOf(to)}\u2069${more > 0 ? ` +${more}` : ""}` })}
+            </span>
+          )}
+        </span>
       </span>
       <time className="ac-mediarow__end agp-mail__when" dateTime={item.at}>
         {clockAt(i18n.language, item.at)}

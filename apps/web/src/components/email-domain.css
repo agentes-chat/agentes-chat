@@ -6,6 +6,11 @@
   align-self: flex-start;
 }
 /* How many records are left to add, over them, and the way there at the line's end. */
+.email-records__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
 .email-records__head {
   display: flex;
   flex-wrap: wrap;

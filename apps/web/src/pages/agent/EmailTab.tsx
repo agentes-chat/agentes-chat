@@ -278,7 +278,7 @@ export function EmailTab({
               })}
             />
           )}
-          <span className="ac-acts">
+          <span className="ac-acts agp-mail__tools">
             {any && (
               <Button
                 ref={opener}

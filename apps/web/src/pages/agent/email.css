@@ -21,6 +21,10 @@
 .agp-mail__head > :last-child {
   grid-column: -2;
 }
+/* Off the folders by its plate, which stays while the search is open. */
+.agp-mail__tools {
+  padding-inline-start: var(--space-2);
+}
 /* An icon that ends a name or an address never stands alone on the next line. */
 .agp-mail__last {
   white-space: nowrap;
@@ -54,7 +58,6 @@ html:not([data-pointer]) :is(.agp-mail__address, .agp-mail__who, .agp-mail__asks
 .agp-mail__notes {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
   border-radius: var(--radius-item);
   background: var(--plate-soft);
   font-size: var(--text-md);
@@ -64,6 +67,7 @@ html:not([data-pointer]) :is(.agp-mail__address, .agp-mail__who, .agp-mail__asks
 .agp-mail__asks {
   display: flex;
   padding: var(--row-py) var(--space-3);
+  border-radius: inherit;
   color: var(--ink);
   text-decoration: none;
 }
@@ -205,7 +209,11 @@ html:not([data-pointer]) :is(.agp-mail__address, .agp-mail__who, .agp-mail__asks
 .agp-mail__who {
   font-weight: 600;
 }
+.agp-mail__names {
+  min-width: 0;
+}
 .agp-mail__to {
+  margin-inline-start: var(--space-2);
   color: var(--muted);
   font-size: var(--text-sm);
   overflow-wrap: anywhere;

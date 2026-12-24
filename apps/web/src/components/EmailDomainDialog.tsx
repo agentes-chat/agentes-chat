@@ -406,21 +406,28 @@ function RecordSteps({
         </>
       ) : (
         <>
-          {(count || link) && (
-            <div className="email-records__head">
-              {count}
-              <span className="ac-acts email-records__acts">
-                {add.length > 1 && (
-                  <Button size="sm" variant="ghost" icon="copy" onClick={() => void copy(recordsText(t, add), copied)}>
-                    {t("agentEmail.domain.records.copyAll")}
-                  </Button>
-                )}
-                {link}
-              </span>
-            </div>
-          )}
-          {conflicts}
-          {toAdd}
+          {add.length > 0 && conflicts}
+          <div className="email-records__group">
+            {(count || link) && (
+              <div className="email-records__head">
+                {count}
+                <span className="ac-acts email-records__acts">
+                  {add.length > 1 && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      icon="copy"
+                      onClick={() => void copy(recordsText(t, add), copied)}
+                    >
+                      {t("agentEmail.domain.records.copyAll")}
+                    </Button>
+                  )}
+                  {link}
+                </span>
+              </div>
+            )}
+            {toAdd || conflicts}
+          </div>
         </>
       )}
       {found.length > 0 && (
