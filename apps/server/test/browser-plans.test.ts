@@ -513,9 +513,9 @@ test("agents of one request wait for each other's pieces, and each then hears to
   expect(await all).toEqual(["1. Everyone's piece is in.", "1. In by now: Theo."]);
   await answer(first.id, { ok: true, text: "Clicked" });
   await answer(second.id, { ok: true, text: "Clicked" });
-  expect(JSON.stringify(await drums)).toContain("Look at the whole now");
+  expect(JSON.stringify(await drums)).toContain("Go by the whole as it is now");
   // It wrote what to do after its wait.
-  expect(JSON.stringify(await bells)).not.toContain("Look at the whole now");
+  expect(JSON.stringify(await bells)).not.toContain("Go by the whole as it is now");
   const more = dev.invoke({ do: "click Snare\nwait team" });
   const third = await next();
   // Nina answered long ago, and is writing what to say.
