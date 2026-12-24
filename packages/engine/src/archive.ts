@@ -25,9 +25,13 @@ export interface InnerFile {
 export const LOCKED_ENTRY = "password-protected";
 const START_BYTES = 1024;
 
-/** The name shown and asked for: no leading `./` or `/`, no spaces around it, nothing that hides or reorders text. */
+/**
+ * The name shown and asked for: no leading `./` or `/`, no spaces around it, nothing that hides or reorders text, and
+ * accents in one form (macOS splits each off its letter, an AI writes them whole).
+ */
 export const tidyPath = (path: string) =>
   cleanOutside(path)
+    .normalize()
     .trim()
     .replace(/^(?:\.?\/)+/, "");
 

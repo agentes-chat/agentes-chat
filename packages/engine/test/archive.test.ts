@@ -72,11 +72,12 @@ describe("files inside an archive", () => {
     expect((await open("5.zip", zip([["a.zip", zip([["end.txt", "here"]])]]), "a.zip/end.txt")).text).toBe("here");
   });
 
-  test("files under one name, or with a space before it, each open by the name listed", async () => {
+  test("files under one name, with a space before it or with split accents each open by the name listed", async () => {
     const bytes = zip([
       ["docs/a.txt", "one"],
       ["docs/a.txt", "two"],
       [" b.txt", "three"],
+      ["preço.txt".normalize("NFD"), "four"],
     ]);
     expect((await open("a.zip", bytes)).text).toStartWith(
       "docs/a.txt (3 bytes)\ndocs/2-a.txt (3 bytes)\nb.txt (5 bytes)",
@@ -84,6 +85,7 @@ describe("files inside an archive", () => {
     expect((await open("a.zip", bytes, "docs/a.txt")).text).toBe("one");
     expect((await open("a.zip", bytes, "docs/2-a.txt")).text).toBe("two");
     expect((await open("a.zip", bytes, "b.txt")).text).toBe("three");
+    expect((await open("a.zip", bytes, "preço.txt".normalize("NFC"))).text).toBe("four");
   });
 
   test("a locked file says it is locked, with the way out", async () => {
