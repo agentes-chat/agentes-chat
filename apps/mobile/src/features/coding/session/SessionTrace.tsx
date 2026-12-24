@@ -1,10 +1,10 @@
 import { type CodingStep, linesOf, type Stretch, traceDays } from "@agenteschat/client";
 import { dayLabel } from "@agenteschat/client/lib/format";
-import { Canvas, createPicture, Picture, Skia } from "@shopify/react-native-skia";
 import { memo, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type GestureResponderEvent, StyleSheet, View } from "react-native";
+import { type GestureResponderEvent, PixelRatio, StyleSheet, View } from "react-native";
 import Animated, { css } from "react-native-reanimated";
+import Svg, { Path } from "react-native-svg";
 import { useLivePaused } from "@/agent/live";
 import { loopStyle } from "@/agent/loop";
 import { haptics, PressScale, RISE_IN, Text, TOUCH, useReducedMotion } from "@/ui";
@@ -17,6 +17,7 @@ import {
   TRACE_STEP,
   type TracePlan,
   type TraceSquare,
+  type TraceTone,
   traceColor,
   tracePlan,
 } from "./trace-cells";
@@ -162,28 +163,28 @@ const Columns = memo(function Columns({ plan, width }: { plan: TracePlan; width:
   );
 });
 
+/** The squares as one path a tone, on whole pixels so each stays crisp. */
+function toneShapes(squares: readonly TraceSquare[]): [TraceTone, string][] {
+  const px = PixelRatio.roundToNearestPixel;
+  const side = px(TRACE_SQUARE);
+  const shapes = new Map<TraceTone, string>();
+  for (const { x, y, tone } of squares)
+    shapes.set(tone, `${shapes.get(tone) ?? ""}M${px(x)} ${px(y)}h${side}v${side}h${-side}z`);
+  return [...shapes];
+}
+
+/** One shape a tone, drawn with the card itself: a canvas of its own came up empty on Android as the card changed. */
 function Still({ squares, width }: { squares: TraceSquare[]; width: number }) {
   const c = useColors();
-  const picture = useMemo(
-    () =>
-      createPicture(
-        (canvas) => {
-          const paint = Skia.Paint();
-          // Pixel-crisp squares.
-          paint.setAntiAlias(false);
-          for (const { x, y, tone } of squares) {
-            paint.setColor(Skia.Color(traceColor(c, tone)));
-            canvas.drawRect(Skia.XYWHRect(x, y, TRACE_SQUARE, TRACE_SQUARE), paint);
-          }
-        },
-        { width, height: TRACE_H },
-      ),
-    [squares, width, c],
-  );
+  const shapes = useMemo(() => toneShapes(squares), [squares]);
   return (
-    <Canvas style={[styles.canvas, { width }]} {...hidden}>
-      <Picture picture={picture} />
-    </Canvas>
+    <View style={styles.still} {...hidden}>
+      <Svg width={width} height={TRACE_H}>
+        {shapes.map(([tone, d]) => (
+          <Path key={tone} d={d} fill={traceColor(c, tone)} />
+        ))}
+      </Svg>
+    </View>
   );
 }
 
@@ -208,7 +209,7 @@ function Now({ x, cells }: { x: number; cells: TracePlan["squares"][number]["ton
 
 const styles = StyleSheet.create({
   box: { height: TRACE_H, alignSelf: "stretch" },
-  canvas: { position: "absolute", left: 0, top: 0, height: TRACE_H },
+  still: { position: "absolute", left: 0, top: 0 },
   now: { position: "absolute", bottom: 0 },
   column: { flexDirection: "column-reverse", gap: TRACE_STEP - TRACE_SQUARE },
   square: { width: TRACE_SQUARE, height: TRACE_SQUARE },

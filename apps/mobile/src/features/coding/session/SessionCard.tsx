@@ -49,7 +49,8 @@ export function SessionCard({
   if (!data || data.id !== id)
     return (
       <View style={card}>
-        {task.isError ? <LoadFailed onRetry={() => void task.refetch()} /> : <SkeletonList rows={1} />}
+        {/* About as tall as what comes, so the conversation hardly moves. */}
+        {task.isError ? <LoadFailed onRetry={() => void task.refetch()} /> : <SkeletonList rows={2} />}
         {/* What was said about it is ours, and stays in reach. */}
         {task.isError && !inThread ? (
           <Button

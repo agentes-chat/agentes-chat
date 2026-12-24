@@ -405,7 +405,7 @@ function Bubble({
   return (
     <Animated.View
       entering={pending && !reduced ? RISE_IN : undefined}
-      style={[styles.bubble, { backgroundColor: c.sunken }, pending && styles.pending]}
+      style={[styles.bubble, { backgroundColor: c.bubble }, pending && styles.pending]}
     >
       {who ? <Text variant="label">{who}</Text> : null}
       {note ? (
