@@ -66,3 +66,13 @@ export function* listed(controls: Iterable<Listed>): Generator<[key: string, lin
   }
   yield* lines();
 }
+
+/** Whether the list of these takes more than so many lines. It counts no further than that. */
+export function isLong(controls: Iterable<Omit<Listed, "ref">>, most: number) {
+  function* each(): Generator<Listed> {
+    for (const control of controls) yield { ...control, ref: () => "" };
+  }
+  let lines = 0;
+  for (const _ of listed(each())) if (++lines > most) return true;
+  return false;
+}

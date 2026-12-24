@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { type Listed, listed } from "../src/listing";
+import { isLong, type Listed, listed } from "../src/listing";
 
 const list = (items: [label: string, holds?: string][]) => {
   let next = 1;
@@ -28,4 +28,15 @@ test("numbers that don't count up, a short row and fields with a value keep a li
   expect(list(orders)).toHaveLength(6);
   expect(list([["Page 1"], ["Page 2"], ["Page 3"]])).toHaveLength(3);
   expect(list(Array.from({ length: 8 }, (_, i) => [`Guest ${i + 1}`, ` = "Ana ${i}"`]))).toHaveLength(8);
+});
+
+test("a keyboard of hundreds of keys is a few lines, and a table of as many controls isn't", () => {
+  const control = (label: string) => ({ kind: "button", label, holds: "" });
+  const keys = ["C4", "D4", "E4", "F4"].flatMap((note) =>
+    Array.from({ length: 32 }, (_, i) => control(`${note}, step ${i + 1}`)),
+  );
+  const table = Array.from({ length: 64 }, (_, i) => [control(`Order ${i}`), control(`See ${i}`)]).flat();
+  expect(isLong(keys, 4)).toBe(false);
+  expect(isLong(keys, 3)).toBe(true);
+  expect(isLong(table, 40)).toBe(true);
 });

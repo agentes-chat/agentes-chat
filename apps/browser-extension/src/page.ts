@@ -32,7 +32,7 @@ import {
 } from "./dom";
 import { choose, keyed, press, pressEscape, slide } from "./events";
 import { drawFace } from "./face";
-import { type Listed, listed } from "./listing";
+import { isLong, type Listed, listed } from "./listing";
 import { beside, drawnAgain, type Entry, entryOf, fingerprint, mayBe, placed } from "./redrawn";
 import { controlRisk } from "./risk";
 import { controlKey, controlOf, counted, type Learned, mapLines, ofInterface, type SiteMap, wayTo } from "./site-map";
@@ -623,17 +623,24 @@ function* lines(seat: Seat, page: Look, controls: HTMLElement[]) {
   yield* listed(each());
 }
 
-const PART = { controls: 60, text: 3_000 };
+const PART = { controls: 60, lines: 40, text: 3_000 };
+/** More of the page than one part: a keyboard's rows of steps are a line each, and its hundreds of keys no more than that. */
+function isMuch(page: Look, part: HTMLElement) {
+  if (page.plainText(part, PART.text).length >= PART.text) return true;
+  const controls = Array.from(part.querySelectorAll<HTMLElement>(CONTROLS));
+  if (controls.length <= PART.controls * 1.5) return false;
+  function* each() {
+    for (const el of controls)
+      if (page.usable(el)) yield { kind: page.kind(el), label: page.label(el), holds: page.holds(el) };
+  }
+  return isLong(each(), PART.lines);
+}
 /** The part of the page a control or a heading stands in: as much around it as says what it belongs to. */
 function readAround(seat: Seat, page: Look, el: HTMLElement, others: HTMLElement[] = [], name = page.label(el)) {
   let part: HTMLElement = el;
   while (part.parentElement && part !== document.body && !others.every((o) => part.contains(o)))
     part = part.parentElement;
-  for (let up = part.parentElement; up && up !== document.body; up = up.parentElement) {
-    if (up.querySelectorAll(CONTROLS).length > PART.controls * 1.5 || page.plainText(up, PART.text).length >= PART.text)
-      break;
-    part = up;
-  }
+  for (let up = part.parentElement; up && up !== document.body && !isMuch(page, up); up = up.parentElement) part = up;
   const own = Array.from(part.querySelectorAll<HTMLElement>(CONTROLS)).filter(page.usable);
   if (el.matches(CONTROLS) && !own.includes(el) && page.usable(el)) own.unshift(el);
   const list = [...lines(seat, page, own)].slice(0, PART.controls).map(([, line]) => line);

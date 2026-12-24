@@ -318,6 +318,13 @@ try {
   assert(!key.isError, key.content);
   assert((await ask(3, "read")) && !(await ask(1, "set Tom @ Melodia = D")).isError);
   assert((await ask(3, "set Tom @ Baixo = A")).content.includes("somebody else"));
+  // Reading one part gives the rows it holds, hundreds of keys or not.
+  await page.evaluate(
+    `document.querySelector("#band").innerHTML = '<p>Teclado <button>Notas</button></p>' + ["C4", "B3", "A3", "G3"].map((note) => '<div>' +
+     Array.from({ length: 32 }, (_, i) => '<button aria-label="' + note + ', passo ' + (i + 1) + '"></button>').join("") + '</div>').join("")`,
+  );
+  const board = await ask(3, "read Notas");
+  assert(board.content.includes('32 button in a row, "G3, passo 1" to "G3, passo 32"'), board.content);
   await page.evaluate("document.querySelector('#band').remove()");
   // What somebody else selected meanwhile is never written over: what this agent selected comes back first, or it hears.
   await ask(0, "double Cena 1\nwait Editando cena 1\nread");
