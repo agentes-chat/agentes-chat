@@ -153,14 +153,25 @@
         e.preventDefault();
         join.dataset.effect = effects[i + 1] = e.dataTransfer.getData("text/plain");
       };
+      join.onclick = () => {
+        join.dataset.state = "open";
+        setTimeout(choose, 120, id, (effect) => {
+          join.dataset.effect = effects[i + 1] = effect;
+        });
+      };
       $("scenes").append(join);
     }
     const title = items.find((item) => item.track === "titles" && item.from <= time && time < item.to);
     $("screen").textContent = title?.fields.Texto ?? "";
   }
-  /** The panel is one for them all, and shows whatever is selected. */
+  /** The panel is one for them all, and shows whatever is selected, a moment after that is marked. */
   function pick(item) {
     picked = item;
+    draw();
+    setTimeout(show, 70);
+  }
+  function show() {
+    const item = picked;
     $("panel").replaceChildren(
       ...Object.entries(item?.fields ?? {}).map(([name, value]) => {
         const label = document.createElement("label");
@@ -174,7 +185,6 @@
         return label;
       }),
     );
-    draw();
   }
   window.addEventListener("pointermove", (e) => {
     if (!held) return;
@@ -200,7 +210,24 @@
   const shut = () => {
     document.querySelector("[role=menu]")?.remove();
     $("clip").ariaExpanded = "false";
+    for (const el of document.body.children) el.ariaHidden = null;
+    for (const join of document.querySelectorAll(".join")) delete join.dataset.state;
   };
+  /** This menu comes a moment after its click, and nothing else can be used until it closes. */
+  function choose(by, then) {
+    shut();
+    for (const el of document.body.children) el.ariaHidden = "true";
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<div role="menu" aria-labelledby="${by}" style="left: 40%"><button role="menuitem">Esmaecer</button><button role="menuitem">Cortina</button></div>`,
+    );
+    document.body.lastElementChild.onclick = (e) => {
+      then(e.target.textContent);
+      // The scene before the cut is what is selected then.
+      pick(undefined);
+      shut();
+    };
+  }
   $("clip").onclick = () => {
     if ($("clip").ariaExpanded === "true") return shut();
     $("clip").ariaExpanded = "true";
@@ -217,6 +244,7 @@
   document.addEventListener("pointerdown", (e) => {
     if (!e.target.closest("[role=menu],#clip")) shut();
   });
+  document.addEventListener("keydown", (e) => e.key === "Escape" && shut());
   draw();
 </script>
 </html>

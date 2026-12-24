@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { crewOn, show } from "./crew";
+import { crewOn, type Said, show } from "./crew";
 
 /**
  * Five agents finish a video in one editor at the same time: one timeline, one time cursor and one panel for them all,
@@ -13,6 +13,7 @@ const site = Bun.serve({
 });
 const url = `http://localhost:${site.port}/projeto`;
 const { page, ask, close } = await crewOn(url, ["Mel", "Nina", "Otto", "Rui"]);
+const crew = [0, 1, 2, 3, 4];
 type Item = { name: string; from: number; to: number; fields: Record<string, string> };
 type Studio = { items: Item[]; effects: Record<string, string>; time: number };
 const studio = () => page.evaluate<Studio>("window.studio()");
@@ -45,6 +46,77 @@ try {
   show("point", pointed);
   assert(!pointed.isError && pointed.content.includes(`Clicked ${x},${y}.`), pointed.content);
   assert.equal((await studio()).time, 7.5);
+  // One cursor for them all: what a colleague wrote in it is nobody's own text, to be asked about first.
+  await Promise.all([ask(2, "read"), ask(3, "read")]);
+  await ask(3, "set Cursor = 3\npress Enter");
+  // Its panel is there with somebody else's item: to get to it what it added is selected, and nothing is added again.
+  const added = await ask(2, "set Cursor = 12\npress Enter\nclick Adicionar título");
+  show("added", added);
+  assert(!added.isError, added.content);
+  await ask(3, "click Selecionar trilha.mp3");
+  const titled = await ask(2, "set Texto = Reserve pelo site");
+  show("titled", titled);
+  assert(!titled.isError, titled.content);
+  assert.deepEqual(
+    (await studio()).items.slice(5).map(({ from, fields }) => [from, fields.Texto]),
+    [[12, "Reserve pelo site"]],
+  );
+  // As a picture shows a long name.
+  const cut = await ask(2, "click Selecionar título Reserve pelo s…");
+  assert(!cut.isError && cut.content.includes("Reserve pelo site"), cut.content);
+
+  // The whole video, all five at once, each at its own pace: what one of them selects is taken by the next one's click.
+  await page.reload();
+  await Promise.all(crew.map((i) => ask(i, "read")));
+  const colours = (scene: string) =>
+    `click Selecionar ${scene}.mp4\nset Saturação = 130\npress Enter\nset Temperatura = 25\npress Enter`;
+  const works: Record<number, string[]> = {
+    0: ["click Selecionar praia.mp4", ["praia", "ondas", "farol", "dunas"].map(colours).join("\n")],
+    1: [
+      "set Cursor = 0\npress Enter\nclick Adicionar título",
+      "set Texto = Pousada Maré",
+      "set Cursor = 3\npress Enter\nclick Selecionar título Pousada Maré\nclick Clipe\nclick Cortar o fim no cursor",
+    ],
+    2: [
+      "set Cursor = 12\npress Enter\nclick Adicionar título",
+      "set Texto = Reserve pelo site",
+      "drag right edge of Selecionar título Reserve pelo site to right edge of Selecionar trilha.mp3",
+    ],
+    3: ["click Corte 1", "click Esmaecer\nclick Corte 2\nclick Esmaecer\nclick Corte 3\nclick Esmaecer"],
+    4: ["click Selecionar trilha.mp3", "set Volume = -8\npress Enter\nset Entrada = 1\npress Enter"],
+  };
+  const from = performance.now();
+  const said = await Promise.all(
+    crew.map(async (i) => {
+      const all: Said[] = [];
+      for (const [nth, script] of (works[i] ?? []).entries()) {
+        if (nth) await Bun.sleep(500 + 90 * i);
+        all.push(await ask(i, script, 60));
+      }
+      return all;
+    }),
+  );
+  console.log(`all five: ${Math.round(performance.now() - from)} ms`);
+  for (const [i, all] of said.entries())
+    for (const one of all) {
+      show(`agent ${i}`, one);
+      assert(!one.isError, one.content);
+    }
+  const { items, effects } = await studio();
+  assert.deepEqual(
+    items.slice(0, 4).map(({ fields }) => fields),
+    Array(4).fill({ Saturação: "130", Temperatura: "25" }),
+  );
+  assert.deepEqual(items[4]?.fields, { Volume: "-8", Entrada: "1" });
+  const titles = items.slice(5).sort((a, b) => a.from - b.from);
+  assert.deepEqual(
+    titles.map(({ from, to, fields }) => [fields.Texto, from, to]),
+    [
+      ["Pousada Maré", 0, 3],
+      ["Reserve pelo site", 12, 16],
+    ],
+  );
+  assert.deepEqual(effects, { 1: "Esmaecer", 2: "Esmaecer", 3: "Esmaecer" });
 } finally {
   await close();
   await site.stop(true);
