@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { InfoHint } from "./InfoHint";
 import { TOUCH } from "./rhythm";
+import { SecretInput } from "./SecretInput";
 import { Text, useFieldText } from "./Text";
 import { useTheme } from "./theme";
 
@@ -30,6 +31,8 @@ export interface TextFieldProps extends Omit<TextInputProps, "ref" | "style"> {
   hint?: { name: string; text: string };
   /** Dots in place of the value, and `CODE_INPUT`. */
   secret?: boolean;
+  /** With `secret`: a value that may hold several lines (`SecretInput`). */
+  lines?: boolean;
   /** Refused: the edge turns red (the reason goes in a line under the form). */
   invalid?: boolean;
   /** Inside the field at its end (a Paste button). */
@@ -47,6 +50,7 @@ export function TextField({
   bare = false,
   hint,
   secret = false,
+  lines = false,
   invalid = false,
   end,
   ref,
@@ -63,14 +67,25 @@ export function TextField({
         bare && style,
       ]}
     >
-      <TextInput
-        ref={ref}
-        accessibilityLabel={label}
-        placeholderTextColor={colors.faint}
-        {...(secret ? { secureTextEntry: true, textContentType: "none", ...CODE_INPUT } : null)}
-        {...input}
-        style={[styles.input, text, { color: colors.ink }]}
-      />
+      {secret ? (
+        <SecretInput
+          ref={ref}
+          accessibilityLabel={label}
+          placeholderTextColor={colors.faint}
+          {...input}
+          value={input.value ?? ""}
+          lines={lines}
+          style={[styles.input, text, { color: colors.ink }]}
+        />
+      ) : (
+        <TextInput
+          ref={ref}
+          accessibilityLabel={label}
+          placeholderTextColor={colors.faint}
+          {...input}
+          style={[styles.input, text, { color: colors.ink }]}
+        />
+      )}
       {end}
     </View>
   );
