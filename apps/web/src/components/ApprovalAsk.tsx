@@ -618,18 +618,21 @@ export function ApprovalTriggerQuote({ approval, members }: { approval: Approval
   );
 }
 
-/** An email's words, plain: its first lines, whole after "See more". */
+/** Past ten lines an email's words fold to six (`request-card.css`): never for a last line or two. */
+const QUOTE_FOLDS_OVER = 200;
+
+/** An email's words, plain: whole, or a long one's first lines and the rest after "See more". */
 function EmailQuote({ text }: { text: string }) {
   const { t } = useTranslation();
   const [whole, setWhole] = useState(false);
   const box = useRef<HTMLQuoteElement>(null);
-  const cut = useOverflows(box, !whole);
+  const folded = useOverflows(box, !whole, QUOTE_FOLDS_OVER) && !whole;
   return (
     <>
-      <blockquote ref={box} className={cx("rq-trigger__text rq-trigger__text--plain", !whole && "is-folded")}>
+      <blockquote ref={box} className={cx("rq-trigger__text rq-trigger__text--plain", folded && "is-folded")}>
         {text}
       </blockquote>
-      {!whole && cut && (
+      {folded && (
         <Button variant="link" className="folded-body__more" onClick={() => setWhole(true)}>
           {t("channel.long.more")}
         </Button>

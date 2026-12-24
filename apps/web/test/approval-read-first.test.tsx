@@ -131,6 +131,42 @@ describe("the card in its conversation", () => {
     showsWholePages(dialog(), a);
   });
 
+  test("a long question folds, and See more shows it whole, where the answer never folds", async () => {
+    const state = seedState();
+    const a = emailToReadFirst(state, { long: true });
+    // No layout here: the question's words measure past where they fold.
+    const { ResizeObserver: noLayout } = globalThis;
+    const height = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollHeight");
+    globalThis.ResizeObserver = class extends noLayout {
+      constructor(private readonly report: ResizeObserverCallback) {
+        super(report);
+      }
+      override observe(target: Element) {
+        if (target.classList.contains("rq-trigger__text"))
+          queueMicrotask(() => this.report([{ target } as ResizeObserverEntry], this));
+      }
+    };
+    Object.defineProperty(HTMLElement.prototype, "scrollHeight", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.classList.contains("rq-trigger__text") ? 900 : 0;
+      },
+    });
+    try {
+      await open(state);
+      const question = cardOf().querySelector(".rq-trigger__text") as HTMLElement;
+      expect(question.classList.contains("is-folded")).toBe(true);
+      expect(cardOf().querySelector(".email-letter__body")?.textContent).toBe(a.email?.body ?? "");
+      await click(within(cardOf()).getByRole("button", { name: "Ver mais" }));
+      expect(question.classList.contains("is-folded")).toBe(false);
+      expect(within(cardOf()).queryByRole("button", { name: "Ver mais" })).toBeNull();
+    } finally {
+      globalThis.ResizeObserver = noLayout;
+      if (height) Object.defineProperty(HTMLElement.prototype, "scrollHeight", height);
+      else Reflect.deleteProperty(HTMLElement.prototype, "scrollHeight");
+    }
+  });
+
   test("whoever can't decide it is told nothing to read, and has no button", async () => {
     const state = seedState();
     emailToReadFirst(state).canDecide = false;

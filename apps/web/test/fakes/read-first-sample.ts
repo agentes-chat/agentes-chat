@@ -7,7 +7,7 @@ const QUESTION =
 const ANSWER =
   "Hi Priya,\n\nWe deliver 40 chairs to Porto in 6 working days from the order. Above 30 units the catalog price drops by 8%, and delivery is included.\n\nWould you like a formal quote?\n\nAda";
 
-/** What `make` makes of the seed's first request (Ada's card in #eng): one to read first, asked by an outsider's email. */
+/** The seed's first request (Ada's card in #eng) made to read first, asked by an outsider's email. */
 function readFirst(state: FakeState, over: Partial<Approval>): Approval {
   const [first] = state.approvals;
   if (!first) throw new Error("no seeded approval");
@@ -25,7 +25,7 @@ function readFirst(state: FakeState, over: Partial<Approval>): Approval {
 }
 
 /** The agent's finished answer to an outsider's email, with the email it answers. `long`: at its worst. */
-export function emailToReadFirst(state: FakeState, { long = false } = {}): Approval {
+export function emailToReadFirst(state: FakeState, { long = false, now = Date.now() } = {}): Approval {
   const from = long
     ? "Bartholomew Fitzgerald-Montgomery <bartholomew.fitzgerald@northwind-industries-holdings.example.com>"
     : "Priya Nair <priya@example.net>";
@@ -58,7 +58,7 @@ export function emailToReadFirst(state: FakeState, { long = false } = {}): Appro
       author: { type: "app", id: null },
       from,
       text: long ? Array.from({ length: 12 }, () => QUESTION).join("\n\n") : QUESTION,
-      at: new Date(Date.now() - 12 * 60_000).toISOString(),
+      at: new Date(now - 12 * 60_000).toISOString(),
     },
   });
 }
