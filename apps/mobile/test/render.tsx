@@ -26,6 +26,7 @@ import {
   pullDown,
   resetPhone,
   ScreenBar,
+  ScreenFoot,
   Stacked,
   SystemAlerts,
   session,
@@ -178,6 +179,7 @@ export async function show(
                       <InWorkspace>
                         <ScreenBar />
                         {ui}
+                        <ScreenFoot />
                       </InWorkspace>
                       <PickerHost />
                     </ToastHost>

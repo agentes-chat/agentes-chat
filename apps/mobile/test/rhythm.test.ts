@@ -84,7 +84,7 @@ test("no screen keeps a 20-point side of its own: screens read SCREEN_X and card
 
 test("no screen keeps a grouped row of its own at the old 50: its rows and fields read GROUPED_ROW", () => {
   // Not a grouped list's rows: the chat's receipt cards (a 50 row around a 32 action) and a new channel's bordered name
-  // field. The sheets' bars are the kit's `SheetBar` now.
+  // field.
   const CARD_ROWS = new Set([
     "features/chat/TeamChecks.tsx",
     "features/chat/ReachLines.tsx",

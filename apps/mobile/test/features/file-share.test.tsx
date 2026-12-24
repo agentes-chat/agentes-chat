@@ -3,7 +3,7 @@ import { asked, controls, ORG_ID, press, show, until, words } from "../render";
 
 const { FileShareSheet } = await import("../../src/features/files/ShareSheet");
 
-test("who sees a file is saved from the sheet's bar, what was changed kept while its public link is looked at", async () => {
+test("who sees a file is saved at the sheet's foot, what was changed kept while its public link is looked at", async () => {
   const { state } = await show(<FileShareSheet id="notes" onClose={() => {}} />, {
     server: (api) => {
       const { get, upload } = api.artifacts;
@@ -12,7 +12,7 @@ test("who sees a file is saved from the sheet's bar, what was changed kept while
     },
   });
   await until(() => expect(controls()).toContain("Save"));
-  expect(controls().indexOf("Save")).toBe(1);
+  expect(controls().at(-1)).toBe("Save");
   await press("Public link");
   await until(() => expect(words()).toContain("Public link"));
   expect(controls()).not.toContain("Save");

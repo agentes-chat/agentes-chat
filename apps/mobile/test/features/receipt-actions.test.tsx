@@ -38,7 +38,7 @@ test("under a message its agent failed on: try again says so while it is out, an
   );
   await until(() => expect(controls()).toEqual([expect.stringContaining("Ada"), "Try again", "More options"]));
   await press("More options");
-  expect(controls()).toEqual(["Change model", "Send a report"]);
+  expect(controls()).toEqual(["Close", "Change model", "Send a report"]);
   await press("Change model");
   await press("Try again");
   expect(controls()).toContain("Trying again… (off)");

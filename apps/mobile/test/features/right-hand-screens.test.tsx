@@ -195,7 +195,7 @@ describe("the AI that answers me", () => {
     });
     await press("Account");
     const choices = controls();
-    expect(choices[0]).toStartWith("The workspace's");
+    expect(choices.slice(0, 2)).toEqual(["Close", expect.stringMatching(/^The workspace's/)]);
     expect(choices.at(-1)).toBe("Connect an AI");
     // The same screen opened twice in a moment is one double tap (`pushOnce`): the test before this one opened it.
     await Bun.sleep(AGAIN_MS);

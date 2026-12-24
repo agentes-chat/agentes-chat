@@ -507,6 +507,12 @@ const WINDOW = {
   },
 };
 const listener = () => ({ remove: noop });
+/** What asked for Android's back, the last one first to take it. */
+const backs: (() => boolean | null | undefined)[] = [];
+/** The person goes back with Android's own gesture or button: what nothing in the app takes closes the sheet in front. */
+export const goesBack = () => {
+  if (!backs.findLast((takes) => takes())) flickDown();
+};
 
 const system = only("Platform", {
   OS: "ios",
@@ -599,7 +605,13 @@ standIn("react-native", () => ({
     addEventListener: hear,
     sendAccessibilityEvent: (to: HTMLElement, what: string) => void phone.said.push(`${what}: ${to.textContent}`),
   }),
-  BackHandler: { addEventListener: listener, exitApp: noop },
+  BackHandler: {
+    addEventListener: (_: string, takes: () => boolean | null | undefined) => {
+      backs.push(takes);
+      return { remove: () => void (backs.includes(takes) && backs.splice(backs.lastIndexOf(takes), 1)) };
+    },
+    exitApp: noop,
+  },
   Dimensions: only("Dimensions", { get: () => WINDOW, addEventListener: listener }),
   PixelRatio: only("PixelRatio", {
     get: () => 3,
@@ -795,22 +807,44 @@ function Bar({ options: o = {} }: { options?: Props }) {
   );
 }
 const inContext = (name: string) => Object.assign(React.createContext<Any>(undefined), { displayName: name });
-let setBar: (options: Props) => void = noop;
-/** The bar a screen sets through `navigation.setOptions`. A peek at a screen has none: only what the screen draws. */
+/** What the screen has the system draw round it, as it last said it (`navigation.setOptions`). */
+let said: Props = {};
+const barChanged = new Set<() => void>();
+const setBar = (options: Props) => {
+  said = { ...said, ...options };
+  for (const changed of barChanged) changed();
+};
+const useSaid = () =>
+  useSyncExternalStore(
+    (changed) => {
+      barChanged.add(changed);
+      return () => void barChanged.delete(changed);
+    },
+    () => said,
+  );
+/**
+ * The bar a screen sets through `navigation.setOptions`, and a route sheet's own head. A peek at a screen has none:
+ * only what the screen draws.
+ */
 export function ScreenBar() {
-  const [options, set] = useState<Props>({});
-  useEffect(() => {
-    setBar = (next) => set((now) => ({ ...now, ...next }));
-    return () => {
-      setBar = noop;
-    };
-  }, []);
+  const options = useSaid();
+  useEffect(
+    () => () => {
+      said = {};
+    },
+    [],
+  );
   return Object.keys(options).length && !now.peeking ? (
     <>
       <Bar options={options} />
       {typeof options.header === "object" ? options.header : null}
     </>
   ) : null;
+}
+/** What a route sheet keeps under what it scrolls. */
+export function ScreenFoot() {
+  const { footer } = useSaid();
+  return typeof footer === "object" && !now.peeking ? footer : null;
 }
 const navigation = only("navigation", {
   setOptions: (options: Props) => queueMicrotask(() => setBar(options)),
