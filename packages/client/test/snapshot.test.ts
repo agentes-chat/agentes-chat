@@ -454,12 +454,13 @@ test("a restored query fetched since isn't read again by revalidateRestored; one
   stop();
 });
 
-/** A launch over kept channels and last places, its first-screen read (which brings the channels) held on its way. */
+/** A launch over kept lists, its first-screen read (which brings the channels and the agents) held on its way. */
 async function launch() {
   const qc = new QueryClient();
   const store = memory();
   qc.setQueryData(keys.me, me("u1"));
   qc.setQueryData(keys.channels("o1"), [{ id: "c1" }]);
+  qc.setQueryData(keys.agents("o1"), [{ id: "a1" }]);
   qc.setQueryData(keys.recents("o1"), []);
   await createSnapshot(qc, store).flush();
 
@@ -478,9 +479,13 @@ async function launch() {
       staleTime: 30_000,
     }).subscribe(() => {});
   watch(keys.channels("o1"), "channels");
+  watch(keys.agents("o1"), "agents");
   watch(keys.recents("o1"), "recents");
   let lands = () => {};
-  const parts = { channels: { status: 200, body: { channels: [{ id: "c1" }, { id: "c2" }] } } };
+  const parts = {
+    channels: { status: 200, body: { channels: [{ id: "c1" }] } },
+    agents: { status: 200, body: { agents: [{ id: "a1" }, { id: "a2" }] } },
+  };
   const boot = () =>
     new Promise((resolve) => {
       lands = () => resolve({ parts });
@@ -494,18 +499,28 @@ async function launch() {
   return { asked, inView: snapshot.revalidateRestored, lands: landed, qc: next };
 }
 
-test("a list that comes in the workspace's first-screen read isn't asked for a second time at the launch", async () => {
+test("a launch asks again for the conversations, never for another list its first-screen read just brought", async () => {
+  // What was said between that answer and the socket's opening is in neither: a conversation's row would stay behind.
   const before = await launch();
   await before.lands();
   await before.inView();
-  expect(before.asked).toEqual(["recents"]);
+  expect(before.asked.sort()).toEqual(["channels", "recents"]);
   // The app came into view with that read still on its way.
   const after = await launch();
   await after.inView();
   await after.lands();
   await tick();
-  expect(after.asked).toEqual(["recents"]);
-  expect(after.qc.getQueryData(keys.channels("o1"))).toEqual([{ id: "c1" }, { id: "c2" }]);
+  expect(after.asked.sort()).toEqual(["channels", "recents"]);
+  expect(after.qc.getQueryData<{ id: string }[]>(keys.agents("o1"))?.map((a) => a.id)).toEqual(["a1", "a2"]);
+});
+
+test("a list the app wrote into while the first-screen read was on its way is asked for: the answer left it out", async () => {
+  const { asked, inView, lands, qc } = await launch();
+  await Bun.sleep(2);
+  qc.setQueryData(keys.agents("o1"), [{ id: "a1", name: "New name" }]);
+  await lands();
+  await inView();
+  expect(asked.sort()).toEqual(["agents", "channels", "recents"]);
 });
 
 test("a first-screen read that is slow leaves its lists to ask for themselves", async () => {
@@ -517,7 +532,7 @@ test("a first-screen read that is slow leaves its lists to ask for themselves", 
   jest.advanceTimersByTime(3_000);
   jest.useRealTimers();
   await tick();
-  expect(asked).toEqual(["recents", "channels"]);
+  expect(asked.sort()).toEqual(["agents", "channels", "recents"]);
 });
 
 test("a snapshot read at once (readSnapshot) restores synchronously, before anything renders", async () => {

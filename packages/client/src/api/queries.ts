@@ -375,7 +375,7 @@ const BOOT_SEEDS: Record<
   sidebarView: { key: keys.sidebarView, of: (b) => b.view },
 };
 const BOOT_PART_NAMES = Object.keys(BOOT_SEEDS) as WorkspaceBootPart[];
-/** Every list a first-screen read brings (`seedBoot`): the device's snapshot asks for none of them again. */
+/** Every list a first-screen read can bring (`seedBoot`). */
 export const bootListKeys = (orgId: string) => BOOT_PART_NAMES.map((name) => BOOT_SEEDS[name].key(orgId));
 /** How long a landed first-screen read keeps its lists fresh: theirs (30 s), so a quick return reads nothing. */
 const BOOT_FRESH_MS = 30_000;
@@ -463,6 +463,7 @@ export function seedBoot(
   awaited: ReadonlySet<WorkspaceBootPart> = new Set(),
 ) {
   notifyManager.batch(() => {
+    const brought: string[] = [];
     for (const name of BOOT_PART_NAMES) {
       const key = BOOT_SEEDS[name].key(orgId);
       const value = bootPart(boot, name);
@@ -472,8 +473,10 @@ export function seedBoot(
       }
       if ((qc.getQueryState(key)?.dataUpdatedAt ?? 0) > since) continue;
       qc.setQueryData(key, value);
+      brought.push(hashKey(key));
     }
-    if (Object.keys(boot.parts).length > 0) qc.setQueryData(keys.boot(orgId), Date.now());
+    // Which lists are the server's now: a kept one that isn't among them is still to be read (`snapshot.ts`).
+    if (Object.keys(boot.parts).length > 0) qc.setQueryData<string[]>(keys.boot(orgId), brought);
   });
 }
 

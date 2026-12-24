@@ -187,7 +187,10 @@ const ORG_LISTS = new Set([
 const CHAT_PARTS = new Set(["messages", "roster", "members", "consultations"]);
 
 const isMe = (key: readonly unknown[]) => key.length === 1 && key[0] === "me";
-/** `["org", orgId, "boot"]`: a workspace's first screen came in one read (ADR 0268), written once its lists are. */
+/**
+ * `["org", orgId, "boot"]`: a workspace's first screen came in one read (ADR 0268), written once its lists are, with
+ * the ones it brought (their hashes).
+ */
 const isBoot = (key: readonly unknown[]) => key.length === 3 && key[0] === "org" && key[2] === "boot";
 /** `["org", orgId, "threads", "channel", channelId, "all"]`: a chat's threads, for the links under their roots. */
 const chatThreads = (key: readonly unknown[]) =>
@@ -772,8 +775,14 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
         if (event.type !== "updated" || (event.action.type !== "success" && event.action.type !== "setState")) return;
         // Fetched from the server (not written into the cache by the app): no longer the snapshot's.
         if (event.action.type === "success" && !event.action.manual) restored.delete(q.queryHash);
-        // Nor is any list the first-screen read just brought: at every launch each was asked for again, one by one.
-        if (isBoot(q.queryKey)) for (const key of bootListKeys(q.queryKey[1] as string)) restored.delete(hashKey(key));
+        // Nor is a list the first-screen read just brought: at every launch each was asked for again, one by one. The
+        // conversations are still asked for: what is said between that answer and the socket's opening is in neither,
+        // and a row would show the message before it, and one unread less, until the next.
+        if (isBoot(q.queryKey) && Array.isArray(q.state.data)) {
+          const orgId = q.queryKey[1] as string;
+          const said = new Set([keys.channels(orgId), keys.dms(orgId)].map((key) => hashKey(key)));
+          for (const hash of q.state.data as string[]) if (!said.has(hash)) restored.delete(hash);
+        }
         const ofTabs = storage.tabs !== undefined && isOfTabs(q.queryKey);
         if (!isKept(q.queryKey) && !chatPart(q.queryKey) && !boardPart(q.queryKey) && !ofTabs) return;
         dirty = true;
