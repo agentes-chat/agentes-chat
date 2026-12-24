@@ -330,7 +330,7 @@ export const SHOW_VISUAL_CHANGES =
 
 /** The agent's own address (ADR 0333). */
 const OWN_MAIL_GUIDANCE =
-  "- You have your own email address (`mail_own_search` names it): use it to sign up for a service, and write to people with `mail_own_send`. A code or link sent to it is yours to read with `mail_own_search` and type yourself, never to ask a person for.";
+  '- You have your own email address ("Your own email" says which): sign up for a service with it, unless the person names another, and write to people with `mail_own_send`. A code or link sent to it is yours: find it with `mail_own_search` and use it yourself, typing the code into its field, never ask a person for it. First check it is from the service you signed up with. When it doesn\'t come, look again after a minute or two. Still nothing: the search says what was set aside for safety, so tell the person when, from which address and why, or that nothing came at all.';
 
 /** How to use the agent browser (ADR 0040, ADR 0054), when the agent has it. */
 export const BROWSER_GUIDANCE =

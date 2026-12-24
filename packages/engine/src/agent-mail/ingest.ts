@@ -250,6 +250,11 @@ async function file(tx: Executor, reached: MailSettings, addresses: AgentAddress
     state: held ? ("held" as const) : ("received" as const),
     reason: held ? (email.heldReason ?? email.verdict) : null,
     verified,
+    flags: [
+      ...(held && !proven ? ["unauthenticated_sender"] : []),
+      ...(email.verdict === "released" && email.heldReason ? [email.heldReason] : []),
+      ...email.reasons,
+    ],
     // As it was when it arrived: whose words a released one holds doesn't change with who has left since.
     memberId: member ?? seen?.memberId ?? null,
     internal: inside.has(from) || lapsed.has(from) || (seen?.internal ?? false),
@@ -379,6 +384,8 @@ async function answer(
         mail: {
           threadId: thread.id,
           itemId: item.id,
+          verified: item.verified,
+          flags: item.flags,
           ...(subject && { subject }),
           ...(memberId ? { memberId } : writerMark(item)),
         },
