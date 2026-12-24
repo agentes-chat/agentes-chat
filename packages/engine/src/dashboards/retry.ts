@@ -35,7 +35,8 @@ async function waitsForPerson(db: Database, routineId: string): Promise<boolean>
         eq(agentRunSteps.runId, last.runId),
         eq(agentRunSteps.kind, "tool_result"),
         sql`(${data} ?| array['widgetGrant', 'needsReconnect', 'needsPerson']
-          or ${data} ->> 'code' = 'connector.needs_reconnect')`,
+          or ${data} ->> 'code' = 'connector.needs_reconnect'
+          or ${data} ->> 'refusal' in ('noAccess', 'repo'))`,
       ),
     )
     .limit(1);

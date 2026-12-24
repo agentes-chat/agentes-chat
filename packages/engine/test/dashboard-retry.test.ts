@@ -126,7 +126,7 @@ test("a second failure stops it after one run, and only a person starts it again
   expect(await runsOf(w.routineId)).toBe(2);
   expect(await notificationsOf(f, "widget_failed")).toHaveLength(1);
 
-  // Neither way back tries it again, even with every failure from outside.
+  // Nothing tries it again, even with every failure from outside.
   await f.db.update(schema.agentRuns).set({ status: "failed", error: "provider_error: down@Example: 529" });
   await f.db.insert(schema.routineRuns).values(
     [1, 2, 3].map((n) => ({
@@ -147,7 +147,7 @@ test("a second failure stops it after one run, and only a person starts it again
   expect(await routineRow(f, w.routineId)).toMatchObject({ active: true, failuresInRow: 0 });
 });
 
-test("the sooner resume after an outage is the same single try", async () => {
+test("a long outage doesn't spend the try early, and Update now while it waits starts the count over", async () => {
   await start({ rightHand: true });
   const w = await widget();
   const routineId = w.routineId ?? "";
@@ -164,8 +164,9 @@ test("the sooner resume after an outage is the same single try", async () => {
     })),
   );
   await runTeamWatch(f.jobDeps, f.org.id, inHours(1));
+  expect(await routineRow(f, routineId)).toMatchObject({ active: false, failuresInRow: 5 });
+  expect(await retryStoppedWidgets(dash(), inHours(21))).toBe(1);
   expect(await routineRow(f, routineId)).toMatchObject({ active: true, pausedReason: null, failuresInRow: 5 });
-  // A person pressing Update now while it waits for that try starts the count over.
   await refreshWidgetNow(dash(), f.owner.id, f.org.id, w.id);
   expect(await routineRow(f, routineId)).toMatchObject({ active: true, failuresInRow: 0 });
 });
@@ -176,23 +177,28 @@ test("no try when only a person can fix it, whoever says so: the agent, a refuse
   const said = await stoppedWidget();
   reply = DOWN;
   const refused = await stoppedWidget();
+  const noAccess = await stoppedWidget();
   const key = await stoppedWidget();
   const lastRun = async (routineId: string) =>
     (await f.db.select().from(schema.routineRuns).where(eq(schema.routineRuns.routineId, routineId)))[0]?.agentRunId ??
     "";
-  await f.db.insert(schema.agentRunSteps).values({
-    orgId: f.org.id,
-    runId: await lastRun(refused.routineId),
-    seq: 900,
-    kind: "tool_result",
-    data: { data: { code: "tool.not_allowed", widgetGrant: { connectionId: "c" } } },
-  });
+  for (const [routineId, data] of [
+    [refused.routineId, { code: "tool.not_allowed", widgetGrant: { connectionId: "c" } }],
+    [noAccess.routineId, { refusal: "noAccess" }],
+  ] as const)
+    await f.db.insert(schema.agentRunSteps).values({
+      orgId: f.org.id,
+      runId: await lastRun(routineId),
+      seq: 900,
+      kind: "tool_result",
+      data: { data },
+    });
   await f.db
     .update(schema.agentRuns)
     .set({ status: "failed", error: "provider_error: invalid_key@Example: refused" })
     .where(eq(schema.agentRuns.id, await lastRun(key.routineId)));
   expect(await retryStoppedWidgets(dash(), inHours(21))).toBe(0);
-  for (const { routineId } of [said, refused, key])
+  for (const { routineId } of [said, refused, noAccess, key])
     expect(await routineRow(f, routineId)).toMatchObject({ active: false, failuresInRow: 6 });
 });
 

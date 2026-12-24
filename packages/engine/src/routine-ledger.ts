@@ -114,6 +114,7 @@ export const PERSON_RUN_ERRORS: ReadonlySet<string> = new Set([
   "run.account_missing",
   "run.plan_not_shared",
   "run.budget_exceeded",
+  "run.person_limit",
 ]);
 
 /**
