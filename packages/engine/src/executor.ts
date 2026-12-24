@@ -146,6 +146,7 @@ import {
   type ToolResult,
 } from "./brains/types";
 import { splitLastQuestion } from "./brakes";
+import { ownPartOf } from "./browser/page-ref";
 import { takeBrowserRun } from "./browser/pictures";
 import { agentBrowserProfiles } from "./browser/profiles";
 import { browserPlacePrompt, browsersPrompt, forgetMovedBrowser } from "./browser/tools";
@@ -4632,7 +4633,7 @@ async function executeRunInner(
         orgId: run.orgId,
         agentId: run.agentId,
         runId: run.id,
-        request,
+        request: ownPartOf(request, triggerMessage?.meta),
         reply: said,
         ...(await evidenceFor(t).gather()),
         runKind: "conversation",
@@ -8493,7 +8494,7 @@ async function executeRunInner(
                 orgId: run.orgId,
                 agentId: run.agentId,
                 runId: run.id,
-                request,
+                request: ownPartOf(request, triggerMessage?.meta),
                 reply: judged,
                 ...gathered,
                 runKind: betweenAgents ? "agents_dm" : "conversation",

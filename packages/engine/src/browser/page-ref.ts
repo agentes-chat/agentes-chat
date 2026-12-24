@@ -33,17 +33,35 @@ export const cleanPages = (raw: unknown): PageRef[] =>
         .filter((p) => p !== null)
     : [];
 
+function teamNames(meta: Record<string, unknown> | null | undefined): string {
+  if (!Array.isArray(meta?.team)) return "";
+  return (meta.team as { name?: unknown; role?: unknown }[])
+    .map(({ name, role }) => {
+      const does = plain(role, 120);
+      return `${plain(name, 80)}${does ? ` (${does})` : ""}`;
+    })
+    .join(", ");
+}
+
+/**
+ * The same request as the check of a turn's end reads it: without the others in it, an agent that did its own part
+ * reads as one that stopped midway, and is sent back for what a colleague is doing.
+ */
+export function ownPartOf(request: string, meta: Record<string, unknown> | null | undefined): string {
+  const names = teamNames(meta);
+  return names
+    ? `${request.slice(0, 1500)}\n(sent at the same time to this agent and to ${names}. Each does only its own part: this agent is done once its own part is, and the rest is the others'.)`
+    : request;
+}
+
 /**
  * One request the person sent to several agents at once from the panel (`meta.team`, ADR 0335 §7), each in their own
  * conversation: without this line all of them would do all of it.
  */
 export function teamLine(meta: Record<string, unknown> | null | undefined): string {
-  if (!Array.isArray(meta?.team) || !meta.team.length) return "";
-  const names = (meta.team as { name?: unknown; role?: unknown }[]).map(({ name, role }) => {
-    const does = plain(role, 120);
-    return `${plain(name, 80)}${does ? ` (${does})` : ""}`;
-  });
-  return `\n(the person sent this same request, at the same time, to you and to ${names.join(", ")}, each in their own conversation. Do the part that fits you best and leave the others theirs: in a tab you share, the browser tells you what they did. When no part is clearly yours, take one nobody has started. Answer for your part alone, in one short line that says the result: they read all of you side by side. Leave out what the others did, how you did it and what you didn't try.)`;
+  const names = teamNames(meta);
+  if (!names) return "";
+  return `\n(the person sent this same request, at the same time, to you and to ${names}, each in their own conversation. Do the part that fits you best and leave the others theirs: in a tab you share, the browser tells you what they did. When no part is clearly yours, take one nobody has started. Answer for your part alone, in one short line that says the result: they read all of you side by side. Leave out what the others did, how you did it and what you didn't try.)`;
 }
 
 /** Asked for with Answer beside words they selected (`meta.draft`): the panel puts the block in the field in front. */
