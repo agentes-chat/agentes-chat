@@ -96,6 +96,25 @@ describe("event form", () => {
     expect(saveEvent({ ...moved, rule: repeatEvent(moved.rule, "daily") }, event, owner.id).changesRule).toBe(true);
   });
 
+  test("a call is sent only where one is chosen or taken off, and one in a channel I can't see is left as it is", () => {
+    const fields = eventFields(draft, zone);
+    expect(fields.callIn).toBeNull();
+    expect(saveEvent(fields, null, owner.id).input).not.toHaveProperty("call");
+    expect(saveEvent({ ...fields, callIn: "launch" }, null, owner.id).input).toMatchObject({
+      channelId: "launch",
+      call: true,
+    });
+    const call = { ...daily, channelId: "launch", call: true };
+    const held = eventFields(call, zone);
+    expect(held.callIn).toBe("launch");
+    expect(saveEvent({ ...held, title: "Standup" }, call, owner.id).patch).toEqual({ title: "Standup" });
+    expect(saveEvent({ ...held, callIn: null }, call, owner.id).patch).toEqual({ channelId: null, call: false });
+    const hidden = { ...call, channelId: null };
+    expect(saveEvent({ ...eventFields(hidden, zone), title: "Standup" }, hidden, owner.id).patch).toEqual({
+      title: "Standup",
+    });
+  });
+
   test("the end of an all-day event is inclusive across daylight saving time", () => {
     const fields = {
       ...eventFields(draft, "America/New_York"),
