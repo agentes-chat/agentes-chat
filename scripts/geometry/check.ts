@@ -331,7 +331,14 @@ export async function launch(bin: string, profile: string, touch = false, wholeF
   /** A DevTools event, from any tab, with the tab's session (`shifts.ts` counts each tab's requests in flight). */
   const on = (method: string, fn: (params: Record<string, unknown>, sessionId?: string) => void) =>
     listeners.set(method, [...(listeners.get(method) ?? []), fn]);
-  return { pid: chrome.pid, stderr: () => log, send, on, close: (signal?: number) => chrome.kill(signal), exited: chrome.exited };
+  return {
+    pid: chrome.pid,
+    stderr: () => log,
+    send,
+    on,
+    close: (signal?: number) => chrome.kill(signal),
+    exited: chrome.exited,
+  };
 }
 
 type Send = Awaited<ReturnType<typeof launch>>["send"];

@@ -12,7 +12,7 @@ defaults:
     shell: bash
 jobs:
   repeat:
-    name: Repeat ${{ matrix.n }} (${{ matrix.size }}, ${{ matrix.mode }}, ${{ matrix.browsers }} browsers)
+    name: Repeat ${{ matrix.n }} (${{ matrix.size }}, ${{ matrix.mode }}, ${{ matrix.browsers }} browsers, CPU/${{ matrix.rate }}, ${{ matrix.step }} px)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -22,15 +22,17 @@ jobs:
         mode: [full, quick]
         browsers: [1, 3]
         n: [1]
+        rate: [4]
+        step: [300]
         include:
-          - { size: phone, mode: full, browsers: 1, n: 2 }
-          - { size: phone, mode: full, browsers: 1, n: 3 }
-          - { size: no-anchoring, mode: full, browsers: 1, n: 2 }
-          - { size: no-anchoring, mode: full, browsers: 1, n: 3 }
-          - { size: phone, mode: full, browsers: 3, n: 2 }
-          - { size: no-anchoring, mode: full, browsers: 3, n: 2 }
-          - { size: phone, mode: quick, browsers: 3, n: 2 }
-          - { size: no-anchoring, mode: quick, browsers: 3, n: 2 }
+          - { size: phone, mode: full, browsers: 1, n: 2, rate: 2, step: 600 }
+          - { size: phone, mode: full, browsers: 1, n: 3, rate: 2, step: 600 }
+          - { size: no-anchoring, mode: full, browsers: 1, n: 2, rate: 2, step: 600 }
+          - { size: no-anchoring, mode: full, browsers: 1, n: 3, rate: 2, step: 600 }
+          - { size: phone, mode: full, browsers: 3, n: 2, rate: 2, step: 600 }
+          - { size: no-anchoring, mode: full, browsers: 3, n: 2, rate: 2, step: 600 }
+          - { size: phone, mode: quick, browsers: 3, n: 2, rate: 2, step: 600 }
+          - { size: no-anchoring, mode: quick, browsers: 3, n: 2, rate: 2, step: 600 }
     env:
       REACT_COMPILER_CACHE: /tmp/react-compiler
     steps:
@@ -53,7 +55,9 @@ jobs:
           SIZE: ${{ matrix.size }}
           MODE: ${{ matrix.mode }}
           BROWSERS: ${{ matrix.browsers }}
-          PHASE_MS: 100000
+          PHASE_MS: 240000
+          CPU_RATE: ${{ matrix.rate }}
+          STEP_PX: ${{ matrix.step }}
         run: |
           google-chrome --version
           bun scripts/geometry/shifts-repeat.ts

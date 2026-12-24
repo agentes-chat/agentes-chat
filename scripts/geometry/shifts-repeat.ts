@@ -128,7 +128,8 @@ async function worker(n: number) {
     const browser = await launch(findChrome(), profile, false, false);
     let tab: Tab | undefined;
     try {
-      if (size.mobile) await visited(browser, APP, ids);
+      // An earlier tab closed in the same browser, as in the check.
+      await visited(browser, APP, ids);
       tab = await openTab(browser, size, { cookies: ids.cookie, origin: APP, manualAnchor });
       if (CPU_RATE !== "1") await tab.send("Emulation.setCPUThrottlingRate", { rate: Number(CPU_RATE) });
       const on = tab;
@@ -150,7 +151,7 @@ async function worker(n: number) {
           await on.guard(resting(on, APP, ids));
           total.steps += 2;
         } else {
-          on.at(`open ${turn}.${i}`, 60_000);
+          on.at(`open ${turn}.${i}`, 120_000);
           await on.navigate(`${APP}/org/${ids.orgId}/c/${ids.longChannelId}`);
           await on.guard(on.settle());
           await on.guard(
