@@ -18,7 +18,7 @@ import {
 } from "@agenteschat/db";
 import { readsOfRun } from "./agents-dm-reads";
 import { scalarParams } from "./approvals";
-import { runAuthorityById } from "./authority";
+import { runAuthorityById, strangerMail } from "./authority";
 import { callAskBehind } from "./calls/asked";
 import { mayJoin, type RunTrigger, startOrJoinRun } from "./dispatch";
 import { isAgentOnlyDm } from "./dms";
@@ -462,14 +462,13 @@ export async function passedOnTo(db: Executor, orgId: string, workId: string, id
   return rows.map((m) => m.id);
 }
 
-/** The requests `heldHere` tells a run about: another run's of the agent in its conversation, not settled yet. */
+/** Another run's requests of the agent, asked in this one's conversation and not settled yet. */
 const heldHereWhere = (
   run: Pick<AgentRun, "id" | "orgId" | "agentId" | "channelId" | "threadRootId" | "triggerMessageId" | "replyInThread">,
 ) =>
   and(
     eq(approvals.orgId, run.orgId),
     eq(approvals.agentId, run.agentId),
-    eq(approvals.channelId, run.channelId),
     // Waiting for a person, or approved and waiting its turn behind a request asked before it (ADR 0182).
     or(
       eq(approvals.status, "pending"),
@@ -516,7 +515,9 @@ export async function heldHereIds(
     .select({ id: approvals.id, runId: approvals.runId })
     .from(approvals)
     .innerJoin(agentRuns, eq(agentRuns.id, approvals.runId))
-    .where(and(heldHereWhere(run), lt(approvals.createdAt, run.createdAt)))
+    .where(
+      and(heldHereWhere(run), eq(approvals.channelId, run.channelId), lt(approvals.createdAt, run.createdAt)),
+    )
     .limit(50);
   return (await forSameReader(db, run, rows)).map((r) => r.id);
 }
@@ -537,13 +538,18 @@ export async function heldHere(
     .select({ title: approvals.title, params: approvals.params, status: approvals.status, runId: approvals.runId })
     .from(approvals)
     .innerJoin(agentRuns, eq(agentRuns.id, approvals.runId))
-    .where(heldHereWhere(run))
+    // The card of a run in a room no person opens is in the DM of who decides.
+    .where(
+      and(heldHereWhere(run), or(eq(approvals.channelId, run.channelId), eq(agentRuns.channelId, run.channelId))),
+    )
     .orderBy(asc(approvals.createdAt))
     .limit(50);
   const rows = (await forSameReader(db, run, held)).slice(0, 10);
   if (rows.length === 0) return null;
+  // What a stranger's run reads can be asked out of it, and nobody said yet that a held call's words may leave.
+  const stranger = strangerMail(await runAuthorityById(db, run.orgId, run.id));
   const lines = rows.map((r) => {
-    const params = Object.entries(scalarParams(r.params))
+    const params = Object.entries(stranger ? {} : scalarParams(r.params))
       .map(([k, v]) => `${k}=${v}`)
       .join(", ");
     const turn = r.status === "approved" ? " [approved, runs once what was asked before it is done]" : "";

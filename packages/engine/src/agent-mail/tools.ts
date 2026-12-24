@@ -22,6 +22,7 @@ import { isGoneThread } from "./domains";
 import { type AgentMailItem, distinctAddresses, forWriterOf, mailLines, teammatesAt } from "./ingest";
 import { answersTooFast, emailHealth, OUTGOING, recipientsSql, sendLimitReached } from "./limits";
 import {
+  answeredSince,
   everyone,
   type OwnEmail,
   pausedWhy,
@@ -55,6 +56,8 @@ const BODY = {
 };
 const NO_EMAIL = "There is no such email here.";
 const WRITER_LEFT = "Whoever wrote this email is no longer in the workspace: don't answer it.";
+const ANSWERED_SINCE =
+  "A later email of theirs was answered since this was asked, so it was not sent. If something in it is still missing, answer their newest email.";
 const TOO_FAST =
   "Too many answers in this conversation in a short time. End your turn: the next email may be answered later.";
 
@@ -140,7 +143,8 @@ export function createAgentMailToolSource({ artifacts }: { artifacts?: ArtifactD
         .innerJoin(agents, eq(agents.id, agentAddresses.agentId))
         .innerJoin(organizations, eq(organizations.id, agentAddresses.orgId))
         .where(and(eq(agentAddresses.agentId, ctx.agentId), agentAddresses.isCurrent));
-      if (!own?.address.enabled || own.address.state !== "ready") return [];
+      // One whose inbox is being made has them too: an email it may send now leaves once the inbox is there.
+      if (!own?.address.enabled || own.address.state === "failed") return [];
       const authority = run ? await run.authority : await runAuthorityById(ctx.db, ctx.orgId, ctx.runId);
       const stranger = strangerMail(authority);
       // An integration app's message, a widget's refresh, a mission's thread: none of them writes to people.
@@ -349,9 +353,11 @@ function ownMailTools(o: {
       if (stopped) return refuse(stopped.message);
       const limit = await sendLimitReached(ctx.db, ctx, recipients, now);
       if (limit) return refuse(limit);
+      if (ctx.approvalId && answers && (await answeredSince(ctx.db, ctx.approvalId, answers)))
+        return refuse(ANSWERED_SINCE);
       const threadId = answers?.threadId;
       if (threadId) {
-        if (await saysTheSame(ctx.db, threadId, email.text))
+        if (await saysTheSame(ctx.db, threadId, email.to[0] ?? "", email.text))
           return refuse("You just sent these same words in this conversation. Don't repeat them.");
         // Where nothing asks a person, waiting is the only brake.
         const alone = !ctx.approved && !stranger && authority?.kind !== "person";
@@ -425,6 +431,7 @@ function ownMailTools(o: {
 
   const sender = (verb: "send" | "reply"): Pick<ToolDefinition, "execute"> & Partial<ToolDefinition> => ({
     sensitive: true,
+    repeats: true,
     asksNobody: asksNobody(verb),
     checkCall: checkCall(verb),
     describe: describe(verb),
@@ -461,7 +468,7 @@ function said(result: SendResult, email: OwnEmail): ToolOutput {
   if (result.state === "sent") return { content: `Sent "${oneLine(email.subject, 120)}" to ${to}.` };
   if (result.state === "later")
     return { content: "The email could not leave yet. It goes out by itself shortly. Do not send it again." };
-  return { content: result.message, isError: true };
+  return { content: result.message, isError: true, ...(result.sentId && { data: { sentId: result.sentId } }) };
 }
 
 function fileFailure(error: unknown): ToolOutput {

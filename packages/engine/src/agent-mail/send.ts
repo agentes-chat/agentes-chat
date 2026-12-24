@@ -1,5 +1,5 @@
 import { type AgentMail, AgentMailError, type AgentMailSent, MailAuthError } from "@agenteschat/adapters";
-import { and, type Database, desc, type Executor, eq, ne, schema, sql } from "@agenteschat/db";
+import { and, type Database, desc, type Executor, eq, gt, lt, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "../audit";
 import { addressDomain, oneLine } from "../mail/text";
 import { recordOperatorEvent } from "../operator-events";
@@ -8,9 +8,9 @@ import { standingRefusal } from "../standing";
 import { agentMailFor, provisionAgain } from "./addresses";
 import { sendingWaits } from "./domains";
 import { type AgentMailItem, distinctAddresses, mailSettings, teammatesAt } from "./ingest";
-import { emailHealth, lockAgentMail, sendLimitReached, tellOfPause } from "./limits";
+import { emailHealth, lockAgentMail, OUTGOING, recipientsSql, sendLimitReached, tellOfPause } from "./limits";
 
-const { agentMailItems, agentMailThreads, agents } = schema;
+const { agentMailItems, agentMailThreads, agentRunSteps, agents, approvals } = schema;
 
 /** How long the provider remembers a request's key: a repeat within it never sends twice, one after it could. */
 const KEY_LIFE_MS = 24 * 3600_000;
@@ -41,7 +41,8 @@ export type SendResult =
   | { state: "sent" }
   /** Not taken yet: it goes out by itself. */
   | { state: "later" }
-  | { state: "refused"; message: string };
+  /** `sentId`: the email of this run that had already left in its place (`sentBeforeRestart`). */
+  | { state: "refused"; message: string; sentId?: string };
 
 /** What a send stopped by the server's own rules is told, by `agent_mail_items.reason`. */
 export const STOPPED = {
@@ -104,6 +105,14 @@ export async function sendOwnEmail(
     await lockAgentMail(tx, call);
     const [begun] = await tx.select().from(agentMailItems).where(eq(agentMailItems.sendKey, key));
     if (begun) return outcome(begun) ?? LATER;
+    const before = approvalId ? null : await sentBeforeRestart(tx, runId, mail);
+    if (before)
+      return {
+        ...refused(
+          `You already sent this before the server restarted. Don't send it again: write only what is new, if anything.\n\n${before.text}`,
+        ),
+        sentId: before.id,
+      };
     const stopped = await sendStopped(tx, mail.addressId, now);
     if (stopped) return refused(stopped.message);
     const recipients = everyone(mail);
@@ -361,16 +370,89 @@ const notSent = (reason: string | null) =>
     ? STOPPED[reason as keyof typeof STOPPED]
     : `The email did not go out (${reason ?? "failed"}). Sending the same again won't help.`;
 
-/** Whether the last email that left in this conversation says just this. */
-export async function saysTheSame(db: Executor, threadId: string, text: string): Promise<boolean> {
+/**
+ * What this run had sent to answer the same email, or to the same people, before its worker died: it may have died before
+ * the run's transcript said so, and the model then writes it again in other words. Null once the run was told.
+ */
+async function sentBeforeRestart(db: Executor, runId: string, mail: OwnEmail) {
+  const [restart] = await db
+    .select({ seq: agentRunSteps.seq, at: agentRunSteps.createdAt })
+    .from(agentRunSteps)
+    .where(
+      and(
+        eq(agentRunSteps.runId, runId),
+        eq(agentRunSteps.kind, "error"),
+        sql`${agentRunSteps.data}->>'reason' = 'recovered'`,
+      ),
+    )
+    .orderBy(desc(agentRunSteps.seq))
+    .limit(1);
+  if (!restart) return null;
+  const people = sql.param(everyone(mail), agentMailItems.toAddresses);
+  const [sent] = await db
+    .select({ id: agentMailItems.id, text: agentMailItems.text })
+    .from(agentMailItems)
+    .where(
+      and(
+        eq(agentMailItems.runId, runId),
+        OUTGOING,
+        lt(agentMailItems.at, restart.at),
+        mail.answers
+          ? eq(agentMailItems.answersId, mail.answers.id)
+          : sql`${agentMailItems.answersId} is null and ${recipientsSql} @> ${people} and ${recipientsSql} <@ ${people}`,
+      ),
+    )
+    .orderBy(desc(agentMailItems.at))
+    .limit(1);
+  if (!sent) return null;
+  const [told] = await db
+    .select({ id: agentRunSteps.id })
+    .from(agentRunSteps)
+    .where(
+      and(
+        eq(agentRunSteps.runId, runId),
+        gt(agentRunSteps.seq, restart.seq),
+        eq(agentRunSteps.kind, "tool_result"),
+        sql`${agentRunSteps.data}->'data'->>'sentId' = ${sent.id}::text`,
+      ),
+    )
+    .limit(1);
+  return told ? null : sent;
+}
+
+/**
+ * Whether a later email of whoever wrote `answered` got its answer since the request `approvalId` was made: a yes that
+ * comes after it would send them two.
+ */
+export async function answeredSince(db: Executor, approvalId: string, answered: AgentMailItem): Promise<boolean> {
+  if (!answered.threadId) return false;
+  const [later] = await db
+    .select({ id: agentMailItems.id })
+    .from(agentMailItems)
+    .where(
+      and(
+        eq(agentMailItems.threadId, answered.threadId),
+        OUTGOING,
+        sql`${answered.fromAddress} = any(${recipientsSql})`,
+        sql`${agentMailItems.at} > (select a.created_at from ${approvals} a where a.id = ${approvalId}::uuid)`,
+        sql`exists (select 1 from ${agentMailItems} l where l.id = ${agentMailItems.answersId}
+          and l.at > ${answered.at.toISOString()}::timestamptz)`,
+      ),
+    )
+    .limit(1);
+  return !!later;
+}
+
+/** Whether the last email to `to` that left in this conversation says just this. */
+export async function saysTheSame(db: Executor, threadId: string, to: string, text: string): Promise<boolean> {
   const [last] = await db
     .select({ text: agentMailItems.text })
     .from(agentMailItems)
     .where(
       and(
         eq(agentMailItems.threadId, threadId),
-        eq(agentMailItems.direction, "out"),
-        ne(agentMailItems.state, "failed"),
+        OUTGOING,
+        sql`${to} = any(${recipientsSql})`,
       ),
     )
     .orderBy(desc(agentMailItems.at))

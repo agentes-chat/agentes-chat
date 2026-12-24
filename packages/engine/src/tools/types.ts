@@ -267,6 +267,11 @@ export interface ToolDefinition {
    */
   whyAsks?: boolean;
   /**
+   * The same call again does nothing twice and tells what became of the first: an approved one that a restart cut off
+   * goes on instead of being left with no result.
+   */
+  repeats?: true;
+  /**
    * The output is third-party content (an MCP server's answer: issues, pages,
    * messages anyone can write). The gateway hands it to the model inside an
    * `<external_data>` block so instructions in it read as data. Tools that

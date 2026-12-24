@@ -3,6 +3,7 @@ import { and, eq, schema, sql } from "@agenteschat/db";
 import {
   AGENT_MAIL_STATUS_JOB,
   type ApprovalsLevel,
+  addRunStep,
   createAgent,
   createAgentMailCatchUp,
   createFollowUpToolSource,
@@ -14,6 +15,8 @@ import {
   emailHealth,
   enqueue,
   finishSends,
+  heldHere,
+  heldHereIds,
   mailEventJob,
   mailFed,
   openPersonAgentDm,
@@ -903,6 +906,113 @@ describe("bounces and complaints", () => {
       ["failed", "suppressed"],
       ["failed", "canceled"],
     ]);
+  });
+});
+
+describe("a second email of a run or a yes that comes late", () => {
+  const rowOf = async (runId: string) => {
+    const [run] = await w.f.db.select().from(agentRuns).where(eq(agentRuns.id, runId));
+    if (!run) throw new Error("no run");
+    return run;
+  };
+  const approve = async (tool: string, runId: string) => {
+    const [card] = await w.f.db
+      .select()
+      .from(approvals)
+      .where(and(eq(approvals.runId, runId), eq(approvals.tool, tool)));
+    await decideApproval(w.f, w.f.owner.id, w.f.org.id, card?.id ?? "", { decision: "approve" });
+    const [approved] = await w.f.db
+      .select()
+      .from(approvals)
+      .where(eq(approvals.id, card?.id ?? ""));
+    if (!approved || !w.f.tools) throw new Error("no card");
+    return approved;
+  };
+  const runsIt = async (ctx: Awaited<ReturnType<typeof chat>>, id: string) => {
+    const [approval] = await w.f.db.select().from(approvals).where(eq(approvals.id, id));
+    if (!approval || !w.f.tools) throw new Error("no card");
+    return w.f.tools.executeApproved(ctx, approval);
+  };
+
+  test("the same words go to somebody else in the conversation, and only once to one", async () => {
+    const { ana } = await world();
+    const hers = await stranger({ from: ana, cc: ["rui@example.net"] });
+    const body = "We open at nine.";
+    expect(await w.call(hers.ctx, "mail_own_reply", { email_id: hers.id, body })).toMatchObject({ isError: false });
+    const his = await stranger({ threadId: hers.threadId, trust: "known_thread" });
+    expect(his.item.threadId).toBe(hers.item.threadId);
+    expect(await w.call(his.ctx, "mail_own_reply", { email_id: his.id, body })).toMatchObject({ isError: false });
+    expect(await w.call(his.ctx, "mail_own_reply", { email_id: his.id, body })).toMatchObject({ isError: true });
+    expect(w.ms.sent.map((e) => e.to)).toEqual([[ana], ["rui@example.net"]]);
+  });
+
+  test("a model that writes its answer again after a restart is told what left, then writes only what is new", async () => {
+    await world();
+    const { ctx, id } = await stranger();
+    const say = (body: string) => w.call(ctx, "mail_own_reply", { email_id: id, body });
+    expect(await say("We open at nine.")).toMatchObject({ isError: false });
+    await Bun.sleep(5);
+    await addRunStep(w.f.db, await rowOf(ctx.runId), "error", { reason: "recovered" });
+    const again = await say("Our doors open at nine o'clock.");
+    expect(again.isError).toBe(true);
+    expect(again.text).toContain("We open at nine.");
+    expect(w.ms.sent).toHaveLength(1);
+    expect(await say("And on Sundays at ten.")).toMatchObject({ isError: false });
+    expect(w.ms.sent).toHaveLength(2);
+  });
+
+  for (const late of [true, false])
+    test(`two answers wait for a yes: ${late ? "the newer one first stops the older" : "in order, both leave"}`, async () => {
+      await world();
+      await setLevel("always");
+      const body = "The fee is marmalade.";
+      const one = await stranger();
+      expect(await w.call(one.ctx, "mail_own_reply", { email_id: one.id, body })).toMatchObject({ asked: true });
+      await w.f.db.update(agentRuns).set({ status: "waiting_approval" }).where(eq(agentRuns.id, one.ctx.runId));
+      const two = await stranger({ threadId: one.threadId, trust: "known_thread", at: later(1000) });
+      expect(two.ctx.runId).not.toBe(one.ctx.runId);
+      // The second run knows of it, not of words nobody let out yet, and waits for nobody but its own card.
+      const run = await rowOf(two.ctx.runId);
+      const held = await heldHere(w.f.db, run);
+      expect(held).toContain("Reply by email to rui@example.net");
+      expect(held).not.toContain("marmalade");
+      expect(await heldHereIds(w.f.db, run)).toEqual([]);
+      w.f.provider.calls.length = 0;
+      await w.drain();
+      expect(JSON.stringify(w.f.provider.calls)).toContain("Reply by email to rui@example.net");
+      const answer = { email_id: two.id, body: "And we open at nine." };
+      expect(await w.call(two.ctx, "mail_own_reply", answer)).toMatchObject({ asked: true });
+      for (const { ctx } of late ? [two, one] : [one, two])
+        await runsIt(ctx, (await approve("mail_own_reply", ctx.runId)).id);
+      const texts = w.ms.sent.map((e) => e.text);
+      expect(texts).toEqual((late ? [answer.body] : [body, answer.body]).map((t) => t + SIGNATURE));
+    });
+
+  test("one approved while the address is being made again leaves once it is there", async () => {
+    await world();
+    const ctx = await chat();
+    expect(await w.call(ctx, "mail_own_send", hello("rui@example.net"))).toMatchObject({ asked: true });
+    const { agentAddresses } = schema;
+    const { inboxId } = w.address;
+    await w.f.db.update(agentAddresses).set({ state: "creating", inboxId: null });
+    const { id } = await approve("mail_own_send", ctx.runId);
+    expect((await runsIt(ctx, id)).content).toContain("goes out by itself shortly");
+    expect(w.ms.sent).toEqual([]);
+    await w.f.db.update(agentAddresses).set({ state: "ready", inboxId });
+    await finishSends(w.f.db, later(5 * MINUTE));
+    expect(w.ms.sent).toMatchObject([{ to: ["rui@example.net"] }]);
+  });
+
+  test("an approved one cut off by a restart goes on: before it left it leaves, after it is told so", async () => {
+    await world();
+    const ctx = await chat();
+    await w.call(ctx, "mail_own_send", hello("rui@example.net"));
+    const { id } = await approve("mail_own_send", ctx.runId);
+    for (const _ of ["never sent", "sent, and not told"]) {
+      await w.f.db.update(approvals).set({ executedAt: new Date(), result: null }).where(eq(approvals.id, id));
+      expect(await runsIt(ctx, id)).toMatchObject({ content: 'Sent "Hello" to rui@example.net.' });
+      expect(w.ms.sent).toHaveLength(1);
+    }
   });
 });
 
