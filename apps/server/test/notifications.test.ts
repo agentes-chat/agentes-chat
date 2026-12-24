@@ -281,7 +281,7 @@ test("notification prefs: every category with its default, one switched per call
   const all = async () =>
     ((await (await api("/notification-prefs?all=1")).json()) as Prefs).categories.map((c) => c.id).slice(0, 5);
   expect(await all()).toEqual(["waiting", "waitingEmail", "replies", "mentions", "agentMentions"]);
-  t.email.delivers = false;
+  Object.assign(t.email, { delivers: false });
   expect(await all()).not.toContain("waitingEmail");
   expect(first.categories.map((c) => [c.id, c.on])).toEqual([
     ["waiting", true],
