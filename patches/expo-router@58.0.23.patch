@@ -251,7 +251,7 @@ index 951540c..0c97f54 100644
 +  }
  }
 diff --git a/ios/LinkPreview/LinkPreviewNativeView.swift b/ios/LinkPreview/LinkPreviewNativeView.swift
-index 1b7d9be..b67c68d 100644
+index 1b7d9be..94893d3 100644
 --- a/ios/LinkPreview/LinkPreviewNativeView.swift
 +++ b/ios/LinkPreview/LinkPreviewNativeView.swift
 @@ -1,11 +1,17 @@
@@ -478,6 +478,40 @@ index 1b7d9be..b67c68d 100644
  class PreviewViewController: UIViewController {
    private let linkPreviewNativePreview: NativeLinkPreviewContentView
    init(linkPreviewNativePreview: NativeLinkPreviewContentView) {
+@@ -256,8 +390,32 @@ class PreviewViewController: UIViewController {
+     super.init(nibName: nil, bundle: nil)
+   }
+ 
++  // agentes: the preview stands in a view of this controller's own. A row has one preview view for good and each hold
++  // makes a controller, while UIKit keeps the last one until its menu has closed. A row held again before that gave the
++  // same view to a second controller, and UIKit closes the app for it ("A view can only be associated with at most one
++  // view controller at a time").
+   override func loadView() {
+-    self.view = linkPreviewNativePreview
++    self.view = UIView()
++  }
++
++  override func viewDidLoad() {
++    super.viewDidLoad()
++    // The menu still closing keeps a picture of what it showed.
++    if let closing = linkPreviewNativePreview.superview,
++      let picture = linkPreviewNativePreview.snapshotView(afterScreenUpdates: false)
++    {
++      picture.frame = linkPreviewNativePreview.frame
++      closing.addSubview(picture)
++    }
++    view.addSubview(linkPreviewNativePreview)
++  }
++
++  override func viewDidLayoutSubviews() {
++    super.viewDidLayoutSubviews()
++    // A hold after this one may have taken it.
++    if linkPreviewNativePreview.superview === view {
++      linkPreviewNativePreview.frame = view.bounds
++    }
+   }
+ 
+   @available(*, unavailable)
 diff --git a/ios/Toolbar/RouterToolbarHostView.swift b/ios/Toolbar/RouterToolbarHostView.swift
 index b10810d..da0f6b9 100644
 --- a/ios/Toolbar/RouterToolbarHostView.swift
