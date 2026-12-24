@@ -238,9 +238,10 @@ nobody sees.
   the workspaces and what waited are told again, so nothing said early is lost.
 - The menus open with the words of the last opening (`menu-labels.json`, kept with the app's version), and the site's
   notifications follow the choice kept in the window's saved state, until the popover says otherwise.
-- On Linux the site's web view stays out of the way until its page arrives, 1.5 s at most (`show_when_it_can_paint`).
-  Asked to draw before its web process was up, WebKitGTK held the app's main thread for its whole half-second limit, on
-  every opening, before the page was even asked for.
+- On Linux the site's web view draws nothing until its page arrives, 1.5 s at most (`draw_once_loaded`). Asked to draw
+  before its web process was up, WebKitGTK held the app's main thread for its whole half-second limit, on every opening,
+  before the page was even asked for. Hiding the view until then was tried first: on Ubuntu 22.04's WebKitGTK the page
+  then kept a whole core busy once it showed.
 - Destroying the cover and the app layer while unused was tried and left out: the three web views cost about 90 MB on
   macOS and 160 MB on Windows with a blank page, most of it the engine's own, and bringing one back risks the order the
   views sit in and a flash over the site.

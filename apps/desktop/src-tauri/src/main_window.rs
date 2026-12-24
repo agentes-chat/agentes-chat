@@ -601,7 +601,7 @@ fn build(app: &AppHandle, page: Option<Url>, shown: bool) -> Result<(), String> 
             // Showing the window leaves it as it is (`set_shown`).
             gtk::prelude::WidgetExt::set_no_show_all(&view.inner(), true);
             if shown && splash {
-                show_when_it_can_paint(&view.inner());
+                draw_once_loaded(&view.inner());
             }
             // WebKitGTK keeps getUserMedia and WebRTC off unless asked: a call's microphone, camera and media
             // (allowed per origin by `media_permission`). A system without the WebRTC plugins still has no
@@ -1194,35 +1194,35 @@ fn quarantine(path: &Path) {
 #[cfg(not(target_os = "macos"))]
 fn quarantine(_path: &Path) {}
 
-/// The site's web view waits for its first page (`show_when_it_can_paint`); whatever shows or hides it first ends that.
+/// The site's web view draws by now even when nothing came of its page.
 #[cfg(target_os = "linux")]
-static HELD: AtomicBool = AtomicBool::new(false);
-/// It shows by now even when nothing came of its page.
-#[cfg(target_os = "linux")]
-const HELD_FOR: Duration = Duration::from_millis(1500);
+const DRAWS_BY: Duration = Duration::from_millis(1500);
 
-/// The site's web view out of the way until its page arrives. WebKitGTK asked to draw before its web process is up
+/// The site's web view draws nothing until its page arrives. WebKitGTK asked to draw before its web process is up
 /// blocks the app's main thread for half a second waiting for it, while that process waits for this very thread: every
-/// opening lost that time before the page was even asked for. With nothing to draw, nothing waits.
+/// opening lost that time before the page was even asked for. Only the drawing waits: hidden instead, the page kept a
+/// whole core busy once it showed (seen on Ubuntu 22.04's WebKitGTK).
 #[cfg(target_os = "linux")]
-fn show_when_it_can_paint(view: &webkit2gtk::WebView) {
+fn draw_once_loaded(view: &webkit2gtk::WebView) {
+    use gtk::glib;
     use gtk::prelude::WidgetExt;
+    use std::{cell::Cell, rc::Rc};
     use webkit2gtk::{LoadEvent, WebViewExt};
-    fn show(view: &webkit2gtk::WebView) {
-        if HELD.swap(false, Ordering::AcqRel) {
-            view.set_visible(true);
-            view.grab_focus();
+    let draws = Rc::new(Cell::new(false));
+    let waits = draws.clone();
+    view.connect_draw(move |_, _| if waits.get() { glib::Propagation::Proceed } else { glib::Propagation::Stop });
+    let draw = move |view: &webkit2gtk::WebView| {
+        if !draws.replace(true) {
+            view.queue_draw();
         }
-    }
-    HELD.store(true, Ordering::Release);
-    view.set_visible(false);
-    view.connect_load_changed(|view, event| {
+    };
+    let late = (view.clone(), draw.clone());
+    view.connect_load_changed(move |view, event| {
         if event == LoadEvent::Committed {
-            show(view);
+            draw(view);
         }
     });
-    let view = view.clone();
-    gtk::glib::timeout_add_local_once(HELD_FOR, move || show(&view));
+    glib::timeout_add_local_once(DRAWS_BY, move || late.1(&late.0));
 }
 
 /// Shows or hides one of the window's web views. On Linux showing the window shows everything packed in it (GTK's
@@ -1230,14 +1230,9 @@ fn show_when_it_can_paint(view: &webkit2gtk::WebView) {
 /// a web view opts out of that, which its own `show` goes through too, and changes only here.
 pub fn set_shown(view: &tauri::Webview, shown: bool) {
     #[cfg(target_os = "linux")]
-    let site = view.label() == LABEL;
-    #[cfg(target_os = "linux")]
     let _ = view.with_webview(move |view| {
         use gtk::prelude::WidgetExt;
         let view = view.inner();
-        if site {
-            HELD.store(false, Ordering::Release);
-        }
         view.set_no_show_all(true);
         view.set_visible(shown);
     });
