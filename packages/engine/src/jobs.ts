@@ -953,6 +953,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       await queryTrace.run({ count: 0 }, () =>
         executeRun(deps, String(job.payload.runId), {
           ...ctx,
+          attempt: job.attempts,
           jobId: job.id,
           ...(wait ? { wait } : {}),
           ...(lineSince ? { lineSince } : {}),

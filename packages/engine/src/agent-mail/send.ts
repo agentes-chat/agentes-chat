@@ -41,7 +41,7 @@ export type SendResult =
   | { state: "sent" }
   /** Not taken yet: it goes out by itself. */
   | { state: "later" }
-  /** `sentId`: the email of this run that had already left in its place (`sentBeforeRestart`). */
+  /** `sentId`: the email of this run that had already left in its place (`sentBeforeCut`). */
   | { state: "refused"; message: string; sentId?: string };
 
 /** What a send stopped by the server's own rules is told, by `agent_mail_items.reason`. */
@@ -105,11 +105,11 @@ export async function sendOwnEmail(
     await lockAgentMail(tx, call);
     const [begun] = await tx.select().from(agentMailItems).where(eq(agentMailItems.sendKey, key));
     if (begun) return outcome(begun) ?? LATER;
-    const before = approvalId ? null : await sentBeforeRestart(tx, runId, mail);
+    const before = approvalId ? null : await sentBeforeCut(tx, runId, mail);
     if (before)
       return {
         ...refused(
-          `You already sent this before the server restarted. Don't send it again: write only what is new, if anything.\n\n${before.text}`,
+          `You already sent this before your work was cut off and began again. Don't send it again: write only what is new, if anything.\n\n${before.text}`,
         ),
         sentId: before.id,
       };
@@ -371,23 +371,24 @@ const notSent = (reason: string | null) =>
     : `The email did not go out (${reason ?? "failed"}). Sending the same again won't help.`;
 
 /**
- * What this run had sent to answer the same email, or to the same people, before its worker died: it may have died before
- * the run's transcript said so, and the model then writes it again in other words. Null once the run was told.
+ * What this run had sent to answer the same email, or to the same people, before it was cut off (its worker died, or
+ * its job failed and ran again): the run's transcript may not say so, and the model then writes it again in other
+ * words. Null once the run was told.
  */
-async function sentBeforeRestart(db: Executor, runId: string, mail: OwnEmail) {
-  const [restart] = await db
+async function sentBeforeCut(db: Executor, runId: string, mail: OwnEmail) {
+  const [cut] = await db
     .select({ seq: agentRunSteps.seq, at: agentRunSteps.createdAt })
     .from(agentRunSteps)
     .where(
       and(
         eq(agentRunSteps.runId, runId),
         eq(agentRunSteps.kind, "error"),
-        sql`${agentRunSteps.data}->>'reason' = 'recovered'`,
+        sql`${agentRunSteps.data}->>'reason' in ('recovered', 'retried')`,
       ),
     )
     .orderBy(desc(agentRunSteps.seq))
     .limit(1);
-  if (!restart) return null;
+  if (!cut) return null;
   const people = sql.param(everyone(mail), agentMailItems.toAddresses);
   const [sent] = await db
     .select({ id: agentMailItems.id, text: agentMailItems.text })
@@ -396,7 +397,7 @@ async function sentBeforeRestart(db: Executor, runId: string, mail: OwnEmail) {
       and(
         eq(agentMailItems.runId, runId),
         OUTGOING,
-        lt(agentMailItems.at, restart.at),
+        lt(agentMailItems.at, cut.at),
         mail.answers
           ? eq(agentMailItems.answersId, mail.answers.id)
           : sql`${agentMailItems.answersId} is null and ${recipientsSql} @> ${people} and ${recipientsSql} <@ ${people}`,
@@ -411,7 +412,7 @@ async function sentBeforeRestart(db: Executor, runId: string, mail: OwnEmail) {
     .where(
       and(
         eq(agentRunSteps.runId, runId),
-        gt(agentRunSteps.seq, restart.seq),
+        gt(agentRunSteps.seq, cut.seq),
         eq(agentRunSteps.kind, "tool_result"),
         sql`${agentRunSteps.data}->'data'->>'sentId' = ${sent.id}::text`,
       ),

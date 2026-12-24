@@ -656,6 +656,29 @@ export async function whileHeld(
   ].join("\n\n");
 }
 
+/**
+ * Puts the emails a run read and didn't answer back in its inbox, but the one that started it: it ends because of who
+ * wrote that one, and the others go on like the unread ones (`releaseInbox`).
+ */
+export async function unreadUnanswered(
+  db: Executor,
+  run: Pick<AgentRun, "id" | "orgId" | "agentId" | "channelId" | "triggerMessageId">,
+) {
+  await db
+    .update(agentRuns)
+    .set({
+      pendingMessageIds: sql`${agentRuns.pendingMessageIds} || array(select m.id from ${messages} m
+        join ${agentMailItems} i on i.id::text = m.meta->'mail'->>'itemId'
+        where m.org_id = ${run.orgId}::uuid and m.channel_id = ${run.channelId}::uuid and m.author_type = 'app'
+          and m.id <> ${run.triggerMessageId}::uuid and m.id <> all(${agentRuns.pendingMessageIds})
+          and i.agent_id = ${run.agentId}::uuid and i.run_id = ${run.id}::uuid and i.direction = 'in'
+          and not exists (select 1 from ${agentMailItems} o
+            where o.answers_id = i.id and o.direction = 'out' and o.state <> 'failed')
+        order by m.created_at)`,
+    })
+    .where(eq(agentRuns.id, run.id));
+}
+
 /** Messages taken from a run's inbox go on: to a run of their own, or the agent's run already active there. */
 async function handOn(
   db: Database,

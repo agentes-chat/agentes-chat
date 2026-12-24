@@ -10,7 +10,7 @@ import {
   inArray,
   isNull,
   lt,
-  notInArray,
+  ne,
   or,
   type SQL,
   schema,
@@ -406,11 +406,13 @@ const writerMark = ({ verified, internal, memberId }: AgentMailItem) =>
 /**
  * Which emails of a conversation the writer of the email `itemId` may get, when proven to be who its From says: all of
  * them for a member or a colleague agent; for anyone else none that is the workspace's own (`internal`) nor another
- * account's, nor one that never left, and for who has an account here theirs too.
+ * account's, nor one that never left or is still leaving, unless it goes to them alone, and for who has an account
+ * here theirs too.
  */
 export const forWriterOf = (itemId: string): SQL => sql`exists (select 1 from ${agentMailItems} w
   where w.id = ${itemId}::uuid and ((w.verified and w.internal)
-    or (${agentMailItems.state} not in ('sending', 'failed')
+    or (${agentMailItems.state} <> 'failed'
+      and (${agentMailItems.state} <> 'sending' or (w.verified and ${recipientsSql} <@ array[w.from_address]))
       and ((${agentMailItems.memberId} is null and not ${agentMailItems.internal})
         or (w.verified and ${agentMailItems.memberId} = w.member_id)))))`;
 
@@ -451,7 +453,7 @@ async function roomMessage(tx: Executor, thread: AgentMailThread, item: AgentMai
         sql`${agentMailItems.threadId} in (select t.id from ${agentMailThreads} t
           where t.address_id = ${thread.addressId} and t.provider_thread_id = ${thread.providerThreadId})`,
         eq(agentMailItems.direction, "out"),
-        notInArray(agentMailItems.state, ["sending", "failed"]),
+        ne(agentMailItems.state, "failed"),
         sql`${from} = any(${recipientsSql})`,
         forWriterOf(item.id),
         sql`${agentMailItems.at} > coalesce((select max(i.at) from ${agentMailItems} i where i.thread_id = ${thread.id}
@@ -461,7 +463,7 @@ async function roomMessage(tx: Executor, thread: AgentMailThread, item: AgentMai
     .orderBy(desc(agentMailItems.at))
     .limit(1);
   const earlier = ours
-    ? `What you sent them before this:\nSubject: ${oneLine(ours.subject ?? "", 500)}\n\n${cutBody(ours.text ?? "", EARLIER_CHARS)}\n\n--- Their email ---\n`
+    ? `What you sent them before this${ours.state === "sending" ? " (still on its way)" : ""}:\nSubject: ${oneLine(ours.subject ?? "", 500)}\n\n${cutBody(ours.text ?? "", EARLIER_CHARS)}\n\n--- Their email ---\n`
     : "";
   return `${earlier}Thread id: ${thread.id}\n${mailLines({ ...item, text: cutBody(item.text ?? "") })}`;
 }

@@ -34,7 +34,7 @@ import {
 import { agentMailFor } from "../src/agent-mail/addresses";
 import { MAIL_LIMITS, sendLimitReached } from "../src/agent-mail/limits";
 import { AGENT_MAIL_REFUSED_JOB, deliver, signed } from "../src/agent-mail/send";
-import { type MailWorld, mailWorld, RUI, sentBefore } from "./agent-mail-fixtures";
+import { type MailWorld, mailWorld, RUI, sentBefore, WHY } from "./agent-mail-fixtures";
 import { addMember, addUser } from "./fixtures";
 
 /** What an agent sends from its own address (ADR 0333): to whom without asking, once, and until which limit. */
@@ -960,6 +960,71 @@ describe("a second email of a run or a yes that comes late", () => {
     expect(await say("And on Sundays at ten.")).toMatchObject({ isError: false });
     expect(w.ms.sent).toHaveLength(2);
   });
+
+  test("so is one whose job failed after the email left, before the run kept that it did", async () => {
+    let id = "";
+    const said = ["We open at nine.", "Our doors open at nine o'clock."];
+    await world({
+      reply: (_, call) => {
+        const body = said[call - 1];
+        return body
+          ? { chunks: [], toolUses: [{ name: "mail_own_reply", input: { email_id: id, body } }] }
+          : { chunks: ["done"] };
+      },
+    });
+    const { ctx, ...got } = await stranger();
+    id = got.id;
+    await w.f.db.execute(sql`create function lost() returns trigger language plpgsql as $$ begin
+      if exists (select 1 from agent_mail_items where run_id = new.id and direction = 'out')
+      then raise exception 'connection lost' using errcode = '08006'; end if; return new; end $$`);
+    await w.f.db.execute(
+      sql`create trigger lost before update of transcript on agent_runs for each row execute function lost()`,
+    );
+    await w.drain();
+    expect(await rowOf(ctx.runId)).toMatchObject({ status: "running" });
+    await w.f.db.execute(sql`drop trigger lost on agent_runs`);
+    await drainOutbox(w.f.db, w.f.handlers, { now: later(5 * MINUTE) });
+    expect(await rowOf(ctx.runId)).toMatchObject({ status: "done" });
+    expect(w.f.provider.calls).toHaveLength(3);
+    expect(w.ms.sent.map((e) => e.text)).toEqual([`${said[0]}${SIGNATURE}`]);
+  });
+
+  for (const answered of [false, true])
+    test(`a run that ends as who started it left ${answered ? "leaves alone the email it answered" : "hands on the one it had read"}`, async () => {
+      let hers = "";
+      const eve = { ...hello("eve@example.org"), why: WHY };
+      await world({
+        reply: (_, call) => {
+          const answer = { name: "mail_own_reply", input: { email_id: hers, body: "On it." } };
+          const asks = { name: "mail_own_send", input: eve };
+          return call === 1 ? { chunks: [], toolUses: answered ? [answer, asks] : [asks] } : { chunks: ["done"] };
+        },
+      });
+      const bia = await addMember(w.f.db, w.f.org.id, "member", "bia");
+      await w.f.db.update(users).set({ emailVerified: true });
+      const ana = w.f.owner.email;
+      const first = await stranger({ from: bia.email, cc: [ana] });
+      const second = await w.arrives({
+        from: ana,
+        cc: [bia.email],
+        threadId: first.threadId,
+        trust: "known_thread",
+        text: "And in June?",
+      });
+      hers = second.item.id;
+      expect(second.item.runId).toBe(first.ctx.runId);
+      await w.drain();
+      expect(JSON.stringify(w.f.provider.calls)).toContain("And in June?");
+      expect(await rowOf(first.ctx.runId)).toMatchObject({ status: "waiting_approval", pendingMessageIds: [] });
+      await removeMember(w.f.db, w.f.owner.id, w.f.org.id, bia.id);
+      await approve("mail_own_send", first.ctx.runId);
+      await w.drain();
+      expect(await rowOf(first.ctx.runId)).toMatchObject({ status: "failed", error: "sender_left" });
+      const own = (await w.items()).find((i) => i.id === hers)?.runId ?? "";
+      if (answered) expect(own).toBe(first.ctx.runId);
+      else expect(await rowOf(own)).toMatchObject({ status: "done" });
+      expect(await w.f.db.select().from(agentRuns)).toHaveLength(answered ? 1 : 2);
+    });
 
   for (const late of [true, false])
     test(`two answers wait for a yes: ${late ? "the newer one first stops the older" : "in order, both leave"}`, async () => {

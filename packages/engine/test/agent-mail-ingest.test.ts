@@ -314,6 +314,30 @@ test("an outsider never reads an answer of the agent's that did not leave, but i
   for (const state of ["failed", "sending"]) expect(text).not.toContain(`This one is ${state}.`);
 });
 
+test("an outsider's next run knows the answer still on its way to them alone, and no other", async () => {
+  await world();
+  const first = await w.arrives({ text: "Do you open on Sundays?" });
+  const { threadId } = first.item;
+  const rui = ["rui@example.net"];
+  const on = { threadId, runId: first.item.runId, state: "sending" } as const;
+  await sentBefore(w, 1, { ...on, toAddresses: rui, ccAddresses: ["bia@example.org"], text: "For the two of you." });
+  await sentBefore(w, 1, { ...on, toAddresses: rui, internal: true, text: "The margin is marmalade." });
+  await sentBefore(w, 1, { ...on, toAddresses: rui, state: "failed", text: "This never left." });
+  await sentBefore(w, 1, { ...on, toAddresses: rui, text: "On Sundays from ten." });
+  await w.drain();
+  w.f.provider.calls.length = 0;
+  const next = await w.arrives({ threadId: first.threadId, trust: "known_thread", text: "Are you there?" });
+  expect(next.item).toMatchObject({ threadId });
+  const read = await w.call(await w.contextOf(next.item.runId), "mail_own_read", { thread_id: threadId });
+  expect(read.text).toContain("On Sundays from ten.");
+  await w.drain();
+  const prompt = JSON.stringify(w.f.provider.calls);
+  expect(prompt).toContain("What you sent them before this (still on its way)");
+  expect(prompt).toContain("On Sundays from ten.");
+  for (const hidden of ["For the two of you.", "marmalade", "This never left."])
+    for (const text of [read.text, prompt]) expect(text).not.toContain(hidden);
+});
+
 describe("the workspace's own words, in a conversation somebody from outside comes into", () => {
   const known = { trust: "known_thread" } as const;
   /** All that the run of the email that says `text` was given: its prompts, and the thread as its tool reads it. */
