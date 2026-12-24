@@ -3435,8 +3435,15 @@
     {
       "idx": 531,
       "version": "7",
-      "when": 1798102588942,
-      "tag": "0531_account_named",
+      "when": 1798101230520,
+      "tag": "0531_device_description",
+      "breakpoints": true
+    },
+    {
+      "idx": 532,
+      "version": "7",
+      "when": 1798105336344,
+      "tag": "0532_account_named",
       "breakpoints": true
     }
   ]
