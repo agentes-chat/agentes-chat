@@ -329,11 +329,14 @@ html:not([data-pointer]) .onbx__back:focus-visible {
   cursor: default;
   opacity: 0.6;
 }
-/* A way out in words alone ("Not now"): no arrow, its text on the box's edge. The footer pulls it to that edge by its
-   end, so a pull at its start too would leave its group narrower than its words. */
+/* A way out in words alone ("Not now"): no arrow, its text on the box's edge. */
 .onbx__back--text {
-  margin-inline-start: 0;
   padding-inline: 8px;
+}
+/* Among the buttons at the footer's end the footer pulls it to that edge by its end: a pull at its start too would leave
+   the group narrower than its words. */
+.onbx__foot > :last-child > .onbx__back--text {
+  margin-inline-start: 0;
 }
 .onbx__note {
   display: inline-flex;

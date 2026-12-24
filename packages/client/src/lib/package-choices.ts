@@ -135,7 +135,7 @@ export function packageChoices(card: PackageCard, choice: PackageChoice, taken: 
 const WEEKDAYS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
 
 /**
- * When a package's routine runs, as the review says it ("Mon 9:00 AM (Brasília time)"): its days, its time on the
+ * When a package's routine runs, as the review says it ("Mon 9:00 AM · Brasília time"): its days, its time on the
  * named zone's clock, and the zone. The time never splits from its day across two lines.
  */
 export function routineWhen(
@@ -148,7 +148,7 @@ export function routineWhen(
     ? routine.weekdays.map((code) => weekday.format(new Date(Date.UTC(2024, 0, 1 + WEEKDAYS.indexOf(code))))).join(", ")
     : t("agentPackage.daily");
   const at = keepWhole(formatWallTime(locale, routine.time));
-  return `${days}\u00a0${at} (${timezoneName(routine.timezone, locale)})`;
+  return `${days}\u00a0${at} · ${timezoneName(routine.timezone, locale)}`;
 }
 
 /** A skill's whole text in the review: its body as it will be written, then each of its files with its size. */
