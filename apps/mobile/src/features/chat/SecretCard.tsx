@@ -23,7 +23,19 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, TextInput, View } from "react-native";
 import { sealSecret } from "@/lib/secret-box";
-import { Button, CodeInput, fieldText, haptics, Icon, LineIcon, Locked, Pressable, Text, useToast } from "@/ui";
+import {
+  Button,
+  CodeInput,
+  fieldText,
+  haptics,
+  Icon,
+  LineIcon,
+  Locked,
+  Pressable,
+  SecretInput,
+  Text,
+  useToast,
+} from "@/ui";
 import { router } from "@/ui/navigation";
 import { chatHref } from "../links/logic";
 import { useColors, useOrgId, useWhen } from "../shared/hooks";
@@ -303,7 +315,7 @@ export function SecretCard({ request }: { request: SecretRequest }) {
                 />
               ) : (
                 <View style={[styles.field, { backgroundColor: c.raised, borderColor: error ? c.danger : c.line2 }]}>
-                  <TextInput
+                  <SecretInput
                     value={value}
                     onChangeText={(v) => {
                       setValue(v);
@@ -313,12 +325,7 @@ export function SecretCard({ request }: { request: SecretRequest }) {
                     placeholderTextColor={c.faint}
                     accessibilityLabel={label}
                     style={[styles.input, { color: c.ink }]}
-                    secureTextEntry
-                    textContentType="none"
-                    autoComplete="off"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    spellCheck={false}
+                    lines={r.target.kind !== "site" && !r.site}
                     returnKeyType="send"
                     onSubmitEditing={() => void send()}
                     submitBehavior="submit"

@@ -87,6 +87,7 @@ import { useIsPage, useRowLook } from "./look";
 import { useRowDirectory } from "./row-data";
 import { Sheen } from "./Sheen";
 import { useCallLogo } from "./ToolCalls";
+import { WebSites } from "./WebSites";
 
 /** The runs at work in their browser, one per agent: each gets its browser card. */
 export function browsingRuns(runs: LiveRun[]): LiveRun[] {
@@ -111,7 +112,7 @@ export function browsingRuns(runs: LiveRun[]): LiveRun[] {
  * its time right after it ("16 s"), then "Parar" (the phone's one stop while the rows are out of view). One agent that
  * asked another or handed it work: two lines (`consultLines`), whoever does the work now and its time over its step,
  * whole ("Atlas · 12 s" over "Respondendo ao Theo"), its face a little larger, "Ver" opening the two agents' talk.
- * Only what it does now: what it did is its reply's block once it posts.
+ * Only what it does now, with the sites it reads under it (`WebSites`): what it did is its reply's block once it posts.
  * On a page (`isPage`) it is the reply's own first line, before there are words: the face where the reply's will be,
  * on the page's margin and at its size, the name in the reply's size where the page names its speakers, light running
  * over what it does (`Sheen`). The reply lands in its place and nothing jumps.
@@ -323,6 +324,7 @@ export function WorkingLine({
           />
         ) : null}
       </Animated.View>
+      {away && step !== null ? <WebSites run={away} /> : null}
     </Animated.View>
   );
 }

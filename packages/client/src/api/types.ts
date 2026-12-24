@@ -6837,6 +6837,8 @@ export interface EmailDomain {
   checkedAt: string | null;
   /** When a pending one is given up. */
   expiresAt: string | null;
+  /** Its records were all there once: an `expired` one was let go for losing them, not never finished. */
+  wasReady: boolean;
 }
 
 /**
@@ -7702,8 +7704,8 @@ export interface ThreadInfo {
    */
   following?: boolean;
   /**
-   * Replies you haven't read in a thread you follow (0 otherwise), at most 100. Always sent by the API; absent in
-   * `thread.updated` events (it is per person).
+   * Replies you haven't read in a thread you follow, else those that mention you, at most 100. Always sent by the API;
+   * absent in `thread.updated` events (it is per person).
    */
   unread?: number;
   /** The thread's mission, in short (details: `GET …/threads/{id}/mission`). */
@@ -11122,6 +11124,8 @@ export interface AgentEmailThread {
    * `held`: the mail service's word. One this build doesn't know reads as the state alone.
    */
   reason: string | null;
+  /** Only while `waiting`: whether what waits in it is mine to decide. */
+  mine?: boolean;
 }
 
 export interface AgentEmailPage {
@@ -11153,10 +11157,10 @@ export interface AgentEmailItem {
 }
 
 /** The oldest email first. */
-export interface AgentEmailConversation {
-  id: string;
-  subject: string;
+export interface AgentEmailConversation extends Pick<AgentEmailThread, "id" | "subject" | "state" | "reason" | "mine"> {
   items: AgentEmailItem[];
+  /** It has earlier emails than these. */
+  more: boolean;
 }
 
 export interface AgentEmailSettings {

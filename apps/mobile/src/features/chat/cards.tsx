@@ -101,7 +101,7 @@ import { useColors, useNow, useOrgId, useWhen } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { approvalOwnerOf, ownerNameIn } from "../shared/owner";
 import { PromptForm } from "../shared/PromptForm";
-import { useSurface } from "../shared/parts";
+import { MentionCount, useSurface } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
 import { useDockedHere, useInDock, useSaidAway } from "./ask-dock-parts";
 import {
@@ -1106,6 +1106,8 @@ export function ThreadLink({ thread }: { thread: ThreadInfo }) {
   const work = state ? threadWorkWord(t, state, { at: thread.laterAt, locale: i18n.language, now }) : null;
   // A return already says when it comes. Give a personal request room for "Waiting for you" on a narrow phone.
   const held = state && state !== "later" && state !== "needsYou" ? workTime(i18n.language, thread.since, now) : null;
+  const unread = thread.unread ?? 0;
+  const forYou = unread > 0 ? t("shell.unreadForYou", { count: unread }) : null;
   // From the touch on: its replies load while the finger is down, so it opens on them, at its end.
   const prefetch = usePrefetchConversation(useOrgId());
   return (
@@ -1113,7 +1115,9 @@ export function ThreadLink({ thread }: { thread: ThreadInfo }) {
       onPressIn={() => prefetch(thread.channelId, thread.id)}
       onPress={() => router.push(chatHref(thread.channelId, thread.id))}
       accessibilityRole="button"
-      accessibilityLabel={[t("mobile.chat.replies", { count: thread.replyCount }), work].filter(Boolean).join(". ")}
+      accessibilityLabel={[t("mobile.chat.replies", { count: thread.replyCount }), work, forYou]
+        .filter(Boolean)
+        .join(". ")}
       // A 36-point link under the message: the slop gives it the 44 a finger needs.
       hitSlop={{ top: (TOUCH - THREAD_LINK) / 2, bottom: (TOUCH - THREAD_LINK) / 2 }}
       // As wide as its words: the press area keeps the link's size.
@@ -1170,6 +1174,7 @@ export function ThreadLink({ thread }: { thread: ThreadInfo }) {
           {state ? held : when.short(thread.lastActivityAt)}
         </Text>
       ) : null}
+      {forYou ? <MentionCount count={unread} said={forYou} /> : null}
       <Disclosure tight />
     </PressScale>
   );

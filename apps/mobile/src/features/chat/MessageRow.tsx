@@ -1026,6 +1026,7 @@ function RowBody({
                   <ViaLine via={viaFoot} />
                 </View>
               ) : null}
+              {m.mentionedAgentIds.length > 0 ? <TalkAskLines message={m} end /> : null}
               {cards}
               {missionDecision}
               {foot}
