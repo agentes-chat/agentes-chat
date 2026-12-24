@@ -15,7 +15,7 @@ import {
   LineIcon,
   type RowMenuItem,
   Sheet,
-  SheetBar,
+  SheetTitle,
   SkeletonList,
   Text,
 } from "@/ui";
@@ -149,16 +149,12 @@ function ScriptCode({
   const text = code.data?.code ?? null;
   const lines = useMemo(() => (text === null ? [] : highlightCode(text, "js")), [text]);
   return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      header={<SheetBar onClose={onClose} {...(text !== null ? { trailing: <CopyButton text={text} plate /> } : {})} />}
-    >
-      {/* The title on a row of its own under the bar: a routine's name is never cut beside the close. */}
-      <Text variant="title" accessibilityRole="header">
-        {t("routines.script.codeTitle", { name: title })}
-      </Text>
-      {summary ? <Text tone="muted">{summary}</Text> : null}
+    <Sheet open={open} onClose={onClose}>
+      <SheetTitle
+        title={t("routines.script.codeTitle", { name: title })}
+        subtitle={summary ?? undefined}
+        trailing={text !== null ? <CopyButton text={text} soft /> : undefined}
+      />
       {code.isError ? (
         <LoadFailed error={code.error} onRetry={() => void code.refetch()} />
       ) : code.data === undefined ? (

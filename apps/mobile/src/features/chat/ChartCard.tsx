@@ -23,21 +23,20 @@ import {
   smoothPath,
 } from "@agenteschat/ui/sky/chart";
 import { Canvas, Circle, DashPathEffect, Group, Path, Skia } from "@shopify/react-native-skia";
-import { Fragment, memo, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, memo, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type LayoutChangeEvent, ScrollView, type ScrollViewInstance, StyleSheet, View } from "react-native";
+import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, useDerivedValue, useSharedValue, withTiming } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   ChartAxis,
   EmptyState,
   motion,
   Pressable,
-  SheetBar,
+  SheetScreen,
+  SheetTitle,
   slopOf,
   Text,
   useReducedMotion,
-  useRouteSheetScrollable,
   useTheme,
 } from "@/ui";
 import { router } from "@/ui/navigation";
@@ -146,46 +145,23 @@ export const ChartCard = memo(function ChartCard({
 /** The full screen chart (`/chart`, a sheet): the chart big, its table under it. */
 export function ChartSheet() {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
-  // The sheet's scroll view (dragging at its top moves the sheet).
-  const scroll = useRef<ScrollViewInstance>(null);
-  useRouteSheetScrollable(scroll);
   const chart = opened;
-  if (!chart) {
+  // Opened again with nothing to show (the app started over on it): said as every empty place says it.
+  if (!chart)
     return (
-      // Opened again with nothing to show (the app started over on it): said as every empty place says it, with the
-      // sheet's bar to close it.
-      <View style={styles.sheet}>
-        <SheetBar onClose={() => router.back()} />
-        <View style={styles.gone}>
-          <EmptyState size="panel" icon="chart" title={t("mobile.chart.gone")} />
-        </View>
-      </View>
+      <SheetScreen>
+        <SheetTitle />
+        <EmptyState size="panel" icon="chart" title={t("mobile.chart.gone")} />
+      </SheetScreen>
     );
-  }
   return (
-    <ScrollView
-      ref={scroll}
-      style={styles.flex}
-      // The bar (× alone) rides pinned at the top, on the sheet's color as the chart passes under it.
-      stickyHeaderIndices={[0]}
-      contentContainerStyle={{ paddingBottom: 24 + insets.bottom }}
-    >
-      <SheetBar onClose={() => router.back()} />
-      {/* The title on a row of its own under the bar, the sheet's whole width: never cut beside its buttons. */}
-      <Text variant="title" style={styles.sheetTitle}>
-        {chart.spec.title}
-      </Text>
+    <SheetScreen>
+      <SheetTitle title={chart.spec.title} subtitle={chart.spec.subtitle} />
       <View style={styles.sheetBody}>
-        {chart.spec.subtitle ? (
-          <Text variant="footnote" tone="faint">
-            {chart.spec.subtitle}
-          </Text>
-        ) : null}
         <ChartView spec={chart.spec} accent={chart.accent} big />
         <ChartTable spec={chart.spec} />
       </View>
-    </ScrollView>
+    </SheetScreen>
   );
 }
 
@@ -961,8 +937,5 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   number: { flexDirection: "row", alignItems: "flex-end", gap: 16 },
   numValue: { fontWeight: "700", letterSpacing: -0.5, fontVariant: ["tabular-nums"] },
-  sheet: { flex: 1 },
-  gone: { flex: 1, justifyContent: "center", padding: 24 },
-  sheetTitle: { paddingHorizontal: 16 },
-  sheetBody: { paddingHorizontal: 16, paddingTop: 14, gap: 20 },
+  sheetBody: { gap: 24 },
 });

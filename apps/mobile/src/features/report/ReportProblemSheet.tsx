@@ -4,8 +4,8 @@ import * as Clipboard from "expo-clipboard";
 import Constants from "expo-constants";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { Button, CodeWords, fonts, SheetBar, Text, TextField } from "@/ui";
+import { ScrollView, StyleSheet } from "react-native";
+import { Button, CodeWords, fonts, SheetFoot, SheetTitle, Text, TextField } from "@/ui";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useOrgId } from "../shared/hooks";
 import { useKeptText } from "../shared/kept-text";
@@ -53,21 +53,21 @@ export function ReportProblemSheet({ onClose, ...props }: ReportProblemProps & {
 
   if (sent) {
     return (
-      <View style={styles.box}>
-        <Text variant="title" selectable>
-          {t("problemReport.sentTitle", { id: sent })}
-        </Text>
+      <>
+        <SheetTitle title={t("problemReport.sentTitle", { id: sent })} />
         <Text variant="callout" tone="muted">
           {replyTo.trim() ? t("problemReport.sentTextReply", { email: replyTo.trim() }) : t("problemReport.sentText")}
         </Text>
-        <Button
-          variant="secondary"
-          wide
-          label={copied === "code" ? t("problemReport.copied") : t("problemReport.copyCode")}
-          onPress={() => copy("code", sent)}
-        />
-        <Button variant="primary" wide label={t("problemReport.done")} onPress={onClose} />
-      </View>
+        <SheetFoot>
+          <Button variant="primary" wide label={t("problemReport.done")} onPress={onClose} />
+          <Button
+            variant="secondary"
+            wide
+            label={copied === "code" ? t("problemReport.copied") : t("problemReport.copyCode")}
+            onPress={() => copy("code", sent)}
+          />
+        </SheetFoot>
+      </>
     );
   }
 
@@ -80,11 +80,8 @@ export function ReportProblemSheet({ onClose, ...props }: ReportProblemProps & {
   ].filter((n): n is string => Boolean(n));
 
   return (
-    <View style={styles.box}>
-      <SheetBar inset title={t("problemReport.title")} onClose={onClose} />
-      <Text variant="callout" tone="muted">
-        {t("problemReport.lead")}
-      </Text>
+    <>
+      <SheetTitle title={t("problemReport.title")} subtitle={t("problemReport.lead")} />
       {preview.isPending ? (
         <Text variant="footnote" accessibilityLiveRegion="polite">
           {t("problemReport.loading")}
@@ -146,35 +143,36 @@ export function ReportProblemSheet({ onClose, ...props }: ReportProblemProps & {
           {t(failure.key as "problemReport.errorUnreachable", failure.params)}
         </Text>
       )}
-      {!off && (
+      <SheetFoot>
+        {!off && (
+          <Button
+            variant="primary"
+            wide
+            label={busy ? t("problemReport.sending") : t("problemReport.send")}
+            loading={busy}
+            disabled={!data || emailBad || note.trim().length > NOTE_MAX}
+            onPress={() =>
+              data &&
+              send
+                .mutateAsync({ orgId, report: data.report, note: note.trim() || null, replyTo: replyTo.trim() || null })
+                // Said over the buttons (`failure`).
+                .then(forget, () => {})
+            }
+          />
+        )}
         <Button
-          variant="primary"
+          variant={off ? "primary" : "secondary"}
           wide
-          label={busy ? t("problemReport.sending") : t("problemReport.send")}
-          loading={busy}
-          disabled={!data || emailBad || note.trim().length > NOTE_MAX}
-          onPress={() =>
-            data &&
-            send
-              .mutateAsync({ orgId, report: data.report, note: note.trim() || null, replyTo: replyTo.trim() || null })
-              // Said under the buttons (`failure`).
-              .then(forget, () => {})
-          }
+          label={copied === "report" ? t("problemReport.copied") : t("problemReport.copy")}
+          disabled={!data || busy}
+          onPress={() => data && copy("report", problemReportCopy(data.text, note, replyTo))}
         />
-      )}
-      <Button
-        variant={off ? "primary" : "secondary"}
-        wide
-        label={copied === "report" ? t("problemReport.copied") : t("problemReport.copy")}
-        disabled={!data || busy}
-        onPress={() => data && copy("report", problemReportCopy(data.text, note, replyTo))}
-      />
-    </View>
+      </SheetFoot>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { gap: 12 },
   text: { maxHeight: 260, borderRadius: 12, padding: 12 },
   mono: { fontFamily: fonts.mono },
 });

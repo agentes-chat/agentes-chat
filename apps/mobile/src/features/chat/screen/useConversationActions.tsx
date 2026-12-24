@@ -153,7 +153,6 @@ export function useConversationActions({
       <SelectTextSheet
         message={m}
         look={{ style, text: text ?? textOf(style, DEFAULT_TEXT_SIZE) }}
-        onClose={() => sheet.close()}
         onQuote={canReply ? (passage) => sheet.close(() => quoteText(passage, m.id)) : undefined}
       />,
     ),

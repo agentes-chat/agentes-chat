@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
-import { Button, GroupedRow, Sheet, SheetBar, Text } from "@/ui";
+import { Button, GroupedRow, Sheet, SheetTitle, Text } from "@/ui";
 import { useDirectory } from "../shared/hooks";
 import { successHaptic } from "../shared/parts";
 import { cardLook } from "./appearance";
@@ -89,7 +89,8 @@ export function HomeWidgetRow({ store, widget }: { store: HomeStore; widget: Wid
           setOpen(true);
         }}
       />
-      <Sheet open={open} onClose={close} header={<SheetBar title={title} onClose={close} />}>
+      <Sheet open={open} onClose={close}>
+        <SheetTitle title={title} />
         {guide ? (
           <>
             <Text>{t(android ? "mobile.dashboards.widget.screenAndroid" : "mobile.dashboards.widget.screenIos")}</Text>

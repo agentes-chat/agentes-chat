@@ -22,7 +22,7 @@ import {
   Segmented,
   SHEET_X,
   Sheet,
-  SheetBar,
+  SheetTitle,
   Text,
   useReducedMotion,
   useTheme,
@@ -79,11 +79,8 @@ export function UsageShare({
   const { t } = useTranslation();
   const data = usePosterData(view);
   return (
-    <Sheet
-      open={picture !== null}
-      onClose={onClose}
-      header={<SheetBar title={t("usageShare.title")} onClose={onClose} />}
-    >
+    <Sheet open={picture !== null} onClose={onClose}>
+      <SheetTitle title={t("usageShare.title")} />
       {picture && data ? <Choices view={view} data={data} first={picture} onClose={onClose} /> : null}
     </Sheet>
   );

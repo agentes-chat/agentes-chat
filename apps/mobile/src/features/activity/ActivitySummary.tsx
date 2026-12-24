@@ -5,7 +5,7 @@ import { excerpt } from "@agenteschat/client/lib/text";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
-import { Button, Row, SectionHeader, Sheet, SheetBar } from "@/ui";
+import { Button, Row, SectionHeader, Sheet, SheetTitle } from "@/ui";
 import { useOrgId } from "../shared/hooks";
 import { approvalDoingLine, joinRequestLine } from "./logic";
 import { useNoticeTitle } from "./noticeTitle";
@@ -79,7 +79,8 @@ export function ActivitySummary({
   return (
     <>
       <Row title={title} subtitle={briefCounts(t, brief)} subtitleLines={2} chevron onPress={() => setOpen(true)} />
-      <Sheet open={open} onClose={close} onGone={onGone} header={<SheetBar title={title} onClose={close} />}>
+      <Sheet open={open} onClose={close} onGone={onGone}>
+        <SheetTitle title={title} />
         {first ? (
           <Button
             variant="primary"

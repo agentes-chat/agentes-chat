@@ -50,7 +50,7 @@ import {
   Pressable,
   RISE_IN,
   Sheet,
-  SheetBar,
+  SheetTitle,
   Text,
   useReducedMotion,
 } from "@/ui";
@@ -672,11 +672,8 @@ export function TeamMapSheet({ plan, open, onClose }: { plan: TeamPlan; open: bo
   const dir = useDirectory();
   const lodi = dir.agents.find(isRightHand);
   return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      header={<SheetBar title={t(modeKey(org, "teamPlan.map.title"))} onClose={onClose} />}
-    >
+    <Sheet open={open} onClose={onClose}>
+      <SheetTitle title={t(modeKey(org, "teamPlan.map.title"))} />
       <View style={styles.form}>
         <Text variant="footnote" tone="muted" style={styles.bold}>
           {t("teamPlan.map.people")}
