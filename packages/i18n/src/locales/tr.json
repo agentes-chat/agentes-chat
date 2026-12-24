@@ -9772,6 +9772,8 @@
     "activity": "Etkinlik",
     "noActivity": "Henüz bir şey yok.",
     "discussion": "Tartışma",
+    "unreadElsewhere_one": "Okunmamış mesajı olan {{count}} görev burada görünmüyor.",
+    "unreadElsewhere_other": "Okunmamış mesajı olan {{count}} görev burada görünmüyor.",
     "conversation": {
       "button": "Sohbet",
       "toggle_one": "Sohbet, {{count}} mesaj",
@@ -11662,6 +11664,8 @@
       "lastBusiness": "{{every}}, ayın son iş günü",
       "yearly_one": "Her yıl {{date}} tarihinde",
       "yearly_other": "{{count}} yılda bir {{date}} tarihinde",
+      "yearlyIn_one": "Her yıl {{months}} ayında",
+      "yearlyIn_other": "{{count}} yılda bir {{months}} ayında",
       "at": "saat {{times}}",
       "from": "saat {{time}} itibarıyla",
       "until": "{{date}} tarihine kadar",
@@ -22271,6 +22275,7 @@
       "call_meeting": "{{name}}: dış toplantı",
       "meeting_invite": "{{name}}: toplantı daveti",
       "call_voice_capped": "Bu ayın ses süresi doldu. Bu aramadaki ajanlar dinlemeye, not almaya ve burada sohbette yanıt vermeye devam ediyor. Ses {{date}} tarihinde geri gelir.",
+      "call_missed": "Cevapsız arama",
       "routine_declined": "Tamam, bu sefer çalıştırmıyorum. Bir sonraki çalışma {{when}}.",
       "routine_declinedNoNext": "Tamam, bu sefer çalıştırmıyorum.",
       "lodi_slowed": "Günlük özetlerin sana yardımcı olmadığını fark ettim, bu yüzden daha seyrek yazacağım. Sana ihtiyaç duyan bir şey olursa yine aynı gün söylerim.",
@@ -27456,6 +27461,10 @@
       "removed": "Aramadan çıkarıldınız.",
       "again": "Tekrar ara",
       "joinHere": "Buradan katıl"
+    },
+    "missed": {
+      "noAnswer": "Yanıt yok",
+      "callBack": "Geri ara"
     },
     "problem": {
       "micBlocked": "Mikrofonunuz bu site için engelli. Tarayıcının site ayarlarından izin verin ve tekrar deneyin.",

@@ -10968,6 +10968,9 @@ export const en = {
     activity: "Activity",
     noActivity: "Nothing yet.",
     discussion: "Discussion",
+    /** Over the board: tasks the sidebar's count stands for that the board doesn't show; a button for each follows. */
+    unreadElsewhere_one: "{{count}} task with unread messages isn't shown here.",
+    unreadElsewhere_other: "{{count}} tasks with unread messages aren't shown here.",
     /** A task's conversation (ADR 0145): a chat thread of its own, beside the task's details. */
     conversation: {
       /** The dialog's top bar button and the section's title. */
@@ -12861,6 +12864,9 @@ export const en = {
       lastBusiness: "{{every}} on the last weekday",
       yearly_one: "Every year on {{date}}",
       yearly_other: "Every {{count}} years on {{date}}",
+      /** A yearly rule on a day of the week, the `every` of `nth`, `lastBusiness` and `monthDay`: "Every year in May on the 2nd Tuesday". */
+      yearlyIn_one: "Every year in {{months}}",
+      yearlyIn_other: "Every {{count}} years in {{months}}",
       at: "at {{times}}",
       from: "from {{time}}",
       until: "until {{date}}",
@@ -24219,6 +24225,11 @@ export const en = {
       call_voice_capped:
         "Voice time for this month is used up. Agents in this call still listen, take notes and answer here in the chat. Voice comes back on {{date}}.",
       /**
+       * In a direct conversation between two people: one called and the other didn't pick up, as the one who missed it
+       * reads it. The caller reads `call.missed.noAnswer` in its place.
+       */
+      call_missed: "Missed call",
+      /**
        * The agent, under the card asking to run a routine on someone's plan, once that person said No: only this firing
        * is skipped. {{when}}: when it runs next ("at 15:40", "Friday at 10:00", "on December 1").
        */
@@ -30025,6 +30036,13 @@ export const en = {
       again: "Call again",
       /** After `moved`: takes the call back to this device. */
       joinHere: "Join here",
+    },
+    /** The line a call nobody picked up leaves in a direct conversation, with a link that calls the other person. */
+    missed: {
+      /** As the caller reads it: the other person didn't pick up. */
+      noAnswer: "No answer",
+      /** The link of whoever missed the call: calls who called them. */
+      callBack: "Call back",
     },
     problem: {
       micBlocked: "Your microphone is blocked for this site. Allow it in the browser's site settings, then try again.",

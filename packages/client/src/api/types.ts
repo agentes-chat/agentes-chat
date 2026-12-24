@@ -5529,7 +5529,8 @@ export interface ApiRule {
   byWeekday?: string[];
   byMonthDay?: number[];
   byMonth?: number[];
-  bySetPos?: number | null;
+  /** Which of the days it names: the server keeps a list, also of one (`[-1]`). */
+  bySetPos?: number | number[] | null;
   times?: string[];
   timezone: string;
   start?: string | null;
@@ -7659,6 +7660,9 @@ export interface ThreadContext {
 /** A task's conversation with something I haven't read (`GET …/unread-tasks`, ADR 0145). */
 export interface UnreadTask {
   issueId: string;
+  /** What names and opens it where the task isn't loaded; a server from before it sends neither. */
+  number?: number;
+  title?: string;
   /** Replies I haven't read: every one where I follow the conversation, else only those that mention me. */
   unread: number;
   mentions: number;

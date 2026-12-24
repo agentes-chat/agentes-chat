@@ -9866,6 +9866,8 @@
     "activity": "Activiteit",
     "noActivity": "Nog niets.",
     "discussion": "Gesprek",
+    "unreadElsewhere_one": "{{count}} taak met ongelezen berichten staat hier niet.",
+    "unreadElsewhere_other": "{{count}} taken met ongelezen berichten staan hier niet.",
     "conversation": {
       "button": "Gesprek",
       "toggle_one": "Gesprek, {{count}} bericht",
@@ -11767,6 +11769,8 @@
       "lastBusiness": "{{every}} op de laatste werkdag",
       "yearly_one": "Elk jaar op {{date}}",
       "yearly_other": "Elke {{count}} jaar op {{date}}",
+      "yearlyIn_one": "Elk jaar in {{months}}",
+      "yearlyIn_other": "Elke {{count}} jaar in {{months}}",
       "at": "om {{times}}",
       "from": "vanaf {{time}}",
       "until": "tot {{date}}",
@@ -22424,6 +22428,7 @@
       "call_meeting": "{{name}}: externe vergadering",
       "meeting_invite": "{{name}}: uitnodiging voor een vergadering",
       "call_voice_capped": "De spreektijd voor deze maand is op. De agents in dit gesprek luisteren verder, maken notities en antwoorden hier in de chat. De stem komt terug op {{date}}.",
+      "call_missed": "Gemiste oproep",
       "routine_declined": "Oké, deze keer voer ik hem niet uit. Hij draait weer {{when}}.",
       "routine_declinedNoNext": "Oké, deze keer voer ik hem niet uit.",
       "lodi_slowed": "Ik merkte dat de dagelijkse samenvattingen je niet helpen, dus ik schrijf minder vaak. Als er iets is dat jou nodig heeft, zeg ik het je nog steeds dezelfde dag.",
@@ -27717,6 +27722,10 @@
       "removed": "Je bent uit het gesprek gehaald.",
       "again": "Opnieuw bellen",
       "joinHere": "Hier deelnemen"
+    },
+    "missed": {
+      "noAnswer": "Geen antwoord",
+      "callBack": "Terugbellen"
     },
     "problem": {
       "micBlocked": "Je microfoon is geblokkeerd voor deze site. Sta hem toe in de site-instellingen van je browser en probeer het opnieuw.",
