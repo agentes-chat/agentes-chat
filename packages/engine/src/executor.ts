@@ -4585,8 +4585,9 @@ async function executeRunInner(
         : [];
       evidence.means = [...turnMeans(names, teammates, await isPersonalWorkspace(db, run.orgId)), ...own];
       evidence.tools = [...names];
-      // No call executed in this run: no tool step to read.
-      evidence.tried = t.executedCalls ? await triedCalls(db, run, t.harnessTried) : (t.harnessTried ?? []);
+      // No call executed in this run: no tool step to read. In the person's browser, something may be done as it opens.
+      const did = t.executedCalls || names.has(PERSONAL_BROWSER);
+      evidence.tried = did ? await triedCalls(db, run, t.harnessTried) : (t.harnessTried ?? []);
       return evidence;
     };
     /** Read once: started early beside the turn end's other reads (`prepare`), awaited by the judgment. */

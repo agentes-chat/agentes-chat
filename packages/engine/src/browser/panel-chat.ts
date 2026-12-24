@@ -152,10 +152,10 @@ export async function postPanelMessage(
   const team = all.filter(({ id }) => id !== agentId).map((a) => ({ ...a, ...shares?.get(a.id) }));
   const own = shares?.get(agentId);
   const pages = cleanPages(input.pages);
-  const { acts, lines = [], open = own?.open } = opening || {};
+  const { acts, lines = [], open = own?.open, sets = own?.sets ?? [] } = opening || {};
   // Each begins with another of the settings, and goes on once all of them are done.
   const turn = lines.length ? all.findIndex(({ id }) => id === agentId) % lines.length : 0;
-  const first = acts ? [...lines.slice(turn), ...lines.slice(0, turn), ...(open ? [open] : [])] : [];
+  const first = acts ? [...lines.slice(turn), ...lines.slice(0, turn), ...(open ? [open] : []), ...sets] : [];
   const message = await postPersonMessage(deps, ownerUserId, orgId, dm.id, {
     body: input.body,
     clientId: input.clientId,

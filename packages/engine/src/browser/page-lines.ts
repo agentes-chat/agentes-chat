@@ -31,6 +31,30 @@ export function pageLine(line: string): PageLine | undefined {
   }
 }
 
+/** Controls that only count up, which the list gives one line: `32 button in a row, "Kick, step 1" to "Kick, step 32"`. */
+export interface PageRow {
+  before: string;
+  after: string;
+  from: number;
+  to: number;
+  /** The numbers of those that are on. */
+  on: number[];
+}
+const TO = new RegExp(`^ to ${TEXT}(?:.*?, (?:pressed|checked|selected): ([\\d, -]+))?`);
+export const pageRows = (page: string): PageRow[] =>
+  pageLines(page).flatMap((line) => {
+    const { name = "", holds = "" } = (/^\d+ \S+ in a row, /.test(line) && pageLine(line)) || {};
+    const [, before, first, after] = /^(.*?)(\d{1,6})(\D*)$/.exec(name) ?? [];
+    const row = TO.exec(holds);
+    if (!row || before === undefined || after === undefined) return [];
+    const from = Number(first);
+    const on = (row[1] ?? "").split(",").flatMap((run) => {
+      const [one = Number.NaN, last = one] = run.trim().split("-").map(Number);
+      return last >= one ? Array.from({ length: last - one + 1 }, (_, i) => one + i) : [];
+    });
+    return [{ before, after, from, to: from + Number.parseInt(line, 10) - 1, on }];
+  });
+
 export const wordsOf = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
 /** As a script names it: `Notes @ Bass`. */

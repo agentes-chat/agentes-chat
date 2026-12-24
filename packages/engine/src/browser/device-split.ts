@@ -1,5 +1,6 @@
 import type { Judge, JudgeAnswer, JudgeQuestion } from "../judge";
 import { ASK_MS, foldedIn, toOpen, whichToOpen } from "./device-opening";
+import { rowsAsked } from "./device-rows";
 import { calledAs, pageLine, placesIn, wordsOf as words } from "./page-lines";
 
 /**
@@ -16,6 +17,8 @@ export interface Share {
   at?: string;
   /** `click Notes @ Bass`: opens the folded part of the page its piece is made in. */
   open?: string;
+  /** `set Snare, step {29-32} = on`: what its piece spells out of the rows in sight. */
+  sets?: string[];
 }
 export interface Teammate {
   id: string;
@@ -317,7 +320,14 @@ export async function divideRequest(
   const lines = page ? placesIn(page) : [];
   const { folded, sight } = foldedIn(lines);
   const does = (name: string) => `${name}, ${agents[name]}`;
-  const [where, inside] = await Promise.all([
+  const rows = new Map(
+    [...parts].map(([name, piece]) => {
+      const as = `${names.indexOf(name)}r`;
+      return [name, rowsAsked(page ?? "", piece, { as, agent: does(name) })];
+    }),
+  );
+  const ofRows = Object.assign({}, ...[...rows.values()].map(({ questions }) => questions));
+  const [where, inside, spelled] = await Promise.all([
     going.length && lines.length > 1
       ? ask(
           Object.fromEntries(
@@ -347,6 +357,7 @@ export async function divideRequest(
           { in_sight: sight },
         )
       : null,
+    Object.keys(ofRows).length ? ask(ofRows, {}) : null,
   ]);
   const at = where && placed(lines, new Map(going.map((name, i) => [name, oddsOf(where[`a${i}`])])), parts);
   return new Map(
@@ -354,7 +365,16 @@ export async function divideRequest(
       const [part = "", place] = [parts.get(name), at?.get(name)];
       const open = toOpen(folded, inside?.[`o${i}`], part);
       const opens = open && !namesOnly(part, place ?? "", open, lines);
-      return [id, { ...(part ? { part } : {}), ...(place ? { at: place } : {}), ...(opens ? { open } : {}) }];
+      const sets = rows.get(name)?.lines(spelled) ?? [];
+      return [
+        id,
+        {
+          ...(part ? { part } : {}),
+          ...(place ? { at: place } : {}),
+          ...(opens ? { open } : {}),
+          ...(sets.length ? { sets } : {}),
+        },
+      ];
     }),
   );
 }

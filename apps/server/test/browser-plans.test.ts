@@ -309,7 +309,7 @@ test("the page their browser read as they sent it is in front of the agent at on
   expect(await other).not.toContain("Not for this agent");
 }, 30_000);
 
-test("what the request says of the page's settings is done as its agents open it, before any of them thinks", async () => {
+test("what the request itself says of the page is done as its agents open it, before any of them thinks", async () => {
   const wanted: Record<string, string> = { Key: "C", Scale: "Major" };
   const {
     t: server,
@@ -322,13 +322,15 @@ test("what the request says of the page's settings is done as its agents open it
   } = await setup(["Nina", "Theo"], {
     judge: (kind, id, _state, question) => {
       if (kind !== "browser_opening" || question.type !== "choice") return undefined;
-      const { setting = "" } = question.instructions as Record<string, string | undefined>;
+      const { setting = "", control } = question.instructions as Record<string, string | undefined>;
+      if (control) return "on";
       return id === "kind" ? "act" : Object.entries(question.criteria).find(([, one]) => one === wanted[setting])?.[0];
     },
   });
   const [dev = "", nina = "", theo = ""] = agentIds;
   await owner(`${api}/agents/${theo}`, { method: "PATCH", json: { approvalsLevel: "always" } });
-  const seen = 'Controls:\ne1 select "Key" = "A" [A | C]\ne2 select "Scale" = "Minor" [Major | Minor]';
+  const seen =
+    'Controls:\ne1 select "Key" = "A" [A | C]\ne2 select "Scale" = "Minor" [Major | Minor]\n16 button in a row, "Kick, step 1" to "Kick, step 16"';
   // A run's own reads, of all its tools say, never go before what it does first on the page.
   const { tools } = server.engine;
   const { granted } = tools;
@@ -338,9 +340,11 @@ test("what the request says of the page's settings is done as its agents open it
     return granted(...of);
   };
   const pages = [{ url: "https://beats.example.com/", title: "Beats", tab: TAB }];
+  let request = "A song in C major";
+  let team = agentIds;
   /** What one of them opens the page with, and what of it the model then reads. */
   const opens = async (id: string, ...answers: { ok: boolean; text: string }[]) => {
-    await say("A song in C major", { team: agentIds, pages, seen }, id);
+    await say(request, { team, pages, seen }, id);
     const thinking = server.drain();
     const plans: unknown[] = [];
     for (const reply of answers) {
@@ -353,15 +357,19 @@ test("what the request says of the page's settings is done as its agents open it
   };
   const page = { ok: true, text: "The page in C major" };
   const first = await opens(dev, page);
-  expect(first.plans).toEqual([["set Key C", "set Scale Major", "read"]]);
+  expect(first.plans).toEqual([["set Key C", "set Scale Major"]]);
   expect(first.read).toContain("The page in C major");
   // Each begins with another. One that can't be done now is the agent's to do.
   const other = await opens(nina, { ok: false, text: "No such option" }, { ok: true, text: "The page as it was" });
-  expect(other.plans).toEqual([["set Scale Major", "set Key C", "read"], ["read"]]);
+  expect(other.plans).toEqual([["set Scale Major", "set Key C"], ["read"]]);
   expect(other.read).toContain("The page as it was");
   expect(before).toEqual([1, 1]);
   // One that asks before whatever it does only looks.
   expect((await opens(theo, page)).plans).toEqual([["read"]]);
+  // Alone with one that spells out more than settings, an agent has that done too.
+  [request, team] = ["A song in C major with the kick on 5 and 9", [dev]];
+  const steps = ["set Kick, step 5 on", "set Kick, step 9 on"];
+  expect((await opens(dev, page)).plans).toEqual([["set Key C", "set Scale Major", ...steps]]);
 }, 30_000);
 
 test("the steps before a line nobody can run are done, and the agent hears which line it was", async () => {

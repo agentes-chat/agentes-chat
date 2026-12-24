@@ -9,11 +9,15 @@ const team = (...all: [name: string, role: string][]): Teammate[] =>
 type Odds = Record<string, number>;
 type Rules = [RegExp, Odds][];
 
-/** Answers by the first rule that fits the piece, or the agent that looks for its place. No rule: it's everyone's. */
-const judge = (whose: Rules, where: Rules = []) =>
+/**
+ * Answers by the first rule that fits the piece, or the agent that looks for its place. No rule: it's everyone's.
+ * `on`: of one control of a row, whether its agent's piece asks for it, as "Otto: Kick, step 1".
+ */
+const judge = (whose: Rules, where: Rules = [], on?: RegExp) =>
   createFakeJudge((_kind, _id, _state, question): JudgeAnswer => {
     if (question.type !== "choice") return {};
-    const { piece, agent } = question.instructions as Record<string, string | undefined>;
+    const { piece, agent, control } = question.instructions as Record<string, string | undefined>;
+    if (control) return { probabilities: { [on?.test(`${agent}: ${control}`) ? "on" : "none"]: 1 } };
     if (!agent) return { probabilities: whose.find(([says]) => says.test(piece ?? ""))?.[1] ?? { everyone: 1 } };
     const line = where.find(([who]) => who.test(agent))?.[1] ?? {};
     const options = Object.entries(question.criteria);
@@ -75,7 +79,8 @@ test("a request is cut where the person's own words part, and each agent gets it
   });
   // Each agent's own message asks: always the same question, which one answer serves.
   expect(await shares(jev, request, [...BAND].reverse(), PAGE)).toMatchObject({ otto: { part: "Light drums" } });
-  expect(jev.calls[2]).toEqual(jev.calls[0] as never);
+  const half = jev.calls.length / 2;
+  expect(jev.calls.slice(half)).toEqual(jev.calls.slice(0, half) as never);
   // Where a thing goes, said ahead of it, goes with it, and a verse stays whole.
   for (const theme of ["In pattern B, the theme of “Oh what fun, hey, hey”", "High up: a short theme"])
     expect(await shares(jev, `Light drums. ${theme}. A bass that walks`, BAND)).toMatchObject({
@@ -107,6 +112,27 @@ test("one whose piece is made in a folded part of the page opens that first", as
   const opens = async (request: string) => (await shares(unsure, request, BAND, folded)).theo;
   expect(await opens("Move the bass notes up")).toMatchObject({ open: "click Notes @ Bass Notes" });
   expect(await opens("Move the bass up")).not.toHaveProperty("open");
+});
+
+test("what a piece spells out of a row in sight goes with it, to the agent that has it", async () => {
+  const jev = judge(
+    [
+      [/snare/, { Otto: 1 }],
+      [/B3/, { Nina: 1 }],
+    ],
+    [
+      [/Otto/, { "Snare, step": 0.9 }],
+      [/Nina/, { "B3, step": 0.9 }],
+    ],
+    /Otto.*: Snare, step (29|3[012])$|Nina.*: B3, step 4$/,
+  );
+  const request = "A snare on steps 29 to 32, and a B3 at step 4";
+  expect(await shares(jev, request, BAND, PAGE)).toEqual({
+    otto: { part: "A snare on steps 29 to 32", at: "Snare, step 1", sets: ["set Snare, step {29-32} = on"] },
+    nina: { part: "a B3 at step 4", at: "B3, step 1", sets: ["set B3, step 4 = on"] },
+    lia: {},
+    theo: {},
+  });
 });
 
 test("nobody is left with nothing while a colleague has two, and the only piece is done together", async () => {

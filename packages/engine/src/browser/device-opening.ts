@@ -1,6 +1,7 @@
 import { readScript } from "@agenteschat/adapters/browser-script";
 import { ACTS_P, PAGE_CRITERIA } from "../auto-model";
 import type { Judge, JudgeAnswer, JudgeQuestion } from "../judge";
+import { rowsAsked } from "./device-rows";
 import { calledAs, type PageLine, pageLine, pageLines, placesIn, wordsOf } from "./page-lines";
 
 /**
@@ -17,6 +18,8 @@ export interface Opening {
   lines: string[];
   /** `click Notes @ Bass`: the folded part that an agent alone with the request opens. */
   open?: string;
+  /** `set Snare, step {29-32} = on`: what it spells out of the rows in sight, for an agent alone with it. */
+  sets?: string[];
 }
 
 const MOST = { request: 4_000, fields: 16, numbers: 12, parts: 40, lines: 8 };
@@ -135,7 +138,7 @@ export function toOpen(folded: PageLine[], answer: JudgeAnswer | undefined, said
   return named || chosen(answer, OPENS.sure, OPENS.times) !== undefined ? sound("click", line) : undefined;
 }
 
-/** `alone`: no other agent got the same request. Which part each of several opens goes with its piece. */
+/** `alone`: no other agent got the same request. What each of several opens, and does in the rows, goes with its piece. */
 export async function openingFor(
   judge: Judge | undefined,
   { orgId, request, page, alone }: { orgId: string; request: string; page: string; alone: boolean },
@@ -158,9 +161,11 @@ export async function openingFor(
       "The person sent this from beside a page open in their browser, which they share with an agent that can use it. What does it ask for?",
     criteria: PAGE_CRITERIA,
   };
-  const [said, inside] = await Promise.all([
+  const rows = alone ? rowsAsked(page, request) : undefined;
+  const [said, inside, spelled] = await Promise.all([
     ask({ request }, { kind, ...Object.fromEntries(questions) }),
     alone && folded.length ? ask({ request, in_sight: sight }, { open: whichToOpen(folded) }) : null,
+    rows && Object.keys(rows.questions).length ? ask({ request }, rows.questions) : null,
   ]);
   if ((said?.kind?.probabilities?.act ?? 0) < ACTS_P) return { acts: false, lines: [] };
   const lines = fields.flatMap(({ as, line, now, values }, i) => {
@@ -168,5 +173,11 @@ export async function openingFor(
     return (value && value.text !== now && sound("set", line, value.text)) || [];
   });
   const open = toOpen(folded, inside?.open, request);
-  return { acts: true, lines: lines.slice(0, MOST.lines), ...(open ? { open } : {}) };
+  const sets = rows?.lines(spelled) ?? [];
+  return {
+    acts: true,
+    lines: lines.slice(0, MOST.lines),
+    ...(open ? { open } : {}),
+    ...(sets.length ? { sets } : {}),
+  };
 }
