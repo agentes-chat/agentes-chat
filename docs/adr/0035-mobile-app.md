@@ -788,7 +788,8 @@ cloud is the right hand.
 - **It keeps nobody waiting.** The least it takes is 0.42 s and 0.69 s to leave, and a touch reaches the home as soon as
   it starts to. It waits 1.2 s at most for a home not drawn yet. Over any other screen (a conversation a notification
   opened, signing in) the sky lifts off whole. Past 2.5 s one line says why it is still there, and with a server that
-  doesn't answer the sky goes up to make room for the reason and its button.
+  doesn't answer the sky goes up to make room for the reason and its button, which stay through every new try until the
+  app can open. The notice on Conversas does the same.
 - **Its way out is seen.** By the wall clock an iPhone spent all of it inside the one frame that puts the home on the
   screen. It has a clock of its own on the UI thread (`foldTick`), which starts once two frames in a row came on time,
   200 ms later at most, and which a long frame holds.
