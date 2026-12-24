@@ -1,7 +1,7 @@
 import { promisify } from "node:util";
 import { gunzip } from "node:zlib";
 import { cleanOutside } from "@agenteschat/adapters";
-import { ValidationError } from "./errors";
+import { officeUnreadable } from "./office/limits";
 import { inflateZipEntry, listZip, zipEntryStart } from "./zip";
 
 /**
@@ -90,7 +90,6 @@ function paxRecords(data: Uint8Array): Map<string, string> {
  * out of a few bytes) is never allocated. `Bun.Archive` does allocate it, which is why it isn't used here.
  */
 export function tarFiles(tar: Uint8Array): InnerFile[] {
-  const damaged = () => new ValidationError("Damaged tar", "file.damaged");
   const files: InnerFile[] = [];
   let longName: string | undefined;
   let pax = new Map<string, string>();
@@ -99,13 +98,13 @@ export function tarFiles(tar: Uint8Array): InnerFile[] {
     if (head[0] === 0 && head.every((b) => b === 0)) break;
     // The sum of the header's bytes, its own field counted as spaces.
     const sum = head.reduce((n, b, i) => n + (i >= 148 && i < 156 ? 0x20 : b), 0);
-    if (sum !== octal(head.subarray(148, 156))) throw damaged();
+    if (sum !== octal(head.subarray(148, 156))) throw officeUnreadable("it is damaged");
     const type = String.fromCharCode(head[156] ?? 0);
     const paxSize = pax.get("size");
     const size = paxSize === undefined ? octal(head.subarray(124, 136)) : Number(paxSize);
     let start = at + BLOCK;
     if (type === "S") for (let more = head[482]; more; start += BLOCK) more = tar[start + 504];
-    if (!Number.isSafeInteger(size) || size < 0 || start + size > tar.length) throw damaged();
+    if (!Number.isSafeInteger(size) || size < 0 || start + size > tar.length) throw officeUnreadable("it is damaged");
     const data = tar.subarray(start, start + size);
     at = start + Math.ceil(size / BLOCK) * BLOCK;
     if (type === "L") {
