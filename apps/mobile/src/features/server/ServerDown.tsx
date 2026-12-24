@@ -168,10 +168,13 @@ export function ServerDownPanel({ down }: { down: ServerDown }) {
         <AuthLink label={t("mobile.org.signOut")} onPress={() => void signOut()} />
       </View>
       {/* Over the splash, which covers the navigator: the address screen comes up whole, as a window of its own that
-          Cancel (or the system's back on Android) closes. */}
+          Cancel (or the system's back on Android) closes. The app stays in its window under it (`overFullScreen`): it
+          can open there, once the server answers, and an iPhone takes a screen out of its window for the other kind,
+          where the bar over Conversas has no height yet and the list stood under it from then on. */}
       <Modal
         visible={switching}
         animationType="slide"
+        presentationStyle="overFullScreen"
         supportedOrientations={["portrait", "landscape"]}
         onRequestClose={() => setSwitching(false)}
       >
