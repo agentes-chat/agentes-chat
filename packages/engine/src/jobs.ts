@@ -11,7 +11,9 @@ import type {
   WebPushSender,
 } from "@agenteschat/adapters";
 import { and, count, eq, inArray, isNull, ne, queryTrace, schema, sql } from "@agenteschat/db";
+import { HANDLE_END } from "@agenteschat/tokens/handle-end";
 import { ACCOUNT_CONTACT_JOB, saveAccountContact } from "./account-contacts";
+import { agentMailJobHandlers } from "./agent-mail/jobs";
 import { AGENT_MEDIA_JOB, enqueueAgentMedia, maybeSendAgentMedia } from "./agent-media";
 import { AGENT_QUALITY_JOB, measureAgentQuality } from "./agent-quality";
 import { ACCOUNT_OPENED_JOB } from "./ai-accounts/serves";
@@ -26,7 +28,9 @@ import { type BrakeReport, brakeWakes, callableAgents, LATER_JOB, notCallableWhy
 import { HANDOFF_REMIND_JOB, remindBrowserHandoff } from "./browser/handoff";
 import { typingLogFor } from "./burst";
 import { sayRunAnswer } from "./calls/bridge";
+import { runCalendarJoins } from "./calls/calendar-joins";
 import {
+  CALENDAR_JOINS_JOB,
   CALL_AI_JOB,
   CALL_RECAP_JOB,
   CALL_RING_TIMEOUT_JOB,
@@ -1145,6 +1149,10 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       const { inviteId } = job.payload;
       if (deps.calls) await runMeetingInvites(deps.calls, typeof inviteId === "string" ? inviteId : undefined);
     },
+    [CALENDAR_JOINS_JOB]: async (job) => {
+      const { callId } = job.payload;
+      if (deps.calls) await runCalendarJoins(deps.calls, typeof callId === "string" ? callId : undefined);
+    },
     [CLI_RELEASES_JOB]: async () => {
       if (deps.cliReleases) await checkCliReleases({ db: deps.db, pubsub: deps.pubsub, ...deps.cliReleases });
     },
@@ -1509,6 +1517,8 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     },
     // What else the right hand does by itself: each lane's own jobs (`right-hand-lane.ts`).
     ...lodiLaneHandlers(deps),
+    // Agents' own email addresses (ADR 0333): their inboxes made, renamed and deleted at the provider.
+    ...agentMailJobHandlers(deps.db),
     // Live files (ADR 0196): their changes folded into the state, and a version after a quiet spell.
     ...liveJobHandlers({ artifacts: deps.artifacts, pubsub: deps.pubsub, log: deps.log }),
     // Pictures asked for on a canvas (ADR 0197): made through the gateway, placed where their placeholders wait.
@@ -1636,8 +1646,10 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
   return handlers;
 }
 
+const OPENING_MENTIONS = new RegExp(`^\\s*((?:@[\\w.-]+${HANDLE_END}[\\s,]*)+)`);
+
 /** The message opens by addressing `handle` ("@ada …", after any other leading mentions). */
 export function opensWith(body: string, handle: string): boolean {
-  const lead = /^\s*((?:@[\w.-]+[\s,]*)+)/.exec(body)?.[1] ?? "";
+  const lead = OPENING_MENTIONS.exec(body)?.[1] ?? "";
   return (lead.match(/@([\w.-]+)/g) ?? []).some((m) => m.slice(1).toLowerCase() === handle.toLowerCase());
 }

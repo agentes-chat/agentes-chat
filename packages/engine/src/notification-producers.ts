@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, rowsOf, schema, sql } from "@agenteschat/db";
 import { appLocale } from "@agenteschat/i18n/locale";
 import type { PlanModel } from "@agenteschat/providers/plans";
+import { HANDLE_END } from "@agenteschat/tokens/handle-end";
 import { answersAppOf, waitsOnPerson } from "./app-answers";
 import { approvalCardThreads, approvalOriginOf, notifiedIds } from "./approvals";
 import { agentManagerIds, agentOwnerIds, OWNER_COLUMNS } from "./audience";
@@ -70,10 +71,12 @@ type MissionRow = typeof missions.$inferSelect;
 const person = (id: string | null | undefined): NotificationActor | null => (id ? { type: "user", id } : null);
 const agent = (id: string | null | undefined): NotificationActor | null => (id ? { type: "agent", id } : null);
 
+const MENTION_TOKEN = new RegExp(`(^|[^\\w@.])@([a-zA-Z0-9][a-zA-Z0-9_-]{1,31})${HANDLE_END}`, "g");
+
 /** `@handle` tokens (same rule as chat mentions), lower-cased. */
 function handlesIn(text: string): string[] {
   const found = new Set<string>();
-  for (const m of text.matchAll(/(^|[^\w@.])@([a-zA-Z0-9][a-zA-Z0-9_-]{1,31})(?![\w@-])/g)) {
+  for (const m of text.matchAll(MENTION_TOKEN)) {
     if (m[2]) found.add(m[2].toLowerCase());
   }
   return [...found];
@@ -421,6 +424,45 @@ export async function notifyReaction(
 }
 
 // ── Agent questions ───────────────────────────────────────────────────────────
+
+/**
+ * An agent posted a card its person decides (a workspace change, a new agent): it waits in their inbox as well, quietly,
+ * since the agent's reply already tells them. It is a `change_request`, which draws the card itself, under the group
+ * the card's own flow resolves when it is decided, sent on, replaced or expires.
+ */
+export async function notifyCardWaits(
+  deps: NotificationDeps,
+  card: {
+    orgId: string;
+    messageId: string;
+    channelId: string;
+    threadId: string | null;
+    agentId: string;
+    forUserId: string | null;
+    groupKey: string;
+    why: string;
+    /** What it opens: a catalog action's id, or the new agent's name. */
+    of: { action: string } | { label: string };
+  },
+) {
+  await notify(deps, {
+    orgId: card.orgId,
+    userIds: await inChannel(deps, card.channelId, card.forUserId ? [card.forUserId] : []),
+    kind: "change_request",
+    groupKey: card.groupKey,
+    waiting: true,
+    quiet: true,
+    actor: agent(card.agentId),
+    source: {
+      channelId: card.channelId,
+      ...(card.threadId ? { threadId: card.threadId } : {}),
+      messageId: card.messageId,
+      agentId: card.agentId,
+      ...card.of,
+    },
+    latest: { text: notificationSnippet(card.why) },
+  });
+}
 
 /** An agent asked (`ask_user`) and waits: the person it is for, else the person behind the run, else the agent's owner. */
 export async function notifyQuestion(deps: NotificationDeps, q: QuestionRow) {
@@ -941,7 +983,8 @@ async function routineAudience(deps: Pick<NotificationDeps, "db">, orgId: string
 /**
  * A routine's run failed after a good one (§6.6): its creator (else the agent's owner) hears it
  * once per failure streak (`streakKey`: the streak's first failed run), with the run's coded reason
- * (`latest.reason`: the app says it in the person's language). Resolved by the next good run.
+ * (`latest.reason`: the app says it in the person's language). Resolved by the next good run. An action approved
+ * ahead that its time passed by is told the same way (`ahead_lapsed`, `expireApprovals`).
  */
 export async function notifyRoutineFailed(
   deps: NotificationDeps,

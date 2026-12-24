@@ -4,6 +4,7 @@ import {
   ANTIGRAVITY_WINDOWS_PROTOCOL,
   BRAIN_PROFILES_PROTOCOL,
   BRAIN_PROTOCOL,
+  type BrainEffort,
   type BrainTurnRequest,
   brainTopic,
   CLI_COPIES_PROTOCOL,
@@ -20,7 +21,9 @@ import {
   parseBrainEvent,
   STEER_PROTOCOL,
 } from "@agenteschat/adapters";
+import { listedEffort } from "@agenteschat/providers/catalog";
 import { antigravityTakesEffort } from "@agenteschat/providers/plans";
+import { defaultBrainModel } from "../brain-settings";
 import { fetchesCli } from "../cli-fetch";
 import type { CodeSetup } from "../git/machine";
 import type { MachineCaller } from "../machine-hub";
@@ -33,6 +36,7 @@ import {
   callTurnThroughDrops,
   cliOutdated,
   contextFields,
+  earlierTurnsEnd,
   speedFields,
   steerOnMachine,
 } from "./claude-code";
@@ -78,6 +82,20 @@ import {
  * approvals and the network on: the turn fails with `runner_outdated` instead.
  */
 
+/**
+ * The effort a Codex turn asks for: the nearest its computer's Codex lists for the model, or for the default the
+ * picker shows when nobody picked one. A model it lists none for (an older runner, a name typed by hand) stops at high.
+ */
+export function listedCodexEffort(
+  effort: BrainEffort | undefined,
+  model: string | null | undefined,
+  listed: readonly { id: string; efforts?: string[] }[] = [],
+): BrainEffort | undefined {
+  const chosen = model ?? defaultBrainModel("codex");
+  const levels = listed.find((m) => m.id === chosen)?.efforts;
+  return effort && listedEffort(effort, levels?.length ? levels : ["low", "medium", "high"]);
+}
+
 /** `brain.turn` as the server sends it to the runner (the shared wire type, `machine-protocol.ts`). */
 export type { BrainTurnRequest };
 
@@ -91,7 +109,8 @@ export interface ComputerBrainLink {
     /** The computer's system (`hello.os`: `windows`, `darwin`, `linux`…). */
     os?: string;
     executors: {
-      codex?: { version: string };
+      /** `models`: what it lists, each with the efforts it takes. */
+      codex?: { version: string; models?: { id: string; efforts?: string[] }[] };
       claude?: { version: string };
       cursor?: { version: string };
       opencode?: { version: string };
@@ -449,6 +468,13 @@ export class CodexBrain implements Brain {
     ]);
     // A kept-alive Codex lists our tools once, as its thread opens: the runner starts it again when a name is new.
     const toolNames = turn.tools.map((t) => t.name).sort();
+    // An Antigravity model that takes no effort fails its turn when sent one (`antigravityTakesEffort`).
+    const effort =
+      this.kind === "codex"
+        ? listedCodexEffort(turn.effort, turn.model, status.executors.codex?.models)
+        : this.kind === "antigravity" && !antigravityTakesEffort(turn.model)
+          ? undefined
+          : turn.effort;
     const request: BrainTurnRequest & { agent?: AgentScope } = {
       runId: turn.runId,
       kind: this.kind,
@@ -459,11 +485,7 @@ export class CodexBrain implements Brain {
       ...promptFields(status.protocol, turn, code?.start),
       mcp: { ...mcp, tools: toolNames.join(" ") },
       ...(agent ? { agent } : {}),
-      // An Antigravity model that takes no effort fails its turn when sent one (`antigravityTakesEffort`).
-      ...accountFields(
-        status.protocol,
-        this.kind === "antigravity" && !antigravityTakesEffort(turn.model) ? { ...turn, effort: undefined } : turn,
-      ),
+      ...accountFields(status.protocol, { ...turn, effort }),
       ...contextFields(status.protocol, turn, this.kind),
       ...speedFields(status.protocol, turn),
       ...(permissions ? { permissions } : {}),
@@ -612,16 +634,18 @@ export function hubBrainLink(deps: {
       let streamEnded = false;
       let finalSeen = false;
       let wake: (() => void) | null = null;
+      const earlier = earlierTurnsEnd(options.signal);
       const off = deps.pubsub.subscribe(brainTopic(request.runId), (e) => {
         if (e.machineId !== machineId) return;
         if (e.type === "brain.done") {
+          if (earlier({ type: "brain.done" })) return;
           streamEnded = true;
           wake?.();
           return;
         }
         if (e.type !== "brain.event") return;
         const event = parseBrainEvent(e.event);
-        if (!event) return;
+        if (!event || earlier({ type: "brain.event", event })) return;
         if (event.type === "done" || event.type === "error") finalSeen = true;
         options.onEvent(withFailureCause(event as BrainEvent));
       });
