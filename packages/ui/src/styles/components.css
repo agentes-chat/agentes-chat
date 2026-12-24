@@ -6607,7 +6607,7 @@ html:not([data-pointer]) .ac-token__choice .ac-select__trigger:focus-visible {
 .ac-suggest {
   min-width: 280px;
   max-width: min(420px, calc(100vw - 32px));
-  max-height: min(440px, var(--radix-popover-content-available-height));
+  max-height: var(--radix-popover-content-available-height);
 }
 .ac-suggest__item {
   align-items: center;
@@ -13069,7 +13069,7 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   --menu-pad: 6px;
   width: max(360px, var(--radix-popover-trigger-width, 360px));
   max-width: calc(100vw - 2 * var(--space-3));
-  max-height: min(440px, var(--radix-popover-content-available-height));
+  max-height: var(--radix-popover-content-available-height);
   padding: 0;
   overflow: hidden;
 }
