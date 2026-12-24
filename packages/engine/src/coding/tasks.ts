@@ -20,6 +20,7 @@ import { getAgent } from "../agents";
 import { decides } from "../approvals";
 import { recordAudit } from "../audit";
 import { UUID } from "../authority";
+import { caches } from "../cache";
 import { requireChannelAccess } from "../channels";
 import { sha256 } from "../crypto";
 import { eligibleChannelAgents } from "../dispatch";
@@ -636,6 +637,7 @@ export async function startCodingTask(
   });
   const { row, message } = result;
   if (!message) return { row };
+  caches.codingSessionsHere.delete(`${orgId}:${channelId}`);
   await publishMessageCreated(deps.pubsub, messageView(message)).catch(() => {});
   if (!existingThread)
     await publishChannelEvent(deps.pubsub, {

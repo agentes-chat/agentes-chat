@@ -2,6 +2,7 @@ import { redactCommon } from "@agenteschat/adapters";
 import { and, type Database, eq, inArray, schema, sql } from "@agenteschat/db";
 import { reportsSteps } from "@agenteschat/providers/coding";
 import { UUID } from "../authority";
+import { caches } from "../cache";
 import { requireChannelAccess } from "../channels";
 import { ConflictError, ForbiddenError } from "../errors";
 import { cutText } from "../format";
@@ -197,6 +198,7 @@ async function linkSession(
       set: { ...(seen && { title: seen.title, project: seen.project }) },
     })
     .returning({ id: links.id });
+  caches.codingSessionsHere.delete(`${orgId}:${channelId}`);
   return row?.id ?? null;
 }
 
@@ -208,21 +210,22 @@ export async function codingLinkFor(db: Database, actorId: string, orgId: string
 }
 
 /** Whether this conversation has a session to read: only then do agents get the tool that reads one. */
-export async function hasCodingSessions(db: Database, orgId: string, channelId: string) {
-  const [linked, started] = await Promise.all([
-    db
-      .select({ id: links.id })
-      .from(links)
-      .where(and(eq(links.orgId, orgId), eq(links.channelId, channelId)))
-      .limit(1),
-    db
-      .select({ id: tasks.id })
-      .from(tasks)
-      .where(and(eq(tasks.orgId, orgId), eq(tasks.channelId, channelId)))
-      .limit(1),
-  ]);
-  return linked.length + started.length > 0;
-}
+export const hasCodingSessions = (db: Database, orgId: string, channelId: string) =>
+  caches.codingSessionsHere.getOrLoad(`${orgId}:${channelId}`, async () => {
+    const [linked, started] = await Promise.all([
+      db
+        .select({ id: links.id })
+        .from(links)
+        .where(and(eq(links.orgId, orgId), eq(links.channelId, channelId)))
+        .limit(1),
+      db
+        .select({ id: tasks.id })
+        .from(tasks)
+        .where(and(eq(tasks.orgId, orgId), eq(tasks.channelId, channelId)))
+        .limit(1),
+    ]);
+    return linked.length + started.length > 0;
+  });
 
 export async function findCodingLink(db: Database, orgId: string, id: string) {
   const [link] = await db
