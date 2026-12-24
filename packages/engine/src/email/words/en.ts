@@ -473,8 +473,8 @@ export const en = {
     ],
     closes: (count: number, names: Inline[]): Text => [
       plural("en", count, {
-        one: "The workspace only you were in closed now and goes on the same date: ",
-        other: "The workspaces only you were in closed now and go on the same date: ",
+        one: "The workspace only you were in is closed now and will be deleted on the same date: ",
+        other: "The workspaces only you were in are closed now and will be deleted on the same date: ",
       }),
       ...names,
       ".",
