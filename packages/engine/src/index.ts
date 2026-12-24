@@ -14,6 +14,7 @@ export * from "./agent-mail/erase";
 export * from "./agent-mail/jobs";
 export * from "./agent-mail/names";
 export * from "./agent-mail/sweep";
+export * from "./agent-mail/views";
 export * from "./agent-packages";
 export * from "./agent-proposals";
 export * from "./agent-proxies";

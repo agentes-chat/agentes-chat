@@ -1,6 +1,7 @@
 import { PROVIDER_IDS, usdToNanoUsd } from "@agenteschat/providers";
 import { z } from "zod";
 import { addOwnDomain, checkOwnDomain, removeOwnDomain, setOwnDomainInUse } from "../agent-mail/domains";
+import { updateWorkspaceEmail } from "../agent-mail/views";
 import { removeOrgLogo, setOrgAccent, setOrgLogo } from "../avatars";
 import { BILLING_FROM, mintBillingLink } from "../billing-link";
 import {
@@ -78,6 +79,7 @@ export const APP_ADMIN_TOOLS = { workspace_admin: "manage" } as const;
 
 const ACTIONS = [
   "settings",
+  "email_settings",
   "organization",
   "logo",
   "remove_logo",
@@ -206,6 +208,9 @@ export const ADMIN_FIELDS = z
       .partial()
       .strict()
       .optional(),
+    new_agents: z.boolean().optional(),
+    all_agents: z.literal(true).optional(),
+    enabled: z.boolean().optional(),
     name: z.string().min(1).max(100).optional(),
     context: z.string().max(20_000).optional(),
     image_base64: z.string().max(3_000_000).optional(),
@@ -379,6 +384,21 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
               });
               if (input.mode !== undefined) await publishWorkspaceMode(deps.pubsub, p.orgId, saved.mode);
               return data(orgSettingsFor(saved, await canViewCost(deps.db, p.userId, p.orgId), true));
+            }
+            // Agents' own addresses: whether new agents get one, and the switch of agent_ids or all_agents.
+            case "email_settings": {
+              const { changed: _, ...email } = await updateWorkspaceEmail(
+                deps.db,
+                p.userId,
+                p.orgId,
+                {
+                  newAgents: args.new_agents,
+                  agentIds: args.all_agents ? "all" : args.agent_ids,
+                  enabled: args.enabled,
+                },
+                deps.pubsub,
+              );
+              return data(email);
             }
             case "organization":
               await updateOrganization(deps.db, p.userId, p.orgId, { name: args.name, context: args.context });
