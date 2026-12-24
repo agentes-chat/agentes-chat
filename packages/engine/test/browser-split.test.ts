@@ -75,6 +75,23 @@ test("a request is cut where the person's own words part, and each agent gets it
   expect(jev.calls[2]).toEqual(jev.calls[0] as never);
 });
 
+test("one whose piece is made in a folded part of the page opens that first", async () => {
+  const folded = PAGE.replace('"Bass Notes"', '"Bass Notes" collapsed').replace('Kit"', 'Kit" collapsed');
+  const jev = judge(
+    [
+      [/drums/, { Otto: 1 }],
+      [/bass/, { Theo: 1 }],
+    ],
+    [
+      [/Otto/, { "Kick, step": 0.9, Kit: 0.1 }],
+      [/Theo/, { "Bass Notes": 0.9 }],
+    ],
+  );
+  const { otto, theo } = await shares(jev, "Light drums and a bass that walks", BAND, folded);
+  expect(theo).toEqual({ part: "a bass that walks", at: "Bass, step 1", open: "click Notes @ Bass Notes" });
+  expect(otto).toEqual({ part: "Light drums", at: "Kick, step 1" });
+});
+
 test("nobody is left with nothing while a colleague has two, and the only piece is done together", async () => {
   const equal = team(["Ana", "Assistant"], ["Caio", "Assistant"]);
   const both: Rules = [[/flat|boat/, { Ana: 0.6, Caio: 0.3 }]];

@@ -1,4 +1,6 @@
 import type { Judge, JudgeAnswer, JudgeQuestion } from "../judge";
+import { foldedIn, toOpen, whichToOpen } from "./device-opening";
+import { calledAs, pageLine, placesIn } from "./page-lines";
 
 /**
  * Who does what of a request several agents got at once, and where on the page each begins (ADR 0335 §7), settled
@@ -12,6 +14,8 @@ export interface Share {
   part?: string;
   /** Where on the page it begins, as a script names a control: `Notes @ Bass`. Written by the page. */
   at?: string;
+  /** `click Notes @ Bass`: opens the folded part of the page its piece is made in. */
+  open?: string;
 }
 export interface Teammate {
   id: string;
@@ -22,7 +26,7 @@ export interface Teammate {
 }
 
 /** Past these the request is a document: nobody waits for that to be cut up. */
-const MOST = { request: 4_000, pieces: 40, about: 280, lines: 160, line: 160 };
+const MOST = { request: 4_000, pieces: 40, about: 280 };
 /** One ask. Two follow each other, and the person's message waits for both. */
 const ASK_MS = 450;
 
@@ -154,22 +158,10 @@ function settle(request: string, all: Span[], given: Odds[], names: string[]): M
 }
 
 /** Its name, and the words it stands by. A row of controls is its first one. */
-const PLACE = /^(?:\d+ )?\S+ (?:in a row, )?("(?:[^"\\]|\\.)*")(?: by ("(?:[^"\\]|\\.)*"))?/;
-function placeOf(line: string): string | undefined {
-  const [, name, by] = PLACE.exec(line) ?? [];
-  try {
-    return name && [name, by].flatMap((said) => (said ? [String(JSON.parse(said))] : [])).join(" @ ");
-  } catch {
-    // Cut in the middle of a name.
-  }
-}
-/** Controls that can be begun at: a link leads away, and a question folded up is for reading. */
-const placesIn = (page: string) =>
-  (page.split("\nText:")[0] ?? "")
-    .split("\n")
-    .filter((line) => /^(e\d+|\d+) /.test(line) && !/^e\d+ (link|summary) /.test(line))
-    .slice(0, MOST.lines)
-    .map((line) => line.replace(/^e\d+ /, "").slice(0, MOST.line));
+const placeOf = (line: string) => {
+  const place = pageLine(line);
+  return place && calledAs(place);
+};
 
 const QUOTED = /"((?:[^"\\]|\\.)*)"/g;
 /** Lines near each other that share a word few others have are one place: a track's buttons and its row of steps. */
@@ -255,14 +247,14 @@ export async function divideRequest(
   );
   const spans = pieces(request, names);
   if (!spans.length || spans.length > MOST.pieces) return none;
-  const ask = (questions: Record<string, JudgeQuestion>) =>
+  const ask = (questions: Record<string, JudgeQuestion>, about: Record<string, unknown> = { agents }) =>
     judge
       .ask({
         orgId,
         kind: "browser_split",
         calibrated: true,
         timeoutMs: ASK_MS,
-        state: { request, agents },
+        state: { request, ...about },
         questions,
       })
       .catch(() => null);
@@ -293,9 +285,11 @@ export async function divideRequest(
   const alone = (name: string) => names.filter((other) => agents[other] === agents[name]).length === 1;
   const going = names.filter((name) => parts.has(name) || alone(name));
   const lines = page ? placesIn(page) : [];
-  const where =
+  const { folded, sight } = foldedIn(lines);
+  const does = (name: string) => `${name}, ${agents[name]}`;
+  const [where, inside] = await Promise.all([
     going.length && lines.length > 1
-      ? await ask(
+      ? ask(
           Object.fromEntries(
             going.map((name, i) => [
               `a${i}`,
@@ -303,7 +297,7 @@ export async function divideRequest(
                 type: "choice",
                 instructions: {
                   task: `${ALL_AT_ONCE} their own piece of it, all at the same time on one page. Where on the page does this one begin? Each begins at a place of their own, and nobody exports, publishes or sends anything.`,
-                  agent: `${name}, ${agents[name]}`,
+                  agent: does(name),
                   ...(parts.has(name) ? { piece: parts.get(name) } : {}),
                 },
                 criteria: Object.fromEntries(lines.map((line, n) => [`p${n}`, line])),
@@ -311,12 +305,24 @@ export async function divideRequest(
             ]),
           ),
         )
-      : null;
+      : null,
+    parts.size && folded.length
+      ? ask(
+          Object.fromEntries(
+            [...parts].map(([name, piece]) => [
+              `o${names.indexOf(name)}`,
+              whichToOpen(folded, { agent: does(name), piece }),
+            ]),
+          ),
+          { in_sight: sight },
+        )
+      : null,
+  ]);
   const at = where && placed(lines, new Map(going.map((name, i) => [name, oddsOf(where[`a${i}`])])), parts);
   return new Map(
-    [...byName].map(([name, { id }]) => {
-      const [part, place] = [parts.get(name), at?.get(name)];
-      return [id, { ...(part ? { part } : {}), ...(place ? { at: place } : {}) }];
+    [...byName].map(([name, { id }], i) => {
+      const [part, place, open] = [parts.get(name), at?.get(name), toOpen(folded, inside?.[`o${i}`])];
+      return [id, { ...(part ? { part } : {}), ...(place ? { at: place } : {}), ...(open ? { open } : {}) }];
     }),
   );
 }
