@@ -205,11 +205,13 @@ describe("opening a screen", () => {
       });
       state.meetingGoogle = { available, signsIn: false, email: null, offer: available };
       const { router } = await go(state);
-      const button = within(offerIn("m-card")).getByRole("button", { name: /Contas vinculadas/ });
-      expect((button as HTMLButtonElement).disabled).toBe(!available);
+      const button = within(offerIn("m-card")).queryByRole("button", { name: /Contas vinculadas/ });
       if (available) {
-        await click(button);
+        await click(button as HTMLElement);
         expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings/links`);
+      } else {
+        expect(button).toBeNull();
+        expect(offerIn("m-card").textContent).toContain("Peça a um admin para abrir “Contas vinculadas”.");
       }
       cleanup();
     }
