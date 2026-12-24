@@ -496,6 +496,28 @@ test("agents of one request wait for each other's pieces, and each then hears to
   expect(JSON.stringify(await more)).toContain("You had your look");
 }, 30_000);
 
+test("a colleague the page was only opened for hasn't begun, so its piece is waited for", async () => {
+  const { agentIds, working, answer, next, extension } = await setup(["Nina"]);
+  const [dev, nina] = await Promise.all(agentIds.map((id) => working(id, { team: agentIds })));
+  if (!dev || !nina) throw new Error("no agents");
+  const drums = dev.invoke({ do: "click Kick\nwait team" });
+  const { id } = await next();
+  /** What the one that waits hears once Nina had this call answered long ago. */
+  const after = async (toolUseId: string) => {
+    const asked = t.engine.tools.invoke(nina.ctx, { toolUseId, name: "personal_browser", input: { do: "read" } });
+    await answer((await next()).id, { ok: true, text: "The page" });
+    await asked;
+    const { agentRunSteps: steps } = schema;
+    const long = sql`now() - interval '1 minute'`;
+    await t.db.update(steps).set({ createdAt: long }).where(eq(steps.runId, nina.ctx.runId));
+    return (await read<{ said: string }>(await extension("wait", { id, step: 1 }))).said;
+  };
+  expect(await after(`page-${nina.ctx.runId}`)).toBe("Still at their pieces: Nina.");
+  expect(await after(crypto.randomUUID())).toBe("Everyone's piece is in.");
+  await answer(id, { ok: true, text: "Clicked" });
+  await drums;
+}, 30_000);
+
 test("an agent hears what a colleague told it before it ends, and whoever speaks too late is told so", async () => {
   const { agentIds, working, answer, next } = await setup(["Nina", "Bia"]);
   const [, nina, bia] = await Promise.all(agentIds.map((id) => working(id, { team: agentIds })));

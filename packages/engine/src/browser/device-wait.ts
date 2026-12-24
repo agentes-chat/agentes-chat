@@ -2,6 +2,7 @@ import type { PlanStep } from "@agenteschat/adapters/browser-device";
 import { and, desc, eq, inArray, schema, sql } from "@agenteschat/db";
 import type { ToolContext } from "../tools/types";
 import { sharedRequest } from "./device-parts";
+import { isOpeningSql } from "./open-page";
 import { PERSONAL_BROWSER } from "./types";
 
 /**
@@ -62,7 +63,8 @@ export async function waited(run: Run) {
 
 /** Those of them still at their piece, for one that waits for the `nth` time. */
 async function atWork({ db, orgId }: Run, { same }: Shared, who: Colleague[], nth: number) {
-  const call = sql`${steps.kind} = 'tool_call' and ${steps.data} ->> 'name' = ${PERSONAL_BROWSER}`;
+  // What its run opened with is no piece of its own: it may be about to begin.
+  const call = sql`${steps.kind} = 'tool_call' and ${steps.data} ->> 'name' = ${PERSONAL_BROWSER} and not ${isOpeningSql}`;
   const answer = sql`${steps.kind} = 'tool_result'`;
   const runs = await db
     .select({

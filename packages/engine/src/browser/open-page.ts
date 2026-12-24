@@ -1,3 +1,4 @@
+import { schema, sql } from "@agenteschat/db";
 import type { ToolGateway } from "../tools/gateway";
 import type { ToolContext } from "../tools/types";
 import { cleanPages } from "./page-ref";
@@ -7,10 +8,14 @@ import { PERSONAL_BROWSER } from "./types";
 const OPEN_PAGE_MS = 2_500;
 /** What each thing done on it first may take. */
 const LINE_MS = 300;
-const openingOf = (runId: string) => `page-${runId}`;
+const OPENING = "page-";
+const openingOf = (runId: string) => `${OPENING}${runId}`;
 /** Whether a run opened with this call: the server's, and not one the agent made. */
 export const isOpening = (runId: string, toolUseId: string | null | undefined) =>
   !!toolUseId?.startsWith(openingOf(runId));
+const { data, runId } = schema.agentRunSteps;
+/** The same of a step of any run, in SQL. */
+export const isOpeningSql = sql<boolean>`starts_with(coalesce(${data} ->> 'toolUseId', ''), concat(${OPENING}::text, ${runId}))`;
 
 /**
  * The page a request was sent from beside, as it is now (ADR 0335 §7): the agent's first turn is then what to do on it
