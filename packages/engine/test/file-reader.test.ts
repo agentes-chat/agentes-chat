@@ -1,5 +1,5 @@
-import { describe, expect, test } from "bun:test";
-import { deflateSync } from "node:zlib";
+import { describe, expect, spyOn, test } from "bun:test";
+import * as zlib from "node:zlib";
 import { PDF_MEDIA_TYPE } from "@agenteschat/providers";
 import {
   docxText,
@@ -78,7 +78,9 @@ describe("readForModel", () => {
     const many = bytesOf(`%PDF-1.7\n${"<< /Type /Page >>\n".repeat(120)}<< /Type /Pages >>`);
     expect(read("livro.pdf", many).note).toContain("and 120 pages, past the 4.8 MB and 100 pages");
     // PDF 1.5+: the page objects and the page tree sit in compressed object streams.
-    const objects = deflateSync(bytesOf(`${"<< /Type /Page >> ".repeat(3)}<< /Type /Pages /Kids [] /Count 140 >>`));
+    const objects = zlib.deflateSync(
+      bytesOf(`${"<< /Type /Page >> ".repeat(3)}<< /Type /Pages /Kids [] /Count 140 >>`),
+    );
     const packed = Buffer.concat([
       bytesOf(`%PDF-1.7\n1 0 obj\n<< /Type /ObjStm /N 4 /Filter /FlateDecode /Length ${objects.length} >>\nstream\n`),
       objects,
@@ -157,6 +159,36 @@ describe("readForModel", () => {
     expect(text).toContain("3.log (3.8 MB, not shown: past the 9.5 MB read of one zip)");
     expect(text.match(/^## .*/gm)).toEqual(["## 1.log", "## 2.log", "## fim.txt"]);
     expect(text).toEndWith("ainda cabe");
+  });
+
+  test.each([
+    ["past the limit", "x", 20_000_000],
+    ["text that lies about its size", "x", 100],
+    ["a binary that lies about its size", "\0", 100],
+    ["a binary within the limit", "\0", 2_000_000],
+  ])("a zip of many highly compressed files isn't inflated to be left out: %s", (_, fill, declared) => {
+    const packed = new Uint8Array(zlib.deflateRawSync(fill.repeat(Math.max(declared, 2_000_000))));
+    const files = Array.from({ length: 299 }, (_, i): [string, Uint8Array] => [`${i}.log`, packed]);
+    const bytes = zip([...files, ["fim.txt", "ainda cabe"]], { store: (path) => path !== "fim.txt" });
+    const view = new DataView(bytes.buffer);
+    let at = view.getUint32(bytes.length - 6, true);
+    for (const _file of files) {
+      view.setUint16(at + 10, 8, true);
+      view.setUint32(at + 24, declared, true);
+      at += 46 + view.getUint16(at + 28, true);
+    }
+    const inflate = spyOn(zlib, "inflateRawSync");
+    try {
+      expect(read("bomba.zip", bytes).text?.match(/^## .*/gm)).toEqual(["## fim.txt"]);
+      const inflated = inflate.mock.results.map((r, i) =>
+        r.type === "return"
+          ? r.value.length
+          : (inflate.mock.calls[i]?.[1]?.maxOutputLength ?? Number.POSITIVE_INFINITY),
+      );
+      expect(inflated.reduce((n, size) => n + size, 0)).toBeLessThan(100_000_000);
+    } finally {
+      inflate.mockRestore();
+    }
   });
 
   test("a chat export's photos don't use up what its text may take", () => {

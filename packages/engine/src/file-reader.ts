@@ -281,11 +281,11 @@ function zipText(bytes: Uint8Array, entries: ZipListing[]): string {
     if (e.flags & 0x1) return { why: "password-protected" };
     if (e.symlink) return { why: "a link to another file" };
     try {
-      const start = zipEntryStart(bytes, e);
-      if (isPdf(start) || textOfBytes(start) === null) return { why: "not plain text" };
       const cost = Math.max(e.size, e.compressed);
       if (cost > ANY_TEXT_BYTES) return { why: `past the ${formatBytes(ANY_TEXT_BYTES)} read of one file` };
       if (cost > left) return { why: `past the ${formatBytes(ZIP_TEXT_BYTES)} read of one zip` };
+      const start = zipEntryStart(bytes, e);
+      if (isPdf(start) || textOfBytes(start) === null) return { why: "not plain text" };
       left -= cost;
       const text = textOfBytes(inflateZipEntry(bytes, e));
       return text === null ? { why: "not plain text" } : { text };
