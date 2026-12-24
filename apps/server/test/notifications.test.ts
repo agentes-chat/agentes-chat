@@ -277,6 +277,12 @@ test("notification prefs: every category with its default, one switched per call
   type Prefs = { categories: { id: string; on: boolean }[]; phones: number };
   const first = (await (await api("/notification-prefs")).json()) as Prefs;
   expect(first.phones).toBe(0);
+  // An app from before the newer categories gets those it has words for; `all=1` brings the rest.
+  const all = async () =>
+    ((await (await api("/notification-prefs?all=1")).json()) as Prefs).categories.map((c) => c.id).slice(0, 5);
+  expect(await all()).toEqual(["waiting", "waitingEmail", "replies", "mentions", "agentMentions"]);
+  t.email.delivers = false;
+  expect(await all()).not.toContain("waitingEmail");
   expect(first.categories.map((c) => [c.id, c.on])).toEqual([
     ["waiting", true],
     ["replies", true],
