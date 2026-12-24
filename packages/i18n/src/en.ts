@@ -23870,8 +23870,7 @@ export const en = {
       confidential_removed: "Removed: confidential text is kept for {{days}} days.",
       brain_queued: "Still in line. I'll answer as soon as my turn comes.",
       brain_interrupted: "{{brain}} stopped before finishing.",
-      brain_interrupted_timeout:
-        "{{brain}} ran past its time limit and stopped before finishing.",
+      brain_interrupted_timeout: "{{brain}} ran past its time limit and stopped before finishing.",
       brain_interrupted_computer: "The computer stopped {{brain}} before it finished.",
       plan_limit_cut: "I stopped at the {{plan}} plan's limit. I'll pick up where I left off {{when}}, when it resets.",
       plan_limit_cut_unknown:
