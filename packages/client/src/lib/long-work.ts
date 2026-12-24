@@ -474,7 +474,7 @@ export function workContinuable(meta: Record<string, unknown> | undefined) {
     return null;
   return {
     code: end.errorCode,
-    params: end.errorParams,
+    ...(end.errorParams ? { params: end.errorParams } : {}),
     continuedRunId: typeof end.continuedRunId === "string" ? end.continuedRunId : null,
   };
 }
