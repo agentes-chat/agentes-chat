@@ -409,12 +409,13 @@ export function usePushEnded(): boolean {
  * Pull to refresh that spins only for the person's own pull. Driving `RefreshControl` from a query's
  * `isRefetching` made every background refetch (realtime, polling, focus) start the spinner from code,
  * and on iOS that moves the scroll view by the spinner's height without counting the native header's
- * inset: the content slid up under the large title. A read that never ends lets the list go all the same (`pullHolds`);
- * `came`: the last pull's reads ended by themselves.
+ * inset: the content slid up under the large title. A read that never ends lets the list go all the same (`pullHolds`).
+ * `came`: the last pull brought what it asked for (`endsBy`). `missedAt`: when the last one was made, if it didn't.
  */
 export function usePullRefresh(refetch: () => Promise<unknown>) {
   const [refreshing, setRefreshing] = useState(false);
   const [came, setCame] = useState(false);
+  const [missedAt, setMissedAt] = useState(0);
   const latest = useRef(refetch);
   useEffect(() => {
     latest.current = refetch;
@@ -424,13 +425,15 @@ export function usePullRefresh(refetch: () => Promise<unknown>) {
     // is felt as well as seen.
     haptics.light();
     setRefreshing(true);
+    const at = Date.now();
     const reads = Promise.resolve().then(() => latest.current());
     void endsBy(reads, pullHolds(onlineManager.isOnline())).then((ended) => {
       setCame(ended);
+      setMissedAt(ended ? 0 : at);
       setRefreshing(false);
     });
   }, []);
-  return { refreshing, onRefresh, came };
+  return { refreshing, onRefresh, came, missedAt };
 }
 
 /** `endOnce` for a screen: `ending` from the press that saves it until the screen is gone. */

@@ -2,6 +2,7 @@ import {
   type Approval,
   type Channel,
   type DirectMessage,
+  keys,
   MISSIONS_WAITING_COUNT,
   useApprovals,
   useChannels,
@@ -15,7 +16,9 @@ import {
   useUnreadThreads as useThreadMarksOf,
   useWorkingRuns,
 } from "@agenteschat/client";
+import { askNow } from "@agenteschat/client/lib/ask-now";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
+import { useQueryClient } from "@tanstack/react-query";
 import * as Notifications from "expo-notifications";
 import { useCallback, useEffect, useMemo } from "react";
 import { useOrg } from "@/providers/org";
@@ -109,6 +112,7 @@ export function useHiddenAgents() {
  */
 export function useConversations() {
   const orgId = useOrgId();
+  const client = useQueryClient();
   const channels = useChannels(orgId);
   const dms = useDms(orgId);
   const threads = useThreadList(orgId, THREAD_LIST);
@@ -138,9 +142,12 @@ export function useConversations() {
     // The server didn't answer: nothing to show (`failed`), or the kept rows weren't loaded again (`stale`).
     failed: lists.some((q) => q.isError && !q.data),
     stale: lists.some((q) => q.isError && q.data),
-    // It hasn't since the screen first asked, however often: a list asked again has neither failed nor come.
-    unanswered: lists.some((q) => q.isFetchedAfterMount && !q.data),
-    refetch: () => Promise.all([channels.refetch(), dms.refetch(), threads.refetch()]),
+    /** Both lists' reads, for a screen that says when they aren't coming (`useUnanswered`). */
+    reads: lists,
+    /** When what is shown was loaded: the older of the two lists. */
+    loadedAt: Math.min(channels.dataUpdatedAt, dms.dataUpdatedAt),
+    /** Asks for them now; whether they came, at their first answer (`askNow`). */
+    refetch: () => askNow(client, keys.channels(orgId), keys.dms(orgId), keys.threadList(orgId, THREAD_LIST)),
   };
 }
 

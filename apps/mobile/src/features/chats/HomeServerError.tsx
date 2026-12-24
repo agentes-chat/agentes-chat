@@ -3,9 +3,10 @@ import { useNetworkState } from "expo-network";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { AgentAvatar } from "@/agent/AgentAvatar";
 import { followServerMove, serverUrl } from "@/lib/server";
-import { Button, LineIcon, PAGE_X, Text } from "@/ui";
+import { Button, FADE_IN, LineIcon, PAGE_X, Text, useReducedMotion } from "@/ui";
 import { problemText } from "../server";
 import { RETRY_EVERY_MS, RetryWick } from "../server/ServerDown";
 import { useColors, useDirectory } from "../shared/hooks";
@@ -108,16 +109,17 @@ export function HomeServerError({ retry }: { retry: () => Promise<unknown> }) {
 }
 
 /**
- * Over Conversas' kept rows when loading them again failed: a neutral card (the color only on its icon), the
- * same words as the full state and "Tentar de novo"; it goes once a load works.
+ * Over Conversas' kept rows when loading them again failed, the person's own pull included: a neutral card (the color
+ * only on its icon), the same words as the full state and "Tentar de novo"; it goes once a load works.
  */
 export function HomeServerNotice({ retry }: { retry: () => Promise<unknown> }) {
   const { t } = useTranslation();
   const c = useColors();
   const surface = useSurface();
+  const reduced = useReducedMotion();
   const trouble = useServerTrouble(retry);
   return (
-    <View style={styles.list}>
+    <Animated.View entering={reduced ? undefined : FADE_IN} style={styles.list}>
       <View style={[styles.card, surface]} accessibilityLiveRegion="polite">
         <View style={styles.line} accessible accessibilityRole="summary">
           {/* Not something that waits on the person: muted, never the waiting amber. */}
@@ -140,7 +142,7 @@ export function HomeServerNotice({ retry }: { retry: () => Promise<unknown> }) {
           onPress={trouble.again}
         />
       </View>
-    </View>
+    </Animated.View>
   );
 }
 

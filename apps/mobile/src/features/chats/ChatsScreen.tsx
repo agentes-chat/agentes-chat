@@ -59,6 +59,7 @@ import { ChannelTile } from "../shared/parts";
 import { useHiddenAgents, useWorkingNow } from "../shared/queries";
 import { SheetHostProvider } from "../shared/SheetHost";
 import { useTabHeader } from "../shared/tabHeader";
+import { useUnanswered } from "../shared/unanswered";
 import { alongInAccessory } from "../work-along/logic";
 import { useHasWorkAlong } from "../work-along/WorkAlong";
 import { ChatsSplit, OpenFirstChat, SplitHandoff } from "./ChatsSplit";
@@ -317,7 +318,13 @@ function Home() {
   const outages = useMachineOutages();
   const offline = useMemo(() => waitingComputerByAgent(outages.outages), [outages.outages]);
   const { hidden } = useHiddenAgents();
-  const pull = usePullRefresh(() => Promise.allSettled([list.refetch(), waiting.refetch(), outages.refetch()]));
+  const pull = usePullRefresh(async () => {
+    const rest = Promise.allSettled([waiting.refetch(), outages.refetch()]);
+    const came = await list.refetch();
+    // Without the lists it is over: the rest would only hold the page down for what isn't coming either.
+    if (came) await rest;
+    return came;
+  });
   const openDm = useOpenDm();
   const startDm = useCallback((agentId: string) => void openDm({ agentId }), [openDm]);
   // The right hand (ADR 0137): its own field under the title, never a row of Recentes nor a face on the strip;
@@ -368,7 +375,9 @@ function Home() {
   const first = opener ? firstChatOf(pinned.pin ? [...recent, pinned.pin] : recent) : null;
   // A list that failed to load isn't an empty workspace: it says the server didn't answer, through every new try until
   // it does. A #general left out of sight still counts: the home keeps the right hand's field.
-  const failed = list.unanswered && list.rows.length === 0;
+  const failed = useUnanswered(list.reads, orgId) && list.rows.length === 0;
+  // The kept rows weren't loaded again: their tries are over, or the person pulled for them and nothing came.
+  const old = (list.stale || pull.missedAt > list.loadedAt) && !failed;
   // Who peeks past the end: the right hand in the middle, then the agents of the latest conversations (none hidden);
   // nobody while the work line stands over a wide window's bar, or while the list isn't there.
   const along = useHasWorkAlong();
@@ -397,7 +406,7 @@ function Home() {
   const bare = empty || failed;
   // Pulled down, the right hand comes up for the news; before there is one, the app's own.
   const puller = useMemo(() => (rightHand ? agentLook(rightHand) : LOGO_LOOK), [rightHand]);
-  const came = pull.came && !list.stale && !failed;
+  const came = pull.came && !old && !failed;
 
   const holdLabel = t("sidebarFavorites.add");
   // A part's header, held: hide it (with the way back in the toast) or arrange them all.
@@ -647,7 +656,7 @@ function Home() {
           <OutageNotices />
         </>
       )}
-      {list.stale && !failed ? <HomeServerNotice retry={list.refetch} /> : null}
+      {old ? <HomeServerNotice retry={list.refetch} /> : null}
       {failed ? (
         <HomeServerError retry={list.refetch} />
       ) : empty ? (

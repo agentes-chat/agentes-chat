@@ -7,7 +7,7 @@ export const pullHolds = (online: boolean): number => (online ? 8_000 : 700);
 
 /**
  * Ends when `reads` do, whichever way, or after `most`: what comes later still lands where it goes. True when they came
- * by then.
+ * by then; reads that say `false` ended without coming (`askNow`).
  */
 export function endsBy(reads: Promise<unknown>, most: number): Promise<boolean> {
   return new Promise((done) => {
@@ -16,6 +16,6 @@ export function endsBy(reads: Promise<unknown>, most: number): Promise<boolean> 
       clearTimeout(timer);
       done(came);
     };
-    reads.then(end(true), end(false));
+    reads.then((came) => end(came !== false)(), end(false));
   });
 }
