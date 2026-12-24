@@ -12,6 +12,7 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { ConversationSeat, useSeatFor } from "@agenteschat/client/lib/seat-context";
 import { playSound } from "@agenteschat/client/lib/sounds";
+import { useIsFocused } from "expo-router";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Linking, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Vibration, View } from "react-native";
@@ -19,29 +20,41 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LivePause } from "@/agent/live";
 import { INACTIVE_GRACE_MS, useAppActive } from "@/lib/useAppActive";
 import { useOrg } from "@/providers/org";
-import { Button, IconButton, Notice, SheetSurface, Text, useReducedMotion, useTheme, useToast, weights } from "@/ui";
-import { goBack, router } from "@/ui/navigation";
+import { useRealtime } from "@/providers/realtime";
+import {
+  Button,
+  IconButton,
+  Notice,
+  PersonAvatar,
+  SheetSurface,
+  Text,
+  useReducedMotion,
+  useTheme,
+  useToast,
+  weights,
+} from "@/ui";
+import { closeToHome, goBack, router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { SHEET_TOP } from "@/ui/Sheet";
 import { RecordingBars } from "../chat/LiveRows";
 import { openComputer } from "../computer/AgentComputerRow";
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
+import { leaveHeldScreens } from "../shared/hold-screen";
 import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { pickOne, showActionSheet } from "../shared/PickerSheet";
+import { usePersonPhoto } from "../shared/photo";
 import { usePickerShown } from "../shared/sheet-up";
 import { CallAiCard, useCallAiBefore } from "./CallAi";
 import { CallWorkView, useStageWork } from "./CallWork";
-import { useCallPlace, useJoinCall, useStartCall } from "./entry";
+import { useCallPlace, useCallRing, useJoinCall, useStartCall } from "./entry";
 import {
   callClock,
   callDropOf,
-  callerOf,
   clockStart,
   identityOf,
   officeViewsOf,
-  ringsHere,
   roomIdentities,
   stageScreens,
   stageTiles,
@@ -57,6 +70,7 @@ import { CallTile, RingingFace, RoundControl } from "./parts";
 import { useCall, useCalls, useCallsTakeGuests } from "./queries";
 import { RecordingMark, useRecordingControl, useRecordingJoinNotice } from "./RecordingMark";
 import { isCapturing, liveRecordingOf } from "./recording";
+import { endRing, holdCallScreen, type RingHeard, useRing } from "./rings";
 import { ScreenAgain, SharedScreen } from "./SharedScreen";
 import {
   type CallSession,
@@ -93,14 +107,27 @@ const MORE_FACE = 28;
 export function CallScreen({ callId, answer = false }: { callId: string; answer?: boolean }) {
   const session = useCallSession();
   const mine = session?.callId === callId ? session : null;
-  const call = useCall(callId);
-  const meId = useMeId() ?? "";
   const orgId = useOrgId();
+  // Another workspace's ring: this one has no such call to ask about.
+  const there = (useRing(callId)?.orgId ?? orgId) !== orgId;
+  const call = useCall(there ? null : callId);
+  const { ring, rings } = useCallRing(callId, call);
+  /** It rang here last: once that stops it goes, never turning into "Join". */
+  const rang = useRef(false);
+  /** Answer was pressed on this ring's notification: never the answer to the call's next ring. */
+  const answers = useRef(answer);
+  const letGo = useRef(() => {});
+  useEffect(() => {
+    letGo.current = holdCallScreen(callId);
+    return () => letGo.current();
+  }, [callId]);
   const dir = useDirectory();
   // A menu or a list over the call: the stage's faces and skies hold still under it, so the sheet slides in smoothly.
   const sheetUp = usePickerShown();
   useEffect(() => () => forgetCall(), []);
-  if (mine && mine.status !== "ended")
+  if (mine && mine.status !== "ended") {
+    rang.current = false;
+    answers.current = false;
     return (
       <LivePause paused={sheetUp}>
         {/* The right hand's screen in here is the place its work in this conversation is on. */}
@@ -114,38 +141,98 @@ export function CallScreen({ callId, answer = false }: { callId: string; answer?
         </ConversationSeat>
       </LivePause>
     );
+  }
+  rang.current ||= rings;
+  if (ring && rang.current) {
+    // Its own screen from here on: the call rung again as this one closes opens another.
+    const close = () => {
+      letGo.current();
+      goBack();
+    };
+    return <Ring ring={ring} over={!rings} there={there} answer={answers.current} onOver={close} />;
+  }
   if (mine) return <Ended session={mine} call={call.data} />;
   if (call.isPending) return <SheetSurface>{null}</SheetSurface>;
   // Not mine to see (any more): a guest taken out while it rang, or whose call ended. The last answer stays in the cache.
   if (call.isError && rejoinIsOver(call.error)) return <Ended session={null} call={undefined} />;
   if (!call.data) return <SheetSurface>{<LoadFailed onRetry={() => void call.refetch()} />}</SheetSurface>;
-  if (ringsHere(call.data, meId)) return <Ring call={call.data} meId={meId} answer={answer} />;
   if (call.data.state === "live") return <Join call={call.data} />;
   return <Ended session={null} call={call.data} />;
 }
 
-function Ring({ call, meId, answer }: { call: CallView; meId: string; answer: boolean }) {
+/**
+ * A call ringing me, in this workspace or another (`there`), whose people and conversations aren't here: drawn from what
+ * the ring itself says. Answer goes to that workspace first, and joins this very call.
+ */
+function Ring({
+  ring,
+  over,
+  there,
+  answer,
+  onOver,
+}: {
+  ring: RingHeard;
+  over: boolean;
+  there: boolean;
+  answer: boolean;
+  onOver: () => void;
+}) {
   const { t, i18n } = useTranslation();
   const calls = useCalls();
-  const orgId = useOrgId();
+  const { orgId, setOrgId } = useOrg();
+  const live = useRealtime();
+  const meId = useMeId();
   const toast = useToast();
   const dir = useDirectory();
+  const focused = useIsFocused();
   const { join, pending } = useJoinCall();
   const [declining, setDeclining] = useState(false);
-  const caller = callerOf(call, meId);
-  const name = caller ? dir.nameOf({ type: caller.kind, id: caller.id }) : "";
-  const place = useCallPlace(call.channelId, call.guest);
-  // Answer pressed on the notification: answered once, as the screen opens.
-  const answered = useRef(false);
+  // Answer pressed on the notification, or here before moving to the call's workspace: answered as the screen opens.
+  const [answering, setAnswering] = useState(answer);
+  const { from, callId, channelId } = ring;
+  const photo = usePersonPhoto(from?.image);
+  const known = there || !from ? "" : dir.nameOf({ type: from.kind, id: from.id });
+  const name = known || from?.name || "";
+  const place = useCallPlace(there ? undefined : channelId);
+  const where = there ? ring.orgName : ring.kind === "channel" ? place : "";
+  // The call's events come over its own workspace's connection.
+  const ready = !there && meId !== null && (!live.connection || live.orgId === orgId);
+  const joining = useRef(false);
   useEffect(() => {
-    if (!answer || answered.current) return;
-    answered.current = true;
-    void join(call.id, call.channelId);
-  }, [answer, join, call.id, call.channelId]);
-  const busy = pending || declining;
+    if (!answering || !ready || joining.current) return;
+    joining.current = true;
+    void join(callId, channelId).finally(() => {
+      joining.current = false;
+      setAnswering(false);
+    });
+  }, [answering, ready, join, callId, channelId]);
+  /** Its going ends no ring: closed for one already over, or to be answered in its workspace. Pulled down, it does. */
+  const leaving = useRef(false);
+  const last = useRef(ring);
+  last.current = ring;
+  useEffect(() => () => void (leaving.current || endRing(last.current)), []);
+  const accept = () => {
+    if (!there) return setAnswering(true);
+    leaveHeldScreens(() => {
+      leaving.current = true;
+      setOrgId(ring.orgId);
+      closeToHome();
+      router.push(`/call/${callId}?answer=1`);
+    });
+  };
+  // Answered or declined on another device, or over. My own answer or no may be what stopped it: it waits for that.
+  const done = over && !pending && !declining && focused;
+  const close = useRef(onOver);
+  close.current = onOver;
+  useEffect(() => {
+    if (!done) return;
+    leaving.current = true;
+    close.current();
+  }, [done]);
+  const busy = answering || pending || declining || over;
   // Away, the call's end can't reach this screen, and Android goes on with the vibration by itself: the repeated push
   // rings meanwhile.
-  const rings = useAppActive(INACTIVE_GRACE_MS) && !busy;
+  const rings = useAppActive(INACTIVE_GRACE_MS) && !busy && focused;
   useEffect(() => {
     if (!rings) return;
     playSound("ring");
@@ -159,8 +246,8 @@ function Ring({ call, meId, answer }: { call: CallView; meId: string; answer: bo
   const decline = async () => {
     setDeclining(true);
     try {
-      await calls.decline(orgId, call.id);
-      goBack();
+      await calls.decline(ring.orgId, callId);
+      endRing(ring);
     } catch (error) {
       toast({ title: errorText(t, error, i18n.language), icon: "x" });
     } finally {
@@ -170,20 +257,22 @@ function Ring({ call, meId, answer }: { call: CallView; meId: string; answer: bo
   return (
     <SheetSurface>
       <View style={styles.centre}>
-        {caller ? (
-          <RingingFace agent={caller.kind === "agent"} size={RING_FACE} style={styles.ringFace}>
-            <Face who={{ type: caller.kind, id: caller.id }} size={RING_FACE} />
+        {from ? (
+          <RingingFace agent={from.kind === "agent"} size={RING_FACE} style={styles.ringFace}>
+            {known || from.kind === "agent" ? (
+              <Face who={{ type: from.kind, id: from.id }} size={RING_FACE} />
+            ) : (
+              <PersonAvatar name={name || "?"} size={RING_FACE} photo={photo} />
+            )}
           </RingingFace>
         ) : null}
         <Text variant="display2" numberOfLines={2} style={styles.centred}>
-          {name || place}
+          {name || place || ring.orgName}
         </Text>
         <Text variant="callout" tone="muted" style={styles.centred}>
-          {call.guest
-            ? t("call.guestName")
-            : call.kind === "dm"
-              ? t("mobile.phoneCall.ringing")
-              : t("mobile.phoneCall.ringingIn", { place })}
+          {where
+            ? t("mobile.phoneCall.ringingIn", { place: where })
+            : t(there || channelId ? "mobile.phoneCall.ringing" : "call.guestName")}
         </Text>
       </View>
       <View style={styles.ringActions}>
@@ -194,13 +283,7 @@ function Ring({ call, meId, answer }: { call: CallView; meId: string; answer: bo
           disabled={busy}
           onPress={() => void decline()}
         />
-        <RoundControl
-          icon="call"
-          label={t("mobile.phoneCall.answer")}
-          on
-          disabled={busy}
-          onPress={() => void join(call.id, call.channelId)}
-        />
+        <RoundControl icon="call" label={t("mobile.phoneCall.answer")} on disabled={busy} onPress={accept} />
       </View>
     </SheetSurface>
   );
