@@ -19,7 +19,7 @@ import { audienceSql } from "./audience";
 import { personOfMessage, routinePostRun, runAuthorityById, samePrincipal } from "./authority";
 import { callAskBehind } from "./calls/asked";
 import { agentLineRank, frontOfLine } from "./computer-queue";
-import { dmAgents, isAgentOnlyDm } from "./dms";
+import { dmAgents, inAgentOnlyDm, isAgentOnlyDm } from "./dms";
 import { getMessage, type Message } from "./messages";
 import { callAskOf, isSelfWake } from "./notices";
 import { enqueue } from "./outbox";
@@ -238,12 +238,21 @@ export async function startOrJoinRun(
       // A run at work takes it before background work it would wait for.
       .orderBy(sql`${keepsThread} desc`, sql`${agentRuns.createdAt} desc`)
       .limit(10);
+    // Another agent's message answers no question put to one person either (`holdsMessages`), except in the agents' own
+    // DMs, where what it asks waits its turn.
+    const writer =
+      message.authorUserId ??
+      (active.length > 0 &&
+      message.authorAgentId !== agentId &&
+      !(await inAgentOnlyDm({ db: tx, orgId: message.orgId, channelId: message.channelId }))
+        ? message.authorAgentId
+        : null);
     /** Work asked out loud in the same call by someone else, under way (below). */
     let ahead: string | null = null;
     for (const run of active) {
       if (
         run.triggerMessageId === message.id ||
-        (await holdsMessages(tx, run, message.authorUserId)) ||
+        (await holdsMessages(tx, run, writer)) ||
         (callAsk && run.status === "waiting_input" && (await parkedOutsideCall(tx, run.id, callAsk.callId))) ||
         !(await mayJoin(tx, message, run.id))
       ) {

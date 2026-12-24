@@ -7,8 +7,10 @@ import {
   countWaitingThreads,
   deleteAccount,
   dismissQuestion,
+  dispatchMentions,
   drainOutbox,
   ForbiddenError,
+  insertMessage,
   listThreads,
   postPersonMessage,
   removeChannelMember,
@@ -159,6 +161,35 @@ describe("a question for one person", () => {
     await say(bia.id, "foi sexta", root.id);
     expect((await questions())[0]).toMatchObject({ status: "answered", answeredByUserId: bia.id });
     expect((await f.db.select().from(schema.agentRuns)).every((r) => r.status === "done")).toBe(true);
+  });
+
+  test("another agent's mention doesn't wait behind it either", async () => {
+    await setupRoom();
+    const [other] = await f.db
+      .insert(schema.agents)
+      .values({ ...f.agent, id: undefined, handle: "infra", name: "Infra" })
+      .returning();
+    if (!other) throw new Error("no agent");
+    await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { agentId: other.id });
+    const root = await say(f.owner.id, "plano");
+    await say(f.owner.id, ask({ question: "Qual foi o combinado?", person: "bia" }), root.id);
+    const asked = await say(f.owner.id, "@infra olha isso", root.id);
+    const [run] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.triggerMessageId, asked.id));
+    const said = await f.db.transaction((tx) =>
+      insertMessage(tx, {
+        orgId: f.org.id,
+        channelId: f.general.id,
+        threadId: root.id,
+        author: { type: "agent", agentId: other.id, runId: run?.id ?? "", hop: 1 },
+        body: "@dev qual o status?",
+      }),
+    );
+    await dispatchMentions(f.db, { orgId: f.org.id, messageId: said.id }, { maxHops: 5 });
+
+    const runs = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.agentId, f.agent.id));
+    expect(runs.find((r) => r.status === "waiting_input")?.pendingMessageIds).toEqual([]);
+    expect(runs.filter((r) => r.triggerMessageId === said.id)).toHaveLength(1);
+    expect((await questions())[0]?.status).toBe("open");
   });
 
   const leaving: [string, (userId: string) => Promise<unknown>][] = [
