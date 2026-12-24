@@ -278,14 +278,17 @@ pub fn load_hidden(app: &AppHandle) -> Result<(), String> {
         return Ok(());
     }
     let site = site(app).ok_or("no server chosen yet")?;
+    build(app, Some(site.clone()), false)?;
+    // After it is made: before its cover is, a page on its way reads as one that is there.
     load_until_there(app, &site);
-    build(app, Some(site), false)
+    Ok(())
 }
 
 /// How often the server is asked while the page of a window made at login isn't there.
 const REACH_AGAIN: Duration = Duration::from_secs(5);
-/// How long that page has to load before it is loaded again; twice as long each time.
+/// How long that page has to load before it is loaded again; twice as long each time, up to `LOAD_TIME_MOST`.
 const LOAD_TIME: Duration = Duration::from_secs(15);
+const LOAD_TIME_MOST: Duration = Duration::from_secs(300);
 
 /// At login the network is often not up yet: the page is refused, and out of sight nothing asks for it again (the cover
 /// checks only while it shows, and Linux draws none). So it loads again until it is there: at once when the server
@@ -300,11 +303,7 @@ fn load_until_there(app: &AppHandle, site: &Url) {
         let mut loads = Loads::new(Instant::now());
         loop {
             std::thread::sleep(REACH_AGAIN);
-            // Still in the making: WebView2's first start takes seconds.
-            if app.get_webview(LABEL).is_none() {
-                continue;
-            }
-            if !crate::cover::wants_loading(&app) {
+            if app.get_webview(LABEL).is_none() || !crate::cover::wants_loading(&app) {
                 return;
             }
             if crate::cover::checks(&app) {
@@ -336,10 +335,17 @@ impl Loads {
     /// The server was asked at `now`, and the page isn't there: whether to load it again.
     fn again(&mut self, answers: bool, now: Instant) -> bool {
         self.refused |= !answers;
-        if !answers || (!self.refused && now.duration_since(self.last) < self.time) {
+        // One refused goes again at once, but a network that comes and goes never cuts the next ones short.
+        let first = self.time == LOAD_TIME;
+        let least = match self.refused {
+            true if first => Duration::ZERO,
+            true => LOAD_TIME,
+            false => self.time,
+        };
+        if !answers || now.duration_since(self.last) < least {
             return false;
         }
-        *self = Loads { last: now, time: self.time * 2, refused: false };
+        *self = Loads { last: now, time: (self.time * 2).min(LOAD_TIME_MOST), refused: false };
         true
     }
 }
@@ -2460,7 +2466,8 @@ mod tests {
         assert!(loads.again(true, at(15)));
         // That load was refused too, as the network went away again.
         assert!(!loads.again(false, at(20)));
-        assert!(loads.again(true, at(25)));
+        assert!(!loads.again(true, at(25)), "the page has its time, whatever the network does");
+        assert!(loads.again(true, at(30)));
         // The server answers from the start and the page doesn't come: it has its time to load, longer each time.
         let mut loads = Loads::new(start);
         assert!(!loads.again(true, at(5)));
@@ -2470,6 +2477,12 @@ mod tests {
         assert!(loads.again(true, at(45)));
         assert!(!loads.again(true, at(100)));
         assert!(loads.again(true, at(105)));
+        // Never more than five minutes apart, however long it goes on.
+        let mut now = 105;
+        for _ in 0..100 {
+            now += 300;
+            assert!(loads.again(true, at(now)));
+        }
     }
 
     #[test]
