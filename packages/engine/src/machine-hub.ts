@@ -324,7 +324,8 @@ export async function computerBackSoon(
   let waking = false;
   let wokeAt = 0;
   for (;;) {
-    const status = await machines?.status(machineId).catch(() => null);
+    // Undefined: a read that failed (the database restarting) says nothing of the computer, so it is looked at again.
+    const status = machines ? await machines.status(machineId).catch(() => undefined) : null;
     if (status?.online) return true;
     if (status?.standby && !waking) {
       waking = true;
@@ -332,7 +333,7 @@ export async function computerBackSoon(
       until = Date.now() + (options.wakeWaitMs ?? COMPUTER_WAKE_WAIT_MS);
       void machines?.wake?.(machineId, options.why ?? "run").catch(() => {});
     }
-    const justGone = status ? Date.now() < reconnectEnds(status) : false;
+    const justGone = status === undefined || (status !== null && Date.now() < reconnectEnds(status));
     if (!waking && (options.justGone === false || !justGone)) return false;
     if (Date.now() >= until) return false;
     const every = waking && Date.now() - wokeAt < WAKING_FAST_MS ? WAKING_LOOK_MS : 1_000;
@@ -401,8 +402,9 @@ export async function callCommandThroughDrops(
         until = Date.now() + waitMs;
       }
       if (!dropped) throw error;
-      const status = await hub.status(machineId).catch(() => null);
-      if ((status?.protocol ?? 0) < HELD_EXEC_PROTOCOL) throw dropped;
+      // Not known now (its read failed): waited for all the same, since an older runner is never sent a `reattach`.
+      const status = await hub.status(machineId).catch(() => undefined);
+      if (status !== undefined && (status?.protocol ?? 0) < HELD_EXEC_PROTOCOL) throw dropped;
       if (!canceled()) {
         if (!(error instanceof MachineOfflineError)) {
           // Any other answer is the command's own.
@@ -1760,7 +1762,8 @@ export function createMachineHub(deps: MachineHubDeps) {
         continue;
       }
       // Its computer's socket is here and nothing here serves it: the process that did died before it said so.
-      if (row?.status === "running" && !served && local.has(asked.on)) return null;
+      // Asked before the read and after it: the row is marked just after `running` holds it, and gone from there last.
+      if (row?.status === "running" && !served && !running.has(asked.id) && local.has(asked.on)) return null;
       if (row?.status !== "done") {
         if (Date.now() > asked.at.getTime() + requestTimeoutMs(request) + 10_000) return null;
         continue;

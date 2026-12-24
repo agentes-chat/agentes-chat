@@ -8,6 +8,7 @@ import {
   listenResumedTopic,
   MACHINE_PROTOCOL_VERSION,
   type MachineRequest,
+  machineRpcTopic,
   orgTopic,
   type PubSub,
   RUNNER_STOPPED_CLOSE,
@@ -3280,6 +3281,42 @@ describe("a command whose computer dropped mid-way (HELD_EXEC_PROTOCOL)", () => 
     expect(c.asks.map((a) => a.reattach)).toEqual([undefined, true]);
   }, 15_000);
 
+  test("the process with the socket dies without a word: the computer, back on another, is asked for the command and never told to stop it", async () => {
+    let dead = false;
+    const c = await computer();
+    const wire: PubSub = {
+      publish: async (topic, event) => (dead ? undefined : f.pubsub.publish(topic, event)),
+      subscribe: (topic, handler) => f.pubsub.subscribe(topic, (event) => (dead ? undefined : handler(event))),
+    };
+    const db = new Proxy(f.db, {
+      get(target, prop) {
+        if (dead) throw new Error("this process is dead");
+        const value = Reflect.get(target, prop, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const socket = createMachineHub({ db, pubsub: wire, replicaId: "socket", rpcPollMs: 10 });
+    const options = { db: f.db, pubsub: f.pubsub, rpcPollMs: 10, rpcLivenessMs: 50 };
+    const worker = createMachineHub({ ...options, replicaId: "worker" });
+    const next = createMachineHub({ ...options, replicaId: "next" });
+    hubs.push(worker, next);
+    const stops: unknown[] = [];
+    f.pubsub.subscribe(machineRpcTopic("socket"), (event) => {
+      if (event.type === "machine.rpc.cancel") stops.push(event);
+    });
+    await c.link(socket);
+    const run = createMachineSandboxProvider(worker, { id: f.agent.id, handle: "dev" }).exec(c.id, {
+      command: "make release",
+      timeoutSeconds: 60,
+    });
+    await c.asked(1);
+    dead = true;
+    await c.link(next);
+    expect(await run).toMatchObject({ exitCode: 0, stdout: "released 1.2\n" });
+    expect(c.asks.map((a) => a.reattach)).toEqual([undefined, true]);
+    expect(stops).toEqual([]);
+  }, 15_000);
+
   test("a status read just before the drop still says online: the ask that finds it away is made again, and isn't a drop", async () => {
     const asks: (true | "stop" | undefined)[] = [];
     const errors = [
@@ -3326,6 +3363,29 @@ describe("a command whose computer dropped mid-way (HELD_EXEC_PROTOCOL)", () => 
     );
     await until(() => asks.length === 4, "the stop, heard");
     expect(asks).toEqual([undefined, "stop", "stop", "stop"]);
+  }, 15_000);
+
+  test("its status can't be read as it drops: waited for and taken over all the same", async () => {
+    const c = await computer();
+    const first = await c.link();
+    let failing = false;
+    const status: MachineHub["status"] = async (...args) => {
+      if (failing) throw new Error("the database is restarting");
+      return c.hub.status(...args);
+    };
+    const call: MachineHub["call"] = (...args) =>
+      c.hub.call(...args).finally(() => void setTimeout(() => (failing = false), 50));
+    const run = createMachineSandboxProvider({ ...c.hub, status, call }, { id: f.agent.id, handle: "dev" }).exec(c.id, {
+      command: "make release",
+      timeoutSeconds: 60,
+    });
+    await c.asked(1);
+    failing = true;
+    await first.disconnect();
+    await Bun.sleep(100);
+    await c.link();
+    expect(await run).toMatchObject({ exitCode: 0, stdout: "released 1.2\n" });
+    expect(c.asks.map((a) => a.reattach)).toEqual([undefined, true]);
   }, 15_000);
 
   test("an older runner: a drop ends it at once in the same words, and no `reattach` ever reaches it", async () => {

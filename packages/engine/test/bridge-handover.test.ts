@@ -767,6 +767,8 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
     const third = await second.dial();
     await run_code(third);
     await until(() => asks(third).length === 1, "the command taken over again");
+    // Past what it looks for a newer ask after the drop: it waits for the one this link serves.
+    await Bun.sleep(7_000);
     expect(third.answers("call-1")).toEqual([]);
     await third.frame({
       type: "result",
@@ -775,7 +777,7 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
       data: { exitCode: 0, stdout: "released 1.2", stderr: "", timedOut: false },
     });
     expect(await third.answer("call-1")).toMatchObject({ ok: true, text: expect.stringContaining("released 1.2") });
-  }, 15_000);
+  }, 25_000);
 
   test("both processes killed with a command running: its copy is cut off, not kept waiting for a row nobody serves", async () => {
     const { life, run_code, restarted, runner } = await leftRunning({ timeout_seconds: 3600 });
