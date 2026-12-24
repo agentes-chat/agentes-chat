@@ -617,7 +617,7 @@ html:not([data-pointer]) .rq__more:focus-visible {
 .rq__origin {
   margin: 0;
   font-size: var(--text-sm);
-  color: var(--faint);
+  color: var(--muted);
 }
 /* What is filled in stands on the buttons' edges, 8 from the card's, with their corners. */
 .rq__field {

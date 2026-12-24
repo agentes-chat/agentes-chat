@@ -49,11 +49,11 @@ import {
 import { errorText } from "@agenteschat/client/lib/errors";
 import { daysBetween, firstName, formatTime, nextLabel, whenAt } from "@agenteschat/client/lib/format";
 import { messagePath } from "@agenteschat/client/lib/message-links";
-import { sentText, visibleText } from "@agenteschat/client/lib/text";
+import { around, sentText, visibleText } from "@agenteschat/client/lib/text";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { Button, cx, Icon, type IconName } from "@agenteschat/ui";
 import type { TFunction } from "i18next";
-import { type ReactNode, useRef, useState } from "react";
+import { Fragment, type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppLink } from "@/chat/AppLink";
 import { AheadLine, ApprovalGroupMore, ApprovalMore, CancelAhead } from "@/components/ApprovalItem";
@@ -169,6 +169,21 @@ export function MayHoldInside({ approval, className }: { approval: Approval; cla
   );
 }
 
+/** A card's title. An email's wraps between its parts: what is done, the address it goes to, the words after it. */
+function titleLine(approval: Approval, title: string): ReactNode {
+  const to = approval.email?.to[0] ?? "";
+  const cut = around(title, to);
+  if (!cut) return title;
+  return [cut[0], to, cut[1]].map((part, i) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one title, in its order
+    <Fragment key={i}>
+      {/^\s/.test(part) && " "}
+      {part.trim() && <span className="email-letter__part">{part.trim()}</span>}
+      {/\S\s+$/.test(part) && " "}
+    </Fragment>
+  ));
+}
+
 /** The text a request will write, as the conversation draws it, under what it is ("New description"). */
 export function ApprovalChange({ change }: { change: NonNullable<ReturnType<typeof approvalChange>> }) {
   const { t } = useTranslation();
@@ -242,6 +257,7 @@ export function ApprovalAsk({
   if (!pending && origin) return null;
   if (!pending) return <ApprovalDecided approval={approval} agent={agent} members={members} summary={summary} />;
   const item = { kind: "approval" as const, id: approval.id };
+  const title = titleLine(approval, glance.title);
   // Why only its asker decides waits in the details and on "Pedir para mim"'s tip, never on the card's face.
   const askerOnly = askForMe ? t("approval.askerOnly", { name: waits }) : null;
   const details = (
@@ -262,10 +278,10 @@ export function ApprovalAsk({
       heading={{
         title: origin ? (
           <DetailsLink className="wait-review__open" item={item} aria-haspopup="dialog">
-            {glance.title}
+            {title}
           </DetailsLink>
         ) : (
-          glance.title
+          title
         ),
         where: glance.card.card ?? undefined,
         mark: glance.card.marked ? <ConnectorMark approval={approval} /> : undefined,
@@ -437,7 +453,7 @@ function ApprovalDecided({
       label={t(decidedLabel(approval.status))}
       mine={approval.canDecide}
       heading={{
-        title: glance.title,
+        title: titleLine(approval, glance.title),
         where: glance.card.card ?? undefined,
         mark: glance.card.marked ? <ConnectorMark approval={approval} /> : undefined,
       }}
