@@ -206,11 +206,11 @@ describe("its email", () => {
 
   test("empty, and each filter and search with nothing", async () => {
     await open();
-    expect(words()).toContain(`Anyone can write to Ada at ${ADDRESS}.`);
+    expect(words()).toContain("Anyone can write to Ada at this address.");
     await open((mail) => {
       adaOf(mail).writers = "team";
     });
-    expect(words()).toContain(`People in Acme can write to Ada at ${ADDRESS}.`);
+    expect(words()).toContain("People in Acme can write to Ada at this address.");
     await open((mail) => {
       adaOf(mail).writers = "list";
     });
@@ -275,7 +275,8 @@ describe("its email", () => {
     await press(/^Waiting/);
     expect(words()).toContain("Ada can't answer people outside the team");
     expect(pressable(/^Waiting.*1/)).not.toBeNull();
-    expect(words()).toContain("Quote for 40 desk chairs");
+    // One filter's rows are never shown as another's.
+    expect(words()).not.toContain("Quote for 40 desk chairs");
   });
 
   test("an empty filter says nothing of the next one while that loads", async () => {
@@ -503,7 +504,7 @@ describe("a conversation", () => {
     expect(words()).toContain("Ada is waiting for an approval to go on.");
     expect(pressable("See the request")).toBeNull();
     await inList({ state: "waiting", mine: true });
-    expect(words()).toContain("Ada needs your answer to go on.");
+    expect(words()).toContain("Ada needs your approval to go on");
     await press("See the request");
     expect(phone.opened.at(-1)).toEqual({ pathname: "/activity", params: { filter: "waiting" } });
     await inList({ state: "not_answered", reason: "run_failed" });
@@ -524,7 +525,7 @@ describe("a conversation", () => {
         });
       }),
     });
-    expect(words()).toContain("Ada needs your answer to go on.");
+    expect(words()).toContain("Ada needs your approval to go on");
     expect(pressable("See the request")).not.toBeNull();
   });
 

@@ -76,7 +76,7 @@ html:not([data-pointer]) :is(.agp-mail__address, .agp-mail__who, .agp-mail__asks
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.agp-mail__note .ac-link {
+.agp-mail__notedo {
   margin-inline-start: var(--space-2);
 }
 .agp-mail__note p {

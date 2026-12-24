@@ -429,12 +429,18 @@ function EmailNote({
       <div>
         {children}
         {why && (
-          <Button variant="link" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+          <Button
+            variant="link"
+            className="agp-mail__notedo"
+            aria-expanded={open}
+            aria-controls={id}
+            onClick={() => setOpen(!open)}
+          >
             {t("agentEmail.notice.why")}
           </Button>
         )}
         {action && (
-          <Button variant="link" loading={action.loading} onClick={action.run}>
+          <Button variant="link" className="agp-mail__notedo" loading={action.loading} onClick={action.run}>
             {action.label}
           </Button>
         )}
