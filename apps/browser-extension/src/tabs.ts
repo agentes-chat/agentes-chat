@@ -20,7 +20,7 @@ import {
 } from "@agenteschat/adapters/browser-device";
 import { control } from "@agenteschat/adapters/browser-script";
 import { pageFace } from "./face";
-import type { Coming, PageResult, PageTask } from "./page";
+import type { Behind, Coming, PageResult, PageTask } from "./page";
 import {
   allowedSite,
   currentTab,
@@ -173,6 +173,9 @@ const TURN_MS = 20_000;
 /** An agent is at its steps for this long after one, with others behind it, or while more may still come. */
 const GOES_ON_MS = { behind: 900, open: 1_200 };
 const LOOKING = new Set<string>(["read", "scroll", "screenshot"]);
+/** The page may do as many of these in one visit: more than it gets through before it answers. */
+const SETTING = new Set<string>(["click", "set"]);
+const ROW_MOST = 24;
 const WAIT_MS = 15_000;
 const SHARED_WAIT_MS = 5_000;
 /** The page may still be answering what its agent did this recently. */
@@ -181,6 +184,9 @@ const ANSWERS_MS = 1_200;
 const SETTLES_MS = 2_500;
 /** An agent that acted here this recently is still at work here. */
 const RECENT_MS = 30_000;
+
+/** The control what was done says it was done to. */
+const nameIn = (did: string) => /“(.*?)”/s.exec(did)?.[1];
 
 type News = { by: string; name: string; text: string };
 const NEWS_MOST = 600;
@@ -193,6 +199,7 @@ const newsLines = (news: News[]) =>
     return `- ${all[0]?.name}: ${from > 0 ? "… " : ""}${from < 0 ? `… ${did.at(-1)?.slice(-NEWS_MOST)}` : did.slice(from).join(" ")}`;
   });
 
+type Did = NonNullable<Injected["also"]>[number];
 /** A plan under way, or one whose turn comes after its agent's last. */
 interface Work {
   agentId: string;
@@ -202,6 +209,8 @@ interface Work {
   handle?: string;
   /** Its waits for the colleagues, by their place among the steps: the how manieth of its turn each is. */
   nth: Map<number, number>;
+  /** What came of the steps the page did in the same visit as the one before them, by their place. */
+  passed: Map<number, Did>;
 }
 /** An agent's turn, over all the plans of it. */
 interface Turn {
@@ -464,7 +473,7 @@ export class Tabs {
     let capture = false;
     const turn = this.turn(run);
     const { feed = new PlanFeed() } = context;
-    const work: Work = { agentId, feed, at: -1, nth: new Map() };
+    const work: Work = { agentId, feed, at: -1, nth: new Map(), passed: new Map() };
     /** Asked once for each: the agent may be answered at a wait its hands have yet to come to. */
     const waits = new Map<number, Promise<string>>();
     const wait = (at: number) => {
@@ -679,12 +688,17 @@ export class Tabs {
     { offer, agent, approve, begin, active, step, find }: Context,
     one: PlanStep,
     current: string | undefined,
-    { index, resume, after, coming, behind, open, row }: StepPlace,
+    { index, resume, coming, open, row }: StepPlace,
     { work, turn, wait }: { work: Work; turn: Turn; wait: (at: number) => Promise<string> },
   ): Promise<StepResult> {
     const { agentId, expiresAt } = offer;
     const plan = offer.command.action === "plan";
     if (!active()) throw stopped();
+    const passed = work.passed.get(index);
+    if (passed) {
+      step?.(one.action, current, one.on)?.("done", nameIn(passed.text));
+      return { answer: success(passed.text), tab: current, stuck: passed.stuck };
+    }
     if (one.team) {
       const at = this.grants.get(current ?? "") ?? this.last(agentId);
       const seen =
@@ -787,18 +801,33 @@ export class Tabs {
         return done("Said.", words);
       }
       if ("ref" in command) {
-        // Its words and a wait for its colleagues need nothing of the page to stay as it is for it.
-        const left = work.feed.steps.slice(index + 1).filter(({ team, action }) => !team && action !== "say");
+        const { steps } = work.feed;
+        /** What a step of the plan has behind it, as far as that is here. */
+        const stands = (at: number) => {
+          // Its words and a wait for its colleagues need nothing of the page to stay as it is for it.
+          const left = steps.slice(at + 1).filter(({ team, action }) => !team && action !== "say");
+          return {
+            after: steps[at + 1]?.on ?? (open && !steps[at + 1] ? undefined : ""),
+            behind: Math.max(0, steps.length - at - 1),
+            rest: left.length ? GOES_ON_MS.behind : open ? GOES_ON_MS.open : 0,
+            looks: !open && left.every(({ action }) => LOOKING.has(action)),
+          };
+        };
+        /** Those right behind it that set something in this tab. */
+        const next: Behind[] = [];
+        for (const [i, row] of steps.slice(index + 1, index + 1 + ROW_MOST).entries()) {
+          const does = SETTING.has(command.action) && SETTING.has(row.action) && !row.risk && stepCommand(row, tab);
+          if (!does || !("ref" in does.command) || does.command.action === "say" || does.command.tab !== tab) break;
+          next.push({ command: does.command, on: does.on, among: row.in, ...stands(index + 1 + i) });
+        }
         const task: Extract<PageTask, { kind: "do" }> = {
           kind: "do",
           command,
           on,
           among: one.in,
           step: crypto.randomUUID().slice(0, 8),
-          after: after ?? (open && !behind ? undefined : ""),
-          behind,
-          rest: left.length ? GOES_ON_MS.behind : open ? GOES_ON_MS.open : 0,
-          looks: !open && left.every(({ action }) => LOOKING.has(action)),
+          ...stands(index),
+          ...(next.length ? { next } : {}),
           dry: !plan,
           once: row === "absent",
           plan: offer.id,
@@ -876,9 +905,12 @@ export class Tabs {
         }
         if (!active()) throw stopped();
         if (looks) return done(did.text, on);
-        if (did.already) grant.acted = Date.now();
-        else this.log(grant, did.text);
-        return done(`${meant}${did.text}`, /“(.*?)”/s.exec(did.text)?.[1]);
+        for (const [i, one] of [did, ...(did.also ?? [])].entries()) {
+          if (i) work.passed.set(index + i, one);
+          if (one.already || one.stuck) grant.acted = Date.now();
+          else this.log(grant, one.text);
+        }
+        return { ...done(`${meant}${did.text}`, nameIn(did.text)), stuck: did.stuck };
       }
       if (!plan) await goAhead();
       if (command.action === "wait") {

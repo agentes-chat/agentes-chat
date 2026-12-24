@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
-import type { BrowserCommand } from "@agenteschat/adapters/browser-device";
+import { type BrowserOffer, PlanFeed } from "@agenteschat/adapters/browser-device";
+import type { PageTask } from "../src/page";
 import type { TabIndicators } from "../src/tab-indicators";
 import { Tabs } from "../src/tabs";
 
@@ -9,7 +10,7 @@ const page = "https://shop.example.com/orders";
 type FakeTab = { id: number; windowId: number; active: boolean; status: string; url: string; incognito: boolean };
 
 /** Records every call that could take the front from the person: activating a tab or focusing a window. */
-function fakeChrome(tab: FakeTab) {
+function fakeChrome(tab: FakeTab, onPage: (task: PageTask) => object = () => ({ text: "Orders" })) {
   const tabs = new Map([[tab.id, tab]]);
   const fronted: unknown[] = [];
   const created: chrome.tabs.CreateProperties[] = [];
@@ -30,10 +31,15 @@ function fakeChrome(tab: FakeTab) {
     },
     windows: { update: async (...args: unknown[]) => fronted.push(["window", ...args]) },
     scripting: {
-      executeScript: async ({ target }: { target: { tabId: number } }) => [
-        { frameId: 0, documentId: `doc-${target.tabId}`, result: { ok: true, text: "Orders" } },
+      executeScript: async ({ target, args }: { target: { tabId: number }; args?: [PageTask] }) => [
+        {
+          frameId: 0,
+          documentId: `doc-${target.tabId}`,
+          result: { ok: true, ...(args ? onPage(args[0]) : { text: "Orders" }) },
+        },
       ],
     },
+    storage: { local: { get: async () => ({}), set: async () => {} } },
     permissions: { contains: async () => true },
     i18n: { getMessage: () => "Take over" },
   };
@@ -50,7 +56,7 @@ afterEach(() => {
 });
 
 const indicators = { show: async () => {}, clear: async () => {} } as unknown as TabIndicators;
-async function run(tabs: Tabs, command: BrowserCommand) {
+async function run(tabs: Tabs, command: BrowserOffer["command"], feed?: PlanFeed) {
   return tabs.run({
     offer: {
       id: "call-1",
@@ -64,6 +70,7 @@ async function run(tabs: Tabs, command: BrowserCommand) {
     approve: async () => false,
     begin: async () => ({ domains: null }),
     active: () => true,
+    feed,
   });
 }
 
@@ -107,4 +114,30 @@ test("the agent opens a site in a background tab", async () => {
   expect(outcome.answer.ok).toBe(true);
   expect(created).toEqual([{ url: "https://shop.example.com/new", active: false }]);
   expect(fronted).toEqual([]);
+});
+
+test("a row of steps takes the page one visit for as many as it gets done, and each is answered once", async () => {
+  const visits: string[] = [];
+  /** Two behind the first are as many as this page does in a visit, and one of them has no effect. */
+  const onPage = (task: PageTask) => {
+    if (task.kind !== "do") return { text: "" };
+    const next = task.next ?? [];
+    visits.push([task.on, ...next.map(({ on }) => on)].join());
+    const also = next.slice(0, 2).map(({ on }) => {
+      return on === "A3"
+        ? { text: `Clicked “${on}” twice, and it stays off.`, stuck: true }
+        : { text: `Clicked “${on}”.` };
+    });
+    return { text: `Clicked “${task.on}”.`, also };
+  };
+  fakeChrome({ id: 1, windowId: 9, active: true, status: "complete", url: page, incognito: false }, onPage);
+  const tabs = new Tabs(server, indicators, () => {});
+  await tabs.share(1, "https://shop.example.com", [agent], () => true);
+  const steps = ["A1", "A2", "A3", "A4", "Send", "A5"].map((on) => {
+    return { action: "click" as const, on, ...(on === "Send" ? { risk: "disclosure" as const } : {}) };
+  });
+  const { answer } = await run(tabs, { action: "plan", steps }, new PlanFeed(steps));
+  // What a person may have to decide on is never done behind another step.
+  expect(visits).toEqual(["A1,A2,A3,A4", "A4", "Send,A5"]);
+  expect(answer.text).toStartWith("Clicked “A3” twice, and it stays off.\nClicked “A{1,2,4}”, “Send”, “A5”.");
 });

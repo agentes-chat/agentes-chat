@@ -485,6 +485,19 @@ try {
   const lit =
     "[...document.querySelectorAll('.step[aria-pressed=true]')].map((s) => s.ariaLabel.split(' ').at(-1)).join()";
   assert.equal(await page.evaluate(lit), "5,9,20,21,22,23");
+  // On a cell that a long note covers, the first click only cuts the note short. Another never takes one.
+  await page.evaluate(
+    `document.body.insertAdjacentHTML("beforeend", '<label><input type="checkbox" checked> Avisar</label><div id="roll"></div>');
+     const roll = document.querySelector("#roll"); let long = true;
+     for (let n = 1; n < 9; n++) { const cell = document.createElement("button"); roll.append(cell);
+       cell.ariaLabel = "Nota, tempo " + n; cell.ariaPressed = "false";
+       cell.onclick = () => { if (n === 3 && long) long = false; else if (n !== 6) cell.ariaPressed = String(cell.ariaPressed !== "true") } }`,
+  );
+  const covered = await ask(3, "click Nota, tempo {1-8}\nset Avisar = off");
+  const notes = "[...document.querySelectorAll('#roll [aria-pressed=true]')].map((s) => s.ariaLabel.at(-1)).join()";
+  assert.equal(await page.evaluate(notes), "1,2,3,4,5,7,8");
+  assert.equal(await page.evaluate("document.querySelector('[type=checkbox]').checked"), false);
+  assert(!covered.isError && covered.content.includes("“Nota, tempo 6” twice, and it stays off"), covered.content);
   console.log("AN EDITOR WITH ONE SELECTION: ok");
   const leave = await ask(0, `go ${new URL(url).origin}/outro`);
   assert(leave.isError && leave.content.includes("is working in this tab"), leave.content);

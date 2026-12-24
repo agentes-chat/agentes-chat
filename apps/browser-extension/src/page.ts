@@ -68,7 +68,14 @@ type Act = {
   plan?: string;
   held?: string;
   reviewed?: Reviewed;
+  /** Those right behind it, for the same visit. */
+  next?: Behind[];
+  /** It is one of those: only what does no more than set what it is, and what can be done now. */
+  follows?: boolean;
+  /** How the switch stood when a click left it so: once more, unless it has turned since. */
+  stood?: boolean;
 };
+export type Behind = Pick<Act, "command" | "on" | "among" | "after" | "behind" | "rest" | "looks">;
 /** A step still to come, by what names its control. */
 export type Coming = { action: BrowserAction; on?: string; among?: string; ref?: string; text?: string };
 /** An agent that comes to the page. `from`: the first number free for a control's handle. */
@@ -120,6 +127,10 @@ export type PageResult =
       asks?: boolean;
       /** Nothing had to be done: it is so already. */
       already?: boolean;
+      /** It was clicked and stays as it was. */
+      stuck?: boolean;
+      /** What came of the steps behind it that were done in the same visit, from the first on. */
+      also?: Pick<Good, "text" | "already" | "stuck">[];
       /** The first number free for a new ref. */
       next?: number;
       /** What clicks on this page turned out to open, since this was last told. */
@@ -136,6 +147,10 @@ export type PageResult =
   | { ok: false; text: string; unnamed?: boolean };
 
 type Found = { ref: string; entry: Entry };
+/** A switch as it stood before a click on it, and what it is alike to. */
+type Clicked = { entry: Entry; stood: boolean; like: string };
+/** A step that was done. `clicked`: the switch that hasn't turned yet. */
+type Done = { task: Act; result: Good; clicked?: Clicked };
 type Seen = { href: string; controls: Map<string, string>; text: string[] };
 /** The step an agent is at, for as long as it takes. */
 type Step = {
@@ -144,6 +159,11 @@ type Step = {
   /** What was clicked to get to its control, and when: what another agent turned off, or what holds it. */
   tried: Map<HTMLElement, number>;
   found?: Found;
+  /** The control of its name, as its visit found it for all its steps at once. */
+  known?: HTMLElement;
+  /** All it does is set what it is. */
+  sets?: boolean;
+  clicked?: Clicked;
   /** The list it opened to choose in, by its name. */
   list?: string;
   /** It closed a menu that covered the page. */
@@ -193,6 +213,8 @@ type PageState = {
   /** When something last changed that doesn't change by itself all the time, as a playhead or a clock does. */
   moved: number;
   stage: Stage<HTMLElement>;
+  /** Switches alike to these turn as they are clicked. */
+  turns: Set<string>;
   /** The last click on each control, by its name: a page may draw it again. */
   clicks: Map<string, { el: HTMLElement; seat: Seat; at: number }>;
   /** The last click the page may answer, with the menus and the controls there were before it. */
@@ -209,6 +231,8 @@ type PageState = {
   scrolled?: { seat: Seat; at: number };
   /** Ends the time the cursors are out of sight for a picture. */
   veiled?: number;
+  /** When the page last began to give way to another. */
+  leaves: number;
   /** The look at the page a step is being weighed with: what the stage asks meanwhile is seen in it too. */
   look?: Look;
   dispose: () => void;
@@ -294,6 +318,9 @@ function sharedPage(takeOver: string): PageState {
     else if (records.some((record) => (own.get(sortOf(record)) ?? 0) < OFTEN)) state.moved = now;
   });
   const moved = () => state.moves++;
+  const leaves = () => {
+    state.leaves = performance.now();
+  };
   const telling = new MutationObserver((records) => {
     const drawn = (nodes: NodeList) => Array.from(nodes).some((node) => node instanceof Element);
     if (records.some((r) => r.type === "attributes" || drawn(r.addedNodes) || drawn(r.removedNodes))) moved();
@@ -301,6 +328,7 @@ function sharedPage(takeOver: string): PageState {
   const dispose = () => {
     if (world.agentesTab === state) delete world.agentesTab;
     window.removeEventListener("pagehide", dispose);
+    window.removeEventListener("beforeunload", leaves);
     for (const event of ["input", "change"]) document.removeEventListener(event, moved, true);
     observer.disconnect();
     telling.disconnect();
@@ -317,6 +345,7 @@ function sharedPage(takeOver: string): PageState {
     moves: 0,
     did: { at: performance.now(), busy: 0, typed: false },
     moved: 0,
+    leaves: 0,
     stage: new Stage<HTMLElement>({
       isOn,
       shows: (el) => el.isConnected && rendered(el),
@@ -328,6 +357,7 @@ function sharedPage(takeOver: string): PageState {
       },
       again: mayBe,
     }),
+    turns: new Set(),
     clicks: new Map(),
     inside: new Map(),
     closed: new Map(),
@@ -347,6 +377,7 @@ function sharedPage(takeOver: string): PageState {
   for (const event of ["input", "change"]) document.addEventListener(event, moved, true);
   // A document restored from the back/forward cache must not retain its previous indicator or controls.
   window.addEventListener("pagehide", dispose, { once: true });
+  window.addEventListener("beforeunload", leaves);
   world.agentesTab = state;
   return state;
 }
@@ -440,7 +471,7 @@ async function answer(task: PageTask): Promise<PageResult> {
       return success("", { reads });
     }
     case "do":
-      return act(state, seat, task);
+      return visit(state, seat, task);
   }
 }
 
@@ -1003,9 +1034,82 @@ const DRAWS_MS = 250;
 const BACK_MS = 800;
 const none: ReadonlySet<HTMLElement> = new Set();
 
+/** How long one visit goes on. At its end the worker hears of what was done, and a stop of the person's is heeded. */
+const ROW_MS = 400;
+/** Fewer than this are as soon looked for one by one. */
+const ROW = 3;
+/**
+ * A step, and those right behind it for as long as each only sets what it is, as down a row of a drum machine: the way
+ * from the worker to the page and back takes longer than such a step. The rest is the worker's.
+ */
+async function visit(state: PageState, seat: Seat, task: Act): Promise<PageResult> {
+  const from = performance.now();
+  const stays = () => world.agentesTab === state && [...state.seats.values()].includes(seat) && state.leaves < from;
+  const { next = [], plan, hold } = task;
+  const did: Done[] = [];
+  const one = async (task: Act, known?: HTMLElement) => {
+    const result = await act(state, seat, task, known);
+    const { clicked, sets } = seat.step ?? {};
+    if (!result.ok || result.missing || result.waiting || result.needs || result.asks) return { result };
+    const turns = clicked && turned(clicked);
+    if (turns) state.turns.add(clicked.like);
+    // One that turned at once is past doubt, whatever a click on another does to it.
+    did.push({ task, result, ...(turns ? {} : { clicked }) });
+    return { result, goesOn: !!sets && stays() && performance.now() - from < ROW_MS };
+  };
+  let { result, goesOn } = await one(task);
+  if (!did.length) return result;
+  const known = goesOn && next.length >= ROW ? calledJust(next) : [];
+  for (const [i, behind] of next.entries()) {
+    if (!goesOn) break;
+    const step = `${task.step}-${i}`;
+    ({ result, goesOn } = await one({ kind: "do", plan, hold, ...behind, step, follows: true }, known[i]));
+  }
+  const results: Good[] = [];
+  for (const step of did) results.push(stays() ? await again(state, seat, step) : step.result);
+  const [first = success(""), ...also] = results;
+  const { next: free, busy } = also.at(-1) ?? first;
+  return { ...first, next: free, busy, also };
+}
+/** Whether a click turned it, as far as it can be found again. */
+function turned({ entry, stood }: Clicked) {
+  const el = drawnAgain(look(), entry);
+  return !el || isSet(el) !== stood;
+}
+/** One that turns later than others like it has this long. */
+const TURNS_MS = 60;
+/**
+ * A click may do something else first: on a cell that a long note covers it cuts the note short, and only the next one
+ * puts one there. Whoever sees a switch stay as it was clicks again, and so does this, where others like it turn at once.
+ */
+async function again(state: PageState, seat: Seat, { task, result, clicked }: Done): Promise<Good> {
+  if (!clicked || !state.turns.has(clicked.like)) return result;
+  const turns = async () => {
+    const end = performance.now() + TURNS_MS;
+    while (!turned(clicked) && performance.now() < end) await pause(8);
+    return turned(clicked);
+  };
+  if (await turns()) return result;
+  const { next, held, reviewed, ...same } = task;
+  await act(state, seat, { ...same, step: `${task.step}-again`, stood: clicked.stood });
+  if (await turns()) return result;
+  const stays = clicked.stood ? "on" : "off";
+  return { ...result, text: `Clicked ${say(clicked.entry.label)} twice, and it stays ${stays}.`, stuck: true };
+}
+/** For each of these steps the one control called just that, all found in one look. */
+function calledJust(steps: Behind[]) {
+  const page = look();
+  return steps.map(({ command, on, among }) => {
+    const [el, more] = on && !among ? named(page, command.action, on) : [];
+    return el && !more && on && isNamed(page, el, on) ? el : undefined;
+  });
+}
+
+/** Drawn again, it stands where the other one stood. */
+const SPOT = 4;
 /** One step: the cursor goes there, and what it does happens as it lands, on the page as it is then. */
-async function act(state: PageState, seat: Seat, task: Act): Promise<PageResult> {
-  if (seat.step?.id !== task.step) seat.step = { id: task.step, from: performance.now(), tried: new Map() };
+async function act(state: PageState, seat: Seat, task: Act, known?: HTMLElement): Promise<PageResult> {
+  if (seat.step?.id !== task.step) seat.step = { id: task.step, from: performance.now(), tried: new Map(), known };
   const { step, ahead } = seat;
   if (task.plan !== seat.plan) {
     if (ahead) sees(state, seat, ahead.at, ahead.page);
@@ -1013,8 +1117,9 @@ async function act(state: PageState, seat: Seat, task: Act): Promise<PageResult>
   }
   const attempt = async () => {
     const aimed = aim(state, seat, step, task);
-    if (!("act" in aimed)) return aimed;
+    if (!("act" in aimed)) return task.follows && aimed.ok && aimed.missing ? success("", { asks: true }) : aimed;
     reveal(state, seat, aimed.el);
+    const { left, top } = aimed.el.getBoundingClientRect();
     seat.sets = aimed.sets;
     const there = await seat.cursor.travel(aimed.el, aimed.gesture, task.behind);
     seat.sets = undefined;
@@ -1022,7 +1127,10 @@ async function act(state: PageState, seat: Seat, task: Act): Promise<PageResult>
     if (world.agentesTab !== state || seat.step !== step) return stale();
     // Everything again: others acted on the page while it was on its way.
     const still = aim(state, seat, step, task, true);
-    return !("act" in still) ? still : still.el === aimed.el ? still.act() : waiting();
+    if (!("act" in still)) return still;
+    const now = still.el.getBoundingClientRect();
+    const stands = still.el === aimed.el || Math.hypot(now.left - left, now.top - top) < SPOT;
+    return stands ? still.act() : waiting();
   };
   return patiently(state, seat, attempt, task.once || document.hidden);
 }
@@ -1116,7 +1224,9 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
     return success(`Scrolled to ${say(page.label(el))}.`, { next: seat.next });
   }
   const piece = pieceOf(page, el);
-  if (task.hold && !onlySets(state, page, command, el)) return waiting();
+  if (task.hold || task.follows || task.next) step.sets = onlySets(state, page, command, el);
+  if (task.follows && !step.sets) return success("", { asks: true });
+  if (task.hold && !step.sets) return waiting();
   const name = page.label(control);
   // Of several of one name, which one it was.
   const which = `${say(name)}${control === el && entry.place?.by ? ` by ${say(entry.place.by)}` : ""}`;
@@ -1132,6 +1242,7 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
   /** Why there is nothing to do. Null: only the next step tells. */
   const already = () => {
     if (step.list) return;
+    if (task.stood !== undefined && isSet(el) !== task.stood) return `${which} turned.`;
     if (text !== undefined) return holdsJust(el, text) ? `${which} is ${clean(text).slice(0, 80)} already.` : undefined;
     if (command.action === "set") {
       const on = turnsOn(command.text);
@@ -1193,6 +1304,8 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
     if ([...state.seats.values()].some((s) => s !== seat && same(s))) return waiting();
   }
   const click = (text: string, count = 1) => {
+    if (count === 1 && takes(el) === "switch")
+      step.clicked = { entry, stood: isSet(el), like: piece.shape ?? piece.family };
     clickOn(state, seat, page, el, count);
     return done(text);
   };
@@ -1376,6 +1489,7 @@ function locate(
       ? seat.held
       : reject("The page changed since the person's answer. Read it and go on.");
   if (again && step.found && page.usable(step.found.entry.element)) return step.found;
+  if (on && step.known && page.usable(step.known) && isNamed(page, step.known, on)) return own(step.known);
   if (!on) {
     const entry = seat.refs.get(command.ref);
     if (!entry) return replaced();
