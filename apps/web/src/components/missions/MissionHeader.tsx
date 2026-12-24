@@ -34,9 +34,9 @@ import { MissionSettingsDialog } from "./MissionSettings";
 /**
  * A mission's thread: the thread header IS the mission header (ADR 0029 §13), one title and one line under it: where it
  * stands (what is wrong, what waits, what runs, else its state: one of them), how much of the plan is done and where it
- * came from. Behind its ⓘ: why the project couldn't be prepared, then who programs, the branch and how long. At the end
- * what waits for the reader, Arquivos and ⋯, with everything else. It is the column's header, above the messages: it
- * never covers them.
+ * came from. Its tip has who programs, the branch and how long; when the project couldn't be prepared, an ⓘ says why. At
+ * the end what waits for the reader, Arquivos and ⋯, with everything else. It is the column's header, above the
+ * messages: it never covers them.
  */
 export function MissionThreadHeader({ thread, mission: m }: { thread: ThreadInfo; mission: Mission }) {
   const { t } = useTranslation();
@@ -95,7 +95,8 @@ export function MissionThreadHeader({ thread, mission: m }: { thread: ThreadInfo
     m.branch && [m.branch, m.baseBranch && t("missions.header.base", { base: m.baseBranch })].filter(Boolean).join(" "),
     open && missionSince(t, (Date.now() - Date.parse(m.startedAt ?? m.createdAt)) / 1000),
   ];
-  const about = [setupFailed ? lastLines(m.worktreeError) : "", facts.filter(Boolean).join(" · ")].filter(Boolean);
+  const about = facts.filter(Boolean).join(" · ");
+  const why = setupFailed && lastLines(m.worktreeError);
   const back = () =>
     void navigate({ to: "/org/$orgId/c/$channelId", params: { orgId: org.id, channelId: thread.channelId } });
   return (
@@ -119,20 +120,17 @@ export function MissionThreadHeader({ thread, mission: m }: { thread: ThreadInfo
         <div className="mh__main ac-actline">
           <div className="mh__text">
             <h1 className="channel__title mh__title">{m.title}</h1>
-            <span className="channel__topic mh__meta">
+            <span className="channel__topic mh__meta" title={why ? undefined : about || undefined}>
               <span className="ac-hintline">
                 <span>
                   <b data-need={setupFailed || (waiting > 0 && m.canAct) || undefined}>{state}</b>
                   {m.plan.total > 0 && ` · ${t("missions.items", { done: m.plan.done, count: m.plan.total })}`}
                   {` · ${where}`}
                 </span>
-                {about.length > 0 && (
+                {why && (
                   <InfoHint name={t("common.about", { label: m.title })}>
-                    {about.map((words) => (
-                      <span key={words} className="ac-hint__para">
-                        {words}
-                      </span>
-                    ))}
+                    <span className="ac-hint__para">{why}</span>
+                    {about && <span className="ac-hint__para">{about}</span>}
                   </InfoHint>
                 )}
               </span>
