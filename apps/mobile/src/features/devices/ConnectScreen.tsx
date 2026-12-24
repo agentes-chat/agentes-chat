@@ -81,7 +81,7 @@ export function ConnectScreen({
             icon="globe"
             label={t("devices.browser.extension")}
             sub={t("devices.browser.line")}
-            subLines={2}
+            subLines={0}
             chevron
             onPress={() => openConnect("browser")}
           />
