@@ -242,11 +242,11 @@ describe("Google Meet in Linked accounts", () => {
         "O Lodi reconhece você pela conta que você usa para entrar.",
         "Conectar outra",
       ],
-      [{ ...NONE, email: LONG, offer: false }, `O Lodi reconhece você como ${LONG}.`, "Desvincular"],
+      [{ ...NONE, email: LONG, offer: false }, `O Lodi reconhece você como ${LONG}.`, "Desconectar"],
       [
         { ...NONE, signsIn: true, email: "ana@example.com", offer: false },
         "O Lodi reconhece você como ana@example.com.",
-        "Desvincular",
+        "Desconectar",
       ],
     ] as const) {
       const { app } = await open(LINKS, google);
@@ -284,8 +284,8 @@ describe("Google Meet in Linked accounts", () => {
         },
       },
     );
-    await click("Desvincular");
-    expect(button("Desvincular").disabled).toBe(true);
+    await click("Desconectar");
+    expect(button("Desconectar").disabled).toBe(true);
     await act(async () => go());
     await settle(6);
     expect(calls(linked.state, "meetingGoogle.unlink")).toHaveLength(1);
