@@ -3021,7 +3021,7 @@
     "retrySend": "Coba lagi",
     "thinking": "{{name}} sedang berpikir…",
     "typing_other": "{{names}} sedang mengetik…",
-    "callAgent": "Panggil agen",
+    "callAgent": "Sebut agen",
     "callAgentMenu": "Agen di kanal ini",
     "toLatest": "Ke pesan terbaru",
     "newPill": {
@@ -11047,8 +11047,8 @@
         "long": "Minggu"
       }
     },
-    "onDay": "Pada tanggal",
-    "onThe": "Pada",
+    "onDay": "Tanggal",
+    "onThe": "Hari",
     "nth": {
       "one": "ke-{{n}}",
       "two": "ke-{{n}}",
@@ -11056,12 +11056,12 @@
       "other": "ke-{{n}}"
     },
     "last": "terakhir",
-    "lastBusinessDay": "Pada hari kerja terakhir",
+    "lastBusinessDay": "Hari kerja terakhir",
     "yearlyOn": "Setiap tahun pada {{date}}",
     "times": "Waktu",
     "addTime": "Waktu",
     "removeTime": "Hapus waktu",
-    "from": "Mulai pukul",
+    "from": "Pertama berjalan pukul",
     "period": "Periode",
     "starts": "Mulai pada",
     "ends": "Berakhir",
@@ -12069,7 +12069,7 @@
       "tipEmoji": "emoji",
       "tipAgent": "agen",
       "tipCommand": "perintah",
-      "mention": "Panggil agen"
+      "mention": "Sebut agen"
     },
     "format": {
       "toolbar": "Format",
@@ -12272,6 +12272,7 @@
       "sticker": "Stiker"
     },
     "gifMark": "GIF",
+    "gifGone": "GIF tidak tersedia lagi",
     "giphy": "GIPHY",
     "gifTitled": "GIF: {{title}}",
     "stickerOf": "Stiker {{name}}: {{mood}}",
@@ -12311,7 +12312,7 @@
       "results": "GIF",
       "loading": "Memuat GIF",
       "empty": "GIF tidak ditemukan. Coba kata lain.",
-      "error": "Tidak bisa mencari GIF saat ini.",
+      "error": "GIF tidak bisa dimuat. Periksa koneksimu.",
       "retry": "Coba lagi",
       "attribution": "Didukung oleh GIPHY",
       "categories": {
@@ -12331,7 +12332,8 @@
     "stickers": {
       "search": "Cari stiker",
       "clear": "Hapus pencarian",
-      "empty": "Stiker tidak ditemukan."
+      "empty": "Stiker tidak ditemukan.",
+      "noAgents": "Tambahkan agen untuk mendapatkan stikernya."
     }
   },
   "correctionAsk": {
@@ -17829,6 +17831,8 @@
       "proxyForbidden": "Hanya orang yang menghubungkan komputer ini, atau admin, yang mengatur proxy-nya.",
       "proxySourceGone": "Pesan berisi alamat proxy sudah tidak ada. Kirim lagi.",
       "accountMethodUnsupported": "Komputer ini belum bisa menghubungkan Claude dengan cara ini. Perbarui program agentes.chat di komputer ini, atau pakai kunci API.",
+      "signInCliMissing": "{{program}} belum terpasang di {{computer}}. Perbarui program agentes.chat di sana, atau pasang {{program}}, lalu coba lagi.",
+      "signInNoLink": "{{program}} tidak membuka proses masuk di {{computer}}. Perbarui {{program}} di sana, lalu coba lagi.",
       "windowsOneGemini": "Di Windows, satu komputer memakai satu akun Gemini dalam satu waktu. Hapus akun Gemini yang lain dari komputer ini untuk masuk dengan akun ini.",
       "signedInAsGone": "{{email}} tidak lagi masuk di komputer itu. Masuk lagi.",
       "brainUnavailable": "AI ini belum disiapkan di {{computer}}. Siapkan di sana, atau pilih yang lain.",
