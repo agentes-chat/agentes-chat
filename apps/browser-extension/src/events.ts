@@ -1,0 +1,125 @@
+import { CONTROLS, clean, defaultSubmitter, editor, type Look } from "./dom";
+
+/** What a person's hand does on a page, as the events it makes there. */
+
+/** A click, in its order: menus often open on the pointer and not on the click. */
+export function press(el: HTMLElement, count = 1) {
+  const box = el.getBoundingClientRect();
+  const at = {
+    bubbles: true,
+    cancelable: true,
+    composed: true,
+    view: window,
+    clientX: box.left + box.width / 2,
+    clientY: box.top + box.height / 2,
+    button: 0,
+    // A click without its count reads as the keyboard's: a page that answered the pointer already would answer twice.
+    detail: count,
+  };
+  const pointer = { ...at, detail: 0, pointerId: 1, pointerType: "mouse", isPrimary: true };
+  // A mouse gets somewhere before it presses: some lists ignore the press of one that never moved.
+  el.dispatchEvent(new PointerEvent("pointermove", pointer));
+  el.dispatchEvent(new MouseEvent("mousemove", { ...at, detail: 0 }));
+  el.dispatchEvent(new PointerEvent("pointerdown", { ...pointer, buttons: 1 }));
+  if (el.dispatchEvent(new MouseEvent("mousedown", { ...at, buttons: 1 }))) el.focus({ preventScroll: true });
+  el.dispatchEvent(new PointerEvent("pointerup", pointer));
+  el.dispatchEvent(new MouseEvent("mouseup", at));
+  el.dispatchEvent(new PointerEvent("click", { ...pointer, detail: count }));
+  if (count === 2) el.dispatchEvent(new MouseEvent("dblclick", at));
+}
+
+const KEYS: Record<string, number> = {
+  Enter: 13,
+  Escape: 27,
+  Tab: 9,
+  ArrowUp: 38,
+  ArrowDown: 40,
+  ArrowLeft: 37,
+  ArrowRight: 39,
+  Space: 32,
+};
+
+export function keyed(el: HTMLElement, name: string, page: Look) {
+  const key = name === "Space" ? " " : name;
+  const fire = (type: string) =>
+    el.dispatchEvent(
+      new KeyboardEvent(type, {
+        key,
+        code: name,
+        keyCode: KEYS[name],
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+      } as KeyboardEventInit),
+    );
+  if (fire("keydown") && el.isConnected) {
+    const presses =
+      'a,button,summary,[role="button"],input[type="checkbox"],input[type="radio"],input[type="button"],input[type="submit"]';
+    if ((key === "Enter" || key === " ") && el.matches(presses)) el.click();
+    else if (key === "Enter" && el instanceof HTMLInputElement) el.form?.requestSubmit(defaultSubmitter(el));
+    else if (key === "Enter" && editor(el)) document.execCommand("insertParagraph");
+    else if (key === "Tab") {
+      const items = Array.from(document.querySelectorAll<HTMLElement>(CONTROLS)).filter(page.usable);
+      items[items.indexOf(el) + 1]?.focus();
+    }
+  }
+  fire("keyup");
+}
+
+/** Where the focus is, as the key a person presses, or else on `el`. */
+export function pressEscape(page: Look, el = document.body) {
+  const at = document.activeElement;
+  keyed(at instanceof HTMLElement && at !== document.body ? at : el, "Escape", page);
+}
+
+/** Picks an option of the browser's own list. Says what went wrong, if anything did. */
+export function choose(el: HTMLElement, text: string): string | undefined {
+  if (!(el instanceof HTMLSelectElement)) return "Not a select control. Click it, then click the option.";
+  const options = Array.from(el.options).filter((o) => !o.matches(":disabled"));
+  const wanted = clean(text);
+  const choice =
+    options.find((o) => clean(o.label) === wanted) ??
+    options.find((o) => clean(o.label).toLowerCase() === wanted.toLowerCase());
+  if (!choice)
+    return `No option has that name. It has: ${options
+      .slice(0, 30)
+      .map((o) => clean(o.label))
+      .join(" | ")}`;
+  el.selectedIndex = choice.index;
+  changed(el);
+}
+function changed(el: HTMLElement) {
+  el.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+  el.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+const MOVES = 300;
+/** Moves a slider to a value: the browser's own at once, one the page draws with the keys a person would use. */
+export async function slide(el: HTMLElement, text: string, page: Look): Promise<string | undefined> {
+  if (el instanceof HTMLInputElement) {
+    const wanted = el.type === "color" ? text.trim().toLowerCase() : numberIn(text);
+    if (wanted === undefined) return "A slider takes a number.";
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(el, String(wanted));
+    changed(el);
+    if (el.type === "color") return el.value === wanted ? undefined : "A colour is written as #1a2b3c.";
+    return Number(el.value) === wanted ? undefined : `It goes from ${el.min || 0} to ${el.max || 100}.`;
+  }
+  const wanted = numberIn(text);
+  const now = () => Number(el.getAttribute("aria-valuenow"));
+  if (wanted === undefined || !el.hasAttribute("aria-valuenow")) return "A slider takes a number.";
+  let left = Math.abs(wanted - now());
+  for (let i = 0; i < MOVES && left > 0; i++) {
+    keyed(el, wanted > now() ? "ArrowRight" : "ArrowLeft", page);
+    // The page draws its new value before the next key.
+    await new Promise<void>((resolve) => queueMicrotask(resolve));
+    const next = Math.abs(wanted - now());
+    // One step less far, or as near as its steps get.
+    if (next >= left) break;
+    left = next;
+  }
+  return left > 0 ? `It stands at ${el.getAttribute("aria-valuetext") ?? now()}.` : undefined;
+}
+const numberIn = (text: string) => {
+  const found = /-?\d+(?:[.,]\d+)?/.exec(text.replace("−", "-"))?.[0];
+  return found === undefined ? undefined : Number(found.replace(",", "."));
+};

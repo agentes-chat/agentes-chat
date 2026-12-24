@@ -4,16 +4,16 @@ import type { BrowserAction, BrowserCommand } from "@agenteschat/adapters/browse
 
 export const CONTROLS = [
   "a[href],button,input,select,textarea,summary",
-  ...["button", "link", "checkbox", "radio", "switch", "tab", "option", "menuitem", "combobox", "textbox"].map(
-    (role) => `[role="${role}"]`,
-  ),
+  ..."button,link,checkbox,radio,switch,tab,option,menuitem,menuitemradio,menuitemcheckbox,treeitem,combobox,textbox,slider"
+    .split(",")
+    .map((role) => `[role="${role}"]`),
   '[contenteditable]:not([contenteditable="false"])',
 ].join(",");
 export const SECRET =
   'input[type="password"],input[type="file"],[autocomplete*="password" i],[autocomplete*="one-time-code" i],[autocomplete^="cc-" i],[autocomplete*=" cc-" i],[data-private],[data-sensitive]';
 const FIELD = "input,textarea,select";
 const TYPED = "text,search,email,url,tel,number,date,time,month,week,datetime-local".split(",");
-const INPUTS = new Set([...TYPED, "button", "submit", "checkbox", "radio"]);
+const INPUTS = new Set([...TYPED, "button", "submit", "checkbox", "radio", "range", "color"]);
 /** Whose text the list of controls already gives. A link stays in the text: it is often part of a sentence. */
 const NAMES = ",button,label,summary,[role=button],[role=tab],[role=menuitem],[role=option],[contenteditable]";
 const PRIVATE =
@@ -26,8 +26,39 @@ const isButton = (el: Element): el is HTMLInputElement =>
   el instanceof HTMLInputElement && (el.type === "button" || el.type === "submit");
 export const typed = (el: Element): el is HTMLInputElement | HTMLTextAreaElement =>
   el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && TYPED.includes(el.type));
+const slides = (el: Element) => el.matches('input[type="range"],input[type="color"],[role="slider"]');
+/** On or off: a checkbox, a switch, a button that stays pressed. */
+const switches = (el: Element) =>
+  el.matches('input[type="checkbox"],input[type="radio"]') ||
+  ["aria-checked", "aria-pressed"].some((a) => el.hasAttribute(a));
+/** A choice drawn by the page itself: its options show up in a list once it is clicked. */
+const lists = (el: Element) =>
+  !typed(el) && (el.getAttribute("role") === "combobox" || el.getAttribute("aria-haspopup") === "listbox");
 /** A rich text field: the outermost element the page lets a person write in. */
 export const editor = (el: HTMLElement) => el.isContentEditable && !el.parentElement?.isContentEditable;
+
+/** How a control takes a value. None: it doesn't. */
+export type Takes = "text" | "option" | "list" | "slide" | "switch";
+export const takes = (el: HTMLElement): Takes | undefined =>
+  typed(el) || editor(el)
+    ? "text"
+    : el instanceof HTMLSelectElement
+      ? "option"
+      : slides(el)
+        ? "slide"
+        : lists(el)
+          ? "list"
+          : switches(el)
+            ? "switch"
+            : undefined;
+
+/** Whether an action can be done to a control of this kind. */
+export function fits(action: BrowserAction, el: HTMLElement): boolean {
+  const how = takes(el);
+  if (action === "fill") return how === "text";
+  if (action === "select") return how === "option" || how === "list";
+  return action !== "set" || !!how;
+}
 
 /** The document and every open shadow root in it, an outer one before those inside it. */
 export function roots(): (Document | ShadowRoot)[] {
@@ -200,6 +231,9 @@ export function look() {
     }
     if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio"))
       return el.checked ? " checked" : "";
+    if (el instanceof HTMLInputElement && ["range", "color"].includes(el.type)) return ` = ${el.value}`;
+    const at = el.getAttribute("role") === "slider" && (el.getAttribute("aria-valuetext") ?? el.ariaValueNow);
+    if (at) return ` = ${clean(at)}`;
     if (typed(el)) return el.value ? ` = ${JSON.stringify(clean(el.value))}` : "";
     if (editor(el)) return el.innerText.trim() ? ` = ${JSON.stringify(clean(el.innerText))}` : "";
     const on = ["aria-checked", "aria-selected", "aria-pressed", "aria-expanded"].find(
@@ -293,13 +327,11 @@ export function named(page: Look, action: BrowserAction, name: string): HTMLElem
 function called(page: Look, action: BrowserAction, name: string, only?: (el: HTMLElement) => boolean): HTMLElement[] {
   const wanted = plain(name);
   const letters = loose(name);
-  const fits = (el: HTMLElement) =>
-    action === "fill" ? typed(el) || editor(el) : action === "select" ? el instanceof HTMLSelectElement : true;
   const partial: HTMLElement[] = [];
   const exact: HTMLElement[] = [];
   const parts = (el: HTMLElement) => ["placeholder", "aria-label", "title", "name"].map((a) => el.getAttribute(a));
   const may = (el: HTMLElement) => {
-    if (!fits(el) || (only && !only(el))) return false;
+    if (!fits(action, el) || (only && !only(el))) return false;
     const labels =
       el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement;
     return (
@@ -317,7 +349,10 @@ function called(page: Look, action: BrowserAction, name: string, only?: (el: HTM
     if (names.some((n) => plain(n) === wanted)) exact.push(el);
     else if (plain(names[0]).includes(wanted)) partial.push(el);
   }
-  const found = exact.length ? exact : partial;
+  const all = exact.length ? exact : partial;
+  // A value goes in a field before it turns a switch that shares its name.
+  const fields = action === "set" && all.length > 1 ? all.filter((el) => takes(el) !== "switch") : [];
+  const found = fields.length ? fields : all;
   if (found.length < 2) return found;
   // A dialog over the page is what a person would mean.
   const inDialog = found.filter((el) => dialogFor(el));
