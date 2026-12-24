@@ -289,7 +289,7 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
       scope: "read",
       title: "Read an agent's settings",
       description:
-        "An agent's settings as its page shows them to this person; instructions, with the instructions_version update_agent_instructions checks, to who sees its details. memory: true adds its memory. email: all, waiting or held lists its email, a thread's id reads one.",
+        "An agent's settings as its page shows them to this person; instructions, with the instructions_version update_agent_instructions checks, to who sees its details. memory: true adds its memory. email: all, waiting, held or thread id.",
       input: z
         .object({
           agent: AGENT_REF,
