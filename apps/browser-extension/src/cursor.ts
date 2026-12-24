@@ -4,7 +4,6 @@ import {
   type CursorSpot,
   cursorTagFlips,
   cursorTagLifts,
-  glideMs,
   glidePoint,
   glideStart,
   pixelCells,
@@ -12,14 +11,18 @@ import {
 import { actionTone } from "@agenteschat/ui/agent/engine";
 import style from "../../web/src/components/browser/agent-cursor.css?inline";
 
-type Gesture = "click" | "type" | "read" | "up" | "down";
-type Move = { target: HTMLElement | null; gesture: Gesture; stay: boolean };
-/** How long it rests where it last acted: about a turn of the agent's, so whoever is at work stays in sight. */
-const REST_MS = 9_000;
+export type Gesture = "click" | "type" | "read" | "up" | "down";
+/** How long it rests where it last acted: longer than an agent thinks between two calls, so whoever works stays in sight. */
+const REST_MS = 14_000;
+/** On its way to act: a hand's pace for one step alone, quicker with more waiting behind it, as down a row of buttons. */
+const pace = (distance: number, behind: number) =>
+  Math.max(24, Math.min(210, 70 + distance * 420) * (behind > 12 ? 0.35 : behind > 3 ? 0.6 : 1));
+const SKIM = { most: 5, move: 620, stop: 380 };
+const SAID_MS = 5_000;
 
 /**
- * The web app's cursor, drawn in the same closed shadow tree as the takeover button. It retells what the agent did and
- * never holds an action back: when several steps come at once it goes through them faster. `place`: this agent's among
+ * The web app's cursor, drawn in the same closed shadow tree as the takeover button. The action happens as it lands:
+ * what a person sees is what is being done, and nothing waits for a drawing nobody sees. `place`: this agent's among
  * those on the page, so two of them never start on the same spot.
  */
 export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasElement, color: string, place = 0) {
@@ -31,6 +34,8 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
   layer.setAttribute("aria-hidden", "true");
   layer.style.cssText = `position:fixed;inset:0;pointer-events:none;--cursor:${actionTone(color)};--site-paper:white;--text-xs:12px;--space-1:4px;font-family:system-ui,sans-serif;direction:ltr`;
   const pointer = document.createElement("span");
+  pointer.className = "brw-cur";
+  pointer.style.left = pointer.style.top = "0";
   const who = document.createElement("span");
   who.className = "brw-cur__who";
   const portrait = document.createElement("span");
@@ -63,140 +68,170 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
   arrow.classList.add("brw-cur__arrow");
   const mark = document.createElement("span");
   pointer.append(arrow, mark, who);
-  layer.append(pointer);
-  root.append(layer);
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let frame = 0;
-  let timer = 0;
-  let previous: CursorSpot | null = null;
-  let ring: HTMLElement | undefined;
-  /** Around the field it writes in, from the moment the text is there: the arrow may still be on its way. */
+  /** Around the field it writes in. */
   const outline = document.createElement("span");
   outline.style.cssText =
     "position:absolute;left:0;top:0;border:2px solid var(--cursor);border-radius:10px;box-sizing:border-box;opacity:0;transition:opacity .2s";
-  layer.prepend(outline);
-  let waiting: Move[] = [];
-  let moving = false;
+  layer.append(outline, pointer);
+  root.append(layer);
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const home = { x: 0.86 - (place % 3) * 0.09, y: 0.3 + (place % 5) * 0.12 };
+  let previous: CursorSpot | null = null;
+  let frame = 0;
+  let timer = 0;
+  let words = 0;
+  /** Counts what it was told to do: the last one is what it does. */
+  let turn = 0;
+  /** Ends the way it is on: there, or given up for another one. */
+  let arrive: ((there: boolean) => void) | undefined;
   const stop = () => {
+    turn++;
+    arrive?.(false);
     cancelAnimationFrame(frame);
     clearTimeout(timer);
-    ring?.remove();
-    outline.style.opacity = "0";
-    moving = false;
   };
   const clear = () => {
     stop();
-    waiting = [];
+    outline.style.opacity = "0";
     layer.style.display = "none";
   };
   clear();
-  function point(target: HTMLElement | null, gesture: Gesture, stay = false) {
-    waiting.push({ target, gesture, stay });
-    // Nobody sees a page behind another, and it draws no frames: only the last place counts when it comes forward.
-    if (document.hidden) {
-      stop();
-      waiting = waiting.slice(-1);
-    }
-    if (!moving) next();
+
+  /** On the element, or at the edge of the window nearest to it. */
+  function spotOf(el: HTMLElement): CursorSpot | null {
+    const { left, top, width, height } = el.getBoundingClientRect();
+    if (!el.isConnected || !width || !height) return null;
+    const [x, y] = [left + Math.min(width * 0.78, width - 8), top + height * 0.68];
+    return {
+      x: Math.min(innerWidth - 12, Math.max(2, x)) / Math.max(1, innerWidth),
+      y: Math.min(innerHeight - 18, Math.max(2, y)) / Math.max(1, innerHeight),
+    };
   }
-  function next() {
-    const move = waiting.shift();
-    if (!move) return;
-    const { target, gesture, stay } = move;
-    stop();
-    moving = true;
-    const scrolling = gesture === "up" || gesture === "down";
-    const icon = gesture === "type" ? "caret" : scrolling ? "scroll" : undefined;
+  function put(spot: CursorSpot) {
+    previous = spot;
+    const [x, y] = [Math.round(spot.x * innerWidth), Math.round(spot.y * innerHeight)];
+    pointer.style.transform = `translate(${x}px,${y}px)`;
+    pointer.classList.toggle("is-flip", cursorTagFlips(x, innerWidth));
+    pointer.classList.toggle("is-lift", cursorTagLifts(y, innerHeight));
+    return [x, y] as const;
+  }
+  /** Resolves once it is there: true when it took time, in which the page may have moved on. */
+  function go(target: HTMLElement | null, end: CursorSpot, ms: number): Promise<boolean> {
+    const from = glideStart(previous, end);
+    if (ms <= 0) {
+      put(end);
+      return Promise.resolve(false);
+    }
+    return new Promise((resolve) => {
+      const start = performance.now();
+      const goal = () => (target && spotOf(target)) ?? end;
+      const done = (there: boolean) => {
+        arrive = undefined;
+        cancelAnimationFrame(frame);
+        clearTimeout(timer);
+        if (there) put(goal());
+        resolve(true);
+      };
+      arrive = done;
+      const draw = () => {
+        const progress = (performance.now() - start) / ms;
+        if (progress >= 1) return done(true);
+        put(glidePoint(from, goal(), progress, innerHeight / Math.max(1, innerWidth)));
+        frame = requestAnimationFrame(draw);
+      };
+      draw();
+      // A window behind others draws no frames, and the work goes on.
+      timer = window.setTimeout(() => done(true), ms + 80);
+    });
+  }
+  const far = (end: CursorSpot) => {
+    const from = glideStart(previous, end);
+    return Math.hypot(end.x - from.x, ((end.y - from.y) * innerHeight) / Math.max(1, innerWidth));
+  };
+  const drawn = () => !reduced.matches && !document.hidden;
+
+  function show(gesture: Gesture) {
+    const icon = gesture === "type" ? "caret" : gesture === "up" || gesture === "down" ? "scroll" : undefined;
     mark.className = icon ? `brw-cur__mark is-${icon}` : "";
     mark.replaceChildren(...(icon ? [pixels(CURSOR_MARKS[icon])] : []));
     mark.style.rotate = gesture === "up" ? "180deg" : "";
-    const start = performance.now();
-    const w = Math.max(1, innerWidth);
-    const h = Math.max(1, innerHeight);
-    const home = { x: 0.86 - (place % 3) * 0.09, y: 0.3 + (place % 5) * 0.12 };
-    const position = () => {
-      const rect = target?.getBoundingClientRect();
-      if (
-        rect &&
-        (!target?.isConnected ||
-          !rect.width ||
-          !rect.height ||
-          rect.bottom <= 0 ||
-          rect.top >= innerHeight ||
-          rect.right <= 0 ||
-          rect.left >= innerWidth)
-      )
-        return null;
-      return rect
-        ? {
-            x: Math.min(innerWidth - 12, Math.max(0, rect.left + rect.width * 0.78)) / w,
-            y: Math.min(innerHeight - 18, Math.max(0, rect.top + rect.height * 0.68)) / h,
-          }
-        : previous && !scrolling
-          ? previous
-          : home;
-    };
-    // The control may be gone by the time its turn comes, as a button that closed its own dialog.
-    const end = position() ?? previous ?? home;
-    const from = glideStart(previous, end);
-    const distance = Math.hypot(end.x - from.x, ((end.y - from.y) * h) / w);
-    const duration =
-      reduced.matches || document.hidden || distance < 0.005 ? 0 : glideMs(distance) / (1 + waiting.length);
-    pointer.className = "brw-cur";
-    let lastPosition = "";
-    const draw = () => {
-      if (!root.host.isConnected) return clear();
-      const dest = position() ?? end;
-      const progress = duration ? Math.min(1, (performance.now() - start) / duration) : 1;
-      previous = progress < 1 ? glidePoint(from, dest, progress, h / w) : dest;
-      if (gesture === "type" && target) {
-        const box = target.getBoundingClientRect();
-        outline.style.width = `${box.width + 8}px`;
-        outline.style.height = `${box.height + 8}px`;
-        outline.style.transform = `translate(${box.left - 4}px,${box.top - 4}px)`;
-        outline.style.opacity = box.width && box.height ? "1" : "0";
-      }
-      const x = Math.round(previous.x * w);
-      const y = Math.round(previous.y * h);
-      const transform = `translate(${x}px,${y}px)`;
-      if (lastPosition !== transform) {
-        lastPosition = transform;
-        pointer.style.transform = transform;
-        pointer.style.left = pointer.style.top = "0";
-        pointer.classList.toggle("is-flip", cursorTagFlips(x, innerWidth));
-        pointer.classList.toggle("is-lift", cursorTagLifts(y, innerHeight));
-      }
-      if (progress < 1 || (stay && !waiting.length)) {
-        frame = requestAnimationFrame(draw);
-        if (progress === 1) moving = false;
-        return;
-      }
-      if (gesture === "click" && !reduced.matches) {
-        ring = document.createElement("span");
-        ring.className = "brw-cur-ring";
-        ring.style.left = `${x}px`;
-        ring.style.top = `${y}px`;
-        layer.append(ring);
-        pointer.classList.add("is-press");
-      }
-      const rest = () => {
-        pointer.classList.remove("is-press");
-        moving = false;
-        if (waiting.length) return next();
-        outline.style.opacity = "0";
-        pointer.classList.add("is-idle");
-        timer = window.setTimeout(clear, REST_MS);
-      };
-      timer = window.setTimeout(rest, waiting.length ? 70 : gesture === "click" ? 180 : 500);
-    };
+    pointer.classList.remove("is-idle", "is-press");
     layer.style.display = "block";
-    draw();
+  }
+  function rest(ms = 900) {
+    clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      outline.style.opacity = "0";
+      mark.replaceChildren();
+      pointer.classList.add("is-idle");
+      timer = window.setTimeout(clear, REST_MS);
+    }, ms);
+  }
+  /** On its way to where the agent acts next, with `behind` steps waiting after this one. */
+  async function travel(target: HTMLElement | null, gesture: Gesture, behind = 0): Promise<boolean> {
+    stop();
+    show(gesture);
+    outline.style.opacity = "0";
+    const end = (target && spotOf(target)) ?? previous ?? home;
+    const distance = far(end);
+    const took = await go(target, end, drawn() && distance > 0.004 ? pace(distance, behind) : 0);
+    if (gesture === "click" && drawn()) {
+      const [x, y] = put(previous ?? end);
+      const ring = document.createElement("span");
+      ring.className = "brw-cur-ring";
+      ring.style.left = `${x}px`;
+      ring.style.top = `${y}px`;
+      layer.append(ring);
+      setTimeout(() => ring.remove(), 600);
+      pointer.classList.add("is-press");
+      setTimeout(() => pointer.classList.remove("is-press"), 130);
+    }
+    if (gesture === "type" && target) {
+      const box = target.getBoundingClientRect();
+      outline.style.width = `${box.width + 8}px`;
+      outline.style.height = `${box.height + 8}px`;
+      outline.style.transform = `translate(${box.left - 4}px,${box.top - 4}px)`;
+      outline.style.opacity = box.width && box.height ? "1" : "0";
+    }
+    rest();
+    return took;
+  }
+  /** Stays on a control until the person decided. */
+  async function hold(target: HTMLElement, gesture: Gesture) {
+    await travel(target, gesture);
     // Even if the worker is interrupted, a decision never owns the page indefinitely.
-    if (stay) timer = window.setTimeout(clear, 600_000);
+    rest(600_000);
+  }
+  /** While its agent reads what it was just given of the page, it goes over it. */
+  async function skim(targets: HTMLElement[]) {
+    if (!drawn()) return;
+    stop();
+    const mine = turn;
+    for (const target of targets.slice(0, SKIM.most)) {
+      const end = spotOf(target);
+      if (!end) continue;
+      show("read");
+      await go(target, end, far(end) > 0.004 ? SKIM.move : 0);
+      if (turn === mine) await new Promise((resolve) => setTimeout(resolve, SKIM.stop));
+      if (turn !== mine) return;
+    }
+    rest();
+  }
+  /** Its own words for the others and for whoever watches, in place of its name for a moment. */
+  function say(text: string) {
+    clearTimeout(words);
+    label.textContent = text;
+    label.className = "is-words";
+    words = window.setTimeout(() => {
+      label.textContent = name;
+      label.className = "";
+    }, SAID_MS);
+    if (layer.style.display === "none") void travel(null, "read");
   }
   const remove = () => {
+    clearTimeout(words);
     clear();
     layer.remove();
   };
-  return { point, clear, remove };
+  return { travel, hold, skim, say, clear, remove };
 }
