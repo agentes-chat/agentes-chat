@@ -219,8 +219,9 @@ export function createAgentMailCatchUp(db: Database, webhookUrl: string) {
     await queueHeld(db, now);
     const waiting = await readStatuses(db, mail, now);
     const found: CaughtUp = { queued };
-    if (waiting && (await claimSweep(db, "agentMail:notSending", HOUR_MS, now))) found.notSending = waiting;
     if (await claimSweep(db, "agentMail:webhook", HOUR_MS, now)) found.webhook = await mail.keepWebhookOn(webhookUrl);
+    // Last: a claim taken before a call that fails would keep it unsaid for the hour.
+    if (waiting && (await claimSweep(db, "agentMail:notSending", HOUR_MS, now))) found.notSending = waiting;
     return found;
   }
 

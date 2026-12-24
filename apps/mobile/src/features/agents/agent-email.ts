@@ -73,7 +73,8 @@ export function unansweredLine(
 
 /**
  * The lines under one email: why it was held or got no answer, or who let the agent's own out and what became of it.
- * `answers`: something came in before it. `readAt`: when it was read from the server, in ms. `nameOf`: a member's name, null for one who left.
+ * `answers`: something came in before it. `readAt`: when it was read from the server, in ms. `nameOf`: a member's
+ * name, null for one who left.
  */
 export function itemMarks(
   t: TFunction,
