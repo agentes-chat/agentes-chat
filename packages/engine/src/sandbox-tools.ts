@@ -35,11 +35,13 @@ import {
   ARTIFACT_LIMITS,
   type ArtifactActor,
   type ArtifactDeps,
+  type ArtifactKind,
   choicesText,
   cleanFileName,
   createArtifact,
   diffToPatch,
   getArtifact,
+  sameFileHere,
   storedFileOfArtifact,
   tableToCsv,
 } from "./artifacts";
@@ -839,6 +841,21 @@ export function createSandboxToolSource(
     return table.kind === "table"
       ? saveTable(deps.artifacts, actor, ctx.orgId, { title, columns: table.columns, rows: table.rows })
       : createArtifact(deps.artifacts, actor, ctx.orgId, { title, content });
+  };
+  /** Why a file is not saved as a new one: the agent has it here under this name. Null when it isn't, or it is filed. */
+  const alreadyHere = async (
+    ctx: ToolContext,
+    path: string,
+    input: Record<string, unknown>,
+    kinds: Parameters<typeof sameFileHere>[2]["kinds"],
+  ): Promise<ToolOutput | null> => {
+    if (str(input.artifact_id) || input.shared_drive === true || str(input.folder).trim()) return null;
+    const same = await sameFileHere(ctx.db, ctx, { path, title: str(input.title) || str(input.name), kinds });
+    if (!same) return null;
+    return {
+      content: `Nothing saved: "${same.title}" is already here, artifact ${same.id}, version ${same.version}. ${same.kind === "document" ? "Change it with edit_document" : "Call again with that artifact_id to save its new version"}, or save it with another title if it is a separate file.`,
+      isError: true,
+    };
   };
   /**
    * An .html file's text, to save it as a page (ADR 0025 §4): null when it can't be one (no such file, a folder, not
@@ -1647,6 +1664,9 @@ export function createSandboxToolSource(
             };
           }
           const content = contentFromFile(path, text);
+          const { kind } = content as { kind: ArtifactKind };
+          const here = await alreadyHere(ctx, path, input, kind === "table" ? [kind, "spreadsheet"] : [kind]);
+          if (here) return here;
           const a = await saveNative(ctx, path, content, input, str(input.artifact_id) || null);
           return {
             content: `Saved ${path} as "${a.title}" (${a.kind}), artifact ${a.id}, version ${a.version}. ${await fileLanded(deps.artifacts, ctx, a.id, input.shared_drive, input.folder)}`,
@@ -1705,6 +1725,8 @@ export function createSandboxToolSource(
               isError: true,
             };
           }
+          const here = await alreadyHere(ctx, path, input, page ? ["file", "html"] : ["file"]);
+          if (here) return here;
           // An .html file is a page people open here (ADR 0025 §4), unless it is a new version of an uploaded file.
           if (page && target?.kind !== "file") {
             const html = await pageText(ctx, path, input);
