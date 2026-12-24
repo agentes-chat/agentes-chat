@@ -354,10 +354,10 @@ describe("web_fetch", () => {
     expect(w.asked).toEqual(["https://site.example.com/a?token=x"]);
     expect(out.content).toContain("Page 1 of the list was not opened");
     expect(`${out.content}${JSON.stringify(out.data)}${JSON.stringify(events)}`).not.toContain("evil.example.com");
-    // People see the site and path, never the query string; each event says the call's whole list.
+    // People see the site alone; each event says the call's whole list.
     expect(events.filter((e) => e.type === "agent.web").map((e) => e.looks)).toEqual([
-      [{ site: "site.example.com/a", state: "open" }],
-      [{ site: "site.example.com/a", state: "done" }],
+      [{ site: "site.example.com", state: "open" }],
+      [{ site: "site.example.com", state: "done" }],
     ]);
     const alone = await w.run("web_fetch", { urls: [bad] }, as);
     expect(alone).toMatchObject({ isError: true, data: { code: "outbound.credential" } });

@@ -522,6 +522,7 @@ import { SANDBOX_FILES_SCOPE, SANDBOX_SCOPE, truncateOutput } from "./sandbox";
 import { isSayNow, linesSaid, SAY_NOW_TOOL, type SaidNow, sayNowApplies, sayNowText, withoutSaidNow } from "./say-now";
 import { RUN_QUERY_CHARS, runQueryText, sharedQueryEmbedding, thinTrigger } from "./search";
 import { secretResult } from "./secrets";
+import type { SiteIcons } from "./site-icons";
 import { enabledSkills } from "./skills";
 import type { VoiceStatus } from "./speech-settings";
 import {
@@ -692,6 +693,8 @@ export interface EngineDeps {
   blockSpec?: BlockSpecReader;
   gateway: ModelGateway;
   pubsub: PubSub;
+  /** Websites' icons (ADR 0278 §9): the sites a new message names and an agent read; absent: none are fetched. */
+  siteIcons?: SiteIcons;
   /** The server's log, for failures nobody else hears (live steering's). */
   log?: { warn(message: string, data?: Record<string, unknown>): void };
   /** The output cap of an agent's model call (`AGENT_MAX_OUTPUT_TOKENS`); absent: the model's own (`agentOutputTokens`). */
@@ -7019,9 +7022,10 @@ async function executeRunInner(
        */
       const ownStep = (call: OwnCall, ended = false) => {
         if (run.background || turnTools.some((t) => t.name === call.name)) return;
-        // Its own search and the pages it opens are what people see it look at, as our web tools' are.
+        // The pages it opens itself are sites people see it look at, as `web_fetch`'s are.
         const look = ownLook(call, ended);
         if (look) {
+          if (look.state === "done") void deps.siteIcons?.name([look.site]);
           void publishChannelEvent(deps.pubsub, {
             type: "agent.web",
             ...where,

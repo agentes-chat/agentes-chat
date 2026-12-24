@@ -17,7 +17,7 @@ import {
   type ToolSource,
 } from "./tools/types";
 import { withoutTrailingSlashes } from "./url-text";
-import { lookTeller, pageLook, searchLook } from "./web-looks";
+import { lookTeller, pageLook } from "./web-looks";
 
 /** The usage rows of web calls (no tokens, no model): readers of model calls leave them out. */
 export const WEB_USAGE_PROVIDER = "web";
@@ -577,8 +577,6 @@ export function createWebToolSource(deps: WebToolDeps = {}): ToolSource {
       const query = String(input.query ?? "").trim();
       const limit = typeof input.limit === "number" ? Math.min(10, Math.max(1, Math.round(input.limit))) : 8;
       const failed: string[] = [];
-      const tell = lookTeller(deps.pubsub, ctx);
-      tell([searchLook(query, "open")]);
       for (const p of providers) {
         let found: Found;
         try {
@@ -589,7 +587,6 @@ export function createWebToolSource(deps: WebToolDeps = {}): ToolSource {
         }
         await record(ctx, p.id);
         if ("page" in found) {
-          tell([searchLook(query, "done")]);
           return {
             content: `Results page (${found.url}):\n${cutText(found.page.trim(), 12_000)}`,
             data: { provider: p.id, url: found.url },
@@ -600,17 +597,14 @@ export function createWebToolSource(deps: WebToolDeps = {}): ToolSource {
           failed.push(`${p.id}: no results`);
           continue;
         }
-        const urls = results.map((r) => r.url);
-        tell([searchLook(query, "done", urls)]);
         return {
           content: results
             .map((r, i) => `${i + 1}. ${r.title || r.url}\n   ${r.url}${r.snippet ? `\n   ${r.snippet}` : ""}`)
             .join("\n"),
           // `urls`: the results' own addresses, never their text, which may repeat the query (`mayPreviewLink`).
-          data: { provider: p.id, results: results.length, urls },
+          data: { provider: p.id, results: results.length, urls: results.map((r) => r.url) },
         };
       }
-      tell([searchLook(query, "failed")]);
       return {
         content: `Nothing found for "${query}" (${failed.join("; ")}). Use your own web search (WebSearch, loaded with ToolSearch when it is deferred) if you have one; otherwise change the words or the language, or open a site you know with web_fetch. Guessed page addresses mostly don't exist.`,
         data: { provider: null, failed },

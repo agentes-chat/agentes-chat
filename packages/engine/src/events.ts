@@ -368,8 +368,8 @@ export type ChannelEvent =
       phase: BrainPhase | null;
     }
   /**
-   * What the agent looks at on the web now (ADR 0109): the searches and pages of one call, all of them each time one
-   * opens or ends. Never stored.
+   * The sites the agent looks at on the web now (ADR 0109): the pages of one call, all of them each time one opens or
+   * ends. Never stored.
    */
   | {
       type: "agent.web";
