@@ -16,10 +16,12 @@ import {
   type RoutineFix,
   routineChannelOf,
   runPixels,
+  stopWordsKey,
   WAITING_KEYS,
   type Words,
 } from "@agenteschat/client/lib/routine-view";
 import { browserTimezone, onceParts, routineHookUrl, routineZoneNote } from "@agenteschat/client/lib/routines";
+import type { TFunction } from "i18next";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { confirmAction, type HeaderAction, type HeaderMenuItem, useToast } from "@/ui";
@@ -237,6 +239,17 @@ export function useFailed() {
   );
 }
 
+/** Stopping a routine's run asks first: it ends with nothing posted, so there is no reply to press Continue on. */
+export function askToStopRun(t: TFunction, r: Pick<Routine, "name" | "state">, onConfirm: () => void) {
+  confirmAction({
+    ...(r.state === "usage_paused"
+      ? { title: t("mobile.ai.dontRunTitle"), text: t("mobile.ai.dontRunText") }
+      : { title: t("mobile.taskManager.stopTitle", { title: r.name }) }),
+    action: t(stopWordsKey(r)),
+    onConfirm,
+  });
+}
+
 /** Pause, resume, run, stop and the one-tap fixes: one place for the toasts they say (as the web's). */
 export function useRoutineControls(r: Routine) {
   const { t } = useTranslation();
@@ -264,13 +277,15 @@ export function useRoutineControls(r: Routine) {
       ),
     run: () => action.mutate({ type: "run", id: r.id }, { onSuccess: successHaptic, onError: failed }),
     stop: () =>
-      action.mutate(
-        { type: "stop", id: r.id },
-        {
-          onSuccess: () =>
-            say(t(r.state === "usage_paused" ? "routines.usagePause.canceledToast" : "routines.stoppedToast")),
-          onError: failed,
-        },
+      askToStopRun(t, r, () =>
+        action.mutate(
+          { type: "stop", id: r.id },
+          {
+            onSuccess: () =>
+              say(t(r.state === "usage_paused" ? "routines.usagePause.canceledToast" : "routines.stoppedToast")),
+            onError: failed,
+          },
+        ),
       ),
     /** "Voltar ao agente", or "Parar o teste" while it is tested (ADR 0317): its agent does every run again. */
     undoScript: (testing: boolean) =>

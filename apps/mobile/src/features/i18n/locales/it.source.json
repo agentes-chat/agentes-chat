@@ -3934,6 +3934,9 @@
   "taskManager.request": {
     "value": "Request"
   },
+  "taskManager.stopTitle": {
+    "value": "Stop “{{title}}”?"
+  },
   "homeNow.working": {
     "value": {
       "one": "{{count}} working",
@@ -4866,6 +4869,12 @@
   "devices.page.stop": {
     "value": "Stop {{name}}"
   },
+  "devices.page.stopTitle": {
+    "value": "Stop {{name}} on {{device}}?"
+  },
+  "devices.page.stopText": {
+    "value": "What runs on it stops now. You can ask again later."
+  },
   "devices.page.stopped": {
     "value": "{{device}} is back from {{name}}"
   },
@@ -5261,6 +5270,9 @@
   },
   "devices.notice.stop": {
     "value": "Stop"
+  },
+  "devices.notice.stopTitle": {
+    "value": "Stop the use of {{device}}?"
   },
   "devices.wait.waiting": {
     "value": "Waiting for {{device}}"

@@ -1500,7 +1500,8 @@
     "progress": "진행 상황",
     "allSteps_other": "단계 {{count}}개 모두 보기",
     "stopAll_other": "작업 {{count}}개 모두 중지",
-    "request": "요청"
+    "request": "요청",
+    "stopTitle": "“{{title}}”을(를) 중지할까요?"
   },
   "homeNow": {
     "working_other": "{{count}}명 작업 중",
@@ -1887,6 +1888,8 @@
       "showHow": "방법 보기",
       "name": "이름",
       "stop": "{{name}} 중지",
+      "stopTitle": "{{device}}에서 {{name}}을(를) 중지할까요?",
+      "stopText": "그 위에서 실행 중인 작업이 지금 멈춰요. 나중에 다시 요청할 수 있어요.",
       "stopped": "{{device}}이(가) {{name}}에게서 돌아왔어요",
       "forget": "이 휴대폰 지우기",
       "forgetTitle": "{{name}}을(를) 지울까요?",
@@ -2038,7 +2041,8 @@
       "internet_shared": "이제 에이전트가 {{device}}의 인터넷으로 웹사이트를 열어요",
       "allowOnce": "한 번 허용",
       "always": "{{name}} 항상 허용",
-      "stop": "중지"
+      "stop": "중지",
+      "stopTitle": "{{device}} 사용을 중지할까요?"
     },
     "wait": {
       "waiting": "{{device}} 기다리는 중",

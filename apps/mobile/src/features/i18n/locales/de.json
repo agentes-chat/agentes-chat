@@ -1599,7 +1599,8 @@
     "allSteps_other": "Alle {{count}} Schritte ansehen",
     "stopAll_one": "Die Aufgabe stoppen",
     "stopAll_other": "Alle {{count}} Aufgaben stoppen",
-    "request": "Anfrage"
+    "request": "Anfrage",
+    "stopTitle": "„{{title}}“ stoppen?"
   },
   "homeNow": {
     "working_one": "{{count}} arbeitet",
@@ -1997,6 +1998,8 @@
       "showHow": "Zeig mir, wie",
       "name": "Gerätename",
       "stop": "{{name}} stoppen",
+      "stopTitle": "{{name}} auf {{device}} stoppen?",
+      "stopText": "Was darauf läuft, stoppt jetzt. Du kannst es später erneut anfragen.",
       "stopped": "{{device}} ist von {{name}} zurück",
       "forget": "Dieses Handy vergessen",
       "forgetTitle": "{{name}} vergessen?",
@@ -2148,7 +2151,8 @@
       "internet_shared": "Agenten öffnen Websites jetzt über die Internetverbindung von {{device}}",
       "allowOnce": "Einmal erlauben",
       "always": "{{name}} immer erlauben",
-      "stop": "Stoppen"
+      "stop": "Stoppen",
+      "stopTitle": "Die Nutzung von {{device}} stoppen?"
     },
     "wait": {
       "waiting": "Warte auf {{device}}",
