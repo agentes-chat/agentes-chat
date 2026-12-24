@@ -170,7 +170,17 @@ import {
   type ToolSource,
 } from "./types";
 
-const { approvals, approvalRules, agents, agentConsultations, agentRuns, agentRunSteps, messages, routines } = schema;
+const {
+  approvals,
+  approvalRules,
+  agents,
+  agentConsultations,
+  agentMailItems,
+  agentRuns,
+  agentRunSteps,
+  messages,
+  routines,
+} = schema;
 type AuditOutcome = schema.AuditOutcome;
 
 /** Merge, deploy and rollback need a person whatever a connector says, unless the agent never asks (ADR 0173). */
@@ -667,6 +677,35 @@ async function emailLine(db: ToolContext["db"], orgId: string, authority: RunAut
   return [appAuthorOf(row?.meta)?.sender, subject]
     .flatMap((part) => (typeof part === "string" && part ? [quotedUntrusted(part, 200)] : []))
     .join(": ");
+}
+
+/**
+ * Who gets what a read finds in a stranger's run with nobody asked again: whoever wrote the emails that run answers by
+ * itself. Null where it is no read, or the answer asks (`asksNobody` of the agent's own mail).
+ */
+async function readAnswersTo(ctx: ToolContext, authority: RunAuthority | null, tool: ToolDefinition) {
+  if (!mailFed(authority) || !strangerMail(authority) || toolKind(tool).kind !== "read") return null;
+  const items = await ctx.db
+    .select({
+      id: agentMailItems.id,
+      agentId: agentMailItems.agentId,
+      from: agentMailItems.fromAddress,
+      replyTo: agentMailItems.replyTo,
+    })
+    .from(agentMailItems)
+    .where(
+      and(
+        eq(agentMailItems.orgId, ctx.orgId),
+        eq(agentMailItems.direction, "in"),
+        sql`${agentMailItems.threadId} = (select i.thread_id from ${agentMailItems} i where i.id = ${authority.mail.itemId}::uuid)`,
+        or(eq(agentMailItems.id, authority.mail.itemId), eq(agentMailItems.runId, ctx.runId)),
+      ),
+    );
+  // A teammate this run asked reads for the agent the email is to, whose own level says whether its answer asks.
+  const [first] = items;
+  if (!first || (await approvalsLevelOf(ctx.db, ctx.orgId, first.agentId)) === "always") return null;
+  const alone = items.filter(({ from, replyTo }) => replyTo.every((a) => a === from));
+  return [...new Set(alone.flatMap(({ from }) => from ?? []))].join(", ") || null;
 }
 
 /** A refusal whose reason names what the workspace holds, to a run someone outside started (`fromApp`). */
@@ -2564,6 +2603,7 @@ export function createToolGateway(deps: {
           const content = isPrompt ? JSON.stringify({ behavior: "deny", message, code: "approval_pending" }) : message;
           return finish({ content, data: { code: "approval.already_pending", approvalId: twin.id } }, "refused");
         }
+        const answersTo = await readAnswersTo(ctx, authority, tool);
         const [approval] = await ctx.db
           .insert(approvals)
           .values({
@@ -2583,7 +2623,7 @@ export function createToolGateway(deps: {
             detail: cutMarked(onCard(detail), APPROVAL_DETAIL_CHARS),
             // The email itself stays in a room nobody opens: its card says whose it is.
             why: [await emailLine(ctx.db, ctx.orgId, authority), why].filter(Boolean).join("\n\n"),
-            origin: authority ? approvalOrigin(authority) : null,
+            origin: answersTo ? { kind: "unattended", answersTo } : authority ? approvalOrigin(authority) : null,
             ownerUserId: owner.ownerUserId,
             ownerRoleId: owner.ownerRoleId,
             expiresAt: new Date(now().getTime() + APPROVAL_TTL_MS),

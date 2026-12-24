@@ -4,6 +4,7 @@ import {
   AGENT_MAIL_STATUS_JOB,
   type ApprovalsLevel,
   addRunStep,
+  approvalOriginOf,
   createAgent,
   createAgentMailCatchUp,
   createFollowUpToolSource,
@@ -29,6 +30,8 @@ import {
   setAgentMailServer,
   setSentStatus,
   strangerMail,
+  type ToolContext,
+  type ToolDefinition,
   updateAgent,
   wakeFollowUp,
 } from "../src";
@@ -108,6 +111,36 @@ describe("who gets an email with nobody asked", () => {
       expect(await w.call(ctx, "mail_own_send", hello(`rui-${level}@example.net`))).toMatchObject({ asked: true });
     }
     expect(w.ms.sent).toHaveLength(2);
+  });
+
+  test("the card of a read says who gets what it finds with nobody asked again, and no other card does", async () => {
+    const tool = (name: string, scope: string): ToolDefinition => ({
+      name,
+      description: name,
+      inputSchema: { type: "object", properties: { id: { type: "string" } }, additionalProperties: false },
+      scope,
+      execute: async () => ({ content: "done" }),
+    });
+    const wiki = [tool("read_wiki_page", "wiki:read"), tool("create_wiki_page", "wiki:write")];
+    await world({ toolSources: [{ name: "wiki", tools: async () => wiki }] });
+    await w.f.db
+      .insert(schema.agentScopes)
+      .values({ orgId: w.f.org.id, agentId: w.f.agent.id, scope: "*" })
+      .onConflictDoNothing();
+    const cardOf = async (ctx: ToolContext, name = "read_wiki_page") => {
+      expect(await w.call(ctx, name, { id: ctx.runId })).toMatchObject({ asked: true });
+      const card = (await cards()).find((c) => c.runId === ctx.runId && c.tool === name);
+      return approvalOriginOf(card?.origin ?? null);
+    };
+    const { ctx } = await stranger();
+    expect(await cardOf(ctx)).toEqual({ kind: "unattended", answersTo: "rui@example.net" });
+    expect(await cardOf(ctx, "create_wiki_page")).toEqual({ kind: "unattended" });
+    // Its answer asks a person: nothing leaves on this yes alone.
+    const elsewhere = await stranger({ from: "Bia <bia@example.org>", replyTo: ["eve@example.org"] });
+    expect(await cardOf(elsewhere.ctx)).toEqual({ kind: "unattended" });
+    await setLevel("always");
+    expect(await cardOf((await stranger({ from: "Lia <lia@example.org>" })).ctx)).toEqual({ kind: "unattended" });
+    expect(await cardOf(await chat(), "create_wiki_page")).toBeNull();
   });
 
   test("where answers should go elsewhere, a person decides, and it goes to who wrote", async () => {
