@@ -871,7 +871,7 @@
     "copy": "Adres kopiëren",
     "copied": "Adres gekopieerd",
     "settings": "E-mailinstellingen",
-    "search": "Mail zoeken",
+    "search": "E-mail zoeken",
     "filter": {
       "all": "Alle",
       "waiting": "Wacht op jou",
@@ -879,21 +879,21 @@
     },
     "empty": {
       "title": "Nog geen e-mail",
-      "anyone": "Iedereen kan {{name}} schrijven via {{address}}.",
-      "team": "Mensen in {{org}} kunnen {{name}} schrijven via {{address}}.",
-      "list": "Wie op je lijst staat, kan {{name}} schrijven via {{address}}.",
-      "waiting": "Er wacht niets op je",
+      "anyone": "Iedereen kan {{name}} mailen op {{address}}.",
+      "team": "Mensen in {{org}} kunnen {{name}} mailen op {{address}}.",
+      "list": "Wie op je lijst staat, kan {{name}} mailen op {{address}}.",
+      "waiting": "Er wacht niets op jou",
       "held": "Er is niets tegengehouden",
-      "heldText": "Verdachte e-mail wacht hier, en {{name}} leest die nooit.",
-      "noMatch": "Geen e-mail komt overeen met “{{q}}”"
+      "heldText": "Verdachte e-mail blijft hier, en {{name}} leest die nooit.",
+      "noMatch": "Geen e-mail gevonden voor “{{q}}”"
     },
     "off": {
       "title": "De e-mail van {{name}} staat uit",
-      "text": "Zet dit aan zodat mensen en diensten kunnen schrijven naar {{address}}.",
+      "text": "Zet hem aan zodat mensen en diensten kunnen mailen naar {{address}}.",
       "turnOn": "E-mail aanzetten"
     },
     "creating": {
-      "title": "Adres van {{name}} instellen",
+      "title": "Adres van {{name}} wordt ingesteld",
       "text": "Dit duurt ongeveer een minuut."
     },
     "failed": {
@@ -914,53 +914,53 @@
       "virus": "Bevat een virus",
       "file": "Bevat een riskant bestand",
       "sender": "We konden de afzender niet bevestigen",
-      "unchecked": "We konden niet nagaan of dit veilig is",
+      "unchecked": "We konden niet controleren of het veilig is",
       "automatic": "Automatische e-mail",
-      "team": "Alleen je team kan {{name}} schrijven",
+      "team": "Alleen je team kan {{name}} mailen",
       "list": "Niet op de lijst van {{name}}",
-      "archived": "{{name}} zit in het archief",
+      "archived": "{{name}} is gearchiveerd",
       "workspace": "{{org}} is gepauzeerd",
       "audience": "{{name}} praat alleen met bepaalde mensen",
       "limit": "{{name}} heeft de limiet van vandaag bereikt",
-      "sending": "Verzenden is voorlopig gepauzeerd",
+      "sending": "Versturen is voorlopig gepauzeerd",
       "undeliverable": "Antwoorden aan dit adres komen steeds terug"
     },
     "thread": {
       "to": "aan {{people}}",
-      "cc": "kopie aan {{people}}",
+      "cc": "cc {{people}}",
       "heldBack": "Tegengehouden. {{reason}}. {{name}} leest dit nooit.",
       "unanswered": "Niet beantwoord. {{reason}}.",
       "waits": "{{name}} heeft je antwoord nodig om verder te gaan.",
       "seeRequest": "Verzoek bekijken",
-      "ask": "Vraag {{name}} hierover",
+      "ask": "{{name}} hierover vragen",
       "askDraft": "Over de e-mail “{{subject}}”: ",
       "approvedBy": "Goedgekeurd door {{person}}",
       "approvedByGone": "Goedgekeurd door iemand die weg is",
       "answeredItself": "Zelfstandig beantwoord",
-      "sentItself": "Zelfstandig verzonden",
-      "sending": "Wordt verzonden",
+      "sentItself": "Zelfstandig verstuurd",
+      "sending": "Wordt verstuurd",
       "bounced": "Teruggekomen. Het adres accepteert geen e-mail.",
-      "cameBack": "Teruggekomen. Het adres kon dit deze keer niet ontvangen.",
-      "spam": "Als spam gemarkeerd door de ontvanger.",
-      "failed": "Deze e-mail is niet verzonden."
+      "cameBack": "Teruggekomen. Het adres kon de e-mail deze keer niet ontvangen.",
+      "spam": "Door de ontvanger als spam gemarkeerd.",
+      "failed": "Deze e-mail is niet verstuurd."
     },
     "notice": {
-      "plan": "{{name}} kan mensen buiten het team niet antwoorden. Het gebruikte AI-abonnement antwoordt alleen aan de eigenaar.",
-      "changePlan": "Ander AI-abonnement kiezen",
+      "plan": "{{name}} kan mensen buiten het team niet antwoorden. Het gebruikte AI-abonnement antwoordt alleen de eigenaar.",
+      "changePlan": "AI-abonnement wijzigen",
       "workspacePaused": "{{org}} is gepauzeerd, dus {{name}} kan geen e-mail beantwoorden."
     },
     "health": {
       "bouncing": "Veel e-mails van {{org}} komen terug",
-      "bouncingText": "{{rate}} kwam terug in de laatste 7 dagen. Bij {{limit}} pauzeert het verzenden voor de hele werkruimte. Controleer de adressen waar je agents naar schrijven.",
+      "bouncingText": "{{rate}} kwam de afgelopen 7 dagen terug. Bij {{limit}} pauzeert het versturen voor de hele werkruimte. Controleer de adressen waar je agents naar mailen.",
       "spam": "Mensen markeren e-mails van {{org}} als spam",
-      "spamText": "{{rate}} deed dat in de laatste 7 dagen. Bij {{limit}} pauzeert het verzenden voor de hele werkruimte.",
-      "paused": "Agents kunnen geen e-mail verzenden tot {{when}}",
-      "pausedOpen": "Agents kunnen voorlopig geen e-mail verzenden",
-      "pausedBounce": "{{rate}} van de e-mails van {{org}} kwam terug in de laatste 2 dagen, en de limiet is {{limit}}. Agents ontvangen nog gewoon e-mail.",
-      "pausedSpam": "{{rate}} van de mensen die e-mails van {{org}} kregen, markeerde ze als spam, en de limiet is {{limit}}. Agents ontvangen nog gewoon e-mail."
+      "spamText": "{{rate}} deed dat de afgelopen 7 dagen. Bij {{limit}} pauzeert het versturen voor de hele werkruimte.",
+      "paused": "Agents kunnen tot {{when}} geen e-mail versturen",
+      "pausedOpen": "Agents kunnen voorlopig geen e-mail versturen",
+      "pausedBounce": "{{rate}} van de e-mails van {{org}} kwam de afgelopen 2 dagen terug, en de limiet is {{limit}}. Agents ontvangen nog gewoon e-mail.",
+      "pausedSpam": "{{rate}} van de ontvangers van e-mails van {{org}} markeerde ze als spam, en de limiet is {{limit}}. Agents ontvangen nog gewoon e-mail."
     },
     "writers": {
-      "title": "Wie kan schrijven",
+      "title": "Wie ernaar kan mailen",
       "hint": "Spam en verdachte e-mail worden tegengehouden voordat {{name}} ze leest.",
       "anyone": "Iedereen",
       "team": "Mensen in {{org}}",
@@ -968,11 +968,11 @@
       "listTitle": "Wie op de lijst staat",
       "add": "Adres toevoegen",
       "level": {
-        "risky": "Antwoordt zelfstandig aan wie schreef. Vraagt het je voordat er een e-mail naar iemand nieuw gaat.",
-        "never": "Schrijft iedereen zonder te vragen. Begint het werk met de e-mail van een onbekende, dan vraagt de agent het je voor alles behalve het antwoord.",
-        "always": "Vraagt het je voor elke e-mail."
+        "risky": "Antwoordt zelfstandig wie heeft gemaild. Vraagt het jou voordat er een e-mail naar iemand nieuws gaat.",
+        "never": "Mailt iedereen zonder te vragen. Als de e-mail van een onbekende het werk start, wordt jou alles gevraagd behalve het antwoord zelf.",
+        "always": "Vraagt het jou voor elke e-mail."
       },
-      "strangers": "Antwoorden aan onbekenden kunnen gebruiken wat in de instructies van {{name}} en in de beschrijving van {{org}} staat."
+      "strangers": "Antwoorden aan onbekenden kunnen gebruiken wat in de instructies van {{name}} en de beschrijving van {{org}} staat."
     },
     "stays": "Het e-mailadres van {{name}} blijft {{address}}.",
     "workspace": {
@@ -984,9 +984,9 @@
       "newAgents": "Nieuwe agents krijgen een adres",
       "all": "Alle agents",
       "settingUp": "Adres wordt ingesteld",
-      "notReady": "Adres is nog niet klaar",
+      "notReady": "Het adres is nog niet klaar",
       "offTitle": "E-mail voor alle agents uitzetten?",
-      "offText": "Nieuwe e-mail bereikt ze niet. Hun adressen blijven gereserveerd.",
+      "offText": "Nieuwe e-mail bereikt ze dan niet. Hun adressen blijven gereserveerd.",
       "offAction": "Uitzetten"
     },
     "domain": {
@@ -998,20 +998,20 @@
       "waiting": "Wacht",
       "attention": "Heeft jou nodig",
       "line": {
-        "making": "Records ophalen",
+        "making": "Records worden opgehaald",
         "found": "{{found}} van {{total}} records gevonden",
         "conflict": "Een andere mailserver krijgt de e-mail nog",
         "unused": "Klaar, en nog geen agent gebruikt het",
-        "moving_one": "{{count}} agent verhuist",
-        "moving_other": "{{count}} agents verhuizen",
+        "moving_one": "{{count}} agent wordt verplaatst",
+        "moving_other": "{{count}} agents worden verplaatst",
         "used": "Gebruikt voor nieuwe adressen",
-        "broken": "Er ontbreekt een record, dus agents kunnen er niet mee verzenden",
-        "lost": "Werkt niet meer en moet opnieuw worden toegevoegd",
+        "broken": "Er ontbreekt een record, dus agents kunnen er niet vanaf versturen",
+        "lost": "Het werkt niet meer en moet opnieuw worden toegevoegd",
         "expired": "De records zijn niet op tijd gevonden",
-        "letGo": "De records waren 30 dagen weg, dus de agents zijn vertrokken"
+        "letGo": "De records waren 30 dagen weg, dus agents gebruiken het niet meer"
       },
       "making": {
-        "title": "Records voor {{domain}} ophalen",
+        "title": "Records voor {{domain}} worden opgehaald",
         "text": "Dit duurt ongeveer een minuut. Je kunt dit sluiten."
       },
       "records": {
@@ -1020,37 +1020,37 @@
       },
       "broken": {
         "title": "{{domain}} werkt niet meer",
-        "text": "Zet deze records terug waar je {{zone}} beheert, dan kunnen agents er weer mee verzenden. Ze ontvangen nog steeds e-mail."
+        "text": "Zet deze records terug waar je {{zone}} beheert, dan kunnen agents er weer vanaf versturen. Ze ontvangen nog steeds e-mail."
       },
       "ready": {
         "title": "{{domain}} is klaar",
-        "text": "Je agents hierheen verhuizen? Hun oude adressen blijven ontvangen.",
+        "text": "Je agents hiernaar verplaatsen? Hun oude adressen blijven ontvangen.",
         "textNone": "Gebruiken voor de adressen van je agents?",
         "later": "Niet nu",
-        "move_one": "{{count}} agent verhuizen",
-        "move_other": "{{count}} agents verhuizen",
+        "move_one": "{{count}} agent verplaatsen",
+        "move_other": "{{count}} agents verplaatsen",
         "moveNone": "Gebruiken"
       },
       "used": {
-        "text": "Je agents schrijven vanaf @{{domain}}. Hun oude adressen blijven ontvangen.",
-        "moving_one": "{{count}} agent verhuist naar @{{domain}}. Je kunt dit sluiten.",
-        "moving_other": "{{count}} agents verhuizen naar @{{domain}}. Je kunt dit sluiten.",
+        "text": "Je agents mailen vanaf @{{domain}}. Hun oude adressen blijven ontvangen.",
+        "moving_one": "{{count}} agent is onderweg naar @{{domain}}. Je kunt dit sluiten.",
+        "moving_other": "{{count}} agents zijn onderweg naar @{{domain}}. Je kunt dit sluiten.",
         "stop": "Niet meer gebruiken",
-        "stopped": "Je agents schrijven weer vanaf {{domain}}"
+        "stopped": "Je agents mailen weer vanaf {{domain}}"
       },
       "lost": {
         "title": "{{domain}} werkt niet meer",
-        "text": "Geen enkel record brengt het terug. Verwijder het en voeg het opnieuw toe om nieuwe records te krijgen. De e-mail in de postvakken wordt verwijderd, en wat je hier ziet blijft.",
+        "text": "Geen record brengt het terug. Verwijder het en voeg het opnieuw toe om nieuwe records te krijgen. De e-mail in de mailboxen wordt verwijderd, en wat je hier ziet blijft.",
         "again": "Verwijderen en opnieuw toevoegen"
       },
       "expired": {
         "title": "{{domain}} is niet afgerond",
-        "text": "Niet alle records zijn binnen 3 dagen gevonden, dus we controleren niet meer. Begin opnieuw om nieuwe te krijgen.",
+        "text": "Niet alle records zijn in 3 dagen gevonden, dus we controleren niet meer. Begin opnieuw om nieuwe te krijgen.",
         "again": "Opnieuw beginnen"
       },
       "letGo": {
         "title": "We hebben {{domain}} losgelaten",
-        "text": "De records waren 30 dagen weg. Je agents schrijven weer vanaf {{home}}. Begin opnieuw om nieuwe records te krijgen."
+        "text": "De records waren 30 dagen weg. Je agents mailen weer vanaf {{home}}. Begin opnieuw om nieuwe records te krijgen."
       },
       "name": "Naam",
       "value": "Waarde",
@@ -1058,18 +1058,18 @@
       "found": "Gevonden",
       "missing": "Ontbreekt",
       "optional": "Optioneel",
-      "copyName": "Naam {{name}} kopiëren",
-      "copyValue": "Waarde van {{name}} kopiëren",
+      "copyName": "De naam {{name}} kopiëren",
+      "copyValue": "De waarde van {{name}} kopiëren",
       "copyAll": "Alles kopiëren",
       "share": "Records delen",
       "check": "Nu controleren",
       "proof": "Iemand anders heeft dit domein ook aangevraagd. Dit record laat zien dat het van jou is.",
-      "conflict": "{{server}} krijgt de e-mail van dit domein eerst. Verwijder het MX-record daarvan.",
+      "conflict": "{{server}} krijgt de e-mail van dit domein eerst. Verwijder dat MX-record.",
       "refuses": "Een MX-record zegt dat dit domein geen e-mail accepteert. Verwijder het.",
       "remove": "Domein verwijderen",
       "removeTitle": "{{domain}} verwijderen?",
-      "removeText": "Je agents gaan terug naar {{home}}, en de postvakken van het domein worden met hun e-mail verwijderd. Wat je hier ziet blijft.",
-      "removeIdle": "Eventuele postvakken worden met hun e-mail verwijderd. Wat je hier ziet blijft.",
+      "removeText": "Je agents gaan terug naar {{home}}, en de mailboxen van het domein worden verwijderd met de e-mail erin. Wat je hier ziet blijft.",
+      "removeIdle": "Als er mailboxen zijn, worden ze verwijderd met de e-mail erin. Wat je hier ziet blijft.",
       "removeUnused": "Om het later te gebruiken, voeg je het opnieuw toe met nieuwe records.",
       "removed": "{{domain}} is verwijderd"
     }
@@ -1168,10 +1168,10 @@
       "invitation_accepted_other": "{{names}} hebben je uitnodiging aangenomen",
       "composio_limit_one": "Deze werkruimte heeft haar Composio-aanroepen voor de maand opgebruikt",
       "composio_limit_other": "Deze werkruimte heeft haar Composio-aanroepen voor de maand opgebruikt",
-      "mail_paused_bounce_one": "Agents kunnen voorlopig geen e-mail verzenden: te veel van hun e-mails kwamen terug",
-      "mail_paused_bounce_other": "Agents kunnen voorlopig geen e-mail verzenden: te veel van hun e-mails kwamen terug",
-      "mail_paused_complaint_one": "Agents kunnen voorlopig geen e-mail verzenden: mensen markeerden hun e-mails als spam",
-      "mail_paused_complaint_other": "Agents kunnen voorlopig geen e-mail verzenden: mensen markeerden hun e-mails als spam",
+      "mail_paused_bounce_one": "Agents kunnen voorlopig geen e-mail versturen: te veel van hun e-mails kwamen terug",
+      "mail_paused_bounce_other": "Agents kunnen voorlopig geen e-mail versturen: te veel van hun e-mails kwamen terug",
+      "mail_paused_complaint_one": "Agents kunnen voorlopig geen e-mail versturen: ontvangers markeerden hun e-mails als spam",
+      "mail_paused_complaint_other": "Agents kunnen voorlopig geen e-mail versturen: ontvangers markeerden hun e-mails als spam",
       "change_request_one": "{{names}} vraagt om een wijziging in het team",
       "change_request_other": "{{names}} vragen om een wijziging in het team",
       "usage_limit_warning": "Je hebt {{percent}}% van je limiet deze maand gebruikt",

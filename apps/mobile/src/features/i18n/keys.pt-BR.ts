@@ -971,7 +971,7 @@ export const featureKeysPtBR = {
     },
     thread: {
       to: "para {{people}}",
-      cc: "cópia para {{people}}",
+      cc: "cc {{people}}",
       heldBack: "Retido. {{reason}}. {{name}} nunca lê.",
       unanswered: "Sem resposta. {{reason}}.",
       waits: "{{name}} precisa da sua resposta para continuar.",

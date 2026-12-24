@@ -875,29 +875,29 @@
     "filter": {
       "all": "Tümü",
       "waiting": "Sizi bekliyor",
-      "held": "Durdurulanlar"
+      "held": "Alıkonanlar"
     },
     "empty": {
       "title": "Henüz e-posta yok",
-      "anyone": "Herkes {{address}} adresinden {{name}} ile yazışabilir.",
-      "team": "{{org}} içindeki kişiler {{address}} adresinden {{name}} ile yazışabilir.",
-      "list": "Listenizdekiler {{address}} adresinden {{name}} ile yazışabilir.",
+      "anyone": "Herkes {{name}} ajanına {{address}} adresinden yazabilir.",
+      "team": "{{org}} üyeleri {{name}} ajanına {{address}} adresinden yazabilir.",
+      "list": "Listenizdekiler {{name}} ajanına {{address}} adresinden yazabilir.",
       "waiting": "Sizi bekleyen bir şey yok",
-      "held": "Durdurulan bir şey yok",
-      "heldText": "Şüpheli e-postalar burada bekler ve {{name}} bunları asla okumaz.",
+      "held": "Alıkonan bir şey yok",
+      "heldText": "Şüpheli e-postalar burada kalır, {{name}} bunları hiç okumaz.",
       "noMatch": "“{{q}}” ile eşleşen e-posta yok"
     },
     "off": {
-      "title": "{{name}} için e-posta kapalı",
-      "text": "Kişiler ve hizmetler {{address}} adresine yazabilsin diye açın.",
+      "title": "{{name}} e-postası kapalı",
+      "text": "Kişilerin ve hizmetlerin {{address}} adresine yazabilmesi için açın.",
       "turnOn": "E-postayı aç"
     },
     "creating": {
-      "title": "{{name}} için adres hazırlanıyor",
+      "title": "{{name}} adresi hazırlanıyor",
       "text": "Bu yaklaşık bir dakika sürer."
     },
     "failed": {
-      "title": "{{name}} için adres henüz hazır değil",
+      "title": "{{name}} adresi henüz hazır değil",
       "text": "Denemeye devam ediyoruz. Şimdi siz de deneyebilirsiniz."
     },
     "state": {
@@ -907,34 +907,34 @@
     },
     "notAnswered": "Yanıtlanmadı",
     "notDelivered": "Teslim edilmedi",
-    "runFailed": "{{name}} yanıtlarken bir sorun oluştu.",
+    "runFailed": "{{name}} yanıt verirken bir sorun oluştu.",
     "reason": {
       "phishing": "Kimlik avına benziyor",
       "orders": "Ajana emir vermeye çalışıyor",
       "virus": "Virüs içeriyor",
       "file": "Riskli bir dosya içeriyor",
-      "sender": "Göndereni doğrulayamadık",
+      "sender": "Kimin gönderdiğini doğrulayamadık",
       "unchecked": "Güvenli olup olmadığını denetleyemedik",
       "automatic": "Otomatik e-posta",
-      "team": "{{name}} ile yalnızca ekibiniz yazışabilir",
+      "team": "{{name}} ajanına yalnızca ekibiniz yazabilir",
       "list": "{{name}} listesinde değil",
       "archived": "{{name}} arşivde",
       "workspace": "{{org}} duraklatıldı",
       "audience": "{{name}} yalnızca bazı kişilerle konuşur",
-      "limit": "{{name}} bugünkü sınıra ulaştı",
+      "limit": "{{name}} bugünkü sınırına ulaştı",
       "sending": "Gönderim şimdilik duraklatıldı",
-      "undeliverable": "Bu adrese giden yanıtlar sürekli geri dönüyor"
+      "undeliverable": "Bu adrese verilen yanıtlar hep geri dönüyor"
     },
     "thread": {
-      "to": "kime: {{people}}",
-      "cc": "kopya: {{people}}",
-      "heldBack": "Durduruldu. {{reason}}. {{name}} bunu asla okumaz.",
+      "to": "alıcı: {{people}}",
+      "cc": "cc {{people}}",
+      "heldBack": "Alıkondu. {{reason}}. {{name}} bunu hiç okumaz.",
       "unanswered": "Yanıtlanmadı. {{reason}}.",
       "waits": "{{name}} devam etmek için yanıtınızı bekliyor.",
       "seeRequest": "İsteği gör",
-      "ask": "Bunu {{name}} ile konuş",
+      "ask": "Bunu {{name}} ajanına sor",
       "askDraft": "“{{subject}}” e-postası hakkında: ",
-      "approvedBy": "Onaylayan: {{person}}",
+      "approvedBy": "{{person}} onayladı",
       "approvedByGone": "Ayrılmış biri onayladı",
       "answeredItself": "Kendi başına yanıtladı",
       "sentItself": "Kendi başına gönderdi",
@@ -945,43 +945,43 @@
       "failed": "Bu e-posta gönderilmedi."
     },
     "notice": {
-      "plan": "{{name}} ekip dışındaki kişilere yanıt veremiyor. Kullandığı yapay zekâ planı yalnızca sahibine yanıt verir.",
+      "plan": "{{name}} ekip dışındaki kişilere yanıt veremez. Kullandığı yapay zekâ planı yalnızca sahibine yanıt verir.",
       "changePlan": "Yapay zekâ planını değiştir",
-      "workspacePaused": "{{org}} duraklatıldı, bu yüzden {{name}} e-postaları yanıtlayamıyor."
+      "workspacePaused": "{{org}} duraklatıldı, bu yüzden {{name}} e-postalara yanıt veremez."
     },
     "health": {
       "bouncing": "{{org}} e-postalarının çoğu geri dönüyor",
-      "bouncingText": "Son 7 günde {{rate}} geri döndü. {{limit}} olduğunda tüm çalışma alanı için gönderim duraklar. Ajanlarınızın yazdığı adresleri kontrol edin.",
-      "spam": "{{org}} e-postaları spam olarak işaretleniyor",
-      "spamText": "Son 7 günde {{rate}} işaretledi. {{limit}} olduğunda tüm çalışma alanı için gönderim duraklar.",
+      "bouncingText": "Son 7 günde {{rate}} geri döndü. {{limit}} olduğunda gönderim tüm çalışma alanı için duraklar. Ajanlarınızın yazdığı adresleri kontrol edin.",
+      "spam": "Alıcılar {{org}} e-postalarını spam olarak işaretliyor",
+      "spamText": "Son 7 günde alıcıların {{rate}} kadarı bunu yaptı. {{limit}} olduğunda gönderim tüm çalışma alanı için duraklar.",
       "paused": "Ajanlar şu zamana kadar e-posta gönderemez: {{when}}",
       "pausedOpen": "Ajanlar şimdilik e-posta gönderemiyor",
-      "pausedBounce": "Son 2 günde {{org}} e-postalarının {{rate}} kadarı geri döndü, sınır ise {{limit}}. Ajanlar her zamanki gibi e-posta almaya devam ediyor.",
-      "pausedSpam": "{{org}} e-postalarını alanların {{rate}} kadarı spam olarak işaretledi, sınır ise {{limit}}. Ajanlar her zamanki gibi e-posta almaya devam ediyor."
+      "pausedBounce": "Son 2 günde {{org}} e-postalarının {{rate}} kadarı geri döndü, sınır {{limit}}. Ajanlar e-posta almaya devam ediyor.",
+      "pausedSpam": "{{org}} e-postalarını alanların {{rate}} kadarı bunları spam olarak işaretledi, sınır {{limit}}. Ajanlar e-posta almaya devam ediyor."
     },
     "writers": {
       "title": "Kimler yazabilir",
-      "hint": "Spam ve şüpheli e-postalar {{name}} okumadan önce durdurulur.",
+      "hint": "Spam ve şüpheli e-postalar, {{name}} okumadan önce alıkonur.",
       "anyone": "Herkes",
-      "team": "{{org}} içindeki kişiler",
-      "list": "Yalnızca listeme eklediklerim",
+      "team": "{{org}} üyeleri",
+      "list": "Yalnızca listemdekiler",
       "listTitle": "Listede kimler var",
       "add": "Adres ekle",
       "level": {
-        "risky": "Yazan kişiye kendi başına yanıt verir. Yeni birine yazmadan önce size sorar.",
-        "never": "Sormadan herkese yazar. İş bir yabancının e-postasıyla başlarsa, yanıt dışındaki her şeyden önce size sorar.",
+        "risky": "Kendisine yazanlara kendi başına yanıt verir. Yeni birine yazmadan önce size sorar.",
+        "never": "Sormadan herkese yazar. İşi bir yabancının e-postası başlattıysa, yanıt dışındaki her şeyden önce size sorar.",
         "always": "Her e-postadan önce size sorar."
       },
-      "strangers": "Yabancılara verilen yanıtlarda {{name}} talimatlarındaki ve {{org}} açıklamasındaki bilgiler kullanılabilir."
+      "strangers": "Yabancılara verilen yanıtlarda {{name}} yönergelerinde ve {{org}} açıklamasında yazanlar kullanılabilir."
     },
-    "stays": "{{name}} için e-posta adresi {{address}} olarak kalır.",
+    "stays": "{{name}} e-posta adresi {{address}} olarak kalır.",
     "workspace": {
       "domain": "Alan adı",
       "ready": "Hazır",
-      "included": "Hemen çalışır, ayarlanacak bir şey yok",
-      "oldStill": "Buradaki eski adresler almaya devam eder",
+      "included": "Hemen çalışır, kurulum gerekmez",
+      "oldStill": "Buradaki eski adresler hâlâ e-posta alır",
       "agents": "Ajanlar",
-      "newAgents": "Yeni ajanlara adres verilir",
+      "newAgents": "Yeni ajanlar adres alır",
       "all": "Tüm ajanlar",
       "settingUp": "Adresi hazırlanıyor",
       "notReady": "Adresi henüz hazır değil",
@@ -992,11 +992,11 @@
     "domain": {
       "use": "Kendi alan adınızı kullanın",
       "field": "Alan adı",
-      "becomes": "{{name}} için yeni adres: {{address}}",
+      "becomes": "{{name}} adresi {{address}} olur",
       "subdomain": "{{example}} gibi bir alt alan adı kullanın. Mevcut e-postalarınız değişmez.",
       "useSuggestion": "{{domain}} kullan",
       "waiting": "Bekliyor",
-      "attention": "Sizi bekliyor",
+      "attention": "Size ihtiyacı var",
       "line": {
         "making": "Kayıtları alınıyor",
         "found": "{{total}} kayıttan {{found}} tanesi bulundu",
@@ -1005,10 +1005,10 @@
         "moving_one": "{{count}} ajan taşınıyor",
         "moving_other": "{{count}} ajan taşınıyor",
         "used": "Yeni adresler için kullanılıyor",
-        "broken": "Bir kayıt eksik, bu yüzden ajanlar buradan gönderemiyor",
-        "lost": "Çalışmayı durdurdu ve yeniden eklenmesi gerekiyor",
+        "broken": "Bir kayıt eksik, bu yüzden ajanlar buradan gönderemez",
+        "lost": "Çalışmayı durdurdu, yeniden eklenmesi gerekiyor",
         "expired": "Kayıtları zamanında bulunamadı",
-        "letGo": "Kayıtları 30 gün boyunca yoktu, bu yüzden ajanlar ayrıldı"
+        "letGo": "Kayıtları 30 gün boyunca yoktu, bu yüzden ajanlar bıraktı"
       },
       "making": {
         "title": "{{domain}} kayıtları alınıyor",
@@ -1016,15 +1016,15 @@
       },
       "records": {
         "title": "{{domain}} için bu kayıtları ekleyin",
-        "text": "{{zone}} alan adını yönettiğiniz yere yapıştırın. Kontrol etmeyi sürdürüyoruz, bunu kapatabilirsiniz."
+        "text": "Bunları {{zone}} alan adını yönettiğiniz yere yapıştırın. Kontrol etmeye devam ediyoruz, bunu kapatabilirsiniz."
       },
       "broken": {
         "title": "{{domain}} çalışmayı durdurdu",
-        "text": "Bu kayıtları {{zone}} alan adını yönettiğiniz yere geri koyun, ajanlar yeniden gönderebilsin. E-posta almaya devam ediyorlar."
+        "text": "Bu kayıtları {{zone}} alan adını yönettiğiniz yere geri koyun, ajanlar yeniden buradan gönderebilsin. E-posta almaya devam ediyorlar."
       },
       "ready": {
         "title": "{{domain}} hazır",
-        "text": "Ajanlarınız buraya taşınsın mı? Eski adresleri almaya devam eder.",
+        "text": "Ajanlarınız buraya taşınsın mı? Eski adresleri e-posta almaya devam eder.",
         "textNone": "Ajanlarınızın adresleri için kullanılsın mı?",
         "later": "Şimdi değil",
         "move_one": "{{count}} ajanı taşı",
@@ -1032,25 +1032,25 @@
         "moveNone": "Kullan"
       },
       "used": {
-        "text": "Ajanlarınız @{{domain}} üzerinden yazıyor. Eski adresleri almaya devam eder.",
-        "moving_one": "{{count}} ajan @{{domain}} adresine taşınıyor. Bunu kapatabilirsiniz.",
-        "moving_other": "{{count}} ajan @{{domain}} adresine taşınıyor. Bunu kapatabilirsiniz.",
+        "text": "Ajanlarınız @{{domain}} adresinden yazıyor. Eski adresleri e-posta almaya devam eder.",
+        "moving_one": "{{count}} ajan @{{domain}} adresine geçiyor. Bunu kapatabilirsiniz.",
+        "moving_other": "{{count}} ajan @{{domain}} adresine geçiyor. Bunu kapatabilirsiniz.",
         "stop": "Kullanmayı bırak",
-        "stopped": "Ajanlarınız yeniden {{domain}} üzerinden yazıyor"
+        "stopped": "Ajanlarınız yeniden {{domain}} adresinden yazıyor"
       },
       "lost": {
         "title": "{{domain}} çalışmayı durdurdu",
-        "text": "Hiçbir kayıt onu geri getirmez. Yeni kayıtlar almak için kaldırıp yeniden ekleyin. Gelen kutularındaki e-postalar silinir, burada gördükleriniz kalır.",
+        "text": "Hiçbir kayıt onu geri getirmez. Yeni kayıtlar almak için kaldırıp yeniden ekleyin. Posta kutularındaki e-postalar silinir, burada gördükleriniz kalır.",
         "again": "Kaldır ve yeniden ekle"
       },
       "expired": {
         "title": "{{domain}} tamamlanmadı",
-        "text": "Tüm kayıtları 3 gün içinde bulunamadı, bu yüzden kontrol etmeyi bıraktık. Yenilerini almak için baştan başlayın.",
+        "text": "Kayıtlarının hepsi 3 günde bulunamadı, bu yüzden kontrol etmeyi bıraktık. Yenilerini almak için baştan başlayın.",
         "again": "Baştan başla"
       },
       "letGo": {
         "title": "{{domain}} alan adını bıraktık",
-        "text": "Kayıtları 30 gün boyunca yoktu. Ajanlarınız yeniden {{home}} üzerinden yazıyor. Yeni kayıtlar almak için baştan başlayın."
+        "text": "Kayıtları 30 gün boyunca yoktu. Ajanlarınız yeniden {{home}} adresinden yazıyor. Yeni kayıtlar almak için baştan başlayın."
       },
       "name": "Ad",
       "value": "Değer",
@@ -1063,13 +1063,13 @@
       "copyAll": "Tümünü kopyala",
       "share": "Kayıtları paylaş",
       "check": "Şimdi kontrol et",
-      "proof": "Bu alan adını başkası da istedi. Bu kayıt sizin olduğunu gösterir.",
+      "proof": "Bu alan adını başkası da istedi. Bu kayıt onun size ait olduğunu gösterir.",
       "conflict": "Bu alan adının e-postalarını önce {{server}} alıyor. Onun MX kaydını kaldırın.",
-      "refuses": "Bir MX kaydı bu alan adının e-posta almadığını söylüyor. Onu kaldırın.",
+      "refuses": "Bir MX kaydı bu alan adının e-posta almadığını söylüyor. Kaldırın.",
       "remove": "Alan adını kaldır",
       "removeTitle": "{{domain}} kaldırılsın mı?",
-      "removeText": "Ajanlarınız {{home}} adresine döner, alan adının gelen kutuları içindeki e-postalarla silinir. Burada gördükleriniz kalır.",
-      "removeIdle": "Varsa gelen kutuları içindeki e-postalarla silinir. Burada gördükleriniz kalır.",
+      "removeText": "Ajanlarınız {{home}} adresine döner, alan adının posta kutuları içlerindeki e-postalarla silinir. Burada gördükleriniz kalır.",
+      "removeIdle": "Posta kutusu varsa içindeki e-postalarla silinir. Burada gördükleriniz kalır.",
       "removeUnused": "Daha sonra kullanmak için yeni kayıtlarla yeniden eklersiniz.",
       "removed": "{{domain}} kaldırıldı"
     }
@@ -1168,10 +1168,10 @@
       "invitation_accepted_other": "{{names}} davetinizi kabul etti",
       "composio_limit_one": "Bu çalışma alanı bu ayki Composio çağrılarını kullandı",
       "composio_limit_other": "Bu çalışma alanı bu ayki Composio çağrılarını kullandı",
-      "mail_paused_bounce_one": "Ajanlar şimdilik e-posta gönderemiyor: çok fazla e-posta geri döndü",
-      "mail_paused_bounce_other": "Ajanlar şimdilik e-posta gönderemiyor: çok fazla e-posta geri döndü",
-      "mail_paused_complaint_one": "Ajanlar şimdilik e-posta gönderemiyor: e-postaları spam olarak işaretlendi",
-      "mail_paused_complaint_other": "Ajanlar şimdilik e-posta gönderemiyor: e-postaları spam olarak işaretlendi",
+      "mail_paused_bounce_one": "Ajanlar şimdilik e-posta gönderemiyor: çok fazla e-postaları geri döndü",
+      "mail_paused_bounce_other": "Ajanlar şimdilik e-posta gönderemiyor: çok fazla e-postaları geri döndü",
+      "mail_paused_complaint_one": "Ajanlar şimdilik e-posta gönderemiyor: alıcılar e-postalarını spam olarak işaretledi",
+      "mail_paused_complaint_other": "Ajanlar şimdilik e-posta gönderemiyor: alıcılar e-postalarını spam olarak işaretledi",
       "change_request_one": "{{names}} ekipte bir değişiklik istiyor",
       "change_request_other": "{{names}} ekipte bir değişiklik istiyor",
       "usage_limit_warning": "Bu ayki limitinin %{{percent}} kadarını kullandın",

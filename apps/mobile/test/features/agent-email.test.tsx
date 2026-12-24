@@ -129,18 +129,9 @@ describe("what the codes say", async () => {
       await i18n.init({ lng, resources: { [lng]: { translation: { mobile: FEATURES[lng] } } } });
       return [1, 2, 5, 21].map((count) => i18n.t("mobile.agentMail.domain.used.moving", { count, domain: "x.com" }));
     };
-    expect((await say("ru")).map((line) => line.split(" ").slice(0, 3).join(" "))).toEqual([
-      "1 агент переходит",
-      "2 агента переходят",
-      "5 агентов переходят",
-      "21 агент переходит",
-    ]);
-    expect((await say("pl")).map((line) => line.split(" ").slice(0, 3).join(" "))).toEqual([
-      "1 agent przechodzi",
-      "2 agentów przechodzi",
-      "5 agentów przechodzi",
-      "21 agentów przechodzi",
-    ]);
+    const heads = async (lng: "ru" | "pl") => (await say(lng)).map((line) => line.split(" ").slice(1, 3).join(" "));
+    expect(await heads("ru")).toEqual(["1 агента", "2 агентов", "5 агентов", "21 агента"]);
+    expect(await heads("pl")).toEqual(["1 agenta", "2 agentów", "5 agentów", "21 agentów"]);
   });
 
   test("a small share is never rounded away", () => {

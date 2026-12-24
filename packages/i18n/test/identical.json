@@ -4959,7 +4959,8 @@
       "live.card.slides",
       "live.card.shapes",
       "aiHub.orderGroup",
-      "aiHub.choice.api"
+      "aiHub.choice.api",
+      "agentMail.thread.cc"
     ],
     "es": [
       "dashboards.example.share2",
@@ -5000,7 +5001,8 @@
       "aiHub.choice.api",
       "aiHub.audience.rolesCount",
       "voice.nowPlayingFile",
-      "files.album.videos"
+      "files.album.videos",
+      "agentMail.thread.cc"
     ],
     "fr": [
       "dashboards.example.stats3",
@@ -5098,7 +5100,8 @@
       "settings.machine.agents",
       "settings.machine.version",
       "files.album.photos",
-      "agentMail.workspace.agents"
+      "agentMail.workspace.agents",
+      "agentMail.thread.cc"
     ],
     "de": [
       "arrival.tour.live",
@@ -5187,7 +5190,8 @@
       "agentMail.workspace.domain",
       "agentMail.domain.field",
       "agentMail.domain.name",
-      "agentMail.domain.optional"
+      "agentMail.domain.optional",
+      "agentMail.thread.cc"
     ],
     "it": [
       "dashboards.example.rank3",
@@ -5251,7 +5255,8 @@
       "taskManager.routine",
       "files.album.videos",
       "settings.section.email",
-      "agentMail.title"
+      "agentMail.title",
+      "agentMail.thread.cc"
     ],
     "nl": [
       "me.help",
@@ -5355,7 +5360,8 @@
       "voice.nowPlayingFile",
       "settings.machine.agents",
       "files.album.videos",
-      "agentMail.workspace.agents"
+      "agentMail.workspace.agents",
+      "agentMail.thread.cc"
     ],
     "ja": [
       "devices.os.android",
@@ -5448,7 +5454,8 @@
       "settings.section.email",
       "agentMail.title",
       "agentMail.workspace.domain",
-      "agentMail.domain.field"
+      "agentMail.domain.field",
+      "agentMail.thread.cc"
     ],
     "tr": [
       "devices.os.android",
@@ -5468,7 +5475,8 @@
       "aiHub.orderGroup",
       "aiHub.choice.model",
       "aiHub.choice.api",
-      "files.album.videos"
+      "files.album.videos",
+      "agentMail.thread.cc"
     ],
     "pl": [
       "devices.status.offline",
@@ -5504,7 +5512,8 @@
       "aiHub.choice.model",
       "aiHub.choice.api",
       "aiHub.missionAi",
-      "voice.nowPlayingFile"
+      "voice.nowPlayingFile",
+      "agentMail.thread.cc"
     ],
     "ru": [
       "devices.os.android",
