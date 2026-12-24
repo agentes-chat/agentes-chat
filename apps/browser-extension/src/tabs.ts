@@ -69,6 +69,8 @@ export type Context = {
   feed?: PlanFeed;
   /** The server tells which control a name means, by its handle. None: nobody can tell. */
   find?: (miss: BrowserMiss) => Promise<{ ref: string; line: string } | undefined>;
+  /** The server says when the agent's colleagues, whom the step at this place waits for, are there. */
+  wait?: (step: number) => Promise<string>;
   /** The server checks this work's access again: before a command, and in a plan after the person was asked. */
   begin: () => Promise<{ domains: string[] | null }>;
   active: () => boolean;
@@ -526,7 +528,7 @@ export class Tabs {
   }
 
   private async step(
-    { offer, agent, approve, begin, active, step, find }: Context,
+    { offer, agent, approve, begin, active, step, find, wait }: Context,
     one: PlanStep,
     current: string | undefined,
     { index, resume, after, coming, behind, open }: StepPlace,
@@ -534,6 +536,7 @@ export class Tabs {
     const { agentId, expiresAt } = offer;
     const plan = offer.command.action === "plan";
     if (!active()) throw stopped();
+    if (one.team && wait) return { answer: success(await wait(index)) };
     const kept = resume ? [...this.grants.values()].find((g) => g.agentId === agentId && g.held?.id === resume) : null;
     if (kept === undefined) throw new Refusal("The page changed since the person's answer. Read it and go on.");
     const wanted = kept?.held ? { command: kept.held.command, on: undefined } : stepCommand(one, current);

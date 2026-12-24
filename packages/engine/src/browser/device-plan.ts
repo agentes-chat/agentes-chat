@@ -25,7 +25,8 @@ function parsed<T>(answer: BrowserAnswer): T | undefined {
   }
 }
 
-export function steppedDriver(send: Send, deadline: number): PlanDriver {
+/** `team`: waits for the colleagues that the step at this place names. */
+export function steppedDriver(send: Send, team: (at: number) => Promise<string>, deadline: number): PlanDriver {
   const left = () => deadline - Date.now();
   /** Reads until `found` answers. */
   async function until<T>(tab: string, found: (page: Page) => T | undefined): Promise<T | BrowserAnswer> {
@@ -47,7 +48,8 @@ export function steppedDriver(send: Send, deadline: number): PlanDriver {
   return {
     left,
     look: (tab) => send({ action: "read", tab }),
-    async step(step: PlanStep, on: string | undefined) {
+    async step(step: PlanStep, on: string | undefined, { index }) {
+      if (step.team) return { answer: { ok: true, text: await team(index) } };
       let tab = typeof step.tab === "string" ? step.tab : on;
       if (!tab && step.action !== "open" && step.action !== "tabs") tab = await only();
       const wanted = stepCommand(step, tab);

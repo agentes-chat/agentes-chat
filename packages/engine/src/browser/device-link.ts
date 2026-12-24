@@ -20,6 +20,7 @@ import type { TargetCache } from "../screen/targets";
 import { assertCanWork } from "../standing";
 import type { ToolContext } from "../tools/types";
 import { meantControl } from "./device-find";
+import { waitForColleagues } from "./device-wait";
 import {
   BROWSER_STALE_MS,
   type BrowserDeviceDeps,
@@ -414,6 +415,23 @@ export async function findBrowserControl(
   const command = box(deps.secret, call).open<Request>("request", call.command);
   if (command.action !== "plan" || !command.ask || !deps.judge) return;
   return meantControl({ judge: deps.judge, cache: deps.cache, ...call }, command.steps[miss.step], miss);
+}
+
+/** A plan under way got to a line that waits for its agent's colleagues: answers once they are there, or in a while. */
+export async function waitInBrowserPlan(
+  deps: BrowserLinkDeps,
+  device: BrowserDeviceRow,
+  { id, step }: { id: string; step: number },
+  signal?: AbortSignal,
+): Promise<string> {
+  const [call] = await deps.db
+    .select()
+    .from(calls)
+    .where(and(forDevice(device), eq(calls.id, id), eq(calls.state, "started")));
+  if (!call) throw gone();
+  const command = box(deps.secret, call).open<Request>("request", call.command);
+  if (command.action !== "plan" || !command.steps[step]?.team) throw new ValidationError("Unexpected wait");
+  return waitForColleagues({ db: deps.db, ...call }, command.steps, step, signal);
 }
 
 export async function answerBrowserAction(

@@ -1,8 +1,8 @@
 import { afterEach, expect, test } from "bun:test";
 import type { BrowserMore, BrowserOffer, BrowserPlan } from "@agenteschat/adapters/browser-device";
-import { eq, schema } from "@agenteschat/db";
+import { eq, schema, sql } from "@agenteschat/db";
 import { cancelRun, liveInput, type ToolContext } from "@agenteschat/engine";
-import { browserFixture } from "./browser-fixture";
+import { browserFixture, read } from "./browser-fixture";
 import type { TestServer } from "./harness";
 
 let t: TestServer;
@@ -298,6 +298,55 @@ test("the first to say a piece of the request has it, and a colleague's own piec
   const more = dev?.invoke({ do: "# Opening title\nset Text = Maré" });
   await answer((await next()).id, { ok: true, text: "Set" });
   expect(await more).toMatchObject({ type: "result", output: { isError: false } });
+}, 30_000);
+
+test("agents of one request wait for each other's pieces, and each then hears to look at the whole", async () => {
+  const { agentIds, working, answer, next, extension, orgId } = await setup(["Nina", "Theo"]);
+  const [dev, nina, theo] = await Promise.all(agentIds.map((id) => working(id, { team: agentIds })));
+  if (!dev || !nina || !theo) throw new Error("no agents");
+  const wait = async (id: string, step: number) =>
+    (await read<{ said: string }>(await extension("wait", { id, step }))).said;
+  const drums = dev.invoke({ do: "# Drums\nclick Kick\nwait team" });
+  const first = await next();
+  expect(first.plan.steps).toEqual([
+    { action: "click", on: "Kick" },
+    { action: "wait", text: "team", team: true },
+  ]);
+  const heard = wait(first.id, 1);
+  const bells = nina.invoke({ do: "# Bells\nclick Bell\nwait Theo\nwait Ding dong" });
+  const second = await next();
+  expect(second.plan.steps.map((s) => s.team)).toEqual([undefined, true, undefined]);
+  const bass = theo.invoke({ do: "# Bass\nclick C1" });
+  await answer((await next()).id, { ok: true, text: "Clicked" });
+  await bass;
+  // Theo may only be thinking of the next call.
+  const all = Promise.all([heard, wait(second.id, 1)]);
+  expect(await Promise.race([all, Bun.sleep(600).then(() => "waiting")])).toBe("waiting");
+  await t.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, theo.ctx.runId));
+  expect(await all).toEqual(["Everyone's piece is in.", "In by now: Theo."]);
+  await answer(first.id, { ok: true, text: "Clicked" });
+  await answer(second.id, { ok: true, text: "Clicked" });
+  expect(JSON.stringify(await drums)).toContain("Look at the whole now");
+  // It wrote what to do after its wait.
+  expect(JSON.stringify(await bells)).not.toContain("Look at the whole now");
+  const more = dev.invoke({ do: "click Snare\nwait team" });
+  const third = await next();
+  // Nina answered long ago, and is writing what to say.
+  const long = sql`now() - interval '1 minute'`;
+  await t.db.update(schema.agentRunSteps).set({ createdAt: long }).where(eq(schema.agentRunSteps.orgId, orgId));
+  expect(await wait(third.id, 1)).toBe("Everyone's piece is in.");
+  await answer(third.id, { ok: true, text: "Clicked" });
+  expect(JSON.stringify(await more)).toContain("You had your look");
+}, 30_000);
+
+test("asked of one agent alone, the team it waits for is a word on the page", async () => {
+  const { working, answer, next } = await setup();
+  const { invoke } = await working();
+  const asked = invoke({ do: "click About us\nwait Team" });
+  const { id, plan } = await next();
+  expect(plan.steps[1]).toEqual({ action: "wait", text: "Team" });
+  await answer(id, { ok: true, text: "There" });
+  await asked;
 }, 30_000);
 
 test("a call in the form from before scripts does the same", async () => {

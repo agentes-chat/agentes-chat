@@ -21,7 +21,8 @@ async function request<T>(
   body?: unknown,
   signal?: AbortSignal,
 ): Promise<T> {
-  const timeout = AbortSignal.timeout(path === "poll" ? 26_000 : 15_000);
+  // The server keeps these open until there is something to say.
+  const timeout = AbortSignal.timeout(["poll", "wait"].includes(path) ? 26_000 : 15_000);
   const combined = new AbortController();
   const stop = () => combined.abort();
   if (signal?.aborted) stop();
@@ -97,6 +98,8 @@ export function deviceApi({ server, token }: Credential, signal: AbortSignal) {
       const { ref, line } = await call<{ ref?: string; line?: string }>("find", { id, ...miss });
       return ref ? { ref, line: line ?? ref } : undefined;
     },
+    /** Until the agent's colleagues are there, where a step waits for them: how that ended. */
+    wait: async (id: string, step: number) => (await call<{ said: string }>("wait", { id, step })).said,
     begin: (id: string) => call<{ domains: string[] | null }>("begin", { id }),
     answer: (id: string, answer: BrowserAnswer) => call<void>("answer", { id, answer }),
     pause: (paused: boolean) => call<void>("pause", { paused }),

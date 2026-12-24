@@ -22,17 +22,32 @@ export interface Part {
   part: string;
 }
 
-/** What each colleague on this same request last said its part is. `first`: before this agent said its own. */
-async function partsOf(call: Pick<ToolContext, "db" | "orgId" | "runId">) {
-  const { db, orgId, runId } = call;
+/** The request this run is about, when several agents got it at once: the others, and which messages are the same one. */
+export async function sharedRequest({ db, orgId, runId }: Pick<ToolContext, "db" | "orgId" | "runId">) {
   const [own] = await db
-    .select({ body: messages.body, at: messages.createdAt, userId: messages.authorUserId, team: messages.meta })
+    .select({ body: messages.body, at: messages.createdAt, userId: messages.authorUserId, meta: messages.meta })
     .from(agentRuns)
     .innerJoin(messages, and(eq(messages.orgId, orgId), eq(messages.id, agentRuns.triggerMessageId)))
     .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, runId)));
-  const team = Array.isArray(own?.team?.team) ? (own.team.team as { id?: unknown }[]) : [];
-  const ids = team.flatMap(({ id }) => (typeof id === "string" ? [id] : []));
-  if (!own?.userId || !ids.length) return { request: "", others: [] };
+  const all = Array.isArray(own?.meta?.team) ? (own.meta.team as { id?: unknown; name?: unknown }[]) : [];
+  const team = all.flatMap(({ id, name }) =>
+    typeof id === "string" && typeof name === "string" ? [{ id, name }] : [],
+  );
+  if (!own?.userId || !team.length) return;
+  const same = and(
+    eq(messages.authorUserId, own.userId),
+    eq(messages.body, own.body),
+    sql`${messages.createdAt} between ${own.at}::timestamptz - interval '1 minute' and ${own.at}::timestamptz + interval '1 minute'`,
+  );
+  return { body: own.body, team, same };
+}
+
+/** What each colleague on this same request last said its part is. `first`: before this agent said its own. */
+async function partsOf(call: Pick<ToolContext, "db" | "orgId" | "runId">) {
+  const { db, orgId, runId } = call;
+  const request = await sharedRequest(call);
+  if (!request) return { request: "", others: [] };
+  const ids = request.team.map(({ id }) => id);
   // Its first line, in what that call asked for.
   const script = sql<string>`left(${steps.data} -> 'input' ->> 'do', 600)`;
   const calls = await db
@@ -48,9 +63,7 @@ async function partsOf(call: Pick<ToolContext, "db" | "orgId" | "runId">) {
         sql`${steps.data} ->> 'name' = ${PERSONAL_BROWSER}`,
         isNotNull(script),
         or(eq(steps.runId, runId), inArray(agentRuns.agentId, ids)),
-        eq(messages.authorUserId, own.userId),
-        eq(messages.body, own.body),
-        sql`${messages.createdAt} between ${own.at}::timestamptz - interval '1 minute' and ${own.at}::timestamptz + interval '1 minute'`,
+        request.same,
       ),
     )
     .orderBy(steps.id);
@@ -65,7 +78,7 @@ async function partsOf(call: Pick<ToolContext, "db" | "orgId" | "runId">) {
   const others = [...last.values()]
     .filter((r) => r !== mine)
     .map((r) => ({ name: r.name, part: r.part, first: !mine || since(r) < since(mine) }));
-  return { request: own.body, others };
+  return { request: request.body, others };
 }
 
 /**

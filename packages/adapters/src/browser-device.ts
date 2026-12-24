@@ -60,8 +60,11 @@ export const BROWSER_PROTOCOL = 2;
 /** Actions in one plan, each name of a list counted (`spelledOut`). */
 export const PLAN_STEPS = 400;
 
-/** One step of a plan: a command whose tab may be the plan's own and whose control may be named by its words (`on`), and by the ones it stands among (`in`). */
-export type PlanStep = { action: BrowserAction; on?: string; in?: string } & Record<string, unknown>;
+/**
+ * One step of a plan: a command whose tab may be the plan's own and whose control may be named by its words (`on`),
+ * and by the ones it stands among (`in`). `team`: a wait for the agent's colleagues, which the server tells the end of.
+ */
+export type PlanStep = { action: BrowserAction; on?: string; in?: string; team?: true } & Record<string, unknown>;
 export interface BrowserPlan {
   action: "plan";
   /** The tab of the steps that name none. Left out: the one this agent used last. */
@@ -468,7 +471,8 @@ export async function runSteps(
     ok = answer.ok;
     if (ok) {
       done.push(text);
-      changed = read ? false : changed || !LOOKS.has(step.action);
+      // While it waited, its colleagues changed the page.
+      changed = read ? false : changed || !LOOKS.has(step.action) || ("team" in step && step.team === true);
       continue;
     }
     hold = answer.hold && { ...answer.hold, step: index, ...(tab ? { tab } : {}) };

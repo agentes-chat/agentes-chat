@@ -27,6 +27,7 @@ import {
   teamKnows,
   tellPageWatch,
   updatePersonalBrowser,
+  waitInBrowserPlan,
 } from "@agenteschat/engine";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { streamSSE } from "hono/streaming";
@@ -352,6 +353,24 @@ export function browserDeviceRoutes(deps: AppDeps) {
         return apiError(c, 429, "rate_limited", "Slow down");
       const judge = deps.extras?.context?.judge;
       return c.json((await findBrowserControl({ ...link, judge, cache }, c.get("device"), id, miss)) ?? {}, 200);
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/wait",
+      tags,
+      security,
+      summary: "Wait for the agent's colleagues, where a step says so",
+      request: { body: body(z.object({ id: z.uuid(), step: Steps })) },
+      responses: {
+        200: json(z.object({ said: z.string().openapi({ description: "How it ended, for the agent." }) })),
+        ...refused,
+      },
+    }),
+    async (c) => {
+      const said = await waitInBrowserPlan(link, c.get("device"), c.req.valid("json"), c.req.raw.signal);
+      return c.json({ said }, 200);
     },
   );
   app.openapi(
