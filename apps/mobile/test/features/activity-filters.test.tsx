@@ -69,3 +69,19 @@ test("of what waits, one settled elsewhere goes, and the last one left is the ve
   expect(words()).not.toContain("Which photo?");
   expect(stays?.isConnected).toBe(true);
 });
+
+test("a routine whose agent's AI can't run on its computer says so, never that it waits for the computer", async () => {
+  const state = seedState();
+  const stalled = (id: string, latest: object) =>
+    notification({
+      id,
+      kind: "routine_stalled",
+      source: { routineId: id, machineId: "mac-1", label: id },
+      actors: [{ type: "agent", id: ATLAS_ID }],
+      latest: { title: id, text: "Studio Mac", ...latest },
+    });
+  state.notifications = [stalled("Backup", {}), stalled("Digest", { reason: "waiting_ai" })];
+  await show(<ActivityScreen />, { state });
+  expect(words().split("Routine waiting for the computer")).toHaveLength(2);
+  expect(words().split("Waiting: the agent's AI can't run on the computer")).toHaveLength(2);
+});
