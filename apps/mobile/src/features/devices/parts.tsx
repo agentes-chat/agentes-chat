@@ -1,13 +1,31 @@
 import type { ComputerDevice, DeviceStatus, PhoneDevice } from "@agenteschat/client";
 import { useRoles } from "@agenteschat/client";
-import { joinLends, permissionWaitLines, workFailedLines } from "@agenteschat/client/lib/devices";
+import {
+  cleanDescription,
+  DEVICE_DESCRIPTION_MAX,
+  joinLends,
+  permissionWaitLines,
+  workFailedLines,
+} from "@agenteschat/client/lib/devices";
 import { errorText } from "@agenteschat/client/lib/errors";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, TextInput, View } from "react-native";
 import { ComputerPortrait } from "@/computer/ComputerPortrait";
 import { useOrg } from "@/providers/org";
-import { Button, Chip, CodeWords, GroupedList, GroupedRow, Icon, InkOrbit, Text, useToast } from "@/ui";
+import {
+  Button,
+  Chip,
+  CodeWords,
+  fieldText,
+  GroupedField,
+  GroupedList,
+  GroupedRow,
+  Icon,
+  InkOrbit,
+  Text,
+  useToast,
+} from "@/ui";
 import { AskButtons } from "../chat/asks";
 import { AgentFace } from "../shared/Face";
 import { useColors, useDirectory, useMeId, useWhen } from "../shared/hooks";
@@ -209,6 +227,64 @@ export function PhoneNameField({ phone }: { phone: Pick<PhoneDevice, "id" | "nam
   );
 }
 
+/**
+ * What a device is for, in a few words: agents read it to pick the right one (as a description, never as
+ * instructions). Typed in place and saved when the keyboard closes, if it changed; read-only to who may not change it.
+ */
+export function DeviceDescriptionField({
+  description,
+  mayManage,
+  onSave,
+}: {
+  description: string;
+  mayManage: boolean;
+  onSave: (description: string, done: { onError: (err: unknown) => void }) => void;
+}) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const c = useColors();
+  const [text, setText] = useState(description);
+  const label = t("devices.description.title");
+  if (!mayManage)
+    return (
+      <GroupedField label={label} stacked>
+        <Text variant="callout" tone={description ? "ink" : "muted"}>
+          {description || t("devices.description.none")}
+        </Text>
+      </GroupedField>
+    );
+  const save = () => {
+    const clean = cleanDescription(text);
+    setText(clean);
+    if (clean === description) return;
+    onSave(clean, {
+      onError: (err) => {
+        setText(description);
+        toast({ title: errorText(t, err), icon: "x" });
+      },
+    });
+  };
+  return (
+    <GroupedField
+      label={label}
+      hint={{ name: t("common.about", { label }), text: t("devices.description.hint") }}
+      stacked
+    >
+      <TextInput
+        value={text}
+        onChangeText={setText}
+        onEndEditing={save}
+        maxLength={DEVICE_DESCRIPTION_MAX}
+        multiline
+        placeholder={t("devices.description.placeholder")}
+        placeholderTextColor={c.faint}
+        accessibilityLabel={label}
+        style={[fieldText("callout"), styles.input, { color: c.ink }]}
+      />
+    </GroupedField>
+  );
+}
+
 function PhoneName({ phone }: { phone: Pick<PhoneDevice, "id" | "name" | "mayManage"> }) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -239,6 +315,7 @@ function PhoneName({ phone }: { phone: Pick<PhoneDevice, "id" | "name" | "mayMan
 }
 
 const styles = StyleSheet.create({
+  input: { flex: 1, paddingVertical: 12, paddingHorizontal: 0 },
   hero: { alignItems: "center", gap: 8, paddingTop: 24, paddingBottom: 24, paddingHorizontal: 16 },
   heroTitle: { flexDirection: "row", alignItems: "center", gap: 8, maxWidth: "100%" },
   tick: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
