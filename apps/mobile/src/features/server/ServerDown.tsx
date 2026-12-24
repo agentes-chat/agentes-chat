@@ -39,9 +39,9 @@ export interface ServerDown {
  * Whether the server the app is signed in to can't be opened (`serverDownOf`): the account failed to load with
  * nothing cached, or it is still loading after `SERVER_STUCK_MS` and the server doesn't answer. Without this a
  * failed load read as "no organization" and opened the first run. Past `SERVER_GIVE_UP_MS` it counts as failed
- * whatever the server says, and from `SERVER_STUCK_MS` on the account is asked for again, which replaces a request
- * that hung: nobody waits on a screen with no way out. What it says stays through every new try, until the app can
- * open. `active`: signed in, the session read.
+ * whatever the server says, and from `SERVER_STUCK_MS` on the account is asked for again, in place of a request that
+ * hung or waits for its next try (`askNow`): nobody waits on a screen with no way out. What it says stays through every
+ * new try, until the app can open. `active`: signed in, the session read.
  */
 export function useServerDown(active: boolean): ServerDown | null {
   const org = useOrgGate();
