@@ -13221,8 +13221,8 @@
       "peoplePersonal": "Tylko niektóre osoby"
     },
     "modeText": {
-      "everyone": "Każdy w przestrzeni roboczej może zawołać {{name}}.",
-      "everyone_female": "Każdy w przestrzeni roboczej może zawołać {{name}}.",
+      "everyone": "Każdy w przestrzeni roboczej może rozmawiać z {{name}}.",
+      "everyone_female": "Każdy w przestrzeni roboczej może rozmawiać z {{name}}.",
       "people": "Wybierz osoby i role, które mogą rozmawiać z {{name}}.",
       "people_female": "Wybierz osoby i role, które mogą rozmawiać z {{name}}.",
       "owner": "Z {{name}} rozmawia tylko {{owner}}. To, co {{name}} komuś wyśle, dociera jako wiadomość bezpośrednia z nazwą: {{owner}}.",
@@ -13230,8 +13230,8 @@
       "noOwner": "Ustaw właściciela, żeby użyć tej opcji.",
       "ownerRole": "Tylko osoby z rolą {{role}} rozmawiają z {{name}}. To, co {{name}} komuś wyśle, dociera jako wiadomość bezpośrednia z nazwą: {{role}}.",
       "ownerRole_female": "Tylko osoby z rolą {{role}} rozmawiają z {{name}}. To, co {{name}} komuś wyśle, dociera jako wiadomość bezpośrednia z nazwą: {{role}}.",
-      "everyonePersonal": "Każdy tutaj może zawołać {{name}}.",
-      "everyonePersonal_female": "Każdy tutaj może zawołać {{name}}.",
+      "everyonePersonal": "Każdy tutaj może rozmawiać z {{name}}.",
+      "everyonePersonal_female": "Każdy tutaj może rozmawiać z {{name}}.",
       "peoplePersonal": "Wybierz osoby, które mogą rozmawiać z {{name}}.",
       "peoplePersonal_female": "Wybierz osoby, które mogą rozmawiać z {{name}}."
     },
@@ -13835,7 +13835,7 @@
       "closeDirty_other": "{{count}} otwartego pliku ma niezapisane zmiany. Po zamknięciu przepadną.",
       "failed": "Nie udało się przygotować worktree.",
       "retry": "Spróbuj ponownie",
-      "githubAccess": "Ten workspace nie ma dostępu do tego repozytorium. Połącz je w Ustawieniach › Aplikacje."
+      "githubAccess": "Ten workspace nie ma dostępu do tego repozytorium. Połącz GitHub w sklepie z aplikacjami."
     },
     "leave": {
       "title": "Wyjść bez zapisywania?",
@@ -14474,7 +14474,7 @@
     "tags": "Tagi",
     "recent": "Ostatnio edytowane",
     "emptyTitle": "Zachowaj to, co zespół powinien wiedzieć",
-    "emptyText": "Zacznij od jednej strony. Struktura, która zwykle działa:",
+    "emptyText": "Zacznij od jednej strony albo od struktury, która zwykle działa: Przegląd, Jak pracujemy i Słowniczek.",
     "emptyViewer": "Strony tworzy osoba edytująca Wiki, a one pojawią się tutaj.",
     "useStarter": "Użyj sugerowanej struktury",
     "starterPages": {
@@ -14752,7 +14752,7 @@
     "editedWhen": "edytowano {{when}}",
     "access": {
       "label": "Kto ją widzi: {{who}}",
-      "everyone": "Cała przestrzeń robocza",
+      "everyone": "Wszyscy w przestrzeni roboczej",
       "everyoneHint": "Każdy członek i każdy agent z dostępem do wiki czyta tę stronę.",
       "peopleAnd": "Wszyscy i {{agents}}",
       "peopleOnly": "Wszyscy, bez agentów",
@@ -15712,7 +15712,7 @@
     "selected_many": "Zaznaczono {{count}}",
     "selected_other": "Zaznaczono {{count}}",
     "clearSelection": "Wyczyść zaznaczenie",
-    "copyLinks": "Kopiuj linki",
+    "copyLinks": "Kopiuj linki wewnętrzne",
     "linksCopied_one": "Skopiowano {{count}} link.",
     "linksCopied_few": "Skopiowano {{count}} linki.",
     "linksCopied_many": "Skopiowano {{count}} linków.",
@@ -24130,7 +24130,7 @@
       "touchHint": "Przeciągaj jednym palcem. Przewijaj dwoma",
       "targetMarked": "Zaznaczone pole",
       "typePlaceholder": "Pisz w zaznaczonym polu",
-      "typePlaceholderTouch": "Stuknij pole na stronie i pisz tutaj",
+      "typePlaceholderTouch": "Stuknij pole",
       "typePlaceholderSecret": "Hasło do zaznaczonego pola",
       "keysLabel": "Klawisze",
       "secureOn": "Pokaż tekst",
@@ -25914,7 +25914,8 @@
     "skillsOf": "Umiejętności: {{names}}",
     "withBoard": "Razem z tablicą",
     "nobody": "Nieprzypisane",
-    "onlyWith": "Tylko z agentem {{name}}"
+    "onlyWith": "Tylko z agentem {{name}}",
+    "lastAgent": "Pakiet potrzebuje co najmniej jednego agenta"
   },
   "publicLink": {
     "title": "Link publiczny",
@@ -25961,7 +25962,7 @@
     "agent": "Agent",
     "role": "Rola",
     "remove": "Usuń: {{name}}",
-    "copyLink": "Kopiuj link",
+    "copyLink": "Kopiuj link wewnętrzny",
     "copied": "Skopiowano link.",
     "onlyHere": "Osoby spoza tej rozmowy nie otworzą linku.",
     "readOnly": "Tylko osoby z tej rozmowy mogą zmienić, kto to widzi.",

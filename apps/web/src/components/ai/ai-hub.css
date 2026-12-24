@@ -278,6 +278,9 @@ label.ai-row__text {
     flex: 1 1 auto;
     max-width: calc(100% - var(--control-h-sm) - var(--space-3));
   }
+  .ai-row--ai:not(:has(> .ai-row__state:not(:empty))) > .ai-row__end {
+    margin-inline-start: auto;
+  }
   .ai-row__end:empty {
     display: none;
   }

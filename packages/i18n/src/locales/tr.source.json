@@ -699,7 +699,7 @@
     "value": "Who sees #{{channel}}"
   },
   "rolesPage.sees.private": {
-    "value": "Only who's added"
+    "value": "Only people added"
   },
   "rolesPage.sees.privateDesc": {
     "value": "Nobody new sees it. Whoever is in stays."
@@ -8245,7 +8245,7 @@
     "value": "Add a computer"
   },
   "rightHand.computerOneUser": {
-    "value": "Your own folder and browser on the workspace's computer. It runs every agent as one user: other agents' commands there can read them, and only who connected it takes control. A Linux server set up with --system keeps each place apart."
+    "value": "Your own folder and browser on the workspace's computer. It runs every agent as one user: other agents' commands there can read them, and only whoever connected it takes control. A Linux server set up with --system keeps each place apart."
   },
   "rightHand.place.label": {
     "value": "Where {{name}} works"
@@ -10423,7 +10423,7 @@
     "value": "Uses what's left of the budget"
   },
   "usageCard.forbidden": {
-    "value": "Only who asked, the agent's owner or an admin can continue now"
+    "value": "Only whoever asked, the agent's owner or an admin can continue now"
   },
   "usageCard.resumed": {
     "value": "{{agent}} picked the work back up"
@@ -10444,7 +10444,7 @@
     "value": "Cancel it: nothing runs when the limit is back"
   },
   "usageCard.dontRunForbidden": {
-    "value": "Only who asked, the agent's owner or an admin can cancel it"
+    "value": "Only whoever asked, the agent's owner or an admin can cancel it"
   },
   "usageCard.answerAnyway": {
     "value": "Answer anyway"
@@ -10453,7 +10453,7 @@
     "value": "Answers now, reading everything posted since"
   },
   "usageCard.answerAnywayForbidden": {
-    "value": "Only who asked, the agent's owner or an admin can ask for this"
+    "value": "Only whoever asked, the agent's owner or an admin can ask for this"
   },
   "usageQueue.back": {
     "value": "{{agent}} is back {{when}}"
@@ -10864,13 +10864,13 @@
     "value": "Not now"
   },
   "talkAsk.onlyYou": {
-    "value": "Only who looks after {{name}} sees this"
+    "value": "Only whoever looks after {{name}} sees this"
   },
   "talkAsk.errors.decided": {
     "value": "Someone already answered this request."
   },
   "talkAsk.errors.notDecider": {
-    "value": "Only who looks after this agent can decide this."
+    "value": "Only whoever looks after this agent can decide this."
   },
   "talkAsk.errors.nobody": {
     "value": "Nobody looks after this agent right now. Ask an admin."
@@ -11704,10 +11704,10 @@
     "value": "Private"
   },
   "newChannel.privatePersonal": {
-    "value": "Only who I add"
+    "value": "Only people I add"
   },
   "newChannel.privateDesc": {
-    "value": "Only who is added."
+    "value": "Only people added."
   },
   "newChannel.privateDescPersonal": {
     "value": "Only the people you add see it."
@@ -13107,7 +13107,7 @@
     "value": "Each person sees it, and agents use it when they ask."
   },
   "vault.access.managersOnly": {
-    "value": "Only who manages the Vault"
+    "value": "Only whoever manages the Vault"
   },
   "vault.access.allAgents": {
     "value": "All agents"
@@ -13449,10 +13449,10 @@
     "value": "Its items are yours alone."
   },
   "vault.connections.teamLocked": {
-    "value": "Its items will be yours alone. Only who manages the Vault connects one for the team."
+    "value": "Its items will be yours alone. Only whoever manages the Vault connects one for the team."
   },
   "vault.connections.teamLockedPersonal": {
-    "value": "Its items will be yours alone. Only who manages the Vault connects one to share."
+    "value": "Its items will be yours alone. Only whoever manages the Vault connects one to share."
   },
   "vault.connections.connected": {
     "value": {
@@ -13698,10 +13698,10 @@
     "value": "Everyone here sees it"
   },
   "vault.card.teamLocked": {
-    "value": "Only who manages the Vault saves for the team"
+    "value": "Only whoever manages the Vault saves for the team"
   },
   "vault.card.teamLockedPersonal": {
-    "value": "Only who manages the Vault saves shared items"
+    "value": "Only whoever manages the Vault saves shared items"
   },
   "vault.card.agents": {
     "value": "Used by"
@@ -14718,7 +14718,7 @@
     "value": "Ask {{name}} something"
   },
   "home.ask.label": {
-    "value": "Message to {{name}}"
+    "value": "Message {{name}}"
   },
   "home.ask.agent": {
     "value": "Agent"
@@ -23341,7 +23341,7 @@
     "value": "The routine gets an address of its own."
   },
   "routines.webhook.hidden": {
-    "value": "Only who can change the routine sees its address."
+    "value": "Only whoever can change the routine sees its address."
   },
   "routines.webhook.nobody": {
     "value": "Runs started by a call work without the creator's mail, Vault and memory."
@@ -24920,7 +24920,7 @@
     "value": "Run continuing."
   },
   "routines.usagePause.forbidden": {
-    "value": "Only who created the routine, the agent's owner, whoever can edit the agent or an admin can continue it now"
+    "value": "Only whoever created the routine, the agent's owner, whoever can edit the agent or an admin can continue it now"
   },
   "routines.usagePause.extra_off": {
     "value": "This plan's window is used up and this agent's long work doesn't use the plan's paid extra usage. It picks up after the reset"
@@ -29877,7 +29877,7 @@
     "value": "Only some people"
   },
   "audience.modeText.everyone": {
-    "value": "Anyone in the workspace can call {{name}}."
+    "value": "Anyone in the workspace can talk to {{name}}."
   },
   "audience.modeText.people": {
     "value": "Pick the people and roles that can talk to {{name}}."
@@ -29892,7 +29892,7 @@
     "value": "Only whoever holds {{role}} talks to {{name}}. What {{name}} sends someone arrives as a direct message, with {{role}}'s name."
   },
   "audience.modeText.everyonePersonal": {
-    "value": "Anyone here can call {{name}}."
+    "value": "Anyone here can talk to {{name}}."
   },
   "audience.modeText.peoplePersonal": {
     "value": "Pick the people who can talk to {{name}}."
@@ -30030,7 +30030,7 @@
     "value": "Who can edit {{name}}"
   },
   "editors.mode.owner": {
-    "value": "Only who looks after {{name}}"
+    "value": "Only whoever looks after {{name}}"
   },
   "editors.mode.people": {
     "value": "Also some people or roles"
@@ -30054,7 +30054,7 @@
     "value": "Editing means changing {{name}}'s instructions, role, skills and routines. Apps, budget and owner stay with whoever edits agents."
   },
   "editors.summary.owner": {
-    "value": "Only who looks after it"
+    "value": "Only whoever looks after it"
   },
   "composer.commands": {
     "value": "Commands"
@@ -31353,7 +31353,7 @@
     "value": "Try again"
   },
   "codeSessions.view.githubAccess": {
-    "value": "This workspace has no access to this repository. Connect it in Settings › Apps."
+    "value": "This workspace has no access to this repository. Connect GitHub in the app store."
   },
   "codeSessions.leave.title": {
     "value": "Leave without saving?"
@@ -32714,7 +32714,7 @@
     "value": "Keep what the team needs to know"
   },
   "wiki.emptyText": {
-    "value": "Start with one page. A structure that tends to work:"
+    "value": "Start with one page, or with a structure that tends to work: Overview, How we work and Glossary."
   },
   "wiki.emptyViewer": {
     "value": "Whoever edits the wiki creates pages, and they show up here."
@@ -33371,7 +33371,7 @@
     "value": "Who sees it: {{who}}"
   },
   "wiki.access.everyone": {
-    "value": "The whole workspace"
+    "value": "Everyone in the workspace"
   },
   "wiki.access.everyoneHint": {
     "value": "Any member and any agent with access to the wiki read this page."
@@ -35486,7 +35486,7 @@
     "value": "Clear selection"
   },
   "drive.copyLinks": {
-    "value": "Copy links"
+    "value": "Copy internal links"
   },
   "drive.linksCopied": {
     "value": {
@@ -43422,7 +43422,7 @@
     "value": "Send the meeting's link again."
   },
   "errors.meeting.notSender": {
-    "value": "Only who sent Lodi to this meeting can ask again."
+    "value": "Only whoever sent Lodi to this meeting can ask again."
   },
   "errors.surface.off": {
     "value": "Linking chat apps was turned off. Reload to see your settings as they are now."
@@ -43701,7 +43701,7 @@
     "value": "This agent can't work in that repository. Pick another one, or add it in the agent's settings."
   },
   "errors.codeSession.notYours": {
-    "value": "Only who opened the session, or an admin, closes it."
+    "value": "Only whoever opened the session, or an admin, closes it."
   },
   "errors.codeSession.notReady": {
     "value": "The session's worktree isn't ready yet. Try again in a moment."
@@ -43716,7 +43716,7 @@
     "value": "This suggestion was answered already."
   },
   "errors.codeSession.suggestionNotYours": {
-    "value": "Only who asked decides whether to open the session."
+    "value": "Only whoever asked decides whether to open the session."
   },
   "errors.codeSession.devicesFull": {
     "value": "This session already shows {{max}} phones. Remove one to add another."
@@ -43773,7 +43773,7 @@
     "value": "A stage holds at most {{max}} columns. Delete one of its columns first."
   },
   "errors.issue.deleteForbidden": {
-    "value": "Only who created this task or an administrator can delete it."
+    "value": "Only whoever created this task or an administrator can delete it."
   },
   "errors.issue.audienceEmpty": {
     "value": "Choose who sees it."
@@ -44196,7 +44196,7 @@
     "value": "Only messages of this thread's channel can move into it."
   },
   "errors.thread.notAllowed": {
-    "value": "Only who created the thread, the first message's author or an admin can do this."
+    "value": "Only whoever created the thread, the first message's author or an admin can do this."
   },
   "errors.thread.rangeInvalid": {
     "value": "The range must start and end on messages of the conversation (not replies)."
@@ -44265,7 +44265,7 @@
     "value": "Only the agent's owner or someone who approves its actions can let a routine act on its own."
   },
   "errors.routine.editorOnly": {
-    "value": "Only who created the routine, the agent's owner, whoever can edit the agent or an admin can change it."
+    "value": "Only whoever created the routine, the agent's owner, whoever can edit the agent or an admin can change it."
   },
   "errors.routine.widgetFixed": {
     "value": "This routine keeps a widget up to date. Change it from its widget."
@@ -44277,7 +44277,7 @@
     "value": "The agent is already working in this conversation. Wait for it to finish to continue."
   },
   "errors.run.continueForbidden": {
-    "value": "Only who asked, the agent's owner or an admin can continue it."
+    "value": "Only whoever asked, the agent's owner or an admin can continue it."
   },
   "errors.run.notRestartable": {
     "value": "This answer had already started, so it can't start over. Send your message again."
@@ -44286,10 +44286,10 @@
     "value": "This answer had already started, so it can't start over. Record your message again."
   },
   "errors.run.cancelForbidden": {
-    "value": "Only who asked, the agent's owner or an admin can stop it."
+    "value": "Only whoever asked, the agent's owner or an admin can stop it."
   },
   "errors.run.answerForbidden": {
-    "value": "Only who asked, the agent's owner or an admin can do this."
+    "value": "Only whoever asked, the agent's owner or an admin can do this."
   },
   "errors.artifact.fileTooLarge": {
     "value": "The file is over {{max}}, the limit per file."
@@ -44307,10 +44307,10 @@
     "value": "This file no longer exists or you don't have access."
   },
   "errors.artifact.deleteForbidden": {
-    "value": "Only who created it, who asked the agent, the agent's owner or an admin can delete this."
+    "value": "Only whoever created it, whoever asked the agent, the agent's owner or an admin can delete this."
   },
   "errors.artifact.restoreForbidden": {
-    "value": "Only who could delete it can restore it."
+    "value": "Only whoever could delete it can restore it."
   },
   "errors.artifact.versionNotFound": {
     "value": "This version of the file doesn't exist."
@@ -44322,7 +44322,7 @@
     "value": "Everyone in the workspace sees this file already."
   },
   "errors.artifact.sharingForbidden": {
-    "value": "Only who's in the file's conversation changes who sees it."
+    "value": "Only whoever is in the file's conversation changes who sees it."
   },
   "errors.artifact.sharingEmpty": {
     "value": "Choose who sees it."
@@ -44655,7 +44655,7 @@
     "value": "Only the agent's owner or an admin can do this."
   },
   "errors.agent.detailsHidden": {
-    "value": "Only who talks to {{agentName}} sees how it works."
+    "value": "Only whoever talks to {{agentName}} sees how it works."
   },
   "errors.agent.undoForbidden": {
     "value": "Only the person the agent worked for, its owner or an admin can undo this."
@@ -51605,10 +51605,10 @@
     "value": "Everyone in the workspace sees this card now"
   },
   "work.shareFailed": {
-    "value": "Couldn't show this card to everyone. Only who asked for the work, who made the card or an admin can."
+    "value": "Couldn't show this card to everyone. Only whoever asked for the work, whoever made the card or an admin can."
   },
   "work.stopFailed": {
-    "value": "Couldn't stop it. Only who asked, the agent's owner or an admin can."
+    "value": "Couldn't stop it. Only whoever asked, the agent's owner or an admin can."
   },
   "work.autoUpdate": {
     "value": "Still on it ({{duration}})."
@@ -55306,7 +55306,7 @@
     "value": "Type into the marked field"
   },
   "browser.inCard.typePlaceholderTouch": {
-    "value": "Tap a field on the page and type here"
+    "value": "Tap a field"
   },
   "browser.inCard.typePlaceholderSecret": {
     "value": "Password for the marked field"
@@ -58790,7 +58790,7 @@
     "value": "This dashboard isn't there, or you don't see it."
   },
   "dashboards.errors.forbidden": {
-    "value": "Only who edits this dashboard can do that."
+    "value": "Only whoever edits this dashboard can do that."
   },
   "dashboards.errors.homeFixed": {
     "value": "Your Home isn't shared or deleted."
@@ -59305,6 +59305,9 @@
   "agentPackage.onlyWith": {
     "value": "Only with {{name}}"
   },
+  "agentPackage.lastAgent": {
+    "value": "A package needs at least one agent"
+  },
   "publicLink.title": {
     "value": "Public link"
   },
@@ -59432,7 +59435,7 @@
     "value": "Remove {{name}}"
   },
   "share.copyLink": {
-    "value": "Copy link"
+    "value": "Copy internal link"
   },
   "share.copied": {
     "value": "Link copied."
@@ -59450,7 +59453,7 @@
     "value": "Only {{name}} can open this link."
   },
   "share.readOnlyDrive": {
-    "value": "Only who made the file and administrators change who sees it."
+    "value": "Only whoever made the file and administrators change who sees it."
   },
   "share.fileRef": {
     "value": "File {{title}}"

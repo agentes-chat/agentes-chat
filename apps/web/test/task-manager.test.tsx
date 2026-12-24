@@ -21,7 +21,7 @@ import type {
   WorkingRun,
 } from "@agenteschat/client";
 import { keys, TASK_MANAGER_POLL_MS } from "@agenteschat/client";
-import { formatTime } from "@agenteschat/client/lib/format";
+import { formatTime, keepWhole } from "@agenteschat/client/lib/format";
 import { usageWhenShort } from "@agenteschat/client/lib/plan-usage";
 import { applyStyles, seen, styleOf } from "@agenteschat/ui/testing";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
@@ -1753,7 +1753,7 @@ describe("why a task waits", () => {
       }),
       "task-manager",
     );
-    const back = `Volta ${when}`;
+    const back = `Volta ${keepWhole(when)}`;
     expect(stateOf(rowOf("Pausa do plano"))).toEqual(["Pausada: plano a 95% da semana", back]);
     expect(stateOf(rowOf("Pausa do orçamento"))).toEqual(["Pausada: orçamento a 96% do mês", back]);
     expect(stateOf(rowOf("Limite do plano"))).toEqual(["Plano do Claude no limite", back]);

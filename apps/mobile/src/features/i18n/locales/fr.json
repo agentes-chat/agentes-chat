@@ -2595,7 +2595,7 @@
       "everyone": "Tout le monde le voit",
       "private": "Privé",
       "general": "Tout le monde reste dans #general.",
-      "locked": "Seul qui a créé #{{channel}} ou organise les canaux change qui le voit.",
+      "locked": "Seules les personnes qui ont créé #{{channel}} ou organisent les canaux changent qui le voit.",
       "leaveTitle": "Retirer #{{channel}} de {{name}} ?",
       "leave_one": "{{names}} quitte le canal.",
       "leave_many": "{{names}} quittent le canal.",
@@ -2610,7 +2610,7 @@
       "onlyGeneral": "Il n'y a que #general pour l'instant.",
       "ungrouped": "Canaux",
       "whoSees": "Qui voit",
-      "invited": "Seulement qui est ajouté",
+      "invited": "Seulement les personnes ajoutées",
       "unsee": "Qui y est reste. Ne le voient plus : {{names}}."
     },
     "agents": {
@@ -2639,7 +2639,7 @@
       "title_other": "Des agents perdent {{count}} boîtes mail",
       "loses": "{{agent}} perd {{address}}, la boîte mail de {{owner}}.",
       "losesAddress": "{{agent}} perd la boîte mail {{address}}.",
-      "only": "Seul qui a donné une boîte mail peut la redonner.",
+      "only": "Seule la personne qui a donné une boîte mail peut la redonner.",
       "addAnyway": "Ajouter quand même",
       "giveAnyway": "Donner quand même"
     }
@@ -2805,7 +2805,7 @@
       "everyoneIn": "Oui",
       "levelIn": "A accès",
       "managersHelp": "Les personnes qui gèrent les clés de l'espace de travail voient toujours les éléments de l'équipe.",
-      "managersOnly": "Seulement qui gère les clés",
+      "managersOnly": "Seulement les personnes qui gèrent les clés",
       "inRole": "les personnes du rôle {{role}}",
       "saved": "Accès enregistré",
       "useConnection": "Suivre l'accès de la connexion",

@@ -2812,7 +2812,7 @@ export const featureKeysEn = {
       ungrouped: "Channels",
       /** "Who sees #channel": everyone, some roles, or only who is added. */
       whoSees: "Who sees",
-      invited: "Only who is added",
+      invited: "Only people added",
       unsee: "Those in it stay. No longer see it: {{names}}.",
     },
     agents: {
@@ -3009,7 +3009,7 @@ export const featureKeysEn = {
       everyoneIn: "Yes",
       levelIn: "Has access",
       managersHelp: "People who manage the workspace's keys always see team items.",
-      managersOnly: "Only who manages keys",
+      managersOnly: "Only whoever manages keys",
       inRole: "people in {{role}}",
       saved: "Access saved",
       useConnection: "Follow the connection's access",

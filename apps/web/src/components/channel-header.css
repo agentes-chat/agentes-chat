@@ -68,6 +68,12 @@
   -webkit-line-clamp: 1;
   overflow-wrap: anywhere;
 }
+/* On one line it is cut where the room ends, not at the last hyphen before it. */
+@media (min-width: 761px) {
+  .channel__name-menu > span {
+    word-break: break-all;
+  }
+}
 .channel__name-menu:hover,
 .channel__name-menu[aria-expanded="true"] {
   background: var(--plate);

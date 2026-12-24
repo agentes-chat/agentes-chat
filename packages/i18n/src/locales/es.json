@@ -12712,13 +12712,13 @@
       "peoplePersonal": "Solo algunas personas"
     },
     "modeText": {
-      "everyone": "Cualquiera del espacio de trabajo puede llamar a {{name}}.",
+      "everyone": "Cualquiera del espacio de trabajo puede hablar con {{name}}.",
       "people": "Elige las personas y los roles que pueden hablar con {{name}}.",
       "owner": "Solo {{owner}} habla con {{name}}. Lo que {{name}} envíe a alguien llega como mensaje directo, con el nombre de {{owner}}.",
       "noOwner": "Define un responsable para usar esta opción.",
       "ownerRole": "Solo quien tenga el rol {{role}} habla con {{name}}. Lo que {{name}} envíe a alguien llega como mensaje directo, con el nombre de {{role}}.",
       "ownerRole_female": "Solo quien tenga el rol {{role}} habla con {{name}}. Lo que {{name}} envíe a alguien llega como mensaje directo, con el nombre de {{role}}.",
-      "everyonePersonal": "Cualquiera de aquí puede llamar a {{name}}.",
+      "everyonePersonal": "Cualquiera de aquí puede hablar con {{name}}.",
       "peoplePersonal": "Elige las personas que pueden hablar con {{name}}."
     },
     "people": "Personas",
@@ -13309,7 +13309,7 @@
       "closeDirty_other": "{{count}} archivos abiertos tienen cambios que no guardaste. Se pierden al cerrar la sesión.",
       "failed": "No se pudo preparar el worktree.",
       "retry": "Intentar de nuevo",
-      "githubAccess": "Este espacio de trabajo no tiene acceso a este repositorio. Conéctalo en Configuración › Aplicaciones."
+      "githubAccess": "Este espacio de trabajo no tiene acceso a este repositorio. Conecta GitHub en la tienda de apps."
     },
     "leave": {
       "title": "¿Salir sin guardar?",
@@ -13934,7 +13934,7 @@
     "tags": "Etiquetas",
     "recent": "Editadas recientemente",
     "emptyTitle": "Guarda lo que el equipo debe saber",
-    "emptyText": "Empieza con una página. Una estructura que suele funcionar:",
+    "emptyText": "Empieza con una página o con una estructura que suele funcionar: Resumen, Cómo trabajamos y Glosario.",
     "emptyViewer": "Quien edita la wiki crea las páginas, y aparecen aquí.",
     "useStarter": "Usar la estructura sugerida",
     "starterPages": {
@@ -14179,7 +14179,7 @@
     "editedWhen": "editó {{when}}",
     "access": {
       "label": "Quién la ve: {{who}}",
-      "everyone": "Todo el espacio de trabajo",
+      "everyone": "Todos en el espacio de trabajo",
       "everyoneHint": "Cualquier miembro y cualquier agente con acceso a la wiki leen esta página.",
       "peopleAnd": "Todas las personas y {{agents}}",
       "peopleOnly": "Todas las personas, sin agentes",
@@ -15074,7 +15074,7 @@
     "selected_many": "{{count}} seleccionados",
     "selected_other": "{{count}} seleccionados",
     "clearSelection": "Borrar selección",
-    "copyLinks": "Copiar enlaces",
+    "copyLinks": "Copiar enlaces internos",
     "linksCopied_one": "Enlace copiado.",
     "linksCopied_many": "{{count}} enlaces copiados.",
     "linksCopied_other": "{{count}} enlaces copiados.",
@@ -23323,7 +23323,7 @@
       "touchHint": "Arrastra con un dedo. Desplázate con dos",
       "targetMarked": "Campo marcado",
       "typePlaceholder": "Escribe en el campo marcado",
-      "typePlaceholderTouch": "Toca un campo de la página y escribe aquí",
+      "typePlaceholderTouch": "Toca un campo",
       "typePlaceholderSecret": "Contraseña para el campo marcado",
       "keysLabel": "Teclas",
       "secureOn": "Mostrar el texto",
@@ -25071,7 +25071,8 @@
     "skillsOf": "Habilidades: {{names}}",
     "withBoard": "Viene con el tablero",
     "nobody": "Sin responsable",
-    "onlyWith": "Solo viene con {{name}}"
+    "onlyWith": "Solo viene con {{name}}",
+    "lastAgent": "Un paquete necesita al menos un agente"
   },
   "publicLink": {
     "title": "Enlace público",
@@ -25118,7 +25119,7 @@
     "agent": "Agente",
     "role": "Rol",
     "remove": "Quitar a {{name}}",
-    "copyLink": "Copiar enlace",
+    "copyLink": "Copiar enlace interno",
     "copied": "Enlace copiado.",
     "onlyHere": "Quien no está en esta conversación no podrá abrir el enlace.",
     "readOnly": "Solo quienes están en esta conversación pueden cambiar quién lo ve.",

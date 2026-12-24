@@ -11822,13 +11822,13 @@
       "peoplePersonal": "일부 사람만"
     },
     "modeText": {
-      "everyone": "워크스페이스의 누구나 {{name}}을(를) 부를 수 있어요.",
+      "everyone": "워크스페이스의 누구나 {{name}}과(와) 대화할 수 있어요.",
       "people": "{{name}}과(와) 대화할 수 있는 사람과 역할을 고르세요.",
       "owner": "{{owner}}님만 {{name}}과(와) 대화해요. {{name}}이(가) 누군가에게 보내는 것은 {{owner}}님의 이름이 붙은 다이렉트 메시지로 가요.",
       "noOwner": "이 옵션을 쓰려면 소유자를 지정하세요.",
       "ownerRole": "{{role}} 역할이 있는 사람만 {{name}}과(와) 대화해요. {{name}}이(가) 누군가에게 보내는 것은 {{role}}의 이름이 붙은 다이렉트 메시지로 가요.",
       "ownerRole_female": "{{role}} 역할이 있는 사람만 {{name}}과(와) 대화해요. {{name}}이(가) 누군가에게 보내는 것은 {{role}}의 이름이 붙은 다이렉트 메시지로 가요.",
-      "everyonePersonal": "여기 있는 누구나 {{name}}을(를) 부를 수 있어요.",
+      "everyonePersonal": "여기 있는 누구나 {{name}}과(와) 대화할 수 있어요.",
       "peoplePersonal": "{{name}}과(와) 대화할 수 있는 사람을 고르세요."
     },
     "people": "사람",
@@ -12408,7 +12408,7 @@
       "closeDirty_other": "열려 있는 파일 {{count}}개에 저장하지 않은 변경 사항이 있어요. 닫으면 사라져요.",
       "failed": "워크트리를 준비하지 못했어요.",
       "retry": "다시 시도",
-      "githubAccess": "이 워크스페이스는 이 저장소에 접근할 수 없습니다. 설정 › 앱에서 연결하세요."
+      "githubAccess": "이 워크스페이스는 이 저장소에 접근할 수 없습니다. 앱 스토어에서 GitHub를 연결하세요."
     },
     "leave": {
       "title": "저장하지 않고 나갈까요?",
@@ -13005,7 +13005,7 @@
     "tags": "태그",
     "recent": "최근 편집",
     "emptyTitle": "팀이 알아야 할 것을 남겨 두세요",
-    "emptyText": "페이지 하나로 시작해 보세요. 이런 구조가 대체로 잘 맞아요:",
+    "emptyText": "페이지 하나로 시작하거나 대체로 잘 맞는 구조로 시작해 보세요: 개요, 일하는 방식, 용어집.",
     "emptyViewer": "Wiki를 편집하는 사람이 페이지를 만들면 여기에 표시돼요.",
     "useStarter": "추천 구조 사용",
     "starterPages": {
@@ -13226,7 +13226,7 @@
     "editedWhen": "{{when}} 편집",
     "access": {
       "label": "볼 수 있는 사람: {{who}}",
-      "everyone": "워크스페이스 전체",
+      "everyone": "워크스페이스의 모든 사람",
       "everyoneHint": "Wiki에 접근할 수 있는 모든 멤버와 에이전트가 이 페이지를 읽습니다.",
       "peopleAnd": "모든 사람과 {{agents}}",
       "peopleOnly": "모든 사람, 에이전트 없음",
@@ -14030,7 +14030,7 @@
     "selection": "선택 항목",
     "selected_other": "{{count}}개 선택됨",
     "clearSelection": "선택 해제",
-    "copyLinks": "링크 복사",
+    "copyLinks": "내부 링크 복사",
     "linksCopied_other": "링크 {{count}}개를 복사했어요.",
     "moveToTrash": "휴지통으로 이동",
     "details": "{{title}} 세부 정보",
@@ -22019,7 +22019,7 @@
       "touchHint": "한 손가락으로 드래그하고 두 손가락으로 스크롤하세요",
       "targetMarked": "표시된 필드",
       "typePlaceholder": "표시된 필드에 입력",
-      "typePlaceholderTouch": "페이지의 필드를 탭하고 여기에 입력하세요",
+      "typePlaceholderTouch": "필드를 탭하세요",
       "typePlaceholderSecret": "표시된 필드의 비밀번호",
       "keysLabel": "키",
       "secureOn": "텍스트 표시",
@@ -23648,7 +23648,8 @@
     "skillsOf": "스킬: {{names}}",
     "withBoard": "보드와 함께 추가됨",
     "nobody": "담당자 없음",
-    "onlyWith": "{{name}} 포함 시에만"
+    "onlyWith": "{{name}} 포함 시에만",
+    "lastAgent": "패키지에는 에이전트가 하나 이상 필요해요"
   },
   "publicLink": {
     "title": "공개 링크",
@@ -23695,7 +23696,7 @@
     "agent": "에이전트",
     "role": "역할",
     "remove": "{{name}} 빼기",
-    "copyLink": "링크 복사",
+    "copyLink": "내부 링크 복사",
     "copied": "링크를 복사했어요.",
     "onlyHere": "이 대화에 없는 사람은 링크를 열 수 없어요.",
     "readOnly": "이 대화에 있는 사람만 누가 볼 수 있는지 바꿀 수 있어요.",

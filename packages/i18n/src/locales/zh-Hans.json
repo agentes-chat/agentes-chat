@@ -11880,8 +11880,8 @@
       "peoplePersonal": "仅部分成员"
     },
     "modeText": {
-      "everyone": "工作区中的任何人都可以呼叫 {{name}}。",
-      "everyone_female": "工作区中的任何人都可以呼叫 {{name}}。",
+      "everyone": "工作区中的任何人都可以和 {{name}} 对话。",
+      "everyone_female": "工作区中的任何人都可以和 {{name}} 对话。",
       "people": "选择可以和 {{name}} 对话的成员和角色。",
       "people_female": "选择可以和 {{name}} 对话的成员和角色。",
       "owner": "只有 {{owner}} 可以和 {{name}} 对话。{{name}} 发给别人的内容会以私信送达，并带有 {{owner}} 的名字。",
@@ -11889,8 +11889,8 @@
       "noOwner": "设置所有者后才能使用此选项。",
       "ownerRole": "只有拥有 {{role}} 角色的人能和 {{name}} 对话。{{name}} 发给别人的内容会以私信送达，并带有 {{role}} 的名字。",
       "ownerRole_female": "只有拥有 {{role}} 角色的人能和 {{name}} 对话。{{name}} 发给别人的内容会以私信送达，并带有 {{role}} 的名字。",
-      "everyonePersonal": "这里的任何人都可以呼叫 {{name}}。",
-      "everyonePersonal_female": "这里的任何人都可以呼叫 {{name}}。",
+      "everyonePersonal": "这里的任何人都可以和 {{name}} 对话。",
+      "everyonePersonal_female": "这里的任何人都可以和 {{name}} 对话。",
       "peoplePersonal": "选择可以和 {{name}} 对话的成员。",
       "peoplePersonal_female": "选择可以和 {{name}} 对话的成员。"
     },
@@ -12484,7 +12484,7 @@
       "closeDirty_other": "{{count}} 个打开的文件有未保存的更改。关闭后这些更改会丢失。",
       "failed": "无法准备工作树。",
       "retry": "重试",
-      "githubAccess": "此工作区无权访问该仓库。请在设置 › 应用中连接它。"
+      "githubAccess": "此工作区无权访问该仓库。请在应用商店中连接 GitHub。"
     },
     "leave": {
       "title": "不保存就离开？",
@@ -13081,7 +13081,7 @@
     "tags": "标签",
     "recent": "最近编辑",
     "emptyTitle": "留下团队需要知道的内容",
-    "emptyText": "从一个页面开始。一个通常好用的结构：",
+    "emptyText": "从一个页面开始，或者从一个通常好用的结构开始：概览、我们的工作方式和术语表。",
     "emptyViewer": "能编辑 Wiki 的成员创建页面后，页面会显示在这里。",
     "useStarter": "使用推荐的结构",
     "starterPages": {
@@ -13302,7 +13302,7 @@
     "editedWhen": "{{when}}编辑",
     "access": {
       "label": "谁能看到：{{who}}",
-      "everyone": "整个工作区",
+      "everyone": "工作区中的所有人",
       "everyoneHint": "任何成员和任何能访问Wiki的智能体都能读这页。",
       "peopleAnd": "所有人和{{agents}}",
       "peopleOnly": "所有人，不含智能体",
@@ -14107,7 +14107,7 @@
     "selection": "已选内容",
     "selected_other": "已选择 {{count}} 项",
     "clearSelection": "清除选择",
-    "copyLinks": "复制链接",
+    "copyLinks": "复制内部链接",
     "linksCopied_other": "已复制 {{count}} 个链接。",
     "moveToTrash": "移到回收站",
     "details": "{{title}} 的详情",
@@ -22129,7 +22129,7 @@
       "touchHint": "单指拖动，双指滚动",
       "targetMarked": "标记的字段",
       "typePlaceholder": "输入到标记的字段",
-      "typePlaceholderTouch": "轻点页面上的字段，然后在这里输入",
+      "typePlaceholderTouch": "轻点一个字段",
       "typePlaceholderSecret": "标记字段的密码",
       "keysLabel": "按键",
       "secureOn": "显示文本",
@@ -23838,7 +23838,8 @@
     "skillsOf": "技能：{{names}}",
     "withBoard": "随看板一起添加",
     "nobody": "无负责人",
-    "onlyWith": "仅随 {{name}} 一起添加"
+    "onlyWith": "仅随 {{name}} 一起添加",
+    "lastAgent": "一个包至少需要一个智能体"
   },
   "publicLink": {
     "title": "公开链接",
@@ -23885,7 +23886,7 @@
     "agent": "智能体",
     "role": "角色",
     "remove": "移除 {{name}}",
-    "copyLink": "复制链接",
+    "copyLink": "复制内部链接",
     "copied": "链接已复制。",
     "onlyHere": "不在这个对话里的人打不开这个链接。",
     "readOnly": "只有此对话中的人可以更改谁能看到。",

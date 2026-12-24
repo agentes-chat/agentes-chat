@@ -2258,6 +2258,9 @@ html:not([data-pointer]) .task-talk__summary:focus-visible {
   justify-content: space-between;
   gap: 8px;
 }
+.issue-page__bar > .issue-page__back {
+  align-self: center;
+}
 .issue-page__tools {
   display: flex;
   align-items: center;

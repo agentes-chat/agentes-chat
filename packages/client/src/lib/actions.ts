@@ -204,6 +204,13 @@ export function actionTextValues(
 export const workspaceActionContext = (action: string, words: Record<string, string>) =>
   words.variant ? `${action}_${words.variant}` : action;
 
+/** The mark of a workspace change that threw something away or brought it back, whatever it was; null for any other. */
+export function removalIcon(a: Pick<AgentAction, "kind" | "params">): "trash" | "undo" | null {
+  if (a.kind !== "workspace.changed") return null;
+  const done = `${workspaceActionContext(str(a.params.action), { variant: str(a.params.variant) })}_`;
+  return done.includes("delete_") ? "trash" : done.includes("restore_") ? "undo" : null;
+}
+
 /**
  * A catalog action's words in the reader's language: what the server can't say (a bare availability, a kind of
  * notification) said here, so "Mudei seu status: ausente" never reads "away".

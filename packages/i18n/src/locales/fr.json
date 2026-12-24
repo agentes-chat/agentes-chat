@@ -265,7 +265,7 @@
       "hint": "Vaut pour les personnes. Un agent entre dans un canal quand quelqu'un l'ajoute.",
       "search": "Chercher un canal",
       "general": "Tout le monde reste dans #general.",
-      "notYours": "Seul qui a créé #{{channel}} ou organise les canaux change qui le voit.",
+      "notYours": "Seules les personnes qui ont créé #{{channel}} ou organisent les canaux changent qui le voit.",
       "removeTitle": "Retirer #{{channel}} de {{name}} ?",
       "leave": "Quittent le canal :",
       "openTitle": "Ouvrir #{{channel}} à {{name}} ?",
@@ -278,7 +278,7 @@
     },
     "sees": {
       "title": "Qui voit #{{channel}}",
-      "private": "Seulement qui est ajouté",
+      "private": "Seulement les personnes ajoutées",
       "privateDesc": "Personne de nouveau ne le voit. Qui y est reste.",
       "unsee": "Qui y est déjà reste. Ne le voient plus :"
     },
@@ -313,7 +313,7 @@
       "titleMany": "Des agents perdent des boîtes mail",
       "lead": "Avec plus de personnes qui leur parlent, les agents ne lisent plus ces boîtes mail.",
       "of": "Boîte mail de {{owner}} · {{agent}}",
-      "again": "Seul qui a donné la boîte mail la redonne.",
+      "again": "Seule la personne qui a donné la boîte mail la redonne.",
       "addAnyway": "Ajouter quand même",
       "giveAnyway": "Donner quand même"
     },
@@ -4956,7 +4956,7 @@
     "publicDesc": "Tout le monde dans l'espace de travail le voit et peut le rejoindre.",
     "publicDescPersonal": "Tout le monde ici la voit et peut la rejoindre.",
     "private": "Privé",
-    "privatePersonal": "Seulement qui j'ajoute",
+    "privatePersonal": "Seulement les personnes que j'ajoute",
     "privateDesc": "Uniquement les personnes ajoutées.",
     "privateDescPersonal": "Seules les personnes que vous ajoutez la voient.",
     "roles": "Services ou rôles",
@@ -5524,7 +5524,7 @@
       "editOf": "Modifier {{what}}",
       "everyone": "Tout l'espace de travail",
       "everyoneText": "Chaque personne le voit, et les agents l'utilisent quand elle le demande.",
-      "managersOnly": "Seulement qui gère le Vault",
+      "managersOnly": "Seulement les personnes qui gèrent le Vault",
       "allAgents": "Tous les agents",
       "noAgents": "Aucun agent pour l'instant",
       "more_one": "{{count}} autre",
@@ -5660,8 +5660,8 @@
       "forTeam": "Ses éléments appartiennent à l'équipe. Qui gère le Vault décide qui les utilise.",
       "forTeamPersonal": "Ses éléments sont partagés. Qui gère le Vault décide qui les utilise.",
       "forPersonal": "Ses éléments sont à vous seul.",
-      "teamLocked": "Ses éléments seront à vous seul. Seul qui gère le Vault en connecte un pour l'équipe.",
-      "teamLockedPersonal": "Ses éléments seront à vous seul. Seul qui gère le Vault en connecte un pour le partager.",
+      "teamLocked": "Ses éléments seront à vous seul. Seules les personnes qui gèrent le Vault en connectent un pour l'équipe.",
+      "teamLockedPersonal": "Ses éléments seront à vous seul. Seules les personnes qui gèrent le Vault en connectent un pour le partager.",
       "connected_one": "{{name}} connecté. {{count}} élément est arrivé.",
       "connected_other": "{{name}} connecté. {{count}} éléments sont arrivés.",
       "ready": "Connecté",
@@ -5771,8 +5771,8 @@
       "personalText": "Vous seul le voyez",
       "teamText": "L'espace de travail le voit",
       "teamTextPersonal": "Tout le monde ici le voit",
-      "teamLocked": "Seul qui gère le Vault enregistre pour l'équipe",
-      "teamLockedPersonal": "Seul qui gère le Vault enregistre des éléments partagés",
+      "teamLocked": "Seules les personnes qui gèrent le Vault enregistrent pour l'équipe",
+      "teamLockedPersonal": "Seules les personnes qui gèrent le Vault enregistrent des éléments partagés",
       "agents": "Utilisé par",
       "choose": "Choisir",
       "saved": "Enregistré dans le Vault",
@@ -12769,8 +12769,8 @@
       "peoplePersonal": "Seulement certaines personnes"
     },
     "modeText": {
-      "everyone": "Tout le monde dans l'espace de travail peut appeler {{name}}.",
-      "everyone_female": "Tout le monde dans l'espace de travail peut appeler {{name}}.",
+      "everyone": "Tout le monde dans l'espace de travail peut parler à {{name}}.",
+      "everyone_female": "Tout le monde dans l'espace de travail peut parler à {{name}}.",
       "people": "Choisissez les personnes et les rôles qui peuvent parler à {{name}}.",
       "people_female": "Choisissez les personnes et les rôles qui peuvent parler à {{name}}.",
       "owner": "Seul {{owner}} parle à {{name}}. Ce que {{name}} envoie à quelqu'un arrive en message direct, avec le nom de {{owner}}.",
@@ -12778,8 +12778,8 @@
       "noOwner": "Définissez un propriétaire pour utiliser cette option.",
       "ownerRole": "Seules les personnes ayant le rôle {{role}} parlent à {{name}}. Ce que {{name}} envoie à quelqu'un arrive en message direct, avec le nom de {{role}}.",
       "ownerRole_female": "Seules les personnes ayant le rôle {{role}} parlent à {{name}}. Ce que {{name}} envoie à quelqu'un arrive en message direct, avec le nom de {{role}}.",
-      "everyonePersonal": "Tout le monde ici peut appeler {{name}}.",
-      "everyonePersonal_female": "Tout le monde ici peut appeler {{name}}.",
+      "everyonePersonal": "Tout le monde ici peut parler à {{name}}.",
+      "everyonePersonal_female": "Tout le monde ici peut parler à {{name}}.",
       "peoplePersonal": "Choisissez les personnes qui peuvent parler à {{name}}.",
       "peoplePersonal_female": "Choisissez les personnes qui peuvent parler à {{name}}."
     },
@@ -13381,7 +13381,7 @@
       "closeDirty_other": "{{count}} fichiers ouverts ont des modifications que vous n'avez pas enregistrées. Elles seront perdues à la fermeture.",
       "failed": "Le worktree n'a pas pu être préparé.",
       "retry": "Réessayer",
-      "githubAccess": "Cet espace de travail n’a pas accès à ce dépôt. Connectez-le dans Paramètres › Applications."
+      "githubAccess": "Cet espace de travail n’a pas accès à ce dépôt. Connectez GitHub dans la boutique d'apps."
     },
     "leave": {
       "title": "Partir sans enregistrer ?",
@@ -14006,7 +14006,7 @@
     "tags": "Tags",
     "recent": "Modifiées récemment",
     "emptyTitle": "Gardez ce que l'équipe doit savoir",
-    "emptyText": "Commencez par une page. Une structure qui marche souvent :",
+    "emptyText": "Commencez par une page, ou par une structure qui marche souvent : Vue d'ensemble, Comment nous travaillons et Glossaire.",
     "emptyViewer": "Les personnes qui modifient le wiki créent les pages, et elles apparaissent ici.",
     "useStarter": "Utiliser la structure suggérée",
     "starterPages": {
@@ -15148,7 +15148,7 @@
     "selected_many": "{{count}} sélectionnés",
     "selected_other": "{{count}} sélectionnés",
     "clearSelection": "Effacer la sélection",
-    "copyLinks": "Copier les liens",
+    "copyLinks": "Copier les liens internes",
     "linksCopied_one": "{{count}} lien copié.",
     "linksCopied_many": "{{count}} liens copiés.",
     "linksCopied_other": "{{count}} liens copiés.",
@@ -21242,7 +21242,7 @@
       "familyText": "Ils vous rejoignent ici, et l'espace de travail reste personnel.",
       "work": "Des personnes avec qui vous travaillez",
       "workText": "Passez d'abord à un espace de travail d'équipe : les canaux, les personnes et les rôles apparaissent.",
-      "workLocked": "Seul qui gère cet espace de travail peut le passer en équipe."
+      "workLocked": "Seules les personnes qui gèrent cet espace de travail peuvent le passer en équipe."
     }
   },
   "usageOverview": {
@@ -23437,7 +23437,7 @@
       "touchHint": "Glissez avec un doigt. Défilez avec deux",
       "targetMarked": "Champ marqué",
       "typePlaceholder": "Saisissez dans le champ marqué",
-      "typePlaceholderTouch": "Touchez un champ de la page et saisissez ici",
+      "typePlaceholderTouch": "Touchez un champ",
       "typePlaceholderSecret": "Mot de passe pour le champ marqué",
       "keysLabel": "Touches",
       "secureOn": "Afficher le texte",
@@ -25219,7 +25219,8 @@
     "skillsOf": "Compétences : {{names}}",
     "withBoard": "Vient avec le tableau",
     "nobody": "Sans responsable",
-    "onlyWith": "Uniquement avec {{name}}"
+    "onlyWith": "Uniquement avec {{name}}",
+    "lastAgent": "Un pack a besoin d'au moins un agent"
   },
   "publicLink": {
     "title": "Lien public",
@@ -25266,7 +25267,7 @@
     "agent": "Agent",
     "role": "Rôle",
     "remove": "Retirer {{name}}",
-    "copyLink": "Copier le lien",
+    "copyLink": "Copier le lien interne",
     "copied": "Lien copié.",
     "onlyHere": "Les personnes hors de cette conversation n'ouvriront pas le lien.",
     "readOnly": "Seules les personnes de cette conversation peuvent changer qui le voit.",

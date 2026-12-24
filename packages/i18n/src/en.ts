@@ -299,7 +299,7 @@ export const en = {
     /** "Who sees #channel": the three words a channel's own details use. */
     sees: {
       title: "Who sees #{{channel}}",
-      private: "Only who's added",
+      private: "Only people added",
       privateDesc: "Nobody new sees it. Whoever is in stays.",
       unsee: "Whoever is in stays. No longer seeing it:",
     },
@@ -3854,7 +3854,7 @@ export const en = {
     addComputer: "Add a computer",
     /** Its "Computador" row where the workspace's computer runs every agent as one OS user: the place is a folder. */
     computerOneUser:
-      "Your own folder and browser on the workspace's computer. It runs every agent as one user: other agents' commands there can read them, and only who connected it takes control. A Linux server set up with --system keeps each place apart.",
+      "Your own folder and browser on the workspace's computer. It runs every agent as one user: other agents' commands there can read them, and only whoever connected it takes control. A Linux server set up with --system keeps each place apart.",
     /**
      * Where the viewer's own right hand works (ADR 0175, amendment of 2026-12-02): the workspace's computer or one they
      * connected. Only what they ask in their own conversation with it runs there.
@@ -4935,7 +4935,7 @@ export const en = {
     continue: "Continue now",
     hint: "Uses what's left of the plan",
     hintBudget: "Uses what's left of the budget",
-    forbidden: "Only who asked, the agent's owner or an admin can continue now",
+    forbidden: "Only whoever asked, the agent's owner or an admin can continue now",
     resumed: "{{agent}} picked the work back up",
     ended: "This work ended before it picked up",
     canceled: "Canceled. It won't run when the limit is back.",
@@ -4943,10 +4943,10 @@ export const en = {
     /** The note speaks for later turns in its conversation too: it stops them all. */
     dontRunThese: "Don't run these {{count}}",
     dontRunHint: "Cancel it: nothing runs when the limit is back",
-    dontRunForbidden: "Only who asked, the agent's owner or an admin can cancel it",
+    dontRunForbidden: "Only whoever asked, the agent's owner or an admin can cancel it",
     answerAnyway: "Answer anyway",
     answerAnywayHint: "Answers now, reading everything posted since",
-    answerAnywayForbidden: "Only who asked, the agent's owner or an admin can ask for this",
+    answerAnywayForbidden: "Only whoever asked, the agent's owner or an admin can ask for this",
   },
   /** An agent's line of work waiting on its plan or budget (ADR 0118): the web's dialog, the phone's sheet. */
   usageQueue: {
@@ -5140,10 +5140,10 @@ export const en = {
     once: "Answer this once",
     always: "Always allow",
     notNow: "Not now",
-    onlyYou: "Only who looks after {{name}} sees this",
+    onlyYou: "Only whoever looks after {{name}} sees this",
     errors: {
       decided: "Someone already answered this request.",
-      notDecider: "Only who looks after this agent can decide this.",
+      notDecider: "Only whoever looks after this agent can decide this.",
       nobody: "Nobody looks after this agent right now. Ask an admin.",
       notAudience: "Your roles or this channel keep you from calling agents. An admin can change that.",
       /** To who decides: the person who asked can't call agents here now (`talk_ask.kept_out`). */
@@ -5514,8 +5514,8 @@ export const en = {
     publicDesc: "Anyone in the workspace sees and joins it.",
     publicDescPersonal: "Anyone here sees and joins it.",
     private: "Private",
-    privatePersonal: "Only who I add",
-    privateDesc: "Only who is added.",
+    privatePersonal: "Only people I add",
+    privateDesc: "Only people added.",
     privateDescPersonal: "Only the people you add see it.",
     roles: "Departments or roles",
     rolesDesc: "Whoever holds a role you pick sees and joins it, now or later.",
@@ -6121,7 +6121,7 @@ export const en = {
       editOf: "Edit {{what}}",
       everyone: "Everyone in the workspace",
       everyoneText: "Each person sees it, and agents use it when they ask.",
-      managersOnly: "Only who manages the Vault",
+      managersOnly: "Only whoever manages the Vault",
       allAgents: "All agents",
       noAgents: "No agent yet",
       /** The last item of a short list of names: “Ada, Atlas and 3 more”. */
@@ -6264,8 +6264,8 @@ export const en = {
       /** `forTeam` in a personal workspace (ADR 0159); `forPersonal` is the line of items only you see. */
       forTeamPersonal: "Its items are shared. Who manages the Vault decides who uses them.",
       forPersonal: "Its items are yours alone.",
-      teamLocked: "Its items will be yours alone. Only who manages the Vault connects one for the team.",
-      teamLockedPersonal: "Its items will be yours alone. Only who manages the Vault connects one to share.",
+      teamLocked: "Its items will be yours alone. Only whoever manages the Vault connects one for the team.",
+      teamLockedPersonal: "Its items will be yours alone. Only whoever manages the Vault connects one to share.",
       connected_one: "{{name}} connected. {{count}} item came in.",
       connected_other: "{{name}} connected. {{count}} items came in.",
       ready: "Connected",
@@ -6392,8 +6392,8 @@ export const en = {
       personalText: "Only you see it",
       teamText: "The workspace sees it",
       teamTextPersonal: "Everyone here sees it",
-      teamLocked: "Only who manages the Vault saves for the team",
-      teamLockedPersonal: "Only who manages the Vault saves shared items",
+      teamLocked: "Only whoever manages the Vault saves for the team",
+      teamLockedPersonal: "Only whoever manages the Vault saves shared items",
       agents: "Used by",
       choose: "Choose",
       saved: "Saved to the Vault",
@@ -6875,7 +6875,7 @@ export const en = {
     ask: {
       title: "Ask an agent",
       placeholder: "Ask {{name}} something",
-      label: "Message to {{name}}",
+      label: "Message {{name}}",
       agent: "Agent",
       send: "Send",
     },
@@ -10720,7 +10720,7 @@ export const en = {
         "The routine gets an address of its own. Every POST to it starts the agent with what was sent. The address shows on the routine's page once it is saved.",
       /** The one line a screen shows, with `newNote` behind its ⓘ. */
       newShort: "The routine gets an address of its own.",
-      hidden: "Only who can change the routine sees its address.",
+      hidden: "Only whoever can change the routine sees its address.",
       /** On the routine's page, for everyone: a call's text comes from outside, so its run acts for nobody. */
       nobody: "Runs started by a call work without the creator's mail, Vault and memory.",
       /** Instead of `nobody`, when the address is marked as called by the workspace's own systems. */
@@ -11411,7 +11411,7 @@ export const en = {
       canceledToast: "Canceled. It won't run when the limit is back.",
       continuedToast: "Run continuing.",
       forbidden:
-        "Only who created the routine, the agent's owner, whoever can edit the agent or an admin can continue it now",
+        "Only whoever created the routine, the agent's owner, whoever can edit the agent or an admin can continue it now",
       extra_off:
         "This plan's window is used up and this agent's long work doesn't use the plan's paid extra usage. It picks up after the reset",
       extra_used_up:
@@ -13456,14 +13456,14 @@ export const en = {
       peoplePersonal: "Only some people",
     },
     modeText: {
-      everyone: "Anyone in the workspace can call {{name}}.",
+      everyone: "Anyone in the workspace can talk to {{name}}.",
       people: "Pick the people and roles that can talk to {{name}}.",
       owner:
         "Only {{owner}} talks to {{name}}. What {{name}} sends someone arrives as a direct message, with {{owner}}'s name.",
       noOwner: "Set an owner to use this option.",
       ownerRole:
         "Only whoever holds {{role}} talks to {{name}}. What {{name}} sends someone arrives as a direct message, with {{role}}'s name.",
-      everyonePersonal: "Anyone here can call {{name}}.",
+      everyonePersonal: "Anyone here can talk to {{name}}.",
       peoplePersonal: "Pick the people who can talk to {{name}}.",
     },
     people: "People",
@@ -13540,7 +13540,7 @@ export const en = {
     section: "Who can edit",
     title: "Who can edit {{name}}",
     mode: {
-      owner: "Only who looks after {{name}}",
+      owner: "Only whoever looks after {{name}}",
       people: "Also some people or roles",
     },
     modeText: {
@@ -13554,7 +13554,7 @@ export const en = {
     rolesHint: "Whoever has the role can edit, including people who join it later.",
     note: "Editing means changing {{name}}'s instructions, role, skills and routines. Apps, budget and owner stay with whoever edits agents.",
     /** The overview's row when it names nobody: only its owner, admins and whoever edits agents and talks to it. */
-    summary: { owner: "Only who looks after it" },
+    summary: { owner: "Only whoever looks after it" },
   },
   composer: {
     commands: "Commands",
@@ -14123,7 +14123,7 @@ export const en = {
       closeDirty_other: "{{count}} open files have changes you didn't save. They're lost when it closes.",
       failed: "The worktree couldn't be prepared.",
       retry: "Try again",
-      githubAccess: "This workspace has no access to this repository. Connect it in Settings › Apps.",
+      githubAccess: "This workspace has no access to this repository. Connect GitHub in the app store.",
     },
     leave: {
       /** Asked before leaving the session's page while open files have changes not saved. */
@@ -14818,7 +14818,7 @@ export const en = {
     tags: "Tags",
     recent: "Recently edited",
     emptyTitle: "Keep what the team needs to know",
-    emptyText: "Start with one page. A structure that tends to work:",
+    emptyText: "Start with one page, or with a structure that tends to work: Overview, How we work and Glossary.",
     emptyViewer: "Whoever edits the wiki creates pages, and they show up here.",
     useStarter: "Use the suggested structure",
     starterPages: {
@@ -15057,7 +15057,7 @@ export const en = {
     editedWhen: "edited {{when}}",
     access: {
       label: "Who sees it: {{who}}",
-      everyone: "The whole workspace",
+      everyone: "Everyone in the workspace",
       everyoneHint: "Any member and any agent with access to the wiki read this page.",
       peopleAnd: "Everyone and {{agents}}",
       peopleOnly: "Everyone, no agents",
@@ -15961,7 +15961,7 @@ export const en = {
     selected_one: "{{count}} selected",
     selected_other: "{{count}} selected",
     clearSelection: "Clear selection",
-    copyLinks: "Copy links",
+    copyLinks: "Copy internal links",
     linksCopied_one: "Link copied.",
     linksCopied_other: "{{count}} links copied.",
     moveToTrash: "Move to trash",
@@ -19069,7 +19069,7 @@ export const en = {
       dailyLimit: "Lodi asked to join too many meetings for this workspace today. Try again tomorrow.",
       voiceCapped: "This workspace used its voice time for the month.",
       linkGone: "Send the meeting's link again.",
-      notSender: "Only who sent Lodi to this meeting can ask again.",
+      notSender: "Only whoever sent Lodi to this meeting can ask again.",
     },
     /** Linking an outside chat app (ADR 0187). The server's refusals carry no app name, so none is said. */
     surface: {
@@ -19195,12 +19195,12 @@ export const en = {
       cannotCode:
         "This agent can't code on its computer. Give it a coding app in its settings, or let it run code there.",
       repoNotAllowed: "This agent can't work in that repository. Pick another one, or add it in the agent's settings.",
-      notYours: "Only who opened the session, or an admin, closes it.",
+      notYours: "Only whoever opened the session, or an admin, closes it.",
       notReady: "The session's worktree isn't ready yet. Try again in a moment.",
       fileChanged: "This file changed on the computer after you opened it.",
       fileLocked: "This file can't be edited here.",
       suggestionGone: "This suggestion was answered already.",
-      suggestionNotYours: "Only who asked decides whether to open the session.",
+      suggestionNotYours: "Only whoever asked decides whether to open the session.",
       /** Adding a phone to a session that shows as many as it may: `max` is that cap (4 today). */
       devicesFull: "This session already shows {{max}} phones. Remove one to add another.",
       /** Adding to a session a phone the person may not use yet. */
@@ -19235,7 +19235,7 @@ export const en = {
       projectArchived: "This project is archived and takes no new tasks.",
       projectsFull: "A workspace holds at most {{max}} projects. Delete one first.",
       stageFull: "A stage holds at most {{max}} columns. Delete one of its columns first.",
-      deleteForbidden: "Only who created this task or an administrator can delete it.",
+      deleteForbidden: "Only whoever created this task or an administrator can delete it.",
       audienceEmpty: "Choose who sees it.",
     },
     connector: {
@@ -19453,7 +19453,7 @@ export const en = {
       hasReplies: "Someone already replied in this thread: it can't be undone anymore.",
       rangeHasReplies: "Some of these messages have replies of their own and can't leave the channel.",
       moveOtherChannel: "Only messages of this thread's channel can move into it.",
-      notAllowed: "Only who created the thread, the first message's author or an admin can do this.",
+      notAllowed: "Only whoever created the thread, the first message's author or an admin can do this.",
       rangeInvalid: "The range must start and end on messages of the conversation (not replies).",
       rangeEmpty: "The range has no messages left.",
       rangeTooLong: "A thread's context holds at most {{max}} messages.",
@@ -19485,18 +19485,18 @@ export const en = {
       actionsNeedApprover:
         "Only the agent's owner or someone who approves its actions can let a routine act on its own.",
       editorOnly:
-        "Only who created the routine, the agent's owner, whoever can edit the agent or an admin can change it.",
+        "Only whoever created the routine, the agent's owner, whoever can edit the agent or an admin can change it.",
       widgetFixed: "This routine keeps a widget up to date. Change it from its widget.",
     },
     run: {
       notContinuable: "This answer can't be continued anymore.",
       agentBusy: "The agent is already working in this conversation. Wait for it to finish to continue.",
-      continueForbidden: "Only who asked, the agent's owner or an admin can continue it.",
+      continueForbidden: "Only whoever asked, the agent's owner or an admin can continue it.",
       notRestartable: "This answer had already started, so it can't start over. Send your message again.",
       /** The same refusal for a voice message: its words are never sent again as text. */
       notRestartableVoice: "This answer had already started, so it can't start over. Record your message again.",
-      cancelForbidden: "Only who asked, the agent's owner or an admin can stop it.",
-      answerForbidden: "Only who asked, the agent's owner or an admin can do this.",
+      cancelForbidden: "Only whoever asked, the agent's owner or an admin can stop it.",
+      answerForbidden: "Only whoever asked, the agent's owner or an admin can do this.",
     },
     artifact: {
       fileTooLarge: "The file is over {{max}}, the limit per file.",
@@ -19504,12 +19504,13 @@ export const en = {
       fileRequired: "Choose a file to upload.",
       fileNameRequired: "The file needs a name.",
       notFound: "This file no longer exists or you don't have access.",
-      deleteForbidden: "Only who created it, who asked the agent, the agent's owner or an admin can delete this.",
-      restoreForbidden: "Only who could delete it can restore it.",
+      deleteForbidden:
+        "Only whoever created it, whoever asked the agent, the agent's owner or an admin can delete this.",
+      restoreForbidden: "Only whoever could delete it can restore it.",
       versionNotFound: "This version of the file doesn't exist.",
       formatUnavailable: "This file can't be saved in that format.",
       sharingOpen: "Everyone in the workspace sees this file already.",
-      sharingForbidden: "Only who's in the file's conversation changes who sees it.",
+      sharingForbidden: "Only whoever is in the file's conversation changes who sees it.",
       sharingEmpty: "Choose who sees it.",
       sharingTooMany: "Choose at most {{max}} people and {{max}} roles.",
       notInDrive: "This lives only in its conversation, so it can't be shared.",
@@ -19673,7 +19674,7 @@ export const en = {
     },
     agent: {
       ownerOrAdmin: "Only the agent's owner or an admin can do this.",
-      detailsHidden: "Only who talks to {{agentName}} sees how it works.",
+      detailsHidden: "Only whoever talks to {{agentName}} sees how it works.",
       undoForbidden: "Only the person the agent worked for, its owner or an admin can undo this.",
       /**
        * `action.skills_admins`: an agent's skills are who edits it on its page (its owner, who manages it, its "Who can
@@ -22765,8 +22766,9 @@ export const en = {
     lastUpdate: "Last update",
     shareEveryone: "Show to everyone",
     shared: "Everyone in the workspace sees this card now",
-    shareFailed: "Couldn't show this card to everyone. Only who asked for the work, who made the card or an admin can.",
-    stopFailed: "Couldn't stop it. Only who asked, the agent's owner or an admin can.",
+    shareFailed:
+      "Couldn't show this card to everyone. Only whoever asked for the work, whoever made the card or an admin can.",
+    stopFailed: "Couldn't stop it. Only whoever asked, the agent's owner or an admin can.",
     autoUpdate: "Still on it ({{duration}}).",
     autoUpdateNow: "Now: {{now}}.",
     /** The server's own line when a person writes to a working agent and the quick reply can't be written (ADR 0131). */
@@ -24638,7 +24640,7 @@ export const en = {
       touchHint: "Drag with one finger. Scroll with two",
       targetMarked: "Marked field",
       typePlaceholder: "Type into the marked field",
-      typePlaceholderTouch: "Tap a field on the page and type here",
+      typePlaceholderTouch: "Tap a field",
       typePlaceholderSecret: "Password for the marked field",
       keysLabel: "Keys",
       secureOn: "Show the text",
@@ -26325,7 +26327,7 @@ export const en = {
     },
     errors: {
       notFound: "This dashboard isn't there, or you don't see it.",
-      forbidden: "Only who edits this dashboard can do that.",
+      forbidden: "Only whoever edits this dashboard can do that.",
       homeFixed: "Your Home isn't shared or deleted.",
       rolesRequired: "Pick at least one role.",
       roleUnknown: "One of these roles isn't in the workspace anymore.",
@@ -26548,6 +26550,8 @@ export const en = {
     nobody: "No one assigned",
     /** A routine's line in the review when the agent it runs on is left out. */
     onlyWith: "Only with {{name}}",
+    /** After an agent's line in the review, where it is the last one still in: its box can't be unchecked. */
+    lastAgent: "A package needs at least one agent",
   },
   publicLink: {
     title: "Public link",
@@ -26597,7 +26601,7 @@ export const en = {
     agent: "Agent",
     role: "Role",
     remove: "Remove {{name}}",
-    copyLink: "Copy link",
+    copyLink: "Copy internal link",
     copied: "Link copied.",
     /** Beside Copiar link while only a private conversation sees the file. */
     onlyHere: "People outside this conversation won't open the link.",
@@ -26608,7 +26612,7 @@ export const en = {
      */
     onlyYouLink: "Only you can open this link.",
     onlyMakerLink: "Only {{name}} can open this link.",
-    readOnlyDrive: "Only who made the file and administrators change who sees it.",
+    readOnlyDrive: "Only whoever made the file and administrators change who sees it.",
     fileRef: "File {{title}}",
     fileRefNone: "File without access",
     /** Who sees the file (`text`, no full stop) and who Compartilhar added. */

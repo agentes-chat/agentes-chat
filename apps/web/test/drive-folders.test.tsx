@@ -99,9 +99,7 @@ describe("Drive folders", () => {
     await settle(6);
     expect(screen().getByText("Esta pasta está vazia")).toBeTruthy();
 
-    await click(
-      within(screen().getByRole("navigation", { name: "Caminho da pasta" })).getByRole("button", { name: "Drive" }),
-    );
+    await click(screen().getByRole("button", { name: "Voltar ao Drive" }));
     await settle(6);
     expect(screen().getByRole("heading", { level: 1, name: "Drive" })).toBeTruthy();
     expect(names()).toContain(first);

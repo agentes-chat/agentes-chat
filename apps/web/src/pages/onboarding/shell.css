@@ -329,8 +329,10 @@ html:not([data-pointer]) .onbx__back:focus-visible {
   cursor: default;
   opacity: 0.6;
 }
-/* A way out in words alone ("Not now"): no arrow, its text on the box's edge. */
+/* A way out in words alone ("Not now"): no arrow, its text on the box's edge. The footer pulls it to that edge by its
+   end, so a pull at its start too would leave its group narrower than its words. */
 .onbx__back--text {
+  margin-inline-start: 0;
   padding-inline: 8px;
 }
 .onbx__note {
@@ -728,6 +730,17 @@ html:not([data-pointer]) .onbx__back:focus-visible {
   }
   .onb-wall__row:nth-child(n + 2) {
     display: none;
+  }
+}
+/* On a short computer the portrait is a band shorter again: "Search apps", under the step's last app, stays in view. */
+@media (max-height: 860px) and (min-width: 641px) {
+  .onb-meet {
+    --face: 64px;
+    height: 104px;
+  }
+  .onb-meet__glow {
+    width: 120px;
+    height: 120px;
   }
 }
 /* A phone: only the tiles that fit whole, so the fade narrows to the room beside them. */

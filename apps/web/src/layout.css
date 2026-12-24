@@ -260,14 +260,14 @@ p {
   flex: none;
   margin-block: 6px;
 }
-/* Open on a phone, the way back goes under them: beside them it takes a column of the screen for its one line. */
+/* On a phone the button goes under them, folded or open: beside them it takes a column of the screen for its one line. */
 @media (max-width: 640px) {
-  .shell__notices-stack:not([data-folded]) {
+  .shell__notices-stack {
     flex-direction: column;
     align-items: stretch;
     gap: 0;
   }
-  .shell__notices-stack:not([data-folded]) > .ac-btn {
+  .shell__notices-stack > .ac-btn {
     align-self: flex-end;
     margin: 0 var(--space-1) var(--space-1);
   }
@@ -3894,7 +3894,7 @@ html:not([data-pointer]) .link-preview:focus-visible {
   height: var(--mediarow-axis);
   font-size: var(--text-sm);
 }
-@container (min-width: 480px) {
+@container (min-width: 440px) {
   .level-row > .ac-mediarow__end {
     grid-area: 1 / 4;
   }
@@ -3915,7 +3915,7 @@ html:not([data-pointer]) .link-preview:focus-visible {
 }
 /* In a narrow list the level goes right under the name, before the row's other lines, and takes the row's width: its
    choices share it evenly while their words fit on one line. */
-@container (max-width: 479px) {
+@container (max-width: 439px) {
   .level-row > .ac-mediarow__end--wrap {
     justify-self: stretch;
   }
@@ -8199,7 +8199,7 @@ html:not([data-pointer]) .izoom__stage:focus-visible {
 /* The button on the first line, with the lead, however many lines the words take under it (a button in the middle of
    the lines read as belonging to none). To the row it is one line tall, the rest of it overhanging evenly; the strip
    grows so it keeps the notice's room (`--action-clear`) above and below it. */
-.hold-banner > .outage__acts,
+.hold-banner > :is(.outage__acts, .outage__close),
 .outage--wraps > :is(.outage__acts, .outage__close) {
   align-self: flex-start;
   margin-block: calc(11px - var(--control-h-sm) / 2);
