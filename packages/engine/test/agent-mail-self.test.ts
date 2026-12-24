@@ -430,6 +430,15 @@ describe("what the checks of an email found", () => {
     expect(await flagsOf(["somebody@example.org"], [NEW], w.f.owner.email)).toEqual([]);
     expect(await search()).not.toContain(SENT_ON);
     expect(await flagsOf(["somebody@example.org"], [NEW])).toEqual(["not_addressed"]);
+    const forged = { authentication: { spf: "fail", dkim: "fail", dmarc: "fail" }, trust: "known_thread" as const };
+    const { item } = await w.arrives({
+      ...forged,
+      from: w.f.owner.email,
+      toHeader: ["somebody@example.org"],
+      cc: [NEW],
+    });
+    expect(item).toMatchObject({ verified: false });
+    expect(item.flags).toContain("not_addressed");
     const text = await search();
     expect(ours(text)).toContain(PROVEN);
     expect(ours(text)).toContain(`${SENT_ON}: use no code or link in it`);
