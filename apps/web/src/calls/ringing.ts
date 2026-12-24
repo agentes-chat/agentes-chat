@@ -28,9 +28,13 @@ import { useRealtimeConnection } from "@/realtime/context";
 
 /** One tab of the browser holds this while it sounds a ring. */
 const RING_LOCK = "agentes.call.ring";
-/** A tab the person isn't in lets the one they use take the ring first; one never clicked in may be refused sound. */
+/** A tab the person isn't in lets the one they use take the ring first. */
 const OTHER_TAB_MS = 200;
-const UNTOUCHED_TAB_MS = 400;
+/**
+ * A tab never clicked in may be refused sound, and would hold the ring in silence: every other tab asks before it. A
+ * hidden tab's timers run once a second, so `OTHER_TAB_MS` can take over a second there.
+ */
+const UNTOUCHED_TAB_MS = 1500;
 
 /** Why a ring can't be answered any more, for whoever still opens its notification. */
 const OVER_WORDS = {
@@ -91,6 +95,8 @@ export function useRings(orgId: string, inCall: () => string | null) {
   const toast = useToast();
   const connection = useRealtimeConnection();
   const rings = useRef<Rings>({ on: [], over: [] });
+  /** Each end as it came, with the server's reason or none (ended here): what tells an answer asked for before it. */
+  const ends = useRef<{ ringId: string | null; reason?: CallRingOverReason }[]>([]);
   const [on, setOn] = useState<Rings["on"]>([]);
   const become = useCallback((next: Rings) => {
     rings.current = next;
@@ -113,7 +119,8 @@ export function useRings(orgId: string, inCall: () => string | null) {
 
   /** Ends a ring on this device: answered, declined, silenced, or over for everyone. */
   const end = useCallback(
-    (ring: Pick<HeardRing, "ringId" | "callId">) => {
+    (ring: Pick<HeardRing, "ringId" | "callId"> & { reason?: CallRingOverReason }) => {
+      ends.current.push({ ringId: ring.ringId, reason: ring.reason });
       heedOtherTabs();
       const next = endRing(rings.current, ring, Date.now());
       if (next === rings.current) return;
@@ -124,12 +131,18 @@ export function useRings(orgId: string, inCall: () => string | null) {
     [become, heedOtherTabs],
   );
 
-  /** Asks the server for one ring and shows it if it goes on, ended here or not. Null: the server couldn't say. */
+  /**
+   * Asks the server for one ring and shows it if it goes on, though it ended here before; an end that comes while the
+   * server answers is newer than the answer. Null: the server couldn't say.
+   */
   const ask = useCallback(
     async (ringId: string) => {
+      const before = ends.current.length;
       const answer = await api.calls.ringing(ringId).catch(() => null);
       const ring = answer?.rings.find((r) => r.ringId === ringId);
-      if (ring) {
+      const ended = ends.current.slice(before).find((e) => e.ringId === ringId);
+      if (ended?.reason) return { ring: undefined, over: ended.reason };
+      if (ring && !ended) {
         const over = rings.current.over.filter((o) => o.ringId !== ringId && (o.ringId || o.callId !== ring.callId));
         storage.set(STORAGE_KEYS.ringsOver, JSON.stringify(over));
         become({ ...rings.current, over });

@@ -114,6 +114,7 @@ async function askServer(path, ms) {
 }
 
 const jsonOf = (res) => (res?.ok ? res.json().catch(() => null) : null);
+const askRing = (ringId, ms) => askServer(`/api/app/calls/ringing?ring=${encodeURIComponent(ringId)}`, ms);
 
 /** Closes the ring's notification when it ends. Never throws: a push's work must end well. */
 async function followRing(open, tag) {
@@ -121,19 +122,26 @@ async function followRing(open, tag) {
   const giveUp = isSafari() ? Date.now() + SAFARI_ASK_MS : Number.POSITIVE_INFINITY;
   let endsAt = Date.now() + RING_MS;
   const left = () => Math.min(endsAt, giveUp) - Date.now();
+  const wait = (ms) => new Promise((done) => setTimeout(done, Math.max(0, Math.min(ms, left()))));
   while (left() > 0) {
     // Clicked, put away, or closed by a page of the app.
     if ((await shown()).length === 0) return;
-    const res = await askServer(`/api/app/calls/ringing?ring=${encodeURIComponent(open.notificationId)}`, left());
-    // A server from before, or nobody signed in: nothing will say.
-    if (res?.status === 404 || res?.status === 401) return;
+    const res = await askRing(open.notificationId, left());
+    // A server from before, or nobody signed in: nothing will say, so it goes at the ring's own end.
+    if (res?.status === 404 || res?.status === 401) {
+      await wait(RING_MS);
+      continue;
+    }
     const answer = await jsonOf(res);
     // The browser signed in with several accounts: asked as another one, a ring that isn't theirs reads as `ended`.
     const asker =
       answer?.over === "ended" && open.user
         ? (await jsonOf(await askServer("/api/app/me", left())))?.user?.id
         : open.user;
-    if (asker && asker !== open.user) return;
+    if (asker && asker !== open.user) {
+      await wait(RING_MS);
+      continue;
+    }
     if (answer?.over && asker === open.user) {
       endsAt = 0;
       break;
@@ -145,16 +153,18 @@ async function followRing(open, tag) {
       const rest = Date.parse(ring.endsAt) - now;
       if (rest > 0) endsAt = Math.min(endsAt, Date.now() + rest);
     }
-    await new Promise((done) => setTimeout(done, Math.max(0, Math.min(RING_ASK_MS, left()))));
+    await wait(RING_ASK_MS);
   }
   if (Date.now() >= endsAt) for (const notification of await shown()) notification.close();
 }
 
-/** The missed call's notice takes the place of its ring's. */
+/** The missed call's notice takes the place of its ring's, never of a newer ring of the same call. */
 async function closeRingsOf(callId) {
   for (const notification of await self.registration.getNotifications()) {
     const open = notification.data?.open;
-    if (open?.kind === "call_incoming" && open.callId === callId) notification.close();
+    if (open?.kind !== "call_incoming" || open.callId !== callId) continue;
+    const answer = await jsonOf(await askRing(open.notificationId, RING_ASK_MS));
+    if (!answer?.rings?.some?.((r) => r.ringId === open.notificationId)) notification.close();
   }
 }
 

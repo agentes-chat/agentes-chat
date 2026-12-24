@@ -349,6 +349,81 @@ describe("the browser's tabs", () => {
   });
 });
 
+test("a tab nobody clicked in, which may be refused sound, asks to sound after a hidden tab's slow timer could", async () => {
+  let asks = 0;
+  const request = async (_name: string, _options: unknown, held: () => unknown) => {
+    asks++;
+    return held();
+  };
+  Object.defineProperty(navigator, "locks", { value: { request }, configurable: true });
+  Object.defineProperty(navigator, "userActivation", { value: { hasBeenActive: false }, configurable: true });
+  try {
+    const { says } = await open();
+    await says(said(ring()));
+    await wait(1200);
+    expect(asks).toBe(0);
+    await wait(500);
+    expect(asks).toBe(1);
+    expect(rang()).toBe(1);
+  } finally {
+    Reflect.deleteProperty(navigator, "locks");
+    Reflect.deleteProperty(navigator, "userActivation");
+  }
+});
+
+describe("it ends while the server is asked about it", () => {
+  /** Holds the read's answer, which still lists the ring, until the returned call. */
+  const slowRead = (api: Awaited<ReturnType<typeof open>>["api"], one: CallRing) => {
+    let answer = () => {};
+    api.calls.ringing = () =>
+      new Promise((done) => {
+        answer = () => done({ rings: [one], over: null });
+      });
+    return async () => {
+      await act(async () => answer());
+      await settle(8);
+    };
+  };
+  const clickOn = (one: CallRing) =>
+    act(async () => {
+      const data = { orgId: one.orgId, notificationId: one.ringId, kind: "call_incoming", callId: one.callId };
+      dispatchPushOpen({ path: pushOpenPath(one.orgId, one.ringId), data }, () => {});
+    });
+
+  test("a click on a ring silenced here: the late answer doesn't bring it back, and it says why it is over", async () => {
+    const { api, says } = await open({ rings: [ring()] });
+    await act(async () => fireEvent.keyDown(dialog() as HTMLElement, { key: "Escape" }));
+    await settle(6);
+    const answers = slowRead(api, ring());
+    await clickOn(ring());
+    await says(over(ring(), "ended"));
+    await answers();
+    expect(dialog()).toBeNull();
+    expect(document.body.textContent).toContain("A chamada terminou.");
+  });
+
+  test("a ring heard past its end by this clock", async () => {
+    const past = ring({ endsAt: new Date(Date.now() - 1000).toISOString() });
+    const { api, says } = await open();
+    const answers = slowRead(api, past);
+    await says(said(past));
+    await says(over(past));
+    await answers();
+    expect(dialog()).toBeNull();
+    expect(rang()).toBe(0);
+  });
+
+  test("declined here meanwhile, it stays so", async () => {
+    const { api, asked } = await open({ rings: [ring()] });
+    const answers = slowRead(api, ring());
+    await clickOn(ring());
+    await press("Recusar");
+    await answers();
+    expect(dialog()).toBeNull();
+    expect(asked).toEqual([`decline ${ORG_ID} call-1`]);
+  });
+});
+
 describe("a click on the ring's notification, in the browser", () => {
   const clicked = async (one: CallRing) => {
     const data = { orgId: one.orgId, notificationId: one.ringId, kind: "call_incoming", callId: one.callId };

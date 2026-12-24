@@ -567,7 +567,7 @@ describe("the service worker", () => {
       const soon = await loadWorker([], rings(5), SAFARI);
       await soon.push(RING);
       expect(soon.shown[0]?.closedAt).toBeLessThanOrEqual(7);
-      for (const server of [rings(20), offline]) {
+      for (const server of [rings(8, "missed"), offline]) {
         const sw = await loadWorker([], server, SAFARI);
         await sw.push(RING);
         expect(sw.at()).toBe(8);
@@ -581,15 +581,36 @@ describe("the service worker", () => {
       }
     });
 
-    test("a server that can't say, or the browser on another account: it stays, and nobody is asked again", async () => {
+    test("a server that can't say, or the browser on another account: asked once, it closes at the ring's end", async () => {
       const others: FakeServer = (path) =>
         path === "/api/app/me" ? { body: { user: { id: "u-bia" } } } : { body: { rings: [], over: "ended" } };
       for (const server of [() => ({ status: 404 }), () => ({ status: 401 }), others]) {
         const sw = await loadWorker([], server, CHROME);
         await sw.push(RING);
         expect(sw.asked).toEqual([0]);
-        expect(sw.shown[0]?.closedAt).toBeUndefined();
+        expect(sw.shown[0]?.closedAt).toBe(45);
       }
+    });
+
+    test("rung again in the same call: the first ring's missed notice, come late, leaves the new ring up", async () => {
+      let missed: Promise<void> | undefined;
+      const sw = await loadWorker(
+        [],
+        (path, at) => {
+          if (at >= 4)
+            missed ??= sw.push({
+              ...PAYLOAD,
+              tag: "n-missed",
+              data: { ...RING.data, kind: "call_missed", notificationId: "n-missed" },
+            });
+          return rings(20)(path, at);
+        },
+        CHROME,
+      );
+      await sw.push(RING);
+      await missed;
+      expect(sw.shown).toHaveLength(2);
+      expect(sw.shown[0]?.closedAt).toBeGreaterThanOrEqual(20);
     });
 
     test("a click hands the open tab the call it rings for", async () => {
