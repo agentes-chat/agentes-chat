@@ -4275,8 +4275,7 @@
       "textList": "Wie op je lijst staat, kan {{name}} mailen op {{address}}.",
       "waiting": "Er wacht niets op goedkeuring",
       "held": "Er is niets tegengehouden",
-      "heldText": "Verdachte e-mail blijft hier, en {{name}} leest die nooit.",
-      "noMatch": "Geen e-mail gevonden voor “{{q}}”"
+      "heldText": "Verdachte e-mail blijft hier, en {{name}} leest die nooit."
     },
     "nobody": "Niemand kan {{name}} mailen tot je iemand op de lijst zet.",
     "off": {

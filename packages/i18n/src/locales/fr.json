@@ -4429,8 +4429,7 @@
       "textList": "Les personnes de votre liste peuvent écrire à {{name}} à {{address}}.",
       "waiting": "Rien n'attend d'approbation",
       "held": "Rien n'est retenu",
-      "heldText": "Les e-mails suspects restent ici, et {{name}} ne les lit jamais.",
-      "noMatch": "Aucun e-mail ne correspond à « {{q}} »"
+      "heldText": "Les e-mails suspects restent ici, et {{name}} ne les lit jamais."
     },
     "nobody": "Personne ne peut écrire à {{name}} tant que vous n'avez ajouté personne à la liste.",
     "off": {

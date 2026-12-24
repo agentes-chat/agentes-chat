@@ -4108,8 +4108,7 @@
       "textList": "Yang ada di daftarmu bisa menulis ke {{name}} di {{address}}.",
       "waiting": "Tidak ada yang menunggu persetujuan",
       "held": "Tidak ada yang ditahan",
-      "heldText": "Email mencurigakan tetap di sini, dan {{name}} tidak pernah membacanya.",
-      "noMatch": "Tidak ada email yang cocok dengan “{{q}}”"
+      "heldText": "Email mencurigakan tetap di sini, dan {{name}} tidak pernah membacanya."
     },
     "nobody": "Tidak ada yang bisa menulis ke {{name}} sampai kamu memasukkan seseorang ke daftar.",
     "off": {

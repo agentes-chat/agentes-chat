@@ -4277,8 +4277,7 @@
       "textList": "Wer auf deiner Liste steht, kann {{name}} unter {{address}} schreiben.",
       "waiting": "Nichts wartet auf eine Freigabe",
       "held": "Nichts wird zurückgehalten",
-      "heldText": "Verdächtige E-Mails bleiben hier, und {{name}} liest sie nie.",
-      "noMatch": "Keine E-Mail passt zu „{{q}}“"
+      "heldText": "Verdächtige E-Mails bleiben hier, und {{name}} liest sie nie."
     },
     "nobody": "Niemand kann {{name}} schreiben, bis du jemanden auf die Liste setzt.",
     "off": {

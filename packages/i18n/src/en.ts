@@ -4938,7 +4938,6 @@ export const en = {
       waiting: "Nothing is waiting for approval",
       held: "Nothing is held back",
       heldText: "Suspicious email waits here, and {{name}} never reads it.",
-      noMatch: "No email matches “{{q}}”",
     },
     /** Only who is on a list can write, and the list is empty. */
     nobody: "Nobody can write to {{name}} until you list someone.",

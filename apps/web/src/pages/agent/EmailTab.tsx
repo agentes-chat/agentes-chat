@@ -189,7 +189,7 @@ export function EmailTab({ mail, onMail }: { mail?: string; onMail?: (threadId: 
               </Button>
             }
           >
-            {t("agentEmail.empty.noMatch", { q: search })}
+            {t("common.noMatch", { q: search })}
           </EmptyState>
         ) : filter === "waiting" ? (
           <EmptyState size="panel" title={t("agentEmail.empty.waiting")} />
@@ -340,11 +340,11 @@ function EmailRow({
       data-mail={thread.id}
       face={<Avatar kind="person" name={who} size="sm" />}
       name={who}
-      // Whoever writes picks the name: only the address tells two of one name apart.
-      meta={thread.name ? address : undefined}
       end={<span className="agp-mail__when">{listTime(t, i18n.language, thread.at)}</span>}
       onClick={onOpen}
     >
+      {/* Whoever writes picks the name: only the address tells two of one name apart. */}
+      {thread.name && <span className="agp-mail__people">{address}</span>}
       <span className="agp-mail__subject">{sentWords(thread.subject) || t("approval.email.noSubject")}</span>
       {chip ??
         (thread.snippet && (

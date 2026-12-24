@@ -4667,7 +4667,6 @@ export const ptBR = {
       waiting: "Nada esperando aprovação",
       held: "Nada retido",
       heldText: "Email suspeito fica aqui, e {{name}} nunca lê.",
-      noMatch: "Nenhum email com “{{q}}”",
     },
     /** Only who is on a list can write, and the list is empty. */
     nobody: "Ninguém pode escrever para {{name}} até você listar alguém.",

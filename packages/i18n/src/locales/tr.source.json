@@ -10425,9 +10425,6 @@
   "agentEmail.empty.heldText": {
     "value": "Suspicious email waits here, and {{name}} never reads it."
   },
-  "agentEmail.empty.noMatch": {
-    "value": "No email matches “{{q}}”"
-  },
   "agentEmail.nobody": {
     "value": "Nobody can write to {{name}} until you list someone."
   },

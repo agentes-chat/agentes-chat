@@ -93,7 +93,7 @@ test("what waits asks only the person who may decide it", async () => {
 test("a search that finds nothing says so and clears in one press", async () => {
   await open(TAB);
   await type(screen().getByRole("searchbox", { name: "Search email" }), "zebra");
-  expect(shown()).toContain("No email matches “zebra”");
+  expect(shown()).toContain("Nothing found for “zebra”");
   await click(button("Clear search"));
   expect(shown()).toContain("Quote for 40 desk chairs");
 });

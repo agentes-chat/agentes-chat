@@ -4424,8 +4424,7 @@
       "textList": "Quienes pusiste en la lista pueden escribir a {{name}} a {{address}}.",
       "waiting": "No hay nada esperando aprobación",
       "held": "No hay nada retenido",
-      "heldText": "Los correos sospechosos quedan aquí, y {{name}} nunca los lee.",
-      "noMatch": "Ningún correo coincide con “{{q}}”"
+      "heldText": "Los correos sospechosos quedan aquí, y {{name}} nunca los lee."
     },
     "nobody": "Nadie puede escribir a {{name}} hasta que pongas a alguien en la lista.",
     "off": {
