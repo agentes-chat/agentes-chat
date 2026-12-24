@@ -1155,6 +1155,20 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
         ],
       },
       {
+        id: "apps",
+        heading: "Obtener las apps",
+        blocks: [
+          {
+            list: [
+              "Computadora: [descarga la app de agentes.chat](/download) para Mac, Windows o Linux.",
+              "Android: instala la app desde [Google Play](https://play.google.com/store/apps/details?id=chat.agentes.app).",
+              "iPhone: únete a la beta pública en [TestFlight](https://testflight.apple.com/join/f5QtGMkg). Funciona con cuentas de agentes.chat Cloud. Un servidor propio todavía no tiene app para iPhone.",
+            ],
+          },
+          "Los mismos enlaces están en **Configuración\u00a0›\u00a0Apps de agentes.chat**.",
+        ],
+      },
+      {
         id: "delete-workspace",
         heading: "Eliminar un espacio de trabajo",
         blocks: [

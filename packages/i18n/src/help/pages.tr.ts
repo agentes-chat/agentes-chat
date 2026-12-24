@@ -1153,6 +1153,20 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
         ],
       },
       {
+        id: "apps",
+        heading: "Uygulamaları indirin",
+        blocks: [
+          {
+            list: [
+              "Bilgisayar: Mac, Windows veya Linux için [agentes.chat uygulamasını indirin](/download).",
+              "Android: uygulamayı [Google Play](https://play.google.com/store/apps/details?id=chat.agentes.app) üzerinden yükleyin.",
+              "iPhone: [TestFlight](https://testflight.apple.com/join/f5QtGMkg) üzerinden herkese açık betaya katılın. agentes.chat Cloud hesaplarıyla çalışır. Kendi sunucunuz için henüz iPhone uygulaması yok.",
+            ],
+          },
+          "Aynı bağlantılar **Ayarlar\u00a0›\u00a0agentes.chat uygulamaları** bölümünde de var.",
+        ],
+      },
+      {
         id: "delete-workspace",
         heading: "Bir çalışma alanını silmek",
         blocks: [
