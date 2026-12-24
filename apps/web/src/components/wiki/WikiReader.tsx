@@ -17,8 +17,8 @@ import {
   Diff,
   diffLines,
   EmptyState,
+  HintLine,
   Icon,
-  InfoHint,
   Locked,
   MoreMenu,
   modKey,
@@ -343,8 +343,9 @@ function PageMeta({
       ) : (
         <span className="wiki-meta__access">
           <Icon name={accessIcon} size={16} />
-          <span>{access.label}</span>
-          <InfoHint name={t("common.about", { label: access.label })}>{accessTitle}</InfoHint>
+          <HintLine name={t("common.about", { label: access.label })} hint={accessTitle}>
+            {access.label}
+          </HintLine>
         </span>
       )}
       {reads && reads.total > 0 && (
