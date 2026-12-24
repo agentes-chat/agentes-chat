@@ -86,3 +86,13 @@ and 3 s with it. API brains already ran a step's reads side by side, four at a t
    searches there go one at a time; a run makes at most four at once on DuckDuckGo's page, where a burst gets a bot
    check. The text of recent pages, kept for `offset` and `find`, is bounded by its size and no longer by eight pages,
    which ten read together would already push out.
+5. **Claude Code's own search is found.** Claude Code 2.1.353 only names its `WebSearch` among its deferred tools, while
+   ours is always listed, so agents called ours first and, with no search service set and a bot check on DuckDuckGo's
+   page, guessed page addresses. The text of `web_search`, and its answer when it finds nothing, now say to load
+   `WebSearch` with ToolSearch and never to guess an address.
+
+Measured with the real app and Claude Sonnet on one research question, no search service set: 53 of 90 pages failed to
+open over four runs before point 5 (404 on guessed addresses, 403), 1 of 16 over three runs after it. Reading at the same
+time saves what slow pages cost and little else: Claude Code starts each call as the model writes it, about 0.4 s
+apart, so quick pages end before the next one starts, and one to three were open at once. Codex reads pages mostly
+through its own search and rarely calls ours.
