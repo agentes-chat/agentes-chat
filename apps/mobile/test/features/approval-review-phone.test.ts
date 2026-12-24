@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { approvalPhase, PHASE_STATUS } from "@agenteschat/client/lib/approval-card";
 import { askKindWords } from "@agenteschat/client/lib/approval-words";
 import { approvalDoingLine } from "../../src/features/activity/logic";
-import { approvalWrites } from "../../src/features/approvals/logic";
 import { approvalAsksMe } from "../../src/features/chat/logic";
 import { approval, translator } from "./fixtures";
 
@@ -18,25 +17,6 @@ const fn = (source: string, name: string) => {
 };
 
 describe("the phone's request, read in the order it is decided (ADR 0273)", () => {
-  test("what a request will write: a description, a message a connector sends with its subject, nothing for a merge", () => {
-    const pull = approval({
-      id: "d",
-      tool: "github_update_pull_request",
-      connector: "github",
-      params: { owner: "acme", repo: "loja", pull_number: 128, body: "## Build\n\n- Ready" },
-    });
-    expect(approvalWrites(pull)).toEqual({ kind: "description", text: "## Build\n\n- Ready" });
-    const letter = approval({
-      id: "l",
-      tool: "gmail_send_email",
-      connector: "gmail",
-      params: { to: "ana@acme.com", subject: "Proposal", body: "Hi Ana" },
-    });
-    expect(approvalWrites(letter)).toEqual({ kind: "message", text: "**Proposal**\n\nHi Ana" });
-    const merge = approval({ id: "m", connector: "github", params: { owner: "acme", repo: "loja", pull_number: 42 } });
-    expect(approvalWrites(merge)).toBeNull();
-  });
-
   test("Atividade says what the agent wants to do: its name on line 1, the action under it, the sentence read aloud", async () => {
     const pt = await translator("pt-BR");
     expect(approvalDoingLine(pt, "Ada", "atualizar a descrição do PR #128", "pt-BR")).toEqual({

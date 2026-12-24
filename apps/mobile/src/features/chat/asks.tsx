@@ -39,20 +39,9 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Platform,
-  Text as RNText,
-  ScrollView,
-  type StyleProp,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-  type ViewStyle,
-} from "react-native";
+import { Platform, Text as RNText, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, LayoutAnimationConfig } from "react-native-reanimated";
 import { useOrg } from "@/providers/org";
-import { Dither } from "@/sky/Dither";
-import { fromSurface } from "@/sky/math";
 import {
   DECISION_CLEAR,
   DecisionEdges,
@@ -89,7 +78,7 @@ import { approvalTitleText } from "../approvals/parts";
 import { requestCorners } from "../shared/bubble-part";
 import { AgentFace } from "../shared/Face";
 import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
-import { agentLook, previewOf } from "../shared/logic";
+import { previewOf } from "../shared/logic";
 import { ownsIn } from "../shared/owner";
 import { showActionSheet } from "../shared/PickerSheet";
 import { tapHaptic } from "../shared/parts";
@@ -1271,38 +1260,6 @@ const spokenAsk = (said: readonly (string | null | undefined)[]) =>
     .join(". ");
 
 /**
- * The asking agent's pixel sky across a request card's top: a hint of its color rather than a band (lighter in light
- * than in dark), fading out behind the first line, fainter once the request is decided. Drawn from the card's own fill
- * (`fill`: the raised card, or the bubble's fill when the card is a bubble of the message), so it blends into it in
- * every look. `style`: where it lies on a surface other than a card (a request's sheet: across the sheet's top).
- */
-export function CardSky({
-  agentId,
-  fill,
-  ended,
-  style,
-}: {
-  agentId: string;
-  fill: string;
-  ended: boolean;
-  style?: StyleProp<ViewStyle>;
-}) {
-  const dir = useRowDirectory();
-  const { scheme } = useTheme();
-  const color = agentLook(dir.anyAgent(agentId)).color;
-  const opacity = SKY_OPACITY[scheme] * (ended ? SKY_ENDED : 1);
-  return (
-    <Dither
-      kind="ask"
-      tones={fromSurface(fill, SKY_DEPTH, color)}
-      pixel={4}
-      fade={SKY_FADE}
-      style={[styles.sky, style, { opacity }]}
-    />
-  );
-}
-
-/**
  * Where a request acts, under its title (`AskHeading.where`): the service's mark at the text's size on the words' first
  * line, also when they wrap, then the place in words. The card of one request and each request on a card of several
  * draw it the same way.
@@ -1776,14 +1733,6 @@ export const ASK_FACE = 24;
 const MARK_GAP = 8;
 /** Where the words beside a face or a mark start, one column down the card. */
 const WORDS = ASK_FACE + MARK_GAP;
-/**
- * The agent's sky on a request card: a hint of its color across the top (48 points, fading out behind the first line),
- * lighter in light than in dark, fainter once decided.
- */
-const SKY_OPACITY = { light: 0.28, dark: 0.36 } as const;
-const SKY_ENDED = 0.6;
-const SKY_DEPTH = 0.55;
-const SKY_FADE = 0.15;
 
 const styles = StyleSheet.create({
   // The app's card (`useSurface`) with its cut corner at the top left, as the waiting cards.
@@ -1797,8 +1746,6 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     gap: 10,
   },
-  // Across the top, behind the first line (`CardSky` sets how strong).
-  sky: { position: "absolute", top: 0, left: 0, right: 0, height: 48 },
   // Away from a conversation, the first line: the agent's face, then what it asks. It wraps rather than cut: when the
   // words don't fit beside the face, they go under it whole.
   head: {

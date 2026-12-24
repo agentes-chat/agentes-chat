@@ -247,11 +247,8 @@ function AppSheets() {
       {/* Another workspace (ADR 0154): a short sheet fitted to its rows. */}
       <Sheet.Screen name="me/add-workspace" options={auto} />
       <Sheet.Screen name="push-ask" options={auto} />
-      {/* A request to approve, sized to what it holds, over any screen; its details and the whole of what it changes
-          over it, each a sheet of its own (a sheet sized to its content holds no stack). */}
+      {/* A request to approve, sized to what it holds, over any screen. */}
       <Sheet.Screen name="approval/[id]" options={auto} />
-      <Sheet.Screen name="approval-details/[id]" options={full} />
-      <Sheet.Screen name="approval-text/[id]" options={full} />
       {/* The welcome (ADR 0264's addendum), opened in turn by `useArrival`: each sheet sized to what it holds, the
           tour as tall as its tallest page (a page of the screen's height left an empty band over its foot). */}
       <Sheet.Screen name="arrival-ai" options={auto} />

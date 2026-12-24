@@ -5,7 +5,6 @@ import { approvalWaitsFor, requesterDecidesLine } from "@agenteschat/client/lib/
 import { isGone } from "@agenteschat/client/lib/errors";
 import { upcomingAt, whenAt } from "@agenteschat/client/lib/format";
 import { sentLine } from "@agenteschat/client/lib/text";
-import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import {
@@ -15,57 +14,49 @@ import {
   GroupedList,
   GroupedRow,
   SHEET_X,
-  SheetScreen,
   SheetTitle,
   SkeletonList,
 } from "@/ui";
-import { goBack } from "@/ui/navigation";
 import { MessageText } from "../chat/MessageText";
 import { ApprovalTrail } from "../chat/ToolCalls";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useNow, useOrgId, useOwnerRoles } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { approvalOwnerOf, ownerNameIn } from "../shared/owner";
-import { approvalTable, approvalWrites } from "./logic";
-import { ApprovalEmailLetter, useConnectorNamer } from "./parts";
+import { approvalTable } from "./logic";
+import { useConnectorNamer } from "./parts";
 import { useWhenAsks } from "./when-asks";
 
 /** A value longer than this goes under its label, whole, instead of squeezed at the row's end. */
 const SHORT_VALUE = 22;
 
-/**
- * A request's screen while it loads, isn't there any more or failed to load: the rows' shape, never a spinner; the
- * request itself once it's here (`children`).
- */
-function Loaded({ query, children }: { query: ReturnType<typeof useApproval>; children: (a: Approval) => ReactNode }) {
+/** A request that isn't here: gone, not loaded, or on its way in the shape of `rows` lines, never a spinner. */
+export function NoRequest({ query, rows }: { query: ReturnType<typeof useApproval>; rows: number }) {
   const { t } = useTranslation();
-  const a = query.data;
-  if (a) return <>{children(a)}</>;
   if (isGone(query.error)) return <EmptyState size="inline" title={t("mobile.approval.notFound")} />;
   if (query.isError) return <LoadFailed error={query.error} onRetry={() => void query.refetch()} />;
   return (
     <View style={styles.bleed}>
-      <SkeletonList rows={3} />
+      <SkeletonList rows={rows} />
     </View>
   );
 }
 
 /**
- * "Request details" (route `approval-details/<id>`, ADR 0273), a sheet over the request's own ("Request details ›"),
- * its back on the bar: what the agent will do, the service and each value it runs with in words, with the exact call
- * under them (only this once, with these values); then where it came from (when and where it was asked, a routine or
- * nobody watching), who may decide while it waits and until when it holds; for who manages its agent while it waits,
- * when that agent asks (ADR 0173: the choice, what it does, and that it holds for the next requests); the run's steps
- * at the end. Rows plain on the sheet, as the request's.
+ * "Request details", a page of the request's tray (ADR 0273, ADR 0337): what the agent will do, the service and each
+ * value it runs with in words, with the exact call under them (only this once, with these values); then where it came
+ * from (when and where it was asked, a routine or nobody watching), who may decide while it waits and until when it
+ * holds; for who manages its agent while it waits, when that agent asks (ADR 0173: the choice, what it does, and that
+ * it holds for the next requests); the run's steps at the end.
  */
-export function ApprovalDetailsScreen({ id }: { id: string }) {
+export function RequestDetailsPage({ id }: { id: string }) {
   const { t } = useTranslation();
   const query = useApproval(useOrgId(), id);
   return (
-    <SheetScreen>
-      <SheetTitle title={t("approval.requestDetails")} onBack={goBack} />
-      <Loaded query={query}>{(a) => <RequestDetails approval={a} />}</Loaded>
-    </SheetScreen>
+    <>
+      <SheetTitle title={t("approval.requestDetails")} />
+      {query.data ? <RequestDetails approval={query.data} /> : <NoRequest query={query} rows={3} />}
+    </>
   );
 }
 
@@ -194,35 +185,6 @@ function RequestDetails({ approval: a }: { approval: Approval }) {
         <ApprovalTrail approval={a} color={agentLook(agent).color} />
       </View>
     </>
-  );
-}
-
-/**
- * The whole of what a request will change (route `approval-text/<id>`, ADR 0273), a sheet over the request's own, its
- * back on the bar: the text it writes under its label as the title ("New description"), or the email as it goes. The
- * request's sheet cuts them short.
- */
-export function ApprovalTextScreen({ id }: { id: string }) {
-  const { t } = useTranslation();
-  const query = useApproval(useOrgId(), id);
-  const a = query.data;
-  const writes = a ? approvalWrites(a) : null;
-  const title = a?.email ? t("mobile.approval.sheet.emailTitle") : writes ? t(`approval.change.${writes.kind}`) : "";
-  return (
-    <SheetScreen>
-      <SheetTitle title={title} onBack={goBack} />
-      <Loaded query={query}>
-        {(r) =>
-          r.email ? (
-            <ApprovalEmailLetter email={r.email} full />
-          ) : writes ? (
-            <MessageText body={writes.text} />
-          ) : (
-            <EmptyState size="inline" title={t("mobile.approval.notFound")} />
-          )
-        }
-      </Loaded>
-    </SheetScreen>
   );
 }
 
