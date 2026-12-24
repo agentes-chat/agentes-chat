@@ -11721,6 +11721,8 @@
       "lastBusiness": "{{every}} am letzten Werktag",
       "yearly_one": "Jedes Jahr am {{date}}",
       "yearly_other": "Alle {{count}} Jahre am {{date}}",
+      "yearlyIn_one": "Jedes Jahr im {{months}}",
+      "yearlyIn_other": "Alle {{count}} Jahre im {{months}}",
       "at": "um {{times}}",
       "from": "ab {{time}}",
       "until": "bis {{date}}",
