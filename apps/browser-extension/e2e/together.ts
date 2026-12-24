@@ -221,9 +221,10 @@ try {
   await ask(2, "click Notas");
   assert.equal(await page.evaluate(octave), "false5");
   await page.evaluate("for (const id of ['add', 'notes']) document.getElementById(id).remove()");
-  // What a closed part keeps ready is told before anybody opens it, and named there it is opened first.
+  // What a closed part keeps ready is told before anybody opens it, and named there it is opened first. What only holds
+  // that name isn't it.
   await page.evaluate(
-    `document.body.insertAdjacentHTML("beforeend", '<div id="kit"><button aria-expanded="false" aria-controls="sounds">Adicionar faixa</button><button>Adicionar padrão</button><div id="sounds" hidden><button>Shaker</button><button hidden>Órgão</button></div><div><p><b>Grave</b> <button>Silenciar</button></p><p><b>Agudo</b> <button>Silenciar</button></p></div><button>Grave elétrico</button><i></i></div>');
+    `document.body.insertAdjacentHTML("beforeend", '<div id="kit"><button aria-expanded="false" aria-controls="sounds">Adicionar faixa</button><button>Adicionar padrão</button><div id="sounds" hidden><button>Shaker</button><button hidden>Órgão</button></div><div><p><b>Grave</b> <button>Silenciar</button></p><p><b>Agudo</b> <button>Silenciar</button></p></div><button>Grave elétrico</button><button>Ouvir Shaker</button><i></i></div>');
      const kit = document.querySelector("#kit"); const rows = kit.querySelector("div:nth-of-type(2)");
      kit.firstChild.onclick = () => { kit.children[2].hidden = !kit.children[2].hidden };
      kit.children[2].onclick = (e) => { kit.lastChild.textContent += e.target.textContent + " " };
@@ -242,6 +243,27 @@ try {
   const low = await ask(2, "read Grave");
   assert(low.content.includes('button "Silenciar"'), low.content);
   await page.evaluate("document.querySelector('#kit').remove()");
+  // Every click here draws all of it again, with one more of a name that was alone.
+  await page.evaluate(
+    `document.body.insertAdjacentHTML("beforeend", '<div id="band"></div>'); window.scales = { bass: "Menor", melody: "Menor" };
+     const open = { bass: false, melody: true }; const band = document.querySelector("#band");
+     const draw = () => { band.innerHTML = Object.keys(open).map((voice) => '<div data-voice="' + voice + '"><b>' + (voice === "bass" ? "Baixo" : "Melodia") +
+       '</b><button aria-expanded="' + open[voice] + '">Notas</button>' + (open[voice] ? '<label>Escala <select><option>Menor</option><option' +
+       (scales[voice] === "Maior" ? " selected" : "") + '>Maior</option></select></label>' : "") + "</div>").join("") };
+     band.onclick = (e) => { if (e.target.textContent !== "Notas") return; const { voice } = e.target.parentElement.dataset; open[voice] = !open[voice]; draw() };
+     band.onchange = (e) => { scales[e.target.closest("[data-voice]").dataset.voice] = e.target.value; draw() }; draw()`,
+  );
+  const scale = /(e\d+) select "Escala"/.exec((await ask(4, "read")).content)?.[1];
+  assert(scale);
+  const scales = () => page.evaluate("JSON.stringify(window.scales)");
+  // It is at work on the bass: the scale it names is the one there. The handle is still the melody's.
+  const bass = await ask(5, "click Notas @ Baixo\nset Escala = Maior");
+  assert(!bass.isError, bass.content);
+  assert.equal(await scales(), '{"bass":"Maior","melody":"Menor"}');
+  const tune = await ask(4, `set ${scale} = Maior`);
+  assert(!tune.isError, tune.content);
+  assert.equal(await scales(), '{"bass":"Maior","melody":"Maior"}');
+  await page.evaluate("document.querySelector('#band').remove()");
   // What somebody else selected meanwhile is never written over: what this agent selected comes back first, or it hears.
   await ask(0, "double Cena 1\nwait Editando cena 1\nread");
   await ask(1, "double Cena 3");

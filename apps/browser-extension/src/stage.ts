@@ -79,6 +79,8 @@ export interface Page<E> {
   parent(el: E): E | null;
   /** The same control after the page drew it again. */
   now(el: E): E | undefined;
+  /** Of controls alike: this one can be that old one, by where each stands. */
+  again?(el: E, old: E): boolean;
 }
 
 /** The page answered a click once it changed and then stayed still for this long. */
@@ -202,9 +204,10 @@ export class Stage<E extends object> {
     if (!effect) return;
     const { by, piece, before } = effect;
     const { el } = piece;
-    const [gained, gone] = turned(before, after);
+    const again: Again<E> = (now, old) => this.page.again?.(now, old) ?? true;
+    const [gained, gone] = turned(before, after, again);
     const lost = gone.filter((e) => e !== el);
-    const shown = differing(before, after).filter((e) => e !== el && !gained.includes(e) && !lost.includes(e));
+    const shown = differing(before, after, again).filter((e) => e !== el && !gained.includes(e) && !lost.includes(e));
     const itself = before.on.has(el) !== after.on.has(el) || said(before, el) !== said(after, el);
     const did = { by, piece, before, shown: [...shown, ...gained.filter((e) => e !== el)] };
     // One that is on with it, as a note in the row of its whole track, is its own doing too.
@@ -304,8 +307,9 @@ export class Stage<E extends object> {
    * they show would land on the other's. Nobody but the agent can tell whether clicking it again selects it.
    */
   displaced(actor: Actor<E>, piece: Piece<E>): Piece<E> | undefined {
+    // One that left the page can't be selected again.
     for (const [group, { piece: choice, marked, taken }] of actor.choices)
-      if (!marked && taken && group.areas.size && this.leans(group, piece)) return choice;
+      if (!marked && taken && group.areas.size && this.page.now(choice.el) && this.leans(group, piece)) return choice;
   }
 
   /** Whether clicking this takes from an agent the place it is at. Its place by now, whoever has it. */
@@ -355,18 +359,41 @@ const said = <E>({ controls }: Shown<E>, el: E) => {
   return control && `${control.name}${control.holds}`;
 };
 type Says<E> = (el: E) => string | undefined;
-/** Those of `some` that have no like among `others`: a control drawn again is another element and the same one. */
-function without<E>(some: E[], others: E[], says: Says<E>, said: Says<E>) {
-  const like = new Map<string, number>();
-  for (const el of others) like.set(said(el) ?? "", (like.get(said(el) ?? "") ?? 0) + 1);
-  return some.filter((el) => {
-    const left = like.get(says(el) ?? "") ?? 0;
-    if (left) like.set(says(el) ?? "", left - 1);
-    return !left;
-  });
+type Again<E> = (now: E, old: E) => boolean;
+function byName<E>(els: E[], says: Says<E>) {
+  const all = new Map<string, E[]>();
+  for (const el of els) {
+    const name = says(el) ?? "";
+    const same = all.get(name);
+    if (same) same.push(el);
+    else all.set(name, [el]);
+  }
+  return all;
+}
+/**
+ * Those of `some` that have no like among `others`: a control drawn again is another element and the same one. With
+ * more alike than there were, the page tells which ones they are (`pair`), and if it can't, the first ones.
+ */
+function without<E>(some: E[], others: E[], says: Says<E>, said: Says<E>, pair: Again<E>) {
+  const were = byName(others, said);
+  const like = new Set<E>();
+  for (const [name, all] of byName(some, says)) {
+    const left = new Set(all);
+    const olds = were.get(name) ?? [];
+    let unsaid = olds.length;
+    for (const other of olds) {
+      const [one, more] = olds.length < all.length ? [...left].filter((el) => pair(el, other)) : [];
+      if (!one || more) continue;
+      left.delete(one);
+      like.add(one);
+      unsaid--;
+    }
+    for (const el of [...left].slice(0, unsaid)) like.add(el);
+  }
+  return some.filter((el) => !like.has(el));
 }
 /** What came on and what went off. */
-function turned<E>(before: Shown<E>, after: Shown<E>): [gained: E[], lost: E[]] {
+function turned<E>(before: Shown<E>, after: Shown<E>, again: Again<E>): [gained: E[], lost: E[]] {
   const on = [...after.on].filter((e) => !before.on.has(e));
   const off = [...before.on].filter((e) => !after.on.has(e));
   const was: Says<E> = (el) => before.controls.get(el)?.name;
@@ -374,14 +401,15 @@ function turned<E>(before: Shown<E>, after: Shown<E>): [gained: E[], lost: E[]] 
   // One that is still there and went off has no like: it is itself.
   const drawn = (els: E[], there: Map<E, Control>) => els.filter((el) => !there.has(el));
   const [came, left] = [drawn(on, before.controls), drawn(off, after.controls)];
-  const [fresh, gone] = [without(came, left, is, was), without(left, came, was, is)];
+  const fresh = without(came, left, is, was, again);
+  const gone = without(left, came, was, is, (old, now) => again(now, old));
   return [
     on.filter((el) => !came.includes(el) || fresh.includes(el)),
     off.filter((el) => !left.includes(el) || gone.includes(el)),
   ];
 }
 /** The controls that weren't there before, or that say something else. */
-function differing<E>(before: Shown<E>, after: Shown<E>): E[] {
+function differing<E>(before: Shown<E>, after: Shown<E>, again: Again<E>): E[] {
   const fresh = [...after.controls.keys()].filter((el) => said(before, el) !== said(after, el));
   const gone = [...before.controls.keys()].filter((el) => !after.controls.has(el));
   return without(
@@ -389,5 +417,6 @@ function differing<E>(before: Shown<E>, after: Shown<E>): E[] {
     gone,
     (el) => said(after, el),
     (el) => said(before, el),
+    again,
   );
 }

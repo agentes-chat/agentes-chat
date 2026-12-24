@@ -9,7 +9,6 @@ import { type Gesture, pageCursor } from "./cursor";
 import {
   CONTROLS,
   clean,
-  defaultSubmitter,
   dialogFor,
   fill,
   fits,
@@ -19,18 +18,21 @@ import {
   type Look,
   linkFor,
   look,
+  loose,
   named,
   type Place,
   rendered,
   roots,
   SECRET,
   samePage,
+  standing,
   takes,
   trigger,
 } from "./dom";
 import { choose, keyed, press, pressEscape, slide } from "./events";
 import { drawFace } from "./face";
 import { type Listed, listed } from "./listing";
+import { beside, drawnAgain, type Entry, entryOf, fingerprint, mayBe, placed } from "./redrawn";
 import { controlRisk } from "./risk";
 import { controlKey, controlOf, counted, type Learned, mapLines, ofInterface, type SiteMap, wayTo } from "./site-map";
 import { type Actor, type Control, familyOf, newActor, type Shown, Stage } from "./stage";
@@ -83,6 +85,8 @@ export type PageResult =
       needs?: Reviewed & { ref: string };
       /** Not there now. `text` says what to answer when it doesn't come. */
       missing?: boolean;
+      /** The name is that of one in a closed part of the page: no other is meant by it. */
+      kept?: boolean;
       /** Another agent is in the middle of its steps there, or the page is still answering the last one. */
       waiting?: boolean;
       /** Nothing was done: what the next step names decides this one, and it isn't known yet (`after`). */
@@ -98,16 +102,6 @@ export type PageResult =
     }
   | { ok: false; text: string; unnamed?: boolean };
 
-type Entry = {
-  element: HTMLElement;
-  kind: string;
-  label: string;
-  fingerprint: string;
-  submitter?: HTMLElement;
-  review?: string;
-  /** Which of several alike it is, as the list it was read in had them. */
-  place?: Place;
-};
 type Found = { ref: string; entry: Entry };
 type Seen = { href: string; controls: Map<string, string>; text: string[] };
 /** The step an agent is at, for as long as it takes. */
@@ -136,7 +130,7 @@ type Seat = {
   /** What each field held as it was last shown, until this agent does something itself. */
   saw: Map<string, string>;
   /** What it used last, and when. */
-  last?: { el: HTMLElement; name: string; at: number };
+  last?: { entry: Entry; name: string; at: number };
   /** The openers of the site's map it was told about. */
   told: Set<string>;
   /** When it was last shown the page. */
@@ -177,11 +171,11 @@ type Good = Extract<PageResult, { ok: true }>;
 const success = (text: string, more: Partial<Good> = {}): Good => ({ ok: true, text, ...more });
 const reject = (text: string): PageResult => ({ ok: false, text });
 const waiting = () => success("", { waiting: true });
-const missing = (text: string) => success(text, { missing: true });
+const missing = (text: string, more: Partial<Good> = {}) => success(text, { missing: true, ...more });
 const stale = () => reject("The tab or control changed. Read the page again.");
 const replaced = () =>
   reject(
-    "That control isn't there any more. If a menu or a panel held it, open that and name the control with on, in the same call.",
+    "That control isn't there any more. If a menu or a panel held it, open that and name the control, in the same call.",
   );
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -258,6 +252,7 @@ function sharedPage(takeOver: string): PageState {
         const entry = el.isConnected ? undefined : state.entries.get(el);
         return entry ? drawnAgain(look(), entry) : el.isConnected ? el : undefined;
       },
+      again: mayBe,
     }),
     clicks: new Map(),
     inside: new Map(),
@@ -526,49 +521,26 @@ function refFor(seat: Seat, page: Look, el: HTMLElement, place?: Place) {
   seat.refs.set(ref, entryOf(page, el, place ?? seat.refs.get(ref)?.place));
   return ref;
 }
-const entryOf = (page: Look, element: HTMLElement, place?: Place): Entry => ({
-  element,
-  kind: page.kind(element),
-  label: page.label(element),
-  fingerprint: fingerprint(page, element),
-  submitter: defaultSubmitter(element),
-  ...(place ? { place } : {}),
-});
-/** The same, for finding it again among those alike: this asks about every control of the page. */
-const placed = (page: Look, el: HTMLElement) => entryOf(page, el, page.place(el));
-
 const keyOf = ({ kind, label }: Entry) => controlKey(kind, label);
 
-/** Alike in all that a handle stands for. The id says little: many pages make a new one each time they draw it. */
-function sameAs(page: Look, el: HTMLElement, { fingerprint: print }: Entry) {
-  const [now, was] = [fingerprint(page, el), print].map((p) => JSON.stringify(JSON.parse(p).toSpliced(ID, 1)));
-  return now === was;
-}
-/** The same control after the page drew it again: the only one alike, or of several the one in its place. */
-function drawnAgain(page: Look, entry: Entry): HTMLElement | undefined {
-  const { element, kind, label, place } = entry;
-  if (element.isConnected) return element;
-  const same = page.namesakes(kind, label);
-  const alike = same.filter((el) => sameAs(page, el, entry));
-  if (!place) return alike.length === 1 ? alike[0] : undefined;
-  if (same.length === place.of) return alike.find((el) => el === same[place.at]);
-  // One came or went: only the words by it still tell.
-  const [one, more] = place.by ? standing(page, alike, place.by, true) : [];
-  return more || alike.length < 2 ? undefined : one;
-}
-
-function* lines(seat: Seat, page: Look, controls: HTMLElement[]) {
-  // A control the page drew again keeps the handle the agent knows.
+/** A control the page drew again keeps the handle the agent knows. `called`: just those of these names. */
+function keepHandles(seat: Seat, page: Look, called?: HTMLElement[]) {
+  const names = called && new Set(called.map((el) => controlKey(page.kind(el), page.label(el))));
   for (const [ref, was] of seat.refs) {
-    if (was.element.isConnected || page.namesakes(was.kind, was.label).every((el) => seat.ids.has(el))) continue;
+    if (was.element.isConnected || (names && !names.has(keyOf(was)))) continue;
+    if (page.namesakes(was.kind, was.label).every((el) => seat.ids.has(el))) continue;
     const el = drawnAgain(page, was);
     if (el && !seat.ids.has(el)) seat.ids.set(el, ref);
   }
+}
+
+function* lines(seat: Seat, page: Look, controls: HTMLElement[]) {
+  keepHandles(seat, page);
   function* each(): Generator<Listed> {
     for (const el of controls) {
       const [kind, label, holds, place] = [page.kind(el), page.label(el), page.holds(el), page.place(el)];
       if (written(el)) seat.saw.set(`${kind} ${label}`, holds);
-      yield { ref: () => refFor(seat, page, el, place), kind, label, holds, by: place?.by };
+      yield { ref: () => refFor(seat, page, el, place), kind, label, holds, by: place.by };
     }
   }
   yield* listed(each());
@@ -586,7 +558,7 @@ function readAround(seat: Seat, page: Look, el: HTMLElement, others: HTMLElement
     part = up;
   }
   const own = Array.from(part.querySelectorAll<HTMLElement>(CONTROLS)).filter(page.usable);
-  if (!own.includes(el) && page.usable(el)) own.unshift(el);
+  if (el.matches(CONTROLS) && !own.includes(el) && page.usable(el)) own.unshift(el);
   const list = [...lines(seat, page, own)].slice(0, PART.controls).map(([, line]) => line);
   void seat.cursor.skim([el]);
   return success(`Around ${say(name)}:\nControls:\n${list.join("\n")}\nText:\n${page.plainText(part, PART.text)}`, {
@@ -597,7 +569,7 @@ function readAround(seat: Seat, page: Look, el: HTMLElement, others: HTMLElement
 /** The one of these it just used, or that is on now. Else the part that holds them all, or each one's when that is most of the page. */
 function readAll(seat: Seat, page: Look, all: HTMLElement[]): PageResult {
   const on = all.filter(isOn);
-  const one = all.find((el) => el === seat.last?.el) ?? (on.length === 1 ? on[0] : undefined);
+  const one = all.find((el) => el === seat.last?.entry.element) ?? (on.length === 1 ? on[0] : undefined);
   const [first, ...others] = one ? [one] : all;
   if (!first) return stale();
   const together = readAround(seat, page, first, others);
@@ -623,12 +595,15 @@ function wording(page: Look, words: string, only = false): HTMLElement | undefin
   }
 }
 
+/** What an agent used within this long says where it is. */
+const RECENT_MS = 60_000;
 /** Where each of the others is now: what it used last, and what it has selected or open. */
 function whereabouts(state: PageState, seat: Seat): string {
   const all = [...state.seats.values()].flatMap((other) => {
-    if (other === seat || !other.last || performance.now() - other.last.at > 60_000) return [];
+    if (other === seat || !other.last || performance.now() - other.last.at > RECENT_MS) return [];
     const on = [...other.actor.choices.values()].filter(
-      ({ piece, marked, seen }) => marked && !seen && piece.el !== other.last?.el && !state.stage.isPlain(piece),
+      ({ piece, marked, seen }) =>
+        marked && !seen && piece.el !== other.last?.entry.element && !state.stage.isPlain(piece),
     );
     const places = on.slice(-3).map(({ piece }) => say(state.entries.get(piece.el)?.label ?? piece.family));
     return [`${other.name} at ${say(other.last.name)}${places.length ? ` with ${places.join(", ")} on` : ""}`];
@@ -730,7 +705,7 @@ function read(
   const next = seat.next;
   const place = `${where}${location.origin} | ${clean(document.title)}`;
   const rest = more
-    ? "\nThe page has more controls than fit here. Name one with on, or read with on for the part around it."
+    ? "\nThe page has more controls than fit here. Name one all the same, or read NAME for the part around it."
     : "";
   const elements = (refs: string[]) => refs.flatMap((ref) => seat.refs.get(ref)?.element ?? []);
   if (changes && before && before.href === here()) {
@@ -757,40 +732,6 @@ function read(
   if (!changes) void seat.cursor.skim(elements([1, 4, 2, 5].map((i) => refs[(i * 11 + own * 5) % refs.length] ?? "")));
   const listing = `${place}\nControls:\n${[...controls.values()].join("\n")}${rest}${map}\nText:\n${text.join("\n")}`;
   return success(listing.slice(0, whole), { next });
-}
-
-const ID = 2;
-function fingerprint(page: Look, el: HTMLElement) {
-  const form = formFor(el);
-  const submit = defaultSubmitter(el);
-  return JSON.stringify([
-    here(),
-    el.localName,
-    el.id,
-    el.getAttribute("name"),
-    el.getAttribute("role"),
-    el.getAttribute("type"),
-    el.title,
-    submit && [
-      page.label(submit),
-      samePage(submit.formAction),
-      submit.formMethod,
-      submit.disabled,
-      submit.id,
-      submit.value,
-    ],
-    page.label(el),
-    el instanceof HTMLInputElement && ["button", "submit"].includes(el.type) ? el.value : null,
-    el.closest<HTMLAnchorElement>("a[href]")?.href,
-    el instanceof HTMLButtonElement || el instanceof HTMLInputElement ? samePage(el.formAction) : null,
-    form?.action,
-    form?.method,
-    el instanceof HTMLSelectElement
-      ? Array.from(el.options)
-          .slice(0, 30)
-          .map((o) => [o.label, o.value, o.disabled])
-      : null,
-  ]);
 }
 
 /** A one-time decision applies to the form the person saw. This snapshot stays in the isolated document. */
@@ -846,15 +787,6 @@ const leaves = (link: string | undefined) => !!link && !link.startsWith(`${locat
 function harmless(page: Look, el: HTMLElement) {
   const click = { action: "click", tab: "", ref: "" } as const;
   return !riskFor(page, click, el) && !leaves(linkFor(click, el));
-}
-
-const letters = (s: string) => s.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
-/** Those of one name that stand among these words, or right after them. All, or `only` those, when no such words are there. */
-function standing(page: Look, all: HTMLElement[], among: string, only = false) {
-  const places = all.map((el) => ({ el, ...page.around(el, all) }));
-  const inside = places.filter((p) => letters(p.inside).includes(letters(among)));
-  const near = inside.length ? inside : places.filter((p) => letters(p.after).includes(letters(among)));
-  return near.length || only ? near.map((p) => p.el) : all;
 }
 
 /** Where an agent goes next, and what it does there. */
@@ -956,6 +888,8 @@ function aim(state: PageState, seat: Seat, step: Step, task: Act, again = false)
     if (stage.waits(actor, piece, writes ? "write" : "click", now)) return waiting();
   }
   const name = page.label(control);
+  // Of several of one name, which one it was.
+  const which = `${say(name)}${control === el && entry.place?.by ? ` by ${say(entry.place.by)}` : ""}`;
   const risk = riskFor(page, does, el);
   const link = linkFor(does, el);
   const gesture = does.action === "fill" || does.action === "press" ? "type" : "click";
@@ -979,7 +913,7 @@ function aim(state: PageState, seat: Seat, step: Step, task: Act, again = false)
   if (other) return reject(other);
   const done = (text: string): PageResult => {
     stage.goesOn(actor, performance.now(), task.rest ?? 0);
-    seat.last = { el, name, at: performance.now() };
+    seat.last = { entry, name, at: performance.now() };
     seat.saw.clear();
     seat.held = undefined;
     return success(text, { next: seat.next, busy: was });
@@ -995,13 +929,13 @@ function aim(state: PageState, seat: Seat, step: Step, task: Act, again = false)
       if (command.action === "set") {
         const on = /^(on|yes|true|sim|ligad[oa]|ativad[oa]|marcad[oa]|1)$/i.test(command.text.trim());
         if (isOn(el) === on || (el instanceof HTMLInputElement && el.checked === on))
-          return done(`${say(name)} is ${on ? "on" : "off"} already.`);
-        return click(`Turned ${say(name)} ${on ? "on" : "off"}.`);
+          return done(`${which} is ${on ? "on" : "off"} already.`);
+        return click(`Turned ${which} ${on ? "on" : "off"}.`);
       }
-      if (does.action === "double_click") return click(`Double-clicked ${say(name)}.`, 2);
+      if (does.action === "double_click") return click(`Double-clicked ${which}.`, 2);
       const already = there(state, seat, page, piece, task.after);
       if (already === null) return success("", { asks: true });
-      return already ? done(already) : click(`Clicked ${say(name)}.`);
+      return already ? done(already) : click(`Clicked ${which}.`);
     };
     return { el, gesture, act };
   }
@@ -1023,7 +957,7 @@ function aim(state: PageState, seat: Seat, step: Step, task: Act, again = false)
       actor.wrote.add(el);
       if (takes(el) === "slide") {
         const failed = await slide(el, does.text, page);
-        return failed ? reject(failed) : done(`Set ${say(name)} to ${does.text}.`);
+        return failed ? reject(failed) : done(`Set ${which} to ${does.text}.`);
       }
       el.focus({ preventScroll: true });
       const root = el.getRootNode() as Document | ShadowRoot;
@@ -1031,7 +965,7 @@ function aim(state: PageState, seat: Seat, step: Step, task: Act, again = false)
       const failed = does.action === "fill" ? fill(el, does.text) : choose(el, does.text);
       if (failed) return reject(failed);
       const chosen = el instanceof HTMLSelectElement ? clean(el.selectedOptions[0]?.label ?? "") : "";
-      return done(does.action === "fill" ? `Filled ${say(name)}.` : `Set ${say(name)} to ${chosen.slice(0, 80)}.`);
+      return done(does.action === "fill" ? `Filled ${which}.` : `Set ${which} to ${chosen.slice(0, 80)}.`);
     },
   };
 }
@@ -1080,6 +1014,38 @@ function first(state: PageState, seat: Seat, page: Look, step: Step, el: HTMLEle
   return { el, gesture: "click", act };
 }
 
+/** What opens the part that holds a control of this name, where it can be opened from here. Null: more than one does. */
+function holder({ inside, closed }: PageState, page: Look, name: string) {
+  const entry = inside.get(plain(name)) ?? closed.get(plain(name));
+  const el = entry && drawnAgain(page, entry);
+  return entry && el && page.usable(el) ? { entry, el } : entry === null ? null : undefined;
+}
+
+/** Of the controls a name fits, those it can mean: one alone, once something tells. */
+function meant(seat: Seat, page: Look, found: HTMLElement[], among?: string): HTMLElement[] {
+  // Words that told one row from the others hold for the steps after it: it is still at that row.
+  if (among) seat.among = among;
+  if (among) return standing(page, found, among);
+  if (found.length < 2) return found;
+  keepHandles(seat, page, found);
+  const { last } = seat;
+  const at = last && performance.now() - last.at < RECENT_MS ? drawnAgain(page, last.entry) : undefined;
+  const ways = [
+    // In the panel it opened itself.
+    () => found.filter((el) => seat.actor.box?.el.contains(el)),
+    () => (seat.among ? standing(page, found, seat.among) : []),
+    // In the part of the page it is at work in.
+    () => (at ? beside(found, at) : []),
+    // The only one it was shown: another agent opened the rest since.
+    () => found.filter((el) => seat.ids.has(el)),
+  ];
+  for (const way of ways) {
+    const some = way();
+    if (some.length === 1) return some;
+  }
+  return found;
+}
+
 /** The control a step is about. Else what to do first to get to it, or what to answer. */
 function locate(
   state: PageState,
@@ -1090,8 +1056,8 @@ function locate(
   again: boolean,
 ): Found | Aim | PageResult {
   const { command, on, among } = task;
-  const own = (el: HTMLElement): Found => {
-    const ref = refFor(seat, page, el);
+  const own = (el: HTMLElement, place?: Place): Found => {
+    const ref = refFor(seat, page, el, place);
     return { ref, entry: seat.refs.get(ref) ?? entryOf(page, el) };
   };
   if (step.list && "text" in command) {
@@ -1118,39 +1084,35 @@ function locate(
     seat.refs.set(command.ref, next);
     return { ref: command.ref, entry: next };
   }
-  const found = named(page, command.action, on);
-  // Of several, the only one it was shown is the one it means: another agent opened the rest since.
-  const known = among ? [] : found.filter((el) => seat.ids.has(el));
-  const mine = found.filter((el) => seat.actor.box?.el.contains(el));
-  const all = mine.length === 1 ? mine : known.length === 1 ? known : found;
-  // Words that told one row from the others hold for the steps after it: it is still at that row.
-  if (among) seat.among = among;
-  const there = seat.among && all.length > 1 ? standing(page, all, seat.among) : all;
-  const [el, ...others] = among || there.length === 1 ? there : all;
-  if (el && !others.length && command.action !== "read") return own(el);
+  // One called just that in a part that is closed now, before what only holds the words.
+  const called = named(page, command.action, on);
+  const kept = !called.some((el) => isNamed(page, el, on)) && holder(state, page, on) !== undefined;
+  const all = meant(seat, page, kept ? [] : called, among);
+  const [el, ...others] = all;
+  if (el && !others.length && command.action !== "read") return own(el, called.length > 1 ? page.place(el) : undefined);
   // To read, all called just that, or the place that says just that, before what only holds the words.
   if (command.action === "read") {
     const place = all.some((one) => isNamed(page, one, on)) ? undefined : wording(page, on, true);
-    const loose = el || place ? place : wording(page, on);
-    if (loose) return readAround(seat, page, loose, [], on);
+    const said = el || place ? place : wording(page, on);
+    if (said) return readAround(seat, page, said, [], on);
     if (el) return readAll(seat, page, all);
   }
   if (!el) {
     // “set Kit = 808”, where the page has a button for each kit.
     const [button, more] =
       command.action === "set" ? standing(page, named(page, "click", command.text), on) : ([] as HTMLElement[]);
-    if (button && !more && takes(button) !== "text" && letters(page.around(button, []).inside)) {
+    if (button && !more && takes(button) !== "text" && loose(page.around(button, []).inside)) {
       const around = page.around(button, [button]);
-      if (letters(`${around.inside}${around.after}`).includes(letters(on))) return own(button);
+      if (loose(`${around.inside}${around.after}`).includes(loose(on))) return own(button);
     }
     return absent(state, seat, page, step, on);
   }
-  const list = [el, ...others].slice(0, 8).map((o) => {
+  const list = all.slice(0, 8).map((o) => {
     const { inside, after } = page.around(o, all);
     const where = [inside && ` in ${JSON.stringify(inside)}`, after && ` after ${JSON.stringify(after)}`];
     return `${refFor(seat, page, o)} ${page.kind(o)}${where.join("")}`;
   });
-  const text = `${others.length + 1} controls are named ${say(on)}. Add in, with words that only the one you mean stands by, or use its ref:\n${list.join("\n")}`;
+  const text = `${all.length} controls are named ${say(on)}. Add @ and words that only the one you mean stands by, or use its handle:\n${list.join("\n")}`;
   return { ok: false, text, unnamed: true };
 }
 
@@ -1169,11 +1131,12 @@ function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string
   const waited = performance.now() - step.from;
   const may = (el: HTMLElement | undefined) =>
     el && !step.tried.has(el) && !isOn(el) && page.usable(el) && harmless(page, el) ? el : undefined;
-  const opener = state.inside.get(plain(label)) ?? state.closed.get(plain(label));
-  const holds = opener && may(drawnAgain(page, opener));
+  const opener = holder(state, page, label);
+  const closed = opener && may(opener.el);
   // Which one of several alike is this agent's own choice, below.
-  const own = opener && actor.box?.by === keyOf(opener);
-  const back = holds && (own || !alike(page, holds)) ? holds : may(state.stage.lost(actor, undefined, step.tried)?.el);
+  const own = opener && actor.box?.by === keyOf(opener.entry);
+  const back =
+    closed && (own || !alike(page, closed)) ? closed : may(state.stage.lost(actor, undefined, step.tried)?.el);
   if (back) return first(state, seat, page, step, back);
   if (state.known && waited > DRAWS_MS) {
     const names = new Map(page.all().map((el) => [controlKey(page.kind(el), page.label(el)), el]));
@@ -1194,7 +1157,11 @@ function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string
       return waiting();
     }
   }
-  return missing(why ?? `No control is named ${say(on)}.`);
+  if (opener === undefined) return missing(why ?? `No control is named ${say(on)}.`);
+  const where = opener
+    ? `isn't on the page now: ${say(opener.entry.label)} showed it before`
+    : "is in more than one closed part of the page. Open the one you mean first, in the same call";
+  return missing(`${say(on)} ${where}.`, { kept: true });
 }
 
 /**

@@ -13,6 +13,7 @@ function page(...els: El[]) {
     contains: inside,
     parent: (el) => el.box ?? null,
     now: (el) => (el.gone ? all.find((e) => !e.gone && e.name === el.name) : el),
+    again: (el, old) => el.box === old.box,
   });
   const control = ({ name, holds = "", on, place }: El): Control => {
     const [kind = "", ...label] = name.split(" ");
@@ -34,8 +35,9 @@ function page(...els: El[]) {
   const click = (actor: Actor<El>, el: El, rest = 400) => {
     if (!stage.isPlain(piece(el))) stage.clicks(actor, piece(el), shown(), now, 0);
     el.click?.();
-    stage.settled(shown());
+    const did = stage.settled(shown());
     stage.goesOn(actor, now, rest);
+    return did;
   };
   return {
     stage,
@@ -150,6 +152,25 @@ test("where the page says nothing of what is selected, a step on another's selec
   expect(stage.displaced(theo, piece(field))).toBeUndefined();
   click(bia, one);
   expect(stage.displaced(bia, piece(field))).toBeUndefined();
+  // What it had selected left the page: nobody can select it again.
+  click(theo, two);
+  one.gone = true;
+  expect(stage.displaced(bia, piece(field))).toBeUndefined();
+});
+
+test("drawn again after another of its name, a control is still the one it was, and the other what the click showed", () => {
+  const [bass, melody]: El[] = [{ name: "bass" }, { name: "melody" }];
+  const was: El = { name: "select Escala", box: melody };
+  const [low, high]: El[] = [
+    { ...was, box: bass, gone: true },
+    { ...was, gone: true },
+  ];
+  const notes: El = { name: "button Notas", box: { name: "top" } };
+  notes.click = () => {
+    [was.gone, (low as El).gone, (high as El).gone] = [true, false, false];
+  };
+  const { agent, click } = page(notes, was, low as El, high as El);
+  expect(click(agent(), notes)?.shown).toEqual([low as El]);
 });
 
 test("steps of a grid wait for nobody once two of them were seen on together", () => {

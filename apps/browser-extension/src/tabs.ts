@@ -83,6 +83,8 @@ class Refusal extends Error {
     readonly state: State = "failed",
     /** No one control has the name it was given. */
     readonly unnamed = false,
+    /** One in a closed part of the page has it: nobody needs to say which is meant. */
+    readonly kept = false,
   ) {
     super(message);
   }
@@ -652,7 +654,7 @@ export class Tabs {
           const result = await this.patiently(grant, ask ? ASK_MS : most, active, () => send()).catch(async (error) => {
             if (error instanceof Refusal && error.unnamed && reads) return;
             if (!ask || !(error instanceof Refusal) || !error.unnamed) throw error;
-            const found = await this.meant(grant, index, command.action, ask);
+            const found = error.kept ? undefined : await this.meant(grant, index, command.action, ask);
             if (!found) return this.patiently(grant, most, active, () => send());
             meant = `“${on}” is ${found.line}.\n`;
             const { ref } = found;
@@ -693,7 +695,7 @@ export class Tabs {
         if (!active()) throw stopped();
         if (looks) return done(did.text, on);
         this.log(grant, did.text);
-        return done(`${meant}${did.text}`, /“(.*)”/s.exec(did.text)?.[1]);
+        return done(`${meant}${did.text}`, /“(.*?)”/s.exec(did.text)?.[1]);
       }
       if (!plan) await goAhead();
       if (command.action === "wait") {
@@ -769,7 +771,7 @@ export class Tabs {
       if (result.missing) missed += Date.now() - sent;
       before ??= result.busy ?? 0;
       const loading = (result.busy ?? 0) > before && Date.now() - from < FIND_MS;
-      if (missed > ms && !loading) throw new Refusal(result.text, "failed", true);
+      if (missed > ms && !loading) throw new Refusal(result.text, "failed", true, result.kept);
       if (Date.now() - from > TURN_MS) throw new Refusal("This part of the page stayed busy. Read it and go on.");
     }
   }

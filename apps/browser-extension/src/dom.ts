@@ -96,7 +96,10 @@ export function defaultSubmitter(el: HTMLElement) {
   );
 }
 
-/** Which one of several controls of one name: the words it stands by, and its place among how many. */
+/**
+ * Which one it is of the controls of its name: the words it stands by, and its place among how many. A list's own
+ * button, one of many, has none (`at` -1).
+ */
 export type Place = { by?: string; at: number; of: number };
 /** Controls read for one list. A row of a grid is many of them and one line. */
 export const LISTED = 1_500;
@@ -302,10 +305,10 @@ export function look(closed = false) {
     };
   }
 
-  /** None: the only one of its name, or one of a list's own many. */
-  function place(el: HTMLElement): Place | undefined {
+  function place(el: HTMLElement): Place {
     const same = namesakes(kind(el), label(el));
-    if (same.length < 2 || same.length > NAMESAKES) return;
+    if (same.length < 2) return { at: 0, of: 1 };
+    if (same.length > NAMESAKES) return { at: -1, of: same.length };
     let words = places.get(same);
     if (!words) {
       const stand = same.map((one) => around(one, same));
@@ -366,13 +369,21 @@ export function fill(el: HTMLElement, text: string): string | undefined {
 }
 
 /** Without its spaces: the words of two elements side by side have none between them in `textContent`. */
-const loose = (s: string) => s.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
+export const loose = (s: string) => s.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
 const plain = (s: string | null | undefined) => clean(s).normalize("NFKC").toLowerCase();
 const SAYS = ["placeholder", "aria-label", "title", "name"];
 
 /** Called just that, and not only something that holds those words. */
 export const isNamed = (page: Look, el: HTMLElement, name: string) =>
   [page.label(el), ...SAYS.map((a) => el.getAttribute(a))].some((said) => plain(said) === plain(name));
+
+/** Those of one name that stand among these words, or right after them. All, or `only` those, when no such words are there. */
+export function standing(page: Look, all: HTMLElement[], among: string, only = false) {
+  const places = all.map((el) => ({ el, ...page.around(el, all) }));
+  const inside = places.filter((p) => loose(p.inside).includes(loose(among)));
+  const near = inside.length ? inside : places.filter((p) => loose(p.after).includes(loose(among)));
+  return near.length || only ? near.map((p) => p.el) : all;
+}
 
 /** The controls a name fits for this action. `tab "Audio"`: as the page's list writes one, its kind before its name. */
 export function named(page: Look, action: BrowserAction, name: string): HTMLElement[] {
