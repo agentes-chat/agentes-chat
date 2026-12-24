@@ -193,7 +193,6 @@ function EditorsForm({ agent }: { agent: Agent }) {
       <GroupedList>
         <GroupedRow
           label={t("editors.mode.owner", g)}
-          labelLines={2}
           sub={
             ownerRole
               ? t("editors.modeText.ownerRole", { ...g, role: ownerRole.name })
@@ -207,7 +206,6 @@ function EditorsForm({ agent }: { agent: Agent }) {
         />
         <GroupedRow
           label={t("editors.mode.people", g)}
-          labelLines={2}
           sub={t("editors.modeText.people", g)}
           subLines={0}
           checked={draft.mode === "people"}

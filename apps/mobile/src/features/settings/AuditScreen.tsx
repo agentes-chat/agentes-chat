@@ -225,7 +225,6 @@ function AuditRowView({ row, time }: { row: AuditRow; time: string }) {
     <GroupedRow
       leading={<AuditFace row={row} />}
       label={name ? `${name} ${text}` : text}
-      labelLines={2}
       // Who asked ends the line: it wraps rather than being cut.
       {...(sub ? { sub, subLines: 2 } : {})}
       below={

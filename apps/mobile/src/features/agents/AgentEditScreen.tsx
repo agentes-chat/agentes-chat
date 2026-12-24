@@ -300,7 +300,6 @@ export function AgentEditScreen({ id }: { id: string }) {
               <GroupedRow
                 icon="agent"
                 label={t("audience.consultable", agentGrammar(agent.name))}
-                labelLines={2}
                 hint={{
                   name: t("common.about", { label: t("audience.consultable", agentGrammar(agent.name)) }),
                   text: sensitiveAsks(approvalsLevelOf(agent))

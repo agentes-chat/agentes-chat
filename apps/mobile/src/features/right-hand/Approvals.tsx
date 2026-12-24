@@ -43,7 +43,6 @@ function RightHandGroup({ view, name }: { view: RightHandApprovals; name: string
       <GroupedList>
         <GroupedRow
           label={t("rightHandApprovals.title", { name })}
-          labelLines={2}
           sub={t(view.pausedAt ? "rightHandApprovals.paused" : "rightHandApprovals.subtitle")}
           subLines={3}
           toggle={on}
@@ -54,7 +53,6 @@ function RightHandGroup({ view, name }: { view: RightHandApprovals; name: string
           <>
             <GroupedRow
               label={t("rightHandApprovals.newAgents")}
-              labelLines={2}
               sub={t(view.mayDecide.newAgents ? "rightHandApprovals.newAgentsHelp" : "rightHandApprovals.cantDecide")}
               subLines={2}
               toggle={view.newAgents && view.mayDecide.newAgents}
@@ -63,7 +61,6 @@ function RightHandGroup({ view, name }: { view: RightHandApprovals; name: string
             />
             <GroupedRow
               label={t("rightHandApprovals.agentChanges")}
-              labelLines={2}
               sub={t(
                 view.mayDecide.agentChanges ? "rightHandApprovals.agentChangesHelp" : "rightHandApprovals.cantDecide",
               )}

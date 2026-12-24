@@ -226,7 +226,6 @@ function GitPane({ session, log }: { session: CodeSession; log: ReturnType<typeo
               key={cm.sha}
               icon="gitPull"
               label={cm.subject}
-              labelLines={2}
               sub={`${cm.short} · ${relativeTime(t, i18n.language, cm.at)}`}
               value={`+${cm.added} −${cm.removed}`}
               chevron

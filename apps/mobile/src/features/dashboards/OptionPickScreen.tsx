@@ -76,7 +76,6 @@ export function OptionPickScreen() {
                     <GroupedRow
                       key={o.key}
                       label={o.label}
-                      labelLines={2}
                       {...(o.sub ? { sub: o.sub, subLines: o.subLines ?? 2 } : {})}
                       {...(o.leading ? { leading: o.leading } : o.icon ? { icon: o.icon } : {})}
                       checked={checked(o.key)}

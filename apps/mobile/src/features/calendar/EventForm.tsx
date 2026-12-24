@@ -325,7 +325,6 @@ export function EventForm({ event, day }: { event: CalendarEvent | null; day: Da
               key="call"
               leading={<KindIcon kind="call" size={ICON} />}
               label={whereText(t, "call", null, placeOf(callIn))}
-              labelLines={2}
               remove={{
                 label: t("common.removeName", { name: whereText(t, "call", null, placeOf(callIn)) }),
                 onPress: () => set({ callIn: null }),

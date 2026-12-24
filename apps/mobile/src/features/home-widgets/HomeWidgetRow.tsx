@@ -82,7 +82,6 @@ export function HomeWidgetRow({ store, widget }: { store: HomeStore; widget: Wid
       <GroupedRow
         icon="home"
         label={choice ? title : place}
-        labelLines={2}
         chevron
         onPress={() => {
           setFailed(null);

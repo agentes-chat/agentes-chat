@@ -299,7 +299,6 @@ export function CameraPickScreen({ agentId }: { agentId: string }) {
       <GroupedList>
         <GroupedRow
           label={t("agentPage.camera.shareOffice")}
-          labelLines={2}
           toggle={sharing}
           disabled={set.isPending}
           onPress={() => set.mutate({ shareOffice: !sharing }, { onError: failed })}

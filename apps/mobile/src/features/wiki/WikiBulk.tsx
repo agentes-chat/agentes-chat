@@ -260,7 +260,6 @@ export function WikiAgentsScreen({ ids }: { ids: string[] }) {
             <GroupedRow
               icon="agent"
               label={names.length > 0 ? joinNames(names, t) : t("repos.choose")}
-              labelLines={2}
               chevron
               onPress={() => {
                 openAgentChoose({

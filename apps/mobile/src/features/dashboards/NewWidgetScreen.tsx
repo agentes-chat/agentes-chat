@@ -583,13 +583,7 @@ export function NewWidgetScreen({ dashboardId }: { dashboardId: string }) {
             menu
             onPress={openSchedules}
           />
-          <GroupedRow
-            key="alert"
-            label={t("widgets.alert.label")}
-            labelLines={2}
-            toggle={alert}
-            onPress={() => setAlert((v) => !v)}
-          />
+          <GroupedRow key="alert" label={t("widgets.alert.label")} toggle={alert} onPress={() => setAlert((v) => !v)} />
           {alert ? (
             <GroupedField key="condition" label={t("widgets.alert.condition")}>
               <TextInput

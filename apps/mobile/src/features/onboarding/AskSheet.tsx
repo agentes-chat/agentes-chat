@@ -357,7 +357,6 @@ export function AskAiView({
         <GroupedRow
           leading={number(byPaste ? 1 : 2)}
           label={t(byPaste ? "onboarding.ask.pasteJson" : "onboarding.ask.paste", { app })}
-          labelLines={2}
           below={
             <View style={styles.guide}>
               <View
@@ -388,7 +387,6 @@ export function AskAiView({
           <GroupedRow
             leading={number(2)}
             label={t("onboarding.ask.answer", { app })}
-            labelLines={2}
             below={
               <View style={styles.guide}>
                 <AuthField

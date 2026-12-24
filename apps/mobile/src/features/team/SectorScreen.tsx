@@ -268,7 +268,6 @@ export function SectorScreen({ id }: { id: string }) {
               key={a.id}
               leading={<AgentFace agentId={a.id} size={GROUPED_ROW.lead} live={false} />}
               label={a.name}
-              labelLines={2}
               {...(does ? { sub: does } : {})}
               chevron
               onPress={() => router.push(`/agent/${a.id}`)}

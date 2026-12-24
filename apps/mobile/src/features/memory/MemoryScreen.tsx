@@ -223,7 +223,6 @@ function RightHandLearning({ agentId }: { agentId: string }) {
       <GroupedList>
         <GroupedRow
           label={fromYou}
-          labelLines={2}
           hint={{ name: t("common.about", { label: fromYou }), text: t("agentPage.memory.learning.fromYouHint") }}
           {...(!workspaceOn ? { status: t("agentPage.memory.learning.workspaceOff") } : {})}
           toggle={workspaceOn && !prefs.learnOff}
@@ -251,7 +250,6 @@ function RightHandLearning({ agentId }: { agentId: string }) {
         {can(org, "configure") ? (
           <GroupedRow
             label={workspace}
-            labelLines={2}
             hint={{ name: t("common.about", { label: workspace }), text: t("agentPage.memory.learning.workspaceHint") }}
             toggle={workspaceOn}
             disabled={setSettings.isPending}

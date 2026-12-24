@@ -477,7 +477,7 @@ interface RowProps {
    * which still names the row for VoiceOver.
    */
   labelParts?: readonly { text: string; mark?: boolean }[];
-  /** Lines the label may take (default 1). 0: as many as it needs, as every label beside a switch. */
+  /** Lines the label may take: 2, as a long language needs. 0: as many as it needs, as every label beside a switch. */
   labelLines?: number;
   /** A small line under the label: one sentence about the row, when it has no ⓘ. */
   sub?: string;
@@ -522,8 +522,8 @@ interface RowProps {
   valueLeading?: ReactNode;
   /**
    * The value is a name to read whole (the account an agent thinks with), in as many lines as it needs and with its
-   * picture (`valueLeading`). Any value in words that would wrap at the row's end goes under the label on iOS, as in the
-   * system's value cell (always there on Android), but takes two lines at most.
+   * picture (`valueLeading`). Any value in words goes under the label on iOS where the two don't fit on one line, as in
+   * the system's value cell (always there on Android), but takes two lines at most.
    */
   wholeValue?: boolean;
   /**
@@ -641,7 +641,7 @@ function HintedRow({ hint, ...props }: RowProps & { hint: { name: string; text: 
 function Row({
   label,
   labelParts,
-  labelLines: requestedLabelLines,
+  labelLines: requestedLabelLines = 2,
   sub,
   subIcon,
   subLines: requestedSubLines,
@@ -799,6 +799,8 @@ function Row({
     const n = Math.max(1, e.nativeEvent.lines.length);
     setLaid((was) => (was[part] === n ? was : { ...was, [part]: n }));
     lineCounts.current[part] = n;
+    if (part === "label" && value && dropsUnder && !stacked)
+      setValueWrapped((was) => valueUnder(was, valueMeasured, n));
     if (action) setSqueezed((was) => buttonUnder(was, measured, lineCounts.current));
   };
   // Where a wrapped label's last line ends, for the ⓘ after it (`labelAfter`): beside the first line it stood far from

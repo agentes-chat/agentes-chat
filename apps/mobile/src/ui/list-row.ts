@@ -111,8 +111,8 @@ export const buttonUnder = (was: string | null, words: string, lines: { label: n
   was === words || lines.label + lines.sub > 3 ? words : null;
 
 /**
- * A grouped row's name asked whole (`wholeValue`) leaves the row's end for the line under the label once it takes more
- * than one line there, and stays there while the words and the width it was counted on (`words`) are the same.
+ * A grouped row's value leaves the row's end for the line under the label once either of them takes more than one line
+ * side by side, and stays there while the words and the width they were counted on (`words`) are the same.
  */
 export const valueUnder = (was: string | null, words: string, lines: number) =>
   was === words || lines > 1 ? words : null;

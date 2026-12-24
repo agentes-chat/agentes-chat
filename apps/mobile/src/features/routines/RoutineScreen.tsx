@@ -543,7 +543,7 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
 
           {runsOn ? (
             <Section title={t("routines.panel.runsOn")}>
-              <GroupedRow icon="laptop" label={runsOn} labelLines={2} />
+              <GroupedRow icon="laptop" label={runsOn} />
             </Section>
           ) : null}
 
@@ -551,7 +551,6 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
             <Section title={t("routines.panel.report")}>
               <GroupedRow
                 label={t(`routines.report.${r.report}`)}
-                labelLines={2}
                 hint={{
                   name: t("common.about", { label: t("routines.panel.report") }),
                   text: t("routines.report.hint"),
@@ -674,7 +673,6 @@ function ModelSection({
       <GroupedRow
         icon="brain"
         label={routineModelText(t, r, agent)}
-        labelLines={2}
         {...(r.canManage
           ? { menu: true, disabled: controls.action.isPending || !offered.data, onPress: () => void pick() }
           : {})}
@@ -700,7 +698,6 @@ function AheadItem({ action: a, zone }: { action: RoutineAhead; zone: string }) 
     <GroupedRow
       icon={a.status === "approved" ? "clock" : "wait"}
       label={title}
-      labelLines={2}
       sub={t(a.status === "approved" ? "routines.ahead.approved" : "routines.ahead.pending", {
         when: nextLabel(i18n.language, a.runAt, zone),
       })}

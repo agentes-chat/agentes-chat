@@ -145,7 +145,6 @@ function SessionRow({
         <AgentFace agentId={session.agentId} size={MEDIA_ROW.row.face} live={live} mode={working ? "run" : "idle"} />
       }
       label={session.title}
-      labelLines={2}
       {...(doing
         ? { below: <RowWorkingLine text={doing} /> }
         : withProject

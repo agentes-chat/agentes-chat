@@ -1059,7 +1059,7 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
     <>
       <View style={styles.gap} />
       <GroupedList>
-        <GroupedRow icon="brain" label={suggestedAiText(t, proposed.ai)} labelLines={2} />
+        <GroupedRow icon="brain" label={suggestedAiText(t, proposed.ai)} />
       </GroupedList>
     </>
   ) : // On a billing hold nothing connects nor thinks before the plan: no choice to make, as on the web.
@@ -1069,7 +1069,7 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
       {choice && !hub && !hubLoading ? (
         // An older server has no "Contas de IA" to choose from: what it starts on, said.
         <GroupedList>
-          <GroupedRow icon="key" label={startsOn} labelLines={2} />
+          <GroupedRow icon="key" label={startsOn} />
           <GroupedRow icon="plus" label={t("aiAccounts.page.connect")} onPress={connect} />
         </GroupedList>
       ) : choice ? (
@@ -1098,7 +1098,6 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
       <GroupedList>
         <GroupedRow
           label={`${proposed.routine.name} · ${proposedRoutineWhen(t, i18n.language, proposed.routine)}`}
-          labelLines={2}
           toggle={withRoutine}
           onPress={() => changeCard((now) => ({ withRoutine: !now.withRoutine }))}
         />

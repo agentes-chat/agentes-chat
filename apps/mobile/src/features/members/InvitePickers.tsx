@@ -124,7 +124,6 @@ function CargoPick({ draft, change }: PickProps) {
                   key={p.id ?? "member"}
                   {...(role && !personal ? { leading: <CargoMark role={role} size={rowFace(30)} /> } : {})}
                   label={p.label}
-                  labelLines={2}
                   sub={p.sub}
                   checked={p.on}
                   many
@@ -249,7 +248,6 @@ function AgentsPick({ draft, change }: PickProps) {
       key={p.agent.id}
       leading={<AgentFace agentId={p.agent.id} size={rowFace(30)} live={false} />}
       label={p.agent.name}
-      labelLines={2}
       {...(p.sub ? { sub: p.sub, subLines: 2 } : {})}
       checked={p.on}
       many
