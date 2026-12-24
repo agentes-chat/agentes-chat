@@ -242,3 +242,12 @@ means nothing to who reads the list, and it stood where a tap is meant to open t
   `keepStill`). A row's picture went from six native views a member to three.
 
 Web: a personal workspace's groups keep the earlier picture in the sidebar, which has no row this large.
+
+## Amendment (2026-12-22): a team's channel is named in any script
+
+A team's channel kept lower-case names of a-z only, so the name field dropped what a person typed in Korean, Japanese,
+Russian or Hindi. `CHANNEL_NAME` (`packages/tokens/src/channel-refs.ts`), one rule for the server and the apps, now also
+takes letters and digits of other scripts. Latin names are as before, ASCII and lower case ("Ação" → `acao`). Words may
+run on past a `#name` in a script that puts no space there ("#마케팅에서"): the longest channel name it starts with is the
+link and the rest stays text (`channelRefNames`). That holds for Hangul, Han, Hiragana, Katakana, Thai, Lao, Khmer and
+Myanmar. A word of any other script, Latin or Russian, is never cut.

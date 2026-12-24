@@ -67,3 +67,10 @@ changed, then one request per picture's details and per approval card. And no JS
   already had isn't among them: the opening shows it at once and reads it whole behind. A conversation with nothing kept,
   or with more news than a page holds, is read whole. A copy on the device comes first and costs no read.
 - Its words are parsed ahead too, for the first five, so the tap finds them drawn.
+
+## Amendment (2026-12-23): a list with nothing kept waits for the read too
+
+On a first visit nothing is kept, so every list was asked for on its own while the boot read brought it. Such a list's
+read now is its part of the boot read on its way (`bootFirst`), and it asks for itself only when that part, or the
+whole read, failed. A list that is read again because something changed asks at once, as before. The boot read leaves
+after what the page opening in the same turn asks for, so a conversation's messages go first.

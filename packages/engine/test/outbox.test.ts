@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { type Database, eq, inArray, schema, sql, tracingLogger } from "@agenteschat/db";
 import { createTestDatabase } from "@agenteschat/db/testing";
 import {
   APP_JOB_KINDS,
+  type Brake,
   BusyJobError,
   claimJobs,
   claimLaneAlarm,
@@ -13,9 +14,11 @@ import {
   drainOutbox,
   enqueue,
   failJob,
+  heldByMemory,
   LANE_SLOW_FOR_MS,
   laneAlarm,
   laneLimits,
+  MEMORY_HELD_STEPS,
   MissingCredentialError,
   memoryBudget,
   type OutboxJob,
@@ -142,6 +145,32 @@ test("a handler's `owned` is about its own claim, not its worker's", async () =>
   await first;
   expect(owned).toEqual({ first: false, second: true });
   expect((await rows())[0]).toMatchObject({ status: "done", attempts: 2 });
+});
+
+test("an agent's run that works for hours keeps its job; another job hung as long is taken over", async () => {
+  const takenOver = async (kind: string) => {
+    await enqueue(db, job(kind));
+    let stolen: OutboxJob[] = [];
+    try {
+      await processOutbox(
+        db,
+        {
+          [kind]: async () => {
+            setSystemTime(at(20 * 3600_000));
+            // Renewed every 100ms while it still may.
+            await Bun.sleep(400);
+            stolen = await claimJobs(db, { workerId: "b", leaseMs: 300 });
+          },
+        },
+        { workerId: "a", leaseMs: 300 },
+      );
+    } finally {
+      setSystemTime();
+    }
+    return stolen.map((j) => j.kind);
+  };
+  expect(await takenOver("agent_run.execute")).toEqual([]);
+  expect(await takenOver("test.job")).toEqual(["test.job"]);
 });
 
 test("renewLease does not extend a job another worker took over", async () => {
@@ -717,6 +746,21 @@ test("laneAlarm: tells once a lane stayed slow 5 minutes, then at most every hou
   expect(LANE_SLOW_FOR_MS).toBe(5 * minute);
 });
 
+test("heldByMemory: a process memory keeps from taking the runs that wait, for steps in a row, starts over", () => {
+  const held = heldByMemory(1024 * 1024 * 1024);
+  const step = (braked: Brake[], waitMs: number, longRunning = 10) =>
+    held({ braked, longRunning, waits: { quick: 0, long: waitMs, background: 0 } });
+  for (let i = 1; i < MEMORY_HELD_STEPS; i++) expect(step(["processor", "memory"], 60_000)).toBe(false);
+  expect(step(["memory"], 60_000)).toBe(true);
+  // Nothing waits, or what waits doesn't wait on memory: counted from the start again.
+  expect(step(["memory"], 1_000)).toBe(false);
+  for (let i = 1; i < MEMORY_HELD_STEPS; i++) expect(step(["memory"], 60_000)).toBe(false);
+  expect(step(["processor"], 60_000)).toBe(false);
+  expect(step(["memory"], 60_000)).toBe(false);
+  // Full of runs: 64 of 4 MiB are a quarter of its memory, so what it holds is theirs.
+  for (let i = 0; i <= MEMORY_HELD_STEPS; i++) expect(step(["memory"], 60_000, 64)).toBe(false);
+});
+
 test("createOutboxPump.tune: names each lane its jobs keep waiting in", async () => {
   const pump = createOutboxPump(db, known, { workerId: "w", maxInFlight: 4, quickSlots: 1 });
   const start = Date.now();
@@ -1001,6 +1045,35 @@ test("createOutboxPump: runs left running past a memory shed keep no quick job w
   expect(await pump.pump()).toBe(1);
   release();
   await pump.idle();
+});
+
+test("heldByMemory: runs still going past a memory shed count, not the slots left; once they end, what stays is a leak", async () => {
+  let release: () => void = () => {};
+  const going = new Promise<void>((r) => {
+    release = r;
+  });
+  // 24 runs are over a quarter of what 80 hold, the 6 slots a shed leaves aren't.
+  const memoryBytes = 80 * RUN_MEMORY_BYTES;
+  const limits = { lanes: { quick: 8, long: 24 }, total: 32 };
+  const pump = createOutboxPump(
+    db,
+    { "agent_run.execute": () => going },
+    { workerId: "w", maxInFlight: 8, quickSlots: 2, limits, memoryBytes },
+  );
+  const held = heldByMemory(memoryBytes);
+  for (let i = 0; i < 25; i++) await enqueue(db, job("agent_run.execute", { runAt: at(-60_000), payload: { i } }));
+  for (let i = 0; i < 2; i++) await pump.tune({ rssBytes: 0.1 * memoryBytes });
+  expect(await pump.pump()).toBe(24);
+  const steps = async () => {
+    const over: boolean[] = [];
+    for (let i = 0; i < MEMORY_HELD_STEPS; i++) over.push(held(await pump.tune({ rssBytes: 0.9 * memoryBytes })));
+    return over;
+  };
+  expect(await steps()).toEqual([false, false, false, false]);
+  expect(await pump.tune({ rssBytes: 0.9 * memoryBytes })).toMatchObject({ long: 6, longRunning: 24 });
+  release();
+  await pump.idle();
+  expect(await steps()).toEqual([false, false, false, true]);
 });
 
 test("claimLaneAlarm: one process tells about a lane each hour, the first to record it", async () => {

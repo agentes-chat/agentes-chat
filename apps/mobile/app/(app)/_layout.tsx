@@ -1,4 +1,10 @@
-import { type ReadyToSend, useBoot, useReadAhead, useSendWaiting } from "@agenteschat/client";
+import {
+  type ReadyToSend,
+  useBoot,
+  useReadAhead,
+  useSendWaiting,
+  useWorkspaceApprovalsLevel,
+} from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { Sheet } from "@lodev09/react-native-true-sheet/navigation/expo-router";
 import type { ErrorBoundaryProps } from "expo-router";
@@ -7,7 +13,7 @@ import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import { useArrival } from "@/features/arrival/useArrival";
 import { usePlanTurnedOn } from "@/features/billing/PaidMoment";
-import { ControlTakenOver, useCallRings } from "@/features/calls/entry";
+import { CallerRing, ControlTakenOver, useCallRings } from "@/features/calls/entry";
 import { useCallRecordingSignals } from "@/features/calls/RecordingMark";
 import { HoldBehind, HoldMenu } from "@/features/chat/hold/HoldMenu";
 import { readyLocalFiles } from "@/features/chat/send-files";
@@ -65,6 +71,7 @@ export default function AppLayout() {
       </HoldBehind>
       <AppWork />
       <ArrivalWork />
+      <CallerRing />
       <ControlTakenOver />
       {/* A message held still, lifted over the conversation with its reactions and its actions (ADR 0310). */}
       <HoldMenu />
@@ -177,6 +184,9 @@ function AfterLaunchWork() {
   // opening one finds its words, the new ones too.
   const saved = useCallback((channelId: string) => hydrateSavedChat(orgId, channelId), [orgId]);
   useReadAhead(orgId, { saved, whenFree });
+  // Read now: a line that says whether sensitive actions ask (`asksLine`) then shows the workspace's level at once,
+  // never a promise it takes back as the settings arrive.
+  useWorkspaceApprovalsLevel(orgId);
   useEffect(() => afterLaunch(warmChatScreen), []);
   // On the main thread for a moment: never with something moving under a finger.
   useEffect(() => whenFree(warmHaptics), []);

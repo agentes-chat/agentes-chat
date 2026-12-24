@@ -1671,5 +1671,6 @@ standIn("expo-notifications", () => ({
   addNotificationResponseReceivedListener: (run: (what: unknown) => void) => hear("notification tapped", run),
   addPushTokenListener: listener,
   setBadgeCountAsync: async () => true,
+  getPresentedNotificationsAsync: async () => [],
   getPermissionsAsync: unasked,
 }));

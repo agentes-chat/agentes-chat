@@ -138,6 +138,8 @@ export function showActionSheet(
     disabled?: boolean | undefined;
     onPress: () => void;
   }[],
+  /** One quiet line under the title. */
+  note?: string,
 ): boolean {
   if (!present) return false;
   const options = actions.map((a, i) => ({
@@ -151,6 +153,7 @@ export function showActionSheet(
   const checkedAt = actions.findIndex((a) => a.checked);
   present({
     title,
+    note,
     options,
     value: checkedAt >= 0 ? String(checkedAt) : null,
     mode: "actions",
@@ -343,7 +346,7 @@ export function PickerHost() {
       ) : null}
       {ask && shown.length === 0 ? (
         <Text variant="subhead" tone="muted" style={styles.empty}>
-          {t("mobile.picker.none", { text: typed })}
+          {t("common.noMatch", { q: typed })}
         </Text>
       ) : null}
     </Sheet>

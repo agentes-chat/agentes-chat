@@ -347,7 +347,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
   );
   const memories = knownAboutMe(knows.data);
   const learned = byPlaybook(memories);
-  const uses = usesOf(access.data);
+  const uses = usesOf(access.data, agent?.approvalsLevel);
   // Who manages it changes a level right in its row and adds an app, saved at once with Undo (the web's overview).
   const apps = useAppLevels(agent, access.data);
   // The MCP servers on its person's computer: a setting of their own, apart from Run code (ADR 0252 addendum).
@@ -804,7 +804,7 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
               <GroupedRow
                 key="connect"
                 icon="plus"
-                label={t("mobile.connectors.fromAgent")}
+                label={t("connectors.add")}
                 chevron
                 onPress={() => router.push("/connectors/store")}
               />

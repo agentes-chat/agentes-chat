@@ -269,7 +269,7 @@ function NightMap() {
       {(drawn ? scene.pages.length === 0 : map && map.stars.length === 0) ? (
         <View style={styles.center}>
           <Text variant="subhead" style={styles.dim}>
-            {t("wiki.noMatch")}
+            {t("agentPage.activity.noneFilter")}
           </Text>
         </View>
       ) : null}

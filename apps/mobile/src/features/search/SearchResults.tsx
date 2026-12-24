@@ -219,11 +219,7 @@ export const SearchResults = memo(function SearchResults({ q, onClear }: { q: st
       {words && hits.isLoading ? <SkeletonList rows={3} /> : null}
       {failed ? <LoadFailed onRetry={() => void hits.refetch()} /> : null}
       {words && !failed && isEmpty(r) && settingItems.length === 0 && !hits.isFetching ? (
-        <NoResults
-          title={t("mobile.find.nothing", { q: q.trim() })}
-          label={t("filters.clearSearch")}
-          onPress={onClear}
-        />
+        <NoResults title={t("common.noMatch", { q: q.trim() })} label={t("filters.clearSearch")} onPress={onClear} />
       ) : null}
     </View>
   );
