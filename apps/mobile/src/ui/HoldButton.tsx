@@ -3,7 +3,12 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, Text as RNText, StyleSheet, View } from "react-native";
-import { GestureDetector, type LongPressGestureConfig, useLongPressGesture } from "react-native-gesture-handler";
+import {
+  GestureDetector,
+  GestureStateManager,
+  type LongPressGestureConfig,
+  useLongPressGesture,
+} from "react-native-gesture-handler";
 import Animated, {
   Easing,
   makeMutable,
@@ -70,8 +75,12 @@ export const holdFree = makeMutable(true);
 /** The fill of a hold over the button's own: 30% toward the page, so the words keep their contrast over it. */
 export const heldFill = (fill: string, page: string) => mixHex(fill, page, 0.3);
 
-/** Longer than any finger stays (an hour): the gesture below never takes the touch, it only knows one is there. */
-const NEVER = 3_600_000;
+/**
+ * A finger that rested this long on the button (ms) is holding it, and from then on it is the button's alone. What
+ * stands around it (a message's swipes, the list, the screen's way back) took a thumb that rolled 12 points, and the
+ * approval was lost. One that leaves before that swipes and scrolls as from anywhere else.
+ */
+const TAKES = 300;
 /** A thumb rolls while it holds: this far from where it landed (points) it still holds. */
 const ROLLS = 24;
 
@@ -258,23 +267,25 @@ export function HoldButton({ label, onConfirm, durationMs = 700, disabled = fals
   const config = useMemo(
     (): LongPressGestureConfig => ({
       enabled: !disabled,
-      minDuration: NEVER,
+      minDuration: TAKES,
       maxDistance: ROLLS,
       shouldCancelWhenOutside: false,
       // Where the press itself takes a finger.
       hitSlop: slopOf(s.height),
-      onBegin: () => {
+      onBegin: (e) => {
         "worklet";
-        // It only stops the list: resting there, it isn't a yes to what came under it.
-        if (isGliding(glide)) return;
+        // It only stops the list: resting there, it isn't a yes to what came under it, and moving on it scrolls.
+        if (isGliding(glide)) return GestureStateManager.fail(e.handlerTag);
         begin(hold, durationMs, reduced, (at) => scheduleOnRN(confirm, at));
       },
-      onFinalize: () => {
+      onFinalize: (e) => {
         "worklet";
         letGo(hold, reduced);
+        // Lifted once the button had taken it. A shorter press is the view's own to tell (`tooSoon`).
+        if (!e.canceled && !reduced) shake(hold, nudge);
       },
     }),
-    [disabled, s.height, glide, hold, durationMs, reduced, confirm],
+    [disabled, s.height, glide, hold, nudge, durationMs, reduced, confirm],
   );
   const finger = useLongPressGesture(config);
   // Off with the finger still down (the request decided elsewhere), or approved and its card gone with it.

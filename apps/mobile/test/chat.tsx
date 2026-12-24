@@ -198,6 +198,21 @@ export function roomOf(el: Element) {
 
 /** The pans on this part and on what holds it, the innermost first. */
 export const pansOf = (el: Element) => gesturesOf(pans, el);
+type Pan = ReturnType<typeof pansOf>[number];
+
+/** The gestures a finger that lands on this part begins, long presses and pans, the innermost first. */
+function landsOn(el: Element) {
+  const under: Pan[] = [];
+  for (let on = el.closest("[data-gesture]"); on; on = on.parentElement?.closest("[data-gesture]") ?? null)
+    under.push(...(longPresses.get(on) ?? []), ...(pans.get(on) ?? []));
+  return under.filter(isOn);
+}
+/** Of those, the one that takes a finger that rested this long (ms): the first whose time is up. */
+function takerOf(began: Pan[], ms: number): Pan | null {
+  const waits = (one: Pan) => one.minDuration ?? one.activateAfterLongPress ?? Infinity;
+  const [taker = null] = began.filter((one) => isOn(one) && waits(one) <= ms).sort((a, b) => waits(a) - waits(b));
+  return taker;
+}
 
 type Range = number | [number, number] | undefined;
 /** How far along a drag of `by` points its range is left: 0 at the start, never past 1. */
@@ -209,12 +224,13 @@ const leaves = (range: Range, by: number) => {
 /**
  * A finger dragged from this part in a straight line, as the phone decides whose it is: of the pans under it that are
  * on, the first past its own start with none of its limits crossed before. Null: nobody took it, the list scrolls.
- * `lift` lets go. `held`: it rested on the part first, and the part's own hold took it.
+ * `lift` lets go. `rested`: it stayed on the part this long first (ms), and a hold whose time went by has it already:
+ * null too, and the list doesn't scroll either.
  */
-export async function drag(el: Element, x: number, y = 0, { held = false } = {}) {
+export async function drag(el: Element, x: number, y = 0, { rested = 0 } = {}) {
+  if (takerOf(landsOn(el), rested)) return null;
   const [first] = pansOf(el)
     .filter((pan) => isOn(pan) && !pan.activateAfterLongPress)
-    .filter((pan) => !(held && pan.requireToFail?.pan.activateAfterLongPress))
     .map((pan) => ({
       pan,
       starts: Math.min(leaves(pan.activeOffsetX, x), leaves(pan.activeOffsetY, y)),
@@ -246,15 +262,11 @@ export async function drag(el: Element, x: number, y = 0, { held = false } = {})
  */
 export async function rest(el: Element, ms: number) {
   const at = { x: 0, y: 0, absoluteX: 0, absoluteY: 0 };
-  const under: ReturnType<typeof pansOf> = [];
-  for (let on = el.closest("[data-gesture]"); on; on = on.parentElement?.closest("[data-gesture]") ?? null)
-    under.push(...(longPresses.get(on) ?? []), ...(pans.get(on) ?? []));
-  const landed = under.filter(isOn);
+  const landed = landsOn(el);
   ended.clear();
   await act(async () => landed.forEach((one, handlerTag) => void one.onBegin?.({ ...at, handlerTag })));
   const began = landed.filter((_, tag) => !ended.has(tag));
-  const waits = (one: (typeof under)[number]) => one.minDuration ?? one.activateAfterLongPress ?? Infinity;
-  const [taker = null] = began.filter((one) => isOn(one) && waits(one) <= ms).sort((a, b) => waits(a) - waits(b));
+  const taker = takerOf(began, ms);
   return {
     taker,
     lift: async () => {

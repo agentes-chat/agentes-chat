@@ -237,7 +237,7 @@ export async function press(target: string | RegExp | HTMLElement, { hold = 0, s
     if (hold) fireEvent.contextMenu(el);
     fireEvent.mouseUp(el, lift);
     if (!hold) fireEvent.click(el, lift);
-    for (const one of heard) one.onFinalize?.({ ...at, canceled: true });
+    for (const one of heard) one.onFinalize?.({ ...at, canceled: hold < (one.minDuration ?? 500) });
   });
   await settle();
 }

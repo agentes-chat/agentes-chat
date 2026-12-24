@@ -4,7 +4,7 @@ import type { ChatPrefs } from "@agenteschat/client/lib/chat-look";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { seedDm, withChatPrefs } from "../../../web/test/fake-api";
 import { above, drag, heldOnGlide, layOut, message, openChat, pansOf, pass, rest, say, withHold } from "../chat";
-import { canvases, chatList, given, places, styleOf } from "../native";
+import { canvases, chatList, given, holdsUnder, places, styleOf } from "../native";
 import {
   ADA_ID,
   controls,
@@ -290,7 +290,7 @@ describe("a finger on a message", () => {
       ["my words", "Replying to Walter", "right"],
     ] as const) {
       const hold = holdOf(said(body));
-      expect(await drag(said(body), 80, 0, { held: true })).toBeNull();
+      expect(await drag(said(body), 80, 0, { rested: 400 })).toBeNull();
       await act(async () => hold?.onActivate({ absoluteX: 0, absoluteY: 0 }));
       await pass();
       await act(async () => layOut(sized(toPress("Close")), { width: 390, height: 844 }));
@@ -486,7 +486,7 @@ describe("a finger on a message", () => {
     const waits = () => own?.enabled.get() === false;
     // Not even with the app too busy to hear of the press: it would open the message's menu over the hold.
     const finger = await rest(button, 700);
-    expect([finger.taker, waits()]).toEqual([null, true]);
+    expect([holdsUnder(button)[0] === finger.taker, waits()]).toEqual([true, true]);
     // Nor when it is told its time is up all the same, as an iPhone's was, turned off with the finger down.
     await act(async () => own?.onActivate({ absoluteX: 0, absoluteY: 0 }));
     await pass();
@@ -496,6 +496,18 @@ describe("a finger on a message", () => {
     await rest(button, 700);
     await openChat();
     expect(waits()).toBe(false);
+  });
+
+  test("a thumb that rolls aside as it holds an approval keeps it, and one that swipes from there answers", async () => {
+    await openChat({ state: withHold() });
+    const button = toPress("Hold to approve");
+    for (const [x, y] of [
+      [14, 5],
+      [-13, 6],
+    ] as const) {
+      expect(await drag(button, x, y)).not.toBeNull();
+      expect(await drag(button, x, y, { rested: 350 })).toBeNull();
+    }
   });
 
   test("a finger that lands on the conversation going by only stops it, and one about to stop answers", async () => {
