@@ -16,7 +16,7 @@ import { ScrollArea } from "./ScrollArea";
 const ROOM = "--radix-dropdown-menu-content-available-height";
 
 /** Behind an open menu or select, over the page and any dialog it opened from: the press that closes it reaches nothing. */
-export const MenuShade = () => createPortal(<div className="ac-menu-shade" />, document.body);
+export const MenuScrim = () => createPortal(<div className="ac-menu__scrim" />, document.body);
 
 /** Dropdown menu (Radix DropdownMenu: arrow keys, typeahead, Esc, focus return). */
 export function Menu({
@@ -102,7 +102,7 @@ export function Menu({
       <DropdownMenu.Trigger asChild ref={from.trigger}>
         {trigger}
       </DropdownMenu.Trigger>
-      {open && <MenuShade />}
+      {open && <MenuScrim />}
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           ref={head ? fromRef : content}

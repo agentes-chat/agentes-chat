@@ -12,7 +12,7 @@ const press = async (el: Element, key: string) => {
   await act(async () => fireEvent.keyDown(el, { key }));
   await act(() => new Promise((r) => setTimeout(r, 0)));
 };
-const shade = () => document.querySelector(".ac-menu-shade");
+const scrim = () => document.querySelector(".ac-menu__scrim");
 
 test("an open menu or select has a sheet over the page and under it, gone once closed", async () => {
   render(
@@ -27,20 +27,20 @@ test("an open menu or select has a sheet over the page and under it, gone once c
     [body().getByRole("button", { name: "More" }), "menu"],
     [body().getByRole("combobox", { name: "Role" }), "listbox"],
   ] as const) {
-    expect(shade()).toBeNull();
+    expect(scrim()).toBeNull();
     await press(opener, "Enter");
     const open = body().getByRole(list);
     // Before it in the body: on one layer, what comes later is on top.
-    expect(shade()?.compareDocumentPosition(open)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(scrim()?.compareDocumentPosition(open)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     await press(open, "Escape");
     expect(body().queryByRole(list)).toBeNull();
   }
-  expect(shade()).toBeNull();
+  expect(scrim()).toBeNull();
 });
 
 test("the body ignores Radix's pointer-events lock, which restyles every element of the page", () => {
   const css = readFileSync(new URL("../src/styles/components.css", import.meta.url), "utf8");
   expect(css).toMatch(/\nbody \{[^}]*pointer-events: auto !important;/);
   // What takes the presses in its place covers the window.
-  expect(css).toMatch(/\.ac-menu-shade \{\s*position: fixed;\s*inset: 0;/);
+  expect(css).toMatch(/\.ac-menu__scrim \{\s*position: fixed;\s*inset: 0;/);
 });

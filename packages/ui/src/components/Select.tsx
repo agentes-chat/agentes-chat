@@ -7,7 +7,7 @@ import { EDGE_ROOM } from "../floating";
 import { usePullToFit } from "../hooks/usePullToFit";
 import { Icon } from "../icons/Icon";
 import { useFieldControl } from "./Field";
-import { MenuShade } from "./Menu";
+import { MenuScrim } from "./Menu";
 
 export interface SelectOption<V extends string = string> {
   value: V;
@@ -233,7 +233,7 @@ export function Select<V extends string = string>({
             <path d="m6 8 4 4 4-4" />
           </svg>
         </RSelect.Trigger>
-        {open && <MenuShade />}
+        {open && <MenuScrim />}
         <RSelect.Portal>
           <RSelect.Content
             ref={fit.ref}
