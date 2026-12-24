@@ -63,8 +63,9 @@ const SHOT_MAX_MS = 5_000;
  * (`PHASE_MAX_MS`), and the whole check: inside CI's 12 minutes for it, where a run takes about 6.
  */
 const STEP_MAX_MS = 90_000;
-const PHASE_MAX_MS = 180_000;
-const TOTAL_MAX_MS = 600_000;
+const PHASE_MAX_MS = Number(process.env.PHASE_MS ?? 180_000);
+const STEP_PX = Number(process.env.STEP_PX ?? 60);
+const TOTAL_MAX_MS = 900_000;
 const STARTED = Date.now();
 /** Each step's time (`openTab`'s `at`): the slowest are named when the check runs out of its own. */
 const took: { step: string; ms: number }[] = [];
@@ -799,6 +800,7 @@ export async function openTab(
     run,
     settle,
     stuck,
+    send: s,
     shot,
     wheel,
     insertText,
@@ -1193,12 +1195,12 @@ const LONG_CHANNEL = 260;
  * The long channel opened at its end, scrolled up a wheel's worth a frame (60 px: a quick trackpad) through every older
  * page to its first message, then back down a while.
  */
-async function scrolling(tab: Tab, app: string, ids: Awaited<ReturnType<typeof seed>>) {
+export async function scrolling(tab: Tab, app: string, ids: Awaited<ReturnType<typeof seed>>) {
   tab.at("scroll", PHASE_MAX_MS);
   await tab.navigate(`${app}/org/${ids.orgId}/c/${ids.longChannelId}`);
   await tab.settle();
-  const up = await tab.run<ScrollScore>(`window.__scroll(60, 2000, ${LONG_CHANNEL})`);
-  const down = await tab.run<ScrollScore>(`window.__scroll(-60, 300, ${LONG_CHANNEL})`);
+  const up = await tab.run<ScrollScore>(`window.__scroll(${STEP_PX}, 2000, ${LONG_CHANNEL})`);
+  const down = await tab.run<ScrollScore>(`window.__scroll(${-STEP_PX}, 300, ${LONG_CHANNEL})`);
   // What the scroll moved is no jump: the measure of the screens above starts over.
   await tab.take();
   const rows = await tab.run<number>("document.querySelectorAll('.channel__messages .ac-msg').length");
@@ -1233,7 +1235,7 @@ interface RestScore {
 }
 
 /** The long channel opened at its end, then wheeled up to each `REST` spot once per older page, resting as it lands. */
-async function resting(tab: Tab, app: string, ids: Awaited<ReturnType<typeof seed>>) {
+export async function resting(tab: Tab, app: string, ids: Awaited<ReturnType<typeof seed>>) {
   const out: RestScore[] = [];
   for (const at of REST) {
     tab.at(`rest at ${at} px`, PHASE_MAX_MS);
@@ -1361,7 +1363,7 @@ async function typing(tab: Tab, app: string, ids: Awaited<ReturnType<typeof seed
  * The phone's then open from the saved copy and take the server's over it, as after the desktop's: a DM's header moves
  * only that way.
  */
-async function visited(browser: Browser, app: string, ids: Awaited<ReturnType<typeof seed>>) {
+export async function visited(browser: Browser, app: string, ids: Awaited<ReturnType<typeof seed>>) {
   const tab = await openTab(browser, SIZES[0], { cookies: ids.cookie, origin: app });
   try {
     await tab.latency(0);

@@ -299,7 +299,11 @@ export async function launch(bin: string, profile: string, touch = false, wholeF
   }
   // Kept draining: a full stderr pipe would block Chrome mid-run (Linux runners log to it freely).
   void (async () => {
-    while (!(await reader.read()).done);
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) return;
+      log = (log + decoder.decode(value)).slice(-6000);
+    }
   })();
   const ws = new WebSocket(url);
   await new Promise((ok, fail) => {
@@ -327,7 +331,7 @@ export async function launch(bin: string, profile: string, touch = false, wholeF
   /** A DevTools event, from any tab, with the tab's session (`shifts.ts` counts each tab's requests in flight). */
   const on = (method: string, fn: (params: Record<string, unknown>, sessionId?: string) => void) =>
     listeners.set(method, [...(listeners.get(method) ?? []), fn]);
-  return { send, on, close: (signal?: number) => chrome.kill(signal), exited: chrome.exited };
+  return { pid: chrome.pid, stderr: () => log, send, on, close: (signal?: number) => chrome.kill(signal), exited: chrome.exited };
 }
 
 type Send = Awaited<ReturnType<typeof launch>>["send"];
