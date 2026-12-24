@@ -178,6 +178,9 @@ describe("the tools and their group", () => {
     expect(system).toContain(liveFilesLine(false));
     expect(system).not.toContain("generate_image");
     expect(liveFilesLine(true)).toContain("generate_image posts pictures here");
+    const why = "key in the workspace's settings turns it on";
+    expect(system).toContain(why);
+    expect(liveFilesLine(true)).not.toContain(why);
   });
 
   test("a message carries a live file when it was asked from one, or one is attached", async () => {
