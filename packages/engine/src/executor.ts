@@ -3451,6 +3451,7 @@ async function executeRunInner(
               liveFiles: {
                 images: granted.some((t) => t.name === "generate_image" && !t.connectionId),
                 videos: granted.some((t) => t.name === "generate_video" && !t.connectionId),
+                writes: granted.some((t) => t.scope === "drive:write" && !t.connectionId),
               },
             }
           : {}),
