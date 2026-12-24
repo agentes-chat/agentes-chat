@@ -2,7 +2,9 @@ import { PAGE_LIMITS } from "@agenteschat/adapters/browser-device";
 import { actionTone } from "@agenteschat/ui/agent/engine";
 import { CONTROLS, clean, editor, fill, look, SECRET, typed } from "./dom";
 import { drawFace } from "./face";
+import { besideValue, type Locator, locate, readValue, saidBy, valueAt } from "./locate";
 import type { FromPage, PageAct, ToPage } from "./protocol";
+import { isPrice } from "./value";
 
 /**
  * What the person has on the page in front while the panel is open (ADR 0335 §4): buttons beside the words they select,
@@ -20,6 +22,11 @@ type Put = { el: HTMLElement; before: string; after: string; text: string };
 
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name === "tools" && port.sender?.id === chrome.runtime.id && !signal.aborted) serve(port);
+});
+// The browser looks at a watched value in a tab of its own (ADR 0335 §6). It reads that one thing.
+chrome.runtime.onMessage.addListener((message: { type?: string; locator?: Locator }, sender, answer) => {
+  if (signal.aborted || sender.id !== chrome.runtime.id || message.type !== "value" || !message.locator) return;
+  answer(readValue(message.locator));
 });
 
 const written = (el: HTMLElement) => (typed(el) ? el.value : el.innerText.trim());
@@ -104,6 +111,9 @@ const SHEET = `
 .bar button:focus-visible{box-shadow:0 0 0 2px var(--tone)}
 .bar canvas{margin:0 4px 0 2px}
 .mark{position:fixed;left:0;top:0;border:3px solid var(--tone);border-radius:10px;pointer-events:none}
+.mark[data-name]::after{content:attr(data-name);position:absolute;left:calc(100% + 12px);top:50%;translate:0 -50%;padding:4px 9px;border-radius:7px;
+ background:var(--tone);color:#fff;font:600 13px/18px system-ui,sans-serif;white-space:nowrap}
+.mark.tight[data-name]::after{left:auto;right:0;top:calc(100% + 8px);translate:none}
 .put{border:0;background:color-mix(in srgb,var(--tone) 16%,transparent);transition:opacity .4s}
 .shield{position:fixed;inset:0;cursor:crosshair}
 [hidden]{display:none}
@@ -167,6 +177,7 @@ function serve(port: chrome.runtime.Port) {
   function show(el: HTMLElement | undefined, kind = "") {
     clearTimeout(fade);
     mark.className = `mark ${kind}`;
+    delete mark.dataset.name;
     mark.style.opacity = "1";
     marked = el;
     follow();
@@ -227,8 +238,10 @@ function serve(port: chrome.runtime.Port) {
 
   // Pointing at one thing.
   let under: HTMLElement | null = null;
-  function aim(start: boolean) {
+  let wanted: Extract<ToPage, { type: "pick" }>["value"];
+  function aim(start: boolean, value?: typeof wanted) {
     shield.hidden = !start;
+    wanted = value;
     bar.hidden = true;
     under = null;
     show(undefined);
@@ -240,7 +253,7 @@ function serve(port: chrome.runtime.Port) {
       if (!inner || inner === el) break;
       el = inner;
     }
-    return meant(el);
+    return wanted ? valueAt(el) : meant(el);
   };
   shield.addEventListener("pointermove", ({ clientX, clientY }) => {
     const el = below(clientX, clientY);
@@ -255,6 +268,16 @@ function serve(port: chrome.runtime.Port) {
     if (!event.isTrusted || !el) return;
     const page = look();
     if (page.sensitive(el)) return;
+    if (wanted) {
+      const value = saidBy(el) ?? "";
+      const name = isPrice(value) ? wanted.price : wanted.other;
+      aim(false);
+      show(el);
+      mark.dataset.name = name;
+      mark.classList.toggle("tight", el.getBoundingClientRect().right + 40 + name.length * 9 > innerWidth);
+      say({ type: "value", value, label: besideValue(el), locator: locate(el) });
+      return;
+    }
     aim(false);
     show(el);
     const hidden = [...document.querySelectorAll<HTMLElement>(SECRET)].some((field) => page.visible(field));
@@ -348,7 +371,7 @@ function serve(port: chrome.runtime.Port) {
       };
       bar.replaceChildren(drawFace(message.face, 28), ...message.acts.map(button));
       offer();
-    } else if (message.type === "pick") aim(message.on);
+    } else if (message.type === "pick") aim(message.on, message.value);
     else if (message.type === "unmark") show(undefined);
     else if (message.type === "put") say({ type: "done", id: message.id, ok: put(message.text, message.auto) });
     else if (message.type === "undo") say({ type: "done", id: message.id, ok: undo() });

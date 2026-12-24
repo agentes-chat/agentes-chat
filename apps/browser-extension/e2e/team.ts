@@ -26,7 +26,9 @@ export async function team<T extends Mate>(
     reply: (req: ModelRequest) => {
       const system = typeof req.system === "string" ? req.system : req.system.map((b) => b.text).join("\n");
       const agent = crew.find((a) => new RegExp(`You are ${a.name}\\b`).test(system));
-      if (!agent || !req.tools?.some((x) => x.name === "personal_browser")) return { chunks: ["OK"] };
+      // The judges' and the summaries' questions carry no tools of a turn. One a watched page woke has no browser in it.
+      const turn = req.tools?.some((x) => x.name === "personal_browser" || x.name === "web_fetch");
+      if (!agent || !turn) return { chunks: ["OK"] };
       return reply(agent, req);
     },
   });

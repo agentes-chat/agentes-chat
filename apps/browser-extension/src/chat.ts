@@ -18,6 +18,7 @@ export interface ChatMessage {
     /** They asked for words to put in the field they are writing in. */
     draft?: boolean;
     artifacts?: { id: string; title: string }[];
+    notice?: { kind: string; refs?: Record<string, string> };
   };
   /** Drawn before the server has it. */
   sending?: "now" | "failed";

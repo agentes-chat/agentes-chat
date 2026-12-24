@@ -97,6 +97,22 @@ const words = {
   otherTabs: ["Other tabs", "Outras abas"],
   point: ["Point at the page", "Apontar na página"],
   pointing: ["Click what you want to show me", "Clique no que você quer me mostrar"],
+  watchPage: ["Watch this page", "Vigiar esta página"],
+  pickValue: ["Click the value you want watched", "Clique no valor que você quer vigiar"],
+  thisPrice: ["This price", "Este preço"],
+  thisValue: ["This one", "Este valor"],
+  watchPrice: ["Watch this price", "Vigiar este preço"],
+  watchValue: ["Watch this", "Vigiar isto"],
+  today: ["Today", "Hoje"],
+  tellWhen: ["Tell me when", "Avisar quando"],
+  below: ["It falls to", "Cair para"],
+  above: ["It rises to", "Subir para"],
+  change: ["It changes", "Mudar"],
+  lookAt: ["Look", "Olhar"],
+  startWatch: ["Start watching", "Começar a vigiar"],
+  watching: ["Watching", "Vigiando"],
+  stopWatch: ["Stop watching", "Parar de vigiar"],
+  notThere: ["not on the page anymore", "saiu da página"],
   picture: ["Picture of the page", "Captura da página"],
   file: ["File", "Arquivo"],
   tooBig: ["Up to 5 MB", "Até 5 MB"],
@@ -202,6 +218,7 @@ const words = {
     "Disconnected here. Remove this browser from Devices when you’re online.",
     "Desconectado aqui. Quando tiver conexão, remova este navegador em Dispositivos.",
   ],
+  full: ["Up to 20 at a time. Stop one to watch another.", "Até 20 por vez. Pare um para vigiar outro."],
   slow: ["Please try again in a moment.", "Aguarde um pouco e tente de novo."],
 };
 /** Why something here didn't go through. */
@@ -269,6 +286,28 @@ export function byline({ kind, by, mine, channel, at, due }: Omit<Known, "id" | 
   const day = due ? `${pt ? "para" : "for"} ${dayName(new Date(`${due}T12:00:00`))}` : dayName(new Date(at));
   return said ? `${said}, ${day}` : day.charAt(0).toUpperCase() + day.slice(1);
 }
+/** `agora`, `há 12 min`, `às 14:20`, then the day. */
+export function ago(at: number, now = Date.now()) {
+  const minutes = Math.round((now - at) / 60_000);
+  const lang = pt ? "pt-BR" : "en";
+  if (minutes < 1) return pt ? "agora" : "now";
+  if (minutes < 60) return new Intl.RelativeTimeFormat(lang, { style: "short" }).format(-minutes, "minute");
+  const then = new Date(at);
+  if (then.toDateString() !== new Date(now).toDateString()) return dayName(then, new Date(now));
+  const hour = new Intl.DateTimeFormat(lang, { hour: "numeric", minute: "2-digit" }).format(then);
+  return `${pt ? (then.getHours() === 1 ? "à" : "às") : "at"} ${hour}`;
+}
+export function everySaid(minutes: number) {
+  if (minutes < 60) return pt ? `A cada ${minutes} min` : `Every ${minutes} min`;
+  if (minutes === 60) return pt ? "A cada hora" : "Every hour";
+  if (minutes < 1440) return pt ? `A cada ${minutes / 60} horas` : `Every ${minutes / 60} hours`;
+  return pt ? "Uma vez por dia" : "Once a day";
+}
+/** `Vigiando. Aviso quando cair para R$ 2,90.` */
+export const watchSaid = (when: string) =>
+  pt
+    ? `Vigiando. Aviso quando ${when.charAt(0).toLowerCase()}${when.slice(1)}.`
+    : `Watching. I’ll tell you when ${when.charAt(0).toLowerCase()}${when.slice(1)}.`;
 export const tabsSaid = (n: number) => `${n} ${pt ? "abas" : "tabs"}`;
 export const together = (n: number) =>
   n ? `${n} ${pt ? "trabalhando juntos" : "working together"}` : pt ? "Cada um faz a sua parte" : "Each takes a part";

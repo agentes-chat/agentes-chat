@@ -9,6 +9,8 @@ import {
   browserSite,
   type PairedBrowser,
 } from "@agenteschat/adapters/browser-device";
+import type { Locator } from "./locate";
+import type { NewWatch } from "./watches";
 
 export type Profile = PairedBrowser & { paused: boolean };
 export interface Credential {
@@ -76,6 +78,7 @@ export type Issue =
   | "capture"
   | "disconnected"
   | "slow"
+  | "full"
   | "older";
 export class Problem extends Error {
   constructor(readonly issue: Issue) {
@@ -91,6 +94,8 @@ export type Message =
   | { type: "reveal"; id: string }
   | { type: "watch"; handle: string }
   | { type: "decide"; id: string; allow: boolean }
+  | { type: "keepWatch"; watch: NewWatch }
+  | { type: "endWatch"; id: string }
   | { type: "pause"; paused: boolean };
 
 /** What the buttons beside selected words, and the browser's own right click, ask the panel for. */
@@ -98,7 +103,8 @@ export type PageAct = "reply" | "ask" | "task";
 /** The panel to the page in front, over a port that lives while the panel is open (`tools.ts`). */
 export type ToPage =
   | { type: "look"; color: string; face: number[]; acts: [PageAct, string][]; bar: boolean }
-  | { type: "pick"; on: boolean }
+  /** `value`: what each pointed at says is wanted, to look at again later. The word stands beside it once chosen. */
+  | { type: "pick"; on: boolean; value?: { price: string; other: string } }
   | { type: "unmark" }
   /** `auto`: only where nothing of the person's is written. */
   | { type: "put"; id: number; text: string; auto: boolean }
@@ -107,6 +113,7 @@ export type FromPage =
   | { type: "act"; act: PageAct; selection: string }
   /** `view`: where it stands, as a CSS inset of what is in sight. None: a private field is there, so no picture goes. */
   | { type: "picked"; element: { label: string; html: string }; view?: string }
+  | { type: "value"; value: string; label: string; locator: Locator }
   | { type: "unpicked" }
   /** Whether the person is in a field that takes the agent's words, and whether it holds anything. */
   | { type: "field"; here: boolean; empty: boolean }

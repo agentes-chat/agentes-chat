@@ -1,14 +1,18 @@
 import type { BrowserAgent } from "@agenteschat/adapters/browser-device";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { pageFace } from "./face";
+import type { Locator } from "./locate";
 import { usePref } from "./prefs";
 import type { FromPage, PageAct, ToPage } from "./protocol";
 import type { OpenPage } from "./usePage";
 import { t } from "./words";
 
+/** A value they chose to have watched, and how to find it again. */
+export type Found = { value: string; label: string; locator: Locator };
 export type Heard = {
   act: (act: PageAct, selection: string) => void;
   picked: (element: { label: string; html: string }, view?: string) => void;
+  value: (found: Found) => void;
 };
 type Field = { here: boolean; empty: boolean };
 const NO_FIELD: Field = { here: false, empty: false };
@@ -22,7 +26,7 @@ export function usePageTools(page: OpenPage | undefined, agent: BrowserAgent | u
   const waiting = useRef(new Map<number, (ok: boolean) => void>());
   const count = useRef(0);
   const [field, setField] = useState(NO_FIELD);
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState<"thing" | "value" | false>(false);
   const [bar] = usePref("bar");
   const listener = useRef(heard);
   listener.current = heard;
@@ -75,6 +79,7 @@ export function usePageTools(page: OpenPage | undefined, agent: BrowserAgent | u
         } else {
           setPicking(false);
           if (message.type === "picked") listener.current.picked(message.element, message.view);
+          else if (message.type === "value") listener.current.value(message);
         }
       });
       line.onDisconnect.addListener(() => {
@@ -104,10 +109,11 @@ export function usePageTools(page: OpenPage | undefined, agent: BrowserAgent | u
   return {
     field,
     picking,
-    pick: (on: boolean) => {
+    pick: (what: "thing" | "value") => {
       if (!port.current) return;
-      setPicking(on);
-      port.current.postMessage({ type: "pick", on } satisfies ToPage);
+      setPicking(what);
+      const value = what === "value" ? { price: t("thisPrice"), other: t("thisValue") } : undefined;
+      port.current.postMessage({ type: "pick", on: true, value } satisfies ToPage);
     },
     unmark: () => port.current?.postMessage({ type: "unmark" } satisfies ToPage),
     put: (text: string, auto: boolean) => ask((id) => ({ type: "put", id, text, auto })),

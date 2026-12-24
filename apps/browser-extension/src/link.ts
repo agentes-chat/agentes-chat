@@ -9,6 +9,7 @@ import {
 import type { ChatMessage, ChatPage } from "./chat";
 import type { Known } from "./Knows";
 import { type Credential, Problem, type Profile } from "./protocol";
+import type { News, Watch } from "./watches";
 
 async function request<T>(
   server: string,
@@ -91,6 +92,10 @@ export function deviceApi({ server, token }: Credential, signal: AbortSignal) {
     ) => call<ChatMessage>(`chat/${agent}`, message),
     file: (agent: string, file: { name: string; contentType: string; data: string }) =>
       call<{ id: string; title: string }>(`chat/${agent}/files`, file),
+    watch: (agent: string, { news, ...watch }: Watch & { news: News }) => {
+      const { url, title, label, was, when } = watch;
+      return call<void>(`chat/${agent}/watch`, { ...news, url, title, label, was, when });
+    },
     read: (agent: string) => call<void>(`chat/${agent}/read`, {}),
     stop: (agent: string, runId: string) => call<void>(`chat/${agent}/stop`, { runId }),
     decide: (agent: string, approvalId: string, decision: "approve" | "refuse") =>

@@ -31,8 +31,9 @@ import type { Activity, Credential, Issue, PageAct, Profile, SharedTab, View } f
 import { Approval } from "./Sharing";
 import { Text } from "./Text";
 import { type OpenTab, useOpenTabs, usePage } from "./usePage";
-import { usePageTools } from "./usePageTools";
-import { doing, t, tabsSaid, together } from "./words";
+import { type Found, usePageTools } from "./usePageTools";
+import { newsOf, PageNews, useWatches, WatchCard, Watching, whenSaid } from "./Watching";
+import { doing, t, tabsSaid, together, watchSaid } from "./words";
 
 const look = (agent: BrowserAgent) => normalizeAppearance(agent.appearance);
 const colorOf = (agent: BrowserAgent) => look(agent).color ?? "sky";
@@ -179,6 +180,8 @@ function Card({ ask, decide }: { ask: ChatApproval; decide: (decision: "approve"
 
 const pagesOf = (message: ChatMessage) => message.meta.pages ?? [];
 const isMine = (message: ChatMessage) => message.author.type === "person";
+/** What an answer answers: the person, or a page they had watched. */
+const begins = (message: ChatMessage) => isMine(message) || !!newsOf(message);
 
 /** `before`: what the person said last. The page it was about isn't named again while they stay on it. */
 function Mine({ message, before }: { message: ChatMessage; before?: ChatMessage }) {
@@ -246,6 +249,8 @@ function One({ agent, talk, messages }: { agent: BrowserAgent; talk: Talk; messa
               before={messages.slice(0, i).findLast(isMine)}
             />
           );
+        const news = newsOf(message);
+        if (news) return <PageNews key={message.id} refs={news} />;
         const asks = chat?.approvals.filter((a) => a.messageId === message.id) ?? [];
         if (asks.length)
           return asks.map((ask) => (
@@ -303,6 +308,8 @@ function Team({ talk, since }: { talk: Talk; since: number }) {
                     </p>
                   )}
                   {said.map((message) => {
+                    const news = newsOf(message);
+                    if (news) return <PageNews key={message.id} refs={news} />;
                     const cards = chat?.approvals.filter((a) => a.messageId === message.id) ?? [];
                     if (cards.length)
                       return cards.map((card) => (
@@ -416,6 +423,10 @@ export function ChatPanel({
   const [aim, setAim] = useState<Aim>();
   const [others, setOthers] = useState<OpenTab[]>([]);
   const [files, setFiles] = useState<Attached[]>([]);
+  /** A value on one page they chose to have watched, before they start it, and what the last one started said. */
+  const [value, setValue] = useState<Found & { key: string }>();
+  const [started, setStarted] = useState<string>();
+  const watches = useWatches();
   const [placed, setPlaced] = useState<Record<string, Placed>>({});
   /** Drafts asked for here, by request, and the page they are for: their words go in its field by themselves. */
   const wanted = useRef(new Map<string, string>());
@@ -423,8 +434,15 @@ export function ChatPanel({
   const act = useRef<(what: PageAct, selection?: string) => void>(() => {});
   const tools = usePageTools(page, first, {
     act: (what, selection) => act.current(what, selection),
+    value: (found) => {
+      if (!page) return;
+      setAim(undefined);
+      setStarted(undefined);
+      setValue({ ...found, key: page.key });
+    },
     picked: (element, seen) => {
       if (!page) return;
+      setValue(undefined);
       const pointed: Aim = { key: page.key, element };
       setAim(pointed);
       setAway(undefined);
@@ -454,11 +472,11 @@ export function ChatPanel({
     const live = all.some((m) => m.sending) || !!workingRun(chat) || !!waitsFor(chat);
     const start = all.findIndex((m) => Date.parse(m.createdAt) >= from + (since && !isMine(m) ? SKEW_MS : 0));
     // Work still going shows with the request that began it, however long ago that was.
-    const ask = live && since === null ? all.findLastIndex(isMine) : -1;
+    const ask = live && since === null ? all.findLastIndex(begins) : -1;
     const at = start < 0 ? ask : ask < 0 ? start : Math.min(start, ask);
     if (at < 0) return [];
     // An answer never opens the list without what it answers.
-    const asked = since === null ? all.findLastIndex((m, i) => i <= at && isMine(m)) : at;
+    const asked = since === null ? all.findLastIndex((m, i) => i <= at && begins(m)) : at;
     return all.slice(asked < 0 ? at : asked);
   }, [chat, from, since]);
   const teamAt = Math.max(from, 0);
@@ -480,6 +498,8 @@ export function ChatPanel({
   useEffect(() => {
     if (only && latest && document.hasFocus()) read(only.id);
   }, [only, latest, read]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: what comes next leaves that line behind.
+  useEffect(() => setStarted(undefined), [latest]);
 
   // The words an agent wrote for a field go there by themselves, while it is empty and its page is the one in front.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only a message brings words.
@@ -514,6 +534,7 @@ export function ChatPanel({
   if (older || !first) return fallback;
   const front = page && away !== page.key ? page : undefined;
   const pointed = aim && aim.key === front?.key ? aim : undefined;
+  const watchable = value && value.key === page?.key ? value : undefined;
   const beside = others.filter((tab) => tab.tabId !== page?.tabId);
   const about = [...(front ? [front] : []), ...beside].slice(0, PAGE_LIMITS.pages);
   const refOf = (p: OpenTab, selection?: string): PageRef => ({
@@ -533,6 +554,8 @@ export function ChatPanel({
   const clear = () => {
     setAim(undefined);
     setOthers([]);
+    setValue(undefined);
+    setStarted(undefined);
     tools.unmark();
   };
   const talk: Talk = {
@@ -626,6 +649,8 @@ export function ChatPanel({
       ]
     : [];
   const hue = main ? colorOf(main) : "sky";
+  /** One thing on the page has the panel. */
+  const focused = !!pointed?.element || !!watchable;
   return (
     <div className="chat">
       <header>
@@ -724,8 +749,8 @@ export function ChatPanel({
             )
           ) : page ? (
             <>
-              {!!known?.length && !pointed?.element && <Knows items={known} server={view.server ?? ""} />}
-              {!pointed?.element && (
+              {!!known?.length && !focused && <Knows items={known} server={view.server ?? ""} />}
+              {!focused && (
                 <div className="ideas">
                   {ideas.map((idea) => (
                     <Button key={idea.text} icon={idea.icon} disabled={busy} onClick={() => void say(idea.text)}>
@@ -734,10 +759,12 @@ export function ChatPanel({
                   ))}
                 </div>
               )}
+              {!focused && <Watching watches={watches} end={(id) => void run({ type: "endWatch", id })} />}
             </>
           ) : (
             <Hello agent={first}>
               <Now agents={agents} view={view} watch={(tab) => void run({ type: "watch", handle: tab.handle })} />
+              <Watching watches={watches} end={(id) => void run({ type: "endWatch", id })} />
             </Hello>
           )}
           {pointed?.element && (
@@ -756,6 +783,29 @@ export function ChatPanel({
                 </ul>
               </div>
             </section>
+          )}
+          {watchable && page && (
+            <WatchCard
+              key={JSON.stringify(watchable.locator)}
+              found={watchable}
+              busy={busy}
+              cancel={clear}
+              start={async (when, every) => {
+                const { value: was, label, locator } = watchable;
+                const { url, title } = page;
+                const watch = { agentId: first.id, url, title, label, locator, was, when, every };
+                if (!(await run({ type: "keepWatch", watch }))) return;
+                clear();
+                pinned.current = true;
+                setStarted(watchSaid(whenSaid(when, was)));
+              }}
+            />
+          )}
+          {started && said && (
+            <p className="decided" aria-live="polite">
+              <Icon name="check" size={16} tone="ok" />
+              <span>{started}</span>
+            </p>
           )}
           {view.prompt && (
             <Approval
@@ -839,7 +889,7 @@ export function ChatPanel({
           }
           canSendEmpty={files.length > 0 || !!pointed?.element}
           sendBlocked={files.some((f) => f.file.size > FILE_MAX)}
-          notice={tools.picking ? t("pointing") : undefined}
+          notice={tools.picking ? t(tools.picking === "value" ? "pickValue" : "pointing") : undefined}
           add={{
             button: t("add"),
             mention: agents.length > 1 ? t("callAgent") : undefined,
@@ -861,7 +911,7 @@ export function ChatPanel({
                     ))}
                   </MenuSub>
                 )}
-                <MenuItem icon="pointer" onSelect={() => tools.pick(true)}>
+                <MenuItem icon="pointer" onSelect={() => tools.pick("thing")}>
                   {t("point")}
                 </MenuItem>
                 <MenuItem
@@ -874,6 +924,10 @@ export function ChatPanel({
                   }
                 >
                   {t("picture")}
+                </MenuItem>
+                <MenuSeparator />
+                <MenuItem icon="eye" onSelect={() => tools.pick("value")}>
+                  {t("watchPage")}
                 </MenuItem>
               </>
             ),

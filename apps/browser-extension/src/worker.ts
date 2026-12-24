@@ -18,6 +18,7 @@ import {
 } from "./protocol";
 import { TabIndicators } from "./tab-indicators";
 import { hide, Tabs } from "./tabs";
+import { Watcher } from "./watcher";
 
 const panel = chrome.runtime.getURL("panel.html");
 const indicators = new TabIndicators();
@@ -26,6 +27,23 @@ const permits = (url: string) => chrome.permissions.contains({ origins: [permiss
 let current: Session | undefined;
 let notice: Issue | undefined;
 let pairing = false;
+/** Looks at the values people asked for, on the same minute the worker checks its line. */
+const watcher = new Watcher({
+  may: (agentId) =>
+    !!current?.online && !current.profile?.paused && !!current.profile?.agents.some((a) => a.id === agentId),
+  permits,
+  tell: async (watch) => {
+    const session = current;
+    if (!session || !watch.news) return "later";
+    try {
+      await session.api.watch(watch.agentId, { ...watch, news: watch.news });
+      return "told";
+    } catch (error) {
+      if (issue(error) === "revoked") await session.forget("revoked");
+      return issue(error) === "older" ? "gone" : "later";
+    }
+  },
+});
 
 function view(): View {
   return {
@@ -138,6 +156,7 @@ class Session {
     this.online = true;
     notice = undefined;
     await this.tabs.clear(ids);
+    await watcher.keepOnly(profile.agents.map((a) => a.id));
     publish();
   }
   /** A short long-poll keeps the worker responsive, including while someone decides in the panel. */
@@ -302,7 +321,11 @@ class Session {
     notice = reason;
     publish();
     try {
-      await Promise.all([chrome.storage.local.remove(["credential", "paused"]), this.tabs.clear()]);
+      await Promise.all([
+        chrome.storage.local.remove(["credential", "paused"]),
+        watcher.keepOnly([]),
+        this.tabs.clear(),
+      ]);
       if (reason !== "revoked") {
         try {
           await this.api.disconnect();
@@ -355,6 +378,13 @@ class Session {
       case "unshare":
         this.cancel((job) => job.handle === message.handle);
         await this.tabs.unshare(message.handle);
+        break;
+      case "keepWatch":
+        if (!this.profile?.agents.some((a) => a.id === message.watch.agentId)) throw new Problem("unavailable");
+        if (!(await watcher.add(message.watch))) throw new Problem("full");
+        break;
+      case "endWatch":
+        await watcher.end(message.id);
         break;
       case "pause":
         await this.pause(message.paused);
@@ -448,7 +478,11 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
 });
 chrome.runtime.onStartup.addListener(() => void ready.then(() => current?.listen()));
 chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === "reconnect") void ready.then(() => current?.listen());
+  if (alarm.name !== "reconnect") return;
+  void ready.then(() => {
+    void current?.listen();
+    void watcher.look();
+  });
 });
 chrome.tabs.onRemoved.addListener((id) => {
   for (const handle of current?.tabs.handlesOn(id) ?? []) void current?.handle({ type: "unshare", handle });

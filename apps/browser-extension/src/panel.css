@@ -475,6 +475,66 @@ main:has(> .chat) > .ac-notice {
   margin-top: var(--space-2);
   overflow-y: auto;
 }
+.card .head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.card .head .ac-close {
+  margin-block: -6px;
+}
+/* What is watched: a fact a line, its choice at the end. */
+.card .facts {
+  gap: 0;
+  margin: 0;
+  padding: 0 var(--space-3);
+}
+.facts > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 44px;
+}
+.facts > div + div {
+  border-top: 1px solid var(--line);
+}
+.facts dt {
+  flex: none;
+  color: var(--muted);
+}
+.facts dd {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  font-weight: 600;
+  text-align: end;
+}
+.facts .pick {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  font: inherit;
+  white-space: nowrap;
+}
+.facts input {
+  width: auto;
+  min-width: 64px;
+  max-width: 112px;
+  height: 32px;
+  field-sizing: content;
+  text-align: end;
+}
+.facts dd > bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .card.foot {
   margin-top: auto;
 }
@@ -581,7 +641,7 @@ main:has(> .chat) > .ac-notice {
   gap: 0;
   margin-inline: calc(-1 * var(--space-2));
 }
-.rows button {
+.rows button:not(.ac-btn) {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -595,10 +655,10 @@ main:has(> .chat) > .ac-notice {
   text-align: start;
   cursor: pointer;
 }
-.rows button:hover {
+.rows button:not(.ac-btn):hover {
   background: var(--plate);
 }
-.rows span:last-child {
+.rows button:not(.ac-btn) > span:last-child {
   display: grid;
   min-width: 0;
 }
@@ -622,6 +682,17 @@ main:has(> .chat) > .ac-notice {
 }
 .group + .ideas {
   margin-top: var(--space-4);
+}
+.ideas + .group {
+  margin-top: var(--space-4);
+}
+.rows.ends li {
+  display: flex;
+  align-items: center;
+}
+.rows.ends li > button:first-child {
+  flex: 1;
+  min-width: 0;
 }
 .group h2 {
   margin: 0 0 var(--space-1);

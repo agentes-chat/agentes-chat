@@ -50,7 +50,8 @@ import {
   type View,
 } from "./protocol";
 import { Approval, Sharing, useCandidate } from "./Sharing";
-import { issueWords, t } from "./words";
+import { useWatches, whenSaid } from "./Watching";
+import { ago, issueWords, t } from "./words";
 import "./panel.css";
 
 const media = matchMedia("(prefers-color-scheme: dark)");
@@ -295,6 +296,7 @@ function DeviceSettings({
 }: { view: View; server: string; back: () => void } & Controls) {
   const [confirm, setConfirm] = useState(false);
   const { profile, tabs } = view;
+  const watches = useWatches();
   const previous = useRef<HTMLButtonElement>(null);
   useEffect(() => previous.current?.focus(), []);
   return (
@@ -336,6 +338,30 @@ function DeviceSettings({
         </div>
       )}
       {profile && <Recent view={view} profile={profile} />}
+      {watches.length > 0 && (
+        <div>
+          <GroupHeading title={t("watching")} count={watches.length} />
+          <SettingRows>
+            {watches.map((watch) => (
+              <SettingRow
+                key={watch.id}
+                title={<bdi>{watch.title}</bdi>}
+                status={
+                  <>
+                    {whenSaid(watch.when, watch.was)} · <bdi>{watch.last.value.slice(0, 40)}</bdi> {ago(watch.last.at)}
+                  </>
+                }
+              >
+                <CloseButton
+                  label={`${t("stopWatch")} · ${watch.title}`}
+                  disabled={busy}
+                  onClick={() => void run({ type: "endWatch", id: watch.id })}
+                />
+              </SettingRow>
+            ))}
+          </SettingRows>
+        </div>
+      )}
       {profile && (
         <SettingRows>
           <PrefRow pref="knows" title={t("knowsSetting")} />
