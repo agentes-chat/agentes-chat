@@ -1,6 +1,6 @@
 import { MEETING_BRIEF_CHARS, MEETING_FILES, UTTERANCE_MARKS } from "@agenteschat/engine";
 import { z } from "@hono/zod-openapi";
-import { CallMarks } from "../routes/app/call-schemas";
+import { CallMarks, CallPace } from "../routes/app/call-schemas";
 import { MEETING_REASONS, MEETING_STATES } from "../routes/app/meetings";
 
 const Id = z.string().min(1).max(64);
@@ -18,6 +18,9 @@ const Tile = z
       "In an outside meeting, whose tile was lit as this was said (`seat_people`'s `key`). Left out when it isn't known: this server decides who that is and what they may have. Ignored in any other call.",
   });
 const TileName = z.string().max(80);
+
+/** A person who spoke in the call. */
+const Speaker = z.string().regex(/^u:[A-Za-z0-9_-]{1,64}$/);
 
 const Participant = z.object({
   id: Id,
@@ -464,25 +467,36 @@ export const VoiceHandoff = z
   .openapi("VoiceHandoff");
 
 export const VoiceChat = z
-  .object({ callId: z.uuid(), agentId: z.uuid(), text: z.string().min(1).max(4000) })
+  .object({
+    callId: z.uuid(),
+    agentId: z.uuid(),
+    text: z.string().min(1).max(4000),
+    speaker: Speaker.optional().openapi({
+      description: "Whom it is for: a guest reads it in their own conversation with the agent. Absent: the call's.",
+    }),
+  })
   .openapi("VoiceChat");
 
 export const VoiceControl = z
   .object({
     callId: z.uuid(),
     agentId: z.uuid(),
-    speaker: z
-      .string()
-      .regex(/^u:[A-Za-z0-9_-]{1,64}$/)
-      .openapi({ description: "The person who asked: the control moves as them, with their permissions." }),
-    action: z.enum(["record", "stop_recording", "invite", "stop_work", "show"]).openapi({
+    speaker: Speaker.openapi({
+      description: "The person who asked: the control moves as them, with their permissions.",
+    }),
+    action: z.enum(["record", "stop_recording", "invite", "stop_work", "show", "pace"]).openapi({
       description:
-        "`stop_work`: what the agent does for this call, asked by them (or by anyone, when they may stop it). `show`: the agent's own screen, on an outside meeting's shared window.",
+        "`stop_work`: what the agent does for this call, asked by them (or by anyone, when they may stop it). `show`: the agent's own screen, on an outside meeting's shared window. `pace`: keep the agent's `pace` for every call, never from an outside meeting.",
     }),
     by: Tile.optional(),
     name: z.string().min(1).max(200).optional().openapi({ description: "`invite`: whom, as said aloud." }),
+    pace: CallPace.optional().openapi({ description: "`pace`: how fast the agent speaks from now on." }),
   })
+  .refine((v) => v.action !== "pace" || v.pace, { path: ["pace"], message: "Needed for `pace`" })
   .openapi("VoiceControl");
+
+/** `pace` alone answers this: whether who asked may change the agent, so it was saved. */
+export const VoiceKept = z.object({ kept: z.boolean() }).openapi("VoiceKept");
 
 export const VoicePosted = z.object({ messageId: z.uuid() }).openapi("VoicePosted");
 

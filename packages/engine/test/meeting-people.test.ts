@@ -44,12 +44,13 @@ import {
   type VoiceControlAction,
   voiceControl,
   voiceHandoff,
+  voicePace,
   voiceReply,
   watchForPerson,
 } from "../src";
 import { revokeUserApps } from "../src/apps/revoke";
 import { runAuthorityById } from "../src/authority";
-import { callAskBehind } from "../src/calls/asked";
+import { callAskBehind, otherWork } from "../src/calls/asked";
 import { meetingSpeaker } from "../src/calls/meeting-people";
 import { MEETING_UNPROVEN_JOB } from "../src/calls/meeting-proof";
 import type { ToolContext } from "../src/tools/types";
@@ -837,6 +838,9 @@ test("each stops the work they asked for there, wherever it is", async () => {
   const status = async () =>
     (await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, run.id)))[0]?.status;
   expect(await status()).toBe("queued");
+  // The meeting's other work finds it in her own chat: two at once would drive one browser.
+  const other = { orgId: f.org.id, agentId: lodi, callId: m.card.callId, runId: crypto.randomUUID() };
+  expect(await otherWork(f.db, other)).toBe(run.id);
   // What she asked while it worked waits for its end, and goes too.
   await f.db.update(schema.agentRuns).set({ status: "running" }).where(eq(schema.agentRuns.id, run.id));
   const { messageId } = await m.ask("p2", "And the tables");
@@ -848,6 +852,18 @@ test("each stops the work they asked for there, wherever it is", async () => {
   expect(await code(m.control("p2", "stop_work"))).toBe("ok");
   expect([await status(), await waits()]).toEqual(["canceled", false]);
   expect(await code(m.control("p2", "record"))).toBe("meeting.no_controls");
+});
+
+test("a pace asked for in an outside meeting holds there alone, whoever asked", async () => {
+  const m = await meeting(ANA);
+  await m.prove("p1", f.owner.id);
+  const speaker = `u:meet_${m.card.meetingId}`;
+  const at = { callId: m.card.callId, agentId: lodi, pace: "slower" as const };
+  const [before] = await f.db.select().from(schema.agents).where(eq(schema.agents.id, lodi));
+  expect(await voicePace(deps, { ...at, speaker })).toBe(false);
+  expect(await voicePace(deps, { ...at, speaker: `u:${f.owner.id}` })).toBe(false);
+  const [after] = await f.db.select().from(schema.agents).where(eq(schema.agents.id, lodi));
+  expect(after?.callPace).toBe(before?.callPace);
 });
 
 test("what her work found is said, whoever sent Lodi; a confidential answer only that it is in the app", async () => {

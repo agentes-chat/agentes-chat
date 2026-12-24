@@ -10,6 +10,7 @@ import { type AgentRun, type LongWait, longWaitOf } from "../runs";
 import { renewalWhen } from "../usage-pause";
 import { callAskBehind } from "./asked";
 import { CALL_WAIT_JOB } from "./calls";
+import { workChannels } from "./seats";
 import { callScreenOffJob } from "./tools";
 
 const { agentRuns, agentRunSteps, messages, organizationMembers } = schema;
@@ -94,6 +95,7 @@ export async function callWorkWait(
     .where(
       and(
         eq(agentRuns.orgId, call.orgId),
+        inArray(agentRuns.channelId, await workChannels(db, call.id, agentId)),
         eq(agentRuns.agentId, agentId),
         eq(agentRuns.status, "waiting_input"),
         eq(agentRuns.background, false),

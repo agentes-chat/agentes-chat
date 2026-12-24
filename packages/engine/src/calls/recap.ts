@@ -108,7 +108,10 @@ export function callRecapOf(meta: Record<string, unknown> | null | undefined): C
     : null;
 }
 
-/** Who was in the call, by speaker id, with their names; of an outside meeting, its people of the workspace too. */
+/**
+ * Who was in the call, by speaker id, with their names: an agent called again, that didn't come back, spoke all the same.
+ * Of an outside meeting, its people of the workspace too.
+ */
 async function rosterOf(db: Database, call: Pick<typeof calls.$inferSelect, "id" | "orgId">) {
   const callId = call.id;
   const rows = await db
@@ -123,7 +126,12 @@ async function rosterOf(db: Database, call: Pick<typeof calls.$inferSelect, "id"
     .from(callParticipants)
     .leftJoin(users, eq(users.id, callParticipants.userId))
     .leftJoin(agents, eq(agents.id, callParticipants.agentId))
-    .where(and(eq(callParticipants.callId, callId), sql`${callParticipants.joinedAt} is not null`))
+    .where(
+      and(
+        eq(callParticipants.callId, callId),
+        sql`(${callParticipants.joinedAt} is not null or exists (select 1 from ${callUtterances} where ${callUtterances.callId} = ${callParticipants.callId} and ${callUtterances.agentId} = ${callParticipants.agentId}))`,
+      ),
+    )
     .orderBy(asc(callParticipants.joinedAt));
   const seated = rows.map((r) => {
     const kind = r.kind;

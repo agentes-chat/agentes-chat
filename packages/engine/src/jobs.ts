@@ -26,7 +26,9 @@ import { type BrakeReport, brakeWakes, callableAgents, LATER_JOB, notCallableWhy
 import { HANDOFF_REMIND_JOB, remindBrowserHandoff } from "./browser/handoff";
 import { typingLogFor } from "./burst";
 import { sayRunAnswer } from "./calls/bridge";
+import { runCalendarJoins } from "./calls/calendar-joins";
 import {
+  CALENDAR_JOINS_JOB,
   CALL_AI_JOB,
   CALL_RECAP_JOB,
   CALL_RING_TIMEOUT_JOB,
@@ -1152,6 +1154,10 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       const [id, userId] = [String(job.payload.meetingId), String(job.payload.userId)];
       await endProven(deps.calls, id, userId);
       void watchAccounts(deps.calls, { id, orgId: job.orgId });
+    },
+    [CALENDAR_JOINS_JOB]: async (job) => {
+      const { callId } = job.payload;
+      if (deps.calls) await runCalendarJoins(deps.calls, typeof callId === "string" ? callId : undefined);
     },
     [CLI_RELEASES_JOB]: async () => {
       if (deps.cliReleases) await checkCliReleases({ db: deps.db, pubsub: deps.pubsub, ...deps.cliReleases });

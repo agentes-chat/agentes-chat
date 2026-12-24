@@ -19,7 +19,6 @@ import { type ArtifactDeps, fileForModel, getArtifact, isLiveArtifactKind, publi
 import { UUID } from "../authority";
 import { openHandoffOn, showsDesktop } from "../browser/handoff";
 import { readableChannelIds, requireChannelAccess } from "../channels";
-import { confidentialThreadSql } from "../confidential";
 import { openSecret, safeEqual, sealSecret } from "../crypto";
 import { requireDesktopAccess } from "../desktop";
 import { ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationError } from "../errors";
@@ -31,7 +30,6 @@ import { can, getMembership } from "../organizations";
 import { personLocale } from "../requester";
 import { rightHandId, seesSharedSeat } from "../right-hand";
 import { viewerSeat } from "../right-hand-seats";
-import { ACTIVE_RUN_STATUSES } from "../run-inbox";
 import { tellSurfaceMeeting } from "../surfaces/deliveries";
 import { type CallsEngine, callVocabulary, HEARING_NAMES, stopCallWork } from "./bridge";
 import {
@@ -50,9 +48,10 @@ import {
   voiceConfig,
 } from "./calls";
 import { type MemberSpeaker, memberThere, workPlace } from "./meeting-people";
+import { startedRuns } from "./seats";
 import { somethingToShow } from "./tools";
 
-const { agentRuns, agents, calls, callMeetings, callParticipants, channels, messages } = schema;
+const { agents, calls, callMeetings, callParticipants, channels, messages } = schema;
 
 export type MeetingRow = typeof callMeetings.$inferSelect;
 type CallRow = typeof calls.$inferSelect;
@@ -149,7 +148,10 @@ export const meetingCard = (m: MeetingRow): CallMeetingCard => ({
 });
 
 /** Where Lodi can join a meeting from this workspace now: nowhere while the server or its voice service offers none. */
-export async function meetingPlatforms(deps: CallsEngine, orgId: string): Promise<MeetingPlatform[]> {
+export async function meetingPlatforms(
+  deps: Pick<CallsEngine, "db" | "voice" | "now" | "meetings">,
+  orgId: string,
+): Promise<MeetingPlatform[]> {
   if (!deps.meetings) return [];
   // The service's word first, kept in memory: every run lists its tools, and most servers offer none of this.
   const offered = (await voiceConfig(deps)).meetings?.guest ?? [];
@@ -740,8 +742,6 @@ export async function meetingAgent(deps: Pick<CallsEngine, "db" | "now">, token:
   return agent;
 }
 
-const STARTED = ACTIVE_RUN_STATUSES.filter((s) => s !== "queued");
-
 /**
  * The meeting's look at the screen it is shown, watch only and only while it is shown, as the person who allowed it:
  * their right to watch it still decides. `busy`: nobody outside sees it now, since the agent is on work in a conversation
@@ -759,14 +759,7 @@ export async function meetingAgentViewer(deps: Pick<CallsEngine, "db" | "now">, 
   const { orgId } = meeting;
   const shared = await seesSharedSeat(db, orgId, at ?? call.channelId, by, agentId);
   await requireDesktopAccess(db, by, orgId, agentId, shared);
-  // One that waits left its half-done work on the screen.
-  const working = await db
-    .selectDistinct({
-      channelId: agentRuns.channelId,
-      confidential: confidentialThreadSql(sql`${agentRuns.orgId}`, sql`${agentRuns.threadRootId}`).mapWith(Boolean),
-    })
-    .from(agentRuns)
-    .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.agentId, agentId), inArray(agentRuns.status, STARTED)));
+  const working = await startedRuns(db, orgId, agentId);
   const readable = await readableChannelIds(
     db,
     orgId,
@@ -843,7 +836,7 @@ export async function sweepMeetings(deps: CallsEngine): Promise<number> {
       meeting: callMeetings,
       call: calls,
       agentGone: sql<boolean>`exists (select 1 from call_participants p where p.call_id = ${calls.id}
-        and p.agent_id = ${callMeetings.agentId} and p.state = 'left')`,
+        and p.agent_id = ${callMeetings.agentId} and p.state in ('left', 'missed'))`,
       bringerGone: sql<boolean>`not exists (select 1 from organization_members m where m.org_id = ${calls.orgId}
         and m.user_id = ${callMeetings.byUserId})`,
     })
