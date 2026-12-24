@@ -278,7 +278,9 @@ class Session {
     publish();
     return (state: Activity["state"], named?: string) => {
       activity.state = state;
-      activity.target = (named ?? activity.target)?.slice(0, 80);
+      // A control's name at a glance. What one agent tells another is read whole.
+      const name = named ?? activity.target;
+      activity.target = action === "say" ? name : name?.slice(0, 80);
       publish();
     };
   }
