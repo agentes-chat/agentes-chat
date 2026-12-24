@@ -108,6 +108,13 @@ try {
   show("found by what it shows", shown);
   assert(!shown.isError, shown.content);
   assert.equal((await studio()).caption, "A pousada fica a dez minutos daqui.");
+  // A button that is drawn only under the pointer, in a panel that a colleague turned after this one read it.
+  assert(captions.content.includes('button "Adicionar vinheta.mp3"'), captions.content);
+  await ask(2, "click Efeitos");
+  const jingle = await ask(3, "click Adicionar vinheta.mp3");
+  show("under the pointer", jingle);
+  assert(!jingle.isError, jingle.content);
+  assert.equal((await item("vinheta.mp3"))?.from, 17);
 
   // What comes after a colleague's work is written at once and done in its order: the colour, the cut, then the title.
   await page.reload();

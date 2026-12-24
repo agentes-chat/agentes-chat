@@ -1313,10 +1313,7 @@ function marks(
   if (lost && untried(state, seat, step, lost) && harmless(page, lost)) return first(state, seat, page, step, lost);
   const [passage, ...others] = passages(page, on, to);
   if (!passage) {
-    // It read them in a panel or a tab that somebody else has turned since.
-    const brings = stage
-      .showed(actor, (el) => !!pieceOf(page, el).place)
-      .find((el) => page.usable(el) && untried(state, seat, step, el) && harmless(page, el));
+    const brings = shownBy(state, seat, page, step);
     if (brings) return first(state, seat, page, step, brings);
     return missing(`No text of the page goes from ${say(on)} to ${say(to)}.`);
   }
@@ -1772,6 +1769,11 @@ function untried({ stage }: PageState, { actor }: Seat, { tried }: Step, el: HTM
   const at = tried.get(el);
   return at === undefined || stage.lostSince(actor, el, at);
 }
+/** What shows again the panel or the tab that this agent read something in, once somebody else has turned it. */
+const shownBy = (state: PageState, seat: Seat, page: Look, step: Step) =>
+  state.stage
+    .showed(seat.actor, (el) => !!pieceOf(page, el).place)
+    .find((el) => page.usable(el) && untried(state, seat, step, el) && harmless(page, el));
 /** Another control before the step's own: what brings back this agent's place, or what holds the control. */
 function first(state: PageState, seat: Seat, page: Look, step: Step, el: HTMLElement): Aim | PageResult {
   const { stage } = state;
@@ -2000,7 +2002,9 @@ function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string
   // place from the others.
   const own = stage.held(actor)?.el;
   const back = may(opens) ?? (!step.tried.size || (own && step.tried.has(own)) ? may(own) : undefined);
-  if (back) return first(state, seat, page, step, back);
+  const read = [...seat.refs.values()].some((entry) => plain(entry.label) === plain(label));
+  const brings = back ?? (read ? shownBy(state, seat, page, step) : undefined);
+  if (brings) return first(state, seat, page, step, brings);
   if (state.known && waited > DRAWS_MS) {
     const names = new Map(page.all().map((el) => [controlKey(page.kind(el), page.label(el)), el]));
     const way = wayTo(state.known, new Set(names.keys()), label);

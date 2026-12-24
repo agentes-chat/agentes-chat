@@ -92,6 +92,12 @@
   #speech [data-marked] {
     background: #3f5b8c;
   }
+  #library .file button {
+    opacity: 0;
+  }
+  #library .file:hover button {
+    opacity: 1;
+  }
   [role="menu"] {
     position: absolute;
     top: 30px;
@@ -102,7 +108,14 @@
 </style>
 <main>
   <div id="screen"></div>
-  <aside id="panel"></aside>
+  <aside>
+    <div id="library">
+      <button role="tab" aria-selected="true">Arquivos</button>
+      <button role="tab" aria-selected="false">Efeitos</button>
+      <p></p>
+    </div>
+    <div id="panel"></div>
+  </aside>
 </main>
 <nav>
   <label>Cursor <input id="time" value="0" size="5" /></label>
@@ -268,6 +281,20 @@
     words.splice(from, to - from + 1);
     marked = undefined;
     speak();
+  };
+  // What can be done to a file is drawn while the pointer is over it.
+  const shelf = document.querySelector("#library p");
+  const files = '<span class="file">vinheta.mp3 <button aria-label="Adicionar vinheta.mp3">+</button></span>';
+  shelf.innerHTML = files;
+  for (const tab of document.querySelectorAll("#library [role=tab]"))
+    tab.onclick = () => {
+      for (const one of document.querySelectorAll("#library [role=tab]")) one.ariaSelected = String(one === tab);
+      shelf.innerHTML = tab.textContent === "Arquivos" ? files : "<button>Vinheta escura</button>";
+    };
+  shelf.onclick = (e) => {
+    if (!e.target.ariaLabel) return;
+    items.push({ name: "vinheta.mp3", track: "sounds", from: 17, to: 19, fields: {} });
+    draw();
   };
   $("effects").ondragstart = (e) => e.dataTransfer.setData("text/plain", "Dissolver");
   const shut = () => {
