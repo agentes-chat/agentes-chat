@@ -434,7 +434,10 @@ describe("the router's emoji is one of a few, and the agent the person talks wit
     await drainOutbox(f.db, handlersOf());
     expect(await runsOn(thanks.id)).toEqual([]);
     expect(await reactionsOn(thanks.id)).toHaveLength(1);
-    await f.db.update(schema.messages).set({ createdAt: minutesAgo(7) }).where(eq(schema.messages.id, thanks.id));
+    await f.db
+      .update(schema.messages)
+      .set({ createdAt: minutesAgo(7) })
+      .where(eq(schema.messages.id, thanks.id));
 
     await said(f.owner.id, "write the next one too", minutesAgo(0.5));
     await answered(f.agent.id, `The draft is ready. ${"It covers the release. ".repeat(40)}${offer}`, minutesAgo(0.2));
