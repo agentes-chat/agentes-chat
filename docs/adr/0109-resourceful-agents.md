@@ -104,3 +104,7 @@ open over four runs before point 5 (404 on guessed addresses, 403), 1 of 16 over
 time saves what slow pages cost and little else: Claude Code starts each call as the model writes it, about 0.4 s
 apart, so quick pages end before the next one starts, and one to three were open at once. Codex reads pages mostly
 through its own search and rarely calls ours.
+
+With `urls` (point 3), on the same day and one run each: Claude Code read ten given pages in two calls of five and
+Codex and OpenCode asked for theirs together too, so what opens at once no longer hangs on the AI. OpenCode has no
+search of its own: with no search service set, it looked for one for over three minutes.
