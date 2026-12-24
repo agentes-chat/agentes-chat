@@ -1,4 +1,4 @@
-import { keys, useApi } from "@agenteschat/client";
+import { keys, type MeetingPlatform, useApi } from "@agenteschat/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { useRealtime } from "@/providers/realtime";
@@ -58,6 +58,21 @@ export function useLiveCalls(enabled: boolean) {
     retry: false,
     meta: { quiet: true },
   });
+}
+
+/** The outside meetings Lodi can be sent to from here; none where the server has no calls. */
+export function useMeetingWays(enabled = true): readonly MeetingPlatform[] {
+  const api = useApi();
+  const orgId = useOrgId();
+  const q = useQuery({
+    queryKey: callKeys.meetingWays(orgId),
+    queryFn: () => api.calls.meetingWays(orgId),
+    enabled,
+    staleTime: 60_000,
+    retry: false,
+    meta: { quiet: true },
+  });
+  return q.data?.guest ?? [];
 }
 
 const NO_PRESENCE: ReadonlyMap<string, CallPresence> = new Map();

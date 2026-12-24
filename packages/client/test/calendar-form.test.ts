@@ -162,6 +162,33 @@ describe("event form", () => {
     expect(canEditEvent({ permissions: ["post"] }, owner, guest.id)).toBe(false);
   });
 
+  test("a call is sent only where one is chosen or taken off: an older server gets nothing it doesn't know", () => {
+    const plain = eventFields(draft, zone);
+    expect(saveEvent({ ...plain, title: "Launch review" }, null, owner.id).input).not.toHaveProperty("call");
+    const chosen = saveEvent({ ...plain, title: "Launch review", callIn: "launch" }, null, owner.id);
+    expect(chosen.input).toMatchObject({ channelId: "launch", call: true });
+
+    // A channel an event is only linked to isn't a call, and an edit leaves it as it is.
+    const linked = { ...daily, channelId: "launch" };
+    expect(eventFields(linked, zone).callIn).toBeNull();
+    expect(saveEvent({ ...eventFields(linked, zone), title: "Sync" }, linked, owner.id).patch).toEqual({
+      title: "Sync",
+    });
+
+    const held = { ...linked, call: true };
+    expect(eventFields(held, zone).callIn).toBe("launch");
+    expect(saveEvent(eventFields(held, zone), held, owner.id).patch).toEqual({});
+    const moved = { ...eventFields(held, zone), callIn: "daily" };
+    expect(saveEvent(moved, held, owner.id).patch).toEqual({ channelId: "daily", call: true });
+    expect(saveEvent({ ...eventFields(held, zone), callIn: null }, held, owner.id).patch).toEqual({
+      channelId: null,
+      call: false,
+    });
+    // In a channel its editor may not see: kept as it is.
+    const hidden = { ...held, channelId: null };
+    expect(saveEvent(eventFields(hidden, zone), hidden, owner.id).patch).toEqual({});
+  });
+
   test("who made an event is asked nothing; who else is on it answers", () => {
     const event = {
       createdBy: owner,
