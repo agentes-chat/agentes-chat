@@ -29,6 +29,7 @@ export * from "./api/missions";
 export * from "./api/outbox";
 export * from "./api/phone-setup";
 export * from "./api/queries";
+export * from "./api/read-ahead";
 export * from "./api/snapshot";
 export * from "./api/types";
 export type { DiskFile } from "./api/upload";
@@ -270,6 +271,7 @@ export {
   useSaveCodeFile,
 } from "./code";
 export * from "./code/coding";
+export * from "./code/session";
 export {
   applyDashboardEvent,
   type BarsWidgetSpec,
