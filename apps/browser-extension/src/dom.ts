@@ -290,7 +290,9 @@ export function look(closed = false) {
     const on = ["aria-checked", "aria-selected", "aria-pressed", "aria-expanded"].find(
       (a) => el.getAttribute(a) === "true",
     );
-    return on ? ` ${on.slice(5)}` : "";
+    // Of a menu's button nothing is said: what is in it isn't a part of the page.
+    const folded = el.getAttribute("aria-expanded") === "false" && !el.hasAttribute("aria-haspopup");
+    return on ? ` ${on.slice(5)}` : folded ? " collapsed" : "";
   }
 
   const kind = (el: HTMLElement) =>
