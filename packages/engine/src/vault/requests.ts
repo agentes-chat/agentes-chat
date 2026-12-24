@@ -165,6 +165,10 @@ async function offersOf(db: Database, row: SecretRequestRow) {
   return offers;
 }
 
+/** A key under another name than the one asked shows its own beside its title: it may be the other half of a pair. */
+const savedTitle = ({ kind, title, keyName }: ItemRow, asked: string) =>
+  kind === "key" && keyName && keyName !== asked && keyName !== title ? `${title} (${keyName})` : title;
+
 /** What the person asked already keeps in the Vault that answers the request, for them to share in one press. */
 export async function savedForSecretRequest(
   db: Database,
@@ -177,7 +181,7 @@ export async function savedForSecretRequest(
   return (await offersOf(db, row)).flatMap(({ index, offered }) =>
     offered.map(({ item }) => ({
       id: item.id,
-      title: item.title,
+      title: savedTitle(item, (index === null ? undefined : row.items?.[index]?.name) ?? row.name),
       username: item.username,
       ...(index === null ? {} : { index }),
     })),
