@@ -1,13 +1,18 @@
-import { type BrowserCommand, type BrowserRisk, PAGE_KEYS } from "@agenteschat/adapters/browser-device";
+import {
+  type BrowserAction,
+  type BrowserCommand,
+  type BrowserRisk,
+  PAGE_KEYS,
+} from "@agenteschat/adapters/browser-device";
 
-import { pageCursor } from "./cursor";
+import { type Gesture, pageCursor } from "./cursor";
 import {
   CONTROLS,
   clean,
   defaultSubmitter,
   dialogFor,
-  editor,
   fill,
+  fits,
   formFor,
   type Look,
   linkFor,
@@ -17,46 +22,55 @@ import {
   roots,
   SECRET,
   samePage,
+  takes,
   trigger,
-  typed,
 } from "./dom";
+import { choose, keyed, press, pressEscape, slide } from "./events";
 import { drawFace } from "./face";
 import { type Listed, listed } from "./listing";
 import { controlRisk } from "./risk";
-import { controlKey, controlOf, counted, type Learned, mapLines, ofInterface, type SiteMap } from "./site-map";
+import { controlKey, controlOf, counted, type Learned, mapLines, ofInterface, type SiteMap, wayTo } from "./site-map";
+import { type Actor, type Control, familyOf, newActor, type Piece, type Shown, Stage } from "./stage";
 
 type OnControl = Extract<BrowserCommand, { ref: string }>;
 type Reviewed = { risk?: BrowserRisk; link?: string };
+/**
+ * One action on one control. It acts at once, unless the page shows a critical consequence or a way out of the site and
+ * nobody `reviewed` that: then it answers `needs` and keeps the control for the go-ahead that may come (`held`).
+ */
+type Act = {
+  kind: "do";
+  command: OnControl;
+  on?: string;
+  among?: string;
+  /** The same each time this one step is tried, and what `held` names later. */
+  step: string;
+  /** What the plan's next step names. */
+  after?: string;
+  /** Steps that wait behind it, and for how long the next one may take to come. 0: it was the last. */
+  behind?: number;
+  rest?: number;
+  /** Only look. */
+  dry?: boolean;
+  held?: string;
+  reviewed?: Reviewed;
+};
 export type PageTask = {
   origin: string;
   handle: string;
 } & (
   | { kind: "show"; name: string; takeOver: string; face: number[]; color: string; from: number }
-  /** `tidy`: closes the menu somebody else left open over the page. */
-  | { kind: "hide" | "check" | "dismiss" | "snap" | "tidy" | "controls" }
+  | { kind: "hide" | "check" | "dismiss" | "snap" }
+  /** The list of those this can be done to. */
+  | { kind: "controls"; action: BrowserAction }
   /** `idle`: once the page has nothing more to do. */
   | { kind: "pulse"; idle?: boolean }
   /** The page in at most `room` characters: whole, or what changed since this agent last saw it. */
   | { kind: "read"; room: number; changes?: boolean; known?: SiteMap }
   | { kind: "has"; words: string }
+  | { kind: "say"; words: string }
   | { kind: "scroll"; pixels: number }
-  /**
-   * One action on one control. It acts at once, unless the page shows a critical consequence or a way out of the site
-   * and nobody `reviewed` that: then it answers `needs` and keeps the control under `hold`, for the go-ahead that may
-   * come (`held`). `dry`: only look.
-   */
-  | {
-      kind: "do";
-      command: OnControl;
-      on?: string;
-      among?: string;
-      /** What the plan's next step names. */
-      then?: string;
-      dry?: boolean;
-      hold?: string;
-      held?: string;
-      reviewed?: Reviewed;
-    }
+  | Act
 );
 export type PageResult =
   | {
@@ -64,10 +78,10 @@ export type PageResult =
       text: string;
       /** Nothing was done yet: where it leads and what it risks. */
       needs?: Reviewed & { ref: string };
-      /** No control has that name now. */
+      /** Not there now. `text` says what to answer when it doesn't come. */
       missing?: boolean;
-      /** A list of the page's own was opened: the option is still to be clicked. */
-      list?: boolean;
+      /** Another agent is in the middle of its steps there, or the page is still answering the last one. */
+      waiting?: boolean;
       /** The first number free for a new ref. */
       next?: number;
       /** What clicks on this page turned out to open, since this was last told. */
@@ -81,45 +95,47 @@ export type PageResult =
 
 type Entry = {
   element: HTMLElement;
+  kind: string;
   label: string;
   fingerprint: string;
   submitter?: HTMLElement;
   review?: string;
-  /** What was open or selected for it to show: a menu's button, a panel's tab, an item of a list. */
-  openers?: Entry[];
 };
+type Found = { ref: string; entry: Entry };
 type Seen = { href: string; controls: Map<string, string>; text: string[] };
+/** The step an agent is at, for as long as it takes. */
+type Step = {
+  id: string;
+  from: number;
+  /** What was clicked to get to its control, and when: what another agent turned off, or what holds it. */
+  tried: Map<HTMLElement, number>;
+  found?: Found;
+  /** The list it opened to choose in, by its name. */
+  list?: string;
+  /** It closed a menu that covered the page. */
+  uncovered?: boolean;
+};
 /** One agent on this page: its own cursor, handles and memory of what it saw. */
 type Seat = {
   name: string;
   cursor: ReturnType<typeof pageCursor>;
   face: HTMLCanvasElement;
+  /** Its place among the others (`stage.ts`). */
+  actor: Actor<HTMLElement>;
   refs: Map<string, Entry>;
-  /** The same openers, by the name of what they showed. */
-  inside: Map<string, Entry[]>;
-  /** The switches it clicked since it was last shown the page. */
-  turned: Entry[];
-  /** What else came on with its last click, as an item it added that comes selected. */
-  lit: HTMLElement[];
-  /** What it left on: another agent's click may turn it off, and this one goes on as if it hadn't. */
-  on: Set<HTMLElement>;
-  /** What was turned on again for the step it is at. */
-  again?: { step: string; done: Set<Entry>; at: number };
   ids: WeakMap<HTMLElement, string>;
   next: number;
   seen?: Seen;
   /** What each field held as it was last shown, until this agent does something itself. */
   saw: Map<string, string>;
-  /** What each field held in the last list, whoever did something since. */
-  listed: Map<string, string>;
-  /** What it clicked last, and its name. */
-  clicked?: string;
-  target?: HTMLElement;
+  /** What it used last, and when. */
+  last?: { el: HTMLElement; name: string; at: number };
   /** The openers of the site's map it was told about. */
   told: Set<string>;
   /** What this agent was shown open. */
   open: WeakSet<HTMLElement>;
-  held?: { id: string; ref: string; entry: Entry };
+  held?: Found & { id: string };
+  step?: Step;
 };
 type PageState = {
   chip: HTMLElement;
@@ -127,28 +143,36 @@ type PageState = {
   faces: HTMLElement;
   names: HTMLElement;
   seats: Map<string, Seat>;
+  /** How often anything on the page changed, and how often something that says what a control is or holds. */
   changes: number;
+  moves: number;
+  stage: Stage<HTMLElement>;
   /** Whose click was the last on a control. */
   clicks: WeakMap<HTMLElement, Seat>;
-  /** Whose click that was and what was on before it, until its effect was looked at. */
-  last?: { seat: Seat; before: Set<HTMLElement> };
-  /** Whose click was the last of all. */
-  by?: Seat;
-  /** The last control clicked, with what was on the page before it. */
-  opening?: { seat: Seat; by: string; before: Set<string> };
+  /** The last click the page may answer, with the menus and the controls there were before it. */
+  clicked?: { opener: Entry; at: number; layers: Set<HTMLElement>; names: Set<string> };
+  /** What showed each control that wasn't there, by the control's name. */
+  inside: Map<string, Entry>;
+  /** How to know a control that was clicked, or that was on, after the page drew it again. */
+  entries: WeakMap<HTMLElement, Entry>;
+  known?: SiteMap;
   learned: Learned[];
-  /** Who turned something on again and is about to use it: the others wait for that one action. */
-  taken?: { seat: Seat; until: number };
+  /** Who moved the page last: with others at work the window doesn't jump from one to the other. */
+  scrolled?: { seat: Seat; at: number };
   dispose: () => void;
 };
 const world = globalThis as typeof globalThis & { agentesTab?: PageState };
-const success = (text: string, more: object = {}): PageResult => ({ ok: true, text, ...more });
+type Good = Extract<PageResult, { ok: true }>;
+const success = (text: string, more: Partial<Good> = {}): Good => ({ ok: true, text, ...more });
 const reject = (text: string): PageResult => ({ ok: false, text });
+const waiting = () => success("", { waiting: true });
+const missing = (text: string) => success(text, { missing: true });
 const stale = () => reject("The tab or control changed. Read the page again.");
 const replaced = () =>
   reject(
     "That control isn't there any more. If a menu or a panel held it, open that and name the control with on, in the same call.",
   );
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** The page's address for what is on it. A hash that isn't a route is only where it keeps its state or its place. */
 const here = () => samePage(location.href);
@@ -156,6 +180,22 @@ const here = () => samePage(location.href);
 const busy = () =>
   document.querySelectorAll('[aria-busy="true"],[role="progressbar"]:not([aria-valuenow])').length +
   (document.readyState === "loading" ? 1 : 0);
+
+const STATES = ["aria-expanded", "aria-pressed", "aria-selected", "aria-checked"];
+const isOn = (el: HTMLElement) =>
+  STATES.some((a) => el.getAttribute(a) === "true") ||
+  !["false", null].includes(el.getAttribute("aria-current")) ||
+  (el instanceof HTMLInputElement && el.type === "radio" && el.checked);
+const expanded = (el: HTMLElement) => el.getAttribute("aria-expanded") === "true";
+const written = (el: HTMLElement) => el.matches("input,textarea,select") || el.isContentEditable;
+const plain = (name: string) => clean(name).toLowerCase();
+const say = (name: string) => `“${name.slice(0, 80)}”`;
+
+/** What says what a control is or holds. A page that plays changes its styles and texts all the time. */
+const TELLING = [
+  ...[...STATES, "aria-current", "aria-hidden", "aria-disabled", "aria-label", "aria-valuenow"],
+  ...["data-state", "disabled", "hidden", "value", "checked", "open", "inert"],
+];
 
 /** The one button in the corner of the page, for however many agents are on it. */
 function sharedPage(takeOver: string): PageState {
@@ -176,10 +216,17 @@ function sharedPage(takeOver: string): PageState {
   button.append(faces, names, take);
   shadow.append(button);
   const observer = new MutationObserver(() => state.changes++);
+  const moved = () => state.moves++;
+  const telling = new MutationObserver((records) => {
+    const drawn = (nodes: NodeList) => Array.from(nodes).some((node) => node instanceof Element);
+    if (records.some((r) => r.type === "attributes" || drawn(r.addedNodes) || drawn(r.removedNodes))) moved();
+  });
   const dispose = () => {
     if (world.agentesTab === state) delete world.agentesTab;
     window.removeEventListener("pagehide", dispose);
+    for (const event of ["input", "change"]) document.removeEventListener(event, moved, true);
     observer.disconnect();
+    telling.disconnect();
     for (const seat of state.seats.values()) seat.cursor.remove();
     chip.remove();
   };
@@ -190,7 +237,20 @@ function sharedPage(takeOver: string): PageState {
     names,
     seats: new Map(),
     changes: 0,
+    moves: 0,
+    stage: new Stage<HTMLElement>({
+      isOn,
+      shows: (el) => el.isConnected && rendered(el),
+      contains: (outer, inner) => outer.contains(inner),
+      parent: (el) => el.parentElement,
+      now: (el) => {
+        const entry = el.isConnected ? undefined : state.entries.get(el);
+        return entry ? drawnAgain(look(), entry) : el.isConnected ? el : undefined;
+      },
+    }),
     clicks: new WeakMap(),
+    inside: new Map(),
+    entries: new WeakMap(),
     learned: [],
     dispose,
   };
@@ -202,6 +262,8 @@ function sharedPage(takeOver: string): PageState {
   });
   document.documentElement.append(chip);
   observer.observe(document, { childList: true, subtree: true, attributes: true, characterData: true });
+  telling.observe(document, { childList: true, subtree: true, attributeFilter: TELLING });
+  for (const event of ["input", "change"]) document.addEventListener(event, moved, true);
   // A document restored from the back/forward cache must not retain its previous indicator or controls.
   window.addEventListener("pagehide", dispose, { once: true });
   world.agentesTab = state;
@@ -217,50 +279,23 @@ function drawChip({ seats, faces, names }: PageState) {
 
 /**
  * Runs only in the top frame’s isolated world. There is no page-to-worker bridge or script from the agent.
- * References point to actual nodes in this document, never a CSS selector. Each task runs whole before the next one,
- * so agents that share the page never see each other's half-done action.
+ * References point to actual nodes in this document, never a CSS selector. What an action checks and what it does are
+ * one uninterrupted piece, so agents that share the page never see each other's half-done one.
  */
-export function onPage(task: PageTask): PageResult {
-  const result = answer(task);
+export async function onPage(task: PageTask): Promise<PageResult> {
+  const result = await answer(task);
   const learned = world.agentesTab?.learned.splice(0);
   return result.ok && learned?.length ? { ...result, learned } : result;
 }
-function answer(task: PageTask): PageResult {
+async function answer(task: PageTask): Promise<PageResult> {
   if (window !== window.top || location.origin !== task.origin || !/^https?:$/.test(location.protocol)) return stale();
-  if (task.kind === "show") {
-    const old = world.agentesTab;
-    if (old && !old.chip.isConnected) old.dispose();
-    const state = world.agentesTab ?? sharedPage(task.takeOver);
-    const title = success(document.title.slice(0, 160));
-    // The page moved without a new document: what the agent knows of it stays.
-    if (state.seats.has(task.handle)) return title;
-    const face = drawFace(task.face, 24);
-    const name = task.name.slice(0, 32);
-    const cursor = pageCursor(state.shadow, name, face, task.color, state.seats.size);
-    state.seats.set(task.handle, {
-      name,
-      cursor,
-      face,
-      refs: new Map(),
-      inside: new Map(),
-      turned: [],
-      lit: [],
-      on: new Set(),
-      ids: new WeakMap(),
-      saw: new Map(),
-      listed: new Map(),
-      open: new WeakSet(),
-      told: new Set(),
-      next: task.from,
-    });
-    drawChip(state);
-    return title;
-  }
+  if (task.kind === "show") return sit(task);
   const state = world.agentesTab;
   const seat = state?.seats.get(task.handle);
   if (!state || !seat) return stale();
   if (task.kind === "hide") {
     state.seats.delete(task.handle);
+    state.stage.actors.delete(seat.actor);
     seat.cursor.remove();
     if (state.seats.size) drawChip(state);
     else state.dispose();
@@ -272,64 +307,185 @@ function answer(task: PageTask): PageResult {
     return success("");
   }
   if (!state.chip.isConnected) return reject("The sharing indicator disappeared. Stop and share again.");
-  if (task.kind === "check") return success(document.title.slice(0, 160));
-  if (task.kind === "pulse") {
-    return success("", { changes: state.changes, busy: busy() });
+  switch (task.kind) {
+    case "check":
+      return success(document.title.slice(0, 160));
+    case "pulse":
+      // Work the page still has to do comes first: a busy one answers a click late.
+      if (task.idle && !document.hidden) await new Promise((resolve) => requestIdleCallback(resolve, { timeout: 200 }));
+      return success("", { changes: state.changes, busy: busy() });
+    case "say":
+      seat.cursor.say(task.words);
+      return success("");
+    case "snap":
+      return snap(state);
+    case "scroll":
+      void seat.cursor.travel(null, task.pixels < 0 ? "up" : "down");
+      window.scrollBy({ top: task.pixels, behavior: "instant" });
+      return success(`Scrolled to ${Math.round(window.scrollY)}.`);
+    case "has":
+      return patiently(state, seat, () => (says(task.words) ? success("") : missing("")));
+    case "controls": {
+      const page = look();
+      const fitting = [...page.controls((el) => fits(task.action, el))].slice(0, LISTED);
+      const all = [...lines(seat, page, fitting)].map(([, line]) => line);
+      return success(all.join("\n").slice(0, 20_000), { next: seat.next });
+    }
+    case "read":
+      return read(state, seat, look(), task);
+    case "do":
+      return act(state, seat, task);
   }
-  if (task.kind === "tidy") {
-    const menu = coveringMenu();
-    if (menu) pressEscape(menu);
-    return success("");
-  }
-  if (task.kind === "snap") {
-    for (const other of state.seats.values()) other.cursor.clear();
-    const page = look();
-    const blocked = roots().some((root) =>
-      Array.from(
-        root.querySelectorAll<HTMLElement>(`${SECRET},iframe,frame,fencedframe,object,embed,input,textarea,select`),
-      ).some((el) => rendered(el) && (!el.matches("input,textarea,select") || page.sensitive(el))),
-    );
-    return blocked ? reject("This page has private or embedded fields. Ask the person to take over.") : success("");
-  }
-  if (task.kind === "scroll") {
-    seat.cursor.point(null, task.pixels < 0 ? "up" : "down");
-    window.scrollBy({ top: task.pixels, behavior: "instant" });
-    return success(`Scrolled to ${Math.round(window.scrollY)}.`);
-  }
+}
+
+function sit(task: Extract<PageTask, { kind: "show" }>): PageResult {
+  const old = world.agentesTab;
+  if (old && !old.chip.isConnected) old.dispose();
+  const state = world.agentesTab ?? sharedPage(task.takeOver);
+  const title = success(document.title.slice(0, 160));
+  // The page moved without a new document: what the agent knows of it stays.
+  if (state.seats.has(task.handle)) return title;
+  const face = drawFace(task.face, 24);
+  const name = task.name.slice(0, 32);
+  const actor = newActor<HTMLElement>();
+  state.stage.actors.add(actor);
+  state.seats.set(task.handle, {
+    name,
+    cursor: pageCursor(state.shadow, name, face, task.color, state.seats.size),
+    face,
+    actor,
+    refs: new Map(),
+    ids: new WeakMap(),
+    saw: new Map(),
+    open: new WeakSet(),
+    told: new Set(),
+    next: task.from,
+  });
+  drawChip(state);
+  return title;
+}
+
+function snap(state: PageState): PageResult {
+  for (const other of state.seats.values()) other.cursor.clear();
   const page = look();
-  if (task.kind === "has") {
-    const words = task.words.normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
-    const there = () =>
-      page.pageText(200_000).normalize("NFKC").replace(/\s+/g, " ").toLowerCase().includes(words) ||
-      [...page.controls()].some((el) => page.label(el).toLowerCase().includes(words));
-    return success("", { missing: !there() });
-  }
-  if (task.kind === "controls") {
-    const all = [...lines(seat, page, [...page.controls()].slice(0, LISTED))].map(([, line]) => line);
-    return success(all.join("\n").slice(0, 20_000), { next: seat.next });
-  }
-  if (task.kind === "read") return read(seat, page, task);
-  return task.kind === "do" ? act(seat, page, task) : stale();
+  const blocked = roots().some((root) =>
+    Array.from(
+      root.querySelectorAll<HTMLElement>(`${SECRET},iframe,frame,fencedframe,object,embed,input,textarea,select`),
+    ).some((el) => rendered(el) && (!el.matches("input,textarea,select") || page.sensitive(el))),
+  );
+  return blocked ? reject("This page has private or embedded fields. Ask the person to take over.") : success("");
 }
 
-const written = (el: HTMLElement) => el.matches("input,textarea,select") || el.isContentEditable;
+function says(text: string) {
+  const page = look();
+  const loose = (s: string) => s.normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
+  const words = loose(text);
+  return (
+    loose(page.pageText(200_000)).includes(words) ||
+    [...page.controls()].some((el) => loose(page.label(el)).includes(words))
+  );
+}
+
+/** How long one visit waits for what isn't there or isn't its turn, before the worker sends the step again. */
+const VISIT_MS = 240;
 /**
- * In a shared tab the page may stand on what somebody else selected since this agent looked: a field that holds other
- * words than it saw is no longer the one it means. Said once, so it can still write there if it does.
+ * Tries again as the page changes. In a tab nobody sees timers are slow: there it tries once, and the worker, whose
+ * own aren't, asks again.
  */
-function movedOn(seat: Seat, page: Look, el: HTMLElement): string | undefined {
-  const key = `${page.kind(el)} ${page.label(el)}`;
-  const [saw, now] = [seat.saw.get(key), page.holds(el)];
-  if (saw === undefined || saw === now || (world.agentesTab?.seats.size ?? 0) < 2) return;
-  seat.saw.clear();
-  const back = seat.clicked ? `Click ${say(seat.clicked)} again, or select what is yours,` : "Select what is yours";
-  return `${say(page.label(el))} holds${now.slice(0, 200) || " nothing"} now, and it held${saw.slice(0, 200) || " nothing"} when you looked: somebody else selected or changed something here. Nothing was written. ${back} and then write, in the same call with alone.`;
+async function patiently(state: PageState, seat: Seat, attempt: () => PageResult | Promise<PageResult>) {
+  const end = performance.now() + (document.hidden ? 0 : VISIT_MS);
+  let result = await attempt();
+  let looked = performance.now();
+  let { changes } = state;
+  while (result.ok && (result.missing || result.waiting) && performance.now() < end) {
+    await pause(result.waiting ? 8 : 24);
+    if (world.agentesTab !== state || ![...state.seats.values()].includes(seat)) return stale();
+    // Styles alone can show a control, which the count of changes doesn't tell.
+    if (!result.waiting && state.changes === changes && performance.now() - looked < 200) continue;
+    looked = performance.now();
+    changes = state.changes;
+    result = await attempt();
+  }
+  return result.ok && (result.missing || result.waiting) ? { ...result, busy: busy(), changes: state.changes } : result;
 }
 
-const STATES = ["aria-expanded", "aria-pressed", "aria-selected"];
-const isOn = (el: HTMLElement) => STATES.some((a) => el.getAttribute(a) === "true");
-const switches = (el: HTMLElement) => STATES.some((a) => el.hasAttribute(a));
-const expanded = (el: HTMLElement) => el.getAttribute("aria-expanded") === "true";
+/** A control as the page's stage knows it. */
+const PLACES = `[role="tab"],[role="option"],[role="treeitem"],[role="row"],[role="gridcell"],[role="menuitemradio"],[aria-selected],[aria-expanded],[aria-current]`;
+function describe(page: Look, el: HTMLElement): Control {
+  const [kind, label] = [page.kind(el), page.label(el)];
+  const series = /(\p{L}+)[\s.:#-]+\d+$/u.exec(label)?.[1];
+  return {
+    family: familyOf(kind, label),
+    // A step of one instrument is like that of another, drawn the same.
+    ...(series ? { shape: `${kind} ${series} # ${el.classList[0] ?? ""}` } : {}),
+    // “Pattern A”, “Page 2”: where one is, though the page only says that it is pressed.
+    place: el.matches(PLACES) || (el.hasAttribute("aria-pressed") && /(^|\s)(\p{Lu}|\d{1,2})$/u.test(label)),
+    name: `${kind} ${label}`,
+    holds: page.holds(el),
+  };
+}
+const pieceOf = (page: Look, el: HTMLElement): Piece<HTMLElement> => ({ el, ...describe(page, el) });
+/** All the controls there are now, and which are on. */
+function shown(page: Look): Shown<HTMLElement> {
+  const controls = new Map<HTMLElement, Control>();
+  for (const el of page.controls()) {
+    controls.set(el, describe(page, el));
+    if (controls.size > LISTED) break;
+  }
+  return { controls, on: new Set([...controls.keys()].filter(isOn)) };
+}
+
+const LAYERS = `[role="menu"],[role="listbox"],[role="dialog"],[role="alertdialog"],dialog[open],[popover]`;
+const layers = () => Array.from(document.querySelectorAll<HTMLElement>(LAYERS)).filter(rendered);
+/** One that keeps everything under it from being used: a list that is always there, or a panel's own menu, doesn't. */
+const coveringMenu = () =>
+  document.querySelector('body > [aria-hidden="true"], body > [inert]')
+    ? layers().find((el) => el.matches('[role="menu"],[role="listbox"]'))
+    : undefined;
+
+/** Once the page answered a click: where that leaves each agent, and what the click opens. */
+function digest(state: PageState, page: Look) {
+  if (!state.stage.pending) return;
+  const after = shown(page);
+  const did = state.stage.settled(after);
+  if (!did || !state.clicked) return;
+  const { layers: before } = state.clicked;
+  const layer = layers().find((el) => !before.has(el) && did.shown.some((control) => el.contains(control)));
+  if (layer) did.by.layer = layer;
+  opened(state, page, did.shown);
+}
+/** An answer that takes longer is somebody else's, or the page's own. */
+const ANSWERS_MS = 2_000;
+/** Controls that weren't there before the last click are what it opens. */
+function opened(state: PageState, page: Look, controls: HTMLElement[]) {
+  const { clicked } = state;
+  if (!clicked || performance.now() - clicked.at > ANSWERS_MS) return;
+  const { opener, names } = clicked;
+  const fresh = new Map(controls.map((el) => [controlKey(page.kind(el), page.label(el)), el]));
+  for (const key of names) fresh.delete(key);
+  if (!fresh.size) return;
+  state.clicked = undefined;
+  for (const el of fresh.values()) state.inside.set(plain(page.label(el)), opener);
+  if (!ofInterface(opener.kind, opener.label)) return;
+  const opens = counted([...fresh.keys()].filter((key) => ofInterface(...controlOf(key))));
+  // Many at once are another page, or data.
+  if (opens.length && opens.length <= 80) state.learned.push({ by: controlKey(opener.kind, opener.label), opens });
+}
+
+function clickOn(state: PageState, seat: Seat, page: Look, el: HTMLElement, count = 1) {
+  const piece = pieceOf(page, el);
+  if (!state.stage.isPlain(piece)) {
+    const [before, opener, now] = [shown(page), entryOf(page, el), performance.now()];
+    const names = new Set([...before.controls.keys()].map((e) => controlKey(page.kind(e), page.label(e))));
+    state.stage.clicks(seat.actor, piece, before, now, state.moves);
+    state.clicked = { opener, names, at: now, layers: new Set(layers()) };
+    state.entries.set(el, opener);
+  }
+  state.clicks.set(el, seat);
+  press(el);
+  // The first of two clicks can redraw the control: there is nothing left to click then.
+  if (count === 2 && el.isConnected) press(el, 2);
+}
 
 function refFor(seat: Seat, page: Look, el: HTMLElement) {
   let ref = seat.ids.get(el);
@@ -337,11 +493,12 @@ function refFor(seat: Seat, page: Look, el: HTMLElement) {
     ref = `e${seat.next++}`;
     seat.ids.set(el, ref);
   }
-  seat.refs.set(ref, { ...entryOf(page, el), openers: seat.refs.get(ref)?.openers });
+  seat.refs.set(ref, entryOf(page, el));
   return ref;
 }
 const entryOf = (page: Look, element: HTMLElement): Entry => ({
   element,
+  kind: page.kind(element),
   label: page.label(element),
   fingerprint: fingerprint(page, element),
   submitter: defaultSubmitter(element),
@@ -359,88 +516,6 @@ function drawnAgain(page: Look, { element, label, fingerprint: print }: Entry): 
     (el) => page.label(el) === label && same(el),
   );
   return alike.length === 1 ? alike[0] : undefined;
-}
-
-const lit = () =>
-  new Set(document.querySelectorAll<HTMLElement>(STATES.map((a) => `[${a}="true"]`).join()) as Iterable<HTMLElement>);
-
-/** What an agent's last click did to what is on: what that turned off is off for it, since nobody else took it away. */
-function settle(state: PageState | undefined, page: Look) {
-  if (!state?.last) return;
-  const { seat, before } = state.last;
-  state.last = undefined;
-  for (const el of seat.on) if (!isOn(el)) seat.on.delete(el);
-  seat.lit = [...lit()].filter((el) => !before.has(el) && !expanded(el) && page.usable(el)).slice(0, 40);
-}
-
-const TAKEN_MS = 600;
-const DRAWS_MS = 200;
-/**
- * Turns on again what showed a control: in a shared tab somebody else's click closes the menu, the panel or the
- * selection this agent goes on with. One at a time and once a step, since the page has to answer in between.
- */
-function reopen(seat: Seat, page: Look, step: string, openers: Entry[] = [], mine = false): boolean {
-  if (seat.again?.step !== step) seat.again = { step, done: new Set(), at: 0 };
-  // What it turned on just now may still be drawing what is looked for.
-  if (Date.now() - seat.again.at < DRAWS_MS) return false;
-  for (const opener of openers) {
-    if (seat.again.done.has(opener) || (mine && !seat.on.has(opener.element))) continue;
-    const toggle = drawnAgain(page, opener);
-    if (!toggle || isOn(toggle) || !page.usable(toggle)) continue;
-    if (riskFor(page, { action: "click", tab: "", ref: "" }, toggle)) continue;
-    seat.again.done.add(opener);
-    seat.again.at = Date.now();
-    if (world.agentesTab) world.agentesTab.taken = { seat, until: Date.now() + TAKEN_MS };
-    clicked(seat, page, toggle);
-    press(toggle);
-    return true;
-  }
-  return false;
-}
-
-/** A menu somebody else left open over the page keeps this agent from everything under it. */
-function uncover(seat: Seat, step: string) {
-  const { by } = world.agentesTab ?? {};
-  if (!by || by === seat || seat.again?.step === step) return;
-  seat.again = { step, done: new Set(), at: 0 };
-  const menu = coveringMenu();
-  if (menu) keyed(menu, "Escape", look());
-}
-function coveringMenu() {
-  const menu = Array.from(document.querySelectorAll<HTMLElement>('[role="menu"],[role="listbox"]')).find(rendered);
-  // One that hides the page: a list that is always there, or a panel's own menu bar, stays as it is.
-  return document.querySelector('body > [aria-hidden="true"], body > [inert]') ? menu : undefined;
-}
-
-function namesOn(page: Look): Set<string> {
-  const names = new Set<string>();
-  for (const el of page.controls()) if (names.add(controlKey(page.kind(el), page.label(el))).size > LISTED) break;
-  return names;
-}
-/** What showed up since this agent's last click is what that click opens. */
-function opened(state: PageState | undefined, seat: Seat, page: Look, now = namesOn(page)) {
-  if (state?.opening?.seat !== seat) return;
-  const { by, before } = state.opening;
-  const fresh = [...now].filter((key) => !before.has(key) && ofInterface(...controlOf(key)));
-  if (!fresh.length) return;
-  state.opening = undefined;
-  // Many at once are another page, or data.
-  const opens = counted(fresh);
-  if (opens.length <= 80) state.learned.push({ by, opens });
-}
-
-function clicked(seat: Seat, page: Look, el: HTMLElement) {
-  const state = world.agentesTab;
-  state?.clicks.set(el, seat);
-  if (state) {
-    const [kind, label] = [page.kind(el), page.label(el)];
-    state.opening = ofInterface(kind, label) ? { seat, by: controlKey(kind, label), before: namesOn(page) } : undefined;
-    state.last = { seat, before: lit() };
-    state.by = seat;
-  }
-  if (!switches(el)) return;
-  seat.on.add(el);
-  seat.turned = [...seat.turned.filter((entry) => entry.element !== el), entryOf(page, el)];
 }
 
 /** Controls read for one list. A row of a grid is many of them and one line. */
@@ -465,59 +540,16 @@ function* lines(seat: Seat, page: Look, controls: HTMLElement[]) {
   for (const same of names.values())
     if (same.length > 1 && same.length <= NAMESAKES)
       for (const [i, words] of wordsBy(page, same).entries()) if (same[i]) by.set(same[i], words);
-  settle(world.agentesTab, page);
-  // What showed up or changed along with what this agent turned on is there because of it. Many at once are data.
-  const on = seat.seen ? seat.turned.filter(({ element }) => isOn(element)) : [];
-  const own = on.length <= 4 ? on : [];
-  const fresh: { el: HTMLElement; label: string }[] = [];
-  /** An item that came selected is what the fields are about when one of them holds its name. */
-  const about = () => {
-    const names = fresh.flatMap(({ el }) => (written(el) && "value" in el ? [clean(String(el.value))] : []));
-    const items = seat.lit.filter((el) => names.some((name) => name.length > 2 && page.label(el).includes(name)));
-    return items.length === 1 ? items : [];
-  };
   function* each(): Generator<Listed> {
     for (const { el, kind, label } of all) {
       if (expanded(el)) seat.open.add(el);
       else seat.open.delete(el);
       const holds = page.holds(el);
-      const key = `${kind} ${label}`;
-      const changed = !seat.ids.has(el) || (written(el) && seat.listed.get(key) !== holds);
-      if (seat.seen && changed && !on.some((o) => o.element === el)) fresh.push({ el, label });
-      if (written(el)) {
-        seat.saw.set(key, holds);
-        seat.listed.set(key, holds);
-      }
+      if (written(el)) seat.saw.set(`${kind} ${label}`, holds);
       yield { ref: () => refFor(seat, page, el), kind, label, holds, by: by.get(el) };
     }
   }
-  const showed = (el: HTMLElement, label: string, by: Entry[]) => {
-    const entry = seat.refs.get(seat.ids.get(el) ?? "");
-    if (entry) entry.openers = by;
-    seat.inside.set(clean(label).toLowerCase(), by);
-  };
-  try {
-    yield* listed(each());
-  } finally {
-    // A list cut short by its room says as much about what it did hold.
-    const items = about();
-    for (const el of items) seat.on.add(el);
-    // What added the item would add another.
-    const kept = items.length ? own.filter((o) => o.element !== seat.target) : own;
-    const openers = [...kept, ...items.map((el) => entryOf(page, el))];
-    if (openers.length) for (const { el, label } of fresh) if (!items.includes(el)) showed(el, label, openers);
-    for (const toggle of document.querySelectorAll<HTMLElement>('[aria-expanded="true"][aria-controls]')) {
-      const box = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
-      if (!box || !page.usable(toggle)) continue;
-      const opener = entryOf(page, toggle);
-      for (const { el, label } of all) {
-        if (el === toggle || !box.contains(el)) continue;
-        // What holds it may itself be in what a selection showed: that comes first.
-        const outer = seat.refs.get(seat.ids.get(el) ?? "")?.openers ?? [];
-        showed(el, label, [...outer.filter((o) => o.element !== toggle), opener]);
-      }
-    }
-  }
+  yield* listed(each());
 }
 
 const PART = { controls: 60, text: 3_000 };
@@ -534,7 +566,7 @@ function readAround(seat: Seat, page: Look, el: HTMLElement, others: HTMLElement
   const own = Array.from(part.querySelectorAll<HTMLElement>(CONTROLS)).filter(page.usable);
   if (!own.includes(el) && page.usable(el)) own.unshift(el);
   const list = [...lines(seat, page, own)].slice(0, PART.controls).map(([, line]) => line);
-  seat.cursor.point(el, "read");
+  void seat.cursor.skim([el]);
   return success(`Around ${say(name)}:\nControls:\n${list.join("\n")}\nText:\n${page.plainText(part, PART.text)}`, {
     next: seat.next,
   });
@@ -543,26 +575,39 @@ function readAround(seat: Seat, page: Look, el: HTMLElement, others: HTMLElement
 /** The one of these it just used, or that is on now. Else the part that holds them all, or each one's when that is most of the page. */
 function readAll(seat: Seat, page: Look, all: HTMLElement[]): PageResult {
   const on = all.filter(isOn);
-  const one = all.find((el) => el === seat.target) ?? (on.length === 1 ? on[0] : undefined);
+  const one = all.find((el) => el === seat.last?.el) ?? (on.length === 1 ? on[0] : undefined);
   const [first, ...others] = one ? [one] : all;
   if (!first) return stale();
   const together = readAround(seat, page, first, others);
-  if (!others.length || !together.ok || together.text.split("\n").length < PART.controls) return together;
+  if (!others.length || together.text.split("\n").length < PART.controls) return together;
   const parts = all.slice(0, 3).map((el) => readAround(seat, page, el));
   return success(parts.map((part) => part.text).join("\n"), { next: seat.next });
 }
 
 /** The first place on the page that says these words. */
 function wording(page: Look, words: string): HTMLElement | undefined {
-  const wanted = clean(words).toLowerCase();
+  const wanted = plain(words);
   if (!wanted) return;
   const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (texts.nextNode()) {
     const { data, parentElement: el } = texts.currentNode as Text;
     // A heading is often drawn in pieces.
-    const said = data.trim() && el && (clean(data).toLowerCase().includes(wanted) ? el : el.parentElement);
-    if (said && page.visible(said) && clean(page.plainText(said, 400)).toLowerCase().includes(wanted)) return said;
+    const said = data.trim() && el && (plain(data).includes(wanted) ? el : el.parentElement);
+    if (said && page.visible(said) && plain(page.plainText(said, 400)).includes(wanted)) return said;
   }
+}
+
+/** Where each of the others is now: what it used last, and what it has selected or open. */
+function whereabouts(state: PageState, seat: Seat): string {
+  const all = [...state.seats.values()].flatMap((other) => {
+    if (other === seat || !other.last || performance.now() - other.last.at > 60_000) return [];
+    const on = [...other.actor.choices.values()].filter(
+      ({ piece, marked, seen }) => marked && !seen && piece.el !== other.last?.el && !state.stage.isPlain(piece),
+    );
+    const places = on.slice(-3).map(({ piece }) => say(state.entries.get(piece.el)?.label ?? piece.family));
+    return [`${other.name} at ${say(other.last.name)}${places.length ? ` with ${places.join(", ")} on` : ""}`];
+  });
+  return all.length ? `Where they are now: ${all.join(". ")}.\n` : "";
 }
 
 const LINES = 250;
@@ -570,26 +615,40 @@ const LINES = 250;
 const KEPT = 2_000;
 /** A control keeps its handle for as long as it is on the page, so an agent goes on with the ones it knows. */
 function read(
+  state: PageState,
   seat: Seat,
   page: Look,
   { room: whole, changes = false, known }: Extract<PageTask, { kind: "read" }>,
 ): PageResult {
-  if (!changes) seat.cursor.point(null, "read");
+  const { stage } = state;
+  digest(state, page);
+  const now = shown(page);
+  const all = [...now.controls.keys()];
+  opened(state, page, all);
+  stage.shows(seat.actor, now);
+  // Its steps are over: nobody waits for it now.
+  if (changes) stage.goesOn(seat.actor, performance.now(), 0);
+  for (const el of now.on) if (!state.entries.has(el)) state.entries.set(el, entryOf(page, el));
+  for (const toggle of all) {
+    const box = expanded(toggle) && document.getElementById(toggle.getAttribute("aria-controls") ?? "");
+    const opener = box ? entryOf(page, toggle) : undefined;
+    if (box && opener)
+      for (const el of all) if (el !== toggle && box.contains(el)) state.inside.set(plain(page.label(el)), opener);
+  }
+  state.known = known ?? state.known;
   // What it was told of before stays good, listed again or not: a long page's controls don't all fit.
   if (seat.refs.size > KEPT)
     for (const [ref, { element }] of seat.refs) if (!element.isConnected) seat.refs.delete(ref);
   const controls = new Map<string, string>();
   let used = 0;
-  const all: HTMLElement[] = [];
-  for (const el of page.controls()) if (all.push(el) > LISTED) break;
   let more = all.length > LISTED;
   const names = new Set(all.map((el) => controlKey(page.kind(el), page.label(el))));
-  opened(world.agentesTab, seat, page, names);
   const inside = known ? mapLines(known, names, seat.told) : [];
   const map = inside.length
-    ? `\nWhat opens what here, from earlier work on this site (not on the page now; name it with on, in the same call and right after the step that opens it):\n${inside.join("\n")}`
+    ? `\nWhat opens what here, from earlier work on this site (not on the page now: name it, and what opens it is opened first):\n${inside.join("\n")}`
     : "";
-  const room = whole - map.length;
+  const where = whereabouts(state, seat);
+  const room = whole - map.length - where.length;
   for (const [key, line] of lines(seat, page, all)) {
     if (controls.size >= LINES || used > room * 0.6) {
       more = true;
@@ -601,22 +660,22 @@ function read(
   const text = page.pageText(Math.max(500, room - used - 300), false).split("\n");
   const before = seat.seen;
   seat.seen = { href: here(), controls, text };
-  seat.turned = [];
-  seat.lit = [];
   const next = seat.next;
-  const place = `${location.origin} | ${clean(document.title)}`;
+  const place = `${where}${location.origin} | ${clean(document.title)}`;
   const rest = more
     ? "\nThe page has more controls than fit here. Name one with on, or read with on for the part around it."
     : "";
+  const elements = (refs: string[]) => refs.flatMap((ref) => seat.refs.get(ref)?.element ?? []);
   if (changes && before && before.href === here()) {
-    const drawn = [...controls].filter(([ref, line]) => before.controls.get(ref) !== line).map(([, line]) => line);
+    const drawn = [...controls].filter(([ref, line]) => before.controls.get(ref) !== line);
     const gone = [...before.controls.keys()].filter((ref) => !controls.has(ref));
     const old = new Set(before.text);
-    const now = new Set(text);
+    const kept = new Set(text);
     const added = text.filter((line) => !old.has(line));
-    const lost = before.text.filter((line) => !now.has(line));
+    const lost = before.text.filter((line) => !kept.has(line));
+    void seat.cursor.skim(elements(drawn.map(([ref]) => ref)));
     const parts = [
-      drawn.length && `Controls new or changed:\n${drawn.join("\n")}`,
+      drawn.length && `Controls new or changed:\n${drawn.map(([, line]) => line).join("\n")}`,
       gone.length && `Controls gone: ${gone.slice(0, 40).join(" ")}${gone.length > 40 ? " and more" : ""}`,
       added.length && `Text added:\n${added.join("\n")}`,
       lost.length && `Text gone:\n${lost.slice(0, 12).join("\n").slice(0, 600)}`,
@@ -626,6 +685,9 @@ function read(
     if (changed.length < (used + text.join("\n").length) * 0.6)
       return success(`${changed.slice(0, room)}${map}`, { next });
   }
+  // A look around, each agent's own.
+  const [own, refs] = [[...state.seats.values()].indexOf(seat), [...controls.keys()]];
+  if (!changes) void seat.cursor.skim(elements([1, 4, 2, 5].map((i) => refs[(i * 11 + own * 5) % refs.length] ?? "")));
   const listing = `${place}\nControls:\n${[...controls.values()].join("\n")}${rest}${map}\nText:\n${text.join("\n")}`;
   return success(listing.slice(0, whole), { next });
 }
@@ -712,6 +774,12 @@ function riskFor(page: Look, command: OnControl, el: HTMLElement) {
   ].join(" ");
   return controlRisk(command, page.label(control), identity, context);
 }
+const leaves = (link: string | undefined) => !!link && !link.startsWith(`${location.origin}/`);
+/** Clicked for an agent that didn't ask for it, to get to what it did ask for. */
+function harmless(page: Look, el: HTMLElement) {
+  const click = { action: "click", tab: "", ref: "" } as const;
+  return !riskFor(page, click, el) && !leaves(linkFor(click, el));
+}
 
 const letters = (s: string) => s.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
 /** Those of one name that stand among these words, or right after them. All of them when no such words are there. */
@@ -721,246 +789,341 @@ function standing(page: Look, all: HTMLElement[], among: string) {
   const near = inside.length ? inside : places.filter((p) => letters(p.after).includes(letters(among)));
   return near.length ? near.map((p) => p.el) : all;
 }
-const say = (name: string) => `“${name.slice(0, 80)}”`;
 
-function act(seat: Seat, page: Look, task: Extract<PageTask, { kind: "do" }>): PageResult {
+/** Where an agent goes next, and what it does there. */
+type Aim = { el: HTMLElement; gesture: Gesture; act: () => PageResult | Promise<PageResult> };
+/** A page draws what a click opens a moment after it. */
+const DRAWS_MS = 250;
+/** What another agent turned off and doesn't come on again by then won't. */
+const BACK_MS = 800;
+const none: ReadonlySet<HTMLElement> = new Set();
+
+/** One step: the cursor goes there, and what it does happens as it lands, on the page as it is then. */
+async function act(state: PageState, seat: Seat, task: Act): Promise<PageResult> {
+  if (seat.step?.id !== task.step) seat.step = { id: task.step, from: performance.now(), tried: new Map() };
+  const { step } = seat;
+  return patiently(state, seat, async () => {
+    const aimed = aim(state, seat, step, task);
+    if (!("act" in aimed)) return aimed;
+    reveal(state, seat, aimed.el);
+    if (!(await seat.cursor.travel(aimed.el, aimed.gesture, task.behind))) return aimed.act();
+    if (world.agentesTab !== state || seat.step !== step) return stale();
+    // Everything again: others acted on the page while it was on its way.
+    const still = aim(state, seat, step, task, true);
+    return !("act" in still) ? still : still.el === aimed.el ? still.act() : waiting();
+  });
+}
+
+const SCROLLS_MS = 1_500;
+/** Brings it into sight. With another agent at work elsewhere on the page the window stays, and the cursor at its edge. */
+function reveal(state: PageState, seat: Seat, el: HTMLElement) {
+  const { top, bottom, left, right } = el.getBoundingClientRect();
+  if (top >= 0 && left >= 0 && bottom <= innerHeight && right <= innerWidth) return;
+  const { scrolled } = state;
+  const now = performance.now();
+  if (scrolled && scrolled.seat !== seat && now - scrolled.at < SCROLLS_MS) return;
+  state.scrolled = { seat, at: now };
+  el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+}
+
+/** The command a step comes down to on this control: setting a switch is a click, and choosing in a list a choice. */
+function concrete(command: OnControl, el: HTMLElement): OnControl {
+  if (command.action !== "set") return command;
+  const way = takes(el);
+  return way === "switch"
+    ? { ...command, action: "click" }
+    : { ...command, action: way === "option" || way === "list" ? "select" : "fill" };
+}
+
+/** What this step does next: where and what, or an answer. `again`: the control it was on its way to is the one. */
+function aim(state: PageState, seat: Seat, step: Step, task: Act, again = false): Aim | PageResult {
+  const { stage } = state;
+  const { actor } = seat;
   const { command, reviewed } = task;
+  const now = performance.now();
+  if (stage.settling(now, state.moves)) return waiting();
+  const page = look();
+  digest(state, page);
   if (command.action === "press" && command.key === "Escape" && command.ref === PAGE_KEYS && !task.on) {
-    pressEscape(document.body);
+    pressEscape(page);
+    stage.goesOn(actor, now, task.rest ?? 0);
     return success("Pressed Escape.", { next: seat.next, busy: busy() });
   }
-  let ref = command.ref;
-  let entry: Entry | undefined;
-  const state = world.agentesTab;
-  if (state?.taken && state.taken.seat !== seat && Date.now() < state.taken.until)
-    return success("", { missing: true });
-  settle(state, page);
-  const step = task.hold ?? "";
-  if (task.held) {
-    if (seat.held?.id !== task.held) return reject("The page changed since the person's answer. Read it and go on.");
-    ({ ref, entry } = seat.held);
-  } else if (task.on) {
-    const found = named(page, command.action, task.on);
-    // Of several, the only one it was shown is the one it means: another agent opened the rest since.
-    const shown = task.among ? [] : found.filter((el) => seat.ids.has(el));
-    const all = shown.length === 1 ? shown : found;
-    const [el, ...others] = task.among && all.length > 1 ? standing(page, all, task.among) : all;
-    if (!el) {
-      const place = command.action === "read" ? wording(page, task.on) : undefined;
-      if (place) return readAround(seat, page, place, [], task.on);
-      uncover(seat, step);
-      reopen(seat, page, step, seat.inside.get(clean(/"(.+)"$/.exec(task.on)?.[1] ?? task.on).toLowerCase()));
-      return success("", { missing: true });
-    }
-    // To read, the one it just used, else all that carry the name.
-    if (others.length && command.action === "read") return readAll(seat, page, all);
-    if (others.length) {
-      const list = [el, ...others].slice(0, 8).map((o) => {
-        const { inside, after } = page.around(o, all);
-        const where = [inside && ` in ${JSON.stringify(inside)}`, after && ` after ${JSON.stringify(after)}`];
-        return `${refFor(seat, page, o)} ${page.kind(o)}${where.join("")}`;
-      });
-      const text = `${others.length + 1} controls are named ${say(task.on)}. Add in, with words that only the one you mean stands by, or use its ref:\n${list.join("\n")}`;
-      return { ok: false, text, unnamed: true };
-    }
-    ref = refFor(seat, page, el);
-    entry = seat.refs.get(ref);
-  } else {
-    entry = seat.refs.get(ref);
-    const again = entry && !reviewed && drawnAgain(page, entry);
-    // Under a menu somebody opened over the page, or in a panel that is hidden now.
-    if (entry && !reviewed && (!again || !page.usable(again))) {
-      if (!entry.openers && !again) return replaced();
-      uncover(seat, step);
-      reopen(seat, page, step, entry.openers);
-      return success("", { missing: true });
-    }
-    if (entry && again && again !== entry.element) {
-      entry = { ...entry, ...entryOf(page, again) };
-      seat.ids.set(again, ref);
-      seat.refs.set(ref, entry);
-    }
-  }
-  if (!entry) return replaced();
+  const found = locate(state, seat, page, step, task, again);
+  if (!("entry" in found)) return found;
+  const { ref, entry } = found;
+  step.found = found;
   const el = entry.element;
-  // What it selected to get to this control was taken over by somebody else: it is selected again first.
-  if (!reviewed && command.action !== "read" && command.action !== "scroll") {
-    const known = entry.openers ?? seat.inside.get(clean(page.label(el)).toLowerCase());
-    const openers = known?.filter((o) => o.element !== el);
-    const { again } = seat;
-    const drawing = again?.step === step && Date.now() - again.at < DRAWS_MS;
-    const off = openers?.some((o) => {
-      const toggle = seat.on.has(o.element) && (drawing || again?.done.has(o)) && drawnAgain(page, o);
-      return again?.step === step && toggle && !isOn(toggle);
-    });
-    if (reopen(seat, page, step, openers, true) || off) return success("", { missing: true });
-  }
-  const known = entry;
-  const control = trigger(command, el);
-  const original = (now: Look) =>
-    now.usable(el) &&
-    fingerprint(now, el) === known.fingerprint &&
-    trigger(command, el) === control &&
-    (control === el || (control === known.submitter && now.usable(control)));
+  const does = step.list ? ({ ...command, action: "click" } as const) : concrete(command, el);
+  const control = trigger(does, el);
+  const original = (at: Look) =>
+    at.usable(el) &&
+    fingerprint(at, el) === entry.fingerprint &&
+    trigger(does, el) === control &&
+    (control === el || (control === entry.submitter && at.usable(control)));
   if (!original(page))
     return task.held ? reject("The page changed since the person's answer. Read it and go on.") : replaced();
-  if (command.action === "read") return readAround(seat, page, el);
-  if (command.action === "scroll") {
+  if (does.action === "read") return readAround(seat, page, el);
+  if (does.action === "scroll") {
     el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
-    seat.cursor.point(el, "read");
+    state.scrolled = { seat, at: now };
+    void seat.cursor.skim([el]);
     return success(`Scrolled to ${say(page.label(el))}.`, { next: seat.next });
   }
+  const piece = pieceOf(page, el);
+  const writes = does.action === "fill" || does.action === "select" || does.action === "press";
+  if (!reviewed) {
+    const lost = stage.lost(actor, piece, none);
+    const tried = lost && step.tried.get(lost.el);
+    if (lost && tried === undefined && harmless(page, lost.el)) return first(state, seat, page, step, lost.el);
+    if (lost && tried !== undefined && now - tried < BACK_MS) return waiting();
+    if (lost)
+      return reject(
+        `${say(page.label(lost.el))}, which you had selected, was turned off by somebody else and doesn't come on again. Nothing was done.`,
+      );
+    const off = stage.displaced(actor, piece);
+    if (off)
+      return reject(
+        `${say(state.entries.get(off.el)?.label ?? off.family)}, which you had selected, isn't any more: somebody else selected another. Nothing was done. Select it again and go on, in the same call.`,
+      );
+    if (stage.waits(actor, piece, writes ? "write" : "click", now)) return waiting();
+  }
   const name = page.label(control);
-  const risk = riskFor(page, command, el);
-  const link = linkFor(command, el);
-  const gesture = command.action === "fill" || command.action === "press" ? "type" : "click";
+  const risk = riskFor(page, does, el);
+  const link = linkFor(does, el);
+  const gesture = does.action === "fill" || does.action === "press" ? "type" : "click";
   if (reviewed) {
     const same =
       risk === reviewed.risk && link === reviewed.link && (!entry.review || reviewSnapshot(page, el) === entry.review);
-    if (!same) return reject("The page changed since the person's answer. Read it and go on.");
+    // The option of a list it was let open is what was asked about.
+    if (!same && !step.list) return reject("The page changed since the person's answer. Read it and go on.");
     if (task.dry) return success(name);
   } else {
-    const leaves = link && !link.startsWith(`${location.origin}/`);
-    const critical = risk || command.risk || leaves;
+    const critical = risk || command.risk || leaves(link);
     if (critical || task.dry) {
-      el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+      reveal(state, seat, el);
       if (critical) entry.review = reviewSnapshot(page, el);
-      if (task.hold) seat.held = { id: task.hold, ref, entry };
-      seat.cursor.point(el, gesture, true);
+      seat.held = { id: task.step, ref, entry };
+      void seat.cursor.hold(el, gesture);
       return success(name, { needs: { ref, ...(risk ? { risk } : {}), ...(link ? { link } : {}) } });
     }
   }
-  opened(state, seat, page);
-  const other = command.action === "fill" || command.action === "select" ? movedOn(seat, page, el) : undefined;
+  const other = writes && does.action !== "press" ? movedOn(state, seat, page, el) : undefined;
   if (other) return reject(other);
-  seat.saw.clear();
-  seat.held = undefined;
-  if (state) state.taken = undefined;
-  const did = { next: seat.next, busy: busy() };
-  el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
-  seat.cursor.point(el, gesture);
-  if (command.action === "click" || command.action === "double_click") {
-    const clicks = world.agentesTab?.clicks;
-    const last = clicks?.get(el);
-    // Two agents that go to open the same menu: the second click would close it on both.
-    if (command.action === "click" && expanded(el)) {
-      if (last && last !== seat && !seat.open.has(el))
-        return success(`${say(name)} is open already: ${last.name} opened it.`, did);
-      // Clicked to get to what it holds, which is there.
-      const held = document.getElementById(el.getAttribute("aria-controls") ?? "");
-      if (held && task.then && named(page, "click", task.then).some((next) => held.contains(next)))
-        return success(`${say(name)} is open already.`, did);
-    }
-    clicked(seat, page, el);
-    seat.clicked = name;
-    seat.target = el;
-    press(el);
-    // The first of two clicks can redraw the control: there is nothing left to click then.
-    if (command.action === "double_click" && el.isConnected) press(el, 2);
-    return success(`${command.action === "click" ? "Clicked" : "Double-clicked"} ${say(name)}.`, did);
-  }
-  el.focus({ preventScroll: true });
-  const root = el.getRootNode() as Document | ShadowRoot;
-  if (root.activeElement !== el || !original(look())) return stale();
-  if (command.action === "press") {
-    keyed(el, command.key, page);
-    return success(`Pressed ${command.key} in ${say(page.label(el))}.`, did);
-  }
-  if (command.action === "select" && !(el instanceof HTMLSelectElement) && opensList(el)) {
-    clicked(seat, page, el);
-    if (!expanded(el)) press(el);
-    return success(name, { ...did, list: true });
-  }
-  const failed = command.action === "fill" ? fill(el, command.text) : choose(el, command.text);
-  if (failed) return reject(failed);
-  return success(`${command.action === "fill" ? "Filled" : "Chose an option in"} ${say(name)}.`, did);
-}
-
-/** The events a person's click makes, in order: menus often open on the pointer and not on the click. */
-function press(el: HTMLElement, count = 1) {
-  const box = el.getBoundingClientRect();
-  const at = {
-    bubbles: true,
-    cancelable: true,
-    composed: true,
-    view: window,
-    clientX: box.left + box.width / 2,
-    clientY: box.top + box.height / 2,
-    button: 0,
-    // A click without its count reads as the keyboard's: a page that answered the pointer already would answer twice.
-    detail: count,
+  const done = (text: string): PageResult => {
+    stage.goesOn(actor, performance.now(), task.rest ?? 0);
+    seat.last = { el, name, at: performance.now() };
+    seat.saw.clear();
+    seat.held = undefined;
+    return success(text, { next: seat.next, busy: was });
   };
-  const pointer = { ...at, detail: 0, pointerId: 1, pointerType: "mouse", isPrimary: true };
-  // A mouse gets somewhere before it presses: some lists ignore the press of one that never moved.
-  el.dispatchEvent(new PointerEvent("pointermove", pointer));
-  el.dispatchEvent(new MouseEvent("mousemove", { ...at, detail: 0 }));
-  el.dispatchEvent(new PointerEvent("pointerdown", { ...pointer, buttons: 1 }));
-  if (el.dispatchEvent(new MouseEvent("mousedown", { ...at, buttons: 1 }))) el.focus({ preventScroll: true });
-  el.dispatchEvent(new PointerEvent("pointerup", pointer));
-  el.dispatchEvent(new MouseEvent("mouseup", at));
-  el.dispatchEvent(new PointerEvent("click", { ...pointer, detail: count }));
-  if (count === 2) el.dispatchEvent(new MouseEvent("dblclick", at));
+  const was = busy();
+  const click = (text: string, count = 1) => {
+    clickOn(state, seat, page, el, count);
+    return done(text);
+  };
+  if (does.action === "click" || does.action === "double_click") {
+    const act = () => {
+      if (step.list) return click(`Chose an option in ${say(step.list)}.`);
+      if (command.action === "set") {
+        const on = /^(on|yes|true|sim|ligad[oa]|ativad[oa]|marcad[oa]|1)$/i.test(command.text.trim());
+        if (isOn(el) === on || (el instanceof HTMLInputElement && el.checked === on))
+          return done(`${say(name)} is ${on ? "on" : "off"} already.`);
+        return click(`Turned ${say(name)} ${on ? "on" : "off"}.`);
+      }
+      if (does.action === "double_click") return click(`Double-clicked ${say(name)}.`, 2);
+      const already = there(state, seat, page, piece, name, task.after);
+      return already ? done(already) : click(`Clicked ${say(name)}.`);
+    };
+    return { el, gesture, act };
+  }
+  return {
+    el,
+    gesture,
+    act: async () => {
+      if (does.action === "press") {
+        el.focus({ preventScroll: true });
+        keyed(el, does.key, page);
+        return done(`Pressed ${does.key} in ${say(page.label(el))}.`);
+      }
+      if (takes(el) === "list") {
+        if (!expanded(el)) clickOn(state, seat, page, el);
+        Object.assign(step, { list: name, from: performance.now(), found: undefined });
+        stage.goesOn(actor, performance.now(), ANSWERS_MS);
+        return waiting();
+      }
+      actor.wrote.add(el);
+      if (takes(el) === "slide") {
+        const failed = await slide(el, does.text, page);
+        return failed ? reject(failed) : done(`Set ${say(name)} to ${does.text}.`);
+      }
+      el.focus({ preventScroll: true });
+      const root = el.getRootNode() as Document | ShadowRoot;
+      if (root.activeElement !== el || !original(look())) return stale();
+      const failed = does.action === "fill" ? fill(el, does.text) : choose(el, does.text);
+      if (failed) return reject(failed);
+      return done(`${does.action === "fill" ? "Filled" : "Chose an option in"} ${say(name)}.`);
+    },
+  };
 }
 
-/** A choice drawn by the page itself: its options show up in a list once it is clicked. */
-const opensList = (el: HTMLElement) =>
-  !typed(el) && (el.getAttribute("role") === "combobox" || el.getAttribute("aria-haspopup") === "listbox");
-
-function choose(el: HTMLElement, text: string): string | undefined {
-  if (!(el instanceof HTMLSelectElement)) return "Not a select control. Click it, then click the option.";
-  const options = Array.from(el.options).filter((o) => !o.matches(":disabled"));
-  const choice =
-    options.find((o) => clean(o.label) === clean(text)) ??
-    options.find((o) => clean(o.label).toLowerCase() === clean(text).toLowerCase());
-  if (!choice)
-    return `No option has that name. It has: ${options
-      .slice(0, 30)
-      .map((o) => clean(o.label))
-      .join(" | ")}`;
-  el.selectedIndex = choice.index;
-  el.dispatchEvent(new Event("input", { bubbles: true }));
-  el.dispatchEvent(new Event("change", { bubbles: true }));
+/** Why a click here would undo what it is for: somebody else opened that already, or it is the one that is on. */
+function there(
+  state: PageState,
+  seat: Seat,
+  page: Look,
+  piece: Piece<HTMLElement>,
+  name: string,
+  after: string | undefined,
+): string | undefined {
+  const { el } = piece;
+  if (!isOn(el)) return;
+  if (!expanded(el)) {
+    if (!state.stage.isOne(piece)) return;
+    state.stage.joins(seat.actor, piece);
+    return `${say(name)} is on already.`;
+  }
+  const by = state.clicks.get(el);
+  const box = document.getElementById(el.getAttribute("aria-controls") ?? "");
+  const theirs = !!by && by !== seat && !seat.open.has(el);
+  // Clicked to get to what it holds, which is there.
+  if (!theirs && !(box && after && named(page, "click", after).some((next) => box.contains(next)))) return;
+  state.stage.joins(seat.actor, piece);
+  return `${say(name)} is open already${theirs ? `: ${by.name} opened it` : ""}.`;
 }
 
-/** Where the focus is, as the key a person presses, or else on `el`. */
-function pressEscape(el: HTMLElement) {
-  const at = document.activeElement;
-  keyed(at instanceof HTMLElement && at !== document.body ? at : el, "Escape", look());
+/** Another control before the step's own: what brings back this agent's place, or what holds the control. */
+function first(state: PageState, seat: Seat, page: Look, step: Step, el: HTMLElement): Aim | PageResult {
+  const { stage } = state;
+  if (stage.waits(seat.actor, pieceOf(page, el), "click", performance.now())) return waiting();
+  const act = () => {
+    step.tried.set(el, performance.now());
+    clickOn(state, seat, look(), el);
+    stage.goesOn(seat.actor, performance.now(), BACK_MS);
+    return waiting();
+  };
+  return { el, gesture: "click", act };
 }
 
-function keyed(el: HTMLElement, name: string, page: Look): undefined {
-  const key = name === "Space" ? " " : name;
-  const fire = (type: string) =>
-    el.dispatchEvent(
-      new KeyboardEvent(type, {
-        key,
-        code: name,
-        keyCode: KEYS[name],
-        bubbles: true,
-        cancelable: true,
-        composed: true,
-      } as KeyboardEventInit),
+/** The control a step is about. Else what to do first to get to it, or what to answer. */
+function locate(
+  state: PageState,
+  seat: Seat,
+  page: Look,
+  step: Step,
+  task: Act,
+  again: boolean,
+): Found | Aim | PageResult {
+  const { command, on, among } = task;
+  const own = (el: HTMLElement): Found => {
+    const ref = refFor(seat, page, el);
+    return { ref, entry: seat.refs.get(ref) ?? entryOf(page, el) };
+  };
+  if (step.list && "text" in command) {
+    const kinds = ["option", "menuitem", "menuitemradio", "treeitem"];
+    const options = named(page, "click", command.text).filter((el) => kinds.includes(page.kind(el)));
+    const [option] = options;
+    if (option) return own(option);
+    return missing(`The list of ${say(step.list)} has no ${say(command.text)}.`);
+  }
+  if (task.held)
+    return seat.held?.id === task.held
+      ? seat.held
+      : reject("The page changed since the person's answer. Read it and go on.");
+  if (again && step.found && page.usable(step.found.entry.element)) return step.found;
+  if (!on) {
+    const entry = seat.refs.get(command.ref);
+    if (!entry) return replaced();
+    const el = task.reviewed ? entry.element : drawnAgain(page, entry);
+    if (!el || !page.usable(el))
+      return absent(state, seat, page, step, entry.label, el ? "That control can't be used now." : undefined);
+    if (el === entry.element) return { ref: command.ref, entry };
+    const next = { ...entry, ...entryOf(page, el) };
+    seat.ids.set(el, command.ref);
+    seat.refs.set(command.ref, next);
+    return { ref: command.ref, entry: next };
+  }
+  const found = named(page, command.action, on);
+  // Of several, the only one it was shown is the one it means: another agent opened the rest since.
+  const known = among ? [] : found.filter((el) => seat.ids.has(el));
+  const mine = found.filter((el) => seat.actor.layer?.contains(el));
+  const all = mine.length === 1 ? mine : known.length === 1 ? known : found;
+  const [el, ...others] = among && all.length > 1 ? standing(page, all, among) : all;
+  if (el && !others.length) return own(el);
+  // To read, the one it just used, else all that carry the name, or the place that says it.
+  if (command.action === "read") {
+    const place = el ? undefined : wording(page, on);
+    if (el) return readAll(seat, page, all);
+    if (place) return readAround(seat, page, place, [], on);
+  }
+  if (!el) {
+    // “set Kit = 808”, where the page has a button for each kit.
+    const [button, more] =
+      command.action === "set" ? standing(page, named(page, "click", command.text), on) : ([] as HTMLElement[]);
+    if (button && !more && takes(button) !== "text" && letters(page.around(button, []).inside)) {
+      const around = page.around(button, [button]);
+      if (letters(`${around.inside}${around.after}`).includes(letters(on))) return own(button);
+    }
+    return absent(state, seat, page, step, on);
+  }
+  const list = [el, ...others].slice(0, 8).map((o) => {
+    const { inside, after } = page.around(o, all);
+    const where = [inside && ` in ${JSON.stringify(inside)}`, after && ` after ${JSON.stringify(after)}`];
+    return `${refFor(seat, page, o)} ${page.kind(o)}${where.join("")}`;
+  });
+  const text = `${others.length + 1} controls are named ${say(on)}. Add in, with words that only the one you mean stands by, or use its ref:\n${list.join("\n")}`;
+  return { ok: false, text, unnamed: true };
+}
+
+/** One of several alike that each open the same, as the items of a list that fill one panel. */
+function alike(page: Look, el: HTMLElement) {
+  const { family } = describe(page, el);
+  const others = page.controls((other) => other !== el && other.localName === el.localName);
+  return [...others].some((other) => describe(page, other).family === family);
+}
+
+/** A control that isn't there: what brings it, as far as this page has shown or this site is known. */
+function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string, why?: string): Aim | PageResult {
+  const label = /"(.+)"$/.exec(on)?.[1] ?? on;
+  const { actor } = seat;
+  const waited = performance.now() - step.from;
+  const may = (el: HTMLElement | undefined) =>
+    el && !step.tried.has(el) && !isOn(el) && page.usable(el) && harmless(page, el) ? el : undefined;
+  const opener = state.inside.get(plain(label));
+  const holds = opener && may(drawnAgain(page, opener));
+  // Which one of several alike is this agent's own choice, below.
+  const back = holds && !alike(page, holds) ? holds : may(state.stage.lost(actor, undefined, step.tried)?.el);
+  if (back) return first(state, seat, page, step, back);
+  if (state.known && waited > DRAWS_MS) {
+    const names = new Map([...page.controls()].map((el) => [controlKey(page.kind(el), page.label(el)), el]));
+    const way = wayTo(state.known, new Set(names.keys()), label);
+    const el = may(way ? names.get(way) : undefined);
+    if (el && !alike(page, el)) return first(state, seat, page, step, el);
+  }
+  const menu = coveringMenu();
+  if (menu && !step.uncovered) {
+    const theirs = [...state.stage.actors].some(
+      (a) => a !== actor && a.until > performance.now() && a.layer?.contains(menu),
     );
-  if (fire("keydown") && el.isConnected) {
-    const presses =
-      'a,button,summary,[role="button"],input[type="checkbox"],input[type="radio"],input[type="button"],input[type="submit"]';
-    if ((key === "Enter" || key === " ") && el.matches(presses)) el.click();
-    else if (key === "Enter" && el instanceof HTMLInputElement) el.form?.requestSubmit(defaultSubmitter(el));
-    else if (key === "Enter" && editor(el)) document.execCommand("insertParagraph");
-    else if (key === "Tab") {
-      const items = Array.from(document.querySelectorAll<HTMLElement>(CONTROLS)).filter(page.usable);
-      items[items.indexOf(el) + 1]?.focus();
+    if (theirs && waited < 3_000) return waiting();
+    // Its own may still be drawing what it holds.
+    if (!actor.layer?.contains(menu) || waited > DRAWS_MS) {
+      step.uncovered = true;
+      keyed(menu, "Escape", page);
+      return waiting();
     }
   }
-  fire("keyup");
+  return missing(why ?? `No control is named ${say(on)}.`);
 }
-const KEYS: Record<string, number> = {
-  Enter: 13,
-  Escape: 27,
-  Tab: 9,
-  ArrowUp: 38,
-  ArrowDown: 40,
-  ArrowLeft: 37,
-  ArrowRight: 39,
-  Space: 32,
-};
+
+/**
+ * In a shared tab the page may stand on what somebody else selected since this agent looked: a field that holds other
+ * words than it saw is no longer the one it means. Said once, so it can still write there if it does.
+ */
+function movedOn(state: PageState, seat: Seat, page: Look, el: HTMLElement): string | undefined {
+  const [saw, now] = [seat.saw.get(`${page.kind(el)} ${page.label(el)}`), page.holds(el)];
+  if (saw === undefined || saw === now || state.seats.size < 2) return;
+  seat.saw.clear();
+  const back = seat.last ? `Click ${say(seat.last.name)} again, or select what is yours,` : "Select what is yours";
+  return `${say(page.label(el))} holds${now.slice(0, 200) || " nothing"} now, and it held${saw.slice(0, 200) || " nothing"} when you looked: somebody else selected or changed something here. Nothing was written. ${back} and then write, in the same call.`;
+}
