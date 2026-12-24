@@ -862,16 +862,21 @@ function BrowserForm({ onClose }: { onClose: () => void }) {
               </SettingNote>
             )}
             {noComputer && (
-              <SettingNote icon="alert">
+              <SettingNote
+                icon="alert"
+                action={
+                  blocked &&
+                  inDesktopApp() && (
+                    <ThisMacButton orgId={org.id} canPair={canDo(org, "pair_computers")} folders={false} />
+                  )
+                }
+              >
                 {edition === "cloud"
                   ? t("agentPage.work.browserDialog.noComputerCloud", {
                       computer: t(modeKey(org, "computerSetup.titleInSentence"), { org: org.name }),
                     })
                   : t("agentPage.work.browserDialog.noComputer")}
               </SettingNote>
-            )}
-            {blocked && inDesktopApp() && (
-              <ThisMacButton orgId={org.id} canPair={canDo(org, "pair_computers")} folders={false} />
             )}
             {on && (moveTo ? !ready(moveTo) : work.browser.data?.reason === "switched_off") && (
               <BrowserSteps

@@ -269,8 +269,8 @@ describe("the computer dialog, Cloud: the workspace's own computer", () => {
       }),
     );
     await settle(8);
-    // The cover says it; the head says nothing over it.
-    expect(sub()).toBe("");
+    // The cover says it; the head says nothing over it, its line's room kept until the screen's words come.
+    expect(sub()).toBe("\u00a0");
     expect(box().textContent?.match(/Pronto/g)).toHaveLength(1);
     // The Pronto leads to the screen: the screen's line keeps its room under it, so the screen opens where it was, and
     // already says what the screen's will (where its internet goes out), never an empty band.
@@ -280,7 +280,7 @@ describe("the computer dialog, Cloud: the workspace's own computer", () => {
     // Opening, then the screen: no step of the person's.
     expect(t.sockets.screens.length).toBeGreaterThan(0);
     expect(box().textContent).toContain("Abrindo o computador da Ada…");
-    expect(sub()).toBe("");
+    expect(sub()).toBe("\u00a0");
   });
 
   test("on hold before the computer is ready: the pause alone, said once, never a countdown", async () => {

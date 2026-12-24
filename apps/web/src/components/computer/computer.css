@@ -293,7 +293,7 @@
 .cmp-dock__t .cmp-said {
   color: var(--ink);
 }
-/* Nobody holding the computer, the name stands alone: no room kept for a line, as the window's head keeps. */
+/* Nobody holding the computer, the name stands alone: no gap before an empty line. */
 .cmp-dock__t .cmp-sub:empty {
   display: none;
 }
@@ -470,9 +470,6 @@
 }
 .cmp-acts:not(.cmp-dock *) > .cmp-take {
   margin-inline: 1.5px;
-}
-.cmp-sub:empty::before {
-  content: "\00a0";
 }
 /* An action that failed, for a moment in the sub-line's place, as a toast would say it. */
 .cmp-said {

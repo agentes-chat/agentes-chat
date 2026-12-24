@@ -110,7 +110,7 @@ export function ComputerNow() {
   );
   return (
     <>
-      <SettingRow id="agent-computer" title={title} status={status} value={place && where.name}>
+      <SettingRow fit id="agent-computer" title={title} status={status} value={place && where.name}>
         {/* Plated as Abrir: one row's action among the card's rows, never the card's main one; its line says it waits. */}
         {button === "help" ? (
           <Button size="sm" loading={actions.takeControl.isPending} onClick={help}>
