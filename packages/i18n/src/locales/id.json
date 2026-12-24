@@ -921,10 +921,10 @@
       },
       "account": "Akunmu",
       "usage": {
-        "ask": "Untuk meningkatkan aplikasi, bolehkah kami mencatat cara kamu memakainya, bersama emailmu? Tidak pernah apa yang kamu tulis.",
+        "ask": "Untuk meningkatkan aplikasi, bolehkah kami mencatat cara kamu memakainya, bersama emailmu?",
         "allow": "Izinkan",
         "deny": "Jangan izinkan",
-        "on": "Untuk meningkatkan aplikasi, kami mencatat cara kamu memakainya, bersama emailmu. Tidak pernah apa yang kamu tulis.",
+        "on": "Untuk meningkatkan aplikasi, kami mencatat cara kamu memakainya, bersama emailmu.",
         "off": "Data penggunaan nonaktif.",
         "turnOff": "Nonaktifkan",
         "turnOn": "Aktifkan"
@@ -7363,6 +7363,7 @@
         "provider_timeout": "Tidak ada jawaban dari {{provider}} tepat waktu. Minta lagi sebentar lagi.",
         "provider_unreachable": "Koneksi dari server kami ke {{provider}} gagal. Minta lagi sebentar lagi.",
         "provider_said": "Jawaban dari {{provider}}: {{detail}}",
+        "provider_said_small_context": "Server model di {{provider}} memberi model ini konteks yang terlalu kecil untuk agen. Perbesar ukuran konteksnya di sana (kami sarankan minimal 32.000 token) atau pilih model lain.",
         "provider_too_many_tools": "{{provider}} menolak permintaan karena terlalu banyak alat, bahkan setelah sisanya diserahkan ke pencarian. Matikan alat yang tidak dibutuhkan agen ini.",
         "canceled": "Seseorang menghentikan tugas.",
         "interrupted": "Terputus karena server dimulai ulang.",
@@ -10226,6 +10227,7 @@
       "declined": "Tidak dijalankan kali ini: pemilik paket bilang tidak",
       "declinedBy": "Tidak dijalankan kali ini: {{name}} bilang tidak",
       "stalled": "Dilepas: tidak ada yang bergerak selama 20 menit",
+      "ahead_lapsed": "Tindakan yang disetujui untuk waktu ini tidak dijalankan",
       "no_report": "Selesai tanpa melaporkan hasilnya",
       "handoff_blocked": "Tidak bisa melapor: rutinitasnya dijeda atau pembuatnya sudah tidak bisa memposting di sana",
       "deleted": "Dihentikan: rutinitasnya dihapus",
@@ -17732,6 +17734,7 @@
       "tooManyUploads": "Terlalu banyak file diunggah sekaligus. Tunggu beberapa selesai, lalu coba lagi.",
       "serverKey": "Kunci ini ada di pengaturan server.",
       "input": "Itu tidak berhasil. Periksa isianmu dan coba lagi.",
+      "card": "Kartu ini tidak bisa diterapkan apa adanya. Minta kartu baru ke agen.",
       "conflict": "Itu tidak bisa dilakukan sekarang. Muat ulang dan coba lagi.",
       "computer": "Komputer tidak bisa melakukan ini sekarang. Pastikan komputer menyala dan coba lagi."
     },
@@ -20053,7 +20056,7 @@
       "activityHelp": "Alat yang mereka pakai dan berapa lama prosesnya. Saat mereka bekerja, kamu tetap melihat apa yang sedang mereka lakukan.",
       "activityFailed": "Tidak bisa menyimpan. Coba lagi.",
       "usage": "Kirim data penggunaan",
-      "usageHelp": "Membantu meningkatkan aplikasi: cara kamu memakainya, bersama emailmu, tidak pernah apa yang kamu tulis. Berlaku di semua perangkatmu.",
+      "usageHelp": "Membantu meningkatkan aplikasi: cara kamu memakainya, bersama emailmu. Berlaku di semua perangkatmu.",
       "chat": {
         "title": "Percakapan",
         "density": "Kepadatan percakapan",

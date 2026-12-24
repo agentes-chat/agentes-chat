@@ -54,6 +54,7 @@ export {
   type BrowserLiveUnavailable,
   type BrowserModifiers,
   type BrowserPointer,
+  type BrowserRefusal,
   type BrowserStep,
   type BrowserTrailKind,
   type BrowserTrailLine,
