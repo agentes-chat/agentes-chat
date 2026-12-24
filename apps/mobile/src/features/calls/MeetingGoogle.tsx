@@ -10,6 +10,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { GroupedList, GroupedRow, haptics, IconButton, Notice, rowFace, Text, useToast } from "@/ui";
+import { BUTTON_SIZES } from "@/ui/Button";
 import { SPACE } from "@/ui/rhythm";
 import { ConnectorIcon } from "../connectors/ConnectorIcon";
 import { useConnectActions } from "../connectors/connect";
@@ -112,6 +113,6 @@ const styles = StyleSheet.create({
   offer: { marginBottom: 0 },
   line: { flexDirection: "row", alignItems: "flex-start", gap: SPACE[2] },
   words: { flex: 1, minWidth: 0 },
-  // The small button's 32 on the words' first line (20), without growing it.
-  close: { marginVertical: -6 },
+  // The small button's height on the words' first line (20), without growing it.
+  close: { marginVertical: -(BUTTON_SIZES.sm.height - 20) / 2 },
 });

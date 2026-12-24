@@ -4974,7 +4974,8 @@ html:not([data-pointer]) .ac-row:focus-visible {
   border-radius: calc(var(--control-r-sm) + var(--space-2));
   box-shadow: inset 0 0 0 1px var(--line2);
   font-size: var(--text-sm);
-  line-height: 18px;
+  --notice-line: 18px;
+  line-height: var(--notice-line);
   color: var(--ink-muted);
 }
 .ac-notice.ac-actline {
@@ -5018,7 +5019,7 @@ html:not([data-pointer]) .ac-row:focus-visible {
   padding-inline-end: calc(var(--control-h-sm) + var(--space-3));
 }
 .ac-notice:has(> .ac-notice__close) > .ac-notice__text {
-  padding-block: calc((var(--control-h-sm) - 1lh) / 2);
+  padding-block: calc((var(--control-h-sm) - var(--notice-line)) / 2);
 }
 .ac-notice__close {
   position: absolute;
