@@ -55,6 +55,7 @@ import {
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
+import { MeetingGoogleRow } from "../calls/MeetingGoogle";
 import { iconUri } from "../connectors/logic";
 import { Gap } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
@@ -79,7 +80,8 @@ import {
 
 /**
  * Você › Linked accounts: one row per surface the server bridges and lets this account link (ADR 0187, ADR 0322), each
- * with its own settings under it, as the web's tab of Your account.
+ * with its own settings under it, then the Google account Lodi knows them by in meetings, as the web's tab of Your
+ * account.
  */
 export function LinkedAccountsPage() {
   const { t } = useTranslation();
@@ -94,6 +96,7 @@ export function LinkedAccountsPage() {
       ) : links.isLoading ? (
         <SkeletonList rows={3} />
       ) : null}
+      <MeetingGoogleRow />
     </Page>
   );
 }

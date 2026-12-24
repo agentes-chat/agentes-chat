@@ -793,12 +793,13 @@ function Row({
   const [belowLines, setBelowLines] = useState(1);
   const measured = [width, fontScale, label, sub, action?.label].join("\n");
   const [squeezed, setSqueezed] = useState<string | null>(null);
-  const actionUnder = action !== undefined && !flat && squeezed === measured;
+  const actionUnder = action !== undefined && squeezed === measured;
   const lineCounts = useRef({ label: 1, summary: 1, sub: 1 });
   const linesOf = (part: "label" | "summary" | "sub") => (e: TextLayoutEvent) => {
     const n = Math.max(1, e.nativeEvent.lines.length);
     setLaid((was) => (was[part] === n ? was : { ...was, [part]: n }));
-    lineCounts.current[part] = n;
+    // A media row's small line has the row's width already: only its label stands beside the button.
+    lineCounts.current[part] = flat && part === "sub" ? 1 : n;
     if (part === "label" && value && dropsUnder && !stacked)
       setValueWrapped((was) => valueUnder(was, valueMeasured, n));
     if (action) setSqueezed((was) => buttonUnder(was, measured, lineCounts.current));
@@ -1287,6 +1288,7 @@ function Row({
           </View>
           {/* Under the face and the words, never under the choice's mark: the mark answers for the whole row. */}
           {hasUnder ? <View style={leadingChoice ? m3.underMark : null}>{under}</View> : null}
+          {actionUnder ? button : null}
         </>
       ) : action && (below || belowText || actionUnder) ? (
         <>

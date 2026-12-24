@@ -12731,6 +12731,16 @@
     "maestriUnsupported": "Eşleştirdiğiniz bilgisayarda Maestri’yi ve agentes.chat uygulamasını güncelleyip tekrar deneyin.",
     "maestriUnavailable": "Bilgisayarın çevrimiçi olduğundan ve Maestri’de Wire’ın açık olduğundan emin olun. Adresi ve bağlantı noktasını kontrol edin.",
     "maestriFailed": "Maestri’ye bağlanılamadı. Wire ayarlarını kontrol edip tekrar deneyin.",
+    "orcaReady": "Orca bağlandı",
+    "orcaGet": "Orca’yı indir",
+    "orcaAllow": "İzin ver ve bağla",
+    "orcaNeed": {
+      "online": "Çevrimdışı. Devam etmek için o bilgisayarı açın.",
+      "commands": "Orca’yı kullanmak için ajanlar bu bilgisayarda komut çalıştırır.",
+      "appMac": "Orca bulunamadı. Uygulamalar klasörüne yükleyin, kendiliğinden bağlanır.",
+      "update": "Orca’yı bulabilmesi için agentes.chat uygulamasını güncelleyin.",
+      "appLinux": "Orca bulunamadı. Orca’da Settings → General → Orca CLI bölümünü açın ve komutu kaydedin."
+    },
     "storeOrcaSetup": "Mac veya Linux bilgisayarınızda depoyu Orca’da açın. Bu bilgisayarı buradan bağlayın ve komut çalıştırmaya izin verin. Orca CLI, Orchestration özelliğini desteklemelidir.",
     "storeAfter": "Sohbette bir değişiklik isteyin. Ajanınız sorular ve sonuçlar için bir ileti dizisi açar.",
     "storeManage": "Bağlantıyı yönet",
@@ -14976,6 +14986,24 @@
       "removeText": "Buradaki tüm çalışma alanları GitHub'a onun üzerinden hemen erişemez olur. Uygulama GitHub'da kalır, oradan silebilirsiniz.",
       "created": "GitHub uygulaması oluşturuldu. Buradaki çalışma alanları artık yükleyebilir.",
       "removed": "GitHub uygulaması bu sunucudan kaldırıldı."
+    }
+  },
+  "meetingGoogle": {
+    "offer": "Google'ı bir kez bağlayın, Lodi sizi her Meet'te tanısın.",
+    "connect": "Google'ı bağla",
+    "connected": "Bağlandı. Lodi sizi Google Meet'te tanıyor.",
+    "known": "Lodi sizi {{email}} olarak tanıyor.",
+    "signedIn": "Lodi sizi giriş yaptığınız hesaptan tanıyor.",
+    "none": "Lodi sizi her Google Meet'te tanıyacak.",
+    "another": "Başkasını bağla",
+    "taken": "Bu Google hesabı buradan başka birine ait. Başka bir hesap seçin.",
+    "undo": {
+      "title": "Google hesabının bağlantısı kaldırılsın mı?",
+      "lead": "Lodi'nin sizi Google Meet'te tanıması için hesabınıza az önce bir Google hesabı bağlandı. Siz değilseniz bağlantıyı kaldırın. Tüm oturumlar da kapatılır.",
+      "done": "{{email}} bağlantısı kaldırıldı",
+      "doneLead": "Lodi artık Google Meet'te sizi bu hesapla tanımıyor. Tüm oturumlar kapatıldı.",
+      "endedLead": "Lodi sizi Google Meet'te {{email}} ile tanımıyor. Tüm oturumlar kapatıldı.",
+      "goneLead": "Zaten kullanılmış veya süresi dolmuş. Google bağlantısını bağlı hesaplarınızdan kaldırın."
     }
   },
   "signIns": {
@@ -18531,11 +18559,9 @@
     },
     "commandCopied": "Komut kopyalandı. Bilgisayarın Terminal'ine yapıştırın.",
     "thisMac": {
-      "text": "Ajanlar bu {{device}} üzerinde yalnızca izin verdiğiniz klasörleri kullanır.",
       "connect": "Bu {{device}} cihazını kullan",
-      "connected": "Bu {{device}} bağlı. Ajanların kullanabileceği klasörleri seçin.",
+      "connected": "Bu {{device}} bağlı.",
       "failed": "Bu {{device}} bağlanamadı. Tekrar deneyin.",
-      "folders": "Bu {{device}} klasörleri",
       "device": {
         "mac": "Mac",
         "windows": "PC",
@@ -19086,7 +19112,7 @@
       "thisPc": "Bu PC",
       "thisComputer": "Bu bilgisayar",
       "thisLine": "agentes.chat uygulamasıyla",
-      "openApp": "Uygulamayı aç",
+      "thisConnected": "Zaten bağlı",
       "server": "Bir sunucu ya da VPS",
       "serverLine": "Terminaline yapıştırılacak tek satır",
       "httpLine": "Terminaline yapıştırılacak tek satır. Uygulama, https adresinde tek tıkla bağlar.",
@@ -21583,7 +21609,7 @@
         "leavingMeeting": "Dış toplantıdan ayrıldı",
         "speakingInMeeting": "Dış toplantıda konuştu",
         "showingInMeeting": "Dış toplantının gördüğünü değiştirdi",
-        "answeringMeetingAsk": "Dış toplantıya bir yanıt iletti",
+        "writingInMeeting": "Dış toplantının sohbetine yazdı",
         "invitingToCall": "Görüşmeye birini davet etti",
         "settingCommitLine": "Commit'lerdeki ajan satırını ayarladı",
         "sendingFeedback": "Geri bildirim göndermeyi istedi",
@@ -21723,7 +21749,7 @@
       "leavingMeeting": "dış toplantıdan ayrılıyor",
       "speakingInMeeting": "dış toplantıda konuşuyor",
       "showingInMeeting": "dış toplantının gördüğünü değiştiriyor",
-      "answeringMeetingAsk": "dış toplantıya bir yanıt iletiyor",
+      "writingInMeeting": "dış toplantının sohbetine yazıyor",
       "invitingToCall": "görüşmeye birini davet ediyor",
       "settingCommitLine": "commit'lerdeki ajan satırını ayarlıyor",
       "sendingFeedback": "geri bildirim hazırlıyor",
@@ -27009,6 +27035,16 @@
       "personLimit": "Şu an sana yanıt veremiyorum: bu ayki kullanım limitine ulaştın.",
       "notYours": "Sana yanıt veremiyorum: burada yalnızca bazı kişilere yanıt veriyorum."
     },
+    "meeting": {
+      "cantTell": "Kimin sorduğunu anlayamıyorum, bu yüzden bunu burada açamam.",
+      "cantTellYet": "Kimin sorduğunu anlayamıyorum, bu yüzden burada bir çalışma alanından hiçbir şey açamam. Ekiptenseniz uygulamada Google'ı bağlayın, sizi tanırım.",
+      "whoSpoke": "Bunu kimin söylediğini anlayamadım. Tekrar eder misiniz?",
+      "needsYes": "Bunun için uygulamada onayınız gerekiyor.",
+      "failed": "Bu olmadı. Nedeni uygulamada.",
+      "inApp": "Yanıtı uygulamada bıraktım.",
+      "noChat": "Bu toplantının sohbeti bana kapalı.",
+      "asks": "Toplantıda benden istediklerinizi burada yanıtlıyorum."
+    },
     "outside": {
       "hello": "Merhaba, ben {{name}}, bir yapay zekâyım ve {{sender}} adına buradayım. Bu toplantıyı dinliyor ve {{sender}} için özetini yazıyorum. Çağrılmadıkça konuşmam: \"{{name}}\" deyip sorun. Beni göndermek için \"{{name}}, toplantıdan çık\" deyin.",
       "helloNoSender": "Merhaba, ben {{name}}, bir yapay zekâyım. Bu toplantıyı dinliyor ve beni gönderen kişi için özetini yazıyorum. Çağrılmadıkça konuşmam: \"{{name}}\" deyip sorun. Beni göndermek için \"{{name}}, toplantıdan çık\" deyin."
@@ -27058,11 +27094,6 @@
     "screenOf": "{{name}} ekranı",
     "aFile": "bir dosya",
     "stopShowing": "Göstermeyi bırak",
-    "asked": "Toplantıda biri şunu istedi: “{{words}}”",
-    "doIt": "Yap",
-    "notNow": "Şimdi değil",
-    "answerAsk": "“Yap” veya “Şimdi değil” diye yanıtlayın.",
-    "askLong": "Bu, tek dokunuşla yapılamayacak kadar uzun. Ne yapılmasını istediğinizi Lodi'ye yazın.",
     "openIt": "Aç",
     "askAgain": "Yeniden iste",
     "anotherLink": "Başka bağlantı gönder",
@@ -27134,6 +27165,7 @@
     "seconds_other": "{{count}} saniye",
     "joined_one": "{{count}} katılımcı",
     "joined_other": "{{count}} katılımcı",
+    "outsiders": "Orada olan diğerleri: {{names}}",
     "actionItems": "Yapılacaklar",
     "decisions": "Kararlar",
     "summary": "Özet",

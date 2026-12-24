@@ -12352,6 +12352,16 @@
     "maestriUnsupported": "Perbarui Maestri dan aplikasi agentes.chat di komputer yang sudah dipasangkan, lalu coba lagi.",
     "maestriUnavailable": "Pastikan komputer sedang online dan Wire sudah aktif di Maestri. Periksa juga alamat dan port.",
     "maestriFailed": "Tidak bisa terhubung ke Maestri. Periksa pengaturan Wire dan coba lagi.",
+    "orcaReady": "Orca terhubung",
+    "orcaGet": "Unduh Orca",
+    "orcaAllow": "Izinkan dan hubungkan",
+    "orcaNeed": {
+      "online": "Sedang offline. Nyalakan komputer itu untuk melanjutkan.",
+      "commands": "Untuk memakai Orca, agen menjalankan perintah di komputer ini.",
+      "appMac": "Orca tidak ditemukan. Pasang di Applications dan Orca akan terhubung sendiri.",
+      "update": "Perbarui aplikasi agentes.chat agar bisa menemukan Orca.",
+      "appLinux": "Orca tidak ditemukan. Di Orca, buka Settings → General → Orca CLI dan daftarkan perintahnya."
+    },
     "storeOrcaSetup": "Buka repositori di Orca pada Mac atau komputer Linux. Hubungkan komputer itu di sini dan izinkan eksekusi perintah. CLI Orca harus mendukung Orchestration.",
     "storeAfter": "Minta perubahan lewat chat. Agen kamu akan membuka utas untuk pertanyaan dan hasilnya.",
     "storeManage": "Kelola koneksi",
@@ -14503,6 +14513,24 @@
       "removeText": "Semua ruang kerja di sini langsung tidak bisa lagi menjangkau GitHub lewat aplikasi ini. Aplikasinya tetap ada di GitHub, dan kamu bisa menghapusnya di sana.",
       "created": "Aplikasi GitHub dibuat. Ruang kerja di sini sekarang bisa memasangnya.",
       "removed": "Aplikasi GitHub dihapus dari server ini."
+    }
+  },
+  "meetingGoogle": {
+    "offer": "Hubungkan Google sekali saja, dan Lodi akan mengenalimu di setiap Meet.",
+    "connect": "Hubungkan Google",
+    "connected": "Terhubung. Lodi mengenalimu di Google Meet.",
+    "known": "Lodi mengenalimu sebagai {{email}}.",
+    "signedIn": "Lodi mengenalimu dari akun yang kamu pakai untuk masuk.",
+    "none": "Lodi akan mengenalimu di setiap Google Meet.",
+    "another": "Hubungkan yang lain",
+    "taken": "Akun Google itu milik orang lain di sini. Pilih yang lain.",
+    "undo": {
+      "title": "Lepas tautan akun Google?",
+      "lead": "Sebuah akun Google baru saja dihubungkan ke akunmu, supaya Lodi mengenalimu di Google Meet. Kalau bukan kamu, lepas tautannya. Semua sesi juga dikeluarkan.",
+      "done": "Tautan {{email}} dilepas",
+      "doneLead": "Lodi tidak lagi mengenalimu dengan akun itu di Google Meet. Semua sesi sudah dikeluarkan.",
+      "endedLead": "Lodi tidak mengenalimu dengan {{email}} di Google Meet. Semua sesi sudah dikeluarkan.",
+      "goneLead": "Tautan ini sudah dipakai atau kedaluwarsa. Lepas Google di akun tertautmu saja."
     }
   },
   "signIns": {
@@ -18007,11 +18035,9 @@
     },
     "commandCopied": "Perintah disalin. Tempel di Terminal komputer itu.",
     "thisMac": {
-      "text": "Agen hanya memakai folder yang kamu izinkan di {{device}} ini.",
       "connect": "Pakai {{device}} ini",
-      "connected": "{{device}} ini terhubung. Pilih folder yang boleh dipakai agen.",
+      "connected": "{{device}} ini terhubung.",
       "failed": "Tidak bisa menghubungkan {{device}} ini. Coba lagi.",
-      "folders": "Folder {{device}} ini",
       "device": {
         "mac": "Mac",
         "windows": "PC",
@@ -18552,7 +18578,7 @@
       "thisPc": "PC ini",
       "thisComputer": "Komputer ini",
       "thisLine": "Lewat aplikasi agentes.chat",
-      "openApp": "Buka aplikasinya",
+      "thisConnected": "Sudah terhubung",
       "server": "Server atau VPS",
       "serverLine": "Satu baris untuk ditempel di terminalnya",
       "httpLine": "Satu baris untuk ditempel di terminalnya. Aplikasi menghubungkannya dengan sekali klik di alamat https.",
@@ -21005,7 +21031,7 @@
         "leavingMeeting": "Keluar dari rapat luar",
         "speakingInMeeting": "Berbicara di rapat luar",
         "showingInMeeting": "Mengubah yang dilihat rapat luar",
-        "answeringMeetingAsk": "Menyampaikan jawaban ke rapat luar",
+        "writingInMeeting": "Menulis di obrolan rapat luar",
         "invitingToCall": "Mengundang seseorang ke panggilan",
         "settingCommitLine": "Menyesuaikan baris agen di commit",
         "sendingFeedback": "Meminta mengirim masukan",
@@ -21145,7 +21171,7 @@
       "leavingMeeting": "keluar dari rapat luar",
       "speakingInMeeting": "berbicara di rapat luar",
       "showingInMeeting": "mengubah yang dilihat rapat luar",
-      "answeringMeetingAsk": "menyampaikan jawaban ke rapat luar",
+      "writingInMeeting": "menulis di obrolan rapat luar",
       "invitingToCall": "mengundang seseorang ke panggilan",
       "settingCommitLine": "menyesuaikan baris agen di commit",
       "sendingFeedback": "menyiapkan masukan",
@@ -26400,6 +26426,16 @@
       "personLimit": "Aku tidak bisa menjawabmu sekarang: kamu sudah mencapai batas pemakaianmu bulan ini.",
       "notYours": "Aku tidak bisa menjawabmu: di sini aku hanya menjawab orang tertentu."
     },
+    "meeting": {
+      "cantTell": "Saya tidak bisa memastikan siapa yang meminta, jadi saya tidak bisa membukanya di sini.",
+      "cantTellYet": "Saya tidak bisa memastikan siapa yang meminta, jadi saya tidak bisa membuka apa pun dari workspace di sini. Kalau kamu anggota tim, hubungkan Google di aplikasi, nanti saya mengenalimu.",
+      "whoSpoke": "Saya tidak tahu siapa yang bicara tadi. Bisa diulangi?",
+      "needsYes": "Itu perlu persetujuanmu di aplikasi.",
+      "failed": "Itu tidak berhasil. Alasannya ada di aplikasi.",
+      "inApp": "Jawabannya saya taruh di aplikasi.",
+      "noChat": "Chat rapat ini tertutup untuk saya.",
+      "asks": "Yang kamu minta di rapat saya jawab di sini."
+    },
     "outside": {
       "hello": "Halo, saya {{name}}, sebuah AI, hadir untuk {{sender}}. Saya mendengarkan rapat ini dan menulis ringkasannya untuk {{sender}}. Saya diam kecuali dipanggil: sebut \"{{name}}\" lalu bertanya. Agar saya pergi, katakan \"{{name}}, keluar dari rapat\".",
       "helloNoSender": "Halo, saya {{name}}, sebuah AI. Saya mendengarkan rapat ini dan menulis ringkasannya untuk orang yang mengirim saya. Saya diam kecuali dipanggil: sebut \"{{name}}\" lalu bertanya. Agar saya pergi, katakan \"{{name}}, keluar dari rapat\"."
@@ -26449,11 +26485,6 @@
     "screenOf": "Layar {{name}}",
     "aFile": "sebuah file",
     "stopShowing": "Berhenti menampilkan",
-    "asked": "Seseorang di rapat meminta: “{{words}}”",
-    "doIt": "Lakukan",
-    "notNow": "Jangan sekarang",
-    "answerAsk": "Jawab “Lakukan” atau “Jangan sekarang”.",
-    "askLong": "Ini terlalu panjang untuk dilakukan dengan sekali tekan. Tulis ke Lodi apa yang Anda inginkan.",
     "openIt": "Buka",
     "askAgain": "Minta lagi",
     "anotherLink": "Kirim tautan lain",
@@ -26522,6 +26553,7 @@
     "minutes_other": "{{count}} menit",
     "seconds_other": "{{count}} detik",
     "joined_other": "{{count}} peserta",
+    "outsiders": "Juga hadir: {{names}}",
     "actionItems": "Tindak lanjut",
     "decisions": "Keputusan",
     "summary": "Ringkasan",

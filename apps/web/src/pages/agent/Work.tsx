@@ -570,7 +570,7 @@ function ComputerForm({ onClose }: { onClose: () => void }) {
     ) : undefined;
   const connects = (primary: boolean) =>
     thisMacFree ? (
-      <ThisMacButton orgId={org.id} canPair folders={false} onConnected={setChoice} />
+      <ThisMacButton orgId={org.id} canPair onConnected={setChoice} />
     ) : (
       connect &&
       canDo(org, "pair_computers") && (
@@ -865,10 +865,7 @@ function BrowserForm({ onClose }: { onClose: () => void }) {
               <SettingNote
                 icon="alert"
                 action={
-                  blocked &&
-                  inDesktopApp() && (
-                    <ThisMacButton orgId={org.id} canPair={canDo(org, "pair_computers")} folders={false} />
-                  )
+                  blocked && inDesktopApp() && <ThisMacButton orgId={org.id} canPair={canDo(org, "pair_computers")} />
                 }
               >
                 {edition === "cloud"
