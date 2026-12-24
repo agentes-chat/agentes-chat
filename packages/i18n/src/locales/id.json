@@ -17867,6 +17867,7 @@
     "save": "Simpan",
     "test": "Uji",
     "remove": "Hapus",
+    "removeText": "Agen berhenti memakainya, dan alamat serta kata sandinya dihapus.",
     "exit": "Agen keluar di {{ip}}",
     "exitIn": "Agen keluar di {{ip}}, di {{country}}",
     "failed": {

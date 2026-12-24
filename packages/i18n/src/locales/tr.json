@@ -18391,6 +18391,7 @@
     "save": "Kaydet",
     "test": "Test et",
     "remove": "Kaldır",
+    "removeText": "Ajanlar artık onu kullanmaz, adresi ve şifresi silinir.",
     "exit": "Ajanlar {{ip}} adresinden çıkıyor",
     "exitIn": "Ajanlar {{ip}} adresinden çıkıyor, {{country}}",
     "failed": {

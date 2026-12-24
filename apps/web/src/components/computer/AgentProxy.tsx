@@ -7,7 +7,7 @@ import {
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
-import { Button, Card, CardHeader, Disclosure, Field, Input, SettingNote } from "@agenteschat/ui";
+import { Button, Card, CardHeader, Dialog, DialogFooter, Disclosure, Field, Input, SettingNote } from "@agenteschat/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "../org-context";
@@ -26,6 +26,7 @@ export function AgentProxyCard({ machineId, canChange }: { machineId: string | n
   const [url, setUrl] = useState("");
   const [test, setTest] = useState<AgentProxyTest | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
   const may = machineId === null ? can(org, "configure") : (canChange ?? false) || can(org, "configure");
   const now = proxyOf(proxies.data, machineId);
   const own = machineId === null ? proxies.data?.workspace : proxies.data?.computers[machineId];
@@ -90,15 +91,7 @@ export function AgentProxyCard({ machineId, canChange }: { machineId: string | n
               {t("agentProxy.test")}
             </Button>
             {own && !typed && (
-              <Button
-                variant="ghost"
-                disabled={busy}
-                loading={act.remove.isPending}
-                onClick={() => {
-                  setTest(null);
-                  act.remove.mutate(machineId, { onError: fail });
-                }}
-              >
+              <Button variant="ghost" disabled={busy} loading={act.remove.isPending} onClick={() => setAsking(true)}>
                 {t("agentProxy.remove")}
               </Button>
             )}
@@ -109,6 +102,30 @@ export function AgentProxyCard({ machineId, canChange }: { machineId: string | n
         <SettingNote icon={test.ok ? "check" : "alert"} live>
           {proxyTestLine(t, test, i18n.language)}
         </SettingNote>
+      )}
+      {own && asking && (
+        <Dialog
+          open
+          onOpenChange={(o) => !o && setAsking(false)}
+          title={t("devices.removeTitle", { name: own.label })}
+          description={t("agentProxy.removeText")}
+          closeLabel={t("common.close")}
+          size="sm"
+        >
+          <DialogFooter>
+            <Button onClick={() => setAsking(false)}>{t("common.cancel")}</Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                setAsking(false);
+                setTest(null);
+                act.remove.mutate(machineId, { onError: fail });
+              }}
+            >
+              {t("agentProxy.remove")}
+            </Button>
+          </DialogFooter>
+        </Dialog>
       )}
     </>
   );

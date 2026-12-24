@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
 import {
   CODE_INPUT,
+  confirmAction,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
@@ -172,10 +173,17 @@ export function ProxyScreen({ machineId }: { machineId: string | null }) {
                 label={t("mobile.settings.machine.proxyRemove")}
                 danger
                 disabled={busy}
-                onPress={() => {
-                  setTest(null);
-                  act.remove.mutate(machineId, { onError: fail });
-                }}
+                onPress={() =>
+                  confirmAction({
+                    title: t("devices.removeTitle", { name: own.label }),
+                    text: t("agentProxy.removeText"),
+                    action: t("agentProxy.remove"),
+                    onConfirm: () => {
+                      setTest(null);
+                      act.remove.mutate(machineId, { onError: fail });
+                    },
+                  })
+                }
               />
             ) : null}
           </GroupedList>

@@ -44925,6 +44925,9 @@
   "agentProxy.remove": {
     "value": "Remove"
   },
+  "agentProxy.removeText": {
+    "value": "Agents stop using it, and its address and password are deleted."
+  },
   "agentProxy.exit": {
     "value": "Agents come out at {{ip}}"
   },

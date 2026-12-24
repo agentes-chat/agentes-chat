@@ -23,6 +23,7 @@ const { MessageWorkLine } = await import("../../src/features/chat/WorkLine");
 const { PeopleScreen } = await import("../../src/features/coding/PeopleScreen");
 const { DeviceNoticeActions } = await import("../../src/features/devices/notices");
 const { PhoneScreen } = await import("../../src/features/devices/PhoneScreen");
+const { ProxyScreen } = await import("../../src/features/devices/ProxySection");
 const { IssueScreen } = await import("../../src/features/issues/IssueScreen");
 const { QueueSheet } = await import("../../src/features/queue/QueueSheet");
 const { UsageQueueSheet } = await import("../../src/features/queue/UsageQueueSheet");
@@ -217,6 +218,21 @@ const ASKS: [string, Ask][] = [
       yes: "Leave",
       method: "chat.removeMember",
       sent: [[ENG_ID, { userId: "u-walter" }]],
+    },
+  ],
+  [
+    "removing the agents' proxy",
+    {
+      ui: <ProxyScreen machineId={null} />,
+      server: (api) => {
+        const workspace = { label: "socks5://proxy.example.com:1080", hasAuth: true };
+        Object.assign(api, { agentProxies: { list: async () => ({ workspace, computers: {} }) } });
+      },
+      press: ["Remove proxy"],
+      title: "Remove socks5://proxy.example.com:1080?",
+      yes: "Remove",
+      method: "agentProxies.remove",
+      sent: [[null]],
     },
   ],
   [

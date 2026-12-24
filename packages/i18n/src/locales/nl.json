@@ -18529,6 +18529,7 @@
     "save": "Opslaan",
     "test": "Testen",
     "remove": "Verwijderen",
+    "removeText": "Agents gebruiken hem niet meer, en het adres en wachtwoord worden verwijderd.",
     "exit": "Agents komen naar buiten op {{ip}}",
     "exitIn": "Agents komen naar buiten op {{ip}}, in {{country}}",
     "failed": {

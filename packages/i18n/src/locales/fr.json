@@ -19058,6 +19058,7 @@
     "save": "Enregistrer",
     "test": "Tester",
     "remove": "Retirer",
+    "removeText": "Les agents cessent de l'utiliser, et son adresse et son mot de passe sont supprimés.",
     "exit": "Les agents sortent par {{ip}}",
     "exitIn": "Les agents sortent par {{ip}}, en {{country}}",
     "failed": {

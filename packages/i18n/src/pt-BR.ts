@@ -19345,6 +19345,7 @@ export const ptBR = {
     save: "Salvar",
     test: "Testar",
     remove: "Remover",
+    removeText: "Os agentes deixam de usar, e o endereço e a senha são apagados.",
     exit: "Os agentes saem em {{ip}}",
     exitIn: "Os agentes saem em {{ip}}, em {{country}}",
     failed: {

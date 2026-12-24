@@ -19831,6 +19831,8 @@ export const en = {
     save: "Save",
     test: "Test",
     remove: "Remove",
+    /** The question before removing it (its title is `devices.removeTitle`). */
+    removeText: "Agents stop using it, and its address and password are deleted.",
     exit: "Agents come out at {{ip}}",
     exitIn: "Agents come out at {{ip}}, in {{country}}",
     failed: {

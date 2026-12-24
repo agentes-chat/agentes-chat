@@ -24,6 +24,7 @@ const meta = {
         "components/devices/WhoCanUse.tsx",
         "components/devices/flow.tsx",
         "components/devices/dialogs.tsx",
+        "components/computer/AgentProxy.tsx",
       ],
     },
   },
@@ -170,6 +171,20 @@ export const Empty: StoryObj = screen(devices, {
 export const RowMenu: StoryObj = withDevices(devices, async () => {
   await press("Sam's MacBook Pro actions");
   await expect(await page().findByRole("menu", {}, { timeout: 5000 })).toBeVisible();
+});
+
+/** Removing the workspace's proxy asks first. */
+export const ProxyRemove: StoryObj = screen(devices, {
+  state,
+  prepare: (api) => {
+    fakeDevicesOf.get(api)?.set(acmeDevices(NOW));
+    const view = { label: "socks5://proxy.example.com:1080", hasAuth: true };
+    Object.assign(api, { agentProxies: { list: async () => ({ workspace: view, computers: {} }) } });
+  },
+  play: async () => {
+    await press("Remove");
+    await dialogOpen("Remove socks5://proxy.example.com:1080?");
+  },
 });
 
 /** Connect a device: the computers and phones it can be. */

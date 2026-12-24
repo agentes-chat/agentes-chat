@@ -19081,6 +19081,7 @@
     "save": "Salva",
     "test": "Prova",
     "remove": "Rimuovi",
+    "removeText": "Gli agenti smettono di usarlo, e il suo indirizzo e la password vengono eliminati.",
     "exit": "Gli agenti escono da {{ip}}",
     "exitIn": "Gli agenti escono da {{ip}}, in {{country}}",
     "failed": {

@@ -18984,6 +18984,7 @@
     "save": "Guardar",
     "test": "Probar",
     "remove": "Quitar",
+    "removeText": "Los agentes dejan de usarlo, y su dirección y contraseña se borran.",
     "exit": "Los agentes salen en {{ip}}",
     "exitIn": "Los agentes salen en {{ip}}, en {{country}}",
     "failed": {

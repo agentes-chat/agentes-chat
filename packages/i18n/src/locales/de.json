@@ -18466,6 +18466,7 @@
     "save": "Speichern",
     "test": "Testen",
     "remove": "Entfernen",
+    "removeText": "Agenten nutzen ihn nicht mehr, und Adresse und Passwort werden gelöscht.",
     "exit": "Agenten kommen bei {{ip}} heraus",
     "exitIn": "Agenten kommen bei {{ip}} heraus, in {{country}}",
     "failed": {

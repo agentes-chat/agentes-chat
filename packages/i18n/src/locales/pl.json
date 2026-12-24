@@ -19688,6 +19688,7 @@
     "save": "Zapisz",
     "test": "Testuj",
     "remove": "Usuń",
+    "removeText": "Agenci przestaną go używać, a jego adres i hasło zostaną usunięte.",
     "exit": "Agenci wychodzą pod adresem {{ip}}",
     "exitIn": "Agenci wychodzą pod adresem {{ip}}, kraj: {{country}}",
     "failed": {

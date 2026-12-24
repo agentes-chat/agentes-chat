@@ -131,6 +131,30 @@ describe("Settings › Devices", () => {
     expect(calls(state, "devices.pairBrowser")).toHaveLength(0);
   });
 
+  test("removing the workspace's proxy asks first: Cancel keeps it", async () => {
+    const removed: unknown[] = [];
+    const { api, services } = await open(`/org/${ORG_ID}/settings/devices`);
+    const workspace = { label: "socks5://proxy.example.com:1080", hasAuth: true };
+    Object.assign(api, {
+      agentProxies: {
+        list: async () => ({ workspace: removed.length ? null : workspace, computers: {} }),
+        remove: async (_org: string, machineId: string | null) => void removed.push(machineId),
+      },
+    });
+    await click(screen().getByRole("radio", { name: /^Phones/ }));
+    await click(screen().getByRole("radio", { name: /^All/ }));
+    await refetch(services);
+    const ask = async (answer: string) => {
+      await click(screen().getByRole("button", { name: "Remove" }));
+      const dialog = screen().getByRole("dialog", { name: `Remove ${workspace.label}?` });
+      await click(within(dialog).getByRole("button", { name: answer }));
+    };
+    await ask("Cancel");
+    expect(removed).toEqual([]);
+    await ask("Remove");
+    expect(removed).toEqual([null]);
+  });
+
   test("a browser on the Devices page can confirm without showing a code or preparing a second one", async () => {
     const path = `/org/${ORG_ID}/settings/devices`;
     servedAt(`https://example.com${path}`);
