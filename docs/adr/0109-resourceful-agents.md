@@ -94,10 +94,13 @@ and 3 s with it. API brains already ran a step's reads side by side, four at a t
    ours is always listed, so agents called ours first and, with no search service set and a bot check on DuckDuckGo's
    page, guessed page addresses. The text of `web_search`, and its answer when it finds nothing, now say to load
    `WebSearch` with ToolSearch and never to guess an address.
-6. **People see the sites while it looks.** Each search and page tells the conversation as it opens and as it ends
-   (`agent.web`, `web-looks.ts`: the words, the sites found, a page's site and path, credentials masked), our tools' and
-   an AI's own alike: Claude Code's `WebSearch` and `WebFetch`, and the pages Codex opens in its own search, which were
-   dropped before.
+6. **People see the sites while it looks.** Each page tells the conversation as it opens and as it ends (`agent.web`,
+   `web-looks.ts`), by its site alone, never its path or query string: our `web_fetch` and the pages an AI opens itself
+   alike (Claude Code's `WebFetch`, and what Codex opens in its own search, which was dropped before). The row that says
+   the agent works counts them ("reading 6 sites…") and lists them under it, on the web and the phone (`webSites` in
+   `packages/client/src/lib/web-sites.ts`): each site once, the first 12 by name and the others as a number. One that
+   didn't open turns quiet in its place. The list only grows until the reply takes the row's place, so nothing in it
+   moves. A search's results are not listed: the agent hasn't read them.
 
 Measured with the real app and Claude Sonnet on one research question, no search service set: 53 of 90 pages failed to
 open over four runs before point 5 (404 on guessed addresses, 403), 1 of 16 over three runs after it. Reading at the same
