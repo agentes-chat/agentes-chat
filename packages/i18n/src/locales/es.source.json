@@ -10584,6 +10584,9 @@
   "agentEmail.sent.sending": {
     "value": "Sending"
   },
+  "agentEmail.sent.onItsWay": {
+    "value": "Still on its way."
+  },
   "agentEmail.sent.bounced": {
     "value": "Bounced. The address doesn't accept email."
   },
