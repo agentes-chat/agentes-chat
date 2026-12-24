@@ -32,6 +32,8 @@ export interface CallSeats {
 /** What this device saw of a call, so nobody it saw in rings again and a clock once started never moves. */
 interface Seen {
   in: Set<string>;
+  /** Who was in it and went: back without being rung, they are on their way in, never called anew. */
+  out: Set<string>;
   since: string | null;
 }
 const CALLS_KEPT = 20;
@@ -40,7 +42,7 @@ const calls = new Map<string, Seen>();
 function seenOf(callId: string): Seen {
   const known = calls.get(callId);
   if (known) return known;
-  const seen: Seen = { in: new Set(), since: null };
+  const seen: Seen = { in: new Set(), out: new Set(), since: null };
   calls.set(callId, seen);
   for (const id of calls.keys()) if (calls.size > CALLS_KEPT) calls.delete(id);
   return seen;
@@ -51,7 +53,10 @@ export const forgetCallSeats = () => calls.clear();
 
 const GONE = new Set<string>(["left", "declined", "missed"]);
 
-function seatOf(p: Seat, o: { dm: boolean; here: boolean | null; seen: boolean; placed: boolean }): CallSeatState {
+function seatOf(
+  p: Seat,
+  o: { dm: boolean; here: boolean | null; seen: boolean; back: boolean; placed: boolean },
+): CallSeatState {
   if (p.kind === "agent") {
     if (p.state === "in" && o.here !== false) return "in";
     // `in` for the server and not in the room yet: its picture is on its way, or it dropped a moment ago.
@@ -61,7 +66,7 @@ function seatOf(p: Seat, o: { dm: boolean; here: boolean | null; seen: boolean; 
   if (o.here) return "in";
   if (p.state === "ringing") return "calling";
   // Answered a direct call and on their way: their tile goes on ringing, never gone for a moment.
-  const arrived = o.here === null ? p.state === "in" : o.seen;
+  const arrived = o.back || (o.here === null ? p.state === "in" : o.seen);
   return o.dm && !o.placed && !arrived ? "calling" : "in";
 }
 
@@ -82,16 +87,20 @@ export function callSeats(call: Call | null | undefined, room: ReadonlySet<strin
   const caller = call.startedBy ? callIdentity(call.startedBy.kind, call.startedBy.id) : call.guest ? null : me;
   /** Whoever was in it and left picked it up all the same, on a device that comes to the call later too. */
   let met = false;
+  // A guest isn't told who left: their seat is just not there any more.
+  const seated = new Set(call.participants.map((p) => callIdentity(p.kind, p.id)));
+  for (const id of seen.in) if (!seated.has(id) && !room?.has(id) && seen.in.delete(id)) seen.out.add(id);
   for (const p of call.participants) {
     const id = callIdentity(p.kind, p.id);
     const here = room?.has(id) ?? null;
     if (GONE.has(p.state)) {
       if (p.joinedAt && id !== caller) met = true;
-      seen.in.delete(id);
+      if (seen.in.delete(id) || p.joinedAt) seen.out.add(id);
       if (here) seats.set(id, "in");
       continue;
     }
-    const seat = seatOf(p, { dm, here, seen: seen.in.has(id), placed: id === caller });
+    if (p.state === "ringing") seen.out.delete(id);
+    const seat = seatOf(p, { dm, here, seen: seen.in.has(id), back: seen.out.has(id), placed: id === caller });
     // Away from the room too: what the server said of it holds as this device's own connection comes up.
     if (seat === "in" && here !== false) seen.in.add(id);
     seats.set(id, seat);
