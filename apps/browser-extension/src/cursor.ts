@@ -190,11 +190,14 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
   /** On its way to where the agent acts next, with `behind` steps waiting after this one. */
   async function travel(target: HTMLElement | null, gesture: Gesture, behind = 0): Promise<boolean> {
     stop();
+    const mine = turn;
     show(gesture);
     outline.style.opacity = "0";
     const end = (target && spotOf(target)) ?? previous ?? home;
     const distance = far(end);
     const took = await go(target, end, drawn() && distance > 0.004 ? pace(distance, behind) : 0);
+    // Given up for another way, which has the cursor and its clock now.
+    if (turn !== mine) return took;
     if (gesture === "click" && drawn()) {
       const [x, y] = put(previous ?? end);
       const ring = document.createElement("span");
@@ -218,9 +221,11 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
   }
   /** Stays on a control until the person decided, or where it is until its colleagues are there. */
   async function hold(target: HTMLElement | null, gesture: Gesture) {
-    await travel(target, gesture);
+    const way = travel(target, gesture);
+    const mine = turn;
+    await way;
     // Even if the worker is interrupted, neither owns the page indefinitely.
-    rest(600_000);
+    if (turn === mine) rest(600_000);
   }
   /** While its agent reads what it was just given of the page, it goes over it. */
   async function skim(targets: HTMLElement[]) {
