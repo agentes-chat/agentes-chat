@@ -186,6 +186,7 @@ function AccessForm({
       roleList.map((r) => ({
         key: r.id,
         label: r.name,
+        sub: t("channel.memberCount", { count: r.people }),
         leading: <RoleMark color={r.color} icon={r.icon} size={24} />,
       })),
     );
