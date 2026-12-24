@@ -244,6 +244,14 @@ test("its agent is answered once what is left is sure, and after that hears only
     told: [],
     end: { ok: true, text: "Clicked “Notes”, “A”, “B”, “C”, “D”.\nThe page" },
   });
+  // One that was done and changed nothing doesn't keep the others from it, and is told apart.
+  const step: PlanDriver["step"] = async ({ on }) => {
+    await Bun.sleep(80);
+    const stuck = on === "B";
+    const text = `Clicked “${on}”${stuck ? " twice, and it stays off" : ""}.`;
+    return { answer: { ok: true, text }, tab: "one", stuck };
+  };
+  expect((await run("", { step })).end).toEqual({ ok: true, text: "Clicked “B” twice, and it stays off." });
   // Written to follow lines that came to nothing, these don't run.
   expect(await run("", { ready: async () => ({ ok: false, text: "Stopped at A." }) })).toEqual({
     did: [],

@@ -385,9 +385,16 @@ export class PlanFeed {
 
 /**
  * What a step leaves behind for the next: its answer and the tab the agent is on now (null: it closed it). `whole`: the
- * answer is all of the page as it is. `absent`: nothing there has that name, while others of its series do.
+ * answer is all of the page as it is. `absent`: nothing there has that name, while others of its series do. `stuck`: it
+ * was done, and what it was done to stays as it was.
  */
-export type StepResult = { answer: BrowserAnswer; tab?: string | null; whole?: boolean; absent?: boolean };
+export type StepResult = {
+  answer: BrowserAnswer;
+  tab?: string | null;
+  whole?: boolean;
+  absent?: boolean;
+  stuck?: boolean;
+};
 /** Where a step stands in its plan. */
 export interface StepPlace {
   index: number;
@@ -617,7 +624,8 @@ export async function runSteps(
     }
     if (ok) {
       if (series) doneOf.add(series);
-      done.push(text);
+      if (result.stuck) lost.push(text);
+      else done.push(text);
       // While it waited, its colleagues changed the page.
       changed = read ? false : changed || !LOOKS.has(step.action) || step.team === true;
       continue;
