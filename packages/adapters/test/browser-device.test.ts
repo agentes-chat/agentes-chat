@@ -135,6 +135,35 @@ test("a plan runs as it is written, each step as soon as it comes, and ends with
   expect(did).toEqual(["A 0 true", "B 2 true", "C 1 true"]);
 });
 
+test("one of a series that isn't on the page is left out, and nothing that may count on it runs", async () => {
+  const run = async (missing: RegExp, ...steps: PlanStep[]) => {
+    const did: string[] = [];
+    const { text } = await runSteps(
+      {
+        step: async ({ action, on = action }, tab, { row = "new" }) => {
+          if (missing.test(on)) return { answer: { ok: false, text: "It isn't there." }, absent: true, tab };
+          did.push(`${on} ${row}`);
+          return { answer: { ok: true, text: `Clicked “${on}”.` }, tab };
+        },
+        look: async () => ({ ok: true, text: "the page" }),
+        left: () => 5_000,
+      },
+      { action: "plan", steps: spelledOut(steps) },
+    );
+    return { did, text };
+  };
+  const click = (on: string): PlanStep => ({ action: "click", on });
+  const wait: PlanStep = { action: "wait", text: "team", team: true };
+  expect(await run(/A3/, click("A3, step {1,5}"), click("C4, step {1,2}"), click("A3, step 9"), wait)).toEqual({
+    did: ["C4, step 1 absent", "C4, step 2 done", "wait new"],
+    text: "Not on the page, so nothing was done there: “A3, step {1,5,9}”.\nClicked “C4, step {1,2}”, “wait”.",
+  });
+  const none = await run(/A3/, click("A3, step {1,5}"), wait);
+  expect(none).toMatchObject({ did: [], text: expect.stringContaining("Stopped at click “A3, step 5”") });
+  const other = await run(/Row 3/, click("Row {2,3}"), click("Delete"));
+  expect(other).toMatchObject({ did: ["Row 2 new"], text: expect.stringContaining("Stopped at click “Row 3”") });
+});
+
 test("a step can wait for what the next one names, or for the end of the plan", async () => {
   const feed = new PlanFeed([{ action: "click", on: "Notes" }], true);
   const next: (string | undefined)[] = [];

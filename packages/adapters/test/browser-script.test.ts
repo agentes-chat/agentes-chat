@@ -16,6 +16,8 @@ press ArrowDown @ Layers
 wait Saved
 read Side panel
 scroll 600
+say Lower here, Theo @ Notes @ Bass
+say Done
 open https://example.com/a?b=1
 screenshot`),
   ).toEqual([
@@ -29,6 +31,8 @@ screenshot`),
     { action: "wait", text: "Saved" },
     { action: "read", on: "Side panel" },
     { action: "scroll", pixels: 600 },
+    { action: "say", text: "Lower here, Theo", on: "Notes", in: "Bass" },
+    { action: "say", text: "Done" },
     { action: "open", url: "https://example.com/a?b=1" },
     { action: "screenshot" },
   ]);

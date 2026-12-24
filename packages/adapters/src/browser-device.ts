@@ -49,8 +49,8 @@ type BrowserStep =
   | { action: "read"; tab: string; ref: string }
   /** Until these words are on the page, or a few seconds went by. */
   | { action: "wait"; tab: string; text: string }
-  /** A few words for the other agents in the tab, and for whoever watches it. */
-  | { action: "say"; tab: string; text: string };
+  /** A few words for the other agents in the tab, and for whoever watches it: at the control they are about, if any. */
+  | { action: "say"; tab: string; text: string; ref?: string };
 
 /**
  * How an extension takes work. From 2 on it says so as it polls, and gets whole plans, several at once, each already
@@ -76,6 +76,8 @@ export interface BrowserPlan {
   ask?: boolean;
   /** The `BrowserHold` a person approved: do exactly that action first, if the page still shows what they saw. */
   resume?: string;
+  /** The agent's piece of a request several got, in its own words: its cursor says it as it starts. */
+  part?: string;
 }
 
 export interface BrowserOffer {
@@ -217,8 +219,10 @@ function browserStep(input: unknown): BrowserStep | null {
     case "navigate":
       return typeof url === "string" && browserSite(url) ? { action, tab, url } : null;
     case "wait":
-    case "say":
-      return typeof text === "string" && text.trim() && text.length <= 200 ? { action, tab, text } : null;
+    case "say": {
+      const words = typeof text === "string" && text.trim() && text.length <= 200 ? { action, tab, text } : null;
+      return words && action === "say" && ref !== undefined ? (handle(ref) ? { ...words, action, ref } : null) : words;
+    }
     case "scroll":
       if (handle(ref)) return { action, tab, ref };
       return typeof pixels === "number" && Number.isInteger(pixels) && Math.abs(pixels) <= 4000
@@ -297,7 +301,12 @@ function onKeys(steps: PlanStep[]): PlanStep[] {
  * Always the same for the same steps: an approval goes on from a step's place among them.
  */
 export const spelledOut = (steps: PlanStep[]): PlanStep[] =>
-  onKeys(steps).flatMap((step) => (named(step) ? names(step.on ?? "").map((on) => ({ ...step, on })) : [step]));
+  onKeys(steps).flatMap((step) => {
+    if (!named(step)) return [step];
+    const all = names(step.on ?? "").map((on) => ({ ...step, on }));
+    // Words are said once, at the first of them.
+    return step.action === "say" ? all.slice(0, 1) : all;
+  });
 
 /** The first step that can't be sent as written, before any runs. Half a plan is never the agent's slip. */
 export const badStep = (steps: PlanStep[]) => steps.findIndex((step) => !stepCommand(step, "tab"));
@@ -311,7 +320,7 @@ const listOf = (steps: unknown): steps is PlanStep[] =>
 /** The same narrowing for a whole plan, on both sides of the link. */
 export function browserPlan(input: unknown): BrowserPlan | null {
   if (!input || typeof input !== "object") return null;
-  const { action, tab, steps, resume, open, ask } = input as Record<string, unknown>;
+  const { action, tab, steps, resume, open, ask, part } = input as Record<string, unknown>;
   if (action !== "plan" || !listOf(steps) || (!steps.length && !resume && open !== true)) return null;
   if ((tab !== undefined && !handle(tab)) || (resume !== undefined && !handle(resume))) return null;
   return {
@@ -321,6 +330,7 @@ export function browserPlan(input: unknown): BrowserPlan | null {
     ...(open === true ? { open } : {}),
     ...(ask === true ? { ask } : {}),
     ...(resume === undefined ? {} : { resume }),
+    ...(typeof part === "string" && part.trim() ? { part: part.slice(0, 200) } : {}),
   };
 }
 
@@ -368,9 +378,9 @@ export class PlanFeed {
 
 /**
  * What a step leaves behind for the next: its answer and the tab the agent is on now (null: it closed it). `whole`: the
- * answer is all of the page as it is.
+ * answer is all of the page as it is. `absent`: nothing there has that name, while others of its series do.
  */
-export type StepResult = { answer: BrowserAnswer; tab?: string | null; whole?: boolean };
+export type StepResult = { answer: BrowserAnswer; tab?: string | null; whole?: boolean; absent?: boolean };
 /** Where a step stands in its plan. */
 export interface StepPlace {
   index: number;
@@ -383,6 +393,8 @@ export interface StepPlace {
   /** Those that wait behind it, and whether more may come. */
   behind: number;
   open: boolean;
+  /** The step before it was a click of its own series: done, or on one that wasn't there. */
+  row?: "done" | "absent";
 }
 export interface PlanDriver {
   step(step: PlanStep, tab: string | undefined, place: StepPlace): Promise<StepResult>;
@@ -397,6 +409,15 @@ const LOOKS = new Set<BrowserAction>(["tabs", "read", "screenshot", "wait", "say
 const STEP_TEXT = 6_000;
 const DID = /^([^“\n]*“)([^”]*)(”[^\n]*)$/;
 const COUNTED = /^(.*?(?<!\d))(0|[1-9]\d{0,3})(\D*)$/s;
+/** What the names of a series have in common, whatever each one counts: `A3, step 9` is of the same as `C4, step 17`. */
+export const seriesOf = (name: unknown): string | undefined =>
+  typeof name === "string" && /\d/.test(name)
+    ? name
+        .trim()
+        .toLowerCase()
+        .replace(/\S*\d\S*/g, "#")
+    : undefined;
+
 /** `1,2,3,5` as `1-3,5`. */
 function ranges(numbers: number[]): string {
   const runs: number[][] = [];
@@ -436,7 +457,8 @@ export function inFewWords(done: string[]): string[] {
 
 /**
  * Runs a plan's steps in order. It stops at the first that fails or that a person must decide, says what was done, and
- * ends with the page after a change, so the agent never spends a turn asking for it.
+ * ends with the page after a change, so the agent never spends a turn asking for it. A click on one of a series that
+ * the page doesn't have is left out, and the ones beside it are done: nothing after them counts on it.
  */
 export async function runSteps(
   driver: PlanDriver,
@@ -450,29 +472,45 @@ export async function runSteps(
   let changed = false;
   let ok = true;
   let hold: BrowserHold | undefined;
+  const absent: string[] = [];
+  const doneOf = new Set<string>();
+  let before: { series?: string; row?: StepPlace["row"] } = {};
   // What a person approved comes before the first step.
   for (let index = plan.resume ? -1 : 0; ok; index++) {
-    const step = index < 0 ? ({ action: "click" } as const) : await feed.at(index, driver.left());
+    const step: PlanStep | undefined = index < 0 ? { action: "click" } : await feed.at(index, driver.left());
     if (!step) break;
     const behind = feed.steps.length - index - 1;
     const coming = async () => (await feed.at(index + 1, Math.min(NEXT_MS, driver.left())))?.on;
-    const place = { index, after: feed.steps[index + 1]?.on, coming, behind, open: feed.open };
+    const series = step.action === "click" && !step.risk ? seriesOf(step.on) : undefined;
+    const row = series && series === before.series ? before.row : undefined;
+    const place = { index, after: feed.steps[index + 1]?.on, coming, behind, open: feed.open, row };
     const result: StepResult =
       driver.left() > 0
         ? await driver.step(step, tab, index < 0 ? { ...place, resume: plan.resume } : place)
         : { answer: { ok: false, text: "Out of time. Send the steps that are left." } };
     const { answer, tab: next } = result;
-    const named = "on" in step && typeof step.on === "string" ? ` “${step.on}”` : "";
+    const named = typeof step.on === "string" ? ` “${step.on}”` : "";
     const whole = step.action === "tabs" || (step.action === "read" && !named && !("ref" in step));
     const read = answer.ok && (whole || result.whole === true);
     const text = read ? answer.text : answer.text.slice(0, STEP_TEXT);
     if (next !== undefined) tab = next ?? undefined;
     image = answer.image ?? image;
     ok = answer.ok;
+    before = { series, row: ok ? "done" : "absent" };
+    if (!ok && series && result.absent) {
+      const next = await feed.at(index + 1, driver.left());
+      const beside = next?.action === "click" && !next.risk && seriesOf(next.on) === series;
+      ok = beside || (doneOf.has(series) && (!next || LOOKS.has(next.action)));
+      if (ok) {
+        absent.push(step.on ?? "");
+        continue;
+      }
+    }
     if (ok) {
+      if (series) doneOf.add(series);
       done.push(text);
       // While it waited, its colleagues changed the page.
-      changed = read ? false : changed || !LOOKS.has(step.action) || ("team" in step && step.team === true);
+      changed = read ? false : changed || !LOOKS.has(step.action) || step.team === true;
       continue;
     }
     hold = answer.hold && { ...answer.hold, step: index, ...(tab ? { tab } : {}) };
@@ -483,7 +521,8 @@ export async function runSteps(
     if (feed.open) stopped += "\nThe steps after it didn't run.";
     else if (rest) stopped += `\n${rest} more ${rest === 1 ? "step" : "steps"} didn't run.`;
   }
-  const lines = [...inFewWords(done), ...(stopped ? [stopped] : [])];
+  const missed = absent.length ? [`Not on the page, so nothing was done there: “${folded(absent).join("”, “")}”.`] : [];
+  const lines = [...missed, ...inFewWords(done), ...(stopped ? [stopped] : [])];
   const said = lines.join("\n");
   // After a failure too: the page as it is is what the agent needs to go on.
   if (tab && !hold && (changed || !ok) && driver.left() > 0) {

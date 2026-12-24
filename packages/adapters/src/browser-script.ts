@@ -108,8 +108,13 @@ function stepOf(verb: Verb | undefined, rest: string, line: string): PlanStep | 
     case "go":
       if (!/^https?:\/\/\S+$/i.test(rest)) return { action: "click", ...control(line) };
       return { action: verb === "go" ? "navigate" : "open", url: rest };
-    case "say":
-      return rest ? { action: "say", text: unquoted(rest).slice(0, 200) } : "Say something.";
+    case "say": {
+      const at = rest.indexOf(" @ ");
+      const [words, place] = at > 0 ? [rest.slice(0, at), rest.slice(at + 3).trim()] : [rest, ""];
+      if (!words) return "Say something.";
+      const there = place && place.length <= 120 ? control(place) : {};
+      return { action: "say", text: unquoted(words.trim()).slice(0, 200), ...there };
+    }
     case "click":
     case "double_click":
       return rest ? { action: verb, ...control(rest) } : "Name what to click.";
