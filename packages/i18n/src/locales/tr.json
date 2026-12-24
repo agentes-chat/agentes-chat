@@ -941,10 +941,10 @@
       },
       "account": "Hesabın",
       "usage": {
-        "ask": "Uygulamayı geliştirmek için onu nasıl kullandığınızı e-⁠posta adresinizle birlikte kaydedebilir miyiz? Yazdıklarınızı asla kaydetmeyiz.",
+        "ask": "Uygulamayı geliştirmek için onu nasıl kullandığınızı e-⁠posta adresinizle birlikte kaydedebilir miyiz?",
         "allow": "İzin ver",
         "deny": "İzin verme",
-        "on": "Uygulamayı geliştirmek için onu nasıl kullandığınızı e-⁠posta adresinizle birlikte kaydediyoruz. Yazdıklarınızı asla kaydetmeyiz.",
+        "on": "Uygulamayı geliştirmek için onu nasıl kullandığınızı e-⁠posta adresinizle birlikte kaydediyoruz.",
         "off": "Kullanım verileri kapalı.",
         "turnOff": "Kapat",
         "turnOn": "Aç"
@@ -3139,7 +3139,7 @@
     "thinking": "{{name}} düşünüyor…",
     "typing_one": "{{names}} yazıyor…",
     "typing_other": "{{names}} yazıyor…",
-    "callAgent": "Bir ajana seslen",
+    "callAgent": "Bir ajandan bahset",
     "callAgentMenu": "Bu kanaldaki ajanlar",
     "toLatest": "En son mesajlara git",
     "newPill": {
@@ -7369,6 +7369,7 @@
         "provider_timeout": "{{provider}} zamanında yanıt vermedi. Birazdan yeniden isteyin.",
         "provider_unreachable": "Sunucumuzun {{provider}} bağlantısı başarısız oldu. Birazdan yeniden isteyin.",
         "provider_said": "{{provider}} yanıtı: {{detail}}",
+        "provider_said_small_context": "{{provider}} adresindeki model sunucusu bu modele bir ajan için çok az bağlam veriyor. Orada bağlam boyutunu artırın (en az 32.000 token öneririz) veya başka bir model seçin.",
         "provider_too_many_tools": "{{provider}}, geri kalanlar aramaya bırakıldıktan sonra bile çok fazla araç olduğu için isteği reddetti. Bu ajanın ihtiyaç duymadığı araçları kapatın.",
         "canceled": "Biri görevi durdurdu.",
         "interrupted": "Sunucu yeniden başlatıldığı için kesildi.",
@@ -10266,6 +10267,7 @@
       "declined": "Bu sefer çalışmadı: planın sahibi hayır dedi",
       "declinedBy": "Bu sefer çalışmadı: {{name}} hayır dedi",
       "stalled": "Bırakıldı: 20 dakika boyunca hiçbir şey ilerlemedi",
+      "ahead_lapsed": "Bu saat için onaylanan bir işlem yapılmadı",
       "no_report": "Sonucu bildirmeden bitti",
       "handoff_blocked": "Bildirilemedi: rutin duraklatıldı ya da oluşturan kişi artık oraya yazamıyor",
       "deleted": "Durduruldu: rutin silindi",
@@ -11389,8 +11391,8 @@
         "long": "Pazar"
       }
     },
-    "onDay": "Ayın şu günü",
-    "onThe": "Ayın",
+    "onDay": "Tarih",
+    "onThe": "Haftanın günü",
     "nth": {
       "one": "{{n}}.",
       "two": "{{n}}.",
@@ -11398,12 +11400,12 @@
       "other": "{{n}}."
     },
     "last": "son",
-    "lastBusinessDay": "Son iş gününde",
+    "lastBusinessDay": "Son iş günü",
     "yearlyOn": "Her yıl {{date}} tarihinde",
     "times": "Saat",
     "addTime": "Saat",
     "removeTime": "Saati kaldır",
-    "from": "Başlangıç saati",
+    "from": "İlk çalışma saati",
     "period": "Dönem",
     "starts": "Başlangıç tarihi",
     "ends": "Bitiş",
@@ -12445,7 +12447,7 @@
       "tipEmoji": "emoji",
       "tipAgent": "ajan",
       "tipCommand": "komut",
-      "mention": "Bir ajan çağır"
+      "mention": "Bir ajandan bahset"
     },
     "format": {
       "toolbar": "Biçimlendirme",
@@ -12648,6 +12650,7 @@
       "sticker": "Çıkartma"
     },
     "gifMark": "GIF",
+    "gifGone": "GIF artık kullanılamıyor",
     "giphy": "GIPHY",
     "gifTitled": "GIF: {{title}}",
     "stickerOf": "Çıkartma: {{name}}, {{mood}}",
@@ -12686,7 +12689,7 @@
       "results": "GIF'ler",
       "loading": "GIF'ler yükleniyor",
       "empty": "GIF bulunamadı. Başka bir kelime deneyin.",
-      "error": "Şu an GIF aranamadı.",
+      "error": "GIF'ler yüklenemedi. Bağlantınızı kontrol edin.",
       "retry": "Tekrar dene",
       "attribution": "GIPHY tarafından sağlanır",
       "categories": {
@@ -12706,7 +12709,8 @@
     "stickers": {
       "search": "Çıkartma ara",
       "clear": "Aramayı temizle",
-      "empty": "Çıkartma bulunamadı."
+      "empty": "Çıkartma bulunamadı.",
+      "noAgents": "Çıkartmalarını kullanmak için bir ajan ekleyin."
     }
   },
   "correctionAsk": {
@@ -18015,6 +18019,7 @@
       "tooManyUploads": "Aynı anda çok fazla dosya yükleniyor. Birkaçının bitmesini bekleyip tekrar dene.",
       "serverKey": "Bu anahtar sunucunun ayarlarında tanımlı.",
       "input": "Olmadı. Doldurduklarınızı kontrol edip tekrar deneyin.",
+      "card": "Bu kart bu haliyle uygulanamıyor. Ajandan yeni bir kart isteyin.",
       "conflict": "Bu şu anda yapılamıyor. Yenileyip tekrar deneyin.",
       "computer": "Bilgisayar bunu şu anda yapamadı. Açık olduğunu kontrol edip tekrar deneyin."
     },
@@ -18348,6 +18353,8 @@
       "proxyForbidden": "Bu bilgisayarın proxy'sini yalnızca onu bağlayan kişi ya da bir admin ayarlar.",
       "proxySourceGone": "Proxy adresinin olduğu mesaj artık yok. Yeniden gönder.",
       "accountMethodUnsupported": "Bu bilgisayar Claude'u henüz bu şekilde bağlayamıyor. Üzerindeki agentes.chat programını güncelleyin ya da bir API anahtarı kullanın.",
+      "signInCliMissing": "{{program}}, {{computer}} üzerinde yüklü değil. Oradaki agentes.chat programını güncelleyin ya da {{program}} programını yükleyin ve yeniden deneyin.",
+      "signInNoLink": "{{program}}, {{computer}} üzerinde oturum açmayı başlatmadı. {{program}} programını orada güncelleyip yeniden deneyin.",
       "windowsOneGemini": "Windows'ta bir bilgisayar aynı anda tek bir Gemini hesabı kullanır. Bu hesapla giriş yapmak için diğer Gemini hesabını bu bilgisayardan kaldırın.",
       "signedInAsGone": "{{email}} o bilgisayarda artık oturum açık değil. Yeniden oturum açın.",
       "brainUnavailable": "Bu yapay zekâ {{computer}} üzerinde henüz kurulmadı. Orada kurun ya da başka birini seçin.",
@@ -20353,7 +20360,7 @@
       "activityHelp": "Kullandıkları araçlar ve ne kadar sürdüğü. Çalışırken ne yaptıklarını yine görürsünüz.",
       "activityFailed": "Kaydedilemedi. Yeniden deneyin.",
       "usage": "Kullanım verilerini gönder",
-      "usageHelp": "Uygulamayı geliştirmeye yardımcı olur: nasıl kullandığınızı e-⁠posta adresinizle birlikte gönderir, yazdıklarınızı asla göndermez. Tüm cihazlarınızda geçerlidir.",
+      "usageHelp": "Uygulamayı geliştirmeye yardımcı olur: nasıl kullandığınızı e-⁠posta adresinizle birlikte gönderir. Tüm cihazlarınızda geçerlidir.",
       "chat": {
         "title": "Sohbetler",
         "density": "Sohbet yoğunluğu",

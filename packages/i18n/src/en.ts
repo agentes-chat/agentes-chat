@@ -1042,10 +1042,10 @@ export const en = {
        */
       usage: {
         /** Instead, where the law asks first (the EEA, the UK, Switzerland): off until they allow it. The privacy policy's link follows. */
-        ask: "To improve the app, can we record how you use it, along with your email? Never what you write.",
+        ask: "To improve the app, can we record how you use it, along with your email?",
         allow: "Allow",
         deny: "Don't allow",
-        on: "To improve the app, we record how you use it, along with your email. Never what you write.",
+        on: "To improve the app, we record how you use it, along with your email.",
         off: "Usage data is off.",
         turnOff: "Turn off",
         turnOn: "Turn on",
@@ -3584,7 +3584,7 @@ export const en = {
     thinking: "{{name}} is thinking…",
     typing_one: "{{names}} is typing…",
     typing_other: "{{names}} are typing…",
-    callAgent: "Call an agent",
+    callAgent: "Mention an agent",
     callAgentMenu: "Agents in this channel",
     toLatest: "Go to the latest messages",
     newPill: {
@@ -8419,6 +8419,9 @@ export const en = {
         provider_timeout: "No answer from {{provider}} in time. Ask again in a little while.",
         provider_unreachable: "The connection from our server to {{provider}} failed. Ask again in a little while.",
         provider_said: "The answer from {{provider}}: {{detail}}",
+        /** `provider` is the address of the person's own model server (Ollama, llama.cpp, vLLM). */
+        provider_said_small_context:
+          "The model server at {{provider}} gives this model too little context for an agent. Raise the context size there (we recommend at least 32,000 tokens) or choose another model.",
         /** Its AI refused even the tools left after the rest moved behind tool search (the line's fix: Choose tools). */
         provider_too_many_tools:
           "{{provider}} refused the request for listing too many tools, even after the extra ones were left for search. Turn off tools this agent doesn't need.",
@@ -11427,6 +11430,7 @@ export const en = {
       declined: "Not run this time: the plan's owner said no",
       declinedBy: "Not run this time: {{name}} said no",
       stalled: "Let go: nothing moved in it for 20 minutes",
+      ahead_lapsed: "An action approved for this time didn't run",
       no_report: "Finished without telling the result",
       handoff_blocked: "Couldn't tell: the routine was paused or its creator can no longer post there",
       deleted: "Stopped: the routine was deleted",
@@ -12531,8 +12535,8 @@ export const en = {
       SA: { short: "S", abbr: "Sat", long: "Saturday" },
       SU: { short: "S", abbr: "Sun", long: "Sunday" },
     },
-    onDay: "On day",
-    onThe: "On the",
+    onDay: "Date",
+    onThe: "Weekday",
     /** Which of a weekday in the month, by the language's ordinal rule (one: 1st, 21st; two: 2nd; few: 3rd; other: 4th). Same text in each when your language has one form. */
     nth: {
       one: "{{n}}st",
@@ -12541,12 +12545,12 @@ export const en = {
       other: "{{n}}th",
     },
     last: "last",
-    lastBusinessDay: "On the last weekday",
+    lastBusinessDay: "Last weekday",
     yearlyOn: "Every year on {{date}}",
     times: "Time",
     addTime: "Time",
     removeTime: "Remove time",
-    from: "Starting at",
+    from: "First run at",
     period: "Period",
     starts: "Starts on",
     ends: "Ends",
@@ -13671,7 +13675,7 @@ export const en = {
       tipEmoji: "emoji",
       tipAgent: "agent",
       tipCommand: "command",
-      mention: "Call an agent",
+      mention: "Mention an agent",
     },
     format: {
       toolbar: "Formatting",
@@ -13902,6 +13906,7 @@ export const en = {
   media: {
     word: { gif: "GIF", sticker: "Sticker" },
     gifMark: "GIF",
+    gifGone: "GIF no longer available",
     giphy: "GIPHY",
     gifTitled: "GIF: {{title}}",
     stickerOf: "{{name}}'s sticker: {{mood}}",
@@ -13941,7 +13946,7 @@ export const en = {
       results: "GIFs",
       loading: "Loading GIFs",
       empty: "No GIFs found. Try another word.",
-      error: "Couldn't search GIFs right now.",
+      error: "Couldn't load GIFs. Check your connection.",
       retry: "Try again",
       attribution: "Powered by GIPHY",
       categories: {
@@ -13962,6 +13967,7 @@ export const en = {
       search: "Search stickers",
       clear: "Clear search",
       empty: "No stickers found.",
+      noAgents: "Add an agent to get its stickers.",
     },
   },
   correctionAsk: {
@@ -19323,6 +19329,7 @@ export const en = {
       tooManyUploads: "Too many files are uploading at once. Wait for some to finish and try again.",
       serverKey: "This key is set in the server's settings.",
       input: "That didn't go through. Check what you filled in and try again.",
+      card: "This card can't be applied as it is. Ask the agent for a new one.",
       conflict: "That can't be done right now. Refresh and try again.",
       computer: "The computer couldn't do this now. Check that it's on and try again.",
     },
@@ -19730,6 +19737,11 @@ export const en = {
       proxySourceGone: "The message with the proxy's address is gone. Send it again.",
       accountMethodUnsupported:
         "This computer can't connect Claude this way yet. Update the agentes.chat program on it, or use an API key.",
+      /** An AI account's sign-in on a computer. `program`: the AI's own command-line program ("Codex", "Grok Build"). */
+      signInCliMissing:
+        "{{program}} isn't installed on {{computer}}. Update the agentes.chat program there, or install {{program}} on it, then try again.",
+      /** The same: the program is there, but it didn't give the sign-in page's address. */
+      signInNoLink: "{{program}} on {{computer}} didn't open the sign-in. Update {{program}} there and try again.",
       windowsOneGemini:
         "On Windows, a computer uses one Gemini account at a time. Remove the other Gemini account from this computer to sign in with this one.",
       /** "Use x" after signing in again came back as x, but the computer no longer has x signed in there. */
@@ -22013,8 +22025,7 @@ export const en = {
       activityFailed: "Couldn't save that. Try again.",
       /** Product analytics, about the person on every device: shown only where the server sends it. */
       usage: "Send usage data",
-      usageHelp:
-        "Helps improve the app: how you use it, along with your email, never what you write. Applies on all your devices.",
+      usageHelp: "Helps improve the app: how you use it, along with your email. Applies on all your devices.",
       /** Yours in this workspace, for every agent (ADR 0147). */
       chat: {
         title: "Conversations",

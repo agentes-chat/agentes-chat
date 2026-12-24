@@ -921,10 +921,10 @@
       },
       "account": "Akunmu",
       "usage": {
-        "ask": "Untuk meningkatkan aplikasi, bolehkah kami mencatat cara kamu memakainya, bersama emailmu? Tidak pernah apa yang kamu tulis.",
+        "ask": "Untuk meningkatkan aplikasi, bolehkah kami mencatat cara kamu memakainya, bersama emailmu?",
         "allow": "Izinkan",
         "deny": "Jangan izinkan",
-        "on": "Untuk meningkatkan aplikasi, kami mencatat cara kamu memakainya, bersama emailmu. Tidak pernah apa yang kamu tulis.",
+        "on": "Untuk meningkatkan aplikasi, kami mencatat cara kamu memakainya, bersama emailmu.",
         "off": "Data penggunaan nonaktif.",
         "turnOff": "Nonaktifkan",
         "turnOn": "Aktifkan"
@@ -3021,7 +3021,7 @@
     "retrySend": "Coba lagi",
     "thinking": "{{name}} sedang berpikir…",
     "typing_other": "{{names}} sedang mengetik…",
-    "callAgent": "Panggil agen",
+    "callAgent": "Sebut agen",
     "callAgentMenu": "Agen di kanal ini",
     "toLatest": "Ke pesan terbaru",
     "newPill": {
@@ -7120,6 +7120,7 @@
         "provider_timeout": "Tidak ada jawaban dari {{provider}} tepat waktu. Minta lagi sebentar lagi.",
         "provider_unreachable": "Koneksi dari server kami ke {{provider}} gagal. Minta lagi sebentar lagi.",
         "provider_said": "Jawaban dari {{provider}}: {{detail}}",
+        "provider_said_small_context": "Server model di {{provider}} memberi model ini konteks yang terlalu kecil untuk agen. Perbesar ukuran konteksnya di sana (kami sarankan minimal 32.000 token) atau pilih model lain.",
         "provider_too_many_tools": "{{provider}} menolak permintaan karena terlalu banyak alat, bahkan setelah sisanya diserahkan ke pencarian. Matikan alat yang tidak dibutuhkan agen ini.",
         "canceled": "Seseorang menghentikan tugas.",
         "interrupted": "Terputus karena server dimulai ulang.",
@@ -9983,6 +9984,7 @@
       "declined": "Tidak dijalankan kali ini: pemilik paket bilang tidak",
       "declinedBy": "Tidak dijalankan kali ini: {{name}} bilang tidak",
       "stalled": "Dilepas: tidak ada yang bergerak selama 20 menit",
+      "ahead_lapsed": "Tindakan yang disetujui untuk waktu ini tidak dijalankan",
       "no_report": "Selesai tanpa melaporkan hasilnya",
       "handoff_blocked": "Tidak bisa melapor: rutinitasnya dijeda atau pembuatnya sudah tidak bisa memposting di sana",
       "deleted": "Dihentikan: rutinitasnya dihapus",
@@ -11041,8 +11043,8 @@
         "long": "Minggu"
       }
     },
-    "onDay": "Pada tanggal",
-    "onThe": "Pada",
+    "onDay": "Tanggal",
+    "onThe": "Hari",
     "nth": {
       "one": "ke-{{n}}",
       "two": "ke-{{n}}",
@@ -11050,12 +11052,12 @@
       "other": "ke-{{n}}"
     },
     "last": "terakhir",
-    "lastBusinessDay": "Pada hari kerja terakhir",
+    "lastBusinessDay": "Hari kerja terakhir",
     "yearlyOn": "Setiap tahun pada {{date}}",
     "times": "Waktu",
     "addTime": "Waktu",
     "removeTime": "Hapus waktu",
-    "from": "Mulai pukul",
+    "from": "Pertama berjalan pukul",
     "period": "Periode",
     "starts": "Mulai pada",
     "ends": "Berakhir",
@@ -12063,7 +12065,7 @@
       "tipEmoji": "emoji",
       "tipAgent": "agen",
       "tipCommand": "perintah",
-      "mention": "Panggil agen"
+      "mention": "Sebut agen"
     },
     "format": {
       "toolbar": "Format",
@@ -12266,6 +12268,7 @@
       "sticker": "Stiker"
     },
     "gifMark": "GIF",
+    "gifGone": "GIF tidak tersedia lagi",
     "giphy": "GIPHY",
     "gifTitled": "GIF: {{title}}",
     "stickerOf": "Stiker {{name}}: {{mood}}",
@@ -12305,7 +12308,7 @@
       "results": "GIF",
       "loading": "Memuat GIF",
       "empty": "GIF tidak ditemukan. Coba kata lain.",
-      "error": "Tidak bisa mencari GIF saat ini.",
+      "error": "GIF tidak bisa dimuat. Periksa koneksimu.",
       "retry": "Coba lagi",
       "attribution": "Didukung oleh GIPHY",
       "categories": {
@@ -12325,7 +12328,8 @@
     "stickers": {
       "search": "Cari stiker",
       "clear": "Hapus pencarian",
-      "empty": "Stiker tidak ditemukan."
+      "empty": "Stiker tidak ditemukan.",
+      "noAgents": "Tambahkan agen untuk mendapatkan stikernya."
     }
   },
   "correctionAsk": {
@@ -17487,6 +17491,7 @@
       "tooManyUploads": "Terlalu banyak file diunggah sekaligus. Tunggu beberapa selesai, lalu coba lagi.",
       "serverKey": "Kunci ini ada di pengaturan server.",
       "input": "Itu tidak berhasil. Periksa isianmu dan coba lagi.",
+      "card": "Kartu ini tidak bisa diterapkan apa adanya. Minta kartu baru ke agen.",
       "conflict": "Itu tidak bisa dilakukan sekarang. Muat ulang dan coba lagi.",
       "computer": "Komputer tidak bisa melakukan ini sekarang. Pastikan komputer menyala dan coba lagi."
     },
@@ -17820,6 +17825,8 @@
       "proxyForbidden": "Hanya orang yang menghubungkan komputer ini, atau admin, yang mengatur proxy-nya.",
       "proxySourceGone": "Pesan berisi alamat proxy sudah tidak ada. Kirim lagi.",
       "accountMethodUnsupported": "Komputer ini belum bisa menghubungkan Claude dengan cara ini. Perbarui program agentes.chat di komputer ini, atau pakai kunci API.",
+      "signInCliMissing": "{{program}} belum terpasang di {{computer}}. Perbarui program agentes.chat di sana, atau pasang {{program}}, lalu coba lagi.",
+      "signInNoLink": "{{program}} tidak membuka proses masuk di {{computer}}. Perbarui {{program}} di sana, lalu coba lagi.",
       "windowsOneGemini": "Di Windows, satu komputer memakai satu akun Gemini dalam satu waktu. Hapus akun Gemini yang lain dari komputer ini untuk masuk dengan akun ini.",
       "signedInAsGone": "{{email}} tidak lagi masuk di komputer itu. Masuk lagi.",
       "brainUnavailable": "AI ini belum disiapkan di {{computer}}. Siapkan di sana, atau pilih yang lain.",
@@ -19796,7 +19803,7 @@
       "activityHelp": "Alat yang mereka pakai dan berapa lama prosesnya. Saat mereka bekerja, kamu tetap melihat apa yang sedang mereka lakukan.",
       "activityFailed": "Tidak bisa menyimpan. Coba lagi.",
       "usage": "Kirim data penggunaan",
-      "usageHelp": "Membantu meningkatkan aplikasi: cara kamu memakainya, bersama emailmu, tidak pernah apa yang kamu tulis. Berlaku di semua perangkatmu.",
+      "usageHelp": "Membantu meningkatkan aplikasi: cara kamu memakainya, bersama emailmu. Berlaku di semua perangkatmu.",
       "chat": {
         "title": "Percakapan",
         "density": "Kepadatan percakapan",

@@ -961,10 +961,10 @@
       },
       "account": "Tu cuenta",
       "usage": {
-        "ask": "Para mejorar la app, ¿podemos registrar cómo la usas, junto con tu correo? Nunca lo que escribes.",
+        "ask": "Para mejorar la app, ¿podemos registrar cómo la usas, junto con tu correo?",
         "allow": "Permitir",
         "deny": "No permitir",
-        "on": "Para mejorar la app, registramos cómo la usas, junto con tu correo. Nunca lo que escribes.",
+        "on": "Para mejorar la app, registramos cómo la usas, junto con tu correo.",
         "off": "Los datos de uso están desactivados.",
         "turnOff": "Desactivar",
         "turnOn": "Activar"
@@ -3259,7 +3259,7 @@
     "typing_one": "{{names}} está escribiendo…",
     "typing_many": "{{names}} están escribiendo…",
     "typing_other": "{{names}} están escribiendo…",
-    "callAgent": "Llamar a un agente",
+    "callAgent": "Mencionar a un agente",
     "callAgentMenu": "Agentes en este canal",
     "toLatest": "Ir a los mensajes más recientes",
     "newPill": {
@@ -7637,6 +7637,7 @@
         "provider_timeout": "Sin respuesta de {{provider}} a tiempo. Pide de nuevo en un rato.",
         "provider_unreachable": "Falló la conexión de nuestro servidor con {{provider}}. Pide de nuevo en un rato.",
         "provider_said": "La respuesta de {{provider}}: {{detail}}",
+        "provider_said_small_context": "El servidor de modelos en {{provider}} le da a este modelo muy poco contexto para un agente. Aumenta ahí el tamaño del contexto (recomendamos al menos 32,000 tokens) o elige otro modelo.",
         "provider_too_many_tools": "{{provider}} rechazó la solicitud por demasiadas herramientas, incluso con las demás dejadas para la búsqueda. Desactiva las herramientas que este agente no necesita.",
         "canceled": "Alguien detuvo la tarea.",
         "interrupted": "Interrumpida por un reinicio del servidor.",
@@ -10617,6 +10618,7 @@
       "declined": "No se ejecutó esta vez: el dueño del plan dijo que no",
       "declinedBy": "No se ejecutó esta vez: {{name}} dijo que no",
       "stalled": "Liberada: nada avanzó en ella durante 20 minutos",
+      "ahead_lapsed": "Una acción aprobada para esta hora no se ejecutó",
       "no_report": "Terminó sin contar el resultado",
       "handoff_blocked": "No pudo contarlo: la rutina se pausó o quien la creó ya no puede publicar allí",
       "deleted": "Detenida: la rutina se eliminó",
@@ -11817,8 +11819,8 @@
         "long": "Domingo"
       }
     },
-    "onDay": "El día",
-    "onThe": "El",
+    "onDay": "Fecha",
+    "onThe": "Día de la semana",
     "nth": {
       "one": "{{n}}.º",
       "two": "{{n}}.º",
@@ -11826,12 +11828,12 @@
       "other": "{{n}}.º"
     },
     "last": "último",
-    "lastBusinessDay": "El último día hábil",
+    "lastBusinessDay": "Último día hábil",
     "yearlyOn": "Cada año el {{date}}",
     "times": "Hora",
     "addTime": "Hora",
     "removeTime": "Quitar hora",
-    "from": "A partir de",
+    "from": "Primera ejecución a las",
     "period": "Período",
     "starts": "Empieza el",
     "ends": "Termina",
@@ -12912,7 +12914,7 @@
       "tipEmoji": "emoji",
       "tipAgent": "agente",
       "tipCommand": "comando",
-      "mention": "Llamar a un agente"
+      "mention": "Mencionar a un agente"
     },
     "format": {
       "toolbar": "Formato",
@@ -13115,6 +13117,7 @@
       "sticker": "Sticker"
     },
     "gifMark": "GIF",
+    "gifGone": "El GIF ya no está disponible",
     "giphy": "GIPHY",
     "gifTitled": "GIF: {{title}}",
     "stickerOf": "Sticker de {{name}}: {{mood}}",
@@ -13153,7 +13156,7 @@
       "results": "GIFs",
       "loading": "Cargando GIFs",
       "empty": "No se encontraron GIFs. Prueba otra palabra.",
-      "error": "No se pudieron buscar GIFs ahora.",
+      "error": "No se pudieron cargar los GIFs. Revisa tu conexión.",
       "retry": "Intentar de nuevo",
       "attribution": "Con la tecnología de GIPHY",
       "categories": {
@@ -13173,7 +13176,8 @@
     "stickers": {
       "search": "Buscar stickers",
       "clear": "Borrar búsqueda",
-      "empty": "No se encontraron stickers."
+      "empty": "No se encontraron stickers.",
+      "noAgents": "Agrega un agente para tener sus stickers."
     }
   },
   "correctionAsk": {
@@ -18613,6 +18617,7 @@
       "tooManyUploads": "Se están subiendo demasiados archivos a la vez. Espera a que terminen algunos e inténtalo de nuevo.",
       "serverKey": "Esta clave está en la configuración del servidor.",
       "input": "No funcionó. Revisa lo que completaste e inténtalo de nuevo.",
+      "card": "Esta tarjeta no se puede aplicar tal como está. Pídele una nueva al agente.",
       "conflict": "Eso no se puede hacer ahora. Actualiza e inténtalo de nuevo.",
       "computer": "La computadora no pudo hacer esto ahora. Revisa que esté encendida e inténtalo de nuevo."
     },
@@ -18946,6 +18951,8 @@
       "proxyForbidden": "Solo quien conectó este ordenador, o un admin, define su proxy.",
       "proxySourceGone": "El mensaje con la dirección del proxy ya no está. Envíalo de nuevo.",
       "accountMethodUnsupported": "Esta computadora todavía no puede conectar Claude de esta forma. Actualiza el programa de agentes.chat en ella o usa una clave de API.",
+      "signInCliMissing": "{{program}} no está instalado en {{computer}}. Actualiza allí el programa de agentes.chat o instala {{program}}, y vuelve a intentarlo.",
+      "signInNoLink": "{{program}} no abrió el inicio de sesión en {{computer}}. Actualiza {{program}} allí y vuelve a intentarlo.",
       "windowsOneGemini": "En Windows, una computadora usa una sola cuenta de Gemini a la vez. Quita la otra cuenta de Gemini de esta computadora para iniciar sesión con esta.",
       "signedInAsGone": "{{email}} ya no tiene la sesión iniciada en ese ordenador. Inicia sesión de nuevo.",
       "brainUnavailable": "Esta IA todavía no está configurada en {{computer}}. Configúrala allí o elige otra.",
@@ -20980,7 +20987,7 @@
       "activityHelp": "Las herramientas que usaron y cuánto tardaron. Mientras trabajan, sigues viendo lo que están haciendo.",
       "activityFailed": "No se pudo guardar. Inténtalo de nuevo.",
       "usage": "Enviar datos de uso",
-      "usageHelp": "Ayuda a mejorar la app: cómo la usas, junto con tu correo, nunca lo que escribes. Vale en todos tus dispositivos.",
+      "usageHelp": "Ayuda a mejorar la app: cómo la usas, junto con tu correo. Vale en todos tus dispositivos.",
       "chat": {
         "title": "Conversaciones",
         "density": "Densidad de la conversación",

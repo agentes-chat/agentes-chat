@@ -127,7 +127,7 @@ function SteerMark({ steer, size }: { steer: SteerState; size?: 14 }) {
 
 /**
  * A person's message's receipt (and an agent's that mentions agents: whom it handed work to, and "Só mencionado"
- * with "Chamar um agente" for one it only mentioned, ADR 0089): a small muted mark at the end of its first line, or of
+ * with "Mencionar um agente" for one it only mentioned, ADR 0089): a small muted mark at the end of its first line, or of
  * the time's line under my own turn (`part="check"`), never a line of its own, so it never changes the message's
  * height or the room before the next one. Clicking or focusing it opens a popover with each agent and its status, and
  * the rule that picked them. The mark is the clock, one tick or two (`receiptTicks`). While the author's own plan
@@ -528,7 +528,7 @@ function FailureWords({
   const failedAgent = agents.length === 1 ? agents[0] : undefined;
   const failedRun = failedAgent ? receipt?.runOf?.[failedAgent] : undefined;
   const failure = failedAgent ? receipt?.failures?.[failedAgent] : undefined;
-  const fixes = useFailedRunFix(failure?.code, failedAgent) !== null;
+  const fixes = useFailedRunFix(failure?.code, failedAgent, failure?.params) !== null;
   const reports = useProblemReports();
   if (!actions) return null;
   const failed = failedAgent
@@ -561,7 +561,12 @@ function FailureWords({
       )}
       {failedAgent && fixes && (
         <ReceiptAction>
-          <FailedRunFix code={failure?.code} agentId={failedAgent} className="ac-receipt__action" />
+          <FailedRunFix
+            code={failure?.code}
+            params={failure?.params}
+            agentId={failedAgent}
+            className="ac-receipt__action"
+          />
         </ReceiptAction>
       )}
       {/* Only who asked: anyone else's click would be refused (`run.answer_forbidden`). */}

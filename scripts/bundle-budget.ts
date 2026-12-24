@@ -25,14 +25,10 @@ export const BUDGET = {
    */
   startCss: 120,
   /**
-   * Any one script of the app, a page's or a library's (not the diagram frame's own files; 230: the legal pages' text in
-   * every language, loaded by `/terms` and `/privacy` alone, with the Privacy Policy's product analytics, ADR 0274; 233:
-   * and its websites' icons, ADR 0278 §9; 237: and a consumer's right to withdraw, with what the refund page uses;
-   * 247: and the Privacy Policy's WhatsApp lines, what the WhatsApp number receives and keeps, ADR 0187; 248: and
-   * their contents folded on a phone, each number in a column of its own, and a server's missing page with its way back;
-   * 250: and the Privacy Policy's processors working outside the US, in the regions they operate in).
+   * Any one script of the app, a page's or a library's (not the diagram frame's own files). The biggest is the
+   * conversation's page.
    */
-  chunk: 250,
+  chunk: 237,
   /**
    * One language's words (loaded with the app, the person's language only; 365: the widgets' six kinds, ADR 0135; 366:
    * an AI account its provider put on hold, a state of its own, and product analytics' note and switch, ADR 0274; 367:
@@ -53,9 +49,9 @@ export const BUDGET = {
    * browser named for the computer it runs on, the list's "Other browsers" and each browser's count of agents; 392:
    * the line under a reply that went ahead without asking, its Undo and the way back to cards, ADR 0173 (391.5); 395:
    * an outside meeting's card with every way it can end, the page its guest films and the refusals to join one, ADR
-   * 0298.
+   * 0298; 396: a GIF that is gone, stickers with no agents yet, and an account sign-in's refusal that says why.
    */
-  locale: 395,
+  locale: 396,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

@@ -26,6 +26,7 @@ import { invalidateDefaults, modelInfoFor } from "./credentials";
 import { ConflictError, ForbiddenError, isUniqueViolation, NotFoundError, ValidationError } from "./errors";
 import { publishChannelEvent, publishChannelsChanged } from "./events";
 import { billedToPlatform } from "./limits";
+import { followWorkspaceName } from "./machine-provisioning";
 import {
   AGENT_MEDIA_LEVELS,
   type AgentMediaLevel,
@@ -257,6 +258,7 @@ export async function updateOrgSettings(
         .where(eq(organizationSettings.orgId, orgId));
       return (row?.autoModels ?? {}) as AutoModels;
     };
+    if (input.name !== undefined) await followWorkspaceName(tx, orgId, input.name.trim());
     if (input.name !== undefined || input.context !== undefined) {
       await tx
         .update(organizations)

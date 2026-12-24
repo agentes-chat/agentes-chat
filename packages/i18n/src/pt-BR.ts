@@ -1003,10 +1003,10 @@ export const ptBR = {
       /** `\u2060` (word joiner) keeps "e-mail" on one line. */
       usage: {
         /** Instead, where the law asks first (the EEA, the UK, Switzerland): off until they allow it. The privacy policy's link follows. */
-        ask: "Para melhorar o app, podemos registrar como você o usa, junto com o seu e-\u2060mail? Nunca o que você escreve.",
+        ask: "Para melhorar o app, podemos registrar como você o usa, junto com o seu e-\u2060mail?",
         allow: "Permitir",
         deny: "Não permitir",
-        on: "Para melhorar o app, registramos como você o usa, junto com o seu e-\u2060mail. Nunca o que você escreve.",
+        on: "Para melhorar o app, registramos como você o usa, junto com o seu e-\u2060mail.",
         off: "Registro de uso desativado.",
         turnOff: "Desativar",
         turnOn: "Ativar",
@@ -3331,7 +3331,7 @@ export const ptBR = {
     thinking: "{{name}} está pensando…",
     typing_one: "{{names}} está digitando…",
     typing_other: "{{names}} estão digitando…",
-    callAgent: "Chamar um agente",
+    callAgent: "Mencionar um agente",
     callAgentMenu: "Agentes deste canal",
     toLatest: "Ir para as mensagens mais recentes",
     newPill: {
@@ -8071,6 +8071,8 @@ export const ptBR = {
         provider_timeout: "Sem resposta de {{provider}} a tempo. Peça de novo daqui a pouco.",
         provider_unreachable: "A conexão do nosso servidor com {{provider}} falhou. Peça de novo daqui a pouco.",
         provider_said: "A resposta de {{provider}}: {{detail}}",
+        provider_said_small_context:
+          "O servidor de modelos em {{provider}} dá a este modelo pouco contexto para um agente. Aumente o tamanho do contexto lá (recomendamos pelo menos 32.000 tokens) ou escolha outro modelo.",
         provider_too_many_tools:
           "{{provider}} recusou o pedido por ferramentas demais, mesmo com as extras deixadas para busca. Desligue as ferramentas de que este agente não precisa.",
         canceled: "Alguém parou a tarefa.",
@@ -11095,6 +11097,7 @@ export const ptBR = {
       declined: "Não rodou desta vez: o dono do plano disse não",
       declinedBy: "Não rodou desta vez: {{name}} disse não",
       stalled: "Liberada: nada andou nela por 20 minutos",
+      ahead_lapsed: "Uma ação aprovada para este horário não aconteceu",
       no_report: "Terminou sem contar o resultado",
       handoff_blocked: "Não pôde contar: a rotina foi pausada ou quem criou não pode mais falar ali",
       deleted: "Parou: a rotina foi apagada",
@@ -12186,8 +12189,8 @@ export const ptBR = {
       SA: { short: "S", abbr: "sáb", long: "sábado" },
       SU: { short: "D", abbr: "dom", long: "domingo" },
     },
-    onDay: "No dia",
-    onThe: "Na",
+    onDay: "Data",
+    onThe: "Dia da semana",
     nth: {
       one: "{{n}}ª",
       two: "{{n}}ª",
@@ -12195,12 +12198,12 @@ export const ptBR = {
       other: "{{n}}ª",
     },
     last: "última",
-    lastBusinessDay: "No último dia útil",
+    lastBusinessDay: "Último dia útil",
     yearlyOn: "Todo ano em {{date}}",
     times: "Horário",
     addTime: "Horário",
     removeTime: "Remover horário",
-    from: "A partir de",
+    from: "Primeira execução às",
     period: "Período",
     starts: "Começa em",
     ends: "Termina",
@@ -13356,7 +13359,7 @@ export const ptBR = {
       tipEmoji: "emoji",
       tipAgent: "agente",
       tipCommand: "comando",
-      mention: "Chamar um agente",
+      mention: "Mencionar um agente",
     },
     format: {
       toolbar: "Formatação",
@@ -13569,6 +13572,8 @@ export const ptBR = {
     word: { gif: "GIF", sticker: "Figurinha" },
     /** The small mark on a GIF in a message. */
     gifMark: "GIF",
+    /** In a GIF's place, once its file no longer loads. */
+    gifGone: "GIF não está mais disponível",
     /** Where GIFs come from (the provider's name, as it writes it). */
     giphy: "GIPHY",
     gifTitled: "GIF: {{title}}",
@@ -13612,7 +13617,7 @@ export const ptBR = {
       results: "GIFs",
       loading: "Carregando GIFs",
       empty: "Nenhum GIF encontrado. Tente outra palavra.",
-      error: "Não deu para buscar GIFs agora.",
+      error: "Não deu para carregar os GIFs. Confira sua conexão.",
       retry: "Tentar de novo",
       /** The provider's credit, under the results. */
       attribution: "GIFs do GIPHY",
@@ -13634,6 +13639,7 @@ export const ptBR = {
       search: "Buscar figurinhas",
       clear: "Limpar busca",
       empty: "Nenhuma figurinha encontrada.",
+      noAgents: "Adicione um agente para ter as figurinhas dele.",
     },
   },
   correctionAsk: {
@@ -18880,6 +18886,7 @@ export const ptBR = {
       tooManyUploads: "Há arquivos demais sendo enviados ao mesmo tempo. Espere alguns terminarem e tente de novo.",
       serverKey: "Esta chave está definida nas configurações do servidor.",
       input: "Não deu certo. Confira o que preencheu e tente de novo.",
+      card: "Este cartão não pode ser aplicado como está. Peça um novo ao agente.",
       conflict: "Não dá para fazer isso agora. Atualize e tente de novo.",
       computer: "O computador não conseguiu fazer isso agora. Confira se ele está ligado e tente de novo.",
     },
@@ -19260,6 +19267,9 @@ export const ptBR = {
       proxySourceGone: "A mensagem com o endereço do proxy sumiu. Mande de novo.",
       accountMethodUnsupported:
         "Este computador ainda não conecta o Claude desse jeito. Atualize o programa do agentes.chat nele, ou use uma chave de API.",
+      signInCliMissing:
+        "O {{program}} não está instalado no {{computer}}. Atualize o programa do agentes.chat lá, ou instale o {{program}} nele, e tente de novo.",
+      signInNoLink: "O {{program}} não abriu o login no {{computer}}. Atualize o {{program}} lá e tente de novo.",
       windowsOneGemini:
         "No Windows, um computador usa uma conta do Gemini por vez. Remova a outra conta do Gemini deste computador para entrar com esta.",
       signedInAsGone: "{{email}} não está mais conectada naquele computador. Entre de novo.",
@@ -21358,7 +21368,7 @@ export const ptBR = {
       activityFailed: "Não deu para salvar. Tente de novo.",
       usage: "Enviar dados de uso",
       usageHelp:
-        "Ajuda a melhorar o app: como você o usa, junto com o seu e-\u2060mail, nunca o que você escreve. Vale em todos os seus aparelhos.",
+        "Ajuda a melhorar o app: como você o usa, junto com o seu e-\u2060mail. Vale em todos os seus aparelhos.",
       /** Yours in this workspace, for every agent (ADR 0147). */
       chat: {
         title: "Conversa",
