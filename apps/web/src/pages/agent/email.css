@@ -223,6 +223,22 @@ html:not([data-pointer]) :is(.agp-mail__address, .agp-mail__who, .agp-mail__asks
   color: var(--muted);
   white-space: nowrap;
 }
+/* On the narrowest phone an address has the row's whole width, as a dense row's second line has: beside the name and the
+   time it breaks inside its words. */
+@container (max-width: 299px) {
+  .agp-mail__names {
+    display: contents;
+  }
+  .agp-mail__who {
+    grid-area: 1 / 2;
+    align-self: center;
+    justify-self: start;
+  }
+  .agp-mail__to {
+    grid-column: 1 / -1;
+    margin-inline-start: 0;
+  }
+}
 .agp-mail__facts {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
