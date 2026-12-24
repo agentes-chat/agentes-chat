@@ -85,3 +85,16 @@ after what the page opening in the same turn asks for, so a conversation's messa
   as the person began to scroll or tap. A list the boot read brought is the server's now and isn't asked for again.
 - The app is often in view before the boot read lands, on a slow network above all. Its lists wait for it then, and are
   asked for one by one only when it left over three seconds ago or didn't bring them, as those with nothing kept.
+
+## Amendment (2026-12-24): the phone's other tabs open on what they showed last
+
+- The saved copy held the conversations alone. With a slow network the inbox and the Drive were a skeleton until the
+  server answered, with none they stayed one, and a row of the conversations said its last message before it turned into
+  a request that waits for the person's ok.
+- The phone keeps the first page of the inbox, with what waits for the person, and of the Drive's top level, with the
+  previews of its eight newest files (`SnapshotStorage.tabs`). Each has a key of its own, as each conversation has, read
+  as its tab is drawn and never with the lists a launch draws first (`hydrateTab`). The home reads the inbox's right
+  after its first frame, still under the opening, for the rows that ask for something.
+- A request or a preview over 12,000 characters isn't kept. A tab is as old as the list the server gave it and goes
+  after a week, and with the account that leaves. What agents are doing now isn't kept: it would be told after it ended.
+- The web keeps none of it.

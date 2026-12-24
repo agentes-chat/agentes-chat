@@ -4,7 +4,7 @@ import { artifactRefs, isCardKind } from "../lib/artifacts";
 import { keys, ME_HASH } from "./keys";
 import { MISSIONS_WAITING_COUNT } from "./missions";
 import { bootListKeys, bootsUnderWay } from "./queries";
-import type { Artifact, Me, Message } from "./types";
+import type { Approval, Artifact, ArtifactPage, Me, Message } from "./types";
 
 /**
  * A snapshot of the conversations on this device: opening the app shows the
@@ -33,12 +33,20 @@ export interface SnapshotStorage {
    * own key so cold start parses only the lightweight home shell. A chat outside the initial memory
    * budget can still arrive from disk while the server request is in flight.
    */
-  chats?: {
-    readNow(chat: string): string | null;
-    read?(chat: string): Promise<string | null>;
-    write(chat: string, value: string): Promise<void>;
-    remove(chat: string): Promise<void>;
-  };
+  chats?: SnapshotPages;
+  /**
+   * Optional, beside `chats`: the first page of the app's other tabs (`SnapshotTab`), each under its own key and read
+   * by `hydrateTab` as it is about to be drawn, never with the shell.
+   */
+  tabs?: SnapshotPages;
+}
+
+/** One key per page, read and written on its own: a conversation's, a tab's. */
+export interface SnapshotPages {
+  readNow(page: string): string | null;
+  read?(page: string): Promise<string | null>;
+  write(page: string, value: string): Promise<void>;
+  remove(page: string): Promise<void>;
 }
 
 /** Bump when a cached shape changes: older snapshots are ignored. */
@@ -102,22 +110,24 @@ export interface SavedSnapshot {
   owner: string;
   /** Chat keys (`<orgId>/<channelId>`) stored individually in `storage.chats` (tier 2). */
   chats?: string[];
+  /** Tabs (`<orgId>/<tab>`) stored individually in `storage.tabs`. */
+  tabs?: string[];
   state: DehydratedState;
 }
 
-/** A single chat's tier-2 snapshot (`storage.chats`). */
-interface SavedChatSnapshot {
+/** A single page's tier-2 snapshot (`SnapshotPages`). */
+interface SavedPage {
   v: number;
   savedAt: number;
   owner: string;
   state: DehydratedState;
 }
 
-function readChatSnapshot(raw: string | null, expectedOwner: string, now = Date.now()): SavedChatSnapshot | null {
+function readPage(raw: string | null, expectedOwner: string, now = Date.now()): SavedPage | null {
   if (!raw) return null;
-  let saved: SavedChatSnapshot;
+  let saved: SavedPage;
   try {
-    saved = JSON.parse(raw) as SavedChatSnapshot;
+    saved = JSON.parse(raw) as SavedPage;
   } catch {
     return null;
   }
@@ -200,6 +210,8 @@ const isWaitingCount = (key: readonly unknown[]) =>
  */
 const isThreadList = (key: readonly unknown[]) =>
   key.length === 5 && key[0] === "org" && key[2] === "threads" && key[3] === "list";
+/** `["org", orgId, "approvals"]`: every request I can see. */
+const isRequests = (key: readonly unknown[]) => key.length === 3 && key[0] === "org" && key[2] === "approvals";
 /** `["org", orgId, "dashboards", <part>, …]`: the list of boards, my own board, any other one. */
 const boardPart = (key: readonly unknown[]) => (key[0] === "org" && key[2] === "dashboards" ? key[3] : null);
 /** Always kept (a chat's parts only for the most recent chats, a board only where the home shows it: `shellOf`). */
@@ -228,6 +240,77 @@ export function firstPage(data: unknown): unknown {
   const { pages, pageParams } = data as { pages?: unknown; pageParams?: unknown };
   if (!Array.isArray(pages) || !Array.isArray(pageParams)) return data;
   return { pages: pages.slice(0, 1), pageParams: pageParams.slice(0, 1) };
+}
+
+/** A tab besides the conversations whose first page is kept (`SnapshotStorage.tabs`). */
+export type SnapshotTab = "inbox" | "drive";
+/**
+ * What each tab draws from: its own list, and what is read beside it. A tab is kept once its own list loaded: the rest
+ * is read by other screens too, and alone it would leave the tab half drawn. With the inbox goes what waits for me,
+ * which the rows of the conversations and of the agents say as well.
+ */
+const TABS: Record<
+  SnapshotTab,
+  (orgId: string) => { list: readonly unknown[]; beside: readonly (readonly unknown[])[] }
+> = {
+  inbox: (orgId) => ({
+    list: keys.notificationList(orgId, "all"),
+    beside: [
+      keys.notificationList(orgId, "waiting"),
+      keys.approvals(orgId),
+      keys.missionList(orgId, JSON.stringify({ status: "waiting_you" })),
+      keys.aiStatus(orgId),
+    ],
+  }),
+  drive: (orgId) => ({ list: keys.artifactList(orgId, { folderId: null }), beside: [keys.driveFolders(orgId)] }),
+};
+const TAB_NAMES = Object.keys(TABS) as SnapshotTab[];
+/** The lists the tabs draw from, a file's preview among the files: a change in one is worth the next save. */
+const TAB_LISTS = new Set(["notifications", "approvals", "missions", "credentials", "artifacts"]);
+const isOfTabs = (key: readonly unknown[]) => key[0] === "org" && TAB_LISTS.has(key[2] as string);
+/** The tab (`<orgId>/<tab>`) whose own list this is. */
+function tabOf(key: readonly unknown[]): string | null {
+  if (!isOfTabs(key)) return null;
+  const orgId = key[1] as string;
+  const tab = TAB_NAMES.find((name) => hashKey(TABS[name](orgId).list) === hashKey(key));
+  return tab ? `${orgId}/${tab}` : null;
+}
+/** The files at the Drive's top whose previews are kept with it: about what a phone shows as it opens. */
+const TAB_PREVIEWS = 8;
+/** The longest preview or request kept, in characters: a whole long document comes with the server's answer. */
+const TAB_ITEM_CHARS = 12_000;
+/** Whether a file's content or a request is short enough to keep: counted until it isn't, never written out whole. */
+function isShort(value: unknown): boolean {
+  let left = TAB_ITEM_CHARS;
+  const count = (part: unknown): boolean => {
+    left -= typeof part === "string" ? part.length : 1;
+    return left >= 0 && (typeof part !== "object" || part === null || Object.values(part).every(count));
+  };
+  return count(value);
+}
+
+/** The tabs in memory, by `<orgId>/<tab>`, each with its own list first. */
+function tabsIn(loaded: Query[]): Map<string, [Query, ...Query[]]> {
+  const byHash = new Map(loaded.map((q) => [q.queryHash, q]));
+  const found = (key: readonly unknown[]) => byHash.get(hashKey(key)) ?? [];
+  const tabs = new Map<string, [Query, ...Query[]]>();
+  for (const orgId of new Set(loaded.flatMap((q) => (q.queryKey[0] === "org" ? [String(q.queryKey[1])] : [])))) {
+    for (const tab of TAB_NAMES) {
+      const { list, beside } = TABS[tab](orgId);
+      const own = byHash.get(hashKey(list));
+      if (!own) continue;
+      const files = tab === "drive" ? ((own.state.data as { pages: ArtifactPage[] }).pages[0]?.artifacts ?? []) : [];
+      const shown = [...files].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, TAB_PREVIEWS);
+      tabs.set(`${orgId}/${tab}`, [
+        own,
+        ...beside.flatMap(found),
+        ...shown
+          .flatMap((file) => found(keys.artifact(orgId, file.id, file.version)))
+          .filter((q) => isShort(q.state.data)),
+      ]);
+    }
+  }
+  return tabs;
 }
 
 /** A kept chat's cards at most (`cardQueries`, each with its state): a block's page can be large. */
@@ -314,8 +397,9 @@ export const trimMessages = (list: Message[], max = SNAPSHOT_MESSAGES): Message[
 function trimmed(q: DehydratedState["queries"][number]): DehydratedState["queries"][number] {
   if (chatPart(q.queryKey)?.part === "messages" && Array.isArray(q.state.data))
     return { ...q, state: { ...q.state, data: trimMessages(q.state.data as Message[]) } };
-  if (isThreadList(q.queryKey)) return { ...q, state: { ...q.state, data: firstPage(q.state.data) } };
-  return q;
+  if (isRequests(q.queryKey))
+    return { ...q, state: { ...q.state, data: (q.state.data as Approval[]).filter(isShort) } };
+  return { ...q, state: { ...q.state, data: firstPage(q.state.data) } };
 }
 
 export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, options: SnapshotOptions = {}) {
@@ -345,10 +429,12 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
   let revalidated = false;
   /** Most-recently-used chat keys (`<orgId>/<channelId>`) currently persisted in tier-2 `storage.chats`. */
   let chatIndex: string[] = [];
-  /** Chats already hydrated (or checked and absent) in this session so repeated calls are O(1) no-ops. */
-  let hydratedChats = new Set<string>();
-  /** Last serialized query-hash signature per tier-2 chat so unchanged chats are never re-written to storage. */
-  let writtenChatKeys = new Map<string, string>();
+  /** Tabs (`<orgId>/<tab>`) currently persisted in `storage.tabs`. */
+  let savedTabs = new Set<string>();
+  /** Pages (chats, tabs) already hydrated (or checked and absent) in this session: repeated calls are O(1) no-ops. */
+  let hydratedPages = new Set<string>();
+  /** Last serialized query-hash signature per tier-2 page so unchanged ones are never re-written to storage. */
+  let writtenPages = new Map<string, string>();
   /** Last written shell query-hash signature + index so a chat-only change doesn't rewrite the shell unnecessarily. */
   let writtenShellKey = "";
 
@@ -400,10 +486,9 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
     return `{"v":${SNAPSHOT_VERSION},"savedAt":${Date.now()},"owner":${JSON.stringify(who)},"state":{"mutations":[],"queries":[${parts(picked)}]}}`;
   };
 
-  const removeAllTier2 = async (chats: readonly string[]) => {
-    const store = storage.chats;
-    if (!store || chats.length === 0) return;
-    await Promise.all(chats.map((c) => store.remove(c).catch(() => {})));
+  const removePages = async (store: SnapshotPages | undefined, pages: Iterable<string>) => {
+    if (!store) return;
+    await Promise.all([...pages].map((page) => store.remove(page).catch(() => {})));
   };
 
   const saveTiered = async (who: string) => {
@@ -439,39 +524,47 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
 
     const cardIndex = indexCardQueries(loaded);
     for (const group of byChat.values()) group.push(...cardQueriesFromIndex(cardIndex, group));
-    const { parts, dirty: changed } = serializeQueries([shellQueries, ...byChat.values()]);
+    const tabStore = storage.tabs;
+    const tabs = tabStore ? tabsIn(loaded) : new Map<string, [Query, ...Query[]]>();
+    const { parts, dirty: changed } = serializeQueries([shellQueries, ...byChat.values(), ...tabs.values()]);
     const now = Date.now();
     const at = wipes;
     const writes: Promise<void>[] = [];
+    const writePage = (store: SnapshotPages, page: string, group: Query[], savedAt: number) => {
+      const signature = group.map((q) => q.queryHash).join("\0");
+      if (!changed(group) && writtenPages.get(page) === signature) return;
+      const text = `{"v":${SNAPSHOT_VERSION},"savedAt":${savedAt},"owner":${JSON.stringify(who)},"state":{"mutations":[],"queries":[${parts(group)}]}}`;
+      writes.push(store.write(page, text).catch(() => {}));
+      writtenPages.set(page, signature);
+    };
 
     for (const chat of activeChats) {
       const group = byChat.get(chat);
-      if (!group || group.length === 0) continue;
-      const signature = group.map((q) => q.queryHash).join("\0");
-      if (changed(group) || writtenChatKeys.get(chat) !== signature) {
-        const text = `{"v":${SNAPSHOT_VERSION},"savedAt":${now},"owner":${JSON.stringify(who)},"state":{"mutations":[],"queries":[${parts(group)}]}}`;
-        writes.push(chatStore.write(chat, text).catch(() => {}));
-        writtenChatKeys.set(chat, signature);
-      }
+      if (group && group.length > 0) writePage(chatStore, chat, group, now);
     }
+    // As old as its own list: a tab the person stopped opening goes with its age, however often it is written.
+    if (tabStore) for (const [tab, group] of tabs) writePage(tabStore, tab, group, group[0].state.dataUpdatedAt);
+    const keptTabs = new Set([...savedTabs, ...tabs.keys()]);
 
-    const shellSig = `${who}\0${keptChats.join(",")}\0${shellQueries.map((q) => q.queryHash).join("\0")}`;
+    const shellSig = `${who}\0${keptChats.join(",")}\0${[...keptTabs].join(",")}\0${shellQueries.map((q) => q.queryHash).join("\0")}`;
     if (changed(shellQueries) || writtenShellKey !== shellSig) {
-      const shellText = `{"v":${SNAPSHOT_VERSION},"savedAt":${now},"owner":${JSON.stringify(who)},"chats":${JSON.stringify(keptChats)},"state":{"mutations":[],"queries":[${parts(shellQueries)}]}}`;
+      const pages = `"chats":${JSON.stringify(keptChats)},"tabs":${JSON.stringify([...keptTabs])}`;
+      const shellText = `{"v":${SNAPSHOT_VERSION},"savedAt":${now},"owner":${JSON.stringify(who)},${pages},"state":{"mutations":[],"queries":[${parts(shellQueries)}]}}`;
       writes.push(storage.write(shellText).catch(() => {}));
       writtenShellKey = shellSig;
     }
 
     if (evicted.length > 0) {
-      for (const c of evicted) writtenChatKeys.delete(c);
-      writes.push(removeAllTier2(evicted));
+      for (const c of evicted) writtenPages.delete(c);
+      writes.push(removePages(chatStore, evicted));
     }
 
     chatIndex = keptChats;
+    savedTabs = keptTabs;
     await Promise.all(writes);
     if (wipes !== at) {
       await storage.remove().catch(() => {});
-      await removeAllTier2(keptChats);
+      await Promise.all([removePages(chatStore, keptChats), removePages(tabStore, keptTabs)]);
     }
   };
 
@@ -502,18 +595,19 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
   };
 
   const wipe = async () => {
-    const prevChats = chatIndex;
+    const gone = [removePages(storage.chats, chatIndex), removePages(storage.tabs, savedTabs)];
     owner = null;
     wipes += 1;
     written = new Map();
-    writtenChatKeys = new Map();
+    writtenPages = new Map();
     writtenShellKey = "";
     restored = new Set();
     revalidated = false;
     chatIndex = [];
-    hydratedChats = new Set();
+    savedTabs = new Set();
+    hydratedPages = new Set();
     cancel();
-    await Promise.all([storage.remove().catch(() => {}), removeAllTier2(prevChats)]);
+    await Promise.all([storage.remove().catch(() => {}), ...gone]);
   };
 
   /** Hydrates a state slice into `qc` with the configured revalidation semantics. */
@@ -522,7 +616,10 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
       // Each query keeps when it was fetched: its `staleTime` decides as it mounts, and `revalidateRestored` reads the
       // rest once the app is in view.
       hydrate(qc, state);
-      for (const q of state.queries) restored.add(q.queryHash);
+      // What the cache already had newer stays as it is, the snapshot's no more.
+      const cache = qc.getQueryCache();
+      for (const q of state.queries)
+        if (cache.get(q.queryHash)?.state.dataUpdatedAt === q.state.dataUpdatedAt) restored.add(q.queryHash);
       return;
     }
     // Show what was saved right away, then revalidate every restored query against the server on mount regardless of
@@ -537,7 +634,42 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
   const put = (snapshot: SavedSnapshot) => {
     owner = snapshot.owner;
     chatIndex = Array.isArray(snapshot.chats) ? [...snapshot.chats] : [];
+    savedTabs = new Set(Array.isArray(snapshot.tabs) ? snapshot.tabs : []);
     hydrateState(snapshot.state, !keepAges);
+  };
+
+  /**
+   * Puts a page kept under its own key in the cache, unless the cache already has what it is for (`key`): true when the
+   * storage had it at hand. A miss starts a single cold read of a page known to be kept (`known`): the person can leave,
+   * change accounts or get a fresh answer from the server before that read lands.
+   */
+  const openPage = (store: SnapshotPages, page: string, key: readonly unknown[], known: () => boolean): boolean => {
+    if (!owner || hydratedPages.has(page)) return false;
+    hydratedPages.add(page);
+    if (qc.getQueryData(key) !== undefined) return false;
+    const who = owner;
+    const open = (raw: string | null) => {
+      const saved = readPage(raw, who);
+      if (!saved) {
+        if (raw) void store.remove(page).catch(() => {});
+        return false;
+      }
+      hydrateState(saved.state, !keepAges || revalidated);
+      return true;
+    };
+    const warm = store.readNow(page);
+    if (warm !== null) return open(warm);
+    if (store.read && known()) {
+      const at = wipes;
+      void store
+        .read(page)
+        .then((raw) => {
+          if (at !== wipes || owner !== who || currentOwner() !== who || !known()) return;
+          if (qc.getQueryData(key) === undefined) open(raw);
+        })
+        .catch(() => {});
+    }
+    return false;
   };
 
   const revalidateRestored = (): Promise<void> => {
@@ -578,41 +710,18 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
       put(snapshot);
     },
 
-    /**
-     * Returns true for an immediate hit. Start a single cold read for an indexed chat on a miss.
-     * The user can leave, change accounts or get a fresh answer from the server before that read lands.
-     */
+    /** Puts what was kept of a conversation in the cache, for one about to open; true when it was there at once. */
     hydrateChat(orgId: string, channelId: string): boolean {
-      const chatStore = storage.chats;
-      if (!chatStore || !owner) return false;
       const chat = `${orgId}/${channelId}`;
-      if (hydratedChats.has(chat)) return false;
-      hydratedChats.add(chat);
       const key = ["org", orgId, "channel", channelId, "messages"];
-      if (qc.getQueryData(key) !== undefined) return false;
-      const who = owner;
-      const restoreChat = (raw: string | null) => {
-        const saved = readChatSnapshot(raw, who);
-        if (!saved) {
-          if (raw) void chatStore.remove(chat).catch(() => {});
-          return false;
-        }
-        hydrateState(saved.state, !keepAges || revalidated);
-        return true;
-      };
-      const warm = chatStore.readNow(chat);
-      if (warm !== null) return restoreChat(warm);
-      if (chatStore.read && chatIndex.includes(chat)) {
-        const at = wipes;
-        void chatStore
-          .read(chat)
-          .then((raw) => {
-            if (at !== wipes || owner !== who || currentOwner() !== who || !chatIndex.includes(chat)) return;
-            if (qc.getQueryData(key) === undefined) restoreChat(raw);
-          })
-          .catch(() => {});
-      }
-      return false;
+      return storage.chats ? openPage(storage.chats, chat, key, () => chatIndex.includes(chat)) : false;
+    },
+
+    /** Puts what was kept of a tab in the cache, for one about to be drawn; true when it was there at once. */
+    hydrateTab(orgId: string, tab: SnapshotTab): boolean {
+      const page = `${orgId}/${tab}`;
+      const { list } = TABS[tab](orgId);
+      return storage.tabs ? openPage(storage.tabs, page, list, () => savedTabs.has(page)) : false;
     },
 
     /** Chat keys (`<orgId>/<channelId>`) known to be persisted in tier-2 storage, most recent first. */
@@ -647,8 +756,9 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
         if (event.type === "removed") {
           restored.delete(q.queryHash);
           // A page nobody opened leaves the memory in a while: its copy here is what the next tap shows.
-          const page = chatPart(q.queryKey);
-          if (page?.part === "messages") hydratedChats.delete(page.chat);
+          const chat = chatPart(q.queryKey);
+          const page = chat?.part === "messages" ? chat.chat : tabOf(q.queryKey);
+          if (page) hydratedPages.delete(page);
         }
         // Only new data is worth a save: a request starting, failing or marked stale changes nothing kept.
         if (event.type !== "updated" || (event.action.type !== "success" && event.action.type !== "setState")) return;
@@ -656,7 +766,8 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
         if (event.action.type === "success" && !event.action.manual) restored.delete(q.queryHash);
         // Nor is any list the first-screen read just brought: at every launch each was asked for again, one by one.
         if (isBoot(q.queryKey)) for (const key of bootListKeys(q.queryKey[1] as string)) restored.delete(hashKey(key));
-        if (!isKept(q.queryKey) && !chatPart(q.queryKey) && !boardPart(q.queryKey)) return;
+        const ofTabs = storage.tabs !== undefined && isOfTabs(q.queryKey);
+        if (!isKept(q.queryKey) && !chatPart(q.queryKey) && !boardPart(q.queryKey) && !ofTabs) return;
         dirty = true;
         if (!timer && !idle) timer = setTimeout(due, saveAfterMs);
       });

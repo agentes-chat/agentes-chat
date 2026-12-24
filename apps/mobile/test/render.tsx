@@ -48,7 +48,7 @@ export { phone, Stacked, session };
 setupDom();
 
 const { act, cleanup, configure, fireEvent, render, within } = testing;
-const { ApiProvider, createSnapshot, readSnapshot } = await import("@agenteschat/client");
+const { ApiProvider, createSnapshot } = await import("@agenteschat/client");
 const { busyRetryDelay, retryBusy } = await import("@agenteschat/client/lib/busy-retry");
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
 const { I18nextProvider } = await import("react-i18next");
@@ -57,6 +57,7 @@ const { SessionProvider, useSession } = await import("../src/providers/session")
 const { OrgProvider, useOrgGate } = await import("../src/providers/org");
 const { router } = await import("../src/ui/navigation");
 const { authClient } = await import("../src/lib/auth");
+const { savedSnapshotFor, setActiveSnapshot, snapshotStoreFor } = await import("../src/lib/snapshot");
 const { WorkspaceRowData } = await import("../src/features/chat/row-data");
 const { RowEnvProvider } = await import("../src/features/chat/row-env");
 const { PickerHost } = await import("../src/features/shared/PickerSheet");
@@ -120,7 +121,7 @@ function InWorkspace({ children }: { children: ReactNode }) {
  * Draws `ui` for the person `state` has signed in (the seed's: an owner of "Acme"), on its fake server. `server` changes
  * what that one answers; `width`: the window's (`phone.width`), `fontScale`: the system's text size; `seed: false` leaves
  * out the content it makes up (files, tasks, wiki pages); `retries`: a read that fails is tried again as in the app,
- * where without it it has failed for good; `kept`: what this phone saved (`saved`), there before the screen is.
+ * where without it it has failed for good; `kept`: opened on what this phone saved (`saved`), as at a launch.
  */
 export async function show(
   ui: ReactNode,
@@ -132,7 +133,7 @@ export async function show(
     fontScale?: number;
     seed?: boolean;
     retries?: boolean;
-    kept?: string;
+    kept?: boolean;
   } = {},
 ) {
   const { state = seedState(), server, params = {} } = options;
@@ -154,8 +155,10 @@ export async function show(
       queries: { retry, retryDelay: busyRetryDelay, refetchOnWindowFocus: false, networkMode: "always" },
     },
   });
-  const snapshot = readSnapshot(options.kept ?? null);
-  if (snapshot) createSnapshot(client, NOT_SAVED).restoreSaved(snapshot);
+  const snapshot = createSnapshot(client, snapshotStoreFor("test"), { revalidate: "stale" });
+  const kept = options.kept ? savedSnapshotFor("test") : null;
+  if (kept) snapshot.restoreSaved(kept);
+  setActiveSnapshot(snapshot);
   render(
     <ThemeProvider>
       <I18nextProvider i18n={i18n}>
@@ -186,16 +189,16 @@ export async function show(
   return { state, api, org: ORG_ID, client };
 }
 
-const NOT_SAVED = { read: async () => null, write: async () => {}, remove: async () => {} };
-
-/** What the phone saves of what `client` holds, as it does when the app leaves the screen. */
+/** This phone saves what `client` holds, as it does when the app leaves the screen, in place of all it had saved. */
 export async function saved(client: InstanceType<typeof QueryClient>) {
-  let kept = "";
-  const write = async (value: string) => {
-    kept = value;
-  };
-  await createSnapshot(client, { ...NOT_SAVED, write }).flush();
-  return kept;
+  const store = snapshotStoreFor("test");
+  const before = savedSnapshotFor("test");
+  if (before) {
+    const old = createSnapshot(new QueryClient(), store);
+    old.restoreSaved(before);
+    await old.wipe();
+  }
+  await createSnapshot(client, store).flush();
 }
 
 /** A server that hears every request and answers none. */

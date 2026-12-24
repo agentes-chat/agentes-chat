@@ -1,6 +1,6 @@
 import { expect, jest, spyOn, test } from "bun:test";
 import { MutationObserver, onlineManager, QueryClient, QueryObserver } from "@tanstack/react-query";
-import type { ApiClient, Me, Message, SnapshotStorage } from "../src/index";
+import type { ApiClient, Me, Message, SnapshotPages, SnapshotStorage } from "../src/index";
 import {
   createSnapshot,
   keys,
@@ -787,4 +787,101 @@ test("tiered snapshot keeps the startup shell lightweight and hydrates each chat
   await second.wipe();
   expect(shell).toBeNull();
   expect(chatBlobs.size).toBe(0);
+});
+
+/** A storage with the chats and the tabs under keys of their own, and what it holds. */
+function phoneStorage() {
+  const kept = new Map<string, string>();
+  const pages = (kind: string): SnapshotPages => ({
+    readNow: (page) => kept.get(`${kind} ${page}`) ?? null,
+    write: async (page, value) => void kept.set(`${kind} ${page}`, value),
+    remove: async (page) => void kept.delete(`${kind} ${page}`),
+  });
+  return { kept, store: { ...memory(), chats: pages("chat"), tabs: pages("tab") } };
+}
+
+/** One person's inbox and Drive in memory, both lists read at `updatedAt`. */
+function withTabs(updatedAt = Date.now()) {
+  const qc = new QueryClient();
+  const put = (key: readonly unknown[], data: unknown) => qc.setQueryData(key, data, { updatedAt });
+  const long = "x".repeat(20_000);
+  const file = (id: string, day: number) => ({ id, version: 2, updatedAt: `2026-10-${day}T10:00:00.000Z` });
+  put(keys.me, me("u1"));
+  put(keys.notificationList("o1", "all"), {
+    pages: [{ items: [{ id: "n1" }] }, { items: [{ id: "n2" }] }],
+    pageParams: [null, "n1"],
+  });
+  put(keys.approvals("o1"), [
+    { id: "a1", title: "Publish" },
+    { id: "a2", title: "Send", params: { body: long } },
+  ]);
+  put(keys.artifactList("o1", { folderId: null }), {
+    pages: [{ artifacts: [file("f1", 11), file("f2", 12)], nextCursor: null }],
+    pageParams: [null],
+  });
+  put(keys.artifact("o1", "f1", 2), { id: "f1", content: "short" });
+  put(keys.artifact("o1", "f2", 2), { id: "f2", content: long });
+  return qc;
+}
+
+/** A launch over what `store` holds: the shell alone, read at once. */
+function launched(store: SnapshotStorage, saved: string | null) {
+  const qc = new QueryClient();
+  const snapshot = createSnapshot(qc, store, { revalidate: "stale" });
+  const shell = readSnapshot(saved);
+  if (shell) snapshot.restoreSaved(shell);
+  return { qc, snapshot };
+}
+
+test("a tab opens on the first page it showed last, without what is too long to keep; a launch reads none of it", async () => {
+  const { store } = phoneStorage();
+  await createSnapshot(withTabs(), store).flush();
+  const { qc, snapshot } = launched(store, store.value());
+  expect(qc.getQueryCache().getAll()).toHaveLength(1);
+
+  expect(snapshot.hydrateTab("o1", "inbox")).toBe(true);
+  expect(qc.getQueryData<object>(keys.notificationList("o1", "all"))).toEqual({
+    pages: [{ items: [{ id: "n1" }] }],
+    pageParams: [null],
+  });
+  expect(qc.getQueryData<{ id: string }[]>(keys.approvals("o1"))?.map((a) => a.id)).toEqual(["a1"]);
+
+  expect(snapshot.hydrateTab("o1", "drive")).toBe(true);
+  expect(qc.getQueryData<object>(keys.artifact("o1", "f1", 2))).toEqual({ id: "f1", content: "short" });
+  expect(qc.getQueryData(keys.artifact("o1", "f2", 2))).toBeUndefined();
+});
+
+test("a tab kept is there for as long as its list is good for, opened or not at each launch, and goes at the sign-out", async () => {
+  const { kept, store } = phoneStorage();
+  await createSnapshot(withTabs(Date.now() - SNAPSHOT_MAX_AGE_MS + 60_000), store).flush();
+  // A launch that opens neither, saved as it leaves.
+  await launched(store, store.value()).snapshot.flush();
+  const { qc, snapshot } = launched(store, store.value());
+  expect(snapshot.hydrateTab("o1", "inbox")).toBe(true);
+  await snapshot.flush();
+  // Saved again, and still as old as the list the server gave.
+  const later = Date.now() + 2 * 60_000;
+  jest.setSystemTime(later);
+  try {
+    expect(launched(store, store.value()).snapshot.hydrateTab("o1", "inbox")).toBe(false);
+  } finally {
+    jest.useRealTimers();
+  }
+  const stop = snapshot.start();
+  qc.clear();
+  await tick();
+  expect([...kept.keys()]).toEqual([]);
+  stop();
+});
+
+test("a kept tab never takes the place of what the server answered meanwhile, nor asks for it again", async () => {
+  const { store } = phoneStorage();
+  await createSnapshot(withTabs(Date.now() - 60_000), store).flush();
+  const { qc, snapshot } = launched(store, store.value());
+  qc.setQueryData(keys.approvals("o1"), [{ id: "a3" }]);
+  snapshot.hydrateTab("o1", "inbox");
+  await snapshot.revalidateRestored();
+  expect(qc.getQueryData<{ id: string }[]>(keys.approvals("o1"))?.map((a) => a.id)).toEqual(["a3"]);
+  expect(qc.getQueryState(keys.approvals("o1"))?.isInvalidated).toBe(false);
+  expect(qc.getQueryState(keys.notificationList("o1", "all"))?.isInvalidated).toBe(true);
 });

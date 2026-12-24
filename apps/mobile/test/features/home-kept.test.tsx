@@ -38,7 +38,7 @@ for (const view of [null, "sectors"])
     await writeValue(STORED.homeView, view);
     const { client } = await show(<ChatsScreen />, { state: team() });
     const answered = words();
-    const kept = await saved(client);
-    await show(<ChatsScreen />, { kept, server: silent });
+    await saved(client);
+    await show(<ChatsScreen />, { kept: true, server: silent });
     expect(words()).toBe(answered);
   });

@@ -1,4 +1,11 @@
-import { readSnapshot, type SavedSnapshot, type SnapshotController, type SnapshotStorage } from "@agenteschat/client";
+import {
+  readSnapshot,
+  type SavedSnapshot,
+  type SnapshotController,
+  type SnapshotPages,
+  type SnapshotStorage,
+  type SnapshotTab,
+} from "@agenteschat/client";
 import { File, Paths } from "expo-file-system";
 import { afterLaunch } from "./after-launch";
 import { perServer, placeKey, signedInServers } from "./server";
@@ -12,6 +19,7 @@ import { readCached, writeCached } from "./storage";
  */
 const nameFor = (place: string) => perServer("chats-snapshot", place);
 const chatNameFor = (place: string, chat: string) => perServer(`chat-snap:${chat}`, place);
+const tabNameFor = (place: string, tab: string) => perServer(`tab-snap:${tab}`, place);
 
 /** Active place's snapshot controller: lets tap/open paths hydrate a tier-2 chat synchronously before a push. */
 let activeSnapshot: SnapshotController | null = null;
@@ -28,6 +36,14 @@ export function setActiveSnapshot(snapshot: SnapshotController | null): void {
 export function hydrateSavedChat(orgId: string | null | undefined, channelId: string | null | undefined): boolean {
   if (!orgId || !channelId || !activeSnapshot) return false;
   return activeSnapshot.hydrateChat(orgId, channelId);
+}
+
+/**
+ * The same for the first page a tab showed last (the inbox, the Drive), as the tab is about to be drawn: with no
+ * network, or a slow one, it opens on that and not on the rows' shape.
+ */
+export function hydrateSavedTab(orgId: string | null | undefined, tab: SnapshotTab): boolean {
+  return orgId && activeSnapshot ? activeSnapshot.hydrateTab(orgId, tab) : false;
 }
 
 /** Chat keys (`<orgId>/<channelId>`) persisted in tier-2 storage for the active place, most recent first. */
@@ -124,9 +140,17 @@ export function savedSnapshotFor(place: string): SavedSnapshot | null {
 /** The launch's snapshot read, for the vitals. */
 export const snapshotStats = (): SnapshotStats => ({ ...boot.stats });
 
+/** Pages kept one by one, each under the name `nameOf` gives it. */
+const pagesIn = (nameOf: (page: string) => string): SnapshotPages => ({
+  readNow: (page) => readCached(nameOf(page)),
+  write: async (page, value) => writeCached(nameOf(page), value),
+  remove: async (page) => writeCached(nameOf(page), null),
+});
+
 /**
- * A place's snapshot store for `createSnapshot`: lightweight shell key for cold start + per-chat tier-2 keys so
- * opening any recent conversation hydrates synchronously on demand without paying JSON.parse on launch.
+ * A place's snapshot store for `createSnapshot`: lightweight shell key for cold start + per-chat and per-tab tier-2
+ * keys, so opening any recent conversation, the inbox or the Drive hydrates synchronously on demand without paying
+ * JSON.parse on launch.
  */
 export const snapshotStoreFor = (server: string): SnapshotStorage => ({
   readNow: () => readCached(nameFor(server)),
@@ -136,9 +160,6 @@ export const snapshotStoreFor = (server: string): SnapshotStorage => ({
     writeCached(nameFor(server), null);
     dropOldFile(server);
   },
-  chats: {
-    readNow: (chat) => readCached(chatNameFor(server, chat)),
-    write: async (chat, value) => writeCached(chatNameFor(server, chat), value),
-    remove: async (chat) => writeCached(chatNameFor(server, chat), null),
-  },
+  chats: pagesIn((chat) => chatNameFor(server, chat)),
+  tabs: pagesIn((tab) => tabNameFor(server, tab)),
 });
