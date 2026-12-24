@@ -72,15 +72,9 @@ export function bodyAt({ away, caught, cheered, aloft }: PullMoment): { up: numb
   return { up: hop, squash: away ? lerp(1, -0.4, part(hop, 0.4, 1.8)) : 0 };
 }
 
-/** How much a pressed body is wider and shorter, from its feet (the engine's `bodyFrame`). */
-export const pressed = (squash: number) => {
-  "worklet";
-  return { wide: 1 + 0.035 * squash, tall: 1 - 0.045 * squash };
-};
-
 /**
- * Pulled from here to there they come out, and past it they go with the page. The iPhone's waits 60 points down for the
- * news: it is all out there, its head under the title in the bar at any moment of the way.
+ * Pulled from here to there they come out, and past it they go with the page. It is all out before the pull takes
+ * (`PULL_ARMS`), its head under the title in the bar at any moment of the way.
  */
 const OUT = { from: 10, to: 60 } as const;
 

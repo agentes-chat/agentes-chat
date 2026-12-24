@@ -1,16 +1,21 @@
 import { previewBody } from "@agenteschat/client/lib/message-body";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
-import type { AgentMode } from "@/agent/poses";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { PressScale, Text, useTheme } from "@/ui";
 import { composerGlass, liftedSurface } from "@/ui/field-surface";
 import { Glass, liquidHere } from "@/ui/Glass";
 import { router } from "@/ui/navigation";
 import { SPACE, TOUCH, TOUCH_OF } from "@/ui/rhythm";
+import { useRowDirectory } from "../chat/row-data";
 import type { ConversationRow } from "../chats/logic";
 import { useChatOpener } from "../chats/split";
+import { foldClock, useTellsFace } from "../launch/fold";
+import { faceAt } from "../launch/logic";
 import { chatHref } from "../links/logic";
 import { AgentFace } from "../shared/Face";
+import { agentLook } from "../shared/logic";
 
 /**
  * The right hand on Conversas (ADR 0137): one place to ask anything, under the bar on the sky ("Mensagem para
@@ -19,16 +24,7 @@ import { AgentFace } from "../shared/Face";
  * when the right hand answered and you haven't read it, its last line takes the invitation's place, in the text's own
  * color ("Atlas: deixei o resumo na sua conversa"). It is never a row of Recentes nor a face on the pinned strip.
  */
-export function RightHandAsk({
-  row,
-  onStart,
-  faceMode = "idle",
-}: {
-  row: ConversationRow;
-  onStart: (agentId: string) => void;
-  /** The face's mode: asleep under the splash, it wakes as Conversas arrives (`useWake`). */
-  faceMode?: AgentMode;
-}) {
+export function RightHandAsk({ row, onStart }: { row: ConversationRow; onStart: (agentId: string) => void }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const glass = composerGlass(liquidHere, theme);
@@ -60,7 +56,7 @@ export function RightHandAsk({
       contentStyle={styles.inside}
     >
       {glass ? <Glass liquid interactive={false} style={styles.glass} /> : null}
-      <AgentFace agentId={row.with.id} size={FACE} mode={faceMode} />
+      <LandingFace agentId={row.with.id} />
       <Text
         variant="callout"
         tone={theirs ? "ink" : "muted"}
@@ -71,6 +67,21 @@ export function RightHandAsk({
         {words}
       </Text>
     </PressScale>
+  );
+}
+
+/** Its face, which the agent that opened the app lands in (`LaunchSplash`): away until then, and in with a pop. */
+function LandingFace({ agentId }: { agentId: string }) {
+  const agent = useRowDirectory().anyAgent(agentId);
+  const tile = useTellsFace(useMemo(() => agentLook(agent), [agent]));
+  const lands = useAnimatedStyle(() => {
+    const scale = faceAt(foldClock.value);
+    return { opacity: scale > 0 ? 1 : 0, transform: [{ scale: scale > 0 ? scale : 1 }] };
+  });
+  return (
+    <Animated.View ref={tile} style={lands}>
+      <AgentFace agentId={agentId} size={FACE} />
+    </Animated.View>
   );
 }
 

@@ -56,7 +56,11 @@ mock.module("../src/providers/AppProviders", () => ({
 mock.module("@lodev09/react-native-true-sheet/navigation/expo-router", () => ({
   Sheet: Object.assign(nothing, { Screen: nothing }),
 }));
-mock.module("expo-splash-screen", () => ({ preventAutoHideAsync: async () => {}, hideAsync: async () => {} }));
+mock.module("expo-splash-screen", () => ({
+  preventAutoHideAsync: async () => {},
+  setOptions: nothing,
+  hideAsync: async () => {},
+}));
 mock.module("expo-status-bar", () => ({ StatusBar: nothing }));
 mock.module("../src/features/launch/LaunchSplash", () => ({ LaunchSplash: nothing }));
 mock.module("../src/features/share/ShareInbox", () => ({ ShareInbox: nothing }));

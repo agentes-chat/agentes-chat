@@ -10,6 +10,9 @@ import {
   FOLDS,
   placesOn,
   SKY_CLOUDS,
+  SKY_FOOT,
+  SKY_HEAD,
+  SKY_MELT,
   type SkyPlace,
   smooth,
   uncovered,
@@ -18,12 +21,8 @@ import type { ArtPlace } from "@/ui";
 import { BAR_FADE } from "@/ui/bar-fade";
 import { useContentWidth } from "@/ui/pane";
 import { useReducedMotion } from "@/ui/theme";
+import { useTellsSky } from "../launch/fold";
 
-/** How far under what stands in the header the sky ends, and over how much of its foot it melts into the page. */
-export const SKY_FOOT = 16;
-export const SKY_MELT = 92;
-/** What stands in the header, as tall as it usually is: the sky is drawn for that, and moved by what it measures. */
-const HEAD = 64;
 /** As much of the screen's height as a pull ever uncovers, which stands drawn over the bar. */
 const PULLED_OPEN = 0.36;
 const DEPTHS = ["far", "mid", "near"] as const;
@@ -31,20 +30,24 @@ const DEPTHS = ["far", "mid", "near"] as const;
 /**
  * The sky behind Conversas' bar and the right hand's field: a field that goes with the page and melts under it, with
  * clouds at three depths that a pull and the scroll leave behind one another. Pulled down, more of the sky comes from
- * over the screen. The home draws again at every message and step, and none of this with it.
+ * over the screen. The home draws again at every message and step, and none of this with it. As the app opens, the
+ * whole screen's sky folds into this one (`LaunchSplash`).
  */
 export const HomeSky = memo(function HomeSky({ at }: { at: ArtPlace }) {
+  const root = useTellsSky(at);
   const look = useSkyLook();
   const moving = useSkyMoves();
   const width = useContentWidth();
   const pull = PULLED_OPEN * useWindowDimensions().height;
-  const tall = pull + at.bar + HEAD + SKY_FOOT;
+  // Drawn for a header as tall as it usually is, and moved by what it measures.
+  const tall = pull + at.bar + SKY_HEAD + SKY_FOOT;
   const clouds = useMemo(
     () => placesOn(SKY_CLOUDS, width).filter((place) => uncovered(place, SKY_CELL, at.bar, pull)),
     [width, at.bar, pull],
   );
   return (
     <View
+      ref={root}
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"

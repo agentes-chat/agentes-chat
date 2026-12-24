@@ -9,7 +9,7 @@ import { Stack, useIsFocused, useNavigation } from "expo-router";
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BackHandler, Platform, View } from "react-native";
-import type { SharedValue } from "react-native-reanimated";
+import { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { frameClock } from "@/agent/clock";
 import { afterLaunch } from "@/lib/after-launch";
 import { markFirstRows } from "@/lib/perf";
@@ -41,7 +41,8 @@ import { useRowMyHandle, useRowNamesComputers } from "../chat/row-data";
 import { useRowEnv } from "../chat/row-env";
 import { whenIdle } from "../chat/screen/reach";
 import { SetupNotice } from "../computer/SetupWait";
-import { LOGO_LOOK } from "../launch/logic";
+import { foldClock, useTellsDrawn } from "../launch/fold";
+import { LOGO_LOOK, pageAt } from "../launch/logic";
 import { chatHref } from "../links/logic";
 import { useOpenStart } from "../me/useStart";
 import { useMenuFrame } from "../menu/PullToMenu";
@@ -65,7 +66,6 @@ import { ConfirmEmailNotice } from "./ConfirmEmailNotice";
 import { DeletingNotice } from "./DeletingNotice";
 import { filterCounts, filterRows, type ListFilter } from "./filter";
 import { FirstAgentEmpty, Greeting } from "./Greeting";
-import { useHomeEntrance, useWake } from "./HomeEntrance";
 import { HomeRow } from "./HomeRow";
 import {
   CollapsibleSection,
@@ -389,15 +389,11 @@ function Home() {
     if (hasRows) markFirstRows();
   }, [hasRows]);
 
-  // The first Conversas after the splash is already in place under it (the splash's ring opens on it): only the right
-  // hand's face wakes, once it is in view.
-  const entrance = useHomeEntrance();
-  const wake = useWake(entrance.armed, entrance.play);
+  // The app opens on it (`LaunchSplash`): the opening's sky folds into this one, and the page comes up after it.
+  useTellsDrawn();
+  const comesUp = useAnimatedStyle(() => ({ transform: [{ translateY: pageAt(foldClock.value) }] }));
 
-  const ask =
-    pinned.pin && !failed && !list.loading ? (
-      <RightHandAsk row={pinned.pin} onStart={startDm} faceMode={wake.mode} />
-    ) : null;
+  const ask = pinned.pin && !failed && !list.loading ? <RightHandAsk row={pinned.pin} onStart={startDm} /> : null;
   const bare = empty || failed;
   // Pulled down, the right hand comes up for the news; before there is one, the app's own.
   const puller = useMemo(() => (rightHand ? agentLook(rightHand) : LOGO_LOOK), [rightHand]);
@@ -611,6 +607,7 @@ function Home() {
       backdrop={bare ? undefined : sky}
       barGround={skyBar}
       below={bare ? undefined : <Greeting after={ask} room={layout.field && list.loading} />}
+      moves={comesUp}
       pull={pull}
       pullArt={(at: PullPlace) => <PullAgent at={at} look={puller} came={came} />}
       frame={pullToMenu}

@@ -14,7 +14,7 @@ import Animated, {
 import { agentFrame } from "@/agent/AgentAvatar";
 import type { AgentLookInput } from "@/agent/looks";
 import { keepStill } from "@/agent/native-still";
-import { agentLayout, STILL_T } from "@/agent/poses";
+import { agentLayout, pressed, STILL_T } from "@/agent/poses";
 import { blowSky, PixelPictureView, StaticAvatarView } from "@/lib/app-perf";
 import { cloudSize, SkyCloud, useCloudPicture, useSkyLook, useSkyMoves } from "@/sky/PixelSky";
 import { placesOn, WIND_MARKS } from "@/sky/pixel-sky";
@@ -33,7 +33,6 @@ import {
   facePose,
   feetAt,
   type PullMoment,
-  pressed,
   pullShown,
 } from "./pull-agent";
 

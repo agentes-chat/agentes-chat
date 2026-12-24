@@ -7,10 +7,7 @@ import { markInView, markLaunchedAt } from "@/lib/perf";
  * input focused on mount raised the keyboard over the splash, before its screen was in view.
  */
 let launched = false;
-/**
- * Whether the app is in view: the splash began to fade over it (`LaunchSplash`) or left. Conversas plays
- * its arrival from here, so the window shows it arriving, not waiting hidden.
- */
+/** Whether the app is in view: the splash began to lift off it (`LaunchSplash`) or left. */
 let revealed = false;
 const listeners = new Set<() => void>();
 const changed = () => {

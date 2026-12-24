@@ -232,6 +232,14 @@ export function starCells(columns: number, rows: number, clear: number, surface:
   return { columns, cells };
 }
 
+/**
+ * The sky behind Conversas' header: how far under what stands there it ends, over how much of its foot it melts into the
+ * page, and how tall what stands under the bar usually is (the right hand's field and its room).
+ */
+export const SKY_FOOT = 16;
+export const SKY_MELT = 92;
+export const SKY_HEAD = 64;
+
 /** Something that goes by in the sky. */
 export interface SkyPlace {
   shape: CloudShape;

@@ -56,6 +56,8 @@ import { coverBarOptions, router, useNavigationTheme, usePushedOptions, useSideI
 import { useTheme } from "@/ui/theme";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
+// It goes at once: the splash under it starts as the same picture and moves from there, which a fade would show double.
+SplashScreen.setOptions({ duration: 0, fade: false });
 // Upright on a phone's screen, free on a large one (`homeOrientation`), everywhere but the agent's screen
 // (`useSideways`). iOS starts upright (the plugin); from here a large screen frees it, and opening or closing an iPhone
 // Duo moves the app to the other screen's way.
@@ -64,6 +66,9 @@ keepLastCrash();
 catchGlobalErrors();
 // The launch's report (`@/lib/perf`) reads how the saved home and the first seconds' requests went.
 countStartupFrom(() => ({ snapshot: snapshotStats(), requests: startupRequestCount() }));
+
+/** The launch image never stays longer than this over an app that is ready. */
+const LATE_HIDE_MS = 1000;
 
 /**
  * Root: the providers, then the session gate. What breaks while drawing outside `(app)`'s own boundary (the sign-in
@@ -141,7 +146,7 @@ function Gate() {
   const fresh = asking;
 
   // Opening the app: the native launch image hands over to the animated splash on its first frame (they look
-  // the same), which leaves once the app is ready. The fallback hide covers a splash that never lays out.
+  // the same), which leaves once the app is ready. The fallback hide covers a splash that never says it is up.
   const [launching, setLaunching] = useState(true);
   const hideNative = useCallback(() => void SplashScreen.hideAsync().catch(() => {}), []);
   const launched = useCallback(() => {
@@ -149,7 +154,9 @@ function Gate() {
     markLaunched();
   }, []);
   useEffect(() => {
-    if (ready) hideNative();
+    if (!ready) return;
+    const late = setTimeout(hideNative, LATE_HIDE_MS);
+    return () => clearTimeout(late);
   }, [ready, hideNative]);
   // The server stops answering after the splash left, or while it was leaving (just signed in, nothing cached):
   // it comes back to say so.
@@ -279,6 +286,8 @@ function Gate() {
   );
   const suspendedShown = suspended !== null && !deletingAccount;
   const covered = suspendedShown || down !== null || !!accountDeletion;
+  // Conversas is what the splash uncovers: its sky folds into that one's.
+  const onHome = pathname === "/" && signedIn && !covered && !entering && !firstRun && !joinFirst;
 
   // The navigator is always mounted (so links and pushes can navigate); the splash covers it until ready.
   return (
@@ -302,6 +311,7 @@ function Gate() {
       {launching ? (
         <LaunchSplash
           ready={ready}
+          home={onHome}
           onShown={hideNative}
           onDone={launched}
           waiting={down ? <ServerDownPanel down={down} /> : null}
