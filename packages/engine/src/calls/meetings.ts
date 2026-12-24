@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import {
   type CallJoin,
   type KeyWrapper,
+  type MeetAccounts,
   type MeetingCalendar,
   type MeetingPlatform,
   recorderTopic,
@@ -48,14 +49,7 @@ import {
   setScreenBy,
   voiceConfig,
 } from "./calls";
-import {
-  forgetInMeetings,
-  keepMeetingPeople,
-  type MemberSpeaker,
-  memberThere,
-  type SeatPeopleEvent,
-  workPlace,
-} from "./meeting-people";
+import { type MemberSpeaker, memberThere, workPlace } from "./meeting-people";
 import { somethingToShow } from "./tools";
 
 const { agentRuns, agents, calls, callMeetings, callParticipants, channels, messages } = schema;
@@ -70,6 +64,9 @@ export interface MeetingSettings {
   appUrl: string;
   /** Where people invite Lodi to calendar events (`meeting-invites.ts`); absent: invitations do nothing. */
   calendar?: MeetingCalendar;
+  /** Who the people in a Google Meet are, by their Google accounts (`meeting-google.ts`); absent: nobody is recognised. */
+  google?: MeetAccounts;
+  log?: Record<"info" | "warn", (message: string, data?: Record<string, unknown>) => void>;
 }
 
 /** The longest Lodi stays in a meeting. */
@@ -634,13 +631,6 @@ async function setShown(deps: ShowDeps, meetingId: string, thing: MeetingThing |
   return row;
 }
 
-/** Who the meeting's page shows now (`keepMeetingPeople`), and what is shown with it. */
-export async function seatPeople(deps: CallsEngine, event: SeatPeopleEvent) {
-  const seen = await keepMeetingPeople(deps, event);
-  if (seen) await hideUnproven(deps, event.seatId);
-  return seen;
-}
-
 /**
  * What a member had shown by asking in the meeting goes once no tile there is proven to be theirs, or strangers would go
  * on watching their agent at work.
@@ -654,19 +644,24 @@ export async function hideUnproven(deps: ShowDeps, meetingId: string) {
 }
 
 /**
- * A member is forgotten in the meetings going on: what they had shown there with their rights goes too, and the work
- * asked there as them stops.
+ * What follows once nobody in the meeting is this member any more (`unproveInMeetings`): what they had shown there with
+ * their rights goes too, and the work asked there as them stops.
  */
-export async function forgetMe(deps: CallsEngine, userId: string, orgId: string) {
-  const forgot = await forgetInMeetings(deps, userId, orgId);
-  for (const m of forgot) {
-    const [call] = await deps.db.select().from(calls).where(eq(calls.id, m.callId));
-    if (call) await stopCallWork(deps, call, m.agentId, userId, { theirs: true });
-    const shown = m.shownAgentId ?? m.shownFileId;
-    if (m.mayShow.some((t) => t.id === shown && t.by === userId))
-      await setShown(deps, m.id, null, { mayShow: mayShowBut(sql`${shown}::text`) });
-  }
-  return forgot.length > 0;
+export async function endProven(deps: CallsEngine, meetingId: string, userId: string) {
+  const [row] = await deps.db
+    .select({ m: callMeetings, call: calls })
+    .from(callMeetings)
+    .innerJoin(calls, eq(calls.id, callMeetings.callId))
+    .where(and(eq(callMeetings.id, meetingId), live));
+  // Google may have been asked again by now, and it is them after all.
+  if (!row || (await memberThere(deps, row.call, userId)).speaker) return;
+  const { m, call } = row;
+  const shown = m.shownAgentId ?? m.shownFileId;
+  if (m.mayShow.some((t) => t.id === shown && t.by === userId))
+    await setShown(deps, m.id, null, { mayShow: mayShowBut(sql`${shown}::text`) });
+  // Somebody no longer of the workspace stops nothing in it, as in the app.
+  if (await getMembership(deps.db, userId, m.orgId))
+    await stopCallWork(deps, call, m.agentId, userId, { theirs: true });
 }
 
 /** Someone there told Lodi to stop showing: the window empties. */

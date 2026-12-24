@@ -16599,6 +16599,19 @@ export const en = {
       removed: "GitHub app removed from this server.",
     },
   },
+  /** The Google account a person is known by in an outside Google Meet: never a way to sign in. */
+  meetingGoogle: {
+    taken: "That Google account belongs to somebody else here. Pick another one.",
+    /** The page the "linked" email's "This wasn't me" opens (`/email-undo?kind=google`), signed out. */
+    undo: {
+      title: "Unlink the Google account?",
+      lead: "A Google account was just connected to yours, for Lodi to know you in Google Meet. If that wasn't you, unlink it. Every session is signed out too.",
+      done: "{{email}} unlinked",
+      doneLead: "Lodi no longer takes it for you in Google Meet. Every session was signed out.",
+      endedLead: "Lodi doesn't take {{email}} for you in Google Meet. Every session was signed out.",
+      goneLead: "It was already used or ran out. Unlink Google in your linked accounts instead.",
+    },
+  },
   /** Sua conta › the ways the account signs in besides its password: each linked, or one to link. */
   signIns: {
     title: "Ways to sign in",
@@ -29674,6 +29687,9 @@ export const en = {
     meeting: {
       /** To anyone Lodi doesn't know there, a colleague or a stranger: the same words, so nobody learns which they are. */
       cantTell: "I can't tell who's asking, so I can't open that here.",
+      /** The same, once for each person of a Google Meet: how a colleague is recognised. */
+      cantTellYet:
+        "I can't tell who's asking, so I can't open anything from a workspace here. If you're on the team, connect Google in agentes.chat and I'll know you.",
       whoSpoke: "I couldn't tell who said that. Can you say it again?",
       /** What they asked for waits for their approval. */
       needsYes: "That needs your yes in the app.",

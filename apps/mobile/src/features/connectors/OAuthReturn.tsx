@@ -73,6 +73,8 @@ export function ConnectorOAuthReturn() {
             toast({ title: knownErrorText(t, failed) ?? t("mobile.connectors.failed"), icon: "x" });
             return void router.replace("/connectors");
           }
+          // The Google account they are known by in meetings is no connector: it shows in their linked accounts.
+          if (!done.connectionId) return void router.replace("/me/linked-accounts");
           const outcome = done.outcome ?? "connected";
           // Nothing was asked: a new account lands on Conectores, its notice's Ajustar opening it.
           router.replace(

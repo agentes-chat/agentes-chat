@@ -14566,6 +14566,17 @@
       "removed": "이 서버에서 GitHub 앱을 제거했어요."
     }
   },
+  "meetingGoogle": {
+    "taken": "그 Google 계정은 여기 다른 사람의 계정이에요. 다른 계정을 골라 주세요.",
+    "undo": {
+      "title": "Google 계정 연결을 해제할까요?",
+      "lead": "Lodi가 Google Meet에서 나를 알아보도록 Google 계정이 방금 내 계정에 연결됐어요. 본인이 아니라면 해제해 주세요. 모든 세션도 로그아웃돼요.",
+      "done": "{{email}} 연결 해제됨",
+      "doneLead": "이제 Lodi가 Google Meet에서 이 계정을 나로 보지 않아요. 모든 세션이 로그아웃됐어요.",
+      "endedLead": "Lodi는 Google Meet에서 {{email}}을(를) 나로 보지 않아요. 모든 세션이 로그아웃됐어요.",
+      "goneLead": "이미 사용했거나 만료됐어요. 연결된 계정에서 Google을 해제해 주세요."
+    }
+  },
   "signIns": {
     "title": "로그인 방법",
     "linked": "연결됨",
@@ -26451,6 +26462,7 @@
     },
     "meeting": {
       "cantTell": "누가 요청하는지 알 수 없어서 여기서는 열 수 없어요.",
+      "cantTellYet": "누가 요청하는지 알 수 없어서 여기서는 워크스페이스의 어떤 것도 열 수 없어요. 팀원이라면 agentes.chat에서 Google을 연결해 주세요. 그러면 알아볼 수 있어요.",
       "whoSpoke": "누가 말씀하셨는지 알 수 없었어요. 다시 말씀해 주시겠어요?",
       "needsYes": "그건 앱에서 승인해 주셔야 해요.",
       "failed": "잘되지 않았어요. 이유는 앱에 있어요.",

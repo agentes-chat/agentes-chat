@@ -14628,6 +14628,17 @@
       "removed": "Aplikasi GitHub dihapus dari server ini."
     }
   },
+  "meetingGoogle": {
+    "taken": "Akun Google itu milik orang lain di sini. Pilih yang lain.",
+    "undo": {
+      "title": "Lepas tautan akun Google?",
+      "lead": "Sebuah akun Google baru saja dihubungkan ke akunmu, supaya Lodi mengenalimu di Google Meet. Kalau bukan kamu, lepas tautannya. Semua sesi juga dikeluarkan.",
+      "done": "Tautan {{email}} dilepas",
+      "doneLead": "Lodi tidak lagi mengenalimu dengan akun itu di Google Meet. Semua sesi sudah dikeluarkan.",
+      "endedLead": "Lodi tidak mengenalimu dengan {{email}} di Google Meet. Semua sesi sudah dikeluarkan.",
+      "goneLead": "Tautan ini sudah dipakai atau kedaluwarsa. Lepas Google di akun tertautmu saja."
+    }
+  },
   "signIns": {
     "title": "Cara masuk",
     "linked": "Tertaut",
@@ -26562,6 +26573,7 @@
     },
     "meeting": {
       "cantTell": "Saya tidak bisa memastikan siapa yang meminta, jadi saya tidak bisa membukanya di sini.",
+      "cantTellYet": "Saya tidak bisa memastikan siapa yang meminta, jadi saya tidak bisa membuka apa pun dari workspace di sini. Kalau kamu anggota tim, hubungkan Google di agentes.chat, nanti saya mengenalimu.",
       "whoSpoke": "Saya tidak tahu siapa yang bicara tadi. Bisa diulangi?",
       "needsYes": "Itu perlu persetujuanmu di aplikasi.",
       "failed": "Itu tidak berhasil. Alasannya ada di aplikasi.",

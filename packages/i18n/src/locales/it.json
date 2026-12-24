@@ -15751,6 +15751,17 @@
       "removed": "App GitHub rimossa da questo server."
     }
   },
+  "meetingGoogle": {
+    "taken": "Quell’account Google è di un’altra persona qui. Scegline un altro.",
+    "undo": {
+      "title": "Scollegare l’account Google?",
+      "lead": "Un account Google è appena stato collegato al tuo, perché Lodi ti riconosca in Google Meet. Se non sei stato tu, scollegalo. Viene chiusa anche ogni sessione.",
+      "done": "{{email}} scollegato",
+      "doneLead": "Lodi non ti riconosce più così in Google Meet. Ogni sessione è stata chiusa.",
+      "endedLead": "Lodi non ti riconosce con {{email}} in Google Meet. Ogni sessione è stata chiusa.",
+      "goneLead": "È già stato usato o è scaduto. Scollega Google dai tuoi account collegati."
+    }
+  },
   "signIns": {
     "title": "Modi di accesso",
     "linked": "Collegato",
@@ -28127,6 +28138,7 @@
     },
     "meeting": {
       "cantTell": "Non riesco a capire chi lo chiede, quindi non posso aprirlo qui.",
+      "cantTellYet": "Non riesco a capire chi lo chiede, quindi qui non posso aprire nulla di un workspace. Se fai parte del team, collega Google in agentes.chat e ti riconoscerò.",
       "whoSpoke": "Non ho capito chi ha parlato. Puoi ripetere?",
       "needsYes": "Per questo serve il tuo sì nell'app.",
       "failed": "Non ha funzionato. Il motivo è nell'app.",

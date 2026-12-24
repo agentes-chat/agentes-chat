@@ -193,6 +193,10 @@ const SeatPeople = z
         z.object({
           key: Tile,
           name: TileName,
+          session: z.number().int().min(0).max(999_999_999).optional().openapi({
+            description:
+              "On Google Meet, the number the tile's own id ends in (`spaces/{space}/devices/{number}`): Google says whose account is behind it. Left out when its id isn't so: that tile is nobody's.",
+          }),
         }),
       )
       .max(200),

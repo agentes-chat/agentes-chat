@@ -671,6 +671,32 @@ export function useAnalyticsSwitch() {
   return { shown, on, ask, set: (value: boolean) => save.mutate(value), saving: save.isPending };
 }
 
+/** How Lodi knows me in a Google Meet, read only where something shows it (`enabled`). */
+export function useMeetingGoogle(enabled = true) {
+  const api = useApi();
+  return useQuery({ queryKey: keys.meetingGoogle, queryFn: () => api.meetingGoogle.get(), enabled });
+}
+
+/** Google's page for connecting the account Lodi knows me by in meetings; its answer changes nothing yet. */
+export function useStartMeetingGoogle() {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (input: { orgId: string; returnTo?: string }) => api.meetingGoogle.start(input.orgId, input.returnTo),
+    meta: { silent: true },
+  });
+}
+
+function useMeetingGoogleChange(change: "unlink" | "skip") {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.meetingGoogle[change](),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.meetingGoogle }),
+  });
+}
+export const useUnlinkMeetingGoogle = () => useMeetingGoogleChange("unlink");
+export const useSkipMeetingGoogle = () => useMeetingGoogleChange("skip");
+
 /**
  * My outside chat surface and links (ADR 0187), asked only where the server bridges one. Live through
  * `surface_link.changed` (`applyUnreadEvent`). `surfaceRowOf` (lib/surface-links) turns it into what the row shows.
@@ -4086,6 +4112,7 @@ export function useCompleteOAuth(orgId: string) {
         qc.invalidateQueries({ queryKey: keys.customServers(orgId) }),
         qc.invalidateQueries({ queryKey: keys.access(orgId) }),
         qc.invalidateQueries({ queryKey: keys.githubRepos(orgId) }),
+        qc.invalidateQueries({ queryKey: keys.meetingGoogle }),
       ]),
   });
 }

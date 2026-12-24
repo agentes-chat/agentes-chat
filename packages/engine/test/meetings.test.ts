@@ -1,5 +1,10 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "bun:test";
-import { channelTopic, createFakeVoiceService, type FakeVoiceService } from "@agenteschat/adapters";
+import {
+  channelTopic,
+  createFakeMeetAccounts,
+  createFakeVoiceService,
+  type FakeVoiceService,
+} from "@agenteschat/adapters";
 import { eq, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import { LOCALES } from "@agenteschat/i18n/locale";
@@ -926,6 +931,35 @@ test("the card shows who says yes what goes along, never the address; any agent 
   await leave?.execute({}, ctx);
   expect((await f.db.select().from(schema.callMeetings)).map((m) => [m.state, m.reason])).toEqual([["ended", "left"]]);
   expect((await source.tools(ctx)).map((t) => t.name)).toEqual(["join_meeting"]);
+});
+
+test("a Meet link sent from outside the app offers connecting Google, twice at most, and never to who is known", async () => {
+  setSurface({ id: "example", name: "Example", openUrl: "https://x.example.com/{text}", only: null });
+  if (!deps.meetings) throw new Error("no meetings");
+  const said = async (
+    link = LINK,
+    meta: Record<string, unknown> = { via: { kind: "surface", surface: "example" } },
+  ) => {
+    const done = await joinWith(await runOn((await room()).id, `join ${link}`, { agentId: lodi, meta }), link);
+    await f.db.delete(schema.callMeetings);
+    await f.db.update(schema.calls).set({ state: "ended" });
+    return String((done as { content: string }).content).includes("Connect Google once");
+  };
+  const reset = () => f.db.update(schema.users).set({ meetingGoogleSkips: 0 });
+  try {
+    expect(await said()).toBe(false);
+    deps.meetings.google = createFakeMeetAccounts();
+    expect(await said(LINK, {})).toBe(false);
+    expect(await said("https://teams.live.com/meet/9312345678901?p=abc")).toBe(false);
+    expect([await said(), await said(), await said()]).toEqual([true, true, false]);
+    await reset();
+    await f.db.update(schema.users).set({ meetingGoogleEmail: "a@example.com" }).where(eq(schema.users.id, f.owner.id));
+    expect(await said()).toBe(false);
+  } finally {
+    setSurface(null);
+    await reset();
+    await f.db.update(schema.users).set({ meetingGoogleEmail: null });
+  }
 });
 
 test("its one written line is in its sender's language, names them and how to send it away, and always fits", async () => {

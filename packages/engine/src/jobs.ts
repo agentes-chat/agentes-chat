@@ -38,8 +38,10 @@ import {
   ringTimedOut,
   sweepCalls,
 } from "./calls/calls";
+import { watchAccounts } from "./calls/meeting-google";
 import { MEETING_INVITES_JOB, runMeetingInvites } from "./calls/meeting-invites";
-import { sweepMeetings } from "./calls/meetings";
+import { MEETING_UNPROVEN_JOB } from "./calls/meeting-proof";
+import { endProven, sweepMeetings } from "./calls/meetings";
 import { failCallRecap, postCallRecap } from "./calls/recap";
 import {
   CALL_RECORDING_LIMIT_JOB,
@@ -1144,6 +1146,12 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     [MEETING_INVITES_JOB]: async (job) => {
       const { inviteId } = job.payload;
       if (deps.calls) await runMeetingInvites(deps.calls, typeof inviteId === "string" ? inviteId : undefined);
+    },
+    [MEETING_UNPROVEN_JOB]: async (job) => {
+      if (!deps.calls || !job.orgId) return;
+      const [id, userId] = [String(job.payload.meetingId), String(job.payload.userId)];
+      await endProven(deps.calls, id, userId);
+      void watchAccounts(deps.calls, { id, orgId: job.orgId });
     },
     [CLI_RELEASES_JOB]: async () => {
       if (deps.cliReleases) await checkCliReleases({ db: deps.db, pubsub: deps.pubsub, ...deps.cliReleases });

@@ -1,5 +1,10 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "bun:test";
-import { createFakeVoiceService, type FakeVoiceService } from "@agenteschat/adapters";
+import {
+  createFakeMeetAccounts,
+  createFakeVoiceService,
+  type FakeVoiceService,
+  GoogleMeetError,
+} from "@agenteschat/adapters";
 import { and, desc, eq, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import type { ModelRequest } from "@agenteschat/providers";
@@ -20,6 +25,7 @@ import {
   createLocalKeyWrapper,
   createMeetingToolSource,
   drainOutbox,
+  dropMeetingGoogle,
   forgetVoiceConfig,
   grantScopes,
   insertMessage,
@@ -31,25 +37,32 @@ import {
   rightHandId,
   sayRunAnswer,
   seatPeople,
+  setUserBlocked,
   showInMeeting,
   startMeeting,
+  unlinkSignIn,
   type VoiceControlAction,
   voiceControl,
   voiceHandoff,
   voiceReply,
+  watchForPerson,
 } from "../src";
+import { revokeUserApps } from "../src/apps/revoke";
 import { runAuthorityById } from "../src/authority";
 import { callAskBehind } from "../src/calls/asked";
 import { meetingSpeaker } from "../src/calls/meeting-people";
-import { forgetMe } from "../src/calls/meetings";
+import { MEETING_UNPROVEN_JOB } from "../src/calls/meeting-proof";
 import type { ToolContext } from "../src/tools/types";
 import { inAgentDm, lastText } from "./consultation-fixtures";
-import { addMember, everyoneWithout, type Fixture, SECRET, setup } from "./fixtures";
+import { addMember, addUser, everyoneWithout, type Fixture, SECRET, setup } from "./fixtures";
 
 /** Who an outside meeting's lines are from, what proves it, and what each of them may have of the workspace. */
 
 let f: Fixture;
 let voice: FakeVoiceService;
+/** Who Google says is in the meeting. */
+let google: ReturnType<typeof createFakeMeetAccounts>;
+const logged: unknown[] = [];
 let deps: CallsEngine;
 let lodi = "";
 /** Of the workspace, and never in the conversation Lodi was sent from. */
@@ -75,6 +88,8 @@ afterAll(() => f.close());
 beforeEach(() => {
   forgetVoiceConfig();
   voice = createFakeVoiceService({ ownAiOrgs: [], meetings: { guest: ["meet", "teams"] } });
+  google = createFakeMeetAccounts();
+  logged.length = 0;
   deps = {
     db: f.db,
     pubsub: f.pubsub,
@@ -83,7 +98,12 @@ beforeEach(() => {
     replyModel: async () => f.agent.model,
     recapModel: async () => f.agent.model,
     files: f.artifactDeps,
-    meetings: { keyWrappers: [createLocalKeyWrapper(SECRET)], appUrl: "https://app.example.com/" },
+    meetings: {
+      keyWrappers: [createLocalKeyWrapper(SECRET)],
+      appUrl: "https://app.example.com/",
+      google,
+      log: { info: (...line) => void logged.push(line), warn: (...line) => void logged.push(line) },
+    },
   };
 });
 afterEach(async () => {
@@ -99,7 +119,25 @@ const code = (p: Promise<unknown>) =>
     (e: { code?: string }) => e.code,
   );
 
-type Tile = { key: string; name: string };
+/** `session`: the number of the device behind it, by default one of its key's own; undefined: none was in its id. */
+type Tile = { key: string; name: string; session?: number | undefined };
+const numbered = (t: Tile): Tile => ("session" in t ? t : { ...t, session: 100 + Number(t.key.slice(1)) });
+/** The Google account they sign in with, as Better Auth keeps it. */
+async function signsInWithGoogle(userId: string, accountId = `g-${userId}`) {
+  const row = { id: `${userId}|${accountId}`, userId, accountId, providerId: "google", updatedAt: new Date() };
+  await f.db.insert(schema.accounts).values(row).onConflictDoNothing();
+  return accountId;
+}
+/** What an ending leaves to the workers, done now. */
+const jobs = () => {
+  const { [MEETING_UNPROVEN_JOB]: unproven } = createJobHandlers({ ...f.jobDeps, calls: deps });
+  return drainOutbox(f.db, unproven ? { [MEETING_UNPROVEN_JOB]: unproven } : {}, { kinds: [MEETING_UNPROVEN_JOB] });
+};
+/** Waits for what goes on by itself, as the readings of Google's do. */
+async function until(done: () => Promise<boolean> | boolean) {
+  for (const end = Date.now() + 4000; !(await done()); await Bun.sleep(10))
+    if (Date.now() > end) throw new Error("never");
+}
 const ANA: Tile = { key: "p1", name: "Ana Prado" };
 const BIA: Tile = { key: "p2", name: "Bia Souza" };
 const RUI: Tile = { key: "p3", name: "Rui Dias" };
@@ -108,6 +146,9 @@ type Line = { by?: string; name?: string; text: string; at?: number };
 
 /** A meeting Ana sent Lodi to, from a conversation only she reads, with these people in it. */
 async function meeting(...tiles: Tile[]) {
+  return meetingOn("meet", ...tiles);
+}
+async function meetingOn(platform: "meet" | "teams", ...tiles: Tile[]) {
   const room = await createChannel(
     f.db,
     f.owner.id,
@@ -117,7 +158,10 @@ async function meeting(...tiles: Tile[]) {
   );
   const letters = String.fromCharCode(97 + (n % 26), 97 + Math.floor(n / 26), 97);
   const card = await startMeeting(deps, f.owner.id, f.org.id, room.id, {
-    link: `https://meet.google.com/${letters}-defg-hij`,
+    link:
+      platform === "meet"
+        ? `https://meet.google.com/${letters}-defg-hij`
+        : `https://teams.live.com/meet/93${String(n).padStart(11, "0")}?p=abcdef`,
     brief: "THE-BRIEF",
   });
   const { callId, meetingId } = card;
@@ -130,7 +174,7 @@ async function meeting(...tiles: Tile[]) {
       seatId: meetingId,
       total,
       ...(fresh ? { fresh } : {}),
-      items,
+      items: items.map(numbered),
     });
   await people(tiles);
   const [call] = await f.db.select().from(schema.calls).where(eq(schema.calls.id, callId));
@@ -162,14 +206,12 @@ async function meeting(...tiles: Tile[]) {
     call,
     now,
     say,
-    /** The tile proven to be that person's. */
+    /** Google says that the person's own account is behind the tile. */
     prove: async (by: string, userId: string) => {
-      const { people } = await row();
-      const items = (people?.items ?? []).map((p) => (p.key === by ? { ...p, userId, sure: "google" as const } : p));
-      await f.db
-        .update(schema.callMeetings)
-        .set({ people: { total: items.length, fresh: true, items } })
-        .where(eq(schema.callMeetings.id, meetingId));
+      const device = (await row()).people?.items.find((p) => p.key === by)?.session;
+      google.in.push({ accountId: await signsInWithGoogle(userId), devices: [device ?? 0] });
+      void watchForPerson(deps, userId);
+      await until(async () => (await meetingSpeaker(deps, call, by)).as === "ours");
       expect(await meetingSpeaker(deps, call, by)).toMatchObject({ as: "ours", userId });
     },
     card: card as CallMeetingCard,
@@ -222,7 +264,7 @@ async function promptOf(run: { id: string }) {
   return JSON.stringify([system, messages]);
 }
 
-const outside = (name: string) => ({ as: "outside" as const, name });
+const outside = (name: string) => ({ as: "outside" as const, name, unanswered: true as const });
 /** What is said for a line that asks for more than its speaker may have. */
 const refusal = (asked: Promise<unknown>) =>
   asked.then(
@@ -277,19 +319,233 @@ test("a voice service that doesn't tell tiles apart well enough recognises nobod
   await m.prove("p2", bia.id);
   await m.people([BIA], { fresh: false });
   expect(await m.who("p2")).toEqual(outside("Bia Souza"));
+  await m.people([BIA]);
+  await until(async () => (await m.who("p2")).as === "ours");
 });
 
-test("forgotten in the middle of a meeting: at once, and what she had shown goes", async () => {
+test("unlinked, a new password, or a block in the middle of a meeting: at once, and what she had shown goes", async () => {
   await grantScopes(f.db, f.org.id, lodi, [{ connectionId: null, scope: "desktop:use" }]);
+  const connected = async () => {
+    google.in = [{ accountId: "g-other", devices: [102] }];
+    const link = { meetingGoogleId: "g-other", meetingGoogleEmail: "bia@example.com" };
+    await f.db.update(schema.users).set(link).where(eq(schema.users.id, bia.id));
+  };
   const m = await meeting(BIA, RUI);
+  for (const end of [
+    () => dropMeetingGoogle(f.db, bia.id),
+    () => revokeUserApps(f.db, bia.id),
+    () => setUserBlocked({ db: f.db }, bia.id, { blocked: true, reason: "test" }),
+  ]) {
+    await connected();
+    void watchForPerson(deps, bia.id);
+    await until(async () => (await m.who("p2")).as === "ours");
+    await m.control("p2", "show");
+    expect((await m.row()).shownAgentId).toBe(lodi);
+    await end();
+    expect(await m.who("p2")).toEqual(outside("Bia Souza"));
+    await jobs();
+    expect((await m.row()).shownAgentId).toBeNull();
+    // Google still says the same account is there: it is nobody's now.
+    await m.people([BIA, RUI]);
+    expect(await m.who("p2")).toEqual(outside("Bia Souza"));
+  }
+  await f.db.update(schema.users).set({ blockedAt: null }).where(eq(schema.users.id, bia.id));
+});
+
+test("the Google she signs in with, unlinked in the middle of a meeting, is nobody's at once", async () => {
+  await f.db.insert(schema.accounts).values({
+    id: "pw",
+    userId: bia.id,
+    accountId: bia.id,
+    providerId: "credential",
+    password: "x",
+    updatedAt: new Date(),
+  });
+  const m = await meeting(BIA);
   await m.prove("p2", bia.id);
-  await m.control("p2", "show");
-  expect((await m.row()).shownAgentId).toBe(lodi);
-  await forgetMe(deps, bia.id, f.org.id);
+  await unlinkSignIn(f.db, bia.id, "google", () => true);
   expect(await m.who("p2")).toEqual(outside("Bia Souza"));
-  expect((await m.row()).shownAgentId).toBeNull();
-  await m.people([BIA, RUI]);
+});
+
+test("an account unlinked while Google answers proves nobody", async () => {
+  await f.db.update(schema.users).set({ meetingGoogleId: "g-late" }).where(eq(schema.users.id, bia.id));
+  google.in = [{ accountId: "g-late", devices: [102] }];
+  let answer = () => {};
+  google.before = (call) => (call === "devices" ? new Promise((resolve) => (answer = resolve)) : Promise.resolve());
+  const m = await meeting(BIA);
+  await until(() => google.calls.some((c) => c.startsWith("devices")));
+  await dropMeetingGoogle(f.db, bia.id);
+  answer();
+  await until(() => logged.length > 0);
   expect(await m.who("p2")).toEqual(outside("Bia Souza"));
+});
+
+test("an impostor with a member's exact name is nobody, in before her or after", async () => {
+  const impostor = { key: "p7", name: "Bia Souza" };
+  google.in = [
+    { accountId: await signsInWithGoogle(bia.id), devices: [102] },
+    { accountId: "g-stranger", devices: [107] },
+  ];
+  for (const order of [
+    [impostor, BIA],
+    [BIA, impostor],
+  ]) {
+    const m = await meeting(...order);
+    await until(async () => (await m.who("p2")).as === "ours");
+    expect(await m.who("p7")).toEqual(outside("Bia Souza"));
+    expect(await code(m.ask("p7", "What are my tasks?"))).toBe("meeting.outside");
+  }
+});
+
+test("an account of nobody here, or of a member of another workspace, opens nothing, and no more is asked of it", async () => {
+  const other = await addUser(f.db, "Rui Dias");
+  google.in = [
+    { accountId: "g-stranger", devices: [101] },
+    { accountId: await signsInWithGoogle(other.id), devices: [103] },
+  ];
+  const m = await meeting(ANA, RUI);
+  await until(() => logged.length > 0);
+  for (const by of ["p1", "p3"]) expect(await m.who(by)).toMatchObject({ as: "outside" });
+  expect(google.calls.filter((c) => c.startsWith("devices"))).toEqual([]);
+});
+
+test("an account two members have is nobody's", async () => {
+  const caio = await addMember(f.db, f.org.id, "member", "Caio Lima");
+  const accountId = await signsInWithGoogle(bia.id);
+  google.in = [{ accountId, devices: [102] }];
+  const m = await meeting(BIA);
+  await until(async () => (await m.who("p2")).as === "ours");
+  await f.db.update(schema.users).set({ meetingGoogleId: accountId }).where(eq(schema.users.id, caio.id));
+  await m.people([{ ...BIA, session: 112 }]);
+  google.in = [{ accountId, devices: [112] }];
+  logged.length = 0;
+  await until(() => logged.length > 0);
+  expect(await m.who("p2")).toEqual(outside("Bia Souza"));
+  await removeMember(f.db, f.owner.id, f.org.id, caio.id);
+});
+
+test("a number is its device's alone: gone with who left, new for who comes back", async () => {
+  const accountId = await signsInWithGoogle(bia.id);
+  google.in = [{ accountId, devices: [102] }];
+  const m = await meeting(BIA, RUI);
+  await until(async () => (await m.who("p2")).as === "ours");
+  // She left, and somebody else is drawn where she was.
+  google.in = [{ accountId: "g-stranger", devices: [109] }];
+  await m.people([{ key: "p2", name: "Bia Souza", session: 109 }, RUI]);
+  expect(await m.who("p2")).toEqual(outside("Bia Souza"));
+  await m.people([RUI]);
+  google.in = [{ accountId, devices: [110] }];
+  await m.people([{ ...BIA, session: 110 }, RUI]);
+  await until(async () => (await m.who("p2")).as === "ours");
+});
+
+test("both devices of one person are theirs", async () => {
+  google.in = [{ accountId: await signsInWithGoogle(bia.id), devices: [102, 105] }];
+  const m = await meeting(BIA, { key: "p5", name: "Bia (phone)" });
+  await until(async () => (await m.who("p2")).as === "ours" && (await m.who("p5")).as === "ours");
+});
+
+test("a tile without a number is nobody's, and Google is asked nothing: Teams, or a voice service from before", async () => {
+  google.in = [{ accountId: await signsInWithGoogle(bia.id), devices: [102] }];
+  const unnumbered = { ...BIA, session: undefined };
+  for (const m of [await meeting(unnumbered), await meetingOn("teams", BIA)]) {
+    expect(await m.who("p2")).toEqual({ as: "outside", name: "Bia Souza" });
+    for (let i = 0; i < 2; i++)
+      expect(await refusal(m.ask("p2", "What are my tasks?"))).toEqual([
+        "meeting.outside",
+        serverText("pt-BR", "call.meeting.cantTell"),
+      ]);
+    expect(await m.reply("p2")).toContain("never DELEGATE");
+  }
+  expect(google.calls).toEqual([]);
+});
+
+test("Google late, failing or refusing gives nothing and takes nothing, and she is known once it answers", async () => {
+  const m = await meeting(ANA);
+  await m.prove("p1", f.owner.id);
+  let fail = true;
+  google.before = async () => {
+    if (fail) throw new GoogleMeetError(503);
+  };
+  google.in.push({ accountId: await signsInWithGoogle(bia.id), devices: [102] });
+  logged.length = 0;
+  await m.people([ANA, BIA]);
+  await until(() => logged.length > 0);
+  expect(logged).toEqual([["meeting accounts unread", { status: 503 }]]);
+  expect([(await m.who("p1")).as, (await m.who("p2")).as]).toEqual(["ours", "outside"]);
+  fail = false;
+  await until(async () => (await m.who("p2")).as === "ours");
+});
+
+test("she asks before Google has answered: it goes on by itself, asked once", async () => {
+  const accountId = await signsInWithGoogle(bia.id);
+  let answer = () => {};
+  google.before = (call) => (call === "people" ? new Promise((resolve) => (answer = resolve)) : Promise.resolve());
+  const m = await meeting(BIA);
+  await until(() => google.calls.length > 0);
+  // The talker is to hand it over, not to refuse it.
+  expect(await m.reply("p2")).toContain("write only its DELEGATE line");
+  const asked = m.ask("p2", "What are my tasks?");
+  google.in = [{ accountId, devices: [102] }];
+  await Bun.sleep(50);
+  answer();
+  expect((await workOf(await asked)).authority).toMatchObject({ personId: bia.id });
+  expect(google.calls.filter((c) => c.startsWith("people"))).toHaveLength(1);
+});
+
+test("an ask waits two seconds for Google at most, and a stranger's many bring few readings", async () => {
+  const m = await meeting(RUI);
+  await until(() => logged.length > 0);
+  const before = google.calls.length;
+  for (let i = 0; i < 5; i++) await code(m.ask("p3", "How many clients do we have?"));
+  expect(google.calls.length - before).toBeLessThanOrEqual(1);
+  google.before = () => new Promise(() => {});
+  const other = await meeting(RUI);
+  const start = Date.now();
+  expect(await code(other.ask("p3", "How many clients do we have?"))).toBe("meeting.outside");
+  expect(Date.now() - start).toBeLessThan(3000);
+});
+
+test("connected in the middle of a meeting: known at once", async () => {
+  await f.db.delete(schema.accounts).where(eq(schema.accounts.userId, bia.id));
+  google.in = [{ accountId: "g-work", devices: [102] }];
+  const m = await meeting(BIA);
+  await until(() => logged.length > 0);
+  expect((await m.who("p2")).as).toBe("outside");
+  await f.db.update(schema.users).set({ meetingGoogleId: "g-work" }).where(eq(schema.users.id, bia.id));
+  void watchForPerson(deps, bia.id);
+  await until(async () => (await m.who("p2")).as === "ours");
+  await dropMeetingGoogle(f.db, bia.id);
+});
+
+test("no log line holds a name, an account or the meeting's address", async () => {
+  const accountId = await signsInWithGoogle(bia.id);
+  google.in = [{ accountId, devices: [102] }];
+  const m = await meeting(BIA, RUI);
+  await until(async () => (await m.who("p2")).as === "ours");
+  google.before = async () => {
+    throw new Error(`Bia Souza ${accountId} abc-defg-hij`);
+  };
+  await m.people([BIA, RUI, { key: "p8", name: "Bia Souza" }]);
+  await until(() => logged.some((l) => JSON.stringify(l).includes("unread")));
+  expect(logged).toContainEqual(["meeting accounts", { signedIn: 1, members: 1, devices: 1, proven: 1 }]);
+  expect(logged).toContainEqual(["meeting accounts unread", { status: null }]);
+  expect(JSON.stringify(logged)).not.toMatch(/Bia|Rui|g-|defg/);
+});
+
+test("without the key nobody is recognised, and nothing speaks of connecting Google", async () => {
+  if (!deps.meetings) throw new Error("no meetings");
+  delete deps.meetings.google;
+  const m = await meeting(BIA);
+  const { ctx } = { ctx: { db: f.db, orgId: f.org.id, agentId: lodi, channelId: m.room.id, runId: "" } as ToolContext };
+  expect(await refusal(m.ask("p2", "What are my tasks?"))).toEqual([
+    "meeting.outside",
+    serverText("pt-BR", "call.meeting.cantTell"),
+  ]);
+  expect(await m.reply("p2")).toContain("never DELEGATE");
+  expect((await toolOf(ctx, "join_meeting"))?.description).not.toContain("Google account");
+  deps.meetings.google = google;
+  expect((await toolOf(ctx, "join_meeting"))?.description).toContain("Linked accounts");
 });
 
 test("the refusal is the same, word for word, for a stranger, a colleague and whoever has a colleague's name", async () => {
@@ -297,7 +553,8 @@ test("the refusal is the same, word for word, for a stranger, a colleague and wh
   const before = await messagesIn();
   const line = (key: string) => serverText("pt-BR", `call.meeting.${key}`);
   for (const by of ["p3", "p2", "p4"]) {
-    expect(await refusal(m.ask(by, "How many clients do we have?"))).toEqual(["meeting.outside", line("cantTell")]);
+    // Once for each, how a colleague is known.
+    expect(await refusal(m.ask(by, "How many clients do we have?"))).toEqual(["meeting.outside", line("cantTellYet")]);
     for (const action of ["stop_work", "show", "record", "invite"] as const)
       expect(await refusal(m.control(by, action))).toEqual(["meeting.outside", line("cantTell")]);
   }
@@ -804,7 +1061,9 @@ test("forgotten in a meeting, what was asked there as them stops, and nobody els
     (await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, id)))[0]?.status;
   const [anas, bias] = [await workOf(await m.ask("p1", "Read my mail")), await workOf(await m.ask("p2", "And mine"))];
   // An admin's word stops their own, never a colleague's.
-  await forgetMe(deps, f.owner.id, f.org.id);
+  google.in = [];
+  await dropMeetingGoogle(f.db, f.owner.id);
+  await jobs();
   expect([await status(anas.run.id), await status(bias.run.id)]).toEqual(["canceled", "queued"]);
   expect([(await m.who("p1")).as, (await m.who("p2")).as]).toEqual(["outside", "ours"]);
 });

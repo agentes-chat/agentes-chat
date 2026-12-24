@@ -335,7 +335,7 @@ export function useConnectActions() {
         return { kind: "failed", error: null, text: own ?? t("mobile.connectors.refused", { name }) };
       }
       const done = await complete.mutateAsync({ state: answer.state, code: answer.code });
-      await announce(done.connectionId, done.outcome ?? "connected", landing);
+      if (done.connectionId) await announce(done.connectionId, done.outcome ?? "connected", landing);
       return { kind: "done" };
     } catch (error) {
       return failed(error);

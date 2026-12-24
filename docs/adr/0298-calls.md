@@ -346,24 +346,29 @@ Lodi answers 409 `meeting.off` and no tool is listed. Whoever sends it needs the
 - **One yes.** A link the person typed is the yes, in a conversation (`join_meeting`) or in a routine of theirs. A link
   that came in a forwarded or quoted message, or from text outsiders write, waits for one.
 - **Who is ours.** A meeting is one member of the call (`u:meet_<id>`) that sends sound and hears agents; the people in
-  it are its tiles (`seat_people`, `call_meetings.people`), and a line names the one that was lit (`by`). This server
-  alone says who each is (`meeting-people.ts`). A name is no proof, typed, shown, said or written in the meeting's chat,
-  nor is an account's picture: anyone can have them. A name can only stop one (two of a name are nobody).
-- **The code.** A member writes in the app that it is them, with the name the meeting shows (`that_is_me_in_meeting`;
-  the name must be in their own words). `claimTile` finds the one tile of that name and writes them a code of four
-  digits, in their own conversation with the agent: what the tool answers never holds it. Saying it from that tile is
-  the proof (`sure: "app"`, `MeetingProof`): one line wholly of that tile, begun within two minutes after the code was
-  given, with those digits and no others. Every digit said in the meeting meanwhile counts, whoever says it, and at the
-  fourth the code is over, right or wrong, so it can't be read in halves, repeated or tried twice. `proveByCode` is the
-  only writer of a proof and runs where lines come in, in the order they were said: an answer to a line travels another
-  road, where a stranger's could overtake it, so a code's line that gets there is met with silence (`isCodeLine`).
-  `spokenDigits` reads digits for all of it, figures or words, in every language of ours. Once proven, everyone there
-  hears whose account it became, and the member reads it in the app with the way back.
-- **How long it holds.** Until the tile leaves, changes its name or gets a second one of that name, or the member says so
-  (`forget_me_in_meetings`: that tile is then nobody's to the meeting's end). Nothing is kept for the next meeting. It
-  needs a voice service that never gives a tile's key again and leaves out `by` on a line two people spoke in (`fresh`
-  in its list): without its word nobody is recognised. On Teams, whose page puts who speaks in somebody else's place, it
-  also needs a page that draws everyone it counts.
+  it are its tiles (`seat_people`, `call_meetings.people`), and a line names the one that was lit (`by`). A tile is a
+  member's only when Google says so (`MeetingProof`). A name is no proof, typed, shown, said or written in the meeting's
+  chat, nor is an account's picture: anyone can have them, and they stop nobody either. Nobody is asked who they are.
+- **How Google says it.** On Google Meet a tile's own id ends in a number (`session`), and so does the name of one of the
+  device sessions Google's Meet API lists under a participant, each with the id of its Google account.
+  `readAccounts` (`meeting-google.ts`) lists who is signed in there (`google-meet.ts`, as `MEETING_GOOGLE_ADDRESS`
+  through `MEETING_GOOGLE_KEY`), asks for the devices only of accounts that are a member's of that workspace, and joins
+  the two by the number. An account two of its members have is nobody's. Google is asked as a tile with a number comes,
+  after 1, 3 and 8 seconds while one has no answer, and once more, at most every 3 seconds, as somebody unknown asks for
+  something of the workspace: that ask waits up to 2 seconds, so a member never asks twice. The log has counts and
+  Google's status, never an id, a name, an address or Google's words.
+- **How long it holds.** While the tile stays: a number is never given again, so who comes back is asked of Google anew. It
+  ends in the transaction that ends its reason (`unproveInMeetings`: the account unlinked, the membership over, the
+  person blocked, a new password), and a reading under way reads whose the account is again under the same lock; what
+  they had shown there goes and the work they asked for there stops (`meeting.unproven`). A reading that fails gives
+  nothing and takes nothing. It needs a voice service that never gives a tile's key again and leaves out `by` on a line
+  two people spoke in (`fresh` in its list). On Teams, with a voice service that sends no number, or without the key,
+  nobody is recognised.
+- **Which account.** The one they sign in with, or one they connect once for all their workspaces
+  (`/me/meeting-google`, `google-link.ts`): any Google account, kept on `users` as its id and address, with no token. It is
+  never a way to sign in and never a row of `accounts`. It is refused when somebody they share a workspace with signs in
+  with it or connected it. Its sign-in uses the server's own Google app, whose one return address for this is the
+  connectors' callback, with a state for one use by who started it; the "linked" email undoes it for 7 days.
 - **Each speaker's own rights.** A member gets there what they would in the app: they hear the workspace's own context
   (`memberPart`), and the conversation Lodi was sent from only when they read it. What they ask starts work as them, with
   the lines said before it and the voice's own reading of the ask, both as other people's words: a stranger's may be in
@@ -372,10 +377,11 @@ Lodi answers 409 `meeting.off` and no tool is listed. Whoever sends it needs the
 - **Everyone else has nothing.** A stranger, a colleague nothing proves yet and whoever has a colleague's name are treated
   alike. A line of theirs that asks for work, a screen, a file or a camera is refused with the same words
   (`refuseOutsider`) before anything is looked up, so the answer never tells whether there is any, nor whether that name
-  is one of ours. Nobody else is told, and no one is asked to allow it. A line with no tile (typed in the meeting's chat,
-  or said by someone who left as it was heard) is nobody's, even with one member alone there. A member's turn and
-  everyone else's never share a process: one remembers what it was told (`VoiceStanding`). What everyone may hear is the
-  first name of who sent Lodi, their language, and the words and files named for that meeting (`outsideContext`).
+  is one of ours. Where Google can say who people are, a tile's first refusal adds how a colleague is known. Nobody else
+  is told, and no one is asked to allow it. A line with no tile (typed in the meeting's chat, or said by someone who
+  left as it was heard) is nobody's, even with one member alone there. A member's turn and everyone else's never share a
+  process: one remembers what it was told (`VoiceStanding`). What everyone may hear is the first name of who sent Lodi,
+  their language, and the words and files named for that meeting (`outsideContext`).
 - **Silent by default.** It comes in with its microphone and camera off, writes one line in the meeting's own chat
   (`call.outside.hello`, in the sender's language: an AI, who sent it, that it hears and sums up, how to call it and send
   it away) and speaks only when someone there calls it. Its camera goes on when a member there asks for it, or

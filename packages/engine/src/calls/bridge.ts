@@ -159,6 +159,8 @@ export interface BridgeDeps extends CallsDeps {
   judge?: Pick<Judge, "ask">;
   /** Which model decides who answers each person's turn (`voiceWho`, `VOICE_WHO_MODEL`); absent: `reply`. */
   whoModel?: WhoModel;
+  /** What outside meetings need; absent: this server sends nobody to one. */
+  meetings?: MeetingSettings;
 }
 
 /**
@@ -175,8 +177,6 @@ export type VoiceScreen = {
 
 /** Everything calls need on the server: the routes, the bridge and the jobs. */
 export interface CallsEngine extends BridgeDeps {
-  /** What outside meetings need; absent: this server sends nobody to one. */
-  meetings?: MeetingSettings;
   /** The workspace's summary model, for the recap; null: none it can call. */
   recapModel: (orgId: string) => Promise<string | null>;
 }
@@ -786,7 +786,7 @@ export async function voiceReply(
     ? [
         ours && input.memberNotes,
         ours && (await readsCallFrom(deps.db, call, ours)) && chatNote(chat, input.agentId, zone),
-        said && speakerNote(said),
+        said && speakerNote(said, Boolean(deps.meetings?.google)),
       ]
     : [chatNote(chat, input.agentId, zone), stage, control, screenOff, waits];
   const notes = [input.notes, ...inside, now].filter(Boolean).join("\n\n");
@@ -1261,9 +1261,18 @@ async function whoAsks(
 ) {
   const meeting = await outsideMeetingOf(deps.db, call);
   if (!meeting) return { who: identityOf(input.speaker), member: null, meeting };
-  const speaker = await meetingSpeaker(deps, call, input.by);
-  if (speaker.as !== "ours")
-    return refuseOutsider(deps, call, speaker, await spokenLang(deps.db, call.id, null, meetingIdentity(meeting.id)));
+  const google = Boolean(deps.meetings?.google);
+  let speaker = await meetingSpeaker(deps, call, input.by);
+  if (google && speaker.as === "outside" && speaker.unanswered) {
+    // Here and not at the top: it loads this file.
+    const { readForAsk } = await import("./meeting-google");
+    await readForAsk(deps, { id: meeting.id, orgId: call.orgId });
+    speaker = await meetingSpeaker(deps, call, input.by);
+  }
+  if (speaker.as !== "ours") {
+    const lang = await spokenLang(deps.db, call.id, null, meetingIdentity(meeting.id));
+    return refuseOutsider(deps, call, speaker, { by: input.by, lang, google });
+  }
   return { who: { kind: "person" as const, id: speaker.userId }, member: speaker, meeting };
 }
 

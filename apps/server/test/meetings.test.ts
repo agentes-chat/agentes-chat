@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { createFakeVoiceService } from "@agenteschat/adapters";
+import { createFakeMeetAccounts, createFakeVoiceService } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import { forgetVoiceConfig, grantScopes, rightHandId, showInMeeting, type ToolContext } from "@agenteschat/engine";
 import { createLogger } from "../src/logger";
@@ -200,19 +200,25 @@ test("who is recognised in a meeting leaves counts in the log: no name, no accou
     s.voiceApi("/events", { events: [{ id: crypto.randomUUID(), callId: m.callId, seatId: m.meetingId, ...body }] });
   await event({ type: "seat", state: "in", at: new Date().toISOString() });
   const name = "Kitchen Laptop";
-  const people = (total: number) => event({ type: "seat_people", total, fresh: true, items: [{ key: "p1", name }] });
+  const people = (total: number) =>
+    event({ type: "seat_people", total, fresh: true, items: [{ key: "p1", name, session: 417 }] });
+  const [owner] = await db.select().from(schema.users);
+  const account = { accountId: "g-owner-account", providerId: "google", userId: owner?.id ?? "" };
+  await db.insert(schema.accounts).values({ id: "a1", updatedAt: new Date(), ...account });
+  const google = createFakeMeetAccounts();
+  google.in = [{ accountId: account.accountId, devices: [417] }];
+  Object.assign(s.server.engine.calls?.meetings ?? {}, { google, log: { info: note, warn: note } });
   logged.length = 0;
   await people(2);
-  const [owner] = await db.select().from(schema.users);
-  const items = [{ key: "p1", name, userId: owner?.id ?? "", sure: "google" as const, here: true }];
-  await db.update(schema.callMeetings).set({ people: { total: 2, fresh: true, items } });
+  while (!logged.some((l) => l.includes("meeting accounts"))) await Bun.sleep(5);
   await people(1);
   expect(logged.filter((l) => l.includes("meeting proof")).map((l) => JSON.parse(l)[1])).toEqual([
-    { tiles: 1, ours: 0, lost: 0, fresh: true },
-    { tiles: 1, ours: 1, lost: 0, fresh: true },
+    { tiles: 1, numbered: 1, ours: 0, lost: 0, fresh: true },
+    { tiles: 1, numbered: 1, ours: 1, lost: 0, fresh: true },
   ]);
+  expect((await event({ type: "seat_people", total: 1, items: [{ key: "p1", name, session: 1.5 }] })).status).toBe(400);
   const all = logged.join("\n");
-  for (const secret of [name, owner?.id, owner?.name, owner?.email, "abc-defg-hij"])
+  for (const secret of [name, owner?.id, owner?.name, owner?.email, "abc-defg-hij", account.accountId, "417"])
     expect([secret, all.includes(secret ?? "none")]).toEqual([secret, false]);
 });
 

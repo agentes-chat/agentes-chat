@@ -9,6 +9,7 @@ import { accountablePerson, fedByInbound, fedByWebhook, rootMessageId, runAuthor
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { ownTypedSql } from "../message-origin";
 import { callAskOf } from "../notices";
+import { place } from "../places";
 import { callAuthority, personLocale, typedPersonBehindCall } from "../requester";
 import { replyInApp, surfaceById } from "../surfaces/config";
 import { noAgentText } from "../team";
@@ -16,6 +17,7 @@ import type { ToolContext, ToolDefinition, ToolSource } from "../tools/types";
 import { callAskBehind } from "./asked";
 import type { CallsEngine } from "./bridge";
 import { outsideMeetingOf } from "./calls";
+import { meetingGoogle, skipMeetingGoogle } from "./google-link";
 import { memberThere } from "./meeting-people";
 import {
   endMeeting,
@@ -52,7 +54,7 @@ const MEETING_WRITE_CHARS = 2000;
 export function createMeetingToolSource(calls: () => CallsEngine | undefined): ToolSource {
   const join = (deps: CallsEngine, ctx: ToolContext, platforms: readonly MeetingPlatform[]): ToolDefinition => ({
     name: JOIN_MEETING_TOOL,
-    description: `Send Lodi to a ${platforms.map((p) => MEETING_PLATFORM[p]).join(" or ")} meeting whose link someone gives. Lodi joins meetings for every agent here, as one guest, and the meeting's host lets Lodi in. Written to Lodi alone, a message that is only a meeting link means: join. People from outside hear Lodi there and can get everything Lodi holds, which is \`brief\` and \`files\`: put in them what the person's own words name for this meeting, and nothing else ("join and present the Q3 plan": read that plan first, then bring its facts). Say in your reply, in a few words, what goes along.`,
+    description: `Send Lodi to a ${platforms.map((p) => MEETING_PLATFORM[p]).join(" or ")} meeting whose link someone gives. Lodi joins meetings for every agent here, as one guest, and the meeting's host lets Lodi in. Written to Lodi alone, a message that is only a meeting link means: join. People from outside hear Lodi there and can get everything Lodi holds, which is \`brief\` and \`files\`: put in them what the person's own words name for this meeting, and nothing else ("join and present the Q3 plan": read that plan first, then bring its facts). Say in your reply, in a few words, what goes along.${deps.meetings?.google ? ` There, Lodi opens the workspace only to members it recognises: in Google Meet, by the Google account they are in the meeting with. Whoever it didn't know connects that account once under ${place("linked_accounts")}, unless they sign in to agentes.chat with it. In Teams it knows nobody yet.` : ""}`,
     scope: "",
     sensitive: true,
     asksNobody: async (input) => Boolean(await typedLink(ctx, String(input.link ?? ""))),
@@ -103,6 +105,13 @@ export function createMeetingToolSource(calls: () => CallsEngine | undefined): T
             : 'Say, in their language: "Lodi joins meetings for all of us. Lodi is asking to be let in now." A card here follows it.',
           surface && replyInApp(surface)
             ? `Say too: "That link is public on ${surface.name}, so anyone who saw it can ask to join."`
+            : "",
+          // The app offers it on the meeting's card, which nobody sees there.
+          surface && deps.meetings?.google && card.platform === "meet" && (await meetingGoogle(ctx.db, personId)).offer
+            ? await skipMeetingGoogle(ctx.db, personId).then(
+                () =>
+                  `Say too, with the link: "Connect Google once and Lodi knows you in every Meet: ${place("linked_accounts")}"`,
+              )
             : "",
         ];
         return { content: said.filter(Boolean).join(" "), data: { meetingId: card.meetingId } };

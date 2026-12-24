@@ -15648,6 +15648,17 @@
       "removed": "App de GitHub quitada de este servidor."
     }
   },
+  "meetingGoogle": {
+    "taken": "Esa cuenta de Google es de otra persona de aquí. Elige otra.",
+    "undo": {
+      "title": "¿Desvincular la cuenta de Google?",
+      "lead": "Se acaba de conectar una cuenta de Google a la tuya, para que Lodi te reconozca en Google Meet. Si no fuiste tú, desvincúlala. También se cierran todas las sesiones.",
+      "done": "{{email}} desvinculada",
+      "doneLead": "Lodi ya no te reconoce por ella en Google Meet. Se cerraron todas las sesiones.",
+      "endedLead": "Lodi no te reconoce por {{email}} en Google Meet. Se cerraron todas las sesiones.",
+      "goneLead": "Ya se usó o caducó. Desvincula Google en tus cuentas vinculadas."
+    }
+  },
   "signIns": {
     "title": "Formas de entrar",
     "linked": "Vinculada",
@@ -27956,6 +27967,7 @@
     },
     "meeting": {
       "cantTell": "No puedo saber quién lo pide, así que no puedo abrir eso aquí.",
+      "cantTellYet": "No puedo saber quién lo pide, así que no puedo abrir nada de un espacio de trabajo aquí. Si eres del equipo, conecta Google en agentes.chat y te reconoceré.",
       "whoSpoke": "No pude ver quién habló. ¿Puedes repetirlo?",
       "needsYes": "Eso necesita tu sí en la app.",
       "failed": "No funcionó. El motivo está en la app.",

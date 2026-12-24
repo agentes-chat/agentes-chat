@@ -15723,6 +15723,17 @@
       "removed": "App GitHub retirée de ce serveur."
     }
   },
+  "meetingGoogle": {
+    "taken": "Ce compte Google appartient à quelqu’un d’autre ici. Choisissez-en un autre.",
+    "undo": {
+      "title": "Dissocier le compte Google ?",
+      "lead": "Un compte Google vient d’être connecté au vôtre, pour que Lodi vous reconnaisse dans Google Meet. Si ce n’était pas vous, dissociez-le. Toutes les sessions sont aussi fermées.",
+      "done": "{{email}} dissocié",
+      "doneLead": "Lodi ne vous reconnaît plus grâce à lui dans Google Meet. Toutes les sessions ont été fermées.",
+      "endedLead": "Lodi ne vous reconnaît pas grâce à {{email}} dans Google Meet. Toutes les sessions ont été fermées.",
+      "goneLead": "Il a déjà été utilisé ou a expiré. Dissociez plutôt Google dans vos comptes associés."
+    }
+  },
   "signIns": {
     "title": "Moyens de connexion",
     "linked": "Lié",
@@ -28107,6 +28118,7 @@
     },
     "meeting": {
       "cantTell": "Je ne peux pas savoir qui demande, donc je ne peux pas ouvrir ça ici.",
+      "cantTellYet": "Je ne peux pas savoir qui demande, donc je ne peux rien ouvrir d’un espace de travail ici. Si vous faites partie de l’équipe, connectez Google dans agentes.chat et je vous reconnaîtrai.",
       "whoSpoke": "Je n'ai pas pu voir qui parlait. Peux-tu répéter ?",
       "needsYes": "Il me faut ton accord dans l'app.",
       "failed": "Ça n'a pas marché. La raison est dans l'app.",

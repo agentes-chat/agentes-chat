@@ -16306,6 +16306,17 @@
       "removed": "Usunięto aplikację GitHub z tego serwera."
     }
   },
+  "meetingGoogle": {
+    "taken": "To konto Google należy tu do kogoś innego. Wybierz inne.",
+    "undo": {
+      "title": "Odłączyć konto Google?",
+      "lead": "Z twoim kontem połączono właśnie konto Google, żeby Lodi rozpoznawał cię w Google Meet. Jeśli to nie ty, odłącz je. Każda sesja też zostanie wylogowana.",
+      "done": "Odłączono {{email}}",
+      "doneLead": "Lodi nie rozpoznaje cię już po nim w Google Meet. Każda sesja została wylogowana.",
+      "endedLead": "Lodi nie rozpoznaje cię po {{email}} w Google Meet. Każda sesja została wylogowana.",
+      "goneLead": "Został już użyty albo wygasł. Odłącz Google w swoich połączonych kontach."
+    }
+  },
   "signIns": {
     "title": "Sposoby logowania",
     "linked": "Połączone",
@@ -28856,6 +28867,7 @@
     },
     "meeting": {
       "cantTell": "Nie wiem, kto o to prosi, więc nie mogę tego tutaj otworzyć.",
+      "cantTellYet": "Nie wiem, kto o to prosi, więc nie mogę tu otworzyć niczego z obszaru roboczego. Jeśli jesteś w zespole, połącz Google w agentes.chat, a cię rozpoznam.",
       "whoSpoke": "Nie wiem, kto to powiedział. Możesz powtórzyć?",
       "needsYes": "To wymaga twojej zgody w aplikacji.",
       "failed": "Nie udało się. Powód jest w aplikacji.",

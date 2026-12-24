@@ -15106,6 +15106,17 @@
       "removed": "GitHub uygulaması bu sunucudan kaldırıldı."
     }
   },
+  "meetingGoogle": {
+    "taken": "Bu Google hesabı buradan başka birine ait. Başka bir hesap seçin.",
+    "undo": {
+      "title": "Google hesabının bağlantısı kaldırılsın mı?",
+      "lead": "Lodi'nin sizi Google Meet'te tanıması için hesabınıza az önce bir Google hesabı bağlandı. Siz değilseniz bağlantıyı kaldırın. Tüm oturumlar da kapatılır.",
+      "done": "{{email}} bağlantısı kaldırıldı",
+      "doneLead": "Lodi artık Google Meet'te sizi bu hesapla tanımıyor. Tüm oturumlar kapatıldı.",
+      "endedLead": "Lodi sizi Google Meet'te {{email}} ile tanımıyor. Tüm oturumlar kapatıldı.",
+      "goneLead": "Zaten kullanılmış veya süresi dolmuş. Google bağlantısını bağlı hesaplarınızdan kaldırın."
+    }
+  },
   "signIns": {
     "title": "Giriş yolları",
     "linked": "Bağlı",
@@ -27176,6 +27187,7 @@
     },
     "meeting": {
       "cantTell": "Kimin sorduğunu anlayamıyorum, bu yüzden bunu burada açamam.",
+      "cantTellYet": "Kimin sorduğunu anlayamıyorum, bu yüzden burada bir çalışma alanından hiçbir şey açamam. Ekiptenseniz agentes.chat'te Google'ı bağlayın, sizi tanırım.",
       "whoSpoke": "Bunu kimin söylediğini anlayamadım. Tekrar eder misin?",
       "needsYes": "Bunun için uygulamada onayın gerekiyor.",
       "failed": "Bu olmadı. Nedeni uygulamada.",

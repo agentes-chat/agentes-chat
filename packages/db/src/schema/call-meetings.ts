@@ -18,6 +18,10 @@ export type MeetingPerson = {
   userId: string | null;
   sure: MeetingProof | null;
   here: boolean;
+  /** Google Meet's own number of the device behind it: with it, Google can say whose it is. */
+  session?: number;
+  /** Heard already that connecting a Google account makes Lodi know them. */
+  told?: true;
 };
 /**
  * A file, or the screen of the agent `id`, that people in a meeting were shown; `by`: whose rights it is shown with; `at`:

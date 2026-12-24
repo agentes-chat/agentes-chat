@@ -15179,6 +15179,17 @@
       "removed": "GitHub-App von diesem Server entfernt."
     }
   },
+  "meetingGoogle": {
+    "taken": "Dieses Google-Konto gehört hier jemand anderem. Wähle ein anderes.",
+    "undo": {
+      "title": "Google-Konto trennen?",
+      "lead": "Gerade wurde ein Google-Konto mit deinem verbunden, damit Lodi dich in Google Meet erkennt. Warst du das nicht, trenne es. Auch jede Sitzung wird abgemeldet.",
+      "done": "{{email}} getrennt",
+      "doneLead": "Lodi erkennt dich in Google Meet nicht mehr daran. Jede Sitzung wurde abgemeldet.",
+      "endedLead": "Lodi erkennt dich in Google Meet nicht an {{email}}. Jede Sitzung wurde abgemeldet.",
+      "goneLead": "Er wurde schon benutzt oder ist abgelaufen. Trenne Google stattdessen in deinen verknüpften Konten."
+    }
+  },
   "signIns": {
     "title": "Anmeldemethoden",
     "linked": "Verknüpft",
@@ -27261,6 +27272,7 @@
     },
     "meeting": {
       "cantTell": "Ich kann nicht erkennen, wer fragt, deshalb kann ich das hier nicht öffnen.",
+      "cantTellYet": "Ich kann nicht erkennen, wer fragt, deshalb kann ich hier nichts aus einem Workspace öffnen. Wenn du zum Team gehörst, verbinde Google in agentes.chat, dann erkenne ich dich.",
       "whoSpoke": "Ich konnte nicht erkennen, wer das gesagt hat. Kannst du es wiederholen?",
       "needsYes": "Dafür brauche ich dein Ja in der App.",
       "failed": "Das hat nicht geklappt. Der Grund steht in der App.",
