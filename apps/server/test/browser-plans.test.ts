@@ -186,12 +186,14 @@ test("a control named in other words is found by meaning, and the plan goes on w
   const { working, poll, answer } = await setup([], {
     judge: (kind, id, state) => {
       if (kind !== "screen_target") return undefined;
+      // What a field holds is the person's: only names leave.
+      expect(JSON.stringify(state)).not.toContain("Vaso");
       const pick = picks[String(state.target)];
       return id === "which" ? (pick ?? "none") : id === "present" && pick ? 1 : 0;
     },
   });
   const { invoke } = await working();
-  const steps = [
+  const steps: BrowserPlan["steps"] = [
     { action: "fill", on: "Nome", text: "Vaso" },
     { action: "click", on: "Save the product" },
     { action: "click", on: "Fly to the moon" },

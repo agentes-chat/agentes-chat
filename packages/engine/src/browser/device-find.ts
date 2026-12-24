@@ -30,12 +30,14 @@ export function listedControls(url: string, controls: string): ScreenObservation
     if (!ref || !kind || !name) return [];
     try {
       const context = by ? [String(JSON.parse(by))] : [];
-      return [{ ref, role: ROLES[kind] ?? kind, name: String(JSON.parse(name)), line, context, index }];
+      // Without what a field holds: the judge needs only what it is.
+      const own = `${kind} ${name}`;
+      return [{ ref, role: ROLES[kind] ?? kind, name: String(JSON.parse(name)), line: own, context, index }];
     } catch {
       return [];
     }
   });
-  return { url, lines, elements, at: Date.now() };
+  return { url, lines: elements.map((e) => e.line), elements, at: Date.now() };
 }
 
 /** What it may be asked for: reading and moving to a control change nothing, and the page answers those itself. */
@@ -96,7 +98,7 @@ export async function sendFinding(
     const { on, in: _, ...rest } = step;
     const next: PlanStep = found ? { ...rest, action: step.action, ref: found.ref } : step;
     if (answer.text) said.push(answer.text);
-    if (found?.element) said.push(`“${on}” is ${found.element.line.slice(0, 160)}.`);
+    if (found?.element) said.push(`“${on}” is ${found.ref} ${found.element.line.slice(0, 160)}.`);
     before += miss.step;
     const { resume: _done, ...again } = left;
     // Nobody can tell: the page gets the time it has to show it, and its own words go back.
