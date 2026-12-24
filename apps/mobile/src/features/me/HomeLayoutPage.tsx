@@ -20,6 +20,7 @@ import {
 } from "../chats/home-layout";
 import { homeViewChoiceOf, homeViewOf } from "../chats/logic";
 import { setHomeLayout, useHomeLayout } from "../chats/useHomeLayout";
+import { Gap } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
 import { useDirectory, useOrgId } from "../shared/hooks";
 import { Page } from "./parts";
@@ -83,7 +84,7 @@ export function HomeLayoutPage() {
           </GroupedList>
         </>
       ) : (
-        <View style={styles.gap} />
+        <Gap />
       )}
       <GroupedHeader>{t("mobile.homeLayout.parts")}</GroupedHeader>
       <GroupedList>
@@ -120,7 +121,6 @@ export function HomeLayoutPage() {
 }
 
 const styles = StyleSheet.create({
-  gap: { height: 14 },
   // "Voltar ao padrão" alone, a block's step under the footer.
   reset: { height: 28 },
 });

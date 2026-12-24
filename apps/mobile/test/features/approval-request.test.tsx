@@ -66,6 +66,22 @@ function inOrder(...parts: string[]) {
   expect(at).toEqual(at.toSorted((a, b) => a - b));
 }
 
+test("a plan ask is answered once, never, for everyone or always for that person", async () => {
+  const ask = approval({
+    ...ofAda,
+    id: "plan",
+    tool: "answer_with_plan",
+    scope: "answer_with_plan",
+    connector: null,
+    params: { personId: "rui", personName: "Rui Lima", ownerName: "Bia", plan: "Claude" },
+    approveAlways: { tool: "answer_with_plan", actions: ["answer_with_plan"] },
+  });
+  const { state } = await show(<ApprovalInline approvalId="plan" messageId="m1" />, { state: withApprovals(ask) });
+  await until(() => expect(controls()).toEqual(expect.arrayContaining(["Answer Rui once", "No", "Always for Rui"])));
+  await press("Everyone");
+  expect(asked(state, "approvals.approve")).toHaveLength(1);
+});
+
 describe("deciding a request", () => {
   const inChat = <ApprovalInline approvalId="send" messageId="m1" />;
   const refused = send({ id: "other", status: "refused", canDecide: false });
@@ -121,7 +137,7 @@ describe("deciding a request", () => {
     await press("Approve");
     await press("Close");
     fails(new Error("offline"));
-    await until(() => expect(words()).toContain("That didn't work"));
+    await until(() => expect(words()).toContain("Something went wrong"));
   });
 
   test("what can be undone is approved by a tap", async () => {
@@ -360,10 +376,10 @@ describe("a request that ended", () => {
     expect(words()).toContain("Scheduled for");
     await press("Cancel");
     expect(asked(state, "approvals.cancel")).toEqual([]);
-    await press("Back");
+    await press("Cancel");
     expect(asked(state, "approvals.cancel")).toEqual([]);
     await press("Cancel");
-    await press("Cancel");
+    await press("Don't run it");
     expect(asked(state, "approvals.cancel").map((args) => args[1])).toEqual(["merge"]);
     await show(<Card />, { state: withApprovals({ ...later, canCancel: false }, ...others) });
     expect(words()).toContain("Scheduled for");

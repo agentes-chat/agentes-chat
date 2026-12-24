@@ -341,7 +341,7 @@ export function FilteredResults({
         ) : null}
         {/* The results' own shape while they come, never a spinner. */}
         {hits.isLoading ? <SkeletonList rows={3} /> : null}
-        {hits.isError && !hits.data ? <LoadFailed onRetry={() => void hits.refetch()} /> : null}
+        {hits.isError && !hits.data ? <LoadFailed error={hits.error} onRetry={() => void hits.refetch()} /> : null}
         <Refreshing busy={hits.isPlaceholderData} label={t("common.loading")}>
           <View
             collapsable={false}

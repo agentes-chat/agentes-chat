@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { GroupedFooter, GroupedList, GroupedRow, rowFace, SearchField, useTheme } from "@/ui";
+import { GroupedList, GroupedRow, rowFace, SearchField, useTheme } from "@/ui";
 import { Face } from "../shared/Face";
+import { NoMatch } from "../shared/FirstUse";
 import { goBack, PushedHeader, tapHaptic } from "../shared/parts";
 import { choosePerson, usePersonChoose } from "./person-choose";
 
@@ -76,12 +77,7 @@ export function PersonChooseScreen() {
         ) : null}
         {pick && searching && shown.length === 0 ? (
           // A search that names nobody says so, and offers to clear it.
-          <>
-            <GroupedFooter>{t("common.noMatch", { q: query.trim() })}</GroupedFooter>
-            <GroupedList>
-              <GroupedRow icon="x" label={t("filters.clearSearch")} onPress={() => setQuery("")} />
-            </GroupedList>
-          </>
+          <NoMatch q={query} onClear={() => setQuery("")} />
         ) : null}
       </ScrollView>
     </View>

@@ -11,6 +11,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import {
+  EmptyState,
   GROUPED_ROW,
   GroupedFooter,
   GroupedHeader,
@@ -28,7 +29,7 @@ import {
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
-import { LoadFailed } from "../shared/FirstUse";
+import { LoadFailed, NoResults } from "../shared/FirstUse";
 import { useOrgId, usePullRefresh } from "../shared/hooks";
 import { PushedHeader } from "../shared/parts";
 import {
@@ -89,11 +90,9 @@ export function SessionCodeScreen({ sessionId }: { sessionId: string }) {
       ) : !s ? (
         <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ backgroundColor: c.grouped }}>
           {session.isError ? (
-            <LoadFailed onRetry={() => void session.refetch()} />
+            <LoadFailed error={session.error} onRetry={() => void session.refetch()} />
           ) : (
-            <Text variant="callout" tone="muted" style={styles.note}>
-              {t("codeSessions.view.gone")}
-            </Text>
+            <EmptyState size="page" icon="code" title={t("codeSessions.view.gone")} />
           )}
         </ScrollView>
       ) : s.worktree.state !== "ready" ? (
@@ -101,9 +100,7 @@ export function SessionCodeScreen({ sessionId }: { sessionId: string }) {
           {s.worktree.state === "failed" ? (
             <WorktreeFailed session={s} />
           ) : (
-            <Text variant="callout" tone="muted" style={styles.note}>
-              {t("codeSessions.panel.notReady")}
-            </Text>
+            <EmptyState size="page" icon="clock" title={t("codeSessions.panel.notReady")} />
           )}
         </ScrollView>
       ) : (
@@ -175,7 +172,7 @@ function GitPane({ session, log }: { session: CodeSession; log: ReturnType<typeo
   const { t, i18n } = useTranslation();
   const base = session.baseBranch ?? "main";
   if (log.isLoading) return <SkeletonList rows={4} />;
-  if (log.isError || !log.data) return <LoadFailed onRetry={() => void log.refetch()} />;
+  if (log.isError || !log.data) return <LoadFailed error={log.error} onRetry={() => void log.refetch()} />;
   const data = log.data;
   const all = session.stat.at ? `+${session.stat.added} −${session.stat.removed}` : null;
   return (
@@ -229,7 +226,6 @@ function GitPane({ session, log }: { session: CodeSession; log: ReturnType<typeo
               key={cm.sha}
               icon="gitPull"
               label={cm.subject}
-              labelLines={2}
               sub={`${cm.short} · ${relativeTime(t, i18n.language, cm.at)}`}
               value={`+${cm.added} −${cm.removed}`}
               chevron
@@ -259,7 +255,7 @@ export function FilesPane({
   const { t } = useTranslation();
   const [q, setQ] = useState("");
   if (files.isLoading) return <SkeletonList rows={6} />;
-  if (files.isError || !files.data) return <LoadFailed onRetry={() => void files.refetch()} />;
+  if (files.isError || !files.data) return <LoadFailed error={files.error} onRetry={() => void files.refetch()} />;
   const changed = new Map(files.data.changes.map((ch) => [ch.path, ch.status]));
   const query = q.trim().toLowerCase();
   const found = query ? files.data.paths.filter((p) => p.toLowerCase().includes(query)).slice(0, 200) : null;
@@ -293,16 +289,16 @@ export function FilesPane({
       </View>
       {found ? (
         found.length === 0 ? (
-          <Text variant="callout" tone="muted" style={styles.note}>
-            {t("common.noMatch", { q: q.trim() })}
-          </Text>
+          <NoResults
+            title={t("common.noMatch", { q: q.trim() })}
+            label={t("filters.clearSearch")}
+            onPress={() => setQ("")}
+          />
         ) : (
           <GroupedList>{found.map((p) => fileRow(p, true))}</GroupedList>
         )
       ) : here.folders.length + here.files.length === 0 ? (
-        <Text variant="callout" tone="muted" style={styles.note}>
-          {t("codeSessions.files.empty")}
-        </Text>
+        <EmptyState size="panel" icon="file" title={t("codeSessions.files.empty")} />
       ) : (
         <GroupedList>
           {here.folders.map((f) => (

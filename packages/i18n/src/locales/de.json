@@ -924,7 +924,6 @@
       },
       "ai": {
         "title": "Jetzt die KI, für die du schon zahlst",
-        "later": "Später verbinden",
         "skipTitle": "Ohne KI weitermachen?",
         "skipText": "Ohne KI antwortet {{name}} nicht und macht keine erste Lieferung.",
         "skipGo": "Ohne KI weitermachen",
@@ -2878,7 +2877,6 @@
       "supervisorCleared_other": "{{count}} Agenten von {{sector}} berichten keinem Supervisor mehr",
       "nobody": "Niemand",
       "sameName": "Eine andere Abteilung hat diesen Namen.",
-      "none": "Keine",
       "channels": "Kanäle",
       "routines": "Routinen",
       "leads": "Leitet {{name}}",
@@ -2916,7 +2914,6 @@
       "activityOne_other": "{{names}} hat {{count}} Nachrichten in diesem Kanal hinterlassen.",
       "activityMany_one": "{{names}} haben {{count}} Nachrichten in diesem Kanal hinterlassen.",
       "activityMany_other": "{{names}} haben {{count}} Nachrichten in diesem Kanal hinterlassen.",
-      "quiet": "Seitdem hat hier kein Agent geschrieben.",
       "approvals_one": "{{count}} Freigabe wartet auf dich.",
       "approvals_other": "{{count}} Freigaben warten auf dich.",
       "dismiss": "Zusammenfassung schließen",
@@ -3985,8 +3982,7 @@
       "onlyOwner_one": "Noch {{count}} Konto, das nur {{name}} vergeben kann.",
       "onlyOwner_other": "Noch {{count}} Konten, die nur {{name}} vergeben kann.",
       "moreAgents_one": "und {{count}} weiterer Agent",
-      "moreAgents_other": "und {{count}} weitere Agenten",
-      "plenty": "Noch viel Luft"
+      "moreAgents_other": "und {{count}} weitere Agenten"
     },
     "chat": {
       "mine": "Deine",
@@ -6401,9 +6397,7 @@
     "summaryNothing": "Nichts Neues hier.",
     "brief": {
       "title": "Zusammenfassung für heute",
-      "attention": "Braucht deine Aufmerksamkeit",
       "follow": "Zum Mitlesen",
-      "changed": "Was sich geändert hat",
       "reply": "Antwort",
       "access": "Zugang",
       "check": "Prüfung",
@@ -10417,8 +10411,6 @@
       "keepUtc": "UTC behalten",
       "adjust": "Anpassen",
       "next": "Weiter",
-      "agent": "Agent",
-      "target": "Wohin liefern",
       "what": "Was zu tun ist",
       "whatPlaceholder": "Z. B.: Fasse zusammen, was diese Woche in #eng und #product passiert ist.",
       "name": "Name (optional)",
@@ -12281,7 +12273,6 @@
     "onlyAi": "Es gibt keine andere KI",
     "yours": "Deine KI",
     "onKey": "Für alle, die keine eigene KI haben",
-    "spare": "Als Reserve behalten",
     "spareSaved": "{{name}} steht als Reserve bereit.",
     "connected": "{{name}} ist verbunden.",
     "choose": "Eine KI wählen",
@@ -12296,8 +12287,7 @@
       "usage": "Verbrauch"
     },
     "limit": {
-      "title": "Wenn ein Konto sein Limit erreicht",
-      "next": "Zum nächsten Konto wechseln"
+      "title": "Wenn ein Konto sein Limit erreicht"
     },
     "pass_one": "{{count}} Agenten auf {{name}} umstellen",
     "pass_other": "{{count}} Agenten auf {{name}} umstellen",
@@ -12336,6 +12326,7 @@
       "signedOut": "Abgemeldet · übersprungen",
       "held": "Gesperrt · übersprungen",
       "oneAgents": "Nur ein Agent nutzt es · übersprungen",
+      "none": "Mit zwei Konten derselben KI auf einem Computer erscheint ihre Reihenfolge hier.",
       "fallback": "Mit dem API-Schlüssel weitermachen, wenn alle Abos am Limit sind",
       "fallbackHint": "Aus: Die Agenten warten, bis sich das erste Abo erneuert. An: Sie machen mit dem API-Schlüssel des Workspace weiter, der pro Nutzung bezahlt wird. Eine Mission nie."
     },
@@ -13785,8 +13776,6 @@
     "suggested": "Vorgeschlagene Farben",
     "sampleMention": "@Agent",
     "sampleLink": "Ein Link",
-    "save": "Farbe speichern",
-    "saved": "Akzentfarbe aktualisiert.",
     "reset": "Wieder die Standardfarbe."
   },
   "look": {
@@ -17429,7 +17418,6 @@
     },
     "asksKey": "{{host}} verlangt einen API-Schlüssel.",
     "nameFromServer": "Kommt vom Server, wenn du es leer lässt.",
-    "forMe": "Nur ich",
     "addAccountOf": "Weiteres {{name}}-Konto hinzufügen"
   },
   "connectFlow": {
@@ -17503,8 +17491,6 @@
       },
       "phone": {
         "text": "{{name}} verbindet sich nur über eine App auf einem Computer. Öffne agentes.chat auf deinem Computer, um zu verbinden.",
-        "copy": "Link kopieren",
-        "copied": "Link kopiert.",
         "share": "Teilen"
       }
     },
@@ -20979,7 +20965,6 @@
     "rotated": "Schlüssel ersetzt.",
     "revoke": "Widerrufen",
     "remove": "Löschen",
-    "removeTitle": "{{label}} löschen?",
     "removeUnused": "Der Schlüssel ist endgültig weg. Kein Agent denkt damit.",
     "removeUsedOther_one": "{{agents}} denkt mit diesem Schlüssel. Ohne ihn wechselt der Agent zu einem anderen Schlüssel oder bittet um eine KI, wenn keiner zu seinem Modell passt.",
     "removeUsedOther_other": "{{agents}} denken mit diesem Schlüssel. Ohne ihn wechseln sie zu einem anderen Schlüssel oder bitten um eine KI, wenn keiner zu ihrem Modell passt.",
@@ -21506,8 +21491,6 @@
       "title_female": "Verbrauch von {{name}}",
       "empty": "{{name}} hat im {{month}} noch nichts verbraucht.",
       "empty_female": "{{name}} hat im {{month}} noch nichts verbraucht.",
-      "sentence": "Im {{month}} hat {{name}} {{tokens}} Tokens verbraucht: {{parts}}.",
-      "sentence_female": "Im {{month}} hat {{name}} {{tokens}} Tokens verbraucht: {{parts}}.",
       "accountPart": "{{percent}} über das Konto {{account}}",
       "computerPart": "{{percent}} über das eigene Konto von {{computer}}",
       "sharedPart": "{{percent}} über das Konto, das deine Agenten teilen",
@@ -23292,7 +23275,6 @@
       "chromeMissingAdmin": "{{computer}} hat kein Google Chrome, auf dem der Browser läuft. Die Person, die ihn verwaltet, sollte den Installer von agentes.chat dort noch einmal ausführen.",
       "chromeMissingCloud": "Auf {{computer}} fehlt Google Chrome, und das behebt agentes.chat. Versuch es später noch einmal.",
       "chromeOutdated": "Google Chrome auf {{computer}} ist älter als das, auf dem dieser Browser zuletzt lief. Aktualisiere es dort und versuch es dann noch einmal.",
-      "backTitle": "An {{name}} zurückgeben",
       "backLabel": "Notiz für {{name}}",
       "backPlaceholder": "Optional: Gibt es etwas, das {{name}} wissen sollte?",
       "addNote": "Notiz hinterlassen",
@@ -24554,18 +24536,6 @@
       "people_one": "{{count}} Person",
       "people_other": "{{count}} Personen"
     },
-    "edit": {
-      "label": "Wer bearbeitet",
-      "viewers": "Wer es sieht",
-      "owner": "Nur du und Admins",
-      "roles": "Oder Personen mit diesen Rollen",
-      "twoRoles": "{{first}} und {{second}}",
-      "manyRoles_one": "{{count}} Rolle",
-      "manyRoles_other": "{{count}} Rollen",
-      "cantSee": "Sieht dieses Dashboard nicht",
-      "someRoles": "Einige Rollen",
-      "rolesNote": "Personen mit diesen Rollen bearbeiten es, wenn sie es auch sehen. Du und Admins immer."
-    },
     "meta": {
       "by": "Erstellt von {{name}}",
       "byYou": "Von dir erstellt",
@@ -24575,12 +24545,6 @@
     },
     "share": {
       "action": "Teilen",
-      "access": "Wer Zugriff hat",
-      "you": "{{name}} (du)",
-      "owner": "Inhaber des Workspace",
-      "edits": "Bearbeitet",
-      "sees": "Sieht",
-      "none": "Sieht nicht",
       "addRole": "Rolle hinzufügen",
       "admins": "Admins sehen und bearbeiten es auch.",
       "save": "Speichern",
@@ -24923,7 +24887,6 @@
     "copy": "Öffentlichen Link kopieren",
     "copied": "Öffentlicher Link kopiert",
     "manualCopy": "Kopiere den ausgewählten Link manuell.",
-    "workspace": "Internen Link kopieren",
     "create": "Öffentlichen Link erstellen",
     "createDay": "Link für 24 Std. erstellen",
     "renew": "Um 24 Std. verlängern",
@@ -25412,7 +25375,6 @@
         "routineTextPersonal": "3 E-Mails brauchen eine Antwort, 1 Rechnung ist heute fällig",
         "askPersonal": "Die Stromrechnung über 89 € bezahlen?",
         "asks": "{{name}} bittet um dein Okay",
-        "refuse": "Ablehnen",
         "approve": "Freigeben"
       },
       "ready": {

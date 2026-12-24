@@ -192,7 +192,7 @@ test("while the workspace is on hold nothing is added and no key replaced, only 
     });
     expect(controls().includes("Connect an AI")).toBe(!held);
     await press(/^Team key/);
-    expect(controls()).toEqual(["Make default", ...(held ? [] : ["Replace the key"]), "Delete"]);
+    expect(controls()).toEqual(["Make default", ...(held ? [] : ["Replace the key"]), "Disconnect"]);
   }
 });
 

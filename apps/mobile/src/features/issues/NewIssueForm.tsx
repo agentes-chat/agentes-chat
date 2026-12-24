@@ -20,7 +20,7 @@ import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, OPTION_ROW, useT
 import { router } from "@/ui/navigation";
 import { chooseAction, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { Face } from "../shared/Face";
-import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
+import { useDirectory, useErrorToast, useMeId, useOrgId } from "../shared/hooks";
 import { goBack, successHaptic } from "../shared/parts";
 import { overLimit, TextArea } from "../shared/TextArea";
 import { useWhoSeesLabel } from "../shared/WhoSees";
@@ -45,6 +45,7 @@ const close = () => goBack("/issues");
 export function NewIssueForm() {
   const { t } = useTranslation();
   const toast = useToast();
+  const failed = useErrorToast();
   const dir = useDirectory();
   const meId = useMeId();
   const orgId = useOrgId();
@@ -96,7 +97,7 @@ export function NewIssueForm() {
           const issue = created as Issue;
           // New tasks land in A fazer's first column; another one was picked by its "+" (an agent's moves on).
           if (column && !starter && columnOfIssue(issue, columns.data ?? [])?.id !== column.id)
-            action.mutate({ type: "update", id: issue.id, patch: { columnId: column.id } });
+            void action.mutateAsync({ type: "update", id: issue.id, patch: { columnId: column.id } }).catch(failed);
           // An agent picked here starts right away: assigned, its run linked, in progress (as on the web).
           if (starter) start.run(issue, starter.id, { created: true });
           successHaptic();
@@ -107,7 +108,7 @@ export function NewIssueForm() {
           leave();
           close();
         },
-        onError: () => toast({ title: t("mobile.issues.form.createFailed"), icon: "x" }),
+        onError: failed,
       },
     );
   };
@@ -225,6 +226,7 @@ export function NewIssueForm() {
               icon={audience.mode === "everyone" ? "globe" : "lock"}
               label={t("whoSees.label")}
               value={seesLabel(audience)}
+              wholeValue
               chevron
               onPress={() => pickOn({ what: "sees", value: audience, apply: setAudience })}
             />

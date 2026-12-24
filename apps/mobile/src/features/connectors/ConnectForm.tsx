@@ -35,21 +35,20 @@ import * as Clipboard from "expo-clipboard";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   Button,
   CARD_PAD,
+  CODE_INPUT,
   CodeWords,
   EmptyState,
   FacePile,
-  fieldText,
-  GROUPED_ROW,
-  GroupedField,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
   GroupedRow,
+  GroupedTextField,
   Segmented,
   SkeletonList,
   Text,
@@ -62,7 +61,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { errorHaptic, goBack } from "../shared/parts";
 import { BrandArt } from "./BrandArt";
-import { ConnectorIcon } from "./ConnectorIcon";
+import { ConnectorIcon, MARK_SHADOW } from "./ConnectorIcon";
 import { type ConnectEnd, type NeedsKey, useConnectActions } from "./connect";
 import {
   type ConnectTarget,
@@ -77,7 +76,6 @@ import { connectorsHref } from "./nav";
 import { OwnClient } from "./OwnClient";
 import { Problem } from "./Problem";
 import { RequestHeaders } from "./RequestHeaders";
-import { MARK_SHADOW } from "./ServicePage";
 
 /** The route's params: what to connect (`def`, or the account `id` with its `mode`) and what to say first. */
 export interface ConnectFormParams {
@@ -374,7 +372,6 @@ function Form({
     );
   };
   const busy = actions.busy;
-  const field = [fieldText("callout"), styles.input, { color: c.ink }];
   // The one-click server whose vendor's steps we know (Meta Ads, where this server has no Meta app of its own).
   const guide = listed?.id === "meta-ads" ? t("connectFlow.ownClient.guide.metaAds") : null;
   // The chosen way's fields: under "Como entrar" while the advanced settings show, else in sight on their own.
@@ -384,26 +381,20 @@ function Form({
       <GroupedHeader>{keyLabel}</GroupedHeader>
       <GroupedList>
         {def?.address && gitHost ? (
-          <GroupedField
+          <GroupedTextField
             label={t("connectFlow.git.address")}
             hint={{
               name: t("common.about", { label: t("connectFlow.git.address") }),
               text: t(`connectFlow.git.addressHelp.${gitHost === "git" ? "git" : "gitlab"}`),
             }}
-          >
-            <TextInput
-              value={address}
-              onChangeText={setAddress}
-              keyboardType="url"
-              autoCapitalize="none"
-              autoCorrect={false}
-              placeholder={def.address === "optional" ? "https://gitlab.com" : "https://"}
-              placeholderTextColor={c.faint}
-              accessibilityLabel={t("connectFlow.git.address")}
-              style={field}
-              {...NEXT_FIELD}
-            />
-          </GroupedField>
+            value={address}
+            onChangeText={setAddress}
+            keyboardType="url"
+            autoCapitalize="none"
+            autoCorrect={false}
+            placeholder={def.address === "optional" ? "https://gitlab.com" : "https://"}
+            {...NEXT_FIELD}
+          />
         ) : null}
         <KeyField value={key} onChange={setKey} label={keyLabel} onSubmit={() => void submitKey()} />
       </GroupedList>
@@ -541,7 +532,7 @@ function Form({
                 wide
                 items={[
                   { key: "team", label: t(modeKey(org, "vault.tab.team")) },
-                  { key: "me", label: t("connectorUse.forMe") },
+                  { key: "me", label: t("vault.tab.personal") },
                 ]}
                 value={mine ? "me" : "team"}
                 onChange={(k) => setMine(k === "me")}
@@ -602,36 +593,35 @@ export function KeyField({
   placeholder?: string;
   onSubmit: () => void;
 }) {
-  const { t } = useTranslation();
-  const c = useColors();
   return (
-    <View style={styles.keyRow}>
-      <TextInput
-        value={value}
-        onChangeText={onChange}
-        secureTextEntry
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoComplete="off"
-        spellCheck={false}
-        textContentType="none"
-        {...(placeholder ? { placeholder, placeholderTextColor: c.faint } : {})}
-        accessibilityLabel={label}
-        returnKeyType="done"
-        onSubmitEditing={onSubmit}
-        style={[fieldText("callout"), styles.input, { color: c.ink }]}
+    <GroupedTextField
+      headed
+      label={label}
+      value={value}
+      onChangeText={onChange}
+      secureTextEntry
+      textContentType="none"
+      {...CODE_INPUT}
+      {...(placeholder ? { placeholder } : {})}
+      returnKeyType="done"
+      onSubmitEditing={onSubmit}
+      end={value ? null : <PasteKey onPaste={onChange} />}
+    />
+  );
+}
+
+/** What the clipboard holds, into the field it stands in. */
+export function PasteKey({ onPaste }: { onPaste: (value: string) => void }) {
+  const { t } = useTranslation();
+  return (
+    // A button keeps to its row's top (`alignSelf: flex-start`): its box holds it on the field's middle.
+    <View>
+      <Button
+        variant="secondary"
+        size="sm"
+        label={t("mobile.connectors.paste")}
+        onPress={() => void Clipboard.getStringAsync().then((v) => onPaste(v.trim()))}
       />
-      {/* A button keeps to its row's top (`alignSelf: flex-start`): its box holds it on the field's middle. */}
-      {value ? null : (
-        <View>
-          <Button
-            variant="secondary"
-            size="sm"
-            label={t("mobile.connectors.paste")}
-            onPress={() => void Clipboard.getStringAsync().then((v) => onChange(v.trim()))}
-          />
-        </View>
-      )}
     </View>
   );
 }
@@ -673,15 +663,6 @@ const styles = StyleSheet.create({
   mark: { borderRadius: 22, marginBottom: 4, boxShadow: MARK_SHADOW },
   center: { textAlign: "center" },
   recipients: { gap: 8, paddingHorizontal: 4 },
-  input: { flex: 1, paddingVertical: 12, paddingHorizontal: 0 },
-  // A row of the list on its own: a grouped row's height and sides (`GROUPED_ROW`), "Colar" at its end.
-  keyRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    minHeight: GROUPED_ROW.minHeight,
-    paddingHorizontal: GROUPED_ROW.padX,
-  },
   // What isn't a grouped list (the headers, the own app's fields, what went wrong) keeps the lists' rhythm.
   block: { paddingTop: 16 },
   // Its words where the groups' headers and footers start, 16 in from the cards.

@@ -282,7 +282,7 @@ function SwipedRow({
 
 /** The Inbox's rows, as its day lists them: one line, two, three, and the workspace's restriction under its title. */
 function Inbox() {
-  const act = useNotificationAction(useOrgId()).mutate;
+  const act = useNotificationAction(useOrgId()).mutateAsync;
   return (
     <>
       <SectionHeader title="Caixa de entrada · Hoje" />

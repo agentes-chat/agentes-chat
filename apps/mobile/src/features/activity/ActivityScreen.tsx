@@ -16,7 +16,7 @@ import { approvalLines } from "@agenteschat/client/lib/approval-card";
 import { approvalOriginWords } from "@agenteschat/client/lib/approval-origin";
 import { approvalDoing, approvalTitle } from "@agenteschat/client/lib/approval-words";
 import { computerOutageLine, isComputerOutage } from "@agenteschat/client/lib/computer-outage";
-import { errorText, restrictionLine } from "@agenteschat/client/lib/errors";
+import { restrictionLine } from "@agenteschat/client/lib/errors";
 import { dateFormat, formatTime, upperFirst } from "@agenteschat/client/lib/format";
 import { inboxBrief } from "@agenteschat/client/lib/inbox-brief";
 import { mediaWord } from "@agenteschat/client/lib/media";
@@ -88,7 +88,16 @@ import { AdminAskAdd } from "../shared/AdminAsk";
 import { AgentFace, Face } from "../shared/Face";
 import { LoadFailed, NoResults } from "../shared/FirstUse";
 import { GroupFace } from "../shared/GroupFace";
-import { useColors, useDirectory, useNow, useOrgId, usePullRefresh, useSavedTab, useWhen } from "../shared/hooks";
+import {
+  useColors,
+  useDirectory,
+  useErrorToast,
+  useNow,
+  useOrgId,
+  usePullRefresh,
+  useSavedTab,
+  useWhen,
+} from "../shared/hooks";
 import { Tile } from "../shared/parts";
 import { useWaitingApprovals } from "../shared/queries";
 import { RetryLine, TeamSkyEmpty } from "../shared/TeamSkyEmpty";
@@ -143,7 +152,6 @@ export function ActivityScreen() {
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const counts = list.data?.pages[0]?.counts;
   const { waiting, days } = activitySections(items, filter, new Date(useNow(60_000)));
-  const toast = useToast();
   const waitingCount = Math.max(waiting.length, counts?.waiting ?? waiting.length);
   const brief =
     filter === "all" && !list.isPlaceholderData && (waiting.length || days.length)
@@ -164,7 +172,8 @@ export function ActivityScreen() {
   const tabHeader = useTabHeader();
   // What every row reads alike, read once here and handed down as plain values: a row's read, done and their undo
   // (one function), whether "Clear all" or its undo is under way, and the AIs a "computer ready" row opens by.
-  const { mutate: act } = useNotificationAction(orgId);
+  const { mutateAsync: act } = useNotificationAction(orgId);
+  const refused = useErrorToast();
   const busy = useNotificationBulkPending(orgId);
   const ai = useAiStatus(
     orgId,
@@ -189,11 +198,7 @@ export function ActivityScreen() {
             icon: "checks" as const,
             sf: "envelope.open" as const,
             label: t("notifications.readAll"),
-            onPress: () =>
-              act(
-                { type: "readAll", filter: listFilter },
-                { onError: (e) => toast({ title: errorText(t, e), icon: "x" }) },
-              ),
+            onPress: () => void act({ type: "readAll", filter: listFilter }).catch(refused),
           },
         ]
       : []),
@@ -262,17 +267,14 @@ export function ActivityScreen() {
                 if (n.waiting) setFilter("waiting");
                 return;
               }
-              if (!n.readAt) act({ type: "read", item: n, read: true });
+              if (!n.readAt) void act({ type: "read", item: n, read: true }).catch(() => {});
               openActivityLink(href, web);
             }}
           />
         ) : null}
         {waiting.length > 0 ? (
           <>
-            <SectionHeader
-              title={t(brief ? "notifications.brief.attention" : "mobile.home.waiting")}
-              count={waitingCount}
-            />
+            <SectionHeader title={t("mobile.home.waiting")} count={waitingCount} />
             <ApproveAllByAgent />
             <LayoutAnimationConfig skipEntering skipExiting>
               <View collapsable={false}>
@@ -300,7 +302,7 @@ export function ActivityScreen() {
           </>
         ) : list.isError && !list.data ? (
           // Nothing kept to read: the list's error, with the way to ask again.
-          <LoadFailed onRetry={() => void list.refetch()} size="page" />
+          <LoadFailed error={list.error} onRetry={() => void list.refetch()} size="page" />
         ) : filter === "all" || filter === "waiting" ? (
           <AllClear cheer={cheer} />
         ) : days.length === 0 ? (
@@ -514,7 +516,7 @@ function DecidedRequests({ approvals, onClear }: { approvals: ReturnType<typeof 
   const failed = approvals.isError && !approvals.isFetching;
   if (approvals.isPending || (partial && !failed)) return <SkeletonList rows={3} />;
   if (failed && (partial || !approvals.data))
-    return <LoadFailed onRetry={() => void approvals.refetch()} size="page" />;
+    return <LoadFailed error={approvals.error} onRetry={() => void approvals.refetch()} size="page" />;
   if (decided.length === 0)
     return (
       <NoResults
@@ -637,31 +639,21 @@ function useClearAll(
 ): HeaderAction | null {
   const { t } = useTranslation();
   const orgId = useOrgId();
-  // Its own: the toast's undo follows this call's answer, which a row's action (the rows share one) would replace.
-  const act = useNotificationAction(orgId);
+  const { mutateAsync: act } = useNotificationAction(orgId);
   const toast = useToast();
+  const refused = useErrorToast();
   if (!canClearAll(filter, counts, items)) return null;
   const run = () =>
-    act.mutate(
-      { type: "doneAll", filter: "all" },
-      {
-        onSuccess: (res) => {
-          if (!res.ids.length) return;
-          toast({
-            title: t("mobile.activity.doneAllToast", { count: res.ids.length }),
-            action: {
-              label: t("mobile.activity.undo"),
-              onPress: () =>
-                act.mutate(
-                  { type: "undoneMany", ids: res.ids },
-                  { onError: (e) => toast({ title: errorText(t, e), icon: "x" }) },
-                ),
-            },
-          });
+    void act({ type: "doneAll", filter: "all" }).then((res) => {
+      if (!res.ids.length) return;
+      toast({
+        title: t("mobile.activity.doneAllToast", { count: res.ids.length }),
+        action: {
+          label: t("mobile.activity.undo"),
+          onPress: () => void act({ type: "undoneMany", ids: res.ids }).catch(refused),
         },
-        onError: (e) => toast({ title: errorText(t, e), icon: "x" }),
-      },
-    );
+      });
+    }, refused);
   return { icon: "check", sf: "checkmark.circle", label: t("notifications.doneAll"), disabled: busy, onPress: run };
 }
 
@@ -703,6 +695,7 @@ export const ActivityRow = memo(function ActivityRow({
   const c = useColors();
   const when = useWhen();
   const toast = useToast();
+  const refused = useErrorToast();
   // No screen of its own in the app (the workspace's billing hold): its page on the web, so a tap is never a dead end.
   const web = href ? null : notificationWebPath(n, orgId);
   const unread = n.readAt === null;
@@ -755,23 +748,26 @@ export const ActivityRow = memo(function ActivityRow({
 
   // The swipe taps on its own (SwipeRow); VoiceOver's actions call these too.
   const toggleRead = () => {
-    if (!busy) act({ type: "read", item: n, read: unread });
+    if (!busy) void act({ type: "read", item: n, read: unread }).catch(refused);
   };
   // In "Feitas" the same swipe moves it back to the inbox. Marked done, a toast offers the way back for a moment.
   const isDone = Boolean(n.doneAt);
   const done = () => {
     if (busy) return;
-    act({ type: "done", item: n, done: !isDone });
+    void act({ type: "done", item: n, done: !isDone }).catch(refused);
     if (!isDone)
       toast({
         title: t("mobile.activity.doneToast"),
         subtitle: title,
-        action: { label: t("mobile.activity.undo"), onPress: () => act({ type: "done", item: n, done: false }) },
+        action: {
+          label: t("mobile.activity.undo"),
+          onPress: () => void act({ type: "done", item: n, done: false }).catch(refused),
+        },
       });
   };
   const doneLabel = isDone ? t("mobile.activity.restore") : t("mobile.activity.done");
   const open = () => {
-    if (unread) act({ type: "read", item: n, read: true });
+    if (unread) void act({ type: "read", item: n, read: true }).catch(() => {});
     openActivityLink(href, web);
   };
   const faces = n.actors.slice(0, n.count > 1 ? 2 : 1);
@@ -881,8 +877,11 @@ export const ActivityRow = memo(function ActivityRow({
   );
 });
 
-/** A notification's read, done and their undo, as the screen hands it to its rows. */
-type NotificationAct = ReturnType<typeof useNotificationAction>["mutate"];
+/**
+ * A notification's read, done and their undo, as the screen hands it to its rows. The promise: the rows share one
+ * call, whose own callbacks run for its latest action alone, and for none once the screen is gone.
+ */
+type NotificationAct = ReturnType<typeof useNotificationAction>["mutateAsync"];
 
 /** Whether a device notice still has its button under the row (`DeviceNoticeActions` draws it only then). */
 function deviceActionable(n: AppNotification): boolean {

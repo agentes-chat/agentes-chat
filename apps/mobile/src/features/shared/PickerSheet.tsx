@@ -333,7 +333,6 @@ export function PickerHost() {
           <GroupedList>
             <GroupedRow
               label={ask.toggle.label}
-              labelLines={2}
               toggle={toggled}
               onPress={() => {
                 const on = !toggled;

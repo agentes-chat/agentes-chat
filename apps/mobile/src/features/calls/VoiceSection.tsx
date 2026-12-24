@@ -181,7 +181,7 @@ export function VoicePickScreen({ agentId }: { agentId: string }) {
       {voices.isPending ? (
         <SkeletonList rows={8} />
       ) : voices.isError && !voices.data ? (
-        <LoadFailed onRetry={() => void voices.refetch()} />
+        <LoadFailed error={voices.error} onRetry={() => void voices.refetch()} />
       ) : !voices.data?.length ? (
         <EmptyState icon="sound" title={t("mobile.phoneCall.voice.none")} />
       ) : (
@@ -302,7 +302,6 @@ export function CameraPickScreen({ agentId }: { agentId: string }) {
       <GroupedList>
         <GroupedRow
           label={t("agentPage.camera.shareOffice")}
-          labelLines={2}
           toggle={sharing}
           disabled={set.isPending}
           onPress={() => set.mutate({ shareOffice: !sharing }, { onError: failed })}

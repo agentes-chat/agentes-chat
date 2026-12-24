@@ -40,7 +40,7 @@ import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { useBulkToast } from "../agents/bulk-toast";
 import { usePersonalView } from "../settings/hooks";
-import { LoadFailed, NoResults } from "../shared/FirstUse";
+import { LoadFailed, NoMatch } from "../shared/FirstUse";
 import { useDirectory, useEndOnce, useMeId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { ConnectScene } from "./ConnectScene";
@@ -169,11 +169,7 @@ export function WhoList({ who, locked }: { who: WhoListState; locked: boolean })
         <SearchField raised value={q} onChangeText={setQ} placeholder={t("agentPage.work.brain.copy.search")} />
       ) : null}
       {shown.length === 0 ? (
-        <NoResults
-          title={t("common.noMatch", { q: q.trim() })}
-          label={t("filters.clearSearch")}
-          onPress={() => setQ("")}
-        />
+        <NoMatch q={q} onClear={() => setQ("")} />
       ) : (
         <GroupedList>
           {all.total > 1 ? (
@@ -184,20 +180,22 @@ export function WhoList({ who, locked }: { who: WhoListState; locked: boolean })
               onChange={(on) => who.setAll(shown, on)}
             />
           ) : null}
-          {shown.map((r) => (
-            <GroupedRow
-              key={r.agent.id}
-              leading={<AgentLead agent={r.agent} />}
-              label={r.agent.name}
-              labelLines={0}
-              sub={line(r)}
-              subLines={0}
-              checked={r.checked}
-              many
-              disabled={r.fixed}
-              onPress={() => who.toggle(r.agent.id, !r.checked)}
-            />
-          ))}
+          {shown.map((r) => {
+            const under = line(r);
+            return (
+              <GroupedRow
+                key={r.agent.id}
+                leading={<AgentLead agent={r.agent} />}
+                label={r.agent.name}
+                labelLines={0}
+                {...(under ? { sub: under, subLines: 0 } : {})}
+                checked={r.checked}
+                many
+                disabled={r.fixed}
+                onPress={() => who.toggle(r.agent.id, !r.checked)}
+              />
+            );
+          })}
         </GroupedList>
       )}
     </Locked>
@@ -302,7 +300,9 @@ function WhoUsesStep({
                 variant="primary"
                 wide
                 label={
-                  !added || who.loading || who.count > 0 ? who.action : t(used ? "connectAi.done" : "aiFlow.spare")
+                  !added || who.loading || who.count > 0
+                    ? who.action
+                    : t(used ? "connectAi.done" : "arrival.connect.later")
                 }
                 loading={ending}
                 disabled={who.loading || ending || (!added && who.count === 0)}

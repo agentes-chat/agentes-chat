@@ -151,7 +151,7 @@ function DriveBody({ highlightId = null, folderId = null }: { highlightId?: stri
       : t(`mobile.drive.section.${s.label.kind}`);
   const { org } = useOrg();
   const mayUpload = can(org, "upload_files");
-  // One long press for every card, reading the menu as of this render: a new one each render would draw every card
+  // One menu for every card, reading the menu as of this render: a new one each render would draw every card
   // again (they are memoized) at each letter typed in the search.
   const fileMenu = useLatest((x: Artifact, open: () => void) => arrange.fileMenu(x, open, mayUpload));
   const uploader = useDriveUpload(list.refetch, folderId);
@@ -282,7 +282,7 @@ function DriveBody({ highlightId = null, folderId = null }: { highlightId?: stri
                             wide={columns === 1}
                             highlighted={a.id === highlightId}
                             siblings={shownRefs}
-                            onLongPress={fileMenu}
+                            onMenu={fileMenu}
                             present={presence.data?.[a.id]}
                           />
                         ))}

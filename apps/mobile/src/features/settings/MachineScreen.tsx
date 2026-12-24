@@ -6,7 +6,6 @@ import {
   keys,
   machineProfiles,
   opensComputer,
-  useAgentsBrowserHandoffs,
   useAllAgents,
   useAllowMachineTool,
   useApi,
@@ -25,7 +24,6 @@ import { maintenanceDetails, maintenanceOf, maintenanceShort } from "@agentescha
 import {
   computerLine,
   doctorShown,
-  mayChangeTasks,
   offlineCauseText,
   processorText,
   RUNNER_DOCTOR_COMMAND,
@@ -86,6 +84,7 @@ import { serverUrl } from "@/lib/server";
 import { useOrg } from "@/providers/org";
 import {
   Button,
+  confirmAction,
   EmptyState,
   GroupedFooter,
   GroupedHeader,
@@ -93,6 +92,7 @@ import {
   GroupedRow,
   Icon,
   ProviderLogo,
+  RowBones,
   rowFace,
   SkeletonList,
   Text,
@@ -115,15 +115,7 @@ import { useColors, useDirectory, useMeId, useOrgId, useWhen } from "../shared/h
 import { FocusLive, goBack, successHaptic } from "../shared/parts";
 import { TextArea } from "../shared/TextArea";
 import { DESKTOP_TURN_ON, grantCommand, osOf, pauseText, type Reduce, reduceTexts } from "./logic";
-import {
-  CommandBlock,
-  chooseAction,
-  confirmAction,
-  Gap,
-  SettingsPage,
-  TerminalFallback,
-  useUnsavedGuard,
-} from "./parts";
+import { CommandBlock, chooseAction, Gap, SettingsPage, TerminalFallback, useUnsavedGuard } from "./parts";
 
 /**
  * One computer, as the system Settings' pages: its name as the large title; the computer itself as the first row (its
@@ -182,7 +174,7 @@ function MachinePage({ machineId }: { machineId: string }) {
         {machines.isLoading ? (
           <SkeletonList rows={4} />
         ) : machines.isError && !machines.data ? (
-          <LoadFailed onRetry={() => void machines.refetch()} />
+          <LoadFailed error={machines.error} onRetry={() => void machines.refetch()} />
         ) : (
           <View style={styles.missing}>
             <EmptyState title={t("machines.page.notFound")} subtitle={t("machines.page.notFoundText")} />
@@ -203,7 +195,6 @@ function MachinePage({ machineId }: { machineId: string }) {
       title: host ? t("machines.host.stopTitle") : t("machines.removeTitle", { name }),
       text: host ? t("machines.host.stopText") : t("machines.removeText"),
       action: host ? t("machines.host.stop") : t("machines.remove"),
-      cancel: t("common.cancel"),
       onConfirm: () =>
         action.mutate(
           { machineId: m.id, action: "remove" },
@@ -531,7 +522,7 @@ function MachineSubPage({
       ) : machines.isLoading ? (
         <SkeletonList rows={4} />
       ) : machines.isError && !machines.data ? (
-        <LoadFailed onRetry={() => void machines.refetch()} />
+        <LoadFailed error={machines.error} onRetry={() => void machines.refetch()} />
       ) : (
         <View style={styles.missing}>
           <EmptyState title={t("machines.page.notFound")} subtitle={t("machines.page.notFoundText")} />
@@ -711,7 +702,6 @@ function useAskReduce(machineId: string) {
       title: r.title,
       text: r.text,
       action: r.action,
-      cancel: t("common.cancel"),
       onConfirm: () =>
         reduceAccess.mutate(
           { machineId, ...r.input },
@@ -1001,7 +991,13 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
   const oneClick = toolOneClick(m, useMeId());
   const actions = useBrowserHandoffMutations(orgId);
   const agentIds = m.agents.map((a) => a.id);
-  const handoffs = useAgentsBrowserHandoffs(orgId, agentIds);
+  const handoffs = useQueries({
+    queries: agentIds.map((id) => ({
+      queryKey: keys.agentBrowserHandoff(orgId, id),
+      queryFn: () => api.browser.agentHandoff(orgId, id),
+      retry: false,
+    })),
+  });
   const scopes = useQueries({
     queries: agentIds.map((id) => ({
       queryKey: keys.scopes(orgId, id),
@@ -1018,6 +1014,26 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
       enabled: m.canManage,
     })),
   });
+  /** One read per agent: the rows' shape until they are all in, or the way to ask again; "nobody" only after. */
+  const reading = (reads: { isError: boolean; error: unknown; isPending: boolean; refetch: () => unknown }[]) => {
+    const lost = reads.filter((q) => q.isError);
+    if (lost.length > 0)
+      return (
+        <LoadFailed
+          error={lost[0]?.error}
+          onRetry={() => {
+            for (const q of lost) void q.refetch();
+          }}
+        />
+      );
+    if (reads.some((q) => q.isPending))
+      return (
+        <GroupedList>
+          <RowBones />
+        </GroupedList>
+      );
+    return null;
+  };
   const access = m.access;
   if (!access && !m.browser) return null;
   const switchedOn = access?.tools.browser === true;
@@ -1035,7 +1051,7 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
           ? "needsCommand"
           : "notReady";
   const uses = m.agents.flatMap((a, i) => {
-    const h = handoffs[i];
+    const h = handoffs[i]?.data;
     return h && isOpenHandoff(h) ? [{ agent: a, open: h }] : [];
   });
   const allowed = m.agents.flatMap((a, i) => {
@@ -1048,7 +1064,6 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
     confirmAction({
       title: t("browser.machine.stopConfirm", g),
       action: t("browser.machine.stop"),
-      cancel: t("common.cancel"),
       onConfirm: () =>
         actions.stop.mutate(agentId, {
           onSuccess: () => toast({ title: t("browser.machine.stopped", g), icon: "check" }),
@@ -1144,30 +1159,31 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
       {ready && (uses.length > 0 || handoffs.every((h) => h !== undefined)) ? (
         <>
           <GroupedHeader>{t("browser.machine.inUse")}</GroupedHeader>
-          {uses.length === 0 ? (
-            <GroupedFooter>{t("browser.machine.nobody")}</GroupedFooter>
-          ) : (
-            <GroupedList>
-              {uses.map(({ agent, open }) => {
-                const waiting = open.status === "pending";
-                return (
-                  <GroupedRow
-                    key={agent.id}
-                    leading={<AgentFace agentId={agent.id} size={rowFace(30)} mode={waiting ? "idle" : "think"} />}
-                    label={agent.name}
-                    {...(open.kind === "ask" && open.instructions
-                      ? { sub: open.instructions }
-                      : waiting
-                        ? {}
-                        : { sub: t("mobile.settings.machine.browserHelping") })}
-                    {...(waiting ? { value: t("browser.machine.waitingChip") } : {})}
-                    more
-                    onPress={() => use(agent.id, agent.name)}
-                  />
-                );
-              })}
-            </GroupedList>
-          )}
+          {reading(handoffs) ??
+            (uses.length === 0 ? (
+              <GroupedFooter>{t("browser.machine.nobody")}</GroupedFooter>
+            ) : (
+              <GroupedList>
+                {uses.map(({ agent, open }) => {
+                  const waiting = open.status === "pending";
+                  return (
+                    <GroupedRow
+                      key={agent.id}
+                      leading={<AgentFace agentId={agent.id} size={rowFace(30)} mode={waiting ? "idle" : "think"} />}
+                      label={agent.name}
+                      {...(open.kind === "ask" && open.instructions
+                        ? { sub: open.instructions }
+                        : waiting
+                          ? {}
+                          : { sub: t("mobile.settings.machine.browserHelping") })}
+                      {...(waiting ? { value: t("browser.machine.waitingChip") } : {})}
+                      more
+                      onPress={() => use(agent.id, agent.name)}
+                    />
+                  );
+                })}
+              </GroupedList>
+            ))}
         </>
       ) : null}
       {m.canManage && (allowed.length > 0 || scopes.every((q) => q.data)) ? (
@@ -1177,6 +1193,7 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
           >
             {t("browser.machine.who")}
           </GroupedHeader>
+          {reading([...scopes, ...settings])}
           {allowed.length > 0 ? (
             <GroupedList>
               {allowed.map(({ agent, domains }) => (
@@ -1194,7 +1211,7 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
             </GroupedList>
           ) : null}
           {/* Nobody yet: what to do now, under the header. */}
-          {allowed.length > 0 ? null : (
+          {allowed.length > 0 || reading([...scopes, ...settings]) ? null : (
             <GroupedFooter>
               {t("common.joinSentences", { a: t("browser.machine.whoNone"), b: t("browser.machine.whoHelp") })}
             </GroupedFooter>
@@ -1366,7 +1383,10 @@ export function FolderScreen({ machineId, path }: { machineId: string; path: str
     <SettingsPage title={folder}>
       <GroupedFooter>{path}</GroupedFooter>
       {machines.isLoading ? <SkeletonList rows={2} /> : null}
-      {machines.isError && !machines.data ? <LoadFailed onRetry={() => void machines.refetch()} /> : null}
+      {machines.isError && !machines.data ? (
+        <LoadFailed error={machines.error} onRetry={() => void machines.refetch()} />
+      ) : null}
+      {machines.data && !grant ? <EmptyState size="inline" title={t("common.gone")} /> : null}
       {grant && m && canReduceAccess(m) ? (
         <>
           <GroupedHeader>{t("machines.access.usedBy", { folder })}</GroupedHeader>

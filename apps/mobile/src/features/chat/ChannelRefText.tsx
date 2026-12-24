@@ -9,13 +9,14 @@ import {
 } from "@agenteschat/client";
 import { joinable } from "@agenteschat/client/lib/channel-access";
 import { channelCardFacts, resolveChannelRef } from "@agenteschat/client/lib/channel-refs";
-import { errorText } from "@agenteschat/client/lib/errors";
+import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { Text as RNText, StyleSheet, View } from "react-native";
 import { Button, Icon, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { chatHref } from "../links/logic";
+import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useOrgId } from "../shared/hooks";
 import { SheetTitle } from "../shared/PromptForm";
 import { useSheetIfAny } from "../shared/SheetHost";
@@ -130,14 +131,18 @@ function ChannelCardSheet({
     router.push(chatHref(channelId));
   };
   if (!c) {
+    // Only the server's own "not found" means it's gone. Anything else may be asked again, its name still here.
+    const gone = isGone(card.error);
     return (
       <>
         <SheetTitle
           leading={<Icon name={archivedHere ? "archive" : "hash"} size={20} />}
           title={name}
-          {...(card.isError ? { subtitle: t("channelRefs.gone") } : {})}
+          {...(gone ? { subtitle: t("channelRefs.gone") } : {})}
         />
-        {card.isError || archivedHere ? null : (
+        {card.isError && !gone ? (
+          <LoadFailed error={card.error} onRetry={() => void card.refetch()} />
+        ) : gone || archivedHere ? null : (
           <View style={styles.actions}>
             <Button variant="secondary" wide label={t("channelRefs.open")} onPress={openIt} />
           </View>

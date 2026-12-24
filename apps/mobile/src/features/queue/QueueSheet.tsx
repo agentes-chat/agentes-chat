@@ -60,7 +60,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useNow, useOrgId } from "../shared/hooks";
 import { SheetTitle } from "../shared/PromptForm";
 import { useSheet } from "../shared/SheetHost";
-import { askToStop, useStopper } from "../task-manager/hooks";
+import { useStopper } from "../task-manager/hooks";
 import { StopButton } from "../task-manager/parts";
 import { machineOfAgents, queuePlace } from "./logic";
 
@@ -150,13 +150,7 @@ export function QueueSheet({ machineId, computer }: { machineId: string; compute
   const sheet = useSheet();
   const act: RowActions = {
     stopping,
-    // Asked first, in the task's own alert (what it is and whose): the work it ends can't be taken back.
-    stop: (runId) => {
-      const view = q.data ? queueView(q.data, meId ?? "") : null;
-      const row = view ? [...view.working, ...view.waiting].find((w) => w.runId === runId) : undefined;
-      if (!row) return;
-      askToStop(t, { runId }, queuePurposeText(t, row.purpose, words.names), words.agentName(row.agentId), stop);
-    },
+    stop: (runId) => stop([runId], undefined, true),
     open: (runId) => {
       sheet.close();
       router.push(`/task-manager/${runId}` as const);
@@ -165,7 +159,7 @@ export function QueueSheet({ machineId, computer }: { machineId: string; compute
   const reduced = useReducedMotion();
   if (!q.data) {
     return q.isError ? (
-      <LoadFailed onRetry={() => void q.refetch()} />
+      <LoadFailed error={q.error} onRetry={() => void q.refetch()} />
     ) : (
       // Loading: the line's own rows (a face and two lines), at the sheet's edges as a list's rows, never a spinner.
       <View style={styles.bleed}>

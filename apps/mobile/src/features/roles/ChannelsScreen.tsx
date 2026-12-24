@@ -13,6 +13,7 @@ import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, rowFace, SearchF
 import { router } from "@/ui/navigation";
 import { Note } from "../ai/parts";
 import { SettingsPage } from "../settings/parts";
+import { NoMatch } from "../shared/FirstUse";
 import { goBack, successHaptic, tapHaptic } from "../shared/parts";
 import {
   channelAudienceLine,
@@ -103,7 +104,6 @@ export function RoleChannelsScreen({ roleId }: { roleId: string }) {
               title: t("mobile.roles.channels.openTitle", { channel: channel.name, name }),
               text: t("mobile.roles.channels.openText", { name }),
             },
-        t("common.cancel"),
         t("mobile.roles.channels.openAction"),
       );
       if (sure) send(channel, intent.input);
@@ -130,7 +130,6 @@ export function RoleChannelsScreen({ roleId }: { roleId: string }) {
                 names: peopleNames(t, leave, viewer.userId),
               }),
             },
-            t("common.cancel"),
             t("mobile.roles.channels.leaveAction"),
             true,
           );
@@ -178,7 +177,7 @@ export function RoleChannelsScreen({ roleId }: { roleId: string }) {
                     <GroupedRow
                       key={c.id}
                       icon={c.visibility === "public" ? "hash" : "lock"}
-                      label={`#${c.name}`}
+                      label={c.name}
                       labelLines={0}
                       // #general can't be taken off: its line says why, where the others say who sees them.
                       sub={isGeneral(c) ? t("mobile.roles.channels.general") : channelAudienceLine(t, c, data.roles)}
@@ -207,12 +206,7 @@ export function RoleChannelsScreen({ roleId }: { roleId: string }) {
               </GroupedList>
             </>
           ) : groups.length === 0 ? (
-            <>
-              <GroupedFooter>{t("common.noMatch", { q: query.trim() })}</GroupedFooter>
-              <GroupedList>
-                <GroupedRow icon="x" label={t("filters.clearSearch")} onPress={() => setQuery("")} />
-              </GroupedList>
-            </>
+            <NoMatch q={query} onClear={() => setQuery("")} />
           ) : null}
         </>
       )}
@@ -235,9 +229,18 @@ export function ChannelWhoScreen({ roleId, channelId }: { roleId: string; channe
   const [error, setError] = useState<unknown>(null);
   const title = t("mobile.roles.channels.whoSees");
   const channel = channels.data?.find((c) => c.id === channelId);
-  if (!data || !people || !channels.data)
+  if (!data || !people || !channels.data || !members.data)
     return (
-      <Waiting title={title} failed={failed || channels.isError} error={loadError ?? channels.error} retry={retry} />
+      <Waiting
+        title={title}
+        failed={failed || channels.isError || members.isError}
+        error={loadError ?? channels.error ?? members.error}
+        retry={() => {
+          retry();
+          void channels.refetch();
+          void members.refetch();
+        }}
+      />
     );
   const from = data.roles.find((r) => r.id === roleId);
   if (!from || !channel) return <Gone title={title} />;
@@ -249,7 +252,7 @@ export function ChannelWhoScreen({ roleId, channelId }: { roleId: string; channe
     input.visibility !== channel.visibility ||
     !sameList(input.audienceRoleIds ?? [], now.mode === "roles" ? now.roleIds : []);
   const roles: OrgRole[] = sortRoles(data.roles.filter((r) => !isEveryone(r)));
-  const memberIds = (members.data ?? []).filter((m) => m.type === "person").map((m) => m.id);
+  const memberIds = members.data.filter((m) => m.type === "person").map((m) => m.id);
   const choice = (mode: WhoSees["mode"], label: string) => (
     <GroupedRow
       key={mode}
@@ -266,7 +269,7 @@ export function ChannelWhoScreen({ roleId, channelId }: { roleId: string; channe
       title={title}
       action={{
         label: t("common.save"),
-        disabled: !changed || !members.data,
+        disabled: !changed,
         onPress: () =>
           save.mutate(
             { channelId, input },
@@ -286,7 +289,7 @@ export function ChannelWhoScreen({ roleId, channelId }: { roleId: string; channe
           <Note icon="x">{errorText(t, error, i18n.language)}</Note>
         </View>
       ) : null}
-      <GroupedHeader>{`#${channel.name}`}</GroupedHeader>
+      <GroupedHeader>{channel.name}</GroupedHeader>
       <GroupedList>
         {choice("public", t("rolesPage.everyoneName"))}
         {choice("roles", t("mobile.roles.someRoles"))}
@@ -322,11 +325,9 @@ export function ChannelWhoScreen({ roleId, channelId }: { roleId: string; channe
           </GroupedList>
         </>
       ) : null}
-      {members.data
-        ? whoSeesLines(t, channel, who, memberIds, people, data.roles, viewer.userId).map((line) => (
-            <GroupedFooter key={line}>{line}</GroupedFooter>
-          ))
-        : null}
+      {whoSeesLines(t, channel, who, memberIds, people, data.roles, viewer.userId).map((line) => (
+        <GroupedFooter key={line}>{line}</GroupedFooter>
+      ))}
     </SettingsPage>
   );
 }

@@ -31,6 +31,7 @@ import { serverUrl } from "@/lib/server";
 import { useOrg, useOrgMaybe } from "@/providers/org";
 import {
   Button,
+  confirmAction,
   fieldText,
   GROUPED_ROW,
   GroupedField,
@@ -56,7 +57,8 @@ import { ThemeColorsOverride } from "@/ui/theme";
 import { openOwnPage } from "../ai/parts";
 import { useLinkGitHubHere } from "../connectors/GitHubApp";
 import { SheetHeader } from "../new/parts";
-import { confirmAction, ResendCode, Uploading, useUnsavedGuard } from "../settings/parts";
+import { ResendCode, Uploading, useUnsavedGuard } from "../settings/parts";
+import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId } from "../shared/hooks";
 import { goBack, PushedHeader } from "../shared/parts";
 import { usePersonPhoto } from "../shared/photo";
@@ -130,8 +132,6 @@ export function AccountPage() {
 
   const save = async () => {
     if (saving) return;
-    // Nothing to save (a new photo saves on its own): OK just closes, as it says.
-    if (!changed) return leavePage();
     if (problem) return setError(t(`mobile.me.account.${problem}`));
     setSaving(true);
     setError(null);
@@ -159,8 +159,8 @@ export function AccountPage() {
     <Page
       title={t("mobile.me.account.title")}
       action={{
-        label: t("mobile.me.account.save"),
-        disabled: saving,
+        label: t("common.save"),
+        disabled: saving || !changed,
         onPress: () => void save(),
       }}
       locked={saving}
@@ -306,6 +306,13 @@ function SignInRows() {
   const unlink = useUnlinkSignIn();
   const link = useLinkGitHubHere("account");
   const providers = (list.data?.providers ?? []).filter((p) => p.linked || p.link === "app");
+  if (list.isError && !list.data)
+    return (
+      <>
+        <GroupedHeader>{t("signIns.title")}</GroupedHeader>
+        <LoadFailed error={list.error} onRetry={() => void list.refetch()} />
+      </>
+    );
   if (providers.length === 0) return null;
   return (
     <>
@@ -331,7 +338,6 @@ function SignInRows() {
                   ? confirmAction({
                       title: t("signIns.unlinkName", { provider }),
                       action: t("signIns.unlink"),
-                      cancel: t("common.cancel"),
                       onConfirm: drop,
                     })
                   : link.run()

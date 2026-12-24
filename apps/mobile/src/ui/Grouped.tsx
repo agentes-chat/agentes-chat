@@ -7,6 +7,7 @@ import {
   isValidElement,
   type ReactElement,
   type ReactNode,
+  type Ref,
   useContext,
   useLayoutEffect,
   useRef,
@@ -17,6 +18,7 @@ import {
   Platform,
   StyleSheet,
   TextInput,
+  type TextInputInstance,
   type TextInputProps,
   type TextLayoutEvent,
   View,
@@ -29,7 +31,7 @@ import { Icon, type IconName } from "./Icon";
 import { IconTile, ROW_TILE } from "./IconTile";
 import { InfoHint, useInfoHint } from "./InfoHint";
 import { InlineIcon } from "./InlineIcon";
-import { alignToLabel, buttonUnder, valueUnder } from "./list-row";
+import { alignToLabel, buttonUnder, fieldWordFits, valueUnder } from "./list-row";
 import { MarkIcon } from "./MarkIcon";
 import { MEDIA_ROW } from "./media-row";
 import { Pressable } from "./Pressable";
@@ -475,7 +477,7 @@ interface RowProps {
    * which still names the row for VoiceOver.
    */
   labelParts?: readonly { text: string; mark?: boolean }[];
-  /** Lines the label may take (default 1): a setting's long name beside its switch. 0: as many as it needs. */
+  /** Lines the label may take: 2, as a long language needs. 0: as many as it needs, as every label beside a switch. */
   labelLines?: number;
   /** A small line under the label: one sentence about the row, when it has no ⓘ. */
   sub?: string;
@@ -519,9 +521,9 @@ interface RowProps {
   /** Drawn just before the value (a picked agent's face, a format's glyph). */
   valueLeading?: ReactNode;
   /**
-   * The value is read whole (the account an agent thinks with, how much it asks), never cut at half the row: under
-   * the label with its picture (`valueLeading`), always on Android, and on iOS where it would wrap at the row's end,
-   * as the system's value cell does.
+   * The value is a name to read whole (the account an agent thinks with), in as many lines as it needs and with its
+   * picture (`valueLeading`). Any value in words goes under the label on iOS where the two don't fit on one line, as in
+   * the system's value cell (always there on Android), but takes two lines at most.
    */
   wholeValue?: boolean;
   /**
@@ -641,7 +643,7 @@ function HintedRow({ hint, ...props }: RowProps & { hint: { name: string; text: 
 function Row({
   label,
   labelParts,
-  labelLines: requestedLabelLines,
+  labelLines: requestedLabelLines = 2,
   sub,
   subIcon,
   subLines: requestedSubLines,
@@ -698,7 +700,8 @@ function Row({
   const summaryLines = wholeValue ? 0 : layout.summaryLines;
   const valueMeasured = [width, fontScale, label, value].join("\n");
   const [valueWrapped, setValueWrapped] = useState<string | null>(null);
-  const stacked = layout.stacked || (wholeValue && valueWrapped === valueMeasured);
+  const dropsUnder = wholeValue || (!valueLeading && !valueNote && !figure);
+  const stacked = layout.stacked || (dropsUnder && valueWrapped === valueMeasured);
   // iOS: the row keeps the "…"'s room in its line and the menu is drawn over that room from outside the row's press,
   // where Android's "…" (an icon button of ours, which takes its own touch) stands in the line itself.
   const menuOver = !ANDROID && Boolean(actions?.items.length);
@@ -794,11 +797,15 @@ function Row({
   const measured = [width, fontScale, label, sub, action?.label].join("\n");
   const [squeezed, setSqueezed] = useState<string | null>(null);
   const actionUnder = action !== undefined && squeezed === measured;
+  const lineCounts = useRef({ label: 1, summary: 1, sub: 1 });
   const linesOf = (part: "label" | "summary" | "sub") => (e: TextLayoutEvent) => {
     const n = Math.max(1, e.nativeEvent.lines.length);
     setLaid((was) => (was[part] === n ? was : { ...was, [part]: n }));
     // A media row's small line has the row's width already: only its label stands beside the button.
-    if (action && !(flat && part === "sub")) setSqueezed((was) => buttonUnder(was, measured, n));
+    lineCounts.current[part] = flat && part === "sub" ? 1 : n;
+    if (part === "label" && value && dropsUnder && !stacked)
+      setValueWrapped((was) => valueUnder(was, valueMeasured, n));
+    if (action) setSqueezed((was) => buttonUnder(was, measured, lineCounts.current));
   };
   // Where a wrapped label's last line ends, for the ⓘ after it (`labelAfter`): beside the first line it stood far from
   // the words that end the label, as if it were the switch's.
@@ -1063,7 +1070,7 @@ function Row({
       />
     </View>
   ) : null;
-  const endLines = wholeValue
+  const endLines = dropsUnder
     ? {
         numberOfLines: 0,
         onTextLayout: (e: TextLayoutEvent) => {
@@ -1368,7 +1375,7 @@ interface GroupedFieldProps {
  */
 export function GroupedField({ label, hint, children, onPress, stacked = false }: GroupedFieldProps) {
   const layout = listTextLayout(ANDROID ? "android" : "ios", useFontScale());
-  if (stacked || layout.stacked)
+  if (stacked || layout.stacked || !fieldWordFits(label))
     return (
       <StackedField label={label} {...(hint ? { hint } : {})} {...(onPress ? { onPress } : {})}>
         {children}
@@ -1565,6 +1572,8 @@ const styles = StyleSheet.create({
     minHeight: GROUPED_ROW.minHeight,
     paddingHorizontal: GROUPED_ROW.padX,
   },
+  headed: { flex: 1, minWidth: 0, alignSelf: "stretch", paddingVertical: 8 },
+  // `fieldWordFits` counts on this width.
   key: { width: 96 },
   keyLine: { flexDirection: "row", alignItems: "flex-start", gap: 4 },
   // A stacked field: its label's line, the value 4 under it, the row's own 10 above and below.
@@ -1639,19 +1648,44 @@ const m3 = StyleSheet.create({
 export function GroupedTextField({
   label,
   stacked,
+  hint,
+  headed = false,
+  end,
+  ref,
   style,
   ...props
-}: TextInputProps & { label: string; stacked?: boolean }) {
+}: Omit<TextInputProps, "ref"> & {
+  label: string;
+  stacked?: boolean;
+  /** An ⓘ beside the label. */
+  hint?: { name: string; text: string };
+  /** The group's header already names the field: the words take the whole row and `label` is only spoken. */
+  headed?: boolean;
+  /** At the row's end, with `headed` (a Paste button). */
+  end?: ReactNode;
+  ref?: Ref<TextInputInstance | null>;
+}) {
   const { colors } = useTheme();
   const text = useFieldText("callout");
+  const input = (
+    <TextInput
+      ref={ref}
+      accessibilityLabel={label}
+      placeholderTextColor={colors.faint}
+      {...props}
+      style={[text, { color: colors.ink }, headed && styles.headed, style]}
+    />
+  );
+  if (headed)
+    return (
+      <View style={styles.field}>
+        {input}
+        {end}
+      </View>
+    );
   return (
-    <GroupedField label={label} stacked={stacked ?? !!props.multiline}>
-      <TextInput
-        accessibilityLabel={label}
-        placeholderTextColor={colors.faint}
-        {...props}
-        style={[text, { color: colors.ink }, style]}
-      />
+    <GroupedField label={label} stacked={stacked ?? !!props.multiline} {...(hint ? { hint } : {})}>
+      {input}
     </GroupedField>
   );
 }

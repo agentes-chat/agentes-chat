@@ -2,6 +2,7 @@ import type { FirstAgents, FirstAgentsInput } from "@agenteschat/client";
 import { useApps, useFirstAgents, useMe, usePasteFirstAgents } from "@agenteschat/client";
 import type { AppClient, GuideStep } from "@agenteschat/client/lib/app-clients";
 import { aiAppAsk, appMark } from "@agenteschat/client/lib/apps";
+import { errorText } from "@agenteschat/client/lib/errors";
 import {
   APPS_POLL_MS,
   ASK_CLIENTS,
@@ -47,7 +48,7 @@ import { useSheet } from "../shared/SheetHost";
  */
 
 /** The AIs the list names, the most used first; the rest are "Outra IA". */
-const NAMED_AIS = ["chatgpt", "gemini", "claude", "grok"] as const;
+const NAMED_AIS = ["claude", "chatgpt", "gemini", "grok"] as const;
 /** The apps the list names (the import's cards, with the import's own names); the rest are "Outro app". */
 export const NAMED_APPS = [
   { card: "openclaw", name: "OpenClaw" },
@@ -261,7 +262,13 @@ export function AskAiView({
   /** Opens the AI's own app, where it has one. */
   onOpen: (() => void) | null;
   onTogglePaste: (() => void) | null;
-  answer: { text: string; onText: (v: string) => void; bad: boolean; reading: boolean; onRead: () => void } | null;
+  answer: {
+    text: string;
+    onText: (v: string) => void;
+    error: string | null;
+    reading: boolean;
+    onRead: () => void;
+  } | null;
 }) {
   const { t } = useTranslation();
   const { colors: c } = useTheme();
@@ -350,7 +357,6 @@ export function AskAiView({
         <GroupedRow
           leading={number(byPaste ? 1 : 2)}
           label={t(byPaste ? "onboarding.ask.pasteJson" : "onboarding.ask.paste", { app })}
-          labelLines={2}
           below={
             <View style={styles.guide}>
               <View
@@ -381,7 +387,6 @@ export function AskAiView({
           <GroupedRow
             leading={number(2)}
             label={t("onboarding.ask.answer", { app })}
-            labelLines={2}
             below={
               <View style={styles.guide}>
                 <AuthField
@@ -394,9 +399,9 @@ export function AskAiView({
                   autoCorrect={false}
                   spellCheck={false}
                 />
-                {answer.bad ? (
+                {answer.error ? (
                   <Text variant="footnote" tone="danger" accessibilityLiveRegion="polite">
-                    {t("onboarding.ask.notJson")}
+                    {answer.error}
                   </Text>
                 ) : null}
                 <View style={styles.guideActs}>
@@ -462,7 +467,7 @@ export function AskAi({
   client: AppClient;
   onProposal: (proposal: FirstAgents, client: AppClient) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const apps = useApps(orgId, false, APPS_POLL_MS);
   const standing = useMe().data?.organizations.find((o) => o.id === orgId)?.standing;
   const mcp = aiAppAsk(t, apps.data, standing);
@@ -540,8 +545,9 @@ export function AskAi({
               onText: (v) => {
                 setText(v);
                 setBad(false);
+                paste.reset();
               },
-              bad,
+              error: bad ? t("onboarding.ask.notJson") : paste.error ? errorText(t, paste.error, i18n.language) : null,
               reading: paste.isPending,
               onRead: read,
             }

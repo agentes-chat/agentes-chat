@@ -16,14 +16,14 @@ import {
   Pressable,
   RowPressable,
   SkeletonList,
+  slopOf,
   Text,
   TOUCH,
-  useToast,
   weights,
 } from "@/ui";
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
-import { useColors, useDirectory, useWhen } from "../shared/hooks";
+import { useColors, useDirectory, useErrorToast, useWhen } from "../shared/hooks";
 import { previewOf } from "../shared/logic";
 import { SheetTitle } from "../shared/PromptForm";
 import { Tile } from "../shared/parts";
@@ -55,7 +55,7 @@ export function PinnedLines({
         onPress={onOpen}
         accessibilityRole="button"
         accessibilityLabel={t("mobile.pins.title")}
-        hitSlop={{ top: 8, bottom: 4 }}
+        hitSlop={slopOf(24)}
         style={({ pressed }) => [styles.peekHead, pressed && styles.pressed]}
       >
         <Text variant="subhead" tone="ink" style={styles.bold}>
@@ -99,7 +99,7 @@ export function PinsSheet({
   const { orgId, org } = useOrg();
   // As on the web: unpinning needs "post" (the server answers 403 otherwise).
   const mayUnpin = can(org, "post");
-  const toast = useToast();
+  const failed = useErrorToast();
   const dir = useDirectory();
   const when = useWhen();
   const qc = useQueryClient();
@@ -109,15 +109,10 @@ export function PinsSheet({
   const list = useMemo(() => pinsIn(orderPins(pins.data ?? []), threadId), [pins.data, threadId]);
   const unpin = (p: MessagePin) => {
     cachePinned(qc, orgId, channelId, p.messageId, false);
-    pin.mutate(
-      { channelId, messageId: p.messageId, pinned: false },
-      {
-        onError: () => {
-          cachePinned(qc, orgId, channelId, p.messageId, true);
-          toast({ title: t("mobile.app.failed"), icon: "x" });
-        },
-      },
-    );
+    void pin.mutateAsync({ channelId, messageId: p.messageId, pinned: false }).catch((err) => {
+      cachePinned(qc, orgId, channelId, p.messageId, true);
+      failed(err);
+    });
   };
   return (
     <>
@@ -126,7 +121,7 @@ export function PinsSheet({
         <SkeletonList rows={3} />
       ) : pins.isError ? (
         // What happened, and the way to ask again from the sheet itself.
-        <LoadFailed onRetry={() => void pins.refetch()} />
+        <LoadFailed error={pins.error} onRetry={() => void pins.refetch()} />
       ) : list.length === 0 ? (
         <EmptyState size="inline" title={t("mobile.pins.empty")} />
       ) : (

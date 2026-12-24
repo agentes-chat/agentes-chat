@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { type ApiClient, ApiError } from "@agenteschat/client";
 import type { ReactNode } from "react";
-import { press, show, until, words } from "../render";
+import { ADA_ID, GENERAL_ID, press, show, until, words } from "../render";
 
 const { ActivityScreen } = await import("../../src/features/activity/ActivityScreen");
 const { ConversationListScreen } = await import("../../src/features/chats/ConversationListScreen");
@@ -14,6 +14,9 @@ const { WidgetScreen } = await import("../../src/features/dashboards/WidgetScree
 const { WidgetEditScreen } = await import("../../src/features/dashboards/WidgetEditScreen");
 const { DriveScreen } = await import("../../src/features/drive/DriveScreen");
 const { IssuesScreen } = await import("../../src/features/issues/IssuesScreen");
+const { openTaskPick } = await import("../../src/features/issues/pick");
+const { TaskPickScreen } = await import("../../src/features/issues/TaskPickScreen");
+const { VoicePickScreen } = await import("../../src/features/calls/VoiceSection");
 const { MemoryScreen } = await import("../../src/features/memory/MemoryScreen");
 const { RoutinesScreen } = await import("../../src/features/routines/RoutinesScreen");
 const { SearchResults } = await import("../../src/features/search/SearchResults");
@@ -26,8 +29,32 @@ const { VaultItemScreen } = await import("../../src/features/vault/VaultItemScre
 const { VaultScreen } = await import("../../src/features/vault/VaultScreen");
 const { WikiScreen } = await import("../../src/features/wiki/WikiScreen");
 
+const { AndroidSetupScreen } = await import("../../src/features/devices/AndroidSetupScreen");
+const { ProxyScreen } = await import("../../src/features/devices/ProxySection");
+const { ConnectorsScreen } = await import("../../src/features/connectors/ConnectorsScreen");
+const { AppStoreScreen } = await import("../../src/features/connectors/AppStoreScreen");
+const { IssueDescriptionScreen } = await import("../../src/features/issues/IssueDescriptionScreen");
+const { ChatScreen } = await import("../../src/features/chat/ChatScreen");
+const { ConversationSwitcher } = await import("../../src/features/chat/ConversationSwitcher");
+const { FolderScreen } = await import("../../src/features/coding/FolderScreen");
+const { PeopleScreen } = await import("../../src/features/coding/PeopleScreen");
+
+function ProjectsPicked() {
+  openTaskPick({ what: "project", value: null, apply: () => {} });
+  return <TaskPickScreen />;
+}
+
 /** Each screen, and what it reads that didn't answer. */
 const SCREENS: [string, ReactNode, string][] = [
+  ["a conversation", <ChatScreen key="" channelId={GENERAL_ID} />, "chat.messages"],
+  ["what is connected", <ConnectorsScreen key="" />, "connectors.list"],
+  ["the app store", <AppStoreScreen key="" />, "connectors.list"],
+  ["the agents' proxy", <ProxyScreen key="" machineId={null} />, "agentProxies.list"],
+  ["connecting this phone", <AndroidSetupScreen key="" />, "devices.list"],
+  ["a task's description", <IssueDescriptionScreen key="" number={1} />, "issues.get"],
+  ["changing conversation", <ConversationSwitcher key="" channelId="c1" onPick={() => {}} />, "chat.channels"],
+  ["a coding session's folder", <FolderScreen key="" sessionId="s1" dir="src" />, "code.get"],
+  ["who is in a coding session", <PeopleScreen key="" sessionId="s1" />, "code.get"],
   ["Inbox", <ActivityScreen key="" />, "notifications.list"],
   ["the conversations", <ConversationListScreen key="" />, "chat.channels"],
   ["the threads", <ThreadsScreen key="" />, "threads.list"],
@@ -37,6 +64,8 @@ const SCREENS: [string, ReactNode, string][] = [
   ["routines", <RoutinesScreen key="" />, "routines.list"],
   ["Drive", <DriveScreen key="" />, "artifacts.page"],
   ["the wiki", <WikiScreen key="" />, "wiki.tree"],
+  ["the projects of a task", <ProjectsPicked key="" />, "issues.projects"],
+  ["the voices of an agent", <VoicePickScreen key="" agentId={ADA_ID} />, "calls.voices"],
   ["the memory", <MemoryScreen key="" />, "memory.listAll"],
   ["a board", <BoardScreen key="" id="b1" />, "dashboards.get"],
   ["a board's name", <BoardEditScreen key="" id="b1" />, "dashboards.get"],
@@ -64,7 +93,9 @@ test.each(SCREENS)(
       asked++;
       throw new ApiError(500, "internal", "Down");
     };
-    await show(ui, { server: (api) => Object.assign(api, { [area]: { ...api[area], [method]: down } }) });
+    // `addAgent`: the phone's own calls, not the web's fake.
+    const own = area === "calls" ? { addAgent: down } : {};
+    await show(ui, { server: (api) => Object.assign(api, { [area]: { ...api[area], ...own, [method]: down } }) });
     expect(words()).toContain("Couldn't load this");
     const before = asked;
     await press("Try again");

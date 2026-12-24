@@ -1,4 +1,4 @@
-import { usePinMessage, useResolveComment, useToggleReaction } from "@agenteschat/client";
+import { usePinMessage, useResolveComment } from "@agenteschat/client";
 import {
   BlendMode,
   Canvas,
@@ -62,6 +62,7 @@ import { ANDROID_MENU_CORNER } from "@/ui/rhythm";
 import { useSaveAll } from "../../files/actions";
 import { useOrgId } from "../../shared/hooks";
 import { QUICK_REACTIONS } from "../logic";
+import { useReact } from "../row-reactions";
 import { type MessageAction, messageActionsOf, reactionToggleOf } from "../sheets";
 import { PILL_EMOJI_X } from "./flight";
 import {
@@ -246,7 +247,7 @@ export function HoldView({ held }: { held: Held }) {
   const qc = useQueryClient();
   const orgId = useOrgId();
   const m = held.context.message;
-  const toggle = useToggleReaction(orgId, m.id).mutate;
+  const toggle = useReact(m.id);
   // Asked of the promise: the menu is gone before either is answered.
   const pin = usePinMessage(orgId).mutateAsync;
   const resolve = useResolveComment(orgId).mutateAsync;
