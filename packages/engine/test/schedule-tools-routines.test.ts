@@ -516,6 +516,49 @@ describe("schedule tools: routines", () => {
     expect(listed.content).toContain("Olhe o Sentry.");
   });
 
+  test("list_routines with an id shows another agent's routine in full, and one the person can't reach as missing", async () => {
+    f = await setup();
+    const call = await tools(f, await runContext(f));
+    const iris = await createAgent(
+      f.db,
+      f.owner.id,
+      f.org.id,
+      { name: "Iris", handle: "iris", role: "Ops" },
+      { model: "claude-sonnet-5-5" },
+    );
+    const prompt = `Confira o painel. ${"Veja cada número com calma. ".repeat(20)}Fim.`;
+    const id = idOf(await call("create_routine", { agent: "@iris", prompt, schedule: "toda segunda às 9h" }));
+    const shown = await call("list_routines", { id });
+    expect(shown.isError).toBeFalsy();
+    expect(shown.content).toContain("@iris");
+    expect(shown.content).toContain(prompt.trim());
+
+    // Someone who can't talk to @iris hears the same as for an id that doesn't exist.
+    await f.db.update(schema.agents).set({ audienceMode: "owner" }).where(eq(schema.agents.id, iris.id));
+    const bia = await addMember(f.db, f.org.id, "member", "Bia");
+    const asBia = await tools(f, await runContext(f, "person", bia.id));
+    const missing = crypto.randomUUID();
+    const hidden = await asBia("list_routines", { id });
+    expect(hidden.isError).toBe(true);
+    expect(hidden.content).toContain('agent "all"');
+    expect(hidden.content.replace(id, missing)).toBe((await asBia("list_routines", { id: missing })).content);
+  });
+
+  test("instructions that tell a routine to end itself are flagged as it is made", async () => {
+    f = await setup();
+    const call = await tools(f, await runContext(f));
+    const out = await call("create_routine", {
+      prompt: "Veja se o envio terminou. Quando terminar, avise e use delete_routine nesta rotina.",
+      schedule: "todo dia às 9h",
+    });
+    expect(out.content).toContain("name delete_routine, which a routine's own run never has");
+    const fixed = await call("update_routine", {
+      id: idOf(out),
+      prompt: "Veja se o envio terminou. Quando terminar, avise e peça para apagarem esta rotina.",
+    });
+    expect(fixed.content).not.toContain("never has");
+  });
+
   test("nobody behind the run (an agent's own message): nothing is scheduled", async () => {
     f = await setup();
     const call = await tools(f, await runContext(f, "agent"));
