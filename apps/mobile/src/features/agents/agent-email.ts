@@ -1,5 +1,4 @@
 import type {
-  Agent,
   AgentEmailHealth,
   AgentEmailItem,
   AgentEmailThread,
@@ -189,13 +188,6 @@ export function healthNotice(
 export const withWriters = (rules: readonly string[], typed: readonly string[]) => [...new Set([...rules, ...typed])];
 
 /**
- * The address a new agent will get, or null where the workspace has none yet. The server gives a handle it keeps for
- * itself ("postmaster") another ending.
- */
-export const newAddress = (handle: string, suffix: string | null | undefined) =>
-  handle && suffix ? `${handle}${suffix}` : null;
-
-/**
  * Where the workspace's own domain is. `making`: its records are on their way. `records`: they wait to be added.
  * `broken`: some are gone. `lost`: the email provider no longer has it, and no record brings it back. `expired`: never
  * finished. `letGo`: its records were gone for 30 days.
@@ -245,7 +237,3 @@ export const recordsText = (t: TFunction, records: readonly EmailDomainRecord[])
       ].join("\n"),
     )
     .join("\n\n");
-
-/** The first letters a domain's example uses: an agent of theirs, else a made-up one. */
-export const exampleAgent = (agents: readonly Pick<Agent, "name" | "handle">[]) =>
-  agents[0] ?? { name: "Ada", handle: "ada" };

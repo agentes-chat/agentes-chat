@@ -107,7 +107,6 @@ import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { BottomBar, FocusLive, goBack, PushedHeader, successHaptic, tapHaptic } from "../shared/parts";
 import { TextArea } from "../shared/TextArea";
-import { newAddress } from "./agent-email";
 import { markArrived } from "./arrival";
 import { type FullLook, fullLook } from "./edit";
 import { ImportPicker, ImportPreview } from "./ImportAgents";
@@ -1034,7 +1033,8 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
   );
   // Its own email address (ADR 0333), where the workspace gives agents one.
   const hasEmail = d.email ?? mail?.newAgents ?? false;
-  const address = hasEmail ? newAddress(handle, mail?.suffix) : null;
+  // The server gives a handle it keeps for itself ("postmaster") another ending.
+  const address = hasEmail && handle && mail?.suffix ? `${handle}${mail.suffix}` : null;
   const emailField = mail ? (
     <>
       <View style={styles.gap} />

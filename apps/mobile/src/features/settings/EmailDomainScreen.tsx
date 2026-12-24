@@ -32,7 +32,6 @@ import {
   domainLine,
   domainStage,
   domainWasReady,
-  exampleAgent,
   missingRecords,
   recordsText,
 } from "../agents/agent-email";
@@ -223,7 +222,7 @@ function AddDomain({ add }: { add: ReturnType<typeof useEmailDomainMutations>["a
   const dir = useDirectory();
   const [typed, setTyped] = useState("");
   const name = typed.trim().toLowerCase();
-  const example = exampleAgent(dir.agents);
+  const example = dir.agents[0] ?? { name: "Ada", handle: "ada" };
   const suggestion =
     add.error instanceof ApiError && typeof add.error.params?.suggestion === "string"
       ? add.error.params.suggestion

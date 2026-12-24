@@ -1,6 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import type { AgentEmailItem, AgentEmailThread, ApiClient, NotificationKind } from "@agenteschat/client";
+import {
+  type AgentEmailItem,
+  type AgentEmailPage,
+  type AgentEmailThread,
+  type ApiClient,
+  ApiError,
+  type NotificationKind,
+} from "@agenteschat/client";
 import i18next from "i18next";
+import { useState } from "react";
 import { fakeAgentEmailOf } from "../../../web/test/fake-api";
 import { EMAIL_HEALTH } from "../../../web/test/fakes/agent-email";
 import { emailDomainRefusals } from "../../../web/test/fakes/email-domain";
@@ -50,6 +58,11 @@ const withMail =
     mail.on(undefined, ownDomain);
     more(mail);
   };
+/** An answer that never comes. */
+const never = () => new Promise<never>(() => {});
+/** The words with the breaks a long address may take left out. */
+const whole = () => words().replaceAll("\u200b", "");
+const GONE = "This isn't here anymore";
 const adaOf = (mail: Mail) => mail.settings.get(ADA_ID) as NonNullable<ReturnType<Mail["settings"]["get"]>>;
 
 const thread = (over: Partial<AgentEmailThread> = {}): AgentEmailThread => ({
@@ -154,9 +167,9 @@ describe("a server with no email for agents, or an older one", () => {
     await show(<AgentProfileScreen id={ADA_ID} />);
     expect(pressable(/^Email/)).toBeNull();
     await show(<AgentEmailScreen id={ADA_ID} />);
-    expect(words()).toContain("This isn't here anymore");
+    expect(words()).toContain(GONE);
     await show(<EmailSettingsScreen />);
-    expect(words()).toContain("This isn't here anymore");
+    expect(words()).toContain(GONE);
   });
 });
 
@@ -238,6 +251,80 @@ describe("its email", () => {
     expect(pressable("Try again")).not.toBeNull();
   });
 
+  test("an address on its way or refused leaves the email there was, and says so over it", async () => {
+    const withOne = (state: "creating" | "failed") =>
+      open((mail) => {
+        Object.assign(adaOf(mail), { state });
+        mail.threads.set(ADA_ID, [thread()]);
+      });
+    await withOne("creating");
+    expect(words()).toContain("Setting up Ada's address");
+    expect(words()).toContain("Quote for 40 desk chairs");
+    expect(pressable("Try again")).toBeNull();
+    const { state } = await withOne("failed");
+    expect(words()).toContain("Quote for 40 desk chairs");
+    await press("Try again");
+    expect(asked(state, "agentEmail.update").at(-1)?.[2]).toEqual({ enabled: true });
+  });
+
+  test("nothing to filter or search shows while the first page loads", async () => {
+    await open((mail) => {
+      mail.client.list = never;
+    });
+    expect(whole()).toContain(ADDRESS);
+    expect(pressable("All")).toBeNull();
+  });
+
+  test("what stands over the list stays while the next filter loads", async () => {
+    await open((mail) => {
+      mail.notice = "plan";
+      mail.threads.set(ADA_ID, [thread(), thread({ id: "th-2", state: "waiting" })]);
+      const list = mail.client.list;
+      mail.client.list = (orgId, agentId, query) =>
+        query?.filter === "waiting" ? never() : list(orgId, agentId, query);
+    });
+    await press(/^Waiting for you/);
+    expect(words()).toContain("Ada can't answer people outside the team");
+    expect(pressable(/^Waiting for you.*1/)).not.toBeNull();
+    expect(words()).toContain("Quote for 40 desk chairs");
+  });
+
+  test("an empty filter says nothing of the next one while that loads", async () => {
+    let holds = false;
+    await open((mail) => {
+      mail.threads.set(ADA_ID, [thread()]);
+      const list = mail.client.list;
+      mail.client.list = (orgId, agentId, query) => (holds ? never() : list(orgId, agentId, query));
+    });
+    await press(/^Held back/);
+    holds = true;
+    await press(/^Waiting for you/);
+    expect(words()).not.toContain("Nothing is waiting for you");
+    expect(pressable("All")).not.toBeNull();
+  });
+
+  test("the AI plan matters only while its email is on, and only who changes its AI gets the way there", async () => {
+    await open((mail) => {
+      mail.notice = "plan";
+      mail.threads.set(ADA_ID, [thread()]);
+      Object.assign(adaOf(mail), { enabled: false, state: "off" });
+    });
+    expect(words()).toContain("Ada's email is off");
+    expect(words()).not.toContain("Ada can't answer people outside the team");
+    const state = seedState();
+    meWithRole(state, []);
+    const ada = state.agents.find((a) => a.id === ADA_ID);
+    if (ada) Object.assign(ada, { ownerUserId: null, canManage: false, canEdit: true });
+    await open(
+      (mail) => {
+        mail.notice = "plan";
+      },
+      { state },
+    );
+    expect(words()).toContain("Ada can't answer people outside the team");
+    expect(pressable("Change the AI plan")).toBeNull();
+  });
+
   test("what stops it from answering, with the line where sending pauses", async () => {
     await open((mail) => {
       mail.notice = "plan";
@@ -267,7 +354,7 @@ describe("its email", () => {
       mail.threads.set(ADA_ID, [thread({ name: null, address: from, state: "not_answered", reason: "not_allowed" })]);
       adaOf(mail).writers = "list";
     });
-    expect(words()).toContain(long);
+    expect(whole()).toContain(long);
     expect(words()).toContain(from);
     expect(words()).toContain("Not on Ada's list");
   });
@@ -276,7 +363,7 @@ describe("its email", () => {
     const state = seedState();
     meWithRole(state, []);
     await open(undefined, { state });
-    expect(words()).toContain("This isn't here anymore");
+    expect(words()).toContain(GONE);
     expect(asked(state, "agentEmail.list")).toEqual([]);
   });
 });
@@ -332,11 +419,82 @@ describe("a conversation", () => {
     expect(words()).toContain("Something went wrong while Ada was answering.");
   });
 
+  test("one older than the newest page still says it waits, and one found by search that its answer failed", async () => {
+    const past =
+      (row: AgentEmailThread, kept: (query: { filter?: string; q?: string }) => boolean) =>
+      (mail: Mail): void => {
+        mail.conversations.set("th-1", { id: "th-1", subject: "Quote", items: [item()] });
+        const page = (threads: AgentEmailThread[]): AgentEmailPage => ({
+          threads,
+          counts: { waiting: 1, held: 0 },
+          nextCursor: null,
+          notice: null,
+        });
+        mail.client.list = async (_org, _agent, query = {}) =>
+          page(kept(query) ? [row] : query.filter === "waiting" ? [] : [thread({ id: "th-9" })]);
+      };
+    await show(<AgentEmailThreadScreen id={ADA_ID} thread="th-1" />, {
+      server: withMail(past(thread({ state: "waiting" }), (query) => query.filter === "waiting")),
+    });
+    expect(words()).toContain("Ada needs your answer to go on.");
+
+    function FromTheList() {
+      const [opened, setOpened] = useState(false);
+      return opened ? (
+        <AgentEmailThreadScreen id={ADA_ID} thread="th-1" />
+      ) : (
+        <>
+          <AgentEmailScreen id={ADA_ID} />
+          <button type="button" onClick={() => setOpened(true)}>
+            Open it
+          </button>
+        </>
+      );
+    }
+    await show(<FromTheList />, {
+      server: withMail(past(thread({ state: "not_answered", reason: "run_failed" }), (query) => query.q === "quote")),
+    });
+    await type("Search email", "quote");
+    await until(() => expect(words()).toContain("Not answered"));
+    await press("Open it");
+    expect(words()).toContain("Something went wrong while Ada was answering.");
+  });
+
+  test("one erased is gone, with nothing to try again; one that didn't load has that", async () => {
+    await show(<AgentEmailThreadScreen id={ADA_ID} thread="th-old" />, { server: withMail() });
+    expect(words()).toContain(GONE);
+    expect(pressable("Try again")).toBeNull();
+    await show(<AgentEmailThreadScreen id={ADA_ID} thread="th-1" />, {
+      server: withMail((mail) => {
+        mail.client.thread = async () => {
+          throw new ApiError(500, "internal", "Something broke");
+        };
+      }),
+    });
+    expect(words()).not.toContain(GONE);
+    expect(pressable("Try again")).not.toBeNull();
+  });
+
   test("one held gives why, never its words", async () => {
     await open([item({ state: "held", reason: "injection", text: null })]);
     expect(words()).toContain("Tries to give the agent orders");
     expect(words()).toContain("Ada never reads it.");
   });
+});
+
+test("while the agents load, none of its screens says it is gone", async () => {
+  const server = (api: ApiClient) => {
+    withMail()(api);
+    api.agents.list = never;
+  };
+  for (const screen of [
+    <AgentEmailScreen key="list" id={ADA_ID} />,
+    <AgentEmailThreadScreen key="thread" id={ADA_ID} thread="th-1" />,
+    <AgentEmailSettingsScreen key="settings" id={ADA_ID} />,
+  ]) {
+    await show(screen, { server });
+    expect(words()).not.toContain(GONE);
+  }
 });
 
 describe("its settings", () => {
@@ -359,6 +517,14 @@ describe("its settings", () => {
     await press("Add an address");
     expect(saved()).toEqual({ writerRules: ["lin@example.com", "@example.org"] });
     expect(words()).toContain("@example.org");
+  });
+
+  test("an address that isn't ready says so in its place", async () => {
+    await open((mail) => Object.assign(adaOf(mail), { state: "creating" }));
+    expect(words()).toContain("This takes about a minute.");
+    expect(words()).not.toContain(ADDRESS);
+    await open((mail) => Object.assign(adaOf(mail), { state: "failed" }));
+    expect(words()).toContain("We keep trying.");
   });
 
   test("off, only the switch is left", async () => {
@@ -418,6 +584,43 @@ describe("the workspace's email", () => {
     await show(<EmailSettingsScreen />, { state: admin, server: withMail() });
     expect(words()).toContain("New agents get an address");
   });
+});
+
+test("the workspace's own domain is never taken for none: it loads, or fails with a way out", async () => {
+  const open = (get: NonNullable<ApiClient["emailDomain"]>["get"]) =>
+    show(<EmailSettingsScreen />, {
+      server: withMail((mail) => {
+        mail.domain.client.get = get;
+      }, true),
+    });
+  await open(never);
+  expect(words()).toContain("New agents get an address");
+  expect(words()).not.toContain("Works right away");
+  let fails = true;
+  await open(async () => {
+    if (fails) throw new ApiError(500, "internal", "Something broke");
+    return null;
+  });
+  expect(words()).not.toContain("Works right away");
+  fails = false;
+  await press("Try again");
+  expect(words()).toContain("Works right away");
+});
+
+test("the workspace's agents stand in the order they have everywhere", async () => {
+  const { state } = await show(<EmailSettingsScreen />, {
+    server: withMail((mail) => {
+      const workspace = mail.client.workspace;
+      mail.client.workspace = async (orgId) => {
+        const email = await workspace(orgId);
+        return { ...email, agents: email.agents.toReversed() };
+      };
+    }),
+  });
+  const rows = words().slice(words().indexOf("All agents"));
+  const at = state.agents.filter((a) => rows.includes(`${a.handle}@`)).map((a) => rows.indexOf(`${a.handle}@`));
+  expect(at.length).toBeGreaterThan(1);
+  expect(at).toEqual(at.toSorted((a, b) => a - b));
 });
 
 describe("the workspace's own domain", () => {

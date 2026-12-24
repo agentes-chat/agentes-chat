@@ -44,7 +44,8 @@ export function AgentEmailSettingsScreen({ id }: { id: string }) {
   const { t } = useTranslation();
   const { orgId, org } = useOrg();
   const failed = useFailed();
-  const agent = useDirectory().agentById.get(id);
+  const dir = useDirectory();
+  const agent = dir.agentById.get(id);
   const reads = Boolean(agent?.email) && editsAgent(agent);
   const settings = useAgentEmailSettings(orgId, id, reads);
   const { update } = useAgentEmailMutations(orgId);
@@ -53,7 +54,7 @@ export function AgentEmailSettingsScreen({ id }: { id: string }) {
   if (!agent || !reads)
     return (
       <SettingsPage title={t("mobile.agentMail.settings")}>
-        <EmptyState size="page" icon="mail" title={t("common.gone")} />
+        {dir.loading ? <SkeletonList rows={4} /> : <EmptyState size="page" icon="mail" title={t("common.gone")} />}
       </SettingsPage>
     );
   const facts = { name: agent.name, org: org?.name ?? "" };
@@ -89,7 +90,11 @@ export function AgentEmailSettingsScreen({ id }: { id: string }) {
               icon="mail"
               label={t("mobile.agentMail.address")}
               labelLines={2}
-              sub={shown.address ?? agent.email?.address ?? ""}
+              sub={
+                shown.enabled && (shown.state === "creating" || shown.state === "failed")
+                  ? t(`mobile.agentMail.${shown.state}.text`)
+                  : (shown.address ?? agent.email?.address ?? "")
+              }
               subLines={0}
               toggle={shown.enabled}
               onPress={() => save({ enabled: !shown.enabled })}

@@ -18,13 +18,15 @@ import {
   Chip,
   EmptyState,
   Filters,
-  IconButton,
+  GroupedList,
+  GroupedRow,
   LIST_AVATAR,
   LineIcon,
   ListRow,
   Notice,
   PersonAvatar,
   RefreshControl,
+  Refreshing,
   SCREEN_X,
   SearchField,
   SkeletonList,
@@ -36,10 +38,11 @@ import { SPACE } from "@/ui/rhythm";
 import { openAgentAi } from "../ai/AgentAiScreen";
 import { useFailed } from "../routines/hooks";
 import { LoadFailed, NoResults } from "../shared/FirstUse";
-import { useColors, useDirectory, usePullRefresh, useRefetchOnReturn, useWhen } from "../shared/hooks";
+import { useColors, useDirectory, useMeId, usePullRefresh, useRefetchOnReturn, useWhen } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
+import { changesAgentAi } from "../shared/owner";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
-import { copyText, Tile } from "../shared/parts";
+import { copyText } from "../shared/parts";
 import { openAgentEmailSettings } from "./AgentEmailSettingsScreen";
 import { openAgentEmailThread } from "./AgentEmailThreadScreen";
 import { type EmailNames, healthNotice, threadMark } from "./agent-email";
@@ -83,13 +86,15 @@ export function EmailHealthNotice({ health }: { health: AgentEmailHealth | undef
 
 /**
  * An agent's own email (ADR 0333), as the web's Email tab: its address, what stops it from answering, and its
- * conversations with the filters and the search; the address on its way, off or refused in their place. For who edits
- * the agent (the server refuses the rest). A conversation held for safety is only named: nobody opens it.
+ * conversations with the filters and the search. An address on its way, off or refused is said over them, or in their
+ * place while there are none: a new address leaves the email there was. For who edits the agent (the server refuses
+ * the rest). A conversation held for safety is only named: nobody opens it.
  */
 export function AgentEmailScreen({ id }: { id: string }) {
   const { t } = useTranslation();
   const { orgId, org } = useOrg();
   const dir = useDirectory();
+  const meId = useMeId();
   const failed = useFailed();
   const agent = dir.agentById.get(id);
   const reads = Boolean(agent?.email) && editsAgent(agent);
@@ -101,10 +106,9 @@ export function AgentEmailScreen({ id }: { id: string }) {
   const search = useSettled(q, SEARCH_AFTER_MS).trim();
   const state = settings.data?.state ?? agent?.email?.state;
   const address = settings.data?.address ?? agent?.email?.address ?? "";
-  const coming = state === "creating" || state === "failed";
-  const list = useAgentEmail(orgId, id, { filter, q: search, enabled: reads && !coming });
+  const list = useAgentEmail(orgId, id, { filter, q: search, enabled: reads });
   useRefetchOnReturn(list.refetch);
-  const pull = usePullRefresh(() => Promise.allSettled([settings.refetch(), ...(coming ? [] : [list.refetch()])]));
+  const pull = usePullRefresh(() => Promise.allSettled([settings.refetch(), list.refetch()]));
   const threads = useMemo(() => list.data?.pages.flatMap((p) => p.threads) ?? [], [list.data]);
   const first = list.data?.pages[0];
   const title = t("mobile.agentMail.title");
@@ -112,26 +116,27 @@ export function AgentEmailScreen({ id }: { id: string }) {
   if (!agent || !reads) {
     return (
       <PushedLargeTitle title={title}>
-        <EmptyState size="page" icon="mail" title={t("common.gone")} />
+        {dir.loading ? <SkeletonList rows={5} /> : <EmptyState size="page" icon="mail" title={t("common.gone")} />}
       </PushedLargeTitle>
     );
   }
 
   const names: EmailNames = { name: agent.name, org: org?.name ?? "", writers: settings.data?.writers };
   const facts = { ...names, address };
-  const turnOn = (label: string) => (
-    <Button
-      variant="primary"
-      size="sm"
-      wrap
-      label={label}
-      loading={update.isPending}
-      onPress={() => update.mutate({ agentId: id, enabled: true }, { onError: failed })}
-    />
-  );
   const plain = filter === "all" && !search;
-  const nothing = list.isSuccess && threads.length === 0;
-  const off = state === "off";
+  // The last filter's conversations stand while the next one's load: an empty one says nothing of the next.
+  const loading = list.isPending || (list.isPlaceholderData && threads.length === 0);
+  const nothing = list.isSuccess && !list.isPlaceholderData && threads.length === 0;
+  const some = threads.length > 0 || !plain || list.isPlaceholderData;
+  const standing = state === "on" ? undefined : state;
+  const turnOn =
+    standing === "off" || standing === "failed"
+      ? {
+          label: t(standing === "failed" ? "common.retry" : "mobile.agentMail.off.turnOn"),
+          loading: update.isPending,
+          onPress: () => update.mutate({ agentId: id, enabled: true }, { onError: failed }),
+        }
+      : undefined;
 
   return (
     <PushedLargeTitle
@@ -147,139 +152,122 @@ export function AgentEmailScreen({ id }: { id: string }) {
         },
       ]}
     >
-      <ListRow
-        leading={<Tile icon="mail" size={LIST_AVATAR} />}
-        title={address}
-        titleLines={0}
-        opens={false}
-        accessibilityRole="button"
-        accessibilityLabel={`${t("mobile.agentMail.copy")}, ${address}`}
-        trailing={<IconButton icon="copy" label={t("mobile.agentMail.copy")} onPress={() => copyAddress(address)} />}
-        onPress={() => copyAddress(address)}
-      />
-      {coming ? (
-        <EmptyState
-          size="panel"
-          agent={agentLook(agent)}
-          mood="deal"
-          title={t(`mobile.agentMail.${state}.title`, facts)}
-          subtitle={t(`mobile.agentMail.${state}.text`, facts)}
-          {...(state === "failed" ? { action: turnOn(t("common.retry")) } : {})}
-        />
-      ) : (
+      <View style={styles.address}>
+        <GroupedList>
+          <GroupedRow
+            icon="mail"
+            label={address}
+            labelLines={0}
+            buttons={[{ icon: "copy", label: t("mobile.agentMail.copy"), onPress: () => copyAddress(address) }]}
+          />
+        </GroupedList>
+      </View>
+      <EmailHealthNotice health={first?.health} />
+      {state !== "on" ? null : first?.notice === "plan" ? (
+        <Notice
+          icon="info"
+          style={styles.notice}
+          {...(changesAgentAi(dir.memberById, meId, agent)
+            ? { action: { label: t("mobile.agentMail.notice.changePlan"), onPress: () => openAgentAi(id) } }
+            : {})}
+        >
+          <Text variant="small" tone="ink2">
+            {t("mobile.agentMail.notice.plan", facts)}
+          </Text>
+        </Notice>
+      ) : first?.notice === "workspace_paused" ? (
+        <Notice icon="info" style={styles.notice}>
+          <Text variant="small" tone="ink2">
+            {t("mobile.agentMail.notice.workspacePaused", facts)}
+          </Text>
+        </Notice>
+      ) : null}
+      {some && standing ? (
+        <Notice icon="mail" style={styles.notice} {...(turnOn ? { action: turnOn } : {})}>
+          <Text variant="small" tone="ink2">
+            {t(`mobile.agentMail.${standing}.title`, facts)}
+          </Text>
+        </Notice>
+      ) : null}
+      {some ? (
         <>
-          <EmailHealthNotice health={first?.health} />
-          {first?.notice === "plan" ? (
-            <Notice
-              icon="info"
-              style={styles.notice}
-              action={{ label: t("mobile.agentMail.notice.changePlan"), onPress: () => openAgentAi(id) }}
-            >
-              <Text variant="small" tone="ink2">
-                {t("mobile.agentMail.notice.plan", facts)}
-              </Text>
-            </Notice>
-          ) : first?.notice === "workspace_paused" ? (
-            <Notice icon="info" style={styles.notice}>
-              <Text variant="small" tone="ink2">
-                {t("mobile.agentMail.notice.workspacePaused", facts)}
-              </Text>
-            </Notice>
-          ) : null}
-          {plain && nothing ? null : (
-            <>
-              <View style={styles.search}>
-                <SearchField
-                  value={q}
-                  onChangeText={setQ}
-                  placeholder={t("mobile.agentMail.search")}
-                  accessibilityLabel={t("mobile.agentMail.search")}
-                  returnKeyType="search"
-                />
-              </View>
-              <Filters
-                items={FILTERS.map((key) => ({
-                  key,
-                  label: t(`mobile.agentMail.filter.${key}`),
-                  ...(key !== "all" && first?.counts[key] ? { count: first.counts[key] } : {}),
-                }))}
-                value={filter}
-                onChange={(key) => setFilter(key as AgentEmailFilter)}
-              />
-            </>
-          )}
-          {off && threads.length > 0 ? (
-            <Notice
-              icon="mail"
-              style={styles.notice}
-              action={{
-                label: t("mobile.agentMail.off.turnOn"),
-                loading: update.isPending,
-                onPress: () => update.mutate({ agentId: id, enabled: true }, { onError: failed }),
-              }}
-            >
-              <Text variant="small" tone="ink2">
-                {t("mobile.agentMail.off.title", facts)}
-              </Text>
-            </Notice>
-          ) : null}
-          {list.isPending ? <SkeletonList rows={5} /> : null}
-          {list.isError && !list.data ? <LoadFailed onRetry={() => void list.refetch()} /> : null}
-          {!nothing ? null : search ? (
-            <NoResults
-              title={t("mobile.agentMail.empty.noMatch", { q: search })}
-              label={t("filters.clearSearch")}
-              onPress={() => setQ("")}
+          <View style={styles.search}>
+            <SearchField
+              value={q}
+              onChangeText={setQ}
+              placeholder={t("mobile.agentMail.search")}
+              accessibilityLabel={t("mobile.agentMail.search")}
+              returnKeyType="search"
             />
-          ) : filter === "waiting" ? (
-            <EmptyState size="panel" icon="check" title={t("mobile.agentMail.empty.waiting")} />
-          ) : filter === "held" ? (
-            <EmptyState
-              size="panel"
-              icon="shield"
-              title={t("mobile.agentMail.empty.held")}
-              subtitle={t("mobile.agentMail.empty.heldText", facts)}
-            />
-          ) : off ? (
-            <EmptyState
-              size="panel"
-              agent={agentLook(agent)}
-              mood="wave"
-              title={t("mobile.agentMail.off.title", facts)}
-              subtitle={t("mobile.agentMail.off.text", facts)}
-              action={turnOn(t("mobile.agentMail.off.turnOn"))}
-            />
-          ) : (
-            <EmptyState
-              size="panel"
-              agent={agentLook(agent)}
-              mood="deal"
-              title={t("mobile.agentMail.empty.title")}
-              {...(names.writers ? { subtitle: t(`mobile.agentMail.empty.${names.writers}`, facts) } : {})}
-            />
-          )}
-          {threads.map((thread, i) => (
-            <ThreadRow
-              key={thread.id}
-              thread={thread}
-              names={names}
-              divider={i > 0}
-              onOpen={() => openAgentEmailThread(id, thread.id)}
-            />
-          ))}
-          {list.hasNextPage ? (
-            <View style={styles.more}>
-              <Button
-                variant="secondary"
-                size="sm"
-                label={t("audit.loadMore")}
-                loading={list.isFetchingNextPage}
-                onPress={() => void list.fetchNextPage()}
-              />
-            </View>
-          ) : null}
+          </View>
+          <Filters
+            items={FILTERS.map((key) => ({
+              key,
+              label: t(`mobile.agentMail.filter.${key}`),
+              ...(key !== "all" && first?.counts[key] ? { count: first.counts[key] } : {}),
+            }))}
+            value={filter}
+            onChange={(key) => setFilter(key as AgentEmailFilter)}
+          />
         </>
-      )}
+      ) : null}
+      <Refreshing busy={list.isPlaceholderData} label={t("common.loading")}>
+        {loading ? <SkeletonList rows={5} /> : null}
+        {list.isError && !list.data ? <LoadFailed onRetry={() => void list.refetch()} /> : null}
+        {!nothing ? null : search ? (
+          <NoResults
+            title={t("mobile.agentMail.empty.noMatch", { q: search })}
+            label={t("filters.clearSearch")}
+            onPress={() => setQ("")}
+          />
+        ) : filter === "waiting" ? (
+          <EmptyState size="panel" icon="check" title={t("mobile.agentMail.empty.waiting")} />
+        ) : filter === "held" ? (
+          <EmptyState
+            size="panel"
+            icon="shield"
+            title={t("mobile.agentMail.empty.held")}
+            subtitle={t("mobile.agentMail.empty.heldText", facts)}
+          />
+        ) : standing ? (
+          <EmptyState
+            size="panel"
+            agent={agentLook(agent)}
+            mood={standing === "off" ? "wave" : "deal"}
+            title={t(`mobile.agentMail.${standing}.title`, facts)}
+            subtitle={t(`mobile.agentMail.${standing}.text`, facts)}
+            {...(turnOn ? { action: <Button variant="primary" size="sm" wrap {...turnOn} /> } : {})}
+          />
+        ) : (
+          <EmptyState
+            size="panel"
+            agent={agentLook(agent)}
+            mood="deal"
+            title={t("mobile.agentMail.empty.title")}
+            {...(names.writers ? { subtitle: t(`mobile.agentMail.empty.${names.writers}`, facts) } : {})}
+          />
+        )}
+        {threads.map((thread, i) => (
+          <ThreadRow
+            key={thread.id}
+            thread={thread}
+            names={names}
+            divider={i > 0}
+            onOpen={() => openAgentEmailThread(id, thread.id)}
+          />
+        ))}
+        {list.hasNextPage ? (
+          <View style={styles.more}>
+            <Button
+              variant="secondary"
+              size="sm"
+              label={t("audit.loadMore")}
+              loading={list.isFetchingNextPage}
+              onPress={() => void list.fetchNextPage()}
+            />
+          </View>
+        ) : null}
+      </Refreshing>
     </PushedLargeTitle>
   );
 }
@@ -331,6 +319,7 @@ function ThreadRow({
 }
 
 const styles = StyleSheet.create({
+  address: { paddingHorizontal: SCREEN_X, paddingTop: SPACE[2] },
   search: { paddingHorizontal: SCREEN_X, paddingTop: SPACE[2], paddingBottom: SPACE[1] },
   notice: { marginHorizontal: SCREEN_X, marginTop: SPACE[2] },
   strong: { fontWeight: "600" },

@@ -10,7 +10,7 @@ import { can } from "@agenteschat/client/lib/permissions";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
-import { EmptyState, GroupedHeader, GroupedList, GroupedRow, rowFace, SkeletonList } from "@/ui";
+import { EmptyState, GroupedHeader, GroupedList, GroupedRow, rowFace, SkeletonList, useRevealCount } from "@/ui";
 import { router } from "@/ui/navigation";
 import { EmailHealthNotice } from "../agents/AgentEmailScreen";
 import { domainLine, domainStage } from "../agents/agent-email";
@@ -51,6 +51,7 @@ export function EmailSettingsScreen() {
   const own = useEmailDomain(orgId, { enabled: ownDomain });
   const { updateWorkspace: update } = useAgentEmailMutations(orgId);
   useRefetchOnReturn(email.refetch);
+  const reveal = useRevealCount();
   const title = t("mobile.settings.section.email");
   if (!opens)
     return (
@@ -58,10 +59,10 @@ export function EmailSettingsScreen() {
         <EmptyState size="page" icon="mail" title={t("common.gone")} />
       </SettingsPage>
     );
-  if (!email.data)
+  if (!email.data || dir.loading)
     return (
       <SettingsPage title={title}>
-        {email.isError ? <LoadFailed onRetry={() => void email.refetch()} /> : <SkeletonList rows={4} />}
+        {!email.data && email.isError ? <LoadFailed onRetry={() => void email.refetch()} /> : <SkeletonList rows={4} />}
       </SettingsPage>
     );
   // What is being saved shows at once.
@@ -71,6 +72,7 @@ export function EmailSettingsScreen() {
       ? saving.enabled
       : a.enabled;
   const { agents } = email.data;
+  const emailOf = new Map(agents.map((a) => [a.agentId, a]));
   const newAgents = saving?.newAgents ?? email.data.newAgents;
   const all = agents.length > 0 && agents.every(isOn);
   const setAll = (enabled: boolean) => update.mutate({ agentIds: "all", enabled }, { onError: failed });
@@ -84,36 +86,44 @@ export function EmailSettingsScreen() {
       <Loaded>
         <EmailHealthNotice health={email.data.health} />
         <GroupedHeader>{t("mobile.agentMail.workspace.domain")}</GroupedHeader>
-        <GroupedList>
-          {own.data ? (
+        {!ownDomain || own.data !== undefined ? (
+          <GroupedList>
+            {own.data ? (
+              <GroupedRow
+                icon="globe"
+                label={own.data.domain}
+                labelLines={0}
+                subLines={0}
+                {...domainRow(t, own.data)}
+                chevron
+                onPress={openEmailDomain}
+              />
+            ) : null}
             <GroupedRow
-              icon="globe"
-              label={own.data.domain}
+              icon="mail"
+              label={email.data.domain}
               labelLines={0}
+              sub={
+                own.data?.inUse ? t("mobile.agentMail.workspace.oldStill") : t("mobile.agentMail.workspace.included")
+              }
               subLines={0}
-              {...domainRow(t, own.data)}
-              chevron
-              onPress={openEmailDomain}
+              {...(own.data?.inUse ? {} : { value: t("mobile.agentMail.workspace.ready"), valueTone: "ok" as const })}
             />
-          ) : null}
-          <GroupedRow
-            icon="mail"
-            label={email.data.domain}
-            labelLines={0}
-            sub={own.data?.inUse ? t("mobile.agentMail.workspace.oldStill") : t("mobile.agentMail.workspace.included")}
-            subLines={0}
-            {...(own.data?.inUse ? {} : { value: t("mobile.agentMail.workspace.ready"), valueTone: "ok" as const })}
-          />
-          {ownDomain && own.data === null ? (
-            <GroupedRow
-              icon="plus"
-              accent
-              label={t("mobile.agentMail.domain.use")}
-              labelLines={0}
-              onPress={openEmailDomain}
-            />
-          ) : null}
-        </GroupedList>
+            {ownDomain && own.data === null ? (
+              <GroupedRow
+                icon="plus"
+                accent
+                label={t("mobile.agentMail.domain.use")}
+                labelLines={0}
+                onPress={openEmailDomain}
+              />
+            ) : null}
+          </GroupedList>
+        ) : own.isError ? (
+          <LoadFailed size="inline" onRetry={() => void own.refetch()} />
+        ) : (
+          <SkeletonList rows={1} />
+        )}
         <GroupedHeader>{t("mobile.agentMail.workspace.agents")}</GroupedHeader>
         <GroupedList>
           <GroupedRow
@@ -142,7 +152,9 @@ export function EmailSettingsScreen() {
               }
             />
           ) : null}
-          {agents.map((a) => {
+          {dir.agents.slice(0, reveal).map((agent) => {
+            const a = emailOf.get(agent.id);
+            if (!a) return null;
             const on = isOn(a);
             const sub = !on
               ? null
@@ -155,7 +167,7 @@ export function EmailSettingsScreen() {
               <GroupedRow
                 key={a.agentId}
                 leading={<AgentFace agentId={a.agentId} size={rowFace(32)} live={false} />}
-                label={dir.agentById.get(a.agentId)?.name ?? a.address ?? ""}
+                label={agent.name}
                 labelLines={2}
                 {...(sub ? { sub, subLines: 0 } : {})}
                 toggle={on}

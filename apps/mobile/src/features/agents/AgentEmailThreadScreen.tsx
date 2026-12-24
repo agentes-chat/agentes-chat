@@ -1,12 +1,17 @@
 import {
   type Agent,
   type AgentEmailItem,
+  type AgentEmailPage,
+  ApiError,
+  keys,
   useAgentEmail,
   useAgentEmailSettings,
   useAgentEmailThread,
 } from "@agenteschat/client";
 import { editsAgent, mayAsk, writesDm } from "@agenteschat/client/lib/audience";
 import { formatBytes } from "@agenteschat/client/lib/files";
+import { type InfiniteData, useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
@@ -45,29 +50,44 @@ export const openAgentEmailThread = (id: string, thread: string) =>
 export function AgentEmailThreadScreen({ id, thread: threadId }: { id: string; thread: string }) {
   const { t } = useTranslation();
   const { orgId, org } = useOrg();
-  const agent = useDirectory().agentById.get(id);
+  const qc = useQueryClient();
+  const dir = useDirectory();
+  const agent = dir.agentById.get(id);
   const reads = Boolean(agent?.email) && editsAgent(agent);
   const thread = useAgentEmailThread(orgId, id, reads ? threadId : null);
   const settings = useAgentEmailSettings(orgId, id, reads);
-  // Its line in the list knows what its emails don't: that it waits on a person, or that the answer failed.
-  const list = useAgentEmail(orgId, id, { filter: "all", q: "", enabled: reads });
-  const row = list.data?.pages.flatMap((p) => p.threads).find((one) => one.id === threadId);
-  useRefetchOnReturn(thread.refetch);
+  // Its line in a list knows what its emails don't: that it waits on a person, or that the answer failed. An old one is
+  // past the first page of them all: then it is with those that wait, or in the search it was opened from.
+  const newest = useAgentEmail(orgId, id, { enabled: reads });
+  const waiting = useAgentEmail(orgId, id, { filter: "waiting", enabled: reads });
+  const cached = qc
+    .getQueriesData<InfiniteData<AgentEmailPage>>({ queryKey: keys.agentEmail(orgId, id) })
+    .map(([, data]) => data);
+  const row = [newest.data, waiting.data, ...cached]
+    .flatMap((list) => list?.pages ?? [])
+    .flatMap((page) => page.threads)
+    .find((one) => one.id === threadId);
+  // The thread and the lists its line comes from: an answer given elsewhere takes the notice away.
+  const refresh = useCallback(() => qc.invalidateQueries({ queryKey: keys.agentEmail(orgId, id) }), [qc, orgId, id]);
+  useRefetchOnReturn(refresh);
   const openDm = useOpenDm();
   const title = t("mobile.agentMail.title");
   if (!agent || !reads)
     return (
       <SettingsPage title={title}>
-        <EmptyState size="page" icon="mail" title={t("common.gone")} />
+        {dir.loading ? <SkeletonList rows={3} /> : <EmptyState size="page" icon="mail" title={t("common.gone")} />}
       </SettingsPage>
     );
-  const subject = thread.data?.subject || t("approval.email.noSubject");
+  // Email is erased in time: an old link finds none, and trying again brings nothing back.
+  const gone = thread.error instanceof ApiError && thread.error.status === 404;
+  const conversation = gone ? undefined : thread.data;
+  const subject = conversation?.subject || t("approval.email.noSubject");
   const names: EmailNames = { name: agent.name, org: org?.name ?? "", writers: settings.data?.writers };
-  const asks = thread.data && mayAsk(org, agent) && writesDm(org, agent);
+  const asks = conversation && mayAsk(org, agent) && writesDm(org, agent);
   return (
     <SettingsPage
       title={title}
-      onRefresh={() => thread.refetch()}
+      onRefresh={refresh}
       {...(asks
         ? {
             bottom: (
@@ -87,7 +107,7 @@ export function AgentEmailThreadScreen({ id, thread: threadId }: { id: string; t
           }
         : {})}
     >
-      {thread.data ? (
+      {conversation ? (
         <>
           <Text variant="title2" accessibilityRole="header" selectable style={styles.subject}>
             {subject}
@@ -106,7 +126,7 @@ export function AgentEmailThreadScreen({ id, thread: threadId }: { id: string; t
               </Text>
             </Notice>
           ) : null}
-          {thread.data.items.map((item, i, all) => (
+          {conversation.items.map((item, i, all) => (
             <View key={item.id}>
               <Gap />
               <GroupedList>
@@ -123,6 +143,8 @@ export function AgentEmailThreadScreen({ id, thread: threadId }: { id: string; t
             <GroupedFooter>{t("mobile.agentMail.runFailed", { name: agent.name })}</GroupedFooter>
           ) : null}
         </>
+      ) : gone ? (
+        <EmptyState size="page" icon="mail" title={t("common.gone")} />
       ) : thread.isError ? (
         <LoadFailed onRetry={() => void thread.refetch()} />
       ) : (
