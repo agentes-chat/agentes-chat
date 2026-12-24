@@ -52,6 +52,7 @@ const {
   agentMailDomains,
   agentMailItems,
   agentMailThreads,
+  agentRunSteps,
   agents,
   approvals,
   messages,
@@ -226,7 +227,8 @@ type ThreadRow = {
   in_reason: string | null;
   /**
    * `expired`: its answer waited for a yes that never came. `not_sent`: approved, and it could not go out any more.
-   * `not_needed`: the agent read it and ended with no answer, nothing it asked refused and nothing it still waits for.
+   * `not_needed`: the agent read it and ended without trying to answer, nothing it asked refused, nothing it still waits
+   * for and no later run in its room, whose work the answer then is.
    */
   in_unanswered: "run_failed" | "sender_left" | "expired" | "not_sent" | "not_needed" | null;
   held_reason: string | null;
@@ -302,6 +304,9 @@ async function emailThreads(
             case when not exists (select 1 from ${i} o where o.thread_id = n.thread_id and o.answers_id = n.id)
               and not exists (select 1 from ${approvals} a where a.org_id = r.org_id and a.agent_id = r.agent_id
                 and a.run_id = r.id and (a.status in ('pending', 'expired', 'refused') or a.result->>'isError' = 'true'))
+              and not exists (select 1 from ${agentRunSteps} s where s.run_id = r.id and s.kind = 'tool_call'
+                and s.data->>'name' in ('mail_own_reply', 'mail_own_send'))
+              and not exists (select 1 from agent_runs l where l.channel_id = r.channel_id and l.created_at > r.created_at)
               and not exists (select 1 from ${agentConsultations} c where c.asker_run_id = r.id and c.status = 'open')
               and not exists (select 1 from ${messages} m where m.org_id = r.org_id and m.channel_id = r.channel_id
                 and m.created_at >= r.created_at and m.deleted_at is null

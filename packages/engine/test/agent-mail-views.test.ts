@@ -25,6 +25,8 @@ import {
   updateAgentEmail,
   updateWorkspaceEmail,
 } from "../src";
+import { mailRoomKey } from "../src/routine-brief";
+import { openHiddenRoom } from "../src/routine-room";
 import { addMember, addUser, type Fixture, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
 
@@ -84,12 +86,15 @@ async function thread(agent: Pick<Agent, "id">, subject: string, items: Item[], 
 }
 
 async function run(agentId: string, status: "waiting_approval" | "failed" | "done", error: string | null = null) {
+  // Each conversation has a room of its own.
+  const dmKey = mailRoomKey(agentId, crypto.randomUUID());
+  const room = await openHiddenRoom(f.db, { orgId: f.org.id, agentId, dmKey, name: "mail" });
   const [row] = await f.db
     .insert(agentRuns)
     .values({
       orgId: f.org.id,
       agentId,
-      channelId: f.general.id,
+      channelId: room.id,
       threadRootId: crypto.randomUUID(),
       triggerMessageId: crypto.randomUUID(),
       trigger: "mention",
