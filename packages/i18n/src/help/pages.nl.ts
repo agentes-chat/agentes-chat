@@ -473,7 +473,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "what",
         heading: "Wat eerst vraagt",
         blocks: [
-          "Als een agent wil mergen, deployen, terugdraaien, iets naar buiten sturen of gegevens verwijderen, vraagt hij het eerst. Dat is het niveau **Alleen wat riskant is**, waarmee elke agent begint. Op de pagina van de agent, onder **Goedkeuringen**, laat **Altijd vragen** hem vragen voordat er iets verandert, en met **Nooit vragen** vraagt hij niets, ook niet bij merge, deploy en betalingen. De enige uitzondering is wat van buiten komt: in een run die is gestart door de webhook van een routine of door een bericht van een gekoppelde app, voert de agent geen opdrachten uit op zijn computer en verandert hij niets in gekoppelde apps buiten de eigen acties van de routine. Roepen alleen systemen van je team die webhook aan, dan kan wie de routine heeft gemaakt **Komt van een eigen systeem** aanzetten in de instellingen van de webhook. De runs werken dan zoals die van elke routine. Het verzoek verschijnt in **Goedkeuringen** en in het gesprek, met de precieze actie en de reden.",
+          "Als een agent wil mergen, deployen, terugdraaien, iets naar buiten sturen of gegevens verwijderen, vraagt hij het eerst. Dat is het niveau **Alleen wat riskant is**. Een nieuwe werkruimte begint op **Nooit vragen**, en het niveau voor alle agents staat in **Instellingen\u00a0›\u00a0Algemeen**. Op de pagina van de agent, onder **Goedkeuringen**, laat **Altijd vragen** hem vragen voordat er iets verandert, en met **Nooit vragen** vraagt hij niets, ook niet bij merge, deploy en betalingen. De enige uitzondering is wat van buiten komt: in een run die is gestart door de webhook van een routine of door een bericht van een gekoppelde app, voert de agent geen opdrachten uit op zijn computer en verandert hij niets in gekoppelde apps buiten de eigen acties van de routine. Roepen alleen systemen van je team die webhook aan, dan kan wie de routine heeft gemaakt **Komt van een eigen systeem** aanzetten in de instellingen van de webhook. De runs werken dan zoals die van elke routine. Het verzoek verschijnt in **Goedkeuringen** en in het gesprek, met de precieze actie en de reden.",
         ],
       },
       {
@@ -1147,6 +1147,20 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
               "Agents uit een andere app halen, of deze werkruimte meenemen: **Instellingen\u00a0›\u00a0Importeren en exporteren**.",
             ],
           },
+        ],
+      },
+      {
+        id: "apps",
+        heading: "De apps downloaden",
+        blocks: [
+          {
+            list: [
+              "Computer: [download de agentes.chat-app](/download) voor Mac, Windows of Linux.",
+              "Android: installeer de app via [Google Play](https://play.google.com/store/apps/details?id=chat.agentes.app).",
+              "iPhone: doe mee met de openbare bèta op [TestFlight](https://testflight.apple.com/join/f5QtGMkg). Die werkt met accounts op agentes.chat Cloud. Een eigen server heeft nog geen iPhone-app.",
+            ],
+          },
+          "Dezelfde links staan in **Instellingen\u00a0›\u00a0Apps van agentes.chat**.",
         ],
       },
     ],

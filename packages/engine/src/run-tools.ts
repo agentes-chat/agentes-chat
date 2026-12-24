@@ -10,12 +10,7 @@ import { readableChannelIds } from "./channels";
 import { codeSessionContext } from "./code-sessions";
 import { type CodeSuggestion, codeSuggestionOf } from "./code-suggestions";
 import { isConfidential, threadIsConfidential } from "./confidential";
-import {
-  announceConsultationChange,
-  asksThroughAsker,
-  consultationCardThread,
-  consultationOrigin,
-} from "./consultations";
+import { announceConsultationChange, asksThroughAsker, cardOrigin } from "./consultations";
 import { APPROVAL_PAUSE_NEXT, getChannelCached } from "./context";
 import { NotFoundError } from "./errors";
 import { type MemoryUpdate, publishChannelEvent, publishMessageCreated, takeStepWords } from "./events";
@@ -51,6 +46,7 @@ import { directoryRole, HARNESS_PREFIX, ON_DEMAND_USE, resolveDirectoryTool } fr
 import { type Approval, type InvokeResult, isSensitive, TASK_CANT_ASK, type ToolGateway } from "./tools/gateway";
 import { WIDGET_UP_FRONT_MAX, widgetUpFront, withWhy } from "./tools/run-policy";
 import type { ToolContext, ToolDefinition, ToolOutput } from "./tools/types";
+import { WEB_READ_TOOLS } from "./web-tools";
 import { withWikiLinks } from "./wiki-links";
 import { lockWorkPlace } from "./work-thread";
 
@@ -713,12 +709,13 @@ export async function invokeWithChip(
   const words = takeStepWords(where.runId);
   // The agent's browser, desktop and phones are ours on every brain (a computer brain's open names its site too, its
   // phone call the phone), and so is the computer's permission check, which only exists on the bridge: its line says
-  // the command it checked.
+  // the command it checked. The public web's tools are ours too: a connected app's names carry its own prefix.
   const screen = screenTool(use.name)?.tool;
+  const own = use.name === PERMISSION_TOOL || WEB_READ_TOOLS.has(use.name);
   const prompt = use.name === PERMISSION_TOOL;
   const detail = screen
     ? toolDetail(screen, input)
-    : prompt
+    : own
       ? toolDetail(use.name, input)
       : builtIn
         ? (toolDetail(use.name, input) ??
@@ -1134,7 +1131,7 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
     !brief &&
     requests.questions.length + requests.secretRequestIds.length > 0 &&
     (run.trigger === "dm" || (await asksThroughAsker(tx, run)))
-      ? await consultationOrigin(tx, run.orgId, run.id)
+      ? await cardOrigin(tx, run.orgId, run.id, run.channelId)
       : null;
   const asked = origin ? { channelId: origin.channelId, threadId: origin.threadId } : home;
   // Several works may ask in the same timeline, out of order. Each card points back to its own request.
@@ -1259,13 +1256,11 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
       ...(approval.why ? { why: approval.why } : {}),
       ...(approval.origin ? { origin: approval.origin } : {}),
     };
-    const to =
-      !brief && approval.channelId !== run.channelId
-        ? {
-            channelId: approval.channelId,
-            threadId: await consultationCardThread(tx, run.orgId, run.id, approval.threadRootId),
-          }
-        : home;
+    const elsewhere = !brief && approval.channelId !== run.channelId;
+    const placed = elsewhere ? await cardOrigin(tx, run.orgId, run.id, run.channelId) : null;
+    const to = elsewhere
+      ? { channelId: approval.channelId, threadId: placed ? placed.threadId : approval.threadRootId }
+      : home;
     // Several requests of the agent in one conversation share one card: this one joins it, live. One that asks again
     // for what is still waiting there gets a card of its own instead, at the bottom: the one to decide is the newest,
     // and the older card says it was replaced by the version below. This run's other requests join that new card.
@@ -1296,6 +1291,7 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
         threadRootId,
         // A routine's approval lives where its card is: decided, announced and listed there.
         ...(brief ? { channelId: home.channelId, threadRootId: home.threadId ?? messageId } : {}),
+        ...(placed?.apart ? { threadRootId: messageId } : {}),
       })
       .where(eq(approvals.id, approval.id))
       .returning();

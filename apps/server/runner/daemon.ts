@@ -374,7 +374,11 @@ export function configFromGrant(
     exec: tools.commands,
     ...(grant.org.id ? { orgId: grant.org.id } : {}),
     ...(grant.org.name ? { orgName: grant.org.name } : {}),
-    access: same && prev?.access ? prev.access : { folders: [], tools },
+    // A desktop turned off before pairing (the installer's `--no-pair --no-desktop`) stays off.
+    access:
+      same && prev?.access
+        ? prev.access
+        : { folders: [], tools: prev?.access?.tools.desktop === false ? { ...tools, desktop: false } : tools },
     ...(same && prev?.services?.length ? { services: prev.services } : {}),
     ...(same && prev?.paused ? { paused: prev.paused } : {}),
   };
@@ -544,6 +548,11 @@ export interface DaemonOptions {
    * (`CliCopies`, ADR 0228 §6): on for the runner people run (`main.ts`), off in tests unless they ask.
    */
   cliCopies?: boolean | Partial<CliCopiesOptions>;
+  /**
+   * The service's runner: the desktop switch comes on by itself (`desktopsOutOfBox`), and where this answers true the
+   * runner installs the desktops' missing packages itself.
+   */
+  installDesktops?: () => boolean;
   /**
    * Where tasks read their room (`TaskManagerOptions.room`; system mode tells its workers to read it too): the machine's
    * own for the runner people run (`main.ts`), none in tests unless they ask, so a busy test machine decides nothing.
@@ -1911,8 +1920,11 @@ export class RunnerDaemon implements RequestObserver {
         ...(config.managedBy === "host" || (this.opts.workers && !check)
           ? {}
           : {
-              prepareExisting: (existing: AgentUser[], signal: AbortSignal) =>
-                prepareAgentsInBackground(existing, prepareInBackground, policy, log, { signal }),
+              prepareExisting: (
+                existing: AgentUser[],
+                signal: AbortSignal,
+                onFailed: (agentId: string, err: unknown) => void,
+              ) => prepareAgentsInBackground(existing, prepareInBackground, policy, log, { signal, onFailed }),
             }),
         stopAccountScopes: (uid) => this.accountUsers?.stopScopes(uid),
         ...(this.opts.workers || !rootlessContainers()
@@ -2114,17 +2126,23 @@ export class RunnerDaemon implements RequestObserver {
     this.accounts.refresh(true).catch(() => undefined);
     /** The accounts and usage the last `hello` carried (JSON). */
     let told: string | undefined;
+    /** The agents whose worker can't start, as the last `hello` said them (JSON). */
+    let toldFailed: string | undefined;
     const connection = new RunnerConnection({
       url: connectUrl(config.server),
       token: config.token,
       info: () => {
+        this.desktopsOutOfBox();
         const accounts = this.accounts.snapshot();
         const usage = this.ownUsage();
         told = JSON.stringify([accounts, usage]);
         const phones = this.phones?.list();
         if (phones) this.toldPhones = JSON.stringify(phones);
         const toolchains = this.toolchains?.get();
+        const workersFailed = supervisor?.workersFailed();
+        toldFailed = JSON.stringify(workersFailed);
         return {
+          ...(workersFailed ? { workersFailed } : {}),
           ...(phones ? { phones } : {}),
           ...(toolchains ? { toolchains } : {}),
           permissions: this.permissionNeeds.list(),
@@ -2191,6 +2209,8 @@ export class RunnerDaemon implements RequestObserver {
         this.flushDecisions();
         this.permissionNeeds.flush();
         this.permissionNeeds.start();
+        const failed = supervisor?.workersFailed();
+        if (failed && JSON.stringify(failed) !== toldFailed) this.send({ type: "workers.changed", failed });
         this.syncLogo(config);
         this.executorsChanged();
         this.sayDevice();
@@ -2776,10 +2796,30 @@ export class RunnerDaemon implements RequestObserver {
     return now;
   }
 
+  /**
+   * The agents' desktops out of the box: their packages installed by the runner where it can (`installMissing`), and
+   * the desktop switch on once they run, unless the person turned it off (`tools disable desktop`, the installer's
+   * `--no-desktop`), which also keeps the runner from installing them.
+   */
+  private desktopsOutOfBox() {
+    const chosen = this.stored?.access?.tools.desktop;
+    if (!this.opts.installDesktops || chosen === false) return;
+    if (this.desktops.info().available) {
+      if (chosen === undefined) this.writeAccess(setTool(this.access(), "desktop", true));
+    } else if (this.opts.installDesktops()) {
+      this.desktops
+        .installMissing(() => this.screensLook())
+        .catch((e) =>
+          this.opts.log(`installing the agents' desktops failed: ${e instanceof Error ? e.message : String(e)}`),
+        );
+    }
+  }
+
   /** The desktops became available (or not) since `hello`: a new one tells the server, which reads them nowhere else. */
   private screensLook() {
     const s = this.session;
     if (!s || this.toldScreens === "") return;
+    this.desktopsOutOfBox();
     const now = JSON.stringify({ desktop: this.desktops.info(), desktopUse: s.desktopUse.info() });
     if (now === this.toldScreens) return;
     this.opts.log("the agents' desktops changed on this computer: connecting again to say so");

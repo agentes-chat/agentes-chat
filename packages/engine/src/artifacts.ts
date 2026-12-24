@@ -87,6 +87,7 @@ import {
   fileSharedSql,
   taskReaderSql,
 } from "./task-access";
+import { hasScope } from "./tools/scopes";
 
 const { artifacts, artifactVersions, channels, channelMembers } = schema;
 
@@ -1273,7 +1274,7 @@ async function agentReaches(
     if (a.share === "everyone" || (a.createdByType === "agent" && a.createdById === actor.agentId)) return true;
     return namedWhereSeen(db, actor, orgId, a);
   }
-  if (!(await agentSearchChannels(db, orgId, actor.agentId, actor.channelId)).includes(a.channelId)) {
+  if (!(await agentSearchChannels(db, orgId, actor.agentId, actor.channelId, actor.runId)).includes(a.channelId)) {
     const person = await runPerson(db, orgId, actor.runId ?? undefined);
     if (person !== null && (await requesterSharedChannels(db, orgId, actor.agentId, person)).includes(a.channelId))
       return true;
@@ -2115,6 +2116,7 @@ export async function createFileArtifactFromBlob(
 /** The `file` a new version of these may go to: one the actor writes, of a kind that keeps versions. */
 export async function versionedFile(deps: ArtifactDeps, actor: ArtifactActor, orgId: string, artifactId: string) {
   const current = await writable(deps, actor, orgId, artifactId);
+  if (isLiveArtifactKind(current.kind)) throw liveOnly(current.kind);
   if (current.kind !== "file") {
     throw new ValidationError(`this artifact is a ${current.kind}, not an uploaded file`);
   }
@@ -2182,6 +2184,7 @@ async function sharedDriveRefusal(
     .select({ kind: channels.kind, visibility: channels.visibility })
     .from(channels)
     .where(eq(channels.id, a.channelId as string));
+  if (!(await hasScope(db, orgId, actor.agentId, null, "drive:write"))) return "this agent may not add to the Drive";
   if (here?.kind === "channel" && here.visibility === "public") return null;
   const runId = actor.runId ?? "";
   if (runId && (await answersAgentsOnly(db, orgId, runId))) {
@@ -2842,7 +2845,7 @@ async function artifactScope(db: Database, actor: ArtifactActor, orgId: string, 
       eq(artifacts.conversationChannelId, actor.channelId),
     );
     dm = await agentsDmReads(db, orgId, actor.channelId, () => readerOfRun(db, orgId, actor.runId));
-    visible = await agentSearchChannels(db, orgId, actor.agentId, actor.channelId);
+    visible = await agentSearchChannels(db, orgId, actor.agentId, actor.channelId, actor.runId);
     if (await agentRoom(db, orgId, actor.channelId)) ownRoom = madeInRoomSql(actor.channelId);
     if (filters.requesterUserId) {
       const shared = await requesterSharedChannels(db, orgId, actor.agentId, filters.requesterUserId);

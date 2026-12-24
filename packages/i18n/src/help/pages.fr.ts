@@ -475,7 +475,7 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "what",
         heading: "Ce qui demande d’abord",
         blocks: [
-          "Quand un agent veut fusionner, déployer, revenir en arrière, envoyer quelque chose à l’extérieur ou supprimer des données, il demande d’abord. C’est le niveau **Seulement ce qui est risqué**, celui de tout nouvel agent. Sur la page de l’agent, dans **Approbations**, **Toujours demander** le fait demander avant de modifier quoi que ce soit, et avec **Ne jamais demander** il ne demande rien, même pour fusionner, déployer ou payer. La seule exception, c’est ce qui vient de l’extérieur : dans une exécution lancée par le webhook d’une routine ou par le message d’une app intégrée, l’agent ne lance pas de commandes sur son ordinateur et ne modifie rien dans les apps connectées au-delà des actions propres à la routine. Si seuls les systèmes de votre équipe appellent ce webhook, la personne qui a créé la routine peut activer **Vient d'un de nos systèmes** dans les réglages du webhook : ses exécutions fonctionnent alors comme celles de toute routine. La demande apparaît dans **Approbations** et dans la conversation, avec l’action exacte et sa raison.",
+          "Quand un agent veut fusionner, déployer, revenir en arrière, envoyer quelque chose à l’extérieur ou supprimer des données, il demande d’abord. C’est le niveau **Seulement ce qui est risqué**. Un nouvel espace de travail commence à **Ne jamais demander**, et son niveau pour tous les agents se règle dans **Paramètres\u00a0›\u00a0Général**. Sur la page de l’agent, dans **Approbations**, **Toujours demander** le fait demander avant de modifier quoi que ce soit, et avec **Ne jamais demander** il ne demande rien, même pour fusionner, déployer ou payer. La seule exception, c’est ce qui vient de l’extérieur : dans une exécution lancée par le webhook d’une routine ou par le message d’une app intégrée, l’agent ne lance pas de commandes sur son ordinateur et ne modifie rien dans les apps connectées au-delà des actions propres à la routine. Si seuls les systèmes de votre équipe appellent ce webhook, la personne qui a créé la routine peut activer **Vient d'un de nos systèmes** dans les réglages du webhook : ses exécutions fonctionnent alors comme celles de toute routine. La demande apparaît dans **Approbations** et dans la conversation, avec l’action exacte et sa raison.",
         ],
       },
       {
@@ -1152,6 +1152,20 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
               "Amener des agents d'une autre app, ou emporter cet espace de travail : **Paramètres\u00a0›\u00a0Importer et exporter**.",
             ],
           },
+        ],
+      },
+      {
+        id: "apps",
+        heading: "Obtenir les apps",
+        blocks: [
+          {
+            list: [
+              "Ordinateur\u00a0: [téléchargez l'application agentes.chat](/download) pour Mac, Windows ou Linux.",
+              "Android\u00a0: installez l'app depuis [Google Play](https://play.google.com/store/apps/details?id=chat.agentes.app).",
+              "iPhone\u00a0: rejoignez la bêta publique sur [TestFlight](https://testflight.apple.com/join/f5QtGMkg). Elle fonctionne avec les comptes agentes.chat Cloud. Un serveur à vous n'a pas encore d'app iPhone.",
+            ],
+          },
+          "Les mêmes liens se trouvent dans **Paramètres\u00a0›\u00a0Apps agentes.chat**.",
         ],
       },
     ],

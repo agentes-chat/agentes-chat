@@ -468,6 +468,34 @@ test("in an outside meeting it thinks on who sent it, and the meeting never hear
   });
 });
 
+test("in an outside meeting a member's turn and a stranger's never share a process, nor what only the member may hear", async () => {
+  const w = await world({ lodi: true });
+  await w.agentSet({ brain: "claude_code", brainAccountId: OWNS }, w.agentId);
+  await sentOut(w, w.fx.owner.id);
+  await w.fx.db.update(schema.organizations).set({ context: "ORG-CONTEXT" });
+  const [row] = await w.fx.db.select().from(schema.callMeetings);
+  await w.fx.db.update(schema.users).set({ name: "Ana Prado" }).where(eq(schema.users.id, w.fx.owner.id));
+  const items = [
+    { key: "p1", name: "Ana Prado", userId: w.fx.owner.id, sure: "google" as const, here: true },
+    { key: "p2", name: "Rui Dias", userId: null, sure: null, here: true },
+  ];
+  await w.fx.db.update(schema.callMeetings).set({ people: { total: 2, fresh: true, items } });
+  const ask = (by?: string) =>
+    w.ask(null, { speaker: `u:meet_${row?.id}`, memberNotes: "MEMBER-NOTES", ...(by ? { by } : {}) });
+  await ask("p1");
+  await ask("p2");
+  await ask();
+  await ask("p1");
+  const [member, stranger, unknown, again] = w.turns.map((t) => [t.session?.id, JSON.stringify(t.voice)] as const);
+  const has = (sent = "") => ["ORG-CONTEXT", "MEMBER-NOTES"].filter((x) => sent.includes(x));
+  expect(has(member?.[1])).toEqual(["ORG-CONTEXT", "MEMBER-NOTES"]);
+  expect([has(stranger?.[1]), has(unknown?.[1])]).toEqual([[], []]);
+  // A process remembers what it was told: the strangers' is one of its own, all call long.
+  expect(stranger?.[0]).not.toBe(member?.[0]);
+  expect([unknown?.[0], again?.[0]]).toEqual([stranger?.[0], member?.[0]]);
+  expect(w.turns.every((t) => t.permissions?.mode === "chat" && t.mcp.token === "")).toBe(true);
+});
+
 test("who sent it hears the reason, once a cause, where they sent it from", async () => {
   const w = await world({ lodi: true });
   setSurface({ id: "example chat", name: "Example Chat", openUrl: "https://chat.example.com/{text}", only: null });
@@ -956,6 +984,26 @@ test("warmed at the join and closed when it leaves: the same process its answers
   await warm({ end: true });
   await w.until(() => w.warms.length === 2);
   expect(w.warms[1]).toMatchObject({ session: opened?.session, voice: { callId: w.call.id, end: true } });
+});
+
+test("a guest coming in: it answers from a process that never heard what was said before, and the old one closes", async () => {
+  const w = await world();
+  await w.ask();
+  await w.ask();
+  const session = (n: number) => w.turns[n]?.session.id;
+  expect(session(1)).toBe(session(0) as string);
+  await w.fx.db.update(schema.calls).set({ freshAt: new Date() }).where(eq(schema.calls.id, w.call.id));
+  await w.ask();
+  expect(session(2)).not.toBe(session(0) as string);
+  await w.until(() => w.warms.length === 1);
+  expect(w.warms).toEqual([
+    expect.objectContaining({
+      session: expect.objectContaining({ id: session(0) }),
+      voice: expect.objectContaining({ callId: w.call.id, end: true }),
+    }),
+  ]);
+  await w.ask();
+  expect(session(3)).toBe(session(2) as string);
 });
 
 test("an agent that left while its computer was coming back opens nothing there", async () => {

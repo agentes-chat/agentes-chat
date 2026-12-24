@@ -468,7 +468,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
         id: "what",
         heading: "What asks first",
         blocks: [
-          "When an agent wants to merge, deploy, roll back, send something outside or delete data, it asks first. That is **Only what is risky**, the level every agent starts at. On the agent's page, under **Approvals**, **Always ask** makes it ask before changing anything, and **Never ask** makes it ask for nothing, merge, deploy and payments included. The one exception is what comes from outside: in a run started by a call to a routine's webhook or by an integration app's message, the agent doesn't run commands on its computer or change connected apps beyond the routine's own actions. If only your team's systems call that webhook, the routine's creator can turn on **Comes from one of our systems** in the webhook's settings, and its runs then work like any routine's. The request shows up in **Approvals** and in the conversation, with the exact action and why.",
+          "When an agent wants to merge, deploy, roll back, send something outside or delete data, it asks first. That is **Only what is risky**. A new workspace starts at **Never ask**, and its level for every agent is in **Settings\u00a0›\u00a0General**. On the agent's page, under **Approvals**, **Always ask** makes it ask before changing anything, and **Never ask** makes it ask for nothing, merge, deploy and payments included. The one exception is what comes from outside: in a run started by a call to a routine's webhook or by an integration app's message, the agent doesn't run commands on its computer or change connected apps beyond the routine's own actions. If only your team's systems call that webhook, the routine's creator can turn on **Comes from one of our systems** in the webhook's settings, and its runs then work like any routine's. The request shows up in **Approvals** and in the conversation, with the exact action and why.",
         ],
       },
       {
@@ -1139,6 +1139,20 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
               "Bring agents from another app, or take this workspace along: **Settings\u00a0›\u00a0Import and export**.",
             ],
           },
+        ],
+      },
+      {
+        id: "apps",
+        heading: "Get the apps",
+        blocks: [
+          {
+            list: [
+              "Computer: [download the agentes.chat app](/download) (Mac, Windows or Linux).",
+              "Android: install the app from [Google Play](https://play.google.com/store/apps/details?id=chat.agentes.app).",
+              "iPhone: join the public beta on [TestFlight](https://testflight.apple.com/join/f5QtGMkg). It works with accounts on agentes.chat Cloud. A server of your own has no iPhone app yet.",
+            ],
+          },
+          "The same links are in **Settings\u00a0›\u00a0agentes.chat apps**.",
         ],
       },
     ],

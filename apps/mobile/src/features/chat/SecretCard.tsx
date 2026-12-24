@@ -9,6 +9,8 @@ import { formatTime } from "@agenteschat/client/lib/format";
 import { secretAad } from "@agenteschat/client/lib/secret-box";
 import {
   asksUsername,
+  CODE_DIGITS,
+  codeSendable,
   secretClosedBy,
   secretLabel,
   secretRefusalKey,
@@ -20,12 +22,12 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { sealSecret } from "@/lib/secret-box";
-import { Button, CodeInput, fieldText, haptics, Icon, LineIcon, Locked, Text, useToast } from "@/ui";
+import { Button, CodeInput, fieldText, haptics, Icon, LineIcon, Locked, SecretInput, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { chatHref } from "../links/logic";
 import { useColors, useOrgId, useWhen } from "../shared/hooks";
 import { successHaptic } from "../shared/parts";
-import { codeComplete, codeLength, secretToVaultInput, vaultSaveOffered } from "../vault/logic";
+import { codeLength, secretToVaultInput, vaultSaveOffered } from "../vault/logic";
 import { type AskAnswer, AskButtons, AskCard, AskFoot, useAskStore, useExpired } from "./asks";
 import { AskChoices } from "./cards";
 import { useRowDirectory, useRowMeId } from "./row-data";
@@ -144,7 +146,7 @@ export function SecretCard({ request }: { request: SecretRequest }) {
   };
   const send = async () => {
     const problem = code
-      ? codeComplete(value, code)
+      ? codeSendable(value)
         ? null
         : "mobile.vault.card.codeIncomplete"
       : secretValueProblem(value);
@@ -284,6 +286,7 @@ export function SecretCard({ request }: { request: SecretRequest }) {
               {!typing ? null : code ? (
                 <CodeInput
                   length={code}
+                  max={CODE_DIGITS.max}
                   value={value}
                   onChange={(v) => {
                     setValue(v);
@@ -295,7 +298,7 @@ export function SecretCard({ request }: { request: SecretRequest }) {
                 />
               ) : (
                 <View style={[styles.field, { backgroundColor: c.raised, borderColor: error ? c.danger : c.line2 }]}>
-                  <TextInput
+                  <SecretInput
                     value={value}
                     onChangeText={(v) => {
                       setValue(v);
@@ -305,12 +308,7 @@ export function SecretCard({ request }: { request: SecretRequest }) {
                     placeholderTextColor={c.faint}
                     accessibilityLabel={label}
                     style={[styles.input, { color: c.ink }]}
-                    secureTextEntry
-                    textContentType="none"
-                    autoComplete="off"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    spellCheck={false}
+                    lines={r.target.kind !== "site" && !r.site}
                     returnKeyType="send"
                     onSubmitEditing={() => void send()}
                     submitBehavior="submit"

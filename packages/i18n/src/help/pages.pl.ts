@@ -468,7 +468,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "what",
         heading: "Co wymaga zatwierdzenia",
         blocks: [
-          "Gdy agent chce scalić zmiany, wdrożyć, wycofać wdrożenie, wysłać coś na zewnątrz albo usunąć dane, najpierw pyta. To poziom **Tylko to, co ryzykowne**, od którego zaczyna każdy agent. Na stronie agenta, w sekcji **Zatwierdzenia**, **Zawsze pytaj** sprawia, że pyta przed każdą zmianą, a przy **Nigdy nie pytaj** nie pyta o nic, także przy scalaniu, wdrożeniach i płatnościach. Jedynym wyjątkiem jest to, co przychodzi z zewnątrz: w uruchomieniu rozpoczętym przez webhook rutyny albo wiadomość ze zintegrowanej aplikacji agent nie uruchamia poleceń na swoim komputerze i nie zmienia nic w podłączonych aplikacjach poza własnymi działaniami rutyny. Jeśli ten webhook wywołują tylko systemy twojego zespołu, twórca rutyny może włączyć **Pochodzi z naszego systemu** w ustawieniach webhooka, a jej uruchomienia działają wtedy jak w każdej rutynie. Prośba pojawia się w **Zatwierdzenia** i w rozmowie, z dokładnym działaniem i powodem.",
+          "Gdy agent chce scalić zmiany, wdrożyć, wycofać wdrożenie, wysłać coś na zewnątrz albo usunąć dane, najpierw pyta. To poziom **Tylko to, co ryzykowne**. Nowa przestrzeń robocza zaczyna od **Nigdy nie pytaj**, a poziom dla wszystkich agentów zmienia się w sekcji **Ustawienia\u00a0›\u00a0Ogólne**. Na stronie agenta, w sekcji **Zatwierdzenia**, **Zawsze pytaj** sprawia, że pyta przed każdą zmianą, a przy **Nigdy nie pytaj** nie pyta o nic, także przy scalaniu, wdrożeniach i płatnościach. Jedynym wyjątkiem jest to, co przychodzi z zewnątrz: w uruchomieniu rozpoczętym przez webhook rutyny albo wiadomość ze zintegrowanej aplikacji agent nie uruchamia poleceń na swoim komputerze i nie zmienia nic w podłączonych aplikacjach poza własnymi działaniami rutyny. Jeśli ten webhook wywołują tylko systemy twojego zespołu, twórca rutyny może włączyć **Pochodzi z naszego systemu** w ustawieniach webhooka, a jej uruchomienia działają wtedy jak w każdej rutynie. Prośba pojawia się w **Zatwierdzenia** i w rozmowie, z dokładnym działaniem i powodem.",
         ],
       },
       {
@@ -1140,6 +1140,20 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
               "Przenieść agentów z innej aplikacji albo zabrać tę przestrzeń roboczą: **Ustawienia\u00a0›\u00a0Import i eksport**.",
             ],
           },
+        ],
+      },
+      {
+        id: "apps",
+        heading: "Pobierz aplikacje",
+        blocks: [
+          {
+            list: [
+              "Komputer: [pobierz aplikację agentes.chat](/download) na Maca, Windowsa lub Linuksa.",
+              "Android: zainstaluj aplikację z [Google Play](https://play.google.com/store/apps/details?id=chat.agentes.app).",
+              "iPhone: dołącz do publicznej bety w [TestFlight](https://testflight.apple.com/join/f5QtGMkg). Działa z kontami w agentes.chat Cloud. Własny serwer nie ma jeszcze aplikacji na iPhone'a.",
+            ],
+          },
+          "Te same linki są w **Ustawienia\u00a0›\u00a0Aplikacje agentes.chat**.",
         ],
       },
     ],

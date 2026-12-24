@@ -259,8 +259,14 @@ test("hello: Claude Code's own models, as its stream-json initialize lists them"
   ]);
   // The server keeps both CLIs' lists now (an older server dropped them).
   expect(
-    parseExecutors({ claude: { version: "2.1", models }, codex: { version: "0.180", models: [{ id: "gpt-9" }] } }),
-  ).toEqual({ claude: { version: "2.1", models }, codex: { version: "0.180", models: [{ id: "gpt-9" }] } });
+    parseExecutors({
+      claude: { version: "2.1", models },
+      codex: { version: "0.180", models: [{ id: "gpt-9", efforts: ["high", "max"] }] },
+    }),
+  ).toEqual({
+    claude: { version: "2.1", models },
+    codex: { version: "0.180", models: [{ id: "gpt-9", efforts: ["high", "max"] }] },
+  });
 });
 
 test.if(posix)("the computer's own sign-in: its tier read through a link, as Claude Code reads it", async () => {
@@ -1812,6 +1818,17 @@ test.if(posix)("a turn in one of its checkouts keeps the agent's whole folder (-
   expect(r.final).toMatchObject({ type: "done" });
   const args = spawns()[0]?.args ?? [];
   expect(args[args.indexOf("--add-dir") + 1]).toBe(folder);
+});
+
+test.if(posix)("a folder granted to the agent is one of its folders for the command check too", async () => {
+  const { spawns, turn, ws } = setup();
+  const folder = await agentWorkspace(ws, AGENT);
+  const shared = tempDir("brain-shared-");
+  dirs.push(shared);
+  await turn(1, "hi", {}, undefined, { grants: [shared] });
+  const args = spawns()[0]?.args ?? [];
+  const config = JSON.parse(readFileSync(args[args.indexOf("--mcp-config") + 1] as string, "utf8"));
+  expect(config.mcpServers.agentes.env.AGENTES_MCP_FOLDERS.split(path.delimiter)).toEqual([folder, shared]);
 });
 
 test.if(posix)(

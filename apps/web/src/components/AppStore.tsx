@@ -171,7 +171,7 @@ export function AppStore({ request, onClose }: { request: AppStoreRequest; onClo
     else setPairing({ step: "choose", computerSetup: t("coding.maestriSetup") });
   };
   const connectT3 = () => setFlow(codingConnectFlow(t, "t3"));
-  const pair = () => setPairing({ step: "choose", computerSetup: t("coding.storeOrcaSetup") });
+  const pair = () => setPairing({ step: "choose", computerSetup: t("coding.storeOrcaSetup"), orca: true });
   const manageServer = (id?: string) => {
     const only = id && items.find((item) => item.server?.id === id);
     if (only) return setFlow({ step: "open", item: only });
@@ -383,7 +383,7 @@ export function AppStore({ request, onClose }: { request: AppStoreRequest; onClo
               onPick={onSuggestion}
               onSubmit={setSought}
               submitLabel={hits.length > 0 ? t("connectors.store.seeResults", { count: hits.length }) : undefined}
-              emptyText={nothing ? t("connectors.empty", { q: typed }) : undefined}
+              emptyText={nothing ? t("common.noMatch", { q: typed }) : undefined}
               groupLabel={(g) => (g === "apps" ? t("connectors.store.apps") : t("connectors.categories"))}
               labels={{
                 search: t("connectors.search"),

@@ -3,6 +3,7 @@ import {
   type Adapters,
   type BrainTurnRequest,
   createGoogleCalendar,
+  createMeetAccounts,
   type ErrorReporter,
   type S3Fetch,
   type SpeechFetch,
@@ -47,6 +48,7 @@ import {
   connectorMediaLinks,
   connectorsInReview,
   createAgentGifPoster,
+  createAgentMailToolSource,
   createAgentStyleToolSource,
   createApprovalRequestToolSource,
   createArtifactToolSource,
@@ -564,6 +566,10 @@ export function buildEngine(o: EngineOptions) {
     mail: { keyWrappers, mail: adapters.mail, publicUrl: config.PUBLIC_URL, resolveHost: o.resolveHost },
     artifacts,
     hub: machineHub,
+    // Made below, from the same parts as these.
+    get calls() {
+      return calls;
+    },
   };
   const callVoice = adapters.voice;
   const tools = createToolGateway({
@@ -698,7 +704,15 @@ export function buildEngine(o: EngineOptions) {
         computer: sandbox,
         context,
       }),
-      createCalendarToolSource({ db, pubsub: adapters.pubsub, publicUrl: config.PUBLIC_URL }),
+      createCalendarToolSource({
+        db,
+        pubsub: adapters.pubsub,
+        publicUrl: config.PUBLIC_URL,
+        // Made below, from the same parts as these tools.
+        get calls() {
+          return calls;
+        },
+      }),
       createScheduleToolSource({
         pubsub: adapters.pubsub,
         context,
@@ -737,6 +751,8 @@ export function buildEngine(o: EngineOptions) {
           resolveHost: o.resolveHost,
         }),
       }),
+      // The agent's own address (ADR 0333). Before people's mailboxes: `mail_own_…` names are its own.
+      createAgentMailToolSource({ artifacts }),
       // People's mailboxes (ADR 0038): only when the server has a mail path (Composio, IMAP).
       createMailToolSource({
         keyWrappers,
@@ -784,6 +800,8 @@ export function buildEngine(o: EngineOptions) {
         // ADR 0237 on a self-hosted server: pages through the computer that lends the workspace its internet.
         lent: (orgId) => egressFetch.lentFetch(orgId),
         usage: gateway,
+        pubsub: adapters.pubsub,
+        nameSites: (hosts) => void o.siteIcons?.name(hosts),
         // `show_image` (ADR 0217): pictures from the web saved where the run posts.
         artifacts,
       }),
@@ -1129,6 +1147,15 @@ export function buildEngine(o: EngineOptions) {
                       }),
                     }
                   : {}),
+                ...(config.MEETING_GOOGLE_ADDRESS && config.MEETING_GOOGLE_KEY && config.GOOGLE_CLIENT_ID
+                  ? {
+                      google: createMeetAccounts({
+                        address: config.MEETING_GOOGLE_ADDRESS,
+                        account: config.MEETING_GOOGLE_KEY,
+                      }),
+                    }
+                  : {}),
+                ...(o.log ? { log: o.log } : {}),
               },
             }
           : {}),

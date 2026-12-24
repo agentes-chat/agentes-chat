@@ -471,7 +471,7 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "what",
         heading: "Cosa chiede prima",
         blocks: [
-          "Quando un agente vuole fare un merge, un deploy, un rollback, mandare qualcosa all’esterno o eliminare dati, chiede prima. È il livello **Solo ciò che è rischioso**, quello da cui parte ogni agente. Nella pagina dell’agente, in **Approvazioni**, **Chiedere sempre** gli fa chiedere prima di cambiare qualsiasi cosa, e con **Non chiedere mai** non chiede nulla, nemmeno per merge, deploy e pagamenti. L’unica eccezione è ciò che arriva da fuori: in un’esecuzione avviata dal webhook di una routine o dal messaggio di un’app integrata, l’agente non esegue comandi sul suo computer e non modifica le app collegate oltre alle azioni proprie della routine. Se solo i sistemi del tuo team chiamano quel webhook, chi ha creato la routine può attivare **Arriva da un nostro sistema** nelle impostazioni del webhook, e le sue esecuzioni funzionano come quelle di qualsiasi routine. La richiesta compare in **Approvazioni** e nella conversazione, con l’azione esatta e il motivo.",
+          "Quando un agente vuole fare un merge, un deploy, un rollback, mandare qualcosa all’esterno o eliminare dati, chiede prima. È il livello **Solo ciò che è rischioso**. Un nuovo spazio di lavoro parte da **Non chiedere mai**, e il suo livello per tutti gli agenti si cambia in **Impostazioni\u00a0›\u00a0Generali**. Nella pagina dell’agente, in **Approvazioni**, **Chiedere sempre** gli fa chiedere prima di cambiare qualsiasi cosa, e con **Non chiedere mai** non chiede nulla, nemmeno per merge, deploy e pagamenti. L’unica eccezione è ciò che arriva da fuori: in un’esecuzione avviata dal webhook di una routine o dal messaggio di un’app integrata, l’agente non esegue comandi sul suo computer e non modifica le app collegate oltre alle azioni proprie della routine. Se solo i sistemi del tuo team chiamano quel webhook, chi ha creato la routine può attivare **Arriva da un nostro sistema** nelle impostazioni del webhook, e le sue esecuzioni funzionano come quelle di qualsiasi routine. La richiesta compare in **Approvazioni** e nella conversazione, con l’azione esatta e il motivo.",
         ],
       },
       {
@@ -1147,6 +1147,20 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
               "Portare agenti da un'altra app, o portare via questo spazio di lavoro: **Impostazioni\u00a0›\u00a0Importa ed esporta**.",
             ],
           },
+        ],
+      },
+      {
+        id: "apps",
+        heading: "Scaricare le app",
+        blocks: [
+          {
+            list: [
+              "Computer: [scarica l'app di agentes.chat](/download) per Mac, Windows o Linux.",
+              "Android: installa l'app da [Google Play](https://play.google.com/store/apps/details?id=chat.agentes.app).",
+              "iPhone: partecipa alla beta pubblica su [TestFlight](https://testflight.apple.com/join/f5QtGMkg). Funziona con gli account di agentes.chat Cloud. Un server tutto tuo non ha ancora un'app per iPhone.",
+            ],
+          },
+          "Gli stessi link sono in **Impostazioni\u00a0›\u00a0App di agentes.chat**.",
         ],
       },
     ],

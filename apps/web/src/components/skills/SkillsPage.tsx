@@ -280,7 +280,7 @@ export function SkillsPage({
 
   const list = (items: Skill[]) =>
     items.length === 0 ? (
-      <p className="small muted sk-none">{q ? t("skills.noResults", { q }) : t("skills.page.noneHere")}</p>
+      <p className="small muted sk-none">{q ? t("common.noMatch", { q }) : t("skills.page.noneHere")}</p>
     ) : (
       <ul className="sk-list" aria-label={t("skills.title")}>
         <li className="sk-colhead" aria-hidden="true">
@@ -446,7 +446,7 @@ export function SkillsPage({
         open={removing !== null}
         onOpenChange={(o) => !o && setRemoving(null)}
         title={t("skills.removeTitle", { name: removing ? skillTitle(removing) : "" })}
-        description={skillRemovalText(t, [])}
+        description={skillRemovalText(t, [], { theirs: true })}
         closeLabel={t("common.close")}
         size="sm"
       >

@@ -473,7 +473,7 @@ export const helpDe: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "what",
         heading: "Was vorher fragt",
         blocks: [
-          "Wenn ein Agent mergen, deployen, zurückrollen, etwas nach außen senden oder Daten löschen will, fragt er vorher. Das ist die Stufe **Nur Riskantes**, mit der jeder Agent startet. Auf der Seite des Agenten, unter **Freigaben**, lässt **Immer fragen** ihn vor jeder Änderung fragen, und mit **Nie fragen** fragt er gar nicht, auch nicht bei Merge, Deploy und Zahlungen. Die einzige Ausnahme ist, was von außen kommt: In einem Lauf, den der Webhook einer Routine oder die Nachricht einer verbundenen App gestartet hat, führt der Agent keine Befehle auf seinem Computer aus und ändert in verbundenen Apps nichts außer den eigenen Aktionen der Routine. Wenn nur Systeme deines Teams diesen Webhook aufrufen, kann die Person, die die Routine erstellt hat, in den Webhook-Einstellungen **Kommt von einem unserer Systeme** einschalten. Dann laufen ihre Läufe wie die jeder Routine. Die Anfrage erscheint unter **Freigaben** und in der Unterhaltung, mit der genauen Aktion und dem Grund.",
+          "Wenn ein Agent mergen, deployen, zurückrollen, etwas nach außen senden oder Daten löschen will, fragt er vorher. Das ist die Stufe **Nur Riskantes**. Ein neuer Workspace startet mit **Nie fragen**. Seine Stufe für alle Agenten steht unter **Einstellungen\u00a0›\u00a0Allgemein**. Auf der Seite des Agenten, unter **Freigaben**, lässt **Immer fragen** ihn vor jeder Änderung fragen, und mit **Nie fragen** fragt er gar nicht, auch nicht bei Merge, Deploy und Zahlungen. Die einzige Ausnahme ist, was von außen kommt: In einem Lauf, den der Webhook einer Routine oder die Nachricht einer verbundenen App gestartet hat, führt der Agent keine Befehle auf seinem Computer aus und ändert in verbundenen Apps nichts außer den eigenen Aktionen der Routine. Wenn nur Systeme deines Teams diesen Webhook aufrufen, kann die Person, die die Routine erstellt hat, in den Webhook-Einstellungen **Kommt von einem unserer Systeme** einschalten. Dann laufen ihre Läufe wie die jeder Routine. Die Anfrage erscheint unter **Freigaben** und in der Unterhaltung, mit der genauen Aktion und dem Grund.",
         ],
       },
       {
@@ -1150,6 +1150,20 @@ export const helpDe: Partial<Record<HelpSlug, HelpDocument>> = {
               "Agenten aus einer anderen App holen oder diesen Workspace mitnehmen: **Einstellungen\u00a0›\u00a0Import und Export**.",
             ],
           },
+        ],
+      },
+      {
+        id: "apps",
+        heading: "Die Apps holen",
+        blocks: [
+          {
+            list: [
+              "Computer: [Lade die agentes.chat-App herunter](/download), für Mac, Windows oder Linux.",
+              "Android: Installiere die App über [Google Play](https://play.google.com/store/apps/details?id=chat.agentes.app).",
+              "iPhone: Mach bei der öffentlichen Beta auf [TestFlight](https://testflight.apple.com/join/f5QtGMkg) mit. Sie funktioniert mit Konten auf agentes.chat Cloud. Für einen eigenen Server gibt es noch keine iPhone-App.",
+            ],
+          },
+          "Dieselben Links stehen unter **Einstellungen\u00a0›\u00a0Apps von agentes.chat**.",
         ],
       },
     ],

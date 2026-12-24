@@ -35,9 +35,11 @@ import {
   ARTIFACT_LIMITS,
   type ArtifactActor,
   type ArtifactDeps,
+  addFileVersion,
   choicesText,
   cleanFileName,
   createArtifact,
+  createFileArtifact,
   diffToPatch,
   getArtifact,
   storedFileOfArtifact,
@@ -586,6 +588,10 @@ export function computerSentence(info: ComputerInfo) {
     .join(" ");
 }
 
+/** The same computer with what its people named left out (`ToolDefinition.unnamed`). */
+const unnamedComputer = (info: ComputerInfo): ComputerInfo =>
+  info.kind === "machine" ? { ...info, name: "your computer", folders: [], paused: null } : info;
+
 /**
  * A file tool's path: relative to the agent's folder, or absolute on a
  * connected computer that grants folders (protocol 10), where the runner
@@ -682,14 +688,14 @@ const PAGE_FILE = /\.html?$/i;
 
 function contentFromFile(path: string, text: string): unknown {
   const ext = /\.([a-z0-9]+)$/i.exec(path)?.[1]?.toLowerCase() ?? "";
-  if (ext === "md" || ext === "markdown" || ext === "txt") return { kind: "document", markdown: text };
+  if (ext === "md" || ext === "markdown") return { kind: "document", markdown: text };
   if (ext === "csv") {
     const [columns = [], ...rows] = parseCsv(text);
     return { kind: "table", columns, rows: rows.map((r) => columns.map((_, i) => r[i] ?? "")) };
   }
   if (ext === "html" || ext === "htm") return { kind: "html", html: text };
   if (ext === "mmd" || ext === "mermaid") return { kind: "diagram", mermaid: text };
-  throw new Error("only .md, .txt, .csv, .html and .mmd files can go to the Drive");
+  throw new Error("only .md, .csv, .html, .mmd and .txt files can go to the Drive");
 }
 
 const fileOfArtifact = (a: Awaited<ReturnType<typeof getArtifact>>) => {
@@ -835,6 +841,21 @@ export function createSandboxToolSource(
     return table.kind === "table"
       ? saveTable(deps.artifacts, actor, ctx.orgId, { title, columns: table.columns, rows: table.rows })
       : createArtifact(deps.artifacts, actor, ctx.orgId, { title, content });
+  };
+  /** A .txt as an uploaded file, byte for byte: a new one, or a new version of `artifactId`. */
+  const savePlainText = (
+    ctx: ToolContext,
+    path: string,
+    bytes: Uint8Array,
+    input: Record<string, unknown>,
+    artifactId: string | null,
+  ) => {
+    const name = path.split("/").at(-1) || path;
+    const title = str(input.title) || str(input.name) || undefined;
+    const file = { name, bytes, contentType: "text/plain", note: str(input.note) || null };
+    return artifactId
+      ? addFileVersion(deps.artifacts, actorOf(ctx), ctx.orgId, artifactId, { ...file, title })
+      : createFileArtifact(deps.artifacts, actorOf(ctx), ctx.orgId, { ...file, title: title ?? name });
   };
   /**
    * An .html file's text, to save it as a page (ADR 0025 §4): null when it can't be one (no such file, a folder, not
@@ -1054,6 +1075,9 @@ export function createSandboxToolSource(
   const scriptCommand = (bin: string, file: string, args = "") =>
     `${bin} ${/^[\w./-]+$/.test(file) ? file : quote(file)}${args ? ` ${args}` : ""}`;
 
+  const runCodeSays = (info: ComputerInfo, execTimeout: number, maxTimeout: number, sessionId?: string) =>
+    `Run Python, Node.js or bash code. ${computerSentence(info)}${info.kind === "machine" && info.execAllowed && sessionId ? ` ${claudeCodeSentence(sessionId, tasksOn(info), info.managed)}` : ""}${info.kind === "machine" && info.execAllowed && !tasksOn(info) ? ` Its agentes.chat program is too old for background tasks. ${runnerUpdateWay({ kind: info.managed ? "managed" : null })}` : ""} To read code, use read_file, list_files and search_files instead of commands (cat, grep, ls): in a run a webhook started (a customer's message a support desk relays), every run_code call waits for a person's approval and they don't. Returns exit code, stdout and stderr. Start a server or anything else that keeps running in the background with its output in a log file (\`cmd > app.log 2>&1 &\`)${tasksOn(info) ? ", or with start_task" : ""}: the call returns while it runs. Default timeout ${execTimeout} s, at most ${maxTimeout} s.${deps.vault ? " With `keys`, saved Vault keys (their variable names, from vault_list) are set as environment variables of this one command only: use them as `$NAME` (bash) or `os.environ` / `process.env`, never print them (output shows them as [secret:NAME]). Whatever such a command leaves running in the background is stopped when it ends. A routine's own run uses the keys its creator allowed and asks a person for any other; a run started by what a routine read gets none." : ""}`;
+
   const baseTools = (
     requireApproval: boolean,
     execTimeout: number,
@@ -1064,7 +1088,8 @@ export function createSandboxToolSource(
   ): ToolDefinition[] => [
     {
       name: "run_code",
-      description: `Run Python, Node.js or bash code. ${computerSentence(computerInfo)}${computerInfo.kind === "machine" && computerInfo.execAllowed && sessionId ? ` ${claudeCodeSentence(sessionId, tasksOn(computerInfo), computerInfo.managed)}` : ""}${computerInfo.kind === "machine" && computerInfo.execAllowed && !tasksOn(computerInfo) ? ` Its agentes.chat program is too old for background tasks. ${runnerUpdateWay({ kind: computerInfo.managed ? "managed" : null })}` : ""} To read code, use read_file, list_files and search_files instead of commands (cat, grep, ls): in a run a webhook started (a customer's message a support desk relays), every run_code call waits for a person's approval and they don't. Returns exit code, stdout and stderr. Start a server or anything else that keeps running in the background with its output in a log file (\`cmd > app.log 2>&1 &\`)${tasksOn(computerInfo) ? ", or with start_task" : ""}: the call returns while it runs. Default timeout ${execTimeout} s, at most ${maxTimeout} s.${deps.vault ? " With `keys`, saved Vault keys (their variable names, from vault_list) are set as environment variables of this one command only: use them as `$NAME` (bash) or `os.environ` / `process.env`, never print them (output shows them as [secret:NAME]). Whatever such a command leaves running in the background is stopped when it ends. A routine's own run uses the keys its creator allowed and asks a person for any other; a run started by what a routine read gets none." : ""}`,
+      description: runCodeSays(computerInfo, execTimeout, maxTimeout, sessionId),
+      unnamed: { description: runCodeSays(unnamedComputer(computerInfo), execTimeout, maxTimeout, sessionId) },
       scope: SANDBOX_SCOPE,
       readsOutside: true,
       sensitive: requireApproval,
@@ -1600,7 +1625,7 @@ export function createSandboxToolSource(
     {
       name: "export_file",
       description:
-        "Save a text file from your computer to the Drive as a native file people can open and edit here: .md/.txt as a document (downloadable as PDF), .csv as a live spreadsheet (changed with edit_spreadsheet), .html as a page, .mmd as a diagram (max 5 MB). With artifact_id, saves a new version of that file instead. For any other file (PDF, images, zip, Office…) use upload_file.",
+        "Save a text file from your computer to the Drive as a native file people can open and edit here: .md as a document (downloadable as PDF), .txt as plain text with its lines kept, .csv as a live spreadsheet (changed with edit_spreadsheet), .html as a page, .mmd as a diagram (max 5 MB). With artifact_id, saves a new version of that file instead. For any other file (PDF, images, zip, Office…) use upload_file.",
       scope: SANDBOX_SCOPE,
       inputSchema: {
         type: "object",
@@ -1638,8 +1663,11 @@ export function createSandboxToolSource(
               isError: true,
             };
           }
-          const content = contentFromFile(path, text);
-          const a = await saveNative(ctx, path, content, input, str(input.artifact_id) || null);
+          const artifactId = str(input.artifact_id) || null;
+          // As a document its lines would join into paragraphs and its indentation go.
+          const a = /\.txt$/i.test(path)
+            ? await savePlainText(ctx, path, data, input, artifactId)
+            : await saveNative(ctx, path, contentFromFile(path, text), input, artifactId);
           return {
             content: `Saved ${path} as "${a.title}" (${a.kind}), artifact ${a.id}, version ${a.version}. ${await fileLanded(deps.artifacts, ctx, a.id, input.shared_drive, input.folder)}`,
             data: { artifact: { id: a.id, version: a.version, title: a.title } },
@@ -1940,6 +1968,9 @@ export function createSandboxToolSource(
     };
   };
 
+  const startTaskSays = (name: string) =>
+    `Start a detached command or a parallel CLI job on the computer${name} (a build, a dev server, a second Claude Code or Codex on its own task) and return at once with its id. To step out of this conversation while you keep working yourself, use work_in_background instead. With a prompt and no executor, your own CLI works on it (Codex when you think with Codex, else Claude Code). With executor "claude" Claude Code works on \`prompt\` in your folder, in this conversation's session (it remembers earlier turns), editing files on its own; "codex" runs Codex the same way; "shell" runs \`command\`. With \`branch\` it works in its own git worktree on that new branch; when your folder isn't a git repository, claude and codex work in their own subfolder work/<branch>/ instead (no branch; shell needs a repository). A claude or codex task can use your connections (Notion, GitHub and the rest you have) and your other tools through the agentes MCP server, with your access (on a computer whose agentes.chat is up to date); nobody can approve anything from inside it, so an action that needs a person's approval is refused there and it says so in its result: ask for it then. A shell command has none of your tools. It keeps running if the connection drops. If the computer itself restarts or moves, once it's back a "claude" task resumes where it stopped and a "shell" command starts again in its folder (unless resuming is turned off on that computer); "codex" tasks stop, and you are woken to tell the people. You are woken in this conversation when it finishes, with its result: don't poll it with task_status, don't wait; tell the people it started and end your turn. Use run_code for short commands.`;
+
   /** Background tasks on a connected computer (ADR 0029): start, list, look at, cancel. */
   const taskTools = (
     requireApproval: boolean,
@@ -1948,7 +1979,8 @@ export function createSandboxToolSource(
   ): ToolDefinition[] => [
     {
       name: "start_task",
-      description: `Start a detached command or a parallel CLI job on the computer "${info.name}" (a build, a dev server, a second Claude Code or Codex on its own task) and return at once with its id. To step out of this conversation while you keep working yourself, use work_in_background instead. With a prompt and no executor, your own CLI works on it (Codex when you think with Codex, else Claude Code). With executor "claude" Claude Code works on \`prompt\` in your folder, in this conversation's session (it remembers earlier turns), editing files on its own; "codex" runs Codex the same way; "shell" runs \`command\`. With \`branch\` it works in its own git worktree on that new branch; when your folder isn't a git repository, claude and codex work in their own subfolder work/<branch>/ instead (no branch; shell needs a repository). A claude or codex task can use your connections (Notion, GitHub and the rest you have) and your other tools through the agentes MCP server, with your access (on a computer whose agentes.chat is up to date); nobody can approve anything from inside it, so an action that needs a person's approval is refused there and it says so in its result: ask for it then. A shell command has none of your tools. It keeps running if the connection drops. If the computer itself restarts or moves, once it's back a "claude" task resumes where it stopped and a "shell" command starts again in its folder (unless resuming is turned off on that computer); "codex" tasks stop, and you are woken to tell the people. You are woken in this conversation when it finishes, with its result: don't poll it with task_status, don't wait; tell the people it started and end your turn. Use run_code for short commands.`,
+      description: startTaskSays(` "${info.name}"`),
+      unnamed: { description: startTaskSays("") },
       scope: SANDBOX_SCOPE,
       sensitive: requireApproval,
       whyAsks: true,
@@ -2339,6 +2371,8 @@ export function createSandboxToolSource(
     },
   });
 
+  const KEEP_SAYS = `Keep a program you started on your computer running while nobody uses it (a bot, a tunnel, a server called from outside, a job on its own timer), or a page in your browser that must stay live (\`browser\`), and show people what runs for them: they see it on your computer and can stop it. Give \`what\` (a few words people read) and \`why\`, with the program's \`pid\` (the hold ends when it exits), \`browser: true\` with \`until\`, or \`until\` alone (an ISO date and time, at most 7 days ahead). To keep a hold longer, call with \`hold\` (its id) and a new \`until\` before then; the same pid or the browser again changes that hold too. \`end\` with a hold's id ends it (the program keeps running until you stop it); no arguments lists them. At most ${MAX_HOLDS_PER_AGENT} at once.`;
+
   /**
    * `keep_running` (ADR 0176): a program the agent left running, its browser or a time, kept running on its own
    * computer and shown to people, who may stop it. `holds`: what it keeps now and what ended lately, for its turn.
@@ -2349,7 +2383,8 @@ export function createSandboxToolSource(
     holds: string,
   ): ToolDefinition => ({
     name: "keep_running",
-    description: `Keep a program you started on your computer running while nobody uses it (a bot, a tunnel, a server called from outside, a job on its own timer), or a page in your browser that must stay live (\`browser\`), and show people what runs for them: they see it on your computer and can stop it. Give \`what\` (a few words people read) and \`why\`, with the program's \`pid\` (the hold ends when it exits), \`browser: true\` with \`until\`, or \`until\` alone (an ISO date and time, at most 7 days ahead). To keep a hold longer, call with \`hold\` (its id) and a new \`until\` before then; the same pid or the browser again changes that hold too. \`end\` with a hold's id ends it (the program keeps running until you stop it); no arguments lists them. At most ${MAX_HOLDS_PER_AGENT} at once.${holds ? `\n${holds}` : ""}`,
+    description: `${KEEP_SAYS}${holds ? `\n${holds}` : ""}`,
+    unnamed: { description: KEEP_SAYS },
     scope: SANDBOX_SCOPE,
     sensitive: requireApproval,
     // Listing its holds or ending one asks nobody, as `list_tasks` and `cancel_task` never do.

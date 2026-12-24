@@ -55,12 +55,12 @@ import {
   OptionList,
   SettingNote,
 } from "@agenteschat/ui";
-import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NO_COMPUTER, useNoComputer } from "@/components/AgentComputer";
 import { usePlanHold } from "@/components/ai/plan-hold";
 import { SiteIcon } from "@/components/browser/SiteIcon";
+import { useConnectAi } from "@/components/connect-ai-context";
 import { ToolOffWayOut, useToolOneClick } from "@/components/devices/ToolOneClick";
 import { CommandBlock } from "@/components/machine-bits";
 import { useOrg } from "@/components/org-context";
@@ -475,6 +475,7 @@ function ComputerForm({ onClose }: { onClose: () => void }) {
   const work = useWork();
   const pickable = usePickable();
   const setTarget = useSetComputerTarget(org.id);
+  const connect = useConnectAi();
   const noComputer = useNoComputer();
   const listed = noComputer.pending ? pickable.filter((m) => m.kind !== "managed") : pickable;
   const none = noComputer.choice(work.machineId === NO_COMPUTER);
@@ -620,16 +621,14 @@ function ComputerForm({ onClose }: { onClose: () => void }) {
       <Footer
         note={
           thisMacFree ? (
-            <ThisMacButton orgId={org.id} canPair folders={false} onConnected={setChoice} />
+            <ThisMacButton orgId={org.id} canPair onConnected={setChoice} />
           ) : (
-            <Link
-              to="/org/$orgId/settings/$section"
-              params={{ orgId: org.id, section: "devices" }}
-              className="small agp-wdlg__link"
-            >
-              <Icon name="plus" size={14} />
-              {t("agentPage.work.computer.connect")}
-            </Link>
+            connect &&
+            canDo(org, "pair_computers") && (
+              <Button variant="link" icon="plus" onClick={connect.pairComputer}>
+                {t("agentPage.work.computer.connect")}
+              </Button>
+            )
           )
         }
         disabled={choice === work.machineId}
@@ -845,9 +844,7 @@ function BrowserForm({ onClose }: { onClose: () => void }) {
                   : t("agentPage.work.browserDialog.noComputer")}
               </SettingNote>
             )}
-            {blocked && inDesktopApp() && (
-              <ThisMacButton orgId={org.id} canPair={canDo(org, "pair_computers")} folders={false} />
-            )}
+            {blocked && inDesktopApp() && <ThisMacButton orgId={org.id} canPair={canDo(org, "pair_computers")} />}
             {on && (moveTo ? !ready(moveTo) : work.browser.data?.reason === "switched_off") && (
               <BrowserSteps
                 computer={moveTo?.name ?? work.browser.data?.machine?.name ?? ""}
