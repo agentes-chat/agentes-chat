@@ -165,7 +165,7 @@ export interface LiveRun {
   output?: LiveOutput[];
   /** Messages sent with "Parar e mandar" it hasn't read yet. */
   steerNow?: string[];
-  /** The searches and pages it opened on the web so far, in order, each by its call. */
+  /** The sites it opened on the web so far, in order, each by its call (`webSites`). */
   web?: LiveWebLook[];
 }
 
@@ -283,10 +283,13 @@ export function appendOutput(list: LiveOutput[], chunk: LiveOutput, limit = OUTP
   return next;
 }
 
-/** What an agent looks at on the web: a search (its words, the sites it found) or a page (its site and path). */
-export type WebLook = { state: "open" | "done" | "failed" } & ({ query: string; found?: string[] } | { site: string });
+/** A site an agent looks at, by its host. */
+export interface WebLook {
+  site: string;
+  state: "open" | "done" | "failed";
+}
 
-/** The searches and pages of one call, all of them each time one opens or ends (ADR 0109). */
+/** The sites of one call, all of them each time one opens or ends (ADR 0109). */
 export interface AgentWebEvent {
   type: "agent.web";
   channelId: string;
@@ -297,8 +300,8 @@ export interface AgentWebEvent {
   looks: WebLook[];
 }
 
-/** The most a live run keeps of what it looked at, the latest ones. */
-const WEB_LOOKS_MAX = 100;
+/** The most a live run keeps of what it looked at: the first ones, so the ones shown keep their place. */
+const WEB_LOOKS_MAX = 200;
 
 /**
  * "Theo está consultando o GitHub…": the tool an agent is calling. Not sent
@@ -808,7 +811,7 @@ function applyEvent(state: StreamsState, event: StreamEvent): StreamsState {
       const next = at < 0 ? [...web, ...looks] : [...others.slice(0, at), ...looks, ...others.slice(at)];
       return {
         ...state,
-        runs: { ...state.runs, [event.runId]: { ...current, web: next.slice(-WEB_LOOKS_MAX) } },
+        runs: { ...state.runs, [event.runId]: { ...current, web: next.slice(0, WEB_LOOKS_MAX) } },
       };
     }
     case "agent.intent": {
