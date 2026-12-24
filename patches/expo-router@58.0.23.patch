@@ -223,6 +223,20 @@ index 28b0c28..7ba8dc4 100644
    }
  
    func updateMenu() {
+diff --git a/ios/LinkPreview/LinkPreviewNativeNavigation.swift b/ios/LinkPreview/LinkPreviewNativeNavigation.swift
+index 3955bf0..099e89f 100644
+--- a/ios/LinkPreview/LinkPreviewNativeNavigation.swift
++++ b/ios/LinkPreview/LinkPreviewNativeNavigation.swift
+@@ -107,6 +107,9 @@ internal class LinkPreviewNativeNavigation {
+ 
+   func clearPreloadedView() { selection = nil }
+ 
++  // agentes: whether the last walk of the path found the prepared screen.
++  var hasScreen: Bool { selection?.screenId != nil }
++
+   func captureActivation() -> LinkPreviewActivation? {
+     let activation = selection
+     committedActivation = activation
 diff --git a/ios/LinkPreview/LinkPreviewNativePreviewView.swift b/ios/LinkPreview/LinkPreviewNativePreviewView.swift
 index 951540c..0c97f54 100644
 --- a/ios/LinkPreview/LinkPreviewNativePreviewView.swift
@@ -251,7 +265,7 @@ index 951540c..0c97f54 100644
 +  }
  }
 diff --git a/ios/LinkPreview/LinkPreviewNativeView.swift b/ios/LinkPreview/LinkPreviewNativeView.swift
-index 1b7d9be..94893d3 100644
+index 1b7d9be..9beb865 100644
 --- a/ios/LinkPreview/LinkPreviewNativeView.swift
 +++ b/ios/LinkPreview/LinkPreviewNativeView.swift
 @@ -1,11 +1,17 @@
@@ -363,7 +377,20 @@ index 1b7d9be..94893d3 100644
      onPreviewWillClose()
      animator?.addCompletion { [weak self] in
        self?.onPreviewDidClose()
-@@ -194,9 +232,58 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
+@@ -179,6 +217,12 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
+     animator: UIContextMenuInteractionCommitAnimating
+   ) {
+     if preview != nil {
++      // agentes: the path to the prepared screen often comes in one batch with the screen itself, and React Native sets
++      // a view's props before it adds the batch's new views. The walk the path starts found no screen then, and the tap
++      // closed the menu, left the list standing and slid the screen in. By the tap the screen is in its stack.
++      if !linkPreviewNativeNavigation.hasScreen {
++        performUpdateOfPreloadedView()
++      }
+       let activation = linkPreviewNativeNavigation.captureActivation()
+       if let screenId = activation?.screenId {
+         self.onPreviewTapped(["screenId": screenId])
+@@ -194,9 +238,58 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
      }
    }
  
@@ -424,7 +451,7 @@ index 1b7d9be..94893d3 100644
    // still active and UIKit delivers touchesCancelled after this returns — resetting first
    // desyncs the touch registry (NSAssert in -[RCTSurfaceTouchHandler _updateTouches:]).
    private func cancelReactNativeTouches() {
-@@ -249,6 +336,53 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
+@@ -249,6 +342,53 @@ class NativeLinkPreviewView: RouterViewWithLogger, UIContextMenuInteractionDeleg
    }
  }
  
@@ -478,7 +505,7 @@ index 1b7d9be..94893d3 100644
  class PreviewViewController: UIViewController {
    private let linkPreviewNativePreview: NativeLinkPreviewContentView
    init(linkPreviewNativePreview: NativeLinkPreviewContentView) {
-@@ -256,8 +390,32 @@ class PreviewViewController: UIViewController {
+@@ -256,8 +396,32 @@ class PreviewViewController: UIViewController {
      super.init(nibName: nil, bundle: nil)
    }
  
