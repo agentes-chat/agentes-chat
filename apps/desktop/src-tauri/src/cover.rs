@@ -46,6 +46,8 @@ struct Shown {
     /// The window was made hidden (started at login): its opening is marked when it first shows, unless its page
     /// painted before (`opening`).
     mark_when_shown: bool,
+    /// The site's page loaded now has asked the app for something (`this_mac`): it runs, painted or not.
+    runs: bool,
     /// The page of a window made hidden arrived from its server before the window showed (`site_loaded`).
     arrived: bool,
 }
@@ -71,10 +73,16 @@ impl Shown {
     /// The window shows: the mark to write, the first time for a window made hidden whose page hasn't painted yet.
     /// `marker` is how this opening draws (graphics.rs `marker`): on the graphics card, a page that arrived out of sight
     /// is said arrived (`GPU_LOADED`), as `site_loaded` says it for a window made shown, since its load ended already.
-    fn showing(&mut self, marker: &'static str) -> Option<&'static str> {
-        let arrived = std::mem::take(&mut self.arrived);
+    /// Not with the app layer over it (`layered`), where it can't paint whatever it was drawn with.
+    fn showing(&mut self, marker: &'static str, layered: bool) -> Option<&'static str> {
+        let arrived = std::mem::take(&mut self.arrived) && !layered;
         let loaded = arrived && marker == crate::graphics::GPU_LOADING;
         std::mem::take(&mut self.mark_when_shown).then_some(if loaded { crate::graphics::GPU_LOADED } else { marker })
+    }
+
+    /// The site hasn't painted, and not only because its window is out of sight, where a page that runs may never paint.
+    fn wants_loading(&self, out_of_sight: bool) -> bool {
+        self.covering && !(self.runs && out_of_sight)
     }
 }
 
@@ -86,7 +94,8 @@ const OVER_THE_SITE: bool = !cfg!(target_os = "linux");
 
 /// Adds the cover to the freshly made main window: showing (the splash) when the window opens a server, hidden and with
 /// no size when it opens with no server chosen yet (the app layer's first run covers the window then, ADR 0265).
-pub fn attach(app: &AppHandle, window: &tauri::Window, splash: bool) -> tauri::Result<()> {
+/// `shown`: the window is on screen (it isn't when made at login).
+pub fn attach(app: &AppHandle, window: &tauri::Window, splash: bool, shown: bool) -> tauri::Result<()> {
     // Covering from before the cover's web view exists: making it can take seconds (WebView2's first start), and a
     // site that paints meanwhile must still find a cover to step aside from.
     {
@@ -103,6 +112,8 @@ pub fn attach(app: &AppHandle, window: &tauri::Window, splash: bool) -> tauri::R
             .transparent(!cfg!(target_os = "windows"))
             .background_color(SKY)
             .auto_resize()
+            // As the site's (main_window.rs `build`): a focused web view would bring the app forward at login.
+            .focused(shown)
             // Its page draws the window's buttons on Windows: it hears how the window is (title_bar.rs).
             .on_page_load(move |_, payload| {
                 if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
@@ -154,6 +165,8 @@ fn cover(app: &AppHandle, held: bool) {
         shown.covering = true;
         // A new page: the cover's page checks it again and holds again if it must.
         shown.held = held;
+        // `cover_hold` covers the page that runs; any other cover is over one that loads or was refused.
+        shown.runs &= held;
         was_shown
     };
     let Some(cover) = app.get_webview(LABEL) else { return };
@@ -230,8 +243,8 @@ pub fn hide(app: &AppHandle) {
 /// left nothing to reload, and the cover's own checks then find the server up and wait for a page that never
 /// comes, so while the site hasn't painted, the window asks for it again.
 pub fn server_here_ready(app: &AppHandle) {
-    if !lock(app).covering {
-        return; // the site painted already
+    if !wants_loading(app) {
+        return; // the site painted already, or runs out of sight
     }
     let Some(site) = main_window::site(app) else { return };
     let origin = site.origin().ascii_serialization();
@@ -260,11 +273,11 @@ fn opens_server_here(app: &AppHandle) -> bool {
 
 /// Where no cover is drawn over the site (Linux), what the cover asks about another app's data is asked on the server's
 /// page in the app's settings, instead of leaving the window on a page that was refused. Never over a screen of the
-/// app's already there.
+/// app's already there, and never bringing up a window out of sight: it is asked when that one shows (`window_shown`).
 fn ask_without_cover(app: &AppHandle) {
     if OVER_THE_SITE
         || crate::local_server::phase(app) != crate::local_server::Phase::Foreign
-        || app.get_window(main_window::LABEL).is_none()
+        || out_of_sight(app)
         || crate::app_layer::route(app).is_some()
         || !opens_server_here(app)
     {
@@ -356,10 +369,10 @@ fn status_of(view: &webkit2gtk::WebView) -> Option<u32> {
     view.main_resource().and_then(|r| r.response()).map(|r| r.status_code())
 }
 
-/// On Linux the site's web view is hidden while the app layer shows (`app_layer::hides_site`), and a hidden page runs
-/// no animation frames, so it never says it painted (`page_ready`) and the layer would wait for it for good. There, its
-/// page having arrived is what counts. Asked when a page finished loading (`finished`) and when the layer hides the
-/// site; a page that was refused, or is still loading, isn't there yet.
+/// On Linux the site's web view is hidden while the app layer shows (`app_layer::hides_site`) or its window is out of
+/// sight (started at login), and a hidden page runs no animation frames, so it never says it painted (`page_ready`) and
+/// the layer would wait for it for good. There, its page having arrived is what counts. Asked when a page finished
+/// loading (`finished`) and when the layer hides the site; a page that was refused, or is still loading, isn't there yet.
 #[cfg_attr(not(target_os = "linux"), allow(unused_variables))]
 pub fn there_unseen(app: &AppHandle, finished: bool) {
     #[cfg(target_os = "linux")]
@@ -426,13 +439,47 @@ fn mark(path: &std::path::Path, marker: &str) {
 }
 
 /// The main window shows (main_window.rs `front`): a window made hidden is marked now, once, unless its page painted.
+/// What wasn't asked while it was out of sight is asked now (`ask_without_cover`).
 pub fn window_shown(app: &AppHandle) {
-    let mut shown = lock(app);
-    // Written under the lock: a paint that comes now removes the mark after it, never before (`page_ready`).
-    if let Some(marker) = shown.showing(crate::graphics::marker()) {
-        if let Some(path) = pending_path(app) {
-            mark(&path, marker);
+    let layered = crate::app_layer::shown(app);
+    {
+        let mut shown = lock(app);
+        // Written under the lock: a paint that comes now removes the mark after it, never before (`page_ready`).
+        if let Some(marker) = shown.showing(crate::graphics::marker(), layered) {
+            if let Some(path) = pending_path(app) {
+                mark(&path, marker);
+            }
         }
+    }
+    ask_without_cover(app);
+}
+
+/// The site's page asked the app for something (main_window.rs `this_mac`).
+pub fn site_runs(app: &AppHandle) {
+    lock(app).runs = true;
+}
+
+/// The main window was made at login and hasn't shown yet (nor its page painted, which only Windows does out of sight).
+pub fn never_shown(app: &AppHandle) -> bool {
+    lock(app).mark_when_shown
+}
+
+/// The main window isn't on screen (closed to the tray, made at login and not opened yet), or isn't there.
+fn out_of_sight(app: &AppHandle) -> bool {
+    !app.get_window(main_window::LABEL).is_some_and(|w| w.is_visible().unwrap_or(true))
+}
+
+/// The site is still to come: its page was refused, is loading, or is stuck under the cover.
+pub fn wants_loading(app: &AppHandle) -> bool {
+    // Asked before the lock: the main thread answers, and it may be waiting for that lock.
+    let out_of_sight = out_of_sight(app);
+    lock(app).wants_loading(out_of_sight)
+}
+
+/// The site loads again unless it is there already.
+pub fn load_if_wanted(app: &AppHandle) {
+    if wants_loading(app) {
+        load_again(app);
     }
 }
 
@@ -601,13 +648,13 @@ mod tests {
     #[test]
     fn a_window_made_hidden_is_marked_when_it_first_shows_unless_its_page_painted() {
         let mut shown = Shown::default();
-        assert_eq!(shown.showing("cpu"), None, "a window made shown was marked when it was made");
+        assert_eq!(shown.showing("cpu", false), None, "a window made shown was marked when it was made");
         shown.made_hidden();
-        assert_eq!(shown.showing("cpu"), Some("cpu"), "made hidden: marked when it first shows");
-        assert_eq!(shown.showing("cpu"), None, "only the first showing");
+        assert_eq!(shown.showing("cpu", false), Some("cpu"), "made hidden: marked when it first shows");
+        assert_eq!(shown.showing("cpu", false), None, "only the first showing");
         shown.made_hidden();
         shown.painted();
-        assert_eq!(shown.showing("cpu"), None, "its page painted out of sight: nothing is left to check");
+        assert_eq!(shown.showing("cpu", false), None, "its page painted out of sight: nothing is left to check");
     }
 
     #[test]
@@ -618,21 +665,37 @@ mod tests {
         assert!(shown.arrived_hidden(), "no mark yet: the arrival waits for the showing");
         // Its load ended before the mark was written: the mark says it arrived, so a window that stays black falls
         // back at the next opening (graphics.rs `decide`) and `unpainted_on_gpu` holds now.
-        assert_eq!(shown.showing(GPU_LOADING), Some(GPU_LOADED));
+        assert_eq!(shown.showing(GPU_LOADING, false), Some(GPU_LOADED));
         assert!(!shown.arrived_hidden(), "shown: the mark on file moves on, as for a window made shown");
         // Not arrived (offline, the server down): loading, which never falls back.
         shown.made_hidden();
-        assert_eq!(shown.showing(GPU_LOADING), Some(GPU_LOADING));
+        assert_eq!(shown.showing(GPU_LOADING, false), Some(GPU_LOADING));
+        // Under the app layer (the settings opened from the tray) it can't paint: loading too, so closing them doesn't
+        // take it for a black window.
+        shown.made_hidden();
+        shown.arrived_hidden();
+        assert_eq!(shown.showing(GPU_LOADING, true), Some(GPU_LOADING));
         // On the CPU there is nothing to fall back from.
         shown.made_hidden();
         shown.arrived_hidden();
-        assert_eq!(shown.showing("cpu"), Some("cpu"));
+        assert_eq!(shown.showing("cpu", false), Some("cpu"));
         // An arrival before a paint says nothing to a later window.
         shown.made_hidden();
         shown.arrived_hidden();
         shown.painted();
         shown.made_hidden();
-        assert_eq!(shown.showing(GPU_LOADING), Some(GPU_LOADING));
+        assert_eq!(shown.showing(GPU_LOADING, false), Some(GPU_LOADING));
+    }
+
+    #[test]
+    fn a_page_that_runs_out_of_sight_is_not_loaded_again() {
+        let mut shown = Shown { covering: true, ..Shown::default() };
+        assert!(shown.wants_loading(true), "refused at login: it loads again");
+        shown.runs = true;
+        assert!(!shown.wants_loading(true), "it runs, and paints when its window shows");
+        assert!(shown.wants_loading(false), "on screen it should have painted");
+        shown.covering = false;
+        assert!(!shown.wants_loading(false));
     }
 
     #[test]

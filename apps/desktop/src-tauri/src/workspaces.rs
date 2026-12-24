@@ -188,6 +188,11 @@ pub fn due(age: Option<Duration>, shown: bool, open: bool) -> bool {
     age.is_none_or(|age| age + EVERY / 2 >= every)
 }
 
+/// Whether the server answers now (an error status is a proxy's word for one that is down).
+pub fn answers(site: &Url) -> bool {
+    site.join("/api/health").is_ok_and(|url| http_agent().get(url.as_str()).call().is_ok())
+}
+
 /// Persistent HTTP client shared across workspace polls so TLS configs and keep-alive sockets are reused.
 fn http_agent() -> &'static ureq::Agent {
     static AGENT: std::sync::OnceLock<ureq::Agent> = std::sync::OnceLock::new();

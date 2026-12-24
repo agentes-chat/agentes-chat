@@ -231,8 +231,9 @@ pub fn show_url(app: &AppHandle, url: Url) -> Result<(), String> {
     if let Some(page) = app.get_webview(LABEL) {
         let shows_it = page.url().is_ok_and(|u| same_site(&u, &url));
         // Under its cover the page never painted (the server was down, its load failed): asked for again, it is a
-        // retry (the settings' Try again), so it loads again rather than only bringing the window up.
-        if !shows_it || url.fragment().is_some() || crate::cover::covering(app) {
+        // retry (the settings' Try again), so it loads again rather than only bringing the window up. One that runs out
+        // of sight stays: loaded again, it would lose the call it is ringing.
+        if !shows_it || url.fragment().is_some() || crate::cover::wants_loading(app) {
             page.navigate(url).map_err(|e| e.to_string())?;
             return front(app);
         }
@@ -277,7 +278,47 @@ pub fn load_hidden(app: &AppHandle) -> Result<(), String> {
         return Ok(());
     }
     let site = site(app).ok_or("no server chosen yet")?;
+    load_when_reached(app, &site);
     build(app, Some(site), false)
+}
+
+/// How often a server that didn't answer at login is asked again.
+const REACH_AGAIN: Duration = Duration::from_secs(5);
+
+/// At login the network is often not up yet: the page is refused, and out of sight nothing asks for it again (the cover
+/// checks only while it shows, and Linux draws none). A server that didn't answer is asked until it does, then the page
+/// loads again. Called before the window is made, so a server that answers here answers its page too. The server here
+/// says itself when it is up (cover.rs `server_here_ready`).
+fn load_when_reached(app: &AppHandle, site: &Url) {
+    if crate::local_server::is_here(app, &site.origin().ascii_serialization()) {
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let answers = || self::site(&app).is_some_and(|site| crate::workspaces::answers(&site));
+        let wait = || {
+            std::thread::sleep(REACH_AGAIN);
+            // The window may still be in the making (WebView2's first start takes seconds).
+            app.get_webview(LABEL).is_none() || crate::cover::wants_loading(&app)
+        };
+        if came_back(answers, wait) {
+            crate::cover::load_if_wanted(&app);
+        }
+    });
+}
+
+/// True once `answers` does after it didn't at first; false when it did at once, or when `wait` says nothing waits for
+/// it any more.
+fn came_back(mut answers: impl FnMut() -> bool, mut wait: impl FnMut() -> bool) -> bool {
+    if answers() {
+        return false;
+    }
+    while wait() {
+        if answers() {
+            return true;
+        }
+    }
+    false
 }
 
 /// The main window exists: made now when it doesn't, on the server open now, or blank before any is chosen (the app
@@ -368,6 +409,9 @@ fn build(app: &AppHandle, page: Option<Url>, shown: bool) -> Result<(), String> 
     let builder = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(start))
         .title("agentes.chat")
         .visible(shown)
+        // Out of sight it takes no focus: wry brings the whole app forward on a Mac for a focused web view, over what the
+        // person types in as they log in. On Linux the window manager would keep the keyboard from its first showing.
+        .focused(shown || cfg!(target_os = "linux"))
         .min_inner_size(960.0, 600.0)
         // As the person left it (window_state.rs), on a screen that is still there.
         .inner_size(place.map_or(size.0, |p| p.width), place.map_or(size.1, |p| p.height))
@@ -551,7 +595,7 @@ fn build(app: &AppHandle, page: Option<Url>, shown: bool) -> Result<(), String> 
     if let Some(step) = saved.zoom {
         let _ = built.set_zoom(crate::menus::restore_zoom(app, step));
     }
-    crate::cover::attach(app, &window, splash).map_err(|e| e.to_string())?;
+    crate::cover::attach(app, &window, splash, shown).map_err(|e| e.to_string())?;
     // The next opening's check that this one painted: only for a site (a blank window never paints one).
     if splash {
         crate::cover::opening(app, shown);
@@ -1511,8 +1555,8 @@ fn files_gate(mut request: Value, server_here: bool) -> Result<Value, String> {
     Ok(request)
 }
 
-/// The site's notifications: at most one every 3 seconds and 60 an hour, only while the window isn't in
-/// front, and only while the person wants them (Preferences › General). Only a click on one opens its page
+/// The site's notifications: at most one every 3 seconds (a call's comes at once) and 60 an hour, only while the window
+/// isn't in front, and only while the person wants them (Preferences › General). Only a click on one opens its page
 /// (`stop_from_notices`): coming back to the app any other way (its icon, Alt+Tab) leaves the window where it was.
 pub struct Notices(Mutex<NoticeState>);
 
@@ -1719,6 +1763,7 @@ pub async fn this_mac(app: AppHandle, webview: tauri::Webview, request: Value) -
             return Err("not_ready".into());
         }
     }
+    crate::cover::site_runs(&app);
     // What the app itself answers (the popover isn't needed).
     match request["kind"].as_str() {
         Some("cacheGet") => {
@@ -2379,6 +2424,39 @@ mod tests {
         ] {
             assert!(checked(&bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn a_server_not_reached_at_login_loads_the_page_once_it_answers() {
+        let run = |answers: &[bool], waits: usize| {
+            let (mut asked, mut waited) = (answers.iter(), 0);
+            let back = came_back(
+                || *asked.next().expect("asked past its answers"),
+                || {
+                    waited += 1;
+                    waited <= waits
+                },
+            );
+            (back, asked.len())
+        };
+        assert_eq!(run(&[true], 9), (false, 0), "it answered: its page is loading already");
+        assert_eq!(run(&[false, false, true], 9), (true, 0));
+        assert_eq!(run(&[false, false, true], 1), (false, 1), "the page painted meanwhile: nothing asks any more");
+    }
+
+    #[test]
+    fn a_start_at_login_makes_the_window_out_of_sight_and_out_of_focus() {
+        // The window's builder needs a window system: its wiring is read in its source, as call_float.rs reads its size.
+        let source = include_str!("main_window.rs").split("\nmod tests").next().unwrap();
+        for wired in [
+            "build(app, Some(site), false)",
+            ".visible(shown)",
+            ".focused(shown || cfg!(target_os = \"linux\"))",
+            "attach(app, &window, splash, shown)",
+        ] {
+            assert!(source.contains(wired), "{wired}");
+        }
+        assert!(include_str!("cover.rs").contains(".focused(shown)"));
     }
 
     #[test]
