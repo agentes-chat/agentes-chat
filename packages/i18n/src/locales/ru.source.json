@@ -8997,6 +8997,18 @@
   "rightHand.action.sandbox_settings": {
     "value": "Change the workspace's code sandbox"
   },
+  "rightHand.action.set_email_domain_add": {
+    "value": "Ask for the domain <b>{{name}}</b> for the agents' email"
+  },
+  "rightHand.action.set_email_domain_use": {
+    "value": "Put the agents' email addresses on <b>{{name}}</b>"
+  },
+  "rightHand.action.set_email_domain_stop": {
+    "value": "Take the agents' email addresses off <b>{{name}}</b>"
+  },
+  "rightHand.action.set_email_domain_remove": {
+    "value": "Remove the domain <b>{{name}}</b> and delete its inboxes for good"
+  },
   "rightHand.action.computer_rename": {
     "value": "Rename the computer <b>{{name}}</b>"
   },
@@ -11456,6 +11468,18 @@
   },
   "agentActions.workspace.changed_sandbox_settings": {
     "value": "Changed the workspace's code sandbox"
+  },
+  "agentActions.workspace.changed_set_email_domain_add": {
+    "value": "Added the domain <b>{{name}}</b> for the agents' email"
+  },
+  "agentActions.workspace.changed_set_email_domain_use": {
+    "value": "Put the agents' email addresses on <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_set_email_domain_stop": {
+    "value": "Took the agents' email addresses off <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_set_email_domain_remove": {
+    "value": "Removed the domain <b>{{name}}</b> and its inboxes"
   },
   "agentActions.workspace.changed_computer_rename": {
     "value": "Renamed the computer <b>{{name}}</b>"

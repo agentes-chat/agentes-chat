@@ -73,6 +73,7 @@ import {
   purgeDeletedWikiPages,
   purgeTelegramUpdates,
   queueApprovalDigests,
+  queueDomainChecks,
   queueSurfaceNudges,
   reapRoutineRuns,
   recheckStuckPlans,
@@ -333,7 +334,10 @@ export const WORKER_INTERVALS_MS = {
   apps: 3600_000,
   /** People due a nudge on the outside chat surface (ADR 0234): their delay is in whole hours. */
   surfaceNudges: 15 * 60_000,
-  /** Agents with no address get one, and inboxes nobody made are asked for again, a few a turn (`createAgentMailSweep`). */
+  /**
+   * Agents with no address get one, and inboxes nobody made are asked for again, a few a turn (`createAgentMailSweep`);
+   * workspaces' own domains due a look get a job each.
+   */
   agentMail: 60_000,
   /** Live Activities' broadcast channels whose time came are closed at Apple (ADR 0210 addendum of 2026-12-01). */
   liveActivityChannels: 5 * 60_000,
@@ -539,6 +543,7 @@ export function startWorkers(deps: WorkerDeps) {
       async () => {
         if (!(await sweepsHere(db, deps.role))) return;
         await oneAtATime(db, "agentMail", AGENT_MAIL_LEASE_MS, async () => {
+          await queueDomainChecks(db);
           const asked = await turn();
           if (asked > 0) log.info("agents' inboxes asked for", { asked });
         });

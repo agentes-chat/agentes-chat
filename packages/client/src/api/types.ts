@@ -4333,6 +4333,7 @@ export const WORKSPACE_ACTION_IDS = [
   "workspace_accent",
   "usage_limits",
   "sandbox_settings",
+  "set_email_domain",
   "computer",
   "set_my_profile",
   "wiki_page",
@@ -6734,6 +6735,41 @@ export interface AgentProxies {
 export type AgentProxyTest =
   | { ok: true; ip: string; country: string | null }
   | { ok: false; reason: "unreachable" | "auth" | "refused" };
+
+/** One DNS record of the workspace's own domain, to add where the domain is managed. */
+export interface EmailDomainRecord {
+  type: "TXT" | "MX";
+  /** The whole name. */
+  name: string;
+  /** `name` without the zone, as most DNS providers want it typed; `@` for the zone itself. */
+  host: string;
+  value: string;
+  /** An MX record's. */
+  priority: number | null;
+  purpose: "sign" | "return" | "receive" | "policy" | "proof";
+  /** Recommended, and never waited for. */
+  optional: boolean;
+  /** As of `checkedAt`. */
+  found: boolean;
+}
+
+/** The workspace's own domain for its agents' email (ADR 0333). */
+export interface EmailDomain {
+  domain: string;
+  /** `broken`: its records are gone, so emails from it wait. `expired`: adding it again gives new records. */
+  state: "pending" | "ready" | "broken" | "expired";
+  /** The agents' addresses are on it. */
+  inUse: boolean;
+  /** Agents whose address is still on its way. */
+  moving: number;
+  /** The DNS zone it is managed in. */
+  zone: string;
+  /** Null while they are being made, and once it expired. */
+  records: EmailDomainRecord[] | null;
+  checkedAt: string | null;
+  /** When a pending one is given up. */
+  expiresAt: string | null;
+}
 
 /**
  * "Pedir para falar" (`talk_request`): a person asked to talk to an agent their message named that doesn't answer them

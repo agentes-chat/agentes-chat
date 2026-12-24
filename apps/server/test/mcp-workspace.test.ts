@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { createFakeDatabaseDriver, DatabaseError } from "@agenteschat/adapters";
+import { createFakeDatabaseDriver, createFakeMillionSend, DatabaseError } from "@agenteschat/adapters";
 import {
   MACHINE_PROTOCOL_VERSION,
   type MachineRequest,
@@ -7,6 +7,7 @@ import {
   type ServerFrame,
 } from "@agenteschat/adapters/machine-protocol";
 import { eq, schema } from "@agenteschat/db";
+import { setAgentMailServer } from "@agenteschat/engine";
 import { PGlite } from "@electric-sql/pglite";
 import { callTool, connectApp } from "./ai-apps";
 import {
@@ -422,3 +423,27 @@ test("a member without the right gets the app's own refusal from each tool", asy
     expect(out.text).toBe(error.message);
   }
 }, 30_000);
+
+test("the agents' own email domain: added with its records, checked, used, removed only when confirmed", async () => {
+  const { app } = await start();
+  const domain = (op: string, extra: Record<string, unknown> = {}) =>
+    act(app.access, "workspace_admin", "set_email_domain", { op, ...extra }, { idempotency_key: `domain-${op}` });
+  expect((await domain("add", { domain: "example.org" })).ok).toBe(false);
+  const ms = createFakeMillionSend();
+  setAgentMailServer(ms.mail, null, { orgs: null, appHost: "chat.example.net", dns: ms.resolver });
+  try {
+    const added = await domain("add", { domain: "example.org" });
+    expect(added.ok).toBe(true);
+    expect(added.text).toContain("ms1._domainkey");
+    ms.publish(added.data.records ?? added.data.item?.records);
+    expect((await domain("check")).text).toContain('"ready"');
+    expect((await domain("use")).ok).toBe(true);
+    expect(JSON.stringify(await read(app.access, "email_domain"))).toContain('"inUse":true');
+    expect((await domain("remove")).text).toContain("confirm");
+    const gone = await act(app.access, "workspace_admin", "set_email_domain", { op: "remove" }, { confirm: true });
+    expect(gone.ok).toBe(true);
+    expect(await t.db.$count(schema.agentMailDomains)).toBe(0);
+  } finally {
+    setAgentMailServer(null);
+  }
+});
