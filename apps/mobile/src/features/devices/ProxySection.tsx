@@ -102,12 +102,11 @@ export function ProxyScreen({ machineId }: { machineId: string | null }) {
       )
     : "";
   const order = { name: t("common.about", { label: t("agentProxy.title") }), text: t("agentProxy.order") };
-  const unread = [proxies, machines].filter((q) => q.isError && !q.data);
-  if (unread[0] || !proxies.data)
+  if (!proxies.data)
     return (
       <SettingsPage title={t("agentProxy.title")}>
-        {unread[0] ? (
-          <LoadFailed error={unread[0].error} onRetry={() => unread.forEach((q) => void q.refetch())} />
+        {proxies.isError ? (
+          <LoadFailed error={proxies.error} onRetry={() => void proxies.refetch()} />
         ) : (
           <SkeletonList rows={2} />
         )}
@@ -188,6 +187,10 @@ export function ProxyScreen({ machineId }: { machineId: string | null }) {
             ) : null}
           </GroupedList>
         </>
+      ) : null}
+      {/* Whose computer it is says whether they may set its proxy. */}
+      {machineId !== null && !may && machines.isError && !machines.data ? (
+        <LoadFailed error={machines.error} onRetry={() => void machines.refetch()} />
       ) : null}
     </SettingsPage>
   );

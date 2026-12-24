@@ -359,7 +359,6 @@ const styles = StyleSheet.create({
   center: { textAlign: "center" },
   // The grouped lists at the screen's sides, under the art.
   groups: { paddingHorizontal: 16 },
-  input: { flex: 1, paddingVertical: 12, paddingHorizontal: 0 },
   // What isn't a grouped list (what went wrong, the headers, the own app's fields) keeps the lists' rhythm.
   problem: { paddingTop: 16 },
   // Its words where the groups' headers and footers start, 16 in from the cards.

@@ -124,7 +124,7 @@ function Live({ task }: { task: ManagedTask }) {
   const dir = useDirectory();
   const nameOf = (id: string) => dir.anyAgent(id)?.name;
   const name = nameOf(task.agentId) ?? t("channel.unknownAgent");
-  const ask = () => stop([task.runId], undefined, true);
+  const ask = () => stop([task.runId], name, task.helpers);
   const working = state === "working";
   // It waits on you: what for, in its line's words, and the request itself when you may decide it.
   const waitsOnYou = state !== "stopping" && taskSection(task) === "you";

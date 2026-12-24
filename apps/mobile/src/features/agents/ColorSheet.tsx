@@ -37,12 +37,16 @@ export function ColorSheet({
   open,
   value,
   onChange,
+  onUse,
   onClose,
   title,
 }: {
   open: boolean;
   value: string;
-  onChange: (hex: `#${string}`) => void;
+  /** Each color as it is let go of, for a form that draws it under the sheet. */
+  onChange?: (hex: `#${string}`) => void;
+  /** The color shown when "Use this color" is pressed. Closing the sheet any other way says nothing. */
+  onUse?: (hex: `#${string}`) => void;
   onClose: () => void;
   /** The agent's custom color's by default. */
   title?: string;
@@ -67,7 +71,7 @@ export function ColorSheet({
     setHsv([nh, ns, nv]);
     const out = hsvToHex(nh, ns, nv);
     setText(out);
-    onChange(out as `#${string}`);
+    onChange?.(out as `#${string}`);
   };
   /** A color chosen at once (a screen reader's step): the thumbs move to it, and it is chosen as a release is. */
   const set = (next: [number, number, number]) => {
@@ -145,7 +149,8 @@ export function ColorSheet({
 
   // Applied even untouched: the color shown is the color chosen.
   const done = () => {
-    onChange(hex as `#${string}`);
+    onChange?.(hex as `#${string}`);
+    onUse?.(hex as `#${string}`);
     onClose();
   };
 
@@ -221,7 +226,7 @@ export function ColorSheet({
                 sat.set(typed[1]);
                 val.set(typed[2]);
                 setHsv(typed);
-                onChange(next.toLowerCase() as `#${string}`);
+                onChange?.(next.toLowerCase() as `#${string}`);
               }
             }}
             onEndEditing={() => setText(hex)}

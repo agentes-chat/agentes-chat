@@ -1,9 +1,10 @@
 import { useStopTasks, useTaskManager } from "@agenteschat/client";
+import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { todayStart } from "@agenteschat/client/lib/task-manager";
 import { useIsFocused } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { haptics, useToast } from "@/ui";
+import { confirmAction, haptics, useToast } from "@/ui";
 import { useOrgId } from "../shared/hooks";
 import { agentTasksOf, doneTodayOf, type Place } from "./logic";
 
@@ -55,8 +56,9 @@ export function useAgentTasks(
 }
 
 /**
- * "Parar": stops tasks (with the reason the agent reads) and keeps them "Parando…" until they leave the list. At
- * once, one or several: Continue picks up what was stopped.
+ * "Parar": stops an agent's tasks and keeps them "Parando…" until they leave the list. One stops at once: Continue
+ * picks it up. Several, or one that asked other agents (`helpers`, which stop with it), are asked first: Continue
+ * brings back one at a time.
  */
 export function useStopper() {
   const { t } = useTranslation();
@@ -72,21 +74,34 @@ export function useStopper() {
     });
   }, []);
   const stop = useCallback(
-    (runIds: readonly string[], reason?: string, chain?: boolean) => {
+    (runIds: readonly string[], name: string, helpers = 0) => {
       if (runIds.length === 0) return;
-      haptics.firm();
-      setStopping((was) => new Set([...was, ...runIds]));
-      const why = reason?.trim();
-      void mutateAsync({ runIds: [...runIds], ...(why ? { reason: why } : {}), ...(chain ? { chain } : {}) }).then(
-        (result) => {
-          if (result.failed > 0) toast({ title: t("taskManager.failed"), icon: "x" });
-          setTimeout(() => release(runIds), STOPPING_HOLD_MS);
-        },
-        () => {
-          toast({ title: t("taskManager.failed"), icon: "x" });
-          release(runIds);
-        },
-      );
+      const one = runIds.length === 1;
+      const go = () => {
+        haptics.firm();
+        setStopping((was) => new Set([...was, ...runIds]));
+        void mutateAsync({ runIds: [...runIds], ...(one || helpers > 0 ? { chain: true } : {}) }).then(
+          (result) => {
+            if (result.failed > 0) toast({ title: t("taskManager.failed"), icon: "x" });
+            setTimeout(() => release(runIds), STOPPING_HOLD_MS);
+          },
+          () => {
+            toast({ title: t("taskManager.failed"), icon: "x" });
+            release(runIds);
+          },
+        );
+      };
+      if (one && helpers === 0) return go();
+      const count = runIds.length + helpers;
+      confirmAction({
+        title:
+          helpers > 0
+            ? t("taskManager.confirm.chainTitle", { name, count: helpers })
+            : t("taskManager.confirm.title", { name, count }),
+        text: helpers > 0 ? t("taskManager.confirm.chainBody") : t("taskManager.confirm.body", agentGrammar(name)),
+        action: t("taskManager.confirm.stop", { count }),
+        onConfirm: go,
+      });
     },
     [mutateAsync, release, toast, t],
   );

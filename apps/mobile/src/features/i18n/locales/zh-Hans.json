@@ -1502,7 +1502,8 @@
     "progress": "进度",
     "allSteps_other": "查看全部 {{count}} 个步骤",
     "stopAll_other": "停止全部 {{count}} 个任务",
-    "request": "请求"
+    "request": "请求",
+    "stopTitle": "停止“{{title}}”？"
   },
   "homeNow": {
     "working_other": "{{count}} 个工作中",
@@ -1889,6 +1890,8 @@
       "showHow": "告诉我怎么做",
       "name": "名称",
       "stop": "停止 {{name}}",
+      "stopTitle": "在 {{device}} 上停止 {{name}}？",
+      "stopText": "上面正在运行的内容会立即停止。之后可以再次请求。",
       "stopped": "{{device}} 已从 {{name}} 那里收回",
       "forget": "忘记这台手机",
       "forgetTitle": "忘记“{{name}}”？",
@@ -2040,7 +2043,8 @@
       "internet_shared": "智能体现在通过 {{device}} 的网络打开网站",
       "allowOnce": "允许一次",
       "always": "始终允许 {{name}}",
-      "stop": "停止"
+      "stop": "停止",
+      "stopTitle": "停止使用 {{device}}？"
     },
     "wait": {
       "waiting": "正在等待 {{device}}",

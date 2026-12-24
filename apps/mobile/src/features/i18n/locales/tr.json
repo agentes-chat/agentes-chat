@@ -1601,7 +1601,8 @@
     "allSteps_other": "{{count}} adımın hepsini gör",
     "stopAll_one": "Görevi durdur",
     "stopAll_other": "{{count}} görevin hepsini durdur",
-    "request": "İstek"
+    "request": "İstek",
+    "stopTitle": "“{{title}}” durdurulsun mu?"
   },
   "homeNow": {
     "working_one": "{{count}} çalışıyor",
@@ -1999,6 +2000,8 @@
       "showHow": "Nasıl yapılır göster",
       "name": "Ad",
       "stop": "Durdur: {{name}}",
+      "stopTitle": "{{device}} üzerinde {{name}} durdurulsun mu?",
+      "stopText": "Üzerinde çalışan şey şimdi durur. Daha sonra yeniden isteyebilirsin.",
       "stopped": "{{device}} artık {{name}} tarafından kullanılmıyor",
       "forget": "Bu telefonu unut",
       "forgetTitle": "{{name}} unutulsun mu?",
@@ -2150,7 +2153,8 @@
       "internet_shared": "Ajanlar artık web sitelerini {{device}} bilgisayarının internetiyle açıyor",
       "allowOnce": "Bir kez izin ver",
       "always": "{{name}} için her zaman izin ver",
-      "stop": "Durdur"
+      "stop": "Durdur",
+      "stopTitle": "{{device}} kullanımı durdurulsun mu?"
     },
     "wait": {
       "waiting": "Bekleniyor: {{device}}",

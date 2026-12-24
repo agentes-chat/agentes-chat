@@ -1601,7 +1601,8 @@
     "allSteps_other": "Alle {{count}} stappen bekijken",
     "stopAll_one": "De taak stoppen",
     "stopAll_other": "Alle {{count}} taken stoppen",
-    "request": "Verzoek"
+    "request": "Verzoek",
+    "stopTitle": "“{{title}}” stoppen?"
   },
   "homeNow": {
     "working_one": "{{count}} aan het werk",
@@ -1999,6 +2000,8 @@
       "showHow": "Laat zien hoe",
       "name": "Naam",
       "stop": "{{name}} stoppen",
+      "stopTitle": "{{name}} op {{device}} stoppen?",
+      "stopText": "Wat erop draait, stopt nu. Je kunt het later opnieuw vragen.",
       "stopped": "{{device}} is terug van {{name}}",
       "forget": "Deze telefoon vergeten",
       "forgetTitle": "{{name}} vergeten?",
@@ -2150,7 +2153,8 @@
       "internet_shared": "Agents openen websites nu via het internet van {{device}}",
       "allowOnce": "Eén keer toestaan",
       "always": "{{name}} altijd toestaan",
-      "stop": "Stoppen"
+      "stop": "Stoppen",
+      "stopTitle": "Stoppen met het gebruik van {{device}}?"
     },
     "wait": {
       "waiting": "Wachten op {{device}}",

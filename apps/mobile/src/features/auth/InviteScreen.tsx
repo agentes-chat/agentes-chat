@@ -168,25 +168,23 @@ function Invitation({ token, mail, onAsked }: { token: string; mail?: string; on
       </View>
       <ErrorLine error={error} />
       {matches ? (
-        <Button
-          variant="primary"
-          wide
-          label={personal ? t("invite.enterPersonal") : t("mobile.invite.accept", { org })}
-          loading={joining}
-          onPress={() => void join()}
-        />
+        <>
+          <Button
+            variant="primary"
+            wide
+            label={personal ? t("invite.enterPersonal") : t("mobile.invite.accept", { org })}
+            loading={joining}
+            onPress={() => void join()}
+          />
+          {joining ? null : <CloseIfFirst />}
+        </>
       ) : (
         <>
           <Text variant="small" tone="muted" style={CENTER}>
             {t("mobile.invite.wrongAccount", { email: invitation.email })}
           </Text>
-          <Button
-            variant="secondary"
-            wide
-            label={t("mobile.invite.otherAccount")}
-            // Signed out, this same screen goes on to the invited address's own step.
-            onPress={() => void signOut()}
-          />
+          {/* Signed out, this same screen goes on to the invited address's own step. */}
+          <LeaveButton stay />
         </>
       )}
     </AuthScaffold>
@@ -472,7 +470,7 @@ function AskToJoin({ token, preview }: { token: string; preview: InvitationPrevi
     >
       {body}
       {/* Closed and let in have their own way on; the rest leave by the system's back, or Close with nothing under. */}
-      {view.state === "closed" || view.state === "in" || asking ? null : <CloseIfFirst />}
+      {view.state === "closed" || (view.state === "in" && view.orgId) || asking ? null : <CloseIfFirst />}
     </AuthScaffold>
   );
 }

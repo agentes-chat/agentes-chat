@@ -211,28 +211,21 @@ function RightHandLearning({ agentId }: { agentId: string }) {
   const workspace = t("agentPage.memory.learning.workspace");
   const forgetAll = t("agentPage.memory.learning.forgetAll");
   const lost = [prefsQ, settingsQ].filter((q) => q.isError && !q.data);
-  if (lost.length > 0)
-    return (
-      <LoadFailed
-        error={lost[0]?.error}
-        onRetry={() => {
-          for (const q of lost) void q.refetch();
-        }}
-      />
-    );
-  if (!prefs || !settings) return <SkeletonList rows={2} />;
+  if (lost.length === 0 && (!prefs || !settings)) return <SkeletonList rows={2} />;
   return (
     <>
       <Gap />
       <GroupedList>
-        <GroupedRow
-          label={fromYou}
-          hint={{ name: t("common.about", { label: fromYou }), text: t("agentPage.memory.learning.fromYouHint") }}
-          {...(!workspaceOn ? { status: t("agentPage.memory.learning.workspaceOff") } : {})}
-          toggle={workspaceOn && !prefs.learnOff}
-          disabled={!workspaceOn}
-          onPress={() => setPrefs.mutate({ learnOff: !prefs.learnOff }, { onError: failed })}
-        />
+        {prefs && settings ? (
+          <GroupedRow
+            label={fromYou}
+            hint={{ name: t("common.about", { label: fromYou }), text: t("agentPage.memory.learning.fromYouHint") }}
+            {...(!workspaceOn ? { status: t("agentPage.memory.learning.workspaceOff") } : {})}
+            toggle={workspaceOn && !prefs.learnOff}
+            disabled={!workspaceOn}
+            onPress={() => setPrefs.mutate({ learnOff: !prefs.learnOff }, { onError: failed })}
+          />
+        ) : null}
         <GroupedRow
           label={forgetAll}
           danger
@@ -251,7 +244,7 @@ function RightHandLearning({ agentId }: { agentId: string }) {
             })
           }
         />
-        {can(org, "configure") ? (
+        {settings && can(org, "configure") ? (
           <GroupedRow
             label={workspace}
             hint={{ name: t("common.about", { label: workspace }), text: t("agentPage.memory.learning.workspaceHint") }}
@@ -261,6 +254,14 @@ function RightHandLearning({ agentId }: { agentId: string }) {
           />
         ) : null}
       </GroupedList>
+      {lost.length > 0 ? (
+        <LoadFailed
+          error={lost[0]?.error}
+          onRetry={() => {
+            for (const q of lost) void q.refetch();
+          }}
+        />
+      ) : null}
     </>
   );
 }

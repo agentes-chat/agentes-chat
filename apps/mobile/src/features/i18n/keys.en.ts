@@ -1835,6 +1835,8 @@ export const featureKeysEn = {
     stopAll_other: "Stop all {{count}} tasks",
     /** The group over who asked for the task, on its screen. */
     request: "Request",
+    /** The question before stopping a routine's run. */
+    stopTitle: "Stop “{{title}}”?",
   },
   // intentional: chats/activity/ui
   homeNow: {
@@ -2234,6 +2236,9 @@ export const featureKeysEn = {
       showHow: "Show me how",
       name: "Name",
       stop: "Stop {{name}}",
+      /** The question before stopping who uses the phone now. */
+      stopTitle: "Stop {{name}} on {{device}}?",
+      stopText: "What runs on it stops now. You can ask again later.",
       stopped: "{{device}} is back from {{name}}",
       forget: "Forget this phone",
       forgetTitle: "Forget {{name}}?",
@@ -2411,6 +2416,8 @@ export const featureKeysEn = {
       allowOnce: "Allow once",
       always: "Always allow {{name}}",
       stop: "Stop",
+      /** The question before stopping an agent on this person's phone, from the inbox. */
+      stopTitle: "Stop the use of {{device}}?",
     },
     /** A run waiting for a device, in its conversation. */
     wait: {

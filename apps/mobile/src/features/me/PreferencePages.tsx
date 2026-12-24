@@ -15,7 +15,7 @@ import type { SoundStyle } from "@agenteschat/ui/sfx";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Linking, Platform, StyleSheet } from "react-native";
+import { Linking, Platform } from "react-native";
 import { setLiveActivityOn, useLiveActivityOn } from "@/features/live-activity/switch";
 import { pushPermission, unregisterPush } from "@/lib/push";
 import { readValue, STORED } from "@/lib/storage";
@@ -334,5 +334,3 @@ export function LanguagePage({ signedIn = true }: { signedIn?: boolean }) {
     </Page>
   );
 }
-
-const _styles = StyleSheet.create({});

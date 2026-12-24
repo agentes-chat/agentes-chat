@@ -52,8 +52,6 @@ function AgentTasks({ agentId, from }: { agentId: string; from: Place | null }) 
   const hidden = hiddenCount(data?.hidden, agentId);
   const stoppable = view?.stoppable ?? [];
   const helpers = helpersOf(mine.tasks.filter((task) => stoppable.includes(task.runId)));
-  // Helpers stop with them.
-  const stopAll = () => stop(stoppable, undefined, helpers > 0);
   return (
     <PushedLargeTitle
       title={t("taskManager.agentTasks", { name })}
@@ -100,7 +98,7 @@ function AgentTasks({ agentId, from }: { agentId: string; from: Place | null }) 
                   label={t("mobile.taskManager.stopAll", { count: stoppable.length })}
                   danger
                   divider
-                  onPress={stopAll}
+                  onPress={() => stop(stoppable, name, helpers)}
                 />
               ) : null}
             </View>
