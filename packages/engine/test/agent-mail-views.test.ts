@@ -3,6 +3,7 @@ import { ACCOUNTS_PROTOCOL, createFakeMillionSend } from "@agenteschat/adapters"
 import { and, countQueries, eq, gt, schema, sql } from "@agenteschat/db";
 import {
   type Agent,
+  addRunStep,
   addressForNewAgent,
   archiveAgent,
   createAgent,
@@ -258,6 +259,10 @@ describe("an agent's email", () => {
     await read("Ran out", card({ status: "expired" }));
     await read("Broke", card({ result: { content: "No.", isError: true } }));
     await read("Tried", nothing, true);
+    const checked = (action: string) => (r: Awaited<ReturnType<typeof run>>) =>
+      addRunStep(f.db, r, "context", { stuckCheck: { action } });
+    await read("Went in circles", checked("end"));
+    await read("Was told to move on", checked("note"));
     const comesBack = async (state: string) => async (r: Awaited<ReturnType<typeof run>>) => {
       await insertMessage(f.db, {
         orgId: r.orgId,
@@ -294,6 +299,8 @@ describe("an agent's email", () => {
       "Ran out": [null, null],
       Broke: [null, null],
       Tried: [null, null],
+      "Went in circles": [null, null],
+      "Was told to move on": ["not_answered", "not_needed"],
       "Comes back": [null, null],
       "Asks a colleague": [null, null],
       "At work": [null, null],
