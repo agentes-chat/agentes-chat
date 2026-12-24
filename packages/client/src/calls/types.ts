@@ -53,6 +53,11 @@ export interface CallParticipant extends CallMediaState {
   /** A person's user id or an agent's id. */
   id: string;
   state: CallParticipantState;
+  /**
+   * When they first came in, kept as they come back from a drop (null: not yet). Absent from an older server. What the
+   * screens show of it is `call-seat.ts`'s.
+   */
+  joinedAt?: string | null;
   voice: CallVoice | null;
   /**
    * Agents only: its office group. Agents of one group whose rooms are offices sit in one office on camera
@@ -85,6 +90,8 @@ export interface CallView {
   kind: CallKind;
   state: CallState;
   startedAt: string;
+  /** Who started it. Null when their account is gone, or for a guest when they aren't in it; absent from an older server. */
+  startedBy?: { kind: CallParticipantKind; id: string } | null;
   endedAt: string | null;
   endReason: string | null;
   participants: CallParticipant[];

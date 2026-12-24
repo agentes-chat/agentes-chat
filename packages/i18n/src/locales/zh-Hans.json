@@ -26560,7 +26560,6 @@
       "fixAdmins": "只有管理员可以解决。",
       "details": "{{status}}。{{name}} 为什么没有回答"
     },
-    "joiningSoon": "{{name}} 马上加入",
     "capped": "本月的语音时长已用完。{{name}} 会继续听、做笔记，并在聊天中回复。语音将于 {{date}} 恢复。",
     "micOff": "麦克风已关闭",
     "cameraOffFor": "关闭{{name}}的摄像头",
@@ -26591,6 +26590,7 @@
     "ended": {
       "idle": "安静 5 分钟后，通话已结束。",
       "ended": "通话已结束。",
+      "noAnswer": "{{name}} 未接听",
       "left": "你已离开通话。",
       "moved": "你已在另一台设备上加入此通话。",
       "removed": "你已被移出通话。",

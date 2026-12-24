@@ -27356,7 +27356,6 @@
       "fixAdmins": "Alleen een beheerder kan dit oplossen.",
       "details": "{{status}}. Waarom {{name}} niet antwoordt"
     },
-    "joiningSoon": "{{name}} komt er zo bij",
     "capped": "De spreektijd voor deze maand is op. {{name}} blijft luisteren, maakt notities en antwoordt in de chat. De stem komt terug op {{date}}.",
     "micOff": "Microfoon uit",
     "cameraOffFor": "Camera van {{name}} uitzetten",
@@ -27387,6 +27386,7 @@
     "ended": {
       "idle": "Het gesprek is gestopt na 5 stille minuten.",
       "ended": "Het gesprek is afgelopen.",
+      "noAnswer": "{{name}} nam niet op",
       "left": "Je hebt het gesprek verlaten.",
       "moved": "Je neemt op een ander apparaat deel aan dit gesprek.",
       "removed": "Je bent uit het gesprek gehaald.",

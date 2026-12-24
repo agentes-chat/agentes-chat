@@ -36,7 +36,7 @@ import { ChannelPage } from "@/pages/ChannelPage";
 import { useChannelRealtime } from "@/realtime/context";
 import { CallAiDetails, useCallAiWords } from "./CallAi";
 import { useCallState, useCalls } from "./CallProvider";
-import { CallClock, CallStage, useDriving, useStageMembers } from "./CallStage";
+import { CallStage, CallTime, useCallSeats, useDriving, useStageMembers } from "./CallStage";
 import { CallName, useCallName, useTileMenu } from "./CallTile";
 import { ConversationCall } from "./ConversationCall";
 import { useConversationName, useIsDm, useOpenConversation } from "./conversation";
@@ -72,17 +72,10 @@ const CALL_SIDE_DOCK: GripDock = {
 };
 
 /** One person or agent in the call's people: face, name, their marks, and what can be done to them (the tile's menu). */
-function CallPerson({
-  member,
-  joining = false,
-  hand = false,
-}: {
-  member: CallMember;
-  joining?: boolean;
-  hand?: boolean;
-}) {
+function CallPerson({ member, hand = false }: { member: CallMember; hand?: boolean }) {
   const { t } = useTranslation();
   const calls = useCalls();
+  const joining = member.waits !== undefined;
   const meId = useOrg().me.user.id;
   const name = useCallName()(member.kind, member.id);
   const mine = member.kind === "person" && member.id === meId;
@@ -92,7 +85,7 @@ function CallPerson({
   const agent = useDirectory(useOrg().org.id).anyAgent(member.id);
   const aiWords = useCallAiWords();
   return (
-    <li className="call-person ac-mediarow" data-joining={joining || undefined}>
+    <li className="call-person ac-mediarow">
       <span ref={profile} className="ac-mediarow__face">
         <ProfileTrigger actor={{ type: member.kind, id: member.id }} label={t("profile.of", { name })}>
           <ActorAvatar
@@ -105,9 +98,13 @@ function CallPerson({
       </span>
       <span className="ac-mediarow__head">
         <b>{mine ? t("call.you") : <CallName kind={member.kind} id={member.id} />}</b>
-        {member.kind === "agent" && (
+        {member.waits ? (
           <span className="ac-mediarow__meta">
-            {member.ai && !joining ? (
+            {t(member.waits === "calling" ? "call.ringing" : "call.connecting")}
+          </span>
+        ) : member.kind === "agent" ? (
+          <span className="ac-mediarow__meta">
+            {member.ai ? (
               <CallAiDetails agentId={member.id} name={name} ai={member.ai}>
                 {(label) => (
                   <Button variant="link" wrap aria-label={label} aria-haspopup="dialog">
@@ -119,7 +116,7 @@ function CallPerson({
               t("call.page.agent")
             )}
           </span>
-        )}
+        ) : null}
       </span>
       <span className="ac-mediarow__end">
         {hand &&
@@ -141,17 +138,8 @@ function CallPerson({
               label={place ? t("call.tile.handPlace", { name, place }) : t("call.tile.handRaised", { name })}
             />
           ))}
-        {(joining || member.reconnecting || isAtWork(member.activity)) && (
-          <PixelSpinner
-            size={14}
-            label={
-              joining
-                ? t("call.joiningSoon", { name })
-                : member.reconnecting
-                  ? t("call.reconnecting")
-                  : t("call.chip.thinking")
-            }
-          />
+        {(member.reconnecting || isAtWork(member.activity)) && (
+          <PixelSpinner size={14} label={t(member.reconnecting ? "call.reconnecting" : "call.chip.thinking")} />
         )}
         {member.kind === "person" && !member.micOn && !joining && (
           <Icon name="micOff" size={16} tone="faint" label={t("call.micOff")} />
@@ -166,7 +154,7 @@ function CallPerson({
   );
 }
 
-/** Who is in the call: raised hands first, in the order they went up, then everyone, agents on their way last. */
+/** Who is in the call: raised hands first, in the order they went up, then everyone, who is still being called last. */
 function CallPeople({ channelId }: { channelId: string }) {
   const { t } = useTranslation();
   const { members, joining } = useStageMembers(channelId);
@@ -184,13 +172,10 @@ function CallPeople({ channelId }: { channelId: string }) {
         </section>
       )}
       <section>
-        <GroupHeading level={3} title={t("call.page.inCall")} count={members.length + joining.length} />
+        <GroupHeading level={3} title={t("call.page.inCall")} count={members.length} />
         <ul className="call-people__list">
-          {members.map((m) => (
+          {[...members, ...joining].map((m) => (
             <CallPerson key={m.identity} member={m} />
-          ))}
-          {joining.map((m) => (
-            <CallPerson key={m.identity} member={m} joining />
           ))}
         </ul>
       </section>
@@ -247,7 +232,8 @@ export function CallPage({
   const inCall = useCallState((s) => s.channelId === channelId && (s.callId !== null || s.status === "connecting"));
   const status = useCallState((s) => s.status);
   const startedAt = useCallState((s) => s.startedAt);
-  const { members, joining } = useStageMembers(channelId);
+  const count = useStageMembers(channelId).members.length;
+  const { ringing } = useCallSeats(channelId);
   // Left, ended or failed to start here: its conversation says so at its top, never a page with nothing on it.
   const left = useCallState(
     (s) =>
@@ -294,7 +280,6 @@ export function CallPage({
   }, [left, beside, channelId, openConversation]);
   const markShown = calls?.markShown;
   useEffect(() => markShown?.(channelId), [markShown, channelId]);
-  const count = members.length + joining.length;
   const icon: IconName = dm
     ? "call"
     : channel?.voice
@@ -334,13 +319,13 @@ export function CallPage({
             {inCall && (
               <span className="call-page__facts">
                 {status === "connected" ? (
-                  <CallClock since={startedAt} />
+                  <CallTime channelId={channelId} since={startedAt} />
                 ) : (
                   <span className="call-clock" role="status">
                     {status === "reconnecting" ? t("call.reconnecting") : t("call.connecting")}
                   </span>
                 )}
-                {count > 0 && <span>{t("call.people", { count })}</span>}
+                {count > 0 && !ringing && <span>{t("call.people", { count })}</span>}
                 <RecordingBadge channelId={channelId} size="sm" />
               </span>
             )}

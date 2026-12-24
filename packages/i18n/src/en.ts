@@ -29560,8 +29560,6 @@ export const en = {
       /** What pressing the chip opens, for a screen reader, after the chip's own words. */
       details: "{{status}}. Why {{name}} isn't answering",
     },
-    /** An agent waiting for its voice to start: never "full" or "unavailable". */
-    joiningSoon: "{{name}} will join in a moment",
     /** The muted mark's tooltip, when the workspace's voice time for the month is used up. */
     capped:
       "Voice time for this month is used up. {{name}} still listens, takes notes and answers in the chat. Voice comes back on {{date}}.",
@@ -29600,6 +29598,8 @@ export const en = {
     ended: {
       idle: "The call ended after 5 quiet minutes.",
       ended: "The call ended.",
+      /** A direct call rang and nobody answered: who was called, a person or an agent. */
+      noAnswer: "{{name}} didn't pick up",
       left: "You left the call.",
       /** This device's seat went to the same person's newer device (one device per person in a call). */
       moved: "You joined this call on another device.",

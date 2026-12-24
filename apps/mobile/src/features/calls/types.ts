@@ -23,6 +23,8 @@ export interface CallParticipant extends CallMedia {
   id: string;
   state: ParticipantState;
   voice: VoiceState | null;
+  /** When they were first in the call; null while they weren't yet. Absent from an older server. */
+  joinedAt?: string | null;
   /** Agents only: its office group (shared offices on camera); null or absent keeps its own room. */
   office?: string | null;
   /**
@@ -42,6 +44,8 @@ export interface CallView {
   kind: CallKind;
   state: "live" | "ended";
   startedAt: string;
+  /** Who placed it; null: nobody does. Absent from an older server. */
+  startedBy?: { kind: "person" | "agent"; id: string } | null;
   endedAt: string | null;
   endReason: string | null;
   participants: CallParticipant[];

@@ -3365,7 +3365,6 @@
       "thinking": "Denkt nach",
       "working": "Arbeitet",
       "ringing": "Klingelt",
-      "joining": "{{name}} kommt gleich dazu",
       "sharing": "Teilt den Bildschirm"
     },
     "watchScreen": "Bildschirm von {{name}} ansehen",

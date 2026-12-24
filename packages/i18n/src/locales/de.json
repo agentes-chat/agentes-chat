@@ -27178,7 +27178,6 @@
       "fixAdmins": "Nur ein Admin kann das beheben.",
       "details": "{{status}}. Warum {{name}} nicht antwortet"
     },
-    "joiningSoon": "{{name}} kommt gleich dazu",
     "capped": "Die Sprechzeit für diesen Monat ist aufgebraucht. {{name}} hört weiter zu, macht Notizen und antwortet im Chat. Die Stimme ist am {{date}} wieder da.",
     "micOff": "Mikrofon aus",
     "cameraOffFor": "Kamera von {{name}} ausschalten",
@@ -27209,6 +27208,7 @@
     "ended": {
       "idle": "Der Anruf wurde nach 5 stillen Minuten beendet.",
       "ended": "Der Anruf ist beendet.",
+      "noAnswer": "{{name}} hat nicht abgenommen",
       "left": "Du hast den Anruf verlassen.",
       "moved": "Du bist diesem Anruf auf einem anderen Gerät beigetreten.",
       "removed": "Du wurdest aus dem Anruf genommen.",

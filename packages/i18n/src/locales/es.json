@@ -27873,7 +27873,6 @@
       "fixAdmins": "Solo un admin puede resolverlo.",
       "details": "{{status}}. Por qué {{name}} no responde"
     },
-    "joiningSoon": "{{name}} se une en un momento",
     "capped": "Se agotó el tiempo de voz de este mes. {{name}} sigue escuchando, toma notas y responde en el chat. La voz vuelve el {{date}}.",
     "micOff": "Micrófono apagado",
     "cameraOffFor": "Apagar la cámara de {{name}}",
@@ -27904,6 +27903,7 @@
     "ended": {
       "idle": "La llamada terminó tras 5 minutos de silencio.",
       "ended": "La llamada terminó.",
+      "noAnswer": "{{name}} no contestó",
       "left": "Saliste de la llamada.",
       "moved": "Te uniste a esta llamada en otro dispositivo.",
       "removed": "Te sacaron de la llamada.",

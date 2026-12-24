@@ -3514,7 +3514,6 @@ export const featureKeysPtBR = {
       thinking: "Pensando",
       working: "Trabalhando",
       ringing: "Chamando",
-      joining: "{{name}} entra em um instante",
       sharing: "Compartilhando a tela",
     },
     watchScreen: "Ver a tela de {{name}}",

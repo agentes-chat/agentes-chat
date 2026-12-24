@@ -2,7 +2,8 @@ import { useChannelMembers, useChannels, useStageLinger } from "@agenteschat/cli
 import { CALL_AI_ICON, callAiShort } from "@agenteschat/client/lib/call-ai";
 import { captionWaiting } from "@agenteschat/client/lib/call-faces";
 import { fitSquares, raisedHands, screenOrder } from "@agenteschat/client/lib/call-grid";
-import { callInvitees, type InviteBusy } from "@agenteschat/client/lib/call-invite";
+import { callInvitees, INVITE_BUSY_KEY } from "@agenteschat/client/lib/call-invite";
+import { type CallSeatState, callSeats, whoDidNotPickUp } from "@agenteschat/client/lib/call-seat";
 import { RING_EVERY_MS } from "@agenteschat/client/lib/call-sounds";
 import { captionsFollow } from "@agenteschat/client/lib/call-store";
 import { errorText } from "@agenteschat/client/lib/errors";
@@ -10,17 +11,9 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { ConversationSeat, useSeatFor } from "@agenteschat/client/lib/seat-context";
 import { playSound } from "@agenteschat/client/lib/sounds";
-import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Linking, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Vibration, View } from "react-native";
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withTiming,
-} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LivePause } from "@/agent/live";
 import { INACTIVE_GRACE_MS, useAppActive } from "@/lib/useAppActive";
@@ -45,19 +38,21 @@ import {
   callDropOf,
   callerOf,
   identityOf,
-  inCall,
   officeViewsOf,
   ringsHere,
+  roomIdentities,
+  seatedIn,
   stageScreens,
   stageTiles,
   type Tile,
   type TileAction,
   tileActions,
   tilesOf,
+  tileWaits,
   voiceBackOn,
   walksKey,
 } from "./logic";
-import { CallTile, RoundControl } from "./parts";
+import { CallTile, RingingFace, RoundControl } from "./parts";
 import { useCall, useCalls } from "./queries";
 import { RecordingMark, useRecordingControl, useRecordingJoinNotice } from "./RecordingMark";
 import { isCapturing, liveRecordingOf } from "./recording";
@@ -118,12 +113,12 @@ export function CallScreen({ callId, answer = false }: { callId: string; answer?
         </ConversationSeat>
       </LivePause>
     );
-  if (mine) return <Ended session={mine} />;
+  if (mine) return <Ended session={mine} call={call.data} />;
   if (call.isPending) return <SheetSurface>{null}</SheetSurface>;
   if (!call.data) return <SheetSurface>{<LoadFailed onRetry={() => void call.refetch()} />}</SheetSurface>;
   if (ringsHere(call.data, meId)) return <Ring call={call.data} meId={meId} answer={answer} />;
   if (call.data.state === "live") return <Join call={call.data} />;
-  return <Ended session={null} />;
+  return <Ended session={null} call={call.data} />;
 }
 
 function Ring({ call, meId, answer }: { call: CallView; meId: string; answer: boolean }) {
@@ -173,7 +168,7 @@ function Ring({ call, meId, answer }: { call: CallView; meId: string; answer: bo
     <SheetSurface>
       <View style={styles.centre}>
         {caller ? (
-          <RingingFace agent={caller.kind === "agent"}>
+          <RingingFace agent={caller.kind === "agent"} size={RING_FACE} style={styles.ringFace}>
             <Face who={{ type: caller.kind, id: caller.id }} size={RING_FACE} />
           </RingingFace>
         ) : null}
@@ -211,46 +206,11 @@ const RING_FACE = 120;
  */
 const RING_VIBRATION = [0, 1000, 1000];
 
-/**
- * The caller's face with rings going out from it, as the web's ring dialog; still with reduced motion. The rings take
- * the face's corners: an agent's body has its small bottom-left one.
- */
-function RingingFace({ agent, children }: { agent: boolean; children: ReactNode }) {
-  const { colors } = useTheme();
-  const reduced = useReducedMotion();
-  return (
-    <View style={styles.ringFace}>
-      {reduced ? null : (
-        <>
-          <RingOut delay={0} color={colors.outline} agent={agent} />
-          <RingOut delay={600} color={colors.outline} agent={agent} />
-        </>
-      )}
-      {children}
-    </View>
-  );
-}
-
-function RingOut({ delay, color, agent }: { delay: number; color: string; agent: boolean }) {
-  const k = useSharedValue(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: started once, as it mounts.
-  useEffect(() => {
-    k.value = withDelay(delay, withRepeat(withTiming(1, { duration: 2000, easing: Easing.out(Easing.cubic) }), -1));
-  }, []);
-  const style = useAnimatedStyle(() => ({ opacity: 0.7 * (1 - k.value), transform: [{ scale: 1 + 0.45 * k.value }] }));
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={[styles.ringOut, { borderColor: color }, agent && styles.ringOutAgent, style]}
-    />
-  );
-}
-
 function Join({ call }: { call: CallView }) {
   const { t } = useTranslation();
   const place = useCallPlace(call.channelId);
   const { join, pending } = useJoinCall();
-  const count = call.participants.filter(inCall).length;
+  const count = seatedIn(call, useMeId() ?? "").length;
   const recording = liveRecordingOf(call);
   return (
     <SheetSurface>
@@ -274,47 +234,58 @@ function Join({ call }: { call: CallView }) {
   );
 }
 
-function Ended({ session }: { session: CallSession | null }) {
+function Ended({ session, call }: { session: CallSession | null; call: CallView | undefined }) {
   const { t } = useTranslation();
   const { join, pending: joining } = useJoinCall();
   const { start, pending: starting } = useStartCall();
   const failed = session?.end === "failed";
   const moved = session?.end === "moved";
-  const length = session ? callClock(Date.now() - session.startedAt) : null;
+  const dir = useDirectory();
+  const meId = useMeId() ?? "";
+  const { since } = callSeats(call, null, meId);
+  const length = session ? callClock(Date.now() - (since ? Date.parse(since) : session.startedAt)) : null;
+  /** Who a direct call placed here rang and never got. */
+  const rang = whoDidNotPickUp(call, meId);
+  const noAnswer = session?.end === "ended" ? rang : null;
   return (
     <SheetSurface>
       <View style={styles.centre}>
         <Text variant="display2" style={styles.centred}>
-          {t(
-            failed
-              ? "mobile.phoneCall.failedTitle"
+          {noAnswer
+            ? t("call.ended.noAnswer", { name: dir.nameOf({ type: noAnswer.kind, id: noAnswer.id }) })
+            : t(
+                failed
+                  ? "mobile.phoneCall.failedTitle"
+                  : moved
+                    ? "mobile.phoneCall.movedTitle"
+                    : "mobile.phoneCall.endedTitle",
+              )}
+        </Text>
+        {/* Hung up while it rang: it had no length to tell. */}
+        {noAnswer || (rang && session?.end === "left") ? null : (
+          <Text variant="callout" tone="muted" style={styles.centred}>
+            {failed
+              ? t("mobile.phoneCall.failedText")
               : moved
-                ? "mobile.phoneCall.movedTitle"
-                : "mobile.phoneCall.endedTitle",
-          )}
-        </Text>
-        <Text variant="callout" tone="muted" style={styles.centred}>
-          {failed
-            ? t("mobile.phoneCall.failedText")
-            : moved
-              ? t("mobile.phoneCall.movedText")
-              : session?.end === "removed"
-                ? t("mobile.phoneCall.endedRemoved")
-                : session?.end === "idle"
-                  ? t("mobile.phoneCall.endedIdle")
-                  : length
-                    ? t("mobile.phoneCall.endedLength", { time: length })
-                    : t("mobile.phoneCall.endedOther")}
-        </Text>
-        {(moved || failed) && session && (
+                ? t("mobile.phoneCall.movedText")
+                : session?.end === "removed"
+                  ? t("mobile.phoneCall.endedRemoved")
+                  : session?.end === "idle"
+                    ? t("mobile.phoneCall.endedIdle")
+                    : length
+                      ? t("mobile.phoneCall.endedLength", { time: length })
+                      : t("mobile.phoneCall.endedOther")}
+          </Text>
+        )}
+        {(moved || failed || noAnswer) && session && (
           <Button
             variant="primary"
             wide
-            label={t(moved ? "mobile.phoneCall.joinHere" : "call.problem.tryAgain")}
+            label={t(noAnswer ? "call.ended.again" : moved ? "mobile.phoneCall.joinHere" : "call.problem.tryAgain")}
             loading={joining || starting}
             // The one I started ended as I left it, alone in it: trying again starts it again.
             onPress={() =>
-              void (failed && session.started
+              void (noAnswer || (failed && session.started)
                 ? start(session.channelId, true)
                 : join(session.callId, session.channelId))
             }
@@ -368,6 +339,9 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
       ),
     [tiles, walks, dir, call],
   );
+  const line = callSeats(call, roomIdentities(session.members), meId);
+  const waiting = tiles.filter(tileWaits);
+  const seated = tiles.filter((x) => !tileWaits(x));
   const hands = raisedHands(tiles).map((x) => x.identity);
   const work = useStageWork(useStageLinger(call));
   const sharers = useRef<string[]>([]);
@@ -432,21 +406,10 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
       agents: dir.agents.filter((a) => !a.former),
       members: members.data,
       mayAdd: channel?.can?.manage === true,
-      participants: call?.participants ?? [],
-      present: new Set(
-        session.members.flatMap((m) => {
-          const who = identityOf(m.identity);
-          return who?.kind === "agent" ? [who.id] : [];
-        }),
-      ),
+      seats: line.seats,
     });
-    const off = (busy: InviteBusy, name: string) => ({
-      sub:
-        busy === "ringing"
-          ? t("call.ringing")
-          : busy === "joining"
-            ? t("call.joiningSoon", { name })
-            : t("call.inviteIn"),
+    const off = (busy: CallSeatState) => ({
+      sub: t(INVITE_BUSY_KEY[busy]),
       subLines: 0,
       section: t("call.page.inCall"),
       disabled: true,
@@ -470,13 +433,13 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
         key: `person:${p.userId}`,
         label: p.name,
         leading: { kind: "person" as const, userId: p.userId },
-        ...off(p.busy, p.name),
+        ...off(p.busy),
       })),
       ...choices.here.agents.map((a) => ({
         key: `agent:${a.id}`,
         label: a.name,
         leading: { kind: "agent" as const, agentId: a.id },
-        ...off(a.busy, a.name),
+        ...off(a.busy),
       })),
     ];
     if (options.length === 0) {
@@ -562,7 +525,13 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
       const place = key.startsWith("hand:") ? hands.indexOf(tile.identity) + 1 : 0;
       const sub = [
         place ? t("call.roster.handPlace", { place }) : null,
-        tile.kind !== "agent" ? null : tile.ai ? callAiShort(t, tile.ai, i18n.language) : t("call.page.agent"),
+        tileWaits(tile)
+          ? t(tile.chip === "ringing" ? "call.ringing" : "call.connecting")
+          : tile.kind !== "agent"
+            ? null
+            : tile.ai
+              ? callAiShort(t, tile.ai, i18n.language)
+              : t("call.page.agent"),
         tile.muted ? t("call.micOff") : null,
         tile.chip === "reconnecting" ? t("call.reconnecting") : null,
       ]
@@ -587,7 +556,7 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
       title: t("call.page.people"),
       options: [
         ...raisedHands(tiles).map((x) => row(x, t("call.page.hands"), `hand:${x.identity}`)),
-        ...tiles.map((x) => row(x, t("call.page.inCall"), x.identity)),
+        ...[...seated, ...waiting].map((x) => row(x, t("call.page.inCall"), x.identity)),
       ],
     });
     const tile = tiles.find((x) => picked === x.identity || picked === `hand:${x.identity}`);
@@ -696,7 +665,9 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
                     ? t("mobile.phoneCall.reconnecting")
                     : session.status === "lost"
                       ? t("call.drop.lost")
-                      : `${callClock(Date.now() - session.startedAt)} · ${t("call.people", { count: tiles.length })}`}
+                      : line.ringing
+                        ? t("call.ringing")
+                        : `${callClock(Date.now() - (line.since ? Date.parse(line.since) : session.startedAt))} · ${t("call.people", { count: seated.length })}`}
               </Text>
               {isCapturing(recording) ? <RecordingMark startedAt={recording.startedAt} /> : null}
             </View>
@@ -936,9 +907,7 @@ function Stage({ session, call }: { session: CallSession; call: CallView | undef
 const styles = StyleSheet.create({
   centre: { flex: 1, alignItems: "center", justifyContent: "center", gap: SPACE[4], padding: SPACE[6] },
   centred: { textAlign: "center" },
-  ringFace: { width: RING_FACE, height: RING_FACE, marginVertical: SPACE[4] },
-  ringOut: { ...StyleSheet.absoluteFill, borderWidth: 2, borderRadius: RING_FACE * 0.3 },
-  ringOutAgent: { borderBottomLeftRadius: RING_FACE * 0.09 },
+  ringFace: { marginVertical: SPACE[4] },
   ringActions: { flexDirection: "row", justifyContent: "space-around", paddingBottom: SPACE[8] },
   // The sheet's grabber (Android's handle band) sits over the top: the title starts below it.
   stage: { flex: 1, paddingTop: SHEET_TOP, paddingHorizontal: SPACE[4], gap: SPACE[3] },

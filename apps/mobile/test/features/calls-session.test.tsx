@@ -1,7 +1,9 @@
 import { afterEach, expect, mock, test } from "bun:test";
 import type { ApiClient, DesktopStatus, DesktopViewState } from "@agenteschat/client";
 import { NO_MARKS } from "@agenteschat/client/lib/call-room";
+import { forgetCallSeats } from "@agenteschat/client/lib/call-seat";
 import { useSeat } from "@agenteschat/client/lib/seat-context";
+import { type SoundName, setSoundPlayer } from "@agenteschat/client/lib/sounds";
 import { environmentManager, type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { act, type ReactNode } from "react";
 import { LODI_ID, withRightHand } from "../../../web/test/fake-api";
@@ -74,7 +76,8 @@ mock.module("../../src/features/calls/hand", () => ({
 }));
 const { callLeft, callNow, forgetCall, joinCall, leaveCall, setMic } = await import("../../src/features/calls/session");
 const { CallScreen } = await import("../../src/features/calls/CallScreen");
-const { ControlTakenOver } = await import("../../src/features/calls/entry");
+const { CallerRing, ControlTakenOver } = await import("../../src/features/calls/entry");
+const { CallLine, useCallOn } = await import("../../src/features/calls/CallLine");
 const { callKeys } = await import("../../src/features/calls/queries");
 /** The person signed in. */
 const ME = seedState().me?.user.id ?? "";
@@ -110,6 +113,7 @@ const join = (calls: CallsApi, kind?: string) =>
 afterEach(async () => {
   void leaveCall();
   forgetCall();
+  forgetCallSeats();
 });
 
 test("leaving while it connects stops the join, and leaves my other device in the call", async () => {
@@ -565,4 +569,146 @@ test("Invite says which agent has no AI, in place of its role, and still offers 
   const atlas = controls().find((row) => row.startsWith("Atlas"));
   expect(atlas).toContain("No AI");
   expect(atlas).not.toContain("(off)");
+});
+
+/** A call I placed on this phone, on every screen that shows it. `says`: the server's next word, `there` the room's. */
+async function placed(kind: CallView["kind"], seats: CallParticipant[], more: Partial<CallView> = {}) {
+  const played: SoundName[] = [];
+  setSoundPlayer((name) => played.push(name));
+  connects = async () => ({ disconnect: async () => undefined });
+  let queries: QueryClient | undefined;
+  const view = (participants: CallParticipant[], patch: Partial<CallView> = {}): CallView => ({
+    id: "call",
+    channelId: "channel",
+    kind,
+    state: "live",
+    startedAt: new Date(Date.now() - 65_000).toISOString(),
+    startedBy: { kind: "person", id: ME },
+    endedAt: null,
+    endReason: null,
+    participants: [{ kind: "person", id: ME, state: "in", voice: null }, ...participants],
+    ...more,
+    ...patch,
+  });
+  const started: string[] = [];
+  screenCalls = {
+    get: async () => view(seats),
+    start: async (_, channelId) => {
+      started.push(channelId);
+      throw new Error("no server");
+    },
+  };
+  await joinCall({
+    calls: server("in").calls,
+    kind,
+    orgId: ORG_ID,
+    callId: "call",
+    channelId: "channel",
+    meId: ME,
+    join: { kind: "sfu", iceServers: [], expiresAt: "2030-01-01T00:00:00Z" },
+  });
+  const Screens = () => {
+    queries = useQueryClient();
+    const session = useCallOn();
+    return session && <CallLine session={session} inline />;
+  };
+  room?.onStatus("connected");
+  room?.onMembers([there(`u:${ME}`)]);
+  await show(
+    <>
+      <CallScreen callId="call" />
+      <CallerRing />
+      <aside>
+        <Screens />
+      </aside>
+    </>,
+  );
+  await settle(4);
+  const says = async (participants: CallParticipant[], others?: RoomMember[], patch: Partial<CallView> = {}) => {
+    queries?.setQueryData(callKeys.call(ORG_ID, "call"), view(participants, patch));
+    if (others) room?.onMembers([there(`u:${ME}`), ...others]);
+    await settle(4);
+  };
+  return { says, started, rang: () => played.filter((name) => name === "ringBack").length };
+}
+const ada = (state: CallParticipant["state"], joinedAt?: string | null): CallParticipant => ({
+  kind: "agent",
+  id: ADA_ID,
+  state,
+  voice: "on",
+  ...(joinedAt === undefined ? {} : { joinedAt }),
+});
+const line = () => document.querySelector("aside")?.textContent;
+const ringTime = () => Bun.sleep(800);
+
+test("a direct call I placed rings, on the call's screen and the line over the tabs, until its agent is in; then the clock from 0:00", async () => {
+  const { says, rang } = await placed("dm", [ada("joining", null)]);
+  // Its tile, and the bar in place of the clock and the count.
+  expect(on().getAllByText("Ringing")).toHaveLength(3);
+  expect(words()).not.toContain("in the call");
+  expect(words()).not.toContain("in a moment");
+  expect(line()).toBe("Ringing");
+  await ringTime();
+  expect(rang()).toBe(1);
+  // In the room, not hearing yet.
+  await says([ada("joining", null)], [there(`a:${ADA_ID}`)]);
+  expect(on().getAllByText("Ringing")).toHaveLength(3);
+
+  const now = new Date().toISOString();
+  await says([ada("in", now)], [there(`a:${ADA_ID}`)]);
+  expect(on().queryByText("Ringing")).toBeNull();
+  expect(words()).toMatch(/0:0\d · 2 in the call/);
+  expect(line()).toMatch(/^0:0\d$/);
+  // Its voice starts again: it reconnects, the clock goes on, nothing rings.
+  await says([ada("joining", now)], []);
+  expect(on().getByText("Reconnecting")).toBeTruthy();
+  expect(on().queryByText("Ringing")).toBeNull();
+  expect(line()).toMatch(/^0:\d\d$/);
+  await ringTime();
+  expect(rang()).toBe(1);
+});
+
+test("an agent added to a channel's call rings on its tile alone: the clock runs, it isn't counted, no tone", async () => {
+  const joao: CallParticipant = { kind: "person", id: "u-joao", state: "in", voice: null };
+  const { rang, says } = await placed("channel", [joao, ada("joining", null)]);
+  await says([joao, ada("joining", null)], [there("u:u-joao")]);
+  expect(on().getAllByText("Ringing")).toHaveLength(1);
+  expect(words()).toMatch(/0:0\d · 2 in the call/);
+  await ringTime();
+  expect(rang()).toBe(0);
+});
+
+test("an agent that placed the call says Connecting, never Ringing", async () => {
+  const { rang } = await placed("dm", [ada("joining", null)], { startedBy: { kind: "agent", id: ADA_ID } });
+  expect(on().getByText("Connecting")).toBeTruthy();
+  expect(words()).not.toContain("Ringing");
+  await ringTime();
+  expect(rang()).toBe(0);
+});
+
+test("nobody picked up: who it was, with Call again", async () => {
+  const { says, started } = await placed("dm", [ada("joining", null)]);
+  await says([ada("missed", null)], undefined, { state: "ended" });
+  room?.onStatus("ended");
+  await settle(4);
+  expect(words()).toContain("Ada didn't pick up");
+  await press("Call again");
+  expect(started).toEqual(["channel"]);
+});
+
+test("hung up while it still rang: the call has no length", async () => {
+  const { says } = await placed("dm", [ada("joining", null)]);
+  await act(async () => void leaveCall("left"));
+  await says([ada("missed", null)], undefined, { state: "ended" });
+  expect(words()).toContain("Call ended");
+  expect(words()).not.toContain("It lasted");
+  expect(words()).not.toContain("didn't pick up");
+});
+
+test("a server from before joinedAt: the agent rings, its clock is this phone's own", async () => {
+  const { says } = await placed("dm", [ada("joining")], { startedBy: undefined });
+  expect(on().getAllByText("Ringing")).toHaveLength(1);
+  expect(line()).toMatch(/^0:0\d$/);
+  await says([ada("in")], [there(`a:${ADA_ID}`)]);
+  expect(on().queryByText("Ringing")).toBeNull();
 });
