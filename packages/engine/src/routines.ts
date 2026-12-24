@@ -393,8 +393,8 @@ export interface RoutineView {
   pausedReason: string | null;
   failuresInRow: number;
   state: RoutineState;
-  /** Its run waits for the agent's computer since then. */
-  waitingFor: { machineId: string; machineName: string; since: string } | null;
+  /** Its run waits for the agent's computer since then. `ai`: the computer is there, the agent's AI can't run on it. */
+  waitingFor: { machineId: string; machineName: string; since: string; ai: boolean } | null;
   /**
    * Its run waits on its plan or budget (`usage_paused`): paused near the limit (ADR 0118) or stopped at it (`limit`).
    * It picks up at `resetsAt` (null: not known yet). `extraOff`: a plan pause whose window is used up, on an agent
@@ -1204,6 +1204,7 @@ async function views(
           machineId: away.waitingMachineId,
           machineName: machineName.get(away.waitingMachineId) ?? "",
           since: away.updatedAt.toISOString(),
+          ai: !waitsForComputer(away.waitingCode),
         }
       : null;
     const agent = agentById.get(r.agentId);

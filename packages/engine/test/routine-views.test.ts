@@ -233,6 +233,7 @@ describe("routine views", () => {
       .where(eq(schema.agentRuns.id, away.id));
     const refused = await getRoutineView(f.db, f.owner.id, f.org.id, routine.id);
     expect(refused.recentRuns[0]).toMatchObject({ status: "waiting", code: "waiting_ai" });
+    expect([view.waitingFor?.ai, refused.waitingFor?.ai]).toEqual([false, true]);
 
     // Someone who doesn't read it never gets the approval to open.
     const bia = await addMember(f.db, f.org.id, "member", "bia");

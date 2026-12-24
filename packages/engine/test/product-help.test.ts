@@ -82,6 +82,14 @@ describe("product_help: the help pages for agents", () => {
     expect(first("limits the whole workspace shares")).toBe("https://agentes.chat/docs/overview#shared-limits");
   });
 
+  test("listing agents by department is said for a personal workspace too, by its setting's name, in every language", () => {
+    for (const code of LOCALE_CODES) {
+      const page = JSON.stringify(helpDocument("overview", code));
+      const setting = `${serverText(code, "settings.title")}\u00a0›\u00a0${serverText(code, "settings.section.appearance")}`;
+      expect({ code, says: page.includes(`**${setting}**`) }).toEqual({ code, says: true });
+    }
+  });
+
   test("the numbers the help and the settings say are the code's, in every language", () => {
     const digits = (text: string) => text.replace(/(\d)[.,\s\u00a0\u202f](?=\d{3})/g, "$1");
     for (const code of LOCALE_CODES) {

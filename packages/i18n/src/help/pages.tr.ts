@@ -1098,7 +1098,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "Departman, ajanları ve kanalları alana, müşteriye ya da başka bir şeye göre gruplar ve hiçbir izni değiştirmez. **Ekip\u00a0›\u00a0Departmanlar** hepsini her birinin lideri, ajanları ve kanallarıyla listeler. Bir kanalın ya da ajanın **Departman** seçimi, bu listeyi açan **Departmanları yönet** ile biter.",
           "Ajanları yöneten kişi, orada her kartın menüsünden departman oluşturur, düzenler, birleştirir ve siler. İki departman asla aynı adı taşımaz. Yinelenen iki departmanı birleştirmek için birinde **Başka biriyle birleştir** seçin: ajanları ve kanalları diğerine geçer ve kendisi silinir. Bir departmanı silmek ajanları ya da kanalları silmez: hepsi **Departman yok** altına geçer.",
-          "Kenar çubuğunda ajanları her departman için bir başlık altında görmek için **Doğrudan mesajlar** bölümündeki **⋯** menüsünü açın ve **Listedeki ajanlar** altında **Ayrı** seçin. Departmanı olmayan ajanlar **Ajanlar** altında kalır. Bu, ekibi olan bir çalışma alanı içindir, web'de ve masaüstü uygulamasında.",
+          "Kenar çubuğunda ajanları her departman için bir başlık altında görmek için **Doğrudan mesajlar** bölümündeki **⋯** menüsünü açın ve **Listedeki ajanlar** altında **Ayrı** seçin. Departmanı olmayan ajanlar **Ajanlar** altında kalır. Kişisel bir çalışma alanında **Listedeki ajanlar**, **Ayarlar\u00a0›\u00a0Görünüm** altındadır. Telefonda ekipler bunu **Sohbetler** ekranının üstündeki **Sohbetleri göster** menüsünde **Departmanlar** olarak bulur.",
         ],
       },
       {

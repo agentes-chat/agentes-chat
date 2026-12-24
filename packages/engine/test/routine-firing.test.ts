@@ -260,7 +260,9 @@ describe("one run at a time", () => {
     await parkOn(first.agentRunId, "not_logged_in");
     const second = await fire(f, routine.id, minutesFromNow(-120), "schedule");
     expect(await routineRunRow(f, first.id)).toMatchObject({ status: "superseded", code: "waiting_ai" });
-    expect(await notificationsOf(f, "routine_stalled")).toHaveLength(1);
+    expect((await notificationsOf(f, "routine_stalled")).map((n) => n.latest)).toEqual([
+      { title: routine.name, text: "Acme Mac", reason: "waiting_ai" },
+    ]);
     await parkOn(second.agentRunId, "machine_paused");
     await fire(f, routine.id, minutesFromNow(-60), "schedule");
     expect(await routineRunRow(f, second.id)).toMatchObject({ status: "superseded", code: "waiting_computer" });

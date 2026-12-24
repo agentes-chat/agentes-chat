@@ -1096,7 +1096,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "Een afdeling groepeert agenten en kanalen per gebied, klant of iets anders, en verandert geen rechten. **Team\u00a0›\u00a0Afdelingen** toont ze allemaal, met wie elke afdeling leidt, de agenten en de kanalen. De keuze **Afdeling** van een kanaal of agent eindigt met **Afdelingen beheren**, dat die lijst opent.",
           "Wie agenten beheert, maakt, bewerkt, voegt samen en verwijdert daar afdelingen, via het menu van elke kaart. Twee afdelingen hebben nooit dezelfde naam. Om twee dubbele samen te voegen, kies je **Samenvoegen met een andere** bij een van beide: de agenten en kanalen gaan naar de andere, en deze wordt verwijderd. Een afdeling verwijderen verwijdert geen agenten of kanalen: die gaan naar **Geen afdeling**.",
-          "Om agents in de zijbalk onder een kop per afdeling te zien, open je het menu **⋯** bij **Directe berichten** en kies je onder **Agents in de lijst** voor **Afzonderlijk**. Agents zonder afdeling blijven onder **Agents**. Dit geldt voor een werkruimte met een team, op het web en in de desktop-app.",
+          "Om agents in de zijbalk onder een kop per afdeling te zien, open je het menu **⋯** bij **Directe berichten** en kies je onder **Agents in de lijst** voor **Afzonderlijk**. Agents zonder afdeling blijven onder **Agents**. In een persoonlijke werkruimte staat **Agents in de lijst** onder **Instellingen\u00a0›\u00a0Weergave**. Op de telefoon heeft een team dit in het menu **Gesprekken tonen** boven aan **Gesprekken**, als **Afdelingen**.",
         ],
       },
       {

@@ -123,13 +123,21 @@ async function agentRunOfRoutineRun(db: Database, routineRunId: string): Promise
  * fails on its own), whatever the computer does meanwhile: one that is online but can't take the turn
  * (an old runner, its plan's limit, signed out) stays connected, and must not notify every slot.
  */
-async function stalled(deps: FiringDeps, routineId: string, orgId: string, machineId: string) {
+async function stalled(
+  deps: FiringDeps,
+  routineId: string,
+  orgId: string,
+  machineId: string,
+  /** The wait's code (`waitsForComputer`). */
+  code: string | undefined,
+) {
   const [m] = await deps.db.select({ name: machines.name }).from(machines).where(eq(machines.id, machineId));
   await notifyRoutineStalled(deps, {
     orgId,
     routineId,
     machineId,
     machineName: m?.name ?? "",
+    ai: !waitsForComputer(code),
     outageKey: await outageKey(deps, routineId),
   }).catch(() => {});
 }
@@ -168,13 +176,14 @@ export async function routineRunWaitingForComputer(
   deps: FiringDeps,
   run: Pick<AgentRun, "id" | "orgId" | "background">,
   machineId: string,
+  code: string,
 ) {
   if (!run.background) return;
   const [rr] = await deps.db
     .select({ routineId: routineRuns.routineId })
     .from(routineRuns)
     .where(and(eq(routineRuns.orgId, run.orgId), eq(routineRuns.agentRunId, run.id)));
-  if (rr) await stalled(deps, rr.routineId, run.orgId, machineId);
+  if (rr) await stalled(deps, rr.routineId, run.orgId, machineId, code);
 }
 
 /**
@@ -259,7 +268,7 @@ export async function makeWayForRun(
     if (ar.status === "waiting_input" && ar.waitingMachineId) {
       const code = waitsForComputer(usageWait?.code) ? "waiting_computer" : "waiting_ai";
       await endWithRun(deps, rr, ar, { status: "superseded", code });
-      await stalled(deps, routine.id, routine.orgId, ar.waitingMachineId);
+      await stalled(deps, routine.id, routine.orgId, ar.waitingMachineId, usageWait?.code);
       continue;
     }
     // Waiting on its plan's owner (`insertPlanAsk`): it keeps its place until they answer or the ask expires, else a

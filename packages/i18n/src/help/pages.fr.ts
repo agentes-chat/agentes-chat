@@ -1101,7 +1101,7 @@ export const helpFr: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "Un service regroupe des agents et des canaux par domaine, client ou autre, et ne change aucune permission. **Équipe\u00a0›\u00a0Services** les liste avec qui dirige chacun, ses agents et ses canaux. Le choix **Service** d'un canal ou d'un agent se termine par **Gérer les services**, qui ouvre cette liste.",
           "Qui gère les agents y crée, modifie, fusionne et supprime les services, depuis le menu de chaque carte. Deux services ne portent jamais le même nom. Pour réunir deux doublons, choisissez **Fusionner avec un autre** sur l'un d'eux : ses agents et canaux passent dans l'autre, puis il est supprimé. Supprimer un service ne supprime ni agent ni canal : ils passent dans **Sans service**.",
-          "Pour voir les agents sous un titre par service dans la barre latérale, ouvrez le menu **⋯** de **Messages directs** et, sous **Agents dans la liste**, choisissez **À part**. Les agents sans service restent sous **Agents**. C'est pour un espace de travail avec une équipe, sur le web et dans l'app de bureau.",
+          "Pour voir les agents sous un titre par service dans la barre latérale, ouvrez le menu **⋯** de **Messages directs** et, sous **Agents dans la liste**, choisissez **À part**. Les agents sans service restent sous **Agents**. Dans un espace de travail personnel, **Agents dans la liste** se trouve dans **Paramètres\u00a0›\u00a0Apparence**. Sur le téléphone, une équipe a ce choix dans le menu **Afficher les conversations**, en haut de **Discussions**, sous le nom **Services**.",
         ],
       },
       {

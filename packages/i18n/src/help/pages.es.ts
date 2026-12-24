@@ -1100,7 +1100,7 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "Un departamento agrupa agentes y canales por área, cliente o lo que tenga sentido, y no cambia ningún permiso. **Equipo\u00a0›\u00a0Departamentos** los muestra con quién dirige cada uno, sus agentes y sus canales. El selector **Departamento** de un canal o de un agente termina con **Gestionar departamentos**, que abre esa lista.",
           "Quien gestiona agentes crea, edita, une y elimina departamentos allí, desde el menú de cada tarjeta. Dos departamentos nunca comparten nombre. Para unir dos duplicados, elige **Unir con otro** en uno de ellos: sus agentes y canales pasan al otro, y se elimina. Eliminar un departamento no elimina agentes ni canales: pasan a **Sin departamento**.",
-          "Para ver los agentes bajo un título por departamento en la barra lateral, abre el menú **⋯** de **Mensajes directos** y, en **Agentes en la lista**, elige **Aparte**. Los agentes sin departamento quedan en **Agentes**. Es para un espacio de trabajo con equipo, en la web y en la app de escritorio.",
+          "Para ver los agentes bajo un título por departamento en la barra lateral, abre el menú **⋯** de **Mensajes directos** y, en **Agentes en la lista**, elige **Aparte**. Los agentes sin departamento quedan en **Agentes**. En un espacio de trabajo personal, **Agentes en la lista** está en **Configuración\u00a0›\u00a0Apariencia**. En el teléfono, un equipo lo tiene en el menú **Ver las conversaciones**, arriba en **Chats**, como **Departamentos**.",
         ],
       },
       {

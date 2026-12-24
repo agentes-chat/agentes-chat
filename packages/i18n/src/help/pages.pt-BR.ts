@@ -1090,7 +1090,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
         blocks: [
           "Um setor agrupa agentes e canais por área, cliente ou o que fizer sentido, e não muda nenhuma permissão. **Equipe\u00a0›\u00a0Setores** lista todos, com quem lidera cada um, seus agentes e seus canais. O campo **Setor** de um canal ou de um agente termina com **Gerenciar setores**, que abre essa lista.",
           "Quem gerencia agentes cria, edita, junta e exclui setores ali, pelo menu de cada cartão. Dois setores nunca têm o mesmo nome. Para juntar setores duplicados, escolha **Juntar com outro** em um deles: os agentes e canais dele passam para o outro, e ele é excluído. Excluir um setor não exclui agentes nem canais: eles vão para **Sem setor**.",
-          "Para ver os agentes embaixo de um título por setor na barra lateral, abra o menu **⋯** de **Mensagens diretas** e, em **Agentes na lista**, escolha **Separados**. Agentes sem setor ficam em **Agentes**. Vale para um workspace com equipe, na web e no app de computador.",
+          "Para ver os agentes embaixo de um título por setor na barra lateral, abra o menu **⋯** de **Mensagens diretas** e, em **Agentes na lista**, escolha **Separados**. Agentes sem setor ficam em **Agentes**. Em um workspace pessoal, **Agentes na lista** fica em **Configurações\u00a0›\u00a0Aparência**. No celular, uma equipe encontra isso no menu **Ver as conversas**, no topo de **Conversas**, como **Setores**.",
         ],
       },
       {

@@ -1096,7 +1096,7 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "Un reparto raggruppa agenti e canali per area, cliente o altro, e non cambia nessun permesso. **Team\u00a0›\u00a0Reparti** li elenca con chi guida ciascuno, i suoi agenti e i suoi canali. La scelta **Reparto** di un canale o di un agente finisce con **Gestisci reparti**, che apre questo elenco.",
           "Chi gestisce gli agenti lì crea, modifica, unisce ed elimina i reparti, dal menu di ogni scheda. Due reparti non hanno mai lo stesso nome. Per unire due doppioni, scegli **Unisci a un altro** su uno dei due: i suoi agenti e canali passano all'altro, e viene eliminato. Eliminare un reparto non elimina agenti né canali: passano a **Nessun reparto**.",
-          "Per vedere gli agenti sotto un titolo per reparto nella barra laterale, apri il menu **⋯** di **Messaggi diretti** e, in **Agenti nell'elenco**, scegli **A parte**. Gli agenti senza reparto restano in **Agenti**. Vale per uno spazio di lavoro con un team, sul web e nell'app desktop.",
+          "Per vedere gli agenti sotto un titolo per reparto nella barra laterale, apri il menu **⋯** di **Messaggi diretti** e, in **Agenti nell'elenco**, scegli **A parte**. Gli agenti senza reparto restano in **Agenti**. In uno spazio di lavoro personale, **Agenti nell'elenco** è in **Impostazioni\u00a0›\u00a0Aspetto**. Sul telefono, un team lo trova nel menu **Mostra le conversazioni** in alto in **Chat**, come **Reparti**.",
         ],
       },
       {

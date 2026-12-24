@@ -358,7 +358,8 @@ const PAUSED_REASONS = [
  * The state chip: "Ativa", "Pausada: o agente saiu do canal" (`routines.pausedReason.<reason>`), "Falhando
  * (3 seguidas)", "Esperando o MacBook do Walter desde 09:12", "Esperando alguém", "Rodando". `since` is
  * said by the page (`whenAt`), so it comes in as a word. The computer goes by its name only where that tells
- * it apart (`namesComputer`, from `namesComputers`): else "Esperando o computador desde 09:12".
+ * it apart (`namesComputer`, from `namesComputers`): else "Esperando o computador desde 09:12". A computer that is there
+ * but can't run the agent's AI is not what it waits for: the chip says that instead, as the run's row does.
  */
 export function routineStateWords(
   r: Pick<Routine, "state" | "active" | "pausedReason" | "failuresInRow" | "waitingFor" | "trigger" | "usagePause">,
@@ -369,6 +370,7 @@ export function routineStateWords(
     case "running":
       return { key: "routines.state.running", values: {}, icon: "spinner", tone: "neutral" };
     case "waiting_computer": {
+      if (r.waitingFor?.ai) return { key: "routines.outcome.waitingAi", values: {}, icon: "computer", tone: "waiting" };
       const machine = namesComputer ? r.waitingFor?.machineName : "";
       if (machine)
         return {

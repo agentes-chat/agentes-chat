@@ -1099,7 +1099,7 @@ export const helpDe: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "Eine Abteilung fasst Agenten und Kanäle nach Bereich, Kunde oder Thema zusammen und ändert keine Berechtigung. **Team\u00a0›\u00a0Abteilungen** zeigt alle, mit Leitung, Agenten und Kanälen. Die Auswahl **Abteilung** eines Kanals oder Agenten endet mit **Abteilungen verwalten**, das diese Liste öffnet.",
           "Wer Agenten verwaltet, legt dort über das Menü jeder Karte Abteilungen an, bearbeitet, legt zusammen und löscht sie. Zwei Abteilungen haben nie denselben Namen. Um zwei doppelte zusammenzulegen, wähl bei einer davon **Mit einer anderen zusammenlegen**: Ihre Agenten und Kanäle kommen in die andere, und sie wird gelöscht. Wer eine Abteilung löscht, löscht keine Agenten und keine Kanäle: Sie landen bei **Keine Abteilung**.",
-          "Um Agenten in der Seitenleiste unter einer Überschrift pro Abteilung zu sehen, öffne das Menü **⋯** bei **Direktnachrichten** und wähl unter **Agenten in der Liste** die Option **Getrennt**. Agenten ohne Abteilung bleiben unter **Agenten**. Das gilt für einen Workspace mit einem Team, im Web und in der Desktop-App.",
+          "Um Agenten in der Seitenleiste unter einer Überschrift pro Abteilung zu sehen, öffne das Menü **⋯** bei **Direktnachrichten** und wähl unter **Agenten in der Liste** die Option **Getrennt**. Agenten ohne Abteilung bleiben unter **Agenten**. In einem persönlichen Workspace steht **Agenten in der Liste** unter **Einstellungen\u00a0›\u00a0Darstellung**. Auf dem Handy hat ein Team das im Menü **Unterhaltungen anzeigen** oben in **Chats**, als **Abteilungen**.",
         ],
       },
       {

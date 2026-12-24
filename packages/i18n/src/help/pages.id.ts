@@ -1097,7 +1097,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "Departemen mengelompokkan agen dan kanal menurut bidang, klien, atau apa saja, dan tidak mengubah izin apa pun. **Tim\u00a0›\u00a0Departemen** menampilkan semuanya, dengan pemimpin, agen, dan kanal masing-masing. Pilihan **Departemen** pada kanal atau agen diakhiri dengan **Kelola departemen**, yang membuka daftar itu.",
           "Yang mengelola agen bisa membuat, mengedit, menggabungkan, dan menghapus departemen di sana, lewat menu tiap kartu. Dua departemen tidak pernah punya nama yang sama. Untuk menggabungkan dua departemen ganda, pilih **Gabungkan dengan yang lain** di salah satunya: agen dan kanalnya pindah ke yang lain, lalu departemen itu dihapus. Menghapus departemen tidak menghapus agen atau kanal: semuanya pindah ke **Tanpa departemen**.",
-          "Untuk melihat agen di bawah judul per departemen di bilah sisi, buka menu **⋯** di **Pesan langsung** lalu, di **Agen di daftar**, pilih **Terpisah**. Agen tanpa departemen tetap di **Agen**. Ini untuk ruang kerja dengan tim, di web dan di aplikasi desktop.",
+          "Untuk melihat agen di bawah judul per departemen di bilah sisi, buka menu **⋯** di **Pesan langsung** lalu, di **Agen di daftar**, pilih **Terpisah**. Agen tanpa departemen tetap di **Agen**. Di ruang kerja pribadi, **Agen di daftar** ada di **Pengaturan\u00a0›\u00a0Tampilan**. Di ponsel, tim menemukannya di menu **Tampilkan percakapan** di bagian atas **Obrolan**, sebagai **Departemen**.",
         ],
       },
       {

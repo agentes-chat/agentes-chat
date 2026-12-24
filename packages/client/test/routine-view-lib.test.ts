@@ -260,6 +260,11 @@ describe("a routine's state and its one-tap fix", () => {
       key: "routines.state.waitingAnyComputerSince",
       values: { since: "08:00" },
     });
+    // The computer is there and the agent's AI can't run on it: that, never the computer.
+    const there = { ...mac, ai: true };
+    expect(routineStateWords(state({ state: "waiting_computer", waitingFor: there }), "08:00", true).key).toBe(
+      "routines.outcome.waitingAi",
+    );
     expect(routineStateWords(state({ state: "waiting_computer" }), "", true).key).toBe(
       "routines.state.waitingAnyComputer",
     );

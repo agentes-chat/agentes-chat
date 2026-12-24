@@ -1089,7 +1089,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "Dział grupuje agentów i kanały według obszaru, klienta lub czegokolwiek innego i nie zmienia żadnych uprawnień. **Zespół\u00a0›\u00a0Działy** pokazuje wszystkie działy z osobą prowadzącą, agentami i kanałami. Wybór **Dział** kanału lub agenta kończy się opcją **Zarządzaj działami**, która otwiera tę listę.",
           "Kto zarządza agentami, tworzy tam, edytuje, łączy i usuwa działy z menu każdej karty. Dwa działy nigdy nie mają tej samej nazwy. Aby połączyć dwa zdublowane, wybierz **Połącz z innym** w jednym z nich: jego agenci i kanały przechodzą do drugiego, a on zostaje usunięty. Usunięcie działu nie usuwa agentów ani kanałów: trafiają do grupy **Bez działu**.",
-          "Aby widzieć agentów pod nagłówkiem każdego działu na pasku bocznym, otwórz menu **⋯** przy **Wiadomości bezpośrednie** i w **Agenci na liście** wybierz **Osobno**. Agenci bez działu zostają w grupie **Agenci**. Dotyczy to przestrzeni roboczej z zespołem, w przeglądarce i w aplikacji na komputer.",
+          "Aby widzieć agentów pod nagłówkiem każdego działu na pasku bocznym, otwórz menu **⋯** przy **Wiadomości bezpośrednie** i w **Agenci na liście** wybierz **Osobno**. Agenci bez działu zostają w grupie **Agenci**. W osobistej przestrzeni roboczej **Agenci na liście** są w **Ustawienia\u00a0›\u00a0Wygląd**. Na telefonie zespół ma to w menu **Pokaż rozmowy** u góry ekranu **Czaty**, jako **Działy**.",
         ],
       },
       {

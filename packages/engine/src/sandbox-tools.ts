@@ -2362,14 +2362,15 @@ export function createSandboxToolSource(
                 isError: true,
               };
             }
-            const whose = await deviceOwner(ctx, picked.item);
-            if (whose === "other") {
+            // Nobody owns the workspace's own computer: what the agent hears of it is below.
+            const managed = picked.item.kind === "managed";
+            if (!managed && (await deviceOwner(ctx, picked.item)) === "other") {
               return {
                 content: `${picked.item.name} isn't a computer of the person you work for, so you can't ask for its folders. Only the person at it can allow them: tell the people, or work inside your own folder there.`,
                 isError: true,
               };
             }
-            at = { id: picked.item.id, name: picked.item.name, managed: picked.item.kind === "managed" };
+            at = { id: picked.item.id, name: picked.item.name, managed };
           }
         }
         if (!at) return { content: NO_COMPUTER_MESSAGE, isError: true };

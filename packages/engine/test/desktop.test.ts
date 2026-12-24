@@ -718,6 +718,10 @@ describe("folders and tools on the machine (protocol 10)", () => {
     const other = await invoke(ctx, "request_folder_access", { ...input, computer: "Sam's Mac" });
     expect(other.isError).toBe(true);
     expect(other.content).toContain("Sam's Mac isn't a computer of the person you work for");
+    // The workspace's own computer: nobody is at it to allow a folder.
+    await f.db.insert(schema.machines).values({ orgId: f.org.id, kind: "managed", name: "Acme cloud computer" });
+    const managed = await invoke(ctx, "request_folder_access", { ...input, computer: "Acme cloud computer" });
+    expect(managed.content).toContain("Nobody can allow folders on Acme cloud computer");
     expect(await f.db.select().from(schema.machineAccessRequests)).toMatchObject([
       { machineId: laptop.machineId, path: input.path, status: "pending" },
     ]);
