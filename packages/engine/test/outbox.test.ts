@@ -854,6 +854,29 @@ test("createOutboxPump: a workspace's burst takes the free slots but a quarter o
   await pump.idle();
 });
 
+test("createOutboxPump: a burst keeps the others' slots free past the quick jobs that took long ones", async () => {
+  const [other] = await db.insert(schema.organizations).values({ name: "Globex" }).returning();
+  const otherOrg = other?.id ?? "";
+  const run = (org: string) => ({ orgId: org, kind: "agent_run.execute", payload: {} });
+  for (let i = 0; i < 8; i++) await enqueue(db, { orgId, kind: "message.posted", payload: { i } });
+  await db.insert(schema.outbox).values([run(otherOrg), ...Array.from({ length: 100 }, () => run(orgId))]);
+  let release: () => void = () => {};
+  const held = new Promise<void>((r) => {
+    release = r;
+  });
+  const pump = createOutboxPump(
+    db,
+    { "agent_run.execute": () => held, "message.posted": () => held },
+    { workerId: "w", maxInFlight: 20, quickSlots: 4 },
+  );
+  // 8 quick jobs, then runs in the 12 slots left but 4.
+  expect(await pump.pump()).toBe(16);
+  for (let i = 0; i < 3; i++) await enqueue(db, run(otherOrg));
+  expect(await pump.pump()).toBe(3);
+  release();
+  await pump.idle();
+});
+
 test("a workspace running jobs on another worker claims after one that runs none, though its own job is older", async () => {
   const [other] = await db.insert(schema.organizations).values({ name: "Globex" }).returning();
   const busyOrg = orgId;

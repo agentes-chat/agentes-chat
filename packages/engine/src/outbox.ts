@@ -128,10 +128,10 @@ export interface ClaimOptions {
    */
   workspaceCaps?: Record<Lane, number>;
   /**
-   * Of the long room, the slots a workspace past its cap may take too: the pump's free ones, less a workspace's share,
-   * kept so the others' runs that come in start at once. Undefined: none.
+   * Of the long room, the slots a workspace past its cap leaves free, so the others' runs that come in start at once; it
+   * may take the rest. Undefined: it takes none.
    */
-  spareLong?: number;
+  keepForShare?: number;
   /** Measurements: `queue_wait_ms` for each claimed job (from when it was due to when a worker took it). */
   onTiming?(name: string, ms: number, attrs: Record<string, unknown>): void;
 }
@@ -275,8 +275,8 @@ export async function claimJobs(db: Database, options: ProcessOptions): Promise<
   const caps = options.workspaceCaps;
   const quick = quickRoom > 0 ? await claimWhere(db, options, now, lanes.quick, quickRoom, caps?.quick) : [];
   const longRoom = Math.min(batch - quick.length, options.maxLong ?? batch);
-  const long =
-    longRoom > 0 ? await claimWhere(db, options, now, lanes.long, longRoom, caps?.long, options.spareLong) : [];
+  const spare = options.keepForShare === undefined ? 0 : Math.max(0, longRoom - options.keepForShare);
+  const long = longRoom > 0 ? await claimWhere(db, options, now, lanes.long, longRoom, caps?.long, spare) : [];
   const room = Math.min(longRoom - long.length - (options.keepLong ?? 0), options.maxBackground ?? batch);
   const background = room > 0 ? await claimWhere(db, options, now, lanes.background, room, caps?.background) : [];
   const claimed: ClaimedJob[] = [
@@ -917,19 +917,18 @@ export function createOutboxPump(
       // Runs the long lane shed while they ran (`MEMORY_SHED_AT`) hold none of the quick lane's slots.
       const free = slots.quick + slots.long - quickRunning - Math.min(longRunning, slots.long);
       if (free <= 0) return 0;
-      const maxLong = Math.max(0, Math.min(slots.long - longRunning, rampRoom()));
       const jobs = await claimJobs(db, {
         ...options,
         kinds: Object.keys(handlers),
         onTiming,
         batchSize: free,
         maxQuick: Math.max(0, limits.lanes.quick - quickRunning),
-        maxLong,
+        maxLong: Math.max(0, Math.min(slots.long - longRunning, rampRoom())),
         maxBackground: Math.max(0, backgroundSlotsOf(slots.long) - backgroundRunning),
         keepLong: personSlotsOf(slots.long),
         workspaceCaps: capsOf(slots),
         // A cap the operator set is a hard one.
-        spareLong: options.maxPerWorkspace === undefined ? Math.max(0, maxLong - workspaceCapOf(slots.long)) : 0,
+        keepForShare: options.maxPerWorkspace === undefined ? workspaceCapOf(slots.long) : undefined,
       });
       for (const job of jobs) {
         if (job.long) {
