@@ -55,13 +55,13 @@ export const DOCK_LABEL = {
 
 /**
  * The bar's title over each section sheet: the one its tab root's bar shows (the tab's stack and the screen itself
- * set it), so the screen setting its own changes nothing; Members', Apps' and the app store's for theirs.
+ * set it), so the screen setting its own changes nothing; People's, Apps' and the app store's for theirs.
  */
 export const SECTION_TITLE = {
   drive: "mobile.drive.title",
   agents: "mobile.agents.title",
   activity: "mobile.activity.title",
-  members: "members.title",
+  members: "settings.section.membersPersonal",
   connectors: "mobile.connectors.title",
   store: "appStore.title",
 } as const satisfies Record<SheetSection, string>;

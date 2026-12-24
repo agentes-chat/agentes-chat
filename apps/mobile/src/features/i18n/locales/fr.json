@@ -1165,7 +1165,7 @@
       "aiAccounts": "clé, API, fournisseur, forfait, modèle",
       "general": "nom, logo, fuseau horaire, contexte",
       "media": "GIF, stickers",
-      "members": "personnes, équipe",
+      "members": "membres, personnes, équipe",
       "invites": "inviter, invitation, lien",
       "roles": "autorisations, rôles",
       "usage": "coûts, dépenses, forfait, tokens, budget, graphiques d’utilisation de l’IA, consommation, modèles",
@@ -2435,7 +2435,6 @@
       "people": "Personnes"
     },
     "section": {
-      "members": "Membres",
       "roles": "Rôles",
       "access": "Accès des agents",
       "connectors": "Applications"

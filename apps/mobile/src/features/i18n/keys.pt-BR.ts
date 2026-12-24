@@ -1144,7 +1144,7 @@ export const featureKeysPtBR = {
       aiAccounts: "chave, API, provedor, plano, modelo",
       general: "nome, logo, fuso, contexto",
       media: "GIFs, figurinhas",
-      members: "pessoas, equipe, time",
+      members: "membros, pessoas, equipe, time",
       invites: "convidar, convite, link",
       roles: "permissões, cargos",
       usage: "custos, gastos, plano, tokens, orçamento, gráficos de uso de IA, consumo, modelos",
@@ -2446,7 +2446,6 @@ export const featureKeysPtBR = {
       people: "Pessoas",
     },
     section: {
-      members: "Membros",
       roles: "Cargos",
       access: "Acesso dos agentes",
       connectors: "Aplicativos",

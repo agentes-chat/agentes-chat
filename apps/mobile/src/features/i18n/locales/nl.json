@@ -1082,7 +1082,7 @@
       "aiAccounts": "sleutel, API, aanbieder, abonnement, model",
       "general": "naam, logo, tijdzone, context",
       "media": "GIF's, stickers",
-      "members": "mensen, team",
+      "members": "leden, mensen, team",
       "invites": "uitnodigen, uitnodiging, link",
       "roles": "rechten, rollen",
       "usage": "kosten, uitgaven, abonnement, tokens, budget, grafieken van AI-gebruik, verbruik, modellen",
@@ -2325,7 +2325,6 @@
       "people": "Mensen"
     },
     "section": {
-      "members": "Leden",
       "roles": "Rollen",
       "access": "Toegang van agents",
       "connectors": "Apps"

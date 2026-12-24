@@ -1082,7 +1082,7 @@
       "aiAccounts": "anahtar, API, sağlayıcı, plan, model",
       "general": "ad, logo, saat dilimi, bağlam",
       "media": "GIF'ler, çıkartmalar",
-      "members": "kişiler, ekip",
+      "members": "üyeler, kişiler, ekip",
       "invites": "davet et, davet, bağlantı",
       "roles": "izinler, roller",
       "usage": "maliyet, harcama, plan, token, bütçe, yapay zekâ kullanım grafikleri, tüketim, modeller",
@@ -2325,7 +2325,6 @@
       "people": "Kişiler"
     },
     "section": {
-      "members": "Üyeler",
       "roles": "Roller",
       "access": "Ajanların erişimi",
       "connectors": "Uygulamalar"

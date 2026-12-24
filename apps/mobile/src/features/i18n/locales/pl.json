@@ -1248,7 +1248,7 @@
       "aiAccounts": "klucz, API, dostawca, plan, model",
       "general": "nazwa, logo, strefa czasowa, kontekst",
       "media": "GIF-y, naklejki",
-      "members": "osoby, zespół",
+      "members": "członkowie, osoby, zespół",
       "invites": "zaproś, zaproszenie, link",
       "roles": "uprawnienia, role",
       "usage": "koszty, wydatki, plan, tokeny, budżet, wykresy użycia AI, zużycie, modele",
@@ -2553,7 +2553,6 @@
       "people": "Osoby"
     },
     "section": {
-      "members": "Członkowie",
       "roles": "Role",
       "access": "Dostęp agentów",
       "connectors": "Aplikacje"

@@ -999,7 +999,7 @@
       "aiAccounts": "kunci, API, penyedia, paket, model",
       "general": "nama, logo, zona waktu, konteks",
       "media": "GIF, stiker",
-      "members": "orang, tim",
+      "members": "anggota, orang, tim",
       "invites": "undang, undangan, tautan",
       "roles": "izin, peran",
       "usage": "biaya, pengeluaran, paket, token, anggaran, grafik penggunaan AI, konsumsi, model",
@@ -2211,7 +2211,6 @@
       "people": "Orang"
     },
     "section": {
-      "members": "Anggota",
       "roles": "Peran",
       "access": "Akses agen",
       "connectors": "Aplikasi"

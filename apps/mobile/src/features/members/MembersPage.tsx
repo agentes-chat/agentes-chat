@@ -13,7 +13,6 @@ import { knownErrorText } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
 import { removalLines } from "@agenteschat/client/lib/removal";
 import { isBelow, leaves, removes } from "@agenteschat/client/lib/roles";
-import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { useQueryClient } from "@tanstack/react-query";
 import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -101,13 +100,7 @@ export function MembersPage() {
 
   return (
     <Page
-      title={
-        isPersonal(org)
-          ? t("settings.section.membersPersonal")
-          : invites
-            ? t("settings.section.members")
-            : t("members.title")
-      }
+      title={t("settings.section.membersPersonal")}
       // A pull reads the people and their roles again.
       onRefresh={() => Promise.allSettled([people.refetch(), rolesQ.refetch()])}
     >

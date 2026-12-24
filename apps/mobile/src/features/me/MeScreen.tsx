@@ -264,7 +264,13 @@ function MePage() {
     ),
     // The same screens Settings opens, with Settings' icons.
     members: (
-      <GroupedRow key="members" icon="members" label={t("members.title")} chevron onPress={() => open("/me/members")} />
+      <GroupedRow
+        key="members"
+        icon="members"
+        label={t("settings.section.membersPersonal")}
+        chevron
+        onPress={() => open("/me/members")}
+      />
     ),
     // The app store (ADR 0016 addendum of 2026-12-13), as the web's sidebar row under the inbox: Apps, what is
     // connected, is in Settings and one tap inside the store.

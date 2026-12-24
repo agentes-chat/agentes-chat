@@ -1193,7 +1193,7 @@ export const featureKeysEn = {
       aiAccounts: "key, API, provider, plan, model",
       general: "name, logo, time zone, context",
       media: "GIFs, stickers",
-      members: "people, team",
+      members: "members, people, team",
       invites: "invite, link",
       roles: "permissions",
       usage: "costs, spend, plan, tokens, budget, AI usage charts, consumption, models",
@@ -2606,7 +2606,6 @@ export const featureKeysEn = {
     },
     /** Shorter names for the rows whose group already says the rest (the web's are `settings.section.*`). */
     section: {
-      members: "Members",
       roles: "Roles",
       access: "Agents' access",
       connectors: "Apps",

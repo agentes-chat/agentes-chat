@@ -1165,7 +1165,7 @@
       "aiAccounts": "chiave, API, fornitore, piano, modello",
       "general": "nome, logo, fuso orario, contesto",
       "media": "GIF, sticker",
-      "members": "persone, team",
+      "members": "membri, persone, team",
       "invites": "invita, invito, link",
       "roles": "permessi, ruoli",
       "usage": "costi, spesa, piano, token, budget, grafici di utilizzo dell'IA, consumo, modelli",
@@ -2435,7 +2435,6 @@
       "people": "Persone"
     },
     "section": {
-      "members": "Membri",
       "roles": "Ruoli",
       "access": "Accesso degli agenti",
       "connectors": "App"

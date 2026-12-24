@@ -2616,7 +2616,7 @@
     "value": "GIFs, stickers"
   },
   "settingsSearch.words.members": {
-    "value": "people, team"
+    "value": "members, people, team"
   },
   "settingsSearch.words.invites": {
     "value": "invite, link"
@@ -5662,9 +5662,6 @@
   },
   "settings.group.people": {
     "value": "People"
-  },
-  "settings.section.members": {
-    "value": "Members"
   },
   "settings.section.roles": {
     "value": "Roles"

@@ -148,7 +148,7 @@ function recorder() {
 }
 
 describe("the iPhone's bar: the system's bottom toolbar at each tab root's foot", () => {
-  test("its menu: Drive, Agents and Inbox by the tabs' names, the app store, then Members, each in a sheet", () => {
+  test("its menu: Drive, Agents and Inbox by the tabs' names, the app store, then People, each in a sheet", () => {
     expect([...DOCK_SECTIONS]).toEqual(["chats", "drive", "agents", "activity"]);
     // Chats is the base under every sheet: not in the menu.
     expect([...MENU_SECTIONS]).toEqual(["drive", "agents", "activity"]);
@@ -165,7 +165,7 @@ describe("the iPhone's bar: the system's bottom toolbar at each tab root's foot"
       drive: "mobile.drive.title",
       agents: "mobile.agents.title",
       activity: "mobile.activity.title",
-      members: "members.title",
+      members: "settings.section.membersPersonal",
       connectors: "mobile.connectors.title",
       store: "appStore.title",
     });

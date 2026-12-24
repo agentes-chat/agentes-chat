@@ -999,7 +999,7 @@
       "aiAccounts": "키, API, 공급자, 요금제, 모델",
       "general": "이름, 로고, 시간대, 컨텍스트",
       "media": "GIF, 스티커",
-      "members": "사람, 팀",
+      "members": "멤버, 사람, 팀",
       "invites": "초대, 초대장, 링크",
       "roles": "권한, 역할",
       "usage": "비용, 지출, 요금제, 토큰, 예산, AI 사용량 차트, 소비량, 모델",
@@ -2211,7 +2211,6 @@
       "people": "사람"
     },
     "section": {
-      "members": "멤버",
       "roles": "역할",
       "access": "에이전트 접근 권한",
       "connectors": "앱"

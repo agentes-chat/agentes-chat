@@ -1082,7 +1082,7 @@
       "aiAccounts": "Schlüssel, API, Anbieter, Plan, Modell",
       "general": "Name, Logo, Zeitzone, Kontext",
       "media": "GIFs, Sticker",
-      "members": "Personen, Team",
+      "members": "Mitglieder, Personen, Team",
       "invites": "einladen, Einladung, Link",
       "roles": "Berechtigungen, Rollen",
       "usage": "Kosten, Ausgaben, Plan, Tokens, Budget, Diagramme zur KI-Nutzung, Verbrauch, Modelle",
@@ -2325,7 +2325,6 @@
       "people": "Personen"
     },
     "section": {
-      "members": "Mitglieder",
       "roles": "Rollen",
       "access": "Zugriff der Agenten",
       "connectors": "Apps"
