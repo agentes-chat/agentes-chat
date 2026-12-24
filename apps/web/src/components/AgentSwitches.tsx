@@ -53,14 +53,9 @@ export function AgentSwitches({
         </div>
       )}
       <ul className="cflow-agents">
-        {agents.map((a) => (
-          <li key={a.id} className="cflow-agent">
-            <AgentAvatar agentId={a.id} name={a.name} size="sm" />
-            <label className="cflow-agent__name" htmlFor={`${ids}-${a.id}`}>
-              <span>{a.name}</span>
-              {detail?.(a.id) && <span className="small muted cflow-agent__detail">{detail(a.id)}</span>}
-              {all && a.role && <span className="small muted">{a.role}</span>}
-            </label>
+        {agents.map((a) => {
+          const face = <AgentAvatar agentId={a.id} name={a.name} size="sm" />;
+          const toggle = (
             <Switch
               id={`${ids}-${a.id}`}
               checked={all?.checked || value.includes(a.id)}
@@ -68,8 +63,30 @@ export function AgentSwitches({
               aria-label={a.name}
               onCheckedChange={(on) => onChange(on ? [...value, a.id] : value.filter((id) => id !== a.id))}
             />
-          </li>
-        ))}
+          );
+          const under = detail?.(a.id);
+          if (under)
+            return (
+              <li key={a.id} className="ac-mediarow cflow-agent-line">
+                <span className="ac-mediarow__face">{face}</span>
+                <label className="ac-mediarow__head" htmlFor={`${ids}-${a.id}`}>
+                  <b>{a.name}</b>
+                </label>
+                <span className="ac-mediarow__end">{toggle}</span>
+                <span className="ac-mediarow__body small muted cflow-agent-line__under">{under}</span>
+              </li>
+            );
+          return (
+            <li key={a.id} className="cflow-agent">
+              {face}
+              <label className="cflow-agent__name" htmlFor={`${ids}-${a.id}`}>
+                <span>{a.name}</span>
+                {all && a.role && <span className="small muted">{a.role}</span>}
+              </label>
+              {toggle}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

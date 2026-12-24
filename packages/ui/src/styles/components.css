@@ -15626,11 +15626,11 @@ html:not([data-pointer])
   margin-inline-start: calc(14px + var(--icon-gap));
 }
 .ac-setnote-line > .ac-setnote,
-:is(.ac-form, .ac-field, .ac-dialog__body, .ac-card) > .ac-setnote-line.ac-actline {
+:is(.ac-form, .ac-field, .ac-dialog__body, .ac-dialog__body > .ac-locked, .ac-card) > .ac-setnote-line.ac-actline {
   margin: 0;
 }
 /* In a stack (a form, a field, a dialog's body, a card) the stack's gap is the room above it, as for any paragraph there. */
-:is(.ac-form, .ac-field, .ac-dialog__body, .ac-card) > .ac-setnote {
+:is(.ac-form, .ac-field, .ac-dialog__body, .ac-dialog__body > .ac-locked, .ac-card) > .ac-setnote {
   margin: 0;
 }
 .ac-setnote .ac-icon {
