@@ -14387,6 +14387,7 @@
     "downloadCsv": "CSV indir",
     "downloadPdf": "PDF indir",
     "downloadDocx": "DOCX indir",
+    "downloading": "İndiriliyor…",
     "copyLink": "Bağlantıyı kopyala",
     "linkCopied": "Bağlantı kopyalandı.",
     "close": "Kapat",

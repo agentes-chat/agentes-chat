@@ -214,6 +214,7 @@ export function SecretItemsCard({ request }: { request: SecretRequest }) {
                 <TextField
                   bare
                   secret
+                  lines={item.kind === "key"}
                   invalid={Boolean(error)}
                   value={value}
                   onChangeText={(v) => {
