@@ -16377,6 +16377,8 @@
       "start_coding_task": "Mulai tugas pemrograman",
       "coding_task_status": "Periksa status tugas pemrograman",
       "send_coding_message": "Kirim petunjuk untuk tugas pemrograman",
+      "read_coding_session": "Baca sesi pemrograman",
+      "write_to_coding_session": "Tulis ke sesi pemrograman",
       "stop_coding_task": "Hentikan tugas pemrograman",
       "run_skill_script": "Jalankan skrip skill",
       "start_task": "Mulai tugas di komputer",

@@ -16315,6 +16315,8 @@
       "start_coding_task": "개발 작업 시작",
       "coding_task_status": "개발 작업 상태 확인",
       "send_coding_message": "개발 작업 지침 보내기",
+      "read_coding_session": "개발 세션 읽기",
+      "write_to_coding_session": "개발 세션에 쓰기",
       "stop_coding_task": "개발 작업 중지",
       "run_skill_script": "스킬 스크립트 실행",
       "start_task": "컴퓨터에서 작업 시작",

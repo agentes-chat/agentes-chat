@@ -16321,6 +16321,8 @@
       "start_coding_task": "開発タスクを開始",
       "coding_task_status": "開発タスクの状況を確認",
       "send_coding_message": "開発タスクの指示を送信",
+      "read_coding_session": "開発セッションを読む",
+      "write_to_coding_session": "開発セッションに書き込む",
       "stop_coding_task": "開発タスクを停止",
       "run_skill_script": "スキルのスクリプトを実行",
       "start_task": "コンピューターでタスクを開始",

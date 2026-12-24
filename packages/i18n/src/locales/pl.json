@@ -18129,6 +18129,8 @@
       "start_coding_task": "Rozpocznij zadanie programistyczne",
       "coding_task_status": "Sprawdź stan zadania programistycznego",
       "send_coding_message": "Wyślij instrukcje do zadania programistycznego",
+      "read_coding_session": "Odczytaj sesję programistyczną",
+      "write_to_coding_session": "Napisz w sesji programistycznej",
       "stop_coding_task": "Zatrzymaj zadanie programistyczne",
       "run_skill_script": "Uruchom skrypt umiejętności",
       "start_task": "Rozpocznij zadanie na komputerze",

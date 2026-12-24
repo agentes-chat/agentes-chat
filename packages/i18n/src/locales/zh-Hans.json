@@ -16389,6 +16389,8 @@
       "start_coding_task": "启动编程任务",
       "coding_task_status": "查看编程任务状态",
       "send_coding_message": "发送编程任务指令",
+      "read_coding_session": "读取编程会话",
+      "write_to_coding_session": "写入编程会话",
       "stop_coding_task": "停止编程任务",
       "run_skill_script": "运行技能脚本",
       "start_task": "在电脑上启动任务",

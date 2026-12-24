@@ -17524,6 +17524,8 @@
       "start_coding_task": "Démarrer une tâche de développement",
       "coding_task_status": "Voir l’avancement d’une tâche de développement",
       "send_coding_message": "Envoyer des instructions pour une tâche de développement",
+      "read_coding_session": "Lire une session de développement",
+      "write_to_coding_session": "Écrire dans une session de développement",
       "stop_coding_task": "Arrêter une tâche de développement",
       "run_skill_script": "Exécuter un script de compétence",
       "start_task": "Démarrer une tâche sur l'ordinateur",

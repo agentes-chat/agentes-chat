@@ -41301,6 +41301,12 @@
   "toolNames.label.send_coding_message": {
     "value": "Send instructions for a coding task"
   },
+  "toolNames.label.read_coding_session": {
+    "value": "Read a coding session"
+  },
+  "toolNames.label.write_to_coding_session": {
+    "value": "Write to a coding session"
+  },
   "toolNames.label.stop_coding_task": {
     "value": "Stop a coding task"
   },

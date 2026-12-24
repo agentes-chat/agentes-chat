@@ -542,6 +542,7 @@ const RUNS_CODE = new Map([
   ["start_coding_task", "sandbox:run"],
   ["send_coding_message", "sandbox:run"],
   ["stop_coding_task", "sandbox:run"],
+  ["write_to_coding_session", ""],
   ["run_skill_script", "sandbox:run"],
   ["desktop_do", "desktop:use"],
   ["apps_act", "desktop:use"],

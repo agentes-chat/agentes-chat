@@ -229,7 +229,12 @@ export async function mentionedCodingSession(deps: CodingDeps, orgId: string, ch
   };
 }
 
-async function sessionHere(deps: CodingDeps, orgId: string, channelId: string, id: string): Promise<Source | null> {
+export async function sessionHere(
+  deps: CodingDeps,
+  orgId: string,
+  channelId: string,
+  id: string,
+): Promise<Source | null> {
   if (!UUID.test(id)) return null;
   const link = await findCodingLink(deps.db, orgId, id);
   if (link)

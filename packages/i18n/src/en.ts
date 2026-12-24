@@ -18190,6 +18190,8 @@ export const en = {
       start_coding_task: "Start a coding task",
       coding_task_status: "Check coding task status",
       send_coding_message: "Send instructions for a coding task",
+      read_coding_session: "Read a coding session",
+      write_to_coding_session: "Write to a coding session",
       stop_coding_task: "Stop a coding task",
       run_skill_script: "Run skill script",
       start_task: "Start task on the computer",

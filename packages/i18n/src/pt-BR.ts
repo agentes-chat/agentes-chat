@@ -17777,6 +17777,8 @@ export const ptBR = {
       start_coding_task: "Iniciar tarefa de programação",
       coding_task_status: "Ver andamento da tarefa de programação",
       send_coding_message: "Enviar instruções para uma tarefa de programação",
+      read_coding_session: "Ler uma sessão de programação",
+      write_to_coding_session: "Escrever em uma sessão de programação",
       stop_coding_task: "Parar tarefa de programação",
       run_skill_script: "Rodar script da skill",
       start_task: "Iniciar tarefa no computador",

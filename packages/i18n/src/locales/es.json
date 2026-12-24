@@ -17449,6 +17449,8 @@
       "start_coding_task": "Iniciar una tarea de programación",
       "coding_task_status": "Ver el estado de una tarea de programación",
       "send_coding_message": "Enviar instrucciones para una tarea de programación",
+      "read_coding_session": "Leer una sesión de programación",
+      "write_to_coding_session": "Escribir en una sesión de programación",
       "stop_coding_task": "Detener una tarea de programación",
       "run_skill_script": "Ejecutar script de habilidad",
       "start_task": "Iniciar tarea en la computadora",

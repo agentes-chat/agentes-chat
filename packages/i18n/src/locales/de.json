@@ -16954,6 +16954,8 @@
       "start_coding_task": "Programmieraufgabe starten",
       "coding_task_status": "Status der Programmieraufgabe prüfen",
       "send_coding_message": "Anweisungen für eine Programmieraufgabe senden",
+      "read_coding_session": "Programmiersitzung lesen",
+      "write_to_coding_session": "In eine Programmiersitzung schreiben",
       "stop_coding_task": "Programmieraufgabe stoppen",
       "run_skill_script": "Skill-Skript ausführen",
       "start_task": "Aufgabe auf dem Computer starten",

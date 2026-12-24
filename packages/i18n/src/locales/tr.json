@@ -16877,6 +16877,8 @@
       "start_coding_task": "Kodlama görevi başlat",
       "coding_task_status": "Kodlama görevinin durumunu kontrol et",
       "send_coding_message": "Kodlama görevi için talimat gönder",
+      "read_coding_session": "Kodlama oturumunu oku",
+      "write_to_coding_session": "Kodlama oturumuna yaz",
       "stop_coding_task": "Kodlama görevini durdur",
       "run_skill_script": "Beceri betiğini çalıştır",
       "start_task": "Bilgisayarda görev başlat",

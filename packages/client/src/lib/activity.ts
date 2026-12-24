@@ -429,6 +429,7 @@ const CODING_ACTIVITIES = new Map<string, ActivityKind>([
   ["coding_task_status", "checkingTask"],
   ["read_coding_session", "checkingTask"],
   ["send_coding_message", "sendingInstructions"],
+  ["write_to_coding_session", "sendingInstructions"],
   ["stop_coding_task", "cancelingTask"],
 ]);
 

@@ -906,6 +906,20 @@ export async function pollCodingTask(deps: CodingDeps, orgId: string, id: string
   await changeTask(deps, row, access, { action: "refresh" }, { type: "agent", id: row.agentId }, true);
 }
 
+/** An agent brings a task's own requester's words to it, with what they could do on its card. */
+export async function sendToCodingTask(
+  deps: CodingDeps,
+  personId: string,
+  { orgId, agentId }: Pick<ToolContext, "orgId" | "agentId">,
+  id: string,
+  prompt: string,
+) {
+  const { row, canControl } = await readFor(deps.db, personId, orgId, id);
+  if (!canControl) throw new ForbiddenError();
+  const access = await currentAccess(deps, row);
+  await changeTask(deps, row, access, { action: "send", prompt }, { type: "agent", id: agentId });
+}
+
 type Chat = Pick<ToolContext, "agentId" | "orgId" | "channelId" | "threadRootId" | "triggerMessageId">;
 
 /** Replies to a top-level card, its update or its original request belong to that task too. */

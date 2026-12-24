@@ -17548,6 +17548,8 @@
       "start_coding_task": "Avvia un’attività di sviluppo",
       "coding_task_status": "Controlla lo stato dell’attività di sviluppo",
       "send_coding_message": "Invia istruzioni per un’attività di sviluppo",
+      "read_coding_session": "Leggi una sessione di sviluppo",
+      "write_to_coding_session": "Scrivi in una sessione di sviluppo",
       "stop_coding_task": "Interrompi un’attività di sviluppo",
       "run_skill_script": "Esegui script della skill",
       "start_task": "Avvia attività sul computer",
