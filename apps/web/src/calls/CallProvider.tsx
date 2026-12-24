@@ -6,6 +6,7 @@ import {
   type CallView,
   callEndedIn,
   callKeys,
+  callRemovedIn,
   callRingEndedOf,
   callRingingOf,
   useApi,
@@ -714,6 +715,7 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
       applyCallEvent(qc, orgId, event);
       const mine = store.get().callId;
       if (mine && callEndedIn(event, mine)) finish("ended");
+      else if (mine && callRemovedIn(event, mine)) finish("removed");
       const ring = callRingingOf(event);
       if (ring && ring.callId !== store.get().callId) setRinging(ring);
       const ended = callRingEndedOf(event);

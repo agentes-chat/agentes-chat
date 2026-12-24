@@ -153,7 +153,7 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
   const flowing = new Promise<void>((resolve) => {
     flows = resolve;
   });
-  const end = (why: "ended" | "moved" = "ended") => {
+  const end = (why: "ended" | "moved" | "removed" = "ended") => {
     if (closed) return;
     closed = true;
     h.onStatus(why);
@@ -311,7 +311,7 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
     }),
     sfu.onStatus((status) => {
       // Moved: the person's newer device has the call. Ended here without a leave, which would take it from that one.
-      if (status === "ended" || status === "moved") end(status);
+      if (status === "ended" || status === "moved" || status === "removed") end(status);
       else if (!closed && joined) h.onStatus(status);
     }),
   ];

@@ -1,3 +1,4 @@
+import { callRemovedIn } from "@agenteschat/client";
 import { heardVolume, type MicTrouble } from "@agenteschat/client/lib/call-audio";
 import { applyFaceEvent, type CaptionLine, FACE_IDLE, withoutWaitsBefore } from "@agenteschat/client/lib/call-faces";
 import {
@@ -153,6 +154,8 @@ let networkWatch: { remove(): void } | null = null;
 /** For the whole call: the phone offline shows Reconnecting at once, though the media may not have noticed yet. */
 let offlineWatch: { remove(): void } | null = null;
 let offline = false;
+/** For the whole call, a rejoin included: someone taking me out is told on my own events. */
+let removedWatch: (() => void) | undefined;
 /** The media's own last word was Reconnecting: the phone back online doesn't end the drop by itself. */
 let mediaDown = false;
 /** The microphone as it was when the person deafened: it comes back so. */
@@ -326,6 +329,9 @@ export async function joinCall(input: {
   };
   for (const l of listeners) l();
   const callId = input.callId;
+  removedWatch = realtime?.onUserEvent((event) => {
+    if (callRemovedIn(event, callId)) void leaveCall("removed");
+  });
   // Left (or another call joined) while this one waited: it must not take the room or the audio session back.
   const stale = () => current?.callId !== callId || current.status === "ended";
   const mic = await requestRecordingPermissionsAsync().catch(() => ({ granted: false }));
@@ -581,6 +587,8 @@ async function letGo(was: CallSession, reason: CallEnd) {
   stopRejoin();
   offlineWatch?.remove();
   offlineWatch = null;
+  removedWatch?.();
+  removedWatch = undefined;
   set({ status: "ended", end: reason, idle: "awake", droppedAt: null });
   const r = room;
   const calls = api;

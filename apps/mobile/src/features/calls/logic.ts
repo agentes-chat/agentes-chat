@@ -643,9 +643,9 @@ const TRACK_NAMES = new Set(["mic", "camera", "screen"]);
 const LAYERS = new Set(["f", "h", "q"]);
 const ACTIVITIES = new Set<string>(["listening", "addressed", "thinking", "working", "speaking"]);
 const NO_ATTRIBUTES: Readonly<Record<string, string>> = {};
-const OVER = new Set(["call.ended", "call.not_found", "call.not_in"]);
+const OVER = new Set(["call.ended", "call.not_found"]);
 
-/** A media request refused because the call is over for this person (ended, gone, or they are out of it). */
+/** A media request refused because the call is over. Being out of it (`call.not_in`) isn't: `sfu.ts` says what that is. */
 export const callIsOver = (error: unknown) =>
   typeof (error as { code?: unknown } | null)?.code === "string" && OVER.has((error as { code: string }).code);
 

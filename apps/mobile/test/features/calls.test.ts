@@ -789,7 +789,7 @@ describe("calls over our own media signaling", () => {
     expect(callEndedIn({ type: "call.ended", call: { id: "call-2" } }, "call-1")).toBe(false);
     expect(
       ["call.ended", "call.not_in", "call.not_found", "call.media_gone", "busy"].map((code) => callIsOver({ code })),
-    ).toEqual([true, true, true, false, false]);
+    ).toEqual([true, false, true, false, false]);
     expect(callIsOver(new Error("offline"))).toBe(false);
   });
 

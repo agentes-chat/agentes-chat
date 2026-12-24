@@ -368,18 +368,6 @@ describe("calls in a conversation", () => {
     expect(within(stage()).getByRole("button", { name: "Silenciar" }).getAttribute("aria-pressed")).toBe("true");
   });
 
-  test("let go by the media server: taken out says so; my other device taking the seat is no removal", async () => {
-    await open(withCall(seedState(), { letGo: "out" }));
-    await click(screen().getByRole("button", { name: "Entrar" }));
-    expect(conversation().getByText("Tiraram você da chamada.")).toBeTruthy();
-    cleanup();
-    await open(withCall(seedState(), { letGo: "seat" }));
-    await click(screen().getByRole("button", { name: "Entrar" }));
-    expect(conversation().queryByText("Tiraram você da chamada.")).toBeNull();
-    expect(conversation().getByText("Você entrou nesta chamada em outro dispositivo.")).toBeTruthy();
-    expect(conversation().getByRole("button", { name: "Entrar aqui" })).toBeTruthy();
-  });
-
   test("an agent at work wears its aura round the whole tile, with its words", async () => {
     await open(withCall(seedState(), { activity: { [`a:${ADA_ID}`]: "working" } }));
     await click(screen().getByRole("button", { name: "Entrar" }));

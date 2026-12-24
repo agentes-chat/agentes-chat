@@ -287,6 +287,8 @@ function Ended({ session }: { session: CallSession | null }) {
   const { start, pending: starting } = useStartCall();
   const failed = session?.end === "failed";
   const moved = session?.end === "moved";
+  // The call goes on without me: never "Call ended" over it.
+  const removed = session?.end === "removed";
   const length = session ? callClock(Date.now() - session.startedAt) : null;
   return (
     <SheetSurface>
@@ -297,22 +299,24 @@ function Ended({ session }: { session: CallSession | null }) {
               ? "mobile.phoneCall.failedTitle"
               : moved
                 ? "mobile.phoneCall.movedTitle"
-                : "mobile.phoneCall.endedTitle",
+                : removed
+                  ? "mobile.phoneCall.endedRemoved"
+                  : "mobile.phoneCall.endedTitle",
           )}
         </Text>
-        <Text variant="callout" tone="muted" style={styles.centred}>
-          {failed
-            ? t("mobile.phoneCall.failedText")
-            : moved
-              ? t("mobile.phoneCall.movedText")
-              : session?.end === "removed"
-                ? t("mobile.phoneCall.endedRemoved")
+        {!removed && (
+          <Text variant="callout" tone="muted" style={styles.centred}>
+            {failed
+              ? t("mobile.phoneCall.failedText")
+              : moved
+                ? t("mobile.phoneCall.movedText")
                 : session?.end === "idle"
                   ? t("mobile.phoneCall.endedIdle")
                   : length
                     ? t("mobile.phoneCall.endedLength", { time: length })
                     : t("mobile.phoneCall.endedOther")}
-        </Text>
+          </Text>
+        )}
         {(moved || failed) && session && (
           <Button
             variant="primary"

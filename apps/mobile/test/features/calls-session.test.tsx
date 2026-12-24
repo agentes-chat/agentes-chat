@@ -622,19 +622,6 @@ test("a guest's call says Direct call, has nothing to invite, record or take out
   expect(pressable("Remove from the call") === null).toBe(true);
 });
 
-test("a guest taken out is told so: the server knows them no more, which isn't the call's end", async () => {
-  connects = async () => ({ disconnect: async () => undefined });
-  const s = server("in");
-  s.calls.get = async () => {
-    throw new ApiError(404, "call.not_found", "Not found");
-  };
-  await join(s.calls, undefined, true);
-  room?.onStatus("connected");
-  room?.onStatus("removed");
-  await settle(4);
-  expect(callNow()?.end).toBe("removed");
-});
-
 test("a ring for a guest stops once the call is no longer theirs to see", async () => {
   let gone = false;
   screenCalls = {

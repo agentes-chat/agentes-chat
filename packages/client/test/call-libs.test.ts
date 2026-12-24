@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { QueryClient } from "@tanstack/react-query";
-import { applyCallEvent, callKeys, callPointerOf, callRingEndedOf, callRingingOf } from "../src/calls";
+import { applyCallEvent, callKeys, callPointerOf, callRemovedIn, callRingEndedOf, callRingingOf } from "../src/calls";
 import {
   callIdentity,
   callRecapOf,
@@ -306,6 +306,11 @@ describe("call store and events", () => {
     });
     expect(callRingingOf({ type: "call.ringing", callId: "c" } as never)).toBeNull();
     expect(callRingEndedOf({ type: "call.ring_ended", callId: "c" } as never)).toBe("c");
+    const out = { type: "call.ring_ended", callId: "c", reason: "removed" };
+    expect(callRemovedIn(out, "c")).toBe(true);
+    expect(callRemovedIn(out, "d")).toBe(false);
+    // Said to who it still rings as the call ends, too.
+    expect(callRemovedIn({ ...out, reason: "ended" } as never, "c")).toBe(false);
   });
 });
 

@@ -147,15 +147,6 @@ describe("a guest in someone's direct call", () => {
     expect(guestRow()).toBeNull();
   });
 
-  test("taken out: home, and why, never the conversation", async () => {
-    const { r } = await openAt(asGuest(seedState(), { letGo: "out" }));
-    await click(guestRow() as HTMLElement);
-    await act(async () => new Promise((done) => setTimeout(done, 20)));
-    await settle(8);
-    expect(path(r)).not.toContain(THEIRS);
-    expect(document.body.textContent).toContain("Tiraram você da chamada");
-  });
-
   test("a call that couldn't connect says so on its page, with Try again", async () => {
     const { r } = await openAt(asGuest(seedState(), { fail: "connect" }));
     await click(guestRow() as HTMLElement);

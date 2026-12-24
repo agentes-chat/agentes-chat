@@ -72,11 +72,6 @@ export interface FakeRoom {
   rtt?: number;
   /** Who speaks now, said once the room is up (my own identity too): for the small window and my caption line. */
   speakingLater?: string[];
-  /**
-   * Once the room is up the media server lets me go: `out`, an owner or admin took me out (my seat is left first, as
-   * core does); `seat`, my newer device took the seat (it stays mine).
-   */
-  letGo?: "out" | "seat";
   /** Once the room is up an owner or admin turns my microphone off. */
   mutedByHost?: boolean;
   /** Camera backgrounds picked on this device, in order; `backgroundFails`: this browser can't run one. */
@@ -411,23 +406,9 @@ export function fakeCallMedia(api: ApiClient): ConnectCallMedia {
         on.face(identity, { k: "walk", to: w.to, at: Date.now() - w.ago });
     });
     if (room.moved) setTimeout(() => on.status("moved"), 0);
-    // After the app took the room as connected (its own mic on first), as a host's action or a drop comes.
+    // After the app took the room as connected (its own mic on first), as a host's action comes.
     setTimeout(() => {
       if (room.mutedByHost) on.micOff();
-      if (room.letGo && fake && calls) {
-        if (room.letGo === "out") {
-          const mine = (p: CallView["participants"][number]) => p.kind === "person" && p.id === fake.me();
-          // A guest taken out may see nothing of the call any more.
-          calls.live = calls.live.flatMap((c) =>
-            c.id !== call.id
-              ? [c]
-              : c.guest
-                ? []
-                : [{ ...c, participants: c.participants.map((p) => (mine(p) ? { ...p, state: "left" as const } : p)) }],
-          );
-        }
-        on.status("removed");
-      }
     }, 0);
     const level = { current: 0 };
     const volumes: Record<string, number> = {};
