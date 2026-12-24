@@ -4328,7 +4328,8 @@
       "undeliverable": "Antwoorden aan dit adres komen steeds terug",
       "senderLeft": "De afzender heeft {{org}} verlaten",
       "noApproval": "Niemand keurde het antwoord op tijd goed",
-      "notSent": "Het goedgekeurde antwoord kon niet worden verstuurd"
+      "notSent": "Het goedgekeurde antwoord kon niet worden verstuurd",
+      "notNeeded": "Geen antwoord nodig"
     },
     "heldBack": "Tegengehouden. {{reason}}. {{name}} leest dit nooit.",
     "unanswered": "Niet beantwoord. {{reason}}.",
@@ -4721,6 +4722,7 @@
     "sentTeam": "Verzoek gestuurd naar wie voor {{name}} zorgt. {{name}} antwoordt hier als het mag.",
     "denied": "{{name}} antwoordt niet op dit bericht.",
     "composer": "{{name}} antwoordt je nog niet. Na het versturen kun je vragen om te praten.",
+    "nobodyHere": "Geen agent hier antwoordt je nog. Noem er een om te zien waarom.",
     "requestTitle": "{{person}} wil met {{name}} praten",
     "requestSub": "Nog niet bij ‘Wie mag praten’.",
     "once": "Deze keer antwoorden",
@@ -6104,7 +6106,7 @@
       "off": {
         "level": "{{name}} staat op Altijd vragen.",
         "mail": "E-mail vraagt elke keer om je akkoord. Wijzig dat in de instellingen van de mailbox, bij Apps.",
-        "outside": "Kwam via een webhook of een gekoppelde app: alleen deze keer.",
+        "outside": "Kwam via een e-mail, een webhook of een gekoppelde app: alleen deze keer.",
         "asked": "{{name}} vroeg hier bewust om je akkoord.",
         "once": "Dit verzoek geldt alleen deze keer.",
         "cover": "Als vervanger keur je alleen deze keer goed.",
@@ -6205,6 +6207,7 @@
     "asksYou": "<b>{{name}}</b> vraagt om je goedkeuring",
     "asksAny": "<b>{{name}}</b> vraagt om goedkeuring",
     "openIn": "Openen in {{service}}",
+    "answersTo": "Wat dit oplevert, kan in het antwoord aan {{address}} komen, dat zonder opnieuw te vragen wordt verstuurd.",
     "from": "vanaf {{mailbox}}",
     "nextTime": "Volgende keer",
     "ahead": {
@@ -9853,6 +9856,8 @@
     "activity": "Activiteit",
     "noActivity": "Nog niets.",
     "discussion": "Gesprek",
+    "unreadElsewhere_one": "{{count}} taak met ongelezen berichten staat hier niet.",
+    "unreadElsewhere_other": "{{count}} taken met ongelezen berichten staan hier niet.",
     "conversation": {
       "button": "Gesprek",
       "toggle_one": "Gesprek, {{count}} bericht",
@@ -11752,6 +11757,8 @@
       "lastBusiness": "{{every}} op de laatste werkdag",
       "yearly_one": "Elk jaar op {{date}}",
       "yearly_other": "Elke {{count}} jaar op {{date}}",
+      "yearlyIn_one": "Elk jaar in {{months}}",
+      "yearlyIn_other": "Elke {{count}} jaar in {{months}}",
       "at": "om {{times}}",
       "from": "vanaf {{time}}",
       "until": "tot {{date}}",
@@ -15529,6 +15536,7 @@
   },
   "meetingGoogle": {
     "offer": "Koppel Google één keer en Lodi herkent je in elke Meet.",
+    "after": "Lodi kon niet zien wie iets vroeg. Was jij het? Koppel dan Google.",
     "connect": "Google koppelen",
     "connected": "Gekoppeld. Lodi herkent je in Google Meet.",
     "known": "Lodi herkent je als {{email}}.",
@@ -22400,6 +22408,7 @@
       "call_meeting": "{{name}}: externe vergadering",
       "meeting_invite": "{{name}}: uitnodiging voor een vergadering",
       "call_voice_capped": "De spreektijd voor deze maand is op. De agents in dit gesprek luisteren verder, maken notities en antwoorden hier in de chat. De stem komt terug op {{date}}.",
+      "call_missed": "Gemiste oproep",
       "routine_declined": "Oké, deze keer voer ik hem niet uit. Hij draait weer {{when}}.",
       "routine_declinedNoNext": "Oké, deze keer voer ik hem niet uit.",
       "lodi_slowed": "Ik merkte dat de dagelijkse samenvattingen je niet helpen, dus ik schrijf minder vaak. Als er iets is dat jou nodig heeft, zeg ik het je nog steeds dezelfde dag.",
@@ -27654,7 +27663,8 @@
       "place": "Spraakgesprek in {{place}}",
       "dm": "Spraakoproep",
       "decline": "Weigeren",
-      "answer": "Opnemen"
+      "answer": "Opnemen",
+      "over": "Deze oproep gaat niet meer over."
     },
     "stillHere": {
       "title": "Ben je er nog?",
@@ -27670,6 +27680,10 @@
       "removed": "Je bent uit het gesprek gehaald.",
       "again": "Opnieuw bellen",
       "joinHere": "Hier deelnemen"
+    },
+    "missed": {
+      "noAnswer": "Geen antwoord",
+      "callBack": "Terugbellen"
     },
     "problem": {
       "micBlocked": "Je microfoon is geblokkeerd voor deze site. Sta hem toe in de site-instellingen van je browser en probeer het opnieuw.",
@@ -27724,6 +27738,7 @@
       "cantTell": "Ik kan niet zien wie dit vraagt, dus ik kan dat hier niet openen.",
       "cantTellYet": "Ik kan niet zien wie dit vraagt, dus ik kan hier niets uit een workspace openen. Hoor je bij het team? Koppel Google in de app, dan herken ik je.",
       "whoSpoke": "Ik kon niet zien wie dat zei. Kun je het herhalen?",
+      "cantTellTeams": "In Teams kan ik niet zien wie wie is, dus ik kan dat hier niet openen. Vraag het me in de app.",
       "needsYes": "Daarvoor heb ik je akkoord in de app nodig.",
       "failed": "Dat is niet gelukt. De reden staat in de app.",
       "inApp": "Ik heb het antwoord in de app gezet.",
@@ -27774,6 +27789,7 @@
     "waiting": "Lodi vraagt om binnen te komen. De host moet Lodi toelaten.",
     "admitMeet": "Open in Meet de lijst met mensen. Lodi AI staat bij de mogelijke risico's: druk op ⋮ ernaast en laat Lodi AI toe.",
     "admitTeams": "Laat Lodi AI in Teams toe vanuit de wachtruimte. Kijk ook bij de verdachte deelnemers.",
+    "teamsUnknown": "In Teams kan Lodi niet zien wie wie is. Vraag het liever hier.",
     "in": "Lodi zit in de vergadering",
     "sees": "De vergadering ziet <b>{{what}}</b>",
     "screenOf": "Scherm van {{name}}",

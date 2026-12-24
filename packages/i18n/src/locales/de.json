@@ -4330,7 +4330,8 @@
       "undeliverable": "Antworten an diese Adresse kommen immer zurück",
       "senderLeft": "Der Absender hat {{org}} verlassen",
       "noApproval": "Niemand hat die Antwort rechtzeitig freigegeben",
-      "notSent": "Die freigegebene Antwort konnte nicht gesendet werden"
+      "notSent": "Die freigegebene Antwort konnte nicht gesendet werden",
+      "notNeeded": "Keine Antwort nötig"
     },
     "heldBack": "Zurückgehalten. {{reason}}. {{name}} liest sie nie.",
     "unanswered": "Nicht beantwortet. {{reason}}.",
@@ -4725,6 +4726,7 @@
     "sentTeam": "Anfrage an alle gesendet, die sich um {{name}} kümmern. {{name}} antwortet hier, wenn es erlaubt wird.",
     "denied": "{{name}} wird auf diese Nachricht nicht antworten.",
     "composer": "{{name}} antwortet dir noch nicht. Nach dem Senden kannst du um ein Gespräch bitten.",
+    "nobodyHere": "Hier antwortet dir noch kein Agent. Erwähne einen, um zu sehen, warum.",
     "requestTitle": "{{person}} möchte mit {{name}} sprechen",
     "requestSub": "Noch nicht unter „Wer schreiben darf“.",
     "once": "Dieses Mal antworten",
@@ -6108,7 +6110,7 @@
       "off": {
         "level": "{{name}} steht auf Immer fragen.",
         "mail": "E-Mail fragt jedes Mal. Ändern kannst du das in den Einstellungen des Postfachs unter Apps.",
-        "outside": "Kam über einen Webhook oder eine verbundene App: nur dieses Mal.",
+        "outside": "Kam über eine E-Mail, einen Webhook oder eine verbundene App: nur dieses Mal.",
         "asked": "{{name}} hat bewusst um dieses OK gebeten.",
         "once": "Diese Anfrage gilt nur dieses Mal.",
         "cover": "Als Vertretung gibst du nur dieses Mal frei.",
@@ -6209,6 +6211,7 @@
     "asksYou": "<b>{{name}}</b> bittet um deine Freigabe",
     "asksAny": "<b>{{name}}</b> bittet um eine Freigabe",
     "openIn": "In {{service}} öffnen",
+    "answersTo": "Was dabei gefunden wird, kann in die Antwort an {{address}} einfließen, die ohne erneute Nachfrage gesendet wird.",
     "from": "von {{mailbox}}",
     "nextTime": "Nächstes Mal",
     "ahead": {
@@ -9812,6 +9815,8 @@
     "activity": "Aktivität",
     "noActivity": "Noch nichts.",
     "discussion": "Diskussion",
+    "unreadElsewhere_one": "{{count}} Aufgabe mit ungelesenen Nachrichten wird hier nicht angezeigt.",
+    "unreadElsewhere_other": "{{count}} Aufgaben mit ungelesenen Nachrichten werden hier nicht angezeigt.",
     "conversation": {
       "button": "Unterhaltung",
       "toggle_one": "Unterhaltung, {{count}} Nachricht",
@@ -11713,6 +11718,8 @@
       "lastBusiness": "{{every}} am letzten Werktag",
       "yearly_one": "Jedes Jahr am {{date}}",
       "yearly_other": "Alle {{count}} Jahre am {{date}}",
+      "yearlyIn_one": "Jedes Jahr im {{months}}",
+      "yearlyIn_other": "Alle {{count}} Jahre im {{months}}",
       "at": "um {{times}}",
       "from": "ab {{time}}",
       "until": "bis {{date}}",
@@ -15462,6 +15469,7 @@
   },
   "meetingGoogle": {
     "offer": "Verbinde Google einmal, und Lodi erkennt dich in jedem Meet.",
+    "after": "Lodi konnte nicht erkennen, wer gefragt hat. Wenn du es warst, verbinde Google.",
     "connect": "Google verbinden",
     "connected": "Verbunden. Lodi erkennt dich in Google Meet.",
     "known": "Lodi erkennt dich als {{email}}.",
@@ -22327,6 +22335,7 @@
       "call_meeting": "{{name}}: externes Meeting",
       "meeting_invite": "{{name}}: Einladung zu einem Meeting",
       "call_voice_capped": "Die Sprachzeit für diesen Monat ist aufgebraucht. Die Agenten in diesem Anruf hören weiter zu, machen Notizen und antworten hier im Chat. Die Stimme ist am {{date}} wieder da.",
+      "call_missed": "Verpasster Anruf",
       "routine_declined": "Ok, diesmal führe ich sie nicht aus. Sie läuft wieder {{when}}.",
       "routine_declinedNoNext": "Ok, diesmal führe ich sie nicht aus.",
       "lodi_slowed": "Mir ist aufgefallen, dass die täglichen Zusammenfassungen dir nicht helfen, also schreibe ich seltener. Wenn etwas dich braucht, sage ich es dir trotzdem noch am selben Tag.",
@@ -27476,7 +27485,8 @@
       "place": "Sprachanruf in {{place}}",
       "dm": "Sprachanruf",
       "decline": "Ablehnen",
-      "answer": "Annehmen"
+      "answer": "Annehmen",
+      "over": "Dieser Anruf klingelt nicht mehr."
     },
     "stillHere": {
       "title": "Noch da?",
@@ -27492,6 +27502,10 @@
       "removed": "Du wurdest aus dem Anruf genommen.",
       "again": "Erneut anrufen",
       "joinHere": "Hier beitreten"
+    },
+    "missed": {
+      "noAnswer": "Keine Antwort",
+      "callBack": "Zurückrufen"
     },
     "problem": {
       "micBlocked": "Dein Mikrofon ist für diese Seite blockiert. Erlaube es in den Website-Einstellungen des Browsers und versuche es dann erneut.",
@@ -27546,6 +27560,7 @@
       "cantTell": "Ich kann nicht erkennen, wer fragt, deshalb kann ich das hier nicht öffnen.",
       "cantTellYet": "Ich kann nicht erkennen, wer fragt, deshalb kann ich hier nichts aus einem Workspace öffnen. Wenn du zum Team gehörst, verbinde Google in der App, dann erkenne ich dich.",
       "whoSpoke": "Ich konnte nicht erkennen, wer das gesagt hat. Kannst du es wiederholen?",
+      "cantTellTeams": "In Teams kann ich nicht erkennen, wer wer ist, deshalb kann ich das hier nicht öffnen. Frag mich in der App.",
       "needsYes": "Dafür brauche ich dein Ja in der App.",
       "failed": "Das hat nicht geklappt. Der Grund steht in der App.",
       "inApp": "Die Antwort steht in der App.",
@@ -27596,6 +27611,7 @@
     "waiting": "Lodi bittet um Einlass. Der Host muss Lodi hereinlassen.",
     "admitMeet": "Öffne in Meet die Liste der Personen. Lodi AI steht dort bei den möglichen Risiken: Drück auf ⋮ daneben und lass den Beitritt zu.",
     "admitTeams": "Lass Lodi AI in Teams aus dem Wartebereich herein. Sieh auch bei den verdächtigen Personen nach.",
+    "teamsUnknown": "In Teams kann Lodi nicht erkennen, wer wer ist. Frag lieber hier.",
     "in": "Lodi ist im Meeting",
     "sees": "Das Meeting sieht: <b>{{what}}</b>",
     "screenOf": "Bildschirm von {{name}}",

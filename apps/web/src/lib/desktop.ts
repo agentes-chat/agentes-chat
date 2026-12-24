@@ -7,6 +7,7 @@ import { openTarget, targetPath } from "@agenteschat/client/lib/notifications";
 import { setWindowSeen } from "@agenteschat/ui";
 import type { i18n as I18n, TFunction } from "i18next";
 import { useEffect } from "react";
+import { titleUnderRing } from "./ring-title";
 import type { DesktopServerWorkspaces } from "./workspaces";
 
 /**
@@ -297,6 +298,9 @@ export interface DesktopVitals {
   webviewBytes?: number;
 }
 
+/** This page's ring, for the app's window: it started, or how it ended (`declined` and `answered`: here). */
+export type DesktopRing = "on" | "over" | "declined" | "answered";
+
 type Invoke = (cmd: string, args: Record<string, unknown>) => Promise<unknown>;
 const invoke = <T>(request: Record<string, unknown>): Promise<T> => {
   const tauri = (window as { __TAURI_INTERNALS__?: { invoke?: Invoke } }).__TAURI_INTERNALS__;
@@ -513,6 +517,11 @@ export const thisMac = {
   notify: (title: string, body: string, path: string, stop?: { orgId: string; phoneId: string }, ring?: boolean) =>
     invoke<unknown>({ kind: "notify", title, body, path, ...stop, ...(ring ? { ring: true } : {}) }),
   /**
+   * A call started or stopped ringing in this page: the app's window comes in front without taking the keyboard, and
+   * goes back as it was when the ring ends without an answer here (ring.rs). An older app refuses.
+   */
+  ring: (state: DesktopRing) => invoke<unknown>({ kind: "ring", state }),
+  /**
    * On the server the app runs here: the app signs its owner in (its owner key buys a one-time sign-in, which
    * this window trades at `/desktop/handover`; the key never reaches the page). The window moves there.
    */
@@ -637,7 +646,7 @@ let restoreQueued = false;
 export function useDocumentTitle(title: string | undefined) {
   useEffect(() => {
     if (!title) return;
-    if (fallbackTitle === null) fallbackTitle = document.title;
+    if (fallbackTitle === null) fallbackTitle = titleUnderRing();
     const owner = ++activeTitleOwner;
     if (document.title !== title) document.title = title;
     return () => {

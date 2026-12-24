@@ -4149,7 +4149,8 @@
       "undeliverable": "发往此地址的回复一直被退回",
       "senderLeft": "发件人已离开 {{org}}",
       "noApproval": "没有人及时批准回复",
-      "notSent": "已批准的回复未能发出"
+      "notSent": "已批准的回复未能发出",
+      "notNeeded": "无需回复"
     },
     "heldBack": "已拦下。{{reason}}。{{name}} 不会读到。",
     "unanswered": "未回复。{{reason}}。",
@@ -4532,6 +4533,7 @@
     "sentTeam": "已发送给负责 {{name}} 的人。获准后 {{name}} 会在这里回复。",
     "denied": "{{name}} 不会回复这条消息。",
     "composer": "{{name}} 还不会回复你。发送后可以请求对话。",
+    "nobodyHere": "这里还没有智能体会回复你。提及其中一个即可查看原因。",
     "requestTitle": "{{person}} 想和 {{name}} 对话",
     "requestSub": "还不在“谁可以对话”中。",
     "once": "这次回复",
@@ -5872,7 +5874,7 @@
       "off": {
         "level": "{{name}} 设为“始终询问”。",
         "mail": "邮件每次都需要你同意。可在“应用”中的邮箱设置里更改。",
-        "outside": "来自 Webhook 或集成应用：仅限这一次。",
+        "outside": "来自邮件、Webhook 或集成应用：仅限这一次。",
         "asked": "{{name}} 特意请求了这次同意。",
         "once": "此请求仅限这一次。",
         "cover": "你在代人审批，仅限这一次。",
@@ -5972,6 +5974,7 @@
     "asksYou": "<b>{{name}}</b> 请求你的审批",
     "asksAny": "<b>{{name}}</b> 请求审批",
     "openIn": "在 {{service}} 中打开",
+    "answersTo": "查到的内容可能会写进给 {{address}} 的回复，回复会直接发送，不再询问。",
     "from": "来自 {{mailbox}}",
     "nextTime": "下次",
     "ahead": {
@@ -9491,6 +9494,7 @@
     "activity": "动态",
     "noActivity": "还没有内容。",
     "discussion": "讨论",
+    "unreadElsewhere_other": "有 {{count}} 个含未读消息的任务未在此处显示。",
     "conversation": {
       "button": "对话",
       "toggle_other": "对话，{{count}} 条消息",
@@ -11284,6 +11288,7 @@
       "nth": "{{every}}的{{nth}}{{weekday}}",
       "lastBusiness": "{{every}}的最后一个工作日",
       "yearly_other": "每 {{count}} 年的 {{date}}",
+      "yearlyIn_other": "每 {{count}} 年，{{months}}",
       "at": "{{times}}",
       "from": "从 {{time}} 开始",
       "until": "直到 {{date}}",
@@ -14919,6 +14924,7 @@
   },
   "meetingGoogle": {
     "offer": "连接一次 Google，Lodi 就能在每场 Meet 中认出你。",
+    "after": "Lodi 无法确认是谁提出的请求。如果是你，请连接 Google。",
     "connect": "连接 Google",
     "connected": "已连接。Lodi 能在 Google Meet 中认出你。",
     "known": "Lodi 通过 {{email}} 认出你。",
@@ -21674,6 +21680,7 @@
       "call_meeting": "{{name}}：外部会议",
       "meeting_invite": "{{name}}：会议邀请",
       "call_voice_capped": "本月的语音时间已用完。此通话中的智能体会继续倾听、记录，并在这里的聊天中回复。语音将于 {{date}} 恢复。",
+      "call_missed": "未接来电",
       "routine_declined": "好的，这次我不运行。下次运行时间：{{when}}。",
       "routine_declinedNoNext": "好的，这次我不运行。",
       "lodi_slowed": "我注意到每日摘要对你没什么帮助，所以我会少发一些。有需要你处理的事时，我仍会当天告诉你。",
@@ -26850,7 +26857,8 @@
       "place": "{{place}} 中的语音通话",
       "dm": "语音通话",
       "decline": "拒绝",
-      "answer": "接听"
+      "answer": "接听",
+      "over": "此通话已停止响铃。"
     },
     "stillHere": {
       "title": "还在吗？",
@@ -26866,6 +26874,10 @@
       "removed": "你已被移出通话。",
       "again": "再次呼叫",
       "joinHere": "在此加入"
+    },
+    "missed": {
+      "noAnswer": "无人接听",
+      "callBack": "回拨"
     },
     "problem": {
       "micBlocked": "此网站的麦克风已被阻止。请在浏览器的网站设置中允许，然后重试。",
@@ -26920,6 +26932,7 @@
       "cantTell": "我无法确认是谁在提出请求，所以不能在这里打开它。",
       "cantTellYet": "我无法确认是谁在提出请求，所以不能在这里打开工作区里的任何内容。如果你是团队成员，请在应用中连接 Google，我就能认出你。",
       "whoSpoke": "我没听出是谁说的。可以再说一遍吗？",
+      "cantTellTeams": "在 Teams 中我无法分辨谁是谁，所以不能在这里打开它。请在应用中问我。",
       "needsYes": "这需要你在应用里同意。",
       "failed": "没有成功。原因在应用里。",
       "inApp": "我把答案留在应用里了。",
@@ -26970,6 +26983,7 @@
     "waiting": "Lodi 正在请求加入。主持人需要让 Lodi 进来。",
     "admitMeet": "在 Meet 中打开人员列表。Lodi AI 在可能有风险的分组里：点按旁边的 ⋮，然后允许加入。",
     "admitTeams": "在 Teams 中，从大厅让 Lodi AI 进来。也看看可疑参与者的列表。",
+    "teamsUnknown": "在 Teams 中，Lodi 无法分辨谁是谁。请改在这里提出。",
     "in": "Lodi 在会议中",
     "sees": "会议中显示的是 <b>{{what}}</b>",
     "screenOf": "{{name}} 的屏幕",
