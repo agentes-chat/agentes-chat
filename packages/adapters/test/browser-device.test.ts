@@ -2,11 +2,14 @@ import { expect, test } from "bun:test";
 import {
   badStep,
   browserCommand,
+  browserPlan,
   browserSite,
   DEVICE_LIMITS,
   inFewWords,
   PLAN_STEPS,
+  PlanFeed,
   type PlanStep,
+  runSteps,
   spelledOut,
 } from "../src/browser-device";
 
@@ -68,6 +71,7 @@ test("a step that lists names is one step for each, in order, and any other name
   const on = (name: string) => spelledOut([{ action: "click", on: name }]).map((s) => s.on);
   expect(on("Kick, step {1,3,5-7}")).toEqual([1, 3, 5, 6, 7].map((n) => `Kick, step ${n}`));
   expect(on("{C4,E4}, step {1,2}")).toEqual(["C4, step 1", "C4, step 2", "E4, step 1", "E4, step 2"]);
+  expect(on("Kick, step {1-7/2,8}")).toEqual([1, 3, 5, 7, 8].map((n) => `Kick, step ${n}`));
   for (const name of ["Save", "{draft}", "Go to {a-b}"]) expect(on(name)).toEqual([name]);
   expect(on("{1-9999}, {1-9999}").length).toBeGreaterThan(PLAN_STEPS);
   const by = { action: "click", ref: "e1", on: "{1,2}" } as const;
@@ -88,4 +92,34 @@ test("a key with no control named goes to the one just written in", () => {
   expect(spelledOut([fill, enter])[1]).toEqual({ ...enter, on: "Volume" });
   expect(spelledOut([{ ...fill, on: undefined, ref: "e7" }, enter])[1]).toEqual({ ...enter, ref: "e7" });
   expect(badStep(spelledOut([enter]))).toBe(0);
+});
+
+test("a plan runs as it is written, each step as soon as it comes, and ends with it", async () => {
+  const did: string[] = [];
+  const steps = (...names: string[]): PlanStep[] => names.map((on) => ({ action: "click", on }));
+  const plan = browserPlan({ action: "plan", tab: "one", steps: steps("A"), open: true });
+  if (!plan) throw new Error("no plan");
+  const feed = new PlanFeed(plan.steps, plan.open);
+  const end = Date.now() + 5_000;
+  const answer = runSteps(
+    {
+      step: async (step, tab, { behind, open }) => {
+        did.push(`${step.on} ${behind} ${open}`);
+        const ok = step.on !== "C";
+        return { answer: { ok, text: ok ? `Clicked “${step.on}”.` : "Not there." }, tab };
+      },
+      look: async () => ({ ok: true, text: "the page" }),
+      left: () => end - Date.now(),
+    },
+    plan,
+    feed,
+  );
+  await Bun.sleep(5);
+  expect(did).toEqual(["A 0 true"]);
+  feed.add(steps("B", "C", "D"), true);
+  expect(await answer).toEqual({
+    ok: false,
+    text: "Clicked “A”, “B”.\nStopped at click “C”: Not there.\nThe steps after it didn't run.\nthe page",
+  });
+  expect(did).toEqual(["A 0 true", "B 2 true", "C 1 true"]);
 });
