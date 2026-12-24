@@ -2,7 +2,7 @@ import { afterEach, describe, expect, jest, test } from "bun:test";
 import { createDomainDns, type DnsResolver } from "../src/domain-dns";
 
 /** By `TYPE name`; an Error is what the lookup throws, and a name server says "nothing" of what isn't here. */
-type Records = Record<string, unknown[] | Error>;
+type Records = Record<string, unknown[] | Error | Promise<unknown[]>>;
 
 const failure = (code: string) => Object.assign(new Error(`query ${code}`), { code });
 const MACHINE = "machine";
@@ -10,6 +10,9 @@ const NS1 = "93.184.216.1";
 const NS2 = "93.184.216.2";
 const NS3 = "2606:4700::53";
 const SOA = [{ nsname: "ns1.example.net" }];
+const settle = async () => {
+  for (let n = 0; n < 50; n++) await Promise.resolve();
+};
 const mx = (exchange: string) => [{ exchange, priority: 10 }];
 
 /** A world where `example.org` is served by `ns1.example.net` and nothing else is known. */
@@ -64,9 +67,13 @@ describe("a domain's records", () => {
     expect(asked).not.toContain(`${MACHINE} TXT _agentes.agents.example.org`);
   });
 
-  test("gone there are missing, even while the machine's resolver remembers them", async () => {
-    const { dns } = world({ "MX example.org": mx("old.example.net") }, { [NS1]: { "SOA example.org": SOA } });
-    expect(await dns.mx("example.org")).toEqual([]);
+  test("those servers don't have are missing only once the machine's resolver says so too", async () => {
+    // The answer of a server that hands the name on to a zone below, which names no name servers of its own.
+    const servers = { [NS1]: { "SOA example.org": SOA } };
+    const name = "agents.example.org";
+    expect(await world({ [`MX ${name}`]: mx("mx.example.net") }, servers).dns.mx(name)).toHaveLength(1);
+    expect(await world({}, servers).dns.mx(name)).toEqual([]);
+    await expect(world({ [`MX ${name}`]: failure("ESERVFAIL") }, servers).dns.mx(name)).rejects.toThrow("ESERVFAIL");
   });
 
   test("of a subdomain with name servers of its own come from those", async () => {
@@ -115,6 +122,10 @@ describe("a domain's records", () => {
 });
 
 describe("name servers", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   const two = { "NS example.org": ["ns1.example.net", "ns2.example.net"], "A ns2.example.net": [NS2] };
 
   test.each([
@@ -132,6 +143,38 @@ describe("name servers", () => {
       { [NS3]: { "MX example.org": mx("mx.example.net") } },
     );
     expect(await dns.mx("example.org")).toHaveLength(1);
+  });
+
+  test("whose address nobody can find don't hold up the others", async () => {
+    jest.useFakeTimers();
+    const silent = new Promise<never>(() => {});
+    const { dns } = world(
+      { ...two, "A ns1.example.net": silent, "AAAA ns1.example.net": silent },
+      { [NS2]: { "MX example.org": mx("mx.example.net") } },
+    );
+    const look = dns.mx("example.org");
+    await settle();
+    jest.advanceTimersByTime(1000);
+    await settle();
+    jest.advanceTimersByTime(3000);
+    expect(await look).toHaveLength(1);
+  });
+
+  test.each([
+    ["a name above", (late: Promise<unknown[]>) => world({ "NS a.example.org": late })],
+    ["another server", (late: Promise<unknown[]>) => world(two, { [NS1]: { "MX a.example.org": late } })],
+  ])("are done with once the time is up: %s is not asked", async (_, slow) => {
+    jest.useFakeTimers();
+    const late = Promise.withResolvers<unknown[]>();
+    const { dns, asked } = slow(late.promise);
+    const look = dns.mx("a.example.org");
+    await settle();
+    jest.advanceTimersByTime(4000);
+    expect(await look).toEqual([]);
+    const before = [...asked];
+    late.reject(failure("ENOTFOUND"));
+    await settle();
+    expect(asked.slice(before.length).filter((line) => !line.startsWith(NS1))).toEqual([]);
   });
 
   test("at addresses that aren't public are never sent a query", async () => {
@@ -182,7 +225,7 @@ describe("the machine's resolver", () => {
       ended = error.code;
     });
     jest.advanceTimersByTime(4000);
-    for (let n = 0; n < 20; n++) await Promise.resolve();
+    await settle();
     expect([ended, asked.at(-1)]).toEqual(["", `${MACHINE} MX example.org`]);
     jest.advanceTimersByTime(3900);
     await look;

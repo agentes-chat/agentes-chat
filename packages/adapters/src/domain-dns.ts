@@ -4,9 +4,10 @@ import { siteDomain } from "./site-domain";
 
 /**
  * What the public DNS says of a name. An empty answer means there is no such record; a lookup that got no answer
- * throws, so nothing is ever taken for missing because a resolver was down. `mx` and `txt` are what the domain's own
- * name servers say now: any other resolver goes on answering "no such record" from memory for as long as the zone asks,
- * often half an hour, to a person who has added the record since.
+ * throws, so nothing is ever taken for missing because a resolver was down. `mx` and `txt` ask the domain's own name
+ * servers first: any other resolver goes on answering "no such record" from memory for as long as the zone asks, often
+ * half an hour, to a person who has added the record since. What those don't have is missing only once the machine's
+ * resolver says so too: a server that hands the name on to others' servers reads as having nothing.
  */
 export interface DomainDns {
   mx(name: string): Promise<{ host: string; priority: number }[]>;
@@ -26,10 +27,12 @@ export type DnsResolver = Pick<
 
 type Lookup<T> = (from: DnsResolver, name: string) => Promise<T[]>;
 
-/** Together they bound one lookup: the name servers', then the machine's resolver in their place. */
+/** Together they bound one lookup: the name servers', then the machine's resolver. */
 const ZONE_MS = 4000;
 const MACHINE_MS = 3800;
 const SERVER_TIMEOUT_MS = 1000;
+/** For a name server's address, so that one nobody can find leaves time to ask the others. */
+const ADDRESS_MS = 1000;
 /** Whoever has the domain picks its name servers, its aliases and how deep they are: each is more lookups. */
 const MAX_SERVERS = 4;
 const MAX_ALIASES = 3;
@@ -52,20 +55,21 @@ export function createDomainDns(
   const machine = newResolver(3000);
 
   /** The zone a name is in, the closest name up that has name servers, and the addresses of those. */
-  const zoneOf = async (name: string): Promise<{ zone: string; servers: string[] }> => {
+  const zoneOf = async (name: string, over: AbortSignal): Promise<{ zone: string; servers: string[] }> => {
     const site = siteDomain(name.replaceAll("_", ""));
     const labels = name.split(".");
     const under = site ? labels.length - site.split(".").length : Number.POSITIVE_INFINITY;
     if (under > MAX_LABELS_UNDER_SITE) throw new Error("No zone to look for");
     for (let n = 0; n <= under; n++) {
+      over.throwIfAborted();
       const zone = labels.slice(n).join(".");
       const hosts = (await orNone(machine.resolveNs(zone))).slice(0, MAX_SERVERS);
       if (!hosts.length) continue;
       // An alias is no zone: those are the name servers of what it points to.
       if (n < under && (await orNone(machine.resolveCname(zone))).length) continue;
       const found = await Promise.allSettled([
-        ...hosts.map((host) => machine.resolve4(host)),
-        ...hosts.map((host) => machine.resolve6(host)),
+        ...hosts.map((host) => withTimeout(machine.resolve4(host), ADDRESS_MS)),
+        ...hosts.map((host) => withTimeout(machine.resolve6(host), ADDRESS_MS)),
       ]);
       const addresses = found.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
       const open = addresses.filter((address) => !isBlockedAddress(address));
@@ -74,11 +78,17 @@ export function createDomainDns(
     throw new Error("No name servers");
   };
 
-  const askZone = async <T>(name: string, lookup: Lookup<T>, aliases = MAX_ALIASES): Promise<T[]> => {
-    const { zone, servers } = await zoneOf(name);
+  const askZone = async <T>(
+    name: string,
+    lookup: Lookup<T>,
+    over: AbortSignal,
+    aliases = MAX_ALIASES,
+  ): Promise<T[]> => {
+    const { zone, servers } = await zoneOf(name, over);
     let failed: unknown = new Error("No name server with a public address");
     // One resolver each: a resolver with several servers stops at the first that refuses.
     for (const address of servers) {
+      over.throwIfAborted();
       let alias: string | undefined;
       try {
         const server = newResolver(SERVER_TIMEOUT_MS);
@@ -97,17 +107,22 @@ export function createDomainDns(
         continue;
       }
       if (!aliases) throw new Error("Too many aliases");
-      return askZone(alias, lookup, aliases - 1);
+      return askZone(alias, lookup, over, aliases - 1);
     }
     throw failed;
   };
 
   const ask = async <T>(name: string, lookup: Lookup<T>): Promise<T[]> => {
+    const over = new AbortController();
     try {
-      return await withTimeout(askZone(name, lookup), ZONE_MS);
+      const found = await withTimeout(askZone(name, lookup, over.signal), ZONE_MS);
+      if (found.length) return found;
     } catch {
-      return withTimeout(orNone(lookup(machine, name)), MACHINE_MS);
+      // The machine's resolver is asked in their place.
+    } finally {
+      over.abort();
     }
+    return withTimeout(orNone(lookup(machine, name)), MACHINE_MS);
   };
 
   return {
