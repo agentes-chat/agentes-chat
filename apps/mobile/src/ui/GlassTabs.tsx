@@ -9,7 +9,6 @@ import Animated, {
 } from "react-native-reanimated";
 import { Count } from "./Count";
 import { FADE_OUT, POP_IN } from "./entrances";
-import { liftedSurface } from "./field-surface";
 import { Glass } from "./Glass";
 import { haptics } from "./haptics";
 import { Pressable } from "./Pressable";
@@ -60,30 +59,27 @@ export interface GlassTabsProps<K extends string = string> {
 }
 
 /**
- * Which part of a list shows, as words in one capsule over it: the system's Liquid Glass where the iPhone has it, and
- * elsewhere the message field's own fill, edge and shadow. A plate slides under the word in effect. A count stands after
- * its word in a faint round of its own: the words say what is there, and how many is one glance more. The capsule takes
- * the row's width and its words share it; where they don't fit (large text, high counts), they scroll inside it, the one
- * in effect always whole in sight.
+ * Which part of a list shows, as words over it, a plate sliding under the one in effect. Where the iPhone has Liquid
+ * Glass they stand in one capsule of it, as wide as the row, and share its width. Elsewhere they are flat on the page,
+ * each as wide as its word, the first one's plate on the list's own edge: with no glass to look through, a capsule was
+ * one more white box with a shadow, over a list that floats over nothing. A count stands after its word in a faint round
+ * of its own: the words say what is there, and how many is one glance more. Where they don't fit (large text, high
+ * counts) they scroll, the one in effect always whole in sight.
  */
 export function GlassTabs<K extends string>({ label, items, value, onChange, end }: GlassTabsProps<K>) {
-  const { colors, fieldEdges, reducedMotion } = useTheme();
+  const { colors, reducedMotion } = useTheme();
   const glass = useFieldGlass();
   const [boxes, setBoxes] = useState<Record<string, TabBox>>({});
   const at = boxes[value];
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, glass ? styles.beside : null]}>
       <LayoutAnimationConfig skipEntering skipExiting>
-        <Glass
-          liquid={glass}
-          solid={!glass}
-          style={[styles.capsule, glass ? styles.clear : liftedSurface(colors, fieldEdges)]}
-        >
+        <Bed glass={glass}>
           <SideScroll
-            fade={null}
+            {...(glass ? { fade: null } : {})}
             reveal={at}
             alwaysBounceHorizontal={false}
-            style={styles.strip}
+            style={[styles.strip, glass ? styles.inGlass : null]}
             contentContainerStyle={styles.words}
           >
             <View style={styles.tabs} {...(ANDROID ? { accessibilityRole: "tablist", accessibilityLabel: label } : {})}>
@@ -96,7 +92,7 @@ export function GlassTabs<K extends string>({ label, items, value, onChange, end
                     key={item.key}
                     layout={reducedMotion ? undefined : SHIFTS}
                     hitSlop={VERTICAL_SLOP}
-                    style={styles.clip}
+                    style={[styles.clip, glass ? styles.shares : null]}
                     onLayout={(e) => {
                       const { x, width } = e.nativeEvent.layout;
                       setBoxes((b) =>
@@ -117,6 +113,7 @@ export function GlassTabs<K extends string>({ label, items, value, onChange, end
                       android_ripple={rippleOf(colors.ripple)}
                       style={({ pressed }) => [
                         styles.tab,
+                        glass ? null : styles.onPage,
                         // Until its place is known, the word in effect holds the plate itself.
                         on && !at ? { backgroundColor: colors.tonal } : null,
                         // The glass lights up under a finger by itself.
@@ -153,10 +150,21 @@ export function GlassTabs<K extends string>({ label, items, value, onChange, end
               })}
             </View>
           </SideScroll>
-        </Glass>
+        </Bed>
       </LayoutAnimationConfig>
       {end}
     </View>
+  );
+}
+
+/** What the words stand on: the capsule of glass, or the page itself. */
+function Bed({ glass, children }: { glass: boolean; children: ReactNode }) {
+  return glass ? (
+    <Glass liquid style={[styles.bed, styles.capsule]}>
+      {children}
+    </Glass>
+  ) : (
+    <View style={styles.bed}>{children}</View>
   );
 }
 
@@ -184,29 +192,18 @@ function Plate({ at, color }: { at: TabBox; color: string }) {
 const VERTICAL_SLOP = { top: SLOP, bottom: SLOP };
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: SPACE[2], paddingHorizontal: PAGE_X },
-  capsule: {
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: 0,
-    maxWidth: MOST,
-    height: FLOAT,
-    borderRadius: FLOAT / 2,
-    borderCurve: "continuous",
-  },
+  row: { flexDirection: "row", alignItems: "center", paddingHorizontal: PAGE_X },
+  beside: { gap: SPACE[2] },
+  bed: { flexGrow: 1, flexShrink: 1, flexBasis: 0, maxWidth: MOST, height: FLOAT },
   // Not clipped to its box: the shadow the system draws around its glass is what lifts it.
-  clear: { overflow: "visible" },
+  capsule: { borderRadius: FLOAT / 2, borderCurve: "continuous", overflow: "visible" },
   // A touch never reaches past its scroll view, so the strip is a finger's target tall, over the capsule's edges.
-  strip: {
-    height: TOUCH,
-    marginVertical: (FLOAT - TOUCH) / 2,
-    marginHorizontal: INSET,
-    borderRadius: TOUCH / 2,
-    overflow: "hidden",
-  },
+  strip: { height: TOUCH, marginVertical: (FLOAT - TOUCH) / 2 },
+  inGlass: { marginHorizontal: INSET, borderRadius: TOUCH / 2, overflow: "hidden" },
   words: { flexGrow: 1, paddingVertical: SLOP },
   tabs: { flexGrow: 1, flexDirection: "row" },
-  clip: { flexGrow: 1, borderRadius: PLATE_H / 2, overflow: "hidden" },
+  clip: { borderRadius: PLATE_H / 2, overflow: "hidden" },
+  shares: { flexGrow: 1 },
   tab: {
     minHeight: PLATE_H,
     paddingHorizontal: SPACE[2],
@@ -216,6 +213,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: SPACE[1] + SPACE[1] / 2,
   },
+  // On the page its word needs the plate's round ends off it: no capsule's edge is there to do it.
+  onPage: { paddingHorizontal: SPACE[2] + SPACE[1] / 2 },
   pressed: { opacity: 0.6 },
   plate: { position: "absolute", left: 0, top: 0, bottom: 0, borderRadius: PLATE_H / 2 },
 });

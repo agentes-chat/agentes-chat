@@ -527,9 +527,10 @@ there was no way to see only what is unread. Slack, WhatsApp and Telegram head t
 name, and let it scroll.
 
 - **Words where the heading was.** Todas, Não lidas and Esperando (`ListFilters`, `filter.ts`) stand right over the
-  list in one capsule, the kit's new `GlassTabs`: Liquid Glass where the iPhone has it, and elsewhere the message
-  field's own fill, edge and shadow, as everything else that floats on Conversas. They share the row's width, and a
-  plate slides under the one in effect, its front edge ahead of the other. How many the last two hold stands after the
+  list, the kit's new `GlassTabs`: where the iPhone has Liquid Glass, in one capsule of it whose width they share. With
+  no glass (Android, an iPhone before iOS 26) a capsule was one more white box with a shadow over a list that floats
+  over nothing, so there they are flat on the page, each as wide as its word, the first one's plate on the list's edge.
+  A plate slides under the one in effect, its front edge ahead of the other. How many the last two hold stands after the
   word in a faint round, so the words read first. A row counts as unread by its own badge's rule and as waiting by ADR
   0084 §40's, so a number never disagrees with the rows under it. Nothing left is good news, said as that, with no
   button: the words over it are the way back. On Android the system's back shows the whole list first.
@@ -539,15 +540,19 @@ name, and let it scroll.
   screen.
 - **Strips say what they are.** The widgets and the favorites lost their titles. A part closed on this phone before
   keeps its name, the way to open it. Personalizar Conversas still hides or moves each.
+- **The favorites lead the list, and their strip is a choice.** The strip of faces stood over rows that said the same
+  names again, and under the widgets, on a phone 360 by 780, it left room for one conversation. Off, as it starts, the
+  favorites come first by activity, then the ones never talked to, each with a small pin at its end. Personalizar
+  Conversas turns the strip on, and then every row is in its place by activity.
 - **"Continuar de onde parou" is off at first.** The unread and waiting words answer it better. A phone where someone
-  arranged Conversas keeps what they chose.
+  arranged Conversas keeps what they chose, here and for the strip.
 - **The right hand's field is the message field, slim.** It was 54 tall with a round face of 38, a shape nothing else on
   the screen had. It is 44, as the search and the line of who works are, with the app's square face at 24 and its words
   starting where the workspace's name does. It is made of what a conversation's field is: Liquid Glass on iOS 26, and
   elsewhere the same fill, edge and shadow (`liftedSurface` in `src/ui/field-surface.ts`), which lift it off the sky.
 - **The ways to see the list** (Recentes, Seções, Setores) and Personalizar Conversas moved from the bar to a menu beside
-  those words (`useHomeViews`), a circle as tall as their capsule and of the same surface: they change the list, so they
-  stand by it, and the bar keeps to where I am.
+  those words (`useHomeViews`), a circle of the same glass as tall as their capsule, or a row's quiet button where there
+  is none: they change the list, so they stand by it, and the bar keeps to where I am.
 - **The same menu reads everything.** With two conversations unread or more it opens on "Marcar tudo como lido"
   (`useReadAll`), as the web's Não lidas has it. The phone had it for threads only, and reading a list left behind for a
   few days was one swipe per row.
