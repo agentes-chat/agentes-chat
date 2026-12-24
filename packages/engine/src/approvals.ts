@@ -242,7 +242,7 @@ export function approvalOriginOf(value: Approval["origin"]): ApprovalOrigin | nu
  * What this request would let out to somebody outside may hold something from inside the workspace (`holdsInside`): a
  * yes counts only from a place that showed all of it.
  */
-const readFirst = (a: Pick<Approval, "origin">) => a.origin?.inside === true;
+export const readFirst = (a: Pick<Approval, "origin">) => a.origin?.inside === true;
 
 /** The longest reason a person gives with a decision. Mirror: `APPROVAL_REASON_MAX` in packages/client approval-card.ts. */
 export const APPROVAL_REASON_MAX = 1000;

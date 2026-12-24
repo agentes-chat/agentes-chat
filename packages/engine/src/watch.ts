@@ -2,6 +2,7 @@ import { and, type Database, desc, eq, inArray, isNull, schema } from "@agentesc
 import { serverText } from "@agenteschat/i18n";
 import { type AgentPresence, type AgentStatusLine, agentStatuses } from "./agent-status";
 import type { AgentAppearance } from "./appearance";
+import { readFirst } from "./approvals";
 import { canTalkTo, REACH_COLUMNS, speakerOf } from "./audience";
 import { listChannels } from "./channels";
 import { wordsOf } from "./confidential";
@@ -121,7 +122,11 @@ export interface WatchItem {
   /** The agent's line, in the person's language. */
   line: string;
   look: WatchLook;
-  /** An approval waiting on the person: what to decide, so the watch decides it on the spot. */
+  /**
+   * An approval waiting on the person: what to decide, so the watch decides it on the spot. Null on one that has to be
+   * read first (`readFirst`), which the wrist can't show whole: with none, the watch sends the person to the iPhone, and
+   * `line` says why.
+   */
   approval: WatchApproval | null;
 }
 
@@ -190,9 +195,12 @@ export function watchStatusLine(locale: PushLocale, status: AgentStatusLine | nu
  * The approvals behind the requests shown: the card each notification points to (its message), else the agent's
  * newest one pending in that conversation.
  */
-async function approvalsOf(db: Database, items: LiveActivityItem[]): Promise<Map<LiveActivityItem, WatchApproval>> {
+async function approvalsOf(
+  db: Database,
+  items: LiveActivityItem[],
+): Promise<Map<LiveActivityItem, WatchApproval | "read_first">> {
   const asked = items.filter((i) => i.kind === "approval");
-  const out = new Map<LiveActivityItem, WatchApproval>();
+  const out = new Map<LiveActivityItem, WatchApproval | "read_first">();
   if (asked.length === 0) return out;
   const rows = await db
     .select({
@@ -204,6 +212,7 @@ async function approvalsOf(db: Database, items: LiveActivityItem[]): Promise<Map
       why: approvals.why,
       detail: approvals.detail,
       expiresAt: approvals.expiresAt,
+      origin: approvals.origin,
     })
     .from(approvals)
     .where(
@@ -222,6 +231,10 @@ async function approvalsOf(db: Database, items: LiveActivityItem[]): Promise<Map
       rows.find((r) => item.messageId !== null && r.messageId === item.messageId) ??
       rows.find((r) => r.agentId === item.agentId && (item.channelId === null || r.channelId === item.channelId));
     if (!row) continue;
+    if (readFirst(row)) {
+      out.set(item, "read_first");
+      continue;
+    }
     out.set(item, {
       id: row.id,
       title: clip(row.title, 160),
@@ -294,21 +307,28 @@ export async function watchSnapshotOf(
   const byId = new Map(rows.map((a) => [a.id, a]));
   const shown = state.items.slice(0, WATCH_NOW_MAX);
   const decisions = await approvalsOf(db, shown);
-  const nowItems: WatchItem[] = shown.map((item) => ({
-    kind: item.kind,
-    agentId: item.agentId,
-    agentName: clip(item.agentName, 40),
-    orgId: item.orgId,
-    where: clip(item.where, 40),
-    channelId: item.channelId,
-    threadId: item.threadId,
-    messageId: item.messageId,
-    since: item.since,
-    resumesAt: item.kind === "paused" ? (item.resumesAt ?? null) : null,
-    line: clip(liveActivityStepWords(locale, item), 140),
-    look: lookOf(byId.get(item.agentId)?.appearance as AgentAppearance | null | undefined),
-    approval: decisions.get(item) ?? null,
-  }));
+  const orgNames = new Map(memberships.map((m) => [m.orgId, m.orgName]));
+  const nowItems: WatchItem[] = shown.map((item) => {
+    const decision = decisions.get(item) ?? null;
+    const reads = decision === "read_first";
+    return {
+      kind: item.kind,
+      agentId: item.agentId,
+      agentName: clip(item.agentName, 40),
+      orgId: item.orgId,
+      where: clip(item.where, 40),
+      channelId: item.channelId,
+      threadId: item.threadId,
+      messageId: item.messageId,
+      since: item.since,
+      resumesAt: item.kind === "paused" ? (item.resumesAt ?? null) : null,
+      line: reads
+        ? serverText(locale, "approval.mayHoldInside", { org: orgNames.get(item.orgId) ?? "" })
+        : clip(liveActivityStepWords(locale, item), 140),
+      look: lookOf(byId.get(item.agentId)?.appearance as AgentAppearance | null | undefined),
+      approval: reads ? null : decision,
+    };
+  });
 
   const statusOf = new Map(statuses.flat().map((s) => [s.agentId, s]));
   const team: WatchAgent[] = [];

@@ -124,7 +124,8 @@ address is on for every agent.
   Who configures the workspace is told when it breaks and when it is let go.
 - In a conversation with two outsiders, an answer approved for one makes later answers to the other ask.
 - After looking inside, an outsider's run can't set a follow-up.
-- A phone app from before this can refuse such a request but not approve it.
+- A phone app from before this can refuse such a request but not approve it. The watch offers no decision on one: it
+  says to read it on the iPhone.
 - Reads that ask nobody ship only after the version that holds the answers is the only one running: an older process
   would let the answer go.
 - Migration 0533 adds to `agent_mail_items` who an email answers, whose account it is of, whether it is the workspace's
