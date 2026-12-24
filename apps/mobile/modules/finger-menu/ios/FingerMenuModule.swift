@@ -6,6 +6,8 @@ struct MenuEntry: Record {
   @Field var title: String = ""
   @Field var subtitle: String?
   @Field var symbol: String?
+  /// A face in the symbol's place: a picture's address, a file's or its bytes (`data:`).
+  @Field var image: String?
   /// The choice in use: the system's check.
   @Field var on: Bool = false
   @Field var destructive: Bool = false
@@ -57,6 +59,7 @@ private final class MenuAnchor: UIButton {
 /// The system's menu, opened by the app at the place a finger touched: a row, the value at its end, a button. SwiftUI's
 /// and UIKit's own menus only open from the control they belong to, and the app's rows are React Native's.
 public final class FingerMenuModule: Module {
+  private static let faceSide: CGFloat = 28
   private var anchor: UIView?
 
   public func definition() -> ModuleDefinition {
@@ -120,7 +123,7 @@ public final class FingerMenuModule: Module {
         return UIAction(
           title: entry.title,
           subtitle: entry.subtitle,
-          image: entry.symbol.flatMap { UIImage(systemName: $0) },
+          image: face(entry.image) ?? entry.symbol.flatMap { UIImage(systemName: $0) },
           attributes: attributes,
           state: entry.on ? .on : .off
         ) { _ in pick(entry.id) }
@@ -130,6 +133,18 @@ public final class FingerMenuModule: Module {
     // One group with no words of its own is the menu itself.
     if menus.count == 1, menus[0].title.isEmpty { return UIMenu(title: ask.title, children: menus[0].children) }
     return UIMenu(title: ask.title, children: menus as [UIMenuElement])
+  }
+
+  /// A face as the app draws it in a list: square, its corners at 30%, in its own colours.
+  private static func face(_ address: String?) -> UIImage? {
+    guard let address, let url = URL(string: address), let data = try? Data(contentsOf: url),
+      let picture = UIImage(data: data)
+    else { return nil }
+    let box = CGRect(x: 0, y: 0, width: faceSide, height: faceSide)
+    return UIGraphicsImageRenderer(size: box.size).image { _ in
+      UIBezierPath(roundedRect: box, cornerRadius: faceSide * 0.3).addClip()
+      picture.draw(in: box)
+    }.withRenderingMode(.alwaysOriginal)
   }
 
   /// The screen in front: the last one presented that isn't on its way out.
