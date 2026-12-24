@@ -585,7 +585,7 @@ async function look(db: Database, mail: AgentMail, own: OwnDomains, row: DomainR
   const its = and(eq(agentMailDomains.id, row.id), eq(agentMailDomains.state, row.state));
   if (row.state === "pending" && now >= row.expiresAt) return expire(db, row);
   if (!row.providerId) return attach(db, mail, own, row);
-  const provider = await mail.verifyDomain(row.providerId);
+  let provider = await mail.verifyDomain(row.providerId);
   if (!provider && row.state === "pending") {
     // Deleted there: the next look adds it again.
     await db.update(agentMailDomains).set({ providerId: null, records: null }).where(its);
@@ -595,6 +595,8 @@ async function look(db: Database, mail: AgentMail, own: OwnDomains, row: DomainR
   if (provider?.verified && !provider.receiving) {
     try {
       await mail.receiveOn(row.providerId);
+      // It lists the receiving record only from then on.
+      provider = (await mail.verifyDomain(row.providerId)) ?? provider;
       provider.receiving = true;
     } catch (error) {
       if (!(error instanceof AgentMailError) || error.retryable) throw error;
@@ -610,8 +612,11 @@ async function look(db: Database, mail: AgentMail, own: OwnDomains, row: DomainR
     row.needsProof ? own.dns.txt(proof.name).catch((): string[] => []) : ([] as string[]),
   ]);
   const best = mx?.filter((r) => r.priority === Math.min(...mx.map((m) => m.priority)));
+  // "Nothing there" may be what a resolver here remembers from before the record was added, where the domain's own name
+  // servers can't be reached: the provider looks from elsewhere.
+  const seenThere = mx?.length === 0 && provider?.records.some((r) => r.purpose === "receive" && r.found);
   // Every one of the most wanted, since senders pick any of a tie.
-  const receives = best ? best.length > 0 && best.every((r) => r.host === home.host) : null;
+  const receives = seenThere || (best ? best.length > 0 && best.every((r) => r.host === home.host) : null);
   const other = best?.find((r) => r.host !== home.host);
   const proofFound = proofs.includes(proof.value);
   const before = row.records?.find((r) => r.purpose === "receive");
