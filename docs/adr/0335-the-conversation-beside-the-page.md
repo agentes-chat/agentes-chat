@@ -160,6 +160,10 @@ A turn that doesn't think has nowhere to work things out but in what it writes. 
 working-out for a request for its reasoning, and stopped the turn. The runner then sends that same turn once more, whole
 and thinking. Stopped again, the run ends and says that the model refused.
 
+It also checks its work in writing as it closes, in paragraphs ahead of the one for the person. The judge says of each,
+but never of the last, whether it is a note to itself (at 0.8, within 800 ms). The notes at the top go to the run's
+trail and what is left is the reply. In doubt, or with no judge, the message stays whole.
+
 #### Who does what
 
 One request can go to several agents (`meta.team`), in each one's own conversation. Nobody plans for the others: a model
@@ -171,7 +175,8 @@ words and nothing else. What the request says of the whole goes for everybody.
 What the judge can't tell is settled as they work: an agent says its part with its first line, and one that takes a
 piece a colleague has already is told so before it does anything (0.3, which stopped 9 of 14 repeats and none of 24 that
 were not). Each agent answers for its own part alone, in one sentence. The check of a turn's end (ADR 0097) reads the
-request with the same division, and counts what was done as the run opened.
+request with the same division, and counts what was done as the run opened and the clicks still being made as the agent
+was answered, which are over by then.
 
 #### Several agents in one tab
 
