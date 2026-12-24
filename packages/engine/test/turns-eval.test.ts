@@ -155,7 +155,8 @@ const size = (r: ModelRequest) =>
  * and a turn no person started in the language people write in where it posts adds 230 (57,585 on the Cloud);
  * `ask_choices` and `ask_user` saying a plan, text or file to approve is posted whole or sent before the ask adds 131
  * (57,716 on the Cloud); a person's @handle being for what needs them, and their name for the rest (the reply line, and
- * who else can do a thing), adds 618 (58,334 on the Cloud); the ceiling leaves a little room above them.
+ * who else can do a thing), adds 618 (58,334 on the Cloud); roles, the Vault, the language and the theme on the map of the app add 58 (58,392
+ * on the Cloud); the ceiling leaves a little room above them.
  */
 const OI_CEILING_CHARS = 58_400;
 

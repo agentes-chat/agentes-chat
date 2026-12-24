@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { and, eq, schema } from "@agenteschat/db";
+import { en } from "@agenteschat/i18n";
 import { type ModelRequest, systemText } from "@agenteschat/providers";
 import {
   type Brain,
@@ -25,6 +26,12 @@ afterEach(async () => {
 });
 
 const links = (answer: string) => [...answer.matchAll(/^Link: (\S+)$/gm)].map((m) => m[1]);
+
+test("the tour names where roles, the Vault, the language and the theme are, by the settings' own names", () => {
+  const { roles, vault, account, appearance } = en.settings.section;
+  for (const place of [roles.toLowerCase(), `the ${vault}`, `language (${account})`, `theme (${appearance})`])
+    expect(PRODUCT_TOUR).toContain(place);
+});
 
 describe("product_help: the help pages for agents", () => {
   test("the .agentes extension finds the package skill, including in Portuguese", () => {
