@@ -10,7 +10,6 @@ import {
 } from "@agenteschat/client/lib/agent-work";
 import { formatTime, joinNames, relativeTime } from "@agenteschat/client/lib/format";
 import { threadMessageCount, threadTitle } from "@agenteschat/client/lib/threads";
-import { badgeCount } from "@agenteschat/client/lib/unread";
 import { AvatarStack, Button, CountBadge, Icon } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { createContext, type ReactNode, useContext, useState } from "react";
@@ -22,6 +21,7 @@ import { HeaderList } from "@/components/HeaderList";
 import { useNow } from "@/components/missions/MissionBits";
 import { useOrg } from "@/components/org-context";
 import { WaitMark } from "@/components/RequestCard";
+import { UnreadCount } from "@/components/Sidebar";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useStorePart, type ValueStore } from "@/lib/value-store";
 import { useStreams } from "@/realtime/context";
@@ -137,11 +137,7 @@ export function ThreadReplyLine({ thread, count }: { thread: ThreadInfo; count: 
   return (
     <OpenThread threadId={thread.id} channelId={thread.channelId} className="thread-line" pressed={open}>
       <ThreadLineBody people={people} label={replies} work={work} at={at} closed={thread.state === "closed"} />
-      {unread > 0 && (
-        <CountBadge className="sidebar__unread" role="img" aria-label={t("shell.unreadForYou", { count: unread })}>
-          {badgeCount(unread)}
-        </CountBadge>
-      )}
+      {unread > 0 && <UnreadCount count={unread} mentions />}
     </OpenThread>
   );
 }
