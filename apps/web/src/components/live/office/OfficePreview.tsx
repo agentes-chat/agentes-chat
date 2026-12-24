@@ -5,16 +5,19 @@ import { type OfficePreviewKind, previewKind } from "@agenteschat/client/lib/fil
 import { can } from "@agenteschat/client/lib/permissions";
 import { Button, cx, EmptyState, Icon, type IconName, Skeleton, SkeletonGroup } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { HtmlFrame } from "@/components/artifacts/HtmlFrame";
 import { useMaybeArtifactViewer } from "@/components/artifacts/viewer-context";
 import { useOrg } from "@/components/org-context";
+import { preloadable } from "@/lib/lazy-dialog";
 import { useToast } from "@/lib/toast";
 import { openLivePage } from "../open";
-import { DeckView } from "../slides";
-import { WorkbookView } from "../spreadsheet";
 import "../covers.css";
+
+/** The grid and the slides come with the first file that needs them: every message with a file loads this viewer. */
+const WorkbookView = preloadable(() => import("../spreadsheet").then((m) => m.WorkbookView));
+const DeckView = preloadable(() => import("../slides").then((m) => m.DeckView));
 
 /** What kind of file it is, in words ("Arquivo do Excel"): by its name first, then its type. */
 type OfficeWord = "excel" | "ods" | "csv" | "powerpoint" | "word";
@@ -64,6 +67,11 @@ export function OfficePreview({
   const query = useOfficePreview(org.id, artifactId, version);
   const preview = query.data;
   const bar = <OfficeBar artifactId={artifactId} content={content} kind={kind} preview={preview ?? null} />;
+  // Beside the server's reading, not after it.
+  useEffect(() => {
+    if (kind === "office-sheet") void WorkbookView.load().catch(() => undefined);
+    else if (kind === "office-slides") void DeckView.load().catch(() => undefined);
+  }, [kind]);
 
   if (query.isError) {
     // The server read the file and can't draw it (a format it doesn't take, a broken file): only the download is left.
@@ -94,7 +102,9 @@ export function OfficePreview({
   if (preview.kind === "workbook") {
     return (
       <div className="lf-office" data-kind={kind}>
-        <WorkbookView workbook={preview.workbook} locale={i18n.language} notice={bar} className="lf-office__sheet" />
+        <Suspense fallback={<OfficeSkeleton kind={kind} label={t("live.office.loading")} />}>
+          <WorkbookView workbook={preview.workbook} locale={i18n.language} notice={bar} className="lf-office__sheet" />
+        </Suspense>
       </div>
     );
   }
@@ -103,7 +113,9 @@ export function OfficePreview({
       <div className="lf-office__bar">{bar}</div>
       <div className={cx("lf-office__view", preview.kind === "document" && "lf-office__view--doc")}>
         {preview.kind === "deck" ? (
-          <DeckView deck={preview.deck} />
+          <Suspense fallback={<OfficeSkeleton kind={kind} label={t("live.office.loading")} />}>
+            <DeckView deck={preview.deck} />
+          </Suspense>
         ) : (
           <HtmlFrame html={preview.html} title={t("live.office.frame", { title })} className="lf-office__doc" />
         )}

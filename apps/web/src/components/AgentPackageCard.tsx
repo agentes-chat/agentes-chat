@@ -8,22 +8,28 @@ import { type PackageMcpRow, usePackageMcps } from "@agenteschat/client/lib/pack
 import { type PackagePluginRow, usePackagePlugins } from "@agenteschat/client/lib/package-plugins";
 import { can } from "@agenteschat/client/lib/permissions";
 import { Button, Dialog, DialogBody, DialogFooter, InfoHint, MenuItem, MoreMenu, PixelSky } from "@agenteschat/ui";
-import { type CSSProperties, useMemo, useRef, useState } from "react";
+import { type CSSProperties, Suspense, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
-import { ConnectFlow, type FlowState } from "@/components/ConnectFlow";
+import type { FlowState } from "@/components/ConnectFlow";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { HelpLink } from "@/components/HelpLink";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { PackageReview } from "@/components/PackageReview";
-import { PluginFlow, type PluginFlowState } from "@/components/plugins/PluginFlow";
+import type { PluginFlowState } from "@/components/plugins/PluginFlow";
 import { pluginMark } from "@/components/plugins/plugin-store";
 import { RequestCard } from "@/components/RequestCard";
 import { agentCoverGround, agentCoverOptions } from "@/components/Sky";
 import { useDirectory } from "@/hooks/useDirectory";
+import { useEverTrue } from "@/hooks/useEverTrue";
 import { useFitStep } from "@/hooks/useFitStep";
+import { lazyDialog } from "@/lib/lazy-dialog";
 import "./agent-package.css";
+
+/** The connect dialogs, loaded when one opens: a card on screen needs neither. */
+const ConnectFlow = lazyDialog(() => import("@/components/ConnectFlow").then((m) => m.ConnectFlow));
+const PluginFlow = lazyDialog(() => import("@/components/plugins/PluginFlow").then((m) => m.PluginFlow));
 
 /** A card's name: one line at each size of the type scale, the largest first, then its words wrapping in the smallest. */
 const NAME_FORMS = 4;
@@ -202,7 +208,14 @@ function PackageApps({ card }: { card: PackageCard }) {
         </>
       )}
       {flow && (
-        <ConnectFlow flow={flow} onChange={setFlow} onClose={() => setFlow(null)} returnTo={window.location.pathname} />
+        <Suspense fallback={null}>
+          <ConnectFlow
+            flow={flow}
+            onChange={setFlow}
+            onClose={() => setFlow(null)}
+            returnTo={window.location.pathname}
+          />
+        </Suspense>
       )}
     </div>
   );
@@ -223,6 +236,7 @@ function PackagePlugins({ card, message }: { card: PackageCard; message: Message
     can(org, "manage_connectors"),
   );
   const [flow, setFlow] = useState<PluginFlowState | null>(null);
+  const installing = useEverTrue(flow !== null);
   const select = ({ plugin, agentId, installId }: PackagePluginRow) =>
     agentId && setFlow({ plugin, agentId, installId, fromPackage: message.id });
   // What a click also does, while one with a program waits for it.
@@ -274,13 +288,17 @@ function PackagePlugins({ card, message }: { card: PackageCard; message: Message
           {runsCode && <p className="agent-package__note">{t("agentPackage.pluginsRunCode")}</p>}
         </>
       )}
-      <PluginFlow
-        flow={flow}
-        recipes={recipes}
-        xCallbackUrl={xCallbackUrl}
-        onChange={setFlow}
-        onClose={() => setFlow(null)}
-      />
+      {installing && (
+        <Suspense fallback={null}>
+          <PluginFlow
+            flow={flow}
+            recipes={recipes}
+            xCallbackUrl={xCallbackUrl}
+            onChange={setFlow}
+            onClose={() => setFlow(null)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

@@ -58,7 +58,7 @@ import { connectorName } from "@agenteschat/client/lib/scopes";
 import { SKILL_UPDATE_TOAST } from "@agenteschat/client/lib/skills";
 import { BrainLogo, Button, EventPillAction, Icon, MenuItem, MoreMenu } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useConnectedById } from "@/components/AccessLevels";
 import { AskAdminButton } from "@/components/AdminAsk";
@@ -66,16 +66,16 @@ import { AUDIENCE_ICON } from "@/components/AgentAudience";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { AgentPackageCard } from "@/components/AgentPackageCard";
 import { useOpenAgentPanel } from "@/components/agent-panel-context";
-import { ConnectFlow, type FlowState } from "@/components/ConnectFlow";
+import type { FlowState } from "@/components/ConnectFlow";
 import { ConnectorIcon, hasOwnMark } from "@/components/ConnectorIcon";
 import { CostlyProposalCardView } from "@/components/CostlyProposalCard";
 import { CalendarProposalCardView } from "@/components/calendar/ProposalCard";
 import { useConnectAi } from "@/components/connect-ai-context";
 import { useInviteDialog } from "@/components/invite/InviteDialog";
-import { MailIcon } from "@/components/MailConnect";
+import { MailIcon } from "@/components/MailIcon";
 import { useNewAgent } from "@/components/new-agent/new-agent-context";
 import { useOrg } from "@/components/org-context";
-import { PersonLimitCardView } from "@/components/PeopleUsage";
+import { PersonLimitCardView } from "@/components/PersonLimitCard";
 import { type RequestAnswer, RequestCard, RequestDone, RequestOpen, useExpired } from "@/components/RequestCard";
 import { ApprovalsCardView } from "@/components/RightHandApprovalsCard";
 import {
@@ -86,13 +86,14 @@ import {
   WorkspaceActionCardView,
 } from "@/components/RightHandCards";
 import { DelegateNote, DelegateUndo, useDelegateLine } from "@/components/RightHandDelegate";
-import { InstallSkillDialog } from "@/components/Skills";
 import { skillTitle } from "@/components/skills/common";
 import { TeamPlanCardView } from "@/components/TeamPlan";
 import { TeamWeekCardView } from "@/components/TeamWeekCard";
 import { TextAction, UsagePauseCardView } from "@/components/UsagePauseCard";
 import { VoiceSetupCardView } from "@/components/VoiceSetupDialog";
 import { useDirectory } from "@/hooks/useDirectory";
+import { useEverTrue } from "@/hooks/useEverTrue";
+import { lazyDialog } from "@/lib/lazy-dialog";
 import { lookOf } from "@/lib/look";
 import { inlineWords } from "@/lib/markdown";
 import { inPlaceClick } from "@/lib/navigate";
@@ -100,7 +101,9 @@ import { proposedRoutineWhen } from "@/lib/recurrence";
 import { STORAGE_KEYS, sessionStore } from "@/lib/storage";
 import { useToast } from "@/lib/toast";
 
-/** "Criar agente" in the card's review, loaded when it opens. */
+/** What the cards open, loaded when it opens: neither is on screen with a conversation, and both are heavy. */
+const ConnectFlow = lazyDialog(() => import("@/components/ConnectFlow").then((m) => m.ConnectFlow));
+const InstallSkillDialog = lazyDialog(() => import("@/components/Skills").then((m) => m.InstallSkillDialog));
 
 /**
  * An agent's action card (ADR 0061, `meta.actionCard`) in place of its text: what needs a person's credentials or
@@ -216,6 +219,7 @@ function ConnectAppCardView({ card, messageId }: { card: ConnectAppCard; message
   const connections = useConnections(org.id);
   const servers = useCustomServers(org.id);
   const [flow, setFlow] = useState<FlowState | null>(null);
+  const connecting = useEverTrue(flow !== null);
   const morphKey = `act:${messageId}`;
   const defs = catalog.data?.connectors ?? [];
   const def = defs.find((d) => d.id === card.connector) ?? null;
@@ -296,7 +300,11 @@ function ConnectAppCardView({ card, messageId }: { card: ConnectAppCard; message
       >
         {title}
       </RequestOpen>
-      <ConnectFlow flow={flow} onChange={setFlow} onClose={() => setFlow(null)} />
+      {connecting && (
+        <Suspense fallback={null}>
+          <ConnectFlow flow={flow} onChange={setFlow} onClose={() => setFlow(null)} />
+        </Suspense>
+      )}
     </>
   );
 }
@@ -382,6 +390,7 @@ function InstallSkillCardView({
   const admin = can(org, "manage_agents");
   const skills = useSkills(org.id);
   const [open, setOpen] = useState(false);
+  const installing = useEverTrue(open);
   const title = t("actionCard.install_skill.title");
   if (installSkillDone(card, skills.data ?? [])) {
     return (
@@ -422,15 +431,19 @@ function InstallSkillCardView({
       >
         {title}
       </RequestOpen>
-      <InstallSkillDialog
-        open={open}
-        onOpenChange={setOpen}
-        onInstalled={() => {}}
-        initialUrl={open ? card.url : undefined}
-        initialFile={open && card.file ? card.file : undefined}
-        forAgentId={agentId ?? undefined}
-        scope={admin ? undefined : "personal"}
-      />
+      {installing && (
+        <Suspense fallback={null}>
+          <InstallSkillDialog
+            open={open}
+            onOpenChange={setOpen}
+            onInstalled={() => {}}
+            initialUrl={open ? card.url : undefined}
+            initialFile={open && card.file ? card.file : undefined}
+            forAgentId={agentId ?? undefined}
+            scope={admin ? undefined : "personal"}
+          />
+        </Suspense>
+      )}
     </>
   );
 }
