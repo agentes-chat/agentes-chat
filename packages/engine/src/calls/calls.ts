@@ -227,6 +227,16 @@ export async function callsAvailable(deps: Pick<CallsDeps, "db" | "voice" | "now
   return !(await standingRefusal(deps.db, orgId));
 }
 
+/**
+ * Whether this workspace's agents may call people: the service lists it, and they speak on their own AI there. Unlisted,
+ * as with a voice service older than the list, they have nothing to call with.
+ */
+export async function agentCallsOn(deps: Pick<CallsDeps, "db" | "voice" | "now">, orgId: string): Promise<boolean> {
+  const { agentCallOrgs } = await voiceConfig(deps);
+  if (agentCallOrgs !== "all" && !agentCallOrgs?.includes(orgId)) return false;
+  return (await callsOnOwnAi(deps, orgId)) && (await callsAvailable(deps, orgId));
+}
+
 export const callUnavailable = () =>
   new ConflictError("Calls can't be started in this workspace now", "call.unavailable");
 

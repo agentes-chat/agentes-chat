@@ -61,6 +61,7 @@ import {
   createBrowserLive,
   createBrowserToolSource,
   createCalendarToolSource,
+  createCallPersonToolSource,
   createCallVoiceToolSource,
   createCaptchaReports,
   createChatToolSource,
@@ -633,6 +634,8 @@ export function buildEngine(o: EngineOptions) {
         : []),
       // The right hand in meetings held elsewhere: `calls` is made below, from the same parts as these tools.
       ...(adapters.voice ? [createMeetingToolSource(() => calls)] : []),
+      // An agent rings a person, in the workspaces the voice service lists for it (ADR 0298).
+      ...(adapters.voice ? [createCallPersonToolSource(() => calls)] : []),
       // The agents' own line on their commits, off or on again when a person asks any agent (ADR 0156).
       createCoAuthorToolSource(),
       // A person's feedback, sent by the agent they asked or offered by it when the app fails, where the server takes

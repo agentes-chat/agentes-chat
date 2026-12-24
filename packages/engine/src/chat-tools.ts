@@ -261,6 +261,27 @@ export async function findMember(
   return people.filter((p) => first(p).startsWith(q));
 }
 
+/** Refuses a run that already sent as many DMs as one may, with what its calls to people left written there. */
+export async function dmsSpent(ctx: Pick<ToolContext, "db" | "orgId" | "runId">) {
+  const { messages } = schema;
+  const [sent] = await ctx.db
+    .select({ n: count() })
+    .from(messages)
+    .where(and(eq(messages.orgId, ctx.orgId), eq(messages.agentRunId, ctx.runId), sql`${messages.meta} ? 'agentDm'`));
+  if ((sent?.n ?? 0) < MAX_DMS_PER_RUN) return null;
+  return { content: `You already sent ${MAX_DMS_PER_RUN} DMs in this turn.`, isError: true };
+}
+
+/** The one person `who` names, or what the agent is told: nobody is called that, or several are. */
+export async function oneMember(ctx: Pick<ToolContext, "db" | "orgId">, who: string) {
+  const matches = await findMember(ctx, who);
+  const [to] = matches;
+  if (!to) return { refused: { content: `No one called "${who}" in this organization.`, isError: true } };
+  if (matches.length === 1) return { to };
+  const names = matches.map((m) => (m.handle ? `${m.name} (@${m.handle})` : m.name)).join(", ");
+  return { refused: { content: `Several people match: ${names}. Ask which one.`, isError: true } };
+}
+
 /** What `send_dm` does, as the model reads it. */
 const SEND_DM_DESCRIPTION =
   'Send a direct message to a person in the organization, e.g. "avisa a Ana na DM". `person` is their name, @handle or email. It goes in your DM with them (they get a notification); say in the text who asked and why, in their language, unless they asked in a DM: then only what they told you to say. Attach files (a video, a PDF, an image, a document) with `artifact_ids`: from list_artifacts, files you made, or files attached in this conversation; a file from another DM goes as a copy. Never send only a file\'s name when the person should get the file. Only when someone asked you. If several people match, ask which one. Then reply here saying you sent it.';
@@ -570,15 +591,8 @@ export function createChatToolSource(deps: {
           if (!text && ids.length === 0 && !gifAsked) {
             return { content: "Give a text, files or a GIF to send.", isError: true };
           }
-          const matches = await findMember(ctx, str(input.person));
-          if (matches.length === 0) {
-            return { content: `No one called "${str(input.person)}" in this organization.`, isError: true };
-          }
-          if (matches.length > 1) {
-            const names = matches.map((m) => (m.handle ? `${m.name} (@${m.handle})` : m.name)).join(", ");
-            return { content: `Several people match: ${names}. Ask which one.`, isError: true };
-          }
-          const to = matches[0] as (typeof matches)[number];
+          const { to, refused } = await oneMember(ctx, str(input.person));
+          if (refused) return refused;
           if (creator && to.userId !== creator) {
             return {
               content:
@@ -586,16 +600,8 @@ export function createChatToolSource(deps: {
               isError: true,
             };
           }
-          const { messages } = schema;
-          const [sent] = await ctx.db
-            .select({ n: count() })
-            .from(messages)
-            .where(
-              and(eq(messages.orgId, ctx.orgId), eq(messages.agentRunId, ctx.runId), sql`${messages.meta} ? 'agentDm'`),
-            );
-          if ((sent?.n ?? 0) >= MAX_DMS_PER_RUN) {
-            return { content: `You already sent ${MAX_DMS_PER_RUN} DMs in this turn.`, isError: true };
-          }
+          const spent = await dmsSpent(ctx);
+          if (spent) return spent;
           const dm = await openPersonAgentDm(ctx.db, ctx.orgId, to.userId, ctx.agentId);
           if (dm.id === ctx.channelId) return { content: SAME_CONVERSATION, isError: true };
           // Found before any file is copied or anything is sent, as post_message finds its GIF.

@@ -116,6 +116,8 @@ export interface CallsAvailability {
   guests?: boolean;
   /** Agents here speak on their own AI in calls. Absent from an older server: no. */
   ownAi?: boolean;
+  /** Agents here may call a person. Absent from an older server: no. */
+  agentCalls?: boolean;
 }
 
 /** Someone in a live call (`GET …/calls/presence`): `channelId` only for a channel I read or may join, never a DM. */

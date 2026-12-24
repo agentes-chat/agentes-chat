@@ -318,6 +318,9 @@ export const CallsAvailable = z
       description:
         "Agents here speak on their own AI in calls. False: one without AI answers there too, so don't say it won't.",
     }),
+    agentCalls: z.boolean().openapi({
+      description: "Agents here may call a person. False: hide the switches for it (`callPeople`, `agentCalls`).",
+    }),
   })
   .openapi("CallsAvailable");
 

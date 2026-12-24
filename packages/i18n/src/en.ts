@@ -2442,6 +2442,10 @@ export const en = {
         title: "Agents' mentions and messages",
         help: "When an agent mentions you or writes to you first, reminders included",
       },
+      agentCalls: {
+        title: "Agents can call me when it's urgent",
+        help: "Off: they call you only when you ask",
+      },
       threads: { title: "Threads you follow", help: "Replies in threads you wrote in or follow" },
       tasks: { title: "Tasks", help: "Tasks for you, comments and when one changes stage" },
       routines: {
@@ -18430,6 +18434,7 @@ export const en = {
       screenshot: "Take a screenshot",
       // agentes.chat's own tools
       send_dm: "Send direct message",
+      call_person: "Call a person",
       read_conversation: "Read conversation",
       read_call_transcript: "Read a call's transcript",
       add_agent_to_channel: "Add agent to a channel",
@@ -23965,6 +23970,7 @@ export const en = {
         deletingBranches: "Deleted branches",
         postingMessage: "Posted a message",
         sendingDm: "Sent a direct message",
+        callingPerson: "Called a person",
         settingStatus: "Updated its status",
         settingReplyStyle: "Adjusted how it replies",
         settingVoice: "Changed its voice",
@@ -24115,6 +24121,7 @@ export const en = {
       deletingBranches: "deleting branches",
       postingMessage: "posting a message",
       sendingDm: "sending a direct message",
+      callingPerson: "calling a person",
       settingStatus: "updating its status",
       settingReplyStyle: "adjusting how it replies",
       settingVoice: "changing its voice",

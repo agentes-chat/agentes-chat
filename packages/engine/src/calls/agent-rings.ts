@@ -3,6 +3,7 @@ import { plainLine } from "@agenteschat/ui/markdown";
 import { type AgentOwnerFields, agentOwnerIds } from "../audience";
 import { recordAudit } from "../audit";
 import { fedByRoutine, rootMessageId, runAuthorityById } from "../authority";
+import { autonomySettings } from "../autonomy-settings";
 import { signatureOf } from "../brakes";
 import { dmOrigin, personNames, plainName, textNames } from "../chat-tools";
 import { threadIsConfidential } from "../confidential";
@@ -14,19 +15,19 @@ import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
 import { publishMessageCreated } from "../events";
 import { splitAtRule } from "../format";
 import { ownTypedSql } from "../message-origin";
-import { noticeOn, readNoticePrefs } from "../notice-prefs";
+import { noticeCategoryOn, noticeOn, readNoticePrefs } from "../notice-prefs";
 import { getMembership } from "../organizations";
 import { enqueue } from "../outbox";
 import { runReadOutsideById } from "../outside";
 import { pushTargets } from "../push";
 import { routineCreatorOf } from "../requester";
+import { outsideText } from "../tools/run-policy";
 import { callAnswer, spokenPart } from "./bridge";
 import {
+  agentCallsOn,
   CALL_SWEEP_JOB,
   type CallsDeps,
   callRoomTitle,
-  callsAvailable,
-  callsOnOwnAi,
   EMPTY_GRACE_MS,
   endCall,
   personName,
@@ -67,16 +68,20 @@ const NIGHT = { from: 22, to: 8 };
 
 /**
  * Why nobody was rung. `may_not`: this agent may not call them from this work. `not_asked`: nobody typed or said those
- * words. `together`: they are in a call with the agent now. `off`: no calls here. `no_device`: nothing of theirs can
- * ring. `busy`: in a call, or being rung. `already`: called about this once (whatever came of it). `night`, `urgent_limit`,
- * `day_limit`: as the limits above. `no_ai`: the agent's own AI can't answer them now. `voice_limit`: the workspace's
- * voice time is used up. `failed`: the voice service didn't take the call.
+ * words, or outside text feeds a routine that doesn't say to call. `together`: they are in a call with the agent now.
+ * `off`: agents call nobody here. `person_off`, `agent_off`: they, or who manages the agent, turned off the calls
+ * nobody asked for. `no_device`: nothing of theirs can ring. `busy`: in a call, or being rung. `already`: called about
+ * this once (whatever came of it). `night`, `urgent_limit`, `day_limit`: as the limits above. `no_ai`: the agent's own
+ * AI can't answer them now. `voice_limit`: the workspace's voice time is used up. `failed`: the voice service didn't
+ * take the call.
  */
 export type NotCalled =
   | "may_not"
   | "not_asked"
   | "together"
   | "off"
+  | "person_off"
+  | "agent_off"
   | "no_device"
   | "busy"
   | "already"
@@ -170,7 +175,8 @@ async function groundOf(
     const { brief } = authority;
     if (!brief || routineCreatorOf(authority) !== person.id) return "may_not";
     const about = { matter: `routine:${brief.routineId}`, firing: brief.routineRunId };
-    if (!words) return { askedBy: null, ...about };
+    // Whoever writes to its webhook or mailbox could write that something is urgent: only its own words call then.
+    if (!words) return outsideText(authority) ? "not_asked" : { askedBy: null, ...about };
     const [routine] = await db
       .select({ prompt: routines.prompt })
       .from(routines)
@@ -181,7 +187,8 @@ async function groundOf(
     authority.personId ?? (await agentOwnerIds(db, run.orgId, agent)).find((id) => id === person.id) ?? null;
   if (!asker || !(await getMembership(db, asker, run.orgId))) return "may_not";
   if (!words) {
-    if (asker !== person.id) return "may_not";
+    // Relayed by a program or from another chat, it may be anyone who says it is urgent.
+    if (asker !== person.id || (authority.kind === "person" && authority.relayed)) return "may_not";
     const root = await rootMessageId(db, run.orgId, run.triggerMessageId);
     return { askedBy: null, matter: root ?? `reason:${signatureOf(input.reason)?.key ?? input.reason}` };
   }
@@ -350,7 +357,10 @@ export async function startAgentCall(
     return { called: false, why, left: true };
   };
 
-  if (!(await callsAvailable(deps, orgId)) || !(await callsOnOwnAi(deps, orgId))) return leave("off");
+  if (!(await agentCallsOn(deps, orgId))) return leave("off");
+  if (ground.askedBy !== personId && !noticeCategoryOn(await readNoticePrefs(db, orgId, personId), "agentCalls"))
+    return leave("person_off");
+  if (!ground.askedBy && !autonomySettings(agent.autonomyBrakes).callPeople) return leave("agent_off");
   const zone = safeZone(await zoneOf(db, orgId, personId));
   const held = await heldBack(db, ground, personId, agent.id, zone, now);
   if (held) return leave(held);

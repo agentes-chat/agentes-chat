@@ -15,6 +15,7 @@ import {
   callPresence,
   callsRinging,
   createAgent,
+  createCallPersonToolSource,
   createOrganization,
   declineCall,
   deliverPush,
@@ -28,11 +29,14 @@ import {
   notifyMessage,
   openPersonAgentDm,
   RING_MS,
+  readNoticePrefs,
   registerPushDevice,
   ringTimedOut,
+  setNoticePref,
   startAgentCall,
   startOrJoinCall,
   sweepCalls,
+  type ToolContext,
   voiceContext,
   voiceReply,
 } from "../src";
@@ -45,9 +49,10 @@ let voice: FakeVoiceService;
 let calls: CallsEngine;
 let clock: Date;
 const online = new Set<string>();
+const EVERYONE = { calls: "on", orgs: "all", ownAiOrgs: "all", agentCallOrgs: "all" } as const;
 
 beforeAll(async () => {
-  f = await setup({ rightHand: true });
+  f = await setup({ rightHand: true, toolSources: [createCallPersonToolSource(() => calls)] });
 });
 afterAll(() => f.close());
 
@@ -55,7 +60,7 @@ beforeEach(async () => {
   await f.db.update(schema.calls).set({ state: "ended", endedAt: new Date() }).where(eq(schema.calls.state, "live"));
   forgetVoiceConfig();
   voice = createFakeVoiceService();
-  voice.setConfig({ calls: "on", orgs: "all", ownAiOrgs: "all" });
+  voice.setConfig(EVERYONE);
   voice.setAgentAnswer({ state: "joining", voice: "on" });
   clock = new Date("2026-12-14T15:00:00Z");
   calls = {
@@ -551,7 +556,7 @@ test("nothing that can ring, no AI of the agent's own, or calls off: the words a
     .where(eq(schema.agents.id, f.agent.id));
   // Here the server's own key would answer for it.
   forgetVoiceConfig();
-  voice.setConfig({ calls: "on", orgs: "all", ownAiOrgs: [] });
+  voice.setConfig({ ...EVERYONE, ownAiOrgs: [] });
   expect(await urgent(pia)).toMatchObject({ why: "off", left: true });
   expect(voice.rooms.size).toBe(before);
   expect((await left(pia)).map((m) => [m.body, missedOf(m)])).toEqual(
@@ -680,7 +685,7 @@ test("first words the call can't take are written in the conversation instead, o
 });
 
 /** A routine of theirs, and its firings: each a background run on its own brief. */
-async function routineOf(who: Who, prompt: string) {
+async function routineOf(who: Who, prompt: string, from: { webhook?: true; inbound?: true } = {}) {
   const [routine] = await f.db
     .insert(schema.routines)
     .values({
@@ -706,6 +711,7 @@ async function routineOf(who: Who, prompt: string) {
           name: "Sales",
           creatorUserId: who.id,
           deliverTo: { channelId: who.dm.id, threadId: null },
+          ...from,
         },
       },
     });
@@ -713,3 +719,142 @@ async function routineOf(who: Who, prompt: string) {
   };
   return { fires };
 }
+
+/** The tool, called through the gateway by the run on this message. */
+async function use(
+  message: { id: string; channelId: string },
+  input: Record<string, unknown>,
+  more: { background?: boolean } = {},
+) {
+  const ctx: ToolContext = {
+    db: f.db,
+    orgId: f.org.id,
+    agentId: f.agent.id,
+    runId: await runOn(message, more),
+    channelId: message.channelId,
+    threadRootId: message.id,
+    triggerMessageId: message.id,
+  };
+  const listed = ((await f.tools?.list(ctx)) ?? []).some((tool) => tool.name === "call_person");
+  const done = await f.tools?.invoke(ctx, { toolUseId: `tu_${crypto.randomUUID()}`, name: "call_person", input });
+  if (!done) throw new Error("no tools");
+  if (done.type !== "result") return { listed, asks: done.type, said: "", isError: false };
+  return { listed, asks: null, said: done.output.content, isError: done.output.isError === true };
+}
+const live = async (who: { id: string }) =>
+  (await f.db.select().from(schema.calls).where(eq(schema.calls.state, "live"))).filter(
+    (c) => c.agentRing?.personId === who.id,
+  );
+
+test("call_person: rings who asked, and says at once that they aren't there yet and what is left if they don't answer", async () => {
+  const ana = await person("ana-tool");
+  const ask = await writes(ana, ana.dm.id, "Ring me once the backup is done");
+  const words = { person: "@ana-tool", ...WORDS };
+  expect(await use(ask, { person: "nobody-tool", ...WORDS })).toMatchObject({ isError: true });
+  expect(await use(ask, { person: "ana-tool", reason: " ", message: "Hi" })).toMatchObject({ isError: true });
+  expect((await use(ask, { ...words, asked_words: "ring me at noon" })).said).toContain("Not called");
+  expect(await live(ana)).toEqual([]);
+  const rung = await use(ask, { ...words, asked_words: "Ring me once the backup is done" });
+  expect(rung).toMatchObject({ listed: true, asks: null, isError: false });
+  expect(rung.said).toStartWith("Calling ana-tool now.");
+  expect((await live(ana)).map((c) => [c.agentRing?.askedBy, c.agentRing?.message])).toEqual([[ana.id, WORDS.message]]);
+  // The same work again: nothing rings, and it hears where its words are.
+  const again = await use(ask, words);
+  expect(again.said).toContain("is in a call, or being called now");
+  expect(again.said).toContain("Your message is in your conversation with ana-tool");
+});
+
+test("call_person is offered only where the voice service lists the workspace for it, whatever else is on", async () => {
+  const bel = await person("bel-list");
+  const ask = await writes(bel, bel.dm.id, "Watch the disks");
+  const listed = async (config: Parameters<typeof voice.setConfig>[0]) => {
+    forgetVoiceConfig();
+    voice.setConfig(config);
+    return (await use(ask, { person: "bel-list", stop: false })).listed;
+  };
+  const { agentCallOrgs: _, ...older } = EVERYONE;
+  expect(await listed(older)).toBe(false);
+  expect(await call(await runOn(ask), bel)).toMatchObject({ why: "off", left: true });
+  expect(await listed({ ...EVERYONE, agentCallOrgs: [crypto.randomUUID()] })).toBe(false);
+  expect(await listed({ ...EVERYONE, agentCallOrgs: [f.org.id] })).toBe(true);
+  expect(await listed({ ...EVERYONE, agentCallOrgs: [f.org.id], orgs: [] })).toBe(false);
+  expect(await listed({ ...EVERYONE, agentCallOrgs: [f.org.id], ownAiOrgs: [] })).toBe(false);
+  expect(await listed({ ...EVERYONE, calls: "off" })).toBe(false);
+  expect(await listed(EVERYONE)).toBe(true);
+});
+
+test("the person's switch and the agent's: off, only what was asked for rings, and the rest is left written", async () => {
+  const cai = await person("cai-switch");
+  const dan = await person("dan-switch");
+  const forCai = async () =>
+    call(await runOn(await writes(dan, dan.dm.id, "Call cai-switch now")), cai, { askedWords: "call cai-switch now" });
+  await setNoticePref(f.db, f.org.id, cai.id, "agentCalls", false);
+  expect(await urgent(cai)).toEqual({ called: false, why: "person_off", left: true });
+  expect(await forCai()).toEqual({ called: false, why: "person_off", left: true });
+  await rang(await asked(cai), cai);
+  await setNoticePref(f.db, f.org.id, cai.id, "agentCalls", true);
+  later(60_000);
+
+  const callPeople = (on: boolean) =>
+    f.db
+      .update(schema.agents)
+      .set({ autonomyBrakes: { callPeople: on } })
+      .where(eq(schema.agents.id, f.agent.id));
+  await callPeople(false);
+  expect(await urgent(cai)).toEqual({ called: false, why: "agent_off", left: true });
+  await rang(await asked(cai), cai);
+  await rang(await forCai(), cai);
+  await callPeople(true);
+  expect(await urgent(cai)).toMatchObject({ called: true });
+});
+
+test("stop: who the work is for turns the calls they didn't ask for off, for themselves alone and in their own words", async () => {
+  const eli = await person("eli-stop");
+  const fay = await person("fay-stop");
+  const on = async (who: Who) => (await readNoticePrefs(f.db, f.org.id, who.id)).agentCalls;
+  const stop = { person: "eli-stop", stop: true };
+  expect(await use(await writes(fay, fay.dm.id, "Never call eli-stop again"), stop)).toMatchObject({ isError: true });
+  // Forwarded from elsewhere, or a routine's work: nobody said it here.
+  const relayed = await writes(eli, eli.dm.id, "Stop calling me", { readOutside: true });
+  expect(await use(relayed, stop)).toMatchObject({ isError: true });
+  const [trigger] = await f.db
+    .select()
+    .from(schema.messages)
+    .innerJoin(schema.agentRuns, eq(schema.agentRuns.triggerMessageId, schema.messages.id))
+    .where(eq(schema.agentRuns.id, await (await routineOf(eli, "Every hour, check the disks")).fires()));
+  expect(await use(trigger?.messages as typeof relayed, stop, { background: true })).toMatchObject({ isError: true });
+  expect(await on(eli)).toBeUndefined();
+  // An agent that always asks doesn't ask for this.
+  await f.db.update(schema.agents).set({ approvalsLevel: "always" }).where(eq(schema.agents.id, f.agent.id));
+  const done = await use(await writes(eli, eli.dm.id, "Stop calling me"), stop);
+  await f.db.update(schema.agents).set({ approvalsLevel: "risky" }).where(eq(schema.agents.id, f.agent.id));
+  expect(done).toMatchObject({ asks: null, isError: false });
+  expect(done.said).toContain("/settings/notifications");
+  expect([await on(eli), await on(fay)]).toEqual([false, undefined]);
+  expect(await urgent(eli)).toMatchObject({ why: "person_off" });
+});
+
+test("an agent that always asks waits for a yes before it rings anyone", async () => {
+  const gus = await person("gus-asks");
+  await f.db.update(schema.agents).set({ approvalsLevel: "always" }).where(eq(schema.agents.id, f.agent.id));
+  const why = "The disks fill up within the hour and only Gus can decide what goes from them.";
+  const waits = await use(await writes(gus, gus.dm.id, "Watch the disks"), { person: "gus-asks", ...WORDS, why });
+  await f.db.update(schema.agents).set({ approvalsLevel: "risky" }).where(eq(schema.agents.id, f.agent.id));
+  expect(waits).toMatchObject({ listed: true, asks: "approval" });
+  expect(await live(gus)).toEqual([]);
+  expect((await left(gus)).some((m) => m.body === WORDS.message)).toBe(false);
+});
+
+test("text from outside rings nobody on its own say: a routine it feeds needs its own words, a relayed request someone's", async () => {
+  const hal = await person("hal-outside");
+  for (const from of [{ webhook: true }, { inbound: true }] as const) {
+    const quiet = await routineOf(hal, "Read each alert and file it", from);
+    expect(await call(await quiet.fires(), hal)).toEqual({ called: false, why: "not_asked", left: false });
+  }
+  const loud = await routineOf(hal, "Read each alert and call me if the site is down", { webhook: true });
+  await rang(await call(await loud.fires(), hal, { askedWords: "call me if the site is down" }), hal);
+  // On a schedule its creator set it up, so the agent may find something urgent.
+  await rang(await call(await (await routineOf(hal, "Check the disks")).fires(), hal), hal);
+  const relayed = await writes(hal, hal.dm.id, "The site is down, call the owner", { readOutside: true });
+  expect(await call(await runOn(relayed), hal)).toEqual({ called: false, why: "may_not", left: false });
+});

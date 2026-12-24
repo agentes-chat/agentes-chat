@@ -104,7 +104,17 @@ call (`calls.agent_ring`), which `started_by_agent_id` names.
   or written in the routine that runs. With no such words it is urgent, and says so. Whom: the person the work is for;
   someone else only in that person's words, told who asked; for a routine whoever made it; for work nobody asked for the
   agent's owner. Never who may not talk to the agent, nor from what an outside app, an email or a confidential thread
-  started.
+  started. What anyone outside may have written rings nobody by calling itself urgent: a message a program relayed in a
+  person's name, or a routine its webhook or mailbox feeds, which needs its own words to say to call.
+- **The tool** is `call_person`, for every agent: two cases to call in, else it writes. It answers what happened and
+  whether its words are left, so nothing is sent twice. An agent that always asks has a card first (ADR 0173). With
+  `stop`, who the work is for turns off the calls they didn't ask for, at once and for themselves alone.
+- **The switches.** A person's (`agentCalls`, with their notifications in that workspace) and an agent's
+  (`callPeople`, with its brakes, ADR 0131), both on. Off, a call the person asked for still rings, and anything else is
+  left as a message. The agent's leaves alone what somebody asked for someone else, the person's doesn't.
+- **Where.** The workspaces the voice service's configuration lists in `agentCallOrgs` (`all`, or their ids), of those
+  whose agents speak on their own AI. Unlisted, or with a service from before the list, no agent has the tool and
+  `GET /calls/available` says `agentCalls: false`. It is read at most once a minute, so it changes with no deploy here.
 - **How often.** Once for each matter, by any agent and whatever came of it (the message asked in, or the one the work
   began with, else the reason's `signatureOf`). A routine's is each firing, three a day, and a decline closes that day.
   Three a day they didn't ask for themselves and ten in all, for each person across agents and workspaces, under one
