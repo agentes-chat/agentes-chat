@@ -20,6 +20,7 @@
     "./in-flight": "./src/in-flight.ts",
     "./browser-start": "./src/browser-start.ts",
     "./browser-device": "./src/browser-device.ts",
+    "./browser-script": "./src/browser-script.ts",
     "./page-layout": "./src/page-layout.ts",
     "./vault/site": "./src/vault/site.ts",
     "./site-domain": "./src/site-domain.ts",

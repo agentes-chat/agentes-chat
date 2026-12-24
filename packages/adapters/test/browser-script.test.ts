@@ -1,0 +1,118 @@
+import { expect, test } from "bun:test";
+import { badStep, spelledOut } from "../src/browser-device";
+import { readScript, scriptOf } from "../src/browser-script";
+
+const steps = (text: string) => readScript(text).steps;
+
+test("each line is one action on the control it names", () => {
+  expect(
+    steps(`click Add text
+set Título = Verão na praia
+press Enter
+click Mute @ Bass
+double Scene 2
+set e12 = 80
+press ArrowDown @ Layers
+wait Saved
+read Side panel
+scroll 600
+open https://example.com/a?b=1
+screenshot`),
+  ).toEqual([
+    { action: "click", on: "Add text" },
+    { action: "set", on: "Título", text: "Verão na praia" },
+    { action: "press", key: "Enter" },
+    { action: "click", on: "Mute", in: "Bass" },
+    { action: "double_click", on: "Scene 2" },
+    { action: "set", ref: "e12", text: "80" },
+    { action: "press", key: "ArrowDown", on: "Layers" },
+    { action: "wait", text: "Saved" },
+    { action: "read", on: "Side panel" },
+    { action: "scroll", pixels: 600 },
+    { action: "open", url: "https://example.com/a?b=1" },
+    { action: "screenshot" },
+  ]);
+});
+
+test("a name that starts like a verb, or a line with no verb, is a control to click", () => {
+  expect(steps("Select clip beach.mp4\nClose panel\nOpen project\ntab Audio\nKick, step 3").map((s) => s.on)).toEqual([
+    "Select clip beach.mp4",
+    "Close panel",
+    "Open project",
+    "tab Audio",
+    "Kick, step 3",
+  ]);
+  expect(steps("select Category = Home\nclose")).toEqual([
+    { action: "set", on: "Category", text: "Home" },
+    { action: "close" },
+  ]);
+});
+
+test("a text of several lines, the piece of the work, a risk and the tab the lines are on", () => {
+  const script = readScript(`# Captions, 0:04 to 0:12
+tab a1b2c3d4
+set Description = """Two lines
+of text"""
+risk payment The order is ready to be paid
+click Pay now
+click Done`);
+  expect(script).toEqual({
+    part: "Captions, 0:04 to 0:12",
+    steps: [
+      { action: "set", on: "Description", text: "Two lines\nof text", tab: "a1b2c3d4" },
+      { action: "click", on: "Pay now", tab: "a1b2c3d4", risk: "payment", why: "The order is ready to be paid" },
+      { action: "click", on: "Done", tab: "a1b2c3d4" },
+    ],
+  });
+});
+
+test("a line nobody can run ends the script there, with what was before it", () => {
+  const { steps: before, bad } = readScript("click Save\npress F13\nclick Done");
+  expect(before).toEqual([{ action: "click", on: "Save" }]);
+  expect(bad?.line).toBe("press F13");
+  expect(readScript("click Save\nrisk fun\nclick Done").bad?.line).toBe("risk fun");
+});
+
+test("a call in the older form reads as the script it stands for", () => {
+  const steps = [
+    { action: "fill", on: "Nome = curto", text: "Vaso\nazul" },
+    { action: "toggle", on: "Kick, step {1,3}" },
+    { action: "click", on: "Pagar", risk: "payment", tab: "other" },
+  ];
+  const script = scriptOf({ part: "O título", tab: "shop", deviceId: "b1", why: "Você pediu", steps });
+  expect(readScript(script)).toEqual({
+    part: "O título",
+    browser: "b1",
+    steps: [
+      { action: "fill", on: "Nome = curto", text: "Vaso\nazul", tab: "shop" },
+      { action: "click", on: "Kick, step {1,3}", tab: "shop" },
+      { action: "click", on: "Pagar", risk: "payment", tab: "other", why: "Você pediu" },
+    ],
+  });
+  expect(readScript(scriptOf({ action: "read", tab: "shop" })).steps).toEqual([{ action: "read", tab: "shop" }]);
+  expect(readScript(scriptOf({ action: "devices" }))).toEqual({ steps: [], devices: true });
+});
+
+test("what is still being written stands for the beginning of what the whole does, never for something else", () => {
+  const whole = `# Bass line, all four bars
+click Notes @ Bass
+set Volume = 80
+press Enter
+click {C2,G2}, step {1-31/2}
+set Notes = """one
+two"""
+risk destruction It empties the old take
+click Delete take
+wait 2s
+say The chorus starts in pattern B
+`;
+  const all = readScript(whole);
+  expect(all.steps.length).toBe(7);
+  expect(badStep(spelledOut(all.steps))).toBe(-1);
+  for (let at = 0; at < whole.length; at++) {
+    const now = readScript(whole.slice(0, at), true);
+    expect(now.bad).toBeUndefined();
+    expect(now.steps).toEqual(all.steps.slice(0, now.steps.length));
+    expect(spelledOut(now.steps)).toEqual(spelledOut(all.steps).slice(0, spelledOut(now.steps).length));
+  }
+});

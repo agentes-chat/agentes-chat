@@ -1,0 +1,224 @@
+import { BROWSER_RISKS, type BrowserRisk, DEVICE_ACTIONS, DEVICE_KEYS, type PlanStep } from "./browser-device";
+
+/**
+ * What an agent writes to act in a person's browser (ADR 0335 §7): one action a line. Few words to write, and each line
+ * stands by itself, so the browser starts on the first while the agent is still writing the others.
+ */
+export interface BrowserScript {
+  /** The agent's piece of a request that several got: the words after `#` on the first line. */
+  part?: string;
+  /** The browser of a person who has several, by its id. */
+  browser?: string;
+  /** It asks which ones there are. */
+  devices?: boolean;
+  /** One the agent flagged with `risk` carries its reason, `why`. */
+  steps: PlanStep[];
+  /** The first line nobody can run. Those after it aren't read. */
+  bad?: { line: string; why: string };
+}
+
+type Verb = "set" | "press" | "wait" | "read" | "scroll" | "open" | "go" | "say" | "tab" | "browser" | "risk" | Plain;
+type Plain = "click" | "double_click" | "tabs" | "screenshot" | "focus" | "close";
+/** What models call them too. A line that starts with none of these is a name to click. */
+const VERBS: Record<string, Verb> = {
+  click: "click",
+  tap: "click",
+  toggle: "click",
+  double: "double_click",
+  doubleclick: "double_click",
+  double_click: "double_click",
+  set: "set",
+  fill: "set",
+  type: "set",
+  select: "set",
+  choose: "set",
+  press: "press",
+  key: "press",
+  wait: "wait",
+  read: "read",
+  scroll: "scroll",
+  open: "open",
+  go: "go",
+  navigate: "go",
+  say: "say",
+  tab: "tab",
+  tabs: "tabs",
+  browser: "browser",
+  screenshot: "screenshot",
+  focus: "focus",
+  close: "close",
+  risk: "risk",
+};
+
+const DEVICES = /^(devices|browsers|\{"action":"devices"\})$/i;
+const REF = /^(e\d+)(?:\s+\S+\s+".*)?$/;
+const unquoted = (text: string) => /^"([^"]*)"$/.exec(text)?.[1] ?? /^“([^”]*)”$/.exec(text)?.[1] ?? text;
+
+/** `Mute @ Bass`: the control, and the words it stands by when several share the name. A handle stands alone. */
+function control(text: string): Pick<PlanStep, "on" | "in"> & { ref?: string } {
+  const ref = REF.exec(text)?.[1];
+  if (ref) return { ref };
+  const at = text.lastIndexOf(" @ ");
+  if (at <= 0) return { on: unquoted(text) };
+  return { on: unquoted(text.slice(0, at).trim()), in: unquoted(text.slice(at + 3).trim()) };
+}
+
+/** The name and the value of `Name = value`. Values hold line breaks written as `\n`. */
+function pair(text: string): [name: string, value: string] | undefined {
+  const [sign] = [" = ", "=", ": ", " to "].filter((s) => text.includes(s));
+  if (!sign) return;
+  const at = text.indexOf(sign);
+  const name = text.slice(0, at).trim();
+  return name ? [name, unquoted(text.slice(at + sign.length).trim()).replaceAll("\\n", "\n")] : undefined;
+}
+
+const PIXELS: Record<string, number> = { "": 700, down: 700, up: -700 };
+
+/** The step a line stands for, or what is wrong with it. None: a pause, which the browser makes by itself. */
+function stepOf(verb: Verb | undefined, rest: string, line: string): PlanStep | string | undefined {
+  switch (verb) {
+    case "set": {
+      const [name, value] = pair(rest) ?? [];
+      // "Select clip beach.mp4" is a button's own name.
+      if (name === undefined || value === undefined)
+        return /^(set|fill|type)\b/i.test(line)
+          ? "Write it as set Name = value."
+          : { action: "click", ...control(line) };
+      return { action: "set", ...control(name), text: value };
+    }
+    case "press": {
+      const [, said = "", where] = /^(\S+)(?:\s+(?:@|in|on)\s+(.+))?$/.exec(rest) ?? [];
+      const key = DEVICE_KEYS.find((k) => k.toLowerCase() === said.toLowerCase());
+      if (!key) return `A key is one of ${DEVICE_KEYS.join(", ")}.`;
+      return { action: "press", key, ...(where ? control(where) : {}) };
+    }
+    case "wait":
+      if (/^\d+([.,]\d+)?\s*(ms|s|sec|secs|seconds?|segundos?)?$/i.test(rest)) return;
+      return rest ? { action: "wait", text: unquoted(rest).slice(0, 200) } : "Say the words to wait for.";
+    case "read":
+      return { action: "read", ...(rest ? control(rest) : {}) };
+    case "scroll": {
+      const pixels = PIXELS[rest.toLowerCase()] ?? (/^[+-]?\d{1,4}$/.test(rest) ? Number(rest) : undefined);
+      return pixels === undefined ? { action: "scroll", ...control(rest) } : { action: "scroll", pixels };
+    }
+    case "open":
+    case "go":
+      if (!/^https?:\/\/\S+$/i.test(rest)) return { action: "click", ...control(line) };
+      return { action: verb === "go" ? "navigate" : "open", url: rest };
+    case "say":
+      return rest ? { action: "say", text: unquoted(rest).slice(0, 200) } : "Say something.";
+    case "click":
+    case "double_click":
+      return rest ? { action: verb, ...control(rest) } : "Name what to click.";
+    default:
+      // `Close` or `Focus mode` can be a control's name: with more after the word, it is.
+      return verb && !rest ? { action: verb as PlanStep["action"] } : { action: "click", ...control(line) };
+  }
+}
+
+/** A line that is a step already, as JSON: how a call in the tool's older form reads here (`scriptOf`). */
+function jsonStep(line: string): PlanStep | undefined {
+  if (!line.startsWith("{")) return;
+  try {
+    const { action: said, ...rest } = JSON.parse(line) as Record<string, unknown>;
+    const action = DEVICE_ACTIONS.find((a) => a === said) ?? (typeof said === "string" ? VERBS[said] : undefined);
+    return action ? { ...rest, action: action as PlanStep["action"] } : undefined;
+  } catch {
+    // A control's own name can start so.
+  }
+}
+/** What a call of the form before scripts asks for (`steps`, or one `action`), as a script. */
+export function scriptOf({ part, deviceId, tab, why, steps, ...one }: Record<string, unknown>): string {
+  const all = (Array.isArray(steps) ? steps : [one]) as (PlanStep | null)[];
+  const flagged = all.findIndex((step) => step?.risk);
+  return [
+    ...(typeof part === "string" ? [`# ${part.replaceAll("\n", " ")}`] : []),
+    ...(typeof deviceId === "string" ? [`browser ${deviceId}`] : []),
+    ...all.map((step, i) =>
+      JSON.stringify({
+        ...(typeof tab === "string" ? { tab } : {}),
+        ...step,
+        ...(i === flagged && why ? { why } : {}),
+      }),
+    ),
+  ].join("\n");
+}
+
+/** The lines of a script, one written over several (`set Name = """` to `"""`) as one. */
+function* written(text: string, open: boolean) {
+  const lines = text.split("\n");
+  if (open) lines.pop();
+  for (let i = 0; i < lines.length; i++) {
+    const line = (lines[i] ?? "").trim();
+    const block = /^(.*?)"""(.*)$/.exec(line);
+    if (!block || block[2]?.includes('"""')) {
+      yield line.replaceAll('"""', '"');
+      continue;
+    }
+    const end = lines.findIndex((l, at) => at > i && l.includes('"""'));
+    if (end < 0 && open) return;
+    const body = lines.slice(i + 1, end < 0 ? undefined : end);
+    const last = end < 0 ? "" : (lines[end] ?? "").replace(/"""[\s\S]*$/, "");
+    const all = [block[2], ...body, last].filter((l, at, { length }) => l || (at > 0 && at < length - 1));
+    yield `${block[1]}${all.join("\\n")}`;
+    if (end < 0) return;
+    i = end;
+  }
+}
+
+/**
+ * The steps a script stands for. `open`: more of it is still being written, so its last line may not be whole and is
+ * left out. What a script's beginning stands for never changes as the rest comes.
+ */
+export function readScript(text: string, open = false): BrowserScript {
+  const script: BrowserScript = { steps: [] };
+  let tab: string | undefined;
+  /** What the lines before one say of it. */
+  let flag: { risk?: BrowserRisk; why?: string } = {};
+  let first = true;
+  for (const line of written(text, open)) {
+    if (!line || line.startsWith("```") || line.startsWith("//")) continue;
+    if (line.startsWith("#")) {
+      if (first) script.part = line.replace(/^#+\s*/, "").slice(0, 200) || undefined;
+      first = false;
+      continue;
+    }
+    first = false;
+    if (DEVICES.test(line)) {
+      script.devices = true;
+      continue;
+    }
+    const said = jsonStep(line);
+    if (said) {
+      script.steps.push({ ...(tab ? { tab } : {}), ...said });
+      continue;
+    }
+    // A list's own mark, as models put before lines.
+    const plain = line.replace(/^(?:[-*•]|\d+[.)])\s+/, "");
+    const [, word = "", rest = ""] = /^([a-z_]+)\s*(.*)$/i.exec(plain) ?? [];
+    const verb = VERBS[word.toLowerCase()];
+    if (verb === "tab" && rest) {
+      // Handles look like `e0dd3371`. `tab Audio` names a control by its kind.
+      if (/^[0-9a-f]{8}$/.test(rest)) {
+        tab = rest;
+        continue;
+      }
+    }
+    if (verb === "browser" && rest) {
+      script.browser = rest;
+      continue;
+    }
+    if (verb === "risk") {
+      const [, kind = "", why = ""] = /^(\w+)[:,]?\s*(.*)$/.exec(rest) ?? [];
+      const risk = BROWSER_RISKS.find((r) => r === kind.toLowerCase());
+      if (!risk) return { ...script, bad: { line: plain, why: `A risk is one of ${BROWSER_RISKS.join(", ")}.` } };
+      flag = { risk, ...(why ? { why } : {}) };
+      continue;
+    }
+    const step = stepOf(verb, rest.trim(), plain);
+    if (typeof step === "string") return { ...script, bad: { line: plain, why: step } };
+    if (step) script.steps.push({ ...step, ...(tab ? { tab } : {}), ...flag });
+    flag = {};
+  }
+  return script;
+}
