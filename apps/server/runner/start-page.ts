@@ -36,7 +36,7 @@ const OTHER_LETTER = /(?![\0-\xff\u0131\u0152\u0153])\p{L}/u;
  * load, so its style, script, font, picture and the agent's details are all inside. The details are JSON with `<` escaped, so
  * no name closes the script they sit in. Its language is in the markup, not only set by its script: Chrome judges
  * the page's language from what it loaded. `notranslate` keeps the page as written in a Chrome that offers to translate
- * (agents' own browsers don't, `CHROME_ARGS`).
+ * (agents' own browsers don't, `prepareProfile`).
  */
 export function startPageHtml(agent: Pick<AgentScope, "name" | "handle">, data: StartPageData = {}): string {
   const locale = pageLocale(data.locale);
