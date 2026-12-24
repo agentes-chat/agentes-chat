@@ -13,20 +13,24 @@ import { isEveryone, sortRoles } from "@agenteschat/client/lib/roles";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 import { serverUrl } from "@/lib/server";
 import { useOrg } from "@/providers/org";
 import {
   Button,
   EmptyState,
+  GROUPED_ROW,
   GroupedFooter,
   GroupedList,
   GroupedRow,
   Locked,
   RoleMark,
-  SheetBar,
+  SHEET_GAP,
+  SheetFoot,
   SheetScreen,
+  SheetTitle,
   SkeletonList,
+  useSheetWay,
   useToast,
 } from "@/ui";
 import { useUnsavedGuard } from "../settings/parts";
@@ -76,21 +80,25 @@ export function FileShareSheet({ id, onClose }: { id: string; onClose: () => voi
   const orgId = useOrgId();
   const query = useArtifact(orgId, id);
   const a = query.data;
-  if (!a) {
-    return (
-      // The rows' shape while the file's details come; a file that's gone says so, a failure offers to try again.
-      <SheetScreen>
-        {isGone(query.error) ? (
-          <EmptyState size="inline" icon="file" title={t("errors.artifact.notFound")} />
-        ) : query.isError ? (
-          <LoadFailed error={query.error} onRetry={() => void query.refetch()} />
-        ) : (
-          <SkeletonList rows={4} />
-        )}
-      </SheetScreen>
-    );
-  }
-  return <Form key={a.id} artifact={a} onClose={onClose} />;
+  return (
+    <SheetScreen>
+      {a ? (
+        <Form key={a.id} artifact={a} onClose={onClose} />
+      ) : (
+        <>
+          <SheetTitle onClose={onClose} />
+          {/* The rows' shape while the file's details come; a file that's gone says so, a failure offers to try again. */}
+          {isGone(query.error) ? (
+            <EmptyState size="inline" icon="file" title={t("errors.artifact.notFound")} />
+          ) : query.isError ? (
+            <LoadFailed error={query.error} onRetry={() => void query.refetch()} />
+          ) : (
+            <SkeletonList rows={4} />
+          )}
+        </>
+      )}
+    </SheetScreen>
+  );
 }
 
 const draftOf = (access: ArtifactAccess): Draft => ({
@@ -128,7 +136,7 @@ function Form({
   const meId = useMeId();
   const roles = useRoles(orgId);
   const save = useSetArtifactAccess(orgId);
-  const [linkOpen, setLinkOpen] = useState(false);
+  const { push } = useSheetWay();
   const access = a.access ?? PLACE_ONLY;
   const [draft, setDraft] = useState<Draft>(() => draftOf(access));
   const dirty = !sameDraft(draft, draftOf(access));
@@ -160,7 +168,7 @@ function Form({
       ? {
           key: "place",
           icon: "person",
-          leading: <Face who={maker} size={26} live={false} />,
+          leading: <Face who={maker} size={GROUPED_ROW.lead} live={false} />,
           label: where,
           hint: t("share.madeIt"),
           level: "edit",
@@ -273,76 +281,75 @@ function Form({
         onError: (e) => toast({ title: errorText(t, e, i18n.language), icon: "x" }),
       },
     );
-  if (linkOpen)
-    return (
-      <SheetScreen>
-        <SheetBar inset icon="back" title={t("publicLink.title")} onClose={() => setLinkOpen(false)} />
-        <PublicLink artifactId={a.id} />
-      </SheetScreen>
-    );
   return (
-    <SheetScreen>
-      <SheetBar
-        inset
-        title={t("share.title", { name: a.title })}
-        onClose={onClose}
-        trailing={
-          readOnly ? null : (
-            <Button variant="primary" size="sm" label={t("common.save")} loading={save.isPending} onPress={keep} />
-          )
-        }
-      />
+    <>
+      <SheetTitle title={t("share.title", { name: a.title })} onClose={onClose} />
       <Locked when={save.isPending} style={styles.fields}>
         {readOnly ? <GroupedFooter>{t(drive ? "share.readOnlyDrive" : "share.readOnly")}</GroupedFooter> : null}
-        {/* The access lists keep their own 16 at the sides: out of the sheet's padding, as on the wiki's Acesso. */}
-        <View style={styles.bleed}>
-          <AccessList levelName={levelName} rows={baseRows} />
-          <AccessList
-            title={t("share.groupRoles")}
-            levelName={levelName}
-            rows={shownRows(
-              roleList.map((r) => ({
-                ...row("roles", r.id, r.name),
-                leading: <RoleMark color={r.color} icon={r.icon} size={24} />,
-              })),
-            )}
-          />
-          {roles.isError && !roles.data ? (
-            <LoadFailed error={roles.error} onRetry={() => void roles.refetch()} />
-          ) : null}
-          <AccessList
-            title={t("share.groupPeople")}
-            levelName={levelName}
-            rows={shownRows(
-              people.map((m) => ({
-                ...row("users", m.userId, m.userId === meId ? t("share.you", { name: m.name }) : m.name, m.email),
-                leading: <Face who={{ type: "person", id: m.userId }} size={26} live={false} />,
-              })),
-            )}
-          />
-          <AccessList
-            title={t("share.groupAgents")}
-            levelName={levelName}
-            rows={shownRows(
-              dir.agents.map((ag) => ({
-                ...row("agentRows", ag.id, ag.name),
-                leading: <Face who={{ type: "agent", id: ag.id }} size={26} live={false} />,
-              })),
-            )}
-          />
-        </View>
+        <AccessList levelName={levelName} rows={baseRows} />
+        <AccessList
+          title={t("share.groupRoles")}
+          levelName={levelName}
+          rows={shownRows(
+            roleList.map((r) => ({
+              ...row("roles", r.id, r.name),
+              leading: <RoleMark color={r.color} icon={r.icon} size={24} />,
+            })),
+          )}
+        />
+        {roles.isError && !roles.data ? <LoadFailed error={roles.error} onRetry={() => void roles.refetch()} /> : null}
+        <AccessList
+          title={t("share.groupPeople")}
+          levelName={levelName}
+          rows={shownRows(
+            people.map((m) => ({
+              ...row("users", m.userId, m.userId === meId ? t("share.you", { name: m.name }) : m.name, m.email),
+              leading: <Face who={{ type: "person", id: m.userId }} size={GROUPED_ROW.lead} live={false} />,
+            })),
+          )}
+        />
+        <AccessList
+          title={t("share.groupAgents")}
+          levelName={levelName}
+          rows={shownRows(
+            dir.agents.map((ag) => ({
+              ...row("agentRows", ag.id, ag.name),
+              leading: <Face who={{ type: "agent", id: ag.id }} size={GROUPED_ROW.lead} live={false} />,
+            })),
+          )}
+        />
         <Button variant="secondary" wide icon="link" label={t("share.copyLink")} onPress={() => void copy()} />
         {!readOnly || (publicChannel && a.myAccess === "edit") ? (
           <GroupedList>
-            <GroupedRow icon="globe" label={t("publicLink.title")} chevron onPress={() => setLinkOpen(true)} />
+            <GroupedRow
+              icon="globe"
+              label={t("publicLink.title")}
+              chevron
+              onPress={() => push?.(<LinkPage id={a.id} />)}
+            />
           </GroupedList>
         ) : null}
       </Locked>
-    </SheetScreen>
+      {readOnly ? null : (
+        <SheetFoot>
+          <Button variant="primary" wide label={t("common.save")} loading={save.isPending} onPress={keep} />
+        </SheetFoot>
+      )}
+    </>
+  );
+}
+
+/** The file's link for anyone who has it. */
+function LinkPage({ id }: { id: string }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <SheetTitle title={t("publicLink.title")} />
+      <PublicLink artifactId={id} />
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  fields: { gap: 16 },
-  bleed: { marginHorizontal: -16 },
+  fields: { gap: SHEET_GAP },
 });

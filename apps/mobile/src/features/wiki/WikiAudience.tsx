@@ -21,8 +21,7 @@ import {
 } from "@agenteschat/client/lib/wiki";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
-import { GroupedFooter, GroupedList, GroupedRow, RoleMark, SkeletonList, useToast } from "@/ui";
+import { GROUPED_ROW, GroupedFooter, GroupedList, GroupedRow, RoleMark, SkeletonList, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useFailed } from "../routines/hooks";
 import { Gap, SettingsPage, useUnsavedGuard } from "../settings/parts";
@@ -207,42 +206,39 @@ function Form({
         </GroupedFooter>
       ) : null}
       <Gap />
-      {/* The access lists keep their own 16 at the sides, as on Vault's access: out of the page's padding. */}
-      <View style={styles.bleed}>
-        <AccessList
-          levelName={levelName}
-          rows={[
-            base("people", t("wiki.audienceEveryone"), "person"),
-            base("agents", t("wiki.audienceAgentsAll"), "person"),
-          ]}
-        />
-        <AccessList
-          title={t("wiki.audienceRoles")}
-          levelName={levelName}
-          rows={roleList.map((r) => ({
-            ...row("roles", draft.people, wikiRowCap(cap.people, cap.roles[r.id]), r.id, "shield", r.name),
-            leading: <RoleMark color={r.color} icon={r.icon} size={24} />,
-          }))}
-        />
-        {roles.isError && !roles.data ? <LoadFailed error={roles.error} onRetry={() => void roles.refetch()} /> : null}
-        <AccessList
-          title={t("wiki.audiencePeople")}
-          levelName={levelName}
-          // Each with its face, as the file's Share: the same person glyph on every row named no one.
-          rows={[...dir.memberById.values()].map((m) => ({
-            ...row("users", draft.people, "edit", m.userId, "person", m.name, m.email),
-            leading: <Face who={{ type: "person", id: m.userId }} size={26} live={false} />,
-          }))}
-        />
-        <AccessList
-          title={t("wiki.audienceAgents")}
-          levelName={levelName}
-          rows={agents.map((a) => ({
-            ...row("agentRows", draft.agents, wikiRowCap(cap.agents, cap.agentRows[a.id]), a.id, "person", a.name),
-            leading: <Face who={{ type: "agent", id: a.id }} size={26} live={false} />,
-          }))}
-        />
-      </View>
+      <AccessList
+        levelName={levelName}
+        rows={[
+          base("people", t("wiki.audienceEveryone"), "person"),
+          base("agents", t("wiki.audienceAgentsAll"), "person"),
+        ]}
+      />
+      <AccessList
+        title={t("wiki.audienceRoles")}
+        levelName={levelName}
+        rows={roleList.map((r) => ({
+          ...row("roles", draft.people, wikiRowCap(cap.people, cap.roles[r.id]), r.id, "shield", r.name),
+          leading: <RoleMark color={r.color} icon={r.icon} size={24} />,
+        }))}
+      />
+      {roles.isError && !roles.data ? <LoadFailed error={roles.error} onRetry={() => void roles.refetch()} /> : null}
+      <AccessList
+        title={t("wiki.audiencePeople")}
+        levelName={levelName}
+        // Each with its face, as the file's Share: the same person glyph on every row named no one.
+        rows={[...dir.memberById.values()].map((m) => ({
+          ...row("users", draft.people, "edit", m.userId, "person", m.name, m.email),
+          leading: <Face who={{ type: "person", id: m.userId }} size={GROUPED_ROW.lead} live={false} />,
+        }))}
+      />
+      <AccessList
+        title={t("wiki.audienceAgents")}
+        levelName={levelName}
+        rows={agents.map((a) => ({
+          ...row("agentRows", draft.agents, wikiRowCap(cap.agents, cap.agentRows[a.id]), a.id, "person", a.name),
+          leading: <Face who={{ type: "agent", id: a.id }} size={GROUPED_ROW.lead} live={false} />,
+        }))}
+      />
       <GroupedFooter>{t("wiki.audienceEditNote")}</GroupedFooter>
       {inFolder ? (
         <>
@@ -260,7 +256,3 @@ function Form({
     </SettingsPage>
   );
 }
-
-const styles = StyleSheet.create({
-  bleed: { marginHorizontal: -16 },
-});

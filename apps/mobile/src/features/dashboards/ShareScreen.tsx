@@ -16,7 +16,8 @@ import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOrg } from "@/providers/org";
-import { Locked, RoleMark, Text, useTheme, useToast } from "@/ui";
+import { GROUPED_ROW, GroupedFooter, Locked, RoleMark, useTheme, useToast } from "@/ui";
+import { SCREEN_X } from "@/ui/rhythm";
 import { useFailed } from "../routines/hooks";
 import { useUnsavedGuard } from "../settings/parts";
 import { AccessList, type AccessListRow } from "../shared/AccessList";
@@ -103,7 +104,7 @@ function Form({ board }: { board: Dashboard }) {
           {
             key: "owner",
             icon: "person" as const,
-            leading: <Face who={{ type: owner.kind, id: owner.id }} size={26} live={false} />,
+            leading: <Face who={{ type: owner.kind, id: owner.id }} size={GROUPED_ROW.lead} live={false} />,
             label: owner.kind === "person" && owner.id === meId ? t("share.you", { name: owner.name }) : owner.name,
             level: "edit" as const,
             levels: ["edit" as const],
@@ -146,18 +147,14 @@ function Form({ board }: { board: Dashboard }) {
       />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ gap: 16, paddingTop: 16, paddingBottom: 24 + insets.bottom }}
+        contentContainerStyle={{ paddingHorizontal: SCREEN_X, paddingTop: 16, paddingBottom: 24 + insets.bottom }}
       >
         {board.kind === "home" ? (
-          <Text variant="footnote" tone="muted" style={styles.note}>
-            {t("dashboards.errors.homeFixed")}
-          </Text>
+          <GroupedFooter>{t("dashboards.errors.homeFixed")}</GroupedFooter>
         ) : (
-          <Locked when={share.isPending} style={styles.lists}>
-            <Text variant="footnote" tone="muted" style={styles.note}>
-              {t("widgets.exposure")}
-            </Text>
+          <Locked when={share.isPending}>
             <AccessList levelName={levelName} rows={baseRows} />
+            <GroupedFooter>{t("widgets.exposure")}</GroupedFooter>
             <AccessList title={t("share.groupRoles")} levelName={levelName} rows={roleRows} />
             {rolesQ.isError && !rolesQ.data ? (
               <LoadFailed error={rolesQ.error} onRetry={() => void rolesQ.refetch()} />
@@ -171,6 +168,4 @@ function Form({ board }: { board: Dashboard }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  lists: { gap: 16 },
-  note: { paddingHorizontal: 32 },
 });

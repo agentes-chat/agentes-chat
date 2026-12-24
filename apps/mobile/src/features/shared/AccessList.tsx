@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { View } from "react-native";
 import { GroupedHeader, GroupedList, GroupedRow, type IconName } from "@/ui";
 import { pickOne } from "./PickerSheet";
 
@@ -42,8 +41,7 @@ export function AccessList<L extends string>({
       if (level !== undefined && level !== r.level) r.onChange(level);
     });
   return (
-    // A settings group on the grouped gray: its header as every group's, then the rows.
-    <View style={{ paddingHorizontal: 16 }}>
+    <>
       {title ? <GroupedHeader>{title}</GroupedHeader> : null}
       <GroupedList>
         {rows.map((r) => {
@@ -66,6 +64,6 @@ export function AccessList<L extends string>({
           );
         })}
       </GroupedList>
-    </View>
+    </>
   );
 }

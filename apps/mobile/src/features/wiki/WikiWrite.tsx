@@ -40,7 +40,9 @@ import {
   RowPressable,
   SCREEN_X,
   Segmented,
+  SheetFoot,
   SheetScreen,
+  SheetTitle,
   SkeletonList,
   systemText,
   Text,
@@ -49,7 +51,6 @@ import {
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
-import { SheetHeader } from "../new/parts";
 import { useFailed } from "../routines/hooks";
 import { NEXT_FIELD } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
@@ -424,7 +425,7 @@ export function WikiNewSheet({
   const input = [styles.input, words, { color: c.ink }];
   return (
     <SheetScreen fit>
-      <SheetHeader title={t("wiki.newPage")} />
+      <SheetTitle title={t("wiki.newPage")} />
       <View>
         <GroupedList>
           <GroupedField label={t("wiki.form.title")}>
@@ -464,13 +465,15 @@ export function WikiNewSheet({
           </View>
         </View>
       )}
-      <Button
-        variant="primary"
-        wide
-        disabled={!sees.ready}
-        label={existing ? t("mobile.wiki.openExisting") : t("mobile.wiki.createAndWrite")}
-        onPress={go}
-      />
+      <SheetFoot>
+        <Button
+          variant="primary"
+          wide
+          disabled={!sees.ready}
+          label={existing ? t("mobile.wiki.openExisting") : t("mobile.wiki.createAndWrite")}
+          onPress={go}
+        />
+      </SheetFoot>
     </SheetScreen>
   );
 }
