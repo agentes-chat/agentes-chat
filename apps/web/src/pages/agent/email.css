@@ -11,14 +11,15 @@
 .agp-mail__held {
   padding: var(--row-py) var(--space-3);
 }
+/* As under a row that opens (`MediaRowButton`). */
+.agp-mail__said {
+  align-items: flex-start;
+  font-size: var(--text-md);
+}
 .agp-mail__when {
   font-size: var(--text-sm);
   color: var(--muted);
   white-space: nowrap;
-}
-.agp-mail .ac-mediarow__body {
-  align-items: flex-start;
-  font-size: var(--text-md);
 }
 .agp-mail__subject {
   color: var(--ink);
@@ -31,7 +32,7 @@
   -webkit-line-clamp: 2;
   color: var(--muted);
 }
-.agp-mail__line > .ac-icon {
+.agp-mail__ours {
   margin-inline-end: var(--space-1);
   vertical-align: -2px;
 }

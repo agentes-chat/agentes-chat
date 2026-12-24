@@ -331,15 +331,17 @@ function Records({ records, missing }: { records: EmailDomainRecord[]; missing: 
     <span className="email-record__cell">
       <span className="email-record__label">{label}</span>
       <code title={value}>{value}</code>
-      <Button
-        size="sm"
-        variant="ghost"
-        iconOnly
-        icon="copy"
-        aria-label={copyLabel}
-        title={copyLabel}
-        onClick={() => void copy(value, t("agentEmail.domain.records.copied"))}
-      />
+      <span className="email-record__copy">
+        <Button
+          size="sm"
+          variant="ghost"
+          iconOnly
+          icon="copy"
+          aria-label={copyLabel}
+          title={copyLabel}
+          onClick={() => void copy(value, t("agentEmail.domain.records.copied"))}
+        />
+      </span>
       {under && <small>{under}</small>}
     </span>
   );

@@ -525,15 +525,17 @@ function EmailFact({ agent }: { agent: Agent }) {
       <dt>{t("agentPage.tabs.email")}</dt>
       <dd className="profile-card__email">
         <span>{address}</span>
-        <Button
-          size="sm"
-          variant="ghost"
-          iconOnly
-          icon="copy"
-          aria-label={t("agentEmail.copy")}
-          title={t("agentEmail.copy")}
-          onClick={() => void copy(address, t("agentEmail.copied"))}
-        />
+        <span className="profile-card__copy">
+          <Button
+            size="sm"
+            variant="ghost"
+            iconOnly
+            icon="copy"
+            aria-label={t("agentEmail.copy")}
+            title={t("agentEmail.copy")}
+            onClick={() => void copy(address, t("agentEmail.copied"))}
+          />
+        </span>
       </dd>
     </>
   );

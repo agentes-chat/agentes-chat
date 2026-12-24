@@ -260,7 +260,7 @@ html:not([data-pointer]) .mcard__emoji:focus-visible {
   align-items: flex-start;
   gap: var(--space-2);
 }
-.mcard .profile-card__email > .ac-btn {
+.profile-card__copy {
   flex: none;
-  margin-block: calc((18px - var(--control-h-sm)) / 2);
+  margin-block: calc((1lh - var(--control-h-sm)) / 2);
 }

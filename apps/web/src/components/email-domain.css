@@ -41,8 +41,8 @@
   align-items: start;
   column-gap: var(--space-2);
 }
-.email-record__cell > .ac-btn {
-  margin-block: calc((20px - var(--control-h-sm)) / 2);
+.email-record__copy {
+  margin-block: calc((1lh - var(--control-h-sm)) / 2);
 }
 .email-record code {
   overflow-wrap: anywhere;
@@ -62,7 +62,7 @@
   color: var(--muted);
 }
 .email-record:first-child > .email-record__state {
-  margin-block-start: 20px;
+  margin-block-start: 1lh;
 }
 .email-record__state[data-found] {
   color: var(--ok);

@@ -331,7 +331,7 @@ function EmailRow({
       {chip ??
         (thread.snippet && (
           <span className="agp-mail__line">
-            {thread.lastIsOurs && <Icon name="reply" size={14} />}
+            {thread.lastIsOurs && <Icon name="reply" size={14} className="agp-mail__ours" />}
             {thread.snippet}
           </span>
         ))}
@@ -345,7 +345,7 @@ function EmailRow({
           <b>{who}</b>
         </span>
         <span className="ac-mediarow__end agp-mail__when">{time}</span>
-        <span className="ac-mediarow__body">{said}</span>
+        <span className="ac-mediarow__body agp-mail__said">{said}</span>
       </div>
     );
   return (

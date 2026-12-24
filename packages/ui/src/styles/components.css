@@ -17113,6 +17113,11 @@ html:not([data-pointer]) .ac-mediarow--button:focus-visible {
   font-size: var(--text-md);
   line-height: 20px;
 }
+/* What is under the name keeps its own width: a chip there is as wide as its words. */
+.ac-mediarow--button > .ac-mediarow__body {
+  align-items: flex-start;
+  font-size: var(--text-md);
+}
 /* The loader's room is the row's end column, as wide as it; the loader stands there on the head's first line, out of
    the head's flow, so a role that wraps can't push it onto a line of its own. */
 .ac-mediarow--button > .ac-mediarow__end:empty {
