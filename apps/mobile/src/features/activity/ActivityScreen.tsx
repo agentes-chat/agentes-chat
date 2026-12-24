@@ -341,6 +341,7 @@ export function ActivityScreen() {
           <Button
             variant="secondary"
             size="sm"
+            centered
             label={t("mobile.activity.more")}
             loading={list.isFetchingNextPage}
             onPress={() => {

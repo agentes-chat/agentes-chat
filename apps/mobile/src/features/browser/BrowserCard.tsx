@@ -953,6 +953,7 @@ export const BrowserCard = memo(function BrowserCard({
           <Pressable accessible={false} style={styles.take} onPress={() => void manualTakeover()} disabled={taking}>
             <Button
               variant="primary"
+              centered
               icon="person"
               label={t("desktop.takeover")}
               loading={taking}

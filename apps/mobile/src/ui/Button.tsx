@@ -30,6 +30,8 @@ export interface ButtonProps {
   onPress: () => void;
   /** Full width. */
   wide?: boolean;
+  /** In the middle of a box that centers what it holds: any other keeps to its box's start. */
+  centered?: boolean;
   disabled?: boolean;
   /**
    * Working on it: a spinner over its words, which stay laid out unseen so the button keeps its size, and it can't be
@@ -109,6 +111,7 @@ export function Button({
   label,
   onPress,
   wide = false,
+  centered = false,
   disabled = false,
   loading = false,
   expanded,
@@ -168,7 +171,7 @@ export function Button({
       style={[
         {
           borderRadius: s.radius,
-          alignSelf: stretch ? "stretch" : "flex-start",
+          alignSelf: stretch ? "stretch" : centered ? "center" : "flex-start",
         },
         pullBack ? { marginHorizontal: -TEXT_PAD } : null,
         // A key's lift, outside its face (the face clips what it holds).
