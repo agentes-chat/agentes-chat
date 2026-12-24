@@ -464,6 +464,8 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
   let written = new Map<string, { state: unknown; cut: string; json: string }>();
   /** Restored with their own ages (`revalidate: "stale"`) and not fetched since: what `revalidateRestored` reads. */
   let restored = new Set<string>();
+  /** Put here from storage, with no answer from the server since (`isSaved`). */
+  let unanswered = new Set<string>();
   /** Whether `revalidateRestored` has already run for this session (late tier-2 hydrations revalidate on mount). */
   let revalidated = false;
   /** Most-recently-used chat keys (`<orgId>/<channelId>`) currently persisted in tier-2 `storage.chats`. */
@@ -666,6 +668,7 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
     writtenPages = new Map();
     writtenShellKey = "";
     restored = new Set();
+    unanswered = new Set();
     revalidated = false;
     chatIndex = [];
     savedTabs = new Map();
@@ -679,6 +682,8 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
     const cache = qc.getQueryCache();
     for (const q of state.queries) {
       const asked = cache.get(q.queryHash);
+      // What the cache already has as new stays: the server's own answer, whole.
+      if (!asked || asked.state.dataUpdatedAt < q.state.dataUpdatedAt) unanswered.add(q.queryHash);
       if (!asked || asked.state.data !== undefined) continue;
       // Already asked for, with nothing to show yet: `hydrate` would leave "nothing" as what a request called off goes
       // back to, and approving right after the app opened emptied the list until the server answered.
@@ -802,6 +807,13 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
     },
 
     /**
+     * Whether what the cache has of a list is still what was saved of it, whenever that was, with no answer from the
+     * server since. Of some only a part is saved (of the decided requests, `keptRequests`): a screen that shows the
+     * whole list waits for the server's. Told once the cache is followed (`start`).
+     */
+    isSaved: (key: readonly unknown[]): boolean => unanswered.has(hashKey(key)),
+
+    /**
      * Reads again what came from the snapshot and wasn't fetched since (`revalidate: "stale"`): what is on screen now,
      * the rest as it mounts. For once the app is in view: the launch drew from the snapshot without waiting on it. The
      * lists of a first-screen read still on its way wait for it, and are asked for one by one only if it is slow.
@@ -827,6 +839,7 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
         }
         if (event.type === "removed") {
           restored.delete(q.queryHash);
+          unanswered.delete(q.queryHash);
           // A page nobody opened leaves the memory in a while: its copy here is what the next tap shows.
           const page = pageOf(q.queryKey);
           if (page) hydratedPages.delete(page);
@@ -834,14 +847,20 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
         // Only new data is worth a save: a request starting, failing or marked stale changes nothing kept.
         if (event.type !== "updated" || (event.action.type !== "success" && event.action.type !== "setState")) return;
         // Fetched from the server (not written into the cache by the app): no longer the snapshot's.
-        if (event.action.type === "success" && !event.action.manual) restored.delete(q.queryHash);
+        if (event.action.type === "success" && !event.action.manual) {
+          restored.delete(q.queryHash);
+          unanswered.delete(q.queryHash);
+        }
         // Nor is a list the first-screen read just brought: at every launch each was asked for again, one by one. The
         // conversations are still asked for: what is said between that answer and the socket's opening is in neither,
         // and a row would show the message before it, and one unread less, until the next.
         if (isBoot(q.queryKey) && Array.isArray(q.state.data)) {
           const orgId = q.queryKey[1] as string;
           const said = new Set([keys.channels(orgId), keys.dms(orgId)].map((key) => hashKey(key)));
-          for (const hash of q.state.data as string[]) if (!said.has(hash)) restored.delete(hash);
+          for (const hash of q.state.data as string[]) {
+            unanswered.delete(hash);
+            if (!said.has(hash)) restored.delete(hash);
+          }
         }
         const ofTabs = storage.tabs !== undefined && isOfTabs(q.queryKey);
         if (!isKept(q.queryKey) && !chatPart(q.queryKey) && !boardPart(q.queryKey) && !ofTabs) return;
