@@ -275,16 +275,21 @@ export function withHold() {
 }
 
 /**
- * A finger let go of the conversation, which goes on by itself, its last frame `points` further: another finger rests
- * on the request's words, and one on its button. Whether the message lifted, and how many approvals went out.
+ * A finger let go of the conversation, which goes on by itself, its last frame `points` further, or none drawn yet
+ * (`null`): another finger rests on the request's words, and one on its button. Whether the message lifted, and how many
+ * approvals went out.
  */
-export async function heldOnGlide(state: FakeState, points: number) {
+export async function heldOnGlide(state: FakeState, points: number | null) {
   const size = { width: 390, height: 700 };
   const list = { contentSize: size, layoutMeasurement: size, contentInset: { top: 0, bottom: 0 } };
-  const tell = (eventName: string, y = 0) => act(() => void scroll({ eventName, contentOffset: { x: 0, y }, ...list }));
-  for (const told of ["onScrollEndDrag", "onMomentumScrollBegin", "onScroll"]) tell(told);
-  await pass(16);
-  tell("onScroll", points);
+  const tell = (eventName: string, y = 0) =>
+    act(() => void scroll({ eventName, contentOffset: { x: 0, y }, velocity: { x: 0, y: -2 }, ...list }));
+  for (const told of ["onScrollEndDrag", "onMomentumScrollBegin"]) tell(told);
+  if (points !== null) {
+    tell("onScroll");
+    await pass(16);
+    tell("onScroll", points);
+  }
   const finger = await rest(on().getByText("Deploy"), 700);
   await finger.lift();
   await press("Hold to approve", { hold: 900 });

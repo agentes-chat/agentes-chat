@@ -501,6 +501,7 @@ describe("a finger on a message", () => {
   test("a finger that lands on the conversation going by only stops it, and one about to stop answers", async () => {
     const state = withHold();
     await openChat({ state });
+    expect(await heldOnGlide(state, null)).toEqual({ lifted: false, approvals: 0 });
     expect(await heldOnGlide(state, 200)).toEqual({ lifted: false, approvals: 0 });
     expect(await heldOnGlide(state, 0.5)).toEqual({ lifted: true, approvals: 1 });
   });
