@@ -422,7 +422,7 @@ export function AudiencePeoplePicker({
       {/* A list taller than its room fades at the edge it goes on past, so a row cut there reads as more to scroll. */}
       <ScrollArea className="people-picker__results" role="region" aria-label={searchLabel}>
         {rows.length === 0 && roleRows.length === 0 ? (
-          <p className="small muted">{t("common.noMatch", { q: query.trim() })}</p>
+          <p className="small muted">{q ? t("common.noMatch", { q: query.trim() }) : t("aiHub.detail.nobody")}</p>
         ) : (
           <>
             {roleRows.length > 0 && !personal && roleGroup}

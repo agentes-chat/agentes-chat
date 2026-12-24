@@ -49,7 +49,8 @@ export function MissionsTab({
   const counts = open.data?.counts ?? closed.data?.counts;
   if (open.isPending || (active.length === 0 && closed.isPending)) return <LoadingList count={3} />;
   const failed = [open, closed].find((q) => q.isError && !q.data);
-  if (failed) return <ErrorState error={failed.error} onRetry={() => void failed.refetch()} />;
+  const unread = failed && <ErrorState error={failed.error} onRetry={() => void failed.refetch()} />;
+  if (unread && active.length === 0) return unread;
   const busy = open.isPlaceholderData || closed.isPlaceholderData;
   if (active.length === 0 && ended.length === 0) {
     if (q || filters.agentId || filters.channelId)
@@ -101,6 +102,7 @@ export function MissionsTab({
             </div>
           </section>
         )}
+        {unread}
         {ended.length > 0 && (
           <section>
             <GroupHeading title={t("missions.list.ended")} count={counts?.closed ?? ended.length} />

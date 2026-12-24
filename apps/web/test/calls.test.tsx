@@ -1581,6 +1581,22 @@ describe("calls in a conversation", () => {
     expect(dialog.getByRole("button", { name: "Tentar de novo" })).toBeTruthy();
   });
 
+  test("Invite with the agents unread still offers the people, with Try again under them", async () => {
+    const state = voiceChannel(seedState());
+    state.voiceCalls = fakeVoiceCalls();
+    const api = createFakeApi(state);
+    api.agents.list = async () => {
+      throw new Error("offline");
+    };
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+    await settle(6);
+    await click(screen().getAllByRole("button", { name: "Iniciar chamada" })[0] as HTMLElement);
+    await click(within(stage()).getByRole("button", { name: "Convidar" }));
+    const dialog = within(screen().getByRole("dialog", { name: "Convidar para a chamada" }));
+    expect(dialog.getByRole("button", { name: /João/ })).toBeTruthy();
+    expect(dialog.getByRole("button", { name: "Tentar de novo" })).toBeTruthy();
+  });
+
   test("Invite has the channel's people too: one rings, shows ringing on the stage, and is no longer offered", async () => {
     const state = voiceChannel(seedState());
     state.voiceCalls = fakeVoiceCalls();

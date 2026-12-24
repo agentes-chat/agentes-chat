@@ -246,7 +246,7 @@ export const en: PushStrings = {
   usageRequestBody: "Tap to raise the limit or refuse.",
   usageRaisedTitle: (a) => `${a} raised your limit this month`,
   usageRaisedBody: "You can keep going.",
-  usageRefusedTitle: (a) => `${a} declined your request for more usage`,
+  usageRefusedTitle: (a) => `${a} refused your request for more usage`,
   deviceInUseTitle: (a, p, d) => (p ? `${a} (for ${p}) is using your ${d}` : `${a} is using your ${d}`),
   deviceInUseBody: "Tap to stop it.",
   deviceAccessTitle: (a, p, d) => (p ? `${a} (for ${p}) asks to use your ${d}` : `${a} asks to use your ${d}`),

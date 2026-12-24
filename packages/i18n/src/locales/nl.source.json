@@ -8707,7 +8707,7 @@
     "value": "Let <b>{{email}}</b> into the workspace"
   },
   "rightHand.action.decide_join_request_deny": {
-    "value": "Turn down the request of <b>{{email}}</b> to join"
+    "value": "Refuse the request of <b>{{email}}</b> to join"
   },
   "rightHand.action.stop_work": {
     "value": "Stop what <b>{{agent}}</b> is doing"
@@ -11182,7 +11182,7 @@
     "value": "Let <b>{{email}}</b> into the workspace"
   },
   "agentActions.workspace.changed_decide_join_request_deny": {
-    "value": "Turned down the request of <b>{{email}}</b> to join"
+    "value": "Refused the request of <b>{{email}}</b> to join"
   },
   "agentActions.workspace.changed_stop_work": {
     "value": "Stopped what <b>{{agent}}</b> was doing"
@@ -15411,7 +15411,7 @@
     "value": "<b>{{name}}</b> raised your limit for this month"
   },
   "notifications.what.usageLimitRefused": {
-    "value": "<b>{{name}}</b> turned down your request for more"
+    "value": "<b>{{name}}</b> refused your request for more"
   },
   "notifications.usageLimit.runs": {
     "value": {
@@ -51303,7 +51303,7 @@
     "value": "{{name}} raised the limit for this month"
   },
   "peopleUsage.card.refused": {
-    "value": "{{name}} turned down the request. The limit renews on {{date}}."
+    "value": "{{name}} refused the request. The limit renews on {{date}}."
   },
   "peopleUsage.actions.raise": {
     "value": "Raise to {{amount}} this month"
