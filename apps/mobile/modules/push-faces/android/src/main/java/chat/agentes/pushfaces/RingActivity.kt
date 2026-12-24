@@ -35,7 +35,7 @@ import android.widget.TextView
 class RingActivity : Activity() {
   private val handler = Handler(Looper.getMainLooper())
   private var data: Map<String, String> = emptyMap()
-  private val hear: (String) -> Unit = { id -> if (id == CallRings.idOf(data)) runOnUiThread { finishAndRemoveTask() } }
+  private val hear: (String) -> Unit = { id -> if (id == CallRings.idOf(data)) runOnUiThread { over() } }
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -77,13 +77,19 @@ class RingActivity : Activity() {
     return true
   }
 
+  /** This ring ended: another call that rings too comes in its place. */
+  private fun over() {
+    val next = CallRings.next(this) ?: return finishAndRemoveTask()
+    take(Intent().putExtras(CallRings.bundleOf(next)))
+  }
+
   private fun take(intent: Intent) {
     data = CallRings.dataOf(intent.extras)
     val id = CallRings.idOf(data)
     val left = if (id == null) 0L else CallRings.left(this, id)
     if (left <= 0) return finishAndRemoveTask()
     handler.removeCallbacksAndMessages(null)
-    handler.postDelayed({ finishAndRemoveTask() }, left)
+    handler.postDelayed(::over, left)
     if (intent.action == ANSWER) CallRings.answer(this, data)
     if (!isFinishing) draw()
   }

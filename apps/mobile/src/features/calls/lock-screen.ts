@@ -9,6 +9,8 @@ if (Platform.OS === "android") {
     const { declineRing } = require("./decline") as typeof import("./decline");
     await declineRing(data.push);
   });
+  // Runs for as long as that call's screen is up, which ends it: Android stops the timers of an app that isn't in front.
+  AppRegistry.registerHeadlessTask("LockedCall", () => () => new Promise(() => undefined));
   AppRegistry.registerComponent(
     "LockedCall",
     () => (require("./LockedCall") as typeof import("./LockedCall")).LockedCall,

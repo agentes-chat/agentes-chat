@@ -151,16 +151,12 @@ public final class RingBook {
   }
 
   /**
-   * Whether Android takes the ring in its call style (from Android 12). It throws at one whose app doesn't ask for full
-   * screen in its manifest; asked for and withheld by the person or Google (from Android 14), it takes it as a banner.
+   * Whether Android takes the ring in its call style (from Android 12). It throws at one with no full-screen intent, or
+   * whose app doesn't ask for full screen in its manifest; asked for and withheld by the person or Google (from Android
+   * 14), it takes it as a banner.
    */
   static boolean callStyle(int sdk, boolean asked) {
     return sdk >= 31 && asked;
-  }
-
-  /** The app asks for full screen and the phone withholds it, which only its settings change. */
-  static boolean fullScreenHeld(int sdk, boolean asked, boolean allowed) {
-    return sdk >= 34 && asked && !allowed;
   }
 
   private static boolean up(Ring ring, long now) {

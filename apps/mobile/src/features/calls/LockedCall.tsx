@@ -9,7 +9,6 @@ import { Button, PersonAvatar, Text } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { ThemeProvider, useTheme } from "@/ui/theme";
 import { pushFacesFolder } from "../push-faces/native";
-import { useNow } from "../shared/hooks";
 import { readRing } from "./decline";
 import { answerLocked } from "./locked";
 import { callClock } from "./logic";
@@ -57,8 +56,12 @@ function Call({ push, name = "", face, photo }: LockedCallProps) {
   const [failed, setFailed] = useState<string | null>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: answered once, as it opens.
   useEffect(() => {
-    answerLocked(readRing(push)).catch((error) => setFailed(errorText(t, error, i18n.language)));
-    return forgetCall;
+    let left = false;
+    answerLocked(readRing(push), () => left).catch((error) => setFailed(errorText(t, error, i18n.language)));
+    return () => {
+      left = true;
+      forgetCall();
+    };
   }, []);
   const on = mine !== null && mine.status !== "ended";
   const over = failed !== null || mine?.status === "ended";
@@ -131,8 +134,14 @@ function Call({ push, name = "", face, photo }: LockedCallProps) {
   );
 }
 
+/** Not `useNow`, which stops with the app away: it is, though its call is on screen. */
 function Clock({ from }: { from: number }) {
-  return callClock(Math.max(0, useNow(1000) - from));
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const clock = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(clock);
+  }, []);
+  return callClock(Math.max(0, now - from));
 }
 
 /** As the ring's notification drew them: the face the app saved, else their photo or initial. */

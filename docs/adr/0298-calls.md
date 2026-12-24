@@ -81,14 +81,19 @@ sent what only that version understands.
 **An Android phone rings by itself** (`apps/mobile/modules/push-faces`: `RingBook` decides, `CallRings` does it). A ring's
 push with `endsAt`, the app away, is one notification in the system's call style that Android itself keeps sounding
 (`FLAG_INSISTENT`, on the `calls_ring` channel, whose sound is the phone's ringtone) and stops (`setTimeoutAfter`): silent
-mode, Do Not Disturb, a normal call and the volume are Android's to follow, and it goes on with the app's process gone. No
-Telecom, no foreground service. `calls_ring` is made at the first such ring and takes over what the person chose on
-`calls` (off, quieter, no sound, their own sound, no vibration); `calls` stays, for servers that push again and again.
+mode, Do Not Disturb, a normal call and the volume are Android's to follow, and it goes on and stops with the app's process
+gone (Android 7 can't stop one by itself: there it sounds once). A volume key, or a call beginning on the phone (from
+Android 12), silences it. No Telecom, no foreground service. `calls_ring` is made at the first such ring and takes over
+what the person chose on `calls` (off, quieter, no sound, their own sound, no vibration). What they chose to hide on a
+locked phone an app can't copy, so each ring reads it: hidden there, it never shows in full. `calls` stays, for servers
+that push again and again.
 In front, the app's ring screen sounds instead, and each side gives the ring to the other as the app comes and goes.
 Decline ends it on the phone at once, then runs the app's code with no screen, on the push's own server and account, until
-the server takes it or the ring's time is up. Over the lock screen go two activities alone: the ring's, and
-`LockedCallActivity`, a root with the answered call and nothing else. The app's own activity never does, so Android keeps
-the rest behind the lock. Full screen needs `USE_FULL_SCREEN_INTENT`, which Google Play wants declared: `RINGS_FULL_SCREEN`
+the server takes it or the ring's time is up; an Answer on a locked phone is tried again as long. Over the lock screen go
+two activities alone: the ring's, and `LockedCallActivity`, a root with the answered call and nothing else. The app's own
+activity never does, so Android keeps the rest behind the lock. React Native isn't told of the locked call's activity, so
+the app behind it stays in the background: it marks nothing read, opens no socket, shows no dialog there, and loses none
+of its open sheets as the call ends. Full screen needs `USE_FULL_SCREEN_INTENT`, which Google Play wants declared: `RINGS_FULL_SCREEN`
 in `app.config.ts` gives it to the preview app only. Android throws at a call style from an app that doesn't ask for it,
 so there the ring is a plain notification with the same two buttons. The release that brings this sets
 `ANDROID_RINGS_ALONE_SINCE` to its own Android version (`apps/mobile/versions.json`), in the server released with it.

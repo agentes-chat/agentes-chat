@@ -319,6 +319,8 @@ export async function joinCall(input: {
   guest?: boolean | undefined;
   /** The workspace's realtime connection: the call's media list and room events come over it. */
   realtime?: CallRealtime | null;
+  /** The microphone is allowed already: with the app itself not on screen Android never answers whether it is. */
+  micAllowed?: boolean;
 }) {
   if (current?.callId === input.callId && current.status !== "ended") return;
   if (current) {
@@ -367,7 +369,9 @@ export async function joinCall(input: {
   });
   // Left (or another call joined) while this one waited: it must not take the room or the audio session back.
   const stale = () => current?.callId !== callId || current.status === "ended";
-  const mic = await requestRecordingPermissionsAsync().catch(() => ({ granted: false }));
+  const mic = input.micAllowed
+    ? { granted: true }
+    : await requestRecordingPermissionsAsync().catch(() => ({ granted: false }));
   if (stale()) return;
   if (!mic.granted) set({ micBlocked: true, mic: false });
   callAudio(stopPlayback);

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, mock, test } from "bun:test";
 import type { CallJoin, CallView } from "../../src/features/calls/types";
-import { controls, ORG_ID, press, show, words } from "../render";
+import { moveTo } from "../chat";
+import { controls, ORG_ID, press, show, until, words } from "../render";
 
 /**
  * A call declined or answered with the phone locked (Android), where none of the app's screens run: what reaches which
@@ -30,7 +31,8 @@ mock.module("../../src/features/calls/call-service", () => ({
 }));
 mock.module("expo-audio", () => ({
   setAudioModeAsync: async () => undefined,
-  requestRecordingPermissionsAsync: async () => ({ granted: true }),
+  // Asking needs the app itself on screen: behind the lock it would never be answered.
+  requestRecordingPermissionsAsync: () => new Promise(() => undefined),
   createAudioPlayer: () => ({ volume: 1, play: () => undefined, seekTo: async () => undefined }),
 }));
 mock.module("expo-network", () => ({ addNetworkStateListener: () => ({ remove: () => undefined }) }));
@@ -58,7 +60,8 @@ mock.module("better-auth/react", () => ({
     }),
 }));
 
-const { declineRing } = await import("../../src/features/calls/decline");
+const { declineRing, readRing } = await import("../../src/features/calls/decline");
+const { answerLocked } = await import("../../src/features/calls/locked");
 const { LockedCall } = await import("../../src/features/calls/LockedCall");
 const { forgetRings, isRinging, startRing } = await import("../../src/features/calls/rings");
 const { callNow, forgetCall, leaveCall } = await import("../../src/features/calls/session");
@@ -174,6 +177,19 @@ test("a server that refuses isn't asked again, nor any once the ring's time is u
   expect(to()).toEqual([DECLINE]);
 });
 
+test("a Decline that comes once the ring's time is up asks first whether it still rings", async () => {
+  const late = push({ endsAt: new Date(Date.now() - 30_000).toISOString() });
+  answers = [() => Response.json({ rings: [], over: "missed" })];
+  await declineRing(late, wait);
+  expect(to()).toEqual([ASK]);
+
+  // The phone's clock is off: the ring goes on there.
+  asked = [];
+  answers = [() => Response.json({ rings: [], over: null })];
+  await declineRing(late, wait);
+  expect(to()).toEqual([ASK, DECLINE]);
+});
+
 test("a ring of a server this phone left, or that can't be read, asks nobody", async () => {
   await declineRing(push({ server: "https://gone.example.com" }), wait);
   await declineRing(push({ user: "u-nobody" }), wait);
@@ -185,14 +201,62 @@ const call = { id: CALL, channelId: "dm-1", kind: "dm", state: "live", participa
 const join = { kind: "sfu", iceServers: [], expiresAt: "2030-01-01T00:00:00Z" } as CallJoin;
 const settle = () => new Promise((done) => setTimeout(done, 30));
 
+const JOIN = [
+  `GET /api/app/organizations/${ORG_ID}/calls/${CALL}`,
+  `POST /api/app/organizations/${ORG_ID}/calls/${CALL}/token`,
+];
+const stays = () => false;
+
+test("an Answer that finds no network or a server failing is tried again while the ring lasts", async () => {
+  answers = [
+    offline,
+    () => Response.json(call),
+    refused(503, "internal"),
+    () => Response.json(call),
+    () => Response.json(join),
+  ];
+  await answerLocked(readRing(push()), stays, wait);
+  expect(to().slice(0, 5)).toEqual([JOIN[0], ...JOIN, ...JOIN] as string[]);
+  expect(waits).toBe(2);
+  expect(callNow()?.callId).toBe(CALL);
+});
+
+test("an Answer isn't tried again once refused or left, nor does a call left join", async () => {
+  answers = [refused(409, "call.ended")];
+  await expect(answerLocked(readRing(push()), stays, wait)).rejects.toThrow();
+  expect(to()).toEqual([JOIN[0]]);
+
+  asked = [];
+  let left = false;
+  answers = [offline];
+  await answerLocked(
+    readRing(push()),
+    () => left,
+    async () => {
+      left = true;
+    },
+  );
+  expect(to()).toEqual([JOIN[0]]);
+
+  asked = [];
+  left = false;
+  answers = [
+    () => Response.json(call),
+    () => {
+      left = true;
+      return Response.json(join);
+    },
+  ];
+  await answerLocked(readRing(push()), () => left, wait);
+  expect(to()).toEqual(JOIN);
+  expect(callNow()).toBeNull();
+});
+
 test("answered on the lock screen, that very call is joined on its server as its account, and nothing else shows", async () => {
   answers = [() => Response.json(call), () => Response.json(join)];
   await show(<LockedCall push={push()} name="Rita Alves" />);
   await settle();
-  expect(to().slice(0, 2)).toEqual([
-    `GET /api/app/organizations/${ORG_ID}/calls/${CALL}`,
-    `POST /api/app/organizations/${ORG_ID}/calls/${CALL}/token`,
-  ]);
+  expect(to().slice(0, 2)).toEqual(JOIN);
   expect(asked.every((a) => a.cookie === `session=${prefixOf(SECOND)}`)).toBe(true);
   expect(callNow()).toMatchObject({ callId: CALL, orgId: ORG_ID, me: "u:u-second", status: "connected" });
   expect(media?.realtime).toBeTruthy();
@@ -208,6 +272,15 @@ test("answered on the lock screen, that very call is joined on its server as its
   await settle();
   expect(callNow()?.status).toBe("ended");
   expect(sockets[0]?.closed).toBe(true);
+});
+
+test("its clock goes on though to the app this phone is locked, and the app away", async () => {
+  await moveTo({ app: "background" });
+  answers = [() => Response.json(call), () => Response.json(join)];
+  await show(<LockedCall push={push()} name="Rita Alves" />);
+  await settle();
+  const before = words();
+  await until(() => expect(words()).not.toBe(before));
 });
 
 test("a call over by the time it is answered says so and offers nothing: no new call is ever started", async () => {

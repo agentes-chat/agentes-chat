@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioManager
+import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -31,6 +32,12 @@ class DeclineService : HeadlessJsTaskService() {
     return HeadlessJsTaskConfig(TASK, said, RingBook.RING_MS + STARTS_MS, true)
   }
 
+  /** Killed midway it isn't started again (React Native asks for that): by then the call may be ringing anew. */
+  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    super.onStartCommand(intent, flags, startId)
+    return START_NOT_STICKY
+  }
+
   companion object {
     private const val TASK = "DeclineCall"
     private const val PUSH = "push"
@@ -39,9 +46,10 @@ class DeclineService : HeadlessJsTaskService() {
     private const val STARTS_MS = 15_000L
 
     internal fun start(context: Context, push: String) {
-      HeadlessJsTaskService.acquireWakeLockNow(context)
       try {
         context.startService(Intent(context, DeclineService::class.java).putExtra(PUSH, push))
+        // Only once it starts: the service alone lets go of it.
+        HeadlessJsTaskService.acquireWakeLockNow(context)
       } catch (e: IllegalStateException) {
         // Android refuses it: the ring is gone here, and the caller hears no answer.
       }
@@ -50,10 +58,10 @@ class DeclineService : HeadlessJsTaskService() {
 }
 
 /**
- * While the phone rings: keeps the app's process awake enough to hear a volume key, which silences a ring as it does a
- * phone call's (Android itself does so only for calls of its own phone system: elsewhere the key lowers the volume of
- * what sounds), and takes down on Android 7 what is past its time. Android lets the urgent push start it. Without it
- * the ring still sounds and stops.
+ * While the phone rings: keeps the app's process there to silence the ring at a volume key, as a phone call's (Android
+ * itself does so only for calls of its own phone system: elsewhere the key lowers the volume of what sounds), and as a
+ * call begins on this phone, the phone's own or one of ours (Android looks only as the ring is posted; it tells of a
+ * call from Android 12). Android lets the urgent push start it. Without it the ring still sounds and stops.
  */
 class RingService : Service() {
   private val handler = Handler(Looper.getMainLooper())
@@ -63,16 +71,21 @@ class RingService : Service() {
     }
   }
 
+  private val audio by lazy { getSystemService(AudioManager::class.java) }
+  private val mode by lazy {
+    AudioManager.OnModeChangedListener { if (it in IN_CALL) CallRings.silence(this) }
+  }
+
   override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onCreate() {
     super.onCreate()
     ContextCompat.registerReceiver(this, volume, IntentFilter(VOLUME_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) audio.addOnModeChangedListener(mainExecutor, mode)
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     handler.removeCallbacksAndMessages(null)
-    CallRings.expire(this)
     val left = CallRings.left(this)
     if (left > 0) handler.postDelayed({ onStartCommand(null, 0, startId) }, left) else stopSelf()
     return START_NOT_STICKY
@@ -81,6 +94,7 @@ class RingService : Service() {
   override fun onDestroy() {
     handler.removeCallbacksAndMessages(null)
     unregisterReceiver(volume)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) audio.removeOnModeChangedListener(mode)
     super.onDestroy()
   }
 
@@ -88,6 +102,7 @@ class RingService : Service() {
     /** `AudioManager.VOLUME_CHANGED_ACTION` and its extra: sent to every app, though not in the SDK. */
     private const val VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION"
     private const val STREAM = "android.media.EXTRA_VOLUME_STREAM_TYPE"
+    private val IN_CALL = setOf(AudioManager.MODE_IN_CALL, AudioManager.MODE_IN_COMMUNICATION)
     private val RINGERS = setOf(AudioManager.STREAM_RING, AudioManager.STREAM_NOTIFICATION)
 
     internal fun start(context: Context) {

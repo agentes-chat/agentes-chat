@@ -35,9 +35,6 @@ final class RingBookCheck {
         case "callStyle":
           said.add("" + RingBook.callStyle(Integer.parseInt(s[1]), s[2].equals("asked")));
           break;
-        case "held":
-          said.add("" + RingBook.fullScreenHeld(Integer.parseInt(s[1]), s[2].equals("asked"), s[3].equals("allowed")));
-          break;
         default:
           throw new IllegalArgumentException(step);
       }

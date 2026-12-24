@@ -118,16 +118,10 @@ rings("between the app and the system a ring goes on in one place, and in none o
   expect(story(ring("r1", "front"), `goOn ${at(45_000)}`)).toEqual(["APP", "[]"]);
 });
 
-rings("Android's call style only where it doesn't throw; the settings row only where they withhold full screen", () => {
+rings("Android's call style only where it doesn't throw", () => {
   expect(story("callStyle 36 asked", "callStyle 31 asked", "callStyle 36 not", "callStyle 30 asked")).toEqual([
     "true",
     "true",
-    "false",
-    "false",
-  ]);
-  expect(story("held 34 asked not", "held 34 asked allowed", "held 33 asked not", "held 36 not not")).toEqual([
-    "true",
-    "false",
     "false",
     "false",
   ]);

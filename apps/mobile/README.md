@@ -57,6 +57,9 @@ Firebase's push. Open it in the phone's browser, or `adb shell am start -a andro
 - `agentesring://over?after=3`: that ring was answered elsewhere.
 - `agentesring://miss?after=3`: that ring was missed.
 
+**Android build** with `screens` (an emulator run's number) and `rings` in `tours` walks them on the emulator, the phone
+in use and locked, and keeps a picture of each moment (`.github/scripts/android-rings.sh`).
+
 ## iOS on GitHub Actions
 
 Run **iOS build** (Actions → Run workflow): production only, sent to TestFlight (or, with "Send to TestFlight" off,

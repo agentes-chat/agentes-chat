@@ -43,7 +43,8 @@ import expo.modules.notifications.notifications.model.Notification as ExpoNotifi
  * A call that rings this phone with the app away (ADR 0298, "An Android phone rings by itself"): `RingBook` decides,
  * this does it. The ring is one notification that Android itself keeps sounding (`FLAG_INSISTENT`, on a channel whose
  * sound is the phone's ringtone), so silent mode, Do Not Disturb, a normal phone call and the volume are Android's to
- * follow, and it is Android that stops it at its time (`setTimeoutAfter`), also with the app's process gone.
+ * follow, and it is Android that stops it at its time (`setTimeoutAfter`), also with the app's process gone. Android 7
+ * can't stop it by itself, so there it sounds once.
  *
  * A ring is handed around as its push's data (strings alone): it crosses to a `PendingIntent` and back whole, where
  * some versions of Android lose any class of the app's own.
@@ -56,12 +57,14 @@ internal object CallRings {
   private const val ANSWER = "answer"
   /** Android says the process has left the screen this long after its last activity did, and a bit more. */
   private const val COVER_MS = 1_000L
+  /** From Android 16 an update of a ring that says it already alerted stops its vibration as well as its sound. */
+  private const val UPDATE_STOPS_BOTH = 36
   private const val KEPT_IN = "chat.agentes.call_rings"
   private const val KEPT_AS = "rings"
   private val ID = Regex("^[A-Za-z0-9_-]{1,64}$")
   private val VIBRATION = longArrayOf(0, 1000, 1000)
 
-  private class Posted(val built: Notification, val data: Map<String, String>, val from: Sender, val style: Boolean)
+  private class Posted(val built: Notification, val data: Map<String, String>, val from: Sender, var silenced: Boolean = false)
 
   private var book: RingBook? = null
   private var watching = false
@@ -111,7 +114,7 @@ internal object CallRings {
         push(kind, id, body.optString("endsAt"), body.id("line"), body.id("ringId"), inFront(), now())
       }.also { if (id != null && (it == RingBook.Act.APP || it == RingBook.Act.RING)) heard[id] = data }
     }
-    if (act == RingBook.Act.APP) watch(context)
+    if (act == RingBook.Act.APP || act == RingBook.Act.RING) watch(context)
     return act
   }
 
@@ -160,18 +163,32 @@ internal object CallRings {
     synchronized(this) {
       if (!bookOf(context).isUp(id, now())) return
       heard[id] = data
-      posted[id] = Posted(built, data, from, RingBook.callStyle(Build.VERSION.SDK_INT, asksFullScreen(context)))
-      show(context, id, silent = false)
+      posted[id] = Posted(built, data, from)
+      show(context, id)
       keep(context) { shown(id, true) }
     }
     RingService.start(context)
   }
 
-  /** Stops the sound and the vibration of what rings, which stays up to answer: a volume key. */
+  /** Stops the sound and the vibration of what rings, which stays up to answer: a volume key, or a call begins. */
   @Synchronized
   fun silence(context: Context) {
-    for (id in bookOf(context).showing(now())) show(context, id, silent = true)
+    for ((id, it) in posted) {
+      if (it.silenced || !isUp(context, id)) continue
+      it.silenced = true
+      // Before Android 16 an update stops the sound alone, never the vibration: only its going does both.
+      if (Build.VERSION.SDK_INT < UPDATE_STOPS_BOTH) notices(context).cancel(id, 0)
+      show(context, id)
+    }
   }
+
+  /** Its notification is there still: one the person swiped away never comes back. */
+  private fun isUp(context: Context, id: String) = notices(context).activeNotifications.any { it.tag == id }
+
+  /** Another call that rings here, for the full-screen ring to show once its own ended. */
+  @Synchronized
+  fun next(context: Context): Map<String, String>? =
+    bookOf(context).showing(now()).firstNotNullOfOrNull { id -> posted[id]?.takeIf { isUp(context, id) }?.data }
 
   /** The app's own ring screen sounds from here on: the notification goes, the ring doesn't. */
   @Synchronized
@@ -189,6 +206,8 @@ internal object CallRings {
       heard.remove(id)
       // Never one that was over already: its missed call may be up in its place.
       if (posted.remove(id) != null || was) notices(context).cancel(id, 0)
+      // Android kept any other ring mute while this one sounded, and decides again only as it is posted.
+      if (was) for ((other, it) in posted) if (!it.silenced && isUp(context, other)) show(context, other)
       was
     }
     for (hear in ended) hear(id)
@@ -203,62 +222,63 @@ internal object CallRings {
   @Synchronized
   fun left(context: Context, id: String): Long = bookOf(context).left(id, now())
 
-  /** Android 7 has no `setTimeoutAfter`: what is past its time goes from here. */
-  @Synchronized
-  fun expire(context: Context) {
-    for (id in posted.keys.toList()) if (!bookOf(context).isUp(id, now())) {
-      posted.remove(id)
-      notices(context).cancel(id, 0)
-    }
-  }
-
-  private fun show(context: Context, id: String, silent: Boolean) {
+  private fun show(context: Context, id: String) {
     val it = posted[id] ?: return
     val left = bookOf(context).left(id, now())
     if (left <= 0) return
     try {
-      notices(context).notify(id, 0, dress(context, id, it, it.style, left, silent))
+      notices(context).notify(id, 0, dress(context, id, it, left, plain = false))
     } catch (e: IllegalArgumentException) {
       // This phone's Android wants more for a call's own style than its source says: the plain one always goes.
-      notices(context).notify(id, 0, dress(context, id, it, false, left, silent))
+      notices(context).notify(id, 0, dress(context, id, it, left, plain = true))
     }
   }
 
-  private fun dress(
-    context: Context,
-    id: String,
-    it: Posted,
-    style: Boolean,
-    left: Long,
-    silent: Boolean,
-  ): Notification {
+  /**
+   * What the person chose for calls on a locked phone, on this channel or the one before it: hidden words, or nothing.
+   * An app can't carry it from one channel to another, so each notification says it. Null: they left it alone.
+   */
+  private fun hiddenWhenLocked(context: Context): Int? {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return null
+    return listOf(CHANNEL, OLD_CHANNEL)
+      .mapNotNull { notices(context).getNotificationChannel(it)?.lockscreenVisibility }
+      .filter { it == Notification.VISIBILITY_PRIVATE || it == Notification.VISIBILITY_SECRET }
+      .minOrNull()
+  }
+
+  private fun dress(context: Context, id: String, it: Posted, left: Long, plain: Boolean): Notification {
+    val hidden = hiddenWhenLocked(context)
+    // Posted anew only to be quiet (`silence`): it comes up over nothing again.
+    val anew = it.silenced && Build.VERSION.SDK_INT < UPDATE_STOPS_BOTH
+    // From Android 10 it needs the permission, and without it a call's own style is refused.
+    val full = hidden == null && !anew && (Build.VERSION.SDK_INT < 29 || asksFullScreen(context))
+    val rings = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
     val face = Faces.kept(context, it.from)
     val decline = declineIntent(context, id, it.data)
     val answer = RingActivity.pending(context, id, it.data, RingActivity.ANSWER)
     val builder = Notification.Builder.recoverBuilder(context, it.built)
       .setCategory(Notification.CATEGORY_CALL)
-      .setVisibility(Notification.VISIBILITY_PUBLIC)
+      .setVisibility(hidden ?: Notification.VISIBILITY_PUBLIC)
       .setContentTitle(it.from.name)
       .setContentText(null)
-      .setOngoing(true)
+      .setOngoing(rings)
       // A tap opens the app, whose ring screen puts this away once it sounds (`here`).
       .setAutoCancel(false)
-      // On an update with this and FLAG_INSISTENT, Android stops the sound it was playing.
-      .setOnlyAlertOnce(silent)
-      // Not in a group: expo-notifications puts one it finds quiet in a silent one.
-      .setGroup(null)
-    // From Android 10 it is dropped without the permission, and Android logs it.
-    if (Build.VERSION.SDK_INT < 29 || asksFullScreen(context)) {
-      builder.setFullScreenIntent(RingActivity.pending(context, id, it.data, RingActivity.SHOW), true)
-    }
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      builder.setChannelId(CHANNEL).setTimeoutAfter(left).setGroupAlertBehavior(Notification.GROUP_ALERT_ALL)
+      // On an update with this and FLAG_INSISTENT, Android stops what it was playing.
+      .setOnlyAlertOnce(it.silenced)
+      // Posted anew, only a group that leaves the sound to a summary it doesn't have keeps it quiet. Otherwise none:
+      // expo-notifications puts one it finds quiet in a silent one.
+      .setGroup(if (anew) CHANNEL else null)
+    if (full) builder.setFullScreenIntent(RingActivity.pending(context, id, it.data, RingActivity.SHOW), true)
+    if (rings) {
+      builder.setChannelId(CHANNEL).setTimeoutAfter(left)
+        .setGroupAlertBehavior(if (anew) Notification.GROUP_ALERT_SUMMARY else Notification.GROUP_ALERT_ALL)
     } else {
       @Suppress("DEPRECATION")
       builder.setSound(Settings.System.DEFAULT_RINGTONE_URI, RINGTONE).setVibrate(VIBRATION)
         .setPriority(Notification.PRIORITY_MAX)
     }
-    if (style && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !plain && RingBook.callStyle(Build.VERSION.SDK_INT, full)) {
       val person = Person.Builder().setKey(it.from.key).setName(it.from.name).setIcon(Icon.createWithBitmap(face)).build()
       builder.setStyle(Notification.CallStyle.forIncomingCall(person, decline, answer))
     } else {
@@ -268,7 +288,7 @@ internal object CallRings {
         action(context.getString(androidx.core.R.string.call_notification_answer_action), answer),
       )
     }
-    return builder.build().apply { flags = flags or Notification.FLAG_INSISTENT }
+    return builder.build().apply { if (rings) flags = flags or Notification.FLAG_INSISTENT }
   }
 
   private fun action(title: String, intent: PendingIntent) = Notification.Action.Builder(null as Icon?, title, intent).build()
@@ -289,7 +309,6 @@ internal object CallRings {
     channel.setSound(if (chose) before?.sound else Settings.System.DEFAULT_RINGTONE_URI, RINGTONE)
     channel.enableVibration(before?.shouldVibrate() ?: true)
     if (channel.shouldVibrate()) channel.vibrationPattern = VIBRATION
-    channel.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
     manager.createNotificationChannel(channel)
   }
 
@@ -340,6 +359,7 @@ internal object CallRings {
     val mic = ContextCompat.checkSelfPermission(activity, Manifest.permission.RECORD_AUDIO)
     if (!locked || mic != PackageManager.PERMISSION_GRANTED) return openUnlocked(activity, data)
     LockedCallActivity.open(activity, data)
+    silence(activity)
     // Its screen in the app, if one is up behind the lock, closes: the call is answered here.
     tell(bodyOf(data), id)
     end(activity, id)
@@ -349,6 +369,8 @@ internal object CallRings {
   /** Opens the app on this ring's call, answered, once the phone is unlocked; `activity` goes with it. */
   fun openUnlocked(activity: Activity, data: Map<String, String>) {
     val open = {
+      // Any other call that rings goes on without a sound: this phone is about to be in one.
+      silence(activity)
       idOf(data)?.let { end(activity, it) }
       openApp(activity, data)
       activity.finish()
@@ -389,10 +411,9 @@ internal object CallRings {
         ?.contains(Manifest.permission.USE_FULL_SCREEN_INTENT) == true
     }.getOrDefault(false)
 
-  fun fullScreenHeld(context: Context): Boolean {
-    val allowed = Build.VERSION.SDK_INT < 34 || notices(context).canUseFullScreenIntent()
-    return RingBook.fullScreenHeld(Build.VERSION.SDK_INT, asksFullScreen(context), allowed)
-  }
+  /** This build asks for it and the phone withholds it, which only its settings change (from Android 14). */
+  fun fullScreenHeld(context: Context): Boolean =
+    Build.VERSION.SDK_INT >= 34 && asksFullScreen(context) && !notices(context).canUseFullScreenIntent()
 
   // ── Small things ──────────────────────────────────────────────────────────
 

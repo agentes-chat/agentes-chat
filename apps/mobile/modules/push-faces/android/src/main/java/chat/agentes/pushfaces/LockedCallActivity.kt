@@ -6,8 +6,21 @@ import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.OnBackPressedCallback
-import com.facebook.react.ReactActivity
-import com.facebook.react.ReactActivityDelegate
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
+import com.facebook.react.ReactApplication
+import com.facebook.react.ReactHost
+import com.facebook.react.ReactInstanceEventListener
+import com.facebook.react.bridge.Arguments
+import com.facebook.react.bridge.LifecycleEventListener
+import com.facebook.react.bridge.ReactContext
+import com.facebook.react.common.LifecycleState
+import com.facebook.react.interfaces.fabric.ReactSurface
+import com.facebook.react.jstasks.HeadlessJsTaskConfig
+import com.facebook.react.jstasks.HeadlessJsTaskContext
+import com.facebook.react.uimanager.UIManagerHelper
+import com.facebook.react.uimanager.common.UIManagerType
 import java.lang.ref.WeakReference
 
 /**
@@ -15,35 +28,28 @@ import java.lang.ref.WeakReference
  * screen, drawn by the app's code as a root of its own (`LockedCall`, src/features/calls/LockedCall.tsx). Only this
  * activity and the ring's go over the lock screen: the app's own, with every other screen, never does, so Android
  * itself keeps it behind the lock. Left by Back or Home, the call goes on in its ongoing notification.
+ *
+ * React Native is never told of it, as `ReactActivity` would: the app behind the lock stays in the background, where it
+ * reads nothing, keeps no socket and draws none of its dialogs on this one, and it isn't closed as this one goes. What
+ * React Native then stops, drawing and timers, this keeps going for itself (`goOn`).
  */
-class LockedCallActivity : ReactActivity() {
-  /** Android brought it back after closing the app: the call was left with it. */
-  private var restored = false
-
-  override fun getMainComponentName(): String = ROOT
-
-  override fun createReactActivityDelegate(): ReactActivityDelegate = object : ReactActivityDelegate(this, ROOT) {
-    override fun getLaunchOptions(): Bundle {
-      if (restored) return Bundle()
-      val data = CallRings.dataOf(this@LockedCallActivity.intent.extras)
-      val from = CallRings.callerOf(data)
-      return Bundle().apply {
-        putString("push", data["body"])
-        putString("name", from.name)
-        putString("face", from.id)
-        putString("photo", from.photo)
-      }
-    }
+class LockedCallActivity : AppCompatActivity() {
+  private val host: ReactHost? get() = (application as ReactApplication).reactHost
+  private var surface: ReactSurface? = null
+  private var task: Int? = null
+  private val started = object : ReactInstanceEventListener {
+    override fun onReactContextInitialized(context: ReactContext) = goOn(context)
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
-    restored = savedInstanceState != null
     super.onCreate(null)
-    if (restored) return finishAndRemoveTask()
+    val host = host
+    // Android brought it back after closing the app: the call was left with it.
+    if (savedInstanceState != null || host == null) return finishAndRemoveTask()
     @Suppress("DEPRECATION")
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
+    enableEdgeToEdge()
     current = WeakReference(this)
-    // Never the app's own Back, which would move screens nobody sees.
     onBackPressedDispatcher.addCallback(
       this,
       object : OnBackPressedCallback(true) {
@@ -52,17 +58,56 @@ class LockedCallActivity : ReactActivity() {
         }
       },
     )
+    host.addReactInstanceEventListener(started)
+    surface = host.createSurface(this, ROOT, whoCalls()).also {
+      setContentView(it.view)
+      it.start()
+    }
+  }
+
+  private fun whoCalls(): Bundle {
+    val data = CallRings.dataOf(intent.extras)
+    val from = CallRings.callerOf(data)
+    return Bundle().apply {
+      putString("push", data["body"])
+      putString("name", from.name)
+      putString("face", from.id)
+      putString("photo", from.photo)
+    }
   }
 
   override fun onResume() {
     super.onResume()
     CallRings.cover(this, true)
+    host?.currentReactContext?.let(::goOn)
   }
 
   override fun onPause() {
     CallRings.cover(this, false)
+    host?.currentReactContext?.let { if (it.lifecycleState != LifecycleState.RESUMED) drawingOf(it)?.onHostPause() }
     super.onPause()
   }
+
+  override fun onDestroy() {
+    host?.removeReactInstanceEventListener(started)
+    surface?.stop()
+    host?.currentReactContext?.let { context -> task?.let { HeadlessJsTaskContext.getInstance(context).finishTask(it) } }
+    super.onDestroy()
+  }
+
+  /** Timers run while a task of the app's code does (`LockedCall` in lock-screen.ts), and what is drawn while in view. */
+  private fun goOn(context: ReactContext) {
+    if (surface == null) return
+    if (task == null) {
+      task = HeadlessJsTaskContext.getInstance(context)
+        .startTask(HeadlessJsTaskConfig(ROOT, Arguments.createMap(), 0, true))
+    }
+    if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) drawingOf(context)?.onHostResume()
+  }
+
+  /** What puts the app's views on screen, frame by frame. */
+  private fun drawingOf(context: ReactContext) =
+    UIManagerHelper.getUIManager(context, UIManagerType.FABRIC) as? LifecycleEventListener
 
   companion object {
     private const val ROOT = "LockedCall"
