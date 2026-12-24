@@ -746,7 +746,8 @@ export class Tabs {
     const wanted = kept?.held ? { command: kept.held.command, on: undefined } : stepCommand(one, current);
     if (!wanted) throw new Refusal("You have no tab here. Open one, or ask the person to share theirs.");
     const { command, on } = wanted;
-    const about = "url" in command ? new URL(command.url).host : command.action === "wait" ? command.text : on;
+    const says = command.action === "wait" || command.action === "say" ? command.text : on;
+    const about = "url" in command ? new URL(command.url).host : says;
     const ended = step?.(command.action, "tab" in command ? command.tab : undefined, about);
     try {
       let grant = kept ?? ("tab" in command ? await this.loaded(command.tab, active) : undefined);
