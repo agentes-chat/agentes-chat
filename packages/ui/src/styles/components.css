@@ -14549,6 +14549,17 @@ html:not([data-pointer]) .ac-filter__option:focus-visible {
   .ac-btn--sm.ac-btn--icon::after {
     inset: calc((var(--control-h-sm) - var(--touch-target)) / 2) calc(-1 * var(--space-1));
   }
+  /* A page header's title row and the line under it stand closer than two targets: a small button's on each moves away
+     from the other's. */
+  .ac-pagehead__row:has(+ .ac-pagehead__metaline) > .ac-pagehead__actions > .ac-btn--sm::after {
+    translate: 0 calc((var(--control-h-sm) - var(--touch-target)) / 2);
+  }
+  .ac-pagehead__row:has(> .ac-pagehead__actions)
+    + .ac-pagehead__metaline
+    > .ac-pagehead__metaacts
+    > .ac-btn--sm::after {
+    translate: 0 calc((var(--touch-target) - var(--control-h-sm)) / 2);
+  }
   /* A small select's trigger the same way, up and down only. */
   :where(.ac-select--sm .ac-select__trigger, .ac-date__trigger--sm) {
     position: relative;

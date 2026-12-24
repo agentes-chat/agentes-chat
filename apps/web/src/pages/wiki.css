@@ -1733,7 +1733,6 @@ html:not([data-pointer]) .wiki-graph__node:focus-visible {
 /* ── Map views (brain, town, lines, shelves): a canvas on the night, dark in both themes ─────────────────────── */
 .wiki-scene {
   position: relative;
-  height: calc(100vh - 220px);
   min-height: 420px;
   border-radius: var(--radius-xl);
   background: var(--side);
@@ -1741,13 +1740,21 @@ html:not([data-pointer]) .wiki-graph__node:focus-visible {
   overflow: hidden;
   color: var(--ink);
 }
-/* Beside the pages it takes the page down to its foot, which keeps the room its sides have. */
+/* Beside the pages it takes all the page's head leaves, down to the foot, which keeps the room its sides have. */
 @media (min-width: 761px) {
   .wiki__center:has(.wiki-scene) {
+    display: flex;
+    flex-direction: column;
     padding-bottom: var(--page-x);
   }
+  .wiki__center:has(.wiki-scene) > .wiki__navbtn {
+    align-self: flex-start;
+  }
+  .wiki-graph:has(> .wiki-scene) {
+    flex: 1 0 auto;
+  }
   .wiki-scene {
-    height: calc(100vh - var(--shell-top, 0px) - 116px);
+    flex: 1 0 auto;
   }
 }
 .wiki-scene__canvas {
