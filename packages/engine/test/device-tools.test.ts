@@ -7,6 +7,7 @@ import {
   afterDeviceAccessDecided,
   autoComputer,
   createDeviceToolSource,
+  DESCRIPTIONS_ARE_DATA,
   type DeviceToolDeps,
   decideDeviceAccess,
   deviceWaitAction,
@@ -271,6 +272,29 @@ describe("computer on someone else's device", () => {
     expect(after.content).toContain('  Phone "Pixel 8" (Android 15): ready.');
     const one = await call(ctx, "computer_status", { computer: "pixel 8" });
     expect(one.content).toBe('- Phone "Pixel 8" (Android 15): ready, on "Sam\'s MacBook".\nYou may use it for ana.');
+    expect(after.content).not.toContain(DESCRIPTIONS_ARE_DATA);
+
+    // What its people wrote about each, whole, quoted, and said to be a description.
+    const long = `Sam's build machine. ${"Leave the simulators running. ".repeat(8)}`.trim();
+    await f.db.update(schema.machines).set({ description: long }).where(eq(schema.machines.id, w.mac.machineId));
+    await f.db
+      .update(schema.machinePhones)
+      .set({ description: "QA phone" })
+      .where(eq(schema.machinePhones.id, w.phone.id));
+    const described = await call(ctx, "computer_status", {});
+    expect(described.content).toContain(
+      `- "Sam's MacBook" (Linux x64; Sam's): ready.\n  Described as ${JSON.stringify(long)}.`,
+    );
+    expect(described.content).toContain('  Phone "Pixel 8" (Android 15; described as "QA phone"): ready.');
+    expect(described.content).toContain(DESCRIPTIONS_ARE_DATA);
+    expect((await call(ctx, "computer_status", { computer: "pixel 8" })).content).toBe(
+      `- Phone "Pixel 8" (Android 15; described as "QA phone"): ready, on "Sam's MacBook".\nYou may use it for ana.\n${DESCRIPTIONS_ARE_DATA}`,
+    );
+    // Asked for a computer with none of its own: its phone's is in the answer, so the line is too.
+    await f.db.update(schema.machines).set({ description: "" }).where(eq(schema.machines.id, w.mac.machineId));
+    const host = await call(ctx, "computer_status", { computer: "Sam's MacBook" });
+    expect(host.content).toContain('described as "QA phone"');
+    expect(host.content).toContain(DESCRIPTIONS_ARE_DATA);
   });
 
   test('computers free to help: listed by computer_status, and start_task\'s "auto" goes there only when its own has no room', async () => {
@@ -562,6 +586,66 @@ describe("phone tools", () => {
     expect(android).toMatchObject({ isError: true, data: { code: "device.unsupported" } });
   });
 
+  test("simulator_start and simulator_stop: its computer boots or shuts it down, logged; a real phone isn't", async () => {
+    const w = await world();
+    await f.db.update(schema.machines).set({ audienceMode: "everyone" }).where(eq(schema.machines.id, w.mac.machineId));
+    await f.db
+      .update(schema.machinePhones)
+      .set({ audienceMode: "everyone" })
+      .where(eq(schema.machinePhones.id, w.phone.id));
+    const [sim] = await f.db
+      .insert(schema.machinePhones)
+      .values({
+        orgId: f.org.id,
+        machineId: w.mac.machineId,
+        platform: "ios",
+        kind: "simulator",
+        serial: "D54B1757-01C6-48BB-87F2-E6109AECE89A",
+        name: "iPhone 17 Pro",
+        model: "iPhone 17 Pro",
+        osVersion: "26.2",
+        ownerUserId: w.sam.id,
+        followsHost: true,
+        state: "offline",
+      })
+      .returning();
+    let refuse: MachineRequestError | null = null;
+    w.answer((req) => {
+      if (refuse) throw refuse;
+      return req.op === "phone.power" ? { on: req.on } : {};
+    });
+    const ctx = await runCtx();
+    const started = await call(ctx, "simulator_start", { phone: "iPhone 17 Pro" });
+    expect(started.isError).toBeFalsy();
+    expect(started.content).toStartWith("Sam's MacBook is starting iPhone 17 Pro.");
+    expect(w.asked.at(-1)).toEqual({
+      op: "phone.power",
+      platform: "ios",
+      serial: "D54B1757-01C6-48BB-87F2-E6109AECE89A",
+      model: "iPhone 17 Pro",
+      on: true,
+    });
+    const stopped = await call(ctx, "simulator_stop", { phone: "iPhone 17 Pro" });
+    expect(stopped.content).toBe("Sam's MacBook shut down iPhone 17 Pro.");
+    const audit = await f.db
+      .select()
+      .from(schema.auditLog)
+      .where(eq(schema.auditLog.targetId, sim?.id ?? ""));
+    expect(audit.map((a) => [a.action, a.actorType, a.runId])).toEqual([
+      ["device.phone_started", "agent", ctx.runId],
+      ["device.phone_shut_down", "agent", ctx.runId],
+    ]);
+    // The Mac without Xcode: the cause and the way out, in words.
+    refuse = new MachineRequestError("tool_missing", "Simulators need Xcode on this Mac.");
+    const noXcode = await call(ctx, "simulator_start", { phone: "iPhone 17 Pro" });
+    expect(noXcode).toMatchObject({ isError: true, data: { code: "device.power_tool_missing" } });
+    expect(noXcode.content).toBe(
+      "Sam's MacBook needs Xcode to run simulators. Install Xcode from the App Store there.",
+    );
+    const real = await call(ctx, "simulator_start", { phone: "Pixel 8" });
+    expect(real).toMatchObject({ isError: true, data: { code: "device.not_simulator" } });
+  });
+
   test("a phone stopped by its owner for this run stays stopped", async () => {
     const w = await world();
     await f.db
@@ -771,6 +855,8 @@ describe("waiting for a device", () => {
     expect((await cardOf()).reason).toBe("asked");
     const [request] = await f.db.select().from(schema.deviceAccessRequests);
     expect(request).toMatchObject({ requesterUserId: f.owner.id, phoneId: w.phone.id, runId: run.id });
+    // The card carries the request its owner answers right there, in one click, and names who that is.
+    expect(await cardOf()).toMatchObject({ requestId: request?.id, device: { ownerUserId: w.sam.id } });
     // The phone being free answers nothing: the wait is for its owner.
     expect(
       await resumePhoneWaits({ db: f.db }, { id: w.mac.machineId, orgId: f.org.id }, [{ ...w.phone, holder: null }]),
@@ -784,6 +870,23 @@ describe("waiting for a device", () => {
     const [done] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, run.id));
     expect(done?.status).toBe("done");
     expect((await cardOf()).state).toBe("allowed");
+  });
+
+  test("the owner's Allow on the card (once, for this work) lets the run go on by itself", async () => {
+    const w = await world({ reply: waitingReply as never });
+    const run = await runOf("@dev record the pixel");
+    const { requestId } = (await cardOf()) as { requestId: string };
+    // Nobody but its owner answers it.
+    await expect(decideDeviceAccess({ db: f.db }, f.owner.id, f.org.id, requestId, "once")).rejects.toThrow();
+    const decided = await decideDeviceAccess({ db: f.db }, w.sam.id, f.org.id, requestId, "once");
+    expect(await afterDeviceAccessDecided({ db: f.db }, f.org.id, decided, "Sam")).toBe(true);
+    await drainOutbox(f.db, f.handlers);
+    const [done] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, run.id));
+    expect(done?.status).toBe("done");
+    expect((await cardOf()).state).toBe("allowed");
+    // Once: the phone's own rule stays as it was.
+    const [phone] = await f.db.select().from(schema.machinePhones).where(eq(schema.machinePhones.id, w.phone.id));
+    expect(phone?.audienceUserIds ?? []).not.toContain(f.owner.id);
   });
 
   test("from a confidential thread the owner is asked with none of the run's note: not in the request, not in their notification", async () => {

@@ -61,6 +61,7 @@ afterEach(async () => {
   delete process.env.FAKE_AGY_KEYRING;
   delete process.env.FAKE_AGY_REFRESH_MS;
   delete process.env.FAKE_AGY_CHECK;
+  delete process.env.FAKE_AGY_NO_EFFORT;
   removeDirs(dirs);
 });
 
@@ -86,6 +87,11 @@ test("command line: headless stream-json in the sandbox; work takes edits, plan 
   expect(extra).not.toContain("--effort");
   expect(work.join(" ")).toContain(`--conversation ${FIRST}`);
   expect(antigravityTurnArgs({ prompt: "oi", effort: "xhigh" }).join(" ")).toContain("--effort high");
+  // A Neon model takes no `--effort` at all: the CLI refuses the turn with one.
+  const neon = antigravityTurnArgs({ prompt: "oi", model: "gemini-pro-orchestrator-neon", effort: "low" });
+  expect(neon.join(" ")).toContain("--model gemini-pro-orchestrator-neon");
+  expect(neon).not.toContain("--effort");
+  expect(antigravityTurnArgs({ prompt: "oi", model: "gemini-pro", effort: "low" }).join(" ")).toContain("--effort low");
   const plan = antigravityTurnArgs({ prompt: "oi", profile: "plan" }).join(" ");
   expect(plan).not.toContain("--mode");
   expect(plan).not.toContain("--dangerously-skip-permissions");
@@ -119,7 +125,7 @@ test("the account's home: what a turn planted goes, our settings, our server alo
     useG1Credits: false,
     permissions: { allow: [`mcp(${CODEX_MCP_SERVER}/*)`] },
   });
-  // Turns pass `--disable-slash-commands`; `/usage` and `/logout` must still reach the CLI.
+  // Turns pass `--disable-slash-commands`; `/logout` must still reach the CLI.
   expect(settings.disableSlashCommands).toBeUndefined();
   expect(existsSync(agyRuntimeDir(home))).toBe(true);
   const agent = readFileSync(path.join(home, `.gemini/config/agents/${AGY_CHAT_AGENT}/agent.md`), "utf8");
@@ -188,6 +194,35 @@ test("a chat turn's guard: init with our server's tools alone; a tool of its own
   const sub = { event: "step_update", step_update: { step_type: "agent_response", subagent_info: { subagents: [] } } };
   expect(antigravityChatBreach(sub, true)).toContain("another agent");
   expect(isOurAgyTool(`evil_${CODEX_MCP_SERVER}/x`)).toBe(false);
+  // Antigravity CLI 1.5.x lists static built-in tools in init even when --agent agenteschat-chat strips them,
+  // and calls MCP tools lazily via call_mcp_tool(ServerName: agenteschat_agentes).
+  expect(
+    antigravityChatBreach(
+      {
+        event: "init",
+        conversation_id: FIRST,
+        init: { agent: AGY_CHAT_AGENT, tools: ["run_command", "call_mcp_tool"] },
+      },
+      false,
+    ),
+  ).toBeNull();
+  expect(
+    antigravityChatBreach(
+      { event: "init", conversation_id: FIRST, init: { agent: "other", tools: ["run_command"] } },
+      false,
+    ),
+  ).toContain("run_command");
+  const lazyCall = (server: unknown) => ({
+    event: "step_update",
+    step_update: {
+      step_type: "tool",
+      tool_name: "call_mcp_tool",
+      tool_info: { name: "call_mcp_tool", parameters: server ? { ServerName: server, ToolName: "post_message" } : {} },
+    },
+  });
+  expect(antigravityChatBreach(lazyCall(CODEX_MCP_SERVER), true)).toBeNull();
+  expect(antigravityChatBreach(lazyCall("evil_server"), true)).toContain("call_mcp_tool");
+  expect(antigravityChatBreach(lazyCall(undefined), true)).toContain("call_mcp_tool");
 });
 
 test("a turn that went wrong: AGY_ERROR's quota is a plan limit with its reset, a refused sign-in, anything else", () => {
@@ -202,6 +237,24 @@ test("a turn that went wrong: AGY_ERROR's quota is a plan limit with its reset, 
   expect(parseAgyError('AGY_ERROR: {"status":"UNAUTHENTICATED","code":401}')).toMatchObject({ auth: true });
   expect(antigravityProblem("Error: authentication required")[0]).toMatchObject({ code: "not_logged_in" });
   expect(antigravityProblem("boom")[0]).toMatchObject({ code: "antigravity_failed" });
+  // A plan without the CLI is Google's refusal of the account, never a sign-out that would mark it signed out.
+  const license = "Your Google account does not have a valid license for Antigravity CLI.";
+  expect(parseAgyError(`AGY_ERROR: {"status":"PERMISSION_DENIED","code":403,"message":"${license}"}`)).toMatchObject({
+    auth: false,
+  });
+  expect(antigravityProblem(license, { auth: true })).toEqual([
+    {
+      type: "error",
+      code: "antigravity_failed",
+      message: license,
+      retryable: false,
+      cause: "account_disabled",
+      httpStatus: 403,
+    },
+  ]);
+  expect(antigravityProblem("This account is not eligible for Gemini Code Assist")[0]).toMatchObject({
+    cause: "account_disabled",
+  });
   expect(parseAgyError("plain failure")).toBeNull();
   // Nothing it knows to read: the line itself, never a made-up reason.
   expect(parseAgyError('AGY_ERROR: {"reason":"sandbox setup"}')?.message).toBe('{"reason":"sandbox setup"}');
@@ -264,6 +317,8 @@ test("the CLI's words: its models, its sign-in status, its sign-in link and its 
     { kind: "five_hour", usedPercent: 60, resetsAt: "2026-11-04T14:30:00.000Z" },
     { kind: "other", label: "Claude and GPT models · 7d", usedPercent: 0 },
   ]);
+  // A CLI that answers `/usage` with words that hold no quota leaves no reading.
+  expect(antigravityUsage("Unknown command: /usage", "probe", NOW)).toBeNull();
   expect(resetFromWords("Resets at 2026-11-05T10:00:00Z")).toBe("2026-11-05T10:00:00.000Z");
 });
 
@@ -347,6 +402,12 @@ test.skipIf(!posix)(
       command === "agy" && args[0] === "--version" ? { status: 0, stdout: "agy 1.5.14\n" } : none();
     expect((await detectExecutors(run, {}, {}, undefined, () => [], rootOnly)).found.broken).toBeUndefined();
     expect((await detectExecutors(none, {}, {}, undefined, () => [])).found.broken).toBeUndefined();
+    // Every coding CLI, by its own command: Claude Code's installer puts `claude` in root's ~/.local/bin too.
+    const rootClis = (bin: string) => bin === "claude" || bin === "opencode";
+    expect((await detectExecutors(none, {}, {}, undefined, () => [], rootClis)).found.broken).toEqual({
+      claude: CLI_HOME_ONLY,
+      opencode: CLI_HOME_ONLY,
+    });
   },
 );
 
@@ -431,7 +492,13 @@ test.skipIf(!posix)(
     const log = path.join(root, "agy.log");
     process.env.FAKE_AGY_LOG = log;
     const events = await run(ctx, turn());
-    expect(events.at(-1)).toEqual({ type: "done", text: "Let me check. All good.", session: { id: SESSION } });
+    const done = events.at(-1);
+    expect(done).toMatchObject({ type: "done", text: "Let me check. All good.", session: { id: SESSION } });
+    // A new process each turn: until its `init`, then to its first step, as `cli_init` and `cli_first_byte`.
+    const timings = done?.type === "done" ? done.timings : undefined;
+    expect(timings?.warm).toBe(false);
+    expect(timings?.initMs).toBeGreaterThanOrEqual(0);
+    expect(timings?.firstEventMs).toBeGreaterThanOrEqual(timings?.initMs ?? 0);
     expect(
       events
         .filter((e) => e.type === "text_delta")
@@ -478,6 +545,56 @@ test.skipIf(!posix)(
     const again = await run(other.ctx, turn({ runId: RUN.replace(/1$/, "3"), prompt: "still there?" }));
     expect(again.at(-1)).toMatchObject({ type: "done" });
     expect(logOf(log).at(-1)?.args[1]).toBe("You are Dev, the team's developer.\n\nstill there?");
+  },
+  20_000,
+);
+
+test.skipIf(!posix)(
+  "a resume of a conversation the CLI no longer has: the new one reads the whole conversation (promptFresh), told once",
+  async () => {
+    const root = tempDir("brain-agy-");
+    dirs.push(root);
+    const { ctx, home, accountDir } = turnContext(root);
+    signIn(accountDir);
+    mkdirSync(path.dirname(antigravityChatsFile(home)), { recursive: true });
+    writeFileSync(
+      antigravityChatsFile(home),
+      JSON.stringify({ [`${ACCOUNT}:${SESSION}`]: "c3b60000-0000-4000-8000-0000000000ff" }),
+    );
+    const log = path.join(root, "agy.log");
+    process.env.FAKE_AGY_LOG = log;
+    const whole = "The conversation so far:\n\nUser: build it\n\nYou: built\n\nNow answer this:\n\nand now?";
+    const events = await run(
+      ctx,
+      turn({ session: { id: SESSION, resume: true }, prompt: "and now?", promptFresh: whole }),
+    );
+    expect(events.at(-1)).toMatchObject({ type: "done" });
+    const [lost, fresh] = logOf(log);
+    expect(lost?.args[1]).toBe("and now?");
+    expect(fresh?.args[1]).toBe(`You are Dev, the team's developer.\n\n${whole}`);
+    expect(events.filter((e) => e.type === "session_fresh")).toHaveLength(1);
+  },
+  20_000,
+);
+
+test.skipIf(!posix)(
+  "a fake agy: a model the CLI refuses an effort for runs its turn again without one, as a new conversation",
+  async () => {
+    const root = tempDir("brain-agy-");
+    dirs.push(root);
+    const { ctx, home, accountDir } = turnContext(root);
+    signIn(accountDir);
+    const log = path.join(root, "agy.log");
+    process.env.FAKE_AGY_LOG = log;
+    process.env.FAKE_AGY_NO_EFFORT = "gemini-9-krypton";
+    const events = await run(ctx, turn({ model: "gemini-9-krypton", effort: "medium" }));
+    expect(events.at(-1)).toMatchObject({ type: "done" });
+    const [refused, again] = logOf(log);
+    expect(refused?.args.join(" ")).toContain("--effort medium");
+    expect(again?.args).not.toContain("--effort");
+    expect(again?.args).not.toContain("--conversation");
+    expect(again?.args[1]).toBe("You are Dev, the team's developer.\n\nrun the tests");
+    expect(JSON.parse(readFileSync(antigravityChatsFile(home), "utf8"))).toEqual({ [`${ACCOUNT}:${SESSION}`]: FIRST });
   },
   20_000,
 );
@@ -541,6 +658,37 @@ test.skipIf(!posix)(
     process.env.FAKE_AGY_TOOLS = `${CODEX_MCP_SERVER}/post_message,run_command`;
     const listed = await run(ctx, turn({ ...chat, runId: RUN.replace(/1$/, "8"), prompt: "BRIDGE_ONLY" }));
     expect(listed.at(-1)).toMatchObject({ code: "tools_not_locked", message: expect.stringContaining("run_command") });
+    delete process.env.FAKE_AGY_TOOLS;
+    // CLI 1.5.x chat turn: init confirms agenteschat-chat and MCP calls go through call_mcp_tool.
+    const lazyChat = await run(ctx, turn({ ...chat, runId: RUN.replace(/1$/, "9"), prompt: "BRIDGE_ONLY LAZY_MCP" }));
+    expect(lazyChat.at(-1)).toMatchObject({ type: "done" });
+    expect(lazyChat.filter((e) => e.type === "tool_call")).toEqual([]);
+    const lazyOther = await run(
+      ctx,
+      turn({ ...chat, runId: RUN.replace(/1$/, "a"), prompt: "BRIDGE_ONLY LAZY_MCP OTHER_MCP" }),
+    );
+    expect(lazyOther.at(-1)).toMatchObject({
+      type: "error",
+      code: "tools_not_locked",
+      message: expect.stringContaining("call_mcp_tool"),
+    });
+    // With the locked agent confirmed at init, a built-in tool or a subagent is still stopped at its step.
+    const lazyOwn = await run(ctx, turn({ ...chat, runId: RUN.replace(/1$/, "c"), prompt: "LAZY_MCP" }));
+    expect(lazyOwn.at(-1)).toMatchObject({ code: "tools_not_locked", message: expect.stringContaining("run_command") });
+    const lazySub = await run(
+      ctx,
+      turn({ ...chat, runId: RUN.replace(/1$/, "d"), prompt: "BRIDGE_ONLY LAZY_MCP SUBAGENT" }),
+    );
+    expect(lazySub.at(-1)).toMatchObject({
+      code: "tools_not_locked",
+      message: expect.stringContaining("another agent"),
+    });
+    // Work turn: our lazy MCP call is skipped as our bridge tool (not double-emitted as native tool_call).
+    const lazyWork = await run(ctx, turn({ runId: RUN.replace(/1$/, "b"), prompt: "LAZY_MCP" }));
+    expect(lazyWork.at(-1)).toMatchObject({ type: "done" });
+    expect(lazyWork.filter((e) => e.type === "tool_call").map((e) => (e as { name: string }).name)).toEqual([
+      "run_command",
+    ]);
   },
   20_000,
 );
@@ -814,15 +962,25 @@ test.skipIf(!posix)(
     // A later look can't name the account (`agy models`): the server keeps the email the sign-in said.
     const { email: _said, ...looked } = account;
     expect(await m.list()).toEqual([looked]);
-    // Its plan's usage, from its CLI in root's folder, which refreshes the sign-in in place meanwhile: a turn's copy is
+    // Its status look, from its CLI in root's folder, which refreshes the sign-in in place meanwhile: a turn's copy is
     // read once the file is whole again, never as an empty one that would sign every agent out.
     process.env.FAKE_AGY_REFRESH_MS = "500";
-    m.probeUsage([ACCOUNT]);
+    m.invalidate();
+    const looking = m.list();
     await waitFor(() => statSync(path.join(dir, AGY_SIGN_IN_FILE)).size === 0, 5000);
     const grant = (await m.grant("antigravity", ACCOUNT)) ?? undefined;
     expect(grant).toEqual({ kind: "agy_auth", auth: { ...TOKEN, home: dir }, type: "oauth-personal" });
-    await waitFor(() => m.snapshot()?.[0]?.usage !== undefined, 5000);
+    await looking;
     delete process.env.FAKE_AGY_REFRESH_MS;
+    // Its plan's usage, from its CLI's `/usage` in root's folder.
+    m.probeUsage([ACCOUNT]);
+    await waitFor(() => m.snapshot()?.[0]?.usage !== undefined, 5000);
+    expect(
+      logOf(log)
+        .filter((l) => l.args.includes("/usage"))
+        .map((l) => l.home),
+    ).toEqual([dir]);
+    expect(m.snapshot()?.[0]?.usage?.windows[0]).toEqual({ kind: "seven_day", usedPercent: 25 });
     const worker = (n: number, given: typeof grant) => {
       const { ctx, home: runner } = turnContext(path.join(home, `agent-${n}`));
       const folders: AccountFolders = { accountDir: () => null, agentHome: (k, id) => agentAccountHome(runner, k, id) };

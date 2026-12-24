@@ -3,6 +3,7 @@ import {
   type AgentScope,
   type DesktopMode,
   type MachineRequest,
+  OWN_TERMINAL_GROUP,
   type PhoneTarget,
   parseStreamControl,
   parseStreamHello,
@@ -11,6 +12,10 @@ import {
   type StreamControl,
   type StreamHello,
   type StreamRequest,
+  TERMINAL_FULL_CODES,
+  TERMINALS_MACHINE_FULL,
+  TERMINALS_OWN_FULL,
+  TERMINALS_SESSION_FULL,
 } from "@agenteschat/adapters";
 import type { Database } from "@agenteschat/db";
 import { type MachineHub, MachineRequestError } from "./machine-hub";
@@ -43,6 +48,16 @@ export interface StreamInput {
   text?: boolean;
   /** The right hand's shared seat (ADR 0175) is asked for, not the person's own; it means nothing for another agent. */
   shared?: boolean;
+  /**
+   * A phone watched in a code session (ADR 0215 §18, the socket's `session=`): the session's consent may let its
+   * people watch, read again at every recheck. Kept on this server: never in the `StreamRequest` a computer gets.
+   */
+  codeSessionId?: string;
+  /**
+   * Opened by a hidden view as the person who started it: the id of the call it records, or of the outside meeting it
+   * is shown in.
+   */
+  recording?: string;
 }
 
 /**
@@ -62,8 +77,17 @@ export type StreamTarget =
       takesCwd?: boolean;
       /** A terminal: the computer keeps its shell for whoever comes back to it (`TERMINAL_KEEP_PROTOCOL`). */
       keeps?: boolean;
+      /**
+       * A terminal: the computer counts terminals by group, a code session's or the agent's own folder's
+       * (`TERMINAL_GROUP_PROTOCOL`, ADR 0215 §4), so the request carries its group and the caps here count by it.
+       */
+      groups?: boolean;
       /** A desktop: the computer says when an open starts it (`DESKTOP_STARTING_PROTOCOL`). */
       saysStarting?: boolean;
+      /** A desktop shown to the people of a live call: its browser hides the other tabs (`StreamOpenRequest`). */
+      inCall?: boolean;
+      /** A desktop in control: the live call that control was taken from. */
+      callId?: string;
     }
   | { refused: number; reason: string };
 
@@ -75,6 +99,8 @@ export interface Stream extends StreamInput {
   machineId: string | null;
   /** Who the computer takes its agent for, once it opened: the agent, or a seat of the right hand (ADR 0175). */
   scope?: AgentScope;
+  /** A desktop in control from a live call: that call, whose people see this person's pointer. */
+  callId?: string;
   /** The runner's data socket, once its hello named this stream. */
   runner: StreamSocket | null;
   /** Bytes from the person (keys, pointer, a resize) and to them (the screen, the shell's output). */
@@ -123,8 +149,13 @@ export interface StreamBrokerDeps {
   authorize(input: StreamInput): Promise<StreamTarget>;
   /** Every `accessRecheckMs` while it is open: whether the person may still have it (null), else its close. */
   recheck?(stream: Stream): Promise<{ refused: number; reason: string } | null>;
-  /** Whether a desktop stream may go on in `mode` (`switchWhere`): null, else its close. */
-  reauthorize?(stream: Stream, mode: DesktopMode): Promise<{ refused: number; reason: string } | null>;
+  /** Whether a desktop stream may go on in `mode` (`switchWhere`): its close, or the call its control is from, if any. */
+  reauthorize?(
+    stream: Stream,
+    mode: DesktopMode,
+  ): Promise<{ refused: number; reason: string } | { callId: string } | null>;
+  /** The person in control from a live call moved their pointer or clicked, at most every `personPointerMs` each. */
+  onPointer?(stream: Stream, pointer: PersonPointer): unknown;
   /**
    * A hello naming no stream of the broker's: another part of the server may take that data socket (an agent
    * browser's live view, ADR 0040 §7.1) once its machine is known. Null leaves it unknown.
@@ -139,6 +170,9 @@ export interface StreamBrokerDeps {
   log?: { warn(message: string, data?: Record<string, unknown>): void };
 }
 
+/** Where the person in control of a desktop points, at fractions (0 to 1) of it. */
+export type PersonPointer = Omit<Extract<StreamControl, { type: "pointer" }>, "type">;
+
 interface OpenStream extends Stream {
   /** A desktop whose viewer and computer both take its mode changing in place (ADR 0058 §17). */
   switches: boolean;
@@ -152,6 +186,8 @@ interface OpenStream extends Stream {
   queued: number;
   /** Bytes the person sent in the current second. */
   second: { start: number; bytes: number };
+  /** When their pointer last went to the others, a move and a click each. */
+  pointed: Partial<Record<PersonPointer["act"], number>>;
   /** A terminal's folder its computer is too old for (`takesCwd`): the person hears so once it is ready. */
   cwdIgnored?: boolean;
   timer?: ReturnType<typeof setTimeout>;
@@ -239,25 +275,41 @@ export function createStreamBroker(deps: StreamBrokerDeps) {
   }
 
   /**
-   * Whether the caps leave no room: viewers per desktop; terminals per agent and per computer. A browser card's
-   * view (`preview`) leaves one viewer's room free, so a person opening the screen itself always finds one.
+   * Why the caps leave no room, as the viewer's close reason, or null: viewers per desktop and per phone; terminals per
+   * agent and per computer. Where the computer counts terminals by group (`groups`, ADR 0215 §4), a terminal counts
+   * among its own group's (`terminalsPerSession` in a code session's, `terminalsPerAgent` in the agent's own folder's)
+   * and says which cap it met, as the computer would. A browser card's view (`preview`) leaves one viewer's room free,
+   * so a person opening the screen itself always finds one.
    */
-  function full(s: OpenStream, machineId: string) {
-    let agent = 0;
+  function fullReason(s: OpenStream, target: { machineId: string; groups?: boolean }): string | null {
+    const asked = s.request;
+    // Its group, where the computer counts by one: only the same group's terminals of its screen count against it.
+    const group = asked.kind === "terminal" && target.groups === true ? (asked.group ?? null) : null;
+    let screen = 0;
     let machine = 0;
-    const phoneId = s.request.kind === "phone" ? s.request.phoneId : null;
     for (const o of streams.values()) {
-      if (o === s || o.machineId === null || o.request.kind !== s.request.kind) continue;
-      if (phoneId !== null) {
-        if (o.request.kind === "phone" && o.request.phoneId === phoneId) agent++;
+      if (o === s || o.machineId === null || o.request.kind !== asked.kind) continue;
+      if (asked.kind === "phone") {
+        if (o.request.kind === "phone" && o.request.phoneId === asked.phoneId) screen++;
         continue;
       }
-      if (screenOf(o) === screenOf(s)) agent++;
-      if (o.machineId === machineId) machine++;
+      if (o.machineId === target.machineId) machine++;
+      if (screenOf(o) !== screenOf(s)) continue;
+      if (group === null || (o.request.kind === "terminal" && o.request.group === group)) screen++;
     }
-    if (s.request.kind === "desktop") return agent >= limits.viewersPerDesktop - (s.preview ? 1 : 0);
-    if (s.request.kind === "phone") return agent >= limits.viewersPerDesktop;
-    return agent >= limits.terminalsPerAgent || machine >= limits.terminalsPerMachine;
+    if (asked.kind !== "terminal") {
+      const room = asked.kind === "phone" ? limits.viewersPerPhone : limits.viewersPerDesktop - (s.preview ? 1 : 0);
+      return screen >= room ? "too_many_streams" : null;
+    }
+    if (group === null) {
+      return screen >= limits.terminalsPerAgent || machine >= limits.terminalsPerMachine ? "too_many_streams" : null;
+    }
+    // The group's cap first, then the computer's, as the computer checks them.
+    const own = group === OWN_TERMINAL_GROUP;
+    if (screen >= (own ? limits.terminalsPerAgent : limits.terminalsPerSession)) {
+      return own ? TERMINALS_OWN_FULL : TERMINALS_SESSION_FULL;
+    }
+    return machine >= limits.terminalsPerMachine ? TERMINALS_MACHINE_FULL : null;
   }
 
   /** The agent's oldest browser card view sent to its computer, which gives its room to a full viewer. */
@@ -278,7 +330,10 @@ export function createStreamBroker(deps: StreamBrokerDeps) {
     if (error instanceof AgentHeldError || error instanceof OrgPausedError) return [STREAM_CLOSE.refused, "held"];
     if (error instanceof MachineRequestError) {
       if (error.code === "timeout") return [STREAM_CLOSE.late, "timeout"];
-      if (error.code === "too_many_streams") return [STREAM_CLOSE.tooMany, error.code];
+      // A cap the computer met; for a terminal counted by group, which one (ADR 0215 §4), for the apps to say.
+      if (error.code === "too_many_streams" || (TERMINAL_FULL_CODES as readonly string[]).includes(error.code)) {
+        return [STREAM_CLOSE.tooMany, error.code];
+      }
       return [STREAM_CLOSE.refused, error.code === "paused" ? "machine_paused" : error.code];
     }
     return [STREAM_CLOSE.refused, "internal"];
@@ -296,30 +351,36 @@ export function createStreamBroker(deps: StreamBrokerDeps) {
     if ("refused" in target) return close(s, target.refused, target.reason);
     // Before the caps: each seat of the right hand is another screen, counted by itself.
     if (target.agent) s.scope = target.agent;
+    if (target.callId) s.callId = target.callId;
     // A person opening the screen itself takes a browser card's room (ADR 0058 §7): the card shows frames again.
     let yielded = false;
-    if (s.request.kind === "desktop" && !s.preview && full(s, target.machineId)) {
+    if (s.request.kind === "desktop" && !s.preview && fullReason(s, target)) {
       const preview = oldestPreview(s);
       if (preview) {
         close(preview, STREAM_CLOSE.tooMany, "preview_yield");
         yielded = true;
       }
     }
-    if (full(s, target.machineId)) return close(s, STREAM_CLOSE.tooMany, "too_many_streams");
+    const full = fullReason(s, target);
+    if (full) return close(s, STREAM_CLOSE.tooMany, full);
     s.machineId = target.machineId;
     // A card's view only watches: it never turns into control (no control audit, no screening).
     s.switches = s.request.kind === "desktop" && s.switches && target.switches === true && !s.preview;
     const { machineId, agent } = target;
     const held = target.held === true;
     // A card's view never starts a stopped screen: only someone opening it does.
-    const starts = s.request.kind === "desktop" && !held && !s.preview ? { start: true } : {};
+    // A phone's control starts its driver first (an iPhone's test helper: a build and a launch, a minute or more the
+    // first time), so it gets a start's wait on both sides: `start` tells the computer to wait as long.
+    const phoneControl = s.request.kind === "phone" && s.request.mode === "control";
+    const starts = (s.request.kind === "desktop" && !held && !s.preview) || phoneControl ? { start: true } : {};
     // A computer that can't say when it starts the desktop (`stream.starting`) gets a start's wait for every such open.
     if (starts.start && !target.saysStarting) deadline(s, limits.startTimeoutMs);
     // A code session's terminal starts in its worktree (ADR 0215) on a computer that takes a folder; an older one
     // opens it in the agent's folder, and the person hears so once it is ready.
     const asked = s.request;
     s.cwdIgnored = asked.kind === "terminal" && asked.cwd !== undefined && target.takesCwd !== true;
-    // A name for the shell goes only to a computer that keeps shells: an older one opens a new shell each time.
+    // A name for the shell goes only to a computer that keeps shells: an older one opens a new shell each time. Its
+    // group only to one that counts terminals by group (ADR 0215 §4): an older one counts the agent's all together.
     const sent: StreamRequest =
       asked.kind === "terminal"
         ? {
@@ -328,6 +389,7 @@ export function createStreamBroker(deps: StreamBrokerDeps) {
             rows: asked.rows,
             ...(asked.cwd !== undefined && !s.cwdIgnored ? { cwd: asked.cwd } : {}),
             ...(asked.keep !== undefined && target.keeps === true ? { keep: asked.keep } : {}),
+            ...(asked.group !== undefined && target.groups === true ? { group: asked.group } : {}),
           }
         : asked;
     const request = {
@@ -336,6 +398,7 @@ export function createStreamBroker(deps: StreamBrokerDeps) {
       ...sent,
       ...(agent ? { agent } : {}),
       ...(target.phone ? { phone: target.phone } : {}),
+      ...(target.inCall ? { inCall: true } : {}),
       ...starts,
     } as Extract<MachineRequest, { op: "stream.open" }>;
     // The stream's own deadline decides how long it waits: a start's runs past `openTimeoutMs` (`starting`).
@@ -347,10 +410,12 @@ export function createStreamBroker(deps: StreamBrokerDeps) {
       try {
         await open();
       } catch (error) {
+        if (s.closed || !(error instanceof MachineRequestError && error.code === "too_many_streams")) throw error;
+        // An older computer takes fewer viewers than this server's cap: the card's view yields to its word too.
+        const preview = !yielded && s.request.kind === "desktop" && !s.preview ? oldestPreview(s) : null;
+        if (!yielded && !preview) throw error;
+        if (preview) close(preview, STREAM_CLOSE.tooMany, "preview_yield");
         // The card's view it took the place of holds the computer's room until its data socket closes.
-        if (!yielded || s.closed || !(error instanceof MachineRequestError && error.code === "too_many_streams")) {
-          throw error;
-        }
         await new Promise((resolve) => setTimeout(resolve, PREVIEW_YIELD_RETRY_MS));
         if (!s.closed) await open();
       }
@@ -464,8 +529,11 @@ export function createStreamBroker(deps: StreamBrokerDeps) {
       while (!s.closed && s.runner && s.request.kind === "desktop" && s.wanted && s.wanted !== s.request.mode) {
         const mode = s.wanted;
         let lost: { refused: number; reason: string } | null = null;
+        let callId: string | undefined;
         try {
-          lost = (await deps.reauthorize?.(s, mode)) ?? null;
+          const answer = await deps.reauthorize?.(s, mode);
+          if (answer && "refused" in answer) lost = answer;
+          else callId = answer?.callId;
         } catch (error) {
           deps.log?.warn("stream switch check failed", { agentId: s.agentId, error: String(error) });
           lost = { refused: STREAM_CLOSE.internal, reason: "access unavailable" };
@@ -479,6 +547,7 @@ export function createStreamBroker(deps: StreamBrokerDeps) {
         if (s.wanted !== mode) continue;
         if (s.readyAt !== null) later(deps.onClosed, { ...s }, "stream audit failed");
         s.request = { kind: "desktop", mode };
+        s.callId = callId;
         s.readyAt = Date.now();
         s.bytesIn = 0;
         s.bytesOut = 0;
@@ -508,6 +577,8 @@ export function createStreamBroker(deps: StreamBrokerDeps) {
         switches: input.switches === true && input.preview !== true,
         ...(input.preview ? { preview: true } : {}),
         ...(input.shared ? { shared: true } : {}),
+        ...(input.codeSessionId ? { codeSessionId: input.codeSessionId } : {}),
+        ...(input.recording ? { recording: input.recording } : {}),
         wanted: null,
         switching: false,
         discarding: null,
@@ -523,6 +594,7 @@ export function createStreamBroker(deps: StreamBrokerDeps) {
         queue: [],
         queued: 0,
         second: { start: 0, bytes: 0 },
+        pointed: {},
       };
       streams.set(s.id, s);
       deadline(s, limits.openTimeoutMs);
@@ -542,6 +614,17 @@ export function createStreamBroker(deps: StreamBrokerDeps) {
         return close(s, STREAM_CLOSE.badRequest, "too much input");
       }
       let frame = data;
+      if (s.request.kind === "desktop" && typeof data === "string") {
+        const control = parseStreamControl(data);
+        if (control?.type === "pointer") {
+          // One sent as control was ending or before it began shows nobody anything, and isn't a bad frame.
+          if (s.request.mode !== "control" || !s.callId || !s.runner) return;
+          if (now - (s.pointed[control.act] ?? 0) < limits.personPointerMs) return;
+          s.pointed[control.act] = now;
+          deps.onPointer?.(s, { x: control.x, y: control.y, act: control.act });
+          return;
+        }
+      }
       if (s.request.kind === "phone") {
         // A phone's viewer acknowledges pictures and, in control, sends its input: text frames only.
         const control = typeof data === "string" ? parseStreamControl(data) : null;
@@ -686,13 +769,23 @@ export function createStreamBroker(deps: StreamBrokerDeps) {
     /**
      * Who has a screen open from that computer now (an agent's, by its id, or one seat's of the right hand, by the
      * seat's), each person once per agent they opened it as: the agent's pointer goes to them under that agent's id.
+     * A call's hidden recording view is a viewer of its own, not the person who started it.
      */
     desktopViewers(screenId: string, machineId: string) {
-      const seen = new Map<string, { orgId: string; userId: string; agentId: string; shared?: true }>();
+      const seen = new Map<
+        string,
+        { orgId: string; userId: string; agentId: string; shared?: true; recording?: string }
+      >();
       for (const s of streams.values()) {
         if (screenOf(s) !== screenId || s.machineId !== machineId || s.request.kind !== "desktop") continue;
-        const { orgId, userId, agentId } = s;
-        seen.set(`${orgId}:${userId}:${agentId}`, { orgId, userId, agentId, ...(s.shared ? { shared: true } : {}) });
+        const { orgId, userId, agentId, recording } = s;
+        seen.set(`${orgId}:${userId}:${agentId}:${recording ?? ""}`, {
+          orgId,
+          userId,
+          agentId,
+          ...(s.shared ? { shared: true } : {}),
+          ...(recording ? { recording } : {}),
+        });
       }
       return [...seen.values()];
     },

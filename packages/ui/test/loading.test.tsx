@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { applyStyles, kitCss, styleOf } from "../testing";
 import { setupDom } from "../testing/dom";
 
 setupDom();
@@ -6,6 +7,8 @@ setupDom();
 import { act, cleanup, render, within } from "@testing-library/react";
 import {
   Button,
+  PageHeader,
+  Refreshing,
   SKELETON_DELAY_MS,
   Skeleton,
   SkeletonConversation,
@@ -97,47 +100,32 @@ describe("Button loading", () => {
     expect(clicks).toBe(0);
   });
 
-  test("the label's text never shows under the spinner, disabled or not, whatever the variant", async () => {
-    const css = (await Bun.file(new URL("../src/styles/components.css", import.meta.url).pathname).text()).replace(
-      /\/\*[\s\S]*?\*\//g,
-      "",
-    );
-    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m, i) => ({
-      i,
-      selectors: (m[1] ?? "").split(",").map((s) => s.replace(/\s+/g, " ").trim()),
-      body: m[2] ?? "",
-    }));
-    const sets = (body: string, prop: string, value?: string) =>
-      new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*${value ?? "[^;]+"}\\s*(?:;|$)`).test(body);
-    const hides = rules.filter(
-      (r) => sets(r.body, "color", "transparent") && sets(r.body, "-webkit-text-fill-color", "transparent"),
-    );
-    expect(hides.flatMap((r) => r.selectors)).toEqual(
-      expect.arrayContaining([
-        ".ac-btn.ac-btn--loading",
-        ".ac-btn.ac-btn--loading:disabled",
-        '.ac-btn.ac-btn--loading[aria-disabled="true"]',
-      ]),
-    );
-    // After every rule that colors a disabled button, so that gray never wins at the same weight; the text fill
-    // covers heavier ones (a ghost on a dark surface, the composer's send button).
-    const disabledColors = rules.filter(
-      (r) =>
-        r.selectors.some((s) => /^\.ac-btn(?::disabled|\[aria-disabled="true"\])$/.test(s)) && sets(r.body, "color"),
-    );
-    expect(disabledColors.length).toBeGreaterThan(0);
-    expect(Math.min(...hides.map((r) => r.i))).toBeGreaterThan(Math.max(...disabledColors.map((r) => r.i)));
-    // The spinner (a canvas that reads `color`) keeps its own color.
-    expect(
-      rules.some(
-        (r) =>
-          r.selectors.includes(".ac-btn.ac-btn--loading .ac-btn__spinner") &&
-          sets(r.body, "-webkit-text-fill-color", "currentColor"),
-      ),
-    ).toBe(true);
-    expect(rules.some((r) => r.selectors.includes(".ac-btn--loading .ac-btn__spinner") && sets(r.body, "color"))).toBe(
-      true,
-    );
+  test("the label's text never shows under the spinner, disabled or not, whatever the variant; the spinner does", async () => {
+    const undo = applyStyles(await kitCss());
+    try {
+      for (const variant of ["default", "primary", "agent", "danger", "ghost", "quiet", "well"] as const) {
+        const { container, unmount } = render(
+          <Button variant={variant} loading>
+            Salvar
+          </Button>,
+        );
+        const button = container.querySelector("button") as HTMLButtonElement;
+        const spinner = button.querySelector(".ac-btn__spinner") as HTMLElement;
+        // The text fill wins over `color`.
+        const fill = (el: Element) => styleOf(el, "-webkit-text-fill-color") || styleOf(el, "color");
+        for (const off of ["disabled", "aria-disabled", "neither"]) {
+          button.disabled = off === "disabled";
+          button.toggleAttribute("aria-disabled", false);
+          if (off === "aria-disabled") button.setAttribute("aria-disabled", "true");
+          expect([variant, off, fill(button)]).toEqual([variant, off, "transparent"]);
+          expect(fill(spinner)).not.toBe("transparent");
+          expect(styleOf(spinner, "color")).toMatch(/^#|^rgb/);
+        }
+        unmount();
+      }
+    } finally {
+      undo();
+    }
   });
 
   test("not loading: no spinner, no aria-busy", () => {
@@ -189,5 +177,58 @@ describe("reduced motion", () => {
       .replace(/@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?\n\}/g, "")
       .replace(calm, "");
     expect(outside).not.toMatch(/\banimation:/);
+  });
+});
+
+describe("Refreshing", () => {
+  test("a kept list dims and shows a running bar only past the delay, and is itself again when its rows land", async () => {
+    const { rerender } = render(
+      <Refreshing busy label="Carregando…">
+        <ul>
+          <li>Kept</li>
+        </ul>
+      </Refreshing>,
+    );
+    const box = document.querySelector(".ac-refreshing") as HTMLElement;
+    expect(box.getAttribute("aria-busy")).toBe("true");
+    // A quick switch never blinks: nothing shows yet.
+    expect(box.hasAttribute("data-busy")).toBe(false);
+    expect(body().queryByRole("progressbar")).toBeNull();
+    await wait(SKELETON_DELAY_MS + 30);
+    expect(box.hasAttribute("data-busy")).toBe(true);
+    // The bar comes before the list, so the list's own box doesn't move.
+    expect(box.firstElementChild).toBe(body().getByRole("progressbar", { name: "Carregando…" }));
+    expect(body().getByText("Kept")).toBeTruthy();
+    rerender(
+      <Refreshing busy={false} label="Carregando…">
+        <ul>
+          <li>New</li>
+        </ul>
+      </Refreshing>,
+    );
+    expect(box.hasAttribute("aria-busy")).toBe(false);
+    expect(box.hasAttribute("data-busy")).toBe(false);
+    expect(body().queryByRole("progressbar")).toBeNull();
+  });
+});
+
+describe("PageHeader metaActions", () => {
+  test("the line under the title ends with the controls, the title's row keeps its own actions", () => {
+    render(
+      <PageHeader
+        title="Caixa de entrada"
+        meta="3 não lidas"
+        actions={<Button aria-label="Marcar tudo como lido" />}
+        metaActions={<Button>Tudo</Button>}
+      />,
+    );
+    const head = document.querySelector(".ac-pagehead") as HTMLElement;
+    expect([...head.children].map((c) => c.className)).toEqual(["ac-pagehead__row", "ac-pagehead__metaline"]);
+    const line = head.querySelector(".ac-pagehead__metaline") as HTMLElement;
+    expect(line.firstElementChild?.className).toBe("ac-pagehead__meta");
+    expect(line.firstElementChild?.textContent).toBe("3 não lidas");
+    expect(line.querySelector(".ac-pagehead__metaacts")?.textContent).toBe("Tudo");
+    // Not twice: the line moved out of the title's block.
+    expect(head.querySelectorAll(".ac-pagehead__meta")).toHaveLength(1);
   });
 });

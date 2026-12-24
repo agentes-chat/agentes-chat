@@ -60,7 +60,7 @@ test("connect link over HTTP: the one-line install, the computer asking to join,
     status: string;
     request: { id: string; name: string };
   };
-  expect(state).toMatchObject({ status: "asking", request: { name: "build-box" } });
+  expect(state).toMatchObject({ status: "asking", request: { name: "Computador Linux do sam" } });
   expect((await rui(`/devices/connect-links/${link.id}`)).status).toBe(404);
   const listed = (await (await owner("/devices")).json()) as { requests: { id: string }[] };
   expect(listed.requests.map((r) => r.id)).toEqual([state.request.id]);
@@ -97,7 +97,7 @@ test("a connect link's info, with no session: the workspace and its maker; one 4
   const live = await info(link.code);
   expect(live.status).toBe(200);
   expect(await live.json()).toEqual({
-    org: { name: "Acme" },
+    org: { id: expect.any(String), name: "Acme" },
     by: { name: "sam" },
     kind: "computer",
     expiresAt: link.expiresAt,
@@ -155,6 +155,44 @@ test("a computer and its phones over HTTP: rename, who can use it, stop, forget,
 
   expect((await owner(`/devices/computers/${machine.id}`, { method: "DELETE" })).status).toBe(204);
   expect(((await (await owner("/devices")).json()) as { devices: unknown[] }).devices).toEqual([]);
+});
+
+test("Ligar a simulator over HTTP: a real phone refused, an old app said, an offline Mac said, the body checked", async () => {
+  const { owner } = await start();
+  const paired = await pairComputer(t, owner, { ...RUNNER, os: "darwin" }, { name: "MacBook" });
+  const [machine] = await t.db.select().from(schema.machines).where(eq(schema.machines.id, paired.machineId));
+  if (!machine) throw new Error("no machine");
+  const [sim, pixel] = await syncMachinePhones(t.db, machine, [
+    {
+      platform: "ios",
+      serial: "D54B1757",
+      kind: "simulator",
+      model: "iPhone 17 Pro",
+      osVersion: "26.2",
+      state: "ready",
+    },
+    {
+      platform: "android",
+      serial: "33141FDH2000AB",
+      kind: "device",
+      model: "Pixel 8",
+      osVersion: "16",
+      state: "ready",
+    },
+  ]);
+  const power = (id: string | undefined, json: unknown) => owner(`/devices/phones/${id}/power`, { json });
+  const code = async (r: Response) => ((await r.json()) as { error: { code: string } }).error.code;
+  expect((await power(sim?.id, {})).status).toBe(400);
+  const real = await power(pixel?.id, { on: true });
+  expect([real.status, await code(real)]).toEqual([400, "device.not_simulator"]);
+  const old = await power(sim?.id, { on: true });
+  expect([old.status, await code(old)]).toEqual([409, "machine.outdated"]);
+  await t.db
+    .update(schema.machines)
+    .set({ protocol: MACHINE_PROTOCOL_VERSION })
+    .where(eq(schema.machines.id, machine.id));
+  const away = await power(sim?.id, { on: true });
+  expect([away.status, await code(away)]).toEqual([409, "machine.offline"]);
 });
 
 test("Wi-Fi pairing over HTTP: the computer's owner only, a checked address and code, its computer reached", async () => {
@@ -222,6 +260,37 @@ test("opening Xcode on a Mac over HTTP: its owner only; an app too old opens not
   expect(await old.json()).toEqual({ opened: false });
   const list = (await (await owner("/devices")).json()) as { devices: { id: string; opensXcode: boolean }[] };
   expect(list.devices.find((d) => d.id === paired.machineId)?.opensXcode).toBe(false);
+});
+
+test("a computer that reads its model after its hello: the list has it at once, and its size stays", async () => {
+  const { owner } = await start();
+  const runner = { ...RUNNER, protocol: MACHINE_PROTOCOL_VERSION, exec: true };
+  const paired = await pairComputer(t, owner, runner, { name: "Office PC" });
+  const hub = t.engine.machineHub;
+  const conn = hub.open({ send() {}, close() {} });
+  const size = { cpus: 10, memoryGb: 16, diskGb: 500, maxTasks: 5 };
+  await hub.message(conn, JSON.stringify({ type: "hello", token: paired.token, ...runner, size }));
+  const stored = async () =>
+    (
+      await t.db
+        .select({ size: schema.machines.size })
+        .from(schema.machines)
+        .where(eq(schema.machines.id, paired.machineId))
+    )[0]?.size;
+  expect(await stored()).toEqual(size);
+
+  const state = (more: object) =>
+    hub.message(conn, JSON.stringify({ type: "runner.state", paused: { paused: false }, ...more }));
+  const device = { model: "Dell Inspiron 15 3520", formFactor: "laptop" as const };
+  await state({ device });
+  expect(await stored()).toEqual({ ...size, ...device });
+  const list = (await (await owner("/devices")).json()) as { devices: { id: string }[] };
+  expect(list.devices.find((d) => d.id === paired.machineId)).toMatchObject(device);
+
+  // With a new task limit in the same frame both are kept, and a state that says neither changes neither.
+  await state({ maxTasks: 2, device: { ...device, model: "Dell XPS 13" } });
+  await state({});
+  expect(await stored()).toEqual({ ...size, ...device, model: "Dell XPS 13", maxTasks: 2 });
 });
 
 test("tasks at once over HTTP: the computer says its limit, its owner changes it there, an old or offline one can't", async () => {

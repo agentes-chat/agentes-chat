@@ -14,7 +14,10 @@ import type {
   AccountLoginState,
   CliInstall,
   CliName,
+  FormFactor,
   InstallableCli,
+  OsPermission,
+  PermissionNeed,
   RunnerAccess,
   RunnerAccountInfo,
   RunnerExecutorInfo,
@@ -29,6 +32,20 @@ import type {
 
 /** Bumped on breaking changes; the app refuses a runner whose `hello.control` it doesn't know. */
 export const CONTROL_PROTOCOL_VERSION = 1;
+
+/** `app-programs`: local to the app layer, even before the first workspace. No command line comes from a window. */
+export type AppProgram = CliName | "tools" | "browser" | "desktop";
+export interface AppProgramInfo {
+  id: AppProgram;
+  /** The computer's package manager or an app-managed download. Manual when there isn't an installer here. */
+  state: "ready" | "download" | "apt" | "brew" | "winget" | "manual";
+  /** For the tools group: just the ones still missing. */
+  missing?: ("git" | "rg" | "python3" | "node")[];
+  /** On Windows the app can supply Claude Code's shell even if Claude is already installed. */
+  needsGitBash?: true;
+  /** A fixed package list to copy to a terminal when Linux can't ask for permission graphically. */
+  aptCommand?: string;
+}
 
 /** Largest line either side accepts (characters). */
 export const CONTROL_MAX_LINE = 1024 * 1024;
@@ -65,6 +82,15 @@ export interface ControlBrowser {
   link?: string;
 }
 
+/** An agent using one of the person's apps here (ADR 0258): what the menu bar says, with Stop. */
+export interface ControlAppUse {
+  agentId: string;
+  /** The app as `agent-desktop` names it (`Mail`, `Finder`). */
+  app: string;
+  /** When the agent last ran a command in it (ISO). */
+  actedAt: string;
+}
+
 export type ControlBrowserDoing =
   | "opening"
   | "reading"
@@ -89,6 +115,8 @@ export interface ControlStatus {
    */
   org?: { id: string; name: string; logoEtag?: string };
   machine?: { id: string; name: string };
+  /** This computer's model and kind of box (`MachineSize.model`, `formFactor`), once read; absent: older runner. */
+  device?: { model: string; formFactor?: FormFactor };
   /**
    * `unpaired`: no config yet; `connecting`/`online`/`offline`: the socket;
    * `refused`: the server closed it for good (`refusedReason`); `outdated`:
@@ -110,8 +138,12 @@ export interface ControlStatus {
   access?: RunnerAccess;
   /** The agents' browsers that are open or have a person's turn (absent: older runner). */
   browsers?: ControlBrowser[];
+  /** `PERSON_APPS_PROTOCOL`: the agents using the person's apps lately (absent: older runner). */
+  apps?: ControlAppUse[];
   /** The phones this computer reaches now, as the server hears them (absent: older runner, or no phones looked for). */
   phones?: RunnerPhone[];
+  /** The OS permissions agents' work waits on here, for the app to ask the person (absent: older runner). */
+  permissions?: PermissionNeed[];
   /** The OS user agents' commands run as here (absent: older runner). */
   user?: string;
   /**
@@ -272,14 +304,20 @@ export type ControlRequest =
   | { type: "reconnect" }
   /** Closes an agent's browser on this computer (the tray's "Parar"); its profile stays. */
   | { type: "browser.stop"; agentId: string }
+  /** The menu bar's Stop on "<Agent> is using <App>": that agent's next commands in the person's apps are refused. */
+  | { type: "apps.stop"; agentId: string }
+  /** The person allowed the permission (or the app found it on): its wait ends here and on the server. */
+  | { type: "permission.clear"; permission: OsPermission }
   /**
    * ADR 0041: the computer brains' accounts on this computer. `accounts.list`
    * asks each CLI (cached). `account.begin` starts the CLI's sign-in here: it
-   * opens this computer's browser and finishes by itself; poll `account.status`.
+   * prints the provider's link (the app opens it) and finishes by itself, or, for Claude Code, once `account.code`
+   * hands it the code Claude's page shows; poll `account.status`.
    * The server learns about the new account from the next `hello`/status.
    */
   | { type: "accounts.list" }
   | { type: "account.begin"; kind: AccountKind }
+  | { type: "account.code"; loginId: string; code: string }
   | { type: "account.status"; loginId: string }
   | { type: "account.cancel"; loginId: string }
   | { type: "account.remove"; kind: AccountKind; accountId: string }
@@ -332,9 +370,12 @@ export interface ControlReplies {
   "access.answer": { access: RunnerAccess };
   reconnect: { reconnecting: boolean };
   "browser.stop": { stopped: boolean };
+  "apps.stop": { stopped: boolean };
+  "permission.clear": { cleared: boolean };
   "accounts.list": { accounts: RunnerAccountInfo[] };
   /** The URL the CLI opened (shown in case the browser didn't open) and, for Codex, the code to type there. */
   "account.begin": { loginId: string; url: string; userCode?: string };
+  "account.code": { sent: true };
   "account.status": { state: AccountLoginState; account?: RunnerAccountInfo; error?: string };
   "account.cancel": { canceled: boolean };
   "account.remove": { removed: boolean };
@@ -371,7 +412,21 @@ export type ControlEvent =
   | { kind: "access.resolved"; requestId: string; decision: "granted" | "denied" | "expired" }
   | { kind: "access.changed"; access: RunnerAccess }
   /** The computer's owner turned `tool` on from the apps (`access.allow`): the app says so, with Undo. */
-  | { kind: "access.allowed"; tool: keyof RunnerTools; byName: string };
+  | { kind: "access.allowed"; tool: keyof RunnerTools; byName: string }
+  /**
+   * Someone asked from the apps for a folder here (`access.pick`): the app shows who, and the person here picks one in
+   * the system's folder picker, for `agentId` or every agent. With `requestId`: an agent's pending request, again.
+   */
+  | { kind: "access.pick"; pick: ControlFolderPick };
+
+/** `access.pick` as the app gets it. */
+export interface ControlFolderPick {
+  byName: string;
+  agentId?: string;
+  agentName?: string;
+  requestId?: string;
+  at: string;
+}
 
 /** Runner → app. */
 export type ControlOut =

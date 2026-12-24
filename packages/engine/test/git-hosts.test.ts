@@ -36,6 +36,7 @@ import {
 import { readAdvertisement } from "../src/git/hosts/plain";
 import { codeCommitAuthor } from "../src/git/person-account";
 import { listOrgRepositories } from "../src/git/repo-listing";
+import { allowOutbound } from "../src/net-guard";
 import { checkToolCall } from "../src/tools/checks";
 import { type Fixture, SECRET, setup } from "./fixtures";
 import { pairMachine } from "./machine-fixtures";
@@ -516,6 +517,81 @@ describe("signing in to a git host", () => {
   });
 });
 
+describe("a git host at an address of one's own", () => {
+  const host = "git.corp.example";
+  const accountFetch = (async (input: string | URL | Request) => {
+    const url = String(input);
+    if (url === `https://${host}/api/v4/user`) return Response.json({ id: 9, username: "corp-bot" });
+    return new Response("not found", { status: 404 });
+  }) as typeof fetch;
+  const depsOf = (over: Partial<ConnectorDeps> = {}): ConnectorDeps => ({
+    db: f.db,
+    keyWrappers: [f.keyWrapper],
+    publicUrl: PUBLIC_URL,
+    http: accountFetch,
+    resolveHost: async () => ["10.0.0.5"],
+    ...over,
+  });
+
+  test("a bare host gets https://, and a private address passes when the operator allowed it", async () => {
+    f = await setup();
+    const deps = depsOf();
+    await expect(
+      createApiKeyConnection(deps, f.owner.id, f.org.id, {
+        connector: "gitlab",
+        apiKey: TEAM_TOKEN,
+        serverUrl: host,
+      }),
+    ).rejects.toMatchObject({ code: "url.internal", params: { host } });
+    try {
+      allowOutbound({ hosts: [host] });
+      const named = await createApiKeyConnection(deps, f.owner.id, f.org.id, {
+        connector: "gitlab",
+        apiKey: TEAM_TOKEN,
+        serverUrl: host,
+      });
+      expect(named).toMatchObject({
+        connector: "gitlab",
+        serverUrl: `https://${host}`,
+        accountLabel: "corp-bot",
+        accountId: "9",
+      });
+      allowOutbound({ cidrs: ["10.0.0.0/8"] });
+      const ranged = await createApiKeyConnection(deps, f.owner.id, f.org.id, {
+        connector: "gitlab",
+        apiKey: TEAM_TOKEN,
+        serverUrl: `https://${host}/`,
+      });
+      expect(ranged).toMatchObject({ serverUrl: `https://${host}`, accountLabel: "corp-bot" });
+    } finally {
+      allowOutbound();
+    }
+  });
+
+  test("a host this server cannot resolve says so, and another scheme is refused", async () => {
+    f = await setup();
+    const unresolved = depsOf({
+      resolveHost: async () => {
+        throw new Error("ENOTFOUND");
+      },
+    });
+    await expect(
+      createApiKeyConnection(unresolved, f.owner.id, f.org.id, {
+        connector: "gitlab",
+        apiKey: TEAM_TOKEN,
+        serverUrl: `https://${host}`,
+      }),
+    ).rejects.toMatchObject({ code: "url.not_found", params: { host } });
+    await expect(
+      createApiKeyConnection(depsOf(), f.owner.id, f.org.id, {
+        connector: "gitlab",
+        apiKey: TEAM_TOKEN,
+        serverUrl: `ftp://${host}`,
+      }),
+    ).rejects.toMatchObject({ code: "url.https_required" });
+  });
+});
+
 describe("the git proxy on another host", () => {
   test("connecting asks GitLab whose token it is", async () => {
     const w = await world();
@@ -650,12 +726,13 @@ describe("the git proxy on another host", () => {
     const tools = await source.tools(ctx);
     expect(tools.map((t) => t.name)).toEqual([
       "list_repositories",
+      "wait_for_code",
       "gitlab_git_clone",
       "gitlab_open_pull_request",
       "gitlab_delete_branches",
       "gitlab_request_branch_push",
     ]);
-    expect(new Set(tools.slice(1).map((t) => t.connectionId))).toEqual(new Set([w.connection.id]));
+    expect(new Set(tools.slice(2).map((t) => t.connectionId))).toEqual(new Set([w.connection.id]));
     const open = tools.find((t) => t.name === "gitlab_open_pull_request");
     const out = await open?.execute(
       { repo: "acme/web/app", branch: "agentes/dev/fix-login", title: "Fix the login" },

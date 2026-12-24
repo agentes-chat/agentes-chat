@@ -833,21 +833,62 @@ describe("listing a server's tools", () => {
     expect(failures).toBe(1);
   });
 
-  test("a list older than ten minutes isn't served: the claim waits for a new listing", async () => {
+  test("a list idle for over ten minutes is served while it refreshes; once that refresh fails, the server is down", async () => {
     f = await setup();
     const mcp = fakeGithubMcp();
     let down = false;
+    let tries = 0;
     const connect: typeof mcp.connect = async (c, headers) => {
+      tries++;
       if (down) throw new Error("connect ECONNREFUSED");
       return mcp.connect(c, headers);
     };
     await github(f);
     const source = createConnectorToolSource({ ...depsOf(f), connect });
-    expect((await source.tools(ctxOf(f))).length).toBeGreaterThan(0);
+    const listed = (await source.tools(ctxOf(f))).map((t) => t.name);
+    expect(listed.length).toBeGreaterThan(0);
 
     down = true;
     setSystemTime(new Date(Date.now() + 601_000));
+    // Before, a conversation back after ten quiet minutes waited for the server here.
+    expect((await source.tools(ctxOf(f))).map((t) => t.name)).toEqual(listed);
+    await Bun.sleep(50);
+    const after = tries;
     expect(await source.tools(ctxOf(f))).toEqual([]);
+    // Down is kept for the minute: no claim waits on the server again meanwhile.
+    expect(await source.tools(ctxOf(f))).toEqual([]);
+    expect(tries).toBe(after);
+  });
+
+  test("a restart starts from the pinned tools when the server is slow; only a first listing ever waits for it", async () => {
+    f = await setup();
+    const mcp = fakeGithubMcp();
+    let hold: Promise<void> | null = null;
+    let tries = 0;
+    const connect: typeof mcp.connect = async (c, headers) => {
+      tries++;
+      await hold;
+      return mcp.connect(c, headers);
+    };
+    await github(f);
+    const listed = (await createConnectorToolSource({ ...depsOf(f), connect }).tools(ctxOf(f))).map((t) => t.name);
+    expect(listed.length).toBeGreaterThan(0);
+    // A new process (a deploy), and the server slow to answer: the turn waits half a second, not for the server.
+    let release = () => {};
+    hold = new Promise((resolve) => {
+      release = resolve;
+    });
+    const restarted = createConnectorToolSource({ ...depsOf(f), connect });
+    const started = performance.now();
+    // Pins keep no listing order: the pinned version comes sorted by name.
+    expect((await restarted.tools(ctxOf(f))).map((t) => t.name)).toEqual([...listed].sort());
+    expect(performance.now() - started).toBeLessThan(1500);
+    release();
+    await Bun.sleep(20);
+    // One listing behind it, and its list is what the next claim reads.
+    expect(tries).toBe(2);
+    expect((await restarted.tools(ctxOf(f))).map((t) => t.name)).toEqual(listed);
+    expect(tries).toBe(2);
   });
 
   test("a failed listing is kept for a minute, then asked again", async () => {
@@ -870,6 +911,69 @@ describe("listing a server's tools", () => {
     setSystemTime(new Date(Date.now() + 61_000));
     expect((await source.tools(ctxOf(f))).length).toBeGreaterThan(0);
     expect(tries).toBe(2);
+  });
+
+  test.each([
+    ["never listed here", false],
+    ["listed here before", true],
+  ])(
+    "a server that is down and hangs, %s, holds one claim for 3 seconds: its tools come back once it answers",
+    async (_, worked) => {
+      f = await setup();
+      const mcp = fakeGithubMcp();
+      let hold: Promise<void> | null = null;
+      let down = !worked;
+      const connect: typeof mcp.connect = async (c, headers) => {
+        await hold;
+        if (down) throw new Error("connect ETIMEDOUT");
+        return mcp.connect(c, headers);
+      };
+      await github(f);
+      const source = createConnectorToolSource({ ...depsOf(f), connect });
+      expect((await source.tools(ctxOf(f))).length > 0).toBe(worked);
+      if (worked) {
+        // One refresh that failed soon after: the last list is kept, until it is too old to serve.
+        down = true;
+        setSystemTime(new Date(Date.now() + 61_000));
+        await source.tools(ctxOf(f));
+        await Bun.sleep(20);
+      }
+
+      setSystemTime(new Date(Date.now() + 11 * 60_000));
+      let release = () => {};
+      hold = new Promise((resolve) => {
+        release = resolve;
+      });
+      const waited = async () => {
+        const started = performance.now();
+        expect(await source.tools(ctxOf(f))).toEqual([]);
+        return performance.now() - started;
+      };
+      expect(await waited()).toBeLessThan(4000);
+      expect(await waited()).toBeLessThan(500);
+      down = false;
+      release();
+      await Bun.sleep(50);
+      expect((await source.tools(ctxOf(f))).length).toBeGreaterThan(0);
+    },
+    10_000,
+  );
+
+  test("a server that failed once and answers again, slower than half a second, has its tools", async () => {
+    f = await setup();
+    const mcp = fakeGithubMcp();
+    let down = true;
+    const connect: typeof mcp.connect = async (c, headers) => {
+      if (down) throw new Error("connect ETIMEDOUT");
+      await Bun.sleep(800);
+      return mcp.connect(c, headers);
+    };
+    await github(f);
+    const source = createConnectorToolSource({ ...depsOf(f), connect });
+    expect(await source.tools(ctxOf(f))).toEqual([]);
+    down = false;
+    setSystemTime(new Date(Date.now() + 61_000));
+    expect((await source.tools(ctxOf(f))).length).toBeGreaterThan(0);
   });
 
   test("a change to the connection lists again at once", async () => {

@@ -2,7 +2,7 @@ import type { ComputerDevice, DeviceJoinRequest, PhoneDevice } from "@agentescha
 import { useComputerSetup } from "@agenteschat/client";
 import { setupView } from "@agenteschat/client/lib/computer";
 import {
-  computerLine,
+  computerKindText,
   type DeviceFilter,
   type DeviceRow,
   deviceCounts,
@@ -12,10 +12,13 @@ import {
   iphoneOverWifi,
   joinFacts,
   phoneLine,
+  powerChoice,
+  rowLine,
+  shownStatus,
   statusDetail,
 } from "@agenteschat/client/lib/devices";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { computerKind } from "@agenteschat/client/lib/machines";
+import { computerShape } from "@agenteschat/client/lib/machines";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
   Button,
@@ -23,11 +26,13 @@ import {
   ComputerPortrait,
   EmptyState,
   List,
-  Menu,
   MenuItem,
   MenuSeparator,
+  MoreMenu,
   SearchField,
   Segmented,
+  SettingRow,
+  SettingRows,
   Switch,
   Tip,
   Toolbar,
@@ -36,20 +41,23 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentComputersCard } from "@/components/AgentComputer";
+import { AgentProxyCard } from "@/components/computer/AgentProxy";
 import { HelpLink } from "@/components/HelpLink";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { HostComputerCard } from "@/components/Machines";
-import { PrefRow } from "@/components/NoticePrefs";
+import { MaintenanceHint } from "@/components/machine-bits";
 import { useOrg } from "@/components/org-context";
 import { useComputerEdition, WorkspaceComputerCard } from "@/components/WorkspaceComputer";
 import { useToast } from "@/lib/toast";
+import { BrowserRow } from "./BrowserDevice";
 import { ConnectDialog, type ConnectStart } from "./ConnectDialog";
 import { JoinRequestDialog, RemoveDeviceDialog, RenameDeviceDialog } from "./dialogs";
-import { DevicePortrait, OwnerLine, ownerOf, StatusPill, WhoLine } from "./parts";
+import { DevicePortrait, StatusPill, useAccessWords } from "./parts";
 import {
   useDenyRequest,
   useDevices,
   useForgetPhone,
+  usePowerPhone,
   useRemoveComputer,
   useSetDevicesHelp,
   useStopPhone,
@@ -70,8 +78,8 @@ export function DevicesSection({ start }: { start?: ConnectStart | null }) {
   const edition = useComputerEdition(org.id);
   const setup = useComputerSetup(org.id);
   const view = setupView(setup.data, setup.dataUpdatedAt);
-  const devices = useDevices(org.id);
-  const [filter, setFilter] = useState<DeviceFilter>("all");
+  const devices = useDevices(org.id, "browsers");
+  const [chosen, setFilter] = useState<DeviceFilter>("all");
   const [query, setQuery] = useState("");
   const [connect, setConnect] = useState<ConnectStart | null>(start ?? null);
   const [joining, setJoining] = useState<DeviceJoinRequest | null>(null);
@@ -82,8 +90,14 @@ export function DevicesSection({ start }: { start?: ConnectStart | null }) {
   const help = useSetDevicesHelp(org.id);
   const toast = useToast();
   const list = devices.data?.devices ?? [];
-  const counts = deviceCounts(list);
-  const rows = deviceRows(list, filter, query);
+  const counts = deviceCounts(list, devices.data?.browsers?.length);
+  const filter = chosen === "browsers" && !counts.browsers ? "all" : chosen;
+  const rows = deviceRows(list, filter, query, devices.data);
+  // Browsers whose computer isn't known: their own list, under a heading, after every computer.
+  const split = rows.findIndex((r) => r.kind === "otherBrowsers");
+  const lists = split < 0 ? [rows] : [rows.slice(0, split), rows.slice(split + 1)];
+  // No device yet: the empty state and Connect alone; the search, the tabs and the settings over devices come with one.
+  const none = devices.isSuccess && list.length === 0 && counts.browsers === 0;
   const fix = (phone: PhoneDevice, host: ComputerDevice | null) =>
     setConnect({ step: phone.platform === "ios" ? "iphone" : "android", hostId: host?.id ?? null });
 
@@ -94,14 +108,16 @@ export function DevicesSection({ start }: { start?: ConnectStart | null }) {
       <Toolbar
         label={t("devices.filter.label")}
         search={
-          <SearchField
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onClear={() => setQuery("")}
-            clearLabel={t("filters.clearSearch")}
-            placeholder={t("devices.search")}
-            aria-label={t("devices.searchLabel")}
-          />
+          !none && (
+            <SearchField
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onClear={() => setQuery("")}
+              clearLabel={t("filters.clearSearch")}
+              placeholder={t("devices.search")}
+              aria-label={t("devices.searchLabel")}
+            />
+          )
         }
         actions={
           canConnect && (
@@ -111,16 +127,20 @@ export function DevicesSection({ start }: { start?: ConnectStart | null }) {
           )
         }
       >
-        <Segmented
-          label={t("devices.filter.label")}
-          value={filter}
-          onValueChange={setFilter}
-          options={(["all", "computers", "phones"] as const).map((v) => ({
-            value: v,
-            label: t(`devices.filter.${v}`),
-            count: counts[v],
-          }))}
-        />
+        {!none && (
+          <Segmented
+            label={t("devices.filter.label")}
+            value={filter}
+            onValueChange={setFilter}
+            options={(["all", "computers", "phones", "browsers"] as const)
+              .filter((v) => v !== "browsers" || counts.browsers > 0)
+              .map((v) => ({
+                value: v,
+                label: t(`devices.filter.${v}`),
+                count: counts[v],
+              }))}
+          />
+        )}
       </Toolbar>
       {(devices.data?.requests.length ?? 0) > 0 && (
         <List className="dv-list" role="list" aria-label={t("devices.request.list")}>
@@ -133,28 +153,58 @@ export function DevicesSection({ start }: { start?: ConnectStart | null }) {
       {devices.isError && !devices.data && <ErrorState error={devices.error} onRetry={() => void devices.refetch()} />}
       {devices.isSuccess &&
         (rows.length > 0 ? (
-          <List className="dv-list" role="list" aria-label={t("settings.section.devices")}>
-            {rows.map((row) => (
-              <DeviceRowView
-                key={`${row.kind}-${row.device.id}`}
-                row={row}
-                onFix={fix}
-                onRename={(target) => setRenaming(target)}
-                onRemove={(target) => setRemoving(target)}
-              />
-            ))}
-          </List>
+          lists.map((part, i) => {
+            const rowsOf = (
+              <List
+                key="devices"
+                className="dv-list"
+                data-filter={filter}
+                role="list"
+                {...(i > 0
+                  ? { "aria-labelledby": "dv-other-browsers" }
+                  : { "aria-label": t("settings.section.devices") })}
+              >
+                {part.map((row) =>
+                  row.kind === "otherBrowsers" ? null : row.kind === "browser" ? (
+                    <BrowserRow
+                      key={`browser-${row.browser.id}`}
+                      browser={row.browser}
+                      list={devices.data}
+                      host={row.host}
+                      nested={row.nested}
+                    />
+                  ) : (
+                    <DeviceRowView
+                      key={`${row.kind}-${row.device.id}`}
+                      row={row}
+                      onFix={fix}
+                      onRename={(target) => setRenaming(target)}
+                      onRemove={(target) => setRemoving(target)}
+                    />
+                  ),
+                )}
+              </List>
+            );
+            return i === 0 ? (
+              rowsOf
+            ) : (
+              <section key="others" className="dv-others" aria-labelledby="dv-other-browsers">
+                <h3 className="ac-eyebrow" id="dv-other-browsers">
+                  {t("devices.browser.others")}
+                </h3>
+                {rowsOf}
+              </section>
+            );
+          })
         ) : (
           <EmptyState
             size="panel"
             icon={query ? "search" : "computer"}
-            title={t(
+            title={
               query
-                ? "devices.empty.searchTitle"
-                : filter === "phones"
-                  ? "devices.empty.phonesTitle"
-                  : "devices.empty.title",
-            )}
+                ? t("common.noMatch", { q: query.trim() })
+                : t(filter === "phones" ? "devices.empty.phonesTitle" : "devices.empty.title")
+            }
             // Connect a device is the toolbar's: the empty state adds only a phone's own way in.
             actions={
               !query && canConnect && filter === "phones" ? (
@@ -172,27 +222,21 @@ export function DevicesSection({ start }: { start?: ConnectStart | null }) {
           </EmptyState>
         ))}
       {/* The workspace's switch over every computer's help: an admin's. */}
-      {admin && devices.isSuccess && (
+      {admin && devices.isSuccess && !none && (
         <Card aria-label={t("devices.helpWorkspace")}>
-          <div className="settings-rows">
-            <PrefRow
-              id="dv-help"
-              icon="bolt"
-              label={t("devices.helpWorkspace")}
-              hint={t("devices.helpWorkspaceHint")}
-              control={
-                <Switch
-                  id="dv-help-switch"
-                  checked={devices.data.devicesHelp !== false}
-                  onCheckedChange={(on) =>
-                    help.mutate(on, { onError: (err) => toast.show(errorText(t, err), "error") })
-                  }
-                />
-              }
-            />
-          </div>
+          <SettingRows>
+            <SettingRow id="dv-help" title={t("devices.helpWorkspace")} hint={t("devices.helpWorkspaceHint")}>
+              <Switch
+                id="dv-help-switch"
+                checked={devices.data.devicesHelp !== false}
+                onCheckedChange={(on) => help.mutate(on, { onError: (err) => toast.show(errorText(t, err), "error") })}
+              />
+            </SettingRow>
+          </SettingRows>
         </Card>
       )}
+      {/* A proxy for every computer's agents (ADR 0262): who configures the workspace sets it. */}
+      {admin && devices.isSuccess && !none && <AgentProxyCard machineId={null} />}
       {edition === "selfhost" && (
         <>
           <HostComputerCard onlyOff />
@@ -220,7 +264,7 @@ function JoinRow({ request: r, onLetJoin }: { request: DeviceJoinRequest; onLetJ
     // biome-ignore lint/a11y/useSemanticElements: a grid row of the kit's list (a div), named for screen readers
     <div className="ac-list__row dv-row dv-row--ask" role="listitem">
       <span className="dv-pic">
-        <ComputerPortrait kind={computerKind(r.os)} state="online" />
+        <ComputerPortrait kind={computerShape(r)} state="online" />
       </span>
       <span className="dv-row__main">
         <b className="dv-row__name ac-captop">{t("devices.request.title", { name: r.name, org: org.name })}</b>
@@ -248,7 +292,7 @@ function JoinRow({ request: r, onLetJoin }: { request: DeviceJoinRequest; onLetJ
 }
 
 /**
- * One row: portrait, name over what it is, the state over its detail, whose it is over who can use it, and its menu.
+ * One row: portrait, name over what it is and who can use it, the state over its detail, and its menu.
  * A phone under its host is indented and drawn from it.
  */
 export function DeviceRowView({
@@ -258,7 +302,7 @@ export function DeviceRowView({
   onRemove,
   onHostPage = false,
 }: {
-  row: DeviceRow;
+  row: Extract<DeviceRow, { kind: "computer" | "phone" }>;
   /** On its computer's page: the line doesn't name the computer again. */
   onHostPage?: boolean;
   onFix: (phone: PhoneDevice, host: ComputerDevice | null) => void;
@@ -268,16 +312,26 @@ export function DeviceRowView({
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
   const stop = useStopPhone(org.id);
+  const power = usePowerAction();
   const toast = useToast();
   const navigate = useNavigate();
   const d = row.device;
   const host = row.kind === "phone" ? row.host : null;
-  const detail = statusDetail(t, i18n.language, d.status, { host: host?.name, hostOs: host?.os, ios: iosOf(d) });
+  const maintenance = row.kind === "computer" ? (row.device.maintenance ?? null) : null;
+  const status = row.kind === "computer" ? shownStatus(row.device) : d.status;
+  const detail = statusDetail(t, i18n.language, status, {
+    host: host?.name,
+    hostOs: host?.os,
+    ios: iosOf(d),
+    maintenance,
+  });
   const target: Target =
     row.kind === "computer" ? { kind: "computer", device: row.device } : { kind: "phone", device: row.device };
   const label = t("devices.menu", { name: d.name });
   const canStop = row.kind === "phone" && d.status.kind === "in_use" && (d.mayManage || d.status.userId === me.user.id);
   const managed = row.kind === "computer" && row.device.machineKind === "managed";
+  const powers = row.kind === "phone" ? powerChoice(row.device) : null;
+  const access = useAccessWords(d, host);
   return (
     // biome-ignore lint/a11y/useSemanticElements: a grid row of the kit's list (a div), named for screen readers
     <div
@@ -311,8 +365,8 @@ export function DeviceRowView({
         )}
         <span className="dv-row__kind">
           {row.kind === "computer"
-            ? computerLine(t, row.device)
-            : phoneLine(t, row.device, row.nested || onHostPage ? null : host?.name)}
+            ? rowLine(computerKindText(t, row.device), access)
+            : rowLine(phoneLine(t, row.device, row.nested || onHostPage ? null : host?.name), access)}
         </span>
       </span>
       <span className="dv-row__status">
@@ -324,29 +378,24 @@ export function DeviceRowView({
           />
         ) : (
           <>
-            <StatusPill status={d.status} />
+            <StatusPill status={status} />
             {detail &&
               (d.status.kind === "needs_you" && row.kind === "phone" && d.mayManage ? (
                 <button type="button" className="ac-link dv-row__detail" onClick={() => onFix(row.device, host)}>
                   {detail}
                 </button>
               ) : (
-                <span className="dv-row__detail">{detail}</span>
+                <span className={maintenance ? "dv-row__detail ac-hintline" : "dv-row__detail"}>
+                  {detail}
+                  {maintenance && <MaintenanceHint maintenance={maintenance} />}
+                </span>
               ))}
           </>
         )}
       </span>
-      <span className="dv-row__people">
-        <OwnerLine device={{ ownerUserId: row.kind === "computer" ? ownerOf(row.device) : d.ownerUserId }} />
-        <WhoLine device={d} host={host} />
-      </span>
       <span className="dv-row__end">
-        {!managed && (d.mayManage || canStop) && (
-          <Menu
-            align="end"
-            label={label}
-            trigger={<Button size="sm" variant="ghost" iconOnly icon="more" aria-label={label} />}
-          >
+        {!managed && (d.mayManage || canStop || powers) && (
+          <MoreMenu label={label}>
             <MenuItem
               icon="settings"
               onSelect={() =>
@@ -363,6 +412,15 @@ export function DeviceRowView({
             >
               {t("devices.settings")}
             </MenuItem>
+            {powers && (
+              <MenuItem
+                icon={powers === "start" ? "play" : "power"}
+                disabled={power.pending}
+                onSelect={() => power.run(d, powers === "start")}
+              >
+                {t(powers === "start" ? "devices.power.start" : "devices.power.stop")}
+              </MenuItem>
+            )}
             {d.mayManage && (
               <MenuItem icon="edit" onSelect={() => onRename(target)}>
                 {t("devices.rename")}
@@ -397,11 +455,28 @@ export function DeviceRowView({
                 </MenuItem>
               </>
             )}
-          </Menu>
+          </MoreMenu>
         )}
       </span>
     </div>
   );
+}
+
+/** Ligar or Desligar, with the toast that says how it went: a row's menu and the phone's page. */
+export function usePowerAction() {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const toast = useToast();
+  const power = usePowerPhone(org.id);
+  const run = (phone: { id: string; name: string }, on: boolean) =>
+    power.mutate(
+      { id: phone.id, on },
+      {
+        onSuccess: () => toast.show(t(on ? "devices.power.starting" : "devices.power.stopped", { name: phone.name })),
+        onError: (err) => toast.show(errorText(t, err), "error"),
+      },
+    );
+  return { run, pending: power.isPending };
 }
 
 /**
@@ -436,9 +511,7 @@ function StatusTip({ status, detail, onFix }: { status: PhoneDevice["status"]; d
 
 /** Rename from a row's menu or a device's page. */
 export function DeviceRenameDialog({ target, onClose }: { target: Target | null; onClose: () => void }) {
-  const { t } = useTranslation();
   const { org } = useOrg();
-  const toast = useToast();
   const computer = useUpdateComputer(org.id);
   const phone = useUpdatePhone(org.id);
   const save = target?.kind === "phone" ? phone : computer;
@@ -452,7 +525,6 @@ export function DeviceRenameDialog({ target, onClose }: { target: Target | null;
         if (!target) return;
         if (target.kind === "phone") await phone.mutateAsync({ id: target.device.id, name });
         else await computer.mutateAsync({ id: target.device.id, name });
-        toast.show(t("devices.renamed", { name }));
       }}
     />
   );

@@ -5,6 +5,7 @@ import {
   type ChannelAccess,
   type ChannelAccessMode,
 } from "@agenteschat/client/lib/channel-access";
+import { CHANNEL_NAME, toChannelName } from "@agenteschat/client/lib/channel-refs";
 import { useHeldWhile } from "@agenteschat/client/lib/hold";
 import { rolePicksInSight } from "@agenteschat/client/lib/personal-view";
 import { isEveryone, sortRoles } from "@agenteschat/client/lib/roles";
@@ -18,7 +19,11 @@ import {
   Input,
   Locked,
   RoleMark,
+  ScrollArea,
   Select,
+  SettingRow,
+  SettingRows,
+  Switch,
   Token,
   TokenList,
 } from "@agenteschat/ui";
@@ -27,7 +32,9 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
+import { useCalls } from "@/calls/CallProvider";
 import { usePersonalView } from "@/hooks/usePersonalView";
+import { GroupFace } from "./GroupFace";
 import { memberOf, PeoplePicker, type PickKey } from "./MemberPicker";
 import { useOrg } from "./org-context";
 import { RoleChecklist } from "./roles/RoleChecklist";
@@ -91,11 +98,15 @@ export function ChannelAccessChoice({
         id={`${idPrefix}-vis`}
         hint={{
           name: t("common.about", { label: t("newChannel.visibility") }),
-          text: t(desc(value.mode)),
+          // The roles' rule is said here once: who holds one joins, who loses it leaves.
+          text:
+            value.mode === "roles"
+              ? t("common.joinSentences", { a: t(desc("roles")), b: t("newChannel.rolesLeave") })
+              : t(desc(value.mode)),
         }}
         labelAside={
           value.mode === "roles" && (
-            <button type="button" className="ac-link ac-link--muted small" onClick={() => setChoosing(true)}>
+            <button type="button" className="ac-link ac-link--muted" onClick={() => setChoosing(true)}>
               {pickedRoles.length > 0 ? t("newChannel.rolesChange") : t("newChannel.rolesChoose")}
             </button>
           )
@@ -129,10 +140,8 @@ export function ChannelAccessChoice({
           ))}
         </TokenList>
       )}
-      {value.mode === "roles" && (
-        <span className={`small ${showError && !accessValid(value) ? "ac-field__error" : "muted"}`}>
-          {showError && !accessValid(value) ? t("newChannel.rolesNeeded") : t("newChannel.rolesLeave")}
-        </span>
+      {value.mode === "roles" && showError && !accessValid(value) && (
+        <span className="small ac-field__error">{t("newChannel.rolesNeeded")}</span>
       )}
       {choosing && (
         <ChannelRolesDialog
@@ -171,13 +180,11 @@ function ChannelRolesDialog({
       open
       onOpenChange={(open) => !open && onClose()}
       title={t("newChannel.rolesPick")}
-      description={t("newChannel.rolesDesc")}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <DialogBody>
-        {/* biome-ignore lint/a11y/useSemanticElements: a scroll region, not a fieldset */}
-        <div className="people-picker__results" role="region" aria-label={t("newChannel.rolesPick")}>
+        <ScrollArea className="people-picker__results" role="region" aria-label={t("newChannel.rolesPick")}>
           {roles.length === 0 && loaded ? (
             <p className="small muted">{t("newChannel.rolesNone")}</p>
           ) : (
@@ -195,8 +202,7 @@ function ChannelRolesDialog({
               }
             />
           )}
-        </div>
-        <span className="small muted">{t("newChannel.rolesLeave")}</span>
+        </ScrollArea>
       </DialogBody>
       <DialogFooter>
         <Button onClick={onClose}>{t("common.cancel")}</Button>
@@ -214,22 +220,36 @@ function ChannelRolesDialog({
   );
 }
 
-/** Same rule as the backend (CHANNEL_NAME_PATTERN): lower case, digits, - or _. */
-export const CHANNEL_NAME = /^[a-z0-9][a-z0-9_-]{0,79}$/;
+/**
+ * What people type → a personal workspace's group conversation name (ADR 0159): as written, its runs of spaces folded
+ * to one, at most 80. A trailing space stays while typing; `trim` when it is sent.
+ */
+export const toGroupName = (value: string) => value.replace(/\s+/g, " ").replace(/^ /, "").slice(0, 80);
 
-/** What people type → a channel name ("Marketing Brasil" → "marketing-brasil"). */
-export const toChannelName = (value: string) =>
-  value
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/[^a-z0-9_-]/g, "")
-    .slice(0, 80);
+/**
+ * A name field's value as it is typed. Text an input method is still composing stays as it is: changing it would break
+ * the word being written (Japanese is typed through Latin letters).
+ */
+export const typedName = (value: string, event: Event | null, personal: boolean) => {
+  if (event && (event as InputEvent).isComposing) return value;
+  return personal ? toGroupName(value) : toChannelName(value);
+};
 
-export function channelNameError(name: string, taken: Set<string>): "invalid" | "taken" | null {
-  if (!CHANNEL_NAME.test(name)) return "invalid";
-  if (taken.has(name)) return "taken";
+/** Same rule as the backend (`personalChannelName`): something written, never `dm-`. */
+const groupNameOk = (name: string) => {
+  const clean = name.trim().replace(/^#+\s*/, "");
+  return clean.length > 0 && clean.length <= 80 && !clean.toLowerCase().startsWith("dm-");
+};
+
+/**
+ * Why a channel can't take `name`: a team's must be lower-case letters, digits, - or _ (`CHANNEL_NAME`); a personal
+ * workspace's group conversation (`personal`) any name on one line. Taken in any case, as the backend checks
+ * (`requireChannelNameFree`).
+ */
+export function channelNameError(name: string, taken: Set<string>, personal = false): "invalid" | "taken" | null {
+  if (!(personal ? groupNameOk(name) : CHANNEL_NAME.test(name))) return "invalid";
+  const wanted = name.trim().toLowerCase();
+  if ([...taken].some((n) => n.toLowerCase() === wanted)) return "taken";
   return null;
 }
 
@@ -265,15 +285,17 @@ export function NewChannelDialog({
   const [groupId, setGroupId] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<PickKey>>(new Set());
   const [touched, setTouched] = useState(false);
+  const [voice, setVoice] = useState(false);
+  const callsOn = Boolean(useCalls()?.available);
   const create = useMutation({
     mutationFn: async () => {
-      // Who it starts with goes along: the server decides from them whether its agents answer in threads.
       return api.chat.createChannel(org.id, {
-        name,
+        name: name.trim(),
         topic: topic.trim() || undefined,
         ...accessInput(access),
         ...(groupId ? { groupId } : {}),
         ...(selected.size > 0 ? { members: [...selected].map(memberOf) } : {}),
+        ...(voice && callsOn ? { voice: true } : {}),
       });
     },
     onSuccess: async (channel) => {
@@ -299,7 +321,40 @@ export function NewChannelDialog({
     create.reset();
   }, [open, create.reset]);
   const taken = useHeldWhile(new Set((channels.data ?? []).map((c) => c.name)), create.isPending || create.isSuccess);
-  const error = channelNameError(name, taken);
+  // A personal workspace's group conversation takes its name as written and shows its agents as its face (ADR 0159).
+  const personal = isPersonal(org);
+  const error = channelNameError(name, taken, personal);
+  const pickedAgents = [...selected].filter((k) => k.startsWith("agent:")).map((k) => k.slice(6));
+
+  const nameField = (
+    <Field
+      label={t("newChannel.name")}
+      id="ch-name"
+      hint={
+        personal
+          ? undefined
+          : { name: t("common.about", { label: t("newChannel.name") }), text: t("newChannel.nameInvalid") }
+      }
+      error={
+        touched || (name && error === "taken")
+          ? error === "invalid"
+            ? t(modeKey(org, "newChannel.nameInvalid"))
+            : error === "taken"
+              ? t(modeKey(org, "newChannel.nameTaken"), { name: name.trim() })
+              : undefined
+          : undefined
+      }
+    >
+      <Input
+        value={name}
+        onChange={(e) => setName(typedName(e.target.value, e.nativeEvent, personal))}
+        onCompositionEnd={(e) => setName(typedName(e.currentTarget.value, null, personal))}
+        placeholder={t(modeKey(org, "newChannel.namePlaceholder"))}
+        maxLength={personal ? 80 : undefined}
+        autoFocus
+      />
+    </Field>
+  );
 
   return (
     <Dialog
@@ -318,27 +373,14 @@ export function NewChannelDialog({
       >
         <Locked when={create.isPending}>
           <DialogBody>
-            <Field
-              label={t("newChannel.name")}
-              id="ch-name"
-              example={t("newChannel.nameHelp", { name: name || "canal" })}
-              error={
-                touched || (name && error === "taken")
-                  ? error === "invalid"
-                    ? t("newChannel.nameInvalid")
-                    : error === "taken"
-                      ? t(modeKey(org, "newChannel.nameTaken"), { name })
-                      : undefined
-                  : undefined
-              }
-            >
-              <Input
-                value={name}
-                onChange={(e) => setName(toChannelName(e.target.value))}
-                placeholder={t(modeKey(org, "newChannel.namePlaceholder"))}
-                autoFocus
-              />
-            </Field>
+            {personal ? (
+              <div className="group-namerow">
+                <GroupFace agentIds={pickedAgents} size={62} />
+                {nameField}
+              </div>
+            ) : (
+              nameField
+            )}
             <Field label={t("newChannel.topic")} id="ch-topic">
               <Input
                 value={topic}
@@ -346,6 +388,13 @@ export function NewChannelDialog({
                 placeholder={t("newChannel.topicPlaceholder")}
               />
             </Field>
+            {callsOn && !personal && (
+              <SettingRows dialog>
+                <SettingRow title={t("newChannel.voice")} status={t("newChannel.voiceDesc")}>
+                  <Switch checked={voice} onCheckedChange={setVoice} />
+                </SettingRow>
+              </SettingRows>
+            )}
             {sectors.length > 0 && (
               <Field
                 label={t("agentGroups.group")}
@@ -364,7 +413,7 @@ export function NewChannelDialog({
             <PeoplePicker
               label={t(modeKey(org, "newChannel.members"))}
               searchLabel={t("newChannel.membersSearch")}
-              emptyText={(q) => t("newChannel.membersEmpty", { q })}
+              emptyText={(q) => t("common.noMatch", { q })}
               selected={selected}
               onChange={setSelected}
               channel
@@ -374,7 +423,11 @@ export function NewChannelDialog({
         <DialogFooter bar note={t("newChannel.selected", { count: selected.size })}>
           <Button onClick={() => onOpenChange(false)}>{t("common.cancel")}</Button>
           <Button type="submit" variant="primary" disabled={create.isPending} loading={create.isPending}>
-            {t("newChannel.create", { name: name || "canal" })}
+            {personal
+              ? t("newChannel.createPersonal")
+              : name
+                ? t("newChannel.create", { name })
+                : t("newChannel.title")}
           </Button>
         </DialogFooter>
       </form>

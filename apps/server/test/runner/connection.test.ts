@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import {
   type BrowserTraffic,
@@ -28,8 +29,11 @@ import {
   closeIdleUnderPressure,
   LOCKED_TURN_MIN_FREE_BYTES,
   MAX_IN_FLIGHT,
+  PAST_FLOOR_NOTE,
   PERSON_TURN_MIN_FREE_BYTES,
+  RECLAIM_AT_ONCE,
   RequestRunner,
+  ROOM_WAIT_MAX_MS,
   TURN_BYTES,
   TURN_SETTLE_MS,
   TURNS_WITHOUT_MEMORY,
@@ -535,11 +539,12 @@ test("a locked-down turn goes past the room check down to its own floor, and a l
   };
   const refused = () => sent.filter((f) => f.id && !f.ok).map((f) => f.id);
 
-  // Below the floor everyone else keeps: the agents' turn waits, the locked-down one runs.
+  // Below the floor everyone else keeps: past the one turn always let in, the agents' turn waits, the locked-down one runs.
+  turn("first", false);
   turn("work", false);
   turn("lodi", true);
   expect(refused()).toEqual(["work"]);
-  expect(runner.size).toBe(1);
+  expect(runner.size).toBe(2);
 
   // A computer about to run out turns it away too, and what it just admitted counts.
   free = LOCKED_TURN_MIN_FREE_BYTES + TURN_BYTES - 1;
@@ -548,7 +553,7 @@ test("a locked-down turn goes past the room check down to its own floor, and a l
 
   // Where memory isn't known room is a count of turns: it doesn't count against it.
   free = null;
-  for (let i = 0; i < TURNS_WITHOUT_MEMORY - 1; i++) turn(`c${i}`, false);
+  for (let i = 0; i < TURNS_WITHOUT_MEMORY - 2; i++) turn(`c${i}`, false);
   turn("over", false);
   turn("lodi3", true);
   expect(refused()).toEqual(["work", "lodi2", "over"]);
@@ -560,12 +565,51 @@ test("a locked-down turn goes past the room check down to its own floor, and a l
   await Promise.allSettled(pending);
 });
 
+test("on Windows and macOS turns are admitted by the memory the computer reads, not 8 at once", async () => {
+  const ws = tempDir();
+  dirs.push(ws);
+  const sent: { id: string; ok: boolean; error?: { code: string } }[] = [];
+  const pending: Promise<void>[] = [];
+  const platform = Object.getOwnPropertyDescriptor(process, "platform") as PropertyDescriptor;
+  Object.defineProperty(process, "platform", { value: "win32" });
+  let free = 64e9;
+  const freemem = spyOn(os, "freemem").mockImplementation(() => free);
+  try {
+    const runner = new RequestRunner(
+      { workspaceReal: ws, exec: true, token: "agm_x" },
+      (f) => sent.push(f as unknown as (typeof sent)[number]),
+      () => {},
+      (_ctx, _req, scope) =>
+        new Promise((_, reject) => {
+          scope.signal.addEventListener("abort", () => reject(new RunnerError("internal", "Canceled")));
+        }),
+      { now: () => 1_000_000 },
+    );
+    const turn = (id: string) =>
+      pending.push(runner.start(id, { op: "brain.turn", runId: id } as unknown as MachineRequest));
+    // A 64 GB PC with most of it free runs more than the old count.
+    for (let i = 0; i < TURNS_WITHOUT_MEMORY + 4; i++) turn(`t${i}`);
+    expect(sent.filter((f) => !f.ok)).toEqual([]);
+    expect(runner.size).toBe(TURNS_WITHOUT_MEMORY + 4);
+    // Short of memory, the next one waits for room, as on Linux.
+    free = MIN_FREE_BYTES - 1;
+    turn("over");
+    expect(sent.filter((f) => !f.ok).map((f) => [f.id, f.error?.code])).toEqual([["over", "no_slot"]]);
+    runner.close();
+    await Promise.allSettled(pending);
+  } finally {
+    freemem.mockRestore();
+    Object.defineProperty(process, "platform", platform);
+  }
+});
+
 describe("the slot held for a person's turn", () => {
   const room = (
     over: {
       free?: number | null;
       reclaimBrains?: () => Promise<boolean>;
       warmBrain?: (spare: string) => Promise<boolean>;
+      callWork?: (agentId: string) => () => void;
     } = {},
   ) => {
     const ws = tempDir();
@@ -574,7 +618,14 @@ describe("the slot held for a person's turn", () => {
     const release = new Map<string, () => void>();
     const s = { free: "free" in over ? over.free : MIN_FREE_BYTES - 1, now: 1_000_000 };
     const runner = new RequestRunner(
-      { workspaceReal: ws, exec: true, token: "agm_x", reclaimBrains: over.reclaimBrains, warmBrain: over.warmBrain },
+      {
+        workspaceReal: ws,
+        exec: true,
+        token: "agm_x",
+        reclaimBrains: over.reclaimBrains,
+        warmBrain: over.warmBrain,
+        callWork: over.callWork,
+      },
       (f) => sent.push(f as unknown as (typeof sent)[number]),
       () => {},
       (_ctx, req) =>
@@ -593,16 +644,74 @@ describe("the slot held for a person's turn", () => {
       await waitFor(() => sent.some((f) => f.id === id));
     };
     const started = (id: string) => release.has(id);
-    return { s, runner, turn, person, refused, freed, end, started };
+    const slowNotes = () =>
+      sent.flatMap((f) => {
+        const e = f as unknown as { type: string; runId: string; event?: { type: string; text: string } };
+        return e.type === "brain.event" && e.event?.type === "note" && e.event.text === PAST_FLOOR_NOTE
+          ? [e.runId]
+          : [];
+      });
+    return { s, runner, turn, person, refused, freed, end, started, slowNotes };
   };
 
+  test("a computer that always reads short still runs turns: one while none runs, whatever the reading, told it may be slow", async () => {
+    const r = room({ free: 0.1e9 });
+    void r.turn("agent");
+    expect(r.started("agent")).toBe(true);
+    expect(r.slowNotes()).toEqual(["agent"]);
+    // One at a time: the rest wait, a person's turn too.
+    await r.turn("agent2");
+    await r.person("ana");
+    expect(r.refused()).toEqual(["agent2", "ana"]);
+    await r.end("agent");
+    void r.person("ana");
+    expect(r.started("ana")).toBe(true);
+    expect(r.slowNotes()).toEqual(["agent", "ana"]);
+    r.runner.close();
+  });
+
+  test("a turn refused for room for ROOM_WAIT_MAX_MS runs under the floor, one such turn at a time", async () => {
+    const r = room({ free: MIN_FREE_BYTES + 1 });
+    void r.turn("ok");
+    expect(r.slowNotes()).toEqual([]);
+    r.s.free = 0.1e9;
+    await r.turn("late");
+    await r.turn("later");
+    r.s.now += ROOM_WAIT_MAX_MS - 1;
+    await r.turn("late");
+    expect(r.refused()).toEqual(["late", "later", "late"]);
+    r.s.now += 1;
+    void r.turn("late");
+    expect(r.started("late")).toBe(true);
+    expect(r.slowNotes()).toEqual(["late"]);
+    // "later" waited as long, but one turn already runs under the floor.
+    await r.turn("later");
+    expect(r.refused()).toEqual(["late", "later", "late", "later"]);
+    await r.end("late");
+    await waitFor(() => r.runner.size === 1);
+    void r.turn("later");
+    expect(r.started("later")).toBe(true);
+    // A run that stopped asking starts its wait over.
+    await r.turn("gone");
+    r.s.now += ROOM_WAIT_MAX_MS + 1;
+    await r.turn("fresh");
+    await r.end("later");
+    await waitFor(() => r.runner.size === 1);
+    await r.turn("gone");
+    expect(r.refused().slice(-3)).toEqual(["gone", "fresh", "gone"]);
+    r.runner.close();
+  });
+
   test("below the floor a person's turn goes ahead and an agent's waits; an old server's turn has no flag and waits", async () => {
-    const { runner, turn, person, refused } = room();
+    const { s, runner, turn, person, refused } = room();
+    // The one turn always let in.
+    void turn("first");
+    s.now += TURN_SETTLE_MS;
     await turn("agent");
     expect(refused()).toEqual(["agent"]);
     void person("ana");
     expect(refused()).toEqual(["agent"]);
-    expect(runner.size).toBe(1);
+    expect(runner.size).toBe(2);
     runner.close();
   });
 
@@ -640,7 +749,9 @@ describe("the slot held for a person's turn", () => {
   });
 
   test("its own hard floor: under it the turn waits as ever, and a turn still settling counts", async () => {
-    const { s, runner, person, refused } = room({ free: PERSON_TURN_MIN_FREE_BYTES - 1 });
+    const { s, runner, turn, person, refused } = room({ free: PERSON_TURN_MIN_FREE_BYTES - 1 });
+    void turn("first");
+    s.now += TURN_SETTLE_MS;
     await person("low");
     expect(refused()).toEqual(["low"]);
     s.free = PERSON_TURN_MIN_FREE_BYTES;
@@ -655,6 +766,58 @@ describe("the slot held for a person's turn", () => {
     await other.person("settling");
     expect(other.refused()).toEqual(["settling"]);
     other.runner.close();
+  });
+
+  test("work for a live call waits neither for another person's turn to settle nor for the slot, on the same floor", async () => {
+    const { s, runner, person, turn, refused, started } = room({ free: MIN_FREE_BYTES + 0.2e9 });
+    const call = (id: string) => turn(id, { personWaiting: true, inCall: true });
+    void person("ana");
+    s.now += 5_000;
+    void call("call");
+    expect(started("call")).toBe(true);
+    s.now += TURN_SETTLE_MS;
+    s.free = MIN_FREE_BYTES - 1;
+    // The slot stays free for a person's turn, and taken it doesn't hold a call's back.
+    void person("bia");
+    s.now += TURN_SETTLE_MS;
+    void call("call2");
+    expect([started("bia"), started("call2")]).toEqual([true, true]);
+    s.now += 5_000;
+    await person("caio");
+    s.free = PERSON_TURN_MIN_FREE_BYTES + TURN_BYTES - 1;
+    await call("low");
+    expect(refused()).toEqual(["caio", "low"]);
+    runner.close();
+  });
+
+  test("work for a live call never keeps an ordinary person's turn out, by the floor or below it", async () => {
+    const { s, runner, person, turn, refused, started } = room({ free: MIN_FREE_BYTES + 2 * TURN_BYTES });
+    const call = (id: string) => turn(id, { personWaiting: true, inCall: true });
+    void call("floor");
+    s.free = PERSON_TURN_MIN_FREE_BYTES + 2 * TURN_BYTES;
+    void call("below");
+    void person("ana");
+    expect([started("floor"), started("below"), started("ana")]).toEqual([true, true, true]);
+    expect(refused()).toEqual([]);
+    runner.close();
+  });
+
+  test("the computer puts an agent first only while its turn for a live call runs", async () => {
+    const held: string[] = [];
+    const { runner, turn, end } = room({
+      free: null,
+      callWork: (agentId) => {
+        held.push(agentId);
+        return () => held.splice(held.indexOf(agentId), 1);
+      },
+    });
+    void turn("plain", { agent: { id: "bob" }, personWaiting: true });
+    void turn("call", { agent: { id: "ada" }, inCall: true });
+    expect(held).toEqual(["ada"]);
+    await end("call");
+    await waitFor(() => runner.size === 1);
+    expect(held).toEqual([]);
+    runner.close();
   });
 
   test("what it takes counts against the agents' floor", async () => {
@@ -716,6 +879,8 @@ describe("the slot held for a person's turn", () => {
 
   test("room.freed: after a refusal, once a turn ends or the memory is back over the agents' floor, once each", async () => {
     const r = room();
+    void r.turn("first");
+    r.s.now += TURN_SETTLE_MS;
     void r.person("ana");
     await r.turn("agent");
     expect(r.refused()).toEqual(["agent"]);
@@ -749,14 +914,128 @@ describe("the slot held for a person's turn", () => {
     });
     // Enough came back: an ordinary admission, the slot stays free for the next person.
     void r.person("floor");
-    await waitFor(() => r.runner.size === 1 && closes === 1);
+    await waitFor(() => r.started("floor") && closes === 1);
     r.s.free = MIN_FREE_BYTES - 1;
     r.s.now += TURN_SETTLE_MS;
     void r.person("slot");
-    await waitFor(() => r.runner.size === 2);
+    await waitFor(() => r.started("slot"));
     expect(closes).toBe(2);
     expect(r.refused()).toEqual([]);
     r.runner.close();
+  });
+});
+
+describe("making room doesn't hold a turn's start", () => {
+  type Sent = { type: string; id: string; ok: boolean; error?: { code: string }; data?: { final?: BrainFinal } };
+  type BrainFinal = { timings?: Record<string, number | boolean> };
+  const setup = (o: {
+    free: () => number;
+    close: (count: number) => Promise<boolean>;
+    warm?: () => Promise<boolean>;
+    reclaimMs?: number;
+    beforeMs?: number;
+  }) => {
+    const ws = tempDir();
+    dirs.push(ws);
+    const sent: Sent[] = [];
+    const ran: string[] = [];
+    const clock = { now: 1_000_000 };
+    const runner = new RequestRunner(
+      {
+        workspaceReal: ws,
+        exec: true,
+        token: "agm_x",
+        reclaimBrains: (_spare, count) => o.close(count),
+        ...(o.warm ? { warmBrain: o.warm } : {}),
+      },
+      (f) => sent.push(f as unknown as Sent),
+      () => {},
+      async (_ctx, req, scope) => {
+        const { runId } = req as { runId: string };
+        ran.push(runId);
+        if (runId === "holds") return new Promise(() => {});
+        // What passes before the turn's own clock starts (a worker coming up), then its first event 10 ms into it.
+        await Bun.sleep((o.beforeMs ?? 0) + 10);
+        scope.emit?.({ type: "brain.event", runId, event: { type: "text_delta", text: "oi" } });
+        return { runId, final: { type: "done", text: "oi", timings: { warm: true, firstEventMs: 10 } } };
+      },
+      { memAvailable: o.free, now: () => clock.now, ...(o.reclaimMs ? { reclaimMs: o.reclaimMs } : {}) },
+    );
+    const turn = (id: string) =>
+      runner.start(id, { op: "brain.turn", runId: id, agent: { id: "ada" } } as unknown as MachineRequest);
+    return { runner, sent, ran, turn, clock };
+  };
+
+  test("asks for as many idle CLIs at once as the memory is short of, a few at most", async () => {
+    let free = 0;
+    const asked: number[] = [];
+    const t = setup({
+      free: () => free,
+      close: async (count) => {
+        asked.push(count);
+        free = MIN_FREE_BYTES + 10 * TURN_BYTES;
+        return true;
+      },
+    });
+    for (const [id, short] of [
+      ["r1", 1],
+      ["r2", TURN_BYTES],
+      ["r3", MIN_FREE_BYTES],
+    ] as const) {
+      // Settled turns only: nothing admitted before counts.
+      t.clock.now += TURN_SETTLE_MS;
+      free = MIN_FREE_BYTES - short;
+      await t.turn(id);
+    }
+    expect(asked).toEqual([1, 3, RECLAIM_AT_ONCE]);
+    expect(t.ran).toEqual(["r1", "r2", "r3"]);
+    t.runner.close();
+  });
+
+  test("a close or a worker that hangs holds the turn for RECLAIM_MS in all: then it is refused, to wait in the line", async () => {
+    let hang: "close" | "warm" = "close";
+    const never = () => new Promise<boolean>(() => {});
+    const t = setup({
+      free: () => PERSON_TURN_MIN_FREE_BYTES - 1,
+      close: () => (hang === "close" ? never() : Promise.resolve(false)),
+      warm: () => (hang === "warm" ? never() : Promise.resolve(false)),
+      reclaimMs: 60,
+    });
+    // One runs under the floor, so the next has to wait.
+    void t.turn("holds");
+    await waitFor(() => t.ran.includes("holds"));
+    for (hang of ["close", "warm"] as const) {
+      const id = `r-${hang}`;
+      const from = Date.now();
+      await Promise.race([t.turn(id), Bun.sleep(1_000)]);
+      expect(Date.now() - from).toBeLessThan(900);
+      expect(t.sent.find((f) => f.id === id)?.error?.code).toBe("no_slot");
+    }
+    t.runner.close();
+  });
+
+  test("the turn's timings say how long it waited for room and in all before its own clock", async () => {
+    let free = MIN_FREE_BYTES - 1;
+    const t = setup({
+      free: () => free,
+      close: async () => {
+        await Bun.sleep(80);
+        free = MIN_FREE_BYTES + 10 * TURN_BYTES;
+        return true;
+      },
+      beforeMs: 60,
+    });
+    await t.turn("short");
+    const timingsOf = (id: string) => t.sent.find((f) => f.id === id)?.data?.final?.timings;
+    const short = timingsOf("short");
+    expect(short?.roomMs).toBeGreaterThanOrEqual(75);
+    expect(short?.beforeMs).toBeGreaterThanOrEqual(Number(short?.roomMs) + 55);
+    expect(short?.firstEventMs).toBe(10);
+    // With room at once: none to say, only what the start itself took.
+    await t.turn("roomy");
+    expect(timingsOf("roomy")?.roomMs).toBeUndefined();
+    expect(timingsOf("roomy")?.beforeMs).toBeGreaterThanOrEqual(55);
+    t.runner.close();
   });
 });
 
@@ -824,7 +1103,7 @@ test("a brain turn starts only while the computer has room; recent ones count un
   await Promise.all(running);
 });
 
-test("no room for a turn: idle warm CLIs close first, one at a time, before no_slot; never where memory isn't known", async () => {
+test("no room for a turn: idle warm CLIs close first, before no_slot; never where memory isn't known", async () => {
   const ws = tempDir();
   dirs.push(ws);
   const sent: { id: string; ok: boolean; error?: { code: string; message: string } }[] = [];
@@ -875,7 +1154,9 @@ test("no room for a turn: idle warm CLIs close first, one at a time, before no_s
   expect(outcome("t1")).toBe("ok");
   expect(closes).toBe(1);
   expect(spares[0]).toBe("a1:s1");
-  // Not enough left to close: refused once nothing more can close.
+  // Not enough left to close, with a turn running: refused once nothing more can close.
+  free = 10e9;
+  const busy = turn("hold-busy");
   free = MIN_FREE_BYTES - 1e9;
   await turn("t2");
   expect(outcome("t2")).toBe("no_slot");
@@ -902,12 +1183,12 @@ test("no room for a turn: idle warm CLIs close first, one at a time, before no_s
   // Memory not known: room is a count of turns, so at the count nothing is closed for one more.
   free = null;
   closes = 0;
-  const holding = Array.from({ length: TURNS_WITHOUT_MEMORY }, (_, i) => turn(`hold${i}`));
+  const holding = Array.from({ length: TURNS_WITHOUT_MEMORY - 1 }, (_, i) => turn(`hold${i}`));
   await turn("t4");
   expect(outcome("t4")).toBe("no_slot");
   expect(closes).toBe(0);
   release();
-  await Promise.all(holding);
+  await Promise.all([busy, ...holding]);
   runner.close();
 });
 
@@ -1078,4 +1359,183 @@ test("a warm start that started nothing gives its room back to the next turn", a
   await warm("w2", "s2");
   expect(ran).toEqual(["s1", "s2"]);
   runner.close();
+});
+
+describe("a brain turn outlives a dropped link (HELD_TURN_PROTOCOL)", () => {
+  const turnRequest = (id: string, runId: string, reattach: boolean | "stop" = false) =>
+    ({
+      type: "request",
+      id,
+      op: "brain.turn",
+      runId,
+      kind: "claude_code",
+      session: { id: "s1", resume: true },
+      cwd: "",
+      system: "",
+      prompt: "hi",
+      mcp: { token: "t" },
+      ...(reattach ? { reattach } : {}),
+    }) as unknown as ServerFrame;
+
+  /** A turn that says "a" at once, whatever it is handed to `say`, and ends on `end()`. */
+  function turnHandler() {
+    const t = { starts: 0, aborted: 0, say: (_text: string) => {}, end: () => {} };
+    const handler: ConnectionOptions["handler"] = (_ctx, req, scope) => {
+      if (req.op !== "brain.turn") return Promise.resolve({});
+      t.starts++;
+      const say = (text: string) =>
+        scope.emit?.({ type: "brain.event", runId: req.runId, event: { type: "text_delta", text } });
+      say("a");
+      t.say = say;
+      return new Promise((resolve, reject) => {
+        t.end = () => resolve({ runId: req.runId, final: { type: "done", text: "all of it" } });
+        scope.signal.addEventListener("abort", () => {
+          t.aborted++;
+          reject(new RunnerError("internal", "Canceled"));
+        });
+      });
+    };
+    return { t, handler };
+  }
+  const deltas = (s: FakeSocket) =>
+    s.sent.filter((f) => f.type === "brain.event").map((f) => (f.event as { text: string }).text);
+
+  test("before: the drop aborted the turn and the server's next ask started it again; now the next link takes it over", async () => {
+    const { t, handler } = turnHandler();
+    const { sockets, connection } = setup({ handler });
+    const done = connection.run();
+    await waitFor(() => sockets.length === 1);
+    const first = sock(sockets, 0);
+    first.handlers.onOpen();
+    first.frame({ type: "welcome", machineId: "m1", name: "box", heartbeatMs: 25_000 });
+    first.frame(turnRequest("t1", "run1"));
+    await waitFor(() => t.starts === 1);
+    expect(deltas(first)).toEqual(["a"]);
+
+    // The link drops (a network blip, our deploy, the replica the socket was on): the turn runs on.
+    first.handlers.onClose(1006, "");
+    t.say("while away");
+    expect(t.aborted).toBe(0);
+    expect(connection.turns).toBe(1);
+
+    await waitFor(() => sockets.length === 2, 4000);
+    const second = sock(sockets, 1);
+    second.handlers.onOpen();
+    second.frame({ type: "welcome", machineId: "m1", name: "box", heartbeatMs: 25_000 });
+    second.frame(turnRequest("t2", "run1", true));
+    await waitFor(() => deltas(second).length === 1);
+    expect(deltas(second)).toEqual(["while away"]);
+    t.say("after");
+    t.end();
+    await waitFor(() => second.sent.some((f) => f.type === "result"));
+    expect(second.sent.find((f) => f.type === "result")).toEqual({
+      type: "result",
+      id: "t2",
+      ok: true,
+      data: { runId: "run1", final: { type: "done", text: "all of it" } },
+    });
+    expect(deltas(second)).toEqual(["while away", "after"]);
+    expect(first.sent.some((f) => f.type === "result")).toBe(false);
+    // One CLI turn, never aborted, never run twice.
+    expect([t.starts, t.aborted, connection.turns]).toEqual([1, 0, 0]);
+
+    // Nothing of that run held here (the runner restarted): a reattach is answered, never started.
+    second.frame(turnRequest("t3", "run2", true));
+    await waitFor(() => second.sent.some((f) => f.id === "t3"));
+    expect(second.sent.find((f) => f.id === "t3")).toMatchObject({ ok: false, error: { code: "not_found" } });
+    expect(t.starts).toBe(1);
+
+    connection.stop();
+    await done;
+  }, 15_000);
+
+  test("one no link takes ends after the hold; one that ended meanwhile gives its result to the next link", async () => {
+    const { t, handler } = turnHandler();
+    const { sockets, connection } = setup({ handler, heldTurnMs: 300 });
+    const done = connection.run();
+    await waitFor(() => sockets.length === 1);
+    const first = sock(sockets, 0);
+    first.handlers.onOpen();
+    first.frame({ type: "welcome", machineId: "m1", name: "box", heartbeatMs: 25_000 });
+    first.frame(turnRequest("t1", "run1"));
+    await waitFor(() => t.starts === 1);
+    first.handlers.onClose(1006, "");
+    t.end();
+    await waitFor(() => sockets.length === 2, 4000);
+    const second = sock(sockets, 1);
+    second.handlers.onOpen();
+    second.frame({ type: "welcome", machineId: "m1", name: "box", heartbeatMs: 25_000 });
+    second.frame(turnRequest("t2", "run1", true));
+    await waitFor(() => second.sent.some((f) => f.id === "t2"));
+    expect(second.sent.find((f) => f.id === "t2")).toMatchObject({ ok: true, data: { runId: "run1" } });
+
+    second.frame(turnRequest("t3", "run3"));
+    await waitFor(() => t.starts === 2);
+    second.handlers.onClose(1006, "");
+    await waitFor(() => t.aborted === 1, 2000);
+    expect(connection.turns).toBe(0);
+
+    connection.stop();
+    await done;
+  }, 15_000);
+
+  test("before: a held turn ran on after its run was canceled, beside the next run's on its CLI; now both end it", async () => {
+    const { t, handler } = turnHandler();
+    const { sockets, connection } = setup({ handler });
+    const done = connection.run();
+    await waitFor(() => sockets.length === 1);
+    const first = sock(sockets, 0);
+    first.handlers.onOpen();
+    first.frame({ type: "welcome", machineId: "m1", name: "box", heartbeatMs: 25_000 });
+    first.frame(turnRequest("t1", "run1"));
+    await waitFor(() => t.starts === 1);
+    first.handlers.onClose(1006, "");
+    await waitFor(() => sockets.length === 2, 4000);
+    const second = sock(sockets, 1);
+    second.handlers.onOpen();
+    second.frame({ type: "welcome", machineId: "m1", name: "box", heartbeatMs: 25_000 });
+
+    // Its run was canceled while the link was down: the server's stop ends it, and the ask gets how it ended.
+    second.frame(turnRequest("t2", "run1", "stop"));
+    await waitFor(() => second.sent.some((f) => f.id === "t2"));
+    expect(t.aborted).toBe(1);
+    expect(second.sent.find((f) => f.id === "t2")).toMatchObject({ ok: false });
+
+    // Held again, and the next run of that conversation comes (no stop reached it): the held one ends first.
+    second.frame(turnRequest("t3", "run2"));
+    await waitFor(() => t.starts === 2);
+    second.handlers.onClose(1006, "");
+    await waitFor(() => sockets.length === 3, 4000);
+    const third = sock(sockets, 2);
+    third.handlers.onOpen();
+    third.frame({ type: "welcome", machineId: "m1", name: "box", heartbeatMs: 25_000 });
+    third.frame(turnRequest("t4", "run3"));
+    await waitFor(() => t.starts === 3);
+    expect(t.aborted).toBe(2);
+    expect(connection.turns).toBe(1);
+
+    // A turn canceled on its live link and asked again before it unwound starts anew, never takes the canceled one.
+    third.frame({ type: "cancel", id: "t4" });
+    third.frame(turnRequest("t5", "run3"));
+    await waitFor(() => t.starts === 4);
+    expect(third.sent.find((f) => f.id === "t5")).toBeUndefined();
+
+    connection.stop();
+    await done;
+  }, 20_000);
+
+  test("stopping for good aborts a held turn at once", async () => {
+    const { t, handler } = turnHandler();
+    const { sockets, connection } = setup({ handler });
+    const done = connection.run();
+    await waitFor(() => sockets.length === 1);
+    const first = sock(sockets, 0);
+    first.handlers.onOpen();
+    first.frame({ type: "welcome", machineId: "m1", name: "box", heartbeatMs: 25_000 });
+    first.frame(turnRequest("t1", "run1"));
+    await waitFor(() => t.starts === 1);
+    connection.stop();
+    await done;
+    expect(t.aborted).toBe(1);
+  });
 });

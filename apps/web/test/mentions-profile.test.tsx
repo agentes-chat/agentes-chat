@@ -61,7 +61,8 @@ describe("@mention autocomplete", () => {
     // Name matches first (Ada, Atlas), then other matches (João).
     expect(options[0]?.textContent).toContain("Ada");
     expect(options[1]?.textContent).toContain("Atlas");
-    expect(options[0]?.textContent).toContain("@ada · Agente · Dev");
+    expect(options[0]?.textContent).toContain("@ada · Dev");
+    expect(options[0]?.textContent).not.toContain("Agente");
     expect(list.textContent).toContain("Neste canal");
     expect(box.getAttribute("aria-activedescendant")).toBe(options[0]?.id ?? null);
     await keyDown(box, "ArrowDown");
@@ -283,14 +284,14 @@ describe("profile card", () => {
         .queryAllByRole("meter")
         .map((m) => m.getAttribute("aria-label"));
     let c = await open(onPlan(0));
-    expect(c.querySelector(".ac-planmeter__line")?.textContent).toBe("Claude Team · semana 40% · 5h 12%");
+    expect(c.querySelector(".ac-planmeter__line")?.textContent).toBe("Claude Team · semana 40% · 5h 12% usado");
     expect(c.textContent).not.toContain("orçamento");
     expect(meters(c)).toEqual(["Semana"]);
     cleanup();
     c = await open(onPlan(12.3));
     const text = c.textContent ?? "";
-    expect(text.indexOf("Claude Team · semana 40% · 5h 12%")).toBeGreaterThanOrEqual(0);
-    expect(text.indexOf("Claude Team · semana 40% · 5h 12%")).toBeLessThan(
+    expect(text.indexOf("Claude Team · semana 40% · 5h 12% usado")).toBeGreaterThanOrEqual(0);
+    expect(text.indexOf("Claude Team · semana 40% · 5h 12% usado")).toBeLessThan(
       text.indexOf("31% do orçamento usado este mês"),
     );
     // One bar, the plan's: the budget is the short line under it.

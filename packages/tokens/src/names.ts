@@ -4,6 +4,16 @@
  */
 export const isIdHandle = (handle: string) => /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}/i.test(handle);
 
+/** `Acme Saúde` → `acme-saude`: lower-case letters, digits and single dashes, none first or last. */
+export const slugify = (value: string) =>
+  value
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
 /** A last word that tells same-named relatives apart ("III", "Jr.", "Filho"), not a surname. */
 const AGNOMEN = /^(?:jr|sr|ii|iii|iv|j[uú]nior|filho|neto|sobrinho)\.?$/i;
 
@@ -76,3 +86,19 @@ export const setsCredential = (text: string) =>
 
 /** The Drive folder an imported agent's files go in: its name, with no `/` to read as a deeper folder. */
 export const driveFolder = (agentName: string) => agentName.replace(/[\\/]+/g, "-").trim() || "agent";
+
+/** A name as a person types it to confirm: NFKC, without Unicode format characters (Cf), spaces collapsed, lower case. */
+const typedForm = (value: string) =>
+  value
+    .normalize("NFKC")
+    .replace(/\p{Cf}/gu, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+
+/**
+ * Whether what someone typed to confirm a permanent step is `name` (deleting a workspace or an agent): case, extra
+ * spaces and width forms aside, pasted text works, and invisible characters put in the name can't make it untypeable,
+ * so a name that is only those needs nothing typed.
+ */
+export const matchesName = (typed: string, name: string) => typedForm(typed) === typedForm(name);
