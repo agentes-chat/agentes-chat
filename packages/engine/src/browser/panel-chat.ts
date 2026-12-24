@@ -1,4 +1,4 @@
-import { channelTopic, type PubSub } from "@agenteschat/adapters";
+import { channelTopic, type PubSub, userTopic } from "@agenteschat/adapters";
 import type { PageRef } from "@agenteschat/adapters/browser-device";
 import { and, type Database, eq, inArray, schema } from "@agenteschat/db";
 import type { AppLocale } from "@agenteschat/i18n/locale";
@@ -229,12 +229,14 @@ export async function followPanelChats(
   const { orgId, ownerUserId, id } = device;
   const { agents } = await pairedBrowser(db, device);
   const agentOf = new Map(agents.map((a) => [personAgentDmKey(ownerUserId, a.id), a.id]));
-  const rows = agentOf.size
-    ? await db
-        .select({ id: channels.id, key: channels.dmKey })
-        .from(channels)
-        .where(and(eq(channels.orgId, orgId), inArray(channels.dmKey, [...agentOf.keys()])))
-    : [];
+  const theirs = async () =>
+    agentOf.size
+      ? await db
+          .select({ id: channels.id, key: channels.dmKey })
+          .from(channels)
+          .where(and(eq(channels.orgId, orgId), inArray(channels.dmKey, [...agentOf.keys()])))
+      : [];
+  const rows = await theirs();
   const offs = rows.map((dm) =>
     pubsub.subscribe(channelTopic(dm.id), (raw) => {
       const event = raw as unknown as ChannelEvent;
@@ -253,6 +255,13 @@ export async function followPanelChats(
       if (type === "changed") listener.ended();
     }),
   );
+  // A first conversation with one of them, opened in the app: the panel asks again and follows that one too.
+  if (rows.length < agentOf.size)
+    offs.push(
+      pubsub.subscribe(userTopic(orgId, ownerUserId), async ({ type }) => {
+        if (type === "channels.changed" && (await theirs().catch(() => rows)).length > rows.length) listener.ended();
+      }),
+    );
   return () => {
     for (const off of offs) off();
   };

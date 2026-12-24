@@ -130,6 +130,17 @@ test("what happens in every conversation reaches the open panel at once, until t
   while (!(await reader.read()).done);
 }, 15_000);
 
+test("a first conversation opened in the app reaches the panel already open", async () => {
+  const { owner, api, agentId, extension } = await setup();
+  const response = await extension("events");
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error("no stream");
+  await reader.read();
+  await owner(`${api}/dms`, { json: { agentId } });
+  // The panel asks again and follows this one too.
+  while (!(await reader.read()).done);
+}, 15_000);
+
 test("a picture of the page goes with the message, and a draft is asked for apart from the person's words", async () => {
   const { agentId, chat, extension, say } = await setup();
   const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
