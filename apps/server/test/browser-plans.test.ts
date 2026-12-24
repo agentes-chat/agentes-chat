@@ -309,13 +309,14 @@ test("the page their browser read as they sent it is in front of the agent at on
   expect(await other).not.toContain("Not for this agent");
 }, 30_000);
 
-test("what the request says of the page's settings is done as its agents open it, before any of them thinks", async () => {
+test("what the request says of the page's settings is done while its agents already think over it", async () => {
   const wanted: Record<string, string> = { Key: "C", Scale: "Major" };
   const {
     t: server,
     say,
     answer,
     next,
+    poll,
     agentIds,
     owner,
     api,
@@ -323,36 +324,65 @@ test("what the request says of the page's settings is done as its agents open it
     judge: (kind, id, _state, question) => {
       if (kind !== "browser_opening" || question.type !== "choice") return undefined;
       const { setting = "" } = question.instructions as Record<string, string | undefined>;
-      return id === "kind" ? "act" : Object.entries(question.criteria).find(([, one]) => one === wanted[setting])?.[0];
+      const wants = id === "open" ? 'button "Notes" by "Bass"' : wanted[setting];
+      return id === "kind" ? "act" : Object.entries(question.criteria).find(([, one]) => one === wants)?.[0];
     },
   });
   const [dev = "", nina = "", theo = ""] = agentIds;
   await owner(`${api}/agents/${theo}`, { method: "PATCH", json: { approvalsLevel: "always" } });
   const seen = 'Controls:\ne1 select "Key" = "A" [A | C]\ne2 select "Scale" = "Minor" [Major | Minor]';
   const pages = [{ url: "https://beats.example.com/", title: "Beats", tab: TAB }];
-  /** What one of them opens the page with, and what of it the model then reads. */
-  const opens = async (id: string, ...answers: { ok: boolean; text: string }[]) => {
-    await say("A song in C major", { team: agentIds, pages, seen }, id);
-    const thinking = server.drain();
-    const plans: unknown[] = [];
-    for (const reply of answers) {
-      const { id: call, plan } = await next();
-      plans.push(plan.steps.map(({ action, on, text }) => [action, on, text].filter(Boolean).join(" ")));
-      await answer(call, reply);
-    }
-    await thinking;
-    return { plans, read: JSON.stringify(server.provider.calls.at(-1)) };
+  const send = async (id: string, extra: object = { team: agentIds }) => {
+    await say("A song in C major", { pages, seen, ...extra }, id);
+    return server.drain();
   };
-  const page = { ok: true, text: "The page in C major" };
-  const first = await opens(dev, page);
-  expect(first.plans).toEqual([["set Key C", "set Scale Major", "read"]]);
-  expect(first.read).toContain("The page in C major");
-  // Each begins with another. One that can't be done now is the agent's to do.
-  const other = await opens(nina, { ok: false, text: "No such option" }, { ok: true, text: "The page as it was" });
-  expect(other.plans).toEqual([["set Scale Major", "set Key C", "read"], ["read"]]);
-  expect(other.read).toContain("The page as it was");
+  const { calls } = server.provider;
+  let thoughts = calls.length;
+  /** What the model reads next. */
+  const thought = async () => {
+    thoughts++;
+    while (calls.length < thoughts) await Bun.sleep(5);
+    return JSON.stringify(calls[thoughts - 1]);
+  };
+  const opened = async () => {
+    const { id, plan } = await next();
+    const steps = plan.steps.map(({ action, on, text }) => [action, on, text].filter(Boolean).join(" "));
+    return { id, steps, meanwhile: plan.meanwhile };
+  };
+  const devs = send(dev);
+  const first = await opened();
+  expect(first).toMatchObject({ steps: ["set Key C", "set Scale Major"], meanwhile: true });
+  // Nobody said yet how that went, and the agent has the page as the person sent it.
+  const read = await thought();
+  expect(read).toContain("e2 select");
+  expect(read).toContain("being done there right now");
+  await answer(first.id, { ok: true, going: true, text: "" });
+  await answer(first.id, { ok: true, text: "" });
+  await devs;
+  // Each begins with another of them. One that can't be done is told before the agent ends.
+  const ninas = send(nina);
+  const second = await opened();
+  expect(second.steps).toEqual(["set Scale Major", "set Key C"]);
+  await answer(second.id, { ok: true, going: true, text: "" });
+  await thought();
+  await answer(second.id, { ok: false, text: "Stopped at set “Scale”: no such option" });
+  expect(await thought()).toContain("no such option");
+  await ninas;
   // One that asks before whatever it does only looks.
-  expect((await opens(theo, page)).plans).toEqual([["read"]]);
+  await send(theo);
+  expect((await poll()).offers).toEqual([]);
+  expect(await thought()).not.toContain("being done there");
+  // What a folded part holds can only be read once it is open: whoever opens one waits for that.
+  const opens = send(dev, { seen: `${seen}\ne3 button "Notes" by "Bass" collapsed` });
+  const { id, steps, meanwhile } = await opened();
+  expect({ steps, meanwhile }).toEqual({
+    steps: ["set Key C", "set Scale Major", "click Notes", "read"],
+    meanwhile: undefined,
+  });
+  expect(calls).toHaveLength(thoughts);
+  await answer(id, { ok: true, text: "The bass in C major" });
+  await opens;
+  expect(await thought()).toContain("The bass in C major");
 }, 30_000);
 
 test("the steps before a line nobody can run are done, and the agent hears which line it was", async () => {

@@ -181,3 +181,25 @@ test("a click its agent was told is still being done is done once, though its ne
   await click(["A5"]);
   expect(clicked.at(-1)).toBe("A5");
 });
+
+test("what an agent does first comes after the settings that are done while it thinks", async () => {
+  const did: (string | undefined)[] = [];
+  const onPage = async (task: PageTask) => {
+    if (task.kind !== "do") return { text: "" };
+    await Bun.sleep(60);
+    did.push(task.on);
+    return { text: `Did “${task.on}”.` };
+  };
+  fakeChrome({ id: 1, windowId: 9, active: true, status: "complete", url: page, incognito: false }, onPage);
+  const tabs = new Tabs(server, indicators, () => {});
+  await tabs.share(1, "https://shop.example.com", [agent], () => true);
+  const told: BrowserAnswer[] = [];
+  const settings = ["Key", "Scale"].map((on) => ({ action: "set" as const, on, text: "C" }));
+  const plan = { action: "plan" as const, steps: settings, meanwhile: true };
+  const opening = run(tabs, plan, new PlanFeed(settings), (answer) => told.push(answer));
+  expect(told).toEqual([{ ok: true, text: "", going: true }]);
+  const click = [{ action: "click" as const, on: "C4" }];
+  await run(tabs, { action: "plan", steps: click }, new PlanFeed(click));
+  expect(did).toEqual(["Key", "Scale", "C4"]);
+  expect((await opening).answer).toEqual({ ok: true, text: "" });
+});

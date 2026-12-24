@@ -9,7 +9,7 @@ import {
   DEVICE_LIMITS,
   type PlanFeed,
 } from "@agenteschat/adapters/browser-device";
-import { and, type Database, eq, gt, inArray, isNotNull, isNull, lt, or, schema, sql } from "@agenteschat/db";
+import { and, type Database, eq, gt, inArray, isNotNull, isNull, lt, ne, or, schema, sql } from "@agenteschat/db";
 import { UUID } from "../authority";
 import { RUN_CANCEL_TOPIC } from "../cancel";
 import { aesGcmDecrypt, aesGcmEncrypt, deriveSecret } from "../crypto";
@@ -352,7 +352,8 @@ const LEFT_MS = 12_000;
  */
 export async function leftInBrowser(deps: BrowserLinkDeps, { orgId, runId, signal }: Run & { signal?: AbortSignal }) {
   const { db } = deps;
-  const mine = and(eq(calls.orgId, orgId), eq(calls.runId, runId), inArray(calls.state, ["going", "over"]));
+  // Its agent waits for every other one: what isn't done by now is what it was told of before, or never waited for.
+  const mine = and(eq(calls.orgId, orgId), eq(calls.runId, runId), ne(calls.state, "done"));
   const look = () =>
     db
       .select()
@@ -367,7 +368,7 @@ export async function leftInBrowser(deps: BrowserLinkDeps, { orgId, runId, signa
     const end = Date.now() + LEFT_MS;
     while (true) {
       rows = await look();
-      const busy = rows.some(({ state }) => state === "going") && !signal?.aborted;
+      const busy = rows.some(({ state }) => state !== "over") && !signal?.aborted;
       if (!busy || !(await waiter.wait(Math.min(1_000, end - Date.now())))) break;
     }
   } finally {
@@ -474,8 +475,10 @@ export async function pollPersonalBrowser(
       await waiter.wait(end - Date.now());
       if (!signal?.aborted) ({ taken, ended, more } = await look());
     }
+    // As they were made: an agent's own first lines come after what its run opened with.
+    const inOrder = taken.sort((a, b) => (a.id < b.id ? -1 : 1));
     const offers = await Promise.all(
-      taken.map(async (call): Promise<BrowserOffer | null> => {
+      inOrder.map(async (call): Promise<BrowserOffer | null> => {
         try {
           const { id, agentId, expiresAt } = call;
           return { id, run: call.runId, agentId, expiresAt: expiresAt.getTime(), ...(await permit(deps, call, live)) };

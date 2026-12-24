@@ -240,6 +240,10 @@ export function createPersonalBrowserToolSource(options: {
             ...(decided?.tab ? { tab: decided.tab } : {}),
             ...(decided ? { resume: decided.id } : part ? { part } : {}),
             ...(plans && judge && finds?.() ? { ask: true } : {}),
+            // What the request itself says of the page's settings: its agent has the page and thinks meanwhile.
+            ...(isOpening(call.runId, call.toolUseId) && feed.steps.every((s) => s.action === "set")
+              ? { meanwhile: true }
+              : {}),
           };
           const send = (command: Parameters<typeof callPersonalBrowser>[3]) =>
             callPersonalBrowser({ db: call.db, ...options }, call, picked.device.id, command, picked, feed);
