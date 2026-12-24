@@ -930,10 +930,10 @@
       },
       "account": "Je account",
       "usage": {
-        "ask": "Mogen we, om de app te verbeteren, vastleggen hoe je hem gebruikt, samen met je e-⁠mailadres? Nooit wat je schrijft.",
+        "ask": "Mogen we, om de app te verbeteren, vastleggen hoe je hem gebruikt, samen met je e-⁠mailadres?",
         "allow": "Toestaan",
         "deny": "Niet toestaan",
-        "on": "Om de app te verbeteren, leggen we vast hoe je hem gebruikt, samen met je e-⁠mailadres. Nooit wat je schrijft.",
+        "on": "Om de app te verbeteren, leggen we vast hoe je hem gebruikt, samen met je e-⁠mailadres.",
         "off": "Gebruiksgegevens staan uit.",
         "turnOff": "Uitzetten",
         "turnOn": "Aanzetten"
@@ -7374,6 +7374,7 @@
         "provider_timeout": "Geen tijdig antwoord van {{provider}}. Vraag het over een poosje opnieuw.",
         "provider_unreachable": "De verbinding van onze server met {{provider}} is mislukt. Vraag het over een poosje opnieuw.",
         "provider_said": "Het antwoord van {{provider}}: {{detail}}",
+        "provider_said_small_context": "De modelserver op {{provider}} geeft dit model te weinig context voor een agent. Vergroot daar de contextgrootte (we raden minstens 32.000 tokens aan) of kies een ander model.",
         "provider_too_many_tools": "{{provider}} weigerde het verzoek om te veel tools, ook nadat de rest aan zoeken was overgelaten. Zet tools uit die deze agent niet nodig heeft.",
         "canceled": "Iemand heeft de taak gestopt.",
         "interrupted": "Onderbroken door een herstart van de server.",
@@ -10291,6 +10292,7 @@
       "declined": "Deze keer niet uitgevoerd: de eigenaar van het abonnement zei nee",
       "declinedBy": "Deze keer niet uitgevoerd: {{name}} zei nee",
       "stalled": "Vrijgegeven: er bewoog 20 minuten niets",
+      "ahead_lapsed": "Een actie die voor dit tijdstip was goedgekeurd, is niet uitgevoerd",
       "no_report": "Klaar zonder het resultaat te melden",
       "handoff_blocked": "Kon het niet melden: de routine is gepauzeerd of wie hem maakte, kan daar niet meer posten",
       "deleted": "Gestopt: de routine is verwijderd",
@@ -18012,6 +18014,7 @@
       "tooManyUploads": "Er worden te veel bestanden tegelijk geüpload. Wacht tot er een paar klaar zijn en probeer het opnieuw.",
       "serverKey": "Deze sleutel staat in de instellingen van de server.",
       "input": "Dat lukte niet. Controleer wat je hebt ingevuld en probeer het opnieuw.",
+      "card": "Deze kaart kan zo niet worden toegepast. Vraag de agent om een nieuwe.",
       "conflict": "Dat kan nu niet. Vernieuw en probeer het opnieuw.",
       "computer": "De computer kon dit nu niet doen. Controleer of hij aanstaat en probeer het opnieuw."
     },
@@ -20347,7 +20350,7 @@
       "activityHelp": "De tools die ze gebruikten en hoe lang het duurde. Terwijl ze werken, zie je nog steeds waar ze mee bezig zijn.",
       "activityFailed": "Kon dat niet opslaan. Probeer het opnieuw.",
       "usage": "Gebruiksgegevens versturen",
-      "usageHelp": "Helpt de app te verbeteren: hoe je hem gebruikt, samen met je e-⁠mailadres, nooit wat je schrijft. Geldt op al je apparaten.",
+      "usageHelp": "Helpt de app te verbeteren: hoe je hem gebruikt, samen met je e-⁠mailadres. Geldt op al je apparaten.",
       "chat": {
         "title": "Gesprekken",
         "density": "Dichtheid van het gesprek",

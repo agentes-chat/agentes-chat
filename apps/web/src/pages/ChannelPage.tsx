@@ -4971,6 +4971,7 @@ function StoppedLine({
         {owner && (
           <FailedRunFix
             code={workContinuable(message?.meta)?.code}
+            params={workContinuable(message?.meta)?.params}
             agentId={owner.agentId}
             className="ac-receipt__action"
           />
@@ -6099,7 +6100,9 @@ export const TimelineMessage = memo(function TimelineMessage({
                         : t("channel.runFailedNoReason", { agent: name }))}
                   </span>
                 </p>
-                {live.agentId && <FailedRunFix code={live.errorCode} agentId={live.agentId} />}
+                {live.agentId && (
+                  <FailedRunFix code={live.errorCode} params={live.errorParams} agentId={live.agentId} />
+                )}
                 <CloseButton onClick={() => dismissRun(live.runId)} />
               </div>
             )}

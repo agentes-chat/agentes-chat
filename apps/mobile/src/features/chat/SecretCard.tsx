@@ -10,6 +10,8 @@ import { formatTime } from "@agenteschat/client/lib/format";
 import { secretAad } from "@agenteschat/client/lib/secret-box";
 import {
   asksUsername,
+  CODE_DIGITS,
+  codeSendable,
   secretClosedBy,
   secretLabel,
   secretRefusalKey,
@@ -27,7 +29,7 @@ import { CheckboxMark } from "@/ui/RowMarks";
 import { chatHref } from "../links/logic";
 import { useColors, useOrgId, useWhen } from "../shared/hooks";
 import { successHaptic } from "../shared/parts";
-import { codeComplete, codeLength, secretToVaultInput, vaultSaveOffered } from "../vault/logic";
+import { codeLength, secretToVaultInput, vaultSaveOffered } from "../vault/logic";
 import { type AskAnswer, AskButtons, AskCard, AskFoot, useAskStore, useExpired } from "./asks";
 import { AskChoices } from "./cards";
 import { useRowDirectory, useRowMeId } from "./row-data";
@@ -146,7 +148,7 @@ export function SecretCard({ request }: { request: SecretRequest }) {
   };
   const send = async () => {
     const problem = code
-      ? codeComplete(value, code)
+      ? codeSendable(value)
         ? null
         : "mobile.vault.card.codeIncomplete"
       : secretValueProblem(value);
@@ -280,6 +282,7 @@ export function SecretCard({ request }: { request: SecretRequest }) {
               {!typing ? null : code ? (
                 <CodeInput
                   length={code}
+                  max={CODE_DIGITS.max}
                   value={value}
                   onChange={(v) => {
                     setValue(v);

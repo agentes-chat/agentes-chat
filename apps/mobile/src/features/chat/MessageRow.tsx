@@ -1774,6 +1774,7 @@ function StoppedLine({
         <FailureActions
           failedAgent={m.author.id}
           code={workContinuable(m.meta)?.code}
+          params={workContinuable(m.meta)?.params}
           runId={runId}
           first={
             recovery.showContinue
