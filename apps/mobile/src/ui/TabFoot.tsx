@@ -3,19 +3,9 @@ import { useIsFocused } from "expo-router";
 import { memo, useEffect, useMemo, useRef } from "react";
 import { type NativeScrollEvent, type NativeSyntheticEvent, StyleSheet, View } from "react-native";
 import Animated, { type AnimatedRef, useAnimatedStyle, useEvent, useSharedValue } from "react-native-reanimated";
+import { useListEvents } from "./list-events";
 import { withAlpha } from "./palette";
 import type { FootBar } from "./tab-foot";
-
-/**
- * What `useEvent` hands back at run time: the handler an animated component registers on its own view. Here it goes on
- * the root's list beside the handler the screen has on it already, so the bar's follows no prop of the screen's.
- */
-interface ViewEvents {
-  workletEventHandler?: {
-    registerForEvents(tag: number): void;
-    unregisterFromEvents(tag: number): void;
-  };
-}
 
 /**
  * Tells our bar how the root's list moves (`FootBar`) while the root is in front: on the UI thread, from the list's own
@@ -57,15 +47,7 @@ export function FootFollow({
   useEffect(() => {
     if (focused) return onTop(() => list.current?.scrollTo({ y: -rest.current, animated: true }));
   }, [focused, onTop, list]);
-  useEffect(() => {
-    const events = (handler as unknown as ViewEvents).workletEventHandler;
-    if (!focused || !events) return;
-    return list.observe((tag) => {
-      if (!tag) return;
-      events.registerForEvents(tag);
-      return () => events.unregisterFromEvents(tag);
-    });
-  }, [focused, handler, list]);
+  useListEvents(list, handler, focused);
   return null;
 }
 

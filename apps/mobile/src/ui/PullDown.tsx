@@ -1,5 +1,10 @@
-import { type ReactNode, useEffect, useMemo, useState } from "react";
-import { type GestureResponderEvent, useWindowDimensions } from "react-native";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type GestureResponderEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  useWindowDimensions,
+} from "react-native";
 import { GestureDetector, type PanGestureConfig, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
   type AnimatedRef,
@@ -9,12 +14,14 @@ import Animated, {
   useAnimatedReaction,
   useAnimatedStyle,
   useDerivedValue,
+  useEvent,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { scheduleOnRN } from "react-native-worklets";
+import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { haptics } from "./haptics";
 import { heldTouch } from "./held-touch";
+import { useListEvents } from "./list-events";
 import { PULL_ARMS, PULL_HOLDS, PULL_KEEPS, PULL_START, rubber, unrubber } from "./pull-down";
 import { motion } from "./theme";
 
@@ -25,7 +32,7 @@ export interface PulledPage {
   /** Whether a finger has the list, and how far across the screen it is. */
   held: SharedValue<boolean>;
   finger: SharedValue<number>;
-  /** Pulled as far as a refresh takes (Android; the iPhone's list refreshes right there, under the finger). */
+  /** Pulled as far as a refresh takes, until what it asked for came. */
   armed: SharedValue<boolean>;
 }
 
@@ -62,6 +69,94 @@ export function useFinger(y: SharedValue<number>, { finger }: PulledPage) {
     },
   );
   return touch.at;
+}
+
+/**
+ * Asks for the news a pull is for, and has the page go back up (`loaded`, on the UI thread) once they are in: at once,
+ * where they came before it was ever drawn loading.
+ */
+function useAsk(onRefresh: (() => void) | undefined, loading: boolean, loaded: () => void): () => void {
+  const [asked, setAsked] = useState(false);
+  const latest = useRef(onRefresh);
+  useEffect(() => {
+    latest.current = onRefresh;
+  }, [onRefresh]);
+  useEffect(() => {
+    if (!asked || loading) return;
+    setAsked(false);
+    scheduleOnUI(loaded);
+  }, [asked, loading, loaded]);
+  return useCallback(() => {
+    latest.current?.();
+    setAsked(true);
+  }, []);
+}
+
+const PULL_EVENTS = ["onScroll", "onScrollBeginDrag", "onScrollEndDrag"];
+
+/**
+ * The iPhone's list pulled down with the finger: its own bounce is what goes down. The system's control asks for a
+ * refresh only with the page a quarter of the screen down, past where a thumb pulls, under a bar the screen insets
+ * itself. So the list is asked here, as far down as Android's (`PULL_ARMS`) and under the finger, as the system's lists
+ * are: once a drag. Let go, the page waits `holds` down for as long as it loads (`loading`), or until it is scrolled.
+ * `rest`: how far under its top the list rests. Its scroll view takes `scrollToOverflowEnabled`.
+ */
+export function useBouncePull({
+  page,
+  list,
+  y,
+  rest,
+  holds,
+  loading,
+  on,
+  onRefresh,
+}: {
+  page: PulledPage;
+  list: AnimatedRef<Animated.ScrollView>;
+  /** How far the list has gone from where it rests: under zero, pulled. */
+  y: SharedValue<number>;
+  rest: number;
+  holds: number;
+  loading: boolean;
+  on: boolean;
+  onRefresh: (() => void) | undefined;
+}) {
+  const { held, armed } = page;
+  /** This drag asked already. */
+  const spent = useSharedValue(false);
+  const top = useSharedValue(rest);
+  const waits = useSharedValue(rest + holds);
+  useEffect(() => {
+    top.set(rest);
+    waits.set(rest + holds);
+  }, [top, waits, rest, holds]);
+  // Never from under a finger, whose letting go takes the page up, nor from where the list was scrolled meanwhile.
+  const loaded = useCallback(() => {
+    "worklet";
+    armed.set(false);
+    if (!held.get() && y.get() < 0) scrollTo(list, 0, -top.get(), true);
+  }, [armed, held, y, list, top]);
+  const asks = useAsk(onRefresh, loading, loaded);
+
+  const handler = useEvent<NativeSyntheticEvent<NativeScrollEvent>>((e) => {
+    "worklet";
+    const down = -(e.contentOffset.y + top.get());
+    if (e.eventName.endsWith("onScrollBeginDrag")) {
+      held.set(true);
+      spent.set(false);
+    } else if (e.eventName.endsWith("onScrollEndDrag")) {
+      held.set(false);
+      const flung = (e.targetContentOffset?.y ?? 0) + top.get() > 0;
+      if (down <= 0 || flung || !armed.get()) return;
+      // The list starts on its own way back once this is over: from the next frame on it goes to where it waits.
+      globalThis.requestAnimationFrame(() => scrollTo(list, 0, -waits.get(), true));
+    } else if (held.get() && down >= PULL_ARMS && !spent.get() && !armed.get()) {
+      spent.set(true);
+      armed.set(true);
+      scheduleOnRN(asks);
+    }
+  }, PULL_EVENTS);
+  useListEvents(list, handler, on);
 }
 
 const FAR = 1e6;
@@ -105,15 +200,14 @@ export function PullDown({
   /** The finger's way where the gesture counts zero. */
   const from = useSharedValue(0);
   useEffect(() => busy.set(loading), [busy, loading]);
-  // Loaded, the page goes back up, and so it does under a list that is scrolled meanwhile. Never from under a finger.
-  useAnimatedReaction(
-    () => busy.get(),
-    (now, before) => {
-      if (!before || now) return;
-      armed.set(false);
-      if (!held.get()) down.set(withTiming(0, SETTLES));
-    },
-  );
+  // Never from under a finger, whose letting go takes the page up.
+  const loaded = useCallback(() => {
+    "worklet";
+    armed.set(false);
+    if (!held.get()) down.set(withTiming(0, SETTLES));
+  }, [armed, held, down]);
+  const asks = useAsk(onRefresh, loading, loaded);
+  // A list scrolled meanwhile has the page back up under it.
   useAnimatedReaction(
     () => y.get() > 4 && down.get() === PULL_HOLDS && !held.get(),
     (scrolled) => {
@@ -161,7 +255,7 @@ export function PullDown({
         held.set(false);
         const goes = armed.get() && !e.canceled;
         // It stays armed until what it asked for came: the art flies from here on.
-        if (goes) scheduleOnRN(onRefresh);
+        if (goes) scheduleOnRN(asks);
         else armed.set(false);
         if (down.get() > 0) down.set(withTiming(goes || busy.get() ? PULL_HOLDS : 0, SETTLES));
         const on = -(from.get() + e.translationY) - e.velocityY * GLIDE;
@@ -169,7 +263,7 @@ export function PullDown({
         scheduleOnRN(onEnded);
       },
     }),
-    [enabled, down, held, finger, armed, from, busy, y, list, screen, onRefresh, onBegan, onEnded],
+    [enabled, down, held, finger, armed, from, busy, y, list, screen, asks, onBegan, onEnded],
   );
   const pan = usePanGesture(config);
   return <GestureDetector gesture={pan}>{children}</GestureDetector>;

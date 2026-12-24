@@ -1015,11 +1015,10 @@ export const animate = () => {
     reaction.react(now, was);
   }
 };
-/** What listens to a list's scroll on the UI thread, sent `event` as the phone would. */
 /** Where a scroll view was sent from the UI thread. */
 export const scrolled: { x: number; y: number }[] = [];
 const scrollHears = new Map<(event: Props) => void, string[]>();
-/** Gives how many heard it. */
+/** Sends a list's `event` to what listens to it on the UI thread, as the phone would: gives how many heard it. */
 export const scroll = (event: Props) => {
   const heard = [...scrollHears].filter(([, names]) => names.includes(event.eventName));
   for (const [run] of heard) run(event);

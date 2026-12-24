@@ -11,8 +11,8 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { type LayoutChangeEvent, StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated, { type SharedValue } from "react-native-reanimated";
+import { type LayoutChangeEvent, StyleSheet, useWindowDimensions, View, type ViewStyle } from "react-native";
+import Animated, { type AnimatedStyle, type SharedValue } from "react-native-reanimated";
 import { SafeAreaProvider, useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "./Button";
 import { BAR_SUBTITLE, BAR_TITLE, useScrollFade } from "./cover";
@@ -200,11 +200,12 @@ export function useReadableSide(): number {
 
 /**
  * A screen's content in the readable column: its own paddings inside, the margins of a large screen around it (none on
- * a phone). Art that runs edge to edge (a cover's sky) stays outside it.
+ * a phone). Art that runs edge to edge (a cover's sky) stays outside it. `moves`: it all moves by that style, always or
+ * never.
  */
-export function ReadableColumn({ children }: { children?: ReactNode }) {
-  const side = useReadableSide();
-  return <View style={{ paddingHorizontal: side }}>{children}</View>;
+export function ReadableColumn({ children, moves }: { children?: ReactNode; moves?: AnimatedStyle<ViewStyle> }) {
+  const side = { paddingHorizontal: useReadableSide() };
+  return moves ? <Animated.View style={[side, moves]}>{children}</Animated.View> : <View style={side}>{children}</View>;
 }
 
 /**

@@ -1,11 +1,11 @@
 /**
- * Android's own pull to refresh (`PullDown`), as numbers: the system's brings a disc down over a list that stays where
- * it is, and one with art behind its bar goes down with the finger, as the iPhone's does. Worklets.
+ * Our own pull to refresh (./PullDown), as numbers: Android's brings a disc down over a list that stays where it is, and
+ * one with art behind its bar goes down with the finger, as the iPhone's does. Worklets.
  */
 
 /** The finger's way before it is a pull: less than the 8 at which Android's list starts to scroll, which ends it. */
 export const PULL_START = 7;
-/** Pulled this far down, letting go refreshes. */
+/** Pulled this far down, it refreshes: right there on the iPhone, let go on Android, as each system's lists do. */
 export const PULL_ARMS = 70;
 /** Going back up, a finger changes its mind this much later. */
 export const PULL_KEEPS = 8;

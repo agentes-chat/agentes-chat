@@ -1,10 +1,11 @@
 import { type NativeStackNavigationOptions, Stack, useIsFocused } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { type ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { type LayoutChangeEvent, Platform, type ScrollEvent, StyleSheet, View } from "react-native";
+import { type LayoutChangeEvent, Platform, type ScrollEvent, StyleSheet, View, type ViewStyle } from "react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, {
   type AnimatedRef,
+  type AnimatedStyle,
   LayoutAnimationConfig,
   type SharedValue,
   useAnimatedReaction,
@@ -24,9 +25,10 @@ import { chatScrollAnchor } from "./EdgeBlur";
 import { type HeaderAction, useHeaderActionOptions } from "./headerActions";
 import { LargeTitleHead, useLargeTitleScroll } from "./LargeTitleHead";
 import { useScrollUnderPushedOptions } from "./navigation";
-import { PullDown, PulledContent, type PulledPage, useFinger, usePulledPage } from "./PullDown";
-import { PULL_TINT, PullOrbit } from "./PullOrbit";
+import { PullDown, PulledContent, type PulledPage, useBouncePull, useFinger, usePulledPage } from "./PullDown";
+import { PullOrbit } from "./PullOrbit";
 import { ReadableColumn, usePane, usePaneHeader } from "./pane";
+import { PULL_HOLDS } from "./pull-down";
 import { type PullStage, usePullStage } from "./pull-stage";
 import { RefreshControl } from "./RefreshControl";
 import { SCREEN_X } from "./rhythm";
@@ -79,6 +81,8 @@ export interface LargeTitleScreenProps {
   /** What the bar stands on once the list goes under it, in place of the page's own color. Used with `backdrop`. */
   barGround?: (at: ArtPlace) => ReactNode;
   children?: ReactNode;
+  /** Moves the page under all of that (Conversas: up after the sky as the app opens). Used with `drawnTitle`. */
+  moves?: AnimatedStyle<ViewStyle>;
   /**
    * Pull to refresh. Under the system's large title, the system's wheel (as on the pushed screens); where the title is
    * drawn, the pixel orbit in the gap a pull-down opens, the wheel hidden on iOS (`PullOrbit`).
@@ -203,8 +207,6 @@ function useStillList(then: {
   onScrollEndDrag?: ((e: ScrollEvent) => void) | undefined;
   onMomentumScrollEnd?: ((e: ScrollEvent) => void) | undefined;
   onScrollEnd?: (() => void) | undefined;
-  /** Told whether a finger has the list. */
-  held?: SharedValue<boolean> | undefined;
 }) {
   const { hold, settle } = useStillWhileScrolling();
   const {
@@ -212,22 +214,19 @@ function useStillList(then: {
     onScrollEndDrag: dragEnded,
     onMomentumScrollEnd: glideEnded,
     onScrollEnd: ended,
-    held,
   } = then;
   const onScrollBeginDrag = useCallback(() => {
-    held?.set(true);
     hold();
     closeWaitingRows();
     began?.();
-  }, [hold, began, held]);
+  }, [hold, began]);
   const onScrollEndDrag = useCallback(
     (e: ScrollEvent) => {
-      held?.set(false);
       settle();
       dragEnded?.(e);
       ended?.();
     },
-    [settle, dragEnded, ended, held],
+    [settle, dragEnded, ended],
   );
   const onMomentumScrollEnd = useCallback(
     (e: ScrollEvent) => {
@@ -360,6 +359,7 @@ function DrawnTitleScreen({
   backdrop,
   barGround,
   children,
+  moves,
   pull,
   pullArt,
   bottomInset = 24,
@@ -387,17 +387,18 @@ function DrawnTitleScreen({
   const inBar = barTitle !== undefined;
   const titled = useLargeTitleScroll(IOS ? headerHeight : 0, { snap: !collapsed && !inBar });
   const told = pull !== undefined && pullArt !== undefined;
-  // Android's own pull moves what the list holds, and the finger is that gesture's to tell.
+  // Android's own pull moves what the list holds; the iPhone's is the list's bounce (`useBouncePull`).
   const ownPull = told && !IOS;
   const page = usePulledPage();
   const stage = usePullStage(pull?.refreshing ?? false, told);
+  // With art, the page stays down until the art is back.
+  const loading = told ? stage !== "rest" : (pull?.refreshing ?? false);
   // The title's settling once the list stops, and the faces held still while it moves.
   const still = useStillList({
     onScrollBeginDrag,
     onScrollEndDrag: titled.onScrollEndDrag,
     onMomentumScrollEnd: titled.onMomentumScrollEnd,
     onScrollEnd,
-    held: told && IOS ? page.held : undefined,
   });
   const { settle } = still;
   const onPullEnd = useCallback(() => {
@@ -407,6 +408,16 @@ function DrawnTitleScreen({
   const scroll = { ...titled, ...still };
   const { y } = scroll;
   const head = useSharedValue(0);
+  useBouncePull({
+    page,
+    list: scroll.ref,
+    y,
+    rest: headerHeight,
+    holds: told ? PULL_HOLDS : PULL_MARK,
+    loading,
+    on: IOS && pull !== undefined,
+    onRefresh: pull?.onRefresh,
+  });
   const artY = useArtY(y, page);
   const onFinger = useFinger(y, page);
   const at = useMemo(() => ({ y: artY, bar: headerHeight, head }), [artY, headerHeight, head]);
@@ -471,7 +482,7 @@ function DrawnTitleScreen({
         {below}
       </View>
       <LayoutAnimationConfig skipEntering>
-        <ReadableColumn>{children}</ReadableColumn>
+        <ReadableColumn {...(moves ? { moves } : {})}>{children}</ReadableColumn>
       </LayoutAnimationConfig>
       {/* Under the bar's search the keyboard is the search's, whose own list keeps the room. */}
       {IOS || covered ? null : <KeyboardRoom under={ownBar ? footRoom : NAV_BAR + safe.bottom} />}
@@ -497,20 +508,16 @@ function DrawnTitleScreen({
       onContentSizeChange={nearEnd.onContentSizeChange}
       {...(told && IOS ? { onTouchStart: onFinger, onTouchMove: onFinger } : {})}
       scrollEventThrottle={16}
-      // The screen's art or the pixel orbit stands in for the wheel, hidden on iOS, and the page stays down until the
-      // art is back (`usePullStage`). Android keeps its own over the content where there is no art: it comes down under
-      // the clear bar (the list starts under it, at the top of the screen: from there it stopped under the status bar,
-      // behind the bar's buttons).
+      // The screen's art or the pixel orbit stands in for the wheel. Android keeps its own over the content where there
+      // is no art: it comes down under the clear bar (the list starts under it, at the top of the screen: from there it
+      // stopped under the status bar, behind the bar's buttons).
       refreshControl={
-        pull && !ownPull ? (
-          <RefreshControl
-            refreshing={told ? stage !== "rest" : pull.refreshing}
-            onRefresh={pull.onRefresh}
-            tintColor={PULL_TINT}
-            {...(IOS ? {} : { progressViewOffset: headerHeight })}
-          />
+        pull && !IOS && !told ? (
+          <RefreshControl refreshing={loading} onRefresh={pull.onRefresh} progressViewOffset={headerHeight} />
         ) : undefined
       }
+      // The page waits past its own top while it loads (`useBouncePull`).
+      scrollToOverflowEnabled={IOS && pull !== undefined}
       contentInsetAdjustmentBehavior="never"
       {...(IOS
         ? {
@@ -545,7 +552,7 @@ function DrawnTitleScreen({
             page={page}
             list={scroll.ref}
             y={y}
-            loading={stage !== "rest"}
+            loading={loading}
             onRefresh={pull.onRefresh}
             onBegan={still.onScrollBeginDrag}
             onEnded={onPullEnd}
@@ -724,7 +731,7 @@ const TAB_BAR = 76;
 /** Android's navigation bar under a tab's root: Material Components' bottom navigation, 80 over the system's inset. */
 const NAV_BAR = 80;
 
-/** The pull-down's gap, where the orbit sits (the system's wheel takes about as much). */
+/** The pull-down's gap, where the orbit sits (as much as the system's wheel takes). */
 const PULL_MARK = 56;
 
 const styles = StyleSheet.create({
