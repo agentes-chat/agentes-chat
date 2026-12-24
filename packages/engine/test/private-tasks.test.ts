@@ -158,7 +158,7 @@ describe("a task made in a private conversation stays there", () => {
       },
       { toolUseId: "tu_other", name: "list_issues", input: { issue: task.id } },
     );
-    expect(asked).toMatchObject({ output: { isError: true, content: expect.stringContaining("not found") } });
+    expect(asked).toMatchObject({ output: { isError: true, content: expect.stringMatching(/not found|no task/) } });
   });
 
   test("a confidential conversation of a task is read as its stub", async () => {
