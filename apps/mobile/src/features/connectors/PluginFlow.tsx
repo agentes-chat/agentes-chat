@@ -1022,7 +1022,6 @@ const styles = StyleSheet.create({
   dash: { flex: 1, height: 3, borderRadius: 999 },
   list: { gap: 4 },
   line: { flexDirection: "row", alignItems: "center", gap: 8 },
-  row: { flexDirection: "row", alignItems: "center", gap: 8 },
   field: { gap: 4 },
   copy: {
     flexDirection: "row",

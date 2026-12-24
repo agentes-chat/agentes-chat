@@ -1597,7 +1597,6 @@ const styles = StyleSheet.create({
   // Focusable and so given the keyboard, but never seen or touched: the keys show on the screen itself.
   unseen: { position: "absolute", left: 0, top: 0, width: 1, height: 1, opacity: 0 },
   keys: { flexDirection: "row", alignItems: "center", gap: 6 },
-  medium: { fontWeight: "500" },
   under: { flex: 1, paddingTop: 4 },
   request: { marginHorizontal: 12, marginBottom: 4 },
   // The chat's composer, at the bottom with the chat's own side margins.

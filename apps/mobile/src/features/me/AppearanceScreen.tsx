@@ -1,7 +1,6 @@
 import { PHONE_APP_ICON } from "@agenteschat/client/lib/app-icons";
 import { SOUND_GROUPS } from "@agenteschat/client/lib/sounds";
 import { useTranslation } from "react-i18next";
-import { StyleSheet } from "react-native";
 import { setSoundGroupOn, useSoundChoice, useSoundPrefs } from "@/lib/sounds";
 import { useOrg } from "@/providers/org";
 import { GroupedHeader, GroupedList, GroupedRow, useTheme } from "@/ui";
@@ -95,5 +94,3 @@ export function AppearancePage() {
     </Page>
   );
 }
-
-const _styles = StyleSheet.create({});

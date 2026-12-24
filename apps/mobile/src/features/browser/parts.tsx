@@ -615,7 +615,6 @@ const styles = StyleSheet.create({
   link: { textDecorationLine: "underline" },
   hintRow: { position: "absolute", top: 8, left: 8, right: 8, alignItems: "center" },
   hint: { maxWidth: "100%", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-  medium: { fontWeight: "500" },
   semibold: { fontWeight: "600" },
   typeWrap: { gap: 8 },
   field: {

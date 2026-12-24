@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { StyleSheet } from "react-native";
 import { GroupedFooter, GroupedList, GroupedRow, SheetScreen } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SheetHeader } from "../new/parts";
@@ -38,5 +37,3 @@ export function WorkspacesSheet() {
     </SheetScreen>
   );
 }
-
-const _styles = StyleSheet.create({});
