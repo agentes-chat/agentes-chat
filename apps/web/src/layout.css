@@ -8881,8 +8881,9 @@ html:not([data-pointer]) .onb__step:focus-visible {
 }
 /* Beside the first line of words that wrap. */
 @supports (top: 1lh) {
-  :is(.newag__hint, .newag__err) > .ac-icon {
-    translate: 0 calc((1lh - 100%) / 2);
+  .newag__hint > :first-child,
+  .newag__err > :first-child {
+    translate: 0 calc(0.5lh - 50%);
   }
 }
 .newag__card {
