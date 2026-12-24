@@ -4906,6 +4906,13 @@ export const en = {
     workspaceHelp: "Each agent follows this choice until someone changes its own on the agent's page.",
     ownAgents_one: "{{count}} agent has its own choice and won't change.",
     ownAgents_other: "{{count}} agents have their own choice and won't change.",
+    /**
+     * Said instead of a line that promises sensitive actions ask, when the level is "never" (`asksLine`): the
+     * workspace's, an agent's that follows it, an agent's own.
+     */
+    actsAlone: "Agents act without asking you first. Change it in Settings › General.",
+    actsAloneAgent: "{{name}} acts without asking you first. Change it in Settings › General.",
+    actsAloneOwn: "{{name}} acts without asking you first. Change it on the agent's page.",
   },
   /** Agent settings: what it may start that nobody asked for directly, and which agents it may call (ADR 0131). */
   brakes: {
@@ -9030,6 +9037,9 @@ export const en = {
         titlePersonal: "Your apps",
         descPersonal:
           "The ones your agents would use come first. Reading never changes anything, and sending, deleting and paying ask for your approval.",
+        /** `desc` without what asks, at the "never" level, followed by `approvalsLevel.actsAlone`. */
+        read: "Reading never changes anything.",
+        readPersonal: "The ones your agents would use come first. Reading never changes anything.",
       },
       people: {
         todo: "Bring in the people you work with.",
@@ -10161,12 +10171,12 @@ export const en = {
     },
     github_actions_run: {
       label: "Run workflows",
-      description: "Start GitHub Actions workflows (may deploy). Always asks for approval.",
+      description: "Start GitHub Actions workflows (may deploy). Asks for approval unless the agent never asks.",
     },
     github_repo_admin: {
       label: "Manage repositories",
       description:
-        "Create repositories and protect their branches with rulesets. Deleting a repository and adding a ruleset always ask for approval.",
+        "Create repositories and protect their branches with rulesets. Deleting a repository and adding a ruleset ask for approval unless the agent never asks.",
     },
     github_discussions_read: {
       label: "Read discussions",
@@ -10332,7 +10342,7 @@ export const en = {
     meta_ads_ads_write: {
       label: "Manage ads",
       description:
-        "Create campaigns, ad sets and ads (always paused), edit and pause them. Turning one on and changing a budget always ask. Archiving and deleting ask.",
+        "Create campaigns, ad sets and ads (always paused), edit and pause them. Turning one on, changing a budget, archiving and deleting ask, unless the agent never asks.",
     },
     tiktok_videos_read: {
       label: "Read videos",
@@ -10600,9 +10610,11 @@ export const en = {
       intro: "Whoever takes it, a person or an agent, shows on the board with its progress.",
       criteriaFound_one: "{{count}} acceptance criterion",
       criteriaFound_other: "{{count}} acceptance criteria",
-      agentStarts: "{{name}} starts as soon as the task is created. Anything sensitive asks for your approval.",
+      /** Followed by `asks`, or by what says it acts without asking (`approvalsLevel.actsAlone*`). */
+      agentStarts: "{{name}} starts as soon as the task is created.",
       agentStartsAll:
-        "{{name}} starts as soon as the task is created, with the description, the criteria and the attachments. Anything sensitive asks for your approval.",
+        "{{name}} starts as soon as the task is created, with the description, the criteria and the attachments.",
+      asks: "Anything sensitive asks for your approval.",
       titleShort: "Task title",
       quickPlaceholder:
         "Describe what's needed. Paste screenshots, drop files. Lines starting with “-” become acceptance criteria.",
@@ -11024,7 +11036,7 @@ export const en = {
     /** The connected-app actions a routine's runs do without asking: the job its creator set it up for. */
     ownActions: {
       hint: "Every run does these in your connected apps without asking, and other ordinary changes too. Other sends, deletes, payments and invites ask a person first. If the agent always asks, everything asks. If it never asks, nothing does.",
-      none: "In connected apps it makes ordinary changes without asking, as in a chat. Deleting, sending, paying, inviting and what an admin set to ask need a person's approval first. To let it send on its own, tell the agent in the chat which actions it may do. If the agent always asks, everything asks.",
+      none: "In connected apps it makes ordinary changes without asking, as in a chat. Deleting, sending, paying, inviting and what an admin set to ask need a person's approval first. To let it send on its own, tell the agent in the chat which actions it may do. If the agent always asks, everything asks. If it never asks, nothing does.",
       /** The one line a screen shows, with `hint` (or `none`) behind its ⓘ. */
       hintShort: "Every run does these without asking.",
       noneShort: "It asks a person only before sending, paying or deleting for good.",
@@ -13497,6 +13509,10 @@ export const en = {
       "For people not on the list, he answers only the agent that asked, never them directly. Sensitive actions still need approval from the people who look after him.",
     consultableHint_female:
       "For people not on the list, she answers only the agent that asked, never them directly. Sensitive actions still need approval from the people who look after her.",
+    /** `consultableHint` for an agent at the "never" level, followed by `approvalsLevel.actsAlone*`. */
+    consultableHintAlone: "For people not on the list, he answers only the agent that asked, never them directly.",
+    consultableHintAlone_female:
+      "For people not on the list, she answers only the agent that asked, never them directly.",
     /** Under a narrowed audience: whether it holds for other agents too (`agentsReach`). */
     agents: {
       consulted: "This covers people only. Other agents can still consult {{name}} for anyone not on the list.",
@@ -16579,12 +16595,13 @@ export const en = {
     /** A per-agent permission: in the chosen repositories its merges need no approval card. */
     merge: {
       label: "Can merge without asking",
-      none: "No repositories chosen. Every merge asks for approval.",
+      none: "No repositories chosen. Every merge asks for approval, unless the agent never asks.",
       help: "In these repositories a merge runs with no approval card, goes in the audit and leaves a receipt in the conversation. An agent that always asks still asks.",
       /** The one line a screen shows, with `help` behind its ⓘ. */
       short: "In these repositories a merge runs with no approval card.",
       dialogTitle: "Where {{name}} merges without asking",
-      dialogDesc: "Only repositories {{name}} already uses. A merge anywhere else asks for approval.",
+      dialogDesc:
+        "Only repositories {{name}} already uses. A merge anywhere else asks for approval, unless {{name}} never asks.",
     },
     label: "Which repositories",
     all: "All repositories",
@@ -18786,7 +18803,7 @@ export const en = {
     rulesRead: "What it reads",
     rulesSend: "What it sends",
     toolsLead:
-      "What agents can do in {{name}}. Turn off what no agent should do, or ask for approval for drafts and organizing too. Sending, replying and forwarding always ask for approval in the chat, showing who it goes to and the text.",
+      "What agents can do in {{name}}. Turn off what no agent should do, or ask for approval for drafts and organizing too. Sending, replying and forwarding ask for approval in the chat, showing who it goes to and the text, unless the agent never asks.",
     /** The one line a screen shows, with `toolsLead` behind its ⓘ. */
     toolsShort: "Choose what agents do with this email.",
     group: {
@@ -18804,7 +18821,10 @@ export const en = {
       send: { name: "Send", text: "A new email." },
       reply: { name: "Reply", text: "Answers in the same conversation." },
       forward: { name: "Forward", text: "Forwards an email received." },
-      delete: { name: "Delete", text: "Each agent needs its own permission, and it still asks for approval." },
+      delete: {
+        name: "Delete",
+        text: "Each agent needs its own permission, and it asks for approval unless it never asks.",
+      },
     },
     whoLead: "Each agent's rules (folders, senders, who it sends to) are on the agent's page.",
     status: { pending: "Connecting", active: "Active", needs_reconnect: "Needs reconnecting" },
@@ -18836,7 +18856,7 @@ export const en = {
       title: "Email",
       none: "{{org}} hasn't connected any email yet.",
       canDelete: "Can delete email",
-      canDeleteHelp: "Even when on, every deletion asks for approval.",
+      canDeleteHelp: "Even when on, every deletion asks for approval, unless the agent never asks.",
       rules: "Rules",
       rulesOf: "Rules for {{address}}",
       rulesCount_one: "{{count}} rule",
@@ -18870,11 +18890,12 @@ export const en = {
       windowUnit: "days",
       windowHelp: "Empty = no time limit.",
       recipients: "Only send to",
-      recipientsHelp: "Addresses or @domain.com. Empty = anyone, always asking for approval.",
+      recipientsHelp: "Addresses or @domain.com. Empty = anyone, asking for approval unless the agent never asks.",
       cap: "Daily send limit",
       sendWithoutAsking: "Send without asking for approval",
       sendWithoutAskingHelp: "Only to the people in “Only send to”, up to the daily limit.",
-      sendWithoutAskingLocked: "Fill in “Only send to” first. Without that list, every send asks for approval.",
+      sendWithoutAskingLocked:
+        "Fill in “Only send to” first. Without that list, every send asks for approval, unless the agent never asks.",
       from: "Send as",
       fromHelp: "Automatic: replies go out from the address the email was sent to. New emails go out from {{address}}.",
       fromAuto: "Automatic",
@@ -20304,6 +20325,14 @@ export const en = {
       agentCount_other: "{{count}} agents",
       noAgents: "No agents",
     },
+    /** On an online computer's page: agents whose commands, tasks and browser don't start there at all. */
+    workFailed: {
+      title_one: "{{count}} agent can't run anything on {{computer}}",
+      title_other: "{{count}} agents can't run anything on {{computer}}",
+      next: "Their commands, tasks and browser don't start there. Restart the computer and, if it goes on, update agentes.chat on it.",
+      /** `{{error}}`: the computer's own words, for who takes care of it. */
+      said: "What it said: {{error}}",
+    },
     permission: {
       title: "Waiting for {{permission}} on {{computer}}",
       next: "Allow it in the agentes.chat app there.",
@@ -20579,6 +20608,8 @@ export const en = {
       wifi_asleep: "The iPhone didn't answer over Wi-Fi",
       tunnel_down: "The Wi-Fi link to the iPhone dropped",
       wifi_untrusted: "The iPhone doesn't trust this Mac",
+      /** A computer that is online, where agents' commands don't start. */
+      work_failed: "Agents can't run anything there",
       other: "It needs something on the device",
       /** An iPhone below iOS 17. */
       iosTooOld: "It runs iOS {{version}}, agents need iOS 17 or newer",
@@ -20610,6 +20641,7 @@ export const en = {
       wifi_asleep: "Wake and unlock the iPhone",
       tunnel_down: "Keep it near the Mac, or plug it in",
       wifi_untrusted: "Plug it in once and tap Trust",
+      work_failed: "Restart the computer",
       other: "See what it needs",
     },
     facts: {
@@ -26638,7 +26670,8 @@ export const en = {
   agentPackage: {
     how: "Create an .agentes file",
     apps: "MCP connections",
-    grant: "This personal account gives {{agents}} read and write access. Sensitive actions still need approval.",
+    grant:
+      "This personal account gives {{agents}} read and write access. Sensitive actions need approval, unless an agent never asks.",
     access: "Review access",
     progress: "{{ready}} of {{total}}",
     showApps: "Show all {{total}} apps",
