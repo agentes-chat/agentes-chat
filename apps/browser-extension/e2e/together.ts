@@ -221,6 +221,27 @@ try {
   await ask(2, "click Notas");
   assert.equal(await page.evaluate(octave), "false5");
   await page.evaluate("for (const id of ['add', 'notes']) document.getElementById(id).remove()");
+  // What a closed part keeps ready is told before anybody opens it, and named there it is opened first.
+  await page.evaluate(
+    `document.body.insertAdjacentHTML("beforeend", '<div id="kit"><button aria-expanded="false" aria-controls="sounds">Adicionar faixa</button><button>Adicionar padrão</button><div id="sounds" hidden><button>Shaker</button><button hidden>Órgão</button></div><div><p><b>Grave</b> <button>Silenciar</button></p><p><b>Agudo</b> <button>Silenciar</button></p></div><button>Grave elétrico</button><i></i></div>');
+     const kit = document.querySelector("#kit"); const rows = kit.querySelector("div:nth-of-type(2)");
+     kit.firstChild.onclick = () => { kit.children[2].hidden = !kit.children[2].hidden };
+     kit.children[2].onclick = (e) => { kit.lastChild.textContent += e.target.textContent + " " };
+     kit.children[1].onclick = () => { rows.innerHTML += "" };
+     rows.onclick = (e) => { kit.lastChild.textContent += e.target.parentElement.textContent + " " }`,
+  );
+  const ready = await ask(2, "read");
+  assert(ready.content.includes('button "Adicionar faixa" opens: button "Shaker"\n'), ready.content);
+  const shaken = await ask(2, "click Shaker");
+  assert(!shaken.isError, shaken.content);
+  // Two of one name, drawn again: each handle is still the one it was. A name reads what is called just that.
+  const [, treble] = [...ready.content.matchAll(/(e\d+) button "Silenciar"/g)].map(([, ref]) => ref);
+  const muted = await ask(2, `click Adicionar padrão\nclick ${treble}`);
+  assert(!muted.isError, muted.content);
+  assert.equal(await page.evaluate("document.querySelector('#kit i').textContent"), "Shaker Agudo Silenciar ");
+  const low = await ask(2, "read Grave");
+  assert(low.content.includes('button "Silenciar"'), low.content);
+  await page.evaluate("document.querySelector('#kit').remove()");
   // What somebody else selected meanwhile is never written over: what this agent selected comes back first, or it hears.
   await ask(0, "double Cena 1\nwait Editando cena 1\nread");
   await ask(1, "double Cena 3");

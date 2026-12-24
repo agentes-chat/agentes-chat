@@ -14,10 +14,13 @@ import {
   fill,
   fits,
   formFor,
+  isNamed,
+  LISTED,
   type Look,
   linkFor,
   look,
   named,
+  type Place,
   rendered,
   roots,
   SECRET,
@@ -102,6 +105,8 @@ type Entry = {
   fingerprint: string;
   submitter?: HTMLElement;
   review?: string;
+  /** Which of several alike it is, as the list it was read in had them. */
+  place?: Place;
 };
 type Found = { ref: string; entry: Entry };
 type Seen = { href: string; controls: Map<string, string>; text: string[] };
@@ -157,6 +162,8 @@ type PageState = {
   clicked?: { opener: Entry; at: number; layers: Set<HTMLElement>; names: Set<string> };
   /** What showed each control that wasn't there, by the control's name. */
   inside: Map<string, Entry>;
+  /** What opens each control the page keeps in a closed part. Null: more than one does. */
+  closed: Map<string, Entry | null>;
   /** How to know a control that was clicked, or that was on, after the page drew it again. */
   entries: WeakMap<HTMLElement, Entry>;
   known?: SiteMap;
@@ -254,6 +261,7 @@ function sharedPage(takeOver: string): PageState {
     }),
     clicks: new Map(),
     inside: new Map(),
+    closed: new Map(),
     entries: new WeakMap(),
     learned: [],
     dispose,
@@ -431,11 +439,7 @@ function describe(page: Look, el: HTMLElement): Control {
 const pieceOf = (page: Look, el: HTMLElement) => ({ el, ...describe(page, el) });
 /** All the controls there are now, and which are on. */
 function shown(page: Look): Shown<HTMLElement> {
-  const controls = new Map<HTMLElement, Control>();
-  for (const el of page.controls()) {
-    controls.set(el, describe(page, el));
-    if (controls.size > LISTED) break;
-  }
+  const controls = new Map(page.all().map((el) => [el, describe(page, el)]));
   return { controls, on: new Set([...controls.keys()].filter(isOn)) };
 }
 
@@ -474,7 +478,7 @@ function digest(state: PageState, page: Look) {
   const el = layer ?? boxOf(fresh, did.piece.el);
   const [one] = layer ? did.shown.filter((control) => layer.contains(control)) : fresh;
   if (el && one) {
-    state.entries.set(one, entryOf(page, one));
+    state.entries.set(one, placed(page, one));
     state.stage.opens(did.by, { el, one, by }, !!layer);
   }
   opened(state, page, did.shown);
@@ -500,7 +504,7 @@ function opened(state: PageState, page: Look, controls: HTMLElement[]) {
 function clickOn(state: PageState, seat: Seat, page: Look, el: HTMLElement, count = 1) {
   const piece = pieceOf(page, el);
   if (!state.stage.isPlain(piece)) {
-    const [before, opener, now] = [shown(page), entryOf(page, el), performance.now()];
+    const [before, opener, now] = [shown(page), placed(page, el), performance.now()];
     const names = new Set([...before.controls.keys()].map((e) => controlKey(page.kind(e), page.label(e))));
     state.stage.clicks(seat.actor, piece, before, now, state.moves);
     state.clicked = { opener, names, at: now, layers: new Set(layers()) };
@@ -513,22 +517,25 @@ function clickOn(state: PageState, seat: Seat, page: Look, el: HTMLElement, coun
   if (count === 2 && el.isConnected) press(el, 2);
 }
 
-function refFor(seat: Seat, page: Look, el: HTMLElement) {
+function refFor(seat: Seat, page: Look, el: HTMLElement, place?: Place) {
   let ref = seat.ids.get(el);
   if (!ref) {
     ref = `e${seat.next++}`;
     seat.ids.set(el, ref);
   }
-  seat.refs.set(ref, entryOf(page, el));
+  seat.refs.set(ref, entryOf(page, el, place ?? seat.refs.get(ref)?.place));
   return ref;
 }
-const entryOf = (page: Look, element: HTMLElement): Entry => ({
+const entryOf = (page: Look, element: HTMLElement, place?: Place): Entry => ({
   element,
   kind: page.kind(element),
   label: page.label(element),
   fingerprint: fingerprint(page, element),
   submitter: defaultSubmitter(element),
+  ...(place ? { place } : {}),
 });
+/** The same, for finding it again among those alike: this asks about every control of the page. */
+const placed = (page: Look, el: HTMLElement) => entryOf(page, el, page.place(el));
 
 const keyOf = ({ kind, label }: Entry) => controlKey(kind, label);
 
@@ -537,52 +544,31 @@ function sameAs(page: Look, el: HTMLElement, { fingerprint: print }: Entry) {
   const [now, was] = [fingerprint(page, el), print].map((p) => JSON.stringify(JSON.parse(p).toSpliced(ID, 1)));
   return now === was;
 }
-/** The same control after the page drew it again: the only one alike. */
+/** The same control after the page drew it again: the only one alike, or of several the one in its place. */
 function drawnAgain(page: Look, entry: Entry): HTMLElement | undefined {
-  const { element, label } = entry;
+  const { element, kind, label, place } = entry;
   if (element.isConnected) return element;
-  const alike = [...page.controls((el) => el.localName === element.localName)].filter(
-    (el) => page.label(el) === label && sameAs(page, el, entry),
-  );
-  return alike.length === 1 ? alike[0] : undefined;
-}
-
-/** Controls read for one list. A row of a grid is many of them and one line. */
-const LISTED = 1_500;
-/** With more of one name than this it is a list's own button, and its place says little. */
-const NAMESAKES = 6;
-/** For controls of one name, the words that tell each from the others, as `in` takes them. None when nothing does. */
-function wordsBy(page: Look, same: HTMLElement[]): string[] {
-  const places = same.map((el) => page.around(el, same));
-  const said = [places.map((p) => p.inside.slice(0, 30).trim()), places.map((p) => p.after.slice(-30).trim())];
-  return said.find((words) => new Set(words).size === same.length && words.every(Boolean)) ?? [];
+  const same = page.namesakes(kind, label);
+  const alike = same.filter((el) => sameAs(page, el, entry));
+  if (!place) return alike.length === 1 ? alike[0] : undefined;
+  if (same.length === place.of) return alike.find((el) => el === same[place.at]);
+  // One came or went: only the words by it still tell.
+  const [one, more] = place.by ? standing(page, alike, place.by, true) : [];
+  return more || alike.length < 2 ? undefined : one;
 }
 
 function* lines(seat: Seat, page: Look, controls: HTMLElement[]) {
-  const all = controls.map((el) => ({ el, kind: page.kind(el), label: page.label(el) }));
-  const names = new Map<string, HTMLElement[]>();
-  for (const { el, kind, label } of all) {
-    const key = `${kind} ${label}`;
-    names.set(key, [...(names.get(key) ?? []).slice(0, NAMESAKES), el]);
-  }
   // A control the page drew again keeps the handle the agent knows.
-  const gone = new Map(
-    [...seat.refs].flatMap(([ref, e]) => (e.element.isConnected ? [] : [[`${e.kind} ${e.label}`, ref]])),
-  );
-  const by = new Map<HTMLElement, string>();
-  for (const [key, same] of names) {
-    const [el, more] = same;
-    const ref = gone.get(key) ?? "";
-    const was = seat.refs.get(ref);
-    if (el && was && !more && !seat.ids.has(el) && sameAs(page, el, was)) seat.ids.set(el, ref);
-    if (more && same.length <= NAMESAKES)
-      for (const [i, words] of wordsBy(page, same).entries()) if (same[i]) by.set(same[i], words);
+  for (const [ref, was] of seat.refs) {
+    if (was.element.isConnected || page.namesakes(was.kind, was.label).every((el) => seat.ids.has(el))) continue;
+    const el = drawnAgain(page, was);
+    if (el && !seat.ids.has(el)) seat.ids.set(el, ref);
   }
   function* each(): Generator<Listed> {
-    for (const { el, kind, label } of all) {
-      const holds = page.holds(el);
+    for (const el of controls) {
+      const [kind, label, holds, place] = [page.kind(el), page.label(el), page.holds(el), page.place(el)];
       if (written(el)) seat.saw.set(`${kind} ${label}`, holds);
-      yield { ref: () => refFor(seat, page, el), kind, label, holds, by: by.get(el) };
+      yield { ref: () => refFor(seat, page, el, place), kind, label, holds, by: place?.by };
     }
   }
   yield* listed(each());
@@ -620,13 +606,17 @@ function readAll(seat: Seat, page: Look, all: HTMLElement[]): PageResult {
   return success(parts.map((part) => part.text).join("\n"), { next: seat.next });
 }
 
-/** The first place on the page that says these words. */
-function wording(page: Look, words: string): HTMLElement | undefined {
+/** The first place on the page that says these words. `only`: these and no others. */
+function wording(page: Look, words: string, only = false): HTMLElement | undefined {
   const wanted = plain(words);
   if (!wanted) return;
   const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (texts.nextNode()) {
     const { data, parentElement: el } = texts.currentNode as Text;
+    if (only) {
+      if (el && plain(data) === wanted && page.visible(el)) return el;
+      continue;
+    }
     // A heading is often drawn in pieces.
     const said = data.trim() && el && (plain(data).includes(wanted) ? el : el.parentElement);
     if (said && page.visible(said) && plain(page.plainText(said, 400)).includes(wanted)) return said;
@@ -644,6 +634,47 @@ function whereabouts(state: PageState, seat: Seat): string {
     return [`${other.name} at ${say(other.last.name)}${places.length ? ` with ${places.join(", ")} on` : ""}`];
   });
   return all.length ? `Where they are now: ${all.join(". ")}.\n` : "";
+}
+
+/** What a control opens and closes, where the page says it: a menu, a panel, a section folded up. */
+const partOf = (toggle: HTMLElement) =>
+  toggle.localName === "summary"
+    ? toggle.parentElement
+    : document.getElementById(toggle.getAttribute("aria-controls") ?? toggle.getAttribute("popovertarget") ?? "");
+/**
+ * What is in the parts the page can open: from an open one, to open it again if somebody closes it, and from a closed
+ * one what it keeps ready, as the page's own map of itself. A page that draws a part only once it opens says nothing.
+ */
+function parts(state: PageState, page: Look, all: HTMLElement[]): SiteMap {
+  const map: SiteMap = {};
+  const inner = look(true);
+  state.closed.clear();
+  for (const toggle of all) {
+    const part = partOf(toggle);
+    if (!part || part.contains(document.body)) continue;
+    const opener = placed(page, toggle);
+    if (page.visible(part) && (toggle.localName !== "summary" || part.hasAttribute("open"))) {
+      for (const el of all) if (el !== toggle && part.contains(el)) state.inside.set(plain(page.label(el)), opener);
+      continue;
+    }
+    const holds = Array.from(part.querySelectorAll<HTMLElement>(CONTROLS)).filter(
+      (el) => el !== toggle && inner.usable(el) && comesWith(part, el),
+    );
+    for (const el of holds) {
+      const name = plain(inner.label(el));
+      state.closed.set(name, state.closed.has(name) ? null : opener);
+    }
+    const names = holds.map((el) => [inner.kind(el), inner.label(el)] as const).filter((name) => ofInterface(...name));
+    const opens = counted(names.map((name) => controlKey(...name)));
+    if (opens.length && opens.length <= PART.controls) map[keyOf(opener)] = { opens, at: 0 };
+  }
+  return map;
+}
+/** It shows once the part around it does: nothing between them, or itself, is hidden on its own. */
+function comesWith(part: HTMLElement, el: HTMLElement) {
+  for (let up: HTMLElement | null = el; up && up !== part; up = up.parentElement)
+    if (up.matches('[hidden],[inert],[aria-hidden="true"]') || getComputedStyle(up).display === "none") return false;
+  return true;
 }
 
 const LINES = 250;
@@ -668,14 +699,10 @@ function read(
     stage.goesOn(seat.actor, performance.now(), 0);
     seat.among = undefined;
   }
-  for (const el of now.on) if (!state.entries.has(el)) state.entries.set(el, entryOf(page, el));
-  for (const toggle of all) {
-    const box = expanded(toggle) && document.getElementById(toggle.getAttribute("aria-controls") ?? "");
-    const opener = box ? entryOf(page, toggle) : undefined;
-    if (box && opener)
-      for (const el of all) if (el !== toggle && box.contains(el)) state.inside.set(plain(page.label(el)), opener);
-  }
-  state.known = known ?? state.known;
+  for (const el of now.on) if (!state.entries.has(el)) state.entries.set(el, placed(page, el));
+  // What a click showed says more than what is written ready: a page often fills a menu as it opens.
+  const site = { ...parts(state, page, all), ...(known ?? state.known) };
+  state.known = site;
   // What it was told of before stays good, listed again or not: a long page's controls don't all fit.
   if (seat.refs.size > KEPT)
     for (const [ref, { element }] of seat.refs) if (!element.isConnected) seat.refs.delete(ref);
@@ -683,9 +710,9 @@ function read(
   let used = 0;
   let more = all.length > LISTED;
   const names = new Set(all.map((el) => controlKey(page.kind(el), page.label(el))));
-  const inside = known ? mapLines(known, names, seat.told) : [];
+  const inside = mapLines(site, names, seat.told);
   const map = inside.length
-    ? `\nWhat opens what here, from earlier work on this site (not on the page now: name it, and what opens it is opened first):\n${inside.join("\n")}`
+    ? `\nWhat opens what here (not on the page now: name it, and what opens it is opened first):\n${inside.join("\n")}`
     : "";
   const where = whereabouts(state, seat);
   const room = whole - map.length - where.length;
@@ -822,12 +849,12 @@ function harmless(page: Look, el: HTMLElement) {
 }
 
 const letters = (s: string) => s.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
-/** Those of one name that stand among these words, or right after them. All of them when no such words are there. */
-function standing(page: Look, all: HTMLElement[], among: string) {
+/** Those of one name that stand among these words, or right after them. All, or `only` those, when no such words are there. */
+function standing(page: Look, all: HTMLElement[], among: string, only = false) {
   const places = all.map((el) => ({ el, ...page.around(el, all) }));
   const inside = places.filter((p) => letters(p.inside).includes(letters(among)));
   const near = inside.length ? inside : places.filter((p) => letters(p.after).includes(letters(among)));
-  return near.length ? near.map((p) => p.el) : all;
+  return near.length || only ? near.map((p) => p.el) : all;
 }
 
 /** Where an agent goes next, and what it does there. */
@@ -1030,8 +1057,8 @@ function there(
   if (!theirs && open) {
     if (after === undefined) return null;
     // Clicked to get to what it holds, which is there: where the page says that is, or else right after it.
-    const box = document.getElementById(el.getAttribute("aria-controls") ?? "");
-    const part = page.part(el, [...page.controls((o) => o.localName === el.localName && page.label(o) === label)]);
+    const box = partOf(el);
+    const part = page.part(el, page.namesakes(page.kind(el), label));
     const holds = (next: HTMLElement) => (box ?? part.nextElementSibling)?.contains(next);
     if (!after || !named(page, "click", after).some(holds)) return;
   }
@@ -1100,12 +1127,13 @@ function locate(
   if (among) seat.among = among;
   const there = seat.among && all.length > 1 ? standing(page, all, seat.among) : all;
   const [el, ...others] = among || there.length === 1 ? there : all;
-  if (el && !others.length) return own(el);
-  // To read, the one it just used, else all that carry the name, or the place that says it.
+  if (el && !others.length && command.action !== "read") return own(el);
+  // To read, all called just that, or the place that says just that, before what only holds the words.
   if (command.action === "read") {
-    const place = el ? undefined : wording(page, on);
+    const place = all.some((one) => isNamed(page, one, on)) ? undefined : wording(page, on, true);
+    const loose = el || place ? place : wording(page, on);
+    if (loose) return readAround(seat, page, loose, [], on);
     if (el) return readAll(seat, page, all);
-    if (place) return readAround(seat, page, place, [], on);
   }
   if (!el) {
     // “set Kit = 808”, where the page has a button for each kit.
@@ -1128,9 +1156,10 @@ function locate(
 
 /** One of several alike that each open the same, as the items of a list that fill one panel. */
 function alike(page: Look, el: HTMLElement) {
-  const { family } = describe(page, el);
-  const others = page.controls((other) => other !== el && other.localName === el.localName);
-  return [...others].some((other) => describe(page, other).family === family);
+  const drawn = (one: HTMLElement) =>
+    [describe(page, one).family, one.classList[0], one.ariaExpanded === null, one.ariaHasPopup].join();
+  const like = drawn(el);
+  return page.all().some((other) => other !== el && drawn(other) === like);
 }
 
 /** A control that isn't there: what brings it, as far as this page has shown or this site is known. */
@@ -1140,14 +1169,14 @@ function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string
   const waited = performance.now() - step.from;
   const may = (el: HTMLElement | undefined) =>
     el && !step.tried.has(el) && !isOn(el) && page.usable(el) && harmless(page, el) ? el : undefined;
-  const opener = state.inside.get(plain(label));
+  const opener = state.inside.get(plain(label)) ?? state.closed.get(plain(label));
   const holds = opener && may(drawnAgain(page, opener));
   // Which one of several alike is this agent's own choice, below.
   const own = opener && actor.box?.by === keyOf(opener);
   const back = holds && (own || !alike(page, holds)) ? holds : may(state.stage.lost(actor, undefined, step.tried)?.el);
   if (back) return first(state, seat, page, step, back);
   if (state.known && waited > DRAWS_MS) {
-    const names = new Map([...page.controls()].map((el) => [controlKey(page.kind(el), page.label(el)), el]));
+    const names = new Map(page.all().map((el) => [controlKey(page.kind(el), page.label(el)), el]));
     const way = wayTo(state.known, new Set(names.keys()), label);
     const el = may(way ? names.get(way) : undefined);
     if (el && !alike(page, el)) return first(state, seat, page, step, el);

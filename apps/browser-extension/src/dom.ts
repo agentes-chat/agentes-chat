@@ -96,19 +96,29 @@ export function defaultSubmitter(el: HTMLElement) {
   );
 }
 
+/** Which one of several controls of one name: the words it stands by, and its place among how many. */
+export type Place = { by?: string; at: number; of: number };
+/** Controls read for one list. A row of a grid is many of them and one line. */
+export const LISTED = 1_500;
+/** With more of one name than this it is a list's own button, and its place says little. */
+const NAMESAKES = 6;
+
 /**
  * One look at the page. What it learns of an element (seen, named, private) holds for this look only, so a page of
- * thousands of nodes asks the browser for each once.
+ * thousands of nodes asks the browser for each once. `closed`: what nobody sees counts too, as what a menu holds.
  */
-export function look() {
+export function look(closed = false) {
   const seen = new Map<Element, boolean>();
   const names = new Map<Element, string>();
   const forms = new Map<HTMLFormElement, boolean>();
+  let every: HTMLElement[] | undefined;
+  let alike: Map<string, HTMLElement[]> | undefined;
+  const places = new Map<HTMLElement[], (string | undefined)[]>();
 
   function visible(el: HTMLElement): boolean {
     const known = seen.get(el);
     if (known !== undefined) return known;
-    const is = el.isConnected && !el.closest('[hidden],[inert],[aria-hidden="true"]') && rendered(el);
+    const is = el.isConnected && (closed || (!el.closest('[hidden],[inert],[aria-hidden="true"]') && rendered(el)));
     seen.set(el, is);
     return is;
   }
@@ -212,6 +222,27 @@ export function look() {
     }
   }
 
+  /** All of them, or as many as are ever read, in the order they stand. */
+  function all(): HTMLElement[] {
+    if (every) return every;
+    every = [];
+    for (const el of controls()) if (every.push(el) > LISTED) break;
+    return every;
+  }
+  /** Those of one kind and name, in the order they stand. */
+  function namesakes(ofKind: string, name: string): HTMLElement[] {
+    if (!alike) {
+      alike = new Map();
+      for (const el of all()) {
+        const key = `${kind(el)} ${label(el)}`;
+        const same = alike.get(key);
+        if (same) same.push(el);
+        else alike.set(key, [el]);
+      }
+    }
+    return alike.get(`${ofKind} ${name}`) ?? [];
+  }
+
   /** `controls` false: without the words that already stand as a control's name in the list above the text. */
   function pageText(limit: number, controls = true) {
     let text = "";
@@ -271,7 +302,25 @@ export function look() {
     };
   }
 
-  return { visible, plainText, label, sensitive, usable, controls, pageText, holds, kind, part, around };
+  /** None: the only one of its name, or one of a list's own many. */
+  function place(el: HTMLElement): Place | undefined {
+    const same = namesakes(kind(el), label(el));
+    if (same.length < 2 || same.length > NAMESAKES) return;
+    let words = places.get(same);
+    if (!words) {
+      const stand = same.map((one) => around(one, same));
+      const said = [stand.map((s) => s.inside.slice(0, 30).trim()), stand.map((s) => s.after.slice(-30).trim())];
+      words = said.find((by) => new Set(by).size === same.length && by.every(Boolean)) ?? [];
+      places.set(same, words);
+    }
+    const at = same.indexOf(el);
+    return { by: words[at], at, of: same.length };
+  }
+
+  return {
+    ...{ visible, plainText, label, sensitive, usable, controls, all, namesakes },
+    ...{ pageText, holds, kind, part, around, place },
+  };
 }
 export type Look = ReturnType<typeof look>;
 
@@ -319,6 +368,11 @@ export function fill(el: HTMLElement, text: string): string | undefined {
 /** Without its spaces: the words of two elements side by side have none between them in `textContent`. */
 const loose = (s: string) => s.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
 const plain = (s: string | null | undefined) => clean(s).normalize("NFKC").toLowerCase();
+const SAYS = ["placeholder", "aria-label", "title", "name"];
+
+/** Called just that, and not only something that holds those words. */
+export const isNamed = (page: Look, el: HTMLElement, name: string) =>
+  [page.label(el), ...SAYS.map((a) => el.getAttribute(a))].some((said) => plain(said) === plain(name));
 
 /** The controls a name fits for this action. `tab "Audio"`: as the page's list writes one, its kind before its name. */
 export function named(page: Look, action: BrowserAction, name: string): HTMLElement[] {
@@ -334,7 +388,6 @@ function called(page: Look, action: BrowserAction, name: string, only?: (el: HTM
   const letters = loose(name);
   const partial: HTMLElement[] = [];
   const exact: HTMLElement[] = [];
-  const parts = (el: HTMLElement) => ["placeholder", "aria-label", "title", "name"].map((a) => el.getAttribute(a));
   const may = (el: HTMLElement) => {
     if (!fits(action, el) || (only && !only(el))) return false;
     const labels =
@@ -342,7 +395,7 @@ function called(page: Look, action: BrowserAction, name: string, only?: (el: HTM
     return (
       el.hasAttribute("aria-labelledby") ||
       [
-        ...parts(el),
+        ...SAYS.map((a) => el.getAttribute(a)),
         labels ? el.labels?.[0]?.textContent : el.textContent,
         isButton(el) ? el.value : null,
         el.firstElementChild ? el.querySelector("img[alt]")?.getAttribute("alt") : null,
@@ -350,9 +403,8 @@ function called(page: Look, action: BrowserAction, name: string, only?: (el: HTM
     );
   };
   for (const el of page.controls(may)) {
-    const names = [page.label(el), ...parts(el)];
-    if (names.some((n) => plain(n) === wanted)) exact.push(el);
-    else if (plain(names[0]).includes(wanted)) partial.push(el);
+    if (isNamed(page, el, name)) exact.push(el);
+    else if (plain(page.label(el)).includes(wanted)) partial.push(el);
   }
   const all = exact.length ? exact : partial;
   // A value goes in a field before it turns a switch that shares its name.
