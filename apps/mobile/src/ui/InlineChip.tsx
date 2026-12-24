@@ -33,6 +33,7 @@ export function InlineChip({
   line,
   color,
   plate,
+  lead,
   words,
   children,
   onPress,
@@ -41,6 +42,8 @@ export function InlineChip({
   line: ChipLine;
   color: string;
   plate: string;
+  /** An icon before the words. */
+  lead?: ReactNode;
   words?: string;
   /** Icons after the words. */
   children?: ReactNode;
@@ -65,6 +68,7 @@ export function InlineChip({
           onPress={onPress}
           style={[styles.chip, { height: box.height, maxWidth: box.maxWidth, backgroundColor: plate }]}
         >
+          {lead}
           {words ? (
             <RNText
               numberOfLines={1}
