@@ -11,8 +11,11 @@ import { PERSONAL_BROWSER } from "./types";
  */
 const { agentRuns, agentRunSteps: steps, agents, messages } = schema;
 
-/** Above it two parts are the same piece. Chosen on parts written by real agents: none that differ came near it. */
-const SAME = 0.5;
+/**
+ * Above it a part is one a colleague already has, whole. Chosen on parts written by real agents: of those with work of
+ * their own none came above 0.1, two that share an instrument or some rows included.
+ */
+const SAME = 0.3;
 
 export interface Part {
   name: string;
@@ -92,13 +95,14 @@ export async function takePart(
           {
             type: "noul",
             instructions: {
-              task: "Two colleagues work at the same time on one page, each on a part of the request. Would they do the same work twice or change the same thing?",
+              task: "Two colleagues work at the same time on one page. `one` is taken. Does whoever has `other` have something of their own to do, or is it that same piece again?",
               one: other.part,
               other: part,
             },
             criteria: {
-              true: "Both would make or change the same thing",
-              false: "Their parts are different work, even if close to each other",
+              true: "The same piece again, whole, in other words or another language: nothing of their own is left",
+              false:
+                "Something of their own: another instrument, place, moment, rows or kind of change, even if a bit of it is shared",
             },
           },
         ]),

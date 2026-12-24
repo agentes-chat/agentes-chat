@@ -215,10 +215,10 @@ test("with two browsers paired, work goes to the one the request was sent from",
 
 test("asked beside a page, the agent has it in front of it before it thinks", async () => {
   const { t: server, say, answer, next } = await setup();
-  await say("Fill it in", { pages: [{ url: "https://shop.example.com/new", title: "New product", tab: "shop" }] });
+  await say("Fill it in", { pages: [{ url: "https://shop.example.com/new", title: "New product", tab: TAB }] });
   const thinking = server.drain();
   const { id, plan } = await next();
-  expect(plan.steps).toEqual([{ action: "read", tab: "shop" }]);
+  expect(plan.steps).toEqual([{ action: "read", tab: TAB }]);
   await answer(id, { ok: true, text: "Controls:\ne1 textbox “Product name”" });
   await thinking;
   expect(JSON.stringify(server.provider.calls.at(-1))).toContain("Product name");
@@ -276,6 +276,28 @@ test("a control named in other words is found by meaning, while its plan waits t
   await asked;
   // The plan is over: nobody asks about it any more.
   expect((await find(1)).status).toBe(409);
+}, 30_000);
+
+test("the first to say a piece of the request has it, and a colleague's own piece goes on beside it", async () => {
+  const same = new Set(["Title graphic"]);
+  const { agentIds, working, answer, next } = await setup(["Nina", "Theo"], {
+    judge: (kind, _id, _state, { instructions }) =>
+      kind === "browser_part" ? (same.has(String((instructions as { other: string }).other)) ? 0.8 : 0.1) : undefined,
+  });
+  const [dev, nina, theo] = await Promise.all(agentIds.map((id) => working(id, { team: agentIds })));
+  const first = dev?.invoke({ do: "# Opening title\nclick Titles" });
+  await answer((await next()).id, { ok: true, text: "Clicked" });
+  await first;
+  const refused = await nina?.invoke({ do: "# Title graphic\nclick Titles" });
+  expect(refused).toMatchObject({ type: "result", output: { isError: true } });
+  expect(JSON.stringify(refused)).toContain("Dev is already on that piece");
+  const own = theo?.invoke({ do: "# Closing title\nclick Titles" });
+  await answer((await next()).id, { ok: true, text: "Clicked" });
+  expect(await own).toMatchObject({ type: "result", output: { isError: false } });
+  // It goes on with what it has, whoever came after it.
+  const more = dev?.invoke({ do: "# Opening title\nset Text = Maré" });
+  await answer((await next()).id, { ok: true, text: "Set" });
+  expect(await more).toMatchObject({ type: "result", output: { isError: false } });
 }, 30_000);
 
 test("a call in the form from before scripts does the same", async () => {
