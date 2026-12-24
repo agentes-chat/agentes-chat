@@ -45926,6 +45926,9 @@
   "machines.reasons.desktop_install": {
     "value": "Install the agents' desktops on this computer:"
   },
+  "machines.reasons.desktop_installing": {
+    "value": "agentes.chat is installing the agents' desktops on this computer. It takes a few minutes."
+  },
   "machines.reasons.not_as_root": {
     "value": "The agents' desktops and terminals never run as root. Run agentes.chat as a normal user."
   },
@@ -57732,6 +57735,9 @@
   },
   "desktop.use.unavailable": {
     "value": "Needs setup"
+  },
+  "desktop.use.installing": {
+    "value": "Installing"
   },
   "desktop.use.offHelp": {
     "value": "Turn on the screens and commands on this computer:"
