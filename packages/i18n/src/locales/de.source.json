@@ -28366,6 +28366,9 @@
       "other": "Every {{count}} hours"
     }
   },
+  "recurrence.s.minutes": {
+    "value": "at minutes {{minutes}}"
+  },
   "recurrence.s.daily": {
     "value": {
       "one": "Every day",
@@ -28389,6 +28392,9 @@
   },
   "recurrence.s.monthDay": {
     "value": "{{every}} on day {{day}}"
+  },
+  "recurrence.s.monthDays": {
+    "value": "{{every}} on days {{days}}"
   },
   "recurrence.s.lastDay": {
     "value": "{{every}} on the last day"
