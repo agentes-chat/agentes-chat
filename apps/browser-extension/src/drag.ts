@@ -33,7 +33,7 @@ const DRAG_MS = 180;
 const MOVES = 8;
 const FRAME_MS = 40;
 /** The page has drawn what it heard. Most take a thing further only as they draw. */
-const frame = () =>
+export const frame = () =>
   new Promise<void>((resolve) => {
     if (document.hidden) {
       const { port1, port2 } = new MessageChannel();

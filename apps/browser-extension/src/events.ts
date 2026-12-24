@@ -5,10 +5,17 @@ import { type Point, pointOn } from "./drag";
 
 /**
  * A click, in its order: menus often open on the pointer and not on the click. `on`: what of the control is at the
- * point, when it isn't clicked in its middle.
+ * point, when it isn't clicked in its middle. `more`: a key held with it. False: the page keeps the press for itself.
  */
-export function press(control: HTMLElement, count = 1, [x, y]: Point = pointOn(control), on = control) {
+export function press(
+  control: HTMLElement,
+  count = 1,
+  [x, y]: Point = pointOn(control),
+  on = control,
+  more: MouseEventInit = {},
+) {
   const at = {
+    ...more,
     bubbles: true,
     cancelable: true,
     composed: true,
@@ -24,11 +31,13 @@ export function press(control: HTMLElement, count = 1, [x, y]: Point = pointOn(c
   on.dispatchEvent(new PointerEvent("pointermove", pointer));
   on.dispatchEvent(new MouseEvent("mousemove", { ...at, detail: 0 }));
   on.dispatchEvent(new PointerEvent("pointerdown", { ...pointer, buttons: 1 }));
-  if (on.dispatchEvent(new MouseEvent("mousedown", { ...at, buttons: 1 }))) control.focus({ preventScroll: true });
+  const free = on.dispatchEvent(new MouseEvent("mousedown", { ...at, buttons: 1 }));
+  if (free) control.focus({ preventScroll: true });
   on.dispatchEvent(new PointerEvent("pointerup", pointer));
   on.dispatchEvent(new MouseEvent("mouseup", at));
   on.dispatchEvent(new PointerEvent("click", { ...pointer, detail: count }));
   if (count === 2) on.dispatchEvent(new MouseEvent("dblclick", at));
+  return free;
 }
 
 const KEYS: Record<string, number> = {

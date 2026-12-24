@@ -40,12 +40,14 @@ import { drag, elementAt, type Point, pointOn } from "./drag";
 import { choose, keyed, optionOf, press, pressEscape, slide } from "./events";
 import { drawFace } from "./face";
 import { isLong, type Listed, listed } from "./listing";
+import { mark, passages, startOf } from "./passage";
 import { beside, drawnAgain, type Entry, entryOf, fingerprint, mayBe, placed } from "./redrawn";
 import { controlRisk } from "./risk";
 import { controlKey, controlOf, counted, type Learned, mapLines, ofInterface, type SiteMap, wayTo } from "./site-map";
 import { type Actor, type Control, familyOf, newActor, type Piece, type Shown, Stage } from "./stage";
 
-type OnControl = Extract<BrowserCommand, { ref: string }>;
+type Marks = Extract<BrowserCommand, { action: "mark" }>;
+type OnControl = Exclude<Extract<BrowserCommand, { ref: string }>, Marks>;
 type Reviewed = { risk?: BrowserRisk; link?: string };
 /** Where on a control: one of its edges, or the point of the window that says which control it is. */
 type Spot = { side?: Side; at?: Point };
@@ -55,7 +57,7 @@ type Spot = { side?: Side; at?: Point };
  */
 type Act = {
   kind: "do";
-  command: OnControl;
+  command: OnControl | Marks;
   on?: string;
   among?: string;
   spot?: Spot;
@@ -279,6 +281,8 @@ type PageState = {
   scrolled?: { seat: Seat; at: number };
   /** Who has something in hand. The page has one pointer, so nobody else touches anything until it is let go. */
   carries?: Seat;
+  /** Who marked words of the page and has yet to use them: until then a press by anybody else would lose the marks. */
+  marked?: { seat: Seat; until: number };
   /** Ends the time the cursors are out of sight for a picture. */
   veiled?: number;
   /** When the page last began to give way to another. */
@@ -1286,6 +1290,62 @@ async function carry(
   }
 }
 
+/** Marked words are kept for the next step this long. */
+const MARKED_MS = 600;
+/** Words of the page's own text marked, from the first to the last. */
+function marks(
+  state: PageState,
+  seat: Seat,
+  page: Look,
+  step: Step,
+  { on = "", rest = 0, looks }: Act,
+  to: string,
+): Aim | PageResult {
+  const { stage } = state;
+  const { actor } = seat;
+  // What shows the words may have made way for somebody else's since.
+  const lost = stage.held(actor)?.el;
+  if (lost && untried(state, seat, step, lost) && harmless(page, lost)) return first(state, seat, page, step, lost);
+  const [passage, ...others] = passages(page, on, to);
+  if (!passage) return missing(`No text of the page goes from ${say(on)} to ${say(to)}.`);
+  if (others.length)
+    return reject(`${others.length + 1} places of the page begin with ${say(on)}. Write more of its first words.`);
+  const { el } = passage.first;
+  if (stage.waits(actor, pieceOf(page, el), "click", performance.now())) return waiting();
+  const at = () => {
+    reveal(state, seat, el, true);
+    return startOf(passage);
+  };
+  const again = () => {
+    const [one, more] = passages(look(), on, to);
+    return more ? undefined : one;
+  };
+  const act = async () => {
+    const was = new Map(page.all().flatMap((one) => (written(one) ? [[one, page.holds(one)] as const] : [])));
+    const loading = busy();
+    stage.clicked(actor, el, performance.now());
+    doing(state);
+    state.carries = seat;
+    try {
+      if (!(await mark(passage, again, seat.cursor.carry))) return replaced();
+    } finally {
+      state.carries = undefined;
+      doing(state);
+    }
+    const [now, after] = [performance.now(), look()];
+    // Its playhead goes where the words are: no less this agent's doing than if it had written it there.
+    for (const [one, held] of was)
+      if (one.isConnected && after.holds(one) !== held) state.wrote.set(one, { seat, at: now });
+    if (rest) state.marked = { seat, until: now + Math.min(rest, MARKED_MS) };
+    stage.goesOn(actor, now, rest, looks);
+    seat.last = { entry: entryOf(after, el), name: on, at: now };
+    seat.saw.clear();
+    const text = `Selected the text from ${say(on)} to ${say(to)}: ${passage.count} word${passage.count > 1 ? "s" : ""}.`;
+    return success(text, { next: seat.next, busy: loading });
+  };
+  return { el, gesture: "click", at, act };
+}
+
 /** Where an agent goes next, and what it does there. `text`: the value it gives the control. */
 type Aim = {
   el: HTMLElement;
@@ -1405,11 +1465,17 @@ async function act(state: PageState, seat: Seat, task: Act, known?: HTMLElement)
 }
 
 const SCROLLS_MS = 1_500;
-/** Brings it into sight. With another agent at work elsewhere on the page the window stays, and the cursor at its edge. */
-function reveal(state: PageState, seat: Seat, el: HTMLElement) {
+/**
+ * Brings it into sight. With another agent at work elsewhere on the page the window stays, and the cursor at its edge.
+ * `inner`: also when it is in the window, and out of sight in a part that scrolls by itself.
+ */
+function reveal(state: PageState, seat: Seat, el: HTMLElement, inner = false) {
   if (state.carries) return;
   const { top, bottom, left, right } = el.getBoundingClientRect();
-  if (top >= 0 && left >= 0 && bottom <= innerHeight && right <= innerWidth) return;
+  if (top >= 0 && left >= 0 && bottom <= innerHeight && right <= innerWidth) {
+    if (inner) el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+    return;
+  }
   const { scrolled } = state;
   const now = performance.now();
   if (scrolled && scrolled.seat !== seat && now - scrolled.at < SCROLLS_MS) return;
@@ -1442,6 +1508,7 @@ function unsure(state: PageState, seat: Seat, steps: Coming[]): number {
   const copy = { ...seat };
   return steps.findIndex(({ action, on, among, ref = "", text = "" }) => {
     if (action === "say") return false;
+    if (action === "mark") return true;
     const entry = seat.refs.get(ref);
     const [el, ...others] = on
       ? meant(copy, page, named(page, action, on), on, among)
@@ -1454,7 +1521,9 @@ function unsure(state: PageState, seat: Seat, steps: Coming[]): number {
 
 /** What this step does next: where and what, or an answer. `again`: the control it was on its way to is the one. */
 function aim(state: PageState, seat: Seat, step: Step, task: Act, again = false): Aim | PageResult {
-  if (state.carries || state.stage.settling(performance.now(), state.moves)) return waiting();
+  const { carries, marked } = state;
+  if (carries || state.stage.settling(performance.now(), state.moves)) return waiting();
+  if (marked && marked.seat !== seat && performance.now() < marked.until) return waiting();
   const [left, top] = task.scrolled ?? [scrollX, scrollY];
   if (Math.hypot(left - scrollX, top - scrollY) >= 1) window.scrollTo({ left, top, behavior: "instant" });
   state.look = look();
@@ -1478,6 +1547,7 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
     stage.goesOn(actor, now, task.rest ?? 0);
     return success("Pressed Escape.", { next: seat.next, busy: busy() });
   }
+  if (command.action === "mark") return marks(state, seat, page, step, task, command.to);
   const found = locate(state, seat, page, step, task, again);
   if (!("entry" in found)) return found;
   const { ref, entry } = found;
@@ -1514,6 +1584,7 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
   const was = busy();
   const done = (text: string, already = false): PageResult => {
     stage.goesOn(actor, performance.now(), task.rest ?? 0, task.looks);
+    if (state.marked?.seat === seat) state.marked = undefined;
     seat.last = { entry, name, at: performance.now() };
     seat.saw.clear();
     seat.held = undefined;
