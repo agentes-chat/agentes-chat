@@ -211,11 +211,18 @@ interface Work {
   nth: Map<number, number>;
   /** What came of the steps the page did in the same visit as the one before them, by their place. */
   passed: Map<number, Did>;
+  /** Clicks of the call before that were still being done when its agent was answered. */
+  owed?: Set<string>;
 }
+/** A click by what it names: the same one again would undo it. */
+const clickOf = ({ action, on, in: among, ref }: PlanStep) =>
+  action === "click" ? JSON.stringify([on ?? ref, among]) : "";
 /** An agent's turn, over all the plans of it. */
 interface Turn {
   /** How the steps end that it was answered about before they were done. */
   ends?: Promise<BrowserAnswer>;
+  /** The clicks among those (`clickOf`). Its next call may name them again, and they are not done twice. */
+  owed?: Set<string>;
   /** How many of its waits for the colleagues its hands have come to, and since when they stand there. */
   nth: number;
   since?: number;
@@ -224,10 +231,12 @@ const TURNS = 60;
 /** What changes the page for everybody waits this long for those still at their pieces. */
 const HOLDS_MS = 10_000;
 const LINES_MOST = 500;
-/** What is still to be done of all this, as its agent wrote it. */
+/** What is still to be done of all this, the step in hand first. */
+const stepsLeft = (works: Work[]) =>
+  works.flatMap(({ feed, at }) => feed.steps.slice(Math.max(0, at))).filter(({ team }) => !team);
+/** The same as its agent wrote it. */
 function leftOf(works: Work[]) {
-  const steps = works.flatMap(({ feed, at }) => feed.steps.slice(Math.max(0, at))).filter(({ team }) => !team);
-  const text = scriptLines(steps).join("; ");
+  const text = scriptLines(stepsLeft(works)).join("; ");
   return text.length > LINES_MOST ? `${text.slice(0, LINES_MOST)} … and more` : text;
 }
 
@@ -473,7 +482,8 @@ export class Tabs {
     let capture = false;
     const turn = this.turn(run);
     const { feed = new PlanFeed() } = context;
-    const work: Work = { agentId, feed, at: -1, nth: new Map(), passed: new Map() };
+    const work: Work = { agentId, feed, at: -1, nth: new Map(), passed: new Map(), owed: turn.owed };
+    turn.owed = undefined;
     /** Asked once for each: the agent may be answered at a wait its hands have yet to come to. */
     const waits = new Map<number, Promise<string>>();
     const wait = (at: number) => {
@@ -571,6 +581,7 @@ export class Tabs {
       context.tell &&
         ((early) => {
           turn.ends = ends.promise;
+          turn.owed = new Set(stepsLeft([...this.works].filter((w) => w.agentId === agentId)).map(clickOf));
           context.tell?.(early);
         }),
     ).catch(() => ({
@@ -699,6 +710,11 @@ export class Tabs {
       step?.(one.action, current, one.on)?.("done", nameIn(passed.text));
       return { answer: success(passed.text), tab: current, stuck: passed.stuck };
     }
+    const click = clickOf(one);
+    if (click && work.owed?.delete(click)) {
+      step?.(one.action, current, one.on)?.("done", one.on);
+      return { answer: success(`Clicked “${one.on ?? one.ref}”.`), tab: current };
+    }
     if (one.team) {
       const at = this.grants.get(current ?? "") ?? this.last(agentId);
       const seen =
@@ -814,7 +830,8 @@ export class Tabs {
         /** Those right behind it that set something in this tab. */
         const next: Behind[] = [];
         for (const [i, row] of steps.slice(index + 1, index + 1 + ROW_MOST).entries()) {
-          const does = SETTING.has(command.action) && SETTING.has(row.action) && !row.risk && stepCommand(row, tab);
+          const may = SETTING.has(command.action) && SETTING.has(row.action) && !row.risk;
+          const does = may && !work.owed?.has(clickOf(row)) && stepCommand(row, tab);
           if (!does || !("ref" in does.command) || does.command.action === "say" || does.command.tab !== tab) break;
           next.push({ command: does.command, on: does.on, among: row.in, ...stands(index + 1 + i) });
         }

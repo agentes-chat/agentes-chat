@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { type BrowserOffer, PlanFeed } from "@agenteschat/adapters/browser-device";
+import { type BrowserAnswer, type BrowserOffer, PlanFeed } from "@agenteschat/adapters/browser-device";
 import type { PageTask } from "../src/page";
 import type { TabIndicators } from "../src/tab-indicators";
 import { Tabs } from "../src/tabs";
@@ -10,7 +10,7 @@ const page = "https://shop.example.com/orders";
 type FakeTab = { id: number; windowId: number; active: boolean; status: string; url: string; incognito: boolean };
 
 /** Records every call that could take the front from the person: activating a tab or focusing a window. */
-function fakeChrome(tab: FakeTab, onPage: (task: PageTask) => object = () => ({ text: "Orders" })) {
+function fakeChrome(tab: FakeTab, onPage: (task: PageTask) => object | Promise<object> = () => ({ text: "Orders" })) {
   const tabs = new Map([[tab.id, tab]]);
   const fronted: unknown[] = [];
   const created: chrome.tabs.CreateProperties[] = [];
@@ -35,7 +35,7 @@ function fakeChrome(tab: FakeTab, onPage: (task: PageTask) => object = () => ({ 
         {
           frameId: 0,
           documentId: `doc-${target.tabId}`,
-          result: { ok: true, ...(args ? onPage(args[0]) : { text: "Orders" }) },
+          result: { ok: true, ...(args ? await onPage(args[0]) : { text: "Orders" }) },
         },
       ],
     },
@@ -56,10 +56,16 @@ afterEach(() => {
 });
 
 const indicators = { show: async () => {}, clear: async () => {} } as unknown as TabIndicators;
-async function run(tabs: Tabs, command: BrowserOffer["command"], feed?: PlanFeed) {
+async function run(
+  tabs: Tabs,
+  command: BrowserOffer["command"],
+  feed?: PlanFeed,
+  tell?: (answer: BrowserAnswer) => void,
+) {
   return tabs.run({
     offer: {
       id: "call-1",
+      run: "run-1",
       agentId: agent.id,
       agentName: agent.name,
       expiresAt: Date.now() + 60_000,
@@ -71,6 +77,7 @@ async function run(tabs: Tabs, command: BrowserOffer["command"], feed?: PlanFeed
     begin: async () => ({ domains: null }),
     active: () => true,
     feed,
+    tell,
   });
 }
 
@@ -140,4 +147,33 @@ test("a row of steps takes the page one visit for as many as it gets done, and e
   // What a person may have to decide on is never done behind another step.
   expect(visits).toEqual(["A1,A2,A3,A4", "A4", "Send,A5"]);
   expect(answer.text).toStartWith("Clicked “A3” twice, and it stays off.\nClicked “A{1,2,4}”, “Send”, “A5”.");
+});
+
+test("a click its agent was told is still being done is done once, though its next call names it again", async () => {
+  const clicked: (string | undefined)[] = [];
+  const onPage = async (task: PageTask) => {
+    if (task.kind === "ahead") return { text: "", first: -1 };
+    if (task.kind !== "do") return { text: "" };
+    await Bun.sleep(80);
+    clicked.push(task.on);
+    return { text: `Clicked “${task.on}”.` };
+  };
+  fakeChrome({ id: 1, windowId: 9, active: true, status: "complete", url: page, incognito: false }, onPage);
+  const tabs = new Tabs(server, indicators, () => {});
+  await tabs.share(1, "https://shop.example.com", [agent], () => true);
+  const click = (names: string[], tell?: (answer: BrowserAnswer) => void) => {
+    const steps = names.map((on) => ({ action: "click" as const, on }));
+    return run(tabs, { action: "plan", steps }, new PlanFeed(steps), tell);
+  };
+  const told = Promise.withResolvers<BrowserAnswer>();
+  const first = click(["A1", "A2", "A3", "A4", "A5"], told.resolve);
+  const [, left = ""] = /nothing in the way: click A\{(\d)/.exec((await told.promise).text) ?? [];
+  expect(Number(left)).toBeLessThan(4);
+  const again = await click(["A4", "A5", "B1"]);
+  await first;
+  expect(clicked).toEqual(["A1", "A2", "A3", "A4", "A5", "B1"]);
+  expect(again.answer.text).toStartWith("Clicked “A{4,5}”, “B1”.");
+  // One call later it means it.
+  await click(["A5"]);
+  expect(clicked.at(-1)).toBe("A5");
 });
