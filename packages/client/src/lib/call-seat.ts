@@ -21,9 +21,9 @@ export interface CallNoAnswer {
 export interface CallSeats {
   /** By room identity, in the call's order, then whoever only the room has yet. Who left, declined or missed it isn't. */
   seats: ReadonlyMap<string, CallSeatState>;
-  /** A direct call nobody else is in yet, someone being called: "Ringing" stands where its clock goes. */
+  /** A direct call nobody called is in yet, me included: "Ringing" stands where its clock goes. */
   ringing: boolean;
-  /** The caller hears the ring: as `ringing`, and with an older server too. */
+  /** The caller hears the ring: as `ringing` for anyone but me, and with an older server too. */
   tone: boolean;
   /** When a direct call was first picked up, for its clock; null while nobody did, and wherever the clock is the call's. */
   since: string | null;
@@ -115,10 +115,15 @@ export function callSeats(call: Call | null | undefined, room: ReadonlySet<strin
     );
     seen.since = times.sort()[0] ?? new Date().toISOString();
   }
-  const tone = !seen.since && [...seats].some(([id, seat]) => id !== me && seat === "calling");
+  const called = seen.since ? [] : [...seats].flatMap(([id, seat]) => (seat === "calling" ? [id] : []));
   // A server from before says nothing of when they came: the call's own clock then.
   const says = call.participants.some((p) => p.joinedAt !== undefined);
-  return { seats, tone, ringing: tone && says, since: says ? seen.since : null };
+  return {
+    seats,
+    tone: called.some((id) => id !== me),
+    ringing: says && called.length > 0,
+    since: says ? seen.since : null,
+  };
 }
 
 /** Who is in a live call, from outside it: who is only being called isn't. */

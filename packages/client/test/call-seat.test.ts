@@ -174,6 +174,11 @@ describe("a direct call's line and tone", () => {
 
   test("someone who answers me starts it, and so do I when I answer", () => {
     const theirs = { startedBy: { kind: "person" as const, id: "ana" } };
+    // Until I'm in, it rings for me too, with no tone of theirs.
+    for (const state of ["ringing", "joining"] as const) {
+      const rung = call("dm", [person("ana", "in", T0), person(ME, state, null)], theirs);
+      expect(callSeats(rung, null, ME)).toMatchObject({ ringing: true, tone: false, since: null });
+    }
     const answered = call("dm", [person("ana", "in", T0), person(ME, "in", T6)], theirs);
     expect(callSeats(answered, room("u:ana"), ME)).toMatchObject({ ringing: false, tone: false, since: T6 });
   });
