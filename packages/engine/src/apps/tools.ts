@@ -851,7 +851,7 @@ export function buildAppsMcpServer(deps: AppsToolDeps, p: AppPrincipal, version:
       scope: "read",
       title: "Wait for an agent's reply",
       description:
-        "Waits up to timeout_seconds for a send_to_agent task's reply and gives its status: done (with the reply and earlier messages; read_conversation has a truncated one longer), waiting_approval (see approval_url), waiting_input (the agent asked; send_to_agent in the same thread answers), failed, canceled, no_run or still_running. The same task_id continues waiting.",
+        "Waits up to timeout_seconds for a send_to_agent task's reply and gives its status: done (with the reply and earlier messages), waiting_approval (see approval_url), waiting_input (the agent asked; send_to_agent in the same thread answers), failed, canceled, no_run or still_running. The same task_id continues waiting.",
       input: waitInput,
       readOnly: true,
       destructive: false,
