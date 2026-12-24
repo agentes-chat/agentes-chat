@@ -5,6 +5,7 @@ import {
   type AgentEmailInput,
   type AgentEmailWriters,
   EMAIL_WRITER_RULES_MAX,
+  emailSwitches,
   getAgentEmail,
   getWorkspaceEmail,
   updateAgentEmail,
@@ -209,12 +210,11 @@ const workspaceEmailAction: WorkspaceAction = {
   async revert(deps, actorId, a, direction, changedSince) {
     const [from, to] = fromTo(a, direction);
     const now = await getWorkspaceEmail(deps.db, actorId, a.orgId);
-    const ids = new Set(list(to.agentIds));
-    // An agent deleted or archived since has nothing to put back.
-    const still = now.agents.filter((x) => ids.has(x.agentId));
+    // An agent deleted since has nothing to put back.
+    const still = await emailSwitches(deps.db, a.orgId, list(to.agentIds));
     if (
       (from.newAgents !== undefined && from.newAgents !== now.newAgents) ||
-      still.some((x) => x.enabled !== from.enabled)
+      [...still.values()].some((enabled) => enabled !== from.enabled)
     )
       throw changedSince();
     await updateWorkspaceEmail(
@@ -223,9 +223,10 @@ const workspaceEmailAction: WorkspaceAction = {
       a.orgId,
       {
         ...(typeof to.newAgents === "boolean" ? { newAgents: to.newAgents } : {}),
-        ...(still.length ? { enabled: to.enabled === true, agentIds: still.map((x) => x.agentId) } : {}),
+        ...(still.size ? { enabled: to.enabled === true, agentIds: [...still.keys()] } : {}),
       },
       deps.pubsub,
+      true,
     );
     return undefined;
   },

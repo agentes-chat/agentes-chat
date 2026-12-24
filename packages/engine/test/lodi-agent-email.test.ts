@@ -3,6 +3,7 @@ import { createFakeMillionSend } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
 import {
   addressForNewAgent,
+  archiveAgent,
   createAgent,
   createContextToolSource,
   createSetupToolSource,
@@ -146,6 +147,24 @@ test("the workspace's: Undo turns back only the agents it moved", async () => {
   await undoAgentAction(deps(), f.owner.id, f.org.id, await receipt());
   expect(before).toMatchObject({ [ada.id]: true, [bob.id]: false });
   expect((await getWorkspaceEmail(f.db, f.owner.id, f.org.id)).newAgents).toBe(true);
+});
+
+test("the workspace's switch and its Undo reach archived agents too", async () => {
+  await world();
+  const ada = await make("Ada");
+  await archiveAgent(f.db, f.owner.id, f.org.id, ada.id);
+  const on = async () => (await currentAddress(f.db, ada.id))?.enabled;
+  await act(f.owner.id, "set_workspace_email", { on: false });
+  expect(await on()).toBe(false);
+  const off = await receipt();
+  await undoAgentAction(deps(), f.owner.id, f.org.id, off);
+  expect(await on()).toBe(true);
+  await redoAgentAction(deps(), f.owner.id, f.org.id, off);
+  // Turned on again by someone since, the archived one alone: Undo would no longer say what it does.
+  await f.db.update(schema.agentAddresses).set({ enabled: true }).where(eq(schema.agentAddresses.agentId, ada.id));
+  await expect(undoAgentAction(deps(), f.owner.id, f.org.id, off)).rejects.toMatchObject({
+    code: "action.changed_since",
+  });
 });
 
 test("a member who edits no agent changes nothing, and an agent's owner changes theirs", async () => {

@@ -248,8 +248,79 @@ describe("/mcp", () => {
       fields: { new_agents: false, all_agents: true, enabled: false },
     });
     expect(data(workspace)).toMatchObject({ newAgents: false });
+    // What Undo needs, agents this person may not see included.
+    expect(data(workspace)).not.toHaveProperty("changed");
     const plain = data(await call("workspace_admin", { action: "email_settings", fields: {} }));
     expect((plain.agents as { enabled: boolean }[]).some((a) => a.enabled)).toBe(false);
+  });
+
+  test("a long conversation comes a page at a time, the newest emails first and none left out", async () => {
+    const { owner, orgId, agentId } = await world();
+    const threadId = await conversation(agentId);
+    const [own] = await t.db.select().from(schema.agentAddresses).where(eq(schema.agentAddresses.agentId, agentId));
+    const at = Date.now();
+    await t.db.insert(schema.agentMailItems).values(
+      Array.from({ length: 6 }, (_, n) => ({
+        orgId,
+        agentId,
+        addressId: own?.id ?? "",
+        threadId,
+        direction: "in" as const,
+        state: "received" as const,
+        fromAddress: "rui@example.com",
+        // The last one is over what an email is cut to.
+        text: `Email ${n} ${"word ".repeat(n === 5 ? 5_000 : 3_000)}`,
+        at: new Date(at + (n + 1) * 60_000),
+      })),
+    );
+    const app = await connectApp(t, owner, orgId, MANAGE);
+    const read = async (args: Record<string, unknown>) => {
+      const res = await callTool(t, app.access, "read_agent", { agent: "@dev", email: threadId, ...args });
+      const { email_thread, next_cursor } = data(res) as {
+        email_thread: { items: { untrusted_text: string; truncated: boolean }[] };
+        next_cursor: string | null;
+      };
+      return { items: email_thread.items, next: next_cursor };
+    };
+    const seen: string[] = [];
+    let cursor: string | undefined;
+    let pages = 0;
+    do {
+      const { items, next } = await read(cursor ? { cursor } : {});
+      expect(items.reduce((sum, i) => sum + i.untrusted_text.length, 0)).toBeLessThanOrEqual(48_000);
+      seen.unshift(
+        ...items.map((i) => i.untrusted_text.match(/Email \d|Where is my order|held: not shown/)?.[0] ?? ""),
+      );
+      if (pages++ === 0) expect(items.map((i) => i.truncated)).toEqual([false, true]);
+      cursor = next ?? undefined;
+    } while (cursor && pages < 10);
+    expect(seen).toEqual([
+      "held: not shown",
+      "Where is my order",
+      ...Array.from({ length: 6 }, (_, n) => `Email ${n}`),
+    ]);
+    const one = await read({ limit: 1 });
+    expect(one.items.map((i) => i.untrusted_text)).toEqual([expect.stringContaining("Email 5")]);
+    expect(one.next).not.toBeNull();
+  });
+
+  test("a private agent's address is named to an app only where the app's lists name it", async () => {
+    const { owner, orgId, agentId, api } = await world();
+    const lead = await joinByInvitation(t, owner, orgId, "lara@example.com");
+    const [user] = await t.db.select().from(schema.users).where(eq(schema.users.email, "lara@example.com"));
+    const role = await json(
+      owner(`/api/app/organizations/${orgId}/roles`, { json: { name: "Leads", permissions: ["manage_agents"] } }),
+    );
+    const { id: roleId } = role.body as { id: string };
+    await t.db.insert(schema.organizationMemberRoles).values({ orgId, userId: user?.id ?? "", roleId });
+    await t.db.update(schema.agents).set({ audienceMode: "owner" }).where(eq(schema.agents.id, agentId));
+    const listed = (await api(lead)("/agents")).body.agents as { id: string; listed: boolean; email?: unknown }[];
+    expect(listed.find((a) => a.id === agentId)).toMatchObject({ listed: false });
+    expect(listed.find((a) => a.id === agentId)).not.toHaveProperty("email");
+    const app = await connectApp(t, lead, orgId, MANAGE);
+    const read = await callTool(t, app.access, "read_agent", { agent: agentId });
+    expect(read.isError).toBeFalsy();
+    expect(data(read)).toMatchObject({ id: agentId, email: null });
   });
 
   test("a member's app is refused what their browser is, and still sees the address", async () => {

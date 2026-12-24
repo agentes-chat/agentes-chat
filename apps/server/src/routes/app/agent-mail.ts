@@ -2,6 +2,7 @@ import {
   AGENT_EMAIL_FILTERS,
   AGENT_EMAIL_STATES,
   AGENT_EMAIL_WRITERS,
+  EMAIL_SEARCH_TEXTS,
   EMAIL_WRITER_RULES_MAX,
   getAgentEmail,
   getWorkspaceEmail,
@@ -107,7 +108,13 @@ export function agentMailRoutes(deps: AppDeps) {
         params: AgentParams,
         query: z.object({
           filter: z.enum(AGENT_EMAIL_FILTERS).optional(),
-          q: z.string().max(200).optional().openapi({ description: "In names, addresses, subjects and texts." }),
+          q: z
+            .string()
+            .max(200)
+            .optional()
+            .openapi({
+              description: `In names, addresses and subjects, and in the texts of the newest ${EMAIL_SEARCH_TEXTS} emails received and as many sent.`,
+            }),
           cursor: z.string().max(200).optional(),
         }),
       },
@@ -231,7 +238,7 @@ export function agentMailRoutes(deps: AppDeps) {
       tags,
       security,
       summary: "Whether new agents get an email address, and several agents' switch at once",
-      description: `\`agentIds\` (or \`all\`) and \`enabled\` go together. Audited as \`workspace.email_changed\`. Needs \`configure\`. ${OFF}`,
+      description: `\`agentIds\` (or \`all\`) and \`enabled\` go together. \`all\` is every agent of the workspace, archived ones and private ones the answer leaves out too. Audited as \`workspace.email_changed\`. Needs \`configure\`. ${OFF}`,
       request: {
         params: OrgParams,
         body: body(

@@ -5,6 +5,7 @@ setupDom();
 
 import {
   ApiProvider,
+  keys,
   useAgentEmail,
   useAgentEmailMutations,
   useAgentEmailSettings,
@@ -58,6 +59,18 @@ test("a switch changed in one place reads the same in the other", async () => {
   const inWorkspace = () => result.current.workspace.data?.agents.find((a) => a.agentId === agentId)?.enabled;
   await waitFor(() => expect(inWorkspace()).toBe(true));
   expect(result.current.list.data?.pages[0]?.counts).toEqual({ waiting: 0, held: 0 });
+  // One agent's address is asked for every few seconds until it is ready; the whole workspace's list, far less often.
+  const every = (key: readonly unknown[]) => {
+    const query = qc.getQueryCache().find({ queryKey: key });
+    const interval = query?.observers[0]?.options.refetchInterval;
+    return typeof interval === "function" && query ? interval(query) : interval;
+  };
+  expect([every(keys.agentEmailSettings(orgId, agentId)), every(keys.workspaceEmail(orgId))]).toEqual([false, false]);
+  Object.assign(fake.settings.get(agentId) ?? {}, { state: "creating" });
+  await act(() => qc.invalidateQueries({ queryKey: keys.email(orgId) }));
+  await waitFor(() => expect(result.current.settings.data?.state).toBe("creating"));
+  expect(every(keys.agentEmailSettings(orgId, agentId))).toBe(3_000);
+  expect(every(keys.workspaceEmail(orgId))).toBe(30_000);
 
   await act(() => result.current.save.update.mutateAsync({ agentId, enabled: false }));
   await waitFor(() => expect(result.current.settings.data?.state).toBe("off"));

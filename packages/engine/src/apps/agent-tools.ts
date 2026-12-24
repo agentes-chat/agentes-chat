@@ -16,6 +16,7 @@ import {
   AGENT_EMAIL_FILTERS,
   AGENT_EMAIL_WRITERS,
   type AgentEmailInput,
+  type AgentEmailItem,
   type AgentEmailThread,
   type AgentEmailWriters,
   agentEmails,
@@ -46,6 +47,7 @@ import {
   audienceMailLoss,
   editorsOf,
   hidesAgentPage,
+  listsAgentTo,
   seesAgentDetails,
   setAgentAudience,
 } from "../audience";
@@ -88,7 +90,7 @@ import { TEAM_TEMPLATES, useTeamTemplate } from "../team-templates";
 import { canViewCost } from "../usage";
 import { cancelUsageQueue } from "../usage-queue";
 import type { AppPrincipal } from "./grants";
-import { type AppsToolDeps, AppToolError, cleanUntrusted, page, type RegisterTool } from "./tools";
+import { type AppsToolDeps, AppToolError, CONVERSATION_BUDGET, cleanUntrusted, page, type RegisterTool } from "./tools";
 import { appsUrls } from "./urls";
 import {
   AGENT_REF,
@@ -316,7 +318,7 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
       if (args.email !== undefined && !filter) {
         if (!UUID.test(args.email)) throw new ValidationError("email is all, waiting, held or a thread's id");
         const thread = await readAgentEmailThread(deps.db, p.userId, p.orgId, id, args.email);
-        return { id: a.id, name: a.name, email_thread: emailThreadOut(thread) };
+        return { id: a.id, name: a.name, ...emailThreadOut(thread, args.cursor, args.limit) };
       }
       if (filter) {
         const { threads, counts, nextCursor, notice } = await listAgentEmail(deps.db, p.userId, p.orgId, id, {
@@ -420,7 +422,9 @@ export function registerAgentTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
               writers: email.writers,
               writer_list: email.writerRules,
             }
-          : (addresses.get(a.id) ?? null),
+          : listsAgentTo(a, p.userId, viewer)
+            ? (addresses.get(a.id) ?? null)
+            : null,
         browser,
         plugins,
         secrets: secrets?.map((s) => ({ name: s.name })) ?? null,
@@ -1203,29 +1207,48 @@ const emailLineOut = ({ id, at, lastIsOurs, files, state, reason, ...t }: AgentE
     1_000,
   ).text,
 });
-const emailThreadOut = ({ id, subject, items }: Awaited<ReturnType<typeof readAgentEmailThread>>) => ({
-  id,
-  items: items.map((i) => ({
+/** One page of a conversation: its newest emails, as many as the answer's size holds; `next_cursor`: the ones before. */
+function emailThreadOut(
+  { id, subject, items }: Awaited<ReturnType<typeof readAgentEmailThread>>,
+  cursor: string | undefined,
+  limit: number | undefined,
+) {
+  const key = `email:${id}`;
+  const newest = [...items].reverse();
+  const asked = page(newest, cursor, limit, key).slice.map((i) => emailOut(i, subject));
+  // The newest one always fits: an email is cut shorter than the budget.
+  let fit = 0;
+  for (let left = CONVERSATION_BUDGET; fit < asked.length; fit++) {
+    left -= asked[fit]?.untrusted_text.length ?? 0;
+    if (left < 0) break;
+  }
+  const { next_cursor } = page(newest, cursor, fit || limit, key);
+  return { email_thread: { id, items: asked.slice(0, fit).reverse() }, next_cursor };
+}
+function emailOut(i: AgentEmailItem, subject: string) {
+  const { text, truncated } = cleanUntrusted(
+    [
+      `From: ${i.fromName ? `${i.fromName} <${i.fromAddress}>` : i.fromAddress}`,
+      `To: ${i.to.join(", ")}`,
+      ...(i.cc.length ? [`Cc: ${i.cc.join(", ")}`] : []),
+      `Subject: ${subject}`,
+      ...i.attachments.map((f) => `Attachment: ${f.name} (${f.size} bytes)`),
+      "",
+      i.text ?? "(held: not shown)",
+    ].join("\n"),
+    20_000,
+  );
+  return {
     id: i.id,
     direction: i.direction,
     at: i.at,
     state: i.state,
     reason: i.reason,
     sent_by: i.sentBy === null || i.sentBy === "itself" ? i.sentBy : i.sentBy.userId,
-    untrusted_text: cleanUntrusted(
-      [
-        `From: ${i.fromName ? `${i.fromName} <${i.fromAddress}>` : i.fromAddress}`,
-        `To: ${i.to.join(", ")}`,
-        ...(i.cc.length ? [`Cc: ${i.cc.join(", ")}`] : []),
-        `Subject: ${subject}`,
-        ...i.attachments.map((f) => `Attachment: ${f.name} (${f.size} bytes)`),
-        "",
-        i.text ?? "(held: not shown)",
-      ].join("\n"),
-      20_000,
-    ).text,
-  })),
-});
+    untrusted_text: text,
+    truncated,
+  };
+}
 
 const audienceOf = (
   s: {

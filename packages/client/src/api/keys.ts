@@ -296,6 +296,8 @@ export const keys = {
   /** Every read of the agents' own email (prefix). */
   email: (orgId: string) => ["org", orgId, "email"] as const,
   workspaceEmail: (orgId: string) => ["org", orgId, "email", "workspace"] as const,
+  /** Every agent's own (prefix), without the workspace's settings. */
+  agentsEmail: (orgId: string) => ["org", orgId, "email", "agent"] as const,
   /** One agent's (prefix). */
   agentEmail: (orgId: string, agentId: string) => ["org", orgId, "email", "agent", agentId] as const,
   agentEmailList: (orgId: string, agentId: string, filter: AgentEmailFilter, q: string) =>

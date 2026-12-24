@@ -377,20 +377,20 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
               return data(orgSettingsFor(saved, await canViewCost(deps.db, p.userId, p.orgId), true));
             }
             // Agents' own addresses: whether new agents get one, and the switch of agent_ids or all_agents.
-            case "email_settings":
-              return data(
-                await updateWorkspaceEmail(
-                  deps.db,
-                  p.userId,
-                  p.orgId,
-                  {
-                    newAgents: args.new_agents,
-                    agentIds: args.all_agents ? "all" : args.agent_ids,
-                    enabled: args.enabled,
-                  },
-                  deps.pubsub,
-                ),
+            case "email_settings": {
+              const { changed: _, ...email } = await updateWorkspaceEmail(
+                deps.db,
+                p.userId,
+                p.orgId,
+                {
+                  newAgents: args.new_agents,
+                  agentIds: args.all_agents ? "all" : args.agent_ids,
+                  enabled: args.enabled,
+                },
+                deps.pubsub,
               );
+              return data(email);
+            }
             case "organization":
               await updateOrganization(deps.db, p.userId, p.orgId, { name: args.name, context: args.context });
               return data(orgSettingsFor(await getOrgSettings(deps.db, p.userId, p.orgId), false, true));

@@ -1,24 +1,31 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { createFakeMillionSend } from "@agenteschat/adapters";
-import { and, eq, schema } from "@agenteschat/db";
+import { ACCOUNTS_PROTOCOL, createFakeMillionSend } from "@agenteschat/adapters";
+import { and, countQueries, eq, schema, sql } from "@agenteschat/db";
 import {
   type Agent,
   addressForNewAgent,
+  archiveAgent,
   createAgent,
+  createRole,
   currentAddress,
+  EMAIL_SEARCH_TEXTS,
   EMAIL_THREADS_PAGE,
   getAgentEmail,
   getWorkspaceEmail,
   listAgentEmail,
   listMemberships,
   operatorOrg,
+  RIGHT_HAND,
   readAgentEmailThread,
+  setAccountServes,
   setAgentEditors,
   setAgentMailServer,
+  setMemberRoles,
   updateAgentEmail,
   updateWorkspaceEmail,
 } from "../src";
 import { addMember, addUser, type Fixture, setup } from "./fixtures";
+import { pairMachine } from "./machine-fixtures";
 
 /** What people see and set of the agents' own email (ADR 0333), and who may. */
 
@@ -31,8 +38,8 @@ afterEach(async () => {
 const { agentAddresses, agentMailItems, agentMailThreads, agentRuns, approvals, auditLog } = schema;
 type Item = Partial<typeof agentMailItems.$inferInsert> & Pick<typeof agentMailItems.$inferInsert, "direction">;
 
-async function world() {
-  f = await setup();
+async function world(options?: Parameters<typeof setup>[0]) {
+  f = await setup(options);
   setAgentMailServer(createFakeMillionSend({ domain: "agents.example.com" }).mail);
   await addressForNewAgent(f.db, f.agent);
 }
@@ -173,6 +180,72 @@ describe("an agent's email", () => {
     for (const q of ["invoice", "50%", "bia@shop"])
       expect((await list({ q })).threads.map((t) => t.subject)).toEqual(["Invoice"]);
     expect((await list({ q: "5_%" })).threads).toEqual([]);
+    // Postgres takes no NUL: one in what a person pasted is no error.
+    expect((await list({ q: "inv\0oice" })).threads.map((t) => t.subject)).toEqual(["Invoice"]);
+  });
+
+  test("a search reads the texts of the newest emails only, and the subjects of them all", async () => {
+    await world();
+    await thread(f.agent, "Old order", [
+      { direction: "in", text: "The blue kettle" },
+      { direction: "out", text: "The red kettle" },
+    ]);
+    const own = await currentAddress(f.db, f.agent.id);
+    const newer = await thread(f.agent, "Newer", [{ direction: "in", text: "The green kettle" }]);
+    await f.db.execute(sql`insert into agent_mail_items (id, org_id, agent_id, address_id, thread_id, direction, state, text, at)
+      select gen_random_uuid(), ${f.org.id}, ${f.agent.id}, ${own?.id}, ${newer}, 'in', 'received', 'Hello', timestamptz '2026-01-06' + n * interval '1 minute'
+      from generate_series(1, ${EMAIL_SEARCH_TEXTS - 1}::int) n`);
+    const found = async (q: string) =>
+      (await listAgentEmail(f.db, f.owner.id, f.org.id, f.agent.id, { q })).threads.map((t) => t.subject);
+    expect(await found("green kettle")).toEqual(["Newer"]);
+    expect(await found("blue kettle")).toEqual([]);
+    // As many of the ones it sent, counted on their own.
+    expect(await found("red kettle")).toEqual(["Old order"]);
+    expect(await found("old order")).toEqual(["Old order"]);
+  });
+
+  test("the right hand on a plan that serves only its owner says why it answers nobody outside", async () => {
+    await world({ rightHand: true });
+    const [lodi] = await f.db
+      .select()
+      .from(schema.agents)
+      .where(and(eq(schema.agents.orgId, f.org.id), eq(schema.agents.builtin, RIGHT_HAND)));
+    if (!lodi) throw new Error("no right hand");
+    await addressForNewAgent(f.db, lodi);
+    const { machineId } = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, {
+      name: "Mac",
+      protocol: ACCOUNTS_PROTOCOL,
+      exec: true,
+    });
+    const notice = async () => (await listAgentEmail(f.db, f.owner.id, f.org.id, lodi.id)).notice;
+    expect(await notice()).toBeNull();
+    const [plan] = await f.db
+      .insert(schema.machineAccounts)
+      .values({
+        id: crypto.randomUUID(),
+        orgId: f.org.id,
+        machineId,
+        kind: "claude_code",
+        label: "Plan",
+        status: "active",
+        createdBy: f.owner.id,
+        shared: true,
+        serves: "owner",
+        useMode: "owner",
+      })
+      .returning();
+    if (!plan) throw new Error("no plan");
+    await f.db
+      .update(schema.agents)
+      .set({ brain: "claude_code", brainAccountId: plan.id })
+      .where(eq(schema.agents.id, lodi.id));
+    expect(await notice()).toBe("plan");
+    await setAccountServes({ db: f.db }, f.owner.id, f.org.id, plan.id, "everyone");
+    expect(await notice()).toBeNull();
+    // Nobody outside is answered there by choice: the plan is not what stands in the way.
+    await setAccountServes({ db: f.db }, f.owner.id, f.org.id, plan.id, "owner");
+    await updateAgentEmail(f.db, f.owner.id, f.org.id, lodi.id, { writers: "team" });
+    expect(await notice()).toBeNull();
   });
 
   test("one conversation: the oldest first, a held email's text left out, and who let each one go", async () => {
@@ -299,6 +372,11 @@ describe("its settings", () => {
         writerRules: ["rui@example.com", "everyone"],
       }),
     ).rejects.toMatchObject({ code: "agent_mail.rule", params: { entry: "everyone" } });
+    // One Postgres refuses, and one that no sender would ever match.
+    for (const entry of ["a\0b@example.com", "a\u0007b@example.com", "ab@exa\u0007mple.com"])
+      await expect(
+        updateAgentEmail(f.db, f.owner.id, f.org.id, f.agent.id, { writerRules: [entry] }),
+      ).rejects.toMatchObject({ code: "agent_mail.rule", params: { entry } });
     expect(await getAgentEmail(f.db, f.owner.id, f.org.id, f.agent.id)).toMatchObject({
       enabled: true,
       writers: "anyone",
@@ -332,6 +410,55 @@ describe("its settings", () => {
     await expect(
       updateWorkspaceEmail(f.db, f.owner.id, f.org.id, { agentIds: [crypto.randomUUID()], enabled: true }),
     ).rejects.toThrow("Agent not found");
+  });
+
+  test("all of them is every agent there is, archived and private ones too, whoever turns the switch", async () => {
+    await world();
+    const [old, hidden] = [await make("Ada"), await make("Bob")];
+    await archiveAgent(f.db, f.owner.id, f.org.id, old.id);
+    await f.db.update(schema.agents).set({ audienceMode: "owner" }).where(eq(schema.agents.id, hidden.id));
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    const ops = await createRole(f.db, f.owner.id, f.org.id, { name: "Ops", permissions: ["configure"] });
+    await setMemberRoles(f.db, f.owner.id, f.org.id, bia.id, [ops.id]);
+
+    const off = await updateWorkspaceEmail(f.db, bia.id, f.org.id, { agentIds: "all", enabled: false });
+    for (const id of [f.agent.id, old.id, hidden.id]) expect((await currentAddress(f.db, id))?.enabled).toBe(false);
+    // Her lists still don't name the one that isn't hers to see, nor may she by its id.
+    expect(off.agents.map((a) => a.agentId)).not.toContain(hidden.id);
+    await expect(
+      updateWorkspaceEmail(f.db, bia.id, f.org.id, { agentIds: [hidden.id], enabled: true }),
+    ).rejects.toThrow("Agent not found");
+  });
+
+  test("a switch of many agents takes no more statements than one of a few", async () => {
+    await world();
+    const all = (enabled: boolean) =>
+      countQueries(() => updateWorkspaceEmail(f.db, f.owner.id, f.org.id, { agentIds: "all", enabled }));
+    const many = async (from: number, to: number) => {
+      for (let n = from; n < to; n++) await make(`Agent${n}`);
+      await f.db.update(agentAddresses).set({ state: "ready", inboxId: sql`'inbox-' || ${agentAddresses.id}` });
+    };
+    await many(0, 2);
+    const few = { off: await all(false), on: await all(true) };
+    await many(2, 12);
+    const more = { off: await all(false), on: await all(true) };
+    expect(more.off.result.changed).toHaveLength(13);
+    expect(more.on.result.changed).toHaveLength(13);
+    expect([more.off.queries, more.on.queries]).toEqual([few.off.queries, few.on.queries]);
+  });
+
+  test("turned on together, an inbox that was never made or failed is asked for again", async () => {
+    await world();
+    const [ada, bob] = [await make("Ada"), await make("Bob", { email: false })];
+    await f.db.update(agentAddresses).set({ state: "failed" }).where(eq(agentAddresses.agentId, ada.id));
+    const none = await make("Cida");
+    await f.db.delete(agentAddresses).where(eq(agentAddresses.agentId, none.id));
+    const { changed } = await updateWorkspaceEmail(f.db, f.owner.id, f.org.id, { agentIds: "all", enabled: true });
+    // Ada's was on already, and Cida's would have started on.
+    expect(changed).toEqual([bob.id]);
+    for (const { id } of [ada, bob])
+      expect(await currentAddress(f.db, id)).toMatchObject({ enabled: true, state: "creating", attempt: 1 });
+    expect(await currentAddress(f.db, none.id)).toMatchObject({ enabled: true, state: "creating" });
   });
 });
 

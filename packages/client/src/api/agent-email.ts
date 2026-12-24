@@ -12,6 +12,8 @@ const emailOf = (api: ApiClient) => {
 
 /** A new address takes seconds to be ready: its screens ask again until it is. */
 const CREATING_POLL_MS = 3_000;
+/** The whole workspace's: thousands of agents get theirs a few a minute, and a workspace on hold gets none. */
+const WORKSPACE_POLL_MS = 30_000;
 
 /** An agent's email conversations, the newest first, a page at a time. `counts` and `notice` come with every page. */
 export function useAgentEmail(
@@ -62,7 +64,7 @@ export function useWorkspaceEmail(orgId: string, enabled = true) {
     queryFn: () => emailOf(api).workspace(orgId),
     enabled: enabled && Boolean(api.agentEmail),
     refetchInterval: (query) =>
-      query.state.data?.agents.some((a) => a.state === "creating") ? CREATING_POLL_MS : false,
+      query.state.data?.agents.some((a) => a.state === "creating") ? WORKSPACE_POLL_MS : false,
   });
 }
 
@@ -88,8 +90,8 @@ export function useAgentEmailMutations(orgId: string) {
         // Whether new agents get one is in `GET /me` (`OrgSummary.agentMail`), and so in "Create agent".
         if (input.newAgents !== undefined) void qc.invalidateQueries({ queryKey: keys.me });
         if (input.enabled === undefined) return;
-        for (const agent of saved.agents)
-          void qc.invalidateQueries({ queryKey: keys.agentEmailSettings(orgId, agent.agentId) });
+        // Every agent's: the switch of them all reaches ones this list leaves out.
+        void qc.invalidateQueries({ queryKey: keys.agentsEmail(orgId) });
         refreshAgents();
       },
     }),
