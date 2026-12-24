@@ -5,8 +5,8 @@ import { deliverNotice, publishDelivery } from "../delivery";
 import { openDm } from "../dms";
 import { ValidationError } from "../errors";
 import type { Notice } from "../notices";
-import type { BrowserDeviceRow } from "./devices";
-import { requireGranted } from "./panel-chat";
+import { type BrowserDeviceRow, browserDeviceTopic } from "./devices";
+import { findDm, requireGranted } from "./panel-chat";
 
 const { messages } = schema;
 
@@ -51,6 +51,7 @@ export async function tellPageWatch(
   const site = browserSite(news.url);
   if (!site) throw new ValidationError("Not a web page");
   const { orgId, ownerUserId: personId } = device;
+  const spoke = await findDm(db, device, agentId);
   const dm = await openDm(db, personId, orgId, { agentId }, { pubsub });
   const [told] = await db
     .select({ id: messages.id })
@@ -75,7 +76,14 @@ export async function tellPageWatch(
       `was: ${line(news.was, VALUE_MAX)}`,
       ...(news.now === null ? [] : [`now: ${line(news.now, VALUE_MAX)}`]),
     ].join("\n"),
-    refs: { personId, watchId: news.id, ...(lost ? { lost: "1" } : {}) },
+    refs: {
+      personId,
+      watchId: news.id,
+      // What the panel shows over the agent's answer.
+      url: site.href,
+      title: line(news.title, PAGE_LIMITS.title) || site.host,
+      ...(news.now === null ? { lost: "1" } : { now: line(news.now, VALUE_MAX) }),
+    },
   };
   const delivered = await db.transaction((tx) =>
     deliverNotice(tx, {
@@ -90,4 +98,6 @@ export async function tellPageWatch(
     }),
   );
   await publishDelivery(pubsub, delivered).catch(() => {});
+  // Their first conversation: an open panel follows the ones there were (`followPanelChats`), so it asks again.
+  if (!spoke) await Promise.resolve(pubsub.publish(browserDeviceTopic(device.id), { type: "changed" })).catch(() => {});
 }

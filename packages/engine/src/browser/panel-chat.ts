@@ -11,6 +11,7 @@ import { markChannelRead, openDm, personAgentDmKey } from "../dms";
 import { NotFoundError } from "../errors";
 import type { ChannelEvent } from "../events";
 import { listMessages, type MessageView, postPersonMessage } from "../messages";
+import { isQuietNotice } from "../notices";
 import { activeRunsIn } from "../recovery";
 import { type BrowserDeviceRow, browserDeviceTopic, pairedBrowser } from "./devices";
 import { cleanPages } from "./page-ref";
@@ -39,7 +40,7 @@ export async function requireGranted(db: Database, device: BrowserDeviceRow, age
   return agents;
 }
 
-async function findDm(db: Database, { orgId, ownerUserId }: BrowserDeviceRow, agentId: string) {
+export async function findDm(db: Database, { orgId, ownerUserId }: BrowserDeviceRow, agentId: string) {
   const [dm] = await db
     .select({ id: channels.id })
     .from(channels)
@@ -54,6 +55,10 @@ async function requireDm(db: Database, device: BrowserDeviceRow, agentId: string
   return id;
 }
 
+/** What the agent alone reads stays out, as in the app. A watched value's news heads the answer to it here (§6). */
+const shown = (meta: Record<string, unknown> | null | undefined) =>
+  !isQuietNotice(meta) || (meta?.notice as { kind?: unknown } | undefined)?.kind === "page_watch";
+
 /** One page of the conversation's main timeline, newest last. */
 export async function readPanelChat(
   db: Database,
@@ -65,10 +70,11 @@ export async function readPanelChat(
   const { orgId, ownerUserId } = device;
   const channelId = await findDm(db, device, agentId);
   if (!channelId) return { channelId, messages: [], approvals: [], runs: [] };
-  const [messages, active] = await Promise.all([
+  const [all, active] = await Promise.all([
     listMessages(db, ownerUserId, orgId, channelId, { before: options.before, limit: options.limit ?? 40 }),
     activeRunsIn(db, orgId, channelId),
   ]);
+  const messages = all.filter((m) => shown(m.meta));
   // By the card's message: a request made while a card waits joins it (`openApprovalCard`).
   const cards = messages.filter((m) => typeof m.meta?.approvalId === "string").map((m) => m.id);
   const asked = cards.length
@@ -233,7 +239,12 @@ export async function followPanelChats(
     pubsub.subscribe(channelTopic(dm.id), (raw) => {
       const event = raw as unknown as ChannelEvent;
       const agentId = agentOf.get(dm.key ?? "");
-      if (agentId && PANEL_EVENTS.has(event.type) && !("background" in event && event.background))
+      if (
+        agentId &&
+        PANEL_EVENTS.has(event.type) &&
+        !("background" in event && event.background) &&
+        !(event.type === "message.created" && !shown(event.message?.meta))
+      )
         listener.event(agentId, event);
     }),
   );
