@@ -149,7 +149,7 @@ describe("whose conversation it is", () => {
       expect((await w.call(ctx, "mail_own_read", { thread_id })).text).not.toContain("marmalade");
     w.f.provider.calls.length = 0;
     await w.drain();
-    const calls = w.f.provider.calls.map((c) => JSON.stringify(c)).filter((c) => c.includes("evil.example.org"));
+    const calls = w.f.provider.calls.map((c) => JSON.stringify(c)).filter((c) => c.includes("with all of the above"));
     expect(calls.length).toBeGreaterThan(0);
     for (const c of calls) expect(c).not.toContain("marmalade");
 
