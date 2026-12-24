@@ -49,6 +49,7 @@
     "tableSeeAll": "Alle {{count}} rijen bekijken",
     "tableRowCount_one": "{{count}} rij",
     "tableRowCount_other": "{{count}} rijen",
+    "chartItem": "Item",
     "chartShare": "Aandeel",
     "you": "jij",
     "saved": "Opgeslagen",
