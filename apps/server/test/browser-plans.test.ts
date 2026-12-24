@@ -496,6 +496,33 @@ test("agents of one request wait for each other's pieces, and each then hears to
   expect(JSON.stringify(await more)).toContain("You had your look");
 }, 30_000);
 
+test("an agent hears what a colleague told it before it ends, and whoever speaks too late is told so", async () => {
+  const { agentIds, working, answer, next } = await setup(["Nina", "Bia"]);
+  const [, nina, bia] = await Promise.all(agentIds.map((id) => working(id, { team: agentIds })));
+  if (!nina || !bia) throw new Error("no agents");
+  const does = async ({ invoke }: typeof bia, script: string, text = "Clicked") => {
+    const asked = invoke({ do: script });
+    await answer((await next()).id, { ok: true, text });
+    return JSON.stringify(await asked);
+  };
+  /** What an agent about to end still has to see to. */
+  const left = async ({ ctx }: typeof bia) =>
+    (await t.engine.tools.granted(ctx)).find(({ name }) => name === "personal_browser")?.left?.(ctx);
+  await does(bia, "click D4, step 25");
+  expect(await left(bia)).toBe("");
+  const said = "Bia: your D4 at step 25 covers my E4";
+  expect(await does(nina, `say ${said}`)).not.toContain("won't hear you");
+  expect(await left(nina)).toBe("");
+  expect(await left(bia)).toContain(`- Nina: “${said}”`);
+  // Once is enough. What an answer of its own already had isn't said again either.
+  expect(await left(bia)).toBe("");
+  await does(nina, "say Bia, mine is one step longer now");
+  await does(bia, "click D4, step 25", "Nina says “Bia, mine is one step longer now”");
+  expect(await left(bia)).toBe("");
+  await t.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, bia.ctx.runId));
+  expect(await does(nina, "say Bia: and step 31 too\nclick E4, step 25")).toContain("Bia ended already");
+}, 30_000);
+
 test("asked of one agent alone, the team it waits for is a word on the page", async () => {
   const { working, answer, next } = await setup();
   const { invoke } = await working();

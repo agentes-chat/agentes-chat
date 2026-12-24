@@ -244,8 +244,8 @@ export interface ToolDefinition {
   /** Needs a person's approval for every call. Merge, deploy and rollback do by their name too. */
   sensitive?: boolean;
   /**
-   * As its run is about to end: waits for what its calls left under way, and says what came to nothing of it, for the
-   * agent to put right before it answers. "": nothing did.
+   * As its run is about to end: waits for what its calls left under way, and says, in whole sentences, what the agent
+   * has to see to before it answers: what came to nothing of it, or what it was told meanwhile. "": nothing.
    */
   left?(ctx: ToolContext): Promise<string>;
   /**

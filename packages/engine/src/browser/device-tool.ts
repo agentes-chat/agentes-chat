@@ -21,6 +21,7 @@ import { untrustedBlock } from "../untrusted";
 import { browsersForRun, callPersonalBrowser, leftInBrowser, type RunBrowser, siteAllowed } from "./device-link";
 import { partLines, takePart } from "./device-parts";
 import { steppedDriver } from "./device-plan";
+import { pastHearing, toldMeanwhile } from "./device-told";
 import { lookForColleagues, waited, withWaits } from "./device-wait";
 import { browserDeviceView, shownName } from "./devices";
 import { isOpening } from "./open-page";
@@ -155,8 +156,17 @@ export function createPersonalBrowserToolSource(options: {
           input.snapshot ? cardOf(input.snapshot as Snapshot) : { title: "Use your browser", detail: textOf(input) },
         approvers: (_, call, requestedBy) => ownerApprovers(call.db, call.orgId, ownerUserId, requestedBy, true),
         left: async (call) => {
-          const how = await leftInBrowser({ db: call.db, ...options }, call);
-          return how && untrustedBlock("personal browser", how, DEVICE_LIMITS.text);
+          const box = (text: string) => untrustedBlock("personal browser", text, DEVICE_LIMITS.text);
+          const undone = await leftInBrowser({ db: call.db, ...options }, call);
+          // Read once its steps are over: a colleague may speak while they are being done.
+          const told = await toldMeanwhile(call);
+          return [
+            undone && `Not all of what you had left under way was done:\n${box(undone)}`,
+            told &&
+              `A colleague told you this and you hadn't heard it. Where it is right, do your part of it:\n${box(told)}`,
+          ]
+            .filter(Boolean)
+            .join("\n");
         },
         async execute(input, call): Promise<ToolOutput> {
           const available = (await browsers(call)).filter((r) => r.device.ownerUserId === ownerUserId);
@@ -266,8 +276,15 @@ export function createPersonalBrowserToolSource(options: {
           }
           // The browser waits for nobody when there is more for this agent to do first.
           const looked = answer.ok && !stop && (answer.going || feed.steps.at(-1)?.team);
-          const { now, before } = looked ? await waited(call) : {};
+          const [{ now, before }, past] = await Promise.all([
+            looked ? waited(call) : { now: false, before: false },
+            pastHearing(call, feed.steps),
+          ]);
           const next = now || before ? [before ? DONE : TOGETHER, answer.going && SURE] : [answer.going && GOING];
+          if (past.length)
+            next.push(
+              `${past.join(", ")} ended already and won't hear you: if what you told them has to be done, do it yourself.`,
+            );
           return {
             isError: !answer.ok || !!stop,
             content: [done || "Done.", next.filter(Boolean).join(" ")].filter(Boolean).join("\n"),

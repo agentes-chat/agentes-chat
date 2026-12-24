@@ -547,9 +547,9 @@ export async function languageHold(
   return language && language !== "en" ? languageNudge(language, rows.length > 0 ? "people" : "instructions") : "";
 }
 
-/** What a run reads when work that went on after its call was answered came to nothing: its reply is not posted. */
+/** What a run reads when what its calls left behind needs it once more (`ToolDefinition.left`): its reply is not posted. */
 export const undoneNudge = (how: string) =>
-  `Not posted: not all of what you had left under way was done.\n${how}\nPut that right now with your tools, then answer. Nobody saw that reply: write your answer whole.`;
+  `Not posted: something of yours is still open.\n${how}\nSee to it now with your tools, then answer. Nobody saw that reply: write your answer whole.`;
 
 /**
  * What a run reads, once, when its reply says something was made, sent or done that none of its calls did (ADR 0167):
