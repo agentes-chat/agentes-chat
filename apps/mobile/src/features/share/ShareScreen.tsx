@@ -1,4 +1,4 @@
-import { keys, useAllAgents, useApi } from "@agenteschat/client";
+import { keys, useApi } from "@agenteschat/client";
 import { writesDm } from "@agenteschat/client/lib/audience";
 import { makesAgents } from "@agenteschat/client/lib/permissions";
 import { useTrueSheetNavigation } from "@lodev09/react-native-true-sheet/navigation/expo-router";
@@ -39,7 +39,6 @@ import { router } from "@/ui/navigation";
 import { chatHref } from "../links/logic";
 import { askTargets } from "../new/logic";
 import { AgentFace } from "../shared/Face";
-import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useErrorToast, useOrgId } from "../shared/hooks";
 import { goBack } from "../shared/parts";
 import { useConversations } from "../shared/queries";
@@ -82,7 +81,6 @@ export function ShareScreen() {
   const qc = useQueryClient();
   const failed = useErrorToast();
   const dir = useDirectory();
-  const everyone = useAllAgents(orgId);
   const list = useConversations();
   const shared = useShared();
   // Only the agents my roles write to in DMs (ADR 0085 addendum of 2026-12-02).
@@ -267,10 +265,6 @@ export function ShareScreen() {
                         ))}
                       </GroupedList>
                     </>
-                  ) : everyone.isError && !everyone.data ? (
-                    <LoadFailed error={everyone.error} onRetry={() => void everyone.refetch()} />
-                  ) : dir.agents.length > 0 ? (
-                    <EmptyState size="inline" title={t("mobile.share.noneTakes")} />
                   ) : !dir.loading ? (
                     <EmptyState
                       size="inline"

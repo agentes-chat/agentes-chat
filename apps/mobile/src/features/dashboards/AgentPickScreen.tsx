@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GROUPED_ROW, GroupedFooter, GroupedList, GroupedRow, SearchField, Text, useTheme } from "@/ui";
 import { AgentFace } from "../shared/Face";
-import { NoMatch } from "../shared/FirstUse";
+import { NoResults } from "../shared/FirstUse";
 import { useDirectory, useOrgId } from "../shared/hooks";
 import { goBack, PushedHeader } from "../shared/parts";
 import { chooseAgent, useAgentPick } from "./agent-pick";
@@ -75,7 +75,11 @@ export function AgentPickScreen() {
               {t("dashboards.newWidget.noAgents")}
             </Text>
           ) : (
-            <NoMatch q={query} onClear={() => setQuery("")} />
+            <NoResults
+              title={t("common.noMatch", { q: query.trim() })}
+              label={t("filters.clearSearch")}
+              onPress={() => setQuery("")}
+            />
           )
         ) : null}
         {pick && shown.length > 0 && note ? <GroupedFooter>{note}</GroupedFooter> : null}
@@ -91,9 +95,8 @@ export function AgentPickScreen() {
 function AgentRow({ agent, checked, onPress }: { agent: Agent; checked: boolean; onPress: () => void }) {
   const { t } = useTranslation();
   const apps = useAgentApps(agent.id);
-  const reads = !apps
-    ? ""
-    : apps.length > 0
+  const reads =
+    apps.length > 0
       ? t("mobile.dashboards.agentPick.reads", { apps: apps.map((a) => a.label).join(", ") })
       : t("mobile.dashboards.agentPick.noApps");
   return (
@@ -108,15 +111,12 @@ function AgentRow({ agent, checked, onPress }: { agent: Agent; checked: boolean;
   );
 }
 
-/**
- * The connected apps an agent may use (its connector grants), as the agent's page lists them. Undefined until they are
- * read: "no apps" is only said once it is known.
- */
+/** The connected apps an agent may use (its connector grants), as the agent's page lists them. */
 function useAgentApps(agentId: string) {
   const orgId = useOrgId();
   const access = useAgentAccess(orgId, agentId);
   return useMemo(() => {
-    if (!access.data) return undefined;
+    if (!access.data) return [];
     return resourcesOf(access.data)
       .filter((r) => r.kind === "connector" && levelOf(r) !== "none")
       .map((r) => ({ key: r.id, label: r.label }));

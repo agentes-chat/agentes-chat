@@ -56,7 +56,7 @@ import {
   planOfAccount,
   planOfKind,
 } from "@agenteschat/client/lib/no-ai";
-import { planRoom } from "@agenteschat/client/lib/plan-usage";
+import { planWord } from "@agenteschat/client/lib/plan-usage";
 import { brainPlan } from "@agenteschat/client/lib/plans";
 import { AUTO, isAuto, keyLine, keyName, keyThinks } from "@agenteschat/client/lib/providers";
 import { isRightHand, keyResult, type SavedKey, sceneTeam } from "@agenteschat/client/lib/right-hand";
@@ -430,16 +430,17 @@ export function accountSaved(
 }
 
 /**
- * An account as the agent's AI lists it (its page and Connect an AI): its name and plan, the line under it, how much
- * of its plan is used on a line of its own, its mark.
+ * An account as the agent's AI lists it (its page and Connect an AI): its name and plan, the line under it, how full
+ * its plan is on a line of its own (as the web's rows), its mark.
  */
 export const accountRow = (t: TFunction, choice: AccountChoice<MachineAccount>, agentName: string, locale: string) => {
-  const room = planRoom(t, locale, choice.login.usage);
+  const usage = choice.login.usage;
+  const word = planWord(t, locale, usage ? planState(usage, Date.now(), choice.login.mine) : null);
   return {
     label: accountTitle(t, choice.login),
     unnamed: unnamedAccount(choice.login),
     sub: accountAbout(t, choice, agentName),
-    ...(room ? { below: room } : {}),
+    ...(word ? { below: word } : {}),
     mark: choice.login.provider ?? choice.login.kind,
     off: signInOf(choice.login) === "signed_out",
   };
@@ -447,8 +448,8 @@ export const accountRow = (t: TFunction, choice: AccountChoice<MachineAccount>, 
 
 /**
  * Connect an AI's first rows: what the person already has for the agent and may pick (`existingAi`, `pickable`), each
- * row as it reads, with its group by owner (`haveGroup`). An account's line tells it apart (`haveAbout`), the one
- * under it how much of its plan is used, a workspace key the budget line under it.
+ * row as it reads, with its group by owner (`haveGroup`). An account's line tells it apart (`haveAbout`), someone
+ * else's says how much room its plan has, a workspace key the budget line under it.
  */
 export function existingRows(
   t: TFunction,
@@ -475,7 +476,8 @@ export function existingRows(
       };
     }
     const a = row.choice.login;
-    const room = planRoom(t, locale, a.usage);
+    const state = a.usage ? planState(a.usage, Date.now(), a.mine) : null;
+    const word = a.mine || state?.state !== "ok" ? planWord(t, locale, state) : t("connectAi.have.plenty");
     return {
       key: a.id,
       row,
@@ -483,7 +485,7 @@ export function existingRows(
       label: accountTitle(t, a),
       unnamed: unnamedAccount(a),
       sub: haveAbout(t, row, agentName),
-      ...(room ? { below: room } : {}),
+      ...(word ? { below: word } : {}),
       mark: a.provider ?? a.kind,
       off: signInOf(a) === "signed_out",
       usage: a.usage,

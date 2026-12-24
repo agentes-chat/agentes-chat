@@ -907,6 +907,7 @@
       },
       "ai": {
         "title": "Sekarang, AI yang sudah kamu bayar",
+        "later": "Hubungkan nanti",
         "skipTitle": "Lanjut tanpa AI?",
         "skipText": "Tanpa AI, {{name}} tidak menjawab dan tidak mengerjakan hasil kerja pertama.",
         "skipGo": "Lanjut tanpa AI",
@@ -2759,6 +2760,7 @@
       "supervisorCleared_other": "{{count}} agen {{sector}} tidak lagi melapor ke supervisor",
       "nobody": "Tidak ada",
       "sameName": "Departemen lain punya nama ini.",
+      "none": "Tidak ada",
       "channels": "Kanal",
       "routines": "Rutinitas",
       "leads": "Memimpin {{name}}",
@@ -2794,6 +2796,7 @@
       "lastVisit": "Kunjungan terakhir: {{when}}",
       "activityOne_other": "{{names}} meninggalkan {{count}} pesan di kanal ini.",
       "activityMany_other": "{{names}} meninggalkan {{count}} pesan di kanal ini.",
+      "quiet": "Belum ada agen yang menulis di sini sejak itu.",
       "approvals_other": "{{count}} persetujuan menunggumu.",
       "dismiss": "Tutup ringkasan",
       "read": "Baca",
@@ -3800,7 +3803,8 @@
       "title": "Sudah terhubung",
       "other": "Atau hubungkan yang lain",
       "onlyOwner_other": "{{count}} akun lagi yang hanya bisa diberikan {{name}}.",
-      "moreAgents_other": "dan {{count}} agen lagi"
+      "moreAgents_other": "dan {{count}} agen lagi",
+      "plenty": "Masih longgar"
     },
     "chat": {
       "mine": "Milikmu",
@@ -5889,7 +5893,9 @@
     "summaryNothing": "Tidak ada yang baru di sini.",
     "brief": {
       "title": "Ringkasan hari ini",
+      "attention": "Perlu perhatian Anda",
       "follow": "Untuk dipantau",
+      "changed": "Yang berubah",
       "reply": "Balasan",
       "access": "Akses",
       "check": "Tinjauan",
@@ -9799,6 +9805,8 @@
       "keepUtc": "Tetap UTC",
       "adjust": "Sesuaikan",
       "next": "Berikutnya",
+      "agent": "Agen",
+      "target": "Kirim ke mana",
       "what": "Apa yang dikerjakan",
       "whatPlaceholder": "Misalnya: Ringkas apa yang terjadi minggu ini di #eng dan #product.",
       "name": "Nama (opsional)",
@@ -11551,6 +11559,7 @@
     "onlyAi": "Tidak ada AI lain untuk dipakai",
     "yours": "AI milikmu",
     "onKey": "Untuk yang tidak punya AI sendiri",
+    "spare": "Jadikan cadangan",
     "spareSaved": "{{name}} siap sebagai cadangan.",
     "connected": "{{name}} sudah terhubung.",
     "choose": "Pilih AI",
@@ -11564,7 +11573,8 @@
       "usage": "Pemakaian"
     },
     "limit": {
-      "title": "Saat sebuah akun mencapai batasnya"
+      "title": "Saat sebuah akun mencapai batasnya",
+      "next": "Pindah ke akun berikutnya"
     },
     "pass_other": "Pindahkan {{count}} agen ke {{name}}",
     "noAgents": "Belum ada agen.",
@@ -12918,6 +12928,8 @@
     "change": "Ganti warna",
     "useDefault": "Pakai bawaan",
     "suggested": "Warna yang disarankan",
+    "save": "Simpan warna",
+    "saved": "Warna aksen diperbarui.",
     "reset": "Kembali ke warna bawaan."
   },
   "look": {
@@ -16442,6 +16454,7 @@
     },
     "asksKey": "{{host}} meminta kunci API.",
     "nameFromServer": "Diambil dari server kalau dibiarkan kosong.",
+    "forMe": "Hanya saya",
     "addAccountOf": "Tambah akun {{name}} lain"
   },
   "connectFlow": {
@@ -16515,6 +16528,8 @@
       },
       "phone": {
         "text": "{{name}} hanya terhubung lewat aplikasi di komputer. Buka agentes.chat di komputermu untuk menghubungkan.",
+        "copy": "Salin tautan",
+        "copied": "Tautan disalin.",
         "share": "Bagikan"
       }
     },
@@ -19917,6 +19932,7 @@
     "rotated": "Kunci diganti.",
     "revoke": "Cabut",
     "remove": "Hapus",
+    "removeTitle": "Hapus {{label}}?",
     "removeUnused": "Kunci hilang untuk selamanya. Tidak ada agen yang berpikir dengannya.",
     "removeUsedOther_other": "{{agents}} berpikir dengan kunci ini. Setelah kunci hilang, mereka pindah ke kunci lain, atau meminta AI jika tidak ada yang cocok dengan modelnya.",
     "removeUsedNone_other": "{{agents}} berpikir dengan kunci ini dan tidak punya yang lain. Setelah kunci hilang, mereka berhenti menjawab sampai kamu menghubungkan AI lain.",
@@ -20427,6 +20443,8 @@
       "title_female": "Pemakaian {{name}}",
       "empty": "{{name}} belum memakai apa pun di {{month}}.",
       "empty_female": "{{name}} belum memakai apa pun di {{month}}.",
+      "sentence": "Di {{month}}, {{name}} memakai {{tokens}} token: {{parts}}.",
+      "sentence_female": "Di {{month}}, {{name}} memakai {{tokens}} token: {{parts}}.",
       "accountPart": "{{percent}} di akun {{account}}",
       "computerPart": "{{percent}} di akun milik {{computer}} sendiri",
       "sharedPart": "{{percent}} di akun yang dipakai bersama agen-agenmu",
@@ -22187,6 +22205,7 @@
       "chromeMissingAdmin": "{{computer}} tidak punya Google Chrome, yang dipakai browser. Admin-nya perlu menjalankan lagi penginstal agentes.chat di komputer itu.",
       "chromeMissingCloud": "Google Chrome tidak ada di {{computer}}, dan agentes.chat yang memperbaikinya. Coba lagi nanti.",
       "chromeOutdated": "Google Chrome di {{computer}} lebih lama dari versi terakhir yang dipakai browser ini. Perbarui di sana, lalu coba lagi.",
+      "backTitle": "Kembalikan ke {{name}}",
       "backLabel": "Catatan untuk {{name}}",
       "backPlaceholder": "Opsional: ada yang perlu diketahui {{name}}?",
       "addNote": "Tinggalkan catatan",
@@ -23461,6 +23480,17 @@
       "noRoles": "Ruang kerja belum punya peran.",
       "people_other": "{{count}} orang"
     },
+    "edit": {
+      "label": "Siapa yang mengedit",
+      "viewers": "Siapa pun yang melihatnya",
+      "owner": "Hanya kamu dan admin",
+      "roles": "Atau orang dengan peran ini",
+      "twoRoles": "{{first}} dan {{second}}",
+      "manyRoles_other": "{{count}} peran",
+      "cantSee": "Tidak melihat dasbor ini",
+      "someRoles": "Beberapa peran",
+      "rolesNote": "Orang dengan peran ini bisa mengeditnya jika mereka juga melihatnya. Kamu dan admin selalu bisa."
+    },
     "meta": {
       "by": "Dibuat oleh {{name}}",
       "byYou": "Dibuat olehmu",
@@ -23469,6 +23499,12 @@
     },
     "share": {
       "action": "Bagikan",
+      "access": "Siapa yang punya akses",
+      "you": "{{name}} (kamu)",
+      "owner": "Pemilik ruang kerja",
+      "edits": "Mengedit",
+      "sees": "Melihat",
+      "none": "Tidak melihat",
       "addRole": "Tambah peran",
       "save": "Simpan",
       "nowWorkspace": "“{{title}}” sekarang milik ruang kerja",
@@ -23806,6 +23842,7 @@
     "copy": "Salin tautan publik",
     "copied": "Tautan publik disalin",
     "manualCopy": "Salin tautan yang dipilih secara manual.",
+    "workspace": "Salin tautan internal",
     "create": "Buat tautan publik",
     "createDay": "Buat tautan untuk 24 jam",
     "renew": "Perbarui untuk 24 jam",
@@ -24292,6 +24329,7 @@
         "routineTextPersonal": "3 email perlu dibalas, 1 tagihan jatuh tempo hari ini",
         "askPersonal": "Bayar tagihan listrik Rp890.000?",
         "asks": "{{name}} minta persetujuanmu",
+        "refuse": "Tolak",
         "approve": "Setujui"
       },
       "ready": {

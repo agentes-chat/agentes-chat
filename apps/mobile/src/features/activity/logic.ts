@@ -227,7 +227,7 @@ export function joinRequestLine(
 
 /**
  * A row standing for several agents that failed for one cause close together: "15 agents couldn't go on: the Claude
- * account was signed out" over who they are ("Ada, Atlas and 13 more"). Null for any other row.
+ * account was disconnected" over who they are ("Ada, Atlas and 13 more"). Null for any other row.
  */
 export function runFailedLines(
   t: TFunction,

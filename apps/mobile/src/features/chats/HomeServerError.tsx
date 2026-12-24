@@ -5,12 +5,12 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { AgentAvatar } from "@/agent/AgentAvatar";
 import { followServerMove, serverUrl } from "@/lib/server";
-import { Button, Text } from "@/ui";
+import { Button, LineIcon, Text } from "@/ui";
 import { problemText } from "../server";
 import { RETRY_EVERY_MS, RetryWick } from "../server/ServerDown";
-import { useDirectory } from "../shared/hooks";
+import { useColors, useDirectory } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
-import { HomeNotice } from "./HomeNotice";
+import { useSurface } from "../shared/parts";
 import { serverTrouble } from "./logic";
 
 /**
@@ -121,18 +121,34 @@ export function HomeServerError({ retry }: { retry: () => Promise<unknown> }) {
  */
 export function HomeServerNotice({ retry }: { retry: () => Promise<unknown> }) {
   const { t } = useTranslation();
+  const c = useColors();
+  const surface = useSurface();
   const trouble = useServerTrouble(retry);
   return (
-    <HomeNotice icon="wifi" title={trouble.title} sub={t("mobile.chats.serverError.kept")}>
-      <Button
-        variant="secondary"
-        size="sm"
-        wide
-        label={trouble.checking ? t("mobile.auth.server.checking") : t("mobile.common.retry")}
-        disabled={trouble.checking}
-        onPress={trouble.again}
-      />
-    </HomeNotice>
+    <View style={styles.list}>
+      <View style={[styles.card, surface]} accessibilityLiveRegion="polite">
+        <View style={styles.line} accessible accessibilityRole="summary">
+          {/* Not something that waits on the person: muted, never the waiting amber. */}
+          <LineIcon name="wifi" variant="callout" size={16} color={c.muted} />
+          <View style={styles.tx}>
+            <Text variant="callout" tone="ink" style={styles.bold} numberOfLines={3}>
+              {trouble.title}
+            </Text>
+            <Text variant="small" tone="muted" numberOfLines={2}>
+              {t("mobile.chats.serverError.kept")}
+            </Text>
+          </View>
+        </View>
+        <Button
+          variant="secondary"
+          size="sm"
+          wide
+          label={trouble.checking ? t("mobile.auth.server.checking") : t("mobile.common.retry")}
+          disabled={trouble.checking}
+          onPress={trouble.again}
+        />
+      </View>
+    </View>
   );
 }
 

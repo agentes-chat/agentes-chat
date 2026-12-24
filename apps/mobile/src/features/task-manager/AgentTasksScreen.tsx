@@ -1,9 +1,20 @@
+import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { agentCardLine, helpersOf, hiddenCount } from "@agenteschat/client/lib/task-manager";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 import Animated, { LayoutAnimationConfig } from "react-native-reanimated";
-import { Disclosure, EmptyState, Icon, type IconName, RefreshControl, RowPressable, SkeletonList, Text } from "@/ui";
+import {
+  Disclosure,
+  EmptyState,
+  haptics,
+  Icon,
+  type IconName,
+  RefreshControl,
+  RowPressable,
+  SkeletonList,
+  Text,
+} from "@/ui";
 import { router } from "@/ui/navigation";
 import { AgentFace, OpensAgent } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
@@ -52,8 +63,25 @@ function AgentTasks({ agentId, from }: { agentId: string; from: Place | null }) 
   const hidden = hiddenCount(data?.hidden, agentId);
   const stoppable = view?.stoppable ?? [];
   const helpers = helpersOf(mine.tasks.filter((task) => stoppable.includes(task.runId)));
-  // Helpers stop with them.
-  const stopAll = () => stop(stoppable, undefined, helpers > 0);
+  // One alert, the system's: how many stop, and that what was done stays; helpers stop with them.
+  const askStopAll = () =>
+    Alert.alert(
+      helpers > 0
+        ? t("taskManager.confirm.chainTitle", { name, count: helpers })
+        : t("taskManager.confirm.title", { name, count: stoppable.length }),
+      helpers > 0 ? t("taskManager.confirm.chainBody") : t("taskManager.confirm.body", agentGrammar(name)),
+      [
+        { text: t("common.cancel"), style: "cancel" },
+        {
+          text: t("taskManager.confirm.stop", { count: stoppable.length }),
+          style: "destructive",
+          onPress: () => {
+            haptics.medium();
+            stop(stoppable, undefined, helpers > 0);
+          },
+        },
+      ],
+    );
   return (
     <PushedLargeTitle
       title={t("taskManager.agentTasks", { name })}
@@ -67,7 +95,7 @@ function AgentTasks({ agentId, from }: { agentId: string; from: Place | null }) 
       {query.isLoading ? (
         <SkeletonList rows={4} />
       ) : query.isError && !data ? (
-        <LoadFailed error={query.error} onRetry={() => void query.refetch()} size="page" />
+        <LoadFailed onRetry={() => void query.refetch()} size="page" />
       ) : (
         // Loaded, the list fades in over the skeleton; the rows it starts with don't each fade again.
         <Animated.View {...fade}>
@@ -100,7 +128,7 @@ function AgentTasks({ agentId, from }: { agentId: string; from: Place | null }) 
                   label={t("mobile.taskManager.stopAll", { count: stoppable.length })}
                   danger
                   divider
-                  onPress={stopAll}
+                  onPress={askStopAll}
                 />
               ) : null}
             </View>

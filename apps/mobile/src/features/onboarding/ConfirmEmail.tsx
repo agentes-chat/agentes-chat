@@ -1,8 +1,7 @@
 import { keys, meQuery, useApi } from "@agenteschat/client";
-import { authErrorText, errorText } from "@agenteschat/client/lib/errors";
+import { errorText } from "@agenteschat/client/lib/errors";
 import { isEmail } from "@agenteschat/client/lib/text";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { TFunction } from "i18next";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
@@ -18,17 +17,12 @@ const OPENED_POLL_MS = 3000;
 /** How long before the screen says where else the email may be: help shows inline after a wait. */
 const SPAM_HINT_MS = 30_000;
 
-/** A new link to `email` (Better Auth's, rate limited per address): null once it went, else why not. */
-export async function sendConfirmationLink(t: TFunction, email: string): Promise<string | null> {
+/** A new link to `email` (Better Auth's, rate limited per address): true once it went. */
+export async function sendConfirmationLink(email: string) {
   const res = await authClient()
     .sendVerificationEmail({ email })
     .catch(() => null);
-  if (res && !res.error) return null;
-  return authErrorText(t, {
-    status: res?.error?.status ?? 0,
-    ...(res?.error?.code ? { code: res.error.code } : {}),
-    message: res?.error?.message ?? "",
-  });
+  return Boolean(res && !res.error);
 }
 
 /**
@@ -63,8 +57,12 @@ export function ConfirmEmailScreen({ email }: { email: string }) {
   };
   const resend = () =>
     run(async () => {
-      const refused = await sendConfirmationLink(t, email);
-      setSaid(refused ? { text: refused, failed: true } : { text: t("auth.newLinkSent", { email }), failed: false });
+      const sent = await sendConfirmationLink(email);
+      setSaid(
+        sent
+          ? { text: t("auth.newLinkSent", { email }), failed: false }
+          : { text: t("mobile.app.failed"), failed: true },
+      );
     });
   const newEmail = value.trim();
   const change = () =>

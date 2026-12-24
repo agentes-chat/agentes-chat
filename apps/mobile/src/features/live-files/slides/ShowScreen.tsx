@@ -3,7 +3,7 @@ import { type SlideView as SlideData, slideText } from "@agenteschat/live/slides
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import PagerView from "react-native-pager-view";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -41,28 +41,23 @@ export function ShowScreen({ id, at, follow }: { id: string; at: string | null; 
   const live = useLiveDoc(id, { kind: "slides" });
   const closed = liveClosed(live);
   const sideways = useSideways(true);
-  const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, as the screen opens.
   useEffect(() => {
     sideways.lieDown();
   }, []);
-  const ready = !closed && live.room && live.loaded ? live.room : null;
+  if (closed)
+    return (
+      <View style={[styles.screen, styles.middle]}>
+        <StatusBar hidden animated style="light" />
+        <LiveUnavailable reason={closed} />
+      </View>
+    );
   return (
     <View style={styles.screen}>
       <StatusBar hidden animated style="light" />
-      {ready ? (
-        <Show room={ready} fileId={id} at={at} follow={follow} sideways={sideways} />
-      ) : (
-        <>
-          <View style={[styles.fill, styles.middle]}>
-            {closed ? <LiveUnavailable reason={closed} /> : <ActivityIndicator color={DIM} />}
-          </View>
-          <View style={[styles.top, { paddingTop: insets.top + 8, paddingLeft: insets.left + 12 }]}>
-            <Round icon="x" label={t("live.slides.present.exit")} onPress={() => goBack()} />
-          </View>
-        </>
-      )}
+      {live.room && live.loaded ? (
+        <Show room={live.room} fileId={id} at={at} follow={follow} sideways={sideways} />
+      ) : null}
     </View>
   );
 }

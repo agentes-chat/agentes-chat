@@ -88,6 +88,7 @@ import Animated, {
 import { serverUrl } from "@/lib/server";
 import { readValueSync, STORED, writeValueSync } from "@/lib/storage";
 import {
+  Button,
   CHROME_MAX_SCALE,
   Count,
   EventPillAction,
@@ -1731,9 +1732,10 @@ function StoppedLine({
   const owner = author?.ownerUserId ?? null;
   // Holding the role that answers for it counts as its owner (ADR 0085, addendum of 2026-11-21).
   const owns = ownsIn(dir.memberById, meId, author);
-  const inChannel = qc.getQueryData<Message[]>(keys.messages(orgId, m.channelId));
-  const inThread = m.threadId ? qc.getQueryData<Message[]>(keys.thread(orgId, m.channelId, m.threadId)) : undefined;
-  const loaded = useMemo(() => [...(inChannel ?? []), ...(inThread ?? [])], [inChannel, inThread]);
+  const loaded = [
+    ...(qc.getQueryData<Message[]>(keys.messages(orgId, m.channelId)) ?? []),
+    ...((m.threadId && qc.getQueryData<Message[]>(keys.thread(orgId, m.channelId, m.threadId))) || []),
+  ];
   // Same people who may stop it (the server checks again): who manages the agent, its owner, or who asked.
   const may =
     byMe ||
@@ -1771,17 +1773,23 @@ function StoppedLine({
     if (!recovery) return null;
     return (
       <View style={[styles.recovery, inset ? { paddingLeft: inset } : null]}>
-        <FailureActions
-          failedAgent={m.author.id}
-          code={failedContinuable(m.meta)?.code}
-          params={failedContinuable(m.meta)?.params}
-          runId={runId}
-          first={
-            recovery.showContinue
-              ? [{ label: t("mobile.chat.stopped.continue"), icon: "play", loading: busy, onPress: onContinue }]
-              : []
-          }
-        />
+        {recovery.showContinue ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            label={t("mobile.chat.stopped.continue")}
+            loading={busy}
+            onPress={onContinue}
+          />
+        ) : null}
+        {m.author.id ? (
+          <FailureActions
+            failedAgent={m.author.id}
+            code={failedContinuable(m.meta)?.code}
+            params={failedContinuable(m.meta)?.params}
+            runId={runId}
+          />
+        ) : null}
       </View>
     );
   }

@@ -1,4 +1,10 @@
-import { isWaitingHandoff, PICTURE_IDLE_MS, useBrowserHandoffActions, useDesktopPicture } from "@agenteschat/client";
+import {
+  isWaitingHandoff,
+  PICTURE_IDLE_MS,
+  useBrowserHandoffActions,
+  useComputerSetup,
+  useDesktopPicture,
+} from "@agenteschat/client";
 import {
   entryKind,
   entryLine,
@@ -21,7 +27,6 @@ import { useOrg } from "@/providers/org";
 import { ComputerSky, GROUPED_ROW, GroupedRow, usePulse, useTheme, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { AgentFace } from "../shared/Face";
-import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useNow } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { phoneEntryButton } from "./logic";
@@ -59,6 +64,8 @@ export function AgentComputerCard({ agentId, style }: { agentId: string; style?:
   const actions = useBrowserHandoffActions(orgId);
   const focused = useIsFocused();
   const view = useAgentComputer(agentId, focused ? PICTURE_IDLE_MS : false);
+  // The same query the view reads its edition from: failed, there is nothing true to say, and no shape to hold.
+  const setupFailed = useComputerSetup(orgId).isError;
   const wait = useSetupWait(view.setup);
   const f = view.facts;
   const shot = useDesktopPicture(orgId, agentId, {
@@ -72,15 +79,7 @@ export function AgentComputerCard({ agentId, style }: { agentId: string; style?:
   const source = useMemo(() => (shotData ? { uri: `data:image/jpeg;base64,${shotData}` } : null), [shotData]);
   const surface = { backgroundColor: colors.raised, boxShadow: `${shadows.e1}, ${shadows.top}` };
   if (view.forbidden) return null;
-  if (view.failed) {
-    const { error, refetch } = view.failed;
-    return (
-      <View style={[styles.card, surface, style]}>
-        <LoadFailed size="inline" error={error} onRetry={() => void refetch()} />
-      </View>
-    );
-  }
-  if (!view.ready || !f) return <CardShape style={[styles.card, surface, style]} />;
+  if (!view.ready || !f) return setupFailed ? null : <CardShape style={[styles.card, surface, style]} />;
   const now = wait.now ?? requestNow;
   const state = entryState(f, now);
   const line = entryLine(t, state, {

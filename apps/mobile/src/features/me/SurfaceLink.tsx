@@ -41,24 +41,11 @@ import { ActivityIndicator, Linking, StyleSheet, TextInput, View } from "react-n
 import { serverUrl } from "@/lib/server";
 import { useAppActive } from "@/lib/useAppActive";
 import { useOrg } from "@/providers/org";
-import {
-  Button,
-  confirmAction,
-  GroupedList,
-  GroupedRow,
-  haptics,
-  PersonAvatar,
-  rowFace,
-  Sheet,
-  SkeletonList,
-  Text,
-  useToast,
-} from "@/ui";
+import { Button, GroupedList, GroupedRow, haptics, PersonAvatar, rowFace, Sheet, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { MeetingGoogleRow } from "../calls/MeetingGoogle";
 import { iconUri } from "../connectors/logic";
-import { Gap } from "../settings/parts";
-import { LoadFailed } from "../shared/FirstUse";
+import { confirmAction } from "../settings/parts";
 import { useColors, useNow } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { MONO } from "../shared/parts";
@@ -88,14 +75,10 @@ export function LinkedAccountsPage() {
   const links = useSurfaceLinks();
   return (
     <Page title={t("settings.section.links")}>
-      <Gap />
-      {links.data ? (
-        surfacesOf(links.data).map((entry) => <SurfaceLinkRow key={entry.id} entry={entry} />)
-      ) : links.isError ? (
-        <LoadFailed error={links.error} onRetry={() => void links.refetch()} />
-      ) : links.isLoading ? (
-        <SkeletonList rows={3} />
-      ) : null}
+      <View style={styles.gap} />
+      {surfacesOf(links.data).map((entry) => (
+        <SurfaceLinkRow key={entry.id} entry={entry} />
+      ))}
       <MeetingGoogleRow />
     </Page>
   );
@@ -150,6 +133,7 @@ function SurfaceLinkRow({ entry }: { entry: SurfaceEntry }) {
         { surface: row.surface },
       ),
       action: t("surface.row.unlink"),
+      cancel: t("mobile.common.cancel"),
       onConfirm: () =>
         remove.mutate(link.id, {
           onSuccess: () => haptics.success(),
@@ -731,6 +715,7 @@ const ROW_FACE = rowFace(36);
 const CONFIRM_FACE = 40;
 
 const styles = StyleSheet.create({
+  gap: { height: 14 },
   who: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   words: { flex: 1, minWidth: 0, gap: 4 },
   col: { gap: 16 },

@@ -51,7 +51,6 @@ import { boardHref } from "../links/logic";
 import { useFailed } from "../routines/hooks";
 import { SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
-import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useNow, useOrgId } from "../shared/hooks";
 import { goBack, successHaptic } from "../shared/parts";
 import { closeAgentPick, openAgentPick } from "./agent-pick";
@@ -583,7 +582,13 @@ export function NewWidgetScreen({ dashboardId }: { dashboardId: string }) {
             menu
             onPress={openSchedules}
           />
-          <GroupedRow key="alert" label={t("widgets.alert.label")} toggle={alert} onPress={() => setAlert((v) => !v)} />
+          <GroupedRow
+            key="alert"
+            label={t("widgets.alert.label")}
+            labelLines={2}
+            toggle={alert}
+            onPress={() => setAlert((v) => !v)}
+          />
           {alert ? (
             <GroupedField key="condition" label={t("widgets.alert.condition")}>
               <TextInput
@@ -610,8 +615,6 @@ export function NewWidgetScreen({ dashboardId }: { dashboardId: string }) {
             />
           ) : null}
         </GroupedList>
-        {/* Without the boards there is nowhere to add it. */}
-        {list.isError && !list.data ? <LoadFailed error={list.error} onRetry={() => void list.refetch()} /> : null}
       </Locked>
     </SettingsPage>
   );

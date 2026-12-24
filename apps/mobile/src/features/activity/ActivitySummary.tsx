@@ -83,7 +83,7 @@ export function ActivitySummary({
         {first ? (
           <Button
             variant="primary"
-            label={t("notifications.brief.review")}
+            label={t("notifications.brief.review", { count: brief.pending })}
             onPress={() => visit(() => onSelect(first))}
           />
         ) : (
@@ -99,7 +99,7 @@ export function ActivitySummary({
                     ? t("notifications.brief.workspace")
                     : channel
                       ? t("notifications.source.channel", { name: channel.name })
-                      : t("notifications.wait.title")
+                      : t("notifications.brief.attention")
                 }
               />
               {items.map(row)}
@@ -111,7 +111,7 @@ export function ActivitySummary({
         ) : null}
         {brief.updates.length ? (
           <View>
-            <SectionHeader title={t("notifications.brief.follow")} />
+            <SectionHeader title={t("notifications.brief.changed")} />
             {brief.updates.map(row)}
           </View>
         ) : null}

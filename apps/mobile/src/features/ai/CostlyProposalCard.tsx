@@ -84,15 +84,16 @@ export function CostlyProposalCard({ message: m }: { message: Message }) {
       forMe={may}
       mark="shield"
       words={sentence}
-      actions={may ? [answer("go", t("costlyCard.go"), true), answer("not_now", t("costlyCard.notNow"))] : null}
-      {...(may && remembers && pending === null
-        ? {
-            more: [
-              { label: t("costlyCard.always"), onPress: () => void decide("always") },
-              { label: t("costlyCard.never"), onPress: () => void decide("never") },
-            ],
-          }
-        : {})}
+      actions={
+        may
+          ? [
+              answer("go", t("costlyCard.go"), true),
+              remembers ? answer("always", t("costlyCard.always")) : null,
+              answer("not_now", t("costlyCard.notNow")),
+              remembers ? answer("never", t("costlyCard.never")) : null,
+            ]
+          : null
+      }
       below={
         what || !may ? (
           <EventPillText>

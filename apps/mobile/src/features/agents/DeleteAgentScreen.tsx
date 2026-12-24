@@ -6,13 +6,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Button, GroupedFooter, GroupedHeader, GroupedList, Text, useToast } from "@/ui";
+import { Button, EmptyState, GroupedFooter, GroupedHeader, GroupedList, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SettingsPage } from "../settings/parts";
 import { useDirectory, useOrgId } from "../shared/hooks";
 import { successHaptic } from "../shared/parts";
 import { TextArea } from "../shared/TextArea";
-import { AgentMissing } from "./AgentMissing";
 
 /** Opens "Delete" for an agent. */
 export const openAgentDelete = (id: string) => router.push({ pathname: "/agent-delete", params: { id } });
@@ -36,7 +35,7 @@ export function DeleteAgentScreen({ id }: { id: string }) {
   if (!agent) {
     return (
       <SettingsPage title={t("agentPage.delete.button")}>
-        <AgentMissing />
+        <EmptyState icon="agent" title={t("mobile.agentEdit.missing")} />
       </SettingsPage>
     );
   }

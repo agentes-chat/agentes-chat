@@ -78,7 +78,7 @@ export function PackageReviewSheet({ messageId, card }: { messageId: string; car
     <SheetScreen>
       <SheetBar inset title={card.name} onClose={sheet.back} />
       {details.isError ? (
-        <LoadFailed error={details.error} onRetry={() => void details.refetch()} />
+        <LoadFailed onRetry={() => void details.refetch()} />
       ) : !details.data ? (
         <SkeletonList rows={4} />
       ) : (
@@ -154,8 +154,6 @@ function ReviewLists({
           const off = out(agent.handle);
           const skills = agent.skills.filter((name) => skillsIn.has(name));
           const edited = choice.edits[agent.handle]?.instructions;
-          // The last agent in stays: a package installs at least one.
-          const last = !off && coming.length === 1;
           return (
             <GroupedRow
               key={agent.handle}
@@ -166,7 +164,6 @@ function ReviewLists({
                   now.role,
                   `@${now.handle}`,
                   skills.length > 0 ? t("agentPackage.skillsOf", { names: skills.join(", ") }) : "",
-                  last ? t("agentPackage.lastAgent") : "",
                 ]
                   .filter(Boolean)
                   .join(" · "),
@@ -178,8 +175,9 @@ function ReviewLists({
               checked={!off}
               many
               faint={off}
+              // The last agent in stays: a package installs at least one.
               onPress={
-                last
+                !off && coming.length === 1
                   ? undefined
                   : () =>
                       setChoice((was) => ({

@@ -5,20 +5,11 @@ import { matchesWords } from "@agenteschat/ui/search";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import {
-  EmptyState,
-  GroupedFooter,
-  GroupedHeader,
-  GroupedList,
-  GroupedRow,
-  RowBones,
-  SearchField,
-  useRevealCount,
-  useToast,
-} from "@/ui";
+import { EmptyState, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SearchField, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
+import { RowBones } from "../roles/parts";
 import { SettingsPage } from "../settings/parts";
-import { LoadFailed, NoMatch } from "../shared/FirstUse";
+import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useOrgId } from "../shared/hooks";
 
 /** Opens where an agent merges with no approval card, on its own screen. */
@@ -90,7 +81,6 @@ export function MergeReposScreen({ agentId }: { agentId: string }) {
   const list = (save.isPending ? save.variables : undefined) ?? merge.data ?? [];
   const choices = mergeChoices(listing.data, reach.data ?? []);
   const shown = choices.filter((repo) => !q.trim() || matchesWords(repo, q));
-  const reveal = useRevealCount();
   const toggle = (repo: string) => {
     if (flipping.has(repo)) return;
     setFlipping((now) => new Set(now).add(repo));
@@ -113,7 +103,6 @@ export function MergeReposScreen({ agentId }: { agentId: string }) {
       {failed ? (
         // What didn't load is never an empty list: what happened, and the way to ask again.
         <LoadFailed
-          error={merge.error ?? reach.error}
           onRetry={() => {
             void merge.refetch();
             void reach.refetch();
@@ -142,7 +131,7 @@ export function MergeReposScreen({ agentId }: { agentId: string }) {
             </View>
           ) : null}
           <GroupedList>
-            {shown.slice(0, reveal).map((repo) => (
+            {shown.map((repo) => (
               <GroupedRow
                 key={repo}
                 icon="code"
@@ -161,7 +150,12 @@ export function MergeReposScreen({ agentId }: { agentId: string }) {
           ) : null}
           {q.trim() && shown.length === 0 ? (
             // A search that names nothing says so, and offers to clear it.
-            <NoMatch q={q} onClear={() => setQ("")} />
+            <>
+              <GroupedFooter>{t("common.noMatch", { q: q.trim() })}</GroupedFooter>
+              <GroupedList>
+                <GroupedRow icon="x" label={t("filters.clearSearch")} onPress={() => setQ("")} />
+              </GroupedList>
+            </>
           ) : null}
         </>
       )}

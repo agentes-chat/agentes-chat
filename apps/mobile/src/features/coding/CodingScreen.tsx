@@ -16,10 +16,9 @@ import {
   useReducedMotion,
 } from "@/ui";
 import { router } from "@/ui/navigation";
-import { useOpenDm } from "../new/useOpenDm";
 import { AgentFace } from "../shared/Face";
 import { FirstUse, LoadFailed } from "../shared/FirstUse";
-import { useDirectory, useOrgId, usePullRefresh } from "../shared/hooks";
+import { useOrgId, usePullRefresh } from "../shared/hooks";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { RowWorkingLine } from "../shared/RowWorkingLine";
 import { usePresenceOf } from "../status/hooks";
@@ -42,10 +41,6 @@ export function CodingScreen() {
   const { t } = useTranslation();
   const orgId = useOrgId();
   const sessions = useCodeSessions(orgId);
-  const openDm = useOpenDm();
-  const { agents } = useDirectory();
-  // The chat that takes Code's place: the agent of the newest session, else the first agent.
-  const agentId = sessions.data?.[0]?.agentId ?? agents[0]?.id;
   const presence = usePresenceOf();
   const pull = usePullRefresh(sessions.refetch);
   const reduced = useReducedMotion();
@@ -66,15 +61,7 @@ export function CodingScreen() {
       refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
     >
       <Text variant="footnote" tone="muted" style={styles.notice}>
-        {t("coding.retiring")}{" "}
-        <Text
-          variant="footnote"
-          accessibilityRole="link"
-          style={{ textDecorationLine: "underline" }}
-          onPress={agentId ? () => void openDm({ agentId }, { push: true }) : undefined}
-        >
-          {t("coding.chat")}
-        </Text>
+        {t("coding.retiring")} {t("coding.chat")}
       </Text>
       {sessions.isLoading ? (
         // Loading: the rows' own shape, never a spinner.
@@ -145,6 +132,7 @@ function SessionRow({
         <AgentFace agentId={session.agentId} size={MEDIA_ROW.row.face} live={live} mode={working ? "run" : "idle"} />
       }
       label={session.title}
+      labelLines={2}
       {...(doing
         ? { below: <RowWorkingLine text={doing} /> }
         : withProject

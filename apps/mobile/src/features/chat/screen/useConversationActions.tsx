@@ -1,4 +1,5 @@
 import {
+  ApiError,
   cardsInto,
   type Message,
   type MessagePin,
@@ -7,7 +8,6 @@ import {
   type useApi,
 } from "@agenteschat/client";
 import { canTalk } from "@agenteschat/client/lib/audience";
-import { isGone } from "@agenteschat/client/lib/errors";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { useTranslation } from "react-i18next";
@@ -193,7 +193,7 @@ export function useConversationActions({
         return;
       }
       // A page that didn't come says so: the message may well be there.
-      const gone = error === undefined || isGone(error);
+      const gone = error === undefined || (error instanceof ApiError && error.status === 404);
       toast({ title: gone ? t("channel.jumpMissing") : t("common.loadFailed"), icon: "x" });
     };
     // A page read around it that still doesn't show it: deleted or not visible.

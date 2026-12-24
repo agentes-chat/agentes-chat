@@ -2,7 +2,6 @@ import { type CodeSession, useCloseCodeSession } from "@agenteschat/client";
 import { useTranslation } from "react-i18next";
 import { Linking } from "react-native";
 import type { HeaderAction, HeaderMenuItem } from "@/ui";
-import { confirmAction } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useErrorToast, useOrgId } from "../shared/hooks";
 import { showActionSheet } from "../shared/PickerSheet";
@@ -53,15 +52,9 @@ export function useSessionMenu(session: CodeSession | null): HeaderAction | null
       sf: "archivebox",
       destructive: true,
       onPress: () =>
-        confirmAction({
-          title: t("codeSessions.view.close"),
-          text: t(session.savesOnClose ? "codeSessions.view.closeHintKeeps" : "codeSessions.view.closeHint"),
-          action: t("codeSessions.view.close"),
-          onConfirm: () =>
-            close.mutate(session.id, {
-              onSuccess: () => router.dismissTo(CODING_HREF as never),
-              onError: failed,
-            }),
+        close.mutate(session.id, {
+          onSuccess: () => router.dismissTo(CODING_HREF as never),
+          onError: failed,
         }),
     },
   ];

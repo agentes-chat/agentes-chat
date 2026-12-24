@@ -89,9 +89,8 @@ function Block({
                 : undefined
             }
             disabled={!onToggleTask}
-            hitSlop={12}
+            hitSlop={10}
             accessibilityRole="checkbox"
-            accessibilityLabel={b.runs.map((r) => (r.kind === "link" ? r.label : r.text)).join("")}
             accessibilityState={{ checked: b.done, disabled: !onToggleTask }}
             // Ink, as a task's criteria check: blue is the agents' color, and a fixed white broke on dark.
             style={({ pressed }) => [
@@ -123,7 +122,7 @@ function Block({
           showsHorizontalScrollIndicator={false}
           style={[styles.code, { backgroundColor: c.sunken }]}
         >
-          <Text variant="footnote" selectable style={[styles.mono, { color: c.ink2 }]}>
+          <Text selectable style={[styles.mono, { color: c.ink2 }]}>
             {b.text}
           </Text>
         </ScrollView>
@@ -196,7 +195,7 @@ const styles = StyleSheet.create({
   // As a diff's block (`DiffView`).
   code: { borderRadius: 14, padding: 12 },
   rule: { height: StyleSheet.hairlineWidth, marginVertical: 8 },
-  mono: { fontFamily: MONO },
+  mono: { fontFamily: MONO, fontSize: 14, lineHeight: 20 },
   link: { fontWeight: "500" },
   missing: { textDecorationLine: "underline", textDecorationStyle: "dashed" },
   pressed: { opacity: 0.6 },

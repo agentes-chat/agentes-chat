@@ -19,7 +19,6 @@ import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   Button,
-  confirmAction,
   EmptyState,
   GroupedFooter,
   GroupedHeader,
@@ -29,6 +28,7 @@ import {
   SkeletonList,
   useToast,
 } from "@/ui";
+import { confirmAction } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
@@ -59,7 +59,7 @@ export function MailboxSheet({ accountId }: { accountId: string }) {
   // The shape of what is coming, never a bare spinner; one that didn't load says so.
   if (!account)
     return accounts.isError ? (
-      <LoadFailed error={accounts.error} onRetry={() => void accounts.refetch()} />
+      <LoadFailed onRetry={() => void accounts.refetch()} />
     ) : accounts.data ? (
       <EmptyState size="inline" title={t("common.gone")} />
     ) : (
@@ -129,6 +129,7 @@ export function MailboxSheet({ accountId }: { accountId: string }) {
               confirmAction({
                 title: t("connectors.disconnectTitle", { name: account.address }),
                 action: t("mobile.connectors.disconnect"),
+                cancel: t("common.cancel"),
                 onConfirm: leave,
               })
             }

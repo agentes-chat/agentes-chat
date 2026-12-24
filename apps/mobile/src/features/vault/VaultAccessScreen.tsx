@@ -9,68 +9,51 @@ import {
   type VaultScope,
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { formatInt } from "@agenteschat/client/lib/format";
 import { isEveryone, sortRoles } from "@agenteschat/client/lib/roles";
 import { Redirect } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import {
-  GROUPED_ROW,
-  GroupedFooter,
-  GroupedHeader,
-  GroupedList,
-  GroupedRow,
-  RoleMark,
-  SkeletonList,
-  useToast,
-} from "@/ui";
+import { GroupedFooter, RoleMark, SkeletonList, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { Note } from "../ai/parts";
-import { closeOptionPick, openOptionPick, type PickChoice } from "../dashboards/option-pick";
 import { SettingsPage, useUnsavedGuard } from "../settings/parts";
-import { Face } from "../shared/Face";
+import { AccessList, type AccessListRow } from "../shared/AccessList";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useOrgId } from "../shared/hooks";
 import { goBack, successHaptic } from "../shared/parts";
 import { accessProblem, forScope, sameAccess, vaultHref } from "./logic";
-import { AgentRows } from "./parts";
+import { AgentRows, useVaultNames } from "./parts";
 
-/**
- * The access of what has no page of its own: many items chosen on the list (their ids, starting from the first one's),
- * or one not saved yet, whose form takes the choice (`apply`).
- */
-type DraftAccess = { scope: VaultScope; access: VaultAccess } & (
-  | { ids: string[]; apply?: undefined }
-  | { apply: (access: VaultAccess) => void; ids?: undefined }
-);
+type Level = "in" | "out";
 
-// It reaches the form here, never in the link: a link carries neither a thousand ids nor a callback.
-let accessDraft: DraftAccess | null = null;
+/** Many items chosen on the list: their ids, their tab and the access the form starts with (the first one's). */
+interface BulkAccess {
+  ids: string[];
+  scope: VaultScope;
+  access: VaultAccess;
+}
 
-/** Opens the access form on a draft. */
-export function openDraftAccess(draft: DraftAccess) {
-  accessDraft = draft;
+// The chosen items reach the form here, never in the link: a link can't carry a thousand ids.
+let bulkDraft: BulkAccess | null = null;
+
+/** "Change access" for the items chosen on the list. */
+export function openBulkAccess(draft: BulkAccess) {
+  bulkDraft = draft;
   router.push(vaultHref.bulkAccess as never);
 }
 
-/** One access for the items chosen, or for one not saved yet; back to the list when there is none (a stale link). */
+/** The items chosen on the list, one access for all of them; back to the list when there are none (a stale link). */
 export function VaultBulkAccessScreen() {
-  const [draft] = useState(() => accessDraft);
+  const [draft] = useState(() => bulkDraft);
   if (!draft) return <Redirect href={vaultHref.list as never} />;
-  return (
-    <AccessForm
-      scope={draft.scope}
-      initial={draft.access}
-      {...(draft.apply ? { onChoose: draft.apply } : { bulkIds: draft.ids })}
-    />
-  );
+  return <AccessForm scope={draft.scope} initial={draft.access} bulkIds={draft.ids} />;
 }
 
 /**
  * Who has access to an item (`?id=`) or, by default, to a connection's items (`?connection=`), ADR 0144 §2: for the
- * team's, everyone in the workspace or the roles and people chosen; for both, the agents that may use it. Each list is
- * chosen on a screen of its own, with a search.
+ * team's, everyone in the workspace or the roles and people chosen (on the shared `AccessList`); for both, the agents
+ * that may use it, one switch each. The sentence at the end says what it adds up to before it's saved.
  */
 export function VaultAccessScreen({ itemId, connectionId }: { itemId?: string; connectionId?: string }) {
   const { t } = useTranslation();
@@ -114,19 +97,18 @@ function AccessForm({
   itemId,
   connectionId,
   bulkIds,
-  onChoose,
 }: {
   scope: VaultScope;
   initial: VaultAccess;
   itemId?: string;
   connectionId?: string;
   bulkIds?: string[];
-  onChoose?: (access: VaultAccess) => void;
 }) {
   const { t, i18n } = useTranslation();
   const orgId = useOrgId();
   const toast = useToast();
   const dir = useDirectory();
+  const names = useVaultNames();
   const roles = useRoles(orgId);
   const updateItem = useUpdateVaultItem(orgId);
   const updateConnection = useUpdateVaultConnection(orgId);
@@ -143,11 +125,6 @@ function AccessForm({
     const access = forScope(draft, scope);
     const problem = accessProblem(access);
     if (problem) return toast({ title: t(problem), icon: "x" });
-    if (onChoose) {
-      onChoose(access);
-      leave();
-      return goBack();
-    }
     const finish = (title: string) => {
       successHaptic();
       toast({ title });
@@ -167,40 +144,26 @@ function AccessForm({
       );
   };
 
-  const roleList = sortRoles((roles.data?.roles ?? []).filter((r) => !isEveryone(r)));
-  useEffect(() => () => closeOptionPick(), []);
-  const choose = (list: "roleIds" | "userIds", title: string, options: PickChoice[]) => {
-    openOptionPick({
-      many: true,
-      title,
-      options,
-      values: draft[list],
-      apply: (ids) => setDraft((d) => ({ ...d, [list]: ids })),
-    });
-    router.push("/option-pick");
+  const levelName = (level: Level) =>
+    level === "in" ? t("mobile.vault.access.levelIn") : t("mobile.vault.access.levelOut");
+  const pick = (list: "roleIds" | "userIds", id: string): AccessListRow<Level> => {
+    const on = draft[list].includes(id);
+    return {
+      key: id,
+      icon: list === "roleIds" ? "shield" : "person",
+      label: list === "roleIds" ? names.role(id) : names.person(id),
+      ...(list === "userIds" && dir.memberById.get(id)?.email ? { hint: dir.memberById.get(id)?.email ?? "" } : {}),
+      level: on ? "in" : "out",
+      levels: ["out", "in"],
+      onChange: (next) =>
+        setDraft((d) => ({
+          ...d,
+          [list]: next === "in" ? [...d[list].filter((x) => x !== id), id] : d[list].filter((x) => x !== id),
+        })),
+    };
   };
-  const chooseRoles = () =>
-    choose(
-      "roleIds",
-      t("mobile.vault.access.roles"),
-      roleList.map((r) => ({
-        key: r.id,
-        label: r.name,
-        leading: <RoleMark color={r.color} icon={r.icon} size={24} />,
-      })),
-    );
-  const choosePeople = () =>
-    choose(
-      "userIds",
-      t("mobile.vault.access.persons"),
-      [...dir.memberById.values()].map((m) => ({
-        key: m.userId,
-        label: m.name,
-        sub: m.email,
-        leading: <Face who={{ type: "person", id: m.userId }} size={GROUPED_ROW.lead} live={false} />,
-      })),
-    );
-  const count = (ids: readonly string[]) => (ids.length ? { value: formatInt(i18n.language, ids.length) } : {});
+  const roleList = sortRoles((roles.data?.roles ?? []).filter((r) => !isEveryone(r)));
+  const people = [...dir.memberById.values()];
 
   return (
     <SettingsPage
@@ -215,40 +178,47 @@ function AccessForm({
       action={{ label: t("common.save"), onPress: save, disabled: !savable || busy }}
     >
       {scope === "team" ? (
-        <>
-          <GroupedHeader>{t("mobile.vault.access.people")}</GroupedHeader>
-          <GroupedList>
-            <GroupedRow
-              icon="members"
-              label={t("mobile.vault.access.everyone")}
-              toggle={draft.everyone}
-              onPress={() => setDraft((d) => ({ ...d, everyone: !d.everyone }))}
-            />
-            {draft.everyone || (roles.isError && !roles.data) ? null : (
-              <GroupedRow
-                icon="shield"
-                label={t("mobile.vault.access.roles")}
-                {...count(draft.roleIds)}
-                chevron
-                disabled={!roles.data}
-                onPress={chooseRoles}
+        <View style={styles.bleed}>
+          <AccessList
+            title={t("mobile.vault.access.people")}
+            levelName={(level: Level) =>
+              level === "in" ? t("mobile.vault.access.everyoneIn") : t("mobile.vault.access.everyoneOut")
+            }
+            rows={[
+              {
+                key: "everyone",
+                icon: "members",
+                // Its name says who: no line under it to say it again.
+                label: t("mobile.vault.access.everyone"),
+                level: draft.everyone ? "in" : "out",
+                levels: ["in", "out"],
+                onChange: (next) => setDraft((d) => ({ ...d, everyone: next === "in" })),
+              },
+            ]}
+          />
+          {draft.everyone ? null : (
+            <>
+              <AccessList
+                title={t("mobile.vault.access.roles")}
+                levelName={levelName}
+                rows={roleList.map((r) => ({
+                  ...pick("roleIds", r.id),
+                  leading: <RoleMark color={r.color} icon={r.icon} size={24} />,
+                }))}
               />
-            )}
-            {draft.everyone ? null : (
-              <GroupedRow
-                icon="person"
-                label={t("mobile.vault.access.persons")}
-                {...count(draft.userIds)}
-                chevron
-                onPress={choosePeople}
+              <AccessList
+                title={t("mobile.vault.access.persons")}
+                levelName={levelName}
+                rows={people.map((m) => pick("userIds", m.userId))}
               />
-            )}
-          </GroupedList>
-          {!draft.everyone && roles.isError && !roles.data ? (
-            <LoadFailed error={roles.error} onRetry={() => void roles.refetch()} />
-          ) : null}
-          {draft.everyone ? null : <GroupedFooter>{t("mobile.vault.access.managersHelp")}</GroupedFooter>}
-        </>
+            </>
+          )}
+          {draft.everyone ? null : (
+            <View style={styles.inset}>
+              <GroupedFooter>{t("mobile.vault.access.managersHelp")}</GroupedFooter>
+            </View>
+          )}
+        </View>
       ) : null}
       <AgentRows scope={scope} access={draft} onChange={setDraft} disabled={busy} />
     </SettingsPage>
@@ -257,4 +227,7 @@ function AccessForm({
 
 const styles = StyleSheet.create({
   note: { paddingHorizontal: 4, paddingTop: 10 },
+  // The shared access list brings its own side margins; the settings page has them already.
+  bleed: { marginHorizontal: -16 },
+  inset: { paddingHorizontal: 16 },
 });

@@ -1,8 +1,7 @@
-import { type Approval, useApproval, useChannels } from "@agenteschat/client";
+import { ApiError, type Approval, useApproval, useChannels } from "@agenteschat/client";
 import { approvalOriginWords } from "@agenteschat/client/lib/approval-origin";
 import { approvalCommand, approvalDetail, approvalSaidKeys } from "@agenteschat/client/lib/approval-review";
 import { approvalWaitsFor, requesterDecidesLine } from "@agenteschat/client/lib/approval-words";
-import { isGone } from "@agenteschat/client/lib/errors";
 import { upcomingAt, whenAt } from "@agenteschat/client/lib/format";
 import { sentLine } from "@agenteschat/client/lib/text";
 import type { ReactNode } from "react";
@@ -41,7 +40,8 @@ function Loaded({ query, children }: { query: ReturnType<typeof useApproval>; ch
   const { t } = useTranslation();
   const a = query.data;
   if (a) return <>{children(a)}</>;
-  if (isGone(query.error)) return <EmptyState size="inline" title={t("mobile.approval.notFound")} />;
+  if (query.error instanceof ApiError && query.error.status === 404)
+    return <EmptyState size="inline" title={t("mobile.approval.notFound")} />;
   if (query.isError) return <LoadFailed onRetry={() => void query.refetch()} />;
   return (
     <View style={styles.bleed}>
@@ -128,9 +128,9 @@ function RequestDetails({ approval: a }: { approval: Approval }) {
               // both show whole (0: every line).
               const key = `${i}-${label}`;
               return f.value.length > SHORT_VALUE || f.value.includes("\n") ? (
-                <GroupedRow key={key} label={label} sub={f.value} subLines={0} />
+                <GroupedRow key={key} label={label} labelLines={2} sub={f.value} subLines={0} />
               ) : (
-                <GroupedRow key={key} label={label} value={f.value || t("agentPage.empty")} />
+                <GroupedRow key={key} label={label} labelLines={2} value={f.value || t("agentPage.empty")} />
               );
             })}
           </GroupedList>
@@ -165,6 +165,7 @@ function RequestDetails({ approval: a }: { approval: Approval }) {
             <GroupedRow
               key="until"
               label={t("approval.validUntil", { when: upcomingAt(t, i18n.language, a.expiresAt) })}
+              labelLines={2}
             />
           ) : null}
         </GroupedList>

@@ -134,14 +134,7 @@ export function ThreadsScreen() {
         </>
       ) : (list.failed || (threads.isError && !threadData)) && rows.length === 0 ? (
         // Nothing kept to read: the list's error, with the way to ask again.
-        <LoadFailed
-          error={threads.error}
-          onRetry={() => {
-            void list.refetch();
-            void threads.refetch();
-          }}
-          size="page"
-        />
+        <LoadFailed onRetry={() => void list.refetch()} size="page" />
       ) : rows.length === 0 ? (
         <TeamSkyEmpty
           title={t("mobile.empty.threads.title")}
@@ -230,15 +223,14 @@ function useBulkClose() {
       const closed = await Promise.all(
         threads.map((thread) =>
           mutation.mutateAsync({ type: "action", thread, action: "close" }).then(
-            () => null,
-            (error: unknown) => errorText(t, error),
+            () => true,
+            () => false,
           ),
         ),
       );
-      const why = closed.find((said) => said !== null);
-      const count = closed.filter((said) => said === null).length;
+      const count = closed.filter(Boolean).length;
       if (count > 0) toast({ title: t("threads.toast.closeMany", { count }), icon: "check" });
-      if (why) toast({ title: why, icon: "x" });
+      if (count < threads.length) toast({ title: t("mobile.app.failed"), icon: "x" });
     };
     askThreadWork(t, threads, "close", (stop) => void close(stop));
   };

@@ -1,4 +1,5 @@
 import {
+  ApiError,
   useMission,
   useMissionBrain,
   useMissionDecisions,
@@ -6,7 +7,6 @@ import {
   useThreadInfo,
   useThreadTasks,
 } from "@agenteschat/client";
-import { isGone } from "@agenteschat/client/lib/errors";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig, LinearTransition } from "react-native-reanimated";
@@ -103,7 +103,7 @@ function Mission({ id }: { id: string }) {
   const layout = reduced ? undefined : LinearTransition.duration(220);
 
   if (!m) {
-    const gone = isGone(mission.error);
+    const gone = mission.error instanceof ApiError && mission.error.status === 404;
     return (
       <View style={[styles.screen, { backgroundColor: c.grouped }]}>
         <PushedHeader title={t("mobile.mission.kind")} solid={false} grouped />
@@ -111,7 +111,7 @@ function Mission({ id }: { id: string }) {
           {gone ? (
             <EmptyState size="page" icon="target" title={t("mobile.mission.notFound")} />
           ) : mission.isError ? (
-            <LoadFailed error={mission.error} onRetry={() => void mission.refetch()} />
+            <LoadFailed onRetry={() => void mission.refetch()} />
           ) : (
             // Loading: the rows' own shape, never a spinner.
             <SkeletonList rows={3} />
@@ -195,7 +195,7 @@ function Mission({ id }: { id: string }) {
           </Text>
           {m.branch ? (
             <View style={[styles.row, styles.baseline]}>
-              <Text variant="caption" style={[styles.mono, styles.shrink, { color: c.muted }]} numberOfLines={1}>
+              <Text style={[styles.mono, styles.shrink, { color: c.muted }]} numberOfLines={1}>
                 {m.branch}
               </Text>
               {m.baseBranch ? (
@@ -334,7 +334,7 @@ function Mission({ id }: { id: string }) {
                         : t("mobile.mission.minutes", { count: sessionMinutes(s, now) })}
                     </Text>
                     {s.branch ? (
-                      <Text variant="caption" style={[styles.mono, { color: c.faint }]} numberOfLines={1}>
+                      <Text style={[styles.mono, { color: c.faint }]} numberOfLines={1}>
                         {s.branch}
                       </Text>
                     ) : null}
@@ -428,7 +428,7 @@ const styles = StyleSheet.create({
   portrait: { alignSelf: "center" },
   caret: { width: 2, height: 12 },
   meta: { alignItems: "flex-end", gap: 4, maxWidth: 110 },
-  mono: { fontFamily: MONO },
+  mono: { fontFamily: MONO, fontSize: 12 },
   dec: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
   decText: { fontWeight: "500" },
 });

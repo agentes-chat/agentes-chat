@@ -51,6 +51,7 @@
   },
   "chart": {
     "table": "表格",
+    "item": "项目",
     "share": "分享",
     "gone": "此图表已不再打开。"
   },
@@ -302,7 +303,6 @@
     "waiting": "正在接收…",
     "nothing": "没有可分享的内容",
     "nothingHint": "打开你想发送的内容，然后点按“分享”。",
-    "noneTakes": "这里没有智能体接收你的消息",
     "noAgents": "还没有智能体",
     "noAgentsHint": "创建后会显示在这里，随时可以接收。",
     "createAgent": "创建智能体"
@@ -786,13 +786,13 @@
     "sectorBackup": "{{name}} 替补"
   },
   "agentEdit": {
-    "reports": "向 {{name}} 汇报的智能体：{{names}}。",
     "missing": "此智能体已不存在。",
     "saved": "更改已保存",
     "adminsOnly": "只有能编辑这个智能体的人可以更改它的角色和指令。名称只有管理员可以更改。",
     "discardTitle": "放弃你的更改？",
     "discardText": "你的更改还没有保存。",
-    "discard": "放弃"
+    "discard": "放弃",
+    "keepEditing": "继续编辑"
   },
   "newAgent": {
     "planHint": "或者连接你的 AI 套餐：之后 {{name}} 会用它思考，不消耗密钥。",
@@ -1096,7 +1096,8 @@
     "workspacesFoot": "你在每个工作区都保持登录，并接收所有工作区的通知。",
     "workspacesUnreachable": "暂时没有响应",
     "addWorkspace": "添加工作区",
-    "addWorkspaceCreate": "在 agentes.chat 上新建工作区",
+    "addWorkspaceCreate": "创建新工作区",
+    "addWorkspaceCreateSub": "在 agentes.chat 上",
     "workspacesHoldHint": "长按以切换工作区",
     "addWorkspaceTeamShort": "登录服务器",
     "addWorkspaceTeamSubShort": "地址或电脑上的二维码",
@@ -1115,6 +1116,7 @@
     },
     "account": {
       "title": "账号",
+      "save": "确定",
       "changePhoto": "更换照片",
       "fromLibrary": "从相册选择",
       "fromCamera": "拍照",
@@ -1373,7 +1375,6 @@
     "undoneByYou": "已由你撤销"
   },
   "wiki": {
-    "noPages": "还没有页面。",
     "graph": "关联",
     "links_other": "{{count}} 个链接",
     "linksOut": "链接到",
@@ -1393,6 +1394,7 @@
     "discardTitle": "不保存就离开？",
     "discardText": "你在这里写的内容将会丢失。",
     "discard": "放弃",
+    "keepWriting": "继续写作",
     "conflictText": "已保存的版本现在是 v{{version}}。查看差异，选择保留哪个版本。",
     "conflictDiff": "差异：已保存 → 你的版本",
     "createAndWrite": "创建并写作",
@@ -1412,6 +1414,7 @@
   "calendar": {
     "proposalBy": "{{name}} 的提议",
     "withNames": "参与者：{{names}}",
+    "confirm": "确认",
     "tomorrow": "明天",
     "earlier": "今天早些时候",
     "line": "{{what}}，{{more}}",
@@ -1483,7 +1486,9 @@
     "progress": "进度",
     "allSteps_other": "查看全部 {{count}} 个步骤",
     "stopAll_other": "停止全部 {{count}} 个任务",
-    "request": "请求"
+    "request": "请求",
+    "stopTitle": "停止“{{title}}”？",
+    "stopBody": "{{name}} 会立即停止，并在对话中说明目前完成了什么。"
   },
   "homeNow": {
     "working_other": "{{count}} 个工作中",
@@ -1860,6 +1865,8 @@
       "showHow": "告诉我怎么做",
       "name": "名称",
       "stop": "停止 {{name}}",
+      "stopTitle": "在 {{device}} 上停止 {{name}}？",
+      "stopText": "上面正在运行的内容会立即停止。之后可以再次请求。",
       "stopped": "{{device}} 已从 {{name}} 那里收回",
       "forget": "忘记这台手机",
       "forgetTitle": "忘记“{{name}}”？",
@@ -2011,7 +2018,9 @@
       "internet_shared": "智能体现在通过 {{device}} 的网络打开网站",
       "allowOnce": "允许一次",
       "always": "始终允许 {{name}}",
-      "stop": "停止"
+      "no": "不允许",
+      "stop": "停止",
+      "stopTitle": "停止使用 {{device}}？"
     },
     "wait": {
       "waiting": "正在等待 {{device}}",
@@ -2117,7 +2126,6 @@
     "blocked": "验证没有加载出来。请换个网络试试。"
   },
   "invitePeople": {
-    "noChannels": "还没有频道。",
     "optional": "可选",
     "ok": "确定",
     "noteHelp": "会和你的名字一起显示在邮件中。最多 {{max}} 个字符。",
@@ -2204,7 +2212,6 @@
     "home": "前往聊天"
   },
   "settings": {
-    "onWebsite": "会打开网站",
     "edit": "编辑工作区",
     "group": {
       "org": "工作区",
@@ -2281,6 +2288,7 @@
     "orderChanged": "你移动时角色列表发生了变化。请重新加载后再试。",
     "none": "还没有角色。创建一个，给部分成员更多权限。",
     "tooMany": "这个工作区已有 100 个角色。删除一个才能创建新的。",
+    "loadFailed": "无法加载角色。{{cause}}",
     "nobody": "无人",
     "reach": {
       "permissions_other": "{{count}} 项权限",
@@ -2410,9 +2418,6 @@
     }
   },
   "vault": {
-    "env": {
-      "tapToSee": "点按密钥即可查看它的值。"
-    },
     "newItem": "新建项目",
     "search": "搜索 Vault",
     "missing": "已丢失",
@@ -2566,7 +2571,9 @@
       "everyone": "工作区所有成员",
       "everyoneText": "这里的任何人都能看到，智能体会为其使用。",
       "everyoneIn": "是",
+      "everyoneOut": "否",
       "levelIn": "有权限",
+      "levelOut": "无权限",
       "managersHelp": "管理工作区密钥的人始终能看到团队项目。",
       "managersOnly": "仅管理密钥的人",
       "inRole": "{{role}} 角色的成员",
@@ -2927,8 +2934,6 @@
         "rowsBelow_other": "在下方插入 {{count}} 行",
         "colsLeft_other": "在左侧插入 {{count}} 列",
         "colsRight_other": "在右侧插入 {{count}} 列",
-        "rowsCols": "行和列",
-        "sort": "排序",
         "sortUp": "按 A 到 Z 排序",
         "sortDown": "按 Z 到 A 排序",
         "deleteRows_other": "删除 {{count}} 行",
@@ -3065,10 +3070,11 @@
     }
   },
   "aiHub": {
-    "ownerSignsIn": "{{name}} 需要重新登录。",
     "order": "使用顺序",
     "orderSub": "达到限额时,智能体会换用下一个账号继续。",
+    "skipped": "已跳过",
     "orderGroup": "{{plan}} · {{computer}}",
+    "noOrder": "一台电脑上有同一 AI 的两个账号时,它们的顺序会显示在这里。",
     "keyFallback": "所有套餐都达到限额时,改用 API 密钥继续",
     "keyFallbackHint": "最后一个账号之后,智能体改用工作区的 API 密钥继续,按用量计费。任务永远不会换到密钥。",
     "keyFallbackLocked": "只有管理员可以更改。",

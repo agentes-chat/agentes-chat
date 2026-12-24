@@ -101,7 +101,7 @@ function PickSector({ channelId }: { channelId: string }) {
           ))}
         </GroupedList>
       ) : channels.isError ? (
-        <LoadFailed error={channels.error} onRetry={() => void channels.refetch()} />
+        <LoadFailed onRetry={() => void channels.refetch()} />
       ) : (
         <SkeletonList rows={3} />
       )}

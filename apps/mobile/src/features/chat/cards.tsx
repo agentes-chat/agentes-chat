@@ -90,7 +90,7 @@ import { codingEntry } from "../coding/logic";
 import { chatEndHref, chatHref } from "../links/logic";
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
-import { useColors, useErrorToast, useNow, useOrgId, useWhen } from "../shared/hooks";
+import { useColors, useNow, useOrgId, useWhen } from "../shared/hooks";
 import { agentLook, genderOf } from "../shared/logic";
 import { approvalOwnerOf, ownerNameIn } from "../shared/owner";
 import { PromptForm } from "../shared/PromptForm";
@@ -206,7 +206,6 @@ export function useApprovalAnswer(a: Approval): AskAnswer | null {
  */
 function ApprovalGroupAsk({ items }: { items: Approval[] }) {
   const { t, i18n } = useTranslation();
-  const failed = useErrorToast();
   const orgId = useOrgId();
   const dir = useRowDirectory();
   const roles = useRowRoles();
@@ -253,6 +252,7 @@ function ApprovalGroupAsk({ items }: { items: Approval[] }) {
   const line = approvalLine(items, known);
   // Every request still waiting uses the asker's own access and isn't mine: a quiet way to have them asked of me.
   const askForMe = waiting.every((a) => asksAnotherAsker(a, meId ?? ""));
+  const failed = () => toast({ title: t("mobile.app.failed"), icon: "x" });
   const decideMany = (list: string[], decision: "approve" | "refuse") =>
     all.mutate(
       { ids: list, decision },
@@ -673,13 +673,13 @@ function AskForMe({ items }: { items: Approval[] }) {
 }
 
 /**
- * A plan ask's answers (`planAskOf`): answer this person once beside No; behind its ⋯, everyone, or always for them
- * (where the plan's audience can take one more person: `approveAlways`).
+ * A plan ask's answers (`planAskOf`): answer this person once beside No, then always for them (where the plan's
+ * audience can take one more person: `approveAlways`) beside Everyone.
  */
 function PlanAskButtons({ approval: a, ask }: { approval: Approval; ask: PlanAsk }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const orgId = useOrgId();
-  const failed = useErrorToast();
+  const toast = useToast();
   const asks = useAskStore();
   const decide = useDecideApproval(orgId);
   const person = firstName(ask.personName);
@@ -691,49 +691,57 @@ function PlanAskButtons({ approval: a, ask }: { approval: Approval; ask: PlanAsk
           if (decision === "approve") successHaptic();
           asks?.settle(a.id);
         },
-        onError: failed,
+        onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
       },
     );
   const off = decide.isPending;
   return (
-    <AskButtons
-      primary={
-        <Button
-          variant="primary"
-          size="ask"
-          label={t("approval.planAsk.once", { person })}
-          disabled={off}
-          onPress={() => go("approve")}
-        />
-      }
-      secondary={
-        <Button
-          variant="secondary"
-          size="ask"
-          label={t("approval.planAsk.no")}
-          disabled={off}
-          onPress={() => go("refuse")}
-        />
-      }
-      title={approvalHeadline(t, a, i18n.language)}
-      disabled={off}
-      more={[
-        {
-          label: t("approval.planAsk.everyone"),
-          icon: "audienceEveryone" as const,
-          onPress: () => go("approve", "everyone"),
-        },
-        ...(a.approveAlways
-          ? [
-              {
-                label: t("approval.planAsk.always", { person }),
-                icon: "person" as const,
-                onPress: () => go("approve", true),
-              },
-            ]
-          : []),
-      ]}
-    />
+    <>
+      <AskButtons
+        request
+        primary={
+          <Button
+            variant="primary"
+            size="ask"
+            label={t("approval.planAsk.once", { person })}
+            disabled={off}
+            onPress={() => go("approve")}
+          />
+        }
+        secondary={
+          <Button
+            variant="secondary"
+            size="ask"
+            label={t("approval.planAsk.no")}
+            disabled={off}
+            onPress={() => go("refuse")}
+          />
+        }
+      />
+      <AskButtons
+        request
+        primary={
+          <Button
+            variant="secondary"
+            size="ask"
+            label={t("approval.planAsk.everyone")}
+            disabled={off}
+            onPress={() => go("approve", "everyone")}
+          />
+        }
+        secondary={
+          a.approveAlways ? (
+            <Button
+              variant="secondary"
+              size="ask"
+              label={t("approval.planAsk.always", { person })}
+              disabled={off}
+              onPress={() => go("approve", true)}
+            />
+          ) : undefined
+        }
+      />
+    </>
   );
 }
 
@@ -750,11 +758,11 @@ function PlanAskButtons({ approval: a, ask }: { approval: Approval; ask: PlanAsk
  */
 export function QuestionCard({ question, asker, why }: { question: AgentQuestion; asker?: string; why?: string }) {
   const { t, i18n } = useTranslation();
-  const failed = useErrorToast();
   const api = useApi();
   const orgId = useOrgId();
   const meId = useRowMeId();
   const dir = useRowDirectory();
+  const toast = useToast();
   const sheet = useSheet();
   const asks = useAskStore();
   const [answered, setAnswered] = useState<AgentQuestion | null>(null);
@@ -763,8 +771,8 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
   const choices = q.choices ?? [];
   // Refused because it ended (someone answered, its run stopped): the card closes here, even if no event came.
   const [ended, setEnded] = useState(false);
-  const refused = (err: unknown) => {
-    if ((err as { status?: number }).status !== 409) return failed(err);
+  const refused = (err: unknown, failed: string) => {
+    if ((err as { status?: number }).status !== 409) return toast({ title: failed, icon: "x" });
     asks?.settle(q.id);
     setEnded(true);
     setAnswered({ ...q, status: "answered", answer: null, answeredByUserId: null });
@@ -780,7 +788,7 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
         return true;
       })
       .catch((err: unknown) => {
-        refused(err);
+        refused(err, t("mobile.app.failed"));
         return false;
       })
       .finally(() => setPicking(null));
@@ -794,7 +802,7 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
         asks?.settle(q.id);
         setAnswered(res);
       })
-      .catch((err: unknown) => refused(err))
+      .catch((err: unknown) => refused(err, t("question.skipFailed")))
       .finally(() => setSkipping(false));
   };
   const busy = picking !== null || skipping;
@@ -893,6 +901,7 @@ export function QuestionCard({ question, asker, why }: { question: AgentQuestion
           {/* The request cards' decision: with choices, Skip alone, a key across the card; with none, "Answer", the
               card's one strong button, and Skip beside it. */}
           <AskButtons
+            request
             primary={
               choices.length > 0 ? null : (
                 <Button variant="primary" size="ask" label={t("question.answer")} disabled={skipping} onPress={write} />

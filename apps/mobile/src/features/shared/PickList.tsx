@@ -2,7 +2,7 @@ import { type BrainPickOption, brainPickText, pickGroups } from "@agenteschat/cl
 import { matchesWords } from "@agenteschat/ui/search";
 import { Fragment, type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet } from "react-native";
+import { StyleSheet, View } from "react-native";
 import {
   GroupedFooter,
   GroupedHeader,
@@ -13,7 +13,6 @@ import {
   SearchField,
   Text,
 } from "@/ui";
-import { Gap } from "../settings/parts";
 
 export type PickRow = Pick<BrainPickOption, "value" | "label" | "keywords"> &
   Partial<Pick<BrainPickOption, "group" | "mark" | "description" | "hint" | "disabled">> & {
@@ -69,7 +68,7 @@ export function PickList<O extends PickRow>({
       ) : (
         groups.map((g, i) => (
           <Fragment key={g.key ?? `~${i}`}>
-            {g.group ? <GroupedHeader>{g.group}</GroupedHeader> : <Gap />}
+            {g.group ? <GroupedHeader>{g.group}</GroupedHeader> : <View style={styles.gap} />}
             <GroupedList>
               {g.options.map((o) => (
                 <GroupedRow
@@ -109,4 +108,5 @@ export function PickList<O extends PickRow>({
 
 const styles = StyleSheet.create({
   empty: { paddingVertical: 8 },
+  gap: { height: 10 },
 });

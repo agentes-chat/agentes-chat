@@ -16,7 +16,6 @@ import { LayoutAnimationConfig } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Button,
-  confirmAction,
   GroupedList,
   GroupedRow,
   type HeaderAction,
@@ -31,7 +30,6 @@ import {
 import { DRAG_DISMISS, KeyboardBar, TOOLBAR_HEIGHT } from "@/ui/auth/AuthScaffold";
 import { NavBarScrim, useScrolledBar } from "@/ui/navigation";
 import { usePane, useReadableSide } from "@/ui/pane";
-import { SPACE } from "@/ui/rhythm";
 import { ToastKeyboardLift } from "@/ui/Toast";
 import { Note } from "../ai/parts";
 import { useHoldScreen } from "../shared/hold-screen";
@@ -260,12 +258,10 @@ export function useUnsavedGuard(dirty: boolean): () => void {
   const { t } = useTranslation();
   const leaving = useRef(false);
   const ask = (repeat: () => void) =>
-    confirmAction({
-      title: t("mobile.agentEdit.discardTitle"),
-      text: t("mobile.agentEdit.discardText"),
-      action: t("mobile.agentEdit.discard"),
-      onConfirm: repeat,
-    });
+    Alert.alert(t("mobile.agentEdit.discardTitle"), t("mobile.agentEdit.discardText"), [
+      { text: t("mobile.agentEdit.keepEditing"), style: "cancel" },
+      { text: t("mobile.agentEdit.discard"), style: "destructive", onPress: repeat },
+    ]);
   useHoldScreen(dirty, ({ repeat }) => {
     if (leaving.current) return repeat();
     ask(repeat);
@@ -420,6 +416,28 @@ export function moreAction(
   };
 }
 
+/** The system's confirmation before something that can't be undone here (the web's confirm dialogs). */
+export function confirmAction({
+  title,
+  text,
+  action,
+  cancel,
+  destructive = true,
+  onConfirm,
+}: {
+  title: string;
+  text?: string | undefined;
+  action: string;
+  cancel: string;
+  destructive?: boolean;
+  onConfirm: () => void;
+}) {
+  Alert.alert(title, text, [
+    { text: cancel, style: "cancel" },
+    { text: action, style: destructive ? "destructive" : "default", onPress: onConfirm },
+  ]);
+}
+
 /**
  * "Prefiro no Terminal" under a one-click button (the web's fold): the same switch as a command, shown on a tap.
  * `label` names the fold where the command is the way without the app ("Sem o app lá? Use o Terminal").
@@ -538,7 +556,7 @@ const BODY_SIDE = 16;
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   body: { paddingHorizontal: BODY_SIDE, paddingTop: 4 },
-  gap: { height: SPACE[4] },
+  gap: { height: 14 },
   // The page's line, in the lists' text column (the footers'); what follows brings its own room above it.
   line: { paddingHorizontal: 16, paddingBottom: 8 },
   // The command's words where the rows' words start (16 in), as a grouped row's.

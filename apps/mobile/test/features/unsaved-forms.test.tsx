@@ -175,7 +175,7 @@ const PASTE_FIELD = /paste/i;
 const FORMS: [string, ComponentType, () => Promise<void>, string?][] = [
   ["an agent", () => <AgentEditScreen id={ADA_ID} />, () => type("Name", "Grace"), "Save"],
   ["who edits it", () => <AgentEditorsScreen agentId={ADA_ID} />, () => pick("Walter"), "Save"],
-  ["my account", AccountPage, () => type("Your @", "grace"), "Save"],
+  ["my account", AccountPage, () => type("Your @", "grace"), "OK"],
   ["a computer's name", () => <RenameMachineScreen machineId="m1" />, () => type("Computer name", "Grace"), "Save"],
   ["a department's name", () => <SectorScreen id="g1" />, () => type("Name", "Grace")],
   ["a connection's name", () => <RenameConnectionScreen id="conn-gh" />, () => type("Name", "Code"), "Save"],
@@ -183,7 +183,7 @@ const FORMS: [string, ComponentType, () => Promise<void>, string?][] = [
   ["an agent of a team not made yet", TeamAdjust, () => type("Name", "Grace")],
   ["a new Vault item", () => <VaultNewScreen scope="personal" />, () => fillLogin(), "Save"],
   ["a Vault item", () => <VaultItemScreen id="v1" />, () => type("Name", "Invoices")],
-  ["who uses a Vault item", () => <VaultAccessScreen itemId="v1" />, () => press(/^All agents/), "Save"],
+  ["who uses a Vault item", () => <VaultAccessScreen itemId="v1" />, () => press("Ada"), "Save"],
   ["a .env pasted for the Vault", () => <VaultEnvScreen scope="personal" />, () => type(/paste/, "API_KEY=made-up")],
   ["a skill's text", ReportSkill, () => press("Edit").then(() => type("Text", "Only what changed."))],
   ["a new skill, written by hand", InstallSkillScreen, writeSkill, "Install"],
@@ -223,7 +223,7 @@ test.each(FORMS)(
     await change();
     await swipeBack();
     expect(phone.back).toBe(0);
-    await press("Cancel");
+    await press("Keep editing");
     expect(phone.back).toBe(0);
     await swipeBack();
     await press("Discard");
@@ -269,7 +269,7 @@ test("in a section's sheet, a flick with something not saved asks too, and only 
   await type("Title", "Ship it");
   await flickSheet();
   expect(phone.back).toBe(0);
-  await press("Cancel");
+  await press("Keep editing");
   expect(phone.back).toBe(0);
   await flickSheet();
   await press("Discard");
@@ -317,7 +317,7 @@ test.each(LINKS)(
     await open(inSection(NewIssueForm));
     await type("Title", "Ship it");
     await followLink(href);
-    await press("Cancel");
+    await press("Keep editing");
     expect([phone.opened, phone.back]).toEqual([[], 0]);
     await type("Title", "");
     await sheetGone();
@@ -457,7 +457,7 @@ test("a personal workspace's sentence about its person is asked about too, and s
   await show(<SetupStepScreen agentId={ATLAS_ID} step="about" />, { state });
   await type(/about you/i, "I run a bakery");
   await swipeBack();
-  await press("Cancel");
+  await press("Keep editing");
   expect(phone.back).toBe(0);
   await press("Save");
   expect(phone.back).toBe(1);

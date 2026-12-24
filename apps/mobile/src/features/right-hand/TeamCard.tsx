@@ -442,9 +442,20 @@ function TeamCardView({ message: m, card }: { message: Message; card: TeamPropos
   const decides = open && can(org, "create_agents");
   const busy = team.create.isPending || team.deny.isPending || card.state === "creating";
   // Agents that each live in a DM with the person have no map to show (ADR 0159): the rows say it all.
-  const mapButton = teamInDms(plan) ? undefined : (
-    <Button variant="secondary" size="ask" label={t("teamPlan.card.map")} onPress={() => setMap(true)} />
+  const mapButton = teamInDms(plan) ? null : (
+    <Button variant="secondary" size="card" wide label={t("teamPlan.card.map")} onPress={() => setMap(true)} />
   );
+  const dismissButton =
+    decides || card.forUserId === meId ? (
+      <Button
+        variant="ghost"
+        size="card"
+        wide
+        label={t("rightHand.card.dismiss")}
+        disabled={busy}
+        onPress={() => team.deny.mutate(undefined, { onError: failed })}
+      />
+    ) : null;
   return (
     <>
       <AskCard
@@ -474,49 +485,39 @@ function TeamCardView({ message: m, card }: { message: Message; card: TeamPropos
         }
         foot={
           <AskFoot>
-            <AskButtons
-              primary={
-                decides ? (
-                  <Button
-                    variant="primary"
-                    size="ask"
-                    label={t(card.error ? "teamPlan.card.retry" : modeKey(org, "teamPlan.card.create"))}
-                    loading={team.create.isPending || card.state === "creating"}
-                    disabled={busy}
-                    onPress={() =>
-                      team.create.mutate(undefined, {
-                        onSuccess: ({ card: made, noAi }) => {
-                          // Where it went: the faces fly into the back button, the rows come into Conversas once.
-                          teamArrivals.add(
-                            arrivalKeys({
-                              channelIds: personal ? [] : (made.created?.channelIds ?? []),
-                              agentIds: made.created?.agentIds ?? [],
-                            }),
-                            plan.agents.map((a) => ({ key: a.handle, name: a.name, appearance: a.appearance })),
-                          );
-                          if (held) setWaveFrom(Date.now());
-                          else if (noAi?.length) openConnectAi(noAi.length === 1 ? { agentId: noAi[0] } : {});
-                        },
-                        onError: failed,
-                      })
-                    }
-                  />
-                ) : null
-              }
-              secondary={mapButton}
-              title={names}
-              more={
-                decides || card.forUserId === meId
-                  ? [
-                      {
-                        label: t("rightHand.card.dismiss"),
-                        onPress: () => team.deny.mutate(undefined, { onError: failed }),
-                      },
-                    ]
-                  : []
-              }
-              disabled={busy}
-            />
+            {decides ? (
+              <Button
+                variant="primary"
+                size="card"
+                wide
+                label={t(card.error ? "teamPlan.card.retry" : modeKey(org, "teamPlan.card.create"))}
+                loading={team.create.isPending || card.state === "creating"}
+                disabled={busy}
+                onPress={() =>
+                  team.create.mutate(undefined, {
+                    onSuccess: ({ card: made, noAi }) => {
+                      // Where it went: the faces fly into the back button, the rows come into Conversas once.
+                      teamArrivals.add(
+                        arrivalKeys({
+                          channelIds: personal ? [] : (made.created?.channelIds ?? []),
+                          agentIds: made.created?.agentIds ?? [],
+                        }),
+                        plan.agents.map((a) => ({ key: a.handle, name: a.name, appearance: a.appearance })),
+                      );
+                      if (held) setWaveFrom(Date.now());
+                      else if (noAi?.length) openConnectAi(noAi.length === 1 ? { agentId: noAi[0] } : {});
+                    },
+                    onError: failed,
+                  })
+                }
+              />
+            ) : null}
+            {mapButton || dismissButton ? (
+              <AskButtons
+                primary={mapButton ?? dismissButton}
+                secondary={mapButton ? (dismissButton ?? undefined) : undefined}
+              />
+            ) : null}
           </AskFoot>
         }
       />
@@ -632,19 +633,31 @@ function FirstTasks({
                 people.length > 0 && can(org, "invite_people") ? (
                   <Button
                     variant="primary"
-                    size="ask"
+                    size="card"
+                    wide
                     label={t("teamPlan.firstTask.invite", { names: joinNames(people, t) })}
                     onPress={() => router.push("/invite-people")}
                   />
-                ) : null
+                ) : (
+                  <Button
+                    variant="ghost"
+                    size="card"
+                    wide
+                    label={t("teamPlan.firstTask.later")}
+                    onPress={() => setLater(true)}
+                  />
+                )
               }
               secondary={
-                <Button
-                  variant="ghost"
-                  size="ask"
-                  label={t("teamPlan.firstTask.later")}
-                  onPress={() => setLater(true)}
-                />
+                people.length > 0 && can(org, "invite_people") ? (
+                  <Button
+                    variant="ghost"
+                    size="card"
+                    wide
+                    label={t("teamPlan.firstTask.later")}
+                    onPress={() => setLater(true)}
+                  />
+                ) : undefined
               }
             />
           </AskFoot>

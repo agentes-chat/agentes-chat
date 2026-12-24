@@ -27,19 +27,17 @@ export function AccentRow({ editable }: { editable: boolean }) {
   const [opens, setOpens] = useState(0);
   const [picking, setPicking] = useState(false);
 
-  const commit = (accent: string | null) => {
-    if (accent === (saved ?? DEFAULT_ACCENT)) return;
+  const commit = (accent: string | null) =>
     save.mutate(accent === DEFAULT_ACCENT ? null : accent, {
       onSuccess: (r) => {
         successHaptic();
-        if (!r.accent) toast({ title: t("orgAccent.reset") });
+        toast({ title: t(r.accent ? "orgAccent.saved" : "orgAccent.reset") });
       },
       onError: () => {
         errorHaptic();
         toast({ title: t("mobile.app.failed"), icon: "x" });
       },
     });
-  };
   const pick = () => {
     setOpens((n) => n + 1);
     setPicking(true);
@@ -70,7 +68,9 @@ export function AccentRow({ editable }: { editable: boolean }) {
         open={picking}
         value={saved ?? DEFAULT_ACCENT}
         title={t("orgAccent.label")}
-        onChange={commit}
+        done={t("orgAccent.save")}
+        onChange={() => {}}
+        onDone={commit}
         onClose={() => setPicking(false)}
       />
     </>

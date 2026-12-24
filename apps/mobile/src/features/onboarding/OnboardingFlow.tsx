@@ -33,7 +33,7 @@ import * as ImagePicker from "expo-image-picker";
 import { Stack, useFocusEffect, useIsFocused, useLocalSearchParams } from "expo-router";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BackHandler, Platform, StyleSheet, View } from "react-native";
+import { BackHandler, Platform, Pressable, StyleSheet, View } from "react-native";
 import { LayoutAnimationConfig } from "react-native-reanimated";
 import { signOut } from "@/features/account";
 import { markArrival } from "@/features/arrival/marker";
@@ -229,7 +229,7 @@ function FirstRunStep({ pushed, root }: { pushed: PushedStep | undefined; root: 
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pickingZone, setPickingZone] = useState(false);
-  const [logoNote, setLogoNote] = useState<string | null>(null);
+  const [logoFailed, setLogoFailed] = useState(false);
   // The area whose agent is being made (its face works on the sky meanwhile).
   const [making, setMaking] = useState<FirstArea | null>(null);
   // What the steps share (`draft.ts`): a step pushed again finds the answers where the person left them.
@@ -430,7 +430,7 @@ function FirstRunStep({ pushed, root }: { pushed: PushedStep | undefined; root: 
       return true;
     } catch {
       updateOnboarding({ logo: null });
-      setLogoNote(t("mobile.onb.logoFailed"));
+      setLogoFailed(true);
       return false;
     }
   };
@@ -661,9 +661,8 @@ function FirstRunStep({ pushed, root }: { pushed: PushedStep | undefined; root: 
       base64: true,
     });
     const a = res.canceled ? null : res.assets[0];
-    if (!a?.base64) return;
-    if (a.base64.length > PHOTO_MAX_BASE64) return setLogoNote(t("mobile.settings.logo.tooBig"));
-    setLogoNote(null);
+    if (!a?.base64 || a.base64.length > PHOTO_MAX_BASE64) return;
+    setLogoFailed(false);
     updateOnboarding({
       logo: {
         uri: a.uri,
@@ -736,7 +735,7 @@ function FirstRunStep({ pushed, root }: { pushed: PushedStep | undefined; root: 
           onLogo={() => void pickLogo()}
           zone={zone ? zoneLabel(zone, i18n.language) : null}
           onZone={() => setPickingZone(true)}
-          hint={logoNote}
+          hint={logoFailed ? t("mobile.onb.logoFailed") : null}
           pending={pending}
           footer={footer}
         >
@@ -1026,13 +1025,10 @@ const PLAN_PLACES = 4;
 function ConfirmationNote({ email }: { email: string }) {
   const { t } = useTranslation();
   const { colors: c } = useTheme();
-  const [sent, setSent] = useState<"no" | "sending" | "sent">("no");
-  const [refused, setRefused] = useState<string | null>(null);
+  const [sent, setSent] = useState<"no" | "sending" | "sent" | "failed">("no");
   const resend = async () => {
     setSent("sending");
-    const why = await sendConfirmationLink(t, email);
-    setRefused(why);
-    setSent(why ? "no" : "sent");
+    setSent((await sendConfirmationLink(email)) ? "sent" : "failed");
   };
   return (
     <View style={styles.note} accessibilityLiveRegion="polite">
@@ -1042,19 +1038,22 @@ function ConfirmationNote({ email }: { email: string }) {
           {sent === "sent" ? t("auth.newLinkSent", { email }) : t("onboarding.confirmation.sent", { email })}
         </Text>
         {sent === "sent" ? null : (
-          <View style={styles.linkButton}>
-            <Button
-              variant="text"
-              size="sm"
-              label={t("auth.sendNewLink")}
-              loading={sent === "sending"}
-              onPress={() => void resend()}
-            />
-          </View>
+          <Pressable
+            onPress={() => void resend()}
+            disabled={sent === "sending"}
+            accessibilityRole="button"
+            // A 20-point line: 12 of slop around it reaches the 44-point target.
+            hitSlop={12}
+            style={({ pressed }) => [styles.linkButton, pressed ? styles.pressed : null]}
+          >
+            <Text variant="small" style={styles.bold}>
+              {t("auth.sendNewLink")}
+            </Text>
+          </Pressable>
         )}
-        {refused ? (
+        {sent === "failed" ? (
           <Text variant="small" tone="danger">
-            {refused}
+            {t("mobile.app.failed")}
           </Text>
         ) : null}
       </View>
@@ -1064,6 +1063,8 @@ function ConfirmationNote({ email }: { email: string }) {
 
 const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
+  bold: { fontWeight: "600" },
   note: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingTop: 8 },
   linkButton: { alignSelf: "flex-start", marginTop: 4 },
+  pressed: { opacity: 0.6 },
 });

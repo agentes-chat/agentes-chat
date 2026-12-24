@@ -1,17 +1,15 @@
 import { instanceQuery, useApi } from "@agenteschat/client";
 import { LICENSE_URL, PUBLIC_SOURCE_URL } from "@agenteschat/client/lib/about";
-import { errorText } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
 import { serverReleaseQuery, serverUpdate } from "@agenteschat/client/lib/server-release";
 import { shownAddress } from "@agenteschat/client/lib/sites";
 import { DOCS_SITE } from "@agenteschat/i18n/docs";
 import { useQuery } from "@tanstack/react-query";
 import { Trans, useTranslation } from "react-i18next";
-import { StyleSheet } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useOrgMaybe } from "@/providers/org";
 import { GroupedFooter, GroupedList, GroupedRow, Text } from "@/ui";
 import { openPage } from "../ai/parts";
-import { Gap } from "../settings/parts";
 import { Page } from "./parts";
 
 const link = (href: string) => (
@@ -34,14 +32,11 @@ export function AboutPage() {
   const update = admin ? serverUpdate(instance.data?.version, release.data) : null;
   return (
     <Page title={t("settings.section.about")}>
-      <Gap />
+      <View style={styles.gap} />
       <GroupedList>
         <GroupedRow
           label={t("settings.about.version")}
-          value={instance.data?.version ?? (instance.isError ? t("mobile.common.retry") : "…")}
-          {...(instance.isError && !instance.data
-            ? { sub: errorText(t, instance.error), onPress: () => void instance.refetch() }
-            : {})}
+          value={instance.data?.version ?? "…"}
           {...(update
             ? {
                 sub: t("settings.about.newer", { version: update.version }),
@@ -69,5 +64,6 @@ export function AboutPage() {
 }
 
 const styles = StyleSheet.create({
+  gap: { height: 14 },
   link: { textDecorationLine: "underline" },
 });

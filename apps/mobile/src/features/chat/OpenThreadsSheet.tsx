@@ -58,6 +58,7 @@ export function OpenThreadsSheet({ channelId }: { channelId: string }) {
                   )
                 }
                 label={line.label}
+                labelLines={2}
                 sub={line.sub}
                 subLines={0}
                 subTone={line.attention ? "amber" : "faint"}

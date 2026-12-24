@@ -66,7 +66,7 @@ export function LiveBar({
           },
         ]
       : []),
-    ...menu.filter((m) => !m.destructive),
+    ...menu,
     ...(room && edit
       ? [
           {
@@ -100,7 +100,6 @@ export function LiveBar({
           { icon: "drive" as const, sf: "folder" as const, label: t("mobile.files.drive"), onPress: actions.drive },
         ]
       : []),
-    ...menu.filter((m) => m.destructive),
   ];
   const bar: HeaderAction[] = [
     ...(detail

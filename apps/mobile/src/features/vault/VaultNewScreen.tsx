@@ -32,14 +32,13 @@ import {
   vaultHref,
   websiteOrigin,
 } from "./logic";
-import { AccessRows, InputField, ScopeRows } from "./parts";
-import { openDraftAccess } from "./VaultAccessScreen";
+import { AgentRows, InputField, ScopeRows } from "./parts";
 import { contactKeyboard, MatchRows } from "./VaultItemScreen";
 
 /**
  * A new Vault item (ADR 0144), the web's dialog as a pushed screen: what it is (a login, a key or contact details),
- * its fields, personal or the team's (the team's only for who manages the workspace's keys), and who has access to it.
- * Saved, it opens its own page.
+ * its fields, personal or the team's (the team's only for who manages the workspace's keys), and the agents that may
+ * use it. Saved, it opens its own page, where who sees it can be narrowed.
  */
 export function VaultNewScreen({ scope: asked }: { scope: VaultScope }) {
   const { t, i18n } = useTranslation();
@@ -243,7 +242,7 @@ export function VaultNewScreen({ scope: asked }: { scope: VaultScope }) {
       ) : null}
 
       <ScopeRows scope={scope} onChange={pickScope} canTeam={canTeam} />
-      <AccessRows scope={scope} access={access} onPress={() => openDraftAccess({ scope, access, apply: setTouched })} />
+      <AgentRows scope={scope} access={access} onChange={setTouched} />
     </SettingsPage>
   );
 }

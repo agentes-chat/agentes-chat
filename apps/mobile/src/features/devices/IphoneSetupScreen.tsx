@@ -22,7 +22,6 @@ import {
   GroupedRow,
   Icon,
   InkOrbit,
-  SkeletonList,
   Text,
   useTheme,
   useToast,
@@ -30,7 +29,6 @@ import {
 import { router } from "@/ui/navigation";
 import { Note, Step, StepsCard, StepText } from "../ai/parts";
 import { Gap, SettingsPage } from "../settings/parts";
-import { LoadFailed } from "../shared/FirstUse";
 import { useMeId, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { goBack } from "../shared/parts";
@@ -125,11 +123,6 @@ export function IphoneSetupScreen({ machineId }: { machineId?: string }) {
             />
           </GroupedList>
         </>
-      ) : null}
-      {!host && list.isError ? (
-        <LoadFailed error={list.error} onRetry={() => void list.refetch()} />
-      ) : !host && list.isPending ? (
-        <SkeletonList rows={4} />
       ) : null}
       {!host && list.isSuccess ? (
         <View style={styles.block}>

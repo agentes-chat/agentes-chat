@@ -16,7 +16,7 @@ import { Redirect } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { fieldText, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
+import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { Note } from "../ai/parts";
 import { Gap, SettingsPage, useUnsavedGuard } from "../settings/parts";
@@ -25,8 +25,7 @@ import { MONO, successHaptic } from "../shared/parts";
 import { TextArea } from "../shared/TextArea";
 import { closeEnvDraft, type EnvDraft, envDraftNow, openEnvDraft } from "./env-draft";
 import { defaultAccess, vaultHref } from "./logic";
-import { AccessRows, ScopeRows } from "./parts";
-import { openDraftAccess } from "./VaultAccessScreen";
+import { AgentRows, ScopeRows } from "./parts";
 
 const DOTS = "••••••••••";
 
@@ -195,7 +194,6 @@ function EnvReview({ draft }: { draft: EnvDraft }) {
           />
         ))}
       </GroupedList>
-      <GroupedFooter>{t("mobile.vault.env.tapToSee")}</GroupedFooter>
       {draft.file.duplicates.length > 0 ? (
         <GroupedFooter>{t("vault.env.duplicates", { names: draft.file.duplicates.join(", ") })}</GroupedFooter>
       ) : null}
@@ -223,12 +221,12 @@ function EnvReview({ draft }: { draft: EnvDraft }) {
       ) : (
         <GroupedFooter>{t("vault.import.asPersonal")}</GroupedFooter>
       )}
-      <AccessRows scope={scope} access={access} onPress={() => openDraftAccess({ scope, access, apply: setTouched })} />
+      <AgentRows scope={scope} access={access} onChange={setTouched} disabled={save.isPending} />
     </SettingsPage>
   );
 }
 
 const styles = StyleSheet.create({
   note: { paddingHorizontal: 4, paddingTop: 10 },
-  mono: { ...fieldText("footnote"), fontFamily: MONO },
+  mono: { fontFamily: MONO, fontSize: 14 },
 });

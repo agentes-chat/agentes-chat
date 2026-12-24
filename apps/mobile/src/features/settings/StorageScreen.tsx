@@ -24,7 +24,6 @@ import { Platform, StyleSheet, TextInput, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   Button,
-  confirmAction,
   fieldText,
   GroupedField,
   GroupedFooter,
@@ -45,7 +44,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useEdition } from "../shared/hooks";
 import { successHaptic } from "../shared/parts";
 import { platformText, type S3Form, s3FormOf, s3Missing, storageKey, toS3Input } from "./logic";
-import { Gap, Meter, NEXT_FIELD, ReadOnlyNote, SettingsPage, useUnsavedGuard } from "./parts";
+import { confirmAction, Gap, Meter, NEXT_FIELD, ReadOnlyNote, SettingsPage, useUnsavedGuard } from "./parts";
 
 type Choice = "agentes" | "s3";
 
@@ -86,7 +85,7 @@ export function StorageScreen() {
       {admin ? <StorageUse /> : null}
       {admin && (storage.isLoading || (storage.data && !edition)) ? <SkeletonList rows={2} /> : null}
       {admin && storage.isError && !storage.data ? (
-        <LoadFailed error={storage.error} onRetry={() => void storage.refetch()} size="page" />
+        <LoadFailed onRetry={() => void storage.refetch()} size="page" />
       ) : null}
       {config && edition ? (
         <>
@@ -291,6 +290,7 @@ function InUse({ config, place }: { config: StorageConfig; place: string }) {
       title: t("storage.backTitle", { place }),
       text: t("storage.backText", { place }),
       action: t("storage.back", { place }),
+      cancel: t("common.cancel"),
       destructive: false,
       onConfirm: () =>
         save.mutate(
@@ -317,7 +317,13 @@ function InUse({ config, place }: { config: StorageConfig; place: string }) {
       <CopyFiles config={config} place={place} />
       <Gap />
       <GroupedList>
-        <GroupedRow icon="undo" label={t("storage.back", { place })} disabled={save.isPending} onPress={back} />
+        <GroupedRow
+          icon="undo"
+          label={t("storage.back", { place })}
+          labelLines={2}
+          disabled={save.isPending}
+          onPress={back}
+        />
       </GroupedList>
     </>
   );

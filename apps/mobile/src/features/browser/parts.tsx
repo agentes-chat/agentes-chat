@@ -29,7 +29,7 @@ import { type LayoutChangeEvent, type StyleProp, StyleSheet, TextInput, View, ty
 import { GestureDetector, GestureStateManager, type TouchData, useManualGesture } from "react-native-gesture-handler";
 import { useDerivedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import { fieldText, Icon, KeyCap, Locked, PictureEdge, PressScale, Text } from "@/ui";
+import { fieldText, Icon, Locked, PictureEdge, PressScale, Text } from "@/ui";
 import { withAlpha } from "@/ui/palette";
 import { openPage } from "../ai/parts";
 import { AgentPointer } from "../computer/AgentPointer";
@@ -210,20 +210,58 @@ export function TypeBar({
   };
   const asks = secret ? t("mobile.browser.live.typeMarkedSecret") : t("mobile.browser.live.typeMarked");
   const tool = (on: boolean) => [styles.tool, { backgroundColor: on ? c.sunken : "transparent" }];
+  // The keycaps press as the agent's screen's do (`PressScale`, its haptic included).
+  const cap = [styles.keyCap, { backgroundColor: c.sunken }];
   return (
     <View style={styles.typeWrap}>
       {keys ? (
         <View style={styles.keys} accessibilityLabel={t("mobile.browser.live.keys")}>
           {LIVE_KEYS.map((k) => (
-            <KeyCap key={k} label={t(`mobile.browser.live.key.${k}`)} words={KEYCAP[k]} onPress={() => onKey(k)} />
+            <PressScale
+              key={k}
+              to={0.92}
+              fill={false}
+              onPress={() => onKey(k)}
+              accessibilityRole="button"
+              accessibilityLabel={t(`mobile.browser.live.key.${k}`)}
+              hitSlop={KEY_SLOP}
+              style={cap}
+              contentStyle={styles.keyCapIn}
+            >
+              <Text variant="footnote" tone="ink2" style={styles.medium}>
+                {KEYCAP[k]}
+              </Text>
+            </PressScale>
           ))}
-          <KeyCap
-            label={t("mobile.browser.live.pasteHint")}
-            words={t("mobile.browser.live.paste")}
+          <PressScale
+            to={0.92}
+            fill={false}
             onPress={() => void paste()}
-          />
+            accessibilityRole="button"
+            accessibilityLabel={t("mobile.browser.live.pasteHint")}
+            hitSlop={KEY_SLOP}
+            style={cap}
+            contentStyle={styles.keyCapIn}
+          >
+            <Text variant="footnote" tone="ink2" style={styles.medium}>
+              {t("mobile.browser.live.paste")}
+            </Text>
+          </PressScale>
           {onCopy ? (
-            <KeyCap label={t("desktop.clipboard.copy")} words={t("desktop.clipboard.copy")} onPress={onCopy} />
+            <PressScale
+              to={0.92}
+              fill={false}
+              onPress={onCopy}
+              accessibilityRole="button"
+              accessibilityLabel={t("desktop.clipboard.copy")}
+              hitSlop={KEY_SLOP}
+              style={cap}
+              contentStyle={styles.keyCapIn}
+            >
+              <Text variant="footnote" tone="ink2" style={styles.medium}>
+                {t("desktop.clipboard.copy")}
+              </Text>
+            </PressScale>
           ) : null}
         </View>
       ) : null}
@@ -255,7 +293,7 @@ export function TypeBar({
           accessibilityRole="switch"
           accessibilityState={{ checked: secret }}
           accessibilityLabel={secret ? t("mobile.browser.live.secureOn") : t("mobile.browser.live.secureOff")}
-          hitSlop={FIELD_SLOP}
+          hitSlop={4}
           style={tool(secret)}
           contentStyle={styles.center}
         >
@@ -267,7 +305,7 @@ export function TypeBar({
           accessibilityRole="button"
           accessibilityState={{ expanded: keys }}
           accessibilityLabel={t("mobile.browser.live.keys")}
-          hitSlop={FIELD_SLOP}
+          hitSlop={4}
           style={tool(keys)}
           contentStyle={styles.center}
         >
@@ -279,7 +317,6 @@ export function TypeBar({
           disabled={!text}
           accessibilityRole="button"
           accessibilityLabel={t("mobile.browser.live.send")}
-          hitSlop={FIELD_SLOP}
           style={[styles.send, { backgroundColor: c.ink, opacity: text ? 1 : 0.35 }]}
           contentStyle={styles.center}
         >
@@ -371,7 +408,6 @@ export function AddressBar({
             disabled={!ready}
             accessibilityRole="button"
             accessibilityLabel={t("browser.inCard.go")}
-            hitSlop={FIELD_SLOP}
             style={[styles.send, { backgroundColor: c.ink, opacity: ready ? 1 : 0.35 }]}
             contentStyle={styles.center}
           >
@@ -606,9 +642,8 @@ export function useLiveConnection(agentId: string, enabled: boolean, maxFps?: nu
 /** The field's height and its round buttons: the send button sits concentric in its pill end. */
 const FIELD = 44;
 const FIELD_BUTTON = 34;
-/** 44 tall, and sideways up to its neighbour. */
-const FIELD_SLOP = { top: 5, bottom: 5, left: 1, right: 1 };
 /** A key cap's taps reach the 44 pt the finger needs, above and below (beside it are the other keys). */
+const KEY_SLOP = { top: 5, bottom: 5 };
 
 const styles = StyleSheet.create({
   frame: { flex: 1 },
@@ -634,6 +669,8 @@ const styles = StyleSheet.create({
   // What a sized button holds, in its middle.
   center: { alignItems: "center", justifyContent: "center" },
   keys: { flexDirection: "row", gap: 6, justifyContent: "flex-end" },
+  keyCap: { borderRadius: 10 },
+  keyCapIn: { minWidth: 44, alignItems: "center", paddingVertical: 8, paddingHorizontal: 8 },
   band: {
     borderWidth: StyleSheet.hairlineWidth,
     borderTopLeftRadius: BAND.radius,

@@ -8,9 +8,9 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import { formatShortDate } from "@agenteschat/client/lib/format";
 import { sendsEmail } from "@agenteschat/client/lib/join-requests";
 import { useTranslation } from "react-i18next";
-import { Share } from "react-native";
+import { Alert, Share } from "react-native";
 import { useOrg } from "@/providers/org";
-import { confirmAction, Text, useToast } from "@/ui";
+import { Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SheetTitle } from "../shared/PromptForm";
 import { type ActionItem, ActionList, copyText, successHaptic } from "../shared/parts";
@@ -92,12 +92,10 @@ export function InvitationSheet({
     }
   };
   const confirmCancel = () =>
-    confirmAction({
-      title: t("mobile.invitePeople.cancelTitle", { email }),
-      text: t("mobile.invitePeople.cancelText"),
-      action: t("members.invitations.cancel"),
-      onConfirm: () => void cancelIt(),
-    });
+    Alert.alert(t("mobile.invitePeople.cancelTitle", { email }), t("mobile.invitePeople.cancelText"), [
+      { text: t("mobile.common.back"), style: "cancel" },
+      { text: t("members.invitations.cancel"), style: "destructive", onPress: () => void cancelIt() },
+    ]);
 
   if (expired)
     return (

@@ -52,6 +52,7 @@
   },
   "chart": {
     "table": "Tablo",
+    "item": "Öğe",
     "share": "Pay",
     "gone": "Bu grafik artık açık değil."
   },
@@ -310,7 +311,6 @@
     "waiting": "Alınıyor…",
     "nothing": "Paylaşılacak bir şey yok",
     "nothingHint": "Göndermek istediğinizi açın ve Paylaş'a dokunun.",
-    "noneTakes": "Buradaki hiçbir ajan sizden mesaj almıyor",
     "noAgents": "Henüz ajan yok",
     "noAgentsHint": "Bir tane oluşturun, almaya hazır şekilde burada görünür.",
     "createAgent": "Ajan oluştur"
@@ -813,13 +813,13 @@
     "sectorBackup": "{{name}} yedekte"
   },
   "agentEdit": {
-    "reports": "{{name}} adlı ajana rapor verenler: {{names}}.",
     "missing": "Bu ajan artık yok.",
     "saved": "Değişiklikler kaydedildi",
     "adminsOnly": "Rolünü ve talimatlarını yalnızca bu ajanı düzenleyebilenler değiştirebilir. Adını yalnızca yöneticiler.",
     "discardTitle": "Değişikliklerden vazgeçilsin mi?",
     "discardText": "Değiştirdikleriniz henüz kaydedilmedi.",
-    "discard": "At"
+    "discard": "At",
+    "keepEditing": "Düzenlemeye devam et"
   },
   "newAgent": {
     "planHint": "Ya da yapay zeka planınızı bağlayın: {{name}} anahtarı harcamadan onunla düşünür.",
@@ -1183,7 +1183,8 @@
     "workspacesFoot": "Her birinde oturumun açık kalır ve hepsinden bildirim alırsın.",
     "workspacesUnreachable": "Şu an yanıt yok",
     "addWorkspace": "Çalışma alanı ekle",
-    "addWorkspaceCreate": "agentes.chat'te yeni çalışma alanı",
+    "addWorkspaceCreate": "Yeni bir çalışma alanı oluştur",
+    "addWorkspaceCreateSub": "agentes.chat'te",
     "workspacesHoldHint": "Çalışma alanını değiştirmek için basılı tutun",
     "addWorkspaceTeamShort": "Bir sunucuya giriş yap",
     "addWorkspaceTeamSubShort": "Adres veya bilgisayardaki QR kod",
@@ -1202,6 +1203,7 @@
     },
     "account": {
       "title": "Hesap",
+      "save": "Tamam",
       "changePhoto": "Fotoğrafı değiştir",
       "fromLibrary": "Galeriden seç",
       "fromCamera": "Fotoğraf çek",
@@ -1466,7 +1468,6 @@
     "undoneByYou": "Sizin tarafınızdan geri alındı"
   },
   "wiki": {
-    "noPages": "Henüz sayfa yok.",
     "graph": "Bağlantılar",
     "links_one": "{{count}} bağlantı",
     "links_other": "{{count}} bağlantı",
@@ -1489,6 +1490,7 @@
     "discardTitle": "Kaydetmeden çıkılsın mı?",
     "discardText": "Burada yazdıklarınız kaybolacak.",
     "discard": "At",
+    "keepWriting": "Yazmaya devam et",
     "conflictText": "Kayıtlı sürüm artık v{{version}}. Farkı görün ve hangisinin kalacağını seçin.",
     "conflictDiff": "Fark: kayıtlı → sizinki",
     "createAndWrite": "Oluştur ve yaz",
@@ -1508,6 +1510,7 @@
   "calendar": {
     "proposalBy": "{{name}} adlı ajanın önerisi",
     "withNames": "Katılanlar: {{names}}",
+    "confirm": "Onayla",
     "tomorrow": "Yarın",
     "earlier": "Bugün daha önce",
     "line": "{{what}}, {{more}}",
@@ -1582,7 +1585,9 @@
     "allSteps_other": "{{count}} adımın hepsini gör",
     "stopAll_one": "Görevi durdur",
     "stopAll_other": "{{count}} görevin hepsini durdur",
-    "request": "İstek"
+    "request": "İstek",
+    "stopTitle": "“{{title}}” durdurulsun mu?",
+    "stopBody": "{{name}} hemen durur ve şimdiye kadar yapılanları sohbette anlatır."
   },
   "homeNow": {
     "working_one": "{{count}} çalışıyor",
@@ -1970,6 +1975,8 @@
       "showHow": "Nasıl yapılır göster",
       "name": "Ad",
       "stop": "Durdur: {{name}}",
+      "stopTitle": "{{device}} üzerinde {{name}} durdurulsun mu?",
+      "stopText": "Üzerinde çalışan şey şimdi durur. Daha sonra yeniden isteyebilirsin.",
       "stopped": "{{device}} artık {{name}} tarafından kullanılmıyor",
       "forget": "Bu telefonu unut",
       "forgetTitle": "{{name}} unutulsun mu?",
@@ -2121,7 +2128,9 @@
       "internet_shared": "Ajanlar artık web sitelerini {{device}} bilgisayarının internetiyle açıyor",
       "allowOnce": "Bir kez izin ver",
       "always": "{{name}} için her zaman izin ver",
-      "stop": "Durdur"
+      "no": "Hayır",
+      "stop": "Durdur",
+      "stopTitle": "{{device}} kullanımı durdurulsun mu?"
     },
     "wait": {
       "waiting": "Bekleniyor: {{device}}",
@@ -2228,7 +2237,6 @@
     "blocked": "Doğrulama yüklenmedi. Başka bir ağ deneyin."
   },
   "invitePeople": {
-    "noChannels": "Henüz kanal yok.",
     "optional": "İsteğe bağlı",
     "ok": "Tamam",
     "noteHelp": "E-postada adınızla birlikte görünür. En fazla {{max}} karakter.",
@@ -2318,7 +2326,6 @@
     "home": "Sohbetlere git"
   },
   "settings": {
-    "onWebsite": "Web sitesini açar",
     "edit": "Çalışma alanını düzenle",
     "group": {
       "org": "Çalışma alanı",
@@ -2396,6 +2403,7 @@
     "orderChanged": "Siz taşırken rol listesi değişti. Yeniden yükleyip tekrar deneyin.",
     "none": "Henüz rol yok. Bazı kişilere daha fazlasını vermek için bir rol oluşturun.",
     "tooMany": "Bu çalışma alanında zaten 100 rol var. Yenisini oluşturmak için birini silin.",
+    "loadFailed": "Roller yüklenemedi. {{cause}}",
     "nobody": "Kimse",
     "reach": {
       "permissions_one": "{{count}} izin",
@@ -2531,9 +2539,6 @@
     }
   },
   "vault": {
-    "env": {
-      "tapToSee": "Değerini görmek için bir anahtara dokunun."
-    },
     "newItem": "Yeni öğe",
     "search": "Vault'ta ara",
     "missing": "Kayıp",
@@ -2689,7 +2694,9 @@
       "everyone": "Çalışma alanındaki herkes",
       "everyoneText": "Buradaki herkes görür, ajanlar da o kişi için kullanır.",
       "everyoneIn": "Evet",
+      "everyoneOut": "Hayır",
       "levelIn": "Erişimi var",
+      "levelOut": "Erişim yok",
       "managersHelp": "Çalışma alanının anahtarlarını yönetenler ekip öğelerini her zaman görür.",
       "managersOnly": "Yalnızca anahtarları yönetenler",
       "inRole": "{{role}} rolündeki kişiler",
@@ -3066,8 +3073,6 @@
         "colsLeft_other": "Sola {{count}} sütun ekle",
         "colsRight_one": "Sağa bir sütun ekle",
         "colsRight_other": "Sağa {{count}} sütun ekle",
-        "rowsCols": "Satırlar ve sütunlar",
-        "sort": "Sırala",
         "sortUp": "A'dan Z'ye sırala",
         "sortDown": "Z'den A'ya sırala",
         "deleteRows_one": "Satırı sil",
@@ -3206,10 +3211,11 @@
     }
   },
   "aiHub": {
-    "ownerSignsIn": "{{name}} yeniden giriş yapmalı.",
     "order": "Kullanım sırası",
     "orderSub": "Sınıra gelince ajanlar sıradaki hesapla devam eder.",
+    "skipped": "atlandı",
     "orderGroup": "{{plan}} · {{computer}}",
+    "noOrder": "Bir bilgisayarda aynı yapay zekanın iki hesabı olduğunda sıraları burada görünür.",
     "keyFallback": "Tüm planlar sınırdayken API anahtarıyla devam et",
     "keyFallbackHint": "Son hesaptan sonra ajanlar, kullanım başına ücretlendirilen çalışma alanı API anahtarıyla devam eder. Görevler hiçbir zaman anahtara geçmez.",
     "keyFallbackLocked": "Bunu yalnızca bir yönetici değiştirir.",

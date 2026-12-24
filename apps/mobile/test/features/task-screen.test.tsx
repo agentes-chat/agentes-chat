@@ -103,8 +103,15 @@ test("a task being stopped isn't offered to be stopped again", async () => {
     },
   });
   await press("Stop task");
+  await press("Stop");
   expect(words()).toContain("Check the invoices");
   expect(controls()).not.toContain("Stop task");
+});
+
+test("stopping a task that asked other agents says they stop with it", async () => {
+  await open({ helpers: 2 });
+  await press("Stop task");
+  expect(words()).toContain("they are all told");
 });
 
 test("stopping every task of an agent stops the agents they asked too", async () => {
@@ -123,6 +130,7 @@ test("stopping every task of an agent stops the agents they asked too", async ()
     },
   });
   await press("Stop all 2 tasks");
+  await press(/^Stop \d/);
   expect(sent).toEqual([
     ["r1", undefined, true],
     ["r2", undefined, true],

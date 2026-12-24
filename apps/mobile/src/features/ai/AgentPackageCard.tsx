@@ -14,20 +14,7 @@ import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { AgentAvatar } from "@/agent/AgentAvatar";
 import { useOrg } from "@/providers/org";
-import {
-  Button,
-  GROUPED_ROW,
-  GroupedList,
-  GroupedRow,
-  IconButton,
-  InfoHint,
-  Locked,
-  PressScale,
-  SkeletonList,
-  Sky,
-  Text,
-  useTheme,
-} from "@/ui";
+import { Button, IconButton, Locked, PressScale, SkeletonList, Sky, Text, useTheme } from "@/ui";
 import { variantStyle } from "@/ui/Text";
 import { AskButtons, AskDone, AskWaiting } from "../chat/asks";
 import { ConnectorIcon } from "../connectors/ConnectorIcon";
@@ -228,6 +215,7 @@ function PackageGuide() {
 
 function PackageApps({ card, message }: { card: PackageCard; message: Message }) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const orgId = useOrgId();
   const userId = useMeId();
   const { installed, rows, ready, pending, error, retry } = usePackageMcps(t, orgId, userId ?? "", card);
@@ -257,33 +245,41 @@ function PackageApps({ card, message }: { card: PackageCard; message: Message })
         </View>
       </View>
       {error ? (
-        <LoadFailed error={error} onRetry={() => void retry()} />
+        <LoadFailed onRetry={() => void retry()} />
       ) : pending ? (
         <SkeletonList rows={Math.min(rows.length, 3)} />
       ) : (
         <>
-          <GroupedList>
-            {(all ? rows : rows.slice(0, 3)).map((row) => (
-              <GroupedRow
-                key={row.url}
-                leading={
-                  <ConnectorIcon
-                    def={row.def ?? MCP_ICON}
-                    label={row.label}
-                    size={GROUPED_ROW.lead}
-                    check={row.ready}
+          {(all ? rows : rows.slice(0, 3)).map((row) => (
+            <View key={row.url} style={[styles.app, { backgroundColor: colors.grouped }]}>
+              <View style={styles.appTop}>
+                <ConnectorIcon def={row.def ?? MCP_ICON} label={row.label} size={36} check={row.ready} />
+                <View style={styles.label}>
+                  <View style={styles.appName}>
+                    <Text variant="cardTitle">{row.label}</Text>
+                    <Text variant="footnote" tone="muted">
+                      {row.handles}
+                    </Text>
+                  </View>
+                  <Text variant="footnote">{row.request.why}</Text>
+                </View>
+              </View>
+              {installed &&
+                (row.action ? (
+                  <Button
+                    variant={row.ready ? "text" : "secondary"}
+                    wide
+                    size="card"
+                    label={row.action}
+                    onPress={() => select(row)}
                   />
-                }
-                label={row.label}
-                sub={row.request.why}
-                subLines={0}
-                belowText={[row.handles, installed && !row.action ? t("agentPackage.unavailable") : ""]
-                  .filter(Boolean)
-                  .join(" · ")}
-                {...(installed && row.action ? { action: { label: row.action, onPress: () => select(row) } } : {})}
-              />
-            ))}
-          </GroupedList>
+                ) : (
+                  <Text variant="footnote" tone="muted">
+                    {t("agentPackage.unavailable")}
+                  </Text>
+                ))}
+            </View>
+          ))}
           {rows.length > 3 && (
             <Button
               variant="text"
@@ -304,6 +300,7 @@ function PackageApps({ card, message }: { card: PackageCard; message: Message })
  */
 function PackagePlugins({ card, message }: { card: PackageCard; message: Message }) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const { orgId, org } = useOrg();
   const userId = useMeId();
   const sheet = useSheet();
@@ -330,31 +327,45 @@ function PackagePlugins({ card, message }: { card: PackageCard; message: Message
         ) : null}
       </View>
       {error ? (
-        <LoadFailed error={error} onRetry={() => void retry()} />
+        <LoadFailed onRetry={() => void retry()} />
       ) : pending ? (
         <SkeletonList rows={Math.min(card.plugins?.length ?? 1, 3)} />
       ) : (
         <>
-          <GroupedList>
-            {rows.map((row) => (
-              <GroupedRow
-                key={row.key}
-                leading={
-                  <ConnectorIcon
-                    def={row.recipe ? pluginMarkOf(row.recipe) : MCP_ICON}
-                    label={row.label}
-                    size={GROUPED_ROW.lead}
-                    check={row.ready}
-                  />
-                }
-                label={row.label}
-                sub={row.request.why}
-                subLines={0}
-                belowText={[row.handle, row.action ? "" : row.note].filter(Boolean).join(" · ")}
-                {...(row.action ? { action: { label: row.action, onPress: () => select(row) } } : {})}
-              />
-            ))}
-          </GroupedList>
+          {rows.map((row) => (
+            <View key={row.key} style={[styles.app, { backgroundColor: colors.grouped }]}>
+              <View style={styles.appTop}>
+                <ConnectorIcon
+                  def={row.recipe ? pluginMarkOf(row.recipe) : MCP_ICON}
+                  label={row.label}
+                  size={36}
+                  check={row.ready}
+                />
+                <View style={styles.label}>
+                  <View style={styles.appName}>
+                    <Text variant="cardTitle">{row.label}</Text>
+                    <Text variant="footnote" tone="muted">
+                      {row.handle}
+                    </Text>
+                  </View>
+                  <Text variant="footnote">{row.request.why}</Text>
+                </View>
+              </View>
+              {row.action ? (
+                <Button
+                  variant={row.ready ? "text" : "secondary"}
+                  wide
+                  size="card"
+                  label={row.action}
+                  onPress={() => select(row)}
+                />
+              ) : row.note ? (
+                <Text variant="footnote" tone="muted">
+                  {row.note}
+                </Text>
+              ) : null}
+            </View>
+          ))}
           {runsCode ? (
             <Text variant="footnote" tone="muted">
               {t("agentPackage.pluginsRunCode")}
@@ -372,7 +383,7 @@ export function AgentPackageCard({ message, card }: { message: Message; card: Pa
   const sheet = useSheet();
   const mine = card.forUserId === useMeId();
   const decide = useDecidePackage(useOrgId(), messageId, card.digest);
-  const { notes, end, detail } = packageWords(t, card);
+  const { notes, end } = packageWords(t, card);
   const [choice] = usePackageChoice(messageId);
   const taken = useTakenHandles();
   // The package as its sender left it in the review: its agents renamed, and the requests of those that come.
@@ -395,18 +406,7 @@ export function AgentPackageCard({ message, card }: { message: Message; card: Pa
         {mine && card.state === "installed" && !!card.plugins?.length && (
           <PackagePlugins card={card} message={message} />
         )}
-        {mine && card.state === "invalid" && (
-          <>
-            {detail ? (
-              <InfoHint name={t("common.about", { label: t("agentPackage.invalid") })} text={detail} variant="footnote">
-                <Text variant="footnote" tone="muted">
-                  {t("agentPackage.invalid")}
-                </Text>
-              </InfoHint>
-            ) : null}
-            <PackageGuide />
-          </>
-        )}
+        {mine && card.state === "invalid" && <PackageGuide />}
       </View>
     );
   return (
@@ -428,26 +428,37 @@ export function AgentPackageCard({ message, card }: { message: Message; card: Pa
           {decide.isError ? <Text tone="danger">{errorText(t, decide.error, i18n.language)}</Text> : null}
           {mine ? (
             <Locked when={decide.isPending} style={styles.fields}>
+              <Button
+                wide
+                wrap
+                variant="primary"
+                label={t("agentPackage.install")}
+                loading={decide.isPending && decide.variables?.decision === "install"}
+                onPress={() => decide.mutate({ decision: "install", choices: packageChoices(card, choice, taken) })}
+              />
               <AskButtons
                 primary={
                   <Button
-                    size="ask"
-                    variant="primary"
-                    label={t("agentPackage.install")}
-                    loading={decide.isPending && decide.variables?.decision === "install"}
-                    onPress={() => decide.mutate({ decision: "install", choices: packageChoices(card, choice, taken) })}
-                  />
-                }
-                secondary={
-                  <Button
-                    size="ask"
+                    wide
+                    wrap
+                    size="card"
                     variant="secondary"
                     label={t("agentPackage.review")}
                     onPress={() => sheet.push(<PackageReviewSheet messageId={messageId} card={card} />)}
                   />
                 }
-                title={card.name}
-                more={[{ label: t("agentPackage.decline"), onPress: () => decide.mutate({ decision: "decline" }) }]}
+                secondary={
+                  <Button
+                    wide
+                    wrap
+                    muted
+                    size="card"
+                    variant="ghost"
+                    label={t("agentPackage.decline")}
+                    loading={decide.isPending && decide.variables?.decision === "decline"}
+                    onPress={() => decide.mutate({ decision: "decline" })}
+                  />
+                }
               />
             </Locked>
           ) : null}
@@ -460,6 +471,9 @@ export function AgentPackageCard({ message, card }: { message: Message; card: Pa
 const styles = StyleSheet.create({
   fields: { gap: 12 },
   appHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" },
+  appName: { flexDirection: "row", alignItems: "baseline", columnGap: 8, flexWrap: "wrap" },
+  appTop: { flexDirection: "row", gap: 12, alignItems: "center" },
+  app: { padding: 12, gap: 8, borderRadius: 16 },
   hand: {
     flexDirection: "row",
     justifyContent: "center",

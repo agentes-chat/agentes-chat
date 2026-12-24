@@ -47,7 +47,6 @@ import { EMPTY_INVITE, useDraftStart, useInviteDraft } from "./draft";
 import { useStartFields } from "./InviteFields";
 import { draftFrom, focusedFirst, requestChips } from "./logic";
 import { MembersFullNote } from "./MembersFullNote";
-import { NoInvites } from "./NoInvites";
 
 const REASON_LIMIT = { max: JOIN_REASON_MAX };
 /**
@@ -73,13 +72,12 @@ export function JoinRequestsScreen({ focus }: { focus?: string | undefined }) {
     void Share.share({ message: t("mobile.onb.shareMessage", { org: orgName, url }) }).catch(() => undefined);
 
   let body: ReactNode;
-  if (!allowed) body = <NoInvites />;
+  if (!allowed) body = <EmptyState size="inline" title={t("common.notAllowed")} />;
   // The cargos too before any card: each card starts on its link's choices from its first frame.
   else if (!list.data || !roles.data)
     body =
       list.isError || roles.isError ? (
         <LoadFailed
-          error={list.error ?? roles.error}
           onRetry={() => {
             if (list.isError) void list.refetch();
             if (roles.isError) void roles.refetch();
@@ -293,7 +291,6 @@ function RequestCard({
             <View style={styles.grow}>
               <Button
                 variant="primary"
-                danger
                 size="card"
                 wide
                 label={t("members.requests.deny")}

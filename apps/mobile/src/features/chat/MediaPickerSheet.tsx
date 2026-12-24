@@ -34,22 +34,10 @@ import Animated from "react-native-reanimated";
 import { StickerCanvas, StickerStageContext, useStickerLive } from "@/agent/StickerCanvas";
 import { createStickerStage } from "@/agent/sticker-stage";
 import { lastCookie } from "@/lib/auth";
-import {
-  Button,
-  EmptyState,
-  Filters,
-  PressScale,
-  SearchField,
-  Segmented,
-  SHEET_X,
-  SkeletonList,
-  Text,
-  usePulse,
-} from "@/ui";
+import { Button, EmptyState, Filters, PressScale, SearchField, Segmented, SHEET_X, Text, usePulse } from "@/ui";
 import { os } from "@/ui/Text";
 import { useReducedMotion } from "@/ui/theme";
 import { AgentFace } from "../shared/Face";
-import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useOrgId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { gifImageSource } from "./ChatMedia";
@@ -254,11 +242,7 @@ function GifTab({ onSend }: { onSend: (media: MessageMedia) => void }) {
               ))}
           </View>
         )}
-        {search.isFetchingNextPage ? (
-          <ActivityIndicator color={c.muted} style={styles.more} />
-        ) : search.isFetchNextPageError ? (
-          <LoadFailed error={search.error} onRetry={() => void search.fetchNextPage()} />
-        ) : null}
+        {search.isFetchingNextPage ? <ActivityIndicator color={c.muted} style={styles.more} /> : null}
       </ScrollView>
       <Text variant="caption" tone="faint" style={[styles.centered, styles.bold]}>
         {t("media.gifs.attribution")}
@@ -401,11 +385,7 @@ function StickerTab({
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
-          {roster.isError && !roster.data ? (
-            <LoadFailed error={roster.error} onRetry={() => void roster.refetch()} />
-          ) : roster.isLoading ? (
-            <SkeletonList rows={3} />
-          ) : sections.length === 0 ? (
+          {sections.length === 0 ? (
             <EmptyState
               size="inline"
               title={t(dir.agents.length === 0 ? "media.stickers.noAgents" : "media.stickers.empty")}

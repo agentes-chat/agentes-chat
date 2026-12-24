@@ -10,7 +10,7 @@ import { missionComputerText } from "../missions/logic";
 import { Gap, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
-import { useEdition, useErrorToast, useNamesComputers, useOrgId } from "../shared/hooks";
+import { useEdition, useNamesComputers, useOrgId } from "../shared/hooks";
 import { goBack, successHaptic } from "../shared/parts";
 import { TextArea } from "../shared/TextArea";
 import type { NewMissionStart } from "./new-mission";
@@ -31,7 +31,6 @@ export function NewMissionScreen({
   const { t } = useTranslation();
   const orgId = useOrgId();
   const toast = useToast();
-  const failed = useErrorToast();
   const eligible = useEligibleAgents(orgId);
   // On the Cloud missions wait for the workspace's own computer: nobody connects one.
   const waitCloud = useCloudMissionWait();
@@ -60,7 +59,7 @@ export function NewMissionScreen({
           if (mission.threadId === (currentThreadId ?? null)) goBack();
           else router.replace(chatHref(mission.channelId, mission.threadId));
         },
-        onError: failed,
+        onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
       },
     );
   };

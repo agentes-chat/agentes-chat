@@ -5,13 +5,12 @@ import { useTranslation } from "react-i18next";
 import { authClient } from "@/lib/auth";
 import { reportError } from "@/lib/error-reports";
 import { useSession } from "@/providers/session";
-import { Button, Locked } from "@/ui";
-import { AuthScaffold } from "@/ui/auth/AuthScaffold";
+import { Button, Locked, Text } from "@/ui";
+import { AuthScaffold, CENTER } from "@/ui/auth/AuthScaffold";
 import { PasswordField } from "@/ui/auth/PasswordField";
 import { haptics } from "@/ui/haptics";
 import { landOn } from "@/ui/navigation";
 import { refusalOf, refusalText } from "./human-check";
-import { ErrorLine } from "./invite-parts";
 import { Quiet } from "./sign-in-parts";
 
 /** Better Auth's refusals that mean the link itself no longer works: it expired or was used, or its account is gone. */
@@ -95,7 +94,11 @@ export function ResetPasswordScreen({ token }: { token: string | null }) {
           label={t("invite.createPassword")}
         />
       </Locked>
-      <ErrorLine error={error} />
+      {error ? (
+        <Text tone="danger" variant="small" accessibilityLiveRegion="polite" style={CENTER}>
+          {error}
+        </Text>
+      ) : null}
       <Button
         variant="primary"
         wide

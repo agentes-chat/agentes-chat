@@ -2,10 +2,12 @@ import { type OrgDeletion, type OrgSummary, useClosingMe, usePlanMove, useRestor
 import { deletedByText, deletingText, restorable } from "@agenteschat/client/lib/deletion";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { Button, useToast } from "@/ui";
+import { Button, LineIcon, Text, useToast } from "@/ui";
 import { PlanMoveButtons } from "../settings/PlanMove";
-import { HomeNotice } from "./HomeNotice";
+import { useColors } from "../shared/hooks";
+import { useSurface } from "../shared/parts";
 
 /**
  * On top of Conversas while the workspace is being deleted (ADR 0088 §7), in the outage notices' style: when it goes
@@ -20,6 +22,8 @@ export function DeletingNotice() {
 
 function Deleting({ org, deletion }: { org: OrgSummary; deletion: OrgDeletion }) {
   const { t, i18n } = useTranslation();
+  const c = useColors();
+  const surface = useSurface();
   const toast = useToast();
   const restore = useRestoreWorkspace(org.id);
   const plan = usePlanMove(org.id);
@@ -37,24 +41,52 @@ function Deleting({ org, deletion }: { org: OrgSummary; deletion: OrgDeletion })
     .filter(Boolean)
     .join(" ");
   return (
-    <HomeNotice icon="trash" waiting title={title} sub={sub}>
-      {moves ? <PlanMoveButtons plan={plan} size="sm" /> : null}
-      {owner ? (
-        <Button
-          variant="primary"
-          size="sm"
-          wide
-          label={t("deleting.restore")}
-          loading={restore.isPending}
-          disabled={restore.isPending}
-          onPress={() =>
-            restore.mutate(undefined, {
-              onSuccess: () => toast({ title: t("deleting.restored", { name: org.name }) }),
-              onError: (error) => toast({ title: errorText(t, error), icon: "x" }),
-            })
-          }
-        />
-      ) : null}
-    </HomeNotice>
+    <View style={styles.list}>
+      <View style={[styles.card, surface]}>
+        <View
+          style={styles.line}
+          accessible
+          accessibilityRole="summary"
+          accessibilityLabel={sub ? `${title}. ${sub}` : title}
+        >
+          <LineIcon name="trash" variant="callout" size={16} color={c.amber} />
+          <View style={styles.tx}>
+            <Text variant="callout" tone="ink" style={styles.bold}>
+              {title}
+            </Text>
+            {sub ? (
+              <Text variant="small" tone="muted">
+                {sub}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+        {moves ? <PlanMoveButtons plan={plan} size="sm" /> : null}
+        {owner ? (
+          <Button
+            variant="primary"
+            size="sm"
+            wide
+            label={t("deleting.restore")}
+            loading={restore.isPending}
+            disabled={restore.isPending}
+            onPress={() =>
+              restore.mutate(undefined, {
+                onSuccess: () => toast({ title: t("deleting.restored", { name: org.name }) }),
+                onError: (error) => toast({ title: errorText(t, error), icon: "x" }),
+              })
+            }
+          />
+        ) : null}
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  list: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8 },
+  card: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 12, gap: 10 },
+  line: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
+  tx: { flex: 1, minWidth: 0 },
+  bold: { fontWeight: "600" },
+});

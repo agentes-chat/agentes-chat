@@ -15,12 +15,13 @@ import {
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Button, confirmAction, EmptyState, Segmented, SHEET_X, SkeletonList, Text } from "@/ui";
+import { Button, EmptyState, Segmented, SHEET_X, SkeletonList, Text } from "@/ui";
 import { router } from "@/ui/navigation";
 import { openAgentAi } from "../ai/AgentAiScreen";
 import { AnswerAnywayButton, DontRunButton } from "../ai/UsagePauseCard";
 import { chatHref } from "../links/logic";
 import { useFailed } from "../routines/hooks";
+import { confirmAction } from "../settings/parts";
 import { AgentFace, OpensAgent } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useMeId, useNow, useOrgId } from "../shared/hooks";
@@ -274,6 +275,7 @@ function StopAll({ agentId, count }: { agentId: string; count: number }) {
         confirmAction({
           title: t("usageQueue.confirmAll", { count }),
           action: t("usageQueue.yesDontRun"),
+          cancel: t("usageQueue.keep"),
           onConfirm: () => stop.mutate(undefined, { onError: failed }),
         })
       }

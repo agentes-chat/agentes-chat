@@ -62,6 +62,7 @@ export const featureKeysPtBR = {
   },
   chart: {
     table: "Tabela",
+    item: "Item",
     share: "Parte",
     gone: "Esse gráfico não está mais aberto.",
   },
@@ -336,7 +337,6 @@ export const featureKeysPtBR = {
     waiting: "Recebendo…",
     nothing: "Nada para compartilhar",
     nothingHint: "Abra o que quer mandar e toque em Compartilhar.",
-    noneTakes: "Nenhum agente daqui recebe mensagens suas",
     noAgents: "Nenhum agente ainda",
     noAgentsHint: "Crie um e ele aparece aqui, pronto para receber.",
     createAgent: "Criar agente",
@@ -858,13 +858,13 @@ export const featureKeysPtBR = {
     sectorBackup: "{{name}} substitui",
   },
   agentEdit: {
-    reports: "Quem responde a {{name}}: {{names}}.",
     missing: "Este agente não existe mais.",
     saved: "Alterações salvas",
     adminsOnly: "Só quem pode editar este agente muda a função e as instruções. O nome, só admins.",
     discardTitle: "Descartar as alterações?",
     discardText: "O que você mudou ainda não foi salvo.",
     discard: "Descartar",
+    keepEditing: "Continuar editando",
   },
   newAgent: {
     planHint: "Ou conecte o seu plano de IA: o {{name}} passa a pensar por ele, sem gastar a chave.",
@@ -1253,7 +1253,8 @@ export const featureKeysPtBR = {
     workspacesFoot: "Você continua conectado em cada um e recebe os avisos de todos.",
     workspacesUnreachable: "Sem resposta agora",
     addWorkspace: "Adicionar workspace",
-    addWorkspaceCreate: "Novo workspace no agentes.chat",
+    addWorkspaceCreate: "Criar um workspace novo",
+    addWorkspaceCreateSub: "No agentes.chat",
     /** The sheet from holding the workspace's mark in the bar, and its shorter words (ADR 0154). */
     workspacesHoldHint: "Segure para trocar de workspace",
     addWorkspaceTeamShort: "Entrar em um servidor",
@@ -1276,6 +1277,7 @@ export const featureKeysPtBR = {
     },
     account: {
       title: "Conta",
+      save: "OK",
       changePhoto: "Alterar foto",
       fromLibrary: "Escolher da galeria",
       fromCamera: "Tirar foto",
@@ -1534,7 +1536,6 @@ export const featureKeysPtBR = {
     undoneByYou: "Desfeito por você",
   },
   wiki: {
-    noPages: "Nenhuma página ainda.",
     graph: "Conexões",
     links_one: "{{count}} conexão",
     links_other: "{{count}} conexões",
@@ -1557,6 +1558,7 @@ export const featureKeysPtBR = {
     discardTitle: "Sair sem salvar?",
     discardText: "O que você escreveu aqui se perde.",
     discard: "Descartar",
+    keepWriting: "Continuar escrevendo",
     conflictText: "A versão salva agora é a v{{version}}. Veja a diferença e escolha qual fica.",
     conflictDiff: "Diferença: salva → sua",
     createAndWrite: "Criar e escrever",
@@ -1581,6 +1583,7 @@ export const featureKeysPtBR = {
     proposalBy: "Proposta do {{name}}",
     proposalBy_female: "Proposta da {{name}}",
     withNames: "Com {{names}}",
+    confirm: "Confirmar",
     tomorrow: "Amanhã",
     earlier: "Mais cedo hoje",
     line: "{{what}}, {{more}}",
@@ -1678,6 +1681,10 @@ export const featureKeysPtBR = {
     stopAll_other: "Parar as {{count}} tarefas",
     /** The group over who asked for the task, on its screen. */
     request: "Pedido",
+    /** The system alert before stopping one task from its screen. */
+    stopTitle: "Parar “{{title}}”?",
+    stopBody: "O {{name}} para agora e conta o que já fez na conversa.",
+    stopBody_female: "A {{name}} para agora e conta o que já fez na conversa.",
   },
   // intentional: chats/activity/ui
   homeNow: {
@@ -2059,6 +2066,9 @@ export const featureKeysPtBR = {
       showHow: "Mostrar como",
       name: "Nome",
       stop: "Parar {{name}}",
+      /** The system alert before stopping who uses the phone now. */
+      stopTitle: "Parar {{name}} no {{device}}?",
+      stopText: "O que está rodando nele para agora. Dá para pedir de novo depois.",
       stopped: "{{device}} voltou de {{name}}",
       forget: "Esquecer este celular",
       forgetTitle: "Esquecer {{name}}?",
@@ -2216,7 +2226,10 @@ export const featureKeysPtBR = {
       internet_shared: "Agora os agentes abrem sites pela internet de {{device}}",
       allowOnce: "Permitir uma vez",
       always: "Sempre permitir {{name}}",
+      no: "Não",
       stop: "Parar",
+      /** The system alert before stopping an agent on this person's phone, from the inbox. */
+      stopTitle: "Parar o uso do {{device}}?",
     },
     wait: {
       waiting: "Esperando {{device}}",
@@ -2334,7 +2347,6 @@ export const featureKeysPtBR = {
   },
   /** Convidar pessoas and the sent invitations' sheet (ADR 0090); the other words are the shared `members.*`. */
   invitePeople: {
-    noChannels: "Nenhum canal ainda.",
     optional: "Opcional",
     ok: "OK",
     noteHelp: "Aparece no e-mail com o seu nome. Até {{max}} letras.",
@@ -2439,7 +2451,6 @@ export const featureKeysPtBR = {
     home: "Ir para as conversas",
   },
   settings: {
-    onWebsite: "Abre o site",
     edit: "Editar workspace",
     group: {
       org: "Workspace",
@@ -2523,6 +2534,7 @@ export const featureKeysPtBR = {
     orderChanged: "A lista de cargos mudou enquanto você mexia. Recarregue e tente de novo.",
     none: "Nenhum cargo ainda. Crie um para dar mais a algumas pessoas.",
     tooMany: "Este workspace já tem 100 cargos. Apague um para criar outro.",
+    loadFailed: "Não consegui carregar os cargos. {{cause}}",
     nobody: "Ninguém",
     reach: {
       permissions_one: "{{count}} permissão",
@@ -2658,7 +2670,6 @@ export const featureKeysPtBR = {
     },
   },
   vault: {
-    env: { tapToSee: "Toque em uma chave para ver o valor." },
     newItem: "Novo item",
     search: "Buscar no Cofre",
     missing: "Sumiu",
@@ -2815,7 +2826,9 @@ export const featureKeysPtBR = {
       everyone: "Todos do workspace",
       everyoneText: "Qualquer pessoa daqui vê, e os agentes usam para ela.",
       everyoneIn: "Sim",
+      everyoneOut: "Não",
       levelIn: "Tem acesso",
+      levelOut: "Sem acesso",
       managersHelp: "Quem cuida das chaves do workspace sempre vê os itens da equipe.",
       managersOnly: "Só quem cuida das chaves",
       inRole: "pessoas de {{role}}",
@@ -3193,8 +3206,6 @@ export const featureKeysPtBR = {
         colsLeft_other: "Inserir {{count}} colunas à esquerda",
         colsRight_one: "Inserir uma coluna à direita",
         colsRight_other: "Inserir {{count}} colunas à direita",
-        rowsCols: "Linhas e colunas",
-        sort: "Ordenar",
         sortUp: "Classificar de A a Z",
         sortDown: "Classificar de Z a A",
         deleteRows_one: "Excluir a linha",
@@ -3342,10 +3353,11 @@ export const featureKeysPtBR = {
     },
   },
   aiHub: {
-    ownerSignsIn: "{{name}} precisa entrar de novo.",
     order: "Ordem de uso",
     orderSub: "No limite, os agentes passam para a próxima conta.",
+    skipped: "pulada",
     orderGroup: "{{plan}} · {{computer}}",
+    noOrder: "Com duas contas da mesma IA num computador, a ordem delas aparece aqui.",
     keyFallback: "Continuar com a chave de API quando todos os planos estiverem no limite",
     keyFallbackHint:
       "Depois da última conta, os agentes seguem pela chave de API do workspace, que cobra por uso. Missões nunca passam para a chave.",

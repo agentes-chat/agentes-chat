@@ -32,7 +32,7 @@ import Animated, { Easing, useSharedValue, withTiming } from "react-native-reani
 import { reportError } from "@/lib/error-reports";
 import { useScreenReaderOn } from "@/lib/screen-reader";
 import { INACTIVE_GRACE_MS, useAppActive } from "@/lib/useAppActive";
-import { CHROME_MAX_SCALE, Glass, Icon, PressScale, systemText, TOUCH } from "@/ui";
+import { CHROME_MAX_SCALE, Glass, Icon, PressScale, TOUCH } from "@/ui";
 import { useMessageCardCorners } from "../chat/look";
 import { playableNow, type TileLink } from "../lightbox/link";
 import { lightboxKey, openMedia, useMediaFrom } from "../lightbox/open";
@@ -1069,7 +1069,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: "rgba(0,0,0,0.6)",
   },
-  lengthText: { ...systemText("caption", "600"), color: "#fff", fontVariant: ["tabular-nums"] },
+  lengthText: { color: "#fff", fontSize: 12, fontWeight: "600", fontVariant: ["tabular-nums"] },
   // At rest, its way to the viewer; playing on Android, its sound key.
   corner: { position: "absolute", top: TILE_INSET, right: TILE_INSET },
   cornerKey: { width: CORNER, height: CORNER, borderRadius: CORNER / 2 },

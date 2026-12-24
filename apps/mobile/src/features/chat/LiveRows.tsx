@@ -49,7 +49,6 @@ import {
   Icon,
   liquidHere,
   PixelStop,
-  slopOf,
   Text,
   TOUCH,
   useReducedMotion,
@@ -240,7 +239,6 @@ export function WorkingLine({
           accessible
           accessibilityRole={browsing ? "button" : "text"}
           accessibilityLabel={browsing ? `${label}. ${t("browser.watch.open")}` : label}
-          hitSlop={slopOf(LINE_LINE)}
           style={({ pressed }) => [styles.wordsTap, pressed && styles.pressed]}
         >
           {talk ? (

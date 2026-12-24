@@ -5,12 +5,11 @@ import { webSettingsUrl } from "@agenteschat/client/lib/server";
 import { vaultNoAgents } from "@agenteschat/client/lib/vault";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 import { serverUrl } from "@/lib/server";
 import {
   Button,
   Chip,
-  confirmAction,
   Filters,
   GroupedFooter,
   GroupedHeader,
@@ -49,7 +48,7 @@ import {
   vaultList,
 } from "./logic";
 import { useVaultNames } from "./parts";
-import { openDraftAccess } from "./VaultAccessScreen";
+import { openBulkAccess } from "./VaultAccessScreen";
 
 /** Above this many items a tab gets its search (a few rows read faster than a search box). */
 const SEARCH_FROM = 6;
@@ -74,11 +73,7 @@ export function VaultScreen() {
   if (!data) {
     return (
       <SettingsPage title={title}>
-        {vault.isError ? (
-          <LoadFailed error={vault.error} onRetry={() => void vault.refetch()} size="page" />
-        ) : (
-          <SkeletonList rows={4} />
-        )}
+        {vault.isError ? <LoadFailed onRetry={() => void vault.refetch()} size="page" /> : <SkeletonList rows={4} />}
       </SettingsPage>
     );
   }
@@ -100,34 +95,36 @@ export function VaultScreen() {
     });
   const failed = (err: unknown) => toast({ title: errorText(t, err, i18n.language), icon: "x" });
   const remove = () =>
-    confirmAction({
-      title: t("vault.bulk.deleteTitle", { count: chosen.length }),
-      text: t("vault.bulk.deleteText"),
-      action: t("vault.bulk.deleteGo", { count: chosen.length }),
-      onConfirm: () =>
-        bulk.mutate(
-          { type: "delete", ids: chosen.map((i) => i.id) },
-          {
-            onSuccess: (r) => {
-              successHaptic();
-              toast({
-                title: [
-                  t("vault.bulk.deleted", { count: r.count }),
-                  r.kept ? t("vault.bulk.kept", { count: r.kept }) : "",
-                ]
-                  .filter(Boolean)
-                  .join(" "),
-              });
-              setPicked(null);
+    Alert.alert(t("vault.bulk.deleteTitle", { count: chosen.length }), t("vault.bulk.deleteText"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("vault.bulk.deleteGo", { count: chosen.length }),
+        style: "destructive",
+        onPress: () =>
+          bulk.mutate(
+            { type: "delete", ids: chosen.map((i) => i.id) },
+            {
+              onSuccess: (r) => {
+                successHaptic();
+                toast({
+                  title: [
+                    t("vault.bulk.deleted", { count: r.count }),
+                    r.kept ? t("vault.bulk.kept", { count: r.kept }) : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" "),
+                });
+                setPicked(null);
+              },
+              onError: failed,
             },
-            onError: failed,
-          },
-        ),
-    });
+          ),
+      },
+    ]);
   const changeAccess = () => {
     const first = chosen[0];
     if (!first || current === "connections") return;
-    openDraftAccess({ ids: chosen.map((i) => i.id), scope: current, access: first.access });
+    openBulkAccess({ ids: chosen.map((i) => i.id), scope: current, access: first.access });
     setPicked(null);
   };
   const addChoices: HeaderMenuItem[] =
@@ -205,8 +202,7 @@ export function VaultScreen() {
                 />
                 <View style={styles.grow}>
                   <Button
-                    variant="secondary"
-                    danger
+                    variant="primary"
                     wide
                     label={chosen.length ? t("vault.bulk.deleteGo", { count: chosen.length }) : t("vault.bulk.delete")}
                     loading={bulk.isPending}
@@ -402,7 +398,7 @@ function ItemRow({
       below={
         <>
           {item.kind === "key" && item.keyName ? (
-            <Text variant="caption" numberOfLines={1} style={[styles.code, { color: c.ink2 }]}>
+            <Text numberOfLines={1} style={[styles.code, { color: c.ink2 }]}>
               {item.keyName}
             </Text>
           ) : null}
@@ -509,5 +505,5 @@ const styles = StyleSheet.create({
   // The pills scroll to the screen's edges; their row has its own inset.
   filters: { marginHorizontal: -16, paddingTop: 10, paddingBottom: 10 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, paddingTop: 4 },
-  code: { fontFamily: MONO, paddingTop: 2 },
+  code: { fontFamily: MONO, fontSize: 12, lineHeight: 17, paddingTop: 2 },
 });

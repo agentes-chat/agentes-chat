@@ -15,7 +15,7 @@ import { isEveryone, sortRoles } from "@agenteschat/client/lib/roles";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, RoleMark } from "@/ui";
+import { EmptyState, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, RoleMark, SkeletonList } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useFailed } from "../routines/hooks";
 import { usePersonalView } from "../settings/hooks";
@@ -24,7 +24,6 @@ import { Face } from "../shared/Face";
 import { useDirectory, useMeId, useMyRoleIds, useOrgId } from "../shared/hooks";
 import { ownerRoleOf } from "../shared/owner";
 import { goBack, successHaptic, tapHaptic } from "../shared/parts";
-import { AgentMissing } from "./AgentMissing";
 
 /** Opens an agent's "Who can edit" (ADR 0085 addendum of 2026-11-17). */
 export const openAgentEditors = (agentId: string) =>
@@ -63,7 +62,15 @@ export function AgentEditorsScreen({ agentId }: { agentId: string }) {
     if (rightHand) goBack();
   }, [rightHand]);
   if (!agent || rightHand) {
-    return <SettingsPage title={t("editors.section")}>{rightHand ? null : <AgentMissing />}</SettingsPage>;
+    return (
+      <SettingsPage title={t("editors.section")}>
+        {rightHand ? null : dir.loading ? (
+          <SkeletonList rows={3} />
+        ) : (
+          <EmptyState icon="agent" title={t("mobile.agentEdit.missing")} />
+        )}
+      </SettingsPage>
+    );
   }
   // Who holds the role that answers for it changes it too (ADR 0085, addendum of 2026-11-21).
   if (!canEditAudience(org ?? undefined, agent, meId ?? "", myRoleIds)) return <EditorsRead agent={agent} />;
@@ -193,6 +200,7 @@ function EditorsForm({ agent }: { agent: Agent }) {
       <GroupedList>
         <GroupedRow
           label={t("editors.mode.owner", g)}
+          labelLines={2}
           sub={
             ownerRole
               ? t("editors.modeText.ownerRole", { ...g, role: ownerRole.name })
@@ -206,6 +214,7 @@ function EditorsForm({ agent }: { agent: Agent }) {
         />
         <GroupedRow
           label={t("editors.mode.people", g)}
+          labelLines={2}
           sub={t("editors.modeText.people", g)}
           subLines={0}
           checked={draft.mode === "people"}

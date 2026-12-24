@@ -17,7 +17,6 @@ import {
 import Animated, { Easing, FadeIn, FadeOut } from "react-native-reanimated";
 import {
   CHROME_MAX_SCALE,
-  confirmAction,
   FacePile,
   GroupedList,
   GroupedRow,
@@ -29,6 +28,7 @@ import {
   useTheme,
   useToast,
 } from "@/ui";
+import { confirmAction } from "../settings/parts";
 import { AgentFace, Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useNow, useOrgId } from "../shared/hooks";
@@ -253,7 +253,7 @@ export function ReturnsSheet({
                               when: returnWhen(t, i18n.language, r.at, now),
                             }),
                             action: t("followUps.cancel"),
-                            cancels: true,
+                            cancel: t("mobile.common.back"),
                             onConfirm: () => {
                               mark(r.messageId, true);
                               cancel.mutate(

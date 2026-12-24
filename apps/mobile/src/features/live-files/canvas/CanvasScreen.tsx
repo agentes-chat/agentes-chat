@@ -483,7 +483,7 @@ function LiveCanvas({
       if (notes.length > 0)
         actions.push({
           label: t("live.canvas.bar.color"),
-          icon: "note",
+          icon: "sparkle",
           onPress: () => void pickColor(notes, notes.length === 1 ? byId.get(notes[0] ?? "")?.color : undefined),
         });
       actions.push(
@@ -527,8 +527,7 @@ function LiveCanvas({
     },
   ];
 
-  // What is chosen has its glass bar (Ask Atlas and its menu; one picture, Variations and its crop too); a drawing tool:
-  // what it does.
+  // One picture chosen: its glass bar (Variations, Ask Atlas, its menu); a drawing tool: what it does.
   const only = selected.length === 1 ? byId.get(selected[0] ?? "") : undefined;
   const onePicture = only?.type === "image" ? only.id : null;
   const hint =
@@ -584,10 +583,10 @@ function LiveCanvas({
             action={t("mobile.live.here.stop")}
             onAction={stopFollowing}
           />
-        ) : selected.length > 0 ? (
+        ) : onePicture ? (
           <Animated.View {...fade} style={styles.barAt} pointerEvents="box-none">
             <GlassBar>
-              {onePicture && asking.label ? (
+              {asking.label ? (
                 <BarButton
                   icon="sparkle"
                   label={t("live.canvas.inspector.variations")}
@@ -595,9 +594,9 @@ function LiveCanvas({
                 />
               ) : null}
               {asking.label && asking.agent ? (
-                <BarButton face={asking.agent.id} label={asking.label} onPress={() => askAbout(selected)} />
+                <BarButton face={asking.agent.id} label={asking.label} onPress={() => askAbout([onePicture])} />
               ) : null}
-              {readOnly || !onePicture ? null : (
+              {readOnly ? null : (
                 <BarButton
                   icon="crop"
                   label={t("live.canvas.image.crop")}
@@ -609,7 +608,7 @@ function LiveCanvas({
                 icon="more"
                 label={t("mobile.files.more")}
                 iconOnly
-                onPress={() => hold(selected[0] ?? null, middle())}
+                onPress={() => hold(onePicture, middle())}
               />
             </GlassBar>
           </Animated.View>
@@ -946,7 +945,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     overflow: "hidden",
   },
-  barButton: { minHeight: 44, minWidth: 44, paddingHorizontal: 10, borderRadius: 12 },
+  barButton: { minHeight: 40, minWidth: 44, paddingHorizontal: 10, borderRadius: 12 },
   barButtonIn: { flexDirection: "row", alignItems: "center", gap: 6 },
   barIcon: { paddingHorizontal: 0 },
   barIconIn: { justifyContent: "center" },
@@ -955,11 +954,11 @@ const styles = StyleSheet.create({
   penRow: { flexDirection: "row", alignItems: "center" },
   penTool: { width: 40, height: 44, borderRadius: 12 },
   penToolIn: { alignItems: "center", justifyContent: "center" },
-  penSwatchAt: { flex: 1, maxWidth: 44, height: 44 },
+  penSwatchAt: { width: 30, height: 44 },
   penSwatchAtIn: { alignItems: "center", justifyContent: "center" },
   penSwatch: { width: 22, height: 22, borderRadius: 11 },
   penOn: { borderWidth: 2 },
-  penSize: { flex: 1, maxWidth: 44, height: 44, borderRadius: 10 },
+  penSize: { width: 30, height: 44, borderRadius: 10 },
   penSizeIn: { alignItems: "center", justifyContent: "center" },
   penSizeWord: { fontWeight: "600" },
   divider: { width: StyleSheet.hairlineWidth, height: 24, marginHorizontal: 4 },

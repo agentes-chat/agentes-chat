@@ -1,12 +1,13 @@
 import {
   type AccessLevel,
+  ApiError,
   type ArtifactAccess,
   type ArtifactAccessRow,
   useArtifact,
   useRoles,
   useSetArtifactAccess,
 } from "@agenteschat/client";
-import { errorText, isGone } from "@agenteschat/client/lib/errors";
+import { errorText } from "@agenteschat/client/lib/errors";
 import { joinNames } from "@agenteschat/client/lib/format";
 import { filePath } from "@agenteschat/client/lib/message-links";
 import { isEveryone, sortRoles } from "@agenteschat/client/lib/roles";
@@ -20,8 +21,6 @@ import {
   Button,
   EmptyState,
   GroupedFooter,
-  GroupedList,
-  GroupedRow,
   Locked,
   RoleMark,
   SheetBar,
@@ -29,7 +28,6 @@ import {
   SkeletonList,
   useToast,
 } from "@/ui";
-import { useUnsavedGuard } from "../settings/parts";
 import { AccessList, type AccessListRow } from "../shared/AccessList";
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
@@ -68,8 +66,8 @@ const listOf = (rows: Record<string, Row>): ArtifactAccessRow[] =>
 /**
  * Compartilhar on the phone (ADR 0157, 0202), the web's dialog on the shared `AccessList`, as the wiki's Acesso: who
  * reads it where it lives (a file of the Drive itself: its maker, who always edits), the whole workspace and the
- * agents, then roles, people and agents, each a level picked from a list; Save in the bar keeps it. Whoever may not
- * change it sees the list as it is. Copiar link stays at the foot.
+ * agents, then roles, people and agents, each a level a tap walks through; Salvar keeps it. Whoever may not change it
+ * sees the list as it is. Copiar link stays at the foot.
  */
 export function FileShareSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const { t } = useTranslation();
@@ -80,10 +78,10 @@ export function FileShareSheet({ id, onClose }: { id: string; onClose: () => voi
     return (
       // The rows' shape while the file's details come; a file that's gone says so, a failure offers to try again.
       <SheetScreen>
-        {isGone(query.error) ? (
+        {query.error instanceof ApiError && query.error.status === 404 ? (
           <EmptyState size="inline" icon="file" title={t("errors.artifact.notFound")} />
         ) : query.isError ? (
-          <LoadFailed error={query.error} onRetry={() => void query.refetch()} />
+          <LoadFailed onRetry={() => void query.refetch()} />
         ) : (
           <SkeletonList rows={4} />
         )}
@@ -92,26 +90,6 @@ export function FileShareSheet({ id, onClose }: { id: string; onClose: () => voi
   }
   return <Form key={a.id} artifact={a} onClose={onClose} />;
 }
-
-const draftOf = (access: ArtifactAccess): Draft => ({
-  place: access.place,
-  workspace: access.workspace,
-  agents: access.agents,
-  users: recordOf(access.users),
-  roles: recordOf(access.roles),
-  agentRows: recordOf(access.agentRows),
-});
-
-const sameRows = (a: Record<string, Row>, b: Record<string, Row>) =>
-  Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([id, row]) => b[id] === row);
-
-const sameDraft = (a: Draft, b: Draft) =>
-  a.place === b.place &&
-  a.workspace === b.workspace &&
-  a.agents === b.agents &&
-  sameRows(a.users, b.users) &&
-  sameRows(a.roles, b.roles) &&
-  sameRows(a.agentRows, b.agentRows);
 
 function Form({
   artifact: a,
@@ -128,11 +106,15 @@ function Form({
   const meId = useMeId();
   const roles = useRoles(orgId);
   const save = useSetArtifactAccess(orgId);
-  const [linkOpen, setLinkOpen] = useState(false);
   const access = a.access ?? PLACE_ONLY;
-  const [draft, setDraft] = useState<Draft>(() => draftOf(access));
-  const dirty = !sameDraft(draft, draftOf(access));
-  const leave = useUnsavedGuard(dirty);
+  const [draft, setDraft] = useState<Draft>(() => ({
+    place: access.place,
+    workspace: access.workspace,
+    agents: access.agents,
+    users: recordOf(access.users),
+    roles: recordOf(access.roles),
+    agentRows: recordOf(access.agentRows),
+  }));
   const aud = a.audience;
   const drive = aud.kind === "workspace";
   const publicChannel = aud.kind === "channel" && !aud.private;
@@ -267,31 +249,15 @@ function Form({
         onSuccess: () => {
           successHaptic();
           toast({ title: t("share.saved") });
-          leave();
           onClose();
         },
         onError: (e) => toast({ title: errorText(t, e, i18n.language), icon: "x" }),
       },
     );
-  if (linkOpen)
-    return (
-      <SheetScreen>
-        <SheetBar inset icon="back" title={t("publicLink.title")} onClose={() => setLinkOpen(false)} />
-        <PublicLink artifactId={a.id} />
-      </SheetScreen>
-    );
   return (
     <SheetScreen>
-      <SheetBar
-        inset
-        title={t("share.title", { name: a.title })}
-        onClose={onClose}
-        trailing={
-          readOnly ? null : (
-            <Button variant="primary" size="sm" label={t("common.save")} loading={save.isPending} onPress={keep} />
-          )
-        }
-      />
+      {/* A task sheet: the close and the title in its bar, as every task sheet has them (no "Done" under it). */}
+      <SheetBar inset title={t("share.title", { name: a.title })} onClose={onClose} />
       <Locked when={save.isPending} style={styles.fields}>
         {readOnly ? <GroupedFooter>{t(drive ? "share.readOnlyDrive" : "share.readOnly")}</GroupedFooter> : null}
         {/* The access lists keep their own 16 at the sides: out of the sheet's padding, as on the wiki's Acesso. */}
@@ -307,9 +273,6 @@ function Form({
               })),
             )}
           />
-          {roles.isError && !roles.data ? (
-            <LoadFailed error={roles.error} onRetry={() => void roles.refetch()} />
-          ) : null}
           <AccessList
             title={t("share.groupPeople")}
             levelName={levelName}
@@ -331,12 +294,9 @@ function Form({
             )}
           />
         </View>
-        <Button variant="secondary" wide icon="link" label={t("share.copyLink")} onPress={() => void copy()} />
-        {!readOnly || (publicChannel && a.myAccess === "edit") ? (
-          <GroupedList>
-            <GroupedRow icon="globe" label={t("publicLink.title")} chevron onPress={() => setLinkOpen(true)} />
-          </GroupedList>
-        ) : null}
+        {readOnly ? null : <Button variant="primary" wide label={t("common.save")} onPress={keep} />}
+        <Button variant="secondary" wide icon="link" label={t("publicLink.workspace")} onPress={() => void copy()} />
+        {!readOnly || (publicChannel && a.myAccess === "edit") ? <PublicLink artifactId={a.id} /> : null}
       </Locked>
     </SheetScreen>
   );

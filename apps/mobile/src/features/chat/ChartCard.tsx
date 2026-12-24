@@ -33,7 +33,6 @@ import {
   EmptyState,
   motion,
   SheetBar,
-  slopOf,
   Text,
   useReducedMotion,
   useRouteSheetScrollable,
@@ -309,14 +308,13 @@ function Bars({
             onPress={() => toggle(i)}
             accessibilityRole="button"
             accessibilityLabel={`${label}: ${formatChartValue(value, spec.unit, i18n.language)}`}
-            hitSlop={slopOf(34)}
             style={({ pressed }) => [
               styles.barRow,
               picked !== null && picked !== i ? styles.dim : null,
               pressed && styles.pressed,
             ]}
           >
-            <BarLine label={label} values={big ? [] : barRowValues(spec, i, i18n.language)} />
+            <BarLine label={label} values={barRowValues(spec, i, i18n.language)} />
             <View style={{ height }} onLayout={i === 0 ? onRail : undefined}>
               <Bar
                 width={rail * (Math.max(0, value) / max)}
@@ -344,7 +342,7 @@ function Bars({
 
 /**
  * A bar's first line: its label, and at the end its value (in semibold), or each series' after the first in the quiet
- * tone, a faint dot between them; none on the full screen, whose table has them. The bar runs the whole width under it.
+ * tone, a faint dot between them. The bar runs the whole width under it.
  */
 function BarLine({ label, values }: { label: string; values: string[] }) {
   return (
@@ -569,14 +567,13 @@ function SeriesBars({
               // biome-ignore lint/suspicious/noArrayIndexKey: the rows of one chart, in order
               key={i}
               {...press(i)}
-              hitSlop={slopOf(34)}
               style={({ pressed }) => [
                 styles.barRow,
                 picked !== null && picked !== i ? styles.dim : null,
                 pressed && styles.pressed,
               ]}
             >
-              <BarLine label={label} values={big ? [] : barRowValues(spec, i, i18n.language)} />
+              <BarLine label={label} values={barRowValues(spec, i, i18n.language)} />
               {rowBars(i)}
             </Pressable>
           ))}
@@ -828,7 +825,6 @@ function Pie({
               onPress={() => toggle(i)}
               accessibilityRole="button"
               accessibilityLabel={`${label}: ${formatChartValue(values[i] ?? 0, spec.unit, i18n.language)}`}
-              hitSlop={slopOf(20)}
               style={({ pressed }) => [
                 styles.legendRow,
                 picked !== null && picked !== i ? styles.dim : null,

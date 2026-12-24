@@ -64,7 +64,7 @@ export function AiAskView({
           onPress={onMore}
         />
       </GroupedList>
-      <Button variant="ghost" wide label={t("onboarding.hire.later")} onPress={onLater} />
+      <Button variant="ghost" wide label={t("onboarding.flow.ai.later")} onPress={onLater} />
     </>
   );
 }

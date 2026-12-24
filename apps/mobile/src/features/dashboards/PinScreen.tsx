@@ -23,8 +23,6 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useFailed } from "../routines/hooks";
-import { Gap } from "../settings/parts";
-import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { goBack, PushedHeader, successHaptic } from "../shared/parts";
 import { useAgentLook } from "./hooks";
@@ -151,13 +149,13 @@ export function PinScreen() {
                 </>
               ) : null}
 
-              <Gap />
+              <View style={styles.gap} />
               <GroupedList>
                 <SizeRow value={sized} onChange={setSize} />
               </GroupedList>
               <GroupedFooter>{widgetSizeHint(t, sized)}</GroupedFooter>
 
-              <Gap />
+              <View style={styles.gap} />
               <GroupedList>
                 {/* Size, this and where it goes alike: no tiles, as New widget's rows. */}
                 <GroupedRow
@@ -169,7 +167,7 @@ export function PinScreen() {
               </GroupedList>
               {keep ? (
                 <>
-                  <Gap />
+                  <View style={styles.gap} />
                   <View style={styles.bleed}>
                     <ScheduleChoice value={schedule} onChange={setSchedule} without="manual" />
                   </View>
@@ -182,18 +180,14 @@ export function PinScreen() {
                 </>
               ) : null}
 
-              <Gap />
+              <View style={styles.gap} />
               <GroupedList>
                 {/* With My Home alone, nothing to pick: the row says where it goes. */}
-                {list.isError && !list.data ? (
-                  <LoadFailed error={list.error} onRetry={() => void list.refetch()} />
-                ) : (
-                  <GroupedRow
-                    label={t("dashboards.newWidget.destination")}
-                    value={where}
-                    {...(destinations.length > 1 ? { chevron: true, onPress: openDestinations } : {})}
-                  />
-                )}
+                <GroupedRow
+                  label={t("dashboards.newWidget.destination")}
+                  value={where}
+                  {...(destinations.length > 1 ? { chevron: true, onPress: openDestinations } : {})}
+                />
               </GroupedList>
             </>
           ) : (
@@ -210,4 +204,5 @@ const styles = StyleSheet.create({
   in: { paddingHorizontal: 16, paddingTop: 8 },
   preview: { paddingTop: 4 },
   bleed: { marginHorizontal: -16 },
+  gap: { height: 14 },
 });

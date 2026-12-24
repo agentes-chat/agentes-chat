@@ -987,6 +987,7 @@ export const ptBR = {
         skipText_female: "Sem uma IA, a {{name}} não responde nem faz a primeira entrega.",
         skipGo: "Continuar sem IA",
         connectNow: "Conectar agora",
+        later: "Conectar depois",
       },
       account: "Sua conta",
       /** `\u2060` (word joiner) keeps "e-mail" on one line. */
@@ -3052,6 +3053,7 @@ export const ptBR = {
       empty: "Cada setor tem um responsável, e todo mundo vê quem cuida do quê.",
       emptyViewerTitle: "Veja quem cuida do quê",
       emptyViewer: "Quem gerencia os agentes cria os setores, e eles aparecem aqui.",
+      none: "Nenhum",
     },
     /** Responde a (ADR 0148 adendo): a quem um agente presta contas. Não dá nenhuma permissão. */
     reportsTo: {
@@ -3085,6 +3087,7 @@ export const ptBR = {
       read: "Ler",
       /** Opens the requests waiting for me in the inbox. */
       see: "Ver",
+      quiet: "Nenhum agente escreveu aqui desde então.",
     },
     boot: "Abrindo seu workspace",
     busy: { thinking: "trabalhando", writing: "escrevendo" },
@@ -4312,6 +4315,7 @@ export const ptBR = {
       /** After the email of one's own account made for all agents: how many other agents think with it. */
       moreAgents_one: "e mais {{count}} agente",
       moreAgents_other: "e mais {{count}} agentes",
+      plenty: "Com folga",
     },
     /** Connect opened from an agent's conversation (ADR 0160, addendum): what is already connected, to pick from. */
     chat: {
@@ -6652,6 +6656,8 @@ export const ptBR = {
       updates_one: "{{count}} atualização",
       updates_other: "{{count}} atualizações",
       review: "Revisar",
+      attention: "Precisa da sua atenção",
+      changed: "O que mudou",
     },
     readAll: "Marcar tudo como lido",
     /** Everything in the filter to Done, except what waits on the person. */
@@ -10944,6 +10950,8 @@ export const ptBR = {
         when_nonexistent: "Esse horário não existe nesse fuso (horário de verão).",
         when_unreadable: "Não entendi quando. Tente “amanhã às 9h”.",
       },
+      agent: "Agente",
+      target: "Onde entregar",
     },
     copyName: "{{name}} (cópia)",
     state: {
@@ -12745,6 +12753,7 @@ export const ptBR = {
     },
     limit: {
       title: "Quando uma conta chega no limite",
+      next: "Passar para a próxima conta",
     },
     pass_one: "Passar {{count}} agente para {{name}}",
     pass_other: "Passar {{count}} agentes para {{name}}",
@@ -12754,6 +12763,7 @@ export const ptBR = {
     move_other: "Passar {{count}} agentes",
     eachOwner: "Com esta IA, cada um responde só ao próprio dono.",
     changeOf: "Mudar a IA de {{name}}, hoje {{ai}}",
+    spare: "Deixar de reserva",
   },
   /** "Contas" (IA e uso's first tab), an account's permissions, the order of use, and the one "Quem pensa" picker. */
   aiHub: {
@@ -14356,6 +14366,8 @@ export const ptBR = {
     useDefault: "Usar a padrão",
     suggested: "Cores sugeridas",
     reset: "De volta à cor padrão.",
+    save: "Salvar cor",
+    saved: "Cor de destaque atualizada.",
   },
   look: {
     previous: "Anteriores",
@@ -17836,6 +17848,7 @@ export const ptBR = {
     /** Under the name field of a server by address. */
     nameFromServer: "Vem do servidor quando vazio.",
     addAccountOf: "Adicionar outra conta do {{name}}",
+    forMe: "Só eu",
   },
   connectFlow: {
     connectTitle: "Conectar {{name}}",
@@ -17918,6 +17931,8 @@ export const ptBR = {
       phone: {
         text: "{{name}} só conecta por um app num computador. Abra o agentes.chat no seu computador para conectar.",
         share: "Compartilhar",
+        copy: "Copiar link",
+        copied: "Link copiado.",
       },
     },
     serverSaid: "O servidor respondeu: {{detail}}",
@@ -21596,6 +21611,7 @@ export const ptBR = {
         jevLink: "Configurar o Jev",
       },
     },
+    removeTitle: "Apagar {{label}}?",
   },
   personalMode: {
     toTeam: {
@@ -22069,6 +22085,8 @@ export const ptBR = {
       oldSub: "Uso de antes de registrarmos a conta",
       ofMonth: "{{percent}} do mês",
       shareLabel: "{{source}}: {{percent}} do mês",
+      sentence: "Em {{month}}, o {{name}} usou {{tokens}} tokens: {{parts}}.",
+      sentence_female: "Em {{month}}, a {{name}} usou {{tokens}} tokens: {{parts}}.",
     },
   },
   budget: {
@@ -24098,6 +24116,8 @@ export const ptBR = {
       /** Types the note into the page's focused field instead of sending it. */
       typeInPage: "Digitar na página",
       sendAnyway: "Enviar mesmo assim",
+      backTitle: "Devolver ao {{name}}",
+      backTitle_female: "Devolver à {{name}}",
     },
     now: {
       ready: "Pronto no {{computer}}",
@@ -25544,6 +25564,12 @@ export const ptBR = {
       nowWorkspace: "“{{title}}” agora é do workspace",
       nowPrivate: "Só você vê “{{title}}”",
       nowRoles: "{{roles}} veem “{{title}}”",
+      access: "Quem tem acesso",
+      you: "{{name}} (você)",
+      owner: "Dono do workspace",
+      edits: "Edita",
+      sees: "Vê",
+      none: "Não vê",
     },
     proposal: {
       title: "{{name}} montou este painel para você",
@@ -25703,6 +25729,18 @@ export const ptBR = {
       allowChanged: "O que este widget precisa mudou. Confira de novo.",
     },
     // end of dashboards
+    edit: {
+      label: "Quem edita",
+      viewers: "Quem vê",
+      owner: "Só você e a administração",
+      roles: "Ou quem tem estes cargos",
+      twoRoles: "{{first}} e {{second}}",
+      manyRoles_one: "{{count}} cargo",
+      manyRoles_other: "{{count}} cargos",
+      cantSee: "Não vê este painel",
+      someRoles: "Alguns cargos",
+      rolesNote: "Quem tem estes cargos edita quando também vê o painel. Você e a administração sempre editam.",
+    },
   },
   teamPlan: {
     start: {
@@ -25911,6 +25949,7 @@ export const ptBR = {
     permissionOne: "Qualquer pessoa poderá abrir “{{name}}” sem login por {{minutes}} min.",
     permissionPeriodOne: "{{duration}} · Qualquer pessoa poderá abrir “{{name}}” sem login.",
     replace: "Isso substitui o link atual.",
+    workspace: "Copiar link interno",
   },
   share: {
     button: "Compartilhar",
@@ -26373,6 +26412,7 @@ export const ptBR = {
         askPersonal: "Pagar a conta de luz de R$ 189?",
         asks: "{{name}} pede o seu ok",
         approve: "Aprovar",
+        refuse: "Recusar",
       },
       ready: {
         title: "Tudo pronto para começar",

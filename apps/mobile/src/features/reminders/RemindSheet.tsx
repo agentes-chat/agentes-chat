@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Button, Card, Disclosure, Filters, IconButton, type IconName, Locked, Text, useToast } from "@/ui";
-import { DayPick } from "../calendar/DayPick";
 import { Face } from "../shared/Face";
 import { useOrgId, useWhen } from "../shared/hooks";
 import { useKeptText } from "../shared/kept-text";
@@ -16,13 +15,11 @@ import { TextArea } from "../shared/TextArea";
 import {
   atDayTime,
   checkWhen,
-  dayAfter,
   dayChoices,
   dayOffsetOf,
   defaultCustom,
   deviceTimezone,
   isoWithOffset,
-  MAX_AHEAD_MS,
   MINUTE_STEP,
   type ReminderPreset,
   reminderErrorKey,
@@ -31,9 +28,6 @@ import {
 } from "./logic";
 
 const PRESET_ICON: Record<ReminderPreset, IconName> = { inHour: "clock", tonight: "moon", tomorrowMorning: "sun" };
-
-/** The choice after the week's days: any other, on a month's grid. */
-const PICK_DAY = "pick";
 
 /** "Hoje, 19:00", "Amanhã, 9:00", "sexta, 23 de out., 14:30". */
 export function useWhenLabel() {
@@ -191,8 +185,7 @@ export function RemindSheet({
 }
 
 /**
- * "Escolher horário…", over the quick times: the day (today, the next six, or any within a year from a
- * month's grid) and the time, stepped in 15 minutes,
+ * "Escolher horário…", over the quick times: the day (today and the next six) and the time, stepped in 15 minutes,
  * said back in words (or why it can't be), and "Lembrar neste horário". Set, every step of the sheet closes.
  */
 function RemindAt({
@@ -220,25 +213,8 @@ function RemindAt({
   // The days are fixed while the sheet is open.
   const now = useMemo(() => new Date(), []);
   const days = useMemo(() => dayChoices(now, 7), [now]);
-  const sheet = useSheet();
   const [custom, setCustom] = useState(() => defaultCustom(now));
-  const day = dayAfter(now, custom.dayOffset);
-  const at = atDayTime(day, custom.time);
-  // Past the week, the day picked on the grid takes a choice of its own.
-  const further = custom.dayOffset >= days.length ? [day] : [];
-  const pickDay = () =>
-    sheet.push(
-      <DayPick
-        title={t("common.chooseDate")}
-        value={day}
-        min={now}
-        max={new Date(now.getTime() + MAX_AHEAD_MS)}
-        onPick={(picked) => {
-          setCustom((cur) => ({ ...cur, dayOffset: dayOffsetOf(picked, now) }));
-          sheet.back();
-        }}
-      />,
-    );
+  const at = atDayTime(days[custom.dayOffset] ?? now, custom.time);
   const check = checkWhen(at, new Date());
   const moveTime = (minutes: number) => setCustom((cur) => ({ ...cur, time: stepTime(cur.time, minutes) }));
   return (
@@ -246,30 +222,17 @@ function RemindAt({
       <SheetTitle leading={<Tile icon="clock" />} title={t("mobile.remind.title")} subtitle={what || undefined} />
       <Locked when={remind.pending} style={styles.custom}>
         <Filters
-          items={[
-            ...[...days, ...further].map((d) => {
-              const offset = dayOffsetOf(d, now);
-              return {
-                key: String(offset),
-                label:
-                  offset === 0
-                    ? t("mobile.time.today")
-                    : offset === 1
-                      ? t("mobile.remind.tomorrow")
-                      : new Intl.DateTimeFormat(
-                          locale,
-                          offset < days.length
-                            ? { weekday: "short", day: "numeric" }
-                            : { day: "numeric", month: "short" },
-                        )
-                          .format(d)
-                          .replace(".", ""),
-              };
-            }),
-            { key: PICK_DAY, label: t("common.chooseDate") },
-          ]}
+          items={days.map((d, i) => ({
+            key: String(i),
+            label:
+              i === 0
+                ? t("mobile.time.today")
+                : i === 1
+                  ? t("mobile.remind.tomorrow")
+                  : new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric" }).format(d).replace(".", ""),
+          }))}
           value={String(custom.dayOffset)}
-          onChange={(key) => (key === PICK_DAY ? pickDay() : setCustom((cur) => ({ ...cur, dayOffset: Number(key) })))}
+          onChange={(key) => setCustom((cur) => ({ ...cur, dayOffset: Number(key) }))}
         />
         <Card>
           <View style={styles.clock}>

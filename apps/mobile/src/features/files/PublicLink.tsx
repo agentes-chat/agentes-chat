@@ -2,7 +2,8 @@ import { type DriveLinkTarget, useDriveLink } from "@agenteschat/client";
 import { errorText, knownErrorText } from "@agenteschat/client/lib/errors";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Button, confirmAction, GroupedFooter, IconButton, Locked, SkeletonList, Text, Toggle, useToast } from "@/ui";
+import { Button, GroupedFooter, GroupedHeader, IconButton, Locked, SkeletonList, Text, Toggle, useToast } from "@/ui";
+import { confirmAction } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { copyText, successHaptic } from "../shared/parts";
@@ -33,6 +34,7 @@ export function PublicLink({ artifactId }: DriveLinkTarget) {
   if (!data) return <SkeletonList rows={2} />;
   return (
     <Locked style={styles.fields} when={pending !== null}>
+      <GroupedHeader>{t("publicLink.title")}</GroupedHeader>
       <GroupedFooter>{t("publicLink.file")}</GroupedFooter>
       <Toggle label={t("publicLink.never")} value={neverExpires} onChange={setNeverExpires} />
       {link ? (
@@ -91,6 +93,7 @@ export function PublicLink({ artifactId }: DriveLinkTarget) {
                 title: t("publicLink.revokeTitle"),
                 text: t("publicLink.revokeText"),
                 action: t("publicLink.revoke"),
+                cancel: t("common.cancel"),
                 onConfirm: revoke,
               })
             }

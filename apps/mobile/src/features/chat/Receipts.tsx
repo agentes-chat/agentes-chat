@@ -35,7 +35,7 @@ import { ActionList, copyText, tapHaptic } from "../shared/parts";
 import { useSheetIfAny } from "../shared/SheetHost";
 import { groupStart, receiptIcon, receiptLayout, targetHref } from "./actions";
 import { DOUBLE_TAP_MS } from "./logic";
-import { CUT_CARD, useCardTop, useMessageCardFrame } from "./look";
+import { useCardTop, useMessageCardFrame } from "./look";
 import { useRowDirectory, useRowMeId } from "./row-data";
 
 /**
@@ -130,7 +130,7 @@ function ReceiptsCard({ message: m, list, onTap, onLongPress }: ReceiptsProps) {
       <LayoutAnimationConfig skipEntering>
         {layout === "one" ? (
           <View style={[styles.one, inset, frame]}>
-            <LineIcon name={receiptIcon(list[0] as AgentAction)} size={15} color={c.muted} variant="small" />
+            <LineIcon name={receiptIcon((list[0] as AgentAction).kind)} size={15} color={c.muted} variant="small" />
             {row(rows[0] as ReceiptRow, "one")}
           </View>
         ) : (
@@ -146,7 +146,7 @@ function ReceiptsCard({ message: m, list, onTap, onLongPress }: ReceiptsProps) {
             {rows.map((r) => (
               <View key={r.actions[0]?.id} style={[styles.it, inset, { borderTopColor: c.line2 }]}>
                 <LineIcon
-                  name={receiptIcon(r.actions[0] as AgentAction)}
+                  name={receiptIcon((r.actions[0] as AgentAction).kind)}
                   size={13}
                   color={c.muted}
                   variant="footnote"
@@ -269,7 +269,7 @@ function ChangesSheet({
           const href = targetHref(l.action.target, channelId);
           return {
             key: l.action.id,
-            icon: receiptIcon(l.action),
+            icon: receiptIcon(l.action.kind),
             label: l.text,
             ...(l.files ? { hint: l.files } : {}),
             // A change that opens its own thing says so with the chevron on iOS (Android's rows open with no mark, so
@@ -401,7 +401,11 @@ const styles = StyleSheet.create({
   card: {
     alignSelf: "flex-start",
     maxWidth: "100%",
-    ...CUT_CARD,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderTopLeftRadius: 6,
+    borderTopRightRadius: 14,
+    borderBottomRightRadius: 14,
+    borderBottomLeftRadius: 14,
   },
   // The icon on the sentence's line (as the conversation's event lines): a list row's 12 above and below, one line 44.
   one: {

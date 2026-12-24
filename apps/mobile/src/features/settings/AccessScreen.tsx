@@ -69,7 +69,7 @@ export function AccessScreen() {
       ) : access.unavailable ? (
         <GroupedFooter>{t("access.unavailable")}</GroupedFooter>
       ) : agents.isError && !agents.data ? (
-        <LoadFailed error={agents.error} onRetry={() => void agents.refetch()} />
+        <LoadFailed onRetry={() => void agents.refetch()} />
       ) : agents.isPending || access.loading ? (
         <SkeletonList rows={4} />
       ) : list.length === 0 ? (
@@ -184,13 +184,13 @@ export function AgentAccessScreen({ agentId }: { agentId: string }) {
   return (
     <SettingsPage title={name}>
       {agents.isError && !agents.data ? (
-        <LoadFailed error={agents.error} onRetry={() => void agents.refetch()} />
+        <LoadFailed onRetry={() => void agents.refetch()} />
       ) : agents.data && !agent ? (
         <EmptyState size="inline" title={t("common.gone")} />
       ) : agent && !manages ? (
         <ReadOnlyNote />
       ) : access.isError && !access.data ? (
-        <LoadFailed error={access.error} onRetry={() => void access.refetch()} />
+        <LoadFailed onRetry={() => void access.refetch()} />
       ) : !access.data ? (
         <SkeletonList rows={4} />
       ) : (

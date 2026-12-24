@@ -133,7 +133,6 @@ export function useConversations() {
     loading: channels.isLoading || dms.isLoading || threads.isLoading || agentsLoading,
     // The server didn't answer: nothing to show (`failed`), or the kept rows weren't loaded again (`stale`).
     failed: lists.some((q) => q.isError && !q.data),
-    error: lists.find((q) => q.isError && !q.data)?.error,
     stale: lists.some((q) => q.isError && q.data),
     refetch: () => Promise.all([channels.refetch(), dms.refetch(), threads.refetch()]),
   };

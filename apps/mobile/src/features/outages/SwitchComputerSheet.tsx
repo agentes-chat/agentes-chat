@@ -1,4 +1,3 @@
-import { errorText } from "@agenteschat/client/lib/errors";
 import {
   moveErrorOf,
   pickedTargetKey,
@@ -45,7 +44,7 @@ export function SwitchComputerSheet({ machineId, onClose }: { machineId: string;
 
   let body: ReactNode;
   if (!q.data) {
-    body = q.isError ? <LoadFailed error={q.error} onRetry={() => void q.refetch()} /> : <SkeletonList rows={3} />;
+    body = q.isError ? <LoadFailed onRetry={() => void q.refetch()} /> : <SkeletonList rows={3} />;
   } else if (!outage || outage.agents.length === 0) {
     body = (
       <>
@@ -131,7 +130,7 @@ function SwitchForm({
           toast({
             title: code
               ? t(`mobile.outage.error.${code.slice("machine.".length)}`, { computer: o.name })
-              : errorText(t, err),
+              : t("mobile.app.failed"),
             icon: "x",
           });
         },
@@ -202,7 +201,7 @@ function SwitchForm({
           disabled={!target || count === 0}
           onPress={submit}
         />
-        <Button variant="text" wide label={t("mobile.outage.sheet.later")} onPress={onClose} />
+        <Button variant="ghost" wide label={t("mobile.outage.sheet.later")} onPress={onClose} />
       </View>
     </>
   );

@@ -148,9 +148,7 @@ export function AuditScreen({ agentId: first = null }: { agentId?: string | null
           )}
           <Refreshing busy={audit.isPlaceholderData} label={t("common.loading")}>
             {audit.isPending ? <SkeletonList rows={4} /> : null}
-            {audit.isError && !audit.data ? (
-              <LoadFailed error={audit.error} onRetry={() => void audit.refetch()} />
-            ) : null}
+            {audit.isError && !audit.data ? <LoadFailed onRetry={() => void audit.refetch()} /> : null}
             {audit.isSuccess && rows.length === 0 ? (
               show === "all" && !agentId ? (
                 <EmptyState
@@ -225,6 +223,7 @@ function AuditRowView({ row, time }: { row: AuditRow; time: string }) {
     <GroupedRow
       leading={<AuditFace row={row} />}
       label={name ? `${name} ${text}` : text}
+      labelLines={2}
       // Who asked ends the line: it wraps rather than being cut.
       {...(sub ? { sub, subLines: 2 } : {})}
       below={

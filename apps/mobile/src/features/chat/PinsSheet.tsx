@@ -15,14 +15,14 @@ import {
   Icon,
   RowPressable,
   SkeletonList,
-  slopOf,
   Text,
   TOUCH,
+  useToast,
   weights,
 } from "@/ui";
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
-import { useColors, useDirectory, useErrorToast, useOrgId, useWhen } from "../shared/hooks";
+import { useColors, useDirectory, useOrgId, useWhen } from "../shared/hooks";
 import { previewOf } from "../shared/logic";
 import { SheetTitle } from "../shared/PromptForm";
 import { Tile } from "../shared/parts";
@@ -65,7 +65,7 @@ export function PinnedLines({
         onPress={onOpen}
         accessibilityRole="button"
         accessibilityLabel={t("mobile.pins.title")}
-        hitSlop={slopOf(24)}
+        hitSlop={{ top: 8, bottom: 4 }}
         style={({ pressed }) => [styles.peekHead, pressed && styles.pressed]}
       >
         <Text variant="subhead" tone="ink" style={styles.bold}>
@@ -109,7 +109,7 @@ export function PinsSheet({
   const { orgId, org } = useOrg();
   // As on the web: unpinning needs "post" (the server answers 403 otherwise).
   const mayUnpin = can(org, "post");
-  const failed = useErrorToast();
+  const toast = useToast();
   const dir = useDirectory();
   const when = useWhen();
   const qc = useQueryClient();
@@ -120,9 +120,9 @@ export function PinsSheet({
     pin.mutate(
       { channelId, messageId: p.messageId, pinned: false },
       {
-        onError: (err) => {
+        onError: () => {
           cachePinned(qc, orgId, channelId, p.messageId, true);
-          failed(err);
+          toast({ title: t("mobile.app.failed"), icon: "x" });
         },
       },
     );

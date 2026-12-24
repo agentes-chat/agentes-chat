@@ -1,6 +1,6 @@
 import { useTaskManager } from "@agenteschat/client";
 import { markedPieces, markInk } from "@agenteschat/client/lib/activity";
-import { todayStart } from "@agenteschat/client/lib/task-manager";
+import { taskTitle, todayStart } from "@agenteschat/client/lib/task-manager";
 import type { WorkItem } from "@agenteschat/client/lib/working";
 import { useIsFocused } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
@@ -21,7 +21,7 @@ import { chooseAction } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
 import { useDirectory, useOrgId } from "../shared/hooks";
 import { useActiveWork } from "../shared/queries";
-import { useStopper } from "../task-manager/hooks";
+import { askToStop, useStopper } from "../task-manager/hooks";
 import {
   ALONG_LINE,
   alongHref,
@@ -260,6 +260,7 @@ export function AlongOverToolbar() {
 function useRunMenu() {
   const { t } = useTranslation();
   const orgId = useOrgId();
+  const dir = useDirectory();
   const tasks = useTaskManager(orgId, { since: todayStart(), enabled: false, pollMs: false });
   const { stop } = useStopper();
   return async (lead: WorkItem, runId: string, words: string) => {
@@ -274,6 +275,7 @@ function useRunMenu() {
       router.push(alongHref(lead, 0));
       return;
     }
+    const name = dir.anyAgent(task.agentId)?.name || t("mobile.along.agent");
     chooseAction(
       words,
       items.map((item) =>
@@ -287,7 +289,7 @@ function useRunMenu() {
               icon: "stop" as const,
               label: t("taskManager.actions.stop"),
               destructive: true,
-              onPress: () => stop([task.runId], undefined, true),
+              onPress: () => askToStop(t, task, taskTitle(t, task), name, stop),
             },
       ),
       t("mobile.common.cancel"),

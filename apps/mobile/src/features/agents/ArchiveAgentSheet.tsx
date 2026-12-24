@@ -13,12 +13,11 @@ import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { surfaceMarkUrl } from "@agenteschat/client/lib/surface-links";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { serverUrl } from "@/lib/server";
-import { Button, GroupedFooter, GroupedList, GroupedRow, type IconName, SkeletonList, useToast } from "@/ui";
+import { Button, GroupedFooter, GroupedList, GroupedRow, type IconName, useToast } from "@/ui";
 import { iconUri } from "../connectors/logic";
 import { AgentFace } from "../shared/Face";
-import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { SheetTitle } from "../shared/PromptForm";
@@ -208,8 +207,7 @@ export function ArchiveAgentSheet({ agent, onDone }: { agent: { id: string; name
         title={t("agentPage.archive.title", g)}
         {...(intro ? { subtitle: intro } : {})}
       />
-      {impact.isPending ? <SkeletonList rows={2} /> : null}
-      {impact.isError && !seen ? <LoadFailed error={impact.error} onRetry={() => void impact.refetch()} /> : null}
+      {impact.isPending ? <ActivityIndicator style={styles.wait} /> : null}
       {groups}
       {seen ? <GroupedFooter>{t("agentPage.archive.kept")}</GroupedFooter> : null}
       <View style={styles.acts}>
@@ -218,7 +216,7 @@ export function ArchiveAgentSheet({ agent, onDone }: { agent: { id: string; name
           danger
           wide
           label={t("agentPage.archive.button")}
-          disabled={impact.isPending || (impact.isError && !seen)}
+          disabled={impact.isPending}
           onPress={confirm}
         />
         <Button variant="ghost" wide label={t("common.cancel")} onPress={onDone} />
@@ -229,5 +227,6 @@ export function ArchiveAgentSheet({ agent, onDone }: { agent: { id: string; name
 
 const styles = StyleSheet.create({
   sheet: { gap: 16 },
+  wait: { paddingVertical: 24 },
   acts: { gap: 8, paddingTop: 8 },
 });

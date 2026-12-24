@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   type AiStatus,
   applyReceiptEvent,
@@ -195,6 +197,8 @@ describe("the agents' receipt line under a person's message", () => {
     });
     expect(receiptLine(again.m1)?.action).not.toBe("retry");
     expect(receiptLine(again.m1)?.alert).not.toBe(true);
+    const src = readFileSync(join(import.meta.dir, "..", "..", "src", "features/chat/AgentReceipts.tsx"), "utf8");
+    expect(src).toContain('loading={action === "retry" && retrying}');
     expect((await translator("pt-BR"))("receipts.retrying")).toBe("Tentando de novo…");
     expect((await translator("en"))("receipts.retrying")).toBe("Trying again…");
   });

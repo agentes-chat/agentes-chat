@@ -206,7 +206,6 @@ export function DeleteAccountScreen() {
                     key={o.id}
                     variant="secondary"
                     size="sm"
-                    wrap
                     label={t("deleteAccount.deleteOrg", { name: named(o) })}
                     onPress={() => web(soleOwnerWaysOut(o.id, settingUp(o)).delete)}
                   />
@@ -216,7 +215,7 @@ export function DeleteAccountScreen() {
           </Card>
         ) : null}
         {plan.isError ? (
-          <LoadFailed error={plan.error} onRetry={() => void plan.refetch()} />
+          <LoadFailed onRetry={() => void plan.refetch()} />
         ) : !plan.data ? (
           <SkeletonList rows={2} />
         ) : blockers.length > 0 ? (
@@ -248,7 +247,6 @@ export function DeleteAccountScreen() {
                       <Button
                         variant="secondary"
                         size="sm"
-                        wrap
                         label={t("deleteAccount.deleteOrg", { name: named(o) })}
                         onPress={() => web(out.delete)}
                       />

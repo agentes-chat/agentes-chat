@@ -5,9 +5,10 @@ import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { confirmAction, EmptyState, GroupedFooter, GroupedList, GroupedRow, RowBones, Text, useToast } from "@/ui";
+import { EmptyState, GroupedFooter, GroupedList, GroupedRow, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
-import { Gap, SettingsPage } from "../settings/parts";
+import { RowBones } from "../roles/parts";
+import { confirmAction, Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useMeId } from "../shared/hooks";
 import { goBack, successHaptic } from "../shared/parts";
@@ -52,7 +53,7 @@ export function PhoneScreen({ phoneId }: { phoneId: string }) {
             </GroupedList>
           </>
         ) : list.isError && !list.data ? (
-          <LoadFailed error={list.error} onRetry={() => void list.refetch()} />
+          <LoadFailed onRetry={() => void list.refetch()} />
         ) : (
           <EmptyState title={t("mobile.devices.page.notFound")} subtitle={t("mobile.devices.page.notFoundText")} />
         )}
@@ -94,6 +95,7 @@ export function PhoneScreen({ phoneId }: { phoneId: string }) {
         : t("mobile.devices.page.forgetTitle", { name: p.name }),
       text: wifi ? t("mobile.devices.iphone.wifi.stopText", { host }) : t("mobile.devices.page.forgetText", { host }),
       action: wifi ? t("mobile.devices.iphone.wifi.stop") : t("mobile.devices.page.forget"),
+      cancel: t("common.cancel"),
       onConfirm: () =>
         forget.mutate(p.id, {
           onSuccess: () => {
@@ -179,17 +181,28 @@ export function PhoneScreen({ phoneId }: { phoneId: string }) {
                 icon="stop"
                 label={t("mobile.devices.page.stop", { name: holder.agentName ?? holder.userName ?? "" })}
                 disabled={stop.isPending}
+                // Asked first: what runs on the phone now stops, and can't be taken back.
                 onPress={() =>
-                  stop.mutate(p.id, {
-                    onSuccess: () =>
-                      toast({
-                        title: t("mobile.devices.page.stopped", {
-                          device: p.name,
-                          name: holder.agentName ?? holder.userName ?? "",
-                        }),
-                        icon: "check",
+                  confirmAction({
+                    title: t("mobile.devices.page.stopTitle", {
+                      device: p.name,
+                      name: holder.agentName ?? holder.userName ?? "",
+                    }),
+                    text: t("mobile.devices.page.stopText"),
+                    action: t("taskManager.confirm.stop", { count: 1 }),
+                    cancel: t("common.cancel"),
+                    onConfirm: () =>
+                      stop.mutate(p.id, {
+                        onSuccess: () =>
+                          toast({
+                            title: t("mobile.devices.page.stopped", {
+                              device: p.name,
+                              name: holder.agentName ?? holder.userName ?? "",
+                            }),
+                            icon: "check",
+                          }),
+                        onError: (err) => toast({ title: errorText(t, err), icon: "x" }),
                       }),
-                    onError: (err) => toast({ title: errorText(t, err), icon: "x" }),
                   })
                 }
               />

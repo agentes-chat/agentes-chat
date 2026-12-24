@@ -17,15 +17,14 @@ import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { useQueryClient } from "@tanstack/react-query";
 import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { Alert } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
-  confirmAction,
   GroupedHeader,
   GroupedList,
   GroupedRow,
   Locked,
   PersonAvatar,
-  RowBones,
   type RowMenuItem,
   rowFace,
   useRevealCount,
@@ -35,7 +34,7 @@ import { router } from "@/ui/navigation";
 import { openAgentAi } from "../ai/AgentAiScreen";
 import { Page } from "../me/parts";
 import { useOpenDm } from "../new/useOpenDm";
-import { rolesHref } from "../roles/parts";
+import { RowBones, rolesHref } from "../roles/parts";
 import { Gap } from "../settings/parts";
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
@@ -145,7 +144,7 @@ export function MembersPage() {
         </Loaded>
       ) : people.isError ? (
         // A list that didn't load is not a spinner forever: what happened, and the way to ask again (or the pull).
-        <LoadFailed error={people.error} onRetry={() => void people.refetch()} />
+        <LoadFailed onRetry={() => void people.refetch()} />
       ) : (
         // The rows' shape while they load: nothing jumps when they come.
         <GroupedList>
@@ -210,6 +209,7 @@ const MemberRow = memo(function MemberRow({
       leading={<Face who={{ type: "person", id: m.userId }} size={rowFace(30)} live={false} presence ring={ring} />}
       label={mine ? `${m.name}${t("common.youSuffix")}` : m.name}
       // A long name wraps: the row is the only place it is read whole.
+      labelLines={2}
       sub={sub}
       {...(outside ? { belowText: outside } : {})}
       {...(mine ? {} : { onPress: () => onMessage(m) })}
@@ -267,14 +267,22 @@ export function useRemoveFlow() {
         failed(e);
       }
     };
-    confirmAction({
-      title: mine
+    Alert.alert(
+      mine
         ? t("members.remove.leaveTitle", { org: orgName })
         : t("members.remove.title", { name: m.name, org: orgName }),
-      text: lines.join("\n\n"),
-      action: mine ? t("members.remove.confirmLeave", { org: orgName }) : t("members.remove.confirm", { name: m.name }),
-      onConfirm: () => void go(),
-    });
+      lines.join("\n\n"),
+      [
+        { text: t("mobile.common.back"), style: "cancel" },
+        {
+          text: mine
+            ? t("members.remove.confirmLeave", { org: orgName })
+            : t("members.remove.confirm", { name: m.name }),
+          style: "destructive",
+          onPress: () => void go(),
+        },
+      ],
+    );
   };
 }
 
@@ -300,11 +308,10 @@ function Suggestions() {
     }
   };
   const confirmCancel = (id: string, email: string) =>
-    confirmAction({
-      title: t("members.suggest.cancelOf", { email }),
-      action: t("members.suggest.cancel"),
-      onConfirm: () => void cancelIt(id),
-    });
+    Alert.alert(t("members.suggest.cancelOf", { email }), undefined, [
+      { text: t("mobile.common.back"), style: "cancel" },
+      { text: t("common.cancel"), style: "destructive", onPress: () => void cancelIt(id) },
+    ]);
 
   return (
     <>
@@ -320,6 +327,7 @@ function Suggestions() {
                 key={s.id}
                 leading={<PersonAvatar name={s.email} size={rowFace(30)} />}
                 label={s.email}
+                labelLines={2}
                 sub={t("members.suggest.waiting", { when: whenWords(t, i18n.language, s.createdAt) })}
                 media
                 {...(s.note ? { belowText: s.note } : {})}

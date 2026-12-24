@@ -22,7 +22,8 @@ import {
 import { browserTimezone, onceParts, routineHookUrl, routineZoneNote } from "@agenteschat/client/lib/routines";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { confirmAction, type HeaderAction, type HeaderMenuItem, useToast } from "@/ui";
+import { Alert } from "react-native";
+import { type HeaderAction, type HeaderMenuItem, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { shortDate } from "../calendar/logic";
 import { widgetHref } from "../links/logic";
@@ -60,10 +61,10 @@ export function useSay() {
 }
 
 /** My time zone: my profile's in this workspace, else the phone's. */
-export function useMyZone(): string {
+export function useMyZone(fallback = "UTC"): string {
   const dir = useDirectory();
   const meId = useMeId();
-  return (meId ? dir.memberById.get(meId)?.timezone : null) || browserTimezone() || "UTC";
+  return (meId ? dir.memberById.get(meId)?.timezone : null) || browserTimezone() || fallback;
 }
 
 /** "Quando" in words, in the routine's zone (named when it isn't the phone's, the zone next runs are drawn in). */
@@ -352,26 +353,32 @@ export function useRoutineMenu(
   const dir = useDirectory();
   const title = routineTitle(r);
   const remove = () =>
-    confirmAction({
-      title: t("routines.deleteTitle", { name: title }),
-      text: t("common.joinSentences", {
+    Alert.alert(
+      t("routines.deleteTitle", { name: title }),
+      t("common.joinSentences", {
         a: isRunning(r) ? t("routines.deleteBodyRunning") : t("routines.deleteBody"),
         b: t("common.cantUndo"),
       }),
-      action: t("routines.deleteConfirm"),
-      onConfirm: () =>
-        action.mutate(
-          { type: "delete", id: r.id },
-          {
-            onSuccess: () => {
-              successHaptic();
-              toast({ title: t("routines.deleted") });
-              onDeleted?.();
-            },
-            onError: failed,
-          },
-        ),
-    });
+      [
+        { text: t("mobile.common.cancel"), style: "cancel" },
+        {
+          text: t("routines.deleteConfirm"),
+          style: "destructive",
+          onPress: () =>
+            action.mutate(
+              { type: "delete", id: r.id },
+              {
+                onSuccess: () => {
+                  successHaptic();
+                  toast({ title: t("routines.deleted") });
+                  onDeleted?.();
+                },
+                onError: failed,
+              },
+            ),
+        },
+      ],
+    );
   const duplicate = () =>
     action.mutate(
       { type: "duplicate", id: r.id, name: t("routines.copyName", { name: r.name }) },

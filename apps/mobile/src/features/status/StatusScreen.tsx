@@ -20,12 +20,11 @@ import {
   PressScale,
   SCREEN_X,
   Text,
-  TOUCH,
   useTheme,
   useToast,
 } from "@/ui";
 import { chooseAction, Gap, SettingsPage } from "../settings/parts";
-import { useErrorToast, useMeId, useOrgId } from "../shared/hooks";
+import { useMeId, useOrgId } from "../shared/hooks";
 import { SheetTitle } from "../shared/PromptForm";
 import { ActionList, successHaptic, tapHaptic } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
@@ -58,7 +57,6 @@ function StatusEditor() {
   const meId = useMeId();
   const me = useMyPerson();
   const toast = useToast();
-  const failed = useErrorToast();
   const sheet = useSheet();
   const set = useSetMyStatus(orgId, meId ?? undefined);
   // Back to Você; beside its list on a large screen (ADR 0212) the page stays, drawn afresh with what was saved.
@@ -68,21 +66,27 @@ function StatusEditor() {
   const edit = (patch: Partial<StatusDraft>) => setDraft((prev) => ({ ...(prev ?? draftOf(me)), ...patch }));
   const language = i18n.language || "en";
   const text = d.text.trim();
-  const changed = JSON.stringify(inputOf(d)) !== JSON.stringify(inputOf(draftOf(me)));
 
-  const send = (input: Parameters<typeof set.mutate>[0], done: string) => {
+  // Saving goes back at once (your row changes at once, `useSetMyStatus`); the answer comes as a toast.
+  const save = () => {
     if (!meId) return;
-    set.mutate(input, {
-      onSuccess: () => {
+    set.mutateAsync(inputOf(d)).then(
+      () => {
         successHaptic();
-        toast({ title: done });
-        leavePage();
+        toast({ title: t("presence.saved") });
       },
-      onError: failed,
-    });
+      () => toast({ title: t("mobile.app.failed"), icon: "x" }),
+    );
+    leavePage();
   };
-  const save = () => send(inputOf(d), t("presence.saved"));
-  const clear = () => send({ status: null }, t("mobile.status.cleared"));
+  const clear = () => {
+    if (!meId) return;
+    set.mutateAsync({ status: null }).then(
+      () => toast({ title: t("mobile.status.cleared") }),
+      () => toast({ title: t("mobile.app.failed"), icon: "x" }),
+    );
+    leavePage();
+  };
 
   const untilLabel = (u: UntilPick) =>
     "choice" in u ? t(`presence.until.${u.choice}`) : u.at ? clearsText(t, language, u.at) : t("presence.until.never");
@@ -151,8 +155,7 @@ function StatusEditor() {
   return (
     <SettingsPage
       title={t("mobile.status.title")}
-      action={{ label: t("common.save"), onPress: save, disabled: !meId || !me || !changed }}
-      busy={set.isPending}
+      action={{ label: t("common.save"), onPress: save, disabled: !meId || !me }}
     >
       <GroupedHeader>{t("mobile.status.doing")}</GroupedHeader>
       <GroupedList>
@@ -161,7 +164,6 @@ function StatusEditor() {
             onPress={pickEmoji}
             accessibilityRole="button"
             accessibilityLabel={d.emoji ? `${t("presence.emoji")}, ${d.emoji}` : t("presence.emoji")}
-            hitSlop={(TOUCH - 38) / 2}
             style={[styles.key, { backgroundColor: c.sunken }]}
             contentStyle={styles.keyIn}
           >

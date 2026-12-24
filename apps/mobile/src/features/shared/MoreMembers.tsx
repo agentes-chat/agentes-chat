@@ -56,7 +56,7 @@ function MoreMembers({
       <>
         <SheetTitle title={name} />
         {roster.isError ? (
-          <LoadFailed size="inline" error={roster.error} onRetry={() => void roster.refetch()} />
+          <LoadFailed size="inline" onRetry={() => void roster.refetch()} />
         ) : (
           <SkeletonList rows={2} />
         )}

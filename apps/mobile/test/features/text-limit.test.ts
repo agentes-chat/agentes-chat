@@ -9,6 +9,7 @@ describe("a long text field never cuts what is pasted or dictated", () => {
     "features/blocks/ChoicesCard.tsx",
     "features/chat/cards.tsx",
     "features/browser/useFinishHandoff.tsx",
+    "features/browser/HandoffCard.tsx",
     "features/settings/GeneralScreen.tsx",
     "features/right-hand/Approvals.tsx",
     "features/agents/AgentProfileScreen.tsx",

@@ -96,7 +96,7 @@ export function listTextLayout(os: OS, fontScale: number, labelLines = 1, subLin
   return {
     stacked: os === "android" || expanded,
     // A switch's label must tell the whole effect of changing the setting, even beside a hint.
-    labelLines: hasSwitch ? 0 : lines(labelLines),
+    labelLines: expanded && hasSwitch ? 0 : lines(labelLines),
     subLines: lines(subLines),
     summaryLines: lines(2),
   };

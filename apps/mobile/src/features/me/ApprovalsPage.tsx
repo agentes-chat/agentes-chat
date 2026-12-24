@@ -10,7 +10,6 @@ import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, us
 import { DUE_CHOICES, dueDateOf } from "../issues/logic";
 import { openRightHandSettings } from "../right-hand/SettingsScreen";
 import { usePersonalView } from "../settings/hooks";
-import { Gap } from "../settings/parts";
 import { AgentFace, Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useMeId } from "../shared/hooks";
@@ -85,15 +84,19 @@ export function ApprovalsPage() {
               which always shows. */}
           {solo && !cover ? null : (
             <>
-              {/* What the cover decides and what always stays the person's, behind the row's ⓘ. */}
+              {/* What the cover decides and what always stays the person's, behind the header's ⓘ. */}
+              <GroupedHeader
+                hint={{
+                  name: t("common.about", { label: t("approvalCover.title") }),
+                  text: t("common.joinSentences", { a: t("approvalCover.subtitle"), b: t("approvalCover.lock") }),
+                }}
+              >
+                {t("approvalCover.title")}
+              </GroupedHeader>
               <GroupedList>
                 <GroupedRow
                   icon="person"
                   label={t("approvalCover.person")}
-                  hint={{
-                    name: t("common.about", { label: t("approvalCover.title") }),
-                    text: t("common.joinSentences", { a: t("approvalCover.subtitle"), b: t("approvalCover.lock") }),
-                  }}
                   value={coverName}
                   {...(cover?.userId
                     ? { valueLeading: <Face who={{ type: "person", id: cover.userId }} size={22} /> }
@@ -144,10 +147,11 @@ export function ApprovalsPage() {
                       <GroupedRow label={formatShortDate(i18n.language, cover.endsAt as string)} checked />
                     ) : null}
                   </GroupedList>
-                  <Gap />
+                  <View style={styles.gap} />
                   <GroupedList>
                     <GroupedRow
                       label={t("approvalCover.risky")}
+                      labelLines={2}
                       sub={t("approvalCover.riskyOn")}
                       subLines={2}
                       toggle={cover.risky}
@@ -160,17 +164,18 @@ export function ApprovalsPage() {
           )}
         </>
       ) : covers.isError ? (
-        <LoadFailed error={covers.error} onRetry={() => void covers.refetch()} />
+        <LoadFailed onRetry={() => void covers.refetch()} />
       ) : (
         <SkeletonList rows={3} />
       )}
       {rightHand ? (
         <>
-          <Gap />
+          <View style={styles.gap} />
           <GroupedList>
             <GroupedRow
               leading={<AgentFace agentId={rightHand.id} size={28} live={false} />}
               label={t("rightHandApprovals.title", { name: rightHand.name })}
+              labelLines={2}
               chevron
               onPress={openRightHandSettings}
             />
@@ -205,5 +210,6 @@ export function ApprovalsPage() {
 }
 
 const styles = StyleSheet.create({
+  gap: { height: 16 },
   covering: { marginBottom: 12 },
 });

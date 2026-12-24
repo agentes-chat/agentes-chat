@@ -1,4 +1,4 @@
-import { useConsultations, useDms, useExchangeConversation } from "@agenteschat/client";
+import { useConsultations, useExchangeConversation } from "@agenteschat/client";
 import {
   consultChoiceKey,
   consultChoiceLabel,
@@ -11,7 +11,6 @@ import {
   openableConsultation,
   thoughtWithLine,
 } from "@agenteschat/client/lib/consult-group";
-import { errorText } from "@agenteschat/client/lib/errors";
 import { firstName, namesText } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { groupsWith } from "@agenteschat/client/lib/timeline";
@@ -181,9 +180,6 @@ function Consultation({
   const [footHeight, setFootHeight] = useState(0);
   const scroll = useRef<ScrollViewInstance>(null);
   useRouteSheetScrollable(scroll);
-  // Nobody is sent to where they already are: the DM with the agent that asked.
-  const here = useDms(orgId).data?.find((dm) => dm.channelId === channelId)?.with;
-  const talks = asker && !(here?.type === "agent" && here.id === asker.id);
   const talk = () => {
     if (asker) requestComposerText(channelId, `@${asker.handle} `);
     goBack(chatHref(channelId));
@@ -271,7 +267,7 @@ function Consultation({
         {/* Didn't load: what happened and the way to ask again; loaded with nothing in it: that it isn't there. */}
         {!query.isLoading && !query.data ? (
           query.isError ? (
-            <LoadFailed error={query.error} onRetry={() => void query.refetch()} />
+            <LoadFailed onRetry={() => void query.refetch()} />
           ) : (
             <EmptyState
               size="inline"
@@ -289,11 +285,6 @@ function Consultation({
               loading={all.isFetching}
               onPress={openWhole}
             />
-            {all.isError ? (
-              <Text variant="footnote" tone="danger" accessibilityLiveRegion="polite" style={styles.failed}>
-                {errorText(t, all.error, i18n.language)}
-              </Text>
-            ) : null}
           </View>
         ) : null}
         <RowLookContext.Provider value={look}>
@@ -343,7 +334,7 @@ function Consultation({
             </Text>
           </View>
         )}
-        {talks ? (
+        {asker ? (
           <Button
             variant="secondary"
             size="sm"
@@ -377,7 +368,6 @@ const styles = StyleSheet.create({
   // Room for a few turns of the skeleton, which sits at the bottom of what it is given (cut at its top).
   loading: { height: 320 },
   whole: { alignItems: "center" },
-  failed: { textAlign: "center", paddingHorizontal: 16 },
   // Sentences that wrap: the icon stays on their first line (`LineIcon`), not between the lines.
   line: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingVertical: 6 },
   grow: { flex: 1, minWidth: 0 },

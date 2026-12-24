@@ -28,11 +28,6 @@ const ROW = 48;
 
 type DayKinds = ReadonlyMap<string, readonly CalKind[]>;
 
-interface DayBounds {
-  min?: Date | undefined;
-  max?: Date | undefined;
-}
-
 export interface MonthGridProps {
   /** Every month the grid pages through, oldest first (`pagerMonths`). */
   months: readonly Date[];
@@ -42,8 +37,6 @@ export interface MonthGridProps {
   selected: Date;
   /** What each day of the month holds, by `YYYY-MM-DD` (`monthKinds`). */
   kinds: DayKinds;
-  /** The first and the last day that can be tapped (stable); the others are faint. */
-  bounds?: DayBounds | undefined;
   /** A swipe landed on another month (stable). */
   onMonth: (month: Date) => void;
   /** A day tapped (stable). */
@@ -57,7 +50,7 @@ export interface MonthGridProps {
  * system's own paging scroll on the native thread; a tap on a day starts the schedule under the grid there. The pager is as tall
  * as the shown month's weeks.
  */
-export function MonthGrid({ months, month, today, selected, kinds, bounds, onMonth, onDay }: MonthGridProps) {
+export function MonthGrid({ months, month, today, selected, kinds, onMonth, onDay }: MonthGridProps) {
   const { t } = useTranslation();
   const [width, setWidth] = useState(0);
   const list = useRef<FlatList<Date>>(null);
@@ -94,11 +87,10 @@ export function MonthGrid({ months, month, today, selected, kinds, bounds, onMon
         today={today}
         selected={toYmd(item) === shownYmd ? selected : null}
         kinds={toYmd(item) === shownYmd ? kinds : NONE}
-        bounds={bounds}
         onDay={onDay}
       />
     ),
-    [width, today, selected, kinds, bounds, shownYmd, onDay],
+    [width, today, selected, kinds, shownYmd, onDay],
   );
   const height = monthWeeks(month).length * ROW;
   return (
@@ -144,7 +136,6 @@ const MonthPage = memo(function MonthPage({
   today,
   selected,
   kinds,
-  bounds,
   onDay,
 }: {
   month: Date;
@@ -152,7 +143,6 @@ const MonthPage = memo(function MonthPage({
   today: Date;
   selected: Date | null;
   kinds: DayKinds;
-  bounds?: DayBounds | undefined;
   onDay: (day: Date) => void;
 }) {
   return (
@@ -167,9 +157,6 @@ const MonthPage = memo(function MonthPage({
                 isToday={sameDay(d, today)}
                 chosen={selected !== null && sameDay(d, selected)}
                 isPast={d < today}
-                off={Boolean(
-                  (bounds?.min && toYmd(d) < toYmd(bounds.min)) || (bounds?.max && toYmd(d) > toYmd(bounds.max)),
-                )}
                 kinds={kinds.get(toYmd(d)) ?? NO_KINDS}
                 onDay={onDay}
               />
@@ -188,7 +175,6 @@ function DayCell({
   day,
   isToday,
   isPast,
-  off,
   chosen,
   kinds,
   onDay,
@@ -196,8 +182,6 @@ function DayCell({
   day: Date;
   isToday: boolean;
   isPast: boolean;
-  /** Out of what may be picked. */
-  off: boolean;
   chosen: boolean;
   kinds: readonly CalKind[];
   onDay: (day: Date) => void;
@@ -215,8 +199,7 @@ function DayCell({
       onPress={() => onDay(day)}
       accessibilityRole="button"
       accessibilityLabel={said.filter(Boolean).join(", ")}
-      accessibilityState={{ selected: chosen, disabled: off }}
-      disabled={off}
+      accessibilityState={{ selected: chosen }}
       style={styles.cell}
       contentStyle={styles.cellIn}
     >
@@ -227,7 +210,7 @@ function DayCell({
           maxFontSizeMultiplier={CHROME_MAX_SCALE}
           style={[
             styles.digits,
-            { color: isToday ? c.bg : off ? c.faint : isPast ? c.muted : c.ink },
+            { color: isToday ? c.bg : isPast ? c.muted : c.ink },
             isToday || chosen ? { fontWeight: weights.semibold } : null,
           ]}
         >

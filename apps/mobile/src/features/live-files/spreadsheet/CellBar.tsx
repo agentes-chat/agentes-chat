@@ -10,7 +10,7 @@ import {
   type TextInputSelectionChangeEvent,
   View,
 } from "react-native";
-import { Button, fieldText, IconButton, SCREEN_X, slopOf, Text, useFieldText, useTheme } from "@/ui";
+import { Button, IconButton, SCREEN_X, Text, useFieldText, useTheme } from "@/ui";
 
 /**
  * The cell bar under a spreadsheet (ADR 0196): the active cell's address and what it holds as the person would type it
@@ -39,7 +39,6 @@ export function CellBar({
   input,
   caret,
   onEdit,
-  onMore,
   onChange,
   onEnter,
   onDone,
@@ -60,8 +59,6 @@ export function CellBar({
   /** Where the caret is in the field (the screen puts a tapped cell's address there). */
   caret: RefObject<Caret>;
   onEdit: () => void;
-  /** The chosen cells' menu, the one a long press on them opens; none on a table that is only read. */
-  onMore?: () => void;
   onChange: (next: CellEditing) => void;
   onEnter: () => void;
   onDone: () => void;
@@ -101,7 +98,7 @@ export function CellBar({
               onPress={() => typeKey(key)}
               accessibilityRole="button"
               accessibilityLabel={t("mobile.live.sheet.typeKey", { key })}
-              hitSlop={slopOf(32)}
+              hitSlop={4}
               style={({ pressed }) => [styles.key, { backgroundColor: pressed ? c.line2 : c.plate }]}
             >
               <RNText allowFontScaling={false} style={[styles.keyText, { color: c.ink2 }]}>
@@ -157,7 +154,6 @@ export function CellBar({
         {stats ?? (value || t("mobile.live.sheet.empty"))}
       </Text>
       {readOnly ? null : <Button variant="secondary" size="sm" label={t("mobile.live.sheet.edit")} onPress={onEdit} />}
-      {onMore ? <IconButton icon="more" small label={t("drive.folderMore", { name: label })} onPress={onMore} /> : null}
     </Pressable>
   );
 }
@@ -179,6 +175,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 10,
   },
-  keyText: { ...fieldText("body", "500") },
+  keyText: { fontSize: 17, fontWeight: "500" },
   input: { flex: 1, minWidth: 0, height: 40, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 0 },
 });

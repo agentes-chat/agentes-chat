@@ -31,11 +31,12 @@ import { useIsFocused, useNavigation } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
+import { useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { requestComposerText } from "../../chat/composer-request";
 import { useOpenFile } from "../../files/open";
 import { chatHref } from "../../links/logic";
-import { useConnection, useDirectory, useErrorToast, useOrgId } from "../../shared/hooks";
+import { useConnection, useDirectory, useOrgId } from "../../shared/hooks";
 import { liveRoute } from "../routes";
 import {
   askText,
@@ -100,10 +101,11 @@ export async function openFileTalkOf(
  * (`artifacts.conversation`), as a task's (ADR 0145): its quote and its first words set before it opens.
  */
 export function useOpenFileTalk(file: TalkFile | undefined) {
+  const { t } = useTranslation();
   const orgId = useOrgId();
   const api = useApi();
   const qc = useQueryClient();
-  const failed = useErrorToast();
+  const toast = useToast();
   // One at a time: a second tap while the first is still opening (its conversation being made) would push it twice.
   const opening = useRef(false);
   return useCallback(
@@ -121,14 +123,14 @@ export function useOpenFileTalk(file: TalkFile | undefined) {
           else if (open.selection === null) dropTalkAbout(at.channelId);
           if (open.text) requestComposerText(at.channelId, open.text);
           router.push(chatHref(at.channelId, at.rootId, open.messageId ?? null));
-        } catch (err) {
-          failed(err);
+        } catch {
+          toast({ title: t("mobile.app.failed"), icon: "x" });
         } finally {
           opening.current = false;
         }
       })();
     },
-    [file, api, orgId, qc, failed],
+    [file, api, orgId, qc, toast, t],
   );
 }
 

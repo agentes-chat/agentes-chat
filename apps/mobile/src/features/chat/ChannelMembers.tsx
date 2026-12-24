@@ -31,7 +31,6 @@ import { LayoutAnimationConfig } from "react-native-reanimated";
 import { useOrg } from "@/providers/org";
 import {
   Button,
-  confirmAction,
   EmptyState,
   GroupedFooter,
   GroupedHeader,
@@ -47,20 +46,10 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useCallPresence } from "../calls/queries";
-import { chatHref } from "../links/logic";
-import { chooseAction, Gap, SettingsPage } from "../settings/parts";
+import { chooseAction, confirmAction, Gap, SettingsPage } from "../settings/parts";
 import { AgentFace, Face, OpensAgent } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
-import {
-  useColors,
-  useDirectory,
-  useErrorToast,
-  useMeId,
-  useNow,
-  useOrgId,
-  useOwnsAgent,
-  usePullRefresh,
-} from "../shared/hooks";
+import { useColors, useDirectory, useMeId, useNow, useOrgId, useOwnsAgent, usePullRefresh } from "../shared/hooks";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { goBack, Loaded, successHaptic, tapHaptic, useLatest } from "../shared/parts";
 import { usePresenceOf } from "../status/hooks";
@@ -145,6 +134,7 @@ function useRemoveMember(channelId: string, channelName: string) {
         agentGrammar(w.name),
       ),
       action: t("channelMembers.removeConfirm"),
+      cancel: t("common.cancel"),
       onConfirm: () => remove.mutate(w, after ? { onSuccess: () => after() } : {}),
     });
   return { ask, pending: remove.isPending };
@@ -421,6 +411,7 @@ const RosterRow = memo(function RosterRow({
       leading={kind === "agent" ? <OpensAgent agentId={id}>{face}</OpensAgent> : face}
       label={label}
       // A long name wraps once, an address keeps its line whole: who it is never ends in "…" early.
+      labelLines={2}
       sub={sub}
       subIcon={subIcon}
       subLines={2}
@@ -441,8 +432,6 @@ function ChannelOwnActions({ channel }: { channel: Channel }) {
   const toast = useToast();
   const mute = useMuteChannel(orgId);
   const leave = useLeaveChannel(orgId);
-  const api = useApi();
-  const qc = useQueryClient();
   const roster = useRoster(orgId, channel.id);
   const failed = (e: unknown) => toast({ title: errorText(t, e, i18n.language), icon: "x" });
   // The channel leaves my lists before the server answers: this screen and the conversation under it go at once, and
@@ -451,27 +440,10 @@ function ChannelOwnActions({ channel }: { channel: Channel }) {
   const go = () => {
     successHaptic();
     router.dismiss(2);
-    leave.mutateAsync(channel.id).then(
-      () =>
-        toast({
-          title: t("channel.left", { channel: channel.name }),
-          icon: "check",
-          // A private one only comes back through someone in it.
-          ...(channel.visibility === "private"
-            ? {}
-            : { action: { label: t("channelCategories.undo"), onPress: back } }),
-        }),
-      failed,
-    );
+    leave
+      .mutateAsync(channel.id)
+      .then(() => toast({ title: t("channel.left", { channel: channel.name }), icon: "check" }), failed);
   };
-  const back = () =>
-    void api.chat
-      .join(orgId, channel.id)
-      .then(async () => {
-        await qc.invalidateQueries({ queryKey: keys.channels(orgId) });
-        router.push(chatHref(channel.id));
-      })
-      .catch(failed);
   const ask = () => {
     if (channel.visibility !== "private") return go();
     const alone = (roster.data ?? []).filter((m) => m.type !== "agent").length === 1;
@@ -479,6 +451,7 @@ function ChannelOwnActions({ channel }: { channel: Channel }) {
       title: t("channel.leaveTitle", { channel: channel.name }),
       text: t(alone ? "channel.leaveLast" : "channel.leavePrivate"),
       action: t(alone ? "channel.leaveLastConfirm" : "channel.leaveConfirm"),
+      cancel: t("common.cancel"),
       onConfirm: go,
     });
   };
@@ -523,7 +496,6 @@ export function ChannelAgentScreen({ channelId, agentId }: { channelId: string; 
   const dir = useDirectory();
   const meId = useMeId();
   const toast = useToast();
-  const failed = useErrorToast();
   const refresh = useRefresh(channelId);
   const roster = useRoster(orgId, channelId);
   const routing = useAiStatus(orgId).data?.routing;
@@ -546,9 +518,9 @@ export function ChannelAgentScreen({ channelId, agentId }: { channelId: string; 
       setAutoReply(on);
     },
     onSuccess: refresh,
-    onError: (err) => {
+    onError: () => {
       setAutoReply(null);
-      failed(err);
+      toast({ title: t("mobile.app.failed"), icon: "x" });
     },
   });
   // The channel's responsible agent: one at a time, set here for this one or taken back.
@@ -632,6 +604,7 @@ export function ChannelAgentScreen({ channelId, agentId }: { channelId: string; 
               <GroupedList>
                 <GroupedRow
                   label={t("channelMembers.lead")}
+                  labelLines={2}
                   hint={{
                     name: t("common.about", { label: t("channelMembers.lead") }),
                     text: t("channelMembers.leadHelp"),

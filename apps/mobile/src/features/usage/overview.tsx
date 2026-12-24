@@ -236,8 +236,7 @@ function Limits({ view, source }: { view: UsageOverview; source: OverviewSource 
   const usage = source.account ? source.usage : null;
   const { outlook } = view;
   if (!usage && !outlook) return null;
-  const words = outlook ? statusLine(t, i18n.language, outlook, 1) : null;
-  const why = words?.why.join(" ");
+  const why = outlook ? statusLine(t, i18n.language, outlook, 1).why.join(" ") : "";
   return (
     <UsageCard title={t("usageOverview.limits")}>
       {why ? (
@@ -245,7 +244,7 @@ function Limits({ view, source }: { view: UsageOverview; source: OverviewSource 
           {why}
         </Text>
       ) : null}
-      {usage ? <PlanMeter usage={usage} plain={Boolean(words?.short && words.at)} /> : null}
+      {usage ? <PlanMeter usage={usage} /> : null}
       {outlook ? <BurnChart key={outlook.start} outlook={outlook} /> : null}
     </UsageCard>
   );

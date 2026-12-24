@@ -1,5 +1,6 @@
 import {
   type Actor,
+  ApiError,
   type Issue,
   type IssuePriority,
   type IssueStatus,
@@ -15,7 +16,7 @@ import {
   useWikiTree,
   type WikiPageSummary,
 } from "@agenteschat/client";
-import { errorText, isGone } from "@agenteschat/client/lib/errors";
+import { errorText } from "@agenteschat/client/lib/errors";
 import { capitalize, dueLabel, relativeTime } from "@agenteschat/client/lib/format";
 import { isGithubLink } from "@agenteschat/client/lib/github-link";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
@@ -28,10 +29,11 @@ import {
   isOpen,
   PRIORITIES,
   STATUSES,
-  taskSteps,
+  withoutOwnNumber,
 } from "@agenteschat/client/lib/issues";
 import { aiStateOf } from "@agenteschat/client/lib/no-ai";
 import { toggleTask } from "@agenteschat/client/lib/wiki";
+import { shownSteps } from "@agenteschat/client/lib/work";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
@@ -42,14 +44,12 @@ import { useOrg } from "@/providers/org";
 import {
   AfterTransition,
   Button,
-  confirmAction,
   Disclosure,
   EmptyState,
   FacePile,
   GroupedHeader,
   type HeaderMenuItem,
   Icon,
-  IconButton,
   type IconName,
   LineIcon,
   Locked,
@@ -59,7 +59,6 @@ import {
   RowPressable,
   SCREEN_X,
   SkeletonList,
-  slopOf,
   Text,
   useReducedMotion,
   useToast,
@@ -69,10 +68,10 @@ import { openConnectAi } from "../ai/NoAiCard";
 import { IssueWorkLine, useShareWork } from "../chat/WorkLine";
 import { openFile } from "../files/open";
 import { chatHref } from "../links/logic";
-import { type ActionChoice, chooseAction } from "../settings/parts";
+import { type ActionChoice, chooseAction, confirmAction } from "../settings/parts";
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
-import { useColors, useDirectory, useErrorToast, useMeId, useNow, useOrgId, usePullRefresh } from "../shared/hooks";
+import { useColors, useDirectory, useMeId, useNow, useOrgId, usePullRefresh } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { SheetTitle } from "../shared/PromptForm";
 import {
@@ -135,7 +134,7 @@ function IssueView({ number, focusId }: { number: number; focusId: string | null
     ]),
   );
   // Out of reach since it opened (someone changed who sees it): what's on screen goes.
-  const i = isGone(issue.error) ? undefined : issue.data;
+  const i = issue.error instanceof ApiError && issue.error.status === 404 ? undefined : issue.data;
   // The activity at the page's foot is drawn once the push has ended (`AfterTransition`); its read starts now, so it
   // comes no later than before.
   const api = useApi();
@@ -156,14 +155,15 @@ function IssueView({ number, focusId }: { number: number; focusId: string | null
     openConversation(i, focusId);
   }, [i, focusId, openConversation]);
   if (!i) {
+    const gone = issue.error instanceof ApiError && issue.error.status === 404;
     return (
       <View style={[styles.screen, { backgroundColor: c.bg }]}>
         <PushedHeader title={`#${number}`} solid={false} />
         <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.scroll}>
-          {isGone(issue.error) ? (
+          {gone ? (
             <EmptyState size="page" icon="issue" title={t("issues.notFound")} />
           ) : issue.isError ? (
-            <LoadFailed error={issue.error} onRetry={() => void issue.refetch()} />
+            <LoadFailed onRetry={() => void issue.refetch()} />
           ) : (
             // Loading: the rows' own shape, never a spinner.
             <SkeletonList rows={3} />
@@ -205,21 +205,22 @@ function IssueView({ number, focusId }: { number: number; focusId: string | null
 
 /** Opens the task's conversation (ADR 0145), made on first use, at `messageId` when one is named. */
 function useOpenConversation() {
+  const { t } = useTranslation();
   const orgId = useOrgId();
   const api = useApi();
-  const failed = useErrorToast();
+  const toast = useToast();
   return useCallback(
     (i: Issue, messageId?: string | null) => {
       void (async () => {
         try {
           const at = i.conversation ?? (await api.issues.conversation(orgId, i.id));
           router.push(taskConversationHref(at, messageId));
-        } catch (err) {
-          failed(err);
+        } catch {
+          toast({ title: t("mobile.app.failed"), icon: "x" });
         }
       })();
     },
-    [api, orgId, failed],
+    [api, orgId, toast, t],
   );
 }
 
@@ -418,7 +419,6 @@ function GithubLinkForm({ issue: i }: { issue: Issue }) {
   const sheet = useSheet();
   const action = useIssueAction(useOrgId());
   const toast = useToast();
-  const failed = useErrorToast();
   const [text, setText] = useState(i.githubUrl ?? "");
   const [invalid, setInvalid] = useState(false);
   const save = (githubUrl: string | null) =>
@@ -429,7 +429,7 @@ function GithubLinkForm({ issue: i }: { issue: Issue }) {
           sheet.close();
           toast({ title: t("mobile.issues.changed") });
         },
-        onError: failed,
+        onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
       },
     );
   const submit = () => {
@@ -507,7 +507,7 @@ function WorkCard({ issue: i }: { issue: Issue }) {
           ? t("mobile.issues.justStarted")
           : t("mobile.issues.workingFor", { count: mins });
   // What a person reads: never an engine-only step (the silent `pass`), nor the task's own number.
-  const steps = taskSteps(w.steps, i.number);
+  const steps = shownSteps(w.steps).map((s) => withoutOwnNumber(s, i.number));
   const last = steps.at(-1);
   const lines = workLines(t, steps, state === "running", i18n.language);
   return (
@@ -635,7 +635,7 @@ function WaitingCard({ issue: i }: { issue: Issue }) {
           {t("issues.after.waits", { ...agentGrammar(name), number: after.number })}
         </Text>
       </View>
-      <Pressable accessibilityRole="link" hitSlop={slopOf(20)} onPress={() => router.push(`/issues/${after.number}`)}>
+      <Pressable accessibilityRole="link" onPress={() => router.push(`/issues/${after.number}`)}>
         <Text variant="small" tone="muted">
           {`#${after.number}${after.title ? ` ${after.title}` : ""} · ${t(`issues.statusLower.${after.status}`)}`}
         </Text>
@@ -680,7 +680,7 @@ function Description({ issue: i }: { issue: Issue }) {
   const { t } = useTranslation();
   const orgId = useOrgId();
   const action = useIssueAction(orgId);
-  const failed = useErrorToast();
+  const toast = useToast();
   const tree = useWikiTree(orgId);
   // A tick shows at once; the task comes back from the server with it.
   const [sent, setSent] = useState<{ body: string; was: string } | null>(null);
@@ -694,10 +694,10 @@ function Description({ issue: i }: { issue: Issue }) {
     action.mutate(
       { type: "update", id: i.id, patch: { description: next } },
       {
-        onError: (err) => {
+        onError: () => {
           setSent(null);
           errorHaptic();
-          failed(err);
+          toast({ title: t("mobile.app.failed"), icon: "x" });
         },
       },
     );
@@ -736,7 +736,7 @@ function Criteria({ issue: i }: { issue: Issue }) {
   const surface = useSurface();
   const orgId = useOrgId();
   const action = useIssueAction(orgId);
-  const failed = useErrorToast();
+  const toast = useToast();
   // The tap shows at once; the issue comes back from the server with it.
   const [pending, setPending] = useState<Record<string, boolean>>({});
   if (i.criteria.length === 0) return null;
@@ -765,9 +765,9 @@ function Criteria({ issue: i }: { issue: Issue }) {
                       const { [x.id]: _, ...rest } = s;
                       return rest;
                     }),
-                  onError: (err) => {
+                  onError: () => {
                     errorHaptic();
-                    failed(err);
+                    toast({ title: t("mobile.app.failed"), icon: "x" });
                   },
                 },
               );
@@ -791,7 +791,7 @@ function Criteria({ issue: i }: { issue: Issue }) {
   );
 }
 
-/** `remove`: takes the row off, by its × or a held touch. */
+/** `remove`: what a held touch (and VoiceOver's actions) offers to take the row off. */
 function LinkRow({
   icon,
   label,
@@ -829,7 +829,7 @@ function LinkRow({
       <Text variant="body" numberOfLines={1} style={styles.grow}>
         {label}
       </Text>
-      {remove ? <IconButton icon="x" small label={remove.label} onPress={remove.run} /> : <Disclosure />}
+      <Disclosure />
     </RowPressable>
   );
 }
@@ -855,6 +855,7 @@ function useRemoveFile(i: Issue) {
         title: t("issues.files.remove", { name: file.title }),
         text: t("mobile.issues.removeFileText"),
         action: t("issues.files.removeShort"),
+        cancel: t("common.cancel"),
         onConfirm: () =>
           action.mutate(
             { type: "update", id: i.id, patch: { removeFiles: [file.id] } },
@@ -871,7 +872,7 @@ function useRemoveFile(i: Issue) {
   });
 }
 
-/** Ligados: the message it came from, the Drive files (each with an × that takes it off the task), the pull requests. */
+/** Ligados: the message it came from, the Drive files (held, one comes off the task), the pull requests. */
 function Linked({ issue: i }: { issue: Issue }) {
   const { t } = useTranslation();
   const surface = useSurface();
@@ -1001,7 +1002,6 @@ function useFinish(i: Issue) {
   const { t } = useTranslation();
   const action = useIssueAction(useOrgId());
   const toast = useToast();
-  const failed = useErrorToast();
   const open = isOpen(i);
   const status: IssueStatus = open ? "done" : "todo";
   const run = () =>
@@ -1012,9 +1012,9 @@ function useFinish(i: Issue) {
           successHaptic();
           toast({ title: t(open ? "mobile.issues.finished" : "mobile.issues.reopened", { number: i.number }) });
         },
-        onError: (err) => {
+        onError: () => {
           errorHaptic();
-          failed(err);
+          toast({ title: t("mobile.app.failed"), icon: "x" });
         },
       },
     );
@@ -1044,7 +1044,7 @@ function useIssuePickers(i: Issue) {
   const columns = useIssueColumns(orgId);
   const columnLabel = useColumnLabel();
   const toast = useToast();
-  const failed = useErrorToast();
+  const failed = () => toast({ title: t("mobile.app.failed"), icon: "x" });
   const update = (patch: Parameters<typeof action.mutate>[0], done?: string) =>
     action.mutate(patch, {
       onSuccess: () => toast({ title: done ?? t("mobile.issues.changed") }),
@@ -1058,7 +1058,7 @@ function useIssuePickers(i: Issue) {
     const starter = firstAgentAdded(was, next);
     if (starter) return start.run({ ...i, assignees: was }, starter.id, { done: t("mobile.issues.changed") });
     return action.mutateAsync({ type: "update", id: i.id, patch: { assignees: next } }).catch((error: unknown) => {
-      failed(error);
+      failed();
       throw error;
     });
   };
@@ -1148,7 +1148,7 @@ function useIssueMenu(i: Issue): HeaderMenuItem[] {
     mutationFn: (runId: string) => api.agents.cancelRun(orgId, runId),
     onSettled: () => void qc.invalidateQueries({ queryKey: keys.issues(orgId) }),
   });
-  const failed = useErrorToast();
+  const failed = () => toast({ title: t("mobile.app.failed"), icon: "x" });
   const w = i.work;
   const items: HeaderMenuItem[] = [
     {
@@ -1197,11 +1197,20 @@ function useIssueMenu(i: Issue): HeaderMenuItem[] {
     });
   if (w?.state === "running" && w.runId) {
     const runId = w.runId;
+    const agentName = dir.nameOf({ type: "agent", id: w.agentId });
     items.push({
       label: t("issues.work.stop"),
       icon: "pause",
       sf: "stop.circle",
-      onPress: () => stop.mutate(runId, { onError: failed }),
+      // Asked first, as a task's stop: the work it ends can't be taken back.
+      onPress: () =>
+        confirmAction({
+          title: t("mobile.taskManager.stopTitle", { title: i.title }),
+          text: t("mobile.taskManager.stopBody", agentGrammar(agentName)),
+          action: t("taskManager.confirm.stop", { count: 1 }),
+          cancel: t("common.cancel"),
+          onConfirm: () => stop.mutate(runId, { onError: failed }),
+        }),
     });
   }
   if (isOpen(i))
@@ -1216,7 +1225,7 @@ function useIssueMenu(i: Issue): HeaderMenuItem[] {
           title: t("mobile.issues.actions.cancelTitle", { number: i.number }),
           text: t("mobile.issues.actions.cancelText"),
           action: t("mobile.issues.actions.cancel"),
-          cancels: true,
+          cancel: t("mobile.common.back"),
           onConfirm: () =>
             action.mutate(
               { type: "update", id: i.id, patch: { status: "canceled" } },
@@ -1239,6 +1248,7 @@ function useIssueMenu(i: Issue): HeaderMenuItem[] {
           title: t("issues.delete.title", { number: i.number }),
           text: deleteIssueText(t, i, working),
           action: t("issues.delete.confirm"),
+          cancel: t("common.cancel"),
           onConfirm: () =>
             action.mutate(
               { type: "delete", id: i.id },

@@ -7,7 +7,6 @@ import {
   useIssueColumns,
   useIssueProjects,
 } from "@agenteschat/client";
-import { errorText } from "@agenteschat/client/lib/errors";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
 import { pickableProjects } from "@agenteschat/client/lib/issue-projects";
 import { assigneeNames, PRIORITIES } from "@agenteschat/client/lib/issues";
@@ -108,7 +107,7 @@ export function NewIssueForm() {
           leave();
           close();
         },
-        onError: (error) => toast({ title: errorText(t, error), icon: "x" }),
+        onError: () => toast({ title: t("mobile.issues.form.createFailed"), icon: "x" }),
       },
     );
   };
@@ -226,7 +225,6 @@ export function NewIssueForm() {
               icon={audience.mode === "everyone" ? "globe" : "lock"}
               label={t("whoSees.label")}
               value={seesLabel(audience)}
-              wholeValue
               chevron
               onPress={() => pickOn({ what: "sees", value: audience, apply: setAudience })}
             />

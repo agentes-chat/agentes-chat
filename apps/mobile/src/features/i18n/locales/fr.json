@@ -53,6 +53,7 @@
   },
   "chart": {
     "table": "Tableau",
+    "item": "Élément",
     "share": "Partager",
     "gone": "Ce graphique n'est plus ouvert."
   },
@@ -318,7 +319,6 @@
     "waiting": "Réception…",
     "nothing": "Rien à partager",
     "nothingHint": "Ouvrez ce que vous voulez envoyer et touchez Partager.",
-    "noneTakes": "Aucun agent ici ne reçoit vos messages",
     "noAgents": "Aucun agent pour l'instant",
     "noAgentsHint": "Créez-en un et il apparaît ici, prêt à recevoir.",
     "createAgent": "Créer un agent"
@@ -840,13 +840,13 @@
     "sectorBackup": "{{name}} supplée"
   },
   "agentEdit": {
-    "reports": "Qui rend compte à {{name}} : {{names}}.",
     "missing": "Cet agent n'existe plus.",
     "saved": "Modifications enregistrées",
     "adminsOnly": "Seules les personnes qui peuvent modifier cet agent changent son rôle et ses instructions. Son nom, seuls les admins.",
     "discardTitle": "Abandonner vos modifications ?",
     "discardText": "Vos modifications ne sont pas encore enregistrées.",
-    "discard": "Abandonner"
+    "discard": "Abandonner",
+    "keepEditing": "Continuer à modifier"
   },
   "newAgent": {
     "planHint": "Ou connectez votre abonnement IA : {{name}} s'en servira pour réfléchir, sans utiliser la clé.",
@@ -1267,7 +1267,8 @@
     "workspacesFoot": "Vous restez connecté à chacun et recevez les notifications de tous.",
     "workspacesUnreachable": "Pas de réponse pour l’instant",
     "addWorkspace": "Ajouter un workspace",
-    "addWorkspaceCreate": "Nouvel espace de travail sur agentes.chat",
+    "addWorkspaceCreate": "Créer un nouveau workspace",
+    "addWorkspaceCreateSub": "Sur agentes.chat",
     "workspacesHoldHint": "Maintenez pour changer d'espace de travail",
     "addWorkspaceTeamShort": "Se connecter à un serveur",
     "addWorkspaceTeamSubShort": "Adresse ou QR code de l'ordinateur",
@@ -1286,6 +1287,7 @@
     },
     "account": {
       "title": "Compte",
+      "save": "OK",
       "changePhoto": "Changer la photo",
       "fromLibrary": "Choisir dans la photothèque",
       "fromCamera": "Prendre une photo",
@@ -1556,7 +1558,6 @@
     "undoneByYou": "Annulé par vous"
   },
   "wiki": {
-    "noPages": "Aucune page pour l'instant.",
     "graph": "Connexions",
     "links_one": "{{count}} lien",
     "links_other": "{{count}} liens",
@@ -1581,6 +1582,7 @@
     "discardTitle": "Partir sans enregistrer ?",
     "discardText": "Ce que vous avez écrit ici sera perdu.",
     "discard": "Abandonner",
+    "keepWriting": "Continuer à écrire",
     "conflictText": "La version enregistrée est maintenant la v{{version}}. Voyez la différence et choisissez celle qui reste.",
     "conflictDiff": "Différence : enregistrée → la vôtre",
     "createAndWrite": "Créer et écrire",
@@ -1600,6 +1602,7 @@
   "calendar": {
     "proposalBy": "Proposition de {{name}}",
     "withNames": "Avec {{names}}",
+    "confirm": "Confirmer",
     "tomorrow": "Demain",
     "earlier": "Plus tôt aujourd'hui",
     "line": "{{what}}, {{more}}",
@@ -1677,7 +1680,9 @@
     "stopAll_one": "Arrêter la tâche",
     "stopAll_many": "Arrêter les {{count}} tâches",
     "stopAll_other": "Arrêter les {{count}} tâches",
-    "request": "Demande"
+    "request": "Demande",
+    "stopTitle": "Arrêter « {{title}} » ?",
+    "stopBody": "{{name}} s'arrête maintenant et dit dans la conversation ce qui a déjà été fait."
   },
   "homeNow": {
     "working_one": "{{count}} au travail",
@@ -2076,6 +2081,8 @@
       "showHow": "Montrez-moi comment",
       "name": "Nom",
       "stop": "Arrêter {{name}}",
+      "stopTitle": "Arrêter {{name}} sur {{device}} ?",
+      "stopText": "Ce qui s’y exécute s’arrête maintenant. Vous pourrez redemander plus tard.",
       "stopped": "{{device}} est revenu de {{name}}",
       "forget": "Oublier ce téléphone",
       "forgetTitle": "Oublier {{name}} ?",
@@ -2227,7 +2234,9 @@
       "internet_shared": "Les agents ouvrent désormais les sites web via la connexion internet de {{device}}",
       "allowOnce": "Autoriser une fois",
       "always": "Toujours autoriser {{name}}",
-      "stop": "Arrêter"
+      "no": "Non",
+      "stop": "Arrêter",
+      "stopTitle": "Arrêter d’utiliser {{device}} ?"
     },
     "wait": {
       "waiting": "En attente de {{device}}",
@@ -2335,7 +2344,6 @@
     "blocked": "La vérification ne s'est pas chargée. Essayez un autre réseau."
   },
   "invitePeople": {
-    "noChannels": "Aucun canal pour l'instant.",
     "optional": "Facultatif",
     "ok": "OK",
     "noteHelp": "Il apparaît dans l'e-mail avec votre nom. Jusqu'à {{max}} caractères.",
@@ -2428,7 +2436,6 @@
     "home": "Aller aux discussions"
   },
   "settings": {
-    "onWebsite": "Ouvre le site",
     "edit": "Modifier l'espace de travail",
     "group": {
       "org": "Espace de travail",
@@ -2507,6 +2514,7 @@
     "orderChanged": "La liste des rôles a changé pendant que vous la déplaciez. Rechargez et réessayez.",
     "none": "Pas encore de rôle. Créez-en un pour donner plus à certaines personnes.",
     "tooMany": "Cet espace de travail a déjà 100 rôles. Supprimez-en un pour en créer un autre.",
+    "loadFailed": "Impossible de charger les rôles. {{cause}}",
     "nobody": "Personne",
     "reach": {
       "permissions_one": "{{count}} permission",
@@ -2598,7 +2606,7 @@
       "everyone": "Tout le monde le voit",
       "private": "Privé",
       "general": "Tout le monde reste dans #general.",
-      "locked": "Seules les personnes qui ont créé #{{channel}} ou organisent les canaux changent qui le voit.",
+      "locked": "Seul qui a créé #{{channel}} ou organise les canaux change qui le voit.",
       "leaveTitle": "Retirer #{{channel}} de {{name}} ?",
       "leave_one": "{{names}} quitte le canal.",
       "leave_many": "{{names}} quittent le canal.",
@@ -2613,7 +2621,7 @@
       "onlyGeneral": "Il n'y a que #general pour l'instant.",
       "ungrouped": "Canaux",
       "whoSees": "Qui voit",
-      "invited": "Seulement les personnes ajoutées",
+      "invited": "Seulement qui est ajouté",
       "unsee": "Qui y est reste. Ne le voient plus : {{names}}."
     },
     "agents": {
@@ -2642,15 +2650,12 @@
       "title_other": "Des agents perdent {{count}} boîtes mail",
       "loses": "{{agent}} perd {{address}}, la boîte mail de {{owner}}.",
       "losesAddress": "{{agent}} perd la boîte mail {{address}}.",
-      "only": "Seule la personne qui a donné une boîte mail peut la redonner.",
+      "only": "Seul qui a donné une boîte mail peut la redonner.",
       "addAnyway": "Ajouter quand même",
       "giveAnyway": "Donner quand même"
     }
   },
   "vault": {
-    "env": {
-      "tapToSee": "Touchez une clé pour voir sa valeur."
-    },
     "newItem": "Nouvel élément",
     "search": "Chercher dans le Vault",
     "missing": "Introuvable",
@@ -2806,9 +2811,11 @@
       "everyone": "Tout l'espace de travail",
       "everyoneText": "Toute personne d'ici le voit, et les agents l'utilisent pour elle.",
       "everyoneIn": "Oui",
+      "everyoneOut": "Non",
       "levelIn": "A accès",
+      "levelOut": "Aucun accès",
       "managersHelp": "Les personnes qui gèrent les clés de l'espace de travail voient toujours les éléments de l'équipe.",
-      "managersOnly": "Seulement les personnes qui gèrent les clés",
+      "managersOnly": "Seulement qui gère les clés",
       "inRole": "les personnes du rôle {{role}}",
       "saved": "Accès enregistré",
       "useConnection": "Suivre l'accès de la connexion",
@@ -3195,8 +3202,6 @@
         "colsRight_one": "Insérer une colonne à droite",
         "colsRight_many": "Insérer {{count}} colonnes à droite",
         "colsRight_other": "Insérer {{count}} colonnes à droite",
-        "rowsCols": "Lignes et colonnes",
-        "sort": "Trier",
         "sortUp": "Trier de A à Z",
         "sortDown": "Trier de Z à A",
         "deleteRows_one": "Supprimer la ligne",
@@ -3337,10 +3342,11 @@
     }
   },
   "aiHub": {
-    "ownerSignsIn": "{{name}} doit se reconnecter.",
     "order": "Ordre d'utilisation",
     "orderSub": "À la limite, les agents passent au compte suivant.",
+    "skipped": "ignoré",
     "orderGroup": "{{plan}} · {{computer}}",
+    "noOrder": "Avec deux comptes de la même IA sur un ordinateur, leur ordre apparaît ici.",
     "keyFallback": "Continuer avec la clé d'API quand tous les abonnements sont à la limite",
     "keyFallbackHint": "Après le dernier compte, les agents continuent avec la clé d'API du workspace, facturée à l'usage. Les missions ne passent jamais à la clé.",
     "keyFallbackLocked": "Seul un admin modifie ceci.",

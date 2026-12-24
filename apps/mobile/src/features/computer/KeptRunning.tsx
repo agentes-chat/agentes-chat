@@ -61,6 +61,7 @@ export function KeptRunningList({ agentId }: { agentId: string }) {
               key={hold.id}
               icon="play"
               label={line.what}
+              labelLines={2}
               sub={line.meta}
               subLines={2}
               {...(kept.canStop ? { more: true, onPress: () => kept.ask(hold) } : {})}

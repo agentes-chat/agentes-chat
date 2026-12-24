@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   title: { fontWeight: "600", marginRight: 4, flexShrink: 1 },
-  button: { minHeight: 44, minWidth: 44, paddingHorizontal: 12, borderRadius: 12 },
+  button: { minHeight: 40, minWidth: 44, paddingHorizontal: 12, borderRadius: 12 },
   buttonIn: { justifyContent: "center" },
   strong: { fontWeight: "600" },
 });

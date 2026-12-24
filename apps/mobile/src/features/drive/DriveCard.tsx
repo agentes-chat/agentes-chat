@@ -67,15 +67,15 @@ export const DriveCard = memo(function DriveCard({
   wide,
   highlighted = false,
   siblings,
-  onMenu,
+  onLongPress,
   present,
 }: {
   artifact: Artifact;
   wide: boolean;
   highlighted?: boolean;
   siblings?: readonly FileRef[];
-  /** Its menu, from its ⋯ and a long press; `open` opens it as a tap does. */
-  onMenu?: (a: Artifact, open: () => void) => void;
+  /** Its actions (open, send a copy, rename, move, delete); `open` opens it as a tap does. */
+  onLongPress?: (a: Artifact, open: () => void) => void;
   present?: readonly LivePresent[];
 }) {
   const { t } = useTranslation();
@@ -89,7 +89,6 @@ export const DriveCard = memo(function DriveCard({
   const lock = useInfoHint({ name: who ?? "", text: who ?? "", icon: "lock", size: 12, variant: "footnote" });
   const open = useOpenFile();
   const inItNow = useInItNow(present);
-  const menu = onMenu && (() => onMenu(a, () => void open(driveRef(a), siblings)));
   return (
     // Opening it is navigation, as every file's: the card gives under the finger, no tap.
     <PressScale
@@ -97,7 +96,7 @@ export const DriveCard = memo(function DriveCard({
       haptic={false}
       fill={false}
       onPress={() => void open(driveRef(a), siblings)}
-      {...(menu ? { onLongPress: menu } : {})}
+      {...(onLongPress ? { onLongPress: () => onLongPress(a, () => void open(driveRef(a), siblings)) } : {})}
       accessibilityRole="button"
       accessibilityLabel={[a.title, t(`mobile.drive.kind.${kind}`), author, who, when.short(a.updatedAt), inItNow]
         .filter(Boolean)
@@ -117,12 +116,9 @@ export const DriveCard = memo(function DriveCard({
           <Preview artifact={a} />
         </View>
       </View>
-      <View style={styles.titled}>
-        <Text variant="subhead" numberOfLines={wide ? 3 : 2} style={styles.name}>
-          {a.title}
-        </Text>
-        {menu ? <IconButton icon="more" small label={t("drive.folderMore", { name: a.title })} onPress={menu} /> : null}
-      </View>
+      <Text variant="subhead" numberOfLines={wide ? 3 : 2} style={styles.name}>
+        {a.title}
+      </Text>
       <View style={styles.by}>
         <Face who={a.createdBy} size={16} live={false} />
         <Text variant="footnote" tone="faint" numberOfLines={wide ? 2 : 1} style={styles.grow}>
@@ -421,8 +417,7 @@ const styles = StyleSheet.create({
   fileWrap: { flex: 1, alignItems: "center", justifyContent: "center", paddingBottom: 16 },
   fileTile: { width: 52, height: 62, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   fileExt: { ...systemText("caption", weights.bold) },
-  titled: { flexDirection: "row", alignItems: "flex-start", gap: 4 },
-  name: { flex: 1, fontWeight: "600", marginTop: 8 },
+  name: { fontWeight: "600", marginTop: 8 },
   by: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
   grow: { flex: 1, minWidth: 0 },
   waiting: { alignItems: "center", justifyContent: "center" },

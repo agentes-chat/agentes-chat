@@ -24,7 +24,6 @@ import {
 import { setupsBefore } from "@agenteschat/client/lib/agents-bulk";
 import { type AiChoice, aiChoiceRows, aiChoiceSetup, aiChoiceStart } from "@agenteschat/client/lib/ai-choice";
 import { setupPlanOpens, setupPlanQuestion } from "@agenteschat/client/lib/audience";
-import { errorText } from "@agenteschat/client/lib/errors";
 import { firstName } from "@agenteschat/client/lib/format";
 import { hasAiToAdd } from "@agenteschat/client/lib/no-ai";
 import { accountPlan } from "@agenteschat/client/lib/plans";
@@ -40,7 +39,7 @@ import { SPACE } from "@/ui/rhythm";
 import { useBulkToast } from "../agents/bulk-toast";
 import { confirmQuestion } from "../chat/ReachLines";
 import { Gap, SettingsPage } from "../settings/parts";
-import { LoadFailed, NoMatch } from "../shared/FirstUse";
+import { LoadFailed, NoResults } from "../shared/FirstUse";
 import { useDirectory, useEndOnce, useMeId } from "../shared/hooks";
 import { advancedOf } from "./AgentAdvancedScreen";
 import { AiChoiceFields, addAiExtra } from "./AiChoice";
@@ -201,8 +200,8 @@ export function AgentSetupScreen({
             : {}),
         });
       return true;
-    } catch (error) {
-      toast({ title: errorText(t, error), icon: "x" });
+    } catch {
+      toast({ title: t("agentPage.work.failed"), icon: "x" });
       return false;
     } finally {
       for (const key of [...aiLists(orgId), keys.newAgentSetup(orgId)]) void qc.invalidateQueries({ queryKey: key });
@@ -237,7 +236,6 @@ export function AgentSetupScreen({
         <SkeletonList rows={4} />
       ) : !setup || preview.isError ? (
         <LoadFailed
-          error={preview.error ?? brain.error ?? ai.error}
           onRetry={() => {
             // The preview is asked again only once there is a setup to preview (a refetch ignores `enabled`).
             if (setup) void preview.refetch();
@@ -318,7 +316,11 @@ export function AgentSetupScreen({
                 </View>
               ) : null}
               {shown.length === 0 ? (
-                <NoMatch q={q} onClear={() => setQ("")} />
+                <NoResults
+                  title={t("common.noMatch", { q: q.trim() })}
+                  label={t("filters.clearSearch")}
+                  onPress={() => setQ("")}
+                />
               ) : (
                 <GroupedList>
                   {reach.length > 1 ? (

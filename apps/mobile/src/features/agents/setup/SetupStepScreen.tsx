@@ -54,16 +54,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import {
-  EmptyState,
-  GroupedFooter,
-  GroupedHeader,
-  GroupedList,
-  GroupedRow,
-  type IconName,
-  RoleMark,
-  RowBones,
-} from "@/ui";
+import { EmptyState, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, type IconName, RoleMark } from "@/ui";
 import { ROW_TILE } from "@/ui/IconTile";
 import { router } from "@/ui/navigation";
 import { openAgentAi } from "../../ai/AgentAiScreen";
@@ -71,16 +62,15 @@ import { PlanReplies } from "../../ai/parts";
 import { useWidenAsk } from "../../chat/ReachLines";
 import { ConnectorIcon } from "../../connectors/ConnectorIcon";
 import { openTemplatesAfterAbout } from "../../right-hand/FirstRun";
+import { RowBones } from "../../roles/parts";
 import { useFailed } from "../../routines/hooks";
 import { resourceName, useConnectedById, useSetLevels } from "../../settings/hooks";
 import { Gap, SettingsPage, useUnsavedGuard } from "../../settings/parts";
-import { LoadFailed } from "../../shared/FirstUse";
 import { useDirectory, useMeId, useOwnsAgent } from "../../shared/hooks";
 import { ownerRoleOf } from "../../shared/owner";
 import { pickOne } from "../../shared/PickerSheet";
 import { goBack, successHaptic, tapHaptic } from "../../shared/parts";
 import { TextArea } from "../../shared/TextArea";
-import { AgentMissing } from "../AgentMissing";
 import { BudgetField } from "../BudgetSection";
 import { useAgentChannels } from "./useAgentChannels";
 
@@ -121,7 +111,7 @@ export function SetupStepScreen({
   if (!agent?.setup || !known || (firstRun ? !firstRunScreen : known === "about")) {
     return (
       <SettingsPage title={t("agentSetup.title")}>
-        {agent ? <EmptyState icon="agent" title={t("mobile.agentEdit.missing")} /> : <AgentMissing />}
+        <EmptyState icon="agent" title={t("mobile.agentEdit.missing")} />
       </SettingsPage>
     );
   }
@@ -243,7 +233,6 @@ function FirstRunAppsStep() {
   const dir = useDirectory();
   const catalog = useCatalog();
   const connections = useConnections(orgId);
-  const failed = [catalog, connections].filter((q) => q.isError && !q.data);
   const connected = new Set((connections.data ?? []).filter((x) => !x.revokedAt).map((x) => x.connector));
   const list = firstRunAppList(
     catalog.data?.connectors ?? [],
@@ -253,16 +242,7 @@ function FirstRunAppsStep() {
   return (
     <SettingsPage title={t(modeKey(org, "agentSetup.firstRun.apps.title"))}>
       <Gap />
-      {failed.length > 0 ? (
-        <LoadFailed
-          error={failed[0]?.error}
-          onRetry={() => {
-            for (const q of failed) void q.refetch();
-          }}
-        />
-      ) : catalog.isPending || connections.isPending ? (
-        <Bones />
-      ) : null}
+      {catalog.isPending || connections.isPending ? <Bones /> : null}
       {list.length > 0 ? (
         <GroupedList>
           {list.map(({ def, suggested }) => (
@@ -375,9 +355,6 @@ function AppsStep({ agent }: { agent: Agent }) {
       {/* No lead sentence: a row that asks first says so on its level ("Read and write · asks for approval"). */}
       <Gap />
       {access.isPending ? <Bones /> : null}
-      {access.isError && !access.data ? (
-        <LoadFailed error={access.error} onRetry={() => void access.refetch()} />
-      ) : null}
       {access.isSuccess && ordered.length === 0 ? (
         <GroupedFooter>{t(modeKey(org, "agentSetup.apps.empty"), { org: org?.name ?? "" })}</GroupedFooter>
       ) : null}
@@ -476,17 +453,7 @@ function WhereStep({ agent }: { agent: Agent }) {
     >
       <GroupedFooter>{t("agentSetup.where.desc")}</GroupedFooter>
       <Gap />
-      {ready ? null : (detail.isError && !detail.data) || visible.failed ? (
-        <LoadFailed
-          error={detail.error}
-          onRetry={() => {
-            if (detail.isError) void detail.refetch();
-            if (visible.failed) visible.retry();
-          }}
-        />
-      ) : (
-        <Bones />
-      )}
+      {!ready ? <Bones /> : null}
       {ready && order.length === 0 ? <GroupedFooter>{t("newAgent.noChannels")}</GroupedFooter> : null}
       {ready && order.length > 0 ? (
         <GroupedList>
@@ -495,7 +462,7 @@ function WhereStep({ agent }: { agent: Agent }) {
             return (
               <GroupedRow
                 key={ch.id}
-                icon={ch.visibility === "public" ? "hash" : "lock"}
+                icon="hash"
                 label={ch.name}
                 {...(sub ? { sub } : {})}
                 checked={picked.has(ch.id)}

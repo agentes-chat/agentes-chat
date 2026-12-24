@@ -13,24 +13,13 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import {
-  EmptyState,
-  GroupedFooter,
-  GroupedHeader,
-  GroupedList,
-  GroupedRow,
-  haptics,
-  rowFace,
-  SearchField,
-  SkeletonList,
-} from "@/ui";
+import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, haptics, rowFace, SearchField } from "@/ui";
 import { router } from "@/ui/navigation";
 import { openAgentAi } from "../ai/AgentAiScreen";
 import { listedAgents } from "../roles/logic";
 import { CargoMark } from "../roles/parts";
 import { Gap, SettingsPage } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
-import { LoadFailed, NoMatch } from "../shared/FirstUse";
 import { useDirectory, useMeId } from "../shared/hooks";
 import { goBack } from "../shared/parts";
 import { TextArea } from "../shared/TextArea";
@@ -86,6 +75,19 @@ function PickSearch({ value, onChange, label }: { value: string; onChange: (q: s
   );
 }
 
+/** A search that names nothing: what was looked for, and a way to clear it. */
+function NoMatch({ text, clear }: { text: string; clear: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <GroupedFooter>{text}</GroupedFooter>
+      <GroupedList>
+        <GroupedRow icon="x" label={t("filters.clearSearch")} onPress={clear} />
+      </GroupedList>
+    </>
+  );
+}
+
 /**
  * Cargo: "Membro" first (no cargo past Todos), then the cargos this person may give, several at once, and one the form
  * already gives that they can't, to take out.
@@ -124,6 +126,7 @@ function CargoPick({ draft, change }: PickProps) {
                   key={p.id ?? "member"}
                   {...(role && !personal ? { leading: <CargoMark role={role} size={rowFace(30)} /> } : {})}
                   label={p.label}
+                  labelLines={2}
                   sub={p.sub}
                   checked={p.on}
                   many
@@ -138,7 +141,7 @@ function CargoPick({ draft, change }: PickProps) {
           </GroupedFooter>
         </>
       ) : (
-        <NoMatch q={query} onClear={() => setQuery("")} />
+        <NoMatch text={t("common.noMatch", { q: query.trim() })} clear={() => setQuery("")} />
       )}
     </SettingsPage>
   );
@@ -150,8 +153,7 @@ function ChannelsPick({ draft, change }: PickProps) {
   const { orgId, org } = useOrg();
   const [query, setQuery] = useState("");
   const roles = useRoles(orgId).data?.roles ?? [];
-  const channelsQ = useChannels(orgId);
-  const channels = channelsQ.data ?? [];
+  const channels = useChannels(orgId).data ?? [];
   const sectors = useAgentGroups(orgId).data ?? [];
   const all = channelPicks(t, { channels, sectors, roles, draft });
   const groups = query ? channelPicks(t, { channels, sectors, roles, draft, query }) : all;
@@ -164,13 +166,8 @@ function ChannelsPick({ draft, change }: PickProps) {
       {all.flatMap((g) => g.picks).length > ROLES_SEARCH_FROM ? (
         <PickSearch value={query} onChange={setQuery} label={t("rolesPage.channels.search")} />
       ) : null}
-      {query && groups.length === 0 ? <NoMatch q={query} onClear={() => setQuery("")} /> : null}
-      {channelsQ.isPending ? <SkeletonList rows={3} /> : null}
-      {channelsQ.isError && !channelsQ.data ? (
-        <LoadFailed error={channelsQ.error} onRetry={() => void channelsQ.refetch()} />
-      ) : null}
-      {channelsQ.data && all.length === 0 ? (
-        <EmptyState size="inline" icon="hash" title={t("mobile.invitePeople.noChannels")} />
+      {query && groups.length === 0 ? (
+        <NoMatch text={t("common.noMatch", { q: query.trim() })} clear={() => setQuery("")} />
       ) : null}
       {groups.map((g) => (
         // The one group without a title keeps its key while a search takes the cargo's group away above it.
@@ -248,6 +245,7 @@ function AgentsPick({ draft, change }: PickProps) {
       key={p.agent.id}
       leading={<AgentFace agentId={p.agent.id} size={rowFace(30)} live={false} />}
       label={p.agent.name}
+      labelLines={2}
       {...(p.sub ? { sub: p.sub, subLines: 2 } : {})}
       checked={p.on}
       many
@@ -295,7 +293,7 @@ function AgentsPick({ draft, change }: PickProps) {
       ) : null}
       {listed.length === 0 ? <GroupedFooter>{t("invites.noAgents")}</GroupedFooter> : null}
       {query && !rightShown && fromCargo.length + others.length === 0 ? (
-        <NoMatch q={query} onClear={() => setQuery("")} />
+        <NoMatch text={t("common.noMatch", { q: query.trim() })} clear={() => setQuery("")} />
       ) : null}
     </SettingsPage>
   );

@@ -9,18 +9,9 @@ import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { pluginErrorText, pluginName } from "@agenteschat/client/lib/plugins";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import {
-  confirmAction,
-  EmptyState,
-  GroupedFooter,
-  GroupedHeader,
-  GroupedList,
-  GroupedRow,
-  SkeletonList,
-  useToast,
-} from "@/ui";
+import { EmptyState, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
-import { SettingsPage } from "../settings/parts";
+import { confirmAction, SettingsPage } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useErrorToast, useOrgId } from "../shared/hooks";
@@ -133,6 +124,7 @@ function Installed({ id }: { id: string }) {
       title: t("plugins.settings.removeTitle", words),
       text: t("plugins.settings.removeText"),
       action: t("plugins.settings.remove"),
+      cancel: t("common.cancel"),
       onConfirm: () =>
         remove.mutate(install.id, {
           onSuccess: () => {

@@ -443,7 +443,7 @@ export function useChatSend({
                 });
                 if (m.threadId !== threadId) router.push(chatHref(m.channelId, m.threadId));
               },
-              onError: (err) => toast({ title: errorText(t, err, i18n.language), icon: "x" }),
+              onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
             },
           );
         else openNewMission(cmd.arg);
@@ -468,7 +468,7 @@ export function useChatSend({
           { missionId: mission.id, action },
           {
             onSuccess: () => toast({ title: t(`mobile.chat.missionDone.${action}`), agentId: mission.agentId }),
-            onError: (err) => toast({ title: errorText(t, err, i18n.language), icon: "x" }),
+            onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
           },
         );
       }

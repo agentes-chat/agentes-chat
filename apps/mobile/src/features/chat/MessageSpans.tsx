@@ -19,7 +19,7 @@ import {
 import { ScrollView as GestureScrollView } from "react-native-gesture-handler";
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import { serverUrl } from "@/lib/server";
-import { type ChipLine, slopOf, Text, useTheme } from "@/ui";
+import { type ChipLine, Text, useTheme } from "@/ui";
 import { router } from "@/ui/navigation";
 import { withAlpha } from "@/ui/palette";
 import { os, variantStyle } from "@/ui/Text";
@@ -541,13 +541,7 @@ function SiteCell({
     else openLink(site.href);
   };
   return (
-    <Pressable
-      onPress={open}
-      accessibilityRole="link"
-      accessibilityHint={site.href}
-      hitSlop={slopOf(20)}
-      style={styles.site}
-    >
+    <Pressable onPress={open} accessibilityRole="link" accessibilityHint={site.href} style={styles.site}>
       <SiteIcon host={site.host} />
       <RNText numberOfLines={1} style={[style, styles.siteName, { color: c.ink2 }]}>
         {site.label}

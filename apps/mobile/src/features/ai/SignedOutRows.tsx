@@ -33,7 +33,6 @@ export function SignedOutRows({ agentIds }: { agentIds: readonly string[] }) {
         const agent = dir.agentById.get(agentId);
         const words = { ...agentGrammar(agent?.name ?? t("channel.unknownAgent")), account: signedOut.label };
         const mine = signedOut.ownerUserId === meId;
-        const owner = signedOut.ownerUserId ? dir.memberById.get(signedOut.ownerUserId)?.name : undefined;
         const { hold } = signedOut;
         if (hold)
           return (
@@ -81,9 +80,7 @@ export function SignedOutRows({ agentIds }: { agentIds: readonly string[] }) {
                   chevron: true,
                   onPress: () => openConnectAi({ again: signedOut.accountId }),
                 }
-              : owner
-                ? { sub: t("mobile.aiHub.ownerSignsIn", { name: owner }) }
-                : {})}
+              : {})}
           />
         );
       })}

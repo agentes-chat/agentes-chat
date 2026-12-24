@@ -11,21 +11,12 @@ import { upperFirst } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { StyleSheet, TextInput } from "react-native";
 import { useOrg } from "@/providers/org";
-import {
-  CODE_INPUT,
-  GroupedFooter,
-  GroupedHeader,
-  GroupedList,
-  GroupedRow,
-  GroupedTextField,
-  SkeletonList,
-  useToast,
-} from "@/ui";
+import { fieldText, GROUPED_ROW, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { Gap, SettingsPage, useUnsavedGuard } from "../settings/parts";
-import { LoadFailed } from "../shared/FirstUse";
-import { useOrgId } from "../shared/hooks";
+import { useColors, useOrgId } from "../shared/hooks";
 
 /** The proxy's screen: one computer's (`machineId`) or, with none, the workspace's. */
 export const openProxy = (machineId: string | null) =>
@@ -56,6 +47,7 @@ export function useProxyWord(machineId: string | null): string | undefined {
 export function ProxyScreen({ machineId }: { machineId: string | null }) {
   const { t, i18n } = useTranslation();
   const { orgId, org } = useOrg();
+  const c = useColors();
   const toast = useToast();
   const proxies = useAgentProxies(orgId);
   const machines = useMachines(orgId);
@@ -101,17 +93,6 @@ export function ProxyScreen({ machineId }: { machineId: string | null }) {
       )
     : "";
   const order = { name: t("common.about", { label: t("agentProxy.title") }), text: t("agentProxy.order") };
-  const unread = [proxies, machines].filter((q) => q.isError && !q.data);
-  if (unread[0] || !proxies.data)
-    return (
-      <SettingsPage title={t("agentProxy.title")}>
-        {unread[0] ? (
-          <LoadFailed error={unread[0].error} onRetry={() => unread.forEach((q) => void q.refetch())} />
-        ) : (
-          <SkeletonList rows={2} />
-        )}
-      </SettingsPage>
-    );
   // With no proxy and nothing tested, the empty field says it: no "Now" group over it to say "No proxy" again.
   const showNow = Boolean(now || test || !may);
   return (
@@ -146,17 +127,20 @@ export function ProxyScreen({ machineId }: { machineId: string | null }) {
             {t(own ? "agentProxy.replace" : "agentProxy.address")}
           </GroupedHeader>
           <GroupedList>
-            <GroupedTextField
-              headed
+            <TextInput
               value={url}
               onChangeText={setUrl}
-              {...CODE_INPUT}
+              autoCapitalize="none"
+              autoCorrect={false}
+              spellCheck={false}
               keyboardType="url"
               returnKeyType="done"
               onSubmitEditing={save}
               editable={!busy}
               placeholder={t("agentProxy.example")}
-              label={t(own ? "agentProxy.replace" : "agentProxy.address")}
+              placeholderTextColor={c.faint}
+              accessibilityLabel={t(own ? "agentProxy.replace" : "agentProxy.address")}
+              style={[styles.field, fieldText("body"), { color: c.ink }]}
             />
           </GroupedList>
           <Gap />
@@ -184,3 +168,11 @@ export function ProxyScreen({ machineId }: { machineId: string | null }) {
     </SettingsPage>
   );
 }
+
+const styles = StyleSheet.create({
+  field: {
+    minHeight: GROUPED_ROW.minHeight,
+    paddingHorizontal: GROUPED_ROW.padX,
+    paddingVertical: GROUPED_ROW.tallPadY,
+  },
+});
