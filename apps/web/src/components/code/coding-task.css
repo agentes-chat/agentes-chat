@@ -1,7 +1,7 @@
 /* A coding session in the conversation: one card, live. */
 .coding-card {
   box-sizing: border-box;
-  width: min(100%, 480px);
+  width: min(100%, var(--msgcard-w));
   margin-top: var(--space-1);
   padding: var(--space-4);
   border-radius: var(--msg-card-r);

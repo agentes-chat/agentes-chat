@@ -664,6 +664,15 @@ describe("what the viewer sees", () => {
     expect(within(computer).queryByRole("button", { name: "Escolher um computador" })).toBeNull();
   });
 
+  test("its right hand on no computer says the same where its screen gives no reason", async () => {
+    widthIs(DM_SIDE_WIDE_QUERY);
+    const state = withRightHand(seedState());
+    const lodi = state.agents.find((a) => a.builtin === "right_hand");
+    await renderApp(`/org/${ORG_ID}/dm/agent/${lodi?.id}`, { api: createFakeApi(state) });
+    await settle(12);
+    expect(section("Computador")?.textContent).toContain("Configure este servidor");
+  });
+
   test("on Automático its header names the maker of the key it thinks with; the column doesn't repeat it", async () => {
     widthIs(DM_SIDE_WIDE_QUERY);
     const state = seedState();
