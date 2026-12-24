@@ -1091,7 +1091,7 @@ export const featureKeysEn = {
       use: "Use your own domain",
       field: "Domain",
       becomes: "{{name}} becomes {{address}}",
-      subdomain: "Use a subdomain, like {{example}}, and the email you already have stays where it is.",
+      subdomain: "Use a subdomain, like {{example}}. The email you already have doesn't change.",
       useSuggestion: "Use {{domain}}",
       waiting: "Waiting",
       attention: "Needs you",

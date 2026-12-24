@@ -921,6 +921,221 @@
       "forgetText": "{{name}} znów zapyta przed taką pracą."
     }
   },
+  "agentMail": {
+    "title": "E-mail",
+    "address": "Adres e-mail",
+    "copy": "Kopiuj adres",
+    "copied": "Skopiowano adres",
+    "settings": "Ustawienia e-maila",
+    "search": "Szukaj e-maili",
+    "filter": {
+      "all": "Wszystkie",
+      "waiting": "Czeka na ciebie",
+      "held": "Zatrzymane"
+    },
+    "empty": {
+      "title": "Nie ma jeszcze e-maili",
+      "anyone": "Każdy może napisać do {{name}} na adres {{address}}.",
+      "team": "Osoby z {{org}} mogą napisać do {{name}} na adres {{address}}.",
+      "list": "Osoby z twojej listy mogą napisać do {{name}} na adres {{address}}.",
+      "waiting": "Nic na ciebie nie czeka",
+      "held": "Nic nie zatrzymano",
+      "heldText": "Podejrzane e-maile czekają tutaj, a {{name}} nigdy ich nie czyta.",
+      "noMatch": "Żaden e-mail nie pasuje do „{{q}}”"
+    },
+    "off": {
+      "title": "E-mail {{name}} jest wyłączony",
+      "text": "Włącz go, aby osoby i usługi mogły pisać na {{address}}.",
+      "turnOn": "Włącz e-mail"
+    },
+    "creating": {
+      "title": "Przygotowujemy adres {{name}}",
+      "text": "To potrwa około minuty."
+    },
+    "failed": {
+      "title": "Adres {{name}} nie jest jeszcze gotowy",
+      "text": "Próbujemy dalej. Możesz też spróbować teraz."
+    },
+    "state": {
+      "off": "Wyłączony",
+      "creating": "W przygotowaniu",
+      "failed": "Jeszcze niegotowy"
+    },
+    "notAnswered": "Bez odpowiedzi",
+    "notDelivered": "Nie dostarczono",
+    "runFailed": "Coś poszło nie tak przy odpowiedzi {{name}}.",
+    "reason": {
+      "phishing": "Wygląda na phishing",
+      "orders": "Próbuje wydawać polecenia agentowi",
+      "virus": "Zawiera wirusa",
+      "file": "Zawiera ryzykowny plik",
+      "sender": "Nie udało się potwierdzić nadawcy",
+      "unchecked": "Nie udało się sprawdzić, czy jest bezpieczny",
+      "automatic": "Automatyczny e-mail",
+      "team": "Tylko twój zespół może pisać do {{name}}",
+      "list": "Poza listą {{name}}",
+      "archived": "{{name}} jest w archiwum",
+      "workspace": "Praca w {{org}} jest wstrzymana",
+      "audience": "{{name}} rozmawia tylko z niektórymi osobami",
+      "limit": "Limit {{name}} na dziś się wyczerpał",
+      "sending": "Wysyłanie jest na razie wstrzymane",
+      "undeliverable": "Odpowiedzi na ten adres ciągle wracają"
+    },
+    "thread": {
+      "to": "do {{people}}",
+      "cc": "dw. {{people}}",
+      "heldBack": "Zatrzymany. {{reason}}. {{name}} nigdy go nie czyta.",
+      "unanswered": "Bez odpowiedzi. {{reason}}.",
+      "waits": "{{name}} potrzebuje twojej odpowiedzi, aby kontynuować.",
+      "seeRequest": "Zobacz prośbę",
+      "ask": "Zapytaj {{name}} o to",
+      "askDraft": "W sprawie e-maila „{{subject}}”: ",
+      "approvedBy": "Zatwierdza: {{person}}",
+      "approvedByGone": "Zatwierdzone przez osobę, której już tu nie ma",
+      "answeredItself": "Odpowiedź wysłana samodzielnie",
+      "sentItself": "Wysłano samodzielnie",
+      "sending": "Wysyłanie",
+      "bounced": "E-mail wrócił. Ten adres nie przyjmuje poczty.",
+      "cameBack": "E-mail wrócił. Tym razem adres nie mógł go przyjąć.",
+      "spam": "Osoba, która go dostała, oznaczyła go jako spam.",
+      "failed": "Ten e-mail nie został wysłany."
+    },
+    "notice": {
+      "plan": "{{name}} nie może odpowiadać osobom spoza zespołu. Używany plan AI odpowiada tylko swojemu właścicielowi.",
+      "changePlan": "Zmień plan AI",
+      "workspacePaused": "Praca w {{org}} jest wstrzymana, więc {{name}} nie może odpowiadać na e-maile."
+    },
+    "health": {
+      "bouncing": "Wiele e-maili z {{org}} wraca",
+      "bouncingText": "W ciągu ostatnich 7 dni wróciło {{rate}}. Przy {{limit}} wysyłanie zostaje wstrzymane w całej przestrzeni roboczej. Sprawdź adresy, na które piszą twoi agenci.",
+      "spam": "Ktoś oznacza e-maile z {{org}} jako spam",
+      "spamText": "W ciągu ostatnich 7 dni zrobiło to {{rate}}. Przy {{limit}} wysyłanie zostaje wstrzymane w całej przestrzeni roboczej.",
+      "paused": "Agenci nie mogą wysyłać e-maili do: {{when}}",
+      "pausedOpen": "Agenci nie mogą na razie wysyłać e-maili",
+      "pausedBounce": "W ciągu ostatnich 2 dni wróciło {{rate}} e-maili z {{org}}, a limit to {{limit}}. Agenci nadal normalnie odbierają e-maile.",
+      "pausedSpam": "{{rate}} osób, które dostały e-maile z {{org}}, oznaczyło je jako spam, a limit to {{limit}}. Agenci nadal normalnie odbierają e-maile."
+    },
+    "writers": {
+      "title": "Kto może pisać",
+      "hint": "Spam i podejrzane e-maile są zatrzymywane, zanim {{name}} je przeczyta.",
+      "anyone": "Każdy",
+      "team": "Osoby z {{org}}",
+      "list": "Tylko osoby z mojej listy",
+      "listTitle": "Kto jest na liście",
+      "add": "Dodaj adres",
+      "level": {
+        "risky": "Samodzielnie odpowiada temu, kto napisał. Pyta cię, zanim napisze do kogoś nowego.",
+        "never": "Pisze do każdego bez pytania. Gdy praca zaczyna się od e-maila nieznanej osoby, pyta cię przed wszystkim poza odpowiedzią.",
+        "always": "Pyta cię przed każdym e-mailem."
+      },
+      "strangers": "Odpowiedzi do nieznanych osób mogą korzystać z tego, co jest w instrukcjach {{name}} i w opisie {{org}}."
+    },
+    "stays": "Adres e-mail {{name}} to nadal {{address}}.",
+    "workspace": {
+      "domain": "Domena",
+      "ready": "Gotowe",
+      "included": "Działa od razu, nic nie trzeba ustawiać",
+      "oldStill": "Stare adresy tutaj nadal odbierają",
+      "agents": "Agenci",
+      "newAgents": "Nowi agenci dostają adres",
+      "all": "Wszyscy agenci",
+      "settingUp": "Przygotowujemy adres",
+      "notReady": "Adres nie jest jeszcze gotowy",
+      "offTitle": "Wyłączyć e-mail wszystkich agentów?",
+      "offText": "Nowe e-maile do nich nie dotrą. Ich adresy pozostaną zarezerwowane.",
+      "offAction": "Wyłącz"
+    },
+    "domain": {
+      "use": "Użyj własnej domeny",
+      "field": "Domena",
+      "becomes": "{{name}} dostanie adres {{address}}",
+      "subdomain": "Użyj subdomeny, na przykład {{example}}. Obecna poczta się nie zmieni.",
+      "useSuggestion": "Użyj {{domain}}",
+      "waiting": "Czeka",
+      "attention": "Potrzebuje ciebie",
+      "line": {
+        "making": "Pobieramy rekordy",
+        "found": "Znalezione rekordy: {{found}} z {{total}}",
+        "conflict": "Pocztę nadal odbiera inny serwer",
+        "unused": "Gotowa, ale żaden agent jej jeszcze nie używa",
+        "moving_one": "Przenosimy {{count}} agenta",
+        "moving_few": "Przenosimy {{count}} agentów",
+        "moving_many": "Przenosimy {{count}} agentów",
+        "moving_other": "Przenosimy {{count}} agenta",
+        "used": "Używana dla nowych adresów",
+        "broken": "Brakuje rekordu, więc agenci nie mogą z niej wysyłać",
+        "lost": "Przestała działać i trzeba ją dodać ponownie",
+        "expired": "Nie znaleziono rekordów na czas",
+        "letGo": "Rekordów nie było przez 30 dni, więc agenci jej już nie używają"
+      },
+      "making": {
+        "title": "Pobieramy rekordy dla {{domain}}",
+        "text": "To potrwa około minuty. Możesz to zamknąć."
+      },
+      "records": {
+        "title": "Dodaj te rekordy dla {{domain}}",
+        "text": "Wklej je tam, gdzie zarządzasz {{zone}}. Sprawdzamy dalej, więc możesz to zamknąć."
+      },
+      "broken": {
+        "title": "{{domain}} przestała działać",
+        "text": "Przywróć te rekordy tam, gdzie zarządzasz {{zone}}, a agenci znów będą mogli z niej wysyłać. Nadal odbierają e-maile."
+      },
+      "ready": {
+        "title": "Domena {{domain}} jest gotowa",
+        "text": "Przenieść na nią agentów? Ich stare adresy nadal będą odbierać.",
+        "textNone": "Użyć jej w adresach twoich agentów?",
+        "later": "Nie teraz",
+        "move_one": "Przenieś {{count}} agenta",
+        "move_few": "Przenieś {{count}} agentów",
+        "move_many": "Przenieś {{count}} agentów",
+        "move_other": "Przenieś {{count}} agenta",
+        "moveNone": "Użyj"
+      },
+      "used": {
+        "text": "Twoi agenci piszą z @{{domain}}. Ich stare adresy nadal odbierają.",
+        "moving_one": "{{count}} agent przechodzi na @{{domain}}. Możesz to zamknąć.",
+        "moving_few": "{{count}} agentów przechodzi na @{{domain}}. Możesz to zamknąć.",
+        "moving_many": "{{count}} agentów przechodzi na @{{domain}}. Możesz to zamknąć.",
+        "moving_other": "{{count}} agenta przechodzi na @{{domain}}. Możesz to zamknąć.",
+        "stop": "Przestań używać",
+        "stopped": "Twoi agenci znów piszą z {{domain}}"
+      },
+      "lost": {
+        "title": "{{domain}} przestała działać",
+        "text": "Żaden rekord jej nie przywróci. Usuń ją i dodaj ponownie, aby dostać nowe rekordy. E-maile w jej skrzynkach zostaną usunięte, a to, co widzisz tutaj, zostanie.",
+        "again": "Usuń i dodaj ponownie"
+      },
+      "expired": {
+        "title": "Konfiguracja {{domain}} nie została ukończona",
+        "text": "Nie znaleźliśmy wszystkich rekordów w ciągu 3 dni, więc przestaliśmy sprawdzać. Zacznij od nowa, aby dostać nowe.",
+        "again": "Zacznij od nowa"
+      },
+      "letGo": {
+        "title": "Zwolniliśmy {{domain}}",
+        "text": "Rekordów nie było przez 30 dni. Twoi agenci znów piszą z {{home}}. Zacznij od nowa, aby dostać nowe rekordy."
+      },
+      "name": "Nazwa",
+      "value": "Wartość",
+      "priority": "Priorytet {{number}}",
+      "found": "Znaleziono",
+      "missing": "Brak",
+      "optional": "Opcjonalnie",
+      "copyName": "Kopiuj nazwę {{name}}",
+      "copyValue": "Kopiuj wartość {{name}}",
+      "copyAll": "Kopiuj wszystko",
+      "share": "Udostępnij rekordy",
+      "check": "Sprawdź teraz",
+      "proof": "Ktoś jeszcze poprosił o tę domenę. Ten rekord pokazuje, że należy do ciebie.",
+      "conflict": "{{server}} pierwszy odbiera pocztę tej domeny. Usuń jego rekord MX.",
+      "refuses": "Rekord MX mówi, że ta domena nie przyjmuje poczty. Usuń go.",
+      "remove": "Usuń domenę",
+      "removeTitle": "Usunąć {{domain}}?",
+      "removeText": "Twoi agenci wrócą do {{home}}, a skrzynki domeny zostaną usunięte razem z e-mailami. To, co widzisz tutaj, zostanie.",
+      "removeIdle": "Jeśli ma skrzynki, zostaną usunięte razem z e-mailami. To, co widzisz tutaj, zostanie.",
+      "removeUnused": "Aby użyć jej później, dodasz ją ponownie z nowymi rekordami.",
+      "removed": "Usunięto {{domain}}"
+    }
+  },
   "activity": {
     "title": "Skrzynka odbiorcza",
     "chooseModel": "Wybierz inny model",
@@ -1087,6 +1302,14 @@
       "composio_limit_few": "Ta przestrzeń robocza wykorzystała miesięczny limit wywołań Composio",
       "composio_limit_many": "Ta przestrzeń robocza wykorzystała miesięczny limit wywołań Composio",
       "composio_limit_other": "Ta przestrzeń robocza wykorzystała miesięczny limit wywołań Composio",
+      "mail_paused_bounce_one": "Agenci nie mogą na razie wysyłać e-maili: zbyt wiele z nich wróciło",
+      "mail_paused_bounce_few": "Agenci nie mogą na razie wysyłać e-maili: zbyt wiele z nich wróciło",
+      "mail_paused_bounce_many": "Agenci nie mogą na razie wysyłać e-maili: zbyt wiele z nich wróciło",
+      "mail_paused_bounce_other": "Agenci nie mogą na razie wysyłać e-maili: zbyt wiele z nich wróciło",
+      "mail_paused_complaint_one": "Agenci nie mogą na razie wysyłać e-maili: ktoś oznaczył je jako spam",
+      "mail_paused_complaint_few": "Agenci nie mogą na razie wysyłać e-maili: ktoś oznaczył je jako spam",
+      "mail_paused_complaint_many": "Agenci nie mogą na razie wysyłać e-maili: ktoś oznaczył je jako spam",
+      "mail_paused_complaint_other": "Agenci nie mogą na razie wysyłać e-maili: ktoś oznaczył je jako spam",
       "change_request_one": "{{names}} prosi o zmianę w zespole",
       "change_request_few": "{{names}} proszą o zmianę w zespole",
       "change_request_many": "{{names}} proszą o zmianę w zespole",
@@ -1230,6 +1453,7 @@
     "placeholder": "Szukaj w ustawieniach",
     "workspace": "Ustawienia workspace",
     "words": {
+      "email": "adres, domena, skrzynka, poczta, mail",
       "status": "nieobecny, zajęty, obecność, online",
       "account": "imię, zdjęcie, e-mail, strefa czasowa, hasło, nazwa użytkownika",
       "deleteAccount": "usuń, skasuj, zamknij konto",
@@ -2564,6 +2788,7 @@
     },
     "section": {
       "members": "Członkowie",
+      "email": "E-mail",
       "roles": "Role",
       "access": "Dostęp agentów",
       "connectors": "Aplikacje"

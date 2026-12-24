@@ -5097,7 +5097,8 @@
       "sections.title",
       "settings.machine.agents",
       "settings.machine.version",
-      "files.album.photos"
+      "files.album.photos",
+      "agentMail.workspace.agents"
     ],
     "de": [
       "arrival.tour.live",
@@ -5182,7 +5183,11 @@
       "settings.machine.version",
       "me.connectors",
       "connectors.title",
-      "settings.section.connectors"
+      "settings.section.connectors",
+      "agentMail.workspace.domain",
+      "agentMail.domain.field",
+      "agentMail.domain.name",
+      "agentMail.domain.optional"
     ],
     "it": [
       "dashboards.example.rank3",
@@ -5244,7 +5249,9 @@
       "aiHub.choice.api",
       "voice.nowPlayingFile",
       "taskManager.routine",
-      "files.album.videos"
+      "files.album.videos",
+      "settings.section.email",
+      "agentMail.title"
     ],
     "nl": [
       "me.help",
@@ -5347,7 +5354,8 @@
       "taskManager.routine",
       "voice.nowPlayingFile",
       "settings.machine.agents",
-      "files.album.videos"
+      "files.album.videos",
+      "agentMail.workspace.agents"
     ],
     "ja": [
       "devices.os.android",
@@ -5436,7 +5444,11 @@
       "aiHub.choice.model",
       "aiHub.choice.api",
       "aiHub.missionAi",
-      "voice.nowPlayingFile"
+      "voice.nowPlayingFile",
+      "settings.section.email",
+      "agentMail.title",
+      "agentMail.workspace.domain",
+      "agentMail.domain.field"
     ],
     "tr": [
       "devices.os.android",

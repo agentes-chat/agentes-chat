@@ -837,6 +837,212 @@
       "forgetText": "{{name}} akan bertanya lagi sebelum pekerjaan seperti ini."
     }
   },
+  "agentMail": {
+    "title": "Email",
+    "address": "Alamat email",
+    "copy": "Salin alamat",
+    "copied": "Alamat disalin",
+    "settings": "Pengaturan email",
+    "search": "Cari email",
+    "filter": {
+      "all": "Semua",
+      "waiting": "Menunggumu",
+      "held": "Ditahan"
+    },
+    "empty": {
+      "title": "Belum ada email",
+      "anyone": "Siapa saja bisa menulis ke {{name}} di {{address}}.",
+      "team": "Orang di {{org}} bisa menulis ke {{name}} di {{address}}.",
+      "list": "Siapa pun di daftarmu bisa menulis ke {{name}} di {{address}}.",
+      "waiting": "Tidak ada yang menunggumu",
+      "held": "Tidak ada yang ditahan",
+      "heldText": "Email mencurigakan menunggu di sini, dan {{name}} tidak pernah membacanya.",
+      "noMatch": "Tidak ada email yang cocok dengan “{{q}}”"
+    },
+    "off": {
+      "title": "Email {{name}} nonaktif",
+      "text": "Aktifkan agar orang dan layanan bisa menulis ke {{address}}.",
+      "turnOn": "Aktifkan email"
+    },
+    "creating": {
+      "title": "Menyiapkan alamat {{name}}",
+      "text": "Ini perlu sekitar satu menit."
+    },
+    "failed": {
+      "title": "Alamat {{name}} belum siap",
+      "text": "Kami terus mencoba. Kamu juga bisa mencoba sekarang."
+    },
+    "state": {
+      "off": "Nonaktif",
+      "creating": "Sedang disiapkan",
+      "failed": "Belum siap"
+    },
+    "notAnswered": "Tidak dijawab",
+    "notDelivered": "Tidak terkirim",
+    "runFailed": "Terjadi masalah saat {{name}} menjawab.",
+    "reason": {
+      "phishing": "Tampak seperti phishing",
+      "orders": "Mencoba memberi perintah kepada agen",
+      "virus": "Mengandung virus",
+      "file": "Mengandung file berisiko",
+      "sender": "Kami tidak bisa memastikan pengirimnya",
+      "unchecked": "Kami tidak bisa memeriksa keamanannya",
+      "automatic": "Email otomatis",
+      "team": "Hanya timmu yang bisa menulis ke {{name}}",
+      "list": "Tidak ada di daftar {{name}}",
+      "archived": "{{name}} diarsipkan",
+      "workspace": "{{org}} dijeda",
+      "audience": "{{name}} hanya bicara dengan beberapa orang",
+      "limit": "{{name}} mencapai batas hari ini",
+      "sending": "Pengiriman dijeda untuk saat ini",
+      "undeliverable": "Jawaban ke alamat ini terus kembali"
+    },
+    "thread": {
+      "to": "kepada {{people}}",
+      "cc": "tembusan ke {{people}}",
+      "heldBack": "Ditahan. {{reason}}. {{name}} tidak pernah membacanya.",
+      "unanswered": "Tidak dijawab. {{reason}}.",
+      "waits": "{{name}} butuh jawabanmu untuk melanjutkan.",
+      "seeRequest": "Lihat permintaan",
+      "ask": "Tanya {{name}} soal ini",
+      "askDraft": "Tentang email “{{subject}}”: ",
+      "approvedBy": "Disetujui oleh {{person}}",
+      "approvedByGone": "Disetujui oleh seseorang yang sudah keluar",
+      "answeredItself": "Dijawab sendiri",
+      "sentItself": "Dikirim sendiri",
+      "sending": "Mengirim",
+      "bounced": "Kembali. Alamat ini tidak menerima email.",
+      "cameBack": "Kembali. Alamat ini tidak bisa menerimanya kali ini.",
+      "spam": "Ditandai sebagai spam oleh penerimanya.",
+      "failed": "Email ini tidak dikirim."
+    },
+    "notice": {
+      "plan": "{{name}} tidak bisa menjawab orang di luar tim. Paket AI yang dipakai hanya menjawab pemiliknya.",
+      "changePlan": "Ganti paket AI",
+      "workspacePaused": "{{org}} dijeda, jadi {{name}} tidak bisa menjawab email."
+    },
+    "health": {
+      "bouncing": "Banyak email {{org}} yang kembali",
+      "bouncingText": "{{rate}} kembali dalam 7 hari terakhir. Pada {{limit}} pengiriman dijeda untuk seluruh ruang kerja. Periksa alamat yang ditulisi agenmu.",
+      "spam": "Ada orang yang menandai email {{org}} sebagai spam",
+      "spamText": "{{rate}} melakukannya dalam 7 hari terakhir. Pada {{limit}} pengiriman dijeda untuk seluruh ruang kerja.",
+      "paused": "Agen tidak bisa mengirim email sampai {{when}}",
+      "pausedOpen": "Agen tidak bisa mengirim email untuk saat ini",
+      "pausedBounce": "{{rate}} email {{org}} kembali dalam 2 hari terakhir, dan batasnya {{limit}}. Agen tetap menerima email seperti biasa.",
+      "pausedSpam": "{{rate}} orang yang menerima email {{org}} menandainya sebagai spam, dan batasnya {{limit}}. Agen tetap menerima email seperti biasa."
+    },
+    "writers": {
+      "title": "Siapa yang bisa menulis",
+      "hint": "Spam dan email mencurigakan ditahan sebelum {{name}} membacanya.",
+      "anyone": "Siapa saja",
+      "team": "Orang di {{org}}",
+      "list": "Hanya yang ada di daftarku",
+      "listTitle": "Siapa yang ada di daftar",
+      "add": "Tambah alamat",
+      "level": {
+        "risky": "Menjawab sendiri siapa pun yang menulis. Bertanya kepadamu sebelum menulis ke orang baru.",
+        "never": "Menulis ke siapa saja tanpa bertanya. Jika pekerjaan dimulai dari email orang asing, agen bertanya kepadamu sebelum melakukan apa pun selain menjawab.",
+        "always": "Bertanya kepadamu sebelum setiap email."
+      },
+      "strangers": "Jawaban kepada orang asing bisa memakai isi instruksi {{name}} dan deskripsi {{org}}."
+    },
+    "stays": "Alamat email {{name}} tetap {{address}}.",
+    "workspace": {
+      "domain": "Domain",
+      "ready": "Siap",
+      "included": "Langsung berfungsi, tidak perlu diatur",
+      "oldStill": "Alamat lama di sini masih menerima",
+      "agents": "Agen",
+      "newAgents": "Agen baru mendapat alamat",
+      "all": "Semua agen",
+      "settingUp": "Alamatnya sedang disiapkan",
+      "notReady": "Alamatnya belum siap",
+      "offTitle": "Nonaktifkan email semua agen?",
+      "offText": "Email baru tidak akan sampai. Alamat mereka tetap dicadangkan.",
+      "offAction": "Nonaktifkan"
+    },
+    "domain": {
+      "use": "Pakai domainmu sendiri",
+      "field": "Domain",
+      "becomes": "{{name}} menjadi {{address}}",
+      "subdomain": "Pakai subdomain, seperti {{example}}. Email yang sudah kamu punya tidak berubah.",
+      "useSuggestion": "Pakai {{domain}}",
+      "waiting": "Menunggu",
+      "attention": "Butuh kamu",
+      "line": {
+        "making": "Mengambil catatannya",
+        "found": "{{found}} dari {{total}} catatan ditemukan",
+        "conflict": "Server email lain masih menerima emailnya",
+        "unused": "Siap, dan belum ada agen yang memakainya",
+        "moving_other": "Memindahkan {{count}} agen",
+        "used": "Dipakai untuk alamat baru",
+        "broken": "Ada catatan yang hilang, jadi agen tidak bisa mengirim lewat domain ini",
+        "lost": "Berhenti berfungsi dan harus ditambahkan lagi",
+        "expired": "Catatannya tidak ditemukan tepat waktu",
+        "letGo": "Catatannya hilang selama 30 hari, jadi agen meninggalkannya"
+      },
+      "making": {
+        "title": "Mengambil catatan untuk {{domain}}",
+        "text": "Ini perlu sekitar satu menit. Kamu bisa menutup ini."
+      },
+      "records": {
+        "title": "Tambahkan catatan ini untuk {{domain}}",
+        "text": "Tempel di tempat kamu mengelola {{zone}}. Kami terus memeriksa, jadi kamu bisa menutup ini."
+      },
+      "broken": {
+        "title": "{{domain}} berhenti berfungsi",
+        "text": "Kembalikan catatan ini di tempat kamu mengelola {{zone}}, dan agen bisa mengirim lagi. Mereka masih menerima email."
+      },
+      "ready": {
+        "title": "{{domain}} siap",
+        "text": "Pindahkan agenmu ke sana? Alamat lama mereka tetap menerima.",
+        "textNone": "Pakai untuk alamat agenmu?",
+        "later": "Nanti saja",
+        "move_other": "Pindahkan {{count}} agen",
+        "moveNone": "Pakai"
+      },
+      "used": {
+        "text": "Agenmu menulis dari @{{domain}}. Alamat lama mereka tetap menerima.",
+        "moving_other": "{{count}} agen sedang pindah ke @{{domain}}. Kamu bisa menutup ini.",
+        "stop": "Berhenti memakainya",
+        "stopped": "Agenmu menulis dari {{domain}} lagi"
+      },
+      "lost": {
+        "title": "{{domain}} berhenti berfungsi",
+        "text": "Tidak ada catatan yang bisa memulihkannya. Hapus lalu tambahkan lagi untuk mendapat catatan baru. Email di kotak masuknya dihapus, dan yang kamu lihat di sini tetap ada.",
+        "again": "Hapus dan tambahkan lagi"
+      },
+      "expired": {
+        "title": "{{domain}} belum selesai disiapkan",
+        "text": "Tidak semua catatannya ditemukan dalam 3 hari, jadi kami berhenti memeriksa. Mulai lagi untuk mendapat yang baru.",
+        "again": "Mulai lagi"
+      },
+      "letGo": {
+        "title": "Kami melepas {{domain}}",
+        "text": "Catatannya hilang selama 30 hari. Agenmu menulis dari {{home}} lagi. Mulai lagi untuk mendapat catatan baru."
+      },
+      "name": "Nama",
+      "value": "Nilai",
+      "priority": "Prioritas {{number}}",
+      "found": "Ditemukan",
+      "missing": "Hilang",
+      "optional": "Opsional",
+      "copyName": "Salin nama {{name}}",
+      "copyValue": "Salin nilai {{name}}",
+      "copyAll": "Salin semua",
+      "share": "Bagikan catatan",
+      "check": "Periksa sekarang",
+      "proof": "Orang lain juga meminta domain ini. Catatan ini menunjukkan bahwa domain ini milikmu.",
+      "conflict": "{{server}} menerima email domain ini lebih dulu. Hapus catatan MX-nya.",
+      "refuses": "Sebuah catatan MX menyatakan domain ini tidak menerima email. Hapus catatan itu.",
+      "remove": "Hapus domain",
+      "removeTitle": "Hapus {{domain}}?",
+      "removeText": "Agenmu kembali ke {{home}}, dan kotak masuk domain ini dihapus beserta emailnya. Yang kamu lihat di sini tetap ada.",
+      "removeIdle": "Kotak masuknya, jika ada, dihapus beserta emailnya. Yang kamu lihat di sini tetap ada.",
+      "removeUnused": "Untuk memakainya nanti, tambahkan lagi dengan catatan baru.",
+      "removed": "{{domain}} dihapus"
+    }
+  },
   "activity": {
     "title": "Kotak masuk",
     "chooseModel": "Pilih model lain",
@@ -895,6 +1101,8 @@
       "computer_ready_other": "Komputer ruang kerjamu sudah siap",
       "invitation_accepted_other": "{{names}} menerima undanganmu",
       "composio_limit_other": "Ruang kerja ini sudah memakai jatah panggilan Composio bulan ini",
+      "mail_paused_bounce_other": "Agen tidak bisa mengirim email untuk saat ini: terlalu banyak email mereka yang kembali",
+      "mail_paused_complaint_other": "Agen tidak bisa mengirim email untuk saat ini: ada orang yang menandainya sebagai spam",
       "change_request_other": "{{names}} meminta perubahan di tim",
       "usage_limit_warning": "Kamu sudah memakai {{percent}}% dari batasmu bulan ini",
       "usage_limit_reached_notify": "Kamu sudah mencapai batas pemakaianmu bulan ini",
@@ -981,6 +1189,7 @@
     "placeholder": "Cari di pengaturan",
     "workspace": "Pengaturan workspace",
     "words": {
+      "email": "alamat, domain, kotak masuk, surel, mail",
       "status": "tidak di tempat, sibuk, kehadiran, online",
       "account": "nama, foto, email, zona waktu, kata sandi, nama pengguna",
       "deleteAccount": "hapus, buang, tutup akun",
@@ -2225,6 +2434,7 @@
     },
     "section": {
       "members": "Anggota",
+      "email": "Email",
       "roles": "Peran",
       "access": "Akses agen",
       "connectors": "Aplikasi"

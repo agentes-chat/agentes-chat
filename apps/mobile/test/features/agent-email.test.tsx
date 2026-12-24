@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import type { AgentEmailItem, AgentEmailThread, ApiClient, NotificationKind } from "@agenteschat/client";
+import i18next from "i18next";
 import { fakeAgentEmailOf } from "../../../web/test/fake-api";
 import { EMAIL_HEALTH } from "../../../web/test/fakes/agent-email";
 import { emailDomainRefusals } from "../../../web/test/fakes/email-domain";
+import { FEATURES } from "../../src/features/i18n/locales";
 import {
   ADA_ID,
   asked,
@@ -119,6 +121,26 @@ describe("what the codes say", async () => {
     ]);
     expect(said("complained", null)).toEqual(["Marked as spam by the person who got it."]);
     expect(said("failed", null)).toEqual(["This email wasn't sent."]);
+  });
+
+  test("agents moving to the domain are counted as Russian and Polish count", async () => {
+    const say = async (lng: "ru" | "pl") => {
+      const i18n = i18next.createInstance();
+      await i18n.init({ lng, resources: { [lng]: { translation: { mobile: FEATURES[lng] } } } });
+      return [1, 2, 5, 21].map((count) => i18n.t("mobile.agentMail.domain.used.moving", { count, domain: "x.com" }));
+    };
+    expect((await say("ru")).map((line) => line.split(" ").slice(0, 3).join(" "))).toEqual([
+      "1 агент переходит",
+      "2 агента переходят",
+      "5 агентов переходят",
+      "21 агент переходит",
+    ]);
+    expect((await say("pl")).map((line) => line.split(" ").slice(0, 3).join(" "))).toEqual([
+      "1 agent przechodzi",
+      "2 agentów przechodzi",
+      "5 agentów przechodzi",
+      "21 agentów przechodzi",
+    ]);
   });
 
   test("a small share is never rounded away", () => {

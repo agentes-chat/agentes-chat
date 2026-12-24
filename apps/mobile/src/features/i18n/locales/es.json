@@ -893,6 +893,218 @@
       "forgetText": "{{name}} vuelve a preguntar antes de este tipo de trabajo."
     }
   },
+  "agentMail": {
+    "title": "Correo",
+    "address": "Dirección de correo",
+    "copy": "Copiar dirección",
+    "copied": "Dirección copiada",
+    "settings": "Ajustes de correo",
+    "search": "Buscar correos",
+    "filter": {
+      "all": "Todos",
+      "waiting": "Te esperan",
+      "held": "Retenidos"
+    },
+    "empty": {
+      "title": "Aún no hay correos",
+      "anyone": "Cualquiera puede escribir a {{name}} a {{address}}.",
+      "team": "Las personas de {{org}} pueden escribir a {{name}} a {{address}}.",
+      "list": "Quienes pusiste en la lista pueden escribir a {{name}} a {{address}}.",
+      "waiting": "No hay nada esperándote",
+      "held": "No hay nada retenido",
+      "heldText": "Los correos sospechosos esperan aquí, y {{name}} nunca los lee.",
+      "noMatch": "Ningún correo coincide con “{{q}}”"
+    },
+    "off": {
+      "title": "El correo de {{name}} está desactivado",
+      "text": "Actívalo para que personas y servicios puedan escribir a {{address}}.",
+      "turnOn": "Activar el correo"
+    },
+    "creating": {
+      "title": "Preparando la dirección de {{name}}",
+      "text": "Tarda cerca de un minuto."
+    },
+    "failed": {
+      "title": "La dirección de {{name}} aún no está lista",
+      "text": "Seguimos intentándolo. También puedes intentarlo ahora."
+    },
+    "state": {
+      "off": "Desactivado",
+      "creating": "Preparando",
+      "failed": "Todavía no está listo"
+    },
+    "notAnswered": "Sin respuesta",
+    "notDelivered": "No entregado",
+    "runFailed": "Algo salió mal mientras {{name}} respondía.",
+    "reason": {
+      "phishing": "Parece phishing",
+      "orders": "Intenta dar órdenes al agente",
+      "virus": "Tiene un virus",
+      "file": "Tiene un archivo peligroso",
+      "sender": "No pudimos confirmar quién lo envió",
+      "unchecked": "No pudimos comprobar si es seguro",
+      "automatic": "Correo automático",
+      "team": "Solo tu equipo puede escribir a {{name}}",
+      "list": "No está en la lista de {{name}}",
+      "archived": "{{name}} está en el archivo",
+      "workspace": "{{org}} está en pausa",
+      "audience": "{{name}} solo habla con algunas personas",
+      "limit": "{{name}} llegó al límite de hoy",
+      "sending": "Los envíos están en pausa por ahora",
+      "undeliverable": "Las respuestas a esta dirección siempre vuelven"
+    },
+    "thread": {
+      "to": "para {{people}}",
+      "cc": "con copia a {{people}}",
+      "heldBack": "Retenido. {{reason}}. {{name}} nunca lo lee.",
+      "unanswered": "Sin respuesta. {{reason}}.",
+      "waits": "{{name}} necesita tu respuesta para seguir.",
+      "seeRequest": "Ver la solicitud",
+      "ask": "Preguntar a {{name}} sobre esto",
+      "askDraft": "Sobre el correo “{{subject}}”: ",
+      "approvedBy": "Aprobado por {{person}}",
+      "approvedByGone": "Aprobado por alguien que ya no está",
+      "answeredItself": "Respondido por su cuenta",
+      "sentItself": "Enviado por su cuenta",
+      "sending": "Enviando",
+      "bounced": "Devuelto. La dirección no acepta correo.",
+      "cameBack": "Devuelto. La dirección no pudo recibirlo esta vez.",
+      "spam": "Quien lo recibió lo marcó como spam.",
+      "failed": "Este correo no se envió."
+    },
+    "notice": {
+      "plan": "{{name}} no puede responder a personas de fuera del equipo. El plan de IA que usa solo responde a su dueño.",
+      "changePlan": "Cambiar el plan de IA",
+      "workspacePaused": "{{org}} está en pausa, así que {{name}} no puede responder correos."
+    },
+    "health": {
+      "bouncing": "Muchos correos de {{org}} están siendo devueltos",
+      "bouncingText": "{{rate}} fueron devueltos en los últimos 7 días. Al llegar a {{limit}}, los envíos se pausan en todo el espacio de trabajo. Revisa las direcciones a las que escriben tus agentes.",
+      "spam": "Hay personas que marcan los correos de {{org}} como spam",
+      "spamText": "{{rate}} lo hicieron en los últimos 7 días. Al llegar a {{limit}}, los envíos se pausan en todo el espacio de trabajo.",
+      "paused": "Los agentes no pueden enviar correos hasta {{when}}",
+      "pausedOpen": "Los agentes no pueden enviar correos por ahora",
+      "pausedBounce": "{{rate}} de los correos de {{org}} fueron devueltos en los últimos 2 días, y el límite es {{limit}}. Los agentes siguen recibiendo correos con normalidad.",
+      "pausedSpam": "{{rate}} de quienes recibieron correos de {{org}} los marcaron como spam, y el límite es {{limit}}. Los agentes siguen recibiendo correos con normalidad."
+    },
+    "writers": {
+      "title": "Quién puede escribirle",
+      "hint": "El spam y los correos sospechosos se retienen antes de que {{name}} los lea.",
+      "anyone": "Cualquiera",
+      "team": "Personas de {{org}}",
+      "list": "Solo quienes yo ponga en la lista",
+      "listTitle": "Quién está en la lista",
+      "add": "Añadir una dirección",
+      "level": {
+        "risky": "Responde por su cuenta a quien le escribió. Te pregunta antes de escribir a alguien nuevo.",
+        "never": "Escribe a cualquiera sin preguntar. Cuando el trabajo empieza con el correo de un desconocido, te pregunta antes de hacer cualquier cosa que no sea responder.",
+        "always": "Te pregunta antes de cada correo."
+      },
+      "strangers": "Las respuestas a desconocidos pueden usar lo que hay en las instrucciones de {{name}} y en la descripción de {{org}}."
+    },
+    "stays": "La dirección de correo de {{name}} sigue siendo {{address}}.",
+    "workspace": {
+      "domain": "Dominio",
+      "ready": "Listo",
+      "included": "Funciona desde ya, sin configurar nada",
+      "oldStill": "Las direcciones antiguas de aquí siguen recibiendo",
+      "agents": "Agentes",
+      "newAgents": "Los agentes nuevos reciben una dirección",
+      "all": "Todos los agentes",
+      "settingUp": "Preparando su dirección",
+      "notReady": "Su dirección aún no está lista",
+      "offTitle": "¿Desactivar el correo de todos los agentes?",
+      "offText": "Los correos nuevos no les llegarán. Sus direcciones quedan reservadas.",
+      "offAction": "Desactivar"
+    },
+    "domain": {
+      "use": "Usar tu propio dominio",
+      "field": "Dominio",
+      "becomes": "{{name}} pasa a ser {{address}}",
+      "subdomain": "Usa un subdominio, como {{example}}. El correo que ya tienes no cambia.",
+      "useSuggestion": "Usar {{domain}}",
+      "waiting": "En espera",
+      "attention": "Te necesita",
+      "line": {
+        "making": "Obteniendo sus registros",
+        "found": "{{found}} de {{total}} registros encontrados",
+        "conflict": "Otro servidor de correo aún recibe sus correos",
+        "unused": "Listo, y ningún agente lo usa todavía",
+        "moving_one": "Pasando {{count}} agente",
+        "moving_many": "Pasando {{count}} de agentes",
+        "moving_other": "Pasando {{count}} agentes",
+        "used": "Se usa en las direcciones nuevas",
+        "broken": "Falta un registro, así que los agentes no pueden enviar desde él",
+        "lost": "Dejó de funcionar y hay que añadirlo de nuevo",
+        "expired": "Sus registros no se encontraron a tiempo",
+        "letGo": "Pasó 30 días sin sus registros, así que los agentes lo dejaron"
+      },
+      "making": {
+        "title": "Obteniendo los registros de {{domain}}",
+        "text": "Tarda cerca de un minuto. Puedes cerrar esto."
+      },
+      "records": {
+        "title": "Añade estos registros de {{domain}}",
+        "text": "Pégalos donde gestionas {{zone}}. Seguimos comprobando, así que puedes cerrar esto."
+      },
+      "broken": {
+        "title": "{{domain}} dejó de funcionar",
+        "text": "Vuelve a poner estos registros donde gestionas {{zone}}, y los agentes podrán enviar desde él otra vez. Siguen recibiendo correos."
+      },
+      "ready": {
+        "title": "{{domain}} está listo",
+        "text": "¿Pasar tus agentes a él? Sus direcciones antiguas siguen recibiendo.",
+        "textNone": "¿Usarlo en las direcciones de tus agentes?",
+        "later": "Ahora no",
+        "move_one": "Pasar {{count}} agente",
+        "move_many": "Pasar {{count}} de agentes",
+        "move_other": "Pasar {{count}} agentes",
+        "moveNone": "Usarlo"
+      },
+      "used": {
+        "text": "Tus agentes escriben desde @{{domain}}. Sus direcciones antiguas siguen recibiendo.",
+        "moving_one": "{{count}} agente está pasando a @{{domain}}. Puedes cerrar esto.",
+        "moving_many": "{{count}} de agentes están pasando a @{{domain}}. Puedes cerrar esto.",
+        "moving_other": "{{count}} agentes están pasando a @{{domain}}. Puedes cerrar esto.",
+        "stop": "Dejar de usarlo",
+        "stopped": "Tus agentes vuelven a escribir desde {{domain}}"
+      },
+      "lost": {
+        "title": "{{domain}} dejó de funcionar",
+        "text": "Ningún registro lo recupera. Quítalo y añádelo de nuevo para obtener registros nuevos. Los correos de sus buzones se eliminan, y lo que ves aquí se queda.",
+        "again": "Quitar y añadir de nuevo"
+      },
+      "expired": {
+        "title": "{{domain}} no se terminó de configurar",
+        "text": "No encontramos todos sus registros en 3 días, así que dejamos de comprobar. Empieza de nuevo para obtener otros.",
+        "again": "Empezar de nuevo"
+      },
+      "letGo": {
+        "title": "Dejamos ir {{domain}}",
+        "text": "Pasó 30 días sin sus registros. Tus agentes vuelven a escribir desde {{home}}. Empieza de nuevo para obtener registros nuevos."
+      },
+      "name": "Nombre",
+      "value": "Valor",
+      "priority": "Prioridad {{number}}",
+      "found": "Encontrado",
+      "missing": "Falta",
+      "optional": "Opcional",
+      "copyName": "Copiar el nombre {{name}}",
+      "copyValue": "Copiar el valor de {{name}}",
+      "copyAll": "Copiar todo",
+      "share": "Compartir los registros",
+      "check": "Comprobar ahora",
+      "proof": "Alguien más pidió este dominio. Este registro demuestra que es tuyo.",
+      "conflict": "{{server}} recibe primero los correos de este dominio. Quita su registro MX.",
+      "refuses": "Un registro MX dice que este dominio no acepta correo. Quítalo.",
+      "remove": "Quitar dominio",
+      "removeTitle": "¿Quitar {{domain}}?",
+      "removeText": "Tus agentes vuelven a {{home}}, y los buzones del dominio se eliminan con sus correos. Lo que ves aquí se queda.",
+      "removeIdle": "Si tiene buzones, se eliminan con sus correos. Lo que ves aquí se queda.",
+      "removeUnused": "Para usarlo más adelante, lo añades de nuevo con registros nuevos.",
+      "removed": "{{domain}} se quitó"
+    }
+  },
   "activity": {
     "title": "Bandeja de entrada",
     "chooseModel": "Elegir otro modelo",
@@ -1023,6 +1235,12 @@
       "composio_limit_one": "Este espacio de trabajo usó sus llamadas de Composio del mes",
       "composio_limit_many": "Este espacio de trabajo usó sus llamadas de Composio del mes",
       "composio_limit_other": "Este espacio de trabajo usó sus llamadas de Composio del mes",
+      "mail_paused_bounce_one": "Los agentes no pueden enviar correos por ahora: demasiados fueron devueltos",
+      "mail_paused_bounce_many": "Los agentes no pueden enviar correos por ahora: demasiados fueron devueltos",
+      "mail_paused_bounce_other": "Los agentes no pueden enviar correos por ahora: demasiados fueron devueltos",
+      "mail_paused_complaint_one": "Los agentes no pueden enviar correos por ahora: hubo personas que los marcaron como spam",
+      "mail_paused_complaint_many": "Los agentes no pueden enviar correos por ahora: hubo personas que los marcaron como spam",
+      "mail_paused_complaint_other": "Los agentes no pueden enviar correos por ahora: hubo personas que los marcaron como spam",
       "change_request_one": "{{names}} pide un cambio en el equipo",
       "change_request_many": "{{names}} piden un cambio en el equipo",
       "change_request_other": "{{names}} piden un cambio en el equipo",
@@ -1147,6 +1365,7 @@
     "placeholder": "Buscar en los ajustes",
     "workspace": "Ajustes del workspace",
     "words": {
+      "email": "dirección, dominio, bandeja de entrada, email, mail",
       "status": "ausente, ocupado, presencia, en línea",
       "account": "nombre, foto, correo, zona horaria, contraseña, usuario",
       "deleteAccount": "eliminar, borrar, cerrar cuenta",
@@ -2447,6 +2666,7 @@
     },
     "section": {
       "members": "Miembros",
+      "email": "Correo",
       "roles": "Roles",
       "access": "Acceso de los agentes",
       "connectors": "Aplicaciones"

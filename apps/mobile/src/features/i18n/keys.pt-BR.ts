@@ -971,7 +971,7 @@ export const featureKeysPtBR = {
     },
     thread: {
       to: "para {{people}}",
-      cc: "cc {{people}}",
+      cc: "cópia para {{people}}",
       heldBack: "Retido. {{reason}}. {{name}} nunca lê.",
       unanswered: "Sem resposta. {{reason}}.",
       waits: "{{name}} precisa da sua resposta para continuar.",
@@ -1042,7 +1042,7 @@ export const featureKeysPtBR = {
       use: "Usar seu próprio domínio",
       field: "Domínio",
       becomes: "{{name}} passa a ser {{address}}",
-      subdomain: "Use um subdomínio, como {{example}}, e o e-mail que você já tem continua onde está.",
+      subdomain: "Use um subdomínio, como {{example}}. O e-mail que você já tem não muda.",
       useSuggestion: "Usar {{domain}}",
       waiting: "Esperando",
       attention: "Precisa de você",
