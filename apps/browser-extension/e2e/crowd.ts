@@ -176,7 +176,7 @@ try {
   await panel.enter("textarea", PUBLISH);
   await pause(400);
   await panel.press("Enter");
-  await panel.has("Confirmo “Publicar por R$ 4,90”?");
+  await panel.has("Confirmar “Publicar por R$ 4,90”?");
   await picture("16-decidir");
   assert.equal(await page.evaluate("document.querySelector('#saved').textContent"), "");
   await pause(1500);

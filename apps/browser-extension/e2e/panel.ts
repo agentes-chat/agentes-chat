@@ -5,6 +5,9 @@ import type { BrowserContext, Page } from "playwright-core";
 
 const display = (...args: string[]) => execFileSync("xdotool", args, { encoding: "utf8" }).trim();
 const shots = process.env.EXTENSION_SHOTS;
+/** The agents' button in the corner of a page they are on. The selection's bar is another root. */
+export const CHIP = 'html > div[style*="bottom"]';
+
 export async function picture(name: string, delay = 620) {
   if (!shots) return;
   mkdirSync(shots, { recursive: true });
