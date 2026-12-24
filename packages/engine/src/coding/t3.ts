@@ -12,6 +12,7 @@ import {
   codingBranch,
   type McpCodingAdapter,
 } from "./provider";
+import { type ListedSession, mcpData } from "./source";
 import { t3Item, t3Patch, t3Step, unsettled } from "./t3-activity";
 import { t3ProjectImport } from "./t3-project-import";
 
@@ -27,6 +28,7 @@ export const t3Adapter = {
   question: { name: "t3_pending_request", isReply: (args) => args.action === "respond" },
   projectImport: t3ProjectImport,
   create: t3Provider,
+  sessions: t3Sessions,
 } satisfies McpCodingAdapter;
 
 // The outside-agent MCP contract. A caller outside T3 has no parent thread, so it
@@ -224,21 +226,41 @@ const listed = z.object({
   ),
 });
 
-/** The person's own sessions, for the `@` menu: the latest, or those whose title has these words. */
-export async function t3Sessions(callTool: CodingMcpCall, query: string) {
-  const { threads } = await t3Call(
-    callTool,
-    "t3_thread_list",
-    { allProjects: true, limit: 30, ...(query && { titleContains: query.slice(0, 200) }) },
-    listed,
-  );
-  return threads.map((thread) => ({
-    id: thread.threadId,
-    projectId: thread.projectId,
-    title: thread.title,
-    state: stateOf(thread),
-    updatedAt: thread.updatedAt,
-  }));
+const KEEP_MS = 10 * 60_000;
+/** Project names by connection: a thread says its project's id alone. */
+const projects = new Map<string, { until: number; names: Promise<Map<string, string>> }>();
+function projectNames(connectionId: string, call: CodingMcpCall) {
+  const now = Date.now();
+  const known = projects.get(connectionId);
+  if (known && known.until > now) return known.names;
+  const names = t3Provider(call)
+    .projects()
+    .then((list) => new Map(list.map((p) => [p.id, p.repository?.replace(/^github\.com\//, "") ?? p.name])));
+  projects.set(connectionId, { until: now + KEEP_MS, names });
+  names.catch(() => projects.delete(connectionId));
+  return names;
+}
+
+/** The person's own threads: the latest, or those whose title has these words. */
+function t3Sessions(callTool: CodingMcpCall, connectionId: string) {
+  return async (query: string): Promise<ListedSession[]> => {
+    const [names, { threads }] = await Promise.all([
+      projectNames(connectionId, callTool).catch(() => new Map<string, string>()),
+      t3Call(
+        callTool,
+        "t3_thread_list",
+        { allProjects: true, limit: 30, ...(query && { titleContains: query.slice(0, 200) }) },
+        listed,
+      ),
+    ]);
+    return threads.map((thread) => ({
+      id: thread.threadId,
+      project: names.get(thread.projectId) ?? "",
+      title: thread.title,
+      state: stateOf(thread),
+      updatedAt: thread.updatedAt,
+    }));
+  };
 }
 
 async function t3Call<T>(
@@ -251,15 +273,9 @@ async function t3Call<T>(
     if (name === t3Adapter.actions.start) checkLaunchRejection(error, error instanceof Error ? error.message : "");
     throw error;
   });
-  // T3 can send a JSON failure in a text block without structuredContent.
-  let data = result.structuredContent;
-  if (data === undefined) {
-    try {
-      data = JSON.parse(result.content);
-    } catch {
-      // Plain-text errors are handled below. A missing success payload fails schema validation.
-    }
-  }
+  // T3 can send a JSON failure in a text block without structuredContent. Plain-text errors are handled below, and
+  // a missing success payload fails schema validation.
+  const data = mcpData(result);
   // A refusal or a malformed result may echo credentials or a private prompt.
   if (result.isError) {
     if (name === t3Adapter.actions.start) checkLaunchRejection(data, result.content);

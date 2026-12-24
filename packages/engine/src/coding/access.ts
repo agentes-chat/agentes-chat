@@ -1,11 +1,12 @@
 import { type PubSub, redactCommon } from "@agenteschat/adapters";
-import { and, type Database, eq, inArray, isNull, schema } from "@agenteschat/db";
+import { and, type Database, eq, inArray, isNotNull, isNull, or, schema } from "@agenteschat/db";
 import {
   type CodingAppId,
   codingApps,
   isCodingApp,
   isDirectCodingApp,
   isPairedCodingApp,
+  reportsSteps,
 } from "@agenteschat/providers/coding";
 import { getAgent, requireAgentManager } from "../agents";
 import { recordAudit } from "../audit";
@@ -30,10 +31,12 @@ import { assertCanWork } from "../standing";
 import { freshGrantedKeys, isAllowed, toolAccess } from "../tools/scopes";
 import type { ToolContext } from "../tools/types";
 import { codingComputers, installedCodingComputers, requireCodingComputer } from "./computers";
+import { declaredSource, readDeclaration, readingTools } from "./declared";
 import { requestedApp } from "./project-request";
 import { projectOptions } from "./projects";
 import type { CodingMcpCall, CodingProvider, McpCodingAdapter, ProjectImport } from "./provider";
 import { bindCodingMcp, codingAdapters, codingLaunchTools, directCodingApps, pairedCodingApps } from "./registry";
+import type { SessionSource } from "./source";
 
 const { codingDestinations, connectorConnections, customTools } = schema;
 
@@ -303,30 +306,88 @@ function codingMcpCall(
   };
 }
 
+const sessionAdapters = codingLaunchTools.flatMap(({ provider, name }) => {
+  const adapter = codingAdapters[provider];
+  return adapter.target === "mcp" && adapter.sessions
+    ? [{ provider, launch: name, adapter, sessions: adapter.sessions }]
+    : [];
+});
+
 /**
- * The connections this person signed in to themselves, for what is theirs to show (ADR 0320): their own sessions in
- * the app. Never someone else's: an account's sessions belong to whoever connected it.
+ * Where this person's own sessions come from (ADR 0320): the connections they signed in to themselves, whose app we
+ * adapt or whose server declares its sessions. Never someone else's: an account's sessions belong to whoever
+ * connected it.
  */
-export async function ownCodingConnections(deps: CodingDeps, userId: string, orgId: string, connectionId?: string) {
+export async function ownSessionSources(
+  deps: CodingDeps,
+  userId: string,
+  orgId: string,
+  connectionId?: string,
+): Promise<{ id: string; source: SessionSource }[]> {
   const rows = await deps.db
-    .select({ connection: connectorConnections, tool: customTools.name })
+    .select({ connection: connectorConnections, tool: customTools.name, declared: customTools.sessions })
     .from(connectorConnections)
     .innerJoin(customTools, and(eq(customTools.connectionId, connectorConnections.id), eq(customTools.orgId, orgId)))
     .where(
       and(
         activeService(orgId),
         eq(connectorConnections.createdByUserId, userId),
-        isNull(connectorConnections.ownerUserId),
+        // Theirs alone, or the team's that they signed in to.
+        or(isNull(connectorConnections.ownerUserId), eq(connectorConnections.ownerUserId, userId)),
         eq(connectorConnections.status, "active"),
-        eq(connectorConnections.authType, "oauth"),
-        eq(customTools.name, codingAdapters.t3.actions.start),
+        or(
+          // A key an administrator pasted may be the team's. Signing in is each person's own.
+          and(
+            eq(connectorConnections.authType, "oauth"),
+            inArray(
+              customTools.name,
+              sessionAdapters.map(({ launch }) => launch),
+            ),
+          ),
+          isNotNull(customTools.sessions),
+        ),
         isNull(customTools.removedAt),
         connectionId ? eq(connectorConnections.id, connectionId) : undefined,
       ),
     );
-  return rows
-    .filter(({ connection }) => isCustom(connection))
-    .map(({ connection }) => ({ id: connection.id, provider: "t3" as const, call: codingMcpCall(deps, connection) }));
+  const found = new Map<string, SessionSource>();
+  for (const { connection, tool } of rows) {
+    const known = sessionAdapters.find(({ launch }) => launch === tool);
+    if (!known || !isCustom(connection)) continue;
+    const call = codingMcpCall(deps, connection);
+    found.set(connection.id, {
+      app: { id: known.provider, name: codingApps[known.provider].label, icon: null },
+      can: reportsSteps(known.provider) ? ["send", "stop", "steps"] : ["send", "stop"],
+      list: known.sessions(call, connection.id),
+      open: () => known.adapter.create(call),
+    });
+  }
+  for (const { connection, tool, declared: raw } of rows) {
+    const declared = readDeclaration(raw);
+    if (!declared || !isCustom(connection) || found.has(connection.id)) continue;
+    if (!(await onlyRead(deps.db, connection.id, readingTools(declared, tool)))) continue;
+    const { label, icon } = connection;
+    found.set(connection.id, declaredSource(declared, tool, { name: label, icon }, codingMcpCall(deps, connection)));
+  }
+  return [...found].map(([id, source]) => ({ id, source }));
+}
+
+/** Typing `@` calls these with nobody pressing anything, so each must be one the workspace lists as only reading. */
+async function onlyRead(db: Database, connectionId: string, names: string[]) {
+  const wanted = new Set(names);
+  const rows = await db
+    .select({ name: customTools.name })
+    .from(customTools)
+    .where(
+      and(
+        eq(customTools.connectionId, connectionId),
+        inArray(customTools.name, [...wanted]),
+        eq(customTools.access, "read"),
+        eq(customTools.sensitive, false),
+        isNull(customTools.removedAt),
+      ),
+    );
+  return rows.length === wanted.size;
 }
 
 async function selected(deps: CodingDeps, actorId: string, orgId: string, agentId: string, input: DestinationInput) {

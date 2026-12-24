@@ -205,6 +205,11 @@ and agents in the conversation, so choose a conversation that may read it. They 
 and code. Only you can write to it from here. Ask the agent about it in the same message: “@ada is @new-checkout
 ready for review?” What another agent of the workspace asked for in that session stays out of it.
 
+The message goes to the conversation, not to T3 Code. To write to the session, open it and use the field at its foot.
+
+Other apps you connected are listed the same way when their server says it has sessions. If you build one, see
+[Offer your app's sessions with `@`](session-sources.md).
+
 ## Give a coding client access to agentes.chat
 
 This is optional and has its own consent. Add the workspace's `https://<server>/mcp` as an MCP server in the

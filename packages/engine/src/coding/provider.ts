@@ -3,6 +3,7 @@ import type { schema } from "@agenteschat/db";
 import type { McpCallResult } from "../connectors/mcp";
 import { validBranch } from "../git/branches";
 import type { ToolDefinition } from "../tools/types";
+import type { ListedSession } from "./source";
 
 /** A durable link to a turn in an external coding application. Never includes credentials. */
 export interface CodingProject {
@@ -116,6 +117,8 @@ export interface McpCodingAdapter {
   /** An optional write tool that may also read a question. Polls must never exercise an approval. */
   question?: { name: string; isReply: (args: Record<string, unknown>) => boolean };
   create: (call: CodingMcpCall) => CodingProvider;
+  /** The sessions of whoever signed in, for `@`. An app without it has none to name. */
+  sessions?: (call: CodingMcpCall, connectionId: string) => (query: string) => Promise<ListedSession[]>;
 }
 
 /** Some apps report a full ref. Never mistake a checkout path or detached HEAD for a branch. */

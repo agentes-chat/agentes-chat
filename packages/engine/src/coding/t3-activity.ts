@@ -3,6 +3,7 @@ import type { schema } from "@agenteschat/db";
 import { z } from "zod";
 import { cutText } from "../format";
 import type { CodingStep } from "./provider";
+import { stepBody } from "./source";
 
 /**
  * T3 Code's activity, item by item, in the words the apps draw (ADR 0320): what a step did and to what. A command's
@@ -28,7 +29,6 @@ export const t3Item = z.object({
 export type T3Item = z.infer<typeof t3Item>;
 
 const LABEL = 120;
-const BODY = 8000;
 type Did = Pick<CodingStep, "kind" | "label"> & Partial<CodingStep>;
 
 const finished = new Set(["completed", "failed", "cancelled", "interrupted"]);
@@ -45,8 +45,6 @@ function label(text: string | null | undefined) {
   const cut = line.slice(0, LABEL + 1);
   return cut.slice(0, cut.lastIndexOf(" ") > 40 ? cut.lastIndexOf(" ") : LABEL).trimEnd();
 }
-export const stepBody = (text: string) =>
-  cutText(redactCommon(text.replaceAll("\0", "").trim()), BODY).replaceAll("@", "@\u200b");
 
 /** Inside the project, its path there. Anywhere else a folder of the computer stays private: the name alone. */
 export function projectFile(raw: string, root: string | null | undefined): string {

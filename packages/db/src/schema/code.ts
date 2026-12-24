@@ -277,6 +277,9 @@ export const codingTasks = pgTable(
   ],
 );
 
+/** What a mentioned session takes from here, and whether its app says what it does step by step. */
+export type CodingLinkCan = "send" | "stop" | "steps";
+
 /** A session its own person mentioned in a conversation (ADR 0320): nobody here started it. */
 export const codingLinks = pgTable(
   "coding_links",
@@ -295,7 +298,10 @@ export const codingLinks = pgTable(
     sharedBy: text()
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    provider: text().$type<CodingAppId>().notNull(),
+    /** `mcp`: a server that declares its sessions, of no app we adapt. */
+    provider: text().$type<CodingAppId | "mcp">().notNull(),
+    /** The app as people saw it when the session was named, and what the session can take from here. */
+    app: jsonb().$type<{ name: string; icon: string | null; can: CodingLinkCan[] }>().notNull(),
     /** The session's id in its app. */
     remoteId: text().notNull(),
     project: text().notNull(),

@@ -57,7 +57,7 @@ import {
   type CodingSession,
   type PendingCodingLaunch,
 } from "./provider";
-import { awaitsChecks } from "./steps";
+import { awaitsChecks, sessionAppOf } from "./steps";
 import { chosenT3Model, type T3Model } from "./t3-models";
 import { visibleCodingTask } from "./visibility";
 
@@ -150,8 +150,11 @@ export function codingCard(
   row: CodingTask,
   options: { canControl: boolean; canMerge?: boolean; targetLabel?: string | null },
 ) {
+  const view = codingView(row, options.canControl, options.targetLabel ?? null);
   return {
-    ...codingView(row, options.canControl, options.targetLabel ?? null),
+    ...view,
+    app: sessionAppOf(row),
+    canStop: view.canControl,
     kind: "task" as const,
     startedAt: row.createdAt.toISOString(),
     /** Whether the app reports each step. The others only say how the turn stands. */

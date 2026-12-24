@@ -46,11 +46,19 @@ const result = settings.extend({
   pairings: z.array(z.object({ provider: appName, id: z.uuid(), label: z.string() })).optional(),
   connections: z.array(z.object({ id: z.uuid(), label: z.string(), providers: z.array(appName).optional() })),
 });
+const sessionApp = z
+  .object({
+    id: appName.nullable().openapi({ description: "Null: a server that declares its sessions" }),
+    name: z.string(),
+    icon: z.string().nullable(),
+  })
+  .openapi("CodingSessionApp");
 const card = z
   .object({
     id: z.uuid(),
     threadId: z.uuid().nullable(),
-    provider: appName,
+    provider: z.enum([...codingAppIds, "mcp"]),
+    app: sessionApp,
     title: z.string(),
     project: z.string(),
     branch: z.string().nullable(),
@@ -70,6 +78,7 @@ const card = z
     prState: z.enum(["open", "merged", "closed"]).nullable(),
     ci: z.enum(["pending", "passed", "failed"]).nullable(),
     canControl: z.boolean(),
+    canStop: z.boolean(),
     kind: z.enum(["task", "link"]).openapi({ description: "Started here, or a session a person mentioned" }),
     startedAt: z.iso.datetime(),
     tracksSteps: z.boolean(),
@@ -117,9 +126,9 @@ const reference = card
     ci: true,
     updatedAt: true,
   })
-  .extend({ agentId: z.uuid(), threadState: z.enum(["open", "closed", "archived"]).nullable() });
+  .extend({ provider: appName, agentId: z.uuid(), threadState: z.enum(["open", "closed", "archived"]).nullable() });
 const own = z.object({
-  connected: z.boolean().openapi({ description: "Whether I connected a coding app whose sessions can be mentioned" }),
+  connected: z.boolean().openapi({ description: "Whether I connected an app whose sessions can be mentioned" }),
   sessions: z.array(
     z.object({
       connectionId: z.uuid(),
@@ -129,6 +138,7 @@ const own = z.object({
       project: z.string(),
       state: card.shape.state,
       updatedAt: z.string(),
+      app: sessionApp,
     }),
   ),
 });
@@ -235,7 +245,7 @@ export function codingRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/coding-sessions",
       tags,
       security,
-      summary: "My sessions in the coding app I connected, to mention one",
+      summary: "My sessions in the apps I connected, to mention one",
       request: { params: OrgParams, query: z.object({ q: z.string().trim().max(100).default("") }) },
       responses: { 200: json(own), ...errors },
     }),

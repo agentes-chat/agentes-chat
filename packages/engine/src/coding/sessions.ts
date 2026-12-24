@@ -1,6 +1,5 @@
 import { redactCommon } from "@agenteschat/adapters";
 import { and, asc, type Database, eq, isNull, schema, sql } from "@agenteschat/db";
-import { codingApps, reportsSteps } from "@agenteschat/providers/coding";
 import { UUID } from "../authority";
 import { NotFoundError } from "../errors";
 import { cutText } from "../format";
@@ -23,7 +22,9 @@ import {
   editedFiles,
   editsOf,
   STEPS_PAGE,
+  sessionAppOf,
   syncCodingSteps,
+  tellsSteps,
   type Watched,
 } from "./steps";
 import {
@@ -42,7 +43,7 @@ const syncing = new Map<string, Promise<unknown>>();
 
 interface Source {
   watched: Watched;
-  open: () => Promise<CodingProvider>;
+  open: () => Promise<Pick<CodingProvider, "activity" | "edits">>;
 }
 
 /** The card of a task an agent started here or of a session a person mentioned: the same routes serve both. */
@@ -74,11 +75,11 @@ async function sourceFor(deps: CodingDeps, actorId: string, orgId: string, id: s
 async function refresh(deps: CodingDeps, { watched, open }: Source) {
   const { row } = watched;
   const checks = awaitsChecks(watched);
-  if (!reportsSteps(row.provider) && !checks) return;
+  if (!tellsSteps(row) && !checks) return;
   let running = syncing.get(row.id);
   if (!running) {
     running = (async () => {
-      const state = reportsSteps(row.provider)
+      const state = tellsSteps(row)
         ? await syncCodingSteps(deps.db, watched, open)
         : (await claimRead(deps.db, watched)) && row.state;
       if (!state || (state === row.state && !checks)) return;
@@ -115,7 +116,7 @@ async function wordsOf(db: Database, task: CodingTask) {
         eq(messages.channelId, task.channelId),
         eq(messages.threadId, task.threadId),
         isNull(messages.deletedAt),
-        reportsSteps(task.provider) ? reply : sql`(${reply} or ${update})`,
+        tellsSteps(task) ? reply : sql`(${reply} or ${update})`,
       ),
     )
     .orderBy(asc(messages.createdAt), asc(messages.id))
@@ -140,9 +141,7 @@ export async function codingActivity(deps: CodingDeps, actorId: string, orgId: s
     words,
     /** Ask again from here: a step still running changes in place. */
     after: open === undefined ? (steps.at(-1)?.position ?? after) : open - 1,
-    behind:
-      rows.length === STEPS_PAGE ||
-      (reportsSteps(watched.row.provider) && !!watched.row.session && watched.row.stepsBehind),
+    behind: rows.length === STEPS_PAGE || (tellsSteps(watched.row) && !!watched.row.session && watched.row.stepsBehind),
     state: watched.row.state,
   };
 }
@@ -218,7 +217,7 @@ export async function mentionedCodingSession(deps: CodingDeps, orgId: string, ch
   return {
     title: row.title,
     project: row.project,
-    app: codingApps[row.provider].label,
+    app: sessionAppOf(row).name,
     state: row.state,
     branch: row.session?.branch,
     pullRequest: row.session?.prUrl && { url: row.session.prUrl, state: row.prState, checks: row.ci },

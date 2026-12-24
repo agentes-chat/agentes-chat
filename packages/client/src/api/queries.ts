@@ -3137,7 +3137,11 @@ function postBody({ body, clientId, threadId, meta, steer }: PostInput) {
   const about = liveRefOf(meta);
   // "Citar" (several passages): each with its source's id; the server checks them and writes `meta.quotes`.
   const quotes = postedQuotes(meta);
-  const codingRefs = codingPicksOf(meta).map(({ title: _, ...ref }) => ref);
+  const codingRefs = codingPicksOf(meta).map(({ handle, connectionId, sessionId }) => ({
+    handle,
+    connectionId,
+    sessionId,
+  }));
   return {
     body,
     clientId,

@@ -1,17 +1,16 @@
 import { redactCommon } from "@agenteschat/adapters";
 import { and, type Database, eq, inArray, schema, sql } from "@agenteschat/db";
-import { reportsSteps } from "@agenteschat/providers/coding";
 import { UUID } from "../authority";
 import { caches } from "../cache";
 import { requireChannelAccess } from "../channels";
 import { ConflictError, ForbiddenError } from "../errors";
 import { cutText } from "../format";
 import { can } from "../organizations";
-import { type CodingDeps, ownCodingConnections } from "./access";
-import type { CodingMcpCall, CodingProvider, CodingSession } from "./provider";
+import { type CodingDeps, ownSessionSources } from "./access";
+import type { CodingSession } from "./provider";
 import type { CodingRef } from "./refs";
-import type { CodingLink } from "./steps";
-import { t3Provider, t3Sessions } from "./t3";
+import { cleanLine, type SessionApp, type SessionSource } from "./source";
+import { type CodingLink, sessionAppOf } from "./steps";
 import type { CodingAction } from "./tasks";
 import { visibleCodingTask } from "./visibility";
 
@@ -26,28 +25,13 @@ export interface OwnCodingSession {
   project: string;
   state: CodingSession["state"];
   updatedAt: string;
+  app: SessionApp;
 }
 
 const KEEP_MS = 10 * 60_000;
-/** Project names, and the sessions just listed: picking one and sending the message asks the app nothing again. */
-const projects = new Map<string, { until: number; names: Promise<Map<string, string>> }>();
+/** The sessions just listed: picking one and sending the message asks the app nothing again. */
 const recent = new Map<string, { until: number; session: OwnCodingSession }>();
 const keyOf = (connectionId: string, id: string) => `${connectionId}:${id}`;
-
-function projectNames(connectionId: string, call: CodingMcpCall) {
-  const now = Date.now();
-  const known = projects.get(connectionId);
-  if (known && known.until > now) return known.names;
-  const names = t3Provider(call)
-    .projects()
-    .then((list) => new Map(list.map((p) => [p.id, p.repository?.replace(/^github\.com\//, "") ?? p.name])));
-  projects.set(connectionId, { until: now + KEEP_MS, names });
-  names.catch(() => projects.delete(connectionId));
-  return names;
-}
-
-const clean = (text: string, limit: number) =>
-  cutText(redactCommon(text.replace(/[\p{Cc}\p{Cf}\s]+/gu, " ").trim()), limit);
 
 /** `@refactor-the-login`: words of the title, as a mention takes them (2 to 32 of `a-z0-9-`). */
 export function sessionHandle(title: string) {
@@ -59,30 +43,19 @@ export function sessionHandle(title: string) {
     .replace(/^-+|-+$/g, "");
   const short =
     slug.length > 32 ? slug.slice(0, slug.lastIndexOf("-", 32) > 12 ? slug.lastIndexOf("-", 32) : 32) : slug;
-  return short.length > 1 ? short.replace(/-+$/, "") : "t3-session";
+  return short.length > 1 ? short.replace(/-+$/, "") : "session";
 }
 
-/** The person's sessions in the app they connected. `connected` false: nothing to offer, and nothing to say. */
+/** The person's sessions in the apps they connected. `connected` false: nothing to offer, and nothing to say. */
 export async function ownCodingSessions(deps: CodingDeps, actorId: string, orgId: string, query: string) {
-  const connections = await ownCodingConnections(deps, actorId, orgId);
+  const sources = await ownSessionSources(deps, actorId, orgId);
   const lists = await Promise.all(
-    connections.map(async ({ id: connectionId, call }) => {
-      const [names, found] = await Promise.all([
-        projectNames(connectionId, call).catch(() => new Map<string, string>()),
-        t3Sessions(call, query.trim()).catch(() => []),
-      ]);
+    sources.map(async ({ id: connectionId, source: { app, list } }) => {
+      // One app that is off must not hide the others'.
+      const found = await list(query.trim()).catch(() => []);
       return found.map((s): OwnCodingSession => {
-        const title = clean(s.title, 120) || "T3 Code";
-        const project = clean(names.get(s.projectId) ?? "", 200);
-        return {
-          connectionId,
-          id: s.id,
-          handle: sessionHandle(title),
-          title,
-          project,
-          state: s.state,
-          updatedAt: s.updatedAt,
-        };
+        const title = cleanLine(s.title, 120) || app.name;
+        return { ...s, connectionId, app, title, handle: sessionHandle(title), project: cleanLine(s.project, 200) };
       });
     }),
   );
@@ -94,7 +67,7 @@ export async function ownCodingSessions(deps: CodingDeps, actorId: string, orgId
     .sort((a, b) => (urgency[a.state] ?? 2) - (urgency[b.state] ?? 2) || b.updatedAt.localeCompare(a.updatedAt));
   for (const session of sessions)
     recent.set(`${actorId}:${keyOf(session.connectionId, session.id)}`, { until: now + KEEP_MS, session });
-  return { connected: connections.length > 0, sessions };
+  return { connected: sources.length > 0, sessions };
 }
 
 export interface CodingRefInput {
@@ -104,7 +77,7 @@ export interface CodingRefInput {
 }
 
 /**
- * The sessions a message mentions, shown to its conversation: `meta.codingRefs`, handle → its id and title. Only the person's
+ * The sessions a message mentions, shown to its conversation: `meta.codingRefs`, handle → its id, title and app. Only the person's
  * own, and never under the handle of someone here. One the conversation already has stays the same session.
  */
 export async function linkCodingSessions(
@@ -157,8 +130,8 @@ async function linkSession(
   { connectionId, sessionId }: CodingRefInput,
 ): Promise<CodingRef | null> {
   const { db } = deps;
-  const [connection] = await ownCodingConnections(deps, actorId, orgId, connectionId);
-  if (!connection) throw new ForbiddenError();
+  const [own] = await ownSessionSources(deps, actorId, orgId, connectionId);
+  if (!own) throw new ForbiddenError();
   // An agent of this conversation started it: its task is already the session people know here.
   const [task] = await db
     .select({ id: tasks.id, title: tasks.title })
@@ -173,11 +146,12 @@ async function linkSession(
       ),
     )
     .limit(1);
-  if (task) return task;
+  const { app, can, open } = own.source;
+  if (task) return { ...task, app };
   const seen = recent.get(`${actorId}:${keyOf(connectionId, sessionId)}`)?.session;
   const session: CodingSession = seen
     ? { id: sessionId, state: seen.state }
-    : await t3Provider(connection.call).read({ id: sessionId, state: "working" });
+    : await open().read({ id: sessionId, state: "working" });
   const [row] = await db
     .insert(links)
     .values({
@@ -185,9 +159,10 @@ async function linkSession(
       channelId,
       connectionId,
       sharedBy: actorId,
-      provider: connection.provider,
+      provider: app.id ?? "mcp",
+      app: { name: app.name, icon: app.icon, can },
       remoteId: sessionId,
-      title: seen?.title ?? "T3 Code",
+      title: seen?.title ?? app.name,
       project: seen?.project ?? "",
       state: session.state,
       session,
@@ -196,11 +171,14 @@ async function linkSession(
     })
     .onConflictDoUpdate({
       target: [links.orgId, links.channelId, links.connectionId, links.remoteId],
-      set: { ...(seen && { title: seen.title, project: seen.project }) },
+      set: {
+        app: { name: app.name, icon: app.icon, can },
+        ...(seen && { title: seen.title, project: seen.project }),
+      },
     })
     .returning({ id: links.id, title: links.title });
   caches.codingSessionsHere.delete(`${orgId}:${channelId}`);
-  return row ?? null;
+  return row ? { ...row, app } : null;
 }
 
 /** A linked session, for whoever is in the conversation it was mentioned in. */
@@ -237,12 +215,12 @@ export async function findCodingLink(db: Database, orgId: string, id: string) {
 }
 
 /** Into the app as the person the session belongs to, while they are still in the conversation they showed it to. */
-export async function linkProvider(deps: CodingDeps, link: CodingLink): Promise<CodingProvider> {
+export async function linkProvider(deps: CodingDeps, link: CodingLink): Promise<ReturnType<SessionSource["open"]>> {
   const { membership } = await requireChannelAccess(deps.db, link.sharedBy, link.orgId, link.channelId);
   if (!can(membership, "post")) throw new ForbiddenError();
-  const [connection] = await ownCodingConnections(deps, link.sharedBy, link.orgId, link.connectionId);
-  if (!connection) throw new ForbiddenError();
-  return t3Provider(connection.call);
+  const [own] = await ownSessionSources(deps, link.sharedBy, link.orgId, link.connectionId);
+  if (!own) throw new ForbiddenError();
+  return own.source.open();
 }
 
 const reading = new Map<string, Promise<unknown>>();
@@ -282,13 +260,15 @@ function saveLink(db: Database, link: CodingLink, session: CodingSession) {
 
 /** In the shape of a task's card (`codingCard`): the apps draw both alike. Only its own person steers it. */
 export function codingLinkCard(link: CodingLink, actorId: string) {
-  const { session, state } = link;
+  const { session, state, app } = link;
+  const mine = link.sharedBy === actorId;
   const text = session.text ?? null;
   return {
     id: link.id,
     kind: "link" as const,
     threadId: null,
     provider: link.provider,
+    app: sessionAppOf(link),
     title: link.title,
     project: link.project,
     targetLabel: null,
@@ -301,10 +281,11 @@ export function codingLinkCard(link: CodingLink, actorId: string) {
     prUrl: session.prUrl ?? null,
     prState: link.prState,
     ci: link.ci,
-    canControl: link.sharedBy === actorId,
+    canControl: mine && app.can.includes("send"),
+    canStop: mine && app.can.includes("stop"),
     canMerge: false,
     startedAt: link.createdAt.toISOString(),
-    tracksSteps: reportsSteps(link.provider),
+    tracksSteps: app.can.includes("steps"),
     updatedAt: link.updatedAt.toISOString(),
   };
 }

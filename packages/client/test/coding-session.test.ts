@@ -7,8 +7,10 @@ import {
   mergeActivity,
   noteOf,
   noteText,
+  type OwnCodingSession,
   sentNotes,
   sessionFlow,
+  sessionsNamed,
   traceColumns,
   traceDays,
 } from "../src/code/session";
@@ -122,4 +124,25 @@ test("a file made here and edited after is still new, and an edit that failed ch
       step(3, "edit", { label: "src/b.ts", status: "failed", additions: 50 }),
     ]),
   ).toEqual([{ path: "src/a.ts", change: "create", additions: 12, deletions: 1 }]);
+});
+
+test("the @ menu keeps each app's sessions together, and a busy app never hides another's", () => {
+  const of = (app: string, count: number) =>
+    Array.from(
+      { length: count },
+      (_, i): OwnCodingSession => ({
+        connectionId: app,
+        id: `${app}-${i}`,
+        handle: `${app}-${i}`,
+        title: `Fix number ${i}`,
+        project: "",
+        state: "completed",
+        updatedAt: at(i),
+        app: { id: null, name: app, icon: null },
+      }),
+    );
+  const mine = [...of("busy", 9), ...of("quiet", 2)];
+  const ids = (query: string) => sessionsNamed(mine, query).map((s) => s.id);
+  expect(ids("")).toEqual(["busy-0", "busy-1", "busy-2", "quiet-0", "quiet-1"]);
+  expect(ids("number-1")).toEqual(["busy-1", "quiet-1"]);
 });

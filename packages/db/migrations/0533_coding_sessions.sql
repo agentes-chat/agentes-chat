@@ -5,6 +5,7 @@ CREATE TABLE "coding_links" (
 	"connection_id" uuid NOT NULL,
 	"shared_by" text NOT NULL,
 	"provider" text NOT NULL,
+	"app" jsonb NOT NULL,
 	"remote_id" text NOT NULL,
 	"project" text NOT NULL,
 	"title" text NOT NULL,
@@ -42,6 +43,7 @@ CREATE TABLE "coding_steps" (
 ALTER TABLE "coding_tasks" ADD COLUMN "steps_after" integer DEFAULT -1 NOT NULL;--> statement-breakpoint
 ALTER TABLE "coding_tasks" ADD COLUMN "steps_at" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "coding_tasks" ADD COLUMN "steps_behind" boolean DEFAULT true NOT NULL;--> statement-breakpoint
+ALTER TABLE "custom_tools" ADD COLUMN "sessions" jsonb;--> statement-breakpoint
 ALTER TABLE "coding_links" ADD CONSTRAINT "coding_links_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "coding_links" ADD CONSTRAINT "coding_links_connection_id_connector_connections_id_fk" FOREIGN KEY ("connection_id") REFERENCES "public"."connector_connections"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "coding_links" ADD CONSTRAINT "coding_links_shared_by_users_id_fk" FOREIGN KEY ("shared_by") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

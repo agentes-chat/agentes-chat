@@ -1,9 +1,11 @@
 import { UUID } from "../authority";
+import type { SessionApp } from "./source";
 
-/** A session a message names: its id, and the title it had then, to show while the session itself is read. */
+/** A session a message names: its id, and the title and app it had then, to show while the session itself is read. */
 export interface CodingRef {
   id: string;
   title: string;
+  app: SessionApp;
 }
 
 /** `meta.codingRefs` of a message: the session each `@handle` meant when it was written. */

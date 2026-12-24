@@ -1,12 +1,25 @@
 import { and, type Database, eq, gt, isNull, lt, lte, or, schema, sql } from "@agenteschat/db";
+import { codingApps, reportsSteps } from "@agenteschat/providers/coding";
 import type { CodingTask } from "./access";
 import type { CodingProvider, CodingStep } from "./provider";
+import type { SessionApp } from "./source";
 
 const { codingLinks: links, codingSteps: steps, codingTasks: tasks } = schema;
 
 export type CodingLink = typeof links.$inferSelect;
 /** Something a session's steps are kept for: a task an agent started, or a session a person mentioned. */
 export type Watched = { kind: "task"; row: CodingTask } | { kind: "link"; row: CodingLink };
+
+/** The app a session is in, as people see it. */
+export const sessionAppOf = (row: CodingTask | CodingLink): SessionApp => {
+  const id = row.provider === "mcp" ? null : row.provider;
+  return "app" in row
+    ? { id, name: row.app.name, icon: row.app.icon }
+    : { id, name: codingApps[row.provider].label, icon: null };
+};
+/** Whether its app says what it does step by step. */
+export const tellsSteps = (row: CodingTask | CodingLink) =>
+  "app" in row ? row.app.can.includes("steps") : reportsSteps(row.provider);
 
 const ownSteps = ({ kind, row }: Watched) =>
   and(eq(steps.orgId, row.orgId), kind === "task" ? eq(steps.taskId, row.id) : eq(steps.linkId, row.id));
@@ -61,7 +74,11 @@ async function shownSteps(db: Database, { kind, row }: Watched, read: CodingStep
  * Brings what the session did since the last read, only while someone looks at it (ADR 0320): a session nobody opens
  * costs its app nothing more than the poll of its state. Returns the state the app reported, or null without a read.
  */
-export async function syncCodingSteps(db: Database, watched: Watched, open: () => Promise<CodingProvider>) {
+export async function syncCodingSteps(
+  db: Database,
+  watched: Watched,
+  open: () => Promise<Pick<CodingProvider, "activity">>,
+) {
   const { row } = watched;
   if (!row.session || row.state === "starting" || !(await claimRead(db, watched))) return null;
   const provider = await open();

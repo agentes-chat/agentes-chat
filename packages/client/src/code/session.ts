@@ -6,7 +6,7 @@ import { ApiError } from "../api/http";
 import { keys } from "../api/keys";
 import { dayLabel, durationText, formatTime } from "../lib/format";
 import { quoteExcerpt } from "../lib/reply";
-import { type CodingTask, codingAppLabel, codingIndicator, codingTaskView, useCodingTask } from "./coding";
+import { type CodingTask, codingIndicator, codingTaskView, type SessionApp, sessionApp, useCodingTask } from "./coding";
 import { codingPicksOf, offerCodingSessions } from "./picks";
 
 /** What a coding session does, for the web and the phone (ADR 0320): its steps, its talk, its files, its trace. */
@@ -61,6 +61,7 @@ export interface OwnCodingSession {
   project: string;
   state: CodingTask["state"];
   updatedAt: string;
+  app: SessionApp;
 }
 export interface OwnCodingSessions {
   connected: boolean;
@@ -237,7 +238,7 @@ export function sessionNow(t: TFunction, task: CodingTask, steps: readonly Codin
   const last = steps.at(-1);
   if (last) return stepText(t, last);
   if (task.state === "starting" || !task.text?.trim())
-    return t("coding.session.opening", { app: codingAppLabel(task.provider) });
+    return t("coding.session.opening", { app: sessionApp(task).name });
   return quoteExcerpt(task.text, 110);
 }
 
@@ -247,7 +248,7 @@ export const sessionResult = (task: CodingTask) =>
 
 /** How a session that isn't working and didn't finish ended, in one line. */
 export function sessionStopped(t: TFunction, task: CodingTask, steps: readonly CodingStep[]) {
-  const app = codingAppLabel(task.provider);
+  const app = sessionApp(task).name;
   if (task.state === "disconnected") return t("coding.session.offline", { app });
   if (task.state === "failed")
     return task.text?.trim() ? quoteExcerpt(task.text, RESULT_CHARS) : t("coding.session.broke", { app });
@@ -545,7 +546,7 @@ export function useMergeCodingSession(orgId: string, id: string) {
   });
 }
 
-/** My sessions in the app I connected, for the `@` menu. */
+/** My sessions in the apps I connected, for the `@` menu. */
 export function useOwnCodingSessions(orgId: string, q: string, enabled = true) {
   const api = useApi();
   return useQuery({
@@ -567,18 +568,22 @@ export function useOwnCodingSessions(orgId: string, q: string, enabled = true) {
 const MENTIONED = 5;
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 
-/** My sessions the words after an `@` may mean: by title, project or handle, the most recent first. */
+/** My sessions the words after an `@` may mean: by title, project or handle, the most recent first, each app's
+ * together. */
 export function sessionsNamed(sessions: readonly OwnCodingSession[], query: string): OwnCodingSession[] {
   const words = fold(query).split("-").filter(Boolean);
   const seen = new Set<string>();
-  return sessions
-    .filter((s) => {
-      const hay = fold(`${s.title} ${s.project} ${s.handle}`);
-      if (seen.has(s.handle) || !words.every((w) => hay.includes(w))) return false;
-      seen.add(s.handle);
-      return true;
-    })
-    .slice(0, MENTIONED);
+  const named = sessions.filter((s) => {
+    const hay = fold(`${s.title} ${s.project} ${s.handle}`);
+    if (seen.has(s.handle) || !words.every((w) => hay.includes(w))) return false;
+    seen.add(s.handle);
+    return true;
+  });
+  const apps = [...new Set(named.map((s) => s.app.name))].map((app) => named.filter((s) => s.app.name === app));
+  // The room is shared in turns: an app with much going on never leaves another out.
+  const turns = Array.from({ length: MENTIONED }, (_, turn) => apps.flatMap((own) => own[turn] ?? []));
+  const shown = new Set(turns.flat().slice(0, MENTIONED));
+  return apps.flatMap((own) => own.filter((s) => shown.has(s)));
 }
 
 /** `value` once it stops changing: each look at the app is a trip to it, too long to make for every letter. */
@@ -592,7 +597,7 @@ function useRested<T>(value: T, ms = 250): T {
 }
 
 /** The sessions to look `typed` up in, read only while an `@` is being written (`undefined`: none is). Null for who
- * has no T3 Code connected: the menu then says nothing of it. */
+ * connected no app that has sessions: the menu then says nothing of it. */
 export function useMentionableSessions(orgId: string, typed: string | undefined): OwnCodingSession[] | null {
   const asking = typed !== undefined;
   const recent = useOwnCodingSessions(orgId, "", asking);
@@ -608,6 +613,7 @@ export function useMentionableSessions(orgId: string, typed: string | undefined)
 export interface CodingMention {
   id: string | null;
   title: string;
+  app: SessionApp;
 }
 
 /** The session each `@handle` of a message meant when it was written: `meta.codingRefs`, or my own picks until the
@@ -617,10 +623,13 @@ export function codingMentionsOf(meta: Record<string, unknown> | null | undefine
   const mentions =
     refs && typeof refs === "object" && !Array.isArray(refs)
       ? Object.entries(refs as Record<string, CodingMention>).filter(([, ref]) => typeof ref?.id === "string")
-      : codingPicksOf(meta).map(({ handle, title }): [string, CodingMention] => [handle, { id: null, title }]);
+      : codingPicksOf(meta).map(({ handle, title, app }): [string, CodingMention] => [
+          handle,
+          { id: null, title, app },
+        ]);
   return mentions.length > 0 ? new Map(mentions) : null;
 }
 
 /** "acme/loja · fix/total": where the work is. */
-export const sessionPlace = (task: Pick<CodingTask, "project" | "branch" | "provider">) =>
-  [task.project || codingAppLabel(task.provider), task.branch].filter(Boolean).join(" · ");
+export const sessionPlace = (task: Pick<CodingTask, "project" | "branch" | "provider" | "app">) =>
+  [task.project || sessionApp(task).name, task.branch].filter(Boolean).join(" · ");

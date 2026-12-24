@@ -1,5 +1,5 @@
 {
-  "id": "ccd57fc2-89db-4381-b06e-3109a5ad180a",
+  "id": "e23c5d71-ef89-4905-a492-35fecefad118",
   "prevId": "bceb8b68-c508-45d1-b1dc-2ac37d677454",
   "version": "7",
   "dialect": "postgresql",
@@ -9137,6 +9137,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "app": {
+          "name": "app",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
         "remote_id": {
           "name": "remote_id",
           "type": "text",
@@ -10599,6 +10605,12 @@
         "confirmed_at": {
           "name": "confirmed_at",
           "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sessions": {
+          "name": "sessions",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         }
