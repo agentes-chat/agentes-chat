@@ -2103,6 +2103,12 @@ export class AccountManager {
     // the server lets a computer without it sign in for that reason. A turn would bring it too, but needs an account
     // first. A key's sign-in runs no CLI.
     if (!cliKey && (!provider || enterprise)) await this.opts.prepare?.(kind);
+    // Asked again, since that can take minutes: a runner that is stopping, or another sign-in on this account that got
+    // here first, must not have the folder emptied under it.
+    if (this.closed) throw new RunnerError("internal", "The runner is stopping");
+    if (this.logins.get(loginId)?.state === "waiting") {
+      throw new RunnerError("bad_request", "This sign-in already exists");
+    }
     if (again) {
       // Read only now: while the CLI was fetched the account may have been removed, or lent to an agent's user.
       if (!existsSync(dir)) throw new RunnerError("not_found", "That account is no longer on this computer");

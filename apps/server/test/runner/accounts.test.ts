@@ -610,6 +610,39 @@ test.if(posix)("signing in again keeps the login there until its CLI is ready", 
   expect(existsSync(path.join(root, "codex", id))).toBe(false);
 });
 
+test.if(posix)("a runner that stops while the CLI is fetched leaves the login there", async () => {
+  let prepare = async () => {};
+  const { m, root } = setup({ lending: { chown: async () => {} }, prepare: () => prepare() });
+  const id = LOGIN(50);
+  await m.begin("codex", id);
+  await waitFor(() => m.status(id).state !== "waiting", 5000);
+  expect(await m.lendTo("codex", id, 21001)).toBe(true);
+  prepare = () => m.close();
+  expect(await errorCode(() => m.begin("codex", id, true, undefined, undefined, true))).toBe("internal");
+  expect(existsSync(path.join(root, "codex", id, "auth.json"))).toBe(true);
+  expect(existsSync(path.join(root, "codex", `${id}.lent`))).toBe(true);
+});
+
+test.if(posix)("of two sign-ins on one account, the one whose CLI comes later leaves the first alone", async () => {
+  let prepare = async () => {};
+  const { m, root } = setup({ lending: { chown: async () => {} }, prepare: () => prepare() });
+  const id = LOGIN(51);
+  await m.begin("codex", id);
+  await waitFor(() => m.status(id).state !== "waiting", 5000);
+  const again = () => m.begin("codex", id, true, undefined, undefined, true);
+  const kept = path.join(root, "codex", id, "first-one");
+  prepare = async () => {
+    prepare = async () => {};
+    await again();
+    expect(m.status(id).state).toBe("waiting");
+    writeFileSync(kept, "");
+    // Lent as far as the folder says: without the check, the later one would empty it.
+    writeFileSync(path.join(root, "codex", `${id}.lent`), "21001");
+  };
+  expect(await errorCode(again)).toBe("bad_request");
+  expect(existsSync(kept)).toBe(true);
+});
+
 test.if(posix)("a sign-in nobody finishes expires: the CLI is killed and the folder removed", async () => {
   const { m, root } = setup({ ttlMs: 400 });
   const id = LOGIN(7);
