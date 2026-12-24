@@ -37,6 +37,7 @@ import {
   messagePrincipal,
   openAgentDm,
   openPersonAgentDm,
+  openRequestHere,
   openRequestsOf,
   ownMcpFields,
   personReach,
@@ -1676,7 +1677,32 @@ test("withdraw_request in an email's run takes back only what its own conversati
     expect((await openRequestsOf(f.db, ctx)).map((r) => r.id)).not.toContain(change?.id);
   const own = await ask(stranger);
   expect((await openRequestsOf(f.db, stranger)).map((r) => r.id)).toEqual([own]);
-  for (const id of [membersOwn, change?.id ?? ""])
+  const card = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: room.id,
+    author: { type: "agent", agentId: f.agent.id, runId: member.runId, hop: 0 },
+    body: "Send it?",
+  });
+  const [approval] = await f.db
+    .insert(schema.approvals)
+    .values({
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      channelId: room.id,
+      messageId: card.id,
+      threadRootId: card.id,
+      runId: member.runId,
+      toolUseId: crypto.randomUUID(),
+      tool: "mail_own_send",
+      scope: "",
+      title: "Send it",
+      params: {},
+      actionHash: crypto.randomUUID(),
+      expiresAt: new Date(Date.now() + 3_600_000),
+    } as typeof schema.approvals.$inferInsert)
+    .returning();
+  expect(await openRequestHere(f.db, member, approval?.id ?? "")).toMatchObject({ kind: "approval" });
+  for (const id of [membersOwn, approval?.id ?? "", change?.id ?? ""])
     expect(await invoke(stranger, "withdraw_request", { id })).toMatchObject({
       output: { content: expect.stringContaining("No open request of yours has that id") },
     });
