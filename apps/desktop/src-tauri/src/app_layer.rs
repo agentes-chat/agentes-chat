@@ -460,6 +460,7 @@ fn reveal(app: &AppHandle, seq: u64) {
     if let Some(site) = app.get_webview(main_window::LABEL) {
         if hides_site(mode, cfg!(target_os = "linux"), cfg!(target_os = "macos"), site_there(app)) {
             main_window::set_shown(&site, false);
+            crate::cover::there_unseen(app, false);
         } else if cfg!(target_os = "macos") {
             // A sheet after a full route: the site shows through the scrim again.
             main_window::set_shown(&site, true);
