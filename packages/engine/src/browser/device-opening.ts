@@ -22,8 +22,8 @@ export interface Opening {
 const MOST = { request: 4_000, fields: 16, numbers: 12, parts: 40, lines: 8 };
 const ASK_MS = 450;
 const FOLDED = " collapsed";
-/** How sure a folded part has to be. Opening one more than was needed costs nothing. */
-const OPENS_P = 0.6;
+/** How sure a folded part has to be, and how much surer than anything else. Opening one too many costs nothing. */
+const OPENS = { sure: 0.45, times: 2 };
 
 const TASK = "The person sent this request from beside a page, for it to be done there.";
 /** `sure`: a number that is another thing's, or one to be added to what is there, was never above it. */
@@ -52,10 +52,11 @@ const choice = (instructions: JudgeQuestion["instructions"], all: string[], none
   instructions,
   criteria: { ...Object.fromEntries(all.map((one, i) => [`o${i}`, one])), none },
 });
-/** The one it chose, by its place in `all`. */
-function chosen(answer: JudgeAnswer | undefined, sure: number): number | undefined {
-  const [first] = Object.entries(answer?.probabilities ?? {}).sort(([, a], [, b]) => b - a);
-  return first && first[0] !== "none" && first[1] >= sure ? Number(first[0].slice(1)) : undefined;
+/** The one it chose, by its place in `all`. `times`: how much surer than the next. */
+function chosen(answer: JudgeAnswer | undefined, sure: number, times = 1): number | undefined {
+  const [first, next] = Object.entries(answer?.probabilities ?? {}).sort(([, a], [, b]) => b - a);
+  if (!first || first[0] === "none" || first[1] < Math.max(sure, times * (next?.[1] ?? 0))) return;
+  return Number(first[0].slice(1));
 }
 
 /** A field for numbers takes them with a point. One whose sign may stand for thousands is left to the agent. */
@@ -120,7 +121,7 @@ export function whichToOpen(folded: PageLine[], mine?: { agent: string; piece: s
   );
 }
 export function toOpen(folded: PageLine[], answer: JudgeAnswer | undefined): string | undefined {
-  const line = folded[chosen(answer, OPENS_P) ?? -1];
+  const line = folded[chosen(answer, OPENS.sure, OPENS.times) ?? -1];
   return line && sound("click", line);
 }
 
