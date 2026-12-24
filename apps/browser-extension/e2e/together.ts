@@ -311,7 +311,7 @@ try {
   assert(!heading.isError && heading.content.includes("Around “Painel ·”"), heading.content);
   // A name that isn't there keeps nobody waiting, on a page that always says it is loading something too.
   const missing = await ask(1, { action: "click", on: "Reco-reco" });
-  assert(missing.isError && missing.ms < 2_500, `${missing.ms} ms`);
+  assert(missing.isError && missing.ms < 3_500, `${missing.ms} ms`);
   const row = await ask(2, { action: "click", on: "Bumbo, passo {20-23}" });
   assert(row.content.includes("“Bumbo, passo 20”, “Bumbo, passo 21”"), row.content);
   console.log("AN EDITOR WITH ONE SELECTION: ok");

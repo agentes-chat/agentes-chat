@@ -113,7 +113,12 @@ async function inject(tabId: number, task: PageTask, documentId?: string): Promi
     func: (input: PageTask) =>
       typeof agentesPage === "undefined"
         ? { ok: false as const, text: "The tab or control changed. Read the page again." }
-        : agentesPage.onPage(input),
+        : input.kind === "pulse" && input.idle && document.visibilityState === "visible"
+          ? // Work the page still has to do comes first: a busy one answers a click late.
+            new Promise<PageResult>((resolve) =>
+              requestIdleCallback(() => resolve(agentesPage.onPage(input)), { timeout: 200 }),
+            )
+          : agentesPage.onPage(input),
     args: [task],
   });
   if (top?.frameId !== 0 || !top.documentId || !top.result) throw stopped();
@@ -143,13 +148,13 @@ const FIND_MS = 6_000;
 const SHARED_FIND_MS = 1_500;
 /** With somebody to ask which control a name means, the rest of the wait comes after their answer. */
 const ASK_MS = 500;
-const LOOKING = new Set<string>(["read", "scroll"]);
+const LOOKING = new Set<string>(["read", "scroll", "screenshot"]);
 const WAIT_MS = 15_000;
 /** After a change: the page answered once it changed and then stayed still. A page that keeps moving isn't waited for. */
 const FIRST_MS = 250;
 /** Typing seldom changes anything else on a page, and what it does change comes at once. */
 const TYPED_MS = 60;
-const STILL_MS = 150;
+const STILL_MS = 100;
 const SETTLE_MS = 1_200;
 const BUSY_MS = 2_500;
 /** With others at work in the tab it never stays still. */
@@ -455,7 +460,8 @@ export class Tabs {
     let loading = false;
     while (active()) {
       if (grant.loading) await this.loaded(grant.handle, active);
-      const now = await inject(grant.tabId, { kind: "pulse", ...address(grant) }, grant.documentId).catch(() => null);
+      const pulse: PageTask = { kind: "pulse", idle: true, ...address(grant) };
+      const now = await inject(grant.tabId, pulse, grant.documentId).catch(() => null);
       const passed = Date.now() - from;
       if (now) {
         if (count !== undefined && now.changes !== count) {
@@ -528,6 +534,11 @@ export class Tabs {
     const ended = step?.(command.action, "tab" in command ? command.tab : undefined, about);
     try {
       let grant = kept ?? ("tab" in command ? await this.loaded(command.tab, active) : undefined);
+      // Looked at right after the step before it, the page may not have answered that one yet.
+      if (grant && LOOKING.has(command.action) && Date.now() - (grant.acted ?? 0) < SETTLE_MS && "tab" in command) {
+        await this.settle(grant, active);
+        grant = await this.loaded(command.tab, active);
+      }
       if (!active()) throw stopped();
       if ("tab" in command && (!grant || grant.agentId !== agentId)) throw stopped();
       // Where the agent's last action led the tab, it has arrived. Only this command's own action may lead it further.

@@ -31,7 +31,9 @@ export type PageTask = {
 } & (
   | { kind: "show"; name: string; takeOver: string; face: number[]; color: string; from: number }
   /** `tidy`: closes the menu somebody else left open over the page. */
-  | { kind: "hide" | "check" | "dismiss" | "pulse" | "snap" | "tidy" | "controls" }
+  | { kind: "hide" | "check" | "dismiss" | "snap" | "tidy" | "controls" }
+  /** `idle`: once the page has nothing more to do. */
+  | { kind: "pulse"; idle?: boolean }
   /** The page in at most `room` characters: whole, or what changed since this agent last saw it. */
   | { kind: "read"; room: number; changes?: boolean }
   | { kind: "has"; words: string }
@@ -89,8 +91,10 @@ type Seat = {
   refs: Map<string, Entry>;
   /** The same openers, by the name of what they showed. */
   inside: Map<string, Entry[]>;
-  /** What its own clicks turned on since it was last shown the page. */
+  /** The switches it clicked since it was last shown the page. */
   turned: Entry[];
+  /** What else came on with its last click, as an item it added that comes selected. */
+  lit: HTMLElement[];
   /** What it left on: another agent's click may turn it off, and this one goes on as if it hadn't. */
   on: Set<HTMLElement>;
   /** What was turned on again for the step it is at. */
@@ -214,6 +218,7 @@ export function onPage(task: PageTask): PageResult {
       refs: new Map(),
       inside: new Map(),
       turned: [],
+      lit: [],
       on: new Set(),
       ids: new WeakMap(),
       saw: new Map(),
@@ -332,20 +337,13 @@ function drawnAgain(page: Look, { element, label, fingerprint: print }: Entry): 
 const lit = () =>
   new Set(document.querySelectorAll<HTMLElement>(STATES.map((a) => `[${a}="true"]`).join()) as Iterable<HTMLElement>);
 
-/**
- * What an agent's last click did to what is on: the item it added comes selected, and what that turned off is off for
- * it, since nobody else took it away.
- */
+/** What an agent's last click did to what is on: what that turned off is off for it, since nobody else took it away. */
 function settle(state: PageState | undefined, page: Look) {
   if (!state?.last) return;
   const { seat, before } = state.last;
   state.last = undefined;
   for (const el of seat.on) if (!isOn(el)) seat.on.delete(el);
-  for (const el of lit()) if (!before.has(el) && page.usable(el)) turnedOn(seat, page, el);
-}
-function turnedOn(seat: Seat, page: Look, el: HTMLElement) {
-  seat.on.add(el);
-  seat.turned = [...seat.turned.filter((entry) => entry.element !== el), entryOf(page, el)];
+  seat.lit = [...lit()].filter((el) => !before.has(el) && !expanded(el) && page.usable(el)).slice(0, 40);
 }
 
 const TAKEN_MS = 600;
@@ -394,7 +392,9 @@ function clicked(seat: Seat, page: Look, el: HTMLElement) {
     state.last = { seat, before: lit() };
     state.by = seat;
   }
-  if (switches(el)) turnedOn(seat, page, el);
+  if (!switches(el)) return;
+  seat.on.add(el);
+  seat.turned = [...seat.turned.filter((entry) => entry.element !== el), entryOf(page, el)];
 }
 
 /** Controls read for one list. A row of a grid is many of them and one line. */
@@ -422,8 +422,14 @@ function* lines(seat: Seat, page: Look, controls: HTMLElement[]) {
   settle(world.agentesTab, page);
   // What showed up or changed along with what this agent turned on is there because of it. Many at once are data.
   const on = seat.seen ? seat.turned.filter(({ element }) => isOn(element)) : [];
-  const openers = on.length && on.length <= 6 ? on : undefined;
+  const own = on.length <= 4 ? on : [];
   const fresh: { el: HTMLElement; label: string }[] = [];
+  /** An item that came selected is what the fields are about when one of them holds its name. */
+  const about = () => {
+    const names = fresh.flatMap(({ el }) => (written(el) && "value" in el ? [clean(String(el.value))] : []));
+    const items = seat.lit.filter((el) => names.some((name) => name.length > 2 && page.label(el).includes(name)));
+    return items.length === 1 ? items : [];
+  };
   function* each(): Generator<Listed> {
     for (const { el, kind, label } of all) {
       if (expanded(el)) seat.open.add(el);
@@ -431,7 +437,7 @@ function* lines(seat: Seat, page: Look, controls: HTMLElement[]) {
       const holds = page.holds(el);
       const key = `${kind} ${label}`;
       const changed = !seat.ids.has(el) || (written(el) && seat.listed.get(key) !== holds);
-      if (openers && changed && !on.some((o) => o.element === el)) fresh.push({ el, label });
+      if (seat.seen && changed && !on.some((o) => o.element === el)) fresh.push({ el, label });
       if (written(el)) {
         seat.saw.set(key, holds);
         seat.listed.set(key, holds);
@@ -448,12 +454,20 @@ function* lines(seat: Seat, page: Look, controls: HTMLElement[]) {
     yield* listed(each());
   } finally {
     // A list cut short by its room says as much about what it did hold.
-    if (openers) for (const { el, label } of fresh) showed(el, label, openers);
+    const items = about();
+    for (const el of items) seat.on.add(el);
+    const openers = [...own, ...items.map((el) => entryOf(page, el))];
+    if (openers.length) for (const { el, label } of fresh) if (!items.includes(el)) showed(el, label, openers);
     for (const toggle of document.querySelectorAll<HTMLElement>('[aria-expanded="true"][aria-controls]')) {
       const box = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
       if (!box || !page.usable(toggle)) continue;
       const opener = entryOf(page, toggle);
-      for (const { el, label } of all) if (el !== toggle && box.contains(el)) showed(el, label, [opener]);
+      for (const { el, label } of all) {
+        if (el === toggle || !box.contains(el)) continue;
+        // What holds it may itself be in what a selection showed: that comes first.
+        const outer = seat.refs.get(seat.ids.get(el) ?? "")?.openers ?? [];
+        showed(el, label, [...outer.filter((o) => o.element !== toggle), opener]);
+      }
     }
   }
 }
@@ -517,6 +531,7 @@ function read(seat: Seat, page: Look, room: number, changes = false): PageResult
   const before = seat.seen;
   seat.seen = { href: here(), controls, text };
   seat.turned = [];
+  seat.lit = [];
   const next = seat.next;
   const place = `${location.origin} | ${clean(document.title)}`;
   const rest = more
@@ -683,8 +698,9 @@ function act(seat: Seat, page: Look, task: Extract<PageTask, { kind: "do" }>): P
   } else {
     entry = seat.refs.get(ref);
     const again = entry && !reviewed && drawnAgain(page, entry);
-    if (entry && !again && !reviewed) {
-      if (!entry.openers) return replaced();
+    // Under a menu somebody opened over the page, or in a panel that is hidden now.
+    if (entry && !reviewed && (!again || !page.usable(again))) {
+      if (!entry.openers && !again) return replaced();
       uncover(seat, step);
       reopen(seat, page, step, entry.openers);
       return success("", { missing: true });
