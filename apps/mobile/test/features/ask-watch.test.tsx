@@ -8,10 +8,17 @@ import { show } from "../render";
 const { AskStore } = await import("../../src/features/chat/ask-store");
 const { useAskWatch } = await import("../../src/features/chat/asks");
 
-/** What the phone answers for a view: a list 600 tall, and a request's card in it at `at.y`. */
-const at = { y: 0 };
+/** What the phone answers for a view: a list 600 tall, and a request's card in it at `at.y`, or at `at.once` the first
+ * time it is asked. */
+const at: { y: number; once?: number | undefined } = { y: 0 };
 const list = { measureInWindow: (say: (x: number, y: number, w: number, h: number) => void) => say(0, 0, 400, 600) };
-const card = { measureInWindow: (say: (x: number, y: number, w: number, h: number) => void) => say(0, at.y, 400, 120) };
+const card = {
+  measureInWindow: (say: (x: number, y: number, w: number, h: number) => void) => {
+    const y = at.once ?? at.y;
+    at.once = undefined;
+    say(0, y, 400, 120);
+  },
+};
 
 async function watching() {
   const store = new AskStore();
@@ -45,11 +52,10 @@ describe("the look at the requests that wait here", () => {
 
   test("one measured before the list said it moved is never said", async () => {
     const { said, scrolled } = await watching();
-    at.y = 700;
+    at.once = 700;
     scrolled();
-    await pass(40);
-    at.y = 300;
     await pass(400);
+    expect(at.once).toBeUndefined();
     expect(said).toEqual([]);
   });
 });
