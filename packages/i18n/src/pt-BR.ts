@@ -1003,10 +1003,10 @@ export const ptBR = {
       /** `\u2060` (word joiner) keeps "e-mail" on one line. */
       usage: {
         /** Instead, where the law asks first (the EEA, the UK, Switzerland): off until they allow it. The privacy policy's link follows. */
-        ask: "Para melhorar o app, podemos registrar como você o usa, junto com o seu e-\u2060mail? Nunca o que você escreve.",
+        ask: "Para melhorar o app, podemos registrar como você o usa, junto com o seu e-\u2060mail?",
         allow: "Permitir",
         deny: "Não permitir",
-        on: "Para melhorar o app, registramos como você o usa, junto com o seu e-\u2060mail. Nunca o que você escreve.",
+        on: "Para melhorar o app, registramos como você o usa, junto com o seu e-\u2060mail.",
         off: "Registro de uso desativado.",
         turnOff: "Desativar",
         turnOn: "Ativar",
@@ -8071,6 +8071,8 @@ export const ptBR = {
         provider_timeout: "Sem resposta de {{provider}} a tempo. Peça de novo daqui a pouco.",
         provider_unreachable: "A conexão do nosso servidor com {{provider}} falhou. Peça de novo daqui a pouco.",
         provider_said: "A resposta de {{provider}}: {{detail}}",
+        provider_said_small_context:
+          "O servidor de modelos em {{provider}} dá a este modelo pouco contexto para um agente. Aumente o tamanho do contexto lá (recomendamos pelo menos 32.000 tokens) ou escolha outro modelo.",
         provider_too_many_tools:
           "{{provider}} recusou o pedido por ferramentas demais, mesmo com as extras deixadas para busca. Desligue as ferramentas de que este agente não precisa.",
         canceled: "Alguém parou a tarefa.",
@@ -11095,6 +11097,7 @@ export const ptBR = {
       declined: "Não rodou desta vez: o dono do plano disse não",
       declinedBy: "Não rodou desta vez: {{name}} disse não",
       stalled: "Liberada: nada andou nela por 20 minutos",
+      ahead_lapsed: "Uma ação aprovada para este horário não aconteceu",
       no_report: "Terminou sem contar o resultado",
       handoff_blocked: "Não pôde contar: a rotina foi pausada ou quem criou não pode mais falar ali",
       deleted: "Parou: a rotina foi apagada",
@@ -18883,6 +18886,7 @@ export const ptBR = {
       tooManyUploads: "Há arquivos demais sendo enviados ao mesmo tempo. Espere alguns terminarem e tente de novo.",
       serverKey: "Esta chave está definida nas configurações do servidor.",
       input: "Não deu certo. Confira o que preencheu e tente de novo.",
+      card: "Este cartão não pode ser aplicado como está. Peça um novo ao agente.",
       conflict: "Não dá para fazer isso agora. Atualize e tente de novo.",
       computer: "O computador não conseguiu fazer isso agora. Confira se ele está ligado e tente de novo.",
     },
@@ -19451,6 +19455,8 @@ export const ptBR = {
       desktop_unavailable: "As áreas de trabalho dos agentes não rodam neste computador.",
       desktop_linux: "As áreas de trabalho dos agentes rodam só em computadores Linux.",
       desktop_install: "Instale neste computador as áreas de trabalho dos agentes:",
+      desktop_installing:
+        "O agentes.chat está instalando as áreas de trabalho dos agentes neste computador. Leva alguns minutos.",
       not_as_root:
         "As áreas de trabalho e os terminais dos agentes nunca rodam como root. Rode o agentes.chat como um usuário comum.",
       runner_bun_old:
@@ -19983,6 +19989,9 @@ export const ptBR = {
       controlFailed:
         "Não deu para assumir o controle de {{name}}. Tente de novo ou reinicie o app do agentes.chat no {{host}}.",
       typeLabel: "Digitar em {{name}}",
+      /** Um Android só digita o que o `adb shell input text` tem nas teclas. */
+      plainOnly:
+        "Daqui só chegam a {{name}} letras de A a Z sem acento, números e símbolos comuns. Digite o resto no próprio celular.",
     },
     status: {
       ready: "Pronto",
@@ -21364,7 +21373,7 @@ export const ptBR = {
       activityFailed: "Não deu para salvar. Tente de novo.",
       usage: "Enviar dados de uso",
       usageHelp:
-        "Ajuda a melhorar o app: como você o usa, junto com o seu e-\u2060mail, nunca o que você escreve. Vale em todos os seus aparelhos.",
+        "Ajuda a melhorar o app: como você o usa, junto com o seu e-\u2060mail. Vale em todos os seus aparelhos.",
       /** Yours in this workspace, for every agent (ADR 0147). */
       chat: {
         title: "Conversa",
@@ -24859,6 +24868,7 @@ export const ptBR = {
       ready: "Pronto",
       off: "Desligado",
       unavailable: "Falta preparar",
+      installing: "Instalando",
       offHelp: "Ligue a tela e os comandos neste computador:",
       /** Whoever connected it turns each switch on with the buttons that follow. */
       offOne: "A tela e os comandos precisam estar ligados neste computador.",

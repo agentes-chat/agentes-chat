@@ -981,10 +981,10 @@
       },
       "account": "Twoje konto",
       "usage": {
-        "ask": "Czy możemy zapisywać, jak korzystasz z aplikacji, razem z twoim e-⁠mailem, aby ją ulepszać? Nigdy tego, co piszesz.",
+        "ask": "Czy możemy zapisywać, jak korzystasz z aplikacji, razem z twoim e-⁠mailem, aby ją ulepszać?",
         "allow": "Zezwól",
         "deny": "Nie zezwalaj",
-        "on": "Aby ulepszać aplikację, zapisujemy, jak z niej korzystasz, razem z twoim e-⁠mailem. Nigdy tego, co piszesz.",
+        "on": "Aby ulepszać aplikację, zapisujemy, jak z niej korzystasz, razem z twoim e-⁠mailem.",
         "off": "Dane o użyciu są wyłączone.",
         "turnOff": "Wyłącz",
         "turnOn": "Włącz"
@@ -7971,6 +7971,7 @@
         "provider_timeout": "Brak odpowiedzi od {{provider}} na czas. Poproś ponownie za chwilę.",
         "provider_unreachable": "Połączenie naszego serwera z {{provider}} się nie powiodło. Poproś ponownie za chwilę.",
         "provider_said": "Odpowiedź od {{provider}}: {{detail}}",
+        "provider_said_small_context": "Serwer modeli pod adresem {{provider}} daje temu modelowi za mało kontekstu dla agenta. Zwiększ tam rozmiar kontekstu (zalecamy co najmniej 32 000 tokenów) lub wybierz inny model.",
         "provider_too_many_tools": "{{provider}} odrzucił żądanie z powodu zbyt wielu narzędzi, nawet po pozostawieniu reszty wyszukiwaniu. Wyłącz narzędzia, których ten agent nie potrzebuje.",
         "canceled": "Ktoś zatrzymał zadanie.",
         "interrupted": "Przerwane przez restart serwera.",
@@ -11011,6 +11012,7 @@
       "declined": "Tym razem nie uruchomiono: właściciel planu odmówił",
       "declinedBy": "Tym razem nie uruchomiono: {{name}} odmówił(a)",
       "stalled": "Zwolnione: przez 20 minut nic się nie ruszyło",
+      "ahead_lapsed": "Działanie zatwierdzone na tę godzinę nie zostało wykonane",
       "no_report": "Zakończone bez przekazania wyniku",
       "handoff_blocked": "Nie udało się przekazać: rutyna została wstrzymana albo jej twórca nie może już tam pisać",
       "deleted": "Zatrzymane: rutyna została usunięta",
@@ -19325,6 +19327,7 @@
       "tooManyUploads": "Za dużo plików przesyła się naraz. Poczekaj, aż część się skończy, i spróbuj ponownie.",
       "serverKey": "Ten klucz jest w ustawieniach serwera.",
       "input": "Nie udało się. Sprawdź, co wpisano, i spróbuj ponownie.",
+      "card": "Tej karty nie można zastosować w obecnej postaci. Poproś agenta o nową.",
       "conflict": "Teraz nie można tego zrobić. Odśwież i spróbuj ponownie.",
       "computer": "Komputer nie mógł tego teraz zrobić. Sprawdź, czy jest włączony, i spróbuj ponownie."
     },
@@ -19828,6 +19831,7 @@
       "desktop_unavailable": "Ekrany agentów nie mogą działać na tym komputerze.",
       "desktop_linux": "Ekrany agentów działają tylko na komputerach z Linuksem.",
       "desktop_install": "Zainstaluj na tym komputerze ekrany agentów:",
+      "desktop_installing": "agentes.chat instaluje ekrany agentów na tym komputerze. To potrwa kilka minut.",
       "not_as_root": "Ekrany i terminale agentów nigdy nie działają jako root. Uruchom agentes.chat jako zwykły użytkownik.",
       "runner_bun_old": "To wymaga agentes.chat na Bun 1.3.5 lub nowszym. Zaktualizuj agentes.chat na tym komputerze.",
       "terminal_unsupported": "Terminale działają tylko na komputerach z Linuksem i Makach."
@@ -20356,7 +20360,8 @@
       "lost": "Kontrola się skończyła. Znów oglądasz urządzenie {{name}}.",
       "controlLate": "Sterowanie nie zaczęło się na czas. {{host}} wciąż przygotowuje {{name}}: spróbuj ponownie za minutę.",
       "controlFailed": "Nie udało się przejąć sterowania {{name}}. Spróbuj ponownie albo uruchom ponownie aplikację agentes.chat na {{host}}.",
-      "typeLabel": "Pisz na urządzeniu {{name}}"
+      "typeLabel": "Pisz na urządzeniu {{name}}",
+      "plainOnly": "Stąd na urządzenie {{name}} trafiają tylko litery A–Z, cyfry i zwykłe symbole. Resztę wpisz na samym telefonie."
     },
     "status": {
       "ready": "Gotowe",
@@ -21724,7 +21729,7 @@
       "activityHelp": "Narzędzia, z których skorzystali, i ile to trwało. W trakcie pracy dalej widzisz, co robią.",
       "activityFailed": "Nie udało się tego zapisać. Spróbuj ponownie.",
       "usage": "Wysyłaj dane o użyciu",
-      "usageHelp": "Pomaga ulepszać aplikację: jak z niej korzystasz, razem z twoim e-⁠mailem, nigdy to, co piszesz. Działa na wszystkich twoich urządzeniach.",
+      "usageHelp": "Pomaga ulepszać aplikację: jak z niej korzystasz, razem z twoim e-⁠mailem. Działa na wszystkich twoich urządzeniach.",
       "chat": {
         "title": "Rozmowy",
         "density": "Gęstość rozmowy",
@@ -24927,6 +24932,7 @@
       "ready": "Gotowe",
       "off": "Wyłączone",
       "unavailable": "Wymaga przygotowania",
+      "installing": "Instalowanie",
       "offHelp": "Włącz ekrany i polecenia na tym komputerze:",
       "offOne": "Ten komputer potrzebuje włączonego ekranu i poleceń.",
       "agent": "{{name}} nie może jeszcze korzystać z aplikacji na swoim ekranie na {{computer}}.",

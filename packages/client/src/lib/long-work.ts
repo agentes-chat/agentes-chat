@@ -466,13 +466,17 @@ export function workAnchorBody(body: string, w: WorkView) {
  */
 export function workContinuable(meta: Record<string, unknown> | undefined) {
   const end = meta?.workEnd as
-    | { status?: unknown; errorCode?: unknown; errorParams?: { provider?: unknown }; continuedRunId?: unknown }
+    | { status?: unknown; errorCode?: unknown; errorParams?: Record<string, unknown>; continuedRunId?: unknown }
     | undefined;
   if (end?.status !== "failed" || typeof end.errorCode !== "string") return null;
   // `run.our_error` with a provider: it failed there on the server's own key (`providerFailure` in the engine).
   if (!end.errorCode.startsWith("run.provider_") && !(end.errorCode === "run.our_error" && end.errorParams?.provider))
     return null;
-  return { code: end.errorCode, continuedRunId: typeof end.continuedRunId === "string" ? end.continuedRunId : null };
+  return {
+    code: end.errorCode,
+    ...(end.errorParams ? { params: end.errorParams } : {}),
+    continuedRunId: typeof end.continuedRunId === "string" ? end.continuedRunId : null,
+  };
 }
 
 /**
@@ -489,7 +493,9 @@ export function cutAnswer(meta: Record<string, unknown> | undefined) {
 }
 
 /** What ended with no person stopping it and Continuar can go on from: a long work's end, or an answer cut off. */
-export const failedContinuable = (meta: Record<string, unknown> | undefined) =>
+export const failedContinuable = (
+  meta: Record<string, unknown> | undefined,
+): { code?: string | undefined; params?: Record<string, unknown>; continuedRunId: string | null } | null =>
   workContinuable(meta) ?? cutAnswer(meta);
 
 /** Who asked for a stopped job, even when its report is at the top level or the thread's root belongs to
