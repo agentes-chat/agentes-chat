@@ -64,9 +64,11 @@ type RecoveryDeps = { db: Database; pubsub?: PubSub; judge?: Judge | null };
  *   from the saved transcript. A computer brain's turn is sent again as cut
  *   off, with what it was asked, the tools it already ran and the calls whose
  *   outcome nobody recorded.
- * - Running with a call begun after its last beat: left to the next sweep. A
- *   computer brain's turn outlives its worker, and the web process answers its
- *   calls. Still open past `RUN_STALE_MS`, the call counts as cut.
+ * - Running with a call begun after its last beat and not answered yet: left
+ *   to the next sweep. A computer brain's turn outlives its worker, and the web
+ *   process answers its calls. That includes a call the agent seems past: with
+ *   subagents it may still be carried out beside the others, and a turn sent
+ *   again meanwhile could do it twice. Past `RUN_STALE_MS` the wait ends.
  * - Running with a tool call cut in half (it may have had effects), or
  *   recovered too often: failed with "Interrupted by a server restart";
  *   what the agent wrote so far is posted (a routine's background run
@@ -116,12 +118,13 @@ export async function recoverStaleRuns(
         .orderBy(desc(agentRunSteps.seq))
         .limit(500);
       const recovered = steps.filter((s) => s.kind === "error" && s.data.reason === "recovered").length;
-      const { open, unknown } = unansweredCalls(steps, thinksOnComputer(run));
+      const left = unansweredCalls(steps, thinksOnComputer(run));
       const beat = run.heartbeatAt ?? run.startedAt ?? run.updatedAt;
       const recent = now.getTime() - beat.getTime() < RESUME_MAX_AGE_MS;
       const resumable = recent && recovered < MAX_RECOVERIES && run.transcript;
-      if (resumable && open.some((c) => c.at > cutoff)) continue;
-      if (resumable && open.length === 0) {
+      if (resumable && left.some((c) => c.at > cutoff)) continue;
+      if (resumable && left.every((c) => c.passed)) {
+        const unknown = [...new Set(left.map((c) => c.name))];
         if (await resume(db, run, at, ranSinceLastCall(steps), unknown)) out.resumed.push(run.id);
       } else if (await failInterrupted(deps, run, at)) {
         out.failed.push(run.id);
@@ -215,8 +218,8 @@ type Step = { kind: string; data: Record<string, unknown>; at: Date };
 const TURN_CUT = new Set<unknown>(["brain_dropped", "usage_wait"]);
 
 /**
- * The run's calls with no result (its steps, newest first). `open`: what it was in the middle of. `unknown`: names of
- * calls its unfinished turn went past, so they may or may not have taken effect.
+ * The run's calls with no result (its steps, newest first). `passed`: its unfinished turn went past the call, which may
+ * or may not have taken effect. The others are what it was in the middle of.
  *
  * A finished turn is past all its calls. Within a computer brain's turn, parallel calls look alike in the steps: one
  * left open with another's result after it may still be running. The agent is past a call only once it made another
@@ -241,11 +244,7 @@ function unansweredCalls(steps: Step[], onComputer: boolean) {
       if (!s.data.byScript) for (const c of calls.values()) c.laterAnswered ||= (began.get(id) ?? 0) > c.n;
     }
   }
-  const left = [...calls.values()];
-  return {
-    open: left.filter((c) => !c.passed),
-    unknown: [...new Set(left.filter((c) => c.passed).map((c) => c.name))],
-  };
+  return [...calls.values()];
 }
 
 /**

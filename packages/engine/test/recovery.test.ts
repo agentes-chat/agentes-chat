@@ -704,6 +704,9 @@ describe("server restarts", () => {
       await call(run, id);
       await answer(run, id);
     }
+    // Begun seconds ago, it may still be carried out beside the others: its turn is not sent again meanwhile.
+    expect(await recoverStaleRuns({ db: f.db, pubsub: f.pubsub })).toEqual({ resumed: [], failed: [], requeued: [] });
+    expect((await runRow(run.id))?.status).toBe("running");
     expect((await sweepLater()).resumed).toEqual([run.id]);
     const prompt = await promptAgain(run.id);
     expect(prompt).toStartWith("faz a tarefa longa\n\n");
