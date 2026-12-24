@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { createFakeMillionSend, createMemoryPubSub } from "@agenteschat/adapters";
 import { type Database, schema } from "@agenteschat/db";
 import { createTestDatabase, issuedBy } from "@agenteschat/db/testing";
-import { setAgentMailServer } from "@agenteschat/engine";
+import { INBOXES_PER_TURN, setAgentMailServer } from "@agenteschat/engine";
 import { createLogger } from "../src/logger";
 import { startWorkers } from "../src/workers";
 
@@ -21,17 +21,19 @@ afterEach(async () => {
   await close();
 });
 
+const start = (agentMail: boolean) =>
+  startWorkers({
+    db,
+    handlers: {},
+    pubsub: createMemoryPubSub(),
+    agentMail,
+    builtInDatabase: true,
+    log: createLogger("error"),
+  });
 /** What the workers of a server that just started send to the database while `until` isn't so. */
 const working = (agentMail: boolean, until: () => Promise<boolean>) =>
   issuedBy(async () => {
-    const workers = startWorkers({
-      db,
-      handlers: {},
-      pubsub: createMemoryPubSub(),
-      agentMail,
-      builtInDatabase: true,
-      log: createLogger("error"),
-    });
+    const workers = start(agentMail);
     try {
       for (let n = 0; n < 100 && !(await until()); n++) await Bun.sleep(50);
     } finally {
@@ -54,4 +56,23 @@ test("with them, the sweep gives the agents there before an address", async () =
   await working(true, async () => (await db.select().from(schema.agentAddresses)).length > 0);
   const [address] = await db.select().from(schema.agentAddresses);
   expect(address?.address).toBe("ada@acme.agents.example.com");
+});
+
+test("however many processes sweep, they ask for one turn's inboxes a minute", async () => {
+  setAgentMailServer(createFakeMillionSend().mail);
+  const [org] = await db.select().from(schema.organizations);
+  await db.insert(schema.agents).values(
+    Array.from({ length: 3 * INBOXES_PER_TURN }, (_, n) => ({
+      orgId: org?.id ?? "",
+      name: `Agent ${n}`,
+      handle: `agent-${n}`,
+      model: "auto",
+    })),
+  );
+  const given = async () => (await db.select().from(schema.agentAddresses)).length;
+  await working(true, async () => (await given()) >= INBOXES_PER_TURN);
+  // Another process comes up once that turn has ended.
+  const issued = await working(true, () => swept("agentMailRetention"));
+  expect(issued.some((query) => query.includes("server_tasks"))).toBe(true);
+  expect(await given()).toBe(INBOXES_PER_TURN);
 });

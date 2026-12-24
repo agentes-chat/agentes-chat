@@ -52,7 +52,6 @@ import {
   MEETING_INVITES_JOB,
   type OutboxJob,
   onceOnDatabase,
-  oneAtATime,
   type PluginDeps,
   pollGitHub,
   pollMailWatches,
@@ -273,9 +272,6 @@ export const WAKE_TOPIC = "system:outbox-wake";
 
 /** Sites looked at at once by the daily look, which leaves room for the ones someone just named. */
 const SITE_ICON_SWEEP_RUNNING = 4;
-
-/** Past this, another process takes a turn of agents' addresses for dead. */
-const AGENT_MAIL_LEASE_MS = 5 * 60_000;
 
 /** How often each background job runs. */
 export const WORKER_INTERVALS_MS = {
@@ -542,11 +538,11 @@ export function startWorkers(deps: WorkerDeps) {
       WORKER_INTERVALS_MS.agentMail,
       async () => {
         if (!(await sweepsHere(db, deps.role))) return;
-        await oneAtATime(db, "agentMail", AGENT_MAIL_LEASE_MS, async () => {
-          await queueDomainChecks(db);
-          const asked = await turn();
-          if (asked > 0) log.info("agents' inboxes asked for", { asked });
-        });
+        // A turn is the whole database's, however many processes sweep: the provider makes only so many inboxes an hour.
+        if (!(await claimSweep(db, "agentMail", WORKER_INTERVALS_MS.agentMail - 5_000))) return;
+        await queueDomainChecks(db);
+        const asked = await turn();
+        if (asked > 0) log.info("agents' inboxes asked for", { asked });
       },
       bootDelay,
     );

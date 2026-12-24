@@ -8,7 +8,7 @@ const { mailNames, organizationSettings, organizations } = schema;
 
 /**
  * Names that would pass for the service itself, or that have a DNS record of their own, which the domain's wildcard MX
- * then doesn't cover.
+ * then doesn't cover. MillionSend takes no inbox on the label of its return path (`send`) or of its tracking links.
  */
 const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "admin",
@@ -35,6 +35,12 @@ const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "millionsend",
   "www",
   "send",
+  "links",
+  "link",
+  "track",
+  "tracking",
+  "click",
+  "clicks",
   "mail",
   "mx",
   "smtp",

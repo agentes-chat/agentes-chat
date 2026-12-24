@@ -1,7 +1,8 @@
 import { AgentMailError, MailAuthError } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, isNull, schema } from "@agenteschat/db";
-import { BusyJobError, type JobHandlers } from "../outbox";
+import { BusyJobError, enqueue, type JobContext, type JobHandlers, type OutboxJob } from "../outbox";
 import { claimSweep } from "../server-tasks";
+import { openOrg } from "../standing";
 import {
   AGENT_MAIL_PROVISION_JOB,
   AGENT_MAIL_RELEASE_JOB,
@@ -10,6 +11,7 @@ import {
   agentMailServer,
   releaseLate,
   releasing,
+  renameJob,
   settleAddress,
 } from "./addresses";
 import {
@@ -24,18 +26,20 @@ import { fromNames } from "./names";
 
 const { agentAddresses, agentMailDomains, agents, organizations } = schema;
 
-const KEY_REFUSED_EVERY_MS = 3600_000;
+const REPORTED_EVERY_MS = 3600_000;
 /** An inbox being deleted takes a call or two. */
 const LEAVING_RETRY_MS = 30_000;
 
 /**
- * `error`, to throw from a job. A key the provider refuses fails every job of every workspace alike: one an hour is
- * reported, the others only fail.
+ * `error`, to throw from a job. A refused key, a limit of the account or an outage fails every job of every workspace
+ * alike: each cause is reported once an hour, the others only fail. `final`: the job's last attempt.
  */
-export async function mailJobError(db: Database, error: unknown): Promise<unknown> {
-  if (error instanceof MailAuthError && !(await claimSweep(db, "agentMail:key", KEY_REFUSED_EVERY_MS)))
-    return Object.assign(error, { reported: true });
-  return error;
+export async function mailJobError(db: Database, error: unknown, final = false): Promise<unknown> {
+  const cause = error instanceof MailAuthError ? "key" : error instanceof AgentMailError ? error.code : null;
+  // An attempt that is made again is not reported, so it doesn't take the hour's turn.
+  if (!cause || (error instanceof AgentMailError && error.retryable && !final)) return error;
+  if (await claimSweep(db, `agentMail:${cause}`, REPORTED_EVERY_MS)) return error;
+  return Object.assign(error as Error, { reported: true });
 }
 
 async function addressWithNames(db: Database, addressId: string) {
@@ -50,6 +54,7 @@ async function addressWithNames(db: Database, addressId: string) {
       address: agentAddresses.address,
       inboxId: agentAddresses.inboxId,
       enabled: agentAddresses.enabled,
+      open: openOrg,
       agent: agents.name,
       workspace: organizations.name,
     })
@@ -66,7 +71,9 @@ async function provision(db: Database, addressId: string, address: string) {
   // Its agent or workspace went, maybe with an attempt before this one having made the inbox.
   if (!row) return releaseLate(db, { id: addressId, address, inboxId: null });
   const mail = agentMailFor(row.orgId);
-  if (!mail || row.inboxId || !row.enabled) return;
+  // On hold or being deleted, a workspace uses none of the inboxes the provider makes in an hour for the whole server.
+  // The sweep asks again once it is open.
+  if (!mail || row.inboxId || !row.enabled || !row.open) return;
   // On a domain that isn't working: the sweep asks again once it is.
   if (row.domainId && row.domainState !== "ready") return;
   const leaving = async (tx: Executor) => {
@@ -100,7 +107,7 @@ async function provision(db: Database, addressId: string, address: string) {
   const now = await addressWithNames(db, addressId);
   if (!now) return releaseLate(db, { id: addressId, address: row.address, inboxId });
   // Renamed while it was made, when there was no inbox to rename yet.
-  if (now.agent !== row.agent || now.workspace !== row.workspace) await rename(db, addressId);
+  if (now.agent !== row.agent || now.workspace !== row.workspace) await enqueue(db, renameJob(addressId));
   if (!now.isCurrent) await db.transaction((tx) => settleAddress(tx, { id: now.agentId, orgId: now.orgId }));
 }
 
@@ -108,6 +115,15 @@ async function rename(db: Database, addressId: string) {
   const row = await addressWithNames(db, addressId);
   if (row?.inboxId) await agentMailFor(row.orgId)?.renameInbox(row.inboxId, fromNames(row.agent, row.workspace));
 }
+
+/**
+ * Every refusal is tried again: with its row gone, only this job knows of what it deletes, and what refused it (a
+ * narrower key, a proxy) may pass.
+ */
+const deleted = (work: Promise<void>) =>
+  work.catch((error) => {
+    throw error instanceof AgentMailError ? new AgentMailError(error.message, true, error.code) : error;
+  });
 
 /** Not `agentMailFor`: an inbox goes whichever workspaces have the feature now. */
 async function release(db: Database, address: string, inboxId: string | null) {
@@ -121,26 +137,25 @@ async function release(db: Database, address: string, inboxId: string | null) {
     .where(eq(agentAddresses.address, address))
     .for("share");
   if (owner?.inboxId && (!inboxId || owner.inboxId === inboxId)) return;
-  await server.mail.deleteInbox(inboxId ?? address);
+  await deleted(server.mail.deleteInbox(inboxId ?? address));
 }
 
 const idOrNull = (id: unknown) => (typeof id === "string" ? id : null);
 
 /** The jobs of agents' own addresses, there with the feature off too: one queued before must not fail as unknown. */
 export function agentMailJobHandlers(db: Database): JobHandlers {
-  const run = (work: () => Promise<void>) =>
-    work().catch(async (error) => {
-      throw await mailJobError(db, error);
+  const run = (work: (payload: OutboxJob["payload"]) => Promise<void>) => (job: OutboxJob, ctx: JobContext) =>
+    work(job.payload).catch(async (error) => {
+      throw await mailJobError(db, error, ctx.finalAttempt);
     });
   return {
-    [AGENT_MAIL_PROVISION_JOB]: (job) =>
-      run(() => provision(db, String(job.payload.addressId), String(job.payload.address))),
-    [AGENT_MAIL_RENAME_JOB]: (job) => run(() => rename(db, String(job.payload.addressId))),
-    [AGENT_MAIL_RELEASE_JOB]: (job) =>
-      run(() => release(db, String(job.payload.address), idOrNull(job.payload.inboxId))),
-    [AGENT_MAIL_DOMAIN_JOB]: (job) => run(() => checkDomain(db, String(job.payload.domainId))),
-    [AGENT_MAIL_DOMAIN_RELEASE_JOB]: (job) =>
-      run(() => removeAtProvider(db, String(job.payload.domain), idOrNull(job.payload.providerId))),
-    [AGENT_MAIL_MOVE_JOB]: (job) => run(() => moveAgents(db, String(job.payload.orgId))),
+    [AGENT_MAIL_PROVISION_JOB]: run((p) => provision(db, String(p.addressId), String(p.address))),
+    [AGENT_MAIL_RENAME_JOB]: run((p) => rename(db, String(p.addressId))),
+    [AGENT_MAIL_RELEASE_JOB]: run((p) => release(db, String(p.address), idOrNull(p.inboxId))),
+    [AGENT_MAIL_DOMAIN_JOB]: run((p) => checkDomain(db, String(p.domainId))),
+    [AGENT_MAIL_DOMAIN_RELEASE_JOB]: run((p) =>
+      deleted(removeAtProvider(db, String(p.domain), idOrNull(p.providerId))),
+    ),
+    [AGENT_MAIL_MOVE_JOB]: run((p) => moveAgents(db, String(p.orgId))),
   };
 }
