@@ -1,9 +1,10 @@
 import { markTerms } from "@agenteschat/client/lib/search-filters";
 import { matchesWords } from "@agenteschat/ui/search";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, StyleSheet, View } from "react-native";
+import { type LayoutChangeEvent, Platform, StyleSheet, View } from "react-native";
 import {
+  createTray,
   GroupedHeader,
   GroupedList,
   GroupedRow,
@@ -11,14 +12,15 @@ import {
   Icon,
   type IconName,
   SearchField,
-  SHEET_X,
+  SHEET_GAP,
   Sheet,
-  SheetBar,
+  SheetTitle,
   Text,
+  type Tray,
+  trayInFront,
 } from "@/ui";
 import { AgentFace, Face } from "./Face";
 import { useColors } from "./hooks";
-import { SheetTitle } from "./PromptForm";
 import { ActionList } from "./parts";
 import { sectionsOf } from "./picker-sections";
 import { setSheetUp } from "./sheet-up";
@@ -59,7 +61,7 @@ export interface PickOption {
 
 export interface PickAsk {
   title: string;
-  /** One quiet line under the bar, when the choice needs saying what it changes. */
+  /** One quiet line under the title, when the choice needs saying what it changes. */
   note?: string | undefined;
   options: readonly PickOption[];
   /** The one in use: checked. */
@@ -84,10 +86,10 @@ const LIVE_UP_TO = 12;
  */
 const SEARCH_DETENTS = [0.7, 1];
 const TYPING_DETENTS = [1];
-/** A person's or an agent's face before an option: 36 on iOS; Material's list avatar on Android, 40dp. */
-const FACE = ANDROID ? 40 : 36;
-/** The check on the action in use: 18 on iOS; a Material list's 24dp trailing icon on Android. */
-const CHECK = ANDROID ? 24 : 18;
+/** A person's or an agent's face before an option. */
+const FACE = 36;
+/** The check on the action in use. */
+const CHECK = 18;
 
 /**
  * A pick, felt: iOS ticks as an option is chosen; Android's lists give a pick no vibration (its press is the row's
@@ -102,12 +104,11 @@ type Pending = PickAsk & { mode: "pick" | "actions"; done: (key: string | null) 
 let present: ((ask: Pending) => void) | null = null;
 
 /**
- * One choice in the app's own sheet (never the system's alert list): the title in the sheet's bar (the task sheets'
- * `SheetBar`, no ×: the sheet goes with a pull down or a tap outside), an optional line under it, then a grouped list
- * where each option shows who or what it is (a face, a photo, a tile), a quieter line, and the check on the one in use
- * (on Android a radio on every option, the list flat on the sheet: `SheetLists`); a search field when the list is
- * long. Resolves with the chosen key, or null when the person cancels (the scrim, a flick down). The row's value
- * changes at once: the promise resolves on the pick while the sheet slides away.
+ * One choice in the app's own sheet (never the system's alert list): the title in the sheet's head, an optional line
+ * under it and a search field when the list is long, then the options, where each shows who or what it is (a face, a
+ * photo, an icon), a quieter line, and the check on the one in use. Asked from inside a sheet it is that sheet's next
+ * page, with a way back. Resolves with the chosen key, or null when the person goes back or closes it. The row's value
+ * changes at once: the promise resolves on the pick, while the list goes.
  */
 export function pickOne(ask: PickAsk): Promise<string | null> {
   return new Promise((resolve) => {
@@ -122,8 +123,9 @@ export function pickOne(ask: PickAsk): Promise<string | null> {
 /**
  * A short menu of actions in the app's own sheet, on every system (never the system's action sheet or an alert's
  * buttons): the title, then the actions as a list, each with its icon when the caller gives one, as a
- * conversation's "…" is. The action runs once the sheet is gone, so what it presents next (an alert, the photo
- * library) never lands under it. False when no host is mounted, and the caller keeps its own fallback.
+ * conversation's "…" is. Asked from inside a sheet it is that sheet's next page. The action runs once the menu is gone,
+ * so what it presents next (an alert, the photo library) never lands under it. False when no host is mounted, and the
+ * caller keeps its own fallback.
  */
 export function showActionSheet(
   title: string,
@@ -164,21 +166,45 @@ export function showActionSheet(
   return true;
 }
 
+/** Whether a list is long enough to be searched, or said to be. */
+const searchedOf = (ask: Pending) => ask.mode === "pick" && (ask.search ?? ask.options.length >= SEARCH_FROM);
+
+/**
+ * Asked from inside a tray: its next page, gone back from as it is answered. A pick changes its row now, an action runs
+ * once the page is gone, and a page left with no answer is a no.
+ */
+function askIn(tray: Tray, ask: Pending) {
+  let answer: string | null = null;
+  const pick = (key: string) => {
+    if (answer !== null) return;
+    answer = key;
+    if (ask.mode === "pick") ask.done(key);
+    tray.back();
+  };
+  tray.push(<PickList ask={ask} onPick={pick} steady />, () => {
+    if (answer === null || ask.mode === "actions") ask.done(answer);
+  });
+}
+
 /** The host of `pickOne` and `showActionSheet`, mounted once at the app's root. */
 export function PickerHost() {
-  const { t } = useTranslation();
-  const c = useColors();
   const [ask, setAsk] = useState<Pending | null>(null);
+  // Which ask it is: the next one starts with a list of its own.
+  const [turn, setTurn] = useState(0);
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
   const [typing, setTyping] = useState(false);
-  const [toggled, setToggled] = useState(false);
+  const [tray] = useState(createTray);
   // What happens once the sheet is gone: an action menu's action, or a cancelled pick's null.
   const after = useRef<(() => void) | null>(null);
   const current = useRef<Pending | null>(null);
 
   useEffect(() => {
     present = (next) => {
+      const front = trayInFront();
+      if (front && front !== tray) {
+        askIn(front, next);
+        return;
+      }
       // A second ask while one shows: the first one is cancelled; an action still waiting for the last sheet to leave
       // runs now rather than under the new one.
       current.current?.done(null);
@@ -186,16 +212,15 @@ export function PickerHost() {
       after.current = null;
       waiting?.();
       current.current = next;
-      setQuery("");
       setTyping(false);
-      setToggled(false);
       setAsk(next);
+      setTurn((n) => n + 1);
       setOpen(true);
     };
     return () => {
       present = null;
     };
-  }, []);
+  }, [tray]);
 
   useEffect(() => setSheetUp(open), [open]);
 
@@ -209,50 +234,12 @@ export function PickerHost() {
     setOpen(false);
   };
 
-  const options = ask?.options ?? [];
-  const searchable = Boolean(ask) && ask?.mode === "pick" && (ask.search ?? options.length >= SEARCH_FROM);
-  const typed = query.trim();
-  // Every typed word, accents and case aside, in the option's name or its line (as the app's other pickers search).
-  const shown = useMemo(
-    () =>
-      typed ? options.filter((o) => matchesWords(`${o.label} ${o.sub ?? ""} ${o.keywords ?? ""}`, typed)) : options,
-    [options, typed],
-  );
-  const live = options.length <= LIVE_UP_TO;
-
-  // A menu of actions has no bar: its title leads the list (below), and the scrim or a flick down cancels.
-  const bar =
-    ask?.mode === "pick" ? (
-      <View>
-        {/* No ×: a pick goes with a pull down or a tap outside, as the system's sheets (the scrim still cancels). */}
-        <SheetBar title={ask.title} />
-        {ask.note ? (
-          <Text variant="footnote" tone="muted" style={styles.note} numberOfLines={2}>
-            {ask.note}
-          </Text>
-        ) : null}
-        {searchable ? (
-          <View style={styles.search}>
-            <SearchField
-              value={query}
-              onChangeText={setQuery}
-              onFocus={() => setTyping(true)}
-              onBlur={() => setTyping(false)}
-              placeholder={t("mobile.search.placeholder")}
-              accessibilityLabel={t("mobile.search.placeholder")}
-              returnKeyType="search"
-            />
-          </View>
-        ) : null}
-      </View>
-    ) : null;
-
   return (
     <Sheet
       open={open}
       onClose={() => finish(null)}
-      header={bar}
-      {...(searchable ? { detents: typing ? TYPING_DETENTS : SEARCH_DETENTS } : {})}
+      tray={tray}
+      {...(ask && searchedOf(ask) ? { detents: typing ? TYPING_DETENTS : SEARCH_DETENTS } : {})}
       onGone={() => {
         const run = after.current;
         after.current = null;
@@ -261,31 +248,96 @@ export function PickerHost() {
         run?.();
       }}
     >
-      {ask?.mode === "actions" ? (
-        <View style={styles.actions}>
-          {ask.title ? <SheetTitle title={ask.title} /> : null}
-          <ActionList
-            items={options.map((o) => ({
-              key: o.key,
-              label: o.label,
-              ...(o.leading?.kind === "icon" ? { icon: o.leading.name } : {}),
-              ...(o.destructive ? { danger: true } : {}),
-              ...(o.disabled ? { disabled: true } : {}),
-              ...(o.sub ? { hint: o.sub } : {}),
-              // The one in use, in a menu that is a short choice (a template, a level).
-              ...(ask.value != null && o.key === ask.value
-                ? { trailing: <Icon name="check" size={CHECK} color={c.ink} /> }
-                : {}),
-              onPress: () => {
-                pickTick();
-                finish(o.key);
-              },
-            }))}
+      {ask ? <PickList key={turn} ask={ask} onPick={finish} onTyping={setTyping} /> : null}
+    </Sheet>
+  );
+}
+
+/** The question and what can be picked, on a sheet of its own or as a page of the one it was asked from. */
+function PickList({
+  ask,
+  onPick,
+  onTyping,
+  steady = false,
+}: {
+  ask: Pending;
+  onPick: (key: string) => void;
+  /** The search has the keyboard, or gave it back. */
+  onTyping?: (typing: boolean) => void;
+  /** On a sheet as tall as its content: a list being searched keeps the height it opened at. */
+  steady?: boolean;
+}) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const [query, setQuery] = useState("");
+  const [toggled, setToggled] = useState(false);
+  const [height, setHeight] = useState(0);
+  const { options } = ask;
+  const searchable = searchedOf(ask);
+  const typed = query.trim();
+  // Every typed word, accents and case aside, in the option's name or its line (as the app's other pickers search).
+  const shown = useMemo(
+    () =>
+      typed ? options.filter((o) => matchesWords(`${o.label} ${o.sub ?? ""} ${o.keywords ?? ""}`, typed)) : options,
+    [options, typed],
+  );
+  const live = options.length <= LIVE_UP_TO;
+  const head = ask.title ? (
+    <SheetTitle
+      title={ask.title}
+      subtitle={ask.note}
+      under={
+        searchable ? (
+          <SearchField
+            value={query}
+            onChangeText={setQuery}
+            onFocus={() => onTyping?.(true)}
+            onBlur={() => onTyping?.(false)}
+            placeholder={t("mobile.search.placeholder")}
+            accessibilityLabel={t("mobile.search.placeholder")}
+            returnKeyType="search"
           />
-        </View>
-      ) : ask ? (
-        sectionsOf(shown).map((group) => (
-          <View key={group.key} style={group.title ? styles.section : null}>
+        ) : undefined
+      }
+    />
+  ) : null;
+
+  if (ask.mode === "actions")
+    return (
+      <>
+        {head}
+        <ActionList
+          items={options.map((o) => ({
+            key: o.key,
+            label: o.label,
+            ...(o.leading?.kind === "icon" ? { icon: o.leading.name } : {}),
+            ...(o.destructive ? { danger: true } : {}),
+            ...(o.disabled ? { disabled: true } : {}),
+            ...(o.sub ? { hint: o.sub } : {}),
+            // The one in use, in a menu that is a short choice (a template, a level).
+            ...(ask.value != null && o.key === ask.value
+              ? { trailing: <Icon name="check" size={CHECK} color={c.ink} /> }
+              : {}),
+            onPress: () => {
+              pickTick();
+              onPick(o.key);
+            },
+          }))}
+        />
+      </>
+    );
+  const keep = steady && searchable;
+  return (
+    <>
+      {head}
+      <View
+        style={[styles.list, keep ? { minHeight: height } : null]}
+        {...(keep && height === 0
+          ? { onLayout: (e: LayoutChangeEvent) => setHeight(e.nativeEvent.layout.height) }
+          : {})}
+      >
+        {sectionsOf(shown).map((group) => (
+          <Fragment key={group.key}>
             {group.title ? <GroupedHeader>{group.title}</GroupedHeader> : null}
             <GroupedList>
               {group.options.map((o) => {
@@ -319,16 +371,21 @@ export function PickerHost() {
                     disabled={Boolean(o.disabled)}
                     onPress={() => {
                       pickTick();
-                      finish(o.key);
+                      onPick(o.key);
                     }}
                   />
                 );
               })}
             </GroupedList>
-          </View>
-        ))
-      ) : null}
-      {ask?.toggle ? (
+          </Fragment>
+        ))}
+        {shown.length === 0 ? (
+          <Text variant="subhead" tone="muted" style={styles.empty}>
+            {t("common.noMatch", { q: typed })}
+          </Text>
+        ) : null}
+      </View>
+      {ask.toggle ? (
         <View style={styles.toggle}>
           <GroupedList>
             <GroupedRow
@@ -343,25 +400,14 @@ export function PickerHost() {
           </GroupedList>
         </View>
       ) : null}
-      {ask && shown.length === 0 ? (
-        <Text variant="subhead" tone="muted" style={styles.empty}>
-          {t("common.noMatch", { q: typed })}
-        </Text>
-      ) : null}
-    </Sheet>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { marginTop: 4 },
-  // Under the bar's title: centred under iOS's centred one; on Android at the sheet's side, where that title starts.
-  note: ANDROID
-    ? { paddingHorizontal: SHEET_X, paddingBottom: 8 }
-    : { textAlign: "center", paddingHorizontal: 24, paddingBottom: 8 },
-  search: { paddingHorizontal: SHEET_X, paddingBottom: 12 },
+  // Its groups stand as far apart as any two blocks of a sheet.
+  list: { gap: SHEET_GAP },
   empty: { textAlign: "center", paddingVertical: 24 },
   // 24 under the list: the body's own 12 between them and 12 more.
   toggle: { marginTop: 12 },
-  // As every sheet spaces a title and its list (`useSheetBody`).
-  actions: { gap: 12 },
 });

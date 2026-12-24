@@ -2,8 +2,7 @@ import type { FoundKey } from "@agenteschat/client/lib/api-key-text";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Button, Text } from "@/ui";
-import { SheetTitle } from "../shared/PromptForm";
+import { Button, SheetTitle, Text } from "@/ui";
 import { type KeyGuardChoice, keyGuardChoices, keyGuardTitle } from "./key-guard";
 
 const LABEL: Record<KeyGuardChoice, string> = {

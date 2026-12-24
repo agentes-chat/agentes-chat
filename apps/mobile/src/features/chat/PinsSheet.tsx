@@ -15,6 +15,7 @@ import {
   Icon,
   Pressable,
   RowPressable,
+  SheetTitle,
   SkeletonList,
   slopOf,
   Text,
@@ -25,7 +26,6 @@ import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useErrorToast, useWhen } from "../shared/hooks";
 import { previewOf } from "../shared/logic";
-import { SheetTitle } from "../shared/PromptForm";
 import { Tile } from "../shared/parts";
 import { orderPins } from "./logic";
 

@@ -15,7 +15,7 @@ import {
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Button, confirmAction, EmptyState, Segmented, SHEET_X, SkeletonList, Text } from "@/ui";
+import { Button, confirmAction, EmptyState, Segmented, SHEET_X, SheetTitle, SkeletonList, Text } from "@/ui";
 import { router } from "@/ui/navigation";
 import { openAgentAi } from "../ai/AgentAiScreen";
 import { AnswerAnywayButton, DontRunButton } from "../ai/UsagePauseCard";
@@ -24,7 +24,6 @@ import { useFailed } from "../routines/hooks";
 import { AgentFace, OpensAgent } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useMeId, useNow, useOrgId } from "../shared/hooks";
-import { SheetTitle } from "../shared/PromptForm";
 import { useSheetIfAny } from "../shared/SheetHost";
 
 /** The sheet's two lists: what it picks up when the limit is back, and what it skipped as already handled. */

@@ -2,8 +2,7 @@ import { useAskAdmins, useInstallSpeechLocal, useSpeechLocal } from "@agentescha
 import { errorText } from "@agenteschat/client/lib/errors";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Button, useToast } from "@/ui";
-import { SheetTitle } from "../shared/PromptForm";
+import { Button, SheetTitle, useToast } from "@/ui";
 
 /**
  * The web's `VoiceSetupDialog` as a sheet, on the first hold of the microphone where voice doesn't become text yet:

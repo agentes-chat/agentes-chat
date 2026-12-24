@@ -25,13 +25,13 @@ import {
   GroupedHeader,
   GroupedList,
   GroupedRow,
+  SheetTitle,
   SkeletonList,
   useToast,
 } from "@/ui";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
-import { SheetTitle } from "../shared/PromptForm";
 import { errorHaptic, successHaptic } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
 import { ConnectorIcon } from "./ConnectorIcon";

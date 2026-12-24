@@ -36,6 +36,7 @@ import {
   Pressable,
   RowPressable,
   SectionHeader,
+  SheetTitle,
   slopOf,
   Text,
   type TextTone,
@@ -55,7 +56,6 @@ import { chatHref } from "../links/logic";
 import { useOpenQueue } from "../queue/QueueSheet";
 import { AgentFace, OpensAgent } from "../shared/Face";
 import { useColors, useDirectory, useMeId, useNow, useOrgId, useWhen } from "../shared/hooks";
-import { SheetTitle } from "../shared/PromptForm";
 import { type ActionItem, ActionList } from "../shared/parts";
 import { useWaitingApprovals } from "../shared/queries";
 import { useSheet } from "../shared/SheetHost";

@@ -50,6 +50,7 @@ import {
   type IconName,
   PressScale,
   type SFSymbolName,
+  SheetTitle,
   SkeletonList,
   Text,
   useToast,
@@ -67,7 +68,6 @@ import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { type Directory, useColors, useDirectory, useErrorToast, useOrgId } from "../shared/hooks";
 import { genderOf, previewOf } from "../shared/logic";
-import { SheetTitle } from "../shared/PromptForm";
 import { type ActionItem, ActionList, copyText, successHaptic, Tile, tapHaptic } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
 import { useWallpaperName } from "./ChatWallpaper";

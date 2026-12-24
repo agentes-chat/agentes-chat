@@ -93,6 +93,7 @@ import {
   RoleMark,
   SCREEN_X,
   SHEET_GAP,
+  SheetTitle,
   SkeletonOver,
   Sky,
   SwipeRow,
@@ -144,7 +145,6 @@ import {
 import { useKeptText } from "../shared/kept-text";
 import { agentLook, genderOf } from "../shared/logic";
 import { changesAgentAi, ownerNameIn, ownerRoleOf } from "../shared/owner";
-import { SheetTitle } from "../shared/PromptForm";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { PushedHeader } from "../shared/parts";
 import { useWaitingApprovals, useWorkingNow } from "../shared/queries";

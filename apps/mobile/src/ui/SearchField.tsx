@@ -64,13 +64,33 @@ export interface SearchFieldProps extends Omit<TextInputProps, "style"> {
 }
 
 /**
+ * The words in the field, which it keeps itself: typed, they are there at once, whenever its owner's answer comes. A
+ * search in a sheet's head is drawn by the sheet, a render after the page that owns its words, and React Native writes
+ * the older ones back into a field drawn without the new: the cursor jumps to the end, and an accent being typed is
+ * lost. Words the owner sets on its own (cleared, a recent search) replace them.
+ */
+function useWords(value: string, onChangeText: (text: string) => void) {
+  const [words, setWords] = useState(value);
+  const [given, setGiven] = useState(value);
+  if (value !== given) {
+    setGiven(value);
+    setWords(value);
+  }
+  const write = (next: string) => {
+    setWords(next);
+    onChangeText(next);
+  };
+  return [words, write] as const;
+}
+
+/**
  * The search box: one soft capsule, a magnifier, a clear button when there is text, and "Cancelar" with `onCancel`. A
  * tap anywhere on it puts the cursor in it. On Android no "Cancelar": the magnifier turns into a back arrow while the
  * search is on (`searchCancelVisible`), which clears it.
  */
 export function SearchField({
-  value,
-  onChangeText,
+  value: given,
+  onChangeText: tell,
   placeholder,
   ref,
   onCancel,
@@ -81,6 +101,7 @@ export function SearchField({
   onBlur,
   ...rest
 }: SearchFieldProps) {
+  const [value, onChangeText] = useWords(given, tell);
   const { colors, reducedMotion, fieldEdges, paper } = useTheme();
   const face = useFieldFace();
   // On a screen's paper a field's own soft step; elsewhere the system's fill, a gray at 10%.

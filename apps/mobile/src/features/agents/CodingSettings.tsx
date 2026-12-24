@@ -22,6 +22,7 @@ import {
   GroupedRow,
   Locked,
   ProviderLogo,
+  SheetTitle,
   SkeletonList,
   Text,
   useToast,
@@ -31,7 +32,6 @@ import { openAddress, openConnection } from "../connectors/connect";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
-import { SheetTitle } from "../shared/PromptForm";
 import { copyText, useLatest } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
 

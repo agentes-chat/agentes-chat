@@ -20,6 +20,7 @@ import {
   OPTION_ROW,
   ProviderLogo,
   SheetScreen,
+  SheetTitle,
   SkeletonList,
   Text,
   useToast,
@@ -27,7 +28,6 @@ import {
 import { openConnectAi } from "../ai/NoAiCard";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
-import { SheetTitle } from "../shared/PromptForm";
 import { successHaptic, tapHaptic } from "../shared/parts";
 import { computerIcon, type MachineOutage, moveToast, targetText, waitingText } from "./logic";
 import { useMachineOutages, useMoveAgents } from "./queries";

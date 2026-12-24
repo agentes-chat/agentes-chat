@@ -7,8 +7,7 @@ import { StyleSheet, View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import { Button, CODE_INPUT, Sheet, TextField, TOUCH } from "@/ui";
-import { SheetTitle } from "../shared/PromptForm";
+import { Button, CODE_INPUT, Sheet, SheetTitle, TextField, TOUCH } from "@/ui";
 import { hsvRgb, rgbHex, tileOf } from "./color-pick";
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));

@@ -40,6 +40,7 @@ import {
   type IconName,
   InfoHint,
   Pressable,
+  SheetTitle,
   Text,
   useReducedMotion,
   useToast,
@@ -54,7 +55,6 @@ import { AgentFace, Face } from "../shared/Face";
 import { useColors, useOrgId } from "../shared/hooks";
 import { ownsIn } from "../shared/owner";
 import { showActionSheet } from "../shared/PickerSheet";
-import { SheetTitle } from "../shared/PromptForm";
 import { useSheet, useSheetIfAny } from "../shared/SheetHost";
 import {
   FACES,

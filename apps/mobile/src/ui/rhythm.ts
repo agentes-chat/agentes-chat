@@ -67,10 +67,12 @@ export const ANDROID_MENU_CORNER = 16;
 /**
  * A sheet's content sits 20 from its sides (every sheet: the ones a screen opens, their steps and the ones that are
  * routes), a step more than a screen's: its corners are rounder, and its title, its rows' words and its button share one
- * edge clear of them. 12 between its blocks (a title, a field, a list).
+ * edge clear of them. 12 between its blocks (a title, a field, a list), and 24 from its top edge to the first of them,
+ * clear of the grabber (iOS's 5 tall and 5 down, Android's 4 tall and 10 down).
  */
 export const SHEET_X = 20;
 export const SHEET_GAP = 12;
+export const SHEET_TOP = 24;
 
 /**
  * The bar of a task sheet (`SheetBar`), as the system's own bar lays it out in a sheet, so its close stands where the

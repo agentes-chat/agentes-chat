@@ -246,6 +246,36 @@ export function GroupedList({ children }: { children?: ReactNode }) {
   );
 }
 
+/**
+ * One row of a group drawn on its own, for a list too long to hold every row of (the time zones): the group's card is
+ * made of its rows, the corners on the `first` and on the `last`. On a sheet the rows lie straight on it, as any
+ * group's.
+ */
+export function GroupedPiece({ first, last, children }: { first: boolean; last: boolean; children: ReactNode }) {
+  const { colors: c } = useTheme();
+  const bleed = useSheetBleed();
+  const sides = useRowSides();
+  return (
+    <RowGround.Provider value={bleed ? c.grouped : c.raised}>
+      <OnCard.Provider value={!bleed}>
+        <View
+          style={
+            bleed ?? [
+              styles.piece,
+              { backgroundColor: c.raised },
+              first ? styles.pieceFirst : null,
+              last ? styles.pieceLast : null,
+            ]
+          }
+        >
+          {first ? null : <View style={[styles.divider, { backgroundColor: c.separator, marginHorizontal: sides }]} />}
+          {children}
+        </View>
+      </OnCard.Provider>
+    </RowGround.Provider>
+  );
+}
+
 interface GroupedHeaderProps {
   children: string;
   aside?: ReactNode;
@@ -1293,6 +1323,9 @@ const styles = StyleSheet.create({
   off: { opacity: 0.4 },
   marked: { fontWeight: "600" },
   list: { borderRadius: SOFT_RADIUS, borderCurve: "continuous", overflow: "hidden" },
+  piece: { overflow: "hidden", borderCurve: "continuous" },
+  pieceFirst: { borderTopLeftRadius: SOFT_RADIUS, borderTopRightRadius: SOFT_RADIUS },
+  pieceLast: { borderBottomLeftRadius: SOFT_RADIUS, borderBottomRightRadius: SOFT_RADIUS },
   divider: { height: StyleSheet.hairlineWidth },
   // Over its list as far as a page's groups stand apart.
   header: { paddingTop: SPACE[6] + SPACE[1], paddingBottom: SPACE[2] },

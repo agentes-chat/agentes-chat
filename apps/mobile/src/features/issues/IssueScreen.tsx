@@ -58,6 +58,7 @@ import {
   RefreshControl,
   RowPressable,
   SCREEN_X,
+  SheetTitle,
   SkeletonList,
   slopOf,
   Text,
@@ -74,7 +75,6 @@ import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useErrorToast, useMeId, useNow, useOrgId, usePullRefresh } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
-import { SheetTitle } from "../shared/PromptForm";
 import {
   errorHaptic,
   FocusLive,

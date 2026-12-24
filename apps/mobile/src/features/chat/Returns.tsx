@@ -22,6 +22,7 @@ import {
   GroupedRow,
   Icon,
   Pressable,
+  SheetTitle,
   SkeletonList,
   Text,
   TOUCH,
@@ -32,7 +33,6 @@ import {
 import { AgentFace, Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useNow, useOrgId } from "../shared/hooks";
-import { SheetTitle } from "../shared/PromptForm";
 import { Tile } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
 import { aboutFits, markedParts, markName } from "./logic";

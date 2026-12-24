@@ -66,6 +66,7 @@ export {
   GroupedFooter,
   GroupedHeader,
   GroupedList,
+  GroupedPiece,
   GroupedRow,
   type GroupedRowProps,
   GroupedTextField,
@@ -81,7 +82,7 @@ export {
   useHeaderActionOptions,
 } from "./headerActions";
 export { Icon, type IconName, type IconProps, type IconWeight } from "./Icon";
-export { ICON_BUTTON_SIZE, IconButton, type IconButtonProps } from "./IconButton";
+export { ICON_BUTTON_SIZE, IconButton, type IconButtonProps, SOFT_BUTTON } from "./IconButton";
 export { IconTile, ROW_TILE } from "./IconTile";
 export { InfoHint, type InfoHintOptions, useInfoHint } from "./InfoHint";
 export { type ChipLine, InlineChip } from "./InlineChip";
@@ -161,6 +162,7 @@ export {
   SCREEN_X,
   SHEET_BAR,
   SHEET_GAP,
+  SHEET_TOP,
   SHEET_X,
   TOOL_H,
   TOUCH,
@@ -173,15 +175,13 @@ export { SectionHeader, type SectionHeaderProps } from "./SectionHeader";
 export { Segmented, type SegmentedProps } from "./Segmented";
 export {
   Sheet,
-  SheetContent,
   type SheetProps,
-  useRouteSheetHeader,
   useRouteSheetOptions,
   useRouteSheetScrollable,
-  useSheetBody,
   useSheetProps,
 } from "./Sheet";
-export { SheetBar, type SheetBarProps } from "./SheetBar";
+export { SheetContent, useSheetBody } from "./SheetContent";
+export { SheetFoot, SheetTitle, useTrayEdges } from "./SheetHead";
 export { SheetScreen, type SheetScreenProps } from "./SheetScreen";
 export { SHEET_SKY_OVERLAP, SheetSky } from "./SheetSky";
 export { SheetSurface } from "./SheetSurface";
@@ -206,6 +206,7 @@ export { CODE_INPUT, TextField, type TextFieldProps } from "./TextField";
 export { ToastHost, type ToastInput, useToast } from "./Toast";
 export { ToggleSwitch } from "./Toggle";
 export { TOKEN_GAP, TOKEN_H, Token, type TokenProps, TokenWrap } from "./Token";
+export { TrayBody } from "./TrayBody";
 export { DuoProvider, TwoPane, useFoldRoom, useWide, useWindowFold } from "./TwoPane";
 export { TabFoot, useOwnFoot } from "./tab-foot";
 export { TextCap, TextScaleProvider, useFontScale, useTextScale } from "./text-scale";
@@ -230,6 +231,7 @@ export {
   useScreenRows,
   useTransitionDone,
 } from "./transition";
+export { createTray, type Tray, trayInFront, useSheetWay } from "./tray";
 export { CHROME_MAX_SCALE, countStyle, type TypeStyle, typeScale } from "./type-scale";
 export { useChanges } from "./useChanges";
 export { useLeaving } from "./useLeaving";

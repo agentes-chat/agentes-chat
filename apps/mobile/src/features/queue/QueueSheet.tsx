@@ -43,6 +43,7 @@ import {
   type IconName,
   PressScale,
   SHEET_X,
+  SheetTitle,
   SkeletonList,
   Text,
   useReducedMotion,
@@ -58,7 +59,6 @@ import { chooseAction } from "../settings/parts";
 import { AgentFace, OpensAgent } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useNow, useOrgId } from "../shared/hooks";
-import { SheetTitle } from "../shared/PromptForm";
 import { useSheet } from "../shared/SheetHost";
 import { useStopper, useTasksToday } from "../task-manager/hooks";
 import { StopButton } from "../task-manager/parts";

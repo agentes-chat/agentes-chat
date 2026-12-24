@@ -15,6 +15,7 @@ import {
   GroupedRow,
   GroupedTextField,
   Locked,
+  SheetTitle,
   SkeletonList,
   Text,
   useToast,
@@ -22,7 +23,6 @@ import {
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
-import { SheetTitle } from "../shared/PromptForm";
 import { useSheet } from "../shared/SheetHost";
 import { ConnectorIcon } from "./ConnectorIcon";
 import { Problem } from "./Problem";

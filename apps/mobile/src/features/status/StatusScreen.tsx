@@ -19,6 +19,7 @@ import {
   PresenceBadge,
   PressScale,
   SCREEN_X,
+  SheetTitle,
   Text,
   TOUCH,
   useTheme,
@@ -26,7 +27,6 @@ import {
 } from "@/ui";
 import { chooseAction, Gap, SettingsPage } from "../settings/parts";
 import { useErrorToast, useMeId, useOrgId } from "../shared/hooks";
-import { SheetTitle } from "../shared/PromptForm";
 import { ActionList, successHaptic, tapHaptic } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { useLeavePage } from "../shared/SplitPanes";

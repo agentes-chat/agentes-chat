@@ -30,6 +30,7 @@ import {
   GroupedList,
   GroupedRow,
   SearchField,
+  SheetTitle,
   SkeletonList,
   Text,
   useToast,
@@ -39,7 +40,6 @@ import { Gap, SettingsPage } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useMyRoleIds, useOrgId } from "../shared/hooks";
-import { SheetTitle } from "../shared/PromptForm";
 import { errorHaptic, goBack, successHaptic } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
 import { ConnectionCover } from "./ConnectionCover";

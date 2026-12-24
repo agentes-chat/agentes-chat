@@ -35,8 +35,7 @@ import {
   weights,
 } from "@/ui";
 import { closeToHome, goBack, router } from "@/ui/navigation";
-import { SPACE } from "@/ui/rhythm";
-import { SHEET_TOP } from "@/ui/Sheet";
+import { SHEET_TOP, SPACE } from "@/ui/rhythm";
 import { RecordingBars } from "../chat/LiveRows";
 import { openComputer } from "../computer/AgentComputerRow";
 import { Face } from "../shared/Face";

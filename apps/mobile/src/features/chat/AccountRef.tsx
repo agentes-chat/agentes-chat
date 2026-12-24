@@ -8,11 +8,10 @@ import {
 } from "@agenteschat/client/lib/ai-accounts";
 import { Trans, useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
-import { ProviderLogo, Text } from "@/ui";
+import { ProviderLogo, SheetTitle, Text } from "@/ui";
 import { TapText } from "@/ui/TapText";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useOrgId } from "../shared/hooks";
-import { SheetTitle } from "../shared/PromptForm";
 import { useSheetIfAny } from "../shared/SheetHost";
 import { PlanMeter } from "../usage/parts";
 

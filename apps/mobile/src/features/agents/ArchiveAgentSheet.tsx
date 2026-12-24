@@ -15,13 +15,21 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { serverUrl } from "@/lib/server";
-import { Button, GroupedFooter, GroupedList, GroupedRow, type IconName, SkeletonList, useToast } from "@/ui";
+import {
+  Button,
+  GroupedFooter,
+  GroupedList,
+  GroupedRow,
+  type IconName,
+  SheetTitle,
+  SkeletonList,
+  useToast,
+} from "@/ui";
 import { iconUri } from "../connectors/logic";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
-import { SheetTitle } from "../shared/PromptForm";
 
 /**
  * "Arquivar agente" on the phone, as the web's dialog: what depends on the agent, a group a list, its count at the

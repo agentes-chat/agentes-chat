@@ -29,6 +29,7 @@ import {
   Locked,
   PersonAvatar,
   RowBones,
+  SheetTitle,
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
@@ -36,7 +37,6 @@ import { CargoMark } from "../roles/parts";
 import { Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useMeId } from "../shared/hooks";
-import { SheetTitle } from "../shared/PromptForm";
 import { ActionList, copyText, Loaded, successHaptic } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { useStartFields } from "./InviteFields";

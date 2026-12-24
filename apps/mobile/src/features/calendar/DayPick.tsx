@@ -1,8 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { IconButton, Text } from "@/ui";
-import { SheetTitle } from "../shared/PromptForm";
+import { IconButton, SheetTitle, Text } from "@/ui";
 import { addMonths, monthStartOf, monthTitle, pagerMonths } from "./logic";
 import { MonthGrid } from "./MonthGrid";
 
