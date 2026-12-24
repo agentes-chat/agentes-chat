@@ -6,6 +6,7 @@ import {
   PERMISSION_TOOL,
   type PubSub,
 } from "@agenteschat/adapters";
+import { scriptOf } from "@agenteschat/adapters/browser-script";
 import { startInFlight } from "@agenteschat/adapters/in-flight";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, or, schema, sql } from "@agenteschat/db";
 import {
@@ -45,6 +46,7 @@ import {
 import { type CostKind, costlyGate, costlyKind, LONG_STEPS, unrequested } from "../brakes";
 import { browserProfilesFor } from "../browser/profiles";
 import { runBrowserMachine } from "../browser/status";
+import { PERSONAL_BROWSER } from "../browser/types";
 import { SEND_DM_TOOL } from "../chat-tools";
 import { CODE_SESSION_HIDDEN_TOOLS } from "../code-session-tools";
 import {
@@ -146,6 +148,7 @@ import {
   type AheadOutcome,
   type AheadRequest,
   type ListedFor,
+  type LiveInput,
   SCRIPT_RESULT_CHARS,
   type ToolContext,
   type ToolDefinition,
@@ -547,26 +550,9 @@ const INPUT_ALIASES = new Map<string, (input: Record<string, unknown>) => Record
           }
         : input,
   ],
-  [
-    "personal_browser",
-    (input) =>
-      Array.isArray(input.steps) ? { ...input, steps: input.steps.map(browserAction) } : browserAction(input),
-  ],
+  // What it took before scripts: steps, or one action.
+  [PERSONAL_BROWSER, (input) => (typeof input.do === "string" ? input : { do: scriptOf(input) })],
 ]);
-/** What a model calls an action when it thinks of the control: a refusal would cost it the whole plan again. */
-const ACTIONS: Record<string, string> = {
-  switch: "click",
-  toggle: "click",
-  tap: "click",
-  type: "fill",
-  key: "press",
-  choose: "select",
-};
-const browserAction = <T>(step: T): T => {
-  const said = step && typeof step === "object" && "action" in step ? step.action : undefined;
-  const action = typeof said === "string" ? ACTIONS[said] : undefined;
-  return action ? { ...step, action } : step;
-};
 
 /** Whether a call of this tool opens an approval card, by the policy's answer or the tool's own marks. */
 const needsApproval = (tool: ToolDefinition, decision: PolicyDecision) =>
@@ -694,6 +680,12 @@ async function costOf(ctx: ToolContext, name: string, input: Record<string, unkn
     .from(agentRunSteps)
     .where(and(eq(agentRunSteps.runId, ctx.runId), eq(agentRunSteps.kind, "tool_call")));
   return Number(row?.n ?? 0) > LONG_STEPS ? "long" : null;
+}
+
+/** All of a call's input, once its agent has finished writing it. */
+async function wholeInput(live: LiveInput): Promise<Record<string, unknown>> {
+  while (live.open) await live.changed();
+  return live.input;
 }
 
 /** Who is behind the call's run (ADR 0053). Null for a mission task's call: no run, the mission's own gates. */
@@ -1745,7 +1737,7 @@ export function createToolGateway(deps: {
 
     async invoke(ctx: ToolContext, raw: ToolCall, expectedWidgetRead?: string): Promise<InvokeResult> {
       // The model's arguments land in jsonb and text columns (steps, approvals, the audit): a NUL would fail them.
-      const requested = { ...raw, input: pgSafeJson(raw.input) };
+      let requested = { ...raw, input: pgSafeJson(raw.input) };
       // Who is behind the run decides what it may do: listing already hid refused tools, this is the call. Read once,
       // for the sources too.
       const behind = authorityOf(ctx);
@@ -1758,6 +1750,11 @@ export function createToolGateway(deps: {
       // The caller's own context hears it too: where the run posts next follows its thread (`replyThreadOf`).
       if (sealed?.connectionIds) ctx.confidential = true;
       const asksOut = sealed?.connectionIds ? await asksOutsideThread(ctx, authority) : false;
+      // Still being written: a tool that can starts on what is there, anything else waits for all of it.
+      const first = all.get(raw.name);
+      const early =
+        first?.live && ownTool(first) && level !== "always" && !sealed?.connectionIds ? ctx.live : undefined;
+      if (ctx.live && !early) requested = { ...requested, input: pgSafeJson(await wholeInput(ctx.live)) };
       // A directory (tools/directory.ts): `use_tool` runs the tool it names by that tool's own name, so everything
       // below (steps, policy, scope, schema, checks, approval) is that tool's; `find_tools` runs as is. Any tool goes
       // through any `use_tool`, a directory's own and one already listed too: a computer brain's harness may still
@@ -2487,10 +2484,26 @@ export function createToolGateway(deps: {
         return askPerson(why, own ?? remember);
       }
       // `readRun` ends here: a tool may work for minutes and call others, which read the run as it then is.
-      const runCtx: ToolContext = { ...ctx, toolUseId: call.toolUseId, readRun: undefined };
+      const runCtx: ToolContext = { ...ctx, toolUseId: call.toolUseId, readRun: undefined, live: early };
       // Our own tools only (`schedule_action`), never a connected server's.
       if (!tool.connectionId) runCtx.prepareAhead = (request) => prepareAhead(runCtx, authority, request);
       let output = withRepo(await run(tool, call.input, runCtx));
+      if (early) {
+        // The step, a card and the audit say all it asked for, not only what was there when it started.
+        const input = pgSafeJson(await wholeInput(early));
+        call = { ...call, input: alias ? alias(input) : input };
+        await ctx.db
+          .update(agentRunSteps)
+          .set({ data: sql`jsonb_set(${agentRunSteps.data}, '{input}', ${JSON.stringify(call.input)}::jsonb)` })
+          .where(
+            and(
+              eq(agentRunSteps.orgId, ctx.orgId),
+              eq(agentRunSteps.runId, ctx.runId),
+              eq(agentRunSteps.kind, "tool_call"),
+              sql`${agentRunSteps.data} ->> 'toolUseId' = ${call.toolUseId}`,
+            ),
+          );
+      }
       if (tool.whyAsks && !ctx.approved && heldForPerson(output)) {
         // An agent that never asks, or a kind someone approved for good ("Aprovar sempre"): the computer ran nothing
         // when it held the command, so running it again the approved way does it once. What it never runs (a push

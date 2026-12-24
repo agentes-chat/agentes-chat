@@ -38,6 +38,14 @@ export const SCRIPT_RESULT_CHARS = 256_000;
  */
 export type UnlistedWhy = "sign_in" | "github_app" | "unreachable";
 
+/** A call's input while its agent is still writing it (`ToolDefinition.live`): what is there is final, more may come. */
+export interface LiveInput {
+  readonly input: Record<string, unknown>;
+  readonly open: boolean;
+  /** Settles when more came, or its end. */
+  changed(): Promise<void>;
+}
+
 /** Who is calling a tool: always an agent inside a run. */
 export interface ToolContext {
   db: Database;
@@ -65,6 +73,8 @@ export interface ToolContext {
   toolUseId?: string;
   /** Aborted when a person cancels the run: long tools (running code) stop early. */
   signal?: AbortSignal;
+  /** Set by whoever makes a call whose input is still being written, never from the input. A tool gets it only when it says it can start early (`ToolDefinition.live`). */
+  live?: LiveInput;
   /**
    * The call came through the runner's `agentes` MCP bridge (ADR 0032): a
    * computer brain (Claude Code, Codex) on this machine. `taskId`: a mission
@@ -252,6 +262,11 @@ export interface ToolDefinition {
    * A call with this input only looks (a search before the change): an agent that always asks doesn't ask for it.
    */
   looksOnly?(input: Record<string, unknown>): boolean;
+  /**
+   * The text field of its input this tool can start on line by line, while the agent still writes it: `execute` then
+   * gets `ctx.live`. Such a call that would ask a person first, or of a confidential thread, waits for its whole input.
+   */
+  live?: string;
   /**
    * A `sensitive` tool's call with this input asks nobody, and needs no `why`: it runs nothing a person guards
    * (`keep_running` listing the agent's holds or ending one).
