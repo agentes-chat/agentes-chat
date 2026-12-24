@@ -84,6 +84,16 @@ export function rendered(el: HTMLElement) {
   }
   return el.getClientRects().length > 0;
 }
+/** What can be done to a thing of a list is often drawn only while the pointer is over it. A press there finds it. */
+function underPointer(el: HTMLElement) {
+  const one = el.closest<HTMLElement>("button,[role=button],a[href]");
+  if (!one?.checkVisibility?.({ checkVisibilityCSS: true })) return false;
+  const { left, top, width, height } = one.getBoundingClientRect();
+  const root = one.getRootNode() as Document | ShadowRoot;
+  return !!width && one.contains(root.elementFromPoint(left + width / 2, top + height / 2));
+}
+/** There for a person to use: seen, or seen by going there with the pointer. */
+export const present = (el: HTMLElement) => rendered(el) || underPointer(el);
 
 export const formFor = (el: HTMLElement) =>
   "form" in el && el.form instanceof HTMLFormElement ? el.form : el.closest("form");
@@ -133,7 +143,7 @@ export function look(closed = false, under: Element[] = []) {
     const known = seen.get(el);
     if (known !== undefined) return known;
     const hidden = el.closest(HIDES);
-    const is = el.isConnected && (closed || ((!hidden || under.includes(hidden)) && rendered(el)));
+    const is = el.isConnected && (closed || ((!hidden || under.includes(hidden)) && present(el)));
     seen.set(el, is);
     return is;
   }
@@ -311,7 +321,8 @@ export function look(closed = false, under: Element[] = []) {
   /** What a button shows that its name doesn't say, as one called “Edit caption 3” with the words of that caption on it. */
   function shows(el: HTMLElement): string {
     if (!el.matches(NAMES) || el.isContentEditable || !given(el)) return "";
-    const words = (text: string | null): string[] => plain(text).match(/[\p{L}\p{N}]+/gu) ?? [];
+    // One letter alone, as the M on “Mute Bass”, says nothing.
+    const words = (text: string | null): string[] => plain(text).match(/[\p{L}\p{N}]{2,}|\p{N}/gu) ?? [];
     const own = words(label(el));
     return words(el.textContent).every((word) => own.includes(word)) ? "" : clean(plainText(el, 90)).slice(0, 80);
   }

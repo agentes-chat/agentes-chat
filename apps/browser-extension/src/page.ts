@@ -27,6 +27,7 @@ import {
   loose,
   named,
   type Place,
+  present,
   rendered,
   roots,
   SECRET,
@@ -407,7 +408,7 @@ function sharedPage(takeOver: string): PageState {
     leaves: 0,
     stage: new Stage<HTMLElement>({
       isOn,
-      shows: (el) => el.isConnected && rendered(el),
+      shows: (el) => el.isConnected && present(el),
       contains: (outer, inner) => outer.contains(inner),
       parent: (el) => el.parentElement,
       now: (el) => {
