@@ -1081,7 +1081,7 @@ async function strangerContext(
       if (m.id === trigger.id) return true;
       if (m.meta.bodyCode) return false;
       const made = await messageRoot(db, run.orgId, m.id);
-      return thread !== null && made.kind === "app" && !made.memberId && made.conversation === thread;
+      return thread !== null && made.kind === "app" && made.conversation === thread;
     }),
   );
   const history = rows

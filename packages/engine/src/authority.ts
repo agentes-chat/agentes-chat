@@ -1,4 +1,4 @@
-import { and, type Executor, eq, gte, inArray, schema, sql } from "@agenteschat/db";
+import { and, type Executor, eq, gte, inArray, isNull, schema, sql } from "@agenteschat/db";
 import { caches, cachesEnabled } from "./cache";
 import { threadIsConfidential } from "./confidential";
 import { ownTyped } from "./message-origin";
@@ -6,8 +6,20 @@ import { OPEN_MISSION_STATUSES } from "./mission-limits";
 import { getMembership } from "./organizations";
 import { type RoutineBrief, routineBriefOf } from "./routine-brief";
 import { RUN_STATE_KEYS, runState } from "./run-state";
+import { accountInUse } from "./standing";
 
-const { agentRuns, agentWorks, messages, missionParticipants, missions, routineRuns } = schema;
+const {
+  agentMailItems,
+  agentMailThreads,
+  agentRuns,
+  agentWorks,
+  messages,
+  missionParticipants,
+  missions,
+  organizationMembers,
+  routineRuns,
+  users,
+} = schema;
 
 /**
  * Who is behind a run (ADR 0053, addendum of 2026-10-31): the one gate every "who asked?" check goes
@@ -65,7 +77,7 @@ export type RunAuthority =
  * the work, so a follow-up still knows whom it may answer; `messageId`: its message in the room; `conversation`: its room
  * (which is flat) and whether a member wrote: a stranger's email never joins a run that reads the workspace, nor does its
  * run read a member's. `memberId`: the member it was proven to come from, absent for anyone else and from a run's
- * authority once they are no member. `limitedMemberId`: in its place, in the root alone, for a member writing where
+ * authority once they are no member or someone outside is in the conversation. `limitedMemberId`: in its place, in the root alone, for a member writing where
  * someone outside takes part. An email is not a session: it never puts that member behind the run.
  */
 export interface MailRoot {
@@ -74,10 +86,38 @@ export interface MailRoot {
   limitedMemberId?: string;
 }
 
-/** Whether the member who wrote the email a chain roots in (`MailRoot`) has left the workspace since. */
-export async function mailWriterLeft(db: Executor, orgId: string, root: MailRoot): Promise<boolean> {
+/** Whether the member who wrote an email (`MailRoot`) has left since; back as an outside collaborator, they have too. */
+export async function mailWriterLeft(
+  db: Executor,
+  orgId: string,
+  root: Pick<MailRoot, "memberId" | "limitedMemberId">,
+): Promise<boolean> {
   const writer = root.memberId ?? root.limitedMemberId;
-  return !!writer && !(await getMembership(db, writer, orgId));
+  if (!writer) return false;
+  const [member] = await db
+    .select({ id: users.id })
+    .from(organizationMembers)
+    .innerJoin(users, eq(users.id, organizationMembers.userId))
+    .where(
+      and(
+        eq(organizationMembers.orgId, orgId),
+        eq(users.id, writer),
+        isNull(organizationMembers.outsideOf),
+        accountInUse,
+      ),
+    );
+  return !member;
+}
+
+/** Whether someone outside takes part by now in the conversation of the email a member's run works on. */
+async function outsiderCameIn(db: Executor, orgId: string, { mail, memberId }: MailRoot): Promise<boolean> {
+  if (!mail || !memberId || !UUID.test(mail.itemId)) return false;
+  const [thread] = await db
+    .select({ outsider: agentMailThreads.outsider })
+    .from(agentMailItems)
+    .innerJoin(agentMailThreads, eq(agentMailThreads.id, agentMailItems.threadId))
+    .where(and(eq(agentMailItems.orgId, orgId), eq(agentMailItems.id, mail.itemId)));
+  return thread?.outsider === true;
 }
 
 /**
@@ -576,13 +616,15 @@ export async function runAuthority(db: Executor, run: AuthorityRun, trigger?: Me
     const { appId, mail } = root;
     // Read now: someone who left the workspace since they wrote is a stranger to a follow-up, or to a run still going.
     const senderLeft = await mailWriterLeft(db, run.orgId, root);
+    // And with someone outside in the conversation since, the run may read their words: it gets a stranger's limits.
+    const member = root.memberId && !senderLeft && !(await outsiderCameIn(db, run.orgId, root));
     return {
       kind: "unattended",
       personId: null,
       reason: "app",
       appId,
       ...(mail && { mail }),
-      ...(root.memberId && !senderLeft && { memberId: root.memberId }),
+      ...(member && { memberId: root.memberId }),
       ...(senderLeft && { senderLeft: true as const }),
     };
   }

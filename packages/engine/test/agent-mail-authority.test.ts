@@ -208,10 +208,11 @@ async function mailRoom(threadId = crypto.randomUUID(), agentId = f.agent.id) {
 /** An email that reached the agent, and the run it started or joined. */
 async function email(
   room: { id: string },
-  from: { memberId?: string; fromMember?: string; sender?: string } = {},
+  from: { memberId?: string; fromMember?: string; fromAgent?: boolean; fromAccount?: string; sender?: string } = {},
   body = "Can you tell me your opening hours?",
 ) {
   const appId = "00000000-0000-4000-8000-0000000000aa";
+  const { sender, ...mark } = from;
   return f.db.transaction(async (tx) => {
     const { message } = await insertMessageWithRuns(
       tx,
@@ -222,14 +223,13 @@ async function email(
         author: { type: "app", appId },
         body,
         meta: {
-          app: { id: appId, name: "Email", sender: from.sender ?? STRANGER },
+          app: { id: appId, name: "Email", sender: sender ?? STRANGER },
           readOutside: true,
           mail: {
             threadId: room.id,
             itemId: crypto.randomUUID(),
             subject: "Opening hours",
-            ...(from.memberId ? { memberId: from.memberId } : {}),
-            ...(from.fromMember ? { fromMember: from.fromMember } : {}),
+            ...mark,
           },
         },
       },
@@ -249,9 +249,9 @@ async function contextOf(runId: string): Promise<ToolContext> {
 }
 
 /** A new email thread's run, by a stranger or (`memberId`) a member. */
-async function mailRun(memberId?: string) {
+async function mailRun(memberId?: string, mark: Parameters<typeof email>[1] = {}) {
   const room = await mailRoom();
-  const { runId, message } = await email(room, memberId ? { memberId, sender: "Ana <ana@example.com>" } : {});
+  const { runId, message } = await email(room, memberId ? { memberId, sender: "Ana <ana@example.com>" } : mark);
   return { ctx: await contextOf(runId), room, message, runId };
 }
 
@@ -656,6 +656,28 @@ describe("a member's email", () => {
       expect(await outcomes(ctx, NOBODY_HERE)).toEqual(all(NOBODY_HERE, REFUSALS.mailHere));
       expect(await outcomes(ctx, REFUSED)).toEqual(all(REFUSED, REFUSALS.mailElsewhere));
     }
+  });
+
+  test("a web page asks wherever the run holds what someone here wrote: beside an outsider, an agent's, a collaborator's", async () => {
+    await world();
+    for (const mark of [{ fromMember: f.owner.id }, { fromAgent: true }, { fromAccount: f.owner.id }]) {
+      const { ctx } = await mailRun(undefined, mark);
+      expect(strangerMail(await runAuthorityById(f.db, f.org.id, ctx.runId))).toBe(true);
+      expect(await outcome(ctx, tool("web_fetch"))).toBe("asked");
+      expect(await outcome(ctx, tool("web_search"))).toBe("ran");
+    }
+  });
+
+  test("somebody back as an outside collaborator has left: their run goes no further", async () => {
+    await world("never");
+    const bia = await addMember(f.db, f.org.id, "member", "Bia");
+    const { ctx } = await mailRun(bia.id);
+    await f.db
+      .update(schema.organizationMembers)
+      .set({ outsideOf: "Prado Studio" })
+      .where(eq(schema.organizationMembers.userId, bia.id));
+    expect(await runAuthorityById(f.db, f.org.id, ctx.runId)).toMatchObject({ senderLeft: true });
+    expect(await outcome(ctx, ANSWER)).toBe(REFUSALS.mailSenderLeft);
   });
 
   test("a connected app's read that is given an address asks as a web page does", async () => {

@@ -1,7 +1,14 @@
 import { AgentMailError, FileTooLargeError, MailAuthError, MailError } from "@agenteschat/adapters";
 import { and, desc, type Executor, eq, gte, ne, or, type SQL, schema, sql } from "@agenteschat/db";
 import type { ArtifactDeps } from "../artifacts";
-import { mailFed, type RunAuthority, runAuthorityById, strangerMail, UUID } from "../authority";
+import {
+  mailFed,
+  mailWriterLeft,
+  type RunAuthority,
+  runAuthorityById,
+  strangerMail,
+  UUID,
+} from "../authority";
 import { sha256 } from "../crypto";
 import { saveMailAttachment } from "../mail/attachment";
 import { mailDetail, withoutReplyPrefix } from "../mail/preview";
@@ -47,6 +54,7 @@ const BODY = {
   description: "Plain text. Your name and the workspace's are added at the end.",
 };
 const NO_EMAIL = "There is no such email here.";
+const WRITER_LEFT = "Whoever wrote this email is no longer in the workspace: don't answer it.";
 const TOO_FAST =
   "Too many answers in this conversation in a short time. End your turn: the next email may be answered later.";
 
@@ -333,11 +341,15 @@ function ownMailTools(o: {
       const invalid = recipients.find((a) => !isEmailAddress(a));
       if (invalid) return refuse(`"${oneLine(invalid, 80)}" is not an email address.`);
       if (recipients.length > RECIPIENTS_MAX) return refuse(`An email goes to at most ${RECIPIENTS_MAX} people.`);
+      // It may have joined the run of somebody who is still here, which `senderLeft` says nothing of.
+      const { answers } = email;
+      const memberId = mailFed(authority) && !ctx.approved && answers?.internal ? answers.memberId : null;
+      if (memberId && (await mailWriterLeft(ctx.db, ctx.orgId, { memberId }))) return refuse(WRITER_LEFT);
       const stopped = await sendStopped(ctx.db, email.addressId, now);
       if (stopped) return refuse(stopped.message);
       const limit = await sendLimitReached(ctx.db, ctx, recipients, now);
       if (limit) return refuse(limit);
-      const threadId = email.answers?.threadId;
+      const threadId = answers?.threadId;
       if (threadId) {
         if (await saysTheSame(ctx.db, threadId, email.text))
           return refuse("You just sent these same words in this conversation. Don't repeat them.");

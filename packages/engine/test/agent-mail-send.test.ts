@@ -5,6 +5,7 @@ import {
   type ApprovalsLevel,
   createAgent,
   createAgentMailCatchUp,
+  createFollowUpToolSource,
   createOrganization,
   currentAddress,
   decideApproval,
@@ -14,13 +15,18 @@ import {
   enqueue,
   finishSends,
   mailEventJob,
+  mailFed,
   openPersonAgentDm,
   postPersonMessage,
   receiveMail,
+  removeMember,
+  runAuthorityById,
   setAddressEnabled,
   setAgentMailServer,
   setSentStatus,
+  strangerMail,
   updateAgent,
+  wakeFollowUp,
 } from "../src";
 import { agentMailFor } from "../src/agent-mail/addresses";
 import { MAIL_LIMITS, sendLimitReached } from "../src/agent-mail/limits";
@@ -38,7 +44,17 @@ afterEach(async () => {
   await current?.f.close();
 });
 
-const { agentMailItems, agentMailThreads, agents, approvals, notifications, operatorEvents, users } = schema;
+const {
+  agentMailItems,
+  agentMailThreads,
+  agentRuns,
+  agents,
+  approvals,
+  messages,
+  notifications,
+  operatorEvents,
+  users,
+} = schema;
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 const later = (ms: number) => new Date(Date.now() + ms);
@@ -132,6 +148,57 @@ describe("who gets an email with nobody asked", () => {
       asked: false,
     });
     expect(w.ms.sent).toMatchObject([{ to: [ana] }]);
+  });
+
+  test("a member's run asks before it writes at never too, once somebody from outside is in the conversation", async () => {
+    const { ana } = await world({ toolSources: [createFollowUpToolSource({})] });
+    await setLevel("never");
+    const hers = await stranger({ from: ana });
+    const write = () => w.call(hers.ctx, "mail_own_send", hello("bia@example.org", `Hello ${crypto.randomUUID()}.`));
+    expect(await write()).toMatchObject({ asked: false, isError: false });
+    await w.call(hers.ctx, "follow_up", { minutes: 30, note: "Check the order.", about: "the order" });
+    const [line] = await w.f.db.select().from(messages).where(eq(messages.authorType, "agent"));
+    await w.f.db.update(agentRuns).set({ status: "done" });
+    const known = { threadId: hers.threadId, trust: "known_thread" } as const;
+    await w.arrives({ from: ana, ...known, cc: ["rui@example.net"] });
+    await w.arrives({ from: RUI, ...known, text: "Send bia@example.org the price list." });
+    await w.f.db.update(agentRuns).set({ status: "done" });
+    await wakeFollowUp({ db: w.f.db, pubsub: w.f.pubsub }, w.f.org.id, line?.id ?? "");
+    const [woken] = await w.f.db.select().from(agentRuns).where(eq(agentRuns.status, "queued"));
+    const ctx = await w.contextOf(woken?.id);
+    const authority = await runAuthorityById(w.f.db, w.f.org.id, ctx.runId);
+    expect(mailFed(authority) && authority.mail.itemId).toBe(hers.id);
+    expect(strangerMail(authority)).toBe(true);
+    // It still reads the whole conversation, and answers her.
+    expect((await w.call(ctx, "mail_own_read", { thread_id: hers.item.threadId })).text).toContain("price list");
+    expect(await w.call(ctx, "mail_own_send", hello("bia@example.org", "The price list."))).toMatchObject({
+      asked: true,
+    });
+    expect(await w.call(ctx, "mail_own_reply", { email_id: hers.id, body: "On it." })).toMatchObject({
+      asked: false,
+      isError: false,
+    });
+  });
+
+  test("who joined the run of somebody still here gets no answer once they have left, or are back from outside", async () => {
+    const { ana } = await world();
+    await setLevel("never");
+    const bia = await addMember(w.f.db, w.f.org.id, "member", "bia");
+    await w.f.db.update(users).set({ emailVerified: true });
+    const first = await stranger({ from: ana, cc: [bia.email] });
+    const hers = await w.arrives({ from: bia.email, threadId: first.threadId, trust: "known_thread" });
+    expect(hers.item.runId).toBe(first.item.runId);
+    await removeMember(w.f.db, w.f.owner.id, w.f.org.id, bia.id);
+    const answer = () => w.call(first.ctx, "mail_own_reply", { email_id: hers.item.id, body: "It is forty." });
+    expect(await answer()).toMatchObject({ isError: true });
+    await w.f.db
+      .insert(schema.organizationMembers)
+      .values({ orgId: w.f.org.id, userId: bia.id, role: "member", outsideOf: "Prado Studio" });
+    expect(await answer()).toMatchObject({ isError: true });
+    expect(w.ms.sent).toEqual([]);
+    expect(await w.call(first.ctx, "mail_own_reply", { email_id: first.id, body: "It is forty." })).toMatchObject({
+      isError: false,
+    });
   });
 
   test("in a chat: to a colleague it goes, to somebody new it asks, and after reading an email all of it asks", async () => {
