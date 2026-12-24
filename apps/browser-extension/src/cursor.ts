@@ -27,7 +27,9 @@ const WORKS_MS = 8_000;
 const REST_MS = 14_000;
 /** On its way to act: a hand's pace for one step alone, quicker with more waiting behind it, as down a row of buttons. */
 const pace = (distance: number, behind: number) =>
-  Math.max(24, Math.min(210, 70 + distance * 420) * (behind > 12 ? 0.35 : behind > 3 ? 0.6 : 1));
+  Math.max(24, Math.min(210, 70 + distance * 420) * (behind > 6 ? 0.35 : behind ? 0.6 : 1));
+/** What its way is drawn with: straight lines between this many points of the curve. */
+const POINTS = 10;
 const SKIM = { most: 5, move: 620, stop: 380 };
 const SAID = { ms: 5_000, most: 64 };
 /** One line beside a cursor. */
@@ -49,7 +51,7 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
   layer.style.cssText = `position:fixed;inset:0;pointer-events:none;--cursor:${actionTone(color)};--site-paper:white;--text-xs:12px;--space-1:4px;font-family:system-ui,sans-serif;direction:ltr`;
   const pointer = document.createElement("span");
   pointer.className = "brw-cur";
-  pointer.style.left = pointer.style.top = "0";
+  pointer.style.cssText = "left:0;top:0;will-change:transform";
   const who = document.createElement("span");
   who.className = "brw-cur__who";
   const portrait = document.createElement("span");
@@ -91,7 +93,6 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const home = { x: 0.86 - (place % 3) * 0.09, y: 0.3 + (place % 5) * 0.12 };
   let previous: CursorSpot | null = null;
-  let frame = 0;
   let timer = 0;
   let words = 0;
   /** How much room its words take beside it: more than its name, for which the web app's rule is. */
@@ -103,7 +104,6 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
   const stop = () => {
     turn++;
     arrive?.(false);
-    cancelAnimationFrame(frame);
     clearTimeout(timer);
   };
   const clear = () => {
@@ -123,15 +123,23 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
       y: Math.min(innerHeight - 18, Math.max(2, y)) / Math.max(1, innerHeight),
     };
   }
+  const pixel = (spot: CursorSpot) => [Math.round(spot.x * innerWidth), Math.round(spot.y * innerHeight)] as const;
+  const shift = (spot: CursorSpot) => {
+    const [x, y] = pixel(spot);
+    return `translate(${x}px,${y}px)`;
+  };
   function put(spot: CursorSpot) {
     previous = spot;
-    const [x, y] = [Math.round(spot.x * innerWidth), Math.round(spot.y * innerHeight)];
-    pointer.style.transform = `translate(${x}px,${y}px)`;
+    const [x, y] = pixel(spot);
+    pointer.style.transform = shift(spot);
     pointer.classList.toggle("is-flip", cursorTagFlips(x, innerWidth) || (x > wide && x + wide > innerWidth));
     pointer.classList.toggle("is-lift", cursorTagLifts(y, innerHeight));
     return [x, y] as const;
   }
-  /** Resolves once it is there: true when it took time, in which the page may have moved on. */
+  /**
+   * Resolves once it is there: true when it took time, in which the page may have moved on. The browser draws the way by
+   * itself and whoever acts there waits for no frame: a page at work draws few, and a window behind others none.
+   */
   function go(target: HTMLElement | null, end: CursorSpot, ms: number): Promise<boolean> {
     const from = glideStart(previous, end);
     if (ms <= 0) {
@@ -140,24 +148,17 @@ export function pageCursor(root: ShadowRoot, name: string, face: HTMLCanvasEleme
     }
     return new Promise((resolve) => {
       const start = performance.now();
-      const goal = () => (target && spotOf(target)) ?? end;
-      const done = (there: boolean) => {
+      const at = (progress: number) => glidePoint(from, end, progress, innerHeight / Math.max(1, innerWidth));
+      const points = Array.from({ length: POINTS + 1 }, (_, i) => ({ transform: shift(at(i / POINTS)) }));
+      const way = pointer.animate(points, { duration: ms, fill: "forwards" });
+      arrive = (there) => {
         arrive = undefined;
-        cancelAnimationFrame(frame);
         clearTimeout(timer);
-        if (there) put(goal());
+        put(there ? ((target && spotOf(target)) ?? end) : at(Math.min(1, (performance.now() - start) / ms)));
+        way.cancel();
         resolve(true);
       };
-      arrive = done;
-      const draw = () => {
-        const progress = (performance.now() - start) / ms;
-        if (progress >= 1) return done(true);
-        put(glidePoint(from, goal(), progress, innerHeight / Math.max(1, innerWidth)));
-        frame = requestAnimationFrame(draw);
-      };
-      draw();
-      // A window behind others draws no frames, and the work goes on.
-      timer = window.setTimeout(() => done(true), ms + 80);
+      timer = window.setTimeout(() => arrive?.(true), ms);
     });
   }
   const far = (end: CursorSpot) => {
