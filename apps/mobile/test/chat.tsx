@@ -6,7 +6,7 @@ import type { ActiveRun, ApiClient, ChannelEvent, Message, UserEvent } from "@ag
 import { type ReactNode, useState } from "react";
 import { act } from "../../../packages/ui/node_modules/@testing-library/react";
 import { FakeSocket } from "../../web/test/fake-socket";
-import { audio, flickDown as flick, given, goTo, longPresses, now, pans, styleOf } from "./native";
+import { audio, flickDown as flick, gesturesOf, given, goTo, isOn, longPresses, now, pans, styleOf } from "./native";
 import { ADA_ID, ENG_ID, ORG_ID, on, phone, press, pressable, seedState, settle, show, type } from "./render";
 
 const { ChatScreen } = await import("../src/features/chat/ChatScreen");
@@ -170,14 +170,7 @@ export function roomOf(el: Element) {
 }
 
 /** The pans on this part and on what holds it, the innermost first. */
-export function pansOf(el: Element) {
-  const found = [];
-  for (let at = el.closest("[data-gesture]"); at; at = at.parentElement?.closest("[data-gesture]") ?? null)
-    found.push(...(pans.get(at) ?? []));
-  return found;
-}
-/** The app has the gesture on (`enabled`, a value or one of the UI thread's). */
-const isOn = ({ enabled }: ReturnType<typeof pansOf>[number]) => (enabled?.get ? enabled.get() : enabled) !== false;
+export const pansOf = (el: Element) => gesturesOf(pans, el);
 
 type Range = number | [number, number] | undefined;
 /** How far along a drag of `by` points its range is left: 0 at the start, never past 1. */

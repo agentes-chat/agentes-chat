@@ -18,7 +18,18 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 import { type ReactNode, useEffect, useState } from "react";
 import * as testing from "../../../packages/ui/node_modules/@testing-library/react";
 import { createFakeApi, createFakeHttpApi, type FakeState, ORG_ID, seedState } from "../../web/test/fake-api";
-import { back, phone, pullDown, resetPhone, ScreenBar, Stacked, SystemAlerts, session, spokenActions } from "./native";
+import {
+  back,
+  holdsUnder,
+  phone,
+  pullDown,
+  resetPhone,
+  ScreenBar,
+  Stacked,
+  SystemAlerts,
+  session,
+  spokenActions,
+} from "./native";
 
 export {
   ADA_ID,
@@ -208,13 +219,16 @@ const isOff = (el: HTMLElement) =>
 /**
  * Presses what has this name (or this element), as a finger does; one that is missing or off fails. `hold`: the finger
  * stays down for this long (ms), a long press. `slides`, `across`: it lifts this far down, or aside, from where it
- * landed (points).
+ * landed (points). The part's own long presses hear it land and leave; one that takes the finger is `rest`'s.
  */
 export async function press(target: string | RegExp | HTMLElement, { hold = 0, slides = 0, across = 0 } = {}) {
   const lift = { clientX: across, clientY: slides };
   const el = typeof target === "string" || target instanceof RegExp ? toPress(target) : target;
   if (isOff(el)) throw new Error(`${target} is off. On screen: ${controls().join(" | ")}`);
+  const heard = holdsUnder(el);
+  const at = { x: 0, y: 0, absoluteX: 0, absoluteY: 0 };
   await act(async () => {
+    for (const one of heard) one.onBegin?.(at);
     fireEvent.touchStart(el);
     fireEvent.mouseDown(el);
   });
@@ -223,6 +237,7 @@ export async function press(target: string | RegExp | HTMLElement, { hold = 0, s
     if (hold) fireEvent.contextMenu(el);
     fireEvent.mouseUp(el, lift);
     if (!hold) fireEvent.click(el, lift);
+    for (const one of heard) one.onFinalize?.({ ...at, canceled: true });
   });
   await settle();
 }

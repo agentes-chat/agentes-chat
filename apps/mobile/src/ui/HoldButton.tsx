@@ -1,11 +1,10 @@
 import { mixHex } from "@agenteschat/ui/agent/engine";
 import { LinearGradient } from "expo-linear-gradient";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, Text as RNText, StyleSheet, View } from "react-native";
 import { GestureDetector, type LongPressGestureConfig, useLongPressGesture } from "react-native-gesture-handler";
 import Animated, {
-  cancelAnimation,
   Easing,
   makeMutable,
   type SharedValue,
@@ -14,9 +13,10 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
-import { scheduleOnUI } from "react-native-worklets";
+import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { BUTTON_SIZES, type ButtonSize, buttonLabel, primaryLook, slopOf } from "./Button";
 import { haptics } from "./haptics";
+import { holdTaps, holdTick } from "./hold-clock";
 import { PRESS_IN, PRESS_OUT } from "./PressScale";
 import { disabledButton } from "./palette";
 import { motion, useTheme } from "./theme";
@@ -42,11 +42,9 @@ export interface HoldButtonProps {
 }
 
 /** The hold's own curve: the fill starts slow and speeds up, so the end of the hold is felt coming. */
-const HOLD_EASE = Easing.bezier(0.4, 0, 1, 1);
+const HOLD_EASE = Easing.bezierFn(0.4, 0, 1, 1);
 /** Let go too soon it shakes its head once, so a tap reads as "hold": 3 points to each side, dying out (220 ms). */
 const NUDGE = [-3, 3, -2, 0].map((x, i) => ({ x, duration: i === 0 ? 40 : 60 }));
-/** Light taps while held, closer together as the fill speeds up (shares of the hold: 190 to 620 of its 700 ms). */
-const TICKS = [190, 340, 460, 550, 620].map((ms) => ms / 700);
 /**
  * The press's mark for iOS: a message's system menu (`SystemMenu`) starts before a hold fills, so a hold inside the
  * message (an approval's) was cancelled and the menu opened instead. A press that starts on a view with this `testID`
@@ -64,42 +62,142 @@ export const holdFree = makeMutable(true);
 
 /** Longer than any finger stays (an hour): the gesture below never takes the touch, it only knows one is there. */
 const NEVER = 3_600_000;
+/** A thumb rolls while it holds: this far from where it landed (points) it still holds. */
+const ROLLS = 24;
 
-/** The finger left this button: the rows have their own hold again. */
-function release(holding: SharedValue<boolean>) {
-  "worklet";
-  if (!holding.value) return;
-  holding.value = false;
-  holdFree.value = true;
+/** Past the drawing of a message that came as a finger left (ms). */
+const TOLD_AGAIN = 450;
+let again: ReturnType<typeof setTimeout> | undefined;
+/**
+ * The rows have their own hold again, told as the finger left (`letGo`). One being drawn right then read the value
+ * before and began to listen after, deaf to its own hold from then on: this it hears.
+ */
+function tellAgain() {
+  clearTimeout(again);
+  again = setTimeout(
+    () =>
+      holdFree.modify((free) => {
+        "worklet";
+        return free;
+      }),
+    TOLD_AGAIN,
+  );
 }
 
 /**
- * Tells the rows (`holdFree`) from where the finger lands, on the UI thread. Told by the press, which the JavaScript
- * hears of when it can, a phone busy drawing the conversation opened the message's menu over the hold all the same.
+ * Where a hold is: none, or let go too soon (`rest`), filling under the finger, `full` with JavaScript still to hear of
+ * it, and `heard`, what it confirms asked.
  */
-function useKeepsTheFinger(height: number, disabled: boolean) {
-  const holding = useSharedValue(false);
-  // Approved, the card can leave with the finger still down, and its gesture with it.
-  useEffect(() => () => scheduleOnUI(release, holding), [holding]);
-  const config = useMemo(
-    (): LongPressGestureConfig => ({
-      enabled: !disabled,
-      minDuration: NEVER,
-      // Where the press itself takes a finger.
-      hitSlop: slopOf(height),
-      onBegin: () => {
-        "worklet";
-        holding.value = true;
-        holdFree.value = false;
-      },
-      onFinalize: () => {
-        "worklet";
-        release(holding);
-      },
-    }),
-    [height, disabled, holding],
-  );
-  return useLongPressGesture(config);
+type Stage = "rest" | "filling" | "full" | "heard";
+
+/** A hold, as the UI thread keeps it. */
+interface Hold {
+  /** A finger is on the button. */
+  down: SharedValue<boolean>;
+  /** Which hold it is: with another begun, or this one let go, its frames stop. */
+  turn: SharedValue<number>;
+  stage: SharedValue<Stage>;
+  /** Which drawing of the button is on the screen (`useAsks`). */
+  drawn: SharedValue<number>;
+  /** How much of it is filled, 0 to 1. */
+  fill: SharedValue<number>;
+  /** 1 pressed in, 0 at rest. */
+  press: SharedValue<number>;
+}
+
+/**
+ * The finger is on the button: the fill goes by it from this very frame, whatever JavaScript is busy with, and the rows
+ * leave the finger alone (`holdFree`). Run from the press, which JavaScript hears of when it can, a phone busy drawing
+ * the conversation filled late or not at all, and opened the message's menu over the hold.
+ */
+function begin(h: Hold, long: number, reduced: boolean, filled: (drawn: number) => void) {
+  "worklet";
+  h.down.value = true;
+  holdFree.value = false;
+  // The last one is still to be heard: asked twice, it would be done twice.
+  if (h.stage.value === "full") return;
+  const turn = h.turn.value + 1;
+  const drawn = h.drawn.value;
+  h.turn.value = turn;
+  h.stage.value = "filling";
+  if (!ANDROID) h.press.value = reduced ? 1 : withTiming(1, PRESS_IN);
+  scheduleOnRN(haptics.light);
+  let at = 0;
+  let taps = 0;
+  let last = 0;
+  const frame = (now: number) => {
+    if (h.turn.value !== turn) return;
+    const next = holdTick(at, last > 0 ? now - last : 0, long);
+    last = now;
+    at = next.at;
+    if (next.done) {
+      h.stage.value = "full";
+      filled(drawn);
+      return;
+    }
+    h.fill.value = reduced ? at / long : HOLD_EASE(at / long);
+    const due = reduced ? 0 : holdTaps(at, long);
+    if (due > taps) scheduleOnRN(haptics.light);
+    taps = due;
+    globalThis.requestAnimationFrame(frame);
+  };
+  globalThis.requestAnimationFrame(frame);
+}
+
+/** JavaScript heard of a hold that filled: until then it stays full, the sign that the finger was enough. */
+function drain(h: Hold, reduced: boolean) {
+  "worklet";
+  if (h.stage.value !== "full") return;
+  h.stage.value = "heard";
+  h.fill.value = withTiming(0, DRAIN);
+  if (!ANDROID) h.press.value = reduced ? 0 : withTiming(0, PRESS_OUT);
+}
+
+/** The finger left, or something else took it (the list's scroll): a hold still filling asks nothing. */
+function letGo(h: Hold, reduced: boolean) {
+  "worklet";
+  if (!h.down.value) return;
+  h.down.value = false;
+  holdFree.value = true;
+  scheduleOnRN(tellAgain);
+  if (h.stage.value !== "filling") return;
+  h.turn.value += 1;
+  h.stage.value = "rest";
+  h.fill.value = withTiming(0, LET_GO);
+  if (!ANDROID) h.press.value = reduced ? 0 : withTiming(0, PRESS_OUT);
+}
+
+/** A press that ended on the button and wasn't a hold. */
+function shake(h: Hold, nudge: SharedValue<number>) {
+  "worklet";
+  if (h.stage.value !== "rest") return;
+  const [first, ...rest] = NUDGE.map(({ x, duration }) => withTiming(x, { duration }));
+  if (first !== undefined) nudge.value = withSequence(first, ...rest);
+}
+
+/** Drawings kept, for a finger that landed on one of them: far more than are made while it holds. */
+const KEPT = 100;
+
+/**
+ * What is confirmed is what the button said as the finger landed: a card of several can take one more request while it
+ * is held, and JavaScript hears of the finger later than that. So each drawing has a number, the UI thread knows which
+ * one is on the screen (`drawn`), and a hold says which it began on. Disabled or gone since, it asks nothing.
+ */
+function useAsks(onConfirm: () => void, disabled: boolean) {
+  const [asks] = useState(() => ({ last: 0, by: new Map<number, () => void>() }));
+  const drawn = useSharedValue(0);
+  useLayoutEffect(() => {
+    if (disabled) {
+      asks.by.clear();
+      return;
+    }
+    asks.last++;
+    asks.by.set(asks.last, onConfirm);
+    asks.by.delete(asks.last - KEPT);
+    drawn.value = asks.last;
+  }, [asks, onConfirm, disabled, drawn]);
+  useLayoutEffect(() => () => asks.by.clear(), [asks]);
+  return { drawn, asks: asks.by };
 }
 
 /**
@@ -117,63 +215,56 @@ export function HoldButton({ label, onConfirm, durationMs = 700, disabled = fals
   const look = primaryLook(theme);
   const off = disabledButton(theme.colors, disabled);
   const s = BUTTON_SIZES[size];
+  const reduced = theme.reducedMotion;
+  const { drawn, asks } = useAsks(onConfirm, disabled);
+  const down = useSharedValue(false);
+  const turn = useSharedValue(0);
+  const stage = useSharedValue<Stage>("rest");
   const fill = useSharedValue(0);
   const press = useSharedValue(0);
   const nudge = useSharedValue(0);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const ticks = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const full = useRef(false);
-  const finger = useKeepsTheFinger(s.height, disabled);
-
-  const stopTicks = useCallback(() => {
-    for (const tick of ticks.current) clearTimeout(tick);
-    ticks.current = [];
-  }, []);
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-      for (const tick of ticks.current) clearTimeout(tick);
-    },
-    [],
+  const hold = useMemo<Hold>(
+    () => ({ down, turn, stage, drawn, fill, press }),
+    [down, turn, stage, drawn, fill, press],
   );
-
-  // Confirmed is what the finger went down on (this drawing's `onConfirm`): a card of several can take one more request
-  // while it is held.
-  const start = () => {
-    full.current = false;
-    haptics.light();
-    stopTicks();
-    if (!theme.reducedMotion) ticks.current = TICKS.map((share) => setTimeout(haptics.light, share * durationMs));
-    fill.value = withTiming(1, { duration: durationMs, easing: theme.reducedMotion ? Easing.linear : HOLD_EASE });
-    if (!ANDROID) press.value = theme.reducedMotion ? 1 : withTiming(1, PRESS_IN);
-    timer.current = setTimeout(() => {
-      timer.current = null;
-      ticks.current = [];
-      full.current = true;
-      if (!ANDROID) press.value = theme.reducedMotion ? 0 : withTiming(0, PRESS_OUT);
-      fill.value = withTiming(0, DRAIN);
+  const confirm = useCallback(
+    (at: number) => {
+      scheduleOnUI(drain, hold, reduced);
+      const ask = asks.get(at);
+      if (!ask) return;
       haptics.success();
-      onConfirm();
-    }, durationMs);
-  };
-  const stop = useCallback(() => {
-    if (!timer.current) return;
-    clearTimeout(timer.current);
-    timer.current = null;
-    stopTicks();
-    cancelAnimation(fill);
-    fill.value = withTiming(0, LET_GO);
-    if (!ANDROID) press.value = theme.reducedMotion ? 0 : withTiming(0, PRESS_OUT);
-  }, [fill, press, stopTicks, theme.reducedMotion]);
-  const tooSoon = () => {
-    if (full.current || theme.reducedMotion) return;
-    const [first, ...rest] = NUDGE.map(({ x, duration }) => withTiming(x, { duration }));
-    if (first !== undefined) nudge.value = withSequence(first, ...rest);
-  };
-  // A pending approval may become unavailable while the finger is still down.
+      ask();
+    },
+    [asks, hold, reduced],
+  );
+  const config = useMemo(
+    (): LongPressGestureConfig => ({
+      enabled: !disabled,
+      minDuration: NEVER,
+      maxDistance: ROLLS,
+      shouldCancelWhenOutside: false,
+      // Where the press itself takes a finger.
+      hitSlop: slopOf(s.height),
+      onBegin: () => {
+        "worklet";
+        begin(hold, durationMs, reduced, (at) => scheduleOnRN(confirm, at));
+      },
+      onFinalize: () => {
+        "worklet";
+        letGo(hold, reduced);
+      },
+    }),
+    [disabled, s.height, hold, durationMs, reduced, confirm],
+  );
+  const finger = useLongPressGesture(config);
+  // Off with the finger still down (the request decided elsewhere), or approved and its card gone with it.
   useEffect(() => {
-    if (disabled) stop();
-  }, [disabled, stop]);
+    if (disabled) scheduleOnUI(letGo, hold, reduced);
+  }, [disabled, hold, reduced]);
+  useEffect(() => () => scheduleOnUI(letGo, hold, true), [hold]);
+  const tooSoon = () => {
+    if (!reduced) scheduleOnUI(shake, hold, nudge);
+  };
 
   const fillStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: fill.value }] }));
   const pressStyle = useAnimatedStyle(() => ({
@@ -198,8 +289,6 @@ export function HoldButton({ label, onConfirm, durationMs = 700, disabled = fals
         ]}
       >
         <Pressable
-          onPressIn={start}
-          onPressOut={stop}
           onPress={tooSoon}
           testID={OWN_HOLD}
           disabled={disabled}

@@ -1123,8 +1123,20 @@ standIn("react-native-reanimated", () => ({
   ...inertAll(["Easing", "FadeIn", "FadeOut", "FadeInUp", "FadeInDown", "FadeInRight", "FadeOutRight", "FadeOutUp"]),
   ...inertAll(["LinearTransition", "SlideInDown", "SlideOutDown", "Keyframe"]),
 }));
+/** What the UI thread tells the app's own, which hears it at once unless it is `busy`. */
+let waiting: (() => void)[] | null = null;
+/** The app's thread stops hearing the UI's: what it gives back lets it hear all of it, in order. */
+export const busy = () => {
+  const kept: (() => void)[] = [];
+  waiting = kept;
+  return () => {
+    waiting = null;
+    for (const hear of kept) hear();
+  };
+};
 standIn("react-native-worklets", () => ({
-  scheduleOnRN: (f: (...args: unknown[]) => void, ...args: unknown[]) => f(...args),
+  scheduleOnRN: (f: (...args: unknown[]) => void, ...args: unknown[]) =>
+    waiting ? void waiting.push(() => f(...args)) : f(...args),
   scheduleOnUI: (f: (...args: unknown[]) => void, ...args: unknown[]) => f(...args),
 }));
 
@@ -1139,6 +1151,17 @@ const alone = (gesture: Props): Props[] =>
 export const pans = new WeakMap<Element, Props[]>();
 /** The long presses on each part that has its own, by the same element. */
 export const longPresses = new WeakMap<Element, Props[]>();
+/** The app has the gesture on (`enabled`, a value or one of the UI thread's). */
+export const isOn = ({ enabled }: Props) => (enabled?.get ? enabled.get() : enabled) !== false;
+/** What a finger that lands on this part begins of its long presses, the innermost first. */
+export const holdsUnder = (el: Element) => gesturesOf(longPresses, el).filter((one) => one !== unread && isOn(one));
+/** Those of a kind (`pans`, `longPresses`) on this part and on what holds it, the innermost first. */
+export function gesturesOf(kind: WeakMap<Element, Props[]>, el: Element) {
+  const found: Props[] = [];
+  for (let at = el.closest("[data-gesture]"); at; at = at.parentElement?.closest("[data-gesture]") ?? null)
+    found.push(...(kind.get(at) ?? []));
+  return found;
+}
 function GestureDetector({ gesture, children }: Props) {
   const own = useRef<HTMLDivElement>(null);
   useEffect(() => {
