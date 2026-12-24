@@ -4334,6 +4334,7 @@
       "undeliverable": "Antworten an diese Adresse kommen immer zurück",
       "senderLeft": "Der Absender hat {{org}} verlassen",
       "noApproval": "Niemand hat die Antwort rechtzeitig freigegeben",
+      "refused": "Die Antwort wurde abgelehnt",
       "notSent": "Die freigegebene Antwort konnte nicht gesendet werden",
       "notNeeded": "Keine Antwort nötig"
     },
@@ -6214,7 +6215,6 @@
     "asksYou": "<b>{{name}}</b> bittet um deine Freigabe",
     "asksAny": "<b>{{name}}</b> bittet um eine Freigabe",
     "openIn": "In {{service}} öffnen",
-    "answersTo": "Was dabei gefunden wird, kann in die Antwort an {{address}} einfließen, die ohne erneute Nachfrage gesendet wird.",
     "from": "von {{mailbox}}",
     "nextTime": "Nächstes Mal",
     "ahead": {

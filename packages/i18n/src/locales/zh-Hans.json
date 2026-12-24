@@ -4153,6 +4153,7 @@
       "undeliverable": "发往此地址的回复一直被退回",
       "senderLeft": "发件人已离开 {{org}}",
       "noApproval": "没有人及时批准回复",
+      "refused": "回复被拒绝了",
       "notSent": "已批准的回复未能发出",
       "notNeeded": "无需回复"
     },
@@ -5977,7 +5978,6 @@
     "asksYou": "<b>{{name}}</b> 请求你的审批",
     "asksAny": "<b>{{name}}</b> 请求审批",
     "openIn": "在 {{service}} 中打开",
-    "answersTo": "查到的内容可能会写进给 {{address}} 的回复，回复会直接发送，不再询问。",
     "from": "来自 {{mailbox}}",
     "nextTime": "下次",
     "ahead": {

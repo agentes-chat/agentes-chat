@@ -4645,6 +4645,7 @@
       "undeliverable": "Odpowiedzi na ten adres ciągle wracają",
       "senderLeft": "Nadawca nie należy już do {{org}}",
       "noApproval": "Nikt nie zatwierdził odpowiedzi na czas",
+      "refused": "Odpowiedź została odrzucona",
       "notSent": "Zatwierdzonej odpowiedzi nie udało się wysłać",
       "notNeeded": "Odpowiedź nie była potrzebna"
     },
@@ -6626,7 +6627,6 @@
     "asksYou": "<b>{{name}}</b> prosi o twoje zatwierdzenie",
     "asksAny": "<b>{{name}}</b> prosi o zatwierdzenie",
     "openIn": "Otwórz w {{service}}",
-    "answersTo": "To, co zostanie znalezione, może trafić do odpowiedzi dla {{address}}, wysyłanej bez ponownego pytania.",
     "from": "z {{mailbox}}",
     "nextTime": "Następnym razem",
     "ahead": {

@@ -10545,6 +10545,9 @@
   "agentEmail.reason.noApproval": {
     "value": "Nobody approved the answer in time"
   },
+  "agentEmail.reason.refused": {
+    "value": "The answer was refused"
+  },
   "agentEmail.reason.notSent": {
     "value": "The approved answer couldn't be sent"
   },
@@ -15214,9 +15217,6 @@
   },
   "approval.openIn": {
     "value": "Open in {{service}}"
-  },
-  "approval.answersTo": {
-    "value": "What this finds can go into the answer to {{address}}, which is sent without asking again."
   },
   "approval.from": {
     "value": "from {{mailbox}}"

@@ -4483,6 +4483,7 @@
       "undeliverable": "Les réponses à cette adresse reviennent toujours",
       "senderLeft": "L'expéditeur a quitté {{org}}",
       "noApproval": "Personne n'a approuvé la réponse à temps",
+      "refused": "La réponse a été refusée",
       "notSent": "La réponse approuvée n'a pas pu partir",
       "notNeeded": "Aucune réponse nécessaire"
     },
@@ -6394,7 +6395,6 @@
     "asksYou": "<b>{{name}}</b> demande votre approbation",
     "asksAny": "<b>{{name}}</b> demande une approbation",
     "openIn": "Ouvrir dans {{service}}",
-    "answersTo": "Ce qui sera trouvé peut figurer dans la réponse à {{address}}, envoyée sans redemander.",
     "from": "depuis {{mailbox}}",
     "nextTime": "La prochaine fois",
     "ahead": {

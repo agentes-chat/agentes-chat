@@ -4725,6 +4725,7 @@ export const ptBR = {
       undeliverable: "As respostas para este endereço sempre voltam",
       senderLeft: "Quem enviou saiu de {{org}}",
       noApproval: "Ninguém aprovou a resposta a tempo",
+      refused: "A resposta foi recusada",
       notSent: "A resposta aprovada não pôde ser enviada",
       notNeeded: "Não precisava de resposta",
     },
@@ -6764,7 +6765,6 @@ export const ptBR = {
     asksYou: "<b>{{name}}</b> pede sua aprovação",
     asksAny: "<b>{{name}}</b> pede uma aprovação",
     openIn: "Abrir no {{service}}",
-    answersTo: "O que for encontrado pode entrar na resposta para {{address}}, enviada sem perguntar de novo.",
     /** Where an email goes out from, under its title. */
     from: "de {{mailbox}}",
     nextTime: "Da próxima vez",

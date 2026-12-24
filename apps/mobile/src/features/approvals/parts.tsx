@@ -22,7 +22,6 @@ import {
 } from "@agenteschat/client/lib/approval-review";
 import {
   alwaysRoutineName,
-  approvalAnswersTo,
   approvalDoing,
   approvalLetter,
   approvalLetterTo,
@@ -604,24 +603,19 @@ export function ApprovalDetails({
   );
 }
 
-/**
- * What a yes covers besides the action, as on the web: the later run of one prepared ahead, and when, or the answer to
- * someone outside that what it finds can go into.
- */
+/** A request for an action prepared ahead: that approving covers a later run, and when, as on the web. */
 export function ApprovalAheadLine({
   approval: a,
 }: {
-  approval: Pick<Approval, "runAt" | "routineId" | "status" | "executedAt" | "decidedAt" | "origin">;
+  approval: Pick<Approval, "runAt" | "routineId" | "status" | "executedAt" | "decidedAt">;
 }) {
   const { t, i18n } = useTranslation();
   const zone = useRoutineZone(useOrgId(), a.routineId);
-  const answers = approvalAnswersTo(t, a);
-  const ahead = aheadPhase(a) === "asking" && a.runAt;
-  if (!answers && !ahead) return null;
+  if (aheadPhase(a) !== "asking" || !a.runAt) return null;
   // No icon before it: the sentence wraps, and an icon would set it in from the words around it.
   return (
     <Text variant="small" tone="ink" style={styles.medium}>
-      {answers ?? (ahead && t("approval.ahead.line", { when: nextLabel(i18n.language, ahead, zone) }))}
+      {t("approval.ahead.line", { when: nextLabel(i18n.language, a.runAt, zone) })}
     </Text>
   );
 }

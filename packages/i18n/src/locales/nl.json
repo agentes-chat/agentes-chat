@@ -4332,6 +4332,7 @@
       "undeliverable": "Antwoorden aan dit adres komen steeds terug",
       "senderLeft": "De afzender heeft {{org}} verlaten",
       "noApproval": "Niemand keurde het antwoord op tijd goed",
+      "refused": "Het antwoord is geweigerd",
       "notSent": "Het goedgekeurde antwoord kon niet worden verstuurd",
       "notNeeded": "Geen antwoord nodig"
     },
@@ -6210,7 +6211,6 @@
     "asksYou": "<b>{{name}}</b> vraagt om je goedkeuring",
     "asksAny": "<b>{{name}}</b> vraagt om goedkeuring",
     "openIn": "Openen in {{service}}",
-    "answersTo": "Wat dit oplevert, kan in het antwoord aan {{address}} komen, dat zonder opnieuw te vragen wordt verstuurd.",
     "from": "vanaf {{mailbox}}",
     "nextTime": "Volgende keer",
     "ahead": {

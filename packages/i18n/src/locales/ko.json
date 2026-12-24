@@ -4150,6 +4150,7 @@
       "undeliverable": "이 주소로 보낸 답장이 계속 반송돼요",
       "senderLeft": "보낸 사람이 {{org}}을(를) 떠났어요",
       "noApproval": "제때 답장을 승인한 사람이 없어요",
+      "refused": "답장이 거절됐어요",
       "notSent": "승인된 답장을 보낼 수 없었어요",
       "notNeeded": "답장이 필요 없음"
     },
@@ -5976,7 +5977,6 @@
     "asksYou": "<b>{{name}}</b>이(가) 승인을 요청해요",
     "asksAny": "<b>{{name}}</b>이(가) 승인 요청을 보냈어요",
     "openIn": "{{service}}에서 열기",
-    "answersTo": "찾은 내용이 {{address}}에 보내는 답장에 들어갈 수 있어요. 답장은 다시 묻지 않고 전송돼요.",
     "from": "{{mailbox}}에서 보냄",
     "nextTime": "다음부터",
     "ahead": {

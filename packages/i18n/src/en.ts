@@ -4994,6 +4994,8 @@ export const en = {
       undeliverable: "Answers to this address keep coming back",
       senderLeft: "The sender left {{org}}",
       noApproval: "Nobody approved the answer in time",
+      /** A person here said no to the agent's answer. */
+      refused: "The answer was refused",
       notSent: "The approved answer couldn't be sent",
       /** The agent read it and ended its turn with no answer. */
       notNeeded: "No answer needed",
@@ -7106,11 +7108,6 @@ export const en = {
     asksYou: "<b>{{name}}</b> asks for your approval",
     asksAny: "<b>{{name}}</b> asks for an approval",
     openIn: "Open in {{service}}",
-    /**
-     * On a request to look something up that an outsider's email led to, before it is decided. {{address}}: who the
-     * agent's answer goes to.
-     */
-    answersTo: "What this finds can go into the answer to {{address}}, which is sent without asking again.",
     /** Where an email goes out from, under its title. */
     from: "from {{mailbox}}",
     nextTime: "Next time",
