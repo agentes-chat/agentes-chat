@@ -284,7 +284,7 @@ describe("Início", () => {
     await settle(4);
     expect(screen().getByRole("heading", { level: 1 }).textContent).toMatch(/^(Bom dia|Boa tarde|Boa noite), Walter$/);
     expect(document.querySelector(".ac-pagehead__meta")?.textContent).toBe(
-      "4 coisas esperando você · 1 agente trabalhando",
+      "3 coisas esperando você · 1 agente trabalhando",
     );
     expect(
       within(screen().getByRole("navigation", { name: "Navegação do workspace" })).getByRole("link", {
@@ -292,9 +292,10 @@ describe("Início", () => {
       }),
     ).toBeTruthy();
 
-    // Each waiting thing: who and what, the exact request, and its one button. The read mention isn't here.
+    // Each waiting thing: who and what, the exact request, and its one button. A mention is news, not a request: it is
+    // in the inbox.
     const waiting = rows("Esperando você").map((r) => r.textContent ?? "");
-    expect(waiting).toHaveLength(4);
+    expect(waiting).toHaveLength(3);
     expect(waiting[0]).toContain("Atlas fez uma pergunta");
     expect(waiting[0]).toContain("Qual tom uso no e-mail?");
     expect(waiting[0]).toEndWith("Responder");
@@ -306,9 +307,7 @@ describe("Início", () => {
     expect(waiting[2]).toContain("Ada espera você numa missão");
     expect(waiting[2]).toContain("Landing nova");
     expect(waiting[2]).toContain("2 decisões");
-    expect(waiting[3]).toContain("João mencionou você");
-    expect(waiting[3]).toContain("@walter olha o deploy");
-    expect(screen().queryByText("Já li essa")).toBeNull();
+    expect(screen().queryByText(/@walter olha o deploy/)).toBeNull();
 
     // Ada works, with her own line, where and since when; Atlas waits on me, so he isn't working.
     const working = rows("Trabalhando agora");
