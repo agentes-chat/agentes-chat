@@ -88,6 +88,8 @@ export interface SkyOptions {
   behind?: () => (Element | null | undefined)[];
   /** The first tone paints nothing: what's behind shows, whatever the surface (a card's gradient, a tile). */
   seeThrough?: boolean;
+  /** The least time between two frames, in ms (`SKY_FRAME_MS` when unset): a sky that only drifts asks for few. */
+  frameMs?: number;
   /** Draws one frame (and again on resize/theme/options change) with no 30fps loop in between. */
   still?: boolean;
   /**
@@ -218,28 +220,62 @@ interface Sky {
   dirty: boolean;
   /** It draws on a coming frame: it moves and is on screen, or it is still and was asked to draw again. */
   wanted(): boolean;
-  step(dt: number): void;
+  /** The least time between its frames, in ms. */
+  frameMs(): number;
+  step(dt: number, now?: number): void;
 }
 const live = new Set<Sky>();
 const skyByCanvas = new WeakMap<HTMLCanvasElement, Sky>();
 /** How often moving skies re-measure DOM geometry (host/clear/calm rects) instead of forcing layout every 32ms frame. */
 const BOX_CACHE_MS = 400;
 let raf = 0;
+let slowTimer: ReturnType<typeof setTimeout> | null = null;
 let last = 0;
 const hasRaf = () => typeof requestAnimationFrame === "function";
+function scheduleNext() {
+  if (raf || slowTimer !== null || !hasRaf()) return;
+  let minMs = Infinity;
+  for (const s of live) {
+    if (!s.wanted()) continue;
+    const ms = s.dirty ? 0 : s.frameMs();
+    if (ms < minMs) minMs = ms;
+  }
+  if (minMs === Infinity) return;
+  if (minMs >= 100) {
+    slowTimer = setTimeout(() => {
+      slowTimer = null;
+      if (!hasRaf()) return;
+      raf = requestAnimationFrame(tick);
+    }, minMs);
+  } else {
+    raf = requestAnimationFrame(tick);
+  }
+}
 function tick(now: number) {
+  raf = 0;
   if (now - last >= SKY_FRAME_MS) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    for (const s of live) s.step(dt);
+    for (const s of live) s.step(dt, now);
   }
   // With nothing to draw the loop stops; a sky that has something again wakes it (`wake`).
-  raf = hasRaf() && [...live].some((s) => s.wanted()) ? requestAnimationFrame(tick) : 0;
+  scheduleNext();
 }
 function wake() {
-  if (raf || !hasRaf()) return;
+  if (!hasRaf()) return;
+  if (slowTimer !== null) {
+    // A dirty or fast sky may need an immediate frame instead of waiting out a slow ambient timer.
+    for (const s of live) {
+      if (s.wanted() && (s.dirty || s.frameMs() < 100)) {
+        clearTimeout(slowTimer);
+        slowTimer = null;
+        break;
+      }
+    }
+  }
+  if (raf || slowTimer !== null) return;
   last = performance.now();
-  raf = requestAnimationFrame(tick);
+  scheduleNext();
 }
 
 function context2d(canvas: HTMLCanvasElement): CanvasRenderingContext2D | null {
@@ -274,6 +310,8 @@ export function startSky(canvas: HTMLCanvasElement, get: () => SkyOptions): () =
   let px = 0;
   let img: ImageData | null = null;
   let buf = new Uint32Array(0);
+  let prevBuf = new Uint32Array(0);
+  let forcePut = true;
   let visible = true;
   // Still, the sky draws from its own seeded numbers: the same picture on every load, whatever else on the page drew
   // from Math.random before it. Moving, it keeps Math.random.
@@ -350,6 +388,8 @@ export function startSky(canvas: HTMLCanvasElement, get: () => SkyOptions): () =
     canvas.height = h;
     img = ctx.createImageData(w, h);
     buf = new Uint32Array(img.data.buffer);
+    prevBuf = new Uint32Array(buf.length);
+    forcePut = true;
     // The agents keep their places: a new size (a scrollbar, a font arriving) never moves them about.
     refit = true;
     sky.dirty = true;
@@ -513,24 +553,50 @@ export function startSky(canvas: HTMLCanvasElement, get: () => SkyOptions): () =
       const at = { x: (pointer.x - r.left) / px, y: (pointer.y - r.top) / px, idle: (now - pointer.at) / 1000 };
       o.after({ buf, w, h, t, tones, still, pointer: at });
     }
-    ctx?.putImageData(img, 0, 0);
+    // For slow ambient skies (`frameMs >= 100`), skip uploading identical frames unless an explicit redraw (`dirty`) was requested.
+    const skipUnchanged =
+      !forcePut && !sky.dirty && (o.frameMs ?? SKY_FRAME_MS) >= 100 && prevBuf.length === buf.length;
+    let changed = !skipUnchanged;
+    if (!changed) {
+      for (let i = 0; i < buf.length; i++) {
+        if (buf[i] !== prevBuf[i]) {
+          changed = true;
+          break;
+        }
+      }
+    }
+    if (changed) {
+      if ((o.frameMs ?? SKY_FRAME_MS) >= 100) prevBuf.set(buf);
+      forcePut = false;
+      ctx?.putImageData(img, 0, 0);
+    }
   }
 
   const isStill = () => reduced || Boolean(get().still);
+  let lastDrawAt = -Infinity;
   const sky: Sky = {
     dirty: true,
     wanted: () => visible && (!isStill() || sky.dirty),
-    step(dt) {
+    frameMs: () => get().frameMs ?? SKY_FRAME_MS,
+    step(dt, frameNow) {
       if (!visible || !canvas.isConnected) return;
-      const now = clock();
+      const now = frameNow ?? clock();
+      const still = isStill();
+      if (!sky.dirty) {
+        if (still) return;
+        const interval = sky.frameMs();
+        if (interval > SKY_FRAME_MS && now - lastDrawAt < interval) return;
+      }
       if (boxesAt < 0 || sky.dirty || now - boxesAt >= BOX_CACHE_MS) {
         cachedShown = canvas.offsetParent !== null;
       }
       if (!cachedShown) return;
       if (!img) resize();
-      const still = isStill();
-      if (still && !sky.dirty) return;
-      draw(still ? 0 : dt);
+      // Its own time since its last frame, two frames of it at most: back from a pause it goes on, never jumps.
+      const since = lastDrawAt === -Infinity ? dt : (now - lastDrawAt) / 1000;
+      const stepDt = still ? 0 : Math.min(since, Math.max(0.05, (sky.frameMs() * 2) / 1000));
+      lastDrawAt = now;
+      draw(stepDt);
       sky.dirty = false;
     },
   };

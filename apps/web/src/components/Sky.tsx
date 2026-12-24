@@ -608,6 +608,12 @@ export function prepareBurst(from: HTMLElement): () => void {
 
 /* ---------- Sidebar ---------- */
 
+/**
+ * The pace of a sky that only drifts, always on screen with the workspace: its clouds take over half a second to cross
+ * one of its pixels, so more frames than this draw the same picture again and keep an idle app at work.
+ */
+const DRIFT_FRAME_MS = 250;
+
 /** The sky rising from the sidebar's bottom: fuller the more agents are working. No pixel agents (product decision: they drew the eye for nothing). */
 export function SidebarHorizon({ working, total }: { working: number; total: number }) {
   const share = total > 0 ? Math.min(1, working / Math.min(total, 3)) : 0;
@@ -617,10 +623,13 @@ export function SidebarHorizon({ working, total }: { working: number; total: num
   const level = useRef({ now: target, target });
   level.current.target = target;
   if (reduced) level.current.now = target;
+  const busy = working > 0;
   const opts = useMemo<SkyOptions>(
     () => ({
       pixel: 4,
       surface: "--side",
+      // With nobody at work it only drifts.
+      frameMs: busy ? undefined : DRIFT_FRAME_MS,
       palette: (bg) => softTones("sky", bg),
       near: 0,
       ceil: 0.3,
@@ -640,7 +649,7 @@ export function SidebarHorizon({ working, total }: { working: number; total: num
         ];
       },
     }),
-    [],
+    [busy],
   );
   return (
     <span className="sidebar__horizon" aria-hidden="true">
@@ -680,6 +689,7 @@ export function WorkspaceSky({ part, rail = false }: { part: "bar" | "side"; rai
   const opts = useMemo<SkyOptions>(
     () => ({
       pixel: WORKSPACE_SKY_PX,
+      frameMs: DRIFT_FRAME_MS,
       // The icon rail is its own glass; the title bar keeps the sidebar's paper.
       surface: rail && part === "side" ? "--glass-solid" : "--side",
       palette: (bg) => {
