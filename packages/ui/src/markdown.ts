@@ -26,7 +26,7 @@ export type MdBlock =
   | { type: "details"; summary: string; body: string };
 
 /** Where a list item sits in a nested list (`nest` on a list block). */
-export type ListNest = { level: number; ordered: boolean };
+export type ListNest = { level: number; ordered: boolean; start?: number };
 
 /** A line's indent in columns, a tab as four. */
 export const indentOf = (line: string) => (/^[ \t]*/.exec(line)?.[0] ?? "").replace(/\t/g, "    ").length;
@@ -87,8 +87,12 @@ export function tableAt(
   return { table: { type: "table", header, rows, align }, next: j };
 }
 
-/** `<details>`, an optional `<summary>…</summary>`, then the start of the body, all on the line that opens it. */
-export const DETAILS_OPEN = /^\s*<details>\s*(?:<summary>(.*?)<\/summary>)?(.*)$/i;
+/**
+ * `<details>`, an optional `<summary>…</summary>`, then the start of the body, all on the line that opens it. The body
+ * takes whatever is left: a `.` stops at a line separator, and going back over the spaces before it takes time
+ * quadratic in a long line.
+ */
+export const DETAILS_OPEN = /^\s*<details>\s*(?:<summary>(.*?)<\/summary>)?([\s\S]*)$/i;
 const SUMMARY = /^\s*<summary>(.*?)<\/summary>(.*)/i;
 /** `</details>` ends the line that closes the block, after the body's last words or on its own. */
 export const DETAILS_CLOSE = /<\/details>\s*$/i;
@@ -96,7 +100,8 @@ const FENCE = /^\s*```/;
 
 /**
  * A `#` heading line's level and title, without the `#`s and spaces that may close it (`## Title ##` → "Title"), or
- * null. Read by index past the opening `#`s: a lazy title followed by `\s*#*\s*$` takes time cubic in a long line.
+ * null. Ones right after a word are its own ("C#"). Read by index past the opening `#`s: a lazy title followed by
+ * `\s*#*\s*$` takes time cubic in a long line.
  */
 export function headingOf(line: string): { level: number; title: string } | null {
   const level = /^#{1,6}(?=\s)/.exec(line)?.[0].length;
@@ -105,6 +110,7 @@ export function headingOf(line: string): { level: number; title: string } | null
   if (/[\n\r\u2028\u2029]/.test(title)) return null;
   let end = title.length;
   while (end > 0 && title[end - 1] === "#") end--;
+  if (/\S/.test(title[end - 1] ?? " ")) end = title.length;
   return { level, title: title.slice(0, end).trimEnd() };
 }
 
@@ -246,7 +252,10 @@ export function parseMarkdown(source: string, options: ParseOptions & { ranges?:
         const l = lines[i] as string;
         const m = l.match(LIST);
         if (m && (nests(l) || /\d/.test(m[1] as string) === ordered)) {
-          nest.push({ level: nestLevel(indentOf(l), open), ordered: /\d/.test(m[1] as string) });
+          const level = nestLevel(indentOf(l), open);
+          const numbered = /\d/.test(m[1] as string);
+          const start = numbered && level > (nest.at(-1)?.level ?? 0) ? Number.parseInt(m[1] as string, 10) : 1;
+          nest.push({ level, ordered: numbered, ...(start !== 1 && { start }) });
           itemLines.push(i);
           items.push(m[2] ?? "");
           i++;

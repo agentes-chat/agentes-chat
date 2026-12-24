@@ -59,6 +59,7 @@ import {
   suggestionsOf,
   tileConnected,
 } from "../../src/features/connectors/logic";
+import { connectorsHref } from "../../src/features/connectors/nav";
 import { translator } from "./fixtures";
 
 const def = (id: string, over: Partial<ConnectorDef> = {}): ConnectorDef => ({
@@ -438,7 +439,7 @@ describe("connectors gallery", () => {
     expect(capabilityLines(tr, exists, mailchimp, () => "", "risky")).toEqual([
       { text: "Ver públicos, campanhas e resultados", asks: false },
       { text: "Criar segmentos e rascunhos de campanha", asks: false },
-      { text: "Emails de teste e agendamentos pedem sua aprovação", asks: true, said: true },
+      { text: "E-mails de teste e agendamentos pedem sua aprovação", asks: true, said: true },
     ]);
     expect(capabilityLines(tr, exists, ramp, () => "", "risky").map((l) => l.text)).toEqual([
       "Ver gastos, recibos e contas a pagar",
@@ -788,6 +789,12 @@ describe("a service's own page", () => {
     const vendor = def("notion", { kind: "remote_mcp", serverUrl: "https://mcp.notion.example/mcp" });
     expect(serviceFacts(vendor)).toEqual({ tools: null, asks: 0, how: "signIn", host: "mcp.notion.example" });
     expect(serviceFacts(def("keyonly", { auth: ["api_key"], oauthConfigured: false })).how).toBe("key");
+  });
+
+  test("its address with what it was given, encoded, and nothing left empty", () => {
+    expect(connectorsHref("")).toBe("/connectors");
+    expect(connectorsHref("/category", { c: "dev", personal: undefined })).toBe("/connectors/category?c=dev");
+    expect(connectorsHref("/tools", { id: "c 1" })).toBe("/connectors/tools?id=c%201");
   });
 });
 

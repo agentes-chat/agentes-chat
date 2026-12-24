@@ -469,6 +469,9 @@ export const desktopPtBR = {
     operatorRun: "Dê essa permissão uma vez, no terminal:",
     turnOn: "Ligar",
     copyDetails: "Copiar os detalhes",
+    otherApp:
+      "{{folder}} tem dados de outro app. Use esses dados no agentes.chat ou comece com um banco de dados novo.",
+    keepData: "Usar esses dados",
     foreign: "{{folder}} tem um banco de dados criado por outro app. O agentes.chat não mexe nele.",
     newDatabase: "Começar com um banco de dados novo",
     help: "Precisa de ajuda? <report>Envie um relatório</report> ou <issues>pergunte no GitHub</issues>.",
@@ -973,7 +976,7 @@ export const desktopPtBR = {
       org: "Workspace",
       thisMac: "Conta deste {{device}}",
       thisMacHint: "A que está no {{tool}}",
-      noEmail: "Conta sem email",
+      noEmail: "Conta sem e-mail",
       help: "Cada agente escolhe a conta na página dele. As contas ficam só neste {{device}}.",
       helpOrg: "Cada agente de {{org}} escolhe a conta na página dele. As contas ficam só neste {{device}}.",
       add: "Adicionar conta",

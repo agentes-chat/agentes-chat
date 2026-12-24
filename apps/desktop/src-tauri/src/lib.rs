@@ -29,6 +29,7 @@ mod main_window;
 mod menus;
 mod notch;
 mod oauth_relay;
+mod ownership;
 mod prepare;
 mod problem_report;
 mod programs;
@@ -977,6 +978,7 @@ pub fn run() {
             local_server::local_server_restore,
             local_server::local_server_erase,
             local_server::local_server_new_folder,
+            local_server::local_server_keep_folder,
             local_server::keep_running,
             local_server::open_system_settings,
             local_server::local_server_diagnostics,
@@ -1039,6 +1041,7 @@ pub fn run() {
             // Before the tray and the menu bar (they list the servers, in the words of the last opening).
             servers::load(&handle);
             menus::load_saved(&handle);
+            runners::settle(&handle);
             // The server here first (reads one small JSON file; migrates its address before the window opens and
             // starts the local server early if configured).
             local_server::load(&handle);

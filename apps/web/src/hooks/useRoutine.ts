@@ -1,16 +1,14 @@
 import type { Routine } from "@agenteschat/client";
 import { useMailAccounts, useRoutineAction } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { toYmd } from "@agenteschat/client/lib/format";
 import { hasFired, isRunning, type RoutineFix, routineChannelOf } from "@agenteschat/client/lib/routine-view";
 import { onceParts, routineZoneNote } from "@agenteschat/client/lib/routines";
-import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useActors } from "@/components/actors";
 import { connectorWhen } from "@/components/ConnectorTrigger";
 import { emailWhen } from "@/components/EmailTrigger";
 import { useOrg } from "@/components/org-context";
-import { fromApiRule, ruleSentence } from "@/lib/recurrence";
+import { scheduleSentence } from "@/lib/recurrence";
 import { useToast } from "@/lib/toast";
 
 /* What a routine's row shows and does wherever one is listed (the routines page, an agent's sidebar in its DM), apart
@@ -22,13 +20,10 @@ export const isAtWork = (r: Routine) =>
 /** A one-off that fired and whose run ended: shown muted, under "Concluídos" (while its run works, it is live). */
 export const isDoneOnce = (r: Routine) => hasFired(r) && !isAtWork(r);
 
-/** "A cada 30 minutos" for a routine every N minutes (kept as cron `*\/N * * * *`, no rule); "" otherwise. */
-function everyMinutes(t: TFunction, cron: string) {
-  const every = /^\*\/(\d+) \* \* \* \*$/.exec(cron.trim())?.[1] ?? (cron.trim() === "* * * * *" ? "1" : null);
-  return every ? t("recurrence.s.minutely", { count: Number(every) }) : "";
-}
-
-/** "Quando" in words, in the routine's zone (named when it isn't the device's, the zone next runs are drawn in). */
+/**
+ * "Quando" in words, in the routine's zone (named when it isn't the device's, the zone next runs are drawn in). A cron
+ * no words fit comes between backticks: drawn with `codeAndBold`.
+ */
 export function useWhen() {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
@@ -40,11 +35,7 @@ export function useWhen() {
     const zone = r.trigger.type === "event" ? "" : r.trigger.timezone || "UTC";
     const zoneNote = routineZoneNote(zone, i18n.language);
     if (r.trigger.type === "schedule")
-      return `${
-        r.trigger.rule
-          ? ruleSentence(t, i18n.language, fromApiRule(r.trigger.rule, toYmd(new Date())), new Date(), false)
-          : everyMinutes(t, r.trigger.cron) || r.trigger.description
-      }${zoneNote}`;
+      return `${scheduleSentence(t, i18n.language, r.trigger, new Date(), false)}${zoneNote}`;
     if (r.trigger.type === "once")
       return t("routines.once", { ...onceParts(i18n.language, r.trigger.at, zone), zone: zoneNote });
     return t(`routines.event.${r.trigger.event}`);

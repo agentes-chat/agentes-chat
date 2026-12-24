@@ -2247,6 +2247,10 @@
         "title": "Vous attend",
         "help": "Approbations, questions des agents, demandes d'aide dans le navigateur"
       },
+      "waitingEmail": {
+        "title": "E-mail sur les approbations en attente",
+        "help": "Un e-mail quand des approbations attendent depuis des heures"
+      },
       "replies": {
         "title": "Réponses des agents",
         "help": "Quand un agent répond à ce que vous avez demandé"
@@ -2254,6 +2258,10 @@
       "mentions": {
         "title": "Mentions et messages directs",
         "help": "Quand quelqu'un vous appelle ou vous envoie un message"
+      },
+      "agentMentions": {
+        "title": "Mentions et messages des agents",
+        "help": "Quand un agent vous mentionne ou vous écrit en premier, rappels compris"
       },
       "threads": {
         "title": "Fils que vous suivez",
@@ -3192,6 +3200,7 @@
     "archivedCount_other": "{{count}} canaux archivés",
     "archivedNone": "Aucun canal archivé à restaurer",
     "archivedOn": "Archivé le {{date}}",
+    "deleteName": "Supprimer #{{channel}}",
     "restore": "Restaurer",
     "restoreName": "Restaurer #{{channel}}",
     "restored": "#{{channel}} est de retour.",
@@ -3993,10 +4002,10 @@
     "agent_female": "{{name}} ne répondra pas, car elle n'a aucune IA connectée.",
     "cliMissing": "{{name}} ne répondra pas : le programme de l'IA n'est pas installé sur l'ordinateur.",
     "noComputer": "{{name}} ne répondra pas : l'IA a besoin d'un ordinateur et il n'y en a aucun.",
-    "signedOut": "{{name}} ne répondra pas, car son IA est déconnectée.",
-    "signedOut_female": "{{name}} ne répondra pas, car son IA est déconnectée.",
-    "signedOutAccount": "{{name}} ne peut pas réfléchir : {{account}} est déconnecté.",
-    "signedOutVia": "{{account}} est déconnecté : {{name}} réfléchit avec {{via}} pour l’instant.",
+    "signedOut": "{{name}} ne répondra pas, car la session de son IA est fermée.",
+    "signedOut_female": "{{name}} ne répondra pas, car la session de son IA est fermée.",
+    "signedOutAccount": "{{name}} ne peut pas réfléchir : la session de {{account}} est fermée.",
+    "signedOutVia": "La session de {{account}} est fermée : {{name}} réfléchit avec {{via}} pour l’instant.",
     "accountOnHold": "{{name}} ne répondra pas : son compte est suspendu.",
     "heldAccount": "{{name}} ne peut pas réfléchir : {{account}} est suspendu.",
     "heldVia": "{{account}} est suspendu : {{name}} réfléchit avec {{via}} pour l’instant.",
@@ -4312,7 +4321,7 @@
     },
     "reuse": {
       "active": "Vous avez déjà {{label}} ici. Reconnectez-vous à ce compte, ou utilisez-en un autre.",
-      "signedOut": "{{label}} est déconnecté ici. Reconnectez-vous, et ses agents le gardent."
+      "signedOut": "La session de {{label}} est fermée ici. Reconnectez-vous, et ses agents le gardent."
     },
     "doneAll": "{{names}} réfléchissent désormais avec {{label}}.",
     "otherAccount": {
@@ -5507,7 +5516,7 @@
     "line": "A continué avec le compte <to/> car le compte <from/> approche de sa limite",
     "extra": "A continué avec le compte <to/> car le compte <from/> passerait en usage supplémentaire payant",
     "busy": "A continué avec le compte <to/> car le compte <from/> répondait déjà à autant de conversations qu'il peut à la fois",
-    "signed_out": "A continué avec le compte <to/> car le compte <from/> est déconnecté",
+    "signed_out": "A continué avec le compte <to/> car la session du compte <from/> est fermée",
     "not_shared": "A continué avec le compte <to/> car le compte <from/> ne répond pas à la personne qui a demandé"
   },
   "channelRefs": {
@@ -5585,6 +5594,7 @@
     "endedPersonLeft": "{{person}} a quitté l'espace de travail avant de répondre.",
     "endedClosed": "Cette demande a été fermée avant toute réponse. Redemandez à {{agent}} si vous en avez encore besoin.",
     "seeNewer": "Voir la demande plus récente",
+    "againBody": "@{{handle}} « {{title}} » a expiré avant ma réponse. Redemande-le-moi.",
     "computerAway": "L'ordinateur de {{agent}} ne répond pas pour le moment. Cette demande reste ouverte jusqu'à {{time}}. Réessayez dans un instant.",
     "computerPaused": "L'ordinateur de {{agent}} est mis en pause par son propriétaire. Cette demande reste ouverte jusqu'à {{time}}.",
     "insecureContext": "Cette page n'est pas ouverte en https, le navigateur ne verrouille donc pas la clé. Ouvrez-la en https:// (ou localhost).",
@@ -6280,7 +6290,7 @@
       "several_other": "Approuve ces {{count}} demandes et les suivantes, avec n'importe quelles valeurs.",
       "off": {
         "level": "{{name}} est en mode Toujours demander.",
-        "mail": "Les actions d'e-mail demandent votre accord à chaque fois.",
+        "mail": "L'e-mail demande votre accord à chaque fois. Changez-le dans les réglages de la boîte mail, dans Applications.",
         "outside": "Vient d'un webhook ou d'une app intégrée : cette fois seulement.",
         "asked": "{{name}} a demandé cet accord exprès.",
         "once": "Cette demande vaut pour cette fois seulement.",
@@ -6805,7 +6815,7 @@
     "stoppedAt": "Arrêté à l'étape {{step}} sur {{total}}",
     "hide": "Masquer",
     "failedCause": {
-      "not_logged_in": "le compte {{plan}} a été déconnecté",
+      "not_logged_in": "la session du compte {{plan}} a été fermée",
       "plan_limit": "le forfait {{plan}} a atteint sa limite",
       "machine_offline": "l'ordinateur s'est déconnecté",
       "machine_paused": "l'ordinateur est en pause",
@@ -7285,7 +7295,7 @@
         "planModel": "Modèle",
         "account": "Compte",
         "accountWho": "Seulement les comptes de {{owner}}, responsable de {{name}} : un plan ne pense que pour les agents de son propriétaire.",
-        "accountSignedOut": "Déconnecté, reconnectez-vous",
+        "accountSignedOut": "Session fermée, reconnectez-vous",
         "accountUnknown": "Connexion non confirmée, vérifiée de nouveau bientôt",
         "thisComputer": "Compte de {{computer}}",
         "accountMove": "Utilisé par {{agents}} · Le déplacer ici",
@@ -7530,7 +7540,7 @@
           "idleToo_many": "{{names}} n’ont pas d’IA non plus.",
           "idleToo_other": "{{names}} n’ont pas d’IA non plus.",
           "idleUse": "Utiliser aussi",
-          "signedOut": "{{account}} s'est déconnecté de {{brand}}. {{name}} ne répondra pas tant que vous ne vous serez pas reconnecté ou n'aurez pas choisi un autre compte.",
+          "signedOut": "La session de {{account}} sur {{brand}} est fermée. {{name}} ne répondra pas tant que vous ne vous serez pas reconnecté ou n'aurez pas choisi un autre compte.",
           "empty": "{{name}} n'a pas encore de compte d'IA pour réfléchir."
         }
       },
@@ -8178,6 +8188,15 @@
     "unpin": "Désépingler",
     "archive": "Archiver",
     "restore": "Restaurer",
+    "archivedMany_one": "{{count}} souvenir archivé.",
+    "archivedMany_many": "{{count}} souvenirs archivés.",
+    "archivedMany_other": "{{count}} souvenirs archivés.",
+    "restoredMany_one": "{{count}} souvenir restauré.",
+    "restoredMany_many": "{{count}} souvenirs restaurés.",
+    "restoredMany_other": "{{count}} souvenirs restaurés.",
+    "manyFailed_one": "{{count}} souvenir n'a pas changé.",
+    "manyFailed_many": "{{count}} souvenirs n'ont pas changé.",
+    "manyFailed_other": "{{count}} souvenirs n'ont pas changé.",
     "actions": {
       "decision": "Actions pour cette décision",
       "fact": "Actions pour ce fait",
@@ -10222,6 +10241,10 @@
     }
   },
   "routines": {
+    "order": {
+      "next": "Prochaine exécution",
+      "used": "Les plus utilisées cette semaine"
+    },
     "resume": "Reprendre",
     "pause": "Mettre en pause",
     "edit": "Modifier",
@@ -12092,6 +12115,7 @@
       "hourly_one": "{{count}} fois par heure",
       "hourly_many": "Toutes les {{count}} heures",
       "hourly_other": "Toutes les {{count}} heures",
+      "minutes": "aux minutes {{minutes}}",
       "daily_one": "{{count}} fois par jour",
       "daily_many": "Tous les {{count}} jours",
       "daily_other": "Tous les {{count}} jours",
@@ -12103,6 +12127,7 @@
       "monthly_many": "Tous les {{count}} mois",
       "monthly_other": "Tous les {{count}} mois",
       "monthDay": "{{every}}, le {{day}}",
+      "monthDays": "{{every}}, les {{days}}",
       "lastDay": "{{every}}, le dernier jour",
       "nth": "{{every}}, le {{nth}} {{weekday}}",
       "lastBusiness": "{{every}}, le dernier jour ouvré",
@@ -12744,7 +12769,7 @@
       "title": "Ordre d'utilisation",
       "sub": "À la limite, les agents passent au compte suivant.",
       "group": "{{maker}} · {{computer}}",
-      "signedOut": "Déconnecté · ignoré",
+      "signedOut": "Session fermée · ignoré",
       "held": "Suspendu · ignoré",
       "oneAgents": "Un seul agent l'utilise · ignoré",
       "fallback": "Continuer avec la clé d'API quand tous les forfaits sont à leur limite",
@@ -12814,7 +12839,7 @@
       "retried": "Le prochain message réessaie ce compte."
     },
     "useReason": {
-      "signed_out": "Déconnecté",
+      "signed_out": "Session fermée",
       "held": "Suspendu",
       "owner_left": "{{owner}} a quitté le workspace",
       "owner_only": "Seul {{owner}} l'utilise",
@@ -12921,13 +12946,13 @@
       "usedBy_other": "{{agents}} l'utilisent pour réfléchir",
       "noAgent": "Pas encore d'agent",
       "ownOn": "Connecté sur {{computer}} · ses agents l'utilisent pour réfléchir",
-      "signedOut": "Déconnecté. Reconnectez-vous pour que vos agents puissent l'utiliser.",
-      "signedOutWhy": "Déconnecté {{when}} : {{reason}}. Reconnectez-vous pour que vos agents puissent l'utiliser.",
+      "signedOut": "Session fermée. Reconnectez-vous pour que vos agents puissent l'utiliser.",
+      "signedOutWhy": "Session fermée {{when}} : {{reason}}. Reconnectez-vous pour que vos agents puissent l'utiliser.",
       "refusedReason": "la connexion a été refusée",
       "refusedReasonHttp": "la connexion a été refusée (HTTP {{status}})",
-      "signedOutFor_one": "{{agents}} est déconnecté.",
-      "signedOutFor_many": "{{agents}} sont déconnectés.",
-      "signedOutFor_other": "{{agents}} sont déconnectés.",
+      "signedOutFor_one": "La session de {{agents}} est fermée.",
+      "signedOutFor_many": "Les sessions de {{agents}} sont fermées.",
+      "signedOutFor_other": "Les sessions de {{agents}} sont fermées.",
       "keyRefused": "La clé a été refusée : remplacez-la par une nouvelle.",
       "statusUnknown": "L'ordinateur n'a pas pu confirmer la connexion cette fois. Il vérifie de nouveau tout seul.",
       "identityUnknown": "compte non identifié",
@@ -12949,13 +12974,13 @@
       "renameTitle": "Renommer {{label}}",
       "nameLabel": "Nom",
       "disconnectTitle": "Déconnecter {{label}} ?",
-      "disconnectAgents_one": "{{agents}} cesse de l'utiliser pour réfléchir. {{computer}} s'en déconnecte.",
-      "disconnectAgents_many": "{{agents}} cessent de l'utiliser pour réfléchir. {{computer}} s'en déconnecte.",
-      "disconnectAgents_other": "{{agents}} cessent de l'utiliser pour réfléchir. {{computer}} s'en déconnecte.",
-      "disconnectNone": "{{computer}} s'en déconnecte.",
-      "disconnectMoves_one": "{{agents}} passe à {{next}}. {{computer}} s'en déconnecte.",
-      "disconnectMoves_many": "{{agents}} passent à {{next}}. {{computer}} s'en déconnecte.",
-      "disconnectMoves_other": "{{agents}} passent à {{next}}. {{computer}} s'en déconnecte.",
+      "disconnectAgents_one": "{{agents}} cesse de l'utiliser pour réfléchir. {{computer}} s'en déconnecte et supprime la connexion enregistrée.",
+      "disconnectAgents_many": "{{agents}} cessent de l'utiliser pour réfléchir. {{computer}} s'en déconnecte et supprime la connexion enregistrée.",
+      "disconnectAgents_other": "{{agents}} cessent de l'utiliser pour réfléchir. {{computer}} s'en déconnecte et supprime la connexion enregistrée.",
+      "disconnectNone": "{{computer}} s'en déconnecte et supprime la connexion enregistrée.",
+      "disconnectMoves_one": "{{agents}} passe à {{next}}. {{computer}} s'en déconnecte et supprime la connexion enregistrée.",
+      "disconnectMoves_many": "{{agents}} passent à {{next}}. {{computer}} s'en déconnecte et supprime la connexion enregistrée.",
+      "disconnectMoves_other": "{{agents}} passent à {{next}}. {{computer}} s'en déconnecte et supprime la connexion enregistrée.",
       "disconnected": "{{label}} déconnecté.",
       "useFor": "Utiliser aussi pour {{name}}",
       "useFor_female": "Utiliser aussi pour {{name}}",
@@ -13147,6 +13172,7 @@
     "pcText": "exécuter sur le PC de {{name}}",
     "pcText_female": "exécuter sur le PC de {{name}}",
     "pcInsert": "exécutez ceci sur votre PC : ",
+    "skillInsert": "utilisez la compétence « {{name}} » pour ",
     "add": {
       "button": "Ajouter",
       "tipAttach": "joindre",
@@ -15612,6 +15638,7 @@
     "goneIn_one": "disparaît dans {{count}} jour",
     "goneIn_many": "disparaît dans {{count}} jours",
     "goneIn_other": "disparaît dans {{count}} jours",
+    "goneOn": "disparaît le {{date}}",
     "fileBadge": "FICHIER",
     "folders": "Dossiers",
     "folder": "Dossier",
@@ -16090,6 +16117,8 @@
     "loading": "Chargement des dépôts…",
     "unavailable": "Impossible de lister les dépôts pour l'instant. Réessayez dans un instant.",
     "truncated": "Certains comptes ont trop de dépôts pour les lister ici : cherchez par nom.",
+    "appOnly": "Pour GitHub, seuls les dépôts où l'application agentes.chat est installée apparaissent ici. Pour les autres auxquels vous participez, connectez un compte GitHub.",
+    "appOnlyAsk": "Pour GitHub, seuls les dépôts où l'application agentes.chat est installée apparaissent ici. Pour les autres auxquels vous participez, demandez à la personne qui gère les applications de connecter un compte GitHub.",
     "realTitle": "Les dépôts sont appliqués.",
     "realText": "Hors de la liste, {{name}} ne télécharge ni n'envoie de code et n'ouvre pas de PR. Il le dit dans le chat et montre qui peut l'autoriser.",
     "realText_female": "Hors de la liste, {{name}} ne télécharge ni n'envoie de code et n'ouvre pas de PR. Elle le dit dans le chat et montre qui peut l'autoriser.",
@@ -16227,8 +16256,7 @@
       "can": "Ce que les agents pourront faire",
       "addAccount": "Ajouter un autre compte",
       "accountsText": "Chaque compte a ses propres agents et niveaux.",
-      "reconnect": "Reconnecter",
-      "replaceText": "Remplace la connexion actuelle. Ceux qui l'utilisent restent les mêmes."
+      "reconnect": "Reconnecter"
     },
     "can": {
       "github": {
@@ -18118,6 +18146,7 @@
       "refused": "Le serveur n'a pas accepté ces en-têtes. Vérifiez leurs valeurs, ou connectez-le avec une clé API."
     },
     "replace": "Remplace la connexion actuelle. Ceux qui l'utilisent restent les mêmes.",
+    "replaceAccount": "Remplace la connexion de {{account}}. Ceux qui l'utilisent restent les mêmes.",
     "replaceUnchecked": "Connectez-vous au même compte qu'avant. Nous ne pouvons pas vérifier lequel c'est, et ceux qui l'utilisent restent les mêmes.",
     "newAccountUnchecked": "Connectez-vous à un compte qui n'est pas encore connecté, nous ne pouvons pas le vérifier.",
     "addTitle": "Un autre compte {{name}}",
@@ -18739,6 +18768,9 @@
     "uploadVersion": "Importer une nouvelle version",
     "uploadingVersion": "Importation…",
     "tooLarge": "« {{name}} » dépasse {{max}}, la limite par fichier.",
+    "folderFull": "Ce dossier contient plus de fichiers qu'il n'y a de place ici. Compressez-le en .zip et ajoutez le .zip.",
+    "folderEmpty": "Il n'y a aucun fichier à ajouter dans ce dossier.",
+    "folderUnread": "Impossible de tout lire dans ce dossier, donc rien n'a été ajouté. Vérifiez que ses fichiers s'ouvrent sur votre ordinateur.",
     "dropHint": "Déposez pour importer dans le Drive",
     "previewLoading": "Chargement de l'aperçu…",
     "previewFailed": "Impossible d'afficher l'aperçu. Téléchargez le fichier pour l'ouvrir.",
@@ -20939,6 +20971,7 @@
       "manageHelp": "Modifie aussi des agents, routines, canaux et paramètres pour vous, uniquement là où vos permissions le permettent.",
       "read": "Lecture seule",
       "readHelp": "Voit les agents, les canaux, les pages du wiki et les réponses, sans rien envoyer.",
+      "never": "L'app ne peut jamais faire plus que vous.",
       "neverLine": "Jamais plus que ce que vous pouvez faire vous-même : ni décider d'une approbation que vous ne pourriez pas décider, ni modifier ce que vos permissions ne permettent pas, ni voir ce que vous ne pouvez pas voir.",
       "startedNow": "Continuez seulement si vous venez de lancer cette connexion.",
       "startedIn": "Continuez seulement si vous venez de lancer cette connexion dans {{app}}.",
@@ -21323,7 +21356,7 @@
       "usage": "Les comptes IA de l'espace de travail, et ce que chaque personne et chaque agent utilisent.",
       "audit": "Ce que les agents ont fait hors de la conversation et ce que les gens ont changé.",
       "import": "Importez des agents d'une autre app ou d'un autre espace, ou emportez celui-ci.",
-      "billing": "Le forfait, la carte et les factures, sur une page à nous hors de l'app.",
+      "billing": "Changez de carte, récupérez vos factures ou résiliez sur notre page de facturation.",
       "media": "Ce qu'on peut envoyer dans une conversation, et les GIF et stickers des agents.",
       "email": "Les adresses e-mail propres aux agents.",
       "voice": "Les messages vocaux dans les conversations, et qui transforme la voix en texte.",
@@ -22075,7 +22108,7 @@
     }
   },
   "usageViews": {
-    "signedOut": "Déconnecté",
+    "signedOut": "Session fermée",
     "whose": "De {{name}}",
     "order": {
       "title": "{{plan}} · Ordre d'utilisation",
@@ -23082,7 +23115,7 @@
       "work_end_canceledBy": "Arrêté par {{name}} au bout de {{minutes}} min.",
       "no_ai": "Je ne peux pas encore répondre : je n'ai aucune IA connectée.",
       "person_limit": "La personne qui a demandé a atteint sa limite d'utilisation ce mois-ci.",
-      "no_ai_signed_out": "Je ne peux pas encore répondre : mon IA est déconnectée.",
+      "no_ai_signed_out": "Je ne peux pas encore répondre : la session de mon IA est fermée.",
       "no_ai_not_signed_in": "Je ne peux pas encore répondre : {{brain}} n'est pas connecté sur mon ordinateur.",
       "no_ai_computer_away": "Je ne peux pas répondre maintenant : l'ordinateur de mon abonnement n'est pas disponible.",
       "no_ai_computer_failed": "Je ne peux pas répondre maintenant : l'ordinateur de mon abonnement a eu un problème.",
@@ -25156,7 +25189,7 @@
     "needsAi": {
       "body": "{{name}} le crée dès qu'une IA est connectée.",
       "short": "Besoin d'une IA",
-      "not_signed_in": "L'abonnement de {{name}} est déconnecté.",
+      "not_signed_in": "La session de l'abonnement de {{name}} est fermée.",
       "no_computer": "L'IA de {{name}} a besoin d'un ordinateur et il n'y en a aucun.",
       "cli_missing": "Le programme de l'IA de {{name}} n'est pas installé sur l'ordinateur.",
       "plan_not_shared": "L'abonnement de {{name}} ne répond qu'à son propriétaire, il ne peut donc pas mettre à jour les widgets."
@@ -25377,6 +25410,7 @@
       "sees": "Voit",
       "none": "Ne voit pas",
       "addRole": "Ajouter un rôle",
+      "admins": "Les admins le voient et le modifient aussi.",
       "save": "Enregistrer",
       "nowWorkspace": "« {{title}} » appartient maintenant à l'espace de travail",
       "nowPrivate": "Vous seul voyez « {{title}} »",
@@ -28144,7 +28178,7 @@
       "signin_refused": "La connexion a été refusée sur la page du service.",
       "whatsapp_unreachable": "{{computer}} n'a pas pu joindre WhatsApp. Vérifiez qu'il peut ouvrir web.whatsapp.com, puis réessayez.",
       "whatsapp_proxy": "WhatsApp n'a pas répondu via la connexion qu'utilisent les agents de {{computer}} : celle d'un autre ordinateur ou un proxy. Vérifiez qu'elle peut ouvrir web.whatsapp.com, puis réessayez.",
-      "signed_out": "Le compte s'est déconnecté : reconnectez-vous.",
+      "signed_out": "La session du compte est fermée : reconnectez-vous.",
       "failed": "Un problème est survenu pendant l'installation."
     }
   },
