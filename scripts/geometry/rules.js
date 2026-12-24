@@ -3800,7 +3800,8 @@
     /**
      * One close: an icon button named Close is the kit's `.ac-close`, and in a dialog's head its × ink ends on the
      * dialog's padding line (the glyph's 5.2 of 20 units of air reach past it). Not the window's own close where the app
-     * draws it (`.ac-winbtn`, Windows): it closes the window, drawn as Windows draws its own (ADR 0306).
+     * draws it (`.ac-winbtn`, Windows): it closes the window, drawn as Windows draws its own (ADR 0306). Nor closing a
+     * thread (`.side-thread__action`), which marks it done, with a check.
      */
     closebtn(out) {
       const NAMED = /^(close|fechar|cerrar|fermer|schließen|chiudi)\b/i;
@@ -3812,7 +3813,7 @@
           words(btn) ||
           !btn.querySelector("svg") ||
           btn.hasAttribute("aria-expanded") ||
-          btn.matches(".ac-winbtn,.cover__winbtn")
+          btn.matches(".ac-winbtn,.cover__winbtn,.side-thread__action")
         )
           continue;
         const name = btn.getAttribute("aria-label") ?? btn.getAttribute("title") ?? "";
