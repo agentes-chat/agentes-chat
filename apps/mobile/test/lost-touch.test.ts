@@ -25,9 +25,7 @@ function installed(given: Record<string, unknown>) {
     const name = path.slice(RN.length + 1).replace(/\.js$/, "");
     if (name in given) return given[name];
     if (loaded.has(path)) return loaded.get(path);
-    const text = outside("node:fs").readFileSync(path, "utf8");
-    const code = babel.transformSync(text, {
-      filename: path,
+    const code = babel.transformFileSync(path, {
       babelrc: false,
       configFile: false,
       presets: [PRESET],
