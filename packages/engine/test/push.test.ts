@@ -1147,12 +1147,12 @@ describe("Android push (FCM)", () => {
       woken++;
     };
 
-    const rings = new Set<unknown>();
+    const rings = new Set<string>();
     for (const round of [1, 2]) {
       await invite(callId);
       expect(await drain()).toEqual(["ios call_incoming", "old call_incoming"]);
       // Its own, never the last ring's: a released app opens each key once, so Answer would do nothing.
-      const ring = push.sent[0]?.data.notificationId;
+      const ring = String(push.sent[0]?.data.notificationId);
       expect(keys()).toEqual([ring, ring]);
       rings.add(ring);
       woken = 0;
