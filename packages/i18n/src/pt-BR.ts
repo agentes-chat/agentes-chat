@@ -12310,7 +12310,6 @@ export const ptBR = {
       participantsEmpty: "Ninguém com esse nome.",
       callIn: "Chamada em um canal",
       noCall: "Tirar a chamada",
-      noChannel: "Nenhum canal com esse nome.",
       location: "Local ou link",
       locationPlaceholder: "Sala, endereço ou link da chamada",
       description: "Descrição",

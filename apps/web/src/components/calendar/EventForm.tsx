@@ -291,7 +291,6 @@ function Where({ fields, onChange }: { fields: EventFields; onChange: Change }) 
             labels={{
               search: t("calendar.form.callIn"),
               searchPlaceholder: t("calendar.form.callIn"),
-              noResults: t("calendar.form.noChannel"),
               list: t("calendar.form.callIn"),
             }}
           />

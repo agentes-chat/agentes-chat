@@ -12659,7 +12659,6 @@ export const en = {
       participantsEmpty: "Nobody by that name.",
       callIn: "Call in a channel",
       noCall: "Remove the call",
-      noChannel: "No channel with that name.",
       location: "Location or link",
       locationPlaceholder: "Room, address or call link",
       description: "Description",
