@@ -10,7 +10,7 @@ import { SPACE } from "@/ui/rhythm";
 import { Text } from "@/ui/Text";
 import { useReducedMotion, useTheme } from "@/ui/theme";
 import { homeLanding, type Landing, NOWHERE, runFold, whenHomeDrawn } from "./fold";
-import { markRevealed } from "./launched";
+import { isComing, markRevealed } from "./launched";
 import { bankOf, groundLeft, LAUNCH, type Stage, waitLine } from "./logic";
 import { AgentCloud, BANK, OpeningAgent, type OpeningClock, OpeningSky } from "./Opening";
 
@@ -24,7 +24,7 @@ const LONG_MS = 30 * 60_000;
 const LINEAR = { easing: Easing.linear } as const;
 
 export interface LaunchSplashProps {
-  /** The session and the organization are known: it may go. */
+  /** The session and the organization are known, and the screen the app was opened for is there: it may go. */
   ready: boolean;
   /** Conversas is what is under it: its sky folds into the home's once that is drawn. */
   home: boolean;
@@ -93,7 +93,8 @@ export function LaunchSplash({ ready, home, back = false, onShown, onDone, waiti
   const may = ready && stayed && landing === null;
   useEffect(() => {
     if (!may) return;
-    if (home && !reduced) return whenHomeDrawn(() => setLanding(homeLanding()), LAUNCH.drawn);
+    // The home can say, as it is drawn, that the app opens on another screen: then this comes round again for that one.
+    if (home && !reduced) return whenHomeDrawn(() => isComing() || setLanding(homeLanding()), LAUNCH.drawn);
     setLanding(NOWHERE);
   }, [may, home, reduced]);
   const leaving = landing !== null;

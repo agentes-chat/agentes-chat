@@ -14,6 +14,13 @@ let launched = false;
 let shown = false;
 /** Whether the app is in view: the splash began to lift off it (`LaunchSplash`) or left. */
 let revealed = false;
+/** What has the app open on another screen than the home: a tapped notification, or where the person chose to start. */
+type Opens = "notification" | "start";
+/**
+ * Whose screen the app opens on, while that isn't there yet: the opening waits for it and lifts off it, never off the
+ * home with that screen coming in over it.
+ */
+let coming: Opens | null = null;
 const listeners = new Set<() => void>();
 const changed = () => {
   for (const listener of listeners) listener();
@@ -43,6 +50,20 @@ export function markLaunched(): void {
   noteLaunched();
 }
 
+/** A screen is on its way for the app to open on: the first one said, while the app isn't in view yet. */
+export function markComing(from: Opens): void {
+  if (coming || revealed) return;
+  coming = from;
+  changed();
+}
+
+/** It is there, or it never comes. */
+export function markCame(from: Opens): void {
+  if (coming !== from) return;
+  coming = null;
+  changed();
+}
+
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => void listeners.delete(listener);
@@ -51,3 +72,6 @@ const subscribe = (listener: () => void) => {
 export const useShown = (): boolean => useSyncExternalStore(subscribe, () => shown);
 export const useLaunched = (): boolean => useSyncExternalStore(subscribe, () => launched);
 export const useRevealed = (): boolean => useSyncExternalStore(subscribe, () => revealed);
+export const isRevealed = (): boolean => revealed;
+export const isComing = (from?: Opens): boolean => (from ? coming === from : coming !== null);
+export const useComing = (): boolean => useSyncExternalStore(subscribe, () => coming !== null);

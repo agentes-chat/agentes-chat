@@ -21,7 +21,7 @@ import { forgetInvite, loadPendingInvite, waitingAsk } from "@/features/auth/inv
 import { resumesAsk } from "@/features/auth/invite-steps";
 import { AfterLaunch } from "@/features/launch/after-launch";
 import { LaunchSplash } from "@/features/launch/LaunchSplash";
-import { markLaunched, markShown } from "@/features/launch/launched";
+import { markLaunched, markShown, useComing } from "@/features/launch/launched";
 import { isStill, stillHref } from "@/features/links/landing";
 import { takeLink } from "@/features/links/pending";
 import {
@@ -154,6 +154,8 @@ function Gate() {
   // the same), which leaves once the app is ready. The fallback hide covers a splash that never says it is up.
   const [splash, setSplash] = useState<"opening" | "back" | null>("opening");
   const launching = splash !== null;
+  // With no organization on screen nothing opens over it: there it doesn't wait.
+  const arriving = useComing() && org.state !== null;
   const hideNative = useCallback(() => {
     void SplashScreen.hideAsync().catch(() => {});
     // On the next frame: asked for in this one, the app's screens would be drawn along with the opening's first.
@@ -320,7 +322,7 @@ function Gate() {
       </AfterLaunch>
       {launching ? (
         <LaunchSplash
-          ready={ready}
+          ready={ready && !arriving}
           home={onHome}
           back={splash === "back"}
           onShown={hideNative}
