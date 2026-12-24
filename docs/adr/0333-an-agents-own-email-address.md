@@ -110,7 +110,7 @@ address is on for every agent.
   stay readable on the agent's other address, and nobody can go on with them. After 30 days without its records the
   server removes it the same way: whoever has the name by then may be somebody else, whom the one here would keep out.
   Who configures the workspace is told when it breaks and when it is let go.
-- Migration 0531 adds to `agent_mail_items` who an email answers, whose account it is of, whether it is the workspace's
+- Migration 0532 adds to `agent_mail_items` who an email answers, whose account it is of, whether it is the workspace's
   own and where its sender wants answers.
 
 ## Alternatives considered
