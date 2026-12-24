@@ -58,6 +58,7 @@ import type {
   AgentDatabase,
   AgentDetail,
   AgentEmailConversation,
+  AgentEmailFilter,
   AgentEmailPage,
   AgentEmailSettings,
   AgentForYou,
@@ -610,10 +611,24 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       restart: (orgId, agentId) => request<void>(`${org(orgId)}/agents/${enc(agentId)}/browser/restart`, { json: {} }),
     },
     agentEmail: {
-      list: (orgId, agentId, { filter, q, cursor } = {}) =>
-        request<AgentEmailPage>(`${org(orgId)}/agents/${enc(agentId)}/email`, {
-          query: { ...(filter ? { filter } : {}), ...(q ? { q } : {}), ...(cursor ? { cursor } : {}) },
-        }),
+      list: async (orgId, agentId, { filter, q, cursor } = {}) => {
+        const ask = (filter?: AgentEmailFilter) =>
+          request<AgentEmailPage>(`${org(orgId)}/agents/${enc(agentId)}/email`, {
+            query: { ...(filter ? { filter } : {}), ...(q ? { q } : {}), ...(cursor ? { cursor } : {}) },
+          });
+        try {
+          return await ask(filter);
+        } catch (error) {
+          // A server older than these folders, as for the minutes of an update: what it has of them, never an error.
+          const older = error instanceof ApiError && error.status === 400 && error.params?.field === "filter";
+          if (!older || (filter !== "inbox" && filter !== "sent")) throw error;
+          const page = await ask();
+          return {
+            ...page,
+            threads: page.threads.filter((row) => (filter === "sent" ? row.lastIsOurs : row.state !== "held")),
+          };
+        }
+      },
       thread: (orgId, agentId, threadId) =>
         request<AgentEmailConversation>(`${org(orgId)}/agents/${enc(agentId)}/email/threads/${enc(threadId)}`),
       markRead: (orgId, agentId, threadId, read, asOf) =>

@@ -11127,10 +11127,11 @@ export interface AgentEmailThread {
   name: string | null;
   address: string;
   subject: string;
-  /** The start of the last email; empty while that one is held. */
+  /** The start of the newest email in the folder asked for; empty for a held one. */
   snippet: string;
+  /** Of that one, as is `lastIsOurs`. */
   at: string;
-  /** The last email is the agent's. */
+  /** It is the agent's. */
   lastIsOurs: boolean;
   files: number;
   /**
@@ -11159,7 +11160,7 @@ export interface AgentEmailPage {
   counts: { waiting: number; held: number; unread?: number; all?: number };
   /** What waits for my decision: in how many conversations, and the one that has waited longest, by its request. */
   asks?: { count: number; approvalId: string; subject: string } | null;
-  /** The server's time as it read this, to mark as read what was shown and nothing that came since. */
+  /** How far this answer goes, to mark as read what was shown and nothing that came since. */
   asOf?: string;
   nextCursor: string | null;
   /** Why it answers nobody outside now: its AI plan answers only some people, or work here is paused. */

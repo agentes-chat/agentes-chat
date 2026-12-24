@@ -1,5 +1,12 @@
 import { expect, test } from "bun:test";
+import { QueryClient } from "@tanstack/react-query";
 import { createHttpApi } from "../src/api/http-client";
+import { keys } from "../src/api/keys";
+import { applyWorkspaceEvent } from "../src/realtime/machines";
+
+const waitUntil = async (done: () => boolean) => {
+  for (let n = 0; n < 100 && !done(); n++) await Bun.sleep(5);
+};
 
 test("each call of the agents' own email asks its route", async () => {
   const asked: string[] = [];
@@ -29,4 +36,41 @@ test("each call of the agents' own email asks its route", async () => {
     `GET ${at}/email`,
     `PATCH ${at}/email {"agentIds":"all","enabled":false}`,
   ]);
+});
+
+test("a server older than the folders shows what it has of them, and any other refusal is one", async () => {
+  const row = { id: "t1", lastIsOurs: false, state: null };
+  const rows = [row, { ...row, id: "t2", lastIsOurs: true }, { ...row, id: "t3", state: "held" }];
+  const refuse = (field: string) =>
+    Response.json(
+      { error: { code: "invalid_request", message: "no", params: { field, issue: "invalid" } } },
+      { status: 400 },
+    );
+  let wrong = "filter";
+  const api = createHttpApi({
+    baseUrl: "https://chat.example.com",
+    fetch: (async (url: string | URL | Request) =>
+      new URL(String(url)).searchParams.has("filter")
+        ? refuse(wrong)
+        : Response.json({ threads: rows, counts: { waiting: 0, held: 1 }, nextCursor: null })) as typeof fetch,
+  }).agentEmail;
+  const ids = async (filter: "inbox" | "sent" | "held") =>
+    (await api?.list("o1", "a1", { filter }))?.threads.map((t) => t.id);
+  expect(await ids("inbox")).toEqual(["t1", "t2"]);
+  expect(await ids("sent")).toEqual(["t2"]);
+  await expect(ids("held")).rejects.toMatchObject({ status: 400 });
+  wrong = "q";
+  await expect(ids("inbox")).rejects.toMatchObject({ status: 400 });
+});
+
+test("the agents' email changed: every open list and conversation of it is read again", async () => {
+  const qc = new QueryClient();
+  const list = keys.agentEmailList("o1", "a1", "inbox", "");
+  const thread = keys.agentEmailThread("o1", "a1", "t1");
+  const elsewhere = keys.agentEmailThread("o2", "a1", "t1");
+  for (const key of [list, thread, elsewhere]) qc.setQueryData(key, {});
+  expect(applyWorkspaceEvent(qc, "o1", { type: "email.changed" })).toBe(true);
+  const stale = (key: readonly unknown[]) => qc.getQueryState(key)?.isInvalidated;
+  await waitUntil(() => stale(list) === true);
+  expect([stale(thread), stale(elsewhere)]).toEqual([true, false]);
 });
