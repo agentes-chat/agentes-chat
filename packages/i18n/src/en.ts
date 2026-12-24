@@ -4986,6 +4986,8 @@ export const en = {
       senderLeft: "The sender left {{org}}",
       noApproval: "Nobody approved the answer in time",
       notSent: "The approved answer couldn't be sent",
+      /** The agent read it and ended its turn with no answer. */
+      notNeeded: "No answer needed",
     },
     /** On the email itself, {{reason}} from `reason`. */
     heldBack: "Held back. {{reason}}. {{name}} never reads it.",
@@ -6976,7 +6978,7 @@ export const en = {
       off: {
         level: "{{name}} is set to Always ask.",
         mail: "Email actions ask every time.",
-        outside: "This came from a webhook or an integrated app: this time only.",
+        outside: "This came from an email, a webhook or an integrated app: this time only.",
         asked: "{{name}} asked for this on purpose.",
         once: "This request is for this time only.",
         cover: "Covering for someone, you approve this time only.",
@@ -7091,6 +7093,11 @@ export const en = {
     asksYou: "<b>{{name}}</b> asks for your approval",
     asksAny: "<b>{{name}}</b> asks for an approval",
     openIn: "Open in {{service}}",
+    /**
+     * On a request to look something up that an outsider's email led to, before it is decided. {{address}}: who the
+     * agent's answer goes to.
+     */
+    answersTo: "What this finds can go into the answer to {{address}}, which is sent without asking again.",
     /** Where an email goes out from, under its title. */
     from: "from {{mailbox}}",
     nextTime: "Next time",
