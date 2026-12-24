@@ -56,7 +56,6 @@ interface Grant extends SharedTab {
   /** When its last plan came, whether it acted or only looked. */
   called?: number;
   busy?: number;
-  typed?: boolean;
   /** The action a person is deciding, as the page showed it. */
   held?: { id: string; command: OnControl; risk?: BrowserRisk; link?: string };
 }
@@ -176,15 +175,10 @@ const GOES_ON_MS = { behind: 900, open: 1_200 };
 const LOOKING = new Set<string>(["read", "scroll", "screenshot"]);
 const WAIT_MS = 15_000;
 const SHARED_WAIT_MS = 5_000;
-/** After a change: the page answered once it changed and then stayed still. A page that keeps moving isn't waited for. */
-const FIRST_MS = 220;
-/** Typing seldom changes anything else on a page, and what it does change comes at once. */
-const TYPED_MS = 50;
-const STILL_MS = 80;
-const SETTLE_MS = 1_200;
-const BUSY_MS = 2_500;
-/** With others at work in the tab it never stays still. */
-const CROWD_MS = 300;
+/** The page may still be answering what its agent did this recently. */
+const ANSWERS_MS = 1_200;
+/** It is waited for as long as the page itself says (`still`), and never longer than this. */
+const SETTLES_MS = 2_500;
 /** An agent that acted here this recently is still at work here. */
 const RECENT_MS = 30_000;
 
@@ -601,8 +595,8 @@ export class Tabs {
   }
   /** How many things the page says are wrong. */
   private async wrong(grant: Grant) {
-    const pulse: PageTask = { kind: "pulse", ...address(grant) };
-    return (await inject(grant.tabId, pulse, grant.documentId).catch(() => undefined))?.wrong ?? 0;
+    const wrongs: PageTask = { kind: "wrongs", ...address(grant) };
+    return (await inject(grant.tabId, wrongs, grant.documentId).catch(() => undefined))?.wrong ?? 0;
   }
 
   /** The tab this agent used last, for a plan that names none. */
@@ -611,30 +605,15 @@ export class Tabs {
     return mine.sort((a, b) => (b.acted ?? 0) - (a.acted ?? 0))[0];
   }
 
-  /** Until the page answered what was done to it: it changed and then stayed still, or it never did. */
+  /** Until the page answered what was done to it. */
   private async settle(grant: Grant, active: () => boolean) {
     const from = Date.now();
-    let count: number | undefined;
-    let still = from;
-    let moved = false;
-    let loading = false;
     while (active()) {
       if (grant.loading) await this.loaded(grant.handle, active);
-      const pulse: PageTask = { kind: "pulse", idle: true, ...address(grant) };
-      const now = await inject(grant.tabId, pulse, grant.documentId).catch(() => null);
       const passed = Date.now() - from;
-      if (now) {
-        if (count !== undefined && now.changes !== count) {
-          moved = true;
-          still = Date.now();
-        }
-        count = now.changes;
-        const quiet = Date.now() - still;
-        loading = (now.busy ?? 0) > (grant.busy ?? 0);
-        if (moved && !loading && quiet >= STILL_MS) return;
-        if (!moved && !loading && passed >= (grant.typed ? TYPED_MS : FIRST_MS)) return;
-      }
-      if (passed > (this.crowded(grant) ? CROWD_MS : loading ? BUSY_MS : SETTLE_MS)) return;
+      const task: PageTask = { kind: "still", passed, ...address(grant) };
+      const now = await inject(grant.tabId, task, grant.documentId).catch(() => null);
+      if ((now && !now.waiting) || passed > SETTLES_MS) return;
       await pause(30);
     }
   }
@@ -642,10 +621,6 @@ export class Tabs {
   /** Other agents have this tab too, whose steps may be waiting for these. */
   private shares(grant: Grant) {
     return this.on(grant.tabId).some((g) => g !== grant && Date.now() - (g.called ?? 0) < RECENT_MS);
-  }
-
-  private crowded(grant: Grant) {
-    return this.on(grant.tabId).some((g) => g !== grant && Date.now() - (g.acted ?? 0) < 2_000);
   }
 
   /** What each control of the site opens, as agents in this browser found out (`site-map.ts`). */
@@ -736,7 +711,7 @@ export class Tabs {
     try {
       let grant = kept ?? ("tab" in command ? await this.loaded(command.tab, active) : undefined);
       // Looked at right after the step before it, the page may not have answered that one yet.
-      if (grant && LOOKING.has(command.action) && Date.now() - (grant.acted ?? 0) < SETTLE_MS && "tab" in command) {
+      if (grant && LOOKING.has(command.action) && Date.now() - (grant.acted ?? 0) < ANSWERS_MS && "tab" in command) {
         await this.settle(grant, active);
         grant = await this.loaded(command.tab, active);
       }
@@ -839,7 +814,6 @@ export class Tabs {
           grant.next = result.next ?? grant.next;
           if (!result.missing && !result.waiting) {
             grant.busy = result.busy ?? grant.busy;
-            grant.typed = result.text.startsWith("Filled");
           }
           void this.learned(grant, result);
           return result;

@@ -388,6 +388,16 @@ try {
   assert(!closed.isError, closed.content);
   const steps = await ask(2, "read");
   assert(steps.content.includes("pressed: 5, 9"), steps.content);
+  // A page that never stands still, as one that plays: what a click did is read as soon as the page has answered it.
+  await page.evaluate(
+    `document.body.insertAdjacentHTML("beforeend", '<p class="time"></p><button onclick="setTimeout(() => { this.textContent += 1 }, 120)">Tocar</button>');
+     setInterval(() => { document.querySelector(".time").textContent = Math.round(performance.now()) }, 60)`,
+  );
+  await Bun.sleep(2_400);
+  const played = await ask(2, "click Tocar\nread");
+  assert(!played.isError && played.content.includes('button "Tocar1"'), played.content);
+  console.log(`a click read on a page that plays: ${played.ms} ms`);
+  assert(played.ms < 1_000);
   const meant = await ask(0, "click Show the menu\nclick Copiar");
   assert(!meant.isError && meant.content.includes("“Show the menu” is"), meant.content);
   console.log(`a control found by meaning: ${meant.ms} ms`);

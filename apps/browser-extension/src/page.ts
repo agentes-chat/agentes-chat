@@ -85,8 +85,9 @@ export type PageTask = {
   | { kind: "snap"; over: boolean }
   /** The list of those this can be done to. */
   | { kind: "controls"; action: BrowserAction }
-  /** `idle`: once the page has nothing more to do. */
-  | { kind: "pulse"; idle?: boolean }
+  | { kind: "wrongs" }
+  /** Answers once the page has answered what was done to it. `passed`: how long that is waited for already. */
+  | { kind: "still"; passed: number }
   /** The page in at most `room` characters: whole, or what changed since this agent last saw it. */
   | Read
   /** The same for several agents, looked at once: how each of them reads it, in this order. */
@@ -125,8 +126,6 @@ export type PageResult =
       learned?: Learned[];
       /** Of `reads`: each one's, with the first number free for a new ref of its own. */
       reads?: { text: string; next: number }[];
-      /** How often the page changed so far. */
-      changes?: number;
       /** How many things on the page say they are loading (of an action: just before it). */
       busy?: number;
       /** How many say that something is wrong. */
@@ -189,6 +188,10 @@ type PageState = {
   /** How often anything on the page changed, and how often something that says what a control is or holds. */
   changes: number;
   moves: number;
+  /** The last thing an agent did to the page, with what said it was loading just before that. First, that it came to it. */
+  did: { at: number; busy: number; typed: boolean };
+  /** When something last changed that doesn't change by itself all the time, as a playhead or a clock does. */
+  moved: number;
   stage: Stage<HTMLElement>;
   /** The last click on each control, by its name: a page may draw it again. */
   clicks: Map<string, { el: HTMLElement; seat: Seat; at: number }>;
@@ -249,6 +252,16 @@ const TELLING = [
   ...["data-state", "disabled", "hidden", "value", "checked", "open", "inert"],
 ];
 
+/** What the page does this long after the last thing an agent did, it does by itself. */
+const OWN_MS = 1_500;
+/** It moves by itself all the time in a way it did so this often. */
+const OFTEN = 3;
+/** A sort of change: what changes, and on what kind of element. */
+function sortOf({ type, attributeName, target }: MutationRecord) {
+  const el = target instanceof Element ? target : target.parentElement;
+  return `${type} ${attributeName ?? ""} ${el?.localName} ${el?.classList[0] ?? ""}`;
+}
+
 /** The one button in the corner of the page, for however many agents are on it. */
 function sharedPage(takeOver: string): PageState {
   const chip = document.createElement("div");
@@ -267,7 +280,15 @@ function sharedPage(takeOver: string): PageState {
   take.textContent = takeOver;
   button.append(faces, names, take);
   shadow.append(button);
-  const observer = new MutationObserver(() => state.changes++);
+  /** How often each sort of change came with nobody doing anything. */
+  const own = new Map<string, number>();
+  const observer = new MutationObserver((records) => {
+    state.changes++;
+    const now = performance.now();
+    if (now - state.did.at > OWN_MS)
+      for (const sort of new Set(records.slice(0, 50).map(sortOf))) own.set(sort, (own.get(sort) ?? 0) + 1);
+    else if (records.some((record) => (own.get(sortOf(record)) ?? 0) < OFTEN)) state.moved = now;
+  });
   const moved = () => state.moves++;
   const telling = new MutationObserver((records) => {
     const drawn = (nodes: NodeList) => Array.from(nodes).some((node) => node instanceof Element);
@@ -290,6 +311,8 @@ function sharedPage(takeOver: string): PageState {
     seats: new Map(),
     changes: 0,
     moves: 0,
+    did: { at: performance.now(), busy: 0, typed: false },
+    moved: 0,
     stage: new Stage<HTMLElement>({
       isOn,
       shows: (el) => el.isConnected && rendered(el),
@@ -364,10 +387,12 @@ async function answer(task: PageTask): Promise<PageResult> {
   switch (task.kind) {
     case "check":
       return success(document.title.slice(0, 160));
-    case "pulse":
-      // Work the page still has to do comes first: a busy one answers a click late.
-      if (task.idle && !document.hidden) await new Promise((resolve) => requestIdleCallback(resolve, { timeout: 200 }));
-      return success("", { changes: state.changes, busy: busy(), wrong: wrongs() });
+    case "wrongs":
+      return success("", { wrong: wrongs() });
+    case "still": {
+      const from = performance.now() - task.passed;
+      return patiently(state, seat, () => still(state, seat, from));
+    }
     case "ahead":
       return success("", { first: unsure(state, seat, task.steps) });
     case "say":
@@ -530,7 +555,34 @@ async function patiently(
     changes = state.changes;
     result = await attempt();
   }
-  return result.ok && (result.missing || result.waiting) ? { ...result, busy: busy(), changes: state.changes } : result;
+  return result.ok && (result.missing || result.waiting) ? { ...result, busy: busy() } : result;
+}
+
+/** The page answered what was done to it once it changed and then stayed still for this long. */
+const STILL_MS = 80;
+/** One that changes nothing has this long to begin. What typing changes besides its field comes at once. */
+const BEGINS_MS = 220;
+const TYPED_MS = 50;
+/** Nobody waits longer than this: for a page that keeps moving, one that loads, and one where others are at work too. */
+const MOST_MS = { moves: 1_200, loads: 2_500, shared: 300 };
+/** Others of this page's agents are at work on it: it won't stay still. */
+const crowded = ({ seats }: PageState, seat: Seat, now: number) =>
+  [...seats.values()].some((other) => other !== seat && !!other.last && now - other.last.at < 2_000);
+/** Whether the page has answered what was last done to it, looked at since `from`. */
+async function still(state: PageState, seat: Seat, from: number): Promise<PageResult> {
+  const { did, moved } = state;
+  const now = performance.now();
+  const answered = moved >= did.at;
+  const loads = busy() > did.busy;
+  const enough = answered ? STILL_MS : did.typed ? TYPED_MS : BEGINS_MS;
+  const shared = crowded(state, seat, now);
+  if (loads || now - (answered ? moved : did.at) < enough) {
+    const most = shared ? (answered && !loads ? STILL_MS : MOST_MS.shared) : loads ? MOST_MS.loads : MOST_MS.moves;
+    if (now - from < most) return waiting();
+  }
+  // Work the page still has to do comes first: a busy one answers a click late.
+  if (!shared && !document.hidden) await new Promise((resolve) => requestIdleCallback(resolve, { timeout: 200 }));
+  return success("");
 }
 
 /** A control as the page's stage knows it. */
@@ -614,6 +666,10 @@ function opened(state: PageState, page: Look, controls: HTMLElement[]) {
   if (opens.length && opens.length <= 80) state.learned.push({ by: keyOf(opener), opens });
 }
 
+/** Something is about to be done to the page. */
+const doing = (state: PageState, typed = false) => {
+  state.did = { at: performance.now(), busy: busy(), typed };
+};
 function clickOn(state: PageState, seat: Seat, page: Look, el: HTMLElement, count = 1) {
   const piece = pieceOf(page, el);
   if (!state.stage.isPlain(piece)) {
@@ -625,6 +681,7 @@ function clickOn(state: PageState, seat: Seat, page: Look, el: HTMLElement, coun
   }
   state.clicks.set(piece.name, { el, seat, at: performance.now() });
   state.stage.clicked(seat.actor, el, performance.now());
+  doing(state);
   press(el);
   // The first of two clicks can redraw the control: there is nothing left to click then.
   if (count === 2 && el.isConnected) press(el, 2);
@@ -1016,6 +1073,7 @@ function aim(state: PageState, seat: Seat, step: Step, task: Act, again = false)
   const page = look();
   digest(state, page);
   if (command.action === "press" && command.key === "Escape" && command.ref === PAGE_KEYS && !task.on) {
+    doing(state);
     pressEscape(page);
     stage.goesOn(actor, now, task.rest ?? 0);
     return success("Pressed Escape.", { next: seat.next, busy: busy() });
@@ -1125,6 +1183,7 @@ function aim(state: PageState, seat: Seat, step: Step, task: Act, again = false)
     text,
     act: async () => {
       if (does.action === "press") {
+        doing(state);
         el.focus({ preventScroll: true });
         keyed(el, does.key, page);
         return done(`Pressed ${does.key} in ${say(page.label(el))}.`);
@@ -1137,12 +1196,14 @@ function aim(state: PageState, seat: Seat, step: Step, task: Act, again = false)
       }
       actor.wrote.add(el);
       if (takes(el) === "slide") {
+        doing(state);
         const failed = await slide(el, does.text, page);
         return failed ? reject(failed) : done(`Set ${which} to ${does.text}.`);
       }
       el.focus({ preventScroll: true });
       const root = el.getRootNode() as Document | ShadowRoot;
       if (root.activeElement !== el || !original(look())) return stale();
+      doing(state, does.action === "fill");
       const failed = does.action === "fill" ? fill(el, does.text) : choose(el, does.text);
       if (failed) return reject(failed);
       const chosen = el instanceof HTMLSelectElement ? clean(el.selectedOptions[0]?.label ?? "") : "";
@@ -1371,6 +1432,7 @@ function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string
     // Its own may still be drawing what it holds.
     if (!actor.box?.el.contains(menu) || waited > DRAWS_MS) {
       step.uncovered = true;
+      doing(state);
       keyed(menu, "Escape", page);
       return waiting();
     }
