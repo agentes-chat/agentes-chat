@@ -9,7 +9,15 @@ import { launch } from "./launch";
  */
 const port = Number(process.env.EXTENSION_TEST_PORT ?? 49784);
 const origin = `http://127.0.0.1:${port}`;
-const fixture = await browserFixture(["Mel", "Nina", "Otto", "Rui", "Tina"], { env: { PUBLIC_URL: origin } });
+const fixture = await browserFixture(["Mel", "Nina", "Otto", "Rui", "Tina"], {
+  env: { PUBLIC_URL: origin },
+  // The judge, for a control named in words the page doesn't use.
+  judge: (kind, id, state) => {
+    if (kind !== "screen_target" || state.target !== "Show the menu") return undefined;
+    const { elements } = state.screen as { elements: string };
+    return id === "which" ? /(e\d+): .*Abrir menu/.exec(elements)?.[1] : id === "present" ? 1 : 0;
+  },
+});
 const { t, api, owner, agentIds, paired, working } = fixture;
 const site = Bun.serve({
   port: 0,
@@ -224,6 +232,15 @@ try {
   assert(!closed.isError, closed.content);
   const steps = await ask(2, { action: "read" });
   assert(steps.content.includes("pressed: 5, 9"), steps.content);
+  const meant = await ask(0, {
+    steps: [
+      { action: "click", on: "Show the menu" },
+      { action: "click", on: "Copiar" },
+    ],
+  });
+  assert(!meant.isError && meant.content.includes("“Show the menu” is"), meant.content);
+  console.log(`a control found by meaning: ${meant.ms} ms`);
+  await ask(0, { action: "press", key: "Escape" });
   // Two of them go to open the same menu: it stays open for both. Whoever saw it open closes it with its click.
   await page.evaluate(
     `document.body.insertAdjacentHTML("beforeend", '<nav aria-busy="true"></nav><button aria-expanded="false">Nova faixa</button><p hidden>Pandeiro</p>');
@@ -255,6 +272,43 @@ try {
   await page.evaluate("{ const p = document.querySelector('#more'); p.innerHTML = String(p.innerHTML) }");
   const redrawn = await ask(0, { action: "click", ref });
   assert(!redrawn.isError, redrawn.content);
+  // A list whose items each fill one panel: whoever selected an item writes in its panel, whatever the others select.
+  await page.evaluate(
+    `document.body.insertAdjacentHTML("beforeend", '<section><button class="layer" aria-pressed="false">Camada céu</button><button class="layer" aria-pressed="false">Camada mar</button><h3>Painel · <b>nada</b></h3><div id="panel"></div></section>');
+     const texts = {}; window.texts = texts; const layers = [...document.querySelectorAll(".layer")];
+     for (const layer of layers) layer.onclick = () => { const on = layer.ariaPressed !== "true";
+       for (const other of layers) other.ariaPressed = String(other === layer && on);
+       const key = layer.textContent; document.querySelector("h3 b").textContent = on ? key : "nada";
+       document.querySelector("#panel").innerHTML = on ? '<label>Legenda <input></label><button>Limpar legenda</button>' : "";
+       const field = document.querySelector("#panel input"); if (!field) return;
+       field.value = texts[key] ?? ""; field.oninput = () => { texts[key] = field.value };
+       document.querySelector("#panel button").onclick = () => { texts[key] = field.value = "" } }`,
+  );
+  const layer = (i: number, on: string) =>
+    ask(i, { alone: true, steps: [{ action: "click", on }, { action: "read" }] });
+  const sky = await layer(0, "Camada céu");
+  await layer(1, "Camada mar");
+  const field = /(e\d+) text "Legenda"/.exec(sky.content)?.[1];
+  assert(field, sky.content);
+  const wrote = await Promise.all([
+    ask(0, { action: "fill", ref: field, text: "Azul claro" }),
+    ask(1, { action: "fill", on: "Legenda", text: "Verde" }),
+  ]);
+  assert(!wrote.some((said) => said.isError), wrote.map((said) => said.content).join());
+  const texts = () => page.evaluate("JSON.stringify(window.texts)");
+  assert.deepEqual(JSON.parse(String(await texts())), { "Camada céu": "Azul claro", "Camada mar": "Verde" });
+  // Its own next choice is its own: the first item doesn't come back.
+  await ask(0, { action: "click", on: "Camada céu" });
+  const next = await ask(0, {
+    steps: [
+      { action: "click", on: "Camada mar" },
+      { action: "fill", on: "Legenda", text: "Verde escuro" },
+    ],
+  });
+  assert(!next.isError, next.content);
+  assert.deepEqual(JSON.parse(String(await texts())), { "Camada céu": "Azul claro", "Camada mar": "Verde escuro" });
+  const heading = await ask(0, { action: "read", on: "Painel ·" });
+  assert(!heading.isError && heading.content.includes("Around “Painel ·”"), heading.content);
   // A name that isn't there keeps nobody waiting, on a page that always says it is loading something too.
   const missing = await ask(1, { action: "click", on: "Reco-reco" });
   assert(missing.isError && missing.ms < 2_500, `${missing.ms} ms`);

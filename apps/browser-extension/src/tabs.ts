@@ -74,6 +74,8 @@ class Refusal extends Error {
   constructor(
     message: string,
     readonly state: State = "failed",
+    /** No one control has the name it was given. */
+    readonly unnamed = false,
   ) {
     super(message);
   }
@@ -115,7 +117,7 @@ async function inject(tabId: number, task: PageTask, documentId?: string): Promi
     args: [task],
   });
   if (top?.frameId !== 0 || !top.documentId || !top.result) throw stopped();
-  if (!top.result.ok) throw new Refusal(top.result.text);
+  if (!top.result.ok) throw new Refusal(top.result.text, "failed", top.result.unnamed);
   return { documentId: top.documentId, ...top.result };
 }
 export async function hide(grant: Pick<Grant, "handle" | "origin" | "tabId" | "documentId">) {
@@ -139,6 +141,9 @@ async function arrived(id: number, active: () => boolean) {
 const FIND_MS = 6_000;
 /** With others waiting for the tab, or at work in it: a name that isn't there by then is most likely a wrong one. */
 const SHARED_FIND_MS = 1_200;
+/** With somebody to ask which control a name means, the rest of the wait comes after their answer. */
+const ASK_MS = 500;
+const LOOKING = new Set<string>(["read", "scroll"]);
 const WAIT_MS = 15_000;
 /** After a change: the page answered once it changed and then stayed still. A page that keeps moving isn't waited for. */
 const FIRST_MS = 250;
@@ -382,6 +387,28 @@ export class Tabs {
             : capture
               ? "Click the extension icon with this tab active, then request a new screenshot."
               : "The browser action could not be verified. Check the shared tab before trying again.";
+        const plan = command.action === "plan" ? command : undefined;
+        if (
+          plan?.ask &&
+          one.on &&
+          !LOOKING.has(one.action) &&
+          plan.steps.includes(one) &&
+          error instanceof Refusal &&
+          error.unnamed &&
+          grant?.agentId === agentId
+        ) {
+          const controls = await inject(grant.tabId, { kind: "controls", ...address(grant) }, grant.documentId).catch(
+            () => null,
+          );
+          const shown = (await chrome.tabs.get(grant.tabId).catch(() => null))?.url;
+          // Without what follows the path, which may hold somebody's own.
+          const url = shown ? new URL(shown).origin + new URL(shown).pathname : grant.origin;
+          grant.next = controls?.next ?? grant.next;
+          if (controls)
+            return {
+              answer: { ok: false, text, miss: { step: 0, tab: grant.handle, url, controls: controls.text } },
+            };
+        }
         return { answer: { ok: false, text } };
       }
     };
@@ -594,7 +621,11 @@ export class Tabs {
         } else {
           did = await this.appears(
             grant,
-            this.shares(grant) ? SHARED_FIND_MS : FIND_MS,
+            on && offer.command.action === "plan" && offer.command.ask
+              ? ASK_MS
+              : this.shares(grant)
+                ? SHARED_FIND_MS
+                : FIND_MS,
             active,
             !on
               ? "That control isn't there any more. Read the page, and name the control with on."
@@ -694,7 +725,7 @@ export class Tabs {
       // Of what a page always says is loading, only what its last action added is waited for.
       before ??= now.busy ?? 0;
       const loading = (now.busy ?? 0) > before && Date.now() - from < FIND_MS;
-      if (Date.now() - from > ms && !loading) throw new Refusal(otherwise);
+      if (Date.now() - from > ms && !loading) throw new Refusal(otherwise, "failed", true);
       // Styles alone can show a control, which the count of changes doesn't tell.
       if (now.changes === count && Date.now() - looked <= 400) continue;
       count = now.changes;
