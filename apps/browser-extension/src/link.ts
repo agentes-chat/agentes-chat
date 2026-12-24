@@ -115,6 +115,8 @@ export function deviceApi({ server, token }: Credential, signal: AbortSignal) {
         attachments?: string[];
         steer?: "now";
         draft?: boolean;
+        /** The page, as this agent reads it now. */
+        seen?: string;
       },
     ) => call<ChatMessage>(`chat/${agent}`, message),
     file: (agent: string, file: { name: string; contentType: string; data: string }) =>

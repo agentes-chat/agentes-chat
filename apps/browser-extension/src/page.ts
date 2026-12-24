@@ -3,6 +3,7 @@ import {
   type BrowserCommand,
   type BrowserRisk,
   PAGE_KEYS,
+  seriesOf,
 } from "@agenteschat/adapters/browser-device";
 
 import { type Gesture, pageCursor } from "./cursor";
@@ -57,26 +58,34 @@ type Act = {
   rest?: number;
   /** Only look. */
   dry?: boolean;
+  /** One like it wasn't there a moment ago: not there either, it isn't waited for. */
+  once?: boolean;
   held?: string;
   reviewed?: Reviewed;
 };
+/** An agent that comes to the page. `from`: the first number free for a control's handle. */
+export type Newcomer = { handle: string; name: string; face: number[]; color: string; from: number };
 export type PageTask = {
   origin: string;
   handle: string;
 } & (
-  | { kind: "show"; name: string; takeOver: string; face: number[]; color: string; from: number }
+  | { kind: "show"; takeOver: string; seats: Newcomer[] }
   | { kind: "hide" | "check" | "dismiss" | "snap" }
   /** The list of those this can be done to. */
   | { kind: "controls"; action: BrowserAction }
   /** `idle`: once the page has nothing more to do. */
   | { kind: "pulse"; idle?: boolean }
   /** The page in at most `room` characters: whole, or what changed since this agent last saw it. */
-  | { kind: "read"; room: number; changes?: boolean; known?: SiteMap }
+  | Read
+  /** The same for several agents, looked at once: how each of them reads it, in this order. */
+  | { kind: "reads"; seats: { handle: string; room: number }[]; known?: SiteMap }
   | { kind: "has"; words: string }
-  | { kind: "say"; words: string }
+  /** `start`: where its piece begins, before its first action. The window stays where the person left it. */
+  | { kind: "say"; words?: string; ref?: string; on?: string; among?: string; start?: boolean }
   | { kind: "scroll"; pixels: number }
   | Act
 );
+type Read = { kind: "read"; room: number; changes?: boolean; known?: SiteMap };
 export type PageResult =
   | {
       ok: true;
@@ -87,6 +96,8 @@ export type PageResult =
       missing?: boolean;
       /** The name is that of one in a closed part of the page: no other is meant by it. */
       kept?: boolean;
+      /** Others of its series are here: it is a name of this page's own, and no other is meant by it. */
+      series?: boolean;
       /** Another agent is in the middle of its steps there, or the page is still answering the last one. */
       waiting?: boolean;
       /** Nothing was done: what the next step names decides this one, and it isn't known yet (`after`). */
@@ -95,6 +106,8 @@ export type PageResult =
       next?: number;
       /** What clicks on this page turned out to open, since this was last told. */
       learned?: Learned[];
+      /** Of `reads`: each one's, with the first number free for a new ref of its own. */
+      reads?: { text: string; next: number }[];
       /** How often the page changed so far. */
       changes?: number;
       /** How many things on the page say they are loading (of an action: just before it). */
@@ -322,8 +335,7 @@ async function answer(task: PageTask): Promise<PageResult> {
       if (task.idle && !document.hidden) await new Promise((resolve) => requestIdleCallback(resolve, { timeout: 200 }));
       return success("", { changes: state.changes, busy: busy() });
     case "say":
-      seat.cursor.say(task.words);
-      return success("");
+      return speak(state, seat, task);
     case "snap":
       return snap(state);
     case "scroll":
@@ -340,6 +352,15 @@ async function answer(task: PageTask): Promise<PageResult> {
     }
     case "read":
       return read(state, seat, look(), task);
+    case "reads": {
+      const page = look();
+      const reads = task.seats.map(({ handle, room }) => {
+        const one = state.seats.get(handle);
+        const said = one && read(state, one, page, { kind: "read", room, known: task.known });
+        return { text: said?.ok ? said.text : "", next: one?.next ?? 1 };
+      });
+      return success("", { reads });
+    }
     case "do":
       return act(state, seat, task);
   }
@@ -349,27 +370,50 @@ function sit(task: Extract<PageTask, { kind: "show" }>): PageResult {
   const old = world.agentesTab;
   if (old && !old.chip.isConnected) old.dispose();
   const state = world.agentesTab ?? sharedPage(task.takeOver);
-  const title = success(document.title.slice(0, 160));
-  // The page moved without a new document: what the agent knows of it stays.
-  if (state.seats.has(task.handle)) return title;
-  const face = drawFace(task.face, 24);
-  const name = task.name.slice(0, 32);
-  const actor = newActor<HTMLElement>();
-  state.stage.actors.add(actor);
-  state.seats.set(task.handle, {
-    name,
-    cursor: pageCursor(state.shadow, name, face, task.color, state.seats.size),
-    face,
-    actor,
-    refs: new Map(),
-    ids: new WeakMap(),
-    saw: new Map(),
-    looked: 0,
-    told: new Set(),
-    next: task.from,
-  });
+  for (const { handle, name, face: rows, color, from } of task.seats) {
+    // The page moved without a new document: what the agent knows of it stays.
+    if (state.seats.has(handle)) continue;
+    const face = drawFace(rows, 24);
+    const called = name.slice(0, 32);
+    const actor = newActor<HTMLElement>();
+    state.stage.actors.add(actor);
+    state.seats.set(handle, {
+      name: called,
+      cursor: pageCursor(state.shadow, called, face, color, state.seats.size),
+      face,
+      actor,
+      refs: new Map(),
+      ids: new WeakMap(),
+      saw: new Map(),
+      looked: 0,
+      told: new Set(),
+      next: from,
+    });
+  }
   drawChip(state);
-  return title;
+  return success(document.title.slice(0, 160));
+}
+
+/** How long its cursor stays where it points for the others, before it goes on. */
+const POINTS_MS = 280;
+/** Its words at its cursor, which first goes to the control they are about. */
+async function speak(
+  state: PageState,
+  seat: Seat,
+  { words, ref, on, among, start }: Extract<PageTask, { kind: "say" }>,
+): Promise<PageResult> {
+  const page = look();
+  const entry = ref ? seat.refs.get(ref) : undefined;
+  const found = on ? named(page, "click", on) : [entry && drawnAgain(page, entry)];
+  const [el] = found.length > 1 && among ? standing(page, found as HTMLElement[], among) : found;
+  if (el && start) void seat.cursor.skim([el]);
+  else if (el) {
+    reveal(state, seat, el);
+    await seat.cursor.travel(el, "read");
+  }
+  if (words) seat.cursor.say(words);
+  if (el && !start && !document.hidden) await pause(POINTS_MS);
+  return success(el ? page.label(el) : "");
 }
 
 function snap(state: PageState): PageResult {
@@ -399,8 +443,13 @@ const VISIT_MS = 240;
  * Tries again as the page changes. In a tab nobody sees timers are slow: there it tries once, and the worker, whose
  * own aren't, asks again.
  */
-async function patiently(state: PageState, seat: Seat, attempt: () => PageResult | Promise<PageResult>) {
-  const end = performance.now() + (document.hidden ? 0 : VISIT_MS);
+async function patiently(
+  state: PageState,
+  seat: Seat,
+  attempt: () => PageResult | Promise<PageResult>,
+  once = document.hidden,
+) {
+  const end = performance.now() + (once ? 0 : VISIT_MS);
   let result = await attempt();
   let looked = performance.now();
   let { changes } = state;
@@ -656,12 +705,7 @@ const LINES = 250;
 /** Handles kept with those of controls that left the page, which may be drawn again. */
 const KEPT = 2_000;
 /** A control keeps its handle for as long as it is on the page, so an agent goes on with the ones it knows. */
-function read(
-  state: PageState,
-  seat: Seat,
-  page: Look,
-  { room: whole, changes = false, known }: Extract<PageTask, { kind: "read" }>,
-): PageResult {
+function read(state: PageState, seat: Seat, page: Look, { room: whole, changes = false, known }: Read): PageResult {
   const { stage } = state;
   digest(state, page);
   const now = shown(page);
@@ -801,7 +845,7 @@ const none: ReadonlySet<HTMLElement> = new Set();
 async function act(state: PageState, seat: Seat, task: Act): Promise<PageResult> {
   if (seat.step?.id !== task.step) seat.step = { id: task.step, from: performance.now(), tried: new Map() };
   const { step } = seat;
-  return patiently(state, seat, async () => {
+  const attempt = async () => {
     const aimed = aim(state, seat, step, task);
     if (!("act" in aimed)) return aimed;
     reveal(state, seat, aimed.el);
@@ -810,7 +854,8 @@ async function act(state: PageState, seat: Seat, task: Act): Promise<PageResult>
     // Everything again: others acted on the page while it was on its way.
     const still = aim(state, seat, step, task, true);
     return !("act" in still) ? still : still.el === aimed.el ? still.act() : waiting();
-  });
+  };
+  return patiently(state, seat, attempt, task.once || document.hidden);
 }
 
 const SCROLLS_MS = 1_500;
@@ -1157,7 +1202,11 @@ function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string
       return waiting();
     }
   }
-  if (opener === undefined) return missing(why ?? `No control is named ${say(on)}.`);
+  if (opener === undefined) {
+    const of = seriesOf(on);
+    const series = !!of && page.all().some((el) => seriesOf(page.label(el)) === of);
+    return missing(why ?? `No control is named ${say(on)}.`, { series });
+  }
   const where = opener
     ? `isn't on the page now: ${say(opener.entry.label)} showed it before`
     : "is in more than one closed part of the page. Open the one you mean first, in the same call";

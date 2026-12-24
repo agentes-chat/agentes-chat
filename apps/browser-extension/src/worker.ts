@@ -3,6 +3,7 @@ import type { ExtensionState } from "@agenteschat/client/lib/browser-extension";
 import { deviceApi, exchange } from "./link";
 import {
   type Activity,
+  type Answer,
   type Credential,
   type Issue,
   type Message,
@@ -345,7 +346,7 @@ class Session {
       publish();
     }
   }
-  async handle(message: Exclude<Message, { type: "pair" }>) {
+  async handle(message: Exclude<Message, { type: "pair" }>): Promise<Answer> {
     switch (message.type) {
       case "refresh":
         if (!(await permits(this.credential.server))) throw new Problem("access");
@@ -375,13 +376,17 @@ class Session {
         if (!this.online) await this.sync();
         const may = (id: string) =>
           this === current && this.online && !this.profile?.paused && this.profile?.agents.find((a) => a.id === id);
-        for (const id of message.agentIds) {
-          const agent = may(id);
-          if (!agent) throw new Problem("unavailable");
-          await this.tabs.share(message.tabId, message.origin, agent, () => !!may(id), true);
-        }
-        break;
+        const agents = message.agentIds.flatMap((id) => may(id) || []);
+        if (agents.length < message.agentIds.length) throw new Problem("unavailable");
+        const on = await this.tabs.share(message.tabId, message.origin, agents, (id) => !!may(id), true);
+        const looking = on.filter((g) => message.look?.includes(g.agentId));
+        // Without it they read the page for themselves.
+        const seen = await this.tabs.look(looking).catch(() => ({}));
+        return { ...view(), seen };
       }
+      case "begin":
+        await this.tabs.begin(message.tabId, message.agentId, message.words, message.at);
+        break;
       case "unshare":
         this.cancel((job) => job.handle === message.handle);
         await this.tabs.unshare(message.handle);

@@ -23,7 +23,16 @@ import {
 } from "@agenteschat/ui";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BrowserSky } from "./BrowserSky";
-import { type Chat, type ChatApproval, type ChatMessage, requestOf, useChats, waitsFor, workingRun } from "./chat";
+import {
+  type Chat,
+  type ChatApproval,
+  type ChatMessage,
+  type Piece,
+  requestOf,
+  useChats,
+  waitsFor,
+  workingRun,
+} from "./chat";
 import { type DraftActs, DraftCard, draftIn, type Placed } from "./Draft";
 import { Knows, useKnows } from "./Knows";
 import type { Controls } from "./panel";
@@ -640,20 +649,33 @@ export function ChatPanel({
     const ids = (extra.draft ? to.slice(0, 1) : to).map((a) => a.id);
     // The page the words are from goes along even when its chip was taken off.
     const pagesHere = extra.selection && page && !front ? [page, ...beside].slice(0, PAGE_LIMITS.pages) : about;
+    const [one, another] = pagesHere;
+    // Looked at once for all of them, the one page goes along: they start with it in hand. One at work knows its own.
+    const look = one && !another ? ids.filter((id) => !workingRun(chats[id])) : [];
     const onIt = async () => {
       let { tabs } = view;
+      let seen: Record<string, string> = {};
       for (const { tabId, origin } of pagesHere) {
-        const missing = ids.filter((id) => !tabs.some((g) => g.tabId === tabId && g.agentId === id));
-        if (missing.length) tabs = (await run({ type: "share", agentIds: missing, tabId, origin }))?.tabs ?? tabs;
+        const missing = ids.some((id) => !tabs.some((g) => g.tabId === tabId && g.agentId === id));
+        if (!missing && !look.length) continue;
+        const now = await run({ type: "share", agentIds: ids, tabId, origin, look });
+        tabs = now?.tabs ?? tabs;
+        seen = now?.seen ?? seen;
       }
-      return (id: string) =>
-        pagesHere.map(({ tabId }) => tabs.find((g) => g.tabId === tabId && g.agentId === id)?.handle);
+      return (id: string) => ({
+        tabs: pagesHere.map(({ tabId }) => tabs.find((g) => g.tabId === tabId && g.agentId === id)?.handle),
+        seen: seen[id],
+      });
+    };
+    /** Its cursor goes to where its piece begins, long before it writes its first line. */
+    const begins = (agentId: string, { part, at }: Piece) => {
+      if (one) void ask({ type: "begin", agentId, tabId: one.tabId, words: part, at }).catch(() => {});
     };
     const pages = pagesHere.map((p) => refOf(p, p === page ? extra.selection : undefined));
     const sent = [...files.map((f) => f.file), ...(pointed?.shot ? [pointed.shot.file] : [])];
     setFiles([]);
     clear();
-    const request = send(ids, body.trim() || t("seeThis"), pages, onIt(), {
+    const request = send(ids, body.trim() || t("seeThis"), pages, onIt(), begins, {
       ...(extra.interrupt ? { steer: "now" } : {}),
       ...(extra.draft ? { draft: true } : {}),
       files: sent,

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { deviceApi } from "./link";
 import { type Credential, Problem } from "./protocol";
 
+export type Piece = { part?: string; at?: string };
 /** What the panel reads of a message, an approval and a run: the server's own shapes, only the fields drawn here. */
 export interface ChatMessage {
   id: string;
@@ -15,6 +16,8 @@ export interface ChatMessage {
     approvalId?: string;
     pages?: PageRef[];
     team?: { id: string }[];
+    /** This agent's piece of what went to several, and where on the page it begins. */
+    own?: Piece;
     /** They asked for words to put in the field they are writing in. */
     draft?: boolean;
     artifacts?: { id: string; title: string }[];
@@ -205,14 +208,16 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
 
   /**
    * One request, to one agent or to several at once, each in their own conversation. It shows at once, with the page
-   * it is about; `tabs` says what each agent calls each page's tab, once they are on it.
+   * it is about; `there` says what each agent calls each page's tab, once they are on it, and the page as it reads it.
+   * `begins`: the server settled what of it is this agent's.
    */
   const send = useCallback(
     (
       to: string[],
       body: string,
       about: PageRef[],
-      tabs: Promise<(id: string) => (string | undefined)[]>,
+      there: Promise<(id: string) => { tabs: (string | undefined)[]; seen?: string }>,
+      begins: (id: string, piece: Piece) => void,
       { files = [], ...extra }: { steer?: "now"; draft?: boolean; files?: File[] } = {},
     ) => {
       const request = crypto.randomUUID();
@@ -244,12 +249,14 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
             return { ...merge(chat, draft), since: Date.now(), tools: [] };
           });
           try {
-            const [on, ready] = await Promise.all([tabs, uploads]);
-            const pages = about.map((page, n) => ({ ...page, tab: on(id)[n] }));
+            const [on, ready] = await Promise.all([there, uploads]);
+            const { tabs, seen } = on(id);
+            const pages = about.map((page, n) => ({ ...page, tab: tabs[n] }));
             // Each conversation has its own copy, as a file attached in the app does.
             const added = await Promise.all(ready.map((file) => api.file(id, file)));
             const attachments = added.length ? added.map((file) => file.id) : undefined;
-            const sent = await api.say(id, { body, clientId, pages, team, attachments, ...extra });
+            const sent = await api.say(id, { body, clientId, pages, team, attachments, seen, ...extra });
+            if (sent.meta.own) begins(id, sent.meta.own);
             change(id, (chat) => merge(chat, sent));
             soon(id);
             // A first message makes the conversation, which the open connection doesn't know.

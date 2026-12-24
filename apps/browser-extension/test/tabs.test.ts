@@ -77,8 +77,8 @@ test("a screenshot of a background tab is refused and never brings the tab or it
     incognito: false,
   });
   const tabs = new Tabs(server, indicators, () => {});
-  const grant = await tabs.share(1, "https://shop.example.com", agent, () => true);
-  const outcome = await run(tabs, { action: "screenshot", tab: grant.handle });
+  const [grant] = await tabs.share(1, "https://shop.example.com", [agent], () => true);
+  const outcome = await run(tabs, { action: "screenshot", tab: grant?.handle ?? "" });
   expect(outcome.answer.ok).toBe(false);
   expect(outcome.answer.text).toContain("Use read");
   expect(fronted).toEqual([]);
@@ -87,8 +87,8 @@ test("a screenshot of a background tab is refused and never brings the tab or it
 test("a tab already in front in its window is captured without focusing that window", async () => {
   const { fronted } = fakeChrome({ id: 1, windowId: 9, active: true, status: "complete", url: page, incognito: false });
   const tabs = new Tabs(server, indicators, () => {});
-  const grant = await tabs.share(1, "https://shop.example.com", agent, () => true);
-  const outcome = await run(tabs, { action: "screenshot", tab: grant.handle });
+  const [grant] = await tabs.share(1, "https://shop.example.com", [agent], () => true);
+  const outcome = await run(tabs, { action: "screenshot", tab: grant?.handle ?? "" });
   expect(outcome.answer).toMatchObject({ ok: true, image: "/9j/AAAA" });
   expect(fronted).toEqual([]);
 });

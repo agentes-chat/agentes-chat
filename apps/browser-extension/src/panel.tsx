@@ -31,6 +31,7 @@ import { BrowserSky } from "./BrowserSky";
 import { ChatPanel } from "./Chat";
 import { type Pref, usePref } from "./prefs";
 import {
+  type Answer,
   appAddress,
   appServer,
   ask,
@@ -61,7 +62,7 @@ media.addEventListener("change", theme);
 trackInput();
 
 /** `run`: what the extension's worker says after it did what was asked, or nothing when it couldn't. */
-export type Controls = { run: (message: Message, permission?: string) => Promise<View | undefined>; busy: boolean };
+export type Controls = { run: (message: Message, permission?: string) => Promise<Answer | undefined>; busy: boolean };
 
 /** What the app's page in front offers: a code with its workspace, or `coming` while it makes one. */
 async function onAppPage() {
@@ -579,10 +580,10 @@ function Panel() {
         if (message.type === "decide") await ask({ ...message, allow: false });
         throw new Problem("refused");
       }
-      const next = await ask(message);
+      const { seen, ...next } = await ask(message);
       setView(next);
       if (!next.server) setSettings(false);
-      return next;
+      return { ...next, seen };
     } catch (error) {
       setIssue(error instanceof Problem ? error.issue : "offline");
     } finally {

@@ -17,6 +17,7 @@ import {
   type StepResult,
   stepCommand,
 } from "@agenteschat/adapters/browser-device";
+import { control } from "@agenteschat/adapters/browser-script";
 import { pageFace } from "./face";
 import type { PageResult, PageTask } from "./page";
 import {
@@ -85,16 +86,14 @@ class Refusal extends Error {
     readonly state: State = "failed",
     /** No one control has the name it was given. */
     readonly unnamed = false,
-    /** One in a closed part of the page has it: nobody needs to say which is meant. */
-    readonly kept = false,
+    /** A name of this page's own, in a closed part of it or of a series it has: nobody needs to say which is meant. */
+    readonly own?: "kept" | "series",
   ) {
     super(message);
   }
 }
-const indicator = (agent: BrowserAgent) => ({
-  ...pageFace(agent),
-  takeOver: chrome.i18n.getMessage("takeOver"),
-});
+const takeOver = () => chrome.i18n.getMessage("takeOver");
+const indicator = (agent: BrowserAgent) => ({ ...pageFace(agent), takeOver: takeOver() });
 
 const success = (text: string): BrowserAnswer => ({ ok: true, text });
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -250,7 +249,14 @@ export class Tabs {
       others.map((g) => g.agent.name),
     );
   }
-  async share(tabId: number, origin: string, agent: BrowserAgent, active: () => boolean, fromPanel = false) {
+  /** All of these agents get the tab at once: their cursors come up together. */
+  async share(
+    tabId: number,
+    origin: string,
+    agents: BrowserAgent[],
+    active: (id: string) => boolean,
+    fromPanel = false,
+  ): Promise<Grant[]> {
     const tab = fromPanel ? await currentTab() : await chrome.tabs.get(tabId);
     if (
       !tab ||
@@ -260,38 +266,72 @@ export class Tabs {
       allowedSite(tab.url, this.server)?.origin !== origin
     )
       throw new Problem("tab");
-    const has = () => this.on(tabId).find((g) => g.agentId === agent.id);
-    const already = has();
-    if (already) return already;
-    if (!active() || this.grants.size >= DEVICE_LIMITS.tabs * 2) throw new Problem("unavailable");
-    const handle = crypto.randomUUID().slice(0, 8);
-    const look = indicator(agent);
-    const shown = await inject(tabId, { kind: "show", handle, origin, from: 1, ...look });
-    const grant: Grant = {
+    const has = (id: string) => this.on(tabId).find((g) => g.agentId === id);
+    const added: Grant[] = [];
+    const come = agents
+      .filter(({ id }) => !has(id))
+      .map((agent) => ({ agent, handle: crypto.randomUUID().slice(0, 8) }));
+    const [first] = come;
+    if (first) {
+      const room = this.grants.size + come.length <= DEVICE_LIMITS.tabs * 2;
+      if (!room || !come.every(({ agent }) => active(agent.id))) throw new Problem("unavailable");
+      const seats = come.map(({ agent, handle }) => ({ handle, from: 1, ...pageFace(agent) }));
+      const shown = await inject(tabId, { kind: "show", handle: first.handle, origin, takeOver: takeOver(), seats });
+      const { documentId, text: title } = shown;
+      const heard = this.logs.get(tabId)?.length ?? 0;
+      for (const { agent, handle } of come) {
+        const grant = { handle, tabId, agentId: agent.id, agent, origin, title, documentId, next: 1, heard };
+        // Meanwhile it lost its access, or got the tab in another way.
+        if (!active(agent.id) || has(agent.id)) {
+          await hide(grant);
+          continue;
+        }
+        added.push(grant);
+        this.grants.set(handle, grant);
+      }
+      await this.mark(tabId);
+    }
+    const all = agents.flatMap(({ id }) => (active(id) ? (has(id) ?? []) : []));
+    if (all.length < agents.length) {
+      await Promise.all(added.map((g) => this.unshare(g.handle)));
+      throw stopped();
+    }
+    if (added.length) this.changed();
+    return all;
+  }
+
+  /** The page as each of these agents, all on this tab, reads it: looked at once for all of them. */
+  async look(grants: Grant[]): Promise<Record<string, string>> {
+    const [first] = grants;
+    if (!first) return {};
+    const known = await this.map(first.origin);
+    const around = grants.map((grant) => this.around(grant));
+    const seats = grants.map(({ handle }, i) => ({
       handle,
-      tabId,
-      agentId: agent.id,
-      agent,
-      origin,
-      title: shown.text,
-      documentId: shown.documentId,
-      next: 1,
-      heard: this.logs.get(tabId)?.length ?? 0,
-    };
-    if (!active() || has()) {
-      await hide(grant);
-      const first = has();
-      if (first) return first;
-      throw stopped();
-    }
-    this.grants.set(handle, grant);
-    await this.mark(tabId);
-    if (!active() || this.grants.get(handle) !== grant) {
-      await this.unshare(handle);
-      throw stopped();
-    }
-    this.changed();
-    return grant;
+      room: DEVICE_LIMITS.text - 200 - (around[i]?.length ?? 0),
+    }));
+    const { reads = [] } = await inject(
+      first.tabId,
+      { kind: "reads", ...address(first), seats, known },
+      first.documentId,
+    );
+    return Object.fromEntries(
+      grants.flatMap((grant, i) => {
+        const read = reads[i];
+        if (!read?.text) return [];
+        grant.next = read.next;
+        return [[grant.agentId, `${around[i]}${read.text}`]];
+      }),
+    );
+  }
+
+  /** What it has to do, said at its cursor, which goes to where on the page that begins: a name as a script writes it. */
+  async begin(tabId: number, agentId: string, words?: string, at?: string) {
+    const grant = this.on(tabId).find((g) => g.agentId === agentId);
+    if (!grant) return;
+    const { on, in: among, ref } = at ? control(at) : {};
+    const task: PageTask = { kind: "say", start: true, words, on, among, ref, ...address(grant) };
+    await inject(tabId, task, grant.documentId).catch(() => {});
   }
 
   /**
@@ -321,7 +361,8 @@ export class Tabs {
   private async cover(grant: Grant, last: boolean) {
     const live = () => this.grants.get(grant.handle) === grant;
     if (!live()) return;
-    const task: PageTask = { kind: "show", ...address(grant), from: grant.next, ...indicator(grant.agent) };
+    const seats = [{ handle: grant.handle, from: grant.next, ...pageFace(grant.agent) }];
+    const task: PageTask = { kind: "show", ...address(grant), takeOver: takeOver(), seats };
     try {
       const shown = await inject(grant.tabId, task);
       if (!live()) return hide({ ...grant, documentId: shown.documentId });
@@ -398,6 +439,9 @@ export class Tabs {
       try {
         return await this.step(context, one, tab, place);
       } catch (error) {
+        // Its cursor stays: the others of the row are next.
+        if (error instanceof Refusal && error.own === "series")
+          return { answer: { ok: false, text: error.message }, absent: true };
         const handle = tab ?? one.tab;
         const grant = typeof handle === "string" ? this.grants.get(handle) : undefined;
         if (grant?.agentId === agentId)
@@ -419,7 +463,10 @@ export class Tabs {
       return { answer, state, capture };
     }
     const first = command.tab ? this.grants.get(command.tab) : this.last(agentId);
-    if (first?.agentId === agentId) first.called = Date.now();
+    if (first?.agentId === agentId) {
+      first.called = Date.now();
+      if (command.part) void this.begin(first.tabId, agentId, command.part);
+    }
     const answer = await runSteps(
       {
         step,
@@ -438,7 +485,8 @@ export class Tabs {
       ok: false,
       text: "The browser action could not be verified. Read the tab before trying again.",
     }));
-    return { answer, state: context.active() ? state : "stopped", capture };
+    const ended = state === "done" && !answer.ok && !("hold" in answer) ? "failed" : state;
+    return { answer, state: context.active() ? ended : "stopped", capture };
   }
 
   /** The tab this agent used last, for a plan that names none. */
@@ -531,7 +579,7 @@ export class Tabs {
     { offer, agent, approve, begin, active, step, find, wait }: Context,
     one: PlanStep,
     current: string | undefined,
-    { index, resume, after, coming, behind, open }: StepPlace,
+    { index, resume, after, coming, behind, open, row }: StepPlace,
   ): Promise<StepResult> {
     const { agentId, expiresAt } = offer;
     const plan = offer.command.action === "plan";
@@ -615,6 +663,13 @@ export class Tabs {
         return { answer: success(text), tab };
       };
 
+      if (command.action === "say") {
+        const { text: words, ref } = command;
+        const task: PageTask = { kind: "say", words, ref: on ? undefined : ref, on, among: one.in, ...address(grant) };
+        const { text: at } = await inject(tabId, task, documentId);
+        this.log(grant, `says “${words}”${at ? ` at “${at.slice(0, 80)}”` : ""}`);
+        return done("Said.", words);
+      }
       if ("ref" in command) {
         const task: Extract<PageTask, { kind: "do" }> = {
           kind: "do",
@@ -626,6 +681,7 @@ export class Tabs {
           behind,
           rest: behind ? GOES_ON_MS.behind : open ? GOES_ON_MS.open : 0,
           dry: !plan,
+          once: row === "absent",
           ...address(grant),
         };
         const looks = command.action === "read" || command.action === "scroll";
@@ -652,12 +708,15 @@ export class Tabs {
           kept.held = undefined;
         } else {
           const reads = command.action === "read";
-          const most = reads ? PART_MS : this.shares(grant) ? SHARED_FIND_MS : FIND_MS;
+          const most = reads ? PART_MS : row === "absent" ? 0 : this.shares(grant) ? SHARED_FIND_MS : FIND_MS;
           const ask = on && !looks && offer.command.action === "plan" && offer.command.ask ? find : undefined;
-          const result = await this.patiently(grant, ask ? ASK_MS : most, active, () => send()).catch(async (error) => {
+          const first = ask ? Math.min(ASK_MS, most) : most;
+          const result = await this.patiently(grant, first, active, () => send()).catch(async (error) => {
             if (error instanceof Refusal && error.unnamed && reads) return;
             if (!ask || !(error instanceof Refusal) || !error.unnamed) throw error;
-            const found = error.kept ? undefined : await this.meant(grant, index, command.action, ask);
+            // One beside it was there just now: this one won't come.
+            if (row && error.own === "series") throw error;
+            const found = error.own ? undefined : await this.meant(grant, index, command.action, ask);
             if (!found) return this.patiently(grant, most, active, () => send());
             meant = `“${on}” is ${found.line}.\n`;
             const { ref } = found;
@@ -710,11 +769,6 @@ export class Tabs {
           throw error instanceof Refusal && error.unnamed ? new Refusal(`“${words}” didn't show up.`) : error;
         });
         return done(`“${words}” is there.`, words);
-      }
-      if (command.action === "say") {
-        await inject(tabId, { kind: "say", words: command.text, ...address(grant) }, documentId);
-        this.log(grant, `says “${command.text}”`);
-        return done("Said.", command.text);
       }
       if (command.action === "read") return done(await this.read(grant, DEVICE_LIMITS.text - 200));
       if (command.action === "scroll")
@@ -770,11 +824,12 @@ export class Tabs {
       if (!result.missing && !result.waiting) return result;
       if (!active()) throw stopped();
       // Its own timers are slow in a tab nobody sees, so the page answers at once there.
-      if (Date.now() - sent < 100) await pause(40);
+      if ((ms || result.waiting) && Date.now() - sent < 100) await pause(40);
       if (result.missing) missed += Date.now() - sent;
       before ??= result.busy ?? 0;
       const loading = (result.busy ?? 0) > before && Date.now() - from < FIND_MS;
-      if (missed > ms && !loading) throw new Refusal(result.text, "failed", true, result.kept);
+      const own = result.kept ? "kept" : result.series ? "series" : undefined;
+      if (missed >= ms && !loading) throw new Refusal(result.text, "failed", true, own);
       if (Date.now() - from > TURN_MS) throw new Refusal("This part of the page stayed busy. Read it and go on.");
     }
   }
@@ -789,7 +844,8 @@ export class Tabs {
     const there = allowedSite(url, this.server, domains);
     if (!there || (there.origin !== site.origin && !(await reaches(there.href))))
       throw new Refusal("The site led to another one you aren't allowed on. Its tab stays open for the person.");
-    const grant = await this.share(id, there.origin, agent, active);
+    const [grant] = await this.share(id, there.origin, [agent], active);
+    if (!grant) throw stopped();
     grant.follow = { until: Date.now() + FOLLOW_MS, domains };
     return grant;
   }

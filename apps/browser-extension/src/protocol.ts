@@ -89,7 +89,10 @@ export class Problem extends Error {
 export type Message =
   | { type: "view" | "refresh" | "disconnect" }
   | { type: "pair"; pairing: string; name: string }
-  | { type: "share"; agentIds: string[]; tabId: number; origin: string }
+  /** `look`: those of them that get the page with the answer, each as it reads it. */
+  | { type: "share"; agentIds: string[]; tabId: number; origin: string; look?: string[] }
+  /** What an agent has to do of what was just sent, said at its cursor, and where on the page that begins. */
+  | { type: "begin"; agentId: string; tabId: number; words?: string; at?: string }
   | { type: "unshare"; handle: string }
   | { type: "reveal"; id: string }
   | { type: "watch"; handle: string }
@@ -124,7 +127,9 @@ export type FromPage =
 /** What a page of the app asks through `bridge.ts`: who is there, and the panel, open on the person's click. */
 export type BridgeMessage = "hello" | "open" | "pairing-gesture";
 
-export async function ask(message: Message): Promise<View> {
+/** `seen`: the page, by the agent that reads it so. */
+export type Answer = View & { seen?: Record<string, string> };
+export async function ask(message: Message): Promise<Answer> {
   const result = await chrome.runtime.sendMessage(message);
   if (!result?.ok) throw new Problem(result?.issue ?? "offline");
   return result.value;
