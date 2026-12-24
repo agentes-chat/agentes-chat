@@ -1,3 +1,4 @@
+import { readScript } from "@agenteschat/adapters/browser-script";
 import { and, eq, inArray, isNotNull, or, schema, sql } from "@agenteschat/db";
 import type { Judge } from "../judge";
 import type { ToolContext } from "../tools/types";
@@ -29,9 +30,10 @@ async function partsOf(call: Pick<ToolContext, "db" | "orgId" | "runId">) {
   const team = Array.isArray(own?.team?.team) ? (own.team.team as { id?: unknown }[]) : [];
   const ids = team.flatMap(({ id }) => (typeof id === "string" ? [id] : []));
   if (!own?.userId || !ids.length) return { request: "", others: [] };
-  const part = sql<string>`${steps.data} -> 'input' ->> 'part'`;
-  const rows = await db
-    .select({ id: steps.id, runId: steps.runId, name: agents.name, part })
+  // Its first line, in what that call asked for.
+  const script = sql<string>`left(${steps.data} -> 'input' ->> 'do', 600)`;
+  const calls = await db
+    .select({ id: steps.id, runId: steps.runId, name: agents.name, script })
     .from(steps)
     .innerJoin(agentRuns, and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, steps.runId)))
     .innerJoin(agents, and(eq(agents.orgId, orgId), eq(agents.id, agentRuns.agentId)))
@@ -41,7 +43,7 @@ async function partsOf(call: Pick<ToolContext, "db" | "orgId" | "runId">) {
         eq(steps.orgId, orgId),
         eq(steps.kind, "tool_call"),
         sql`${steps.data} ->> 'name' = ${PERSONAL_BROWSER}`,
-        isNotNull(part),
+        isNotNull(script),
         or(eq(steps.runId, runId), inArray(agentRuns.agentId, ids)),
         eq(messages.authorUserId, own.userId),
         eq(messages.body, own.body),
@@ -49,6 +51,10 @@ async function partsOf(call: Pick<ToolContext, "db" | "orgId" | "runId">) {
       ),
     )
     .orderBy(steps.id);
+  const rows = calls.flatMap(({ script, ...row }) => {
+    const { part } = readScript(script);
+    return part ? [{ ...row, part }] : [];
+  });
   const last = new Map(rows.map((r) => [r.runId, r]));
   /** Said again in a later call, a part is still from when it was first said. */
   const since = (r: { runId: string; part: string }) => rows.findIndex((o) => o.runId === r.runId && o.part === r.part);
