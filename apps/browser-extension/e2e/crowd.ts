@@ -1,23 +1,17 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { eq, schema } from "../../../packages/db/src";
-import { grantScopes, setApprovalWording } from "../../../packages/engine/src";
 import type { ModelRequest } from "../../../packages/providers/src";
 import type { FakeReply } from "../../../packages/providers/src/fake";
-import { approvalWording } from "../../server/src/approval-words";
-import { browser, createTestServer, seedOrg, signUp } from "../../server/test/harness";
-import { launch } from "./launch";
-import { pause, picture, record, sidePanel, until } from "./panel";
+import { pause, picture, record, until } from "./panel";
+import { type Mate, tabIn, team, told } from "./team";
 
 /**
  * One request from the panel to six agents, all at work in the same tab: the extension, its side panel, the server and
  * every agent's run are real. Only what each model answers is written here, after `THINK_MS`.
  */
 const THINK_MS = Number(process.env.THINK_MS ?? 700);
-const port = Number(process.env.EXTENSION_TEST_PORT ?? 49785);
-const origin = `http://127.0.0.1:${port}`;
 type Step = Record<string, unknown>;
-const crew: { name: string; role: string; color: string; accessory?: string; steps: Step[]; says: string }[] = [
+const crew: (Mate & { steps: Step[]; says: string })[] = [
   {
     name: "Theo",
     role: "Cadastro",
@@ -96,12 +90,9 @@ const crew: { name: string; role: string; color: string; accessory?: string; ste
 const turns = new Map<string, number>();
 const seen: string[] = [];
 const PUBLISH = "Pode publicar";
-function reply(req: ModelRequest): FakeReply {
-  const system = typeof req.system === "string" ? req.system : req.system.map((b) => b.text).join("\n");
-  const agent = crew.find((a) => new RegExp(`You are ${a.name}\\b`).test(system));
-  if (!agent || !req.tools?.some((x) => x.name === "personal_browser")) return { chunks: ["OK"] };
+function reply(agent: (typeof crew)[number], req: ModelRequest): FakeReply {
   if (JSON.stringify(req.messages).includes(PUBLISH)) {
-    const done = JSON.stringify(req.messages.at(-1)).includes("tool_result") || turns.has("published");
+    const done = told(req).includes("tool_result") || turns.has("published");
     if (done) return { chunks: ["", "Publicado. O vaso já está na loja."], hold: Bun.sleep(THINK_MS / 2) };
     turns.set("published", 1);
     return {
@@ -111,7 +102,7 @@ function reply(req: ModelRequest): FakeReply {
         {
           name: "personal_browser",
           input: {
-            tab: /as tab ([a-z0-9]+)/.exec(JSON.stringify(req.messages.at(-1)))?.[1],
+            tab: tabIn(told(req)),
             steps: [{ action: "click", on: "Publicar por R$ 4,90", risk: "payment" }],
             why: "É a taxa da vitrine. O cadastro está completo.",
           },
@@ -122,12 +113,12 @@ function reply(req: ModelRequest): FakeReply {
   const turn = turns.get(agent.name) ?? 0;
   turns.set(agent.name, turn + 1);
   if (turn) {
-    const result = JSON.stringify(req.messages.at(-1));
+    const result = told(req);
     if (/"isError":true/.test(result)) console.log(agent.name, result.slice(0, 600));
     return { chunks: ["", agent.says], hold: Bun.sleep(THINK_MS / 2) };
   }
-  seen.push(JSON.stringify(req.messages.at(-1)));
-  const share = /as tab ([a-z0-9]+)/.exec(seen.at(-1) ?? "")?.[1];
+  seen.push(told(req));
+  const share = tabIn(told(req));
   return {
     chunks: [""],
     hold: Bun.sleep(THINK_MS + 120 * crew.indexOf(agent)),
@@ -135,54 +126,16 @@ function reply(req: ModelRequest): FakeReply {
   };
 }
 
-setApprovalWording(approvalWording);
-const t = await createTestServer({ env: { ALLOW_SIGNUP: "true", PUBLIC_URL: origin }, reply });
-const owner = browser(t, origin);
-await signUp(owner, "ada@example.com");
-const { orgId, agentId } = await seedOrg(owner);
-const api = `/api/app/organizations/${orgId}`;
-const [model] = await t.db.select().from(schema.agents).where(eq(schema.agents.id, agentId));
-const agentIds: string[] = [];
-for (const { name, role, color, accessory = "none" } of crew) {
-  const json = {
-    name,
-    handle: name.toLowerCase(),
-    role,
-    model: "claude-sonnet-5-5",
-    credentialId: model?.credentialId,
-    appearance: { color, eyes: "round", accessory },
-  };
-  const made = await owner(`${api}/agents`, { json });
-  assert.equal(made.status, 201, await made.clone().text());
-  agentIds.push(((await made.json()) as { id: string }).id);
-}
-for (const id of agentIds) await grantScopes(t.db, orgId, id, [{ connectionId: null, scope: "browser:use" }]);
-
 const site = Bun.serve({
   port: 0,
   hostname: "127.0.0.1",
   fetch: () => new Response(Bun.file(resolve(import.meta.dir, "product.html"))),
 });
 const url = `http://localhost:${site.port}/produto`;
-const server = Bun.serve({ port, hostname: "127.0.0.1", idleTimeout: 120, fetch: (r) => t.app.fetch(r) });
-let draining = 0;
-const drains = setInterval(() => {
-  if (draining > 7) return;
-  draining++;
-  void t.drain().finally(() => draining--);
-}, 40);
-const ctx = await launch();
+const { agentIds, beside, close } = await team(crew, reply);
 let cut = async () => {};
 try {
-  const page = ctx.pages()[0] ?? (await ctx.newPage());
-  await page.goto(url);
-  const panel = await sidePanel(ctx, page);
-  const { code } = (await (await owner(`${api}/devices/browsers`, { json: { agentIds } })).json()) as { code: string };
-  // Pairing has its own run (`run.ts`): here the panel asks for it at once.
-  await panel.evaluate(
-    `void chrome.runtime.sendMessage(${JSON.stringify({ type: "pair", pairing: `${origin} ${code}`, name: "Work" })})`,
-  );
-  await panel.has("Bia");
+  const { page, panel } = await beside(url);
   await panel.evaluate(`void chrome.storage.local.set({ picked: ${JSON.stringify(agentIds)} })`);
   await picture("10-abrir");
   cut = record();
@@ -237,8 +190,7 @@ try {
   throw error;
 } finally {
   await cut();
-  clearInterval(drains);
-  await ctx.close();
-  await Promise.all([server.stop(true), site.stop(true)]);
+  await close();
+  await site.stop(true);
 }
 process.exit(0);

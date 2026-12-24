@@ -27,12 +27,15 @@ export function record() {
     await run.exited;
   };
 }
-/** Where the side panel's page begins in the window. */
+/** Where the side panel's page begins in the window, and the tab's. */
 const PANEL = { x: 1070, y: 126 };
+const TAB = { x: 0, y: 87 };
 let mouse = { x: 900, y: 760 };
-async function glide(to: { x: number; y: number }) {
+export async function glide(to: { x: number; y: number }, panel = true) {
+  if (!film) return;
   const from = mouse;
-  mouse = { x: Math.round(to.x + PANEL.x), y: Math.round(to.y + PANEL.y) };
+  const frame = panel ? PANEL : TAB;
+  mouse = { x: Math.round(to.x + frame.x), y: Math.round(to.y + frame.y) };
   for (let i = 1; i <= 18; i++) {
     const at = 1 - (1 - i / 18) ** 3;
     const [x, y] = [from.x + (mouse.x - from.x) * at, from.y + (mouse.y - from.y) * at];
@@ -144,7 +147,7 @@ export async function sidePanel(ctx: BrowserContext, page: Page, open: () => unk
         ),
       name,
     );
-    if (film) await glide(pos);
+    await glide(pos);
     for (const type of ["mousePressed", "mouseReleased"])
       await send("Input.dispatchMouseEvent", { type, ...pos, button: "left", clickCount: 1 });
   };

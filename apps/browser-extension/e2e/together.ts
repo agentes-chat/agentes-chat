@@ -42,7 +42,7 @@ try {
   for (const agentId of agentIds) {
     const shared = await tell<{ ok: boolean; issue?: string }>({
       type: "share",
-      agentId,
+      agentIds: [agentId],
       tabId,
       origin: new URL(url).origin,
     });
