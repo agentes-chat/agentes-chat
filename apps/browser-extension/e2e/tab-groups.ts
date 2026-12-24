@@ -37,27 +37,23 @@ export async function askBeside({ enter, press, has }: Panel, model: TestModel, 
 /** A menu closes as the window's focus moves between a tab and the panel: it is opened again. */
 async function more({ click, text }: Panel, item: string) {
   await until(async () => {
-    if ((await text()).includes(item)) return true;
-    await click("Mais");
-    await Bun.sleep(400);
-    return (await text()).includes(item);
+    if (!(await text()).includes(item)) await click("Mais");
+    return click(item, 1_500).then(
+      () => true,
+      () => false,
+    );
   }, item);
 }
 /** `title`: the page in front, which the panel follows a moment after the tab does. */
 export async function leaveTab(panel: Panel, title: string) {
-  const { click, has } = panel;
-  await has(title);
+  await panel.has(title);
   await more(panel, "Tirar os agentes desta aba");
-  await click("Tirar os agentes desta aba");
 }
 export async function openSettings(panel: Panel) {
   await more(panel, "Configurações do navegador");
-  await panel.click("Configurações do navegador");
 }
 export async function openApp(panel: Panel) {
-  const { click } = panel;
   await more(panel, "Abrir no app");
-  await click("Abrir no app");
 }
 
 /**

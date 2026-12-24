@@ -133,22 +133,31 @@ export async function sidePanel(ctx: BrowserContext, page: Page, open: () => unk
         returnByValue: true,
       }),
     );
-  const click = async (name: string) => {
-    const pos = await until(
-      () =>
-        onDocument<{ x: number; y: number } | null>(
-          `function (name) {
-            const button = [...this.querySelectorAll("button, summary, [role^=menuitem], [role=option]")].find(b =>
-              !b.disabled && (b.innerText.trim() === name || b.getAttribute("aria-label")?.split(" · ")[0] === name)
-            );
-            if (!button) return null;
-            button.scrollIntoView({ block: "nearest" });
-            const r = button.getBoundingClientRect();
-            return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-          }`,
-          name,
-        ),
+  const place = (name: string) =>
+    onDocument<{ x: number; y: number } | null>(
+      `function (name) {
+        const button = [...this.querySelectorAll("button, summary, [role^=menuitem], [role=option]")].find(b =>
+          !b.disabled && (b.innerText.trim() === name || b.getAttribute("aria-label")?.split(" · ")[0] === name)
+        );
+        if (!button) return null;
+        button.scrollIntoView({ block: "nearest" });
+        const r = button.getBoundingClientRect();
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      }`,
       name,
+    );
+  const click = async (name: string, timeout?: number) => {
+    let was: Awaited<ReturnType<typeof place>> = null;
+    // A menu still on its way in has its items elsewhere a moment later.
+    const pos = await until(
+      async () => {
+        const now = await place(name);
+        const still = now && was && now.x === was.x && now.y === was.y;
+        was = now;
+        return still ? now : null;
+      },
+      name,
+      timeout,
     );
     await glide(pos);
     for (const type of ["mousePressed", "mouseReleased"])
