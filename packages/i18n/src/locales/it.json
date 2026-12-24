@@ -18725,6 +18725,14 @@
       "conflict": "Ora non si può fare. Aggiorna e riprova.",
       "computer": "Il computer ora non è riuscito a farlo. Controlla che sia acceso e riprova."
     },
+    "emailDomain": {
+      "invalid": "Scrivi un tuo dominio, come example.com.",
+      "taken": "Questo dominio non si può usare qui.",
+      "hasEmail": "Le email di questo dominio arrivano già altrove. Usa {{suggestion}}.",
+      "exists": "Questo spazio di lavoro ha già il dominio {{domain}}. Rimuovilo prima.",
+      "notReady": "Mancano ancora dei record del dominio.",
+      "limit": "Per oggi bastano i nuovi domini. Riprova domani."
+    },
     "codeSession": {
       "noComputer": "Questo agente non ha ancora un computer. Dagliene uno nelle sue impostazioni per programmare con lui.",
       "cannotCode": "Questo agente non può programmare sul suo computer. Dagli un'app di programmazione nelle sue impostazioni, oppure lascialo eseguire codice lì.",

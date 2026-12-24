@@ -17500,6 +17500,14 @@
       "conflict": "Itu tidak bisa dilakukan sekarang. Muat ulang dan coba lagi.",
       "computer": "Komputer tidak bisa melakukan ini sekarang. Pastikan komputer menyala dan coba lagi."
     },
+    "emailDomain": {
+      "invalid": "Ketik domain milikmu, seperti example.com.",
+      "taken": "Domain ini tidak bisa dipakai di sini.",
+      "hasEmail": "Email untuk domain ini sudah masuk ke tempat lain. Pakai {{suggestion}}.",
+      "exists": "Ruang kerja ini sudah punya domain {{domain}}. Hapus dulu.",
+      "notReady": "Catatan domain ini belum lengkap.",
+      "limit": "Sudah cukup domain baru untuk hari ini. Coba lagi besok."
+    },
     "codeSession": {
       "noComputer": "Agen ini belum punya komputer. Beri satu lewat pengaturannya untuk menulis kode bersamanya.",
       "cannotCode": "Agen ini tidak bisa memprogram di komputernya. Beri dia aplikasi coding di pengaturannya, atau izinkan dia menjalankan kode di sana.",

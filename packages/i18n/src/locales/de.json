@@ -18105,6 +18105,14 @@
       "conflict": "Das geht gerade nicht. Lade neu und versuch es noch einmal.",
       "computer": "Der Computer konnte das gerade nicht tun. Prüf, ob er an ist, und versuch es noch einmal."
     },
+    "emailDomain": {
+      "invalid": "Gib eine eigene Domain ein, zum Beispiel example.com.",
+      "taken": "Diese Domain kann hier nicht verwendet werden.",
+      "hasEmail": "E-Mails für diese Domain gehen schon woandershin. Nimm stattdessen {{suggestion}}.",
+      "exists": "Dieser Workspace hat schon die Domain {{domain}}. Entferne sie zuerst.",
+      "notReady": "Die Einträge der Domain sind noch nicht alle da.",
+      "limit": "Das sind genug neue Domains für heute. Versuch es morgen noch einmal."
+    },
     "codeSession": {
       "noComputer": "Dieser Agent hat noch keinen Computer. Gib ihm in seinen Einstellungen einen, um mit ihm zu programmieren.",
       "cannotCode": "Dieser Agent kann auf seinem Computer nicht programmieren. Gib ihm in seinen Einstellungen eine Coding-App, oder lass ihn dort Code ausführen.",

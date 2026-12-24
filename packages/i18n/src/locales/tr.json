@@ -18028,6 +18028,14 @@
       "conflict": "Bu şu anda yapılamıyor. Yenileyip tekrar deneyin.",
       "computer": "Bilgisayar bunu şu anda yapamadı. Açık olduğunu kontrol edip tekrar deneyin."
     },
+    "emailDomain": {
+      "invalid": "Kendine ait bir alan adı yaz, örneğin example.com.",
+      "taken": "Bu alan adı burada kullanılamaz.",
+      "hasEmail": "Bu alan adının e-postaları zaten başka bir yere gidiyor. Bunun yerine {{suggestion}} kullan.",
+      "exists": "Bu çalışma alanının zaten bir alan adı var: {{domain}}. Önce onu kaldır.",
+      "notReady": "Alan adının kayıtlarının hepsi henüz yerinde değil.",
+      "limit": "Bugünlük bu kadar yeni alan adı yeter. Yarın yeniden dene."
+    },
     "codeSession": {
       "noComputer": "Bu ajanın henüz bir bilgisayarı yok. Onunla kod yazmak için ayarlarından ona bir bilgisayar verin.",
       "cannotCode": "Bu ajan kendi bilgisayarında kod yazamıyor. Ayarlarından ona bir kodlama uygulaması verin ya da orada kod çalıştırmasına izin verin.",

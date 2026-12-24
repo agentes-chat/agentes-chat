@@ -18894,6 +18894,14 @@ export const ptBR = {
       conflict: "Não dá para fazer isso agora. Atualize e tente de novo.",
       computer: "O computador não conseguiu fazer isso agora. Confira se ele está ligado e tente de novo.",
     },
+    emailDomain: {
+      invalid: "Digite um domínio seu, como example.com.",
+      taken: "Este domínio não pode ser usado aqui.",
+      hasEmail: "O e-mail deste domínio já vai para outro lugar. Use {{suggestion}}.",
+      exists: "Este workspace já tem o domínio {{domain}}. Remova-o primeiro.",
+      notReady: "Os registros do domínio ainda não estão todos lá.",
+      limit: "Já foram domínios novos demais hoje. Tente de novo amanhã.",
+    },
     /** Setting up a GitHub or Sentry routine's webhook: `repo` is owner/name, `status` GitHub's HTTP status. */
     /** Uma sessão de código (ADR 0215): o que impede de começar uma, ou o painel de ler o computador do agente. */
     codeSession: {

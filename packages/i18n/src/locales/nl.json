@@ -18168,6 +18168,14 @@
       "conflict": "Dat kan nu niet. Vernieuw en probeer het opnieuw.",
       "computer": "De computer kon dit nu niet doen. Controleer of hij aanstaat en probeer het opnieuw."
     },
+    "emailDomain": {
+      "invalid": "Typ een domein van jezelf, zoals example.com.",
+      "taken": "Dit domein kan hier niet worden gebruikt.",
+      "hasEmail": "E-mail voor dit domein gaat al ergens anders heen. Gebruik {{suggestion}}.",
+      "exists": "Deze werkruimte heeft al het domein {{domain}}. Verwijder dat eerst.",
+      "notReady": "De records van het domein zijn er nog niet allemaal.",
+      "limit": "Dat zijn genoeg nieuwe domeinen voor vandaag. Probeer het morgen opnieuw."
+    },
     "codeSession": {
       "noComputer": "Deze agent heeft nog geen computer. Geef er een in de instellingen van de agent om ermee te programmeren.",
       "cannotCode": "Deze agent kan niet programmeren op zijn computer. Geef hem een codeerapp in de instellingen, of laat hem daar code uitvoeren.",

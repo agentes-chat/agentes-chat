@@ -19336,6 +19336,15 @@ export const en = {
       conflict: "That can't be done right now. Refresh and try again.",
       computer: "The computer couldn't do this now. Check that it's on and try again.",
     },
+    /** A workspace's own domain for its agents' email (ADR 0333). */
+    emailDomain: {
+      invalid: "Type a domain of yours, like example.com.",
+      taken: "This domain can't be used here.",
+      hasEmail: "Email for this domain already goes somewhere else. Use {{suggestion}} instead.",
+      exists: "This workspace already has the domain {{domain}}. Remove it first.",
+      notReady: "The domain's records aren't all there yet.",
+      limit: "That's enough new domains for today. Try again tomorrow.",
+    },
     /** Setting up a GitHub or Sentry routine's webhook: `repo` is owner/name, `status` GitHub's HTTP status. */
     /** A code session (ADR 0215): what keeps one from starting, or its panel from reading the agent's computer. */
     codeSession: {

@@ -19336,6 +19336,14 @@
       "conflict": "Teraz nie można tego zrobić. Odśwież i spróbuj ponownie.",
       "computer": "Komputer nie mógł tego teraz zrobić. Sprawdź, czy jest włączony, i spróbuj ponownie."
     },
+    "emailDomain": {
+      "invalid": "Wpisz własną domenę, na przykład example.com.",
+      "taken": "Tej domeny nie można tu użyć.",
+      "hasEmail": "E-maile tej domeny trafiają już gdzie indziej. Użyj {{suggestion}}.",
+      "exists": "Ta przestrzeń robocza ma już domenę {{domain}}. Najpierw ją usuń.",
+      "notReady": "Brakuje jeszcze rekordów domeny.",
+      "limit": "Na dziś wystarczy nowych domen. Spróbuj ponownie jutro."
+    },
     "codeSession": {
       "noComputer": "Ten agent nie ma jeszcze komputera. Daj mu go w jego ustawieniach, żeby z nim programować.",
       "cannotCode": "Ten agent nie może programować na swoim komputerze. Daj mu aplikację do programowania w ustawieniach albo pozwól mu tam uruchamiać kod.",

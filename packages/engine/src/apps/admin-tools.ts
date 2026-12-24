@@ -303,8 +303,13 @@ export const ADMIN_FIELDS = z
     label: z.string().min(1).max(80).optional(),
     key: z.string().min(8).max(500).optional(),
     make_default: z.boolean().optional(),
-    op: z.enum(["add", "check", "use", "stop", "remove"]).optional(),
-    domain: z.string().min(1).max(300).optional(),
+    op: z
+      .enum(["add", "check", "use", "stop", "remove"])
+      .optional()
+      .describe(
+        "The workspace's own domain for its agents' email: add answers the DNS records it needs (read_workspace email_domain reads them again), use puts the agents on it, stop takes them off",
+      ),
+    domain: z.string().min(1).max(300).optional().describe("Such as example.com (add)"),
   })
   .strict();
 
@@ -330,7 +335,7 @@ export function registerAdminTools(deps: AppsToolDeps, p: AppPrincipal, tool: Re
     {
       scope: "manage",
       title: "Administer the workspace",
-      description: `Workspace settings, roles, people, invitations, invite links, join requests, usage limits, the Vault, provider keys and the workspace's own domain for its agents' email, with ${p.personName}'s own permission. role_*: role_id, name, permissions. member_*: user_id. invite: email; invite_batch: emails. invite_* and link_*: invitation_id or link_id. join_*: request_id. Vault: item_id, item, value, access, scope. credential_*: credential_id, provider, key. set_email_domain: op, and domain to add one; it answers the DNS records it needs, which read_workspace email_domain reads again. Values sent in stay out of every answer. password_link, invite and invite_batch answer their link once. Deletes, removals and join_deny need confirm. The fields of each action go in fields, and describe_actions lists them.`,
+      description: `Workspace settings, roles, people, invitations, invite links, join requests, usage limits, the Vault and provider keys, with ${p.personName}'s own permission. role_*: role_id, name, permissions. member_*: user_id. invite: email; invite_batch: emails. invite_* and link_*: invitation_id or link_id. join_*: request_id. Vault: item_id, item, value, access, scope. credential_*: credential_id, provider, key. Values sent in stay out of every answer. password_link, invite and invite_batch answer their link once. Deletes, removals and join_deny need confirm. The fields of each action go in fields, and describe_actions lists them.`,
       input: areaInput(ACTIONS),
       readOnly: false,
       destructive: true,

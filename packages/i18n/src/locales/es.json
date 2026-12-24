@@ -18626,6 +18626,14 @@
       "conflict": "Eso no se puede hacer ahora. Actualiza e inténtalo de nuevo.",
       "computer": "La computadora no pudo hacer esto ahora. Revisa que esté encendida e inténtalo de nuevo."
     },
+    "emailDomain": {
+      "invalid": "Escribe un dominio tuyo, como example.com.",
+      "taken": "Este dominio no se puede usar aquí.",
+      "hasEmail": "El correo de este dominio ya va a otro lugar. Usa {{suggestion}}.",
+      "exists": "Este espacio de trabajo ya tiene el dominio {{domain}}. Quítalo primero.",
+      "notReady": "Todavía faltan registros del dominio.",
+      "limit": "Ya son suficientes dominios nuevos por hoy. Inténtalo de nuevo mañana."
+    },
     "codeSession": {
       "noComputer": "Este agente todavía no tiene computadora. Dale una en su configuración para programar con él.",
       "cannotCode": "Este agente no puede programar en su computadora. Dale una app de programación en su configuración, o déjalo ejecutar código ahí.",
