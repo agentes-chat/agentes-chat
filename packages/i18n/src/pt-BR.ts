@@ -13743,6 +13743,17 @@ export const ptBR = {
     maestriUnavailable:
       "Confira se o computador está online e se o Wire está ativo no Maestri. Verifique o endereço e a porta.",
     maestriFailed: "Não foi possível conectar ao Maestri. Confira as configurações do Wire e tente de novo.",
+    orcaReady: "O Orca está conectado",
+    orcaGet: "Baixar o Orca",
+    orcaAllow: "Permitir e conectar",
+    /** Under a connected computer's name while Orca can't be used there: the one thing missing. */
+    orcaNeed: {
+      online: "Está offline. Ligue esse computador para continuar.",
+      commands: "Para usar o Orca, os agentes rodam comandos neste computador.",
+      appMac: "O Orca não foi encontrado. Instale em Aplicativos e ele se conecta sozinho.",
+      update: "Atualize o app do agentes.chat para ele encontrar o Orca.",
+      appLinux: "O Orca não foi encontrado. No Orca, abra Settings → General → Orca CLI e registre o comando.",
+    },
     storeOrcaSetup:
       "Abra o repositório no Orca em um Mac ou computador com Linux. Conecte esse computador aqui e permita a execução de comandos. A CLI do Orca precisa ter suporte ao Orchestration.",
     storeAfter: "Peça uma alteração no chat. Seu agente vai abrir uma thread para as perguntas e os resultados.",
@@ -16187,6 +16198,29 @@ export const ptBR = {
     },
   },
   /** Back from a provider's sign-in that didn't connect (`?connector_error=`, `?github_app_error=`). */
+  /** The Google account a person is known by in an outside Google Meet: never a way to sign in. */
+  meetingGoogle: {
+    /** On the card of a Google Meet Lodi was sent to, for who sent the link, beside `connect`. */
+    offer: "Conecte o Google uma vez e o Lodi reconhece você em todo Meet.",
+    connect: "Conectar o Google",
+    connected: "Conectado. O Lodi reconhece você no Google Meet.",
+    /** Under "Google Meet" in Linked accounts, one of the three. {{email}}: the account they connected. */
+    known: "O Lodi reconhece você como {{email}}.",
+    signedIn: "O Lodi reconhece você pela conta que você usa para entrar.",
+    none: "O Lodi vai reconhecer você em todo Google Meet.",
+    /** Beside `signedIn`: a Google account besides the one they sign in with. */
+    another: "Conectar outra",
+    taken: "Essa conta do Google é de outra pessoa daqui. Escolha outra.",
+    /** The page the "linked" email's "This wasn't me" opens (`/email-undo?kind=google`), signed out. */
+    undo: {
+      title: "Desvincular a conta do Google?",
+      lead: "Uma conta do Google acabou de ser conectada à sua, para o Lodi reconhecer você no Google Meet. Se não foi você, desvincule. Todas as sessões também são encerradas.",
+      done: "{{email}} desvinculada",
+      doneLead: "O Lodi não reconhece mais você por ela no Google Meet. Todas as sessões foram encerradas.",
+      endedLead: "O Lodi não reconhece você por {{email}} no Google Meet. Todas as sessões foram encerradas.",
+      goneLead: "Ele já foi usado ou expirou. Desvincule o Google nas suas contas vinculadas.",
+    },
+  },
   /** Sua conta › as formas de entrar além da senha: cada uma vinculada, ou para vincular. */
   signIns: {
     title: "Formas de entrar",
@@ -19580,11 +19614,9 @@ export const ptBR = {
     commandCopied: "Comando copiado. Cole no Terminal do computador.",
     // agentes for Mac (ADR 0036): this Mac, from the site inside the app.
     thisMac: {
-      text: "Os agentes só usam as pastas que você liberar neste {{device}}.",
       connect: "Usar este {{device}}",
-      connected: "Este {{device}} está conectado. Escolha as pastas que os agentes podem usar.",
+      connected: "Este {{device}} está conectado.",
       failed: "Não deu para conectar este {{device}}. Tente de novo.",
-      folders: "Pastas deste {{device}}",
       // `{{device}}` in these strings, inside the desktop app (lib/desktop.ts).
       device: { mac: "Mac", windows: "PC", linux: "computador" },
       grantHere:
@@ -19839,6 +19871,13 @@ export const ptBR = {
     renameTitle: "Renomear o dispositivo",
     name: "Nome",
     nameHelp: "Como as pessoas e os agentes o veem.",
+    description: {
+      title: "Descrição",
+      hint: "Para que ele serve, para os agentes escolherem o certo. Eles leem como descrição, nunca como instrução.",
+      none: "Sem descrição",
+      placeholder: "Ex.: Servidor de testes, só para apps em homologação",
+      saved: "Descrição salva.",
+    },
     remove: "Remover",
     removeTitle: "Remover {{name}}?",
     removeText: "Os agentes deixam de usá-lo. Para conectar de novo, é preciso um novo link.",
@@ -20140,7 +20179,7 @@ export const ptBR = {
       thisPc: "Este PC",
       thisComputer: "Este computador",
       thisLine: "Pelo app agentes.chat",
-      openApp: "Abrir o app",
+      thisConnected: "Já conectado",
       server: "Um servidor ou VPS",
       serverLine: "Uma linha para colar no terminal dele",
       httpLine: "Uma linha para colar no terminal dele. O app conecta com um clique num endereço https.",
@@ -22851,7 +22890,7 @@ export const ptBR = {
         leavingMeeting: "Saiu da reunião de fora",
         speakingInMeeting: "Falou na reunião de fora",
         showingInMeeting: "Mudou o que a reunião de fora vê",
-        answeringMeetingAsk: "Passou uma resposta à reunião de fora",
+        writingInMeeting: "Escreveu no chat da reunião de fora",
         invitingToCall: "Chamou alguém para a chamada",
         settingCommitLine: "Ajustou a linha dos agentes nos commits",
         sendingFeedback: "Pediu para enviar um feedback",
@@ -22991,7 +23030,7 @@ export const ptBR = {
       leavingMeeting: "saindo da reunião de fora",
       speakingInMeeting: "falando na reunião de fora",
       showingInMeeting: "mudando o que a reunião de fora vê",
-      answeringMeetingAsk: "passando uma resposta à reunião de fora",
+      writingInMeeting: "escrevendo no chat da reunião de fora",
       invitingToCall: "chamando alguém para a chamada",
       settingCommitLine: "ajustando a linha dos agentes nos commits",
       sendingFeedback: "preparando um feedback",
@@ -28687,6 +28726,18 @@ export const ptBR = {
       personLimit: "Agora não consigo responder a você: você chegou ao seu limite de uso deste mês.",
       notYours: "Não consigo responder a você: aqui eu só respondo a algumas pessoas.",
     },
+    meeting: {
+      cantTell: "Não consigo saber quem está pedindo, então não posso abrir isso aqui.",
+      /** The same, once for each person of a Google Meet: how a colleague is recognised. */
+      cantTellYet:
+        "Não consigo saber quem está pedindo, então não posso abrir nada de um workspace aqui. Se você é da equipe, conecte o Google no app e eu vou reconhecer você.",
+      whoSpoke: "Não consegui ver quem falou. Pode repetir?",
+      needsYes: "Isso precisa do seu sim no app.",
+      failed: "Não deu certo. O motivo está no app.",
+      inApp: "Deixei a resposta no app.",
+      noChat: "O chat desta reunião está fechado para mim.",
+      asks: "O que você me pede na reunião eu respondo aqui.",
+    },
     outside: {
       hello:
         'Oi, eu sou {{name}}, uma IA, aqui a pedido de {{sender}}. Eu ouço esta reunião e escrevo um resumo dela para {{sender}}. Fico em silêncio, a menos que me chamem: diga "{{name}}" e pergunte. Para eu sair, diga "{{name}}, saia da reunião".',
@@ -28739,11 +28790,6 @@ export const ptBR = {
     screenOf: "Tela de {{name}}",
     aFile: "um arquivo",
     stopShowing: "Parar de mostrar",
-    asked: "Alguém na reunião pediu: “{{words}}”",
-    doIt: "Fazer",
-    notNow: "Agora não",
-    answerAsk: "Responda “Fazer” ou “Agora não”.",
-    askLong: "Este pedido é longo demais para fazer com um toque. Escreva ao Lodi o que você quer que ele faça.",
     openIt: "Abrir",
     askAgain: "Pedir de novo",
     anotherLink: "Mandar outro link",
@@ -28815,6 +28861,7 @@ export const ptBR = {
     seconds_other: "{{count}} segundos",
     joined_one: "{{count}} participou",
     joined_other: "{{count}} participaram",
+    outsiders: "Também na reunião: {{names}}",
     actionItems: "Próximos passos",
     decisions: "Decisões",
     summary: "Resumo",

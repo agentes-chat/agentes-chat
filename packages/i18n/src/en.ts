@@ -14079,6 +14079,17 @@ export const en = {
     maestriUnsupported: "Update Maestri and the agentes.chat app on the paired computer, then try again.",
     maestriUnavailable: "Check that the computer is online and Wire is on in Maestri. Check the address and port.",
     maestriFailed: "We couldn't connect to Maestri. Check the Wire settings and try again.",
+    orcaReady: "Orca is connected",
+    orcaGet: "Get Orca",
+    orcaAllow: "Allow and connect",
+    /** Under a connected computer's name while Orca can't be used there: the one thing missing. */
+    orcaNeed: {
+      online: "It's offline. Turn that computer on to continue.",
+      commands: "To use Orca, agents run commands on this computer.",
+      appMac: "Orca wasn't found. Install it in Applications and it connects on its own.",
+      update: "Update the agentes.chat app so it can find Orca.",
+      appLinux: "Orca wasn't found. In Orca, open Settings → General → Orca CLI and register the command.",
+    },
     storeOrcaSetup:
       "Open the repository in Orca on a Mac or Linux computer. Connect that computer here and allow commands. The Orca CLI must support Orchestration.",
     storeAfter: "Ask for a change in chat. Your agent will open a thread for questions and results.",
@@ -16565,6 +16576,29 @@ export const en = {
         "Every workspace here stops reaching GitHub through it at once. The app stays on GitHub, where you can delete it.",
       created: "GitHub app created. Workspaces here can install it now.",
       removed: "GitHub app removed from this server.",
+    },
+  },
+  /** The Google account a person is known by in an outside Google Meet: never a way to sign in. */
+  meetingGoogle: {
+    /** On the card of a Google Meet Lodi was sent to, for who sent the link, beside `connect`. */
+    offer: "Connect Google once and Lodi knows you in every Meet.",
+    connect: "Connect Google",
+    connected: "Connected. Lodi knows you in Google Meet.",
+    /** Under "Google Meet" in Linked accounts, one of the three. {{email}}: the account they connected. */
+    known: "Lodi knows you as {{email}}.",
+    signedIn: "Lodi knows you by the account you sign in with.",
+    none: "Lodi will know you in every Google Meet.",
+    /** Beside `signedIn`: a Google account besides the one they sign in with. */
+    another: "Connect another",
+    taken: "That Google account belongs to somebody else here. Pick another one.",
+    /** The page the "linked" email's "This wasn't me" opens (`/email-undo?kind=google`), signed out. */
+    undo: {
+      title: "Unlink the Google account?",
+      lead: "A Google account was just connected to yours so that Lodi knows you in Google Meet. If that wasn't you, unlink it. Every session is signed out too.",
+      done: "{{email}} unlinked",
+      doneLead: "Lodi no longer knows you by it in Google Meet. Every session was signed out.",
+      endedLead: "Lodi doesn't know you by {{email}} in Google Meet. Every session was signed out.",
+      goneLead: "It was already used or ran out. Unlink Google in your linked accounts instead.",
     },
   },
   /** Sua conta › the ways the account signs in besides its password: each linked, or one to link. */
@@ -20095,11 +20129,9 @@ export const en = {
     commandCopied: "Command copied. Paste it in the computer's Terminal.",
     // agentes for Mac (ADR 0036): this Mac, from the site inside the app.
     thisMac: {
-      text: "Agents only use the folders you allow on this {{device}}.",
       connect: "Use this {{device}}",
-      connected: "This {{device}} is connected. Choose the folders agents may use.",
+      connected: "This {{device}} is connected.",
       failed: "Couldn't connect this {{device}}. Try again.",
-      folders: "This {{device}}'s folders",
       // `{{device}}` in these strings, inside the desktop app (lib/desktop.ts).
       device: { mac: "Mac", windows: "PC", linux: "computer" },
       grantHere: "It's this {{device}}: allow folders in This {{device}} settings, under Folders and tools.",
@@ -20380,6 +20412,14 @@ export const en = {
     renameTitle: "Rename the device",
     name: "Name",
     nameHelp: "How people and agents see it.",
+    /** What the device is for, in a few words: agents read it to pick the right one. */
+    description: {
+      title: "Description",
+      hint: "What it is for, so agents pick the right one. They read it as a description, never as instructions.",
+      none: "No description",
+      placeholder: "E.g. Staging server, test apps only",
+      saved: "Description saved.",
+    },
     remove: "Remove",
     removeTitle: "Remove {{name}}?",
     removeText: "Agents stop using it. Connecting it again takes a new link.",
@@ -20710,7 +20750,7 @@ export const en = {
       thisPc: "This PC",
       thisComputer: "This computer",
       thisLine: "Through the agentes.chat app",
-      openApp: "Open the app",
+      thisConnected: "Already connected",
       server: "A server or VPS",
       serverLine: "One line to paste in its terminal",
       /** This computer, on a server at a plain http address: the app's one-click link needs https. */
@@ -23538,7 +23578,7 @@ export const en = {
         leavingMeeting: "Left the outside meeting",
         speakingInMeeting: "Spoke in the outside meeting",
         showingInMeeting: "Changed what the outside meeting sees",
-        answeringMeetingAsk: "Passed on an answer to the outside meeting",
+        writingInMeeting: "Wrote in the outside meeting's chat",
         invitingToCall: "Called someone into the call",
         settingCommitLine: "Adjusted the agents' line on commits",
         sendingFeedback: "Asked to send feedback",
@@ -23679,7 +23719,7 @@ export const en = {
       leavingMeeting: "leaving the outside meeting",
       speakingInMeeting: "speaking in the outside meeting",
       showingInMeeting: "changing what the outside meeting sees",
-      answeringMeetingAsk: "passing on an answer to the outside meeting",
+      writingInMeeting: "writing in the outside meeting's chat",
       invitingToCall: "calling someone into the call",
       settingCommitLine: "adjusting the agents' line on commits",
       sendingFeedback: "preparing feedback",
@@ -29674,6 +29714,23 @@ export const en = {
       /** It, or its plan, answers only the people someone chose. */
       notYours: "I can't answer you: I only answer some people here.",
     },
+    /** What Lodi says out loud in a meeting held elsewhere, one short sentence each: people from outside hear it. */
+    meeting: {
+      /** To anyone Lodi doesn't know there, a colleague or a stranger: the same words, so nobody learns which they are. */
+      cantTell: "I can't tell who's asking, so I can't open that here.",
+      /** The same, once for each person of a Google Meet: how a colleague is recognised. */
+      cantTellYet:
+        "I can't tell who's asking, so I can't open anything from a workspace here. If you're on the team, connect Google in the app and I'll know you.",
+      whoSpoke: "I couldn't tell who said that. Can you say it again?",
+      /** What they asked for waits for their approval. */
+      needsYes: "That needs your yes in the app.",
+      failed: "That didn't work. The reason is in the app.",
+      /** The answer isn't for everyone there to hear. */
+      inApp: "I left the answer in the app.",
+      noChat: "This meeting's chat is closed to me.",
+      /** Written in the app, over the answers to what a member asks Lodi in a meeting someone else sent it to. */
+      asks: "What you ask me in the meeting, I answer here.",
+    },
     /** Written once by the agent in the chat of a meeting held elsewhere, as it is let in; people from outside read it. */
     outside: {
       /** 400 characters at most with a 40-character `sender`. `name`: the agent's; `sender`: the first name of who sent it. */
@@ -29742,16 +29799,6 @@ export const en = {
     /** A file the reader may not open. */
     aFile: "a file",
     stopShowing: "Stop showing",
-    /**
-     * Something asked aloud in the meeting that waits for who sent Lodi there. {{words}} are a stranger's, whole. The two
-     * buttons under it are `doIt` and `notNow`; on an outside chat, which has none, `answerAsk` follows it instead.
-     */
-    asked: "Someone in the meeting asked: “{{words}}”",
-    doIt: "Do it",
-    notNow: "Not now",
-    answerAsk: "Answer “Do it” or “Not now”.",
-    /** In place of `doIt`, for something long. */
-    askLong: "This one is too long to do with one press. Write to Lodi what you want done.",
     /** Beside a refusal: opens the conversation where Lodi is busy, or that meeting's card. */
     openIt: "Open it",
     askAgain: "Ask again",
@@ -29850,6 +29897,8 @@ export const en = {
     seconds_other: "{{count}} seconds",
     joined_one: "{{count}} joined",
     joined_other: "{{count}} joined",
+    /** Of an outside meeting, by the names it showed: the people nobody recognised, guests, or colleagues Google says nothing of. */
+    outsiders: "Also there: {{names}}",
     actionItems: "Action items",
     decisions: "Decisions",
     summary: "Summary",
