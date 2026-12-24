@@ -14,6 +14,7 @@ import {
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Platform } from "react-native";
 import Animated from "react-native-reanimated";
 import { Entering } from "@/features/auth/Entering";
 import { forgetInvite, loadPendingInvite, waitingAsk } from "@/features/auth/invite";
@@ -64,6 +65,10 @@ SplashScreen.setOptions({ duration: 0, fade: false });
 followScreens();
 keepLastCrash();
 catchGlobalErrors();
+// An iPhone draws the faces with Skia, whose native half is made on the main thread while JavaScript waits for it. Now
+// nothing is drawn there yet and that is at once: asked for by the home's first face, it waited until that thread had
+// put up the whole home.
+if (Platform.OS === "ios") require("@shopify/react-native-skia");
 // The launch's report (`@/lib/perf`) reads how the saved home and the first seconds' requests went.
 countStartupFrom(() => ({ snapshot: snapshotStats(), requests: startupRequestCount() }));
 
