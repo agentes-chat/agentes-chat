@@ -1,4 +1,4 @@
-import { afterAll, expect, setSystemTime, test } from "bun:test";
+import { afterEach, expect, setSystemTime, test } from "bun:test";
 import type { ApiClient, CalendarEvent, CalendarRange } from "@agenteschat/client";
 import { toYmd } from "@agenteschat/client/lib/format";
 import { LODI_ID, withRightHand } from "../../../web/test/fake-api";
@@ -40,9 +40,6 @@ const { RoutinesScreen } = await import("../../src/features/routines/RoutinesScr
 
 const MEET = "https://meet.google.com/abc-defg-hij";
 const MIN = 60_000;
-// Noon: right after midnight nothing of today is over yet, and what is on now began yesterday.
-setSystemTime(new Date().setHours(12, 0, 0, 0));
-afterAll(() => void setSystemTime());
 const ago = (minutes: number) => new Date(Date.now() - minutes * MIN).toISOString();
 const walter = { type: "person", id: "u-walter" } as const;
 const joao = { type: "person", id: "u-joao" } as const;
@@ -138,7 +135,11 @@ test("a server from before calls in the calendar, or with none: the event shows,
   expect(pressable("Join")).toBeNull();
 });
 
+afterEach(() => void setSystemTime());
+
 test("what is over today waits behind Earlier today", async () => {
+  // Noon: right after midnight nothing of today is over yet.
+  setSystemTime(new Date().setHours(12, 0, 0, 0));
   const over = event({
     id: "early",
     title: "Stand-up",
