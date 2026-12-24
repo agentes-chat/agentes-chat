@@ -84,6 +84,33 @@ export const LANDS = 490;
 const POPS = 200;
 export const FOLDED = LANDS + POPS;
 
+/** A frame moves the fold by no more than this: the screen under it can take one for a long while, being built. */
+const STEP = 50;
+/** So many frames in a row, each no longer than this, say that screen is there. */
+const CALM = { frames: 2, most: 34 } as const;
+/** And it starts without them after so long, on a phone whose frames never are. */
+const WAITS = 200;
+
+/** The fold's own clock: `f` ms into it, under zero until it starts, after `calm` frames in a row and `waited` ms. */
+export interface FoldTick {
+  f: number;
+  calm: number;
+  waited: number;
+}
+export const UNFOLDED: FoldTick = { f: -1, calm: 0, waited: 0 };
+
+/**
+ * One frame of it, `frame` ms long. By the wall clock it was over in the one frame the system takes to draw Conversas
+ * for the first time: nobody saw it. So it starts once that is drawn, and a long frame holds it instead of taking it on.
+ */
+export function foldTick({ f, calm, waited }: FoldTick, frame: number): FoldTick {
+  "worklet";
+  const step = Math.min(frame, STEP);
+  if (f >= 0) return { f: Math.min(f + step, FOLDED), calm, waited };
+  const next = { f: -1, calm: frame <= CALM.most ? calm + 1 : 0, waited: waited + step };
+  return next.calm >= CALM.frames || next.waited >= WAITS ? { ...next, f: 0 } : next;
+}
+
 /** How much of its way up the sky has gone, `f` into the fold: off with the leap, and slowly into its place. */
 export function foldAt(f: number): number {
   "worklet";

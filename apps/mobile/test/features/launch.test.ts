@@ -5,6 +5,7 @@ import {
   FOLDED,
   faceAt,
   feetOf,
+  foldTick,
   goesWith,
   LANDS,
   LOGO,
@@ -14,6 +15,7 @@ import {
   type Stage,
   skyAsks,
   skyAt,
+  UNFOLDED,
   waitLine,
 } from "../../src/features/launch/logic";
 import { CLOUD_ART, SKY_CLOUDS } from "../../src/sky/pixel-sky";
@@ -52,6 +54,34 @@ describe("the sky the app opens on", () => {
       expect(feetOf(stage) + away).toBeLessThanOrEqual(0);
       expect(bankOf(stage) + CLOUD_ART.bank.length * 4 + away).toBeLessThanOrEqual(0);
     }
+  });
+});
+
+describe("the fold's clock", () => {
+  /** What it says after each of these frames, so many ms long. */
+  const after = (frames: number[]) => {
+    let tick = UNFOLDED;
+    return frames.map((frame) => {
+      tick = foldTick(tick, frame);
+      return tick.f;
+    });
+  };
+
+  test("starts once the screen under it is drawn, however long the frame that drew it took", () => {
+    expect(after([17, 2000, 17, 17, 17])).toEqual([-1, -1, -1, 0, 17]);
+  });
+
+  test("starts all the same on a phone whose frames never come on time", () => {
+    const slow = after(Array(20).fill(120));
+    expect(slow.indexOf(0)).toBeLessThan(5);
+  });
+
+  test("is held by a long frame, never taken past what it was to show, and ends where the home rests", () => {
+    const [, start, held, on] = after([17, 17, 900, 17]);
+    expect(start).toBe(0);
+    expect(held).toBeLessThanOrEqual(60);
+    expect(on).toBe((held ?? 0) + 17);
+    expect(after(Array(60).fill(17)).at(-1)).toBe(FOLDED);
   });
 });
 

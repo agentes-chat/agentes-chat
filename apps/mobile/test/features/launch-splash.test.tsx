@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, expect, test } from "bun:test";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useLayoutEffect, useState } from "react";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { given, motion, styleOf } from "../native";
 import { on, press, pressable, show, words } from "../render";
@@ -22,14 +22,24 @@ afterAll(() => {
 const wait = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)));
 /** Its first frame is up by then, and it stayed as long as it does at least. */
 const STAYED = 300 + LAUNCH.least + 150;
+/** It folded by then. */
+const GONE = FOLDED + 500;
 
 function Home() {
   useTellsDrawn();
   return null;
 }
 
+/** Tells how much of what is under it the splash covers as it first draws. */
+function FirstFrame({ tells }: { tells: (covers: number) => void }) {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the first frame alone
+  useLayoutEffect(() => tells(styleOf(on().getByLabelText("agentes.chat")).opacity), []);
+  return null;
+}
+
 interface Opening {
   ready: boolean;
+  back?: boolean;
   /** Conversas is what is under it, and that is drawn. */
   home?: boolean;
   drawn?: boolean;
@@ -38,10 +48,10 @@ interface Opening {
 
 /** The app opening, laid out: what the splash told it, and what changes meanwhile. */
 async function opening(first: Opening) {
-  const told = { shown: 0, done: 0 };
+  const told = { shown: 0, done: 0, covered: Number.NaN };
   let change: (next: Partial<Opening>) => void = () => {};
   function App() {
-    const [{ ready, home = false, drawn = false, waiting = null }, set] = useState(first);
+    const [{ ready, back = false, home = false, drawn = false, waiting = null }, set] = useState(first);
     change = (next) => set((was) => ({ ...was, ...next }));
     return (
       <>
@@ -49,12 +59,18 @@ async function opening(first: Opening) {
         <LaunchSplash
           ready={ready}
           home={home}
+          back={back}
           waiting={waiting}
           onShown={() => {
             told.shown++;
           }}
           onDone={() => {
             told.done++;
+          }}
+        />
+        <FirstFrame
+          tells={(covers) => {
+            told.covered = covers;
           }}
         />
       </>
@@ -71,6 +87,7 @@ test("over Conversas it stays until that is drawn under it, then folds into it",
   await wait(STAYED);
   expect([told.shown, told.done, foldClock.get()]).toEqual([1, 0, -1]);
   await now({ drawn: true });
+  await wait(GONE);
   expect([told.shown, told.done, foldClock.get()]).toEqual([1, 1, FOLDED]);
 });
 
@@ -78,6 +95,7 @@ test("a home that is never drawn doesn't hold it", async () => {
   const { told } = await opening({ ready: true, home: true });
   await wait(STAYED);
   await wait(LAUNCH.drawn + 50);
+  await wait(GONE);
   expect(told.done).toBe(1);
 });
 
@@ -95,6 +113,7 @@ test("late it says why, waiting on the person they can answer, and once ready it
   await press("Try again");
   expect([tried, told.done]).toEqual([1, 0]);
   await now({ waiting: null, ready: true });
+  await wait(GONE);
   expect([told.shown, told.done]).toEqual([1, 1]);
 });
 
@@ -105,11 +124,18 @@ test("with less motion it fades off without folding or waiting for the home", as
   expect([told.shown, told.done, foldClock.get()]).toEqual([1, 1, -1]);
 });
 
+test("the app that opens again on another account is covered from the first frame", async () => {
+  noteLaunched();
+  const { told } = await opening({ ready: false });
+  expect(told.covered).toBe(1);
+});
+
 test("back over an open app, for a server that stopped answering, it comes in with what the person can do", async () => {
   noteLaunched();
   const panel = <Button variant="primary" label="Try again" onPress={() => {}} />;
-  const { splash } = await opening({ ready: false, waiting: panel });
+  const { told, splash } = await opening({ ready: false, back: true, waiting: panel });
   await wait(50);
+  expect(told.covered).toBe(0);
   expect(styleOf(splash).opacity).toBe(1);
   expect(pressable("Try again")).not.toBeNull();
 });

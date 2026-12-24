@@ -4,15 +4,14 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { scheduleOnRN } from "react-native-worklets";
-import { hasLaunched } from "@/lib/after-launch";
+import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { markFirstFrame } from "@/lib/perf";
 import { SPACE } from "@/ui/rhythm";
 import { Text } from "@/ui/Text";
 import { useReducedMotion, useTheme } from "@/ui/theme";
-import { foldClock, homeLanding, type Landing, NOWHERE, whenHomeDrawn } from "./fold";
+import { homeLanding, type Landing, NOWHERE, runFold, whenHomeDrawn } from "./fold";
 import { markRevealed } from "./launched";
-import { bankOf, FOLDED, groundLeft, LAUNCH, type Stage, waitLine } from "./logic";
+import { bankOf, groundLeft, LAUNCH, type Stage, waitLine } from "./logic";
 import { AgentCloud, BANK, OpeningAgent, type OpeningClock, OpeningSky } from "./Opening";
 
 const EASE_IN_OUT = Easing.bezier(0.77, 0, 0.175, 1);
@@ -29,6 +28,8 @@ export interface LaunchSplashProps {
   ready: boolean;
   /** Conversas is what is under it: its sky folds into the home's once that is drawn. */
   home: boolean;
+  /** It comes back over the app the person was in (a server that stopped answering): there is no launch image then. */
+  back?: boolean;
   /** Its first frame is up: the native launch image can go (they start the same). */
   onShown: () => void;
   /** It is gone. */
@@ -48,7 +49,7 @@ export interface LaunchSplashProps {
  * one line says so. Waiting on the person (`waiting`) the sky goes up and the panel comes in. Reduced motion: the launch
  * image on the bare page, which fades.
  */
-export function LaunchSplash({ ready, home, onShown, onDone, waiting }: LaunchSplashProps) {
+export function LaunchSplash({ ready, home, back = false, onShown, onDone, waiting }: LaunchSplashProps) {
   const { t } = useTranslation();
   const { colors: c } = useTheme();
   const reduced = useReducedMotion();
@@ -58,8 +59,7 @@ export function LaunchSplash({ ready, home, onShown, onDone, waiting }: LaunchSp
   const offline = network.isConnected === false || network.isInternetReachable === false;
   const stage = useMemo((): Stage => ({ width, height, bar: insets.top + BAR }), [width, height, insets.top]);
 
-  // Over an app already open (a server that stopped answering) it comes in by itself: there is no launch image then.
-  const [back] = useState(hasLaunched);
+  // Coming back it fades in over what is there. Anything else it covers from its first frame.
   const seen = useSharedValue(back ? 0 : 1);
   const since = useSharedValue(0);
   const fold = useSharedValue(-1);
@@ -98,26 +98,29 @@ export function LaunchSplash({ ready, home, onShown, onDone, waiting }: LaunchSp
   }, [may, home, reduced]);
   const leaving = landing !== null;
 
-  const done = useRef(onDone);
+  const done = useRef<(() => void) | null>(onDone);
   done.current = onDone;
-  const finish = useCallback(() => done.current(), []);
+  const finish = useCallback(() => done.current?.(), []);
+  // Taken away with its app in the middle of it (another account), it tells the next one nothing.
+  useEffect(
+    () => () => {
+      done.current = null;
+    },
+    [],
+  );
   useEffect(() => {
     if (!leaving) return;
+    // The app is in view from this moment.
+    markRevealed();
+    if (!reduced) {
+      scheduleOnUI(runFold, fold, finish);
+      return;
+    }
     const end = (finished?: boolean) => {
       "worklet";
       if (finished) scheduleOnRN(finish);
     };
-    // The app is in view from this moment.
-    markRevealed();
-    if (reduced) {
-      seen.set(withTiming(0, { duration: LAUNCH.reducedExit }, end));
-      return;
-    }
-    const plays = { duration: FOLDED, ...LINEAR };
-    fold.set(0);
-    fold.set(withTiming(FOLDED, plays, end));
-    foldClock.set(0);
-    foldClock.set(withTiming(FOLDED, plays));
+    seen.set(withTiming(0, { duration: LAUNCH.reducedExit }, end));
   }, [leaving, reduced, seen, fold, finish]);
 
   const asking = Boolean(waiting) && !leaving;

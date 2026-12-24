@@ -1,10 +1,11 @@
 import { type ComponentRef, type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import type { View } from "react-native";
 import { makeMutable, type SharedValue } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 import type { AgentLookInput } from "@/agent/looks";
 import { framedLayout } from "@/agent/poses";
 import { usePane } from "@/ui/pane";
-import type { Stand } from "./logic";
+import { FOLDED, foldTick, type Stand, UNFOLDED } from "./logic";
 
 /**
  * What the opening's sky folds into (`LaunchSplash`): Conversas, drawn under it, tells where its own sky stands and where
@@ -13,6 +14,24 @@ import type { Stand } from "./logic";
 
 /** ms into the fold (`./logic`), under zero until the first one. The splash runs it, and the home follows. */
 export const foldClock = makeMutable(-1);
+
+/** Runs it, frame by frame on the UI thread (`foldTick`), with the splash's own (`fold`), and says when it is over. */
+export function runFold(fold: SharedValue<number>, done: () => void): void {
+  "worklet";
+  let tick = UNFOLDED;
+  let last = 0;
+  const frame = (now: number) => {
+    if (last > 0) tick = foldTick(tick, now - last);
+    last = now;
+    if (tick.f >= 0) {
+      fold.set(tick.f);
+      foldClock.set(tick.f);
+    }
+    if (tick.f < FOLDED) globalThis.requestAnimationFrame(frame);
+    else scheduleOnRN(done);
+  };
+  globalThis.requestAnimationFrame(frame);
+}
 
 /** The home's sky: its bar's height, and how tall what stands under it over the sky is. */
 export interface HomeSkyPlace {

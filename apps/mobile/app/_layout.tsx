@@ -147,10 +147,11 @@ function Gate() {
 
   // Opening the app: the native launch image hands over to the animated splash on its first frame (they look
   // the same), which leaves once the app is ready. The fallback hide covers a splash that never says it is up.
-  const [launching, setLaunching] = useState(true);
+  const [splash, setSplash] = useState<"opening" | "back" | null>("opening");
+  const launching = splash !== null;
   const hideNative = useCallback(() => void SplashScreen.hideAsync().catch(() => {}), []);
   const launched = useCallback(() => {
-    setLaunching(false);
+    setSplash(null);
     markLaunched();
   }, []);
   useEffect(() => {
@@ -162,7 +163,7 @@ function Gate() {
   // it comes back to say so.
   const isDown = down !== null;
   useEffect(() => {
-    if (isDown && !launching) setLaunching(true);
+    if (isDown && !launching) setSplash("back");
   }, [isDown, launching]);
 
   // Just signed in (not a cold start already signed in): "Entrando…" for a moment while the app fills in. The timer
@@ -312,6 +313,7 @@ function Gate() {
         <LaunchSplash
           ready={ready}
           home={onHome}
+          back={splash === "back"}
           onShown={hideNative}
           onDone={launched}
           waiting={down ? <ServerDownPanel down={down} /> : null}
