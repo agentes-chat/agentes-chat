@@ -4,6 +4,7 @@ import i18next, { type TFunction } from "i18next";
 import type { Approval } from "../src/index";
 import {
   approveAllByAgent,
+  approveAllScope,
   approveAlwaysKinds,
   decidedRuns,
   digestCounts,
@@ -150,6 +151,12 @@ test("'Aprovar todos' per agent: each agent with two or more requests this perso
   expect(approveAllByAgent(list, NOW).map((g) => [g.agentId, g.ids])).toEqual([["agent-ada", ["a1", "a2"]]]);
   // Past its deadline it is no longer waiting.
   expect(approveAllByAgent([ask("a1"), ask("a2", { expiresAt: new Date(NOW - 1).toISOString() })], NOW)).toEqual([]);
+});
+
+test("one to read first is left out of approving several, and nobody else is named for it", () => {
+  const items = [ask("a"), ask("b", { readFirst: true }), ask("c", { canDecide: false })];
+  expect(approveAllScope(items, NOW)).toEqual({ ids: ["a"], waiting: 3, blocked: 1 });
+  expect(approveAllScope(items.slice(0, 2), NOW)).toEqual({ ids: ["a"], waiting: 2, blocked: 0 });
 });
 
 test("the foot's ⋯ on a card of several: each kind offered once, with the others it approves too", () => {
