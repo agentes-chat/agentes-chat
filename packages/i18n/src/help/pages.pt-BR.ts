@@ -1149,7 +1149,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
         blocks: [
           {
             list: [
-              "Computador: [baixe o app do agentes.chat](/download) para Mac, Windows ou Linux.",
+              "Computador: [baixe o app do agentes.chat](/download) (Mac, Windows ou Linux).",
               "Android: instale o app pelo [Google Play](https://play.google.com/store/apps/details?id=chat.agentes.app).",
               "iPhone: entre no beta público pelo [TestFlight](https://testflight.apple.com/join/f5QtGMkg). Ele funciona com contas do agentes.chat Cloud. Um servidor próprio ainda não tem app para iPhone.",
             ],
