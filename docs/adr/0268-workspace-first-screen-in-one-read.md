@@ -8,8 +8,8 @@
   `catchUpWorkspace`, `keptLive`, `messagesQuery`, `conversationKept`, `seedCards`, `notifyOncePerFrame`), phone
   `providers/query.ts`; tests `apps/server/test/boot.test.ts`, `compress.test.ts`, `message-cards.test.ts`,
   `packages/client/test/boot.test.ts`, `freshness.test.ts`, `snapshot.test.ts`; read ahead:
-  `packages/client/src/api/read-ahead.ts`,
-  `readNews` in `api/queries.ts`, phone `app/(app)/_layout.tsx`, test `packages/client/test/read-ahead.test.ts`
+  `packages/client/src/api/read-ahead.ts`, `readNews` in `api/queries.ts`, phone `app/(app)/_layout.tsx`, test
+  `packages/client/test/read-ahead.test.ts`
 
 ## Context
 
