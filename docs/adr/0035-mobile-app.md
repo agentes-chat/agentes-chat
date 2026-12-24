@@ -789,6 +789,9 @@ cloud is the right hand.
   it starts to. It waits 1.2 s at most for a home not drawn yet. Over any other screen (a conversation a notification
   opened, signing in) the sky lifts off whole. Past 2.5 s one line says why it is still there, and with a server that
   doesn't answer the sky goes up to make room for the reason and its button.
+- **Its way out is seen.** By the wall clock an iPhone spent all of it inside the one frame that puts the home on the
+  screen. It has a clock of its own on the UI thread (`foldTick`), which starts once two frames in a row came on time,
+  200 ms later at most, and which a long frame holds.
 - **A pull brings the right hand** (`src/features/chats/PullAgent.tsx`). It comes up from behind a cloud with its eyes
   on the finger, is off in the wind for as long as the news take, the sky rushing by, and lands glad only when they
   came. Its faces are thirteen stills drawn once, at free moments after the launch, and what moves is on the UI thread.
