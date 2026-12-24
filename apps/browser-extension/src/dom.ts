@@ -119,6 +119,7 @@ export const HIDES = '[hidden],[inert],[aria-hidden="true"]';
  */
 export function look(closed = false, under: Element[] = []) {
   const seen = new Map<Element, boolean>();
+  const flows = new Map<Element, Element>();
   const names = new Map<Element, string>();
   const forms = new Map<HTMLFormElement, boolean>();
   const called = new Map<Element, string>();
@@ -136,10 +137,21 @@ export function look(closed = false, under: Element[] = []) {
     return is;
   }
 
+  /** The part whose lines the words in an element run in: a sentence with a link or a bold word in it is one line. */
+  function flow(el: Element): Element {
+    const known = flows.get(el);
+    if (known) return known;
+    const up = getComputedStyle(el).display === "inline" ? el.parentElement : null;
+    const part = up ? flow(up) : el;
+    flows.set(el, part);
+    return part;
+  }
+
   // An implicit label may wrap a textarea or a private element. Use the same filter as the page text.
   function plainText(root: Element | ShadowRoot, limit: number, also = "") {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     let body = "";
+    let last: Element | undefined;
     for (let node = walker.nextNode(), n = 0; node && n < 12000 && body.length < limit; node = walker.nextNode(), n++) {
       const text = node.textContent?.replace(/\s+/g, " ").trim();
       const parent = text ? node.parentElement : null;
@@ -149,7 +161,16 @@ export function look(closed = false, under: Element[] = []) {
         parent.closest(`script,style,noscript,template,textarea,input,select,option,svg,${SECRET}${also}`)
       )
         continue;
-      if (visible(parent)) body += `${text.slice(0, limit - body.length)}\n`;
+      if (!visible(parent)) continue;
+      const part = flow(parent);
+      let before = node.previousSibling;
+      while (before instanceof Comment) before = before.previousSibling;
+      const goesOn = part === last && before?.nodeName !== "BR";
+      last = part;
+      // A page writes “5 pause” and “s” as two texts, and one word.
+      const glued = before instanceof Text && !/\s$/.test(before.data) && !/^\s/.test(node.textContent ?? "");
+      const joint = !body ? "" : !goesOn ? "\n" : glued || /^[,.;:!?)]/.test(text) ? "" : " ";
+      body += joint + text.slice(0, limit - body.length);
     }
     return body.trim();
   }
