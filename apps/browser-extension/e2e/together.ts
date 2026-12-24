@@ -64,7 +64,7 @@ try {
   const popup = await ctx.newPage();
   await popup.goto(`chrome-extension://${new URL(sw.url()).host}/panel.html`);
   const tell = <T>(message: object) => popup.evaluate<T>(`chrome.runtime.sendMessage(${JSON.stringify(message)})`);
-  const agents = await Promise.all(agentIds.map((agent) => working(agent)));
+  const agents = await Promise.all(agentIds.map((agent) => working(agent, { team: agentIds })));
   // This browser in place of the fixture's own.
   const { code } = (await (await owner(`${api}/devices/browsers`, { json: { agentIds } })).json()) as { code: string };
   await owner(`${api}/devices/browsers/${paired.id}`, { method: "DELETE" });
@@ -77,15 +77,25 @@ try {
   const tabId = await popup.evaluate<number>(`chrome.tabs.query({url:${JSON.stringify(`${url}*`)}}).then(([t])=>t.id)`);
   // Sharing takes the tab in front.
   await page.bringToFront();
-  for (const agentId of agentIds) {
-    const shared = await tell<{ ok: boolean; issue?: string }>({
-      type: "share",
-      agentIds: [agentId],
-      tabId,
-      origin: new URL(url).origin,
-    });
-    assert(shared.ok, `share: ${shared.issue}`);
+  const sharing = performance.now();
+  const shared = await tell<{ ok: boolean; issue?: string; value: { seen?: Record<string, string> } }>({
+    type: "share",
+    agentIds,
+    tabId,
+    origin: new URL(url).origin,
+    look: agentIds,
+  });
+  assert(shared.ok, `share: ${shared.issue}`);
+  console.log(`shared with six, each with the page in hand: ${Math.round(performance.now() - sharing)} ms`);
+  // Each has it as it reads it itself: who else is here, and handles of its own.
+  for (const [i, id] of agentIds.entries()) {
+    const seen = shared.value.seen?.[id] ?? "";
+    assert(
+      /Also working in this tab: (\S+ ?){5}\n/.test(seen) && /e\d+ text "Nome do produto"/.test(seen),
+      `${i}: ${seen}`,
+    );
   }
+  await tell({ type: "begin", agentId: agentIds[0], tabId, words: "o nome e a marca", at: "Nome do produto" });
   const plans = [
     "set Nome do produto = Vaso Orla de cerâmica\nset Marca = Aurora\nset Categoria = Casa",
     "set Preço de venda = 189,90\nset Custo = 74,00\nclick Calcular margem",
@@ -118,6 +128,8 @@ try {
   const first = await ask(0, "read");
   show("read", first);
   assert(!first.isError);
+  const known = /(e\d+) text "Nome do produto"/.exec(shared.value.seen?.[agentIds[0] ?? ""] ?? "")?.[1];
+  assert(known && first.content.includes(`${known} text "Nome do produto"`), "the handles it was given are its own");
   const from = performance.now();
   const all = await Promise.all(plans.map((script, i) => ask(i, script, 120)));
   const total = Math.round(performance.now() - from);
@@ -189,6 +201,13 @@ try {
   );
   assert(!kept.isError && (await sounds()) === "Piano,Sino", kept.content);
   assert((await ask(3, "set Timbre = Piano")).isError);
+  // Words said at a place reach the others with it. One of a row that isn't there holds nobody up.
+  const partly = await ask(0, "click Bumbo, passo {31-34}\nsay Mel, entra aqui @ Timbre @ Melodia");
+  assert(!partly.isError && partly.content.includes("nothing was done there: “Bumbo, passo {33,34}”"), partly.content);
+  assert(partly.ms < 2_500, `it waited ${partly.ms} ms for what isn't there`);
+  const heard = await ask(1, "read");
+  assert(heard.content.includes("says “Mel, entra aqui” at “Timbre”"), heard.content);
+  await ask(0, "click Bumbo, passo {31,32}");
   // Two of them turn the same step on: it is on. Whoever saw it on turns it off.
   const pressed = () => page.evaluate("document.querySelectorAll('[aria-pressed=true]').length");
   const twice = await Promise.all([0, 1].map((i) => ask(i, "click Bumbo, passo 13")));
