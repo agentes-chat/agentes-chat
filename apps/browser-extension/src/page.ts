@@ -31,6 +31,7 @@ import {
   standing,
   takes,
   trigger,
+  under,
 } from "./dom";
 import { choose, keyed, optionOf, press, pressEscape, slide } from "./events";
 import { drawFace } from "./face";
@@ -1464,6 +1465,7 @@ function standsBy(seat: Seat, page: Look, found: HTMLElement[], words: string, o
     () => standing(page, found, words, true),
     () => found.filter((el) => told(el).some((by) => by.includes(loose(words)))),
     () => (on ? found.filter((el) => isBoth(page, el, on, words)) : []),
+    () => under(page, found, words),
   ];
   for (const way of ways) {
     const those = way();

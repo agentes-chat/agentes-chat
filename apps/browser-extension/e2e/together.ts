@@ -394,6 +394,21 @@ try {
   );
   const board = await ask(3, "read Notas");
   assert(board.content.includes('32 button in a row, "G3, passo 1" to "G3, passo 32"'), board.content);
+  // Of several of one name, the one in the panel that a button opened is told by that button, or by its last words.
+  await page.evaluate(
+    `{ const band = document.querySelector("#band"); band.onchange = null;
+     const sounds = '<label>Timbre <select><option>Piano</option><option>808</option></select></label>';
+     const more = "<button>De um arquivo</button><button>Gravar</button><p>Volume 100% Afinação 0 Duração 100% Silenciar Solo</p>";
+     band.innerHTML = ["Bumbo", "Caixa"].map((name, i) => '<p>' + name + ' <button aria-label="Ajustes: ' + name + '">…</button></p><div>' +
+       sounds + more + "<p>Atalho: " + "QW"[i] + "</p></div>").join("") + "<p>Baixo</p><div>" + sounds + "</div>" }`,
+  );
+  const sound = () => page.evaluate("[...document.querySelectorAll('#band select')].map((s) => s.value).join()");
+  const drums = await ask(3, "set Timbre @ Ajustes: Bumbo = 808");
+  assert(!drums.isError, drums.content);
+  assert.equal(await sound(), "808,Piano,Piano");
+  const snare = await ask(3, "set Timbre @ Atalho: W = 808");
+  assert(!snare.isError, snare.content);
+  assert.equal(await sound(), "808,808,Piano");
   await page.evaluate("document.querySelector('#band').remove()");
   // What somebody else selected meanwhile is never written over: what this agent selected comes back first, or it hears.
   await ask(0, "double Cena 1\nwait Editando cena 1\nread");

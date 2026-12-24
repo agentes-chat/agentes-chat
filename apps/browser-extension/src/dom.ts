@@ -411,6 +411,22 @@ export function standing(page: Look, all: HTMLElement[], among: string, only = f
   return near.length || only ? near.map((p) => p.el) : all;
 }
 
+/**
+ * Those told apart by what stands further on in their own part, or by the name of a control that is in it or right
+ * before it: a panel's settings, by the button that opened the panel. None when that says no more of one than of all.
+ */
+export function under(page: Look, all: HTMLElement[], among: string) {
+  const parts = all.map((el) => ({ el, part: page.part(el, all) }));
+  const [at, more] = named(page, "click", among);
+  const ways = [
+    ({ part }: { part: HTMLElement }) => loose(page.plainText(part, 2_000)).includes(loose(among)),
+    ({ part }: { part: HTMLElement }) =>
+      !!at && !more && (part.contains(at) || !!part.previousElementSibling?.contains(at)),
+  ];
+  const [those = []] = ways.map((way) => parts.filter(way)).filter(({ length }) => length && length < all.length);
+  return those.map(({ el }) => el);
+}
+
 /** The controls a name fits for this action. `tab "Audio"`: as the page's list writes one, its kind before its name. */
 export function named(page: Look, action: BrowserAction, name: string): HTMLElement[] {
   const [, kind, quoted, bare] = /^([a-z]+) (?:"(.+)"|(.+))$/.exec(name.trim()) ?? [];
