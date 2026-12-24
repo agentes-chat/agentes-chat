@@ -246,22 +246,6 @@ export function channelInitials(name: string) {
   return letters.charAt(0).toUpperCase() + letters.slice(1).toLowerCase();
 }
 
-/** Debounces hover prefetch so sweeping the pointer across sidebar rows never triggers a storm of HTTP requests. */
-let hoverPrefetchTimer: ReturnType<typeof setTimeout> | null = null;
-const HOVER_PREFETCH_MS = 80;
-function scheduleHoverPrefetch(run: () => void) {
-  if (hoverPrefetchTimer) clearTimeout(hoverPrefetchTimer);
-  hoverPrefetchTimer = setTimeout(() => {
-    hoverPrefetchTimer = null;
-    run();
-  }, HOVER_PREFETCH_MS);
-}
-function cancelHoverPrefetch() {
-  if (!hoverPrefetchTimer) return;
-  clearTimeout(hoverPrefetchTimer);
-  hoverPrefetchTimer = null;
-}
-
 /**
  * The workspace sidebar. A team's (ADR 0260) is a tool column at its left edge (Ir para, Início, the tools in sight,
  * the app store, Mais; Agora and the collapse at its foot) and the list beside it: Inbox, Favoritos, Canais with the
@@ -1632,12 +1616,8 @@ function useChannelSections({
         data-unread={unread}
         data-muted={c.muted || undefined}
         {...moves}
-        onMouseEnter={() => scheduleHoverPrefetch(() => live.current.onPrefetch(c.id, true))}
-        onMouseLeave={cancelHoverPrefetch}
-        onPointerDown={() => {
-          cancelHoverPrefetch();
-          live.current.onPrefetch(c.id);
-        }}
+        onMouseEnter={() => live.current.onPrefetch(c.id, true)}
+        onPointerDown={() => live.current.onPrefetch(c.id)}
         onFocus={() => live.current.onPrefetch(c.id)}
         onClick={() => markOpen(c.id)}
         onContextMenu={menu.onContextMenu}
@@ -2162,12 +2142,8 @@ function AgentRow({
         params={{ orgId: org.id, agentId: a.id }}
         className={cx("sidebar__item", list === "detailed" ? "sidebar__item--lines" : "sidebar__item--line")}
         title={rowTitle && upperFirst(rowTitle, i18n.language)}
-        onMouseEnter={() => scheduleHoverPrefetch(() => onPrefetch(true))}
-        onMouseLeave={cancelHoverPrefetch}
-        onPointerDown={() => {
-          cancelHoverPrefetch();
-          onPrefetch();
-        }}
+        onMouseEnter={() => onPrefetch(true)}
+        onPointerDown={() => onPrefetch()}
         onFocus={() => onPrefetch()}
         onClick={onOpen}
         data-unread={unread > 0}
@@ -2273,12 +2249,8 @@ function RightHandRow({
           .filter(Boolean)
           .join(" · ") || undefined
       }
-      onMouseEnter={() => scheduleHoverPrefetch(() => onPrefetch(true))}
-      onMouseLeave={cancelHoverPrefetch}
-      onPointerDown={() => {
-        cancelHoverPrefetch();
-        onPrefetch();
-      }}
+      onMouseEnter={() => onPrefetch(true)}
+      onPointerDown={() => onPrefetch()}
       onFocus={() => onPrefetch()}
       onClick={onOpen}
       data-unread={unread > 0}
@@ -2355,12 +2327,8 @@ function PersonRow({
       }
       data-unread={unread > 0}
       data-presence={shown?.presence}
-      onMouseEnter={() => scheduleHoverPrefetch(() => onPrefetch(true))}
-      onMouseLeave={cancelHoverPrefetch}
-      onPointerDown={() => {
-        cancelHoverPrefetch();
-        onPrefetch();
-      }}
+      onMouseEnter={() => onPrefetch(true)}
+      onPointerDown={() => onPrefetch()}
       onFocus={() => onPrefetch()}
       onClick={onOpen}
       {...rowProps}

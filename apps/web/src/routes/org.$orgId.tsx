@@ -79,11 +79,6 @@ export const Route = createFileRoute("/org/$orgId")({
     // Back from its plan (`org.$orgId.onboarding.tsx`, ADR 0079) goes on to the onboarding with what it brings back.
     if (membership && settingUp(membership) && location.pathname !== `/org/${params.orgId}/onboarding`)
       throw redirect({ to: "/onboarding" });
-    // Start `/boot` before child `beforeLoad`s (e.g. `org.$orgId.index.tsx` reading channels/agents) so they coalesce
-    // with the single boot request instead of firing standalone cold fetches first.
-    if (membership && membership.standing?.state !== "suspended") {
-      prefetchShell(context.queryClient, context.api, params.orgId);
-    }
     return { me, membership };
   },
   // The shell's lists start with the page's own reads (`prefetchShell`), not after its code loads.

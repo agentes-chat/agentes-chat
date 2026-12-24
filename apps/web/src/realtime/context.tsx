@@ -933,6 +933,7 @@ export function useChannelRealtime(orgId: string, channelId: string, enabled: bo
   useEffect(() => {
     if (!connection || !enabled) return;
     let subscribedOnce = false;
+    let sawDrop = false;
     let lastReconcileAt = Date.now();
     void reconcileChannelRuns(api, streams, orgId, channelId).then((dropped) => {
       if (dropped) void qc.invalidateQueries({ queryKey: keys.messages(orgId, channelId) });
@@ -950,10 +951,14 @@ export function useChannelRealtime(orgId: string, channelId: string, enabled: bo
       // On reconnect or return after being hidden, refresh computer queues too (a missed `computer.queue` event).
       if (reconnect) void qc.invalidateQueries({ queryKey: [...keys.machines(orgId), "queue"] });
     };
+    const offStatus = connection.onStatus((status) => {
+      if (status !== "open") sawDrop = true;
+    });
     const offSubscribed = connection.onSubscribed((id) => {
       if (id !== channelId) return;
-      const isReconnect = subscribedOnce;
+      const isReconnect = subscribedOnce || sawDrop;
       subscribedOnce = true;
+      sawDrop = false;
       resync(isReconnect);
     });
     // Back to the tab after a while: read it again at once. The socket may have died in the meantime (its check takes
@@ -972,6 +977,7 @@ export function useChannelRealtime(orgId: string, channelId: string, enabled: bo
     };
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      offStatus();
       offSubscribed();
       document.removeEventListener("visibilitychange", onVisibility);
     };

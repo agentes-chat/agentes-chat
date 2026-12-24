@@ -5,6 +5,7 @@ import { targetPath } from "@agenteschat/client/lib/notifications";
 import { recentTarget } from "@agenteschat/client/lib/recents";
 import { rightHandOf } from "@agenteschat/client/lib/right-hand";
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { prefetchShell } from "@/lib/prefetch";
 import { channelOfPath, isChatPath, landStart, lastPlace, opensWorkspace } from "@/lib/start";
 
 /**
@@ -22,6 +23,8 @@ export const Route = createFileRoute("/org/$orgId/")({
     if (!opensWorkspace(params.orgId) || Object.keys(search).length > 0) throw redirect(home);
     const byDefault = !choice || choice.page === "home";
     if (byDefault && !personal) throw redirect(home);
+    // Kick off `/boot` before reading channels/agents so both coalesce into the single boot request on cold open.
+    prefetchShell(context.queryClient, context.api, params.orgId);
     const channels = await context.queryClient
       .ensureQueryData(channelsQuery(context.api, params.orgId))
       // A list the server didn't answer for is the can't-reach screen (ErrorScreen), never a place it can't check.
