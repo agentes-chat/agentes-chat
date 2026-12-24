@@ -304,47 +304,60 @@ export async function releaseHeldEmail(deps: Deps, actorId: string, at: Email): 
   if (found.item.state === "held") {
     if (found.item.reason === "virus") throw stillHeld();
     if (!isReleasable(found.item, found)) throw releaseOff();
-    const email = found.item.setAside?.was ? null : await letOutThere(orgId, found.item, found.address);
+    const there = found.item.setAside?.was ? null : await letOutThere(orgId, found.item, found.address);
     const place = await db.transaction(async (tx) => {
       await lockAgentMail(tx, at);
-      const { item, address } = await emailAt(tx, at);
-      if (item.state !== "held") return null;
+      const [item] = await tx.select().from(agentMailItems).where(eq(agentMailItems.id, itemId));
+      if (!item) throw noThread();
       const mine = eq(agentMailItems.id, itemId);
-      const back = await putBack(tx, orgId, await roomOf(tx, at), mine, { storedAt: STORED_NOW });
-      await forgetSenders(tx, agentId, [item.fromAddress]);
-      // Moved to Spam again, or its address turned off, while the provider was asked.
-      if (back === 0 && !(email && address && (await fileReceived(tx, address, email, new Date(), true))))
-        throw releaseOff();
+      // Out by now when somebody else pressed too, or the provider's own word that it let it go came first.
+      const wasHeld = item.state === "held";
+      if (wasHeld) {
+        const back = await putBack(tx, orgId, await roomOf(tx, at), mine, { storedAt: STORED_NOW });
+        await forgetSenders(tx, agentId, [item.fromAddress]);
+        const { address } = found;
+        // Its address was turned off, or it was moved to Spam again, while the provider was asked.
+        if (back === 0 && !(there && address && (await fileReceived(tx, address, there.email, new Date(), true))))
+          throw releaseOff();
+      }
       // It may go on with another conversation than the one made for it while it was held.
       const [now] = await tx.select({ threadId: agentMailItems.threadId }).from(agentMailItems).where(mine);
       const place = { ...at, threadId: now?.threadId ?? threadId };
       // Who let it out has read it.
       await markThem(tx, actorId, orgId, theThread(place), undefined);
-      await recordAudit(tx, {
-        orgId,
-        actor: { type: "person", id: actorId },
-        action: "agent.email_released",
-        target: { type: "agent", id: agentId },
-        details: { threadId, itemId, reason: item.reason },
-      });
+      // Once, for who let it out where it was held last.
+      if (there?.letOut ?? wasHeld)
+        await recordAudit(tx, {
+          orgId,
+          actor: { type: "person", id: actorId },
+          action: "agent.email_released",
+          target: { type: "agent", id: agentId },
+          details: { threadId, itemId, reason: found.item.reason },
+        });
       return place;
     });
-    if (place) {
-      await publishListChanged(deps.pubsub, orgId, "email");
-      return readAgentEmailThread(db, actorId, orgId, agentId, place.threadId);
-    }
+    await publishListChanged(deps.pubsub, orgId, "email");
+    return readAgentEmailThread(db, actorId, orgId, agentId, place.threadId);
   }
   return readAgentEmailThread(db, actorId, orgId, agentId, threadId);
 }
 
-/** Has the provider let go of an email it holds in quarantine, and reads it as it is then. */
-async function letOutThere(orgId: string, item: AgentMailItem, address: AgentAddress | null): Promise<ReceivedMail> {
+/**
+ * Has the provider let go of an email it holds in quarantine, and reads it as it is then. `letOut`: whether this call
+ * did; null for one nothing held there.
+ */
+async function letOutThere(
+  orgId: string,
+  item: AgentMailItem,
+  address: AgentAddress | null,
+): Promise<{ email: ReceivedMail; letOut: boolean | null }> {
   const email = await atProvider(orgId, item, address);
   if (email.verdict === "pending") throw stillHeld();
   // One it only marks suspicious it has delivered: nothing holds it but us.
-  if (email.verdict !== "quarantined") return email;
-  if (!(await agentMailFor(orgId)?.release(address?.inboxId ?? "", email.emailId))) throw stillHeld();
+  if (email.verdict !== "quarantined") return { email, letOut: null };
+  const done = await agentMailFor(orgId)?.release(address?.inboxId ?? "", email.emailId);
+  if (done === "held") throw stillHeld();
   const now = await atProvider(orgId, item, address);
   if (now.verdict === "quarantined") throw stillHeld();
-  return now;
+  return { email: now, letOut: done === "released" };
 }

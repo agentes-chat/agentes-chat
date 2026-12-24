@@ -175,10 +175,10 @@ export interface AgentMail {
    */
   received(emailId: string, inboxId: string, o?: { held: boolean }): Promise<ReceivedMail | null>;
   /**
-   * Lets an email in quarantine through to its inbox. False: the screening looked again and holds it all the same. True
-   * says nothing of one that wasn't in quarantine or is gone: read it again.
+   * Lets an email in quarantine through to its inbox. `held`: the screening looked again and holds it all the same.
+   * `not_held`: it isn't in quarantine there, or any more, or it is gone.
    */
-  release(inboxId: string, emailId: string): Promise<boolean>;
+  release(inboxId: string, emailId: string): Promise<"released" | "held" | "not_held">;
   /** What every inbox of the team got since then, newest first, 100 at a time; `held`: only what is held. */
   receivedSince(q: { since: Date; held: boolean; after?: string }): Promise<{ items: ReceivedRef[]; next?: string }>;
   /**
@@ -574,9 +574,10 @@ export function createAgentMail(options: {
 
     async release(inboxId, emailId) {
       const answer = await post(inboxId, `/quarantine/${idOf(emailId)}/release`, {});
-      if (answer.status === 409 && answer.data.name === "held_by_screening") return false;
-      if (answer.status !== 404 && !ok(answer)) throw refused(answer);
-      return true;
+      if (answer.status === 409 && answer.data.name === "held_by_screening") return "held";
+      if (answer.status === 404) return "not_held";
+      if (!ok(answer)) throw refused(answer);
+      return "released";
     },
 
     async receivedSince({ since, held, after }) {

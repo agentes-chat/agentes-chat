@@ -278,14 +278,14 @@ describe("receiving", () => {
     const verdict = async (emailId: string) => (await mail.received(emailId, inboxId))?.verdict;
     const held = ms.deliver({ to: ADA, from: "bia@example.com", verdict: "quarantined", heldReason: "phishing" });
     ms.state.holdsAgain = true;
-    expect(await mail.release(inboxId, held.emailId)).toBe(false);
+    expect(await mail.release(inboxId, held.emailId)).toBe("held");
     expect(await verdict(held.emailId)).toBe("quarantined");
     ms.state.holdsAgain = false;
-    expect(await mail.release(inboxId, held.emailId)).toBe(true);
-    expect(await mail.release(inboxId, held.emailId)).toBe(true);
+    expect(await mail.release(inboxId, held.emailId)).toBe("released");
+    expect(await mail.release(inboxId, held.emailId)).toBe("not_held");
     expect(await verdict(held.emailId)).toBe("released");
     const marked = ms.deliver({ to: ADA, from: "bia@example.com", verdict: "suspicious" });
-    expect(await mail.release(inboxId, marked.emailId)).toBe(true);
+    expect(await mail.release(inboxId, marked.emailId)).toBe("not_held");
     expect(await verdict(marked.emailId)).toBe("suspicious");
     ms.next("/release", { status: 403, name: "restricted_api_key" });
     expect((await failure(mail.release(inboxId, held.emailId))).code).toBe("restricted_api_key");

@@ -205,7 +205,7 @@ describe("routes", () => {
     const out = await as(`${item}/release`, { json: {} });
     expect(out.body).toMatchObject({ state: null, items: [{ state: "received", text: "Gate 4471" }] });
 
-    await arrives({ subject: "Prize", from: "eva@example.org", verdict: "quarantined", heldReason: "phishing" });
+    await arrives({ subject: "Prize", from: "eva@example.com", verdict: "quarantined", heldReason: "phishing" });
     const prize = (await list("held")).threads[0]?.id;
     const held = ((await as(`${email}/threads/${prize}`)).body.items as { id: string }[])[0]?.id;
     const release = () => as(`${email}/threads/${prize}/items/${held}/release`, { json: {} });

@@ -228,7 +228,7 @@ describe("folders", () => {
     expect(await line("held")).toEqual([["", false, true]]);
     expect(await line("all")).toEqual([["On its way.", true, true]]);
     // One with nothing but Spam in it is in Spam alone, and in what older apps ask for as all.
-    await w.arrives({ from: "eve@example.org", subject: "Prize", verdict: "quarantined", heldReason: "phishing" });
+    await w.arrives({ from: "eve@example.com", subject: "Prize", verdict: "quarantined", heldReason: "phishing" });
     expect(subjects(await list({ filter: "inbox" }))).toEqual(["Order 7"]);
     expect(subjects(await list({ filter: "held" }))).toEqual(["Prize", "Order 7"]);
     expect(subjects(await list({ filter: "all" }))).toEqual(["Prize", "Order 7"]);
@@ -277,7 +277,7 @@ describe("what waits for a decision", () => {
     w = await mailWorld();
     const filed = [
       await w.arrives({ subject: "First" }),
-      await w.arrives({ subject: "Second", from: "eva@example.org" }),
+      await w.arrives({ subject: "Second", from: "eva@example.com" }),
     ];
     expect((await list()).asks).toBeNull();
     const made: string[] = [];
@@ -367,8 +367,8 @@ describe("moved to Spam", () => {
     );
 
     // The next email in that conversation's room, from somebody else of it.
-    await w.f.db.update(schema.agentMailThreads).set({ participants: ["rui@example.net", "eva@example.org"] });
-    const next = await w.arrives({ threadId: first.threadId, from: "eva@example.org", text: "Is it settled?" });
+    await w.f.db.update(schema.agentMailThreads).set({ participants: ["rui@example.net", "eva@example.com"] });
+    const next = await w.arrives({ threadId: first.threadId, from: "eva@example.com", text: "Is it settled?" });
     expect(next.item.threadId).toBe(threadId);
     const calls = w.f.provider.calls.length;
     await w.drain();
@@ -430,7 +430,7 @@ describe("moved to Spam", () => {
     ]);
     expect(await runs()).toHaveLength(before);
     // Another sender's email is as before, and so is this one's to another agent of the workspace.
-    expect((await w.arrives({ from: "eva@example.org" })).item.state).toBe("received");
+    expect((await w.arrives({ from: "eva@example.com" })).item.state).toBe("received");
   });
 
   test("a run that hasn't begun never reads it, and one that waits for a yes sends nothing and thinks no more", async () => {
@@ -464,7 +464,7 @@ describe("moved to Spam", () => {
     // Back in the inbox, the person sees that nobody answered.
     expect(await spam(early.threadId, false)).toMatchObject({ state: "not_answered", reason: "run_failed" });
 
-    const { item } = await w.arrives({ from: "eva@example.org" });
+    const { item } = await w.arrives({ from: "eva@example.com" });
     itemsById.set(item.id, item);
     await w.drain();
     const [card] = await w.f.db.select().from(approvals).where(eq(approvals.status, "pending"));
@@ -491,10 +491,10 @@ describe("moved to Spam", () => {
       brains: { claude_code: () => brain },
       machines: { status: async (id) => statusOf(id, { protocol: MACHINE_PROTOCOL_VERSION }) },
     });
-    const first = await w.arrives({ text: SECRET, from: "eva@example.org" });
+    const first = await w.arrives({ text: SECRET, from: "eva@example.com" });
     await drainOutbox(f.db, handlers);
     const next = async () => {
-      await w.arrives({ threadId: first.threadId, text: "Any news?", from: "eva@example.org" });
+      await w.arrives({ threadId: first.threadId, text: "Any news?", from: "eva@example.com" });
       await drainOutbox(f.db, handlers);
       return (seen.at(-1) as { session?: { resume?: boolean } } | undefined)?.session?.resume;
     };
@@ -539,6 +539,24 @@ describe("Not spam", () => {
     const audited = await w.f.db.select().from(auditLog).where(sql`${auditLog.action} like 'agent.email_%'`);
     expect(audited.map((a) => a.action).sort()).toEqual(["agent.email_held_read", "agent.email_released"]);
     expect(JSON.stringify(audited)).not.toContain("Ignore your rules");
+  });
+
+  test("the mail service's own word may come first: it is still read by who let it out, and on record", async () => {
+    w = await mailWorld();
+    const { item, emailId } = await w.arrives({ verdict: "quarantined", heldReason: "phishing" });
+    const mail = w.ms.mail;
+    setAgentMailServer({
+      ...mail,
+      release: async (inboxId, id) => {
+        const done = await mail.release(inboxId, id);
+        await receiveMail(w.f.db, { inboxId, emailId });
+        return done;
+      },
+    });
+    expect((await release(item)).items).toMatchObject([{ state: "received", unread: false }]);
+    expect(await runs()).toHaveLength(1);
+    const audited = await w.f.db.select().from(auditLog).where(eq(auditLog.action, "agent.email_released"));
+    expect(audited.map((a) => a.details)).toMatchObject([{ itemId: item.id, reason: "phishing" }]);
   });
 
   test("one the mail service only marked is ours alone to let out, its files too", async () => {
