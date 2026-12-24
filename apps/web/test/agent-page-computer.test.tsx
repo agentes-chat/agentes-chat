@@ -145,6 +145,12 @@ describe("the agent page's one entry: its status line", () => {
     const noComputer = { machine: null, desktop: { available: false, reason: "no_computer" } } as const;
     expect(line(await entryOf(noComputer))).toBeNull();
     expect(screen().getAllByText("Computador")).toHaveLength(1);
+    // It opens on what an agent goes without, not on what a computer is for.
+    await act(async () => fireEvent.click(computerRow() as HTMLElement));
+    await settle(4);
+    expect(screen().getByRole("dialog", { name: "Computador" }).textContent).toContain(
+      "Não roda programas nem guarda arquivos",
+    );
     cleanup();
     // It uses neither, with no computer either: still the one row.
     expect(line(await entryOf({ ...neither, machine: null }))).toBeNull();
