@@ -12,6 +12,7 @@ import {
   fileUri,
   latin1,
   type ProfileFacts,
+  type PushData,
   pushTarget,
   quietWhileOpen,
   readProfile,
@@ -56,6 +57,28 @@ export const setIslandLive = (live: boolean) => {
   islandLive = live;
 };
 
+/** Whether a push is for the server and the account the app is on now (ADR 0154, ADR 0183). */
+const isHere = (data: PushData) =>
+  pushPlace(data.server, placeKey(), signedInServers(), { user: data.user, accounts: placeAccounts() }).kind === "here";
+
+/**
+ * Takes down the shown notifications `stale` picks, by the ids of those of this server and account: the others are
+ * theirs to settle, and unknown to the server asked. Never throws.
+ */
+export async function clearShownPushes(stale: (ids: string[]) => readonly string[] | Promise<readonly string[]>) {
+  try {
+    const shown = (await Notifications.getPresentedNotificationsAsync()).flatMap(({ request }) => {
+      const data = readPushData(request.content.data);
+      return data.notificationId && isHere(data) ? [{ id: data.notificationId, key: request.identifier }] : [];
+    });
+    if (shown.length === 0) return;
+    const gone = new Set(await stale(shown.map((n) => n.id)));
+    await Promise.all(shown.flatMap((n) => (gone.has(n.id) ? [Notifications.dismissNotificationAsync(n.key)] : [])));
+  } catch {
+    // Quiet: the next time the app comes to the front tries again.
+  }
+}
+
 /**
  * Notifications shown while the app is open: the island's, or else a banner with no sound; nothing for the
  * conversation on screen. The island only draws the server open now: another server's push keeps its banner
@@ -65,10 +88,7 @@ export function configureForegroundPush() {
   Notifications.setNotificationHandler({
     handleNotification: async (notification) => {
       const data = readPushData(notification.request.content.data);
-      const here =
-        pushPlace(data.server, placeKey(), signedInServers(), { user: data.user, accounts: placeAccounts() }).kind ===
-        "here";
-      const quiet = here && (islandLive || quietWhileOpen(data, openConversation.get()));
+      const quiet = isHere(data) && (islandLive || quietWhileOpen(data, openConversation.get()));
       return { shouldShowBanner: !quiet, shouldShowList: !quiet, shouldPlaySound: false, shouldSetBadge: false };
     },
   });
