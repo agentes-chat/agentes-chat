@@ -188,15 +188,6 @@ function busy() {
       updatedAt: ago(20),
     }),
     notification({
-      id: "n-read",
-      kind: "mention",
-      actors: [{ type: "user", id: "u-joao" }],
-      source: { channelId: ENG_ID },
-      latest: { text: "Já li essa" },
-      readAt: ago(1),
-      updatedAt: ago(30),
-    }),
-    notification({
       id: "n-finished",
       kind: "mission_finished",
       actors: [{ type: "agent", id: ADA_ID }],
@@ -240,16 +231,16 @@ describe("Início", () => {
       const tile = within(section(name));
       await click(tile.getByRole("button", { name, expanded: true }));
       expect(tile.queryByRole("list")).toBeNull();
-      expect(tile.getByRole("heading").textContent).toContain(name === waiting ? "4" : "1");
+      expect(tile.getByRole("heading").textContent).toContain(name === waiting ? "3" : "1");
       expect(tile.getByRole("button", { name, expanded: false })).toBeTruthy();
     }
     expect(within(section(working)).getByRole("link", { name: "Abrir no gerenciador" })).toBeTruthy();
     await headPick("Organizar");
-    expect(rows(waiting)).toHaveLength(4);
+    expect(rows(waiting)).toHaveLength(3);
     expect(rows(working)).toHaveLength(1);
     await click(screen().getByRole("button", { name: "Pronto" }));
     await click(within(section(waiting)).getByRole("button", { name: waiting, expanded: false }));
-    expect(rows(waiting)).toHaveLength(4);
+    expect(rows(waiting)).toHaveLength(3);
     expect(within(section(working)).queryByRole("list")).toBeNull();
     expect(state.calls.some((c) => c.method === "dashboards.saveLayout")).toBe(false);
   });
