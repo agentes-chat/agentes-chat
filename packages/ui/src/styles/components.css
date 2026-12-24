@@ -8404,10 +8404,12 @@ html:not([data-pointer]) .ac-seg__item:focus-visible {
 .ac-card__head:has(> .ac-card__action > :is(.ac-switch, .ac-link--action, .ac-acts--icons):only-child) {
   flex-wrap: nowrap;
 }
-.ac-card__head:has(> .ac-card__action > :is(.ac-switch, .ac-link--action, .ac-acts--icons):only-child) > .ac-card__lead {
+.ac-card__head:has(> .ac-card__action > :is(.ac-switch, .ac-link--action, .ac-acts--icons):only-child)
+  > .ac-card__lead {
   flex: 1 1 0%;
 }
-.ac-card__head:has(> .ac-card__action > :is(.ac-switch, .ac-link--action, .ac-acts--icons):only-child) > .ac-card__action {
+.ac-card__head:has(> .ac-card__action > :is(.ac-switch, .ac-link--action, .ac-acts--icons):only-child)
+  > .ac-card__action {
   margin-inline-start: 0;
 }
 /* The quiet link steps back from the title beside it. */

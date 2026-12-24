@@ -40,8 +40,7 @@ function EmailSettings({ mail }: { mail: OrgAgentMail }) {
   const email = useWorkspaceEmail(org.id);
   const { updateWorkspace } = useAgentEmailMutations(org.id);
   const [allOff, setAllOff] = useState(false);
-  const save = (input: WorkspaceEmailInput, onSuccess?: () => void) =>
-    updateWorkspace.mutate(input, { onSuccess });
+  const save = (input: WorkspaceEmailInput, onSuccess?: () => void) => updateWorkspace.mutate(input, { onSuccess });
 
   // What is being saved shows at once; refused, what is saved is back.
   const pending = updateWorkspace.isPending ? updateWorkspace.variables : undefined;
