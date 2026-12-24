@@ -43,7 +43,10 @@ async function request<T>(
     if (response.status === 401) throw new Problem(token ? "revoked" : "invalid");
     if (response.status === 429) throw new Problem("slow");
     // A server from before the conversation in the panel has no such address.
-    if (response.status === 404 && path.startsWith("chat/")) throw new Problem("older");
+    if (response.status === 404 && path.startsWith("chat/")) {
+      const { error } = await response.json().catch(() => ({}));
+      throw new Problem(error?.message === "Agent not found" ? "unavailable" : "older");
+    }
     if (response.status === 409) throw new Problem("expired");
     if (response.status === 403) throw new Problem("access");
     if (!response.ok) throw new Problem("offline");

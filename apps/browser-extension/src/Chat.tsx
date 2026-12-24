@@ -27,7 +27,16 @@ import { type Chat, type ChatApproval, type ChatMessage, requestOf, useChats, wa
 import { type DraftActs, DraftCard, draftIn, type Placed } from "./Draft";
 import { Knows, useKnows } from "./Knows";
 import type { Controls } from "./panel";
-import type { Activity, Credential, Issue, PageAct, Profile, SharedTab, View } from "./protocol";
+import {
+  type Activity,
+  ask,
+  type Credential,
+  type Issue,
+  type PageAct,
+  type Profile,
+  type SharedTab,
+  type View,
+} from "./protocol";
 import { Approval } from "./Sharing";
 import { Text } from "./Text";
 import { type OpenTab, useOpenTabs, usePage } from "./usePage";
@@ -126,8 +135,29 @@ function Steps({ lines, working }: { lines: Line[]; working: boolean }) {
   );
 }
 
+/** The way to the tab an agent works in, while the person looks at another. */
+function SeeTab({ agentId, talk: { view, front, watch } }: { agentId: string; talk: Talk }) {
+  const mine = view.tabs.filter((g) => g.agentId === agentId);
+  const last = view.recent.findLast((s) => s.agentId === agentId);
+  const tab = mine.find((g) => g.handle === last?.handle) ?? mine.at(-1);
+  if (!tab || tab.tabId === front) return null;
+  return (
+    <Button variant="ghost" size="sm" className="see" onClick={() => watch(tab)}>
+      {t("reveal")} <Icon name="external" size={14} />
+    </Button>
+  );
+}
+
 /** What the agent stopped for, decided here as in the app. Decided, it is one line. */
-function Card({ ask, decide }: { ask: ChatApproval; decide: (decision: "approve" | "refuse") => void }) {
+function Card({
+  ask,
+  decide,
+  see,
+}: {
+  ask: ChatApproval;
+  decide: (decision: "approve" | "refuse") => void;
+  see: ReactNode;
+}) {
   const { email, status, why } = ask;
   const { site, link, value } = ask.params.snapshot ?? {};
   if (status !== "pending")
@@ -139,13 +169,13 @@ function Card({ ask, decide }: { ask: ChatApproval; decide: (decision: "approve"
           tone={status === "approved" ? "ok" : undefined}
         />
         <span>
-          {ask.words.replace(/\?.*$/, "")} · {t(status)}
+          {ask.words} · {t(status)}
         </span>
       </p>
     );
   return (
     <section className="card" aria-label={ask.words}>
-      <h2>{ask.words}</h2>
+      <h2>{ask.words}?</h2>
       {email && (
         <div className="inset">
           <p className="to">
@@ -166,6 +196,7 @@ function Card({ ask, decide }: { ask: ChatApproval; decide: (decision: "approve"
         </p>
       )}
       {why && <p>{why}</p>}
+      {site && see}
       {ask.canDecide && (
         <div className="choices">
           <Button onClick={() => decide("refuse")}>{t("refuse")}</Button>
@@ -215,6 +246,9 @@ type Talk = {
   view: View;
   decide: (id: string, approvalId: string, decision: "approve" | "refuse") => void;
   drafts: DraftActs;
+  /** The tab in front, and the way to another. */
+  front?: number;
+  watch: (tab: SharedTab) => void;
 };
 
 /** What an agent said: words for a field on their own card, when that is what was asked. */
@@ -254,7 +288,12 @@ function One({ agent, talk, messages }: { agent: BrowserAgent; talk: Talk; messa
         const asks = chat?.approvals.filter((a) => a.messageId === message.id) ?? [];
         if (asks.length)
           return asks.map((ask) => (
-            <Card key={ask.id} ask={ask} decide={(decision) => talk.decide(agent.id, ask.id, decision)} />
+            <Card
+              key={ask.id}
+              ask={ask}
+              decide={(decision) => talk.decide(agent.id, ask.id, decision)}
+              see={<SeeTab agentId={agent.id} talk={talk} />}
+            />
           ));
         if (!message.body.trim()) return null;
         const asked = messages.slice(0, i).findLast(isMine);
@@ -266,7 +305,12 @@ function One({ agent, talk, messages }: { agent: BrowserAgent; talk: Talk; messa
           </Message>
         );
       })}
-      {working && <Steps lines={linesOf(agent.id, chat, talk.view.recent)} working />}
+      {working && (
+        <>
+          <Steps lines={linesOf(agent.id, chat, talk.view.recent)} working />
+          <SeeTab agentId={agent.id} talk={talk} />
+        </>
+      )}
     </>
   );
 }
@@ -313,7 +357,12 @@ function Team({ talk, since }: { talk: Talk; since: number }) {
                     const cards = chat?.approvals.filter((a) => a.messageId === message.id) ?? [];
                     if (cards.length)
                       return cards.map((card) => (
-                        <Card key={card.id} ask={card} decide={(d) => talk.decide(agent.id, card.id, d)} />
+                        <Card
+                          key={card.id}
+                          ask={card}
+                          decide={(d) => talk.decide(agent.id, card.id, d)}
+                          see={<SeeTab agentId={agent.id} talk={talk} />}
+                        />
                       ));
                     return (
                       message.body.trim() && (
@@ -498,6 +547,13 @@ export function ChatPanel({
   useEffect(() => {
     if (only && latest && document.hasFocus()) read(only.id);
   }, [only, latest, read]);
+  const over = to
+    .flatMap((a) => chats[a.id]?.approvals ?? [])
+    .flatMap(({ status, params }) => (status === "pending" || status === "approved" ? [] : (params.snapshot?.id ?? [])))
+    .join();
+  useEffect(() => {
+    for (const hold of over.split(",").filter(Boolean)) void ask({ type: "letGo", hold }).catch(() => {});
+  }, [over]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: what comes next leaves that line behind.
   useEffect(() => setStarted(undefined), [latest]);
 
@@ -562,6 +618,8 @@ export function ChatPanel({
     agents: to,
     chats,
     view,
+    front: page?.tabId,
+    watch: (tab) => void run({ type: "watch", handle: tab.handle }),
     decide: (...args) => void decide(...args),
     drafts: {
       placed,
@@ -763,7 +821,7 @@ export function ChatPanel({
             </>
           ) : (
             <Hello agent={first}>
-              <Now agents={agents} view={view} watch={(tab) => void run({ type: "watch", handle: tab.handle })} />
+              <Now agents={agents} view={view} watch={talk.watch} />
               <Watching watches={watches} end={(id) => void run({ type: "endWatch", id })} />
             </Hello>
           )}

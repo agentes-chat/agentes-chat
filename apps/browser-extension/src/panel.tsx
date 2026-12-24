@@ -245,7 +245,7 @@ async function openApp(server: string, profile: Profile, agentId?: string) {
 
 const clock = new Intl.DateTimeFormat(undefined, { hour: clockHour(navigator.language), minute: "2-digit" });
 function Recent({ view, profile }: { view: View; profile: Profile }) {
-  const steps = view.recent.filter((step) => !view.prompt || step.state !== "working");
+  const steps = view.recent.filter((step) => !view.prompt || step.state !== "working").slice(-5);
   if (!steps.length) return null;
   return (
     <Disclosure summary={t("recent")}>

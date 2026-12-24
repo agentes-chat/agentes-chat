@@ -93,6 +93,8 @@ export type Message =
   | { type: "unshare"; handle: string }
   | { type: "reveal"; id: string }
   | { type: "watch"; handle: string }
+  /** An action that waited for a card won't happen: the agent lets go of its control. */
+  | { type: "letGo"; hold: string }
   | { type: "decide"; id: string; allow: boolean }
   | { type: "keepWatch"; watch: NewWatch }
   | { type: "endWatch"; id: string }

@@ -316,6 +316,14 @@ export class Tabs {
     return tab;
   }
 
+  /** The person said no, or the time for an answer ended: the cursor no longer points at that control. */
+  async letGo(hold: string) {
+    const grant = [...this.grants.values()].find((g) => g.held?.id === hold);
+    if (!grant) return;
+    grant.held = undefined;
+    await inject(grant.tabId, { kind: "dismiss", ...address(grant) }, grant.documentId).catch(() => {});
+  }
+
   /** Let the person watch a shared tab or review the target of a critical action. */
   async reveal(handle: string, pending: () => boolean) {
     const grant = this.grants.get(handle);

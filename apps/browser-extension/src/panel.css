@@ -427,6 +427,10 @@ main:has(> .chat) > .ac-notice {
   color: var(--ink);
   font-weight: 600;
 }
+.see {
+  justify-self: start;
+  align-self: flex-start;
+}
 /* A request for the person: the agent's own bubble, with what it is about and two equal buttons. */
 .card {
   display: grid;

@@ -30,7 +30,7 @@ export interface ChatApproval {
   tool: string;
   words: string;
   status: "pending" | "approved" | "refused" | "expired" | "canceled";
-  params: { snapshot?: { site?: string; link?: string; value?: string } };
+  params: { snapshot?: { id?: string; site?: string; link?: string; value?: string } };
   why: string | null;
   canDecide: boolean;
   email: { to: string[]; subject: string; body: string } | null;

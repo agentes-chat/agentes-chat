@@ -174,8 +174,7 @@ class Session {
         // A change to the profile wakes the poll. The server separately checks every offer and begin. A poll that
         // answered while the worker counted itself offline, as after a change to site access, proves it is back.
         const known = (offer: BrowserOffer) => this.profile?.agents.some((a) => a.id === offer.agentId);
-        if (!this.online || this.profile?.paused || !offers.every(known) || (!offers.length && !ended.length))
-          await this.sync();
+        if (!this.online || this.profile?.paused || !offers.every(known) || !offers.length) await this.sync();
         if (this === current) for (const offer of offers) void this.perform(offer).catch(() => {});
       }
     } catch (error) {
@@ -378,6 +377,9 @@ class Session {
       case "unshare":
         this.cancel((job) => job.handle === message.handle);
         await this.tabs.unshare(message.handle);
+        break;
+      case "letGo":
+        await this.tabs.letGo(message.hold);
         break;
       case "keepWatch":
         if (!this.profile?.agents.some((a) => a.id === message.watch.agentId)) throw new Problem("unavailable");
