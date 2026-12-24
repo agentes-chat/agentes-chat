@@ -11155,9 +11155,7 @@ export interface AgentEmailItem {
 }
 
 /** The oldest email first. */
-export interface AgentEmailConversation {
-  id: string;
-  subject: string;
+export interface AgentEmailConversation extends Pick<AgentEmailThread, "id" | "subject" | "state" | "reason" | "mine"> {
   items: AgentEmailItem[];
   /** It has earlier emails than these. */
   more: boolean;

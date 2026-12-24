@@ -25,9 +25,9 @@ export const BUDGET = {
    */
   startCss: 120,
   /**
-   * Any one script of the app, a page's or a library's (not the diagram frame's own files). The biggest is the
-   * conversation's page, or what every page shares to ask the server (238: the agents' own email, its questions and
-   * answers, ADR 0333).
+   * Any one script of the app, a page's or a library's (not the diagram frame's own files). The biggest is what the
+   * app's pages share (238: the notifications of agents' own email, and its addresses shown with no unseen character,
+   * ADR 0333; its pages load on their own).
    */
   chunk: 238,
   /**
