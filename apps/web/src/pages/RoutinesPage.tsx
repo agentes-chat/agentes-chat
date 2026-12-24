@@ -68,11 +68,14 @@ import {
 import {
   atWorkWords,
   busyOnComputer,
+  byNextRun,
   byWeekUse,
   eventWebhook,
   hasFired,
   healthWords,
+  isDoneOnce,
   isEventDriven,
+  isPaused,
   isRunAtWork,
   isRunning,
   isStoppable,
@@ -227,14 +230,6 @@ const mailTrouble = (r: Routine) =>
     ? r.trigger.status
     : null;
 
-/** A run of it is at work: working, waiting for a person or its computer, or paused near its plan's limit. */
-const isAtWork = (r: Routine) =>
-  isRunning(r) || r.state === "waiting_person" || r.state === "waiting_computer" || r.state === "usage_paused";
-/** A one-off that fired and whose run ended: shown muted, under "Concluídos" (while its run works, it is live). */
-export const isDoneOnce = (r: Routine) => hasFired(r) && !isAtWork(r);
-/** Paused: inactive and not a one-off (a fired one-off is done, or live while its run works). */
-const isPaused = (r: Routine) => !r.active && r.trigger.type !== "once";
-
 /** Says the routine's words (`lib/routine-view`): its key and values, else its fallback key. */
 function useSay() {
   const { t } = useTranslation();
@@ -321,14 +316,6 @@ export function useWhen() {
     return t(`routines.event.${r.trigger.event}`);
   };
 }
-
-/** What runs next first; what waits for something to happen after it; what is paused last. */
-const byNextRun = (a: Routine, b: Routine) => {
-  const at = (r: Routine) =>
-    isPaused(r) ? Number.POSITIVE_INFINITY : isAtWork(r) ? 0 : r.nextRunAt ? Date.parse(r.nextRunAt) : Number.MAX_VALUE;
-  const [x, y] = [at(a), at(b)];
-  return x === y ? routineTitle(a).localeCompare(routineTitle(b)) : x - y;
-};
 
 /** Rotinas: the agents' repeated work, one line each. A routine opened has all that can be done with it. */
 export function RoutinesPage() {
@@ -461,7 +448,7 @@ function fixFor(r: Routine, agent: Agent | undefined): RoutineFix | null {
   return fix === "take_over" && !createsRoutinesFor(agent) ? null : fix;
 }
 
-export { routineTitle };
+export { isDoneOnce, routineTitle };
 
 /** The runs as words, for the strip's label. */
 function useRunWords() {

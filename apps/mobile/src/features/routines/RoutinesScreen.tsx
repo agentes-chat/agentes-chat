@@ -1,7 +1,15 @@
 import { type Routine, useRoutines } from "@agenteschat/client";
 import { createsRoutinesFor } from "@agenteschat/client/lib/audience";
+import { formatTokensShort } from "@agenteschat/client/lib/format";
 import { plainInline } from "@agenteschat/client/lib/markdown";
-import { routineStateTime, routineStateWords } from "@agenteschat/client/lib/routine-view";
+import {
+  byNextRun,
+  byWeekUse,
+  ROUTINE_ORDERS,
+  type RoutineOrder,
+  routineStateTime,
+  routineStateWords,
+} from "@agenteschat/client/lib/routine-view";
 import { memo, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -10,6 +18,7 @@ import { useRealtime } from "@/providers/realtime";
 import {
   CodeWords,
   Filters,
+  type HeaderAction,
   LIST_AVATAR,
   LIST_PREVIEW,
   ListRow,
@@ -29,6 +38,7 @@ import { useRowDirectory, useRowNamesComputers } from "../chat/row-data";
 import { CollapsibleSection } from "../chats/HomeSection";
 import { routineHref, widgetHref } from "../links/logic";
 import { mayCreate } from "../new/logic";
+import { chooseAction } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
 import { FirstUse, LoadFailed, NoResults } from "../shared/FirstUse";
 import { useDirectory, useNow, useOrgId, usePullRefresh } from "../shared/hooks";
@@ -37,6 +47,7 @@ import { useNextShort, useSay, useWhenText } from "./hooks";
 import {
   isAtWork,
   isDoneOnce,
+  isPaused,
   isRunning,
   routineSections,
   routineTitle,
@@ -58,7 +69,8 @@ const openRoutine = (r: Routine) =>
   router.push(r.target.type === "widget" ? widgetHref(r.target.widgetId, r.target.dashboardId) : routineHref(r.id));
 
 /**
- * Rotinas, the calendar's other half: one plain list, the live ones and then the paused ones. A row is its agent's
+ * Rotinas, the calendar's other half: one plain list, what runs next first and the paused ones last, or, from the
+ * bar's order button, the most used this week first, each row's tokens in its next run's place. A row is its agent's
  * face, its name, when it repeats under it and its next run at the end; what needs a look takes the "when" line in the
  * waiting color. The one-offs that already ran fold under "Concluídos". A long list has a search and its filters. The
  * bar's "+" makes one (with none yet, the empty state's own button). A row opens its routine, where its actions are.
@@ -76,9 +88,11 @@ export function RoutinesScreen() {
   const query = useDeferredValue(q);
   const [status, setStatus] = useState<StatusFilter>("all");
   const [showDone, setShowDone] = useState(false);
-  const list = useMemo(() => routines.data ?? [], [routines.data]);
+  const [order, setOrder] = useState<RoutineOrder>("next");
+  const list = useMemo(() => [...(routines.data ?? [])].sort(byNextRun), [routines.data]);
   const sections = useMemo(() => routineSections(list, { status, query }, whenText), [list, status, query, whenText]);
   const current = [...sections.live, ...sections.paused];
+  if (order === "used") current.sort(byWeekUse);
   const working = list.some(isAtWork);
   const socketOpen = useRealtime().status === "open";
   useEffect(() => {
@@ -90,10 +104,34 @@ export function RoutinesScreen() {
   // Some agent this person may make a routine for (`createsRoutinesFor`: they set up its routines and it answers them).
   const createsRoutines = dir.agents.some((a) => createsRoutinesFor(a));
   const mayNew = mayCreate(useOrg().org, "routine", { createsRoutines });
+  const orders = ROUTINE_ORDERS.map((o) => ({
+    label: t(`routines.order.${o}`),
+    ...(o === "next"
+      ? { icon: "clock" as const, sf: "clock" as const }
+      : { icon: "chart" as const, sf: "chart.bar" as const }),
+    checked: o === order,
+    onPress: () => setOrder(o),
+  }));
+  const actions: HeaderAction[] = [
+    // Nothing to order in a list of one.
+    ...(sections.counts.all > 1
+      ? [
+          {
+            icon: "updown" as const,
+            sf: "arrow.up.arrow.down" as const,
+            label: t("drive.sortBy"),
+            accessibilityLabel: `${t("drive.sortBy")}, ${t(`routines.order.${order}`)}`,
+            menu: orders,
+            onPress: () => chooseAction(t("drive.sortBy"), orders, t("common.cancel")),
+          },
+        ]
+      : []),
+    ...(mayNew ? [{ icon: "plus" as const, sf: "plus" as const, label: t("routines.new"), onPress: openNew }] : []),
+  ];
   return (
     <PushedLargeTitle
       title={t("routines.title")}
-      {...(mayNew ? { actions: [{ icon: "plus", sf: "plus", label: t("routines.new"), onPress: openNew }] } : {})}
+      {...(actions.length > 0 ? { actions } : {})}
       refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
     >
       <CalendarTabs value="routines" />
@@ -125,7 +163,14 @@ export function RoutinesScreen() {
             </>
           ) : null}
           {current.map((r, i) => (
-            <RoutineRow key={r.id} routine={r} now={now} live={i < LIVE_ROWS} whenText={whenText} />
+            <RoutineRow
+              key={r.id}
+              routine={r}
+              now={now}
+              live={i < LIVE_ROWS}
+              whenText={whenText}
+              showUse={order === "used"}
+            />
           ))}
           {current.length === 0 && sections.filtered ? (
             <NoResults
@@ -164,11 +209,14 @@ const RoutineRow = memo(function RoutineRow({
   now,
   live,
   whenText,
+  showUse = false,
 }: {
   routine: Routine;
   now: number;
   live: boolean;
   whenText: ReturnType<typeof useWhenText>;
+  /** The week's tokens in the next run's place, the list being in that order: a paused one says so under its name. */
+  showUse?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
@@ -179,8 +227,14 @@ const RoutineRow = memo(function RoutineRow({
   // Something needs a look (a reason it paused, failures, waiting for a computer or a person): it says so in place of
   // when it runs.
   const needsLook = !isDoneOnce(r) && state.tone === "waiting";
-  const sub = needsLook ? say(state) : whenText(r);
-  const time = nextShort(r, new Date(now));
+  const sub = needsLook
+    ? say(state)
+    : [showUse && isPaused(r) ? t("routines.paused") : "", whenText(r)].filter(Boolean).join(" · ");
+  const time = !showUse
+    ? nextShort(r, new Date(now))
+    : r.usage.tokens > 0
+      ? t("chat.tokens", { value: formatTokensShort(t, i18n.language, r.usage.tokens) })
+      : "";
   return (
     <ListRow
       leading={<AgentFace agentId={r.agentId} size={LIST_AVATAR} live={live} mode={isRunning(r) ? "run" : "idle"} />}

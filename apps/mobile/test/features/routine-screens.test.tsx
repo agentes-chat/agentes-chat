@@ -7,6 +7,7 @@ const { AgentPickScreen } = await import("../../src/features/dashboards/AgentPic
 const { AgentProposalView } = await import("../../src/features/agents/ProposalCard");
 const { RoutineForm } = await import("../../src/features/routines/RoutineForm");
 const { RoutineScreen } = await import("../../src/features/routines/RoutineScreen");
+const { RoutinesScreen } = await import("../../src/features/routines/RoutinesScreen");
 const { PickerHost } = await import("../../src/features/shared/PickerSheet");
 
 /** The workspace's one routine is Ada's, as this says. */
@@ -212,4 +213,30 @@ test("a routine that watches a mailbox its reader isn't given says so, with no a
   await show(<RoutineForm editId="rt" />, { server });
   await press("When");
   expect(controls()).toContain("Mailbox, A mailbox (off)");
+});
+
+test("the list goes by the next run, or by the week's use with each one's tokens", async () => {
+  const soon = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
+  const spent = (tokens: number): Routine["usage"] => ({ runs: 1, tokens, costNanoUsd: 0, billedTo: "plan" });
+  await show(<RoutinesScreen />, {
+    server: (api) => {
+      const { list } = api.routines;
+      api.routines.list = async (org) => {
+        const one = { ...((await list(org))[0] as Routine), state: "active" as const, widget: null };
+        return [
+          { ...one, id: "r1", name: "Digest", active: false, nextRunAt: null, usage: spent(9000) },
+          { ...one, id: "r2", name: "Report", active: true, nextRunAt: soon(30), usage: spent(120_000) },
+          { ...one, id: "r3", name: "Triage", active: true, nextRunAt: soon(1), usage: spent(0) },
+        ];
+      };
+    },
+  });
+  const rows = () => controls().filter((name) => /^(Digest|Report|Triage),/.test(name));
+  expect(rows().map((name) => name.split(",")[0])).toEqual(["Triage", "Report", "Digest"]);
+  await press("Sort by, Next run");
+  await press("Most used this week");
+  expect(rows().map((name) => name.split(",")[0])).toEqual(["Report", "Digest", "Triage"]);
+  expect(rows()[0]).toEndWith("120k tokens");
+  // A paused one still says so.
+  expect(rows()[1]).toMatch(/Paused · .*9,000 tokens$/);
 });
