@@ -8,7 +8,9 @@ import {
   beginBrowserAction,
   browserPlatformOs,
   createBrowserPairing,
+  createTargetCache,
   decidePanelApproval,
+  findBrowserControl,
   followPanelChats,
   MAX_MESSAGE_LENGTH,
   memoryJudging,
@@ -175,6 +177,9 @@ const Offer = z.object({
   domains: Domains,
   command: z.object({}).passthrough(),
 });
+/** How many steps of a plan, or which of them. */
+const Steps = z.number().int().min(0).max(PLAN_STEPS);
+const More = z.object({ id: z.uuid(), steps: z.array(z.object({}).passthrough()), open: z.boolean() });
 const Hold = z.object({
   id: z.string().regex(/^[\w-]{1,64}$/),
   risk: z.enum(BROWSER_RISKS),
@@ -182,14 +187,8 @@ const Hold = z.object({
   target: z.string().max(200).optional(),
   value: z.string().max(DEVICE_LIMITS.input).optional(),
   link: z.string().max(DEVICE_LIMITS.url).optional(),
-  step: z.number().int().min(0).max(PLAN_STEPS),
+  step: Steps,
   tab: z.string().max(64).optional(),
-});
-const Miss = z.object({
-  step: z.number().int().min(0).max(PLAN_STEPS),
-  tab: z.string().max(64),
-  url: z.string().max(DEVICE_LIMITS.url),
-  controls: z.string().max(DEVICE_LIMITS.text),
 });
 const Answer = z
   .object({
@@ -202,7 +201,6 @@ const Answer = z
       .regex(/^[a-zA-Z0-9+/]+=*$/)
       .optional(),
     hold: Hold.optional().openapi({ description: "The plan stopped before this action, which a person decides." }),
-    miss: Miss.optional().openapi({ description: "No one control has the name this step gives." }),
   })
   .strict();
 type ExtensionEnv = { Variables: { device: BrowserDeviceRow } };
@@ -229,6 +227,7 @@ export function browserDeviceRoutes(deps: AppDeps) {
   const { db, config, adapters } = deps;
   const { pubsub, rateLimiter } = adapters;
   const link = { db, pubsub, secret: config.AGENTES_SECRET };
+  const cache = createTargetCache();
   const app = new OpenAPIHono<ExtensionEnv>({ defaultHook: validationHook<ExtensionEnv>() });
   app.openAPIRegistry.registerComponent("securitySchemes", "browserDevice", { type: "http", scheme: "bearer" });
   const security = [{ browserDevice: [] as string[] }];
@@ -259,7 +258,7 @@ export function browserDeviceRoutes(deps: AppDeps) {
   app.use("*", async (c, next) => {
     const token = /^Bearer ([^ ]+)$/i.exec(c.req.header("Authorization") ?? "")?.[1];
     const device = await authenticateBrowser(db, token ?? "");
-    if (!(await rateLimiter.consume(`browser:${device.id}`, { limit: 1200, windowMs: 60_000 })).allowed)
+    if (!(await rateLimiter.consume(`browser:${device.id}`, { limit: 2400, windowMs: 60_000 })).allowed)
       return apiError(c, 429, "rate_limited", "Slow down");
     c.set("device", device);
     await next();
@@ -286,18 +285,21 @@ export function browserDeviceRoutes(deps: AppDeps) {
       security,
       summary: "Report presence and receive the work that waits",
       description:
-        "From `protocol` 2 on, every plan that waits, each already started, and which of `running` were called off. Before that, one command in `offer`, to be begun with `/begin`.",
+        "From `protocol` 2 on, every plan that waits, each already started, which of `running` were called off, and in `more` the steps written since for those in `have`, which says how many of each it has. Before that, one command in `offer`, to be begun with `/begin`.",
       request: {
         body: body(
           z.object({
             wait: z.boolean().optional(),
             protocol: z.number().int().min(1).max(100).optional(),
             running: z.array(z.uuid()).max(100).optional(),
+            have: z.record(z.uuid(), Steps).optional(),
           }),
         ),
       },
       responses: {
-        200: json(z.object({ offer: Offer.nullable(), offers: z.array(Offer), ended: z.array(z.uuid()) })),
+        200: json(
+          z.object({ offer: Offer.nullable(), offers: z.array(Offer), ended: z.array(z.uuid()), more: z.array(More) }),
+        ),
         ...refused,
       },
     }),
@@ -317,6 +319,40 @@ export function browserDeviceRoutes(deps: AppDeps) {
       responses: { 200: json(z.object({ domains: Domains })), ...refused },
     }),
     async (c) => c.json(await beginBrowserAction(link, c.get("device"), c.req.valid("json").id), 200),
+  );
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/find",
+      tags,
+      security,
+      summary: "Which control a step means, when the page has none so called",
+      request: {
+        body: body(
+          z.object({
+            id: z.uuid(),
+            step: Steps,
+            url: z.string().max(DEVICE_LIMITS.url),
+            controls: z.string().max(DEVICE_LIMITS.text).openapi({ description: "The page's own list, a line each." }),
+          }),
+        ),
+      },
+      responses: {
+        200: json(
+          z
+            .object({ ref: z.string().optional(), line: z.string().optional() })
+            .openapi({ description: "Neither: nobody can tell." }),
+        ),
+        ...refused,
+      },
+    }),
+    async (c) => {
+      const { id, ...miss } = c.req.valid("json");
+      if (!(await rateLimiter.consume(`browser-find:${id}`, { limit: PLAN_STEPS, windowMs: 120_000 })).allowed)
+        return apiError(c, 429, "rate_limited", "Slow down");
+      const judge = deps.extras?.context?.judge;
+      return c.json((await findBrowserControl({ ...link, judge, cache }, c.get("device"), id, miss)) ?? {}, 200);
+    },
   );
   app.openapi(
     createRoute({

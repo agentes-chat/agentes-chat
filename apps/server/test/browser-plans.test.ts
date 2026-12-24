@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
-import type { BrowserOffer, BrowserPlan } from "@agenteschat/adapters/browser-device";
+import type { BrowserMore, BrowserOffer, BrowserPlan } from "@agenteschat/adapters/browser-device";
 import { eq, schema } from "@agenteschat/db";
+import { cancelRun, liveInput, type ToolContext } from "@agenteschat/engine";
 import { browserFixture } from "./browser-fixture";
 import type { TestServer } from "./harness";
 
@@ -13,49 +14,100 @@ async function setup(agents?: string[], options?: Parameters<typeof browserFixtu
   ({ t } = fixture);
   // It says how it takes work before the first command.
   await fixture.poll();
-  return fixture;
+  /** The work that comes next, as the extension gets it. */
+  const next = async () => {
+    const [offer] = (await fixture.poll({ wait: true })).offers;
+    if (!offer) throw new Error("no work");
+    return { id: offer.id, plan: planOf(offer) };
+  };
+  return { ...fixture, next };
 }
 const planOf = (offer?: BrowserOffer) => offer?.command as BrowserPlan;
+const TAB = "a1b2c3d4";
+
+/** A call its agent is still writing: `write` adds to it. */
+function written(ctx: ToolContext, start: string, extra: object = {}) {
+  let text = start;
+  const live = liveInput({ ...extra, do: text });
+  const call = { toolUseId: crypto.randomUUID(), name: "personal_browser", input: live.input };
+  const write = (more: string, open = true) => {
+    text += more;
+    live.write({ ...extra, do: text }, open);
+  };
+  return { answer: t.engine.tools.invoke({ ...ctx, live }, call), write };
+}
 
 test("several agents work in the browser at once, each getting its own answer in whatever order they come", async () => {
   const { agentIds, working, poll, answer } = await setup(["Mel", "Nina"]);
   const agents = await Promise.all(agentIds.map((id) => working(id)));
-  const results = agents.map(({ invoke }, i) =>
-    invoke({ steps: [{ action: "fill", on: `Field ${i}`, text: `${i}` }], tab: "shared" }),
-  );
+  const results = agents.map(({ invoke }, i) => invoke({ do: `tab ${TAB}\nset Field ${i} = ${i}` }));
   const offers: BrowserOffer[] = [];
   while (offers.length < agentIds.length) offers.push(...(await poll({ wait: true })).offers);
   expect(offers.map((o) => o.agentId).sort()).toEqual([...agentIds].sort());
   for (const offer of offers.reverse()) {
     const [step] = planOf(offer).steps;
-    expect((await answer(offer.id, { ok: true, text: `Filled ${step?.text}` })).status).toBe(204);
+    expect((await answer(offer.id, { ok: true, text: `Set to ${step?.text}` })).status).toBe(204);
   }
   const said = await Promise.all(results);
   for (const [i, r] of said.entries()) {
     if (r.type !== "result") throw new Error(r.type);
-    expect(r.output.content).toContain(`Filled ${i}`);
+    expect(r.output.content).toContain(`Set to ${i}`);
   }
 }, 30_000);
 
+test("a call reaches the browser while its agent still writes it, and its step keeps all of it", async () => {
+  const { working, poll, answer, next } = await setup();
+  const { ctx } = await working();
+  const { answer: asked, write } = written(ctx, `tab ${TAB}\nclick Kick, step {1,5}\n`);
+  const { id, plan } = await next();
+  const click = (step: number) => ({ action: "click" as const, on: `Kick, step ${step}`, tab: TAB });
+  expect(plan).toMatchObject({ action: "plan", open: true, steps: [click(1), click(5)] });
+  const more = async (steps: number) =>
+    (await poll({ wait: true, running: [id], have: { [id]: steps } })).more as BrowserMore[];
+  const second = more(2);
+  write("click Kick, step 9\nset Tem");
+  expect(await second).toEqual([{ id, steps: [click(9)], open: true }]);
+  const third = more(3);
+  write("po = 96", false);
+  expect(await third).toEqual([{ id, steps: [{ action: "set", on: "Tempo", text: "96", tab: TAB }], open: false }]);
+  expect((await answer(id, { ok: true, text: "Beat on" })).status).toBe(204);
+  const result = await asked;
+  if (result.type !== "result") throw new Error(result.type);
+  expect(result.output.content).toContain("Beat on");
+  const steps = await t.db.select().from(schema.agentRunSteps).where(eq(schema.agentRunSteps.kind, "tool_call"));
+  expect(steps.map((s) => s.data)).toMatchObject([{ input: { do: expect.stringContaining("Tempo = 96") } }]);
+}, 30_000);
+
+test("a call an agent that always asks still writes waits for all of it, and the card shows all of it", async () => {
+  const { working, poll, agentId } = await setup();
+  await t.db.update(schema.agents).set({ approvalsLevel: "always" }).where(eq(schema.agents.id, agentId));
+  const { ctx } = await working();
+  const { answer, write } = written(ctx, "click Save\n", {
+    why: "Saves and sends the report you asked me for, to the client",
+  });
+  await Bun.sleep(100);
+  expect((await poll()).offers).toEqual([]);
+  write("click Send", false);
+  expect(await answer).toMatchObject({ type: "approval" });
+  const [card] = await t.db.select().from(schema.approvals);
+  expect(card?.detail).toBe("click Save\nclick Send");
+}, 30_000);
+
 test("a step a person decides becomes their card, and the approval goes on from that step", async () => {
-  const { working, poll, answer, agentId, extension } = await setup();
+  const { working, answer, agentId, extension, next } = await setup();
   const { ctx, invoke } = await working();
   // Even an agent told to never ask: this is the person's own session and money.
   await t.db.update(schema.agents).set({ approvalsLevel: "never" }).where(eq(schema.agents.id, agentId));
-  const steps = [
-    { action: "fill", on: "Name", text: "Ada" },
-    { action: "click", on: "Pay now" },
-    { action: "wait", text: "Thank you" },
-  ];
-  const asked = invoke({ steps, tab: "shop" });
-  const [offer] = (await poll({ wait: true })).offers;
-  if (!offer) throw new Error("no work");
-  const hold = { id: "h1", risk: "payment", site: "https://shop.example.com", target: "Pay now", step: 1, tab: "shop" };
-  expect((await answer(offer.id, { ok: false, text: "1. Filled “Name”.", hold })).status).toBe(204);
+  const why = "The cart has what you asked for";
+  const asked = invoke({ do: `set Name = Ada\nrisk payment ${why}\nclick Pay now\nwait Thank you` });
+  const first = await next();
+  expect(first.plan.steps[1]).toMatchObject({ on: "Pay now", risk: "payment" });
+  const hold = { id: "h1", risk: "payment", site: "https://shop.example.com", target: "Pay now", step: 1, tab: TAB };
+  expect((await answer(first.id, { ok: false, text: "Filled “Name”.", hold })).status).toBe(204);
   expect((await asked).type).toBe("approval");
   const cards = () => t.db.select().from(schema.approvals);
   const [card] = await cards();
-  expect(card).toMatchObject({ status: "pending", title: "Pay or commit money: “Pay now”" });
+  expect(card).toMatchObject({ status: "pending", title: "Pay or commit money: “Pay now”", why });
   expect(card?.detail).toContain("https://shop.example.com");
 
   expect((await extension(`chat/${agentId}/decide`, { approvalId: card?.id, decision: "approve" })).status).toBe(200);
@@ -63,29 +115,36 @@ test("a step a person decides becomes their card, and the approval goes on from 
   if (!approval) throw new Error("no approval");
   await t.db.update(schema.agentRuns).set({ status: "running" }).where(eq(schema.agentRuns.id, ctx.runId));
   const resumed = t.engine.tools.executeApproved(ctx, approval);
-  const [next] = (await poll({ wait: true })).offers;
-  if (!next) throw new Error("the approval sent nothing");
-  expect(planOf(next)).toEqual({
-    action: "plan",
-    tab: "shop",
-    resume: "h1",
-    steps: [{ action: "wait", text: "Thank you" }],
-  });
-  await answer(next.id, { ok: true, text: "Paid" });
+  const { id, plan } = await next();
+  expect(plan).toMatchObject({ tab: TAB, resume: "h1", steps: [{ action: "wait", text: "Thank you" }] });
+  expect(plan.open).toBeUndefined();
+  await answer(id, { ok: true, text: "Paid" });
   expect(await resumed).toMatchObject({ isError: false });
 }, 30_000);
 
 test("a plan called off is one the extension hears about, so it stops between two steps", async () => {
-  const { working, poll, answer } = await setup();
+  const { working, poll, answer, next } = await setup();
   const { invoke } = await working();
   const stop = new AbortController();
-  const asked = invoke({ action: "read", tab: "shop" }, stop.signal);
-  const [offer] = (await poll({ wait: true })).offers;
-  if (!offer) throw new Error("no work");
-  const listening = poll({ wait: true, running: [offer.id] });
+  const asked = invoke({ do: "read" }, stop.signal);
+  const { id } = await next();
+  const listening = poll({ wait: true, running: [id] });
   stop.abort();
-  expect((await listening).ended).toEqual([offer.id]);
-  expect((await answer(offer.id, { ok: true, text: "Late" })).status).toBe(409);
+  expect((await listening).ended).toEqual([id]);
+  expect((await answer(id, { ok: true, text: "Late" })).status).toBe(409);
+  await asked;
+}, 30_000);
+
+test("a person's Stop ends what the agent left in the browser, whatever thinks for it", async () => {
+  const { working, poll, next, orgId } = await setup();
+  const { ctx, invoke } = await working();
+  const asked = invoke({ do: "click Export" });
+  const { id } = await next();
+  const listening = poll({ wait: true, running: [id] });
+  const [owner] = await t.db.select().from(schema.organizationMembers);
+  if (!owner) throw new Error("nobody owns it");
+  await cancelRun({ db: t.db, pubsub: t.adapters.pubsub }, owner.userId, orgId, ctx.runId);
+  expect((await listening).ended).toEqual([id]);
   await asked;
 }, 30_000);
 
@@ -93,13 +152,9 @@ test("an extension from before plans gets the same steps one command at a time",
   const { working, poll, answer, extension, agentIds } = await setup(["Mel"]);
   await poll({ protocol: 1 });
   const [dev, mel] = await Promise.all(agentIds.map((id) => working(id)));
-  const steps = [
-    { action: "click", on: "Save" },
-    { action: "press", on: "Search", key: "Enter" },
-  ];
-  const asked = dev?.invoke({ steps, tab: "shop" });
-  const page = (label: string) =>
-    JSON.stringify({ controls: [{ ref: `r-${label}`, kind: "button", label }], text: "" });
+  const asked = dev?.invoke({ do: `tab ${TAB}\nclick Save\npress Enter @ Search\nset Kind = Home` });
+  const page = (label: string, kind = "button") =>
+    JSON.stringify({ controls: [{ ref: `r-${label}`, kind, label }], text: "" });
   const did: unknown[] = [];
   const serve = async (text: string) => {
     const { offers } = await poll({ wait: true, protocol: 1 });
@@ -115,26 +170,30 @@ test("an extension from before plans gets the same steps one command at a time",
   await serve("Clicked.");
   await serve(page("Search"));
   await serve("Key sent.");
+  await serve(page("Kind", "select"));
+  await serve("Chosen.");
   await serve(page("After"));
   const result = await asked;
   if (result?.type !== "result") throw new Error("no result");
   expect(result.output.isError).toBe(false);
   expect(result.output.content).toContain("After");
   expect(did).toEqual([
-    { action: "read", tab: "shop" },
-    { action: "click", tab: "shop", ref: "r-Save" },
-    { action: "read", tab: "shop" },
-    { action: "press", tab: "shop", ref: "r-Search", key: "Enter" },
-    { action: "read", tab: "shop" },
+    { action: "read", tab: TAB },
+    { action: "click", tab: TAB, ref: "r-Save" },
+    { action: "read", tab: TAB },
+    { action: "press", tab: TAB, ref: "r-Search", key: "Enter" },
+    { action: "read", tab: TAB },
+    { action: "select", tab: TAB, ref: "r-Kind", text: "Home" },
+    { action: "read", tab: TAB },
   ]);
-  const both = [dev?.invoke({ action: "tabs" }), mel?.invoke({ action: "tabs" })];
+  const both = [dev?.invoke({ do: "tabs" }), mel?.invoke({ do: "tabs" })];
   await serve("[]");
   await serve("[]");
   await Promise.all(both);
 }, 30_000);
 
 test("with two browsers paired, work goes to the one the request was sent from", async () => {
-  const { t: server, working, poll, answer, owner, api, agentId } = await setup();
+  const { t: server, working, answer, owner, api, agentId, next } = await setup();
   const made = await owner(`${api}/devices/browsers`, { json: { agentIds: [agentId] } });
   const { code } = (await made.json()) as { code: string };
   const pairing = {
@@ -147,43 +206,53 @@ test("with two browsers paired, work goes to the one the request was sent from",
   });
   expect(paired.status).toBe(200);
   const { invoke } = await working();
-  const read = invoke({ action: "read", tab: "shop" });
-  const [offer] = (await poll({ wait: true })).offers;
-  if (!offer) throw new Error("the other browser got the work");
-  await answer(offer.id, { ok: true, text: "Orders" });
+  const read = invoke({ do: "read" });
+  await answer((await next()).id, { ok: true, text: "Orders" });
   const result = await read;
   if (result.type !== "result") throw new Error(result.type);
   expect(result.output.content).toContain("Orders");
 }, 30_000);
 
 test("asked beside a page, the agent has it in front of it before it thinks", async () => {
-  const { t: server, say, poll, answer } = await setup();
+  const { t: server, say, answer, next } = await setup();
   await say("Fill it in", { pages: [{ url: "https://shop.example.com/new", title: "New product", tab: "shop" }] });
   const thinking = server.drain();
-  const [offer] = (await poll({ wait: true })).offers;
-  if (!offer) throw new Error("nobody read the page");
-  expect(planOf(offer).steps).toEqual([{ action: "read", tab: "shop" }]);
-  await answer(offer.id, { ok: true, text: "Controls:\ne1 textbox “Product name”" });
+  const { id, plan } = await next();
+  expect(plan.steps).toEqual([{ action: "read", tab: "shop" }]);
+  await answer(id, { ok: true, text: "Controls:\ne1 textbox “Product name”" });
   await thinking;
   expect(JSON.stringify(server.provider.calls.at(-1))).toContain("Product name");
 }, 30_000);
 
-test("a step with a list of names reaches the browser as all its clicks, and too many are refused", async () => {
-  const { working, poll, answer } = await setup();
+test("the steps before a line nobody can run are done, and the agent hears which line it was", async () => {
+  const { working, answer, next, agentId } = await setup();
   const { invoke } = await working();
-  const asked = invoke({ tab: "beat", steps: [{ action: "click", on: "Kick, step {1,5-6}" }] });
-  const [offer] = (await poll({ wait: true })).offers;
-  if (!offer) throw new Error("no work");
-  expect(planOf(offer).steps.map((s) => s.on)).toEqual(["Kick, step 1", "Kick, step 5", "Kick, step 6"]);
-  await answer(offer.id, { ok: true, text: "Done" });
-  await asked;
-  const refused = await invoke({ tab: "beat", steps: [{ action: "click", on: "Kick, step {1-900}" }] });
-  expect(refused).toMatchObject({ type: "result", output: { isError: true } });
+  /** What the browser was sent of a script, and what its agent then reads. */
+  const run = async (script: string) => {
+    const asked = invoke({ do: script });
+    const { id, plan } = await next();
+    await answer(id, { ok: true, text: "Saved it" });
+    const result = await asked;
+    if (result.type !== "result") throw new Error(result.type);
+    return { steps: plan.steps.map((s) => s.on), ...result.output };
+  };
+  const key = await run("click Kick, step {1,5-6}\npress F13\nclick Later");
+  expect(key).toMatchObject({ steps: ["Kick, step 1", "Kick, step 5", "Kick, step 6"], isError: true });
+  expect(key.content).toMatch(/Stopped at “press F13”[\s\S]*Saved it/);
+  await t.db
+    .update(schema.agents)
+    .set({ browserAllowedDomains: ["shop.example.com"] })
+    .where(eq(schema.agents.id, agentId));
+  const site = await run("click Save\nopen https://other.example.com/\nclick Later");
+  expect(site).toMatchObject({ steps: ["Save"], isError: true });
+  expect(site.content).toContain("This site isn't allowed");
+  // Nothing comes before it: the browser isn't bothered.
+  expect(await invoke({ do: "press F13" })).toMatchObject({ type: "result", output: { isError: true } });
 }, 30_000);
 
-test("a control named in other words is found by meaning, and the plan goes on without the agent", async () => {
+test("a control named in other words is found by meaning, while its plan waits there", async () => {
   const picks: Record<string, string> = { "Save the product": "e2" };
-  const { working, poll, answer } = await setup([], {
+  const { working, answer, next, extension } = await setup([], {
     judge: (kind, id, state) => {
       if (kind !== "screen_target") return undefined;
       // What a field holds is the person's: only names leave.
@@ -193,38 +262,35 @@ test("a control named in other words is found by meaning, and the plan goes on w
     },
   });
   const { invoke } = await working();
-  const steps: BrowserPlan["steps"] = [
-    { action: "fill", on: "Nome", text: "Vaso" },
-    { action: "click", on: "Save the product" },
-    { action: "click", on: "Fly to the moon" },
-    { action: "wait", text: "Salvo" },
+  const asked = invoke({ do: "set Nome = Vaso\nclick Save the product\nclick Fly to the moon" });
+  const { id, plan } = await next();
+  expect(plan.ask).toBe(true);
+  const find = async (step: number) => {
+    const controls = 'e1 text "Nome" = "Vaso"\ne2 button "Salvar produto"\ne3 button "Sair"';
+    const response = await extension("find", { id, step, url: "https://shop.example.com/new", controls });
+    return { status: response.status, said: await response.json() };
+  };
+  expect((await find(1)).said).toEqual({ ref: "e2", line: 'e2 button "Salvar produto"' });
+  expect((await find(2)).said).toEqual({});
+  await answer(id, { ok: true, text: "Saved" });
+  await asked;
+  // The plan is over: nobody asks about it any more.
+  expect((await find(1)).status).toBe(409);
+}, 30_000);
+
+test("a call in the form from before scripts does the same", async () => {
+  const { working, answer, next } = await setup();
+  const { invoke } = await working();
+  const steps = [
+    { action: "fill", on: "Name", text: "Vase" },
+    { action: "toggle", on: "In stock" },
   ];
   const asked = invoke({ steps, tab: "shop" });
-  const next = async () => {
-    const [offer] = (await poll({ wait: true })).offers;
-    if (!offer) throw new Error("no work");
-    return { id: offer.id, plan: planOf(offer) };
-  };
-  const miss = (step: number) => ({
-    step,
-    tab: "shop",
-    url: "https://shop.example.com/new",
-    controls: 'e1 text "Nome" = "Vaso"\ne2 button "Salvar produto"\ne3 button "Sair"',
-  });
-  const first = await next();
-  expect(first.plan.ask).toBe(true);
-  await answer(first.id, { ok: false, text: "Filled “Nome”.", miss: miss(1) });
-  const second = await next();
-  expect(second.plan.steps).toEqual([{ action: "click", ref: "e2" }, ...steps.slice(2)]);
-  // Nothing there is what the next one names: the page is waited for as long as ever, and says so itself.
-  await answer(second.id, { ok: false, text: "Clicked “Salvar produto”.", miss: miss(1) });
-  const third = await next();
-  expect(third.plan).toMatchObject({ tab: "shop", steps: steps.slice(2) });
-  expect(third.plan.ask).toBeFalsy();
-  await answer(third.id, { ok: false, text: "No control is named “Fly to the moon”." });
-  const result = await asked;
-  if (result.type !== "result") throw new Error(result.type);
-  expect(result.output.isError).toBe(true);
-  for (const words of ["Filled “Nome”.", "“Save the product” is", "Clicked “Salvar produto”.", "Fly to the moon"])
-    expect(result.output.content).toContain(words);
+  const { id, plan } = await next();
+  expect(plan.steps).toEqual([
+    { action: "fill", on: "Name", text: "Vase", tab: "shop" },
+    { action: "click", on: "In stock", tab: "shop" },
+  ]);
+  await answer(id, { ok: true, text: "Done" });
+  expect(await asked).toMatchObject({ type: "result", output: { isError: false } });
 }, 30_000);
