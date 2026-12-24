@@ -292,7 +292,7 @@ export function createChatToolSource(deps: {
     {
       name: POST_MESSAGE_TOOL,
       description:
-        'Post a new message in another channel, e.g. "manda no #geral". `channel`: its name. `move_here`: asked to continue in a channel or out of a thread (its own channel too): your replies and background work go on at its top level, and a line here links there. Files: `artifact_ids`; one from a DM goes as a copy. Only channels the person who asked is in (when nobody asked, yours). Then say where you posted. From a thread, its own channel posts at its top level. `reply_to`: a message there (id or link), to post in its thread.',
+        'Post a new message in another channel, e.g. "manda no #geral". `channel`: its name. `move_here`: asked to continue in a channel or out of a thread (its own channel too): your replies and background work go on at its top level, and a line here links there. Files: `artifact_ids`; one from a DM goes as a copy. Only channels the person who asked is in (when nobody asked, yours). Then say where you posted. From a thread, its own channel posts at its top level. `reply_to` (message id/link): its thread.',
       scope: "",
       inputSchema: {
         type: "object",
@@ -300,7 +300,7 @@ export function createChatToolSource(deps: {
           channel: { type: "string", minLength: 1, maxLength: 100 },
           text: { type: "string" },
           move_here: { type: "boolean" },
-          reply_to: { type: "string", maxLength: 500 },
+          reply_to: { type: "string" },
           artifact_ids: {
             type: "array",
             items: { type: "string", minLength: 36, maxLength: 36 },
