@@ -26,6 +26,8 @@ const { setHomeLayout } = await import("../../src/features/chats/useHomeLayout")
 const { noteLaunched } = await import("../../src/lib/after-launch");
 const { ActionList } = await import("../../src/features/shared/parts");
 const { Button } = await import("../../src/ui/Button");
+const { ListRow } = await import("../../src/ui/ListRow");
+const { PressScale } = await import("../../src/ui/PressScale");
 const { Sheet } = await import("../../src/ui/Sheet");
 const { Text } = await import("../../src/ui/Text");
 const { noteWaitingRow } = await import("../../src/ui/swipe-open");
@@ -122,6 +124,28 @@ test("a finger that moved the page opens nothing from the words it began on, one
   expect(ran).toBe(0);
   await press("The plan", { slides: 6 });
   expect(ran).toBe(1);
+});
+
+test("a hold that a busy phone hears only as the finger lifts is a hold: on a row, on a button and in words", async () => {
+  const did: string[] = [];
+  const both = (name: string) => ({
+    onPress: () => void did.push(`${name} pressed`),
+    onLongPress: () => void did.push(`${name} held`),
+  });
+  await show(
+    <>
+      <ListRow title="Row" leading={null} accessibilityRole="button" {...both("Row")} />
+      <PressScale accessibilityLabel="Button" accessibilityRole="button" {...both("Button")} />
+      <Text accessibilityRole="link" {...both("Words")}>
+        Words
+      </Text>
+    </>,
+  );
+  for (const name of ["Row", "Button", "Words"]) {
+    await press(name, { rests: 900 });
+    await press(name, { rests: 300 });
+  }
+  expect(did).toEqual(["Row held", "Row pressed", "Button held", "Button pressed", "Words held", "Words pressed"]);
 });
 
 test("a favorite leads the list, one never talked to too, until their strip of faces is asked for", async () => {

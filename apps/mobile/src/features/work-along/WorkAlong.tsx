@@ -6,7 +6,7 @@ import { useIsFocused } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
 import { useMemo, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import { AppState, Platform, Pressable, StyleSheet, View } from "react-native";
+import { AppState, Platform, StyleSheet, View } from "react-native";
 import Animated, { Easing, SlideInDown, SlideOutDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LivePause } from "@/agent/live";
@@ -15,6 +15,7 @@ import {
   FADE_OUT,
   haptics,
   POP_IN,
+  Pressable,
   PressScale,
   Text,
   TextCap,

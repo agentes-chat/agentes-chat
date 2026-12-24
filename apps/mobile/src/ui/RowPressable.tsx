@@ -7,7 +7,7 @@ import { heldTouch } from "./held-touch";
 import { ROW_PRESS_DELAY } from "./PressScale";
 import { rippleOf } from "./ripple";
 import { closeWaitingRows } from "./swipe-open";
-import { useTap } from "./tap";
+import { holdAfter, useTap } from "./tap";
 import { useTheme } from "./theme";
 
 /** Android presses a row with Material's ripple instead of the lit gray. */
@@ -85,6 +85,13 @@ export function RowPressable({
   const held = useRef<Held>("no");
   const wait = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lights = light && !ANDROID;
+  const longPress = onLongPress
+    ? (e: Parameters<NonNullable<PressableProps["onLongPress"]>>[0]) => {
+        haptics.medium();
+        heldTouch.set(true);
+        onLongPress(e);
+      }
+    : undefined;
   const stopWaiting = useCallback(() => {
     if (wait.current) clearTimeout(wait.current);
     wait.current = null;
@@ -128,19 +135,13 @@ export function RowPressable({
           });
         onPressOut?.(e);
       }}
-      {...(onLongPress
-        ? {
-            onLongPress: (e: Parameters<NonNullable<PressableProps["onLongPress"]>>[0]) => {
-              haptics.medium();
-              heldTouch.set(true);
-              onLongPress(e);
-            },
-          }
-        : {})}
+      {...(longPress ? { onLongPress: longPress } : {})}
       {...(onPress
         ? {
             onPress: (e: Parameters<NonNullable<PressableProps["onPress"]>>[0]) => {
-              if (tap.slid(e) || closeWaitingRows()) return;
+              if (tap.slid(e)) return;
+              if (longPress && tap.rested(e) >= holdAfter({ ...rest, unstable_pressDelay })) return longPress(e);
+              if (closeWaitingRows()) return;
               if (hold && lights) {
                 held.current = "waiting";
                 setLit(true);

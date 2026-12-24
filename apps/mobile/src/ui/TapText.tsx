@@ -8,5 +8,6 @@ import { useTap } from "./tap";
  */
 export function TapText({ onPress, ...rest }: ComponentProps<typeof RNText>) {
   const tap = useTap();
-  return <RNText {...rest} {...(onPress ? { onResponderGrant: tap.landed, onPress: tap.only(onPress) } : {})} />;
+  const pressed = onPress ? { onResponderGrant: tap.landed, onPress: tap.only(onPress, rest.onLongPress) } : {};
+  return <RNText {...rest} {...pressed} />;
 }

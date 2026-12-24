@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 import { Pressable as NativePressable } from "react-native";
-import { useTap } from "./tap";
+import { holdAfter, useTap } from "./tap";
 
 /**
  * React Native's own press, taking only a tap where something scrolls (`useTap`): a flick that begins on it moves the
@@ -12,6 +12,7 @@ export function Pressable({
   tapOnly = false,
   onTouchStart,
   onPress,
+  onLongPress,
   ...rest
 }: ComponentProps<typeof NativePressable> & { tapOnly?: boolean }) {
   const tap = useTap({ always: tapOnly, aside: tapOnly });
@@ -22,7 +23,8 @@ export function Pressable({
         tap.landed(e);
         onTouchStart?.(e);
       }}
-      {...(onPress ? { onPress: tap.only(onPress) } : {})}
+      {...(onLongPress ? { onLongPress } : {})}
+      {...(onPress ? { onPress: tap.only(onPress, onLongPress, holdAfter(rest)) } : {})}
     />
   );
 }

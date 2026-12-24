@@ -1,6 +1,6 @@
 import { useIsPreview } from "expo-router";
 import { memo, type ReactNode, useEffect, useState } from "react";
-import { type LayoutChangeEvent, Platform, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { type LayoutChangeEvent, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
   cancelAnimation,
   Easing,
@@ -15,7 +15,18 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { needsHeaderBlur } from "@/lib/nav";
-import { Glass, haptics, Icon, type IconName, motion, PressScale, Text, useReducedMotion, useTheme } from "@/ui";
+import {
+  Glass,
+  haptics,
+  Icon,
+  type IconName,
+  motion,
+  Pressable,
+  PressScale,
+  Text,
+  useReducedMotion,
+  useTheme,
+} from "@/ui";
 import { usePane } from "@/ui/pane";
 import { rippleOf } from "@/ui/ripple";
 import { useFontScale } from "@/ui/text-scale";

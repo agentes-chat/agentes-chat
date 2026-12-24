@@ -277,9 +277,11 @@ function aria(p: Props): Props {
   };
 }
 
+/** The time a finger's own events carry (ms): a busy phone hears them later, all at once (`press`'s `rests`). */
+export const finger = { time: 0 };
 /** A finger's event, this far across and down the page. */
 const press = (x = 0, y = 0) => ({
-  nativeEvent: { locationX: 0, locationY: 0, pageX: x, pageY: y },
+  nativeEvent: { locationX: 0, locationY: 0, pageX: x, pageY: y, timestamp: finger.time },
   stopPropagation: noop,
   preventDefault: noop,
 });
