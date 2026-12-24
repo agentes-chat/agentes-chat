@@ -60,10 +60,11 @@ const GOING =
   "Your lines are sure to be done, and are being done now. Write your next ones at once: they follow these, and none of these is written again. Never wait or read to see them done: you hear before you end if one came to nothing.";
 /** Said when a call ends in a wait for the colleagues. */
 const TOGETHER =
-  "Look at the whole now, as the person will get it, with what is still being done in it: what is missing in it, or clashes with yours? Make yours fit, in one more call, and then end in a few words.";
+  "Look at the whole now, as the person will get it, with what is still being done in it: what is missing in it, what clashes with yours, and what did they ask for once the pieces are in? Do your part of that in one more call, and then end in a few words.";
+/** Said from the call after that on. */
 const DONE = "You had your look at the whole. End in a few words, unless something in it is wrong.";
 /** Said after either, when some of its own steps are among what is still being done. */
-const SURE = "What is still being done of yours is sure to be: never write it again.";
+const SURE = "What is still being done is sure to be: never write it again, nor wait for it.";
 
 const RISK_WORDS = {
   payment: "Pay or commit money",
@@ -264,8 +265,9 @@ export function createPersonalBrowserToolSource(options: {
             };
           }
           // The browser waits for nobody when there is more for this agent to do first.
-          const { now, before } = answer.ok && !stop && feed.steps.at(-1)?.team ? await waited(call) : {};
-          const next = now ? [before ? DONE : TOGETHER, answer.going && SURE] : [answer.going && GOING];
+          const looked = answer.ok && !stop && (answer.going || feed.steps.at(-1)?.team);
+          const { now, before } = looked ? await waited(call) : {};
+          const next = now || before ? [before ? DONE : TOGETHER, answer.going && SURE] : [answer.going && GOING];
           return {
             isError: !answer.ok || !!stop,
             content: [done || "Done.", next.filter(Boolean).join(" ")].filter(Boolean).join("\n"),
