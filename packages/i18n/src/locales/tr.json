@@ -4370,8 +4370,8 @@
       "listLabel": "Listede kimler var",
       "whoHelp": "Spam ve şüpheli e-postalar, {{name}} okumadan önce alıkonur.",
       "asks": {
-        "risky": "Kendisine yazanlara kendi başına yanıt verir. Yeni birine yazmadan önce size sorar.",
-        "never": "Sormadan herkese yazar. İşi bir yabancının e-postası başlattıysa, yanıt dışındaki her şeyden önce size sorar.",
+        "risky": "Kendi başına yanıt verir. Bir yabancıya, çalışma alanının içinden bir bilgi kullanan yanıt vermeden ve yeni birine yazmadan önce size sorar.",
+        "never": "Sormadan herkese yazar. İşi bir yabancının e-postası başlattıysa, çalışma alanının içinden bir bilgi kullanan yanıttan ve yapacağı diğer her şeyden önce yine size sorar.",
         "always": "Her e-postadan önce size sorar."
       },
       "strangers": "Yabancılara verilen yanıtlarda {{name}} yönergelerinde ve {{org}} açıklamasında yazanlar kullanılabilir.",
@@ -6042,8 +6042,11 @@
     "trigger": {
       "from": "{{name}} adlı kişiye yanıt",
       "plain": "Bir mesaja yanıt",
-      "open": "Konuşmada aç"
+      "open": "Konuşmada aç",
+      "email": "{{from}} yazdı"
     },
+    "readIt": "Oku",
+    "mayHoldInside": "Bu, {{org}} içinden bir bilgi kullanıyor olabilir. Onaylamadan önce okuyun.",
     "command": "Komut",
     "commandIn": "{{language}} komutu",
     "notNow": "Şimdi değil",
@@ -6688,6 +6691,7 @@
     "refuseLabel": "Neden olmasın?",
     "refusePlaceholder": "İsteğe bağlı",
     "refuseLearn": "{{name}} ajanının belleğinde bir ders olur",
+    "refuseEmailHelp": "{{name}} yeniden yazar ve size sorar. Not yoksa hiçbir şey gönderilmez.",
     "back": "Geri",
     "refuseConfirm": "Reddet ve bildir",
     "refused": "Reddedildi. {{name}} nedenini biliyor.",

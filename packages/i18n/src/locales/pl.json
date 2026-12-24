@@ -4705,8 +4705,8 @@
       "listLabel": "Kto jest na liście",
       "whoHelp": "Spam i podejrzane e-maile są zatrzymywane, zanim {{name}} je przeczyta.",
       "asks": {
-        "risky": "Samodzielnie odpowiada każdemu, kto napisał. Pyta cię, zanim napisze do kogoś nowego.",
-        "never": "Pisze do każdego bez pytania. Gdy pracę zaczyna e-mail od nieznajomego, pyta cię o wszystko poza samą odpowiedzią.",
+        "risky": "Odpowiada samodzielnie. Pyta cię przed odpowiedzią do nieznajomego, która korzysta z czegoś wewnętrznego z przestrzeni roboczej, i zanim napisze do kogoś nowego.",
+        "never": "Pisze do każdego bez pytania. Gdy pracę zaczyna e-mail od nieznajomego, nadal pyta cię przed odpowiedzią, która korzysta z czegoś wewnętrznego z przestrzeni roboczej, i przed wszystkim innym, co robi.",
         "always": "Pyta cię przed każdym e-mailem."
       },
       "strangers": "Odpowiedzi do nieznajomych mogą korzystać z instrukcji agenta {{name}} i opisu {{org}}.",
@@ -6470,8 +6470,11 @@
     "trigger": {
       "from": "W odpowiedzi do {{name}}",
       "plain": "W odpowiedzi na wiadomość",
-      "open": "Otwórz w rozmowie"
+      "open": "Otwórz w rozmowie",
+      "email": "E-mail od {{from}}"
     },
+    "readIt": "Przeczytaj",
+    "mayHoldInside": "Może tu być coś wewnętrznego z {{org}}. Przeczytaj, zanim zatwierdzisz.",
     "command": "Polecenie",
     "commandIn": "Polecenie w {{language}}",
     "notNow": "Nie teraz",
@@ -7207,6 +7210,7 @@
     "refusePlaceholder": "Opcjonalnie",
     "refuseLearn": "Stanie się lekcją w pamięci agenta {{name}}",
     "refuseLearn_female": "Stanie się lekcją w pamięci agentki {{name}}",
+    "refuseEmailHelp": "{{name}} napisze to jeszcze raz i zapyta cię. Bez notatki nic nie zostanie wysłane.",
     "back": "Wstecz",
     "refuseConfirm": "Odrzuć i poinformuj",
     "refused": "Odrzucono. {{name}} wie dlaczego.",

@@ -259,6 +259,10 @@
 .rq__warning[data-tone="warn"] {
   color: var(--warn);
 }
+/* What to do before deciding: in ink, over the words it is about. */
+.rq__warning--read {
+  color: var(--ink);
+}
 .rq__warning .ac-icon {
   flex: none;
 }
@@ -1357,6 +1361,19 @@ html:not([data-pointer]) .rq__receipt:focus-visible {
   font-size: var(--text-sm);
   line-height: 20px;
 }
+/* An outsider's email, as typed. */
+.rq-trigger__text--plain {
+  font-size: var(--text-sm);
+  line-height: 20px;
+  white-space: pre-wrap;
+}
+.rq-trigger__text--plain.is-folded {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+  overflow: hidden;
+}
 .rq-trigger__open {
   font-size: var(--text-xs);
   line-height: 18px;
@@ -1611,6 +1628,9 @@ html:not([data-pointer]) .rh-intro__preset:focus-visible {
   line-height: 23px;
 }
 /* "Ver detalhes" follows the words it explains: no rule over it. */
+.rqp__sec > .rqp__read {
+  margin: 0 0 var(--space-3);
+}
 .rqp__sec--rows {
   display: flex;
   flex-direction: column;

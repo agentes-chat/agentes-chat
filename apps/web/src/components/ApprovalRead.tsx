@@ -25,6 +25,7 @@ import {
   ApprovalChange,
   ApprovalTriggerQuote,
   ApprovalWarningLine,
+  MayHoldInside,
   useApprovalGlance,
   useOwnerName,
 } from "@/components/ApprovalAsk";
@@ -41,7 +42,8 @@ import "./request-card.css";
 /**
  * A request open in the inbox (ADR 0273), in the read every inbox item has: who asks and where, the action with its
  * object as the title, where it acts (and a link to it), the agent's why, the message its run answers (with a way to
- * it), then the whole text it will write (or the email as it goes out), its details folded (the one warning first),
+ * it), then the whole text it will write (or the email as it goes out), its details (the one warning first) folded,
+ * unless they are what has to be read first (`Approval.readFirst`),
  * "Next time", and the decision held at the pane's foot.
  * No countdown: when it runs out is in its details. Decided, the same read says who decided and when in the decision's place.
  */
@@ -67,7 +69,8 @@ export function ApprovalRead({
   const approval: Approval = expired && row.status === "pending" ? { ...row, status: "expired" } : row;
   const pending = approval.status === "pending";
   const [refusing, setRefusing] = useState(false);
-  const [open, setOpen] = useState(false);
+  // An email is whole over the details.
+  const [open, setOpen] = useState(approval.readFirst === true && !approval.email);
   const glance = useApprovalGlance(approval);
   const why = approvalWords(approval);
   const origin = approvalOriginShort(approval);
@@ -124,6 +127,7 @@ export function ApprovalRead({
       <ApprovalTriggerQuote approval={approval} members={members} />
       {approval.email ? (
         <section className="rqp__sec">
+          <MayHoldInside approval={approval} className="rqp__read" />
           <EmailLetter email={approval.email} full />
         </section>
       ) : glance.change ? (
@@ -138,6 +142,7 @@ export function ApprovalRead({
         {open && (
           <div className="rqp__details">
             {pending && <ApprovalWarningLine warning={glance.warning} />}
+            {!approval.email && <MayHoldInside approval={approval} />}
             <ExactAction approval={approval} without={[glance.change?.key, ...approvalSaidKeys(approval)]} />
             {origin && <p className="rq__origin">{tt(origin.key, origin.values)}</p>}
             {requester && <p className="rq__origin">{requester}</p>}
@@ -160,7 +165,7 @@ export function ApprovalRead({
                 <RefuseBox approval={approval} agent={agent} onCancel={() => setRefusing(false)} />
               ) : (
                 <div className="rqp__acts">
-                  <ApproveButton approval={approval} tip={glance.risk} />
+                  <ApproveButton approval={approval} tip={glance.risk} whole={open || Boolean(approval.email)} />
                   <Button size="sm" onClick={() => setRefusing(true)}>
                     {t("approval.refuse")}
                   </Button>

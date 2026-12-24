@@ -198,11 +198,13 @@ const sameKind = (a: Approval, b: Approval) => kindOf(a) === kindOf(b);
 /**
  * The other requests "Aprovar sempre" on `a` approves with it: those on its card that this person may decide and that
  * the same rule covers. The rule is per connection, which the agent's tool name says, so the same server tool on
- * another account keeps asking, as does a write among SQL reads.
+ * another account keeps asking, as does a write among SQL reads, and one to read first is never approved with others.
  */
 export function approveAlwaysAlso(card: readonly Approval[], a: Approval): string[] {
   if (!a.approveAlways) return [];
-  return card.filter((x) => x.id !== a.id && x.status === "pending" && x.canDecide && sameKind(x, a)).map((x) => x.id);
+  return card
+    .filter((x) => x.id !== a.id && x.status === "pending" && x.canDecide && !x.readFirst && sameKind(x, a))
+    .map((x) => x.id);
 }
 
 /**
@@ -224,7 +226,9 @@ export function approveAlwaysKinds(items: readonly Approval[], now = Date.now())
  * own card.
  */
 export function digestGroups(items: readonly Approval[], now = Date.now()) {
-  const routine = items.filter((a) => asOfNow(a, now).status === "pending" && a.canDecide && a.routine === true);
+  const routine = items.filter(
+    (a) => asOfNow(a, now).status === "pending" && a.canDecide && a.routine === true && !a.readFirst,
+  );
   return { routine: routine.length > 1 ? routine : [] };
 }
 

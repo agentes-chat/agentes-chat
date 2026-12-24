@@ -5070,9 +5070,10 @@ export const en = {
       whoHelp: "Spam and suspicious email are held back before {{name}} reads them.",
       /** What it does by itself, after how much it asks before acting (`approvalsLevel`). */
       asks: {
-        risky: "Answers whoever wrote to it by itself. Asks you before writing to someone new.",
+        risky:
+          "Answers by itself. Asks you before an answer to a stranger that uses something from inside the workspace, and before writing to someone new.",
         never:
-          "Writes to anyone without asking. When a stranger's email starts the work, it asks you before anything but the answer.",
+          "Writes to anyone without asking. When a stranger's email starts the work, it still asks you before an answer that uses something from inside the workspace, and before anything else it does.",
         always: "Asks you before every email.",
       },
       strangers: "Answers to strangers can use what is in {{name}}'s instructions and {{org}}'s description.",
@@ -6931,7 +6932,13 @@ export const en = {
       /** Its author has no name to show (an app, or someone no longer here). */
       plain: "In reply to a message",
       open: "Open in conversation",
+      /** `from`: who wrote the email an answer goes to, name and address. */
+      email: "{{from}} wrote",
     },
+    /** In the Approve button's place where the whole request isn't shown: opens it, to be read and decided there. */
+    readIt: "Read it",
+    /** Over an answer to someone outside, or a page to open, that may hold what the agent read in the workspace. */
+    mayHoldInside: "This may use something from inside {{org}}. Read it before you approve.",
     /** Over the command a request runs, in its details. */
     command: "Command",
     commandIn: "Command in {{language}}",
@@ -7643,6 +7650,8 @@ export const en = {
     refuseLabel: "Why not?",
     refusePlaceholder: "Optional",
     refuseLearn: "Becomes a lesson in {{name}}'s memory",
+    /** The same place, on the agent's answer to an email from outside, which teaches nothing: what the note does. */
+    refuseEmailHelp: "{{name}} writes it again and asks you. With no note, nothing is sent.",
     back: "Back",
     refuseConfirm: "Refuse and tell",
     refused: "Refused. {{name}} knows why.",

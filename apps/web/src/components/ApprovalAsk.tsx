@@ -49,16 +49,18 @@ import {
 import { errorText } from "@agenteschat/client/lib/errors";
 import { daysBetween, firstName, formatTime, nextLabel, whenAt } from "@agenteschat/client/lib/format";
 import { messagePath } from "@agenteschat/client/lib/message-links";
+import { sentText, visibleText } from "@agenteschat/client/lib/text";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { Button, cx, Icon, type IconName } from "@agenteschat/ui";
 import type { TFunction } from "i18next";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppLink } from "@/chat/AppLink";
 import { AheadLine, ApprovalGroupMore, ApprovalMore, CancelAhead } from "@/components/ApprovalItem";
 import { hasOwnMark } from "@/components/ConnectorIcon";
 import { DetailsLink } from "@/components/details-link";
 import { useOrg } from "@/components/org-context";
+import { useOverflows } from "@/hooks/useOverflows";
 import { inlineWords, Markdown } from "@/lib/markdown";
 import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
@@ -150,6 +152,22 @@ export function ApprovalWarningLine({
   );
 }
 
+/**
+ * To whoever decides a request to read first (`Approval.readFirst`), right over what it would let out: that it may hold
+ * something from inside the workspace.
+ */
+export function MayHoldInside({ approval, className }: { approval: Approval; className?: string }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  if (!approval.readFirst || approval.status !== "pending" || !approval.canDecide) return null;
+  return (
+    <p className={cx("rq__warning rq__warning--read ac-iconline", className)}>
+      <Icon name="eye" size={14} />
+      <span>{t("approval.mayHoldInside", { org: org.name })}</span>
+    </p>
+  );
+}
+
 /** The text a request will write, as the conversation draws it, under what it is ("New description"). */
 export function ApprovalChange({ change }: { change: NonNullable<ReturnType<typeof approvalChange>> }) {
   const { t } = useTranslation();
@@ -178,8 +196,8 @@ export function useOwnerName(approval: Approval | undefined, agent: Agent | unde
 
 /**
  * A pending request shows the action, reason and risk above the decision. The title's chevron opens the full
- * action, origin and approval settings. Someone who cannot decide sees who can. Once decided, the outcome
- * takes the buttons' place in the same card (`ApprovalDecided`).
+ * action, origin and approval settings: one to read first (`Approval.readFirst`) starts with them open. Someone who
+ * cannot decide sees who can. Once decided, the outcome takes the buttons' place in the same card (`ApprovalDecided`).
  */
 export function ApprovalAsk({
   approval: row,
@@ -213,6 +231,7 @@ export function ApprovalAsk({
   const approval: Approval = expired && row.status === "pending" ? { ...row, status: "expired" } : row;
   const pending = approval.status === "pending";
   const [refusing, setRefusing] = useState(false);
+  const [open, setOpen] = useState(approval.readFirst === true);
   const why = approvalWords(approval);
   const ownerName = useOwnerName(approval, agent, members);
   const waits = approvalWaitsFor(approval, ownerName);
@@ -268,6 +287,8 @@ export function ApprovalAsk({
           : undefined
       }
       details={origin ? undefined : details}
+      open={open}
+      onOpenChange={setOpen}
       body={<AheadLine approval={approval} className="ap-ask__ahead" />}
       actions={
         !approval.canDecide ? undefined : ask ? (
@@ -276,7 +297,7 @@ export function ApprovalAsk({
           <RefuseBox approval={approval} agent={agent} onCancel={() => setRefusing(false)} />
         ) : (
           <>
-            <ApproveButton approval={approval} tip={glance.risk} />
+            <ApproveButton approval={approval} tip={glance.risk} whole={open && !origin} />
             <RefuseButton approval={approval} onRefusing={() => setRefusing(true)} />
             <ApprovalMore approval={approval} agent={agent} />
           </>
@@ -356,6 +377,7 @@ function ApprovalDetails({
       {why && !face && <p className="rq__origin rq__why-all">{inlineWords(why, "rq-w")}</p>}
       {!decided && <ApprovalWarningLine warning={glance.warning} />}
       <ApprovalTriggerQuote approval={approval} members={members} />
+      <MayHoldInside approval={approval} />
       <ApprovalPreview approval={approval} />
       {glance.change && <ApprovalChange change={glance.change} />}
       <ExactAction
@@ -550,7 +572,8 @@ function endNotes(t: TFunction, locale: string, approval: Approval, zone: string
 /**
  * The message a request's run answers (`trigger`, read on its own), quoted with who wrote it and when, and "Abrir na
  * conversa" at that message: what led to the request, to read in its thread. Nothing for a request with none (a
- * mission's) or in a conversation the viewer doesn't read.
+ * mission's) or in a conversation the viewer doesn't read. The email an answer goes to (`from`) is in no conversation:
+ * who wrote it and its words as plain text, for its writer is someone outside.
  */
 export function ApprovalTriggerQuote({ approval, members }: { approval: Approval; members: Map<string, Member> }) {
   const { t, i18n } = useTranslation();
@@ -558,6 +581,17 @@ export function ApprovalTriggerQuote({ approval, members }: { approval: Approval
   const trigger = useApprovalTrigger(org.id, approval.id, Boolean(approval.runId)).data;
   const agents = useAgents(org.id, trigger?.author.type === "agent").data;
   if (!trigger) return null;
+  const when = ` · ${whenAt(t, i18n.language, trigger.at)}`;
+  if (trigger.from)
+    return (
+      <figure className="rq-trigger">
+        <figcaption className="rq-trigger__head">
+          {softBreaks(t("approval.trigger.email", { from: visibleText(trigger.from) }), "@.")}
+          {when}
+        </figcaption>
+        {trigger.text && <EmailQuote text={sentText(trigger.text)} />}
+      </figure>
+    );
   const { type, id } = trigger.author;
   const name =
     type === "person" && id
@@ -569,7 +603,7 @@ export function ApprovalTriggerQuote({ approval, members }: { approval: Approval
     <figure className="rq-trigger">
       <figcaption className="rq-trigger__head">
         {name ? t("approval.trigger.from", { name }) : t("approval.trigger.plain")}
-        {` · ${whenAt(t, i18n.language, trigger.at)}`}
+        {when}
       </figcaption>
       <blockquote className="rq-trigger__text">
         <Markdown source={trigger.text} variant="message" excerpt />
@@ -581,6 +615,26 @@ export function ApprovalTriggerQuote({ approval, members }: { approval: Approval
         {t("approval.trigger.open")}
       </AppLink>
     </figure>
+  );
+}
+
+/** An email's words, plain: its first lines, whole after "See more". */
+function EmailQuote({ text }: { text: string }) {
+  const { t } = useTranslation();
+  const [whole, setWhole] = useState(false);
+  const box = useRef<HTMLQuoteElement>(null);
+  const cut = useOverflows(box, !whole);
+  return (
+    <>
+      <blockquote ref={box} className={cx("rq-trigger__text rq-trigger__text--plain", !whole && "is-folded")}>
+        {text}
+      </blockquote>
+      {!whole && cut && (
+        <Button variant="link" className="folded-body__more" onClick={() => setWhole(true)}>
+          {t("channel.long.more")}
+        </Button>
+      )}
+    </>
   );
 }
 
@@ -673,8 +727,12 @@ export function ApprovalGroupAsk({
   const partial = approveAllPartial(t, items, waits);
   const line = approvalLine(items, known);
   const { ids } = approveAllScope(items);
-  // One left to decide here: its own buttons at the foot, as on a card of one.
-  const solo = ids.length === 1 ? waiting.find((a) => a.id === ids[0]) : undefined;
+  // One left to decide here: its own buttons at the foot, as on a card of one. Not under another to read first, whose
+  // decision is with its words: these would read as its own.
+  const solo =
+    ids.length === 1 && !waiting.some((a) => a.canDecide && a.readFirst)
+      ? waiting.find((a) => a.id === ids[0])
+      : undefined;
   return (
     <RequestCard
       id={first.id}
@@ -829,7 +887,7 @@ function GroupItem({
   const via = useApprovalVia(approval);
   const glance = useApprovalGlance(approval);
   const [refusing, setRefusing] = useState(false);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(approval.readFirst === true);
   const ownerName = useOwnerName(approval, agent, members);
   // On a shared card too, why only its asker decides is in its details: a link's tip never shows on a touch screen.
   const askerOnly = asksAnotherAsker(approval, me.user.id)
@@ -912,7 +970,7 @@ function GroupItem({
               <RefuseBox approval={approval} agent={agent} onCancel={() => setRefusing(false)} />
             ) : (
               <div className="rq__item-acts ac-acts">
-                <ApproveButton approval={approval} tip={glance.risk} />
+                <ApproveButton approval={approval} tip={glance.risk} whole />
                 <RefuseButton approval={approval} onRefusing={() => setRefusing(true)} />
                 <ApprovalMore approval={approval} agent={agent} also={also} always={always} />
               </div>

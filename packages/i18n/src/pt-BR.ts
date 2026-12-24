@@ -4798,9 +4798,10 @@ export const ptBR = {
       whoHelp: "Spam e e-mails suspeitos são retidos antes de {{name}} ler.",
       /** What it does by itself, after how much it asks before acting (`approvalsLevel`). */
       asks: {
-        risky: "Responde por conta própria a quem escreveu. Pergunta a você antes de escrever para alguém novo.",
+        risky:
+          "Responde por conta própria. Pergunta a você antes de uma resposta a alguém de fora que use algo de dentro do workspace, e antes de escrever para alguém novo.",
         never:
-          "Escreve para qualquer pessoa sem perguntar. Quando o trabalho começa com o e-mail de alguém de fora, pergunta a você antes de tudo que não for a resposta.",
+          "Escreve para qualquer pessoa sem perguntar. Quando o trabalho começa com o e-mail de alguém de fora, ainda pergunta a você antes de uma resposta que use algo de dentro do workspace, e antes de qualquer outra coisa que fizer.",
         always: "Pergunta a você antes de cada e-mail.",
       },
       strangers:
@@ -6594,7 +6595,10 @@ export const ptBR = {
       /** Its author has no name to show (an app, or someone no longer here). */
       plain: "Em resposta a uma mensagem",
       open: "Abrir na conversa",
+      email: "{{from}} escreveu",
     },
+    readIt: "Ler",
+    mayHoldInside: "Isto pode usar algo de dentro de {{org}}. Leia antes de aprovar.",
     /** Over the command a request runs, in its details. */
     command: "Comando",
     commandIn: "Comando em {{language}}",
@@ -7292,6 +7296,7 @@ export const ptBR = {
     refusePlaceholder: "Opcional",
     refuseLearn: "Vira uma lição na memória do {{name}}",
     refuseLearn_female: "Vira uma lição na memória da {{name}}",
+    refuseEmailHelp: "{{name}} escreve de novo e pergunta a você. Sem explicação, nada é enviado.",
     back: "Voltar",
     refuseConfirm: "Recusar e avisar",
     refused: "Recusado. {{name}} já sabe o motivo.",

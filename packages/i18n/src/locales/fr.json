@@ -4543,8 +4543,8 @@
       "listLabel": "Qui est dans la liste",
       "whoHelp": "Le spam et les e-mails suspects sont retenus avant que {{name}} les lise.",
       "asks": {
-        "risky": "Répond de lui-même à qui lui a écrit. Vous demande avant d'écrire à quelqu'un de nouveau.",
-        "never": "Écrit à tout le monde sans demander. Quand l'e-mail d'un inconnu lance le travail, il vous demande avant toute chose autre que la réponse.",
+        "risky": "Répond de lui-même. Vous demande avant une réponse à un inconnu qui utilise quelque chose d'interne à l'espace de travail, et avant d'écrire à quelqu'un de nouveau.",
+        "never": "Écrit à tout le monde sans demander. Quand l'e-mail d'un inconnu lance le travail, il vous demande quand même avant une réponse qui utilise quelque chose d'interne à l'espace de travail, et avant tout ce qu'il fait d'autre.",
         "always": "Vous demande avant chaque e-mail."
       },
       "strangers": "Les réponses aux inconnus peuvent utiliser ce qui est dans les instructions de {{name}} et la description de {{org}}.",
@@ -6245,8 +6245,11 @@
     "trigger": {
       "from": "En réponse à {{name}}",
       "plain": "En réponse à un message",
-      "open": "Ouvrir dans la conversation"
+      "open": "Ouvrir dans la conversation",
+      "email": "{{from}} a écrit"
     },
+    "readIt": "Lire",
+    "mayHoldInside": "Ceci peut utiliser quelque chose d'interne à {{org}}. Lisez-le avant d'approuver.",
     "command": "Commande",
     "commandIn": "Commande en {{language}}",
     "notNow": "Pas maintenant",
@@ -6939,6 +6942,7 @@
     "refusePlaceholder": "Facultatif",
     "refuseLearn": "Devient une leçon dans la mémoire de {{name}}",
     "refuseLearn_female": "Devient une leçon dans la mémoire de {{name}}",
+    "refuseEmailHelp": "{{name}} réécrit la réponse et vous demande. Sans note, rien n'est envoyé.",
     "back": "Retour",
     "refuseConfirm": "Refuser et expliquer",
     "refused": "Refusée. {{name}} sait pourquoi.",

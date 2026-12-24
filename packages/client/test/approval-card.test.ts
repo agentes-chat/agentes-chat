@@ -5,6 +5,7 @@ import type { Approval } from "../src/index";
 import {
   approveAllByAgent,
   approveAllScope,
+  approveAlwaysAlso,
   approveAlwaysKinds,
   decidedRuns,
   digestCounts,
@@ -216,4 +217,15 @@ test("decided requests of one kind, decision and decider in one minute read as o
     (a) => a.id === "k",
   );
   expect(runs.map(ids)).toEqual([["a", "b", "c"], ["d"], ["e"], ["f"], ["g"], ["h", "i"], ["j"], ["k"], ["l"]]);
+});
+
+test("one to read first is approved with no other: not by Always approve on its kind, nor with the routine ones", () => {
+  const notes = { tool: "notes_create_page", actions: [] };
+  const items = ["a", "b", "c"].map((id) =>
+    ask(id, { approveAlways: notes, title: "Create page", readFirst: id === "c" }),
+  );
+  const [first] = items;
+  if (!first) throw new Error("no request");
+  expect(approveAlwaysAlso(items, first)).toEqual(["b"]);
+  expect(ids(digestGroups(items, NOW).routine)).toEqual(["a", "b"]);
 });

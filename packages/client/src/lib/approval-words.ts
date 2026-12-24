@@ -700,6 +700,21 @@ export function approveAlwaysOffWhy(
   return t(`approval.always.off.${off}`, { name: agentName });
 }
 
+/**
+ * What a no does with its note, said under it: a lesson for the agent; on an email of the agent's own that teaches
+ * nothing (`Approval.learns`), another version, or none without a note. Null: nothing to say.
+ */
+export function refuseHelp(
+  t: TFunction,
+  a: Pick<Approval, "tool" | "connector" | "learns">,
+  agentName: string,
+): string | null {
+  if (a.learns !== false) return t("approvals.refuseLearn", agentGrammar(agentName));
+  return !a.connector && a.tool.startsWith("mail_own_")
+    ? t("approvals.refuseEmailHelp", agentGrammar(agentName))
+    : null;
+}
+
 /** Where a rule applies, for its list: the connection's name, or the agent's computer for a command. */
 export const approvalRuleServer = (t: TFunction, rule: Pick<ApprovalRule, "server">) =>
   rule.server ?? t("approval.always.computer");
