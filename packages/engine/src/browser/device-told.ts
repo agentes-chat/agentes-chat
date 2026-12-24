@@ -1,5 +1,5 @@
 import type { PlanStep } from "@agenteschat/adapters/browser-device";
-import { readScript } from "@agenteschat/adapters/browser-script";
+import { readScript, saidTo } from "@agenteschat/adapters/browser-script";
 import { and, desc, eq, inArray, schema, sql } from "@agenteschat/db";
 import type { ToolContext } from "../tools/types";
 import { sharedRequest } from "./device-parts";
@@ -14,13 +14,6 @@ const { agentRuns, agentRunSteps: steps, agents, messages } = schema;
 
 type Run = Pick<ToolContext, "db" | "orgId" | "runId">;
 
-const wordsIn = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-/** Whether words said are for whoever has this name: “Bia: …”, “Bia, …”, “Bia e Nina: …”. */
-function isFor(name: string, said: string) {
-  const [lead = ""] = /^[^:]{1,60}:/.exec(said) ?? /^[^,.!?]{1,40}[,.!?]/.exec(said) ?? [];
-  const [first] = wordsIn(name);
-  return !!first && wordsIn(lead).includes(first);
-}
 const saidIn = (all: PlanStep[]) =>
   all.flatMap(({ action, text }) => (action === "say" && typeof text === "string" ? [text] : []));
 
@@ -64,7 +57,7 @@ export async function toldMeanwhile(run: Run): Promise<string> {
     )
     .orderBy(steps.id);
   const told = theirs.flatMap(({ name, script }) =>
-    saidIn(readScript(script).steps).flatMap((words) => (isFor(last.name, words) ? [{ name, words }] : [])),
+    saidIn(readScript(script).steps).flatMap((words) => (saidTo(last.name, words) ? [{ name, words }] : [])),
   );
   if (!told.length) return "";
   const heard = await db
@@ -87,7 +80,7 @@ export async function pastHearing(run: Run, all: PlanStep[]): Promise<string[]> 
   const { db, orgId } = run;
   const said = saidIn(all);
   const request = said.length ? await sharedRequest(run) : undefined;
-  const told = request?.team.filter(({ name }) => said.some((words) => isFor(name, words))) ?? [];
+  const told = request?.team.filter(({ name }) => said.some((words) => saidTo(name, words))) ?? [];
   if (!request || !told.length) return [];
   const working = await db
     .select({ agentId: agentRuns.agentId })

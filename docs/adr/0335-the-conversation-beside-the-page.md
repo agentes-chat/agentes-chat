@@ -207,9 +207,13 @@ the agent saw is not written over: it is told, once.
 - `say WORDS @ PLACE` tells a colleague something at the place it is about, in sight of the person. Whoever it names
   hears it with their next answer, and at the end when there is none. One who speaks to a colleague that has finished is
   told that nobody will hear it.
-- `wait team` waits until each colleague came to as many waits of its own, ended, or has been silent for 3.5 seconds: 10
-  seconds at most the first time and 5 after that. The answer shows everybody's work, and the agent makes its own fit it
-  in one more call.
+- `wait team` waits until each colleague came to as many waits of its own, ended, or has been silent for 3.5 seconds: 45
+  seconds at most the first time and 20 after that. The answer shows everybody's work, and the agent makes its own fit
+  it in one more call.
+- `wait NAME` puts pieces in order: a cut before what is placed by it. It ends when that colleague says by name that it
+  is done, or when its whole piece is in. Two that wait for each other don't stand still: whoever waits for something
+  that is there already goes on. After 45 seconds the plan stops, since what follows needed it. Everyone still writes
+  all of its lines in one call, so the order costs no round with a model.
 - Agents that got one request don't ask each other about it in conversations of their own (`ask_agent`, `tell_agent`):
   they are sent back to the page, where the others are.
 

@@ -68,9 +68,13 @@ export const PLAN_STEPS = 400;
 
 /**
  * One step of a plan: a command whose tab may be the plan's own and whose control may be named by its words (`on`),
- * and by the ones it stands among (`in`). `team`: a wait for the agent's colleagues, which the server tells the end of.
+ * and by the ones it stands among (`in`). `team`: a wait for the agent's colleagues, which the server tells the end of:
+ * for all of them to have done their pieces, or for what these make, by their ids, which comes before the next step.
  */
-export type PlanStep = { action: BrowserAction; on?: string; in?: string; team?: true } & Record<string, unknown>;
+export type PlanStep = { action: BrowserAction; on?: string; in?: string; team?: true | string[] } & Record<
+  string,
+  unknown
+>;
 export interface BrowserPlan {
   action: "plan";
   /** The tab of the steps that name none. Left out: the one this agent used last. */
@@ -452,7 +456,8 @@ export interface PlanDriver {
 }
 /** An agent writes a line in a fraction of this. */
 const NEXT_MS = 800;
-const LOOKS = new Set<BrowserAction>(["tabs", "read", "screenshot", "wait", "say", "focus", "scroll", "close"]);
+/** What does nothing to a page. */
+export const LOOKS = new Set<BrowserAction>(["tabs", "read", "screenshot", "wait", "say", "focus", "scroll", "close"]);
 const STEP_TEXT = 6_000;
 const DID = /^([^“\n]*“)([^”]*)(”[^\n]*)$/;
 const COUNTED = /^(.*?(?<!\d))(0|[1-9]\d{0,3})(\D*)$/s;
@@ -525,23 +530,27 @@ export function inFewWords(done: string[]): string[] {
   return all.map(({ did, names, text }) => (did ? did.replace("{}", () => folded(names).join("”, “")) : text));
 }
 
-/** Nobody is waited for longer: the first time, for the pieces themselves, and after that for what is made to fit. */
-const TEAM_MS = { first: 10_000, later: 5_000 };
+/** How long after the last look at a wait the next one comes: more and more, as whoever is waited for takes longer. */
+const LOOKS_MS = { first: 250, last: 800 };
 /**
- * Asks how a wait for colleagues (`PlanStep.team`) stands, until it is over. Each time in a request of its own: to a
- * server on HTTP/1.1 a browser opens six in all, and agents that each kept one while they waited left none to whoever
- * they waited for.
+ * Asks how a wait for colleagues (`PlanStep.team`) stands, until it is over or was for as long as it may be (`most`).
+ * Each time in a request of its own: to a server on HTTP/1.1 a browser opens six in all, and agents that each kept one
+ * while they waited left none to whoever they waited for. `news`: what is known here of those waited for. Once that
+ * changes, it asks at once.
  */
-export async function untilOver<T extends { over: boolean; nth?: number }>(
+export async function untilOver<T extends { over: boolean; most: number }>(
   look: () => Promise<T>,
   active: () => boolean,
+  news = () => "",
 ) {
   const from = Date.now();
   while (true) {
+    const known = news();
     const seen = await look();
-    const most = (seen.nth ?? 1) > 1 ? TEAM_MS.later : TEAM_MS.first;
-    if (seen.over || !active() || Date.now() - from >= most) return seen;
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    const [now, waited] = [Date.now(), Date.now() - from];
+    if (seen.over || !active() || waited >= seen.most) return seen;
+    const next = now + Math.min(LOOKS_MS.first + waited / 10, LOOKS_MS.last);
+    while (Date.now() < next && active() && news() === known) await new Promise((resolve) => setTimeout(resolve, 50));
   }
 }
 
@@ -553,9 +562,12 @@ const MANY_LEFT = 3;
 /** How often it is looked at whether the steps got past the one that has to be seen first. */
 const AHEAD_MS = 40;
 const SETS = new Set<BrowserAction>(["click", "set", "say"]);
-/** Not one that can only set what is in the tab the plan is on. Of the others the page tells. */
+/**
+ * Not one that can only set what is in the tab the plan is on. Of the others the page tells. What comes after a
+ * colleague's work is done to a page nobody has seen yet.
+ */
 const hasToBeSeen = ({ action, risk, tab, team }: PlanStep, on?: string) =>
-  !team && (!SETS.has(action) || !!risk || (!!tab && tab !== on));
+  Array.isArray(team) || (!team && (!SETS.has(action) || !!risk || (!!tab && tab !== on)));
 
 /** Turns a switch on or off. A setting may change what the page is made of. */
 const turns = ({ action, text }: PlanStep) => action === "set" && (text === "on" || text === "off");
@@ -667,7 +679,7 @@ export async function runSteps(
       if (result.stuck) lost.push(text);
       else done.push(text);
       // While it waited, its colleagues changed the page.
-      changed = read ? false : changed || !LOOKS.has(step.action) || step.team === true;
+      changed = read ? false : changed || !LOOKS.has(step.action) || !!step.team;
       continue;
     }
     hold = answer.hold && { ...answer.hold, step: index, ...(tab ? { tab } : {}) };

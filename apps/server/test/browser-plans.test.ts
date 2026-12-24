@@ -478,14 +478,15 @@ test("the piece an agent was given is its own, and what one takes later is check
   expect(JSON.stringify(more)).toContain("- Dev: Write a title that opens it");
 }, 30_000);
 
+type Waiting = { said: string; over: boolean; most: number; nth?: number };
+
 test("agents of one request wait for each other's pieces, and each then hears to look at the whole", async () => {
   const { agentIds, working, answer, next, extension, orgId } = await setup(["Nina", "Theo"]);
   const [dev, nina, theo] = await Promise.all(agentIds.map((id) => working(id, { team: agentIds })));
   if (!dev || !nina || !theo) throw new Error("no agents");
-  type Seen = { said: string; over: boolean; nth: number };
   const wait = async (id: string, step: number) => {
     const { said, nth } = await untilOver(
-      async () => read<Seen>(await extension("wait", { id, step })),
+      async () => read<Waiting>(await extension("wait", { id, step })),
       () => true,
     );
     return `${nth}. ${said}`;
@@ -497,7 +498,7 @@ test("agents of one request wait for each other's pieces, and each then hears to
     { action: "wait", text: "team", team: true },
   ]);
   const heard = wait(first.id, 1);
-  const bells = nina.invoke({ do: "# Bells\nclick Bell\nwait Theo\nwait Ding dong" });
+  const bells = nina.invoke({ do: "# Bells\nclick Bell\nwait for everyone\nwait Ding dong" });
   const second = await next();
   expect(second.plan.steps.map((s) => s.team)).toEqual([undefined, true, undefined]);
   const bass = theo.invoke({ do: "# Bass\nclick C1" });
@@ -507,7 +508,7 @@ test("agents of one request wait for each other's pieces, and each then hears to
   const all = Promise.all([heard, wait(second.id, 1)]);
   expect(await Promise.race([all, Bun.sleep(600).then(() => "waiting")])).toBe("waiting");
   await t.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, theo.ctx.runId));
-  expect(await all).toEqual(["1. Everyone's piece is in.", "1. In by now: Theo."]);
+  expect(await all).toEqual(["1. Everyone's piece is in.", "1. Everyone's piece is in."]);
   await answer(first.id, { ok: true, text: "Clicked" });
   await answer(second.id, { ok: true, text: "Clicked" });
   expect(JSON.stringify(await drums)).toContain("Go by the whole as it is now");
@@ -521,6 +522,66 @@ test("agents of one request wait for each other's pieces, and each then hears to
   expect(await wait(third.id, 1)).toBe("2. Everyone's piece is in.");
   await answer(third.id, { ok: true, text: "Clicked" });
   expect(JSON.stringify(await more)).toContain("You had your look");
+}, 30_000);
+
+for (const early of ["frames", "cuts"])
+  test(`what a colleague makes first is waited for by its name, also when who ${early} is there first`, async () => {
+    const { agentIds, working, answer, next, extension } = await setup(["Nina", "Theo"]);
+    const [dev, nina] = await Promise.all(agentIds.map((id) => working(id, { team: agentIds })));
+    if (!dev || !nina) throw new Error("no agents");
+    const [devId = "", ninaId = ""] = agentIds;
+    const scripts = {
+      frames: { ...dev, do: "# Framing\nclick Frame\nwait Nina\nclick Clip\nwait team" },
+      cuts: { ...nina, do: "# Cut\nwait Dev\nclick Cut\nsay Dev: the cut is done\nwait team" },
+    };
+    const calls: Record<string, { id: string; plan: BrowserPlan; asked: Promise<unknown> }> = {};
+    const over = async (who: string, told: string[] = []) => {
+      const { id, plan } = calls[who] ?? {};
+      const step = plan?.steps.findIndex(({ team }) => Array.isArray(team));
+      const seen = await read<Waiting>(await extension("wait", { id, step, told }));
+      expect(seen.nth).toBeUndefined();
+      return seen.over;
+    };
+    const begin = async (who: "frames" | "cuts") => {
+      const { invoke, do: script } = scripts[who];
+      const asked = invoke({ do: script });
+      calls[who] = { ...(await next()), asked };
+    };
+    const [first, second] = early === "frames" ? (["frames", "cuts"] as const) : (["cuts", "frames"] as const);
+    await begin(first);
+    expect(await over(first)).toBe(false);
+    await begin(second);
+    expect(calls.frames?.plan.steps.map((s) => s.team)).toEqual([undefined, [ninaId], undefined, true]);
+    expect(calls.cuts?.plan.steps.map((s) => s.team)).toEqual([[devId], undefined, undefined, true]);
+    // Both are at their waits now. The frame is there, and the cut isn't, so it is the cut's turn.
+    await over(second);
+    expect([await over("frames"), await over("cuts"), await over("frames")]).toEqual([false, true, false]);
+    // Heard in the browser, before the call that says it is over.
+    expect(await over("frames", [nina.ctx.runId])).toBe(true);
+    // Waiting for one is no piece done: neither is at its wait for all of them yet.
+    const all = await extension("wait", { id: calls.cuts?.id, step: 3 });
+    expect(await read<Waiting>(all)).toMatchObject({ over: false, nth: 1 });
+    for (const { id, asked } of Object.values(calls)) {
+      await answer(id, { ok: true, text: "Clicked" });
+      await asked;
+    }
+  }, 30_000);
+
+test("of agents that wait in a ring, one goes on", async () => {
+  const { agentIds, working, answer, poll, extension } = await setup(["Nina", "Theo"]);
+  const agents = await Promise.all(agentIds.map((id) => working(id, { team: agentIds })));
+  const asked = ["Nina", "Theo", "Dev"].map((name, i) => agents[i]?.invoke({ do: `wait ${name}\nclick Play` }));
+  const calls: BrowserOffer[] = [];
+  while (calls.length < asked.length) calls.push(...(await poll({ wait: true })).offers);
+  const over = async () => {
+    const seen: boolean[] = [];
+    for (const { id } of calls) seen.push((await read<Waiting>(await extension("wait", { id, step: 0 }))).over);
+    return seen;
+  };
+  expect(await over()).not.toContain(true);
+  expect(await over()).toContain(true);
+  for (const { id } of calls) await answer(id, { ok: true, text: "Clicked" });
+  await Promise.all(asked);
 }, 30_000);
 
 test("a colleague the page was only opened for hasn't begun, so its piece is waited for", async () => {

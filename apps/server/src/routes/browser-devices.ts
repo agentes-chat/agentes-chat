@@ -368,13 +368,28 @@ export function browserDeviceRoutes(deps: AppDeps) {
       security,
       summary: "Whether the agent's colleagues are there, where a step waits for them",
       description: "Answers at once. The extension asks again until `over`, or for a while.",
-      request: { body: body(z.object({ id: z.uuid(), step: Steps })) },
+      request: {
+        body: body(
+          z.object({
+            id: z.uuid(),
+            step: Steps,
+            told: z.array(z.uuid()).max(50).optional().openapi({
+              description: "The turns of those that told the agent something by name since it last waited.",
+            }),
+          }),
+        ),
+      },
       responses: {
         200: json(
           z.object({
             said: z.string().openapi({ description: "How it stands, for the agent." }),
             over: z.boolean(),
-            nth: z.number().int().optional().openapi({ description: "The how manieth wait of the agent's turn." }),
+            most: z.number().int().openapi({ description: "How long this may be waited for, in milliseconds." }),
+            nth: z
+              .number()
+              .int()
+              .optional()
+              .openapi({ description: "The how manieth wait of the agent's turn for all of them." }),
           }),
         ),
         ...refused,

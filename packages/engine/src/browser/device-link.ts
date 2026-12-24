@@ -535,7 +535,7 @@ export async function findBrowserControl(
 export async function waitInBrowserPlan(
   deps: BrowserLinkDeps,
   device: BrowserDeviceRow,
-  { id, step }: { id: string; step: number },
+  { id, step, told }: { id: string; step: number; told?: string[] },
 ) {
   const [call] = await deps.db
     .select()
@@ -544,7 +544,7 @@ export async function waitInBrowserPlan(
   if (!call) throw gone();
   const command = box(deps.secret, call).open<Request>("request", call.command);
   if (command.action !== "plan" || !command.steps[step]?.team) throw new ValidationError("Unexpected wait");
-  return lookForColleagues({ db: deps.db, ...call }, command.steps, step);
+  return lookForColleagues({ db: deps.db, ...call }, command.steps, step, told);
 }
 
 export async function answerBrowserAction(

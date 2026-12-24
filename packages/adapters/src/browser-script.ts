@@ -275,3 +275,11 @@ export function readScript(text: string, open = false): BrowserScript {
   }
   return script;
 }
+
+const wordsIn = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+/** Whether words said are for whoever has this name: “Bia: …”, “Bia, …”, “Bia e Nina: …”. */
+export function saidTo(name: string, said: string): boolean {
+  const [lead = ""] = /^[^:]{1,60}:/.exec(said) ?? /^[^,.!?]{1,40}[,.!?]/.exec(said) ?? [];
+  const [first] = wordsIn(name);
+  return !!first && wordsIn(lead).includes(first);
+}
