@@ -4526,7 +4526,7 @@
       "expired": "Non inviata. Non è riuscita a partire in 24 ore.",
       "secret": "Non inviata. Conteneva una password o un codice di accesso.",
       "loop": "Non inviata. Poteva avviare uno scambio senza fine con un'altra macchina.",
-      "redirect": "Non inviata. Chi ha scritto voleva la risposta a un altro indirizzo.",
+      "redirect": "Non inviata. La risposta andava mandata a un altro indirizzo.",
       "gone": "Non inviata. L'email a cui risponde non c'è più.",
       "refused": "Non inviata. Questo indirizzo ha già rifiutato email.",
       "canceled": "Non inviata. È stata annullata prima.",
