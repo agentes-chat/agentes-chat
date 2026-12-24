@@ -15726,6 +15726,11 @@
         "1": "Zahlungsforderungen und Kunden ansehen",
         "2": "Pix-Zahlungsforderungen erstellen"
       },
+      "billbo": {
+        "1": "Konten, Ausgaben, Budgets und Geldanlagen sehen",
+        "2": "Kategorien, Tags und Budgets organisieren, sobald du es in Billbo erlaubst",
+        "ask": "Standardmäßig fragen Änderungen nach deiner Freigabe"
+      },
       "instagram": {
         "1": "Beiträge, Storys und Statistiken ansehen",
         "2": "Beiträge veröffentlichen und Direktnachrichten lesen",
@@ -16038,6 +16043,7 @@
       "superwall": "Paywalls, Kampagnen und Experimente.",
       "paddle": "Kunden, Abos, Transaktionen und Produkte.",
       "abacatepay": "Pix-Zahlungsforderungen, Kunden und Auszahlungen.",
+      "billbo": "Persönliche Finanzen in Brasilien: Konten, Ausgaben, Budgets und Geldanlagen.",
       "instagram": "Instagram-Business- und Creator-Konten: Beiträge, Storys, Statistiken und Direktnachrichten.",
       "facebook": "Facebook-Seiten: Beiträge, Fotos, Videos, Kommentare und Statistiken.",
       "linkedin": "LinkedIn-Beiträge, Videos und Kommentare im Namen des angemeldeten Mitglieds.",

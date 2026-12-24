@@ -15165,6 +15165,11 @@
         "1": "Melihat tagihan dan pelanggan",
         "2": "Membuat tagihan Pix"
       },
+      "billbo": {
+        "1": "Melihat rekening, pengeluaran, anggaran, dan investasi",
+        "2": "Mengatur kategori, tag, dan anggaran, setelah kamu mengizinkannya di Billbo",
+        "ask": "Secara default, perubahan meminta persetujuanmu"
+      },
       "instagram": {
         "1": "Melihat postingan, story, dan statistik",
         "2": "Memublikasikan postingan dan membaca pesan langsung",
@@ -15473,6 +15478,7 @@
       "superwall": "Paywall, kampanye, dan eksperimen.",
       "paddle": "Pelanggan, langganan, transaksi, dan produk.",
       "abacatepay": "Tagihan Pix, pelanggan, dan penarikan dana.",
+      "billbo": "Keuangan pribadi di Brasil: rekening, pengeluaran, anggaran, dan investasi.",
       "instagram": "Akun bisnis dan kreator Instagram: postingan, story, statistik, dan pesan langsung.",
       "facebook": "Halaman Facebook: postingan, foto, video, komentar, dan statistik.",
       "linkedin": "Postingan, video, dan komentar LinkedIn atas nama anggota yang masuk.",

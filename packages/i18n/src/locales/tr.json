@@ -15649,6 +15649,11 @@
         "1": "Tahsilatları ve müşterileri görür",
         "2": "Pix tahsilatı oluşturur"
       },
+      "billbo": {
+        "1": "Hesapları, harcamaları, bütçeleri ve yatırımları görür",
+        "2": "Billbo'da izin verdiğinizde kategorileri, etiketleri ve bütçeleri düzenler",
+        "ask": "Varsayılan olarak değişiklikler onayınızı ister"
+      },
       "instagram": {
         "1": "Gönderileri, hikayeleri ve istatistikleri görür",
         "2": "Gönderi yayınlar ve direkt mesajları okur",
@@ -15961,6 +15966,7 @@
       "superwall": "Ödeme duvarları, kampanyalar ve deneyler.",
       "paddle": "Müşteriler, abonelikler, işlemler ve ürünler.",
       "abacatepay": "Pix tahsilatları, müşteriler ve para çekme işlemleri.",
+      "billbo": "Brezilya'da kişisel finans: hesaplar, harcamalar, bütçeler ve yatırımlar.",
       "instagram": "Instagram işletme ve içerik üreticisi hesapları: gönderiler, hikayeler, istatistikler ve direkt mesajlar.",
       "facebook": "Facebook Sayfaları: gönderiler, fotoğraflar, videolar, yorumlar ve istatistikler.",
       "linkedin": "Giriş yapan üye adına LinkedIn gönderileri, videoları ve yorumları.",

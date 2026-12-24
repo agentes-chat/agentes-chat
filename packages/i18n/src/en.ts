@@ -16962,6 +16962,11 @@ export const en = {
       superwall: { "1": "See paywalls and results", "2": "Create and adjust campaigns" },
       paddle: { "1": "See customers, subscriptions and transactions", "2": "Create products and prices" },
       abacatepay: { "1": "See charges and customers", "2": "Create Pix charges" },
+      billbo: {
+        "1": "See accounts, spending, budgets and investments",
+        "2": "Organize categories, tags and budgets, once you allow it in Billbo",
+        ask: "By default, changes ask for your approval",
+      },
       instagram: {
         "1": "See posts, stories and insights",
         "2": "Publish posts and read direct messages",
@@ -17216,6 +17221,7 @@ export const en = {
       superwall: "Paywalls, campaigns and experiments.",
       paddle: "Customers, subscriptions, transactions and products.",
       abacatepay: "Pix charges, customers and withdrawals.",
+      billbo: "Personal finances in Brazil: accounts, spending, budgets and investments.",
       instagram: "Instagram business and creator accounts: posts, stories, insights and direct messages.",
       facebook: "Facebook Pages: posts, photos, videos, comments and insights.",
       linkedin: "LinkedIn posts, videos and comments as the member who signs in.",

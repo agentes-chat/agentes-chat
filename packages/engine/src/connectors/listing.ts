@@ -91,6 +91,7 @@ export const CONNECTOR_BRANDS: Record<string, { file: string; color: string | nu
   superwall: { file: "superwall", color: null },
   paddle: { file: "paddle", color: null },
   abacatepay: { file: "abacatepay", color: "#337D63" },
+  billbo: { file: "billbo", color: null },
   instagram: { file: "instagram", color: null },
   facebook: { file: "facebook", color: "#0866FF" },
   linkedin: { file: "linkedin", color: "#0A66C2" },

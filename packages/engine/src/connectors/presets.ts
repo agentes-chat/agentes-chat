@@ -999,6 +999,18 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     serverUrl: "https://mcp.abacatepay.com/mcp",
   },
   {
+    id: "billbo",
+    category: "payments",
+    label: "Billbo",
+    description: "Billbo personal finances in Brazil: accounts, spending, budgets and investments.",
+    icon: "billbo",
+    // No registration: our CIMD document is the way in. The address keeps its final slash: without it the server
+    // answers with a redirect, which we don't follow.
+    serverUrl: "https://mcp.billbo.com.br/mcp/",
+    // Its other changes ask by their own hints. These two say they only add, and no verb of ours is in their names.
+    askTools: ["tag_transactions", "confirm_transaction_categories"],
+  },
+  {
     id: "hubspot",
     category: "sales",
     label: "HubSpot",

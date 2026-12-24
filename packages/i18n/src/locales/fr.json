@@ -16280,6 +16280,11 @@
         "1": "Voir les paiements demandés et les clients",
         "2": "Créer des demandes de paiement Pix"
       },
+      "billbo": {
+        "1": "Voir les comptes, les dépenses, les budgets et les investissements",
+        "2": "Organiser les catégories, les étiquettes et les budgets, une fois que vous l'autorisez dans Billbo",
+        "ask": "Par défaut, les modifications demandent votre approbation"
+      },
       "instagram": {
         "1": "Voir les publications, les stories et les statistiques",
         "2": "Publier des posts et lire les messages privés",
@@ -16596,6 +16601,7 @@
       "superwall": "Paywalls, campagnes et expériences.",
       "paddle": "Clients, abonnements, transactions et produits.",
       "abacatepay": "Paiements Pix, clients et retraits.",
+      "billbo": "Finances personnelles au Brésil : comptes, dépenses, budgets et investissements.",
       "instagram": "Comptes professionnels et créateur Instagram : publications, stories, statistiques et messages privés.",
       "facebook": "Pages Facebook : publications, photos, vidéos, commentaires et statistiques.",
       "linkedin": "Publications, vidéos et commentaires LinkedIn au nom du membre qui se connecte.",

@@ -16304,6 +16304,11 @@
         "1": "Vedere addebiti e clienti",
         "2": "Creare addebiti Pix"
       },
+      "billbo": {
+        "1": "Vedere conti, spese, budget e investimenti",
+        "2": "Organizzare categorie, tag e budget, quando lo consenti in Billbo",
+        "ask": "Di norma le modifiche chiedono la tua approvazione"
+      },
       "instagram": {
         "1": "Vedere post, storie e statistiche",
         "2": "Pubblicare post e leggere i messaggi diretti",
@@ -16620,6 +16625,7 @@
       "superwall": "Paywall, campagne ed esperimenti.",
       "paddle": "Clienti, abbonamenti, transazioni e prodotti.",
       "abacatepay": "Addebiti Pix, clienti e prelievi.",
+      "billbo": "Finanze personali in Brasile: conti, spese, budget e investimenti.",
       "instagram": "Account business e creator di Instagram: post, storie, statistiche e messaggi diretti.",
       "facebook": "Pagine Facebook: post, foto, video, commenti e statistiche.",
       "linkedin": "Post, video e commenti su LinkedIn a nome del membro che accede.",

@@ -15789,6 +15789,11 @@
         "1": "Betaalverzoeken en klanten bekijken",
         "2": "Pix-betaalverzoeken maken"
       },
+      "billbo": {
+        "1": "Rekeningen, uitgaven, budgetten en beleggingen bekijken",
+        "2": "Categorieën, tags en budgetten ordenen, zodra je dat in Billbo toestaat",
+        "ask": "Standaard vragen wijzigingen om jouw goedkeuring"
+      },
       "instagram": {
         "1": "Posts, verhalen en statistieken bekijken",
         "2": "Posts publiceren en directe berichten lezen",
@@ -16101,6 +16106,7 @@
       "superwall": "Paywalls, campagnes en experimenten.",
       "paddle": "Klanten, abonnementen, transacties en producten.",
       "abacatepay": "Pix-betaalverzoeken, klanten en opnames.",
+      "billbo": "Persoonlijke financiën in Brazilië: rekeningen, uitgaven, budgetten en beleggingen.",
       "instagram": "Zakelijke en creator-accounts op Instagram: posts, verhalen, statistieken en directe berichten.",
       "facebook": "Facebook-pagina's: posts, foto's, video's, reacties en statistieken.",
       "linkedin": "LinkedIn-posts, video's en reacties namens het lid dat inlogt.",

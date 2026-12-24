@@ -37988,6 +37988,15 @@
   "connectors.can.abacatepay.2": {
     "value": "Create Pix charges"
   },
+  "connectors.can.billbo.1": {
+    "value": "See accounts, spending, budgets and investments"
+  },
+  "connectors.can.billbo.2": {
+    "value": "Organize categories, tags and budgets, once you allow it in Billbo"
+  },
+  "connectors.can.billbo.ask": {
+    "value": "By default, changes ask for your approval"
+  },
   "connectors.can.instagram.1": {
     "value": "See posts, stories and insights"
   },
@@ -38629,6 +38638,9 @@
   },
   "connectors.descriptions.abacatepay": {
     "value": "Pix charges, customers and withdrawals."
+  },
+  "connectors.descriptions.billbo": {
+    "value": "Personal finances in Brazil: accounts, spending, budgets and investments."
   },
   "connectors.descriptions.instagram": {
     "value": "Instagram business and creator accounts: posts, stories, insights and direct messages."

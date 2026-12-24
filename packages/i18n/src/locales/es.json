@@ -16205,6 +16205,11 @@
         "1": "Ver cobros y clientes",
         "2": "Crear cobros con Pix"
       },
+      "billbo": {
+        "1": "Ver cuentas, gastos, presupuestos e inversiones",
+        "2": "Organizar categorías, etiquetas y presupuestos, cuando lo permitas en Billbo",
+        "ask": "Por defecto, los cambios piden tu aprobación"
+      },
       "instagram": {
         "1": "Ver publicaciones, historias y estadísticas",
         "2": "Publicar contenido y leer mensajes directos",
@@ -16521,6 +16526,7 @@
       "superwall": "Paywalls, campañas y experimentos.",
       "paddle": "Clientes, suscripciones, transacciones y productos.",
       "abacatepay": "Cobros con Pix, clientes y retiros.",
+      "billbo": "Finanzas personales en Brasil: cuentas, gastos, presupuestos e inversiones.",
       "instagram": "Cuentas de empresa y de creador de Instagram: publicaciones, historias, estadísticas y mensajes directos.",
       "facebook": "Páginas de Facebook: publicaciones, fotos, videos, comentarios y estadísticas.",
       "linkedin": "Publicaciones, videos y comentarios en LinkedIn en nombre de quien se conecta.",

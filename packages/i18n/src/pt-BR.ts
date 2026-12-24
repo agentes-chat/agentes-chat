@@ -16592,6 +16592,11 @@ export const ptBR = {
       superwall: { "1": "Ver paywalls e resultados", "2": "Criar e ajustar campanhas" },
       paddle: { "1": "Ver clientes, assinaturas e transações", "2": "Criar produtos e preços" },
       abacatepay: { "1": "Ver cobranças e clientes", "2": "Criar cobranças Pix" },
+      billbo: {
+        "1": "Ver contas, gastos, orçamentos e investimentos",
+        "2": "Organizar categorias, tags e orçamentos, depois que você permitir no Billbo",
+        ask: "Por padrão, as mudanças pedem sua aprovação",
+      },
       instagram: {
         "1": "Ver posts, stories e métricas",
         "2": "Publicar posts e ler mensagens do Direct",
@@ -16845,6 +16850,7 @@ export const ptBR = {
       superwall: "Paywalls, campanhas e experimentos.",
       paddle: "Clientes, assinaturas, transações e produtos.",
       abacatepay: "Cobranças Pix, clientes e saques.",
+      billbo: "Finanças pessoais no Brasil: contas, gastos, orçamentos e investimentos.",
       instagram: "Contas comerciais e de criador do Instagram: posts, stories, métricas e mensagens do Direct.",
       facebook: "Páginas do Facebook: posts, fotos, vídeos, comentários e métricas.",
       linkedin: "Posts, vídeos e comentários no LinkedIn em nome de quem conecta.",
