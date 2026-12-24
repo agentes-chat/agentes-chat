@@ -16,6 +16,7 @@ const pull = z.object({
   head: z.object({ sha: z.string().regex(/^[0-9a-f]{40,64}$/i), ref: z.string().optional() }),
   additions: count,
   deletions: count,
+  changed_files: count,
 });
 const runs = z.object({
   total_count: z.number(),
@@ -86,10 +87,10 @@ export async function readChecks(deps: CodingDeps, task: CodingTask, url: string
   const result = await get(`/pulls/${access.number}`);
   if (!result) return null;
   const pr = pull.parse(result);
-  const { additions, deletions } = pr;
+  const { additions, deletions, changed_files: files } = pr;
   const prDetails = {
     branch: codingBranch(pr.head.ref),
-    changes: additions !== undefined && deletions !== undefined ? { additions, deletions } : undefined,
+    changes: additions !== undefined && deletions !== undefined ? { additions, deletions, files } : undefined,
   };
   if (pr.merged || pr.state === "closed") return { prState: pr.merged ? "merged" : "closed", ci: null, prDetails };
   const commit = `/commits/${pr.head.sha}`;

@@ -51,7 +51,7 @@ export interface CodingTask {
   threadId?: string | null;
   branch?: string | null;
   targetLabel?: string | null;
-  changes?: { additions: number; deletions: number } | null;
+  changes?: { additions: number; deletions: number; files?: number } | null;
   id: string;
   provider: CodingProvider;
   title: string;
@@ -64,6 +64,12 @@ export interface CodingTask {
   prState: "open" | "merged" | "closed" | null;
   ci: "pending" | "passed" | "failed" | null;
   canControl: boolean;
+  /** Started here by an agent, or a session a person mentioned with `@`. Absent on an older server. */
+  kind?: "task" | "link";
+  startedAt?: string;
+  /** Its app says what it does step by step. */
+  tracksSteps?: boolean;
+  canMerge?: boolean;
   updatedAt: string;
 }
 export type CodingAction = { action: "send"; prompt: string } | { action: "stop" | "refresh" };

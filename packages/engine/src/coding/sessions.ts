@@ -15,7 +15,15 @@ import {
   refreshCodingLink,
 } from "./links";
 import type { CodingProvider } from "./provider";
-import { codingStepsAfter, codingStepView, editedFiles, editsOf, syncCodingSteps, type Watched } from "./steps";
+import {
+  codingStepsAfter,
+  codingStepView,
+  editedFiles,
+  editsOf,
+  STEPS_PAGE,
+  syncCodingSteps,
+  type Watched,
+} from "./steps";
 import {
   type CodingAction,
   controlCodingTask,
@@ -127,7 +135,9 @@ export async function codingActivity(deps: CodingDeps, actorId: string, orgId: s
     words,
     /** Ask again from here: a step still running changes in place. */
     after: open === undefined ? (steps.at(-1)?.position ?? after) : open - 1,
-    behind: reportsSteps(watched.row.provider) && !!watched.row.session && watched.row.stepsBehind,
+    behind:
+      rows.length === STEPS_PAGE ||
+      (reportsSteps(watched.row.provider) && !!watched.row.session && watched.row.stepsBehind),
     state: watched.row.state,
   };
 }

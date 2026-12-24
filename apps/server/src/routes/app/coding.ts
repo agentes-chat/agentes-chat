@@ -55,7 +55,11 @@ const card = z
     project: z.string(),
     branch: z.string().nullable(),
     changes: z
-      .object({ additions: z.number().int().nonnegative(), deletions: z.number().int().nonnegative() })
+      .object({
+        additions: z.number().int().nonnegative(),
+        deletions: z.number().int().nonnegative(),
+        files: z.number().int().nonnegative().optional(),
+      })
       .nullable(),
     targetLabel: z.string().nullable(),
     state: z.enum(["starting", "working", "waiting", "completed", "failed", "stopped", "disconnected"]),

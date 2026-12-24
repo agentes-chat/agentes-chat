@@ -107,7 +107,7 @@ export function codingStepView(step: CodingStepRow) {
   return { position, kind, status, label, change, additions, deletions, body, at: at.toISOString() };
 }
 
-const STEPS_PAGE = 2000;
+export const STEPS_PAGE = 2000;
 export async function codingStepsAfter(db: Database, watched: Watched, after: number) {
   return db
     .select()

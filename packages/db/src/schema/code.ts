@@ -222,7 +222,7 @@ export interface CodingTurn {
   branch?: string;
   prUrl?: string;
   /** Totals on the last known head of this PR. The working tree may contain further edits. */
-  prDetails?: { branch?: string; changes?: { additions: number; deletions: number } };
+  prDetails?: { branch?: string; changes?: { additions: number; deletions: number; files?: number } };
   /** A temporary GitHub error while discovering an open pull request. */
   checkRetry?: boolean;
 }
