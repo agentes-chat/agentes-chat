@@ -1286,6 +1286,7 @@
     "top": "Na górze",
     "field": "Pole rozmowy: {{name}}",
     "fieldHint": "Pisz pod tytułem do: {{name}}",
+    "favoritesHint": "Na pasku twarzy zamiast na górze listy",
     "parts": "Co jest widoczne",
     "reset": "Przywróć domyślne",
     "move": "Przenieś: {{name}}",

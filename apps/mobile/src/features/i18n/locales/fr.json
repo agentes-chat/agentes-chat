@@ -1203,6 +1203,7 @@
     "top": "En haut",
     "field": "Champ de {{name}}",
     "fieldHint": "Pour parler à {{name}} sous le titre",
+    "favoritesHint": "Sur une bande de visages, et non en haut de la liste",
     "parts": "Ce qui s’affiche",
     "reset": "Rétablir par défaut",
     "move": "Déplacer {{name}}",

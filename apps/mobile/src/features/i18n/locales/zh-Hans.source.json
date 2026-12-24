@@ -2711,6 +2711,9 @@
   "homeLayout.fieldHint": {
     "value": "To talk to {{name}} under the title"
   },
+  "homeLayout.favoritesHint": {
+    "value": "On a strip of faces, not at the top of the list"
+  },
   "homeLayout.parts": {
     "value": "What shows"
   },

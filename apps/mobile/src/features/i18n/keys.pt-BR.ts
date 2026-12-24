@@ -1192,6 +1192,7 @@ export const featureKeysPtBR = {
     top: "No topo",
     field: "Campo do {{name}}",
     fieldHint: "Para falar com {{name}} sob o título",
+    favoritesHint: "Numa faixa de rostos, e não no topo da lista",
     parts: "O que aparece",
     reset: "Voltar ao padrão",
     /** What VoiceOver says a row's handle does. */

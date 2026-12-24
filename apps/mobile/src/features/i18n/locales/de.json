@@ -1120,6 +1120,7 @@
     "top": "Oben",
     "field": "Feld für {{name}}",
     "fieldHint": "Um {{name}} unter dem Titel zu schreiben",
+    "favoritesHint": "Als Leiste mit Gesichtern statt oben in der Liste",
     "parts": "Was angezeigt wird",
     "reset": "Auf Standard zurücksetzen",
     "move": "{{name}} verschieben",

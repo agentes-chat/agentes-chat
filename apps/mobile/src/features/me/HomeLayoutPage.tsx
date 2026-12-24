@@ -34,7 +34,8 @@ const FACE = 30;
  * field under the title, on or off; then Conversas' parts, each with its switch and the handle that moves it
  * (`ReorderList`, as the AI accounts' order). Recentes (named as the view menu's check, Seções or Setores, in those
  * views) always shows: it is the list of conversations. Other channels, for an administrator who has some, can be
- * hidden and always stands last. Where the agents are listed is the view menu's (Setores). "Voltar ao padrão" once
+ * hidden and always stands last. Favoritos' switch puts them on their strip of faces; off, as it starts, they lead the
+ * list. Where the agents are listed is the view menu's (Setores). "Voltar ao padrão" once
  * anything of this phone's changed. Kept on this phone (`useHomeLayout`), shown on Conversas at once.
  */
 export function HomeLayoutPage() {
@@ -97,6 +98,7 @@ export function HomeLayoutPage() {
             ) : (
               <GroupedRow
                 label={labelOf(item)}
+                {...(item === "pinned" ? { sub: t("mobile.homeLayout.favoritesHint") } : {})}
                 toggle={shows(layout, item)}
                 onPress={() => setHomeLayout(setShown(layout, item, !shows(layout, item)))}
               />

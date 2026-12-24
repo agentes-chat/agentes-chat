@@ -1037,6 +1037,7 @@
     "top": "顶部",
     "field": "{{name}} 的输入栏",
     "fieldHint": "在标题下方直接和 {{name}} 对话",
+    "favoritesHint": "显示为一排头像，而不是排在列表顶部",
     "parts": "显示的内容",
     "reset": "恢复默认",
     "move": "移动 {{name}}",

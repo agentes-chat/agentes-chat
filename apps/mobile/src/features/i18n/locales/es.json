@@ -1203,6 +1203,7 @@
     "top": "Arriba",
     "field": "Campo de {{name}}",
     "fieldHint": "Para hablar con {{name}} bajo el título",
+    "favoritesHint": "En una tira de caras, no al inicio de la lista",
     "parts": "Qué aparece",
     "reset": "Volver a lo predeterminado",
     "move": "Mover {{name}}",

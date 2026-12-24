@@ -1240,6 +1240,8 @@ export const featureKeysEn = {
     top: "At the top",
     field: "{{name}}'s field",
     fieldHint: "To talk to {{name}} under the title",
+    /** Under Favorites, whose switch says where they stand: on their strip, or (off) leading the list. */
+    favoritesHint: "On a strip of faces, not at the top of the list",
     parts: "What shows",
     reset: "Back to default",
     /** What VoiceOver says a row's handle does. */

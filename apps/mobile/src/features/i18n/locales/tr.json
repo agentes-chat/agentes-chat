@@ -1120,6 +1120,7 @@
     "top": "En üstte",
     "field": "{{name}} alanı",
     "fieldHint": "Başlığın altından {{name}} ile konuşmak için",
+    "favoritesHint": "Listenin başında değil, bir yüz şeridinde",
     "parts": "Görünenler",
     "reset": "Varsayılana dön",
     "move": "{{name}} öğesini taşı",

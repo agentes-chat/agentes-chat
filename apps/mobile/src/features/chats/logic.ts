@@ -363,16 +363,24 @@ export const starred = (from: readonly string[], key: string, chosen: boolean): 
   chosen || !from.includes(key) ? toggleFavorite(from, key) : [...from];
 
 /**
- * Recentes while the strip of Favoritos is hidden (Você › Personalizar Conversas): the favorites lead, each in its
- * place by activity, then the rest, so what the person pinned stays on top.
+ * The list while the strip of Favoritos is off (it starts so; Você › Personalizar Conversas): the favorites lead, each
+ * in its place by activity, then the ones never talked to (of `starters`), then the rest. What the person pinned stays
+ * on top, and nobody stands twice on the screen.
  */
-export function favoritesFirst(rows: readonly ConversationRow[], favorites: readonly string[]): ConversationRow[] {
+export function favoritesFirst(
+  rows: readonly ConversationRow[],
+  favorites: readonly string[],
+  starters: readonly ConversationRow[] = [],
+): ConversationRow[] {
   const on = new Set(favorites);
   const isFav = (r: ConversationRow) => {
     const key = favoriteKeyOf(r);
     return key !== null && on.has(key);
   };
-  return [...rows.filter(isFav), ...rows.filter((r) => !isFav(r))];
+  const lead = rows.filter(isFav);
+  const there = new Set(lead.map(favoriteKeyOf));
+  const toStart = starters.filter((r) => isFav(r) && !there.has(favoriteKeyOf(r)));
+  return [...lead, ...toStart, ...rows.filter((r) => !isFav(r))];
 }
 
 /**
@@ -633,14 +641,14 @@ export function listedSectors<T>(agentsApart: boolean, sectors: readonly T[] | u
 }
 
 /**
- * One part of Seções: one of the person's channel sections, the channels in none, the direct messages; with the agents
- * apart, Agentes and each sector too.
+ * One part of Seções: Favoritos, one of the person's channel sections, the channels in none, the direct messages; with
+ * the agents apart, Agentes and each sector too.
  */
 export interface HomeSectorSection {
-  /** Remembered collapsed by it: `section:<id>`, `sector:<id>`, or `channels`, `agents`, `dms`. */
+  /** Remembered collapsed by it: `section:<id>`, `sector:<id>`, or `favorites`, `channels`, `agents`, `dms`. */
   key: string;
-  kind: "section" | "channels" | "agents" | "sector" | "dms";
-  /** The section's or the sector's own (its name); null for the other three. */
+  kind: "favorites" | "section" | "channels" | "agents" | "sector" | "dms";
+  /** The section's or the sector's own (its name); null for the others. */
   group: { id: string; name: string } | null;
   rows: ConversationRow[];
 }
@@ -650,27 +658,31 @@ export interface HomeSectorSection {
  * the channels in none, then Mensagens diretas with people and agents together, by latest activity. In Setores
  * (`sectors`: the workspace's sectors in their order, from `listedSectors`, ADR 0260's addendum of 2026-12-17) the DMs
  * with agents leave Mensagens diretas, as on the web with the agents apart: Agentes holds the ones in no sector, then
- * each sector its own, each by latest activity, and Mensagens diretas the people. Threads and missions stay in
- * Recentes and Threads. An empty part is left out.
+ * each sector its own, each by latest activity, and Mensagens diretas the people. `favorites` (the strip's rows, while
+ * the strip is off) lead in a part of their own and leave the one they would sit in, as there. Threads and missions stay
+ * in Recentes and Threads. An empty part is left out.
  */
 export function sectorSections(
   rows: readonly ConversationRow[],
   sections: readonly { id: string; name: string; channelIds: readonly string[] }[],
   sectors: readonly { id: string; name: string; agentIds: readonly string[] }[] | null = null,
+  favorites: readonly ConversationRow[] = [],
 ): HomeSectorSection[] {
-  const ordered = recentRows([...rows]);
+  const led = new Set(favorites.map((r) => r.key));
+  const ordered = recentRows([...rows]).filter((r) => !led.has(r.key));
   const channelRows = ordered.filter((r) => r.kind === "channel");
   const byId = new Map(channelRows.map((r) => [r.kind === "channel" ? r.channelId : "", r]));
   const placed = new Set<string>();
-  const parts: HomeSectorSection[] = sections.map((g) => {
+  const parts: HomeSectorSection[] = [{ key: "favorites", kind: "favorites", group: null, rows: [...favorites] }];
+  for (const g of sections) {
     const mine = g.channelIds.flatMap((id) => {
       const r = byId.get(id);
       if (!r || placed.has(id)) return [];
       placed.add(id);
       return [r];
     });
-    return { key: `section:${g.id}`, kind: "section", group: { id: g.id, name: g.name }, rows: mine };
-  });
+    parts.push({ key: `section:${g.id}`, kind: "section", group: { id: g.id, name: g.name }, rows: mine });
+  }
   parts.push({
     key: "channels",
     kind: "channels",

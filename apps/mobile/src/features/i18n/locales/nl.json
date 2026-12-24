@@ -1120,6 +1120,7 @@
     "top": "Bovenaan",
     "field": "Veld voor {{name}}",
     "fieldHint": "Om met {{name}} te praten onder de titel",
+    "favoritesHint": "Op een strook met gezichten in plaats van boven aan de lijst",
     "parts": "Wat er staat",
     "reset": "Terug naar standaard",
     "move": "{{name}} verplaatsen",

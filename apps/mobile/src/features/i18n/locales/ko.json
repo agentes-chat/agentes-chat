@@ -1037,6 +1037,7 @@
     "top": "상단",
     "field": "{{name}} 입력란",
     "fieldHint": "제목 바로 아래에서 {{name}}에게 말하기",
+    "favoritesHint": "목록 맨 위가 아니라 얼굴 띠로 표시",
     "parts": "표시할 항목",
     "reset": "기본값으로 되돌리기",
     "move": "{{name}} 이동",

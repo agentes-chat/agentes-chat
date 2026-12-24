@@ -21,6 +21,8 @@ const { ScrollView } = await import("react-native");
 const { ChatsScreen } = await import("../../src/features/chats/ChatsScreen");
 const { CollapsibleSection } = await import("../../src/features/chats/HomeSection");
 const { ConversationListScreen } = await import("../../src/features/chats/ConversationListScreen");
+const { DEFAULT_LAYOUT, setShown } = await import("../../src/features/chats/home-layout");
+const { setHomeLayout } = await import("../../src/features/chats/useHomeLayout");
 const { noteLaunched } = await import("../../src/lib/after-launch");
 const { ActionList } = await import("../../src/features/shared/parts");
 const { Button } = await import("../../src/ui/Button");
@@ -31,6 +33,7 @@ const { useChanges } = await import("../../src/ui/useChanges");
 afterAll(() => {
   setSystemTime();
   focusManager.setFocused(undefined);
+  setHomeLayout(DEFAULT_LAYOUT);
 });
 
 test("a silenced channel that calls for me is marked as read from its row", async () => {
@@ -121,9 +124,26 @@ test("a finger that moved the page opens nothing from the words it began on, one
   expect(ran).toBe(1);
 });
 
+test("a favorite leads the list, one never talked to too, until their strip of faces is asked for", async () => {
+  const state = seedState();
+  state.sidebarView = { agentSort: "workspace", pins: null, favorites: [`agent:${ATLAS_ID}`] };
+  await show(<ChatsScreen />, { state });
+  /** The rows from the top, each named twice: what its finger holds and swipes, and what it presses there. */
+  const rows = () => controls().flatMap((c) => /^(Atlas|eng|general)\b/.exec(c)?.[0] ?? []);
+  expect(rows()).toEqual(["Atlas", "Atlas", "eng", "eng", "general", "general"]);
+  const favorite = controls().find((c) => c.startsWith("Atlas")) ?? "";
+  expect(favorite).toContain("Favorite");
+  await press(favorite);
+  expect(asked(state, "dms.open")).toHaveLength(1);
+  await act(async () => setHomeLayout(setShown(DEFAULT_LAYOUT, "pinned", true)));
+  expect(on().getByLabelText("Favorites")).toBeTruthy();
+  expect(controls().some((c) => c.includes("Favorite"))).toBe(false);
+});
+
 test("a finger that moved the favorites aside opens none of them, one that taps a favorite does", async () => {
   const state = seedState();
   state.sidebarView = { agentSort: "workspace", pins: null, favorites: [`agent:${ATLAS_ID}`] };
+  setHomeLayout(setShown(DEFAULT_LAYOUT, "pinned", true));
   await show(<ChatsScreen />, { state });
   const favorite = toPress("Atlas", on().getByLabelText("Favorites"));
   await press(favorite, { across: 40 });

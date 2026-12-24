@@ -1037,6 +1037,7 @@
     "top": "Di atas",
     "field": "Kolom {{name}}",
     "fieldHint": "Untuk bicara dengan {{name}} di bawah judul",
+    "favoritesHint": "Di deretan wajah, bukan di atas daftar",
     "parts": "Yang tampil",
     "reset": "Kembali ke default",
     "move": "Pindahkan {{name}}",

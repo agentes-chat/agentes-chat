@@ -20,8 +20,12 @@ export interface HomeLayout {
   field: boolean;
 }
 
-/** "Continuar de onde parou" starts turned off: the place I was last is already the first row or near it. */
-const OFF_AT_FIRST: readonly HidablePart[] = ["continue"];
+/**
+ * What starts turned off, for being in the list already: "Continuar de onde parou", since the place I was last is its
+ * first row or near it, and the favorites' strip of faces, since without it they lead the list, each with its pin. On a
+ * small Android phone the strips left room for one conversation.
+ */
+const OFF_AT_FIRST: readonly HidablePart[] = ["continue", "pinned"];
 
 export const DEFAULT_LAYOUT: HomeLayout = { order: [...HOME_PARTS], hidden: [...OFF_AT_FIRST], field: true };
 

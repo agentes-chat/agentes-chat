@@ -23,7 +23,7 @@ export interface HomeRowProps {
   holdLabel: string;
   /** A row for an agent with no conversation yet: starts one. */
   onStart?: (agentId: string) => void;
-  /** One of Favoritos while their strip is hidden: it leads Recentes, a small pin at its end. */
+  /** One of Favoritos leading the list (their strip is off): a small pin at its end. */
   pinned?: boolean;
 }
 

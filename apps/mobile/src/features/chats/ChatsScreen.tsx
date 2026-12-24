@@ -158,21 +158,21 @@ export function useHidesQuietGeneral(): boolean {
  * Conversas, the home: the workspace's name and you in the bar, over a light sky, and the right hand's own field under
  * it (no greeting: the home stays clean). Under the field, the workspace's own computer while it is being
  * prepared, and a notice per computer that went offline with agents waiting for it. Then Início's widgets (the way to
- * Dashboards, ADR 0135 §15) and the favorites the person chose, each a strip that scrolls sideways and says by itself
- * what it is, and the conversations: under three words that choose which of them show (`ListFilters`: all, unread,
- * waiting on me), every one by its latest activity with no grouping, or by the person's sections or sectors (the menu
+ * Dashboards, ADR 0135 §15), a strip that scrolls sideways and says by itself what it is, and the conversations: under
+ * three words that choose which of them show (`ListFilters`: all, unread, waiting on me), every one by its latest
+ * activity with no grouping, the favorites the person chose leading, or by the person's sections or sectors (the menu
  * at the words' end). The list opens with a screen of rows and grows as its end comes near. Which parts show, in what
- * order, and whether the right hand's field stands under the title are the person's (Você › Personalizar Conversas,
- * `useHomeLayout`). An agent's row and face say it waits on your ok, waits for its computer, or what it is doing. A row
- * swiped left pins it (or takes it off), the long press's menu has the rest. While the list loads, rows of its own
- * shape stand in (no spinner); when it lands they fade away over the rows, which come in one after the other, and from
- * then on a row that changes place travels there. Unread ones out of sight have a pill at that edge of the list
- * (`UnreadHint`). The search and "New" are the bar's at the foot (`features/tabs`),
- * Threads in the menu. Empty, it invites the first agent. Nothing opens over it on its own: the offer to turn on notifications comes as a line in the right hand's
- * conversation. When the server doesn't answer it says so (`HomeServerError`), over the kept rows as a card, and tries
- * again on its own. A personal workspace (ADR 0159), while its person is alone in it, leaves a quiet #general out.
- * Pulled past its last row, the team peeks up from behind the bar at the foot (iOS, `TeamPeek`); archived channels are in You ›
- * Work.
+ * order, whether the favorites stand on a strip of faces instead, and whether the right hand's field stands under the
+ * title are the person's (Você › Personalizar Conversas, `useHomeLayout`). An agent's row and face say it waits on
+ * your ok, waits for its computer, or what it is doing. A row swiped left pins it (or takes it off), the long press's
+ * menu has the rest. While the list loads, rows of its own shape stand in (no spinner); when it lands they fade away
+ * over the rows, which come in one after the other, and from then on a row that changes place travels there. Unread
+ * ones out of sight have a pill at that edge of the list (`UnreadHint`). The search and "New" are the bar's at the foot
+ * (`features/tabs`), Threads in the menu. Empty, it invites the first agent. Nothing opens over it on its own: the offer
+ * to turn on notifications comes as a line in the right hand's conversation. When the server doesn't answer it says so
+ * (`HomeServerError`), over the kept rows as a card, and tries again on its own. A personal workspace (ADR 0159), while
+ * its person is alone in it, leaves a quiet #general out. Pulled past its last row, the team peeks up from behind the
+ * bar at the foot (iOS, `TeamPeek`); archived channels are in You › Work.
  */
 export function ChatsScreen() {
   // On a large screen (ADR 0212: the iPhone Duo's inner display) the list and the open conversation side by side, each
@@ -350,12 +350,14 @@ function Home() {
   const pins = usePins();
   // The favorites the person chose. Day one's (the agents they made, ADR 0260) are rows of the list already.
   const favorites = pins.chosen ? pins.favorites : NO_FAVORITES;
-  // Every conversation by its latest activity, the pinned ones in their place (the strip holds the pins); with the strip
-  // turned off, Favoritos lead it, each with a small pin.
+  // The list by the person's sections, or by sector: only whole, a few of the conversations need no grouping.
+  const grouped = views.view === "sectors";
+  // Every conversation by its latest activity, Favoritos leading it, each with a small pin; with their strip turned on,
+  // they are in their place among the others (the strip holds the pins).
   const byActivity = recentRows(withoutQuietGeneral(pinned.rows, hideGeneral));
-  const recent = pinsShown ? byActivity : favoritesFirst(byActivity, favorites);
+  const recent = pinsShown ? byActivity : favoritesFirst(byActivity, favorites, starters);
   const favorite = useMemo(() => new Set(favorites), [favorites]);
-  const pinMark = (r: ConversationRow) => !pinsShown && favorite.has(favoriteKeyOf(r) ?? "");
+  const pinMark = (r: ConversationRow) => !pinsShown && !grouped && favorite.has(favoriteKeyOf(r) ?? "");
   // What the words over the list look for is looked for in every conversation, the ones the whole list leaves out too:
   // the right hand's, whose place is its own field, and a quiet #general.
   const every = recentRows(list.rows);
@@ -366,12 +368,13 @@ function Home() {
   // Reading all of it at once, and the ways to see it.
   const readAll = useReadAll(every);
   const listMenu = useMemo(() => [...readAll, ...views.menu], [readAll, views.menu]);
-  // Seções: the same conversations in the person's own sections, then the channels in none, then the DMs (in Setores,
-  // Agentes and each sector's before the people's).
+  // Seções: Favoritos, then the same conversations in the person's own sections, the channels in none and the DMs (in
+  // Setores, Agentes and each sector's before the people's).
   const sectors = useMemo(() => {
-    if (views.view !== "sectors") return [];
-    return sectorSections(withoutQuietGeneral(pinned.rows, hideGeneral), ownSections ?? [], views.sectors);
-  }, [views.view, views.sectors, pinned.rows, hideGeneral, ownSections]);
+    if (!grouped) return [];
+    const lead = pinsShown ? [] : pinnedRows(pinned.rows, starters, favorites);
+    return sectorSections(withoutQuietGeneral(pinned.rows, hideGeneral), ownSections ?? [], views.sectors, lead);
+  }, [grouped, views.sectors, pinned.rows, hideGeneral, ownSections, pinsShown, starters, favorites]);
   // In the split with nothing open yet, the most recent conversation opens beside the list (the right hand's after
   // every row of Recentes: it is never one of them).
   const first = opener ? firstChatOf(pinned.pin ? [...recent, pinned.pin] : recent) : null;
@@ -445,10 +448,11 @@ function Home() {
   );
   // Início's widgets take their header's title from the board they show: one stable function for the memoized part.
   const widgetsHold = useCallback((title: string) => holdFor("widgets", title), [holdFor]);
-  // A part of Seções: the section's or the sector's name, or the channels in none, the agents in none, the direct
-  // messages.
+  // A part of Seções: the section's or the sector's name, or the favorites, the channels in none, the agents in none,
+  // the direct messages.
   const sectionTitle = (section: HomeSectorSection) => {
     if (section.group) return section.group.name;
+    if (section.kind === "favorites") return t("mobile.chats.favorites");
     if (section.kind === "dms") return t("mobile.chats.view.dms");
     if (section.kind === "agents") return t("shell.agents");
     return t("mobile.chats.view.channels");
@@ -487,6 +491,7 @@ function Home() {
           holdLabel={holdLabel}
           holdActions={menus.rowActionsOf}
           pinned={pinMark(r)}
+          {...(r.channelId ? {} : { onStart: startDm })}
         />
       </LandRow>
     );
@@ -531,8 +536,6 @@ function Home() {
     rows.length > LIST_MAX && holdsAll(of, rows) ? (
       <SeeAllRow label={t("mobile.chats.seeAll")} onPress={() => openWhole(of)} />
     ) : null;
-  // The list by the person's sections, or by sector: only whole, a few of the conversations need no grouping.
-  const grouped = views.view === "sectors";
   // Conversas' parts, each keyed, in the order the person chose (Você › Personalizar Conversas); a part turned off
   // isn't drawn at all (collapsing only folds it under its title).
   const parts: Record<HomePart, ReactNode> = {
@@ -641,7 +644,7 @@ function Home() {
           !opener
             ? recent
                 .slice(0, RECENT_PREFETCH)
-                .filter((r) => r.kind === "dm" || r.kind === "channel")
+                .filter((r) => r.channelId && (r.kind === "dm" || r.kind === "channel"))
                 .map((r) => r.channelId)
                 .join(" ")
             : ""

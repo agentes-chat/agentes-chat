@@ -1203,6 +1203,7 @@
     "top": "In alto",
     "field": "Campo di {{name}}",
     "fieldHint": "Per scrivere a {{name}} sotto il titolo",
+    "favoritesHint": "In una striscia di volti, non in cima alla lista",
     "parts": "Cosa appare",
     "reset": "Ripristina predefinito",
     "move": "Sposta {{name}}",
