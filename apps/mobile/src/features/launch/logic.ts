@@ -111,10 +111,12 @@ export function foldTick({ f, calm, waited }: FoldTick, frame: number): FoldTick
   return next.calm >= CALM.frames || next.waited >= WAITS ? { ...next, f: 0 } : next;
 }
 
+/** The sky goes off this long into the fold. */
+const STARTS = 60;
 /** How much of its way up the sky has gone, `f` into the fold: off with the leap, and slowly into its place. */
 export function foldAt(f: number): number {
   "worklet";
-  return 0.35 * outQuint(part(f, 60, 560)) + 0.65 * inOutCubic(part(f, 30, 470));
+  return 0.35 * outQuint(part(f, STARTS, 560)) + 0.65 * inOutCubic(part(f, STARTS / 2, 470));
 }
 
 /** Where something in the sky is: up by `asks` while it waits on the person (`up`, 0 to 1), then on to where it `goes`. */
@@ -165,6 +167,14 @@ export function dipAt(f: number): number {
 
 /** Its cloud stands before its feet until it is off it, and behind it from there. */
 export const OFF = 105;
+/**
+ * Where its cloud is: it goes the way of the sky, but only once the agent is off it. Gone up with the sky, it passed
+ * over the agent's face as it leapt.
+ */
+export function bankAt(f: number, up: number, asks: number, goes: number): number {
+  "worklet";
+  return skyAt(f - (OFF - STARTS), up, asks, goes);
+}
 
 /** Where the agent stands: the middle of its feet and how large its body is. */
 export interface Stand {

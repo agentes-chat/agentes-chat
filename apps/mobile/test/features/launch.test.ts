@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
+  bankAt,
   bankOf,
   cloudsGo,
+  dipAt,
   FOLDED,
   faceAt,
   feetOf,
@@ -10,6 +12,7 @@ import {
   LANDS,
   LOGO,
   leapAt,
+  OFF,
   openedAt,
   pageAt,
   type Stage,
@@ -50,7 +53,7 @@ describe("the sky the app opens on", () => {
         const tall = CLOUD_ART[cloud.shape].length * 4;
         expect(ends(stage, cloud, null, 0) + tall).toBeLessThanOrEqual(0);
       }
-      const away = skyAt(FOLDED, 0, 0, cloudsGo("hero", stage, null));
+      const away = bankAt(FOLDED, 0, 0, cloudsGo("hero", stage, null));
       expect(feetOf(stage) + away).toBeLessThanOrEqual(0);
       expect(bankOf(stage) + CLOUD_ART.bank.length * 4 + away).toBeLessThanOrEqual(0);
     }
@@ -97,6 +100,15 @@ describe("the agent that opens the app", () => {
     expect(landed.size).toBeCloseTo(to.size, 6);
     expect(faceAt(LANDS - 1)).toBe(0);
     expect(faceAt(LANDS)).toBeGreaterThan(0.5);
+  });
+
+  test("its cloud, before its feet until it is off it, never comes up over its face as it leaps", () => {
+    for (const stage of SCREENS) {
+      const stands = { x: stage.width / 2, feet: feetOf(stage), size: LOGO };
+      const goes = cloudsGo("hero", stage, stage.bar);
+      for (let f = 0; f <= OFF; f += 5)
+        expect(bankAt(f, 0, 0, goes) + dipAt(f)).toBeGreaterThanOrEqual(leapAt(f, stands, to).feet - stands.feet - 1);
+    }
   });
 
   test("a home nobody is opening the app on has its face, and its page in its place", () => {

@@ -23,6 +23,7 @@ import { useTheme } from "@/ui/theme";
 import type { HomeSkyPlace, Landing } from "./fold";
 import {
   agentAsks,
+  bankAt,
   bankOf,
   blinksAt,
   changedAt,
@@ -178,7 +179,7 @@ export function AgentCloud({
     const f = fold.value;
     return {
       opacity: front && f >= OFF ? 0 : 1,
-      transform: [{ translateY: skyAt(f, up.value, asks, goes) + swayAt(since.value, f) + dipAt(f) }],
+      transform: [{ translateY: bankAt(f, up.value, asks, goes) + swayAt(since.value, f) + dipAt(f) }],
     };
   });
   if (!PixelPictureView) return null;
@@ -230,7 +231,9 @@ export function OpeningAgent({
   const moves = useAnimatedStyle(() => {
     const f = fold.value;
     const from = { x: width / 2, feet: feet + asks * up.value, size: LOGO };
-    const at = to ? leapAt(f, from, to) : { ...from, feet: feet + skyAt(f, up.value, asks, away), squash: crouchAt(f) };
+    const at = to
+      ? leapAt(f, from, to)
+      : { ...from, feet: feet + bankAt(f, up.value, asks, away), squash: crouchAt(f) };
     const { wide, tall } = pressed(at.squash + touchAt(since.value));
     const size = at.size / LOGO;
     return {
