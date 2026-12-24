@@ -903,6 +903,44 @@ test("a ring put away in Activity still says when it ends; one whose call ended 
   expect((await rows()).at(-1)?.doneAt).not.toBeNull();
 });
 
+test("a caller who hangs up while their invite is still going out rings nobody", async () => {
+  const { who, heard } = await rungPerson("tess");
+  const room = await channel("ring-late");
+  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: room.id, userId: who.id });
+  const { call: open } = await startOrJoinCall(calls, f.owner.id, f.org.id, room.id);
+  const said: string[] = [];
+  const stop = f.pubsub.subscribe(userTopic(f.org.id, who.id), (e) => said.push((e as { type: string }).type));
+  forgetVoiceConfig();
+  const config = voice.config;
+  voice.config = async () => {
+    voice.config = config;
+    await leaveCall(calls, f.owner.id, f.org.id, open.id);
+    return config();
+  };
+  await invitePerson(calls, f.owner.id, f.org.id, open.id, who.id);
+  stop();
+  expect((await getCall(calls, f.owner.id, f.org.id, open.id)).state).toBe("ended");
+  expect(heard).toMatchObject([{ type: "call.ring_over", callId: open.id, reason: "ended" }]);
+  expect(said).not.toContain("call.ringing");
+  expect((await callsRinging(calls, who.id)).rings).toEqual([]);
+});
+
+test("two invites of one person at the same moment make one ring", async () => {
+  const { who, heard, rows } = await rungPerson("uma");
+  const room = await channel("ring-twice");
+  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: room.id, userId: who.id });
+  const { call: open } = await startOrJoinCall(calls, f.owner.id, f.org.id, room.id);
+  // Each invite a moment later than the last, as two real ones are: at one instant they would share a row's key.
+  calls.now = () => {
+    later(1);
+    return clock;
+  };
+  const invite = () => invitePerson(calls, f.owner.id, f.org.id, open.id, who.id);
+  await Promise.all([invite(), invite()]);
+  expect(heard.map((e) => e.type)).toEqual(["call.ring"]);
+  expect(await rows()).toHaveLength(1);
+});
+
 test("agents come in by the rules of talking to them, and get a voice of their own", async () => {
   const room = await channel("standup-c");
   await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: room.id, agentId: f.agent.id });
