@@ -18,6 +18,7 @@ import { announceAgentStatus } from "./agent-status";
 import { publishApproval } from "./approvals";
 import { executesHere, RUN_STALE_MS } from "./cancel";
 import { answersAnotherAgent, onConsultedRunFinished } from "./consultations";
+import { reportRunFailure } from "./continuation";
 import { outcomeUnknown, type Step, unansweredCalls } from "./cut-turn";
 import { ValidationError } from "./errors";
 import { publishChannelEvent, publishMessageCreated } from "./events";
@@ -529,6 +530,7 @@ async function failInterrupted(deps: RecoveryDeps, run: AgentRun, at: SweepTime)
     "failed",
     INTERRUPTED_BY_RESTART,
   ).catch(() => {});
+  if (result.message) await reportRunFailure(deps, run, INTERRUPTED_BY_RESTART, { code: "interrupted", posted: true });
   // What was sent to it and not read gets a run of its own.
   await releaseInbox(db, deps.pubsub, run, { reason: "interrupted" }).catch(() => null);
   return true;
