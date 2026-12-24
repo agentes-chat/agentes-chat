@@ -1,4 +1,4 @@
-import type { DefaultError, Query, QueryClient, QueryKey } from "@tanstack/react-query";
+import type { DefaultError, Query, QueryClient, QueryFilters, QueryKey } from "@tanstack/react-query";
 
 /**
  * One change to the cache made before the server answers: every cached query under `key` (a prefix, or the one query
@@ -53,15 +53,25 @@ export function restoreEdits(qc: QueryClient, before: Before | undefined) {
   for (const [key, data] of before ?? []) qc.setQueryData(key, data);
 }
 
+/**
+ * The reads in flight to stop before a change to the queries `filters` names: their older answer (or their
+ * cancellation, which restores the state from before they started) would undo it. Only of queries with data: a first
+ * read has nothing on screen to change, and cancelling it would leave its page loading. To be read again after.
+ */
+export const readsToStop = (qc: QueryClient, filters: QueryFilters): QueryKey[] =>
+  qc
+    .getQueryCache()
+    .findAll({ ...filters, fetchStatus: "fetching" })
+    .filter((q) => q.state.data !== undefined)
+    .map((q) => q.queryKey);
+
 /** What `onMutate` leaves for `onError`: the data to put back, and the reads it stopped to make its change. */
 export type OptimisticContext = { before: Before; stopped: QueryKey[] };
 
 /**
  * `onMutate`/`onError` for a write the screen shows at once: the edits land in the same tick as the tap, and a refused
  * write puts back what was there (the mutation cache's toast says why). A read still in flight of a query it edits is
- * cancelled first, or its older answer (or its cancellation, which restores the state from before it started) would
- * undo the change; only then does `onMutate` wait, for that cancellation. Only queries with data are stopped: a first
- * read has nothing on screen to change, and cancelling it would leave its page loading. A refused write reads the
+ * cancelled first (`readsToStop`); only then does `onMutate` wait, for that cancellation. A refused write reads the
  * stopped queries again. Spread it into `useMutation` and keep the hook's own `onSuccess`/`onSettled` to read the truth
  * back in the background.
  */
@@ -69,13 +79,7 @@ export function optimistic<V>(qc: QueryClient, edits: (vars: V) => CacheEdit[]) 
   return {
     onMutate: (vars: V): OptimisticContext | Promise<OptimisticContext> => {
       const list = edits(vars);
-      const stopped = list.flatMap((e) =>
-        qc
-          .getQueryCache()
-          .findAll(filtersOf(e))
-          .filter((q) => q.state.fetchStatus === "fetching" && q.state.data !== undefined)
-          .map((q) => q.queryKey),
-      );
+      const stopped = list.flatMap((e) => readsToStop(qc, filtersOf(e)));
       if (stopped.length === 0) return { before: applyEdits(qc, list), stopped };
       return Promise.all(stopped.map((queryKey) => qc.cancelQueries({ queryKey, exact: true }))).then(() => ({
         before: applyEdits(qc, list),

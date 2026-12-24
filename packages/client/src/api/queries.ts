@@ -67,7 +67,17 @@ import {
   upsertInPages,
   withServerCounts,
 } from "../lib/notifications";
-import { applyEdits, type CacheEdit, edit, editAll, editWhere, optimistic, patchIn, without } from "../lib/optimistic";
+import {
+  applyEdits,
+  type CacheEdit,
+  edit,
+  editAll,
+  editWhere,
+  optimistic,
+  patchIn,
+  readsToStop,
+  without,
+} from "../lib/optimistic";
 import { workspaceUsesApi } from "../lib/plan-usage";
 import { learnPlanModels } from "../lib/plans";
 import { postedQuotes } from "../lib/quotes";
@@ -9787,12 +9797,13 @@ export function useNotificationAction(orgId: string) {
       }
     },
     onMutate: async (action) => {
-      await qc.cancelQueries({ queryKey: keys.notifications(orgId) });
+      const stopped = readsToStop(qc, { queryKey: keys.notifications(orgId) });
+      await Promise.all(stopped.map((queryKey) => qc.cancelQueries({ queryKey, exact: true })));
       const lists = listCaches(qc, orgId);
       const count = qc.getQueryData<NotificationCount>(keys.notificationCount(orgId));
       for (const item of notificationsAfter(qc, orgId, action, new Date().toISOString()))
         cacheNotification(qc, orgId, item);
-      return { lists, count };
+      return { lists, count, stopped };
     },
     onError: (_error, _action, ctx) => {
       if (!ctx) return;
@@ -9802,11 +9813,15 @@ export function useNotificationAction(orgId: string) {
     onSuccess: (result) => {
       for (const item of result.items) cacheNotification(qc, orgId, item);
     },
-    onSettled: (_r, _e, action) => {
-      void qc.invalidateQueries({ queryKey: keys.notificationCount(orgId) });
+    onSettled: (_r, _e, action, ctx) => {
+      // The badge, and what this change stopped reading: at a launch, all that came since the app was last open.
+      const again = new Set([keys.notificationCount(orgId), ...(ctx?.stopped ?? [])].map((key) => hashKey(key)));
       // A bulk action touches items beyond the loaded pages (and "Concluídas").
-      if (action.type === "readAll" || action.type === "unreadMany" || isBulk(action))
-        void qc.invalidateQueries({ queryKey: [...keys.notifications(orgId), "list"] });
+      const lists = action.type === "readAll" || action.type === "unreadMany" || isBulk(action);
+      void qc.invalidateQueries({
+        queryKey: keys.notifications(orgId),
+        predicate: (q) => again.has(q.queryHash) || (lists && q.queryKey[3] === "list"),
+      });
     },
   });
 }

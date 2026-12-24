@@ -1,5 +1,5 @@
-import { expect, test } from "bun:test";
-import { ATLAS_ID, ENG_ID, saved, seedState, show, silent, words } from "../render";
+import { expect, setSystemTime, test } from "bun:test";
+import { ATLAS_ID, ENG_ID, press, saved, seedState, settle, show, silent, words } from "../render";
 import { approval, notification } from "./fixtures";
 
 const { ActivityScreen } = await import("../../src/features/activity/ActivityScreen");
@@ -46,3 +46,28 @@ for (const [name, Tab] of Object.entries(TABS))
     await show(<Tab />, { kept: true, server: silent });
     expect(words()).toBe(answered);
   });
+
+test("a kept notice opened before the server answers doesn't hold back what came since", async () => {
+  const state = team();
+  await saved((await show(<ActivityScreen />, { state })).client);
+  state.notifications?.push(notification({ id: "n3", latest: { text: "The invoice is ready" } }));
+  setSystemTime(new Date(Date.now() + 60 * 60_000));
+  try {
+    let asked = 0;
+    await show(<ActivityScreen />, {
+      state,
+      kept: true,
+      server: (api) => {
+        const list = api.notifications.list.bind(api.notifications);
+        // The launch's own read of the inbox, still on its way when the finger lands on a row.
+        api.notifications.list = (...of) => (asked++ ? list(...of) : new Promise(() => {}));
+      },
+    });
+    expect(asked).toBe(1);
+    await press(/^João mentioned you/);
+    await settle();
+    expect(words()).toContain("The invoice is ready");
+  } finally {
+    setSystemTime();
+  }
+});
