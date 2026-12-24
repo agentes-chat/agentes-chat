@@ -76,6 +76,7 @@ export function HomeLayoutPage() {
               leading={<AgentFace agentId={field.id} size={FACE} live={false} />}
               label={t("mobile.homeLayout.field", { name: field.name })}
               sub={t("mobile.homeLayout.fieldHint", { name: field.name })}
+              subLines={0}
               toggle={layout.field}
               onPress={() => setHomeLayout({ ...layout, field: !layout.field })}
             />
@@ -98,7 +99,7 @@ export function HomeLayoutPage() {
             ) : (
               <GroupedRow
                 label={labelOf(item)}
-                {...(item === "pinned" ? { sub: t("mobile.homeLayout.favoritesHint") } : {})}
+                {...(item === "pinned" ? { sub: t("mobile.homeLayout.favoritesHint"), subLines: 0 } : {})}
                 toggle={shows(layout, item)}
                 onPress={() => setHomeLayout(setShown(layout, item, !shows(layout, item)))}
               />
