@@ -25,8 +25,11 @@ export interface InnerFile {
 export const LOCKED_ENTRY = "password-protected";
 const START_BYTES = 1024;
 
-/** The name shown and asked for: no leading `./` or `/`, nothing in it that hides or reorders text. */
-export const tidyPath = (path: string) => cleanOutside(path).replace(/^(?:\.?\/)+/, "");
+/** The name shown and asked for: no leading `./` or `/`, no spaces around it, nothing that hides or reorders text. */
+export const tidyPath = (path: string) =>
+  cleanOutside(path)
+    .trim()
+    .replace(/^(?:\.?\/)+/, "");
 
 /** What macOS adds beside each real file when it packs a folder (its own metadata). */
 const MAC_METADATA = /(?:^|\/)(?:__MACOSX\/|\._[^/]*$)/;

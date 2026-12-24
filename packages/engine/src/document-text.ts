@@ -141,23 +141,25 @@ const CODE_PAGES: Record<string, string> = {
 /** The most pieces of an RTF read: past it, the rest is left out and the text says so. */
 const RTF_TOKENS_MAX = 5_000_000;
 
+const WESTERN = new TextDecoder("windows-1252");
+
 function decoderOf(codePage: string): TextDecoder {
   try {
     return new TextDecoder((CODE_PAGES[codePage] ?? `windows-${codePage}`) as Bun.Encoding);
   } catch {
-    return new TextDecoder("windows-1252");
+    return WESTERN;
   }
 }
 
 export function rtfText(bytes: Uint8Array): string {
   const rtf = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("latin1");
-  let decoder = new TextDecoder("windows-1252");
+  let decoder: TextDecoder | undefined;
   const out: string[] = [];
   /** Text not decoded yet, one character a byte: a letter may take two bytes, each written as its own token. */
   let raw: string[] = [];
   const flush = () => {
     if (raw.length === 0) return;
-    out.push(decoder.decode(Buffer.from(raw.join(""), "latin1")));
+    out.push((decoder ?? WESTERN).decode(Buffer.from(raw.join(""), "latin1")));
     raw = [];
   };
   const groups: { skip: boolean; uc: number }[] = [];
@@ -184,7 +186,7 @@ export function rtfText(bytes: Uint8Array): string {
       if (word === "bin") RTF_TOKEN.lastIndex += Math.max(0, Number(number ?? 0));
       else if (RTF_NO_WORDS.has(word)) skip = true;
       else if (word === "uc") uc = Math.max(0, Number(number ?? 1));
-      else if (word === "ansicpg" && number) decoder = decoderOf(number);
+      else if (word === "ansicpg" && number) decoder ??= decoderOf(number);
       else if (skip) continue;
       else if (word === "u" && number) {
         flush();
@@ -332,6 +334,8 @@ const MSG = {
   fileData: "3701",
 } as const;
 const MSG_FILES_MAX = 300;
+/** An attachment's name or type past this is none: every one of them could point at the same huge stream. */
+const MSG_NAME_BYTES = 4_096;
 /** The HTML read of one message: past it there are only pictures written into the page. */
 const MSG_HTML_CHARS = 1_000_000;
 const SENT = 0x00390040;
@@ -358,10 +362,12 @@ export const emailText = (mail: {
 /** An Outlook message: its headers and words, and its attachments. */
 export function msgContents(file: CompoundFile): { text: string; files: InnerFile[] } {
   const words = (tags: string | readonly string[], storage?: string): string => {
+    const stream = (name: string) =>
+      storage && (file.sizeOf(name, storage) ?? 0) > MSG_NAME_BYTES ? null : file.stream(name, storage);
     for (const tag of [tags].flat()) {
-      const wide = file.stream(`__substg1.0_${tag}001F`, storage);
+      const wide = stream(`__substg1.0_${tag}001F`);
       if (wide) return new TextDecoder("utf-16le").decode(wide).replaceAll("\0", "").trim();
-      const narrow = file.stream(`__substg1.0_${tag}001E`, storage);
+      const narrow = stream(`__substg1.0_${tag}001E`);
       if (narrow) return (textOfBytes(narrow) ?? new TextDecoder("latin1").decode(narrow)).replaceAll("\0", "").trim();
     }
     return "";

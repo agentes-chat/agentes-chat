@@ -18,6 +18,9 @@ const STORAGE = 1;
 const STREAM = 2;
 const ROOT = 5;
 
+/** The names read of one storage, far more than any real one holds: many storages could share one endless list. */
+const STORAGE_NAMES_MAX = 10_000;
+
 interface DirEntry {
   name: string;
   type: number;
@@ -162,7 +165,7 @@ export class CompoundFile {
     const out = new Map<string, DirEntry>();
     const seen = new Set<number>();
     const stack = [storage.child];
-    while (stack.length > 0) {
+    while (stack.length > 0 && seen.size < STORAGE_NAMES_MAX) {
       const id = stack.pop() as number;
       if (id === NO_STREAM || id >= this.entries.length || seen.has(id)) continue;
       seen.add(id);

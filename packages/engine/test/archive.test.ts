@@ -72,6 +72,20 @@ describe("files inside an archive", () => {
     expect((await open("5.zip", zip([["a.zip", zip([["end.txt", "here"]])]]), "a.zip/end.txt")).text).toBe("here");
   });
 
+  test("files under one name, or with a space before it, each open by the name listed", async () => {
+    const bytes = zip([
+      ["docs/a.txt", "one"],
+      ["docs/a.txt", "two"],
+      [" b.txt", "three"],
+    ]);
+    expect((await open("a.zip", bytes)).text).toStartWith(
+      "docs/a.txt (3 bytes)\ndocs/2-a.txt (3 bytes)\nb.txt (5 bytes)",
+    );
+    expect((await open("a.zip", bytes, "docs/a.txt")).text).toBe("one");
+    expect((await open("a.zip", bytes, "docs/2-a.txt")).text).toBe("two");
+    expect((await open("a.zip", bytes, "b.txt")).text).toBe("three");
+  });
+
   test("a locked file says it is locked, with the way out", async () => {
     const bytes = zipped(5, "secret.txt", (view, at) => view.setUint16(at + 8, 0x0801, true));
     expect((await open("locked.zip", bytes)).note).toContain("a copy without the password would go through");
@@ -257,6 +271,11 @@ describe("documents", () => {
     expect((await open("message.eml", mail, "2-prices.txt")).text).toBe("two");
   });
 
+  test("an email its parser refuses is still read, as the text it is", async () => {
+    const many = `Content-Type: multipart/mixed; boundary="b"\n\n${"--b\n\nx\n".repeat(3_000)}`;
+    expect((await open("message.eml", bytesOf(many))).text).toBe(many);
+  });
+
   test("an Outlook message, with its attachments", async () => {
     const properties = new Uint8Array(48);
     const view = new DataView(properties.buffer);
@@ -375,6 +394,44 @@ describe("files made to stall the server", () => {
     expect(wideSheet.length).toBeLessThan(2_100_000);
   });
 
+  test("one long string standing in every cell of a small workbook is written so many times and no more", async () => {
+    const long = "x".repeat(5_000_000);
+    const xlsx = zip([
+      ["xl/workbook.xml", '<sheet name="S"/>'],
+      ["xl/sharedStrings.xml", `<si><t>${long}</t></si>`],
+      [
+        "xl/worksheets/sheet1.xml",
+        Array.from({ length: 400 }, (_, i) => `<c r="A${i + 1}" t="s"><v>0</v></c>`).join(""),
+      ],
+    ]);
+    const cell = `<table:table-cell office:value-type="string"><text:p>${long}</text:p></table:table-cell>`;
+    const ods = zip([
+      ["mimetype", `${ODF}.spreadsheet`],
+      [
+        "content.xml",
+        `<office:document-content><office:body><office:spreadsheet><table:table table:name="S"><table:table-row table:number-rows-repeated="400">${cell}</table:table-row></table:table></office:spreadsheet></office:body></office:document-content>`,
+      ],
+    ]);
+    for (const [name, bytes] of [
+      ["a.xlsx", xlsx],
+      ["a.ods", ods],
+    ] as const) {
+      const text = (await open(name, bytes)).text ?? "";
+      expect(text).toEndWith("[Only the first 4 rows are shown.]");
+      expect(text.length).toBeLessThan(20_100_000);
+    }
+  });
+
+  test("an Outlook message whose attachments' names are huge is read without them", async () => {
+    const name = wide("x".repeat(3_000));
+    const msg = compoundFixture({
+      "__substg1.0_1000001F": wide("Hi."),
+      "__attach_version1.0_#00000000/__substg1.0_3707001F": name,
+      "__attach_version1.0_#00000000/__substg1.0_37010102": bytesOf("one"),
+    });
+    expect((await open("a.msg", msg)).text).toEndWith("attachment-1 (3 bytes)]");
+  });
+
   test("documents in an archive share one budget, whatever each unpacks to", async () => {
     const docx = zip([["word/document.xml", "<w:p><w:t>x</w:t></w:p>".padEnd(3_000_000)]]);
     const out = await open(
@@ -387,6 +444,7 @@ describe("files made to stall the server", () => {
 
   test.each([
     ["a.rtf", () => bytesOf(`{\\rtf1${"{".repeat(3_000_000)}`)],
+    ["c.rtf", () => bytesOf(`{\\rtf1${"\\ansicpg9".repeat(2_000_000)}`)],
     ["b.rtf", () => bytesOf(`{\\rtf1${" ".repeat(3_000_000)}`)],
     [
       "a.odt",

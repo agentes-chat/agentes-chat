@@ -72,6 +72,8 @@ const SHEET_ROWS_MAX = 5000;
 const SHEETS_MAX = 1_000;
 /** The CSV cells written of one workbook, blanks included: one value in the last column makes every row that wide. */
 const CSV_CELLS_MAX = 2_000_000;
+/** The text those cells may hold in all: one long string can stand in every cell of a small file. */
+const CSV_CHARS_MAX = 20_000_000;
 /** Excel's last column (XFD): a cell past it is no real cell, and would make every row that wide. */
 const SHEET_COLUMNS_MAX = 16_384;
 
@@ -302,6 +304,9 @@ export async function pdfText(
 /** What one call may still unpack and write out, and until when. */
 class Budget {
   private readonly until = Date.now() + READ_MS;
+  /** What is left of the CSV written: an archive's workbooks share it. */
+  cells = CSV_CELLS_MAX;
+  chars = CSV_CHARS_MAX;
   constructor(public left: number) {}
   /** Counts bytes before they are unpacked; refused when they don't fit. */
   take(bytes: number) {
@@ -335,7 +340,7 @@ function unreadNote(error: unknown, size: string): string {
  * archives as the path names; or a folder in it, listed.
  */
 export const openForModel = (file: ReadFile, inside?: string): Promise<ModelFile> =>
-  openFile(file, inside === undefined ? undefined : tidyPath(inside.trim()), 0);
+  openFile(file, inside === undefined ? undefined : tidyPath(inside), 0);
 
 async function openFile(file: ReadFile, inside: string | undefined, level: number): Promise<ModelFile> {
   const { name, contentType, bytes } = file;
@@ -432,14 +437,16 @@ interface Held {
 }
 
 async function filesIn({ name, contentType, bytes }: ReadFile): Promise<Held | null> {
-  if (isZip(bytes)) return { files: zipFiles(bytes) };
-  if (isTar(bytes)) return { files: tarFiles(bytes) };
+  if (isZip(bytes)) return { files: apart(zipFiles(bytes)) };
+  if (isTar(bytes)) return { files: apart(tarFiles(bytes)) };
   if (isCompoundFile(bytes) && extensionOf(name) === "msg") {
     const { text, files } = msgContents(new CompoundFile(bytes));
     return { files: apart(files), email: text };
   }
   if (extensionOf(name) !== "eml" && !contentType.startsWith("message/rfc822")) return null;
-  const mail = await readEmailFile(bytes);
+  // One its parser refuses (too many parts, no such headers) is read as any other file.
+  const mail = await readEmailFile(bytes).catch(() => null);
+  if (!mail) return null;
   const people = (list: { name?: string; address: string }[]) =>
     list.map((p) => (p.name ? `${p.name} <${p.address}>` : p.address)).join(", ");
   return {
@@ -452,11 +459,15 @@ async function filesIn({ name, contentType, bytes }: ReadFile): Promise<Held | n
   };
 }
 
-/** An email's files under names of their own: many mail apps call every pasted picture `image001.png`. */
+/**
+ * Files under names of their own, so each can be asked for: many mail apps call every pasted picture `image001.png`,
+ * and a zip's names in an old alphabet can all read as the same `????.pdf`.
+ */
 function apart(files: InnerFile[]): InnerFile[] {
   const seen = new Set<string>();
   return files.map((f, i) => {
-    const path = seen.has(f.path) ? `${i + 1}-${f.path}` : f.path;
+    const at = f.path.lastIndexOf("/") + 1;
+    const path = seen.has(f.path) ? `${f.path.slice(0, at)}${i + 1}-${f.path.slice(at)}` : f.path;
     seen.add(path);
     return { ...f, path };
   });
@@ -502,7 +513,7 @@ function documentOf(
     });
     return said(text.join("\n\n").trim(), "Its text, slide by slide, follows.");
   }
-  if (byPath.has("xl/workbook.xml")) return said(xlsxText(part), "Its sheets follow, each as CSV.");
+  if (byPath.has("xl/workbook.xml")) return said(xlsxText(part, budget), "Its sheets follow, each as CSV.");
   const type = byPath.has("mimetype") ? (part("mimetype") ?? "").trim() : "";
   if (type === "application/epub+zip" || ext === "epub") {
     // Its pages are HTML, the slowest text to read here: they stop where an archive's text does.
@@ -515,7 +526,7 @@ function documentOf(
   if (odf === "spreadsheet") {
     // Its reader unpacks it within limits of its own; counted here for the archive it may be in.
     budget.take(byPath.get("content.xml")?.cost ?? 0);
-    return said(workbookText(readOds(bytes)), "Its sheets follow, each as CSV.");
+    return said(workbookText(readOds(bytes), budget), "Its sheets follow, each as CSV.");
   }
   return said(odfText(part("content.xml") ?? ""), "Its text, read out of the document, follows.");
 }
@@ -526,7 +537,9 @@ function oldDocument(bytes: Uint8Array, budget: Budget): { text: string; note: s
     const file = new CompoundFile(bytes);
     if (file.has("EncryptedPackage")) throw officeEncrypted();
     budget.take(bytes.byteLength);
-    if (file.has("Workbook")) return { text: workbookText(readBiff(bytes)), note: "Its sheets follow, each as CSV." };
+    if (file.has("Workbook")) {
+      return { text: workbookText(readBiff(bytes), budget), note: "Its sheets follow, each as CSV." };
+    }
     const text = file.has("WordDocument") ? docText(file) : file.has("PowerPoint Document") ? pptText(file) : "";
     return text ? { text, note: "It is an older Office file: its text, without its layout, follows." } : null;
   } catch (error) {
@@ -566,6 +579,8 @@ function kindOf(name: string, start: Uint8Array): string | null {
   return isAudioFile(name, "") ? "a recording" : isVideoFile(name, "") ? "a video" : "not plain text";
 }
 
+const UNREADABLE = "damaged, or made in a way that can't be read here";
+
 /** An archive's files as an AI is shown them: their names, then the text of those that hold some. */
 async function listingOf(files: InnerFile[], what: string, size?: string): Promise<ModelFile> {
   const budget = new Budget(ARCHIVE_TEXT_BYTES);
@@ -573,6 +588,8 @@ async function listingOf(files: InnerFile[], what: string, size?: string): Promi
   const open = async (f: InnerFile): Promise<{ text: string } | { why: string }> => {
     if (f.why) return { why: f.why };
     try {
+      // Nothing yet, but refused past the time: a file's first bytes take some too.
+      budget.take(0);
       let document = DOCUMENT_EXTENSIONS.has(extensionOf(f.path));
       if (!document) {
         const start = f.start();
@@ -591,12 +608,13 @@ async function listingOf(files: InnerFile[], what: string, size?: string): Promi
         if (read) return read;
       }
       const text = textOfBytes(bytes);
-      return text === null ? { why: "not plain text" } : { text };
+      if (text === null) return { why: document ? UNREADABLE : "not plain text" };
+      return { text };
     } catch (error) {
       const code = codeOf(error);
       if (code === "office.encrypted") return { why: LOCKED_ENTRY };
       if (code === "office.too_large") return { why: tooMuch };
-      return { why: "damaged, or compressed in a way that can't be read here" };
+      return { why: UNREADABLE };
     }
   };
   const list: string[] = [];
@@ -700,22 +718,30 @@ const sheetText = (name: string, csv: string, rows: number, cut: boolean) =>
   `## Sheet: ${name}\n${csv}${cut ? `\n[Only the first ${rows} rows are shown.]` : ""}`;
 
 /** Every sheet of a workbook the apps' own readers opened, as CSV under its name. */
-function workbookText({ sheets }: WorkbookData): string {
-  let left = CSV_CELLS_MAX;
+function workbookText({ sheets }: WorkbookData, budget: Budget): string {
   return sheets
     .map((sheet) => {
+      const over = sheet.cells.findIndex((c) => {
+        budget.chars -= typeof c.v === "string" ? c.v.length : 0;
+        return budget.chars < 0;
+      });
       const width = sheet.cells.reduce((n, c) => Math.max(n, c.c + 1), 1);
       const height = sheet.cells.reduce((n, c) => Math.max(n, c.r + 1), 0);
-      const rows = Math.min(height, SHEET_ROWS_MAX, Math.floor(left / width));
-      left -= rows * width;
-      const csv = writeCsv({ ...sheet, cells: sheet.cells.filter((c) => c.r < rows) }).trimEnd();
-      return sheetText(sheet.name, csv || "(empty)", rows, rows < height);
+      const whole = over < 0 ? height : (sheet.cells[over]?.r ?? 0);
+      const rows = Math.min(whole, SHEET_ROWS_MAX, Math.floor(budget.cells / width));
+      budget.cells -= rows * width;
+      const cells = sheet.cells.filter((c, i) => c.r < rows && (over < 0 || i < over));
+      const csv = writeCsv({ ...sheet, cells }).trimEnd();
+      return sheetText(sheet.name, csv || (rows < height ? "" : "(empty)"), rows, rows < height);
     })
     .join("\n\n");
 }
 
 /** Every sheet of a workbook as CSV under its name (shared strings, inline strings, numbers and booleans). */
-export function xlsxText(part: (path: string) => string | null): string {
+export function xlsxText(
+  part: (path: string) => string | null,
+  budget = new Budget(OFFICE_LIMITS.unpackedBytes),
+): string {
   const strings = bodiesOf(part("xl/sharedStrings.xml") ?? "", "<si>", "</si>").map(runText);
   const rels = new Map(
     [...(part("xl/_rels/workbook.xml.rels") ?? "").matchAll(/<Relationship\b[^<>]*>/g)].flatMap((m) => {
@@ -728,7 +754,6 @@ export function xlsxText(part: (path: string) => string | null): string {
     name: decodeXmlEntities(/\bname="([^"]*)"/.exec(m[0])?.[1] ?? `Sheet${i + 1}`),
     target: rels.get(/\br:id="([^"]+)"/.exec(m[0])?.[1] ?? "") ?? `worksheets/sheet${i + 1}.xml`,
   }));
-  let left = CSV_CELLS_MAX;
   return sheets
     .slice(0, SHEETS_MAX)
     .map(({ name, target }) => {
@@ -758,13 +783,19 @@ export function xlsxText(part: (path: string) => string | null): string {
                   ? "TRUE"
                   : "FALSE"
                 : decodeXmlEntities(v ?? "");
+        if (value.length > budget.chars) {
+          grid.length = Math.min(grid.length, row);
+          cut = true;
+          break;
+        }
+        budget.chars -= value.length;
         const cells = grid[row] ?? [];
         grid[row] = cells;
         cells[column] = value;
       }
       const width = Math.max(1, ...grid.map((r) => r?.length ?? 0));
-      const fit = Math.min(grid.length, Math.floor(left / width));
-      left -= fit * width;
+      const fit = Math.min(grid.length, Math.floor(budget.cells / width));
+      budget.cells -= fit * width;
       const rows = Array.from(grid.slice(0, fit), (r) => Array.from({ length: width }, (_, i) => r?.[i] ?? ""));
       const csv = rows.length ? tableToCsv(rows[0] ?? [], rows.slice(1)) : grid.length ? "" : "(empty)";
       return sheetText(name, csv, fit, cut || fit < grid.length);
