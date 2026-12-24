@@ -190,12 +190,17 @@ type Step = {
   /** All it does is set what it is. */
   sets?: boolean;
   clicked?: Clicked;
-  /** The list it opened to choose in, by its name. */
+  /** The list it opened to choose in, by its name, with what opens it and how often that was clicked. */
   list?: string;
+  opener?: HTMLElement;
+  opens?: number;
   /** The setting it was given, whose values the page has a button for each of. */
   picks?: string;
-  /** It closed a menu that covered the page. */
-  uncovered?: boolean;
+  /** What covers the page, since when that was there and since when it was nobody's, and the one it closed. */
+  over?: { el: HTMLElement; at: number; free: number };
+  uncovered?: HTMLElement;
+  /** The part that holds the tab its agent was at was closed. */
+  away?: boolean;
 };
 /** One agent on this page: its own cursor, handles and memory of what it saw. */
 type Seat = {
@@ -208,8 +213,9 @@ type Seat = {
   ids: WeakMap<HTMLElement, string>;
   next: number;
   seen?: Seen;
-  /** What each field held as it was last shown, until this agent does something itself. */
+  /** What each field held as it was last shown, until this agent does something itself or has waited for others. */
   saw: Map<HTMLElement, { name: string; holds: string }>;
+  waited?: boolean;
   /** Where its piece of the request begins. */
   home?: Entry;
   /** What it used last, and when. */
@@ -227,6 +233,10 @@ type Seat = {
   among?: string;
   /** The value it is on its way to give a control, which the page may draw again meanwhile. */
   sets?: { el: HTMLElement; name: string; text: string };
+  /** What it wrote in each field, or found there as it was to write it, and the key it pressed then. */
+  puts: WeakMap<HTMLElement, { text: string; key?: string }>;
+  /** What it put in a field for all and had yet to use when somebody else wrote there: it writes that again first. */
+  over?: { entry: Entry; text: string; key?: string };
   held?: Found & { id: string };
   step?: Step;
   /** The last thing it clicked that opens and folds, and what that said before the click. */
@@ -269,13 +279,15 @@ type PageState = {
   flips: Map<string, string>;
   /** Those of the last moments that were answered, the last first. */
   recent: Click[];
-  /** The parts of the page that are hidden with nothing over them. */
+  /** The parts of the page that were put out of use since it is shared, wherever in it they are. */
+  aside: Set<Element>;
+  /** Those of them that are so with nothing over them. */
   hidden: Set<Element>;
   /** What showed each control that wasn't there, by the control's name. */
   inside: Map<string, Entry>;
   /** What opens each control the page keeps in a closed part. Null: more than one does. */
   closed: Map<string, Entry | null>;
-  /** Who wrote in each field last. */
+  /** Who wrote in each field last, and when. */
   wrote: WeakMap<HTMLElement, { seat: Seat; at: number }>;
   /** How to know a control that was clicked, or that was on, after the page drew it again. */
   entries: WeakMap<HTMLElement, Entry>;
@@ -383,7 +395,11 @@ function sharedPage(takeOver: string): PageState {
     const drawn = (nodes: NodeList) => Array.from(nodes).some((node) => node instanceof Element);
     const those = records.filter((r) => r.type === "attributes" || drawn(r.addedNodes) || drawn(r.removedNodes));
     if (those.length) moved();
-    for (const { target } of those) if (target instanceof HTMLElement) state.stage.changes(target);
+    for (const { target, attributeName } of those) {
+      if (target instanceof HTMLElement) state.stage.changes(target);
+      if (target instanceof Element && (attributeName === "inert" || attributeName === "aria-hidden"))
+        state.aside[target.matches(ASIDE) ? "add" : "delete"](target);
+    }
   });
   const dispose = () => {
     if (world.agentesTab === state) delete world.agentesTab;
@@ -412,8 +428,15 @@ function sharedPage(takeOver: string): PageState {
       contains: (outer, inner) => outer.contains(inner),
       parent: (el) => el.parentElement,
       now: (el) => {
-        const entry = el.isConnected ? undefined : state.entries.get(el);
-        return entry ? drawnAgain(state.look ?? look(), entry) : el.isConnected ? el : undefined;
+        const page = state.look ?? look();
+        const entry = state.entries.get(el);
+        // Many a page makes one tab of another: what a tab is called is what it is.
+        const other = el.isConnected && entry?.kind === "tab" && page.label(el) !== entry.label;
+        if (el.isConnected && !other) return el;
+        const [one, more] = !entry ? [] : other ? page.namesakes(entry.kind, entry.label) : [drawnAgain(page, entry)];
+        if (!entry || !one || more) return;
+        if (!state.entries.has(one)) state.entries.set(one, { ...entry, element: one });
+        return one;
       },
       name: (el) => {
         const page = state.look ?? look();
@@ -425,6 +448,7 @@ function sharedPage(takeOver: string): PageState {
     clicks: new Map(),
     flips: new Map(),
     recent: [],
+    aside: new Set(),
     hidden: new Set(),
     inside: new Map(),
     closed: new Map(),
@@ -510,6 +534,8 @@ async function answer(task: PageTask): Promise<PageResult> {
         const page = look();
         digest(state, page);
         const brought = unseen(state, seat, page);
+        // What it does after that it wrote for the page as the others leave it.
+        seat.waited = true;
         if (!brought || task.some) void seat.cursor.hold(null, "wait");
         return success(brought ?? "");
       });
@@ -568,6 +594,7 @@ function sit(task: Extract<PageTask, { kind: "show" }>): PageResult {
       saw: new Map(),
       looked: 0,
       told: new Set(),
+      puts: new WeakMap(),
       next: from,
     });
   }
@@ -731,18 +758,35 @@ const pieceOf = (page: Look, el: HTMLElement) => ({ el, ...describe(page, el) })
 const LAYERS = `[role="menu"],[role="listbox"],[role="dialog"],[role="alertdialog"],dialog[open],[popover]`;
 const allLayers = () => Array.from(document.querySelectorAll<HTMLElement>(LAYERS));
 const layers = () => allLayers().filter(rendered);
-const ASIDE = 'body > [inert], body > [aria-hidden="true"]';
+const ASIDE = '[inert],[aria-hidden="true"]';
+const TOP_ASIDE = 'body > [inert],body > [aria-hidden="true"]';
+/** The parts that are out of use. Around a line the page still has to say, that is all beside it and not the page itself. */
+function asides({ aside }: PageState): Element[] {
+  for (const el of aside) if (!el.isConnected) aside.delete(el);
+  return [...new Set([...document.querySelectorAll(TOP_ASIDE), ...aside])];
+}
 /** What keeps everything under it from being used until it closes, as many a menu does. It may still be coming into sight. */
-const cover = () =>
-  document.querySelector(ASIDE)
-    ? allLayers().find((el) => !el.closest(HIDES) && (el.checkVisibility?.() ?? rendered(el)))
-    : undefined;
-/** The parts of the page that only such a cover keeps from being used. */
+function cover(state: PageState): HTMLElement | undefined {
+  const aside = asides(state);
+  if (!aside.length) return;
+  const isTop = aside.some((el) => el.parentElement === document.body);
+  return allLayers().find(
+    (el) => !el.closest(HIDES) && (el.checkVisibility?.() ?? rendered(el)) && (isTop || isAlone(el, aside)),
+  );
+}
+/** All that is beside it on the page was put aside, or has a part that was. */
+function isAlone(el: HTMLElement, aside: Element[]) {
+  for (let up: Element | null = el; up && up !== document.body; up = up.parentElement)
+    for (const other of up.parentElement?.children ?? [])
+      if (other !== up && !aside.some((part) => other.contains(part)) && other.getBoundingClientRect().height)
+        return false;
+  return true;
+}
+/** The parts of the page that only such a cover keeps from being used. Many a page puts them aside before it draws that. */
 function covered(state: PageState): Element[] {
-  const aside = Array.from(document.querySelectorAll(ASIDE));
-  if (cover()) return aside.filter((el) => !state.hidden.has(el));
-  state.hidden = new Set(aside);
-  return [];
+  const aside = asides(state);
+  if (!state.stage.pending && !cover(state)) state.hidden = new Set(aside);
+  return aside.filter((el) => !state.hidden.has(el));
 }
 /** All the controls there are now, and which are on. Under a menu everything is as it was. */
 function shown(state: PageState, page: Look): Shown<HTMLElement> {
@@ -771,6 +815,11 @@ function settle(state: PageState, page: Look) {
   state.clicked = undefined;
   if (!did || !clicked) return;
   const { opener, names } = clicked;
+  // It may have moved what was written only just before it, too.
+  const holds = ({ controls }: Shown<HTMLElement>, el: HTMLElement) => controls.get(el)?.holds;
+  for (const el of [...state.seats.values()].flatMap(({ actor }) => [...actor.wrote]))
+    if ((state.wrote.get(el)?.at ?? 0) < clicked.at && holds(did.before, el) !== holds(after, el))
+      keeps(state, page, el, did.back ? undefined : did.by);
   const now = drawnAgain(page, opener) ?? did.piece.el;
   state.turned = { at: clicked.at, before: did.before.controls };
   const [was, is] = [opener.label, page.label(now)].map(plain);
@@ -802,7 +851,8 @@ function settle(state: PageState, page: Look) {
   opener.shows ||= now.matches(SHOWS) || (isOn(now) && !!box);
   if (box && one && !layer) {
     state.entries.set(one, placed(page, one));
-    const sets = isOn(now) && !describe(page, now).part;
+    // A tab's part makes way for another's, and never for a click elsewhere as a menu does.
+    const sets = isOn(now) && !now.matches("summary,[aria-expanded]");
     state.stage.opens(did.by, { el: box, one, from: did.piece.el, by, closed: expanded(now), sets }, false);
   }
   const brought = opened(state, clicked, others.map(nameOf));
@@ -852,7 +902,7 @@ function brings(state: PageState, page: Look, click: Click, layer: HTMLElement, 
   const { by, opener } = click;
   opener.shows = true;
   state.entries.set(one, placed(page, one));
-  const covers = cover() && familyOf(opener.kind, opener.label);
+  const covers = cover(state) && familyOf(opener.kind, opener.label);
   state.stage.opens(by, { el: layer, one, from: opener.element, by: keyOf(opener), closed: true, covers }, true);
   opened(
     state,
@@ -891,12 +941,18 @@ const doing = (state: PageState, typed = false) => {
   state.did = { at: performance.now(), busy: busy(), typed };
 };
 /** A hand is about to come down on a control: what tells afterwards what that did. */
-function touches(state: PageState, seat: Seat, page: Look, el: HTMLElement, drags = false) {
+function touches(
+  state: PageState,
+  seat: Seat,
+  page: Look,
+  el: HTMLElement,
+  how: { dragged?: boolean; back?: boolean } = {},
+) {
   const piece = pieceOf(page, el);
   if (!state.stage.isPlain(piece)) {
     const [before, opener, now] = [shown(state, page), openerOf(page, el), performance.now()];
     const names = new Set([...before.controls.values()].map(({ name }) => name));
-    state.stage.clicks(seat.actor, piece, before, now, state.moves, drags);
+    state.stage.clicks(seat.actor, piece, before, now, state.moves, how);
     state.clicked = { by: seat.actor, opener, names, at: now, layers: new Set(layers()) };
     state.entries.set(el, opener);
   }
@@ -1284,7 +1340,7 @@ async function carry(
   const on = grip && (spot.side || el.contains(grip)) ? grip : el;
   const { changes } = state;
   const was = el.getBoundingClientRect();
-  touches(state, seat, page, el, true);
+  touches(state, seat, page, el, { dragged: true });
   // What comes of it says nothing of what a click there opens.
   state.clicked = undefined;
   state.carries = seat;
@@ -1308,7 +1364,7 @@ function marks(
   seat: Seat,
   page: Look,
   step: Step,
-  { on = "", rest = 0, looks }: Act,
+  { on = "", rest = 0, looks, behind }: Act,
   to: string,
 ): Aim | PageResult {
   const { stage } = state;
@@ -1348,10 +1404,9 @@ function marks(
     }
     const [now, after] = [performance.now(), look()];
     // Its playhead goes where the words are: no less this agent's doing than if it had written it there.
-    for (const [one, held] of was)
-      if (one.isConnected && after.holds(one) !== held) state.wrote.set(one, { seat, at: now });
+    for (const [one, held] of was) if (one.isConnected && after.holds(one) !== held) wrote(state, seat, after, one);
     if (rest) state.marked = { seat, until: now + Math.min(rest, MARKED_MS) };
-    stage.goesOn(actor, now, rest, looks, pieceOf(after, el));
+    stage.goesOn(actor, now, rest, looks, pieceOf(after, el), !!behind);
     seat.last = { entry: entryOf(after, el), name: on, at: now };
     seat.saw.clear();
     const text = `Selected the text from ${say(on)} to ${say(to)}: ${passage.count} word${passage.count > 1 ? "s" : ""}.`;
@@ -1452,6 +1507,8 @@ const SPOT = 4;
 /** One step: the cursor goes there, and what it does happens as it lands, on the page as it is then. */
 async function act(state: PageState, seat: Seat, task: Act, known?: HTMLElement): Promise<PageResult> {
   if (seat.step?.id !== task.step) seat.step = { id: task.step, from: performance.now(), tried: new Map(), known };
+  if (seat.waited) seat.saw.clear();
+  seat.waited = false;
   const { step, ahead } = seat;
   if (task.plan !== seat.plan) {
     if (ahead) sees(state, seat, ahead.at, ahead.page);
@@ -1558,7 +1615,7 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
   if (command.action === "press" && command.key === "Escape" && command.ref === PAGE_KEYS && !task.on) {
     doing(state);
     pressEscape(page);
-    stage.goesOn(actor, now, task.rest ?? 0);
+    stage.goesOn(actor, now, task.rest ?? 0, task.looks, undefined, !!task.behind);
     return success("Pressed Escape.", { next: seat.next, busy: busy() });
   }
   if (command.action === "mark") return marks(state, seat, page, step, task, command.to);
@@ -1567,6 +1624,11 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
   const { ref, entry } = found;
   step.found = found;
   const el = entry.element;
+  if (stage.resumes(actor, el)) {
+    const at = state.recent.findIndex(({ by }) => by === actor);
+    [state.clicked] = at < 0 ? [] : state.recent.splice(at, 1);
+    settle(state, page);
+  }
   const does = step.list || step.picks ? ({ ...command, action: "click" } as const) : concrete(command, el);
   const control = trigger(does, el);
   const original = (at: Look) =>
@@ -1597,7 +1659,7 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
   const which = at ? `${control.matches(CONTROLS) ? `${say(name)} at ` : ""}${task.on}` : `${say(name)}${by}`;
   const was = busy();
   const done = (text: string, already = false): PageResult => {
-    stage.goesOn(actor, performance.now(), task.rest ?? 0, task.looks, piece);
+    stage.goesOn(actor, performance.now(), task.rest ?? 0, task.looks, piece, !!task.behind);
     if (state.marked?.seat === seat) state.marked = undefined;
     seat.last = { entry, name, at: performance.now() };
     seat.saw.clear();
@@ -1624,7 +1686,10 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
     if (so && text !== undefined && now - turned < REDRAWS_MS && before?.get(el)?.holds === page.holds(el))
       return waiting();
     // It counts on what it found there as if it had written it.
-    if (so && text !== undefined && !actor.wrote.has(el)) actor.wrote.set(el, now);
+    if (so && text !== undefined) {
+      actor.wrote.add(el);
+      seat.puts.set(el, { text });
+    }
     return so === null ? success("", { asks: true }) : so ? done(so, true) : undefined;
   };
   const writes = does.action === "fill" || does.action === "select" || does.action === "press";
@@ -1645,6 +1710,11 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
     // Nobody is waited for, and no cursor goes there, for what is as it is to be.
     const so = task.dry ? undefined : nothing();
     if (so) return so;
+    // What it wrote for this step is there no more, or what it is to send with this key.
+    if (seat.over && (does.action === "press" ? seat.over.entry.element === el : !writes && !step.sets)) {
+      const over = stage.menuOf(actor) ? undefined : overwritten(state, seat, page);
+      if (over) return over;
+    }
     if (stage.waits(actor, piece, writes ? "write" : "click", now)) return waiting();
   }
   // What is dragged is only moved. What it is let go on may do more with it.
@@ -1710,17 +1780,21 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
       if (does.action === "press") {
         doing(state);
         el.focus({ preventScroll: true });
+        const own = seat.puts.get(el);
+        if (own) own.key = does.key;
+        stage.writes(el, performance.now());
         keyed(el, does.key, page);
         return done(`Pressed ${does.key} in ${say(page.label(el))}.`);
       }
       if (takes(el) === "list") {
         if (!expanded(el)) clickOn(state, seat, page, el);
-        Object.assign(step, { list: name, from: performance.now(), found: undefined });
+        const opens = { opener: el, opens: (step.opens ?? 0) + 1 };
+        Object.assign(step, { list: name, from: performance.now(), found: undefined, ...opens });
         stage.goesOn(actor, performance.now(), ANSWERS_MS, false, piece);
         return waiting();
       }
-      actor.wrote.set(el, performance.now());
-      state.wrote.set(el, { seat, at: performance.now() });
+      actor.wrote.add(el);
+      wrote(state, seat, page, el, does.text);
       if (takes(el) === "slide") {
         doing(state);
         const failed = await slide(el, does.text, page);
@@ -1769,15 +1843,58 @@ function there(
   return `${say(label)} is ${open ? "open" : "on"} already${theirs ? `: ${last.seat.name} ${did} it${open ? "" : " on"}` : ""}.`;
 }
 
+/** What anybody put in a field and has yet to use is kept, when `by` another one it says something else now. */
+function keeps(state: PageState, page: Look, el: HTMLElement, by?: Actor<HTMLElement>, now?: string) {
+  for (const seat of state.seats.values()) {
+    const { actor, puts } = seat;
+    const own = puts.get(el);
+    if (!own || actor === by || own.text === now || !actor.wrote.has(el)) continue;
+    if (state.stage.isForAll(actor, pieceOf(page, el))) seat.over = { entry: placed(page, el), ...own };
+  }
+}
+/** It is this agent that writes there now. */
+function wrote(state: PageState, seat: Seat, page: Look, el: HTMLElement, text?: string) {
+  keeps(state, page, el, seat.actor, text);
+  if (seat.over?.entry.element === el) seat.over = undefined;
+  const now = performance.now();
+  state.stage.writes(el, now);
+  state.wrote.set(el, { seat, at: now });
+  if (text === undefined) seat.puts.delete(el);
+  else seat.puts.set(el, { text });
+}
+/** What it wrote for what it does next, once somebody else wrote over that: a title goes where the playhead is. */
+function overwritten(state: PageState, seat: Seat, page: Look): Aim | PageResult | undefined {
+  const { over } = seat;
+  const { stage } = state;
+  const el = over && drawnAgain(page, over.entry);
+  if (!over || !el || !page.usable(el) || !seat.actor.wrote.has(el)) {
+    seat.over = undefined;
+    return;
+  }
+  if (stage.waits(seat.actor, pieceOf(page, el), "write", performance.now())) return waiting();
+  const { text, key } = over;
+  const act = () => {
+    doing(state, true);
+    el.focus({ preventScroll: true });
+    const at = look();
+    wrote(state, seat, at, el, text);
+    if (!fill(el, text) && key) keyed(el, key, at);
+    Object.assign(seat.puts.get(el) ?? {}, { key });
+    stage.getsBack(seat.actor, performance.now(), BACK_MS);
+    return waiting();
+  };
+  return { el, gesture: "type", act };
+}
+
 /** It wasn't clicked for this step yet, or somebody else took it again since. */
 function untried({ stage }: PageState, { actor }: Seat, { tried }: Step, el: HTMLElement) {
   const at = tried.get(el);
   return at === undefined || stage.lostSince(actor, el, at);
 }
-/** What shows again the panel or the tab that this agent read something in, once somebody else has turned it. */
-const shownBy = (state: PageState, seat: Seat, page: Look, step: Step) =>
+/** What shows again the panel or the tab this agent was at, or `read` something in, once somebody else has turned it. */
+const shownBy = (state: PageState, seat: Seat, page: Look, step: Step, read = true) =>
   state.stage
-    .showed(seat.actor, (el) => !!pieceOf(page, el).place)
+    .showed(seat.actor, (el) => read && state.stage.isPlace(pieceOf(page, el)))
     .find((el) => page.usable(el) && untried(state, seat, step, el) && harmless(page, el));
 /** Another control before the step's own: what brings back this agent's place, or what holds the control. */
 function first(state: PageState, seat: Seat, page: Look, step: Step, el: HTMLElement): Aim | PageResult {
@@ -1785,8 +1902,9 @@ function first(state: PageState, seat: Seat, page: Look, step: Step, el: HTMLEle
   if (stage.waits(seat.actor, pieceOf(page, el), "click", performance.now())) return waiting();
   const act = () => {
     step.tried.set(el, performance.now());
-    clickOn(state, seat, look(), el);
-    stage.goesOn(seat.actor, performance.now(), BACK_MS);
+    touches(state, seat, look(), el, { back: true });
+    press(el);
+    stage.getsBack(seat.actor, performance.now(), BACK_MS);
     return waiting();
   };
   return { el, gesture: "click", act };
@@ -1878,6 +1996,11 @@ function meant(seat: Seat, page: Look, found: HTMLElement[], on: string, among?:
   return found;
 }
 
+/** The list this step opened isn't there any more, as when the page draws that part anew: it is opened once more. */
+function closedAgain({ from, opener, opens = 0 }: Step) {
+  if (!opener || opens > 2) return false;
+  return !opener.isConnected || (opener.ariaExpanded === "false" && performance.now() - from > DRAWS_MS);
+}
 /** The control a step is about. Else what to do first to get to it, or what to answer. */
 function locate(
   state: PageState,
@@ -1897,7 +2020,8 @@ function locate(
     const options = named(page, "click", command.text).filter((el) => kinds.includes(page.kind(el)));
     const [option] = options;
     if (option) return own(option);
-    return missing(`The list of ${say(step.list)} has no ${say(command.text)}.`);
+    if (!closedAgain(step)) return missing(`The list of ${say(step.list)} has no ${say(command.text)}.`);
+    step.list = step.found = undefined;
   }
   if (task.held)
     return seat.held?.id === task.held
@@ -1990,6 +2114,8 @@ function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string
   const label = /"(.+)"$/.exec(on)?.[1] ?? on;
   const { actor } = seat;
   const { stage, recent } = state;
+  const [off, other] = page.off().filter((el) => isNamed(page, el, label));
+  if (off && !other) return whileOff(state, seat, page, step, off);
   const now = performance.now();
   const waited = now - step.from;
   const may = (el: HTMLElement | undefined) =>
@@ -2006,9 +2132,13 @@ function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string
   // Else what it chose last and somebody else turned off, and nothing before that: each click on the way there takes a
   // place from the others.
   const own = stage.held(actor)?.el;
-  const back = may(opens) ?? (!step.tried.size || (own && step.tried.has(own)) ? may(own) : undefined);
+  const away = stage.isAway(actor);
+  step.away ||= away;
+  // Its tab is there again once the part that holds it was opened.
+  const its = !step.tried.size || (own && (step.away || step.tried.has(own)));
+  const back = may(opens) ?? (its ? may(own) : undefined);
   const read = [...seat.refs.values()].some((entry) => plain(entry.label) === plain(label));
-  const brings = back ?? (read ? shownBy(state, seat, page, step) : undefined);
+  const brings = back ?? (read || away ? shownBy(state, seat, page, step, read) : undefined);
   if (brings) return first(state, seat, page, step, brings);
   if (state.known && waited > DRAWS_MS) {
     const names = new Map(page.all().map((el) => [controlKey(page.kind(el), page.label(el)), el]));
@@ -2016,15 +2146,20 @@ function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string
     const el = may(way ? names.get(way) : undefined);
     if (el && !alike(page, el)) return first(state, seat, page, step, el);
   }
-  const over = cover();
-  if (over && !step.uncovered) {
+  const over = cover(state);
+  if (over && step.uncovered !== over) {
+    if (step.over?.el !== over) step.over = { el: over, at: now, free: now };
     const owners = [...stage.actors].filter(({ box }) => box?.el.contains(over));
-    const theirs = owners.some((a) => a !== actor && a.until > performance.now());
-    if (theirs && waited < 3_000) return waiting();
-    // Its own may still be drawing what it holds, and of a new one nobody knows yet whose it is.
-    const drawing = waited < DRAWS_MS && (!owners.length || owners.includes(actor));
-    if (!drawing && over.matches('[role="menu"],[role="listbox"]')) {
-      step.uncovered = true;
+    const theirs = owners.some((a) => a !== actor && a.until > now) && now - step.over.at < 3_000;
+    if (theirs) step.over.free = now;
+    // Its own may still be drawing what it holds. Any other is still to be told whose it is, or on its way out: many a
+    // menu goes only a moment after somebody chose from it.
+    if (theirs || (now - step.over.free < DRAWS_MS && (!owners.length || owners.includes(actor)))) {
+      stage.stillWaits(actor, now);
+      return waiting();
+    }
+    if (over.matches('[role="menu"],[role="listbox"]')) {
+      step.uncovered = over;
       doing(state);
       keyed(over, "Escape", page);
       return waiting();
@@ -2042,6 +2177,18 @@ function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string
       ? `isn't on the page now: ${by} showed it before`
       : `isn't on the page now: it came with a click on ${by}. If that adds something each time, select what shows it instead, in the same call`;
   return missing(`${say(on)} ${where}.`, { kept: true });
+}
+/**
+ * It stands there and can't be used for now. No panel is opened for it: what this agent had selected or written for it,
+ * and somebody else changed since, is put back.
+ */
+function whileOff(state: PageState, seat: Seat, page: Look, step: Step, el: HTMLElement): Aim | PageResult {
+  const { stage } = state;
+  const lost = stage.lost(seat.actor, pieceOf(page, el));
+  if (lost && untried(state, seat, step, lost.el) && harmless(page, lost.el))
+    return first(state, seat, page, step, lost.el);
+  const again = seat.over && !stage.menuOf(seat.actor) ? overwritten(state, seat, page) : undefined;
+  return again ?? missing(`${say(page.label(el))} is there and can't be used now: it is disabled.`, { kept: true });
 }
 
 /** What a switch is given to be on. */
@@ -2064,7 +2211,7 @@ function movedOn(state: PageState, seat: Seat, page: Look, piece: Piece<HTMLElem
   // Drawn again for what is selected now, it is another element. One called the same elsewhere is another field.
   const drawn = [...seat.saw].find(([old, was]) => was.name === name && !old.isConnected && mayBe(el, old));
   const [saw, now] = [(seat.saw.get(el) ?? drawn?.[1])?.holds, page.holds(el)];
-  if (saw === undefined || saw === now || state.seats.size < 2) return;
+  if (saw === undefined || saw === now || state.seats.size < 2 || stage.isShared(piece)) return;
   const last = wrote.get(el);
   const theirs = last && last.seat !== seat && last.at > seat.looked;
   if (theirs && !stage.turned(seat.actor, piece, seat.looked)) return;

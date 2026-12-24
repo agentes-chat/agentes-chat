@@ -270,9 +270,10 @@ export function look(closed = false, under: Element[] = []) {
     return blocked;
   }
 
-  function usable(el: HTMLElement) {
-    if (el.matches(':disabled,[aria-disabled="true"],input[type="hidden"]') || !visible(el) || sensitive(el))
-      return false;
+  const isOff = (el: HTMLElement) => el.matches(':disabled,[aria-disabled="true"]');
+  const usable = (el: HTMLElement) => !isOff(el) && offered(el);
+  function offered(el: HTMLElement) {
+    if (el.matches('input[type="hidden"]') || !visible(el) || sensitive(el)) return false;
     if (el.isContentEditable && !el.matches("a[href],button") && !editor(el)) return false;
     const form = formFor(el);
     if (form && privateForm(form)) return false;
@@ -282,9 +283,14 @@ export function look(closed = false, under: Element[] = []) {
 
   /** Every control, or those `may` lets through: asking whether one is usable is the slow part of a long page. */
   function* controls(may: (el: HTMLElement) => boolean = () => true) {
-    found ??= roots().flatMap((root) => Array.from(root.querySelectorAll<HTMLElement>(CONTROLS)));
-    for (const el of found) if (may(el) && usable(el)) yield el;
+    for (const el of drawn()) if (may(el) && usable(el)) yield el;
   }
+  function drawn(): HTMLElement[] {
+    found ??= roots().flatMap((root) => Array.from(root.querySelectorAll<HTMLElement>(CONTROLS)));
+    return found;
+  }
+  /** Those that stand there and can't be used for now, as what splits a clip while the playhead is elsewhere. */
+  const off = (): HTMLElement[] => drawn().filter((el) => isOff(el) && offered(el));
   /** All the words it may be called by, apart from those of an element that labels it. */
   function calls(el: HTMLElement): string {
     const known = called.get(el);
@@ -430,7 +436,7 @@ export function look(closed = false, under: Element[] = []) {
   }
 
   return {
-    ...{ visible, plainText, label, calls, sensitive, usable, controls, all, namesakes },
+    ...{ visible, plainText, label, calls, sensitive, usable, controls, off, all, namesakes },
     ...{ pageText, shows, holds, group, choice, kind, part, around, place },
   };
 }

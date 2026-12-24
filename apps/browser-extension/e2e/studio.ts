@@ -50,7 +50,8 @@ try {
   await Promise.all([ask(2, "read"), ask(3, "read")]);
   await ask(3, "set Cursor = 3\npress Enter");
   // Its panel is there with somebody else's item: to get to it what it added is selected, and nothing is added again.
-  const added = await ask(2, "set Cursor = 12\npress Enter\nclick Adicionar título");
+  // A list that covers all of the page but a line the page has to say turned nothing off.
+  const added = await ask(2, "set Cursor = 12\npress Enter\nclick Adicionar título\nset Fonte = Anton");
   show("added", added);
   assert(!added.isError, added.content);
   await ask(3, "click Selecionar trilha.mp3");
@@ -58,8 +59,8 @@ try {
   show("titled", titled);
   assert(!titled.isError, titled.content);
   assert.deepEqual(
-    (await studio()).items.slice(5).map(({ from, fields }) => [from, fields.Texto]),
-    [[12, "Reserve pelo site"]],
+    (await studio()).items.slice(5).map(({ from, fields }) => [from, fields]),
+    [[12, { Texto: "Reserve pelo site", Fonte: "Anton" }]],
   );
   // Words of its text, marked from the first to the last as a hand does it. Two at once, and each cuts its own.
   const twice = await ask(2, 'select text "da praia" to "mesmo."');
@@ -108,13 +109,48 @@ try {
   show("found by what it shows", shown);
   assert(!shown.isError, shown.content);
   assert.equal((await studio()).caption, "A pousada fica a dez minutos daqui.");
-  // A button that is drawn only under the pointer, in a panel that a colleague turned after this one read it.
+  // The cursor is set for the title. A colleague's click that moves it right after that takes nothing from it.
+  await ask(2, "read");
+  for (const at of [6, 9]) {
+    // The second time it finds it as it is to be: another colleague had set the same.
+    if (at === 9) await ask(1, "set Cursor = 9\npress Enter");
+    const moved = await Promise.all([
+      ask(2, `set Cursor = ${at}\npress Enter\nsay Otto: pode ir\nwait Otto\nclick Adicionar título`),
+      ask(3, "wait Nina\nclick Editar legenda 2\nsay Nina: já fui"),
+    ]);
+    for (const one of moved) {
+      show("moved by a click", one);
+      assert(!one.isError, one.content);
+    }
+    assert.equal((await studio()).items.at(-1)?.from, at);
+  }
+  // A button is off while the cursor stands elsewhere: it is put back there first, and nothing is opened for it.
+  const split = await Promise.all([
+    ask(
+      2,
+      "click Selecionar trilha.mp3\nset Cursor = 6\npress Enter\nsay Otto: pode ir\nwait Otto\nclick Dividir no cursor",
+    ),
+    ask(3, "wait Nina\nset Cursor = 19\npress Enter\nsay Nina: já fui"),
+  ]);
+  for (const one of split) {
+    show("off for now", one);
+    assert(!one.isError, one.content);
+  }
+  assert.deepEqual(
+    (await studio()).items.filter(({ name }) => name === "trilha.mp3").map(({ from, to }) => [from, to]),
+    [
+      [0, 6],
+      [6, 12],
+    ],
+  );
+  // Buttons that are drawn only under the pointer, one further down than the list shows, in a panel that a colleague
+  // turned after this one read it.
   assert(captions.content.includes('button "Adicionar vinheta.mp3"'), captions.content);
   await ask(2, "click Efeitos");
-  const jingle = await ask(3, "click Adicionar vinheta.mp3");
+  const jingle = await ask(3, "click Adicionar vinheta.mp3\nclick Adicionar aplausos.mp3");
   show("under the pointer", jingle);
   assert(!jingle.isError, jingle.content);
-  assert.equal((await item("vinheta.mp3"))?.from, 17);
+  assert.deepEqual([(await item("vinheta.mp3"))?.from, (await item("aplausos.mp3"))?.from], [17, 17]);
   // Two lists have a tab of one name. Whoever goes on in the panel leaves the library as a colleague turned it.
   await ask(2, 'click tab "Arquivos" @ Valores\nclick tab "Valores"');
   await ask(3, "click Selecionar praia.mp4");
@@ -126,7 +162,9 @@ try {
   assert.equal(await page.evaluate("document.querySelector('#library [aria-selected=true]').textContent"), "Efeitos");
 
   // What comes after a colleague's work is written at once and done in its order: the colour, the cut, then the title.
+  // The cut moves the cursor too, which is no reason to stop for one who waited for it.
   await page.reload();
+  await Promise.all([ask(1, "read"), ask(2, "read")]);
   await page.evaluate(
     "document.addEventListener('click', ({ target }) => (window.order ??= []).push(target.innerText), true)",
   );

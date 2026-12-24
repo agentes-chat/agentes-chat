@@ -92,13 +92,21 @@
   #speech [data-marked] {
     background: #3f5b8c;
   }
+  #library p {
+    height: 24px;
+    overflow: auto;
+  }
+  #library .file {
+    display: block;
+  }
   #library .file button {
     opacity: 0;
   }
   #library .file:hover button {
     opacity: 1;
   }
-  [role="menu"] {
+  [role="menu"],
+  [role="listbox"] {
     position: absolute;
     top: 30px;
     display: grid;
@@ -106,39 +114,43 @@
     z-index: 2;
   }
 </style>
-<main>
-  <div id="screen"></div>
-  <aside>
-    <div id="library">
-      <div role="tablist" aria-label="Biblioteca">
-        <button role="tab" aria-selected="true">Arquivos</button>
-        <button role="tab" aria-selected="false">Efeitos</button>
+<div id="root">
+  <main>
+    <div id="screen"></div>
+    <aside>
+      <div id="library">
+        <div role="tablist" aria-label="Biblioteca">
+          <button role="tab" aria-selected="true">Arquivos</button>
+          <button role="tab" aria-selected="false">Efeitos</button>
+        </div>
+        <p></p>
       </div>
-      <p></p>
-    </div>
-    <div id="tabs" role="tablist" aria-label="Ajustes">
-      <button role="tab" aria-selected="true">Valores</button>
-      <button role="tab" aria-selected="false">Arquivos</button>
-    </div>
-    <div id="panel"></div>
-  </aside>
-</main>
-<nav>
-  <label>Cursor <input id="time" value="0" size="5" /></label>
-  <button id="add">Adicionar título</button>
-  <button id="clip" aria-haspopup="menu" aria-expanded="false">Clipe</button>
-  <span id="effects" draggable="true">Dissolver</span>
-</nav>
-<p id="speech"></p>
-<nav>
-  <button id="cut" disabled>Excluir palavra<!-- -->s marcadas</button>
-  <span id="note">Revisar: a pousada fica a dez minutos do centro.</span>
-</nav>
-<div id="ruler"></div>
-<div class="track" id="titles" role="group" aria-label="Títulos"></div>
-<div class="track" id="scenes" role="group" aria-label="Cenas"></div>
-<div class="track" id="sounds" role="group" aria-label="Som"></div>
-<nav id="captions"></nav>
+      <div id="tabs" role="tablist" aria-label="Ajustes">
+        <button role="tab" aria-selected="true">Valores</button>
+        <button role="tab" aria-selected="false">Arquivos</button>
+      </div>
+      <div id="panel"></div>
+    </aside>
+  </main>
+  <nav>
+    <label>Cursor <input id="time" value="0" size="5" /></label>
+    <button id="add">Adicionar título</button>
+    <button id="clip" aria-haspopup="menu" aria-expanded="false">Clipe</button>
+    <button id="split" disabled>Dividir no cursor</button>
+    <span id="effects" draggable="true">Dissolver</span>
+  </nav>
+  <p id="speech"></p>
+  <nav>
+    <button id="cut" disabled>Excluir palavra<!-- -->s marcadas</button>
+    <span id="note">Revisar: a pousada fica a dez minutos do centro.</span>
+  </nav>
+  <div id="ruler"></div>
+  <div class="track" id="titles" role="group" aria-label="Títulos"></div>
+  <div class="track" id="scenes" role="group" aria-label="Cenas"></div>
+  <div class="track" id="sounds" role="group" aria-label="Som"></div>
+  <nav id="captions"></nav>
+  <p id="status" aria-live="polite">Tudo salvo.</p>
+</div>
 <script>
   const SECOND = 40;
   const $ = (id) => document.getElementById(id);
@@ -190,12 +202,16 @@
       };
       join.onclick = () => {
         join.dataset.state = "open";
-        setTimeout(choose, 120, id, (effect) => {
+        const then = (effect) => {
           join.dataset.effect = effects[i + 1] = effect;
-        });
+          // The scene before the cut is what is selected then.
+          pick(undefined);
+        };
+        setTimeout(choose, 120, id, "menu", '<b id="fade">Esmaecer</b>|Cortina', then);
       };
       $("scenes").append(join);
     }
+    $("split").disabled = !(picked && picked.from < time && time < picked.to);
     const title = items.find((item) => item.track === "titles" && item.from <= time && time < item.to);
     $("screen").textContent = title?.fields.Texto ?? "";
   }
@@ -213,6 +229,16 @@
     }
     $("panel").replaceChildren(
       ...Object.entries(item?.fields ?? {}).map(([name, value]) => {
+        if (name === "Fonte") {
+          const font = document.createElement("button");
+          Object.assign(font, { id: "font", ariaLabel: name, ariaHasPopup: "listbox", textContent: value });
+          const then = (to) => {
+            item.fields[name] = to;
+            show();
+          };
+          font.onclick = () => choose("font", "listbox", "Inter|Anton", then);
+          return font;
+        }
         const label = document.createElement("label");
         const field = document.createElement("input");
         field.value = value;
@@ -241,9 +267,16 @@
   $("time").onkeydown = (e) => e.key === "Enter" && move(Number(e.target.value));
   $("ruler").onclick = (e) => move(Math.round(((e.clientX - $("ruler").getBoundingClientRect().left) / SECOND) * 10) / 10);
   $("add").onclick = () => {
-    const title = { name: "Novo título", track: "titles", from: time, to: time + 5, fields: { Texto: "Novo título" } };
+    const fields = { Texto: "Novo título", Fonte: "Inter" };
+    const title = { name: "Novo título", track: "titles", from: time, to: time + 5, fields };
     items.push(title);
     pick(title);
+  };
+  $("split").onclick = () => {
+    const { from, to, name, track, fields } = picked;
+    items.push({ name, track, from: time, to, fields: { ...fields } });
+    picked.to = time;
+    draw();
   };
   /** What is said in the video, a word an element: a press marks one, another with Shift all up to there. */
   let words =
@@ -271,6 +304,7 @@
           one.innerHTML = `<small>0:0${i}</small> <b>${said}</b>`;
           one.onclick = () => {
             caption = said;
+            move(i);
           };
           return one;
         }),
@@ -290,11 +324,14 @@
     const [from, to] = marked.sort((a, b) => a - b);
     words.splice(from, to - from + 1);
     marked = undefined;
+    move(words.length);
     speak();
   };
   // What can be done to a file is drawn while the pointer is over it.
   const shelf = document.querySelector("#library p");
-  const files = '<span class="file">vinheta.mp3 <button aria-label="Adicionar vinheta.mp3">+</button></span>';
+  const files = ["vinheta", "aplausos"]
+    .map((name) => `<span class="file">${name}.mp3 <button aria-label="Adicionar ${name}.mp3">+</button></span>`)
+    .join("");
   shelf.innerHTML = files;
   for (const tab of document.querySelectorAll("[role=tab]"))
     tab.onclick = () => {
@@ -304,30 +341,34 @@
     };
   shelf.onclick = (e) => {
     if (!e.target.ariaLabel) return;
-    items.push({ name: "vinheta.mp3", track: "sounds", from: 17, to: 19, fields: {} });
+    items.push({ name: e.target.ariaLabel.split(" ")[1], track: "sounds", from: 17, to: 19, fields: {} });
     draw();
   };
   $("effects").ondragstart = (e) => e.dataTransfer.setData("text/plain", "Dissolver");
+  // What the page still has to say stays in use under a menu, and all that stands beside that is put aside.
+  const aside = () =>
+    [...document.body.children, ...$("status").parentElement.children].filter((el) => !el.contains($("status")));
   const shut = () => {
-    document.querySelector("[role=menu]")?.remove();
+    document.querySelector("[role=menu],[role=listbox]")?.remove();
     $("clip").ariaExpanded = "false";
-    for (const el of document.body.children) el.ariaHidden = null;
+    for (const el of aside()) el.ariaHidden = null;
     for (const join of document.querySelectorAll(".join")) delete join.dataset.state;
   };
-  /** This menu comes a moment after its click, and nothing else can be used until it closes. */
-  function choose(by, then) {
+  /** Until this one closes nothing else can be used, and it takes a moment to go. */
+  function choose(by, role, all, then) {
     shut();
-    for (const el of document.body.children) el.ariaHidden = "true";
-    document.body.insertAdjacentHTML(
-      "beforeend",
-      `<div role="menu" aria-labelledby="${by}" style="left: 40%"><button role="menuitem" aria-labelledby="fade"><b id="fade">Esmaecer</b></button><button role="menuitem">Cortina</button></div>`,
-    );
-    document.body.lastElementChild.onclick = (e) => {
+    for (const el of aside()) el.ariaHidden = "true";
+    const kind = role === "menu" ? "menuitem" : "option";
+    const option = (html) => `<button role="${kind}"${html.includes("fade") ? ' aria-labelledby="fade"' : ""}>${html}</button>`;
+    const items = all.split("|").map(option).join("");
+    const box = `<div role="${role}" aria-labelledby="${by}" style="left: 40%">${items}</div>`;
+    document.body.insertAdjacentHTML("beforeend", box);
+    const layer = document.body.lastElementChild;
+    const choice = (e) => {
       then(e.target.textContent);
-      // The scene before the cut is what is selected then.
-      pick(undefined);
-      shut();
+      setTimeout(() => layer.isConnected && shut(), 150);
     };
+    layer.addEventListener("click", choice, { once: true });
   }
   $("clip").onclick = () => {
     if ($("clip").ariaExpanded === "true") return shut();
@@ -350,7 +391,7 @@
     };
   };
   document.addEventListener("pointerdown", (e) => {
-    if (!e.target.closest("[role=menu],#clip")) shut();
+    if (!e.target.closest("[role=menu],[role=listbox],#clip")) shut();
   });
   document.addEventListener("keydown", (e) => e.key === "Escape" && shut());
   draw();
