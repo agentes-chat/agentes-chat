@@ -2233,6 +2233,22 @@ test.if(posix)(
 );
 
 test.if(posix)(
+  "a turn that acts first and is stopped by the model's safeguards is sent again whole, once, thinking",
+  async () => {
+    const { spawns, turn } = setup();
+    const { final, events } = await turn(1, "WORKSOUT a song", ACTS);
+    expect(final).toMatchObject({ type: "done", text: "echo 2: WORKSOUT a song" });
+    expect(JSON.stringify(events)).not.toContain("safeguards");
+    // One turn was stopped, not every one that acts first.
+    expect((await turn(2, "ECHOBODY", ACTS)).final).toMatchObject({ text: `body ${BODY}` });
+    // Stopped thinking too, that is its answer.
+    const again = await turn(3, "WORKSOUTALWAYS", ACTS);
+    expect(again.final).toMatchObject({ type: "error", code: "claude_failed", retryable: false });
+    expect(spawns()).toHaveLength(1);
+  },
+);
+
+test.if(posix)(
   "other lines for the agent's commits (turned off, the agent renamed) restart the process, resumed",
   async () => {
     const { spawns, turn } = setup();
@@ -2902,6 +2918,22 @@ test.if(posix)(
       expect(m.steer(AGENT.id, { runId: RUN(1), session: SESSION(1), messages: [{ uuid: U(2), text: "x" }] })).toEqual({
         status: "no_turn",
       });
+    });
+  },
+);
+
+test.if(posix)(
+  "a turn that acts first, stopped by the model's safeguards midway: the one sent again hears what was done and said",
+  async () => {
+    await withCli(NOW_CLI, async () => {
+      const { m, turn } = setup();
+      const pending = turn(1, "STEER WORKSOUT a song", ACTS);
+      const reply = await steerWhenReady(m, RUN(1), [{ uuid: U(1), text: "with bells" }]);
+      expect(reply.status).toBe("accepted");
+      const { final } = await pending;
+      const said = final.type === "done" ? final.text : "";
+      expect(said).toContain("What it had already done stands");
+      expect(said).toEndWith("STEER WORKSOUT a song\n\nwith bells");
     });
   },
 );

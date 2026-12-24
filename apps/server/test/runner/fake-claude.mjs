@@ -23,7 +23,8 @@
 // (and `get_settings` shows) unless $FAKE_CLAUDE_NO_SWITCH is "refuse" (an error answer), "silent" (none) or "flag_wins" (the effort says
 // success and stays the `--effort` one). "ECHOBODY" answers with $CLAUDE_CODE_EXTRA_BODY as its settings have it now;
 // "OWNCALL" opens a call of ours and then a WebFetch of its own first; with $FAKE_CLAUDE_REFUSES_BODY the API answers
-// 400 to a request that carries one.
+// 400 to a request that carries one. The model's safeguards stop "WORKSOUT" while it carries one, in Claude Code's words
+// (2.1.353), and "WORKSOUTALWAYS" whatever it carries.
 // With `--json-schema` it is a route (`brain.route`): the prompt on stdin, one JSON result whose
 // `structured_output` gives the schema's first handle 0.9, and a line with the system prompt and the
 // prompt in the log. "SLOW_ROUTE" never answers, "BAD_ROUTE" answers no JSON.
@@ -583,6 +584,27 @@ async function answer(line) {
       parent_tool_use_id: null,
     });
     out({ type: "result", subtype: "success", is_error: true, result: text, usage: {} });
+    return;
+  }
+  if (prompt.includes("WORKSOUTALWAYS") || (liveBody && prompt.includes("WORKSOUT"))) {
+    const text =
+      "API Error: Sonnet 5.5's safeguards flagged this message (https://www.anthropic.com/legal/aup).\n\n" +
+      "It looked like a request for Claude's internal reasoning.\n\nDetails: `[reasoning_extraction]`";
+    out({ type: "system", subtype: "model_refusal_no_fallback" });
+    out({
+      type: "assistant",
+      error: "invalid_request",
+      message: { id: "stopped", model: "<synthetic>", content: [{ type: "text", text }] },
+      parent_tool_use_id: null,
+    });
+    out({
+      type: "result",
+      subtype: "success",
+      is_error: true,
+      result: text,
+      usage: {},
+      ...(read.length ? { user_message_uuid: read.at(-1), user_message_uuids: read } : {}),
+    });
     return;
   }
   if (prompt.includes("OWNCALL")) {

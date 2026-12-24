@@ -58,3 +58,14 @@ export const keepsActing = (tool: string) => tool.startsWith("mcp__agentes__") |
 
 /** The API's refusal of it, in the CLI's words: the turn is sent again and thinks as usual. */
 export const REFUSED_ACTING = /thinking\.type\.between_tools|between_tools.{0,40}not supported/i;
+
+/**
+ * The model's safeguards stopped the turn, in the CLI's words, because it looked like one that asks for its reasoning.
+ * A turn that doesn't think first has nowhere to work things out but in what it writes, and a long working-out has
+ * been taken for that. Thinking is where reasoning belongs, so the turn is sent again thinking, once.
+ */
+export const STOPPED_ACTING = /\[reasoning_extraction\]/;
+
+/** Leads that turn when tools had run before the stop: the CLI takes the stopped attempt out of the conversation. */
+export const STOPPED_NOTE =
+  "Your previous attempt at this request was stopped before it was complete, and this is the same request again. What it had already done stands: look at how things are now before you repeat anything.";

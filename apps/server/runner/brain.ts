@@ -85,7 +85,15 @@ import {
   stallNote,
   stallWords,
 } from "./brain-silence";
-import { actsFirst, EXTRA_BODY, extraBody, keepsActing, REFUSED_ACTING } from "./brain-thinking";
+import {
+  actsFirst,
+  EXTRA_BODY,
+  extraBody,
+  keepsActing,
+  REFUSED_ACTING,
+  STOPPED_ACTING,
+  STOPPED_NOTE,
+} from "./brain-thinking";
 import { DEBUG_LOG_MIN_CLAUDE, debugLogMark, slowTurn, turnEvidence } from "./cli-debug";
 import { withGitBash } from "./cli-install";
 import { coAuthorLines, commitAuthorEnv } from "./co-authors";
@@ -575,7 +583,7 @@ export class ClaudeStreamParser {
   private rateLimitSeen = false;
   private limitSent = false;
   /** The turn used a tool (ours or Claude Code's own): a cut now loses work the API couldn't see. */
-  private worked = false;
+  worked = false;
   private resetsAt?: string;
   private authFailed = false;
   /** What the turn's provider errors said last (`api_retry`, an error frame, a refused plan): `cause` on its error. */
@@ -704,7 +712,7 @@ export class ClaudeStreamParser {
         if (typeof ev.error === "string") {
           const said = content.map((b) => (isObj(b) && b.type === "text" ? str(b.text) : "")).join("\n");
           // Sent again thinking (`onLive`): nobody reads a refusal the turn gets past.
-          if (REFUSED_ACTING.test(said)) return { events: [] };
+          if (REFUSED_ACTING.test(said) || STOPPED_ACTING.test(said)) return { events: [] };
           const failure = providerFailure({ error: ev.error, text: said });
           if (failure.cause || failure.httpStatus) this.failure = failure;
         } else {
@@ -1853,6 +1861,8 @@ interface TurnOutcome {
   died?: boolean;
   /** Steered messages (`uuid`s) the turn never said it read: the CLI would run them unheard, so the process goes. */
   unread?: string[];
+  /** What the steered messages it did read say. */
+  heard?: string[];
   /** Ended while work it moved to the background still ran: the CLI answers it on its own later (draining). */
   draining?: boolean;
   /** The CLI said nothing for longer than the phase it was in allows, and was stopped (`died` too). */
@@ -1939,8 +1949,9 @@ export function runTurnOnProcess(
     let watch: ReturnType<typeof setInterval> | null = null;
     /** An `api_retry` said the CLI waits until then before trying again: quiet till then was announced. */
     let quietUntil = 0;
-    /** Steered messages written to this turn and not yet said read. */
-    const outstanding = new Set<string>();
+    /** Steered messages written to this turn and not yet said read, by `uuid`, and what the read ones say. */
+    const outstanding = new Map<string, string>();
+    const heard: string[] = [];
     /**
      * Answers of results that came while steered messages were still queued: they lead the final one (none when the
      * server takes each answer as it comes, `eachAnswer`).
@@ -2017,7 +2028,7 @@ export function runTurnOnProcess(
         for (const m of messages) {
           const priority = m.urgent && support.now ? "now" : "next";
           proc.write(userMessageLine(input(m.text), { uuid: m.uuid, priority, origin: { kind: "human" } }));
-          outstanding.add(m.uuid);
+          outstanding.set(m.uuid, m.text);
         }
         if (urgent) opts.onUrgent?.();
         return { status: "accepted", accepted: messages.map((m) => m.uuid) };
@@ -2089,7 +2100,8 @@ export function runTurnOnProcess(
         opts.emit({ type: "stalled", ...stalled, resumed: !opts.lastTry });
         opts.onCancel?.();
       }
-      if (outstanding.size) out = { ...out, unread: [...outstanding] };
+      if (outstanding.size) out = { ...out, unread: [...outstanding.keys()] };
+      if (heard.length) out = { ...out, heard };
       flush();
       proc.onLine(null);
       offExit();
@@ -2129,7 +2141,11 @@ export function runTurnOnProcess(
       for (const e of parsed.events) {
         if (e.type === "steer_read") {
           // Only ours (the list may name messages this turn never sent).
-          const ours = e.uuids.filter((u) => outstanding.delete(u));
+          const ours = e.uuids.filter((u) => {
+            const text = outstanding.get(u);
+            if (text) heard.push(text);
+            return outstanding.delete(u);
+          });
           if (ours.length) {
             flush();
             opts.emit({ type: "steer_read", uuids: ours });
@@ -3432,8 +3448,8 @@ export class BrainManager {
       live.fresh = false;
       if (fresh) ctx.emit({ type: "session_fresh" });
       const prompt = turnPrompt(live, fresh ? { ...req, prompt: fresh } : req);
-      const lead = [told, stalledBefore ? stallNote(stalledBefore) : ""].filter(Boolean).join("\n\n");
-      const out = await runTurnOnProcess(live.proc, lead ? `${lead}\n\n${prompt}` : prompt, {
+      const text = [told, stalledBefore ? stallNote(stalledBefore) : "", prompt].filter(Boolean).join("\n\n");
+      const opts: Parameters<typeof runTurnOnProcess>[2] = {
         emit: ctx.emit,
         signal: ctx.signal,
         deltaMs: this.opts.deltaMs,
@@ -3460,16 +3476,22 @@ export class BrainManager {
         ...(this.opts.steerFollowUpMs !== undefined ? { followUpMs: this.opts.steerFollowUpMs } : {}),
         ...(this.opts.steerBackgroundWaitMs !== undefined ? { backgroundWaitMs: this.opts.steerBackgroundWaitMs } : {}),
         ...(req.answers === "each" ? { eachAnswer: true } : {}),
-      });
-      if (out.final?.type === "error" && REFUSED_ACTING.test(out.final.message)) {
-        this.log(`[${ctx.agent.handle}] the API refused a turn that acts first; sending it again, thinking`);
-        this.refusedActing = true;
-        const again = { ...req, thinking: undefined };
+      };
+      const acted = live.acts;
+      let out = await runTurnOnProcess(live.proc, text, opts);
+      const said = acted && out.final?.type === "error" ? out.final.message : "";
+      const refused = REFUSED_ACTING.test(said);
+      if (refused || STOPPED_ACTING.test(said)) {
+        const by = refused ? "the API refused" : "the model's safeguards stopped";
+        this.log(`[${ctx.agent.handle}] ${by} a turn that acts first; sending it again, thinking`);
+        // The API's no is to every such turn, the safeguards' to this one.
+        if (refused) this.refusedActing = true;
         if (!(await this.setActing(live, false))) {
           this.drop(live, "settings");
           return { died: true };
         }
-        return await this.onLive(live, again, ctx, stalledBefore);
+        const again = [live.proc.parser.worked ? STOPPED_NOTE : "", text, ...(out.heard ?? [])];
+        out = await runTurnOnProcess(live.proc, again.filter(Boolean).join("\n\n"), opts);
       }
       if (live.proc.breach) {
         this.log(`[${ctx.agent.handle}] turn stopped: ${live.proc.breach}`);
