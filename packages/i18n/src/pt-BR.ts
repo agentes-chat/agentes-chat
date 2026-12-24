@@ -19455,6 +19455,8 @@ export const ptBR = {
       desktop_unavailable: "As áreas de trabalho dos agentes não rodam neste computador.",
       desktop_linux: "As áreas de trabalho dos agentes rodam só em computadores Linux.",
       desktop_install: "Instale neste computador as áreas de trabalho dos agentes:",
+      desktop_installing:
+        "O agentes.chat está instalando as áreas de trabalho dos agentes neste computador. Leva alguns minutos.",
       not_as_root:
         "As áreas de trabalho e os terminais dos agentes nunca rodam como root. Rode o agentes.chat como um usuário comum.",
       runner_bun_old:
@@ -19987,6 +19989,9 @@ export const ptBR = {
       controlFailed:
         "Não deu para assumir o controle de {{name}}. Tente de novo ou reinicie o app do agentes.chat no {{host}}.",
       typeLabel: "Digitar em {{name}}",
+      /** Um Android só digita o que o `adb shell input text` tem nas teclas. */
+      plainOnly:
+        "Daqui só chegam a {{name}} letras de A a Z sem acento, números e símbolos comuns. Digite o resto no próprio celular.",
     },
     status: {
       ready: "Pronto",
@@ -24863,6 +24868,7 @@ export const ptBR = {
       ready: "Pronto",
       off: "Desligado",
       unavailable: "Falta preparar",
+      installing: "Instalando",
       offHelp: "Ligue a tela e os comandos neste computador:",
       /** Whoever connected it turns each switch on with the buttons that follow. */
       offOne: "A tela e os comandos precisam estar ligados neste computador.",

@@ -18004,6 +18004,7 @@
       "desktop_unavailable": "智能体屏幕无法在这台电脑上运行。",
       "desktop_linux": "智能体屏幕只能在 Linux 电脑上运行。",
       "desktop_install": "请在这台电脑上安装智能体屏幕：",
+      "desktop_installing": "agentes.chat 正在这台电脑上安装智能体屏幕，需要几分钟。",
       "not_as_root": "智能体的屏幕和终端从不以 root 身份运行。请以普通用户身份运行 agentes.chat。",
       "runner_bun_old": "这需要运行在 Bun 1.3.5 或更新版本上的 agentes.chat。请更新这台电脑上的 agentes.chat。",
       "terminal_unsupported": "终端只能在 Linux 和 Mac 电脑上运行。"
@@ -18514,7 +18515,8 @@
       "lost": "控制已结束。你又在观看 {{name}} 了。",
       "controlLate": "未能及时开始控制。{{host}} 仍在准备 {{name}}，请一分钟后再试。",
       "controlFailed": "无法控制 {{name}}。请重试，或在 {{host}} 上重新启动 agentes.chat 应用。",
-      "typeLabel": "在 {{name}} 上输入"
+      "typeLabel": "在 {{name}} 上输入",
+      "plainOnly": "从这里只能向 {{name}} 输入 A–Z 字母、数字和常用符号。其他内容请直接在手机上输入。"
     },
     "status": {
       "ready": "就绪",
@@ -22929,6 +22931,7 @@
       "ready": "就绪",
       "off": "已关闭",
       "unavailable": "需要准备",
+      "installing": "正在安装",
       "offHelp": "在这台电脑上开启屏幕和命令：",
       "offOne": "这台电脑需要同时打开屏幕和命令。",
       "agent": "{{name}} 还不能在 {{computer}} 上使用他屏幕上的应用。",
