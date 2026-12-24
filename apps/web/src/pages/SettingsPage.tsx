@@ -5,6 +5,7 @@ import {
   useComposioUsage,
   useCredentials,
   useJoinRequests,
+  useLinksShown,
   usePlatformKey,
   useRemoveCredential,
   useRemoveCredentialCopies,
@@ -12,7 +13,6 @@ import {
   useServerTelemetry,
   useSetServerTelemetry,
   useSettings,
-  useSurfaceLinks,
   useUpdateSettings,
   useUsageReport,
   useWorkspaceUsesApi,
@@ -37,7 +37,6 @@ import {
 } from "@agenteschat/client/lib/providers";
 import type { RoleTab } from "@agenteschat/client/lib/roles";
 import { settingsTabs } from "@agenteschat/client/lib/settings-nav";
-import { linksShown } from "@agenteschat/client/lib/surface-links";
 import { parseAmount } from "@agenteschat/client/lib/text";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
@@ -71,6 +70,7 @@ import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from
 import { useTranslation } from "react-i18next";
 import { AboutSection } from "@/components/AboutSettings";
 import { AccountSection } from "@/components/AccountSettings";
+import { AgentEmailSettings } from "@/components/AgentEmailSettings";
 import { AgentsAccessSection } from "@/components/AgentsAccess";
 import { AiAppsSection } from "@/components/AiApps";
 import { AppearanceSection } from "@/components/AppearanceSettings";
@@ -189,9 +189,8 @@ function Settings({
   const { t } = useTranslation();
   const { org } = useOrg();
   const server = useAuthConfig().data;
-  // Linked accounts, for an account some bridged surface lets link: while its list loads, only when it is the one open.
-  const links = useSurfaceLinks().data;
-  const linksOpen = links ? linksShown(links) : section === "links";
+  // Linked accounts, for who has anything there: until that is known, only when it is the one open.
+  const linksOpen = useLinksShown() ?? section === "links";
   const visible = SETTINGS_SECTIONS.filter((s) => s.allowed(org, server) && (s.id !== "links" || linksOpen));
   // A section a link names that this person can't open: their first one, their account, saying why. Opening the
   // settings with no section named has nothing to explain. Billing where no billing service runs, or Sobre and Voz on
@@ -202,6 +201,7 @@ function Settings({
     (section === "billing" && !server?.billingUrl) ||
     (section === "about" && !showsAbout(server)) ||
     (section === "voice" && !selfHosted(server)) ||
+    (section === "email" && !org.agentMail) ||
     section === "links";
   const refused = section && current !== section && !serverLacks ? section : null;
   // One short list of entries, each a page whose tabs are the sections it holds, every other section under Advanced
@@ -265,6 +265,7 @@ function Settings({
       {current === "approvals" && <ApprovalsSection />}
       {current === "apps" && <AiAppsSection />}
       {current === "general" && <GeneralSection />}
+      {current === "email" && <AgentEmailSettings />}
       {current === "members" && <MembersPage embedded />}
       {current === "invites" && <InvitesPage />}
       {current === "roles" && <RolesSection roleId={role} tab={tab} create={create} />}

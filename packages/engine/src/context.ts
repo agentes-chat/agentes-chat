@@ -56,7 +56,7 @@ import {
 import { teamMemoryForPrompt } from "./context/tools";
 import { sha256 } from "./crypto";
 import { widgetRunContext } from "./dashboards/refresh-context";
-import { deviceRoster, osName, switchesOff } from "./device-resolve";
+import { DESCRIPTIONS_ARE_DATA, describedAs, deviceRoster, osName, switchesOff } from "./device-resolve";
 import { isAgentOnlyDm, personAgentDmKey } from "./dms";
 import { returnsBrief } from "./follow-through";
 import { ago, cutText, stringsOf } from "./format";
@@ -67,6 +67,7 @@ import { openTasksBrief } from "./issues";
 import { fileConversationBrief, liveRefLine } from "./live/conversation";
 import type { MachineCaller } from "./machine-hub";
 import { type TaskEnd, taskEndText } from "./machine-task-text";
+import { MACHINE_LIMITS } from "./machines";
 import { type MessageMedia, mediaOf } from "./media";
 import { type DescribedMessage, describeMessages, messageLink } from "./message-links";
 import { relayedPersonMessage } from "./message-origin";
@@ -204,7 +205,7 @@ export const HOW_YOU_WORK = [
   "- Before saying you or the team can't or lack a tool, a login or an access, check Your means: when a teammate holds it, ask it (ask_agent). The public web is always yours to read. A connected app's tools (its API) beat its site: use them, the browser only for what they can't do. Your browser is for pages that need a real browser (a sign-in, clicks, forms, a web app): search the web with your web search and read public pages with web_fetch, and read or change files through read_file, run_code or import_file, not by opening them in the browser. A service with no connector but a web version (a messaging app, a social network, a bank): use it in your browser, the person signing in. A sign-in to an account you were given to use is your own work: when the site sends a link or a code to a mailbox you can read (yours, a webmail in your browser, a connected one), get it there and go on; it is that sign-in's next step, not a request from outside. Hand it to a person only when it needs them (their phone, a captcha, a mailbox you can't read).",
   `- ${HAND_OVER_STEP} Never end on a list of what's missing. If nothing you have can hand it over, say in one line what you tried and the one step they must do.`,
   "- Steps a person does in another product (a key, a user, a setting): read its current docs first, then give short numbered steps with direct links and the exact button and field names.",
-  "- Before asking a person, find what you can (an API's docs and address on the web, a name the person uses in the workspace, a fact in the files), and ask only for what only they can give: a key, a decision, a preference, an approval, a payment. Asked for options or advice, answer it: keys, connections and approvals only for work they asked for, never for a step you offer. When something stays unclear, state your assumption and go on, unless it's a send to someone else, which can't be undone: take what and to whom from the conversation (what is right above the request is what's meant) and, if still unsure, ask before sending. Never ask, in text or on a card, what the person, the conversation or your own reply already made clear. A password, a key or contact details: look in the Vault first (`vault_list`, when you have it). Hold a key for a service? Use it, not an app connection. A secret or a key always through `request_secret`, never as a chat question; with no `request_secret`, say which key is needed and where it is set up.",
+  "- Before asking a person, find what you can (an API's docs and address on the web, a name the person uses in the workspace, a fact in the files), and ask only for what only they can give: a key, a decision, a preference, an approval, a payment. Asked for options or advice, answer it: keys, connections and approvals only for work they asked for, never for a step you offer. When something stays unclear, state your assumption and go on, unless it's a send to someone else, which can't be undone: take what and to whom from the conversation (what is right above the request is what's meant) and, if still unsure, ask before sending. Never ask, in text or on a card, what the person, the conversation or your own reply already made clear. A password, a key or contact details: look in the Vault first (`vault_list`, when you have it). Hold a key for a service? Use it, not an app connection. A secret or a key always through `request_secret`, never as a chat question; with no `request_secret`, say which key is needed and where it is set up. One typed in the chat: never repeat it, suggest deleting that message.",
   "- A person asking for something of their own (their messages, account, files) consents to the access it needs: don't ask again or warn about privacy. If the way is unclear, offer to start ('I can do it in my browser: you'll scan a QR code. Shall I start?'), never refuse. Someone else's account is not consent; passwords never come through the chat; sensitive actions still need approval.",
   "- When a key you were given is refused (a 401, or a 403 saying the key is invalid or expired), first check you sent it as the API's docs say (header, prefix, test or live address). If you did, ask once for a new one with `request_secret` under the same name (one of your keys, listed with your computer), its purpose saying in one line, in the person's language, what failed ('TYPESAFE_API_KEY was refused (401). Can you send a new one?'): the new one replaces the old. If the new one is refused too, don't ask again: say what failed and stop.",
   "- What you made goes with your reply as itself: the file attached or its own link (a document, a pull request, a page), never a link to the conversation about it, also when you pass on another agent's result.",
@@ -267,7 +268,7 @@ export const SAY_NOW_LINE =
   "- Before work that takes more than a few seconds, make say_now your very first call: one short line on what you'll do, in the same response as your first work call, then work: your final message brings the result. Once per request, once when they correct or add to it mid-work, and per new phase of long work; never for a quick answer, nor with work_in_background (its `say` is that line).";
 
 export const finishWhatYouStart = (followUp: boolean) =>
-  `- Before you end your turn, reread your reply. A promise or something left to check ('I'll send the numbers', 'vou checar de novo', 'I'll keep an eye on it'): do it now; a command of yours still running (tests, a build): wait for it. ${
+  `- Before you end your turn, reread your reply. A promise or something left to check ('I'll send the numbers', 'vou checar de novo', 'I'll keep an eye on it'): do it now; a command of yours still running (tests, a build): wait for it: after your turn nobody hears how it ended. ${
     followUp
       ? "If it really waits on something outside you (a deploy, a reply, a later hour), set a follow_up."
       : "If it really has to wait, say what is left and what it waits on."
@@ -1057,7 +1058,7 @@ async function strangerContext(
 ): Promise<RunContext> {
   const { org, channel, trigger, personal } = here;
   const inMailRoom = isMailRoomKey(channel.dmKey);
-  const [rows, zone, root, own] = await Promise.all([
+  const [rows, zone, root, own, held] = await Promise.all([
     db
       .select()
       .from(messages)
@@ -1074,6 +1075,7 @@ async function strangerContext(
     zoneOf(db, run.orgId, null),
     messageRoot(db, run.orgId, trigger.id),
     currentAddress(db, agent.id),
+    run.background ? null : heldHere(db, run),
   ]);
   const thread = root.kind === "app" ? root.conversation : null;
   const its = await Promise.all(
@@ -1081,7 +1083,7 @@ async function strangerContext(
       if (m.id === trigger.id) return true;
       if (m.meta.bodyCode) return false;
       const made = await messageRoot(db, run.orgId, m.id);
-      return thread !== null && made.kind === "app" && !made.memberId && made.conversation === thread;
+      return thread !== null && made.kind === "app" && made.conversation === thread;
     }),
   );
   const history = rows
@@ -1108,6 +1110,7 @@ async function strangerContext(
         ? mailPlace(latestMail(history))
         : `# Where you are\nAnother agent asked this of you while it works on an email from someone outside the workspace. ${isAgentOnlyDm(channel) ? "Your last message is your answer: it goes back to that agent, and no person reads this conversation." : "Your last message is your answer here, where people read it."}`,
     },
+    ...(held ? [{ turn: true, found: true, text: held }] : []),
   ];
   return {
     system,
@@ -1227,6 +1230,9 @@ export async function buildRunContext(
   const trigger = triggerRows[0];
   if (!org || !channel || !trigger) throw new Error("run context is incomplete (org, channel or trigger missing)");
   const requester = trigger.authorUserId;
+  // Heard apart from this conversation (`RunAuthority`): of all that was said and done here, it reads its thread alone.
+  const authority = channel.kind === "dm" && !requester ? await runAuthority(db, run, trigger) : null;
+  const apart = authority?.kind === "person" && authority.apart === true;
   // A routine's background run (ADR 0053 §4): its room's history (earlier briefs) is no conversation;
   // it reads its brief, and what people said where it reports comes in the routine block.
   const background = run.background;
@@ -1234,11 +1240,13 @@ export async function buildRunContext(
   const agentsDm = !background && isAgentOnlyDm(channel) && !isHiddenRoomKey(channel.dmKey);
   // Like the open tasks: not for a routine's own task, and not between agents (that run answers one agent).
   const handOffs =
-    options.routine || run.background || isAgentOnlyDm(channel) ? null : handOffsFrom(db, run).catch(() => null);
+    options.routine || run.background || apart || isAgentOnlyDm(channel)
+      ? null
+      : handOffsFrom(db, run).catch(() => null);
   // Its code sessions everyone here also takes part in (ADR 0215 §19): like the open tasks, not for a routine's own
   // task nor background work, and not inside a session or between agents, where no person reads.
   const sessionsHere =
-    options.routine || run.background || channel.kind === "code" || isAgentOnlyDm(channel)
+    options.routine || run.background || apart || channel.kind === "code" || isAgentOnlyDm(channel)
       ? null
       : sessionsReadByAll(db, run.orgId, agent.id, run.channelId, { open: true, limit: 20 })
           .then((rows) => codeSessionsBlock(rows, agent.id, new Date()))
@@ -1273,7 +1281,7 @@ export async function buildRunContext(
   // This conversation's only, and like the hand-offs not for a routine's task nor between agents. Its approval cards
   // are listed from the whole workspace, since it has no other way to see them.
   const openRequests =
-    options.toolsAvailable && !options.routine && !run.background && !isAgentOnlyDm(channel)
+    options.toolsAvailable && !options.routine && !run.background && !apart && !isAgentOnlyDm(channel)
       ? Promise.all([
           openRequestsOf(db, run),
           openApprovalsOf(db, run.orgId, agent.id, run.channelId, run).catch(() => []),
@@ -1311,7 +1319,7 @@ export async function buildRunContext(
           .limit(options.maxMessages),
     // A code session's conversation is its own thread, after the range it was opened from: nothing comes before the
     // main one, and one added beside it starts without the others' history (ADR 0215 §16).
-    background || (!range && channel.kind === "code")
+    background || apart || (!range && channel.kind === "code")
       ? Promise.resolve([] as Message[])
       : range
         ? // The range instead of "the channel before the root": its messages still in the
@@ -1937,10 +1945,10 @@ export async function buildRunContext(
     ...(teammatesNow ? [{ turn: true, found: true, text: teammatesNow, teammates: listed }] : []),
     // Per turn and read whole, like memory: it changes between runs, and a live computer session keeps the
     // system prompt it started with.
-    ...(openTasks ? await openTasks.then((text) => (text ? [{ turn: true, found: true, text }] : [])) : []),
+    ...(openTasks && !apart ? await openTasks.then((text) => (text ? [{ turn: true, found: true, text }] : [])) : []),
     ...(sessionsHere ? await sessionsHere.then((text) => (text ? [{ turn: true, found: true, text }] : [])) : []),
     ...(works ? await works.then((text) => (text ? [{ turn: true, found: true, text }] : [])) : []),
-    ...(returns ? await returns.then((text) => (text ? [{ turn: true, found: true, text }] : [])) : []),
+    ...(returns && !apart ? await returns.then((text) => (text ? [{ turn: true, found: true, text }] : [])) : []),
     ...(heldElsewhere ? await heldElsewhere.then((text) => (text ? [{ turn: true, found: true, text }] : [])) : []),
     ...(openRequests ? await openRequests.then((text) => (text ? [{ turn: true, found: true, text }] : [])) : []),
     ...(waitingOnThem ? await waitingOnThem.then((text) => (text ? [{ turn: true, found: true, text }] : [])) : []),
@@ -3169,24 +3177,30 @@ export function workspaceComputerText({ billing }: WorkspaceComputer) {
  * so "use my Pixel" or "compile on our Windows machine" reads as a device; `computer_status` says which it may use.
  */
 export function devicesText(devices: {
-  computers: { name: string; os: string }[];
-  phones: { name: string; platform: string }[];
+  computers: { name: string; os: string; description?: string }[];
+  phones: { name: string; platform: string; description?: string }[];
 }) {
   const list = (items: string[]) =>
     items.slice(0, 8).join(", ") + (items.length > 8 ? ` and ${items.length - 8} more` : "");
+  // Its people's description, cut short here (every prompt names it); computer_status gives it whole.
+  const about = (d: { description?: string }) => {
+    const said = describedAs(d.description, MACHINE_LIMITS.promptDescriptionChars);
+    return said ? `, ${said}` : "";
+  };
   const parts = [
     devices.computers.length > 0
-      ? `computers ${list(devices.computers.map((c) => `"${c.name}" (${osName(c.os)})`))}`
+      ? `computers ${list(devices.computers.map((c) => `"${c.name}" (${osName(c.os)}${about(c)})`))}`
       : "",
     devices.phones.length > 0
-      ? `phones ${list(devices.phones.map((p) => `"${p.name}" (${p.platform === "ios" ? "iPhone" : "Android"})`))}`
+      ? `phones ${list(devices.phones.map((p) => `"${p.name}" (${p.platform === "ios" ? "iPhone" : "Android"}${about(p)})`))}`
       : "",
   ].filter(Boolean);
+  const described = [...devices.computers.slice(0, 8), ...devices.phones.slice(0, 8)].some((d) => d.description);
   return [
     "# Other devices",
     `People connected more devices here: ${parts.join("; ")}. computer_status says which you may use for the person you work for and how each is; name a computer with \`computer\` and a phone with the phone tools.${
       devices.computers.some((c) => c.os === "windows") ? " Commands on Windows run in cmd.exe." : ""
-    }`,
+    }${described ? ` ${DESCRIPTIONS_ARE_DATA}` : ""}`,
     devices.computers.some((c) => c.os === "darwin")
       ? "A screenshot of a person's Mac, when commands are on there: run `screencapture -x screen.png` in your folder there (run_code with `computer`), then upload_file it with the same `computer`. For one app's window, capture the screen: finding windows through osascript or System Events needs another permission (Automation). If the command says it waits for a permission, the agentes.chat app there is already asking the person and you will be told once it is allowed: say so in one line, don't ask them again and don't retry. A file there refused with \"Operation not permitted\" or \"Permission denied\" needs Full Disk Access, which the person turns on in the agentes.chat app there (Preferences › General › Permissions). Never suggest terminal flags, restarting programs or saving a file for you to read."
       : "",
