@@ -21,6 +21,7 @@ import { useFailed } from "../routines/hooks";
 import { usePersonalView } from "../settings/hooks";
 import { Gap, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { Face } from "../shared/Face";
+import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useMeId, useMyRoleIds, useOrgId } from "../shared/hooks";
 import { ownerRoleOf } from "../shared/owner";
 import { goBack, successHaptic, tapHaptic } from "../shared/parts";
@@ -163,6 +164,8 @@ function EditorsForm({ agent }: { agent: Agent }) {
           ))}
         </GroupedList>
       </>
+    ) : roles.isError && !roles.data ? (
+      <LoadFailed size="inline" error={roles.error} onRetry={() => void roles.refetch()} />
     ) : null;
   const peopleGroup =
     people.length > 0 ? (
