@@ -90,21 +90,40 @@ says when it last looked. A page that signs out, or no longer has the element, s
 
 ### 7. The agents work fast, and together
 
-`personal_browser` takes a list of up to 40 steps for one tab, as `browser_do` does, and the browser runs the whole plan
+`personal_browser` takes a list of up to 60 steps for one tab, as `browser_do` does, and the browser runs the whole plan
 by itself: a round trip per plan, not per click. A step names its control by the words on it, so a plan needs no reading
 first when the agent knows what it will meet. The extension checks each step as it checks a single action, stops at the
 first that fails or needs a person, and answers with what changed. The cursor shows the work and never holds it back.
 
-An agent asked beside a page has the browser tool listed from the start, and is told that the work happens there.
+A step may name several controls, `Kick, step {1,5,9-12}`, and the server writes it out, up to 200 actions: the agent
+writes one line and starts sooner. A key with no control named goes to the one the step before used.
+
+An agent asked beside a page has the browser tool listed from the start, and is told that the work happens there. The
+server reads that page while it prepares the request, through the same gateway, and the agent has it before it thinks.
+
+A page is read once it has answered the click before, not while it still draws. An early look costs a whole turn of the
+agent's model, far more than the tenth of a second it saves.
+
+When no control has the name a step gives, or several do, the extension sends back the page's list of controls and the
+calibrated judge picks the one it means, as it does for `browser_do` (ADR 0054). The plan goes on from there with no turn
+of the agent's model. The judge gets the names of the page's controls, never what a field holds, and the address
+without its query, and only then. Without Jev, or when it is not sure, the step fails as before. What the control does
+is still checked in the page.
 
 Several agents may work in one tab at the same time, which ADR 0304 refused. Each has a grant, a cursor and control
 references of its own, and nothing queues behind another agent unless a plan asks for it. Each answer says who else is
-there and what they did since the agent last looked. A page that keeps its state after the `#` stays the same page. While others work in a tab,
-an agent can't take it to another address.
+there and what they did since the agent last looked. A page that keeps its state after the `#` stays the same page. While
+others work in a tab, an agent can't take it to another address.
 
 Some pages have one of a thing for everybody: an editor's selection, its playhead, an open menu. A plan that leans on
 one says `alone`, and has the tab to itself until it ends: it waits for the plans already running there, and later ones
 wait for it, in the order they came. A menu another agent left open over the page is closed as its turn begins.
+
+What an agent had selected or open is part of what it knows. The page script keeps, for each control, what this agent
+clicked for it to show: an item of a list, a panel's tab, a menu's button. When somebody else changed that since, using
+the control turns it on again first, and the others wait for that one action. A control the page drew again is the same
+one if it is alike in everything but its id. A field that holds other words than the agent saw is not written over: it
+is told, once.
 
 A page of many controls stays readable. Those that only count up, as the steps of a drum machine or the days of a month,
 take one line that says which are on. `read` and `scroll` take a control's name for the part of the page around it. Two
