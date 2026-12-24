@@ -19,7 +19,6 @@ import { type ArtifactDeps, fileForModel, getArtifact, isLiveArtifactKind, publi
 import { UUID } from "../authority";
 import { openHandoffOn, showsDesktop } from "../browser/handoff";
 import { readableChannelIds, requireChannelAccess } from "../channels";
-import { confidentialThreadSql } from "../confidential";
 import { openSecret, safeEqual, sealSecret } from "../crypto";
 import { deliverNotice, publishDelivery } from "../delivery";
 import { requireDesktopAccess } from "../desktop";
@@ -32,7 +31,6 @@ import { can } from "../organizations";
 import { personLocale } from "../requester";
 import { rightHandId, seesSharedSeat } from "../right-hand";
 import { viewerSeat } from "../right-hand-seats";
-import { ACTIVE_RUN_STATUSES } from "../run-inbox";
 import { tellSurfaceMeeting } from "../surfaces/deliveries";
 import { neutralizeUntrusted, untrustedBlock } from "../untrusted";
 import type { CallsEngine } from "./bridge";
@@ -50,9 +48,10 @@ import {
   setScreenBy,
   voiceConfig,
 } from "./calls";
+import { startedRuns } from "./seats";
 import { somethingToShow } from "./tools";
 
-const { agentRuns, agents, artifacts, calls, callMeetings, callParticipants, channels, messages } = schema;
+const { agents, artifacts, calls, callMeetings, callParticipants, channels, messages } = schema;
 
 export type MeetingRow = typeof callMeetings.$inferSelect;
 type CallRow = typeof calls.$inferSelect;
@@ -779,8 +778,6 @@ export async function meetingAgent(deps: Pick<CallsEngine, "db" | "now">, token:
   return agent;
 }
 
-const STARTED = ACTIVE_RUN_STATUSES.filter((s) => s !== "queued");
-
 /**
  * The meeting's look at the screen it is shown, watch only and only while it is shown, as the person who allowed it:
  * their right to watch it still decides. `busy`: nobody outside sees it now, since the agent is on work in a conversation
@@ -798,14 +795,7 @@ export async function meetingAgentViewer(deps: Pick<CallsEngine, "db" | "now">, 
   const { orgId } = meeting;
   const shared = await seesSharedSeat(db, orgId, call.channelId, by, agentId);
   await requireDesktopAccess(db, by, orgId, agentId, shared);
-  // One that waits left its half-done work on the screen.
-  const working = await db
-    .selectDistinct({
-      channelId: agentRuns.channelId,
-      confidential: confidentialThreadSql(sql`${agentRuns.orgId}`, sql`${agentRuns.threadRootId}`).mapWith(Boolean),
-    })
-    .from(agentRuns)
-    .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.agentId, agentId), inArray(agentRuns.status, STARTED)));
+  const working = await startedRuns(db, orgId, agentId);
   const readable = await readableChannelIds(
     db,
     orgId,

@@ -56,6 +56,7 @@ import { useCallState, useCalls } from "./CallProvider";
 import { MemberCamera } from "./MemberCamera";
 import { useOfficeView } from "./office";
 import { useScreenControl } from "./screen-control";
+import { StageActs } from "./stage-work";
 import { ZoomScreen } from "./ZoomScreen";
 
 /** An agent's computer on its tile: the screen viewer loads only when an agent shares. */
@@ -447,6 +448,7 @@ export function CallTile({
       ? t("call.tile.handPlace", { name: shown, place: handPlace })
       : t("call.tile.handRaised", { name: shown })
     : undefined;
+  const films = !useContext(StageActs);
   const screen = agentScreen ? (
     <Suspense fallback={null}>
       <AgentScreen
@@ -454,6 +456,7 @@ export function CallTile({
         name={name}
         driving={control.mine}
         by={control.by}
+        forgets={films}
         onView={setScreenView}
         onShape={setShape}
       />
