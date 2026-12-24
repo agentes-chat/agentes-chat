@@ -30,7 +30,9 @@ import {
   press,
   seedState,
   show,
+  toPress,
   type,
+  until,
   words,
 } from "../render";
 
@@ -422,6 +424,8 @@ describe("opening", () => {
       });
       chatList.moves.splice(0);
       watchMoves(landed);
+      // It comes in once it has been wanted for a moment.
+      await until(() => void toPress(/^Go to the latest messages/));
       await press(/^Go to the latest messages/);
       await pass();
       return chatList.moves.map(({ to, animated }) => [to, animated]);
