@@ -39,13 +39,12 @@ import { useOrgId } from "../shared/hooks";
 import { BottomBar, errorHaptic, goBack, PushedHeader } from "../shared/parts";
 import { BrandArt } from "./BrandArt";
 import { KeyField } from "./ConnectForm";
-import { ConnectorIcon } from "./ConnectorIcon";
+import { ConnectorIcon, MARK_SHADOW } from "./ConnectorIcon";
 import { type ConnectEnd, type NeedsKey, useConnectActions } from "./connect";
 import { MCP_MARK, needsKeyText } from "./logic";
 import { OwnClient } from "./OwnClient";
 import { Problem } from "./Problem";
 import { RequestHeaders } from "./RequestHeaders";
-import { MARK_SHADOW } from "./ServicePage";
 
 /** The art behind the bar and the plug, going into the page under it. */
 const SKY = 300;

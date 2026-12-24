@@ -29,7 +29,7 @@ import { useDirectory } from "../shared/hooks";
 import { PushedHeader } from "../shared/parts";
 import { SheetHostProvider } from "../shared/SheetHost";
 import { BrandArt } from "./BrandArt";
-import { ConnectorIcon } from "./ConnectorIcon";
+import { ConnectorIcon, MARK_SHADOW } from "./ConnectorIcon";
 import { useGallery, useStoreWords } from "./ConnectorsScreen";
 import { openAddress, openConnectForm, openConnection, useConnectNow } from "./connect";
 import { connectChoices, connectionOf, galleryTiles, storeDetails } from "./logic";
@@ -399,9 +399,6 @@ function ServiceLayout({
     </View>
   );
 }
-
-/** The mark lifted off its art: a hairline and a soft shadow under it. */
-export const MARK_SHADOW = "0 0 0 0.5px rgba(0,0,0,0.08), 0 8px 22px -10px rgba(0,0,0,0.4)";
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },

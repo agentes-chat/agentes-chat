@@ -31,12 +31,11 @@ import { useDirectory } from "../shared/hooks";
 import { PushedHeader } from "../shared/parts";
 import { SheetHostProvider } from "../shared/SheetHost";
 import { BrandArt } from "./BrandArt";
-import { ConnectorIcon } from "./ConnectorIcon";
+import { ConnectorIcon, MARK_SHADOW } from "./ConnectorIcon";
 import { openService, useGallery } from "./ConnectorsScreen";
 import { KindTag } from "./KindTag";
 import { noticeIcon, PluginSheet } from "./PluginFlow";
 import { defaultPluginAgent, type PluginTile, pluginAgents } from "./plugins";
-import { MARK_SHADOW } from "./ServicePage";
 
 /** The page's brand art, behind the bar and the mark, going into the page under it (a service page's). */
 const SKY = 300;
