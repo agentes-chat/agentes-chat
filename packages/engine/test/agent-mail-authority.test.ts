@@ -64,6 +64,7 @@ import {
 } from "../src";
 import { readsOfRun } from "../src/agents-dm-reads";
 import { insertPlanAsk } from "../src/ai-accounts/plan-ask";
+import { withdrawApproval } from "../src/approvals";
 import { howToChannels } from "../src/context/items";
 import { reportRunFailure } from "../src/continuation";
 import { mailDetail } from "../src/mail/preview";
@@ -1105,6 +1106,31 @@ describe("what the run reads", () => {
       expect(toMember).toContain(note);
       expect(toMember).not.toContain(mark);
       expect(toStranger).toContain(`(${mark}): ${note}`);
+    });
+
+  for (const member of [false, true])
+    test(`a card withdrawn from the DM leaves ${member ? "a member" : "a stranger"} an answer, without the reason`, async () => {
+      const reason = "Walter is selling the boat.";
+      await world("risky", {
+        toolSources: [source],
+        reply: (_, call) =>
+          call === 1
+            ? { chunks: [], toolUses: [{ name: "desk_write", input: { id: "1", why: WHY } }] }
+            : { chunks: ["ok"] },
+      });
+      const { runId } = await email(await mailRoom(), member ? { memberId: f.owner.id } : {});
+      await drainOutbox(f.db, f.handlers);
+      const [card] = await cards();
+      expect(card).toMatchObject({ runId, status: "pending" });
+      const before = f.provider.calls.length;
+      const by = { orgId: f.org.id, agentId: f.agent.id };
+      expect(await withdrawApproval({ db: f.db, pubsub: f.pubsub }, by, card?.id ?? "", reason)).toBe(true);
+      await drainOutbox(f.db, f.handlers);
+      expect(f.provider.calls.length).toBeGreaterThan(before);
+      const read = JSON.stringify(f.provider.calls.at(-1)?.request.messages);
+      expect(read).toContain("still needs an answer from you");
+      expect(read).not.toContain(reason);
+      expect(read).not.toContain("without writing anything");
     });
 
   test("in the agents' DM, a stranger's run hears nothing of what waits there for a member", async () => {
