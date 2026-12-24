@@ -1,10 +1,11 @@
-import { expect, spyOn, test } from "bun:test";
+import { expect, jest, spyOn, test } from "bun:test";
 import { MutationObserver, onlineManager, QueryClient, QueryObserver } from "@tanstack/react-query";
-import type { Me, Message, SnapshotStorage } from "../src/index";
+import type { ApiClient, Me, Message, SnapshotStorage } from "../src/index";
 import {
   createSnapshot,
   keys,
   MISSIONS_WAITING_COUNT,
+  readBoot,
   readSnapshot,
   SNAPSHOT_MAX_AGE_MS,
   SNAPSHOT_VERSION,
@@ -451,6 +452,72 @@ test("a restored query fetched since isn't read again by revalidateRestored; one
   offAgents();
   offChannels();
   stop();
+});
+
+/** A launch over kept channels and last places, its first-screen read (which brings the channels) held on its way. */
+async function launch() {
+  const qc = new QueryClient();
+  const store = memory();
+  qc.setQueryData(keys.me, me("u1"));
+  qc.setQueryData(keys.channels("o1"), [{ id: "c1" }]);
+  qc.setQueryData(keys.recents("o1"), []);
+  await createSnapshot(qc, store).flush();
+
+  const next = new QueryClient();
+  const snapshot = createSnapshot(next, store, { revalidate: "stale" });
+  snapshot.start();
+  await snapshot.restore();
+  const asked: string[] = [];
+  const watch = (key: readonly unknown[], name: string) =>
+    new QueryObserver(next, {
+      queryKey: key,
+      queryFn: async () => {
+        asked.push(name);
+        return [];
+      },
+      staleTime: 30_000,
+    }).subscribe(() => {});
+  watch(keys.channels("o1"), "channels");
+  watch(keys.recents("o1"), "recents");
+  let lands = () => {};
+  const parts = { channels: { status: 200, body: { channels: [{ id: "c1" }, { id: "c2" }] } } };
+  const boot = () =>
+    new Promise((resolve) => {
+      lands = () => resolve({ parts });
+    });
+  const read = readBoot(next, { orgs: { boot } } as unknown as ApiClient, "o1");
+  await Promise.resolve();
+  const landed = () => {
+    lands();
+    return read;
+  };
+  return { asked, inView: snapshot.revalidateRestored, lands: landed, qc: next };
+}
+
+test("a list that comes in the workspace's first-screen read isn't asked for a second time at the launch", async () => {
+  const before = await launch();
+  await before.lands();
+  await before.inView();
+  expect(before.asked).toEqual(["recents"]);
+  // The app came into view with that read still on its way.
+  const after = await launch();
+  await after.inView();
+  await after.lands();
+  await tick();
+  expect(after.asked).toEqual(["recents"]);
+  expect(after.qc.getQueryData(keys.channels("o1"))).toEqual([{ id: "c1" }, { id: "c2" }]);
+});
+
+test("a first-screen read that is slow leaves its lists to ask for themselves", async () => {
+  // The read leaves three seconds before the app looks at it again.
+  jest.useFakeTimers({ now: Date.now() - 3_000 });
+  const { asked, inView } = await launch();
+  await inView();
+  expect(asked).toEqual(["recents"]);
+  jest.advanceTimersByTime(3_000);
+  jest.useRealTimers();
+  await tick();
+  expect(asked).toEqual(["recents", "channels"]);
 });
 
 test("a snapshot read at once (readSnapshot) restores synchronously, before anything renders", async () => {

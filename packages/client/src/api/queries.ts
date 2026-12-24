@@ -365,6 +365,8 @@ const BOOT_SEEDS: Record<
   sidebarView: { key: keys.sidebarView, of: (b) => b.view },
 };
 const BOOT_PART_NAMES = Object.keys(BOOT_SEEDS) as WorkspaceBootPart[];
+/** Every list a first-screen read brings (`seedBoot`): the device's snapshot asks for none of them again. */
+export const bootListKeys = (orgId: string) => BOOT_PART_NAMES.map((name) => BOOT_SEEDS[name].key(orgId));
 /** How long a landed first-screen read keeps its lists fresh: theirs (30 s), so a quick return reads nothing. */
 const BOOT_FRESH_MS = 30_000;
 
@@ -420,6 +422,17 @@ const bootFirst =
     const part = boot ? bootPart(boot, name) : undefined;
     return part === undefined ? own() : (part as T);
   };
+
+/**
+ * The first-screen reads on their way, by workspace, each over once it landed or is slow (`BOOT_WAIT_MS`): until then
+ * its lists (`bootListKeys`) are for it to bring.
+ */
+export function bootsUnderWay(qc: QueryClient): [orgId: string, over: Promise<unknown>][] {
+  return [...(bootReads.get(qc) ?? [])].flatMap(([orgId, { since, landed }]) => {
+    const wait = since + BOOT_WAIT_MS - Date.now();
+    return wait > 0 ? [[orgId, Promise.race([landed, new Promise((resolve) => setTimeout(resolve, wait))])]] : [];
+  });
+}
 
 /** The workspace this query client shows, for its catch-up after the socket was away (`catchUpWorkspace`). */
 export function rememberWorkspace(qc: QueryClient, api: ApiClient, orgId: string) {

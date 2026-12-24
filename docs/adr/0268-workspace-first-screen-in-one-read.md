@@ -7,7 +7,8 @@
   (`listApprovals`'s `ids`); client `api/queries.ts` (`readBoot`, `useBoot`, `unlessBooting`, `seedBoot`,
   `catchUpWorkspace`, `keptLive`, `messagesQuery`, `conversationKept`, `seedCards`, `notifyOncePerFrame`), phone
   `providers/query.ts`; tests `apps/server/test/boot.test.ts`, `compress.test.ts`, `message-cards.test.ts`,
-  `packages/client/test/boot.test.ts`, `freshness.test.ts`; read ahead: `packages/client/src/api/read-ahead.ts`,
+  `packages/client/test/boot.test.ts`, `freshness.test.ts`, `snapshot.test.ts`; read ahead:
+  `packages/client/src/api/read-ahead.ts`,
   `readNews` in `api/queries.ts`, phone `app/(app)/_layout.tsx`, test `packages/client/test/read-ahead.test.ts`
 
 ## Context
@@ -75,3 +76,12 @@ read now is its part of the boot read on its way (`bootFirst`), and it asks for 
 whole read, failed, or when the read left over three seconds ago: a server that doesn't answer is asked again the moment
 the person asks. A list that is read again because something changed asks at once, as before. The boot read leaves
 after what the page opening in the same turn asks for, so a conversation's messages go first.
+
+## Amendment (2026-12-24): the phone's launch asks for each list once again
+
+- The phone draws a launch from the lists it saved and, once the app is in view, reads again everything that came from
+  there (`revalidateRestored`). The boot read writes its lists into the cache, which that rule took for a change made by
+  the app, so the channels, the DMs, the agents, the people and the sidebar view were each asked for a second time, just
+  as the person began to scroll or tap. A list the boot read brought is the server's now and isn't asked for again.
+- The app is often in view before the boot read lands, on a slow network above all. Its lists wait for it then, and are
+  asked for one by one only when it left over three seconds ago or didn't bring them, as those with nothing kept.

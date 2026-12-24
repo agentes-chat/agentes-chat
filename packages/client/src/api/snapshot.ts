@@ -3,6 +3,7 @@ import type { DashboardList } from "../dashboards/types";
 import { artifactRefs, isCardKind } from "../lib/artifacts";
 import { keys, ME_HASH } from "./keys";
 import { MISSIONS_WAITING_COUNT } from "./missions";
+import { bootListKeys, bootsUnderWay } from "./queries";
 import type { Artifact, Me, Message } from "./types";
 
 /**
@@ -176,6 +177,8 @@ const ORG_LISTS = new Set([
 const CHAT_PARTS = new Set(["messages", "roster", "members", "consultations"]);
 
 const isMe = (key: readonly unknown[]) => key.length === 1 && key[0] === "me";
+/** `["org", orgId, "boot"]`: a workspace's first screen came in one read (ADR 0268), written once its lists are. */
+const isBoot = (key: readonly unknown[]) => key.length === 3 && key[0] === "org" && key[2] === "boot";
 /** `["org", orgId, "threads", "channel", channelId, "all"]`: a chat's threads, for the links under their roots. */
 const chatThreads = (key: readonly unknown[]) =>
   key.length === 6 && key[0] === "org" && key[2] === "threads" && key[3] === "channel" && key[5] === "all"
@@ -537,6 +540,21 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
     hydrateState(snapshot.state, !keepAges);
   };
 
+  const revalidateRestored = (): Promise<void> => {
+    revalidated = true;
+    const hashes = restored;
+    restored = new Set();
+    for (const [orgId, over] of bootsUnderWay(qc)) {
+      const its = bootListKeys(orgId).map((key) => hashKey(key));
+      const waiting = its.filter((hash) => hashes.delete(hash));
+      if (waiting.length === 0) continue;
+      for (const hash of waiting) restored.add(hash);
+      void over.then(revalidateRestored);
+    }
+    if (hashes.size === 0) return Promise.resolve();
+    return qc.invalidateQueries({ predicate: (q) => hashes.has(q.queryHash) }, { cancelRefetch: false });
+  };
+
   return {
     /** Puts the saved snapshot in the cache; false when there was none (or it was too old, or another version). */
     async restore(): Promise<boolean> {
@@ -604,15 +622,10 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
 
     /**
      * Reads again what came from the snapshot and wasn't fetched since (`revalidate: "stale"`): what is on screen now,
-     * the rest as it mounts. For once the app is in view: the launch drew from the snapshot without waiting on it.
+     * the rest as it mounts. For once the app is in view: the launch drew from the snapshot without waiting on it. The
+     * lists of a first-screen read still on its way wait for it, and are asked for one by one only if it is slow.
      */
-    revalidateRestored(): Promise<void> {
-      revalidated = true;
-      const hashes = restored;
-      restored = new Set();
-      if (hashes.size === 0) return Promise.resolve();
-      return qc.invalidateQueries({ predicate: (q) => hashes.has(q.queryHash) }, { cancelRefetch: false });
-    },
+    revalidateRestored,
 
     /**
      * Saves after changes (`saveAfterMs` after the first one, at a quiet moment) and drops the snapshot with its owner.
@@ -641,6 +654,8 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
         if (event.type !== "updated" || (event.action.type !== "success" && event.action.type !== "setState")) return;
         // Fetched from the server (not written into the cache by the app): no longer the snapshot's.
         if (event.action.type === "success" && !event.action.manual) restored.delete(q.queryHash);
+        // Nor is any list the first-screen read just brought: at every launch each was asked for again, one by one.
+        if (isBoot(q.queryKey)) for (const key of bootListKeys(q.queryKey[1] as string)) restored.delete(hashKey(key));
         if (!isKept(q.queryKey) && !chatPart(q.queryKey) && !boardPart(q.queryKey)) return;
         dirty = true;
         if (!timer && !idle) timer = setTimeout(due, saveAfterMs);
