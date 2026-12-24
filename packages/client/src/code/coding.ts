@@ -361,6 +361,7 @@ export function useCodingTask(orgId: string, id: string) {
     onSuccess: async (updated, input) => {
       await qc.cancelQueries({ queryKey });
       qc.setQueryData(queryKey, updated);
+      void qc.invalidateQueries({ queryKey: keys.codingActivity(orgId, id) });
       if (input.action === "send" && updated.threadId) {
         // Reconcile a reply sent while the socket was reconnecting, including a follow-up to an old task.
         void qc.invalidateQueries({

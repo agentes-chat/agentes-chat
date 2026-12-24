@@ -451,11 +451,41 @@ export function useMergeCodingSession(orgId: string, id: string) {
 }
 
 /** My sessions in the app I connected, for the `@` menu. */
+/** The sessions the @ menu showed, by handle: a message names one by it, and the server needs to know which it was. */
+const offered = new Map<string, OwnCodingSession>();
+
+export interface CodingPick {
+  handle: string;
+  connectionId: string;
+  sessionId: string;
+  title: string;
+}
+
+/** The sessions a text being sent mentions. They wait on the message's own copy (`meta.codingPicks`), so one sent
+ * later, from the outbox, still says which they were. */
+export function codingPicks(orgId: string, body: string): CodingPick[] {
+  const handles = new Set(
+    Array.from(body.matchAll(/(?:^|[^\w@./])@([a-z0-9-]{2,32})(?![\w@-])/gi), (m) => m[1]?.toLowerCase()),
+  );
+  return [...handles]
+    .flatMap((handle) => offered.get(`${orgId}:${handle}`) ?? [])
+    .slice(0, 5)
+    .map(({ handle, connectionId, id, title }) => ({ handle, connectionId, sessionId: id, title }));
+}
+
+export function codingPicksOf(meta: Record<string, unknown> | null | undefined): CodingPick[] {
+  return Array.isArray(meta?.codingPicks) ? (meta.codingPicks as CodingPick[]) : [];
+}
+
 export function useOwnCodingSessions(orgId: string, q: string, enabled = true) {
   const api = useApi();
   return useQuery({
     queryKey: [...keys.codingSessions(orgId), q],
-    queryFn: () => api.code.ownSessions(orgId, q),
+    queryFn: async () => {
+      const list = await api.code.ownSessions(orgId, q);
+      for (const s of list.sessions) offered.set(`${orgId}:${s.handle}`, s);
+      return list;
+    },
     enabled,
     placeholderData: keepPreviousData,
     staleTime: 15_000,
