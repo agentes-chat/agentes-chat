@@ -1109,10 +1109,11 @@ describe("Android push (FCM)", () => {
     const push = createFakePushSender();
     const presence = createMemoryPresence();
     const send = createJobHandlers({ ...f.jobDeps, push, presence })["push.send"] as JobHandler;
+    const sent = () => push.sent.map((m) => `${m.to === TOKEN_BIA ? "ios" : m.to.slice(-3)} ${m.data.kind}`);
     const drain = async () => {
       push.sent.length = 0;
       await drainOutbox(f.db, { "push.send": send });
-      return push.sent.map((m) => `${m.to === TOKEN_BIA ? "ios" : m.to.slice(-3)} ${m.data.kind}`).sort();
+      return sent().sort();
     };
     const phone = (token: string, appVersion: string) =>
       registerPushDevice(f.db, bia.id, {
@@ -1124,7 +1125,7 @@ describe("Android push (FCM)", () => {
     /** The owner's call in #general, which rings nobody until someone is invited. */
     const start = async () => (await startOrJoinCall(calls, f.owner.id, f.org.id, f.general.id)).call.id;
     const invite = (callId: string) => invitePerson(calls, f.owner.id, f.org.id, callId, bia.id);
-    return { bia, calls, push, presence, drain, phone, start, invite };
+    return { bia, calls, push, presence, sent, drain, phone, start, invite };
   }
   const RINGS_ALONE = `alone:APA91b${"b".repeat(140)}new`;
   const RINGS_AGAIN = `again:APA91b${"b".repeat(140)}old`;
@@ -1168,6 +1169,56 @@ describe("Android push (FCM)", () => {
     // The same miss handled twice is one.
     await ringTimedOut(calls, callId, bia.id);
     expect(await drain()).toEqual([]);
+  });
+
+  test("a ring still on its way as the call is missed doesn't stay on the phone: the missed call follows it", async () => {
+    const { bia, calls, push, sent, drain, phone, start, invite } = await called();
+    await phone(RINGS_AGAIN, "0.1.36");
+    const callId = await start();
+    await invite(callId);
+    await drain();
+    const [ring] = await f.db.select().from(schema.notifications).where(eq(schema.notifications.kind, "call_incoming"));
+    push.sent.length = 0;
+    // The missed call's push is made and sent while the ring's waits on Firebase.
+    const slow: PushSender = {
+      id: "slow",
+      send: async (messages) => {
+        await ringTimedOut(calls, callId, bia.id);
+        await drainOutbox(f.db, {
+          "push.send": async (job) => void (await deliverPush({ db: f.db, push }, String(job.payload.notificationId))),
+        });
+        return push.send(messages);
+      },
+    };
+    await deliverPush({ db: f.db, push: slow }, ring?.id ?? "", { ring: 1 });
+    expect(sent()).toEqual(["old call_missed", "old call_incoming"]);
+    expect(await drain()).toEqual(["old call_missed"]);
+    expect(await drain()).toEqual([]);
+  });
+
+  test("a missed call sent late leaves a newer ring of the same call alone, and is said if that one is missed too", async () => {
+    const { bia, calls, push, drain, phone, start, invite } = await called();
+    await phone(RINGS_AGAIN, "0.1.36");
+    const callId = await start();
+    await invite(callId);
+    await drain();
+    push.failing.add(RINGS_AGAIN);
+    await ringTimedOut(calls, callId, bia.id);
+    expect(await drain()).toEqual([]);
+    push.failing.clear();
+    await invite(callId);
+    expect(await drain()).toEqual(["old call_incoming"]);
+    // The outbox tries the first miss again, while the second ring goes on.
+    const late = sql`${schema.outbox.payload}->>'ring' is null and ${schema.outbox.status} = 'pending'`;
+    const due = await f.db
+      .update(schema.outbox)
+      .set({ nextAttemptAt: new Date(0) })
+      .where(late)
+      .returning();
+    expect(due.filter((j) => j.kind === "push.send")).toHaveLength(1);
+    expect(await drain()).toEqual([]);
+    await ringTimedOut(calls, callId, bia.id);
+    expect(await drain()).toEqual(["old call_missed"]);
   });
 
   test("a phone that rings by itself is told once, until when, and when it is over; released apps get what they did", async () => {
@@ -1241,10 +1292,16 @@ describe("Android push (FCM)", () => {
     await invite(callId);
     await declineCall(calls, bia.id, f.org.id, callId);
     expect((await pushJobs()).filter((p) => p.over)).toEqual([]);
+
+    // Nor does one whose time ran out: the phone stopped by itself.
+    await phone(RINGS_ALONE, ANDROID_RINGS_ALONE_SINCE);
+    await invite(callId);
+    await ringTimedOut(calls, callId, bia.id);
+    expect((await pushJobs()).filter((p) => p.over)).toEqual([]);
   });
 
   test("no repeats for a person whose phones all ring by themselves; one its sender missed is tried again alone", async () => {
-    const { push, drain, phone, start, invite } = await called();
+    const { bia, push, drain, phone, start, invite } = await called();
     await phone(RINGS_ALONE, ANDROID_RINGS_ALONE_SINCE);
     const callId = await start();
     await invite(callId);
@@ -1264,6 +1321,12 @@ describe("Android push (FCM)", () => {
     await f.db.update(schema.outbox).set({ nextAttemptAt: new Date(0) });
     expect(await drain()).toEqual(["new call_incoming"]);
     expect(await drain()).toEqual([]);
+
+    // Two missed it and only one takes it the next time: the outbox tries that push again, for the other.
+    await phone(`${RINGS_ALONE}3`, ANDROID_RINGS_ALONE_SINCE);
+    const only = (await listPushDevices(f.db, bia.id)).map((d) => d.id);
+    push.failing.add(RINGS_ALONE);
+    await expect(deliverPush({ db: f.db, push }, ring?.id ?? "", { only })).rejects.toMatchObject({ retryable: true });
   });
 
   test("a server that sends no Android push: the phone stays registered, and it is no failure", async () => {

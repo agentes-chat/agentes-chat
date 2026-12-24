@@ -64,15 +64,17 @@ holds no socket, asks `GET /api/app/calls/ringing`, and with `?ring=` how that r
 whichever way it hears of it first, and stops it by itself at `endsAt`.
 
 **A call's pushes.** Ring, ring again and missed call share one key per call on a phone (`call:<callId>`: Android's
-`tag`, an iPhone's `collapseId`), so the missed call takes the place of "is calling" on apps already installed. For that
-a missed call is pushed at once and urgent, whether the person has the app open or is in another call. Missed again in
-the same call, its one line in Activity is news again and is pushed again. An Android app from
-`ANDROID_RINGS_ALONE_SINCE` on keeps ringing by itself: it gets the ring once, with `endsAt` in its data (sent again only
-to a phone Firebase couldn't take it for), and when the ring ends early a push with no title nor text, kind
-`call_ring_over`, whose `ringId` is the ring push's `notificationId`: it takes down that ring alone, never a later one nor
-the missed call. No release does this yet, so the constant stands above them all. iPhones never get it. An app that joins
-calls and asks something marks the person's phones registered as too old with the first version that joins calls, never
-its own: another phone would be sent what only that version understands.
+`tag`, said by the server as `line` in the push's data; an iPhone's `collapseId`), so the missed call takes the place of
+"is calling" on apps already installed. For that a missed call is pushed at once and urgent, whether the person has the
+app open or is in another call, and once more behind a ring's push that was still on its way. It isn't pushed over a
+newer ring of the same call. Missed again in that call, its one line in Activity is news again and is pushed again. An
+Android app from `ANDROID_RINGS_ALONE_SINCE` on keeps ringing by itself: it gets the ring once, with `endsAt` in its
+data (sent again only to a phone Firebase couldn't take it for), and when the ring ends early a push with no title nor
+text, kind `call_ring_over`, whose `ringId` is the ring push's `notificationId`: it takes down that ring alone, never a
+later one nor the missed call, and one that comes before its ring keeps that ring from starting. No release does this
+yet, so the constant stands above them all. iPhones never get it. An app that joins calls and asks something marks the
+person's phones registered as too old with the first version that joins calls, never its own: another phone would be
+sent what only that version understands.
 
 **Being called.** Nobody looks in a call before they can hear it. Someone called and not in yet, a person or an agent,
 rings on every device in it: their tile, their line in the people list, and nowhere counted. `callSeats`

@@ -1092,6 +1092,8 @@ async function stopRinging(
     userIds: [userId],
     kind: "call_incoming",
   }).catch(() => 0);
+  // One whose time ran out has stopped on the phones by itself.
+  if (reason === "missed") return;
   // Phones hear of it after the row is done, so no push of the ring is made behind this one.
   for (const { ringId } of over) {
     if (await enqueueRingOver(deps.db, call.orgId, userId, ringId).catch(() => false)) deps.wake?.();
