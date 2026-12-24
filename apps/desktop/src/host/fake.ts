@@ -98,8 +98,11 @@ export interface HereOptions {
   installed?: "terminal";
   claim?: boolean;
   serving?: boolean;
-  /** The step that fails, or `foreign`: another app's database in the data folder (the database step). */
-  fail?: SetupStep | "foreign";
+  /**
+   * The step that fails, or whose data is in the folder (the database step): `foreign`, a database another build
+   * migrated; `otherApp`, another app's data, which the person may use.
+   */
+  fail?: SetupStep | "foreign" | "otherApp";
   /** Why reach didn't turn on (`?reason=`; HTTPS off by default). */
   reason?: ServeProblem["reason"];
   hold?: SetupStep;
@@ -869,9 +872,9 @@ export function createFakeHost(
           say({ step, state: "warn", reason });
           continue;
         }
-        if (here.fail === "foreign" && step === "database") {
+        if ((here.fail === "foreign" || here.fail === "otherApp") && step === "database") {
           say({ step, state: "failed" });
-          throw "foreign";
+          throw here.fail;
         }
         if (here.fail === step) {
           say({ step, state: "failed" });
@@ -1014,6 +1017,10 @@ export function createFakeHost(
       const dir = "/Users/voce/Library/Application Support/chat.agentes.desktop/server";
       setLocal({ ...NO_SERVER, bundled: true, dir, systemName: "Ana Souza" });
       return dir;
+    },
+    keepLocalFolder: async () => {
+      here.fail = undefined;
+      if (local.run) await host.startLocalServer();
     },
     syncLocalHomes: async () => {},
     onLocalReach: (cb) => {
