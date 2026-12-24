@@ -8,8 +8,7 @@
  * from nothing in the dither's own steps, so a band laid mid-screen never starts on a hard line; 0 = none),
  * `fadeLeft` (from nothing at its first width share to whole at its second, in the same steps, so words on the left
  * stand on what is under the drawing; (0, 0) = none), `clear` (1 = the first tone is see-through, for a drawing over
- * glass), `solid` (above 0, the drawing is that much of itself over its first tone, with nothing see-through; 0 = it
- * dissolves into what is under it). Arrays are only read with loop indices (SkSL rule).
+ * glass). Arrays are only read with loop indices (SkSL rule).
  */
 export type DitherKind =
   | "sky"
@@ -36,7 +35,6 @@ uniform float fade;
 uniform float fadeTop;
 uniform float2 fadeLeft;
 uniform float clear;
-uniform float solid;
 uniform float4 pal[8];
 
 float hash2(float a, float b) {
@@ -64,7 +62,6 @@ float4 tone(float idx) {
 }
 
 half4 shown(float4 c, float a) {
-  if (solid > 0.0) return half4(mix(pal[0].rgb, c.rgb, a * solid), 1.0);
   return half4(c.rgb * a, a);
 }
 `;

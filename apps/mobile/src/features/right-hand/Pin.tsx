@@ -78,21 +78,21 @@ export function RightHandAsk({
  * As slim as a control on both systems, its face the app's own square as far from the left edge as from the top and
  * the words. So they start 44 into the field, right under the workspace's name (its mark's 32 and 12 of air).
  */
-const HEIGHT = TOUCH_OF.ios;
+export const ASK_HEIGHT = TOUCH_OF.ios;
 /** On one line at every text size: past this "Mensagem para Atlas" would lose the name, which is what it is for. */
 const WORDS_MAX = 1.6;
 const FACE = 24;
-const ROOM = (HEIGHT - FACE) / 2;
+const ROOM = (ASK_HEIGHT - FACE) / 2;
 /** Android asks 48 of a finger's target: the rest is around it. */
-const SLOP = { top: (TOUCH - HEIGHT) / 2, bottom: (TOUCH - HEIGHT) / 2 };
+const SLOP = { top: (TOUCH - ASK_HEIGHT) / 2, bottom: (TOUCH - ASK_HEIGHT) / 2 };
 
 const styles = StyleSheet.create({
-  field: { minHeight: HEIGHT, borderRadius: HEIGHT / 2 },
+  field: { minHeight: ASK_HEIGHT, borderRadius: ASK_HEIGHT / 2 },
   // Not clipped to its box, as the message field's: the shadow the system draws around its glass is what lifts it.
   glass: {
     ...StyleSheet.absoluteFill,
     pointerEvents: "none",
-    borderRadius: HEIGHT / 2,
+    borderRadius: ASK_HEIGHT / 2,
     borderCurve: "continuous",
     overflow: "visible",
   },

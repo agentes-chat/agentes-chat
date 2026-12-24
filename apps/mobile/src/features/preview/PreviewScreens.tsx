@@ -5,7 +5,8 @@ import { StyleSheet, View } from "react-native";
 import type Animated from "react-native-reanimated";
 import { type AnimatedRef, useScrollOffset } from "react-native-reanimated";
 import { WorkspaceRowData } from "@/features/chat/row-data";
-import { Greeting, GreetingSky } from "@/features/chats/Greeting";
+import { Greeting } from "@/features/chats/Greeting";
+import { HomeSky, HomeSkyBar } from "@/features/chats/HomeSky";
 import { TeamPeek } from "@/features/chats/TeamPeek";
 import { TEAM_PEEK_MAX } from "@/features/chats/team-peek";
 import { usePullRefresh } from "@/features/shared/hooks";
@@ -68,8 +69,9 @@ export function PreviewRows({
             // for the right hand's field (empty here, as before one is pinned), its scroll view handed over, and its
             // team past the end.
             drawnTitle: true,
-            backdrop: <GreetingSky />,
-            below: <Greeting />,
+            backdrop: (at) => <HomeSky at={at} />,
+            barGround: (at) => <HomeSkyBar at={at} />,
+            below: <Greeting room />,
             pastEnd: (scroll) => {
               stage.scroll = scroll as never;
               return <PreviewTeam scroll={scroll} />;

@@ -43,8 +43,6 @@ export interface DitherProps {
   fadeLeft?: readonly [number, number];
   /** The first tone is see-through (a drawing over glass). */
   clear?: boolean;
-  /** That much of the drawing over its first tone, with nothing see-through (0 = it dissolves into what is under it). */
-  solid?: number;
   /** The drawing's width, from the UI thread, when it changes faster than a layout should (the canvas stays). */
   liveWidth?: SharedValue<number>;
   /** The `pill` and `ripples` drawings' `work` uniform, from the UI thread: 0 at rest, 1 working (speaking). */
@@ -68,7 +66,6 @@ export function Dither({
   fadeTop = 0,
   fadeLeft,
   clear = false,
-  solid = 0,
   liveWidth,
   liveWork,
   style,
@@ -107,11 +104,10 @@ export function Dither({
       fadeTop,
       fadeLeft: [leftFrom, leftTo],
       clear: clear ? 1 : 0,
-      solid,
       pal,
       ...extraUniforms,
     }),
-    [size.width, size.height, pixel, last, fade, fadeTop, leftFrom, leftTo, clear, solid, pal, extraUniforms],
+    [size.width, size.height, pixel, last, fade, fadeTop, leftFrom, leftTo, clear, pal, extraUniforms],
   );
   const uniforms = useDerivedValue(() => ({
     ...base,

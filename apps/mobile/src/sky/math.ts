@@ -1,6 +1,5 @@
 import { type AgentColorName, gradientOf, mixHex } from "@agenteschat/ui/agent/engine";
 import { BAYER, bayerAt, ditherIndex } from "@agenteschat/ui/sky/math";
-import { phoneField } from "@agenteschat/ui/sky/workspace";
 
 /** The web's soft tones (activity bar, cards): the same function, so both draw the same colors. */
 export { callTones, softTones } from "@agenteschat/ui/sky/math";
@@ -57,30 +56,6 @@ export const darkClouds = (deepest: string) => ({
   bright: mixHex(deepest, "#ffffff", 0.24),
   dim: mixHex(deepest, "#ffffff", 0.08),
 });
-
-/** How many bands the workspace sky's mean is told in, down its height. */
-const MEAN_BANDS = 10;
-
-/**
- * The workspace sky seen from far away: its mean color down its height, as a plain gradient, what stands under a canvas
- * that may be missing for a moment. A dither mixes two neighbouring tones in the field's proportion, so its mean is the
- * color between them, read in the middle of the width (the slow wave cancels itself half a turn later). `tones`: the
- * field's, 0 the ground's own; `fade` and `solid` as the drawing takes them.
- */
-export function workspaceMean(tones: readonly string[], fade: number, solid: number) {
-  const ground = tones[0] ?? "#000000";
-  const top = tones.length - 1;
-  const locations = Array.from({ length: MEAN_BANDS + 1 }, (_, i) => i / MEAN_BANDS);
-  const colors = locations.map((v) => {
-    const field = (phoneField(0.5, v, 0) + phoneField(0.5, v, 2 * Math.PI)) / 2;
-    const at = Math.max(0, Math.min(1, field)) * top;
-    const below = Math.min(top, Math.floor(at));
-    const mean = mixHex(tones[below] ?? ground, tones[Math.min(top, below + 1)] ?? ground, at - below);
-    const shown = v < fade ? 1 : Math.max(0, 1 - (v - fade) / Math.max(0.001, 1 - fade));
-    return mixHex(ground, mean, shown * solid);
-  });
-  return { colors, locations };
-}
 
 /** A pixel agent going up an agent's computer's sky: its column, pace (sky cells a second) and where it starts. */
 export interface ComputerSprite {

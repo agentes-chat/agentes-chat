@@ -18,6 +18,7 @@ import { STORED } from "@/lib/storage";
 import { useOrg } from "@/providers/org";
 import { useRealtime } from "@/providers/realtime";
 import {
+  type ArtPlace,
   LargeTitleScreen,
   ListRow,
   ROOMY_ROW,
@@ -60,7 +61,7 @@ import { ChatsSplit, OpenFirstChat, SplitHandoff } from "./ChatsSplit";
 import { ConfirmEmailNotice } from "./ConfirmEmailNotice";
 import { DeletingNotice } from "./DeletingNotice";
 import { filterCounts, filterRows, type ListFilter } from "./filter";
-import { FirstAgentEmpty, Greeting, GreetingSky } from "./Greeting";
+import { FirstAgentEmpty, Greeting } from "./Greeting";
 import { useHomeEntrance, useWake } from "./HomeEntrance";
 import { HomeRow } from "./HomeRow";
 import {
@@ -72,6 +73,7 @@ import {
   useCollapsedSections,
 } from "./HomeSection";
 import { HomeServerError, HomeServerNotice } from "./HomeServerError";
+import { HomeSky, HomeSkyBar } from "./HomeSky";
 import { HomeWidgets } from "./HomeWidgets";
 import { type HidablePart, type HomePart, LAST_PART, setShown, shows } from "./home-layout";
 import { holdChatsHome } from "./home-push";
@@ -126,6 +128,9 @@ const ACCESSORY = alongInAccessory(Platform.OS, Platform.Version);
 const NO_FAVORITES: readonly string[] = [];
 /** The bar's title: the workspace you are in, which the list's scroll folds (one function, so the bar stays as it is). */
 const workspaceTitle = (y: SharedValue<number>) => <WorkspaceTitle y={y} />;
+/** The sky behind the bar, and what of it the bar stands on once the list goes under it. */
+const sky = (at: ArtPlace) => <HomeSky at={at} />;
+const skyBar = (at: ArtPlace) => <HomeSkyBar at={at} />;
 
 /** The list's "See all", pushed: every conversation of the ones it shows. */
 const openWhole = (show: ListFilter) =>
@@ -389,6 +394,7 @@ function Home() {
     pinned.pin && !failed && !list.loading ? (
       <RightHandAsk row={pinned.pin} onStart={startDm} faceMode={wake.mode} />
     ) : null;
+  const bare = empty || failed;
 
   const holdLabel = t("sidebarFavorites.add");
   // A part's header, held: hide it (with the way back in the toast) or arrange them all.
@@ -595,8 +601,9 @@ function Home() {
       barTitle={workspaceTitle}
       // The sky stands behind the bar and scrolls with the list: the title is drawn with it.
       drawnTitle
-      backdrop={empty || failed ? undefined : <GreetingSky />}
-      below={empty || failed ? undefined : <Greeting after={ask} />}
+      backdrop={bare ? undefined : sky}
+      barGround={skyBar}
+      below={bare ? undefined : <Greeting after={ask} room={layout.field && list.loading} />}
       pull={pull}
       frame={pullToMenu}
       of={orgId}
@@ -606,7 +613,7 @@ function Home() {
       pastEnd={(scroll, sight) => (
         <>
           {peekers ? <TeamPeek scroll={scroll} agents={peekers} /> : null}
-          <UnreadHint scroll={scroll} sight={sight} off={listed === "unread" || empty || failed} />
+          <UnreadHint scroll={scroll} sight={sight} off={listed === "unread" || bare} />
         </>
       )}
     >

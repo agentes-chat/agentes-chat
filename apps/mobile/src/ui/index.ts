@@ -14,7 +14,7 @@ export { ComputerSky } from "@/sky/ComputerSky";
 export { Fuse, type FuseProps } from "@/sky/Fuse";
 export type { PlanState } from "@/sky/math";
 export { PlanTrack, type PlanTrackProps } from "@/sky/PlanTrack";
-export { PageSky, Sky, type SkyProps, WorkspaceSky } from "@/sky/Sky";
+export { Sky, type SkyProps, WorkspaceSky } from "@/sky/Sky";
 export { ACT_LINE } from "./ActLine";
 export { AppMark } from "./AppMark";
 export { Button, type ButtonProps, type ButtonVariant } from "./Button";
@@ -89,7 +89,7 @@ export { ItemRows } from "./ItemRows";
 export { ICON_NAMES } from "./icons.data";
 export { SF_SYMBOLS, sfSymbolOf, TILE_TINTS, type TileTint } from "./icons.sf";
 export { LargeTitleHead, useLargeTitleScroll } from "./LargeTitleHead";
-export { LargeTitleScreen, type LargeTitleScreenProps, type ListSight } from "./LargeTitleScreen";
+export { type ArtPlace, LargeTitleScreen, type LargeTitleScreenProps, type ListSight } from "./LargeTitleScreen";
 export { LineIcon, type LineIconProps } from "./LineIcon";
 export {
   LIST_AVATAR,

@@ -1,22 +1,12 @@
-import { memo, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import {
-  AgentAvatar,
-  Button,
-  CARD_PAD,
-  GroupedHeader,
-  GroupedList,
-  GroupedRow,
-  PAGE_X,
-  PageSky,
-  Sky,
-  Text,
-} from "@/ui";
+import { AgentAvatar, Button, CARD_PAD, GroupedHeader, GroupedList, GroupedRow, PAGE_X, Sky, Text } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { mayCreate } from "../new/logic";
+import { ASK_HEIGHT } from "../right-hand/Pin";
 import { FirstUse } from "../shared/FirstUse";
 import { useSurface } from "../shared/parts";
 import { FIRST_AGENT_EXAMPLES } from "./examples";
@@ -25,21 +15,13 @@ import { FIRST_AGENT_EXAMPLES } from "./examples";
 export const NEWBORN = { color: "indigo", eyes: "round" } as const;
 
 /**
- * The workspace's sky behind Conversas' bar and the right hand's field: faint, so the words lead, and gone by the
- * field's foot. It takes nothing from the home: the home draws again at every message and step, and the sky (its theme
- * and server are its own to follow) stays as it is.
- */
-export const GreetingSky = memo(function GreetingSky() {
-  return <PageSky fade={0.22} strength={0.5} style={StyleSheet.absoluteFill} />;
-});
-
-/**
  * Under Conversas' bar, scrolling away with the list: only the way to ask the right hand (`RightHandAsk`), on the sky.
  * No greeting and no line of news over it: the home stays clean, and the list below says who works and what changed.
+ * `room`: its place is kept while the conversations are still on their way, so it never pushes them down as it comes.
  */
-export function Greeting({ after }: { after?: ReactNode }) {
-  if (!after) return null;
-  return <View style={styles.mini}>{after}</View>;
+export function Greeting({ after, room = false }: { after?: ReactNode; room?: boolean }) {
+  if (!after && !room) return null;
+  return <View style={[styles.mini, after ? null : styles.room]}>{after}</View>;
 }
 
 /**
@@ -104,6 +86,7 @@ const styles = StyleSheet.create({
   // under the field, as far as the field from the workspace's mark: a pill and a card's corners so close read as one
   // shape gone wrong.
   mini: { paddingHorizontal: PAGE_X, paddingTop: SPACE[2], paddingBottom: SPACE[3] },
+  room: { height: SPACE[2] + ASK_HEIGHT + SPACE[3] },
   empty: {
     marginHorizontal: 16,
     marginTop: 6,

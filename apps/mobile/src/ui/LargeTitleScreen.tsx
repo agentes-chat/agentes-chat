@@ -18,7 +18,7 @@ import { frameClock } from "@/agent/clock";
 import { LivePause, useStillWhileScrolling } from "@/agent/live";
 import { BarFade } from "./BarFade";
 import { BAR_FADE } from "./bar-fade";
-import { CoverBarBackdrop, CoverParallax, FadingHeaderTitle, useScrollFade } from "./cover";
+import { CoverBarBackdrop, FadingHeaderTitle, useScrollFade } from "./cover";
 import { chatScrollAnchor } from "./EdgeBlur";
 import { type HeaderAction, useHeaderActionOptions } from "./headerActions";
 import { LargeTitleHead, useLargeTitleScroll } from "./LargeTitleHead";
@@ -68,8 +68,13 @@ export interface LargeTitleScreenProps {
    * still what the way back and a screen reader say. Used with `drawnTitle`, in place of `left`.
    */
   barTitle?: (y: SharedValue<number>) => ReactNode;
-  /** Art behind the clear bar, the large title and `below`, with `drawnTitle` (Conversas: the sky). */
-  backdrop?: ReactNode;
+  /**
+   * Art behind the clear bar, the large title and `below`, with `drawnTitle` (Conversas: the sky). It goes with the page;
+   * what of it moves otherwise reads where the page is (`ArtPlace`).
+   */
+  backdrop?: (at: ArtPlace) => ReactNode;
+  /** What the bar stands on once the list goes under it, in place of the page's own color. Used with `backdrop`. */
+  barGround?: (at: ArtPlace) => ReactNode;
   children?: ReactNode;
   /**
    * Pull to refresh. Under the system's large title, the system's wheel (as on the pushed screens); where the title is
@@ -117,6 +122,17 @@ export interface LargeTitleScreenProps {
    * hold the screen as their first child, so the scroll view still leads the chain of first views the system follows.
    */
   frame?: ((screen: ReactNode) => ReactNode) | undefined;
+}
+
+/**
+ * Where a page is, for the art behind its bar (`backdrop`) and what that turns into once the page goes under it
+ * (`barGround`): how far it has gone up from rest, under zero while it is pulled down; the bar's height with the status
+ * bar's; and how tall what stands under the bar over the art is (`below`).
+ */
+export interface ArtPlace {
+  y: SharedValue<number>;
+  bar: number;
+  head: SharedValue<number>;
 }
 
 /**
@@ -309,8 +325,9 @@ function SystemTitleScreen({
  * The large title in Funnel Display drawn as part of the content: it scrolls away with it, the bar's own title fades
  * in as it goes (like Mail's) and a scroll never rests with the title half gone (`useLargeTitleScroll`). The bar is
  * clear over the large title and takes its ground once content passes under it: on iOS the page's own color, which the
- * rows dissolve into (`BarGround`), on Android the bars' solid tone, Material 3's scrolled app bar. On Android the list
- * keeps room for the keyboard at its end (`KeyboardRoom`), so what a search finds stays within reach while it is typed.
+ * rows dissolve into (`BarGround`), on Android the bars' solid tone, Material 3's scrolled app bar, and on both the
+ * screen's own where it has one (`barGround`). On Android the list keeps room for the keyboard at its end
+ * (`KeyboardRoom`), so what a search finds stays within reach while it is typed.
  */
 function DrawnTitleScreen({
   title,
@@ -322,6 +339,7 @@ function DrawnTitleScreen({
   barTitle,
   below,
   backdrop,
+  barGround,
   children,
   pull,
   bottomInset = 24,
@@ -357,6 +375,8 @@ function DrawnTitleScreen({
   });
   const scroll = { ...titled, ...still };
   const { y } = scroll;
+  const head = useSharedValue(0);
+  const at = useMemo(() => ({ y, bar: headerHeight, head }), [y, headerHeight, head]);
   const nearEnd = useNearEnd(y, grows);
   useStartsOver(scroll.ref, IOS ? headerHeight : 0, of);
   const least = useHeldPlace({ of, shows, y, screen: nearEnd.screen, inset: IOS ? headerHeight + endInset : 0 });
@@ -444,13 +464,11 @@ function DrawnTitleScreen({
           {/* The bar's ground is ours (`BarGround`): the system's own edge under it is off while this list shows. */}
           {pane ? null : chatScrollAnchor}
           {/* The art reaches up behind the clear bar and the status bar on both platforms (no band above it). */}
-          <View style={backdrop ? { marginTop: -headerHeight, paddingTop: headerHeight } : undefined}>
-            {/* As the agent's cover: it lags behind the list, and stretches into the gap a pull-down opens. */}
-            {backdrop ? (
-              <CoverParallax y={y} style={StyleSheet.absoluteFill}>
-                {backdrop}
-              </CoverParallax>
-            ) : null}
+          <View
+            style={backdrop ? { marginTop: -headerHeight, paddingTop: headerHeight } : undefined}
+            onLayout={backdrop ? (e) => head.set(e.nativeEvent.layout.height - headerHeight) : undefined}
+          >
+            {backdrop?.(at)}
             {inBar ? null : (
               <LargeTitleHead y={y} title={title} subtitle={subtitle} collapsed={collapsed} tight={Boolean(below)} />
             )}
@@ -484,7 +502,9 @@ function DrawnTitleScreen({
         bottom: IOS ? endInset : footRoom,
         lead: IOS ? 0 : headerHeight,
       })}
-      {IOS && !pane ? (
+      {backdrop && barGround && !pane ? (
+        <TitleFocus covered={covered}>{barGround(at)}</TitleFocus>
+      ) : IOS && !pane ? (
         <BarGround y={y} bar={headerHeight} color={ground} />
       ) : (
         <CoverBarBackdrop y={y} from={0} to={12} height={headerHeight} />
@@ -588,7 +608,7 @@ function useNearEnd(y: SharedValue<number>, grows: LargeTitleScreenProps["grows"
   };
 }
 
-/** Keep the outgoing title, cover and scroll view out of a focus change. The clock already holds the
+/** Keep the outgoing title, art and scroll view out of a focus change. The clock already holds the
  * whole screen still during a push. Switch its faces to their off-screen state once that hold ends. Under the bar's
  * search (`covered`) they stop at once: nothing of them is in view. */
 function TitleFocus({ covered, children }: { covered: boolean; children: ReactNode }) {

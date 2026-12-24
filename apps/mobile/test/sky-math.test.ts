@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { AGENT_GRADIENTS, mixHex } from "@agenteschat/ui/agent/engine";
 import { FORMING_LOOP_S, formingField } from "@agenteschat/ui/sky/forming";
 import { ripplesField } from "@agenteschat/ui/sky/ripples";
-import { phoneField, workspaceTones } from "@agenteschat/ui/sky/workspace";
+import { workspaceTones } from "@agenteschat/ui/sky/workspace";
 import {
   COMPUTER_SPRITES,
   computerSpriteAt,
@@ -19,7 +19,6 @@ import {
   shaderToneIndex,
   statesUniform,
   webToneIndex,
-  workspaceMean,
 } from "../src/sky/math";
 import { shaderSource } from "../src/sky/shaders";
 
@@ -63,43 +62,6 @@ describe("palettes", () => {
     expect(last).toBe(1);
     expect(pal.slice(28)).toEqual([1, 1, 1, 1]);
     expect(rgba("#ff8000")).toEqual([1, 128 / 255, 0, 1]);
-  });
-
-  const channels = (hex: string) =>
-    rgba(hex)
-      .slice(0, 3)
-      .map((c) => c * 255);
-
-  test("the gradient under it is the mean of its cells, from its top down to the page", () => {
-    for (const ground of ["#000000", "#ffffff"]) {
-      const tones = workspaceTones("day", ground);
-      const [fade, solid] = [0.22, 0.5];
-      const { colors, locations } = workspaceMean(tones, fade, solid);
-      expect(colors).toHaveLength(locations.length);
-      expect(colors.at(-1)).toBe(ground);
-      const { w, h } = gridOf(400, 240, 4);
-      const page = channels(ground);
-      // Four rows at a time: one round of the dither.
-      for (let top = 0; top + 4 <= h; top += 4) {
-        const sum = [0, 0, 0];
-        for (const t of [0, 2 * Math.PI])
-          for (let y = top; y < top + 4; y++)
-            for (let x = 0; x < w; x++) {
-              const tone = channels(tones[webToneIndex(phoneField(x / w, y / h, t), tones.length, x, y)] ?? "");
-              const v = y / h;
-              const a = (v < fade ? 1 : 1 - (v - fade) / (1 - fade)) * solid;
-              for (const i of [0, 1, 2]) sum[i] = (sum[i] ?? 0) + (page[i] ?? 0) * (1 - a) + (tone[i] ?? 0) * a;
-            }
-        const v = (top + 1.5) / h;
-        const band = Math.min(locations.length - 2, Math.floor(v * (locations.length - 1)));
-        const [from, to] = [channels(colors[band] ?? ""), channels(colors[band + 1] ?? "")];
-        const along = v * (locations.length - 1) - band;
-        for (const i of [0, 1, 2]) {
-          const under = (from[i] ?? 0) + ((to[i] ?? 0) - (from[i] ?? 0)) * along;
-          expect(Math.abs(under - (sum[i] ?? 0) / (2 * 4 * w))).toBeLessThan(4);
-        }
-      }
-    }
   });
   test("statesUniform: 2 done, 1 running, 0 to do", () => {
     const s = statesUniform(["done", "run", "todo"]);
