@@ -2,6 +2,7 @@ import { expect, jest, spyOn, test } from "bun:test";
 import { MutationObserver, onlineManager, QueryClient, QueryObserver } from "@tanstack/react-query";
 import type { ApiClient, Me, Message, SnapshotPages, SnapshotStorage } from "../src/index";
 import {
+  ApiError,
   createSnapshot,
   keys,
   MISSIONS_WAITING_COUNT,
@@ -887,6 +888,49 @@ test("a tab kept is there for as long as its list is good for, opened or not at 
   await tick();
   expect([...kept.keys()]).toEqual([]);
   stop();
+});
+
+test("one opening after another with no network shows what there was, until it is too old; what the server refuses goes", async () => {
+  const { store } = phoneStorage();
+  const read = Date.now() - SNAPSHOT_MAX_AGE_MS + 60_000;
+  const before = withTabs(read);
+  before.setQueryData(keys.channels("o1"), [{ id: "c1" }], { updatedAt: read });
+  await createSnapshot(before, store).flush();
+  const lists = [keys.channels("o1"), keys.notificationList("o1", "all"), keys.approvals("o1")];
+  /** An opening whose every read fails, saved as the app leaves: what it had to show. */
+  const opening = async (queryKeys: (readonly unknown[])[], error: Error) => {
+    const { qc, snapshot } = launched(store, store.value());
+    snapshot.hydrateTab("o1", "inbox");
+    const shown = lists.map((key) => qc.getQueryState(key)?.status);
+    const queryFn = () => Promise.reject(error);
+    for (const queryKey of queryKeys) await qc.fetchQuery({ queryKey, queryFn, retry: false }).catch(() => {});
+    await snapshot.flush();
+    return shown;
+  };
+  const all = ["success", "success", "success"];
+  const offline = new TypeError("Network request failed");
+  expect(await opening([keys.me, ...lists], offline)).toEqual(all);
+  expect(await opening([keys.me, ...lists], offline)).toEqual(all);
+  jest.setSystemTime(Date.now() + 2 * 60_000);
+  try {
+    expect(readSnapshot(store.value())).toBeNull();
+  } finally {
+    jest.useRealTimers();
+  }
+  expect(await opening(lists, new ApiError(403, "forbidden", "Not a member"))).toEqual(all);
+  expect(await opening([], offline)).toEqual([undefined, undefined, undefined]);
+});
+
+test("while the server refuses the session, what is on the device stays as it was", async () => {
+  const { store } = phoneStorage();
+  const qc = withTabs();
+  const snapshot = createSnapshot(qc, store);
+  await snapshot.flush();
+  const kept = store.value();
+  const queryFn = () => Promise.reject(new ApiError(401, "unauthorized", "No session"));
+  await qc.fetchQuery({ queryKey: keys.me, queryFn, retry: false }).catch(() => {});
+  await snapshot.flush();
+  expect(store.value()).toBe(kept);
 });
 
 test("a kept list stays on the screen when the request that was already on its way is called off", async () => {
