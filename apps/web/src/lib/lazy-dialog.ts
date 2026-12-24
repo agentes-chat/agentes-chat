@@ -1,19 +1,17 @@
 import { type ComponentProps, type ComponentType, createElement, lazy } from "react";
 
 type Load = () => Promise<unknown>;
-const loaders = new Set<Load>();
 
 /**
- * A dialog whose code comes when it first renders (React's `lazy`) and, before that, in the background once the
- * workspace's first page is up (`preloadWorkspace`). Opening a dialog always starts its import immediately.
+ * A dialog whose code comes when it first renders (React's `lazy`). Its files are fetched before that, in the
+ * background once the workspace's first page is up (`preloadWorkspace`): the build finds them by this call
+ * (vite-workspace-preload.ts), as `const Dialog = lazyDialog(() => import(…))`.
  * Once its code is here it renders directly: a `lazy` still suspends on its first render even with its code loaded,
  * and React holds suspended content back for a moment before showing it.
  */
 // biome-ignore lint/suspicious/noExplicitAny: the same bound as React's own `lazy`, any component's props
 export function lazyDialog<T extends ComponentType<any>>(load: () => Promise<T>) {
-  const Dialog = preloadable(load);
-  loaders.add(Dialog.load);
-  return Dialog;
+  return preloadable(load);
 }
 
 /** One import for intent and render. If it has finished, render synchronously without a Suspense fallback. */
@@ -52,10 +50,24 @@ const PRELOAD_DELAY_MS = 4_000;
 const PRELOAD_BATCH = 4;
 const PRELOAD_GAP_MS = 350;
 
+/**
+ * A dialog's file in the browser's own cache, neither parsed nor run: opening it reads the disk instead of the network,
+ * and the many a person never opens take no memory.
+ */
+const stored =
+  (file: string): Load =>
+  () =>
+    fetch(file, { priority: "low" } as RequestInit)
+      .then((res) => res.arrayBuffer())
+      .then(() => undefined);
+
 /** One queue for the workspace. A separate timer for chat could load its styles during a page switch. */
 export function preloadWorkspace(conversations: readonly Load[]) {
   if (import.meta.env?.MODE === "test") return;
-  return scheduleWorkspacePreloads(conversations, [...loaders]);
+  return scheduleWorkspacePreloads(
+    conversations,
+    (window as { __agentesLater?: string[] }).__agentesLater?.map(stored) ?? [],
+  );
 }
 
 export function scheduleWorkspacePreloads(conversations: readonly Load[], dialogs: readonly Load[]) {

@@ -19,13 +19,20 @@ interface Chunk {
   viteMetadata?: { importedCss: Set<string> };
 }
 
-/** Each page's scripts and styles that `html` doesn't already load; a conversation's leave out the frame's too. */
-export function workspaceFiles(html: string, bundle: Record<string, unknown>): Record<keyof typeof PAGES, string[]> {
+/**
+ * Each page's scripts and styles that `html` doesn't already load; a conversation's leave out the frame's too, and what
+ * `dialogs` (module ids) open with leaves out all of theirs.
+ */
+export function workspaceFiles(
+  html: string,
+  bundle: Record<string, unknown>,
+  dialogs: ReadonlySet<string> = new Set(),
+): Record<keyof typeof PAGES | "later", string[]> {
   const chunks = Object.values(bundle as Record<string, Chunk>).filter((out) => out.type === "chunk");
   const byName = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));
-  const filesOf = (page: RegExp, there: (file: string) => boolean) => {
+  const filesOf = (opens: (id: string) => boolean, there: (file: string) => boolean) => {
     const names = new Set(
-      chunks.filter((c) => c.isDynamicEntry && page.test(c.facadeModuleId ?? "")).map((c) => c.fileName),
+      chunks.filter((c) => c.isDynamicEntry && opens(c.facadeModuleId ?? "")).map((c) => c.fileName),
     );
     const styles = new Set<string>();
     for (const name of names) {
@@ -34,33 +41,53 @@ export function workspaceFiles(html: string, bundle: Record<string, unknown>): R
     }
     return [...names, ...styles].filter((file) => !there(file));
   };
-  const org = filesOf(PAGES.org, (file) => html.includes(file));
+  const org = filesOf(
+    (id) => PAGES.org.test(id),
+    (file) => html.includes(file),
+  );
   const there = (file: string) => html.includes(file) || org.includes(file);
-  return { org, c: filesOf(PAGES.c, there), dm: filesOf(PAGES.dm, there) };
+  const c = filesOf((id) => PAGES.c.test(id), there);
+  const dm = filesOf((id) => PAGES.dm.test(id), there);
+  const later = filesOf(
+    (id) => dialogs.has(id),
+    (file) => there(file) || c.includes(file) || dm.includes(file),
+  );
+  return { org, c, dm, later };
 }
 
 /**
  * Someone back in their workspace loads its files beside the app's own, not after the session's answer picks the page:
- * the built index.html gets their names, and its inline script asks for them on a workspace's address.
+ * the built index.html gets their names, and its inline script asks for them on a workspace's address. The files of what
+ * opens on a click (`lazyDialog`) go with them, for the workspace to fetch once it is quiet (src/lib/lazy-dialog.ts).
  */
 export function preloadWorkspaceFiles(): Plugin {
   let base = "/";
+  /** The modules that open something with `lazyDialog`, then what they open. */
+  const openers = new Set<string>();
+  const dialogs = new Set<string>();
   return {
     name: "agentes:preload-workspace",
     apply: "build",
     configResolved(config) {
       base = config.base;
     },
+    transform: {
+      order: "pre",
+      handler(code, id) {
+        if (code.includes("= lazyDialog(")) openers.add(id);
+      },
+    },
+    buildEnd() {
+      for (const id of openers)
+        for (const opened of this.getModuleInfo(id)?.dynamicallyImportedIds ?? []) dialogs.add(opened);
+    },
     transformIndexHtml: {
       order: "post",
       handler(html, ctx) {
         if (!html.includes(WORKSPACE_FILES)) return html;
-        const files = workspaceFiles(html, ctx.bundle ?? {});
-        const at = (list: string[]) => list.map((file) => base + file);
-        return html.replace(
-          WORKSPACE_FILES,
-          JSON.stringify({ org: at(files.org), c: at(files.c), dm: at(files.dm) }).replaceAll("$", "$$$$"),
-        );
+        const files = Object.entries(workspaceFiles(html, ctx.bundle ?? {}, dialogs));
+        const at = Object.fromEntries(files.map(([page, list]) => [page, list.map((file) => base + file)]));
+        return html.replace(WORKSPACE_FILES, JSON.stringify(at).replaceAll("$", "$$$$"));
       },
     },
   };

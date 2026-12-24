@@ -68,6 +68,13 @@ test("the build names each page's scripts and styles once, without what index.ht
     list: chunk("assets/list.js", ["assets/main.js"]),
     dm: chunk("assets/dm.js", ["assets/list.js"], `${web}/pages/DmPage.tsx`),
     other: chunk("assets/other.js", [], `${web}/routes/org.$orgId.drive.tsx?tsr-split=component`),
+    invite: chunk(
+      "assets/invite.js",
+      ["assets/main.js", "assets/list.js", "assets/people.js"],
+      `${web}/components/InviteDialog.tsx`,
+      ["assets/invite.css"],
+    ),
+    people: chunk("assets/people.js", []),
     font: { type: "asset", fileName: "assets/font.woff2" },
   };
   const html = `<script src="/assets/main.js"></script><script>const files = ${WORKSPACE_FILES};</script>`;
@@ -75,10 +82,21 @@ test("the build names each page's scripts and styles once, without what index.ht
     org: ["assets/org.js", "assets/sidebar.js", "assets/kit$1.js", "assets/sidebar.css"],
     c: ["assets/channel.js", "assets/list.js"],
     dm: ["assets/dm.js", "assets/list.js"],
+    // What the pages open on a click, and only what they didn't bring.
+    later: ["assets/invite.js", "assets/people.js", "assets/invite.css"],
   };
-  expect(workspaceFiles(html, bundle)).toEqual(files);
+  const invite = `${web}/components/InviteDialog.tsx`;
+  expect(workspaceFiles(html, bundle, new Set([invite]))).toEqual(files);
   const plugin = preloadWorkspaceFiles();
   (plugin.configResolved as unknown as (config: { base: string }) => void)({ base: "/" });
+  // The build reads what opens on a click from the calls themselves.
+  const { handler: read } = plugin.transform as unknown as { handler: (code: string, id: string) => void };
+  read("const InviteDialog = lazyDialog(() => import('./InviteDialog'));", `${web}/components/Sidebar.tsx`);
+  read("const Page = lazy(() => import('./other'));", `${web}/router.tsx`);
+  const opened: Record<string, string[]> = { [`${web}/components/Sidebar.tsx`]: [invite] };
+  (plugin.buildEnd as unknown as (this: object) => void).call({
+    getModuleInfo: (id: string) => ({ dynamicallyImportedIds: opened[id] ?? [`${web}/routes/org.$orgId.drive.tsx`] }),
+  });
   const hook = plugin.transformIndexHtml as unknown as { handler: (html: string, ctx: object) => string };
   const at = Object.fromEntries(Object.entries(files).map(([page, list]) => [page, list.map((f) => `/${f}`)]));
   expect(hook.handler(html, { bundle })).toContain(`const files = ${JSON.stringify(at)};`);

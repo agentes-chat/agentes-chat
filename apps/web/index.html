@@ -121,6 +121,8 @@
           }
         } catch {}
         const files = /* WORKSPACE_FILES */ {};
+        // What opens on a click, fetched once the workspace is quiet (src/lib/lazy-dialog.ts).
+        window.__agentesLater = files.later;
         for (const href of back ? [...(files.org || []), ...(files[kind] || [])] : []) {
           const link = document.createElement("link");
           if (href.endsWith(".css")) {
