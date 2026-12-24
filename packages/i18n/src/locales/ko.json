@@ -17795,6 +17795,7 @@
       "desktop_unavailable": "이 컴퓨터에서는 에이전트 화면을 실행할 수 없어요.",
       "desktop_linux": "에이전트 화면은 Linux 컴퓨터에서만 실행돼요.",
       "desktop_install": "이 컴퓨터에 에이전트 화면을 설치해 주세요:",
+      "desktop_installing": "agentes.chat이 이 컴퓨터에 에이전트 화면을 설치하고 있어요. 몇 분 걸려요.",
       "not_as_root": "에이전트의 화면과 터미널은 root로 실행되지 않아요. agentes.chat을 일반 사용자로 실행하세요.",
       "runner_bun_old": "Bun 1.3.5 이상에서 실행되는 agentes.chat이 필요해요. 이 컴퓨터의 agentes.chat을 업데이트하세요.",
       "terminal_unsupported": "터미널은 Linux와 Mac 컴퓨터에서만 실행돼요."
@@ -18304,7 +18305,8 @@
       "lost": "제어가 끝났어요. 다시 {{name}}을(를) 보고 있어요.",
       "controlLate": "제시간에 제어를 시작하지 못했어요. {{host}}에서 아직 {{name}}을(를) 준비하고 있어요. 1분 후에 다시 시도하세요.",
       "controlFailed": "{{name}}을(를) 제어하지 못했어요. 다시 시도하거나 {{host}}에서 agentes.chat 앱을 다시 시작하세요.",
-      "typeLabel": "{{name}}에 입력"
+      "typeLabel": "{{name}}에 입력",
+      "plainOnly": "여기서는 {{name}}에 A~Z 영문자, 숫자, 일반 기호만 입력할 수 있어요. 나머지는 휴대폰에서 직접 입력하세요."
     },
     "status": {
       "ready": "준비됨",
@@ -22608,6 +22610,7 @@
       "ready": "준비됨",
       "off": "꺼짐",
       "unavailable": "준비 필요",
+      "installing": "설치 중",
       "offHelp": "이 컴퓨터에서 화면과 명령을 켜세요:",
       "offOne": "이 컴퓨터는 화면과 명령이 모두 켜져 있어야 합니다.",
       "agent": "{{name}}은(는) 아직 {{computer}}에서 자기 화면의 앱을 사용할 수 없어요.",
