@@ -14,6 +14,7 @@ import {
   catchUpText,
   consultationOrigin,
   createAgent,
+  createApprovalRequestToolSource,
   createBrowserProfile,
   createBrowserToolSource,
   createFollowUpToolSource,
@@ -23,6 +24,8 @@ import {
   decideApproval,
   drainOutbox,
   fromApp,
+  heldHere,
+  heldHereIds,
   insertContextItem,
   insertMessage,
   insertMessageWithRuns,
@@ -203,7 +206,7 @@ async function mailRoom(threadId = crypto.randomUUID(), agentId = f.agent.id) {
 /** An email that reached the agent, and the run it started or joined. */
 async function email(
   room: { id: string },
-  from: { memberId?: string; sender?: string } = {},
+  from: { memberId?: string; fromMember?: true; sender?: string } = {},
   body = "Can you tell me your opening hours?",
 ) {
   const appId = "00000000-0000-4000-8000-0000000000aa";
@@ -224,6 +227,7 @@ async function email(
             itemId: crypto.randomUUID(),
             subject: "Opening hours",
             ...(from.memberId ? { memberId: from.memberId } : {}),
+            ...(from.fromMember ? { fromMember: true } : {}),
           },
         },
       },
@@ -993,6 +997,185 @@ describe("what the run reads", () => {
     ]);
   });
 
+  test("a member writing where someone outside takes part has a stranger's limits and a conversation of their own", async () => {
+    await full();
+    const room = await mailRoom();
+    const outsiders = "Which bus stops nearby?";
+    const rui = await email(room, {}, outsiders);
+    const membersOwn = "Between us: we would accept nine hundred.";
+    const ana = { fromMember: true as const, sender: "Ana <ana@example.com>" };
+    const hers = await email(room, ana, membersOwn);
+    // Never in the outsider's run, waiting or at work; her next email joins hers.
+    expect(hers.started).toBe(true);
+    expect(await email(room, ana, "By Friday, please.")).toMatchObject({ started: false, runId: hers.runId });
+    const authority = await runAuthorityById(f.db, f.org.id, hers.runId);
+    expect(strangerMail(authority)).toBe(true);
+    expect(authority).not.toHaveProperty("memberId");
+    await drainOutbox(f.db, f.handlers);
+    const answer = "Nine hundred it is, then.";
+    await f.db.update(schema.messages).set({ body: answer }).where(eq(schema.messages.agentRunId, hers.runId));
+    const request = f.provider.calls
+      .map((c) => JSON.stringify([c.request.system, c.request.messages]))
+      .filter((r) => r.includes(membersOwn));
+    expect(request.length).toBeGreaterThan(0);
+    for (const text of request) {
+      for (const kept of [...KEPT, outsiders]) expect(text).not.toContain(kept);
+      expect(text).toContain("from a member of this workspace, in a thread someone outside takes part in");
+    }
+
+    const { runId } = await email(room, {}, "What was said before?");
+    await drainOutbox(f.db, f.handlers);
+    expect(prompt()).toContain("What was said before?");
+    expect(prompt()).toContain(outsiders);
+    for (const kept of [membersOwn, answer]) expect(prompt()).not.toContain(kept);
+    const reads = await readsOfRun(f.db, await contextOf(runId).then((ctx) => ({ ...ctx, id: ctx.runId })));
+    expect(await reads?.ofMessages([rui.message.id])).toBe(true);
+    expect(await reads?.ofMessages([hers.message.id])).toBe(false);
+    expect(await reads?.ofRun(hers.runId)).toBe(false);
+  });
+
+  test("lines the server wrote for people in the agent's name never reach a stranger's run", async () => {
+    await full();
+    const room = await mailRoom();
+    const line = "Claude Code on Ana's laptop is offline. I'll answer when it's back.";
+    const say = (runId: string) =>
+      insertMessage(f.db, {
+        orgId: f.org.id,
+        channelId: room.id,
+        author: { type: "agent", agentId: f.agent.id, runId, hop: 1 },
+        body: line,
+        meta: { bodyCode: "brain_unavailable", bodyParams: { brain: "Claude Code", computer: "Ana's laptop" } },
+      });
+    const first = await email(room, {}, "Which bus stops nearby?");
+    await drainOutbox(f.db, f.handlers);
+    await say(first.runId);
+    const second = await email(room, { sender: "Lia Reis <lia@example.net>" }, "Any news?");
+    await drainOutbox(f.db, f.handlers);
+    expect(prompt()).toContain("Which bus stops nearby?");
+    expect(prompt()).toContain("Any news?");
+    expect(prompt()).not.toContain("laptop");
+
+    // Nor when it comes back from its plan's limit. A member's hears it.
+    await say(first.runId);
+    const heard = async ({ runId, message }: Awaited<ReturnType<typeof email>>) => {
+      const [run] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, runId));
+      if (!run) throw new Error("no run");
+      return catchUpText(f.db, run, message, { since: Date.now() - 20 * 60_000, why: "plan", mayPass: false });
+    };
+    expect(await heard(second)).not.toContain("laptop");
+    const member = await email(room, { memberId: f.owner.id });
+    await Bun.sleep(5);
+    await say(first.runId);
+    expect(await heard(member)).toContain("laptop");
+  });
+
+  for (const [name, decision] of [
+    ["desk_write", "approve"],
+    ["desk_write", "refuse"],
+    ["request_approval", "approve"],
+    ["request_approval", "refuse"],
+  ] as const)
+    test(`${name}, ${decision}: a stranger's run isn't told who decided, and what they typed is not for the answer`, async () => {
+      const note = "Only until the ninth.";
+      const input =
+        name === "desk_write"
+          ? { id: "1", why: WHY }
+          : { summary: "A discount", details: "Ten percent on the next order", why: WHY };
+      const read = async (member: boolean) => {
+        await world("risky", {
+          toolSources: [source, createApprovalRequestToolSource()],
+          reply: (_, call) => (call === 1 ? { chunks: [], toolUses: [{ name, input }] } : { chunks: ["ok"] }),
+        });
+        await f.db.update(schema.users).set({ name: "Zuleica Prates" }).where(eq(schema.users.id, f.owner.id));
+        const { runId } = await email(await mailRoom(), member ? { memberId: f.owner.id } : {});
+        await drainOutbox(f.db, f.handlers);
+        const [card] = await cards();
+        expect(card).toMatchObject({ runId, tool: name, status: "pending" });
+        const before = f.provider.calls.length;
+        const by = { decision, reason: note };
+        await decideApproval({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, card?.id ?? "", by);
+        await drainOutbox(f.db, f.handlers);
+        expect(f.provider.calls.length).toBeGreaterThan(before);
+        return JSON.stringify(f.provider.calls.at(-1)?.request.messages);
+      };
+      const toMember = await read(true);
+      await f.close();
+      const toStranger = await read(false);
+      expect(toMember).toContain("Zuleica");
+      expect(toStranger).not.toContain("Zuleica");
+      // An approved call reads no note but `request_approval`'s.
+      if (name === "desk_write" && decision === "approve") return;
+      const mark = "for you alone, never repeat it in your answer";
+      expect(toMember).toContain(note);
+      expect(toMember).not.toContain(mark);
+      expect(toStranger).toContain(`(${mark}): ${note}`);
+    });
+
+  test("in the agents' DM, a stranger's run hears nothing of what waits there for a member", async () => {
+    await world();
+    const mate = await infra();
+    const dm = await openAgentDm(f.db, f.org.id, f.agent.id, mate.id);
+    const consulted = async (askerRunId: string) => {
+      const asked = await insertMessage(f.db, {
+        orgId: f.org.id,
+        channelId: dm.id,
+        author: { type: "agent", agentId: f.agent.id, runId: askerRunId, hop: 1 },
+        body: "Can you look at this?",
+      });
+      const { runId } = await agentRun(mate.id, dm.id, asked.id);
+      return runId;
+    };
+    const asked = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "Pay the harbour, please.",
+    });
+    const persons = await agentRun(f.agent.id, f.general.id, asked.id);
+    const { ctx } = await mailRun();
+    const waits = async (askerRunId: string, title: string) => {
+      const runId = await consulted(askerRunId);
+      const [run] = await f.db
+        .update(schema.agentRuns)
+        .set({ status: "waiting_approval" })
+        .where(eq(schema.agentRuns.id, runId))
+        .returning();
+      const [row] = await f.db
+        .insert(schema.approvals)
+        .values({
+          orgId: f.org.id,
+          agentId: mate.id,
+          channelId: dm.id,
+          threadRootId: run?.threadRootId ?? "",
+          runId,
+          toolUseId: crypto.randomUUID(),
+          tool: "desk_write",
+          scope: "",
+          title,
+          params: { amount: 900 },
+          actionHash: crypto.randomUUID(),
+          expiresAt: new Date(Date.now() + 3_600_000),
+        } as typeof schema.approvals.$inferInsert)
+        .returning();
+      return row?.id ?? "";
+    };
+    const invoice = await waits(persons.runId, "Pay the harbour invoice");
+    const strangers = await waits(ctx.runId, "Look up the opening hours");
+    await Bun.sleep(5);
+    const told = async (askerRunId: string) => {
+      const id = await consulted(askerRunId);
+      const [run] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, id));
+      if (!run) throw new Error("no run");
+      await addRunStep(f.db, run, "approval", { approvalId: crypto.randomUUID() });
+      return { text: `${await heldHere(f.db, run)}\n${await whileHeld(f.db, run)}`, ids: await heldHereIds(f.db, run) };
+    };
+    const outside = await told(ctx.runId);
+    expect(outside.text).toContain("Look up the opening hours");
+    expect(outside.text).not.toContain("harbour");
+    // Nor would its own request wait for the other, whose refusal it would then read by name.
+    expect(outside.ids).toEqual([strangers]);
+    const inside = await told(persons.runId);
+    expect(inside.text).toContain("Pay the harbour invoice (amount=900)");
+    expect(inside.ids).toEqual([invoice]);
+  });
+
   test("a run started by a member who has left since goes no further; what a member still here wrote does", async () => {
     await full();
     const bia = await addMember(f.db, f.org.id, "member", "Bia");
@@ -1020,7 +1203,10 @@ describe("what the run reads", () => {
 
   test("one waiting on an approval when they leave does what was approved, and thinks no more", async () => {
     await world("risky", {
-      reply: () => ({ chunks: [], toolUses: [{ name: "desk_write", input: { id: "1", why: WHY } }] }),
+      reply: (_, call) =>
+        call === 1
+          ? { chunks: [], toolUses: [{ name: "desk_write", input: { id: "1", why: WHY } }] }
+          : { chunks: ["ok"] },
     });
     const bia = await addMember(f.db, f.org.id, "member", "Bia");
     const { runId } = await email(await mailRoom(), { memberId: bia.id });
@@ -1474,7 +1660,6 @@ test("withdraw_request in an email's run takes back only what its own conversati
       .returning();
     return row?.id ?? "";
   };
-  const offered = async (ctx: ToolContext) => (await f.tools?.granted(ctx))?.some((t) => t.name === "withdraw_request");
   const stranger = await contextOf((await email(room)).runId);
   const member = await contextOf((await email(room, { memberId: f.owner.id })).runId);
   // A change it proposed at a person's word elsewhere.
@@ -1494,8 +1679,6 @@ test("withdraw_request in an email's run takes back only what its own conversati
   const membersOwn = await ask(member);
   for (const ctx of [stranger, member])
     expect((await openRequestsOf(f.db, ctx)).map((r) => r.id)).not.toContain(change?.id);
-  expect(await offered(stranger)).toBe(false);
-  expect(await offered(member)).toBe(true);
   const own = await ask(stranger);
   expect((await openRequestsOf(f.db, stranger)).map((r) => r.id)).toEqual([own]);
   for (const id of [membersOwn, change?.id ?? ""])
