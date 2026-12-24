@@ -206,6 +206,9 @@ describe("Confirmar (ADR 0167)", () => {
       ForbiddenError,
     );
     // Confirming doesn't let her edit it.
+    await expect(
+      editContextItem(f.db, bia.id, f.org.id, old.id, { confirmed: true, title: "Changed title" }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
     await expect(editContextItem(f.db, bia.id, f.org.id, old.id, { pinned: true })).rejects.toBeInstanceOf(
       ForbiddenError,
     );
