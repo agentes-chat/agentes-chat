@@ -43317,6 +43317,9 @@
   "mail.password": {
     "value": "App password"
   },
+  "mail.gmailAppPasswordNote": {
+    "value": "An app password needs 2-Step Verification turned on in your Google Account."
+  },
   "mail.passwordInvalid": {
     "value": "Paste the app password."
   },
