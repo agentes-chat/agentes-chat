@@ -155,5 +155,5 @@ export function sampleAgentEmail(fake: FakeAgentEmail, agentId: string, now = Da
       ],
     },
   };
-  for (const [id, c] of Object.entries(conversations)) fake.conversations.set(id, { id, ...c });
+  for (const [id, c] of Object.entries(conversations)) fake.conversations.set(id, { id, more: false, ...c });
 }

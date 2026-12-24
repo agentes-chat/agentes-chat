@@ -310,14 +310,14 @@ export async function listAgentEmail(
   };
 }
 
-/** One email conversation of an agent, the oldest email first. */
+/** One email conversation of an agent, the oldest email first. `more`: it has earlier ones than these. */
 export async function readAgentEmailThread(
   db: Database,
   actorId: string,
   orgId: string,
   agentId: string,
   threadId: string,
-): Promise<{ id: string; subject: string; items: AgentEmailItem[] }> {
+): Promise<{ id: string; subject: string; items: AgentEmailItem[]; more: boolean }> {
   await emailAgent(db, actorId, orgId, agentId);
   const [thread] = await db
     .select({ id: agentMailThreads.id, subject: agentMailThreads.subject })
@@ -332,27 +332,31 @@ export async function readAgentEmailThread(
     .leftJoin(approvals, and(eq(approvals.id, agentMailItems.approvalId), eq(approvals.orgId, orgId)))
     .where(eq(agentMailItems.threadId, threadId))
     .orderBy(sql`${agentMailItems.at} desc, ${agentMailItems.id} desc`)
-    .limit(THREAD_ITEMS);
+    .limit(THREAD_ITEMS + 1);
   return {
     id: thread.id,
     subject: oneLine(thread.subject ?? ""),
-    items: rows.reverse().map(({ item: m, decidedBy }) => {
-      const isHeld = m.direction === "in" && m.state === "held";
-      return {
-        id: m.id,
-        direction: m.direction,
-        fromName: m.fromName,
-        fromAddress: m.fromAddress ?? "",
-        to: m.toAddresses,
-        cc: m.ccAddresses,
-        at: m.at.toISOString(),
-        text: isHeld ? null : (m.text ?? ""),
-        state: m.state,
-        reason: m.reason,
-        attachments: isHeld ? [] : m.attachments.map(({ name, size }) => ({ name, size })),
-        sentBy: m.direction === "in" ? null : decidedBy ? { userId: decidedBy } : "itself",
-      };
-    }),
+    more: rows.length > THREAD_ITEMS,
+    items: rows
+      .slice(0, THREAD_ITEMS)
+      .reverse()
+      .map(({ item: m, decidedBy }) => {
+        const isHeld = m.direction === "in" && m.state === "held";
+        return {
+          id: m.id,
+          direction: m.direction,
+          fromName: m.fromName,
+          fromAddress: m.fromAddress ?? "",
+          to: m.toAddresses,
+          cc: m.ccAddresses,
+          at: m.at.toISOString(),
+          text: isHeld ? null : (m.text ?? ""),
+          state: m.state,
+          reason: m.reason,
+          attachments: isHeld ? [] : m.attachments.map(({ name, size }) => ({ name, size })),
+          sentBy: m.direction === "in" ? null : decidedBy ? { userId: decidedBy } : "itself",
+        };
+      }),
   };
 }
 

@@ -4321,6 +4321,7 @@
     "heldBack": "Alıkondu. {{reason}}. {{name}} bunu hiç okumaz.",
     "unanswered": "Yanıtlanmadı. {{reason}}.",
     "back": "Tüm e-postalar",
+    "earlier": "Önceki e-postalar gösterilmiyor.",
     "to": "alıcı: {{people}}",
     "cc": "cc {{people}}",
     "approvedBy": "{{person}} onayladı",
@@ -4348,7 +4349,7 @@
       "service": "Gönderilmedi. E-posta hizmeti vazgeçti."
     },
     "notice": {
-      "plan": "{{name}} ekip dışındaki kişilere yanıt veremez. Kullandığı yapay zekâ planı yalnızca sahibine yanıt verir.",
+      "plan": "{{name}} ekip dışındaki kişilere yanıt veremez. Kullandığı yapay zekâ planı yalnızca bazı kişilere yanıt verir.",
       "changePlan": "Yapay zekâ planını değiştir",
       "workspacePaused": "{{name}} ajanının çalışması duraklatıldı, bu yüzden e-postalar yanıtsız kalıyor."
     },
@@ -4405,7 +4406,7 @@
         "making": "Kayıtları alınıyor",
         "found": "{{total}} kayıttan {{found}} tanesi bulundu",
         "conflict": "E-postalarını hâlâ başka bir posta sunucusu alıyor",
-        "unused": "Hazır, henüz kullanan ajan yok",
+        "unused": "Hazır, kullanan ajan yok",
         "moving_one": "{{count}} ajan taşınıyor",
         "moving_other": "{{count}} ajan taşınıyor",
         "used": "Yeni adresler için kullanılıyor",
@@ -4419,11 +4420,13 @@
       "records": {
         "title": "{{domain}} için bu kayıtları ekleyin",
         "text": "Bunları {{zone}} alan adını yönettiğiniz yere yapıştırın. Kontrol etmeye devam ediyoruz, bunu kapatabilirsiniz.",
+        "conflictTitle": "{{domain}} için diğer MX kaydını kaldırın",
+        "conflictText": "Orada olduğu sürece bu alan adının e-postaları ajanlarınıza ulaşmaz. {{zone}} alan adını yönettiğiniz yerde kaldırın. Kontrol etmeye devam ediyoruz, bunu kapatabilirsiniz.",
         "makingTitle": "{{domain}} kayıtları alınıyor",
         "makingText": "Bu yaklaşık bir dakika sürer. Bunu kapatabilirsiniz.",
         "brokenTitle": "{{domain}} çalışmayı durdurdu",
-        "brokenText": "Bu kayıtları {{zone}} alan adını yönettiğiniz yere geri koyun, ajanlar yeniden buradan gönderebilsin. E-posta almaya devam ediyorlar.",
-        "brokenReceiveText": "Bu kayıtları {{zone}} alan adını yönettiğiniz yerde düzeltin. O zamana kadar bu alan adına yeni e-posta gelmez ve ajanlar buradan gönderemez.",
+        "brokenText": "Eksik olanı {{zone}} alan adını yönettiğiniz yere geri koyun, ajanlar yeniden buradan gönderebilsin. E-posta almaya devam ediyorlar.",
+        "brokenReceiveText": "Bunu {{zone}} alan adını yönettiğiniz yerde düzeltin. O zamana kadar bu alan adına yeni e-posta gelmez ve ajanlar buradan gönderemez.",
         "type": "Tür",
         "name": "Ad",
         "value": "Değer",
@@ -4452,7 +4455,7 @@
         "moving_one": "{{count}} ajan @{{domain}} adresine geçiyor. Bunu kapatabilirsiniz.",
         "moving_other": "{{count}} ajan @{{domain}} adresine geçiyor. Bunu kapatabilirsiniz.",
         "stop": "Kullanmayı bırak",
-        "stopped": "Ajanlarınız yeniden {{domain}} adresinden yazıyor"
+        "stopped": "Ajanlarınız {{domain}} adresine dönüyor"
       },
       "lost": {
         "title": "{{domain}} çalışmayı durdurdu",

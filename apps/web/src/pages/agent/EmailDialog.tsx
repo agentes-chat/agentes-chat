@@ -78,6 +78,11 @@ export function AgentEmailDialog({
                         : (shown.address ?? undefined)
                   }
                 >
+                  {shown.enabled && s?.state === "failed" && (
+                    <Button size="sm" onClick={() => save({ enabled: true })}>
+                      {t("common.retry")}
+                    </Button>
+                  )}
                   <Switch
                     checked={shown.enabled}
                     aria-label={t("agentEmail.dialog.address")}

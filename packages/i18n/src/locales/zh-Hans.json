@@ -4161,6 +4161,7 @@
     "heldBack": "已拦下。{{reason}}。{{name}} 不会读到。",
     "unanswered": "未回复。{{reason}}。",
     "back": "所有邮件",
+    "earlier": "更早的邮件未显示。",
     "to": "收件人：{{people}}",
     "cc": "抄送：{{people}}",
     "approvedBy": "由 {{person}} 批准",
@@ -4188,7 +4189,7 @@
       "service": "未发送。邮件服务放弃了发送。"
     },
     "notice": {
-      "plan": "{{name}} 无法回复团队以外的人。它使用的 AI 套餐只回复套餐的主人。",
+      "plan": "{{name}} 无法回复团队以外的人。它使用的 AI 套餐只回复部分人。",
       "changePlan": "更换 AI 套餐",
       "workspacePaused": "{{name}} 的工作已暂停，因此无法回复邮件。"
     },
@@ -4245,7 +4246,7 @@
         "making": "正在获取记录",
         "found": "已找到 {{found}} 条记录，共 {{total}} 条",
         "conflict": "它的邮件仍由另一台邮件服务器接收",
-        "unused": "已就绪，还没有智能体使用",
+        "unused": "已就绪，没有智能体使用",
         "moving_other": "正在迁移 {{count}} 个智能体",
         "used": "用于新地址",
         "broken": "缺少一条记录，智能体无法用它发信",
@@ -4258,11 +4259,13 @@
       "records": {
         "title": "为 {{domain}} 添加这些记录",
         "text": "把它们粘贴到你管理 {{zone}} 的地方。我们会持续检查，你可以关闭此窗口。",
+        "conflictTitle": "删除 {{domain}} 的另一条 MX 记录",
+        "conflictText": "只要它还在，这个域名的邮件就到不了你的智能体。请在你管理 {{zone}} 的地方删除它。我们会持续检查，你可以关闭此窗口。",
         "makingTitle": "正在获取 {{domain}} 的记录",
         "makingText": "大约需要一分钟。你可以关闭此窗口。",
         "brokenTitle": "{{domain}} 已停止工作",
-        "brokenText": "在你管理 {{zone}} 的地方恢复这些记录，智能体就能重新用它发信。它们仍可收邮件。",
-        "brokenReceiveText": "在你管理 {{zone}} 的地方修正这些记录。在此之前，发到此域名的新邮件无法送达，智能体也无法用它发信。",
+        "brokenText": "在你管理 {{zone}} 的地方补回缺少的内容，智能体就能重新用它发信。它们仍可收邮件。",
+        "brokenReceiveText": "在你管理 {{zone}} 的地方修正此问题。在此之前，发到此域名的新邮件无法送达，智能体也无法用它发信。",
         "type": "类型",
         "name": "名称",
         "value": "值",
@@ -4290,7 +4293,7 @@
         "text": "你的智能体用 @{{domain}} 写信。它们的旧地址仍可收信。",
         "moving_other": "{{count}} 个智能体正在迁移到 @{{domain}}。你可以关闭此窗口。",
         "stop": "停止使用",
-        "stopped": "你的智能体重新用 {{domain}} 写信"
+        "stopped": "你的智能体正在迁回 {{domain}}"
       },
       "lost": {
         "title": "{{domain}} 已停止工作",

@@ -4343,6 +4343,7 @@
     "heldBack": "Tegengehouden. {{reason}}. {{name}} leest dit nooit.",
     "unanswered": "Niet beantwoord. {{reason}}.",
     "back": "Alle e-mail",
+    "earlier": "Eerdere e-mails worden niet getoond.",
     "to": "aan {{people}}",
     "cc": "cc {{people}}",
     "approvedBy": "Goedgekeurd door {{person}}",
@@ -4370,7 +4371,7 @@
       "service": "Niet verstuurd. De e-maildienst gaf het op."
     },
     "notice": {
-      "plan": "{{name}} kan mensen buiten het team niet antwoorden. Het gebruikte AI-abonnement antwoordt alleen de eigenaar.",
+      "plan": "{{name}} kan mensen buiten het team niet antwoorden. Het gebruikte AI-abonnement antwoordt alleen bepaalde mensen.",
       "changePlan": "AI-abonnement wijzigen",
       "workspacePaused": "Het werk van {{name}} is gepauzeerd, dus e-mails blijven onbeantwoord."
     },
@@ -4427,7 +4428,7 @@
         "making": "Records worden opgehaald",
         "found": "{{found}} van {{total}} records gevonden",
         "conflict": "Een andere mailserver krijgt de e-mail nog",
-        "unused": "Klaar, en nog geen agent gebruikt het",
+        "unused": "Klaar, en geen agent gebruikt het",
         "moving_one": "{{count}} agent wordt verplaatst",
         "moving_other": "{{count}} agents worden verplaatst",
         "used": "Gebruikt voor nieuwe adressen",
@@ -4441,11 +4442,13 @@
       "records": {
         "title": "Voeg deze records toe voor {{domain}}",
         "text": "Plak ze waar je {{zone}} beheert. We blijven controleren, dus je kunt dit sluiten.",
+        "conflictTitle": "Verwijder het andere MX-record van {{domain}}",
+        "conflictText": "Zolang het er staat, komt e-mail van dit domein niet bij je agents. Verwijder het waar je {{zone}} beheert. We blijven controleren, dus je kunt dit sluiten.",
         "makingTitle": "Records voor {{domain}} worden opgehaald",
         "makingText": "Dit duurt ongeveer een minuut. Je kunt dit sluiten.",
         "brokenTitle": "{{domain}} werkt niet meer",
-        "brokenText": "Zet deze records terug waar je {{zone}} beheert, dan kunnen agents er weer vanaf versturen. Ze ontvangen nog steeds e-mail.",
-        "brokenReceiveText": "Herstel deze records waar je {{zone}} beheert. Tot die tijd komt nieuwe e-mail naar dit domein niet aan en kunnen agents er niet vanaf versturen.",
+        "brokenText": "Zet terug wat ontbreekt waar je {{zone}} beheert, dan kunnen agents er weer vanaf versturen. Ze ontvangen nog steeds e-mail.",
+        "brokenReceiveText": "Herstel dit waar je {{zone}} beheert. Tot die tijd komt nieuwe e-mail naar dit domein niet aan en kunnen agents er niet vanaf versturen.",
         "type": "Type",
         "name": "Naam",
         "value": "Waarde",
@@ -4474,7 +4477,7 @@
         "moving_one": "{{count}} agent is onderweg naar @{{domain}}. Je kunt dit sluiten.",
         "moving_other": "{{count}} agents zijn onderweg naar @{{domain}}. Je kunt dit sluiten.",
         "stop": "Niet meer gebruiken",
-        "stopped": "Je agents mailen weer vanaf {{domain}}"
+        "stopped": "Je agents gaan terug naar {{domain}}"
       },
       "lost": {
         "title": "{{domain}} werkt niet meer",

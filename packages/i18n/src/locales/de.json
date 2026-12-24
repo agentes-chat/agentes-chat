@@ -4345,6 +4345,7 @@
     "heldBack": "Zurückgehalten. {{reason}}. {{name}} liest sie nie.",
     "unanswered": "Nicht beantwortet. {{reason}}.",
     "back": "Alle E-Mails",
+    "earlier": "Frühere E-Mails werden nicht angezeigt.",
     "to": "an {{people}}",
     "cc": "cc {{people}}",
     "approvedBy": "Freigegeben von {{person}}",
@@ -4372,7 +4373,7 @@
       "service": "Nicht gesendet. Der E-Mail-Dienst hat aufgegeben."
     },
     "notice": {
-      "plan": "{{name}} kann Personen außerhalb des Teams nicht antworten. Der genutzte KI-Tarif antwortet nur seinem Besitzer.",
+      "plan": "{{name}} kann Personen außerhalb des Teams nicht antworten. Der genutzte KI-Tarif antwortet nur einigen Personen.",
       "changePlan": "KI-Tarif ändern",
       "workspacePaused": "Die Arbeit von {{name}} ist pausiert, deshalb werden keine E-Mails beantwortet."
     },
@@ -4429,7 +4430,7 @@
         "making": "Einträge werden geholt",
         "found": "{{found}} von {{total}} Einträgen gefunden",
         "conflict": "Ein anderer Mailserver bekommt noch ihre E-Mails",
-        "unused": "Bereit, aber noch von keinem Agenten genutzt",
+        "unused": "Bereit, aber von keinem Agenten genutzt",
         "moving_one": "{{count}} Agent zieht um",
         "moving_other": "{{count}} Agenten ziehen um",
         "used": "Für neue Adressen verwendet",
@@ -4443,11 +4444,13 @@
       "records": {
         "title": "Füge diese Einträge für {{domain}} hinzu",
         "text": "Füge sie dort ein, wo du {{zone}} verwaltest. Wir prüfen weiter, du kannst das hier also schließen.",
+        "conflictTitle": "Entferne den anderen MX-Eintrag von {{domain}}",
+        "conflictText": "Solange er da ist, erreichen E-Mails an diese Domain deine Agenten nicht. Entferne ihn dort, wo du {{zone}} verwaltest. Wir prüfen weiter, du kannst das hier also schließen.",
         "makingTitle": "Einträge für {{domain}} werden geholt",
         "makingText": "Das dauert etwa eine Minute. Du kannst das hier schließen.",
         "brokenTitle": "{{domain}} funktioniert nicht mehr",
-        "brokenText": "Setze diese Einträge dort wieder ein, wo du {{zone}} verwaltest, dann können Agenten wieder von ihr senden. E-Mails empfangen sie weiterhin.",
-        "brokenReceiveText": "Korrigiere diese Einträge dort, wo du {{zone}} verwaltest. Bis dahin kommen neue E-Mails an diese Domain nicht an, und Agenten können nicht von ihr senden.",
+        "brokenText": "Setze das Fehlende dort wieder ein, wo du {{zone}} verwaltest, dann können Agenten wieder von ihr senden. E-Mails empfangen sie weiterhin.",
+        "brokenReceiveText": "Korrigiere das dort, wo du {{zone}} verwaltest. Bis dahin kommen neue E-Mails an diese Domain nicht an, und Agenten können nicht von ihr senden.",
         "type": "Typ",
         "name": "Name",
         "value": "Wert",
@@ -4476,7 +4479,7 @@
         "moving_one": "{{count}} Agent zieht gerade zu @{{domain}} um. Du kannst das hier schließen.",
         "moving_other": "{{count}} Agenten ziehen gerade zu @{{domain}} um. Du kannst das hier schließen.",
         "stop": "Nicht mehr verwenden",
-        "stopped": "Deine Agenten schreiben wieder von {{domain}}"
+        "stopped": "Deine Agenten ziehen zurück zu {{domain}}"
       },
       "lost": {
         "title": "{{domain}} funktioniert nicht mehr",

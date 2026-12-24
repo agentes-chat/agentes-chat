@@ -10581,6 +10581,9 @@
   "agentEmail.back": {
     "value": "All email"
   },
+  "agentEmail.earlier": {
+    "value": "Earlier emails aren't shown."
+  },
   "agentEmail.to": {
     "value": "to {{people}}"
   },
@@ -10654,7 +10657,7 @@
     "value": "Not sent. The mail service gave up on it."
   },
   "agentEmail.notice.plan": {
-    "value": "{{name}} can't answer people outside the team. The AI plan it uses only answers its owner."
+    "value": "{{name}} can't answer people outside the team. The AI plan it uses only answers some people."
   },
   "agentEmail.notice.changePlan": {
     "value": "Change the AI plan"
@@ -10786,7 +10789,7 @@
     "value": "Another mail server still gets its email"
   },
   "agentEmail.domain.line.unused": {
-    "value": "Ready, and no agent is on it yet"
+    "value": "Ready, and no agent is on it"
   },
   "agentEmail.domain.line.moving": {
     "value": {
@@ -10821,6 +10824,12 @@
   "agentEmail.domain.records.text": {
     "value": "Paste them where you manage {{zone}}. We keep checking, so you can close this."
   },
+  "agentEmail.domain.records.conflictTitle": {
+    "value": "Remove the other MX record of {{domain}}"
+  },
+  "agentEmail.domain.records.conflictText": {
+    "value": "While it is there, this domain's email doesn't reach your agents. Remove it where you manage {{zone}}. We keep checking, so you can close this."
+  },
   "agentEmail.domain.records.makingTitle": {
     "value": "Getting the records for {{domain}}"
   },
@@ -10831,10 +10840,10 @@
     "value": "{{domain}} stopped working"
   },
   "agentEmail.domain.records.brokenText": {
-    "value": "Put these records back where you manage {{zone}}, and agents can send from it again. They still receive email."
+    "value": "Put back what is missing where you manage {{zone}}, and agents can send from it again. They still receive email."
   },
   "agentEmail.domain.records.brokenReceiveText": {
-    "value": "Fix these records where you manage {{zone}}. Until then new email to this domain doesn't arrive, and agents can't send from it."
+    "value": "Fix this where you manage {{zone}}. Until then new email to this domain doesn't arrive, and agents can't send from it."
   },
   "agentEmail.domain.records.type": {
     "value": "Type"
@@ -10909,7 +10918,7 @@
     "value": "Stop using it"
   },
   "agentEmail.domain.used.stopped": {
-    "value": "Your agents write from {{domain}} again"
+    "value": "Your agents are going back to {{domain}}"
   },
   "agentEmail.domain.lost.title": {
     "value": "{{domain}} stopped working"

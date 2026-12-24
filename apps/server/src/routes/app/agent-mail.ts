@@ -154,7 +154,14 @@ export function agentMailRoutes(deps: AppDeps) {
       description: `Its newest 200 emails. ${WHO}`,
       request: { params: AgentParams.extend({ threadId: z.uuid() }) },
       responses: {
-        200: json(z.object({ id: z.uuid(), subject: z.string(), items: z.array(Item) })),
+        200: json(
+          z.object({
+            id: z.uuid(),
+            subject: z.string(),
+            items: z.array(Item),
+            more: z.boolean().openapi({ description: "It has earlier emails than these." }),
+          }),
+        ),
         ...errors,
       },
     }),

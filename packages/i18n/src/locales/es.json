@@ -4492,6 +4492,7 @@
     "heldBack": "Retenido. {{reason}}. {{name}} nunca lo lee.",
     "unanswered": "Sin responder. {{reason}}.",
     "back": "Todos los correos",
+    "earlier": "Los correos anteriores no se muestran.",
     "to": "para {{people}}",
     "cc": "cc {{people}}",
     "approvedBy": "Aprobado por {{person}}",
@@ -4519,7 +4520,7 @@
       "service": "No enviado. El servicio de correo desistió."
     },
     "notice": {
-      "plan": "{{name}} no puede responder a personas de fuera del equipo. El plan de IA que usa solo responde a su dueño.",
+      "plan": "{{name}} no puede responder a personas de fuera del equipo. El plan de IA que usa solo responde a algunas personas.",
       "changePlan": "Cambiar el plan de IA",
       "workspacePaused": "El trabajo de {{name}} está en pausa, así que los correos quedan sin respuesta."
     },
@@ -4576,7 +4577,7 @@
         "making": "Obteniendo sus registros",
         "found": "{{found}} de {{total}} registros encontrados",
         "conflict": "Otro servidor de correo aún recibe sus correos",
-        "unused": "Listo, y ningún agente lo usa todavía",
+        "unused": "Listo, y ningún agente lo usa",
         "moving_one": "Pasando {{count}} agente",
         "moving_many": "Pasando {{count}} agentes",
         "moving_other": "Pasando {{count}} agentes",
@@ -4591,11 +4592,13 @@
       "records": {
         "title": "Añade estos registros para {{domain}}",
         "text": "Pégalos donde administras {{zone}}. Seguimos comprobando, así que puedes cerrar esto.",
+        "conflictTitle": "Quita el otro registro MX de {{domain}}",
+        "conflictText": "Mientras esté ahí, los correos de este dominio no llegan a tus agentes. Quítalo donde administras {{zone}}. Seguimos comprobando, así que puedes cerrar esto.",
         "makingTitle": "Obteniendo los registros de {{domain}}",
         "makingText": "Tarda más o menos un minuto. Puedes cerrar esto.",
         "brokenTitle": "{{domain}} dejó de funcionar",
-        "brokenText": "Vuelve a poner estos registros donde administras {{zone}} y los agentes podrán enviar de nuevo desde él. Siguen recibiendo correos.",
-        "brokenReceiveText": "Corrige estos registros donde administras {{zone}}. Hasta entonces los correos nuevos a este dominio no llegan y los agentes no pueden enviar desde él.",
+        "brokenText": "Vuelve a poner lo que falta donde administras {{zone}} y los agentes podrán enviar de nuevo desde él. Siguen recibiendo correos.",
+        "brokenReceiveText": "Corrige esto donde administras {{zone}}. Hasta entonces los correos nuevos a este dominio no llegan y los agentes no pueden enviar desde él.",
         "type": "Tipo",
         "name": "Nombre",
         "value": "Valor",
@@ -4625,7 +4628,7 @@
         "moving_many": "{{count}} agentes están pasando a @{{domain}}. Puedes cerrar esto.",
         "moving_other": "{{count}} agentes están pasando a @{{domain}}. Puedes cerrar esto.",
         "stop": "Dejar de usarlo",
-        "stopped": "Tus agentes escriben otra vez desde {{domain}}"
+        "stopped": "Tus agentes están volviendo a {{domain}}"
       },
       "lost": {
         "title": "{{domain}} dejó de funcionar",

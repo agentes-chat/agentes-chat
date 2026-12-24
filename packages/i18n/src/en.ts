@@ -5014,6 +5014,8 @@ export const en = {
     heldBack: "Held back. {{reason}}. {{name}} never reads it.",
     unanswered: "Not answered. {{reason}}.",
     back: "All email",
+    /** Over a very long conversation: only its newest emails are shown. */
+    earlier: "Earlier emails aren't shown.",
     /** Under a sender's name: who the email went to. {{people}}: their addresses. */
     to: "to {{people}}",
     cc: "cc {{people}}",
@@ -5045,7 +5047,7 @@ export const en = {
       service: "Not sent. The mail service gave up on it.",
     },
     notice: {
-      plan: "{{name}} can't answer people outside the team. The AI plan it uses only answers its owner.",
+      plan: "{{name}} can't answer people outside the team. The AI plan it uses only answers some people.",
       changePlan: "Change the AI plan",
       workspacePaused: "{{name}}'s work is paused, so it can't answer email.",
     },
@@ -5115,7 +5117,7 @@ export const en = {
         making: "Getting its records",
         found: "{{found}} of {{total}} records found",
         conflict: "Another mail server still gets its email",
-        unused: "Ready, and no agent is on it yet",
+        unused: "Ready, and no agent is on it",
         moving_one: "Moving {{count}} agent",
         moving_other: "Moving {{count}} agents",
         used: "Used for new addresses",
@@ -5129,14 +5131,18 @@ export const en = {
       records: {
         title: "Add these records for {{domain}}",
         text: "Paste them where you manage {{zone}}. We keep checking, so you can close this.",
+        /** In place of those two while the only thing left is another MX record, whose email comes before the agents'. */
+        conflictTitle: "Remove the other MX record of {{domain}}",
+        conflictText:
+          "While it is there, this domain's email doesn't reach your agents. Remove it where you manage {{zone}}. We keep checking, so you can close this.",
         makingTitle: "Getting the records for {{domain}}",
         makingText: "This takes about a minute. You can close this.",
         brokenTitle: "{{domain}} stopped working",
         brokenText:
-          "Put these records back where you manage {{zone}}, and agents can send from it again. They still receive email.",
+          "Put back what is missing where you manage {{zone}}, and agents can send from it again. They still receive email.",
         /** When the record that brings its email in is the one to fix. */
         brokenReceiveText:
-          "Fix these records where you manage {{zone}}. Until then new email to this domain doesn't arrive, and agents can't send from it.",
+          "Fix this where you manage {{zone}}. Until then new email to this domain doesn't arrive, and agents can't send from it.",
         type: "Type",
         name: "Name",
         value: "Value",
@@ -5168,7 +5174,7 @@ export const en = {
         moving_one: "{{count}} agent is on its way to @{{domain}}. You can close this.",
         moving_other: "{{count}} agents are on their way to @{{domain}}. You can close this.",
         stop: "Stop using it",
-        stopped: "Your agents write from {{domain}} again",
+        stopped: "Your agents are going back to {{domain}}",
       },
       lost: {
         title: "{{domain}} stopped working",

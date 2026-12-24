@@ -5,19 +5,20 @@
 .email-domain__suggested {
   align-self: flex-start;
 }
+/* The records share the columns: the first as wide as its longest word in any language. */
 .email-records {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
+  display: grid;
+  grid-template-columns: minmax(72px, max-content) minmax(0, 2fr) minmax(0, 3fr) minmax(96px, max-content);
+  gap: var(--space-6) var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .email-record {
+  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: 72px minmax(0, 2fr) minmax(0, 3fr) 96px;
+  grid-template-columns: subgrid;
   align-items: start;
-  column-gap: var(--space-4);
   row-gap: var(--space-2);
   font-size: var(--text-md);
   line-height: 20px;
@@ -71,8 +72,11 @@
     margin-block-start: 1lh;
   }
 }
-.email-record__state[data-found] {
+.email-record__state[data-state="found"] {
   color: var(--ok);
+}
+.email-record__state[data-state="fix"] {
+  color: var(--attention);
 }
 .email-record__note {
   grid-column: 2 / -1;
@@ -80,7 +84,7 @@
   color: var(--ink);
 }
 @media (max-width: 760px) {
-  .email-record {
+  .email-records {
     grid-template-columns: minmax(0, 1fr) auto;
   }
   .email-record__type {

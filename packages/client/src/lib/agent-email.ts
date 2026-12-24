@@ -141,6 +141,15 @@ export function missingRecords(records: EmailDomainRecord[]): EmailDomainRecord[
   return missing.length > 0 ? missing : records;
 }
 
+/** The records as a person goes through them: another mail server's to remove, those still to add, then the found ones. */
+export function recordsInOrder(records: EmailDomainRecord[]): EmailDomainRecord[] {
+  const place = (r: EmailDomainRecord) => (r.conflict ? 0 : r.found ? 3 : r.optional ? 2 : 1);
+  return [...records].sort((a, b) => place(a) - place(b));
+}
+
+/** Whether all that is left to do is to remove another mail server's record. */
+export const onlyConflict = (records: EmailDomainRecord[]) => missingRecords(records).every((r) => r.conflict);
+
 /** The name to use in place of one whose email goes somewhere else already, as the refusal gives it. */
 export const suggestedEmailDomain = (error: unknown): string | null =>
   errorCode(error) === "agent_mail.domain_has_email" && error instanceof ApiError
@@ -150,9 +159,10 @@ export const suggestedEmailDomain = (error: unknown): string | null =>
 /** The domain's line in Settings: one true sentence for where it is. */
 export function emailDomainLine(t: TFunction, d: EmailDomain): string {
   const stage = emailDomainStage(d);
-  if (stage === "used")
-    return t(d.moving ? "agentEmail.domain.line.moving" : "agentEmail.domain.line.used", { count: d.moving });
-  if (stage === "ready") return t("agentEmail.domain.line.unused");
+  if (stage === "used" || stage === "ready")
+    return t(`agentEmail.domain.line.${d.moving ? "moving" : stage === "used" ? "used" : "unused"}`, {
+      count: d.moving,
+    });
   const needed = (d.records ?? []).filter((r) => !r.optional);
   if (needed.some((r) => r.conflict)) return t("agentEmail.domain.line.conflict");
   if (stage !== "records") return t(`agentEmail.domain.line.${stage}`);

@@ -4176,6 +4176,7 @@
     "heldBack": "Ditahan. {{reason}}. {{name}} tidak pernah membacanya.",
     "unanswered": "Belum dijawab. {{reason}}.",
     "back": "Semua email",
+    "earlier": "Email sebelumnya tidak ditampilkan.",
     "to": "kepada {{people}}",
     "cc": "cc {{people}}",
     "approvedBy": "Disetujui oleh {{person}}",
@@ -4203,7 +4204,7 @@
       "service": "Tidak dikirim. Layanan email menyerah."
     },
     "notice": {
-      "plan": "{{name}} tidak bisa menjawab orang di luar tim. Paket AI yang dipakai hanya menjawab pemiliknya.",
+      "plan": "{{name}} tidak bisa menjawab orang di luar tim. Paket AI yang dipakai hanya menjawab orang tertentu.",
       "changePlan": "Ubah paket AI",
       "workspacePaused": "Pekerjaan {{name}} sedang dijeda, jadi email tidak bisa dijawab."
     },
@@ -4260,7 +4261,7 @@
         "making": "Mengambil record-nya",
         "found": "{{found}} dari {{total}} record ditemukan",
         "conflict": "Server email lain masih menerima emailnya",
-        "unused": "Siap, dan belum ada agen yang memakainya",
+        "unused": "Siap, dan tidak ada agen yang memakainya",
         "moving_other": "Memindahkan {{count}} agen",
         "used": "Dipakai untuk alamat baru",
         "broken": "Satu record hilang, jadi agen tidak bisa mengirim dari sini",
@@ -4273,11 +4274,13 @@
       "records": {
         "title": "Tambahkan record ini untuk {{domain}}",
         "text": "Tempel di tempat kamu mengelola {{zone}}. Kami terus memeriksa, jadi kamu bisa menutup ini.",
+        "conflictTitle": "Hapus record MX lain dari {{domain}}",
+        "conflictText": "Selama masih ada, email domain ini tidak sampai ke agenmu. Hapus di tempat kamu mengelola {{zone}}. Kami terus memeriksa, jadi kamu bisa menutup ini.",
         "makingTitle": "Mengambil record untuk {{domain}}",
         "makingText": "Ini butuh sekitar satu menit. Kamu bisa menutup ini.",
         "brokenTitle": "{{domain}} berhenti berfungsi",
-        "brokenText": "Kembalikan record ini di tempat kamu mengelola {{zone}}, dan agen bisa mengirim dari sana lagi. Mereka tetap menerima email.",
-        "brokenReceiveText": "Perbaiki record ini di tempat kamu mengelola {{zone}}. Sampai saat itu email baru ke domain ini tidak masuk, dan agen tidak bisa mengirim dari sana.",
+        "brokenText": "Kembalikan yang hilang di tempat kamu mengelola {{zone}}, dan agen bisa mengirim dari sana lagi. Mereka tetap menerima email.",
+        "brokenReceiveText": "Perbaiki ini di tempat kamu mengelola {{zone}}. Sampai saat itu email baru ke domain ini tidak masuk, dan agen tidak bisa mengirim dari sana.",
         "type": "Tipe",
         "name": "Nama",
         "value": "Nilai",
@@ -4305,7 +4308,7 @@
         "text": "Agenmu menulis dari @{{domain}}. Alamat lama mereka tetap menerima.",
         "moving_other": "{{count}} agen sedang pindah ke @{{domain}}. Kamu bisa menutup ini.",
         "stop": "Berhenti memakainya",
-        "stopped": "Agenmu menulis dari {{domain}} lagi"
+        "stopped": "Agenmu sedang kembali ke {{domain}}"
       },
       "lost": {
         "title": "{{domain}} berhenti berfungsi",

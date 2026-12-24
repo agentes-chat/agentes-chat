@@ -198,6 +198,62 @@ test("a stranger's characters that turn the words around are written out, in eve
   expect(shown()).not.toContain("\u202E");
 });
 
+test("a name or a subject nobody can see counts as none, and an address hides no character", async () => {
+  await open(TAB, {
+    change: (mail) => {
+      const row = mail.threads.get(ADA_ID)?.find((r) => r.id === "quote");
+      const talk = mail.conversations.get("quote");
+      const item = talk?.items.find((i) => i.direction === "in");
+      if (!row || !talk || !item) throw new Error("no sample");
+      const address = "ceo\u200b@northwind.example.com";
+      Object.assign(row, { name: "\u2060", address, subject: "\u200b" });
+      talk.subject = "\u200b";
+      Object.assign(item, { fromName: "\u3164", fromAddress: address, attachments: [{ name: "\u200b", size: 1 }] });
+      for (const sent of talk.items) if (sent.direction === "out") sent.to = [address];
+    },
+  });
+  const shownAs = "ceo\\u{200b}@northwind.example.com";
+  const line = [...document.querySelectorAll("[data-mail]")].find((r) => r.textContent?.includes("ceo"));
+  expect(line?.querySelector("b")?.textContent).toBe(shownAs);
+  expect(line?.textContent).toContain("(no subject)");
+  await click(line);
+  expect(screen().getByRole("heading", { name: "(no subject)" })).toBeDefined();
+  expect(shown()).toContain(`to ${shownAs}`);
+  expect(shown()).toContain("Untitled file");
+  expect(shown()).not.toContain("\u200b");
+});
+
+test("a row says whose words its last line is, to who can't see the arrow", async () => {
+  await open(TAB);
+  const row = button(/Quote for 40 desk chairs/);
+  expect(within(row as HTMLElement).getByRole("img", { name: "Ada:" })).toBeDefined();
+});
+
+test("a conversation longer than what is read says so, and its first answer is still an answer", async () => {
+  await open(`${TAB}&mail=quote`, {
+    change: (mail) => {
+      const talk = mail.conversations.get("quote");
+      const first = talk?.items[0];
+      if (!talk || !first) throw new Error("no sample");
+      Object.assign(talk, { more: true, items: [{ ...first, sentBy: "itself" }] });
+    },
+  });
+  expect(shown()).toContain("Earlier emails aren't shown.");
+  expect(shown()).toContain("Answered by itself");
+  cleanup();
+  await open(`${TAB}&mail=quote`);
+  expect(shown()).not.toContain("Earlier emails");
+});
+
+test("an address that isn't ready can be tried again where its settings say so", async () => {
+  const { fake } = await open(TAB, {
+    change: (mail) => void Object.assign(mail.settings.get(ADA_ID) ?? {}, { state: "failed" }),
+  });
+  await click(button("Email settings"));
+  await click(within(screen().getByRole("dialog", { name: "Ada's email" })).getByRole("button", { name: "Try again" }));
+  expect(fake.settings.get(ADA_ID)?.state).toBe("on");
+});
+
 test("asking about a conversation puts none of the stranger's words in the person's message", async () => {
   await open(`${TAB}&mail=quote`);
   await click(button("Ask Ada about this"));
@@ -322,6 +378,33 @@ test("a domain says what really happened to it: broken, lost, never finished or 
     });
     cleanup();
   }
+});
+
+test("a record to remove is what the dialog asks for, and it stands before the ones that were found", async () => {
+  await open("/settings/email", {
+    own: true,
+    change: (mail) => void mail.domain.show("conflict", "agents.example.org"),
+  });
+  await click(button(/^agents\.example\.org/));
+  const dialog = screen().getByRole("dialog", { name: "Remove the other MX record of agents.example.org" });
+  expect(dialog.textContent).not.toContain("Add these records");
+  const states = [...dialog.querySelectorAll(".email-record")].map((r) => r.textContent ?? "");
+  expect(states[0]).toContain("Remove its MX record.");
+  expect(states.slice(1).every((r) => r.includes("Found"))).toBe(true);
+});
+
+test("a domain no longer used says its agents are going back, not that they are there", async () => {
+  await open("/settings/email", {
+    own: true,
+    change: (mail) => {
+      mail.domain.show("used", "agents.example.org");
+      mail.domain.moving = 3;
+    },
+  });
+  await click(button(/^agents\.example\.org/));
+  await click(button("Stop using it"));
+  expect(shown()).toContain("Your agents are going back to agents.example.com");
+  expect(button(/^agents\.example\.org/)?.textContent).toContain("Moving 3 agents");
 });
 
 test("removing a domain asks first and says what goes with it", async () => {

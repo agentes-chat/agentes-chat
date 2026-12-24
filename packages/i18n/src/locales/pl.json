@@ -4662,6 +4662,7 @@
     "heldBack": "Zatrzymano. {{reason}}. {{name}} nigdy go nie czyta.",
     "unanswered": "Bez odpowiedzi. {{reason}}.",
     "back": "Wszystkie e-maile",
+    "earlier": "Wcześniejsze e-maile nie są wyświetlane.",
     "to": "do {{people}}",
     "cc": "cc {{people}}",
     "approvedBy": "Zatwierdził(a) {{person}}",
@@ -4689,7 +4690,7 @@
       "service": "Nie wysłano. Usługa e-mail zrezygnowała."
     },
     "notice": {
-      "plan": "{{name}} nie może odpowiadać osobom spoza zespołu. Używany plan AI odpowiada tylko swojemu właścicielowi.",
+      "plan": "{{name}} nie może odpowiadać osobom spoza zespołu. Używany plan AI odpowiada tylko niektórym osobom.",
       "changePlan": "Zmień plan AI",
       "workspacePaused": "Praca agenta {{name}} jest wstrzymana, więc e-maile pozostają bez odpowiedzi."
     },
@@ -4746,7 +4747,7 @@
         "making": "Pobieramy jej rekordy",
         "found": "Znalezione rekordy: {{found}} z {{total}}",
         "conflict": "Jej e-maile nadal odbiera inny serwer pocztowy",
-        "unused": "Gotowa, ale żaden agent jej jeszcze nie używa",
+        "unused": "Gotowa, ale żaden agent jej nie używa",
         "moving_one": "Przenosimy {{count}} agenta",
         "moving_few": "Przenosimy {{count}} agentów",
         "moving_many": "Przenosimy {{count}} agentów",
@@ -4762,11 +4763,13 @@
       "records": {
         "title": "Dodaj te rekordy dla {{domain}}",
         "text": "Wklej je tam, gdzie zarządzasz {{zone}}. Wciąż sprawdzamy, więc możesz to zamknąć.",
+        "conflictTitle": "Usuń drugi rekord MX domeny {{domain}}",
+        "conflictText": "Dopóki tam jest, e-maile tej domeny nie docierają do twoich agentów. Usuń go tam, gdzie zarządzasz {{zone}}. Wciąż sprawdzamy, więc możesz to zamknąć.",
         "makingTitle": "Pobieramy rekordy dla {{domain}}",
         "makingText": "To potrwa około minuty. Możesz to zamknąć.",
         "brokenTitle": "{{domain}} nie działa",
-        "brokenText": "Przywróć te rekordy tam, gdzie zarządzasz {{zone}}, a agenci znów będą mogli z niej wysyłać. E-maile nadal odbierają.",
-        "brokenReceiveText": "Popraw te rekordy tam, gdzie zarządzasz {{zone}}. Do tego czasu nowe e-maile na tę domenę nie docierają, a agenci nie mogą z niej wysyłać.",
+        "brokenText": "Przywróć to, czego brakuje, tam, gdzie zarządzasz {{zone}}, a agenci znów będą mogli z niej wysyłać. E-maile nadal odbierają.",
+        "brokenReceiveText": "Popraw to tam, gdzie zarządzasz {{zone}}. Do tego czasu nowe e-maile na tę domenę nie docierają, a agenci nie mogą z niej wysyłać.",
         "type": "Typ",
         "name": "Nazwa",
         "value": "Wartość",
@@ -4797,7 +4800,7 @@
         "moving_many": "Przenosimy {{count}} agentów na @{{domain}}. Możesz to zamknąć.",
         "moving_other": "Przenosimy {{count}} agenta na @{{domain}}. Możesz to zamknąć.",
         "stop": "Przestań jej używać",
-        "stopped": "Twoi agenci znów piszą z {{domain}}"
+        "stopped": "Twoi agenci wracają do {{domain}}"
       },
       "lost": {
         "title": "{{domain}} nie działa",

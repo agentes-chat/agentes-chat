@@ -4742,6 +4742,8 @@ export const ptBR = {
     heldBack: "Retido. {{reason}}. {{name}} nunca lê.",
     unanswered: "Sem resposta. {{reason}}.",
     back: "Todos os emails",
+    /** Over a very long conversation: only its newest emails are shown. */
+    earlier: "Emails anteriores não aparecem aqui.",
     /** Under a sender's name: who the email went to. {{people}}: their addresses. */
     to: "para {{people}}",
     cc: "cc {{people}}",
@@ -4773,7 +4775,7 @@ export const ptBR = {
       service: "Não enviado. O serviço de email desistiu dele.",
     },
     notice: {
-      plan: "{{name}} não consegue responder a quem é de fora do time. O plano de IA que usa só responde a quem é dono dele.",
+      plan: "{{name}} não consegue responder a quem é de fora do time. O plano de IA que usa só responde a algumas pessoas.",
       changePlan: "Trocar o plano de IA",
       workspacePaused: "O trabalho de {{name}} está em pausa, por isso os emails ficam sem resposta.",
     },
@@ -4844,7 +4846,7 @@ export const ptBR = {
         making: "Buscando os registros",
         found: "{{found}} de {{total}} registros encontrados",
         conflict: "Outro servidor de email ainda recebe os emails dele",
-        unused: "Pronto, e nenhum agente está nele ainda",
+        unused: "Pronto, e nenhum agente está nele",
         moving_one: "Mudando {{count}} agente",
         moving_other: "Mudando {{count}} agentes",
         used: "Usado nos endereços novos",
@@ -4858,14 +4860,18 @@ export const ptBR = {
       records: {
         title: "Adicione estes registros de {{domain}}",
         text: "Cole onde você gerencia {{zone}}. Continuamos verificando, então pode fechar.",
+        /** In place of those two while the only thing left is another MX record, whose email comes before the agents'. */
+        conflictTitle: "Remova o outro registro MX de {{domain}}",
+        conflictText:
+          "Enquanto ele estiver lá, os emails deste domínio não chegam aos seus agentes. Remova onde você gerencia {{zone}}. Continuamos verificando, então pode fechar.",
         makingTitle: "Buscando os registros de {{domain}}",
         makingText: "Leva cerca de um minuto. Pode fechar.",
         brokenTitle: "{{domain}} parou de funcionar",
         brokenText:
-          "Coloque estes registros de volta onde você gerencia {{zone}}, e os agentes voltam a enviar por ele. Eles continuam recebendo email.",
+          "Coloque de volta o que falta onde você gerencia {{zone}}, e os agentes voltam a enviar por ele. Eles continuam recebendo email.",
         /** When the record that brings its email in is the one to fix. */
         brokenReceiveText:
-          "Corrija estes registros onde você gerencia {{zone}}. Até lá, emails novos para este domínio não chegam e os agentes não podem enviar por ele.",
+          "Corrija isto onde você gerencia {{zone}}. Até lá, emails novos para este domínio não chegam e os agentes não podem enviar por ele.",
         type: "Tipo",
         name: "Nome",
         value: "Valor",
@@ -4897,7 +4903,7 @@ export const ptBR = {
         moving_one: "{{count}} agente está mudando para @{{domain}}. Pode fechar.",
         moving_other: "{{count}} agentes estão mudando para @{{domain}}. Pode fechar.",
         stop: "Parar de usar",
-        stopped: "Seus agentes voltaram a escrever de {{domain}}",
+        stopped: "Seus agentes estão voltando para {{domain}}",
       },
       lost: {
         title: "{{domain}} parou de funcionar",

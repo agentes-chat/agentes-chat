@@ -4497,6 +4497,7 @@
     "heldBack": "Retenu. {{reason}}. {{name}} ne le lit jamais.",
     "unanswered": "Sans réponse. {{reason}}.",
     "back": "Tous les e-mails",
+    "earlier": "Les e-mails plus anciens ne sont pas affichés.",
     "to": "à {{people}}",
     "cc": "cc {{people}}",
     "approvedBy": "Approuvé par {{person}}",
@@ -4524,7 +4525,7 @@
       "service": "Non envoyé. Le service d'e-mail a abandonné."
     },
     "notice": {
-      "plan": "{{name}} ne peut pas répondre aux personnes extérieures à l'équipe. Le forfait d'IA utilisé ne répond qu'à son propriétaire.",
+      "plan": "{{name}} ne peut pas répondre aux personnes extérieures à l'équipe. Le forfait d'IA utilisé ne répond qu'à certaines personnes.",
       "changePlan": "Changer de forfait d'IA",
       "workspacePaused": "Le travail de {{name}} est en pause, donc les e-mails restent sans réponse."
     },
@@ -4581,7 +4582,7 @@
         "making": "Récupération de ses enregistrements",
         "found": "{{found}} enregistrements trouvés sur {{total}}",
         "conflict": "Un autre serveur reçoit encore ses e-mails",
-        "unused": "Prêt, et aucun agent ne l'utilise encore",
+        "unused": "Prêt, et aucun agent ne l'utilise",
         "moving_one": "Transfert de {{count}} agent",
         "moving_many": "Transfert de {{count}} agents",
         "moving_other": "Transfert de {{count}} agents",
@@ -4596,11 +4597,13 @@
       "records": {
         "title": "Ajoutez ces enregistrements pour {{domain}}",
         "text": "Collez-les là où vous gérez {{zone}}. Nous continuons de vérifier, vous pouvez donc fermer cette fenêtre.",
+        "conflictTitle": "Supprimez l'autre enregistrement MX de {{domain}}",
+        "conflictText": "Tant qu'il est là, les e-mails de ce domaine n'arrivent pas à vos agents. Supprimez-le là où vous gérez {{zone}}. Nous continuons de vérifier, vous pouvez donc fermer cette fenêtre.",
         "makingTitle": "Récupération des enregistrements de {{domain}}",
         "makingText": "Cela prend environ une minute. Vous pouvez fermer cette fenêtre.",
         "brokenTitle": "{{domain}} ne fonctionne plus",
-        "brokenText": "Remettez ces enregistrements là où vous gérez {{zone}}, et les agents pourront de nouveau envoyer depuis ce domaine. Ils reçoivent toujours les e-mails.",
-        "brokenReceiveText": "Corrigez ces enregistrements là où vous gérez {{zone}}. D'ici là, les nouveaux e-mails vers ce domaine n'arrivent pas et les agents ne peuvent pas envoyer depuis celui-ci.",
+        "brokenText": "Remettez ce qui manque là où vous gérez {{zone}}, et les agents pourront de nouveau envoyer depuis ce domaine. Ils reçoivent toujours les e-mails.",
+        "brokenReceiveText": "Corrigez ceci là où vous gérez {{zone}}. D'ici là, les nouveaux e-mails vers ce domaine n'arrivent pas et les agents ne peuvent pas envoyer depuis celui-ci.",
         "type": "Type",
         "name": "Nom",
         "value": "Valeur",
@@ -4630,7 +4633,7 @@
         "moving_many": "{{count}} agents passent à @{{domain}}. Vous pouvez fermer cette fenêtre.",
         "moving_other": "{{count}} agents passent à @{{domain}}. Vous pouvez fermer cette fenêtre.",
         "stop": "Ne plus l'utiliser",
-        "stopped": "Vos agents écrivent de nouveau depuis {{domain}}"
+        "stopped": "Vos agents reviennent à {{domain}}"
       },
       "lost": {
         "title": "{{domain}} ne fonctionne plus",

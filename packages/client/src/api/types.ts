@@ -11147,6 +11147,8 @@ export interface AgentEmailConversation {
   id: string;
   subject: string;
   items: AgentEmailItem[];
+  /** It has earlier emails than these. */
+  more: boolean;
 }
 
 export interface AgentEmailSettings {

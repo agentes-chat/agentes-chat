@@ -4506,6 +4506,7 @@
     "heldBack": "Trattenuta. {{reason}}. {{name}} non la legge mai.",
     "unanswered": "Senza risposta. {{reason}}.",
     "back": "Tutte le email",
+    "earlier": "Le email precedenti non sono mostrate.",
     "to": "a {{people}}",
     "cc": "cc {{people}}",
     "approvedBy": "Approvata da {{person}}",
@@ -4533,7 +4534,7 @@
       "service": "Non inviata. Il servizio email ha rinunciato."
     },
     "notice": {
-      "plan": "{{name}} non può rispondere a persone esterne al team. Il piano di IA che usa risponde solo al suo proprietario.",
+      "plan": "{{name}} non può rispondere a persone esterne al team. Il piano di IA che usa risponde solo ad alcune persone.",
       "changePlan": "Cambia il piano di IA",
       "workspacePaused": "Il lavoro di {{name}} è in pausa, quindi le email restano senza risposta."
     },
@@ -4590,7 +4591,7 @@
         "making": "Recupero dei suoi record",
         "found": "{{found}} record trovati su {{total}}",
         "conflict": "Un altro server di posta riceve ancora le sue email",
-        "unused": "Pronto, e nessun agente lo usa ancora",
+        "unused": "Pronto, e nessun agente lo usa",
         "moving_one": "Spostamento di {{count}} agente",
         "moving_many": "Spostamento di {{count}} agenti",
         "moving_other": "Spostamento di {{count}} agenti",
@@ -4605,11 +4606,13 @@
       "records": {
         "title": "Aggiungi questi record per {{domain}}",
         "text": "Incollali dove gestisci {{zone}}. Continuiamo a controllare, quindi puoi chiudere questa finestra.",
+        "conflictTitle": "Rimuovi l'altro record MX di {{domain}}",
+        "conflictText": "Finché c'è, le email di questo dominio non arrivano ai tuoi agenti. Rimuovilo dove gestisci {{zone}}. Continuiamo a controllare, quindi puoi chiudere questa finestra.",
         "makingTitle": "Recupero dei record per {{domain}}",
         "makingText": "Ci vuole circa un minuto. Puoi chiudere questa finestra.",
         "brokenTitle": "{{domain}} non funziona più",
-        "brokenText": "Rimetti questi record dove gestisci {{zone}}, e gli agenti potranno inviare di nuovo da lì. Le email le ricevono ancora.",
-        "brokenReceiveText": "Correggi questi record dove gestisci {{zone}}. Fino ad allora le nuove email a questo dominio non arrivano e gli agenti non possono inviare da lì.",
+        "brokenText": "Rimetti ciò che manca dove gestisci {{zone}}, e gli agenti potranno inviare di nuovo da lì. Le email le ricevono ancora.",
+        "brokenReceiveText": "Correggi il problema dove gestisci {{zone}}. Fino ad allora le nuove email a questo dominio non arrivano e gli agenti non possono inviare da lì.",
         "type": "Tipo",
         "name": "Nome",
         "value": "Valore",
@@ -4639,7 +4642,7 @@
         "moving_many": "{{count}} agenti stanno passando a @{{domain}}. Puoi chiudere questa finestra.",
         "moving_other": "{{count}} agenti stanno passando a @{{domain}}. Puoi chiudere questa finestra.",
         "stop": "Smetti di usarlo",
-        "stopped": "I tuoi agenti scrivono di nuovo da {{domain}}"
+        "stopped": "I tuoi agenti stanno tornando a {{domain}}"
       },
       "lost": {
         "title": "{{domain}} non funziona più",

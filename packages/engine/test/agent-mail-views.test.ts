@@ -303,6 +303,18 @@ describe("an agent's email", () => {
     });
   });
 
+  test("a conversation longer than what is read says it has earlier emails", async () => {
+    await world();
+    const emails = (n: number) => Array.from({ length: n }, () => ({ direction: "in" as const }));
+    const read = async (n: number) => {
+      const id = await thread(f.agent, "Order", emails(n));
+      const { items, more } = await readAgentEmailThread(f.db, f.owner.id, f.org.id, f.agent.id, id);
+      return [items.length, more];
+    };
+    expect(await read(200)).toEqual([200, false]);
+    expect(await read(201)).toEqual([200, true]);
+  });
+
   test("only who edits the agent reads or sets it: its owner, its editors, who manages it", async () => {
     await world();
     const bia = await addMember(f.db, f.org.id, "member", "bia");

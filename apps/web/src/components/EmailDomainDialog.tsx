@@ -4,7 +4,9 @@ import {
   emailDomainLine,
   emailDomainStage,
   missingRecords,
+  onlyConflict,
   receivesNothing,
+  recordsInOrder,
   recordsText,
   suggestedEmailDomain,
 } from "@agenteschat/client/lib/agent-email";
@@ -132,9 +134,14 @@ export function EmailDomainDialog({
     });
 
   if ((stage === "records" || stage === "broken") && domain.records) {
-    const records = stage === "broken" ? missingRecords(domain.records) : domain.records;
-    const text = stage !== "broken" ? "text" : receivesNothing(records) ? "brokenReceiveText" : "brokenText";
-    return step(t(`agentEmail.domain.records.${stage === "broken" ? "brokenTitle" : "title"}`, { domain: name }), {
+    const records = recordsInOrder(stage === "broken" ? missingRecords(domain.records) : domain.records);
+    const [title, text] =
+      stage === "broken"
+        ? (["brokenTitle", receivesNothing(records) ? "brokenReceiveText" : "brokenText"] as const)
+        : onlyConflict(records)
+          ? (["conflictTitle", "conflictText"] as const)
+          : (["title", "text"] as const);
+    return step(t(`agentEmail.domain.records.${title}`, { domain: name }), {
       text: t(`agentEmail.domain.records.${text}`, { zone }),
       size: "lg",
       body: <Records records={records} missing={stage === "broken"} />,
@@ -361,7 +368,10 @@ function Records({ records, missing }: { records: EmailDomainRecord[]; missing: 
             t("agentEmail.domain.records.copyValue", { name: r.host }),
             r.priority === null ? undefined : t("agentEmail.domain.records.priority", { number: r.priority }),
           )}
-          <span className="email-record__state ac-iconline" data-found={(r.found && !r.conflict) || undefined}>
+          <span
+            className="email-record__state ac-iconline"
+            data-state={r.found && !r.conflict ? "found" : missing || r.conflict ? "fix" : undefined}
+          >
             <Icon name={r.found && !r.conflict ? "check" : missing || r.conflict ? "alert" : "clock"} size={14} />
             <span>
               {t(

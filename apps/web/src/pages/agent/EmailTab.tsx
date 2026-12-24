@@ -53,7 +53,8 @@ const SEARCH_MAX = 200;
 /**
  * Email: the agent's own address and its conversations by it (ADR 0333), one open at a time in the same place. Every
  * name, subject and text here was typed by a stranger: shown as text, its links as they are written, no picture loaded,
- * and with the characters that turn its direction written out (`sentText`), or a file's name could pass for another.
+ * and with the characters that turn its direction written out (`sentText`), or a file's name could pass for another. An
+ * address has every unseen character written out (`visibleText`): it is what tells who really wrote.
  */
 export function EmailTab({ mail, onMail }: { mail?: string; onMail?: (threadId: string | null) => void }) {
   const { t } = useTranslation();
@@ -335,9 +336,11 @@ function EmailRow({
   onOpen: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const { agent } = useAgentEdit();
   const chip = useStateChip()(thread, writers);
-  const address = sentWords(thread.address);
-  const who = thread.name ? sentWords(thread.name) : address;
+  const address = visibleText(thread.address);
+  const name = sentWords(thread.name ?? "");
+  const who = name || address;
   return (
     <MediaRowButton
       data-mail={thread.id}
@@ -345,7 +348,7 @@ function EmailRow({
       face={<Avatar kind="person" name={who} size="sm" />}
       name={softBreaks(who, "@.")}
       // Whoever writes picks the name: only the address tells two of one name apart.
-      meta={thread.name ? softBreaks(address, "@.") : undefined}
+      meta={name ? softBreaks(address, "@.") : undefined}
       end={<span className="agp-mail__when">{listTime(t, i18n.language, thread.at)}</span>}
       onClick={onOpen}
     >
@@ -353,7 +356,7 @@ function EmailRow({
       {chip ??
         (thread.snippet && (
           <span className="agp-mail__line">
-            {thread.lastIsOurs && <Icon name="reply" size={14} className="agp-mail__ours" />}
+            {thread.lastIsOurs && <Icon name="reply" size={14} className="agp-mail__ours" label={`${agent.name}:`} />}
             {sentWords(thread.snippet)}
           </span>
         ))}
@@ -452,13 +455,14 @@ function EmailThread({
             <LoadingList count={2} />
           ) : (
             <ol className="agp-list agp-mail__thread">
+              {thread.data?.more && <li className="agp-mail__fact">{t("agentEmail.earlier")}</li>}
               {items.map((item, i) => (
                 <EmailItem
                   key={item.id}
                   item={item}
                   agent={agent}
                   writers={writers}
-                  answers={items.slice(0, i).some((before) => before.direction === "in")}
+                  answers={thread.data?.more || items.slice(0, i).some((before) => before.direction === "in")}
                 />
               ))}
             </ol>
@@ -495,12 +499,15 @@ function EmailItem({
   const g = agentGrammar(agent.name);
   const ours = item.direction === "out";
   const held = item.state === "held";
-  const who = ours ? agent.name : sentWords(item.fromName || item.fromAddress);
-  const to = ours ? t("agentEmail.to", { people: sentWords(item.to.join(", ")) }) : null;
-  const cc = item.cc.length > 0 ? t("agentEmail.cc", { people: sentWords(item.cc.join(", ")) }) : null;
+  const name = sentWords(item.fromName ?? "");
+  const from = visibleText(item.fromAddress);
+  const who = ours ? agent.name : name || from;
+  const addresses = (all: string[]) => ({ people: all.map(visibleText).join(", ") });
+  const to = ours ? t("agentEmail.to", addresses(item.to)) : null;
+  const cc = item.cc.length > 0 ? t("agentEmail.cc", addresses(item.cc)) : null;
   // One address fits beside the name. More of them take the row's width under it.
   const toOne = item.to.length < 2 && !cc;
-  const beside = ours ? toOne && to : item.fromName && sentWords(item.fromAddress);
+  const beside = ours ? toOne && to : name && from;
   const people = [toOne ? null : to, cc].filter(Boolean);
   const sent = ours ? sentLine(t, item) : null;
   const unanswered =
@@ -536,7 +543,7 @@ function EmailItem({
             {item.attachments.map((file, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: two files of one email may have one name
               <Chip key={i} icon="file">
-                {sentWords(file.name)}
+                {sentWords(file.name) || t("live.conversation.untitled")}
               </Chip>
             ))}
           </span>

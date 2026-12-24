@@ -10,14 +10,18 @@ import {
   emailHealthNotice,
   heldReason,
   missingRecords,
+  onlyConflict,
   receivesNothing,
+  recordsInOrder,
   recordsText,
   sentLine,
   suggestedEmailDomain,
   unansweredReason,
 } from "../src/lib/agent-email";
+import { errorText } from "../src/lib/errors";
 import { formatShare, formatWeekdayTime } from "../src/lib/format";
 import { headlineName, openTarget, workspaceHeadline } from "../src/lib/notifications";
+import { sentLine as oneLine, visibleText } from "../src/lib/text";
 
 const i18n = i18next.createInstance();
 await i18n.init({ lng: "en", resources, interpolation: { escapeValue: false } });
@@ -98,6 +102,21 @@ describe("why an email was held back or got no answer", () => {
   });
 });
 
+test("a value with nothing to see in it reads as empty, and an address hides no character", () => {
+  for (const blank of ["", " ", "\u200b", "\u2060\u00ad", "\u3164 \u2800", "\u202e"])
+    expect({ blank, line: oneLine(blank) }).toEqual({ blank, line: "" });
+  // The joiner is part of this one picture, and of words in some scripts.
+  for (const kept of ["Rui \u{1f468}\u200d\u{1f4bb}", "\u0646\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645"])
+    expect(oneLine(kept)).toBe(kept);
+  expect(visibleText("ceo\u200b@acme.example.com")).toBe("ceo\\u{200b}@acme.example.com");
+  expect(visibleText("ceo\u3164@acme.example.com")).toBe("ceo\\u{3164}@acme.example.com");
+});
+
+test("a conversation that is gone says so, and sends nobody to refresh the page", () => {
+  const error = new ApiError(404, "agent_mail.thread_not_found", "Email conversation not found");
+  expect(errorText(t, error)).toBe("This conversation is no longer here.");
+});
+
 test("the workspace's notice says the share as the reader writes it, and where sending pauses", () => {
   const health = (patch: Partial<AgentEmailHealth>) =>
     ({ status: "warning", metric: "bounce", rate: 0.043, limit: 0.04, resumesAt: null, ...patch }) as AgentEmailHealth;
@@ -169,6 +188,28 @@ describe("the workspace's own domain", () => {
     );
     expect(missingRecords(records).map((r) => r.host)).toEqual(["b"]);
     expect(missingRecords([record({ found: true })])).toHaveLength(1);
+  });
+
+  test("no longer used, it says its agents are on their way back until the last one is", () => {
+    const ready: Partial<EmailDomain> = { state: "ready", records: [record({ found: true })] };
+    expect(emailDomainLine(t, domain({ ...ready, moving: 12 }))).toBe("Moving 12 agents");
+    expect(emailDomainLine(t, domain(ready))).toBe("Ready, and no agent is on it");
+  });
+
+  test("what a person still has to do comes before what is done, another server's record first", () => {
+    const found = record({ host: "found", found: true });
+    const optional = record({ host: "optional", optional: true });
+    const missing = record({ host: "missing" });
+    const conflict = record({ host: "conflict", conflict: "mx.other.example" });
+    expect(recordsInOrder([found, optional, missing, conflict]).map((r) => r.host)).toEqual([
+      "conflict",
+      "missing",
+      "optional",
+      "found",
+    ]);
+    expect(onlyConflict([found, optional, conflict])).toBe(true);
+    expect(onlyConflict([missing, conflict])).toBe(false);
+    expect(onlyConflict([found])).toBe(false);
   });
 
   test("a domain's email stops coming in when the record that brings it is gone, or comes after another server's", () => {
