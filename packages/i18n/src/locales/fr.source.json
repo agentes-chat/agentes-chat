@@ -7714,7 +7714,7 @@
     }
   },
   "channel.callAgent": {
-    "value": "Call an agent"
+    "value": "Mention an agent"
   },
   "channel.callAgentMenu": {
     "value": "Agents in this channel"
@@ -27737,10 +27737,10 @@
     "value": "Sunday"
   },
   "recurrence.onDay": {
-    "value": "On day"
+    "value": "Date"
   },
   "recurrence.onThe": {
-    "value": "On the"
+    "value": "Weekday"
   },
   "recurrence.nth.one": {
     "value": "{{n}}st"
@@ -27758,7 +27758,7 @@
     "value": "last"
   },
   "recurrence.lastBusinessDay": {
-    "value": "On the last weekday"
+    "value": "Last weekday"
   },
   "recurrence.yearlyOn": {
     "value": "Every year on {{date}}"
@@ -27773,7 +27773,7 @@
     "value": "Remove time"
   },
   "recurrence.from": {
-    "value": "Starting at"
+    "value": "First run at"
   },
   "recurrence.period": {
     "value": "Period"
@@ -30288,7 +30288,7 @@
     "value": "command"
   },
   "composer.add.mention": {
-    "value": "Call an agent"
+    "value": "Mention an agent"
   },
   "composer.format.toolbar": {
     "value": "Formatting"
@@ -30803,6 +30803,9 @@
   "media.gifMark": {
     "value": "GIF"
   },
+  "media.gifGone": {
+    "value": "GIF no longer available"
+  },
   "media.giphy": {
     "value": "GIPHY"
   },
@@ -30897,7 +30900,7 @@
     "value": "No GIFs found. Try another word."
   },
   "media.gifs.error": {
-    "value": "Couldn't search GIFs right now."
+    "value": "Couldn't load GIFs. Check your connection."
   },
   "media.gifs.retry": {
     "value": "Try again"
@@ -30946,6 +30949,9 @@
   },
   "media.stickers.empty": {
     "value": "No stickers found."
+  },
+  "media.stickers.noAgents": {
+    "value": "Add an agent to get its stickers."
   },
   "correctionAsk.title": {
     "value": "Want {{name}} to redo it or explain what was missing?"
@@ -44794,6 +44800,12 @@
   },
   "errors.machine.accountMethodUnsupported": {
     "value": "This computer can't connect Claude this way yet. Update the agentes.chat program on it, or use an API key."
+  },
+  "errors.machine.signInCliMissing": {
+    "value": "{{program}} isn't installed on {{computer}}. Update the agentes.chat program there, or install {{program}} on it, then try again."
+  },
+  "errors.machine.signInNoLink": {
+    "value": "{{program}} on {{computer}} didn't open the sign-in. Update {{program}} there and try again."
   },
   "errors.machine.windowsOneGemini": {
     "value": "On Windows, a computer uses one Gemini account at a time. Remove the other Gemini account from this computer to sign in with this one."

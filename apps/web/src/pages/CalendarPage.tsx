@@ -30,7 +30,7 @@ import {
 } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { useActors } from "@/components/actors";
 import { CalendarHeader, VIEW_KEYS, type WebCalendarView } from "@/components/calendar/CalendarHeader";
 import { type CardState, slotKey } from "@/components/calendar/EventBlock";
@@ -44,6 +44,7 @@ import { SmallMonth } from "@/components/calendar/SmallMonth";
 import { WeekView } from "@/components/calendar/WeekView";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
+import { Trans } from "@/i18n/Trans";
 import type { CalendarSearch } from "@/lib/calendar-search";
 import { shortcutsFree } from "@/lib/keys";
 import { useOpenParam } from "@/lib/open-param";
