@@ -23504,6 +23504,7 @@ export const ptBR = {
       meeting_invite: "{{name}}: convite para uma reunião",
       call_voice_capped:
         "O tempo de voz deste mês acabou. Os agentes nesta chamada continuam ouvindo, anotando e respondendo aqui no chat. A voz volta em {{date}}.",
+      call_missed: "Chamada perdida",
       routine_declined: "Ok, desta vez não vou rodar. Ela roda de novo {{when}}.",
       routine_declinedNoNext: "Ok, desta vez não vou rodar.",
       lodi_slowed:
@@ -29042,6 +29043,10 @@ export const ptBR = {
       removed: "Tiraram você da chamada.",
       again: "Ligar de novo",
       joinHere: "Entrar aqui",
+    },
+    missed: {
+      noAnswer: "Sem resposta",
+      callBack: "Ligar de volta",
     },
     problem: {
       micBlocked:
