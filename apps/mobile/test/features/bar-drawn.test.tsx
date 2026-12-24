@@ -1,17 +1,21 @@
 import { beforeEach, expect, test } from "bun:test";
+import type { ReactNode } from "react";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
-import { animate, motion as preference } from "../native";
-import { press, show } from "../render";
+import { above } from "../chat";
+import { animate, motion as preference, styleOf } from "../native";
+import { ADA_ID, field, press, show } from "../render";
 
-const { barParts } = await import("../../src/features/tabs/bar");
+const { useAnimatedRef } = await import("react-native-reanimated");
+const { TeamPeek } = await import("../../src/features/chats/TeamPeek");
+const { BAR, barParts, barRoom } = await import("../../src/features/tabs/bar");
 const { BottomBar } = await import("../../src/features/tabs/BottomBar");
 const { createBarControl } = await import("../../src/features/tabs/control");
 const { useBarMotion } = await import("../../src/features/tabs/use-bar-motion");
 const { router } = await import("../../src/ui/navigation");
+const { TabFoot } = await import("../../src/ui/tab-foot");
 const { noteWorkspaceOnScreen } = await import("../../src/features/links/on-screen");
 const { redirectSystemPath } = await import("../../app/+native-intent");
 
-const PARTS = barParts("ios", 34);
 /** A list with plenty to read, from its top. */
 const LONG = 3000;
 
@@ -19,23 +23,27 @@ beforeEach(() => {
   preference.less = false;
 });
 
-/** The bar over Conversas, as the tabs hold it. */
-async function overChats() {
+/** The bar over Conversas, as the tabs hold it, on a phone with this inset under it, and what a root keeps with it. */
+async function overChats(root: ReactNode = null, inset = 34) {
+  const parts = barParts("ios", inset);
   const control = createBarControl();
   control.arrive("chats");
   const held: { motion?: ReturnType<typeof useBarMotion> } = {};
   function Foot() {
-    held.motion = useBarMotion(control, PARTS, false);
+    held.motion = useBarMotion(control, parts, false);
     return (
-      <BottomBar
-        control={control}
-        motion={held.motion}
-        parts={PARTS}
-        glass={false}
-        chats={0}
-        waiting={0}
-        onCall={false}
-      />
+      <TabFoot.Provider value={{ node: null, height: barRoom("ios", inset, parts), bar: held.motion.foot }}>
+        {root}
+        <BottomBar
+          control={control}
+          motion={held.motion}
+          parts={parts}
+          glass={false}
+          chats={0}
+          waiting={0}
+          onCall={false}
+        />
+      </TabFoot.Provider>
     );
   }
   await show(<Foot />);
@@ -99,4 +107,36 @@ test("two quick taps on a place take the one being left nowhere, and one drawn o
   expect(control.get().tab).toBe("agents");
   await press("Agents");
   expect(tops).toBe(1);
+});
+
+test("the team past the list's end comes up from the field's edge, over the places or on their line", async () => {
+  /** The end of Conversas, pulled by nobody. */
+  function End() {
+    return <TeamPeek scroll={useAnimatedRef()} agents={ADA_ID} />;
+  }
+  const { motion } = await overChats(<End />, 0);
+  /** How far over the screen's foot the bottom edge of what `el` is in stands, what moves it counted. */
+  const over = (el: Element) => {
+    let up = 0;
+    for (const at of above(el)) {
+      const { bottom = 0, transform = [] } = styleOf(at);
+      up += bottom;
+      for (const move of transform) up -= move.translateY ?? 0;
+    }
+    return up;
+  };
+  // Kept from a screen reader, and drawn before the bar: the first of what is.
+  const team = document.querySelector("[data-unread]") as Element;
+  const stand = () => ({ team: over(team), field: over(field("Search")) + BAR.field });
+  const whole = stand();
+  expect(whole.team).toBe(whole.field);
+  await act(async () => {
+    for (const y of [40, 200]) {
+      motion.foot.list.set({ y, end: LONG });
+      animate();
+    }
+  });
+  const folded = stand();
+  expect(folded.field).toBeLessThan(whole.field);
+  expect(folded.team).toBe(folded.field);
 });

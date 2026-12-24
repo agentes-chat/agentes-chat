@@ -1,5 +1,5 @@
 import { memo, useContext, useMemo } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { StyleSheet, useWindowDimensions } from "react-native";
 import Animated, {
   type AnimatedRef,
   type SharedValue,
@@ -20,10 +20,10 @@ const tap = () => haptics.light();
 
 /**
  * The end of Chats (iOS, `LargeTitleScreen`'s `pastEnd`): pulled past its last row, the team peeks up from behind
- * the search's field at the foot (in a wide window, the tab bar), the right hand in the middle first, the others out
- * from it, looking up at the person; the phone taps once as the last one arrives, and they go back down with the
- * bounce. The conversation's peek (`ChatPeek`) with a row of faces: the same pull read on the UI thread, the
- * same numbers, transform and opacity only, still frames, no touch.
+ * the search's field at the foot, wherever the field is (in a wide window, the tab bar), the right hand in the middle
+ * first, the others out from it, looking up at the person; the phone taps once as the last one arrives, and they go
+ * back down with the bounce. The conversation's peek (`ChatPeek`) with a row of faces: the same pull read on the UI
+ * thread, the same numbers, transform and opacity only, still frames, no touch.
  *
  * `agents`: who peeks (`teamPeekers`), their ids joined by spaces, so the row is drawn again only for another team.
  */
@@ -42,6 +42,11 @@ export const TeamPeek = memo(function TeamPeek({
   const pull = usePullPastEnd(scroll, row.length > 0);
   const reduced = useReducedMotion();
   const safe = useSafeAreaInsets();
+  // A list read down to its end has the places aside and the field on their line (`FootBar.lift`): the edge the faces
+  // come up from goes there with it.
+  const inPlace = useSharedValue(0);
+  const lift = foot?.bar?.lift ?? inPlace;
+  const rides = useAnimatedStyle(() => ({ transform: [{ translateY: -lift.get() }] }), [lift]);
   const armed = useSharedValue(false);
   // On the frame the pull crosses the line, nothing else leaves the UI thread.
   useAnimatedReaction(
@@ -57,19 +62,19 @@ export const TeamPeek = memo(function TeamPeek({
   if (row.length === 0) return null;
   const lastRank = Math.max(...row.map((f) => f.rank));
   return (
-    <View
+    <Animated.View
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       // Its bottom edge is the top of what stands at the foot: the field's, or the tab bar's with the work line's strip
-      // on it, both of which the safe area and the foot add up to. Below it, cut. Its sides: the screen's, or the
-      // field's (`teamPeekSpan`).
-      style={[styles.box, { left: span.left, right: span.right, bottom: safe.bottom + (foot?.height ?? 0) }]}
+      // on it, both of which the safe area and the foot add up to with the field in its place. Below it, cut. Its
+      // sides: the screen's, or the field's (`teamPeekSpan`).
+      style={[styles.box, { left: span.left, right: span.right, bottom: safe.bottom + (foot?.height ?? 0) }, rides]}
     >
       {row.map((f) => (
         <TeamFace key={f.id} agentId={f.id} pull={pull} rank={f.rank} lastRank={lastRank} reduced={reduced} />
       ))}
-    </View>
+    </Animated.View>
   );
 });
 
