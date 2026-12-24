@@ -41,3 +41,20 @@ test("a cut with an ellipsis only goes away", () => {
   const cuts = countBy(sheets, cssText, (css) => css.match(/text-overflow\s*:\s*ellipsis/g)?.length ?? 0);
   expect(ratchet("ellipsis", cuts)).toEqual([]);
 });
+
+test("a long Vault item's name of one line centres on its tile, and one that wraps starts at the tile's top", async () => {
+  const vault = await builtCss("src/components/vault/vault.css");
+  const name = ".vlt-row__text[data-long] > .vlt-row__name";
+  // The rise puts the capitals at the tile's top. The box ends one line's centring lower, its words at its foot.
+  expect(last(vault, name, "margin-block-start")).toBe("calc(var(--cap-top) - .5lh)");
+  expect(last(vault, name, "min-height")).toBe("calc(18px + 1lh - var(--cap-top))");
+  expect(last(vault, name, "align-content")).toBe("flex-end");
+  // The drop that lines a tile up with a name and its line in one column stays off these.
+  const drops = rules(vault).flatMap((r) =>
+    r.selectors.some((s) => s.endsWith(">.vlt-tile")) && r.declarations.some(([p]) => p === "margin-block-start")
+      ? r.selectors
+      : [],
+  );
+  expect(drops.length).toBe(1);
+  expect(drops[0]).toContain(":not([data-long])");
+});

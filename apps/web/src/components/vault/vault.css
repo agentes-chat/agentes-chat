@@ -113,7 +113,7 @@ html:not([data-pointer]) .vlt-list .vlt-row:focus-visible {
    the name wraps to: centred on a name and its line it was already, and on a long name it would sink to its middle. A
    name alone centres on the tile. */
 @supports (top: 1lh) {
-  .vlt-list .vlt-row:has(.vlt-row__sub:not(:empty)) > .vlt-tile {
+  .vlt-list .vlt-row:has(> .vlt-row__text:not([data-long]) > .vlt-row__sub:not(:empty)) > .vlt-tile {
     align-self: start;
     margin-block-start: calc(0.5lh - var(--cap-top));
   }
@@ -175,8 +175,25 @@ html:not([data-pointer]) .vlt-list .vlt-row:focus-visible {
   flex-wrap: wrap;
   align-items: center;
 }
+.vlt-row__text[data-long]:has(> .vlt-row__sub:not(:empty)) + .vlt-row__meta {
+  margin-block-start: var(--space-1);
+}
 .vlt-row__text[data-long] + .vlt-row__meta > .vlt-row__used::before {
   content: "\00a0·\00a0";
+}
+/* That name of one line centres on the tile, one that wraps starts its capitals at the tile's top (the `.ac-captop`
+   rise). Its box is as tall as one line's centring needs, its words at its foot: a second line outgrows it, so the
+   words start on the rise. */
+@supports (top: 1lh) {
+  .vlt-list .vlt-row:has(> .vlt-row__text[data-long]) > .vlt-tile {
+    align-self: start;
+  }
+  .vlt-row__text[data-long] > .vlt-row__name {
+    align-self: start;
+    align-content: flex-end;
+    min-height: calc(18px + 1lh - var(--cap-top));
+    margin-block-start: calc(var(--cap-top) - 0.5lh);
+  }
 }
 /* Narrow, who may use it and when it was last used share one line under the tile and the name, at the row's width: the
    tile never owns a column beside more lines, and the chevron's column stays as narrow as the chevron. */
