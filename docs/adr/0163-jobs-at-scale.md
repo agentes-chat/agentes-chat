@@ -167,3 +167,19 @@ has its own, and it moves with the slots. When the workers stall nothing is clai
 right away, and the held ones after those 5 minutes.
 
 Tests: engine `process-vitals.test.ts`.
+
+## Addendum (2026-12-24): past its share, a workspace takes the free slots
+
+The cap counts a workspace's runs on every worker and compares them with a quarter of one process's slots: with two
+workers, an eighth of them all. A workspace whose agents ask each other reached it, and its next runs waited for its own
+to end while most slots were empty.
+
+- **Free slots past the cap** (`ClaimOptions.spareLong`, `claimWhere`'s `spare`): in the long lane, a claim first takes
+  every job under a cap, then jobs of workspaces past theirs, as long as the process keeps a quarter of its long slots
+  (one workspace's share) free. A burst still can't take the slots before the others' runs come in: those start at once
+  in the quarter kept, and rank before the burst's. Quick jobs and background work keep the cap as it was: quick jobs
+  end in moments, and background work has nobody waiting on it.
+- **The ceiling stays** (`OUTBOX_MAX_IN_FLIGHT_CEILING`): no process runs more at once than before.
+- **An operator's own cap is a hard one**: with `OUTBOX_MAX_PER_WORKSPACE` set, a workspace never goes past it.
+
+Tests: engine `outbox.test.ts` (a burst of 500 next to another workspace's runs, by default and with the operator's cap).
