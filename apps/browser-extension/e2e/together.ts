@@ -263,6 +263,10 @@ try {
   const tune = await ask(4, `set ${scale} = Maior`);
   assert(!tune.isError, tune.content);
   assert.equal(await scales(), '{"bass":"Maior","melody":"Maior"}');
+  // What the melody's held says nothing of the bass's.
+  const lower = await ask(5, "set Escala @ Baixo = Menor");
+  assert(!lower.isError, lower.content);
+  assert.equal(await scales(), '{"bass":"Menor","melody":"Maior"}');
   await page.evaluate("document.querySelector('#band').remove()");
   // What somebody else selected meanwhile is never written over: what this agent selected comes back first, or it hears.
   await ask(0, "double Cena 1\nwait Editando cena 1\nread");

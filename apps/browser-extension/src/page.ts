@@ -128,7 +128,7 @@ type Seat = {
   next: number;
   seen?: Seen;
   /** What each field held as it was last shown, until this agent does something itself. */
-  saw: Map<string, string>;
+  saw: Map<HTMLElement, { name: string; holds: string }>;
   /** What it used last, and when. */
   last?: { entry: Entry; name: string; at: number };
   /** The openers of the site's map it was told about. */
@@ -539,7 +539,7 @@ function* lines(seat: Seat, page: Look, controls: HTMLElement[]) {
   function* each(): Generator<Listed> {
     for (const el of controls) {
       const [kind, label, holds, place] = [page.kind(el), page.label(el), page.holds(el), page.place(el)];
-      if (written(el)) seat.saw.set(`${kind} ${label}`, holds);
+      if (written(el)) seat.saw.set(el, { name: `${kind} ${label}`, holds });
       yield { ref: () => refFor(seat, page, el, place), kind, label, holds, by: place.by };
     }
   }
@@ -1169,7 +1169,10 @@ function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string
  * words than it saw is no longer the one it means. Said once, so it can still write there if it does.
  */
 function movedOn(state: PageState, seat: Seat, page: Look, el: HTMLElement): string | undefined {
-  const [saw, now] = [seat.saw.get(`${page.kind(el)} ${page.label(el)}`), page.holds(el)];
+  const name = `${page.kind(el)} ${page.label(el)}`;
+  // Drawn again for what is selected now, it is another element. One called the same elsewhere is another field.
+  const drawn = [...seat.saw].find(([old, was]) => was.name === name && !old.isConnected && mayBe(el, old));
+  const [saw, now] = [(seat.saw.get(el) ?? drawn?.[1])?.holds, page.holds(el)];
   if (saw === undefined || saw === now || state.seats.size < 2) return;
   seat.saw.clear();
   const back = seat.last ? `Click ${say(seat.last.name)} again, or select what is yours,` : "Select what is yours";
