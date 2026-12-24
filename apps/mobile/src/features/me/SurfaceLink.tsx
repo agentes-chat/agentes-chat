@@ -5,6 +5,8 @@ import {
   type SurfaceLinks,
   useAgents,
   useConfirmSurfaceLink,
+  useLinksShown,
+  useMeetingGoogle,
   useMintSurfaceCode,
   useRemoveSurfaceLink,
   useSetSurfaceNudge,
@@ -44,6 +46,7 @@ import { useOrg } from "@/providers/org";
 import {
   Button,
   confirmAction,
+  EmptyState,
   GroupedList,
   GroupedRow,
   haptics,
@@ -86,6 +89,8 @@ import {
 export function LinkedAccountsPage() {
   const { t } = useTranslation();
   const links = useSurfaceLinks();
+  const google = useMeetingGoogle();
+  const shown = useLinksShown();
   return (
     <Page title={t("settings.section.links")}>
       <Gap />
@@ -93,10 +98,16 @@ export function LinkedAccountsPage() {
         surfacesOf(links.data).map((entry) => <SurfaceLinkRow key={entry.id} entry={entry} />)
       ) : links.isError ? (
         <LoadFailed error={links.error} onRetry={() => void links.refetch()} />
-      ) : links.isLoading ? (
+      ) : shown === undefined ? (
         <SkeletonList rows={3} />
       ) : null}
       <MeetingGoogleRow />
+      {/* Você has no way in while there is nothing to link, but a link or a restored app still opens the page. */}
+      {shown !== false || links.isError ? null : google.isError ? (
+        <LoadFailed error={google.error} onRetry={() => void google.refetch()} />
+      ) : (
+        <EmptyState size="page" icon="link" title={t("mobile.me.linksNone")} />
+      )}
     </Page>
   );
 }

@@ -271,3 +271,20 @@ test("the settings' search finds it by Google Meet, only for who has something i
   await show(<Found />, { state: withGoogle() });
   expect(words()).not.toContain("/me/linked-accounts");
 });
+
+test("Linked accounts opened with nothing to link says so; one that didn't load offers to try again", async () => {
+  await show(<LinkedAccountsPage />, { state: withGoogle() });
+  expect(words()).toContain("Nothing to link to your account here.");
+  await show(<LinkedAccountsPage />, {
+    state: withGoogle(),
+    server: (api) => {
+      api.meetingGoogle.get = async () => {
+        throw new ApiError(500, "internal", "Down");
+      };
+    },
+  });
+  expect(words()).not.toContain("Nothing to link");
+  expect(controls()).toContain("Try again");
+  await show(<LinkedAccountsPage />, { state: withGoogle(NONE) });
+  expect(words()).not.toContain("Nothing to link");
+});
