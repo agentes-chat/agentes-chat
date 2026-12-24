@@ -234,12 +234,14 @@ describe("PageHeader metaActions", () => {
 
   test("under a finger the title's button and the one right under it never take each other's presses", async () => {
     render(
-      <PageHeader
-        title="Caixa de entrada"
-        meta="3 não lidas"
-        actions={<Button size="sm" iconOnly icon="checks" aria-label="Marcar tudo como lido" />}
-        metaActions={<Button size="sm">Tudo</Button>}
-      />,
+      <div style={{ padding: 16 }}>
+        <PageHeader
+          title="Caixa de entrada"
+          meta="3 não lidas"
+          actions={<Button size="sm" iconOnly icon="checks" aria-label="Marcar tudo como lido" />}
+          metaActions={<Button size="sm">Tudo</Button>}
+        />
+      </div>,
     );
     const undo = applyStyles(await kitCss(), { touch: true, width: 390 });
     try {

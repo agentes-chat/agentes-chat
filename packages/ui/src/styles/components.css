@@ -9712,8 +9712,12 @@ article.ac-msg[data-bubble-face][data-bare]:is([data-run="end"], [data-run="solo
   color: color-mix(in srgb, currentColor 72%, transparent);
   user-select: none;
 }
-/* On a full color, some accents leave no room under the words' own contrast: the small size alone is quiet there. */
-.ac-msg[data-tone="strong"] .ac-msg__text > .ac-msg__in-time {
+/* Words that step back (work that is over) do it by their color, never faded: they still read. */
+.ac-msg__text[data-quiet] {
+  color: var(--muted);
+}
+/* On a full color or quiet words, no room is left under the words' own contrast: the small size alone is quiet there. */
+:is(.ac-msg[data-tone="strong"] .ac-msg__text, .ac-msg__text[data-quiet]) > .ac-msg__in-time {
   color: inherit;
 }
 /* Under a picture or a file with no bubble to hold it (`MessageTimeUnder`), a line of its own, nearer to it than to
@@ -17428,6 +17432,10 @@ html:not([data-pointer]) .ac-disclosure__summary:not(.ac-foldrow__head):focus-vi
 }
 .ac-setrows + .ac-disclosure > .ac-disclosure__summary {
   min-height: calc(var(--control-h-sm) + 2 * var(--row-py));
+}
+/* The card's edge cuts what leaves it: the ring goes inside. */
+html:not([data-pointer]) .ac-setrows + .ac-disclosure > .ac-disclosure__summary:focus-visible {
+  box-shadow: var(--focus-ring-inset);
 }
 .ac-setrows + .ac-disclosure > .ac-disclosure__body {
   padding-top: 0;

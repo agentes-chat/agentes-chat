@@ -1161,13 +1161,14 @@ html:not([data-pointer]) .code-tabs :is(.code-tabs__tab, .code-tabs__open):focus
   .code-gutter {
     display: none;
   }
-  /* Stacked, no tabs beside it to line up with: the title shows whole beside who is in it, and with less than its
-     12rem of room (a small phone) they go under it instead. */
+  /* Stacked, no tabs beside it to line up with: the title shows whole, who is in it beside a short one and under a
+     longer one, never squeezing its words. */
   .code-head {
     flex-wrap: wrap;
     padding-inline: var(--space-4);
   }
   .code-head__t {
+    flex-basis: auto;
     -webkit-line-clamp: none;
   }
 }

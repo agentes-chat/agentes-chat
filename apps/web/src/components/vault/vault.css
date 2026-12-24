@@ -192,7 +192,6 @@ html:not([data-pointer]) .vlt-list .vlt-row:focus-visible {
     align-self: start;
     align-content: flex-end;
     min-height: calc(18px + 1lh - var(--cap-top));
-    margin-block-start: calc(var(--cap-top) - 0.5lh);
   }
 }
 /* Narrow, who may use it and when it was last used share one line under the tile and the name, at the row's width: the
