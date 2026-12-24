@@ -471,6 +471,14 @@
 .cmp-acts:not(.cmp-dock *) > .cmp-take {
   margin-inline: 1.5px;
 }
+/* Under a cover that goes by itself the empty line keeps its room, so the title stays put when its words come. With
+   nothing to come the title stands alone, as tall as the buttons beside it. */
+.cmp-dialog:has([data-coming]) .cmp-sub:empty::before {
+  content: "\00a0";
+}
+.cmp-dialog:not(:has([data-coming])) :has(> * > .cmp-sub:empty:only-child) {
+  padding-block: var(--dialog-title-pad);
+}
 /* An action that failed, for a moment in the sub-line's place, as a toast would say it. */
 .cmp-said {
   color: var(--ink);

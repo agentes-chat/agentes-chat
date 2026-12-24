@@ -361,14 +361,12 @@ export function ComputerStage({
   // out): the screen opens where its cover was, and the row under it is never an empty band. The covers that stay
   // until someone acts take its room.
   const notice = <ScreenNotice name={agent.name} machine={machine} />;
-  // A cover that goes by itself keeps the sub-line's room, so the title stays put when its words come.
-  const coming = slots.full ? "" : "\u00a0";
   let body: ReactNode;
   let steps: ReactNode = null;
   if (!f || !view.ready) {
     body = (
       <>
-        <DialogHead sub={coming} />
+        <DialogHead sub="" />
         <Stage>
           <Cover color={color} sky spinner text={t("agentComputer.state.opening", g)} />
         </Stage>
@@ -391,7 +389,7 @@ export function ComputerStage({
   } else if (flashing) {
     body = (
       <>
-        <DialogHead sub={coming} />
+        <DialogHead sub="" />
         <Stage>
           <Cover color={color} sky icon="check" text={t("agentComputer.state.ready")} />
         </Stage>
@@ -576,7 +574,7 @@ export function ComputerStage({
     // The workspace's computer is ready and this agent gets it at its first hello, or it wakes: a moment more.
     body = (
       <>
-        <DialogHead sub={coming} />
+        <DialogHead sub="" />
         <Stage>
           <Cover color={color} sky spinner text={t("agentComputer.state.opening", g)} />
         </Stage>
