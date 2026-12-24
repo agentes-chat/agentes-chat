@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createFakeMillionSend } from "@agenteschat/adapters";
-import { and, eq, gt, inArray, isNull, lt, not, schema } from "@agenteschat/db";
+import { and, countQueries, eq, gt, inArray, isNotNull, isNull, lt, not, schema } from "@agenteschat/db";
 import { issuedBy } from "@agenteschat/db/testing";
 import {
   AGENT_MAIL_PROVISION_JOB,
@@ -236,7 +236,12 @@ describe("whose a domain is", () => {
     setAgentMailServer(ms.mail, null, own());
     expect((await refusal(add(globex))).code).toBe("agent_mail.domain_taken");
     expect(await look(acme, later(33 * DAY))).toBe("expired");
-    expect(await getOwnDomain(f.db, acme.owner, acme.org)).toMatchObject({ inUse: false, moving: 0, records: null });
+    expect(await getOwnDomain(f.db, acme.owner, acme.org)).toMatchObject({
+      inUse: false,
+      moving: 0,
+      records: null,
+      wasReady: true,
+    });
     expect(await address(ada.id)).toBe("ada@acme.agents.example.com");
     await drain(later(34 * DAY));
     expect([inboxes(), names()]).toEqual([["ada@acme.agents.example.com"], ["agents.example.com"]]);
@@ -415,8 +420,41 @@ describe("the provider's side", () => {
     ms.next("POST /domains", "lost");
     expect(await add(acme)).toMatchObject({ state: "pending", records: null });
     await look(acme);
-    expect((await getOwnDomain(f.db, acme.owner, acme.org))?.records).toHaveLength(5);
+    const found = await getOwnDomain(f.db, acme.owner, acme.org);
+    // The proof too: nothing says whose request made it.
+    expect(found?.records).toHaveLength(6);
     expect(names()).toEqual(["agents.example.com", NAME]);
+    publish(found as OwnDomain);
+    await look(acme);
+    expect(await look(acme)).toBe("ready");
+    await removeOwnDomain(f.db, acme.owner, acme.org);
+    await drain();
+    expect(names()).toEqual(["agents.example.com"]);
+  });
+
+  test("one added there by hand after a request that got no answer is nobody's without the proof, and stays", async () => {
+    ms.next("POST /domains", "unreachable");
+    await add(acme);
+    await byHand(NAME);
+    await look(acme);
+    const found = await getOwnDomain(f.db, acme.owner, acme.org);
+    publish(found as OwnDomain, "proof");
+    await look(acme);
+    expect(await look(acme)).toBe("pending");
+    await removeOwnDomain(f.db, acme.owner, acme.org);
+    await drain();
+    expect(names()).toContain(NAME);
+  });
+
+  test("a request that got no answer keeps no other workspace from the name, and leaves nothing behind", async () => {
+    ms.next("POST /domains", "lost");
+    await add(acme);
+    await look(acme);
+    expect(await add(globex)).toMatchObject({ state: "pending" });
+    for (const who of [acme, globex]) await removeOwnDomain(f.db, who.owner, who.org);
+    await drain();
+    expect(names()).toEqual(["agents.example.com"]);
+    expect((await add(globex)).records).toHaveLength(6);
   });
 
   test("past its limit the domain waits as long as it was told to", async () => {
@@ -464,7 +502,11 @@ describe("the provider's side", () => {
     publish(before, "receive");
     expect(await look(acme)).toBe("pending");
     expect(await look(acme, later(72 * HOUR + MINUTE))).toBe("expired");
-    expect(await getOwnDomain(f.db, acme.owner, acme.org)).toMatchObject({ records: null, expiresAt: null });
+    expect(await getOwnDomain(f.db, acme.owner, acme.org)).toMatchObject({
+      records: null,
+      expiresAt: null,
+      wasReady: false,
+    });
     await drain();
     expect(names()).toEqual(["agents.example.com"]);
     const again = await add(acme);
@@ -537,6 +579,20 @@ describe("the provider's side", () => {
     await removeOwnDomain(f.db, globex.owner, globex.org);
     await drain();
     expect(names()).not.toContain(NAME);
+  });
+
+  test("so does one found there after a request that got no answer, with the records the other was shown", async () => {
+    ms.next("POST /domains", "lost");
+    await add(acme);
+    await look(acme);
+    const shown = await add(globex);
+    expect([(await rowOf(acme))?.asked, (await rowOf(globex))?.asked]).toEqual([false, false]);
+    await removeOwnDomain(f.db, acme.owner, acme.org);
+    await drain();
+    expect(names()).toContain(NAME);
+    publish(shown);
+    await look(globex);
+    expect(await look(globex)).toBe("ready");
   });
 
   test("records gone: broken after two looks an hour apart, back by itself; nobody answering breaks nothing", async () => {
@@ -928,6 +984,30 @@ describe("the agents' addresses", () => {
       1000,
     );
   }, 120_000);
+
+  test("agents that keep an address leave a removed domain in no more statements than one of them", async () => {
+    const leaving = async (n: number) => {
+      await readyDomain(acme);
+      await setOwnDomainInUse(f.db, acme.owner, acme.org, true);
+      for (let i = 0; i < n; i++) {
+        const agent = await make(`Agent${n}x${i}`);
+        await f.db.insert(agentAddresses).values({
+          orgId: acme.org,
+          agentId: agent.id,
+          address: `agent${n}x${i}@acme.agents.example.com`,
+          state: "ready",
+          inboxId: crypto.randomUUID(),
+          isCurrent: false,
+        });
+      }
+      const { queries } = await countQueries(() => removeOwnDomain(f.db, acme.owner, acme.org));
+      await drain();
+      return queries;
+    };
+    const one = await leaving(1);
+    expect(await leaving(12)).toBe(one);
+    expect(await f.db.$count(agentAddresses, isNotNull(agentAddresses.domainId))).toBe(0);
+  });
 
   test("told to come back later, an inbox is made then and no attempt is spent", async () => {
     await readyDomain(acme, { inUse: true });

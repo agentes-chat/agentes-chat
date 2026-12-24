@@ -61,6 +61,7 @@ import {
   CALL_SAY_JOB,
   type CallsDeps,
   callRoomTitle,
+  callsOnOwnAi,
   endCall,
   guestRefusal,
   inviteAgent,
@@ -109,11 +110,11 @@ import {
 import type { CallRoomEvent, VoiceEvent } from "./types";
 import {
   asksAgain,
+  decideOnOwnAi,
   givenInMeeting,
   lookAtSeat,
   memberStanding,
   notTheirs,
-  ownAi,
   ownVoiceReply,
   ownVoiceWarm,
   unableToAnswer,
@@ -126,6 +127,7 @@ import {
   WHO_MAX_TOKENS,
   WHO_SYSTEM,
   WHO_TIMEOUT_MS,
+  type WhoDecision,
   type WhoInput,
   type WhoModel,
   whoAnswer,
@@ -820,7 +822,7 @@ export async function voiceReply(
     // The tool on every answer, screen or not: tools lead the cached prefix, so a share starting or ending keeps it.
     return { messages: withScreen(spoken, screen, camera), tools: [SCREEN_TOOL] };
   };
-  if (await ownAi(deps, call.orgId)) {
+  if (await callsOnOwnAi(deps, call.orgId)) {
     const asker = outside ? outside.byUserId : speaker;
     await ownVoiceReply(
       deps,
@@ -888,7 +890,7 @@ export async function voiceWarm(
 export async function warmFor(deps: BridgeDeps, callId: string, userId: string) {
   const [call] = await deps.db.select().from(calls).where(eq(calls.id, callId));
   const meeting = call && (await outsideMeetingOf(deps.db, call));
-  if (!call || !meeting || meeting.state === "ended" || !(await ownAi(deps, call.orgId))) return;
+  if (!call || !meeting || meeting.state === "ended" || !(await callsOnOwnAi(deps, call.orgId))) return;
   const given = givenInMeeting(callId, meeting.agentId);
   if (!given) return;
   const { agent, seat } = await liveCallWith(deps, callId, meeting.agentId);
@@ -1063,10 +1065,11 @@ export function withScreen(
 }
 
 /**
- * Who answers a person's turn (`who.ts`), by the model `whoModel` names: the calls' reply model (the server's
+ * Who answers a person's turn (`who.ts`): decided on the own AI of an agent of the call (`decideOnOwnAi`) or, where the
+ * voice service's switch leaves the workspace out, by the model `whoModel` names: the calls' reply model (the server's
  * `VOICE_REPLY_*` one, else the workspace's small model) through the Model Gateway, or the router's calibrated judge.
- * Either is recorded as `router` usage with the workspace and `agentId` (the agent the service expects to answer),
- * within the workspace's standing. No answer within `WHO_TIMEOUT_MS` is a conflict, and nobody answers the turn.
+ * Either of those is recorded as `router` usage with the workspace and `agentId` (the agent the service expects to
+ * answer), within the workspace's standing. No answer within `WHO_TIMEOUT_MS` is a conflict, and nobody answers the turn.
  * `signal`: the service gave up on the answer (it hung up), so the model call stops and bills no more. An agent that
  * can't answer the speaker now is left out, unless the line says its name: called, it says why.
  */
@@ -1086,11 +1089,12 @@ async function decideWho(
   deps: BridgeDeps,
   call: CallRow,
   input: WhoInput & { agentId: string; signal?: AbortSignal },
-): Promise<{ answer: string[]; reason: string; aside?: boolean }> {
+): Promise<WhoDecision> {
   // No key, a timeout, the platform cap: expected, and answered as a conflict, not logged as a server error.
   const failed = (error: unknown): never => {
     throw new ConflictError(`No answer on who answers: ${(error as Error)?.message ?? error}`, "call.who_failed");
   };
+  if (await callsOnOwnAi(deps, call.orgId)) return decideOnOwnAi(deps, call, input, input.signal).catch(failed);
   if ((deps.whoModel ?? "reply") === "reply") {
     const server = deps.serverModel;
     const model = server?.model ?? (await deps.replyModel(call.orgId));

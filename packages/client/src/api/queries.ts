@@ -20,6 +20,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import { codingPicks, codingPicksOf } from "../code/picks";
 import { type AccessBefore, type Level, saveLevelsUndoable, undoLevels } from "../lib/access-levels";
 import { moveInGroups } from "../lib/agent-groups";
 import {
@@ -42,14 +43,6 @@ import type { ChoiceAnswer } from "../lib/choices";
 import { newerSetup } from "../lib/computer";
 import { CONSULT_CONVERSATION_POLL_MS, CONSULT_GROUP_POLL_MS } from "../lib/consult-group";
 import { forPeople } from "../lib/consultations";
-import {
-  PHONE_LOOK_MS,
-  WIFI_IPHONES_POLL_MS,
-  WIFI_PAIR_POLL_MS,
-  wifiPairLive,
-  XCODE_FIX_POLL_MS,
-  xcodeFixLive,
-} from "../lib/devices";
 import {
   answerWithin,
   isGone,
@@ -98,7 +91,7 @@ import { repinAgent, SIDEBAR_VIEW_DEFAULT, unpinAgents } from "../lib/sidebar-vi
 import { playSound } from "../lib/sounds";
 import type { TeamWeekAct } from "../lib/team-week";
 import { threadStartOf } from "../lib/threads";
-import { landedAfter, postedAtOf, upsertMessage, withLocalCopies } from "../lib/timeline";
+import { landedAfter, mergeTimeline, postedAtOf, upsertMessage, withLocalCopies } from "../lib/timeline";
 import { MAX_CHANNEL_UNREAD, type UnreadThreads, unreadThreadsOf } from "../lib/unread";
 import { listedText } from "../lib/voice";
 import type { Wallpaper } from "../lib/wallpaper";
@@ -122,8 +115,6 @@ import type {
   AgentAction,
   AgentAudience,
   AgentComputer,
-  AgentDatabase,
-  AgentDatabaseInput,
   AgentDetail,
   AgentGroup,
   AgentGroupPatch,
@@ -139,7 +130,6 @@ import type {
   AgentStyle,
   AiStatus,
   ApiRule,
-  AppConsentDecision,
   AppNotification,
   Approval,
   ApprovalCoverInput,
@@ -172,8 +162,6 @@ import type {
   ComputerSetup,
   Connection,
   CustomServer,
-  DatabaseActionName,
-  DatabaseConnectionInput,
   DeletionProofInput,
   DirectMessage,
   DmRead,
@@ -190,7 +178,6 @@ import type {
   GifCategory,
   GifKey,
   InstallableCli,
-  IntegrationAppInput,
   Invitation,
   InvitationWithStatus,
   InviteBatch,
@@ -237,7 +224,6 @@ import type {
   OrgSummary,
   PendingReturn,
   Person,
-  PersonalTokenInput,
   PersonLimits,
   ProblemReportPreviewInput,
   ProblemReportSendInput,
@@ -294,7 +280,6 @@ import type {
   WaitingList,
   WebhookProvider,
   WebhookSetup,
-  WifiPairing,
   WikiBulkFailed,
   WikiBulkTarget,
   WikiPage,
@@ -2213,6 +2198,10 @@ export const useChannelsPick = <T>(orgId: string, pick: (list: Channel[]) => T) 
 export const useChannelName = (orgId: string, channelId: string | null | undefined) =>
   useChannelsPick(orgId, (list) => (channelId ? list.find((c) => c.id === channelId)?.name : undefined));
 
+/** Whether this channel's exceptions let me call agents in it (ADR 0134); one not in the list (a DM) has none. */
+export const useCallsAgentsHere = (orgId: string, channelId: string) =>
+  useChannelsPick(orgId, (list) => list.find((c) => c.id === channelId)?.can?.callAgents !== false) ?? true;
+
 /**
  * The channel to call an agent in when my roles don't write to it in a DM (`callChannelOf`). `enabled` false: no
  * request (the agent's channels are only read for the person it concerns).
@@ -3136,6 +3125,11 @@ function postBody({ body, clientId, threadId, meta, steer }: PostInput) {
   const about = liveRefOf(meta);
   // "Citar" (several passages): each with its source's id; the server checks them and writes `meta.quotes`.
   const quotes = postedQuotes(meta);
+  const codingRefs = codingPicksOf(meta).map(({ handle, connectionId, sessionId }) => ({
+    handle,
+    connectionId,
+    sessionId,
+  }));
   return {
     body,
     clientId,
@@ -3146,6 +3140,7 @@ function postBody({ body, clientId, threadId, meta, steer }: PostInput) {
     ...(steer ? { steer } : {}),
     ...(media ? { media: postedMedia(media) } : {}),
     ...(quotes.length > 0 ? { quotes } : {}),
+    ...(codingRefs.length > 0 ? { codingRefs } : {}),
     ...(about
       ? { liveRef: { artifactId: about.artifactId, ...(about.selection ? { selection: about.selection } : {}) } }
       : {}),
@@ -3250,6 +3245,11 @@ export function postMessageMutation(
   options: PostMessageOptions,
 ) {
   const key = keys.messages(orgId, channelId);
+  // The coding sessions it names go on the message's own copy: the outbox sends it from there.
+  const naming = (input: PostInput): PostInput => {
+    const picks = codingPicks(orgId, input.body);
+    return picks.length ? { ...input, meta: { ...input.meta, codingPicks: picks } } : input;
+  };
   return mutationOptions({
     meta: { silent: true },
     // Always tried: paused while the browser says offline, it would stay "enviando…" (and out of the outbox) until an
@@ -3257,8 +3257,9 @@ export function postMessageMutation(
     networkMode: "always",
     // Unanswered, it waits in the outbox and goes again with the same `clientId` (written once), unless its copy comes
     // over the socket first. Its copy stays "enviando…" through the tries `postMine` makes by itself.
-    mutationFn: (input: PostInput) => postMine(api, orgId, channelId, input, options.wait),
-    onMutate: ({ body, clientId, threadId, meta }) => {
+    mutationFn: (input: PostInput) => postMine(api, orgId, channelId, naming(input), options.wait),
+    onMutate: (input) => {
+      const { body, clientId, threadId, meta } = naming(input);
       const local: Message = {
         id: `local-${clientId}`,
         channelId,
@@ -8969,10 +8970,78 @@ export const threadMessagesQuery = (api: ApiClient, orgId: string, channelId: st
         limit: THREAD_PAGE,
         onCards: cardsInto(client, orgId),
       });
-      return withLocalCopies(read, client.getQueryData<Message[]>(queryKey), outbox.has, start);
+      const whole = withRepliesAbove(read, start, rootId);
+      return withLocalCopies(whole, client.getQueryData<Message[]>(queryKey), outbox.has, start);
     },
     staleTime: 30_000,
   });
+
+const repliesOf = (list: readonly Message[] | undefined, rootId: string) =>
+  (list ?? []).filter((m) => !m.local && m.id !== rootId);
+
+/** A thread's newest page read again keeps the replies read above it (`readThreadBackTo`), while the two still meet. */
+function withRepliesAbove(read: Message[], start: Message[] | undefined, rootId: string): Message[] {
+  const replies = repliesOf(read, rootId);
+  const first = replies[0];
+  if (!first || replies.length < THREAD_PAGE || !start?.some((m) => m.id === first.id)) return read;
+  const above = repliesOf(start, rootId).filter((m) => m.createdAt < first.createdAt);
+  return above.length === 0 ? read : mergeTimeline([...above, ...read], []);
+}
+
+/** Resolves once the screens have what the cache holds now: they are told of a change a moment after it. */
+const screensTold = () => new Promise<void>((done) => notifyManager.schedule(done));
+
+/**
+ * Reads a thread's replies above the ones kept, page by page, until `replyId`: the thread then shows all of them. False
+ * when the thread, kept whole or read to its start, doesn't hold it.
+ */
+export async function readThreadBackTo(
+  qc: QueryClient,
+  api: ApiClient,
+  orgId: string,
+  channelId: string,
+  rootId: string,
+  replyId: string,
+): Promise<boolean> {
+  const key = keys.thread(orgId, channelId, rootId);
+  const kept = repliesOf(qc.getQueryData<Message[]>(key), rootId);
+  let before = kept.length < THREAD_PAGE ? undefined : kept[0]?.createdAt;
+  const above: Message[] = [];
+  while (before) {
+    const read = await api.chat.messages(orgId, channelId, {
+      threadId: rootId,
+      before,
+      limit: THREAD_PAGE,
+      onCards: cardsInto(qc, orgId),
+    });
+    const page = repliesOf(read, rootId);
+    above.unshift(...page);
+    if (page.some((m) => m.id === replyId)) {
+      qc.setQueryData<Message[]>(key, (now) => mergeTimeline([...above, ...(now ?? [])], []));
+      await screensTold();
+      return true;
+    }
+    before = page.length < THREAD_PAGE ? undefined : page[0]?.createdAt;
+  }
+  return false;
+}
+
+/**
+ * The page read around a message holds it where the kept latest page has a hole or ends short of it: that page is read
+ * whole again, or joining the two would leave the message out.
+ */
+export async function catchUpLatestTo(
+  qc: QueryClient,
+  orgId: string,
+  channelId: string,
+  target: Message | undefined,
+): Promise<void> {
+  const key = keys.messages(orgId, channelId);
+  const kept = (qc.getQueryData<Message[]>(key) ?? []).filter((m) => !m.local);
+  if (!target || !kept[0] || target.createdAt < kept[0].createdAt || kept.some((m) => m.id === target.id)) return;
+  await qc.invalidateQueries({ queryKey: key, exact: true });
+  await screensTold();
+}
 
 export function useThreadMessages(orgId: string, channelId: string | undefined, rootId: string) {
   const api = useApi();
@@ -10098,16 +10167,26 @@ function clearThreadUnread(qc: QueryClient, orgId: string, threadId: string) {
   qc.setQueryData<ThreadInfo>(keys.threadInfo(orgId, threadId), (t) => (t ? { ...t, unread: 0 } : t));
 }
 
+/** Longer than the server's `thread.read` takes to come back to the app that marked the thread read. */
+export const THREAD_READ_REFRESH_MS = 150;
+
 /**
  * The thread lists, the Threads mark, the channels and DMs (a thread's replies count there too) and the tasks read
- * again.
+ * again. Asked for twice by one reading of a thread, by its answer and by its `thread.read` on my own topic: one round
+ * serves both.
  */
 function refreshThreadUnread(qc: QueryClient, orgId: string) {
-  void qc.invalidateQueries({ queryKey: keys.threads(orgId), predicate: (q) => q.queryKey[3] !== "one" });
-  void qc.invalidateQueries({ queryKey: keys.channels(orgId) });
-  void qc.invalidateQueries({ queryKey: keys.dms(orgId) });
-  void qc.invalidateQueries({ queryKey: keys.unreadTasks(orgId) });
-  void qc.invalidateQueries({ queryKey: keys.unreadFiles(orgId) });
+  readOncePerBurst(
+    `${orgId}:thread-read`,
+    () => {
+      void qc.invalidateQueries({ queryKey: keys.threads(orgId), predicate: (q) => q.queryKey[3] !== "one" });
+      void qc.invalidateQueries({ queryKey: keys.channels(orgId), exact: true });
+      void qc.invalidateQueries({ queryKey: keys.dms(orgId) });
+      void qc.invalidateQueries({ queryKey: keys.unreadTasks(orgId) });
+      void qc.invalidateQueries({ queryKey: keys.unreadFiles(orgId) });
+    },
+    THREAD_READ_REFRESH_MS,
+  );
 }
 
 /**
@@ -10207,18 +10286,15 @@ export const UNREAD_REFRESH_MS = 2000;
 export const UNREAD_SPREAD_MS = 3000;
 const activityTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
-/** Runs `read` once, `UNREAD_REFRESH_MS` plus some of `UNREAD_SPREAD_MS` after the first call for `key`; calls meanwhile join it. */
-function readOncePerBurst(key: string, read: () => void) {
+/** Runs `read` once, `wait` after the first call for `key`; calls meanwhile join it. */
+function readOncePerBurst(key: string, read: () => void, wait = UNREAD_REFRESH_MS + Math.random() * UNREAD_SPREAD_MS) {
   if (activityTimers.has(key)) return;
   activityTimers.set(
     key,
-    setTimeout(
-      () => {
-        activityTimers.delete(key);
-        read();
-      },
-      UNREAD_REFRESH_MS + Math.random() * UNREAD_SPREAD_MS,
-    ),
+    setTimeout(() => {
+      activityTimers.delete(key);
+      read();
+    }, wait),
   );
 }
 
@@ -10229,7 +10305,10 @@ function readOncePerBurst(key: string, read: () => void) {
  */
 export function readConversationListsOncePerBurst(qc: QueryClient, orgId: string) {
   readOncePerBurst(`${orgId}:dms`, () => void qc.invalidateQueries({ queryKey: keys.dms(orgId) }));
-  readOncePerBurst(`${orgId}:channels`, () => void qc.invalidateQueries({ queryKey: keys.channels(orgId) }));
+  readOncePerBurst(
+    `${orgId}:channels`,
+    () => void qc.invalidateQueries({ queryKey: keys.channels(orgId), exact: true }),
+  );
 }
 
 /**
@@ -10245,7 +10324,7 @@ export function readConversationListsNow(qc: QueryClient, orgId: string, message
     ["channels", keys.channels(orgId)],
   ] as const) {
     const underWay = qc.isFetching({ queryKey }) > 0;
-    void qc.invalidateQueries({ queryKey }, { cancelRefetch: false });
+    void qc.invalidateQueries({ queryKey, exact: true }, { cancelRefetch: false });
     const timer = activityTimers.get(`${orgId}:${list}`);
     if (underWay || timer === undefined) continue;
     clearTimeout(timer);
@@ -10303,7 +10382,11 @@ export function applyUnreadEvent(qc: QueryClient, orgId: string, event: { type: 
     // Its line goes into the list's row; without one (or when the list can't tell), the list reads once per burst.
     if (!patchConversationRow(qc, orgId, e)) {
       if (e.dm) readOncePerBurst(`${orgId}:dms`, () => void qc.invalidateQueries({ queryKey: keys.dms(orgId) }));
-      else readOncePerBurst(`${orgId}:channels`, () => void qc.invalidateQueries({ queryKey: keys.channels(orgId) }));
+      else
+        readOncePerBurst(
+          `${orgId}:channels`,
+          () => void qc.invalidateQueries({ queryKey: keys.channels(orgId), exact: true }),
+        );
     }
     if (e.threadId) {
       const store = threadActivityOf(qc);
@@ -10321,7 +10404,7 @@ export function applyUnreadEvent(qc: QueryClient, orgId: string, event: { type: 
     // read of them on its way that may predate this one, or a last line that came after the read.
     const after = clearUnread(qc, orgId, e.channelId, e.lastReadAt);
     for (const queryKey of [keys.channels(orgId), keys.dms(orgId)])
-      if (after || qc.isFetching({ queryKey }) > 0) void qc.invalidateQueries({ queryKey });
+      if (after || qc.isFetching({ queryKey, exact: true }) > 0) void qc.invalidateQueries({ queryKey, exact: true });
   } else if (e.type === "channel.muted") setMuted(qc, orgId, e.channelId, e.muted);
   else if (e.type === "chat.prefs") putChatPrefs(qc, orgId, e.chatPrefs);
   else if (e.type === "thread.read") {
@@ -10673,337 +10756,4 @@ export function useLinkPreview(orgId: string | null | undefined, url: string, me
     meta: { quiet: true },
   });
   return data?.preview ?? null;
-}
-
-// ── Databases (ADR 0039) ────────────────────────────────────────────────────
-
-/** The organization's databases (no passwords), with the agents that read each. */
-export const useDatabases = (orgId: string, enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: keys.databaseList(orgId),
-    queryFn: () => api.databases.list(orgId),
-    enabled,
-    staleTime: 30_000,
-    retry: false,
-  });
-};
-
-/** A database's tables (the rules' table picker); on a whole server, of `database` (default: the sample). */
-export const useDatabaseTables = (orgId: string, connectionId: string | null, database?: string) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: keys.databaseTables(orgId, connectionId ?? "", database),
-    queryFn: () => api.databases.tables(orgId, connectionId ?? "", database),
-    enabled: Boolean(connectionId),
-    staleTime: 5 * 60_000,
-    retry: false,
-  });
-};
-
-/** A whole-server connection's databases; `refresh()` reads the list again on the server. */
-export const useServerDatabases = (orgId: string, connectionId: string, enabled = true) => {
-  const api = useApi();
-  const qc = useQueryClient();
-  const query = useQuery({
-    queryKey: keys.serverDatabases(orgId, connectionId),
-    queryFn: () => api.databases.serverDatabases(orgId, connectionId),
-    enabled,
-    staleTime: 5 * 60_000,
-    retry: false,
-  });
-  const refresh = useMutation({
-    mutationFn: () => api.databases.serverDatabases(orgId, connectionId, true),
-    onSuccess: (names) => qc.setQueryData(keys.serverDatabases(orgId, connectionId), names),
-  });
-  return { ...query, refresh };
-};
-
-/** An agent's access and rules per database. */
-export const useAgentDatabases = (orgId: string, agentId: string, enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: keys.agentDatabases(orgId, agentId),
-    queryFn: () => api.databases.agent(orgId, agentId),
-    enabled,
-    retry: false,
-  });
-};
-
-/** Connect, rename or reconnect, and disconnect a database; each refreshes every database read. */
-export function useDatabaseAction(orgId: string) {
-  const api = useApi();
-  const qc = useQueryClient();
-  const done = () => qc.invalidateQueries({ queryKey: keys.databases(orgId) });
-  return {
-    connect: useMutation({
-      mutationFn: (input: DatabaseConnectionInput) => api.databases.connect(orgId, input),
-      onSuccess: done,
-      // The form says why (wrong password, server not reachable…).
-      meta: { silent: true },
-    }),
-    update: useMutation({
-      mutationFn: ({
-        connectionId,
-        ...input
-      }: DatabaseConnectionInput & { connectionId: string; offActions?: DatabaseActionName[] }) =>
-        api.databases.update(orgId, connectionId, input),
-      onSuccess: done,
-      meta: { silent: true },
-    }),
-    disconnect: useMutation({
-      mutationFn: (connectionId: string) => api.databases.disconnect(orgId, connectionId),
-      onSuccess: done,
-    }),
-  };
-}
-
-/** Saves an agent's access and rules for one database. */
-export function useSetAgentDatabase(orgId: string) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      agentId,
-      connectionId,
-      input,
-    }: {
-      agentId: string;
-      connectionId: string;
-      input: AgentDatabaseInput;
-    }) => api.databases.setAgent(orgId, agentId, connectionId, input),
-    meta: { silent: true },
-    onSuccess: (saved, { agentId }) => {
-      qc.setQueryData<AgentDatabase[]>(keys.agentDatabases(orgId, agentId), (list) =>
-        list ? list.map((d) => (d.connectionId === saved.connectionId ? saved : d)) : list,
-      );
-      void qc.invalidateQueries({ queryKey: keys.databaseList(orgId) });
-      void qc.invalidateQueries({ queryKey: keys.scopes(orgId, agentId) });
-    },
-  });
-}
-
-/** `/autorizar?req=`: the app asking and the workspaces it could get (ADR 0119). Asked once: it answers once. */
-export const useAppConsent = (requestId: string) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: keys.appConsent(requestId),
-    queryFn: () => api.apps.consent(requestId),
-    enabled: requestId.length > 0,
-    retry: false,
-    staleTime: Number.POSITIVE_INFINITY,
-    meta: { quiet: true },
-  });
-};
-
-/** Permitir or Cancelar on the consent page; the page goes to `redirectTo` once. */
-export function useDecideAppConsent(requestId: string) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: AppConsentDecision) => api.apps.decide(requestId, input),
-    meta: { silent: true },
-    onSuccess: (_r, input) => {
-      if (input.orgId) void qc.invalidateQueries({ queryKey: ["org", input.orgId, "apps"] });
-    },
-  });
-}
-
-/** Settings → AI apps. `pollMs`: also refetch this often (while waiting for an app to connect). */
-export const useApps = (orgId: string, all = false, pollMs: number | false = false) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: keys.apps(orgId, all),
-    queryFn: () => api.apps.list(orgId, all),
-    refetchInterval: pollMs,
-    // "Show all" keeps the shorter list on screen until the whole one comes.
-    placeholderData: (prev) => prev,
-  });
-};
-
-/** Settings › Integrations (ADR 0251): the workspace's integration apps. */
-export const useIntegrationApps = (orgId: string, enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: keys.integrationApps(orgId),
-    queryFn: () => api.integrationApps.list(orgId),
-    enabled,
-  });
-};
-
-/** Make, change, rotate and remove integration apps; what shows once comes back in each answer. */
-export function useIntegrationAppActions(orgId: string) {
-  const api = useApi();
-  const qc = useQueryClient();
-  const done = () => void qc.invalidateQueries({ queryKey: keys.integrationApps(orgId) });
-  const silent = { meta: { silent: true }, onSuccess: done };
-  return {
-    create: useMutation({
-      mutationFn: (input: IntegrationAppInput) => api.integrationApps.create(orgId, input),
-      ...silent,
-    }),
-    update: useMutation({
-      mutationFn: (v: { appId: string; input: Partial<IntegrationAppInput> }) =>
-        api.integrationApps.update(orgId, v.appId, v.input),
-      ...silent,
-    }),
-    newToken: useMutation({ mutationFn: (appId: string) => api.integrationApps.newToken(orgId, appId), ...silent }),
-    revokeToken: useMutation({
-      mutationFn: (appId: string) => api.integrationApps.revokeToken(orgId, appId),
-      ...silent,
-    }),
-    newWebhookSecret: useMutation({
-      mutationFn: (appId: string) => api.integrationApps.newWebhookSecret(orgId, appId),
-      ...silent,
-    }),
-    remove: useMutation({ mutationFn: (appId: string) => api.integrationApps.remove(orgId, appId), ...silent }),
-  };
-}
-
-/** Desconectar an app, Revogar a token, Criar token: both lists refresh. */
-export function useAppActions(orgId: string) {
-  const api = useApi();
-  const qc = useQueryClient();
-  const done = () => void qc.invalidateQueries({ queryKey: ["org", orgId, "apps"] });
-  return {
-    disconnect: useMutation({ mutationFn: (grantId: string) => api.apps.disconnect(orgId, grantId), onSuccess: done }),
-    revokeToken: useMutation({
-      mutationFn: (grantId: string) => api.apps.revokeToken(orgId, grantId),
-      onSuccess: done,
-    }),
-    createToken: useMutation({
-      mutationFn: (input: PersonalTokenInput) => api.apps.createToken(orgId, input),
-      meta: { silent: true },
-      onSuccess: done,
-    }),
-  };
-}
-
-/**
- * While a phone guide waits for a phone on `machineId` (`on`), asks that computer now and every 20 s to also look for
- * a plugged phone it has no driver for: adb never lists one, and the computer looks only while asked.
- */
-export function useLookForPhones(orgId: string, machineId: string | null, on: boolean) {
-  const api = useApi();
-  useEffect(() => {
-    if (!on || !machineId) return;
-    const look = () => void api.devices.lookForPhones(orgId, machineId).catch(() => undefined);
-    look();
-    const id = setInterval(look, PHONE_LOOK_MS);
-    return () => clearInterval(id);
-  }, [api, orgId, machineId, on]);
-}
-
-/**
- * The iPhones `machineId` (a Mac) offers over Wi-Fi, asked while `on` (its page or the iPhone guide is open, for who
- * may manage it): one is picked with `pick`, and the devices refetch so it shows up among the Mac's phones.
- */
-export function useWifiIphones(orgId: string, machineId: string | null, on: boolean) {
-  const api = useApi();
-  const qc = useQueryClient();
-  const list = useQuery({
-    queryKey: keys.wifiIphones(orgId, machineId ?? ""),
-    queryFn: () => api.devices.wifiIphones(orgId, machineId ?? ""),
-    enabled: on && machineId !== null,
-    retry: false,
-    refetchInterval: WIFI_IPHONES_POLL_MS,
-    meta: { quiet: true },
-  });
-  const pick = useMutation({
-    mutationFn: (serial: string) => api.devices.pickIphoneOverWifi(orgId, machineId ?? "", serial),
-    meta: { silent: true },
-    onSuccess: (data) => {
-      qc.setQueryData(keys.wifiIphones(orgId, machineId ?? ""), data);
-      void qc.invalidateQueries({ queryKey: keys.devices(orgId) });
-    },
-  });
-  return { available: on ? (list.data?.available ?? []) : [], pick };
-}
-
-/**
- * The iPhone guide's Developer Mode step asks its Mac: `look` reads the iPhone again now (the devices refetch once it
- * answered), `openXcode` opens Xcode there, which shows the switch on a plugged iPhone that hides it.
- */
-export function useIphoneDevMode(orgId: string, machineId: string | null) {
-  const api = useApi();
-  const qc = useQueryClient();
-  const look = useMutation({
-    mutationFn: () => api.devices.lookForPhones(orgId, machineId ?? ""),
-    meta: { silent: true },
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.devices(orgId) }),
-  });
-  const openXcode = useMutation({
-    mutationFn: () => api.devices.openXcode(orgId, machineId ?? ""),
-    meta: { silent: true },
-  });
-  return { look, openXcode };
-}
-
-/** The iPhone guide's Repair: its Mac stops the iPhone's test helper, builds it again and checks it (devices refetch). */
-export function useIphoneRepair(orgId: string) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (phoneId: string) => api.devices.repairIphone(orgId, phoneId),
-    meta: { silent: true },
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.devices(orgId) }),
-  });
-}
-
-/**
- * A Mac fixing its own Xcode for the iPhone guide (`on`: the guide shows the Xcode step to who may manage the Mac):
- * where the last fix stands, asked every 1.5 s while macOS's password window is open or the commands run. Once done,
- * the devices refetch: the Mac has already looked at Xcode again.
- */
-export function useXcodeFix(orgId: string, machineId: string | null, on: boolean) {
-  const api = useApi();
-  const qc = useQueryClient();
-  const key = keys.xcodeFix(orgId, machineId ?? "");
-  const state = useQuery({
-    queryKey: key,
-    queryFn: () => api.devices.xcodeFix(orgId, machineId ?? ""),
-    enabled: on && machineId !== null,
-    retry: false,
-    refetchInterval: (q) => (xcodeFixLive(q.state.data?.fix) ? XCODE_FIX_POLL_MS : false),
-    meta: { quiet: true },
-  });
-  const done = state.data?.fix?.state === "done";
-  useEffect(() => {
-    if (done) void qc.invalidateQueries({ queryKey: keys.devices(orgId) });
-  }, [done, qc, orgId]);
-  const start = useMutation({
-    mutationFn: (kind: "select" | "update") => api.devices.startXcodeFix(orgId, machineId ?? "", kind),
-    meta: { silent: true },
-    onSuccess: (data) => qc.setQueryData(key, data),
-  });
-  const cancel = useMutation({
-    mutationFn: () => api.devices.cancelXcodeFix(orgId, machineId ?? ""),
-    meta: { silent: true },
-    onSuccess: (data) => qc.setQueryData(key, data),
-  });
-  return { view: on ? state.data : undefined, start, cancel };
-}
-
-/**
- * Where a Wi-Fi pairing that `started` stands (bring your own devices), asked every 1.5 s while the computer looks
- * for the phone, pairs or connects it. Another try, another computer or leaving the screen stops it on the computer.
- * The QR comes only with the start, so it is kept from there.
- */
-export function useWifiPairState(orgId: string, machineId: string | null, started: WifiPairing | undefined) {
-  const api = useApi();
-  const id = started && wifiPairLive(started) ? started.id : null;
-  const state = useQuery({
-    queryKey: ["wifi-pair-state", orgId, machineId, id],
-    queryFn: () => api.devices.wifiPairing(orgId, machineId ?? "", id ?? ""),
-    enabled: id !== null && machineId !== null,
-    gcTime: 0,
-    retry: false,
-    refetchInterval: (q) => (wifiPairLive(q.state.data ?? started) ? WIFI_PAIR_POLL_MS : false),
-    meta: { quiet: true },
-  });
-  useEffect(() => {
-    if (!id || !machineId) return;
-    return () => void api.devices.cancelWifiPairing(orgId, machineId, id).catch(() => undefined);
-  }, [api, orgId, machineId, id]);
-  return started && state.data ? { ...state.data, qr: started.qr } : started;
 }

@@ -1084,7 +1084,8 @@
       "computer_back_other": "Un ordinateur est de retour",
       "app_created_one": "Une app d'IA a créé des choses pour vous",
       "app_created_many": "Une app d'IA a créé des choses pour vous",
-      "app_created_other": "Une app d'IA a créé des choses pour vous"
+      "app_created_other": "Une app d'IA a créé des choses pour vous",
+      "unknown": "Mettez à jour l'app pour voir cette notification"
     },
     "markRead": "Marquer comme lu",
     "markUnread": "Marquer comme non lu",
@@ -1145,6 +1146,7 @@
     "placeholder": "Rechercher dans les réglages",
     "workspace": "Réglages du workspace",
     "words": {
+      "email": "adresse, domaine, boîte de réception, courriel, mail",
       "status": "absent, occupé, présence, en ligne",
       "account": "nom, photo, e-mail, fuseau horaire, mot de passe, identifiant",
       "deleteAccount": "supprimer, effacer, fermer le compte",
@@ -2256,7 +2258,6 @@
     "search": "Rechercher ou coller une adresse",
     "connected": "Connectés",
     "seeAll": "Tout voir",
-    "soon": "Bientôt",
     "adminsOnly": "Seul un admin de {{org}} connecte des apps. Demandez à l'un d'eux.",
     "adminsOnlyPersonal": "Seule la personne qui gère cet espace de travail connecte des applications. Demandez-lui.",
     "asks": "{{text}} · demande votre approbation",

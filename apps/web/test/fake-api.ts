@@ -4777,9 +4777,13 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         const inChannel = state.messages.filter((m) => m.channelId === channelId);
         if (options.threadId) {
           const root = inChannel.find((m) => m.id === options.threadId);
+          // The latest `limit` replies before `before`, under the root.
+          const replies = inChannel.filter(
+            (m) => m.threadId === options.threadId && (!options.before || m.createdAt < options.before),
+          );
           return structuredClone([
             ...(root ? [root] : []),
-            ...inChannel.filter((m) => m.threadId === options.threadId),
+            ...(options.limit ? replies.slice(-options.limit) : replies),
           ]);
         }
         if (options.around || options.after) log("chat.messages", channelId, options);
@@ -6098,6 +6102,13 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
       act: async () => {
         throw new Error("no external coding task");
       },
+      activity: async () => ({ state: "completed", steps: [], words: [], after: 0, behind: false }),
+      sessionFiles: async () => ({ from: "edits", files: [], total: 0 }),
+      sessionDiff: async (_orgId, _id, path) => ({ path, patch: "", partial: false }),
+      merge: async () => {
+        throw new Error("no external coding task");
+      },
+      ownSessions: async () => ({ connected: false, sessions: [] }),
       agentCoding: async () => ({
         provider: null,
         connectionId: null,

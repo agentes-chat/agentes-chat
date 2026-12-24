@@ -70,6 +70,7 @@ import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from
 import { useTranslation } from "react-i18next";
 import { AboutSection } from "@/components/AboutSettings";
 import { AccountSection } from "@/components/AccountSettings";
+import { AgentEmailSettings } from "@/components/AgentEmailSettings";
 import { AgentsAccessSection } from "@/components/AgentsAccess";
 import { AiAppsSection } from "@/components/AiApps";
 import { AppearanceSection } from "@/components/AppearanceSettings";
@@ -200,6 +201,7 @@ function Settings({
     (section === "billing" && !server?.billingUrl) ||
     (section === "about" && !showsAbout(server)) ||
     (section === "voice" && !selfHosted(server)) ||
+    (section === "email" && !org.agentMail) ||
     section === "links";
   const refused = section && current !== section && !serverLacks ? section : null;
   // One short list of entries, each a page whose tabs are the sections it holds, every other section under Advanced
@@ -263,6 +265,7 @@ function Settings({
       {current === "approvals" && <ApprovalsSection />}
       {current === "apps" && <AiAppsSection />}
       {current === "general" && <GeneralSection />}
+      {current === "email" && <AgentEmailSettings />}
       {current === "members" && <MembersPage embedded />}
       {current === "invites" && <InvitesPage />}
       {current === "roles" && <RolesSection roleId={role} tab={tab} create={create} />}
@@ -354,12 +357,15 @@ function Settings({
       <div className="settings__body" data-scroll-restoration-id="settings-section">
         {refused && <Alert tone="neutral">{t("settings.notOpen", { section: sectionName(refused) })}</Alert>}
         {/* One header for every entry, its title first and then its tabs, so moving between entries moves neither;
-            a section's own actions go on it (`SettingsHeadActions`). */}
-        <PageHeader
-          level={2}
-          title={entryName(marked)}
-          actions={<span ref={setHeadActs} className="settings__head-acts ac-acts" />}
-        />
+            a section's own actions go on it (`SettingsHeadActions`). A role's page or a device's has its own title,
+            the way back over it. */}
+        {!((current === "roles" && role) || (current === "devices" && device)) && (
+          <PageHeader
+            level={2}
+            title={entryName(marked)}
+            actions={<span ref={setHeadActs} className="settings__head-acts ac-acts" />}
+          />
+        )}
         <SettingsHeadSlot.Provider value={headActs}>
           {tabs.length > 0 ? (
             <Tabs
@@ -423,7 +429,7 @@ function BillingSection() {
       />
       <BillingMeters />
       <div className="ac-acts">
-        <BillingLinkButton orgId={org.id} from="settings" variant="primary" icon="external">
+        <BillingLinkButton orgId={org.id} from="settings" icon="external">
           {t("billing.open")}
         </BillingLinkButton>
       </div>
@@ -708,7 +714,7 @@ function UsageStatisticsCard() {
             inApp && (
               <span>
                 <OpenThisMacButton section="server" focus="telemetry">
-                  {t("machines.thisMac.openServers")}
+                  {t("machines.thisMac.openApp")}
                 </OpenThisMacButton>
               </span>
             )
@@ -791,6 +797,8 @@ function KeyRows() {
     );
   const all = (credentials.data ?? []).filter((c) => !c.revokedAt);
   const live = shownKeys(credentials.data ?? []);
+  if (credentials.isError && !credentials.data)
+    return <ErrorState error={credentials.error} onRetry={() => void credentials.refetch()} />;
   if (live.length === 0) return null;
   const usersOf = (c: Credential) => keyAgents(c, dir.agents);
   return (
@@ -826,7 +834,7 @@ function KeyRows() {
                 </MenuItem>
               ) : null}
               <MenuItem icon="trash" danger onSelect={() => setDialog({ type: "remove", cred: c })}>
-                {t("settings.remove")}
+                {t("aiAccounts.page.disconnect")}
               </MenuItem>
             </MoreMenu>
           </AiRow>
@@ -851,7 +859,7 @@ function KeyRows() {
       <Dialog
         open={dialog?.type === "remove"}
         onOpenChange={(o) => !o && setDialog(null)}
-        title={t("settings.removeTitle", { label: dialog?.type === "remove" ? dialog.cred.label : "" })}
+        title={t("aiAccounts.page.disconnectTitle", { label: dialog?.type === "remove" ? dialog.cred.label : "" })}
         description={
           dialog?.type === "remove"
             ? keyRemovalText(t, { ...dialog.cred, usedBy: usersOf(dialog.cred) }, all, platform.data === true)
@@ -871,7 +879,7 @@ function KeyRows() {
               remove.mutate({ id: dialog.cred.id, purge: true, release: true }, { onSuccess: () => setDialog(null) });
             }}
           >
-            {t("settings.remove")}
+            {t("aiAccounts.page.disconnect")}
           </Button>
         </DialogFooter>
       </Dialog>

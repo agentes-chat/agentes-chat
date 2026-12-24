@@ -753,7 +753,7 @@ const KNOWN = {
   // Agents' own email (ADR 0333): its settings opened after the server turned it off, and an entry of "who may write".
   "agent_mail.off": "errors.said.offHere",
   "agent_mail.rule": "errors.said.validEmail",
-  "agent_mail.thread_not_found": "errors.said.gone",
+  "agent_mail.thread_not_found": "chat.consultPanel.missing",
   // The workspace's own domain for its agents' email (ADR 0333).
   "agent_mail.no_domain": "errors.said.gone",
   "agent_mail.domain_invalid": "errors.emailDomain.invalid",
@@ -1529,7 +1529,10 @@ export const oauthReturnText = (t: TFunction, code: string, params?: Record<stri
   return t("oauthReturn.failed");
 };
 
-/** A key the provider refused on its test call, as a dialog says it: why, its words, and the page that fixes it. */
+/**
+ * A key the provider refused on its test call, as a dialog says it: why, the provider's words where ours don't name the
+ * cause, and the page that fixes it.
+ */
 export function keyRefusal(t: TFunction, error: unknown): { text: string; href: string; site: string } | null {
   if (!(error instanceof ApiError) || !KEY_REFUSALS.has(error.code ?? "")) return null;
   const { provider = "", said = "" } = (error.params ?? {}) as { provider?: string; said?: string };
@@ -1537,7 +1540,10 @@ export function keyRefusal(t: TFunction, error: unknown): { text: string; href: 
   const site = (error.code === "provider_key_no_credit" ? maker?.credit : undefined) ?? maker?.site;
   const why = errorText(t, error);
   return {
-    text: said ? `${endSentence(why)} ${t("settings.keySaid", { provider, said })}` : why,
+    text:
+      said && error.code !== "provider_key_no_credit"
+        ? `${endSentence(why)} ${t("settings.keySaid", { provider, said })}`
+        : why,
     href: site ? `https://${site}` : "",
     site: site?.split("/")[0] ?? "",
   };

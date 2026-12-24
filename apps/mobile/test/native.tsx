@@ -344,13 +344,18 @@ function View({ ref, children, ...p }: Props) {
 }
 
 function Text({ ref, children, onPress, ...p }: Props) {
+  // The innermost thing pressed takes the finger: a link's press never reaches the button it stands in.
+  const pressed = (e: { stopPropagation: () => void }) => {
+    e.stopPropagation();
+    onPress(press());
+  };
   return (
     // biome-ignore lint: the stand-in of a native text, pressable or not
     <span
       ref={useNative(ref, p)}
       {...aria(p)}
       data-selectable={p.selectable ? "" : undefined}
-      onClick={onPress && !p.disabled ? () => onPress(press()) : undefined}
+      onClick={onPress && !p.disabled ? pressed : undefined}
     >
       {children}
     </span>
@@ -1381,6 +1386,11 @@ standIn("@legendapp/list/react-native", () => ({ useSyncLayout: () => noop }));
  * `firstEnd`: the room it kept under its last message as it was first drawn.
  */
 export const chatList = { gap: 0, ready: true, moves: [] as Props[], props: {} as Props, firstEnd: 0 };
+const sizeHeard = new Set<(size: number) => void>();
+/** The list's rows are now this tall in all. */
+export const resizeChatList = (size: number) => {
+  for (const hear of [...sizeHeard]) hear(size);
+};
 function LegendList({ ref, refScrollView: _s, ...props }: Props) {
   chatList.props = props;
   useState(() => {
@@ -1405,7 +1415,11 @@ function LegendList({ ref, refScrollView: _s, ...props }: Props) {
           indexByKey,
           positionByKey: () => 0,
           sizeAtIndex: () => 72,
-          listen: () => noop,
+          listen: (what: string, hear: (size: number) => void) => {
+            if (what !== "totalSize") return noop;
+            sizeHeard.add(hear);
+            return () => void sizeHeard.delete(hear);
+          },
         }),
       scrollToEnd: move("end"),
       scrollToIndex: move("index"),

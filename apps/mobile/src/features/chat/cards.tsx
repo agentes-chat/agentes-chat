@@ -1,15 +1,12 @@
 import {
   type AgentQuestion,
   type Approval,
-  codingAppLabel,
-  codingThreadLink,
   type FileConversation,
   sendHelpers,
   type ThreadInfo,
   useApi,
   useApprovals,
   useChatApprovalCard,
-  useCodingTask,
   useDecideApproval,
   useDecideApprovals,
   usePostMessage,
@@ -44,6 +41,7 @@ import { firstName, joinNames, nextLabel, whenAt } from "@agenteschat/client/lib
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { MAX_MESSAGE_LENGTH } from "@agenteschat/client/lib/message-length";
 import { breaksAfterSlashes } from "@agenteschat/client/lib/text";
+import { plainInline } from "@agenteschat/ui/markdown";
 import { type ReactNode, useContext, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -57,13 +55,10 @@ import {
   Disclosure,
   FacePile,
   Icon,
-  InlineIcon,
   LineIcon,
   MESSAGE_CARD_X,
   PressScale,
-  ProviderLogo,
   RADIUS,
-  SkeletonList,
   Text,
   TOUCH,
   useReducedMotion,
@@ -85,16 +80,13 @@ import {
   useRefuseApproval,
 } from "../approvals/parts";
 import { useWhenAsks } from "../approvals/when-asks";
-import { CodingDetails } from "../coding/CodingDetails";
-import { codingEntry } from "../coding/logic";
-import { chatEndHref, chatHref } from "../links/logic";
+import { chatHref } from "../links/logic";
 import { Face } from "../shared/Face";
-import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useNow, useOrgId, useWhen } from "../shared/hooks";
 import { agentLook, genderOf } from "../shared/logic";
 import { approvalOwnerOf, ownerNameIn } from "../shared/owner";
 import { PromptForm } from "../shared/PromptForm";
-import { successHaptic, useSurface } from "../shared/parts";
+import { MentionCount, successHaptic, useSurface } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
 import {
   type AskAnswer,
@@ -981,7 +973,7 @@ export function AskChoices({
             disabled={busy}
             onPress={() => onPick(i)}
             accessibilityRole="button"
-            accessibilityLabel={[o.mark, o.label, o.detail].filter(Boolean).join(". ")}
+            accessibilityLabel={[o.mark, o.label, o.detail && plainInline(o.detail)].filter(Boolean).join(". ")}
             accessibilityState={{ selected: on, disabled: busy }}
             style={row(on, true)}
             contentStyle={styles.opt}
@@ -998,7 +990,7 @@ export function AskChoices({
                 </Text>
                 {o.detail ? (
                   <Text variant="footnote" style={{ color: on ? c.bg : c.muted }}>
-                    {o.detail}
+                    <Spans inline={parseInline(o.detail)} ink={on ? c.bg : undefined} />
                   </Text>
                 ) : null}
               </View>
@@ -1066,6 +1058,8 @@ export function ThreadLink({ thread }: { thread: ThreadInfo }) {
   const work = state ? threadWorkWord(t, state, { at: thread.laterAt, locale: i18n.language, now }) : null;
   // A return already says when it comes. Give a personal request room for "Waiting for you" on a narrow phone.
   const held = state && state !== "later" && state !== "needsYou" ? workTime(i18n.language, thread.since, now) : null;
+  const unread = thread.unread ?? 0;
+  const forYou = unread > 0 ? t("shell.unreadForYou", { count: unread }) : null;
   // From the touch on: its replies load while the finger is down, so it opens on them, at its end.
   const prefetch = usePrefetchConversation(useOrgId());
   return (
@@ -1073,7 +1067,9 @@ export function ThreadLink({ thread }: { thread: ThreadInfo }) {
       onPressIn={() => prefetch(thread.channelId, thread.id)}
       onPress={() => router.push(chatHref(thread.channelId, thread.id))}
       accessibilityRole="button"
-      accessibilityLabel={[t("mobile.chat.replies", { count: thread.replyCount }), work].filter(Boolean).join(". ")}
+      accessibilityLabel={[t("mobile.chat.replies", { count: thread.replyCount }), work, forYou]
+        .filter(Boolean)
+        .join(". ")}
       // A 36-point link under the message: the slop gives it the 44 a finger needs.
       hitSlop={{ top: (TOUCH - THREAD_LINK) / 2, bottom: (TOUCH - THREAD_LINK) / 2 }}
       // As wide as its words: the press area keeps the link's size.
@@ -1130,104 +1126,7 @@ export function ThreadLink({ thread }: { thread: ThreadInfo }) {
           {state ? ` · ${held}` : ` · ${when.short(thread.lastActivityAt)}`}
         </Text>
       ) : null}
-      <Disclosure />
-    </PressScale>
-  );
-}
-
-/** A dedicated session opens like any thread, even before its first reply. A launch inside a discussion opens details. */
-export function CodingThreadLink({
-  id,
-  channelId,
-  rootId,
-  thread,
-  agent,
-  nameShown,
-  inThread,
-  acknowledged,
-  readOnly,
-}: {
-  id: string;
-  channelId: string;
-  rootId: string;
-  thread: ThreadInfo | undefined;
-  agent: string;
-  nameShown: boolean;
-  inThread: boolean;
-  acknowledged: boolean;
-  readOnly: boolean;
-}) {
-  const { t } = useTranslation();
-  const orgId = useOrgId();
-  const { task, data } = useCodingTask(orgId, id);
-  const prefetch = usePrefetchConversation(orgId);
-  const sheet = useSheet();
-  const c = useColors();
-  const surface = useSurface();
-  const cardCorners = useMessageCardCorners();
-  // A lost app connection must leave the agent's conversation accessible.
-  const current = data?.id === id && (!data.threadId || data.threadId === rootId) ? data : undefined;
-  const opensThread = !inThread && (acknowledged || thread?.id === rootId || !!current?.threadId);
-  if (!opensThread && !current)
-    return task.isPending ? <SkeletonList rows={1} /> : <LoadFailed onRetry={() => void task.refetch()} />;
-  const visible = task.isError || (opensThread && current?.threadId !== rootId) ? undefined : current;
-  const { signal, action, replies } = codingEntry(visible, opensThread, readOnly, thread?.replyCount);
-  const link = acknowledged ? codingThreadLink(visible, readOnly) : action;
-  const app = visible && codingAppLabel(visible.provider);
-  const via = app && agent && (acknowledged || !nameShown) ? t("coding.via", { agent, app }) : app;
-  const title = thread?.title?.trim() || current?.title.trim();
-  // Keep the title and session context available to VoiceOver even when the action is the only visible text.
-  const label = [
-    title,
-    via,
-    signal && t(signal.key),
-    replies && t("mobile.chat.replies", { count: replies }),
-    t(signal?.key === link ? action : link),
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  return (
-    <PressScale
-      onPressIn={opensThread ? () => prefetch(channelId, rootId) : undefined}
-      onPress={() => {
-        if (opensThread)
-          router.push(action === "question.answer" ? chatEndHref(channelId, rootId) : chatHref(channelId, rootId));
-        else
-          sheet.open(<CodingDetails id={id} threadId={current?.threadId ?? null} agent={agent} readOnly={readOnly} />);
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      hitSlop={{ top: (TOUCH - THREAD_LINK) / 2, bottom: (TOUCH - THREAD_LINK) / 2 }}
-      fill={false}
-      style={[styles.tlinkBox, surface, cardCorners]}
-      contentStyle={styles.tlink}
-    >
-      {visible ? <ProviderLogo id={visible.provider} size="xs" /> : null}
-      {acknowledged ? (
-        <Text variant="label" tone="ink2" style={styles.shrink}>
-          {t(link)}
-        </Text>
-      ) : (
-        <>
-          <Text variant="label" tone="ink2" style={styles.shrink}>
-            {title ? `${title}\n` : null}
-            {via || t(action)}
-            {signal ? (
-              <Text variant="footnote" style={{ color: c[signal.color] }}>
-                {"  "}
-                <InlineIcon name={signal.icon} variant="footnote" color={c[signal.color]} />
-                {t(signal.key)}
-              </Text>
-            ) : null}
-          </Text>
-          <Icon
-            name={action === "question.answer" ? "replyTo" : opensThread ? "reply" : "info"}
-            size={14}
-            color={c.muted}
-          />
-          {replies ? <Count value={replies} size={13} /> : null}
-        </>
-      )}
+      {forYou ? <MentionCount count={unread} said={forYou} /> : null}
       <Disclosure />
     </PressScale>
   );

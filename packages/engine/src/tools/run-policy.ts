@@ -278,6 +278,7 @@ const READS = new Set([
   "phone_logs",
   "list_repositories",
   "wait_for_code",
+  "read_coding_session",
 ]);
 
 /**
@@ -541,6 +542,7 @@ const RUNS_CODE = new Map([
   ["start_coding_task", "sandbox:run"],
   ["send_coding_message", "sandbox:run"],
   ["stop_coding_task", "sandbox:run"],
+  ["write_to_coding_session", ""],
   ["run_skill_script", "sandbox:run"],
   ["desktop_do", "desktop:use"],
   ["apps_act", "desktop:use"],
@@ -633,8 +635,9 @@ export function toolPolicy(
     case "read":
       // Anyone holding a webhook's address writes what feeds the run: a page it opens could carry what it read out.
       if (fedByWebhook(authority) && PUBLIC_READS.has(tool.name)) return APPROVE;
-      // A member's email reads the workspace unasked, so the same page asks there; a stranger's has nothing to carry.
-      return mail && !fromApp(authority) && tool.name === "web_fetch" ? APPROVE : ALLOW;
+      // So could one opened from an email, where the run reads what someone here wrote: a member's, a colleague agent's or
+      // an outside collaborator's. An outsider's holds nothing but their own words.
+      return mail && tool.name === "web_fetch" && !authority.mail.conversation.endsWith(":outsider") ? APPROVE : ALLOW;
     case "hand_off":
       return fed ? refuse(REFUSALS.handOffOnly) : ALLOW;
     case "elsewhere":

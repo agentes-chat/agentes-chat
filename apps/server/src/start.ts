@@ -120,6 +120,7 @@ import {
   setWakeAtRunStart,
   setWorkspaceComputers,
   shareCacheInvalidations,
+  shareCallAgents,
   surfaceRoomFiles,
   surfacesFromConfig,
   vapidKeys,
@@ -504,6 +505,7 @@ async function boot(
   setServerStartedAt();
   // A write in any process (the app, a worker) clears what every process cached of it.
   shareCacheInvalidations(adapters.pubsub);
+  shareCallAgents(adapters.pubsub);
   // OpenRouter's public model list (ADR 0087): read only while a workspace has an OpenRouter key.
   enableOpenRouterModels(fetch);
   // Public model price lists (`MODEL_FEEDS`): a new model runs on the platform key once its prices agree.
@@ -738,7 +740,9 @@ async function boot(
     siteIcons,
     approvalDigest: { publicUrl: config.PUBLIC_URL, afterHours: config.APPROVAL_REMINDER_HOURS },
     mail: { deps: engine.mail, pollSeconds: config.MAIL_POLL_SECONDS },
-    agentMail: Boolean(adapters.agentMail),
+    ...(adapters.agentMail && {
+      agentMail: { webhookUrl: `${config.PUBLIC_URL.replace(/\/$/, "")}/api/webhooks/agent-mail` },
+    }),
     connectors: engine.connectorDeps,
     wikiGitSync: {
       db: database.db,
@@ -997,8 +1001,9 @@ async function boot(
     // Runs in progress get up to 20 s to finish (`SHUTDOWN_RUN_DRAIN_MS`); the rest are checkpointed and resume on the next instance. The other
     // jobs running here get as long, 5 s at least, then go back to the queue, due at once, instead of waiting out
     // their lease. A task's call cut by the stop is sent again to the next instance, which answers it from what is
-    // stored: the calls still running here get as long too, 5 s at least, to store their answers. All at once, so the
-    // whole stop fits the container's stop grace (40 s in docker-compose.yml).
+    // stored: the calls still running here get as long too, 5 s at least, to store their answers. The runs that just let
+    // go get up to 2 s more for their jobs to be written back (`HAND_BACK_MS`). All at once, so the whole stop fits the
+    // container's stop grace (40 s in docker-compose.yml).
     const runs = drainLocalRuns(
       config.SHUTDOWN_RUN_DRAIN_MS ?? (config.INSTALL_MODE === "desktop" ? DESKTOP_RUN_DRAIN_MS : RUN_DRAIN_MS),
     );

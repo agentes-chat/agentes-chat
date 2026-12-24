@@ -427,7 +427,9 @@ const CODING_ACTIVITIES = new Map<string, ActivityKind>([
   ["import_coding_project", "addingProject"],
   ["start_coding_task", "startingTask"],
   ["coding_task_status", "checkingTask"],
+  ["read_coding_session", "checkingTask"],
   ["send_coding_message", "sendingInstructions"],
+  ["write_to_coding_session", "sendingInstructions"],
   ["stop_coding_task", "cancelingTask"],
 ]);
 
@@ -451,6 +453,8 @@ const OWN_TOOLS: Record<string, ActivityKind> = {
   bash: "runningCommandAny",
   shell: "runningCommandAny",
   toolsearch: "findingTools",
+  websearch: "searchingWeb",
+  webfetch: "readingWeb",
 };
 
 /** Catalog connectors (packages/engine/src/connectors/catalog.ts): tools are exposed as `<id>_<tool>`. */

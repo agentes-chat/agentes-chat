@@ -24,6 +24,7 @@ export type SettingsSection =
   | "approvals"
   | "apps"
   | "general"
+  | "email"
   | "members"
   | "invites"
   | "roles"
@@ -72,6 +73,8 @@ export const SETTINGS_SECTIONS: {
   // The workspace's sections are for who runs it: a member keeps only their own (above) and what they use themselves
   // (the people, where a member who may not invite suggests someone (ADR 0090), connectors, computers, AI accounts).
   { id: "general", icon: "settings", allowed: (o) => can(o, "configure") },
+  // The agents' own email (ADR 0333), where the server gives them one: a tab of Workspace.
+  { id: "email", icon: "mail", allowed: (o) => Boolean(o.agentMail) && can(o, "configure") },
   // GIFs and stickers in chat (ADR 0091): who configures the workspace.
   { id: "media", icon: "sticker", allowed: (o) => can(o, "configure") },
   // Voice messages (ADR 0100): who configures the workspace, on a self-hosted server only. agentes.chat Cloud runs its
@@ -101,7 +104,7 @@ export const SETTINGS_SECTIONS: {
   { id: "storage", icon: "drive", allowed: (o) => can(o, "configure") },
   { id: "import", icon: "archiveBox", allowed: (o) => can(o, "create_agents") },
   // What agents did and people changed: only for who may see it (it shows everyone's work).
-  { id: "audit", icon: "shield", allowed: (o) => can(o, "view_audit") },
+  { id: "audit", icon: "list", allowed: (o) => can(o, "view_audit") },
   // AGPL-3.0's legal notices and the license's required attribution: for everyone on a self-hosted server, never
   // hidden there; none on agentes.chat Cloud (`showsAbout`).
   { id: "about", icon: "info", allowed: (_o, server) => showsAbout(server) },
