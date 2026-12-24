@@ -961,10 +961,10 @@
       },
       "account": "Il tuo account",
       "usage": {
-        "ask": "Per migliorare l'app, possiamo registrare come la usi, insieme alla tua email? Mai quello che scrivi.",
+        "ask": "Per migliorare l'app, possiamo registrare come la usi, insieme alla tua email?",
         "allow": "Consenti",
         "deny": "Non consentire",
-        "on": "Per migliorare l'app, registriamo come la usi, insieme alla tua email. Mai quello che scrivi.",
+        "on": "Per migliorare l'app, registriamo come la usi, insieme alla tua email.",
         "off": "I dati di utilizzo sono disattivati.",
         "turnOff": "Disattiva",
         "turnOn": "Attiva"
@@ -7686,6 +7686,7 @@
         "provider_timeout": "Nessuna risposta in tempo da {{provider}}. Richiedilo tra poco.",
         "provider_unreachable": "La connessione dal nostro server a {{provider}} non è riuscita. Richiedilo tra poco.",
         "provider_said": "La risposta di {{provider}}: {{detail}}",
+        "provider_said_small_context": "Il server dei modelli su {{provider}} dà a questo modello troppo poco contesto per un agente. Aumenta lì la dimensione del contesto (consigliamo almeno 32.000 token) o scegli un altro modello.",
         "provider_too_many_tools": "{{provider}} ha rifiutato la richiesta per troppi strumenti, anche lasciando gli altri alla ricerca. Disattiva gli strumenti che a questo agente non servono.",
         "canceled": "Qualcuno ha interrotto l'attività.",
         "interrupted": "Interrotta da un riavvio del server.",
@@ -10682,6 +10683,7 @@
       "declined": "Non eseguita questa volta: il proprietario del piano ha detto di no",
       "declinedBy": "Non eseguita questa volta: {{name}} ha detto di no",
       "stalled": "Liberata: niente si è mosso per 20 minuti",
+      "ahead_lapsed": "Un'azione approvata per quest'ora non è stata eseguita",
       "no_report": "Terminata senza riferire il risultato",
       "handoff_blocked": "Non ha potuto riferire: la routine era in pausa o chi l'ha creata non può più scrivere lì",
       "deleted": "Fermata: la routine è stata eliminata",
@@ -18714,6 +18716,7 @@
       "tooManyUploads": "Troppi file in caricamento contemporaneamente. Aspetta che alcuni finiscano e riprova.",
       "serverKey": "Questa chiave è nelle impostazioni del server.",
       "input": "Non è andata. Controlla ciò che hai compilato e riprova.",
+      "card": "Questa scheda non può essere applicata così com'è. Chiedine una nuova all'agente.",
       "conflict": "Ora non si può fare. Aggiorna e riprova.",
       "computer": "Il computer ora non è riuscito a farlo. Controlla che sia acceso e riprova."
     },
@@ -21083,7 +21086,7 @@
       "activityHelp": "Gli strumenti che hanno usato e quanto tempo ci è voluto. Mentre lavorano, vedi comunque cosa stanno facendo.",
       "activityFailed": "Non è stato possibile salvare. Riprova.",
       "usage": "Invia dati di utilizzo",
-      "usageHelp": "Aiuta a migliorare l'app: come la usi, insieme alla tua email, mai quello che scrivi. Vale su tutti i tuoi dispositivi.",
+      "usageHelp": "Aiuta a migliorare l'app: come la usi, insieme alla tua email. Vale su tutti i tuoi dispositivi.",
       "chat": {
         "title": "Conversazioni",
         "density": "Densità della conversazione",
