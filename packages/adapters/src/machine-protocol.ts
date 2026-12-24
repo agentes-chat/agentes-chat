@@ -5060,7 +5060,11 @@ export type RunnerFrame =
       args: Record<string, unknown>;
       /** Protocol 8: the server-issued token of the task or run (ADR 0032); without it, the legacy mission path. */
       token?: string;
+      /** Its model is still writing `args` (`MCP_LIVE`): what there is of them. `mcp.more` brings the rest. */
+      open?: true;
     }
+  /** All there is by now of the `args` of a call sent `open`. Without `open`: they are whole, or it was cut there. */
+  | { type: "mcp.more"; callId: string; args: Record<string, unknown>; open?: true }
   /** Protocol 8: the bridge asks which tools this run may use (`tools/list`); answered with `mcp.tools`. */
   | { type: "mcp.list"; callId: string; taskId: string; token: string }
   /** Protocol 8: one event of a running `brain.turn`. */
@@ -5150,6 +5154,12 @@ export interface McpToolInfo {
  * The runner sets it on the tools every run reaches for; the server on what one kind of run needs at once.
  */
 export const MCP_ALWAYS_LOAD = "anthropic/alwaysLoad";
+
+/**
+ * A tool's `_meta` key the runner reads: the field of its input, a text, that the server acts on line by line while the
+ * model writes it (ADR 0335 §7). Only calls of a tool listed with it are ever sent `open`.
+ */
+export const MCP_LIVE = "agentes/live";
 
 /** Most tools one `mcp.tools` frame carries. */
 export const MCP_TOOLS_MAX = 200;
@@ -6045,6 +6055,17 @@ export function parseRunnerFrame(raw: string): RunnerFrame | null {
         tool: f.tool.slice(0, 64),
         args,
         ...(isRunToolToken(f.token) ? { token: f.token } : {}),
+        ...(f.open === true ? { open: true } : {}),
+      };
+    }
+    case "mcp.more": {
+      if (!isString(f.callId) || !isObject(f.args) || Array.isArray(f.args)) return null;
+      if (JSON.stringify(f.args).length > MCP_ARGS_MAX_CHARS) return null;
+      return {
+        type: "mcp.more",
+        callId: f.callId.slice(0, 64),
+        args: f.args,
+        ...(f.open === true ? { open: true } : {}),
       };
     }
     case "mcp.list":
