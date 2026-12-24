@@ -37,6 +37,7 @@ import {
   vaultInputs,
 } from "@/lib/obsidian";
 import { ADA_ID, ADMIN_ROLE_ID, createFakeApi, ENG_ID, ORG_ID, seedState, withChatPrefs } from "./fake-api";
+import { hintOf } from "./hint";
 import { renderApp, screen, settle } from "./render";
 
 afterEach(() => cleanup());
@@ -385,6 +386,17 @@ describe("the wiki", () => {
     expect(within(bar).getByRole("button", { name: "Mais ações" })).toBeTruthy();
     expect(screen().getByRole("button", { name: "Quem vê: Todos do workspace" })).toBeTruthy();
     expect(screen().getByRole("region", { name: "Sobre a página" })).toBeTruthy();
+  });
+
+  test("who only reads a page opens why they see it from its ⓘ, not from a tooltip", async () => {
+    const state = seedState();
+    const org = state.me?.organizations[0];
+    if (org) Object.assign(org, { role: "member", permissions: [] });
+    await go("wiki/deploy", state);
+    expect(screen().queryByRole("button", { name: /^Quem vê/ })).toBeNull();
+    expect(hintOf("Todos do workspace").text).toBe(
+      "Qualquer membro e qualquer agente com acesso à wiki leem esta página.",
+    );
   });
 
   test("moving a page to the trash says where it goes and for how long; the Lixeira brings it back", async () => {

@@ -18,6 +18,7 @@ import {
   diffLines,
   EmptyState,
   Icon,
+  InfoHint,
   Locked,
   MoreMenu,
   modKey,
@@ -327,7 +328,7 @@ function PageMeta({
       >
         {t("wiki.editedWhen", { when: relativeTime(t, i18n.language, page.updatedAt) })}
       </button>
-      {/* Who sees it, in words, why in its tip; whoever may change it opens Quem vê from it. */}
+      {/* Who sees it, in words, why behind its ⓘ; whoever may change it opens Quem vê from it. */}
       {chooseAudience ? (
         <button
           type="button"
@@ -340,9 +341,10 @@ function PageMeta({
           <span>{access.label}</span>
         </button>
       ) : (
-        <span className="wiki-meta__access" title={accessTitle}>
+        <span className="wiki-meta__access">
           <Icon name={accessIcon} size={16} />
           <span>{access.label}</span>
+          <InfoHint name={t("common.about", { label: access.label })}>{accessTitle}</InfoHint>
         </span>
       )}
       {reads && reads.total > 0 && (
