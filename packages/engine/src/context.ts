@@ -35,7 +35,7 @@ import { codeSessionDevicesBrief } from "./code-session-devices";
 import { codeSessionsBlock, sessionsReadByAll } from "./code-session-readers";
 import { codeSessionTurnBlock } from "./code-session-write";
 import { agentFolderOf, codeSessionBrief, codeSessionOf } from "./code-sessions";
-import { codingRefsLine } from "./coding/links";
+import { codingRefsLine } from "./coding/refs";
 import {
   CONFIDENTIAL_NOT_SHOWN,
   confidentialThreadSql,

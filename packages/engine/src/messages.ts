@@ -28,7 +28,7 @@ import { audienceSql, notifyBlocked } from "./audience";
 import { missionPrincipal, principalColumns, principalOfRun } from "./authority";
 import { postRefusal, requireChannelAccess } from "./channels";
 import { admitCodeMembers, codeAgentSql } from "./code-sessions";
-import { codingRefsOf } from "./coding/links";
+import { codingRefsOf } from "./coding/refs";
 import { visibleCodingTask } from "./coding/visibility";
 import { CONFIDENTIAL_STUB, confidentialThreadSql, threadIsConfidential, unsealed } from "./confidential";
 import { requireDmWriter } from "./dms";

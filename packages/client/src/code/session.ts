@@ -345,7 +345,7 @@ export function sessionFlow({ steps, words }: Pick<CodingActivity, "steps" | "wo
   };
   let turn: CodingStep[] = [];
   const endTurn = () => {
-    const at = turn.findLastIndex((s) => s.kind === "say");
+    const at = turn.map((s) => s.kind).lastIndexOf("say");
     const said = turn[at];
     if (said) {
       work(turn.slice(0, at));
