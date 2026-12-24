@@ -209,6 +209,8 @@ type PageState = {
   scrolled?: { seat: Seat; at: number };
   /** Ends the time the cursors are out of sight for a picture. */
   veiled?: number;
+  /** The look at the page a step is being weighed with: what the stage asks meanwhile is seen in it too. */
+  look?: Look;
   dispose: () => void;
 };
 const world = globalThis as typeof globalThis & { agentesTab?: PageState };
@@ -322,7 +324,7 @@ function sharedPage(takeOver: string): PageState {
       parent: (el) => el.parentElement,
       now: (el) => {
         const entry = el.isConnected ? undefined : state.entries.get(el);
-        return entry ? drawnAgain(look(), entry) : el.isConnected ? el : undefined;
+        return entry ? drawnAgain(state.look ?? look(), entry) : el.isConnected ? el : undefined;
       },
       again: mayBe,
     }),
@@ -1072,12 +1074,19 @@ function unsure(state: PageState, seat: Seat, steps: Coming[]): number {
 
 /** What this step does next: where and what, or an answer. `again`: the control it was on its way to is the one. */
 function aim(state: PageState, seat: Seat, step: Step, task: Act, again = false): Aim | PageResult {
+  if (state.stage.settling(performance.now(), state.moves)) return waiting();
+  state.look = look();
+  try {
+    return weigh(state, seat, state.look, step, task, again);
+  } finally {
+    state.look = undefined;
+  }
+}
+function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, again: boolean): Aim | PageResult {
   const { stage } = state;
   const { actor } = seat;
   const { command, reviewed } = task;
   const now = performance.now();
-  if (stage.settling(now, state.moves)) return waiting();
-  const page = look();
   digest(state, page);
   if (command.action === "press" && command.key === "Escape" && command.ref === PAGE_KEYS && !task.on) {
     doing(state);

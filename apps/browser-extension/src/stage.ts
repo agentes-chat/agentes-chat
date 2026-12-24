@@ -313,9 +313,14 @@ export class Stage<E extends object> {
    * they show would land on the other's. Nobody but the agent can tell whether clicking it again selects it.
    */
   displaced(actor: Actor<E>, piece: Piece<E>): Piece<E> | undefined {
-    // One that left the page can't be selected again.
-    for (const [group, { piece: choice, marked, taken }] of actor.choices)
-      if (!marked && taken && group.areas.size && this.page.now(choice.el) && this.leans(group, piece)) return choice;
+    for (const [group, { piece: choice, marked, taken }] of actor.choices) {
+      if (marked || !taken || !group.areas.size || this.isPlain(choice) || !this.leans(group, piece)) continue;
+      // One that left the page can't be selected again.
+      const el = this.page.now(choice.el);
+      if (!el) continue;
+      choice.el = el;
+      return choice;
+    }
   }
 
   /** Whether clicking this takes from an agent the place it is at. Its place by now, whoever has it. */
