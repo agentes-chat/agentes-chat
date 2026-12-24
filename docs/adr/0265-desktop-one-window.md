@@ -197,3 +197,21 @@ showed only the phone's QR code.
 
 - Prepare asks four things: notifications, Screen Recording, Full Disk Access and Accessibility (for the person's apps, ADR 0258). Accessibility is read without a prompt (`accessibility_access`, `AXIsProcessTrusted`) and, like Full Disk Access, its Allow opens its System Settings pane; it applies without Quit & Reopen. It isn't one of the essentials Overview watches.
 - The pairing card names five things agents get: their own browser (and that the person can connect their own Chrome in Devices), the person's apps, commands and coding tools, folders with the person's OK, and opening at login.
+
+## Addendum 2026-12-24: the main window opens first
+
+The hidden popover is the app's background: it checks for updates, writes the menus' words, keeps the tray's state and
+answers the site's `this_mac`. Made with the app, its page loaded beside the site's on every opening, for something
+nobody sees.
+
+- It is made 1.5 s after the site's first paint, or 8 s after the start when no paint comes (`popover_in` in `lib.rs`).
+  Clicking the tray icon, a person's `this_mac` request, a menu action and an opening at login make it at once. It is
+  always made, on every system.
+- It is made from a thread of its own, never inside a web view's callback: on Windows that can lock the app up.
+- Whatever is told to it goes through `with_popover`, which waits until its page listens. When it says so, the counts,
+  the workspaces and what waited are told again, so nothing said early is lost.
+- The menus open with the words of the last opening (`menu-labels.json`, kept with the app's version), and the site's
+  notifications follow the choice kept in the window's saved state, until the popover says otherwise.
+- Destroying the cover and the app layer while unused was tried and left out: the three web views cost about 90 MB on
+  macOS and 160 MB on Windows with a blank page, most of it the engine's own, and bringing one back risks the order the
+  views sit in and a flash over the site.

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { afterEach, describe, expect, jest, spyOn, test } from "bun:test";
 import { setupDom } from "../testing/dom";
 import { canvasPage } from "../testing/frames";
 
@@ -767,6 +767,48 @@ describe("words over the sky's top part", () => {
       expect(deepTo(still, 45)).toEqual([true, true]);
     } finally {
       still.done();
+    }
+  });
+});
+
+describe("a sky that only drifts", () => {
+  test("draws at its own pace with no frame asked for in between, and at once when told to draw again", () => {
+    jest.useFakeTimers();
+    const page = canvasPage({ width: 200, height: 120 });
+    // Its picture is another one on every frame, so each frame counts.
+    const stop = startSky(page.canvas, () => ({
+      palette: SKY_TONES,
+      base: () => 0.5,
+      frameMs: 250,
+      after: ({ buf, t }) => buf.fill(Math.round(t * 1000)),
+    }));
+    const run = (ms: number) => {
+      for (let at = 0; at < ms; at += 1000 / 60) {
+        page.frames(1000 / 60);
+        jest.advanceTimersByTime(1000 / 60);
+      }
+    };
+    try {
+      page.onScreen(true);
+      run(500);
+      const drawn = page.draws();
+      run(4000);
+      const slow = page.draws() - drawn;
+      expect(slow).toBeGreaterThanOrEqual(12);
+      expect(slow).toBeLessThanOrEqual(16);
+      const before = page.draws();
+      page.resize(300, 120);
+      run(50);
+      expect(page.draws()).toBeGreaterThan(before);
+      page.onScreen(false);
+      run(500);
+      const gone = page.draws();
+      run(2000);
+      expect(page.draws()).toBe(gone);
+    } finally {
+      stop();
+      page.close();
+      jest.useRealTimers();
     }
   });
 });
