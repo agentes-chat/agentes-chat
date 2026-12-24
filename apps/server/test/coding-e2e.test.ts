@@ -68,6 +68,9 @@ function services(enabled: string[]) {
     own: [] as Record<string, unknown>[],
     pullFiles: [] as Record<string, unknown>[],
     merges: [] as unknown[],
+    head: "a".repeat(40),
+    /** A push that lands right after the checks were read: the branch's next head. */
+    pushed: null as string | null,
   };
   const http = (async (input: string | URL, init?: RequestInit) => {
     const url = String(input);
@@ -99,7 +102,14 @@ function services(enabled: string[]) {
         return Response.json({ allow_merge_commit: false, allow_squash_merge: true });
       if (url.includes("/pulls/12/files")) return Response.json(remote.pullFiles);
       if (url.endsWith("/pulls/12/merge")) {
-        remote.merges.push([init?.method, JSON.parse(String(init?.body))]);
+        const body = JSON.parse(String(init?.body));
+        // As GitHub does: the merge names a commit, and the branch has to be there still.
+        if (body.sha !== remote.head)
+          return Response.json(
+            { message: "Head branch was modified. Review and try the merge again." },
+            { status: 409 },
+          );
+        remote.merges.push([init?.method, body]);
         remote.merged = true;
         return Response.json({ merged: true });
       }
@@ -107,7 +117,7 @@ function services(enabled: string[]) {
         return Response.json({
           state: remote.merged ? "closed" : "open",
           merged: remote.merged,
-          head: { sha: "a".repeat(40), ref: "fix/coupon" },
+          head: { sha: remote.head, ref: "fix/coupon" },
           additions: 42,
           deletions: 0,
         });
@@ -116,7 +126,10 @@ function services(enabled: string[]) {
           total_count: remote.incompleteChecks ? 2 : 1,
           check_runs: [{ conclusion: remote.check }],
         });
-      if (url.endsWith("/status")) return Response.json({ total_count: 0, state: "pending" });
+      if (url.endsWith("/status")) {
+        remote.head = remote.pushed ?? remote.head;
+        return Response.json({ total_count: 0, state: "pending" });
+      }
     }
     return new Response(null, { status: 404 });
   }) as unknown as typeof fetch;
@@ -1505,9 +1518,13 @@ test("a person watches the session step by step, opens a file, answers, and merg
   expect((await api(`${task}/merge`, { json: {} })).status).toBe(409);
   expect(remote.merges).toEqual([]);
   remote.check = "success";
+  // Someone pushes between the reading of the checks and the merge: what nobody checked doesn't go in.
+  remote.pushed = "b".repeat(40);
+  expect((await api(`${task}/merge`, { json: {} })).status).toBe(409);
+  expect(remote.merges).toEqual([]);
   const merged = await api(`${task}/merge`, { json: {} });
   expect(await merged.json()).toMatchObject({ prState: "merged", canMerge: false, queued: false });
-  expect(remote.merges).toEqual([["PUT", { sha: "a".repeat(40), merge_method: "squash" }]]);
+  expect(remote.merges).toEqual([["PUT", { sha: "b".repeat(40), merge_method: "squash" }]]);
   const audited = await t.db.select().from(schema.auditLog).where(eq(schema.auditLog.orgId, orgId));
   expect(audited.filter((row) => row.action === "coding.merged")).toHaveLength(1);
 });

@@ -8,7 +8,8 @@ import { freshGrantedKeys, isAllowed, toolAccess } from "../tools/scopes";
 import type { CodingDeps, CodingTask } from "./access";
 import { type CodingSession, codingBranch } from "./provider";
 
-type Checks = Pick<CodingTask, "prState" | "ci"> & Pick<CodingSession, "prDetails">;
+/** `head`: the commit these checks are of. */
+type Checks = Pick<CodingTask, "prState" | "ci"> & Pick<CodingSession, "prDetails"> & { head: string };
 const count = z.number().int().nonnegative().optional().catch(undefined);
 const pull = z.object({
   state: z.enum(["open", "closed"]),
@@ -92,8 +93,10 @@ export async function readChecks(deps: CodingDeps, task: CodingTask, url: string
     branch: codingBranch(pr.head.ref),
     changes: additions !== undefined && deletions !== undefined ? { additions, deletions, files } : undefined,
   };
-  if (pr.merged || pr.state === "closed") return { prState: pr.merged ? "merged" : "closed", ci: null, prDetails };
-  const commit = `/commits/${pr.head.sha}`;
+  const head = pr.head.sha;
+  if (pr.merged || pr.state === "closed")
+    return { prState: pr.merged ? "merged" : "closed", ci: null, prDetails, head };
+  const commit = `/commits/${head}`;
   const [checks, status] = await Promise.all([
     get(`${commit}/check-runs?per_page=100`)
       .then((r) => runs.parse(r))
@@ -110,7 +113,7 @@ export async function readChecks(deps: CodingDeps, task: CodingTask, url: string
     status?.state === "error";
   const pending = results.includes(null) || (status?.total_count && status.state === "pending");
   const complete = checks && status && checks.total_count === results.length && (results.length || status.total_count);
-  return { prState: "open", prDetails, ci: failed ? "failed" : pending ? "pending" : complete ? "passed" : null };
+  return { prState: "open", prDetails, head, ci: failed ? "failed" : pending ? "pending" : complete ? "passed" : null };
 }
 
 const pullFile = z.object({
@@ -146,22 +149,26 @@ const methods = z.object({
   allow_rebase_merge: z.boolean().optional(),
 });
 
-/** Merges exactly the head whose checks were read, the way the repository allows. A branch with a queue joins it. */
-export async function mergePull(deps: CodingDeps, task: CodingTask): Promise<"merged" | "queued" | "refused"> {
+/**
+ * Merges `head`, the commit whose checks were read, the way the repository allows. A branch with a queue joins it.
+ * GitHub refuses when the branch has moved past it, so a push nobody checked never goes in: don't read the head again.
+ */
+export async function mergePull(
+  deps: CodingDeps,
+  task: CodingTask,
+  head: string,
+): Promise<"merged" | "queued" | "refused"> {
   const access = await pullAccess(deps, task, task.session?.prUrl, MERGE);
   if (!access) return "refused";
-  const [head, repo] = await Promise.all([access.get(`/pulls/${access.number}`), access.get("")]);
-  const pr = pull.safeParse(head).data;
-  if (!pr || pr.merged || pr.state !== "open") return "refused";
-  const allowed = methods.safeParse(repo).data ?? {};
+  const allowed = methods.safeParse(await access.get("")).data ?? {};
   const method =
     allowed.allow_merge_commit !== false ? "merge" : allowed.allow_squash_merge !== false ? "squash" : "rebase";
   const response = await access.request(`/pulls/${access.number}/merge`, {
     method: "PUT",
-    body: { sha: pr.head.sha, merge_method: method },
+    body: { sha: head, merge_method: method },
   });
   if (response.ok) return "merged";
   const why = await response.text().catch(() => "");
   if (!needsMergeQueue(why)) return "refused";
-  return (await enqueueMerge(access.http, access.token, access.pr)).isError ? "refused" : "queued";
+  return (await enqueueMerge(access.http, access.token, { ...access.pr, head })).isError ? "refused" : "queued";
 }

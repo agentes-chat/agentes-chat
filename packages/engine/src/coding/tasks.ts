@@ -291,7 +291,7 @@ export async function mergeCodingTask(deps: CodingDeps, actorId: string, orgId: 
   const checks = await readChecks(deps, row, row.session.prUrl);
   if (checks?.prState !== "open" || checks.ci === "failed" || checks.ci === "pending")
     throw new ConflictError("The pull request changed. Check it before merging");
-  const outcome = await mergePull(deps, row);
+  const outcome = await mergePull(deps, row, checks.head);
   if (outcome === "refused") throw new ConflictError("GitHub didn't merge this pull request");
   await recordAudit(deps.db, {
     orgId,
