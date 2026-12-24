@@ -9,6 +9,7 @@ export const DEVICE_ACTIONS = [
   "click",
   "double_click",
   "drag",
+  "mark",
   "fill",
   "select",
   "set",
@@ -43,6 +44,8 @@ type BrowserStep =
   | { action: "double_click"; tab: string; ref: string }
   /** From its control `to` another place, in the agent's own words for it (`spotIn` in `browser-script.ts`). */
   | { action: "drag"; tab: string; ref: string; to: string }
+  /** The page's own text marked, from the words the step names `to` these. It has no control: its ref says nothing. */
+  | { action: "mark"; tab: string; ref: string; to: string }
   /** `set`: whatever the control takes, a text, one of its options, a slider's number or a switch's on and off. */
   | { action: "fill" | "select" | "set"; tab: string; ref: string; text: string }
   | { action: "press"; tab: string; ref: string; key: (typeof DEVICE_KEYS)[number] }
@@ -256,6 +259,7 @@ function browserStep(input: unknown): BrowserStep | null {
     case "double_click":
       return handle(ref) ? { action, tab, ref } : null;
     case "drag":
+    case "mark":
       return handle(ref) && typeof to === "string" && to.trim() && to.length <= 240 ? { action, tab, ref, to } : null;
     case "press":
       // Escape is the page's own: it closes what is open there, whatever has the focus.
@@ -485,14 +489,18 @@ function folded(names: string[]): string[] {
     of && numbers.length > 1 ? of.replace("{}", () => `{${ranges(numbers)}}`) : name,
   );
 }
+/** Those a script has another word for. */
+const WRITTEN: Partial<Record<BrowserAction, string>> = { double_click: "double", mark: "select text" };
 /** Steps as their agent writes them, a row of them as one line. */
 export function scriptLines(steps: PlanStep[]): string[] {
   const all: { verb: string; rest: string; names: string[] }[] = [];
   for (const { action, on, in: among, ref, text, key, url, to } of steps) {
-    const name = typeof on === "string" ? on : typeof ref === "string" ? ref : "";
+    const words = action === "mark" ? `"${on}"` : on;
+    const name = typeof words === "string" ? words : typeof ref === "string" ? ref : "";
     const press = typeof key === "string" ? `press ${key}` : "";
-    const verb = press ? `${press}${name && " @"}` : action === "double_click" ? "double" : action;
-    const value = action === "set" ? ` = ${text}` : action === "drag" ? ` to ${to}` : "";
+    const verb = press ? `${press}${name && " @"}` : (WRITTEN[action] ?? action);
+    const value =
+      action === "set" ? ` = ${text}` : action === "drag" ? ` to ${to}` : action === "mark" ? ` to "${to}"` : "";
     const rest = `${among ? ` @ ${among}` : ""}${value}`;
     const last = all.at(-1);
     if (action === "say" || !name) all.push({ verb: [verb, text ?? url ?? ""].join(" ").trim(), rest: "", names: [] });

@@ -52,6 +52,22 @@ test("a name that starts like a verb, or a line with no verb, is a control to cl
   ]);
 });
 
+test("words of the page are marked from the first to the last, and only quotes tell them from a control", () => {
+  expect(
+    steps(`select text "Sam, the last" to "ends to end."
+select the text from “Good morning” to “all”
+select text "ten minutes"
+select Text color to white
+select text tool`),
+  ).toEqual([
+    { action: "mark", on: "Sam, the last", to: "ends to end." },
+    { action: "mark", on: "Good morning", to: "all" },
+    { action: "mark", on: "ten minutes", to: "ten minutes" },
+    { action: "set", on: "Text color", text: "white" },
+    { action: "click", on: "select text tool" },
+  ]);
+});
+
 test("a thing is dragged from one place to another, each a name, an edge or a point", () => {
   expect(
     steps(`drag Card 12 @ To do to Done

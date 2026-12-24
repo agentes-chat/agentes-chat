@@ -92,6 +92,14 @@ export function spotIn(text: string): Spot {
   return { ...control(of), ...(side ? { side } : {}), ...(x && y ? { at: [Number(x), Number(y)] } : {}) };
 }
 
+/** `select text "First words" to "last words"`, or just the words themselves. Without quotes “Text …” is a control. */
+const PASSAGE = /^select\s+(?:the\s+)?text\s+(?:from\s+)?(["“].+["”])$/i;
+const WORDS = /["“]([^"“”]+)["”]/g;
+function passageIn(line: string): PlanStep | undefined {
+  const [first, last = first] = [...(PASSAGE.exec(line)?.[1]?.matchAll(WORDS) ?? [])].map(([, words]) => words?.trim());
+  return first && last ? { action: "mark", on: first, to: last } : undefined;
+}
+
 /** The name and the value of `Name = value`. Values hold line breaks written as `\n`. */
 function pair(text: string): [name: string, value: string] | undefined {
   const [sign] = [" = ", "=", ": ", " to "].filter((s) => text.includes(s));
@@ -110,6 +118,8 @@ const PIXELS: Record<string, number> = { "": 700, down: 700, up: -700 };
 function stepOf(verb: Verb | undefined, rest: string, line: string): PlanStep | string | undefined {
   switch (verb) {
     case "set": {
+      const passage = passageIn(line);
+      if (passage) return passage;
       const [name, value] = pair(rest) ?? [];
       // "Select clip beach.mp4" is a button's own name.
       if (name === undefined || value === undefined)
