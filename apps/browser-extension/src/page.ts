@@ -414,7 +414,7 @@ async function speak(
   const page = look();
   const entry = ref ? seat.refs.get(ref) : undefined;
   const found = on ? named(page, "click", on) : [entry && drawnAgain(page, entry)];
-  const [el] = found.length > 1 && among ? standing(page, found as HTMLElement[], among) : found;
+  const [el] = among ? standsBy(seat, page, found as HTMLElement[], among) : found;
   if (el && start) void seat.cursor.skim([el]);
   else if (el) {
     reveal(state, seat, el);
@@ -595,7 +595,15 @@ function refFor(seat: Seat, page: Look, el: HTMLElement, place?: Place) {
     ref = `e${seat.next++}`;
     seat.ids.set(el, ref);
   }
-  seat.refs.set(ref, entryOf(page, el, place ?? seat.refs.get(ref)?.place));
+  const was = seat.refs.get(ref);
+  seat.refs.set(ref, { ...entryOf(page, el, place ?? was?.place), told: was?.told });
+  return ref;
+}
+/** The handle, as it goes to the agent with these words by it. */
+function tell(seat: Seat, page: Look, el: HTMLElement, words = "", place?: Place) {
+  const ref = refFor(seat, page, el, place);
+  const entry = seat.refs.get(ref);
+  if (entry && words && entry.told?.[0] !== words) entry.told = [words, ...(entry.told ?? [])].slice(0, 4);
   return ref;
 }
 const keyOf = ({ kind, label }: Entry) => controlKey(kind, label);
@@ -617,7 +625,7 @@ function* lines(seat: Seat, page: Look, controls: HTMLElement[]) {
     for (const el of controls) {
       const [kind, label, holds, place] = [page.kind(el), page.label(el), page.holds(el), page.place(el)];
       if (written(el)) seat.saw.set(el, { name: `${kind} ${label}`, holds });
-      yield { ref: () => refFor(seat, page, el, place), kind, label, holds, by: place.by };
+      yield { ref: () => tell(seat, page, el, place.by, place), kind, label, holds, by: place.by };
     }
   }
   yield* listed(each());
@@ -1101,11 +1109,31 @@ function holder({ inside, closed }: PageState, page: Look, name: string) {
   return entry && el && page.usable(el) ? { entry, el } : entry === null ? null : undefined;
 }
 
+/**
+ * Those that stand by these words: as the page is now, or as it was when this agent was told of them, since a colleague
+ * may have changed what stands there. All, when nothing says which.
+ */
+function standsBy(seat: Seat, page: Look, found: HTMLElement[], words: string): HTMLElement[] {
+  if (found.length < 2) return found;
+  keepHandles(seat, page, found);
+  const told = (el: HTMLElement) => (seat.refs.get(seat.ids.get(el) ?? "")?.told ?? []).map(loose);
+  const ways = [
+    () => found.filter((el) => told(el)[0] === loose(words)),
+    () => standing(page, found, words, true),
+    () => found.filter((el) => told(el).some((by) => by.includes(loose(words)))),
+  ];
+  for (const way of ways) {
+    const those = way();
+    if (those.length) return those;
+  }
+  return found;
+}
+
 /** Of the controls a name fits, those it can mean: one alone, once something tells. */
 function meant(seat: Seat, page: Look, found: HTMLElement[], among?: string): HTMLElement[] {
   // Words that told one row from the others hold for the steps after it: it is still at that row.
   if (among) seat.among = among;
-  if (among) return standing(page, found, among);
+  if (among) return standsBy(seat, page, found, among);
   if (found.length < 2) return found;
   keepHandles(seat, page, found);
   const { last } = seat;
@@ -1113,7 +1141,7 @@ function meant(seat: Seat, page: Look, found: HTMLElement[], among?: string): HT
   const ways = [
     // In the panel it opened itself.
     () => found.filter((el) => seat.actor.box?.el.contains(el)),
-    () => (seat.among ? standing(page, found, seat.among) : []),
+    () => (seat.among ? standsBy(seat, page, found, seat.among) : []),
     // In the part of the page it is at work in.
     () => (at ? beside(found, at) : []),
     // The only one it was shown: another agent opened the rest since.
@@ -1190,7 +1218,7 @@ function locate(
   const list = all.slice(0, 8).map((o) => {
     const { inside, after } = page.around(o, all);
     const where = [inside && ` in ${JSON.stringify(inside)}`, after && ` after ${JSON.stringify(after)}`];
-    return `${refFor(seat, page, o)} ${page.kind(o)}${where.join("")}`;
+    return `${tell(seat, page, o, inside || after)} ${page.kind(o)}${where.join("")}`;
   });
   const text = `${all.length} controls are named ${say(on)}. Add @ and words that only the one you mean stands by, or use its handle:\n${list.join("\n")}`;
   return { ok: false, text, unnamed: true };

@@ -309,12 +309,14 @@ try {
   assert.equal(await scales(), '{"bass":"Menor","melody":"Maior"}');
   // One key for the whole page, in each voice's settings: whoever comes second finds it as they want it.
   await page.evaluate(
-    `document.querySelector("#band").innerHTML = '<p>Baixo <select aria-label="Tom"><option>A</option><option>C</option><option>D</option></select></p>'.repeat(2).replace("Baixo", "Melodia");
-     document.querySelector("#band").onchange = (e) => { for (const one of document.querySelectorAll("#band select")) one.value = e.target.value }`,
+    `document.querySelector("#band").innerHTML = '<p>Baixo <b>A</b><select aria-label="Tom"><option>A</option><option>C</option><option>D</option></select></p>'.repeat(2).replace("Baixo", "Melodia");
+     document.querySelector("#band").onchange = (e) => { for (const one of document.querySelectorAll("#band select")) { one.value = e.target.value; one.previousSibling.textContent = one.value } }`,
   );
-  await ask(3, "read");
+  const tones = await ask(3, "read");
+  assert(tones.content.includes('select "Tom" by "Baixo A"'), tones.content);
   assert(!(await ask(1, "set Tom @ Melodia = C")).isError);
-  const key = await ask(3, "set Tom @ Baixo = C\nwait team");
+  // The words it was told have changed on the page with what its colleague did: they still say which one.
+  const key = await ask(3, "set Tom @ Baixo A = C\nwait team");
   assert(!key.isError, key.content);
   assert((await ask(3, "read")) && !(await ask(1, "set Tom @ Melodia = D")).isError);
   assert((await ask(3, "set Tom @ Baixo = A")).content.includes("somebody else"));

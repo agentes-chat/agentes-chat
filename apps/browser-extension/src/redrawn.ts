@@ -13,6 +13,8 @@ export type Entry = {
   review?: string;
   /** Which of those of its name it is, as the page had them when it was read. */
   place?: Place;
+  /** The words it stood by each time the agent was told of it, the last first: they change with the page. */
+  told?: string[];
 };
 
 export const entryOf = (page: Look, element: HTMLElement, place?: Place): Entry => ({
