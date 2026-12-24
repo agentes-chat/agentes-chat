@@ -388,15 +388,8 @@ export function IssuesPage() {
               action={
                 <span className="ac-acts">
                   {elsewhere.slice(0, UNREAD_NAMED).map((u) => (
-                    <Button
-                      key={u.issueId}
-                      size="sm"
-                      title={`#${u.number} ${u.title}`}
-                      onClick={() => openTalk(u.number)}
-                    >
-                      <span className="issues-unread__name">
-                        #{u.number} {u.title}
-                      </span>
+                    <Button key={u.issueId} size="sm" wrap onClick={() => openTalk(u.number)}>
+                      #{u.number} {u.title}
                     </Button>
                   ))}
                 </span>
