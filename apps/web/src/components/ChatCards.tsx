@@ -43,6 +43,7 @@ import { SiteIcon } from "./browser/SiteIcon";
 import { ChangeInChat } from "./ChangeLine";
 import { useOrg } from "./org-context";
 import { AnswerWords, type RequestAnswer, RequestCard, RequestChoices, showRequest, useExpired } from "./RequestCard";
+import { SecretInput } from "./SecretInput";
 import { savesToVault, VaultSaveLine, vaultSaveInput } from "./vault/VaultSave";
 import "./proposals.css";
 
@@ -926,17 +927,15 @@ export function SecretCard({
                       disabled={deliver.isPending}
                     />
                   ) : (
-                    <Input
-                      type="password"
-                      autoComplete="off"
-                      spellCheck={false}
+                    <SecretInput
                       value={value}
                       placeholder={t(withUsername ? "vault.field.password" : "secret.placeholder")}
                       aria-label={label}
                       invalid={Boolean(error)}
                       disabled={looking}
-                      onChange={(e) => setValue(e.target.value)}
+                      onValue={setValue}
                       data-1p-ignore
+                      lines={current.target.kind === "file"}
                     />
                   )}
                 </div>
