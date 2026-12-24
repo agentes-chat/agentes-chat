@@ -36,7 +36,7 @@ const meta = {
         "pages/InvitePage.tsx#EmailInvitation",
         "components/missions/MissionCards.tsx#TaskNoticeLine",
         "components/devices/ConnectPhone.tsx#WifiSteps",
-        "pages/agent/brain/BrainDialog.tsx#BrainFlow",
+        "components/ai/ProgramWayOut.tsx#ProgramWayOut",
       ],
     },
   },

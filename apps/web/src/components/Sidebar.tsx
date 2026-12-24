@@ -2606,7 +2606,7 @@ function AccountMenu({ personal = false, rail = false }: { personal?: boolean; r
           <>
             {/* You, as the people lists show you: your profile (Editar perfil) opens from here. */}
             <MenuItem
-              mark={<MyFace size="xs" />}
+              mark={<MyFace size="xs" presence={presence} presenceLabel={presenceWord} />}
               description={line ? <StatusLine emoji={line.emoji} text={line.text} /> : lineWord}
               onSelect={openAfter(() => setProfile(true), ProfileDialog.load)}
             >
