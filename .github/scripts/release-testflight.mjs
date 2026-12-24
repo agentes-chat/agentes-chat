@@ -11,10 +11,34 @@ check(/^\d+\.\d+\.\d+$/.test(version ?? ""), "Expected the version, such as 0.1.
 check(/^[1-9]\d{0,9}$/.test(target ?? ""), "Expected the build number");
 
 const tests = {
-  "en-US":
-    "Open the calendar and switch between the agenda and routines; create an event and invite someone. Add a dashboard widget to your Home Screen. In a conversation, open photos, videos and a PDF and page through it. Answer a request from the tray above the message field. Tell us if anything jumps or lags.",
-  "pt-BR":
-    "Abra o calendário e alterne entre a agenda e as rotinas; crie um evento e convide alguém. Adicione um widget do painel à tela inicial. Numa conversa, abra fotos, vídeos e um PDF e navegue pelas páginas. Responda a um pedido pela bandeja acima do campo de mensagem. Avise se algo pular ou demorar.",
+  "en-US": [
+    "Calls",
+    "- Your microphone works in calls on iPhone. In earlier versions agents and people couldn't hear you.",
+    "- A call rings until the person or the agent has really joined.",
+    "- When an agent shares its screen in a call, everyone in the call sees it. Pinch to zoom in.",
+    "- Bring anyone in the workspace into a direct call. They never see the conversation.",
+    "- Choose how fast an agent speaks.",
+    "",
+    "Calendar",
+    "- A small month with the days ahead, and Join on what is on now.",
+    "",
+    "Chat",
+    "- Continue an answer that was cut off midway.",
+  ].join("\n"),
+  "pt-BR": [
+    "Chamadas",
+    "- O seu microfone funciona nas chamadas no iPhone. Nas versões anteriores, agentes e pessoas não ouviam você.",
+    "- A chamada toca até a pessoa ou o agente entrar de verdade.",
+    "- Quando um agente mostra a tela numa chamada, todos nela veem. Use dois dedos para ampliar.",
+    "- Traga qualquer pessoa do workspace para uma chamada direta. Ela nunca vê a conversa.",
+    "- Escolha a velocidade da fala do agente.",
+    "",
+    "Calendário",
+    "- Um mês pequeno com os próximos dias, e Entrar no que está acontecendo agora.",
+    "",
+    "Chat",
+    "- Continue uma resposta que parou no meio.",
+  ].join("\n"),
 };
 
 function counts(groups) {

@@ -10,10 +10,32 @@ check(/^\d+\.\d+\.\d+$/.test(version ?? ""), "Expected the version, such as 0.1.
 
 // "What's new", at most 500 characters each.
 const notes = {
-  "pt-BR":
-    "Agenda e rotinas no mesmo calendário, com eventos mais simples de criar e convidar. Widgets do seu painel na tela inicial. Fotos, vídeos e PDFs abrem mais rápido, com navegação por página. Pedidos que esperam por você ficam numa bandeja acima do campo de mensagem. Conversas em grupo ganham retratos e mosaicos.",
-  "en-US":
-    "Your agenda and routines share one calendar, and events are simpler to create and share. Put your dashboard widgets on the Home Screen. Photos, videos and PDFs open faster, with page navigation. Requests waiting on you sit in a tray above the message field. Group conversations get portraits and mosaics.",
+  "pt-BR": [
+    "Chamadas",
+    "- A chamada toca até a pessoa ou o agente entrar de verdade.",
+    "- Quando um agente mostra a tela numa chamada, todos nela veem. Use dois dedos para ampliar.",
+    "- Traga qualquer pessoa do workspace para uma chamada direta. Ela nunca vê a conversa.",
+    "- Escolha a velocidade da fala do agente.",
+    "",
+    "Calendário",
+    "- Um mês pequeno com os próximos dias, e Entrar no que está acontecendo agora.",
+    "",
+    "Chat",
+    "- Continue uma resposta que parou no meio.",
+  ].join("\n"),
+  "en-US": [
+    "Calls",
+    "- A call rings until the person or the agent has really joined.",
+    "- When an agent shares its screen in a call, everyone in the call sees it. Pinch to zoom in.",
+    "- Bring anyone in the workspace into a direct call. They never see the conversation.",
+    "- Choose how fast an agent speaks.",
+    "",
+    "Calendar",
+    "- A small month with the days ahead, and Join on what is on now.",
+    "",
+    "Chat",
+    "- Continue an answer that was cut off midway.",
+  ].join("\n"),
 };
 for (const text of Object.values(notes)) check(text.length <= 500, "Release notes over 500 characters");
 
