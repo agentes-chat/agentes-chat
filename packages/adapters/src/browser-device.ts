@@ -52,7 +52,8 @@ type BrowserStep =
  * started (ADR 0335 §7). Before that: one command at a time, begun by a request of its own.
  */
 export const BROWSER_PROTOCOL = 2;
-export const PLAN_STEPS = 40;
+/** Actions in one plan, each name of a list counted (`spelledOut`). */
+export const PLAN_STEPS = 200;
 
 /** One step of a plan: a command whose tab may be the plan's own and whose control may be named by its words (`on`), and by the ones it stands among (`in`). */
 export type PlanStep = { action: BrowserAction; on?: string; in?: string } & Record<string, unknown>;
@@ -229,6 +230,34 @@ export function stepCommand(step: PlanStep, tab: string | undefined): { command:
   return command && "ref" in command ? { command, on } : null;
 }
 
+const LIST = /\{([^{}]*(?:,|\d\s*-\s*\d)[^{}]*)\}/;
+/** `1,3,5-8` as each of its items. A range is of whole numbers. */
+const items = (list: string) =>
+  list.split(",").flatMap((item) => {
+    const [, from, to] = /^\s*(\d{1,4})\s*-\s*(\d{1,4})\s*$/.exec(item) ?? [];
+    if (from === undefined || to === undefined) return [item.trim()];
+    const count = Number(to) - Number(from) + 1;
+    return count > 0 ? Array.from({ length: Math.min(count, PLAN_STEPS + 1) }, (_, i) => `${Number(from) + i}`) : [];
+  });
+/** Every name a list in `on` stands for: `Kick, step {1,5-7}` is four. Stops soon after more than a plan holds. */
+function names(on: string): string[] {
+  const list = LIST.exec(on);
+  if (!list) return [on];
+  const [before, after] = [on.slice(0, list.index), on.slice(list.index + list[0].length)];
+  const all: string[] = [];
+  for (const item of items(list[1] ?? "")) {
+    all.push(...names(after).map((rest) => `${before}${item}${rest}`));
+    if (all.length > PLAN_STEPS) break;
+  }
+  return all;
+}
+/**
+ * The steps with each list of names as a step of its own, so an agent writes thirty clicks as one and starts sooner.
+ * Always the same for the same steps: an approval goes on from a step's place among them.
+ */
+export const spelledOut = (steps: PlanStep[]): PlanStep[] =>
+  steps.flatMap((step) => (named(step) ? names(step.on ?? "").map((on) => ({ ...step, on })) : [step]));
+
 /** The first step that can't be sent as written, before any runs. Half a plan is never the agent's slip. */
 export const badStep = (steps: PlanStep[]) => steps.findIndex((step) => !stepCommand(step, "tab"));
 
@@ -260,6 +289,18 @@ export interface PlanDriver {
 }
 const LOOKS = new Set<BrowserAction>(["tabs", "read", "screenshot", "wait", "focus", "scroll", "close"]);
 const STEP_TEXT = 6_000;
+const DID = /^(Clicked|Double-clicked) (“[^”]*”)\.$/;
+/** What was done in few words: the same thing done to several controls in a row reads as one line. */
+export function inFewWords(done: string[]): string[] {
+  const all: { did?: string; text: string }[] = [];
+  for (const text of done) {
+    const [, did, name] = DID.exec(text) ?? [];
+    const last = all.at(-1);
+    if (did && last?.did === did) last.text += `, ${name}`;
+    else all.push(did ? { did, text: `${did} ${name}` } : { text });
+  }
+  return all.map(({ did, text }) => (did ? `${text}.` : text));
+}
 
 /**
  * Runs a plan's steps in order. It stops at the first that fails or that a person must decide, says what was done, and
@@ -269,7 +310,8 @@ export async function runSteps(driver: PlanDriver, plan: BrowserPlan): Promise<B
   const queue: { step: PlanStep; resume?: string }[] = plan.steps.map((step) => ({ step }));
   if (plan.resume) queue.unshift({ step: { action: "click" }, resume: plan.resume });
   const single = queue.length === 1;
-  const lines: string[] = [];
+  const done: string[] = [];
+  let stopped = "";
   let { tab } = plan;
   let image: string | undefined;
   let changed = false;
@@ -283,19 +325,23 @@ export async function runSteps(driver: PlanDriver, plan: BrowserPlan): Promise<B
     const part = step.on !== undefined || step.ref !== undefined;
     const read = answer.ok && ((step.action === "read" && !part) || step.action === "tabs");
     const text = read ? answer.text : answer.text.slice(0, STEP_TEXT);
-    if (!answer.hold) lines.push(single ? text : `${i + 1}. ${text}`);
     if (next !== undefined) tab = next ?? undefined;
     image = answer.image ?? image;
     if (answer.ok) {
+      done.push(text);
       changed = read ? false : changed || !LOOKS.has(step.action);
       continue;
     }
     ok = false;
     hold = answer.hold && { ...answer.hold, step: i - (plan.resume ? 1 : 0), ...(tab ? { tab } : {}) };
     const rest = queue.length - i - 1;
-    if (rest && !hold) lines.push(`Stopped here. ${rest} more ${rest === 1 ? "step" : "steps"} didn't run.`);
+    if (hold) break;
+    const which = typeof step.on === "string" ? ` “${step.on}”` : "";
+    stopped = single ? text : `Stopped at ${step.action}${which}: ${text}`;
+    if (rest) stopped += `\n${rest} more ${rest === 1 ? "step" : "steps"} didn't run.`;
     break;
   }
+  const lines = [...inFewWords(done), ...(stopped ? [stopped] : [])];
   const said = lines.join("\n");
   // After a failure too: the page as it is is what the agent needs to go on.
   if (tab && !hold && (changed || !ok) && driver.left() > 0) {

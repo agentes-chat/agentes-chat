@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { browserCommand, browserSite, DEVICE_LIMITS } from "../src/browser-device";
+import { browserCommand, browserSite, DEVICE_LIMITS, inFewWords, PLAN_STEPS, spelledOut } from "../src/browser-device";
 
 test("personal browser sites are web pages, the agent's allowlist matches whole hosts", () => {
   for (const url of [
@@ -36,7 +36,7 @@ test("a page action is closed over known verbs, handles, keys and limits", () =>
     { action: "eval" },
     { action: "open", url: "file:///" },
     { action: "read" },
-    { ...at, action: "scroll", pixels: 0.1 },
+    { tab: "first", action: "scroll", pixels: 0.1 },
     { ...at, action: "press", key: "Ctrl+V" },
     { ...at, action: "click", ref: "#send" },
     { ...at, action: "fill", text: "A".repeat(DEVICE_LIMITS.input + 1) },
@@ -53,4 +53,22 @@ test("a personal browser command can request a critical review but cannot mark a
   for (const risk of [false, "safe", "off", "", null, ["access"]])
     expect(browserCommand({ ...click, risk })).toBeNull();
   expect(browserCommand({ ...click, skipApproval: true })).toEqual(click);
+});
+
+test("a step that lists names is one step for each, in order, and any other name stays as the page wrote it", () => {
+  const on = (name: string) => spelledOut([{ action: "click", on: name }]).map((s) => s.on);
+  expect(on("Kick, step {1,3,5-7}")).toEqual([1, 3, 5, 6, 7].map((n) => `Kick, step ${n}`));
+  expect(on("{C4,E4}, step {1,2}")).toEqual(["C4, step 1", "C4, step 2", "E4, step 1", "E4, step 2"]);
+  for (const name of ["Save", "{draft}", "Go to {a-b}"]) expect(on(name)).toEqual([name]);
+  expect(on("{1-9999}, {1-9999}").length).toBeGreaterThan(PLAN_STEPS);
+  const by = { action: "click", ref: "e1", on: "{1,2}" } as const;
+  expect(spelledOut([by])).toEqual([by]);
+});
+
+test("the same thing done to controls in a row reads as one line", () => {
+  expect(inFewWords(["Clicked “A”.", "Clicked “B”.", "Filled “C”.", "Clicked “D”."])).toEqual([
+    "Clicked “A”, “B”.",
+    "Filled “C”.",
+    "Clicked “D”.",
+  ]);
 });
