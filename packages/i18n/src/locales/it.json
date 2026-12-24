@@ -12119,6 +12119,7 @@
       "hourly_one": "Ogni ora",
       "hourly_many": "Ogni {{count}} ore",
       "hourly_other": "Ogni {{count}} ore",
+      "minutes": "ai minuti {{minutes}}",
       "daily_one": "Ogni giorno",
       "daily_many": "Ogni {{count}} giorni",
       "daily_other": "Ogni {{count}} giorni",

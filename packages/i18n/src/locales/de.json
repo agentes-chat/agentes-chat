@@ -11685,6 +11685,7 @@
       "minutely_other": "Alle {{count}} Minuten",
       "hourly_one": "Jede Stunde",
       "hourly_other": "Alle {{count}} Stunden",
+      "minutes": "zu den Minuten {{minutes}}",
       "daily_one": "Jeden Tag",
       "daily_other": "Alle {{count}} Tage",
       "businessDays": "Montag bis Freitag",

@@ -11619,6 +11619,7 @@
       "minutely_other": "{{count}} dakikada bir",
       "hourly_one": "Her saat",
       "hourly_other": "{{count}} saatte bir",
+      "minutes": "{{minutes}}. dakikalarda",
       "daily_one": "Her gün",
       "daily_other": "{{count}} günde bir",
       "businessDays": "Pazartesiden cumaya",

@@ -11273,6 +11273,7 @@
       "once": "Sekali, pada {{date}}",
       "minutely_other": "Setiap {{count}} menit",
       "hourly_other": "Setiap {{count}} jam",
+      "minutes": "pada menit ke-{{minutes}}",
       "daily_other": "Setiap {{count}} hari",
       "businessDays": "Senin sampai Jumat",
       "weekly_other": "Setiap {{count}} minggu",

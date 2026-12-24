@@ -8,6 +8,7 @@ import {
   Avatar,
   Button,
   Card,
+  codeAndBold,
   Dialog,
   DialogBody,
   DialogFooter,
@@ -206,7 +207,7 @@ function RoutineLine({ routine: r, onGo }: { routine: Routine; onGo: () => void 
               })
             : // On and waiting for its event (a PR, an email): what starts it, never "paused".
               r.active
-              ? when(r)
+              ? codeAndBold(when(r))
               : t("agentPage.overview.paused")}
         </span>
       </span>

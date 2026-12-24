@@ -12808,6 +12808,8 @@ export const en = {
       minutely_other: "Every {{count}} minutes",
       hourly_one: "Every hour",
       hourly_other: "Every {{count}} hours",
+      /** After "Every hour": the minutes of the hour it runs at, a list ("15 and 45"). */
+      minutes: "at minutes {{minutes}}",
       daily_one: "Every day",
       daily_other: "Every {{count}} days",
       businessDays: "Monday to Friday",

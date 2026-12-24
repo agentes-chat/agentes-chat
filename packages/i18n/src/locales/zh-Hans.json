@@ -11263,6 +11263,7 @@
       "once": "一次，在 {{date}}",
       "minutely_other": "每 {{count}} 分钟",
       "hourly_other": "每 {{count}} 小时",
+      "minutes": "第 {{minutes}} 分钟",
       "daily_other": "每 {{count}} 天",
       "businessDays": "周一至周五",
       "weekly_other": "每 {{count}} 周",

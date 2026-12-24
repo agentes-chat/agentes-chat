@@ -11724,6 +11724,7 @@
       "minutely_other": "Elke {{count}} minuten",
       "hourly_one": "Elk uur",
       "hourly_other": "Elke {{count}} uur",
+      "minutes": "op minuut {{minutes}}",
       "daily_one": "Elke dag",
       "daily_other": "Elke {{count}} dagen",
       "businessDays": "Maandag tot en met vrijdag",

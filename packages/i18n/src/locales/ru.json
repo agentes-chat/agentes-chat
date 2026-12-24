@@ -12473,6 +12473,7 @@
       "hourly_few": "Каждые {{count}} часа",
       "hourly_many": "Каждые {{count}} часов",
       "hourly_other": "Каждые {{count}} часа",
+      "minutes": "в минуты {{minutes}}",
       "daily_one": "Каждый {{count}} день",
       "daily_few": "Каждые {{count}} дня",
       "daily_many": "Каждые {{count}} дней",

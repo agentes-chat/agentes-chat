@@ -2,7 +2,14 @@ import { describe, expect, test } from "bun:test";
 import { nextOccurrences, type RecurrenceRule } from "@agenteschat/ui";
 import type { TFunction } from "i18next";
 import { createI18n } from "@/i18n";
-import { fromApiRule, recurrenceLabels, ruleSentence, toApiRule, upcomingLabels } from "@/lib/recurrence";
+import {
+  fromApiRule,
+  recurrenceLabels,
+  ruleSentence,
+  scheduleSentence,
+  toApiRule,
+  upcomingLabels,
+} from "@/lib/recurrence";
 
 const i18n = createI18n("pt-BR");
 const t = i18n.t.bind(i18n) as TFunction;
@@ -21,6 +28,37 @@ const local = (rule: RecurrenceRule, from = "2026-10-12T00:00:00-03:00", n = 3) 
       hourCycle: "h23",
     }).format(d),
   );
+
+describe("a schedule kept as a cron, in the reader's words", () => {
+  const said = (cron: string) => scheduleSentence(t, "pt-BR", { cron, timezone: SP }, new Date(), false);
+  test.each([
+    ["* * * * *", "A cada minuto"],
+    ["*/30 * * * *", "A cada 30 minutos"],
+    ["15,45 * * * *", "A cada hora, nos minutos 15 e 45"],
+    ["0 9-18 * * *", "A cada hora, 09:00 às 18:00"],
+    ["0 8-19/2 * * *", "A cada 2 horas, 08:00 às 18:00"],
+    ["*/15 9-18 * * 1,3", "A cada 15 minutos, seg e qua, 09:00 às 18:45"],
+    // As an import writes a cadence that started at 03:07.
+    ["7/15 * * * *", "A cada 15 minutos"],
+    ["7 3/2 * * *", "A cada 2 horas, a partir das 03:07"],
+    ["0 * * * 1,3", "A cada hora, seg e qua, a partir das 00:00"],
+    ["30 9 * * *", "Todos os dias, às 09:30"],
+    ["30 9 * * 1,3", "Toda semana, seg e qua, às 09:30"],
+    // No words fit these: as typed, as code.
+    ["*/10 */3 * * *", "`*/10 */3 * * *`"],
+    ["15,45 9 * * *", "`15,45 9 * * *`"],
+    ["15,45 9-18 1 * *", "`15,45 9-18 1 * *`"],
+    ["0-30 * * * *", "`0-30 * * * *`"],
+  ])("%s", (cron, words) => {
+    expect(said(cron)).toBe(words);
+  });
+
+  test("with its zone's name in that language", () => {
+    expect(scheduleSentence(t, "pt-BR", { cron: "15,45 * * * *", timezone: SP })).toBe(
+      "A cada hora, nos minutos 15 e 45 (horário de Brasília)",
+    );
+  });
+});
 
 describe("next occurrences", () => {
   test("annual event previews include the year and all-day ones omit the midnight clock", () => {

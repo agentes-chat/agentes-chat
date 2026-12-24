@@ -11216,6 +11216,7 @@
       "once": "한 번, {{date}}",
       "minutely_other": "{{count}}분마다",
       "hourly_other": "{{count}}시간마다",
+      "minutes": "{{minutes}}분",
       "daily_other": "{{count}}일마다",
       "businessDays": "월요일부터 금요일까지",
       "weekly_other": "{{count}}주마다",

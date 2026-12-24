@@ -1,6 +1,6 @@
 import type { ProposedRoutine } from "@agenteschat/client";
-import { clockHour, numberFormat, ordinalText, toYmd } from "@agenteschat/client/lib/format";
-import { dayMonth, fromApiRule, ruleSentence } from "@agenteschat/client/lib/recurrence";
+import { clockHour, numberFormat, ordinalText } from "@agenteschat/client/lib/format";
+import { dayMonth, scheduleSentence } from "@agenteschat/client/lib/recurrence";
 import type { RecurrenceLabels } from "@agenteschat/ui";
 import { nextOccurrences, type RecurrenceRule, WEEKDAYS, weekdayOfYmd } from "@agenteschat/ui/recurrence";
 import type { TFunction } from "i18next";
@@ -98,8 +98,8 @@ export function upcomingLabels(locale: string, rule: RecurrenceRule, from = new 
   });
 }
 
-export { fromApiRule, ruleSentence, toApiRule } from "@agenteschat/client/lib/recurrence";
+export { fromApiRule, ruleSentence, scheduleSentence, toApiRule } from "@agenteschat/client/lib/recurrence";
 
-/** When a proposed agent's routine runs, in the reader's words; a schedule no rule holds, as the agent wrote it. */
+/** When a proposed agent's routine runs, in the reader's words. */
 export const proposedRoutineWhen = (t: TFunction, locale: string, r: ProposedRoutine, now = new Date()) =>
-  r.rule ? ruleSentence(t, locale, fromApiRule(r.rule, toYmd(now)), now) : r.schedule;
+  scheduleSentence(t, locale, r, now);

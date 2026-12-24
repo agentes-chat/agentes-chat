@@ -11222,6 +11222,7 @@
       "once": "1回のみ、{{date}}",
       "minutely_other": "{{count}}分ごと",
       "hourly_other": "{{count}}時間ごと",
+      "minutes": "{{minutes}}分",
       "daily_other": "{{count}}日ごと",
       "businessDays": "月曜日から金曜日",
       "weekly_other": "{{count}}週間ごと",

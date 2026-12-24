@@ -12459,6 +12459,7 @@ export const ptBR = {
       minutely_other: "A cada {{count}} minutos",
       hourly_one: "A cada hora",
       hourly_other: "A cada {{count}} horas",
+      minutes: "nos minutos {{minutes}}",
       daily_one: "Todos os dias",
       daily_other: "A cada {{count}} dias",
       businessDays: "De segunda a sexta",

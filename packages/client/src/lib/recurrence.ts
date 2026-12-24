@@ -1,7 +1,8 @@
 import { BUSINESS_DAYS, type RecurrenceRule, type Weekday, weekdayOfYmd } from "@agenteschat/ui/recurrence";
 import type { TFunction } from "i18next";
 import type { ApiRule } from "../api/types";
-import { dateFormat, formatWallTime, joinNames, keepWhole, ordinalText } from "./format";
+import { dateFormat, formatWallTime, joinNames, keepWhole, ordinalText, toYmd } from "./format";
+import { cronRule } from "./routine-view";
 import { timezoneName } from "./routines";
 
 const POSITIONED = /^([+-]?\d+)?(MO|TU|WE|TH|FR|SA|SU)$/;
@@ -97,22 +98,29 @@ const shortDate = (locale: string, ymd: string, now = new Date()) => {
 
 const WEEKDAY_KEYS = { MO: "mon", TU: "tue", WE: "wed", TH: "thu", FR: "fri", SA: "sat", SU: "sun" } as const;
 
+/** A clock reading kept together, even next to the Adjust button on a narrow phone. */
+const clockOf = (locale: string, hhmm: string) => keepWhole(formatWallTime(locale, hhmm));
+
+/** "seg, ter e qua". */
+const dayNames = (t: TFunction, list: Weekday[]) =>
+  joinNames(
+    list.map((d) => t(`recurrence.wd.${d}.abbr`)),
+    t,
+  );
+
 function cadence(t: TFunction, locale: string, rule: RecurrenceRule, now: Date): string {
-  // Keep a clock reading together, even next to the Adjust button on a narrow phone.
-  const clock = (hhmm: string) => keepWhole(formatWallTime(locale, hhmm));
+  const clock = (hhmm: string) => clockOf(locale, hhmm);
   const n = Math.max(1, rule.interval || 1);
-  const days = (list: Weekday[]) =>
-    joinNames(
-      list.map((d) => t(`recurrence.wd.${d}.abbr`)),
-      t,
-    );
+  const days = (list: Weekday[]) => dayNames(t, list);
   let head: string;
   switch (rule.freq) {
     case "once":
       head = t("recurrence.s.once", { date: shortDate(locale, rule.start, now) });
       break;
     case "hourly":
-      head = t("recurrence.s.hourly", { count: n });
+      head = [t("recurrence.s.hourly", { count: n }), ...(rule.byWeekday?.length ? [days(rule.byWeekday)] : [])].join(
+        ", ",
+      );
       break;
     case "daily":
       head = isBusiness(rule.byWeekday)
@@ -172,4 +180,58 @@ export function ruleSentence(
   if (rule.until) out += `, ${t("recurrence.s.until", { date: shortDate(locale, rule.until, now) })}`;
   else if (rule.count) out += `, ${t("recurrence.s.count", { count: rule.count })}`;
   return out;
+}
+
+/**
+ * A cron no rule holds, in words: "A cada 15 minutos, 09:00 às 18:45", "A cada hora, nos minutos 15 e 45, seg e qua".
+ * Null when these words can't say it.
+ */
+function cronWords(t: TFunction, locale: string, cron: string): string | null {
+  const [mi = "", h = "", ...day] = cron.trim().split(/\s+/);
+  const stepped = /^(?:\*|(\d+))\/(\d+)$/.exec(mi === "*" ? "*/1" : mi);
+  const step = Number(stepped?.[2] ?? 0);
+  const start = Number(stepped?.[1] ?? 0);
+  // Its minutes of the hour: every one of a list, the first and the last of a step.
+  const minutes = step
+    ? [start, start + Math.floor((59 - start) / step) * step]
+    : /^\d+(,\d+)*$/.test(mi)
+      ? mi
+          .split(",")
+          .map(Number)
+          .sort((a, b) => a - b)
+      : [];
+  const [, first, last, hourStep] = /^(?:\*|(\d+)(?:-(\d+))?)(?:\/(\d+))?$/.exec(h) ?? ["", "?"];
+  const every = Number(hourStep ?? 1);
+  // Its days, read as an hourly cron's: none for days of the month or months.
+  const on = cronRule(["0", "*", ...day].join(" "), "");
+  if (!on || !minutes.length || (step && every > 1) || (first && !last && !hourStep)) return null;
+  const clock = (hour: number, minute = 0) => clockOf(locale, `${hour}:${minute}`);
+  const from = first && clock(Number(first), minutes[0]);
+  const parts = [step ? t("recurrence.s.minutely", { count: step }) : t("recurrence.s.hourly", { count: every })];
+  if (!step && minutes.length > 1)
+    parts.push(t("recurrence.s.minutes", { minutes: joinNames(minutes.map(String), t) }));
+  if (on.byWeekday?.length) parts.push(dayNames(t, on.byWeekday as Weekday[]));
+  if (from && last) {
+    const to = Number(last) - ((Number(last) - Number(first)) % every);
+    parts.push(t("calendar.timeRange", { from, to: clock(to, minutes.at(-1)) }));
+  } else if (from) parts.push(t("recurrence.s.from", { time: from }));
+  return parts.join(", ");
+}
+
+/**
+ * When a routine runs, in the reader's words: its rule's sentence, else its cron's. A cron no words fit stays as typed,
+ * between backticks (drawn as code). Never the server's `description`, which is English, for the model.
+ */
+export function scheduleSentence(
+  t: TFunction,
+  locale: string,
+  schedule: { rule?: ApiRule | null; cron: string; timezone: string },
+  now = new Date(),
+  withZone = true,
+): string {
+  const { cron, timezone } = schedule;
+  const rule = schedule.rule ?? cronRule(cron, timezone);
+  if (rule) return ruleSentence(t, locale, fromApiRule(rule, toYmd(now)), now, withZone);
+  const words = cronWords(t, locale, cron) ?? `\`${cron}\``;
+  return withZone ? `${words} (${timezoneName(timezone, locale)})` : words;
 }
