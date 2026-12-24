@@ -61,6 +61,10 @@ function services(enabled: string[]) {
     echoToken: false,
     result: "Fixed coupon handling. All tests passed.",
     duringRead: undefined as (() => Promise<void>) | undefined,
+    /** What `view: "activity"` answers with, as T3 stores it. */
+    activity: [] as Record<string, unknown>[],
+    pullFiles: [] as Record<string, unknown>[],
+    merges: [] as unknown[],
   };
   const http = (async (input: string | URL, init?: RequestInit) => {
     const url = String(input);
@@ -84,10 +88,18 @@ function services(enabled: string[]) {
       });
     if (url === `${auth}/register`) return Response.json({ client_id: "test-mcp-client" }, { status: 201 });
     if (url === `${auth}/token`) return Response.json({ access_token: credential, expires_in: 3600 });
-    if (url.startsWith("https://api.github.com/repos/demo/shop/")) {
+    if (`${url}/`.startsWith("https://api.github.com/repos/demo/shop/")) {
       if (new Headers(init?.headers).get("authorization") !== "Bearer ghp_test_for_checks")
         return new Response(null, { status: 401 });
       if (remote.githubDown) return new Response(null, { status: 503 });
+      if (url.endsWith("/repos/demo/shop"))
+        return Response.json({ allow_merge_commit: false, allow_squash_merge: true });
+      if (url.includes("/pulls/12/files")) return Response.json(remote.pullFiles);
+      if (url.endsWith("/pulls/12/merge")) {
+        remote.merges.push([init?.method, JSON.parse(String(init?.body))]);
+        remote.merged = true;
+        return Response.json({ merged: true });
+      }
       if (url.endsWith("/pulls/12"))
         return Response.json({
           state: remote.merged ? "closed" : "open",
@@ -181,6 +193,17 @@ function services(enabled: string[]) {
     }
     if (args.threadId !== threadId || remote.down) throw new Error("Unavailable");
     if (name === T3_ACTIONS.read) await remote.duringRead?.();
+    if (name === T3_ACTIONS.read && args.view === "activity") {
+      const items = remote.activity.filter((i) =>
+        args.itemId ? i.itemId === args.itemId : Number(i.position) > Number(args.afterPosition),
+      );
+      return ok({
+        thread: { threadId, status: remote.state, worktreePath: "/home/ana/shop" },
+        items,
+        nextPosition: items.at(-1)?.position ?? null,
+        hasMore: false,
+      });
+    }
     if (name === T3_ACTIONS.read)
       return ok({
         thread: {
@@ -1346,4 +1369,120 @@ test("two parallel coding threads keep their own history, permissions, controls 
   expect((await api(task)).status).toBe(404);
   expect((await list()).map((r) => r.id)).toEqual([second.id]);
   expect((await api(other)).status).toBe(200);
+});
+
+const step = (position: number, type: string, text: string, extra = {}) => ({
+  position,
+  itemId: `item-${position}`,
+  visibility: "local",
+  sourceThreadId: threadId,
+  type,
+  status: "completed",
+  title: null,
+  text,
+  textTruncated: false,
+  updatedAt: new Date(Date.now() + position * 1000).toISOString(),
+  ...extra,
+});
+
+test("a person watches the session step by step, opens a file, answers, and merges its pull request", async () => {
+  const { calls, remote, api, allow, tick, member, base, t, orgId } = await setup();
+  const { task, view } = await allow();
+  const activity = async (after = -1) => {
+    await t.db.update(schema.codingTasks).set({ stepsAt: null });
+    return (await api(`${task}/activity?after=${after}`)).json();
+  };
+  const reads = () => calls.filter((c) => c.name === T3_ACTIONS.read && c.args.view === "activity");
+  remote.activity = [
+    step(0, "user_message", brief, { creationSource: "mcp" }),
+    step(1, "command_execution", "$ cat src/cart/total.ts\nconst PRIVATE_OUTPUT = 1"),
+    step(2, "file_change", "/home/ana/shop/src/cart/total.ts\n+2 -1\n@@ -1,1 +1,2 @@\n-old\n+new\n+line"),
+    step(3, "command_execution", "$ bun test cart", { status: "running" }),
+  ];
+  const first = await activity();
+  expect(first).toMatchObject({
+    steps: [
+      { position: 1, kind: "read", label: "src/cart/total.ts" },
+      { position: 2, kind: "edit", label: "src/cart/total.ts", additions: 2, deletions: 1 },
+      { position: 3, kind: "run", label: "bun test cart", status: "running" },
+    ],
+    after: 2,
+    behind: false,
+    state: "working",
+  });
+  for (const secret of [brief, "PRIVATE_OUTPUT", "/home/ana", threadId, "item-1"])
+    expect(JSON.stringify(first)).not.toContain(secret);
+
+  // Everyone in the channel watches the same read.
+  const asked = reads().length;
+  await Promise.all([api(`${task}/activity`), member(`${base}${task}/activity`), api(`${task}/activity`)]);
+  expect(reads()).toHaveLength(asked);
+
+  // The step that was running ends where it stands, and only what is new comes along.
+  remote.activity = remote.activity.map((i) => (i.position === 3 ? { ...i, status: "failed" } : i));
+  remote.activity.push(step(4, "assistant_message", "The guest cart has the same bug."));
+  expect(await activity(2)).toMatchObject({
+    steps: [
+      { position: 3, status: "failed" },
+      { position: 4, kind: "say", body: "The guest cart has the same bug." },
+    ],
+    after: 4,
+  });
+  expect(reads().at(-1)?.args).toMatchObject({ afterPosition: 2 });
+
+  expect(await (await api(`${task}/files`)).json()).toEqual({
+    files: [{ path: "src/cart/total.ts", change: "edit", additions: 2, deletions: 1 }],
+    total: 1,
+    from: "edits",
+  });
+  const file = `${task}/diff?path=${encodeURIComponent("src/cart/total.ts")}`;
+  expect(await (await api(file)).json()).toEqual({
+    path: "src/cart/total.ts",
+    patch: "@@ -1,1 +1,2 @@\n-old\n+new\n+line",
+    partial: false,
+  });
+  expect((await api(`${task}/diff?path=/etc/passwd`)).status).toBe(404);
+
+  // The steps saw the question before the next poll would: the card asks at once.
+  remote.state = "waiting";
+  await activity(4);
+  expect(await view()).toMatchObject({ state: "waiting", text: "Which coupon?" });
+  expect((await api(task, { json: { action: "send", prompt: "WINTER" } })).status).toBe(200);
+  expect(await activity(4)).toMatchObject({ words: [{ text: "WINTER" }] });
+
+  remote.state = "completed";
+  remote.check = "success";
+  remote.pullFiles = [
+    { filename: "src/a.ts", status: "added", additions: 1, deletions: 0, patch: "@@ -0,0 +1 @@\n+a" },
+    { filename: "src/cart/total.ts", status: "modified", additions: 40, deletions: 0 },
+  ];
+  await tick();
+  expect(await view()).toMatchObject({ prState: "open", ci: "passed", canMerge: true, kind: "task" });
+  expect(await (await api(`${task}/files`)).json()).toMatchObject({
+    files: [{ path: "src/cart/total.ts" }, { path: "src/a.ts", change: "create" }],
+    from: "pull",
+  });
+  // GitHub leaves a very large patch out: say so instead of showing nothing changed.
+  expect(await (await api(file)).json()).toMatchObject({ patch: "", partial: true });
+
+  expect((await member(`${base}${task}/merge`, { json: {} })).status).toBe(403);
+  remote.check = "failure";
+  expect((await api(`${task}/merge`, { json: {} })).status).toBe(409);
+  expect(remote.merges).toEqual([]);
+  remote.check = "success";
+  const merged = await api(`${task}/merge`, { json: {} });
+  expect(await merged.json()).toMatchObject({ prState: "merged", canMerge: false, queued: false });
+  expect(remote.merges).toEqual([["PUT", { sha: "a".repeat(40), merge_method: "squash" }]]);
+  const audited = await t.db.select().from(schema.auditLog).where(eq(schema.auditLog.orgId, orgId));
+  expect(audited.filter((row) => row.action === "coding.merged")).toHaveLength(1);
+});
+
+test("someone who can't see the conversation can't read its session's steps, files or code", async () => {
+  const { api, allow, t, base, orgId, owner, remote } = await setup("dm");
+  const { task } = await allow();
+  remote.activity = [step(1, "file_change", "src/a.ts\n+1 -0\n@@ -0,0 +1 @@\n+a")];
+  expect((await api(`${task}/activity`)).status).toBe(200);
+  const outsider = await joinByInvitation(t, owner, orgId, "outsider@example.com", { role: "member" });
+  for (const path of ["/activity", "/files", "/diff?path=src%2Fa.ts"])
+    expect([403, 404]).toContain((await outsider(base + task + path)).status);
 });

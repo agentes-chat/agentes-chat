@@ -1,12 +1,16 @@
 import {
   type CodingDeps,
   channelCodingTasks,
+  codingActivity,
+  codingFileDiff,
+  codingFiles,
   codingProjects,
   codingSettings,
   controlCodingTask,
   getCodingTask,
   type MachinePairing,
   maestriPairing,
+  mergeCodingTask,
   setCodingDestination,
 } from "@agenteschat/engine";
 import { codingAppIds } from "@agenteschat/providers/coding";
@@ -61,9 +65,40 @@ const card = z
     prState: z.enum(["open", "merged", "closed"]).nullable(),
     ci: z.enum(["pending", "passed", "failed"]).nullable(),
     canControl: z.boolean(),
+    kind: z.enum(["task", "link"]).openapi({ description: "Started here, or a session a person mentioned" }),
+    startedAt: z.iso.datetime(),
+    tracksSteps: z.boolean(),
+    canMerge: z.boolean(),
     updatedAt: z.iso.datetime(),
   })
   .openapi("CodingTask");
+const change = z.enum(["create", "edit", "delete", "move"]);
+const lines = z.object({ additions: z.number().int().nonnegative(), deletions: z.number().int().nonnegative() });
+const activity = z
+  .object({
+    steps: z.array(
+      lines.extend({
+        position: z.number().int(),
+        kind: z.enum(["read", "search", "run", "edit", "web", "tool", "agent", "ship", "say", "me"]),
+        status: z.enum(["running", "done", "failed"]),
+        label: z.string(),
+        change: change.nullable(),
+        body: z.string().nullable(),
+        at: z.iso.datetime(),
+      }),
+    ),
+    words: z.array(z.object({ id: z.uuid(), userId: z.string().nullable(), text: z.string(), at: z.iso.datetime() })),
+    after: z.number().int(),
+    behind: z.boolean(),
+    state: card.shape.state,
+  })
+  .openapi("CodingActivity");
+const files = z.object({
+  files: z.array(lines.extend({ path: z.string(), change })),
+  total: z.number().int().nonnegative(),
+  from: z.enum(["pull", "edits"]),
+});
+const diff = z.object({ path: z.string(), patch: z.string(), partial: z.boolean() });
 const reference = card
   .pick({
     id: true,
@@ -199,6 +234,66 @@ export function codingRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId, id } = c.req.valid("param");
       return c.json(await controlCodingTask(services, c.get("user").id, orgId, id, c.req.valid("json")), 200);
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: `${taskPath}/activity`,
+      tags,
+      security,
+      summary: "What a coding session did, step by step",
+      request: { params: task, query: z.object({ after: z.coerce.number().int().min(-1).default(-1) }) },
+      responses: { 200: json(activity), ...errors },
+    }),
+    async (c) => {
+      const { orgId, id } = c.req.valid("param");
+      return c.json(await codingActivity(services, c.get("user").id, orgId, id, c.req.valid("query").after), 200);
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: `${taskPath}/files`,
+      tags,
+      security,
+      summary: "The files a coding session changed",
+      request: { params: task },
+      responses: { 200: json(files), ...errors },
+    }),
+    async (c) => {
+      const { orgId, id } = c.req.valid("param");
+      return c.json(await codingFiles(services, c.get("user").id, orgId, id), 200);
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: `${taskPath}/diff`,
+      tags,
+      security,
+      summary: "One file's change, read now from its app or its pull request",
+      request: { params: task, query: z.object({ path: z.string().min(1).max(4096) }) },
+      responses: { 200: json(diff), ...errors },
+    }),
+    async (c) => {
+      const { orgId, id } = c.req.valid("param");
+      return c.json(await codingFileDiff(services, c.get("user").id, orgId, id, c.req.valid("query").path), 200);
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: `${taskPath}/merge`,
+      tags,
+      security,
+      summary: "Merge the session's pull request",
+      request: { params: task },
+      responses: { 200: json(card.extend({ queued: z.boolean() })), ...errors },
+    }),
+    async (c) => {
+      const { orgId, id } = c.req.valid("param");
+      return c.json(await mergeCodingTask(services, c.get("user").id, orgId, id), 200);
     },
   );
   return app;
