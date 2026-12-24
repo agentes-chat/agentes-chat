@@ -254,11 +254,16 @@ export function look() {
               : el.localName),
     );
 
-  /** Where it stands, for telling it from the `others` of its name: the widest part it alone is in, and what is before it. */
-  function around(el: HTMLElement, others: HTMLElement[]) {
+  /** The widest part of the page it alone is in, of the `others` of its name. */
+  function part(el: HTMLElement, others: HTMLElement[]) {
     let box = el;
     for (let up = el.parentElement; up && !others.some((o) => o !== el && up?.contains(o)); up = up.parentElement)
       box = up;
+    return box;
+  }
+  /** Where it stands, for telling it from the `others` of its name: what is in its own part, and what is before it. */
+  function around(el: HTMLElement, others: HTMLElement[]) {
+    const box = part(el, others);
     const before = box.previousElementSibling;
     return {
       inside: clean(plainText(box, 120)).slice(0, 80),
@@ -266,7 +271,7 @@ export function look() {
     };
   }
 
-  return { visible, plainText, label, sensitive, usable, controls, pageText, holds, kind, around };
+  return { visible, plainText, label, sensitive, usable, controls, pageText, holds, kind, part, around };
 }
 export type Look = ReturnType<typeof look>;
 

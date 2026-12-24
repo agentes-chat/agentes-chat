@@ -181,6 +181,46 @@ try {
   );
   const part = await ask(3, "read Timbre @ Baixo");
   assert(part.content.includes("Around “Timbre”"), part.content);
+  // Words that told one from the other hold for the lines after them, and not for the next call.
+  const sounds = () => page.evaluate("[...document.querySelectorAll('select')].map((s) => s.value).join()");
+  const kept = await ask(
+    3,
+    "set Timbre @ Melodia = Piano\nset Timbre = Sino\nset Timbre @ Baixo = Sino\nset Timbre = Piano",
+  );
+  assert(!kept.isError && (await sounds()) === "Piano,Sino", kept.content);
+  assert((await ask(3, "set Timbre = Piano")).isError);
+  // Two of them turn the same step on: it is on. Whoever saw it on turns it off.
+  const pressed = () => page.evaluate("document.querySelectorAll('[aria-pressed=true]').length");
+  const twice = await Promise.all([0, 1].map((i) => ask(i, "click Bumbo, passo 13")));
+  assert.equal(await pressed(), 1);
+  const [on] = twice.filter((said) => said.content.includes("“Bumbo, passo 13” is on already: "));
+  assert(on, twice.map((said) => said.content).join());
+  await ask(1, "click Bumbo, passo 13");
+  assert.equal(await pressed(), 0);
+  // A menu that is a plain box and closes with any click outside it is waited for once that was seen, and opened again.
+  await page.evaluate(
+    `document.body.insertAdjacentHTML("beforeend", '<div id="add"><button aria-expanded="false">Adicionar som</button><div hidden><button>Palma</button><button>Agogô</button></div><p></p></div><div id="notes"><div><button aria-expanded="true">Notas</button></div><div><label>Oitava <select><option>4</option><option>5</option></select></label></div></div>');
+     const [opener, box, said] = document.querySelector("#add").children;
+     const show = (on) => { opener.ariaExpanded = String(on); box.hidden = !on };
+     opener.onclick = () => show(box.hidden);
+     for (const sound of box.children) sound.onclick = () => { said.textContent += sound.textContent + " "; show(false) };
+     document.addEventListener("click", (e) => { if (!opener.parentElement.contains(e.target)) show(false) });
+     const notes = document.querySelector("#notes button"); notes.onclick = () => { const on = notes.ariaExpanded !== "true"; notes.ariaExpanded = String(on); notes.parentElement.nextElementSibling.hidden = !on }`,
+  );
+  const [added, busy] = await Promise.all([
+    ask(0, "click Adicionar som\nclick Palma\nclick Adicionar som\nclick Agogô", 150),
+    ask(1, "click Bumbo, passo {17-24}\nclick Bumbo, passo {17-24}", 20),
+  ]);
+  assert(!added.isError && !busy.isError, `${added.content}\n${busy.content}`);
+  assert.equal(await page.evaluate("document.querySelector('#add p').textContent"), "Palma Agogô ");
+  // Open from the start, and clicked for what it holds: it is open at the end, for the line that needs it.
+  const held = await ask(2, "click Notas\nset Oitava = 5", 150);
+  assert(!held.isError, held.content);
+  const octave = "[...document.querySelectorAll('#notes select')].map((s) => s.checkVisibility() + s.value).join()";
+  assert.equal(await page.evaluate(octave), "true5");
+  await ask(2, "click Notas");
+  assert.equal(await page.evaluate(octave), "false5");
+  await page.evaluate("for (const id of ['add', 'notes']) document.getElementById(id).remove()");
   // What somebody else selected meanwhile is never written over: what this agent selected comes back first, or it hears.
   await ask(0, "double Cena 1\nwait Editando cena 1\nread");
   await ask(1, "double Cena 3");
@@ -280,7 +320,7 @@ try {
   const missing = await ask(1, "click Reco-reco");
   assert(missing.isError && missing.ms < 3_500, `${missing.ms} ms`);
   const row = await ask(2, "click Bumbo, passo {20-23}");
-  assert(row.content.includes("“Bumbo, passo 20”, “Bumbo, passo 21”"), row.content);
+  assert(row.content.includes("Clicked “Bumbo, passo {20-23}”"), row.content);
   console.log("AN EDITOR WITH ONE SELECTION: ok");
   const leave = await ask(0, `go ${new URL(url).origin}/outro`);
   assert(leave.isError && leave.content.includes("is working in this tab"), leave.content);

@@ -134,3 +134,27 @@ test("a plan runs as it is written, each step as soon as it comes, and ends with
   });
   expect(did).toEqual(["A 0 true", "B 2 true", "C 1 true"]);
 });
+
+test("a step can wait for what the next one names, or for the end of the plan", async () => {
+  const feed = new PlanFeed([{ action: "click", on: "Notes" }], true);
+  const next: (string | undefined)[] = [];
+  const end = Date.now() + 5_000;
+  const answer = runSteps(
+    {
+      step: async (_, tab, { after, coming }) => {
+        next.push(after, await coming());
+        return { answer: { ok: true, text: "" }, tab };
+      },
+      look: async () => ({ ok: true, text: "" }),
+      left: () => end - Date.now(),
+    },
+    { action: "plan", steps: feed.steps },
+    feed,
+  );
+  await Bun.sleep(5);
+  feed.add([{ action: "set", on: "Sound", text: "Bell" }], true);
+  await Bun.sleep(5);
+  feed.add([], false);
+  await answer;
+  expect(next).toEqual([undefined, "Sound", undefined, undefined]);
+});

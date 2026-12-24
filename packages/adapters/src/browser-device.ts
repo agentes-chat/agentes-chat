@@ -373,8 +373,10 @@ export interface StepPlace {
   index: number;
   /** The `BrowserHold` a person approved, in place of the step. */
   resume?: string;
-  /** What the step after this one names, which may be in what this one opens. */
+  /** What the step after this one names, which may be in what this one opens. Nothing: it names nothing, or none is here yet. */
   after?: string;
+  /** The same, once that step came or there is none. */
+  coming(): Promise<string | undefined>;
   /** Those that wait behind it, and whether more may come. */
   behind: number;
   open: boolean;
@@ -386,6 +388,8 @@ export interface PlanDriver {
   /** Milliseconds this plan still has. */
   left(): number;
 }
+/** An agent writes a line in a fraction of this. */
+const NEXT_MS = 800;
 const LOOKS = new Set<BrowserAction>(["tabs", "read", "screenshot", "wait", "say", "focus", "scroll", "close"]);
 const STEP_TEXT = 6_000;
 const DID = /^([^“\n]*“)([^”]*)(”[^\n]*)$/;
@@ -448,7 +452,8 @@ export async function runSteps(
     const step = index < 0 ? ({ action: "click" } as const) : await feed.at(index, driver.left());
     if (!step) break;
     const behind = feed.steps.length - index - 1;
-    const place = { index, after: feed.steps[index + 1]?.on, behind, open: feed.open };
+    const coming = async () => (await feed.at(index + 1, Math.min(NEXT_MS, driver.left())))?.on;
+    const place = { index, after: feed.steps[index + 1]?.on, coming, behind, open: feed.open };
     const result: StepResult =
       driver.left() > 0
         ? await driver.step(step, tab, index < 0 ? { ...place, resume: plan.resume } : place)

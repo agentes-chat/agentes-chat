@@ -410,7 +410,8 @@ export class Tabs {
       }
     };
     if (command.action !== "plan") {
-      const { answer } = await step(command as PlanStep, undefined, { index: 0, behind: 0, open: false });
+      const alone = { index: 0, behind: 0, open: false, coming: async () => undefined };
+      const { answer } = await step(command as PlanStep, undefined, alone);
       return { answer, state, capture };
     }
     const first = command.tab ? this.grants.get(command.tab) : this.last(agentId);
@@ -526,7 +527,7 @@ export class Tabs {
     { offer, agent, approve, begin, active, step, find }: Context,
     one: PlanStep,
     current: string | undefined,
-    { index, resume, after, behind, open }: StepPlace,
+    { index, resume, after, coming, behind, open }: StepPlace,
   ): Promise<StepResult> {
     const { agentId, expiresAt } = offer;
     const plan = offer.command.action === "plan";
@@ -616,17 +617,18 @@ export class Tabs {
           on,
           among: one.in,
           step: crypto.randomUUID().slice(0, 8),
-          after,
+          after: after ?? (open && !behind ? undefined : ""),
           behind,
           rest: behind ? GOES_ON_MS.behind : open ? GOES_ON_MS.open : 0,
           dry: !plan,
           ...address(grant),
         };
         const looks = command.action === "read" || command.action === "scroll";
-        const send = async (more: Partial<typeof task> = {}) => {
+        const send = async (more: Partial<typeof task> = {}): Promise<Injected> => {
           // A click, a key or a choice can take the tab to another site. Its grant may follow there for a short while.
           if (command.action !== "fill" && !looks) grant.follow = { until: Date.now() + FOLLOW_MS, domains };
           const result = await inject(tabId, { ...task, ...more }, documentId);
+          if (result.asks) return send({ ...more, after: (await coming()) ?? "" });
           grant.next = result.next ?? grant.next;
           if (!result.missing && !result.waiting) {
             grant.busy = result.busy ?? grant.busy;

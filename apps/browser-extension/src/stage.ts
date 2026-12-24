@@ -43,6 +43,8 @@ type Choice<E> = {
   /** It was on when this agent looked, and it never clicked it. */
   seen: boolean;
 };
+/** What a click brought up: one control in it, and the name of what was clicked. */
+type Box<E> = { el: E; one: E; by: string };
 /** One agent on the page. */
 export interface Actor<E> {
   /** Where it is, in each group, in the order it got there. */
@@ -55,8 +57,8 @@ export interface Actor<E> {
   wrote: Set<E>;
   /** Since when it waits for others. */
   since?: number;
-  /** A menu or a dialog it opened, which any other click would close. */
-  layer?: E;
+  /** What its last click brought up, and when another agent clicked outside it. */
+  box?: Box<E> & { outside?: number };
 }
 export const newActor = <E>(): Actor<E> => ({ choices: new Map(), saw: new Map(), until: 0, wrote: new Set() });
 
@@ -102,6 +104,8 @@ export class Stage<E extends object> {
   /** Series and shapes whose clicks change nothing but the control itself. */
   private plain = new Set<string>();
   private effect?: Effect<E>;
+  /** Whose box is a menu: a click anywhere outside it closes it. */
+  private menus = new Set<string>();
   readonly actors = new Set<Actor<E>>();
 
   constructor(private page: Page<E>) {}
@@ -153,6 +157,28 @@ export class Stage<E extends object> {
   clicks(by: Actor<E>, piece: Piece<E>, before: Shown<E>, now: number, count: number) {
     this.effect = { by, piece, before, at: now, count };
   }
+  /** Its click brought that up. `menu`: the page calls it one. Of any other box it is learned (`clicked`). */
+  opens(actor: Actor<E>, box: Box<E>, menu: boolean) {
+    if (menu) this.menus.add(box.by);
+    actor.box = { ...box };
+  }
+  /** Any click. One outside another agent's box shows whether that closes it. */
+  clicked(by: Actor<E>, el: E, now: number) {
+    if (by.box) by.box.outside = undefined;
+    for (const { box } of this.actors)
+      if (box && box !== by.box && this.page.shows(box.el) && !this.page.contains(box.el, el)) box.outside = now;
+  }
+  private learnsMenus(now: number) {
+    for (const { box } of this.actors) {
+      if (!box || box.outside === undefined) continue;
+      const one = this.page.now(box.one);
+      const closed = !this.page.shows(box.el) && !(one && this.page.shows(one));
+      if (!closed && now - box.outside < SILENT_MS) continue;
+      if (closed) this.menus.add(box.by);
+      else this.menus.delete(box.by);
+      box.outside = undefined;
+    }
+  }
   /** The last click that may have turned something is still to be looked at (`settled`). */
   get pending() {
     return !!this.effect;
@@ -181,7 +207,9 @@ export class Stage<E extends object> {
     const shown = differing(before, after).filter((e) => e !== el && !gained.includes(e) && !lost.includes(e));
     const itself = before.on.has(el) !== after.on.has(el) || said(before, el) !== said(after, el);
     const did = { by, piece, before, shown: [...shown, ...gained.filter((e) => e !== el)] };
-    if (itself && !lost.length && !did.shown.length && this.independent(piece, before, after)) {
+    // One that is on with it, as a note in the row of its whole track, is its own doing too.
+    const alone = !lost.length && did.shown.every((e) => gained.includes(e) && before.controls.has(e));
+    if (itself && alone && this.independent(piece, before, after)) {
       this.plain.add(piece.family);
       if (piece.shape) this.plain.add(piece.shape);
       return did;
@@ -303,9 +331,12 @@ export class Stage<E extends object> {
    * close or whose field it would write over. Nobody is waited for longer than a moment.
    */
   waits(actor: Actor<E>, piece: Piece<E>, action: "click" | "write", now: number): boolean {
+    this.learnsMenus(now);
     const holder = [...this.actors].find((other) => {
       if (other === actor || other.until <= now) return false;
-      if (other.layer && this.page.shows(other.layer) && !this.page.contains(other.layer, piece.el)) return true;
+      const { box } = other;
+      if (box && this.menus.has(box.by) && this.page.shows(box.el) && !this.page.contains(box.el, piece.el))
+        return true;
       if (action === "click") return !this.isPlain(piece) && this.takes(piece, other);
       // One that lost its place writes there again only once it has it back.
       return other.wrote.has(piece.el) && ![...other.choices.values()].some((c) => c.taken && !c.seen);

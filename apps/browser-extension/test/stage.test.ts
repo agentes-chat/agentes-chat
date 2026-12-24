@@ -172,6 +172,24 @@ test("steps of a grid wait for nobody once two of them were seen on together", (
   expect(lost(otto, steps[2] as El)).toBeUndefined();
 });
 
+test("a note that also lights its own row's is a step of the grid all the same", () => {
+  const note = (n: number): El => ({ name: `checkbox C4, step ${n}`, on: false });
+  const row = (n: number): El => ({ name: `checkbox Melody, step ${n}`, on: false });
+  const [first, second, row1, row2] = [note(1), note(2), row(1), row(2)];
+  for (const [el, all] of [
+    [first, row1],
+    [second, row2],
+  ] as const)
+    el.click = () => {
+      el.on = all.on = !el.on;
+    };
+  const { agent, click, stage, piece } = page(first, second, row1, row2);
+  const [nina, bia] = [agent(), agent()];
+  click(nina, first);
+  click(bia, second);
+  expect(stage.isPlain(piece(note(3)))).toBe(true);
+});
+
 test("whoever only saw a tab on goes on in it, and a setting another agent chose stays", () => {
   const grid: El = { name: "grid" };
   const kick: El = { name: "button Kick, step 1", box: grid, on: false };
@@ -230,11 +248,50 @@ test("a menu is open for whoever opened it until its steps are over", () => {
   const save: El = { name: "button Save" };
   const { agent, stage, waits, pass } = page(copy, save);
   const [bia, theo] = [agent(), agent()];
-  bia.layer = menu;
+  stage.opens(bia, { el: menu, one: copy, by: "button More" }, true);
   stage.goesOn(bia, 0, 400);
   expect([waits(theo, save), waits(theo, copy)]).toEqual([true, false]);
   pass(500);
   expect(waits(theo, save)).toBe(false);
+});
+
+test("a box that a click outside closes is waited for from then on, and one that stays never is", () => {
+  const box: El = { name: "box" };
+  const tom: El = { name: "button Tom", box };
+  const step: El = { name: "checkbox Step" };
+  const { agent, stage, waits, pass } = page(box, tom, step);
+  const [lia, otto] = [agent(), agent()];
+  const opens = (by: string) => {
+    box.gone = tom.gone = false;
+    stage.opens(lia, { el: box, one: tom, by }, false);
+    pass(200);
+    stage.goesOn(lia, 0, 2_000);
+  };
+  opens("button Add track");
+  expect(waits(otto, step)).toBe(false);
+  stage.clicked(otto, step, 200);
+  box.gone = tom.gone = true;
+  expect(waits(otto, step)).toBe(false);
+  opens("button Add track");
+  expect([waits(otto, step), waits(otto, tom)]).toEqual([true, false]);
+  opens("button Notes");
+  stage.clicked(otto, step, 600);
+  pass(200);
+  expect(waits(otto, step)).toBe(false);
+  // The one who opened it closed it: that says nothing of a click outside it.
+  stage.clicked(otto, step, 800);
+  stage.clicked(lia, tom, 810);
+  box.gone = tom.gone = true;
+  waits(otto, step);
+  opens("button Notes");
+  expect(waits(otto, step)).toBe(false);
+  // Nor does a page that only drew it again.
+  stage.clicked(otto, step, 1_000);
+  box.gone = true;
+  pass(200);
+  waits(otto, step);
+  opens("button Notes");
+  expect(waits(otto, step)).toBe(false);
 });
 
 test("the page has answered a click once it changed and stayed still, and a silent one soon", () => {
