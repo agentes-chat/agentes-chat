@@ -154,6 +154,8 @@ function ReviewLists({
           const off = out(agent.handle);
           const skills = agent.skills.filter((name) => skillsIn.has(name));
           const edited = choice.edits[agent.handle]?.instructions;
+          // The last agent in stays: a package installs at least one.
+          const last = !off && coming.length === 1;
           return (
             <GroupedRow
               key={agent.handle}
@@ -164,6 +166,7 @@ function ReviewLists({
                   now.role,
                   `@${now.handle}`,
                   skills.length > 0 ? t("agentPackage.skillsOf", { names: skills.join(", ") }) : "",
+                  last ? t("agentPackage.lastAgent") : "",
                 ]
                   .filter(Boolean)
                   .join(" · "),
@@ -175,9 +178,8 @@ function ReviewLists({
               checked={!off}
               many
               faint={off}
-              // The last agent in stays: a package installs at least one.
               onPress={
-                !off && coming.length === 1
+                last
                   ? undefined
                   : () =>
                       setChoice((was) => ({

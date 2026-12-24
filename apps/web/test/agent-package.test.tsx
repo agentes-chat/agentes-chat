@@ -151,7 +151,7 @@ test("the Lodi package shows its avatars, reviews everything with a box and an e
   await click(review.getByRole("button", { name: "Ver o texto de Manual" }));
   expect(review.getByText("<b>conteúdo</b>")).toBeTruthy();
   // Testing Library reads a no-break space as a space: the day and its time stay together all the same.
-  expect(review.getByText("@luma · seg. 09:00 (America/Sao_Paulo)").textContent).toContain("seg.\u00a009:00");
+  expect(review.getByText("@luma · seg. 09:00 (horário de Brasília)").textContent).toContain("seg.\u00a009:00");
   await click(review.getByRole("checkbox", { name: "Incluir Manual" }));
   // Cadu renamed where he stands: his @ follows his name, in his task's line and in Luma's instructions too.
   await click(review.getAllByRole("button", { name: "Editar" })[1] as HTMLElement);
@@ -160,6 +160,15 @@ test("the Lodi package shows its avatars, reviews everything with a box and an e
   expect(review.getByText("Montagem · @beto")).toBeTruthy();
   await click(review.getByRole("button", { name: "Ver o texto de Luma" }));
   expect(review.getByText("Siga o guia e peça o corte ao @beto.")).toBeTruthy();
+  // With Luma out, Beto is the last one in: his line says why his box can't be unchecked.
+  const luma = review.getByRole("checkbox", { name: "Incluir Luma" });
+  await click(luma);
+  const items = () => [...document.querySelectorAll(".agent-package__item")].map((item) => item.textContent ?? "");
+  expect(items().filter((item) => item.includes("Um pacote precisa de ao menos um agente"))).toEqual([
+    expect.stringContaining("Beto"),
+  ]);
+  await click(luma);
+  expect(items().join()).not.toContain("ao menos um agente");
   expect(decisions).toHaveLength(0);
   await click(review.getByRole("button", { name: "Fechar" }));
   // The card shows the package as chosen, and its button installs it so.
