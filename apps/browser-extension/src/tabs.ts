@@ -159,6 +159,8 @@ export async function forgetMaps() {
 const FIND_MS = 6_000;
 /** With others at work in the tab: a name that isn't there by then is most likely a wrong one. */
 const SHARED_FIND_MS = 1_500;
+/** A part to read that isn't there by then is most often the agent's own word for the page, which it gets instead. */
+const PART_MS = 300;
 /** With somebody to ask which control a name means, the rest of the wait comes after their answer. */
 const ASK_MS = 250;
 /** Its turn comes by then, or something is wrong. */
@@ -181,21 +183,15 @@ const CROWD_MS = 300;
 const RECENT_MS = 30_000;
 
 type News = { by: string; name: string; text: string };
-/** A line for each stretch of one agent's work, so thirty clicks don't push the others' out. */
-function newsLines(news: News[]) {
-  const stretches: News[][] = [];
-  for (const entry of news) {
-    const last = stretches.at(-1);
-    if (last?.[0]?.by === entry.by) last.push(entry);
-    else stretches.push([entry]);
-  }
-  return stretches.map(
-    (all) =>
-      `- ${all[0]?.name}: ${inFewWords(all.map((e) => e.text))
-        .join(" ")
-        .slice(-500)}`,
-  );
-}
+const NEWS_MOST = 600;
+/** A line for each agent, with what it did last. */
+const newsLines = (news: News[]) =>
+  [...new Set(news.map(({ by }) => by))].map((by) => {
+    const all = news.filter((entry) => entry.by === by);
+    const did = inFewWords(all.map(({ text }) => text));
+    const from = did.findIndex((_, i) => did.slice(i).join(" ").length <= NEWS_MOST);
+    return `- ${all[0]?.name}: ${from > 0 ? "… " : ""}${from < 0 ? `… ${did.at(-1)?.slice(-NEWS_MOST)}` : did.slice(from).join(" ")}`;
+  });
 
 /** A grant covers exactly one agent, one tab and one origin. No tab ID is sent off the device. */
 export class Tabs {
@@ -522,7 +518,7 @@ export class Tabs {
     grant.heard = log.length;
     if (!others.length && !news.length) return "";
     const names = others.map((g) => g.agent.name).join(", ");
-    const did = newsLines(news).slice(-12);
+    const did = newsLines(news);
     return `${names ? `Also working in this tab: ${names}.\n` : ""}${did.length ? `What they did since you last looked:\n${did.join("\n")}\n` : ""}`;
   }
 
@@ -648,9 +644,11 @@ export class Tabs {
           );
           kept.held = undefined;
         } else {
-          const most = this.shares(grant) ? SHARED_FIND_MS : FIND_MS;
+          const reads = command.action === "read";
+          const most = reads ? PART_MS : this.shares(grant) ? SHARED_FIND_MS : FIND_MS;
           const ask = on && !looks && offer.command.action === "plan" && offer.command.ask ? find : undefined;
-          did = await this.patiently(grant, ask ? ASK_MS : most, active, () => send()).catch(async (error) => {
+          const result = await this.patiently(grant, ask ? ASK_MS : most, active, () => send()).catch(async (error) => {
+            if (error instanceof Refusal && error.unnamed && reads) return;
             if (!ask || !(error instanceof Refusal) || !error.unnamed) throw error;
             const found = await this.meant(grant, index, command.action, ask);
             if (!found) return this.patiently(grant, most, active, () => send());
@@ -658,6 +656,11 @@ export class Tabs {
             const { ref } = found;
             return this.patiently(grant, most, active, () => send({ command: { ...command, ref }, on: undefined }));
           });
+          if (!result) {
+            const page = await this.read(grant, DEVICE_LIMITS.text - 200);
+            return { ...done(`No part is named “${on}”. The whole page:\n${page}`), whole: true };
+          }
+          did = result;
           if (did.needs) {
             const { risk, link, ref } = did.needs;
             if (link && !allowed(link)) throw new Refusal("That leads to a site you aren't allowed on.");
