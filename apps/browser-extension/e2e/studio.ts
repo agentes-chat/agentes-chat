@@ -61,6 +61,26 @@ try {
     (await studio()).items.slice(5).map(({ from, fields }) => [from, fields.Texto]),
     [[12, "Reserve pelo site"]],
   );
+  // Words of its text, marked from the first to the last as a hand does it. Two at once, and each cuts its own.
+  const twice = await ask(2, 'select text "da praia" to "mesmo."');
+  assert(twice.isError && twice.content.includes("2 places"), twice.content);
+  const cuts = await Promise.all([
+    ask(2, 'select text "Bom, enfim" to "praia mesmo"\nclick Excluir palavras marcadas'),
+    ask(3, 'select text "E era isso" to "obrigado"\nclick Excluir palavras marcadas'),
+  ]);
+  for (const one of cuts) {
+    show("words cut", one);
+    assert(!one.isError, one.content);
+  }
+  assert.equal(
+    await page.evaluate("window.speech()"),
+    "Bom dia, pessoal. Hoje a gente vai falar da praia. A pousada fica a dez minutos daqui.",
+  );
+  // Where the page leaves it to the browser, the browser's own marking.
+  const noted = await ask(2, 'select text "dez minutos do centro"');
+  assert(!noted.isError && noted.content.includes("4 words"), noted.content);
+  assert.equal(await page.evaluate("String(getSelection())"), "dez minutos do centro");
+
   // As a picture shows a long name.
   const cut = await ask(2, "click Selecionar título Reserve pelo s…");
   assert(!cut.isError && cut.content.includes("Reserve pelo site"), cut.content);

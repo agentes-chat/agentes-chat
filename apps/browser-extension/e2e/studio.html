@@ -82,6 +82,16 @@
   .join[data-effect] {
     background: #ffd166;
   }
+  #speech {
+    height: 44px;
+    margin: 0;
+    overflow: auto;
+    padding: 0 16px;
+    user-select: none;
+  }
+  #speech [data-marked] {
+    background: #3f5b8c;
+  }
   [role="menu"] {
     position: absolute;
     top: 30px;
@@ -99,6 +109,11 @@
   <button id="add">Adicionar título</button>
   <button id="clip" aria-haspopup="menu" aria-expanded="false">Clipe</button>
   <span id="effects" draggable="true">Dissolver</span>
+</nav>
+<p id="speech"></p>
+<nav>
+  <button id="cut" disabled>Excluir palavras marcadas</button>
+  <span id="note">Revisar: a pousada fica a dez minutos do centro.</span>
 </nav>
 <div id="ruler"></div>
 <div class="track" id="titles" role="group" aria-label="Títulos"></div>
@@ -206,6 +221,38 @@
     items.push(title);
     pick(title);
   };
+  /** What is said in the video, a word an element: a press marks one, another with Shift all up to there. */
+  let words =
+    "Bom dia, pessoal. Hoje a gente vai falar da praia. Bom, enfim, da praia mesmo. A pousada fica a dez minutos daqui. E era isso, muito obrigado.".split(
+      " ",
+    );
+  let marked;
+  window.speech = () => words.join(" ");
+  function speak() {
+    const [from, to] = [...(marked ?? [1, 0])].sort((a, b) => a - b);
+    const { scrollTop } = $("speech");
+    $("speech").innerHTML = words
+      .map((word, i) => `<span data-i="${i}"${marked && i >= from && i <= to ? " data-marked" : ""}>${word}</span> `)
+      .join("");
+    $("speech").scrollTop = scrollTop;
+    $("cut").disabled = !marked;
+  }
+  $("speech").onpointerdown = (e) => {
+    const i = Number(e.target.closest("[data-i]")?.dataset.i);
+    if (Number.isNaN(i)) return;
+    const from = e.shiftKey ? marked?.[0] : undefined;
+    queueMicrotask(() => {
+      marked = [from ?? i, i];
+      if (from === undefined) move(i);
+      speak();
+    });
+  };
+  $("cut").onclick = () => {
+    const [from, to] = marked.sort((a, b) => a - b);
+    words.splice(from, to - from + 1);
+    marked = undefined;
+    speak();
+  };
   $("effects").ondragstart = (e) => e.dataTransfer.setData("text/plain", "Dissolver");
   const shut = () => {
     document.querySelector("[role=menu]")?.remove();
@@ -246,5 +293,6 @@
   });
   document.addEventListener("keydown", (e) => e.key === "Escape" && shut());
   draw();
+  speak();
 </script>
 </html>
