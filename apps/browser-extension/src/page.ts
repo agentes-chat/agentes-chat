@@ -84,6 +84,8 @@ export type Newcomer = { handle: string; name: string; face: number[]; color: st
 export type PageTask = {
   origin: string;
   handle: string;
+  /** The turn of its agent's it is of. */
+  run?: string;
 } & (
   | { kind: "show"; takeOver: string; seats: Newcomer[] }
   | { kind: "hide" | "check" | "dismiss" }
@@ -191,7 +193,8 @@ type Seat = {
   looked: number;
   /** The page as it was shown while steps of its were still being done: its next call is written with that in view. */
   ahead?: { at: number; page: Shown<HTMLElement> };
-  /** The call its last step was of. */
+  /** The turn and the call its last step was of. */
+  run?: string;
   plan?: string;
   /** The words by which it last told one from several, in the steps it is at. */
   among?: string;
@@ -420,6 +423,10 @@ async function answer(task: PageTask): Promise<PageResult> {
     return success("");
   }
   if (!state.chip.isConnected) return reject("The sharing indicator disappeared. Stop and share again.");
+  if (task.run !== seat.run) {
+    seat.run = task.run;
+    state.stage.begins(seat.actor);
+  }
   switch (task.kind) {
     case "check":
       return success(document.title.slice(0, 160));

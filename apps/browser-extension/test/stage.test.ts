@@ -231,6 +231,43 @@ test("whoever only saw a tab on goes on in it, and a setting another agent chose
   expect(lost(theo, kick)).toBeUndefined();
 });
 
+test("a pattern that a button of the page brings on is a place, and the notes that go with it are none", () => {
+  const grid: El = { name: "grid" };
+  // Each says that it is pressed and ends in a number, as a page of a list would.
+  const steps = [1, 2, 3, 4, 5, 6].map(
+    (n): El => ({ name: `button Snare, step ${n}`, box: grid, on: n < 3, place: true }),
+  );
+  const [, , third, fourth] = steps as [El, El, El, El];
+  const [a, b] = tabs(
+    [
+      { name: "button Pattern A", on: true, place: true },
+      { name: "button Pattern B", on: false, place: true, gone: true },
+    ],
+    // The other pattern has a fill, and this one its two steps.
+    (on) => {
+      for (const [i, el] of steps.entries()) el.on = i < 2 || on === b;
+    },
+  ) as [El, El];
+  const fill: El = { name: "button Fill" };
+  fill.click = () => {
+    b.gone = false;
+    b.click?.();
+  };
+  const { agent, click, lost, stage, piece } = page(a, b, fill, ...steps);
+  const [otto, nina] = [agent(), agent()];
+  click(otto, fill);
+  // Nina saw the first one on: her next step is in there, and Otto's in his.
+  expect([lost(nina, third), lost(otto, third)]).toEqual(["button Pattern A", undefined]);
+  click(nina, a);
+  expect([lost(nina, third), lost(otto, third)]).toEqual([undefined, "button Pattern B"]);
+  // Something new to do begins with the page as it is.
+  stage.begins(otto);
+  expect(lost(otto, third)).toBeUndefined();
+  // Four went off with it, which says nothing of what a click on one does.
+  expect(stage.isOne(piece(fourth))).toBe(false);
+  expect(stage.isOne(piece(b))).toBe(true);
+});
+
 test("an item that comes selected is where its maker is, and a field just written is left alone", () => {
   const { agent, click, lost, waits, stage, title, beach, ...more } = editor();
   const [lia, bia] = [agent(), agent()];

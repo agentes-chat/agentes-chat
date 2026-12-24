@@ -145,10 +145,15 @@ export class Stage<E extends object> {
     return this.plain.has(family) || (!!shape && this.plain.has(shape));
   }
   /** It is one of those of which only one is on. */
-  isOne({ family }: Piece<E>) {
-    return this.groups.get(family)?.one === true;
+  isOne(piece: Piece<E>) {
+    return !this.isPlain(piece) && this.groups.get(piece.family)?.one === true;
   }
 
+  /** Its agent has something new to do: it begins with the page as that is now. */
+  begins(actor: Actor<E>) {
+    actor.choices.clear();
+    actor.box = undefined;
+  }
   /** It is at its steps. `ms`: how long the next one may take to come. None: they are over. */
   goesOn(actor: Actor<E>, now: number, ms: number, looks = false) {
     actor.until = now + ms;
@@ -224,12 +229,14 @@ export class Stage<E extends object> {
       return did;
     }
     // Where it is now: what it clicked, and what came on with it, as an item it added that comes selected.
-    const came = gained.filter((e) => e !== el && (after.controls.get(e)?.place || !before.controls.has(e)));
+    const came = gained.filter(
+      (e) => e !== el && (after.controls.get(e)?.place || !before.controls.has(e)) && onlyOne(after, e),
+    );
     const on = [...(after.on.has(el) ? [el] : []), ...(came.length < PLACES ? came : [])];
     const pieceOf = (e: E): Piece<E> => (e === el ? piece : { el: e, ...(after.controls.get(e) ?? piece) });
     const chosen = (on.length ? on : [el]).map(pieceOf);
     for (const e of lost) {
-      const control = before.controls.get(e);
+      const control = onlyOne(before, e) ? before.controls.get(e) : undefined;
       const [kind = ""] = control?.family.split(" ") ?? [];
       const instead =
         chosen.find((c) => c.family === control?.family) ?? chosen.find((c) => c.family.startsWith(`${kind} `));
@@ -263,10 +270,9 @@ export class Stage<E extends object> {
   }
   /** Another of its series was on and stays on, or it is nothing that is on or off: it takes no other's place. */
   private independent(piece: Piece<E>, before: Shown<E>, after: Shown<E>) {
-    const { el, family, shape } = piece;
+    const { el } = piece;
     if (!before.on.has(el) && !after.on.has(el)) return true;
-    const like = (control?: Control) => control?.family === family || (!!shape && control?.shape === shape);
-    return [...before.on].some((e) => e !== el && after.on.has(e) && like(before.controls.get(e)));
+    return [...before.on].some((e) => e !== el && after.on.has(e) && alike(piece, before.controls.get(e)));
   }
   private at(actor: Actor<E>, piece: Piece<E>, marked: boolean) {
     const group = this.group(piece);
@@ -370,6 +376,13 @@ const said = <E>({ controls }: Shown<E>, el: E) => {
   const control = controls.get(el);
   return control && `${control.name}${control.holds}`;
 };
+const alike = (a: Pick<Control, "family" | "shape">, b?: Control) =>
+  a.family === b?.family || (!!a.shape && a.shape === b?.shape);
+/** Whether no other of its series is on. Of several that are, each is data, as the notes of a tune, and no place. */
+function onlyOne<E>({ on, controls }: Shown<E>, el: E) {
+  const own = controls.get(el);
+  return !!own && ![...on].some((e) => e !== el && alike(own, controls.get(e)));
+}
 type Says<E> = (el: E) => string | undefined;
 type Again<E> = (now: E, old: E) => boolean;
 function byName<E>(els: E[], says: Says<E>) {

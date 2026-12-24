@@ -53,8 +53,9 @@ interface Grant extends SharedTab {
   heard: number;
   /** When it last acted on the page, and what already said it was loading then. */
   acted?: number;
-  /** When its last plan came, whether it acted or only looked. */
+  /** When its last plan came, whether it acted or only looked, and the turn of its agent's it is of. */
   called?: number;
+  run?: string;
   busy?: number;
   /** The action a person is deciding, as the page showed it. */
   held?: { id: string; command: OnControl; risk?: BrowserRisk; link?: string };
@@ -110,7 +111,7 @@ const publicTab = ({ handle, agentId, title, origin, tabId }: Grant): SharedTab 
   origin,
   tabId,
 });
-const address = ({ handle, origin }: Pick<Grant, "handle" | "origin">) => ({ handle, origin });
+const address = ({ handle, origin, run }: Pick<Grant, "handle" | "origin" | "run">) => ({ handle, origin, run });
 
 type Injected = Extract<PageResult, { ok: true }> & { documentId: string };
 async function inject(tabId: number, task: PageTask, documentId?: string): Promise<Injected> {
@@ -752,8 +753,11 @@ export class Tabs {
       }
       if (!active()) throw stopped();
       if ("tab" in command && (!grant || grant.agentId !== agentId)) throw stopped();
-      // Where the agent's last action led the tab, it has arrived. Only this command's own action may lead it further.
-      if (grant) grant.follow = undefined;
+      if (grant) {
+        // Where the agent's last action led the tab, it has arrived. Only this command's own action may lead it further.
+        grant.follow = undefined;
+        grant.run = offer.run ?? offer.id;
+      }
       let { domains } = offer;
       const allowed = (url: string) => allowedSite(url, this.server, domains);
       if (grant && !allowed(grant.origin)) throw stopped();
