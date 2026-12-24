@@ -20,6 +20,7 @@ import { ActorAvatar, AgentAvatar } from "@/components/AgentAvatar";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { CodingIndicator } from "./CodingIndicator";
+import { useOpenCodingSession } from "./session-context";
 import "./coding-thread.css";
 
 /** The request remains the original person's message. Only show text already visible in this channel.
@@ -78,6 +79,26 @@ export function CodingSessionIdentity({ reference, readOnly }: { reference: Codi
         )}
       </span>
     </>
+  );
+}
+
+/** From its thread, the session opens over it: the steps, the changes, the merge. */
+export function CodingDetailsButton({ reference, readOnly }: { reference: CodingRoot; readOnly: boolean }) {
+  const { t } = useTranslation();
+  const open = useOpenCodingSession();
+  const label = t("coding.details");
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      iconOnly
+      icon="sidebar"
+      className="coding-details-toggle"
+      aria-haspopup="dialog"
+      onClick={() => open({ id: reference.id, readOnly })}
+      aria-label={label}
+      title={label}
+    />
   );
 }
 
