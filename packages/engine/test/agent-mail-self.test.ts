@@ -236,9 +236,9 @@ describe("its address", () => {
     await w.arrives({ text: "Is the shop open?" });
     await w.drain();
     for (const asked of ["when do you open?", "Is the shop open?"]) {
-      const prompt = f.provider.calls.map((c) => JSON.stringify(c.request)).find((p) => p.includes(asked));
-      expect(prompt).toBeDefined();
-      expect(prompt).not.toContain("# Your own email");
+      const prompts = f.provider.calls.map((c) => JSON.stringify(c.request)).filter((p) => p.includes(asked));
+      expect(prompts.length).toBeGreaterThan(0);
+      for (const prompt of prompts) expect(prompt).not.toContain("# Your own email");
     }
   });
 
