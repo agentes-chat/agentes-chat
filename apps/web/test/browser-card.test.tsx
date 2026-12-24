@@ -1027,7 +1027,12 @@ describe("a card whose page doesn't come never stays on Opening", () => {
     const state = seedState();
     const api = createFakeApi(state);
     const machines = fakeMachinesOf.get(api);
-    machines?.pair({ id: "m-home", name: "Notebook", os: "windows", agents: [{ id: ADA_ID, name: "Ada" }] });
+    machines?.pair({
+      id: "m-home",
+      name: "Notebook",
+      os: "windows",
+      agents: [{ id: ADA_ID, name: "Ada", handle: "ada" }],
+    });
     machines?.pair({ id: "m-asked", name: "Servidor", os: "linux", pairedBy: { id: "u-bia", name: "Bia" } });
     const r = await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
     await settle(5);

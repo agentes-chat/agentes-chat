@@ -106,7 +106,7 @@ test("a computer without Google Chrome says so at once, with its name, through t
       state: seedState(),
       server: (api) => {
         const machines = fakeMachinesOf.get(api);
-        machines?.pair({ id: "m-home", name: "Laptop", agents: [{ id: ADA_ID, name: "Ada" }] });
+        machines?.pair({ id: "m-home", name: "Laptop", agents: [{ id: ADA_ID, name: "Ada", handle: "ada" }] });
         machines?.pair({ id: "m-asked", name: "Server box" });
       },
     },
