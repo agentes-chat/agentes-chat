@@ -31,6 +31,7 @@ export const NOTICE_KINDS = [
   "code_session",
   "video_result",
   "call_ask",
+  "page_watch",
 ] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
@@ -68,6 +69,8 @@ export const AGENT_ONLY_NOTICES: ReadonlySet<string> = new Set<NoticeKind>([
   "video_result",
   // Work asked out loud in a call (ADR 0298): people heard the ask, and hear the answer.
   "call_ask",
+  // A value their browser watched (ADR 0335 §6): the agent says it.
+  "page_watch",
 ]);
 
 /** A message that is a notice only its agent reads: left out of the conversation. */
@@ -341,6 +344,7 @@ export function noticeView(
     case "first_delivery":
     case "video_result":
     case "call_ask":
+    case "page_watch":
       return line("chat.notice.other", { name: names.author });
     default:
       kind satisfies never;

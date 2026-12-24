@@ -23,6 +23,7 @@ import {
   requestLocale,
   stopPanelRun,
   teamKnows,
+  tellPageWatch,
   updatePersonalBrowser,
 } from "@agenteschat/engine";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
@@ -467,6 +468,48 @@ export function browserDeviceRoutes(deps: AppDeps) {
       const { name, contentType, data } = c.req.valid("json");
       const file = { name, contentType, bytes: new Uint8Array(Buffer.from(data, "base64")) };
       return c.json(await addPanelFile(artifacts, c.get("device"), c.req.valid("param").agentId, file), 201);
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/chat/{agentId}/watch",
+      tags,
+      security,
+      summary: "Tell the agent a value I had this browser watch reached what I asked",
+      description:
+        "The browser looks and compares by itself, and calls this only then. The agent reads it as outside text, and only answers.",
+      request: {
+        params: ChatParams,
+        body: body(
+          z
+            .object({
+              id: z.uuid(),
+              url: z.string().max(DEVICE_LIMITS.url),
+              title: z.string().max(500),
+              label: z.string().max(500),
+              was: z.string().max(500),
+              now: z.string().max(500).nullable().openapi({
+                description: "Null when the page no longer shows it: the browser stopped watching.",
+              }),
+              when: z.union([
+                z.object({ kind: z.literal("change") }).strict(),
+                z.object({ kind: z.enum(["below", "above"]), value: z.number() }).strict(),
+              ]),
+            })
+            .strict(),
+        ),
+      },
+      responses: { ...noContent, ...refused },
+    }),
+    async (c) => {
+      const device = c.get("device");
+      // Each wakes an agent: a page that keeps changing costs the workspace this much at most.
+      const allowed = await rateLimiter.consume(`browser-watch:${device.id}`, { limit: 30, windowMs: 3_600_000 });
+      if (!allowed.allowed) return apiError(c, 429, "rate_limited", "Slow down");
+      await tellPageWatch({ db, pubsub }, device, c.req.valid("param").agentId, c.req.valid("json"));
+      deps.wakeWorkers?.();
+      return c.body(null, 204);
     },
   );
   app.openapi(

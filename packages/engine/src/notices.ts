@@ -20,7 +20,7 @@ import { neutralizeUntrusted, quotedUntrusted, untrustedBlock } from "./untruste
  * `channel-joins.ts`), the one welcome an agent there may give a newcomer (`member_joined`) and the first delivery a
  * person waits for from the agent they set up on the onboarding (`first_delivery`, `first-delivery.ts`), and a clip it
  * started that ended (`video_result`, `videos.ts`: why it failed, or the video posted when it said what it would do with
- * it). Stored on the notice
+ * it), and a value on a page a person's browser watched for them (`page_watch`, `browser/page-watch.ts`). Stored on the notice
  * message as `meta.notice`; the agent's context reads it as an event, never
  * as a person's words.
  *
@@ -52,7 +52,8 @@ export type NoticeKind =
   | "member_joined"
   | "first_delivery"
   | "video_result"
-  | "call_ask";
+  | "call_ask"
+  | "page_watch";
 
 /**
  * Notices only for the agent they are for: another agent's note, the late result of a wait it stopped waiting on, what
@@ -75,6 +76,8 @@ export const AGENT_ONLY_NOTICES: readonly NoticeKind[] = [
   "video_result",
   // Work asked out loud in a call (ADR 0298): people heard the ask, and hear the answer.
   "call_ask",
+  // A value their browser watched (ADR 0335 §6): the agent's reply says it.
+  "page_watch",
 ];
 
 /** Whether a message is a notice only its agent reads (`AGENT_ONLY_NOTICES`). */
@@ -443,6 +446,16 @@ export function noticeText(
     // Asked out loud in a call (`calls/bridge.ts`): the server's brief, with the person's own words.
     case "call_ask":
       return current ? `[Asked out loud in a call]:\n${n.text}` : `[Asked out loud in a call: ${n.refs?.words ?? ""}]`;
+    // A value a person's own browser watched for them (ADR 0335 §6): everything the page wrote is outside text.
+    case "page_watch": {
+      const lost = n.refs?.lost === "1";
+      const head = lost
+        ? "Their browser can no longer read a value this person had it watch on a page, so it stopped watching"
+        : `A value this person had their browser watch on a page ${from ?? "changed"}`;
+      return `[${head}]:\n${untrustedBlock("a watched page", n.text)}${
+        current ? `\n${lost ? PAGE_WATCH_LOST_GUIDANCE : PAGE_WATCH_GUIDANCE}` : ""
+      }`;
+    }
     // A clip it started ended (ADR 0293, `videos.ts`): the clip is posted by itself; the agent says the rest.
     case "video_result":
       return `[A video you started]: ${n.text}${
@@ -456,6 +469,11 @@ export function noticeText(
       return `[${from ?? "Notice"}]: ${n.text}`;
   }
 }
+
+const PAGE_WATCH_GUIDANCE =
+  "Only you see this. Tell them now in a line or two: what it was, what it is, and the page's address as a link. Where what you know of their work makes it matter (a job in progress, a limit they set), say that too. You can read here, not act: end with the one next step you would take, as a question. Their answer starts it.";
+const PAGE_WATCH_LOST_GUIDANCE =
+  "Only you see this. Tell them in a line that you stopped watching it, the page's address as a link, and that the page may have signed them out or changed: they can open it and start again.";
 
 /**
  * A check that failed on the branch of the code session the agent works in (`git/github-events.ts`, ADR 0215): the

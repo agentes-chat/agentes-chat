@@ -33,7 +33,7 @@ export interface PanelChatView {
 }
 
 /** The agent must be one this browser has now: taking it off the browser ends the conversation here at once. */
-async function requireGranted(db: Database, device: BrowserDeviceRow, agentId: string) {
+export async function requireGranted(db: Database, device: BrowserDeviceRow, agentId: string) {
   const agents = UUID.test(agentId) ? (await pairedBrowser(db, device)).agents : [];
   if (!agents.some((a) => a.id === agentId)) throw new NotFoundError("Agent not found");
   return agents;

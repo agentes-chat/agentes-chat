@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { and, eq, schema } from "@agenteschat/db";
-import { attachedLine, type MessageView } from "@agenteschat/engine";
+import { attachedLine, type MessageView, runAuthorityById, toolPolicy } from "@agenteschat/engine";
 import { browserFixture, read } from "./browser-fixture";
 import type { TestServer } from "./harness";
 
@@ -145,4 +145,43 @@ test("a picture of the page goes with the message, and a draft is asked for apar
   expect(attachedLine(message)).toContain("```text block");
   const other = await extension(`chat/${crypto.randomUUID()}/files`, { name: "a", contentType: "b", data: png });
   expect(other.status).toBe(404);
+});
+
+test("a watched value wakes the agent once, to tell and never to act", async () => {
+  const { orgId, agentId, chat, extension, owner, paired, api, say } = await setup();
+  await say("Hello");
+  const news = {
+    id: crypto.randomUUID(),
+    url: "https://shop.example.com/p/9",
+    title: "Kraft paper",
+    label: "Price",
+    was: "R$ 3,10",
+    now: "R$ 2,90",
+    when: { kind: "below", value: 2.9 },
+  };
+  expect((await extension(`chat/${agentId}/watch`, news)).status).toBe(204);
+  // Sent again: its first answer was lost on the way.
+  expect((await extension(`chat/${agentId}/watch`, news)).status).toBe(204);
+  // It never joins the turn that works on what the person asked: that one may act.
+  const { runs, channelId } = await chat();
+  expect(runs).toHaveLength(2);
+  const notices = (
+    await t.db
+      .select()
+      .from(schema.messages)
+      .where(and(eq(schema.messages.orgId, orgId), eq(schema.messages.channelId, channelId ?? "")))
+  ).filter((m) => m.authorType === "agent");
+  expect(notices).toHaveLength(1);
+  const [woken] = await t.db
+    .select()
+    .from(schema.agentRuns)
+    .where(eq(schema.agentRuns.triggerMessageId, notices[0]?.id ?? ""));
+  const authority = await runAuthorityById(t.db, orgId, woken?.id ?? "");
+  const may = (name: string, scope = "") => toolPolicy(authority, { name, scope }).action;
+  expect(may("web_fetch", "web:read")).toBe("allow");
+  expect(may("personal_browser", "browser:use")).toBe("refuse");
+  expect(may("create_issue", "issues:write")).toBe("refuse");
+  // Off this browser, the agent hears nothing from it.
+  await owner(`${api}/devices/browsers/${paired.id}`, { method: "PATCH", json: { agentIds: [] } });
+  expect((await extension(`chat/${agentId}/watch`, { ...news, id: crypto.randomUUID() })).status).toBe(404);
 });
