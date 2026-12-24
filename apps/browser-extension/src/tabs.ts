@@ -717,7 +717,10 @@ export class Tabs {
     const click = clickOf(one);
     if (click && work.owed?.delete(click)) {
       step?.(one.action, current, one.on)?.("done", one.on);
-      return { answer: success(`Clicked “${one.on ?? one.ref}”.`), tab: current };
+      return {
+        answer: success(`“${one.on ?? one.ref}” was done by the lines you had under way, and isn't clicked twice.`),
+        tab: current,
+      };
     }
     if (one.team) {
       const at = this.grants.get(current ?? "") ?? this.last(agentId);

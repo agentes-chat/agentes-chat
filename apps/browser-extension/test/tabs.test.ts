@@ -175,7 +175,8 @@ test("a click its agent was told is still being done is done once, though its ne
   const again = await click([...named, "B1"]);
   await first;
   expect(clicked).toEqual(["A1", "A2", "A3", "A4", "A5", "B1"]);
-  expect(again.answer.text).toMatch(/^Clicked “A.*”, “B1”\./);
+  // It hears that, for the case it wanted them off again.
+  expect(again.answer.text).toMatch(/^“A.*” was done by the lines .* isn't clicked twice\.\nClicked “B1”\./);
   // One call later it means it.
   await click(["A5"]);
   expect(clicked.at(-1)).toBe("A5");

@@ -58,14 +58,15 @@ type Snapshot = BrowserHold & { deviceId: string; tab?: string };
 
 /** Said when it is answered with its steps still being done. */
 const GOING =
-  "Your lines are sure to be done, and are being done now. Write your next ones at once: they follow these, and none of these is written again. Never wait or read to see them done: you hear before you end if one came to nothing.";
+  "Your lines are sure to be done, and are being done now. Write your next ones at once: they follow these, and none of these is written again. To take one back, set NAME = off. Never wait or read to see them done: you hear before you end if one came to nothing.";
 /** Said when a call ends in a wait for the colleagues. */
 const TOGETHER =
   "Look at the whole now, as the person will get it, with what is still being done in it: what is missing in it, what clashes with yours, and what did they ask for once the pieces are in? Do your part of that in one more call, and then end in a few words.";
 /** Said from the call after that on. */
 const DONE = "You had your look at the whole. End in a few words, unless something in it is wrong.";
 /** Said after either, when some of its own steps are among what is still being done. */
-const SURE = "What is still being done is sure to be: never write it again, nor wait for it.";
+const SURE =
+  "What is still being done is sure to be: never write it again, nor wait for it. To take one of those back, set NAME = off.";
 
 const RISK_WORDS = {
   payment: "Pay or commit money",
