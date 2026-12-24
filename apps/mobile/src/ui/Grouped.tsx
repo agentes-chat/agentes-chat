@@ -519,9 +519,9 @@ interface RowProps {
   /** Drawn just before the value (a picked agent's face, a format's glyph). */
   valueLeading?: ReactNode;
   /**
-   * The value is a name to read whole (the account an agent thinks with), never cut at half the row: under the label
-   * with its picture (`valueLeading`), always on Android, and on iOS where it would wrap at the row's end, as the
-   * system's value cell does.
+   * The value is read whole (the account an agent thinks with, how much it asks), never cut at half the row: under
+   * the label with its picture (`valueLeading`), always on Android, and on iOS where it would wrap at the row's end,
+   * as the system's value cell does.
    */
   wholeValue?: boolean;
   /**

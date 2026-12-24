@@ -153,7 +153,7 @@ export function AgentEmailSettingsScreen({ id }: { id: string }) {
                       />
                     ))}
                     <GroupedTextField
-                      label={t("members.suggest.email")}
+                      label={t("agentPage.tabs.email")}
                       stacked
                       value={typed}
                       onChangeText={(text) => {

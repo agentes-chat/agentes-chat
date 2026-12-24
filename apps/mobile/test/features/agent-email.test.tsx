@@ -41,7 +41,7 @@ const { EmailDomainScreen } = await import("../../src/features/settings/EmailDom
 const { itemMarks, recordsMessage, unansweredLine } = await import("../../src/features/agents/agent-email");
 
 const { useNoticeTitle } = await import("../../src/features/activity/noticeTitle");
-const { noticeIcon } = await import("../../src/features/activity/logic");
+const { noticeIcon, subtitleOf } = await import("../../src/features/activity/logic");
 const { currentComposerRequest } = await import("../../src/features/chat/composer-request");
 const { notificationHref } = await import("../../src/features/links/logic");
 
@@ -770,4 +770,6 @@ test("the workspace's own domain broken or given up: the notice names it and ope
   expect(words()).toContain("The records of agents.example.org were gone for 30 days, so your agents left it");
   expect(notificationHref(about("broken"))).toBe("/settings/email");
   expect(noticeIcon(about("broken"))).toBe("mail");
+  // The title already names it.
+  expect(subtitleOf(about("broken"), (w) => w.key)).toBe("");
 });

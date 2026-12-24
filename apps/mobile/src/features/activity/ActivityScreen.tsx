@@ -27,6 +27,7 @@ import {
   inboxListFilter,
   isHistoryFilter,
   teamWatchOf,
+  workspaceHeadline,
 } from "@agenteschat/client/lib/notifications";
 import { usageLimitLine } from "@agenteschat/client/lib/person-usage";
 import { zoneOf } from "@agenteschat/client/lib/routines";
@@ -811,7 +812,8 @@ export const ActivityRow = memo(function ActivityRow({
             unread={unread}
             leading={leading}
             title={byNames ? names : (wants?.title ?? title)}
-            titleLines={2}
+            // What the workspace itself tells has only its title, whose end says why.
+            titleLines={workspaceHeadline(n) ? 0 : 2}
             time={time}
             sub={second || null}
             subLines={restriction ? 0 : undefined}
