@@ -22,6 +22,7 @@ import {
 import { type AudioPlayer, createAudioPlayer } from "expo-audio";
 import { File, Paths } from "expo-file-system";
 import { useEffect, useSyncExternalStore } from "react";
+import { ringTrial } from "@/features/ring-trial/native";
 import { afterLaunch } from "./after-launch";
 import { appAudio, inCall } from "./audio-mode";
 import { readValueSync, STORED, writeValue } from "./storage";
@@ -153,6 +154,9 @@ const audioSession = () => {
 };
 
 function play(name: SoundName) {
+  // A player switches the audio session on as it plays, and off as it ends. On Apple's call screen only iOS may: with
+  // a sound of ours, nobody could tell which of the two let the call be heard.
+  if (ringTrial) return;
   if (choice === "off" || prefs.off.includes(soundGroupOf(name))) return;
   const now = Date.now();
   if (now - (lastPlayed.get(name) ?? 0) < REPEAT_MS) return;

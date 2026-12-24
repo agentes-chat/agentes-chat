@@ -1,9 +1,8 @@
 import { useMe } from "@agenteschat/client";
 import { getRecordingPermissionsAsync, requestRecordingPermissionsAsync } from "expo-audio";
-import * as Clipboard from "expo-clipboard";
 import Constants from "expo-constants";
 import { useCallback, useEffect, useState } from "react";
-import { Modal, ScrollView, StyleSheet, View } from "react-native";
+import { Modal, ScrollView, Share, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSessionCookie } from "@/lib/auth";
 import { useServer } from "@/lib/server";
@@ -18,16 +17,18 @@ const WORDS = {
   open: "Ring trial",
   close: "Close / Fechar",
   mic: "1. Allow microphone / Permitir microfone",
-  address: "2. Copy push address / Copiar endereço",
+  address: "2. Send push address / Enviar endereço",
   now: "Ring now / Tocar agora",
   soon: "Ring in 10 s / Tocar em 10 s",
-  copy: "Copy log / Copiar registro",
+  log: "Send log / Enviar registro",
   atOnce: "Mode B is on, go to A / Modo B ligado, voltar ao A",
   connected: "Mode A is on, go to B / Modo A ligado, ir ao B",
   clean: "Clean this phone / Limpar este telefone",
   cleaned: "Clean. Now sign out and delete the app. / Limpo. Agora saia da conta e apague o app.",
 } as const;
 const yes = (ok: boolean) => (ok ? "OK" : "--");
+/** The system's sheet, which also holds Copy: what leaves the phone goes by whatever app its owner reaches us with. */
+const share = (message: string) => Share.share({ message }).catch(() => undefined);
 
 /** Over the whole app, signed in or not: what the trial needs, its buttons and its log. */
 export function RingTrial() {
@@ -45,9 +46,8 @@ export function RingTrial() {
   const ready = signedIn && Boolean(orgId && meId && cookie);
 
   useEffect(() => {
-    if (cleaned || pending) return;
-    if (!signedIn) return void ringTrial?.setSignIn("");
-    if (!orgId || !meId || !cookie) return;
+    // Never erased from here: the app may only fail to read its session, as on a locked phone. Signing out erases it.
+    if (cleaned || pending || !signedIn || !orgId || !meId || !cookie) return;
     const version = Constants.expoConfig?.version ?? "";
     void ringTrial?.setSignIn(JSON.stringify({ server: server.replace(/\/+$/, ""), orgId, meId, cookie, version }));
   }, [cleaned, pending, signedIn, server, orgId, meId, cookie]);
@@ -93,7 +93,7 @@ export function RingTrial() {
             WORDS.address,
             async () => {
               const address = await trial.pushAddress();
-              if (address) await Clipboard.setStringAsync(address);
+              if (address) await share(address);
             },
             !now.pushReady,
           )}
@@ -102,7 +102,7 @@ export function RingTrial() {
             {button(WORDS.soon, () => trial.ring(10), !ready)}
           </View>
           {button(now.answerAtOnce ? WORDS.atOnce : WORDS.connected, () => trial.setAnswerAtOnce(!now.answerAtOnce))}
-          {button(WORDS.copy, () => Clipboard.setStringAsync(now.log))}
+          {button(WORDS.log, () => share(now.log))}
           <ScrollView style={styles.log}>
             <Text variant="footnote" selectable>
               {cleaned ? WORDS.cleaned : now.log.split("\n").reverse().join("\n")}

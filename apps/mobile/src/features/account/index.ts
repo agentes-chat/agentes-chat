@@ -1,5 +1,6 @@
 import type { DeletionProofInput } from "@agenteschat/client";
 import { forgetPushFaces } from "@/features/push-faces/native";
+import { ringTrial } from "@/features/ring-trial/native";
 import { forgetSuggestions } from "@/features/share/suggestions";
 import { clearWatchLink } from "@/features/watch/link";
 import { authClient, authedFetch } from "@/lib/auth";
@@ -50,6 +51,8 @@ export async function signOutOf(server: string, last = false): Promise<void> {
   await authClient(server)
     .signOut({ fetchOptions: { timeout: SIGN_OUT_WAIT_MS } })
     .catch(() => {});
+  // And the sign-in kept for the locked phone, once the app has no session left to write it from again.
+  await ringTrial?.setSignIn("");
   await forgetServer(server, last);
 }
 

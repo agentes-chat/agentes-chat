@@ -42,9 +42,12 @@ mock.module("expo-audio", () => ({
   requestRecordingPermissionsAsync: async () => ({ granted: true }),
   createAudioPlayer: (source: { uri: string }, options?: { keepAudioSessionActive?: boolean }) => {
     made.push({ uri: source.uri, keeps: options?.keepAudioSessionActive === true });
-    return { volume: 1, currentTime: 0, play: () => undefined, seekTo: async () => undefined };
+    return { volume: 1, currentTime: 0, play: () => void played.push(source.uri), seekTo: async () => undefined };
   },
 }));
+const played: string[] = [];
+const trial = (ringTrial: object | null) => mock.module("../src/features/ring-trial/native", () => ({ ringTrial }));
+trial(null);
 
 const { setSoundVolume } = await import("../src/lib/sounds");
 const { callAudio, endCallAudio } = await import("../src/lib/audio-mode");
@@ -62,4 +65,16 @@ test("in a call the app's sounds keep the audio session: a sound ending never st
   setSoundVolume("normal");
   // After the call the app's own player again, not a new one.
   expect(made.map((m) => m.keeps)).toEqual([false, true]);
+});
+
+test("in the ring trial the app plays no sound: each one would switch the phone's sound on before iOS does", async () => {
+  await Bun.sleep(200);
+  const before = played.length;
+  trial({});
+  setSoundVolume("normal");
+  expect(played.length).toBe(before);
+  trial(null);
+  await Bun.sleep(200);
+  setSoundVolume("normal");
+  expect(played.length).toBe(before + 1);
 });

@@ -406,8 +406,10 @@ final class RingTrial: NSObject, PKPushRegistryDelegate, CXProviderDelegate, CXC
 
   func provider(_ provider: CXProvider, timedOutPerforming action: CXAction) {
     say("iOS stopped waiting for us (\(type(of: action)))")
-    guard ring?.answeredAt != nil else { return }
-    ring?.answer = nil
+    guard let now = ring, now.id == (action as? CXAnswerCallAction)?.callUUID, !now.connected else { return }
+    // Forgotten, or the next push would pass for this same ring. JavaScript may still be joining: it leaves.
+    finish(.failed, "iOS stopped waiting for the answer")
+    send?("end", [:])
   }
 
   func providerDidReset(_ provider: CXProvider) {

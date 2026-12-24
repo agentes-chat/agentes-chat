@@ -25,6 +25,18 @@ const APP_IDENTITY: Record<string, string> = {
 const SIGN_OUT = /\/sign-out(?:[?#]|$)/;
 
 /**
+ * The session, readable while the phone is locked: a call push may launch the app there, and with the store's default
+ * ("when unlocked") the app would take itself for signed out.
+ */
+const WHILE_LOCKED = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY };
+const sessionStore = {
+  getItem: (key: string) => SecureStore.getItem(key),
+  getItemAsync: (key: string) => SecureStore.getItemAsync(key),
+  setItem: (key: string, value: string) => SecureStore.setItem(key, value, WHILE_LOCKED),
+  setItemAsync: (key: string, value: string) => SecureStore.setItemAsync(key, value, WHILE_LOCKED),
+};
+
+/**
  * Better Auth for the app (ADR 0035 §3): the session cookie lives in SecureStore (Expo plugin) and in memory once read
  * (`readCookie`), social sign-in goes through the system browser and comes back on `agenteschat://`. Every request
  * says the app's language in `Accept-Language`, as the web's does: an account made here keeps it, and its first
@@ -42,7 +54,7 @@ const createClient = (place: string, server: string, storagePrefix: string) =>
         if (SIGN_OUT.test(String(request.url))) forgetCookie(place);
       },
     },
-    plugins: [expoClient({ scheme: SCHEME, storagePrefix, storage: SecureStore })],
+    plugins: [expoClient({ scheme: SCHEME, storagePrefix, storage: sessionStore })],
   });
 
 type AuthClient = ReturnType<typeof createClient>;
