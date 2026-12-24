@@ -72,6 +72,7 @@ test("a step that lists names is one step for each, in order, and any other name
   expect(on("Kick, step {1,3,5-7}")).toEqual([1, 3, 5, 6, 7].map((n) => `Kick, step ${n}`));
   expect(on("{C4,E4}, step {1,2}")).toEqual(["C4, step 1", "C4, step 2", "E4, step 1", "E4, step 2"]);
   expect(on("Kick, step {1-7/2,8}")).toEqual([1, 3, 5, 7, 8].map((n) => `Kick, step ${n}`));
+  expect(on("Kick, step {15}")).toEqual(["Kick, step 15"]);
   for (const name of ["Save", "{draft}", "Go to {a-b}"]) expect(on(name)).toEqual([name]);
   expect(on("{1-9999}, {1-9999}").length).toBeGreaterThan(PLAN_STEPS);
   const by = { action: "click", ref: "e1", on: "{1,2}" } as const;
@@ -84,6 +85,16 @@ test("the same thing done to controls in a row reads as one line", () => {
     "Filled “C”.",
     "Clicked “D”.",
   ]);
+  const steps = (row: string, ...all: number[]) => all.map((n) => `“${row}, step ${n}”`);
+  const said = [...steps("Kick", 1, 5, 6, 7, 9), ...steps("Snare", 5)].map((name) => `Clicked ${name}.`);
+  const [on] = steps("Snare", 13);
+  expect(inFewWords([...said, `${on} is on already: Mel turned it on.`, "Set “Key” to C."])).toEqual([
+    "Clicked “Kick, step {1,5-7,9}”, “Snare, step 5”.",
+    "“Snare, step 13” is on already: Mel turned it on.",
+    "Set “Key” to C.",
+  ]);
+  // What a list in a script reads back as the same names.
+  expect(spelledOut([{ action: "click", on: "Kick, step {1,5-7,9}" }])).toHaveLength(5);
 });
 
 test("a key with no control named goes to the one just written in", () => {

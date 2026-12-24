@@ -48,6 +48,13 @@ test("a name that starts like a verb, or a line with no verb, is a control to cl
   ]);
 });
 
+test("the page itself, in whatever words, is read whole", () => {
+  expect(steps("read\nread page\nread the whole page\nread tela\nread Page settings")).toEqual([
+    ...Array.from({ length: 4 }, () => ({ action: "read" as const })),
+    { action: "read", on: "Page settings" },
+  ]);
+});
+
 test("a text of several lines, the piece of the work, a risk and the tab the lines are on", () => {
   const script = readScript(`# Captions, 0:04 to 0:12
 tab a1b2c3d4

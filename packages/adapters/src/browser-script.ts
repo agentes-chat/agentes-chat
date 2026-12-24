@@ -72,6 +72,9 @@ function pair(text: string): [name: string, value: string] | undefined {
   return name ? [name, unquoted(text.slice(at + sign.length).trim()).replaceAll("\\n", "\n")] : undefined;
 }
 
+/** `read page`, as models write it without being told to. */
+const WHOLE =
+  /^(?:(?:the|this|a|esta|la|el)\s+)?(?:whole\s+|entire\s+)?(?:page|tab|screen|all|everything|p[áa]gina|aba|tela|tudo)$/i;
 const PIXELS: Record<string, number> = { "": 700, down: 700, up: -700 };
 
 /** The step a line stands for, or what is wrong with it. None: a pause, which the browser makes by itself. */
@@ -96,7 +99,7 @@ function stepOf(verb: Verb | undefined, rest: string, line: string): PlanStep | 
       if (/^\d+([.,]\d+)?\s*(ms|s|sec|secs|seconds?|segundos?)?$/i.test(rest)) return;
       return rest ? { action: "wait", text: unquoted(rest).slice(0, 200) } : "Say the words to wait for.";
     case "read":
-      return { action: "read", ...(rest ? control(rest) : {}) };
+      return { action: "read", ...(rest && !WHOLE.test(rest) ? control(rest) : {}) };
     case "scroll": {
       const pixels = PIXELS[rest.toLowerCase()] ?? (/^[+-]?\d{1,4}$/.test(rest) ? Number(rest) : undefined);
       return pixels === undefined ? { action: "scroll", ...control(rest) } : { action: "scroll", pixels };

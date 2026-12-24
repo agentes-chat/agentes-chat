@@ -255,7 +255,7 @@ export function stepCommand(step: PlanStep, tab: string | undefined): { command:
   return command && "ref" in command ? { command, on } : null;
 }
 
-const LIST = /\{([^{}]*(?:,|\d\s*-\s*\d)[^{}]*)\}/;
+const LIST = /\{([^{}]*(?:,|\d\s*-\s*\d)[^{}]*|\s*\d{1,4}\s*)\}/;
 /** `1,3,5-8` as each of its items, and `1-31/2` as every second one. A range is of whole numbers. */
 const items = (list: string) =>
   list.split(",").flatMap((item) => {
@@ -363,8 +363,11 @@ export class PlanFeed {
   }
 }
 
-/** What a step leaves behind for the next: its answer and the tab the agent is on now (null: it closed it). */
-export type StepResult = { answer: BrowserAnswer; tab?: string | null };
+/**
+ * What a step leaves behind for the next: its answer and the tab the agent is on now (null: it closed it). `whole`: the
+ * answer is all of the page as it is.
+ */
+export type StepResult = { answer: BrowserAnswer; tab?: string | null; whole?: boolean };
 /** Where a step stands in its plan. */
 export interface StepPlace {
   index: number;
@@ -385,17 +388,43 @@ export interface PlanDriver {
 }
 const LOOKS = new Set<BrowserAction>(["tabs", "read", "screenshot", "wait", "say", "focus", "scroll", "close"]);
 const STEP_TEXT = 6_000;
-const DID = /^(Clicked|Double-clicked) (“[^”]*”)\.$/;
-/** What was done in few words: the same thing done to several controls in a row reads as one line. */
-export function inFewWords(done: string[]): string[] {
-  const all: { did?: string; text: string }[] = [];
-  for (const text of done) {
-    const [, did, name] = DID.exec(text) ?? [];
-    const last = all.at(-1);
-    if (did && last?.did === did) last.text += `, ${name}`;
-    else all.push(did ? { did, text: `${did} ${name}` } : { text });
+const DID = /^([^“\n]*“)([^”]*)(”[^\n]*)$/;
+const COUNTED = /^(.*?(?<!\d))(0|[1-9]\d{0,3})(\D*)$/s;
+/** `1,2,3,5` as `1-3,5`. */
+function ranges(numbers: number[]): string {
+  const runs: number[][] = [];
+  for (const n of numbers) {
+    const run = runs.at(-1);
+    if (run && run.at(-1) === n - 1) run.push(n);
+    else runs.push([n]);
   }
-  return all.map(({ did, text }) => (did ? `${text}.` : text));
+  return runs.map((run) => (run.length > 2 ? `${run[0]}-${run.at(-1)}` : run.join(","))).join(",");
+}
+/** Names in a row that differ in one number, as a script writes them: `Kick, step {1,5-8}`. */
+function folded(names: string[]): string[] {
+  const all: { of?: string; numbers: number[]; name: string }[] = [];
+  for (const name of names) {
+    const [, before = "", digits, after = ""] = COUNTED.exec(name) ?? [];
+    const of = digits === undefined ? undefined : `${before}{}${after}`;
+    const last = all.at(-1);
+    if (of && last?.of === of) last.numbers.push(Number(digits));
+    else all.push({ of, numbers: [Number(digits)], name });
+  }
+  return all.map(({ of, numbers, name }) =>
+    of && numbers.length > 1 ? of.replace("{}", () => `{${ranges(numbers)}}`) : name,
+  );
+}
+/** What was done in few words: the same said of several controls in a row reads as one line. */
+export function inFewWords(done: string[]): string[] {
+  const all: { did?: string; names: string[]; text: string }[] = [];
+  for (const text of done) {
+    const [, before, name = "", after] = DID.exec(text) ?? [];
+    const did = before && `${before}{}${after}`;
+    const last = all.at(-1);
+    if (did && last?.did === did) last.names.push(name);
+    else all.push({ did, names: [name], text });
+  }
+  return all.map(({ did, names, text }) => (did ? did.replace("{}", () => folded(names).join("”, “")) : text));
 }
 
 /**
@@ -420,12 +449,14 @@ export async function runSteps(
     if (!step) break;
     const behind = feed.steps.length - index - 1;
     const place = { index, after: feed.steps[index + 1]?.on, behind, open: feed.open };
-    const { answer, tab: next }: StepResult =
+    const result: StepResult =
       driver.left() > 0
         ? await driver.step(step, tab, index < 0 ? { ...place, resume: plan.resume } : place)
         : { answer: { ok: false, text: "Out of time. Send the steps that are left." } };
+    const { answer, tab: next } = result;
     const named = "on" in step && typeof step.on === "string" ? ` “${step.on}”` : "";
-    const read = answer.ok && ((step.action === "read" && !named && !("ref" in step)) || step.action === "tabs");
+    const whole = step.action === "tabs" || (step.action === "read" && !named && !("ref" in step));
+    const read = answer.ok && (whole || result.whole === true);
     const text = read ? answer.text : answer.text.slice(0, STEP_TEXT);
     if (next !== undefined) tab = next ?? undefined;
     image = answer.image ?? image;
