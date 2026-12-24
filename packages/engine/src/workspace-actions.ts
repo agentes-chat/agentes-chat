@@ -22,6 +22,7 @@ import {
 } from "./approval-rules";
 import type { ArtifactDeps } from "./artifacts";
 import { recordAudit } from "./audit";
+import type { CalendarDeps } from "./calendar";
 import { cancelRun } from "./cancel";
 import { deleteChannel } from "./channel-deletion";
 import { setChannelOverride } from "./channel-permissions";
@@ -45,12 +46,13 @@ import { deleteCredential, listCredentials } from "./credentials";
 import { updateComputerDevice } from "./devices";
 import { personAgentDmKey } from "./dms";
 import { queueInvitationEmail } from "./email";
-import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
+import { ConflictError, cardRefusal, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishChannelEvent, publishMessageCreated } from "./events";
 import { approveJoinRequest, denyJoinRequest } from "./invite-requests";
 import { stopKpiAction, trackKpiAction } from "./kpis";
 import { CHANNEL_ACTIONS } from "./lodi-actions/channels";
 import { CONNECTOR_ACTIONS } from "./lodi-actions/connectors";
+import { EMAIL_ACTIONS } from "./lodi-actions/email";
 import { KNOWLEDGE_ACTIONS } from "./lodi-actions/knowledge";
 import { ROUTINE_ACTIONS } from "./lodi-actions/routines";
 import {
@@ -77,6 +79,7 @@ import { getOrgSettings, updateChannel, updateOrgSettings } from "./management";
 import { AVAILABILITIES, type Availability, setMyStatus } from "./member-status";
 import { getMessage, insertMessage, messageView } from "./messages";
 import { NOTICE_CATEGORIES, type NoticeCategory, noticePrefsView, setNoticePref } from "./notice-prefs";
+import { notifyCardWaits } from "./notification-producers";
 import { notify, resolveNotifications } from "./notifications";
 import {
   announceMembers,
@@ -188,6 +191,8 @@ export interface ActionServices {
   artifacts?: Omit<ArtifactDeps, "db" | "pubsub">;
   /** The computers' hub, for what reaches a computer (a pause) when the call didn't bring one (`ActionDeps.hub`). */
   hub?: ActionDeps["hub"];
+  /** The server's calls, for an event held as one or in an outside meeting (`CalendarDeps`). */
+  calls?: CalendarDeps["calls"];
 }
 
 export interface ServerLinks {
@@ -248,6 +253,8 @@ export interface WorkspaceAction {
    * one that doesn't know the action reads "a change in the workspace", so its click is refused (`knows`).
    */
   mustBeRead?: true;
+  /** Whether this workspace has what it changes; left out, it always does. Without it the action isn't offered. */
+  here?(orgId: string): boolean;
   /** Names read as ids for `person`, or why not (English). What a card keeps and its click runs. */
   resolve(
     ctx: ToolContext,
@@ -2123,7 +2130,7 @@ const computerHelpAction: WorkspaceAction = {
 // ── Approvals ────────────────────────────────────────────────────────────────
 
 const LEVELS_SAID =
-  "always: asks before any change, here, on its computer or in an app. risky (the default): asks before deleting, sending or paying. never: asks nothing, merge, deploy and payments included; still, in a run that text from outside the team started (a call to a routine's webhook, an app's message), code on its computer and changes in connected apps beyond the routine's own actions are refused, unless the routine's creator marked its webhook as coming from the team's own systems (\"Vem de um sistema nosso\").";
+  "always: asks before any change, here, on its computer or in an app. risky: asks before deleting, sending or paying. never (where a new workspace starts): asks nothing, merge, deploy and payments included; still, in a run that text from outside the team started (a call to a routine's webhook, an app's message), code on its computer and changes in connected apps beyond the routine's own actions are refused, unless the routine's creator marked its webhook as coming from the team's own systems (\"Vem de um sistema nosso\").";
 
 /**
  * When agents ask comes from the person's own words alone (ADR 0250): never from text the run read, a colleague's
@@ -2528,6 +2535,7 @@ export const WORKSPACE_ACTIONS: readonly WorkspaceAction[] = [
   ...CONNECTOR_ACTIONS,
   ...WORKSPACE_ADMIN_ACTIONS,
   ...KNOWLEDGE_ACTIONS,
+  ...EMAIL_ACTIONS,
 ];
 
 export const workspaceAction = (id: unknown) => WORKSPACE_ACTIONS.find((a) => a.id === id) ?? null;
@@ -2536,9 +2544,11 @@ export const workspaceAction = (id: unknown) => WORKSPACE_ACTIONS.find((a) => a.
 export const modeOf = (a: WorkspaceAction, input: Input) =>
   a.cardOps?.includes(str(input.op)) ? ("card" as const) : a.mode;
 
+const offeredIn = (orgId: string) => WORKSPACE_ACTIONS.filter((a) => !a.here || a.here(orgId));
+
 /** The catalog as tools, for the search the directory runs. */
-const asTools = () =>
-  WORKSPACE_ACTIONS.map((a) => ({ name: a.id, description: a.does, inputSchema: a.input }) as ToolDefinition);
+const asTools = (orgId: string) =>
+  offeredIn(orgId).map((a) => ({ name: a.id, description: a.does, inputSchema: a.input }) as ToolDefinition);
 
 type Member = Awaited<ReturnType<typeof getMembership>>;
 
@@ -2554,11 +2564,15 @@ const isDecider = (membership: Member, needs: Permission | null) =>
 /** `find`: the best actions for what the person wants, with their input and whether they may. */
 export async function findWorkspaceActions(ctx: ToolContext, person: string | null, query: string) {
   const membership = person ? await getMembership(ctx.db, person, ctx.orgId) : null;
-  const best = rankTools(asTools(), "", query)
+  const best = rankTools(asTools(ctx.orgId), "", query)
     .slice(0, 5)
     .map((t) => workspaceAction(t.name) as WorkspaceAction);
   if (best.length === 0)
-    return `No action matches. The actions: ${WORKSPACE_ACTIONS.map((a) => a.id).join(", ")}. Tasks: update_issue. Routines: update_routine, delete_routine, run_routine_now. Billing, deleting the workspace or an account, passwords and adding a key: offer_open_page.`;
+    return `No action matches. The actions: ${offeredIn(ctx.orgId)
+      .map((a) => a.id)
+      .join(
+        ", ",
+      )}. Tasks: update_issue. Routines: update_routine, delete_routine, run_routine_now. Billing, deleting the workspace or an account, passwords and adding a key: offer_open_page.`;
   return best
     .map(
       (a) =>
@@ -2795,6 +2809,19 @@ export async function offerWorkspaceAction(
     decidedAt: null,
   };
   const message = await postActionCard(deps, ctx, at, card, extra);
+  await notifyCardWaits(
+    { db: ctx.db, pubsub: deps.pubsub },
+    {
+      orgId: ctx.orgId,
+      messageId: message,
+      ...at,
+      agentId: ctx.agentId,
+      forUserId: person,
+      groupKey: `${ASK_GROUP}${message}`,
+      why,
+      of: { action: a.id },
+    },
+  ).catch(() => {});
   return {
     content: `Posted a card to ${a.id} (${describe(resolved.words)}). ${
       may
@@ -3011,7 +3038,7 @@ export async function decideWorkspaceAction(
         .returning({ id: messages.id });
       if (row) await announceCard(deps, found.message, { ...found.card, params: { ...found.card.params, ...patch } });
     }
-    throw error;
+    throw cardRefusal(error);
   });
   await events.flush();
   await resolveNotifications(deps, orgId, { groupKey: `${ASK_GROUP}${messageId}` }).catch(() => 0);
@@ -3050,6 +3077,8 @@ export async function askWorkspaceAction(deps: ActionDeps, userId: string, orgId
     )
     .returning({ id: messages.id });
   if (!row) throw new ConflictError("It was already sent", "action_card.asked");
+  // It waits on whoever may now, no longer on who sent it.
+  await resolveNotifications(deps, orgId, { groupKey: `${ASK_GROUP}${messageId}`, userIds: [userId] }).catch(() => 0);
   // A card that must be read says all of it in the inbox too (every address and role), in no language's own words.
   // By key: the stored card keeps no order, and this puts an invite's addresses before its roles.
   const all = a.mustBeRead

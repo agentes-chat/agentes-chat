@@ -5,6 +5,7 @@ import {
   DEVICE_DESCRIPTION_MAX,
   joinLends,
   permissionWaitLines,
+  workFailedLines,
 } from "@agenteschat/client/lib/devices";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { type ReactNode, useState } from "react";
@@ -356,6 +357,25 @@ const styles = StyleSheet.create({
   bold: { fontWeight: "600" },
   buttons: { marginTop: 12 },
 });
+
+/** Under an online computer's state: its agents that can't run anything there, what to do, and what it said. */
+export function WorkFailed({ device }: { device: ComputerDevice }) {
+  const { t } = useTranslation();
+  if (!device.workFailed) return null;
+  const words = workFailedLines(t, device.workFailed, device.name);
+  return (
+    <GroupedList>
+      <GroupedRow
+        icon="info"
+        label={words.title}
+        labelLines={0}
+        sub={words.said ? `${words.next} ${words.said}` : words.next}
+        subLines={0}
+        subTone="amber"
+      />
+    </GroupedList>
+  );
+}
 
 /**
  * The OS permissions a computer waits on, under its state: what and where, that it is allowed in the agentes.chat app

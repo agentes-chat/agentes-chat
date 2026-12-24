@@ -559,6 +559,7 @@ const LODI_GAPS: Record<string, string> = {
   "PATCH /widgets/:widgetId": OTHERS,
   "POST /widgets/:widgetId/change": OTHERS,
   "POST /widgets/:widgetId/refresh": OTHERS,
+  "POST /widgets/:widgetId/allow": OTHERS,
   "POST /team-templates/:templateId/use": OTHERS,
   "POST /team/channel-move": OTHERS,
   "PATCH /channels/:channelId/members/agents/:agentId": OTHERS,
@@ -570,6 +571,7 @@ const LODI_GAPS: Record<string, string> = {
 const LODI: Record<string, string> = {
   "PATCH /": `${ACTION}update_workspace`,
   "PATCH /settings": `${ACTION}update_workspace`,
+  "PATCH /email": `${ACTION}set_workspace_email`,
   "PUT /accent": `${ACTION}workspace_accent`,
   "PUT /approvals-level": `${ACTION}set_approvals_level`,
   "PUT /sandbox-settings": `${ACTION}sandbox_settings`,
@@ -609,6 +611,7 @@ const LODI: Record<string, string> = {
   "PUT /agents/:agentId/access": "propose_instruction_change",
   "PUT /agents/:agentId/scopes": "propose_instruction_change",
   "DELETE /connectors/:connectionId/agents/:agentId": "propose_instruction_change",
+  "PATCH /agents/:agentId/email/settings": `${ACTION}set_agent_email`,
   "PUT /agents/:agentId/channels": "propose_settings_change",
   "PUT /agents/:agentId/group": "propose_settings_change",
   "PUT /agent-lines": "propose_settings_change",

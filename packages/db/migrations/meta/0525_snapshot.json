@@ -1,6 +1,6 @@
 {
-  "id": "e3a7da52-830b-4b34-ae0b-8eb87f28b7cc",
-  "prevId": "2b6c388e-a4cc-447e-a9df-501290b03642",
+  "id": "3835b725-7f85-41f0-b6b7-12a419b75526",
+  "prevId": "37b203bb-53c0-4897-9631-a51642d0159c",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1029,7 +1029,7 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "'never'"
+          "default": "'risky'"
         },
         "devices_help": {
           "name": "devices_help",
@@ -16993,13 +16993,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
         "model": {
           "name": "model",
           "type": "text",
@@ -17417,13 +17410,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
         },
         "kind": {
           "name": "kind",
@@ -21398,6 +21384,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "elsewhere": {
+          "name": "elsewhere",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "created_at": {
           "name": "created_at",
