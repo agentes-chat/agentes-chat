@@ -90,7 +90,7 @@ const { default: AppLayout } = await import("../app/(app)/_layout");
 const { PushProvider } = await import("../src/providers/push");
 const { noteLaunched } = await import("../src/lib/after-launch");
 
-/** Starts the app with the tap on a notification: the screens it opened, each as the router was asked. */
+/** Starts the app with the tap on a notification: what it has opened so far, each as the router was asked. */
 async function startsWith(data: object) {
   const opened: unknown[][] = [];
   router.push = (...to: unknown[]) => void opened.push(to);
@@ -112,19 +112,20 @@ async function startsWith(data: object) {
   );
   await settle(8);
   // The first is `show`'s own, which starts each drawing from the home screen.
-  return opened.slice(1);
+  return () => opened.slice(1);
 }
 
-test("the notification that opened the app opens at once, the tabs under it; what can wait does until the app is in view", async () => {
-  expect(await startsWith({ orgId: ORG_ID, kind: "mention", channelId: ENG_ID })).toEqual([
-    [`/chat/${ENG_ID}?end=1`, { withAnchor: true }],
-  ]);
+test("the notification that opened the app opens once the app's screens are there, the tabs under it; what can wait does until the app is in view", async () => {
+  const opened = await startsWith({ orgId: ORG_ID, kind: "mention", channelId: ENG_ID });
   // Drawn along with the opening's first frame, the app would hold it back.
   expect([...started]).toEqual(["the first screen's lists"]);
+  // With none of its screens there yet, the conversation would come with a second app of its own.
+  expect(opened()).toEqual([]);
   firstFrameUp();
   await settle(8);
   // The lightbox is there from the start: mounted later than a sheet's own, it would open pictures behind that sheet.
   expect([...started]).toEqual(["the first screen's lists", "the lightbox"]);
+  expect(opened()).toEqual([[`/chat/${ENG_ID}?end=1`, { withAnchor: true }]]);
   await settle(8);
   noteLaunched();
   await settle(8);
@@ -138,7 +139,7 @@ test("the notification that opened the app opens at once, the tabs under it; wha
   ]);
 
   // One about nothing in particular opens the Inbox, a tab: nothing goes under it.
-  expect(await startsWith({ orgId: ORG_ID, kind: "other" })).toEqual([["/activity", undefined]]);
+  expect((await startsWith({ orgId: ORG_ID, kind: "other" }))()).toEqual([["/activity", undefined]]);
 });
 
 test("what breaks outside the signed-in screens says so and draws again, instead of closing the app", async () => {

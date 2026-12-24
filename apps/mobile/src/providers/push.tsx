@@ -10,6 +10,7 @@ import { answerHref } from "@/features/calls/logic";
 import { registerCallActions, runCallAction } from "@/features/calls/push";
 import { registerDeviceActions, runDeviceAction } from "@/features/devices/push";
 import { useAfterLaunch } from "@/features/launch/after-launch";
+import { useShown } from "@/features/launch/launched";
 import { landsOnRoot } from "@/features/links/landing";
 import { hrefForPush, notificationWebPath, pushAsNotification } from "@/features/links/logic";
 import { openWebPath } from "@/features/links/open-web";
@@ -64,13 +65,17 @@ let afterSwitch: Notifications.NotificationResponse | null = null;
  * Push for a signed-in person with an organization: registers silently when already allowed, says when our
  * sheet should come before the system's prompt (`@agenteschat/client/lib/push-offer`; never at launch, never inside a
  * conversation: Conversas opens it), and opens what a tapped notification is about. The notification the app was
- * opened with opens at once; registering (the permission, the token, the server's call, the lock screen's buttons)
- * waits until the app is in view (`useAfterLaunch`), out of the first screen's way.
+ * opened with opens as soon as the app's screens are there (`useShown`); registering (the permission, the token, the
+ * server's call, the lock screen's buttons) waits until the app is in view (`useAfterLaunch`), out of the first
+ * screen's way.
  */
 export function PushProvider({ children }: { children: ReactNode }) {
   const { t, i18n } = useTranslation();
   const org = useOrgMaybe();
-  const ready = Boolean(org);
+  // The app's screens are drawn from the opening's first frame on (`AppLayout`). Pushed before that, a notification's
+  // screen finds no stack to go in and brings a whole second app with it, over the first.
+  const shown = useShown();
+  const ready = Boolean(org) && shown;
   const later = useAfterLaunch();
   const registering = ready && later;
   const setOrgId = org?.setOrgId;
