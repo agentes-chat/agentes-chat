@@ -375,8 +375,8 @@ export function RoutinesPage() {
   return (
     <div className="cal-page">
       <CalendarHeader
-        // The empty state takes over this button: one way in, in the middle of the page.
         order={current.length > 1 ? { value: order, onChange: setOrder } : undefined}
+        // The empty state takes over this button: one way in, in the middle of the page.
         create={mayCreate && !noRoutines ? { label: t("routines.new"), onPress: () => setCreating(true) } : undefined}
       />
       <div className="routines">
@@ -780,7 +780,7 @@ function RoutineRow({
 }: {
   routine: Routine;
   now: Date;
-  /** The week's tokens in the next run's place, the state still beside them: the list is in that order. */
+  /** The week's tokens in the next run's place, a state (trouble, paused) still beside them: the list is in that order. */
   showUse: boolean;
   onOpen: (tab?: "details" | "runs") => void;
 }) {
@@ -859,7 +859,12 @@ function RoutineRow({
           )}
           {showState && <RoutineStateChip routine={r} />}
           {showUse
-            ? r.usage.tokens > 0 && t("chat.tokens", { value: formatTokensShort(t, i18n.language, r.usage.tokens) })
+            ? [
+                line.kind === "paused" && !trouble && !showState && next,
+                r.usage.tokens > 0 && t("chat.tokens", { value: formatTokensShort(t, i18n.language, r.usage.tokens) }),
+              ]
+                .filter(Boolean)
+                .join(" · ")
             : !trouble && !showState && next}
         </span>
       </Button>

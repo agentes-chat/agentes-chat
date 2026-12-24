@@ -666,13 +666,15 @@ describe("Rotinas: every code in the person's words", () => {
 test("the list by what used the plan most this week, the count in the next run's place", async () => {
   const used = (id: string, name: string, tokens: number) =>
     routine({ id, name, usage: { runs: 1, tokens, costNanoUsd: 0, billedTo: "plan" } });
-  await open([used("a", "Alfa", 0), used("b", "Beta", 1_200), used("c", "Gama", 90_000)]);
+  const paused = { ...used("d", "Zeta", 0), active: false, state: "paused" as const };
+  await open([used("a", "Alfa", 0), used("b", "Beta", 1_200), used("c", "Gama", 90_000), paused]);
   const names = () => [...document.querySelectorAll(".routine-row__name > span")].map((el) => el.textContent);
-  expect(names()).toEqual(["Alfa", "Beta", "Gama"]);
+  expect(names()).toEqual(["Alfa", "Beta", "Gama", "Zeta"]);
   await pickOrder("Mais usadas na semana");
-  expect(names()).toEqual(["Gama", "Beta", "Alfa"]);
+  expect(names()).toEqual(["Gama", "Beta", "Alfa", "Zeta"]);
   expect(routineRow("Gama").querySelector(".routine-row__next")?.textContent).toContain("tokens");
   expect(routineRow("Alfa").querySelector(".routine-row__next")?.textContent).toBe("");
+  expect(routineRow("Zeta").querySelector(".routine-row__next")?.textContent).toBe("Pausada");
 });
 
 describe("Rotinas: the form's two plain questions", () => {

@@ -562,6 +562,14 @@ describe("push delivery", () => {
     expect(push.sent).toHaveLength(3);
     expect(noticeCategoryOf("dm", false, [agent, person])).toBe("agentMentions");
     expect(noticeCategoryOf("dm", false, [person])).toBe("mentions");
+    // Sent for a person through their agent: it is that person's message.
+    expect(noticeCategoryOf("dm", false, [agent], { onBehalfOf: "Ana" })).toBe("mentions");
+    expect(
+      noticeOn(
+        { agentMentions: false },
+        { kind: "dm", waiting: false, actors: [agent], latest: { onBehalfOf: "Ana" } },
+      ),
+    ).toBe(true);
     // Mentions turned off while they held the agents' too: neither notifies.
     expect(noticeOn({ mentions: false }, { kind: "mention", waiting: false, actors: [agent] })).toBe(false);
   });

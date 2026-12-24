@@ -412,8 +412,11 @@ export function notificationRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId } = c.req.valid("param");
       const { category, on } = c.req.valid("json");
-      const view = await setNoticePref(db, orgId, c.get("user").id, category, on);
-      return c.json(shownPrefs(view, c.req.valid("query").all === "1"), 200);
+      const all = c.req.valid("query").all === "1";
+      const userId = c.get("user").id;
+      // An app that shows one switch for both means both: it has no other to quiet the agents'.
+      if (!all && category === "mentions") await setNoticePref(db, orgId, userId, "agentMentions", on);
+      return c.json(shownPrefs(await setNoticePref(db, orgId, userId, category, on), all), 200);
     },
   );
 

@@ -298,6 +298,15 @@ test("notification prefs: every category with its default, one switched per call
   expect(((await res.json()) as Prefs).categories.find((c) => c.id === "threads")?.on).toBe(true);
   const again = (await (await api("/notification-prefs")).json()) as Prefs;
   expect(again.categories.find((c) => c.id === "threads")?.on).toBe(true);
+  // An older app's one mentions switch turns the agents' with it; `all=1` turns people's alone.
+  const mentions = async (query: string, on: boolean) => {
+    await api(`/notification-prefs${query}`, { method: "PUT", json: { category: "mentions", on } });
+    const { categories } = (await (await api("/notification-prefs?all=1")).json()) as Prefs;
+    return ["mentions", "agentMentions"].map((id) => categories.find((c) => c.id === id)?.on);
+  };
+  expect(await mentions("", false)).toEqual([false, false]);
+  expect(await mentions("", true)).toEqual([true, true]);
+  expect(await mentions("?all=1", false)).toEqual([false, true]);
   const bad = await api("/notification-prefs", { method: "PUT", json: { category: "everything", on: true } });
   expect(bad.status).toBe(400);
   // Not a member: refused, as for the inbox.

@@ -1,5 +1,5 @@
 import { and, type Database, eq, schema, sql } from "@agenteschat/db";
-import type { NotificationActor, NotificationKind } from "./notifications";
+import type { NotificationActor, NotificationKind, NotificationLatest } from "./notifications";
 import { requirePermission } from "./organizations";
 
 const { organizationMembers, pushDevices } = schema;
@@ -27,7 +27,7 @@ export type NoticeCategory = (typeof NOTICE_CATEGORIES)[number];
 
 /**
  * The kinds of each category. Anything waiting on the person is `waiting`, whatever its kind, and a mention or DM an
- * agent wrote is `agentMentions` (`noticeCategoryOf`).
+ * agent wrote is `agentMentions`, unless a person sent it through the agent (`noticeCategoryOf`).
  */
 export const NOTICE_KINDS: Record<NoticeCategory, readonly NotificationKind[]> = {
   waiting: ["approval", "agent_question", "browser_handoff", "secret_request", "join_request"],
@@ -81,9 +81,11 @@ export function noticeCategoryOf(
   kind: string,
   waiting: boolean,
   actors: readonly NotificationActor[] = [],
+  latest?: Pick<NotificationLatest, "onBehalfOf">,
 ): NoticeCategory | null {
   if (waiting) return "waiting";
-  if ((kind === "mention" || kind === "dm") && actors[0]?.type === "agent") return "agentMentions";
+  if ((kind === "mention" || kind === "dm") && actors[0]?.type === "agent" && !latest?.onBehalfOf)
+    return "agentMentions";
   return NOTICE_CATEGORIES.find((c) => (NOTICE_KINDS[c] as readonly string[]).includes(kind)) ?? null;
 }
 
@@ -94,9 +96,14 @@ export const noticeCategoryOn = (prefs: NoticePrefs, category: NoticeCategory): 
 /** Whether this notification reaches the person's devices, given their choices. */
 export function noticeOn(
   prefs: NoticePrefs,
-  row: { kind: string; waiting: boolean; actors?: readonly NotificationActor[] },
+  row: {
+    kind: string;
+    waiting: boolean;
+    actors?: readonly NotificationActor[];
+    latest?: Pick<NotificationLatest, "onBehalfOf">;
+  },
 ): boolean {
-  const category = noticeCategoryOf(row.kind, row.waiting, row.actors);
+  const category = noticeCategoryOf(row.kind, row.waiting, row.actors, row.latest);
   return category !== null && noticeCategoryOn(prefs, category);
 }
 
