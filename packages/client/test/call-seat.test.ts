@@ -87,6 +87,31 @@ describe("a seat in a call", () => {
     expect(seat(call("dm", [me, person("ana", "ringing", null)]), room("u:ana"), "u:ana")).toBe("in");
   });
 
+  test("a person back from a drop never rings again; rung again after leaving, they do", () => {
+    const [here, gone] = [room("u:ana"), room()];
+    // An older server says nothing of when they came: this device saw them in the room.
+    for (const at of [T6, undefined]) {
+      forgetCallSeats();
+      expect(seat(call("dm", [me, person("ana", "in", at)]), here, "u:ana")).toBe("in");
+      expect(seat(call("dm", [me, person("ana", "left", at)]), gone, "u:ana")).toBeUndefined();
+      expect(seat(call("dm", [me, person("ana", "joining", at)]), gone, "u:ana")).toBe("in");
+      expect(seat(call("dm", [me, person("ana", "in", at)]), gone, "u:ana")).toBe("in");
+      expect(seat(call("dm", [me, person("ana", "left", at)]), gone, "u:ana")).toBeUndefined();
+      expect(seat(call("dm", [me, person("ana", "ringing", at)]), gone, "u:ana")).toBe("calling");
+      expect(seat(call("dm", [me, person("ana", "joining", at)]), gone, "u:ana")).toBe("calling");
+    }
+  });
+
+  test("a guest isn't told who left, only sees their seat go: the same for them", () => {
+    const theirs = (participants: CallParticipant[]) =>
+      call("dm", participants, { guest: true, startedBy: { kind: "person", id: "kim" } });
+    const there = theirs([me, person("ana", "in", T6), agent("in", T6)]);
+    expect([...callSeats(there, room("u:ana", "a:ada"), ME).seats.values()]).toEqual(["in", "in", "in"]);
+    callSeats(theirs([me]), room(), ME);
+    const again = callSeats(theirs([me, person("ana", "joining", T6), agent("joining", null)]), room(), ME).seats;
+    expect([again.get("u:ana"), again.get("a:ada")]).toEqual(["in", "calling"]);
+  });
+
   test("away from the call, the server alone says who is in", () => {
     const { seats } = callSeats(call("channel", [me, agent("in", T6), agent("joining", null, "max")]), null, ME);
     expect([...seats]).toEqual([
