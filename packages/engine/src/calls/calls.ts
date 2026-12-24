@@ -40,6 +40,7 @@ import { callAskOf } from "../notices";
 import { notify, resolveNotifications } from "../notifications";
 import { can, getMembership, type Membership, requireActiveMembership } from "../organizations";
 import { enqueue } from "../outbox";
+import { enqueueRingOver } from "../push";
 import { personLocale } from "../requester";
 import { isRightHand, RIGHT_HAND_AUTO, RIGHT_HAND_DEFAULTS } from "../right-hand";
 import { closedRefusal, standingRefusal } from "../standing";
@@ -1059,7 +1060,7 @@ const openRings = (call: CallRow) =>
  * Runs on every join too, so `call.ring_over` is said only for a ring that was going: the first end written on its row.
  */
 async function stopRinging(
-  deps: Pick<CallsDeps, "db" | "pubsub">,
+  deps: Pick<CallsDeps, "db" | "pubsub" | "wake">,
   call: CallRow,
   userId: string,
   reason: CallRingEndedEvent["reason"],
@@ -1091,6 +1092,10 @@ async function stopRinging(
     userIds: [userId],
     kind: "call_incoming",
   }).catch(() => 0);
+  // Phones hear of it after the row is done, so no push of the ring is made behind this one.
+  for (const { ringId } of over) {
+    if (await enqueueRingOver(deps.db, call.orgId, userId, ringId).catch(() => false)) deps.wake?.();
+  }
 }
 
 export async function callToken(deps: CallsDeps, userId: string, orgId: string, callId: string) {
@@ -1248,6 +1253,7 @@ export async function ringTimedOut(deps: CallsDeps, callId: string, userId: stri
   if (!seat) return;
   await stopRinging(deps, call, userId, "missed");
   await notifyMissed(deps, call, userId, seat.invitedBy ?? call.startedByUserId, seat.guest);
+  deps.wake?.();
   if (call.state !== "live") return;
   const [channel] = await deps.db.select().from(channels).where(eq(channels.id, call.channelId));
   if (channel) await endIfNobodyLeftToAnswer(deps, call, channel);

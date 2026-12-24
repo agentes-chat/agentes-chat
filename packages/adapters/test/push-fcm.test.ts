@@ -80,9 +80,13 @@ describe("fcmMessage", () => {
     expect(fcmMessage({ ...msg("tok-1", "high"), ring: true }).message.data.channelId).toBe("calls");
   });
 
-  test("a ring's pushes replace each other on the phone; what a message says of how long it is kept is said", () => {
-    const { android, data } = fcmMessage({ ...msg("tok-1", "high"), ring: true, ttlSeconds: 45 }).message;
-    expect([android.ttl, data.tag]).toEqual(["45s", "n1"]);
+  test("one call's pushes replace each other on the phone, the missed call its ring; how long one is kept is said", () => {
+    const of = (kind: string) => ({ ...msg("tok-1", "high"), data: { orgId: "o", kind, callId: "c1" } });
+    const { android, data } = fcmMessage({ ...of("call_incoming"), ring: true, ttlSeconds: 45 }).message;
+    expect([android.ttl, data.tag]).toEqual(["45s", "call:c1"]);
+    expect(fcmMessage(of("call_missed")).message.data.tag).toBe("call:c1");
+    // The end of a ring takes no line's place: the app finds the ring it names.
+    expect(fcmMessage(of("call_ring_over")).message.data).not.toHaveProperty("tag");
     expect(fcmMessage(msg("tok-1", "high")).message.data).not.toHaveProperty("tag");
   });
 

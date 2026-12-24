@@ -1,5 +1,5 @@
 import { createGoogleTokens, GoogleAuthError, type GoogleServiceAccount } from "./google-token";
-import { type PushMessage, type PushResult, type PushSender, pushFromOf, pushWorkspaceOf } from "./push";
+import { callPushKey, type PushMessage, type PushResult, type PushSender, pushFromOf, pushWorkspaceOf } from "./push";
 import { mapLimit } from "./push-util";
 
 /**
@@ -45,8 +45,8 @@ export const FCM_CONCURRENCY = 10;
  * A push from someone (`from`, ADR 0071, addendum of 2026-12-10) carries them as JSON in `sender`: the app presents it
  * as a conversation with their face (modules/push-faces). Never a key FCM reserves (`from`, `notification`,
  * `message_type`, `google.*`, `gcm.*`): FCM refuses the whole message with a 400. A call that rings (`ring`) goes on
- * the app's calls channel, shown under its notification's id (`tag`, as expo-notifications reads it): the next push of
- * that ring replaces it instead of adding a line.
+ * the app's calls channel, shown under its call's key (`tag`, as expo-notifications reads it): the next push of that
+ * ring, and the missed call, replace it instead of adding a line. Read from the data, which any relay passes on.
  *
  * The workspace's name (`workspace`, ADR 0071, addendum of 2026-12-23) goes in `subtitle`, which expo-notifications
  * writes in the notification's header, in every version of the app. Android leaves the header out of a conversation:
@@ -55,7 +55,8 @@ export const FCM_CONCURRENCY = 10;
 export function fcmMessage(m: PushMessage) {
   const from = m.from ? pushFromOf(m.from) : null;
   const workspace = pushWorkspaceOf(m.workspace);
-  const tag = m.ring && typeof m.data.notificationId === "string" ? m.data.notificationId : null;
+  const { kind, callId } = m.data;
+  const tag = (m.ring || kind === "call_missed") && typeof callId === "string" ? callPushKey(callId) : null;
   return {
     message: {
       token: m.to,
