@@ -57,11 +57,8 @@ export const GROUPED_ROW_OF = {
 export const GROUPED_ROW = GROUPED_ROW_OF[Platform.OS === "android" ? "android" : "ios"];
 /** A row that lies straight on a sheet, with no card around it: a step taller, as nothing but air parts it from the next. */
 export const SHEET_ROW = { minHeight: 58, tallPadY: GROUPED_ROW.tallPadY + 2 } as const;
-/**
- * An Android menu's corners: Material 3's current menus (its "large" shape). Compose still draws the older 4 by itself,
- * which read as another app's beside our cards and fields.
- */
-export const ANDROID_MENU_CORNER = 16;
+/** An Android menu's corners, a step under a card's (`SOFT_RADIUS`): Compose's own 4 read as another app's beside it. */
+export const ANDROID_MENU_CORNER = 20;
 
 /**
  * A sheet's content sits 20 from its sides (every sheet: the ones a screen opens, their steps and the ones that are

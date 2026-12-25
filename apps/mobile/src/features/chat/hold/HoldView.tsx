@@ -113,8 +113,8 @@ const REACTIONS = ANDROID
   : { height: 52, pad: 6, size: 42, apart: 2, plus: 36, plusApart: 4, plusIcon: 22 };
 /**
  * The menu as each system draws its own: iOS's (24 corners, 7 above and under its rows of 44, the icon 18 in and 13
- * from its words, a hairline 18 in with 6 around it) and Material 3's (16 corners, 8 above and under its rows of 48,
- * 12 in and between, a full-width divider with 8 around it).
+ * from its words, a hairline 18 in with 6 around it) and the app's own on Android (`ComposeMenu`'s corners,
+ * 8 above and under its rows of 48, 12 in and between, a full-width divider with 8 around it).
  */
 const MENU = ANDROID
   ? {
@@ -1125,7 +1125,7 @@ function MenuCard({
         style={[
           styles.card,
           { borderRadius: MENU.radius, paddingVertical: MENU.pad },
-          ANDROID ? { backgroundColor: colors.chrome } : null,
+          ANDROID ? { backgroundColor: colors.lift } : null,
         ]}
       >
         {ANDROID ? null : (

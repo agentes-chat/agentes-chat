@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { Icon } from "./Icon";
 import type { IconName } from "./icons.data";
-import { ANDROID_MENU_CORNER } from "./rhythm";
+import { ANDROID_MENU_CORNER, SPACE } from "./rhythm";
 import { useTheme } from "./theme";
 
 /**
@@ -20,6 +20,8 @@ const ANCHOR = composeModifiers ? [composeModifiers.fillMaxSize()] : [];
 
 /** A menu row's icon: Material 3's list item leading icon (ListTokens.ItemLeadingIconSize). */
 const MENU_ICON = 24;
+/** Over whatever it covers, white over a white page too: past Material's own 3, whose edge there is hardly seen. */
+const MENU_SHADOW = 8;
 
 /** One row of a menu. */
 export interface MenuRow {
@@ -42,11 +44,12 @@ export interface MenuRow {
 }
 
 /**
- * Material 3's menu (Jetpack Compose's `DropdownMenu` through Expo UI) from the box it fills, which it takes no touch
- * from. It drops under that box and stays on the screen (at the screen's end, its end on the box's), in the bars' tone
- * (SurfaceContainer), its corners `ANDROID_MENU_CORNER`, with the rest Compose's own (its shadow, rows 112 to 280 wide):
- * each row a 24-point icon or a face, and the choice in Label Large. The choice in effect is a selectable row (a tonal
- * fill and a check at its end, read as selected), a destructive one is in the danger color.
+ * The app's menu on Android (ADR 0337): Jetpack Compose's `DropdownMenu` through Expo UI, from the box it fills, which
+ * it takes no touch from. It drops under that box and stays on the screen (at the screen's end, its end on the box's),
+ * white over the page and its cards (a step lighter than them in dark), its corners `ANDROID_MENU_CORNER`, with the rest
+ * Compose's own (rows 112 to 280 wide): each row a 24-point icon or a face, and its words at the size a list's are. One
+ * of several ways has a check before it, as the iPhone's menus do, and is read as selected. A destructive one is in the
+ * danger color.
  */
 export function ComposeMenu({
   open,
@@ -69,13 +72,22 @@ export function ComposeMenu({
   const hosted = (part: ReactElement) => <RNHostView matchContents>{part}</RNHostView>;
   const lead = (r: MenuRow) =>
     r.lead ??
-    (r.icon ? <Icon name={r.icon} size={MENU_ICON} color={r.destructive ? colors.danger : colors.muted} /> : null);
-  // A row's words, in the row's Label Large (Compose's text takes no style from the row: it is set here); its second
-  // line under them in Body Small, in the menu's icon color.
+    (r.icon ? <Icon name={r.icon} size={MENU_ICON} color={r.destructive ? colors.danger : colors.ink2} /> : null);
+  // A choice's check leads its row, over the same room in the rows with none, then its own picture.
+  const marked = (r: MenuRow, picture: ReactElement | null) => (
+    <View style={styles.marked}>
+      <View style={styles.mark}>
+        {r.checked ? <Icon name="check" size={20} color={r.destructive ? colors.danger : colors.ink} /> : null}
+      </View>
+      {picture}
+    </View>
+  );
+  // A row's words (Compose's text takes no style from the row: it is set here), its second line under them in Body
+  // Small, in the muted ink.
   const words = (r: MenuRow) => {
     const ink = r.disabled ? colors.faint : r.destructive ? colors.danger : colors.ink;
     const label = (
-      <Label color={ink} style={{ typography: "labelLarge" }}>
+      <Label color={ink} style={{ typography: "bodyLarge" }}>
         {r.label}
       </Label>
     );
@@ -106,16 +118,14 @@ export function ComposeMenu({
         selected={r.checked}
         enabled={!r.disabled}
         onClick={pick}
-        colors={{ containerColor: colors.chrome, selectedContainerColor: colors.tonal }}
+        colors={{ containerColor: colors.lift, selectedContainerColor: colors.lift }}
       >
-        {before && !r.checked ? <Row.LeadingIcon>{hosted(before)}</Row.LeadingIcon> : null}
-        {before && r.checked ? <Row.SelectedLeadingIcon>{hosted(before)}</Row.SelectedLeadingIcon> : null}
-        <Row.Text>{words(r)}</Row.Text>
         {r.checked ? (
-          <Row.TrailingContent>
-            {hosted(<Icon name="check" size={MENU_ICON} color={r.destructive ? colors.danger : colors.ink} />)}
-          </Row.TrailingContent>
-        ) : null}
+          <Row.SelectedLeadingIcon>{hosted(marked(r, before))}</Row.SelectedLeadingIcon>
+        ) : (
+          <Row.LeadingIcon>{hosted(marked(r, before))}</Row.LeadingIcon>
+        )}
+        <Row.Text>{words(r)}</Row.Text>
       </Row>
     );
   };
@@ -125,8 +135,9 @@ export function ComposeMenu({
         <DropdownMenu
           expanded={open}
           onDismissRequest={onClose}
-          color={colors.chrome}
+          color={colors.lift}
           cornerRadius={ANDROID_MENU_CORNER}
+          shadowElevation={MENU_SHADOW}
           modifiers={ANCHOR}
         >
           <DropdownMenu.Items>
@@ -161,3 +172,8 @@ export function ComposeMenu({
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  marked: { flexDirection: "row", alignItems: "center", gap: SPACE[3] },
+  mark: { width: MENU_ICON, height: MENU_ICON, alignItems: "center", justifyContent: "center" },
+});
