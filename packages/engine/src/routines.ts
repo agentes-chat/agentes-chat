@@ -2511,15 +2511,30 @@ async function switchRoutine(deps: RoutineDeps, current: RoutineRow, active: boo
     await resolveRoutinePaused(deps, orgId, id).catch(() => {});
     if (!current.active) await wakeHeldRuns(deps, id);
   }
-  const watch = row ? (await watchesOf(deps.db, [row.id])).get(row.id) : undefined;
-  if (row && watch) {
-    if (active && !current.active) await resetMailWatchState(deps.db, row.id);
-    await syncMailWatch(deps, row, { accountId: watch.accountId, folder: watch.folder, filter: watch.filter });
-  }
-  const connector = row ? await connectorOf(deps.db, row.id) : null;
-  if (row && connector) await syncConnector(deps, row, connector);
+  if (row && active && !current.active) await resetMailWatchState(deps.db, row.id);
+  if (row) await syncSources(deps, row);
   await publishListChanged(deps.pubsub, orgId, "routines");
   return row;
+}
+
+/** What starts a routine from outside (its mailbox's trigger, its connector's webhook), kept while it is on. */
+async function syncSources(deps: RoutineDeps, row: RoutineRow) {
+  const watch = (await watchesOf(deps.db, [row.id])).get(row.id);
+  if (watch) {
+    await syncMailWatch(deps, row, { accountId: watch.accountId, folder: watch.folder, filter: watch.filter });
+  }
+  const connector = await connectorOf(deps.db, row.id);
+  if (connector) await syncConnector(deps, row, connector);
+}
+
+/**
+ * What a pause does besides turning the routine off, for one its agent ended (`hand_off`'s `end_routine`): what was
+ * approved ahead for it no longer runs and nothing outside starts it. Its run goes on: it is the one that ended it.
+ */
+export async function letGoOfRoutine(deps: RoutineDeps, orgId: string, id: string) {
+  await publishListChanged(deps.pubsub, orgId, "routines");
+  await cancelRoutineAhead(deps, orgId, id, null);
+  await syncSources(deps, await loadRoutine(deps.db, orgId, id));
 }
 
 /**

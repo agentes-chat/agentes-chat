@@ -170,11 +170,11 @@ export async function compareReports(
 
 const isRecord = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
 
-/** What the agent's own `hand_off` delivered in a run (once a run at most): its message, and whether it woke itself. */
+/** What the agent's own `hand_off` delivered in a run (once a run at most): its message, and whether that was all. */
 export interface AgentReport {
   message: string;
-  /** `wake_me`: a note to itself, to act or decide in that conversation, not a message posted as-is. */
-  woke: boolean;
+  /** Only a message, as a script's `report()` is: no note to itself (`wake_me`), no choice card, no end of the routine. */
+  plain: boolean;
 }
 
 /** The agent's delivered `hand_off` in a run, from its steps; null when it handed nothing off. */
@@ -197,13 +197,13 @@ export async function agentReport(db: Executor, orgId: string, runId: string): P
   const call = done && steps.find((s) => s.kind === "tool_call" && s.data.toolUseId === done.data.toolUseId);
   const input = call?.data.input;
   if (!isRecord(input) || typeof input.message !== "string") return null;
-  return { message: input.message, woke: input.wake_me === true };
+  return { message: input.message, plain: !input.wake_me && !input.choices && !input.end_routine };
 }
 
 /**
  * A shadow or recheck firing where the script and its agent both reported (`settleFiring`): the script's held-back
- * message against what the agent handed off in its run. An agent that woke itself (`wake_me`) took that firing on
- * itself where the script would only have posted: they disagree. A report the ledger delivered for an agent that
+ * message against what the agent handed off in its run. An agent that did more than post (`AgentReport.plain`) did
+ * what the script can't: they disagree. A report the ledger delivered for an agent that
  * handed off nothing (`auto_report`) proves nothing.
  */
 export async function firingReportVerdict(
@@ -216,7 +216,7 @@ export async function firingReportVerdict(
     .where(and(eq(agentRuns.id, input.agentRunId), eq(agentRuns.orgId, input.orgId)));
   const theirs = run ? await agentReport(deps.db, input.orgId, input.agentRunId) : null;
   if (!run || !theirs) return null;
-  if (theirs.woke) return "disagreed";
+  if (!theirs.plain) return "disagreed";
   return compareReports(deps.judge, {
     orgId: input.orgId,
     agentId: run.agentId,

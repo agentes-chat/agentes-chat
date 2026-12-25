@@ -12,7 +12,7 @@ import { updateChannel } from "./management";
 import { announceMessageMemories } from "./message-memories";
 import { assertActiveMembership, can, getMembership } from "./organizations";
 import { hookMethodsOf, routineHookKeys } from "./routine-hooks";
-import { nextRoutineTime, requireHearingsOwner, requireTrustSetter } from "./routines";
+import { nextRoutineTime, requireHearingsOwner, requireTrustSetter, updateRoutine } from "./routines";
 import { enqueueIndex } from "./search";
 import { revertSettings } from "./settings-proposals";
 import { restoreSkillSnapshot, type SkillSnapshot } from "./skill-updates";
@@ -451,7 +451,12 @@ const handlers: Record<string, Handler> = {
         })
         .where(eq(routineHooks.routineId, row.id));
     }
-    await setRoutine(deps.db, row, toRow);
+    // Turned on or off is more than its row: why it paused, its mailbox's trigger, its connector's webhook, its runs.
+    // A one-off's moment comes back only with its row.
+    if (deps.pubsub && Object.keys(toRow).join() === "active" && row.triggerType !== "once") {
+      const routineDeps = { ...deps.services?.routines, db: deps.db, pubsub: deps.pubsub };
+      await updateRoutine(routineDeps, userId, a.orgId, row.id, { active: toRow.active === true });
+    } else await setRoutine(deps.db, row, toRow);
     return undefined;
   },
 

@@ -2,7 +2,7 @@
 
 - Status: Accepted. Amended 2026-11-27: how the apps show the reply (a line per question, see "A click answers").
   Amended 2026-12-06: the card is drawn as an agent's question is, its options numbered (see "A card of choices" and
-  "Keyboard").
+  "Keyboard"). Amended 2026-12-25: a routine's message may carry a card (see the last addendum).
 - Date: 2026-11-02
 - Extends: ADR 0113 (live blocks and polls), 0053 (`ask_user`), 0121 (owner decisions on long work, below)
 - Code: `packages/engine/src/blocks.ts` (`ask_choices`, `answerChoices`, `getChoices`, `choiceReplyText`), `artifacts.ts` (kind `choices`, `choicesText`, limits), `context.ts` (`ASK_CHOICES_LINE`, `PLAIN_WORDS_LINE`), `tools/run-policy.ts` (`HERE`), `access.ts`, `events.ts` (`choices.updated`); server `routes/app/artifacts.ts` (`GET …/choices/{id}`, `POST …/choices/{id}/answer`); client `lib/choices.ts`, `useChoices`, `useAnswerChoices`; web `components/blocks/ChoicesCard.tsx` (on `RequestCard`, `RequestChoices`); phone `features/blocks/ChoicesCard.tsx`; migration `0178_choice_cards.sql`
@@ -71,3 +71,18 @@ If the next visible row already gives each question and answer in the person's o
 omit just that answered card from the agent's row. Preserve its words, other files, message actions and links.
 The card remains available on its own when either message falls outside the loaded history, another row
 intervenes, the answer is pending or edited, or the agent's message would be empty. Nothing changes in storage.
+
+## Addendum 2026-12-25 — a routine's message may carry a card
+
+A routine's run still has no `ask_choices` or `ask_user`: nobody is behind it and nobody reads its room. Its message
+could only list options as text, for the person to type one back. `hand_off` now takes `choices`, the same title and
+questions as `ask_choices`, without `go_on`:
+
+- The card is made in the conversation the routine reports to and goes on its message (`meta.artifacts`,
+  `meta.asksOnCard`). The run doesn't wait and ends as always.
+- A pick is the person's own message there, as with any card, so it wakes the agent in a run of theirs, with what they
+  may do. What the routine read never chooses for them: they read the option before it is sent as theirs.
+- Such a message is one of its own, and what the routine says later the same day goes in a new one, never between the
+  words and the card.
+- Refused with `wake_me` (a note to the agent, not a message people read) and where the routine reports to a
+  confidential thread (ADR 0190). A report delivered for a run that never called `hand_off` carries none.

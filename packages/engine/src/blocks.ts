@@ -514,6 +514,39 @@ export async function someoneAnswers(ctx: ToolContext, behind?: Promise<RunAutho
   return (await (behind ?? runAuthorityById(ctx.db, ctx.orgId, ctx.runId)))?.kind === "person";
 }
 
+/** What a choice card holds, as a model fills it (`ask_choices`, and `hand_off`'s `choices`). */
+export const CHOICES_PROPERTIES = {
+  title: { type: "string", minLength: 1, maxLength: 120, description: "A few words: what is being decided" },
+  questions: {
+    type: "array",
+    minItems: 1,
+    maxItems: 5,
+    items: {
+      type: "object",
+      properties: {
+        question: { type: "string", minLength: 1, maxLength: 300 },
+        options: {
+          type: "array",
+          minItems: 2,
+          maxItems: 6,
+          items: {
+            type: "object",
+            properties: {
+              label: { type: "string", minLength: 1, maxLength: 120 },
+              description: { type: "string", maxLength: 200, description: "One short line, when it helps" },
+              recommended: { type: "boolean", description: "Your pick, one per question at most" },
+            },
+            required: ["label"],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ["question", "options"],
+      additionalProperties: false,
+    },
+  },
+} as const;
+
 /**
  * `show_block` and `start_poll`: no scope, like `react` and `ask_user`, because they only speak in the agent's own
  * conversation and touch nothing outside it (ADR 0109). `tools/run-policy.ts` lists them as `HERE`.
@@ -637,35 +670,7 @@ export function createBlockToolSource(deps: ArtifactDeps): ToolSource {
     inputSchema: {
       type: "object",
       properties: {
-        title: { type: "string", minLength: 1, maxLength: 120, description: "A few words: what is being decided" },
-        questions: {
-          type: "array",
-          minItems: 1,
-          maxItems: 5,
-          items: {
-            type: "object",
-            properties: {
-              question: { type: "string", minLength: 1, maxLength: 300 },
-              options: {
-                type: "array",
-                minItems: 2,
-                maxItems: 6,
-                items: {
-                  type: "object",
-                  properties: {
-                    label: { type: "string", minLength: 1, maxLength: 120 },
-                    description: { type: "string", maxLength: 200, description: "One short line, when it helps" },
-                    recommended: { type: "boolean", description: "Your pick, one per question at most" },
-                  },
-                  required: ["label"],
-                  additionalProperties: false,
-                },
-              },
-            },
-            required: ["question", "options"],
-            additionalProperties: false,
-          },
-        },
+        ...CHOICES_PROPERTIES,
         go_on: {
           type: "boolean",
           description: "Build the recommended now; another pick redoes it",
