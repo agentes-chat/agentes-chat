@@ -35,6 +35,7 @@ import {
 } from "@/ui";
 import { SheetLists } from "@/ui/Grouped";
 import { router } from "@/ui/navigation";
+import { sheetColors } from "@/ui/palette";
 import { RADIUS } from "@/ui/radius";
 import { SPACE } from "@/ui/rhythm";
 import { chatHref } from "../links/logic";
@@ -45,9 +46,6 @@ import { ChannelTile, goBack } from "../shared/parts";
 import { TextArea } from "../shared/TextArea";
 import { forwardingNow } from "./draft";
 
-/** At rest the sheet shows the message and the latest conversations; typing takes the whole screen. */
-const DETENTS_REST = [0.72, 1];
-const DETENTS_TYPING = [1];
 const FACE = 36;
 /** The conversations a sentence names one by one; past them it counts. */
 const NAMED = 2;
@@ -55,12 +53,14 @@ const NAMED = 2;
 /**
  * "Forward" (ADR 0337), the web's `ForwardDialog` on the phone: the message that goes, a line of the person's own if
  * they want, then their conversations, the latest first, and the people and agents they never wrote to. Several at
- * once; the ones it couldn't reach stay checked.
+ * once; the ones it couldn't reach stay checked. Searching, the field goes to the top, under the title, and the
+ * conversations take the room over the keyboard.
  */
 export function ForwardScreen() {
   const { t, i18n } = useTranslation();
   const navigation = useTrueSheetNavigation();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const sheet = useMemo(() => sheetColors(colors, scheme), [colors, scheme]);
   const { org, orgId } = useOrg();
   const meId = useMeId();
   const dir = useDirectory();
@@ -74,10 +74,7 @@ export function ForwardScreen() {
   const [query, setQuery] = useState("");
   const [comment, setComment] = useState("");
   const [picked, setPicked] = useState<readonly ForwardPlace[]>([]);
-  const [typing, setTyping] = useState(false);
-  useEffect(() => {
-    navigation.setOptions({ detents: typing ? DETENTS_TYPING : DETENTS_REST });
-  }, [navigation, typing]);
+  const [searching, setSearching] = useState(false);
 
   const places = useMemo(
     () =>
@@ -165,15 +162,25 @@ export function ForwardScreen() {
           </View>
         </SheetContent>
       ) : undefined,
-      footerStyle: { backgroundColor: colors.grouped },
+      footerStyle: { backgroundColor: sheet.grouped },
       footerOptions: { position: "absolute" },
     });
-  }, [navigation, has, ready, busy, t, colors.grouped]);
+  }, [navigation, has, ready, busy, t, sheet.grouped]);
 
   const scroll = useRef<ScrollViewInstance>(null);
   useRouteSheetScrollable(scroll);
   const source = message ? forwardAuthor(message) : null;
-  const typed = { onFocus: () => setTyping(true), onBlur: () => setTyping(false) };
+  // Where the search stands in the page, which starts under the pinned title.
+  const [searchAt, setSearchAt] = useState(0);
+  const [room, setRoom] = useState(0);
+  useEffect(() => {
+    if (!searching) return;
+    const up = () => scroll.current?.scrollTo({ y: searchAt - SPACE[2], animated: true });
+    up();
+    // The keyboard's own room comes after it: the system scrolls once more for the field, so this goes last.
+    const shown = Keyboard.addListener("keyboardDidShow", up);
+    return () => shown.remove();
+  }, [searching, searchAt]);
   return (
     <SheetSurface>
       <View style={styles.fill}>
@@ -184,7 +191,9 @@ export function ForwardScreen() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.scroll}
+          onLayout={(e) => setRoom(e.nativeEvent.layout.height)}
+          // However few match, the page is tall enough to keep the search at the top.
+          contentContainerStyle={[styles.scroll, searching ? { minHeight: room + searchAt } : null]}
         >
           <SheetBar title={t("forward.title")} onClose={goBack} />
           <View style={styles.content}>
@@ -193,7 +202,7 @@ export function ForwardScreen() {
                 <EmptyState size="panel" icon="message" title={t("errors.forwardGone")} />
               ) : (
                 <>
-                  <View style={[styles.source, { backgroundColor: colors.raised }]}>
+                  <View style={[styles.source, { backgroundColor: sheet.raised }]}>
                     {source.author.id ? <Face who={source.author} size={24} live={false} /> : null}
                     <View style={styles.grow}>
                       <Text variant="subhead" numberOfLines={1} style={styles.strong}>
@@ -214,17 +223,19 @@ export function ForwardScreen() {
                     multiline={false}
                     minHeight={44}
                     editable={!busy}
-                    {...typed}
                   />
-                  <SearchField
-                    raised
-                    value={query}
-                    onChangeText={setQuery}
-                    placeholder={t("forward.search")}
-                    accessibilityLabel={t("forward.search")}
-                    editable={!busy}
-                    {...typed}
-                  />
+                  <View onLayout={(e) => setSearchAt(e.nativeEvent.layout.y)}>
+                    <SearchField
+                      raised
+                      value={query}
+                      onChangeText={setQuery}
+                      placeholder={t("forward.search")}
+                      accessibilityLabel={t("forward.search")}
+                      editable={!busy}
+                      onFocus={() => setSearching(true)}
+                      onBlur={() => setSearching(false)}
+                    />
+                  </View>
                   {full ? <GroupedFooter>{t("forward.most", { count: MAX_FORWARD_PLACES })}</GroupedFooter> : null}
                   {channels.isLoading || dms.isLoading || dir.loading ? (
                     <SkeletonList rows={6} />
