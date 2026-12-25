@@ -1,25 +1,31 @@
-import { and, type Executor, eq, gt, isNull, or, schema, sql } from "@agenteschat/db";
+import type { PubSub } from "@agenteschat/adapters";
+import { and, type Database, type Executor, eq, gt, inArray, isNull, or, schema, sql } from "@agenteschat/db";
+import { unquoted } from "@agenteschat/i18n/everyone";
+import { HANDLE_END } from "@agenteschat/tokens/handle-end";
 import { asksPerson } from "./app-answers";
 import { runAuthorityById } from "./authority";
-import { endsAsking } from "./brakes";
+import { endsAsking, splitLastQuestion } from "./brakes";
 import type { requireChannelAccess } from "./channels";
-import { deliverNotice } from "./delivery";
+import { deliverNotice, publishDelivery } from "./delivery";
 import { firstNames } from "./device-resolve";
 import { eligibleChannelAgents } from "./dispatch";
 import { personAgentDmKey, requireDmWriter } from "./dms";
-import { ForbiddenError } from "./errors";
+import { ConflictError, ForbiddenError } from "./errors";
 import { cutTextEnd } from "./format";
 import { MEDIA_AFTER_KEY } from "./media";
 import { PLACE_KEPT_MS } from "./message-place";
-import type { Message } from "./messages";
+import { isThreadArchived, type Message } from "./messages";
+import { OPEN_MISSION_STATUSES } from "./mission-limits";
+import { missionOfThread, missionRole } from "./missions";
 import { isAgentsTalk } from "./notices";
 import { can } from "./organizations";
 import { carriesOutside } from "./outside";
+import { answerQuestion, QUESTION_TTL_MS } from "./questions";
 import { closedRefusal } from "./standing";
 import { promptName } from "./surfaces/outside-posts";
 import { quotedUntrusted } from "./untrusted";
 
-const { messages } = schema;
+const { agentQuestions, messages, organizationMembers } = schema;
 
 type Access = Pick<Awaited<ReturnType<typeof requireChannelAccess>>, "channel" | "membership">;
 
@@ -30,28 +36,44 @@ const QUOTE_CHARS = 300;
 export const isThumbsUp = (reaction: string) =>
   reaction === "+1" || reaction.replace(/\p{Emoji_Modifier}|\uFE0F/gu, "") === "👍";
 
+/** What a 👍 started: a run for the person, or the open question card it answers. Finished by `followGoAhead`. */
+type GoAhead = Awaited<ReturnType<typeof deliverNotice>> | { questionId: string };
+
 /**
  * A person's 👍 on an agent's question is their yes (ADR 0131): the agent goes on, for that person, as if they had
- * written it. Only for the one the question was put to, while it is still open, and once per question, whoever
- * reacts again: the mark (`meta.goAheadBy`) is written in the transaction that starts the work. Never for a card
- * (`asksPerson`): an approval, a secret or a choice is answered on the card alone. Null when it is no yes. Publish
- * with `publishDelivery` after the commit.
+ * written it, so whatever would refuse or set aside their message there refuses this too. Only for the one the question
+ * was put to, while it is still open, and once per question, whoever reacts again: the mark (`meta.goAheadBy`) is
+ * written in the transaction that starts the work. An open question card with nothing to pick is answered by it
+ * (`questionId`). Never any other card (`asksPerson`): an approval, a secret or a choice is answered on the card alone.
+ * Null when it is no yes. Call `followGoAhead` after the commit.
  */
 export async function goAheadOn(
   tx: Executor,
   message: Message,
   userId: string,
   { channel, membership }: Access,
-): Promise<Awaited<ReturnType<typeof deliverNotice>> | null> {
+): Promise<GoAhead | null> {
   const { orgId, channelId, threadId, authorAgentId: agentId, meta } = message;
-  if (message.authorType !== "agent" || !agentId || meta.notice || isAgentsTalk(meta) || asksPerson(meta)) return null;
-  if (!endsAsking(message.body)) return null;
+  // A reminder is the person's own words, given back to them.
+  if (message.authorType !== "agent" || !agentId || meta.notice || meta.reminder || isAgentsTalk(meta)) return null;
+  const card = typeof meta.questionId === "string" ? await openQuestion(tx, orgId, meta.questionId) : null;
+  if (!card) {
+    if (asksPerson(meta) || message.createdAt.getTime() < Date.now() - QUESTION_TTL_MS) return null;
+    // What it quotes (a draft, someone's message) asks nothing of its own.
+    if (!endsAsking(unquoted(message.body))) return null;
+  }
   if (closedRefusal(membership.standing) || !can(membership, "post")) return null;
-  if (!(await wasAsked(tx, message, agentId, userId, channel))) return null;
+  const asked = card?.requestedForUserId
+    ? [card.requestedForUserId]
+    : await askedPeople(tx, message, agentId, userId, channel);
+  if (!asked.includes(userId)) return null;
   if (await dmRefused(tx, orgId, { channel, membership })) return null;
+  if (threadId && ((await isThreadArchived(tx, orgId, threadId)) || (await outsideMission(tx, message, userId))))
+    return null;
   if ((await eligibleChannelAgents(tx, orgId, channelId, [agentId], { requesterUserId: userId })).length === 0)
     return null;
-  if (await answeredSince(tx, message, agentId, userId)) return null;
+  if (card) return { questionId: card.id };
+  if (await answeredSince(tx, message, agentId, asked)) return null;
   const [marked] = await tx
     .update(messages)
     .set({ meta: sql`${messages.meta} || ${JSON.stringify({ goAheadBy: userId })}::jsonb` })
@@ -76,7 +98,7 @@ export async function goAheadOn(
     notice: {
       kind: "thumbs_up",
       from: name,
-      text: `${name} reacted 👍 to your message ${quotedUntrusted(cutTextEnd(message.body.trim(), QUOTE_CHARS), QUOTE_CHARS)}: that is their yes to what you asked there.`,
+      text: `${name} reacted 👍 to your message ${quotedUntrusted(cutTextEnd(message.body.trim(), QUOTE_CHARS), QUOTE_CHARS)}: their yes to what you proposed there, or only a thanks where you proposed nothing.`,
       refs: { personId: userId, messageId: message.id },
     },
     trigger: channel.kind === "dm" ? "dm" : "mention",
@@ -87,17 +109,94 @@ export async function goAheadOn(
   });
 }
 
+/** After the commit: the work shows up, or the card closes and the run that waits on it goes on. */
+export async function followGoAhead(
+  deps: { db: Database; pubsub?: PubSub },
+  goAhead: GoAhead,
+  userId: string,
+  orgId: string,
+) {
+  if (!("questionId" in goAhead)) return publishDelivery(deps.pubsub, goAhead);
+  await answerQuestion(deps, userId, orgId, goAhead.questionId, { text: "👍" }).catch((error) => {
+    // Answered or expired meanwhile: the reaction stays a reaction.
+    if (!(error instanceof ConflictError)) throw error;
+  });
+}
+
+/** The question card, while it is open and takes words: not one with choices, nor one that asks for a location. */
+async function openQuestion(tx: Executor, orgId: string, questionId: string) {
+  const [q] = await tx
+    .select()
+    .from(agentQuestions)
+    .where(and(eq(agentQuestions.orgId, orgId), eq(agentQuestions.id, questionId), eq(agentQuestions.status, "open")));
+  return q && q.kind !== "location" && !q.choices?.length ? q : null;
+}
+
+/** In an open mission's thread only its owner and those who decide make its agent work (ADR 0029). */
+async function outsideMission(tx: Executor, { orgId, threadId, authorAgentId }: Message, userId: string) {
+  const mission = threadId ? await missionOfThread(tx, orgId, threadId) : null;
+  if (!mission || mission.agentId !== authorAgentId) return false;
+  if (!OPEN_MISSION_STATUSES.some((s) => s === mission.status)) return false;
+  return !["owner", "decide"].includes(await missionRole(tx, mission, userId));
+}
+
 /**
- * Whether the question was put to this person: the person of the agent's DM; elsewhere the people it names, or, when
- * it names nobody, whoever the agent was answering. One that names only agents is theirs to answer.
+ * The people the question was put to: the person of the agent's DM; elsewhere whoever it speaks to by name
+ * (`spokenTo`), or, when it speaks to nobody, the person the agent was answering, and the people it names only when
+ * nobody is behind it. One that speaks to an agent is that agent's to answer.
  */
-async function wasAsked(tx: Executor, message: Message, agentId: string, userId: string, channel: Access["channel"]) {
-  if (channel.kind === "dm" && channel.dmKey === personAgentDmKey(userId, agentId)) return true;
-  if (message.mentionedUserIds.length > 0) return message.mentionedUserIds.includes(userId);
-  if (message.mentionedAgentIds.length > 0) return false;
-  if (typeof message.meta.forUserId === "string") return message.meta.forUserId === userId;
-  if (!message.agentRunId) return false;
-  return (await runAuthorityById(tx, message.orgId, message.agentRunId)).personId === userId;
+async function askedPeople(
+  tx: Executor,
+  message: Message,
+  agentId: string,
+  userId: string,
+  channel: Access["channel"],
+): Promise<string[]> {
+  if (channel.kind === "dm" && channel.dmKey === personAgentDmKey(userId, agentId)) return [userId];
+  const handles = spokenTo(message.body);
+  if (handles.length > 0) {
+    if (message.mentionedUserIds.length === 0) return [];
+    const people = await tx
+      .select({ userId: organizationMembers.userId })
+      .from(organizationMembers)
+      .where(
+        and(
+          eq(organizationMembers.orgId, message.orgId),
+          inArray(organizationMembers.userId, message.mentionedUserIds),
+          inArray(organizationMembers.handle, handles),
+        ),
+      );
+    return people.map((p) => p.userId);
+  }
+  if (typeof message.meta.forUserId === "string") return [message.meta.forUserId];
+  const behind = message.agentRunId
+    ? (await runAuthorityById(tx, message.orgId, message.agentRunId)).personId
+    : undefined;
+  return behind ? [behind] : message.mentionedUserIds;
+}
+
+const HANDLE = `@[a-zA-Z0-9][a-zA-Z0-9_-]{1,31}${HANDLE_END}`;
+/** "@ana", "@ana @caio", "@ana, @caio" or "@ana and @caio". */
+const HANDLES = `${HANDLE}(?:(?:[,，、]? ?|(?: \\p{L}{1,3})? )${HANDLE})*`;
+const OPENS_WITH = new RegExp(`^[*_\\s]*(${HANDLES})[*_]*(.*)`, "su");
+const CLOSES_WITH = new RegExp(`[,，、] ?[*_]*(${HANDLES})[*_]* ?[?？؟]`, "u");
+
+/**
+ * The handles a message that asks speaks to, not the ones it only names ("@caio's report is ready. Shall I publish
+ * it?"): what opens or closes its question ("@caio shall I…?", "Shall I…, @caio?"), or else what opens the message
+ * before a pause ("@caio, the report…"). With a clause of its own before the question ("@caio approved it, shall I…?")
+ * a name can be either, and counts as only named.
+ */
+export function spokenTo(body: string): string[] {
+  const text = unquoted(body).trim();
+  const question = splitLastQuestion(text)?.question ?? "";
+  const [, first, rest = ""] = OPENS_WITH.exec(question) ?? [];
+  const paused = (after: string) => /^\s*(?:[,:，、：;—–-]|\n)/.test(after);
+  const opens = first && (paused(rest) || (/^\s/.test(rest) && !/[,:，、：;—–]/.test(rest))) ? first : "";
+  const closes = CLOSES_WITH.exec(question)?.[1] ?? "";
+  const [, top = "", after = ""] = OPENS_WITH.exec(text) ?? [];
+  const said = `${opens} ${closes}`.trim() || (paused(after) ? top : "");
+  return (said.match(new RegExp(HANDLE, "g")) ?? []).map((h) => h.slice(1).toLowerCase());
 }
 
 const dmRefused = (tx: Executor, orgId: string, { channel, membership }: Access) =>
@@ -109,8 +208,8 @@ const dmRefused = (tx: Executor, orgId: string, { channel, membership }: Access)
     },
   );
 
-/** Whether that person or the agent posted there since (by id, the order of posting): the talk went on without the 👍. */
-async function answeredSince(tx: Executor, message: Message, agentId: string, userId: string) {
+/** Whether someone who was asked or the agent posted there since (by id, the order of posting): the talk went on without the 👍. */
+async function answeredSince(tx: Executor, message: Message, agentId: string, asked: string[]) {
   const [later] = await tx
     .select({ id: messages.id })
     .from(messages)
@@ -124,7 +223,7 @@ async function answeredSince(tx: Executor, message: Message, agentId: string, us
           : or(isNull(messages.threadId), eq(messages.threadId, message.id)),
         gt(messages.createdAt, new Date(message.createdAt.getTime() - PLACE_KEPT_MS)),
         gt(messages.id, message.id),
-        or(eq(messages.authorUserId, userId), eq(messages.authorAgentId, agentId)),
+        or(inArray(messages.authorUserId, asked), eq(messages.authorAgentId, agentId)),
         isNull(messages.deletedAt),
         sql`not (${messages.meta} ? 'notice')`,
         // Its own sticker or GIF after the question is part of it (`isMediaAfterReply`).

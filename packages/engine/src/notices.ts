@@ -24,7 +24,7 @@ import { neutralizeUntrusted, quotedUntrusted, untrustedBlock } from "./untruste
  * it), a coding session it wrote to for the person it belongs to ending its turn or asking something
  * (`coding_session`, `coding/bridge.ts`), and a call nobody picked up in a direct conversation (`call_missed`, which
  * has no text here: `calls/missed-line.ts`) or an agent's call that was answered and has no recap (`call_answered`), and a
- * person's 👍 on a question it asked them, their yes (`thumbs_up`, `go-ahead.ts`). Stored on the notice
+ * person's 👍 on a question it asked them, their yes or only a thanks (`thumbs_up`, `go-ahead.ts`). Stored on the notice
  * message as `meta.notice`; the agent's context reads it as an event, never
  * as a person's words.
  *
@@ -482,7 +482,7 @@ export function noticeText(
     case "thumbs_up":
       return `[${n.text}]${
         current
-          ? "\nOnly you see this. Do it now, then tell them here what came of it. It approves no approval card: what needs an approval still asks for one. If you had asked them to choose rather than say yes or no, ask which."
+          ? "\nOnly you see this. If your question proposed something, do it now, then tell them here what came of it. It approves no approval card: what needs an approval still asks for one. If you had asked them to choose rather than say yes or no, ask which. If it proposed nothing (whether they need anything else, a question inside a text you only showed them), the 👍 is a thanks or a like: send nothing, start nothing, and call pass."
           : ""
       }`;
     // Asked out loud in a call (`calls/bridge.ts`): the server's brief, with the person's own words.

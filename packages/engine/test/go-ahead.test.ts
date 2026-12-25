@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { createMemoryRateLimiter } from "@agenteschat/adapters";
 import { eq, schema, sql } from "@agenteschat/db";
-import type { ModelRequest } from "@agenteschat/providers";
+import { type ModelRequest, systemText } from "@agenteschat/providers";
 import {
   addChannelMember,
   addReaction,
+  archiveThread,
   claimLink,
   confirmLink,
   drainOutbox,
@@ -16,12 +17,15 @@ import {
   mintLinkCode,
   openPersonAgentDm,
   postPersonMessage,
+  QUESTION_TTL_MS,
   reactFromSurface,
   removeReaction,
   runAuthority,
   setSurface,
   splitLastQuestion,
 } from "../src";
+import { spokenTo } from "../src/go-ahead";
+import { WHY_THUMBS_UP } from "../src/reply-policy";
 import { addMember, everyoneWithout, type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
@@ -71,6 +75,16 @@ async function inDm(body: string, meta: Record<string, unknown> = {}) {
   });
 }
 
+/** What the agent says by itself in a conversation. */
+const say = (channelId: string, body: string, threadId?: string) =>
+  insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId,
+    threadId,
+    author: { type: "agent", agentId: f.agent.id, runId: null, hop: 0, stretchId: null },
+    body,
+  });
+
 describe("a 👍 on an agent's question is the asked person's yes", () => {
   test("it starts one run for that person, which reads the question and answers beside it", async () => {
     const question = await asked();
@@ -80,10 +94,12 @@ describe("a 👍 on an agent's question is the asked person's yes", () => {
     const run = runs[1];
     if (!run) throw new Error("no run");
     expect(await runAuthority(f.db, run)).toMatchObject({ kind: "person", personId: f.owner.id });
-    // They said yes to it: it can't end the turn saying nothing.
-    expect((await loadReplyPolicy(f.db, f.org.id, run.id))?.mayPass).toBe(false);
+    // It may have been only a thanks: the turn may end saying nothing, and is told when.
+    expect((await loadReplyPolicy(f.db, f.org.id, run.id))?.mayPass).toBe(true);
     await drainOutbox(f.db, f.handlers);
-    expect(lastText(f.provider.calls.at(-1)?.request as ModelRequest)).toContain("Shall I publish it?");
+    const request = f.provider.calls.at(-1)?.request as ModelRequest;
+    expect(lastText(request)).toContain("Shall I publish it?");
+    expect(systemText(request.system)).toContain(WHY_THUMBS_UP);
     const answer = (await agentMessages()).at(-1);
     expect(answer).toMatchObject({ body: "Published.", threadId: question.threadId, channelId: question.channelId });
   });
@@ -193,7 +209,7 @@ describe("a 👍 on an agent's question is the asked person's yes", () => {
 
   test.each([
     ["approvalId", "an approval"],
-    ["questionId", "a question card"],
+    ["questionId", "a question card that is closed or gone"],
     ["secretRequestId", "a secret request"],
     ["actionCard", "an action card"],
     ["asksOnCard", "a choice card"],
@@ -202,6 +218,152 @@ describe("a 👍 on an agent's question is the asked person's yes", () => {
     await thumb(card);
     expect(await notices()).toHaveLength(0);
     expect(await agentRuns()).toHaveLength(0);
+  });
+
+  test("a thanks for a courtesy question ends in silence", async () => {
+    f = await setup({ reply: (req) => ({ chunks: lastText(req).includes("reacted 👍") ? [] : [ASK] }) });
+    const dm = await openPersonAgentDm(f.db, f.org.id, f.owner.id, f.agent.id);
+    await thumb(await say(dm.id, "Published. Anything else?"));
+    await drainOutbox(f.db, f.handlers);
+    expect((await agentRuns()).map((r) => r.status)).toEqual(["done"]);
+    expect((await agentMessages()).filter((m) => !m.meta.notice)).toHaveLength(1);
+  });
+
+  test.each([
+    ["Here is the draft for the client:\n\n> Hi Bob, can we meet on Tuesday?", {}, 0],
+    ["Shall I send this?\n\n> Hi Bob, see you on Tuesday.", {}, 1],
+    ["@ana Reminder: did you send the invoice?", { reminder: true }, 0],
+  ])("only a question of the agent's own counts: %s", async (body, meta, started) => {
+    await thumb(await inDm(body, meta));
+    expect(await notices()).toHaveLength(started);
+  });
+
+  test("one older than a question card waits starts nothing", async () => {
+    const question = await inDm("Shall I send the invoice?");
+    const createdAt = new Date(Date.now() - QUESTION_TTL_MS - 60_000);
+    await f.db.update(schema.messages).set({ createdAt }).where(eq(schema.messages.id, question.id));
+    await thumb(question);
+    expect(await notices()).toHaveLength(0);
+  });
+
+  test("a name in passing is not who was asked: the person the agent was answering is", async () => {
+    f = await setup({ reply: () => ({ chunks: ["@caio's report is ready. Shall I publish it?"] }) });
+    const caio = await member("caio");
+    await listMembers(f.db, f.org.id);
+    await postPersonMessage(f, f.owner.id, f.org.id, f.general.id, { body: "@dev is the report ready?" });
+    await drainOutbox(f.db, f.handlers);
+    const question = (await agentMessages()).at(-1) as Message;
+    expect(question.mentionedUserIds).toEqual([caio.id]);
+    await thumb(question, caio.id);
+    expect(await notices()).toHaveLength(0);
+    await thumb(question);
+    expect(await notices()).toHaveLength(1);
+  });
+
+  test("nor one that another person it asked already answered", async () => {
+    f = await setup({ reply });
+    const bia = await member("bia");
+    const caio = await member("caio");
+    await listMembers(f.db, f.org.id);
+    const question = await say(f.general.id, "@bia @caio shall I delete the old site?");
+    await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: f.general.id,
+      author: { type: "person", userId: caio.id },
+      body: "No, keep it until January",
+    });
+    await thumb(question, bia.id);
+    expect(await notices()).toHaveLength(0);
+  });
+
+  test("nor one in an archived thread", async () => {
+    const root = await inDm("The report");
+    const question = await say(root.channelId, "Shall I publish it?", root.id);
+    await archiveThread({ db: f.db }, f.owner.id, f.org.id, root.id);
+    await thumb(question);
+    expect(await notices()).toHaveLength(0);
+  });
+
+  test("in a mission's thread, only its owner's or a decider's", async () => {
+    f = await setup({ reply });
+    const caio = await member("caio");
+    await listMembers(f.db, f.org.id);
+    const root = await say(f.general.id, "The mission");
+    const [mission] = await f.db
+      .insert(schema.missions)
+      .values({
+        orgId: f.org.id,
+        threadRootId: root.id,
+        channelId: f.general.id,
+        agentId: f.agent.id,
+        ownerId: f.owner.id,
+        title: "Site",
+        goal: "Site",
+        status: "active",
+        mainSessionId: crypto.randomUUID(),
+      })
+      .returning();
+    if (!mission) throw new Error("no mission");
+    const question = await say(f.general.id, "@caio shall I merge the branch?", root.id);
+    await thumb(question, caio.id);
+    expect(await notices()).toHaveLength(0);
+    await f.db
+      .insert(schema.missionParticipants)
+      .values({ orgId: f.org.id, missionId: mission.id, userId: caio.id, role: "decide" });
+    await removeReaction(f.db, caio.id, f.org.id, question.id, "+1");
+    await thumb(question, caio.id);
+    expect(await notices()).toHaveLength(1);
+  });
+
+  describe("on its open question card", () => {
+    /** The turn-end check makes the agent's closing question a card its run waits on. */
+    async function cardAsked() {
+      f = await setup({
+        judge: (kind) => (kind === "follow_through" ? "ask" : undefined),
+        reply: (req) => ({
+          chunks: [JSON.stringify(req.messages).includes("The person answered: 👍") ? "Published." : ASK],
+        }),
+      });
+      await postPersonMessage(f, f.owner.id, f.org.id, f.general.id, { body: "@dev write the report" });
+      await drainOutbox(f.db, f.handlers);
+      const card = (await agentMessages()).filter((m) => m.meta.questionId).at(-1);
+      if (!card) throw new Error("no card");
+      return card;
+    }
+    const question = async () => (await f.db.select().from(schema.agentQuestions))[0];
+
+    test("it answers the card and the run that waits goes on, with no second run", async () => {
+      const card = await cardAsked();
+      expect((await agentRuns()).map((r) => r.status)).toEqual(["waiting_input"]);
+      await thumb(card);
+      expect(await question()).toMatchObject({ status: "answered", answer: "👍", answeredByUserId: f.owner.id });
+      await drainOutbox(f.db, f.handlers);
+      const runs = await agentRuns();
+      expect(runs).toHaveLength(1);
+      expect(runs[0]?.status).not.toBe("waiting_input");
+      expect(await notices()).toHaveLength(0);
+    });
+
+    test("not another person's, nor an AI app's", async () => {
+      const card = await cardAsked();
+      await thumb(card, (await member("bia")).id);
+      await addReaction(f.db, f.owner.id, f.org.id, card.id, "+1", f.pubsub);
+      expect((await question())?.status).toBe("open");
+    });
+
+    test("nor when it has choices, asks for a location or has expired", async () => {
+      const card = await cardAsked();
+      for (const set of [
+        { choices: ["Blue", "Green"] },
+        { choices: null, kind: "location" as const },
+        { kind: "question" as const, expiresAt: new Date(Date.now() - 1000) },
+      ]) {
+        await f.db.update(schema.agentQuestions).set(set);
+        await removeReaction(f.db, f.owner.id, f.org.id, card.id, "+1");
+        await thumb(card);
+        expect((await question())?.status).toBe("open");
+      }
+    });
   });
 
   test("a message that asks nothing stays feedback alone", async () => {
@@ -248,4 +410,20 @@ test("a question ends with its own mark in Japanese, Chinese and Arabic", () => 
     lead: "レポートができました。",
     question: "公開しますか？",
   });
+});
+
+test.each([
+  ["@caio shall I merge it?", ["caio"]],
+  ["@ana and @caio, shall I merge it, or wait?", ["ana", "caio"]],
+  ["The branch is ready. **@caio, posso publicar?**", ["caio"]],
+  ["The branch is ready. Shall I merge it, @caio?", ["caio"]],
+  ["@caio, the branch is ready. Shall I merge it?", ["caio"]],
+  ["ブランチができました。@caio、公開しますか？", ["caio"]],
+  ["@caio's branch is ready. Shall I merge it?", []],
+  ["@caio finished the branch. Shall I merge it?", []],
+  ["@caio approved it, shall I merge it?", []],
+  ["Shall I send it to @caio?", []],
+  ["> @caio, can you look?\n\nShall I answer him?", []],
+])("who a question speaks to: %s", (body, handles) => {
+  expect(spokenTo(body)).toEqual(handles);
 });

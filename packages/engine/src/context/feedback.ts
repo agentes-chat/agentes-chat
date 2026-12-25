@@ -2,10 +2,9 @@ import type { PubSub } from "@agenteschat/adapters";
 import { and, asc, type Database, type Executor, eq, inArray, schema, sql } from "@agenteschat/db";
 import { requireChannelAccess } from "../channels";
 import { threadIsConfidential } from "../confidential";
-import { publishDelivery } from "../delivery";
 import { NotFoundError, ValidationError } from "../errors";
 import { publishChannelEvent } from "../events";
-import { goAheadOn, isThumbsUp } from "../go-ahead";
+import { followGoAhead, goAheadOn, isThumbsUp } from "../go-ahead";
 import type { Judge } from "../judge";
 import { getMessage, groupReactions } from "../messages";
 import { missedCallText } from "../notices";
@@ -141,7 +140,7 @@ export const normalizeReaction = (emoji: string) => {
 
 /**
  * Adds a reaction. 👍/👎 on an agent's reply adjust the relevance of the context it used, via a job. `goAhead`: the
- * person gave it themselves, so a 👍 on a question an agent put to them starts it (`goAheadOn`); left out for an AI app
+ * person gave it themselves, so a 👍 on a question an agent put to them starts it or answers its card (`goAheadOn`); left out for an AI app
  * reacting in their name.
  */
 export async function addReaction(
@@ -172,7 +171,7 @@ export async function addReaction(
   });
   const reactions = await listReactions(db, orgId, messageId);
   await publishChannelEvent(pubsub, { type: "message.reactions", channelId: message.channelId, messageId, reactions });
-  if (goAhead) await publishDelivery(pubsub, goAhead);
+  if (goAhead) await followGoAhead({ db, pubsub }, goAhead, userId, orgId);
   // The author of a person's message hears it; never of their own reaction.
   if (added && message.authorType === "person" && message.authorUserId !== userId) {
     await notifyReaction({ db, pubsub }, { orgId, messageId, userId }).catch(() => {});

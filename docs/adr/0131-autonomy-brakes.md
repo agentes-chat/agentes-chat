@@ -99,11 +99,13 @@ When a message mentions agents its mention reaches (`mentionedHere`), the ask ch
 
 ## Addendum 2026-12-25: a 👍 on the question is its yes
 
-§1 waits for the person's answer, and a 👍 on the question was only feedback. Now it is a yes (`goAheadOn`, `go-ahead.ts`): the agent gets a notice only it reads (`thumbs_up`) and a run for the person who reacted, with their permissions, answering beside the question. It holds only when:
+§1 waits for the person's answer, and a 👍 on the question was only feedback. Now it is a yes (`goAheadOn`, `go-ahead.ts`). It holds only when:
 
-- the message ends asking (`endsAsking`, which also reads "？" and "؟") and is no card (`asksPerson`): a 👍 never decides an approval, a question card, a secret or a choice, and what the run then does still asks for the approvals it needs;
-- the person is who was asked: the person of the agent's DM; elsewhere the people the message names, or, when it names nobody, the person the agent was answering. A message that names only agents asks them;
-- the question is still open: neither that person nor the agent posted there since, the thread under it included;
-- they may post there and talk to that agent, as for a message of theirs.
+- the message ends asking outside what it quotes (`endsAsking`, which also reads "？" and "؟") and is no reminder, or it is an open question card with nothing to pick: a 👍 never decides an approval, a choice, a secret or a location, and what the run then does still asks for the approvals it needs;
+- the person is who was asked: the person of the agent's DM; the one a question card is for; elsewhere whoever the question speaks to by name (`spokenTo`: what opens or closes the question, or opens the message before a pause), or, when it speaks to nobody, the person the agent was answering. Someone it only names in passing is not asked, unless nobody is behind it. One that speaks to an agent is that agent's;
+- the question is still open: nobody who was asked, nor the agent, posted there since, the thread under it included, and it is younger than a question card lives (`QUESTION_TTL_MS`);
+- a message of theirs would start the agent there: they may post and talk to that agent, the thread is not archived, and in an open mission's thread they own it or decide in it (ADR 0029).
+
+On a question card the 👍 is the answer ("👍"), by the card's own path, and the run that waits goes on. On any other question the agent gets a notice only it reads (`thumbs_up`) and a run for the person who reacted, with their permissions, answering beside the question. A 👍 may also be a thanks ("Anything else?"), which no rule tells apart in every language: the notice says so, and that run may end saying nothing.
 
 Once per question: `meta.goAheadBy` is written on it in the transaction that saves the reaction and starts the work, so taking the 👍 away and giving it again, or a second person asked, starts nothing more. From the app and the outside chat (ADR 0187 §14) alone: a connected AI app reacting in someone's name gives no go. Taking the 👍 away stops nothing already started. The 👍 is still feedback on the reply (ADR 0017).
