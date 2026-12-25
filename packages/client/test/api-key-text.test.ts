@@ -135,14 +135,31 @@ describe("findSecret", () => {
       ["2. Sign in as ada@example.com, password: blue-kite-42", "blue-kite-42"],
       ["The password: blue-kite-42.", "blue-kite-42"],
       ["(password: blue-kite-42)", "blue-kite-42"],
+      ["{password: blue-kite-42}", "blue-kite-42"],
+      ["Passwords: blue-kite-42", "blue-kite-42"],
       ["**Password:** blue-kite-42", "blue-kite-42"],
       ["**Password**: **blue-kite-42**", "blue-kite-42"],
       ["**password: blue-kite-42**", "blue-kite-42"],
+      ["Password: *blue-kite-42*", "blue-kite-42"],
       ["Password: `blue-kite-42`", "blue-kite-42"],
+      ["password: 'blue kite 42'", "blue kite 42"],
+      ["| password | blue-kite-42 |", "blue-kite-42"],
+      ["|**Password**|`blue-kite-42`|", "blue-kite-42"],
+      ["Password：\nblue-kite-42", "blue-kite-42"],
+      ["**Password:**\nblue-kite-42\nThen go on.", "blue-kite-42"],
       ['{"password":"blue-kite-42","user":"ada"}', "blue-kite-42"],
       ["DB_PASSWORD=blue$kite42!", "blue$kite42!"],
       ["password: 90817263", "90817263"],
+      ["token: Bearer blue-kite-42", "blue-kite-42"],
       ["password: sunshine", "sunshine"],
+      ["password: ADMINPASS", "ADMINPASS"],
+      ["password: $ecretPa55", "$ecretPa55"],
+      ["password: P@ss(word)1", "P@ss(word)1"],
+      ["password: Kite42x;Zq9!", "Kite42x;Zq9!"],
+      ["password: Kite42x,Zq9!, then go on", "Kite42x,Zq9!"],
+      ["password: blue,kite42", "blue,kite42"],
+      ["senha: pipaAzul'42", "pipaAzul'42"],
+      ['password: "it"s-blue-42"', 'it"s-blue-42'],
       ["senha: pipa-azul-42", "pipa-azul-42"],
       ["Passwort: blauer-drache", "blauer-drache"],
       ["Mot de passe : cerf-volant-42", "cerf-volant-42"],
@@ -150,46 +167,129 @@ describe("findSecret", () => {
       ["Пароль: змей-42-синий", "змей-42-синий"],
       ["管理员密码：blue-kite-42，然后登录", "blue-kite-42"],
       ["パスワード:blue-kite-42です", "blue-kite-42"],
-    ] as const)
-      expect(findSecret(text)).toEqual({ key, ai: false, name: "" });
+    ] as const) {
+      const found = findSecret(text);
+      expect(found).toEqual({ key, ai: false, name: "" });
+      if (found) expect(withoutSecret(text, found)).not.toContain(key);
+    }
   });
 
   test("a placeholder, a variable, code, a link or plain words is no password", () => {
     for (const text of [
       "password: <your password>",
       "password: YOUR_PASSWORD",
+      "password: PASSWORD",
       "API_KEY=$API_KEY",
+      "password: $dbPassword",
+      "set PASSWORD=%DB_PASSWORD%",
       ["token: $", "{TOKEN}"].join(""),
       "token = get_token()",
       'token = getenv("TOKEN")',
+      'token = getenv("TOKEN", "none")',
+      'token = data["token"].strip();',
+      "token: `gh auth token`",
       "token: {{token}}",
       "password: ********",
       "password: DB_PASSWORD",
       "api key: https://docs.acme.test/keys",
       "Password:\n\nAsk the administrator.",
+      "Password:\nOverview",
+      "| User | Password | Workspace |\n| --- | --- | --- |",
+      '{"password":"","user":"ada-lovelace"}',
       "パスワード：管理者に確認してください",
       "Never write a password here, ask for it.",
       "the tokens: hundreds of them",
     ])
-      expect(findSecret(text)).toBeNull();
+      expect([text, findSecret(text)]).toEqual([text, null]);
   });
 
   test("a key of a known shape comes first, with its Vault name", () => {
-    expect(findSecret(`token: ${GITHUB}`)).toEqual({ key: GITHUB, ai: false, name: "GITHUB_TOKEN" });
+    expect(findSecret(`password: blue-kite-42, token: ${GITHUB}`)).toEqual({
+      key: GITHUB,
+      ai: false,
+      name: "GITHUB_TOKEN",
+    });
   });
 
   test("one the saved text already has is passed over, a new one beside it isn't", () => {
     const saved = `password: blue-kite-42\ntoken: ${GITHUB}`;
-    expect(findSecret(`${saved}\nMore steps.`, saved)).toBeNull();
-    expect(findSecret(`${saved}\npassword: red-kite-77`, saved)?.key).toBe("red-kite-77");
+    expect(findSecret(`${saved}\nMore steps.`, { saved })).toBeNull();
+    expect(findSecret(`${saved}\npassword: red-kite-77`, { saved })?.key).toBe("red-kite-77");
+    // The word after a saved one isn't a value of its own.
+    expect(findSecret(`${saved}\nAlso: password:blue-kite-42 together`, { saved })).toBeNull();
   });
 
-  test("withoutSecret takes it out everywhere and leaves the rest as it was, with nothing more to ask", () => {
-    const text = "1. Open it\n   - password: blue-kite-42 before anything\n   - again, blue-kite-42  \n";
+  test("a new password that is only part of the saved words is asked about", () => {
+    for (const [saved, key] of [
+      ["Sign in at https://bluekite.example.com", "bluekite"],
+      ["Say welcome.", "welcome"],
+      ["password: blue-kite-42", "blue-kite-4"],
+    ] as const)
+      expect(findSecret(`${saved}\npassword: ${key}`, { saved })?.key).toBe(key);
+  });
+
+  test("one kept as written is passed over, not the next", () => {
+    const text = "token: refresh\npassword: blue-kite-42";
+    expect(findSecret(text)?.key).toBe("refresh");
+    expect(findSecret(text, { kept: ["refresh"] })?.key).toBe("blue-kite-42");
+    expect(findSecret(text, { kept: ["refresh", "blue-kite-42"] })).toBeNull();
+  });
+
+  test("a password told to the model is found in what it wrote, named or not", () => {
+    const told = "Sign in with **Password:** blue-kite-42";
+    expect(findSecret("Sign in; the password is blue-kite-42.", { told })?.key).toBe("blue-kite-42");
+    expect(findSecret("Sign in with the Vault's password.", { told })).toBeNull();
+  });
+});
+
+describe("withoutSecret", () => {
+  const removed = (text: string) => {
     const found = findSecret(text);
-    if (!found) throw new Error("not found");
-    const left = withoutSecret(text, found);
-    expect(left).toBe("1. Open it\n   - password:  before anything\n   - again,   \n");
-    expect(findSecret(left)).toBeNull();
+    if (!found) throw new Error(`not found: ${text}`);
+    return withoutSecret(text, found);
+  };
+
+  test("takes it out everywhere and leaves the rest as it was", () => {
+    expect(removed("1. Open it\n   - password: blue-kite-42 before anything\n   - again, blue-kite-42  \n")).toBe(
+      "1. Open it\n   - password:  before anything\n   - again,   \n",
+    );
+  });
+
+  test("out of a link too, with no space put in it", () => {
+    expect(removed("password: kite42blue\nhttps://ada:kite42blue@db.test")).toBe("password: \nhttps://ada:@db.test");
+  });
+
+  test("never out of a longer word", () => {
+    expect(removed("Password: request it.\nOpen a pull request, list the requests by request-id.")).toBe(
+      "Password:  it.\nOpen a pull , list the requests by request-id.",
+    );
+  });
+
+  test("nothing around it is asked about next", () => {
+    for (const value of ["kite42blue", '"kite42blue"', "'kite42blue'", "`kite42blue`", "**kite42blue**"])
+      for (const name of [
+        "password:",
+        "password: ",
+        "DB_PASSWORD=",
+        "**Password:**",
+        "**Password:** ",
+        "token: Bearer ",
+        "密码：",
+      ])
+        for (const after of [
+          " before continuing",
+          " ./deploy.sh",
+          "\nstep2next",
+          "\nContinue",
+          ", before",
+          "** before",
+        ])
+          expect([name + value + after, findSecret(removed(name + value + after))]).toEqual([
+            name + value + after,
+            null,
+          ]);
+    expect(findSecret(removed("Password:\nkite42blue\nstep2next"))).toBeNull();
+    expect(findSecret(removed("|password|kite42blue|step2next|"))).toBeNull();
+    expect(findSecret(removed('{"password":"kite42blue","user":"ada-lovelace"}'))).toBeNull();
   });
 });

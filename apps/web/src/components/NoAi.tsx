@@ -774,6 +774,12 @@ export function KeyGuardDialog({
       >
         <DialogBody>
           <p>{t(skill ? "keyGuard.skillLine" : "keyGuard.line")}</p>
+          {/* A name in a skill's prose can be taken for a password: which one it is, to choose by. */}
+          {skill && found && (
+            <p>
+              <code className="ac-inlinecode">{found.key}</code>
+            </p>
+          )}
         </DialogBody>
         <DialogFooter>
           <MoreMenu align="start">

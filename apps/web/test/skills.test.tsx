@@ -248,6 +248,38 @@ describe("Skills, a page of its own", () => {
     expect(strip().textContent).toContain("Ada");
   });
 
+  test("Ensinar algo novo with a password told in Ajustar: saving the draft asks first, named in it or not", async () => {
+    const state = seedState();
+    const api = createFakeApi(state);
+    const draft = api.skills.draft;
+    if (!draft) throw new Error("no draft");
+    api.skills.draft = async (orgId, input) => {
+      const made = await draft(orgId, input);
+      return input.change ? { ...made, body: "# Reembolsos\n\n1. A senha da loja é pipa-azul-42." } : made;
+    };
+    await page("", state, api);
+    await click(within(skillsPage()).getByRole("button", { name: "Ensinar algo novo" }));
+    const dialog = () => screen().getByRole("dialog", { name: "Ensinar algo novo" });
+    await type(
+      within(dialog()).getByRole("textbox", { name: "O que o time precisa saber fazer?" }),
+      "Responder reembolsos.",
+    );
+    await click(within(dialog()).getByRole("button", { name: "Escrever a skill" }));
+    await settle(6);
+    await type(within(dialog()).getByRole("textbox", { name: "Ajustar" }), "**Senha:** pipa-azul-42");
+    await click(within(dialog()).getByRole("button", { name: "Ajustar" }));
+    await settle(6);
+    await click(within(dialog()).getByRole("button", { name: "Salvar" }));
+    await settle(8);
+    const guard = screen().getByRole("dialog", { name: "Isso parece uma chave ou senha" });
+    expect(calls(state, "skills.saveDraft")).toEqual([]);
+    await click(within(guard).getByRole("button", { name: "Tirar do texto" }));
+    await settle(4);
+    await click(within(dialog()).getByRole("button", { name: "Salvar" }));
+    await settle(8);
+    expect(calls(state, "skills.saveDraft")[0]?.[0]).toMatchObject({ body: "# Reembolsos\n\n1. A senha da loja é ." });
+  });
+
   test("Ensinar algo novo with no AI in the workspace: says so, and Conectar uma IA opens Conectar uma IA", async () => {
     const state = seedState();
     const api = createFakeApi(state);
@@ -623,6 +655,7 @@ describe("a skill's page", () => {
     await type(text(), "# Atendimento\n\n1. Entre na loja\n   - senha: pipa-azul-42");
     await save();
     expect(guard().textContent).toContain("Ela ainda não foi salva. Quem pode abrir esta skill leria.");
+    expect(guard().querySelector("code")?.textContent).toBe("pipa-azul-42");
     expect(calls(state, "skills.saveText")).toEqual([]);
 
     // Out of the text, and nothing else of it moves; still unsaved.
@@ -646,12 +679,20 @@ describe("a skill's page", () => {
     );
     expect(calls(state, "skills.saveText")).toEqual([]);
 
-    const withIt = "# Atendimento\n\nsenha: pipa-azul-42";
+    // Saved anyway answers for the one shown, not for the next.
+    const withIt = "# Atendimento\n\ntoken: refresh\nsenha: pipa-azul-42";
+    const anyway = async () => {
+      const more = await openMenu(within(guard()).getByRole("button", { name: "Mais opções" }));
+      await click(within(more).getByRole("menuitem", { name: "Salvar mesmo assim" }));
+      await settle(8);
+    };
     await type(text(), withIt);
     await save();
-    const more = await openMenu(within(guard()).getByRole("button", { name: "Mais opções" }));
-    await click(within(more).getByRole("menuitem", { name: "Salvar mesmo assim" }));
-    await settle(8);
+    expect(guard().querySelector("code")?.textContent).toBe("refresh");
+    await anyway();
+    expect(guard().querySelector("code")?.textContent).toBe("pipa-azul-42");
+    expect(calls(state, "skills.saveText")).toEqual([]);
+    await anyway();
     expect(calls(state, "skills.saveText").map((c) => (c[1] as { body: string }).body)).toEqual([withIt]);
 
     // Already in the skill: another change to it asks nothing.
@@ -660,6 +701,30 @@ describe("a skill's page", () => {
     await save();
     expect(guard()).toBeNull();
     expect(calls(state, "skills.saveText")).toHaveLength(2);
+  });
+
+  test("Pedir ao Lodi with a password: Aplicar asks first, and it leaves the words the history shows too", async () => {
+    const state = withRightHand(seedState());
+    const api = createFakeApi(state);
+    const care = (await api.skills.list(ORG_ID))[2];
+    if (!care) throw new Error("no skill");
+    await page(`/${care.id}`, state, api);
+    await type(within(one()).getByRole("textbox", { name: "Pedir ao Lodi" }), "Entre com Passwort: blauer-drache");
+    await click(within(one()).getByRole("button", { name: "Pedir" }));
+    await settle(8);
+    const apply = async () => {
+      await click(within(one()).getByRole("button", { name: /^Aplicar como v/ }));
+      await settle(8);
+    };
+    await apply();
+    const guard = screen().getByRole("dialog", { name: "Isso parece uma chave ou senha" });
+    expect(calls(state, "skills.saveText")).toEqual([]);
+    await click(within(guard).getByRole("button", { name: "Tirar do texto" }));
+    await settle(4);
+    await apply();
+    expect(calls(state, "skills.saveText")).toHaveLength(1);
+    expect(JSON.stringify(calls(state, "skills.saveText"))).not.toContain("blauer-drache");
+    expect(calls(state, "skills.saveText")[0]?.[1]).toMatchObject({ words: "Entre com Passwort: " });
   });
 
   test("a waiting update: what each side changed, who and when, the choice and its Desfazer either way", async () => {

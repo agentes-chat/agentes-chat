@@ -1,6 +1,5 @@
 import type { Skill, SkillChoice, SkillDetail, SkillSkipped, SkillVia } from "@agenteschat/client";
 import { useCatalog, useConnections, useGitHubRepos, useSkillAction } from "@agenteschat/client";
-import { type FoundKey, findSecret, withoutSecret } from "@agenteschat/client/lib/api-key-text";
 import { fromConnection } from "@agenteschat/client/lib/connected";
 import { errorText } from "@agenteschat/client/lib/errors";
 import {
@@ -55,13 +54,13 @@ import { AppOnlyRepos } from "@/components/AppOnlyRepos";
 import { ConnectFlow, type FlowState } from "@/components/ConnectFlow";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { ErrorState, LoadingLine, useStepText } from "@/components/Loading";
-import { KeyGuardDialog } from "@/components/NoAi";
 import { ForWhom, type OwnerTab } from "@/components/OwnerScope";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useEdited } from "@/hooks/useEdited";
 import { useToast } from "@/lib/toast";
 import { skillTitle } from "./skills/common";
+import { useSkillSecretGuard } from "./skills/skill-secret-guard";
 
 /** How many skills an agent's picker shows without a search. */
 const INLINE = 6;
@@ -267,8 +266,9 @@ export function InstallSkillDialog({
   const tooBig = file !== null && file.size > SKILL_ZIP_BYTES;
   const [form, setForm] = useState({ name: "", description: "", body: "" });
   const unsaved = useEdited(open, form);
-  /** A key or a password in the skill written here: nothing is saved until the person chooses (`KeyGuardDialog`). */
-  const [keyAsk, setKeyAsk] = useState<{ found: FoundKey } | null>(null);
+  const secrets = useSkillSecretGuard((out) =>
+    setForm((f) => ({ ...f, description: out(f.description), body: out(f.body) })),
+  );
   const [error, setError] = useState<string | null>(null);
   /** A link the workspace's GitHub couldn't read either, and whether GitHub is connected. */
   const [hidden, setHidden] = useState<ReturnType<typeof hiddenRepoOf>>(null);
@@ -380,6 +380,7 @@ export function InstallSkillDialog({
     setFile(null);
     setSending(null);
     setForm({ name: "", description: "", body: "" });
+    secrets.reset();
     setError(null);
     setHidden(null);
     unlist();
@@ -407,7 +408,7 @@ export function InstallSkillDialog({
     const item = fromConnection(connection, catalog.data.connectors);
     setFlow({ step: "done", item });
   }, [open, connected, connections.data, catalog.data, org]);
-  const submit = async (opts?: { keyChecked?: boolean }) => {
+  const submit = async () => {
     setError(null);
     const onError = (e: Error) => setError(errorText(t, e));
     if (tab === "github") {
@@ -494,14 +495,14 @@ export function InstallSkillDialog({
       );
     } else {
       if (!writeOk) return setError(t("skills.writeMissing"));
-      const found = opts?.keyChecked ? null : findSecret(`${form.description}\n${form.body}`);
-      if (found) return setKeyAsk({ found });
-      action.mutate(
-        {
-          type: "create",
-          input: { name: form.name.trim(), description: form.description.trim(), body: form.body, ...mine },
-        },
-        { onSuccess: done, onError },
+      secrets.guard(`${form.description}\n${form.body}`, () =>
+        action.mutate(
+          {
+            type: "create",
+            input: { name: form.name.trim(), description: form.description.trim(), body: form.body, ...mine },
+          },
+          { onSuccess: done, onError },
+        ),
       );
     }
   };
@@ -780,24 +781,7 @@ export function InstallSkillDialog({
         }}
         onClose={() => setFlow(null)}
       />
-      <KeyGuardDialog
-        skill
-        ask={keyAsk}
-        onClose={() => setKeyAsk(null)}
-        onAnyway={() => {
-          setKeyAsk(null);
-          void submit({ keyChecked: true });
-        }}
-        onRemove={() => {
-          setKeyAsk(null);
-          if (keyAsk)
-            setForm((f) => ({
-              ...f,
-              description: withoutSecret(f.description, keyAsk.found),
-              body: withoutSecret(f.body, keyAsk.found),
-            }));
-        }}
-      />
+      {secrets.dialog}
     </Dialog>
   );
 }
