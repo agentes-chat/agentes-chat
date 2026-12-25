@@ -438,7 +438,8 @@ function ConvertedPicture({
   );
 }
 
-const FONT_SAMPLE = "ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 &!?@%()";
+/** Halves of the alphabet, so a narrow viewer breaks a line between them. */
+const FONT_SAMPLE = "ABCDEFGHIJKLM NOPQRSTUVWXYZ abcdefghijklm nopqrstuvwxyz 0123456789 &!?@%()";
 
 /** A font file's letters and figures, those it has, set in it at a title's, a heading's and a text's size. */
 function FileFont({ content, artifactId, version, title }: FileParts) {
@@ -480,7 +481,7 @@ function FileFont({ content, artifactId, version, title }: FileParts) {
         <Loading />
       ) : (
         <div className="file-view__font" role="img" aria-label={title} style={{ fontFamily: `"${family}"` }}>
-          {[56, 28, 16].map((size) => (
+          {["min(56px, 10cqi)", "min(28px, 9cqi)", "16px"].map((size) => (
             <p key={size} style={{ fontSize: size }}>
               {letters}
             </p>

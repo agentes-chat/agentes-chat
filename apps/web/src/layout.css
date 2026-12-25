@@ -2993,7 +2993,7 @@ html:not([data-pointer]) .table-card__more:focus-visible {
 :root {
   --code-keyword: #7a3fd1;
   --code-string: #1f7a45;
-  --code-number: #b05a00;
+  --code-number: #ab5700;
   --code-function: #0b62c9;
 }
 [data-theme="dark"] {
@@ -8032,6 +8032,10 @@ html:not([data-pointer]) .izoom__stage:focus-visible {
   height: auto;
   margin: 0 auto;
   background: #fff;
+}
+.file-view__font {
+  container-type: inline-size;
+  width: 100%;
 }
 .file-view__font p {
   margin: 0 0 var(--space-6);
