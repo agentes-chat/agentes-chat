@@ -11,6 +11,7 @@ import {
 import { eq, schema } from "@agenteschat/db";
 import type { ToolImage } from "@agenteschat/providers";
 import { getAgentCached } from "./agents";
+import { fileHitsForAgent } from "./artifacts";
 import { recordAudit } from "./audit";
 import { kickRoomQueue } from "./computer-queue";
 import { getContextItems, personMayRead } from "./context/items";
@@ -582,12 +583,16 @@ async function run(
       const found = await wikiHitsForAgent(
         deps.db,
         { type: "agent", agentId: mission.agentId, requestedByUserId: mission.ownerId, channelId: mission.channelId },
-        await searchVisible(deps.search, {
-          orgId: mission.orgId,
-          text: str(args.query).slice(0, 500),
-          visibleChannelIds: visible,
-          limit: 6,
-        }),
+        await fileHitsForAgent(
+          deps.db,
+          mission,
+          await searchVisible(deps.search, {
+            orgId: mission.orgId,
+            text: str(args.query).slice(0, 500),
+            visibleChannelIds: visible,
+            limit: 6,
+          }),
+        ),
       );
       const items = new Map(
         (

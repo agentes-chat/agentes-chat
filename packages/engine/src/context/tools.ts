@@ -1,4 +1,4 @@
-import type { PubSub } from "@agenteschat/adapters";
+import type { PubSub, SearchHit } from "@agenteschat/adapters";
 import {
   and,
   arrayContained,
@@ -22,6 +22,7 @@ import { accessLevelNote, accessLinesAt, resolveApps } from "../access";
 import { recordAgentActions } from "../agent-actions";
 import { agentsByHandle, handleOf } from "../agents";
 import { type AgentsDmReads, agentsDmReads, readerOfMessage, readerOfRun } from "../agents-dm-reads";
+import { fileHitsForAgent } from "../artifacts";
 import { runAuthorityById, UUID } from "../authority";
 import { caches } from "../cache";
 import { callTranscriptTool } from "../calls/tools";
@@ -290,8 +291,9 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
               }));
           return wikiHitsForAgent(ctx.db, await wikiActorOfCall(ctx), found);
         };
+        const openTo = async (hits: Promise<SearchHit[]>) => fileHitsForAgent(ctx.db, ctx, await hits);
         const [allWords, steps, handedHits] = await Promise.all([
-          search(false),
+          openTo(search(false)),
           kinds
             ? []
             : ownPastSteps(ctx.db, ctx.orgId, ctx.agentId, ctx.runId, ownScope ?? channels, str(input.query), dm),
@@ -301,7 +303,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
         ]);
         const usual =
           allWords.length === 0 && steps.length === 0 && handedHits.length === 0 && anyWords
-            ? await search(true)
+            ? await openTo(search(true))
             : allWords;
         const usualIds = new Set(usual.map((h) => h.sourceId));
         const found = [...usual, ...handedHits.filter((h) => !usualIds.has(h.sourceId))];
