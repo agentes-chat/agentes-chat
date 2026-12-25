@@ -1,6 +1,6 @@
 import type { PlanStep } from "@agenteschat/adapters/browser-device";
 import { readScript } from "@agenteschat/adapters/browser-script";
-import { and, eq, inArray, isNotNull, or, schema, sql } from "@agenteschat/db";
+import { and, desc, eq, gte, inArray, isNotNull, notInArray, or, schema, sql } from "@agenteschat/db";
 import type { Judge } from "../judge";
 import type { ToolContext } from "../tools/types";
 import { isOpening } from "./open-page";
@@ -25,6 +25,18 @@ export interface Part {
   part: string;
 }
 
+/** Whom a request also went to, and the id it has in each one's conversation: the panel puts their place after it. */
+function sentTo(meta: Record<string, unknown> | null | undefined) {
+  const all = Array.isArray(meta?.team) ? (meta.team as Record<string, unknown>[]) : [];
+  const team = all.flatMap(({ id, name, part }) =>
+    typeof id === "string" && typeof name === "string"
+      ? [{ id, name, part: typeof part === "string" ? part : undefined }]
+      : [],
+  );
+  const [id] = typeof meta?.clientId === "string" ? meta.clientId.split(":") : [];
+  return { id, team };
+}
+
 /** The request this run is about, when several agents got it at once: the others, and which messages are the same one. */
 export async function sharedRequest({ db, orgId, runId }: Pick<ToolContext, "db" | "orgId" | "runId">) {
   const [own] = await db
@@ -32,12 +44,7 @@ export async function sharedRequest({ db, orgId, runId }: Pick<ToolContext, "db"
     .from(agentRuns)
     .innerJoin(messages, and(eq(messages.orgId, orgId), eq(messages.id, agentRuns.triggerMessageId)))
     .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, runId)));
-  const all = Array.isArray(own?.meta?.team) ? (own.meta.team as Record<string, unknown>[]) : [];
-  const team = all.flatMap(({ id, name, part }) =>
-    typeof id === "string" && typeof name === "string"
-      ? [{ id, name, part: typeof part === "string" ? part : undefined }]
-      : [],
-  );
+  const { team } = sentTo(own?.meta);
   if (!own?.userId || !team.length) return;
   /** This agent's own piece, settled before it started. */
   const given = (own.meta?.own as { part?: unknown } | undefined)?.part;
@@ -46,23 +53,56 @@ export async function sharedRequest({ db, orgId, runId }: Pick<ToolContext, "db"
     eq(messages.body, own.body),
     sql`${messages.createdAt} between ${own.at}::timestamptz - interval '1 minute' and ${own.at}::timestamptz + interval '1 minute'`,
   );
-  /** The panel sends one request to each of them, under an id of its own and their place after it. */
-  const [id] = typeof own.meta?.clientId === "string" ? own.meta.clientId.split(":") : [];
-  return { body: own.body, team, same, id, given: typeof given === "string" ? given : undefined };
+  return { body: own.body, team, same, given: typeof given === "string" ? given : undefined };
 }
 
 /**
- * The steps with what is played (`play`) marked as of this request, and for whom it is: the page has all of them begin
- * together. One alone plays by its run.
+ * Which request the lines of a call are played for, and who plays on it: the page has all of them begin together. What
+ * an agent is asked while it is still at work, once it has read that, is another piece than the one its run began with.
  */
-export async function withBand(
-  { agentId, runId }: Pick<ToolContext, "agentId" | "runId">,
-  all: PlanStep[],
-  shared: () => ReturnType<typeof sharedRequest>,
-): Promise<PlanStep[]> {
+export async function bandOf({ db, orgId, agentId, runId }: Pick<ToolContext, "db" | "orgId" | "agentId" | "runId">) {
+  const alone = { piece: runId, band: [agentId] };
+  const [run] = await db
+    .select({
+      channelId: agentRuns.channelId,
+      at: agentRuns.createdAt,
+      first: agentRuns.triggerMessageId,
+      unread: agentRuns.pendingMessageIds,
+    })
+    .from(agentRuns)
+    .where(and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, runId)));
+  if (!run) return alone;
+  const asked = { id: messages.id, meta: messages.meta };
+  const [later] = await db
+    .select(asked)
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, orgId),
+        eq(messages.channelId, run.channelId),
+        // Bounded by the run's start, so the partitioned table reads only the months it may be in (ADR 0009).
+        gte(messages.createdAt, run.at),
+        isNotNull(messages.authorUserId),
+        sql`${messages.meta} -> 'steeredRunIds' ? ${runId}`,
+        run.unread.length ? notInArray(messages.id, run.unread) : undefined,
+      ),
+    )
+    .orderBy(desc(messages.createdAt))
+    .limit(1);
+  const [first] = later
+    ? []
+    : await db
+        .select(asked)
+        .from(messages)
+        .where(and(eq(messages.orgId, orgId), eq(messages.id, run.first), isNotNull(messages.authorUserId)));
+  const { id, team } = sentTo((later ?? first)?.meta);
+  if (id && team.length) return { piece: id, band: [agentId, ...team.map((one) => one.id)] };
+  return { ...alone, piece: later?.id ?? runId };
+}
+/** The steps with what is played (`play`) marked as of its request. */
+export async function withBand(all: PlanStep[], band: () => ReturnType<typeof bandOf>): Promise<PlanStep[]> {
   if (!all.some(({ action }) => action === "play")) return all;
-  const { id, team = [] } = (await shared()) ?? {};
-  const whose = { piece: id || runId, band: [agentId, ...(id ? team.map((one) => one.id) : [])] };
+  const whose = await band();
   return all.map((step) => (step.action === "play" ? { ...step, ...whose } : step));
 }
 

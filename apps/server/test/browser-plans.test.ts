@@ -752,6 +752,29 @@ test("what agents write to be played is marked as of the request they all got, a
   expect(solo.steps).toEqual([{ action: "play", text: "C4 E4", piece: alone.ctx.runId, band: [dev] }]);
 }, 30_000);
 
+test("what an agent is asked to play while it is still at work is a new piece, once it has read that", async () => {
+  const { agentIds, working, say, answer, next } = await setup(["Nina"]);
+  const [dev = "", nina = ""] = agentIds;
+  const [first, second] = [crypto.randomUUID(), crypto.randomUUID()];
+  const { ctx, invoke } = await working(dev, { team: agentIds, clientId: `${first}:0` });
+  const plays = async () => {
+    const said = invoke({ do: "play: C4 E4" });
+    const { id, plan } = await next();
+    await answer(id, { ok: true, text: "Bars “1” play by themselves" });
+    await said;
+    return plan.steps[0];
+  };
+  const reads = () =>
+    t.db.update(schema.agentRuns).set({ pendingMessageIds: [] }).where(eq(schema.agentRuns.id, ctx.runId));
+  await say("Now as a boogie", { team: agentIds, clientId: `${second}:0` }, dev);
+  expect(await plays()).toMatchObject({ piece: first, band: [dev, nina] });
+  await reads();
+  expect(await plays()).toMatchObject({ piece: second, band: [dev, nina] });
+  const alone = await say("Now you alone", {}, dev);
+  await reads();
+  expect(await plays()).toMatchObject({ piece: alone.id, band: [dev] });
+}, 30_000);
+
 test("asked of one agent alone, the team it waits for is a word on the page", async () => {
   const { working, answer, next } = await setup();
   const { invoke } = await working();

@@ -18,7 +18,7 @@ import { ownerApprovers } from "../personal-use";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
 import { browsersForRun, callPersonalBrowser, leftInBrowser, type RunBrowser, siteAllowed } from "./device-link";
-import { partLines, sharedRequest, takePart, withBand } from "./device-parts";
+import { bandOf, partLines, sharedRequest, takePart, withBand } from "./device-parts";
 import { asItStands, steppedDriver } from "./device-plan";
 import { pastHearing, toldMeanwhile } from "./device-told";
 import { leftWaitingFor, lookForColleagues, waited, withWaits } from "./device-wait";
@@ -228,11 +228,16 @@ export function createPersonalBrowserToolSource(options: {
             request ??= sharedRequest(call);
             return request;
           };
+          let playing: ReturnType<typeof bandOf> | undefined;
+          const band = () => {
+            playing ??= bandOf(call);
+            return playing;
+          };
           /** All that is there by now. */
           const written = async () => {
             const [from, open] = [live?.input ?? input, !!live?.open];
             const { steps, stop } = runnable(readScript(textOf(from), open), picked.domains);
-            const marked = await withBand(call, await withWaits(steps, shared), shared);
+            const marked = await withBand(await withWaits(steps, shared), band);
             return { steps: marked, stop, from, open: open && !stop };
           };
           let asked = await written();
